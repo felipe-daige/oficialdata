@@ -23,7 +23,7 @@ from datetime import datetime, timedelta
 from email.message import EmailMessage
 
 DIR = "/var/log/telemetria"
-ENV_PROD = "/var/www/html/.env"
+ENV_PROD = "/var/www/html/oficialdata/.env"
 DESTINO = "felipedaige@gmail.com"
 DIAS = 7
 SMTP_HOST, SMTP_PORT = "smtp.hostinger.com", 587
@@ -248,7 +248,7 @@ def main():
     a("Se ele parar de chegar toda semana, o alerta quebrou — conferir:")
     a("  systemctl list-timers 'telemetria-*'")
     a("  sudo /usr/local/bin/telemetria-alerta.sh --teste")
-    a("Manual: /var/www/html/docs/operacao/observabilidade.md")
+    a("Manual: /var/www/html/oficialdata/docs/operacao/observabilidade.md")
 
     corpo = "\n".join(out)
 

@@ -1,6 +1,6 @@
 [Unit]
 Description=Alerta de saude da VPS por e-mail
-Documentation=file:///var/www/html/docs/operacao/observabilidade.md
+Documentation=file:///var/www/html/oficialdata/docs/operacao/observabilidade.md
 After=network-online.target
 
 [Service]

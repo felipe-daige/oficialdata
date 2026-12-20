@@ -8,7 +8,7 @@ const signalsOnly=process.env.MESA_SOMENTE_SINALIZACOES==='1';
 const actionsOnly=process.env.MESA_SOMENTE_ACOES==='1';
 const previewsOnly=process.env.MESA_SOMENTE_PREVIAS==='1';
 const menusOnly=process.env.MESA_SOMENTE_MENUS==='1';
-const root='/var/www/html/public';const out=previewsOnly||menusOnly?'/var/www/html/storage/app/evidencias-frontend/consulta-previas-relatorios-20261014':actionsOnly?'/var/www/html/storage/app/evidencias-frontend/consulta-barra-agrupada-20261014':signalsOnly?'/var/www/html/storage/app/evidencias-frontend/consulta-sinalizacoes-toggle-20261014':'/var/www/html/storage/app/evidencias-frontend/consulta-status-revisao-20261014';mkdirSync(out,{recursive:true});
+const root='/var/www/html/oficialdata/public';const out=previewsOnly||menusOnly?'/var/www/html/oficialdata/storage/app/evidencias-frontend/consulta-previas-relatorios-20261014':actionsOnly?'/var/www/html/oficialdata/storage/app/evidencias-frontend/consulta-barra-agrupada-20261014':signalsOnly?'/var/www/html/oficialdata/storage/app/evidencias-frontend/consulta-sinalizacoes-toggle-20261014':'/var/www/html/oficialdata/storage/app/evidencias-frontend/consulta-status-revisao-20261014';mkdirSync(out,{recursive:true});
 const browser=await chromium.launch({args:['--no-sandbox']});
 const report=[];
 const focused=process.env.MESA_FOCO_DESKTOP==='1';
@@ -215,7 +215,7 @@ for(const width of (signalsOnly || actionsOnly || previewsOnly || menusOnly?[]:[
 if(!signalsOnly && !actionsOnly && !previewsOnly && !menusOnly){
 const {page}=await open(1440,'light','editorial','?fonte=cnd_municipal');assert.equal(await page.locator('.consulta-mesa').first().getAttribute('data-selected'),'cnd_municipal');await page.close();
 const comparison = await browser.newPage({viewport:{width:2100,height:1100}});
-await comparison.setContent(`<html><head><style>body{margin:0;padding:24px;background:#eef2f7;font-family:Arial,sans-serif;color:#0f172a}main{display:grid;grid-template-columns:1fr 1fr;gap:24px}h2{font-size:24px;margin:0 0 18px}img{display:block;width:100%;height:auto;border:1px solid #cbd5e1}</style></head><body><main><section><h2>Referência aprovada · Mesa Editorial</h2><img src="data:image/png;base64,${readFileSync('/var/www/html/assets-privados/consulta-redesign-conceitos/01-mesa-editorial.png').toString('base64')}"></section><section><h2>Implementação · print da página inteira</h2><img src="data:image/png;base64,${readFileSync(out+'/1440-light-mesa.png').toString('base64')}"></section></main></body></html>`);
+await comparison.setContent(`<html><head><style>body{margin:0;padding:24px;background:#eef2f7;font-family:Arial,sans-serif;color:#0f172a}main{display:grid;grid-template-columns:1fr 1fr;gap:24px}h2{font-size:24px;margin:0 0 18px}img{display:block;width:100%;height:auto;border:1px solid #cbd5e1}</style></head><body><main><section><h2>Referência aprovada · Mesa Editorial</h2><img src="data:image/png;base64,${readFileSync('/var/www/html/oficialdata/assets-privados/consulta-redesign-conceitos/01-mesa-editorial.png').toString('base64')}"></section><section><h2>Implementação · print da página inteira</h2><img src="data:image/png;base64,${readFileSync(out+'/1440-light-mesa.png').toString('base64')}"></section></main></body></html>`);
 await comparison.screenshot({path:out+'/comparacao-desktop.png',fullPage:true});await comparison.close();
 }
 writeFileSync(out+(historyOnly?'/validacao-historico.json':menusOnly?'/validacao-menus.json':'/validacao.json'),JSON.stringify(report,null,2));

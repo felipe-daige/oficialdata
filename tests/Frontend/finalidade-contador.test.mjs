@@ -1,4 +1,4 @@
-import {chromium} from '/var/www/html/video/node_modules/playwright/index.mjs';
+import {chromium} from '/var/www/html/oficialdata/video/node_modules/playwright/index.mjs';
 import {readFileSync, mkdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
@@ -8,8 +8,8 @@ import assert from 'node:assert/strict';
 // cobre carga direta, modal, SPA e campo criado depois (cartão da Clara). Aqui, os formatos reais das telas.
 // Pedido do Felipe (15/12/2026): os mesmos atalhos de motivo embaixo de todo campo, sem cada tela ligar nada.
 const publico = fileURLToPath(new URL('../../public', import.meta.url));
-const css = JSON.parse(readFileSync('/var/www/html/public/build/manifest.json', 'utf8'))['resources/css/app.css'].file;
-const out = '/var/www/html/storage/app/evidencias-frontend/motivo-atalhos-20261215';
+const css = JSON.parse(readFileSync('/var/www/html/oficialdata/public/build/manifest.json', 'utf8'))['resources/css/app.css'].file;
+const out = '/var/www/html/oficialdata/storage/app/evidencias-frontend/motivo-atalhos-20261215';
 mkdirSync(out, {recursive: true});
 
 const PARTE = 'Diligência da parte contrária no processo nº ';
@@ -48,7 +48,7 @@ async function abrir(browser, width, theme) {
     await page.route('**/*', route => {
         const path = new URL(route.request().url()).pathname;
         if (path === '/teste') return route.fulfill({body: pagina, contentType: 'text/html'});
-        const raiz = path.startsWith('/build/') ? '/var/www/html/public' : publico;
+        const raiz = path.startsWith('/build/') ? '/var/www/html/oficialdata/public' : publico;
         try {
             return route.fulfill({body: readFileSync(raiz + path), contentType: path.endsWith('.js') ? 'application/javascript' : 'text/css'});
         } catch { return route.fulfill({status: 404, body: ''}); }

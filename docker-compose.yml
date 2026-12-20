@@ -9,24 +9,24 @@ services:
       - postgres-internal
     volumes:
       - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
-      - /var/www/html/resources:/var/www/html/resources
-      - /var/www/html/routes:/var/www/html/routes
-      - /var/www/html/app:/var/www/html/app
-      - /var/www/html/config:/var/www/html/config
-      - /var/www/html/database:/var/www/html/database
-      - /var/www/html/public/js:/var/www/html/public/js
-      - /var/www/html/public/css:/var/www/html/public/css
-      - /var/www/html/public/images:/var/www/html/public/images:ro
-      - /var/www/html/public/build:/var/www/html/public/build
+      - ./resources:/var/www/html/resources
+      - ./routes:/var/www/html/routes
+      - ./app:/var/www/html/app
+      - ./config:/var/www/html/config
+      - ./database:/var/www/html/database
+      - ./public/js:/var/www/html/public/js
+      - ./public/css:/var/www/html/public/css
+      - ./public/images:/var/www/html/public/images:ro
+      - ./public/build:/var/www/html/public/build
       # `public/` não é bind-mount, e a imagem carrega um robots.txt próprio que sombreia a rota
       # /robots.txt (nginx serve o arquivo antes de chegar no PHP). O da imagem anuncia o sitemap em
       # `fiscaldock.com` — sem este mount, todo recreate ressuscitaria essa versão e o Google
       # perderia o sitemap. Sai quando a imagem for reconstruída sem o arquivo.
-      - /var/www/html/public/robots.txt:/var/www/html/public/robots.txt:ro
+      - ./public/robots.txt:/var/www/html/public/robots.txt:ro
       # A marca vive em `public/binary_files/` e este diretório NÃO era bind-mount: os PNGs da
       # OficialData só existiam no host e a imagem continuava servindo os do FiscalDock — logo da
       # sidebar, favicon, cabeçalho do PDF e imagem de OG caíam em 404. O `app-test` já montava.
-      - /var/www/html/public/binary_files:/var/www/html/public/binary_files:ro
+      - ./public/binary_files:/var/www/html/public/binary_files:ro
       # Ícones da RAIZ, mesma armadilha do robots.txt acima: `public/` não é bind-mount, o nginx
       # serve estes arquivos antes do PHP, e a imagem carrega os do FiscalDock (a âncora). Toda
       # tela que NÃO declara `<link rel="icon">` cai aqui — e aba de PDF/documento aberto pelo
@@ -35,10 +35,10 @@ services:
       # ⚠️ Bind de ARQUIVO: um save atômico no host troca o inode e o container congela na versão
       # antiga. Trocar qualquer um destes exige `docker compose up -d --force-recreate app`.
       # Sai quando a imagem for reconstruída com a marca certa.
-      - /var/www/html/public/favicon.ico:/var/www/html/public/favicon.ico:ro
-      - /var/www/html/public/favicon-16x16.png:/var/www/html/public/favicon-16x16.png:ro
-      - /var/www/html/public/favicon-32x32.png:/var/www/html/public/favicon-32x32.png:ro
-      - /var/www/html/public/apple-touch-icon.png:/var/www/html/public/apple-touch-icon.png:ro
+      - ./public/favicon.ico:/var/www/html/public/favicon.ico:ro
+      - ./public/favicon-16x16.png:/var/www/html/public/favicon-16x16.png:ro
+      - ./public/favicon-32x32.png:/var/www/html/public/favicon-32x32.png:ro
+      - ./public/apple-touch-icon.png:/var/www/html/public/apple-touch-icon.png:ro
       # SÓ o arquivo bootstrap/app.php — os aliases de middleware moram aqui, e `bootstrap/` não
       # é bind-mount: a imagem congelou na Fase 1 da API (só `api.token` e `api.escopo`), então
       # `api.log`/`api.idempotencia` não existiam no container e TODA rota /v1 respondia 500
@@ -46,7 +46,7 @@ services:
       # `route:list`. Montar o DIRETÓRIO arrastaria `bootstrap/cache` e quebraria o boot.
       # ⚠️ Bind de ARQUIVO: save atômico no host troca o inode e o container congela na versão
       # antiga — depois de editar, `docker compose up -d --force-recreate app worker scheduler`.
-      - /var/www/html/bootstrap/app.php:/var/www/html/bootstrap/app.php:ro
+      - ./bootstrap/app.php:/var/www/html/bootstrap/app.php:ro
       # Config do nginx (o servidor roda DENTRO deste container, `fastcgi_pass 127.0.0.1:9000`).
       # A imagem herda a dela de outra imagem (`COPY --from=antiga` em docker/app/Dockerfile.php8336),
       # então sem este bind a config vive só lá dentro e o `docker/nginx/default.conf` do repositório
@@ -59,7 +59,7 @@ services:
       # Certificado A1 (e-CNPJ) da nossa conta PJ no RI Digital do ONR — segredo, não código.
       #
       # 🔴 Mora FORA do repositório (`/var/www/segredos`, 0400 www-data) por dois motivos: um `.pfx`
-      # dentro de `/var/www/html` depende do `.gitignore` continuar certo para não ser commitado, e
+      # dentro de `/var/www/html/oficialdata` depende do `.gitignore` continuar certo para não ser commitado, e
       # `storage/` não serve porque é VOLUME NOMEADO — o arquivo posto no host não apareceria no
       # container. Bind `:ro`: nada aqui dentro precisa escrever num certificado.
       - /var/www/segredos:/var/www/segredos:ro
@@ -199,18 +199,18 @@ services:
       - postgres-internal
     volumes:
       - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
-      - /var/www/html/resources:/var/www/html/resources
-      - /var/www/html/routes:/var/www/html/routes
-      - /var/www/html/app:/var/www/html/app
-      - /var/www/html/config:/var/www/html/config
-      - /var/www/html/database:/var/www/html/database
-      - /var/www/html/public/js:/var/www/html/public/js
-      - /var/www/html/public/css:/var/www/html/public/css
-      - /var/www/html/public/images:/var/www/html/public/images:ro
-      - /var/www/html/public/build:/var/www/html/public/build
-      - /var/www/html/public/robots.txt:/var/www/html/public/robots.txt:ro
-      - /var/www/html/public/binary_files:/var/www/html/public/binary_files:ro
-      - /var/www/html/bootstrap/app.php:/var/www/html/bootstrap/app.php:ro
+      - ./resources:/var/www/html/resources
+      - ./routes:/var/www/html/routes
+      - ./app:/var/www/html/app
+      - ./config:/var/www/html/config
+      - ./database:/var/www/html/database
+      - ./public/js:/var/www/html/public/js
+      - ./public/css:/var/www/html/public/css
+      - ./public/images:/var/www/html/public/images:ro
+      - ./public/build:/var/www/html/public/build
+      - ./public/robots.txt:/var/www/html/public/robots.txt:ro
+      - ./public/binary_files:/var/www/html/public/binary_files:ro
+      - ./bootstrap/app.php:/var/www/html/bootstrap/app.php:ro
       - ./docker/nginx/default.conf:/etc/nginx/sites-available/default:ro
       # 🔴 Instalação própria da Ficha (docs/produtos/ficha-do-imovel.md): configuração, arquivos e logs
       # dela. Os padrões são os de hoje (os da OficialData), então nada muda até a virada, que põe no
@@ -262,13 +262,13 @@ services:
       - postgres-internal
     volumes:
       - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
-      - /var/www/html/resources:/var/www/html/resources
-      - /var/www/html/routes:/var/www/html/routes
-      - /var/www/html/app:/var/www/html/app
-      - /var/www/html/config:/var/www/html/config
-      - /var/www/html/database:/var/www/html/database
-      - /var/www/html/public/binary_files:/var/www/html/public/binary_files:ro
-      - /var/www/html/bootstrap/app.php:/var/www/html/bootstrap/app.php:ro
+      - ./resources:/var/www/html/resources
+      - ./routes:/var/www/html/routes
+      - ./app:/var/www/html/app
+      - ./config:/var/www/html/config
+      - ./database:/var/www/html/database
+      - ./public/binary_files:/var/www/html/public/binary_files:ro
+      - ./bootstrap/app.php:/var/www/html/bootstrap/app.php:ro
       - ./.env.ficha:/var/www/html/.env:ro
       - ficha_storage:/var/www/html/storage
       - ./storage/logs-ficha:/var/www/html/storage/logs
@@ -286,13 +286,13 @@ services:
       - postgres-internal
     volumes:
       - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
-      - /var/www/html/resources:/var/www/html/resources
-      - /var/www/html/routes:/var/www/html/routes
-      - /var/www/html/app:/var/www/html/app
-      - /var/www/html/config:/var/www/html/config
-      - /var/www/html/database:/var/www/html/database
-      - /var/www/html/public/binary_files:/var/www/html/public/binary_files:ro
-      - /var/www/html/bootstrap/app.php:/var/www/html/bootstrap/app.php:ro
+      - ./resources:/var/www/html/resources
+      - ./routes:/var/www/html/routes
+      - ./app:/var/www/html/app
+      - ./config:/var/www/html/config
+      - ./database:/var/www/html/database
+      - ./public/binary_files:/var/www/html/public/binary_files:ro
+      - ./bootstrap/app.php:/var/www/html/bootstrap/app.php:ro
       - ./.env.ficha:/var/www/html/.env:ro
       - ficha_storage:/var/www/html/storage
       - ./storage/logs-ficha:/var/www/html/storage/logs
@@ -316,27 +316,27 @@ services:
       - postgres-internal
     volumes:
       - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
-      - /var/www/html/app:/var/www/html/app
-      - /var/www/html/config:/var/www/html/config
-      - /var/www/html/database:/var/www/html/database
-      - /var/www/html/routes:/var/www/html/routes
+      - ./app:/var/www/html/app
+      - ./config:/var/www/html/config
+      - ./database:/var/www/html/database
+      - ./routes:/var/www/html/routes
       # Views. Sem este mount o scheduler renderizava as views da IMAGEM: o reteste da
       # pendura (`consultas:reprocessar-pendencias`, roda aqui) não arquivou o comprovante de
       # nada consta (`View [reports.consulta-evidencia._estilos] not found`, 14/12/2026, lotes
       # 1559/1562). O compilado das views mora no `app_storage` COMPARTILHADO, então o scheduler
       # misturava o pai compilado pelo app com os parciais velhos da imagem.
-      - /var/www/html/resources:/var/www/html/resources
+      - ./resources:/var/www/html/resources
       # Marca (logo do cabeçalho do PDF e do e-mail): `PdfReport`/`Blocos` leem o PNG do disco,
       # e sem este mount o job renderiza com o logo antigo da imagem. Ver o serviço `app`.
-      - /var/www/html/public/binary_files:/var/www/html/public/binary_files:ro
+      - ./public/binary_files:/var/www/html/public/binary_files:ro
       # Aliases de middleware da API pública. Mesma armadilha do serviço `app`: sem este mount o
       # container roda o `bootstrap/app.php` da imagem. Bind de ARQUIVO — recreate após editar.
-      - /var/www/html/bootstrap/app.php:/var/www/html/bootstrap/app.php:ro
+      - ./bootstrap/app.php:/var/www/html/bootstrap/app.php:ro
       - ./.env:/var/www/html/.env:ro
       # Certificado A1 (e-CNPJ) da nossa conta PJ no RI Digital do ONR — segredo, não código.
       #
       # 🔴 Mora FORA do repositório (`/var/www/segredos`, 0400 www-data) por dois motivos: um `.pfx`
-      # dentro de `/var/www/html` depende do `.gitignore` continuar certo para não ser commitado, e
+      # dentro de `/var/www/html/oficialdata` depende do `.gitignore` continuar certo para não ser commitado, e
       # `storage/` não serve porque é VOLUME NOMEADO — o arquivo posto no host não apareceria no
       # container. Bind `:ro`: nada aqui dentro precisa escrever num certificado.
       - /var/www/segredos:/var/www/segredos:ro
@@ -403,22 +403,22 @@ services:
       # Código vivo (mesmo mount seletivo do serviço app) — sem isso o worker roda
       # o código antigo da imagem e jobs novos viram __PHP_Incomplete_Class.
       # vendor/ vem da imagem.
-      - /var/www/html/resources:/var/www/html/resources
-      - /var/www/html/routes:/var/www/html/routes
-      - /var/www/html/app:/var/www/html/app
-      - /var/www/html/config:/var/www/html/config
-      - /var/www/html/database:/var/www/html/database
+      - ./resources:/var/www/html/resources
+      - ./routes:/var/www/html/routes
+      - ./app:/var/www/html/app
+      - ./config:/var/www/html/config
+      - ./database:/var/www/html/database
       # Marca (logo do cabeçalho do PDF e do e-mail): `PdfReport`/`Blocos` leem o PNG do disco,
       # e sem este mount o job renderiza com o logo antigo da imagem. Ver o serviço `app`.
-      - /var/www/html/public/binary_files:/var/www/html/public/binary_files:ro
+      - ./public/binary_files:/var/www/html/public/binary_files:ro
       # Aliases de middleware da API pública. Mesma armadilha do serviço `app`: sem este mount o
       # container roda o `bootstrap/app.php` da imagem. Bind de ARQUIVO — recreate após editar.
-      - /var/www/html/bootstrap/app.php:/var/www/html/bootstrap/app.php:ro
+      - ./bootstrap/app.php:/var/www/html/bootstrap/app.php:ro
       - ./.env:/var/www/html/.env:ro
       # Certificado A1 (e-CNPJ) da nossa conta PJ no RI Digital do ONR — segredo, não código.
       #
       # 🔴 Mora FORA do repositório (`/var/www/segredos`, 0400 www-data) por dois motivos: um `.pfx`
-      # dentro de `/var/www/html` depende do `.gitignore` continuar certo para não ser commitado, e
+      # dentro de `/var/www/html/oficialdata` depende do `.gitignore` continuar certo para não ser commitado, e
       # `storage/` não serve porque é VOLUME NOMEADO — o arquivo posto no host não apareceria no
       # container. Bind `:ro`: nada aqui dentro precisa escrever num certificado.
       - /var/www/segredos:/var/www/segredos:ro
@@ -534,40 +534,40 @@ services:
       - postgres-internal
     volumes:
       - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
-      - /var/www/html/app:/var/www/html/app
-      - /var/www/html/config:/var/www/html/config
-      - /var/www/html/database:/var/www/html/database
-      - /var/www/html/routes:/var/www/html/routes
-      - /var/www/html/resources:/var/www/html/resources
-      - /var/www/html/tests:/var/www/html/tests
+      - ./app:/var/www/html/app
+      - ./config:/var/www/html/config
+      - ./database:/var/www/html/database
+      - ./routes:/var/www/html/routes
+      - ./resources:/var/www/html/resources
+      - ./tests:/var/www/html/tests
       # Só leitura: o ArquiteturaEgressoTest confere a §1.1 de docs/plataforma/egresso-e-proxies.md
       # contra `egresso:tabela` e o egresso dos nós Node contra este compose.
-      - /var/www/html/docs:/var/www/html/docs:ro
-      - /var/www/html/docker-compose.yml:/var/www/html/docker-compose.yml:ro
-      - /var/www/html/public/js:/var/www/html/public/js
-      - /var/www/html/public/css:/var/www/html/public/css
-      - /var/www/html/public/images:/var/www/html/public/images:ro
-      - /var/www/html/public/build:/var/www/html/public/build
+      - ./docs:/var/www/html/docs:ro
+      - ./docker-compose.yml:/var/www/html/docker-compose.yml:ro
+      - ./public/js:/var/www/html/public/js
+      - ./public/css:/var/www/html/public/css
+      - ./public/images:/var/www/html/public/images:ro
+      - ./public/build:/var/www/html/public/build
       # Assets binários (og banners etc.) — o LandingOgBannerTest confere o arquivo no disco.
-      - /var/www/html/public/binary_files:/var/www/html/public/binary_files:ro
+      - ./public/binary_files:/var/www/html/public/binary_files:ro
       # Ícones da raiz, pelo mesmo motivo: o MarcaFaviconTest lê o arquivo do disco, e sem estes
       # mounts ele leria os do FiscalDock que ainda vêm na imagem — vermelho falso.
-      - /var/www/html/public/favicon.ico:/var/www/html/public/favicon.ico:ro
-      - /var/www/html/public/favicon-16x16.png:/var/www/html/public/favicon-16x16.png:ro
-      - /var/www/html/public/favicon-32x32.png:/var/www/html/public/favicon-32x32.png:ro
-      - /var/www/html/public/apple-touch-icon.png:/var/www/html/public/apple-touch-icon.png:ro
+      - ./public/favicon.ico:/var/www/html/public/favicon.ico:ro
+      - ./public/favicon-16x16.png:/var/www/html/public/favicon-16x16.png:ro
+      - ./public/favicon-32x32.png:/var/www/html/public/favicon-32x32.png:ro
+      - ./public/apple-touch-icon.png:/var/www/html/public/apple-touch-icon.png:ro
       # SÓ o arquivo bootstrap/app.php — montar o diretório arrastaria bootstrap/cache (config
       # cacheada, views compiladas) e quebraria o boot. Sem este mount a imagem fica stale e
       # mudanças de middleware viram "regressões" falsas (ex.: AuthSecurityTest).
-      - /var/www/html/bootstrap/app.php:/var/www/html/bootstrap/app.php:ro
+      - ./bootstrap/app.php:/var/www/html/bootstrap/app.php:ro
       # Bind de ARQUIVO: um save atômico no host troca o inode e o container para de ver as
       # mudanças. Depois de editar o phpunit.xml, recriar:
       #   docker compose --profile test up -d --force-recreate app-test
-      - /var/www/html/phpunit.xml:/var/www/html/phpunit.xml:ro
+      - ./phpunit.xml:/var/www/html/phpunit.xml:ro
       # Suíte da API pública em banco PRÓPRIO (`oficialdata_test_api`): duas sessões
       # rodando `RefreshDatabase` no mesmo banco se atropelam no `drop table` uma da
       # outra e o sintoma é `relation "migrations" does not exist` em teste inocente.
-      - /var/www/html/phpunit-api.xml:/var/www/html/phpunit-api.xml:ro
+      - ./phpunit-api.xml:/var/www/html/phpunit-api.xml:ro
       - ./.env:/var/www/html/.env:ro
       # 🔴 Log PRÓPRIO — `./storage/logs` NÃO, que é o de produção (2026-09-14).
       #

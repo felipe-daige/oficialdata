@@ -97,7 +97,7 @@ yarn-error.log
 /storage/tmp-pint-check
 
 # Gravação da demo em vídeo: 1,8 GB com node_modules e renders. Binário nunca entra no git —
-# o lugar dele é /var/www/html/assets-privados/ (ver CLAUDE.md §docs).
+# o lugar dele é /var/www/html/oficialdata/assets-privados/ (ver CLAUDE.md §docs).
 /video-demo/
 /remotion-demo/
 

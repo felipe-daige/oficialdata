@@ -4,7 +4,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '/var/www/html/video/node_modules/playwright/index.mjs';
+import { chromium } from '/var/www/html/oficialdata/video/node_modules/playwright/index.mjs';
 
 // Regra do Felipe (17/12/2026): em Relatórios e em Consultas, todos os cards têm o mesmo tamanho e a mesma largura, no celular e
 // no computador. As telas são as de verdade, com tudo à venda (fixtures/ficha-telas.php); FICHA_TELAS aponta um JSON já gerado.

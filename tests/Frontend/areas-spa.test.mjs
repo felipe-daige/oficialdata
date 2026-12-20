@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 // Blade/layout reais, fixtures isolados; toda a rede é interceptada, inclusive escritas.
 const read = name => JSON.parse(readFileSync('/tmp/spa-fluidez-' + name + '.json'));
 const prazos = read('prazos'), vigilancia = read('vigilancia'), relatorios = read('relatorios'), colaboracao = read('colaboracao');
-const out = process.env.AREAS_SPA_CAPTURAS || '/var/www/html/assets-privados/areas-spa-20261018';
+const out = process.env.AREAS_SPA_CAPTURAS || '/var/www/html/oficialdata/assets-privados/areas-spa-20261018';
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ args: ['--no-sandbox'] }), report = [];
 try {
@@ -24,7 +24,7 @@ try {
             const fulfill = value => route.fulfill(value).catch(() => {});
             if (/^\/(build|js|css|images|binary_files)\//.test(path)) {
                 const ext = path.split('.').pop(), types = { js: 'application/javascript', css: 'text/css', woff2: 'font/woff2', svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp' };
-                try { return fulfill({ body: readFileSync('/var/www/html/public' + path), contentType: types[ext] || 'application/octet-stream' }); }
+                try { return fulfill({ body: readFileSync('/var/www/html/oficialdata/public' + path), contentType: types[ext] || 'application/octet-stream' }); }
                 catch { return fulfill({ status: 404, body: '' }); }
             }
             if (path === '/app/prazos') return fulfill({ body: req.resourceType() === 'document' ? prazos.page : prazos.fragment, contentType: 'text/html' });

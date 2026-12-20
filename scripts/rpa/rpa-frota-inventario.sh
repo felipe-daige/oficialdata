@@ -18,7 +18,7 @@
 set -uo pipefail
 
 CONTAINER=${FROTA_CONTAINER:-oficialdata-rpa-1}
-REPO=${FROTA_REPO:-/var/www/html}
+REPO=${FROTA_REPO:-/var/www/html/oficialdata}
 PADRAO=${FROTA_PADRAO:-rpa}
 DESTINO=/dados/app/private/rpa/inventario/frota.json
 SIMULADO=${FROTA_SIMULADO:-}

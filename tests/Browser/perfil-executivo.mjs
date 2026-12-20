@@ -21,7 +21,7 @@ try {
             requests.push([req.method(), url.pathname]);
             if (/^\/(build|js|css|images|binary_files)\//.test(url.pathname)) {
                 try {
-                    const body = readFileSync('/var/www/html/public' + url.pathname);
+                    const body = readFileSync('/var/www/html/oficialdata/public' + url.pathname);
                     const ext = url.pathname.split('.').pop();
                     return route.fulfill({body, contentType: ({js: 'application/javascript', css: 'text/css', woff2: 'font/woff2', png: 'image/png', webp: 'image/webp', svg: 'image/svg+xml'})[ext] || 'image/jpeg'});
                 } catch { return route.fulfill({status: 404, body: ''}); }

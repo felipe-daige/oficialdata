@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { after, afterEach, before, test } from 'node:test';
-import { chromium } from '/var/www/html/video/node_modules/playwright/index.mjs';
+import { chromium } from '/var/www/html/oficialdata/video/node_modules/playwright/index.mjs';
 
 // Em Consultas, a folha abre a gaveta com o resumo, em qualquer largura. O atalho "Só quer ler? Matrícula" troca o resumo,
 // e quem usa teclado não pode cair no começo da página: o foco vai ao título da gaveta.

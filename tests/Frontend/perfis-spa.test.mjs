@@ -25,7 +25,7 @@ try {
             if (/^\/(build|js|css|images|binary_files)\//.test(url.pathname)) {
                 try {
                     const ext = url.pathname.split('.').pop();
-                    return route.fulfill({body: readFileSync('/var/www/html/public' + url.pathname), contentType: ({js: 'application/javascript', css: 'text/css', woff2: 'font/woff2', svg: 'image/svg+xml'})[ext] || 'image/png'});
+                    return route.fulfill({body: readFileSync('/var/www/html/oficialdata/public' + url.pathname), contentType: ({js: 'application/javascript', css: 'text/css', woff2: 'font/woff2', svg: 'image/svg+xml'})[ext] || 'image/png'});
                 } catch { return route.fulfill({status: 404, body: ''}); }
             }
             const ajax = req.headers()['x-requested-with'] === 'XMLHttpRequest';

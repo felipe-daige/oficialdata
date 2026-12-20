@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 // Geradas por FiltrosAutomaticosTest com FILTROS_FIXTURE; nenhum transporte externo.
 const fixtures = JSON.parse(readFileSync(process.env.FILTROS_FIXTURE || '/tmp/filtros-fixtures.json'));
-const evidence = '/var/www/html/assets-privados/filtros-auto-20261114';
+const evidence = '/var/www/html/oficialdata/assets-privados/filtros-auto-20261114';
 mkdirSync(evidence, { recursive: true });
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || '/root/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome', args: ['--no-sandbox'] });
 
@@ -36,7 +36,7 @@ try {
         await page.route('**/*', async route => {
             const req = route.request(), url = new URL(req.url()), p = url.pathname;
             if (/^\/(build|css|js|images|binary_files)\//.test(p)) {
-                try { return route.fulfill({ body: readFileSync('/var/www/html/public' + p), contentType: p.endsWith('.js') ? 'application/javascript' : p.endsWith('.css') ? 'text/css' : p.endsWith('.svg') ? 'image/svg+xml' : 'application/octet-stream' }); }
+                try { return route.fulfill({ body: readFileSync('/var/www/html/oficialdata/public' + p), contentType: p.endsWith('.js') ? 'application/javascript' : p.endsWith('.css') ? 'text/css' : p.endsWith('.svg') ? 'image/svg+xml' : 'application/octet-stream' }); }
                 catch { return route.fulfill({ status: 404, body: '' }); }
             }
             if (fixtures[p]) {

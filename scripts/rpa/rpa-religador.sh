@@ -18,7 +18,7 @@
 set -uo pipefail
 
 CONTAINER=${RELIGADOR_CONTAINER:-oficialdata-rpa-1}
-REPO=${RELIGADOR_REPO:-/var/www/html}
+REPO=${RELIGADOR_REPO:-/var/www/html/oficialdata}
 ESTADO_DIR=${RELIGADOR_ESTADO_DIR:-/var/lib/rpa-religador}
 LOG=${RELIGADOR_LOG:-/var/log/rpa-religador.log}
 SIMULADO=${RELIGADOR_SIMULADO:-}

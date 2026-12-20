@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 19/12/2026 — [Diretórios dos produtos](produtos/ficha-do-imovel.md#separação-do-código-19122026) sob /var/www/html com deploy e testes separados.
 - [x] 19/12/2026 — [Investigação](produtos/investigacao/README.md) com navegação móvel, datas legíveis e ações alinhadas por contato.
 
 - [x] 19/12/2026 — [Perfil do documento](produtos/investigacao/README.md) independente do quadro, com notas por conta e menu automático no piloto.
