@@ -28,6 +28,8 @@ class BuscarCarteiraOabJob implements ShouldBeUniqueUntilProcessing, ShouldQueue
 
     public array $fontesPendentes = [];
 
+    private ?string $alvoAoAgendar = null;
+
     public function __construct(public int $oabId) {}
 
     public function uniqueId(): string
@@ -49,10 +51,23 @@ class BuscarCarteiraOabJob implements ShouldBeUniqueUntilProcessing, ShouldQueue
             if ($dono !== null && app(\App\Services\Entitlements\EntitlementService::class)->oabSomenteAlertas($dono)) {
                 return;
             }
-            $resultado = $this->fontesPendentes === [] ? $carteira->buscar($oab)
-                : $carteira->buscar($oab, $this->fontesPendentes);
+            if ($oab->status !== 'ativa') {
+                return;
+            }
+
+            // Enquanto a continuação espera, o uniqueId impede enfileirar outra seleção.
+            // Se o alvo mudou, esta entrega atende o pedido atual desde a primeira fonte.
+            $alvo = $oab->assinaturaCarteira();
+            $pendentes = $this->alvoAoAgendar !== null && $this->alvoAoAgendar !== $alvo ? [] : $this->fontesPendentes;
+            $uuid = $this->job?->uuid();
+            if ($uuid !== null && in_array('BA', $oab->estados ?? [$oab->uf], true)) {
+                $resultado = $carteira->buscar($oab, $pendentes, hash('sha256', $uuid.$alvo));
+            } else {
+                $resultado = $pendentes === [] ? $carteira->buscar($oab) : $carteira->buscar($oab, $pendentes);
+            }
             if ($resultado['continuar'] ?? false) {
                 $proximo = new self($this->oabId);
+                $proximo->alvoAoAgendar = $alvo;
                 $proximo->fontesPendentes = $resultado['fontes_pendentes'] ?? [];
                 dispatch($proximo)->delay(now()->addSeconds(5));
             }

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-15
+atualizado: 2026-12-20
 owner: OficialData
 tags: [provedor, tjba, eproc, esaj, pje, contrato]
 ---
@@ -51,13 +51,33 @@ mesmos 15.598 registros/3.841 CNJs em 16 páginas. Isso não prova existência d
 agrupa períodos sem misturar registros de atuação com quantidade de processos. Testes: 5/21;
 Pint aprovado. Falhas rejeitam a coleção; CLI não persiste dados de clientes.
 Integração automática em `CarteiraTribunalOab`, gate `TJBA_MILITANCIA_HABILITADA`.
-Estados selecionados precisam incluir BA. Consulta desde 01/01/1900 até hoje; só após validar
-toda a coleção inicia transação para vincular CNJs. Novos registros deixam grau/fonte indefinidos;
-fichas existentes, monitoramento e arquivamento do usuário são preservados. Períodos ficam em
+Os estados selecionados precisam incluir BA. A busca começa em 01/01/1900 e fixa o dia final na
+primeira passagem. A importação só começa após validar toda a coleção. Cada lote de até 500 CNJs
+usa uma transação. Novos registros deixam grau e fonte indefinidos. As
+fichas existentes e as escolhas de monitoramento e arquivamento do usuário são preservadas. Períodos ficam em
 `extras.tjba_militancia`, separados por OAB. Vínculo DJEN passa a origem `ambos`; repetição é
 idempotente. Falha sobe ao job para retry e não marca carteira concluída. Não dispara milhares
 de consultas de ficha nem ativa monitoramento automaticamente. Cobertura BA aparece `parcial`.
-API não substitui movimentos nem pesquisa por CPF/CNPJ. Testes leitor + integração: 10/47.
+A API não substitui movimentos nem pesquisa por CPF/CNPJ.
+
+**Acervos grandes, 20/12/2026.** A mesma OAB pode ter recursos com sufixos R1, R2 e R3.
+O identificador integral fica na atuação. O vínculo usa o CNJ base do TJBA. O leitor rejeita
+outros segmentos, divergência de OAB ou UF, páginas repetidas, variação dos totais e relação
+incompleta. Reúne as atuações distintas de cada CNJ mesmo quando chegam em páginas distantes.
+
+A carteira chama `ImportarMilitanciaTjba` no `BuscarCarteiraOabJob` existente. Cada execução
+tem uma chave aleatória associada ao titular, à inscrição e aos estados. Durante a coleta,
+as páginas ficam compactadas e cifradas no cache por até quatro horas. O nome também fica
+cifrado. Só a chave da execução entra na fila. Cada passagem lê por até 300 s e evita iniciar
+um GET quando já não resta margem para os 45 s de espera. A consolidação agrupa os CNJs em
+arquivos temporários cifrados. A fila retoma da última página validada ou do próximo bloco de
+importação. Cada passagem vincula até dois blocos e só avança o cursor depois da transação.
+Se um total mudar ou uma página ou bloco expirar antes do PJe, a fila reinicia a coleta
+gratuita uma vez. Os vínculos salvos permanecem e a repetição não cria duplicatas. A fila
+revalida a inscrição ativa, o titular e os estados. Se a escolha mudou enquanto uma continuação
+esperava, o job abandona o cursor antigo e atende a seleção atual desde a primeira fonte.
+Ao concluir a importação, a carteira apaga os blocos e libera o uso do nome no PJe.
+A CLI continua síncrona e sem gravação dos vínculos.
 
 Roteamento de monitorados com grau indefinido no TJBA tenta também PJe segundo grau após
 ausência confirmada na fonte inicial. Não repete a mesma fonte nem inclui SAJ histórico;
@@ -386,10 +406,51 @@ O solver custa o valor configurado em `consultas.providers.tjba_pje.custo_captch
 (R$ 0,04 por solução na configuração padrão). A relação reutiliza o ticket em até 10 páginas.
 A recusa de uma página posterior preserva as anteriores e marca a relação parcial.
 
-O código histórico de `TjbaPjeProvider` mantém a busca por nome/OAB e a sua partição
-de faixas no formulário RichFaces. As fontes 2.x expõem CNJ e CPF/CNPJ. Para OAB,
-a Certidão de Militância continua sendo a integração dedicada. A API 2.x aceita filtros de nome e
-OAB (medido em 16/12, abaixo), mas o provider ainda não os usa.
+O código histórico de `TjbaPjeProvider` conserva a busca por nome e OAB no formulário RichFaces.
+As fontes avulsas `tjba_pje_*` na API 2.x continuam aceitando somente CNJ e CPF/CNPJ.
+
+### Carteira OAB no PJe 2.x
+
+Em 20/12/2026, `CarteiraTribunalOab` passou a reunir a pesquisa por OAB do Jurídico e do
+monitoramento com os dois graus do PJe. A busca exige BA nos estados escolhidos, inscrição
+sem complemento, Militância habilitada e cada grau liberado. Pausa por chave ou indisponibilidade
+impede o gasto. O caminho não altera `TjbaPjeFonteBase::aplicavelPara`.
+
+1. `TjbaMilitanciaCarteira` consulta o histórico desde 01/01/1900. A carteira usa a grafia
+   integral mais frequente entre habilitações iniciadas nos últimos 12 meses. `dtHabInicio`
+   deve ser uma data válida em dd/mm/aaaa. Sem grafia recente com pelo menos duas palavras,
+   vale a predominante do histórico. Sem nome completo, não há pesquisa nominal nem gasto.
+   A CLI conserva a grafia histórica. A consulta não solicita emissão.
+   Na [prova BA25510](smokes.md#2026-12-20--carteira-ba25510), a grafia recente coincidiu com
+   o controle positivo de 16/12. A seleção corrigida foi conferida localmente.
+2. `PjeConsultaPublicaProvider` envia `nomeAdvogado` com `dataAutuacaoInicio` e `dataAutuacaoFim`
+   nos últimos 12 meses, em horário de São Paulo. O filtro direto `OAB` com `estadoOAB` falhou
+   no controle positivo de 16/12. O limite do formulário por nome define o recorte adicional.
+3. O corte em 50 ativa [a mesma partição](#partição-por-data-de-autuação-na-api-2x). A carteira
+   pede até sete buscas por grau, suficientes para a raiz e dois níveis completos de divisão,
+   sempre respeitando o teto configurado. A R$ 0,04 por solução, o limite estimado é R$ 0,56
+   nos dois graus juntos. Se a importação já consumiu 60 s, o PJe começa em outra passagem.
+   Cada grau dispõe de até 210 s, com um minuto de margem no job de 540 s. O provedor deixa
+   de encomendar captchas nos 30 s finais. As demais fontes seguem na fila separadamente.
+4. A ficha é lida na mesma passagem, com o `idProcesso` da relação. Os polos ativo e passivo
+   são gratuitos. A inscrição de advogado, procurador ou defensor no campo `participante`
+   precisa coincidir em UF, número e complemento. A comparação usa `Oab::completa` e preserva
+   a diferença entre um número e seu prefixo. Uma confirmação basta. Sem confirmação, só a
+   leitura íntegra com inscrição divergente conta em `homonimos_descartados`. Erro, prazo ou
+   limite de conferências (`TJBA_PJE_MAX_CONFERENCIAS`, padrão 300) entram em `fichas_truncadas`.
+5. Só entram CNJs 8.05 com `oab_na_ficha` e `identidade_confirmada`. R1, R2 e R3 usam o CNJ base.
+   A união mantém um vínculo por inscrição e CNJ e preserva a ficha existente. A carteira recebe
+   somente os confirmados e os contadores. A cobertura da BA continua parcial.
+
+O progresso diferencia Militância, PJe 1º e 2º graus. Um dia ainda cortado, período pendente,
+polo ilegível ou indisponibilidade deixa a tentativa **parcial** por grau, preserva os vínculos
+confirmados e não atualiza `carteira_buscada_em`. O aviso permanece em cache por até oito dias,
+até nova busca ou escolha de estados. A retomada de outro tribunal não repete captchas da BA.
+Cada grau fica registrado antes da primeira chamada. Se o worker cair, a retomada considera
+parcial o grau que ficou em aberto e não recompra o captcha. O resultado da etapa, incluindo
+as fontes pendentes, fica por quatro horas associado ao UUID da entrega e à assinatura da carteira.
+Uma reentrega recupera o resultado se a fila falhar ao agendar a próxima etapa. A próxima busca
+da carteira recebe outro UUID. O histórico e os limites comerciais do DJEN continuam iguais.
 
 ### Medido na origem real (15/12/2026)
 
@@ -447,7 +508,7 @@ A leitura provável é entrada ou migração para o PJe. Dentro da faixa a orige
 mais antigos. Por isso "último ano de autuação" não significa processo distribuído no último ano.
 
 Sonda com teto de captchas: `tjba:processos --sistema=pje --grau=1 --cnpj=<CNPJ> --max-captchas=3 --permitir-paga`.
-Sem medir: a divisão no 2º grau, a busca por CNJ e a ficha. [Prova](smokes.md).
+Em 16/12, o [teste dos dois graus](smokes.md) confirmou a divisão no 2º grau e a busca por CNJ com ficha.
 
 ## PJe RichFaces — histórico desde 2026-10-04
 
@@ -660,14 +721,14 @@ problema de transporte do proxy, não prova de veto TJBA. Não corrigimos nem re
   PJe 2º/Projudi, com o eproc por último entre as alternativas. A regra antiga ("sem heurística de
   primeiro dígito") valia quando o eproc era a única fonte vendável e mandou ao eproc sete
   processos PJe monitorados em 19/10 — ver [smokes](smokes.md#2026-10-19--roteamento-por-número-u583).
-- `tjba:processos` consulta cada sistema por número, CPF, CNPJ, nome ou OAB, sem cobrança ou
-  persistência de cliente; `--json` inclui raw/normalizado, `--somente-relacao` evita abrir fichas.
-  O comando eproc consome OCR pago; ele não é um agendamento de monitoramento.
+- `tjba:processos` é uma sonda sem cobrança ou persistência de cliente. PJe, eproc e Projudi
+  podem gastar captcha e exigem `--permitir-paga`, inclusive com `--processo`. A SAJ permanece
+  gratuita. A sonda PJe aceita número, CPF ou CNPJ. A pesquisa por advogado fica na carteira.
+  `--json` inclui a resposta e a normalização. `--somente-relacao` evita o detalhamento da relação.
 
 ```bash
-docker exec -u www-data oficialdata-app-1 php artisan tjba:processos --sistema=eproc --cnpj=29979036000140
+docker exec -u www-data oficialdata-app-1 php artisan tjba:processos --sistema=eproc --cnpj=29979036000140 --permitir-paga
 docker exec -u www-data oficialdata-app-1 php artisan tjba:processos --sistema=saj --grau=2 --oab=SP173477 --somente-relacao
-# Alternativas: --processo=... | --cpf=... | --nome="NOME COMPLETO"; exatamente um eixo.
 ```
 
 ### Validação e pendências reais
@@ -730,6 +791,6 @@ Autorizado pelo Felipe, sete captchas pagos (R$ 0,28 estimado), provas em [smoke
 - 🔴 **O filtro OAB não funciona na 2.x; o nome do advogado, sim.** BA25510 (advogada da Coelba na ficha acima),
   1º grau, autuação de 16/12/2025 a 16/12/2026: `200`, **0 processos**. A mesma advogada por `nomeAdvogado`, mesma
   janela: `200`, **50 processos e o aviso de corte** ("somente os 50 primeiros"), CNJs de 2026. Igual ao RichFaces em
-  05/10 (BA40895 vazio pela OAB). Busca por OAB na 2.x deve sair pelo nome do advogado, com a OAB conferida na ficha
-  (receita de `TjbaPjeProvider::conferirOabNaFicha`, nome pela Certidão de Militância), e herda o corte em 50 e a
-  divisão por data. `pageInfo.size` volta 100 qualquer que seja o `size` pedido.
+  05/10 (BA40895 vazio pela OAB). `pageInfo.size` volta 100 qualquer que seja o `size` pedido.
+  A [carteira de 20/12](#carteira-oab-no-pje-2x) aproveita o nome da Militância e confere a
+  inscrição nas fichas dos dois graus, com divisão por data no corte de 50.

@@ -35,17 +35,39 @@ class ProgressoOab
         Cache::put($this->chave($oab, 'carteira'), ['total' => null, 'feitos' => 0, 'atual' => null, 'unidades' => [], 'concluida' => false], self::TTL);
     }
 
-    /** @param list<array{sigla: string, nome: string}> $unidades */
-    public function carteiraInicio(OabMonitorada $oab, array $unidades): void
+    /** @param list<array{chave?: string, sigla: string, nome: string}> $unidades */
+    public function carteiraInicio(OabMonitorada $oab, array $unidades, array $grausParciaisTjba = []): void
     {
         Cache::put($this->chave($oab, 'carteira'), ['total' => count($unidades), 'feitos' => 0,
-            'atual' => $unidades[0]['nome'] ?? null, 'unidades' => $unidades, 'concluida' => false], self::TTL);
+            'atual' => $unidades[0]['nome'] ?? null, 'unidades' => $unidades, 'concluida' => false,
+            'graus_parciais_tjba' => $grausParciaisTjba], self::TTL);
     }
 
-    public function carteiraFonte(OabMonitorada $oab, int $feitos, ?string $atual): void
+    public function carteiraFonte(OabMonitorada $oab, int $feitos, ?string $atual, ?array $unidades = null): void
     {
         $c = Cache::get($this->chave($oab, 'carteira'), []);
+        if ($unidades !== null) {
+            // Os graus da BA só entram quando a Militância devolve o nome completo.
+            $c['unidades'] = $unidades;
+            $c['total'] = count($unidades);
+        }
         Cache::put($this->chave($oab, 'carteira'), array_merge($c, ['feitos' => $feitos, 'atual' => $atual]), self::TTL);
+    }
+
+    /** @return list<int> */
+    public function grausParciaisTjba(OabMonitorada $oab): array
+    {
+        return Cache::get($this->chave($oab, 'carteira'))['graus_parciais_tjba'] ?? [];
+    }
+
+    /** @param list<int> $graus */
+    public function carteiraParcialTjba(OabMonitorada $oab, array $graus, bool $continuar): void
+    {
+        $chave = $this->chave($oab, 'carteira');
+        // Guarda apenas os graus, até a próxima busca semanal ou nova escolha de estados.
+        Cache::put($chave, array_merge(Cache::get($chave, []), [
+            'graus_parciais_tjba' => $graus, 'parcial' => ! $continuar,
+        ]), 8 * self::TTL);
     }
 
     public function carteiraFim(OabMonitorada $oab): void
@@ -81,6 +103,16 @@ class ProgressoOab
                 'estado' => 'Concluído', 'contador' => null, 'frase' => 'Alertas ativos',
                 'detalhe' => 'As intimações novas chegam pela varredura diária do DJEN. A busca da carteira nos tribunais vem com os planos pagos.',
                 'fracao' => 1.0, 'achados' => $achados,
+            ]];
+        }
+
+        if ($historicoPronto && ($carteira['parcial'] ?? false)) {
+            $graus = implode(' e ', array_map(fn ($grau) => $grau.'º grau', $carteira['graus_parciais_tjba']));
+
+            return ['concluido' => false, 'parcial' => true, 'fase' => 'limite', 'cartao' => [
+                'estado' => 'Parcial', 'contador' => null, 'frase' => 'Consulta parcial no PJe do TJBA ('.$graus.')',
+                'detalhe' => 'Faltou conferir parte dos períodos ou das fichas. Os vínculos confirmados estão salvos.',
+                'fracao' => null, 'achados' => $achados,
             ]];
         }
 

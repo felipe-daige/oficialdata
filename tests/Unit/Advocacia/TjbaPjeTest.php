@@ -851,3 +851,257 @@ it('smoke por data exige autorização e aceita apenas teto positivo', function 
     $this->artisan('tjba:processos --sistema=pje --cnpj=63112970000107 --max-captchas=0 --permitir-paga')->assertFailed();
     Http::assertNothingSent();
 });
+
+it('recusa a sonda TJBA por número antes do provider pago sem --permitir-paga', function (string $sistema) {
+    $this->mock(App\Services\Consultas\ProviderResolver::class)->shouldNotReceive('resolver');
+    $this->artisan('tjba:processos --sistema='.$sistema.' --processo=8000001-00.2026.8.05.0001')
+        ->expectsOutputToContain('--permitir-paga')->assertFailed();
+    Http::assertNothingSent();
+})->with(['pje', 'eproc', 'projudi']);
+
+it('reserva a busca por advogado à carteira TJBA com nome completo e OAB sem complemento', function (array $params, string $portal) {
+    $r = app(PjeConsultaPublicaProvider::class)->consultar('pje-consulta-publica/'.$portal.'/primeiro-grau', $params + [
+        'carteira_oab' => true, 'nome_advogado' => 'ADVOGADA EXEMPLO', 'oab' => 'BA25510',
+    ]);
+    expect($r->status)->toBe('fatal')->and($r->price)->toBe(0.0);
+    Http::assertNothingSent();
+})->with([
+    'sem nome completo' => [['nome_advogado' => 'EXEMPLO'], 'tjba'],
+    'inscrição com letra' => [['oab' => 'BA25510A'], 'tjba'],
+    'sem OAB' => [['oab' => ''], 'tjba'],
+    'fora da carteira' => [['carteira_oab' => false], 'tjba'],
+    'outro tribunal' => [[], 'tjdft'],
+    'sem orçamento' => [['max_buscas' => 0], 'tjba'],
+]);
+
+it('particiona por nomeAdvogado e só devolve os CNJs da OAB exata lida nos polos da ficha', function () {
+    $lotes = $consultas = $fichas = [];
+    ticketsEmLotesTjba2x($lotes);
+    $numero = fn (int $i) => '800000'.$i.'-00.2026.8.05.0001';
+    Http::fake(function ($request) use ($numero, &$consultas, &$fichas) {
+        $uri = parse_url($request->url());
+        if ($uri['path'] === '/v1/captcha/configuracao') {
+            return Http::response(['result' => ['provedor' => 'TENCENT', 'chave' => '123456789']]);
+        }
+        if ($uri['path'] === '/v1/processos') {
+            parse_str($uri['query'], $q);
+            expect($uri['query'])->toContain('nomeAdvogado='.rawurlencode('ADVOGADA EXEMPLO DA CONCEIÇÃO'));
+            $consultas[] = $q;
+            $i = count($consultas);
+
+            return Http::response(respostaTjba2x(array_map($numero, match ($i) {
+                1 => [1, 2], 2 => [2, 3, 4], 3 => [1, 5, 6],
+            }), mensagens: $i === 1 ? ['Somente os 50 primeiros.'] : []));
+        }
+
+        if (! preg_match('~/ficha-800000(\d)-[^/]+/(poloAtivo|poloPassivo)$~', $uri['path'], $m)) {
+            throw new RuntimeException('A carteira deve ler somente os polos da ficha.');
+        }
+        $fichas[] = $m[1];
+        $oab = match ($m[1].$m[2]) {
+            '1poloAtivo' => 'BA025510', '2poloPassivo' => 'BA 25510',
+            '3poloAtivo' => 'BA255100', '4poloAtivo' => 'SP25510',
+            '5poloAtivo' => 'BA25510A', '6poloAtivo' => 'BA25510-A',
+            default => null,
+        };
+
+        return Http::response(['result' => $oab === null ? [] : [[
+            'tipo' => 'ADVOGADO', 'nome' => 'ADVOGADA EXEMPLO DA CONCEIÇÃO', 'participante' => 'ADVOGADA EXEMPLO DA CONCEIÇÃO - OAB '.$oab.' - CPF: ...',
+        ]]]);
+    });
+
+    $r = app(PjeConsultaPublicaProvider::class)->consultar((new TjbaPjePrimeiroGrauFonte)->slug(), [
+        'carteira_oab' => true, 'nome_advogado' => 'ADVOGADA EXEMPLO DA CONCEIÇÃO', 'oab' => 'BA25510', 'max_buscas' => 3,
+    ]);
+    expect($r->status)->toBe('sucesso')->and($lotes)->toBe([1, 2])
+        ->and($r->price)->toBe(0.12)->and(array_unique($fichas))->toHaveCount(6);
+    $d = $r->raw['data'][0];
+    expect(collect($d['processos'])->pluck('processo')->sort()->values()->all())->toBe([$numero(1), $numero(2)])
+        ->and(array_column($d['processos'], 'oab_na_ficha'))->toBe([true, true])
+        ->and(array_column($d['processos'], 'identidade_confirmada'))->toBe([true, true])
+        ->and($d['homonimos_descartados'])->toBe(4)->and($d['fichas_truncadas'])->toBe(0)
+        ->and($d['relacao_truncada'])->toBeFalse()->and($d['total_encontrado'])->toBe(2);
+    foreach ($consultas as $q) {
+        expect($q['nomeAdvogado'])->toBe('ADVOGADA EXEMPLO DA CONCEIÇÃO')
+            ->and($q)->not->toHaveKeys(['OAB', 'estadoOAB', 'documento']);
+    }
+    expect($consultas[0]['dataAutuacaoInicio'])->toBe(now('America/Sao_Paulo')->subYearNoOverflow()->toDateString())
+        ->and($consultas[0]['dataAutuacaoFim'])->toBe(now('America/Sao_Paulo')->toDateString())
+        ->and($consultas[1]['dataAutuacaoFim'])->toBe(now('America/Sao_Paulo')->toDateString())
+        ->and($consultas[2]['dataAutuacaoFim'])->toBeLessThan($consultas[1]['dataAutuacaoInicio']);
+});
+
+it('falha ao ler a ficha não confirma a OAB, não conta homônimo e não afirma ausência', function () {
+    Http::fakeSequence()
+        ->push(['result' => ['provedor' => 'TENCENT', 'chave' => '123456789']])
+        ->push(respostaTjba2x(['8000001-00.2026.8.05.0001']))
+        ->push([], 503)->push(['result' => []]);
+    $r = app(PjeConsultaPublicaProvider::class)->consultar((new TjbaPjePrimeiroGrauFonte)->slug(), [
+        'carteira_oab' => true, 'nome_advogado' => 'ADVOGADA EXEMPLO', 'oab' => 'BA25510', 'max_buscas' => 1,
+    ]);
+    expect($r->status)->toBe('retry')->and($r->price)->toBe(0.04)
+        ->and($r->raw['data'][0])->toMatchArray(['processos' => [], 'homonimos_descartados' => 0, 'fichas_truncadas' => 1]);
+});
+
+it('marca o último dia como pendente quando nem um único dia de autuação cabe na busca nominal', function () {
+    $this->travelTo(Illuminate\Support\Carbon::parse('2026-12-20 12:00:00', 'America/Sao_Paulo'));
+    $lotes = [];
+    ticketsEmLotesTjba2x($lotes);
+    Http::fake(function ($request) {
+        $uri = parse_url($request->url());
+        if ($uri['path'] === '/v1/captcha/configuracao') {
+            return Http::response(['result' => ['provedor' => 'TENCENT', 'chave' => '123456789']]);
+        }
+        if ($uri['path'] === '/v1/processos') {
+            parse_str($uri['query'], $q);
+            $numeros = $q['dataAutuacaoFim'] === '2026-12-20'
+                ? array_map(fn ($i) => sprintf('%07d-00.2026.8.05.0001', $i), range(1, 50)) : [];
+
+            return Http::response(respostaTjba2x($numeros));
+        }
+
+        return Http::response(['result' => [['tipo' => 'ADVOGADO', 'participante' => 'ADVOGADA EXEMPLO - OAB BA25510']]]);
+    });
+
+    $r = app(PjeConsultaPublicaProvider::class)->consultar((new TjbaPjePrimeiroGrauFonte)->slug(), [
+        'carteira_oab' => true, 'nome_advogado' => 'ADVOGADA EXEMPLO', 'oab' => 'BA25510', 'max_buscas' => 40,
+    ]);
+    $dados = $r->raw['data'][0];
+    expect($r->status)->toBe('sucesso')->and($dados['processos'])->toHaveCount(50)
+        ->and(array_sum($lotes))->toBeLessThan(40)->and($dados['relacao_truncada'])->toBeTrue()
+        ->and($dados['periodos_pendentes'])->toHaveCount(1)
+        ->and($dados['periodos_pendentes'][0])->toMatchArray([
+            'de' => '2026-12-20', 'ate' => '2026-12-20', 'limitada' => true, 'motivo' => 'contado',
+        ]);
+});
+
+it('não gasta captcha da carteira depois do prazo ou sem orçamento de fichas', function (string $limite) {
+    config(['consultas.providers.tjba_pje.'.$limite => 0]);
+    $r = app(PjeConsultaPublicaProvider::class)->consultar((new TjbaPjePrimeiroGrauFonte)->slug(), [
+        'carteira_oab' => true, 'nome_advogado' => 'ADVOGADA EXEMPLO', 'oab' => 'BA25510', 'max_buscas' => 1,
+    ]);
+    expect($r->status)->not->toBe('sucesso')->and($r->price)->toBe(0.0);
+    Http::assertNothingSent();
+})->with(['tempo_max_s', 'max_conferencias_ficha']);
+
+it('preserva as confirmações sem contar polo parcial ou ilegível como homônimo', function (array $polo) {
+    Http::fakeSequence()
+        ->push(['result' => ['provedor' => 'TENCENT', 'chave' => '123456789']])
+        ->push(respostaTjba2x(['8000001-00.2026.8.05.0001R1', '8000002-00.2026.8.05.0001']))
+        ->push(['result' => [['tipo' => 'ADVOGADO', 'participante' => 'ADVOGADA EXEMPLO - OAB BA25510']]])
+        ->push($polo)->push(['result' => []]);
+    $r = app(PjeConsultaPublicaProvider::class)->consultar((new TjbaPjePrimeiroGrauFonte)->slug(), [
+        'carteira_oab' => true, 'nome_advogado' => 'ADVOGADA EXEMPLO', 'oab' => 'BA25510', 'max_buscas' => 1,
+    ]);
+    $d = $r->raw['data'][0];
+    expect($r->status)->toBe('sucesso')->and($r->price)->toBe(0.04)
+        ->and(array_column($d['processos'], 'processo'))->toBe(['8000001-00.2026.8.05.0001'])
+        ->and($d)->toMatchArray(['homonimos_descartados' => 0, 'fichas_truncadas' => 1, 'relacao_truncada' => true]);
+})->with([
+    'erro na origem' => [['status' => 'error', 'result' => []]],
+    'só parte da lista' => [['result' => [], 'pageInfo' => ['count' => 1, 'last' => 2]]],
+    'advogado sem campo de identificação' => [['result' => [['tipo' => 'ADVOGADO']]]],
+]);
+
+it('mantém a consulta gratuita à SAJ e permite número no PJe somente com aceite explícito', function (string $sistema, string $flag) {
+    config(['consultas.providers.tjba_saj.habilitado' => true,
+        'advocacia.fontes_publicas_liberadas' => ['tjba_saj_primeiro_grau', 'tjba_pje_primeiro_grau']]);
+    $provider = Mockery::mock(App\Services\Consultas\Contracts\ConsultaProvider::class);
+    $provider->shouldReceive('consultar')->once()->andReturn(new App\Services\Consultas\Dto\RespostaProvider('nao_encontrado', 200, []));
+    $this->mock(App\Services\Consultas\ProviderResolver::class)->shouldReceive('resolver')->once()->andReturn($provider);
+    $this->artisan("tjba:processos --sistema=$sistema --processo=8000001-00.2026.8.05.0001 $flag")->assertSuccessful();
+    Http::assertNothingSent();
+})->with([['saj', ''], ['pje', '--permitir-paga']]);
+
+it('compara a inscrição inteira da ficha inclusive ponto e complemento separado', function (string $inscricao, string $alvo, string $status) {
+    Http::fakeSequence()
+        ->push(['result' => ['provedor' => 'TENCENT', 'chave' => '123456789']])
+        ->push(respostaTjba2x(['8000001-00.2026.8.05.0001']))
+        ->push(['result' => [['tipo' => 'ADVOGADO', 'participante' => 'ADVOGADA EXEMPLO - OAB '.$inscricao.' - CPF: ...']]])
+        ->push(['result' => []]);
+    $r = app(PjeConsultaPublicaProvider::class)->consultar((new TjbaPjePrimeiroGrauFonte)->slug(), [
+        'carteira_oab' => true, 'nome_advogado' => 'ADVOGADA EXEMPLO', 'oab' => $alvo,
+    ]);
+    expect($r->status)->toBe($status);
+})->with([
+    ['BA25.510', 'BA25', 'nao_encontrado'],
+    ['BA25.510', 'BA25510', 'sucesso'],
+    ['BA25510 A', 'BA25510', 'nao_encontrado'],
+]);
+
+it('não envia tarefa paga quando já não cabe a primeira verificação do solver', function () {
+    config(['services.twocaptcha.intervalo_segundos' => 5]);
+    $this->mock(TencentCaptcha::class)->shouldNotReceive('resolverVarios');
+    Http::fake(['*/v1/captcha/configuracao' => Http::response(['result' => ['provedor' => 'TENCENT', 'chave' => '123456789']])]);
+    $r = app(PjeConsultaPublicaProvider::class)->consultar((new TjbaPjePrimeiroGrauFonte)->slug(), [
+        'carteira_oab' => true, 'nome_advogado' => 'ADVOGADA EXEMPLO', 'oab' => 'BA25510', 'tempo_max_s' => 2,
+    ]);
+    expect($r->status)->toBe('retry')->and($r->price)->toBe(0.0);
+});
+
+it('recupera mais de cem CNJs no segundo grau sem ultrapassar sete buscas da carteira', function () {
+    $this->travelTo(Illuminate\Support\Carbon::parse('2026-12-20 12:00:00', 'America/Sao_Paulo'));
+    config(['rpa.proxy_isp' => ['ativo' => true, 'host' => 'isp.test', 'porta' => 8080, 'usuario' => 'usuario', 'senha' => 'senha']]);
+    $lotes = $acervo = [];
+    ticketsEmLotesTjba2x($lotes);
+    foreach (range(1, 120) as $i) {
+        $acervo[sprintf('%07d-00.2026.8.05.0001', $i)] = now('America/Sao_Paulo')->subDays(3 * $i)->toDateString();
+    }
+    Http::fake(function ($request) use ($acervo) {
+        $uri = parse_url($request->url());
+        if ($uri['path'] === '/v1/captcha/configuracao') {
+            return Http::response(['result' => ['provedor' => 'TENCENT', 'chave' => '123456789']]);
+        }
+        if ($uri['path'] === '/v1/processos') {
+            parse_str($uri['query'], $q);
+            $cnjs = array_keys(array_filter($acervo, fn ($d) => $d >= $q['dataAutuacaoInicio'] && $d <= $q['dataAutuacaoFim']));
+
+            return Http::response(respostaTjba2x(array_slice($cnjs, 0, 50)));
+        }
+
+        return Http::response(['result' => [['tipo' => 'ADVOGADO', 'participante' => 'ADVOGADA EXEMPLO - OAB BA25510']]]);
+    });
+
+    $r = app(PjeConsultaPublicaProvider::class)->consultar((new TjbaPjeSegundoGrauFonte)->slug(), [
+        'carteira_oab' => true, 'nome_advogado' => 'ADVOGADA EXEMPLO', 'oab' => 'BA25510', 'max_buscas' => 7,
+    ]);
+    expect($r->status)->toBe('sucesso')->and($lotes)->toBe([1, 2, 4])->and($r->price)->toBe(0.28)
+        ->and($r->raw['data'][0]['relacao_truncada'])->toBeFalse()
+        ->and(array_unique(array_column($r->raw['data'][0]['processos'], 'processo')))->toHaveCount(120);
+});
+
+it('isola a resposta nominal da carteira e não vincula ficha sem identificador válido', function () {
+    $relacao = respostaTjba2x(['8000001-00.2026.8.05.0001']);
+    $relacao['result'][0]['idProcesso'] = ['invalido'];
+    Http::fakeSequence()
+        ->push(['result' => ['provedor' => 'TENCENT', 'chave' => '123456789']])
+        ->push($relacao)
+        ->push(['result' => ['provedor' => 'TENCENT', 'chave' => '123456789']])
+        ->push(['status' => 'error', 'result' => 'indisponível']);
+    $provider = app(PjeConsultaPublicaProvider::class);
+    foreach ([1, 2] as $i) {
+        $r = $provider->consultar((new TjbaPjePrimeiroGrauFonte)->slug(), [
+            'carteira_oab' => true, 'nome_advogado' => 'ADVOGADA EXEMPLO', 'oab' => 'BA25510',
+        ]);
+        expect($r->status)->toBe('retry')->and($r->price)->toBe(0.04)->and($r->paginas)->toBe([])
+            ->and(json_encode($r->raw))->not->toContain('ADVOGADA EXEMPLO', 'idProcesso');
+    }
+    Http::assertSentCount(4);
+});
+
+it('confere individualmente recursos R2 e R3 no PJe e conserva apenas um vínculo pelo CNJ base', function () {
+    $cnj = '8000001-00.2026.8.05.0001';
+    $polo = ['result' => [['tipo' => 'ADVOGADO', 'participante' => 'ADVOGADA EXEMPLO - OAB BA25510']]];
+    Http::fakeSequence()
+        ->push(['result' => ['provedor' => 'TENCENT', 'chave' => '123456789']])
+        ->push(respostaTjba2x([$cnj.'R2', $cnj.'R3', '8000001-00.2026.8.26.0001R2']))
+        ->push($polo)->push($polo);
+    $r = app(PjeConsultaPublicaProvider::class)->consultar((new TjbaPjePrimeiroGrauFonte)->slug(), [
+        'carteira_oab' => true, 'nome_advogado' => 'ADVOGADA EXEMPLO', 'oab' => 'BA25510',
+    ]);
+    $d = $r->raw['data'][0];
+    expect($r->status)->toBe('sucesso')->and($r->price)->toBe(0.04)
+        ->and(array_column($d['processos'], 'processo'))->toBe([$cnj])
+        ->and($d)->toMatchArray(['homonimos_descartados' => 0, 'fichas_truncadas' => 1, 'relacao_truncada' => true]);
+    Http::assertSentCount(4);
+});
