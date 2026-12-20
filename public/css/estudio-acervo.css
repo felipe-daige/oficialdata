@@ -301,6 +301,15 @@
     margin: 0;
 }
 
+/* A navegação expandida não deve cobrir a tentativa de carregar o catálogo. */
+#odstudio .catalogHost > .blank {
+    text-align: center;
+}
+#odstudio .catalogHost > [data-act="retry"] {
+    display: flex;
+    margin: auto;
+    min-height: 44px;
+}
 #odstudio .blank {
     padding: 24px;
 }

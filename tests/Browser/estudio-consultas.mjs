@@ -66,7 +66,15 @@ try {
             return route.abort();
         });
         await page.goto("http://localhost" + base + "#consultas/historico");
-        await page.click('[data-act="retry"]');
+        const retry = page.locator('[data-act="retry"]');
+        await retry.waitFor();
+        if (width > 820) {
+            await page.hover("#brand");
+            await page.waitForSelector("body.expanded #rail");
+            const rail = await page.locator("#rail").boundingBox();
+            assert.ok((await retry.boundingBox()).x > rail.x + rail.width);
+        }
+        await retry.click();
         const row = page.locator(".historyEntry");
         await row.waitFor();
         assert.deepEqual(requests, [{ indice: true }]);
