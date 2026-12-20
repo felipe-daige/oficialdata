@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — As marcas da ficha ocupam uma moldura de 40 × 32 px à esquerda do conteúdo, com 8 px de distância e proporção preservada. Contatos e Origens agrupam as marcas distintas em uma coluna. Os links de Dados pessoais mostram a marca ao lado do nome da fonte quando disponível.
+
 - [x] 20/12/2026 — O selo ✓ 2 fontes indica quantas fontes distintas retornaram o mesmo valor em dados pessoais, contatos e vínculos com procedência identificada. Repetir uma consulta na mesma fonte não aumenta o total. A ficha agrupa contatos iguais e preserva endereços com complementos diferentes.
 
 - [x] 20/12/2026 — Dados pessoais da PF agrupa por campo e valor os resultados já arquivados pela conta. Usa a última resposta concluída de cada fonte compatível com o CPF, com data da consulta e link para o lote. Combina Receita, fonte privada, nome e nascimento da Quod e estimativas de profissão e fonte de renda da Sollos. A situação do CPF permanece exclusiva da Receita. Campos que só existem no quadro ficam identificados como tais, sem atribuir data ou provedor. Valores divergentes ficam visíveis para revisão. A ficha oculta a idade quando há divergência no nascimento.
@@ -88,6 +90,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 20/12/2026 — Padronizadas as marcas na ficha, incluindo Quod em Onde encontrar, Dados pessoais e Origens.
 
 - 20/12/2026 — Endereços reúne os resultados e a consulta Quod em uma linha. O selo de coincidência também aparece nos contatos e vínculos.
 

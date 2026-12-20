@@ -843,13 +843,16 @@
             (linksByNode.get(n.id) || [])
                 .map((edge) => adjacent(edge, n.id))
                 .filter((v) => v && v.id !== rede.raiz && v.tipo_pessoa);
-        const sourceLabel = (edge) => {
-            const text = esc(shortSource(edge));
-            const logo = f.marcas?.[edge.fonte]?.logo;
-            return logo?.startsWith("/images/")
-                ? `<span class="pfHeaderSource"><img src="${escapeHtml(logo)}" alt="">${text}</span>`
-                : text;
-        };
+        const brandFor = (key) => data.marcas?.[key] || f.marcas?.[key];
+        function sourceMarks(keys) {
+            const logos = new Map();
+            for (const key of keys) {
+                const brand = brandFor(key);
+                if (brand?.logo?.startsWith("/images/")) logos.set(brand.logo, brand);
+            }
+            const stamps = [...logos.values()].map((brand) => mark(brand)).join("");
+            return logos.size > 1 ? `<span class="pfMarks">${stamps}</span>` : stamps;
+        }
         const contacts = (k, title) => {
             const items = new Map();
             for (const { n, e } of groups[k].sort((a, b) => dateKey(b.e) - dateKey(a.e))) {
@@ -871,11 +874,12 @@
                 const others = [...people.values()];
                 const origins = sources.size > 1
                     ? [...sources].map(([key, date]) => esc(src(key)) + dateLabel(date)).join(" + ")
-                    : sourceLabel(e) + dateLabel(e.visto_em);
+                    : esc(shortSource(e)) + dateLabel(e.visto_em);
                 const shared = others.length
                     ? `${k === "telefone" ? "Telefone" : k === "home" ? "Endereço" : "E-mail"} em comum com ${others[0].rotulo}${others.length > 1 ? " e mais " + (others.length - 1) : ""}`
                     : "";
                 return `<div class="pfContact" data-contact-id="${esc(n.id)}">
+                ${sourceMarks(sources.size ? sources.keys() : [e.fonte || e.origem])}
                 <div class="grow"><span class="pfValue">${contactText(label(n), k === "home")}</span><small>${origins}</small>
                 ${agreement([...sources.keys()])}${shared && pessoas[others[0].id] ? `<a href="#perfil/${Number(pessoas[others[0].id])}">${hint(shared)}${icon("arrow")}</a>` : shared ? hint(shared) : ""}<span class="pfState"></span></div>
 
@@ -965,7 +969,7 @@
             ? `<details><summary>+${alerts.length - 3} ${alerts.length === 4 ? "alerta" : "alertas"}</summary>${alerts.slice(3).join("")}</details>`
             : "");
         const resultLink = (h) => {
-            return `<a class="pfRelation pfResult" href="${escapeHtml(h.detalhes_url)}">${mark(f.marcas?.[h.chave])}<div class="grow">${info(h.origem, h.consultado_em)}${resultBadge(h)}</div>${icon("arrow")}</a>`;
+            return `<a class="pfRelation pfResult" href="${escapeHtml(h.detalhes_url)}">${mark(brandFor(h.chave))}<div class="grow">${info(h.origem, h.consultado_em)}${resultBadge(h)}</div>${icon("arrow")}</a>`;
         };
         // A lista da ficha independe da vitrine. Apenas o catálogo atual libera a ação.
         const presets = new Set();
@@ -999,7 +1003,7 @@
             const links = sources.map((source) => {
                 const date = source.consultado_em?.split(" ")[0] || "Data não informada";
                 const text = source.origem + " · " + date;
-                return `<a href="${escapeHtml(source.detalhes_url)}" title="${esc(source.consultado_em || text)}">${esc(text)}${icon("arrow")}</a>`;
+                return `<a href="${escapeHtml(source.detalhes_url)}" title="${esc(source.consultado_em || text)}">${sourceMarks([source.chave])}<span>${esc(text)}</span>${icon("arrow")}</a>`;
             });
             return `<div class="pfEvidence">${links.join("")}</div>`;
         }
@@ -1109,17 +1113,9 @@
         const monitor =
             "/app/monitoramento/contratar?documento=" +
             encodeURIComponent(p.documento);
-        const originLogo = (edge) => {
-            const keys = [edge.fonte || edge.origem, ...(edge.fontes || [])];
-            const logos = new Map();
-            for (const key of keys) {
-                const brand = data.marcas?.[key] || f.marcas?.[key];
-                if (brand?.logo) logos.set(brand.logo, brand);
-            }
-            return logos.size
-                ? [...logos.values()].map((brand) => mark(brand)).join("")
-                : mark(null, edge.investigacao_id ? "rede" : "doc");
-        };
+        const originLogo = (edge) =>
+            sourceMarks([edge.fonte || edge.origem, ...(edge.fontes || [])]) ||
+            mark(null, edge.investigacao_id ? "rede" : "doc");
         const originRows = f.origens
             .map(
                 (o) =>
