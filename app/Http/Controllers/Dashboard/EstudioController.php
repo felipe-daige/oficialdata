@@ -323,14 +323,43 @@ class EstudioController
         });
     }
 
+    private function documento(string $valor): string
+    {
+        $doc = strtoupper(preg_replace('/[.\/\s-]/', '', $valor));
+        if (! Documento::valido($doc) || Documento::normalizar($doc) !== $doc) {
+            throw ValidationException::withMessages(['documento' => 'Confira o CPF ou CNPJ completo.']);
+        }
+
+        return $doc;
+    }
+
+    public function cadastrarPessoa(Request $request, AcervoInvestigativo $acervo)
+    {
+        $conta = $this->conta();
+        $dados = $request->validate(['documento' => 'required|string|max:20', 'nome' => 'nullable|string|max:120']);
+        $doc = $this->documento($dados['documento']);
+        $ficha = DB::transaction(function () use ($conta, $doc, $dados, $acervo) {
+            // Dois envios simultâneos devem abrir a mesma ficha e registrar apenas a primeira origem.
+            DB::select('select pg_advisory_xact_lock(hashtext(?))', ["estudio:$conta:pessoa:$doc"]);
+            $id = DB::table('pessoas')->where(['user_id' => $conta, 'documento' => $doc])->value('id');
+            if ($id !== null) {
+                return ['id' => $id, 'criada' => false];
+            }
+
+            $id = $acervo->registrar($conta, $doc, $dados['nome'] ?? null, 'manual', 'cadastro', 'Cadastro manual',
+                Documento::ehCpf($doc) ? 'Pessoa física' : 'Pessoa jurídica');
+
+            return ['id' => $id, 'criada' => true];
+        });
+
+        return response()->json($ficha, $ficha['criada'] ? 201 : 200)->header('Cache-Control', 'private, no-store');
+    }
+
     public function novo(Request $request, AcervoInvestigativo $acervo)
     {
         $u = $this->conta();
         $dados = $request->validate(['documento' => 'required|string|max:20', 'nome' => 'nullable|string|max:120', 'tarefa' => 'nullable|string|max:140', 'finalidade' => 'nullable|string|max:2000']);
-        $doc = strtoupper(preg_replace('/[.\/\s-]/', '', $dados['documento']));
-        if (! Documento::valido($doc) || Documento::normalizar($doc) !== $doc) {
-            throw ValidationException::withMessages(['documento' => 'Confira o CPF ou CNPJ completo.']);
-        }
+        $doc = $this->documento($dados['documento']);
         $motivo = trim($dados['finalidade'] ?? '');
         $nome = trim($dados['nome'] ?? '');
         $id = DB::transaction(function () use ($u, $doc, $motivo, $nome, $dados) {

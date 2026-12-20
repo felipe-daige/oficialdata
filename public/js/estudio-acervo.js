@@ -358,7 +358,7 @@ window.estudioAcervo = function ({
                             `<span class="place sub" title="${origin}">${origin}</span><span class="linked">${icon("folder")}${Number(p.casos || 0)} ${Number(p.casos) === 1 ? "caso" : "casos"}</span>`,
                         );
                     })
-                    .join("") || empty("Nenhuma ficha encontrada.") + action("new", "Novo caso")) +
+                    .join("") || empty("Nenhuma ficha encontrada.") + action("newPerson", "Nova pessoa ou empresa", "link", 'aria-haspopup="dialog"')) +
                 paginacaoEstudio(peoplePage, r.paginas);
         } catch (e) {
             if (turn === epoch && seq === peopleRequest) $("#results").innerHTML = empty(e.message);
@@ -407,9 +407,14 @@ window.estudioAcervo = function ({
             }
             const people = activeRoute === "pessoas";
             if (people) {
-                setHeader("Pessoas e empresas");
+                setHeader("Pessoas", {
+                    actions: action("newPerson", icon("plus") + '<span class="studioWide">Nova pessoa ou empresa</span><span class="studioShort">Nova ficha</span>',
+                        "primary", 'aria-label="Nova pessoa ou empresa" aria-haspopup="dialog"'),
+                });
+                document.querySelector("#studioActions [data-act=newPerson]").onclick = newPerson;
             } else {
-                setHeader(activeRoute === "inicio" ? "Estúdio" : "Casos", {
+                setHeader(activeRoute === "inicio" ? "Início" : "Casos", {
+                    isHome: activeRoute === "inicio",
                     pageTitle: activeRoute !== "inicio",
                     actions: action("new", icon("plus") + "Novo caso", "primary", 'aria-haspopup="dialog"'),
                 });
@@ -490,6 +495,51 @@ window.estudioAcervo = function ({
  ${steps ? '<div class="dsteps">' + stages.map((v, i) => `<span class="${i === d.step ? "now" : i < d.step ? "done" : ""}" ${i === d.step ? 'aria-current="step"' : ""}><b>${i < d.step ? "✓" : i + 1}</b>${v}</span>`).join("<em></em>") + "</div>" : ""}</div>
  <div class="dbody">${content}</div><div role="alert" class="derr"></div><div class="dfoot">${foot}</div>`;
         el.querySelector(".round").focus({ preventScroll: true });
+    }
+    function newPerson() {
+        const d = openPanel("newPerson");
+        panel(
+            d,
+            "Nova pessoa ou empresa",
+            `<form id="personForm" class="editor" method="post">
+                <p class="sub">Salve a ficha sem abrir um caso ou fazer uma consulta.</p>
+                <label>CPF ou CNPJ
+                    <input name="documento" data-mascara="documento" maxlength="20" autocomplete="off" required>
+                </label>
+                <label><span>Nome ou razão social <span class="sub">(opcional)</span></span>
+                    <input name="nome" maxlength="120" autocomplete="off">
+                </label>
+                <p class="sub">Se o documento já estiver cadastrado, a ficha existente será aberta.</p>
+            </form>`,
+            action("close", "Cancelar") + '<button type="submit" form="personForm" class="primary">Salvar ficha</button>',
+        );
+        const form = $("#personForm");
+        const doc = compactDocument(peopleQuery);
+        const prefill = FichaMascaras.documentoValido(doc) && FichaMascaras.normalizarDocumento(doc) === doc;
+        if (prefill) form.elements.documento.value = doc;
+        FichaMascaras.iniciar(form);
+        (prefill ? form.elements.nome : form.elements.documento).focus();
+        form.onsubmit = async (event) => {
+            if (event.defaultPrevented) return;
+            event.preventDefault();
+            if (d.saving) return;
+            const button = d.el.querySelector('[form="personForm"]');
+            d.saving = button.disabled = true;
+            button.textContent = "Salvando…";
+            $(".derr").textContent = "";
+            try {
+                const ficha = await api("/pessoas", Object.fromEntries(new FormData(form)));
+                if (dialogState !== d) return;
+                closePanel();
+                location.hash = "#perfil/" + ficha.id;
+                toast(ficha.criada ? "Ficha criada." : "Ficha já cadastrada.");
+            } catch (error) {
+                if (dialogState !== d) return;
+                $(".derr").textContent = error.message;
+                d.saving = button.disabled = false;
+                button.textContent = "Salvar ficha";
+            }
+        };
     }
     function edit(mode) {
         const d = openPanel(mode),
@@ -927,6 +977,8 @@ window.estudioAcervo = function ({
             if (e.target.closest("a") && dialogState) closePanel();
             return;
         }
+        // Mantenha o botão habilitado para o diálogo devolver o foco ao fechar.
+        if (btn.dataset.act === "newPerson") return newPerson();
         const d = dialogState;
         if (d) d.el.querySelector(".derr").textContent = "";
         btn.disabled = true;

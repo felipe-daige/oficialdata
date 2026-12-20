@@ -1025,6 +1025,7 @@ Route::middleware([
             ->controller(\App\Http\Controllers\Dashboard\EstudioController::class)->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::get('lista', 'lista')->name('lista');
+                Route::post('pessoas', 'cadastrarPessoa')->name('pessoas.store');
                 Route::get('consultas', 'consultas')->name('consultas');
                 Route::post('consultas/historico', 'historicoConsultas')->name('consultas.historico');
                 Route::get('consultas/fichas', 'fichasConsulta')->name('consultas.fichas');

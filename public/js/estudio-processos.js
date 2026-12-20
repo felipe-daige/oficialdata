@@ -548,12 +548,13 @@ function updateBar() {
     const active = view.key === "case" ? "portfolio" : view.key;
     const detail = view.key === "case" || view.key === "search";
     const previous = breadcrumbs.get(view.prev);
-    const title = view.key === "case" ? "Trilha" : view.key === "search" ? pages.search : "Processos";
+    const title = { home: "Processos", portfolio: "Carteira", case: "Trilha" }[view.key] || pages[view.key];
+    const parent = view.key === "home" ? null : { label: "Processos", run: () => visit("home") };
     setHeader(title, {
-        back: detail ? { label: previous ? viewLabel(previous) : pages.home, run: back } : null,
+        back: detail ? { label: previous && previous.key !== "home" ? viewLabel(previous) : "Processos", run: back } : parent,
         pageTitle: !main.querySelector("h1"),
         actions: view.key === "search" ? "" :
-            `<button type="button" class="primary" aria-label="Buscar processos" onclick="openSearch()">${i("busca")}Buscar<span class="studioWide">processos</span></button>`,
+            `<button type="button" class="primary" aria-label="Buscar processos" title="Buscar processos" onclick="openSearch()">${i("busca")}<span class="studioSearchLabel">Buscar</span><span class="studioWide">processos</span></button>`,
     });
     sections.innerHTML = tabs.map((t) => btn(pages[t] + (t === "inbox" && unreadCount() ? countLabel(unreadCount()) : ""), `visit('${t}')`, active === t ? "on" : "")).join("");
     $("#appbar .quick").innerHTML = `<button type="button" class="prefs ${active === "sources" ? "on" : ""}" title="OAB e alertas" aria-label="OAB e alertas" onclick="visit('sources')">${i("bell")}<span>OAB e alertas</span><span class="tiny">OAB</span></button>`;

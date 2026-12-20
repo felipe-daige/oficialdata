@@ -121,7 +121,7 @@ it('identifica o TJMS no comprovante, na página arquivada e na versão anterior
         ->assertSee('Página da origem 1')->assertSee('Versão anterior')
         ->assertSee('Tribunal de Justiça de Mato Grosso do Sul (TJMS)')
         ->assertDontSee('Tjms Esaj Primeiro Grau pagina 1</small>', false)
-        ->assertSeeInOrder(['id="studioHeader"', '<h1>Documentos</h1>', 'data-open="enviar"', 'id="theme"', '</header>', 'id="enviar"', 'id="bar"'], false);
+        ->assertSeeInOrder(['id="studioHeader"', 'aria-label="Caminho de navegação"', 'href="/app/investigacao/estudio#inicio"', '<h1>Documentos</h1>', 'data-open="enviar"', 'id="theme"', '</header>', 'id="enviar"', 'id="bar"'], false);
     $logo = \App\Support\LogoMiniatura::caminho('images/orgaos/tjms-oficial.svg');
     expect(substr_count($response->getContent(), $logo))->toBe(4)
         ->and($response->viewData('arquivos')->first()['servicos'])->toHaveCount(1);

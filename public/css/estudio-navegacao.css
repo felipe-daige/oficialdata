@@ -23,38 +23,52 @@ body.acervo #odstudio { min-height: calc(100dvh - var(--studio-height)); }
     padding-inline: var(--studio-x);
     gap: 18px;
 }
-#studioHeading { flex: 1; gap: 12px; }
+#studioHeading {
+    flex: 1;
+    height: 100%;
+    gap: 11px;
+}
 #studioHeading > :is(h1, .studioTitle) {
     margin: 0;
-    font: 680 24px/1.2 Inter, sans-serif;
-    letter-spacing: -.04em;
+    font: 560 15px/1.4 Inter, sans-serif;
+    letter-spacing: -.015em;
     color: inherit;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
-#studioHeading .studioBack {
-    min-width: 0;
-    max-width: 45%;
-    padding: 0;
+#studioHeading :is(.studioHome, .studioBack) {
+    flex: none;
+    padding: 0 1px;
     min-height: 40px;
-    gap: 14px;
+    gap: 10px;
     color: var(--sub);
-    font-size: 14px;
-    font-weight: 550;
+    font: 450 14px/1.4 Inter, sans-serif;
+    border: 0;
+    border-radius: 4px;
 }
-#studioHeading .studioBack:hover { background: transparent; color: var(--blue); }
-.studioBack span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.studioBack::after {
+#studioHeading .studioHome[hidden] { display: none; }
+#studioHeading :is(.studioHome, .studioBack):hover {
+    background: transparent;
+    color: var(--blue);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.studioBack span { white-space: nowrap; }
+#studioHeading :is(.studioHome, .studioBack)::after {
     content: "";
     flex: none;
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
     transform: rotate(45deg);
     border: solid var(--sub);
-    border-width: 1.5px 1.5px 0 0;
+    border-width: 1px 1px 0 0;
+    opacity: .72;
 }
 #studioHeading .studioBack svg, #studioActions:empty, #studioActions .studioShort { display: none; }
+#studioHeading .studioBack.compact { min-width: 44px; margin-left: -5px; }
+#studioHeading .studioBack.compact svg { display: block; }
+#studioHeading .studioBack.compact span, #studioHeading .studioBack.compact::after { display: none; }
 #studioActions { gap: 8px; flex: none; }
 #studioActions > :is(button, a) {
     min-height: 40px;
@@ -240,11 +254,11 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
     :root { --studio-height: 56px; }
     body > #menu { display: grid; position: fixed; top: 6px; left: 8px; z-index: 8; }
     .studioBar { padding-inline: 57px 8px; gap: 6px; }
-    #studioHeading > :is(h1, .studioTitle) { font-size: 20px; }
-    #studioHeading, #studioActions { gap: 4px; }
-    #studioHeading .studioBack { min-height: 44px; min-width: 44px; flex: none; margin-left: -5px; }
-    #studioHeading .studioBack svg { display: block; }
-    .studioBack span, .studioBack::after, #studioActions:not(:empty) + #theme::before { display: none; }
+    #studioHeading { gap: 8px; }
+    #studioHeading > :is(h1, .studioTitle) { font-size: 14px; }
+    #studioHeading :is(.studioHome, .studioBack) { min-height: 44px; gap: 7px; }
+    #studioActions { gap: 4px; }
+    #studioActions:not(:empty) + #theme::before { display: none; }
     #studioHeader #theme { margin: 0; }
     #studioActions > :is(button, a) { min-height: 44px; min-width: 44px; padding: 0 11px; gap: 5px; }
     body:not(.expanded) #rail { display: none; }
@@ -269,8 +283,11 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
 @media (max-width: 374px) {
     .studioBar { padding-inline: 49px 4px; gap: 4px; }
     body > #menu { left: 4px; }
-    #studioHeading > :is(h1, .studioTitle) { font-size: 18px; }
     #studioActions > :is(button, a) { padding-inline: 8px; }
+    #studioActions :is([data-act=newPerson], [data-act=new], #history) svg { display: none; }
+}
+@media (max-width: 349px) {
+    #studioActions .studioSearchLabel { display: none; }
 }
 @media print {
     #studioHeader, body > #menu, #rail { display: none; }
