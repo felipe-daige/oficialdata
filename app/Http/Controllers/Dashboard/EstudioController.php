@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Dashboard;
 
+use App\Models\ConsultaResultado;
 use App\Models\Investigacao;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\Cartorio\EmolumentosOnr;
+use App\Services\Consultas\HistoricoPorIdentificador;
 use App\Services\Investigacao\AcervoInvestigativo;
 use App\Services\Investigacao\FichaPessoa;
 use App\Support\AccountContext;
@@ -112,7 +114,7 @@ class EstudioController
     }
 
     /** Fichas da conta e resultados recentes. Nunca expõe o JSON bruto da consulta. */
-    public function fichasConsulta(Request $request, FichaPessoa $fichas, \App\Services\Consultas\HistoricoPorIdentificador $historico)
+    public function fichasConsulta(Request $request, FichaPessoa $fichas, HistoricoPorIdentificador $historico)
     {
         $conta = $this->conta();
         $dados = $request->validate(['q' => 'nullable|string|max:120', 'page' => 'nullable|integer|min:1|max:100000']);
@@ -124,7 +126,7 @@ class EstudioController
         $clientes = DB::table('clientes')->where('user_id', $conta)->where('is_empresa_propria', false)
             ->selectRaw(Documento::sqlChave('documento')." as documento, coalesce(nullif(razao_social, ''), nome) as nome, updated_at as data");
         $participantes = DB::table('participantes')->where('user_id', $conta)
-            ->selectRaw("documento, razao_social as nome, updated_at as data");
+            ->selectRaw('documento, razao_social as nome, updated_at as data');
         $lista = DB::query()->fromSub($carteira->unionAll($clientes)->unionAll($participantes), 'a')
             ->whereRaw("documento ~ '^(\\d{11}|[A-Z0-9]{12}\\d{2})$'")
             ->when($busca !== '', fn ($q) => $q->where(fn ($w) => $w->where('nome', 'ilike', "%$busca%")
@@ -134,13 +136,8 @@ class EstudioController
         $docs = collect($lista->items())->pluck('documento');
         $ids = DB::table('pessoas')->where('user_id', $conta)->whereIn('documento', $docs)->pluck('id', 'documento');
         $doc = Documento::sqlChave("coalesce(nullif(r.alvo_documento,''), p.documento, c.documento)");
-        $resultados = \App\Models\ConsultaResultado::query()->from('consulta_resultados as r')
-            ->leftJoin('participantes as p', 'r.participante_id', '=', 'p.id')
-            ->leftJoin('clientes as c', 'r.cliente_id', '=', 'c.id')
-            ->whereIn('r.consulta_lote_id', $historico->lotesVisiveis($request->user()))
-            ->where(fn ($q) => $q->whereNull('r.participante_id')->orWhere('p.user_id', $conta))
-            ->where(fn ($q) => $q->whereNull('r.cliente_id')->orWhere('c.user_id', $conta))
-            ->whereIn(DB::raw($doc), $docs)->where('r.status', 'sucesso')
+        $resultados = $this->resultadosVisiveis($request, $historico, $conta)
+            ->whereIn(DB::raw($doc), $docs)
             ->selectRaw("r.*, $doc as documento_ficha")->orderByDesc('r.id')->limit(100)->get()
             ->groupBy('documento_ficha');
 
@@ -152,6 +149,93 @@ class EstudioController
         });
 
         return response()->json(['pessoas' => $pessoas, 'mais' => $lista->hasMorePages()])->header('Cache-Control', 'private, no-store');
+    }
+
+    /** Uma entrada por fonte e execução, sem depender da página atual de fichas. */
+    public function historicoConsultas(Request $request, FichaPessoa $fichas, HistoricoPorIdentificador $historico, CatalogoFontesAvulsas $catalogo)
+    {
+        $conta = $this->conta();
+        $dados = $request->validate([
+            'q' => 'nullable|string|max:120',
+            'fontes' => 'array|max:500',
+            'fontes.*' => 'string|max:120',
+            'dias' => 'nullable|integer|in:0,1,7,30,90',
+            'comprovantes' => 'boolean',
+            'page' => 'integer|min:1|max:100000',
+        ]);
+        $busca = trim($dados['q'] ?? '');
+        $dias = (int) ($dados['dias'] ?? 0);
+        $comprovantes = $request->boolean('comprovantes');
+        // A busca na interface inclui os nomes amigáveis e as marcas do catálogo.
+        // Só as chaves conhecidas da conta podem compor a busca ou a resposta.
+        $permitidas = collect($catalogo->grupos(userId: $conta))->pluck('fontes')->collapse()->pluck('chave')->flip();
+        $fontes = $busca === '' ? [] : array_values(array_intersect($dados['fontes'] ?? [], $permitidas->keys()->all()));
+        $doc = Documento::sqlChave("coalesce(nullif(r.alvo_documento,''), p.documento, c.documento, r.resultado_dados->'_alvo_contexto'->>'documento')");
+        $docParticipante = Documento::sqlChave('p.documento');
+        $docCliente = Documento::sqlChave('c.documento');
+        $nome = "coalesce(nullif(f.nome,''),
+            case when $docParticipante = $doc then nullif(p.razao_social,'') end,
+            case when $docCliente = $doc then coalesce(nullif(c.razao_social,''), nullif(c.nome,'')) end,
+            r.resultado_dados->'_alvo_contexto'->>'nome')";
+        $data = 'coalesce(r.consultado_em, r.created_at)';
+        $query = $this->resultadosVisiveis($request, $historico, $conta)
+            ->leftJoin('pessoas as f', fn ($join) => $join->on('f.documento', '=', DB::raw($doc))->where('f.user_id', $conta))
+            ->selectRaw("r.*, f.id as ficha_id, $doc as documento_ficha, $nome as nome_ficha")
+            ->when($dias, fn ($q) => $q->whereRaw("$data >= ?", [now('America/Sao_Paulo')->startOfDay()->subDays($dias - 1)->utc()]))
+            ->when($comprovantes, fn ($q) => $q->whereRaw("(jsonb_path_exists(r.resultado_dados, '$.*.comprovante') or jsonb_path_exists(r.resultado_dados, '$.*.comprovante_arquivo'))"));
+        if ($busca !== '') {
+            $termo = '%'.addcslashes($busca, '\\%_').'%';
+            $identificador = strtoupper(preg_replace('/[.\s\/-]/', '', $busca));
+            $expressao = "$nome ilike ?";
+            $params = [$termo];
+            if (preg_match('/^(?:[0-9]{1,14}|[A-Z0-9]{12}[0-9]{2})$/', $identificador)) {
+                $expressao .= " or $doc like ?";
+                $params[] = '%'.$identificador.'%';
+            }
+            $query->selectRaw("case when ($expressao) then 1 else 0 end as por_ficha", $params)
+                ->where(function ($q) use ($expressao, $params, $fontes) {
+                    $q->whereRaw($expressao, $params);
+                    if ($fontes) {
+                        $q->orWhereRaw('jsonb_exists_any(r.resultado_dados, array(select jsonb_array_elements_text(?::jsonb)))', [json_encode($fontes)]);
+                    }
+                });
+        }
+        $pagina = $query->orderByRaw("$data desc nulls last, r.id desc")->simplePaginate(25);
+        $itens = [];
+        foreach ($pagina as $r) {
+            $resultados = collect($fichas->previasConsulta($conta, $r))
+                ->filter(fn ($item) => isset($permitidas[$item['chave']]));
+            $visiveis = $resultados
+                ->when($comprovantes, fn ($items) => $items->filter(fn ($item) => $item['comprovante']))
+                ->when($busca !== '' && ! $r->por_ficha, fn ($items) => $items->whereIn('chave', $fontes));
+            if ($visiveis->isEmpty()) {
+                continue;
+            }
+            $itens[] = [
+                'id' => $r->id,
+                'lote' => $r->consulta_lote_id,
+                'pedido' => route('app.consulta.lote.show', ['id' => $r->consulta_lote_id]),
+                'data' => ($r->consultado_em ?? $r->created_at)?->toIso8601String(),
+                'ficha' => $r->ficha_id,
+                'nome' => $r->nome_ficha,
+                'documento' => $r->documento_ficha,
+                'total' => $resultados->count(),
+                'fontes' => $visiveis->values(),
+            ];
+        }
+
+        return response()->json(['itens' => $itens, 'mais' => $pagina->hasMorePages()])->header('Cache-Control', 'private, no-store');
+    }
+
+    private function resultadosVisiveis(Request $request, HistoricoPorIdentificador $historico, int $conta)
+    {
+        return ConsultaResultado::query()->from('consulta_resultados as r')
+            ->leftJoin('participantes as p', 'r.participante_id', '=', 'p.id')
+            ->leftJoin('clientes as c', 'r.cliente_id', '=', 'c.id')
+            ->whereIn('r.consulta_lote_id', $historico->lotesVisiveis($request->user()))
+            ->where(fn ($q) => $q->whereNull('r.participante_id')->orWhere('p.user_id', $conta))
+            ->where(fn ($q) => $q->whereNull('r.cliente_id')->orWhere('c.user_id', $conta))
+            ->where('r.status', 'sucesso');
     }
 
     public function emolumentos()

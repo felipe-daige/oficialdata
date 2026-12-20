@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — `#consultas/historico` preserva a seleção do catálogo. O histórico usa `POST estudio/consultas/historico` (somente leitura, busca fora da URL), com 25 resultados por página antes do filtro final de fontes. Respeita conta, retenção de lotes visíveis e catálogo. Mostra as execuções concluídas por data de Brasília e alvo, inclusive repetições, com três fontes expostas e as demais expansíveis. Busca por nome, CPF/CNPJ ou fonte, filtros de período e comprovantes. Pedidos pendentes e demais estados continuam no histórico geral.
+
 - [x] 20/12/2026 — A seleção de fontes atualiza os botões alterados, avisos e totais sem recriar o catálogo ou os filtros.
 - [x] 20/12/2026 — No celular, Consultas mantém o acesso à lista de pessoas e empresas durante a rolagem e prioriza as fichas escolhidas ao reabrir. A prévia fictícia fica recolhida após os requisitos, com seções por registro quando necessário.
 
@@ -46,6 +48,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 20/12/2026 — Histórico de consultas independente das fichas carregadas, com links por fonte e navegação móvel.
 
 - 20/12/2026 — Seleção incremental em Consultas. Teste de foco e posição em `tests/Browser/estudio-selecao.mjs`.
 
