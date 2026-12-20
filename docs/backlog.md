@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) cruza dados pessoais já consultados, aponta divergências e sugere fontes para os campos ausentes.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) mantém Nova consulta na barra de busca durante a rolagem da ficha.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) com consultas complementares por assunto e atalhos de cadastro e óbito na ficha.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) prioriza CPF e CNPJ em 22 atalhos para PF e 20 para PJ, com CAR no catálogo completo e pesquisas nominais em Mais consultas.

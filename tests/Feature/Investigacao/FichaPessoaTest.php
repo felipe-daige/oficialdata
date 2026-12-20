@@ -276,3 +276,15 @@ it('não exibe regularidade de uma resposta que falhou', function () {
     $ficha = app(FichaPessoa::class)->paraDocumento($this->user->id, $this->cliente->documento, comIndicadores: true);
     expect($ficha['historico'][0]['indicador']['estado'])->toBe('atencao');
 });
+
+it('no Estúdio conserva a última resposta válida sem usar CPF diferente ou fonte de outra conta', function () {
+    respostaFichaPessoa($this->user, $this->cliente, 'cadastro_quod', ['nome' => 'Pessoa Teste'], '2026-10-11T20:00:00Z');
+    respostaFichaPessoa($this->user, $this->cliente, 'cadastro_quod', ['status_consulta' => 'ERRO', 'nome' => 'Erro'], '2026-10-12T20:00:00Z');
+    respostaFichaPessoa($this->user, $this->cliente, 'investigativa_cpf', ['cpf' => '11144477735', 'nome' => 'Outra pessoa'], '2026-10-13T20:00:00Z');
+    respostaFichaPessoa(User::factory()->create(), null, 'cadastro_quod', ['nome' => 'Outra conta'], '2026-10-14T20:00:00Z');
+
+    $campos = app(FichaPessoa::class)->paraDocumento($this->user->id, $this->cliente->documento, true)['campos_estudio'];
+    expect(array_column($campos, 'valor'))->toBe(['Pessoa Teste'])
+        ->and($campos[0]['fontes'][0]['consultado_em'])->toContain('11/10/2026');
+    Http::assertNothingSent();
+});

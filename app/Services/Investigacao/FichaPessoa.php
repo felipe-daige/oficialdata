@@ -14,6 +14,7 @@ use App\Support\Parentesco;
 use App\Support\Uf;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /** Ficha de PF a partir do acervo da conta. Não consulta provedores nem altera snapshots. */
 class FichaPessoa
@@ -36,6 +37,11 @@ class FichaPessoa
             'titulo_eleitoral' => 'Título eleitoral'],
     ];
 
+    private const CAMPOS_ESTUDIO = self::IDENTIDADE + [
+        'cadastro_quod' => ['nome' => 'Nome', 'data_nascimento' => 'Nascimento'],
+        'renda_presumida' => ['profissao' => 'Profissão', 'fonte_renda' => 'Fonte de renda'],
+    ];
+
     public function paraDocumento(int $userId, string $documento, bool $comIndicadores = false): array
     {
         $documento = Documento::normalizar($documento) ?? '';
@@ -54,6 +60,7 @@ class FichaPessoa
         $presenter = $comIndicadores ? app(ResultadoDetalhePresenter::class) : null;
         $fontes = [];
         $historico = [];
+        $evidencias = [];
         foreach ($resultados as $resultado) {
             $dados = (array) ($resultado->resultado_dados ?? []);
             $chaves = array_unique(array_merge(
@@ -113,6 +120,26 @@ class FichaPessoa
                     $resposta['indicador'] = $indicador;
                 }
                 $historico[] = $resposta;
+                // Preserva a última resposta concluída em caso de falha na reconsulta.
+                if ($comIndicadores && strlen($documento) === 11 && $estado === 'Consultado'
+                    && isset(self::CAMPOS_ESTUDIO[$chave]) && ! isset($evidencias[$chave])) {
+                    $retornado = Documento::normalizar($this->texto($bloco['cpf'] ?? null));
+                    if ($retornado === '' || $retornado === $documento) {
+                        $evidencias[$chave] = [
+                            'dados' => $bloco,
+                            'fonte' => [
+                                'chave' => $chave,
+                                'origem' => match ($chave) {
+                                    'cadastro_quod' => 'Quod',
+                                    'renda_presumida' => 'Sollos',
+                                    default => $resposta['origem'],
+                                },
+                                'consultado_em' => $resposta['consultado_em'],
+                                'detalhes_url' => $resposta['detalhes_url'],
+                            ],
+                        ];
+                    }
+                }
                 if (isset(self::ORIGENS[$chave]) && ! isset($fontes[$chave])) {
                     // A origem manda o grau como código (`MAE`, `IRMA(O)`) e a ficha o imprimia
                     // cru no lugar de "Mãe" — a mesma régua do quadro e do comprovante.
@@ -173,6 +200,7 @@ class FichaPessoa
                 'origem' => $identificacao['origem'] ?? null,
                 'consultado_em' => $identificacao['consultado_em'] ?? null],
             'identidade' => $identidade,
+            'campos_estudio' => $this->camposEstudio($evidencias),
             'localizacao' => $this->localizacao([$cpf, $investigativa]),
             'cpf' => $cpf,
             'cpf_investigativo' => $investigativa,
@@ -181,6 +209,34 @@ class FichaPessoa
                 && (($fonte['dados']['consta_obito'] ?? null) === true || ($fonte['dados']['falecido'] ?? null) === true))),
             'historico' => $historico,
         ];
+    }
+
+    private function camposEstudio(array $evidencias): array
+    {
+        $campos = [];
+        foreach (self::CAMPOS_ESTUDIO as $chave => $mapa) {
+            if (! isset($evidencias[$chave])) {
+                continue;
+            }
+            foreach ($mapa as $campo => $label) {
+                $valor = $this->texto($evidencias[$chave]['dados'][$campo] ?? null);
+                if ($valor === null) {
+                    continue;
+                }
+                if (in_array($label, ['Nascimento', 'Inscrição no CPF'], true)) {
+                    $valor = DataBr::formatar($valor) ?? $valor;
+                }
+                $normalizado = Str::lower(Str::ascii(Str::squish($valor)));
+                if (in_array(rtrim($normalizado, '.'), ['sem descricao', 'nao informado', 'nao informada', 'sem informacao', '-', ''], true)) {
+                    continue;
+                }
+                $id = $label.'|'.$normalizado;
+                $campos[$id] ??= ['label' => $label, 'valor' => $valor, 'fontes' => []];
+                $campos[$id]['fontes'][] = $evidencias[$chave]['fonte'];
+            }
+        }
+
+        return array_values($campos);
     }
 
     /** Pistas territoriais dos endereços já arquivados; não representam naturalidade. */
