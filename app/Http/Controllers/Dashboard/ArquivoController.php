@@ -78,11 +78,15 @@ class ArquivoController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
+        $estudio = $request->boolean('estudio');
+        if ($estudio) {
+            app(EstudioController::class)->conta();
+        }
         $todos = $this->arquivos->listar($user);
         $resumo = $this->arquivos->resumo($user, $todos);
         $busca = trim((string) $request->query('q', ''));
         $origem = (string) $request->query('origem', 'todos');
-        if (! in_array($origem, ['todos', 'upload', 'comprovante'], true)) {
+        if (! in_array($origem, ['todos', 'upload', 'comprovante', 'relatorio'], true)) {
             $origem = 'todos';
         }
 
@@ -138,6 +142,21 @@ class ArquivoController extends Controller
             'espacoAddon' => $this->espacoAddonInfo($user),
         ];
 
+        if ($estudio) {
+            $data['totalAgrupados'] = $agrupados->count();
+            $data['contagens'] = $agrupados->countBy('origem');
+            // Um relatório pode conter comprovantes e aparecer nos dois filtros.
+            foreach ($agrupados as $arquivo) {
+                foreach (collect($arquivo['relatorio']['filhos'] ?? [])->pluck('origem')->unique() as $tipo) {
+                    if ($tipo !== $arquivo['origem']) {
+                        $data['contagens']->put($tipo, $data['contagens']->get($tipo, 0) + 1);
+                    }
+                }
+            }
+
+            return response()->view('autenticado.investigacao.documentos', $data)->header('Cache-Control', 'private, no-store');
+        }
+
         if ($this->isAjaxRequest($request)) {
             return response(view(self::VIEW, $data)->render())->header('Content-Type', 'text/html');
         }
@@ -168,7 +187,7 @@ class ArquivoController extends Controller
 
         $this->arquivos->armazenar($request->user(), $uploads);
 
-        return redirect()->route('app.arquivos.index')->with(
+        return redirect()->route('app.arquivos.index', $request->boolean('estudio') ? ['estudio' => 1] : [])->with(
             'success',
             count($uploads) === 1 ? 'Arquivo enviado com sucesso.' : count($uploads).' arquivos enviados com sucesso.',
         );
@@ -226,9 +245,9 @@ class ArquivoController extends Controller
         // O ator é quem clicou, não o dono da conta — é o que a lápide grava. Em conta com equipe,
         // `$request->user()` já é o colaborador; o fallback cobre o contexto sem AccountContext.
         if (! $this->arquivos->excluir($request->user(), $arquivo, $request->user())) {
-            return redirect()->route('app.arquivos.index')->with('error', 'Não foi possível excluir o arquivo.');
+            return redirect()->route('app.arquivos.index', $request->boolean('estudio') ? ['estudio' => 1] : [])->with('error', 'Não foi possível excluir o arquivo.');
         }
 
-        return redirect()->route('app.arquivos.index')->with('success', 'Arquivo excluído com sucesso.');
+        return redirect()->route('app.arquivos.index', $request->boolean('estudio') ? ['estudio' => 1] : [])->with('success', 'Arquivo excluído com sucesso.');
     }
 }

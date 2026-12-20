@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 
 class EstudioController
 {
-    private function conta(): int
+    public function conta(): int
     {
         $ctx = app(AccountContext::class);
         abort_unless($ctx->isOwner() && $ctx->actor()->is_admin && $ctx->actor()->id === auth()->id() && $ctx->permits('consultas'), 403);

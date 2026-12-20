@@ -18,6 +18,7 @@
     const esc = (v) =>
         escapeHtml(String(v ?? "").replace(/skynet/gi, "Fonte privada"));
     const paths = {
+        upload: "M12 16V3m-5 5 5-5 5 5M4 16v4h16v-4",
         folder:'M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2ZM2 10h20',
         users:'M15 21v-2a6 5 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17 4q6 3 0 7m1 4q4 1 4 6',
         moon:'M21 13A9 9 0 0 1 11 3a9.1 9.1 0 1 0 10 10Z',
@@ -139,8 +140,8 @@
         ["users", "Pessoas", "#pessoas"],
         ["list", "Consultas", "#consultas"],
         ["processo", "Processos", "/app/processos"],
-        ["doc", "Documentos", "/app/arquivos"],
-        ["link", "Monitoramento", "/app/monitoramento"],
+        ["doc", "Documentos", "/app/arquivos?estudio=1"],
+        ["link", "Monitoramento", "/app/monitoramento?estudio=1"],
     ]
         .map(
             ([k, v, url]) =>
@@ -225,6 +226,17 @@
     document.addEventListener("click", (e) => {
         if (!e.target.closest("#rail,#menu,#profileMenu,#acervoMenu") && !e.composedPath().some(el => el.id === "catalogMenu")) railOpen(false);
     });
+    if (document.body.dataset.painel) {
+        for (const link of all("#routes a")) {
+            if (link.getAttribute("href").startsWith("#")) link.href = base + link.hash;
+            if (link.title === document.body.dataset.painel) {
+                link.classList.add("selected");
+                link.setAttribute("aria-current", "page");
+            }
+        }
+        window.iniciarPainelEstudio(icon);
+        return;
+    }
     function toast(msg) {
         clearTimeout(timer);
         $("#toast").textContent = msg;

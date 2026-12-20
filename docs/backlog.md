@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) com Documentos e Monitoramento no piloto do titular administrador.
 - [x] 20/12/2026 — [Investigação](produtos/investigacao/README.md) com fontes alinhadas, empresas pela base nacional e situação do CPF exclusiva da Receita.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) com reticências em Pessoas e contagem de casos alinhada à pasta.
 - [x] 20/12/2026 — [ONR](provedores/onr/README.md) absorve a execução da matrícula e do inteiro teor próprios na tela e na API.
