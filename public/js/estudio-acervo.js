@@ -250,7 +250,7 @@ window.estudioAcervo = function ({
                 `aria-label="${esc(label)}" title="${esc(detail)}"`,
             );
         return `<div class="caseEntry">${link(url, folderArt + pair(name, detail) + status(c.situacao) + '<span class="place sub">' + day(c.updated_at) + "</span>", "line", `aria-label="${esc(label)}"`)}
- <div class="caseActions">${link(url, icon("folder") + "Abrir caso")}${link(c.alvo_tipo === "documento" ? "#caso/" + Number(c.id) : url, icon("rede") + "Abrir quadro", "link canvasGo")}</div></div>`;
+ <div class="caseActions">${link(url, icon("folder") + "Abrir caso")}${c.alvo_tipo === "documento" ? link("#caso/" + Number(c.id), icon("rede") + "Abrir quadro", "link canvasGo") : ""}</div></div>`;
     }
     function renderCases() {
         const quick = activeRoute === "inicio",
@@ -616,7 +616,7 @@ window.estudioAcervo = function ({
         if (!d.rows.length)
             box.innerHTML =
                 empty("Nenhuma ficha encontrada. Use o documento completo para iniciar um novo caso.") +
-                link("/app/investigacao", "Buscar por nome, telefone, e-mail ou placa");
+                link("#casos", "Ver casos");
         if (!d.offset) d.capacity = stop;
         d.limit = stop;
         const count = (d.page - 1) * 40;

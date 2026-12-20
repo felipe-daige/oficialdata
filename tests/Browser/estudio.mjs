@@ -135,7 +135,12 @@ const responses = {
         },
     ],
 
-    lista: { casos: [caso] },
+    lista: {
+        casos: [
+            caso,
+            { id: 42, nome: "Busca por placa", alvo_tipo: "placa" },
+        ],
+    },
     emolumentos: {
         SP: {
             previa: 7.62,
@@ -340,6 +345,10 @@ try {
             await act("close");
             await p.click(".nav [href='#casos']");
             await p.waitForSelector(".caseEntry");
+            assert.equal(await p.locator('#routes [href="/app/investigacao"]').count(), 0);
+            const placa = p.locator('.caseActions a[href="/app/investigacao/42"]');
+            assert.equal(await placa.count(), 1);
+            assert.match(await placa.innerText(), /Abrir caso/);
             await capture("casos-" + theme);
             if (width <= 820) await act("menu");
             else await p.hover("#rail #brand");

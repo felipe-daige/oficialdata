@@ -2026,6 +2026,7 @@ body.acervo #odstudio {
         padding: 0 4px;
         border-radius: 10px;
     }
+    #odstudio .caseActions a:only-child { grid-column: 1 / -1; }
     #odstudio .caseActions a:first-child {
         color: white;
         background: #1855cc;
