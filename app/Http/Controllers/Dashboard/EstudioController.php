@@ -55,7 +55,7 @@ class EstudioController
                 ->whereColumn('pessoa_id', 'p.id'), 'casos')
             ->simplePaginate(40);
         $casos = Investigacao::where('user_id', $u)->latest('updated_at')->latest('id')->limit(100)
-            ->select(['id', 'nome', 'alvo_tipo', 'alvo_documento', 'updated_at'])
+            ->select(['id', 'nome', 'alvo_tipo', 'alvo_documento', 'alvo_semente', 'updated_at'])
             ->selectSub(DB::table('investigacao_pessoa')->selectRaw('count(*)')->where('user_id', $u)
                 ->whereColumn('investigacao_id', 'investigacoes.id'), 'fichas')
             ->selectSub(DB::table('investigacao_painel')->selectRaw("layout->>'tarefa'")->where('user_id', $u)
@@ -64,7 +64,56 @@ class EstudioController
                 ->whereColumn('investigacao_id', 'investigacoes.id'), 'situacao')
             ->get();
 
+        $this->previews($u, $lista->items(), $casos->keyBy('id'));
+        $casos->makeHidden('alvo_semente');
+
         return response()->json(['pessoas' => $lista->items(), 'mais' => $lista->hasMorePages(), 'casos' => $casos])->header('Cache-Control', 'private, no-store');
+    }
+
+    /** Uma ficha por documento. Filtros e novas consultas não mudam a primeira origem. */
+    private function previews(int $conta, array $pessoas, \Illuminate\Support\Collection $casos): void
+    {
+        $origens = DB::table('pessoa_origens')->where('user_id', $conta)
+            ->whereIn('pessoa_id', array_column($pessoas, 'id'))
+            ->distinct('pessoa_id')->orderBy('pessoa_id')->orderBy('id')
+            ->get(['pessoa_id', 'tipo', 'referencia', 'fonte', 'investigacao_id'])->keyBy('pessoa_id');
+        $ids = $origens->filter(fn ($o) => $o->tipo === 'resultado' || in_array($o->fonte, ['titular_telefone', 'confirmacao_veicular'], true))
+            ->pluck('referencia')->filter(fn ($id) => ctype_digit($id));
+        $resultados = DB::table('consulta_resultados as r')
+            ->join('consulta_lotes as l', 'l.id', '=', 'r.consulta_lote_id')
+            ->where('l.user_id', $conta)->whereIn('r.id', $ids)->where('r.status', 'sucesso')
+            ->selectRaw("r.id, coalesce(r.resultado_dados #>> '{titular_telefone,telefone}', r.resultado_dados #>> '{_alvo_contexto,telefone}') telefone,
+                r.resultado_dados #>> '{titular_telefone,titular_documento}' titular,
+                r.resultado_dados #>> '{confirmacao_veicular,placa}' placa,
+                r.resultado_dados #>> '{confirmacao_veicular,proprietario_documento}' proprietario,
+                r.resultado_dados #>> '{confirmacao_veicular,possuidor_documento}' possuidor")
+            ->get()->keyBy('id');
+
+        foreach ($pessoas as $p) {
+            $origem = $origens->get($p->id);
+            if (! $origem) {
+                continue;
+            }
+            $caso = $casos->get($origem->investigacao_id);
+            if ($caso && $caso->alvo_documento === $p->documento) {
+                $tipo = $caso->tipoDaSemente();
+                if (in_array($tipo, [Investigacao::ALVO_PLACA, Investigacao::ALVO_TELEFONE], true)) {
+                    $p->{$tipo} = $caso->sementeDoAlvo();
+                }
+
+                continue;
+            }
+            $r = $resultados->get($origem->referencia);
+            if (! $r || $origem->investigacao_id) {
+                continue;
+            }
+            $telefone = preg_replace('/\D/', '', $r->telefone ?? '');
+            if (Documento::normalizar($r->titular) === $p->documento && in_array(strlen($telefone), [10, 11], true)) {
+                $p->telefone = $telefone;
+            } elseif ($r->placa && in_array($p->documento, [Documento::normalizar($r->proprietario), Documento::normalizar($r->possuidor)], true)) {
+                $p->placa = $r->placa;
+            }
+        }
     }
 
     /** Vitrine do piloto. A cobrança segue nos executores de Consultas. */
@@ -171,23 +220,49 @@ class EstudioController
                 ->where(fn ($q) => $q->whereNull('r.cliente_id')->orWhere('c.user_id', $conta))
                 ->orderBy('r.id')->limit(100)
                 ->selectRaw("r.id, r.consulta_lote_id, coalesce(nullif(r.alvo_documento,''),p.documento,c.documento) documento,
-                 p.documento participante_doc,c.documento cliente_doc,p.razao_social participante_nome,c.razao_social cliente_nome,
+                 p.documento participante_doc,c.documento cliente_doc,p.razao_social participante_nome,coalesce(nullif(c.razao_social,''),c.nome) cliente_nome,
+                 r.resultado_dados #>> '{_alvo_contexto,documento}' contexto_doc, r.resultado_dados #>> '{_alvo_contexto,nome}' contexto_nome,
+                 r.resultado_dados->>'razao_social' razao_social,
+                 r.resultado_dados #>> '{cadastro_pf,cpf}' cadastro_doc,
+                 coalesce(nullif(r.resultado_dados #>> '{cadastro_pf,nome_civil}',''),r.resultado_dados #>> '{cadastro_pf,nome}') cadastro_nome,
+                 r.resultado_dados #>> '{investigativa_cpf,nome}' investigativa_nome,
+                 r.resultado_dados #>> '{titular_telefone,titular_nome}' titular_nome,
+                 r.resultado_dados #>> '{confirmacao_veicular,proprietario_documento}' proprietario,
+                 r.resultado_dados #>> '{confirmacao_veicular,proprietario_nome}' proprietario_nome,
+                 r.resultado_dados #>> '{confirmacao_veicular,possuidor_documento}' possuidor,
+                 r.resultado_dados #>> '{confirmacao_veicular,possuidor_nome}' possuidor_nome,
                  r.resultado_dados->'investigativa_cpf'->'parentes' parentes, r.resultado_dados->'titular_telefone'->>'titular_documento' titular")->get();
             foreach ($lotes as $r) {
-                $doc = Documento::normalizar($r->documento);
-                if (! Documento::valido($doc)) {
+                $doc = Documento::normalizar($r->documento ?: $r->contexto_doc);
+                $id = null;
+                if (Documento::valido($doc)) {
+                    $nomes = [
+                        Documento::normalizar($r->participante_doc) === $doc ? $r->participante_nome : null,
+                        Documento::normalizar($r->cliente_doc) === $doc ? $r->cliente_nome : null,
+                        Documento::normalizar($r->cadastro_doc) === $doc ? $r->cadastro_nome : null,
+                        Documento::ehCpf($doc) ? $r->investigativa_nome : $r->razao_social,
+                        Documento::normalizar($r->contexto_doc) === $doc ? $r->contexto_nome : null,
+                    ];
+                    $nome = collect($nomes)->first(fn ($n) => trim((string) $n) !== '' && Documento::normalizar($n) !== $doc);
+                    $id = $acervo->registrar($conta, $doc, $nome, 'resultado', (string) $r->id, 'Consulta '.$r->consulta_lote_id, 'Consultado');
+                }
+                foreach ([
+                    [$r->titular, $r->titular_nome, 'titular_telefone', 'Titular indicado'],
+                    [$r->proprietario, $r->proprietario_nome, 'confirmacao_veicular', 'Proprietário'],
+                    [$r->possuidor, $r->possuidor_nome, 'confirmacao_veicular', 'Possuidor'],
+                ] as [$documento, $nome, $fonte, $papel]) {
+                    if (Documento::valido($documento)) {
+                        $acervo->registrar($conta, $documento, $nome, 'vinculo', (string) $r->id, $fonte, $papel, null, $id);
+                    }
+                }
+                if (! $id) {
                     continue;
                 }
-                $nome = Documento::normalizar($r->participante_doc) === $doc ? $r->participante_nome : (Documento::normalizar($r->cliente_doc) === $doc ? $r->cliente_nome : null);
-                $id = $acervo->registrar($conta, $doc, $nome, 'resultado', (string) $r->id, 'Consulta '.$r->consulta_lote_id, 'Consultado');
                 foreach ((array) json_decode($r->parentes ?? '[]', true) as $item) {
                     $cpf = $item['cpf'] ?? null;
                     if (is_string($cpf) && Documento::ehCpf($cpf) && Documento::valido($cpf)) {
                         $acervo->registrar($conta, $cpf, is_string($item['nome'] ?? null) ? $item['nome'] : null, 'vinculo', (string) $r->id, 'investigativa_cpf', 'Possível parente', null, $id);
                     }
-                }
-                if (Documento::valido($r->titular)) {
-                    $acervo->registrar($conta, $r->titular, null, 'vinculo', (string) $r->id, 'titular_telefone', 'Titular indicado', null, $id);
                 }
             }
 
