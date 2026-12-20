@@ -39,6 +39,11 @@
         .mobile-auth-topbar__inner .mobile-auth-topbar__brand { flex: 0 0 44px; }
         .mobile-auth-topbar__inner .mobile-auth-topbar__brand-text { display: none; }
         @media (max-width: 479px) { .mobile-auth-topbar__inner .mobile-auth-topbar__brand { display: none; } }
+        /* Com o tour de Consultas ativo, sete ações de 44 px precisam de 308 px. */
+        @media (max-width: 355px) {
+            .mobile-auth-topbar__inner:has([data-topbar-tour]:not(.topbar__icone--em-breve)) { padding-inline: 6px; }
+            .topbar__acoes--compacto:has([data-topbar-tour]:not(.topbar__icone--em-breve)) { gap: 0; }
+        }
         @media (min-width: 480px) { .topbar__acoes--compacto { justify-content: flex-end; gap: 8px; } }
         @media (max-width: 767px) {
             .topbar__plano-cotas { gap: 2px 8px; }

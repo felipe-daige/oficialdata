@@ -1,4 +1,4 @@
-import {chromium} from '../../video/node_modules/playwright/index.mjs';
+import {chromium} from '../Browser/Admin/playwright.mjs';
 import {readFileSync, mkdirSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
@@ -6,18 +6,21 @@ import assert from 'node:assert/strict';
 // "Consultar 1 fonte" na cesta do catálogo (20/11/2026): o cartão pronto nascia no FIM do log, longe do
 // clique (parecia que o botão não fazia nada), e cada clique empilhava mais um. Agora ele nasce logo
 // abaixo do catálogo, e clicar de novo troca o anterior ainda não confirmado. Rede simulada.
-const tela = execFileSync('docker', ['exec', '-e', 'SESSION_DRIVER=array', '-e', 'CACHE_STORE=array',
+const tela = process.env.ASSISTENTE_FIXTURE ? readFileSync(process.env.ASSISTENTE_FIXTURE, 'utf8') : execFileSync('docker', ['exec', '-e', 'SESSION_DRIVER=array', '-e', 'CACHE_STORE=array',
     'oficialdata-app-test-1', 'php', 'tests/Frontend/fixtures/assistente-gaveta.php'], {encoding: 'utf8', maxBuffer: 16 * 1024 * 1024});
-const css = JSON.parse(readFileSync('/var/www/html/oficialdata/public/build/manifest.json', 'utf8'))['resources/css/app.css'].file;
+const publico = new URL('../../public', import.meta.url).pathname;
+const css = JSON.parse(readFileSync(publico + '/build/manifest.json', 'utf8'))['resources/css/app.css'].file;
 const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="csrf-token" content="t">
-<link rel="stylesheet" href="/build/${css}"></head><body>${tela}</body></html>`;
-const publico = '/var/www/html/oficialdata/public';
-const out = '/var/www/html/oficialdata/storage/app/evidencias-frontend/assistente-cesta-catalogo-20261120';
+<link rel="stylesheet" href="/build/${css}"><link rel="stylesheet" href="/css/consulta-cota.css"></head><body>${tela}</body></html>`;
+const out = process.env.ASSISTENTE_CAPTURAS || new URL('../../storage/app/evidencias-frontend/assistente-cesta-catalogo', import.meta.url).pathname;
 mkdirSync(out, {recursive: true});
 
-const catalogo = {tipo: 'catalogo_fontes', tipo_pessoa: 'PF', grupo: 'fiscal', label: 'Fiscal', fontes_no_grupo: 2, fontes: [
-    {chave: 'cndt', nome: 'CNDT (débitos trabalhistas)', estado: 'disponivel', preco: 0, destaque: true, marcada: true},
-    {chave: 'cnd_federal', nome: 'CND Federal', estado: 'disponivel', preco: 0.4},
+const catalogo = {tipo: 'catalogo_fontes', tipo_pessoa: 'PF', grupo: 'fiscal', label: 'Fiscal', fontes_no_grupo: 3, fontes: [
+    {chave: 'pausada', nome: 'Fonte pausada', estado: 'indisponivel', preco: 1},
+    {chave: 'cndt', nome: 'CNDT (débitos trabalhistas)', estado: 'disponivel', preco: 0.5, destaque: true, marcada: true,
+        cota: {eixo: 'consultas', usado: 12, limite: 75, diaria: true, cheia: false, valor: 0.5, restante: 63}},
+    {chave: 'cnd_federal', nome: 'CND Federal', estado: 'disponivel', preco: 0.4,
+        cota: {usado: 20, limite: 20, diaria: false, quando: 'no mês', cheia: true, valor: 0.4}},
 ]};
 const fim = (mensagem, resultados) => `event: fim\ndata: ${JSON.stringify({mensagem, resultados})}\n\n`;
 
@@ -67,6 +70,14 @@ try {
         }
         const cartaoCatalogo = page.locator('[data-conversa] > .assistente__resultado--fontes').first();
         await cartaoCatalogo.waitFor();
+        const linhas = cartaoCatalogo.locator('.assistente__fonte');
+        assert.equal(await linhas.first().locator('.quotaBadge').textContent(), '12/75 hoje');
+        assert.equal(await linhas.nth(1).locator('.fullQuota').textContent(), '20/20 no mês');
+        assert.match(await linhas.nth(1).locator('.quotaNote').textContent(), /R\$\s0,40/);
+        assert.equal(await linhas.last().locator('input').isDisabled(), true);
+        await linhas.first().locator('input').focus();
+        await linhas.first().hover();
+        await cartaoCatalogo.screenshot({path: `${out}/fontes-${width}-${theme}.png`});
         const cta = cartaoCatalogo.locator('.assistente__cesta-cta');
         assert.equal(await cta.innerText(), 'Consultar 1 fonte');
 

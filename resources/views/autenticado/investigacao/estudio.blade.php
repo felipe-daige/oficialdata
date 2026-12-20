@@ -7,6 +7,7 @@
 <script defer src="/js/estudio-paginacao.js?v={{ filemtime(public_path('js/estudio-paginacao.js')) }}"></script>
 <script defer src="/js/estudio-navegacao.js?v={{ filemtime(public_path('js/estudio-navegacao.js')) }}"></script>
 <title>Investigações · OficialData</title>
+<link rel="stylesheet" href="/css/consulta-cota.css?v={{ filemtime(public_path('css/consulta-cota.css')) }}">
 <link rel="stylesheet" href="/css/estudio.css?v={{ filemtime(public_path('css/estudio.css')) }}">
 <link rel="stylesheet" href="/css/estudio-acervo.css?v={{ filemtime(public_path('css/estudio-acervo.css')) }}">
 <link rel="stylesheet" href="/css/estudio-consultas.css?v={{ filemtime(public_path('css/estudio-consultas.css')) }}">
@@ -25,6 +26,7 @@
 </head>
 <body data-account="{{ $conta }}">
 <template id="catalogTemplate">
+<link rel="stylesheet" href="/css/consulta-cota.css?v={{ filemtime(public_path('css/consulta-cota.css')) }}">
 <link rel="stylesheet" href="/css/estudio-catalogo.css?v={{ filemtime(public_path('css/estudio-catalogo.css')) }}">
 <div class="surface">
 <div class="wrap catalogTools flex"><div id="shortcuts"></div></div>

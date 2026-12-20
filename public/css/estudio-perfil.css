@@ -990,6 +990,20 @@ body.dark #pfV4 {
     line-height: 1.4;
     white-space: nowrap;
 }
+#pfV4 .offerPrice:has(.od-cota) {
+    padding: 4px 6px;
+}
+#pfV4 .offerPrice:has(.quotaNote) > svg {
+    display: none;
+}
+#pfV4 .offerPrice .od-cota {
+    gap: 4px;
+    justify-content: center;
+}
+#pfV4 .offerPrice .quotaBadge {
+    padding-inline: 6px;
+    gap: 4px;
+}
 #pfV4 a.offerPrice:hover {
     border-color: var(--a);
 }

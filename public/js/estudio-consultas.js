@@ -361,9 +361,10 @@ window.estudioConsultas = function ({
         else if (!$("town").value) problem ||= $("town");
         else if (!$("registry").value) problem ||= $("registry");
       }
-      $("fee").textContent = i === 3 && data.precoNome != null
-        ? data.cotaNome?.rotulo || money(data.precoNome)
-        : tokenField().preco;
+      const porNome = i === 3 && data.precoNome != null;
+      const cota = porNome ? data.cotaNome : tokenField().cota;
+      if (cota) $("fee").innerHTML = window.seloCotaHtml(cota);
+      else $("fee").textContent = porNome ? money(data.precoNome) : tokenField().preco;
       $("advance").disabled = !!problem;
       return problem;
     }

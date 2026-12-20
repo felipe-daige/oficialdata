@@ -17,6 +17,9 @@
         );
     const displayText = (v) => String(v ?? "").replace(/skynet/gi, "Fonte privada");
     const esc = (v) => escapeHtml(displayText(v));
+    const offerAmount = (source, fallback = "", compact = false) => source.cota
+        ? window.seloCotaHtml(source.cota, { rotulo: source.preco_label, compacto: compact })
+        : esc(source.preco_label || fallback);
     const paths = {
         pause: "M8 5h2v14H8zM14 5h2v14h-2z",
         play: "M7 4v16l13-8Z",
@@ -190,6 +193,7 @@
         })[v] || String(v || "Acervo").replaceAll("_", " ");
     let ticket = 0, timer;
     const profileTrail = [];
+    const tabs = ["Ficha", "Consultas", "Análise", "Origens", "Notas"];
     // O navegador direciona o clique no fundo ao próprio dialog, inclusive nos painéis.
     function outsideDialog(e) {
         if (!(e.target instanceof HTMLDialogElement)) return null;
@@ -707,7 +711,7 @@
                         return `<div class="sourceRow">
                 <a class="sourceOpen" href="${escapeHtml(mode === "past" && h?.detalhes_url ? h.detalhes_url : c.url)}">
                 ${mark(c.marca, /judic|process|justi/i.test(c.grupo) ? "processo" : "doc")}
-                <span class="grow"><span class="sourceName" title="${esc(c.nome)}">${esc(c.nome)}</span><small>${esc(c.marca?.nome || c.grupo)}${mode === "past" && h?.consultado_em ? " · " + esc(h.consultado_em) : ""}</small>${mode !== "past" && c.preco_label ? `<small class="offerAmount${c.cota ? " quota" : ""}">${esc(c.preco_label)}</small>` : ""}${tag}</span>${mode === "past" ? icon("arrow") : ""}</a>
+                <span class="grow"><span class="sourceName" title="${esc(c.nome)}">${esc(c.nome)}</span><small>${esc(c.marca?.nome || c.grupo)}${mode === "past" && h?.consultado_em ? " · " + esc(h.consultado_em) : ""}</small>${mode !== "past" && c.preco_label ? `<small class="offerAmount">${offerAmount(c)}</small>` : ""}${tag}</span>${mode === "past" ? icon("arrow") : ""}</a>
                 <button class="star" data-star="${esc(c.chave)}" aria-pressed="${saved}" aria-label="Favoritar ${esc(c.nome)}" title="${saved ? "Remover dos favoritos" : "Favoritar neste navegador"}">${icon("star")}</button></div>`;
                     })
                     .join("") ||
@@ -805,8 +809,8 @@
     async function features(name) {
         const [module] = await Promise.all([import(assets[name]), stylesheet(assets[name + "Css"])]);
         if (name === "perfil")
-            return profile ??= module.createProfile({ ...helpers, profileTrail, wide, fieldKey, sourceKeys, agreement, parentRoles, badgeStyle });
-        return board ??= module.createBoard({ ...helpers, render, goalFor, simple, heading, tabsFor, setMode });
+            return profile ??= module.createProfile({ ...helpers, profileTrail, wide, fieldKey, sourceKeys, agreement, parentRoles, badgeStyle, offerAmount });
+        return board ??= module.createBoard({ ...helpers, render, goalFor, simple, heading, tabsFor, setMode, tabs });
     }
     async function render(data) {
         $("#content").onscroll = null;

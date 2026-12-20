@@ -254,24 +254,8 @@ window.estudioCatalogo = function ({
   }
   // Só a lista usa o selo. A prévia e o nome acessível mantêm a oferta completa.
   function catalogPrice(i) {
-    const x = db[i], cota = x.cota;
-    if (x.s !== "disponivel" || !cota?.limite || cota.usado == null || (cota.cheia && cota.valor == null))
-      return price(i);
-
-    const used = Math.min(100, 100 * cota.usado / cota.limite);
-    const badge = cota.teto_trial ? "Limite do teste"
-      : '<svg aria-hidden="true" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/>' +
-        '<circle cx="8" cy="8" r="6" pathLength="100" stroke-dasharray="' + used + ' 100"/></svg>' +
-        "<strong>" + esc(cota.usado) + "/" + esc(cota.limite) + "</strong> " + esc(cota.quando || "");
-    let note = "";
-    if (cota.cheia) note = (cota.cartorio ? "A partir de " : "") + money(Math.round(cota.valor * 100));
-    else if (cota.cartorio) note = "Só emolumentos";
-    else if (cota.peso > 1) note = cota.peso + " por alvo";
-
-    return '<span class="quota" title="' + esc(offer(x)) + '">' +
-      '<span class="quotaBadge' + (cota.cheia ? " fullQuota" : "") +
-      '" style="background-color: ' + (cota.cheia ? "#f59e0b1a" : "#10b9811a") + '">' + badge + "</span>" +
-      (note ? '<span class="quotaNote">' + esc(note) + "</span>" : "") + "</span>";
+    const x = db[i];
+    return x.s === "disponivel" && x.cota ? window.seloCotaHtml(x.cota, { rotulo: offer(x) }) : price(i);
   }
   const ava = (j) =>
     '<span class="avatar ' +
@@ -354,8 +338,7 @@ window.estudioCatalogo = function ({
   // Ordene apenas os índices visuais. O pedido e as prévias usam os índices originais.
   const byName = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true });
   const featured = i => db[i].h >= 0 && db[i].h < 6;
-  const statusOrder = { disponivel: 0, orcamento: 1, manutencao: 2, em_breve: 2, indisponivel: 3 };
-  const byAvailability = (a, b) => (statusOrder[db[a].s] ?? 3) - (statusOrder[db[b].s] ?? 3);
+  const byAvailability = (a, b) => window.ordemFonteConsulta(db[a].s) - window.ordemFonteConsulta(db[b].s);
   const catalog = db.map((_, i) => i).sort((a, b) => {
     if (featured(a) || featured(b)) return Number(featured(b)) - Number(featured(a));
     return byName.compare(services[a][0], services[b][0]);

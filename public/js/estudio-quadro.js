@@ -3,10 +3,9 @@ export function createBoard({
     $, all, setHeader, api, toast, esc, escapeHtml, displayText, fmt, icon, initials, start, src, normalizeText,
     kind, label, nodeDocument, nodeDocumentLine, contactActions, copyContact, contactText, seenDate, catalogSheet,
     mark, dateKey, familyEdge, identityFields, identityBadges, badge, resultBadge, entries, shortDate, shortSource,
-    render, goalFor, simple, heading, tabsFor, setMode,
+    render, goalFor, simple, heading, tabsFor, setMode, tabs,
 }) {
     let active, selected, tab, zoom, x, y, filter, coords = {}, saveChain = Promise.resolve();
-    const tabs = ["Ficha", "Consultas", "Análise", "Origens", "Notas"];
     const nodes = new Map(), byNode = new Map(), paths = new Map(), cards = new Map();
     const clues = new Set(), connected = new Set();
     const nodeBy = (id) => nodes.get(id);

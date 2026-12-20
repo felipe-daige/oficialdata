@@ -3,7 +3,7 @@ export function createProfile({
     $, all, setHeader, api, toast, esc, escapeHtml, fmt, icon, initials, start, src, normalizeText,
     kind, label, nodeDocument, nodeDocumentLine, contactActions, copyContact, contactText, seenDate, catalogSheet,
     mark, dateKey, familyEdge, identityFields, identityBadges, badge, resultBadge, entries, shortDate, shortSource,
-    profileTrail, wide, fieldKey, sourceKeys, agreement, parentRoles, badgeStyle,
+    profileTrail, wide, fieldKey, sourceKeys, agreement, parentRoles, badgeStyle, offerAmount,
 }) {
     let observer;
     function leave() {
@@ -990,7 +990,7 @@ export function createProfile({
                     const pending = results.get(key)?.estado === "Consulta em andamento";
                     const reason = pending ? "Em andamento" : catalog ? "Indisponível" : "Catálogo não carregado";
                     const action = source && !pending
-                        ? `<a href="${escapeHtml(source.url)}">${icon("busca")}${past ? "Reconsultar" : "Consultar"}${source.preco_label ? " · " + esc(source.preco_label) : ""}</a>`
+                        ? `<a href="${escapeHtml(source.url)}">${icon("busca")}${past ? "Reconsultar" : "Consultar"}${source.preco_label ? (source.cota ? "" : " · ") + offerAmount(source) : ""}</a>`
                         : `<button disabled>${icon(pending ? "clock" : "indisponivel")}${reason}</button>`;
                     return `<section><strong>${esc(label)}</strong>${fields ? `<small>${esc(fields)}</small>` : ""}${past ? `<a href="${escapeHtml(past.detalhes_url)}">Ver resultado ${esc(past.consultado_em)}${icon("arrow")}</a>` : ""}${action}</section>`;
                 });
@@ -1002,9 +1002,7 @@ export function createProfile({
         }
         function updatePresets(catalog) {
             const byKey = new Map(catalog?.map((c) => [c.chave, c]));
-            const quota = (source) => source?.cota
-                ? `<span class="pfShortQuota" title="${esc(source.preco_label)}">${esc(source.cota.curto || source.preco_label)}</span>`
-                : "";
+            const quota = (source) => source?.cota ? offerAmount(source) : "";
             for (const button of el.querySelectorAll("[data-judicial]")) {
                 button.disabled = !catalog?.some((c) => matchesCourt(button.dataset.judicial, c.chave));
                 if (button.disabled) {
@@ -1048,7 +1046,7 @@ export function createProfile({
                 } else if (!c) {
                     state.outerHTML = `<button type="button" disabled class="offerPrice" title="Indisponível para nova consulta">${icon("indisponivel")}Indisponível</button>`;
                 } else if (completed.has(key)) {
-                    const price = esc(c.cota?.curto || c.preco_label || "Reconsultar");
+                    const price = offerAmount(c, "Reconsultar", true);
                     const label = esc(c.preco_label || "Reconsultar");
                     state.outerHTML = `<a class="offerPrice" href="${escapeHtml(c.url)}" title="Consultar novamente · ${label}" aria-label="Consultar novamente · ${esc(c.nome)} · ${label}">${icon("renovar")}${price}</a>`;
                 } else {
@@ -1056,7 +1054,7 @@ export function createProfile({
                     name.title = c.nome;
                     name.innerHTML = `${c.marca?.logo ? mark(c.marca) : ""}<span>${esc(c.nome)}</span>`;
                     const label = esc(c.preco_label || "Consultar");
-                    state.outerHTML = `<a class="offerPrice" href="${escapeHtml(c.url)}" title="${label}" aria-label="Consultar · ${esc(c.nome)} · ${label}">${icon("busca")}${esc(c.cota?.curto || c.preco_label || "Consultar")}</a>`;
+                    state.outerHTML = `<a class="offerPrice" href="${escapeHtml(c.url)}" title="${label}" aria-label="Consultar · ${esc(c.nome)} · ${label}">${icon("busca")}${offerAmount(c, "Consultar", true)}</a>`;
                 }
             }
             if (!catalog) {
@@ -1085,7 +1083,7 @@ export function createProfile({
                     : /crédito|passivo|dívida/i.test(title) ? "wallet"
                     : /pessoa/i.test(title) ? "pessoa" : "doc";
                 const links = items.map((c) =>
-                    `<a class="pfOffer" title="${esc(c.nome)}" href="${escapeHtml(c.url)}">${mark(c.marca)}<div class="grow">${info(c.nome, c.marca?.nome || c.esfera)}${c.preco_label ? `<small class="offerAmount" title="${esc(c.preco_label)}">${esc(c.cota?.curto || c.preco_label)}</small>` : ""}</div>${icon("arrow")}</a>`
+                    `<a class="pfOffer" title="${esc(c.nome)}" href="${escapeHtml(c.url)}">${mark(c.marca)}<div class="grow">${info(c.nome, c.marca?.nome || c.esfera)}${c.preco_label ? `<small class="offerAmount">${offerAmount(c)}</small>` : ""}</div>${icon("arrow")}</a>`
                 ).join("");
                 return `<details class="pfTopic"><summary>${icon(glyph)}<strong>${esc(title)}</strong><b></b>${icon("arrow")}</summary>${links}<button class="plain" type="button"></button></details>`;
             }).join("");

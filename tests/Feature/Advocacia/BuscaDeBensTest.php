@@ -1487,6 +1487,20 @@ it('fonte que FALHOU volta para a recomendacao; NAO_ENCONTRADO nao volta', funct
         ->toBe($porChave['inpi_marcas_titular']['selecionavel']);
 });
 
+it('a pesquisa por estado entra com as selecionáveis antes das fontes em manutenção', function () {
+    [$user, $participante] = alvoComResultado([]);
+    $rec = app(\App\Services\Patrimonio\RecomendacoesBusca::class)
+        ->paraAlvo($user->id, 'participante', $participante->documento, 'PJ');
+
+    $rec['fontes'][0]['selecionavel'] = false;
+    $rec['fontes'][0]['recomendada'] = false;
+    $rec['fontes'][1]['selecionavel'] = true;
+    $rec['previa']['selecionavel'] = true;
+    $rec['previa']['ufs'] = [['uf' => 'SP', 'ja_buscada' => false, 'nome' => 'São Paulo', 'preco' => 9.52]];
+    $this->view('autenticado.bens._recomendacoes', ['recomendacoes' => $rec])
+        ->assertSeeInOrder(['value="'.$rec['fontes'][1]['chave'].'"', 'id="bensPreviaUf"', 'value="'.$rec['fontes'][0]['chave'].'"'], false);
+});
+
 it('o dossie oferece a Pesquisa Previa por ESTADO e nunca escolhe a UF pelo usuario', function () {
     // A prévia só fica pronta com os robôs ligados (`rpa.ativo`, do `.env` de produção). A tela só é
     // desenhada: o app-test não alcança robô nenhum.
