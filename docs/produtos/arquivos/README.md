@@ -1,11 +1,17 @@
 ---
 status: concluido
-atualizado: 2026-11-14
+atualizado: 2026-12-20
 owner: Codex
 tags: [produtos, arquivos]
 ---
 
 # Meus Arquivos e gestão de armazenamento
+
+## Envio no Estúdio
+
+- [x] Em `?estudio=1`, o painel aceita seleção ou arraste, lista os arquivos e permite remover itens antes do envio. A interface verifica extensão, quantidade e tamanho. O servidor mantém as validações e permissões.
+
+Log 20/12/2026 — Revisão do envio e das ações de [Documentos no Estúdio](../investigacao/README.md#documentos-no-estúdio).
 
 ## Filtros automáticos — 14/11/2026
 

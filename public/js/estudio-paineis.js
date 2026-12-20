@@ -29,6 +29,57 @@ window.iniciarPainelEstudio = (icon) => {
     });
     const q = $("#q");
     if ($("#bar").tagName === "FORM") {
+        const input = $("#enviar input[type=file]");
+        const submit = $("#enviar .primary");
+        const label = submit.querySelector("[aria-live]");
+        const picker = input.closest("label");
+        function updateSelection() {
+            const files = [...input.files];
+            const count = files.length;
+            const limit = Number(input.dataset.limit);
+            const mb = Number(input.dataset.mb);
+            const formats = input.accept.toLowerCase().split(",");
+            let error = "";
+            if (count > limit) error = `Selecione até ${limit} arquivos.`;
+            else if (files.some((file) => file.size > mb * 1024 * 1024))
+                error = `Cada arquivo pode ter até ${mb} MB.`;
+            else if (files.some((file) => !formats.some((ext) => file.name.toLowerCase().endsWith(ext))))
+                error = "Selecione apenas arquivos nos formatos indicados.";
+            $("#enviar [role=alert]").textContent = error;
+            submit.disabled = !count || !!error;
+            label.textContent = count ? `Enviar ${count} arquivo${count === 1 ? "" : "s"}` : "Enviar arquivos";
+            $("#selection").replaceChildren(...files.map((file, index) => {
+                const row = document.createElement("li");
+                const remove = document.createElement("button");
+                remove.type = "button";
+                remove.setAttribute("aria-label", "Remover " + file.name);
+                remove.innerHTML = icon("cross");
+                remove.onclick = () => {
+                    const transfer = new DataTransfer();
+                    files.forEach((item, i) => {
+                        if (i !== index) transfer.items.add(item);
+                    });
+                    input.files = transfer.files;
+                    updateSelection();
+                    const remaining = all("#selection button");
+                    (remaining[index] || remaining.at(-1) || input).focus();
+                };
+                row.append(file.name, remove);
+                return row;
+            }));
+        }
+        input.onchange = updateSelection;
+        picker.ondragover = () => picker.classList.add("dragging");
+        picker.ondragleave = picker.ondrop = () => picker.classList.remove("dragging");
+        input.form.onsubmit = () => {
+            submit.disabled = true;
+            label.textContent = "Enviando…";
+        };
+        for (const dialog of all("#list dialog")) {
+            dialog.onclose = () => {
+                for (const details of dialog.querySelectorAll("details")) details.open = false;
+            };
+        }
         for (const button of all("[data-origin]"))
             button.onclick = () => {
                 $("#bar").elements.origem.value = button.dataset.origin;

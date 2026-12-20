@@ -69,6 +69,11 @@ it('agrupa o PDF do relatório e os comprovantes dele num item só', function ()
     $busca = collect($this->actingAs($user)->get(route('app.arquivos.index', ['q' => 'CEIS']))->viewData('arquivos')->items());
     expect($busca->pluck('path')->all())->toBe([$pdf]);
 
+    $user->is_admin = true;
+    $estudio = $this->actingAs($user)->get('/app/arquivos?estudio=1&origem=comprovante');
+    $estudio->assertOk()->assertSee('Ver anexos (2)')->assertSee('id="attachments-0"', false)
+        ->assertSee('Limpar filtros')->assertDontSee('contrato.pdf');
+
     // A cota continua contando todos os arquivos físicos.
     expect($resp->viewData('resumoArquivos')['total_comprovantes'])->toBe(2);
 });

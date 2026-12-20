@@ -24,7 +24,11 @@ it('lista e filtra documentos somente da conta', function () {
     $outro = User::factory()->create();
     Storage::disk('local')->put("arquivos/{$this->admin->id}/2026/07/01ABC/contrato.pdf", '%PDF-user');
     Storage::disk('local')->put("arquivos/{$outro->id}/2026/07/01XYZ/segredo.pdf", '%PDF-outro');
-    $this->get('/app/arquivos?estudio=1')->assertOk()->assertSee('estudio-paineis.js')
+    $response = $this->get('/app/arquivos?estudio=1');
+    $response->assertOk()
+        ->assertSee('data-icon="download"', false)
+        ->assertSee('Prévia de contrato.pdf')
+        ->assertSee('Selecionar arquivos')->assertSee('estudio-paineis.js')
         ->assertSee('contrato.pdf')->assertDontSee('segredo.pdf');
     $this->get('/app/arquivos?estudio=1&origem=relatorio')->assertOk()->assertDontSee('contrato.pdf');
 });

@@ -7,6 +7,12 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 # Canvas de investigação — a rede de um CPF/CNPJ
 
+## Documentos no Estúdio
+
+- [x] A lista em `/app/arquivos?estudio=1` mostra filtros por origem, datas e contagem de anexos. O painel mantém o botão de fechar visível e traz as ações disponíveis antes da prévia.
+
+Log 20/12/2026 — Atalho para anexos, limpeza de filtros e revisão dos arquivos antes do envio. [Detalhes de envio](../arquivos/README.md#envio-no-estúdio).
+
 ## Piloto administrativo
 
 - [x] 20/12/2026 — Parentes exibe o grau de parentesco e a origem uma vez por vínculo, preservando Indício e o acesso às evidências. Quando já há parentes e consulta concluída, Contatos e parentes abre o resultado e a opção de reconsulta com preço. A negativa nacional confirmada aparece como Sem protestos em verde.
