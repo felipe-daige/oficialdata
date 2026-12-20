@@ -201,6 +201,26 @@
         timer,
         saveChain = Promise.resolve();
     const tabs = ["Ficha", "Consultas", "Análise", "Origens", "Notas"];
+    // O navegador direciona o clique no fundo ao próprio dialog, inclusive nos painéis.
+    function outsideDialog(e) {
+        if (!(e.target instanceof HTMLDialogElement)) return null;
+        const rect = e.target.getBoundingClientRect();
+        return e.clientX < rect.left || e.clientX >= rect.right ||
+            e.clientY < rect.top || e.clientY >= rect.bottom ? e.target : null;
+    }
+    let backdrop, boardClick;
+    document.addEventListener("pointerdown", (e) => {
+        backdrop = outsideDialog(e);
+        boardClick = $(".board > #drawer:not([hidden])") &&
+            !e.target.closest("#drawer, dialog, [data-id]") ? e : null;
+    }, true);
+    document.addEventListener("click", (e) => {
+        if (backdrop && backdrop === outsideDialog(e)) backdrop.close();
+        if (boardClick && !e.target.closest("#drawer, dialog") &&
+            Math.hypot(e.clientX - boardClick.clientX, e.clientY - boardClick.clientY) < 6)
+            $(".board > #drawer #close")?.click();
+        backdrop = boardClick = null;
+    }, true);
     let dark = localStorage.getItem("od-estudio-tema") === "dark";
     document.body.classList.toggle("dark", dark);
     $("#routes").innerHTML = [

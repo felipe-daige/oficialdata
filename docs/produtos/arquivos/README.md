@@ -9,6 +9,10 @@ tags: [produtos, arquivos]
 
 ## Documentos no Estúdio
 
+- [x] 20/12/2026 — O Estúdio agrupa comprovantes avulsos pelo lote da consulta após montar os relatórios. Cada consulta conta uma vez na lista e nos filtros. A cota continua contando os arquivos físicos. A busca por número, fonte, arquivo ou titular mantém o grupo completo. O painel lateral carrega cada prévia ao expandir o arquivo e mantém as ações por documento. A paginação preserva os filtros, aceita um número de página e limita links antigos à última página disponível.
+
+Log de 20/12/2026 — Testes de agrupamento e paginação com dados sintéticos. Chromium em 320, 390, 768, 820, 1024 e 1440 px nos dois temas, incluindo abertura de comprovante, clique externo, envio e salto de página.
+
 - [x] 20/12/2026 — Em `/app/arquivos?estudio=1`, a lista mostra origem, data, ação de download e quantidade de anexos nos relatórios. O acesso à gestão de espaço fica ao lado do consumo. Busca e filtros mantêm a consulta GET.
 
 Log de 20/12/2026 — Revisão no Chromium com arquivos fictícios em celular e desktop nos dois temas, incluindo busca vazia, nomes longos e seleção de arquivo.

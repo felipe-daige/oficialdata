@@ -15,6 +15,15 @@ window.iniciarPainelEstudio = (icon) => {
         el.innerHTML = icon("cross");
         el.onclick = () => el.closest("dialog").close();
     }
+    // Uma consulta pode ter muitos arquivos. Só buscar a prévia expandida.
+    function preview(card) {
+        const template = card.querySelector("template");
+        if (template) template.replaceWith(template.content);
+    }
+    document.addEventListener("toggle", (e) => {
+        if (e.target.matches(".file-card[open]") && e.target.closest("dialog[open]"))
+            preview(e.target);
+    }, true);
     document.addEventListener("click", (e) => {
         if (e.target.closest("a")) return;
         const trigger =
@@ -22,8 +31,7 @@ window.iniciarPainelEstudio = (icon) => {
             e.target.closest(".entry")?.querySelector("[data-open]");
         if (!trigger) return;
         const d = document.getElementById(trigger.dataset.open);
-        const frame = d.querySelector("iframe[data-src]");
-        if (frame && !frame.src) frame.src = frame.dataset.src;
+        d.querySelectorAll(".file-card[open]").forEach(preview);
         d.showModal();
         d.scrollTop = 0;
     });

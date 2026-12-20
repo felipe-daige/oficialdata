@@ -7,6 +7,10 @@ tags: [produtos, monitoramento-processos]
 
 ## Estúdio de Processos
 
+- [x] 20/12/2026 — No quadro de Processos, clicar fora do painel lateral fecha a trilha. A seleção de outro processo e o arraste do quadro continuam disponíveis.
+
+Log de 20/12/2026 — Regressão do Estúdio de Processos em seis tamanhos nos temas claro e escuro.
+
 - [x] 20/12/2026 — A rota `/app/processos/studio` abre o piloto para o titular administrador com acesso a Processos. O menu do Estúdio, a barra lateral administrativa, o topo de Processos e o Ctrl+K abrem a tela. O painel atual permanece acessível.
 
 A Visão geral mostra a agenda, a próxima providência e até cinco atos para ler. No computador, a altura disponível define quantos itens cabem na carteira e nas listas da agenda. O quadro agrupa nomes da carteira para investigação. A coincidência de nomes precisa de conferência. O painel lateral e o endereço `#trilha/{id}` usam a mesma trilha com abas de atos, documentos, anotações, prazos e dados.

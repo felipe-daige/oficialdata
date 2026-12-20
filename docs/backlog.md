@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Documentos](produtos/arquivos/README.md#documentos-no-estúdio) agrupa comprovantes por consulta, permite ir direto à página e fecha os painéis do Estúdio por clique externo.
+
 - [x] 20/12/2026 — [Monitoramento no Estúdio](produtos/consulta-cnpj/README.md#monitoramento-no-estúdio) com ícones, limpeza de filtros e estimativa da frequência selecionada.
 - [x] 20/12/2026 — [Documentos do Estúdio](produtos/arquivos/README.md#documentos-no-estúdio) com lista responsiva, filtros e acesso ao armazenamento.
 
