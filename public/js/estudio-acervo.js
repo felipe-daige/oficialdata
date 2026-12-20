@@ -200,7 +200,7 @@ window.estudioAcervo = function ({
         peopleQuery = "",
         caseType = "",
         caseQuery = "";
-    const consultas = window.estudioConsultas({api, icon, paths, esc, action, link, field, pair, normalizeText, openPanel, panel, closePanel, root});
+    const consultas = window.estudioConsultas({api, icon, paths, esc, action, link, pair, toggleMenu, toggleTheme, toast, openPanel, panel, closePanel, root});
     function leave() {
         epoch++;
         clearTimeout(delay);
@@ -356,6 +356,8 @@ window.estudioAcervo = function ({
                 return;
             }
             if (activeRoute === "consultas") {
+                $(".bar").remove();
+                main.className = "catalogHost";
                 await consultas.show(main);
                 return;
             }

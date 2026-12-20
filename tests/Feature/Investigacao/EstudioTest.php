@@ -60,7 +60,13 @@ it('guarda a origem e o cruzamento sem duplicar ao reabrir', function () {
         $l = ConsultaLote::create(['user_id' => $this->admin->id, 'status' => 'concluido', 'total_participantes' => 1]);
         $cr = ConsultaResultado::create(['consulta_lote_id' => $l->id, 'participante_id' => $p->id, 'status' => ConsultaResultado::STATUS_SUCESSO, 'consultado_em' => now(), 'resultado_dados' => $dados]);
     }
+    $l->update(['fontes_selecionadas' => ['cadastro_quod']]);
     $this->postJson(ESTUDIO.'/sincronizar', ['apos' => 0])->assertOk()->assertJsonPath('mais', false);
+    $itens = $this->getJson(ESTUDIO.'/consultas/fichas?q=111.444.777-35')->assertOk()
+        ->assertJsonCount(1, 'pessoas')->assertJsonPath('pessoas.0.historico.0.resumo', '1 telefone');
+    expect($itens->getContent())->not->toContain('98765-4321');
+    $this->actingAs(User::factory()->create(['is_admin' => true]))->getJson(ESTUDIO.'/consultas/fichas?q=11144477735')->assertJsonCount(0, 'pessoas');
+    $this->actingAs($this->admin);
     $this->postJson(ESTUDIO.'/sincronizar', ['apos' => 0])->assertOk();
     $this->assertDatabaseCount('pessoas', 2);
     $this->assertDatabaseCount('pessoa_origens', 3);
@@ -145,6 +151,7 @@ it('protege a tela e os novos recursos com o mesmo acesso administrativo', funct
     $this->actingAs(User::factory()->create());
     $this->getJson(ESTUDIO)->assertForbidden();
     $this->getJson(ESTUDIO.'/emolumentos')->assertForbidden();
+    $this->getJson(ESTUDIO.'/consultas/fichas')->assertForbidden();
     $this->postJson(ESTUDIO.'/caso/1/pessoas', ['pessoa' => 1])->assertForbidden();
 });
 

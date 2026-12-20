@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — Em `#consultas`, catálogo e seleção de fichas lado a lado, com barra de pedido no celular. O painel Prévia contém apenas exemplos identificados. A seleção lê `GET estudio/consultas/fichas` em páginas de 30 documentos da conta e mostra as fontes dos últimos 100 resultados visíveis da página, sem enviar o conteúdo bruto ao navegador. Histórico completo, resultados e comprovantes abrem as telas do produto. Combinações e seleção em lote usam a carteira existente e seguem para a confirmação de Consultas sem nova cobrança no Estúdio.
+
 - [x] 20/12/2026 — Consultas em `#consultas` para o administrador titular. O catálogo de `GET estudio/consultas` lê disponibilidade e preços da conta. Matrícula, placa e telefone levam à cotação e confirmação pelos endpoints de [consulta por alvo](../consulta-cnpj/fluxo-por-alvo.md). Nome usa a oferta e a descoberta com preço confirmado e identificador de repetição. Para os demais itens, a escolha abre o fluxo atual com a fonte preenchida. Os municípios e cartórios dependem do serviço da ONR. O Estúdio usa máscaras de documento nas buscas e no novo caso, valida o formato das entradas diretas e mantém o texto livre das notas.
 
 - [x] 19/12/2026 — Cabeçalho sem as abas duplicadas de Início, Casos e Pessoas. A navegação fica na barra lateral.
@@ -40,6 +42,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 20/12/2026 — Restaurado o desenho aprovado de Consultas, com prévias, filtros, combinações e revisão por ficha.
 
 - 20/12/2026 — Adicionados atalhos de consulta, validação e revisão do pedido no Estúdio administrativo.
 

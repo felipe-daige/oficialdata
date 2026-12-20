@@ -188,6 +188,49 @@ class FichaPessoa
         return $localidades;
     }
 
+    /** O chamador delimita os lotes visíveis da conta antes de montar a lista. */
+    public function previasConsulta(int $userId, ConsultaResultado $resultado): array
+    {
+        $dados = (array) $resultado->resultado_dados;
+        $previas = [];
+        foreach ($dados as $chave => $bloco) {
+            if (! is_string($chave) || str_starts_with($chave, '_') || ! is_array($bloco) || ! $bloco) {
+                continue;
+            }
+            $meta = (array) ($dados['_fontes_meta'][$chave] ?? []);
+            if ($this->estado($resultado, $bloco, $meta) !== 'Consultado') {
+                continue;
+            }
+            $resumo = $this->resultadoRotulo($chave, $bloco);
+            if ($chave === 'cadastro_quod') {
+                $contatos = collect($bloco['registros'] ?? [])->countBy(fn ($linha) => mb_strtolower($linha['tipo'] ?? ''));
+                $enderecos = $contatos['endereço'] ?? $contatos['endereco'] ?? 0;
+                $telefones = $contatos['telefone'] ?? 0;
+                if ($enderecos || $telefones) {
+                    $resumo = implode(' e ', array_filter([
+                        $enderecos ? $enderecos.($enderecos === 1 ? ' endereço' : ' endereços') : null,
+                        $telefones ? $telefones.($telefones === 1 ? ' telefone' : ' telefones') : null,
+                    ]));
+                }
+            }
+            $alerta = false;
+            if ($chave === 'protestos' && is_array($bloco['protestos'] ?? null) && count($bloco['protestos']) > 0) {
+                $alerta = true;
+                $total = count($bloco['protestos']);
+                $resumo = $total.($total === 1 ? ' protesto encontrado' : ' protestos encontrados');
+            }
+            $previas[] = [
+                'alerta' => $alerta,
+                'chave' => $chave, 'resumo' => $resumo,
+                'data' => $resultado->consultado_em?->toIso8601String(),
+                'detalhes' => route('app.consulta.lote.show', ['id' => $resultado->consulta_lote_id]).'?fonte='.rawurlencode($chave),
+                'comprovante' => $this->comprovanteUrl($userId, $resultado, $chave, $bloco),
+            ];
+        }
+
+        return $previas;
+    }
+
     private function estado(ConsultaResultado $resultado, array $bloco, array $meta): string
     {
         $sucessoDaFonte = mb_strtoupper((string) ($meta['status'] ?? '')) === 'SUCESSO'
