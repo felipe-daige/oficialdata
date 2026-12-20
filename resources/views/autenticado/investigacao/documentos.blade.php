@@ -178,9 +178,14 @@
                                     <h3>Prévia</h3>
                                     <a class="link" href="{{ route('app.arquivos.preview',$item['id']) }}" target="_blank" rel="noopener">Abrir em outra aba</a>
                                 </div>
-                                <template>
-                                    <iframe title="Visualizar {{ $item['nome'] }}" src="{{ route('app.arquivos.preview',$item['id']) }}"></iframe>
-                                </template>
+                                <div class="file-preview">
+                                    @if($item['extensao'] === 'PDF')
+                                        <div class="pdf-loading" role="status">Carregando PDF…</div>
+                                    @endif
+                                    <template>
+                                        <iframe title="Visualizar {{ $item['nome'] }}" src="{{ route('app.arquivos.preview',$item['id']) }}"></iframe>
+                                    </template>
+                                </div>
                             @endif
                             @if($item['pode_excluir'])
                                 <details>

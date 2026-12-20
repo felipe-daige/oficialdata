@@ -18,7 +18,20 @@ window.iniciarPainelEstudio = (icon) => {
     // Uma consulta pode ter muitos arquivos. Só buscar a prévia expandida.
     function preview(card) {
         const template = card.querySelector("template");
-        if (template) template.replaceWith(template.content);
+        if (!template) return;
+        const loading = card.querySelector(".pdf-loading");
+        if (loading) {
+            const frame = template.content.querySelector("iframe");
+            // Alguns visualizadores não sinalizam o fim da carga. Não cobrir o PDF indefinidamente.
+            const timeout = setTimeout(() => loading.remove(), 20000);
+            const finish = () => {
+                clearTimeout(timeout);
+                loading.remove();
+            };
+            frame.addEventListener("load", finish, { once: true });
+            frame.addEventListener("error", finish, { once: true });
+        }
+        template.replaceWith(template.content);
     }
     document.addEventListener("toggle", (e) => {
         if (e.target.matches(".file-card[open]") && e.target.closest("dialog[open]"))
