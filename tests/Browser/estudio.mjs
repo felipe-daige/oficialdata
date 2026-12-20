@@ -914,11 +914,19 @@ try {
             ...responses.ficha, dados: {
                 ...responses.ficha.dados, situacao: null, obito: null,
                 identidade: [
-                    ...responses.ficha.dados.identidade,
+                    { label: "Nascimento", valor: "01/01/1980", fontes: [
+                        { chave: "cadastro_pf", origem: "Receita Federal", consultado_em: "10/12/2026 10:00", detalhes_url: "/detalhe" },
+                        { chave: "cadastro_quod", origem: "Quod", consultado_em: "12/12/2026 14:00", detalhes_url: "/origem-quod" },
+                    ] },
+                    { label: "Fonte de renda", valor: "Salário", fontes: [
+                        { chave: "renda_presumida", origem: "Sollos", consultado_em: "12/12/2026", detalhes_url: "/renda" },
+                    ] },
                     { label: "Mãe", valor: "HELENA TELES" },
                     { label: "Profissão", valor: "SEM DESCRIÇÃO." },
                     { label: "Estado civil", valor: "Casada" },
-                    { label: "Nascimento", valor: "02/01/1980" },
+                    { label: "Nascimento", valor: "02/01/1980", fontes: [
+                        { chave: "investigativa_cpf", origem: "Fonte privada", consultado_em: "15/12/2026", detalhes_url: "/contatos" },
+                    ] },
                 ],
                 historico: [
                     { ...responses.ficha.dados.historico[0], estado: "Consulta indisponível", resultado_rotulo: null },
@@ -972,7 +980,17 @@ try {
         await disabled.locator("svg").waitFor();
         assert.equal(await disabled.evaluate((b) => getComputedStyle(b).cursor), "not-allowed");
         const personal = p.locator(".pfRow").filter({ has: p.getByText("Dados pessoais", { exact: true }) });
-        assert.equal(await personal.locator(".pfItem").count(), 3);
+        assert.doesNotMatch(await p.locator(".vDocument").innerText(), /anos/);
+        assert.equal(await personal.locator(".pfItem").count(), 4);
+        assert.equal(await personal.getByText("Divergência").count(), 2);
+        assert.equal(await personal.getByText("2 fontes").count(), 1);
+        assert.equal(await personal.getByText("Estimativa Sollos").count(), 1);
+        assert.match(await personal.locator('a[href="/origem-quod"]').innerText(), /Quod · 12.12.2026/);
+        assert.match(await p.locator('[data-preset=cadastro_quod]').innerText(), /Consultar endereços e telefones/);
+        await p.click('[data-check=complemento]');
+        await p.locator("#pfCheckBody").getByText("Sollos · estimativa").waitFor();
+        assert.doesNotMatch(await p.locator("#pfCheckBody").innerText(), /Nascimento|Estado civil|Mãe/);
+        await p.keyboard.press("Escape");
         assert.equal(await personal.locator("xpath=preceding-sibling::*[1]").getAttribute("data-preset"), "cadastro_pf");
         const details = await personal.locator("..").textContent();
         for (const value of ["01/01/1980", "02/01/1980", "Casada"])
@@ -1045,12 +1063,16 @@ try {
         await p.waitForSelector('.sourceOpen[href="/distribuicao"]');
         assert.equal(await p.locator("#match").innerText(), "2 fontes");
         await p.keyboard.press("Escape");
+        catalog.push({ chave: "renda_presumida", nome: "Renda presumida", preco_label: "R$ 0,50", url: "/nova-renda" });
         catalog.push(responses.catalogo[0]);
         catalog.push({ chave: "obito_registro", nome: "Registro de óbito", url: "/registro", preco_label: "R$ 8,00" });
         catalog.push({ chave: "cnd_federal", nome: "Certidão federal", url: "/federal", preco_label: "R$ 3,00" });
         await p.reload();
         await federal.locator('a[href="/federal"]').waitFor();
         assert.equal(await disabled.count(), 0);
+        await p.click("[data-check=complemento]");
+        assert.match(await p.locator('#pfCheckBody a[href="/nova-renda"]').innerText(), /R\$ 0,50/);
+        await p.keyboard.press("Escape");
         await p.click('[data-check="cadastro"]');
         await p.locator('#pfCheckDialog a[href="/consulta"]').waitFor();
         await p.keyboard.press("Escape");
@@ -1093,7 +1115,7 @@ try {
         await p.route("**/estudio/catalogo/1", (r) => r.fulfill({ json: [] }));
         await p.reload();
         await p.locator("[data-preset=cadastro]").getByText("Indisponível").waitFor();
-        assert.equal(await p.locator("[data-check=obito]").count(), 0);
+        assert.equal(await p.locator("[data-check=obito], [data-check=complemento]").count(), 0);
         await p.waitForSelector("#pfExtraEmpty");
         assert.equal(await p.locator(".pfMeter b").innerText(), "0 de 20");
         assert.deepEqual(await progress(), ["0/1","0/1","0/1","0/3","0/4","0/5","0/1","0/4"]);

@@ -30,11 +30,22 @@ it('reúne campos idênticos da Receita e da ficha investigativa sem apagar dive
         'consultado_em' => now(),
         'resultado_dados' => [
             'cadastro_pf' => ['nome_mae' => 'Nome Teste', 'data_nascimento' => '01/01/1980'],
-            'investigativa_cpf' => ['mae' => 'Nome Teste', 'nascimento' => '02/01/1980'],
+            'investigativa_cpf' => ['mae' => 'NOME TESTE', 'nascimento' => '02/01/1980', 'profissao' => 'SEM DESCRIÇÃO.'],
+            'cadastro_quod' => ['data_nascimento' => '1980-01-01', 'nome' => 'Nome da Quod', 'situacao_origem' => 'Regular'],
+            'renda_presumida' => ['fonte_renda' => 'SALÁRIO', 'profissao' => 'ANALISTA'],
         ],
     ]);
 
-    $campos = $this->getJson(ESTUDIO.'/ficha/'.$id)->assertOk()->json('dados.identidade');
+    $campos = $this->getJson(ESTUDIO.'/ficha/'.$id)->assertOk()->assertJsonPath('dados.situacao', null)->json('dados.identidade');
+    $nascimento = collect($campos)->firstWhere('label', 'Nascimento');
+    expect(array_column($nascimento['fontes'], 'origem'))->toBe(['Receita Federal', 'Quod'])
+        ->and($nascimento['fontes'][1]['consultado_em'])->toContain('Brasília')
+        ->and($nascimento['fontes'][1]['detalhes_url'])->toContain('fonte=cadastro_quod')
+        ->and(collect($campos)->firstWhere('label', 'Nome')['valor'])->toBe('Nome da Quod')
+        ->and(collect($campos)->firstWhere('label', 'Fonte de renda')['valor'])->toBe('SALÁRIO')
+        ->and(collect($campos)->where('label', 'Profissão')->pluck('valor')->all())->toBe(['ANALISTA'])
+        ->and(collect($campos)->firstWhere('label', 'Mãe')['fontes'])->toHaveCount(2);
+    Http::assertNothingSent();
     expect(collect($campos)->where('label', 'Mãe')->pluck('valor')->all())->toBe(['Nome Teste'])
         ->and(collect($campos)->where('label', 'Nascimento')->pluck('valor')->all())->toBe(['01/01/1980', '02/01/1980']);
 });

@@ -94,29 +94,30 @@
     const familyEdge = (edge) =>
         !!parentRoles[edge.vinculo] || /parente|familiar/.test(edge.vinculo);
 
+    const fieldKey = (value) => normalizeText(value).trim().replace(/\s+/g, " ");
     function identityFields(data, node, family, neighbor) {
-        const normalized = (value) => normalizeText(value).trim().replace(/\s+/g, " ");
         const seen = new Set();
         const fields = [];
-        function add(label, valor) {
+        function add(label, valor, fontes = []) {
             if (valor == null || typeof valor === "object") return;
-            const value = normalized(valor);
-            if (!value || /^sem descricao\.?$/.test(value)) return;
-            const key = normalized(label) + "|" + value;
+            const value = fieldKey(valor);
+            if (!value || /^(sem descricao|nao informad[oa]|sem informacao|-)\.?$/.test(value)) return;
+            const key = fieldKey(label) + "|" + value;
             if (seen.has(key)) return;
             seen.add(key);
-            fields.push({ label, valor });
+            fields.push({ label, valor, fontes });
         }
         // A filiação continua acessível pelo vínculo direto, inclusive sem CPF.
         for (const edge of family) {
             const role = parentRoles[edge.vinculo];
             if (role && edge.de === node.id)
-                seen.add(normalized(role) + "|" + normalized(neighbor(edge, node.id)?.rotulo));
+                seen.add(fieldKey(role) + "|" + fieldKey(neighbor(edge, node.id)?.rotulo));
         }
-        for (const field of data.identidade || []) add(field.label, field.valor);
+        for (const field of data.identidade || []) add(field.label, field.valor, field.fontes);
         const labels = {
             nascimento: "Nascimento", idade: "Idade", sexo: "Sexo",
             estado_civil: "Estado civil", profissao: "Profissão",
+            fonte_renda: "Fonte de renda", data_nascimento: "Nascimento",
             mae: "Mãe", nome_mae: "Mãe", pai: "Pai", nome_pai: "Pai",
         };
         for (const [key, value] of Object.entries(node.meta || {})) {
@@ -880,7 +881,9 @@
                                     v.id !== rede.raiz,
                             );
                     const tag = href ? "a" : "div";
-                    return `<${tag} class="pfRelation" ${href ? `href="${href}"` : ""}><div class="grow">${info(n.rotulo, sub.join(" · "))}${details ? `<small>${esc(details)}</small>` : ""}${firm ? hint("Vínculo com " + firm.rotulo) : ""}</div>${href ? icon("arrow") : ""}</${tag}>`;
+                    const parent = k === "family" && e.de === root.id && parentRoles[e.vinculo]
+                        ? d.identidade?.find((v) => v.label === parentRoles[e.vinculo] && sameValue(v.valor, n.rotulo)) : null;
+                    return `<${tag} class="pfRelation" ${href ? `href="${href}"` : ""}><div class="grow">${info(n.rotulo, sub.join(" · "))}${details ? `<small>${esc(details)}</small>` : ""}${firm ? hint("Vínculo com " + firm.rotulo) : ""}</div>${href ? icon("arrow") : ""}</${tag}>${evidence(parent)}`;
                 }),
             );
         const status = pj ? root.meta?.situacao_cadastral : d.situacao;
@@ -927,6 +930,56 @@
             return `<div class="pfRow offerLine" data-kind="${glyph}" data-preset="${key}" data-offer>${label}<span class="offerInfo">${source}</span><span class="pfAvailability">Carregando…</span></div>`;
         }
         const identity = identityFields(d, root, groups.family.map(({ e }) => e), adjacent);
+        const conflictingBirth = identity.filter((v) => v.label === "Nascimento").length > 1;
+        const sameValue = (a, b) => fieldKey(a) === fieldKey(b);
+        const parents = new Set(groups.family.filter(({ e }) => e.de === root.id)
+            .map(({ e }) => parentRoles[e.vinculo]).filter(Boolean));
+        const present = new Set([...parents, ...identity.map((v) => v.label)]);
+        if (p.nome || d.resumo?.nome) present.add("Nome");
+        const complements = [
+            ["cadastro_pf", "Receita Federal", ["Nome", "Nascimento", "Mãe", "Inscrição no CPF"]],
+            ["cadastro_quod", "Quod", ["Nome", "Nascimento"]],
+            ["investigativa_cpf", "Fonte privada", ["Nome", "Nascimento", "Mãe", "Pai", "Profissão", "Estado civil", "Nacionalidade", "Escolaridade"]],
+            ["renda_presumida", "Sollos · estimativa", ["Profissão", "Fonte de renda"]],
+        ].flatMap(([key, title, fields]) => {
+            const missing = fields.filter((label) => !present.has(label));
+            return missing.length ? [[key, title, missing.join(" · ")]] : [];
+        });
+        function evidence(field) {
+            const sources = field?.fontes || [];
+            if (!sources.length) return "";
+            const links = sources.map((source) => {
+                const date = source.consultado_em?.split(" ")[0] || "Data não informada";
+                const text = source.origem + " · " + date;
+                return `<a href="${escapeHtml(source.detalhes_url)}" title="${esc(source.consultado_em || text)}">${esc(text)}${icon("arrow")}</a>`;
+            });
+            return `<div class="pfEvidence">${links.join("")}</div>`;
+        }
+        function personalRows() {
+            const counts = new Map();
+            for (const field of identity) counts.set(field.label, (counts.get(field.label) || 0) + 1);
+            // A filiação que já consta em Parentes não aparece de novo nesta lista.
+            for (const role of parents) counts.set(role, (counts.get(role) || 0) + 1);
+            const conflicts = (field) => counts.get(field.label) > 1;
+            const fields = identity.filter((v) => !conflictingBirth || v.label !== "Idade")
+                .sort((a, b) => Number(conflicts(b)) - Number(conflicts(a))
+                    || (conflicts(a) ? a.label.localeCompare(b.label, "pt-BR") : 0));
+            const values = fields.map((field) => {
+                const { label, valor, fontes } = field;
+                const tags = [
+                    conflicts(field) ? badge("Divergência", "orange") : "",
+                    fontes.length > 1 ? badge(fontes.length + " fontes", "green") : "",
+                    fontes.some((f) => f.chave === "renda_presumida") ? badge("Estimativa Sollos", "gray") : "",
+                ].join("");
+                const headerName = label === "Nome" && sameValue(valor, name) && !conflicts(field);
+                return `<div class="pfFact"><div class="pfFactTitle">${esc(headerName ? "Nome da ficha" : label)}${tags}</div>
+                    ${headerName ? "" : info(valor)}
+                    ${evidence(field) || "<small>Quadro · data não informada</small>"}</div>`;
+            });
+            const action = complements.length
+                ? shortcuts("Campos ausentes", "identidade", `<button type="button" data-check="complemento" aria-haspopup="dialog">${icon("busca")}Complementar dados pessoais</button>`) : "";
+            return row("identidade", "Dados pessoais", values, Math.max(4, fields.filter(conflicts).length)) + action;
+        }
         const isJudicial = (key) => /^(tj|trf|pdpj_processos_|certidao_(tj|trf))/.test(key);
         const judicial = [
             ["Estadual", /^(tj|certidao_tj|pdpj_processos_tj)/],
@@ -978,14 +1031,14 @@
             section("pin", "Onde encontrar",
                 contacts("home", pj ? "Sede" : "Endereços") +
                 contacts("telefone", "Telefones") + contacts("email", "E-mails") +
-                preset("cadastro_quod", "Localização", "pin", "Cadastro Quod")) +
+                preset("cadastro_quod", "Consultar endereços e telefones", "busca", "Cadastro Quod")) +
             section("pessoa", pj ? "Cadastro da empresa" : "Identidade e dados pessoais",
                 (pj ? preset("cadastro", "CNPJ e sócios", "doc", "Cadastro e quadro societário")
                     : preset("cadastro_pf", "Situação do CPF", "doc", "Receita Federal")) +
-                row("doc", pj ? "CNPJ" : "Dados pessoais", [
-                    pj && status ? info(status) : "",
+                (pj ? row("doc", "CNPJ", [
+                    status ? info(status) : "",
                     ...identity.filter((v) => v.valor && v.valor !== name).map((v) => info(v.valor, v.label)),
-                ].filter(Boolean), 1)) +
+                ].filter(Boolean), 1) : personalRows())) +
             section("users", pj ? "Relacionamentos" : "Família e relacionamentos",
                 relatedRow("family", "Parentes", "pessoa") +
                 relatedRow("others", "Vínculos", "rede") +
@@ -1061,7 +1114,7 @@
         <button id="vTheme" aria-label="Alternar tema">${icon("sun")}</button></div>
         <div class="vMain"><article class="vHero">
         <div class="vFlex"><div class="vAvatar">${/^\d/.test(name) ? icon(pj ? "empresa" : "pessoa") : esc(initials(name))}</div>
-        <div class="pfIdentity"><small class="pfKicker">${pj ? "Pessoa jurídica" : "Pessoa física"}</small><h1>${esc(name)}</h1><div class="vDocument"><button data-copy="${esc(p.documento)}" title="Copiar sem pontuação" aria-label="Copiar ${esc(titleDoc)} sem pontuação">${esc(titleDoc)}<i>${icon("copiar")}</i></button>${d.resumo?.idade ? "<small>" + esc(d.resumo.idade) + " anos</small>" : ""}</div></div>
+        <div class="pfIdentity"><small class="pfKicker">${pj ? "Pessoa jurídica" : "Pessoa física"}</small><h1>${esc(name)}</h1><div class="vDocument"><button data-copy="${esc(p.documento)}" title="Copiar sem pontuação" aria-label="Copiar ${esc(titleDoc)} sem pontuação">${esc(titleDoc)}<i>${icon("copiar")}</i></button>${!conflictingBirth && d.resumo?.idade ? "<small>" + esc(d.resumo.idade) + " anos</small>" : ""}</div></div>
         <div class="pfOverview">
             <div class="vTags">${tags.join("")}</div>
         </div></div>
@@ -1386,20 +1439,21 @@
         for (const button of el.querySelectorAll("[data-check]")) {
             button.onclick = async () => {
                 const death = button.dataset.check === "obito";
-                const title = death ? "Consulta de óbito" : pj ? "Situação do CNPJ" : "Situação do CPF";
+                const complement = button.dataset.check === "complemento";
+                const title = complement ? "Complementar dados pessoais" : death ? "Consulta de óbito" : pj ? "Situação do CNPJ" : "Situação do CPF";
                 $("#pfCheckTitle").textContent = title;
                 checkBody.textContent = "Carregando…";
                 checkDialog.showModal();
                 const catalog = await stock.catch(() => null);
                 if (!checkDialog.open) return;
-                const sources = death
+                const sources = complement ? complements : death
                     ? [["obito", "Óbito por CPF"], ["obito_registro", "Localizar registro de óbito"]]
                     : [[pj ? "cadastro" : "cadastro_pf", title]];
                 if (death && completed.has("obito_parentescos"))
                     sources.push(["obito_parentescos", "Óbito e parentesco"]);
                 if (death && (catalog?.some((c) => c.chave === "cadastro_pf") || (d.obito && completed.has("cadastro_pf"))))
                     sources.push(["cadastro_pf", "CPF na Receita · indicação do ano de óbito"]);
-                const links = sources.map(([key, label]) => {
+                const links = sources.map(([key, label, fields]) => {
                     const source = catalog?.find((c) => c.chave === key);
                     const past = completed.get(key);
                     const pending = results.get(key)?.estado === "Consulta em andamento";
@@ -1407,9 +1461,10 @@
                     const action = source && !pending
                         ? `<a href="${escapeHtml(source.url)}">${icon("busca")}${past ? "Reconsultar" : "Consultar"}${source.preco_label ? " · " + esc(source.preco_label) : ""}</a>`
                         : `<button disabled>${icon(pending ? "clock" : "indisponivel")}${reason}</button>`;
-                    return `<section><strong>${esc(label)}</strong>${past ? `<a href="${escapeHtml(past.detalhes_url)}">Ver resultado ${esc(past.consultado_em)}${icon("arrow")}</a>` : ""}${action}</section>`;
+                    return `<section><strong>${esc(label)}</strong>${fields ? `<small>${esc(fields)}</small>` : ""}${past ? `<a href="${escapeHtml(past.detalhes_url)}">Ver resultado ${esc(past.consultado_em)}${icon("arrow")}</a>` : ""}${action}</section>`;
                 });
-                checkBody.innerHTML = `<p>${esc(button.textContent)}</p>` + links.join("");
+                const help = complement ? "As fontes abaixo podem preencher os campos indicados. Confira os resultados anteriores antes de consultar novamente." : button.textContent;
+                checkBody.innerHTML = `<p>${esc(help)}</p>` + links.join("");
             };
         }
         function updatePresets(catalog) {
