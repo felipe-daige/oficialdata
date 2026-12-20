@@ -885,11 +885,13 @@ try {
         await p.click("#toBoard");
         await p.waitForSelector(".root");
         // Sem vínculos, a sugestão de empresas usa a base nacional mesmo com JUCESP disponível.
-        await p.route("**/estudio/catalogo/1", (r) => r.fulfill({ json: [
-            ...responses.catalogo,
+        const catalog = [
+            ...responses.catalogo.filter((c) => c.chave !== "cadastro_pf"),
             { chave: "jucesp_nire_socio", nome: "JUCESP", url: "/jucesp" },
             { chave: "participacao_societaria", marca: brand, nome: "Participação societária (Receita Federal, base nacional)", url: "/rfb", preco_label: "Grátis" },
-        ] }));
+            { chave: "tjsp_eproc_distribuicao_primeiro_grau", nome: "TJSP · 1º grau", url: "/distribuicao" },
+        ];
+        await p.route("**/estudio/catalogo/1", (r) => r.fulfill({ json: catalog }));
         await p.route("**/estudio/perfil/1", (r) => r.fulfill({ json: {
             ...responses.perfil, rede: { ...rede, nos: [
                 { ...root, meta: { situacao_cadastral: "Regular" } },
@@ -897,11 +899,30 @@ try {
             ] },
         } }));
         await p.route("**/estudio/ficha/1", (r) => r.fulfill({ json: {
-            ...responses.ficha, dados: { ...responses.ficha.dados, situacao: null },
+            ...responses.ficha, dados: {
+                ...responses.ficha.dados, situacao: null,
+                historico: [
+                    { ...responses.ficha.dados.historico[0], estado: "Consulta indisponível", resultado_rotulo: null },
+                    ...responses.ficha.dados.historico,
+                    { chave: "protestos", origem: "Protestos", estado: "Consulta indisponível", detalhes_url: "/erro" },
+                    { chave: "cadastro_quod", origem: "Quod", estado: "Consulta em andamento", detalhes_url: "/pendente" },
+                ],
+            },
         } }));
         await p.goto("http://localhost/app/investigacao/estudio#perfil/1");
         const company = p.locator('.offerLine[data-kind="empresa"]');
         await company.locator('a[href="/rfb"]').waitFor();
+        const progress = () => p.locator(".pfIndex button span").allTextContents();
+        const expected = ["0/2", "1/2", "0/1", "0/3", "0/2"];
+        assert.deepEqual(await progress(), expected);
+        const federal = p.locator("[data-preset=cnd_federal]");
+        assert.equal(await federal.locator(".pfAvailability").innerText(), "Indisponível");
+        assert.equal(await federal.locator("a").count(), 0);
+        await p.locator('[data-preset=cadastro_pf] a[href="/detalhe"]').waitFor();
+        assert.match(await p.locator("[data-preset=cadastro_pf]").innerText(), /Indisponível/);
+        assert.equal(await p.locator("[data-preset=cadastro_quod] a").count(), 0);
+        await p.locator('[data-preset=protestos] a[href="/protestos"]').waitFor();
+        await p.locator('[data-preset=tjsp_eproc_distribuicao_primeiro_grau] a[href="/distribuicao"]').waitFor();
         assert.match(await p.locator(".vTags").innerText(), /Situação não consultada/);
         assert.doesNotMatch(await p.locator(".pfPaper").innerText(), /\bRegular\b/i);
         for (const theme of ["light", "dark"]) {
@@ -916,6 +937,28 @@ try {
                 });
             await p.click("#vTheme");
         }
+        catalog.push(responses.catalogo[0]);
+        catalog.push({ chave: "cnd_federal", nome: "Certidão federal", url: "/federal", preco_label: "R$ 3,00" });
+        await p.reload();
+        await federal.locator('a[href="/federal"]').waitFor();
+        await p.locator('[data-preset=cadastro_pf] a[href="/consulta"]').waitFor();
+        await p.locator('[data-preset=cadastro_pf] a[href="/detalhe"]').waitFor();
+        assert.match(await federal.innerText(), /R\$ 3,00/);
+        assert.deepEqual(await progress(), expected);
+        assert.equal(await p.locator('#pfOptions a[href="/federal"]').count(), 0);
+        await p.route("**/estudio/catalogo/1", (r) => r.abort());
+        await p.reload();
+        await federal.getByText("Catálogo não carregado").waitFor();
+        assert.deepEqual(await progress(), expected);
+        await p.route("**/estudio/ficha/1", (r) => r.fulfill({ json: {
+            ...responses.ficha, p: { ...responses.ficha.p, documento: "04252011000110" },
+            dados: { ...responses.ficha.dados, historico: [] },
+        } }));
+        await p.route("**/estudio/catalogo/1", (r) => r.fulfill({ json: [] }));
+        await p.reload();
+        await p.locator("[data-preset=cadastro]").getByText("Indisponível").waitFor();
+        assert.deepEqual(await progress(), ["0/1", "0/2", "0/1", "0/3", "0/1"]);
+        assert.equal(await p.locator("[data-preset=cadastro_pf], [data-preset=investigativa_cpf], [data-preset=renda_presumida]").count(), 0);
         assert.deepEqual(errors, []);
         await p.close();
         console.log(width, "ok");
