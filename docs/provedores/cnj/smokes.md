@@ -339,3 +339,19 @@ Com o PR, o card vendido do 1º grau traz os 200 em vez de 100 (a reserva contin
 
 A [prova do segundo grau](../trf1/smokes.md#2026-12-20--segundo-grau-na-busca-nacional)
 confirmou 35 CNJs distintos em duas páginas do PDPJ. Amostra parcial no CNPJ institucional de controle, R$ 0,00.
+
+## 2026-12-20 — Reserva na execução por grau
+
+Prova simulada em `tests/Feature/Consultas/ReservaPdpjNaExecucaoTest.php`. O job recebeu
+um plano de PJ com PJe de primeiro grau e PDPJ de segundo grau. Ao pausar a fonte própria
+antes da execução no mesmo job, a versão anterior devolvia `INDISPONIVEL` para o primeiro
+grau no TJPB e no TRF1. A busca nacional da Ficha divide esse plano por sistema. Nos testes
+dos dois formatos, cada grau recebeu somente o processo com a tramitação correspondente.
+A substituta manteve a chave vendida, os dois preços originais e a identificação do PDPJ. Nenhuma linha extra de cobrança ou estorno.
+
+Nas fatias do TJCE, a reserva combinada ao lado do PJe gerava duas chamadas ao PDPJ
+quando a fonte própria caía antes da execução. A correção fez uma chamada na fatia contratada
+do PDPJ e devolveu somente a parcela da fonte indisponível.
+
+Também foram cobertos o veto por sobreposição de grau, a falta de sessão, tipos de pessoa
+incompatíveis e uma relação parcial sem positivo. R$ 0,00, sem chamada à origem ou emissão.
