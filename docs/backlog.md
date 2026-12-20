@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Consultas do Estúdio](produtos/investigacao/README.md) ajusta as fichas recentes à altura livre do painel e mantém a revisão visível.
+
 - [x] 20/12/2026 — [Estúdio](plataforma/sidebar.md#navegação-do-estúdio) com menu fixável, conteúdo centralizado e quatro fichas em Consultas.
 
 - [x] 20/12/2026 — [Casos do Estúdio](produtos/investigacao/README.md) exibe nomes em uma linha com reticências e mantém a busca pelo nome completo.
