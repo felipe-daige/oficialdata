@@ -230,6 +230,7 @@ try {
         const errors = [];
         p.on("pageerror", (err) => errors.push(err.message));
         let stored;
+        const log = [];
         await p.route("**/*", (route) => {
             const path = new URL(route.request().url()).pathname;
             if (/^\/(css|js|images|binary_files)\//.test(path))
@@ -247,7 +248,17 @@ try {
                 route.request().method() === "PUT"
             ) {
                 stored = route.request().postDataJSON();
-                return route.fulfill({ json: { revisao: stored.revisao + 1 } });
+                if (stored.desfazer) log.shift();
+                if (stored.tentativa)
+                    log.unshift({
+                        contato: stored.tentativa,
+                        antes: log[0]?.estado || null,
+                        estado: stored.marcas[stored.tentativa],
+                        em: "2026-12-19T14:00:00Z",
+                    });
+                return route.fulfill({
+                    json: { revisao: stored.revisao + 1, tentativas: log },
+                });
             }
             const data = responses[path.split("/")[4]];
             return data ? route.fulfill({ json: data }) : route.abort();
@@ -567,7 +578,7 @@ try {
         const dims = await actions.evaluateAll((els) =>
             els.map((el) => el.getBoundingClientRect().toJSON()),
         );
-        assert.equal(dims.length, 3);
+        assert.equal(dims.length, 2);
         assert.ok(
             dims.every(
                 (d) =>
@@ -624,12 +635,31 @@ try {
                     .evaluate((el) => el === document.activeElement),
             );
         }
+        await p.fill("#pfFind", "Helena Teles");
+        await p.locator('.pfContact a[href="#perfil/2"]').first().click();
+        await p.click("#pfReturn");
+        await p.waitForSelector("#pfFind");
+        assert.equal(await p.inputValue("#pfFind"), "Helena Teles");
+        await p.fill("#pfFind", "Rua das Flores, 12");
+        await p.waitForSelector(".pfContact:has-text('Rua das Flores, 12')");
+        await p.fill("#pfFind", "");
+        await p.click("[data-mode=new]");
+        assert.equal(await p.locator(".pfContact:visible").count(), 0);
+        await p.click("[data-mode=results]");
+        assert.equal(await p.locator(".pfOffers:visible").count(), 0);
+        await p.click("[data-mode=all]");
         await actions.last().click();
+        await p.click("[data-choice=sem_resposta]");
+        await p.waitForSelector(".pfContact[data-status=sem_resposta]");
+        await actions.last().click();
+        await p.click("[data-choice=descartado]");
         await p.waitForSelector(".pfContact[data-status=descartado]");
-        await actions.last().click();
+        await first.locator(".pfUndo").click();
         await p.waitForSelector(".pfContact[data-status=descartado]", {
             state: "detached",
         });
+        assert.equal(await first.getAttribute("data-status"), "sem_resposta");
+        await actions.last().click();
         await p.locator("[data-choice=confirmado]").first().click();
         await p.waitForSelector(".pfState .badge");
         await p.fill("#pfNote", "Nota de teste");

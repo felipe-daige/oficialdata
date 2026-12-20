@@ -147,15 +147,36 @@ class EstudioController
     {
         $u = $this->conta();
         $dados = $request->validate(['revisao' => 'required|integer|min:0', 'nota' => 'nullable|string|max:10000',
-            'marcas' => 'present|array|max:500', 'marcas.*' => 'in:confirmado,descartado']);
+            'desfazer' => 'sometimes|boolean', 'tentativa' => 'nullable|string|max:255', 'marcas' => 'present|array|max:500', 'marcas.*' => 'string|in:confirmado,descartado,sem_resposta']);
         $q = DB::table('pessoas')->where(['user_id' => $u, 'id' => $id]);
-        abort_unless($q->exists(), 404);
-        $perfil = json_encode(['nota' => $dados['nota'] ?? '', 'marcas' => $dados['marcas']], JSON_THROW_ON_ERROR);
+        $pessoa = $q->firstOrFail(['perfil']);
+        $anterior = json_decode($pessoa->perfil ?? '{}', true, flags: JSON_THROW_ON_ERROR);
+        $tentativas = $anterior['tentativas'] ?? [];
+        $marcas = $anterior['marcas'] ?? [];
+        if ($dados['desfazer'] ?? false) {
+            $ultima = array_shift($tentativas);
+            abort_unless($ultima, 422);
+            if ($ultima['antes'] === null) {
+                unset($marcas[$ultima['contato']]);
+            } else {
+                $marcas[$ultima['contato']] = $ultima['antes'];
+            }
+            abort_unless($marcas == $dados['marcas'], 422);
+        }
+        foreach (array_keys($dados['marcas'] + $marcas) as $contato) {
+            $antes = $marcas[$contato] ?? null;
+            $depois = $dados['marcas'][$contato] ?? null;
+            if ($antes !== $depois || ($dados['tentativa'] ?? null) === (string) $contato) {
+                array_unshift($tentativas, ['contato' => (string) $contato, 'antes' => $antes, 'estado' => $depois, 'em' => now()->toISOString()]);
+            }
+        }
+        $tentativas = array_slice($tentativas, 0, 50);
+        $perfil = json_encode(['nota' => $dados['nota'] ?? '', 'marcas' => $dados['marcas'], 'tentativas' => $tentativas], JSON_THROW_ON_ERROR);
         abort_if(strlen($perfil) > 150000, 422);
         $revisao = $dados['revisao'] + 1;
         abort_unless($q->where('perfil_revisao', $dados['revisao'])->update(['perfil' => $perfil, 'perfil_revisao' => $revisao]), 409, 'Perfil alterado em outra janela. Reabra a ficha antes de editar.');
 
-        return response()->json(compact('revisao'));
+        return response()->json(compact('revisao', 'tentativas'))->header('Cache-Control', 'private, no-store');
     }
 
     public function ficha(int $id, FichaPessoa $fichas, CatalogoFontesAvulsas $catalogo)
@@ -188,6 +209,22 @@ class EstudioController
         return ['nome' => $marca['nome'] ?? null, 'logo' => $logo ? '/'.ltrim($logo, '/') : null, 'fundo' => $marca['logo_fundo'] ?? null];
     }
 
+    private function precoVitrine(array $fonte): string
+    {
+        if ($fonte['preco_sob_consulta'] || ! isset($fonte['preco'])) {
+            return 'Sob consulta';
+        }
+        if (! empty($fonte['preco_previsto'])) {
+            return $fonte['preco_previsto'];
+        }
+        $valor = 'R$ '.number_format($fonte['preco'], 2, ',', '.');
+        if ($fonte['preco_a_partir_de']) {
+            return 'A partir de '.$valor;
+        }
+
+        return $fonte['incluso_na_cota'] ? 'Fora da cota · '.$valor : $valor;
+    }
+
     public function catalogo(int $id, CatalogoFontesAvulsas $catalogo)
     {
         $u = $this->conta();
@@ -198,7 +235,7 @@ class EstudioController
                 if (! $f['selecionavel']) {
                     continue;
                 }
-                $itens[] = ['nome' => $f['nome'], 'grupo' => $grupo['label'], 'chave' => $f['chave'],
+                $itens[] = ['nome' => $f['nome'], 'preco_label' => $this->precoVitrine($f), 'grupo' => $grupo['label'], 'chave' => $f['chave'],
                     'marca' => $this->marca(['nome' => $f['orgao_nome'], 'logo' => $f['orgao_logo'], 'logo_fundo' => $f['orgao_logo_fundo']]),
                     'esfera' => $f['esfera_label'], 'url' => '/app/consultas?'.http_build_query(['documento' => $doc, 'fonte' => $f['chave']])];
             }

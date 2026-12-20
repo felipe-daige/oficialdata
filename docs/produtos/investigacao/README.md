@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 19/12/2026 — Perfil do titular administrador com índice, busca inclusive nos itens recolhidos, filtros Tudo, Resultados e Consultar, preços de vitrine e volta à ficha de origem. Em **Registrar**, a tentativa pode confirmar ou descartar o contato ou registrar ausência de resposta. O perfil guarda as últimas 50 alterações de contato com horário do servidor, inclusive tentativas repetidas. Desfazer restaura a última marca. As notas e o histórico ficam na conta em `pessoas.perfil`, separados das marcações do quadro. A cobrança continua na revisão da consulta.
+
 - [x] 19/12/2026 — Início com seis atalhos para localização, patrimônio, dívidas, vínculos, processos e certidões. A seleção abre o quadro na seção da ficha principal e permite filtrar o catálogo sem executar consultas.
 
 - [x] 19/12/2026 — Ficha responsiva com atalhos de seção, datas de 16 px e ações alinhadas para copiar, confirmar ou descartar contatos.
@@ -23,6 +25,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 19/12/2026 — Perfil v4 no piloto com navegação por contato compartilhado, registro de tentativas e controle de revisão. Cobertura em `EstudioTest.php` e `tests/Browser/estudio.mjs`.
 
 - 19/12/2026 — O objetivo opcional em `#caso/{id}/{objetivo}` acompanha o CPF ou CNPJ novo ou retomado. O filtro de fontes usa o catálogo disponível para o documento e pode ser removido. Cobertura em `tests/Browser/estudio.mjs`.
 
