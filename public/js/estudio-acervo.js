@@ -117,7 +117,7 @@ window.estudioAcervo = function ({
     ];
     const root = document.querySelector("#odstudio"),
         $ = (s) => root.querySelector(s);
-    const sections = ["inicio", "casos", "pessoas"];
+    const sections = ["inicio", "casos", "pessoas", "consultas"];
     const names = ["Localizar", "Buscar bens", "Ver dívidas", "Ver vínculos", "Processos", "Certidões"];
     const previews = [
         "Endereços e telefones",
@@ -200,6 +200,7 @@ window.estudioAcervo = function ({
         peopleQuery = "",
         caseType = "",
         caseQuery = "";
+    const consultas = window.estudioConsultas({api, icon, paths, esc, action, link, field, pair, normalizeText, openPanel, panel, closePanel, root});
     function leave() {
         epoch++;
         clearTimeout(delay);
@@ -221,7 +222,7 @@ window.estudioAcervo = function ({
  <div class="registry">${heading("Registro de imóveis <span>ONR</span>", action("fees:3", "Ver emolumentos " + icon("arrow")))}
  <div class="shortcuts">${property.map(([title, sub], i) => action("fees:" + i, drawings[i] + pair(title, sub), "service")).join("")}</div></div>
  <div class="cols"><div>${heading("Casos recentes", link("#casos", "Ver todos " + arrow))}<div class="box" id="recent" aria-live="polite">Carregando…</div></div>
- <div class="features">${heading("Consultas em destaque")}<div class="box">${highlights.map(([title, sub, file], i) => action("highlight:" + i, `<span class="provider"><img src="${file}" alt=""></span>` + pair(title, sub) + arrow, "line")).join("")}</div></div></div>`;
+ <div class="features">${heading("Consultas em destaque", link("#consultas", "Ver todas " + arrow))}<div class="box">${highlights.map(([title, sub, file], i) => action("highlight:" + i, `<span class="provider"><img src="${file}" alt=""></span>` + pair(title, sub) + arrow, "line")).join("")}</div></div></div>`;
     }
     function caseHref(c) {
         return c.alvo_tipo === "documento"
@@ -352,6 +353,10 @@ window.estudioAcervo = function ({
                 if (turn !== epoch) return;
                 caseData = data;
                 renderCase();
+                return;
+            }
+            if (activeRoute === "consultas") {
+                await consultas.show(main);
                 return;
             }
             const people = activeRoute === "pessoas";
@@ -814,7 +819,14 @@ window.estudioAcervo = function ({
             case "highlight":
                 choose("goal", highlights[i][3], i);
                 break;
+            case "direta":
+                await consultas.open(i);
+                break;
             case "fees":
+                if (i === 1 || i === 2) {
+                    await consultas.open(i === 1 ? 0 : 4);
+                    break;
+                }
                 await propertyPanel(i);
                 break;
             case "property":

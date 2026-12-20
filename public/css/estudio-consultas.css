@@ -1,0 +1,359 @@
+#odstudio .catalogStudio {
+  max-width: 880px;
+  margin: auto;
+}
+#odstudio .directLinks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 22px 0;
+}
+#odstudio .directShortcut {
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  background: var(--paper);
+  min-height: 65px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 600;
+}
+#odstudio .directShortcut svg {
+  color: var(--blue);
+  width: 22px;
+  height: 22px;
+}
+#odstudio .directShortcut:hover {
+  background: var(--tint);
+  border-color: var(--blue);
+}
+#odstudio .catalogFilters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 16px 0;
+}
+#odstudio .catalogFilters select {
+  width: 58%;
+  max-width: 330px;
+  padding: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+}
+#odstudio .catalogFilters label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+#odstudio .catalogStudio .line {
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+#odstudio .catalogStudio .sourceFee {
+  font-size: 14px;
+  font-weight: 550;
+  max-width: 28%;
+  text-align: right;
+}
+#odstudio .catalogStudio .sub {
+  font-size: 14px;
+}
+#odstudio #directMore {
+  display: block;
+  margin: 16px auto;
+}
+#odstudio .directFoot {
+  flex-direction: column;
+  align-items: stretch;
+}
+#odstudio .directFoot .primary {
+  flex: auto;
+}
+#odstudio .directFoot #fee {
+  font-size: 16px;
+  font-weight: 650;
+  text-align: right;
+}
+#odstudio .directFact {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 18px;
+  border-bottom: 1px solid var(--edge);
+  padding: 13px 0;
+  overflow-wrap: anywhere;
+}
+#odstudio .directFact b {
+  text-align: right;
+  min-width: 0;
+}
+#odstudio .directPerson {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--edge);
+}
+#odstudio .directBody {
+  --accent: var(--blue);
+  --border: var(--edge);
+  --positive: var(--teal);
+  --muted: var(--sub);
+  --soft: var(--bg);
+}
+#odstudio #direct input[type="radio"] {
+  padding: 0;
+  appearance: auto;
+}
+#odstudio .directBody .between label {
+  margin: 16px 0 8px;
+}
+#odstudio #direct .between label {
+  margin: 12px 0 6px;
+}
+#odstudio #direct select:disabled {
+  opacity: 0.6;
+}
+#odstudio .directBody :is(input, select, textarea) {
+  color: var(--ink);
+}
+@media (max-width: 620px) {
+  #odstudio .directShortcut {
+    flex-direction: column;
+    gap: 4px;
+    font-size: 14px;
+    padding: 5px 0;
+  }
+  #odstudio .directLinks {
+    gap: 5px;
+  }
+  #odstudio .catalogStudio .line {
+    padding: 12px 9px;
+    gap: 8px;
+  }
+  #odstudio .catalogStudio .line > svg {
+    display: none;
+  }
+  #odstudio .catalogStudio .line .provider {
+    width: 34px;
+    height: 34px;
+  }
+  #odstudio .catalogStudio .line .provider img {
+    max-width: 32px;
+  }
+  #odstudio #direct select {
+    padding-inline: 6px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #odstudio .directBody {
+    animation: enter-direct 0.18s ease-out;
+  }
+  @keyframes enter-direct {
+    from {
+      opacity: 0;
+      transform: translateX(12px);
+    }
+  }
+}
+#odstudio .directBody .steps {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+#odstudio .directBody .steps > * {
+  width: 50%;
+  color: var(--muted);
+  border-top: 3px solid var(--border);
+  padding-top: 7px;
+}
+#odstudio .directBody .steps b {
+  color: var(--accent);
+  border-color: currentColor;
+}
+#odstudio .directBody #direct p {
+  margin: 0 0 14px;
+}
+#odstudio .directBody #direct label {
+  display: block;
+  margin: 13px 0 6px;
+  font-weight: 610;
+}
+#odstudio .directBody #direct .between label {
+  margin: 0;
+}
+#odstudio .directBody #direct input:not([type="radio"]),
+#direct textarea,
+#direct select {
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  font-size: 16px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--paper);
+}
+#odstudio .directBody #direct :is(input, textarea, select):focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+#odstudio .directBody #direct input[aria-invalid="true"],
+#direct textarea[aria-invalid="true"] {
+  border-color: var(--warm);
+}
+#odstudio .directBody #direct small {
+  display: block;
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+#odstudio .directBody #direct small.good {
+  color: var(--positive);
+}
+#odstudio .directBody #direct small.warn {
+  color: var(--warm);
+}
+#odstudio .directBody #direct :disabled {
+  background: var(--soft);
+  opacity: 0.68;
+}
+#odstudio .directBody #direct textarea {
+  resize: vertical;
+}
+#odstudio .directBody .cityRow {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  gap: 10px;
+}
+#odstudio .directBody #options {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 6px;
+}
+#odstudio .directBody #options label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 13px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+#odstudio .directBody #options label:has(:checked) {
+  background: var(--tint);
+  border-color: var(--accent);
+}
+#odstudio .directBody #options label small {
+  margin: 1px 0 0;
+  font-weight: 440;
+}
+#odstudio .directBody #options input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+#odstudio .directBody .livecard {
+  background: linear-gradient(120deg, var(--tint), var(--soft));
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  border-radius: 16px;
+  padding: 18px;
+  margin-bottom: 10px;
+  min-height: 94px;
+}
+#odstudio .directBody .livecard b {
+  display: block;
+  font-size: 19px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  max-height: 75px;
+  overflow: auto;
+}
+#odstudio .directBody #direct .livecard small {
+  margin: 0 0 5px;
+}
+#odstudio .directBody .livecard .sign {
+  background: var(--paper);
+  color: var(--accent);
+}
+#odstudio .directBody .plate {
+  margin: auto;
+  width: 184px;
+  border: 2px solid #17243b;
+  border-radius: 7px;
+  background: white;
+  color: #17243b;
+  letter-spacing: 3px;
+  font-weight: 760;
+  font-size: 28px;
+  text-align: center;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#odstudio .directBody #direct .plate small {
+  background: #1953b3;
+  color: white;
+  margin: 0;
+  letter-spacing: 2px;
+  font-size: 12px;
+  padding: 1px;
+}
+
+#odstudio .catalogFilters input[type="checkbox"] {
+  appearance: auto;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--blue);
+}
+#odstudio .provider:has(svg) {
+  color: var(--blue);
+  background: var(--tint);
+  width: 40px;
+  height: 40px;
+}
+#odstudio .dtop [data-direct-back] {
+  margin: 0;
+  width: 32px;
+  flex: none;
+  color: var(--blue);
+}
+#odstudio .dtop:has([data-direct-back]) .flex {
+  gap: 8px;
+}
+#odstudio .directBody #options label span {
+  display: block;
+}
+#odstudio .directBody #options label small {
+  text-align: left;
+}
+#odstudio .directBody #direct .between label {
+  margin: 12px 0 8px;
+}
+#odstudio .directBody #direct textarea {
+  min-height: 85px;
+}
+#odstudio .directBody #direct .livecard small {
+  text-align: left;
+}
+#odstudio .directBody .steps {
+  margin-bottom: 16px;
+}
+#odstudio .directFoot .primary {
+  justify-content: center;
+  text-align: center;
+}
+#odstudio .catalogStudio #directMore[hidden] {
+  display: none;
+}
+
+#odstudio .directBody #direct .plate small {text-align:center}
+#odstudio .directBody #direct #options label small {text-align:left}
+#odstudio .directBody #direct label[for="sp"] {margin:10px 0 8px}
+#odstudio .directBody #direct #options label {margin:0}

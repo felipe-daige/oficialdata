@@ -136,6 +136,7 @@
             'inicio' => ['Início', 'M3 10 12 3l9 7v11h-6v-7H9v7H3z'],
             'casos' => ['Casos', 'M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v10H3zM3 10h18'],
             'pessoas' => ['Pessoas', 'M15 21v-2a6 5 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17 4q6 3 0 7m1 4q4 1 4 6'],
+            'consultas' => ['Consultas', 'M3 6h13M3 12h8M3 18h6M19 17a4 4 0 1 1-8 0 4 4 0 1 1 8 0m-1 3 3 3'],
         ] as $abaEstudio => [$tituloEstudio, $iconeEstudio])
         <a class="sidebar__item" href="/app/investigacao/estudio#{{ $abaEstudio }}" title="Estúdio · {{ $tituloEstudio }}">
             <svg class="sidebar__item-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="{{ $iconeEstudio }}"/></svg>

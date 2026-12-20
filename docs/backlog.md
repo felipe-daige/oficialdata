@@ -1,10 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-12-19
+atualizado: 2026-12-20
 owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) com consultas diretas do admin e máscaras de entrada.
 - [x] 19/12/2026 — [Estúdio](produtos/investigacao/README.md) com cabeçalho compacto e navegação pela barra lateral.
 - [x] 19/12/2026 — Acesso direto a Início, Casos e Pessoas pelas barras laterais do [Estúdio](produtos/investigacao/README.md) e da plataforma.
 - [x] 19/12/2026 — [Estúdio](produtos/investigacao/README.md) com entrada única em Casos para buscas por outros tipos de alvo.
