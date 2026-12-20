@@ -8,7 +8,7 @@
     box-sizing: border-box;
 }
 :root {
-    --studio-width: 1580px;
+    --studio-width: 1400px;
     --studio-x: clamp(18px, 2.5vw, 48px);
     --studio-y: clamp(12px, 2.5vh, 28px);
     --studio-gap: clamp(12px, 2vh, 20px);
@@ -25,7 +25,8 @@
     --hint: #aa5109;
     --line: #83a2c9;
     --shadow: 0 3px 8px #1223430d;
-    --rail: 70px;
+    --rail: 64px;
+    --rail-open: 248px;
 }
 .dark {
     color-scheme: dark;
@@ -224,7 +225,6 @@ body:not(.expanded) #rail :is(span, strong) {
     display: none;
 }
 .expanded #rail {
-    width: 234px;
     box-shadow: 10px 0 45px #11234322;
 }
 main {
@@ -1255,7 +1255,7 @@ strong {
 /* Perfil canônico */
 #rail {
     overflow-x: hidden;
-    transition: width 0.16s ease;
+    transition: width 180ms ease;
 }
 #rail nav,
 #rail footer {
@@ -4162,6 +4162,33 @@ body.dark #pfV4 {
 #rail :is(a, button):hover, #rail .selected { color: white; }
 #rail .selected { background: #2459a5; }
 .expanded #rail { width: min(288px, 90vw); }
+#rail #railPin { display: none; }
+@media (min-width: 821px) {
+    .expanded #rail { width: var(--rail-open); }
+    body:not(.expanded) #rail :is(a, button) {
+        justify-content: center;
+        padding-inline: 0;
+    }
+}
+@media (min-width: 1200px) {
+    body.railPinned { --rail: var(--rail-open); }
+    .railPinned #rail { box-shadow: none; }
+    .expanded #rail #brand { width: calc(100% - 44px); }
+    .expanded #rail #railPin {
+        display: flex;
+        position: absolute;
+        right: 10px;
+        top: 11px;
+        width: 40px;
+        min-height: 40px;
+        justify-content: center;
+        padding: 0;
+        border-radius: 10px;
+    }
+    #railPin svg { transform: rotate(35deg); }
+    #railPin[aria-pressed="true"] { background: #2459a5; color: white; }
+    #railPin[aria-pressed="true"] svg { transform: none; }
+}
 .expanded #rail :is(a, button) { font-size: 16px; gap: 12px; }
 .expanded #rail #brand { font-size: 18px; }
 .expanded #rail .planCard {

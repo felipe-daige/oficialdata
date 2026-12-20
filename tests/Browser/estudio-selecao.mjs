@@ -13,6 +13,7 @@ try {
         await page.setContent(template + '<div id="workspace"></div>');
         await page.addStyleTag({ path: "public/css/estudio.css" });
 
+        await page.addScriptTag({ path: "public/js/ficha-mascaras.js" });
         await page.addScriptTag({ path: "public/js/estudio-paginacao.js" });
         await page.addScriptTag({ path: "public/js/estudio-catalogo.js" });
         await page.evaluate(() => {
@@ -23,9 +24,14 @@ try {
                 chave, nome: chave, grupo: "Teste", estado: "disponivel", marca: { nome: "Teste" },
                 valor: 2, tipos: ["PF", "PJ"], pf: [], requisitos: [],
             }));
-            window.estudioCatalogo({ shadow, data: { itens }, fichas: { pessoas: [] } });
+            const pessoas = Array.from({ length: 5 }, (_, i) => ({
+                id: i + 1, nome: "Ficha " + i, documento: "5299822472" + i, historico: [],
+            }));
+            window.estudioCatalogo({ shadow, data: { itens }, fichas: { pessoas } });
         });
         if (width > 920) {
+            assert.equal(await page.locator("#people .record").count(), 4);
+            assert.ok(await page.locator("#people").evaluate(el => el.scrollHeight <= el.clientHeight));
             const bottom = async selector => page.locator(selector).evaluate(el => el.getBoundingClientRect().bottom);
             const gap = page.viewportSize().height - await bottom(".order");
             assert.ok(gap >= 12 && gap <= 28, String(gap));

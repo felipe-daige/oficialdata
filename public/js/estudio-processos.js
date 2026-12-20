@@ -2761,14 +2761,16 @@ window.addEventListener("keydown", (e) => {
     }
 });
 let resized;
-window.addEventListener("resize", () => {
+function resizeWorkspace() {
     clearTimeout(resized);
     resized = setTimeout(() => {
         fitWorkspace();
         if (view.key === "board" && $("#viewport")) arrange();
         if (view.key === "inbox" && !smallScreen.matches) revealMessage();
     }, 120);
-});
+}
+window.addEventListener("resize", resizeWorkspace);
+window.addEventListener("estudio:rail", resizeWorkspace);
 
 view = initialSection();
 history.replaceState({ num: 0 }, "", routeHash(view));

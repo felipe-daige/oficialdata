@@ -1971,6 +1971,7 @@
         transform();
     }
     window.addEventListener("resize", fit);
+    window.addEventListener("estudio:rail", fit);
     function persist() {
         const a = active,
             layout = structuredClone(a.layout);

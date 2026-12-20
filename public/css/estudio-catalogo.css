@@ -1224,9 +1224,6 @@ button.peek:hover,
   max-height: 410px;
   overflow-y: auto;
 }
-#people:has(.record:nth-child(5)) {
-  max-height: 255px;
-}
 .order .bottom {
   padding-top: 12px;
 }
@@ -1266,7 +1263,7 @@ button.peek:hover,
 }
 @media (min-width: 921px) and (max-height: 810px) {
   .order .record .person {
-    padding-block: 6px 30px;
+    padding-block: 4px 27px;
   }
   .order .head {
     padding: 12px 16px 6px;
@@ -1458,7 +1455,7 @@ button.peek:hover,
 .pastLink {
   left: 88px;
 }
-#people:has(.record:nth-child(5)) {
+#people:has(.record:nth-child(5 of .record)) {
   max-height: 220px;
 }
 .dbody .detail {
@@ -2599,8 +2596,8 @@ button.peek:hover,
 }
 @media (min-width: 821px) and (max-width: 920px) {
   .cart {
-    left: 70px;
-    width: calc(100% - 70px);
+    left: var(--rail);
+    width: calc(100% - var(--rail));
   }
 }
 @media (max-width: 375px) {

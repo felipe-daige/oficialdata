@@ -4,6 +4,9 @@
         <img src="/binary_files/logo/oficialdata-symbol-white.png" alt="OficialData">
         <strong>OficialData</strong>
     </button>
+    <button type="button" id="railPin" aria-label="Fixar menu" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l1 8 3 3v1H5v-1l3-3zM7 4h10M12 16v5"/></svg>
+    </button>
     <nav id="routes" aria-label="Estúdio"></nav>
     <nav class="accountLinks" aria-label="Minha conta">
         @if (!isset($accountContext) || $accountContext->permits('tarefas'))

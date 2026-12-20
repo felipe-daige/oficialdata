@@ -4185,7 +4185,7 @@ button.complete.ib {
         height: 100%;
     }
     :is(.screen-home, .screen-schedule, .screen-portfolio, .screen-sources) .workspaceContent {
-        max-width: var(--studio-width);
+        max-width: 1580px;
         padding: var(--studio-y) var(--studio-x);
     }
     .overview,
@@ -4596,7 +4596,10 @@ button.complete.ib {
     }
 }
 
-@media (min-width: 821px) and (max-width: 1250px) {
+@media (min-width: 821px) {
+    .screen-portfolio { container: carteira / inline-size; }
+}
+@container carteira (max-width: 1186px) {
     .libraryBody {
         grid-template-columns: 183px minmax(0, 1fr);
         gap: 11px;
@@ -4634,6 +4637,8 @@ button.complete.ib {
     .libraryMain .colnames span {
         font-size: 11px;
     }
+}
+@media (min-width: 821px) and (max-width: 1250px) {
     .oabSlot button.textBtn {
         font-size: 12px;
     }
@@ -4648,7 +4653,7 @@ button.complete.ib {
         font-size: 12px;
     }
 }
-@media (min-width: 821px) and (max-width: 1060px) {
+@container carteira (max-width: 996px) {
     .libraryBody {
         grid-template-columns: 160px minmax(0, 1fr);
     }
@@ -4686,6 +4691,8 @@ button.complete.ib {
     .libraryMain .portfolioTools .qbox {
         min-width: 0;
     }
+}
+@media (min-width: 821px) and (max-width: 1060px) {
     .overview .oabSlot .stack {
         padding-inline: 10px;
         gap: 3px;
