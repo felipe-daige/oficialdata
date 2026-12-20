@@ -94,6 +94,19 @@
     const familyEdge = (edge) =>
         !!parentRoles[edge.vinculo] || /parente|familiar/.test(edge.vinculo);
 
+    // Uma evidência por fonte, mesmo que apareça em vários lotes ou vínculos.
+    function sourceKeys(edge) {
+        if (edge.manual) return [];
+        return [...new Set([edge.fonte, ...(edge.fontes || [])]
+            .filter((key) => typeof key === "string" && key && key !== "manual")
+            .map((key) => key === "cadastro_local" ? "cadastro" : key))];
+    }
+    function agreement(keys) {
+        const unique = [...new Set(keys.filter(Boolean))];
+        if (unique.length < 2) return "";
+        const description = "Mesmo dado em " + unique.length + " fontes · " + unique.map(src).join(", ");
+        return `<span class="badge pfAgreement" data-tone="green" style="${badgeStyle("green")}" title="${esc(description)}" aria-label="${esc(description)}">${icon("check")}${unique.length} fontes</span>`;
+    }
     const fieldKey = (value) => normalizeText(value).trim().replace(/\s+/g, " ");
     function identityFields(data, node, family, neighbor) {
         const seen = new Set();
@@ -167,6 +180,8 @@
     const src = (v) =>
         ({
             cadastro_quod: "Quod",
+            cadastro_pf: "Receita Federal",
+            renda_presumida: "Sollos",
             investigativa_cpf: "Fonte privada",
             cadastro: "Receita Federal",
         })[v] || String(v || "Acervo").replaceAll("_", " ");
@@ -589,6 +604,16 @@
                         !compact(group + row.textContent).includes(q);
                     continue;
                 }
+                const addressAction = row.querySelector('[data-check="quod"]');
+                if (addressAction) {
+                    const matches = compact(group + " Quod " + addressAction.textContent).includes(q);
+                    addressAction.hidden = !matches || (mode === "results" && !addressAction.hasAttribute("data-completed"));
+                    if (mode === "new") {
+                        for (const item of row.querySelectorAll(".pfItem, .pfMore")) item.hidden = true;
+                        row.hidden = addressAction.hidden;
+                        continue;
+                    }
+                }
                 if (q) {
                     for (const item of row.querySelectorAll(".pfItem"))
                         item.hidden = !compact(
@@ -599,7 +624,7 @@
                 }
                 row.hidden =
                     mode === "new" ||
-                    !row.querySelector(".pfItem:not([hidden])");
+                    !row.querySelector('.pfItem:not([hidden]), [data-check="quod"]:not([hidden])');
             }
             section.hidden = !section.querySelector(".pfRow:not([hidden])");
         }
@@ -723,7 +748,9 @@
             if (!button) {
                 button = document.createElement("button");
                 button.className = "link pfMore";
-                row.querySelector(".pfData").append(button);
+                const actions = row.querySelector(".pfAddressActions");
+                if (actions) actions.prepend(button);
+                else row.querySelector(".pfData").append(button);
             }
             button.hidden = false;
             const noun = {
@@ -806,9 +833,9 @@
             `<span class="pfValue">${esc(value)}</span>${detail ? `<small>${esc(detail)}</small>` : ""}`;
         const hint = (text) =>
             `<span class="vInline">${icon("link")}${esc(text)}</span>`;
-        const row = (glyph, title, items, limit = 3) =>
-            items.length
-                ? `<div class="pfRow" data-kind="${glyph}" data-limit="${limit}"><div class="pfLabel"><span class="symbol">${icon(title === "Endereços" || title === "Sede" ? "pin" : glyph)}</span>${esc(title)}</div><div class="pfData">${items.map((item) => `<div class="pfItem">${item}</div>`).join("")}</div></div>`
+        const row = (glyph, title, items, limit = 3, footer = "") =>
+            items.length || footer
+                ? `<div class="pfRow" data-kind="${glyph}" data-limit="${limit}"><div class="pfLabel"><span class="symbol">${icon(title === "Endereços" || title === "Sede" ? "pin" : glyph)}</span>${esc(title)}</div><div class="pfData">${items.map((item) => `<div class="pfItem">${item}</div>`).join("")}${footer}</div></div>`
                 : "";
         const section = (glyph, title, body) =>
             `<article class="pfSection vSheet" data-kind="${glyph}"><div class="vHeading"><h2>${title}</h2>${title === "Onde encontrar" && groups.home.length ? `<button id="pfAddressHistory" class="plain">${icon("clock")} Histórico</button>` : ""}</div>${body}</article>`;
@@ -824,22 +851,43 @@
                 : text;
         };
         const contacts = (k, title) => {
-            const items = groups[k].sort((a, b) => dateKey(b.e) - dateKey(a.e));
-            return row(
-                k,
-                title,
-                items.map(({ n, e }) => {
-                    const others = sharedWith(n);
-                    const shared = others.length
-                        ? `${k === "telefone" ? "Telefone" : k === "home" ? "Endereço" : "E-mail"} em comum com ${others[0].rotulo}${others.length > 1 ? " e mais " + (others.length - 1) : ""}`
-                        : "";
-                    return `<div class="pfContact" data-contact-id="${esc(n.id)}">
-                    <div class="grow"><span class="pfValue">${contactText(label(n), k === "home")}</span><small>${sourceLabel(e)}${e.visto_em ? ` · <span class="seenDate">${esc(e.visto_em)}</span>` : ""}</small>
-                    ${e.fontes?.length > 1 ? badge(e.fontes.length + " origens") : ""}${shared && pessoas[others[0].id] ? `<a href="#perfil/${Number(pessoas[others[0].id])}">${hint(shared)}${icon("arrow")}</a>` : shared ? hint(shared) : ""}<span class="pfState"></span></div>
+            const items = new Map();
+            for (const { n, e } of groups[k].sort((a, b) => dateKey(b.e) - dateKey(a.e))) {
+                const value = k === "email" ? String(label(n)).trim().toLowerCase() : fieldKey(label(n));
+                const key = k === "telefone" ? value.replace(/[().\s-]/g, "") : value;
+                // Não unir unidades, complementos ou números parciais por semelhança.
+                const id = !key || /[*•]/.test(key) ? n.id : key;
+                if (!items.has(id)) items.set(id, { n, e, sources: new Map(), others: new Map() });
+                const item = items.get(id);
+                if (marks[n.id] && !marks[item.n.id]) item.n = n;
+                for (const source of sourceKeys(e)) {
+                    const date = source === e.fonte ? e.visto_em : null;
+                    if (!item.sources.get(source)) item.sources.set(source, date);
+                }
+                for (const other of sharedWith(n)) item.others.set(other.id, other);
+            }
+            const dateLabel = (date) => date ? ` · <span class="seenDate">${esc(date)}</span>` : "";
+            const values = [...items.values()].map(({ n, e, sources, others: people }) => {
+                const others = [...people.values()];
+                const origins = sources.size > 1
+                    ? [...sources].map(([key, date]) => esc(src(key)) + dateLabel(date)).join(" + ")
+                    : sourceLabel(e) + dateLabel(e.visto_em);
+                const shared = others.length
+                    ? `${k === "telefone" ? "Telefone" : k === "home" ? "Endereço" : "E-mail"} em comum com ${others[0].rotulo}${others.length > 1 ? " e mais " + (others.length - 1) : ""}`
+                    : "";
+                return `<div class="pfContact" data-contact-id="${esc(n.id)}">
+                <div class="grow"><span class="pfValue">${contactText(label(n), k === "home")}</span><small>${origins}</small>
+                ${agreement([...sources.keys()])}${shared && pessoas[others[0].id] ? `<a href="#perfil/${Number(pessoas[others[0].id])}">${hint(shared)}${icon("arrow")}</a>` : shared ? hint(shared) : ""}<span class="pfState"></span></div>
 
-                    ${contactActions(label(n))}</div>`;
-                }),
-            );
+                ${contactActions(label(n))}</div>`;
+            });
+            if (k !== "home") return row(k, title, values);
+            const key = "cadastro_quod";
+            presets.add(key);
+            const previous = completed.has(key);
+            const pending = results.get(key)?.estado === "Consulta em andamento";
+            const action = `<div class="pfAddressActions"><button type="button" class="plain" data-check="quod" data-preset="${key}" ${previous ? "data-completed" : ""} aria-haspopup="dialog">${icon(pending ? "clock" : previous ? "doc" : "busca")}${pending ? "Quod · Em andamento" : previous ? "Ver consulta Quod" : "Consultar Quod"}</button></div>`;
+            return row(k, title, values, 1, action);
         };
         const relatedRow = (k, title, ic) =>
             row(
@@ -883,7 +931,7 @@
                     const tag = href ? "a" : "div";
                     const parent = k === "family" && e.de === root.id && parentRoles[e.vinculo]
                         ? d.identidade?.find((v) => v.label === parentRoles[e.vinculo] && sameValue(v.valor, n.rotulo)) : null;
-                    return `<${tag} class="pfRelation" ${href ? `href="${href}"` : ""}><div class="grow">${info(n.rotulo, sub.join(" · "))}${details ? `<small>${esc(details)}</small>` : ""}${firm ? hint("Vínculo com " + firm.rotulo) : ""}</div>${href ? icon("arrow") : ""}</${tag}>${evidence(parent)}`;
+                    return `<${tag} class="pfRelation" ${href ? `href="${href}"` : ""}><div class="grow">${info(n.rotulo, sub.join(" · "))}${details ? `<small>${esc(details)}</small>` : ""}${firm ? hint("Vínculo com " + firm.rotulo) : ""}</div>${href ? icon("arrow") : ""}</${tag}>${agreement([...sourceKeys(e), ...(parent?.fontes || []).map((source) => source.chave)])}${evidence(parent)}`;
                 }),
             );
         const status = pj ? root.meta?.situacao_cadastral : d.situacao;
@@ -968,7 +1016,7 @@
                 const { label, valor, fontes } = field;
                 const tags = [
                     conflicts(field) ? badge("Divergência", "orange") : "",
-                    fontes.length > 1 ? badge(fontes.length + " fontes", "green") : "",
+                    agreement(fontes.map((source) => source.chave)),
                     fontes.some((f) => f.chave === "renda_presumida") ? badge("Estimativa Sollos", "gray") : "",
                 ].join("");
                 const headerName = label === "Nome" && sameValue(valor, name) && !conflicts(field);
@@ -997,7 +1045,7 @@
         const judicialLinks = judicial.map(([title], i) =>
             `<button type="button" disabled data-judicial="${i}">${title}${icon("arrow")}</button>`).join("");
         const localLinks = (data.locais || []).length
-            ? shortcuts("Endereços da ficha", "pin", '<span id="pfPlaces">Carregando regiões…</span>') : "";
+            ? shortcuts("CND por região", "pin", '<span id="pfPlaces">Carregando regiões…</span>') : "";
         const debts = [
             ["pgfn_devedores", "PGFN", "Lista de devedores da União"],
             ["cadin_nacional", "CADIN Nacional", "Dívida ativa da União, FGTS e Previdência"],
@@ -1030,8 +1078,7 @@
         const body =
             section("pin", "Onde encontrar",
                 contacts("home", pj ? "Sede" : "Endereços") +
-                contacts("telefone", "Telefones") + contacts("email", "E-mails") +
-                preset("cadastro_quod", "Consultar endereços e telefones", "busca", "Cadastro Quod")) +
+                contacts("telefone", "Telefones") + contacts("email", "E-mails")) +
             section("pessoa", pj ? "Cadastro da empresa" : "Identidade e dados pessoais",
                 (pj ? preset("cadastro", "CNPJ e sócios", "doc", "Cadastro e quadro societário")
                     : preset("cadastro_pf", "Situação do CPF", "doc", "Receita Federal")) +
@@ -1440,13 +1487,19 @@
             button.onclick = async () => {
                 const death = button.dataset.check === "obito";
                 const complement = button.dataset.check === "complemento";
-                const title = complement ? "Complementar dados pessoais" : death ? "Consulta de óbito" : pj ? "Situação do CNPJ" : "Situação do CPF";
+                const quod = button.dataset.check === "quod";
+                const title = {
+                    quod: "Cadastro Quod",
+                    complemento: "Complementar dados pessoais",
+                    obito: "Consulta de óbito",
+                    cadastro: pj ? "Situação do CNPJ" : "Situação do CPF",
+                }[button.dataset.check];
                 $("#pfCheckTitle").textContent = title;
                 checkBody.textContent = "Carregando…";
                 checkDialog.showModal();
                 const catalog = await stock.catch(() => null);
                 if (!checkDialog.open) return;
-                const sources = complement ? complements : death
+                const sources = quod ? [["cadastro_quod", "Endereços e telefones"]] : complement ? complements : death
                     ? [["obito", "Óbito por CPF"], ["obito_registro", "Localizar registro de óbito"]]
                     : [[pj ? "cadastro" : "cadastro_pf", title]];
                 if (death && completed.has("obito_parentescos"))
@@ -1463,7 +1516,9 @@
                         : `<button disabled>${icon(pending ? "clock" : "indisponivel")}${reason}</button>`;
                     return `<section><strong>${esc(label)}</strong>${fields ? `<small>${esc(fields)}</small>` : ""}${past ? `<a href="${escapeHtml(past.detalhes_url)}">Ver resultado ${esc(past.consultado_em)}${icon("arrow")}</a>` : ""}${action}</section>`;
                 });
-                const help = complement ? "As fontes abaixo podem preencher os campos indicados. Confira os resultados anteriores antes de consultar novamente." : button.textContent;
+                const help = quod ? "Consulte os contatos associados a este documento na base da Quod."
+                    : complement ? "As fontes abaixo podem preencher os campos indicados. Confira os resultados anteriores antes de consultar novamente."
+                    : button.textContent;
                 checkBody.innerHTML = `<p>${esc(help)}</p>` + links.join("");
             };
         }
@@ -1491,7 +1546,12 @@
                 if (links.length) places.outerHTML = links.join("");
                 else places.closest(".pfRow").remove();
             }
-            for (const item of el.querySelectorAll("[data-preset]")) {
+            const quod = el.querySelector('[data-check="quod"]');
+            if (!completed.has("cadastro_quod") && results.get("cadastro_quod")?.estado !== "Consulta em andamento" && !byKey.has("cadastro_quod")) {
+                quod.disabled = true;
+                quod.innerHTML = icon("indisponivel") + (catalog ? "Quod · Indisponível" : "Catálogo não carregado");
+            }
+            for (const item of el.querySelectorAll(".pfRow[data-preset]")) {
                 const key = item.dataset.preset;
                 const c = byKey.get(key);
                 const state = item.querySelector(".pfAvailability");
@@ -1954,7 +2014,7 @@
 
     function shortSource(edge) {
         const key = edge.fonte || edge.origem;
-        if (edge.fontes?.length > 1) return edge.fonte_rotulo;
+        if (edge.fontes?.length > 1) return edge.fonte_rotulo || sourceKeys(edge).map(src).join(" + ");
         if (key === "cadastro_local") return "Receita Federal";
         if (["investigativa_cpf", "cadastro", "cadastro_quod"].includes(key))
             return src(key);

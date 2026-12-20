@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) reúne Endereços em uma linha e destaca valores iguais em fontes distintas.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) cruza dados pessoais já consultados, aponta divergências e sugere fontes para os campos ausentes.
 - [x] 20/12/2026 — [Estúdio de Processos](produtos/monitoramento-processos/README.md#estúdio-de-processos) com caixa unificada, pastas, trilha, anotações, agenda e quadro para o piloto administrativo.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) mantém Nova consulta na barra de busca durante a rolagem da ficha.
