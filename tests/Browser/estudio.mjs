@@ -935,10 +935,12 @@ try {
         for (const [key, href] of [["pgfn_devedores", "/pgfn-anterior"], ["cadin_nacional", "/cadin"]]) {
             const signal = p.locator(`.pfSignal[data-source="${key}"]`);
             assert.equal(await signal.getAttribute("href"), href);
-            assert.equal(await signal.locator(".sourceStatus").innerText(), "Irregular");
+            assert.match(await signal.locator(".sourceStatus").innerText(), /^(PGFN|CADIN) · Irregular$/);
             assert.equal(await signal.locator("i").getAttribute("style"), "background-color:#dc2626");
         }
-        assert.equal(await p.locator('.pfSignal[data-source="cadin_nacional"] small').innerText(), "20/12/2026");
+        assert.match(await p.locator('.pfSignal[data-source="cadin_nacional"]').getAttribute("title"), /20\/12\/2026/);
+        assert.equal(await p.locator(".pfSignal").count(), 2);
+        assert.equal(await p.locator('.pfSignal[data-source="protestos"]').count(), 0);
         assert.ok(await p.locator('[data-judicial="1"]').isDisabled());
         assert.equal(await p.locator(".pfMeter b").innerText(), "4 de 37");
         assert.equal(await p.locator('.pfLinks a[href="/estadual?fonte=cnd_estadual&uf=SP"]').count(), 1);
@@ -1011,6 +1013,26 @@ try {
         await p.reload();
         await federal.getByText("Catálogo não carregado").waitFor();
         assert.deepEqual(await progress(), expected);
+        const alert = (chave, estado = "irregular") => ({
+            chave, origem: chave, estado: "Consultado", detalhes_url: "/" + chave,
+            indicador: { estado, hex: "#dc2626", label: estado },
+        });
+        const withHistory = async (historico) => {
+            await p.route("**/estudio/ficha/1", (r) => r.fulfill({ json: {
+                ...responses.ficha, dados: { ...responses.ficha.dados, historico },
+            } }));
+            await p.reload();
+            await p.waitForSelector(".vHero");
+        };
+        await withHistory([alert("protestos", "regular"), alert("protestos"),
+            { ...alert("pgfn_devedores"), estado: "Consulta em andamento" }, alert("pgfn_devedores"),
+            alert("cadin_nacional", "regular")]);
+        assert.equal(await p.locator(".pfSignals").count(), 0);
+        await withHistory(["protestos", "cnd_federal", "cndt", "cnd_estadual"].map((key) => alert(key)));
+        assert.equal(await p.locator(".pfSignal:visible").count(), 3);
+        await p.click(".pfSignals summary");
+        assert.equal(await p.locator(".pfSignal:visible").count(), 4);
+        await p.unroute("**/estudio/ficha/1");
         await p.route("**/estudio/ficha/1", (r) => r.fulfill({ json: {
             ...responses.ficha, p: { ...responses.ficha.p, documento: "04252011000110" },
             dados: { ...responses.ficha.dados, historico: [] },
