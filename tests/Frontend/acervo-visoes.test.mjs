@@ -3,7 +3,7 @@ import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 const fx = JSON.parse(readFileSync(process.env.ACERVO_FIXTURE || '/tmp/acervo-visoes-fixture.json', 'utf8'));
-const out = process.env.ACERVO_EVIDENCIAS || '/var/www/html/assets-privados/acervo-pastas-20261025';
+const out = process.env.ACERVO_EVIDENCIAS || '/var/www/html/oficialdata/assets-privados/acervo-pastas-20261025';
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
 const report = [];
@@ -17,7 +17,7 @@ try {
         await page.route('**/*', async route => {
             const req = route.request(), url = new URL(req.url());
             if (url.pathname.startsWith('/css/') || url.pathname.startsWith('/js/') || url.pathname.startsWith('/build/') || url.pathname.startsWith('/images/') || url.pathname.startsWith('/binary_files/')) {
-                const path = '/var/www/html/public' + url.pathname;
+                const path = '/var/www/html/oficialdata/public' + url.pathname;
                 return existsSync(path) ? route.fulfill({ path }) : route.fulfill({ status: 404, body: '' });
             }
             if (url.pathname === '/app/processos/acervo') {

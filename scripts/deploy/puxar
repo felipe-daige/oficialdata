@@ -8,7 +8,7 @@
 #   scripts/deploy/puxar --forcar        # aceita o que exige passo manual (composer, bootstrap/app.php)
 #   scripts/deploy/puxar --voltar <sha>  # volta a produção para um commit anterior (emergência)
 #
-# Regra: em /var/www/html só fast-forward da main (ou --voltar). Nunca checkout de outra branch,
+# Regra: em /var/www/html/oficialdata só fast-forward da main (ou --voltar). Nunca checkout de outra branch,
 # reset --hard ou stash: a pasta É o site. Registro de cada execução em storage/logs/deploy.log.
 # Workers esperam o queue:restart por ESPERA_WORKERS segundos (padrão 120) antes do docker restart.
 set -euo pipefail
@@ -17,7 +17,9 @@ set -euo pipefail
 # deploy de 31 commits de 01/12/2026, que parou depois da lista em metade das tentativas. Cortar a
 # saída com `git log -n` ou `sed -n '1,Np'` (lê tudo), nunca com `head`.
 
-PROD=/var/www/html
+PROD=/var/www/html/oficialdata
+# Durante a troca de diretório o checkout anterior ainda pode estar ativo.
+if [[ ! -d "$PROD/.git" && -d /var/www/html/.git ]]; then PROD=/var/www/html; fi
 REPO=felipe-daige/oficialdata
 LOG="$PROD/storage/logs/deploy.log"
 APP=oficialdata-app-1

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 // Valida o atalho "Investigação completa" (Raio-X): o botão do nó alvo busca o plano em
 // `/completa`, mostra bases + total, coleta a finalidade quando exigida e dispara TODAS as chaves
 // num único POST ao executor canônico. Blade/grafo reais; todo transporte interceptado.
-const evidence = '/var/www/html/assets-privados/investigacao-completa-validacao';
+const evidence = '/var/www/html/oficialdata/assets-privados/investigacao-completa-validacao';
 mkdirSync(evidence, { recursive: true });
 const browser = await chromium.launch({ headless: true, executablePath: '/root/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome', args: ['--no-sandbox'] });
 const id = 20;
@@ -66,7 +66,7 @@ try {
             if (path.endsWith('/pedidos')) return route.fulfill({ json: { success: true, pedidos: [] } });
             if (path === `/app/investigacao/${id}`) return route.fulfill({ body: fixture.html, contentType: 'text/html' });
             if (/^\/(build|css|js|images|binary_files)\//.test(path)) {
-                try { return route.fulfill({ body: readFileSync('/var/www/html/public' + path), contentType:
+                try { return route.fulfill({ body: readFileSync('/var/www/html/oficialdata/public' + path), contentType:
                     path.endsWith('.js') ? 'application/javascript' : path.endsWith('.css') ? 'text/css' : path.endsWith('.woff2') ? 'font/woff2' : path.endsWith('.svg') ? 'image/svg+xml' : 'application/octet-stream' }); }
                 catch { return route.fulfill({ status: 404, body: '' }); }
             }

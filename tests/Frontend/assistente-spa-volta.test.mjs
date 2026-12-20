@@ -10,10 +10,10 @@ import assert from 'node:assert/strict';
 // gaveta sem clique), e uma ilha `data-historico` da carga antiga que perderia as mensagens novas.
 const tela = execFileSync('docker', ['exec', '-e', 'SESSION_DRIVER=array', '-e', 'CACHE_STORE=array',
     'oficialdata-app-test-1', 'php', 'tests/Frontend/fixtures/assistente-gaveta.php'], {encoding: 'utf8', maxBuffer: 16 * 1024 * 1024});
-const css = JSON.parse(readFileSync('/var/www/html/public/build/manifest.json', 'utf8'))['resources/css/app.css'].file;
+const css = JSON.parse(readFileSync('/var/www/html/oficialdata/public/build/manifest.json', 'utf8'))['resources/css/app.css'].file;
 const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="csrf-token" content="t">
 <link rel="stylesheet" href="/build/${css}"></head><body><main id="app">${tela}</main></body></html>`;
-const publico = '/var/www/html/public';
+const publico = '/var/www/html/oficialdata/public';
 
 const browser = await chromium.launch({args: ['--no-sandbox']});
 try {

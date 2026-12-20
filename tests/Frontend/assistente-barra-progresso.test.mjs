@@ -10,10 +10,10 @@ import assert from 'node:assert/strict';
 // Regra: enquanto nenhuma fonte concluiu, a barra é indeterminada; nunca recua para o "vazio".
 const tela = execFileSync('docker', ['exec', '-e', 'SESSION_DRIVER=array', '-e', 'CACHE_STORE=array',
     'oficialdata-app-test-1', 'php', 'tests/Frontend/fixtures/assistente-gaveta.php'], {encoding: 'utf8', maxBuffer: 16 * 1024 * 1024});
-const css = JSON.parse(readFileSync('/var/www/html/public/build/manifest.json', 'utf8'))['resources/css/app.css'].file;
+const css = JSON.parse(readFileSync('/var/www/html/oficialdata/public/build/manifest.json', 'utf8'))['resources/css/app.css'].file;
 const pagina = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="csrf-token" content="t">
 <link rel="stylesheet" href="/build/${css}"></head><body>${tela}</body></html>`;
-const publico = '/var/www/html/public';
+const publico = '/var/www/html/oficialdata/public';
 
 const SERVIDOR = Date.parse('2026-11-20T22:47:49Z');
 const iso = ms => new Date(ms).toISOString();

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 const fixture = JSON.parse(readFileSync(process.env.VARREDURA_FIXTURE || '/tmp/varredura-visual.json'));
 const pessoa = fixture.pessoa || 'PJ';
-const out = '/var/www/html/assets-privados/varredura-judicial-visual' + (pessoa === 'PF' ? '/cpf' : '');
+const out = '/var/www/html/oficialdata/assets-privados/varredura-judicial-visual' + (pessoa === 'PF' ? '/cpf' : '');
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
 const results = [];
@@ -19,7 +19,7 @@ try {
             calls.push(p);
             if (/^\/(build|js|css|images)\//.test(p)) {
                 const mime = p.endsWith('.js') ? 'application/javascript' : p.endsWith('.css') ? 'text/css' : p.endsWith('.woff2') ? 'font/woff2' : p.endsWith('.svg') ? 'image/svg+xml' : 'image/png';
-                try { return route.fulfill({ body: readFileSync('/var/www/html/public' + p), contentType: mime }); }
+                try { return route.fulfill({ body: readFileSync('/var/www/html/oficialdata/public' + p), contentType: mime }); }
                 catch { return route.fulfill({ status: 404, body: '' }); }
             }
             if (p.endsWith('/fontes/calcular-custo')) return route.fulfill({ json: { success: true, custo_total_reais: 1, preco_estimado: false, franquia_celulas_cobertas: 0 } });

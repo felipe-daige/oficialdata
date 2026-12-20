@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 // Banco isolado e transação revertida; a fixture recusa execução em produção.
 const fixture=JSON.parse(execFileSync('docker',['exec','-i','-e','APP_ENV=testing','-e','DB_DATABASE=oficialdata_test','-e','CACHE_STORE=array','-e','QUEUE_CONNECTION=sync','-e','SESSION_DRIVER=array','oficialdata-app-test-1','php'],{input:readFileSync(new URL('./fixtures/consulta-mesa.php',import.meta.url)),maxBuffer:16*1024*1024}));
-const root='/var/www/html/public';
+const root='/var/www/html/oficialdata/public';
 const out='/tmp/consulta-mesa-controles';mkdirSync(out,{recursive:true});
 const browser=await chromium.launch({args:['--no-sandbox']});
 async function open(width,theme,key='editorial',query='') {

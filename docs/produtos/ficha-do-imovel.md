@@ -442,8 +442,11 @@ deve coincidir com o da página real, como verifica `EsqueletoFichaTest`. O atri
 
 ## Separação do código (19/12/2026)
 
+- [x] No host, /var/www/html é a pasta pai. A OficialData fica em /var/www/html/oficialdata e a Ficha em /var/www/html/fichadoimovel. Cada checkout tem seu próprio Git. Dentro dos contêineres PHP o caminho continua /var/www/html.
+- Use /var/www/html/oficialdata/scripts/agente/nova-tarefa para o trabalho na OficialData. Em branches antigas que ainda usam a pasta anterior, execute /var/www/html/oficialdata/scripts/agente/pest dentro da worktree. O deploy da OficialData é /var/www/html/oficialdata/scripts/deploy/puxar. Para a Ficha, siga o README do repositório próprio.
+
 - [x] A [aplicação independente](https://github.com/felipe-daige/fichadoimovel/pull/1) parte da revisão 44ec5c3e8. Cada repositório tem seu próprio Composer, Docker, testes, documentação e arquivos de trabalho.
-- [x] Em 19/12/2026, tráfego, worker e agenda passaram a /var/www/fichadoimovel. A Ficha roda em imagem própria e usa a API para relatórios. Os três serviços do perfil ficha-legado estão parados, com reinício desativado. [Roteiro de reversão](https://github.com/felipe-daige/fichadoimovel/blob/main/docs/produtos/ficha-do-imovel.md#virada-na-vps-atual).
+- [x] Em 19/12/2026, tráfego, worker e agenda passaram a /var/www/html/fichadoimovel. A Ficha roda em imagem própria e usa a API para relatórios. Os três serviços do perfil ficha-legado estão parados, com reinício desativado. [Roteiro de reversão](https://github.com/felipe-daige/fichadoimovel/blob/main/docs/produtos/ficha-do-imovel.md#virada-na-vps-atual).
 - [ ] Depois da estabilização, retirar os três serviços antigos do Compose, o tratamento de deploy, o frontend, as rotas e demais componentes exclusivos desta marca na origem. Preservar os contratos de API, a segregação do Asaas e a compatibilidade dos registros históricos.
 
 Desenvolver a Ficha em worktrees de felipe-daige/fichadoimovel. A ferramenta scripts/deploy/conferir-extracao-ficha serviu para conferir a extração inicial. Mudanças futuras na aplicação seguem pelo repositório próprio.
@@ -630,6 +633,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 - 19/12/2026 — Serviços antigos sob perfil ficha-legado para evitar partida acidental no Compose padrão. Backup e retorno conferidos em rede isolada.
 
+- 19/12/2026 — Checkouts separados sob /var/www/html, com caminhos de deploy e operação próprios.
 - 19/12/2026 — Extração do Laravel em repositório privado da Ficha, com conferência de mudanças posteriores. Virada concluída, incluindo o ajuste do caminho do ambiente no backup diário.
 
 - 19/12/2026 — O seletor de titular em Certidões mantém os detalhes de cada pessoa. Em Pessoas, os seis resultados ficam em linhas compactas com logo e situação.

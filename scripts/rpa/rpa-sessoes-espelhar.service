@@ -5,6 +5,6 @@ Requires=docker.service
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/python3 /var/www/html/scripts/rpa/sessoes-espelhar.py
+ExecStart=/usr/bin/python3 /var/www/html/oficialdata/scripts/rpa/sessoes-espelhar.py
 TimeoutStartSec=55
 Nice=10

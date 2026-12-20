@@ -42,7 +42,7 @@ try {
         await page.route('**/*', async route => {
             const url = new URL(route.request().url());
             if (/^\/(build|css|js|images|binary_files)\//.test(url.pathname)) {
-                try { return route.fulfill({body: readFileSync('/var/www/html/public' + url.pathname), contentType: url.pathname.endsWith('.js') ? 'application/javascript' : url.pathname.endsWith('.css') ? 'text/css' : url.pathname.endsWith('.svg') ? 'image/svg+xml' : url.pathname.endsWith('.woff2') ? 'font/woff2' : 'image/png'}); }
+                try { return route.fulfill({body: readFileSync('/var/www/html/oficialdata/public' + url.pathname), contentType: url.pathname.endsWith('.js') ? 'application/javascript' : url.pathname.endsWith('.css') ? 'text/css' : url.pathname.endsWith('.svg') ? 'image/svg+xml' : url.pathname.endsWith('.woff2') ? 'font/woff2' : 'image/png'}); }
                 catch { return route.fulfill({status: 404, body: ''}); }
             }
             if (route.request().resourceType() === 'script') return route.fulfill({contentType: 'application/javascript', body: ''});

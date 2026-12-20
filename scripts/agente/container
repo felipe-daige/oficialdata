@@ -11,7 +11,9 @@
 # O container é descartável (run --rm) e não mexe no oficialdata-app-test-1.
 set -euo pipefail
 
-PROD=/var/www/html
+PROD=/var/www/html/oficialdata
+# Durante a troca de diretório o checkout anterior ainda pode estar ativo.
+if [[ ! -d "$PROD/.git" && -d /var/www/html/.git ]]; then PROD=/var/www/html; fi
 die() { echo "erro: $*" >&2; exit 1; }
 
 WT=$(git rev-parse --show-toplevel 2>/dev/null) || die "rode de dentro de uma worktree"

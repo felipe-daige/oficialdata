@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 const database = process.env.REDE_DB || 'oficialdata_test_rede';
 const fixture = JSON.parse(execFileSync('docker', ['exec', '-i', '-e', `DB_DATABASE=${database}`, '-e', 'CACHE_STORE=array', 'oficialdata-app-test-1', 'php'],
     {input: readFileSync(new URL('./fixtures/rede-surgimento.php', import.meta.url)), maxBuffer: 20 * 1024 * 1024}));
-const evidence = process.env.REDE_EVIDENCIAS || '/var/www/html/assets-privados/rede-surgimento-20261018';
+const evidence = process.env.REDE_EVIDENCIAS || '/var/www/html/oficialdata/assets-privados/rede-surgimento-20261018';
 mkdirSync(evidence, {recursive: true});
 const browser = await chromium.launch({headless: true, executablePath: '/root/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome', args: ['--no-sandbox']});
 const sobrepostos = () => {
@@ -40,7 +40,7 @@ try {
         await page.route('**/*', async route => {
             const url = new URL(route.request().url());
             if (/^\/(build|css|js|images|binary_files)\//.test(url.pathname)) {
-                try { return route.fulfill({body: readFileSync('/var/www/html/public' + url.pathname), contentType: url.pathname.endsWith('.js') ? 'application/javascript' : url.pathname.endsWith('.css') ? 'text/css' : url.pathname.endsWith('.svg') ? 'image/svg+xml' : url.pathname.endsWith('.woff2') ? 'font/woff2' : 'image/png'}); }
+                try { return route.fulfill({body: readFileSync('/var/www/html/oficialdata/public' + url.pathname), contentType: url.pathname.endsWith('.js') ? 'application/javascript' : url.pathname.endsWith('.css') ? 'text/css' : url.pathname.endsWith('.svg') ? 'image/svg+xml' : url.pathname.endsWith('.woff2') ? 'font/woff2' : 'image/png'}); }
                 catch { return route.fulfill({status: 404, body: ''}); }
             }
             if (route.request().resourceType() === 'script') return route.fulfill({contentType: 'application/javascript', body: ''});
