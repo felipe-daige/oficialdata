@@ -181,6 +181,9 @@
         </a>
       @endforeach
     </div>
+    @if ($p['slug'] === 'imobiliarias')
+      <x-convite-ficha origem="imobiliarias" />
+    @endif
   </div>
 </section>
 @endif

@@ -28,6 +28,14 @@ A home (`resources/views/landing_page/paginas/inicio.blade.php`) usa o exemplo f
 - O componente `x-landing-contato` usa `support.comercial_whatsapp_url` para o link “Falar com especialista” e o atalho compacto da barra móvel. O botão azul continua reservado para o cadastro.
 - O topo, os exemplos de Maria e o fechamento compartilham `FichaFechamento::para('home')`. Ao mudar uma ficha, confira também o PDF de exemplo da página. A home e as quatro páginas por público usam `ResumoFontesPublicas::catalogoComDestaques()` nas contagens e no modal. Valores a receber fica fora desse recorte. O catálogo de preços mantém a consulta.
 
+## Indicação da Ficha do Imóvel
+
+- [x] 20/12/2026 — Na home, o convite aparece ao selecionar “2 imóveis” no exemplo de Maria. Em `/imobiliarias` aparece depois das opções de cartório e em `/solucoes/imoveis` depois das buscas por imóvel. As ações da OficialData permanecem disponíveis.
+- Na conta, imóveis com matrícula no acervo e resultados com matrícula levam ao relatório de compra. A leitura concluída sugere o Kit da escritura. Durante o processamento ou após falha da leitura o convite não aparece. Dispensar vale para os convites da conta neste navegador, inclusive nas telas carregadas pelo SPA.
+- `App\Support\ConviteFicha` permite apenas destinos da Ficha e parâmetros fixos de campanha. Não inclui nome, CPF, CNPJ, matrícula, protocolo ou endereço de origem. O link externo abre em outra aba, sem `data-link`. Saldos e assinaturas continuam independentes.
+- `FICHA_INDICACAO=servicos` é o padrão de lançamento. `desligada` ou qualquer valor desconhecido oculta os convites de saída. Só usar `teste` depois de confirmar as adesões abertas na Ficha em `/experimentar?origem=oficialdata`. Para encerrar, voltar a `servicos` antes de fechar as novas adesões na Ficha e renovar os caches pelo fluxo de deploy.
+- No sentido inverso, a Ficha envia o interessado para `/app/ganhe-saldo` com a origem da indicação. O login e o cadastro da OficialData preservam o acesso ao [pedido de teste sujeito à aprovação](bonus-qualificacao.md). O cadastro não concede saldo ou benefícios.
+
 ## Histórico das seções
 
 - [x] 20/12/2026 — O catálogo geral ganhou botão com foco visível e o convite final ficou mais compacto, com a pasta ilustrada ao lado do título no celular e no computador.
@@ -102,6 +110,8 @@ usuário 1.
 | **`cover` corta** | Nenhum ajuste de zoom conserta recorte de `cover` — o pixel não está no arquivo. Recapturar |
 
 ## Log
+
+- 20/12/2026 — Indicação da Ficha na seleção de imóveis, nas vitrines e no resultado. Retorno da Ficha ao pedido de teste da OficialData depois de login ou cadastro.
 
 - 20/12/2026 — Cabeçalho público com menus ilustrados e rodapé por grupos, recolhíveis no celular. Os links permanecem disponíveis sem JavaScript no rodapé.
 - 20/12/2026 — Seção de Processos na home com cinco opções, navegação por teclado e exemplos nos dois temas.

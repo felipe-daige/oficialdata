@@ -75,6 +75,9 @@
                         @include('landing_page.partials.catalogo-card', ['fonte' => $fonte, 'filtravel' => false, 'origem' => 'imoveis'])
                     @endforeach
                 </div>
+                @if ($secao['ancora'] === 'descobrir')
+                    <x-convite-ficha origem="imoveis" />
+                @endif
             </section>
         @endforeach
 

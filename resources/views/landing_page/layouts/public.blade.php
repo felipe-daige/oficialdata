@@ -94,6 +94,9 @@
     @endif
     <link rel="stylesheet" href="{{ asset('css/navegacao-publica.css') }}?v={{ filemtime(public_path('css/navegacao-publica.css')) }}">
     <script src="{{ asset('js/navegacao-publica.js') }}?v={{ filemtime(public_path('js/navegacao-publica.js')) }}" defer></script>
+    @if (\App\Support\ConviteFicha::habilitado() && (in_array($initialView ?? '', ['paginas.inicio', 'solucoes.imoveis'], true) || ($pagina['slug'] ?? '') === 'imobiliarias'))
+        <link rel="stylesheet" href="{{ asset('css/convite-ficha.css') }}?v={{ filemtime(public_path('css/convite-ficha.css')) }}">
+    @endif
     <!-- Configuração e scripts carregados somente quando a página usa o recurso. -->
     <script>
         window.systemSupportConfig = @json([
