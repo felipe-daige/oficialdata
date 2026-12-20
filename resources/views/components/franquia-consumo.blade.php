@@ -46,17 +46,36 @@
 
 @if ($eixos !== [] || in_array($variante, ['resumo', 'header', 'estudio']))
     @if ($variante === 'estudio')
-        <span class="quotaTitle">Cotas disponíveis</span>
-        @forelse ($eixosResumo as $e)
-            @php $livres = max(0, $e['limite'] - $e['usado']); @endphp
-            <span class="quota">
-                <span>{{ ucfirst($e['rotulo']) }}</span>
-                <strong>{{ number_format($livres, 0, ',', '.') }} / {{ number_format($e['limite'], 0, ',', '.') }}</strong>
-                <span class="quotaTrack" aria-hidden="true"><span style="width: {{ $e['limite'] > 0 ? min(100, 100 * $livres / $e['limite']) : 0 }}%"></span></span>
+        @php
+            $consulta = $franquia['consultas'];
+            $limite = $consulta['limite'];
+            $disponivel = max(0, ($limite ?? 0) - ($consulta['usado'] ?? 0));
+            $percentual = $limite > 0 ? min(100, 100 * $disponivel / $limite) : 0;
+            $numero = fn ($n) => number_format($n, 0, ',', '.');
+        @endphp
+        <svg class="studioMeter" viewBox="0 0 32 32" aria-hidden="true">
+            <circle cx="16" cy="16" r="13" />
+            @if($limite > 0)
+                <circle cx="16" cy="16" r="13" pathLength="100" stroke-dasharray="{{ $percentual }} 100" transform="rotate(-90 16 16)" />
+            @endif
+            <path d="M10 20v-4m6 4v-9m6 9v-6" />
+        </svg>
+        @if($limite !== null)
+            <span class="studioQuota" title="{{ $diaria ? 'Consultas disponíveis hoje' : 'Consultas disponíveis no ciclo' }}">
+                <span>{{ $diaria ? 'Consultas hoje' : 'Consultas no ciclo' }}</span>
+                <span><b>{{ $numero($disponivel) }}</b> / {{ $numero($limite) }}</span>
             </span>
-        @empty
-            <span>Sem cotas incluídas</span>
-        @endforelse
+            <span class="studioTrack" aria-hidden="true"><span style="width: {{ $percentual }}%"></span></span>
+            <span class="studioHint">{{ $diaria ? 'Disponíveis até meia-noite' : 'Disponíveis neste ciclo' }}</span>
+        @else
+            <span class="studioHint">Ver saldo e condições</span>
+        @endif
+        @foreach(array_slice($eixosResumo, $limite !== null ? 1 : 0) as $e)
+            <span class="studioQuota">
+                <span>{{ ucfirst($e['rotulo']) }}</span>
+                <span><b>{{ $numero(max(0, $e['limite'] - $e['usado'])) }}</b> / {{ $numero($e['limite']) }}</span>
+            </span>
+        @endforeach
     @elseif ($variante === 'header')
         <div class="topbar__plano-cotas">
             @forelse ($eixosResumo as $e)

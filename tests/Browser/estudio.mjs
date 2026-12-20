@@ -311,7 +311,7 @@ try {
         await p.goto("http://localhost/app/investigacao/estudio");
         await p.waitForSelector(".goals");
         const act = (key) => p.click('[data-act="' + key + '"]');
-        const navigateRail = async (destination, trigger = "#acervoMenu") => {
+        const navigateRail = async (destination, trigger = "#menu") => {
             const link = '#routes a[href="#' + destination + '"]';
             if (width <= 820) {
                 await p.tap(trigger);
@@ -352,7 +352,8 @@ try {
         };
         for (const theme of ["light", "dark"]) {
             await p.waitForSelector("#recent a");
-            assert.equal(await p.locator("#odstudio .bar a").count(), 0);
+            assert.equal(await p.locator("#studioHeader > *").count(), 1);
+            assert.ok(await p.isVisible("#studioHeader > #theme"));
             await capture("inicio-" + theme);
             await act("goal:1");
             await p.waitForSelector("#pickList button");
@@ -421,7 +422,7 @@ try {
                 assert.equal(await p.locator(".caseEntry").count(), 1);
             }
             await p.fill("#caseSearch", "");
-            if (width <= 820) await act("menu");
+            if (width <= 820) await p.click("#menu");
             else await p.hover("#rail #brand");
             await p.waitForSelector("#routes .selected");
             assert.equal(await p.getAttribute("#routes .selected", "href"), "#casos");
@@ -492,7 +493,7 @@ try {
                 await p.waitForSelector("[data-row]");
             }
             await navigateRail("inicio");
-            await act("theme");
+            await p.click("#theme");
             await p.evaluate(async () => {
                 await Promise.all(
                     document
@@ -768,14 +769,14 @@ try {
         await p.click(".vDocument button");
         assert.equal(await p.evaluate(() => window.lastCopy), root.documento);
         await shot("dark");
-        if (width <= 820) await p.click("#profileMenu");
+        if (width <= 820) await p.click("#menu");
         else await p.hover("#rail #brand");
         await p.waitForSelector("#rail strong");
         if (width <= 820) await p.keyboard.press("Escape");
         else await p.mouse.move(540, 50);
         await p.waitForSelector("#rail strong", { state: "hidden" });
-        await p.click("#vTheme");
-        await navigateRail("pessoas", "#profileMenu");
+        await p.click("#theme");
+        await navigateRail("pessoas", "#menu");
         await p.click('[data-row="1"]');
         await p.waitForSelector(".profile");
         await shot("light");
@@ -1144,7 +1145,7 @@ try {
                 await company.locator("..").screenshot({
                     path: `${process.env.ESTUDIO_CAPTURAS}/empresas-${width}-${theme}.png`,
                 });
-            await p.click("#vTheme");
+            await p.click("#theme");
         }
         // A ação continua acessível ao chegar ao final da ficha.
         await p.locator("#allSources").scrollIntoViewIfNeeded();

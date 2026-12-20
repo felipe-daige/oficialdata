@@ -159,7 +159,7 @@ try {
                 await click("#theme");
             }
             assert.equal(await page.locator("#rail #theme").count(), 0);
-            assert.equal(await page.locator("#appbar #theme").isVisible(), true);
+            assert.equal(await page.locator("#studioHeader > #theme").isVisible(), true);
             await page.mouse.move(width - 1, height - 1);
             await page.evaluate(() => document.fonts.ready);
             async function fit(selector) {

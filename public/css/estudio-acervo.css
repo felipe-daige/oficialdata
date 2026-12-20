@@ -104,32 +104,10 @@
     font-size: 14px;
     font-weight: 420;
 }
-#odstudio .bar {
-    background: var(--paper);
-    border-bottom: 1px solid var(--edge);
-}
-#odstudio .bar .wrap {
-    height: 64px;
-}
 #odstudio .wrap {
     max-width: 1190px;
     margin: auto;
     padding: 0 4%;
-}
-#odstudio .brand {
-    font-size: 20px;
-    font-weight: 740;
-    letter-spacing: -0.05em;
-    gap: 7px;
-}
-#odstudio .brand img {
-    width: 36px;
-    height: 36px;
-    padding: 3px;
-    object-fit: contain;
-    background: #102642;
-    border-radius: 10px;
-    box-shadow: 0 0 0 1px #90baff55;
 }
 #odstudio .round {
     width: 40px;
@@ -368,10 +346,6 @@
 @container (max-width:690px) {
     #odstudio .wrap {
         padding-inline: 16px;
-    }
-    #odstudio .bar .wrap {
-        height: 60px;
-        gap: 2px;
     }
     #odstudio .page {
         padding-top: 18px;
@@ -881,9 +855,6 @@
     #odstudio:has(.hero) {
         --s: clamp(5px, calc(7vh - 38px), 27px);
     }
-    #odstudio:has(.hero) .bar .wrap {
-        height: clamp(48px, 7.4vh, 68px);
-    }
     #odstudio .page:has(.hero) {
         padding-block: var(--s) 4px;
     }
@@ -1304,7 +1275,7 @@
         gap: 6px;
     }
 }
-#odstudio .bar .newcase {
+#odstudio .newcase {
     min-height: 40px;
     padding-inline: 14px;
 }
@@ -1408,9 +1379,6 @@
         flex-wrap: wrap;
     }
 
-    #odstudio .bar .newcase {
-        padding: 0 9px;
-    }
 
     #odstudio .hero .chips {
         display: grid;
@@ -1422,12 +1390,6 @@
         gap: 3px;
     }
 
-    #odstudio .bar header.wrap {
-        gap: 4px;
-    }
-    #odstudio .bar .brand {
-        font-size: 18px;
-    }
     #odstudio .caseTitle {
         flex-wrap: wrap;
     }
@@ -1447,14 +1409,7 @@
     }
 }
 @container (max-width:365px) {
-    #odstudio .bar .newcase {
-        font-size: 14px;
-        padding-inline: 5px;
-    }
 
-    #odstudio .bar .wrap {
-        padding-inline: 9px;
-    }
     #odstudio .hero .chips {
         grid-template-columns: repeat(2, 1fr);
     }
@@ -1580,9 +1535,6 @@
     }
 }
 @media (min-width: 900px) and (max-height: 680px) {
-    #odstudio .bar .wrap {
-        height: 50px;
-    }
     #odstudio .page:not(:has(.hero)) .hint {
         padding: 6px 12px;
     }
@@ -1657,9 +1609,6 @@ body.dark #odstudio {
 }
 #odstudio .art {
     stroke-width: 1;
-}
-#odstudio .bar .brand {
-    white-space: nowrap;
 }
 #odstudio .caseEntry,
 #odstudio .pager {
@@ -1985,31 +1934,8 @@ html:has(#odstudio dialog[open]) {
 body.acervo #odstudio {
     margin-left: var(--rail);
 }
-#odstudio #mobileFilter,
-#odstudio #acervoMenu svg {
+#odstudio #mobileFilter {
     display: none;
-}
-@media (max-width: 820px) {
-    #odstudio #acervoMenu {
-        min-height: 44px;
-        gap: 9px;
-    }
-    #odstudio #acervoMenu svg {
-        display: block;
-        width: 22px;
-        height: 22px;
-    }
-
-    body.acervo.expanded {
-        overflow: hidden;
-    }
-    body.acervo.expanded #odstudio::after {
-        content: "";
-        position: fixed;
-        inset: 0;
-        z-index: 6;
-        background: #0b1e4359;
-    }
 }
 @container (max-width: 755px) {
     #odstudio .shelf {
@@ -2119,31 +2045,21 @@ body.acervo #odstudio {
     margin-block: 16px;
 }
 #odstudio .drawer:has(.dpages) .dfoot { flex-wrap: wrap; }
-#odstudio #acervoMenu img {
-    display: block;
-    width: 34px;
-    height: 34px;
-}
-@media (max-width: 375px) {
-    #odstudio #acervoMenu { gap: 5px; font-size: 16px; }
-    #odstudio #acervoMenu img { width: 28px; height: 28px; }
-}
 
-#odstudio header.wrap {
-    min-height: 0;
-    border: 0;
+#odstudio .shelf + .newcase { margin-top: 14px; }
+@container (min-width: 756px) {
+    #odstudio .page:has(.shelf + .newcase) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 16px;
+    }
+    #odstudio .shelf + .newcase { align-self: center; margin: 0; }
+    #odstudio .page:has(.shelf + .newcase) > :is(.tools, .indexlist) { grid-column: 1 / -1; }
 }
-#odstudio #acervoMenu { margin-right: auto; }
-#odstudio .bar .newcase { order: 1; }
-
-
 @media (min-width: 821px) {
     #odstudio .wrap, #odstudio .wrap.page {
         max-width: var(--studio-width);
         padding-inline: var(--studio-x);
-    }
-    #odstudio .bar .wrap, #odstudio:has(.hero) .bar .wrap {
-        height: var(--studio-bar);
     }
     #odstudio .wrap.page:not(:has(.hero)) {
         padding-block: var(--studio-y);

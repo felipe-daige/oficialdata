@@ -6,8 +6,6 @@ window.estudioCatalogo = function ({
   api,
   request,
   open,
-  toggleMenu,
-  toggleTheme,
   toast,
 }) {
   const $ = (id) => shadow.getElementById(id),
@@ -506,7 +504,6 @@ window.estudioCatalogo = function ({
     quick();
     $("lens").innerHTML = I("lens");
     $("whoIcon").innerHTML = I("user");
-    $("theme").innerHTML = I(document.body.classList.contains("dark") ? "sun" : "moon");
     $("search").placeholder = "Buscar em " + db.length + " consultas";
     $("search").oninput = () => {
       cat = 0;
@@ -1396,12 +1393,6 @@ window.estudioCatalogo = function ({
         clearFilter();
         renderList();
         window.scrollTo(0, 0);
-        break;
-      case "menu":
-        toggleMenu();
-        break;
-      case "theme":
-        toggleTheme();
         break;
       case "people":
         pick();

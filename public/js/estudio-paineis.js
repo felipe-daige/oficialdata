@@ -1,7 +1,6 @@
 window.iniciarPainelEstudio = (icon) => {
     const $ = (s) => document.querySelector(s);
     const all = (s) => [...document.querySelectorAll(s)];
-    $("#acervoMenu").onclick = () => $("#menu").click();
     for (const el of all("[data-icon]")) el.innerHTML = icon(el.dataset.icon);
     for (const el of all("[data-close]")) {
         el.innerHTML = icon("cross");

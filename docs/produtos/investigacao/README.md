@@ -9,6 +9,10 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — Acervo, catálogo, ficha e quadro usam o mesmo cabeçalho externo ao conteúdo dinâmico.
+
+Log 20/12/2026 — O catálogo acompanha o tema da página pelo elemento raiz no Shadow DOM.
+
 - [x] 20/12/2026 — Em Consultas, a lista de fichas recentes usa a altura livre do painel no desktop. A rolagem interna preserva os atalhos, o total e a revisão. A escolha pelo buscador ou pela lista completa traz a seleção para o topo.
 
 Log 20/12/2026 — Chromium com 12 fichas de teste exibiu 4, 5, 6 e 8 linhas nas alturas de 720, 768, 900 e 1.080 px. A altura útil varia com o conteúdo. Seleção preservada ao redimensionar.

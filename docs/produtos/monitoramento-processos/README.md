@@ -7,6 +7,10 @@ tags: [produtos, monitoramento-processos]
 
 ## Estúdio de Processos
 
+- [x] 20/12/2026 — As abas e ações de Processos ficam no conteúdo, abaixo do controle de tema compartilhado.
+
+Log 20/12/2026 — Verificados os seis tamanhos do teste de navegador, inclusive OAB e alertas em 1024 × 575.
+
 - [x] 20/12/2026 — Processos conserva 1.580 px de largura máxima. A carteira adapta as colunas à largura disponível depois de fixar o menu.
 
 Log 20/12/2026 — Verificadas a carteira e a agenda com menu fixo em cinco larguras de notebook.

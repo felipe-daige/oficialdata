@@ -1,0 +1,174 @@
+:root { --studio-height: 50px; }
+body.acervo #odstudio { min-height: calc(100dvh - var(--studio-height)); }
+
+#studioHeader {
+    position: sticky;
+    top: 0;
+    z-index: 7;
+    margin-left: var(--rail);
+    display: flex;
+    align-items: center;
+    justify-content: end;
+    height: var(--studio-height);
+    padding: 0 16px;
+    background: #fff;
+    border-bottom: 1px solid #dbe5f1;
+    color: #28476a;
+}
+.dark #studioHeader { background: #16263c; border-color: #2d425f; color: #edf4ff; }
+body > #menu, #studioHeader #theme {
+    display: grid;
+    place-items: center;
+    min-height: 42px;
+    min-width: 42px;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    border-radius: 50%;
+}
+body > #menu, body > #railShade { display: none; }
+body > #menu:hover, #studioHeader #theme:hover { background: var(--pale); color: var(--blue); }
+#studioHeader svg, body > #menu svg, #rail svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+#rail {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 16;
+    background: #102642;
+    color: #cfdef3;
+    width: var(--rail);
+    display: flex;
+    flex-direction: column;
+    padding: 6px 10px max(8px, env(safe-area-inset-bottom));
+    font: 500 15px/1.35 Inter, sans-serif;
+    letter-spacing: -.015em;
+}
+.expanded #rail {
+    width: min(296px, 92vw);
+    box-shadow: 8px 0 36px #081f4033;
+}
+#rail :is(a, button) {
+    display: flex;
+    justify-content: start;
+    align-items: center;
+    gap: 13px;
+    min-height: 42px;
+    width: 100%;
+    padding: 7px 15px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+}
+#rail :is(a, button):hover { color: white; background: #213f66; }
+#rail a.selected { background: #2459a5; color: white; }
+#rail :focus-visible { outline: 2px solid #90caff; outline-offset: -2px; }
+#rail #brand {
+    color: #fff;
+    font-size: 18px;
+    padding: 6px 7px;
+    margin-bottom: 8px;
+}
+#rail img { width: 36px; height: 36px; object-fit: contain; }
+#rail .studioLinks { flex: 1; overflow: auto; scrollbar-width: thin; scrollbar-color: #547395 transparent; }
+#rail nav { display: grid; gap: 2px; }
+#rail .accountLinks, #rail footer { border-top: 1px solid #ffffff26; margin-top: 8px; padding-top: 8px; }
+#rail footer { display: grid; gap: 2px; max-height: 45%; overflow: auto; scrollbar-width: thin; }
+#rail form { margin: 0; }
+body:not(.expanded) #rail :is(span, strong) { display: none; }
+#rail .studioPlan { padding-inline: 10px; }
+#rail .studioMeter { width: 30px; height: 30px; color: #68dfcd; }
+.studioMeter circle:first-child { stroke: #506885; }
+.expanded #rail footer { grid-template-columns: auto auto; font-size: 14px; }
+.expanded #rail footer :is(button,a) { gap: 7px; padding-inline: 9px; }
+.expanded #rail .studioMeter { display: none; }
+.expanded #rail .studioPlan {
+    grid-column: 1 / -1;
+    justify-content: stretch;
+    grid-template-columns: minmax(0, 1fr);
+    display: grid;
+    gap: 6px;
+    padding: 8px 12px 12px;
+    white-space: normal;
+    font-weight: 400;
+}
+.studioPlanName, .studioQuota { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.studioPlanName { color: white; font-size: 16px; font-weight: 650; margin-bottom: 3px; }
+.studioPlanName::after { content: "›"; color: #aec8e8; font-size: 20px; line-height: 1; }
+.studioQuota > span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.studioQuota b { color: white; }
+.studioTrack, .studioTrack span { display: block; height: 4px; border-radius: 3px; background: #405b7c; }
+.studioTrack span { background: #68dfcd; }
+.studioHint { color: #adc4df; }
+@media (max-height: 760px) {
+    #rail :is(a, button) { min-height: 36px; }
+}
+@media (max-width: 820px) {
+    body > #menu { display: grid; position: fixed; top: 4px; left: 8px; z-index: 8; }
+    #studioHeader { padding-inline: 8px; }
+    body:not(.expanded) #rail { display: none; }
+    body.expanded { overflow: hidden; }
+    body.expanded #railShade {
+        display: block;
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        background: #07162b80;
+        border-radius: 0;
+        z-index: 15;
+    }
+    #rail #brand::after { content: "×"; margin-left: auto; font-size: 24px; }
+    #rail :is(a,button) { min-height: 44px; }
+}
+@media print {
+    #studioHeader, body > #menu, #rail { display: none; }
+}
+
+#rail #railPin { display: none; }
+@media (min-width: 821px) {
+    .expanded #rail { width: var(--rail-open); }
+    body:not(.expanded) #rail :is(a, button) {
+        justify-content: center;
+        padding-inline: 0;
+    }
+}
+@media (min-width: 1200px) {
+    body.railPinned { --rail: var(--rail-open); }
+    .railPinned #rail { box-shadow: none; }
+    .expanded #rail #brand { width: calc(100% - 44px); }
+    .expanded #rail #railPin {
+        display: flex;
+        position: absolute;
+        right: 10px;
+        top: 11px;
+        width: 40px;
+        min-height: 40px;
+        justify-content: center;
+        padding: 0;
+        border-radius: 10px;
+    }
+    #railPin svg { transform: rotate(35deg); }
+    #railPin[aria-pressed="true"] { background: #2459a5; color: white; }
+    #railPin[aria-pressed="true"] svg { transform: none; }
+}
+
+@media (min-width: 821px) {
+    .expanded #rail footer :is(button,a) { padding-inline: 5px; gap: 4px; }
+    .expanded #rail footer svg { width: 17px; }
+}

@@ -1,6 +1,37 @@
-window.navegacaoEstudio = (icon) => {
+window.navegacaoEstudio = (onThemeChange) => {
+    const icons = {
+        home: "M3 11l9-8 9 8v10h-7v-7h-4v7H3Z",
+        folder: "M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2ZM2 10h20",
+        users: "M15 21v-2a6 5 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17 4q6 3 0 7m1 4q4 1 4 6",
+        list: "M8 6h13M8 12h13M8 18h13M3 6h1m-1 6h1m-1 6h1",
+        processo: "M12 3v17m-6 0h12M3 6h18M6 6l-4 8q4 4 8 0L6 6m12 0-4 8q4 4 8 0Z",
+        report: "M9 17v-2m3 2v-4m3 4v-6M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 3v5h5",
+        doc: "M5 3h10l4 4v14H5zM9 11h6M9 15h5",
+        link: "M9 14l6-6M9 8l3-3a5 5 0 0 1 7 7l-3 3m-1 1-3 3a5 5 0 0 1-7-7l3-3",
+        back: "M20 12H4m7-7-7 7 7 7",
+        menu: "M3 6h18M3 12h18M3 18h18",
+        sun: "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2M12 20v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1",
+        moon: "M21 13A9 9 0 0 1 11 3a9.1 9.1 0 1 0 10 10Z",
+    };
+    const icon = (key) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[key]}"/></svg>`;
     const $ = (selector) => document.querySelector(selector);
     const all = (selector) => document.querySelectorAll(selector);
+    const theme = $("#theme");
+    function applyTheme(dark) {
+        document.body.classList.toggle("dark", dark);
+        theme.innerHTML = icon(dark ? "sun" : "moon");
+        theme.title = dark ? "Tema claro" : "Tema escuro";
+        theme.setAttribute("aria-label", theme.title);
+    }
+    let initialDark = false;
+    try { initialDark = localStorage.getItem("od-estudio-tema") === "dark"; } catch {}
+    applyTheme(initialDark);
+    theme.onclick = () => {
+        const dark = !document.body.classList.contains("dark");
+        applyTheme(dark);
+        try { localStorage.setItem("od-estudio-tema", dark ? "dark" : "light"); } catch {}
+        onThemeChange?.(dark);
+    };
     const base = location.pathname === "/app/investigacao/estudio" ? "" : "/app/investigacao/estudio";
     const processos = location.pathname === "/app/processos/studio";
     $("#routes").innerHTML = [
@@ -59,8 +90,8 @@ window.navegacaoEstudio = (icon) => {
         }
         $("#brand").setAttribute("aria-label", open ? "Fechar menu" : "Abrir menu");
         document.body.classList.toggle("expanded", open);
-        if (!open) rail.scrollTop = 0;
-        for (const b of all("#brand, #menu, #profileMenu, #acervoMenu")) {
+        if (mobileOpen) ($("#routes .selected") || $("#brand")).focus();
+        for (const b of all("#brand, #menu")) {
             b.setAttribute("aria-expanded", String(open));
             b.setAttribute("aria-controls", "rail");
             b.title = open ? "Recolher menu" : "Expandir menu";
@@ -99,7 +130,7 @@ window.navegacaoEstudio = (icon) => {
         }
     });
     document.addEventListener("click", (e) => {
-        if (!e.target.closest("#rail,#menu,#profileMenu,#acervoMenu") && !e.composedPath().some(el => el.id === "catalogMenu")) railOpen(false);
+        if (!e.target.closest("#rail,#menu")) railOpen(false);
     });
     return { railOpen, wide };
 };

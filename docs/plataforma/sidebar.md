@@ -9,6 +9,10 @@ tags: [plataforma, sidebar]
 
 ### Navegação do Estúdio
 
+- [x] 20/12/2026 — Os três layouts usam os mesmos dois componentes sem slots. Apenas o tema fica no cabeçalho. O botão móvel pertence à sidebar. O indicador circular de consultas se abre em saldo disponível, limite e período no rodapé.
+
+Log 20/12/2026 — Posição do tema conferida no navegador nos cinco painéis e nos dois temas. Os estilos comuns ficam em `estudio-navegacao.css`.
+
 - [x] 20/12/2026 — Menu do Estúdio com 64 px recolhido e 248 px aberto no desktop. A partir de 1.200 px, o alfinete fixa o menu e reserva a largura na página. Sem escolha salva, a fixação começa em 1.600 px.
 
 Log 20/12/2026 — A preferência `od-estudio-menu-fixo` fica no navegador. Foco e ponteiro abrem sobre o conteúdo. O celular mantém o menu por toque e o fechamento por Escape.

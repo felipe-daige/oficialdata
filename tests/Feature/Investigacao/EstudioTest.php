@@ -356,6 +356,6 @@ it('separa o tema do cabeçalho e os acessos de conta e cotas da barra lateral',
     $this->seed(Database\Seeders\SubscriptionPlanSeeder::class);
     $pagina = $this->get(ESTUDIO)->assertOk()
         ->assertSeeInOrder(['id="rail"', 'href="/app/tarefas?estudio=1"', 'href="/app/perfil/equipe?estudio=1"', 'href="/app/planos?estudio=1"',
-            'Cotas disponíveis', 'href="/app/perfil"', 'action="'.route('logout').'"', 'name="_token"', '</aside>', 'id="menu"', 'id="theme"'], false);
+            'studioMeter', 'href="/app/perfil"', 'action="'.route('logout').'"', 'name="_token"', '</aside>', 'id="studioHeader"', 'id="theme"'], false);
     expect(str($pagina->getContent())->between('<aside id="rail"', '</aside>')->toString())->not->toContain('Alternar tema');
 });

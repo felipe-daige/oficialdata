@@ -10,8 +10,9 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 try {
     for (const width of [320, 390, 1366, 1920]) {
         const page = await browser.newPage({ viewport: { width, height: width === 1920 ? 1080 : 740 } });
-        await page.setContent(template + '<div id="workspace"></div>');
+        await page.setContent(componentes("<x-estudio.header />") + template + '<div id="workspace"></div>');
         await page.addStyleTag({ path: "public/css/estudio.css" });
+        await page.addStyleTag({ path: "public/css/estudio-navegacao.css" });
 
         await page.addScriptTag({ path: "public/js/ficha-mascaras.js" });
         await page.addScriptTag({ path: "public/js/estudio-paginacao.js" });
