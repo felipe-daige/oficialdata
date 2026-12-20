@@ -1,7 +1,7 @@
 @extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Relatórios', 'descricao' => 'Escolha um relatório e confira o valor final antes de confirmar a compra.'])
 
 @section('acao')
-    <a href="#pedidos" class="secondary" aria-label="Meus pedidos ({{ $paginacao->total() }})">Pedidos ({{ $paginacao->total() }})</a>
+    <a href="#pedidos" class="secondary" aria-label="Meus Pedidos ({{ $paginacao->total() }})">Pedidos ({{ $paginacao->total() }})</a>
 @endsection
 
 @section('painel')
@@ -17,13 +17,13 @@
     <section class="reportOffers" aria-label="Comprar relatório">
         @foreach($ofertas as $tipo => $preco)
             <article>
-                <h2>{{ $tipos[$tipo] }}</h2>
+                <h2 data-titulo-estudio>{{ $tipos[$tipo] }}</h2>
                 <p>{{ $descricoes[$tipo] }}</p>
                 <div class="offerPrice">
                     A partir de
                     @include('autenticado.relatorios._preco', ['precoOriginal' => $preco])
                 </div>
-                <a class="primary" href="{{ route('app.relatorios.index', ['tipo' => $tipo]) }}">
+                <a class="primary" data-titulo-estudio href="{{ route('app.relatorios.index', ['tipo' => $tipo]) }}">
                     Escolher {{ $tipos[$tipo] }}
                 </a>
             </article>
@@ -40,17 +40,17 @@
             </article>
         @endif
     </section>
-    <h2 id="pedidos">Meus pedidos</h2>
+    <h2 id="pedidos">Meus Pedidos</h2>
     <form class="reportFilters" method="get" action="{{ route('app.relatorios.historico') }}#pedidos">
         <input type="hidden" name="estudio" value="1">
         <label class="search">
             <span data-icon="busca"></span>
             <input type="search" name="busca" aria-label="Nome, CPF ou CNPJ" placeholder="Nome, CPF ou CNPJ" maxlength="100" value="{{ $filtros['busca'] ?? '' }}">
         </label>
-        <select name="tipo" aria-label="Tipo de relatório">
+        <select name="tipo" aria-label="Tipo de Relatório">
             <option value="">Todos os relatórios</option>
             @foreach($tipos as $tipo => $nome)
-                <option value="{{ $tipo }}" @selected(($filtros['tipo'] ?? '') === $tipo)>{{ $nome }}</option>
+                <option data-titulo-estudio value="{{ $tipo }}" @selected(($filtros['tipo'] ?? '') === $tipo)>{{ $nome }}</option>
             @endforeach
         </select>
         <select name="status" aria-label="Situação">
@@ -74,8 +74,8 @@
                 <div class="reportTarget">
                     <span class="ico" data-icon="doc"></span>
                     <div>
-                        <h2>{{ $pedido['nome'] ?: $pedido['documento'] }}</h2>
-                        <small>{{ $pedido['tipo_rotulo'] }} @if($pedido['nome']) · {{ $pedido['documento'] }} @endif</small>
+                        <h2 data-titulo-estudio>{{ $pedido['nome'] ?: $pedido['documento'] }}</h2>
+                        <small><span data-titulo-estudio>{{ $pedido['tipo_rotulo'] }}</span> @if($pedido['nome']) · {{ $pedido['documento'] }} @endif</small>
                     </div>
                 </div>
                 <div>

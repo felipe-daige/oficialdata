@@ -36,7 +36,7 @@ cases[0].type = "[CÍVEL] PROCEDIMENTO COMUM CÍVEL (1234)";
 cases[0].shortType = "Procedimento Comum Cível";
 cases[0].shortUnit = "1ª Vara Cível · Campinas";
 cases[0].parties = {
-    ativo: [cases[0].a, "Luísa Ferreira"],
+    ativo: [cases[0].a, "LUÍSA FERREIRA"],
     passivo: [cases[0].b, 'Parceiro especial <img src="erro">'],
 };
 Object.assign(cases.at(-1), {
@@ -69,10 +69,10 @@ const data = {
     },
     sources: [
         { name: "SP 123456", owner: "Advogada", type: "OAB", on: true, states: ["SP", "MS"] },
-        { name: "MS 27481", owner: "Rafael Martins de Oliveira", type: "OAB", on: false, states: ["MS"] },
+        { name: "MS 27481", owner: "RAFAEL MARTINS DE OLIVEIRA", type: "OAB", on: false, states: ["MS"] },
         { name: "PR 59002A", owner: null, type: "OAB", on: true, states: ["PR", "SC", "RS", "SP", "MS", "RJ"] },
-        { name: "Sofia Teixeira", doc: "00000023648", docSuffix: "236-48", type: "CPF", on: true, coverage: "TJSP · 1º grau" },
-        { name: "Sofia Teixeira", doc: "00000024725", docSuffix: "247-25", type: "CPF", on: false, ended: true, coverage: "TJSP · 1º grau" },
+        { name: "sofia TEIXEIRA", doc: "00000023648", docSuffix: "236-48", type: "CPF", on: true, coverage: "TJSP · 1º grau" },
+        { name: "SOFIA TEIXEIRA", doc: "00000024725", docSuffix: "247-25", type: "CPF", on: false, ended: true, coverage: "TJSP · 1º grau" },
         { name: 'EmpreendimentosImobiliariosDoValeDoParaiba <img src="erro">', type: "Nome", on: false, coverage: "TJPR · 2º grau" },
     ],
     folders: [{ id: 1, name: "Contratos", color: 2 }],
@@ -210,7 +210,7 @@ try {
             await fit(".overview");
             const alerts = page
                 .getByRole("navigation", { name: "Processos", exact: true })
-                .getByRole("link", { name: "OAB e alertas" });
+                .getByRole("link", { name: "OAB e Alertas" });
             assert.equal(await alerts.getAttribute("href"), "#alertas");
             assert.match(await alerts.innerText(), /alertas/i);
             const box = await alerts.boundingBox();
@@ -218,7 +218,7 @@ try {
             if (width > 820) {
                 const board = await page.locator(".sectionNav button:has-text('Quadro')").boundingBox();
                 const gap = box.x - board.x - board.width;
-                assert.ok(gap > 0 && gap <= 31, `Distância entre Quadro e OAB e alertas: ${gap}px`);
+                assert.ok(gap > 0 && gap <= 31, `Distância entre Quadro e OAB e Alertas: ${gap}px`);
             }
             assert.equal(await page.innerText("#studioHeading h1"), "Processos");
             assert.equal(await page.getAttribute("#studioHeading .studioHome", "href"), "/app/investigacao/estudio#inicio");
@@ -242,7 +242,7 @@ try {
             assert.notEqual(await page.locator(".casePages .headlineBtn").first().textContent(), before);
             // Em notebooks estreitos a ação vai para o menu da linha.
             if (width > 820 && width <= 1250) {
-                await click(".casePages button[title='Opções do processo']");
+                await click(".casePages button[title='Opções do Processo']");
                 await click("#modal button:has-text('Ver no quadro investigativo')");
             } else {
                 await click(".casePages button[title='Ver no quadro']");
@@ -279,6 +279,8 @@ try {
             assert.equal(await rows.count(), 3);
             assert.equal(await rows.first().locator("button").innerText(), "105 processos");
             assert.equal(await rows.first().locator(".sourceCoverage").innerText(), "SP, MS");
+            assert.equal(await rows.nth(1).locator(".sourceIdentity b").innerText(), "Rafael Martins de Oliveira");
+            assert.equal(await rows.nth(1).locator("small").innerText(), "OAB/MS 27481");
             assert.match(await rows.last().innerText(), /Titular não informado/);
             assert.match(await rows.last().innerText(), /Sem processos/);
             assert.equal(await rows.last().locator("button").count(), 0);
@@ -289,6 +291,9 @@ try {
             assert.ok(await people.evaluate((el) => document.activeElement === el));
             assert.equal(await page.locator('.sourcePage a[href="/app/vigilancia"]').count(), 1);
             assert.equal(await page.innerText(".sourceTools [role=status]"), "1 ativa · 1 pausada · 1 encerrada");
+            assert.match(await people.innerText(), /Pessoas e Empresas/);
+            assert.equal(await page.textContent(".sourceTable thead th"), "Pessoa ou Empresa");
+            assert.equal(await rows.first().locator(".sourceIdentity b").innerText(), "Sofia Teixeira");
             assert.equal(await rows.first().locator("small").innerText(), "CPF final 236-48");
             assert.equal(await page.locator(".sourceTable img").count(), 0);
             assert.doesNotMatch(await page.innerText(".sourceTable"), /00000023648/);

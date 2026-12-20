@@ -9,6 +9,10 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — Início, Casos, Pessoas, Consultas, resumo, ficha e quadro seguem o [padrão de nomes e documentos](../../plataforma/design-system/README.md#nomes-e-documentos-no-estúdio). As listas dão espaço ao CPF e ao CNPJ no celular.
+
+Log 20/12/2026 — **Nome ou Razão Social**, **Pessoa Física** e **Tipo de Documento** usam a mesma grafia nas listas e nos diálogos. A pesquisa e o cadastro conservam o valor digitado.
+
 - [x] 20/12/2026 — No celular, **Nova ficha** acompanha a área visível quando o teclado abre. Os campos ficam lado a lado se o painel estiver largo e baixo. Em alturas mínimas, o painel prioriza os campos, **Cancelar** e **Salvar ficha**. Os filtros de Pessoas e Casos usam o seletor nativo com texto de 16 px. Ao girar o celular, a dica de busca se adapta à largura e conserva o texto digitado e o filtro escolhido.
 
 Log 20/12/2026 — Validados em Chromium, WebKit e Firefox a busca do Início e o filtro **Pessoas físicas** em 320 px, o retorno à lista e a rotação. A simulação do teclado alterou a altura e o deslocamento de `visualViewport` e conferiu o campo em foco, as duas ações e o reenvio após erro.

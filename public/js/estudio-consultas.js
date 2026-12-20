@@ -25,10 +25,10 @@ window.estudioConsultas = function ({
   ];
 
   const other = [
-    ["home", "Matrícula de imóvel"],
-    ["car", "Veículo por placa"],
-    ["telefone", "Titular do telefone"],
-    ["pessoa", "CPF pelo nome"],
+    ["home", "Matrícula de Imóvel"],
+    ["car", "Veículo por Placa"],
+    ["telefone", "Titular do Telefone"],
+    ["pessoa", "CPF pelo Nome"],
   ];
   const ufs = "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split(" ");
   paths.car = "M3 17V9l3-5h12l3 5v8zM3 10h18M6 14h2m8 0h2M5 17v3m14-3v3";
@@ -131,7 +131,7 @@ window.estudioConsultas = function ({
       " ",
     ),
   );
-  const fieldsDirect = ["Matrícula ou CNM", "Placa do veículo", "Telefone com DDD", "Nome completo"];
+  const fieldsDirect = ["Matrícula ou CNM", "Placa do Veículo", "Telefone com DDD", "Nome Completo"];
   const entryExamples = ["12.345", "ABC1D23", "(19) 98888-0142", "Marina Teles Andrade"];
   const cleanSpaces = (v) => v.trim().replace(/\s+/gu, " ");
   const digits = (v) => v.replace(/\D/g, "");
@@ -213,7 +213,7 @@ window.estudioConsultas = function ({
       "</p>" +
       (!i
         ? '<div id="options">' +
-          ["Visualizar matrícula", "Certidão de inteiro teor"]
+          ["Visualizar Matrícula", "Certidão de Inteiro Teor"]
             .map(
               (s, k) =>
                 '<label><input type="radio" name="service" value="' +
@@ -336,7 +336,7 @@ window.estudioConsultas = function ({
         $("whyHint").className = show ? "warn" : "";
         why.setAttribute("aria-invalid", String(!!show));
         if (wrong) problem ||= why;
-        const content = i === 1 ? v || "•••••••" : i === 2 ? v || "(••) •••••-••••" : v || "Nome e sobrenome";
+        const content = i === 1 ? v || "•••••••" : i === 2 ? v || "(••) •••••-••••" : tituloEstudio(v) || "Nome e Sobrenome";
         $("live").innerHTML =
           i === 1
             ? '<div class="plate"><small>BRASIL</small>' + esc(content) + "</div>"
@@ -344,7 +344,7 @@ window.estudioConsultas = function ({
               '<div class="grow"><small>' +
               esc(
                 i === 3
-                  ? "Pessoa física"
+                  ? "Pessoa Física"
                   : !error
                     ? (telParts(v)[1].length === 11 ? "Celular" : "Fixo") +
                       " · DDD " +
@@ -465,9 +465,9 @@ window.estudioConsultas = function ({
         const review =
           steps +
           "<h3>" +
-          esc(tokenField().nome) +
+          esc(tituloEstudio(tokenField().nome)) +
           "</h3>" +
-          fact(fieldsDirect[i], v) +
+          fact(fieldsDirect[i], i === 3 ? tituloEstudio(v) : v) +
           extra +
           (quote.prazo ? fact("Prazo", quote.prazo) : "") +
           fact("Total", money(total)) +
@@ -561,7 +561,7 @@ window.estudioConsultas = function ({
       const results = r.candidatos || [];
       paint(
         d,
-        "Resultados pelo nome",
+        "Resultados pelo Nome",
         (r.oferta?.cota ? fact("Uso atualizado", r.oferta.cota.rotulo) : "") +
         "<p>" +
           esc(r.message || "Confira o documento e o nascimento. Pode haver homônimos.") +
@@ -571,7 +571,7 @@ window.estudioConsultas = function ({
               (c) =>
                 '<div class="directPerson">' +
                 pair(
-                  c.nome,
+                  tituloEstudio(c.nome),
                   (/^(?:\d{11}|[A-Z0-9]{12}\d{2})$/.test(c.documento)
                     ? FichaMascaras.formatar("documento", c.documento)
                     : c.documento_formatado || c.documento || "Documento não informado") +

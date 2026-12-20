@@ -24,7 +24,8 @@ it('lista e filtra documentos somente da conta', function () {
     $outro = User::factory()->create();
     Storage::disk('local')->put("arquivos/{$this->admin->id}/2026/07/01ABC/contrato.pdf", '%PDF-user');
     Storage::disk('local')->put("arquivos/{$outro->id}/2026/07/01XYZ/segredo.pdf", '%PDF-outro');
-    $resposta = $this->get('/app/arquivos?estudio=1')->assertOk()->assertSee('estudio-paineis.js')
+    $resposta = $this->get('/app/arquivos?estudio=1')->assertOk()
+        ->assertSeeInOrder(['estudio-titulos.js', 'estudio-paineis.js'])
         ->assertSee('contrato.pdf')->assertDontSee('segredo.pdf')
         ->assertSeeInOrder(['<template data-documentos>', '<details class="file-card"', 'Carregando PDF…', '<template>', '<iframe'], false)
         ->assertSee('role="status"', false)
@@ -99,7 +100,7 @@ it('reúne comprovantes da mesma consulta e encontra cada fonte no Estúdio', fu
             ->assertOk()->assertViewHas('arquivos', fn ($lista) => $lista->total() === 1)
             ->assertSee('2 comprovantes')->assertSee('Proprietário do veículo (placa)')
             ->assertSee('Receita Federal do Brasil')->assertSee(\App\Support\LogoMiniatura::caminho('images/orgaos/receita-federal.svg'))
-            ->assertSee('Horizonte Logística Ltda')->assertSee('11.222.333/0001-81')
+            ->assertSee('<dd data-titulo-estudio>Horizonte Logística Ltda</dd>', false)->assertSee('11.222.333/0001-81')
             ->assertSee('Fonte privada')->assertSee('PLACA')->assertSee('Modificado em')
             ->assertSee('Veículo ABC1D23')->assertSee('Certidão federal');
     }
@@ -153,7 +154,7 @@ it('identifica o TJMS no comprovante, na página arquivada e na versão anterior
 it('mantém a navegação e as ações de conta nos painéis do Estúdio', function ($rota, $titulo, $acao) {
     $pagina = $this->get($rota.'?estudio=1')->assertOk();
     $pagina->assertSeeInOrder(['id="studioHeader"', '<h1>'.$titulo.'</h1>', 'id="studioActions"', route($acao), 'id="theme"', '</header>'], false)
-        ->assertSee('estudio-navegacao.js')
+        ->assertSeeInOrder(['estudio-titulos.js', 'estudio-navegacao.js', 'estudio-paineis.js'])
         ->assertDontSee('Ver condições e saldo');
     expect(substr_count($pagina->getContent(), '<h1>'))->toBe(1);
 })->with([

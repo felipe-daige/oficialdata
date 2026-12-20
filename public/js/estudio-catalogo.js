@@ -104,7 +104,7 @@ window.estudioCatalogo = function ({
     })
     .sort((x, y) => (x.h < 0 ? 100 : x.h) - (y.h < 0 ? 100 : y.h));
   const services = db.map((x) => [
-    names[x.h] || x.n,
+    tituloEstudio(names[x.h] || x.n),
     x.d,
     x.o,
     x.v,
@@ -134,7 +134,7 @@ window.estudioCatalogo = function ({
       if (j < 0) {
         j = people.length;
         people.push([
-          p.nome || "Sem nome",
+          tituloEstudio(p.nome) || "Sem nome",
           FichaMascaras.formatar("documento", p.documento),
           p.documento.length === 11 ? "PF" : "PJ",
           p.documento,
@@ -263,13 +263,7 @@ window.estudioCatalogo = function ({
     '">' +
     (people[j][2] === "PJ"
       ? I("building")
-      : esc(
-          people[j][0]
-            .split(" ")
-            .slice(0, 2)
-            .map((x) => x[0])
-            .join(""),
-        )) +
+      : esc(iniciaisEstudio(people[j][0]))) +
     "</span>";
   const identity = (j) =>
     ava(j) +
@@ -454,7 +448,7 @@ window.estudioCatalogo = function ({
       has = state || type || scope,
       normal = !q && !has && cat <= 1;
     inlineFilters(normal, has);
-    let title = cat > 1 ? groupNames[cat] : q ? "Resultados" : "Todas as consultas";
+    let title = cat > 1 ? tituloEstudio(groupNames[cat]) : q ? "Resultados" : "Todas as consultas";
     let tags = [
       type === "PF" ? "CPF" : type ? "CNPJ" : "",
       statusText[state] || { gratis: "Grátis", saved: "Já consultadas" }[state] || "",
@@ -596,7 +590,7 @@ window.estudioCatalogo = function ({
     const selected = who.length;
     const names = (selected ? who : people.slice(0, 2).map((_, j) => j))
       .slice(0, 2).map((j) => esc(people[j][0].split(" ")[0])).join(" · ");
-    const title = selected === 1 ? esc(people[who[0]][0]) : selected ? selected + " fichas selecionadas" : "Pessoas e empresas";
+    const title = selected === 1 ? esc(people[who[0]][0]) : selected ? selected + " fichas selecionadas" : "Pessoas e Empresas";
     $("target").innerHTML =
       btn(
         "people",
@@ -737,7 +731,7 @@ window.estudioCatalogo = function ({
     );
   const panels = {
     "Filtrar consultas": ["filter", "Catálogo · " + db.length + " consultas"],
-    "Adicionar documentos": ["clip", "Pessoas e empresas"],
+    "Adicionar documentos": ["clip", "Pessoas e Empresas"],
     "Consultas escolhidas": ["layers", "Seu pedido"],
     "Revisar consulta": ["ticket", "Confirmar pedido"],
     Combinações: ["layers", "Consultas"],
@@ -794,7 +788,7 @@ window.estudioCatalogo = function ({
       ["PJ", "Empresas"],
     ];
     drawer(
-      "Pessoas e empresas",
+      "Pessoas e Empresas",
       '<p id="pickNotice" hidden></p><div class="pickTools"><div class="field">' +
         I("lens") +
         '<input id="look" type="search" maxlength="120" placeholder="Nome, CPF ou CNPJ" aria-label="Pesquisar fichas"></div><div class="segment">' +
@@ -851,7 +845,7 @@ window.estudioCatalogo = function ({
       btn("parse", "Conferir lista " + I("next"), "primary full"),
       {
         symbol: sign("clip"),
-        hint: "Pessoas e empresas",
+        hint: "Pessoas e Empresas",
         back: fromPick ? backBtn("backPick", "Voltar às fichas") : "",
         focus: "docs",
       },
@@ -919,7 +913,7 @@ window.estudioCatalogo = function ({
   function info(i) {
     const x = db[i],
       available = x.s === "disponivel",
-      req = [...new Set([...x.r, ...x.pf])].map((k) => fields[k] || k.replaceAll("_", " "));
+      req = [...new Set([...x.r, ...x.pf])].map((k) => tituloEstudio(fields[k] || k.replaceAll("_", " ")));
     const heading = esc(services[i][0]);
     const source = available ? '<span class="pill">' + I("check") + "Disponível</span>" : "";
     const benefits = [
@@ -947,8 +941,8 @@ window.estudioCatalogo = function ({
     body +=
       '<div class="facts">' +
       fact("Fonte", esc(x.org)) +
-      fact("Categoria", esc(x.g)) +
-      fact("Documento", accepted(x)) +
+      fact("Categoria", esc(tituloEstudio(x.g))) +
+      fact("Tipo de Documento", accepted(x)) +
       (req.length ? fact("Pode pedir", esc(req.join(", "))) : "") +
       "</div>";
     if (!available)
@@ -1098,7 +1092,7 @@ window.estudioCatalogo = function ({
       ["PJ", "CNPJ"],
     ];
     let content =
-      '<div class="caption">Documento</div><div class="segment">' +
+      '<div class="caption">Tipo de Documento</div><div class="segment">' +
       docs.map(([v, t]) => btn("docType:" + v, t, "", 'aria-pressed="' + (type === v) + '"')).join("") +
       '</div><input type="hidden" id="kind" value="' +
       type +
@@ -1110,7 +1104,7 @@ window.estudioCatalogo = function ({
         groupNames
           .map((g, i) => [
             i,
-            i === 1 ? "Todas as categorias" : g + " (" + db.filter((x) => x.g === g).length + ")",
+            i === 1 ? "Todas as categorias" : tituloEstudio(g) + " (" + db.filter((x) => x.g === g).length + ")",
           ])
           .slice(1),
         cat || 1,
@@ -1204,7 +1198,7 @@ window.estudioCatalogo = function ({
         if (j < 0)
           j =
             people.push([
-              p?.nome || "Novo documento",
+              tituloEstudio(p?.nome) || "Novo Documento",
               FichaMascaras.formatar("documento", doc),
               doc.length === 11 ? "PF" : "PJ",
               doc,
@@ -1547,12 +1541,12 @@ window.estudioCatalogo = function ({
   });
   paths.eye = "M2 12Q12 -4 22 12Q12 28 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0";
   const kitDefs = [
-    ["Localizar uma pessoa", "user", [0, 2]],
+    ["Localizar uma Pessoa", "user", [0, 2]],
     ["Buscar patrimônio", "home", [1, 2]],
     ["Verificar dívidas", "ticket", [3, 7]],
-    ["Avaliar um fornecedor", "building", [9, 3, 5]],
+    ["Avaliar um Fornecedor", "building", [9, 3, 5]],
     ["Preparar uma cobrança em SP", "scales", [0, 3, 4]],
-    ["Conferir uma empresa", "folder", [9, 2, 7]],
+    ["Conferir uma Empresa", "folder", [9, 2, 7]],
     ["Checar sanções e débitos trabalhistas", "file", [10, 5]],
     ["Investigar marcas e participações", "layers", [11, 2]],
   ];
@@ -1569,12 +1563,14 @@ window.estudioCatalogo = function ({
       '<details class="spec"><summary>' + I("eye") +
       '<span class="grow">Prévia do resultado<small>Exemplo fictício</small></span>' +
       I("down") + '</summary><div class="example"><h3>' +
-      esc(p.title) + '</h3>' +
+      esc(/^(Certidão|Certificado|Comprovante)\b/.test(p.title) ? tituloEstudio(p.title) : p.title) + '</h3>' +
       p.facts.map(([k, v], n) =>
         (n && p.groups?.[n] ? '</dl>' : '') +
-        (p.groups?.[n] ? '<h4>' + esc(p.groups[n]) + '</h4>' : '') +
+        (p.groups?.[n] ? '<h4>' + esc(tituloEstudio(p.groups[n])) + '</h4>' : '') +
         (!n || p.groups?.[n] ? '<dl>' : '') +
-        '<div><dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd></div>').join("") +
+        '<div><dt>' + esc(tituloEstudio(k)) + '</dt><dd>' +
+        esc(["Nome", "Nome oficial", "Nome encontrado", "Empresa", "Razão social", "Titular", "Proprietário"].includes(k)
+          ? tituloEstudio(v) : v) + '</dd></div>').join("") +
       '</dl><p>' + I("info") + '<span>' + esc(p.note) + '</span></p></div></details>'
     );
   }
@@ -1596,7 +1592,7 @@ window.estudioCatalogo = function ({
     }
     $("archive").innerHTML =
       '<div class="archiveControls"><div class="field">' + I("lens") +
-      '<input type="search" maxlength="120" id="findOld" aria-label="Buscar por nome, CPF, CNPJ ou fonte" placeholder="Nome, CPF, CNPJ ou fonte"></div>' +
+      '<input type="search" maxlength="120" id="findOld" aria-label="Buscar por nome, CPF, CNPJ ou fonte" placeholder="Nome, CPF, CNPJ ou Fonte"></div>' +
       '<div class="archiveOptions"><select id="oldDays" aria-label="Período">' +
       '<option value="0">Todo o período</option><option value="1">Hoje</option>' +
       '<option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select>' +
@@ -1655,7 +1651,7 @@ window.estudioCatalogo = function ({
     const doc = entry.documento || "";
     const formatted = /^(?:\d{11}|[A-Z0-9]{12}\d{2})$/.test(doc)
       ? (doc.length === 11 ? "CPF " : "CNPJ ") + FichaMascaras.formatar("documento", doc) : "";
-    const name = entry.nome && entry.nome !== doc ? entry.nome : formatted ? "Ficha sem nome" : "Consulta avulsa";
+    const name = entry.nome && entry.nome !== doc ? tituloEstudio(entry.nome) : formatted ? "Ficha sem nome" : "Consulta avulsa";
     const count = (entry.total > entry.fontes.length ? entry.fontes.length + " de " : "") + qty(entry.total, "fonte", "fontes");
     const time = date ? '<time datetime="' + date.toISOString() + '">' + I("clock") + hourFormat.format(date) + '</time>' : "";
     const extra = entry.fontes.slice(3);
@@ -1673,7 +1669,7 @@ window.estudioCatalogo = function ({
   }
   function historySource(r) {
     const i = index.get(r.chave);
-    const title = i === undefined ? r.chave.replaceAll("_", " ") : services[i][0];
+    const title = i === undefined ? tituloEstudio(r.chave.replaceAll("_", " ")) : services[i][0];
     const brand = i === undefined ? sign("file") : mark(i);
     return '<div class="archiveSource"><a class="archiveResult" href="' + esc(r.detalhes) +
       '" target="_blank" rel="noopener" aria-label="Abrir resultado de ' + esc(title) + '">' + brand +
@@ -1702,7 +1698,7 @@ window.estudioCatalogo = function ({
             '" ' +
             (cat === i + 2 ? "selected" : "") +
             ">" +
-            esc(x) +
+            esc(tituloEstudio(x)) +
             "</option>",
         )
         .join("") +
