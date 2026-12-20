@@ -158,6 +158,8 @@ window.estudioCatalogo = function ({
     }
   }
   incorporate(fichas);
+  const recent = people.map((_, i) => i);
+  let visiblePeople = recent;
   // Só a resposta da busca mais recente pode atualizar a lista. Os índices das fichas já selecionadas são estáveis.
   function searchPeople(input, next = 1) {
     clearTimeout(delay);
@@ -509,6 +511,7 @@ window.estudioCatalogo = function ({
       renderList();
     };
     $("q").oninput = (e) => {
+      $("people").scrollTop = 0;
       searchInput(e.target);
       renderPeople();
     };
@@ -538,36 +541,32 @@ window.estudioCatalogo = function ({
       "</div>"
     );
   }
-  function matchList(value) {
-    let a = matches(value);
-    if (!value) {
-      const recent = a.slice(0, 4);
-      a = who.some(j => !recent.includes(j))
-        ? [...who, ...recent.filter(j => !who.includes(j))].slice(0, 4)
-        : recent;
-    }
-    return (
-      a.map((j) => person(j, who, "p")).join("") ||
-      '<div class="empty">Nenhuma ficha encontrada.<br>' + btn("adddoc", "Usar CPF ou CNPJ") + "</div>"
-    );
+  function showSelectedPeople() {
+    visiblePeople = [...new Set([...who, ...recent])];
+    $("q").value = "";
+    $("people").scrollTop = 0;
   }
   function renderPeople() {
-    let v = $("q").value;
+    const value = $("q").value;
+    const list = $("people");
+    const rows = value ? matches(value) : visiblePeople;
     $("who").textContent = who.length ? "Quem será consultado?" : "Quem você quer consultar?";
-    $("people").innerHTML =
-      '<div class="recent">' +
-      (v
-        ? "Resultados"
-        : who.length
-          ? who.length + (who.length === 1 ? " ficha selecionada" : " fichas selecionadas")
-          : "Recentes") +
-      "</div>" +
-      matchList(v) +
-      '<div class="between pickLinks">' +
+    list.innerHTML = rows.map(j => '<div class="personRow">' + person(j, who, "p") + "</div>").join("") ||
+      '<div class="empty">Nenhuma ficha encontrada.<br>' + btn("adddoc", "Usar CPF ou CNPJ") + "</div>";
+    $("pickLinks").innerHTML =
       btn("people", who.length ? "Editar seleção" : "Ver todos " + I("right")) +
-      btn("batch", I("clip") + "Colar lista") +
-      "</div>";
+      btn("batch", I("clip") + "Colar lista");
   }
+  // A altura útil já desconta busca, atalhos, total e avisos do pedido.
+  const peopleSize = new ResizeObserver(([entry]) => {
+    const list = entry.target;
+    const height = entry.contentRect.height;
+    if (!height) return;
+    const minimum = parseFloat(getComputedStyle(list).getPropertyValue("--row-min"));
+    const rows = Math.max(1, Math.floor(height / minimum));
+    list.style.setProperty("--row-height", height / rows + "px");
+  });
+  peopleSize.observe($("people"));
   function render() {
     if (!who.length && state === "saved") state = "";
     renderList();
@@ -1386,8 +1385,9 @@ window.estudioCatalogo = function ({
         break;
       case "p":
         who = flip(who, i);
-        $("q").value = "";
+        if ($("q").value) showSelectedPeople();
         render();
+        $("people").querySelector(`[data-a="p:${i}"]`)?.focus({ preventScroll: true });
         break;
       case "catalog":
         clearFilter();
@@ -1421,7 +1421,7 @@ window.estudioCatalogo = function ({
         break;
       case "apply":
         who = [...draft];
-        $("q").value = "";
+        showSelectedPeople();
         render();
         d.close();
         break;

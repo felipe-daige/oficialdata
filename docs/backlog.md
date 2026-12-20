@@ -6,6 +6,7 @@ tags: [backlog]
 ---
 
 - [x] 20/12/2026 — [Estúdio](plataforma/sidebar.md#navegação-do-estúdio) com tema no cabeçalho único, cotas no rodapé lateral e escolha de relatório antes do histórico.
+- [x] 20/12/2026 — [Consultas do Estúdio](produtos/investigacao/README.md) ajusta as fichas recentes à altura livre do painel e mantém a revisão visível.
 
 - [x] 20/12/2026 — [Estúdio](plataforma/sidebar.md#navegação-do-estúdio) com menu fixável, conteúdo centralizado e quatro fichas em Consultas.
 

@@ -10,8 +10,9 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 try {
     for (const width of [320, 390, 1366, 1920]) {
         const page = await browser.newPage({ viewport: { width, height: width === 1920 ? 1080 : 740 } });
-        await page.setContent(template + '<div id="workspace"></div>');
+        await page.setContent(componentes("<x-estudio.header />") + template + '<div id="workspace"></div>');
         await page.addStyleTag({ path: "public/css/estudio.css" });
+        await page.addStyleTag({ path: "public/css/estudio-navegacao.css" });
 
         await page.addScriptTag({ path: "public/js/ficha-mascaras.js" });
         await page.addScriptTag({ path: "public/js/estudio-paginacao.js" });
@@ -24,14 +25,15 @@ try {
                 chave, nome: chave, grupo: "Teste", estado: "disponivel", marca: { nome: "Teste" },
                 valor: 2, tipos: ["PF", "PJ"], pf: [], requisitos: [],
             }));
-            const pessoas = Array.from({ length: 5 }, (_, i) => ({
-                id: i + 1, nome: "Ficha " + i, documento: "5299822472" + i, historico: [],
+            const pessoas = Array.from({ length: 12 }, (_, i) => ({
+                id: i + 1, nome: "Ficha " + i, documento: String(52998224720 + i), historico: [],
             }));
             window.estudioCatalogo({ shadow, data: { itens }, fichas: { pessoas } });
         });
         if (width > 920) {
-            assert.equal(await page.locator("#people .record").count(), 4);
-            assert.ok(await page.locator("#people").evaluate(el => el.scrollHeight <= el.clientHeight));
+            const people = page.locator("#people");
+            assert.equal(await people.locator(".record").count(), 12);
+            assert.ok(await people.evaluate(el => el.scrollHeight > el.clientHeight));
             const bottom = async selector => page.locator(selector).evaluate(el => el.getBoundingClientRect().bottom);
             const gap = page.viewportSize().height - await bottom(".order");
             assert.ok(gap >= 12 && gap <= 28, String(gap));
@@ -50,6 +52,30 @@ try {
             assert.equal(await page.evaluate(() => window.scrollY), scroll);
             assert.deepEqual(await row.boundingBox(), position);
             assert.match(await page.locator("#cart").textContent(), selected ? /2,00/ : /0,00/);
+        }
+        if (width === 1920) {
+            const list = page.locator("#people");
+            const actions = page.locator("#pickLinks");
+            const review = page.locator("#bottom");
+            const last = list.locator(".person").last();
+            const before = await actions.boundingBox();
+            await last.click();
+            assert.equal(await last.getAttribute("aria-pressed"), "true");
+            assert.deepEqual(await actions.boundingBox(), before);
+            assert.ok(await list.evaluate(el => el.scrollTop > 0));
+            await list.evaluate(el => { el.scrollTop = 0; });
+            for (const [height, expected] of [[720, 4], [768, 5], [900, 6], [1080, 8]]) {
+                await page.setViewportSize({ width, height });
+                await page.waitForFunction(count => {
+                    const list = document.querySelector("#workspace").shadowRoot.getElementById("people");
+                    const top = list.getBoundingClientRect().top;
+                    const bottom = list.children[count - 1].getBoundingClientRect().bottom;
+                    return Math.abs(bottom - top - list.clientHeight) < 1;
+                }, expected, { timeout: 3000 });
+                const box = await review.boundingBox();
+                assert.ok(box.y + box.height <= height);
+                assert.equal(await last.getAttribute("aria-pressed"), "true");
+            }
         }
         await page.close();
     }
