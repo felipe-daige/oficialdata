@@ -13,6 +13,8 @@ tags: [plataforma, sidebar]
 
 Log 20/12/2026 — O símbolo da OficialData usa a largura útil do botão recolhido. Em Histórico, o botão de voltar preserva uma área de toque separada do menu desde 320 px. Conferido o menu aberto e fechado nos dois temas, incluindo a rotação para paisagem.
 
+- [x] 20/12/2026 — **Meu perfil** e **Sair** ocupam uma linha no rodapé do Estúdio, com um divisor e 15 px entre as áreas de toque de 44 px de altura. O perfil abre `/app/perfil`. A saída mantém o nome acessível **Sair da conta** e o formulário POST com proteção CSRF. Recolhido, o menu conserva os dois ícones e seus nomes acessíveis.
+
 - [x] 20/12/2026 — O menu do Estúdio e o resumo do cabeçalho mostram unidades **disponíveis**. Os cartões de consulta mostram as **usadas** no período. Com 12 de 175 usadas hoje, o saldo do dia é 163.
 
 - [x] 20/12/2026 — **Especiais no mês** mostra o saldo do ciclo mensal da assinatura. No teste manual, o rótulo muda para **Especiais no teste** e o aviso **Limite do teste atingido** aparece quando o saldo disponível chega a zero.
@@ -310,6 +312,8 @@ Com trial ativo, há 538px disponíveis: as três visões também cabem sem rola
 - Prévia dos três menus: `/var/www/html/storage/app/arquivo-assets-20261015/preservados/previas-antigas/sidebar-v3-preview.png`.
 
 ### Log de progresso
+
+- 20/12/2026 — Conferidos perfil e saída nos dois temas por teclado, mouse e toque. A simulação em oito tamanhos abriu o perfil e registrou um único POST com token ao acionar **Sair**.
 
 - 20/12/2026 — Com três cotas do Comercial, o resumo passou de 204 para 114 px de altura em 1440 × 900 e de 182 para 107 px em 390 × 844. Conferidos 14 cenários em seis tamanhos, nos temas claro e escuro. O título de 14 px mantém **Plano Investigação 50** em uma linha. Em 667 × 320, o rodapé acomoda o título, as três cotas, o aviso de limite do teste e os links de conta. Em alturas menores, as linhas mantêm seu tamanho e o rodapé permite rolagem.
 

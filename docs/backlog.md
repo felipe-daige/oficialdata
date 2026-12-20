@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Meu perfil e Sair no Estúdio](plataforma/sidebar.md#navegação-do-estúdio) com áreas de toque separadas e foco visível no rodapé.
+
 - [x] 20/12/2026 — [Resumo do plano no Estúdio](plataforma/sidebar.md#navegação-do-estúdio) com uma linha por cota, período e saldo disponível em tons neutros.
 
 - [x] 20/12/2026 — [Estúdio no celular](produtos/investigacao/README.md#piloto-administrativo) com cadastro adaptado ao teclado, filtros legíveis e [navegação por toque](plataforma/sidebar.md#navegação-do-estúdio) em paisagem.

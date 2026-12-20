@@ -21,6 +21,8 @@ Log 20/12/2026 — `POST /app/investigacao/estudio/pessoas` registra a origem **
 
 - [x] 20/12/2026 — O [menu do Estúdio](../../plataforma/sidebar.md#navegação-do-estúdio) mostra as cotas do plano em uma linha por categoria. A coluna **Livres** separa o saldo das especiais do mês dos saldos de consultas e atos de cartório do dia. Nos planos Investigação, o menu mostra **Localizações hoje** e **Crédito no ciclo**.
 
+- [x] 20/12/2026 — O rodapé compartilhado entre o Estúdio, Processos e os painéis separa **Meu perfil** à esquerda de **Sair** à direita.
+
 - [x] 20/12/2026 — Início e Casos oferecem **Novo caso** no topo. O resumo volta para Casos e abre o quadro. O quadro volta ao resumo, a ficha dá acesso a Consultar e às demais ações. Em Consultas, **Histórico** abre os resultados salvos e o caminho de volta mantém a seleção e a rolagem do catálogo.
 
 Log 20/12/2026 — Chromium em 320, 390, 820 e 1.440 px nos dois temas. Conferidos foco do novo caso, retorno do histórico sem recriar o pedido e navegação entre resumo, quadro e ficha.
@@ -162,6 +164,8 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 20/12/2026 — Validada a ordem do foco do plano para o perfil e a saída. No celular, Tab após **Sair** volta ao início do menu.
 
 - 20/12/2026 — O resumo do plano usa números alinhados e tons neutros. Em uma busca por nome simulada, só o saldo de especiais mudou, de 123 para 122. O link para o saldo funcionou por toque e teclado.
 

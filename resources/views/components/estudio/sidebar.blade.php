@@ -39,15 +39,15 @@
                 <x-franquia-consumo variante="estudio" :usuario="auth()->user()->accountOwner()" />
             </a>
         @endif
-        <a href="/app/perfil" title="Meu perfil">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 5 0 0 1 16 0v2"/></svg>
+        <a class="studioProfile" href="/app/perfil" aria-label="Meu perfil" title="Meu perfil">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="3.75"/><path d="M4.5 20a7.5 5 0 0 1 15 0"/></svg>
             <span>Meu perfil</span>
         </a>
         <form method="POST" action="{{ route('logout') }}">
             @csrf
-            <button type="submit" id="studioLogout" title="Sair da conta">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5M9 12h13m-5-5 5 5-5 5"/></svg>
-                <span>Sair da conta</span>
+            <button type="submit" id="studioLogout" aria-label="Sair da conta" title="Sair da conta">
+                <span>Sair</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4m6-4 4-4-4-4m4 4H9"/></svg>
             </button>
         </form>
     </footer>
