@@ -81,7 +81,12 @@ async function medirCategoria(page) {
     await aba.click();
     assert.equal(await aba.getAttribute('aria-selected'), 'true');
     alturas.push(await page.locator('[data-descobre-paineis]').evaluate(el => el.getBoundingClientRect().height));
-    assert.equal(await page.locator('[data-descobre-painel]:visible').count(), 1);
+    const painel = page.locator('[data-descobre-painel]:visible');
+    assert.equal(await painel.count(), 1);
+    assert.equal(await painel.locator('[data-descobre-linha]:visible').count(), 6);
+    const marca = painel.locator('.descobre__marca img:visible');
+    assert.equal(await marca.getAttribute('src'), new URL('/binary_files/logo/oficialdata-symbol-white.png', base).href);
+    await marca.evaluate(img => img.decode());
   }
   assert.equal(new Set(alturas).size, 1, `Alturas por categoria: ${alturas}`);
   return alturas;
@@ -119,6 +124,80 @@ async function testarSeletores(page) {
   assert.equal(await planos.getByRole('tab', {name: 'Escritório'}).getAttribute('aria-selected'), 'true');
   assert.equal(await planos.locator('.od-home-offer:visible').count(), 1);
   assert.equal(await planos.locator('.od-home-offer:visible').getAttribute('id'), 'plano-escritorio');
+}
+
+async function testarProdutosProcessuais(page) {
+  const secao = page.locator('#processos');
+  const radios = secao.getByRole('radio');
+  const painel = secao.locator('.pj-exemplo:visible');
+  assert.equal(await radios.count(), 5);
+  assert.equal(await radios.first().isChecked(), true);
+  await rolarAte(page, '.pj-painel');
+  for (const [i, radio] of (await radios.all()).entries()) {
+    if (i > 0) await radios.nth(i - 1).press('ArrowRight');
+    assert.equal(await radio.isChecked(), true);
+    assert.equal(await painel.count(), 1);
+    assert.equal(await painel.getAttribute('id'), await radio.getAttribute('aria-controls'));
+    assert.equal(await painel.locator('li:visible').count(), 3);
+    // Uma aba azul com z-index negativo cobria a folha durante a animação de troca.
+    assert.equal(await painel.locator('.pj-folha').evaluate(el =>
+      getComputedStyle(el, '::before').content === 'none'), true);
+    await painel.locator('img').evaluateAll(lista => Promise.all(lista.map(img => {
+      img.loading = 'eager';
+      return img.decode();
+    })));
+    const cortes = await secao.evaluate(el => [...el.querySelectorAll('label, strong, li, span, p, h2, h3')].some(no =>
+      no.clientWidth > 1 && no.scrollWidth > no.clientWidth + 1,
+    ));
+    assert.equal(cortes, false, 'Texto cortado em Produtos processuais');
+  }
+  await radios.first().check();
+  assert.equal(await painel.getAttribute('id'), 'produto-busca');
+}
+
+async function testarCaso(page) {
+  const secao = page.locator('#fechamento');
+  const destaque = secao.locator('.caso-destaque__item:visible');
+  const fontes = secao.getByRole('switch', {name: 'Ver fontes'});
+  const empresa = secao.getByRole('radio', {name: 'Alfa Logística'});
+  const imoveis = secao.getByRole('radio', {name: /2 imóveis/});
+  const processos = secao.getByRole('radio', {name: /3 ações cíveis.*TJSP e TRF3/});
+  await secao.locator('.caso-mapa img').evaluate(img => { img.loading = 'eager'; return img.decode(); });
+  const cena = await secao.locator('.caso-mapa__cena').boundingBox();
+  const arte = await secao.locator('.caso-mapa img').boundingBox();
+  assert.ok(arte.width > 240 && Math.abs(cena.width - arte.width) <= 1, 'A maquete deve preencher a cena');
+  for (const [i, pino] of [imoveis, empresa, processos].entries()) {
+    const caixa = await pino.boundingBox();
+    const eixo = arte.x + arte.width * (i + 0.5) / 3;
+    assert.ok(Math.abs(caixa.x + caixa.width / 2 - eixo) <= 1, 'O balão deve se alinhar ao pino da ilustração');
+    assert.ok(Math.abs(caixa.y + caixa.height - arte.y) <= 1, 'O fio parte da base do balão');
+  }
+  assert.equal(await secao.locator('.caso-nada li:visible').count(), 3);
+  const margemPdf = await secao.locator('figcaption').evaluate(cab =>
+    cab.getBoundingClientRect().right - cab.querySelector('a').getBoundingClientRect().right,
+  );
+  assert.ok(margemPdf >= 8, 'O PDF deve caber no cabeçalho da ficha');
+  await rolarAte(page, '.caso-mapa');
+  assert.equal(await empresa.isChecked(), true);
+  assert.match(await destaque.innerText(), /Sócia da Alfa Logística[\s\S]+Receita Federal/);
+  await imoveis.check();
+  assert.match(await destaque.innerText(), /Casa e apartamento[\s\S]+Registro de Imóveis/);
+  await imoveis.press('ArrowRight');
+  assert.equal(await empresa.isChecked(), true);
+  await empresa.press('ArrowRight');
+  assert.equal(await processos.isChecked(), true);
+  assert.match(await destaque.innerText(), /2 ações no TJSP e 1 no TRF3/);
+  await processos.press('ArrowLeft');
+  assert.equal(await empresa.isChecked(), true);
+  await rolarAte(page, '.caso-fontes');
+  const origensVisiveis = () => secao.locator('.caso-linhas__origem').evaluateAll(origens =>
+    origens.filter(el => el.getBoundingClientRect().width > 1).length,
+  );
+  assert.equal(await origensVisiveis(), 0);
+  await fontes.check();
+  assert.equal(await origensVisiveis(), 8);
+  await fontes.press('Space');
+  assert.equal(await origensVisiveis(), 0);
 }
 
 async function testarPagina(caminho, width, height, theme) {
@@ -209,9 +288,15 @@ async function testarPagina(caminho, width, height, theme) {
         trecho.setEnd(el.firstChild, numero.index + numero[0].length);
         if (trecho.getClientRects().length > 1) erros.push(el.textContent);
       }
-      for (const el of document.querySelectorAll('.descobre__painel, .pub-linha__txt, .fecho-linha__rotulo')) {
+      for (const el of document.querySelectorAll('.descobre__painel, .pub-linha__txt, .fecho-linha__rotulo, .rede__dado, .rede__cab')) {
         if (el.getBoundingClientRect().right > innerWidth || el.scrollWidth > el.clientWidth + 1) erros.push(el.className);
       }
+      for (const el of document.querySelectorAll('.cf-mock, .cf-item, .cf-campo, .cf-pdf, .passo-barra, .passo-corpo > div')) {
+        if (el.scrollWidth > el.clientWidth + 1) erros.push(el.className);
+      }
+      const cpf = document.querySelector('.cf-campo__valor, .passo-cpf strong').getBoundingClientRect();
+      const consultar = document.querySelector('.cf-campo__botao, .passo-cpf i').getBoundingClientRect();
+      if (cpf.bottom <= consultar.top || cpf.top >= consultar.bottom) erros.push('CPF e confirmação em linhas diferentes');
       return erros;
     });
     assert.deepEqual(cortes, [], 'Documentos quebrados ou texto fora da ficha');
@@ -221,6 +306,17 @@ async function testarPagina(caminho, width, height, theme) {
       const cards = await rede.locator('[data-rede-card]:visible').all();
       assert.equal(cards.length, 4);
       await rede.locator('img').evaluate(imagem => imagem.decode());
+      const icones = await page.locator(':is(#topo, #descobre) use[href^="#od-cat-"]').evaluateAll(lista =>
+        lista.filter(icone => icone.ownerSVGElement.getClientRects().length).map(icone => icone.getBBox().width),
+      );
+      // Quatro ícones no topo, seis no seletor e seis nos cabeçalhos dos resultados.
+      assert.equal(icones.length, 16);
+      assert.ok(icones.every(largura => largura > 0), 'Ícone de assunto sem desenho');
+      const exemplo = await page.locator('#fechamento use[href^="#od-cat-"]').evaluateAll(lista =>
+        lista.filter(icone => icone.ownerSVGElement.getClientRects().length).map(icone => icone.getBBox().width),
+      );
+      assert.equal(exemplo.length, celular ? 1 : 3);
+      assert.ok(exemplo.every(largura => largura > 0), 'Ícone de vínculo ou alerta sem desenho');
       const iniciar = page.locator('#topo .home-cta').first();
       assert.equal(await iniciar.getAttribute('href'), new URL('/cadastro', base).href);
       const botao = await iniciar.boundingBox();
@@ -242,11 +338,15 @@ async function testarPagina(caminho, width, height, theme) {
       assert.equal(api.cruza, false, 'Blocos da seção da API sobrepostos');
       if (width === 390) {
         // Tetos medidos na revisão do PR #356 (10/12/2026): seções novas não podem crescer sem ninguém ver.
-        const tetos = {descobre: 1400, 'como-funciona': 780, planos: 980, api: 1060, fechamento: 1300};
+        const tetos = {descobre: 1400, 'como-funciona': 780, processos: 930, planos: 980, api: 1060, fechamento: 1270};
         for (const [id, teto] of Object.entries(tetos)) {
           const altura = await page.locator(`#${id}`).evaluate(el => el.getBoundingClientRect().height);
           assert.ok(altura <= teto, `#${id} com ${Math.round(altura)} px a 390 (teto ${teto})`);
         }
+      }
+      if (width === 1440) {
+        const caso = await page.locator('#fechamento').boundingBox();
+        assert.ok(caso.height <= 820, `Ficha com ${Math.round(caso.height)} px a 1440`);
       }
       if (width >= 1100) {
         const faixa = await page.locator('#para-quem').boundingBox();
@@ -257,9 +357,10 @@ async function testarPagina(caminho, width, height, theme) {
     await page.screenshot({path: `${prefixo}-topo.png`});
     item.contraste = await medirContraste(page, [
       '.home-topo__olho', '.home-topo__apoio', '.home-topo__nota', '.home-topo__cnpj',
-      '.home-topo .home-cta', '.home-topo .home-cta--claro', '.rede__fonte', '.rede__legenda a',
-      '.como-funciona__olho', '.como-funciona__tela p', '.pub-topo__cta',
-      '.fecho__texto p', '.fecho__cta', '.fecho__cta--contorno', '.fecho-linha__rotulo',
+      '.home-topo .home-cta', '#topo .contato-especialista', '.pj-cab a', '.pj-produto', '.pj-abrev', '.pj-nota', '.rede__cab', '.rede__fonte', '.rede__legenda a',
+      '.como-funciona__olho', '.cf-nota', '.cf-estado', '.cf-total', '.cf-origem', '.cf-campo__botao', '.pub-topo__cta',
+      '.fecho__texto p', '.fecho__cta', '.fecho .contato-especialista', '.home-api .contato-especialista', '.fecho-linha__rotulo',
+      '.caso-nada li', '.caso-pino strong', '.caso-fontes', '.caso-pasta figcaption a', '.caso-destaque strong', '.caso-cab__nome strong', '.caso-alertas strong',
       '.home-api__texto p', '.home-api__codigo code', '.home-api__pontos a',
     ]);
     for (const [seletor, contraste] of Object.entries({...item.contraste, ...item.contrasteBarra})) {
@@ -275,6 +376,8 @@ async function testarPagina(caminho, width, height, theme) {
       await page.screenshot({path: `${prefixo}-pagina.png`, fullPage: true});
     }
     if (caminho === '/') {
+      await testarProdutosProcessuais(page);
+      await testarCaso(page);
       for (const assunto of ['empresas', 'imoveis', 'juridico', 'dividas']) {
         const id = 'cat-' + assunto;
         const card = page.locator('[data-rede-card][href="#' + id + '"]');
@@ -312,6 +415,8 @@ async function testarSemJavaScript() {
       assert.equal(await page.locator('.barra-fixa:visible').count(), 0);
       if (caminho === '/') {
         assert.equal(await page.locator('[data-descobre-painel]:visible').count(), 6);
+        await testarProdutosProcessuais(page);
+        await testarCaso(page);
         await page.locator('[data-rede-card]').first().click();
         assert.equal(new URL(page.url()).hash, '#cat-empresas');
       }

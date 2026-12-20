@@ -15,7 +15,14 @@ Aqui fica só o que continua verdadeiro e o que custa caro reaprender.
 A home (`resources/views/landing_page/paginas/inicio.blade.php`) usa o exemplo fictício de Maria A. Souza para explicar como seguir um vínculo do CPF ao CNPJ.
 
 - [x] 20/12/2026 — “Quem você quer investigar?” abre a home. “Iniciar investigação” leva ao cadastro gratuito e preserva o perfil nas páginas por público. O visitante também pode consultar um CNPJ sem cadastro, falar com um especialista ou abrir a ficha com PDF.
-- A pasta 3D conecta quatro resultados em HTML. Cada cartão abre o assunto correspondente em “O que você descobre”. A página mantém os exemplos e as âncoras disponíveis sem JavaScript. A pasta tem prioridade de carregamento e as três imagens de “Como funciona” carregam sob demanda.
+- [x] 20/12/2026 — A ficha de investigação reúne uma gravura de lupa sobre um documento e quatro resultados de Maria. Cada linha leva ao assunto correspondente em “O que você descobre”. Só a gravura do topo tem prioridade de carregamento. A ficha, as abas e os exemplos reutilizam os seis ícones SVG de `partials/home/icones-assuntos.blade.php`.
+- [x] 20/12/2026 — “O que você descobre” mostra seis resultados fictícios em cada um dos seis assuntos, inclusive no celular. Os exemplos e as três telas de “Como funciona” usam a marca OficialData. As marcas das fontes vêm de `PaginasPublico::logos()` quando disponíveis. Em Veículos, o exemplo de confirmação por placa indica a liberação por conta. Os campos seguem `ConfirmacaoVeicularFonte` e não anunciam a consulta à FIPE, que está fora da oferta pública.
+- [x] 20/12/2026 — A versão B de “Como funciona” na home mostra o CPF de Maria, as três consultas e os resultados com origem. As abas continuam disponíveis no celular. O link abre a mesma ficha no fim da página.
+- [x] 20/12/2026 — Em “O que o CPF de Maria revela?”, os três balões destacam os dois imóveis, a participação na Alfa Logística e as ações do TJSP e TRF3. A casa e o apartamento têm pontos separados no desenho vetorial. “Ver fontes” informa a origem dos oito campos. A faixa “Nada consta” separa dívida ativa, sanções e óbito dos avisos sobre processos e protestos.
+- A seleção usa controles nativos e `:has()` em `public/css/home-caso.css`. Sem JavaScript, clique, toque e teclado continuam disponíveis. Em navegadores sem `:has()`, os três resultados e as origens aparecem juntos. As quatro páginas por público mantêm as fichas próprias.
+- [x] 20/12/2026 — “Produtos processuais” fica entre “Como funciona” e os planos. O seletor da home mostra busca por documento, acompanhamento de processo conhecido, vigilância de partes, publicações do DJEN por OAB e agenda de prazos. Cada opção abre uma ficha fictícia com três registros. O exemplo de agenda diferencia início e vencimento do prazo. Os controles nativos de `partials/home/processos.blade.php` usam `public/css/home-processos.css` e funcionam sem JavaScript. Uma sombra fixa substitui a camada azul que cobria a ficha durante a troca de opção. A demonstração não chama provedores. O link aponta para `/advocacia`.
+- “Como funciona” retoma “Do documento ao comprovante.” com três telas em HTML. Elas mostram a entrada do documento, a seleção de consultas e a origem do resultado. O exemplo lembra que o preço aparece antes da confirmação, pois varia conforme a consulta e o plano. Sem JavaScript, as etapas aparecem em sequência e os links para os exemplos continuam acessíveis.
+- O componente `x-landing-contato` usa `support.comercial_whatsapp_url` para o link “Falar com especialista” e o atalho compacto da barra móvel. O botão azul continua reservado para o cadastro.
 - O topo, os exemplos de Maria e o fechamento compartilham `FichaFechamento::para('home')`. Ao mudar uma ficha, confira também o PDF de exemplo da página. A home e as quatro páginas por público usam `ResumoFontesPublicas::catalogoComDestaques()` nas contagens e no modal. Valores a receber fica fora desse recorte. O catálogo de preços mantém a consulta.
 
 ## Histórico das seções
@@ -89,6 +96,11 @@ usuário 1.
 
 ## Log
 
+- 20/12/2026 — Seção de Processos na home com cinco opções, navegação por teclado e exemplos nos dois temas.
+- 20/12/2026 — Versão B de “Como funciona”, desenho vetorial com três balões, faixa de verificações sem ocorrência e correção da sobreposição azul ao alternar entre produtos processuais.
+- 20/12/2026 — Marca oficial nos exemplos, seis resultados por assunto e ficha de Maria mais compacta com nova maquete e fontes por campo.
+- 20/12/2026 — Opção A com gravura sem retrato, maquete de vínculos e ficha de exemplo com fontes por toque ou teclado.
+- 20/12/2026 — Ficha ilustrada, seis ícones por assunto, contato por WhatsApp em formato de link e retorno das três telas de “Como funciona”.
 - 20/12/2026 — Abertura investigativa, cartões com links para exemplos, três passos ilustrados e PDFs de home, advocacia e crédito revisados. A antiga seção “Além da consulta” saiu da home.
 
 - 10/12/2026 — Bloco "Imóveis" do catálogo em Imobiliárias sem os 14 chips de pedidos (repetiam "Pedidos ao cartório"): no lugar, parede com 6 órgãos (ONR, Prefeitura de SP, SPU, Incra, Bombeiros SP, Receita), numa fileira só.

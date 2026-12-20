@@ -1,12 +1,14 @@
 @php($ficha = \App\Support\Landing\FichaFechamento::para('home'))
 <div class="home-live" data-home-live>
 
+@include('landing_page.partials.home.icones-assuntos')
 @include('landing_page.partials.home.topo')
 @include('landing_page.partials.home.para-quem')
 @include('landing_page.partials.home.fontes-oficiais')
 
 @include('landing_page.partials.home.consultas')
-@include('landing_page.partials.home.como-funciona')
+@include('landing_page.partials.home.como-funciona', ['casoMaria' => true])
+@include('landing_page.partials.home.processos')
 @include('landing_page.partials.home.planos')
 @include('landing_page.partials.home.api')
 <section class="sec sec--faq" id="duvidas" aria-labelledby="duvidas-titulo"><div class="wrap">
@@ -20,7 +22,7 @@
     <details><summary>Posso testar o plano {{ \App\Support\TrialOferta::plano() }}?</summary><p>Sim. Crie a conta e responda o formulário para solicitar {{ (int) config('trial.validade_dias') }} dias do plano {{ \App\Support\TrialOferta::plano() }}. A liberação é manual e não inclui bônus de saldo.</p></details>
   </div>
 </div></section>
-@include('landing_page.partials.home.fechamento')
+@include('landing_page.partials.home.fechamento', ['casoInterativo' => true])
 
 @include('landing_page.partials.home.barra-fixa')
 @include('landing_page.partials.modal-catalogo', ['id' => 'modal-catalogo', 'fontes' => $catalogoFontes, 'semPreco' => true])

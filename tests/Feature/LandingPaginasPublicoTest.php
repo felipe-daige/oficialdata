@@ -103,7 +103,7 @@ it('explica como funciona em três telas e fecha com perguntas do público', fun
     $xpath = paginaPublicoXpath($this->get($url)->assertOk()->getContent());
 
     $telas = array_map(paginaPublicoTexto(...), iterator_to_array($xpath->query('//section[@id="como-funciona"]//li[@data-tela]//h3')));
-    expect($telas)->toBe(['Defina quem investigar', 'Siga os vínculos', 'Confira as fontes']);
+    expect($telas)->toBe(['Digite o documento', 'Marque o que quer saber', 'Receba com a origem']);
 
     // Três perguntas do público e a do teste do plano, a mesma oferta da home.
     expect($xpath->query('//section[@id="duvidas"]//details')->length)->toBe(4)
