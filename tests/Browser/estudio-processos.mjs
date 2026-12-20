@@ -162,13 +162,15 @@ try {
                 await click("#theme");
             }
             assert.equal(await page.locator("#rail #theme").count(), 0);
-            assert.equal(await page.locator("#studioHeader > #theme").isVisible(), true);
+            assert.equal(await page.locator("#studioHeader #theme").isVisible(), true);
             await page.mouse.move(width - 1, height - 1);
             await page.evaluate(() => document.fonts.ready);
             async function fit(selector) {
                 await page.locator(selector).first().waitFor({ state: "visible" });
                 const problems = await page.evaluate(() => {
                     const checks = [
+                        "#studioHeader",
+                        "#studioHeading .studioTitle",
                         "#content",
                         ".workspaceContent",
                         ".briefing",
@@ -189,8 +191,16 @@ try {
                 assert.deepEqual(problems, [], [width, height, theme, selector].join(" "));
             }
             await fit(".overview");
-            assert.equal(await page.innerText(".greeting h1"), "Processos");
+            assert.equal(await page.innerText("#studioHeading h1"), "Processos");
             assert.match(await page.textContent(".greeting p"), /movimentações não lidas/);
+            if (process.env.ESTUDIO_CAPTURAS)
+                await page.screenshot({ path: `${process.env.ESTUDIO_CAPTURAS}/processos-${width}-${theme}.png` });
+            await click('#studioActions [aria-label="Buscar processos"]');
+            await page.locator(".searchBox").waitFor();
+            assert.equal(await page.innerText("#studioHeading h1"), "Buscar processos");
+            assert.equal(await page.locator("#studioActions button").count(), 0);
+            await click("#studioHeading .studioBack");
+            await fit(".overview");
             await click(".sectionNav button:has-text('Processos')");
             await fit(".portfolio");
             await logo(".casePages .courtMark");
@@ -210,6 +220,8 @@ try {
             await click("#drawer .fullTrail");
             await page.locator(".eventItem").first().waitFor();
             assert.ok(page.url().includes("#trilha/"));
+            assert.equal(await page.innerText("#studioHeading .studioTitle"), "Trilha");
+            assert.ok(await page.locator(".detailActions").isVisible());
             await click(".sectionNav button:has-text('Prazos')");
             await fit(".calendarGrid");
             await click(".agendaTools button:has-text('Lista')");

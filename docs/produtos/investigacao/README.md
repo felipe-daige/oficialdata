@@ -9,9 +9,9 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
-- [x] 20/12/2026 — O botão Histórico do catálogo mostra apenas o ícone e o nome. No histórico, o mesmo botão volta para Consultas.
+- [x] 20/12/2026 — Início e Casos oferecem **Novo caso** no topo. O resumo volta para Casos e abre o quadro. O quadro volta ao resumo, a ficha dá acesso a Consultar e às demais ações. Em Consultas, **Histórico** abre os resultados salvos e o caminho de volta mantém a seleção e a rolagem do catálogo.
 
-Log 20/12/2026 — Verificados foco, abertura e retorno nos dois temas, de 320 a 1.366 px.
+Log 20/12/2026 — Chromium em 320, 390, 820 e 1.440 px nos dois temas. Conferidos foco do novo caso, retorno do histórico sem recriar o pedido e navegação entre resumo, quadro e ficha.
 
 - [x] 20/12/2026 — Consultas abre em **Todas**. Os seis destaques disponíveis no catálogo da conta vêm primeiro e as demais fontes seguem em ordem alfabética pelo nome exibido. **Destaques** permite isolar o primeiro grupo.
 
@@ -45,7 +45,7 @@ Log 20/12/2026 — Testados o seletor no painel e na lista e a troca de tema nos
 
 - [x] 20/12/2026 — Em Casos, o título e **Abrir caso** levam ao resumo. **Abrir quadro** abre a rede do Estúdio inclusive por nome, razão social, CPF parcial, placa, telefone ou e-mail. **Abrir ficha** aparece quando a conta já tem a ficha do documento do alvo. A identificação de um alvo provisório continua disponível por link explícito no painel da rede.
 
-- [x] 20/12/2026 — [Documentos](../arquivos/README.md#documentos-no-estúdio) mantém as versões de um serviço sob o mesmo título e identifica cada arquivo pela marca da fonte. O envio saiu do cabeçalho.
+- [x] 20/12/2026 — [Documentos](../arquivos/README.md#documentos-no-estúdio) mantém as versões de um serviço sob o mesmo título e identifica cada arquivo pela marca da fonte.
 
 Log de 20/12/2026 — Verificação do painel do TJMS/e-SAJ com dados sintéticos, sem chamada ao tribunal.
 
@@ -76,7 +76,7 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - [x] 20/12/2026 — O atalho Complementar dados pessoais sugere fontes conforme os campos ausentes e mostra os resultados anteriores, a disponibilidade e o preço, sem execução automática. A ação da Quod fica na própria linha de Endereços ou Sede, mesmo sem contatos registrados. Os atalhos complementares não somam ao progresso.
 - [x] 20/12/2026 — Processos no menu do Estúdio abre a [carteira processual](../monitoramento-processos/README.md#estúdio-de-processos). Links de processo na ficha e no quadro abrem a trilha por ID em `/app/processos/studio#trilha/{id}`.
 
-- [x] 20/12/2026 — Nova consulta abre o catálogo na barra fixa da aba Ficha, à direita da busca e do índice quando disponível. Nas demais abas, Consultar continua no menu de ações.
+- [x] 20/12/2026 — **Nova consulta** abre o catálogo na barra fixa da aba Ficha, à direita da busca e do índice quando disponível. Em Quadro, Origens e Anotações, **Consultar** fica no cabeçalho do Estúdio. Só uma dessas ações aparece por vez.
 
 - [x] 20/12/2026 — A situação do CPF ou CNPJ e o óbito (só PF) abrem atalhos com ícones. A ficha usa os resultados anteriores e o catálogo selecionável da conta. O preço aparece antes da revisão. Uma tentativa em andamento ou fonte fora da vitrine mantém a ação desabilitada. A indicação de ano de óbito na Receita é identificada separadamente da busca do registro.
 - [x] 20/12/2026 — Explorar por assunto reúne fontes disponíveis sem histórico e fora dos atalhos fixos. A busca filtra grupos, fontes e órgãos. Cada grupo mostra cinco itens antes da expansão e tem contagem própria, fora do progresso da ficha. As exclusões da ficha continuam acessíveis pelo catálogo completo conforme disponibilidade.

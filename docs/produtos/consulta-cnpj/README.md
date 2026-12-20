@@ -9,9 +9,9 @@ tags: [produtos, consulta-cnpj]
 
 ## Monitoramento no Estúdio
 
-- [x] 20/12/2026 — O cabeçalho compacto mantém a estimativa mensal ao lado do título no desktop.
+- [x] 20/12/2026 — **Novo monitoramento** fica no cabeçalho. A estimativa mensal aparece antes da busca e dos filtros da carteira.
 
-Log de 20/12/2026 — Margens e título seguem o padrão compartilhado do Estúdio.
+Log de 20/12/2026 — Conferidos acesso à contratação e cabeçalho nos dois temas, inclusive em 320 px.
 
 - [x] Em `/app/monitoramento?estudio=1`, a carteira mostra a quantidade de itens filtrados. No painel de cada assinatura, o seletor exibe a estimativa mensal da opção selecionada. A lista identifica até três marcas distintas do catálogo por linha. O painel detalha as verificações com a marca de cada fonte ou um ícone quando não há logo. A alteração só é enviada ao salvar. Pausa e retomada continuam independentes da frequência.
 

@@ -494,9 +494,7 @@ window.estudioCatalogo = function ({
     return false;
   }
 
-  const historyLabel = I("clock") + "Histórico";
   function setup() {
-    $("history").innerHTML = historyLabel;
     $("more").innerHTML = btn("kits", I("layers") + "Combinações");
     quick();
     $("lens").innerHTML = I("lens");
@@ -1453,9 +1451,6 @@ window.estudioCatalogo = function ({
       case "special":
         specialForm(i);
         break;
-      case "history":
-        location.hash = "consultas/historico";
-        break;
       case "home":
         location.hash = "consultas";
         break;
@@ -1580,8 +1575,6 @@ window.estudioCatalogo = function ({
     if (active) catalogY = window.scrollY;
     $("main").hidden = active;
     $("archive").hidden = !active;
-    $("history").dataset.a = active ? "home" : "history";
-    $("history").innerHTML = active ? I("back") + "Consultas" : historyLabel;
     window.scrollTo(0, active ? 0 : catalogY);
     if (!active) {
       clearTimeout(archiveTimer);
@@ -1589,8 +1582,6 @@ window.estudioCatalogo = function ({
       return;
     }
     $("archive").innerHTML =
-      '<div class="archiveTitle"><h1>Histórico de consultas</h1>' +
-      '<a href="/app/consulta/historico">Todos os pedidos' + I("right") + '</a></div>' +
       '<div class="archiveControls"><div class="field">' + I("lens") +
       '<input type="search" maxlength="120" id="findOld" aria-label="Buscar por nome, CPF, CNPJ ou fonte" placeholder="Nome, CPF, CNPJ ou fonte"></div>' +
       '<div class="archiveOptions"><select id="oldDays" aria-label="Período">' +

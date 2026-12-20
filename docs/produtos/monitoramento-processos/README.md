@@ -7,9 +7,9 @@ tags: [produtos, monitoramento-processos]
 
 ## Estúdio de Processos
 
-- [x] 20/12/2026 — As abas e ações de Processos ficam no conteúdo, abaixo do controle de tema compartilhado.
+- [x] 20/12/2026 — O topo de Processos reúne título, **Buscar processos** e tema. A busca e a trilha oferecem retorno à tela anterior. As abas rolam na horizontal em telas estreitas e **OAB e alertas** fica acessível ao lado delas.
 
-Log 20/12/2026 — Verificados os seis tamanhos do teste de navegador, inclusive OAB e alertas em 1024 × 575.
+Log 20/12/2026 — Conferidos busca, volta, carteira, trilha, prazos e OAB em seis tamanhos nos dois temas, inclusive em 1.024 × 575.
 
 - [x] 20/12/2026 — Processos conserva 1.580 px de largura máxima. A carteira adapta as colunas à largura disponível depois de fixar o menu.
 

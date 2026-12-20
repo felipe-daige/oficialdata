@@ -1,7 +1,7 @@
 @extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Tarefas'])
 
 @section('acao')
-    <a class="primary" id="add" href="{{ route('app.tarefas.create') }}" aria-label="Nova tarefa"><span data-icon="plus"></span>Nova<span class="pc">tarefa</span></a>
+    <a class="primary" id="add" href="{{ route('app.tarefas.create') }}" aria-label="Nova tarefa"><span data-icon="plus"></span>Nova<span class="studioWide">tarefa</span></a>
 @endsection
 
 @section('resumo')

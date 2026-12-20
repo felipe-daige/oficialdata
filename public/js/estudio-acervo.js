@@ -14,6 +14,7 @@ window.estudioAcervo = function ({
     toast,
     icon,
     paths,
+    setHeader,
 }) {
     const art =
         '<svg class="art" viewBox="0 0 360 240" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"><g fill="none" stroke="currentColor" opacity=".24"><circle cx="235" cy="121" r="76" stroke-dasharray="3 5"/><circle cx="235" cy="121" r="120"/><circle cx="235" cy="121" r="156" stroke-dasharray="2 6"/><path d="M0 0 131 61 235 121 186 202 64 149 131 61 195 -20M131 61 287 43 348 165 186 202 248 263M287 43 382 65M235 121 395 233M186 202 80 263M287 43 260 -10"/></g><path d="M131 61 235 121 287 43M235 121 186 202M235 121 348 165" stroke="currentColor" fill="none" stroke-width="1.7"/>' +
@@ -221,7 +222,7 @@ window.estudioAcervo = function ({
  <div class="chips goals">${goals.map((g, i) => action("goal:" + i, icon(g.icon) + names[i], "", `data-goal="${g.key}"`)).join("")}</div></div>
  <div class="registry">${heading("Registro de imóveis <span>ONR</span>", action("fees:3", "Ver emolumentos " + icon("arrow")))}
  <div class="shortcuts">${property.map(([title, sub], i) => action("fees:" + i, drawings[i] + pair(title, sub), "service")).join("")}</div></div>
- <div class="cols"><div>${heading("Casos recentes", link("#casos", "Ver todos " + arrow))}${action("new", icon("plus") + "Novo caso", "link newcase")}<div class="box" id="recent" aria-live="polite">Carregando…</div></div>
+ <div class="cols"><div>${heading("Casos recentes", link("#casos", "Ver todos " + arrow))}<div class="box" id="recent" aria-live="polite">Carregando…</div></div>
  <div class="features">${heading("Consultas em destaque", link("#consultas", "Ver todas " + arrow))}<div class="box">${highlights.map(([title, sub, file], i) => action("highlight:" + i, `<span class="provider"><img src="${file}" alt=""></span>` + pair(title, sub) + arrow, "line")).join("")}</div></div></div>`;
     }
     const phoneLabel = (value) => value.replace(/^(\d{2})(\d{4,5})(\d{4})$/, "($1) $2-$3");
@@ -304,9 +305,13 @@ window.estudioAcervo = function ({
         const filters = people ? { ...types, rede: "Descobertas" } : { "": "Todos", ...states };
         const current = people ? peopleType : caseType;
         const kind = people ? "peopleType" : "caseType";
-        return `<div class="shelf"><h1>${people ? "Pessoas e empresas" : "Casos"}</h1>
- <select id="mobileFilter" data-kind="${kind}" aria-label="${people ? "Filtrar por tipo" : "Filtrar por situação"}">${Object.entries(filters).map(([key,label]) => `<option value="${key}" ${key === current ? "selected" : ""}>${label}</option>`).join("")}</select></div>
- ${people ? "" : action("new", icon("plus") + "Novo caso", "primary newcase")}<div class="flex tools">${people ? field("Nome, CPF, CNPJ ou caso", "search") : field("Buscar nos casos", "caseSearch", "", "Buscar por nome, documento, placa, telefone ou número do caso")}<div id="filters">${chips(filters, current, kind)}</div></div>
+        const short = matchMedia("(max-width: 359px)").matches;
+        const search = people
+            ? field(short ? "Buscar" : "Buscar pessoas", "search", "", "Nome, CPF, CNPJ ou caso")
+            : field(short ? "Buscar" : "Buscar nos casos", "caseSearch", "", "Buscar por nome, documento, placa, telefone ou número do caso");
+        return `<div class="flex tools">${search}
+ <select id="mobileFilter" data-kind="${kind}" aria-label="${people ? "Filtrar por tipo" : "Filtrar por situação"}">${Object.entries(filters).map(([key,label]) => `<option value="${key}" ${key === current ? "selected" : ""}>${label}</option>`).join("")}</select>
+ <div id="filters">${chips(filters, current, kind)}</div></div>
  <div class="box indexlist" id="results" aria-live="polite">Carregando…</div>`;
     }
     async function sync() {
@@ -359,6 +364,18 @@ window.estudioAcervo = function ({
             if (turn === epoch && seq === peopleRequest) $("#results").innerHTML = empty(e.message);
         }
     }
+    function catalogHeader() {
+        if (location.hash === "#consultas/historico") {
+            setHeader("Histórico", {
+                back: { label: "Consultas", href: "#consultas" },
+                actions: link("/app/consulta/historico", '<span class="studioWide">Todos os pedidos</span><span class="studioShort">Pedidos</span>', "secondary", 'aria-label="Todos os pedidos"'),
+            });
+        } else {
+            setHeader("Consultas", {
+                actions: link("#consultas/historico", icon("clock") + "Histórico", "secondary", 'id="history"'),
+            });
+        }
+    }
     async function show(name, id) {
         const turn = epoch;
         activeRoute =
@@ -369,19 +386,35 @@ window.estudioAcervo = function ({
         window.scrollTo(0, 0);
         try {
             if (activeRoute === "resumo") {
+                const back = { label: "Casos", href: "#casos" };
+                setHeader("Resumo", { back });
                 main.innerHTML = empty("Abrindo caso…");
                 const data = await api("/caso/" + id, {});
                 if (turn !== epoch) return;
                 caseData = data;
+                setHeader("Resumo", {
+                    back, pageTitle: false,
+                    actions: link("#caso/" + Number(data.id), icon("rede") + '<span class="studioWide">Abrir quadro</span><span class="studioShort">Quadro</span>', "primary", 'aria-label="Abrir quadro"'),
+                });
                 renderCase();
                 return;
             }
             if (activeRoute === "consultas") {
+                catalogHeader();
                 main.className = "catalogHost";
                 await consultas.show(main);
                 return;
             }
             const people = activeRoute === "pessoas";
+            if (people) {
+                setHeader("Pessoas e empresas");
+            } else {
+                setHeader(activeRoute === "inicio" ? "Estúdio" : "Casos", {
+                    pageTitle: activeRoute !== "inicio",
+                    actions: action("new", icon("plus") + "Novo caso", "primary", 'aria-haspopup="dialog"'),
+                });
+                document.querySelector("#studioActions [data-act=new]").onclick = () => openNew();
+            }
             main.innerHTML = activeRoute === "inicio" ? home() : listView(people);
             if (people) {
                 $("#search").value = peopleQuery;
@@ -399,8 +432,7 @@ window.estudioAcervo = function ({
         }
     }
     function renderCase() {
-        const c = caseData,
-            board = "#caso/" + Number(c.id);
+        const c = caseData;
         const nodes = new Map(c.rede.nos.map((n) => [n.id, n]));
         const clues = c.pistas.map((p, i) => {
             const n = nodes.get(p.meio);
@@ -418,8 +450,7 @@ window.estudioAcervo = function ({
                 .filter((n) => c.pessoas[n.id] && n.documento)
                 .map((n) => ({ id: c.pessoas[n.id], nome: n.rotulo, documento: n.documento }));
         $("#workspace").innerHTML =
-            `<div class="flex space back">${link("#casos", icon("back") + "Casos")}${link(board, icon("rede") + "Abrir quadro", "primary")}</div>
- <div class="flex caseTitle">${folderArt}<h1 class="grow">${esc(c.nome)}</h1>${status(c.layout.situacao)}</div>
+            `<div class="flex caseTitle">${folderArt}<h1 class="grow">${esc(c.nome)}</h1>${status(c.layout.situacao)}</div>
  <div class="worknext">${icon("flag")}<div class="grow stack"><b>${c.layout.situacao === "concluido" ? "Encerramento" : "Próxima ação"}</b>${esc(c.layout.tarefa || "Defina o próximo passo do caso.")}</div>${action("task", "Editar")}</div>
  <div class="cols"><div>${heading("Pessoas e empresas", action("attach", icon("plus") + "Adicionar"))}<div class="box paths">${members.map((p) => profileLink(p)).join("") || empty("Nenhuma ficha vinculada.")}</div>
  <div class="notebook">${heading("Anotações", action("note", c.layout.nota ? "Editar" : "Anotar"))}<div class="note">${esc(c.layout.nota || "Registre aqui o que já foi verificado.")}</div></div></div>
@@ -432,7 +463,7 @@ window.estudioAcervo = function ({
      .join(
          "",
      )}${!relations.length && !clues.length ? empty("Nenhum vínculo identificado nos dados do quadro.") : ""}
- ${link(board, "Abrir quadro " + arrow, "link moreLink")}</div></div></div>`;
+ </div></div></div>`;
     }
     function closePanel() {
         const el = $("dialog");
@@ -965,5 +996,5 @@ window.estudioAcervo = function ({
             $("#pickList button:not([disabled])")?.focus();
         }
     };
-    return { show, leave };
+    return { show, leave, catalogHeader };
 };

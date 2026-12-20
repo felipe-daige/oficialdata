@@ -92,7 +92,7 @@ it('abre o histórico no Estúdio apenas para o titular administrador e preserva
         $pedido = pedidoHistoricoRelatorio($admin, ['nome_informado' => 'Empresa de Serviços e Participações '.$i]);
     }
     $pagina = $this->actingAs($admin)->get($url)->assertOk();
-    $pagina->assertSeeInOrder(['Escolher Essencial', 'id="pedidos"', 'class="reportFilters"'], false)
+    $pagina->assertSeeInOrder(['id="studioHeader"', '<h1>Relatórios</h1>', 'href="#pedidos"', '</header>', 'Escolher Essencial', 'id="pedidos"', 'class="reportFilters"'], false)
         ->assertSee(route('app.relatorios.index', ['tipo' => 'essencial']), false)
         ->assertSee(route('app.relatorios.judicial'), false)
         ->assertSee('Escolher Judicial');
