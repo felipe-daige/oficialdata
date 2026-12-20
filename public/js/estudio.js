@@ -132,7 +132,7 @@
         ["home", "Início", "#inicio"],
         ["folder", "Casos", "#casos"],
         ["users", "Pessoas", "#pessoas"],
-        ["list", "Consultas", "/app/consultas"],
+        ["list", "Consultas", "#consultas"],
         ["processo", "Processos", "/app/processos"],
         ["doc", "Documentos", "/app/arquivos"],
         ["link", "Monitoramento", "/app/monitoramento"],
@@ -289,6 +289,7 @@
         form.querySelector("h2").textContent =
             goal?.title || "Nova investigação";
         form.elements.documento.value = doc;
+        FichaMascaras.aplicar(form.elements.documento);
         $("#invalid").textContent = "";
         $("#newCase").showModal();
         (doc && compactDocument(doc).length === 11
@@ -298,6 +299,7 @@
     }
     $(".close").onclick = () => $("#newCase").close();
     $("#create").onsubmit = async (e) => {
+        if (e.defaultPrevented) return;
         e.preventDefault();
         const b = e.submitter;
         b.disabled = true;
@@ -1354,7 +1356,7 @@
         const picker = $("#nodePicker"),
             input = picker.querySelector("input");
         function searchNodes() {
-            const norm = (v) => normalizeText(v).replace(/[\s().,-]/g, "");
+            const norm = (v) => normalizeText(v).replace(/[\s().,/-]/g, "");
             const query = norm(input.value);
             const results = a.rede.nos.filter((n) =>
                 norm(
@@ -2072,12 +2074,13 @@
             ])}</div><div id="trailList">${groups.map(([key, k, title, items]) => `<section data-trail="${key}">${heading(k, title, items.length)}${items.join("")}</section>`).join("")}</div><div class="quiet" id="noOrigin" hidden>${icon("doc")}Nenhuma origem encontrada.</div>`;
         let mode = "all";
         function filter() {
-            const term = normalizeText($("#originFind").value.trim());
+            const compact = (v) => normalizeText(v).replace(/[.\s/-]/g, "");
+            const term = compact($("#originFind").value);
             let total = 0;
             for (const section of all("[data-trail]")) {
                 let count = 0;
                 for (const row of section.querySelectorAll(".item")) {
-                    row.hidden = !normalizeText(row.textContent).includes(term);
+                    row.hidden = !compact(row.textContent).includes(term);
                     if (!row.hidden) count++;
                 }
                 section.hidden =
@@ -2248,7 +2251,7 @@
                         heading("rede", "Vínculos manuais", manual.length) +
                         manual.map((v) => related(v, id)).join("") +
                         (options.length
-                            ? `<details class="newLink"><summary>${icon("plus")}Registrar vínculo</summary><form id="rel"><label>Relacionar com<select name="para">${options.map((v) => `<option value="${a.pessoas[v.id]}">${esc(v.rotulo)} · ${esc(fmt(v.documento))}</option>`).join("")}</select></label><label>Relação observada<input name="rotulo" required minlength="2" maxlength="120" placeholder="Descreva o vínculo"></label><button class="secondary">Adicionar ao caso</button></form></details>`
+                            ? `<details class="newLink"><summary>${icon("plus")}Registrar vínculo</summary><form id="rel"><label>Relacionar com<select name="para">${options.map((v) => `<option value="${a.pessoas[v.id]}">${esc(v.rotulo)} · ${esc(fmt(v.documento))}</option>`).join("")}</select></label><label>Relação observada<input name="rotulo" data-mascara="nome" required minlength="2" maxlength="120" placeholder="Descreva o vínculo"></label><button class="secondary">Adicionar ao caso</button></form></details>`
                             : "<small>É preciso ter duas pessoas no quadro para registrar uma ligação.</small>");
                     if ($("#rel"))
                         $("#rel").onsubmit = async (e) => {
@@ -2280,7 +2283,7 @@
                 sheet.insertAdjacentHTML("beforeend", pastChanges(a.historico));
                 if ($("#leadFind")) {
                     const term = (s) =>
-                        normalizeText(s).replace(/[\s().,-]/g, "");
+                        normalizeText(s).replace(/[\s().,/-]/g, "");
                     $("#leadFind").oninput = $("#leadKind").onchange = () => {
                         const key = $("#leadKind").value,
                             q = term($("#leadFind").value);

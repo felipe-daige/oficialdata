@@ -128,6 +128,16 @@ it('abre perfil sem criar caso e mantém notas e marcas isoladas por conta e rev
     Http::assertNothingSent();
 });
 
+it('entrega o catálogo do Estúdio só ao titular administrador e não executa consultas', function () {
+    $this->get(ESTUDIO)->assertOk()->assertSee('estudio-consultas.js')->assertSee('ficha-mascaras.js');
+    $r = $this->getJson(ESTUDIO.'/consultas')->assertOk()
+        ->assertJsonStructure(['itens' => [['chave', 'nome', 'disponivel', 'preco', 'grupo']], 'minimo', 'precoNome', 'referencia']);
+    expect(array_column($r->json('itens'), 'chave'))->toContain('registradores_matricula', 'registradores_certidao', 'confirmacao_veicular', 'titular_telefone', 'busca_cpf_por_nome');
+    expect(ConsultaLote::count())->toBe(0);
+    Http::assertNothingSent();
+    $this->actingAs(User::factory()->create())->getJson(ESTUDIO.'/consultas')->assertForbidden();
+});
+
 it('protege a tela e os novos recursos com o mesmo acesso administrativo', function () {
     $this->getJson(ESTUDIO.'/emolumentos')->assertOk()->assertJsonStructure([
         'SP' => ['previa', 'medido_em', 'municipios' => ['CAMPINAS' => ['visualizacao', 'certidao']]],
@@ -159,11 +169,11 @@ it('guarda próxima ação e situação sem misturar as fichas de contas distint
     Http::assertNothingSent();
 });
 
-it('oferece as três entradas do Estúdio apenas na sidebar do administrador titular', function () {
+it('oferece as quatro entradas do Estúdio apenas na sidebar do administrador titular', function () {
     $menu = view('autenticado.partials.sidebar')->render();
     $this->actingAs(User::factory()->create());
     $comum = view('autenticado.partials.sidebar')->render();
-    foreach (['inicio', 'casos', 'pessoas'] as $aba) {
+    foreach (['inicio', 'casos', 'pessoas', 'consultas'] as $aba) {
         $href = 'href="'.ESTUDIO.'#'.$aba.'"';
         expect($menu)->toContain($href);
         expect($comum)->not->toContain($href);

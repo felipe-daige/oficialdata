@@ -7,6 +7,9 @@
 <title>Investigações · OficialData</title>
 <link rel="stylesheet" href="/css/estudio.css?v={{ filemtime(public_path('css/estudio.css')) }}">
 <link rel="stylesheet" href="/css/estudio-acervo.css?v={{ filemtime(public_path('css/estudio-acervo.css')) }}">
+<link rel="stylesheet" href="/css/estudio-consultas.css?v={{ filemtime(public_path('css/estudio-consultas.css')) }}">
+<script src="/js/ficha-mascaras.js?v={{ filemtime(public_path('js/ficha-mascaras.js')) }}" defer></script>
+<script src="/js/estudio-consultas.js?v={{ filemtime(public_path('js/estudio-consultas.js')) }}" defer></script>
 <script src="/js/estudio-acervo.js?v={{ filemtime(public_path('js/estudio-acervo.js')) }}" defer></script>
 <script src="/js/estudio.js?v={{ filemtime(public_path('js/estudio.js')) }}" defer></script>
 </head>
@@ -20,7 +23,7 @@
 <dialog id="newCase">
 <form id="create">
 <div class="line"><h2>Nova investigação</h2><button type="button" class="close" aria-label="Fechar">×</button></div>
-<label>CPF ou CNPJ<input name="documento" required autocomplete="off" placeholder="Digite o documento" maxlength="20"></label>
+<label>CPF ou CNPJ<input name="documento" data-mascara="documento" required autocomplete="off" placeholder="Digite o documento" maxlength="20"></label>
 <label>Nome do caso <small>Opcional</small><input name="nome" maxlength="120" placeholder="Em branco para retomar o último caso"></label>
 <label>Próxima ação <small>Opcional · novo caso</small><input name="tarefa" maxlength="140" placeholder="Ex. Confirmar endereço"></label>
 <label id="reason">Finalidade da investigação<input name="finalidade" maxlength="2000" placeholder="Descreva o motivo da busca"></label>

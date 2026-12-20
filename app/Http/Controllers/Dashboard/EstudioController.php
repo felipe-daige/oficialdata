@@ -67,6 +67,34 @@ class EstudioController
         return response()->json(['pessoas' => $lista->items(), 'mais' => $lista->hasMorePages(), 'casos' => $casos])->header('Cache-Control', 'private, no-store');
     }
 
+    /** Vitrine do piloto. A cobrança segue nos executores de Consultas. */
+    public function consultas(CatalogoFontesAvulsas $catalogo, \App\Services\Relatorios\DescobrirAlvoRelatorio $descoberta)
+    {
+        $conta = $this->conta();
+        $nome = $descoberta->opcoes(auth()->user()->accountOwner())['PF'];
+        $itens = [];
+        foreach ($catalogo->grupos(userId: $conta) as $grupo) {
+            foreach ($grupo['fontes'] as $f) {
+                $chave = $f['chave'];
+                $ativa = $f['selecionavel'] && \App\Support\FonteSensivel::liberada($chave)
+                    && ($chave !== 'busca_cpf_por_nome' || $nome['disponivel']);
+                $itens[] = [
+                    'chave' => $chave, 'nome' => $f['nome'], 'grupo' => $grupo['label'],
+                    'descricao' => $f['descricao'] ?? '', 'marca' => $this->marcaFonte($catalogo, $chave),
+                    'disponivel' => $ativa, 'preco' => $ativa ? $this->precoVitrine($f) : ($f['selecionavel'] ? 'Restrita' : $f['estado_label']),
+                ];
+            }
+        }
+        $propria = auth()->user()->empresaPropria();
+
+        return response()->json([
+            'itens' => $itens,
+            'referencia' => $propria ? 'cliente:'.$propria->id : null,
+            'precoNome' => $nome['preco'] ?? null,
+            'minimo' => (int) config('advocacia.sensivel.finalidade_min', 10),
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
     public function emolumentos()
     {
         $this->conta();
