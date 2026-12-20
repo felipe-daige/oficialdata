@@ -45,3 +45,42 @@ it('mostra a carteira e permite controlar a assinatura do titular', function () 
     $this->postJson(route('app.monitoramento.assinatura.pausar', $assinatura->id))->assertOk();
     $this->get('/app/monitoramento?estudio=1')->assertOk()->assertSee('Retomar monitoramento');
 });
+
+it('reúne comprovantes da mesma consulta e encontra cada fonte no Estúdio', function () {
+    $lote = \App\Models\ConsultaLote::create([
+        'user_id' => $this->admin->id,
+        'plano_id' => MonitoramentoPlano::firstOrFail()->id,
+        'status' => \App\Models\ConsultaLote::STATUS_CONCLUIDO,
+        'total_participantes' => 1,
+        'creditos_cobrados' => 0,
+        'tab_id' => 'tab-documentos',
+    ]);
+    $dados = [];
+    foreach (['confirmacao_veicular' => 'Veículo ABC1D23', 'cnd_federal' => 'Certidão federal'] as $fonte => $nome) {
+        $path = "comprovantes/{$this->admin->id}/2026/12/{$nome}__01ABC.pdf";
+        Storage::disk('local')->put($path, '%PDF-teste');
+        $dados[$fonte] = ['status_consulta' => 'SUCESSO', 'comprovante_arquivo' => $path];
+    }
+    \App\Models\ConsultaResultado::create([
+        'consulta_lote_id' => $lote->id,
+        'status' => \App\Models\ConsultaResultado::STATUS_SUCESSO,
+        'consultado_em' => now(),
+        'resultado_dados' => $dados,
+    ]);
+
+    foreach (['', 'ABC1D23', 'certidao', 'proprietario', "Consulta #{$lote->id}"] as $termo) {
+        $this->get('/app/arquivos?estudio=1&origem=comprovante&q='.urlencode($termo))
+            ->assertOk()->assertViewHas('arquivos', fn ($lista) => $lista->total() === 1)
+            ->assertSee('2 comprovantes')->assertSee('Proprietário do veículo (placa)')
+            ->assertSee('Veículo ABC1D23')->assertSee('Certidão federal');
+    }
+});
+
+it('preserva filtros e limita a página aos itens disponíveis no Estúdio', function () {
+    foreach (range(1, 21) as $i) {
+        Storage::disk('local')->put("arquivos/{$this->admin->id}/2026/12/01ABC/contrato-$i.pdf", '%PDF');
+    }
+    $this->get('/app/arquivos?estudio=1&origem=upload&q=contrato&page=222')
+        ->assertOk()->assertViewHas('arquivos', fn ($lista) => $lista->currentPage() === 2 && $lista->count() === 1)
+        ->assertSee('Página anterior')->assertSee('estudio=1&origem=upload&q=contrato&page=1');
+});

@@ -93,7 +93,14 @@ class ArquivoController extends Controller
         // Relatório = um item (o PDF + comprovantes no retrátil). O resumo acima lê a lista plana:
         // a cota conta cada arquivo físico. Filtro e busca olham o item E o que está dentro dele.
         $agrupados = app(\App\Services\Arquivos\AgrupadorRelatorios::class)->agrupar((int) $user->id, $todos);
+        if ($estudio) {
+            $agrupados = app(\App\Services\Arquivos\AgrupadorConsultas::class)->agrupar($agrupados);
+        }
         $casa = function (array $arquivo, callable $teste): bool {
+            if (isset($arquivo['comprovantes'])) {
+                return collect($arquivo['comprovantes'])->contains(fn (array $item) => $teste($item));
+            }
+
             return $teste($arquivo)
                 || collect($arquivo['relatorio']['filhos'] ?? [])->contains(fn (array $filho) => $teste($filho));
         };
@@ -103,7 +110,7 @@ class ArquivoController extends Controller
                 $arquivo,
                 fn (array $a) => $a['origem'] === $origem,
             )))
-            ->when($busca !== '', function ($itens) use ($busca, $casa) {
+            ->when($busca !== '', function ($itens) use ($busca, $casa, $estudio) {
                 $termo = Str::ascii(Str::lower($busca));
 
                 return $itens->filter(fn (array $arquivo) => $casa($arquivo, fn (array $a) => Str::contains(
@@ -111,6 +118,7 @@ class ArquivoController extends Controller
                         $a['nome'],
                         $a['extensao'],
                         $a['origem_label'],
+                        $estudio ? ($a['origem_ref'] ?? null) : null,
                         $a['dono_documento'],
                         $a['dono_documento'] !== null ? Documento::normalizar($a['dono_documento']) : null,
                         $a['dono_nome'],
@@ -122,6 +130,9 @@ class ArquivoController extends Controller
 
         $porPagina = 20;
         $pagina = max(1, (int) $request->query('page', 1));
+        if ($estudio) {
+            $pagina = min($pagina, max(1, (int) ceil($filtrados->count() / $porPagina)));
+        }
         $paginados = new LengthAwarePaginator(
             $filtrados->forPage($pagina, $porPagina)->values(),
             $filtrados->count(),

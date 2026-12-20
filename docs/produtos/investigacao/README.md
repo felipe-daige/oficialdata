@@ -9,6 +9,10 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — [Documentos](../arquivos/README.md#documentos-no-estúdio) reúne os comprovantes por consulta. Os painéis laterais de Documentos e Monitoramento fecham ao tocar no fundo. Na rede, um clique fora da ficha fecha o painel e selecionar outro nó troca a ficha.
+
+Log de 20/12/2026 — Revisão em Chromium com dados fictícios, em desktop e celular, nos dois temas.
+
 - [x] 20/12/2026 — [Monitoramento](../consulta-cnpj/README.md#monitoramento-no-estúdio) permite limpar busca e situação de uma vez e consultar a estimativa mensal da frequência escolhida antes de salvar.
 
 Log de 20/12/2026 — Lista e painel lateral de Monitoramento com marcas institucionais do catálogo, ícones, contagem de resultados e cabeçalho fixo no painel.

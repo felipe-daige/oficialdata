@@ -2522,6 +2522,10 @@ function selectNode(id) {
     arrange();
     loadSelection();
 }
+document.addEventListener("click", (e) => {
+    if (view.key === "board" && view.picked != null && !tasksMoved &&
+        !e.target.closest("#drawer, dialog, [data-node]")) closeDrawer();
+}, true);
 function closeDrawer() {
     view.picked = null;
     drawDrawer();
