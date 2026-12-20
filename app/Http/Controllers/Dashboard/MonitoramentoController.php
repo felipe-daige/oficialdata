@@ -150,6 +150,10 @@ class MonitoramentoController extends Controller
      */
     public function painel(Request $request)
     {
+        $estudio = $request->boolean('estudio');
+        if ($estudio) {
+            app(EstudioController::class)->conta();
+        }
         $painelView = self::AUTH_VIEW_PREFIX.'painel';
 
         if (! view()->exists($painelView)) {
@@ -325,6 +329,10 @@ class MonitoramentoController extends Controller
             // Compatibilidade com a view antiga. Os planos comerciais não impõem teto de CNPJs.
             'reconciliacaoDowngrade' => $this->entitlements->excedeLimiteMonitoramento($user),
         ];
+
+        if ($estudio) {
+            return response()->view('autenticado.investigacao.monitoramento', $data)->header('Cache-Control', 'private, no-store');
+        }
 
         if ($this->isAjaxRequest($request)) {
             return response(view($painelView, $data)->render())->header('Content-Type', 'text/html');

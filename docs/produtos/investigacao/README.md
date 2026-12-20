@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — Documentos e Monitoramento usam as rotas de arquivos e da carteira com `?estudio=1`, a mesma checagem de titular administrador e respostas privadas. Sem o parâmetro, as telas existentes continuam disponíveis. Upload, visualização, exclusão, pausa, retomada e frequência passam pelos controles originais. A contratação abre o fluxo de Consultas e os ajustes de armazenamento, grupos e limites permanecem nos painéis completos.
+
 - [x] 20/12/2026 — A ficha alinha fontes e resultados. Empresas sugere `participacao_societaria` (cruzamento próprio com a base nacional da Receita) quando disponível e sem vínculo ou resultado anterior. A JUCESP segue no catálogo. Apenas `cadastro_pf` informa a situação do CPF.
 
 - [x] 20/12/2026 — Documentos completos da conta aparecem com pontuação na ficha, catálogo, revisão, histórico e nós do canvas. Na ficha, tocar no documento copia o valor sem pontuação. Documentos parciais na origem continuam parciais, sem inferir dígitos.

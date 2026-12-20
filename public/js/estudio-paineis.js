@@ -1,0 +1,92 @@
+window.iniciarPainelEstudio = (icon) => {
+    const $ = (s) => document.querySelector(s);
+    const all = (s) => [...document.querySelectorAll(s)];
+    const mode = () => {
+        $("#mode").innerHTML = icon(
+            document.body.classList.contains("dark") ? "sun" : "moon",
+        );
+    };
+    mode();
+    $("#theme").addEventListener("click", mode);
+    $("#mode").onclick = () => $("#theme").click();
+    $("#acervoMenu").onclick = () => $("#menu").click();
+    for (const el of all("[data-icon]")) el.innerHTML = icon(el.dataset.icon);
+    for (const el of all("[data-close]")) {
+        el.innerHTML = icon("cross");
+        el.onclick = () => el.closest("dialog").close();
+    }
+    document.addEventListener("click", (e) => {
+        if (e.target.closest("a")) return;
+        const trigger =
+            e.target.closest("[data-open]") ||
+            e.target.closest(".entry")?.querySelector("[data-open]");
+        if (!trigger) return;
+        const d = document.getElementById(trigger.dataset.open);
+        const frame = d.querySelector("iframe[data-src]");
+        if (frame && !frame.src) frame.src = frame.dataset.src;
+        d.showModal();
+        d.scrollTop = 0;
+    });
+    const q = $("#q");
+    if ($("#bar").tagName === "FORM") {
+        for (const button of all("[data-origin]"))
+            button.onclick = () => {
+                $("#bar").elements.origem.value = button.dataset.origin;
+                $("#bar").requestSubmit();
+            };
+        q.onsearch = () => {
+            if (!q.value && q.defaultValue) $("#bar").requestSubmit();
+        };
+        return;
+    }
+    const normalize = (s) =>
+        s
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f.\/-]/g, "");
+    const entries = all(".entry");
+    function filter() {
+        const group = $("[data-filter][aria-pressed=true]").dataset.filter;
+        const term = normalize(q.value.trim());
+        for (const el of entries)
+            el.hidden =
+                (group !== "todos" && group !== el.dataset.state) ||
+                !normalize(el.textContent).includes(term);
+        $(".empty").hidden = entries.some((el) => !el.hidden);
+    }
+    q.oninput = filter;
+    for (const b of all("[data-filter]"))
+        b.onclick = () => {
+            for (const other of all("[data-filter]"))
+                other.setAttribute("aria-pressed", String(other === b));
+            filter();
+        };
+    for (const form of all("[data-update]"))
+        form.onsubmit = async (e) => {
+            e.preventDefault();
+            const dialog = form.closest("dialog");
+            const error = dialog.querySelector("[role=alert]");
+            const buttons = dialog.querySelectorAll("form button");
+            buttons.forEach((b) => (b.disabled = true));
+            error.textContent = "";
+            try {
+                const res = await fetch(form.action, {
+                    method: "POST",
+                    body: new FormData(form),
+                    headers: { Accept: "application/json" },
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    location.reload();
+                    return;
+                }
+                error.textContent =
+                    data.error || data.message || "Não foi possível salvar.";
+            } catch {
+                error.textContent =
+                    "Não foi possível confirmar a alteração. Recarregue a página.";
+            }
+            buttons.forEach((b) => (b.disabled = false));
+            error.scrollIntoView({ block: "nearest" });
+        };
+};
