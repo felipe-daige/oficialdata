@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — No celular, Consultas mantém o acesso à lista de pessoas e empresas durante a rolagem e prioriza as fichas escolhidas ao reabrir. A prévia fictícia fica recolhida após os requisitos, com seções por registro quando necessário.
+
 - [x] 20/12/2026 — Em `#consultas`, catálogo e seleção de fichas lado a lado, com barra de pedido no celular. O painel Prévia contém apenas exemplos identificados. A seleção lê `GET estudio/consultas/fichas` em páginas de 30 documentos da conta e mostra as fontes dos últimos 100 resultados visíveis da página, sem enviar o conteúdo bruto ao navegador. Histórico completo, resultados e comprovantes abrem as telas do produto. Combinações e seleção em lote usam a carteira existente e seguem para a confirmação de Consultas sem nova cobrança no Estúdio.
 - [x] 20/12/2026 — Em Pessoas, cada ficha mostra nome e CPF ou razão social e CNPJ. Se a primeira origem registrada for uma busca por placa ou telefone, a prévia destaca esse identificador. Sem nome disponível, o documento aparece uma vez.
 
@@ -43,6 +45,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 20/12/2026 — Ajustados menu móvel, seleção de fichas, painéis e exemplos expansíveis do catálogo administrativo.
 
 - 20/12/2026 — Restaurado o desenho aprovado de Consultas, com prévias, filtros, combinações e revisão por ficha.
 - 20/12/2026 — A sincronização aproveita os nomes dos resultados locais e identifica titulares, proprietários e possuidores. A lista mantém a origem inicial mesmo ao filtrar as fichas.

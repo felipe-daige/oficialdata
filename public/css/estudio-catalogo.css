@@ -2114,6 +2114,8 @@ button.peek:hover,
   outline-offset: 1px;
 }
 #drawer .dfoot .primary:disabled {
+  color: var(--muted);
+  opacity: 1;
   font-weight: 500;
 }
 #drawer .sr {
@@ -2644,4 +2646,150 @@ button.peek:hover,
   .brand img {
     display: none;
   }
+}
+
+/* Exemplo da consulta separado do resultado da conta. */
+#drawer details.spec {
+  padding: 0;
+  background: var(--paper);
+  overflow: hidden;
+}
+.spec summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 650;
+  cursor: pointer;
+  background: var(--tint);
+}
+.spec summary::-webkit-details-marker { display: none; }
+.spec summary small {
+  display: block;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 450;
+}
+.spec summary:focus-visible { outline-offset: -4px; }
+.spec[open] summary > svg:last-child { transform: rotate(180deg); }
+#drawer .example { padding: 16px; }
+#drawer .example h3 { margin: 0 0 12px; }
+.example h4 { margin: 16px 0 4px; color: var(--accent); font-size: 14px; }
+.example dl { margin: 0; }
+.example dl > div {
+  display: grid;
+  grid-template-columns: minmax(88px, 33%) 1fr;
+  gap: 10px;
+  padding: 10px 0;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+.example dl > div + div { border-top: 1px solid var(--border); }
+.example dt { color: var(--muted); }
+.example dd { margin: 0; font-weight: 580; }
+#drawer .example p {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 10px 0 0;
+  background: var(--soft);
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.example p svg { flex: none; margin-top: 2px; }
+
+@media (max-width: 920px) {
+  #target {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 6px 0 10px;
+    background: var(--page);
+  }
+  #target .target {
+    margin: 0;
+    gap: 10px;
+    padding: 11px;
+    border-radius: 15px;
+    border-color: color-mix(in srgb, var(--accent) 32%, var(--border));
+    box-shadow: var(--shadow);
+  }
+  #target .sign {
+    display: grid;
+    place-items: center;
+    background: var(--tint);
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    flex: none;
+  }
+  #target .grow { min-width: 0; }
+  #target :is(b,small) {
+    display: block;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  #target b { font-size: 16px; }
+  #target small { margin-top: 2px; font-size: 14px; color: var(--muted); font-weight: 450; }
+  #target .openList {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    font-weight: 650;
+    color: var(--accent);
+    font-size: 14px;
+    flex: none;
+  }
+  #target .openList svg { width: 16px; }
+  #target .peek { bottom: 14px; }
+  #drawer .dtop .round { min-width: 44px; height: 44px; }
+  #drawer .pickTools {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--paper);
+    padding: 12px 0 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  #drawer[data-view="pick"] .dbody { padding-top: 0; scroll-padding-top: 132px; }
+  #drawer .pickTools .segment { margin: 10px 0 0; }
+  #drawer .pickTools .segment button { min-height: 42px; }
+  #drawer .pickTools + .caption { margin-block: 2px; }
+  #drawer .pickTools + .caption button { min-height: 44px; }
+  #drawer .field input { font-size: 16px; }
+  #drawer .check { width: 23px; height: 23px; flex: none; }
+}
+@media (max-width: 600px) {
+  #drawer {
+    margin: auto 0 0;
+    width: 100%;
+    height: 94dvh;
+    border-radius: 22px 22px 0 0;
+  }
+  #drawer .dtop { padding-block: 12px; }
+  #drawer .dfoot { padding: 12px var(--pad) max(12px, env(safe-area-inset-bottom)); }
+  #drawer .dtop h2 { line-height: 1.25; }
+  #drawer::backdrop { background: #05152b80; }
+  #drawer[data-view="pick"] .dtop .kicker { display: none; }
+  #drawer[data-view="pick"] .dtop h2 { font-size: clamp(16px, 5vw, 18px); }
+  #drawer[data-view="pick"] .dtop .sign { display: none; }
+  #drawer[data-view="pick"] .dtop .grow { text-align: center; }
+}
+@media (max-width: 600px) and (prefers-reduced-motion: no-preference) {
+  #drawer[open] { animation: subirPainel .24s cubic-bezier(.2,.8,.2,1); }
+  @keyframes subirPainel { from { transform: translateY(12%); opacity: .55; } }
+}
+@media (max-width: 920px) and (max-height: 540px) {
+  #drawer { height: 100dvh; border-radius: 0; }
+  #drawer .pickTools, #target { position: static; }
+  #drawer .dtop, #drawer .dfoot { padding-block: 6px; }
+}
+@media (max-width: 360px) {
+  #target .target { gap: 6px; padding-inline: 8px; }
+  #target .sign { display: none; }
 }
