@@ -168,6 +168,7 @@ test('a barra do Estúdio mantém o período do plano e omite cotas não contrat
 })->with([
     'consultas diárias e especiais mensais' => ['essencial', ['Livres', 'Consultas hoje', '10 de 10', 'Especiais no mês', '10 de 10'], 2],
     'consultas mensais e vagas para processos' => ['enterprise', ['Livres', 'Consultas no ciclo', '3.000 de 3.000', 'Vagas para processos', '100 de 100'], 2],
+    'localização diária e crédito mensal' => ['investigacao_ilimitado', ['Plano Investigação 50', 'Livres', 'Localizações hoje', '50 de 50', 'Crédito no ciclo', '60 de 60'], 2],
     'sem franquia' => ['free', ['Ver saldo e condições'], 0],
 ]);
 

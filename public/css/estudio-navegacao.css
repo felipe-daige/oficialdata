@@ -197,10 +197,9 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
 .studioPlanName {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 5px;
     color: white;
-    font-size: 15px;
-    font-weight: 600;
+    font-weight: 650;
     overflow-wrap: anywhere;
 }
 .studioPlanName::after {

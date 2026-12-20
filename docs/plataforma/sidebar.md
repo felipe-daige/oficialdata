@@ -307,7 +307,7 @@ Com trial ativo, há 538px disponíveis: as três visões também cabem sem rola
 
 ### Log de progresso
 
-- 20/12/2026 — Com três cotas do Comercial, o resumo passou de 204 para 115 px de altura em 1440 × 900 e de 182 para 108 px em 390 × 844. Conferidos onze cenários em seis tamanhos, nos temas claro e escuro.
+- 20/12/2026 — Com três cotas do Comercial, o resumo passou de 204 para 114 px de altura em 1440 × 900 e de 182 para 107 px em 390 × 844. Conferidos 14 cenários em seis tamanhos, nos temas claro e escuro. O título de 14 px mantém **Plano Investigação 50** em uma linha.
 
 - 20/12/2026 — O cabeçalho atualiza o plano ao iniciar uma consulta no painel ou na Clara. O Estúdio recarrega a cota da busca por nome sem perder a seleção.
 

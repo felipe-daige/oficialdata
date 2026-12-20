@@ -460,6 +460,13 @@ try {
             const plan = p.locator("#rail .studioPlan");
             assert.equal(await plan.getAttribute("href"), "/app/saldo");
             assert.equal(await plan.locator(".studioAvailable").innerText(), "Livres");
+            assert.ok(await plan.locator(".studioPlanName").evaluate((title) => {
+                const name = title.textContent;
+                title.textContent = "Plano Investigação 50";
+                const fits = title.clientHeight <= 22 && title.scrollWidth <= title.clientWidth;
+                title.textContent = name;
+                return fits;
+            }));
             assert.ok(await plan.evaluate((el) => {
                 const quotas = [...el.querySelectorAll(".studioQuota")];
                 const right = el.querySelector(".studioAvailable").getBoundingClientRect().right;
