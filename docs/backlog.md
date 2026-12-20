@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Documentos no Estúdio](produtos/arquivos/README.md#documentos-no-estúdio) abre sem ler o conteúdo de cada arquivo e ativa os cartões ao abrir o painel.
+
 - [x] 20/12/2026 — [Resumo do plano no Estúdio](plataforma/sidebar.md#navegação-do-estúdio) com uma linha por cota, período e saldo disponível em tons neutros.
 
 - [x] 20/12/2026 — [Estúdio no celular](produtos/investigacao/README.md#piloto-administrativo) com cadastro adaptado ao teclado, filtros legíveis e [navegação por toque](plataforma/sidebar.md#navegação-do-estúdio) em paisagem.

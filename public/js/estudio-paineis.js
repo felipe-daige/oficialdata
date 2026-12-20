@@ -1,7 +1,10 @@
 window.iniciarPainelEstudio = (icon) => {
     const $ = (s) => document.querySelector(s);
     const all = (s) => [...document.querySelectorAll(s)];
-    for (const el of all("[data-icon]")) el.innerHTML = icon(el.dataset.icon);
+    function icons(root) {
+        for (const el of root.querySelectorAll("[data-icon]")) el.innerHTML = icon(el.dataset.icon);
+    }
+    icons(document);
     for (const el of all("[data-close]")) {
         el.innerHTML = icon("cross");
         el.onclick = () => el.closest("dialog").close();
@@ -35,6 +38,11 @@ window.iniciarPainelEstudio = (icon) => {
             e.target.closest(".entry")?.querySelector("[data-open]");
         if (!trigger) return;
         const d = document.getElementById(trigger.dataset.open);
+        const files = d.querySelector("template[data-documentos]");
+        if (files) {
+            icons(files.content);
+            files.replaceWith(files.content);
+        }
         d.querySelectorAll(".file-card[open]").forEach(preview);
         d.showModal();
         d.scrollTop = 0;

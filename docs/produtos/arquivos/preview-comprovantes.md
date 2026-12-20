@@ -1,13 +1,13 @@
 ---
 status: concluido
-atualizado: 2026-08-21
+atualizado: 2026-12-20
 owner: OficialData
 tags: [produtos, arquivos, preview-comprovantes]
 ---
 
 # Preview de arquivos + rótulos descritivos de comprovantes
 
-**Status:** ✅ entregue. Reconferido em 2026-08-15: a rota `app/arquivos/{arquivo}/preview` está registrada e o comando `comprovantes:rotular-legado` está no `artisan list`. Só a validação manual no browser segue sem marcar.
+Em [Documentos no Estúdio](README.md#documentos-no-estúdio), os cartões ficam em `template` até a primeira abertura do painel. Só o cartão expandido ativa o iframe, também no celular, com link para outra aba. O comportamento de aba nativa descrito abaixo se aplica à central clássica.
 
 ## Contexto
 Comprovantes arquivados (`comprovantes/{user}/{Y}/{m}/{ulid}.{ext}`) listavam genérico
@@ -16,14 +16,14 @@ Rótulo agora vive no filename: `{rotulo}__{ulid}.{ext}` (fonte única: `Comprov
 
 ## Fases
 - [x] Rótulo no arquivamento (`arquivar($url, $userId, $rotulo)`) + sanitização (`__` reservado)
-- [x] Produtores: `ProcessarConsultaJob` (rotuloFonte), `SnapshotPersister` (rotuloDocumento), `ArquivarComprovantesCommand`
+- [x] Produtores: `ProcessarConsultaJob` (rotuloFonte), `ArquivarComprovantesCommand`
 - [x] Listagem `/app/arquivos` exibe rótulo (CNPJ formatado) + `nome_download` com extensão (fix 500 Symfony)
-- [x] Downloads das telas consulta/clearance usam rótulo
+- [x] Downloads das consultas usam rótulo
 - [x] Preview inline: rota `GET /app/arquivos/{id}/preview` — PDF/imagem inline, HTML com `CSP: sandbox`, XML/TXT/CSV como text/plain, XLS/XLSX/ZIP sem preview; modal DS onclick inline na listagem (route:cache feito)
-- [x] Backfill legado: `ComprovanteArquivador::renomearComRotulo` + comando `comprovantes:rotular-legado {--user=} {--dry-run}` (consulta_resultados + nfe/cte_consultas, atualiza JSONB)
+- [x] Backfill legado: `ComprovanteArquivador::renomearComRotulo` + comando `comprovantes:rotular-legado {--user=} {--dry-run}` (atualiza o JSONB de `consulta_resultados`)
 - [x] Rodado backfill prod `--user=1` (2026-07-13): dry-run 34 → 34 renomeados. 2 arquivos só-ULID órfãos (zero referência em resultado_dados/payload) mantidos com nome fallback.
-- [x] Link "origem" por comprovante (`historico_url` no listar): consulta CNPJ → `app.consulta.lote.show`; clearance via `consulta_lote_id` + `fluxo_origem` do lote (avulsa → `app.clearance.buscar.resultado?chave_acesso=...`, lote/legado-null → `app.clearance.notas.resultado`). Órfão sem referência = sem link. Desktop: ícone relógio nas ações; mobile: botão "Ver origem". Links `data-link` (rotas /app/*).
-- [x] CNPJ do titular por arquivo (`dono_documento`/`dono_nome` no listar): origem DB vence (participante/cliente da consulta; `emit_cnpj`/`emit_nome` do snapshot), fallback = parse do rótulo (14 dígitos = CNPJ; 44 = chave → CNPJ emitente pos. 7-20). Sub-linha sob o nome (substitui mime quando presente) + busca da listagem acha por CNPJ (com/sem máscara) e nome.
+- [x] Origem por lote e fonte em `app.consulta.lote.show`. Comprovantes órfãos ficam sem link.
+- [x] Titular da consulta ou do registro de certidão. Na ausência de documento, um CNPJ no rótulo pode identificar o titular.
 - [x] **Mobile: preview deixou de ser iframe (2026-08-21).** No celular o clique abre o arquivo em ABA NATIVA; o modal só existe em `(min-width: 640px) and (pointer: fine)`. Peça única `x-preview-arquivo` (`resources/views/components/preview-arquivo.blade.php`) substitui as duas cópias divergentes do modal (consulta + /app/arquivos).
 - [ ] Validação manual no browser (F5 em /app/arquivos: nomes novos, modal preview, baixar, link origem, CNPJ do titular)
 

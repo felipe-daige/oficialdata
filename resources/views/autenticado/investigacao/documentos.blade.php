@@ -117,6 +117,8 @@
                 @if($mesmoServico)
                     <h3 class="service-title">{{ $a['servicos'][0] }}</h3>
                 @endif
+                {{-- O navegador só ativa os cartões e suas ações quando o painel abre. --}}
+                <template data-documentos>
                 @foreach($itens as $item)
                     @php
                         $marca = $item['origem'] === 'comprovante' ? ($marcas[$item['fonte'] ?? ''] ?? null) : null;
@@ -209,6 +211,7 @@
                         </div>
                     </details>
                 @endforeach
+                </template>
             </dialog>
         @empty
             <div class="empty">
