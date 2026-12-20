@@ -13,6 +13,7 @@
     <title>Processos · Estúdio OficialData</title>
     <link rel="stylesheet" href="/css/estudio.css?v={{ filemtime(public_path('css/estudio.css')) }}">
     <link rel="stylesheet" href="/css/estudio-processos.css?v={{ filemtime(public_path('css/estudio-processos.css')) }}">
+    <link id="ajustesProcessos" rel="stylesheet" href="/css/estudio-processos-ajustes.css?v={{ filemtime(public_path('css/estudio-processos-ajustes.css')) }}">
     <script id="dados-estudio" type="application/json">{!! Illuminate\Support\Js::encode($dados) !!}</script>
     <script src="/js/estudio-processos.js?v={{ filemtime(public_path('js/estudio-processos.js')) }}" defer></script>
     <link rel="stylesheet" href="/css/estudio-navegacao.css?v={{ filemtime(public_path('css/estudio-navegacao.css')) }}">
@@ -32,7 +33,22 @@
             <noscript>Ative o JavaScript ou <a href="{{ route('app.processos.index') }}">abra a versão atual de Processos</a>.</noscript>
         </section>
     </main>
+    <div id="sectionState" role="status" hidden></div>
     <dialog id="modal" aria-labelledby="modalTitle"></dialog>
     <div id="toast" role="status" hidden></div>
+    <template id="recursos-processos">
+        <link data-section="caixa" rel="stylesheet" href="/css/estudio-processos-caixa.css?v={{ filemtime(public_path('css/estudio-processos-caixa.css')) }}">
+        <span data-section="caixa" data-src="/js/estudio-processos-caixa.js?v={{ filemtime(public_path('js/estudio-processos-caixa.js')) }}"></span>
+        <link data-section="carteira" rel="stylesheet" href="/css/estudio-processos-carteira.css?v={{ filemtime(public_path('css/estudio-processos-carteira.css')) }}">
+        <span data-section="carteira" data-src="/js/estudio-processos-carteira.js?v={{ filemtime(public_path('js/estudio-processos-carteira.js')) }}"></span>
+        <link data-section="busca" rel="stylesheet" href="/css/estudio-processos-busca.css?v={{ filemtime(public_path('css/estudio-processos-busca.css')) }}">
+        <link data-section="fontes" rel="stylesheet" href="/css/estudio-processos-fontes.css?v={{ filemtime(public_path('css/estudio-processos-fontes.css')) }}">
+        <link data-section="detalhes" rel="stylesheet" href="/css/estudio-processos-detalhes.css?v={{ filemtime(public_path('css/estudio-processos-detalhes.css')) }}">
+        <span data-section="detalhes" data-src="/js/estudio-processos-detalhes.js?v={{ filemtime(public_path('js/estudio-processos-detalhes.js')) }}"></span>
+        <link data-section="quadro" rel="stylesheet" href="/css/estudio-processos-quadro.css?v={{ filemtime(public_path('css/estudio-processos-quadro.css')) }}">
+        <span data-section="quadro" data-src="/js/estudio-processos-quadro.js?v={{ filemtime(public_path('js/estudio-processos-quadro.js')) }}"></span>
+        <link data-section="agenda" rel="stylesheet" href="/css/estudio-processos-agenda.css?v={{ filemtime(public_path('css/estudio-processos-agenda.css')) }}">
+        <span data-section="agenda" data-src="/js/estudio-processos-agenda.js?v={{ filemtime(public_path('js/estudio-processos-agenda.js')) }}"></span>
+    </template>
 </body>
 </html>

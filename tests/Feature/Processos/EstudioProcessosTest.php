@@ -54,10 +54,11 @@ it('entrega a carteira sem expor credenciais, processos invisíveis ou atos fora
 
     $res = $this->get(ESTUDIO_PROCESSOS)->assertOk()->assertSee('estudio-processos.js')
         ->assertDontSee('segredo-eproc')->assertDontSee('segredo-extras')->assertDontSee('restrito')->assertDontSee('sigiloso');
-    $dados = $res->viewData('dados');
+    expect($res->viewData('dados')['feed']['items'])->toBeEmpty();
+    $dados = $this->postJson(ESTUDIO_PROCESSOS.'/carteira')->assertOk()
+        ->assertDontSee('segredo-eproc')->assertDontSee('segredo-extras')->assertDontSee('restrito')->assertDontSee('sigiloso')->json();
     expect($dados['cases'])->toHaveCount(1)
-        ->and($dados['latest']->first()['title'])->toBe('Ato inicial')
-        ->and($dados['feed']['items'])->toBeEmpty();
+        ->and($dados['latest'][0]['title'])->toBe('Ato inicial');
     $this->getJson(ESTUDIO_PROCESSOS.'/atos?processo='.$outro->id)->assertNotFound();
     $this->getJson(ESTUDIO_PROCESSOS.'/atos?processo='.$this->processo->id.'&ato=m:'.$ato->id)->assertNotFound();
     $this->putJson(ESTUDIO_PROCESSOS.'/'.$this->processo->id.'/marcas', ['ato' => 'm:'.$ato->id, 'lido' => true])->assertNotFound();
@@ -70,7 +71,7 @@ it('entrega só as marcas locais dos tribunais da carteira, com miniatura e reco
     Processo::create(['user_id' => $this->admin->id, 'numero_cnj' => '42345678920268990001', 'tribunal' => '8.99']);
     Processo::create(['user_id' => User::factory()->create()->id, 'numero_cnj' => '52345678920268190001', 'tribunal' => '8.19']);
 
-    $logos = $this->get(ESTUDIO_PROCESSOS)->assertOk()->viewData('dados')['courtLogos'];
+    $logos = $this->postJson(ESTUDIO_PROCESSOS.'/carteira')->assertOk()->json('courtLogos');
 
     expect($logos)->toHaveCount(2)
         ->and($logos['TJSP']['logo'])->toBe('/images/orgaos/tjsp.png')
@@ -94,9 +95,9 @@ it('inclui os demais nomes dos dois polos no quadro sem expor procuradores nem a
         'vara' => '2ª Vara Cível da Comarca de Campinas', 'foro' => 'Comarca de Campinas',
     ]);
 
-    $res = $this->get(ESTUDIO_PROCESSOS)->assertOk()
+    $res = $this->postJson(ESTUDIO_PROCESSOS.'/carteira')->assertOk()
         ->assertDontSee('Advogada reservada')->assertDontSee('Nome reservado')->assertDontSee('Terceiro reservado');
-    $caso = $res->viewData('dados')['cases']->first();
+    $caso = $res->json('cases.0');
     expect($caso['hub'])->toBe('Ana de Souza')
         ->and($caso['parties']['ativo'])->toBe(['Ana de Souza', 'Luís Ferreira'])
         ->and($caso['parties']['passivo'])->toBe(['Vale Sul LTDA', 'Banco Azul S.A.'])
@@ -112,9 +113,9 @@ it('inclui os demais nomes dos dois polos no quadro sem expor procuradores nem a
 it('mantém o CNJ como chave do quadro quando não há partes identificadas', function () {
     $this->processo->update(['polos' => ['autor' => 'Advogado: Apenas representante', 'testemunha' => 'Outra pessoa']]);
 
-    $res = $this->get(ESTUDIO_PROCESSOS)->assertOk()
+    $res = $this->postJson(ESTUDIO_PROCESSOS.'/carteira')->assertOk()
         ->assertDontSee('Apenas representante')->assertDontSee('Outra pessoa');
-    $caso = $res->viewData('dados')['cases']->first();
+    $caso = $res->json('cases.0');
     expect($caso['hub'])->toBe($caso['cnj'])
         ->and($caso['parties'])->toBe(['ativo' => [], 'passivo' => []]);
     Http::assertNothingSent();
@@ -137,13 +138,13 @@ it('une DJEN e tribunal, deduplica a publicação por CNJ e mantém as duas OABs
         'data_disponibilizacao' => today(), 'texto' => 'Publicação de outra conta']);
 
     $res = $this->get(ESTUDIO_PROCESSOS)->assertOk()->assertDontSee('Trecho final do DJEN')->assertDontSee('Inteiro teor do ato')->assertDontSee('Publicação de outra conta');
-    $dados = $res->viewData('dados');
+    $dados = $this->postJson(ESTUDIO_PROCESSOS.'/carteira')->assertOk()->json();
     expect($dados['cases'])->toHaveCount(1)
         ->and($dados['cases'][0]['origins'])->toHaveCount(2)
         ->and(array_column($dados['sources'], 'states'))->toBe([['SP'], ['MG']])
         ->and($dados['cases'][0]['unread'])->toBe(2)
         ->and($dados['cases'][0]['court'])->toBe('TJSP')
-        ->and($dados['feed']['items']->pluck('source')->all())->toBe(['DJEN', 'TJSP']);
+        ->and($res->viewData('dados')['feed']['items']->pluck('source')->all())->toBe(['DJEN', 'TJSP']);
 
     $url = ESTUDIO_PROCESSOS.'/atos?processo='.$p->id;
     $this->getJson($url.'&ato=d:1234')->assertOk()->assertJsonPath('summary', strip_tags($texto));
@@ -199,11 +200,13 @@ it('persiste anotações e compromissos sem alterar o início de prazo informado
     $this->putJson($url.'/marcas', ['favorito' => true])->assertNoContent();
     $this->putJson($url.'/marcas', ['responsavel_id' => $this->admin->id])->assertNoContent();
     $this->patchJson($url.'/compromissos/'.$id, ['data' => today()->addDays(3)->toDateString(), 'concluido' => true])->assertNoContent();
-    $dados = $this->get(ESTUDIO_PROCESSOS)->assertOk()->assertDontSee($texto, false)->viewData('dados');
+    $this->get(ESTUDIO_PROCESSOS)->assertOk()->assertDontSee($texto, false)->assertDontSee('Conferir documento');
+    $dados = $this->getJson($url.'/detalhes')->assertOk()->assertJsonMissingPath('tasks.1.details')->json();
+    $this->getJson($url.'/compromissos/'.$id)->assertOk()->assertJsonPath('details', 'Conferir documento');
     expect($dados['cases'][0]['star'])->toBeTrue()
         ->and($dados['tasks'])->toHaveCount(2)
-        ->and($dados['tasks'][0])->toMatchArray(['done' => true, 'ref' => $ref, 'date' => today()->addDays(3)->toDateString(), 'time' => '14:35'])
-        ->and($dados['tasks'][1])->toMatchArray(['auto' => true, 'title' => 'Prazo começa a correr', 'date' => today()->addDay()->toDateString()])
+        ->and($dados['tasks'][1])->toMatchArray(['done' => true, 'ref' => $ref, 'date' => today()->addDays(3)->toDateString(), 'time' => '14:35'])
+        ->and($dados['tasks'][0])->toMatchArray(['auto' => true, 'title' => 'Prazo começa a correr', 'date' => today()->addDay()->toDateString()])
         ->and($dados['notes'][0])->toMatchArray(['text' => $texto, 'pinned' => true, 'ref' => $ref])
         ->and($ato->fresh()->prazo_inicio_em->isTomorrow())->toBeTrue();
     $this->postJson($url.'/anotacoes', ['id' => $nota, 'texto' => 'Revisada', 'fixada' => false])->assertOk();
@@ -237,6 +240,33 @@ it('encaminha a parte para o formulário de cotação sem consultar fontes ou co
     Http::assertNothingSent();
 });
 
+it('identifica o cliente do quadro sem enviar o documento nem classificar outro polo ou homônimo', function () {
+    $clientes = [
+        ['Horizonte da Serra', 'PJ', '12ABC34501DE35'], ['Sofia Teixeira', 'PF', '00000023648'],
+        ['Nome Ambíguo', 'PJ', '11222333000181'], ['Nome Ambíguo', 'PF', '52998224725'],
+    ];
+    foreach ($clientes as $i => [$nome, $tipo, $doc]) {
+        $cliente = App\Models\Cliente::create([
+            'user_id' => $this->admin->id, 'tipo_pessoa' => $tipo,
+            'nome' => $nome, 'razao_social' => $nome, 'documento' => $doc,
+        ]);
+        Processo::create([
+            'user_id' => $this->admin->id, 'cliente_id' => $cliente->id,
+            'numero_cnj' => sprintf('%07d8920268260001', $i + 5),
+            'polos' => ['autor' => $nome, 'reu' => 'Renata Monteiro'],
+        ]);
+    }
+    $resposta = $this->postJson(ESTUDIO_PROCESSOS.'/quadro', ['seletor' => true, 'grupo' => 'Horizonte da Serra'])->assertOk();
+    foreach (array_column($clientes, 2) as $doc) {
+        $resposta->assertDontSee($doc);
+    }
+    $tipos = collect($resposta->json('groups'))->pluck('personType', 'name')->all();
+    expect($tipos)->toMatchArray(['Horizonte da Serra' => 'PJ', 'Sofia Teixeira' => 'PF', 'Nome Ambíguo' => null, 'Renata Monteiro' => null]);
+    $this->postJson(ESTUDIO_PROCESSOS.'/quadro', ['centro' => 'Nome Ambíguo'])
+        ->assertOk()->assertJsonPath('total', 2)->assertJsonPath('groups.0.personType', null);
+    Http::assertNothingSent();
+});
+
 it('identifica as origens em conjunto sem atribuir processo de outro grau à vigilância', function () {
     $cliente = App\Models\Cliente::create([
         'user_id' => $this->admin->id, 'tipo_pessoa' => 'PJ',
@@ -247,15 +277,15 @@ it('identifica as origens em conjunto sem atribuir processo de outro grau à vig
     $oab = OabMonitorada::create(['user_id' => $this->admin->id, 'uf' => 'SP', 'numero' => '98765', 'estados' => ['SP', 'MS']]);
     $oab->vincular($p->id, 'tribunal');
     foreach ([1, 2] as $grau) {
-        App\Models\VigilanciaParte::create([
+        $vigilancias[$grau] = App\Models\VigilanciaParte::create([
             'user_id' => $this->admin->id, 'cliente_id' => $cliente->id, 'tribunal' => '8.26',
             'grau' => $grau, 'status' => 'ativa',
         ]);
     }
 
-    $dados = $this->get(ESTUDIO_PROCESSOS)->assertOk()->viewData('dados');
-    expect($dados['cases'][0]['origins'])->toBe([0, 1, 'Nome'])
-        ->and($dados['cases'][0]['linked'])->toBe([1])
+    $dados = $this->postJson(ESTUDIO_PROCESSOS.'/carteira')->assertOk()->json();
+    expect($dados['cases'][0]['origins'])->toBe([$oab->id, -$vigilancias[1]->id, 'Nome'])
+        ->and($dados['cases'][0]['linked'])->toBe([-$vigilancias[1]->id])
         ->and($dados['sources'][0]['type'])->toBe('OAB')
         ->and($dados['sources'][0]['states'])->toBe(['SP', 'MS'])
         ->and($dados['sources'][0]['coverage'])->toBe('DJEN · SP, MS')
@@ -275,10 +305,13 @@ it('pagina a caixa e mostra a pendência na visão geral mesmo quando a primeira
     }
     DB::table('processo_movimentacoes')->insert($linhas);
     $dados = $this->get(ESTUDIO_PROCESSOS)->assertOk()->viewData('dados');
-    expect($dados['feed']['more'])->toBeTrue()
-        ->and($dados['feed']['items'])->toHaveCount(100)
-        ->and($dados['unread']->first()['title'])->toBe('Ato 100')
-        ->and($dados['cases'][0]['unread'])->toBe(1);
+    expect($dados['feed']['items'])->toHaveCount(1)
+        ->and($dados['feed']['items']->first()['title'])->toBe('Ato 100')
+        ->and($dados['feed']['unread'])->toBe(1);
+    $this->getJson(ESTUDIO_PROCESSOS.'/atos?contexto=1')->assertOk()->assertJsonCount(100, 'items')
+        ->assertJsonPath('more', true)->assertJsonPath('cases.0.unread', 1)->assertJsonCount(0, 'latest');
+    $this->postJson(ESTUDIO_PROCESSOS.'/atos', ['q' => 'Ato 0', 'contexto' => true])->assertOk()
+        ->assertJsonCount(1, 'items')->assertJsonPath('items.0.read', true)->assertJsonPath('cases.0.unread', 1);
     $this->getJson(ESTUDIO_PROCESSOS.'/atos?pagina=2')->assertOk()->assertJsonCount(1, 'items')
         ->assertJsonPath('pages', 2)->assertJsonPath('items.0.title', 'Ato 100')->assertJsonPath('more', false);
     $this->getJson(ESTUDIO_PROCESSOS.'/atos?pagina=0')->assertUnprocessable();
@@ -320,9 +353,174 @@ it('grava a origem verificada pelo documento separada da vigilância por associa
         'execucao_id' => $execucao, 'processo_documento_id' => $doc, 'grau' => 1,
         'acervo' => 'tjsp', 'linha_de_base' => false, 'evento' => 'novo', 'evidencia' => '[]', 'detectada_em' => now(),
     ]);
-    $dados = $this->get(ESTUDIO_PROCESSOS)->assertOk()->viewData('dados');
-    expect($dados['cases'][0]['origins'])->toBe([0])
+    $dados = $this->postJson(ESTUDIO_PROCESSOS.'/carteira')->assertOk()->json();
+    expect($dados['cases'][0]['origins'])->toBe([-$v->id])
         ->and($dados['cases'][0]['linked'])->toBe([])
         ->and($dados['sources'][0]['type'])->toBe('CPF')
         ->and($dados['sources'][0]['docSuffix'])->toBe('247-25');
+    $this->getJson(ESTUDIO_PROCESSOS.'/fontes?tipo=people')->assertOk()->assertJsonPath('counts.active', 1)
+        ->assertJsonPath('groups.people', 1)->assertJsonPath('sources.0.key', -$v->id)
+        ->assertJsonPath('sources.0.docSuffix', '247-25')->assertDontSee($cliente->documento);
+    $this->getJson(ESTUDIO_PROCESSOS.'/filtros')->assertOk()->assertDontSee($cliente->documento);
+    $this->postJson(ESTUDIO_PROCESSOS.'/carteira', ['tipoBusca' => 'CPF ou CNPJ', 'q' => $cliente->documento])
+        ->assertOk()->assertJsonPath('total', 1)->assertDontSee($cliente->documento);
+});
+
+it('não carrega a carteira, notas ou conteúdo dos compromissos na visão geral', function () {
+    $agora = now('America/Sao_Paulo')->setTime(10, 0);
+    $this->travelTo($agora);
+    foreach (range(1, 48) as $i) {
+        $p = Processo::create(['user_id' => $this->admin->id, 'numero_cnj' => sprintf('%07d8920268260001', $i),
+            'polos' => ['autor' => "Parte $i", 'reu' => 'Outra'], 'monitorado' => true]);
+        $p->movimentacoes()->create(['data' => today(), 'texto' => "Despacho $i\nResumo reservado", 'teor' => 'Corpo reservado',
+            'hash' => "hash-$i", 'detectada_em' => now()]);
+        DB::table('processo_estudio_anotacoes')->insert(['processo_id' => $p->id, 'texto' => "Nota privada $i"]);
+        DB::table('processo_estudio_compromissos')->insert([
+            'processo_id' => $p->id, 'titulo' => "Audiência $i", 'tipo' => 'audiencia', 'data' => $agora->toDateString(),
+            'hora' => '10:30', 'observacoes' => 'Observações privadas',
+        ]);
+    }
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $inicio = $this->get(ESTUDIO_PROCESSOS)->assertOk()
+        ->assertDontSee('Nota privada')->assertDontSee('privadas')->assertDontSee('Corpo reservado')->assertDontSee('Resumo reservado');
+    $sql = collect(DB::getQueryLog())->pluck('query');
+    DB::disableQueryLog();
+    $d = $inicio->viewData('dados');
+    expect($d['total'])->toBe(49)
+        ->and($d['feed']['items'])->toHaveCount(5)
+        ->and($d['feed']['unread'])->toBe(48)
+        ->and($d['agenda']['total'])->toBe(48)
+        ->and($d['agenda']['tasks'])->toHaveCount(8)
+        ->and(count($d['cases']))->toBeLessThanOrEqual(14)
+        ->and($sql->implode(' '))->not->toContain('processo_estudio_anotacoes', 'processo_pasta_itens')
+        ->and($sql->count())->toBeLessThan(45)
+        ->and(strlen($inicio->getContent()))->toBeLessThan(35000);
+
+    $this->getJson(ESTUDIO_PROCESSOS.'/resumo')->assertOk()->assertJsonPath('total', 49);
+    $dia = $this->getJson(ESTUDIO_PROCESSOS.'/agenda?modo=month&pagina=3&tamanho=5')->assertOk()->json();
+    expect($dia['dayTasks'])->toHaveCount(5)
+        ->and($dia['days'][$agora->toDateString()])->toMatchArray(['total' => 48, 'open' => 48])
+        ->and($dia['pages'])->toBe(10);
+    $this->getJson(ESTUDIO_PROCESSOS.'/agenda?modo=list&tipo=1&pagina=2&tamanho=25')
+        ->assertOk()->assertJsonCount(23, 'tasks')->assertJsonPath('total', 48);
+    $this->getJson(ESTUDIO_PROCESSOS.'/agenda?modo=week&situacao=done')->assertOk()->assertJsonCount(0, 'tasks');
+    $this->getJson(ESTUDIO_PROCESSOS.'/agenda?modo=week&responsavel='.$this->admin->id)
+        ->assertOk()->assertJsonCount(48, 'weekTasks');
+    Http::assertNothingSent();
+});
+
+it('ordena, pesquisa, seleciona e move processos fora da página corrente com totais globais', function () {
+    $id = $this->admin->id;
+    $pasta = ProcessoPasta::create(['user_id' => $id, 'nome' => 'Contratos antigos']);
+    $outra = ProcessoPasta::create(['user_id' => $id, 'nome' => 'Revisão']);
+    $p = $this->processo;
+    $p->update(['ultima_vez_visto_em' => now()->subYear(), 'classe' => 'Inventário', 'tribunal' => '8.26']);
+    $p->pastas()->attach($pasta);
+    $this->putJson(ESTUDIO_PROCESSOS.'/'.$p->id.'/marcas', ['favorito' => true])->assertNoContent();
+    $oab = OabMonitorada::create(['user_id' => $id, 'uf' => 'SP', 'numero' => '12345', 'status' => 'ativa']);
+    $oab->vincular($p->id, 'djen');
+    $p->movimentacoes()->create(['data' => today()->subYear(), 'texto' => 'Juntada antiga', 'hash' => 'a', 'historica' => true]);
+    $p->movimentacoes()->create(['data' => today()->addDay(), 'texto' => 'Oculto pela cobertura',
+        'tier' => 'RELEVANTE', 'hash' => 'bloqueado', 'detectada_em' => now()]);
+    foreach (range(1, 32) as $i) {
+        $outro = Processo::create(['user_id' => $id, 'numero_cnj' => sprintf('%07d8920268260001', $i),
+            'ultima_vez_visto_em' => now()->subDays($i), 'monitorado' => true, 'polos' => ['autor' => 'Pessoa da carteira', 'reu' => "Réu $i"]]);
+        $outro->movimentacoes()->create(['data' => today(), 'texto' => "Despacho $i", 'hash' => "m-$i", 'detectada_em' => now()]);
+    }
+    $url = ESTUDIO_PROCESSOS.'/carteira';
+    $primeira = $this->postJson($url, ['tamanho' => 10])->assertOk()->assertJsonCount(10, 'cases')
+        ->assertJsonPath('total', 33)->assertJsonPath('portfolio.total', 33)->assertJsonPath('portfolio.tracked', 32)
+        ->assertJsonPath('portfolio.loose', 32)->assertJsonPath('folders.0.total', 1)->json();
+    $ultima = $this->postJson($url, ['tamanho' => 10, 'pagina' => 4, 'meta' => false])->assertOk()
+        ->assertJsonCount(3, 'cases')->assertJsonPath('cases.2.key', $p->id)->assertJsonMissingPath('folders')->json();
+    expect(collect($primeira['cases'])->pluck('key'))->not->toContain($p->id);
+    $this->postJson($url, ['pasta' => '0', 'meta' => false])->assertOk()->assertJsonPath('total', 32);
+    $this->postJson($url, ['pasta' => $pasta->id])->assertOk()->assertJsonPath('latest.0.title', 'Juntada antiga')
+        ->assertDontSee('Oculto pela cobertura');
+    foreach ([
+        ['q' => 'inventario'], ['q' => 'Contratos antigos'], ['pasta' => $pasta->id], ['favoritos' => true],
+        ['origin' => (string) $oab->id], ['origem' => 'OAB'], ['tipoBusca' => 'OAB', 'q' => 'SP12345'],
+        ['tipoBusca' => 'CNJ', 'q' => $p->numero_cnj], ['tipoBusca' => 'Parte', 'q' => 'cliente de teste'],
+    ] as $busca) {
+        $this->postJson($url, $busca + ['meta' => false])->assertOk()->assertJsonPath('total', 1)->assertJsonPath('cases.0.key', $p->id);
+    }
+    expect($this->getJson(ESTUDIO_PROCESSOS.'/filtros')->assertOk()->json('origin'))->toContain((string) $oab->id);
+    $this->getJson(ESTUDIO_PROCESSOS.'/fontes')->assertOk()->assertJsonPath('sources.0.total', 1);
+    $this->postJson(ESTUDIO_PROCESSOS.'/mover', ['processos' => [$primeira['cases'][0]['key'], $ultima['cases'][2]['key']], 'para' => $outra->id])
+        ->assertNoContent();
+    $this->postJson($url, ['pasta' => $outra->id, 'ordem' => 'client'])->assertOk()->assertJsonPath('total', 2)
+        ->assertJsonPath('portfolio.loose', 31)->assertJsonPath('folders.0.total', 0)->assertJsonPath('folders.1.total', 2);
+    $this->postJson($url, ['fora' => $outra->id, 'seletor' => true])->assertOk()->assertJsonPath('total', 31);
+
+    $quadro = ESTUDIO_PROCESSOS.'/quadro';
+    $this->postJson($quadro, ['centro' => 'Pessoa da carteira'])->assertOk()->assertJsonCount(6, 'cases')
+        ->assertJsonPath('total', 32)->assertJsonPath('pages', 6);
+    $this->postJson($quadro, ['processo' => $outro->id])->assertOk()->assertJsonPath('page', 6)
+        ->assertJsonPath('cases.1.key', $outro->id);
+    $this->postJson($quadro, ['processo' => (string) $outro->id])->assertOk()
+        ->assertJsonPath('page', 6)->assertJsonPath('cases.1.key', $outro->id);
+    $this->postJson($quadro, ['seletor' => true, 'q' => 'reu 31'])->assertOk()->assertJsonPath('groupTotal', 1)
+        ->assertJsonCount(1, 'cases');
+    $this->postJson($quadro, ['seletor' => true, 'grupos' => 2])->assertOk()->assertJsonPath('groupPages', 2);
+    Http::assertNothingSent();
+});
+
+it('encontra atos e anotações além da primeira página e protege os detalhes de outra conta', function () {
+    $this->travelTo(today()->setTime(12, 0));
+    $p = $this->processo;
+    $p->update(['monitorado' => true, 'extras' => ['audiencias' => [
+        ['data' => today()->addDay()->format('d/m/Y'), 'audiencia' => 'Conciliação', 'situacao' => 'Marcada'],
+        ['data' => today()->addDay()->format('d/m/Y'), 'audiencia' => 'Descartada', 'situacao' => 'Cancelada'],
+    ]]]);
+    $outro = Processo::create(['user_id' => User::factory()->create()->id, 'numero_cnj' => '22345678920268260001',
+        'polos' => ['autor' => 'Nome de outra conta'], 'monitorado' => true]);
+    $outro->movimentacoes()->create(['data' => today(), 'texto' => 'Despacho externo', 'hash' => 'fora', 'detectada_em' => now()]);
+    foreach (range(0, 102) as $i) {
+        $linhas[] = ['processo_id' => $p->id, 'data' => today()->subDays($i),
+            'texto' => $i === 102 ? '<b>Revisão</b> integral' : 'Aviso', 'hash' => "a-$i", 'detectada_em' => now()];
+    }
+    DB::table('processo_movimentacoes')->insert($linhas);
+    $ref = 'm:'.$p->movimentacoes()->where('hash', 'a-102')->value('id');
+    foreach (range(1, 22) as $i) {
+        DB::table('processo_estudio_anotacoes')->insert(['processo_id' => $p->id, 'ato' => $i === 1 ? $ref : null,
+            'texto' => "Anotação $i", 'created_at' => now(), 'updated_at' => now()]);
+    }
+    $url = ESTUDIO_PROCESSOS.'/atos';
+    $this->postJson($url, ['q' => 'revisao integral', 'contexto' => true])->assertOk()
+        ->assertJsonPath('items.0.ref', $ref)->assertJsonCount(1, 'cases')->assertJsonPath('total', 1);
+    $this->postJson($url, ['q' => 'externo'])->assertOk()->assertJsonCount(0, 'items');
+    $this->postJson($url, ['channel' => 'Tribunais', 'range' => 'Últimos 7 dias'])->assertOk()
+        ->assertJsonPath('total', 7);
+    $this->postJson($url, ['processo' => $p->id, 'antigos' => true])->assertOk()->assertJsonPath('items.0.ref', $ref);
+    foreach ([['filtro' => 'notas'], ['q' => 'anotacao 1']] as $filtro) {
+        $this->postJson($url, $filtro + ['processo' => $p->id, 'contexto' => true])->assertOk()
+            ->assertJsonPath('items.0.ref', $ref)->assertJsonPath('notes.0.text', 'Anotação 1');
+    }
+    $base = ESTUDIO_PROCESSOS.'/'.$p->id;
+    $recente = 'm:'.$p->movimentacoes()->where('hash', 'a-101')->value('id');
+    $this->getJson($base.'/detalhes?ato='.$recente)->assertOk()->assertJsonPath('event.ref', $recente)
+        ->assertJsonPath('previous.ref', $ref)->assertJsonCount(0, 'notes');
+    $this->getJson($base.'/detalhes?ato='.$ref)->assertOk()->assertJsonPath('previous', null)
+        ->assertJsonPath('notes.0.text', 'Anotação 1');
+    $this->getJson($base.'/detalhes?notas=2')->assertOk()->assertJsonPath('noteTotal', 22)
+        ->assertJsonCount(2, 'notes')->assertJsonPath('tasks.0.id', 'audiencia-'.$p->id.'-0')
+        ->assertJsonPath('tasks.0.title', 'Audiência de Conciliação')->assertJsonPath('taskTotal', 1);
+    $this->getJson($base.'/compromissos/audiencia-'.$p->id.'-0')->assertOk()->assertJsonPath('details', 'Marcada');
+
+    $this->postJson(ESTUDIO_PROCESSOS.'/quadro', ['processo' => $outro->id])->assertNotFound();
+    $this->postJson(ESTUDIO_PROCESSOS.'/quadro', ['seletor' => true, 'q' => 'outra conta'])->assertJsonPath('groupTotal', 0);
+    $this->getJson(ESTUDIO_PROCESSOS.'/'.$outro->id.'/detalhes')->assertNotFound();
+    $this->getJson(ESTUDIO_PROCESSOS.'/'.$outro->id.'/compromissos/1')->assertNotFound();
+    $this->getJson($base.'/compromissos/audiencia-'.$outro->id.'-0')->assertNotFound();
+    $this->postJson(ESTUDIO_PROCESSOS.'/carteira', ['pagina' => 0])->assertUnprocessable();
+    $this->getJson(ESTUDIO_PROCESSOS.'/agenda?tamanho=101')->assertUnprocessable();
+    $this->actingAs(User::factory()->create());
+    foreach (['/resumo', '/fontes', '/filtros', '/agenda', '/'.$p->id.'/detalhes', '/'.$p->id.'/compromissos/1'] as $caminho) {
+        $this->getJson(ESTUDIO_PROCESSOS.$caminho)->assertForbidden();
+    }
+    foreach (['/atos', '/carteira', '/quadro'] as $caminho) {
+        $this->postJson(ESTUDIO_PROCESSOS.$caminho)->assertForbidden();
+    }
+    Http::assertNothingSent();
 });

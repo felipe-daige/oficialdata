@@ -767,7 +767,18 @@ Route::middleware([
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)
         ->controller(\App\Http\Controllers\Dashboard\EstudioProcessosController::class)->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::get('resumo', 'resumo')->name('resumo');
+            Route::get('filtros', 'filtros')->name('filtros');
+            Route::get('fontes', 'fontes')->name('fontes');
+            Route::get('agenda', 'agenda')->name('agenda');
+            // A busca por nome ou documento viaja no corpo, fora da URL.
+            Route::post('carteira', 'carteira')->name('carteira');
+            Route::post('quadro', 'quadro')->name('quadro');
             Route::get('atos', 'atos')->name('atos');
+            Route::post('atos', 'atos')->name('atos.filtrar');
+            Route::get('{processo}/detalhes', 'detalhes')->whereNumber('processo')->name('detalhes');
+            Route::get('{processo}/compromissos/{id}', 'compromisso')
+                ->whereNumber('processo')->where('id', '[0-9]+|prazo-[0-9]+|audiencia-[0-9]+-[0-9]+')->name('compromisso');
             Route::post('busca', 'busca')->name('busca');
             Route::post('pastas', 'pasta')->name('pastas');
             Route::delete('pastas/{id}', 'excluirPasta')->whereNumber('id')->name('pastas.excluir');

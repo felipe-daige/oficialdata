@@ -59,7 +59,7 @@ A Visão geral mostra a agenda, a próxima providência e até cinco atos para l
 
 A carteira mantém os vínculos de `processo_pasta_itens`. Mover a partir de uma pasta solta só esse vínculo. Em Todos, quem está em uma pasta troca de pasta e quem já está em várias recebe mais uma. Avulsos remove os vínculos das pastas da conta. Excluir uma pasta preserva processos, prazos e monitoramentos. A ficha de origens distingue OAB, descoberta por vigilância, vigilância vinculada à parte no mesmo tribunal e grau, correspondência por nome e identificação por documento ou CNJ. As tabelas da descoberta são opcionais.
 
-A caixa unifica as publicações do DJEN e movimentações visíveis do tribunal. Publicações repetidas em duas OABs têm uma entrada por processo e ID nacional. A trilha também exibe o histórico e os atos internos. A leitura explícita prevalece sobre a visita ao processo e não altera o envio de avisos. `AtosEstudio` aplica a mesma trava comercial de `LinhaDoTempoProcesso` ao resumo, ao detalhe e à associação de um ato com uma nota ou compromisso. A página de atos tem cem itens. O texto integral é carregado quando aberto. Busca e filtros de texto na caixa e na trilha atuam sobre a página exibida. O seletor acessa as demais páginas. A ficha atual continua disponível para os demais serviços e marcos do processo.
+A caixa unifica as publicações do DJEN e movimentações visíveis do tribunal. Publicações repetidas em duas OABs têm uma entrada por processo e ID nacional. A trilha também exibe o histórico e os atos internos. A leitura explícita prevalece sobre a visita ao processo e não altera o envio de avisos. `AtosEstudio` aplica a mesma trava comercial de `LinhaDoTempoProcesso` ao resumo, ao detalhe e à associação de um ato com uma nota ou compromisso. A página de atos tem cem itens. O texto integral é carregado quando aberto. Busca e filtros da caixa e da trilha atuam antes da paginação, sobre todas as prévias visíveis. A trilha também pesquisa o texto das anotações vinculadas. A ficha atual continua disponível para os demais serviços e marcos do processo.
 
 A agenda separa as datas de `AgendaPrazos` dos compromissos manuais. O início de prazo e a audiência informados pelo tribunal são de leitura. A equipe pode criar compromissos, remarcar por arraste com confirmação, concluir e desfazer. Datas e horas manuais usam São Paulo e ficam no Estúdio. A agenda externa `.ics` e o cálculo dos prazos oficiais não mudaram.
 
@@ -2067,6 +2067,7 @@ Teste da conta u583 (19/10): 11 de 24 processos terminaram em "o tribunal não r
 
 ## Log de progresso
 
+- 2026-12-20 — A abertura do Estúdio traz só o recorte da Visão geral. Carteira, agenda, fontes, caixa, trilha e quadro têm leituras por ID e por página. A seleção de processos e as contagens atravessam as páginas.
 - 2026-12-20 — Marcas e ícones de origem no Estúdio de Processos. Cobertura de imagens ausentes, isolamento entre contas, temas claro e escuro e telas de celular e computador.
 - 2026-12-20 — Estúdio de Processos integrado à carteira, DJEN, agenda e quadro no piloto administrativo. Delta validado na base isolada.
 

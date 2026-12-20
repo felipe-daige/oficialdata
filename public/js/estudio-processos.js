@@ -110,7 +110,7 @@ const tracked = (c) => c.state === "on";
 const status = (c) =>
     ({ on: "Monitorado", paused: "Pausado", saved: "Na carteira", new: "Fora da carteira" })[c.state];
 const partyName = (s) =>
-    !s.name || s.name === "-" || (s.doc && norm(s.name) === norm(s.doc)) ? "Nome não informado" : tituloEstudio(s.name);
+    !s.name || s.name === "-" || s.name === "Nome não informado" ? "Nome não informado" : tituloEstudio(s.name);
 const partyDetail = (s) => {
     if (s.type === "Nome") return "Busca por Nome";
     return s.docSuffix ? `${s.type} final ${s.docSuffix}` : s.type;
@@ -126,85 +126,109 @@ const originIcon = (type) =>
     ({ OAB: "certificate", CPF: "pessoa", CNPJ: "empresa", Nome: "busca", CNJ: "hash" })[type] || "link";
 const oabsOf = (c) => c.origins.filter((k) => src[k]?.type === "OAB");
 
-// IDs numéricos na tela são posições locais. Só chaves persistidas atravessam a API.
+// Cada processo e cada origem conserva sua chave persistida ao trocar de página.
 const payload = JSON.parse($("#dados-estudio").textContent);
 $("#dados-estudio").remove();
 const TODAY = payload.today;
-const src = payload.sources,
-    directories = payload.folders,
-    people = payload.team.map((p) => tituloEstudio(p.name));
-const ownerOf = (id) =>
-    Math.max(
-        0,
-        payload.team.findIndex((p) => p.id === id),
-    );
 // Filtros e grupos comparam o cadastro original, mesmo quando duas grafias têm a mesma apresentação.
 const clientLabel = (value) => value === "Sem cliente vinculado" ? value : tituloEstudio(value);
-const cases = payload.cases.map((c, id) => ({
-    ...c, id, lawyer: ownerOf(c.owner),
-    caption: tituloEstudio(c.name),
-}));
-const indices = new Map(cases.map((c) => [c.key, c.id]));
-const records = [],
-    byCase = new Map(),
-    byRef = new Map();
+const cases = Object.create(null);
+const src = Object.create(null);
+const directories = [];
+const people = payload.team.map((p) => tituloEstudio(p.name));
+const ownerOf = (id) => Math.max(0, payload.team.findIndex((p) => p.id === id));
+const records = [], byCase = new Map(), byRef = new Map(), lastByCase = new Map();
+const notes = [], tasks = [], autoIds = new Map();
 const compareTime = (a, b) =>
     ((a?.date || "") + (a?.time || "")).localeCompare((b?.date || "") + (b?.time || ""));
 const trail = (ci) => byCase.get(ci) || [];
-const latest = (c) => trail(c.id)[0];
+const latest = (c) => lastByCase.get(c.id) || trail(c.id)[0];
 const inFeed = (e) => !!e?.feed;
-const incoming = () => records.filter(inFeed).sort((a, b) => compareTime(b, a));
-const unread = () => incoming().filter((e) => !e.read);
-const unreadCount = () => cases.reduce((n, c) => n + c.unread, 0);
+const unreadCount = () => payload.feed.unread;
 const categories = ["Prazo", "Audiência", "Reunião", "Tarefa"];
-const openTasks = () => tasks.filter((t) => !t.done && (!t.auto || t.date >= TODAY)).sort(compareTime);
-const forCase = (ci) => openTasks().filter((t) => t.ci === ci);
 const idFor = (key, ref) => byRef.get(key + "/" + ref) ?? null;
+const refOf = (event) => records[event]?.ref ?? null;
+const endpoint = "/app/processos/studio";
+const pathOf = (ci, kind) => "/" + ci + "/" + kind;
+const processUrl = (ci) => "/app/processos/" + ci;
+let sectionData = {}, overview = payload.agenda, currentAgenda, portfolioMeta = null, filterData = null;
+const details = new Map();
 function acceptRows(rows, full = false) {
     const changed = new Set();
     for (const row of rows) {
-        const ci = indices.get(row.process);
-        if (ci == null) continue;
-        const prev = idFor(row.process, row.ref);
+        const ci = row.process;
+        if (!cases[ci]) continue;
+        const prev = idFor(ci, row.ref);
         if (prev != null) {
-            if (full) Object.assign(records[prev], { summary: row.summary, body: row.body, full: true });
+            const e = records[prev];
+            if (e.full && !full) Object.assign(e, { read: row.read, star: row.star });
+            else Object.assign(e, row, { full });
             continue;
         }
         const id = records.length;
-        const record = { ...row, id, ci, full, time: "" };
+        const record = { summary: "", body: "", ...row, id, ci, full, time: "" };
         records.push(record);
-        byRef.set(row.process + "/" + row.ref, id);
+        byRef.set(ci + "/" + row.ref, id);
         if (!byCase.has(ci)) byCase.set(ci, []);
         byCase.get(ci).push(record);
         changed.add(ci);
     }
     for (const ci of changed) trail(ci).sort((a, b) => compareTime(b, a));
 }
-acceptRows(payload.feed.items);
-acceptRows(payload.latest);
-acceptRows(payload.unread);
-function linked(list) {
-    return list
-        .filter((t) => indices.has(t.process))
-        .map((t) => {
-            const ci = indices.get(t.process);
-            return {
-                ...t,
-                ci,
-                event: idFor(t.process, t.ref),
-                owner: t.owner ? ownerOf(t.owner) : cases[ci].lawyer,
-            };
-        });
+// Os UIDs dos prazos e das audiências não se confundem com IDs de compromissos editáveis.
+function taskId(uid) {
+    if (typeof uid === "number") return uid;
+    if (!autoIds.has(uid)) autoIds.set(uid, -1 - autoIds.size);
+    return autoIds.get(uid);
 }
-const notes = linked(payload.notes),
-    tasks = linked(payload.tasks);
-function resolveLinks() {
-    for (const t of [...tasks, ...notes]) if (t.ref) t.event = idFor(cases[t.ci].key, t.ref);
+function mergeLinked(items, target) {
+    const ids = new Map(target.map((t) => [t.id, t]));
+    for (const t of items || []) {
+        if (!cases[t.process]) continue;
+        const id = t.auto ? taskId(t.id) : t.id;
+        const next = {
+            ...t, id, uid: t.id, ci: t.process, event: idFor(t.process, t.ref),
+            owner: t.owner ? ownerOf(t.owner) : cases[t.process].lawyer,
+        };
+        if (ids.has(id)) Object.assign(ids.get(id), next);
+        else target.push(next);
+    }
 }
-const refOf = (event) => records[event]?.ref ?? null;
-const endpoint = "/app/processos/studio";
-const pathOf = (ci, kind) => "/" + cases[ci].key + "/" + kind;
-const processUrl = (ci) => "/app/processos/" + cases[ci].key;
+function accept(data) {
+    if (!data) return;
+    if (data.folders) directories.splice(0, directories.length, ...data.folders);
+    Object.assign(payload.courtLogos ??= {}, data.courtLogos);
+    if (data.portfolio) {
+        portfolioMeta = { ...data.portfolio, types: data.types };
+        payload.total = portfolioMeta.total;
+    }
+    for (const s of data.sources || []) src[s.key] = s;
+    for (const c of data.cases || []) {
+        const row = (cases[c.key] ??= { id: c.key, origins: [], folders: [], linked: [] });
+        Object.assign(row, c, { lawyer: ownerOf(c.owner), caption: tituloEstudio(c.name) });
+    }
+    if (data.items) acceptRows(data.items);
+    if (data.feed) {
+        Object.assign(payload, { feed: data.feed, highlight: data.highlight, total: data.total });
+        acceptRows(data.feed.items);
+        overview = data.agenda;
+        mergeLinked(overview.tasks, tasks);
+    }
+    if (data.latest) {
+        acceptRows(data.latest);
+        for (const row of data.latest) lastByCase.set(row.process, records[idFor(row.process, row.ref)]);
+    }
+    mergeLinked(data.notes, notes);
+    mergeLinked(data.tasks, tasks);
+    for (const t of [...tasks, ...notes]) if (t.ref && t.event == null) t.event = idFor(t.ci, t.ref);
+}
+accept(payload);
+const taskRows = (ids) => {
+    const index = new Map(tasks.map((t) => [t.id, t]));
+    return (ids || []).map((id) => index.get(taskId(id))).filter(Boolean);
+};
+const processTasks = (ci) => taskRows(details.get(ci)?.tasks?.map((t) => t.id));
+const forCase = (ci) => processTasks(ci).filter((t) => !t.done).sort(compareTime);
 function invalid(input, message) {
     input.setCustomValidity(message);
     input.reportValidity();
@@ -228,43 +252,80 @@ function showError(message) {
         toastTimer = setTimeout(hideToast, 6500);
     }
 }
-const pending = new Set();
+const pending = new Set(), reads = new Map(), recentPages = new Map();
+let revision = 0, generation = 0, renewOverview = false;
+function invalidate() {
+    revision++;
+    recentPages.clear();
+    filterData = portfolioMeta = null;
+    renewOverview = true;
+}
+async function send(path, data, method) {
+    const response = await fetch(path.startsWith("/app/") ? path : endpoint + path, {
+        method,
+        credentials: "same-origin",
+        redirect: "error",
+        cache: "no-store",
+        headers: {
+            Accept: "application/json",
+            "X-Requested-With": "XMLHttpRequest",
+            "Content-Type": "application/json",
+            "X-CSRF-TOKEN": $("meta[name=csrf-token]").content,
+        },
+        body: data ? JSON.stringify(data) : undefined,
+    });
+    if (response.status === 204) return {};
+    const json = await response.json().catch(() => null);
+    if (!response.ok || !json) {
+        throw Error(
+            response.status === 419 || response.status === 401
+                ? "Sua sessão expirou. Entre novamente para continuar."
+                : response.status === 404
+                  ? "Este registro não está mais disponível. Atualize a página."
+                  : json?.erro || (response.status === 422
+                    ? Object.values(json?.errors || {})[0]?.[0] || "Confira os dados informados."
+                    : "Não foi possível concluir a operação. Tente novamente."),
+        );
+    }
+    return json;
+}
+const errorText = (error) => error instanceof TypeError
+    ? "Falha ao conectar. Confira sua conexão e tente novamente." : error.message;
+// Somente leituras de tela podem ser reaproveitadas. Uma escrita sempre passa
+// pelo servidor e invalida as páginas anteriores, inclusive respostas em trânsito.
+function read(path, params = null, reuse = true) {
+    const version = revision;
+    // A primeira resposta da carteira inclui também totais e pastas.
+    const fields = params && Object.keys(params).filter((k) => k !== "meta").sort();
+    const key = version + ":" + path + JSON.stringify(params, fields);
+    const prior = recentPages.get(key);
+    if (reuse && prior?.until > Date.now()) return Promise.resolve(prior.value);
+    if (!reads.has(key)) {
+        reads.set(key, send(path, params, params ? "POST" : "GET").then((value) => {
+            if (version === revision && reuse) {
+                recentPages.set(key, { value, until: Date.now() + 20000 });
+                if (recentPages.size > 12) recentPages.delete(recentPages.keys().next().value);
+            }
+            return value;
+        }).finally(() => reads.delete(key)));
+    }
+    return reads.get(key);
+}
 async function api(path, data = null, method = data ? "POST" : "GET") {
     const key = method + path;
-    if (method !== "GET" && pending.has(key)) return null;
-    pending.add(key);
+    const writing = method !== "GET";
+    if (writing && pending.has(key)) return null;
+    if (writing) pending.add(key);
+    const current = view;
     try {
-        const response = await fetch(path.startsWith("/app/") ? path : endpoint + path, {
-            method,
-            credentials: "same-origin",
-            redirect: "error",
-            cache: "no-store",
-            headers: {
-                Accept: "application/json",
-                "X-Requested-With": "XMLHttpRequest",
-                "Content-Type": "application/json",
-                "X-CSRF-TOKEN": $("meta[name=csrf-token]").content,
-            },
-            body: data ? JSON.stringify(data) : undefined,
-        });
-        if (response.status === 204) return {};
-        const json = await response.json();
-        if (!response.ok) {
-            showError(
-                response.status === 419 || response.status === 401
-                    ? "Sua sessão expirou. Entre novamente para continuar."
-                    : response.status === 404
-                      ? "Este registro não está mais disponível. Atualize a página."
-                      : json.erro ||
-                        (response.status === 422
-                            ? Object.values(json.errors || {})[0]?.[0] || "Confira os dados informados."
-                            : "Não foi possível concluir a operação. Tente novamente."),
-            );
-            return null;
+        const result = writing ? await send(path, data, method) : await read(path, null, false);
+        if (writing) {
+            invalidate();
+            if (current !== view) refresh();
         }
-        return json;
-    } catch {
-        showError("Falha ao conectar. Confira sua conexão e tente novamente.");
+        return current === view ? result : null;
+    } catch (error) {
+        if (current === view) showError(errorText(error));
         return null;
     } finally {
         pending.delete(key);
@@ -273,90 +334,109 @@ async function api(path, data = null, method = data ? "POST" : "GET") {
 async function flag(ci, fields) {
     return api(pathOf(ci, "marcas"), fields, "PUT");
 }
-const readers = new Map();
 async function readFull(id) {
     const e = records[id];
     if (!e || e.full) return e;
-    if (!readers.has(id)) {
-        readers.set(
-            id,
-            api("/atos?" + new URLSearchParams({ processo: cases[e.ci].key, ato: e.ref })).then((row) => {
-                if (row) acceptRows([row], true);
-                readers.delete(id);
-                return row ? e : null;
-            }),
-        );
-    }
-    return readers.get(id);
+    const turn = generation;
+    const row = await api("/atos?" + new URLSearchParams({ processo: e.ci, ato: e.ref }));
+    if (!row || turn !== generation) return null;
+    acceptRows([row], true);
+    return e;
 }
 function textOf(e) {
     const summary = e.title === e.summary ? "" : e.summary;
     return `${summary ? `<p class="pre">${esc(summary)}</p>` : ""}${e.body && e.body !== summary ? `<p class="pre">${esc(e.body)}</p>` : ""}`;
 }
-async function loadBody(id) {
-    const e = await readFull(id);
-    const el = $(`[data-body="${id}"]`);
-    if (el) el.innerHTML = e ? textOf(e) : btn("Tentar novamente", `loadBody(${id})`, "textBtn");
-}
-// Os registros ficam em cache para notas e atalhos. Cada lista exibe só os IDs da página pedida.
-function eventPage(data, page) {
-    return { page, pages: data.pages || 1, ids: new Set(data.items.map(row => idFor(row.process, row.ref))) };
-}
-const pageState = new Map([["all", eventPage(payload.feed, 1)]]);
-function keyFor(ci) {
-    return ci == null ? view.by || "all" : "case" + ci;
-}
-function pageEvents(rows, ci = null) {
-    const state = pageState.get(keyFor(ci));
-    if (!state?.ids) return rows;
-    const active = ci == null ? view.id : view.event;
-    return rows.filter(e => state.ids.has(e.id) || e.id === active);
+
+const pageState = new Map();
+function pageEvents(ci = null) {
+    const state = pageState.get(ci);
+    if (!state) return [];
+    const events = state.ids.map((id) => records[id]).filter(Boolean);
+    const active = ci === null ? view.id : view.event;
+    if (active != null && !state.ids.includes(active) && records[active] &&
+        (ci === null ? view.reading : records[active].ci === ci)) events.unshift(records[active]);
+    return events;
 }
 function eventControls(ci = null) {
-    const state = pageState.get(keyFor(ci));
-    if (state?.error) return btn("Tentar novamente", `loadEvents(${ci},${state.error})`, "textBtn");
+    const state = pageState.get(ci);
     if (!state || state.pages <= 1) return "";
     return `<div class="end" data-events="${ci ?? ""}">${paginacaoEstudio(state.page, state.pages)}</div>`;
 }
-async function loadEvents(ci = null, page = 1) {
-    const key = keyFor(ci), state = pageState.get(key) || {};
-    if (state.busy) return;
-    state.busy = true;
-    pageState.set(key, state);
-    const params = new URLSearchParams({ pagina: page });
-    if (ci != null) params.set("processo", cases[ci].key);
-    else params.set("filtro", { star: "favoritos", unread: "pendentes" }[key] || "todas");
-    const data = await api("/atos?" + params);
-    state.busy = false;
-    if (!data) {
-        state.error = page;
-        if (key === keyFor(ci) && !modal.open) refresh();
-        return;
-    }
-    if (data.pages && page > data.pages) return loadEvents(ci, data.pages);
-    acceptRows(data.items);
-    pageState.set(key, eventPage(data, page));
-    resolveLinks();
-    if (modal.open) return;
-    if (
-        (view.key === "case" && view.id === ci) ||
-        (view.key === "board" && view.picked === ci) ||
-        (view.key === "inbox" && ci == null && key === keyFor(null))
-    ) {
-        if (state.ids) {
-            if (ci == null) view.id = null;
-            else view.event = null;
+function prepareEvents(data, ci, number) {
+    accept(data);
+    const ids = data.items.map((row) => idFor(row.process, row.ref));
+    pageState.set(ci, { page: number, pages: data.pages, total: data.total, ids });
+}
+function eventParams(ci, page) {
+    const params = { pagina: page, contexto: true };
+    if (ci != null) {
+        params.processo = ci;
+        if (view.key === "case" && (view.tab || "trail") === "trail") {
+            if (view.historyQuery) params.q = view.historyQuery;
+            if (view.older) params.antigos = true;
+            if (view.trailFilter === "star") params.filtro = "favoritos";
+            if (view.trailFilter === "notes") params.filtro = "notas";
+            if (view.trailFilter === "DJEN") params.channel = "DJEN";
+            if (view.trailFilter === "court") params.channel = "Tribunais";
         }
-        refresh(!!state.ids);
+    } else {
+        Object.assign(params, view.filter);
+        params.filtro = { star: "favoritos", unread: "pendentes" }[view.by] || "todas";
+        if (view.query) params.q = view.query;
+    }
+    return params;
+}
+function loadEvents(ci = null, page = 1) {
+    view.pageEvents = page;
+    view.pageEventNotes = 1;
+    if (ci == null) view.id = null;
+    else view.event = null;
+    refresh(true);
+}
+function detailPath(ci) {
+    // A prévia lateral continua mostrando a primeira anotação e o próximo compromisso.
+    const tab = view.key === "board" ? view.drawerTab : view.tab;
+    const notas = tab === "notes" ? view.pageNotes || 1 : 1;
+    const tarefas = tab === "dates" ? view.pageTasks || 1 : 1;
+    return "/" + ci + "/detalhes?" + new URLSearchParams({ notas, tarefas });
+}
+let eventRequest = 0;
+async function contextForEvent(id) {
+    const token = ++eventRequest;
+    const e = records[id];
+    if (!e) return;
+    const turn = generation;
+    const target = $(".readerBody .eventExtras");
+    if (!target) return;
+    const path = "/" + e.ci + "/detalhes?" + new URLSearchParams({ ato: e.ref, notas: view.pageEventNotes || 1 });
+    target.setAttribute("aria-busy", "true");
+    try {
+        const data = await read(path);
+        if (!target.isConnected || turn !== generation || token !== eventRequest) return;
+        if (adjustPage("pageEventNotes", data.notePages)) return contextForEvent(id);
+        acceptRows([data.event], true);
+        accept(data);
+        target.closest(".readerBody").querySelector("[data-body]").innerHTML = textOf(e);
+        if (data.previous) {
+            acceptRows([data.previous]);
+            const previous = data.previous, link = $("#previousEvent");
+            link.hidden = false;
+            link.className = "metaRow";
+            link.innerHTML = `<span>Ato anterior</span>${btn(short(previous.date) + " · " + esc(previous.title),
+                `readDoc(${idFor(previous.process, previous.ref)})`, "textBtn")}`;
+        }
+        target.innerHTML = eventExtras(e, data);
+    } catch (error) {
+        if (target.isConnected && turn === generation && token === eventRequest)
+            target.innerHTML = retryBlock(error, "contextForEvent(" + id + ")");
+    } finally {
+        if (token === eventRequest) target.removeAttribute("aria-busy");
     }
 }
 function loadSelection() {
-    const ci = view.key === "case" ? view.id : view.key === "board" ? view.picked : null;
-    if (ci != null && !pageState.has(keyFor(ci))) loadEvents(ci);
-    if (view.key === "inbox") {
-        if (!pageState.has(keyFor(null))) loadEvents();
-        if (view.id != null && (!smallScreen.matches || view.reading)) loadBody(view.id);
-    }
+    if (view.key !== "inbox" || view.id == null || (smallScreen.matches && !view.reading)) return;
+    contextForEvent(view.id);
 }
 
 // Navegação, filtros e componentes comuns
@@ -508,7 +588,7 @@ const tabs = ["home", "inbox", "portfolio", "schedule", "board"];
 let view = { key: "home", id: 0 },
     historyId = 0;
 const breadcrumbs = new Map();
-const viewLabel = (r) => (r.key === "case" ? cases[r.id].caption : pages[r.key]);
+const viewLabel = (r) => (r.key === "case" ? cases[r.id]?.caption || pages.case : pages[r.key]);
 function savePosition() {
     view.scroll = main.scrollTop;
     view.splits = {};
@@ -576,20 +656,230 @@ function updateBar() {
     markOverflow();
     document.title = viewLabel(view) + " · OficialData";
 }
-function paint() {
+// Arquivos clássicos conservam os comandos dos botões e são avaliados uma única vez.
+const resources = new Map();
+const sectionsByFile = {
+    detalhes: ["case", "board", "inbox", "portfolio"],
+    carteira: ["portfolio", "search", "sources", "inbox"],
+    caixa: ["inbox"],
+    agenda: ["schedule"],
+    fontes: ["sources", "search"],
+    busca: ["search"],
+    quadro: ["board"],
+};
+function loadResources(screen) {
+    const template = $("#recursos-processos").content;
+    const requests = [];
+    for (const node of template.querySelectorAll("[data-section]")) {
+        if (!sectionsByFile[node.dataset.section]?.includes(screen)) continue;
+        const url = node.dataset.src || node.href;
+        if (!resources.has(url)) {
+            const request = new Promise((resolve, reject) => {
+                const asset = node.dataset.src ? document.createElement("script") : node.cloneNode();
+                asset.onload = resolve;
+                asset.onerror = () => {
+                    asset.remove();
+                    resources.delete(url);
+                    reject(Error("Não foi possível abrir esta seção."));
+                };
+                if (node.dataset.src) asset.src = url;
+                document.head.insertBefore(asset, $("#ajustesProcessos"));
+            });
+            resources.set(url, request);
+        }
+        requests.push(resources.get(url));
+    }
+    return Promise.all(requests);
+}
+const retryBlock = (error, action) =>
+    `<div class="inset errorBox" role="alert"><span>${esc(errorText(error))}</span> ${btn("Tentar novamente", action, "textBtn")}</div>`;
+const capacities = { pageCases: 8, pageHome: 4, pageAgenda: 5, pageList: 7 };
+function paging(key, initial = 20) {
+    const pagina = (view[key] || 0) + 1;
+    return { pagina, tamanho: pagina === 1 ? Math.max(initial, capacities[key]) : capacities[key] };
+}
+function agendaPath(mode) {
+    const slot = mode === "resumo" ? "pageHome" : mode === "list" ? "pageList" : "pageAgenda";
+    const params = new URLSearchParams({ dia: view.day || TODAY, modo: mode, ...paging(slot, mode === "resumo" ? 8 : 20) });
+    if (mode === "week") params.set("semana", view.pageWeek || 1);
+    if (view.kind !== "" && view.kind != null) params.set("tipo", view.kind);
+    if (view.owner !== "" && view.owner != null) params.set("responsavel", payload.team[view.owner].id);
+    if (view.finished && view.finished !== "all") params.set("situacao", view.finished);
+    return "/agenda?" + params;
+}
+const cleanFilters = (fields) => Object.fromEntries(
+    Object.entries(fields).filter(([, v]) => v !== null && v !== undefined && v !== ""),
+);
+function requestSection() {
+    switch (view.key) {
+        case "home": {
+            const initial = (!view.day || view.day === TODAY) && !view.pageHome && capacities.pageHome <= 8;
+            return Promise.all([
+                renewOverview ? read("/resumo") : null,
+                initial ? null : read(agendaPath("resumo")),
+            ]).then(([home, agenda]) => ({ home, agenda }));
+        }
+        case "portfolio":
+            return read("/carteira", cleanFilters({
+                ...paging("pageCases"), ...view.filter, q: view.query, ordem: view.sort || "latest", pasta: view.folder ?? -1,
+                favoritos: !!view.fav, origem: view.sourceKind, meta: !portfolioMeta,
+            }));
+        case "search":
+            return view.submitted ? read("/carteira", cleanFilters({
+                tipoBusca: view.type, q: view.q, court: view.court, pagina: view.pageSearch || 1,
+            })) : {};
+        case "schedule":
+            return read(agendaPath(view.layout || "month"));
+        case "sources":
+            return read("/fontes?" + new URLSearchParams({ tipo: view.type || "oab", pagina: view.pageSources || 1 }));
+        case "inbox": {
+            const chosen = view.reading ? records[view.id] : null, turn = generation;
+            return read("/atos", eventParams(null, view.pageEvents || 1)).then(async (data) => {
+                if (!chosen || turn !== generation || cases[chosen.ci]?.unit ||
+                    data.cases.some((c) => c.key === chosen.ci)) return data;
+                // Uma pendência do Início pode ficar depois da primeira página da caixa.
+                return { ...data, activeCase: await read(detailPath(chosen.ci)) };
+            });
+        }
+        case "case":
+            return readContext(view.id);
+        case "board":
+            return read("/quadro", cleanFilters({
+                centro: view.hub, processo: view.anchor, pagina: view.graphPage || 1,
+            }));
+    }
+}
+function adjustPage(slot, last) {
+    if (!last || !(view[slot] > last)) return false;
+    view[slot] = last;
+    return true;
+}
+async function readContext(ci) {
+    const turn = generation;
+    const [detail, events] = await Promise.all([
+        read(detailPath(ci)), read("/atos", eventParams(ci, view.pageEvents || 1)),
+    ]);
+    if (turn === generation && (view.key === "case" || view.picked === ci) &&
+        (adjustPage("pageNotes", detail.notePages) || adjustPage("pageTasks", detail.taskPages) ||
+            adjustPage("pageEvents", events.pages))) return readContext(ci);
+    return { detail, events };
+}
+function updateContext(ci, data) {
+    accept(data.detail);
+    prepareEvents(data.events, ci, view.pageEvents || 1);
+    details.set(ci, data.detail);
+}
+function acceptSection(data) {
+    sectionData = data;
+    switch (view.key) {
+        case "home":
+            if (data.home) {
+                accept(data.home);
+                payload.agenda = data.home.agenda;
+                renewOverview = false;
+            }
+            overview = data.agenda || payload.agenda;
+            accept(overview);
+            break;
+        case "case":
+            updateContext(view.id, data);
+            break;
+        case "inbox":
+            accept(data.activeCase);
+            prepareEvents(data, null, view.pageEvents || 1);
+            break;
+        case "schedule":
+            currentAgenda = data;
+            accept(data);
+            break;
+        case "board":
+            accept(data);
+            view.hub = data.hub;
+            view.graphPage = data.page;
+            if (view.pickFirst) view.picked = data.cases[0]?.key;
+            view.pickFirst = false;
+            break;
+        default:
+            accept(data);
+    }
+}
+let searchDelay;
+function filterSoon() {
+    clearTimeout(searchDelay);
+    generation++;
+    const current = view;
+    searchDelay = setTimeout(() => {
+        if (view === current) refresh(true);
+    }, 240);
+}
+async function paint() {
+    clearTimeout(searchDelay);
+    const turn = ++generation, version = revision;
     closePop();
     railOpen(false);
-    hideToast();
+    const status = $("#sectionState");
+    status.hidden = true;
+    // A primeira visão geral já foi recebida e incorporada por accept(payload).
+    // Monte a navegação uma só vez, junto com o conteúdo disponível.
+    const initial = !main.dataset.screen && view.key === "home";
+    const switching = main.dataset.screen !== view.key;
+    if (switching && !initial) {
+        hideToast();
+        updateBar();
+        main.inert = true;
+    }
+    const timer = setTimeout(() => {
+        if (turn !== generation) return;
+        main.setAttribute("aria-busy", "true");
+        status.textContent = "Carregando…";
+        status.hidden = false;
+    }, 140);
+    try {
+        if (!initial) {
+            const [, data] = await Promise.all([loadResources(view.key), requestSection()]);
+            if (turn !== generation) return;
+            if (version !== revision) return paint();
+            acceptSection(data);
+            if (view.key === "schedule" && view.layout === "week" && adjustPage("pageWeek", data.weekPages)) return paint();
+            const slot = { portfolio: "pageCases", search: "pageSearch", sources: "pageSources", inbox: "pageEvents" }[view.key];
+            const zero = slot === "pageCases";
+            if (slot && data.pages && (view[slot] || 0) + Number(zero) > data.pages) {
+                view[slot] = data.pages - Number(zero);
+                return paint();
+            }
+        }
+        const focus = switching ? null : document.activeElement?.dataset?.focus;
+        const prior = focus ? document.activeElement.selectionStart : null;
+        status.hidden = true;
+        main.inert = false;
+        main.dataset.screen = view.key;
+        renderSection();
+        if (focus) {
+            const target = main.querySelector(`[data-focus="${focus}"]`);
+            target?.focus({ preventScroll: true });
+            if (prior != null) target?.setSelectionRange(prior, prior);
+        }
+    } catch (error) {
+        if (turn !== generation) return;
+        if (error instanceof ReferenceError || error instanceof TypeError) console.error(error);
+        status.innerHTML = retryBlock(error, "paint()");
+        status.hidden = false;
+    } finally {
+        clearTimeout(timer);
+        if (turn === generation) main.removeAttribute("aria-busy");
+    }
+}
+function renderSection() {
     main.className = "screen screen-" + view.key;
     const html = {
-        home: homeView,
-        inbox: inboxView,
-        portfolio: portfolioView,
-        schedule: calendarView,
-        board: boardView,
-        search: searchView,
-        sources: sourcesView,
-        case: detailView,
+        home: () => homeView(),
+        inbox: () => inboxView(),
+        portfolio: () => portfolioView(),
+        schedule: () => calendarView(),
+        board: () => boardView(),
+        search: () => searchView(),
+        sources: () => sourcesView(),
+        case: () => detailView(),
     }[view.key]();
     main.innerHTML =
         view.key === "board" || view.key === "inbox" ? html : `<div class="workspaceContent">${html}</div>`;
@@ -617,15 +907,7 @@ function refresh(reset = false) {
         view.scroll = 0;
         view.splits = {};
     }
-    const f = document.activeElement,
-        focus = f?.dataset?.focus,
-        prior = focus ? f.selectionStart : null;
-    paint();
-    if (focus) {
-        const target = main.querySelector(`[data-focus="${focus}"]`);
-        target?.focus({ preventScroll: true });
-        if (prior != null) target?.setSelectionRange(prior, prior);
-    }
+    return paint();
 }
 function quickFind(key, placeholder, text, cmd) {
     return `<div class="qbox">${i("busca")}<input data-focus="${key}" type="search" autocomplete="off" aria-label="${esc(placeholder)}" placeholder="${esc(placeholder)}" value="${esc(text || "")}" oninput="${esc(cmd)}"></div>`;
@@ -634,7 +916,7 @@ function showCase(ci, tab = "trail", event = null) {
     visit("case", ci, { tab, event });
 }
 function showBoard(ci) {
-    visit("board", ci, { picked: ci, hub: cases[ci].hub, drawerTab: "trail" });
+    visit("board", ci, { anchor: ci, picked: ci, hub: cases[ci]?.hub, drawerTab: "trail" });
 }
 function openInbox(id = null, by = "all", filter = {}) {
     visit("inbox", id, { reading: id != null, by, filter });
@@ -649,88 +931,7 @@ function showDay(d = TODAY) {
 // Mutações são aplicadas à tela após confirmação do servidor.
 
 // Leitura, anotações, compromissos e organização da carteira
-async function setRead(id, value, quiet = false) {
-    const e = records[id];
-    if (!e || e.read === value) return true;
-    if (!(await flag(e.ci, { ato: e.ref, lido: value }))) return false;
-    if (e.feed) cases[e.ci].unread = Math.max(0, cases[e.ci].unread + (value ? -1 : 1));
-    e.read = value;
-    if (view.key === "inbox" && view.id === id && value && view.by === "unread") view.id = null;
-    refresh();
-    if (!quiet) toast(value ? "Marcada como lida" : "Marcada como não lida", `setRead(${id},${!value},true)`);
-    return true;
-}
-function markRead(id, flip = false) {
-    return setRead(id, flip ? !records[id].read : true);
-}
-async function starEvent(id) {
-    const e = records[id],
-        favorite = !e.star;
-    if (!(await flag(e.ci, { ato: e.ref, favorito: favorite }))) return;
-    e.star = favorite;
-    refresh();
-    toast(e.star ? "Movimentação adicionada aos destaques" : "Removida dos destaques");
-}
-async function starCase(ci) {
-    const favorite = !cases[ci].star;
-    if (!(await flag(ci, { favorito: favorite }))) return;
-    cases[ci].star = favorite;
-    refresh();
-    toast(favorite ? "Processo adicionado aos favoritos" : "Processo removido dos favoritos");
-}
-async function assignOwner(ci, owner) {
-    if (!(await flag(ci, { responsavel_id: payload.team[owner].id }))) return;
-    cases[ci].lawyer = owner;
-    refresh();
-    toast("Responsável atualizado");
-}
-async function updateNote(ci, event, id, text, pinned) {
-    const result = await api(pathOf(ci, "anotacoes"), { id, ato: refOf(event), texto: text, fixada: pinned });
-    if (!result) return;
-    const n = notes.find((n) => n.id === id);
-    if (n) Object.assign(n, { text, pinned, date: result.date });
-    else notes.push({ ci, event, id: result.id, text, pinned, date: result.date, ref: refOf(event) });
-    refresh();
-    toast("Anotação salva no processo");
-}
-function saveNote(f, ci, event, id) {
-    const text = f.text.value.trim();
-    if (!text) return invalid(f.text, "Escreva uma anotação.");
-    return updateNote(ci, event, id, text, f.pin.checked);
-}
-function pinNote(id) {
-    const n = notes.find((n) => n.id === id);
-    return updateNote(n.ci, n.event, id, n.text, !n.pinned);
-}
-async function removeNote(id) {
-    const index = notes.findIndex((n) => n.id === id);
-    if (index < 0 || !(await api(pathOf(notes[index].ci, "anotacoes/" + id), null, "DELETE"))) return;
-    notes.splice(index, 1);
-    refresh();
-    toast("Anotação excluída");
-}
-async function openLinked(ci, ref) {
-    const data = await api("/atos?" + new URLSearchParams({ processo: cases[ci].key, ato: ref }));
-    if (!data) return;
-    acceptRows([data], true);
-    resolveLinks();
-    return readDoc(idFor(cases[ci].key, ref));
-}
-async function readDoc(id) {
-    const e = await readFull(id);
-    if (!e) return;
-    const c = cases[e.ci];
-    if (!e.read && !(await setRead(id, true, true))) return;
-    pop(
-        e.source === "DJEN" ? "Publicação do DJEN" : "Documento do Processo",
-        `<article class="docSheet">
- <div class="centerIcon">${i("court")}</div><h3>${esc(c.unit)}</h3><small>${esc(c.court)} · ${esc(c.cnj)}</small>
- <hr><div class="stack gap8"><b>${esc(c.caption)}</b><small>${esc(c.type)} · ${fullDate(e.date)}</small></div>
- <h2>${esc(e.title)}</h2>${textOf(e)}<hr><small>${esc(e.source)} · Confira o ato na fonte oficial.</small></article>
- <div class="between">${btn("Anotar", `noteEditor(${c.id},${id})`, "secondary", "note")}${taskActions(c.id, id)}</div>`,
-        "modalWide",
-    );
-}
+
 async function completeTask(id, undo = false) {
     const t = taskBy(id);
     if (!t || t.auto) return;
@@ -779,6 +980,7 @@ async function saveTask(form, id, event) {
     if (view.key === "schedule")
         Object.assign(view, {
             day: values.date,
+            pageWeek: 1,
             kind: "",
             finished: "all",
             owner: "",
@@ -801,65 +1003,6 @@ function sourceTask(t) {
     );
 }
 
-const inFolder = (c, id) => id === -1 || (!id ? !c.folders.length : c.folders.includes(id));
-const folderNames = (c) => c.folders.map(folderTitle).join(", ") || "Avulsos";
-const folderFrom = () => (view.key === "portfolio" && view.folder > 0 ? view.folder : null);
-function folderMarker(c) {
-    const first = c.folders.includes(folderFrom()) ? folderFrom() : c.folders[0];
-    return `<button class="folderMarker" title="Mover ${esc(c.caption)} · ${esc(folderNames(c))}" onclick="moveDialog([${c.id}])">${fIcon(folderBy(first))}<span>${esc(folderTitle(first))}${c.folders.length > 1 ? " +" + (c.folders.length - 1) : ""}</span></button>`;
-}
-function movePayload(ids) {
-    return { processos: ids.map((id) => cases[id].key), de: folderFrom() };
-}
-function moved(ids, dest, from) {
-    ids.forEach((id) => {
-        const c = cases[id];
-        const keep = from ? c.folders.filter((k) => k !== from) : c.folders.length > 1 ? c.folders : [];
-        c.folders = dest ? unique([dest, ...keep]) : [];
-    });
-    view.selection = [];
-}
-async function saveFolder(form, id, ids) {
-    const name = form.folderName.value.trim();
-    if (!name || directories.some((f) => f.id !== id && f.name.toLowerCase() === name.toLowerCase()))
-        return invalid(form.folderName, name ? "Esta pasta já existe." : "Digite o nome da pasta.");
-    const move = movePayload(ids);
-    const data = await api("/pastas", { id: id || null, nome: name, cor: +form.tone.value, ...move });
-    if (!data) return;
-    if (id) Object.assign(folderBy(id), data);
-    else directories.push(data);
-    if (ids.length) moved(ids, data.id, move.de);
-    if (!id && view.key === "portfolio") selectFolder(data.id);
-    else refresh();
-    toast(id ? "Pasta atualizada" : "Pasta criada");
-}
-async function removeFolder(id) {
-    if (!(await api("/pastas/" + id, null, "DELETE"))) return;
-    for (const c of cases) c.folders = c.folders.filter((k) => k !== id);
-    directories.splice(
-        directories.findIndex((f) => f.id === id),
-        1,
-    );
-    selectFolder(0);
-    toast("Pasta excluída. Processos preservados.");
-}
-async function moveCases(ids, id, confirmed = false) {
-    if (!ids.length || (id && !folderBy(id))) return;
-    if (!id && !confirmed && ids.some((k) => cases[k].folders.length > 1)) {
-        pop(
-            "Mover para Avulsos?",
-            `<p>Esta ação remove os processos selecionados de todas as pastas. Acompanhamentos e anotações permanecem.</p><div class="end">${btn("Cancelar", "closePop()")}${btn("Mover para Avulsos", `moveCases([${ids}],0,true)`, "primary")}</div>`,
-        );
-        return;
-    }
-    const data = movePayload(ids);
-    if (data.de === id) data.de = null;
-    if (!(await api("/mover", { ...data, para: id || null }))) return;
-    moved(ids, id, data.de);
-    refresh();
-    toast("Destino · " + folderTitle(id));
-}
-
 // Formulários e detalhes compartilhados
 const kindIcon = ["flag", "processo", "users", "check"];
 const kindColor = ["orange", "purple", "blue", "teal"];
@@ -872,25 +1015,48 @@ function dayTask(t, { shortTitle = false, showDate = false, compact = false } = 
  <button class="taskName cat${t.kind}" onclick="taskCard(${t.id})"><b>${esc(t.title)}</b>${!shortTitle ? `<small>${esc(c.caption)}</small>` : `<small>${categories[t.kind]} · ${esc(people[t.owner])}</small>`}${overdue ? chip("Em atraso", "orange") : ""}</button>
  ${t.auto ? ib("info", "Data do tribunal", `taskCard(${t.id})`, "complete") : ib(t.done ? "dotcheck" : "check", t.done ? "Reabrir compromisso" : "Concluir compromisso", `completeTask(${t.id})`, "complete")}</div>`;
 }
-function taskCard(id) {
-    const t = taskBy(id),
-        c = cases[t.ci];
+async function openTaskEvent(id) {
+    const t = taskBy(id), turn = generation;
+    try {
+        const [, data] = await Promise.all([loadResources("case"), read(detailPath(t.ci))]);
+        if (turn !== generation || !modal.open) return;
+        accept(data);
+        if (t.event != null) readDoc(t.event);
+        else openLinked(t.ci, t.ref);
+    } catch (error) {
+        if (turn === generation) showError(errorText(error));
+    }
+}
+async function fullTask(id) {
+    const t = taskBy(id);
+    if (!t || Object.hasOwn(t, "details")) return t;
+    const turn = generation;
+    const data = await api(pathOf(t.ci, "compromissos/" + t.uid));
+    if (!data || turn !== generation) return null;
+    mergeLinked([data], tasks);
+    return taskBy(id);
+}
+async function taskCard(id) {
+    const t = await fullTask(id);
+    if (!t) return;
+    const c = cases[t.ci];
     if (t.auto) return sourceTask(t);
     pop(
         categories[t.kind],
         `<div class="stack gap8">${chip(t.done ? "Concluído" : relative(t.date) + " · " + t.time, kindColor[t.kind], kindIcon[t.kind])}<h2 class="large wraptext">${esc(t.title)}</h2><p>${cap(dayOf(t.date))}, ${fullDate(t.date)} às ${t.time}</p></div>
- <div class="inset stack gap8"><div class="between"><b>${esc(c.caption)}</b>${btn("Abrir trilha", `showCase(${t.ci})`, "textBtn", "timeline")}</div><small>${esc(c.cnj)}</small>${t.event != null ? btn("Ato de origem · " + esc(records[t.event].title), `readDoc(${t.event})`, "textBtn", "doc") : t.ref ? btn("Ato de origem", `openLinked(${t.ci},taskBy(${id}).ref)`, "textBtn", "doc") : ""}</div>
+ <div class="inset stack gap8"><div class="between"><b>${esc(c.caption)}</b>${btn("Abrir trilha", `showCase(${t.ci})`, "textBtn", "timeline")}</div><small>${esc(c.cnj)}</small>${t.ref ? btn("Ato de origem" + (t.event == null ? "" : " · " + esc(records[t.event].title)), `openTaskEvent(${id})`, "textBtn", "doc") : ""}</div>
  <div class="flex">${avatar("PF")}<div><small>Responsável</small>${esc(people[t.owner])}</div></div>
  ${t.details ? `<p class="pre">${esc(t.details)}</p>` : ""}
  <div class="between">${btn("Editar ou remarcar", `editTask(${id})`, "secondary", "edit")}${btn(t.done ? "Reabrir" : "Concluir", `completeTask(${id})`, "primary", t.done ? "undo" : "check")}</div>`,
     );
 }
-function editTask(id = null, ci = null, event = null, day = null) {
-    const t = taskBy(id),
-        e = records[event],
+async function editTask(id = null, ci = null, event = null, day = null) {
+    const t = id == null ? null : await fullTask(id);
+    if (id != null && !t) return;
+    const e = records[event],
         isEdit = !!t;
     if (t?.auto) return sourceTask(t);
-    if (!cases.length)
+    if (!payload.total)
         return pop(
             "Novo compromisso",
             empty(
@@ -902,7 +1068,18 @@ function editTask(id = null, ci = null, event = null, day = null) {
         );
     const fixed = t?.ci ?? ci;
     const owner = t?.owner ?? cases[fixed]?.lawyer ?? 0;
-    const list = cases.filter((c) => saved(c) || c.id === fixed);
+    const anchor = generation;
+    let list = null;
+    if (fixed == null) {
+        try {
+            list = await read("/carteira", { seletor: true, pagina: 1, tamanho: 30 });
+            if (anchor !== generation || modal.open) return;
+            accept(list);
+        } catch (error) {
+            if (anchor === generation) showError(errorText(error));
+            return;
+        }
+    }
     const date = t?.date || day || (view.key === "schedule" ? view.day : TODAY) || TODAY;
     const initial = t?.title || (e ? "Revisar " + e.title.toLowerCase() : "");
     const origin = t?.event ?? event;
@@ -911,15 +1088,11 @@ function editTask(id = null, ci = null, event = null, day = null) {
         `<form class="stack" onsubmit="event.preventDefault();saveTask(this,${id},${origin})">
  ${
      fixed == null
-         ? label(
-               "Processo",
-               select(
-                   "ci",
-                   list.map((c) => [c.id, c.caption + " · " + c.cnj]),
-                   list[0].id,
-                   "this.form.owner.value=cases[+this.value].lawyer",
-               ),
-           )
+         ? `<div class="stack gap8" id="taskCases">
+               ${list.pages > 1 ? '<input type="search" maxlength="200" aria-label="Filtrar processos" placeholder="Nome, CNJ ou pasta">' : ""}
+               ${label("Processo", '<select name="ci" required onchange="this.form.owner.value=cases[+this.value].lawyer"></select>')}
+               <div class="end caseOptions"></div>
+           </div>`
          : `<div class="inset"><b>${esc(cases[fixed].caption)}</b><small>${origin != null ? "Vinculado a " + esc(records[origin].title.toLowerCase()) + " · " : ""}${esc(cases[fixed].cnj)}</small><input type="hidden" name="ci" value="${fixed}"></div>`
  }
  ${label("Providência", `<input required autofocus name="title" maxlength="110" oninput="this.setCustomValidity('')" value="${esc(initial)}" placeholder="Ex. Conferir documentos" pattern=".*\\S.*">`)}
@@ -944,67 +1117,74 @@ function editTask(id = null, ci = null, event = null, day = null) {
  ${actions(isEdit ? "Salvar alterações" : "Adicionar à agenda")}</form>`,
         "modalWide",
     );
+    if (list) caseOptions($("#taskCases"), list);
 }
-function taskActions(ci, event, compact = false) {
-    const tied = tasks.filter((t) => t.event === event && !t.done);
-    return tied.length
-        ? btn(
-              (compact ? "Prazo · " : "Na agenda · ") + relative(tied[0].date) + " " + tied[0].time,
-              `taskCard(${tied[0].id})`,
-              "secondary",
-              "calendar",
-          )
-        : btn("Agendar prazo", `editTask(null,${ci},${event})`, "primary", "calendarPlus");
-}
-function calc(ci) {
-    pop(
-        "Simular honorários",
-        `<p>${esc(cases[ci].caption)}</p><form class="stack" onsubmit="event.preventDefault();this.querySelector('output').textContent=cash(this.base.value*this.rate.value/100)">${label("Valor base (R$)", `<input name="base" type="number" step="0.01" min="0" required value="${cases[ci].value ?? ""}">`)}${label("Percentual (%)", '<input name="rate" type="number" step="0.01" min="0" required value="10">')}<button class="primary">Calcular</button><output class="inset">${cases[ci].value == null ? "Informe o valor base" : cash(cases[ci].value * 0.1)}</output></form>`,
-    );
-}
-const watchAction = (c, cls = "secondary") =>
-    btn(
-        tracked(c)
-            ? "Pausar acompanhamento"
-            : c.state === "paused"
-              ? "Retomar acompanhamento"
-              : "Monitorar processo",
-        `toggleWatch(${c.id})`,
-        cls,
-        "bell",
-    );
-const caseStar = (c) =>
-    ib(
-        "star",
-        c.star ? "Remover dos favoritos" : "Favoritar processo",
-        `starCase(${c.id})`,
-        c.star ? "starred" : "",
-    );
-const caseNotes = (ci) =>
-    notes.filter((n) => n.ci === ci).sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.id - a.id);
-const eventNotes = (id) => notes.filter((n) => n.event === id);
-function noteEditor(ci, event = null, id = null) {
-    const n = notes.find((n) => n.id === id);
-    pop(
-        n ? "Editar anotação" : "Nova anotação",
-        `<form class="stack" onsubmit="event.preventDefault();saveNote(this,${ci},${event},${id})">
- <div><b>${esc(cases[ci].caption)}</b><small>${event != null ? "Sobre " + esc(records[event].title.toLowerCase()) + " · " + short(records[event].date) : "Anotação geral do processo"}</small></div>
- <textarea aria-label="Texto da anotação" required maxlength="3000" autofocus name="text" rows="6" placeholder="Registre uma decisão, dúvida ou próximo passo…" oninput="this.setCustomValidity('')">${esc(n?.text || "")}</textarea>
- <label class="checkline"><input type="checkbox" name="pin" ${n?.pinned ? "checked" : ""}>Fixar no início das anotações</label>
- <small>Salva na trilha deste processo, dentro da sua conta.</small>
- ${actions("Salvar anotação")}</form>`,
-        "modalWide",
-    );
-}
-function confirmNote(id) {
-    pop(
-        "Excluir anotação?",
-        `<p class="pre">${esc(notes.find((n) => n.id === id).text)}</p><div class="end">${btn("Cancelar", "closePop()")}${btn("Excluir", `removeNote(${id})`, "danger", "trash")}</div>`,
-    );
-}
-function noteBlock(n, compact = false) {
-    return `<div class="noteBlock ${compact ? "briefNote" : ""}"><div class="between"><div class="flex">${n.pinned ? i("pinNote") : ""}<small>${relative(n.date)} · ${esc(people[0])}</small></div><div class="flex tight">${ib("edit", "Editar anotação", `noteEditor(${n.ci},${n.event},${n.id})`)}${compact ? "" : ib("pinNote", n.pinned ? "Desafixar" : "Fixar", `pinNote(${n.id})`, n.pinned ? "selected" : "") + ib("trash", "Excluir anotação", `confirmNote(${n.id})`)}</div></div>
- <p class="pre">${esc(n.text)}</p>${n.event == null ? (n.ref ? btn("Ato de origem", `openLinked(${n.ci},notes.find(n=>n.id===${n.id}).ref)`, "textBtn", "link") : "") : btn(esc(records[n.event].title), `readDoc(${n.event})`, "textBtn smallBtn", "link")}</div>`;
+
+// O seletor de compromissos e o de pastas consultam também processos que
+// nunca apareceram na carteira local. A paginação conserva a seleção múltipla.
+function caseOptions(root, initial, folder = null) {
+    const form = root.closest("form"), button = form.querySelector(".primary");
+    const search = root.querySelector("input[type=search]");
+    const pager = root.querySelector(".caseOptions");
+    const chosen = new Set();
+    let turn = 0, delay;
+    if (folder != null) {
+        form.onsubmit = (event) => {
+            event.preventDefault();
+            if (chosen.size) moveCases([...chosen], folder);
+        };
+        root.onchange = (event) => {
+            const el = event.target;
+            if (el.name !== "case") return;
+            if (el.checked) chosen.add(+el.value);
+            else chosen.delete(+el.value);
+            button.disabled = !chosen.size;
+        };
+    }
+    function show(data) {
+        const items = data.cases.map((c) => cases[c.key]);
+        pager.innerHTML = paginacaoEstudio(data.page, data.pages);
+        if (folder != null) {
+            root.querySelector(".choices").innerHTML = items.map((c) =>
+                `<label class="checkline"><input type="checkbox" name="case" value="${c.id}" ${chosen.has(c.id) ? "checked" : ""}><span>${esc(c.caption)}<small>${esc(folderNames(c))}</small></span></label>`
+            ).join("") || empty(search?.value ? "Nenhum processo encontrado." : "Todos os processos já estão nesta pasta.");
+            button.disabled = !chosen.size;
+        } else {
+            const select = form.elements.ci;
+            select.innerHTML = options(items.map((c) => [c.id, c.caption + " · " + c.cnj]), items[0]?.id);
+            select.disabled = !items.length;
+            button.disabled = !items.length;
+            if (items.length) form.elements.owner.value = items[0].lawyer;
+            else pager.textContent = "Nenhum processo encontrado.";
+        }
+    }
+    async function update(pagina) {
+        const current = ++turn;
+        const params = cleanFilters({ seletor: true, pagina, tamanho: 30, fora: folder, q: search?.value });
+        button.disabled = true;
+        root.setAttribute("aria-busy", "true");
+        try {
+            const data = await read("/carteira", params);
+            if (!modal.open || !root.isConnected || current !== turn) return;
+            accept(data);
+            show(data);
+        } catch (error) {
+            if (!root.isConnected || current !== turn) return;
+            pager.innerHTML = retryBlock(error, "");
+            pager.querySelector("button").onclick = () => update(pagina);
+        } finally {
+            if (current === turn) root.removeAttribute("aria-busy");
+        }
+    }
+    if (search) search.oninput = () => {
+        clearTimeout(delay);
+        turn++;
+        button.disabled = true;
+        delay = setTimeout(() => { if (root.isConnected && modal.open) update(1); }, 220);
+    };
+    pager.addEventListener("paginar", (event) => update(event.detail));
+    if (initial) show(initial);
+    else update(1);
 }
 
 // The illustration is local SVG so the overview remains usable from a file URL.
@@ -1025,9 +1205,8 @@ function agendaArtwork() {
  </svg>`;
 }
 function focusCard() {
-    const todos = openTasks(),
-        t = todos[0];
-    if (!cases.length)
+    const t = taskRows(overview.next)[0];
+    if (!payload.total)
         return `<div class="focusTask">${agendaArtwork()}<div class="stack"><h2>Comece sua carteira</h2><p>Encontre um processo ou acompanhe uma inscrição da OAB.</p><div class="flex">${btn("Buscar processos", "openSearch()", "onNavy", "busca")}${btn("Cadastrar OAB", "sourceEditor()", "bareNavy")}</div></div></div>`;
     if (!t)
         return `<div class="focusTask">${agendaArtwork()}<div class="stack"><h2>Agenda em dia</h2><p>Nenhum compromisso em aberto.</p>${btn("Novo compromisso", "editTask()", "onNavy", "plus")}</div></div>`;
@@ -1049,9 +1228,9 @@ function eventIcon(e) {
     return e.source === "DJEN" ? ico("mailOpen", "blue") : ico("doc", "neutral");
 }
 function todaysNews() {
-    const newOnes = unread(),
-        rows = newOnes.length ? newOnes : incoming();
-    return `<section class="surface briefing"><div class="between insetHead"><h2>${newOnes.length ? "Para ler" : "Últimas movimentações"} ${newOnes.length ? countLabel(unreadCount()) : ""}</h2>${btn("Ver todas " + i("next"), "openInbox()", "textBtn")}</div>
+    const newOnes = unreadCount() > 0;
+    const rows = payload.feed.items.map((row) => records[idFor(row.process, row.ref)]).filter(Boolean);
+    return `<section class="surface briefing"><div class="between insetHead"><h2>${newOnes ? "Para ler" : "Últimas movimentações"} ${newOnes ? countLabel(unreadCount()) : ""}</h2>${btn("Ver todas " + i("next"), "openInbox()", "textBtn")}</div>
  ${
      rows
          .slice(0, 5)
@@ -1067,11 +1246,11 @@ function weekStrip(day, cmd) {
     const start = shift(day, -((dateOf(day).getDay() + 6) % 7));
     return `<div class="weekStrip">${Array.from({ length: 7 }, (_, k) => {
         const d = shift(start, k),
-            ts = tasks.filter((t) => t.date === d && !t.done);
-        return `<button class="${d === day ? "current" : d === TODAY ? "isToday" : ""}" onclick="${cmd}('${d}')" title="${cap(dayOf(d))}, ${short(d)} · ${count(ts.length, "compromisso", "compromissos")}" aria-pressed="${d === day}">
-  <span>${cap(dayOf(d).slice(0, 3))}</span><b>${d.slice(-2)}</b><span class="dots">${ts
+            entry = (view.key === "home" ? overview : currentAgenda).days[d];
+        return `<button class="${d === day ? "current" : d === TODAY ? "isToday" : ""}" onclick="${cmd}('${d}')" title="${cap(dayOf(d))}, ${short(d)} · ${count(entry?.open || 0, "compromisso", "compromissos")}" aria-pressed="${d === day}">
+  <span>${cap(dayOf(d).slice(0, 3))}</span><b>${d.slice(-2)}</b><span class="dots">${(entry?.dots || [])
       .slice(0, 3)
-      .map((t) => `<i class="cat${t.kind}"></i>`)
+      .map((t) => `<i class="cat${t}"></i>`)
       .join("")}</span></button>`;
     }).join("")}</div>`;
 }
@@ -1082,7 +1261,7 @@ function pickBriefDay(day) {
 }
 function briefAgenda() {
     const day = view.day || TODAY,
-        ts = tasks.filter((t) => t.date === day).sort(compareTime);
+        ts = taskRows(overview.dayTasks);
     return `<section class="surface pad stack dayPeek">
  ${head("Agenda", ib("plus", "Novo compromisso", `editTask(null,null,null,'${day}')`, "secondary"))}
  ${weekStrip(day, "pickBriefDay")}
@@ -1091,813 +1270,47 @@ function briefAgenda() {
  ${btn("Abrir agenda " + i("next"), `showDay('${day}')`, "textBtn wide")}</section>`;
 }
 function pendingOAB() {
-    const c = cases.find((c) => c.state === "saved" && oabsOf(c).some((k) => src[k].on));
-    if (!c)
+    const c = cases[payload.highlight?.process];
+    if (!c || !payload.highlight.name)
         return box(
             head("Seus favoritos", btn("Ver carteira", "visit('portfolio')", "textBtn")),
-            cases
-                .filter((c) => c.star && saved(c))
-                .slice(0, 1)
-                .map((c) => btn(esc(c.caption), `showCase(${c.id})`, "summaryLink", "star"))
-                .join("") || empty("Nenhum favorito."),
+            c ? btn(esc(c.caption), `showCase(${c.id})`, "summaryLink", "star") : empty("Nenhum favorito."),
         );
-    return `<section class="surface pad stack gap12">${head("Encontrado pela OAB", oabMark())}<div><h3>${esc(c.caption)}</h3><small>${esc(sourceName(oabsOf(c)[0]))} · ${esc(c.court)}</small></div><p>Acompanhamento individual do tribunal desativado.</p><div class="flex">${btn("Ver processo", `showCase(${c.id})`, "textBtn", "timeline")}${btn("Monitorar", `toggleWatch(${c.id})`, "secondary", "bell")}</div></section>`;
+    return `<section class="surface pad stack gap12">${head("Encontrado pela OAB", oabMark())}<div><h3>${esc(c.caption)}</h3><small>${esc(payload.highlight.name)} · ${esc(c.court)}</small></div><p>Acompanhamento individual do tribunal desativado.</p><div class="flex">${btn("Ver processo", `showCase(${c.id})`, "textBtn", "timeline")}${btn("Monitorar", `toggleWatch(${c.id})`, "secondary", "bell")}</div></section>`;
 }
 function homeView() {
-    const n = openTasks().filter((t) => t.date === TODAY).length;
+    const n = payload.agenda.days[TODAY]?.open || 0;
     const unread = unreadCount();
     const summary = [
         unread && sub(count(unread, "movimentação não lida", "movimentações não lidas"), "openInbox(null,'unread')"),
         n && sub(count(n, "compromisso hoje", "compromissos hoje"), "showDay()"),
     ].filter(Boolean).join(" · ");
     return `<div class="stack roomy overview"><div class="between greeting"><div>${summary ? `<p>${summary}</p>` : ""}</div>
- ${btn("Minha carteira " + countLabel(cases.filter(saved).length.toLocaleString("pt-BR")), "visit('portfolio')", "secondary", "folder")}</div>
+ ${btn("Minha carteira " + countLabel(payload.total.toLocaleString("pt-BR")), "visit('portfolio')", "secondary", "folder")}</div>
  <div class="homeGrid"><div class="heroSlot">${focusCard()}</div><div class="newsSlot">${todaysNews()}</div><div class="diarySlot">${briefAgenda()}</div><div class="oabSlot">${pendingOAB()}</div></div></div>`;
 }
 
-// Caixa de movimentações do DJEN e dos tribunais
-const filterNames = {
-    origin: "Origem do Processo",
-    court: "Tribunal",
-    lawyer: "Responsável",
-    client: "Cliente",
-    channel: "Fonte do ato",
-    status: "Acompanhamento",
-    range: "Período",
-};
-// A origem é o índice local da inscrição ou vigilância, ou uma origem avulsa (CNJ, Nome...).
-// Duas vigilâncias com o mesmo nome e tribunal continuam distintas no filtro.
-function filterLabel(key, value) {
-    if (key === "client") return clientLabel(value);
-    if (key === "lawyer") return tituloEstudio(value);
-    if (key !== "origin") return value;
-    const s = src[value];
-    return s?.docSuffix ? [partyDetail(s), partyName(s), s.coverage].join(" · ") : sourceName(value);
+// Paginação conforme a altura disponível
+function pager(key, pages) {
+    return pages > 1
+        ? `<div class="end" data-slot="${key}">${paginacaoEstudio(view[key] || 1, pages)}</div>`
+        : "";
 }
-function availableFilters() {
-    const values = {
-        origin: unique(cases.flatMap((c) => c.origins)),
-        court: unique(cases.map((c) => c.court)),
-        lawyer: payload.team.map((p) => p.name),
-        client: unique(cases.filter(saved).map((c) => c.client)),
-        channel: ["DJEN", "Tribunais"],
-        status: ["Monitorado", "Na carteira", "Pausado"],
-        range: ["Hoje", "Últimos 7 dias", "Últimos 30 dias"],
-    };
-    for (const k of view.key === "portfolio" ? ["channel", "range"] : ["status"]) delete values[k];
-    return values;
-}
-function filtersUI() {
-    const list = Object.entries(availableFilters())
-        .map(([key, values]) =>
-            label(
-                filterNames[key],
-                select(key, [["", "Todos"], ...values.map((o) => [o, filterLabel(key, o)])], view.filter?.[key]),
-            ),
-        )
-        .join("");
-    pop(
-        "Filtrar " + (view.key === "inbox" ? "movimentações" : "processos"),
-        `<form class="stack" onsubmit="event.preventDefault();applyFilters(formData(this))"><div class="twoFields">${list}</div>
- <small>Uma publicação da OAB e um ato do tribunal podem pertencer ao mesmo processo.</small><div class="between">${btn("Limpar filtros", "applyFilters({})", "textBtn")}<button class="primary">Aplicar filtros</button></div></form>`,
-        "modalWide",
-    );
-}
-function applyFilters(filters) {
-    view.pageCases = 0;
-    view.filter = Object.fromEntries(Object.entries(filters).filter(([k, v]) => v));
-    if (view.key === "inbox") {
-        view.id = null;
-        view.reading = false;
-    }
-    refresh(true);
-}
-function filterChips() {
-    const items = Object.entries(view.filter || {});
-    if (!items.length) return "";
-    const chips = items.map(([key, value]) => {
-        const label = esc(filterLabel(key, value));
-        return `<button type="button" class="removeChip" aria-label="Remover filtro de ${filterNames[key].toLowerCase()} — ${label}"
-            onclick="delete view.filter['${key}'];refresh(true)"><span>${label}</span>${i("cross")}</button>`;
-    });
-    return `<div class="flex tight chipsRow">${chips.join("")}</div>`;
-}
-function filtersBtn() {
-    const n = Object.keys(view.filter || {}).length;
-    return ib("filter", "Filtros", `filtersUI()`, "secondary" + (n ? " selected" : ""));
-}
-function matchFilter(c, e = null) {
-    const f = view.filter || {};
-    if (
-        (f.origin && !c.origins.some((k) => String(k) === f.origin)) ||
-        (f.court && f.court !== c.court) ||
-        (f.lawyer && f.lawyer !== payload.team[c.lawyer].name) ||
-        (f.client && f.client !== c.client) ||
-        (f.status && f.status !== status(c))
-    )
-        return false;
-    if (e) {
-        if (f.channel && f.channel !== (e.source === "DJEN" ? "DJEN" : "Tribunais")) return false;
-        if (
-            f.range &&
-            e.date < shift(TODAY, -{ Hoje: 0, "Últimos 7 dias": 6, "Últimos 30 dias": 29 }[f.range])
-        )
-            return false;
-    }
-    return true;
-}
-function clearInbox() {
-    Object.assign(view, { by: "all", filter: {}, query: "", id: null, reading: false });
-    refresh(true);
-}
-function readQueue() {
-    const by = view.by || "all",
-        q = norm(view.query || "");
-    return pageEvents(incoming()).filter((e) => {
-        const c = cases[e.ci];
-        return (
-            (by === "all" || (by === "unread" && !e.read) || (by === "star" && e.star)) &&
-            matchFilter(c, e) &&
-            (!q ||
-                norm(
-                    [e.title, e.summary, e.body, c.cnj, c.name, e.source, ...sourcesOf(c)].join(" "),
-                ).includes(q))
-        );
-    });
-}
-function setQueue(by) {
-    view.by = by;
-    view.id = null;
-    view.reading = false;
-    refresh(true);
-}
-function pickEvent(id) {
-    if (!smallScreen.matches || view.reading) {
-        view.id = id;
-        view.reading = true;
+function pageControls(items, target, key, capacity, shortMode = false, render = null) {
+    const totalItems = key === "pageCases" ? sectionData.total
+        : key === "pageHome" ? overview.total : currentAgenda.total;
+    const size = Math.max(1, Math.min(100, capacity));
+    const page = Math.min(view[key] || 0, Math.max(0, Math.ceil(totalItems / size) - 1));
+    const previous = capacities[key];
+    capacities[key] = size;
+    if ((page && size !== previous) || (view[key] || 0) !== page ||
+        (size > previous && items.length < Math.min(size, totalItems))) {
+        view[key] = page;
         refresh();
-        const el = $(".readerBody");
-        if (el) el.scrollTop = 0;
-    } else {
-        const { prev, scroll, splits, key, ...rest } = view;
-        visit("inbox", id, {
-            ...rest,
-            id,
-            reading: true,
-            splits: { messages: $("#messageList")?.scrollTop || 0 },
-        });
-    }
-    revealMessage();
-}
-function revealMessage() {
-    const el = $(".msg.selected");
-    if (el) el.scrollIntoView({ block: "nearest" });
-}
-function setupInbox() {
-    if (!view.splits?.messages && !smallScreen.matches) revealMessage();
-}
-function stepEvent(dir) {
-    const q = readQueue(),
-        idx = q.findIndex((e) => e.id === view.id);
-    if (idx >= 0 && q[idx + dir]) pickEvent(q[idx + dir].id);
-}
-function toQueue() {
-    if (breadcrumbs.get(view.prev)?.key === "inbox") {
-        back();
         return;
     }
-    view.reading = false;
-    refresh();
-}
-function sourceTag(e) {
-    return chip(
-        e.source === "DJEN" ? "DJEN" : esc(e.source),
-        e.source === "DJEN" ? "blue" : "teal",
-        e.source === "DJEN" ? "book" : "court",
-    );
-}
-function messageLink(e, idx, queue) {
-    const c = cases[e.ci];
-    return (
-        (e.date !== queue[idx - 1]?.date
-            ? `<div class="dateGroup">${relative(e.date)} ${["Hoje", "Ontem"].includes(relative(e.date)) ? " · " + short(e.date) : ""}</div>`
-            : "") +
-        `<div class="msg ${view.id === e.id ? "selected" : ""} ${e.read ? "seen" : ""}"><button class="msgMain" ${view.id === e.id ? 'aria-current="true"' : ""} onclick="pickEvent(${e.id})">
- <span class="between"><b>${esc(e.title)}</b></span>
- <span class="clip">${esc(c.caption)}</span><small>${e.source === "DJEN" ? "DJEN · " + esc(c.court) : esc(c.court) + " · Tribunal"}${tasks.some((t) => t.event === e.id && !t.done) ? " · Agendado" : ""}</small>
- </button>${ib("star", e.star ? "Remover destaque" : "Destacar movimentação", `starEvent(${e.id})`, e.star ? "starred" : "")}</div>`
-    );
-}
-function readingPane(e, q) {
-    const c = cases[e.ci],
-        pos = q.indexOf(e);
-    const ctl = (ic, title, dir) =>
-        q[pos + dir]
-            ? ib(ic, title, `stepEvent(${dir})`)
-            : `<button class="ib" aria-label="${title}" disabled>${i(ic)}</button>`;
-    const previous = trail(e.ci).find((a) => compareTime(a, e) < 0);
-    return `<article class="reader">
- <div class="readerTop between"><div class="flex tight">${ib("back", "Todas as movimentações", "toQueue()", "phoneOnly")}<span>${pos + 1} de ${q.length}</span>${ctl("up", "Anterior (K)", -1)}${ctl("down", "Próxima (J)", 1)}</div>
- <div class="flex tight">${ib("star", e.star ? "Remover destaque" : "Destacar movimentação", `starEvent(${e.id})`, e.star ? "starred" : "")}${btn(e.read ? "Marcar como não lida" : "Marcar como lida", `markRead(${e.id},true)`, "textBtn", e.read ? "email" : "check")}</div></div>
- <div class="readerBody" data-scroll="reader"><div class="readingWidth stack roomy">
- <div class="stack gap12"><div class="flex">${sourceTag(e)}<small>${fullDate(e.date)}</small>${!e.read ? '<span class="fresh">Não lida</span>' : ""}</div>
- <h1>${esc(e.title)}</h1>
- <div class="associated">${courtMark(c)}<div class="grow"><button class="headlineBtn" onclick="showCase(${c.id})">${esc(c.caption)} ${i("outward")}</button><small>${esc(c.cnj)} · ${esc(c.court)}</small></div>${ib("copiar", "Copiar número", `copyText(cases[${c.id}].cnj)`)}</div></div>
- <section class="extract"><div class="eyebrow">${e.source === "DJEN" ? "Texto da publicação" : "Movimentação do tribunal"}</div><div data-body="${e.id}">${textOf(e)}</div>
- ${btn("Ver documento", `readDoc(${e.id})`, "textBtn", "doc")}</section>
- <div class="flex readActions">${taskActions(c.id, e.id)}${btn("Anotar", `noteEditor(${c.id},${e.id})`, "secondary", "note")}${btn("Ver trilha", `showCase(${c.id},'trail',${e.id})`, "textBtn", "timeline")}</div>
- ${eventNotes(e.id)
-     .map((n) => noteBlock(n, true))
-     .join("")}
- <div class="caseContext stack gap12"><div class="between"><h3>Contexto do Processo</h3>${btn("Quadro", `showBoard(${c.id})`, "textBtn", "map")}</div>
- <div class="metaRow"><span>Unidade</span><b>${esc(c.unit)}</b></div><div class="metaRow"><span>Responsável</span><b>${esc(people[c.lawyer])}</b></div>
- ${e.source === "DJEN" && oabsOf(c).length ? `<div class="metaRow"><span>Inscrição</span><b>${esc(oabsOf(c).map(sourceName).join(" · "))}</b></div>` : ""}
- ${previous ? `<div class="metaRow"><span>Ato anterior</span>${btn(short(previous.date) + " · " + esc(previous.title), `readDoc(${previous.id})`, "textBtn")}</div>` : ""}
- ${!tracked(c) && oabsOf(c).length ? `<div class="inset stack gap8"><p>As publicações chegam pela OAB. Ative o acompanhamento para receber também os atos do tribunal.</p>${watchAction(c)}</div>` : ""}</div>
- </div></div></article>`;
-}
-function inboxView() {
-    const q = readQueue();
-    let e = q.find((e) => e.id === view.id) || q[0];
-    view.id = e?.id ?? null;
-    if (!e) view.reading = false;
-    return `<div class="mailbox ${view.reading ? "is-reading" : ""}"><section class="messages">
- <div class="messageHead stack gap12">${head("Movimentações", ib("keyboard", "Atalhos do teclado", "shortcutHelp()", "desktopOnly"))}
- <div class="flex nowrap">${quickFind("msgSearch", "Buscar nos atos", view.query, "view.query=this.value;view.id=null;refresh(true)")}${filtersBtn()}</div>${filterChips()}
- <div class="miniTabs">${[
-     ["all", "Todas"],
-     ["unread", "Não lidas " + countLabel(unreadCount())],
-     ["star", i("star") + " Destaques"],
- ]
-     .map(([k, t]) => btn(t, `setQueue('${k}')`, (view.by || "all") === k ? "active" : ""))
-     .join("")}</div></div>
- <div id="messageList" data-scroll="messages">${q.map(messageLink).join("") || empty("Nenhuma movimentação nesta seleção.", "clearInbox()", "Ver todas")}${eventControls()}</div></section>
- ${e ? readingPane(e, q) : `<div class="reader">${empty("Selecione uma movimentação para ler o documento.")}</div>`}</div>`;
-}
-function shortcutHelp() {
-    pop(
-        "Atalhos de leitura",
-        `<div class="metaRow"><kbd>J / K</kbd> Próxima ou anterior</div><div class="metaRow"><kbd>L</kbd> Alternar leitura</div><div class="metaRow"><kbd>D</kbd> Destacar movimentação</div><div class="metaRow"><kbd>/</kbd> Buscar nos atos</div>`,
-    );
-}
-
-// Carteira e pastas
-function statusInfo(c) {
-    return `<div class="originRow">${c.origins
-        .map((k) => {
-            const type = originType(k);
-            return chip(esc(sourceName(k)), type === "OAB" ? "blue" : "neutral", originIcon(type));
-        })
-        .join("")}</div>`;
-}
-function caseActions(id) {
-    const c = cases[id];
-    pop(
-        "Opções do Processo",
-        `<div><h3>${esc(c.caption)}</h3><small>${esc(c.cnj)} · ${esc(c.type)}</small></div>${statusInfo(c)}
- ${caseStar(c)}${saved(c) ? btn("Mover para pasta", "moveDialog([" + id + "])", "secondary", "folder") : ""}
- ${btn("Abrir trilha", `showCase(${id})`, "secondary", "timeline")}${btn("Ver no quadro investigativo", `showBoard(${id})`, "secondary", "map")}
- ${btn("Agendar compromisso", `editTask(null,${id})`, "secondary", "calendarPlus")}${btn("Editar responsável", `ownerDialog(${id})`, "secondary", "pessoa")}${btn("Simular honorários", `calc(${id})`, "secondary", "calc")}${watchAction(c)}${btn("Ficha e Serviços do Processo", `location.assign(processUrl(${id}))`, "secondary", "open")}`,
-    );
-}
-function ownerDialog(id) {
-    const c = cases[id];
-    pop(
-        "Responsável pelo processo",
-        `<h3>${esc(c.caption)}</h3><form class="stack" onsubmit="event.preventDefault();assignOwner(${id},Number(this.owner.value))">${label(
-            "Advogado",
-            select(
-                "owner",
-                people.map((p, j) => [j, p]),
-                c.lawyer,
-            ),
-        )}<small>Compromissos já criados mantêm seus responsáveis.</small>${actions()}</form>`,
-    );
-}
-
-const folderBy = (id) => directories.find((f) => f.id === id);
-const folderTitle = (id) => folderBy(id)?.name || "Avulsos";
-const fIcon = (f) => `<span class="folderSymbol f${f?.color ?? 4}">${i(f ? "folder" : "doc")}</span>`;
-function folderForm(id = 0, ids = []) {
-    const f = folderBy(id);
-    pop(
-        f ? "Editar pasta" : "Nova pasta",
-        `<form class="stack" onsubmit="event.preventDefault();saveFolder(this,${id},[${ids}])">
- ${label("Nome da Pasta", `<input autofocus required maxlength="120" name="folderName" oninput="this.setCustomValidity('')" placeholder="Ex. Clientes de São Paulo" value="${esc(f?.name || "")}">`)}
- <div><b>Cor</b><div class="flex folderColors">${["Azul", "Roxa", "Verde", "Laranja", "Cinza"].map((name, k) => `<label title="${name}"><input type="radio" aria-label="${name}" value="${k}" name="tone" ${k === (f?.color ?? 0) ? "checked" : ""}>${fIcon({ color: k })}</label>`).join("")}</div></div>
- ${ids.length ? `<p>${count(ids.length, "processo será movido", "processos serão movidos")} para a nova pasta.</p>` : ""}
- <div class="between">${f ? btn("Excluir pasta", `confirmFolder(${id})`, "quiet", "trash") : "<span></span>"}${actions(f ? "Salvar" : "Criar pasta")}</div></form>`,
-    );
-}
-function confirmFolder(id) {
-    pop(
-        "Excluir pasta?",
-        `<p>Os processos de <b>${esc(folderTitle(id))}</b> mantêm seus outros vínculos, monitoramentos, prazos e anotações. Quem ficar sem pasta irá para Avulsos.</p><div class="end">${btn("Cancelar", "closePop()")}${btn("Excluir pasta", `removeFolder(${id})`, "danger")}</div>`,
-    );
-}
-function moveDialog(ids) {
-    const dest = [{ id: 0, name: "Avulsos" }, ...directories];
-    pop(
-        ids.length === 1 ? "Mover processo" : "Mover processos",
-        `<p>${ids.length === 1 ? esc(cases[ids[0]].caption) : count(ids.length, "selecionado", "selecionados")}</p>
- ${ids.some((k) => cases[k].folders.length > 1) && !folderFrom() ? "<small>Os processos em várias pastas manterão esses vínculos ao entrar em outra.</small>" : ""}<div class="miniList">${dest.map((f) => btn(fIcon(folderBy(f.id)) + `<span class="grow wraptext">${esc(f.name)}</span>` + (ids.every((j) => inFolder(cases[j], f.id)) ? i("check") : ""), `moveCases([${ids}],${f.id})`, "summaryLink")).join("")}</div>
- ${btn("Nova pasta", `folderForm(0,[${ids}])`, "textBtn", "plus")}`,
-    );
-}
-function selectFolder(folder) {
-    Object.assign(view, {
-        folder,
-        selection: [],
-        pageCases: 0,
-        filter: {},
-        query: "",
-        fav: false,
-        sourceKind: "",
-    });
-    refresh(true);
-}
-function dragCase(ev, id) {
-    const selected = view.selection || [];
-    ev.dataTransfer.setData("application/x-case-list", (selected.includes(id) ? selected : [id]).join(","));
-    ev.dataTransfer.effectAllowed = "move";
-}
-function dropCases(e, id) {
-    e.preventDefault();
-    e.currentTarget.classList.remove("dropHere");
-    const input = e.dataTransfer.getData("application/x-case-list");
-    if (input && /^\d+(,\d+)*$/.test(input))
-        moveCases(
-            input
-                .split(",")
-                .map(Number)
-                .filter((j) => cases[j] && saved(cases[j])),
-            id,
-        );
-}
-function selectCaseRow(id, on) {
-    view.selection = on ? unique([...(view.selection || []), id]) : view.selection.filter((j) => j !== id);
-    refresh();
-}
-function pickAll(on) {
-    const ids = all(".casePages .portfolioRow:not([hidden]) input").map((el) => Number(el.value));
-    view.selection = on
-        ? unique([...(view.selection || []), ...ids])
-        : (view.selection || []).filter((k) => !ids.includes(k));
-    refresh();
-}
-function folderSidebar(set) {
-    const link = (id, title, glyph, amount) =>
-        `<button class="folderLink ${view.folder === id ? "current" : ""}" onclick="selectFolder(${id})" title="${esc(title)}" ${id >= 0 ? `ondragover="event.preventDefault();this.classList.add('dropHere')" ondragleave="this.classList.remove('dropHere')" ondrop="dropCases(event,${id})"` : ""}>${glyph}<span class="grow">${esc(title)}</span><small>${amount}</small></button>`;
-    return `<aside class="surface folderPane">
- <div class="folderCompact">${select("dir", [[-1, "Todos · " + set.length], [0, "Avulsos · " + set.filter((c) => !c.folders.length).length], ...directories.map((f) => [f.id, f.name + " · " + set.filter((c) => inFolder(c, f.id)).length])], view.folder, "selectFolder(+this.value)", "Pasta")}${view.folder > 0 ? ib("more", "Editar pasta", `folderForm(${view.folder})`) : ""}</div>
- ${link(-1, "Todos", i("layers"), set.length)}${link(0, "Avulsos", fIcon(), set.filter((c) => !c.folders.length).length)}
- <div class="between fhead"><b>Pastas</b>${ib("plus", "Criar pasta", "folderForm()")}</div>
- <div class="folderList">${directories.map((f) => `<div class="folderRow">${link(f.id, f.name, fIcon(f), set.filter((c) => inFolder(c, f.id)).length)}${ib("more", "Editar pasta " + f.name, `folderForm(${f.id})`)}</div>`).join("")}</div>
- ${btn("Nova pasta", "folderForm()", "textBtn newF", "plus")}
- <small class="folderTip">Arraste os processos para uma pasta ou use as caixas de seleção.</small></aside>`;
-}
-const typesFor = (c) => unique(c.origins.map(originType));
-function originButton(c) {
-    const labels = typesFor(c).map((type) => {
-        const extra = type === "OAB" && oabsOf(c).length > 1 ? " ×" + oabsOf(c).length : "";
-        return `<span>${i(originIcon(type))}${esc(type)}${extra}</span>`;
-    });
-    return `<button class="caseOrigins" title="${esc(sourcesOf(c).join(" · "))}" onclick="originDialog(${c.id})">${labels.join("")}</button>`;
-}
-function originLabel(c, k) {
-    const type = originType(k);
-    const icon = type === "OAB" ? oabMark() : i(originIcon(type));
-    const prefix = c.linked.includes(k) ? "Vigilância vinculada · " : "";
-    return `<span class="originLabel">${icon}<span>${prefix}${esc(sourceName(k))}</span></span>`;
-}
-function originDialog(ci) {
-    const c = cases[ci];
-    pop(
-        "Origens do Processo",
-        `<div><h3>${esc(c.caption)}</h3><small>${esc(c.cnj)}</small></div><div class="stack gap8">${c.origins
-            .map((k) => {
-                const s = src[k];
-                return `<div class="between inset"><div class="wraptext"><b>${originLabel(c, k)}</b><small>${s ? esc(tituloEstudio(s.owner) || s.coverage) : k === "Nome" ? "Correspondência por nome. Confira a identidade da parte." : k === "CNJ" ? "Identificado pelo número do processo" : "Documento da Parte Vinculada"}</small></div>${s ? chip(s.on ? "Ativo" : s.ended ? "Encerrado" : "Pausado", s.on ? "teal" : "amber") : ""}</div>`;
-            })
-            .join("")}</div>
- <div class="between"><b>Acompanhamento individual</b>${statusChip(c)}</div>${btn("OAB e Alertas", "visit('sources')", "secondary", "bell")}`,
-    );
-}
-function portfolioItem(c) {
-    const e = latest(c),
-        newItems = c.unread;
-    return `<article class="portfolioRow" draggable="true" ondragstart="dragCase(event,${c.id})">
- <div class="who"><input type="checkbox" ${view.selection.includes(c.id) ? "checked" : ""} value="${c.id}" aria-label="Selecionar ${esc(c.caption)}" onchange="selectCaseRow(${c.id},this.checked)">
- ${courtMark(c)}<div class="grow"><button class="headlineBtn" title="${esc(c.caption)}" onclick="showCase(${c.id})">${esc(c.caption)}</button><small title="${esc(c.court)} · ${esc(c.cnj)}">${esc(c.court)} · ${esc(c.cnj)}</small></div></div>
- <div class="dirColumn">${folderMarker(c)}</div>
- <div class="caseTrace">${originButton(c)}<small class="watchText ${tracked(c) ? "live" : ""}">${status(c)}</small></div>
- ${e ? `<button class="latestEvent" title="${esc(e.title)}" onclick="${inFeed(e) ? `openInbox(${e.id})` : `readDoc(${e.id})`}"><b>${esc(e.title)}</b><small>${relative(e.date)}${newItems ? " · " + newItems + " nova" + (newItems > 1 ? "s" : "") : ""}</small></button>` : '<small class="latestEvent">Sem movimentações</small>'}
- <div class="caseTools">${btn("Abrir trilha", `showCase(${c.id})`, "trailBtn")}${ib("map", "Ver no quadro", `showBoard(${c.id})`)}${ib("more", "Opções do Processo", `caseActions(${c.id})`)}</div></article>`;
-}
-// A carteira é pesquisável por inteiro. Só a página atual cria elementos no DOM.
-let portfolioRows = [];
-function portfolioView() {
-    view.folder ??= -1;
-    if (view.folder > 0 && !folderBy(view.folder)) view.folder = -1;
-    view.selection ??= [];
-    const set = cases.filter(saved);
-    const rows = set.filter(
-        (c) =>
-            inFolder(c, view.folder) &&
-            (!view.sourceKind || typesFor(c).includes(view.sourceKind)) &&
-            (!view.fav || c.star) &&
-            matchFilter(c) &&
-            norm(
-                [
-                    c.cnj,
-                    c.name,
-                    c.type,
-                    c.unit,
-                    c.court,
-                    people[c.lawyer],
-                    folderNames(c),
-                    ...sourcesOf(c),
-                ].join(" "),
-            ).includes(norm(view.query || "")),
-    );
-    rows.sort((a, b) =>
-        view.sort === "client"
-            ? a.client.localeCompare(b.client, "pt-BR")
-            : compareTime(latest(b), latest(a)),
-    );
-    portfolioRows = rows;
-    const chosen = view.selection;
-    const originOptions = unique(set.flatMap(typesFor));
-    const typeFilter = select(
-        "sourceKind",
-        [["", "Todas as origens"], ...originOptions.map((k) => [k, k])],
-        view.sourceKind || "",
-        "view.sourceKind=this.value;view.pageCases=0;refresh()",
-        "Origem do Processo",
-    );
-    return `<div class="portfolio">
- ${titleBar("Minha carteira", count(set.length, "processo", "processos") + " · " + set.filter(tracked).length + " monitorados", view.folder > 0 ? btn("Adicionar à pasta", `fillFolder(${view.folder})`, "primary", "plus") : btn("Adicionar por CNJ", "openSearch('','CNJ')", "secondary", "plus"))}
- <div class="libraryBody">${folderSidebar(set)}
- <div class="libraryMain"><div class="portfolioTools flex">
- ${quickFind("portfolio", "Filtrar por nome, CNJ ou pasta", view.query, "view.query=this.value;view.pageCases=0;refresh()")}${typeFilter}
- ${ib("star", "Favoritos", "view.fav=!view.fav;view.pageCases=0;refresh()", view.fav ? "secondary starred selected" : "secondary")}
- ${btn("Filtros", "filtersUI()", "secondary", "filter")}</div>
- ${filterChips()}
- <section class="surface collection">
- <div class="portfolioRow colnames"><span><input aria-label="Selecionar página" type="checkbox" onchange="pickAll(this.checked)">Processo</span><span>Pasta</span><span>Origem · Situação</span><span>Último ato</span><span></span></div>
- <div class="casePages">${rows.slice(0, 1).map(portfolioItem).join("") || (view.folder > 0 && !set.some((c) => inFolder(c, view.folder)) ? empty("Pasta vazia.", `fillFolder(${view.folder})`, "Escolher processos", "folder") : empty("Nenhum processo nesta seleção.", "selectFolder(-1)", "Ver todos"))}</div>
- <div class="between portfolioFooter">${
-     chosen.length
-         ? `<div class="flex tight">${btn("Mover (" + chosen.length + ")", `moveDialog([${chosen}])`, "primary", "folder")}${ib("cross", "Limpar seleção", "view.selection=[];refresh()")}</div>`
-         : select(
-               "sort",
-               [
-                   ["latest", "Atividade recente"],
-                   ["client", "Por cliente"],
-               ],
-               view.sort || "latest",
-               "view.sort=this.value;view.pageCases=0;refresh()",
-               "Ordenar",
-           )
- }<div class="pageControls" id="casePager"></div></div></section>
- </div></div></div>`;
-}
-
-function fillFolder(id) {
-    const items = cases.filter((c) => saved(c) && !inFolder(c, id));
-    pop(
-        "Adicionar à pasta",
-        `<p>Selecione os processos para mover para <b>${esc(folderTitle(id))}</b>.</p>
- <form class="stack" onsubmit="event.preventDefault();moveCases([...this.querySelectorAll('input:checked')].map(el=>+el.value),${id})">
- ${items.map((c) => `<label class="checkline"><input type="checkbox" name="case" value="${c.id}" onchange="this.form.querySelector('.primary').disabled=!this.form.querySelector('input:checked')"><span>${esc(c.caption)}<small>${esc(folderNames(c))}</small></span></label>`).join("") || empty("Todos os processos já estão nesta pasta.")}
- <div class="end">${btn("Cancelar", "closePop()", "quiet")}<button class="primary" disabled>Mover para a pasta</button></div></form>`,
-    );
-}
-
-// Trilha completa e abas compartilhadas com o quadro
-const caseTabs = ["Trilha", "Documentos", "Anotações", "Prazos", "Dados"];
-const tabKeys = ["trail", "docs", "notes", "dates", "meta"];
-function detailTabs(c, active, canvas = false) {
-    return `<div class="${canvas ? "tabs" : "detailTabs"}">${caseTabs
-        .map((k, j) => {
-            const n = [0, trail(c.id).length, caseNotes(c.id).length, forCase(c.id).length, 0][j];
-            return btn(
-                canvas ? [k, "Docs", "Notas", "Prazos", "Ficha", ""][j] : k + (n ? countLabel(n) : ""),
-                canvas
-                    ? `view.drawerTab='${tabKeys[j]}';drawDrawer();`
-                    : `view.tab='${tabKeys[j]}';view.event=null;refresh(true)`,
-                active === tabKeys[j] ? "selected" : "",
-            );
-        })
-        .join("")}</div>`;
-}
-function showEvent(ci, id) {
-    view.tab = "trail";
-    view.event = id;
-    view.trailFilter = "";
-    view.historyQuery = "";
-    refresh();
-    focusEvent();
-}
-function focusEvent() {
-    if (view.event == null) return;
-    const el = $(`[data-actid="${view.event}"]`);
-    if (
-        el &&
-        el.getBoundingClientRect().top > main.getBoundingClientRect().top + 160 &&
-        el.getBoundingClientRect().bottom > main.getBoundingClientRect().bottom
-    )
-        el.scrollIntoView({ block: "center" });
-}
-function timelineBlock(e, first, compact) {
-    const active = view.event === e.id,
-        n = eventNotes(e.id),
-        st = tasks.filter((t) => t.event === e.id && !t.done);
-    const expanded = compact ? first || view.openEvent === e.id : active || first || view.openEvent === e.id;
-    const time = `${short(e.date)} ${e.date.slice(0, 4)}`;
-    return `<section class="eventItem ${active ? "jumpToEvent" : ""} ${expanded ? "expandedEvent" : ""}" data-actid="${e.id}">
- <div class="markerIcon">${eventIcon(e)}</div>
- <div class="eventBox stack gap8">
- <div class="flex when">${sourceTag(e)}<small>${time}</small>${!e.read && e.feed ? '<span class="fresh">Não lida</span>' : ""}</div>
- <div class="between"><button class="headlineBtn" onclick="readDoc(${e.id})">${esc(e.title)}</button>${compact ? "" : ib("star", e.star ? "Remover destaque" : "Destacar ato", `starEvent(${e.id})`, e.star ? "starred" : "")}</div>
- <p>${e.summary === e.title ? "" : esc(e.summary)}</p>${expanded && !compact ? `<p>${esc(e.body)}</p>` : ""}
- ${n.map((note) => (compact ? btn("Ver anotação", 'view.drawerTab="notes";drawDrawer()', "textBtn", "note") : noteBlock(note, true))).join("")}
- <div class="flex trailActions">${btn(compact ? "Ler" : "Ler documento", `readDoc(${e.id})`, "textBtn", "doc")}
- ${expanded || st.length ? taskActions(e.ci, e.id, compact) : ib("calendarPlus", "Agendar prazo", `editTask(null,${e.ci},${e.id})`)}
- ${compact ? ib("note", "Anotar ato", `noteEditor(${e.ci},${e.id})`) : btn("Anotar", `noteEditor(${e.ci},${e.id})`, "quiet", "note")}</div>
- </div></section>`;
-}
-function timeline(c, compact = false) {
-    const items = pageEvents(trail(c.id), c.id),
-        q = norm(view.historyQuery || "");
-    const rows = compact
-        ? items
-        : items.filter(
-              (e) =>
-                  (!view.trailFilter ||
-                      (view.trailFilter === "DJEN" && e.source === "DJEN") ||
-                      (view.trailFilter === "court" && e.source !== "DJEN") ||
-                      (view.trailFilter === "star" && e.star) ||
-                      (view.trailFilter === "notes" && eventNotes(e.id).length)) &&
-                  (!q ||
-                      norm(
-                          [e.title, e.summary, e.body, e.source, ...eventNotes(e.id).map((n) => n.text)].join(
-                              " ",
-                          ),
-                      ).includes(q)),
-          );
-    return `${
-        compact
-            ? ""
-            : `<div class="flex trailTools">${quickFind("history", "Buscar na trilha", view.historyQuery, "view.historyQuery=this.value;view.event=null;refresh()")}
- ${select(
-     "trailFilter",
-     [
-         ["", "Todos os atos"],
-         ["DJEN", "DJEN"],
-         ["court", "Tribunal"],
-         ["star", "Destaques"],
-         ["notes", "Com anotações"],
-     ],
-     view.trailFilter || "",
-     "view.trailFilter=this.value;view.event=null;refresh()",
-     "Tipo de Ato",
- )}
- ${ib("sort", view.older ? "Mais recentes primeiro" : "Mais antigos primeiro", "view.older=!view.older;refresh()", "secondary")}</div>`
-    }
- <div class="eventTrail ${compact ? "shortTrail" : ""}">${(!compact && view.older ? rows.reverse() : rows).map((e, j) => timelineBlock(e, j === 0, compact)).join("") || empty("Nenhum ato nesta seleção.", "view.trailFilter='';view.historyQuery='';refresh()", "Limpar filtros")}${eventControls(c.id)}</div>`;
-}
-function processMeta(c) {
-    const field = (k, v) =>
-        `<div class="fieldPair"><small>${k}</small><b>${esc(v || "Não informado")}</b></div>`;
-    return `<div class="stack">${saved(c) ? folderMarker(c) : ""}${field("Parte Autora", tituloEstudio(c.a))}${field("Parte Ré", tituloEstudio(c.b))}${field("Cliente", clientLabel(c.client))}${field("Classe", c.type)}${field("Unidade", c.unit)}
- ${field("Valor da causa", cash(c.value))}${btn("Simular honorários", `calc(${c.id})`, "secondary", "calc")}
- <hr><div class="between"><div class="flex">${avatar("PF")}<div><small>Responsável</small>${esc(people[c.lawyer])}</div></div>${ib("edit", "Editar responsável", `ownerDialog(${c.id})`)}</div>
- <div class="stack gap8"><small>Origens do Processo</small>${statusInfo(c) || "Pesquisa"}</div>
- ${btn("Ficha e Serviços do Processo", `location.assign(processUrl(${c.id}))`, "secondary", "open")}
- ${watchAction(c)}</div>`;
-}
-function detailContent(c, key, compact = false) {
-    const ns = caseNotes(c.id),
-        ci = c.id;
-    switch (key) {
-        case "docs":
-            return `<div class="stack">${head("Documentos do Processo")}<div>${
-                pageEvents(trail(ci), ci)
-                    .map(
-                        (e) =>
-                            `<button class="documentLink" onclick="readDoc(${e.id})">${ico("doc")}<span class="grow">${esc(e.title)}<small>${short(e.date)} ${e.date.slice(0, 4)} · ${esc(e.source)}</small></span>${i("arrow")}</button>`,
-                    )
-                    .join("") || empty("Ainda não há documentos disponíveis.")
-            }${eventControls(ci)}</div></div>`;
-        case "notes":
-            return `<div class="stack">${head("Anotações", btn("Nova anotação", `noteEditor(${ci})`, "primary", "plus"))}${ns.map((n) => noteBlock(n)).join("") || empty("Registre uma observação sobre o processo ou anote um ato da trilha.", "", "", "note")}</div>`;
-        case "dates": {
-            const done = tasks.filter((t) => t.done && t.ci === ci).sort((a, b) => compareTime(b, a));
-            return `<div class="stack">${head("Prazos e agenda", btn("Novo", `editTask(null,${ci})`, "primary", "plus"))}${
-                forCase(ci)
-                    .map((t) => dayTask(t, { shortTitle: true, showDate: true }))
-                    .join("") || empty("Sem compromissos em aberto.", "", "", "calendar")
-            }${done.length ? "<h3>Concluídos</h3>" + done.map((t) => dayTask(t, { shortTitle: true, showDate: true })).join("") : ""}</div>`;
-        }
-        case "meta":
-            return processMeta(c);
-        default:
-            return timeline(c, compact);
-    }
-}
-function caseSide(c, tab) {
-    const ci = c.id,
-        ns = caseNotes(ci),
-        next = forCase(ci)[0];
-    const blockNotes = box(
-        head(
-            "Anotações " + countLabel(ns.length),
-            ib("plus", "Nova anotação", `noteEditor(${ci})`, "secondary"),
-        ),
-        ns.length
-            ? noteBlock(ns[0], true) +
-                  btn("Todas as anotações " + i("arrow"), "view.tab='notes';refresh(true)", "textBtn")
-            : btn("Adicionar anotação", `noteEditor(${ci})`, "textBtn", "note"),
-    );
-    const blockNext = box(
-        head("Próximo compromisso", ib("plus", "Novo compromisso", `editTask(null,${ci})`)),
-        next
-            ? `<button class="caseNext" onclick="taskCard(${next.id})">${chip(relative(next.date) + (next.time ? " · " + next.time : ""), kindColor[next.kind], kindIcon[next.kind])}<b>${esc(next.title)}</b><small>${esc(people[next.owner])}</small></button>`
-            : btn("Agendar compromisso", `editTask(null,${ci})`, "textBtn", "calendar"),
-    );
-    const summary = box(
-        head("Ficha do Processo", btn("Ver dados", "view.tab='meta';refresh(true)", "textBtn")),
-        `<div class="stack gap12"><div class="metaRow"><span>Cliente</span><b>${esc(clientLabel(c.client))}</b></div><div class="metaRow"><span>Valor</span><b>${cash(c.value)}</b></div><div class="metaRow"><span>Responsável</span><b>${esc(people[c.lawyer])}</b></div>${statusInfo(c)}</div>`,
-    );
-    return `<div class="stack sideCase">${tab === "notes" ? "" : blockNotes}${tab === "dates" ? "" : blockNext}${tab === "meta" ? "" : summary}</div>`;
-}
-function detailView() {
-    const c = cases[view.id],
-        tab = view.tab || "trail";
-    return `<div class="stack detailWrap"><div class="flex tight detailActions">${ib("open", "Ficha e Serviços do Processo", `location.assign(processUrl(${c.id}))`, "secondary")}${caseStar(c)}${ib("more", "Opções do Processo", `caseActions(${c.id})`, "secondary")}</div>
- <section class="caseTop between">
- <div class="stack gap8"><div class="flex"><h1>${esc(c.caption)}</h1>${statusChip(c)}</div>
- <div class="flex tight">${courtMark(c)}<b>${esc(c.court)}</b><span class="cnj">${esc(c.cnj)}</span>${ib("copiar", "Copiar número", `copyText(cases[${c.id}].cnj)`)}</div>
- <p>${esc(c.type)} · ${esc(c.unit)}</p></div>
- <div class="flex">${btn("Ver no quadro", `showBoard(${c.id})`, "secondary", "map")}${!tracked(c) ? watchAction(c, "primary") : btn("Nova anotação", `noteEditor(${c.id})`, "primary", "note")}</div></section>
- ${c.gap ? '<div class="inset">Este processo pode ter movimentações ausentes. Confira o histórico no tribunal.</div>' : ""}${detailTabs(c, tab)}<div class="detailGrid"><div class="surface pad casePane">${detailContent(c, tab)}</div>${caseSide(c, tab)}</div></div>`;
-}
-
-// Agenda mensal e semanal
-function changeDay(date, focus = false) {
-    view.day = date;
-    view.pageAgenda = 0;
-    view.pageList = 0;
-    refresh();
-    if (focus && smallScreen.matches)
-        $("#dayDetail")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-}
-function showMode(mode) {
-    view.layout = mode;
-    refresh(true);
-}
-function goMonth(dir) {
-    changeDay(monthShift(view.day, dir));
-}
-function monthsDay(d) {
-    return cap(mn(d)) + " " + d.slice(0, 4);
-}
-function visibleTasks() {
-    return tasks
-        .filter(
-            (t) =>
-                (view.kind == null || view.kind === "" || +view.kind === t.kind) &&
-                (!view.owner || +view.owner === t.owner) &&
-                (!view.finished || view.finished === "all" || (view.finished === "open" ? !t.done : t.done)),
-        )
-        .sort(compareTime);
-}
-function calendarCell(d, list) {
-    const current = d.slice(0, 7) === view.day.slice(0, 7),
-        isToday = d === TODAY,
-        chosen = d === view.day;
-    const items = list.filter((t) => t.date === d);
-    return `<div class="cell ${current ? "" : "other"} ${isToday ? "todayCell" : ""} ${chosen ? "chosenDay" : ""}" ondragover="event.preventDefault();this.classList.add('hoverDay')" ondragleave="if(!this.contains(event.relatedTarget))this.classList.remove('hoverDay')" ondrop="dropOn(event,'${d}')" onclick="changeDay('${d}',true)">
- <button class="cellNum" title="${fullDate(d)} · ${count(items.length, "compromisso", "compromissos")}" aria-label="${fullDate(d)}" aria-pressed="${chosen}">${Number(d.slice(-2))}</button>
- ${items
-     .slice(0, 2)
-     .map(
-         (t) =>
-             `<button ${t.done || t.auto ? "" : 'draggable="true"'} ondragstart="dragTask(event,${t.id})" onclick="event.stopPropagation();taskCard(${t.id})" title="${t.time ? t.time + " · " : ""}${esc(t.title)} · ${esc(cases[t.ci].caption)}" class="appointment cat${t.kind} ${t.done ? "finished" : ""}"><span>${t.time || "—"}</span> ${esc((cases[t.ci].a || cases[t.ci].caption).split(" ")[0])}</button>`,
-     )
-     .join("")}
- ${items.length > 1 ? `<span class="plusTasks" data-total="${items.length}" data-plus="+${items.length - 1}">${items.length > 2 ? "+" + (items.length - 2) : ""}</span>` : ""}
- <span class="dots">${items
-     .slice(0, 3)
-     .map((t) => `<i class="cat${t.kind}"></i>`)
-     .join("")}</span></div>`;
-}
-function calendarGrid(day, list) {
-    const first = day.slice(0, 7) + "-01",
-        start = shift(first, -((dateOf(first).getDay() + 6) % 7));
-    const num = Math.round((dateOf(monthShift(first, 1)) - dateOf(start)) / 86400000);
-    return `<div class="stack"><div class="surface calendarBox">
- <div class="calendarHead between"><h2>${monthsDay(day)}</h2><div class="flex tight">${ib("prev", "Mês anterior", "goMonth(-1)")}${btn("Hoje", "changeDay(TODAY)", "secondary")}${ib("arrow", "Próximo mês", "goMonth(1)")}</div></div>
- <div class="calendarGrid" style="--weeks:${Math.ceil(num / 7)}">${["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((s) => `<div class="weekTitle">${s}</div>`).join("")}
- ${Array.from({ length: Math.ceil(num / 7) * 7 }, (_, j) => calendarCell(shift(start, j), list)).join("")}</div></div>
- <div class="between"><div class="flex calendarLegend">${categories.map((s, k) => `<span class="cat${k}">${s}</span>`).join("")}</div><small class="desktopOnly">Arraste um compromisso para remarcar.</small></div></div>`;
-}
-function calendarView() {
-    const day = (view.day ??= TODAY),
-        list = visibleTasks(),
-        layout = view.layout || "month";
-    return `<div class="stack calendarPage layout-${layout}">
- ${titleBar("Prazos e agenda", "Datas do tribunal indicam início de prazo. Confira os vencimentos.", btn("Novo compromisso", "editTask()", "primary", "plus"))}
- <div class="between agendaTools">
- ${menuBar(
-     [
-         ["month", i("agenda") + " Calendário"],
-         ["week", i("rows") + " Semana"],
-         ["list", i("list") + " Lista"],
-     ],
-     layout,
-     (v) => `showMode('${v}')`,
- )}
- <div class="flex">
- ${select("kind", [["", "Tipo"], ...categories.map((s, k) => [k, s])], view.kind ?? "", "view.kind=this.value;changeDay(view.day)", "Tipo")}
- ${select("owner", [["", "Equipe"], ...people.map((s, k) => [k, s])], view.owner ?? "", "view.owner=this.value;changeDay(view.day)", "Responsável")}
- ${select(
-     "done",
-     [
-         ["all", "Situação"],
-         ["open", "Pendentes"],
-         ["done", "Concluídos"],
-     ],
-     view.finished || "all",
-     "view.finished=this.value;changeDay(view.day)",
-     "Situação",
- )}</div></div>
- ${layout === "week" ? weekView(day, list) : layout === "list" ? calendarList(day, list) : `<div class="agendaGrid">${calendarGrid(day, list)}${agendaDay(day, list)}</div>`}</div>`;
-}
-function dragTask(e, id) {
-    e.dataTransfer.setData("application/x-od-task", String(id));
-    e.dataTransfer.effectAllowed = "move";
-}
-function dropOn(e, d) {
-    e.preventDefault();
-    e.currentTarget.classList.remove("hoverDay");
-    const str = e.dataTransfer.getData("application/x-od-task");
-    if (!str) return;
-    const t = taskBy(+str);
-    if (!t || t.auto || t.done || t.date === d) return;
-    pop(
-        "Remarcar compromisso?",
-        `<h3>${esc(t.title)}</h3><p>De ${fullDate(t.date)} para <b>${fullDate(d)}</b>, às ${t.time}.</p><small>O horário e o responsável serão mantidos.</small><div class="end">${btn("Cancelar", "closePop()")}${btn("Remarcar", `moveTask(${t.id},'${d}')`, "primary")}</div>`,
-    );
-}
-function weekView(day, list) {
-    const start = shift(day, -((dateOf(day).getDay() + 6) % 7)),
-        end = shift(start, 6);
-    const wk = Array.from({ length: 7 }, (_, idx) => shift(start, idx));
-    const rows = list.filter((t) => wk.includes(t.date));
-    const title =
-        (mn(start) === mn(end) ? start.slice(-2) : short(start)) + " a " + short(end) + " " + end.slice(0, 4);
-    const groups = [
-        ["Sem hora / até 12h", "00:00", "12:00"],
-        ["12h às 16h", "12:00", "16:00"],
-        ["Após as 16h", "16:00", "24:00"],
-    ];
-    return `<section class="surface weekView">
- <div class="calendarHead between"><div><h2>${title}</h2><small>${count(rows.filter((t) => !t.done).length, "compromisso em aberto", "compromissos em aberto")}</small></div>
- <div class="flex tight">${ib("prev", "Semana anterior", `changeDay('${shift(day, -7)}')`)}${btn("Hoje", "changeDay(TODAY)", "secondary")}${ib("arrow", "Próxima semana", `changeDay('${shift(day, 7)}')`)}</div></div>
- <div class="weekDesktop"><div class="weekGridHead"><div class="slotLegend">Horário</div>
- ${wk.map((d) => `<div class="dayColumn ${d === day ? "chosenColumn" : ""}"><button class="weekDayBtn" onclick="changeDay('${d}')">${cap(dayOf(d).slice(0, 3))} <b>${d.slice(-2)}</b></button>${ib("plus", "Adicionar em " + short(d), `editTask(null,null,null,'${d}')`)}</div>`).join("")}</div>
- ${groups
-     .map(
-         ([name, lo, hi]) =>
-             `<div class="slotRow"><div class="slotLegend">${name}</div>${wk
-                 .map(
-                     (
-                         d,
-                     ) => `<div class="slot ${d === day ? "chosenColumn" : ""}" ondragover="event.preventDefault();this.classList.add('hoverDay')" ondragleave="if(!this.contains(event.relatedTarget))this.classList.remove('hoverDay')" ondrop="dropOn(event,'${d}')">
- ${rows
-     .filter((t) => t.date === d && ((!t.time && lo === "00:00") || (t.time >= lo && t.time < hi)))
-     .map(
-         (t) =>
-             `<button ${t.done || t.auto ? "" : 'draggable="true"'} ondragstart="dragTask(event,${t.id})" onclick="taskCard(${t.id})" class="weekItem cat${t.kind} ${t.done ? "finished" : ""}"><b>${t.time || "—"}</b><span>${esc(t.title)}</span><small>${esc(cases[t.ci].client)}</small></button>`,
-     )
-     .join("")}</div>`,
-                 )
-                 .join("")}</div>`,
-     )
-     .join("")}</div>
- <div class="weekPhone">${weekStrip(day, "changeDay")}${agendaDay(day, list)}</div></section><div class="between"><div class="flex calendarLegend">${categories.map((s, k) => `<span class="cat${k}">${s}</span>`).join("")}</div><small class="weekHint">Ao arrastar para outro dia, o horário é mantido.</small></div>`;
-}
-
-// Paginação conforme a altura disponível
-function pageControls(items, target, key, capacity, shortMode = false, render = null) {
-    const totalItems = items.length;
-    const size = Math.max(1, capacity);
-    const page = (view[key] = Math.min(view[key] || 0, Math.max(0, Math.ceil(totalItems / size) - 1)));
-    const start = page * size;
-    if (render) render(items.slice(start, start + size));
-    else items.forEach((r, j) => (r.hidden = j < start || j >= start + size));
+    if (render) render(items.slice(0, size));
+    else items.forEach((r, j) => (r.hidden = j >= size));
     if (!target) return;
     target.innerHTML = totalItems > size
         ? paginacaoEstudio(page + 1, Math.ceil(totalItems / size))
@@ -1906,18 +1319,25 @@ function pageControls(items, target, key, capacity, shortMode = false, render = 
 }
 main.addEventListener("paginar", (event) => {
     const key = event.target.parentElement.dataset.pageKey;
+    const slot = event.target.parentElement.dataset.slot;
     if (key) {
         view[key] = event.detail - 1;
-        fitWorkspace();
+        refresh();
+    } else if (slot) {
+        view[slot] = event.detail;
+        if (slot === "pageEventNotes") contextForEvent(view.id);
+        else refresh(true);
     } else if (event.target.closest("[data-events]")) {
         const ci = event.target.parentElement.dataset.events;
         loadEvents(ci === "" ? null : Number(ci), event.detail);
     } else if (event.target.closest("#graphPager")) {
-        const picked = graphCases()[(event.detail - 1) * 6];
-        if (picked) selectNode(picked.id);
+        Object.assign(view, { graphPage: event.detail, anchor: null, pickFirst: true, picked: null,
+            pageEvents: 1, pageTasks: 1, pageNotes: 1, drawerTab: "trail" });
+        refresh();
     }
 });
 function fitWorkspace() {
+    if (main.dataset.screen !== view.key) return;
     const desk = innerWidth > 820;
     if (view.key === "portfolio") {
         const space = $(".casePages");
@@ -1941,7 +1361,7 @@ function fitWorkspace() {
         const max = desk ? Math.max(1, Math.min(5, Math.floor(h / (innerHeight < 690 ? 45 : 51)))) : 4;
         news.forEach((el, j) => (el.hidden = j >= max));
         const daily = all(".dailyList .dayTask");
-        const cap = desk ? Math.floor($(".dailyList").clientHeight / (innerHeight < 580 ? 37 : 46)) : 4;
+        const cap = desk ? Math.floor($(".dailyList").clientHeight / (innerHeight < 560 ? 37 : 46)) : 4;
         pageControls(daily, $("#dayPager"), "pageHome", cap, true);
     }
     if (view.key === "schedule") {
@@ -1973,106 +1393,7 @@ function fitWorkspace() {
         }
     }
 }
-function calendarList(day, list) {
-    const rows = list.filter((t) => t.date.slice(0, 7) === day.slice(0, 7));
-    return `<div class="surface scheduleListPanel"><div class="calendarHead between"><h2>${monthsDay(day)}</h2><div class="flex tight">${ib("prev", "Mês anterior", "goMonth(-1)")}${btn("Hoje", "changeDay(TODAY)")}${ib("arrow", "Próximo mês", "goMonth(1)")}</div></div>
- <div class="scheduleList">${rows.map((t) => `<div class="agendaListRow"><div><b>${short(t.date)}</b><small>${cap(dayOf(t.date))}</small></div>${dayTask(t)}${chip(categories[t.kind], kindColor[t.kind])}${btn("<span class=caseLinkTitle>" + esc(cases[t.ci].caption) + "</span>", `showCase(${t.ci})`, "textBtn", "timeline")}${t.auto ? ib("info", "Ver data do tribunal", `taskCard(${t.id})`) : ib("edit", "Editar ou remarcar", `editTask(${t.id})`)}</div>`).join("") || empty("Nenhum compromisso neste mês.", "editTask()", "Adicionar compromisso", "calendar")}</div><div class="pageControls" id="listPager"></div></div>`;
-}
-function agendaDay(d, list) {
-    const daily = list.filter((t) => t.date === d);
-    const upcoming = list.filter((t) => t.date > d && !t.done);
-    return `<div class="surface pad stack sideDay" id="dayDetail">
- <div class="between"><div><small>${cap(dayOf(d))}</small><h2>${fullDate(d)}</h2></div>${ib("plus", "Adicionar a esta data", `editTask(null,null,null,'${d}')`, "secondary")}</div>
- <div class="between agendaCounter"><small>${count(daily.filter((t) => !t.done).length, "pendente", "pendentes")}</small><div class="pageControls" id="schedulePager"></div></div>
- <div class="scheduleItems">${daily.map((t) => dayTask(t, { compact: true })).join("") || empty("Sem compromissos nesta seleção.", `editTask(null,null,null,'${d}')`, "Agendar", "calendar")}</div>
- ${
-     upcoming.length
-         ? `<div class="upcomingDays stack gap8"><div class="between"><h3>Próximos dias</h3>${btn("Ir ao próximo", `changeDay('${upcoming[0].date}')`, "textBtn")}</div>${upcoming
-               .slice(0, 2)
-               .map((t) => dayTask(t, { compact: true, showDate: true }))
-               .join("")}</div>`
-         : ""
- }</div>`;
-}
 
-// Descoberta, cotação e monitoramento
-const searches = {
-    Parte: "Nome da Pessoa ou Empresa",
-    "CPF ou CNPJ": "CPF ou CNPJ da Parte",
-    OAB: "Estado e Número da Inscrição",
-    CNJ: "Número Completo do Processo",
-};
-function runSearch(q) {
-    const input = $("#term");
-    if (!norm(q)) return invalid(input, "Informe um termo de busca.");
-    if (view.type === "CNJ" && !/^[0-9]{20}$/.test(norm(q)))
-        return invalid(input, "Informe os 20 dígitos do processo.");
-    if (view.type === "CPF ou CNPJ" && ![11, 14].includes(norm(q).length))
-        return invalid(input, "Confira a quantidade de caracteres do documento.");
-    view.q = q.trim();
-    view.draft = null;
-    view.submitted = true;
-    view.court = "";
-    refresh(true);
-}
-function queryMatches(c) {
-    const q = norm(view.q);
-    const fields = {
-        Parte: [c.a, c.b, c.name, c.client, ...sides(c).ativo, ...sides(c).passivo],
-        OAB: oabsOf(c).map((k) => src[k].name),
-        "CPF ou CNPJ": [c.doc, ...c.origins.map((k) => src[k]?.doc)],
-        CNJ: [c.cnj],
-    };
-    return (
-        (!view.court || view.court === c.court) &&
-        fields[view.type]
-            .filter(Boolean)
-            .some((x) => (["CNJ", "CPF ou CNPJ"].includes(view.type) ? norm(x) === q : norm(x).includes(q)))
-    );
-}
-function caseResult(c) {
-    const e = latest(c);
-    return `<article class="searchResult"><div class="stack gap8 grow">
- <div class="flex"><button class="headlineBtn" onclick="showCase(${c.id})">${esc(c.caption)} ${i("outward")}</button>${statusChip(c)}</div>
- <small class="resultCourt">${courtMark(c)}${esc(c.court)} · ${esc(c.cnj)} · ${esc(c.type)}</small><p>${e ? esc(e.title) + " · " + short(e.date) : "Sem movimentações"}</p></div>
- <div class="flex">${tracked(c) ? btn("Ver trilha", `showCase(${c.id})`, "secondary", "timeline") : btn("Monitorar", `toggleWatch(${c.id})`, "primary", "bell")}</div></article>`;
-}
-function furtherSearch() {
-    if (view.type === "OAB") return btn("Cadastrar OAB", "sourceEditor(view.q)", "primary", "plus");
-    if (view.type === "CNJ")
-        return cases.some((c) => norm(c.cnj) === norm(view.q))
-            ? ""
-            : btn("Verificar cobertura e preço", "quoteCNJ(view.q)", "primary", "busca");
-    return `<form method="post" action="${endpoint}/busca"><input type="hidden" name="_token" value="${esc($("meta[name=csrf-token]").content)}"><input type="hidden" name="termo" value="${esc(view.q)}"><button class="primary">${i("court")}Buscar nos tribunais</button></form>`;
-}
-function searchView() {
-    const mode = searches[view.type];
-    const rows = view.submitted ? cases.filter(queryMatches) : [];
-    return `<div class="searchPage stack roomy">
- <section class="searchHero">
- <span class="searchArt">${i("court")}</span>
- <p>Consulte a carteira e escolha quando ampliar a busca para os tribunais.</p>
- <div class="searchBox stack gap12"><div class="flex">${Object.keys(searches)
-     .map((k) =>
-         btn(
-             k,
-             `view.type='${k}';view.q='';view.court='';view.draft=null;view.submitted=false;refresh()`,
-             view.type === k ? "selected" : "",
-         ),
-     )
-     .join("")}</div>
- <form class="lookupCase" onsubmit="event.preventDefault();runSearch(this.term.value)">${i("busca")}<input type="search" name="term" id="term" oninput="this.setCustomValidity('');view.draft=this.value" required maxlength="90" aria-label="${mode}" placeholder="${mode}" value="${esc(view.draft ?? view.q)}"><button class="primary">Buscar</button></form></div>
- <small>Buscar na carteira é grátis. Confira os valores antes de confirmar uma consulta externa.</small>
- </section>
- ${
-     view.submitted
-         ? `<section class="stack"><div class="between"><h2>${count(rows.length, "resultado", "resultados")} na carteira</h2><div class="flex">
- ${select("court", [["", "Todos os tribunais"], ...unique(cases.map((c) => c.court)).map((t) => [t, t])], view.court || "", "view.court=this.value;refresh()", "Tribunal")}${furtherSearch()}</div></div>
- <div class="surface">${rows.map(caseResult).join("") || empty("Nenhum processo encontrado na carteira para esta seleção.", "view.submitted=false;view.court='';view.q='';view.draft=null;refresh()", "Nova busca", "busca")}</div></section>`
-         : `<div class="searchHelp"><div>${ico("folder")}<div><h3>Já faz parte da carteira?</h3><p>Pesquise nos processos que o escritório salvou.</p>${btn("Filtrar minha carteira " + i("next"), "visit('portfolio')", "textBtn")}</div></div>
- <div>${ico("bell", "purple")}<div><h3>Quer receber novas ocorrências?</h3><p>Cadastre uma OAB ou acompanhe uma parte.</p>${btn("Configurar alertas " + i("next"), "visit('sources')", "textBtn")}</div></div></div>`
- }</div>`;
-}
 function updatedLocation(fragment) {
     history.replaceState(null, "", "#" + fragment);
     location.reload();
@@ -2158,641 +1479,6 @@ async function registerOab(form) {
         submit.textContent = "Cadastrar OAB";
     }
 }
-const sourceStatuses = {
-    active: { label: "Ativa", icon: "dotcheck", tone: "teal", background: "#10b9811a" },
-    paused: { label: "Pausada", icon: "pause", tone: "amber", background: "#f59e0b1c" },
-    ended: { label: "Encerrada", icon: "ended", tone: "neutral", background: "#8297b31f" },
-};
-const sourceStatus = (s) => (s.on ? "active" : s.ended ? "ended" : "paused");
-
-function sourceRow(s, k, amount) {
-    const bar = s.type === "OAB";
-    const holder = tituloEstudio(s.owner);
-    const registration = "OAB/" + s.name;
-    const name = bar ? holder || registration : partyName(s);
-    const detail = bar ? (holder ? registration : "Titular não informado") : partyDetail(s);
-    const coverage = s.states?.join(", ") || s.coverage || "Não informado";
-    const status = sourceStatuses[sourceStatus(s)];
-    const quantity = count(amount, "processo", "processos");
-    const link = amount
-        ? `<button type="button" class="textBtn" onclick="viewSource(${k})" aria-label="Ver ${quantity} na carteira de ${esc(bar ? registration : name + " · " + detail + " · " + coverage)}">${quantity}${i("arrow")}</button>`
-        : "<small>Sem processos</small>";
-    return `<tr>
-        <th scope="row"><div class="sourceIdentity">
-            ${avatar(identidadeEstudio.tipo(s.type, s.doc)) || ico(originIcon(s.type))}
-            <div><b>${esc(name)}</b><small>${esc(detail)}</small></div>
-        </div></th>
-        <td><span class="chip ${status.tone}" style="background-color: ${status.background}">${i(status.icon)}${status.label}</span></td>
-        <td><span class="sourceCoverage">${i(bar ? "pin" : "processo")}<span>${esc(coverage)}</span></span></td>
-        <td>${link}</td>
-    </tr>`;
-}
-
-function sourceTable(bars, indices) {
-    if (!indices.length) {
-        const title = bars ? "Nenhuma OAB cadastrada" : "Nenhuma parte acompanhada";
-        const text = bars
-            ? "Cadastre sua inscrição para acompanhar as publicações do DJEN em Movimentações."
-            : "Adicione uma pessoa ou empresa para buscar novos processos por amostragem.";
-        return `<div class="empt">${i(bars ? "certificate" : "users")}<h2>${title}</h2><p>${text}</p></div>`;
-    }
-    // Uma passagem pela carteira preserva cada vínculo, inclusive a origem de índice zero.
-    const totals = src.map(() => 0);
-    for (const c of cases) {
-        if (!saved(c)) continue;
-        for (const k of c.origins) if (Number.isInteger(k)) totals[k]++;
-    }
-    return `<table class="sourceTable" aria-label="${bars ? "Inscrições da OAB" : "Vigilâncias de Pessoas e Empresas"}">
-        <thead><tr>
-            <th scope="col">${bars ? "Titular e Inscrição" : "Pessoa ou Empresa"}</th>
-            <th scope="col">Situação</th>
-            <th scope="col">${bars ? "Estados Selecionados" : "Tribunal e Grau"}</th>
-            <th scope="col">Na carteira</th>
-        </tr></thead>
-        <tbody>${indices.map((k) => sourceRow(src[k], k, totals[k])).join("")}</tbody>
-    </table>`;
-}
-
-function sourcesView() {
-    const bars = view.type !== "people";
-    const groups = { oab: [], people: [] };
-    src.forEach((s, k) => groups[s.type === "OAB" ? "oab" : "people"].push(k));
-    const indices = bars ? groups.oab : groups.people;
-    const summary = Object.entries(sourceStatuses).map(([key, status]) => {
-        const n = indices.filter((k) => sourceStatus(src[k]) === key).length;
-        const label = status.label.toLowerCase();
-        return n ? count(n, label, label + "s") : "";
-    }).filter(Boolean).join(" · ");
-    const toggle = (key, label) =>
-        `<button type="button" data-focus="sources-${key}" aria-pressed="${key === (bars ? "oab" : "people")}"
-             aria-controls="sourceList" onclick="view.type='${key}';refresh(true)">${label}${countLabel(groups[key].length)}</button>`;
-    const actionStyle = indices.length ? "secondary" : "primary";
-    const manage = bars
-        ? btn("Cadastrar OAB", "sourceEditor()", actionStyle, "plus")
-        : `<a class="${actionStyle}" href="/app/vigilancia">${indices.length ? i("users") + "Gerenciar partes" : i("plus") + "Adicionar parte"}</a>`;
-    return `<div class="sourcePage">
-        <h1 class="barTitle">${bars ? oabMark() : ico("users")}Acompanhamentos</h1>
-        <div class="sourceActions">
-            ${manage}
-            <a class="${indices.length ? "primary" : "secondary"}" href="/app/processos/avisos">${i("bell")}Configurar avisos</a>
-        </div>
-        <div class="switch sourceTabs" role="group" aria-label="Tipo de Acompanhamento">
-            ${toggle("oab", oabMark() + '<span><span class="sourceLong">Inscrições </span>OAB</span>')}
-            ${toggle("people", "Pessoas e Empresas")}
-        </div>
-        ${indices.length ? `<div class="sourceTools">
-            <span role="status">${summary}</span>
-            ${bars ? `<a href="/app/oab">Gerenciar OABs${i("outward")}</a>` : ""}
-        </div>` : ""}
-        <div class="surface" id="sourceList">${sourceTable(bars, indices)}</div>
-        <div class="sourceFooter">
-            <details>
-                <summary><span>${i("info")}${bars ? "DJEN e busca nos tribunais" : "Como funciona a busca por amostragem?"}</span>${i("arrow")}</summary>
-                <div class="surface">
-                    <p>${bars
-                        ? "As publicações do DJEN aparecem em Movimentações. A busca nos tribunais depende do plano e da cobertura de cada estado. Se duas inscrições apontarem para o mesmo processo, ele aparece uma vez na carteira. Os avisos por e-mail e WhatsApp dependem das suas preferências."
-                        : "A vigilância busca novos processos por amostragem nos tribunais e graus selecionados. Algumas ações podem não aparecer. Para receber também os atos do tribunal, ative o acompanhamento individual na carteira."}</p>
-                    ${btn("Gerenciar processos da carteira", "visit('portfolio')", "textBtn", "folder")}
-                </div>
-            </details>
-            ${btn("Ver movimentações " + i("next"), "openInbox()", "textBtn")}
-        </div>
-    </div>`;
-}
-
-// Quadro investigativo
-function boardView() {
-    if (!cases.length)
-        return empty(
-            "Adicione um processo à carteira para montar o quadro.",
-            "openSearch()",
-            "Buscar processos",
-            "map",
-        );
-    view.hub ??= cases[0].hub;
-    if (view.picked === undefined) view.picked = smallScreen.matches ? null : (graphCases()[0]?.id ?? null);
-    return `<div class="board"><div class="space"><div id="viewport"><div id="world"></div></div>
- <div class="tools top">${view.prev != null ? ib("back", "Voltar", "back()") : ""}<button type="button" class="boardName" title="Quadros da carteira" aria-haspopup="dialog" onclick="boardPicker()">${i("map")}<span>${esc(boardIndex().get(view.hub).label)}</span>${i("down")}</button>${btn("Lista", "boardPicker(true)", "", "list")}</div>
- <div id="graphPager" class="tools graphPager" hidden></div><div class="tools bottom">${ib("minus", "Diminuir zoom", "zoomBoard(-.1)")}<span id="scale"></span>${ib("plus", "Aumentar zoom", "zoomBoard(.1)")}${ib("expandir", "Enquadrar", "fitGraph()")}${ib("organizar", "Organizar quadro", "arrange(true)")}</div>
- <div class="tools legend">${i("map")} Arraste para organizar</div></div>
- <section id="drawer" hidden></section></div>`;
-}
-const graphMemory = new Map();
-let tasksMoved = false;
-
-// Os nomes agrupam processos, sem presumir que homônimos sejam a mesma pessoa.
-function sides(c) {
-    return c.parties || { ativo: [c.a].filter(Boolean), passivo: [c.b].filter(Boolean) };
-}
-function caseCaption(c, hub) {
-    const { ativo, passivo } = sides(c);
-    const side = (names) => {
-        if (!names.length) return "";
-        const main = names.includes(hub) ? hub : names[0];
-        const display = tituloEstudio(main);
-        if (names.length === 1) return display;
-        if (names.length === 2) return display + " e " + tituloEstudio(names.find((name) => name !== main));
-        return display + " e mais " + (names.length - 1) + " partes";
-    };
-    return [side(ativo), side(passivo)].filter(Boolean).join(" × ") || boardLabel(c);
-}
-// O nome no centro já identifica o quadro. Priorize o outro polo no espaço curto do cartão.
-function nodeCaption(c, hub) {
-    const { ativo, passivo } = sides(c);
-    if (ativo.includes(hub) && passivo.length && !passivo.includes(hub)) return tituloEstudio(passivo[0]);
-    if (passivo.includes(hub) && ativo.length && !ativo.includes(hub)) return tituloEstudio(ativo[0]);
-    return caseCaption(c, hub);
-}
-function boardLabel(c) {
-    if (c.hub !== c.cnj) return tituloEstudio(c.hub);
-    if (c.shortType) return c.shortType;
-    if (c.type && c.type !== "Classe não informada") return c.type;
-    return c.court && c.court !== "Tribunal não informado"
-        ? "Processo do " + c.court
-        : "Processo sem partes informadas";
-}
-let boards;
-function boardIndex() {
-    if (boards) return boards;
-    boards = new Map();
-    for (const c of cases) {
-        const { ativo, passivo } = sides(c);
-        const attributes = [c.cnj, c.court, c.type, c.unit, c.subject, c.shortType, c.shortUnit]
-            .filter(Boolean)
-            .map(norm);
-        c.boardSearch = attributes.join(" ");
-        c.boardPeople = [c.hub, ...ativo, ...passivo].map(norm).join(" ");
-        for (const name of new Set([c.hub, ...ativo, ...passivo])) {
-            if (!boards.has(name))
-                boards.set(name, {
-                    name,
-                    search: norm(name),
-                    label: name === c.cnj ? boardLabel(c) : tituloEstudio(name),
-                    unnamed: name === c.cnj,
-                    rows: [],
-                });
-            const group = boards.get(name);
-            // O documento é do cadastro vinculado, nunca de todos os nomes dos polos.
-            const linked = name === c.hub && c.client && norm(c.client) === group.search;
-            const type = linked ? identidadeEstudio.tipo("", c.doc) : "";
-            if (!group.rows.length) group.personType = type;
-            else if (group.personType !== type) group.personType = "";
-            group.rows.push(c);
-        }
-    }
-    return boards;
-}
-function graphCases() {
-    return boardIndex().get(view.hub).rows;
-}
-
-function boardMark(group) {
-    if (group.unnamed) return courtMark(group.rows[0]);
-    return avatar(group.personType) || `<span class="ico">${i("map")}</span>`;
-}
-
-function boardChoice(group, index, selected) {
-    const { label, rows, unnamed } = group;
-    const courts = unique(rows.map((c) => c.court).filter(Boolean));
-    const subtitle = unnamed
-        ? rows[0].cnj
-        : [
-              count(rows.length, "processo", "processos"),
-              courts.slice(0, 2).join(", ") + (courts.length > 2 ? " +" + (courts.length - 2) : ""),
-          ]
-              .filter(Boolean)
-              .join(" · ");
-    return `<button type="button" class="boardChoice" data-group="${index}" aria-pressed="${selected}" aria-controls="boardPreview">
-        ${boardMark(group)}
-        <span><b>${esc(label)}</b><small>${esc(subtitle)}</small></span>${i("arrow")}
-    </button>`;
-}
-function boardFacts(c) {
-    const { ativo, passivo } = sides(c);
-    const fields = [
-        ["Polo Ativo", ativo.map(tituloEstudio)],
-        ["Polo Passivo", passivo.map(tituloEstudio)],
-        ["Assunto", [c.subject].filter(Boolean)],
-    ];
-    return `<div id="boardFacts-${c.id}" class="boardFacts" hidden><dl>
-        ${fields
-            .filter(([, values]) => values.length)
-            .map(([label, values]) => `<dt>${label}</dt><dd>${values.map(esc).join("<br>")}</dd>`)
-            .join("")}
-        ${c.origins.length ? `<dt>Origens</dt><dd>${c.origins.map((k) => originLabel(c, k)).join("")}</dd>` : ""}
-        </dl><button type="button" class="secondary" data-case="${c.id}">${i("panelView")} Ver no quadro</button>
-    </div>`;
-}
-function boardEntry(c, hub) {
-    const e = latest(c),
-        title = caseCaption(c, hub),
-        type = c.shortType || c.type,
-        unit = c.shortUnit || c.unit;
-    const { ativo, passivo } = sides(c);
-    const court = [c.court, c.degree ? c.degree + "º grau" : ""].filter(Boolean).join(" · ");
-    const fields = [
-        ["processo", "Classe", type !== title && type !== "Classe não informada" && type],
-        ["pin", "Unidade", unit !== "Unidade não informada" && unit],
-        ["wallet", "Valor da causa", c.value != null && cash(c.value)],
-    ].filter(([, , value]) => value);
-    if (!ativo.length && !passivo.length) fields.unshift(["users", "Partes", "Partes não informadas"]);
-    const selected = view.picked === c.id && view.hub === hub;
-    return `<article class="boardEntry${selected ? " boardFocused" : ""}">
-        <div class="boardRef">
-            <b>${courtMark(c)}${esc(court)}</b>
-            <button class="boardCopy" type="button" data-copy="${c.id}" aria-label="Copiar número ${esc(c.cnj)}" title="Copiar número do processo"><span>${esc(c.cnj)}</span>${i("copiar")}</button>
-            <span class="boardState ${tracked(c) ? "teal" : c.state === "paused" ? "amber" : ""}">${status(c)}</span>
-        </div>
-        <h4><button type="button" class="boardOpen" data-case="${c.id}" title="Ver no quadro e abrir o painel do processo">${esc(title)}</button></h4>
-        ${fields.length ? `<p class="boardMeta">${fields
-            .map(([icon, label, value]) => `<span title="${label}">${i(icon)}${esc(value)}</span>`)
-            .join("")}</p>` : ""}
-        <div class="boardFoot">
-            <span class="boardEvent${c.unread ? " hasNews" : ""}" title="${esc(e?.title || "")}">${e ? `<time datetime="${esc(e.date)}">${relative(e.date)}</time> <span>${esc(e.title)}</span>` : "Sem movimentações visíveis"}</span>
-            <button type="button" class="boardToggle" aria-expanded="false" aria-controls="boardFacts-${c.id}">Detalhes ${i("down")}</button>
-            ${btn("Abrir trilha" + i("outward"), `showCase(${c.id})`, "textBtn")}
-        </div>
-        ${boardFacts(c)}
-    </article>`;
-}
-async function copyBoardNumber(button) {
-    const number = button.querySelector("span");
-    const message = $("#boardMessage");
-    try {
-        await navigator.clipboard.writeText(number.textContent);
-        button.querySelector("svg").outerHTML = i("check");
-        message.textContent = "Número copiado";
-        setTimeout(() => (button.querySelector("svg").outerHTML = i("copiar")), 1800);
-    } catch {
-        window.getSelection().selectAllChildren(number);
-        message.textContent = "Número selecionado. Use a opção de copiar do dispositivo.";
-    }
-    setTimeout(() => (message.textContent = ""), 2600);
-}
-
-// A busca considera o índice inteiro, mesmo quando só uma página está visível.
-function boardRows(el, rows, render, page = 1) {
-    const offset = (page - 1) * 30;
-    el.scrollTop = 0;
-    el.innerHTML = rows.slice(offset, offset + 30).map((entry, j) => render(entry, offset + j)).join("") +
-        paginacaoEstudio(page, Math.ceil(rows.length / 30));
-    el.querySelector("od-paginacao")?.addEventListener("paginar", (event) =>
-        boardRows(el, rows, render, event.detail));
-}
-
-function boardPicker(listOnly = false) {
-    const current = boardIndex().get(view.hub);
-    const groups = listOnly
-        ? [current]
-        : [
-              current,
-              ...[...boards.values()]
-                  .filter((g) => g !== current)
-                  .sort(
-                      (a, b) =>
-                          a.unnamed - b.unnamed ||
-                          b.rows.length - a.rows.length ||
-                          a.label.localeCompare(b.label, "pt-BR"),
-                  ),
-          ];
-    const label = listOnly ? "Processos do quadro" : "Quadros da carteira";
-    const placeholder = "Parte, CNJ, Tribunal ou Classe";
-    pop(
-        i(listOnly ? "list" : "map") +
-            `<span ${smallScreen.matches ? 'autofocus tabindex="-1"' : ""}>${label}</span>`,
-        `<div class="boardPanels">
-            ${
-                listOnly
-                    ? ""
-                    : `<section class="boardNames" aria-label="Quadros">
-                <div class="boardCount"><b>Quadros</b><span id="boardTotal"></span></div>
-                <div id="boardGroups"></div>
-            </section>`
-            }
-            <section id="boardPreview" aria-label="Processos do quadro">
-                <div id="boardHeading"></div>
-                <div id="boardGroup"></div>
-            </section>
-        </div>
-        <div class="boardEmpty" hidden>${i("busca")}<b role="status">Nenhum processo encontrado</b>
-            <span>Tente outro nome, tribunal ou número de processo.</span><button type="button" class="secondary">Limpar busca</button></div>
-        <div class="boardHint">${i("info")}<span>Confira os dados das partes para distinguir homônimos.</span>
-        <span id="boardMessage" role="status"></span></div>`,
-        "boardPicker" +
-            (listOnly ? " boardOnly" : "") +
-            (groups.length <= 2 && current.rows.length <= 2 ? " boardShort" : ""),
-        `<div class="qbox">${i("busca")}<input type="search" id="boardQuery" aria-label="Buscar por parte, CNJ, tribunal ou classe" placeholder="${placeholder}" autocomplete="off" ${smallScreen.matches ? "" : "autofocus"}></div>`,
-    );
-    const input = $("#boardQuery"),
-        names = $("#boardGroups"),
-        entries = $("#boardGroup");
-    let matches, selected;
-    function show(index) {
-        selected = matches[index];
-        const { group, rows } = selected;
-        const amount = count(rows.length, "processo", "processos");
-        const summary =
-            rows.length === group.rows.length
-                ? amount
-                : rows.length + " de " + count(group.rows.length, "processo", "processos");
-        names
-            ?.querySelectorAll("[data-group]")
-            .forEach((el) => el.setAttribute("aria-pressed", +el.dataset.group === index));
-        $("#boardHeading").innerHTML =
-            `${listOnly ? "" : `<button type="button" class="ib boardReturn" aria-label="Voltar aos quadros">${i("back")}</button>`}
-            <div class="boardWho"><h3>${esc(group.label)}</h3><small role="status">${summary}</small></div>
-            ${listOnly ? "" : `<button type="button" class="primary" id="boardGo">${i("map")} Abrir quadro</button>`}`;
-        if (!listOnly) {
-            $("#boardGo").onclick = () => open(group, rows.length < group.rows.length ? rows[0].id : null);
-            $(".boardReturn").onclick = () => {
-                modal.classList.remove("boardDetail");
-                names.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
-            };
-        }
-        boardRows(entries, rows, (c) => boardEntry(c, group.name));
-    }
-    function open(group, id) {
-        closePop();
-        if (group === current) {
-            if (id != null) selectNode(id);
-            return;
-        }
-        const first = id ?? selected.rows[0].id;
-        visit("board", first, { hub: group.name, picked: id ?? (smallScreen.matches ? null : first) });
-    }
-    function filter() {
-        const query = norm(input.value);
-        matches = [];
-        for (const group of groups) {
-            const rows =
-                !query || group.search.includes(query)
-                    ? group.rows
-                    : group.rows.filter(
-                          (c) => c.boardSearch.includes(query) || (listOnly && c.boardPeople.includes(query)),
-                      );
-            if (rows.length) matches.push({ group, rows });
-        }
-        modal.classList.remove("boardDetail");
-        $(".boardEmpty").hidden = matches.length > 0;
-        $(".boardPanels").hidden = !matches.length;
-        if (!matches.length) return;
-        if (names) {
-            $("#boardTotal").textContent = matches.length;
-            boardRows(names, matches, (m, j) => boardChoice(m.group, j, m === selected || (!selected && j === 0)));
-        }
-        show(0);
-    }
-    input.oninput = filter;
-    $(".boardEmpty button").onclick = () => {
-        input.value = "";
-        filter();
-        input.focus();
-    };
-    if (names)
-        names.onclick = (e) => {
-            const choice = e.target.closest("[data-group]");
-            if (!choice) return;
-            show(+choice.dataset.group);
-            modal.classList.add("boardDetail");
-            if (smallScreen.matches) $(".boardReturn").focus({ preventScroll: true });
-        };
-    entries.onclick = (e) => {
-        const toggle = e.target.closest(".boardToggle");
-        if (toggle) {
-            const details = document.getElementById(toggle.getAttribute("aria-controls"));
-            details.hidden = !details.hidden;
-            toggle.setAttribute("aria-expanded", String(!details.hidden));
-            if (!details.hidden) details.scrollIntoView({ block: "nearest" });
-            return;
-        }
-        const copy = e.target.closest("[data-copy]");
-        if (copy) return copyBoardNumber(copy);
-        const el = e.target.closest("[data-case]");
-        if (el) open(selected.group, +el.dataset.case);
-    };
-    filter();
-}
-function graphWindow() {
-    const cs = graphCases();
-    if (view.picked != null)
-        view.graphPage = Math.max(0, Math.floor(cs.findIndex((c) => c.id === view.picked) / 6));
-    const page = (view.graphPage ??= 0);
-    const pager = $("#graphPager");
-    pager.hidden = cs.length <= 6;
-    if (!pager.hidden) {
-        pager.innerHTML = paginacaoEstudio(page + 1, Math.ceil(cs.length / 6));
-    }
-    return cs.slice(page * 6, page * 6 + 6);
-}
-
-function setupBoard() {
-    if (!cases.length) return;
-    drawDrawer();
-    arrange();
-    const v = $("#viewport");
-    let start = null;
-    v.onpointerdown = (e) => {
-        if (e.button !== 0) return;
-        const node = e.target.closest(".node");
-        const id = node?.dataset.node;
-        tasksMoved = false;
-        start = { id, x: e.clientX, y: e.clientY, point: id ? [...view.pos[id]] : [view.x, view.y] };
-    };
-    v.onpointermove = (e) => {
-        if (!start || (!e.buttons && e.pointerType === "mouse")) return;
-        const dx = e.clientX - start.x,
-            dy = e.clientY - start.y;
-        if (!tasksMoved && Math.hypot(dx, dy) < 5) return;
-        tasksMoved = true;
-        v.setPointerCapture(e.pointerId);
-        if (start.id) {
-            view.pos[start.id] = [start.point[0] + dx / view.zoom, start.point[1] + dy / view.zoom];
-            graphMemory.set(view.memoryKey, view.pos);
-            placeNodes();
-        } else {
-            view.x = start.point[0] + dx;
-            view.y = start.point[1] + dy;
-            transformGraph();
-        }
-    };
-    v.onpointerup = v.onpointercancel = () => {
-        start = null;
-        setTimeout(() => (tasksMoved = false), 40);
-    };
-    v.onwheel = (e) => {
-        e.preventDefault();
-        zoomBoard(e.deltaY > 0 ? -0.08 : 0.08);
-    };
-}
-function selectNode(id) {
-    if (tasksMoved) return;
-    if (id < 0) {
-        openSearch(view.hub, boardIndex().get(view.hub).unnamed ? "CNJ" : "Parte");
-        return;
-    }
-    view.picked = id;
-    history.replaceState({ num: historyId }, "", routeHash(view));
-    view.drawerTab = "trail";
-    drawDrawer();
-    arrange();
-    loadSelection();
-}
-document.addEventListener("click", (e) => {
-    if (view.key === "board" && view.picked != null && !tasksMoved &&
-        !e.target.closest("#drawer, dialog, [data-node]")) closeDrawer();
-}, true);
-function closeDrawer() {
-    view.picked = null;
-    drawDrawer();
-    arrange();
-}
-function drawDrawer() {
-    const drawer = $("#drawer"),
-        c = cases[view.picked];
-    drawer.hidden = !c;
-    if (!c) {
-        drawer.innerHTML = "";
-        return;
-    }
-    const tab = view.drawerTab || "trail";
-    drawer.innerHTML = `<div class="head"><div class="line">${courtMark(c)}<div class="grow"><h2>${esc(caseCaption(c, view.hub))}</h2><small>${esc(c.cnj)}</small></div>${ib("cross", "Fechar trilha", "closeDrawer()")}</div>
- <div class="tags">${chip(esc(c.court), "blue")}${chip(esc(c.shortType || c.type), "neutral")}${statusChip(c)}</div>
- ${btn((tab === "trail" ? "Abrir trilha completa" : "Abrir página do processo") + " " + i("outward"), `showCase(${c.id},'${tab}')`, "textBtn fullTrail")}</div>
- ${detailTabs(c, tab, true)}<section id="sheet" data-scroll="drawer">${detailContent(c, tab, true)}</section>`;
-}
-function arrange(reset = false) {
-    const v = $("#viewport"),
-        cs = graphWindow(),
-        w = v.clientWidth,
-        h = v.clientHeight;
-    const portrait = w < 565 && h > w,
-        vertical = cs.length >= 4;
-    const key = view.hub + "-" + cs.map((c) => c.id).join("_") + portrait;
-    const preserve = !reset && view.memoryKey === key && view.size === w + "x" + h;
-    view.size = w + "x" + h;
-    view.pos = (!reset && (view.memoryKey === key ? view.pos : graphMemory.get(key))) || {};
-    view.memoryKey = key;
-    let coords;
-    if (cs.length > 4) {
-        const cols = portrait ? 2 : Math.max(3, Math.ceil(Math.sqrt(cs.length)));
-        coords = [
-            [(cols - 1) * 143, 0],
-            ...cs.map((c, k) => [286 * (k % cols), 190 * (1 + Math.floor(k / cols))]),
-        ];
-    } else if (vertical)
-        coords = portrait
-            ? [
-                  [132, 220],
-                  [0, 0],
-                  [265, 0],
-                  [0, 435],
-                  [265, 435],
-              ]
-            : [
-                  [323, 145],
-                  [0, 0],
-                  [646, 0],
-                  [0, 290],
-                  [646, 290],
-              ];
-    else if (portrait)
-        coords =
-            cs.length === 3
-                ? [
-                      [132, 0],
-                      [0, 203],
-                      [264, 203],
-                      [132, 410],
-                  ]
-                : [
-                      [0, 0],
-                      [0, 207],
-                      [0, 414],
-                  ];
-    else
-        coords = [
-            [0, 96 * (cs.length - 1)],
-            [376, 0],
-            [376, 192],
-            [376, 384],
-        ];
-    const group = boardIndex().get(view.hub);
-    const nodes = [
-        [
-            "root",
-            group.label,
-            group.unnamed ? "Por Número" : "Por Nome",
-            group.unnamed ? group.name : count(group.rows.length, "processo", "processos"),
-            boardMark(group),
-        ],
-        ...cs.map((c) => [
-            String(c.id),
-            nodeCaption(c, view.hub),
-            c.court + " · " + (c.shortType || c.type),
-            latest(c)?.title || status(c),
-            courtMark(c),
-        ]),
-    ];
-    $("#world").innerHTML =
-        '<svg id="edges" aria-hidden="true"></svg>' +
-        nodes
-            .map(([id, name, t, sub, mark], j) => {
-                view.pos[id] ??= coords[j];
-                const label = j ? caseCaption(cases[id], view.hub) + " · " + cases[id].cnj : name;
-                return `<button title="${esc(label)}" aria-label="${esc(label)}" data-node="${id}" class="node ${j ? "processo" : "root"} ${Number(id) === view.picked ? "focused" : ""}" onclick="selectNode(${j ? id : -1})"><span class="line">${mark}<span class="clip">${esc(t)}</span></span><b class="clip">${esc(name)}</b><small class="clip">${esc(sub)}</small></button>`;
-            })
-            .join("");
-    graphMemory.set(key, view.pos);
-    placeNodes();
-    if (!preserve) fitGraph();
-    else transformGraph();
-}
-function placeNodes() {
-    const [x, y] = view.pos.root;
-    let html = "";
-    all("#world .node").forEach((el, j) => {
-        const id = el.dataset.node,
-            [u, v] = view.pos[id];
-        el.style.left = u + "px";
-        el.style.top = v + "px";
-        if (!j) return;
-        const tx = x + 111,
-            ty = y + 64,
-            ux = u + 111,
-            uy = v + 64;
-        const bend =
-            Math.abs(tx - ux) > Math.abs(ty - uy)
-                ? `${(tx + ux) / 2} ${ty} ${(tx + ux) / 2} ${uy}`
-                : `${tx} ${(ty + uy) / 2} ${ux} ${(ty + uy) / 2}`;
-        html += `<path d="M${tx} ${ty} C${bend} ${ux} ${uy}" ${Number(id) === view.picked ? 'stroke="var(--blue)"' : ""}/>`;
-    });
-    $("#edges").innerHTML = html;
-}
-function fitGraph() {
-    const v = $("#viewport"),
-        xs = Object.values(view.pos).map((p) => p[0]),
-        ys = Object.values(view.pos).map((p) => p[1]),
-        l = Math.min(...xs),
-        t = Math.min(...ys),
-        w = Math.max(...xs) + 222 - l,
-        h = Math.max(...ys) + 128 - t;
-    view.zoom = Math.max(0.25, Math.min(1.15, (v.clientWidth - 35) / w, (v.clientHeight - 160) / h));
-    view.x = (v.clientWidth - w * view.zoom) / 2 - l * view.zoom;
-    view.y = (v.clientHeight - h * view.zoom) / 2 - t * view.zoom;
-    transformGraph();
-}
-function transformGraph() {
-    $("#world").style.transform = `translate(${view.x}px,${view.y}px) scale(${view.zoom})`;
-    $("#scale").textContent = Math.round(view.zoom * 100) + "%";
-}
-function zoomBoard(diff) {
-    const v = $("#viewport"),
-        prev = view.zoom;
-    view.zoom = Math.max(0.25, Math.min(2.5, prev + diff));
-    view.x = ((view.x - v.clientWidth / 2) * view.zoom) / prev + v.clientWidth / 2;
-    view.y = ((view.y - v.clientHeight / 2) * view.zoom) / prev + v.clientHeight / 2;
-    transformGraph();
-}
 
 // Links diretos e inicialização
 const sectionPaths = {
@@ -2807,14 +1493,14 @@ const sectionPaths = {
 };
 function routeHash(r) {
     const detail = r.key === "case" || (r.key === "board" && r.picked != null);
-    return "#" + sectionPaths[r.key] + (detail ? "/" + cases[r.key === "case" ? r.id : r.picked].key : "");
+    return "#" + sectionPaths[r.key] + (detail ? "/" + (r.key === "case" ? r.id : r.picked) : "");
 }
 function initialSection() {
     const [section, value] = location.hash.slice(1).split("/");
     const key = Object.keys(sectionPaths).find((k) => sectionPaths[k] === section) || "home";
-    const id = indices.get(+value);
+    const id = /^[1-9]\d*$/.test(value) && Number.isSafeInteger(+value) ? +value : null;
     if (key === "case" && id == null) return { key: "portfolio" };
-    if (key === "board" && id != null) return { key, id, picked: id, hub: cases[id].hub };
+    if (key === "board" && id != null) return { key, id, picked: id, anchor: id };
     if (key === "search") return { key, type: "Parte", q: "" };
     return { key, id: id ?? (key === "inbox" ? null : 0) };
 }
@@ -2836,6 +1522,7 @@ window.addEventListener("keydown", (e) => {
         e.target.closest("input,select,textarea,[contenteditable]")
     )
         return;
+    if (main.dataset.screen !== view.key) return;
     if (e.key === "Escape" && view.key === "board" && view.picked != null) closeDrawer();
     if (view.key === "inbox") {
         switch (e.key.toLowerCase()) {
@@ -2867,6 +1554,7 @@ function resizeWorkspace() {
     resized = setTimeout(() => {
         markOverflow();
         fitWorkspace();
+        if (main.dataset.screen !== view.key) return;
         if (view.key === "board" && $("#viewport")) arrange();
         if (view.key === "inbox" && !smallScreen.matches) revealMessage();
     }, 120);

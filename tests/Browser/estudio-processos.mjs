@@ -3,124 +3,33 @@ import { chromium } from "./Admin/playwright.mjs";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
-// Dados sintéticos. O teste não depende de login, saldo ou conexão com tribunais.
-const path = "/app/processos/studio";
-const cases = Array.from({ length: 106 }, (_, i) => ({
-    key: i + 50,
-    cnj: String(1234567 + i) + "-89.2026.8.26.0001",
-    name: "Empreendimentos Imobiliários do Vale do Paraíba × Parte " + i,
-    client: "Cliente " + i,
-    hub: "Empreendimentos Imobiliários do Vale do Paraíba",
-    a: "Empreendimentos Imobiliários do Vale do Paraíba",
-    b: "Parte " + i,
-    type: "Procedimento comum cível",
-    court: "TJSP",
-    unit: "1ª Vara Cível",
-    state: i % 2 ? "saved" : "on",
-    origins: [0, "Nome"],
-    linked: [],
-    folders: i % 3 ? [1] : [],
-    unread: 1,
-}));
-cases[1].court = "TJPR";
-cases[2].court = "Sem marca";
-cases[3].court = "Imagem indisponível";
-cases[4].origins = ["CPF", "CNPJ", "CNJ"];
-cases[5].origins.push(1, 3);
-cases[6].origins.push(4);
-cases[7].origins.push(5);
-cases[0].degree = 2;
-cases[0].subject = "Locação de imóvel";
-cases[0].value = 12150.25;
-cases[0].type = "[CÍVEL] PROCEDIMENTO COMUM CÍVEL (1234)";
-cases[0].shortType = "Procedimento Comum Cível";
-cases[0].shortUnit = "1ª Vara Cível · Campinas";
-cases[0].parties = {
-    ativo: [cases[0].a, "LUÍSA FERREIRA"],
-    passivo: [cases[0].b, 'Parceiro especial <img src="erro">'],
-};
-Object.assign(cases.at(-1), {
-    hub: cases.at(-1).cnj,
-    a: null,
-    b: null,
-    name: "Execução fiscal",
-    type: "Execução fiscal",
-});
-const items = cases.map((c) => ({
-    process: c.key,
-    ref: "d:" + c.key,
-    date: "2026-12-16",
-    source: "DJEN",
-    title: "Publicação do diário",
-    summary: "Intimação da parte",
-    body: "",
-    feed: true,
-    read: false,
-    star: false,
-}));
-const data = {
-    today: "2026-12-16",
-    now: "09:48",
-    cases,
-    courtLogos: {
-        TJSP: { logo: "/images/orgaos/tjsp.png", fundo: "#ffffff" },
-        TJPR: { logo: "/images/orgaos/mini/tjpr.webp", fundo: "#193a60", simbolo_largura: 20 },
-        "Imagem indisponível": { logo: "/images/orgaos/ausente.png", fundo: "#ffffff" },
-    },
-    sources: [
-        { name: "SP 123456", owner: "Advogada", type: "OAB", on: true, states: ["SP", "MS"] },
-        { name: "MS 27481", owner: "RAFAEL MARTINS DE OLIVEIRA", type: "OAB", on: false, states: ["MS"] },
-        { name: "PR 59002A", owner: null, type: "OAB", on: true, states: ["PR", "SC", "RS", "SP", "MS", "RJ"] },
-        { name: "sofia TEIXEIRA", doc: "00000023648", docSuffix: "236-48", type: "CPF", on: true, coverage: "TJSP · 1º grau" },
-        { name: "SOFIA TEIXEIRA", doc: "00000024725", docSuffix: "247-25", type: "CPF", on: false, ended: true, coverage: "TJSP · 1º grau" },
-        { name: 'EmpreendimentosImobiliariosDoValeDoParaiba <img src="erro">', type: "Nome", on: false, coverage: "TJPR · 2º grau" },
-    ],
-    folders: [{ id: 1, name: "Contratos", color: 2 }],
-    team: [{ id: 1, name: "Advogada" }],
-    feed: { items, more: false },
-    latest: items,
-    unread: [],
-    notes: [],
-    tasks: cases
-        .slice(0, 14)
-        .map((c, i) => ({
-            id: i + 1,
-            process: c.key,
-            kind: i % 4,
-            owner: 1,
-            title: "Conferir o ato " + i,
-            date: "2026-12-16",
-            time: "14:00",
-            done: false,
-        })),
-};
+import { path, cases, data, summary, resource } from "./estudio-processos-fixture.mjs";
+
 const template = componentes(readFileSync("resources/views/autenticado/processos/estudio.blade.php", "utf8"))
     .replace(/{{.*?}}/g, "test");
-const html = template.replace(/{!!.*?!!}/, JSON.stringify(data));
+const html = template.replace(/{!!.*?!!}/, JSON.stringify(summary));
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 try {
     const errors = [];
     const page = await browser.newPage();
-    page.setDefaultTimeout(6000);
+    const requests = [];
+    page.setDefaultTimeout(12000);
     // A navegação aguarda também fontes e imagens locais interceptadas pelo Playwright.
     page.setDefaultNavigationTimeout(30000);
-    page.on("pageerror", (err) => errors.push(err.message));
+    page.on("pageerror", (err) => { console.error(err.message); errors.push(err.message); });
+    page.on("console", (msg) => { if (msg.type() === "error" && /Error:/.test(msg.text())) console.error(msg.text()); });
     await page.route("**/*", (route) => {
         const url = new URL(route.request().url());
+        requests.push(url.pathname);
         if (url.pathname === "/images/orgaos/ausente.png") return route.fulfill({ status: 404 });
         if (/^\/(css|js|binary_files|images)\//.test(url.pathname))
             return route.fulfill({ path: "public" + url.pathname });
         if (url.pathname === path) return route.fulfill({ contentType: "text/html", body: html });
-        if (url.pathname === path + "/atos") {
-            const rows = items.filter((e) => e.process === Number(url.searchParams.get("processo")));
-            return route.fulfill({
-                json: url.searchParams.has("ato") ? rows[0] : { items: rows, more: false },
-            });
-        }
+        const json = resource(url, route.request(), page.url().includes("?vazio"), page.url().includes("?identidades"));
+        if (json) return route.fulfill({ json });
         errors.push(url.pathname);
         return route.abort();
     });
-    const click = (selector) => page.locator(selector).first().click();
     const avatars = (rows) => rows.evaluateAll((nodes) => nodes.map((node) => {
         const avatar = node.querySelector("[data-avatar]");
         if (!avatar) return null;
@@ -129,6 +38,15 @@ try {
             && svg?.getBoundingClientRect().width > 0 && svg.dataset.iconeFicha === avatar.dataset.avatar
             ? avatar.dataset.avatar : "ícone oculto ou incorreto";
     }));
+    const ready = () => page.waitForFunction(() => !document.querySelector("#content[inert], .boardPanels[inert]") && reads.size === 0);
+    const click = async (selector) => {
+        await page.locator(selector).first().click();
+        await ready();
+    };
+    const queryBoard = async (text) => {
+        await page.locator("#boardQuery").fill(text);
+        await ready();
+    };
     async function logo(selector) {
         const img = page.locator(selector + " img").first();
         await img.waitFor({ state: "visible" });
@@ -139,6 +57,8 @@ try {
     // A expansão temporária não desloca o conteúdo. A fixação persiste entre telas.
     await page.setViewportSize({ width: 1600, height: 900 });
     await page.goto("http://localhost" + path);
+    await page.locator(".overview").waitFor();
+    assert.ok(!requests.some((url) => url.startsWith("/js/estudio-processos-") || url.startsWith(path + "/")));
     const offset = () => page.locator("main").evaluate(el => el.getBoundingClientRect().left);
     assert.equal(await offset(), 248);
     await page.setViewportSize({ width: 1366, height: 768 });
@@ -295,6 +215,7 @@ try {
             assert.equal(await rows.last().locator("button").count(), 0);
             const people = page.locator('[data-focus="sources-people"]');
             await people.press("Enter");
+            await ready();
             await fit(".sourcePage");
             assert.equal(await people.getAttribute("aria-pressed"), "true");
             assert.ok(await people.evaluate((el) => document.activeElement === el));
@@ -341,7 +262,7 @@ try {
             await fitsPicker();
             const input = page.locator("#boardQuery");
             const choose = () => click(".boardChoice");
-            await input.fill("luisa ferreira");
+            await queryBoard("luisa ferreira");
             assert.equal(await page.locator(".boardChoice").count(), 1);
             await choose();
             await fitsPicker();
@@ -358,11 +279,11 @@ try {
             assert.match(await page.locator(".boardFacts:visible").textContent(), /Locação de imóvel/);
             await fitsPicker();
             if (mobile) await click(".boardReturn");
-            await input.fill("sem-resultado-987654");
+            await queryBoard("sem-resultado-987654");
             await page.locator(".boardEmpty").waitFor();
             await click(".boardEmpty button");
             assert.equal(await input.inputValue(), "");
-            await input.fill(cases[102].cnj.replace(/\D/g, ""));
+            await queryBoard(cases[102].cnj.replace(/\D/g, ""));
             await choose();
             assert.equal(await page.locator(".boardOpen").count(), 1);
             await click(".boardOpen");
@@ -371,7 +292,7 @@ try {
             await click("#drawer [aria-label='Fechar trilha']");
             await click(".tools.top button:has-text('Lista')");
             await fitsPicker();
-            await input.fill("Parte 102");
+            await queryBoard("Parte 102");
             assert.equal(await page.locator(".boardOpen").count(), 1);
             await click(".boardFoot .textBtn");
             assert.ok(page.url().endsWith("#trilha/" + cases[102].key));
@@ -386,7 +307,7 @@ try {
     await click(".sourceTable tbody tr:first-child button");
     assert.equal(await page.innerText(".removeChip"), "OAB SP 123456");
     await click(".portfolioTools button:has-text('Filtros')");
-    assert.equal(await page.inputValue("#modal select[name=origin]"), "0");
+    assert.equal(await page.inputValue("#modal select[name=origin]"), String(data.sources[0].key));
     await page.keyboard.press("Escape");
     await page.goBack();
     await click('[data-focus="sources-people"]');
@@ -409,9 +330,11 @@ try {
     assert.match(await page.innerText(".removeChip"), /<img/);
     assert.ok(await page.locator("#content").evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
     await page.getByRole("button", { name: /Remover filtro de origem/ }).click();
+    await ready();
     assert.equal(await page.locator(".removeChip").count(), 0);
+    assert.ok(await page.locator(".casePages article").count() > 1);
 
-    // Seleção, paginação local, ausência de polos, escape de HTML e cópia sem usar o clipboard do host.
+    // Seleção, paginação por grupo, ausência de polos, escape de HTML e cópia sem usar o clipboard do host.
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.goto("http://localhost" + path + "#quadro");
     await click(".boardName");
@@ -426,8 +349,10 @@ try {
         const first = page.locator(row).first();
         const before = await first.textContent();
         await pages.selectOption("2");
+        await ready();
         assert.notEqual(await first.textContent(), before);
         await pages.selectOption("1");
+        await ready();
         assert.equal(await first.textContent(), before);
     }
     await page.evaluate(() =>
@@ -438,42 +363,26 @@ try {
     await click(".boardCopy");
     await page.waitForFunction(() => window.copiedNumber);
     assert.equal(await page.evaluate(() => window.copiedNumber), cases[0].cnj);
-    const input = page.locator("#boardQuery");
-    await input.fill("polo sem nome");
+    await queryBoard("polo sem nome");
     await page.locator(".boardEmpty").waitFor();
-    await input.fill(cases.at(-1).cnj);
+    await queryBoard(cases.at(-1).cnj);
     assert.match(await page.locator(".boardEntry").textContent(), /Partes não informadas/);
-    await input.fill("Luisa Ferreira");
+    await queryBoard("Luisa Ferreira");
     await click("#boardGo");
     assert.equal(await page.locator(".boardName span").textContent(), "Luísa Ferreira");
     assert.equal(await page.locator("#world .node.processo").count(), 1);
     await click(".boardName");
-    await input.fill("parceiro especial");
+    await queryBoard("parceiro especial");
     assert.equal(await page.locator("#boardGroups img").count(), 0);
     assert.match(await page.locator("#boardGroups b").textContent(), /<img/);
-    await input.fill("");
+    await queryBoard("");
     await page.keyboard.press("Escape");
     assert.equal(await page.locator("#modal").isVisible(), false);
 
-    // O documento de um cliente não identifica o polo oposto nem resolve homônimos.
-    const cpf = "00000023648", cnpj = "12ABC34501DE35";
-    const client = (index, hub, doc) => ({ ...cases[index], client: hub.toUpperCase(), hub, doc });
-    const identities = {
-        ...data,
-        cases: [
-            client(0, "Horizonte da Serra", cnpj), client(1, "Sofia Teixeira", cpf),
-            client(2, "Nome Ambíguo", cnpj), client(3, "Nome Ambíguo", cpf),
-        ],
-        sources: [
-            { name: "Horizonte da Serra", type: "CNPJ", doc: cnpj, docSuffix: "01DE-35", on: true },
-            { name: cpf, type: "CPF", doc: cpf, docSuffix: "236-48", on: true },
-        ],
-    };
-    await page.route("**/studio?identidades", (route) =>
-        route.fulfill({ contentType: "text/html", body: template.replace(/{!!.*?!!}/, JSON.stringify(identities)) }),
-    );
+    // O tipo do grupo vem do servidor. A parte oposta e os homônimos permanecem neutros.
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto("http://localhost" + path + "?identidades#alertas");
+    await ready();
     await click('[data-focus="sources-people"]');
     assert.deepEqual(await avatars(page.locator(".sourceIdentity")), ["PJ", "PF"]);
     assert.match(await page.innerText(".sourceTable"), /Nome não informado/);
@@ -496,9 +405,92 @@ try {
     assert.deepEqual(await avatars(page.locator("#modal")), ["PF"]);
     await page.keyboard.press("Escape");
 
+    // Um erro na carteira permite tentar de novo sem remontar a navegação.
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.route("**/studio/carteira", (route) => route.fulfill({ status: 503, json: {} }), { times: 1 });
+    await page.goto("http://localhost" + path + "#processos");
+    await page.locator("#sectionState [role=alert]").waitFor();
+    await click("#sectionState button");
+    await page.locator(".portfolio").waitFor();
+    const check = page.locator(".casePages input[type=checkbox]").first();
+    const firstKey = await check.getAttribute("value");
+    await check.check();
+    await ready();
+    await click("#casePager [aria-label='Próxima página']");
+    const secondKey = await check.getAttribute("value");
+    assert.notEqual(firstKey, secondKey);
+    await check.check();
+    await ready();
+    assert.match(await page.locator(".portfolioFooter").innerText(), /Mover \(2\)/);
+    await click("#casePager [aria-label='Página anterior']");
+    assert.ok(await check.isChecked());
+    assert.equal(await check.getAttribute("value"), firstKey);
+
+    // Ao sair da tela, uma pesquisa atrasada não sobrescreve o calendário.
+    let release;
+    const hold = new Promise((resolve) => { release = resolve; });
+    await page.route("**/studio/carteira", async (route) => {
+        await hold;
+        await route.fallback();
+    }, { times: 1 });
+    const searching = page.waitForRequest((r) => r.url().endsWith("/carteira") && r.postDataJSON().q === "Parte 102");
+    await page.locator('[data-focus="portfolio"]').fill("Parte 102");
+    await searching;
+    assert.ok(await page.locator(".portfolio").isVisible());
+    await page.locator(".sectionNav button:has-text('Prazos')").click();
+    await page.locator(".calendarGrid").waitFor();
+    release();
+    await ready();
+    assert.equal(await page.locator(".portfolio").count(), 0);
+    await page.goBack();
+    await page.locator(".casePages article").first().waitFor();
+    assert.equal(await check.getAttribute("value"), String(cases[102].key));
+
+    // A página por ID existe sem passagem pela carteira. Gravar invalida as notas em memória.
+    const selected = cases[102].key;
+    for (let id = 1; id <= 20; id++)
+        data.notes.push({ process: selected, id, text: "Nota de teste " + id, date: data.today, pinned: false });
+    await page.goto("http://localhost" + path + "#trilha/" + selected);
+    await page.locator(".eventItem").first().waitFor();
+    await click(".detailTabs button:has-text('Anotações')");
+    await click("#content button:has-text('Nova anotação')");
+    await page.locator("#modal textarea").fill("Nota vinculada ao processo correto");
+    await click("#modal button.primary");
+    await page.getByText("Nota vinculada ao processo correto", { exact: true }).first().waitFor();
+    assert.equal(data.notes.at(-1).process, selected);
+    const nextNotes = "[data-slot=pageNotes] [aria-label='Próxima página']";
+    await click(nextNotes);
+    await page.getByText("Nota de teste 1", { exact: true }).waitFor();
+    assert.equal(await page.locator(".noteBlock").count(), 1);
+    await click(".detailTabs button:has-text('Trilha')");
+    await page.locator(".sideCase .briefNote").waitFor();
+    assert.match(await page.locator(".sideCase .briefNote").innerText(), /Nota vinculada ao processo correto/);
+    await click(".detailTabs button:has-text('Anotações')");
+    await click(".noteBlock [title='Excluir anotação']");
+    await click("#modal button.danger");
+    await page.waitForFunction(() => document.querySelectorAll(".noteBlock").length === 20);
+    assert.equal(data.notes.some((n) => n.id === 1), false);
+    assert.equal(await page.locator(nextNotes).count(), 0);
+
+    // Repetir o comando durante a leitura compartilha HTTP e os arquivos da seção.
+    requests.length = 0;
+    await page.goto("http://localhost" + path + "#inicio");
+    await page.locator(".overview").waitFor();
+    await page.evaluate(() => { openInbox(); openInbox(); });
+    await page.locator(".readerBody .readActions").waitFor();
+    assert.match(await page.locator(".extract").innerText(), /Inteiro teor do ato sintético/);
+    for (const url of [path + "/atos", path + "/" + cases[0].key + "/detalhes", "/js/estudio-processos-caixa.js"])
+        assert.equal(requests.filter((request) => request === url).length, 1, url);
+    await click("#messageList od-paginacao [aria-label='Próxima página']");
+    await page.locator(".msgMain").first().waitFor();
+    assert.equal(await page.locator(".msgMain").count(), 6);
+    await click(".msgMain");
+    await page.locator(".readerBody .readActions").waitFor();
+    assert.match(await page.locator(".readerBody").innerText(), /Parte 100/);
+
     // Sem acompanhamentos, a criação ganha destaque e o erro da API preserva a inscrição.
     await page.setViewportSize({ width: 320, height: 640 });
-    const empty = { ...data, cases: [], sources: [], tasks: [], feed: { items: [], more: false }, latest: [] };
+    const empty = { ...summary, cases: [], total: 0, agenda: { ...summary.agenda, tasks: [], total: 0 }, feed: { items: [], unread: 0 } };
     await page.route("**/studio?vazio", (route) =>
         route.fulfill({ contentType: "text/html", body: template.replace(/{!!.*?!!}/, JSON.stringify(empty)) }),
     );
