@@ -2,10 +2,12 @@
 
 namespace App\Support\Consultas;
 
+use App\Models\Account;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Services\Consultas\VolumeMensal;
 use App\Services\Entitlements\EntitlementService;
+use App\Support\Monitoramento\LeituraProcessos;
 
 /** Taxas dos três produtos ONR; não altera as demais fontes de repasse. */
 final class PrecoOnr
@@ -22,6 +24,15 @@ final class PrecoOnr
 
     /** Toda chave com taxa ONR nas tabelas de config: as três da cotação mais a cadeia. */
     public const FONTES_COM_TAXA = [...self::FONTES, self::CADEIA];
+
+    private static function conta(?User $usuario): ?Account
+    {
+        if ($usuario === null) {
+            return null;
+        }
+
+        return LeituraProcessos::lembrar('onr:conta:'.$usuario->id, fn () => $usuario->accountOwner()->ownedAccount()->first());
+    }
 
     public static function condicao(string $fonte, array $alvo = [], ?array &$explicacao = null): array
     {
@@ -79,8 +90,8 @@ final class PrecoOnr
         }
 
         $userId = (int) ($alvo['user_id'] ?? 0);
-        $regra = AcordoComercial::regra(AcordoComercial::para($userId), $fonte);
-        if ($regra['modo'] === 'custo' || AcordoComercial::corporativoAssinado($userId)) {
+        $regra = AcordoComercial::regra(AcordoComercial::para(LeituraProcessos::usuario($userId)), $fonte);
+        if ($regra['modo'] === 'custo' || LeituraProcessos::lembrar('onr:corporativo:'.$userId, fn () => AcordoComercial::corporativoAssinado($userId))) {
             $explicacao = ['motivo' => 'preco_ao_custo', 'piso_minimo_aplicado' => $piso > 0];
 
             return ['taxa' => $piso, 'cobertura_pct' => 0.0, 'operacional' => 0.0];
@@ -137,7 +148,7 @@ final class PrecoOnr
 
         // Só o plano contratado entra no preço do cartório. Investigativos usam a tabela do
         // Gratuito na tela e na API (Felipe, 17/12/2026). Na API, a faixa de volume ainda se aplica.
-        $dono = $userId > 0 ? User::find($userId)?->accountOwner() : null;
+        $dono = $userId > 0 ? LeituraProcessos::usuario($userId)?->accountOwner() : null;
         $plano = $dono === null ? null : app(EntitlementService::class)->planoContratado($dono);
         $investigativo = $plano?->categoria() === SubscriptionPlan::CATEGORIA_INVESTIGATIVO;
         if ($canalApi && ! $investigativo && $plano !== null && $plano->codigo !== SubscriptionPlan::CODIGO_FREE) {
@@ -168,7 +179,7 @@ final class PrecoOnr
         }
         $posicao = $alvo['_posicao_volume'][$fonte] ?? null;
         if (! is_numeric($posicao)) {
-            $user = $userId > 0 ? User::find($userId) : null;
+            $user = $userId > 0 ? LeituraProcessos::usuario($userId) : null;
             $posicao = $user === null ? 1 : app(VolumeMensal::class)->proximaPosicao($user, EixoFranquia::VOLUME_CARTORIO);
         }
         $posicao = max(1, (int) $posicao);
@@ -234,7 +245,7 @@ final class PrecoOnr
         if ($mapa === [] || $userId <= 0) {
             return null;
         }
-        $conta = User::find($userId)?->accountOwner()->ownedAccount()->first();
+        $conta = self::conta(LeituraProcessos::usuario($userId));
         $taxa = $conta === null ? null : ($mapa[$conta->id][$fonte] ?? null);
 
         return is_numeric($taxa) ? max(0.0, (float) $taxa) : null;
@@ -259,7 +270,7 @@ final class PrecoOnr
         if ($integradores === []) {
             return null;
         }
-        $user = $userId > 0 ? User::find($userId) : null;
+        $user = $userId > 0 ? LeituraProcessos::usuario($userId) : null;
         if ($user === null) {
             return null;
         }
@@ -271,7 +282,7 @@ final class PrecoOnr
             // Piloto vigente sem assinatura: a condição do teste É a do Integrador, até o último
             // dia (`AcessoApi::emPiloto`, dia comercial de Brasília). Depois disso o preço volta
             // sozinho para a tabela do canal, sem mexer em config nenhuma.
-            $conta = $user->accountOwner()->ownedAccount()->first();
+            $conta = self::conta($user);
             if ($conta === null || ! \App\Support\AcessoApi::emPiloto($conta)) {
                 return null;
             }
@@ -289,7 +300,7 @@ final class PrecoOnr
      */
     private static function taxaDoDegrau(string $fonte, int $userId): ?float
     {
-        $user = $userId > 0 ? User::find($userId) : null;
+        $user = $userId > 0 ? LeituraProcessos::usuario($userId) : null;
         if ($user === null) {
             return null;
         }
@@ -305,7 +316,7 @@ final class PrecoOnr
      */
     public static function taxaNaCota(string $fonte, User|int|null $user): ?float
     {
-        $user = is_int($user) ? User::find($user) : $user;
+        $user = is_int($user) ? LeituraProcessos::usuario($user) : $user;
         $caps = \App\Support\Planos\EscadaPlanos::caps($user);
         if (($caps['categoria'] ?? null) === \App\Models\SubscriptionPlan::CATEGORIA_INVESTIGATIVO
             && in_array($fonte, (array) config('planos.cartorio_na_localizacao', []), true)) {

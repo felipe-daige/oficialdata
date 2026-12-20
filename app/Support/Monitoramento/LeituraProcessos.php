@@ -69,4 +69,10 @@ final class LeituraProcessos
 
         return $memo[$chave];
     }
+
+    /** O catálogo e as prévias de cartório usam o mesmo comprador durante a leitura. */
+    public static function usuario(?int $id): ?\App\Models\User
+    {
+        return $id === null ? null : self::lembrar('usuario:'.$id, fn () => \App\Models\User::find($id));
+    }
 }

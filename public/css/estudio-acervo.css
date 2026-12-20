@@ -2140,3 +2140,9 @@ body.acervo #odstudio {
     }
     #odstudio .page .tools { margin-bottom: var(--studio-gap); }
 }
+#odstudio .provider:has(svg) {
+  color: var(--blue);
+  background: var(--tint);
+  width: 40px;
+  height: 40px;
+}

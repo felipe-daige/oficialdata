@@ -269,7 +269,7 @@
                         : "Não foi possível abrir. Confira sua sessão e tente novamente."),
             );
         // A ficha e a gaveta podem abrir após uma consulta feita em outra tela.
-        if (path === "/consultas" || path.startsWith("/catalogo/")) {
+        if (path === "/consultas" || path.startsWith("/consultas?") || path.startsWith("/catalogo/")) {
             const vistos = new Set();
             for (const item of (Array.isArray(v) ? v : v.itens || [])) {
                 if (!item.cota?.eixo || vistos.has(item.cota.eixo)) continue;
@@ -380,7 +380,7 @@
         const catalog = $("#workspace");
         const tabs = ["#consultas", "#consultas/historico"];
         if (event?.oldURL && tabs.includes(new URL(event.oldURL).hash) && tabs.includes(location.hash)
-            && catalog?.shadowRoot?.querySelector("#archive")) {
+            && catalog?.dataset.catalogoPronto) {
             catalog.shadowRoot.querySelector("dialog[open]")?.close();
             workspace.catalogHeader();
             catalog.dispatchEvent(new Event("estudio:historico"));

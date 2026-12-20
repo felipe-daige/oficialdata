@@ -268,22 +268,62 @@ class FichaPessoa
         return $localidades;
     }
 
+    /**
+     * Projeção das duas listas do Estúdio (consulta_resultados as r). O subselect correlacionado
+     * é avaliado só na página pedida. Telefones, endereços e títulos ficam no banco.
+     * Até um bloco sem status pode ser válido. Distinguir o bloco sem campos de interesse do vazio.
+     */
+    public const PREVIAS_ESTUDIO = <<<'SQL'
+        (select jsonb_object_agg(chave, jsonb_build_object(
+            'status', bloco->'status', 'status_consulta', bloco->'status_consulta',
+            'situacao_cadastral', case when chave = 'cadastro_pf' then bloco->'situacao_cadastral' end,
+            'renda_presumida', case when chave = 'renda_presumida' then bloco->'renda_presumida' end,
+            'comprovante', bloco->'comprovante', 'comprovante_arquivo', bloco->'comprovante_arquivo',
+            'comprovante_excluido_em', bloco->'comprovante_excluido_em',
+            '_status_fonte', r.resultado_dados->'_fontes_meta'->chave->'status',
+            '_protestos', case when chave = 'protestos' then
+                case jsonb_typeof(bloco->'protestos')
+                    when 'array' then jsonb_array_length(bloco->'protestos')
+                    when 'object' then (select count(*) from jsonb_object_keys(bloco->'protestos'))
+                    else 0 end end,
+            '_contatos', case when chave = 'cadastro_quod' then (
+                select jsonb_object_agg(tipo, total) from (
+                    select lower(item->>'tipo') tipo, count(*) total
+                    from jsonb_array_elements(case jsonb_typeof(bloco->'registros')
+                        when 'array' then bloco->'registros'
+                        when 'object' then jsonb_path_query_array(bloco->'registros', '$.*')
+                        else '[]'::jsonb end) item
+                    where lower(item->>'tipo') in ('endereço', 'endereco', 'telefone')
+                    group by 1
+                ) contagens
+            ) end
+        ))
+        from jsonb_each(case when jsonb_typeof(r.resultado_dados) = 'object'
+            then r.resultado_dados else '{}'::jsonb end) fonte(chave, bloco)
+        where left(chave, 1) <> '_' and jsonb_typeof(bloco) in ('object', 'array')
+            and bloco not in ('{}'::jsonb, '[]'::jsonb)) as previas_estudio
+        SQL;
+
     /** O chamador delimita os lotes visíveis da conta antes de montar a lista. */
     public function previasConsulta(int $userId, ConsultaResultado $resultado): array
     {
-        $dados = (array) $resultado->resultado_dados;
+        $projetado = array_key_exists('previas_estudio', $resultado->getAttributes());
+        $dados = $projetado
+            ? json_decode($resultado->previas_estudio ?? '{}', true, flags: JSON_THROW_ON_ERROR)
+            : (array) $resultado->resultado_dados;
         $previas = [];
         foreach ($dados as $chave => $bloco) {
             if (! is_string($chave) || str_starts_with($chave, '_') || ! is_array($bloco) || ! $bloco) {
                 continue;
             }
-            $meta = (array) ($dados['_fontes_meta'][$chave] ?? []);
+            $meta = $projetado ? ['status' => $bloco['_status_fonte']] : (array) ($dados['_fontes_meta'][$chave] ?? []);
             if ($this->estado($resultado, $bloco, $meta) !== 'Consultado') {
                 continue;
             }
             $resumo = $this->resultadoRotulo($chave, $bloco);
             if ($chave === 'cadastro_quod') {
-                $contatos = collect($bloco['registros'] ?? [])->countBy(fn ($linha) => mb_strtolower($linha['tipo'] ?? ''));
+                $contatos = $projetado ? ($bloco['_contatos'] ?? [])
+                    : collect($bloco['registros'] ?? [])->countBy(fn ($linha) => mb_strtolower($linha['tipo'] ?? ''));
                 $enderecos = $contatos['endereço'] ?? $contatos['endereco'] ?? 0;
                 $telefones = $contatos['telefone'] ?? 0;
                 if ($enderecos || $telefones) {
@@ -293,10 +333,9 @@ class FichaPessoa
                     ]));
                 }
             }
-            $alerta = false;
-            if ($chave === 'protestos' && is_array($bloco['protestos'] ?? null) && count($bloco['protestos']) > 0) {
-                $alerta = true;
-                $total = count($bloco['protestos']);
+            $total = $projetado ? ($bloco['_protestos'] ?? 0) : (is_array($bloco['protestos'] ?? null) ? count($bloco['protestos']) : 0);
+            $alerta = $chave === 'protestos' && $total > 0;
+            if ($alerta) {
                 $resumo = $total.($total === 1 ? ' protesto encontrado' : ' protestos encontrados');
             }
             $previas[] = [

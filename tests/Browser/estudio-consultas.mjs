@@ -1,0 +1,140 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { chromium } from "./Admin/playwright.mjs";
+import { componentes } from "./estudio-componentes.mjs";
+
+const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
+    .replace(/{{.*?}}/g, "test");
+const base = "/app/investigacao/estudio";
+const fontes = ["cadastro_quod", "confirmacao_veicular"].map((chave, i) => ({
+    chave, nome: i ? "Veículo" : "Cadastro", grupo: "Pesquisa", marca: { nome: i ? "Veículos" : "Quod" },
+    tipos: ["PF", "PJ"], pf: [], requisitos: [], valor: 1.5, preco: "R$ 1,50", estado: "disponivel", disponivel: true,
+}));
+const pessoa = { id: 33, nome: "Conta sintética", documento: "73000000100", historico: [] };
+const anterior = {
+    chave: "cadastro_quod", resumo: "2 telefones", detalhes: "/app/consulta/lote/77?fonte=cadastro_quod",
+    comprovante: "/app/consulta/comprovante/77", alerta: false, data: "2026-12-20T20:00:00Z",
+};
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+try {
+    for (const width of [1440, 390]) {
+        const page = await browser.newPage({ viewport: { width, height: 900 }, hasTouch: width < 800 });
+        const scripts = [], calls = [], errors = [], requests = [];
+        const stalled = Promise.withResolvers(), slow = Promise.withResolvers();
+        let failNext = true, failPeople = true;
+        page.setDefaultTimeout(15000);
+        page.on("pageerror", (e) => errors.push(e.message));
+        await page.route("**/*", async (route) => {
+            const { pathname, searchParams } = new URL(route.request().url());
+            if (/^\/(js|css|images|binary_files)\//.test(pathname)) {
+                scripts.push(pathname);
+                return route.fulfill({ path: "public" + pathname });
+            }
+            if (pathname === base) return route.fulfill({ contentType: "text/html", body: html });
+            const path = pathname.slice(base.length);
+            calls.push(searchParams.get("modo") || path);
+            if (path === "/consultas/historico") {
+                const params = route.request().postDataJSON();
+                requests.push(params);
+                if (params.page === 2 && failNext) {
+                    failNext = false;
+                    return route.fulfill({ status: 503, json: {} });
+                }
+                if (params.q === "lenta") await slow.promise;
+                const nome = params.q || "Página " + (params.page ?? 1);
+                return route.fulfill({ json: {
+                    itens: [{ ...pessoa, nome, lote: 77, pedido: "/app/consulta/lote/77", data: anterior.data,
+                        ficha: 33, fontes: [anterior], total: 1 }],
+                    paginas: 2, ...(params.indice ? { indice: [fontes[0]] } : {}),
+                } });
+            }
+            if (path === "/consultas/fichas") {
+                if (failPeople) {
+                    failPeople = false;
+                    await stalled.promise;
+                    return route.fulfill({ status: 503, json: {} });
+                }
+                return route.fulfill({ json: { pessoas: [{ ...pessoa, historico: [anterior] }], paginas: 1 } });
+            }
+            if (path === "/consultas") return route.fulfill({ json: { itens: fontes, minimo: 10 } });
+            if (path === "/lista") return route.fulfill({ json: { casos: [], pessoas: [] } });
+            errors.push(pathname + searchParams);
+            return route.abort();
+        });
+        await page.goto("http://localhost" + base + "#consultas/historico");
+        const row = page.locator(".historyEntry");
+        await row.waitFor();
+        assert.deepEqual(requests, [{ indice: true }]);
+        assert.deepEqual(calls, ["/consultas/historico"]);
+        assert.equal(await row.locator(".archiveResult").getAttribute("href"), anterior.detalhes);
+        assert.equal(await row.locator(".archiveProof").getAttribute("href"), anterior.comprovante);
+        assert.ok(!scripts.some((s) => /estudio-(exemplos|consultas-diretas)\.js|estudio-consultas\.css/.test(s)));
+
+        await page.click('#archiveEnd [aria-label="Próxima página"]');
+        await page.waitForSelector('[data-a="older"]');
+        assert.match(await row.innerText(), /Página 1/);
+        await page.click('[data-a="older"]');
+        await row.filter({ hasText: "Página 2" }).waitFor();
+        await Promise.all([
+            page.waitForRequest((r) => r.url().endsWith("/historico") && r.postDataJSON()?.q === "lenta"),
+            page.fill("#findOld", "lenta"),
+        ]);
+        assert.match(await row.innerText(), /Página 2/);
+        await page.fill("#findOld", "Quod");
+        await row.locator(".archiveIdentity b").filter({ hasText: "Quod" }).waitFor();
+        assert.deepEqual(requests.at(-1).fontes, ["cadastro_quod"]);
+        slow.resolve();
+        await page.click("#proofOnly");
+        await page.locator("#recent:not([aria-busy])").waitFor();
+        assert.equal(requests.at(-1).comprovantes, true);
+        assert.doesNotMatch(await row.innerText(), /lenta/);
+
+        // A saída acontece antes de expirar o intervalo de digitação.
+        await page.locator("#findOld").evaluate((input) => {
+            input.value = "descartada";
+            input.dispatchEvent(new Event("input"));
+            document.querySelector('#studioHeading [href="#consultas"]').click();
+        });
+        const service = page.locator('#list [data-a="s:0"]');
+        await service.click();
+        assert.equal(await service.getAttribute("aria-pressed"), "true");
+        stalled.resolve();
+        await page.waitForSelector('[data-a="retryPeople"]', { state: "attached" });
+        await page.locator('[data-a="retryPeople"]').evaluate(el => el.click());
+        await page.locator("#people .person").waitFor({ state: "attached" });
+        assert.equal(await service.getAttribute("aria-pressed"), "true");
+        assert.ok(!scripts.includes("/js/estudio-exemplos.js"));
+        await page.click('#list [data-a="info:0"]');
+        await page.click("#drawer .spec summary");
+        await page.waitForSelector("#drawer .example h3");
+        await page.keyboard.press("Escape");
+        assert.equal(scripts.filter((s) => s === "/js/estudio-exemplos.js").length, 1);
+        await page.click("#history");
+        await row.waitFor();
+        await page.goBack();
+        await service.waitFor();
+        assert.equal(await service.getAttribute("aria-pressed"), "true");
+        assert.equal(calls.filter((p) => p === "indice").length, 1);
+        assert.ok(!requests.some(({ q }) => q === "descartada"));
+        assert.equal(calls.filter((p) => p === "lista").length, 1);
+        assert.ok(!calls.includes("/consultas"));
+        assert.equal(calls.filter((p) => p === "/consultas/fichas").length, 2);
+        assert.ok(!scripts.includes("/js/estudio-consultas-diretas.js"));
+        await page.click('[data-a="special:1"]');
+        await page.waitForSelector("#direct #sp");
+        assert.equal(scripts.filter((s) => s === "/js/estudio-consultas-diretas.js").length, 1);
+        assert.equal(scripts.filter((s) => s === "/css/estudio-consultas.css").length, 1);
+        assert.equal(calls.filter((p) => p === "atalhos").length, 1);
+        await page.fill("#direct #sp", "ABC1D23");
+        await page.keyboard.press("Escape");
+        await page.click("#theme");
+        await page.click("#history");
+        await row.waitFor();
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+        assert.deepEqual(errors, []);
+        await page.close();
+        console.log("Consultas e histórico · " + width + " OK");
+    }
+} finally {
+    await browser.close();
+}
