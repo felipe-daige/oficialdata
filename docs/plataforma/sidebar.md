@@ -65,7 +65,9 @@ Log 19/12/2026 — Atalhos diretos ao Estúdio e navegação por toque entre as 
 
 ### Desempenho dos painéis do Estúdio
 
-Com 240 assinaturas, a mediana estimada até o primeiro uso de Monitoramento caiu de 15.051 para 481 ms com cache quente. O número de comandos SQL ficou em 43 nos três portes. A resposta HTML cresceu cerca de 1% porque cada painel ganhou um `template`. Os ícones e controles internos só passam a ocupar o DOM quando a pessoa abre a gaveta. A janela de comparação usa lotes de até 50 pares com resultados elegíveis. O número de leituras pode crescer por lote e por conjunto de dados, sem consulta individual da última execução.
+Após integrar os selos de cota e a identificação de pessoas e empresas até `03bf9b101`, o Estúdio passou a ler seis eixos da franquia em uma consulta. Na nova série de sete pares por porte, com cache quente, Monitoramento passou de 43 para 38 comandos SQL, Documentos de 28 para 23, Relatórios de 25 para 20 e Tarefas, Equipe e Planos de 24 para 19. Os totais se repetiram nos três portes. O comparativo completo abaixo registra a primeira série, antes desse agrupamento.
+
+Com 240 assinaturas, a mediana estimada até o primeiro uso de Monitoramento caiu de 15.051 para 481 ms com cache quente. Na primeira série o número de comandos SQL ficou em 43 nos três portes. A resposta HTML cresceu cerca de 1% porque cada painel ganhou um `template`. Os ícones e controles internos só passam a ocupar o DOM quando a pessoa abre a gaveta. A janela de comparação usa lotes de até 50 pares com resultados elegíveis. O número de leituras pode crescer por lote e por conjunto de dados, sem consulta individual da última execução.
 
 <details>
 <summary>Ensaio local em 20/12/2026, antes e depois por tela</summary>
