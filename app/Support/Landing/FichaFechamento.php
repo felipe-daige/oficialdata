@@ -8,10 +8,10 @@ final class FichaFechamento
 {
     private const FICHAS = [
         'home' => [
-            'titulo' => 'O que liga Maria à',
-            'destaque' => 'Alfa Logística?',
-            'apoio' => 'Maria é sócia. Com o CNPJ da empresa, você pode identificar os outros dois sócios e localizar bens.',
-            'historia' => 'Ficha de exemplo com dados fictícios',
+            'titulo' => 'O que o CPF de',
+            'destaque' => 'Maria revela?',
+            'apoio' => 'O CPF liga Maria à Alfa Logística, a dois imóveis e a três ações cíveis.',
+            'historia' => 'Ficha de investigação',
             'secao' => 'Patrimônio e vínculos',
             'linhas' => [
                 'cpf' => ['icone' => 'escudo', 'rotulo' => 'Situação do CPF', 'valor' => 'Regular', 'origem' => 'Receita Federal'],
@@ -27,7 +27,7 @@ final class FichaFechamento
                 'processos' => ['icone' => 'juridico', 'rotulo' => 'Processos', 'origem' => 'TJSP e TRF3', 'valor' => '3 ações cíveis'],
                 'protestos' => ['icone' => 'divida', 'rotulo' => 'Protestos', 'origem' => 'Cartórios de protesto', 'valor' => 'R$ 4.380,00'],
             ],
-            'nada' => 'Nada consta: dívida ativa, sanções e óbito',
+            'sem_ocorrencias' => ['Dívida ativa', 'Sanções', 'Óbito'],
         ],
         'advocacia' => [
             'titulo' => 'Antes de entrar com a ação,',

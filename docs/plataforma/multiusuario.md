@@ -38,6 +38,10 @@ recorrente/pró-rata específica.
 
 ## Tela de equipe (2026-10-05)
 
+- [x] 20/12/2026 — Em Equipe, nome e sobrenome são apresentados juntos no [padrão do Estúdio](design-system/README.md#nomes-e-documentos-no-estúdio).
+
+Log 20/12/2026 — Conferidos **Ana Clara da Silva** com o conectivo no sobrenome e a preservação do e-mail de cadastro.
+
 - [x] 20/12/2026 — `/app/perfil/equipe?estudio=1` mostra membros, papéis e convites pendentes no piloto administrativo.
 
 Log 20/12/2026 — Gestão da equipe e atividade individual abrem as rotas autenticadas existentes.

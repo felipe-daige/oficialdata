@@ -21,6 +21,7 @@ try {
         await page.addStyleTag({ path: "public/css/estudio-navegacao.css" });
 
         await page.addScriptTag({ path: "public/js/ficha-mascaras.js" });
+        await page.addScriptTag({ path: "public/js/estudio-titulos.js" });
         await page.addScriptTag({ path: "public/js/estudio-paginacao.js" });
         await page.addScriptTag({ path: "public/js/consulta-cota.js" });
         await page.addScriptTag({ path: "public/js/estudio-exemplos.js" });
@@ -35,10 +36,10 @@ try {
             }));
             const outros = ["Zona eleitoral", "Bens", "Água", ...Array.from({ length: 20 }, (_, i) => "Fonte " + (20 - i))];
             outros.forEach((nome, i) => itens.push({
-                ...itens[0], nome, chave: "extra_" + i, grupo: "Extras", valor: i === 1 ? 0 : 2,
+                ...itens[0], nome, chave: "extra_" + i, grupo: "Consultas de teste", valor: i === 1 ? 0 : 2,
             }));
             for (const estado of ["indisponivel", "manutencao", "em_breve", "orcamento"]) {
-                itens.push({ ...itens[0], grupo: "Extras", nome: "Aviso " + estado, chave: estado, estado });
+                itens.push({ ...itens[0], grupo: "Consultas de teste", nome: "Aviso " + estado.replaceAll("_", " "), chave: estado, estado });
             }
             itens[6].descricao = "Aviso eleitoral";
             itens[0].cota = { eixo: "especiais", usado: 27, limite: 150, restante: 123, quando: "no mês", rotulo: "27/150 especiais usadas no mês" };
@@ -54,8 +55,8 @@ try {
         const titles = await names.allTextContents();
         assert.equal(titles.length, 33);
         assert.equal(new Set(titles).size, titles.length);
-        assert.deepEqual(titles.slice(5, 10), ["Certidão trabalhista", "Água", "Bens", "Fonte 1", "Fonte 2"]);
-        assert.deepEqual(titles.slice(-5), ["Zona eleitoral", "Aviso orcamento", "Aviso em_breve", "Aviso manutencao", "Aviso indisponivel"]);
+        assert.deepEqual(titles.slice(5, 10), ["Certidão Trabalhista", "Água", "Bens", "Fonte 1", "Fonte 2"]);
+        assert.deepEqual(titles.slice(-5), ["Zona Eleitoral", "Aviso Orcamento", "Aviso em Breve", "Aviso Manutencao", "Aviso Indisponivel"]);
         assert.equal(await page.getByText("Ver todas as consultas").count(), 0);
         const quota = list.locator('[data-a="s:5"]');
         assert.equal(await quota.locator(".quotaBadge").textContent(), "174/175 hoje");
@@ -63,6 +64,7 @@ try {
         assert.equal(await list.locator(".quotaBadge").first().textContent(), "27/150 no mês");
         assert.equal(await list.locator(".quotaNote").textContent(), "Só emolumentos");
         await list.locator('[data-a="info:0"]').click();
+        assert.match(await page.locator("#drawer").innerText(), /Tipo de Documento/);
         assert.equal(await page.locator("#drawer .planUsage").textContent(), "27/150 especiais usadas no mês");
         await page.locator('#drawer .dtop [data-a="close"]').click();
         await quota.click();
@@ -125,14 +127,14 @@ try {
             assert.deepEqual(await names.allTextContents(), ["Bens"]);
             await page.click('[data-a="group:1"]');
             await page.fill("#search", "eleitoral");
-            assert.deepEqual(await names.allTextContents(), ["Zona eleitoral"]);
+            assert.deepEqual(await names.allTextContents(), ["Zona Eleitoral"]);
             await page.fill("#search", "");
             assert.deepEqual(await names.allTextContents(), titles);
         }
         await page.fill("#search", "aviso");
         assert.deepEqual(await names.allTextContents(), titles.slice(-5));
         await page.fill("#search", "");
-        await page.selectOption("#byGroup", { label: "Extras" });
+        await page.selectOption("#byGroup", { label: "Consultas de Teste" });
         assert.deepEqual((await names.allTextContents()).slice(-5), titles.slice(-5));
         await page.click('[data-a="group:0"]');
         // Uma atualização de saldo também pode alterar preços e disponibilidade.
@@ -158,7 +160,7 @@ try {
             ];
             host.dispatchEvent(new CustomEvent("estudio:cotas", { detail: { itens } }));
         });
-        assert.equal(await names.last().textContent(), "Endereços e telefones");
+        assert.equal(await names.last().textContent(), "Endereços e Telefones");
         assert.equal(await list.locator(".state").textContent(), "Indisponível");
         assert.match(await list.locator(".unavailable").getAttribute("aria-label"), /Indisponível/);
         assert.match(await registry.locator(".quotaNote").textContent(), /A partir de R\$\s9,52/);
@@ -170,8 +172,8 @@ try {
         await page.click('[data-a="group:1"]');
         assert.equal(await names.first().textContent(), "Imóveis por CPF ou CNPJ");
         assert.equal(await list.locator(".service.unavailable").count(), 5);
-        assert.equal((await names.allTextContents()).at(-6), "Zona eleitoral");
-        assert.equal((await names.allTextContents()).at(-2), "Endereços e telefones");
+        assert.equal((await names.allTextContents()).at(-6), "Zona Eleitoral");
+        assert.equal((await names.allTextContents()).at(-2), "Endereços e Telefones");
         const row = page.locator('[data-a="s:4"]');
         await row.evaluate(el => el.scrollIntoView({ block: "center" }));
         const original = await row.elementHandle();

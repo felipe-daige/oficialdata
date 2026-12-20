@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="csrf-token" content="{{ csrf_token() }}">
+<script defer src="/js/estudio-titulos.js?v={{ filemtime(public_path('js/estudio-titulos.js')) }}"></script>
 <script defer src="/js/estudio-paginacao.js?v={{ filemtime(public_path('js/estudio-paginacao.js')) }}"></script>
 <script defer src="/js/estudio-navegacao.js?v={{ filemtime(public_path('js/estudio-navegacao.js')) }}"></script>
 <title>Investigações · OficialData</title>
@@ -42,11 +43,11 @@
 </main>
 <dialog id="newCase">
 <form id="create">
-<div class="line"><h2>Nova investigação</h2><button type="button" class="close" aria-label="Fechar">×</button></div>
+<div class="line"><h2>Nova Investigação</h2><button type="button" class="close" aria-label="Fechar">×</button></div>
 <label>CPF ou CNPJ<input name="documento" data-mascara="documento" required autocomplete="off" placeholder="Digite o documento" maxlength="20"></label>
-<label>Nome do caso <small>Opcional</small><input name="nome" maxlength="120" placeholder="Em branco para retomar o último caso"></label>
+<label>Nome do Caso <small>Opcional</small><input name="nome" maxlength="120" placeholder="Em branco para retomar o último caso"></label>
 <label>Próxima ação <small>Opcional · novo caso</small><input name="tarefa" maxlength="140" placeholder="Ex. Confirmar endereço"></label>
-<label id="reason">Finalidade da investigação<input name="finalidade" maxlength="2000" placeholder="Descreva o motivo da busca"></label>
+<label id="reason">Finalidade da Investigação<input name="finalidade" maxlength="2000" placeholder="Descreva o motivo da busca"></label>
 <p role="alert" id="invalid"></p>
 <div class="line"><a href="/app/investigacao">Outros tipos de busca</a><button class="primary">Abrir quadro</button></div>
 </form>

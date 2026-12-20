@@ -28,7 +28,7 @@
         <input type="hidden" name="estudio" value="1">
         <input type="hidden" name="origem" value="{{ $origemArquivos }}">
         <div class="search">
-            <input type="search" id="q" name="q" aria-label="Consulta, arquivo, nome, CPF ou CNPJ" placeholder="Buscar documentos" value="{{ $buscaArquivos }}">
+            <input type="search" id="q" name="q" aria-label="Consulta, Arquivo, Nome, CPF ou CNPJ" placeholder="Buscar documentos" value="{{ $buscaArquivos }}">
             <button type="submit" aria-label="Buscar"><span data-icon="busca"></span><span class="pc">Buscar</span></button>
         </div>
         <div class="flex" id="chips" role="group" aria-label="Filtrar por origem">
@@ -84,13 +84,13 @@
                         <span class="ico" data-icon="{{ $icon }}"></span>
                     @endif
                     <span class="file-name">
-                        <b>{{ $a['nome'] }}</b>
+                        <b @if($a['origem'] !== 'upload') data-titulo-estudio @endif>{{ $a['nome'] }}</b>
                         @if($consulta && !$unico)
-                            <small class="service-list">{{ implode(' · ', $a['servicos']) }}</small>
+                            <small class="service-list" data-titulo-estudio>{{ implode(' · ', $a['servicos']) }}</small>
                         @elseif(!empty($principal['tipo_comprovante']))
-                            <small>{{ $principal['tipo_comprovante'] }}</small>
+                            <small data-titulo-estudio>{{ $principal['tipo_comprovante'] }}</small>
                         @elseif($subtitulo && $subtitulo !== $a['nome'])
-                            <small>{{ $subtitulo }}</small>
+                            <small data-titulo-estudio>{{ $subtitulo }}</small>
                         @endif
                     </span>
                 </button>
@@ -117,7 +117,7 @@
                     <button data-close aria-label="Fechar"></button>
                 </div>
                 @if($mesmoServico)
-                    <h3 class="service-title">{{ $a['servicos'][0] }}</h3>
+                    <h3 class="service-title" data-titulo-estudio>{{ $a['servicos'][0] }}</h3>
                 @endif
                 @foreach($itens as $item)
                     @php
@@ -137,19 +137,19 @@
                                 <span class="file-brand" aria-hidden="true" data-icon="{{ $item['origem'] === 'comprovante' ? 'certificate' : 'doc' }}"></span>
                             @endif
                             <span class="file-heading">
-                                <strong>{{ $rotulo }}</strong>
+                                <strong @if($item['origem'] !== 'upload') data-titulo-estudio @endif>{{ $rotulo }}</strong>
                                 <small>{{ $origem }}</small>
                                 @if($mesmoServico)
                                     @if($item['dono_nome'] || $documento)
-                                        <small>{{ $item['dono_nome'] ?: $documento }}</small>
+                                        <small data-titulo-estudio>{{ $item['dono_nome'] ?: $documento }}</small>
                                     @elseif(!$categoria)
-                                        <small>{{ $item['nome'] }}</small>
+                                        <small data-titulo-estudio>{{ $item['nome'] }}</small>
                                     @endif
                                     <small>{{ $item['extensao'] }} · {{ $item['tamanho_formatado'] }} · {{ $item['modificado_em']->format('d/m/Y') }}</small>
                                 @elseif($categoria)
-                                    <small>{{ $categoria }}</small>
+                                    <small data-titulo-estudio>{{ $categoria }}</small>
                                 @elseif($item['nome'] !== $rotulo)
-                                    <small>{{ $item['nome'] }}</small>
+                                    <small data-titulo-estudio>{{ $item['nome'] }}</small>
                                 @endif
                             </span>
                             <span data-icon="arrow"></span>
@@ -157,7 +157,7 @@
                         <div class="file-body">
                             <dl class="file-info">
                                 @if($item['dono_nome'])
-                                    <div class="file-owner"><dt>Titular</dt><dd>{{ $item['dono_nome'] }}</dd></div>
+                                    <div class="file-owner"><dt>Titular</dt><dd data-titulo-estudio>{{ $item['dono_nome'] }}</dd></div>
                                 @endif
                                 @if($documento)
                                     <div class="file-owner"><dt>{{ \App\Support\Documento::ehCpf($documento) ? 'CPF' : (\App\Support\Documento::ehCnpj($documento) ? 'CNPJ' : 'Documento') }}</dt><dd>{{ $documento }}</dd></div>

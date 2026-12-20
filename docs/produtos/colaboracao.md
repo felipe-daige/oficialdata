@@ -11,6 +11,10 @@ tags: [produtos, tarefas, equipe, colaboracao]
 
 Log de 20/12/2026 — O Estúdio lê os campos da linha e o nome do responsável. Busca, prazo, situação e permissões mantêm os filtros da colaboração.
 
+- [x] 20/12/2026 — Em Tarefas no Estúdio, os nomes dos responsáveis seguem o [padrão de exibição](../plataforma/design-system/README.md#nomes-e-documentos-no-estúdio).
+
+Log 20/12/2026 — Conferidos o nome do responsável e a preservação do texto digitado no título da tarefa.
+
 - [x] 20/12/2026 — **Nova tarefa** fica no topo do Estúdio. O resumo da conta e os filtros continuam no painel.
 
 Log 20/12/2026 — Conferidos o link de criação e o cabeçalho no celular e no desktop em ambos os temas.

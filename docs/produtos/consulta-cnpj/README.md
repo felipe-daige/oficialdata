@@ -15,6 +15,10 @@ tags: [produtos, consulta-cnpj]
 
 Log de 20/12/2026 — Filtros e edição de frequência conferidos nos dois temas. O teste com 240 assinaturas passou de 9.432 para 43 consultas SQL com cache quente. [Medições dos seis painéis](../../plataforma/sidebar.md#desempenho-dos-painéis-do-estúdio).
 
+- [x] 20/12/2026 — O titular segue o [padrão do Estúdio](../../plataforma/design-system/README.md#nomes-e-documentos-no-estúdio) em alertas, lista e detalhes do monitoramento.
+
+Log 20/12/2026 — Conferidos o filtro sem acentos e a identificação do diálogo pelo nome visível do titular.
+
 - [x] 20/12/2026 — **Novo monitoramento** fica no cabeçalho. A estimativa mensal aparece antes da busca e dos filtros da carteira.
 
 Log de 20/12/2026 — Conferidos acesso à contratação e cabeçalho nos dois temas, inclusive em 320 px.

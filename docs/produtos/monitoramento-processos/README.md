@@ -7,6 +7,14 @@ tags: [produtos, monitoramento-processos]
 
 ## Estúdio de Processos
 
+- [x] 20/12/2026 — **OAB e Alertas**, carteira, quadros e fichas seguem o [padrão de nomes e documentos](../../plataforma/design-system/README.md#nomes-e-documentos-no-estúdio) para titulares, partes, clientes e responsáveis.
+
+Log 20/12/2026 — Duas vigilâncias com o mesmo nome exibido e finais de CPF diferentes mantêm seus filtros separados. O número da inscrição, o texto dos atos e as chaves de agrupamento são preservados.
+
+- [x] 20/12/2026 — Em **OAB e alertas**, a tabela vira cartões quando a área útil tem até 700 px. Cada grupo mostra quantos acompanhamentos estão ativos, pausados ou encerrados. **Configurar avisos** abre as preferências gerais. O cadastro de OAB continua no Estúdio e os links de gestão abrem **Minhas OABs** ou **Vigilância de partes**.
+
+Log 20/12/2026 — A lista mostra os estados escolhidos para a OAB ou o tribunal e o grau da vigilância, com apenas o final do CPF ou CNPJ. O total abre a carteira pelo vínculo da inscrição ou da vigilância e distingue partes homônimas no mesmo tribunal e grau.
+
 - [x] 20/12/2026 — **OAB e alertas** fica junto de **Quadro** em todas as telas do Estúdio de Processos. O sino e o texto permanecem visíveis enquanto as demais abas rolam. Até 374 px o rótulo é **Alertas**. No painel e no Acervo, quem tem acesso ao Estúdio pode abrir `/app/processos/studio#alertas` direto pela barra de abas.
 
 Log 20/12/2026 — Conferidos o acesso por teclado e toque, a volta para Prazos e os temas claro e escuro. O link do painel e do Acervo abre a página completa. As demais abas preservam a navegação SPA.

@@ -10,6 +10,7 @@ use App\Models\VigilanciaParte;
 use App\Services\Monitoramento\AgendaPrazos;
 use App\Services\Monitoramento\PolosProcesso;
 use App\Support\AccountContext;
+use App\Support\Documento;
 use App\Support\LogoMiniatura;
 use App\Support\LogoTribunal;
 use App\Support\Monitoramento\PolosDoCabecalho;
@@ -185,9 +186,10 @@ class CarteiraEstudio
         $fontes = $porOab = $porVigilancia = $origens = $porParte = [];
         foreach (OabMonitorada::where('user_id', $conta)->orderBy('id')->get(['id', 'uf', 'numero', 'complemento', 'estados', 'titular_nome', 'status']) as $oab) {
             $porOab[$oab->id] = count($fontes);
+            $estados = array_values($oab->estados ?: [$oab->uf]);
             $fontes[] = [
                 'type' => 'OAB', 'name' => $oab->uf.' '.$oab->numero.$oab->complemento,
-                'coverage' => 'DJEN · '.implode(', ', $oab->estados ?: [$oab->uf]),
+                'states' => $estados, 'coverage' => 'DJEN · '.implode(', ', $estados),
                 'owner' => $oab->titular_nome, 'on' => $oab->status === 'ativa',
             ];
         }
@@ -204,6 +206,11 @@ class CarteiraEstudio
             $fontes[] = [
                 'type' => $doc ? (strlen($doc) === 11 ? 'CPF' : 'CNPJ') : 'Nome',
                 'name' => $v->nomeDaParte(), 'doc' => $doc,
+                'docSuffix' => match (strlen($doc ?? '')) {
+                    11 => substr(Documento::formatar($doc), -6),
+                    14 => substr(Documento::formatar($doc), -7),
+                    default => null,
+                },
                 'coverage' => TribunalCnj::sigla($v->tribunal).' · '.$v->grau.'º grau', 'owner' => null,
                 'on' => $v->status === VigilanciaParte::STATUS_ATIVA,
                 'ended' => $v->status === VigilanciaParte::STATUS_CANCELADA,

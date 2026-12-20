@@ -5,7 +5,6 @@
     const icon = window.iconeEstudio;
     const $ = (s) => document.querySelector(s);
     const all = (s) => [...document.querySelectorAll(s)];
-    const icons = icon.aplicar;
     if (!$("#bar")) return;
     function closeButtons(root) {
         for (const el of root.querySelectorAll("[data-close]")) {
@@ -46,7 +45,7 @@
         if (!d || d.open) return;
         const template = d.querySelector("template[data-monitoramento], template[data-documentos]");
         if (template) {
-            icons(template.content);
+            window.prepararPainelEstudio(template.content);
             closeButtons(template.content);
             template.replaceWith(template.content);
             if (template.hasAttribute("data-monitoramento")) prepareMonitor(d);

@@ -6,6 +6,7 @@
     <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#102642">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script defer src="/js/estudio-titulos.js?v={{ filemtime(public_path('js/estudio-titulos.js')) }}"></script>
     <script defer src="/js/estudio-paginacao.js?v={{ filemtime(public_path('js/estudio-paginacao.js')) }}"></script>
     <script defer src="/js/estudio-navegacao.js?v={{ filemtime(public_path('js/estudio-navegacao.js')) }}"></script>
     <title>Processos · Estúdio OficialData</title>
@@ -22,8 +23,8 @@
     <main>
         <nav id="appbar" aria-label="Processos">
             <div class="sectionNav"></div>
-            <a href="#alertas" class="prefs" aria-label="OAB e alertas" title="OAB e alertas">
-                <span>OAB e alertas</span><span class="tiny">Alertas</span>
+            <a href="#alertas" class="prefs" aria-label="OAB e Alertas" title="OAB e Alertas">
+                <span>OAB e Alertas</span><span class="tiny">Alertas</span>
             </a>
         </nav>
         <section id="content" aria-label="Área de trabalho">

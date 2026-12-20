@@ -13,6 +13,10 @@ tags: [produtos, arquivos]
 
 Log de 20/12/2026 — Cabeçalho e cartões do painel lateral são ativados juntos na primeira abertura. Prévia, reabertura e envio conferidos com arquivos sintéticos.
 
+- [x] 20/12/2026 — Títulos de comprovantes e titulares seguem o [padrão do Estúdio](../../plataforma/design-system/README.md#nomes-e-documentos-no-estúdio) também nos cartões abertos sob demanda.
+
+Log 20/12/2026 — Conferidos **Certidão Federal**, o titular e o CNPJ na prévia. Uploads conservam o nome original e os downloads mantêm a referência do arquivo.
+
 - [x] 20/12/2026 — A lista usa tamanho e data da varredura do disco. O Estúdio monta os cartões de cada painel na primeira abertura e conserva a prévia ao reabrir. Download e prévia localizam o arquivo diretamente.
 
 Log de 20/12/2026 — Em cinco pares de requisições Laravel intercaladas após aquecimento, a mediana de `GET /app/arquivos?estudio=1` caiu de 5.584 ms para 392 ms. Ensaio isolado com 4.650 arquivos sintéticos, 580 resultados de consulta e 378 anexos na primeira página. Mesma página de 20 grupos, contagens e cota. Tempos do servidor de teste, sem rede nem navegador.

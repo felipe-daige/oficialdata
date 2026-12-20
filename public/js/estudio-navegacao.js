@@ -260,5 +260,11 @@ if (document.body.dataset.painel && !window.navegacaoEstudio.ativa) {
             link.setAttribute("aria-current", "page");
         }
     }
-    window.iconeEstudio.aplicar(document);
+    // Os cartões de Documentos e Monitoramento saem do template na primeira abertura.
+    window.prepararPainelEstudio = (root) => {
+        window.iconeEstudio.aplicar(root);
+        for (const el of root.querySelectorAll("[data-titulo-estudio]"))
+            el.textContent = tituloEstudio(el.textContent);
+    };
+    window.prepararPainelEstudio(document);
 }
