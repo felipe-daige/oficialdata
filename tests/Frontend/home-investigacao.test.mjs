@@ -238,13 +238,18 @@ async function testarPagina(caminho, width, height, theme) {
           window.scrollBy({top: topo.bottom + 1, behavior: 'instant'});
         });
       }
+      if (caminho === '/') {
+        await rolarAte(page, '#fechamento');
+        await barra.waitFor({state: 'hidden'});
+        await rolarAte(page, '#descobre');
+      }
       await barra.waitFor({state: 'visible'});
       await page.waitForFunction(() => Math.abs(document.querySelector('.barra-fixa').getBoundingClientRect().bottom - innerHeight) < 1);
       assert.equal(Math.round((await barra.boundingBox()).height), 72);
       assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el).paddingBottom), '88px');
       if (width === 390) await page.screenshot({path: `${prefixo}-barra.png`});
       item.contrasteBarra = await medirContraste(page, ['.barra-fixa__cta', '.barra-fixa__whats']);
-      await rolarAte(page, '#fechamento');
+      await rolarAte(page, caminho === '/' ? '[data-cta-final]' : '#fechamento');
       await barra.waitFor({state: 'hidden'});
       await rolarAte(page, '.od-home-footer');
       await barra.waitFor({state: 'hidden'});
@@ -349,8 +354,8 @@ async function testarPagina(caminho, width, height, theme) {
         assert.ok(caso.height <= 820, `Ficha com ${Math.round(caso.height)} px a 1440`);
       }
       if (width >= 1100) {
-        const faixa = await page.locator('#para-quem').boundingBox();
-        assert.ok(faixa.y + faixa.height <= height + 1, 'Topo e faixa passam da primeira tela');
+        const faixa = await page.locator('[data-fontes-oficiais]').boundingBox();
+        assert.ok(faixa.y + faixa.height <= height + 1, 'Topo e logos das fontes passam da primeira tela');
       }
     }
 
@@ -361,6 +366,7 @@ async function testarPagina(caminho, width, height, theme) {
       '.como-funciona__olho', '.cf-nota', '.cf-estado', '.cf-total', '.cf-origem', '.cf-campo__botao', '.pub-topo__cta',
       '.fecho__texto p', '.fecho__cta', '.fecho .contato-especialista', '.home-api .contato-especialista', '.fecho-linha__rotulo',
       '.caso-nada li', '.caso-pino strong', '.caso-fontes', '.caso-pasta figcaption a', '.caso-destaque strong', '.caso-cab__nome strong', '.caso-alertas strong',
+      '.duvidas-home summary', '.duvidas-home__resposta p', '.duvidas-home__exemplos a', '.convite-final p', '.convite-final .contato-especialista',
       '.home-api__texto p', '.home-api__codigo code', '.home-api__pontos a',
     ]);
     for (const [seletor, contraste] of Object.entries({...item.contraste, ...item.contrasteBarra})) {
@@ -378,6 +384,7 @@ async function testarPagina(caminho, width, height, theme) {
     if (caminho === '/') {
       await testarProdutosProcessuais(page);
       await testarCaso(page);
+      await testarDuvidas(page);
       for (const assunto of ['empresas', 'imoveis', 'juridico', 'dividas']) {
         const id = 'cat-' + assunto;
         const card = page.locator('[data-rede-card][href="#' + id + '"]');
@@ -404,6 +411,21 @@ async function testarPagina(caminho, width, height, theme) {
   }
 }
 
+async function testarDuvidas(page) {
+  const faq = page.locator('#duvidas');
+  const abertas = faq.locator('details[open]');
+  assert.equal(await abertas.count(), 1);
+  assert.equal(await faq.locator('details').first().getAttribute('open'), '');
+  const pagamento = faq.locator('details').nth(1);
+  await pagamento.locator('summary').press('Enter');
+  await pagamento.locator('dl').waitFor({state: 'visible'});
+  await page.waitForFunction(() => !document.querySelector('#duvidas [data-animando]'));
+  assert.equal(await abertas.count(), 2);
+  await pagamento.locator('summary').press('Space');
+  await pagamento.locator('dl').waitFor({state: 'hidden'});
+  assert.equal(await abertas.count(), 1);
+}
+
 async function testarSemJavaScript() {
   const ctx = await contexto({viewport: {width: 320, height: 640}, isMobile: true, hasTouch: true, javaScriptEnabled: false});
   try {
@@ -417,6 +439,7 @@ async function testarSemJavaScript() {
         assert.equal(await page.locator('[data-descobre-painel]:visible').count(), 6);
         await testarProdutosProcessuais(page);
         await testarCaso(page);
+        await testarDuvidas(page);
         await page.locator('[data-rede-card]').first().click();
         assert.equal(new URL(page.url()).hash, '#cat-empresas');
       }
