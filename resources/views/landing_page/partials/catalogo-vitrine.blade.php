@@ -14,9 +14,8 @@
 
      Parâmetros:
        $id       prefixo único dos ids desta instância (mais de uma por página é suportado)
-       $fontes   catálogo completo (`ResumoFontesPublicas::catalogoPublico()` ou a variante
-                 `catalogoComDestaques()`, quando a ORDEM importa — caso da home)
-       $totalPj / $totalPf   contagens dos filtros
+       $fontes   fontes da página (`ResumoFontesPublicas::catalogoPublico()` ou a variante
+                 `catalogoComDestaques()`, para a home e as páginas por público)
        $limite   (opcional) quantos cartões aparecem antes do botão "ver todas". `null` = todos.
                  O corte é só de EXIBIÇÃO: buscar ou filtrar varre o catálogo inteiro, senão
                  procurar "IBAMA" numa lista cortada em 12 não acharia nada.

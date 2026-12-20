@@ -7,33 +7,34 @@
     $assuntos = [
         [
             'id' => 'cat-pessoas', 'titulo' => 'Pessoas', 'alvo' => 'uma pessoa',
-            'frase' => 'Quem é, onde está e o que tem.',
+            'frase' => 'Quais bens e empresas estão ligados a este CPF?',
             'icone' => 'M15 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM5 20v-2a7 7 0 0 1 14 0v2Z',
             'exemplos' => [
                 'cadastro_pf' => 'CPF', 'pesquisa_previa_bens' => 'Imóveis', 'participacao_societaria' => 'Empresas',
-                'bcb_valores_receber' => 'Valores a receber', 'historico_veicular' => 'Veículos', 'obito_registro' => 'Óbito',
+                'historico_veicular' => 'Veículos', 'obito_registro' => 'Óbito',
             ],
             'destaques' => ['Telefone e endereço', 'Renda presumida'],
-            'exemplo' => ['Maria A. Souza', 'CPF 000.000.000-00', 'Fontes oficiais · comprovante em PDF', [
-                ['Situação do CPF', 'Regular', 'ok'], ['Imóveis', '2 matrículas', 'n'], ['Empresas', 'Sócia de 1', 'n'], ['Valores a receber', 'R$ 312,00', 'n'],
+            'exemplo' => [$ficha['nome'], $ficha['documento'], 'Receita Federal e Registro de Imóveis', [
+                ['Situação do CPF', $ficha['linhas']['cpf']['valor'], 'ok'], [$ficha['linhas']['vinculo']['valor'].' da', $ficha['linhas']['empresa']['valor'], 'n'],
+                ['Imóveis', $ficha['linhas']['imoveis']['valor'], 'n'], ['Veículos', '1 veículo', 'n'],
             ]],
         ],
         [
             'id' => 'cat-empresas', 'titulo' => 'Empresas', 'alvo' => 'uma empresa',
-            'frase' => 'Sócios, situação e regularidade.',
+            'frase' => 'Quantos sócios a empresa tem? Há pendências?',
             'icone' => 'M3 21h18M5 21V3h11v18m0-14h4v14M8 7h1m3 0h1m-5 4h1m3 0h1m-5 4h1m3 0h1',
             'exemplos' => [
                 'cadastro' => 'CNPJ e sócios', 'sintegra' => 'Inscrição estadual', 'cnd_federal' => 'CND federal',
                 'cnd_estadual' => 'CND estadual', 'crf_fgts' => 'FGTS', 'pesquisa_previa_bens' => 'Imóveis',
                 'protestos' => 'Protestos', 'pgfn_devedores' => 'Dívida ativa',
             ],
-            'exemplo' => ['Exemplo Comércio Ltda', 'CNPJ 00.000.000/0001-00', 'Receita, Sefaz, Caixa e cartórios', [
-                ['Situação', 'Ativa', 'ok'], ['Sócios', '2', 'n'], ['CND estadual', 'Negativa', 'ok'], ['Protestos', 'R$ 2.150,00', 'w'],
+            'exemplo' => ['Alfa Logística Ltda.', 'CNPJ 00.000.000/0001-00', 'Receita, Sefaz, Caixa e cartórios', [
+                ['Situação', 'Ativa', 'ok'], ['Sócios', '3', 'n'], ['CND estadual', 'Negativa', 'ok'], ['Protestos', 'R$ 3.200,00', 'w'],
             ]],
         ],
         [
             'id' => 'cat-imoveis', 'titulo' => 'Imóveis', 'alvo' => 'um imóvel',
-            'frase' => 'Matrícula, dono e débitos do imóvel.',
+            'frase' => 'Quem é o proprietário e o que consta na matrícula?',
             'icone' => 'm2 11 10-8 10 8M5 10v11h14V10M10 21v-7h4v7',
             // Página com tudo do cartório (certidões, monitor, registro de título), 04/12/2026.
             'link' => ['Ver tudo de imóveis e cartório', 'solucoes.ferramenta', ['ferramenta' => 'imoveis']],
@@ -44,12 +45,12 @@
                 'car_imovel' => 'Imóvel rural (CAR)', 'spu_dados_imoveis' => 'Terrenos da União',
             ],
             'exemplo' => ['Matrícula 12.345', '1º Registro de Imóveis de São Paulo', 'Direto do cartório · PDF com fé pública', [
-                ['Proprietária', 'Maria A. Souza', 'n'], ['Ônus', 'Alienação fiduciária', 'w'], ['IPTU', 'Em dia', 'ok'], ['Inteiro teor', 'PDF pronto', 'n'],
+                ['Proprietária', $ficha['nome'], 'n'], ['Ônus', 'Alienação fiduciária', 'w'], ['IPTU', 'Em dia', 'ok'], ['Inteiro teor', 'PDF pronto', 'n'],
             ]],
         ],
         [
             'id' => 'cat-juridico', 'titulo' => 'Jurídico', 'alvo' => 'processos',
-            'frase' => 'Processos e certidões nos tribunais.',
+            'frase' => 'Em quais tribunais há ações ligadas a este CPF?',
             'icone' => 'M12 3v17M5 21h14M3 7h18M6 8l-4 8h8L6 8Zm12 0-4 8h8l-4-8Z',
             'destaques' => ['Busca nacional', '1º e 2º grau'],
             'exemplos' => [
@@ -57,26 +58,26 @@
                 'certidao_tjsp_criminal' => 'Certidões criminais', 'certidao_trf' => 'Justiça Federal',
                 'ceat_trt' => 'Trabalhista', 'certidao_tjsp_falencias' => 'Falências',
             ],
-            'exemplo' => ['Maria A. Souza', 'Busca nacional de processos', 'Tribunais estaduais, federais e do trabalho', [
-                ['Processos', '3 encontrados', 'w'], ['TJSP', '2 cíveis', 'n'], ['TRF3', '1 cível', 'n'], ['Trabalhista', 'Nada consta', 'ok'],
+            'exemplo' => [$ficha['nome'], 'Busca nacional de processos', 'Tribunais estaduais, federais e do trabalho', [
+                ['Processos', $ficha['atencao']['processos']['valor'], 'w'], ['TJSP', '2 cíveis', 'n'], ['TRF3', '1 cível', 'n'], ['Trabalhista', 'Nada consta', 'ok'],
             ]],
         ],
         [
             'id' => 'cat-dividas', 'titulo' => 'Dívidas e restrições', 'alvo' => 'dívidas',
-            'frase' => 'Protestos, dívida ativa e sanções.',
+            'frase' => 'Há protestos ou dívidas em aberto?',
             'icone' => 'M6 3h12v18l-3-2-3 2-3-2-3 2V3ZM9 8h6M9 12h6M9 16h3',
             'exemplos' => [
                 'protestos' => 'Protestos', 'pgfn_devedores' => 'Dívida ativa da União', 'pge_sp_divida_ativa' => 'Dívida ativa estadual',
                 'cadin_nacional' => 'CADIN', 'ceis' => 'Sanções', 'sit_trabalho_escravo' => 'Trabalho escravo',
                 'ibama_embargos' => 'Embargos ambientais', 'ofac_sancoes' => 'Listas internacionais',
             ],
-            'exemplo' => ['Maria A. Souza', 'CPF 000.000.000-00', 'Cartórios, PGFN, CADIN e cadastros do governo', [
-                ['Protestos', 'R$ 4.380,00', 'w'], ['Dívida ativa', 'Nada consta', 'ok'], ['CADIN', 'Nada consta', 'ok'], ['Sanções', 'Nada consta', 'ok'],
+            'exemplo' => [$ficha['nome'], $ficha['documento'], 'Cartórios, PGFN, CADIN e cadastros do governo', [
+                ['Protestos', $ficha['atencao']['protestos']['valor'], 'w'], ['Dívida ativa', 'Nada consta', 'ok'], ['CADIN', 'Nada consta', 'ok'], ['Sanções', 'Nada consta', 'ok'],
             ]],
         ],
         [
             'id' => 'cat-veiculos', 'titulo' => 'Veículos', 'alvo' => 'um veículo',
-            'frase' => 'Os veículos de alguém e a situação de cada um.',
+            'frase' => 'Há alguma restrição sobre o veículo?',
             'icone' => 'm4 10 2-6h12l2 6M3 11l1-1h16l1 1v7H3Zm2 7v2m14-2v2M6 14h2m8 0h2',
             'exemplos' => ['historico_veicular' => 'Veículos por CPF ou CNPJ'],
             'destaques' => ['Placa e chassi', 'Marca e modelo', 'Valor na FIPE', 'Renajud', 'Gravame', 'Roubo e furto'],
@@ -98,7 +99,7 @@
     <div class="wrap">
         <div class="descobre__cab">
             <h2 id="descobre-titulo">O que você descobre</h2>
-            <p>Escolha um assunto. Nos planos, as consultas do dia são de graça.</p>
+            <p>Escolha um assunto para ver um exemplo e explorar as fontes disponíveis.</p>
         </div>
 
         <div class="descobre__abas" role="tablist" aria-label="Assuntos">
@@ -116,7 +117,7 @@
         <div class="descobre__paineis" data-descobre-paineis>
             @foreach ($assuntos as $i => $assunto)
                 @php([$exTitulo, $exSub, $exRodape, $exLinhas] = $assunto['exemplo'])
-                <article class="descobre__painel" id="{{ $assunto['id'] }}" role="tabpanel" aria-labelledby="aba-{{ $assunto['id'] }}" data-descobre-painel @if ($i > 0) data-inativo @endif>
+                <article class="descobre__painel" id="{{ $assunto['id'] }}" role="tabpanel" tabindex="-1" aria-labelledby="aba-{{ $assunto['id'] }}" data-descobre-painel @if ($i > 0) data-inativo @endif>
                     <div class="descobre__texto">
                         <h3>{{ $assunto['titulo'] }}</h3>
                         <p class="descobre__frase">{{ $assunto['frase'] }}</p>
@@ -152,6 +153,6 @@
             @endforeach
         </div>
 
-        <a class="consultas-home__catalogo descobre__catalogo" href="#modal-catalogo" data-abrir="modal-catalogo" aria-haspopup="dialog">Ver o catálogo completo <span aria-hidden="true">→</span></a>
+        <a class="consultas-home__catalogo descobre__catalogo" href="#modal-catalogo" data-abrir="modal-catalogo" aria-haspopup="dialog">Ver catálogo de consultas <span aria-hidden="true">→</span></a>
     </div>
 </section>

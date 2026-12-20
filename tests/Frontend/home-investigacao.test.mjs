@@ -90,22 +90,25 @@ async function medirCategoria(page) {
 async function testarSeletores(page) {
   const secao = page.locator('[data-como-funciona]');
   const abas = secao.getByRole('tab');
+  const aguardarPasso = numero => page.waitForFunction(i => {
+    const aba = document.getElementById('como-aba-' + i);
+    const tela = document.getElementById('como-tela-' + i);
+    const inicio = document.querySelector('.como-funciona__telas').getBoundingClientRect().left;
+    return Math.abs(tela.getBoundingClientRect().left - inicio) < 1 &&
+      aba.getAttribute('aria-selected') === 'true' && tela.getAttribute('aria-hidden') === 'false';
+  }, numero);
+
   await rolarAte(page, '.como-funciona__passos');
-  await abas.nth(0).focus();
   await abas.nth(0).press('ArrowRight');
-  await page.waitForFunction(() => {
-    const tela = document.querySelector('#como-tela-2').getBoundingClientRect();
-    return Math.abs(tela.left - document.querySelector('.como-funciona__telas').getBoundingClientRect().left) < 1;
-  });
-  assert.equal(await abas.nth(1).getAttribute('aria-selected'), 'true');
+  await aguardarPasso(2);
   await rolarAte(page, '.como-funciona__proximo');
   await secao.getByRole('button', {name: 'Próximo passo'}).click();
-  await page.waitForFunction(() => {
-    const tela = document.querySelector('#como-tela-3').getBoundingClientRect();
-    return Math.abs(tela.left - document.querySelector('.como-funciona__telas').getBoundingClientRect().left) < 1;
-  });
+  await aguardarPasso(3);
   await secao.locator('ol').evaluate(lista => lista.scrollTo({left: 0, behavior: 'instant'}));
-  await page.waitForFunction(() => document.querySelector('#como-aba-1').getAttribute('aria-selected') === 'true');
+  await aguardarPasso(1);
+  await abas.nth(0).press('ArrowRight');
+  await abas.nth(1).press('End');
+  await aguardarPasso(3);
 
   const planos = page.locator('[data-home-planos]');
   const atual = planos.getByRole('tab', {selected: true});
@@ -175,10 +178,10 @@ async function testarPagina(caminho, width, height, theme) {
       assert.equal(await page.locator('[data-home-planos] .od-home-offer:visible').count(), 3);
     }
 
-    if (celular) {
-      await page.locator('#mobile-menu-btn').click();
-      assert.deepEqual(await medirToques(page), [], 'Alvos abaixo de 44 px com menu aberto');
-    }
+    const menu = page.locator('#mobile-menu-btn');
+    const compacto = await menu.isVisible();
+    if (compacto) await menu.click();
+    if (celular) assert.deepEqual(await medirToques(page), [], 'Alvos abaixo de 44 px com menu aberto');
     const toggle = page.locator('[data-theme-toggle]:visible').first();
     for (const esperado of [theme === 'dark' ? 'light' : 'dark', theme]) {
       await toggle.click();
@@ -187,7 +190,7 @@ async function testarPagina(caminho, width, height, theme) {
         animacao.effect?.pseudoElement?.startsWith('::view-transition'),
       ).map(animacao => animacao.finished)));
     }
-    if (celular) await page.locator('#mobile-menu-btn').click();
+    if (compacto) await menu.click();
 
     await page.evaluate(() => window.scrollTo({top: 0, behavior: 'instant'}));
     item.largura = await page.evaluate(() => ({
@@ -196,10 +199,32 @@ async function testarPagina(caminho, width, height, theme) {
     }));
     assert.ok(item.largura.conteudo <= item.largura.viewport, `Rolagem lateral: ${JSON.stringify(item.largura)}`);
 
+    const cortes = await page.evaluate(() => {
+      const erros = [];
+      for (const el of document.querySelectorAll('.fecho-ficha__quem span, .descobre__ex-sub, .pub-ficha__papel')) {
+        const numero = el.textContent.match(/\d{2,3}\.\d{3}\.\d{3}(?:\/\d{4})?-\d{2}/);
+        if (!numero) continue;
+        const trecho = document.createRange();
+        trecho.setStart(el.firstChild, numero.index);
+        trecho.setEnd(el.firstChild, numero.index + numero[0].length);
+        if (trecho.getClientRects().length > 1) erros.push(el.textContent);
+      }
+      for (const el of document.querySelectorAll('.descobre__painel, .pub-linha__txt, .fecho-linha__rotulo')) {
+        if (el.getBoundingClientRect().right > innerWidth || el.scrollWidth > el.clientWidth + 1) erros.push(el.className);
+      }
+      return erros;
+    });
+    assert.deepEqual(cortes, [], 'Documentos quebrados ou texto fora da ficha');
+
     if (caminho === '/') {
       const rede = page.locator('[data-rede]');
       const cards = await rede.locator('[data-rede-card]:visible').all();
-      assert.equal(cards.length, celular ? 4 : 8);
+      assert.equal(cards.length, 4);
+      await rede.locator('img').evaluate(imagem => imagem.decode());
+      const iniciar = page.locator('#topo .home-cta').first();
+      assert.equal(await iniciar.getAttribute('href'), new URL('/cadastro', base).href);
+      const botao = await iniciar.boundingBox();
+      assert.ok(botao.y >= 0 && botao.y + botao.height <= height, 'CTA fora da primeira tela');
       const caixa = await rede.boundingBox();
       const medidas = await Promise.all(cards.map(card => card.boundingBox()));
       for (const [i, a] of medidas.entries()) {
@@ -231,6 +256,9 @@ async function testarPagina(caminho, width, height, theme) {
 
     await page.screenshot({path: `${prefixo}-topo.png`});
     item.contraste = await medirContraste(page, [
+      '.home-topo__olho', '.home-topo__apoio', '.home-topo__nota', '.home-topo__cnpj',
+      '.home-topo .home-cta', '.home-topo .home-cta--claro', '.rede__fonte', '.rede__legenda a',
+      '.como-funciona__olho', '.como-funciona__tela p', '.pub-topo__cta',
       '.fecho__texto p', '.fecho__cta', '.fecho__cta--contorno', '.fecho-linha__rotulo',
       '.home-api__texto p', '.home-api__codigo code', '.home-api__pontos a',
     ]);
@@ -245,6 +273,22 @@ async function testarPagina(caminho, width, height, theme) {
       await page.waitForFunction(() => [...document.querySelectorAll('[data-fecho-linha]')].every(el => getComputedStyle(el).opacity === '1'));
       await page.evaluate(() => window.scrollTo({top: 0, behavior: 'instant'}));
       await page.screenshot({path: `${prefixo}-pagina.png`, fullPage: true});
+    }
+    if (caminho === '/') {
+      for (const assunto of ['empresas', 'imoveis', 'juridico', 'dividas']) {
+        const id = 'cat-' + assunto;
+        const card = page.locator('[data-rede-card][href="#' + id + '"]');
+        await card.click();
+        await page.waitForFunction(alvo => document.activeElement.id === alvo, id);
+        assert.equal(await page.locator('#aba-' + id).getAttribute('aria-selected'), 'true');
+        assert.equal(await page.locator('#' + id).isVisible(), true);
+      }
+      await page.locator('[data-rede] a[href="#fechamento"]').click();
+      await page.waitForFunction(() => document.activeElement.id === 'fechamento');
+      await page.waitForFunction(() => {
+        const titulo = document.querySelector('#fecho-titulo').getBoundingClientRect();
+        return titulo.top >= 72 && titulo.bottom < innerHeight;
+      });
     }
     assert.deepEqual(erros, [], 'Erros JavaScript');
     item.ok = true;
@@ -266,7 +310,11 @@ async function testarSemJavaScript() {
       assert.equal(await page.locator('[data-como-funciona] [data-tela]:visible').count(), 3);
       assert.equal(await page.locator('[data-home-planos] .od-home-offer:visible').count(), 3);
       assert.equal(await page.locator('.barra-fixa:visible').count(), 0);
-      if (caminho === '/') assert.equal(await page.locator('[data-descobre-painel]:visible').count(), 6);
+      if (caminho === '/') {
+        assert.equal(await page.locator('[data-descobre-painel]:visible').count(), 6);
+        await page.locator('[data-rede-card]').first().click();
+        assert.equal(new URL(page.url()).hash, '#cat-empresas');
+      }
     }
   } finally {
     await ctx.close();

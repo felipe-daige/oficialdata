@@ -1,4 +1,4 @@
-@php($logos = \App\Support\Landing\PaginasPublico::logos(['receita_federal', 'cnj', 'tjsp', 'onr', 'pgfn', 'banco_central', 'cenprot', 'caixa']))
+@php($logos = \App\Support\Landing\PaginasPublico::logos(['receita_federal', 'cnj', 'tjsp', 'onr', 'pgfn', 'tcu', 'cenprot', 'caixa']))
 @if ($logos !== [])
   <section class="fontes-oficiais" aria-labelledby="fontes-titulo" data-fontes-oficiais>
     <div class="wrap fontes-oficiais__in">

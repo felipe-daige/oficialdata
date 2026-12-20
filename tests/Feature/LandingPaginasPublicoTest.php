@@ -43,9 +43,10 @@ it('abre cada público com título, duas saídas, a ficha de exemplo e as fontes
         ->and(paginaPublicoTexto($xpath->query('//*[@data-publico-olho]')->item(0)))->toBe($olho)
         ->and($xpath->query('//link[@rel="canonical"]')->item(0)?->getAttribute('href'))->toBe(Marca::url($url));
 
-    $comecar = $xpath->query('//section[@id="topo"]//a[normalize-space(.)="Começar grátis"]')->item(0);
+    $comecar = $xpath->query('//section[@id="topo"]//a[normalize-space(.)="Iniciar investigação"]')->item(0);
     $especialista = $xpath->query('//section[@id="topo"]//a[contains(normalize-space(.), "Falar com especialista")]')->item(0);
-    expect($comecar?->getAttribute('href'))->toStartWith(route('signup'))
+    expect($html)->not->toContain('Banco Central', 'Valores a receber', 'bcb_valores_receber')
+        ->and($comecar?->getAttribute('href'))->toStartWith(route('signup'))
         ->and($especialista?->getAttribute('href'))->toBe(config('support.comercial_whatsapp_url'))
         ->and($especialista?->getAttribute('rel'))->toContain('noopener');
 
@@ -72,7 +73,7 @@ it('conta as três fases do caso com pergunta e três respostas cada', function 
 it('abre o catálogo filtrado pelos blocos, com os números e os logos do catálogo de hoje', function (string $url) {
     $html = $this->get($url)->assertOk()->getContent();
     $xpath = paginaPublicoXpath($html);
-    $catalogo = ResumoFontesPublicas::catalogoPublico();
+    $catalogo = ResumoFontesPublicas::catalogoComDestaques();
     $porGrupo = collect($catalogo)->countBy(fn ($f) => $f['grupo'] ?? '');
     $porAssunto = AssuntosCatalogo::contagens($catalogo);
 
@@ -102,24 +103,24 @@ it('explica como funciona em três telas e fecha com perguntas do público', fun
     $xpath = paginaPublicoXpath($this->get($url)->assertOk()->getContent());
 
     $telas = array_map(paginaPublicoTexto(...), iterator_to_array($xpath->query('//section[@id="como-funciona"]//li[@data-tela]//h3')));
-    expect($telas)->toBe(['Digite o documento', 'Marque o que quer saber', 'Receba com a origem']);
+    expect($telas)->toBe(['Defina quem investigar', 'Siga os vínculos', 'Confira as fontes']);
 
     // Três perguntas do público e a do teste do plano, a mesma oferta da home.
     expect($xpath->query('//section[@id="duvidas"]//details')->length)->toBe(4)
         ->and($xpath->query('//section[@id="planos"]')->length)->toBe(1)
         ->and(paginaPublicoTexto($xpath->query('//*[@id="fecho-titulo"]')->item(0)))->toBe($fecho)
         ->and($xpath->query('//section[@data-fechamento]//*[@data-fecho-linha]')->length)->toBe(8)
-        ->and($xpath->query('//section[@data-fechamento]//a[normalize-space(.)="Começar grátis"]')->item(0)?->getAttribute('href'))
-        ->toBe($xpath->query('//section[@id="topo"]//a[normalize-space(.)="Começar grátis"]')->item(0)?->getAttribute('href'));
+        ->and($xpath->query('//section[@data-fechamento]//a[normalize-space(.)="Iniciar investigação"]')->item(0)?->getAttribute('href'))
+        ->toBe($xpath->query('//section[@id="topo"]//a[normalize-space(.)="Iniciar investigação"]')->item(0)?->getAttribute('href'));
 })->with('paginasPublico');
 
 it('cadastra já no perfil do público quando ele existe', function () {
     $xpath = paginaPublicoXpath($this->get('/advocacia')->getContent());
-    expect($xpath->query('//section[@id="topo"]//a[normalize-space(.)="Começar grátis"]')->item(0)?->getAttribute('href'))
+    expect($xpath->query('//section[@id="topo"]//a[normalize-space(.)="Iniciar investigação"]')->item(0)?->getAttribute('href'))
         ->toBe(route('signup', ['persona' => 'advogado']));
 
     $xpath = paginaPublicoXpath($this->get('/imobiliarias')->getContent());
-    expect($xpath->query('//section[@id="topo"]//a[normalize-space(.)="Começar grátis"]')->item(0)?->getAttribute('href'))
+    expect($xpath->query('//section[@id="topo"]//a[normalize-space(.)="Iniciar investigação"]')->item(0)?->getAttribute('href'))
         ->toBe(route('signup', ['persona' => 'imobiliaria']));
 });
 
@@ -204,7 +205,7 @@ it('publica as quatro páginas no sitemap no lugar das antigas', function () {
 
 it('mantém a persona do cadastro na barra fixa oculta em advocacia', function () {
     $xpath = paginaPublicoXpath($this->get('/advocacia')->assertOk()->getContent());
-    $link = $xpath->query('//*[@data-barra-fixa][@hidden]//a[normalize-space(.)="Começar grátis"]')->item(0);
+    $link = $xpath->query('//*[@data-barra-fixa][@hidden]//a[normalize-space(.)="Iniciar investigação"]')->item(0);
 
     expect($link?->getAttribute('href'))->toBe(route('signup', ['persona' => 'advogado']));
 });

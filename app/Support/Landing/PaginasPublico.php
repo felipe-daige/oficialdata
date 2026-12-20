@@ -38,7 +38,7 @@ final class PaginasPublico
 
     /** Órgãos da faixa "E mais", logo e nome. */
     public const ROLO = [
-        'receita_federal' => 'Receita Federal', 'banco_central' => 'Banco Central', 'cnj' => 'CNJ',
+        'receita_federal' => 'Receita Federal', 'cnj' => 'CNJ',
         'onr' => 'Registro de Imóveis', 'pgfn' => 'PGFN', 'cenprot' => 'Protesto', 'tcu' => 'TCU',
         'cvm' => 'CVM', 'cade' => 'CADE', 'ibama' => 'IBAMA', 'inpi' => 'INPI', 'caixa' => 'Caixa',
         'incra' => 'INCRA', 'registro_civil' => 'Registro Civil', 'jucesp' => 'Juntas Comerciais',
@@ -87,7 +87,7 @@ final class PaginasPublico
         'certidoes' => ['nome' => 'Certidões judiciais', 'sub' => 'Cível, criminal e trabalhista', 'contagem' => 'grupo:Certidões judiciais', 'assunto' => 'juridico', 'logos' => ['cnj', 'cjf', 'justica_trabalho'], 'orgaos' => 'CNJ · Justiça Federal · Justiça do Trabalho'],
         'imoveis' => ['nome' => 'Imóveis', 'sub' => 'Por CPF, matrícula e inteiro teor', 'contagem' => 'assunto:imoveis', 'assunto' => 'imoveis', 'logos' => ['onr', 'incra', 'prefeitura_sp'], 'orgaos' => 'Registro de Imóveis · INCRA · Prefeituras'],
         'dividas' => ['nome' => 'Dívidas e restrições', 'sub' => 'Protestos, dívida ativa e sanções', 'contagem' => 'assunto:dividas', 'assunto' => 'dividas', 'logos' => ['pgfn', 'cenprot', 'tcu'], 'orgaos' => 'PGFN · Cartórios de protesto · TCU'],
-        'pessoas' => ['nome' => 'Pessoas e empresas', 'sub' => 'Cadastro, sócios, endereço e veículos', 'contagem' => null, 'assunto' => 'pessoas', 'logos' => ['receita_federal', 'banco_central', 'jucesp'], 'orgaos' => 'Receita Federal · Banco Central · Juntas'],
+        'pessoas' => ['nome' => 'Pessoas e empresas', 'sub' => 'Cadastro, sócios, endereço e veículos', 'contagem' => null, 'assunto' => 'pessoas', 'logos' => ['receita_federal', 'registro_civil', 'jucesp'], 'orgaos' => 'Receita Federal · Registro Civil · Juntas'],
         // Localização vem de base privada, não de órgão: ícone no lugar de logo oficial.
         'localizacao' => ['nome' => 'Localização', 'sub' => 'Endereço, telefone e pessoas ligadas', 'contagem' => null, 'assunto' => 'pessoas', 'logos' => [], 'icone' => 'local', 'orgaos' => 'Com finalidade declarada a cada consulta'],
     ];
@@ -110,14 +110,14 @@ final class PaginasPublico
                 'titulo' => 'Ache os bens e os processos',
                 'destaque' => 'da parte contrária.',
                 'apoio' => 'Antes de ajuizar, na execução e no acordo. Cada achado com a origem oficial e o comprovante.',
-                'fontes' => ['Receita Federal', 'Tribunais de todo o país', 'Registro de Imóveis', 'Banco Central', 'PGFN', 'Cartórios de protesto'],
+                'fontes' => ['Receita Federal', 'Tribunais de todo o país', 'Registro de Imóveis', 'Juntas Comerciais', 'PGFN', 'Cartórios de protesto'],
                 'ficha' => [
                     'iniciais' => 'JL', 'nome' => 'José R. Lima', 'papel' => 'Devedor · CPF 000.000.000-00',
                     'linhas' => [
                         ['imovel', 'Imóveis', 'Registro de Imóveis · SP e MG', '3 matrículas', 'info'],
                         ['veiculo', 'Veículos', 'Histórico nacional por CPF', '2 veículos', 'info'],
                         ['empresa', 'Empresas', 'Receita Federal', 'Sócio de 2', 'info'],
-                        ['dinheiro', 'Valores a receber', 'Banco Central', 'R$ 1.180,00', 'info'],
+                        ['doc', 'Matrícula', 'Registro de Imóveis', 'Sem penhora', 'ok'],
                         ['juridico', 'Processos', 'Busca nacional', '7, 2 execuções', 'alerta'],
                         ['divida', 'Protestos', 'Cartórios de protesto', 'R$ 12.400,00', 'alerta'],
                         ['local', 'Endereço e telefone', 'Localização', 'Campinas, SP', 'info'],
@@ -127,7 +127,7 @@ final class PaginasPublico
                 'fases_titulo' => 'Do primeiro passo ao acordo.',
                 'fases' => [
                     ['Antes de ajuizar', '“Vale a pena processar?”', [['imovel', 'Imóveis', '3 matrículas', 'info'], ['empresa', 'Empresas', 'Sócio de 2', 'info'], ['local', 'Endereço', 'Campinas, SP', 'info']]],
-                    ['Na execução', '“Onde estão os bens?”', [['doc', 'Matrícula e ônus', 'Sem penhora', 'ok'], ['veiculo', 'Veículos', '2 em nome dele', 'info'], ['dinheiro', 'Valores a receber', 'R$ 1.180,00', 'info']]],
+                    ['Na execução', '“Onde estão os bens?”', [['doc', 'Matrícula e ônus', 'Sem penhora', 'ok'], ['veiculo', 'Veículos', '2 em nome dele', 'info'], ['empresa', 'Empresas', 'Sócio de 2', 'info']]],
                     ['No acordo', '“Quanto ele pode pagar?”', [['dinheiro', 'Renda presumida', 'R$ 8 a 10 mil', 'info'], ['divida', 'Protestos', 'R$ 12.400,00', 'alerta'], ['juridico', 'Execuções', '2 em curso', 'alerta']]],
                 ],
                 'catalogo' => [
@@ -138,7 +138,7 @@ final class PaginasPublico
                 ],
                 'dossie' => 'pronto para o cliente ou para o processo.',
                 'faq' => [
-                    ['Serve para localizar bens do devedor?', 'Sim. Imóveis por CPF ou CNPJ em cada estado, veículos, participação em empresas e valores a receber no Banco Central, cada achado com a origem.'],
+                    ['Serve para localizar bens do devedor?', 'Sim. Pesquise imóveis por CPF ou CNPJ em cada estado, consulte veículos e identifique participações em empresas.'],
                     ['O resultado serve para juntar no processo?', 'Certidões e o inteiro teor da matrícula têm fé pública e saem em PDF. A visualização da matrícula e as pesquisas servem para localizar e decidir o próximo pedido.'],
                     ['Preciso declarar a finalidade?', 'Para telefone, endereço e renda, sim: a cada consulta, com registro de quem consultou. Os demais dados são públicos.'],
                 ],
@@ -208,7 +208,7 @@ final class PaginasPublico
                 'titulo' => 'Encontre o devedor',
                 'destaque' => 'e o que ele tem.',
                 'apoio' => 'Endereço, telefone, bens e dívidas para cobrar, negociar ou conceder crédito com segurança.',
-                'fontes' => ['Receita Federal', 'Banco Central', 'Cartórios de protesto', 'PGFN', 'Registro de Imóveis', 'Tribunais de todo o país'],
+                'fontes' => ['Receita Federal', 'Juntas Comerciais', 'Cartórios de protesto', 'PGFN', 'Registro de Imóveis', 'Tribunais de todo o país'],
                 'ficha' => [
                     'iniciais' => 'CS', 'nome' => 'Carlos M. Souza', 'papel' => 'Devedor · CPF 000.000.000-00',
                     'linhas' => [
@@ -226,18 +226,18 @@ final class PaginasPublico
                 'fases' => [
                     ['Antes de conceder', '“Posso dar crédito?”', [['divida', 'Protestos', 'R$ 8.900,00', 'alerta'], ['divida', 'Dívida ativa', 'R$ 2.140,00', 'alerta'], ['dinheiro', 'Renda presumida', 'R$ 4 a 6 mil', 'info']]],
                     ['Na cobrança', '“Onde ele está?”', [['local', 'Endereço', 'Belo Horizonte, MG', 'info'], ['telefone', 'Telefone', '(31) 9••••-4471', 'info'], ['empresa', 'Empresas', 'Sócio de 1', 'info']]],
-                    ['Na negociação', '“O que dá para recuperar?”', [['imovel', 'Imóveis', '1 matrícula', 'info'], ['veiculo', 'Veículos', '1 veículo', 'info'], ['dinheiro', 'Valores a receber', 'R$ 640,00', 'info']]],
+                    ['Na negociação', '“O que dá para recuperar?”', [['imovel', 'Imóveis', '1 matrícula', 'info'], ['veiculo', 'Veículos', '1 veículo', 'info'], ['empresa', 'Empresas', 'Sócio de 1', 'info']]],
                 ],
                 'catalogo' => [
                     'olho' => 'O que crédito e cobrança mais consultam',
-                    'titulo' => 'Protesto, Receita e Banco Central.',
-                    'grande' => ['nome' => 'Dívidas e restrições', 'sub' => 'Protestos, dívida ativa, sanções e listas restritivas.', 'contagem' => 'assunto:dividas', 'assunto' => 'dividas', 'parede' => ['pgfn', 'cenprot', 'tcu', 'banco_central', 'cvm', 'cade', 'ibama', 'ofac', 'onu', 'icij', 'caixa', 'receita_federal', 'mpf', 'tst', 'jucesp']],
+                    'titulo' => 'Protestos, dívidas e patrimônio.',
+                    'grande' => ['nome' => 'Dívidas e restrições', 'sub' => 'Protestos, dívida ativa, sanções e listas restritivas.', 'contagem' => 'assunto:dividas', 'assunto' => 'dividas', 'parede' => ['pgfn', 'cenprot', 'tcu', 'cvm', 'cade', 'ibama', 'ofac', 'onu', 'icij', 'caixa', 'receita_federal', 'mpf', 'tst', 'jucesp']],
                     'blocos' => ['localizacao', 'imoveis', 'processos', 'pessoas'],
                 ],
                 'dossie' => 'pronto para a mesa de crédito ou para a cobrança.',
                 'faq' => [
                     ['Consigo o endereço e o telefone do devedor?', 'Sim, em conta aprovada para esse uso, com finalidade declarada a cada consulta e registro de quem consultou.'],
-                    ['Dá para ver se ele tem bens?', 'Sim. Imóveis por CPF ou CNPJ, veículos, participação em empresas e valores a receber no Banco Central, cada achado com a origem.'],
+                    ['Dá para ver se ele tem bens?', 'Sim. Consulte imóveis, veículos e participações em empresas pelo CPF ou CNPJ. Cada resultado indica a fonte.'],
                     ['Posso consultar muitos CPFs de uma vez?', 'Sim, em lote pela plataforma ou pela API, direto do seu sistema.'],
                 ],
             ],

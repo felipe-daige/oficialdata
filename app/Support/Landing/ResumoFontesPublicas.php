@@ -117,37 +117,10 @@ final class ResumoFontesPublicas
     }
 
     /**
-     * As fontes que a home mostra ANTES de qualquer rolagem — a vitrine inteira continua na
-     * página, isto é só a ordem de chegada.
-     *
-     * O catálogo tem 87 fontes e a home não pode abrir por ordem de config: a primeira página
-     * decide se o visitante entende que o produto serve para ele. O critério de cada escolha:
-     *
-     * 1. **`cadastro` primeiro, e sozinho no posto**: é a única de R$ 0,00. Convite que não pede
-     *    cartão vale mais que qualquer descrição.
-     * 2. **Órgão que o leigo reconhece.** "Receita Federal", "Caixa", "TJSP", "Banco Central"
-     *    fazem o cartão ser lido; "CEAF", "COMPROT" e "ICIJ" só dizem algo a quem já é do ramo —
-     *    esses continuam no catálogo, mas não na porta de entrada.
-     * 3. **Uma dor que o visitante já teve**, não uma capacidade abstrata: CND Federal e FGTS
-     *    ajudam na regularidade; a lista da PGFN mostra dívida ativa antes de fechar negócio.
-     *    CNDT continua no catálogo expandido para não concentrar a primeira grade no fiscal.
-     * 4. **As três verticais representadas**, na proporção do produto: contador (regularidade e
-     *    situação fiscal), advogado (TJSP 1º grau e processos), imobiliária (busca prévia e matrícula).
-     *    Uma home que abre só com certidão fiscal diz "isto é para contador".
-     * 5. **Duas de alto apelo de descoberta** — participação societária e Valores a Receber do
-     *    BCB — porque respondem "o que eu ainda não sei sobre esta pessoa/empresa", que é a
-     *    pergunta que faz alguém criar conta.
-     *
-     * 🔴 **Fora da porta de entrada, de propósito:** antecedentes criminais, mandados de prisão e
-     * as demais fontes marcadas `sensivel` (exigem finalidade declarada por LGPD). Elas seguem no
-     * catálogo, buscáveis e marcadas — o que não se faz é usá-las de isca, porque isca atrai o
-     * público que ela promete, e triagem de pessoa por antecedente é justamente o uso vetado em
-     * `docs/verticais/imobiliaria/README.md`.
-     * Os nove primeiros precisam ser selecionáveis na venda: `protestos` está indisponível,
-     * `onr_mapa_registro` segue gated após erro 600 na origem, e a pesquisa vendida do TJSP é
-     * `tjsp_esaj_primeiro_grau` (a chave paga antiga saiu da prateleira).
-     *
-     * Chave que sair do catálogo simplesmente não aparece — nada quebra, e o resto sobe uma casa.
+     * Ordem inicial do catálogo da home e das páginas por público. Começa pelo CNPJ
+     * gratuito e prioriza vínculos, patrimônio e regularidade. Antecedentes
+     * e mandados de prisão ficam fora dos destaques. Se faltar uma chave,
+     * as demais mantêm sua ordem.
      *
      * @var list<string>
      */
@@ -160,18 +133,13 @@ final class ResumoFontesPublicas
         'pesquisa_previa_bens',      // imobiliária: matrículas ligadas ao CPF/CNPJ
         'registradores_certidao',    // imobiliária: matrícula em inteiro teor
         'crf_fgts',                  // contador: regularidade trabalhista
-        'bcb_valores_receber',       // apelo de descoberta, alto reconhecimento
         'cndt',                      // contador: trava contrato e licitação
         'certidao_tjsp',             // advogado: certidão cível do TJSP
     ];
 
     /**
-     * O catálogo público inteiro, com as fontes de `DESTAQUES_LANDING` à frente.
-     *
-     * A home renderiza TUDO — os 87 cartões já estavam no HTML por causa do modal, então listar
-     * não custa byte novo — e corta a exibição no CSS/JS. Por isso a ordem é o que decide o que
-     * aparece antes do "ver todas": ordenar aqui é mais barato e mais honesto que manter uma
-     * segunda lista curada e uma lista completa que podem divergir.
+     * A landing usa o mesmo recorte nos exemplos, contagens e modal. A consulta
+     * de valores a receber continua nos catálogos de consultas e de preços.
      *
      * @return list<array<string, mixed>>
      */
@@ -179,6 +147,7 @@ final class ResumoFontesPublicas
     {
         $catalogo = self::catalogoPublico();
         $porChave = array_column($catalogo, null, 'chave');
+        unset($porChave['bcb_valores_receber']);
 
         $destaques = [];
         foreach (self::DESTAQUES_LANDING as $chave) {
