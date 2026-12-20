@@ -13,6 +13,7 @@ use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte;
 use App\Services\Consultas\Fontes\Advocacia\PesquisaPreviaBensFonte;
 use App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte;
+use App\Services\Consultas\Pdpj\ReservaTjpb;
 use App\Services\Monitoramento\ComposicaoVarreduraJudicial;
 use App\Services\Monitoramento\ElegibilidadeVarreduraJudicial;
 use App\Services\Relatorios\AlvoRelatorio;
@@ -47,7 +48,8 @@ class FontesRelatoriosParceiro
     /**
      * Fontes próprias fora que o PDPJ cobre na busca nacional, pela regra da composição
      * ({@see \App\Services\Monitoramento\ComposicaoVarreduraJudicial}): a reserva só assume o grau que nenhuma
-     * outra fonte própria de pé cobre. Os relatórios não fazem essa troca, então vale só para `NACIONAL`.
+     * outra fonte própria de pé cobre. No TJPB, a combinada pode cobrir o primeiro grau já na
+     * degradação. Os relatórios não fazem essa troca, então vale só para `NACIONAL`.
      *
      * @param  list<string>  $chaves
      * @param  array<string, string>  $estados
@@ -68,7 +70,7 @@ class FontesRelatoriosParceiro
             }
         }
 
-        $cobertas = [];
+        $cobertas = ReservaTjpb::cobre($chaves, $estados) ? [ReservaTjpb::DIRETA => true] : [];
         foreach ($proprias as $segmento => $grupo) {
             $dePe = array_values(array_unique(array_merge(...array_values($grupo['de_pe'] ?? []))));
             $graus = array_merge([], ...array_map(fn (PdpjProcessosFonte $r) => $r->grausAtendidos(),

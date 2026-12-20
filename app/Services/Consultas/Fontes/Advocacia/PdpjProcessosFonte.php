@@ -386,7 +386,7 @@ class PdpjProcessosFonte extends EsajProcessosFonteBase implements FonteSemMovim
     /** Adoção explícita por grau, depois de conferir o contrato de tramitações e paginação. */
     public static function confereRelacaoPorGrau(string $sigla, ?int $grau): bool
     {
-        return $sigla === 'trf1' && $grau === 2;
+        return ($sigla === 'trf1' && $grau === 2) || ($sigla === 'tjpb' && ($grau === null || $grau === 1));
     }
 
     public function normalizar(array $raw, string $status = 'sucesso'): array
@@ -394,7 +394,9 @@ class PdpjProcessosFonte extends EsajProcessosFonteBase implements FonteSemMovim
         $conferida = self::confereRelacaoPorGrau($this->sigla, $this->grau);
         // A API e o PDF leem a origem do bloco quando a chave continua sendo a do PJe vendido.
         $identificarGrau = $conferida || ($this->comoChave !== null && $this->grau !== null);
-        $parcial = ! empty($raw['data'][0]['relacao_parcial']);
+        $dados = $raw['data'][0] ?? [];
+        $parcial = ! empty($dados['relacao_parcial']) || ! empty($dados['parcial'])
+            || ($conferida && $this->grau === null && ($dados['total_encontrado'] ?? 0) > count((array) ($dados['processos'] ?? [])));
         // Também protege a releitura de uma resposta antiga, vazia ao atingir o teto.
         if ($identificarGrau && $parcial && empty($raw['data'][0]['processos'])) {
             $raw['data'][0]['parcial'] = true;
@@ -404,7 +406,8 @@ class PdpjProcessosFonte extends EsajProcessosFonteBase implements FonteSemMovim
             $sigla = strtoupper($this->sigla);
             $bloco = &$out[$this->chave()];
             $bloco['sistema_origem'] = 'PDPJ';
-            $bloco['origem_por_grau'] = "{$sigla}, {$this->grau}º grau pelo PDPJ (CNJ)";
+            $graus = $this->grau === null ? '1º e 2º graus' : "{$this->grau}º grau";
+            $bloco['origem_por_grau'] = "{$sigla}, {$graus} pelo PDPJ (CNJ)";
             $bloco['relacao_parcial'] = $bloco['relacao_limitada'] = $parcial;
             $bloco['mensagem'] .= " {$bloco['origem_por_grau']}. A busca inclui a capa e o último ato dos processos públicos."
                 .($parcial ? ' Consulta parcial. Outros processos podem ter ficado fora da relação.' : '');

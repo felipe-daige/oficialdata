@@ -46,6 +46,25 @@ inatividade da aba. O prazo da consulta e os 5 s de fechamento cabem nos 600 s d
 job iniciado para essa fonte. O tempo restante do job também depende das outras fontes
 que ele já tiver processado. As buscas das outras UFs preservam seus limites.
 
+## Pesquisa nacional pelo PDPJ
+
+A [composição](../../../app/Services/Monitoramento/ComposicaoVarreduraJudicial.php) da busca
+por CNPJ e o orçamento de `documento:processos` da Ficha seguem a [mesma regra](../../../app/Services/Consultas/Pdpj/ReservaTjpb.php).
+Quando `tjpb_pje_primeiro_grau` está degradada e `pdpj_processos_tjpb` está operacional,
+com sonda recente aprovada, a consulta combinada substitui a dupla PJe de 1º grau e
+PDPJ de 2º grau. As duas fontes candidatas precisam estar liberadas para a conta e o
+documento e presentes na composição. A exclusão da combinada ou uma sonda que retorne
+503 impede essa troca. Com o PJe recuperado, volta a composição habitual. A busca por
+CPF já usava a combinada. O preço fechado da Ficha permanece igual.
+
+A consulta ao PDPJ usa o código de tribunal `815`. Cada CNJ aparece uma vez, com os
+graus 1 e 2 que as tramitações do próprio TJPB confirmam. A primeira página contém
+até 100 registros. A resposta informa origem, corte e total declarado pelo tribunal.
+Uma contagem incompatível ou uma página inteira sem grau reconhecido pede nova tentativa.
+Uma resposta parcial com processos confirmados conserva os achados e sinaliza o limite.
+A reserva exclusiva de primeiro grau em pedidos anteriores também confere as tramitações.
+Ela mantém a chave vendida e indica o PDPJ como origem no resultado.
+
 ## Atualização pontual da ponte
 
 O [religador](../../../scripts/rpa/rpa-religador.sh) chama

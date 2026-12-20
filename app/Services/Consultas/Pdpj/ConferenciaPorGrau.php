@@ -16,7 +16,8 @@ final class ConferenciaPorGrau
 
     private bool $parcial = false;
 
-    public function __construct(private readonly string $sigla, private readonly int $grau) {}
+    /** Grau nulo confere a consulta combinada de primeiro e segundo graus. */
+    public function __construct(private readonly string $sigla, private readonly ?int $grau) {}
 
     /** Antes de ler a sigla ou o número, rejeita alterações no formato da resposta. */
     public function estruturaValida(array $corpo): bool
@@ -26,7 +27,7 @@ final class ConferenciaPorGrau
             return false;
         }
         foreach ($corpo['content'] as $item) {
-            if (! is_string($item['numeroProcesso'] ?? null) || ! is_string($item['siglaTribunal'] ?? '')) {
+            if (! is_string($item['numeroProcesso'] ?? null) || trim($item['numeroProcesso']) === '' || ! is_string($item['siglaTribunal'] ?? '')) {
                 return false;
             }
             foreach ((array) ($item['tramitacoes'] ?? []) as $t) {
@@ -64,7 +65,7 @@ final class ConferenciaPorGrau
             $grau = $tramitacao['grau']['numero'] ?? null;
             if (! in_array($grau, [1, '1', 2, '2'], true)) {
                 $this->parcial = true;
-            } elseif ((int) $grau === $this->grau) {
+            } elseif ($this->grau === null || (int) $grau === $this->grau) {
                 $doGrau[] = $tramitacao;
             }
         }
