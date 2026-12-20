@@ -923,11 +923,6 @@
             ["cadin_nacional", "CADIN Nacional", "Dívida ativa da União, FGTS e Previdência"],
             ["protestos", "Protestos", "Protestos nacionais"],
             [pj ? "credito_score_pj" : "credito_score_pf", "Crédito", "Score e negativações"],
-            ["pge_sp_divida_ativa", "PGE · SP", "Dívida ativa estadual"],
-            ["sefaz_sp_cadin", "CADIN · SP", "Estado de São Paulo"],
-            ["pref_sp_cadin", "CADIN municipal", "Município de São Paulo"],
-            ["sefaz_mg_cadin", "CADIN · MG", "Estado de Minas Gerais"],
-            ["sefaz_mg_protesto", "Protestos · MG", "Protestos de dívida ativa"],
         ];
         const fiscal = [
             ["cnd_federal", "CND Federal", "Receita Federal e PGFN"],
@@ -935,15 +930,10 @@
             ["cnd_municipal", "CND Municipal", "Selecione a UF e o município"],
             ["cndt", "CNDT", "Justiça do Trabalho"],
             ["mte_certidao_debitos", "Débitos no MTE", "Ministério do Trabalho e Emprego"],
-            ["pge_sp_cndt", "CND da PGE · SP", "Débitos tributários estaduais"],
         ];
         const assets = [
             ["pesquisa_previa_bens", "Imóveis", "Pesquisa de matrículas"],
-            ["registradores_matricula", "Matrícula", "Visualização no registro de imóveis"],
-            ["registradores_certidao", "Inteiro teor", "Certidão da matrícula"],
-            ["bcb_valores_receber", "Valores a receber", "Banco Central"],
             ["inpi_marcas_titular", "Marcas", "INPI · Marcas por titular"],
-            ["confirmacao_veicular", "Veículo por placa", "Confirmação de propriedade"],
             ["sigef_parcelas", "SIGEF", "Parcelas rurais"],
             ["car_imovel", "CAR", "Imóvel rural pelo código do CAR"],
         ];
@@ -979,8 +969,7 @@
                 (pj ? "" : preset("investigativa_cpf", "Contatos e parentes", "email", "Contatos, endereços e parentes pelo CPF"))) +
             section("empresa", "Empresas e vínculos societários",
                 relatedRow("company", pj ? "Sócios e empresas" : "Empresas", "empresa") +
-                preset("participacao_societaria", "Empresas", "empresa", "Participação societária na base nacional da Receita") +
-                preset("jucesp_nire_socio", "JUCESP", "doc", "Empresas do sócio em São Paulo")) +
+                preset("participacao_societaria", "Empresas", "empresa", "Participação societária na base nacional da Receita")) +
             section("home", "Patrimônio e ativos", relatedRow("asset", "Bens", "home") + rowsFor(assets, "home")) +
             section("wallet", "Perfil econômico",
                 (d.renda != null ? row("wallet", "Renda presumida", [info(d.renda, "Estimativa")]) : "") +
@@ -1401,8 +1390,15 @@
                 offers.innerHTML = "<small>Não foi possível carregar as fontes.</small>";
                 return;
             }
+            // Disponíveis pelo catálogo completo, sem atalhos em “Mais consultas”.
+            const catalogOnly = new Set([
+                "registradores_matricula", "registradores_certidao", "bcb_valores_receber",
+                "confirmacao_veicular", "jucesp_nire_socio", "pge_sp_divida_ativa",
+                "sefaz_sp_cadin", "pref_sp_cadin", "sefaz_mg_cadin", "sefaz_mg_protesto",
+                "pge_sp_cndt",
+            ]);
             offers.innerHTML = catalog
-                .filter((c) => !presets.has(c.chave) && !results.has(c.chave))
+                .filter((c) => !presets.has(c.chave) && !results.has(c.chave) && !catalogOnly.has(c.chave))
                 .map(
                     (c) =>
                         `<a class="pfOffer" title="${esc(c.nome)}" href="${escapeHtml(c.url)}">${mark(c.marca)}<div class="grow">${info(c.nome, c.marca?.nome || c.grupo)}${c.preco_label ? `<small class="offerAmount">${esc(c.preco_label)}</small>` : ""}</div>${icon("arrow")}</a>`,

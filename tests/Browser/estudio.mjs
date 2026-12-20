@@ -931,7 +931,8 @@ try {
         const company = p.locator('.offerLine[data-kind="empresa"]');
         await company.locator('a[href="/rfb"]').waitFor();
         const progress = () => p.locator(".pfIndex button span").allTextContents();
-        const expected = ["0/1", "1/1", "1/1", "0/2", "0/8", "0/1", "2/9", "0/6", "0/1", "0/7"];
+        assert.equal(await p.locator('[data-preset=jucesp_nire_socio], #pfOptions a[href="/jucesp"]').count(), 0);
+        const expected = ["0/1", "1/1", "1/1", "0/1", "0/4", "0/1", "2/4", "0/5", "0/1", "0/7"];
         for (const [key, href] of [["pgfn_devedores", "/pgfn-anterior"], ["cadin_nacional", "/cadin"]]) {
             const signal = p.locator(`.pfSignal[data-source="${key}"]`);
             assert.equal(await signal.getAttribute("href"), href);
@@ -942,7 +943,7 @@ try {
         assert.equal(await p.locator(".pfSignal").count(), 2);
         assert.equal(await p.locator('.pfSignal[data-source="protestos"]').count(), 0);
         assert.ok(await p.locator('[data-judicial="1"]').isDisabled());
-        assert.equal(await p.locator(".pfMeter b").innerText(), "4 de 37");
+        assert.equal(await p.locator(".pfMeter b").innerText(), "4 de 26");
         assert.equal(await p.locator('.pfLinks a[href="/estadual?fonte=cnd_estadual&uf=SP"]').count(), 1);
         assert.equal(await p.locator('.pfLinks a[href="/municipal?fonte=cnd_municipal&uf=SP&municipio=S%C3%A3o+Paulo"]').count(), 1);
         assert.deepEqual(await progress(), expected);
@@ -993,6 +994,7 @@ try {
             await p.click("#vTheme");
         }
         await p.click("#pfSummaryConsult");
+        await p.locator('.sourceOpen[href="/jucesp"]').waitFor();
         await p.waitForSelector("#find");
         await p.keyboard.press("Escape");
         await p.click("[data-judicial=\"0\"]");
@@ -1040,7 +1042,8 @@ try {
         await p.route("**/estudio/catalogo/1", (r) => r.fulfill({ json: [] }));
         await p.reload();
         await p.locator("[data-preset=cadastro]").getByText("Indisponível").waitFor();
-        assert.deepEqual(await progress(), ["0/1","0/1","0/2","0/8","0/9","0/6","0/1","0/7"]);
+        assert.equal(await p.locator(".pfMeter b").innerText(), "0 de 24");
+        assert.deepEqual(await progress(), ["0/1","0/1","0/1","0/4","0/4","0/5","0/1","0/7"]);
         assert.equal(await p.locator("[data-preset=cadastro_pf], [data-preset=investigativa_cpf], [data-preset=renda_presumida]").count(), 0);
         assert.deepEqual(errors, []);
         await p.close();

@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) com 26 atalhos para CPF e 24 para CNPJ após retirar onze fontes da ficha.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) com alertas compactos apenas para consultas concluídas com resultado irregular.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) com PGFN e CADIN no cabeçalho, atalhos por seção e sugestões de CND por endereço.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) com cores por significado do resultado, rótulos por fonte e ações alinhadas.
