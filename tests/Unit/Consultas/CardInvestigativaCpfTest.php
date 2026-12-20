@@ -96,14 +96,12 @@ it('não imprime a idade, mesmo recebendo-a da origem', function () {
         ->and($labels)->not->toContain('Idade');
 });
 
-// Persistidos desde a estreia e nunca exibidos: um adianta se o CPF está regular antes de comprar
-// a `cadastro_pf`, o outro é o parâmetro que a Quitação Eleitoral pede.
-it('mostra situação na Receita e título eleitoral', function () {
+it('mostra o título eleitoral sem apresentar situação privada como oficial', function () {
     $card = cardInvestigativaCpf([
         'status' => 'Positiva', 'status_receita' => 'REGULAR', 'titulo_eleitoral' => '001898611929',
     ]);
 
-    expect(collect($card['itens'])->firstWhere('label', 'Situação na Receita')['valor'])->toBe('REGULAR')
+    expect(collect($card['itens'])->firstWhere('label', 'Situação na Receita'))->toBeNull()
         ->and(collect($card['itens'])->firstWhere('label', 'Título eleitoral')['valor'])->toBe('001898611929');
 });
 
@@ -127,3 +125,13 @@ it('declara que é descoberta, não prova', function () {
     expect(cardInvestigativaCpf(['status' => 'Positiva'])['nota'])
         ->toContain('não têm fé pública');
 });
+
+it('omite situação do bureau para CPF e preserva o cadastro empresarial', function (string $doc, string $status, bool $visivel) {
+    $resultado = new ConsultaResultado([
+        'alvo_documento' => $doc, 'status' => 'sucesso',
+        'resultado_dados' => ['cadastro_quod' => ['status' => 'Positiva', 'situacao_origem' => $status, 'nome' => 'Teste']],
+    ]);
+    $blocos = app(ResultadoDetalhePresenter::class)->blocos($resultado, ['cadastro_quod']);
+    $card = collect($blocos)->firstWhere('chave', 'cadastro_quod');
+    expect(collect($card['itens'])->contains('label', 'Situação na origem'))->toBe($visivel);
+})->with([['52998224725', 'Regular', false], ['04252011000110', 'Ativo', true]]);

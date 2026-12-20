@@ -10776,7 +10776,7 @@
             var normalizado = String(rotulo).toLocaleLowerCase('pt-BR');
             var tom = normalizado.indexOf('cancelado') !== -1 || normalizado.indexOf('nulo') !== -1
                 || normalizado.indexOf('falecido') !== -1 ? 'red'
-                : (normalizado.indexOf('regular') !== -1 && normalizado.indexOf('pendente') === -1 ? 'green' : 'amber');
+                : (/^(cpf )?regular$/.test(normalizado) ? 'green' : 'amber');
             return '<div class="inv-pessoa-status" style="background-color: var(--ui-tint-' + tom + '-bg);'
                 + ' color: var(--ui-tint-' + tom + '-text); border-color: var(--ui-tint-' + tom + '-border)">'
                 + '<strong>' + esc(rotulo) + '</strong>'
@@ -10821,9 +10821,8 @@
                 return '<article class="inv-pessoa-fonte"><h3>'
                     + esc(fonte.chave === 'cadastro_pf' ? 'Receita Federal · fonte oficial' : 'Fonte privada')
                     + '</h3>' + origemPessoa(fonte)
-                    + (fonte.resultado_rotulo
-                        ? destaqueStatusPessoa(fonte.resultado_rotulo, fonte.chave === 'cadastro_pf'
-                            ? 'Situação informada pela Receita Federal' : 'Situação informada pela Fonte privada') : '')
+                    + (fonte.chave === 'cadastro_pf' && fonte.resultado_rotulo
+                        ? destaqueStatusPessoa(fonte.resultado_rotulo, 'Situação informada pela Receita Federal') : '')
                     + (corpo || '<p class="inv-dica">' + esc(fonte.estado === 'Consultado' ? 'Sem informação' : fonte.estado) + '</p>')
                     + acoesEvidenciaPessoa(fonte) + '</article>';
             }).join('');
@@ -10832,8 +10831,8 @@
             var camposCpf = [
                 ['CPF consultado', function (fonte) { return fonte.estado === 'Não consultado' ? 'Não consultado' : fonte.cpf_consultado || ficha.documento; }],
                 ['CPF retornado', function (fonte) { return fonte.cpf_retornado || 'Não informado pela fonte'; }],
-                ['Situação publicada', function (fonte) { return fonte.situacao_publicada || fonte.situacao || (fonte.estado === 'Consultado' ? 'Sem informação' : fonte.estado); }],
-                ['Resultado da consulta', function (fonte) { return fonte.resultado_rotulo || fonte.estado; }],
+                ['Situação publicada', function (fonte) { return fonte !== cpf ? '—' : fonte.situacao_publicada || fonte.situacao || (fonte.estado === 'Consultado' ? 'Sem informação' : fonte.estado); }],
+                ['Resultado da consulta', function (fonte) { return fonte === cpf ? fonte.resultado_rotulo || fonte.estado : fonte.estado; }],
                 ['Consulta salva', function (fonte) { return fonte.consultado_em || 'Sem data de consulta'; }],
                 ['Data na resposta', function (fonte) { return fonte.data_resposta || 'Não informada'; }],
             ];
@@ -10932,7 +10931,7 @@
                 + '</div>';
             return resumoHtml + '<div class="inv-detalhes-grupo inv-pessoa-grupos">'
                 + grupoDetalhe('Identidade', (ficha.identidade || []).length, identidade, true)
-                + grupoDetalhe('Situação do CPF', null, situacao, !!ficha.divergencia_cpf)
+                + grupoDetalhe('Situação do CPF', null, situacao, !!cpf.situacao)
                 + grupoDetalhe('Renda e perfil econômico', null, economia, true)
                 + grupoDetalhe('Relações e patrimônio', familiares.length + bens.length, relacoes)
                 + grupoDetalhe('Consultas e evidências', historia.length, evidencias)

@@ -2361,6 +2361,7 @@ class GrafoService
         $cpf = (array) ($blocos['cadastro_pf'] ?? []);
         $situacao = match (mb_strtoupper(trim((string) ($cpf['situacao_cadastral'] ?? $cpf['status'] ?? '')))) {
             'REGULAR' => 'Regular',
+            'IRREGULAR' => 'Irregular',
             'CANCELADA', 'CANCELADO' => 'Cancelado',
             'SUSPENSA', 'SUSPENSO' => 'Suspenso',
             'PENDENTE DE REGULARIZAÇÃO', 'PENDENTE DE REGULARIZACAO' => 'Pendente de regularização',

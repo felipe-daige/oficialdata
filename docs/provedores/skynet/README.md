@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-18
+atualizado: 2026-12-20
 owner: OficialData
 tags: [provedor, telegram, investigacao, dados-sensiveis]
 ---
@@ -8,6 +8,8 @@ tags: [provedor, telegram, investigacao, dados-sensiveis]
 > **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
 
 # Skynet — contrato observado
+
+Na investigação, `status_receita` da base privada não determina a situação do CPF. O cartão da consulta omite esse campo para PF. A resposta original fica preservada.
 
 ## Cota do Investigação 50 — decisão de 16/12/2026
 

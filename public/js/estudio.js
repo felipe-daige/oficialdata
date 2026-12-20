@@ -74,6 +74,11 @@
         }[t];
         return `<span class="badge" style="background-color:${bg};color:${fg}">${esc(v)}</span>`;
     };
+    function identityMeta(node) {
+        return Object.entries(node.meta || {}).filter(
+            ([key]) => node.tipo_pessoa === "PJ" || !["situacao_cpf", "situacao_cadastral"].includes(key),
+        );
+    }
     function identityBadges(pj, status, obito) {
         return (
             badge(
@@ -795,7 +800,7 @@
                     return `<${tag} class="pfRelation" ${href ? `href="${href}"` : ""}><div class="grow">${info(n.rotulo, sub.join(" · "))}${details ? `<small>${esc(details)}</small>` : ""}${firm ? hint("Vínculo com " + firm.rotulo) : ""}</div>${href ? icon("arrow") : ""}</${tag}>`;
                 }),
             );
-        const status = d.situacao || root.meta?.situacao_cadastral;
+        const status = pj ? root.meta?.situacao_cadastral : d.situacao;
         const tags = [
             identityBadges(pj, status, d.obito),
             groups.law.length &&
@@ -820,7 +825,7 @@
         });
         const identity = [
             ...d.identidade,
-            ...Object.entries(root.meta || {})
+            ...identityMeta(root)
                 .filter(([, v]) => v && typeof v !== "object")
                 .map(([key, valor]) => ({ label: src(key), valor })),
         ];
@@ -1259,7 +1264,7 @@
                         1,
                         "Empresas",
                         "empresa",
-                        /^jucesp_nire_socio$/,
+                        /^participacao_societaria$/,
                         !groups.company.length,
                     ],
                     [2, "Imóveis", "home", /^pesquisa_previa_bens$/],
@@ -2239,7 +2244,7 @@
             if (f) {
                 if (f.p.documento !== n.documento)
                     throw Error("Documento divergente. Reabra o caso.");
-                const sit = d.situacao || n.meta?.situacao_cadastral;
+                const sit = n.tipo_pessoa === "PJ" ? n.meta?.situacao_cadastral : d.situacao;
                 $(".head h2").textContent = f.p.nome || d.resumo?.nome || title;
                 if (f.p.nome || d.resumo?.nome)
                     $(".head .avatar").textContent = initials(
@@ -2386,7 +2391,7 @@
                 const identity = (d.identidade || [])
                     .map((v) => simple(v.label, v.valor))
                     .concat(
-                        Object.entries(n.meta || {})
+                        identityMeta(n)
                             .filter(
                                 ([, v]) =>
                                     v != null &&

@@ -862,6 +862,38 @@ try {
         await p.click("[data-view='1']");
         await p.click("#toBoard");
         await p.waitForSelector(".root");
+        // Sem vínculos, a sugestão de empresas usa a base nacional mesmo com JUCESP disponível.
+        await p.route("**/estudio/catalogo/1", (r) => r.fulfill({ json: [
+            ...responses.catalogo,
+            { chave: "jucesp_nire_socio", nome: "JUCESP", url: "/jucesp" },
+            { chave: "participacao_societaria", marca: brand, nome: "Participação societária (Receita Federal, base nacional)", url: "/rfb", preco_label: "Grátis" },
+        ] }));
+        await p.route("**/estudio/perfil/1", (r) => r.fulfill({ json: {
+            ...responses.perfil, rede: { ...rede, nos: [
+                { ...root, meta: { situacao_cadastral: "Regular" } },
+                ...rede.nos.filter((n) => n !== root && n.tipo_pessoa !== "PJ"),
+            ] },
+        } }));
+        await p.route("**/estudio/ficha/1", (r) => r.fulfill({ json: {
+            ...responses.ficha, dados: { ...responses.ficha.dados, situacao: null },
+        } }));
+        await p.goto("http://localhost/app/investigacao/estudio#perfil/1");
+        const company = p.locator('.offerLine[data-kind="empresa"]');
+        await company.locator('a[href="/rfb"]').waitFor();
+        assert.match(await p.locator(".vTags").innerText(), /Situação não consultada/);
+        assert.doesNotMatch(await p.locator(".pfPaper").innerText(), /\bRegular\b/i);
+        for (const theme of ["light", "dark"]) {
+            const x = (await p.locator(".pfData:visible").first().boundingBox()).x;
+            for (const source of await p.locator(".offerInfo:visible").all())
+                assert.ok(Math.abs((await source.boundingBox()).x - x) < 1);
+            await company.locator("a").focus();
+            await company.locator("a").hover();
+            if (process.env.ESTUDIO_CAPTURAS)
+                await company.locator("..").screenshot({
+                    path: `${process.env.ESTUDIO_CAPTURAS}/empresas-${width}-${theme}.png`,
+                });
+            await p.click("#vTheme");
+        }
         assert.deepEqual(errors, []);
         await p.close();
         console.log(width, "ok");

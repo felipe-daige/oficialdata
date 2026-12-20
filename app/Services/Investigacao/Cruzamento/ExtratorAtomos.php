@@ -30,7 +30,7 @@ class ExtratorAtomos
         $f = 'investigativa_cpf';
         $atomos = [];
 
-        $atomos = array_merge($atomos, $this->identidade($r['nome'] ?? null, $r['nascimento'] ?? null, $r['status_receita'] ?? null, $f));
+        $atomos = array_merge($atomos, $this->identidade($r['nome'] ?? null, $r['nascimento'] ?? null, $f));
 
         foreach ((array) ($r['enderecos'] ?? []) as $e) {
             // A investigativa grava endereço como STRING formatada; toleramos também
@@ -57,7 +57,7 @@ class ExtratorAtomos
     private function cadastroQuod(array $r): array
     {
         $f = 'cadastro_quod';
-        $atomos = $this->identidade($r['nome'] ?? null, $r['data_nascimento'] ?? null, $r['situacao_origem'] ?? null, $f);
+        $atomos = $this->identidade($r['nome'] ?? null, $r['data_nascimento'] ?? null, $f);
 
         foreach ((array) ($r['registros'] ?? []) as $reg) {
             if (! is_array($reg)) {
@@ -101,10 +101,10 @@ class ExtratorAtomos
     }
 
     /** @return AtomoFonte[] */
-    private function identidade(?string $nome, ?string $nascimento, ?string $situacao, string $fonte): array
+    private function identidade(?string $nome, ?string $nascimento, string $fonte): array
     {
         $atomos = [];
-        foreach (['nome' => $nome, 'nascimento' => $nascimento, 'situacao' => $situacao] as $tipo => $valor) {
+        foreach (['nome' => $nome, 'nascimento' => $nascimento] as $tipo => $valor) {
             $valor = $valor === null ? '' : trim((string) $valor);
             if ($valor !== '') {
                 $atomos[] = new AtomoFonte($tipo, $valor, $fonte);

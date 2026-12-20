@@ -16,7 +16,7 @@ function valoresDoTipo(array $atomos, string $tipo): array
     ));
 }
 
-it('extrai endereço, telefone, nome, nascimento e situação da investigativa_cpf', function () {
+it('extrai endereço, telefone, nome e nascimento sem situação da investigativa_cpf', function () {
     $resultado = [
         'nome' => 'Marcos Almeida',
         'nascimento' => '1985-03-10',
@@ -32,7 +32,7 @@ it('extrai endereço, telefone, nome, nascimento e situação da investigativa_c
 
     $atomos = (new ExtratorAtomos)->extrair('investigativa_cpf', $resultado);
 
-    expect(tiposDe($atomos))->toContain('endereco', 'telefone', 'nome', 'nascimento', 'situacao');
+    expect(tiposDe($atomos))->toContain('endereco', 'telefone', 'nome', 'nascimento')->not->toContain('situacao');
     expect(valoresDoTipo($atomos, 'telefone'))->toHaveCount(2);
     expect(valoresDoTipo($atomos, 'nome'))->toBe(['Marcos Almeida']);
     foreach ($atomos as $a) {
@@ -56,6 +56,7 @@ it('extrai átomos dos registros da cadastro_quod', function () {
     expect(valoresDoTipo($atomos, 'endereco'))->toHaveCount(1);
     expect(valoresDoTipo($atomos, 'telefone'))->toHaveCount(1);
     expect(valoresDoTipo($atomos, 'nascimento'))->toBe(['1985-03-10']);
+    expect(tiposDe($atomos))->not->toContain('situacao');
     expect(valoresDoTipo($atomos, 'nome'))->toBe(['Marcos Almeida']);
 });
 

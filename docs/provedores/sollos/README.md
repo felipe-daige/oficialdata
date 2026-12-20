@@ -1,11 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-12-19
+atualizado: 2026-12-20
 owner: Felipe
 tags: [provedor, sollos, contrato, credito, protesto]
 ---
 
 # Sollos Consultas — contrato da API
+
+Na investigação, `situacao_origem` da base privada não determina a situação do CPF. O cartão da consulta omite esse campo para PF. A resposta original fica preservada.
 
 No histórico da ficha, a presença do bloco `cadastro_quod` identifica a fonte mesmo em lote antigo sem fontes selecionadas ou metadados. O estado do resultado continua sendo avaliado separadamente.
 
