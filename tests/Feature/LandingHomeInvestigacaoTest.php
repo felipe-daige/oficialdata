@@ -216,7 +216,8 @@ it('explica em três passos e fala com quatro públicos', function () {
         ->not->toContain('de graça', 'R$ 0,00')
         ->and(homeInvestigacaoTexto($telas->item(2)))->toContain('Sócia da Alfa Logística', 'Receita Federal', '2 imóveis', 'Registro de Imóveis', '3 ações cíveis', 'TJSP e TRF3')
         ->and(homeInvestigacaoTexto($xpath->query('//section[@id="como-funciona"]')->item(0)))->toContain('preço antes de confirmar')
-        ->and($xpath->query('//section[@id="como-funciona"]//a[@href="#fechamento"]')->length)->toBe(1);
+        ->and($xpath->query('//section[@id="como-funciona"]//a[@href="#fechamento"]')->length)->toBe(1)
+        ->and(homeInvestigacaoTexto($xpath->query('//section[@id="como-funciona"]//a[@href="#fechamento"]')->item(0)))->toBe('Explorar a ficha de Maria ↑');
     foreach ($telas as $tela) {
         expect($tela->getAttribute('aria-label'))->not->toBeEmpty()
             ->and($xpath->query('.//*[contains(@class, "cf-marca")]//img', $tela)->item(0)?->getAttribute('src'))->toBe(asset('binary_files/logo/oficialdata-symbol-white.png'));
@@ -257,7 +258,7 @@ it('explica em três passos e fala com quatro públicos', function () {
         ->and($xpath->query('//li[@class="publico"]')->length)->toBe(0);
 });
 
-it('mostra os quatro públicos principais e os logos oficiais logo depois da faixa', function () {
+it('mantém os quatro públicos principais e exibe os logos oficiais logo após a abertura', function () {
     $xpath = homeInvestigacaoXpath($this->get('/')->assertOk()->getContent());
     $principais = $xpath->query('//*[@id="para-quem"]//li[@data-publico-principal]');
     expect(array_map(
