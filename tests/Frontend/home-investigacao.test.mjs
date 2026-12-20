@@ -126,6 +126,32 @@ async function testarSeletores(page) {
   assert.equal(await planos.locator('.od-home-offer:visible').getAttribute('id'), 'plano-escritorio');
 }
 
+async function testarProdutosProcessuais(page) {
+  const secao = page.locator('#processos');
+  const radios = secao.getByRole('radio');
+  const painel = secao.locator('.pj-exemplo:visible');
+  assert.equal(await radios.count(), 5);
+  assert.equal(await radios.first().isChecked(), true);
+  await rolarAte(page, '.pj-painel');
+  for (const [i, radio] of (await radios.all()).entries()) {
+    if (i > 0) await radios.nth(i - 1).press('ArrowRight');
+    assert.equal(await radio.isChecked(), true);
+    assert.equal(await painel.count(), 1);
+    assert.equal(await painel.getAttribute('id'), await radio.getAttribute('aria-controls'));
+    assert.equal(await painel.locator('li:visible').count(), 3);
+    await painel.locator('img').evaluateAll(lista => Promise.all(lista.map(img => {
+      img.loading = 'eager';
+      return img.decode();
+    })));
+    const cortes = await secao.evaluate(el => [...el.querySelectorAll('label, strong, li, span, p, h2, h3')].some(no =>
+      no.clientWidth > 1 && no.scrollWidth > no.clientWidth + 1,
+    ));
+    assert.equal(cortes, false, 'Texto cortado em Produtos processuais');
+  }
+  await radios.first().check();
+  assert.equal(await painel.getAttribute('id'), 'produto-busca');
+}
+
 async function testarCaso(page) {
   const secao = page.locator('#fechamento');
   const destaque = secao.locator('.caso-destaque__item:visible');
@@ -297,7 +323,7 @@ async function testarPagina(caminho, width, height, theme) {
       assert.equal(api.cruza, false, 'Blocos da seção da API sobrepostos');
       if (width === 390) {
         // Tetos medidos na revisão do PR #356 (10/12/2026): seções novas não podem crescer sem ninguém ver.
-        const tetos = {descobre: 1400, 'como-funciona': 780, planos: 980, api: 1060, fechamento: 1270};
+        const tetos = {descobre: 1400, 'como-funciona': 780, processos: 930, planos: 980, api: 1060, fechamento: 1270};
         for (const [id, teto] of Object.entries(tetos)) {
           const altura = await page.locator(`#${id}`).evaluate(el => el.getBoundingClientRect().height);
           assert.ok(altura <= teto, `#${id} com ${Math.round(altura)} px a 390 (teto ${teto})`);
@@ -316,7 +342,7 @@ async function testarPagina(caminho, width, height, theme) {
     await page.screenshot({path: `${prefixo}-topo.png`});
     item.contraste = await medirContraste(page, [
       '.home-topo__olho', '.home-topo__apoio', '.home-topo__nota', '.home-topo__cnpj',
-      '.home-topo .home-cta', '#topo .contato-especialista', '.rede__cab', '.rede__fonte', '.rede__legenda a',
+      '.home-topo .home-cta', '#topo .contato-especialista', '.pj-cab a', '.pj-produto', '.pj-abrev', '.pj-nota', '.rede__cab', '.rede__fonte', '.rede__legenda a',
       '.como-funciona__olho', '.cf-nota', '.cf-estado', '.cf-total', '.cf-origem', '.cf-campo__botao', '.pub-topo__cta',
       '.fecho__texto p', '.fecho__cta', '.fecho .contato-especialista', '.home-api .contato-especialista', '.fecho-linha__rotulo',
       '.caso-fontes', '.caso-pasta figcaption a', '.caso-destaque strong', '.caso-cab__nome strong', '.caso-alertas strong',
@@ -335,6 +361,7 @@ async function testarPagina(caminho, width, height, theme) {
       await page.screenshot({path: `${prefixo}-pagina.png`, fullPage: true});
     }
     if (caminho === '/') {
+      await testarProdutosProcessuais(page);
       await testarCaso(page);
       for (const assunto of ['empresas', 'imoveis', 'juridico', 'dividas']) {
         const id = 'cat-' + assunto;
@@ -373,6 +400,7 @@ async function testarSemJavaScript() {
       assert.equal(await page.locator('.barra-fixa:visible').count(), 0);
       if (caminho === '/') {
         assert.equal(await page.locator('[data-descobre-painel]:visible').count(), 6);
+        await testarProdutosProcessuais(page);
         await testarCaso(page);
         await page.locator('[data-rede-card]').first().click();
         assert.equal(new URL(page.url()).hash, '#cat-empresas');

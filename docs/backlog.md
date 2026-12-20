@@ -21,6 +21,7 @@ tags: [backlog]
 
 - [x] 20/12/2026 — [Histórico do Estúdio](produtos/investigacao/README.md) com botão destacado e rótulo simplificado.
 
+- [x] 20/12/2026 — [Landing](produtos/landing.md) com exemplos de busca processual, acompanhamento, vigilância, publicações por OAB e agenda de prazos.
 - [x] 20/12/2026 — [Landing](produtos/landing.md) com seis resultados por assunto, marca nos exemplos e ficha de Maria mais compacta com maquete horizontal.
 - [x] 20/12/2026 — [Landing](produtos/landing.md) com lupa no topo e maquete interativa de Maria para explorar vínculos e fontes na ficha de exemplo.
 - [x] 20/12/2026 — [Landing](produtos/landing.md) com ficha ilustrada, ícones próprios, contato por WhatsApp em link e as três telas de “Como funciona”.

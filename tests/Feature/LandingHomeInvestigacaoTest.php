@@ -175,6 +175,32 @@ it('omite valores a receber só na vitrine e preserva a consulta no catálogo p�
         ->and(array_column(ResumoFontesPublicas::catalogoComDestaques(), 'chave'))->not->toContain('bcb_valores_receber');
 });
 
+it('distingue os produtos processuais e vincula cada opção a um exemplo fictício', function () {
+    $xpath = homeInvestigacaoXpath($this->get('/')->assertOk()->getContent());
+    $secao = $xpath->query('//section[@id="processos"]')->item(0);
+    $opcoes = $xpath->query('.//input[@type="radio" and @name="produto-processual"]', $secao);
+    $exemplos = [
+        'busca' => ['Busca processual', 'Maria A. Souza', '3 ações cíveis'],
+        'acompanhamento' => ['Acompanhamento', '1 novo ato', 'Intimação publicada'],
+        'vigilancia' => ['Vigilância de partes', '1 nova ação', 'Alfa Logística'],
+        'oab' => ['Publicações por OAB', 'OAB/SP', 'Diário de Justiça Eletrônico Nacional'],
+        'agenda' => ['Agenda de prazos', 'Início de prazo', 'A data de início não indica o vencimento do prazo.'],
+    ];
+    expect($opcoes->length)->toBe(count($exemplos))
+        ->and($xpath->query('.//a', $secao)->item(0)?->getAttribute('href'))->toBe(route('publico', ['publico' => 'advocacia']))
+        ->and($xpath->query('.//form', $secao)->length)->toBe(0);
+    foreach ($opcoes as $opcao) {
+        $id = $opcao->getAttribute('value');
+        [$nome, $achado, $detalhe] = $exemplos[$id];
+        $painel = $xpath->query('.//*[@id="produto-'.$id.'"]', $secao)->item(0);
+        expect($opcao->getAttribute('aria-label'))->toBe($nome)
+            ->and($opcao->getAttribute('aria-controls'))->toBe('produto-'.$id)
+            ->and($opcao->hasAttribute('checked'))->toBe($id === 'busca')
+            ->and($xpath->query('.//ol/li', $painel)->length)->toBe(3)
+            ->and(homeInvestigacaoTexto($painel))->toContain('OficialData', 'Dados fictícios', $achado, $detalhe);
+    }
+});
+
 it('explica em três passos e fala com quatro públicos', function () {
     $xpath = homeInvestigacaoXpath($this->get('/')->assertOk()->getContent());
 

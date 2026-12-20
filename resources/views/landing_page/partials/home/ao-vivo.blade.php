@@ -8,6 +8,7 @@
 
 @include('landing_page.partials.home.consultas')
 @include('landing_page.partials.home.como-funciona')
+@include('landing_page.partials.home.processos')
 @include('landing_page.partials.home.planos')
 @include('landing_page.partials.home.api')
 <section class="sec sec--faq" id="duvidas" aria-labelledby="duvidas-titulo"><div class="wrap">
