@@ -201,7 +201,7 @@ window.estudioCatalogo = function ({
     if (d.open) d.close();
     open(i);
   }
-  let cat = 0,
+  let cat = 1,
     sel = [],
     who = [],
     draft = [],
@@ -219,7 +219,7 @@ window.estudioCatalogo = function ({
     (["Quod", "CENPROT"].includes(db[i].o) ? "" : "square") +
     '" style="background:#fff">' +
     (db[i].l
-      ? '<img alt="' + esc(db[i].o) + '" title="' + esc(db[i].org) + '" src="' + esc(db[i].l) + '">'
+      ? '<img loading="lazy" alt="' + esc(db[i].o) + '" title="' + esc(db[i].org) + '" src="' + esc(db[i].l) + '">'
       : I("file")) +
     "</span>";
   const price = (i) =>
@@ -308,6 +308,13 @@ window.estudioCatalogo = function ({
     ),
   );
   const extra = db.map((x) => norm(x.d));
+  // Ordene apenas os índices visuais. O pedido e as prévias usam os índices originais.
+  const byName = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true });
+  const featured = i => db[i].h >= 0 && db[i].h < 6;
+  const catalog = db.map((_, i) => i).sort((a, b) => {
+    if (featured(a) || featured(b)) return Number(featured(b)) - Number(featured(a));
+    return byName.compare(services[a][0], services[b][0]);
+  });
   const spKeys = [
     "registradores_matricula",
     "confirmacao_veicular",
@@ -315,24 +322,23 @@ window.estudioCatalogo = function ({
     "busca_cpf_por_nome",
     "registradores_certidao",
   ];
-  let catalogPage = 1,
-    state = "",
+  let state = "",
     type = "",
     scope = "";
   paths.filter = "M3 7h5m5 0h8M3 17h9m5 0h4M8 4h5v6H8zM12 14h5v6h-5z";
   paths.info = "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 11v5m0-9v.1";
   function clearFilter() {
-    cat = 0;
-    catalogPage = 1;
+    cat = 1;
     state = type = scope = "";
     $("search").value = "";
   }
   function getList(group = cat, st = state, tp = type, sc = scope) {
     const words = norm($("search").value).split(/\s+/).filter(Boolean);
+    if (!words.length && !st && !tp && !sc && group <= 1)
+      return group === 0 ? catalog.filter(featured) : catalog;
     let out = [];
     db.forEach((x, i) => {
       if (group > 1 && groupNames[group] !== x.g) return;
-      if (group === 0 && !words.length && !st && !tp && !sc && (x.h < 0 || x.h >= 6)) return;
       if ((tp && !x.t.includes(tp)) || (sc && x.e !== sc)) return;
       if (
         st === "gratis"
@@ -418,12 +424,11 @@ window.estudioCatalogo = function ({
       "</div>"
     );
   }
-  function renderList() {
+  function renderList(keepPosition = false) {
     let list = getList(),
       q = $("search").value,
       has = state || type || scope,
-      normal = !q && !has && !cat;
-    $("main").classList.toggle("highlights", normal);
+      normal = !q && !has && cat <= 1;
     inlineFilters(normal, has);
     let title = cat > 1 ? groupNames[cat] : q ? "Resultados" : "Todas as consultas";
     let tags = [
@@ -442,26 +447,17 @@ window.estudioCatalogo = function ({
         "</div>" +
         btn("catalog", "Limpar") +
         "</div>";
-    const pages = Math.ceil(list.length / 12);
-    catalogPage = Math.max(1, Math.min(catalogPage, pages));
+    const scroll = keepPosition ? $("list").scrollTop : 0;
     $("list").innerHTML =
-      list.slice((catalogPage - 1) * 12, catalogPage * 12).map(serviceRow).join("") ||
+      list.map(serviceRow).join("") ||
       '<div class="empty">Nenhuma consulta para esses filtros.<br>' +
         btn("catalog", "Limpar filtros") +
         "</div>";
-    $("more").innerHTML =
-      btn("kits", I("layers") + "Combinações") +
-      (normal
-        ? btn("all", "Ver todas as consultas " + I("next"))
-        : pages > 1 ? paginacaoEstudio(catalogPage, pages) : btn("catalog", "Destaques " + I("up")));
+    $("list").scrollTop = scroll;
   }
   shadow.addEventListener("paginar", (event) => {
     const target = event.target;
-    if (target.closest("#more")) {
-      catalogPage = event.detail;
-      renderList();
-      $("caption").scrollIntoView({ block: "start" });
-    } else if (target.closest("#matches")) {
+    if (target.closest("#matches")) {
       searchPeople($("look"), event.detail);
     } else if (target.closest("#archiveEnd")) {
       loadHistory(event.detail);
@@ -501,13 +497,13 @@ window.estudioCatalogo = function ({
   const historyLabel = I("clock") + 'Histórico <span class="historyHint">Rever grátis</span>';
   function setup() {
     $("history").innerHTML = historyLabel;
+    $("more").innerHTML = btn("kits", I("layers") + "Combinações");
     quick();
     $("lens").innerHTML = I("lens");
     $("whoIcon").innerHTML = I("user");
     $("search").placeholder = "Buscar em " + db.length + " consultas";
     $("search").oninput = () => {
-      cat = 0;
-      catalogPage = 1;
+      cat = 1;
       renderList();
     };
     $("q").oninput = (e) => {
@@ -569,7 +565,7 @@ window.estudioCatalogo = function ({
   peopleSize.observe($("people"));
   function render() {
     if (!who.length && state === "saved") state = "";
-    renderList();
+    renderList(true);
     renderPeople();
     renderTarget();
     renderTotals();
@@ -1310,7 +1306,6 @@ window.estudioCatalogo = function ({
         state = $("state").value;
         type = $("kind").value;
         scope = $("scope").value;
-        catalogPage = 1;
         d.close();
         renderList();
         break;
@@ -1319,12 +1314,6 @@ window.estudioCatalogo = function ({
         $("state").value = "";
         $("scope").value = "";
         dispatch("docType:");
-        break;
-      case "all":
-        clearFilter();
-        cat = 1;
-        renderList();
-        window.scrollTo(0, 0);
         break;
       case "info":
         info(i);
@@ -1485,7 +1474,6 @@ window.estudioCatalogo = function ({
         break;
       case "free":
         state = state === "gratis" ? "" : "gratis";
-        catalogPage = 1;
         renderList();
         break;
       case "back":
@@ -1699,8 +1687,8 @@ window.estudioCatalogo = function ({
   }
   function inlineFilters(normal, has) {
     $("filters").innerHTML =
-      btn("catalog", "Destaques", normal ? "active" : "") +
-      btn("group:1", "Todas <span>" + db.length + "</span>", cat === 1 ? "active" : "") +
+      btn("group:1", "Todas <span>" + db.length + "</span>", normal && cat === 1 ? "active" : "") +
+      btn("group:0", "Destaques", normal && cat === 0 ? "active" : "") +
       '<select id="byGroup" aria-label="Categoria"><option value="1">Categoria</option>' +
       groups
         .map(
@@ -1719,7 +1707,6 @@ window.estudioCatalogo = function ({
       btn("cats", I("filter") + "Filtros" + (has ? " •" : ""), "openFilters " + (has ? "chosenCat" : ""));
     $("byGroup").onchange = (e) => {
       cat = +e.target.value;
-      catalogPage = 1;
       renderList();
     };
   }

@@ -410,8 +410,6 @@ main {
   font-size: 14px;
 }
 .order {
-  position: sticky;
-  top: 16px;
   overflow: visible;
 }
 .head {
@@ -2931,26 +2929,38 @@ od-paginacao { --blue: var(--accent); --edge: var(--border); --sub: var(--muted)
     font: var(--studio-title);
     letter-spacing: -0.04em;
   }
-  #main.highlights:not([hidden]) {
+  #main:not([hidden]) {
     display: flex;
     flex-direction: column;
-    min-height: calc(100dvh - var(--studio-height, 0px) - var(--studio-bar));
+    height: calc(100dvh - var(--studio-height, 0px) - var(--studio-bar));
+    min-height: 470px;
   }
-  .highlights .columns {
+  .columns {
     flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
     gap: var(--studio-gap);
     align-items: stretch;
   }
-  .order, .highlights :is(.catalog, #list) {
+  .catalog, .order {
     display: flex;
     flex-direction: column;
+    min-height: 0;
   }
-  .highlights #list, .highlights .svc { flex: 1 0 auto; }
-  .highlights .svc { display: grid; grid-template-columns: minmax(0, 1fr); }
-  .order { max-height: calc(100dvh - 32px); }
-  .order > :not(#people) { flex: none; }
-  .highlights .order { max-height: none; }
-  .highlights #people { flex: 1 1 0px; }
+  .order > :not(#people), .catalog > :not(#list) { flex: none; }
+  #people, #list { flex: 1 1 0px; }
+  #list {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--muted) transparent;
+  }
+}
+@media (max-width: 920px) {
+  .catalog { display: flex; flex-direction: column; }
+  #list { order: 1; }
+  #more { margin: 0 0 8px; }
 }
 @media (min-width: 921px) {
   #shortcuts { margin-left: auto; }

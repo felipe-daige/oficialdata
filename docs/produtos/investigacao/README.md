@@ -9,6 +9,10 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — Consultas abre em **Todas**. Os seis destaques disponíveis no catálogo da conta vêm primeiro e as demais fontes seguem em ordem alfabética pelo nome exibido. **Destaques** permite isolar o primeiro grupo.
+
+Log 20/12/2026 — A partir de 921 px, a lista de consultas rola independentemente das fichas. Busca, filtros e revisão permanecem visíveis. No celular a página rola com a barra de pedido fixa. Testadas a rolagem até a última fonte e a preservação da posição ao marcar fonte e ficha.
+
 - [x] 20/12/2026 — Acervo, catálogo, ficha e quadro usam o mesmo cabeçalho externo ao conteúdo dinâmico.
 
 Log 20/12/2026 — O catálogo acompanha o tema da página pelo elemento raiz no Shadow DOM.
@@ -23,13 +27,13 @@ Log 20/12/2026 — Quatro fichas, total e revisão visíveis em 1.280 × 720. A 
 
 - [x] 20/12/2026 — Na lista de Casos, nomes longos ficam em uma linha com reticências conforme a largura disponível. A busca, o leitor de tela e a dica ao passar o mouse preservam o nome completo.
 
-- [x] 20/12/2026 — Títulos e margens do Estúdio usam as variáveis de `estudio.css`. Casos e Pessoas dispensam as instruções fixas. Consultas distribui os destaques pela altura disponível e identifica a revisão gratuita no Histórico.
+- [x] 20/12/2026 — Títulos e margens do Estúdio usam as variáveis de `estudio.css`. Casos e Pessoas dispensam as instruções fixas. Consultas identifica a revisão gratuita no Histórico.
 
-Log de 20/12/2026 — Em notebook e desktop, margens fluidas compartilhadas. A partir de 921 px os destaques e a seleção de fichas terminam juntos. Busca, filtros e listas extensas mantêm rolagem.
+Log de 20/12/2026 — Em notebook e desktop, margens fluidas compartilhadas. A partir de 921 px o catálogo e a seleção de fichas terminam juntos. Busca, filtros e listas extensas mantêm rolagem.
 
 - [x] 20/12/2026 — A lista de Casos mantém três colunas de ações com ícones. “Sem ficha” ocupa a coluna central quando não há perfil do alvo. No celular os rótulos são Caso, Ficha e Quadro.
 
-- [x] 20/12/2026 — [Navegação compartilhada](../../plataforma/sidebar.md#navegação-do-estúdio) e salto de página em Pessoas, seleção de fichas, catálogo e histórico. A lista usa 40 pessoas, o seletor usa 5 e o catálogo mostra até 12 consultas por página.
+- [x] 20/12/2026 — [Navegação compartilhada](../../plataforma/sidebar.md#navegação-do-estúdio) e salto de página em Pessoas, seleção de fichas e histórico. A lista usa 40 pessoas e o seletor usa 5 por página.
 
 Log 20/12/2026 — Testados o seletor no painel e na lista e a troca de tema nos dois tamanhos de dispositivo.
 
