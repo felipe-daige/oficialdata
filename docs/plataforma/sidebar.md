@@ -9,6 +9,10 @@ tags: [plataforma, sidebar]
 
 ### Navegação do Estúdio
 
+- [x] 20/12/2026 — Em celulares na horizontal com barra lateral e até 500 px de altura, os links do menu, o caminho e a ação principal preservam 44 px de altura para toque.
+
+Log 20/12/2026 — O símbolo da OficialData usa a largura útil do botão recolhido. Em Histórico, o botão de voltar preserva uma área de toque separada do menu desde 320 px. Conferido o menu aberto e fechado nos dois temas, incluindo a rotação para paisagem.
+
 - [x] 20/12/2026 — O menu do Estúdio e o resumo do cabeçalho mostram unidades **disponíveis**. Os cartões de consulta mostram as **usadas** no período. Com 12 de 175 usadas hoje, o saldo do dia é 163.
 
 - [x] 20/12/2026 — **Especiais no mês** mostra o saldo do ciclo mensal da assinatura. No teste manual, o rótulo muda para **Especiais no teste** e o aviso **Limite do teste atingido** aparece quando o saldo disponível chega a zero.

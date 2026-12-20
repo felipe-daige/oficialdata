@@ -66,7 +66,7 @@ body.acervo #odstudio { min-height: calc(100dvh - var(--studio-height)); }
     opacity: .72;
 }
 #studioHeading .studioBack svg, #studioActions:empty, #studioActions .studioShort { display: none; }
-#studioHeading .studioBack.compact { min-width: 44px; margin-left: -5px; }
+#studioHeading .studioBack.compact { min-width: 44px; }
 #studioHeading .studioBack.compact svg { display: block; }
 #studioHeading .studioBack.compact span, #studioHeading .studioBack.compact::after { display: none; }
 #studioActions { gap: 8px; flex: none; }
@@ -295,10 +295,16 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
 #rail #railPin { display: none; }
 @media (min-width: 821px) {
     .expanded #rail { width: var(--rail-open); }
+    body:not(.expanded) #rail #brand { padding-inline: 0; }
     body:not(.expanded) #rail :is(a, button) {
         justify-content: center;
         padding-inline: 0;
     }
+}
+@media (pointer: coarse) and (min-width: 821px) and (max-height: 500px) {
+    #rail :is(a, button), #rail .studioLinks a,
+    #studioHeading :is(.studioHome, .studioBack),
+    #studioActions > :is(button, a) { min-height: 44px; }
 }
 @media (min-width: 1200px) {
     body.railPinned { --rail: var(--rail-open); }
