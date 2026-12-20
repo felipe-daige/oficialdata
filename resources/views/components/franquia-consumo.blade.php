@@ -35,8 +35,8 @@
             'rotulo' => 'certidões de tribunais', 'sufixo' => 'no ciclo',
         ] : null,
         ! $ordinarias && $franquia['protesto_divida']['limite'] !== null ? $franquia['protesto_divida'] + [
-            'chave' => 'protesto_divida', 'rotulo_estudio' => 'Protesto e dívida',
-            'rotulo' => 'pesquisas de protesto e dívida ativa', 'sufixo' => 'no ciclo',
+            'chave' => 'protesto_divida', 'rotulo_estudio' => 'CADIN Nacional',
+            'rotulo' => 'pesquisas no CADIN Nacional', 'sufixo' => 'no ciclo',
         ] : null,
         ! $ordinarias && $franquia['processos']['limite'] !== null ? $franquia['processos'] + [
             'chave' => 'processos', 'rotulo_estudio' => 'Vagas',
@@ -187,7 +187,7 @@
                 @elseif($ordinarias)
                     <p class="mt-2 leading-relaxed">Consultas e certidões ordinárias usam a mesma cota: uma unidade por fonte e alvo. Extraordinárias e cartórios são cobrados à parte, com preço antes de confirmar.</p>
                 @else
-                <p class="mt-2 leading-relaxed">Fontes mais caras podem consumir mais de uma consulta. Certidões de tribunais elegíveis têm cota própria e contam uma cada, assim como as pesquisas de protesto (resumo) e de dívida ativa (CADIN). Processos são vagas de monitoramento, não varreduras.</p>
+                <p class="mt-2 leading-relaxed">Fontes mais caras podem consumir mais de uma consulta. Certidões de tribunais elegíveis têm cota própria e contam uma cada, assim como as pesquisas no CADIN Nacional. Processos são vagas de monitoramento, não varreduras.</p>
                 @endif
             </details>
         </section>

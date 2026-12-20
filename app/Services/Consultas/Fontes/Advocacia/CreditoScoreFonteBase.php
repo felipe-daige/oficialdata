@@ -17,7 +17,7 @@ use App\Support\Consultas\ExigeDeposito;
  * origem não respondeu à pergunta: `INDETERMINADO`, mesmo com score.
  *
  * 🔴 O `NET-146-TIT-PROT` veio VAZIO no #88 para um CNPJ com 7 protestos conhecidos (#40/#217 do
- * mesmo dia). O card não promete protesto: quem responde é `protestos` / `protestos_resumo`.
+ * mesmo dia). O card não promete protesto: quem responde é `protestos`.
  *
  * Minimização: a resposta traz nome, documento, nascimento, sócios, endereço e contatos — nada disso
  * é gravado. O bloco leva só score e débitos.

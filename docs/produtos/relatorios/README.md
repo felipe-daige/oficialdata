@@ -7,6 +7,11 @@ tags: [produtos, relatorios, dossie, due-diligence, comercial]
 
 ## Relatórios no Estúdio
 
+- [x] R1 e R4 escolhem protestos nacionais com data ou a reserva paulista no lote principal.
+  Um resumo guardado no histórico não inicia nova consulta.
+
+Log 20/12/2026 — Retirada definitiva da [consulta nacional sem data](../../provedores/sollos/README.md).
+
 - [x] 20/12/2026 — O nome do titular e o tipo do relatório seguem o [padrão do Estúdio](../../plataforma/design-system/README.md#nomes-e-documentos-no-estúdio) nas ofertas, nos filtros e em **Meus Pedidos**.
 
 Log 20/12/2026 — Conferidos o rótulo **Tipo de Relatório**, o nome exibido e a preservação dos valores do filtro e do pedido.

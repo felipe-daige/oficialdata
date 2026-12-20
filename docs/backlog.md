@@ -13,6 +13,8 @@ tags: [backlog]
 
 - [x] 20/12/2026 — [Navegação pública](produtos/landing.md) com cabeçalho compartilhado com a documentação da API, menus ilustrados e rodapé por grupos.
 
+- [x] 20/12/2026 — [Protestos nacionais](provedores/sollos/README.md) sem data retirados de compra, API, reservas e reconsultas. Preservados a consulta com datas, a reserva paulista e os históricos.
+
 - [x] 20/12/2026 — [Home](produtos/landing.md) com botão para o catálogo geral e convite final compacto com ilustração da investigação.
 
 - [x] 20/12/2026 — [Nomes e documentos no Estúdio](plataforma/design-system/README.md#nomes-e-documentos-no-estúdio) com grafia uniforme em Investigação, Processos e painéis da área logada.

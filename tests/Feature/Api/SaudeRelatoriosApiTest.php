@@ -218,7 +218,8 @@ it('reserva caída não degrada o produto enquanto outra fonte da mesma cadeia e
     // Posso comprar? e o Posso alugar? com a consulta de protestos com datas respondendo. A
     // composição pega a primeira candidata disponível; reserva parada não muda a entrega.
     config(['advocacia.grupos' => []]);
-    $cadeia = ['protestos', 'protestos_resumo', 'cenprot_sp_protestos'];
+    $cadeia = ['protestos', 'cenprot_sp_protestos'];
+    expect(app(App\Services\Api\FontesRelatoriosParceiro::class)->cadeiasDeReserva())->toBe([$cadeia]);
     $this->mock(App\Services\Api\FontesRelatoriosParceiro::class, function ($mock) use ($cadeia) {
         $mock->shouldReceive('produtos')->andReturn(['relatorio-inquilino' => [
             'fontes' => ['registradores_matricula', ...$cadeia], 'essenciais' => [],

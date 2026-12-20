@@ -171,7 +171,7 @@ it('assinatura Corporativo paga custo e trial mantém preço de tabela', functio
 
 it('inclui teto de páginas pagas e protesto com datas no orçamento conservador', function () {
     $u = completoOwner();
-    completoComposicao(['cadastro', 'cadastro_quod', 'credito_score_pj', 'protestos_resumo', 'protestos', 'tjba_pje_primeiro_grau']);
+    completoComposicao(['cadastro', 'cadastro_quod', 'credito_score_pj', 'protestos', 'tjba_pje_primeiro_grau']);
     config()->set('advocacia.custo_proprio.tjba_pje_primeiro_grau', 0.4);
     $p = app(RelatorioPedidoService::class)->precificar($u, 'PJ', ['BA'], 'BA', 'completo');
     // 🔴 R$ 11,88, não R$ 12,16: o pior caso perdeu os R$ 0,28 do RESUMO em 2026-11-11, quando a

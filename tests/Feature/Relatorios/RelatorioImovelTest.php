@@ -728,7 +728,7 @@ it('Posso comprar? com 4 vendedores custa o preço base; o kit ainda cobra 3 x R
 });
 
 it('o piso do Posso comprar? soma o pior caso: 3 pessoas achadas e 5 processos', function () {
-    r2Catalogo(['cnd_federal', 'cndt', 'tjmg_eproc_primeiro_grau', 'trf6_eproc_processos', 'protestos_resumo']);
+    r2Catalogo(['cnd_federal', 'cndt', 'tjmg_eproc_primeiro_grau', 'trf6_eproc_processos', 'protestos']);
     config()->set('relatorios.imovel.custo_processo_onus', 0.30);
     $c = app(ComposicaoImovel::class);
     $vendedor = array_merge(...array_values($c->pessoa('compra', 'PF', 'MG')));

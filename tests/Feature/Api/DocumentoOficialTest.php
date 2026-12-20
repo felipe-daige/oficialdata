@@ -31,8 +31,7 @@ it('soma a taxa quando o cliente pede o documento oficial', function () {
 
 it('nao cobra documento em fonte que a origem nao documenta', function () {
     // `protestos` é `FonteSemComprovanteDaOrigem`: o PDF é comprovante nosso e vai incluso.
-    expect(FaixaPrecoApi::precoDe('protestos', comDocumento: true))->toBe(4.49)
-        ->and(FaixaPrecoApi::precoDe('protestos_resumo', comDocumento: true))->toBe(1.49);
+    expect(FaixaPrecoApi::precoDe('protestos', comDocumento: true))->toBe(4.49);
 });
 
 it('nao cobra documento em fonte de emolumento, onde o pdf e a compra', function () {

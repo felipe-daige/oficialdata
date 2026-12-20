@@ -167,7 +167,6 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoMpfDiretaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoTcuFonte,
             new \App\Services\Consultas\Fontes\Advocacia\ProtestosFonte,
-            new \App\Services\Consultas\Fontes\Advocacia\ProtestosResumoFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CadinNacionalFonte,
             // Bureau de crédito pela Sollos (2026-10-07): score PF #49, score PJ #88, cadastro Quod #118/#119.
             new \App\Services\Consultas\Fontes\Advocacia\CreditoScorePfFonte,
