@@ -13,6 +13,7 @@ tags: [backlog]
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) padroniza a posição e o tamanho das marcas das fontes na ficha.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) reúne Endereços em uma linha e destaca valores iguais em fontes distintas.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) cruza dados pessoais já consultados, aponta divergências e sugere fontes para os campos ausentes.
+- [x] 20/12/2026 — [Quadros da carteira](produtos/monitoramento-processos/README.md#estúdio-de-processos) mostra os polos e a prévia dos processos. OAB e alertas fica no topo de Processos.
 - [x] 20/12/2026 — [Estúdio de Processos](produtos/monitoramento-processos/README.md#estúdio-de-processos) com caixa unificada, pastas, trilha, anotações, agenda e quadro para o piloto administrativo.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) mantém Nova consulta na barra de busca durante a rolagem da ficha.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) com consultas complementares por assunto e atalhos de cadastro e óbito na ficha.

@@ -73,7 +73,6 @@ $("#routes").innerHTML = [
     ["list", "Consultas", base + "#consultas"],
     ["processo", "Processos", "#processos"],
     ["doc", "Documentos", "/app/arquivos?estudio=1"],
-    ["link", "OAB e alertas", "#alertas"],
 ]
     .map(([k, v, url]) => `<a href="${url}" title="${v}">${icon(k)}<span>${v}</span></a>`)
     .join("");
@@ -468,10 +467,10 @@ function toast(text, undo = "") {
 function hideToast() {
     $("#toast").hidden = true;
 }
-function pop(title, html, cls = "") {
+function pop(title, html, cls = "", controls = "") {
     hideToast();
     modal.className = cls;
-    modal.innerHTML = `<div class="between modalHead"><h2 id="modalTitle">${title}</h2>${ib("cross", "Fechar janela", "closePop()")}</div><div class="modalBody stack">${html}</div>`;
+    modal.innerHTML = `<div class="between modalHead"><h2 id="modalTitle">${title}</h2>${controls}${ib("cross", "Fechar janela", "closePop()")}</div><div class="modalBody stack">${html}</div>`;
     if (!modal.open) modal.showModal();
     modal.scrollTop = 0;
     modal.querySelector("[autofocus]")?.focus();
@@ -542,8 +541,15 @@ function backButton() {
 window.onpopstate = (e) => {
     savePosition();
     breadcrumbs.set(historyId, structuredClone(view));
-    historyId = e.state?.num ?? 0;
-    view = structuredClone(breadcrumbs.get(historyId) || initialSection());
+    // Um link direto para outro fragmento da página não traz posição no histórico do Estúdio.
+    if (e.state?.num == null) {
+        view = { ...initialSection(), prev: historyId };
+        historyId++;
+        history.replaceState({ num: historyId }, "", routeHash(view));
+    } else {
+        historyId = e.state.num;
+        view = structuredClone(breadcrumbs.get(historyId) || initialSection());
+    }
     paint();
 };
 function updateBar() {
@@ -557,9 +563,7 @@ function updateBar() {
         a = n.querySelector(".on");
     if (a) n.scrollLeft = a.offsetLeft - n.offsetLeft - n.clientWidth / 2 + a.clientWidth / 2;
     document.title = viewLabel(view) + " · OficialData";
-    all("#rail nav a").forEach((a, j) =>
-        a.classList.toggle("selected", j === (active === "sources" ? 6 : 4)),
-    );
+    $("#appbar .prefs").setAttribute("aria-pressed", active === "sources");
 }
 function paint() {
     closePop();
@@ -1966,7 +1970,7 @@ function runSearch(q) {
 function queryMatches(c) {
     const q = norm(view.q);
     const fields = {
-        Parte: [c.a, c.b, c.name, c.client],
+        Parte: [c.a, c.b, c.name, c.client, ...sides(c).ativo, ...sides(c).passivo],
         OAB: oabsOf(c).map((k) => src[k].name),
         "CPF ou CNPJ": [c.doc, ...c.origins.map((k) => src[k]?.doc)],
         CNJ: [c.cnj],
@@ -2140,7 +2144,7 @@ function boardView() {
     view.hub ??= cases[0].hub;
     if (view.picked === undefined) view.picked = smallScreen.matches ? null : (graphCases()[0]?.id ?? null);
     return `<div class="board"><div class="space"><div id="viewport"><div id="world"></div></div>
- <div class="tools top">${view.prev != null ? ib("back", "Voltar", "back()") : ""}${btn(`<span>${esc(view.hub)}</span>` + i("down"), "folders()", "boardName", "folder")}${btn("Lista", "boardList()", "", "list")}</div>
+ <div class="tools top">${view.prev != null ? ib("back", "Voltar", "back()") : ""}<button type="button" class="boardName" title="Quadros da carteira" aria-haspopup="dialog" onclick="boardPicker()">${i("map")}<span>${esc(boardIndex().get(view.hub).label)}</span>${i("down")}</button>${btn("Lista", "boardPicker(true)", "", "list")}</div>
  <div id="graphPager" class="tools graphPager" hidden></div><div class="tools bottom">${ib("minus", "Diminuir zoom", "zoomBoard(-.1)")}<span id="scale"></span>${ib("plus", "Aumentar zoom", "zoomBoard(.1)")}${ib("expandir", "Enquadrar", "fitGraph()")}${ib("organizar", "Organizar quadro", "arrange(true)")}</div>
  <div class="tools legend">${i("map")} Arraste para organizar</div></div>
  <section id="drawer" hidden></section></div>`;
@@ -2148,61 +2152,300 @@ function boardView() {
 const graphMemory = new Map();
 let tasksMoved = false;
 
-// Cada parte declarada pode ser o centro do quadro. Os nomes são pistas de investigação.
-const groupNames = unique(cases.flatMap((c) => [c.hub, c.a, c.b]).filter(Boolean)).sort((a, b) =>
-    a.localeCompare(b, "pt-BR"),
-);
+// Os nomes agrupam processos, sem presumir que homônimos sejam a mesma pessoa.
+function sides(c) {
+    return c.parties || { ativo: [c.a].filter(Boolean), passivo: [c.b].filter(Boolean) };
+}
+function caseCaption(c, hub) {
+    const { ativo, passivo } = sides(c);
+    const side = (names) => {
+        if (!names.length) return "";
+        const main = names.includes(hub) ? hub : names[0];
+        if (names.length === 1) return main;
+        if (names.length === 2) return main + " e " + names.find((name) => name !== main);
+        return main + " e mais " + (names.length - 1) + " partes";
+    };
+    return [side(ativo), side(passivo)].filter(Boolean).join(" × ") || boardLabel(c);
+}
+function boardLabel(c) {
+    if (c.hub !== c.cnj) return c.hub;
+    if (c.shortType) return c.shortType;
+    if (c.type && c.type !== "Classe não informada") return c.type;
+    return c.court && c.court !== "Tribunal não informado"
+        ? "Processo do " + c.court
+        : "Processo sem partes informadas";
+}
+let boards;
+function boardIndex() {
+    if (boards) return boards;
+    boards = new Map();
+    for (const c of cases) {
+        const { ativo, passivo } = sides(c);
+        const attributes = [c.cnj, c.court, c.type, c.unit, c.subject, c.shortType, c.shortUnit]
+            .filter(Boolean)
+            .map(norm);
+        c.boardSearch = attributes.join(" ");
+        c.boardPeople = [c.hub, ...ativo, ...passivo].map(norm).join(" ");
+        for (const name of new Set([c.hub, ...ativo, ...passivo])) {
+            if (!boards.has(name))
+                boards.set(name, {
+                    name,
+                    search: norm(name),
+                    label: name === c.cnj ? boardLabel(c) : name,
+                    unnamed: name === c.cnj,
+                    rows: [],
+                });
+            boards.get(name).rows.push(c);
+        }
+    }
+    return boards;
+}
 function graphCases() {
-    return cases.filter((c) => [c.hub, c.a, c.b].includes(view.hub));
+    return boardIndex().get(view.hub).rows;
 }
-function folders() {
+
+function boardChoice(group, index, selected) {
+    const { label, rows, unnamed } = group;
+    const courts = unique(rows.map((c) => c.court).filter(Boolean));
+    const subtitle = unnamed
+        ? rows[0].cnj
+        : [
+              count(rows.length, "processo", "processos"),
+              courts.slice(0, 2).join(", ") + (courts.length > 2 ? " +" + (courts.length - 2) : ""),
+          ]
+              .filter(Boolean)
+              .join(" · ");
+    const shortName = label
+        .split(/\s+/)
+        .filter((word) => !/^(e|da|de|do|dos|das)$/i.test(word))
+        .slice(0, 2)
+        .join(" ");
+    return `<button type="button" class="boardChoice" data-group="${index}" aria-pressed="${selected}" aria-controls="boardPreview">
+        ${unnamed ? ico("processo") : avatar(shortName.toLocaleUpperCase("pt-BR"), rows[0].id)}
+        <span><b>${esc(label)}</b><small>${esc(subtitle)}</small></span>${i("arrow")}
+    </button>`;
+}
+function boardFacts(c) {
+    const { ativo, passivo } = sides(c);
+    const fields = [
+        ["Polo ativo", ativo],
+        ["Polo passivo", passivo],
+        ["Assunto", [c.subject].filter(Boolean)],
+        [
+            "Origens",
+            c.origins.map((k) => (c.linked.includes(k) ? "Vigilância vinculada · " : "") + sourceName(k)),
+        ],
+    ];
+    return `<div id="boardFacts-${c.id}" class="boardFacts" hidden><dl>
+        ${fields
+            .filter(([, values]) => values.length)
+            .map(([label, values]) => `<dt>${label}</dt><dd>${values.map(esc).join("<br>")}</dd>`)
+            .join("")}
+        </dl><button type="button" class="secondary" data-case="${c.id}">${i("panelView")} Ver no quadro</button>
+    </div>`;
+}
+function boardEntry(c, hub) {
+    const e = latest(c),
+        title = caseCaption(c, hub),
+        type = c.shortType || c.type,
+        unit = c.shortUnit || c.unit;
+    const { ativo, passivo } = sides(c);
+    const court = [c.court, c.degree ? c.degree + "º grau" : ""].filter(Boolean).join(" · ");
+    const fields = [
+        type !== title && type !== "Classe não informada" && type,
+        unit !== "Unidade não informada" && unit,
+        c.value != null && cash(c.value),
+    ].filter(Boolean);
+    if (!ativo.length && !passivo.length) fields.unshift("Partes não informadas");
+    const selected = view.picked === c.id && view.hub === hub;
+    return `<article class="boardEntry${selected ? " boardFocused" : ""}">
+        <div class="boardRef">
+            <b>${esc(court)}</b>
+            <button class="boardCopy" type="button" data-copy="${c.id}" aria-label="Copiar número ${esc(c.cnj)}" title="Copiar número do processo"><span>${esc(c.cnj)}</span>${i("copiar")}</button>
+            <span class="boardState ${tracked(c) ? "teal" : c.state === "paused" ? "amber" : ""}">${status(c)}</span>
+        </div>
+        <h4><button type="button" class="boardOpen" data-case="${c.id}" title="Ver no quadro e abrir o painel do processo">${esc(title)}</button></h4>
+        ${fields.length ? `<p>${esc(fields.join(" · "))}</p>` : ""}
+        <div class="boardFoot">
+            <span class="boardEvent${c.unread ? " hasNews" : ""}" title="${esc(e?.title || "")}">${e ? `<time datetime="${esc(e.date)}">${relative(e.date)}</time> <span>${esc(e.title)}</span>` : "Sem movimentações visíveis"}</span>
+            <button type="button" class="boardToggle" aria-expanded="false" aria-controls="boardFacts-${c.id}">Detalhes ${i("down")}</button>
+            ${btn("Abrir trilha" + i("outward"), `showCase(${c.id})`, "textBtn")}
+        </div>
+        ${boardFacts(c)}
+    </article>`;
+}
+async function copyBoardNumber(button) {
+    const number = button.querySelector("span");
+    const message = $("#boardMessage");
+    try {
+        await navigator.clipboard.writeText(number.textContent);
+        button.querySelector("svg").outerHTML = i("check");
+        message.textContent = "Número copiado";
+        setTimeout(() => (button.querySelector("svg").outerHTML = i("copiar")), 1800);
+    } catch {
+        window.getSelection().selectAllChildren(number);
+        message.textContent = "Número selecionado. Use a opção de copiar do dispositivo.";
+    }
+    setTimeout(() => (message.textContent = ""), 2600);
+}
+
+// Os dois painéis crescem sob demanda. A busca considera todo o índice, inclusive o que não está na tela.
+function boardRows(el, rows, render) {
+    el.scrollTop = 0;
+    el.replaceChildren();
+    let offset = 0;
+    function more() {
+        const next = rows.slice(offset, offset + 30);
+        el.insertAdjacentHTML("beforeend", next.map((entry, j) => render(entry, offset + j)).join(""));
+        if (offset) {
+            const first = el.children[offset];
+            (first.matches("button") ? first : first.querySelector("button")).focus();
+        }
+        offset += next.length;
+        if (offset >= rows.length) return;
+        const button = document.createElement("button");
+        button.className = "boardMore secondary";
+        button.textContent = "Mostrar mais (" + (rows.length - offset) + ")";
+        button.onclick = () => {
+            button.remove();
+            more();
+        };
+        el.append(button);
+    }
+    more();
+}
+
+function boardPicker(listOnly = false) {
+    const current = boardIndex().get(view.hub);
+    const groups = listOnly
+        ? [current]
+        : [
+              current,
+              ...[...boards.values()]
+                  .filter((g) => g !== current)
+                  .sort(
+                      (a, b) =>
+                          a.unnamed - b.unnamed ||
+                          b.rows.length - a.rows.length ||
+                          a.label.localeCompare(b.label, "pt-BR"),
+                  ),
+          ];
+    const label = listOnly ? "Processos do quadro" : "Quadros da carteira";
+    const placeholder = "Parte, CNJ, tribunal ou classe";
     pop(
-        "Quadros da carteira",
-        `<small>Processos agrupados por nome ou cadastro. Confira possíveis homônimos.</small>
- <input type="search" class="control" aria-label="Buscar parte" placeholder="Buscar parte" oninput="findGroups(this.value)" autofocus>
- <div class="miniList" id="boardGroups"></div>`,
+        i(listOnly ? "list" : "map") +
+            `<span ${smallScreen.matches ? 'autofocus tabindex="-1"' : ""}>${label}</span>`,
+        `<div class="boardPanels">
+            ${
+                listOnly
+                    ? ""
+                    : `<section class="boardNames" aria-label="Quadros">
+                <div class="boardCount"><b>Quadros</b><span id="boardTotal"></span></div>
+                <div id="boardGroups"></div>
+            </section>`
+            }
+            <section id="boardPreview" aria-label="Processos do quadro">
+                <div id="boardHeading"></div>
+                <div id="boardGroup"></div>
+            </section>
+        </div>
+        <div class="boardEmpty" hidden>${i("busca")}<b role="status">Nenhum processo encontrado</b>
+            <span>Tente outro nome, tribunal ou número de processo.</span><button type="button" class="secondary">Limpar busca</button></div>
+        <div class="boardHint">${i("info")}<span>Confira os dados das partes para distinguir homônimos.</span>
+        <span id="boardMessage" role="status"></span></div>`,
+        "boardPicker" +
+            (listOnly ? " boardOnly" : "") +
+            (groups.length <= 2 && current.rows.length <= 2 ? " boardShort" : ""),
+        `<div class="qbox">${i("busca")}<input type="search" id="boardQuery" aria-label="Buscar por parte, CNJ, tribunal ou classe" placeholder="${placeholder}" autocomplete="off" ${smallScreen.matches ? "" : "autofocus"}></div>`,
     );
-    findGroups("");
-}
-function findGroups(value) {
-    const query = norm(value);
-    $("#boardGroups").innerHTML =
-        groupNames
-            .map((s, k) => ({ s, k }))
-            .filter(({ s }) => norm(s).includes(query))
-            .slice(0, 80)
-            .map(({ s, k }) => btn(esc(s), `openGroup(${k})`, "summaryLink", "folder"))
-            .join("") || empty("Nenhuma parte encontrada.");
-}
-function openGroup(k) {
-    const hub = groupNames[k];
-    const id = cases.find((c) => [c.hub, c.a, c.b].includes(hub)).id;
-    visit("board", id, { hub, picked: smallScreen.matches ? null : id });
-}
-function boardList() {
-    pop(
-        "Processos de " + esc(view.hub),
-        `<input type="search" aria-label="Filtrar processos" placeholder="Nome, CNJ ou classe" oninput="listGroup(this.value)" autofocus>
- <div class="miniList" id="boardGroup"></div>`,
-    );
-    listGroup("");
-}
-function listGroup(value) {
-    const query = norm(value);
-    $("#boardGroup").innerHTML =
-        graphCases()
-            .filter((c) => norm([c.cnj, c.name, c.type, c.court].join(" ")).includes(query))
-            .slice(0, 100)
-            .map((c) =>
-                btn(
-                    `<span class="grow">${esc(c.name)}<small>${esc(c.court)} · ${esc(c.cnj)} · ${esc(c.type)}</small></span>` +
-                        i("arrow"),
-                    `closePop();selectNode(${c.id})`,
-                    "summaryLink",
-                    "processo",
-                ),
-            )
-            .join("") || empty("Nenhum processo encontrado.");
+    const input = $("#boardQuery"),
+        names = $("#boardGroups"),
+        entries = $("#boardGroup");
+    let matches, selected;
+    function show(index) {
+        selected = matches[index];
+        const { group, rows } = selected;
+        const amount = count(rows.length, "processo", "processos");
+        const summary =
+            rows.length === group.rows.length
+                ? amount
+                : rows.length + " de " + count(group.rows.length, "processo", "processos");
+        names
+            ?.querySelectorAll("[data-group]")
+            .forEach((el) => el.setAttribute("aria-pressed", +el.dataset.group === index));
+        $("#boardHeading").innerHTML =
+            `${listOnly ? "" : `<button type="button" class="ib boardReturn" aria-label="Voltar aos quadros">${i("back")}</button>`}
+            <div class="boardWho"><h3>${esc(group.label)}</h3><small role="status">${summary}</small></div>
+            ${listOnly ? "" : `<button type="button" class="primary" id="boardGo">${i("map")} Abrir quadro</button>`}`;
+        if (!listOnly) {
+            $("#boardGo").onclick = () => open(group, rows.length < group.rows.length ? rows[0].id : null);
+            $(".boardReturn").onclick = () => {
+                modal.classList.remove("boardDetail");
+                names.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+            };
+        }
+        boardRows(entries, rows, (c) => boardEntry(c, group.name));
+    }
+    function open(group, id) {
+        closePop();
+        if (group === current) {
+            if (id != null) selectNode(id);
+            return;
+        }
+        const first = id ?? selected.rows[0].id;
+        visit("board", first, { hub: group.name, picked: id ?? (smallScreen.matches ? null : first) });
+    }
+    function filter() {
+        const query = norm(input.value);
+        matches = [];
+        for (const group of groups) {
+            const rows =
+                !query || group.search.includes(query)
+                    ? group.rows
+                    : group.rows.filter(
+                          (c) => c.boardSearch.includes(query) || (listOnly && c.boardPeople.includes(query)),
+                      );
+            if (rows.length) matches.push({ group, rows });
+        }
+        modal.classList.remove("boardDetail");
+        $(".boardEmpty").hidden = matches.length > 0;
+        $(".boardPanels").hidden = !matches.length;
+        if (!matches.length) return;
+        if (names) {
+            $("#boardTotal").textContent = matches.length;
+            boardRows(names, matches, (m, j) => boardChoice(m.group, j, j === 0));
+        }
+        show(0);
+    }
+    input.oninput = filter;
+    $(".boardEmpty button").onclick = () => {
+        input.value = "";
+        filter();
+        input.focus();
+    };
+    if (names)
+        names.onclick = (e) => {
+            const choice = e.target.closest("[data-group]");
+            if (!choice) return;
+            show(+choice.dataset.group);
+            modal.classList.add("boardDetail");
+            if (smallScreen.matches) $(".boardReturn").focus({ preventScroll: true });
+        };
+    entries.onclick = (e) => {
+        const toggle = e.target.closest(".boardToggle");
+        if (toggle) {
+            const details = document.getElementById(toggle.getAttribute("aria-controls"));
+            details.hidden = !details.hidden;
+            toggle.setAttribute("aria-expanded", String(!details.hidden));
+            if (!details.hidden) details.scrollIntoView({ block: "nearest" });
+            return;
+        }
+        const copy = e.target.closest("[data-copy]");
+        if (copy) return copyBoardNumber(copy);
+        const el = e.target.closest("[data-case]");
+        if (el) open(selected.group, +el.dataset.case);
+    };
+    filter();
 }
 function graphTurn(direction) {
     const cs = graphCases();
@@ -2269,7 +2512,7 @@ function setupBoard() {
 function selectNode(id) {
     if (tasksMoved) return;
     if (id < 0) {
-        openSearch(view.hub);
+        openSearch(view.hub, boardIndex().get(view.hub).unnamed ? "CNJ" : "Parte");
         return;
     }
     view.picked = id;
@@ -2293,8 +2536,8 @@ function drawDrawer() {
         return;
     }
     const tab = view.drawerTab || "trail";
-    drawer.innerHTML = `<div class="head"><div class="line">${ico("processo")}<div class="grow"><h2>${esc(c.name)}</h2><small>${esc(c.cnj)}</small></div>${ib("cross", "Fechar trilha", "closeDrawer()")}</div>
- <div class="tags">${chip(esc(c.court), "blue")}${chip(esc(c.type), "neutral")}${statusChip(c)}</div>
+    drawer.innerHTML = `<div class="head"><div class="line">${ico("processo")}<div class="grow"><h2>${esc(caseCaption(c, view.hub))}</h2><small>${esc(c.cnj)}</small></div>${ib("cross", "Fechar trilha", "closeDrawer()")}</div>
+ <div class="tags">${chip(esc(c.court), "blue")}${chip(esc(c.shortType || c.type), "neutral")}${statusChip(c)}</div>
  ${btn((tab === "trail" ? "Abrir trilha completa" : "Abrir página do processo") + " " + i("outward"), `showCase(${c.id},'${tab}')`, "textBtn fullTrail")}</div>
  ${detailTabs(c, tab, true)}<section id="sheet" data-scroll="drawer">${detailContent(c, tab, true)}</section>`;
 }
@@ -2354,12 +2597,19 @@ function arrange(reset = false) {
             [376, 192],
             [376, 384],
         ];
+    const group = boardIndex().get(view.hub);
     const nodes = [
-        ["root", view.hub, "Por nome", count(graphCases().length, "processo", "processos"), "empresa"],
+        [
+            "root",
+            group.label,
+            group.unnamed ? "Por número" : "Por nome",
+            group.unnamed ? group.name : count(group.rows.length, "processo", "processos"),
+            "map",
+        ],
         ...cs.map((c) => [
             String(c.id),
-            c.name,
-            c.court + " · " + c.type,
+            caseCaption(c, view.hub),
+            c.court + " · " + (c.shortType || c.type),
             latest(c)?.title || status(c),
             "processo",
         ]),
@@ -2465,14 +2715,14 @@ $("#theme").onclick = changeTheme;
 themeLabel();
 $("#back").href = "/app/processos";
 $("#railShade").onclick = () => railOpen(false);
-all("#routes a").forEach((a, j) => {
-    if (j === 4 || j === 6)
-        a.onclick = (e) => {
-            if (e.metaKey || e.ctrlKey) return;
-            e.preventDefault();
-            visit(j === 6 ? "sources" : "portfolio");
-        };
-});
+const portfolioLink = $('#routes a[href="#processos"]');
+portfolioLink.classList.add("selected");
+portfolioLink.setAttribute("aria-current", "location");
+portfolioLink.onclick = (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    visit("portfolio");
+};
 
 window.addEventListener("keydown", (e) => {
     if (

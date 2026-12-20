@@ -8,6 +8,11 @@ tags: [produtos, monitoramento-processos]
 ## Estúdio de Processos
 
 - [x] 20/12/2026 — A rota `/app/processos/studio` abre o piloto para o titular administrador com acesso a Processos. O menu do Estúdio, a barra lateral administrativa, o topo de Processos e o Ctrl+K abrem a tela. O painel atual permanece acessível.
+- [x] 20/12/2026 — Quadros da carteira permite escolher a parte, conferir os processos e abrir o painel no quadro ou a trilha completa. O botão OAB e alertas fica no topo de Processos e mantém o endereço `#alertas`.
+
+O seletor de quadros reúne o cadastro vinculado e as partes dos polos ativo e passivo identificados por `PolosProcesso`. A apresentação usa `TextoOficial` para nomes em caixa alta, `PolosDoCabecalho` para separar o papel processual e `TextoProcessual` para encurtar a classe, o assunto e a unidade sem alterar o cadastro. Cada processo aparece uma vez por nome, mesmo se o nome se repetir no mesmo polo. Quando faltam cadastro e polos, o CNJ identifica o quadro individual. A classe ou o tribunal dão o título. A busca por parte, CNJ, tribunal, classe, assunto ou unidade abrange toda a carteira. Em Lista, ela fica restrita ao quadro aberto. Cada painel mostra mais 30 itens por vez. Detalhes exibe os nomes completos, o assunto e as origens disponíveis.
+
+Log 20/12/2026 — O seletor e a lista compartilham a prévia dos processos. Links diretos para `#quadro` e `#alertas` funcionam também ao mudar de endereço na mesma aba. O teste `tests/Browser/estudio-processos.mjs` cobre busca, painéis, abertura de trilha e acesso à OAB nos dois temas.
 
 A Visão geral mostra a agenda, a próxima providência e até cinco atos para ler. No computador, a altura disponível define quantos itens cabem na carteira e nas listas da agenda. O quadro agrupa nomes da carteira para investigação. A coincidência de nomes precisa de conferência. O painel lateral e o endereço `#trilha/{id}` usam a mesma trilha com abas de atos, documentos, anotações, prazos e dados.
 

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 
 // Dados sintéticos. O teste não depende de login, saldo ou conexão com tribunais.
 const path = "/app/processos/studio";
-const cases = Array.from({ length: 30 }, (_, i) => ({
+const cases = Array.from({ length: 106 }, (_, i) => ({
     key: i + 50,
     cnj: String(1234567 + i) + "-89.2026.8.26.0001",
     name: "Empreendimentos Imobiliários do Vale do Paraíba × Parte " + i,
@@ -21,6 +21,23 @@ const cases = Array.from({ length: 30 }, (_, i) => ({
     folders: i % 3 ? [1] : [],
     unread: 1,
 }));
+cases[0].degree = 2;
+cases[0].subject = "Locação de imóvel";
+cases[0].value = 12150.25;
+cases[0].type = "[CÍVEL] PROCEDIMENTO COMUM CÍVEL (1234)";
+cases[0].shortType = "Procedimento Comum Cível";
+cases[0].shortUnit = "1ª Vara Cível · Campinas";
+cases[0].parties = {
+    ativo: [cases[0].a, "Luísa Ferreira"],
+    passivo: [cases[0].b, 'Parceiro especial <img src="erro">'],
+};
+Object.assign(cases.at(-1), {
+    hub: cases.at(-1).cnj,
+    a: null,
+    b: null,
+    name: "Execução fiscal",
+    type: "Execução fiscal",
+});
 const items = cases.map((c) => ({
     process: c.key,
     ref: "d:" + c.key,
@@ -148,8 +165,103 @@ try {
             await fit(".calendarGrid");
             await click(".agendaTools button:has-text('Lista')");
             await fit(".scheduleList");
+            // A inscrição continua no topo de Processos, inclusive no celular.
+            assert.equal(await page.locator('#routes a[href="#alertas"]').count(), 0);
+            assert.ok(await page.locator("#appbar .prefs span:visible").count());
+            await click("#appbar .prefs");
+            assert.ok(page.url().endsWith("#alertas"));
+            assert.equal(await page.locator("#routes a.selected").getAttribute("href"), "#processos");
+            await fit(".sourcePage");
+
+            await click(".sectionNav button:has-text('Quadro')");
+            await click(".boardName");
+            const mobile = width <= 820;
+            async function fitsPicker() {
+                const overflow = await page.evaluate(() => {
+                    const modal = document.querySelector("#modal");
+                    const broken = [
+                        modal,
+                        ...modal.querySelectorAll(
+                            ".boardPanels,.boardChoice,.boardEntry,.boardFacts,.boardFoot,#boardHeading,#boardGroup,#boardGroups,.modalBody",
+                        ),
+                    ]
+                        .filter((el) => el.clientWidth && el.scrollWidth > el.clientWidth + 1)
+                        .map((el) => el.id || el.className);
+                    if (modal.scrollHeight > modal.clientHeight + 1) broken.push("altura do modal");
+                    return broken;
+                });
+                assert.deepEqual(overflow, [], [width, height, theme].join(" "));
+            }
+            await fitsPicker();
+            const input = page.locator("#boardQuery");
+            const choose = () => click(".boardChoice");
+            await input.fill("luisa ferreira");
+            assert.equal(await page.locator(".boardChoice").count(), 1);
+            await choose();
+            await fitsPicker();
+            assert.match(await page.locator(".boardOpen").first().textContent(), /^Luísa Ferreira e Empreendimentos/);
+            const metadata = await page.locator(".boardEntry p").textContent();
+            assert.match(metadata, /Procedimento Comum Cível · 1ª Vara Cível · Campinas · R\$\s12.150,25/);
+            assert.match(await page.locator(".boardRef").textContent(), /TJSP · 2º grau/);
+            await click(".boardToggle");
+            assert.match(await page.locator(".boardFacts:visible").textContent(), /OAB SP 123456/);
+            assert.match(await page.locator(".boardFacts:visible").textContent(), /Locação de imóvel/);
+            await fitsPicker();
+            if (mobile) await click(".boardReturn");
+            await input.fill("sem-resultado-987654");
+            await page.locator(".boardEmpty").waitFor();
+            await click(".boardEmpty button");
+            assert.equal(await input.inputValue(), "");
+            await input.fill(cases[102].cnj.replace(/\D/g, ""));
+            await choose();
+            assert.equal(await page.locator(".boardOpen").count(), 1);
+            await click(".boardOpen");
+            assert.ok(page.url().endsWith("#quadro/" + cases[102].key));
+            await page.locator("#drawer .head").waitFor();
+            await click("#drawer [aria-label='Fechar trilha']");
+            await click(".tools.top button:has-text('Lista')");
+            await fitsPicker();
+            await input.fill("Parte 102");
+            assert.equal(await page.locator(".boardOpen").count(), 1);
+            await click(".boardFoot .textBtn");
+            assert.ok(page.url().endsWith("#trilha/" + cases[102].key));
+            await page.locator(".eventItem").first().waitFor();
         }
     }
+    // Seleção, paginação local, ausência de polos, escape de HTML e cópia sem usar o clipboard do host.
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto("http://localhost" + path + "#alertas");
+    await page.locator(".sourcePage").waitFor();
+    await page.goto("http://localhost" + path + "#quadro");
+    await click(".boardName");
+    await click("#boardGroups .boardMore");
+    assert.equal(await page.locator(".boardChoice").count(), 60);
+    await click("#boardGroup .boardMore");
+    assert.equal(await page.locator(".boardEntry").count(), 60);
+    await page.evaluate(() =>
+        Object.defineProperty(navigator, "clipboard", {
+            value: { writeText: async (text) => (window.copiedNumber = text) },
+        }),
+    );
+    await click(".boardCopy");
+    await page.waitForFunction(() => window.copiedNumber);
+    assert.equal(await page.evaluate(() => window.copiedNumber), cases[0].cnj);
+    const input = page.locator("#boardQuery");
+    await input.fill("polo sem nome");
+    await page.locator(".boardEmpty").waitFor();
+    await input.fill(cases.at(-1).cnj);
+    assert.match(await page.locator(".boardEntry").textContent(), /Partes não informadas/);
+    await input.fill("Luisa Ferreira");
+    await click("#boardGo");
+    assert.equal(await page.locator(".boardName span").textContent(), "Luísa Ferreira");
+    assert.equal(await page.locator("#world .node.processo").count(), 1);
+    await click(".boardName");
+    await input.fill("parceiro especial");
+    assert.equal(await page.locator("#boardGroups img").count(), 0);
+    assert.match(await page.locator("#boardGroups b").textContent(), /<img/);
+    await input.fill("");
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator("#modal").isVisible(), false);
     assert.deepEqual(errors, []);
     console.log("Estúdio de Processos validado em seis tamanhos e nos dois temas.");
 } finally {

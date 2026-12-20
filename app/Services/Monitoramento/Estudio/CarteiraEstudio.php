@@ -10,7 +10,10 @@ use App\Models\VigilanciaParte;
 use App\Services\Monitoramento\AgendaPrazos;
 use App\Services\Monitoramento\PolosProcesso;
 use App\Support\AccountContext;
+use App\Support\Monitoramento\PolosDoCabecalho;
+use App\Support\Monitoramento\TextoProcessual;
 use App\Support\Monitoramento\TribunalCnj;
+use App\Support\TextoOficial;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -67,8 +70,7 @@ class CarteiraEstudio
         $marcas = DB::table('processo_estudio_marcas')->whereIn('processo_id', $ids)->where('alvo', 'processo')->get()->keyBy('processo_id');
         $ultimos = $this->atos->ultimos($conta);
         $carteira = $processos->map(function (Processo $p) use ($marcas, $origens, $porParte, $ultimos) {
-            $a = $this->polos->autora($p);
-            $b = $this->polos->re($p);
+            [$a, $b, $nomes] = $this->nomesDosPolos($p);
             $cliente = $p->nomeDaParte();
             $cnj = $p->numero_formatado ?: Processo::formatarNumero($p->numero_cnj) ?: $p->numero_cnj;
             $doc = ($p->participante ?? $p->cliente)?->documento;
@@ -90,11 +92,20 @@ class CarteiraEstudio
                 $fontes[] = $doc ? (strlen($doc) === 11 ? 'CPF' : 'CNPJ') : 'CNJ';
             }
 
+            $classe = TextoProcessual::classe($p->classe);
+            $assunto = TextoProcessual::assunto($p->assunto);
+            $unidade = [TextoProcessual::vara($p->vara, $p->foro), TextoProcessual::comarca($p->foro)];
+
             return [
                 'key' => $p->id, 'cnj' => $cnj, 'a' => $a, 'b' => $b,
                 'name' => implode(' × ', array_filter([$a, $b])) ?: ($cliente ?: ($p->classe ?: $cnj)),
                 'client' => $cliente ?: 'Sem cliente vinculado', 'doc' => $doc,
-                'hub' => $cliente ?: ($a ?: ($b ?: $cnj)),
+                'hub' => TextoOficial::nomeProprio($cliente) ?? $nomes['ativo'][0] ?? $nomes['passivo'][0] ?? $cnj,
+                'parties' => $nomes,
+                'degree' => $p->grau,
+                'subject' => $classe && $assunto !== $classe ? $assunto : null,
+                'shortType' => $classe ?: $assunto,
+                'shortUnit' => implode(' · ', array_unique(array_filter($unidade))),
                 'court' => TribunalCnj::sigla($segmento ?: 'Tribunal não informado'),
                 'type' => $p->classe ?: ($p->assunto ?: 'Classe não informada'),
                 'unit' => implode(' · ', array_filter([$p->vara, $p->foro])) ?: 'Unidade não informada',
@@ -134,6 +145,31 @@ class CarteiraEstudio
             'latest' => $ultimos->values(), 'feed' => $caixa,
             'unread' => $faltam ? $this->atos->pagina($conta, filtro: 'pendentes')['items']->take(5) : [],
         ];
+    }
+
+    /** @return array{?string, ?string, array{ativo: list<string>, passivo: list<string>}} */
+    private function nomesDosPolos(Processo $processo): array
+    {
+        $principais = [];
+        $polos = ['ativo' => [], 'passivo' => []];
+        foreach ($this->polos->legiveis($processo) as $parte) {
+            // Papéis desconhecidos e linhas que só identificam procuradores não formam quadros.
+            $lado = $parte['polo'];
+            if ($lado === null) {
+                continue;
+            }
+            $nome = $this->polos->semAdvogados($parte['nome']);
+            if ($nome === null) {
+                continue;
+            }
+            // As demais telas mantêm a grafia do tribunal para os dois nomes principais.
+            $principais[$lado] ??= $nome;
+            [$parteSemPapel] = PolosDoCabecalho::papelNoNome($nome);
+            $legivel = TextoOficial::nomeProprio($parteSemPapel);
+            $polos[$lado][$legivel] = $legivel;
+        }
+
+        return [$principais['ativo'] ?? null, $principais['passivo'] ?? null, array_map('array_values', $polos)];
     }
 
     /** Referências explícitas da carteira de cada OAB e do ledger de descobertas por parte. */
