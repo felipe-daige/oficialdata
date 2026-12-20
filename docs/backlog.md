@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 19/12/2026 — [Início da investigação](produtos/investigacao/README.md) com atalhos por objetivo para casos novos e existentes.
+
 - [x] 19/12/2026 — [Investigação](produtos/investigacao/README.md) com navegação móvel, datas legíveis e ações alinhadas por contato.
 
 - [x] 19/12/2026 — [Perfil do documento](produtos/investigacao/README.md) independente do quadro, com notas por conta e menu automático no piloto.

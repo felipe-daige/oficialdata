@@ -262,6 +262,90 @@ try {
             }),
         );
         await p.goto("http://localhost/app/investigacao/estudio");
+        await p.waitForSelector(".goals");
+        for (const theme of ["light", "dark"]) {
+            await p.evaluate(() => document.fonts.ready);
+            assert(
+                await p.evaluate(
+                    () =>
+                        document.querySelector("#content").scrollWidth <=
+                        document.querySelector("#content").clientWidth,
+                ),
+            );
+            if (process.env.ESTUDIO_CAPTURAS)
+                await p.screenshot({
+                    path: `${process.env.ESTUDIO_CAPTURAS}/inicio-${width}-${theme}.png`,
+                });
+            if (width <= 820) await p.click("#menu");
+            await p.click("#theme");
+            await p.mouse.move(width - 10, 100);
+            await p.waitForSelector("#rail strong", { state: "hidden" });
+        }
+        for (const [key, kind] of [
+            ["localizar", "telefone"],
+            ["dividas", "processo"],
+            ["bens", "home"],
+            ["vinculos", "rede"],
+            ["processos", "processo"],
+            ["certidoes", "doc"],
+        ]) {
+            if (key === "dividas") await p.fill("#quick input", root.documento);
+            await p.click(`.goals [data-goal="${key}"]`);
+            if (key !== "dividas") {
+                assert.equal(
+                    await p.evaluate(
+                        () =>
+                            document.activeElement ===
+                            document.querySelector("#quick input"),
+                    ),
+                    true,
+                );
+                await p.click(".case");
+            }
+            await p.waitForSelector(
+                `#sheet details[open][data-kind="${kind}"] [data-objective="${key}"]`,
+            );
+            assert.equal(await p.locator("#sheet details[open]").count(), 1);
+            if (key === "localizar") {
+                assert.match(
+                    await p.innerText(
+                        "#sheet details[open] .subheading:first-of-type >> nth=0",
+                    ),
+                    /Endereços/,
+                );
+                await p.click('[data-objective="localizar"]');
+                await p.waitForSelector("#goalFilter");
+                assert.equal(
+                    await p.locator("#list a[href='/quod']").count(),
+                    1,
+                );
+            }
+            if (key === "dividas") {
+                await p.click('[data-objective="dividas"]');
+                await p.waitForSelector("#goalFilter");
+                assert.equal(await p.textContent("#match"), "2 fontes");
+                await p.click("#goalFilter");
+                assert.equal(await p.textContent("#match"), "5 fontes");
+            }
+            await p.goBack();
+            await p.waitForSelector(".goals");
+        }
+        await p.fill("#quick input", "12345678000199");
+        await p.click(".goals [data-goal=bens]");
+        assert.equal(
+            await p.inputValue("#create [name=documento]"),
+            "12345678000199",
+        );
+        await p.route(
+            "**/estudio/novo",
+            (route) => route.fulfill({ json: responses.caso }),
+            { times: 1 },
+        );
+        await p.click("#create .primary");
+        await p.waitForSelector('details[open] [data-objective="bens"]');
+        await p.goBack();
+        await p.click(".goals [data-goal=bens]");
+        await p.click("#clearGoal");
         await p.fill("#caseSearch", "529.982");
         await p.click(".case");
         if (width <= 820) {

@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 19/12/2026 — Início com seis atalhos para localização, patrimônio, dívidas, vínculos, processos e certidões. A seleção abre o quadro na seção da ficha principal e permite filtrar o catálogo sem executar consultas.
+
 - [x] 19/12/2026 — Ficha responsiva com atalhos de seção, datas de 16 px e ações alinhadas para copiar, confirmar ou descartar contatos.
 
 - [x] 19/12/2026 — Perfil completo em Pessoas e no cabeçalho da ficha lateral. Acesso por `/app/investigacao/estudio#perfil/{id}` com o ID da pessoa na conta.
@@ -21,6 +23,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 19/12/2026 — O objetivo opcional em `#caso/{id}/{objetivo}` acompanha o CPF ou CNPJ novo ou retomado. O filtro de fontes usa o catálogo disponível para o documento e pode ser removido. Cobertura em `tests/Browser/estudio.mjs`.
 
 - 19/12/2026 — Ficha com listas expansíveis, cidade e CEP separados do logradouro e ações compartilhadas com o painel. Quadro com lista pesquisável e zoom por gesto. Validação em 320, 390, 820 e 1440 px nos dois temas com `tests/Browser/estudio.mjs`.
 

@@ -18,6 +18,10 @@
     const esc = (v) =>
         escapeHtml(String(v ?? "").replace(/skynet/gi, "Fonte privada"));
     const paths = {
+        pin: "M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+        wallet: "M4 7l14-4v4M4 7h16v13H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2ZM20 11h-5a2.5 2.5 0 1 0 0 5h5",
+        certificate:
+            "M13 21H4V3h14v7M8 8h6M8 12h3M21 15a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM15 19l-1 3 3-1 3 1-1-3",
         calendar:
             "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2M3 10h18M8 3v4m8-4v4M8 14h2m4 0h2m-8 3h2",
         list: "M8 6h13M8 12h13M8 18h13M3 6h1m-1 6h1m-1 6h1",
@@ -193,9 +197,67 @@
             );
         return v;
     }
-    function start(doc = "") {
+    const goals = [
+        {
+            key: "localizar",
+            title: "Onde está?",
+            hint: "Endereços e contatos",
+            icon: "pin",
+            kind: "telefone",
+            sources: ["cadastro_quod", "investigativa_cpf"],
+            match: /enderec|telefone|localiza|contato/,
+        },
+        {
+            key: "bens",
+            title: "O que tem?",
+            hint: "Imóveis e veículos",
+            icon: "home",
+            kind: "home",
+            match: /imov|veicul|patrimon|matricula|bens|propriedade/,
+        },
+        {
+            key: "dividas",
+            title: "O que deve?",
+            hint: "Dívida ativa e protestos",
+            icon: "wallet",
+            kind: "processo",
+            match: /divida|debit|pgfn|protest|cenprot|negativacao|cadin|passivo/,
+        },
+        {
+            key: "vinculos",
+            title: "Vínculos",
+            hint: "Parentes, sócios e empresas",
+            icon: "rede",
+            kind: "rede",
+            sources: ["investigativa_cpf", "cadastro"],
+            match: /parent|socio|societ|vincul|familia|qsa/,
+        },
+        {
+            key: "processos",
+            title: "Processos",
+            hint: "Ações e valores",
+            icon: "processo",
+            kind: "processo",
+            match: /process|acao judicial|acoes judicia/,
+        },
+        {
+            key: "certidoes",
+            title: "Certidões",
+            hint: "Emissões e comprovantes",
+            icon: "certificate",
+            kind: "doc",
+            match: /certid|cnd|fgts/,
+        },
+    ];
+    const goalFor = (key) => goals.find((g) => g.key === key);
+    const caseHash = (id, goal) =>
+        "#caso/" + Number(id) + (goal ? "/" + goal.key : "");
+    function start(doc = "", goal = null) {
         const form = $("#create");
         form.reset();
+        form.dataset.goal = goal?.key || "";
+        form.querySelector("h2").textContent =
+            goal?.title || "Nova investigação";
         form.elements.documento.value = doc;
         $("#invalid").textContent = "";
         $("#newCase").showModal();
@@ -215,7 +277,7 @@
                 Object.fromEntries(new FormData(e.target)),
             );
             $("#newCase").close();
-            showCase(data);
+            showCase(data, goalFor(e.target.dataset.goal));
         } catch (e) {
             $("#invalid").textContent = e.message;
         } finally {
@@ -232,8 +294,8 @@
         if (board)
             $("#notes").onclick = () => select(active.rede.raiz, "Notas");
     }
-    function showCase(data) {
-        history.pushState(null, "", "#caso/" + data.id);
+    function showCase(data, goal) {
+        history.pushState(null, "", caseHash(data.id, goal));
         render(data);
     }
     function route() {
@@ -266,28 +328,60 @@
         pageEl.innerHTML = `<div class="page landing">
         ${
             home
-                ? `<section class="launch"><div class="orbit" aria-hidden="true"><span>${icon("pessoa")}</span><span>${icon("empresa")}</span><span>${icon("rede")}</span></div>
-        <h2>Quem você quer investigar?</h2>
-        <form id="quick"><div class="lookup">${icon("busca")}<input type="search" maxlength="20" aria-label="CPF ou CNPJ" placeholder="Digite um CPF ou CNPJ" required autocomplete="off"></div><button class="primary">Continuar ${icon("arrow")}</button></form>
-        <a class="link" href="/app/investigacao">Começar por nome, telefone, e-mail ou placa ${icon("arrow")}</a></section>`
+                ? `<section class="launch"><h2>Quem você quer investigar?</h2>
+        <form id="quick"><div class="lookup">${icon("busca")}<input type="search" maxlength="20" aria-label="CPF ou CNPJ" placeholder="CPF ou CNPJ" required autocomplete="off"></div><button class="primary">Buscar ${icon("arrow")}</button></form>
+        <a class="link" href="/app/investigacao">Usar nome, telefone, e-mail ou placa ${icon("arrow")}</a>
+        <div class="goalHeader"><h3>O que você quer descobrir?</h3><button id="clearGoal" hidden class="link">Limpar</button></div>
+        <div class="goals">${goals.map((g) => `<button data-goal="${g.key}" aria-pressed="false"><span class="goalIcon">${icon(g.icon)}</span><span>${g.title}<small>${g.hint}</small></span><span class="goalTick">${icon("check")}</span></button>`).join("")}</div></section>`
                 : ""
         }
         <div class="casebar"><h2>${home ? "Retomar investigação" : "Meus casos"} <span>${cases.length}</span></h2>
         <div class="casefilters"><div class="lookup">${icon("busca")}<input id="caseSearch" type="search" aria-label="Buscar casos" placeholder="Nome, CPF, CNPJ ou nº"></div>
         <select id="caseType" aria-label="Tipo de caso"><option value="">Todos</option>${[...new Set(cases.map(category))].map((v) => `<option>${v}</option>`).join("")}</select></div></div>
         <div id="results" aria-live="polite"></div></div>`;
-        if (home)
-            $("#quick").onsubmit = (e) => {
+        if (home && !cases.length) {
+            $(".casebar").hidden = true;
+            $("#results").hidden = true;
+        }
+        let goal;
+        if (home) {
+            const form = $("#quick"),
+                input = $("#quick input");
+            function choose(next) {
+                goal = next;
+                $(".launch h2").textContent =
+                    goal?.title || "Quem você quer investigar?";
+                $("#clearGoal").hidden = !goal;
+                for (const b of all(".goals button"))
+                    b.setAttribute(
+                        "aria-pressed",
+                        String(goal?.key === b.dataset.goal),
+                    );
+                filter();
+            }
+            $("#clearGoal").onclick = () => choose(null);
+            for (const b of all(".goals button"))
+                b.onclick = () => {
+                    const next = goalFor(b.dataset.goal);
+                    if (goal === next) return choose(null);
+                    choose(next);
+                    if ([11, 14].includes(compactDocument(input.value).length))
+                        form.requestSubmit();
+                    else input.focus();
+                };
+            form.onsubmit = (e) => {
                 e.preventDefault();
-                const value = $("#quick input").value.trim();
+                const value = input.value.trim();
+                if (!value) return input.focus();
                 const found = cases.find(
                     (c) =>
-                        c.alvo_documento &&
+                        c.alvo_tipo === "documento" &&
                         c.alvo_documento === compactDocument(value),
                 );
-                if (found) location.hash = "caso/" + found.id;
-                else start(value);
+                if (found) location.hash = caseHash(found.id, goal);
+                else start(value, goal);
             };
+        }
         const date = new Intl.DateTimeFormat("pt-BR", {
             day: "2-digit",
             month: "short",
@@ -319,7 +413,7 @@
                         ]
                             .filter(Boolean)
                             .join(" · ");
-                        return `<a class="row case" href="${c.alvo_tipo === "documento" ? "#caso/" : "/app/investigacao/"}${Number(c.id)}">
+                        return `<a class="row case" href="${c.alvo_tipo === "documento" ? caseHash(c.id, goal) : "/app/investigacao/" + Number(c.id)}">
                 <span class="avatar">${icon(kind === "CNPJ" ? "empresa" : kind === "CPF" ? "pessoa" : "rede")}</span>
                 <div><span>${esc(name)}</span><small>${esc(detail)}</small></div>
                 ${Number(c.fichas) ? `<small class="total">${Number(c.fichas)} ${Number(c.fichas) === 1 ? "ficha" : "fichas"}</small>` : ""}
@@ -330,7 +424,7 @@
             }</div>`;
             if ($("#resetCases"))
                 $("#resetCases").onclick = () => {
-                    if (!cases.length) return start();
+                    if (!cases.length) return start("", goal);
                     $("#caseSearch").value = "";
                     $("#caseType").value = "";
                     filter();
@@ -341,7 +435,9 @@
     }
     async function render(data) {
         const turn = ++ticket;
-        const [name, id] = (location.hash.slice(1) || "inicio").split("/");
+        const [name, id, objective] = (
+            location.hash.slice(1) || "inicio"
+        ).split("/");
         all("#routes a").forEach((a) =>
             a.classList.toggle(
                 "selected",
@@ -373,7 +469,7 @@
                 const payload = data || (await api("/caso/" + id, {}));
                 if (turn !== ticket) return;
                 active = payload;
-                board();
+                board(goalFor(objective));
                 return;
             }
             const people = name === "pessoas",
@@ -1018,7 +1114,7 @@
             ? n.sub || n.rotulo
             : n.rotulo;
     const crossing = (id) => active.pistas.some((p) => p.meio === id);
-    function board() {
+    function board(goal) {
         filter = "Rede";
         coords = {};
         const a = active;
@@ -1197,8 +1293,9 @@
             if (!touches.size) pinch = null;
             cancelDrag();
         };
-        selected = a.open || a.rede.raiz;
-        if (innerWidth > 820 || a.open) select(selected);
+        selected = goal ? a.rede.raiz : a.open || a.rede.raiz;
+        if (goal || innerWidth > 820 || a.open)
+            select(selected, "Ficha", "", goal);
         draw();
     }
     function draw() {
@@ -1559,7 +1656,7 @@
             b.setAttribute("aria-pressed", String(b === button));
         return button.dataset.mode;
     }
-    function catalogSheet(sheet, cat, query, f, links) {
+    function catalogSheet(sheet, cat, query, f, links, goal) {
         const storageKey =
             "od-estudio-favoritas-" + document.body.dataset.account;
         const favorites = new Set();
@@ -1579,6 +1676,7 @@
                 .map((n) => `<option>${esc(n)}</option>`)
                 .join("");
         sheet.innerHTML = `<div class="catalogTools">
+            ${goal ? `<button class="link" id="goalFilter" aria-label="Remover filtro de objetivo">${icon(goal.icon)}${goal.title} ${icon("cross")}</button>` : ""}
             <div class="lookup">${icon("busca")}<input type="search" id="find" placeholder="Nome, assunto ou órgão" aria-label="Pesquisar fontes" value="${esc(query)}"></div>
             ${tabsFor([
                 ["all", "Todas"],
@@ -1619,12 +1717,18 @@
                         " ",
                     ),
                 );
-                return terms.every((t) => text.includes(t));
+                return (
+                    (!goal ||
+                        goal.sources?.includes(c.chave) ||
+                        goal.match.test(text)) &&
+                    terms.every((t) => text.includes(t))
+                );
             });
             $("#match").textContent =
                 selected.length +
                 (selected.length === 1 ? " fonte" : " fontes");
             $("#reset").hidden = !(
+                goal ||
                 category.value ||
                 scope.value ||
                 state.value ||
@@ -1694,7 +1798,17 @@
                     update();
                 }),
         );
+        function clearGoal() {
+            goal = null;
+            $("#goalFilter")?.remove();
+        }
+        if (goal)
+            $("#goalFilter").onclick = () => {
+                clearGoal();
+                update();
+            };
         $("#reset").onclick = () => {
+            clearGoal();
             category.value = scope.value = state.value = find.value = "";
             mode = setMode($("#sheet [data-mode]"));
             update();
@@ -1735,7 +1849,8 @@
                 <small>${esc(details.join(" · "))}</small>
                 ${o.investigacao_id === activeId ? badge("Neste caso") : ""}</div>${href ? icon("arrow") : ""}</${tag}>`);
         }
-        sheet.innerHTML = `<div class="catalogTools"><div class="lookup">${icon("busca")}<input id="originFind" type="search" placeholder="Caso, pessoa, fonte ou data" aria-label="Buscar origens"></div>
+        sheet.innerHTML = `<div class="catalogTools">
+            <div class="lookup">${icon("busca")}<input id="originFind" type="search" placeholder="Caso, pessoa, fonte ou data" aria-label="Buscar origens"></div>
             ${tabsFor([
                 ["all", "Tudo"],
                 ["case", "Vínculos"],
@@ -1823,7 +1938,7 @@
         return `<details class="changes"><summary>${icon("clock")}<span class="grow">Histórico do caso</span>${badge(history.length, "gray")}${icon("arrow")}</summary>
         ${history.map((h) => `<div class="change"><small>${esc(shortDate(h.data))} · Deixou de aparecer</small>${esc(h.registro.de)}<span>${icon("link")}${esc(h.registro.rotulo)}</span>${esc(h.registro.para)}</div>`).join("") || '<small class="quiet">Sem alterações anteriores.</small>'}</details>`;
     }
-    async function select(id, t = "Ficha", query = "") {
+    async function select(id, t = "Ficha", query = "", goal = null) {
         const a = active,
             n = nodeBy(id);
         if (!n) return;
@@ -1978,7 +2093,7 @@
                     };
                 }
             } else if (t === "Consultas") {
-                catalogSheet(sheet, cat, query, f, links);
+                catalogSheet(sheet, cat, query, f, links, goal);
             } else if (pid) {
                 const buckets = {
                     telefone: [],
@@ -2019,6 +2134,7 @@
                     ["E-mails", rows("email"), 1],
                     ["Endereços", rows("home"), 1],
                 ];
+                if (goal?.key === "localizar") contacts.unshift(contacts.pop());
                 const family = [
                     ["Família", rows("family")],
                     ["Empresas e sócios", rows("business")],
@@ -2054,6 +2170,13 @@
                     )
                         debts.push(entry);
                 });
+                const justice = [
+                    ["Protestos", protests],
+                    ["Dívidas e crédito", debts],
+                ];
+                const lawsuits = ["Processos", rows("laws")];
+                if (goal?.key === "dividas") justice.push(lawsuits);
+                else justice.unshift(lawsuits);
                 const assets = new Map();
                 for (const edge of buckets.assets) {
                     const asset = other(edge, id).bem;
@@ -2099,17 +2222,51 @@
                     section(
                         "processo",
                         "Justiça e dívidas",
-                        [
-                            ["Processos", rows("laws")],
-                            ["Protestos", protests],
-                            ["Dívidas e crédito", debts],
-                        ],
+                        justice,
                         "processo",
                     ) +
                     section("doc", "Certidões", [["", cert]], "certid") +
                     `<a class="link" href="/app/investigacao/${a.id}">Abrir ferramentas da versão atual ${icon("arrow")}</a>`;
                 if ($("#hits"))
                     $("#hits").onclick = () => select(id, "Análise");
+                if (goal) {
+                    const target = sheet.querySelector(
+                        `details[data-kind="${goal.kind}"]`,
+                    );
+                    for (const group of sheet.querySelectorAll("details"))
+                        group.open = group === target;
+                    if (
+                        (goal.key === "dividas" &&
+                            !protests.length &&
+                            !debts.length) ||
+                        (goal.key === "processos" && !buckets.laws.length)
+                    )
+                        target
+                            .querySelector("summary")
+                            .after(target.querySelector(".sources"));
+                    const button = target.querySelector(".sources");
+                    button.innerHTML =
+                        icon("busca") +
+                        "Ver consultas de " +
+                        {
+                            dividas: "dívidas",
+                            processos: "processos",
+                            localizar: "localização",
+                            bens: "bens",
+                            vinculos: "vínculos",
+                            certidoes: "certidões",
+                        }[goal.key] +
+                        icon("arrow");
+                    button.dataset.objective = goal.key;
+                    target
+                        .querySelector("summary")
+                        .focus({ preventScroll: true });
+                    sheet.scrollTop =
+                        target.getBoundingClientRect().top -
+                        sheet.getBoundingClientRect().top -
+                        sheet.querySelector(".sheettools").offsetHeight -
+                        8;
+                }
                 setupSheet();
             } else {
                 const process =
@@ -2169,7 +2326,12 @@
             all("[data-query]").forEach(
                 (b) =>
                     (b.onclick = () =>
-                        select(id, "Consultas", b.dataset.query)),
+                        select(
+                            id,
+                            "Consultas",
+                            b.dataset.objective ? "" : b.dataset.query,
+                            goalFor(b.dataset.objective),
+                        )),
             );
             all("[data-go]").forEach(
                 (b) => (b.onclick = () => select(b.dataset.go)),

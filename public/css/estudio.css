@@ -686,43 +686,148 @@ strong {
     display: grid;
     justify-items: center;
     text-align: center;
-    padding: 24px 0 62px;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px 0 38px;
 }
-.orbit {
+.goalHeader {
     display: flex;
     align-items: center;
-    gap: 18px;
-    position: relative;
-    margin-bottom: 20px;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 44px;
+    margin: 22px 0 6px;
 }
-.orbit:before {
-    content: "";
-    position: absolute;
-    left: 5%;
-    right: 5%;
-    border-top: 1px dashed var(--line);
+.goalHeader h3 {
+    font-size: 18px;
+    letter-spacing: -0.03em;
+    font-weight: 600;
 }
-.orbit span {
-    position: relative;
+.goals {
+    width: 100%;
     display: grid;
-    place-items: center;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+.goals button {
+    position: relative;
+    justify-content: flex-start;
+    gap: 14px;
+    padding: 20px 16px;
+    min-height: 94px;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.3;
     background: var(--paper);
     border: 1px solid var(--edge);
-    border-radius: 50%;
-    width: 36px;
-    height: 36px;
-    color: var(--sub);
-}
-.orbit span:nth-child(2) {
-    order: 3;
-}
-.orbit span:last-child {
-    width: 48px;
-    height: 48px;
     border-radius: 16px;
-    background: #195ace;
-    color: white;
-    box-shadow: 0 4px 14px #1757ba25;
+    box-shadow: var(--shadow);
+}
+.goals small {
+    display: block;
+    font-weight: 400;
+    margin-top: 5px;
+    line-height: 1.35;
+}
+.goalIcon {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    background: var(--pale);
+    color: var(--blue);
+    border-radius: 14px;
+}
+.goalIcon svg {
+    height: 23px;
+    width: 23px;
+}
+.goals [data-goal="bens"] .goalIcon,
+.goals [data-goal="certidoes"] .goalIcon {
+    color: #087364;
+    background: #ddf6ef;
+}
+.goals [data-goal="dividas"] .goalIcon {
+    color: #a35910;
+    background: #fff1da;
+}
+.goals [data-goal="vinculos"] .goalIcon {
+    color: #7951c2;
+    background: #f0eaff;
+}
+.dark .goals .goalIcon {
+    background: color-mix(in srgb, currentColor 14%, var(--paper));
+    color: var(--blue);
+}
+.dark .goals [data-goal="bens"] .goalIcon,
+.dark .goals [data-goal="certidoes"] .goalIcon {
+    color: #77e3c7;
+}
+.dark .goals [data-goal="dividas"] .goalIcon {
+    color: #ffbf79;
+}
+.dark .goals [data-goal="vinculos"] .goalIcon {
+    color: #c6a9ff;
+}
+.goals button:hover,
+.goals button[aria-pressed="true"] {
+    border-color: var(--blue);
+    color: var(--ink);
+}
+.goals button[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 1px var(--blue);
+    background: var(--pale);
+}
+.goalTick {
+    display: none;
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    color: var(--blue);
+}
+[aria-pressed="true"] .goalTick {
+    display: flex;
+}
+@media (max-width: 1050px) {
+    .goals {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (max-width: 620px) {
+    .goals {
+        gap: 9px;
+    }
+    .goals button {
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        font-size: 16px;
+        padding: 12px;
+        gap: 9px;
+        border-radius: 13px;
+    }
+    .goalIcon {
+        width: 34px;
+        height: 34px;
+        border-radius: 11px;
+    }
+    .goalIcon svg {
+        width: 20px;
+        height: 20px;
+    }
+    .goals small {
+        margin-top: 3px;
+    }
+    .goalHeader {
+        margin-top: 12px;
+        text-align: left;
+    }
+    .goalHeader h3 {
+        font-size: 16px;
+    }
+    .launch .link {
+        padding-inline: 2px;
+    }
 }
 .launch h2 {
     font-size: clamp(23px, 3vw, 32px);
