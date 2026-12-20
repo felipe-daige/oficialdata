@@ -1,11 +1,16 @@
 ---
 status: em-andamento
-atualizado: 2026-12-17
+atualizado: 2026-12-20
 owner: OficialData
 tags: [provedor, origem, onr]
 ---
 
 # ONR — fontes e integrações
+
+## Emissão própria de matrícula e inteiro teor · 20/12/2026
+
+- [x] Na tela e na API, `PrecoOnr::condicao` absorve a execução quando o protocolo próprio do documento está habilitado. Os seletores de matrícula e certidão são independentes. O emolumento e a taxa do plano continuam separados. Condições já gravadas mantêm o preço aceito.
+- 20/12/2026 — A prévia comercial e a tabela em PDF acompanham a mesma regra. A cadeia dominial mantém o cálculo anterior.
 
 ## Taxas dos planos Investigação — 17/12/2026
 

@@ -25,6 +25,32 @@ final class PrecoOnr
 
     public static function condicao(string $fonte, array $alvo = [], ?array &$explicacao = null): array
     {
+        $condicao = self::calcularCondicao($fonte, $alvo, $explicacao);
+        // O débito congela a condição. Uma troca de provedor não deve alterar o estorno.
+        if (isset($alvo['_preco_onr'][$fonte]) || isset($condicao['percentual_legado'])) {
+            return $condicao;
+        }
+
+        return self::comExecucaoPropria($fonte, $condicao);
+    }
+
+    private static function comExecucaoPropria(string $fonte, array $condicao): array
+    {
+        // Mesmos seletores de pedido e conferência usados por CaminhoDiretoResolver.
+        $propria = match ($fonte) {
+            'registradores_matricula' => config('consultas.registradores.direta.protocolo.matricula', false),
+            'registradores_certidao' => config('consultas.registradores.direta.protocolo.certidao', false),
+            default => false,
+        };
+        if ($propria) {
+            $condicao['execucao_absorvida'] = true;
+        }
+
+        return $condicao;
+    }
+
+    private static function calcularCondicao(string $fonte, array $alvo, ?array &$explicacao): array
+    {
         $explicacao = ['motivo' => 'emolumentos_e_servico', 'piso_minimo_aplicado' => false];
         // Cartório dentro da cota do plano (Felipe, 2026-10-15): o assinante paga SÓ o emolumento
         // — sem taxa, sem execução — e a emissão gasta 1 consulta da cota. A marca é posta por
@@ -339,12 +365,12 @@ final class PrecoOnr
         // Integrador tem taxa escrita, não desconto sobre a tabela da tela.
         $taxa = config("planos.integradores.{$codigo}.taxas.{$fonte}");
         if (is_numeric($taxa)) {
-            return ['taxa' => (float) $taxa, 'cobertura_pct' => 0.0, 'operacional' => 0.0];
+            return self::comExecucaoPropria($fonte, ['taxa' => (float) $taxa, 'cobertura_pct' => 0.0, 'operacional' => 0.0]);
         }
 
         $desconto = config("planos.escada.{$codigo}.desconto") ?? 0;
 
-        return self::comDesconto($fonte, (float) $desconto);
+        return self::comExecucaoPropria($fonte, self::comDesconto($fonte, (float) $desconto));
     }
 
     /**

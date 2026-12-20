@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-13
+atualizado: 2026-12-20
 owner: OficialData
 tags: [provedor, evidencias, onr]
 ---
@@ -1743,3 +1743,9 @@ Verificação local nos três planos Investigação. A prévia SP dentro da cota
 emolumento de R$ 7,62. Fora da cota, somou a taxa de R$ 29,90. Matrícula, inteiro teor e cadeia
 dominial usaram as taxas do Gratuito. Pesquisa nacional e certidões por tipo verificadas com
 cotações simuladas. Sem chamada à origem e sem ato pago.
+
+## 20/12/2026 — Conferência de preço sem emissão
+
+Configuração ativa consultada na aplicação. Os seletores de protocolo direto de matrícula e inteiro teor estavam habilitados. O `CaminhoDiretoResolver` usa os robôs próprios no pedido e na conferência. Testes com emolumentos simulados verificam a absorção da execução nos dois canais. Nenhum pedido ao cartório ou à revenda.
+
+Nos 30 dias anteriores à revisão, o ledger registrou 14 custos de matrícula e 9 de inteiro teor, todos de emolumentos do RI Digital. Nenhum lançamento da revenda nessas chaves.

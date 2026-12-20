@@ -104,3 +104,18 @@ it('preserva condição congelada e pedidos aceitos antes do reajuste', function
     expect(PrecoOnr::detalhar('pesquisa_previa_bens', 7.62, alvo: $alvo)['total'])->toBe(37.52)
         ->and(PrecoOnr::detalhar('pesquisa_previa_bens', 7.62, alvo: ['canal' => 'api', '_margem_onr_pct' => 20])['total'])->toBe(9.14);
 });
+
+it('absorve só a execução própria e conserva a condição aceita na troca de provedor', function ($fonte, $seletor, $taxa) {
+    $config = 'consultas.registradores.direta.protocolo.'.$seletor;
+    $antiga = PrecoOnr::condicao($fonte);
+    config([$config => true]);
+    $nova = PrecoOnr::condicao($fonte);
+    foreach ([[], ['canal' => 'api']] as $alvo) {
+        expect(PrecoOnr::detalhar($fonte, 44.1, 0.48, $alvo))
+            ->toMatchArray(['taxa_servico' => $taxa, 'custo_api' => 0.0, 'total' => round($taxa + 44.1, 2)]);
+    }
+    expect(PrecoOnr::detalhar($fonte, 44.1, 0.48, ['_preco_onr' => [$fonte => $antiga]])['custo_api'])->toBe(0.48)
+        ->and(PrecoOnr::detalhar(PrecoOnr::CADEIA, 44.1, 0.48)['custo_api'])->toBe(0.48);
+    config([$config => false]);
+    expect(PrecoOnr::detalhar($fonte, 44.1, 0.48, ['_preco_onr' => [$fonte => $nova]])['custo_api'])->toBe(0.0);
+})->with([['registradores_matricula', 'matricula', 29.9], ['registradores_certidao', 'certidao', 39.9]]);
