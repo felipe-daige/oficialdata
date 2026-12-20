@@ -90,6 +90,7 @@ class ArquivoUsuarioService
                     'origem_lote_id' => $origens[$path]['lote_id'] ?? null,
                     // Chave da fonte: documento de cartório sai pela cópia sem o requerente.
                     'fonte' => $origens[$path]['fonte'] ?? null,
+                    'tipo_comprovante' => $origens[$path]['tipo_comprovante'] ?? null,
                     'dono_documento' => $this->donoDocumento($origens[$path] ?? null, $origem, $path),
                     'dono_nome' => $origens[$path]['nome'] ?? null,
                     'origem' => $origem,
@@ -453,7 +454,7 @@ class ArquivoUsuarioService
                         $mapa[$anterior] = $origem + [
                             'url' => $this->urlLoteFonte((int) $resultado->consulta_lote_id, (string) $chaveFonte),
                             'fonte' => (string) $chaveFonte,
-                            'fonte' => (string) $chaveFonte,
+                            'tipo_comprovante' => 'Versão anterior',
                             'ref' => $this->refConsulta((int) $resultado->consulta_lote_id, (string) $chaveFonte)
                                 .' (versão anterior)',
                             'entrega' => false,
@@ -465,14 +466,14 @@ class ArquivoUsuarioService
                 // HTML que ela devolveu é arquivado junto e o SHA-256 dele vai impresso no
                 // comprovante. Sem esta entrada o arquivo pesava na cota e aparecia na central sem
                 // dizer de onde veio — o mesmo defeito de `comprovantes_anteriores`.
-                foreach ((array) ($bloco['origem_paginas'] ?? []) as $pagina) {
+                foreach (array_values((array) ($bloco['origem_paginas'] ?? [])) as $indice => $pagina) {
                     $path = is_array($pagina) ? (string) ($pagina['arquivo'] ?? '') : '';
 
                     if ($path !== '') {
                         $mapa[$path] = $origem + [
                             'url' => $this->urlLoteFonte((int) $resultado->consulta_lote_id, (string) $chaveFonte),
                             'fonte' => (string) $chaveFonte,
-                            'fonte' => (string) $chaveFonte,
+                            'tipo_comprovante' => 'Página da origem '.($indice + 1),
                             'ref' => $this->refConsulta((int) $resultado->consulta_lote_id, (string) $chaveFonte)
                                 .' (página da origem)',
                             'entrega' => false,

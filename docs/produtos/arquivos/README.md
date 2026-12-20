@@ -9,6 +9,10 @@ tags: [produtos, arquivos]
 
 ## Documentos no Estúdio
 
+- [x] 20/12/2026 — Cards de altura uniforme por largura de tela. Enviar arquivos fica junto à busca. Em consultas de um serviço, a lista mostra a marca da fonte e o painel distingue comprovante, página da origem e versão anterior sem repetir o serviço. Os arquivos conservam a chave da fonte e as ações individuais.
+
+Log de 20/12/2026 — Teste local do TJMS/e-SAJ com três arquivos sintéticos, incluindo a página HTML. Conferência das marcas e da altura dos cards no Chromium.
+
 - [x] 20/12/2026 — O painel lateral mostra o serviço e a marca do catálogo por comprovante, inclusive nos anexos dos relatórios. Sem logo, usa a sigla cadastrada ou o ícone de documento. A consulta por placa tem origem privada. Ao expandir o cartão, titular e CPF ou CNPJ aparecem quando disponíveis, seguidos de formato, tamanho, data de modificação e ações.
 
 Log de 20/12/2026 — Conferência de logo, sigla e identificação do titular com comprovantes fictícios de duas fontes.

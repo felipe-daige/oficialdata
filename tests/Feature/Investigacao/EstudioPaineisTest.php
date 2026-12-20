@@ -89,3 +89,39 @@ it('preserva filtros e limita a página aos itens disponíveis no Estúdio', fun
         ->assertOk()->assertViewHas('arquivos', fn ($lista) => $lista->currentPage() === 2 && $lista->count() === 1)
         ->assertSee('Página anterior')->assertSee('estudio=1&origem=upload&q=contrato&page=1');
 });
+
+it('identifica o TJMS no comprovante, na página arquivada e na versão anterior', function () {
+    $lote = \App\Models\ConsultaLote::create([
+        'user_id' => $this->admin->id,
+        'plano_id' => MonitoramentoPlano::firstOrFail()->id,
+        'status' => \App\Models\ConsultaLote::STATUS_CONCLUIDO,
+        'total_participantes' => 1,
+        'creditos_cobrados' => 0,
+        'tab_id' => 'tab-documentos',
+    ]);
+    $base = "comprovantes/{$this->admin->id}/2026/12/Tjms Esaj Primeiro Grau";
+    $dados = ['tjms_esaj_primeiro_grau' => [
+        'comprovante_arquivo' => $base.'__01AAA.pdf',
+        'comprovantes_anteriores' => [$base.'__01AAB.pdf'],
+        'origem_paginas' => [['arquivo' => $base.' pagina 1__01AAC.html']],
+    ]];
+    foreach (['__01AAA.pdf', '__01AAB.pdf', ' pagina 1__01AAC.html'] as $arquivo) {
+        Storage::disk('local')->put($base.$arquivo, 'teste');
+    }
+    $participante = Participante::create(['cliente_id' => donoTeste($this->admin->id), 'user_id' => $this->admin->id, 'documento' => '11222333000181', 'razao_social' => 'Horizonte Logística Ltda', 'uf' => 'SP']);
+    \App\Models\ConsultaResultado::create([
+        'participante_id' => $participante->id,
+        'consulta_lote_id' => $lote->id,
+        'status' => \App\Models\ConsultaResultado::STATUS_SUCESSO,
+        'consultado_em' => now(),
+        'resultado_dados' => $dados,
+    ]);
+    $response = $this->get('/app/arquivos?estudio=1')->assertOk()
+        ->assertSee('Página da origem 1')->assertSee('Versão anterior')
+        ->assertSee('Tribunal de Justiça de Mato Grosso do Sul (TJMS)')
+        ->assertDontSee('Tjms Esaj Primeiro Grau pagina 1</small>', false)
+        ->assertSeeInOrder(['id="bar"', 'id="add"'], false);
+    $logo = \App\Support\LogoMiniatura::caminho('images/orgaos/tjms-oficial.svg');
+    expect(substr_count($response->getContent(), $logo))->toBe(4)
+        ->and($response->viewData('arquivos')->first()['servicos'])->toHaveCount(1);
+});

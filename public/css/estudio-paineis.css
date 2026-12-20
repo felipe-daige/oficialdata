@@ -560,7 +560,13 @@ dialog summary {
     .track {
         margin-top: 6px;
     }
+    .file-tools {
+        display: flex;
+        gap: 8px;
+    }
+    #add { min-width: 44px; }
     .search {
+        min-width: 0;
         display: flex;
         gap: 8px;
     }
@@ -726,6 +732,23 @@ dialog summary {
         line-height: 1.25;
         margin-top: 4px;
     }
+    .service-title {
+        margin-bottom: 16px;
+        overflow-wrap: anywhere;
+    }
+    .entry {
+        height: 104px;
+        padding-block: 12px;
+    }
+    .entry .file-brand { width: 42px; height: 42px; padding: 3px; }
+    .file-name { min-width: 0; }
+    .file-name b, .file-name small, .context strong {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+    }
+    .file-name small:not(.service-list) { -webkit-line-clamp: 1; }
     .file-card {
         background: var(--paper);
         border-radius: 14px;
@@ -910,7 +933,11 @@ dialog summary {
         .page-links { gap: 3px; }
         .page-links :is(a,strong) { min-width: clamp(32px, 10vw, 44px); }
         .search input { padding: 10px; }
-        .entry .context { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+        .file-tools .search button { padding-inline: 10px; }
+        #add .pc { display: none; }
+        .entry .context { display: flex; gap: 8px; align-items: center; }
+        .entry .context strong { -webkit-line-clamp: 1; }
+        .entry .context small { flex: none; }
         .entry .context small { margin: 0; }
         .file-body { padding: 0 12px 12px; }
         .file-card > summary { padding: 12px; gap: 8px; }
@@ -922,8 +949,10 @@ dialog summary {
         .documents .ico { display: none; }
         .file-body .link { padding-inline: 0; }
         .entry {
+            height: 144px;
             grid-template-columns: minmax(0, 1fr) 44px;
-            padding: 14px;
+            grid-template-rows: minmax(0, 1fr) 21px 21px;
+            padding: 10px 14px;
             gap: 6px 10px;
         }
         .entry .down {
@@ -951,6 +980,12 @@ dialog summary {
             display: inline;
         }
 
+    }
+    @media (max-width: 370px) {
+        .file-tools { flex-wrap: wrap; }
+        .file-tools .search { flex-basis: 100%; }
+        #add { width: 100%; }
+        #add .pc { display: inline; }
     }
     @media (max-width: 600px) {
         dialog > .line {

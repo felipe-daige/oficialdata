@@ -9,6 +9,10 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — [Documentos](../arquivos/README.md#documentos-no-estúdio) mantém as versões de um serviço sob o mesmo título e identifica cada arquivo pela marca da fonte. O envio saiu do cabeçalho.
+
+Log de 20/12/2026 — Verificação do painel do TJMS/e-SAJ com dados sintéticos, sem chamada ao tribunal.
+
 - [x] 20/12/2026 — [Documentos](../arquivos/README.md#documentos-no-estúdio) usa a mesma identificação institucional das fontes do Estúdio e separa os dados do titular dos metadados do arquivo.
 
 Log de 20/12/2026 — Marca resolvida uma vez por fonte da página atual, sem consultar provedores.
