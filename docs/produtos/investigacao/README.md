@@ -18,6 +18,7 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 - [x] 20/12/2026 — A seleção de fontes atualiza os botões alterados, avisos e totais sem recriar o catálogo ou os filtros.
 - [x] 20/12/2026 — No celular, Consultas mantém o acesso à lista de pessoas e empresas durante a rolagem e prioriza as fichas escolhidas ao reabrir. A prévia fictícia fica recolhida após os requisitos, com seções por registro quando necessário.
 
+- [x] 20/12/2026 — Em Pessoas, nomes e origens longos usam reticências e a pasta acompanha a contagem na mesma linha.
 - [x] 20/12/2026 — Em Pessoas, cada ficha mostra nome e CPF ou razão social e CNPJ, inclusive quando descoberta por telefone ou placa. Casos e Casos recentes destacam a placa ou o telefone de origem mesmo depois da identificação. Nas buscas por nome, o documento aparece abaixo do nome ou como CPF/CNPJ a identificar. A tarefa fica em outra linha.
 - [x] 20/12/2026 — Em `#consultas`, catálogo e seleção de fichas lado a lado, com barra de pedido no celular. O painel Prévia contém apenas exemplos identificados. A seleção lê `GET estudio/consultas/fichas` em páginas de 30 documentos da conta e mostra as fontes dos últimos 100 resultados visíveis da página, sem enviar o conteúdo bruto ao navegador. Histórico completo, resultados e comprovantes abrem as telas do produto. Combinações e seleção em lote usam a carteira existente e seguem para a confirmação de Consultas sem nova cobrança no Estúdio.
 
@@ -55,6 +56,7 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 - 20/12/2026 — Ficha, quadro e histórico reservam a situação do CPF à Receita. Fontes privadas continuam disponíveis para identidade e contatos.
 
+- 20/12/2026 — Ajustada a lista de Pessoas com cobertura de navegador para textos longos e o alinhamento de “0 casos”.
 - 20/12/2026 — Retirada a ocultação visual de CPF/CNPJ no Estúdio administrativo. Cobertura de navegador para o quadro e a cópia na ficha.
 
 - 20/12/2026 — Histórico de consultas independente das fichas carregadas, com links por fonte e navegação móvel.

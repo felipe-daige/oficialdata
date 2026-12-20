@@ -417,6 +417,28 @@ try {
                 "Caio TesteCPF 123.456.789-09",
             ]);
             await capture("pessoas-" + theme);
+            const row = p.locator('[data-row="3"]');
+            assert.equal(await row.locator(".linked").textContent(), "0 casos");
+            assert.ok(await row.evaluate((el) => {
+                const cases = el.querySelector(".linked");
+                const icon = cases.querySelector("svg").getBoundingClientRect();
+                const text = document.createRange();
+                text.selectNodeContents(cases.lastChild);
+                const label = text.getBoundingClientRect();
+                return icon.right < label.left && Math.abs(icon.y + icon.height / 2 - label.y - label.height / 2) < 2;
+            }));
+            for (const field of [row.locator("b"), row.locator(".place")]) {
+                if (!(await field.isVisible())) continue;
+                assert.ok(await field.evaluate((el) => {
+                    const original = el.textContent;
+                    el.textContent = original.repeat(30);
+                    const style = getComputedStyle(el);
+                    const clipped = el.scrollWidth > el.clientWidth && style.textOverflow === "ellipsis"
+                        && style.whiteSpace === "nowrap" && style.overflow === "hidden";
+                    el.textContent = original;
+                    return clipped;
+                }));
+            }
             if (width < 756) {
                 await p.selectOption("#mobileFilter", "PF");
                 await p.waitForSelector("[data-row]");
