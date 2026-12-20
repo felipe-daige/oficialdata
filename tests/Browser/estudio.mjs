@@ -832,6 +832,9 @@ try {
         await p.waitForSelector(".pfContact:has-text('Rua das Flores, 12')");
         await p.fill("#pfFind", "");
         await p.click("[data-mode=new]");
+        await p.click("[data-check=quod]");
+        await p.locator('#pfCheckBody a[href="/quod"]').waitFor();
+        await p.keyboard.press("Escape");
         await p.waitForSelector('.offerLine a[href="/protestos"]');
         const assertPrices = async (selector) => {
             const amounts = await p.locator(selector).evaluateAll((items) =>
@@ -901,7 +904,13 @@ try {
         await p.route("**/estudio/catalogo/1", (r) => r.fulfill({ json: catalog }));
         await p.route("**/estudio/perfil/1", (r) => r.fulfill({ json: {
             ...responses.perfil, locais: [{ chave: "cnd_estadual", uf: "SP" }, { chave: "cnd_municipal", uf: "SP", municipio: "São Paulo" }], rede: { ...rede,
-                arestas: rede.arestas.map((e) => e.rotulo === "Mãe" ? { ...e, vinculo: "mae_informada" } : e),
+                arestas: [
+                    ...rede.arestas.map((e) => e.rotulo === "Mãe" ? { ...e, vinculo: "mae_informada" } : e),
+                    { ...rede.arestas[26], id: "outra_fonte", fonte: "investigativa_cpf", visto_em: null },
+                    { ...rede.arestas[26], id: "mesma_fonte" },
+                    { ...rede.arestas[6], id: "telefone_duplo", fontes: ["cadastro_quod", "investigativa_cpf"] },
+                    { ...rede.arestas[9], id: "email_repetido" },
+                ],
                 nos: [
                 { ...root, meta: {
                     situacao_cadastral: "Regular", nascimento: "01/01/1980", idade: "42",
@@ -921,7 +930,10 @@ try {
                     { label: "Fonte de renda", valor: "Salário", fontes: [
                         { chave: "renda_presumida", origem: "Sollos", consultado_em: "12/12/2026", detalhes_url: "/renda" },
                     ] },
-                    { label: "Mãe", valor: "HELENA TELES" },
+                    { label: "Mãe", valor: "HELENA TELES", fontes: [
+                        { chave: "cadastro_pf", origem: "Receita Federal", detalhes_url: "/detalhe" },
+                        { chave: "investigativa_cpf", origem: "Fonte privada", detalhes_url: "/contatos" },
+                    ] },
                     { label: "Profissão", valor: "SEM DESCRIÇÃO." },
                     { label: "Estado civil", valor: "Casada" },
                     { label: "Nascimento", valor: "02/01/1980", fontes: [
@@ -986,7 +998,17 @@ try {
         assert.equal(await personal.getByText("2 fontes").count(), 1);
         assert.equal(await personal.getByText("Estimativa Sollos").count(), 1);
         assert.match(await personal.locator('a[href="/origem-quod"]').innerText(), /Quod · 12.12.2026/);
-        assert.match(await p.locator('[data-preset=cadastro_quod]').innerText(), /Consultar endereços e telefones/);
+        const where = p.locator('.pfSection[data-kind=pin]');
+        assert.equal(await where.locator(".pfRow").count(), 3);
+        assert.equal(await where.locator(".pfRow[data-kind=home] .pfContact").count(), 17);
+        assert.equal(await where.locator(".pfRow[data-kind=telefone] .pfContact").count(), 7);
+        assert.equal(await where.locator(".pfRow[data-kind=email] .pfAgreement").count(), 0);
+        assert.deepEqual(await where.locator(".pfAgreement").allTextContents(), ["2 fontes", "2 fontes"]);
+        assert.equal(await p.locator('.pfSection[data-kind=users] .pfAgreement').innerText(), "2 fontes");
+        assert.equal(await p.locator('.pfRow[data-kind=home] [data-preset=cadastro_quod]').count(), 1);
+        await p.click('[data-check=quod]');
+        assert.equal(await p.locator("#pfCheckBody button:disabled").innerText(), "Em andamento");
+        await p.keyboard.press("Escape");
         await p.click('[data-check=complemento]');
         await p.locator("#pfCheckBody").getByText("Sollos · estimativa").waitFor();
         assert.doesNotMatch(await p.locator("#pfCheckBody").innerText(), /Nascimento|Estado civil|Mãe/);
@@ -1099,6 +1121,11 @@ try {
             await p.reload();
             await p.waitForSelector(".vHero");
         };
+        await withHistory([alert("cadastro_quod", "regular")]);
+        await p.click("[data-check=quod]");
+        await p.locator('#pfCheckBody a[href="/cadastro_quod"]').waitFor();
+        await p.keyboard.press("Escape");
+        assert.equal((await progress())[0], "1/1");
         await withHistory([alert("protestos", "regular"), alert("protestos"),
             { ...alert("pgfn_devedores"), estado: "Consulta em andamento" }, alert("pgfn_devedores"),
             alert("cadin_nacional", "regular")]);
@@ -1113,9 +1140,14 @@ try {
             dados: { ...responses.ficha.dados, historico: [] },
         } }));
         await p.route("**/estudio/catalogo/1", (r) => r.fulfill({ json: [] }));
+        await p.route("**/estudio/perfil/1", (r) => r.fulfill({ json: {
+            ...responses.perfil, rede: { ...rede, nos: [root], arestas: [] },
+        } }));
         await p.reload();
         await p.locator("[data-preset=cadastro]").getByText("Indisponível").waitFor();
         assert.equal(await p.locator("[data-check=obito], [data-check=complemento]").count(), 0);
+        assert.equal(await p.locator(".pfSection[data-kind=pin] .pfRow").count(), 1);
+        assert.ok(await p.locator("[data-check=quod]").isDisabled());
         await p.waitForSelector("#pfExtraEmpty");
         assert.equal(await p.locator(".pfMeter b").innerText(), "0 de 20");
         assert.deepEqual(await progress(), ["0/1","0/1","0/1","0/3","0/4","0/5","0/1","0/4"]);

@@ -9,8 +9,10 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — O selo ✓ 2 fontes indica quantas fontes distintas retornaram o mesmo valor em dados pessoais, contatos e vínculos com procedência identificada. Repetir uma consulta na mesma fonte não aumenta o total. A ficha agrupa contatos iguais e preserva endereços com complementos diferentes.
+
 - [x] 20/12/2026 — Dados pessoais da PF agrupa por campo e valor os resultados já arquivados pela conta. Usa a última resposta concluída de cada fonte compatível com o CPF, com data da consulta e link para o lote. Combina Receita, fonte privada, nome e nascimento da Quod e estimativas de profissão e fonte de renda da Sollos. A situação do CPF permanece exclusiva da Receita. Campos que só existem no quadro ficam identificados como tais, sem atribuir data ou provedor. Valores divergentes ficam visíveis para revisão. A ficha oculta a idade quando há divergência no nascimento.
-- [x] 20/12/2026 — O atalho Complementar dados pessoais sugere fontes conforme os campos ausentes e mostra os resultados anteriores, a disponibilidade e o preço, sem execução automática. A Quod aparece como Consultar endereços e telefones em Onde encontrar. Os atalhos complementares não somam ao progresso.
+- [x] 20/12/2026 — O atalho Complementar dados pessoais sugere fontes conforme os campos ausentes e mostra os resultados anteriores, a disponibilidade e o preço, sem execução automática. A ação da Quod fica na própria linha de Endereços ou Sede, mesmo sem contatos registrados. Os atalhos complementares não somam ao progresso.
 
 - [x] 20/12/2026 — Nova consulta abre o catálogo na barra fixa da aba Ficha, à direita da busca e do índice quando disponível. Nas demais abas, Consultar continua no menu de ações.
 
@@ -86,6 +88,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 20/12/2026 — Endereços reúne os resultados e a consulta Quod em uma linha. O selo de coincidência também aparece nos contatos e vínculos.
 
 - 20/12/2026 — A ficha passou a mostrar procedência, coincidências e divergências dos dados pessoais com revisão das opções para preencher lacunas.
 
