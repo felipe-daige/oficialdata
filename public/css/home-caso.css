@@ -1,0 +1,460 @@
+/* Caso da home. As páginas por público mantêm o fechamento de home-topo.css. */
+.home-live .fecho--caso {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding-block: clamp(40px, 4.4vw, 72px);
+  background: radial-gradient(ellipse at 24% 52%, #13376b 0%, transparent 48%),
+    linear-gradient(123deg, #071629, #0c1f3e 62%, #071324);
+  background-color: #0a1a33;
+}
+.fecho--caso::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(circle, #9ec6ff40 1px, transparent 1.25px) 50% 50% / 22px 22px;
+  mask-image: radial-gradient(ellipse 62% 50% at 20% 52%, #000, transparent);
+}
+.home-live .fecho--caso .fecho__in {
+  grid-template: "texto ficha" auto "saida ficha" auto / minmax(0, 10fr) minmax(0, 12fr);
+  gap: 24px clamp(40px, 5vw, 84px);
+}
+.caso-chamada, .caso-mapa__instrucao {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+}
+.caso-chamada {
+  margin-bottom: 16px;
+  color: #9acbff;
+  font-weight: 650;
+  letter-spacing: .085em;
+  text-transform: uppercase;
+}
+.home-live .caso-chamada svg { width: 21px; height: 21px; flex-basis: 21px; }
+.home-live .fecho--caso .fecho__texto h2 {
+  font-size: clamp(40px, 3.9vw, 56px);
+  letter-spacing: -.047em;
+  line-height: 1.06;
+}
+.home-live .fecho--caso .fecho__texto h2 span { display: block; color: #91c3ff; }
+.home-live .fecho--caso .fecho__texto > p {
+  max-width: 46ch;
+  text-wrap: balance;
+  color: #ccd9ee;
+  line-height: 1.55;
+}
+.home-live .fecho--caso .fecho__garantias { padding-bottom: 0; border: 0; margin-top: 16px; gap: 6px 16px; }
+.home-live .fecho--caso .fecho__garantias li { color: #b4c9e6; }
+.home-live .fecho--caso .fecho__garantias svg { color: #91c3ff; }
+
+/* Os pinos são opções nativas. Cada linha termina no ponto da imagem que ela identifica. */
+.caso-mapa { margin: 27px 0 0; padding: 0; min-width: 0; border: 0; }
+.caso-mapa__cena {
+  position: relative;
+  width: min(86%, 418px);
+  margin: 0 auto;
+  aspect-ratio: 1.2;
+  isolation: isolate;
+}
+.caso-mapa__cena::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 18% -18% -8%;
+  background: radial-gradient(ellipse, #307cf381, transparent 66%);
+}
+.home-live .caso-mapa__cena img {
+  position: absolute;
+  left: 5%;
+  top: -4%;
+  width: 90%;
+  pointer-events: none;
+  filter: drop-shadow(0 20px 14px #02091b7d);
+}
+.caso-pino {
+  position: absolute;
+  display: grid;
+  transform: translateX(-50%);
+  cursor: pointer;
+  color: #102751;
+  --brilho: #e6efff;
+}
+.caso-pino--empresa { left: 69.5%; bottom: 90%; --fio: 52%; }
+.caso-pino--imoveis { left: 21%; bottom: 66%; --fio: 125%; }
+.caso-pino > span {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 14px;
+  gap: 8px;
+  min-height: 44px;
+  border-radius: 13px;
+  border: 1px solid #ccddff;
+  background: #f4f8ff;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -.02em;
+  line-height: 1.3;
+  white-space: nowrap;
+  box-shadow: 0 9px 20px -6px #020d28ad;
+}
+.caso-pino > span::before {
+  content: "";
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.6px #637b9b;
+}
+.caso-pino input:checked + span {
+  color: #fff;
+  background: #1a59d1;
+  border-color: #a5ccff;
+  box-shadow: 0 0 0 3px #438eff40, 0 9px 26px -4px #003b94bb;
+}
+.caso-pino input:checked + span::before { background: white; box-shadow: inset 0 0 0 1.5px #fff, inset 0 0 0 3.5px #1a59d1; }
+.caso-pino input {
+  cursor: pointer;
+  position: absolute;
+  inset: 0 0 auto;
+  opacity: 0;
+  width: 100%;
+  height: calc(100% + var(--fio) + 42px);
+  z-index: 1;
+}
+.caso-pino input:focus-visible + span { outline: 3px solid #b7eaff; outline-offset: 5px; }
+.caso-pino:hover span { text-decoration: underline; text-underline-offset: 4px; }
+.caso-pino::before, .caso-pino::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+.caso-pino::before { top: 100%; height: var(--fio); width: 2px; background: var(--brilho); box-shadow: 0 0 0 1px #0f3069aa; }
+.caso-pino::after {
+  top: calc(100% + var(--fio) - 7px);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 3px solid white;
+  background: #1550bc;
+  box-shadow: 0 0 0 4px #2257b666;
+}
+.caso-pino:has(:checked)::after { background: #63f0d4; box-shadow: 0 0 0 4px #166ae9cc, 0 0 16px #4defef; }
+.caso-mapa__instrucao { justify-content: center; text-align: center; color: #c5d7f2; gap: 6px; }
+.home-live .caso-mapa__instrucao svg { width: 20px; height: 20px; flex-basis: 20px; color: #9acbff; }
+
+/* Pasta azul, folha e cabeçalho com a mesma gravura do topo. */
+.caso-pasta {
+  grid-area: ficha;
+  position: relative;
+  min-width: 0;
+  isolation: isolate;
+  align-self: start;
+  background: linear-gradient(130deg, #285fc7, #1746ab 55%, #0e3480);
+  border: 1px solid #699fff;
+  border-radius: 21px;
+  padding: 0 5px 5px;
+  box-shadow: 0 36px 74px -20px #010814a6;
+  --azul: #184a9f;
+  --tinta: #122442;
+  --apoio: #51637f;
+  --linha: #dbe5f2;
+  --margem: clamp(18px, 2vw, 30px);
+  line-height: 1.35;
+}
+.caso-pasta::before, .caso-pasta::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.caso-pasta::before {
+  inset: -14px 2% 2% -.9%;
+  border-radius: 23px;
+  background: linear-gradient(#669bfe, #305fc6 38%);
+  transform: rotate(-2deg);
+  clip-path: polygon(0 0, 34% 0, 37% 2.5%, 100% 2.5%, 100% 100%, 0 100%);
+}
+.caso-pasta::after { inset: 0; background: inherit; border-radius: inherit; }
+.caso-pasta figcaption, .caso-pasta figcaption > span, .caso-pasta figcaption a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.caso-pasta figcaption {
+  justify-content: space-between;
+  padding: 8px var(--margem);
+  color: white;
+  font-size: 17px;
+  letter-spacing: -.02em;
+  font-weight: 650;
+}
+.caso-pasta figcaption > span::before {
+  content: "";
+  flex: 0 0 28px;
+  height: 28px;
+  background: url("../binary_files/logo/oficialdata-symbol-white.png") center/contain no-repeat;
+}
+.caso-pasta figcaption a {
+  min-height: 44px;
+  padding-inline: 14px;
+  border-radius: 11px;
+  background: #fff;
+  color: #123c89;
+  box-shadow: 0 4px 8px -4px #081a49a8;
+  font-size: 14px;
+  letter-spacing: 0;
+  font-weight: 650;
+  text-decoration: none;
+}
+.caso-pasta figcaption a:hover { background: #e6f0ff; text-decoration: underline; text-underline-offset: 4px; }
+.caso-pasta figcaption a:focus-visible { outline: 3px solid #c8e1ff; outline-offset: 3px; }
+
+.caso-ficha {
+  padding: 0 var(--margem) 18px;
+  border-radius: 16px;
+  background: white;
+  color: var(--tinta);
+  color-scheme: light;
+  font-size: 16px;
+  overflow: hidden;
+}
+.caso-cab {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-inline: calc(-1 * var(--margem));
+  padding: 21px var(--margem);
+  background:
+    linear-gradient(110deg, #fff 0, #fff 38%, #f4f8ffc7 77%, #e3eeff9c),
+    repeating-radial-gradient(ellipse 105% 160% at 94% -89%, #a4c2ec 1px, #fff 2px 4px);
+}
+.caso-cab__selo {
+  display: grid;
+  place-items: center;
+  flex: 0 0 54px;
+  height: 54px;
+  border: 2px solid white;
+  outline: 1px solid #c2d8f9;
+  border-radius: 50%;
+  background: linear-gradient(125deg, #2166e5 0 44%, #164aaa 45%, #113675);
+  color: white;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -.04em;
+}
+.caso-cab__nome, .caso-cab__meta { display: grid; gap: 2px; font-size: 14px; color: var(--apoio); }
+.caso-cab__nome strong { color: var(--tinta); font-size: 23px; letter-spacing: -.04em; }
+.caso-cab__nome > span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.caso-cab__meta { text-align: right; margin-left: auto; }
+.caso-cab__meta strong { color: var(--azul); font-weight: 600; }
+.caso-destaque {
+  border: 1px solid #c1d9ff;
+  border-radius: 14px;
+  background: linear-gradient(115deg, #f3f7ff, #e4efff);
+}
+.caso-destaque__item { position: relative; display: flex; gap: 16px; padding: 16px 20px; align-items: center; }
+.caso-destaque__item::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(35%, 206px);
+  opacity: .45;
+  background: url("../images/landing/home/empresa-caso.svg") right bottom / cover no-repeat;
+  mask-image: linear-gradient(to right, transparent, #000 45%);
+  border-radius: 0 14px 14px 0;
+}
+.caso-destaque__item--imoveis::after { background-image: url("../images/landing/home/imovel-caso.svg"); }
+.home-live .caso-destaque__item svg { flex-basis: 46px; width: 46px; height: 46px; }
+.caso-destaque strong { display: block; color: #113c8c; font-size: 20px; letter-spacing: -.03em; }
+.caso-destaque__item > div > span { display: block; font-size: 14px; color: #395981; margin-top: 3px; }
+.caso-ficha__titulo { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; gap: 6px; }
+.home-live .caso-ficha h3 { color: var(--tinta); font-weight: 650; font-size: 17px; letter-spacing: -.025em; line-height: 1.2; }
+.caso-fontes {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  flex-shrink: 0;
+  font-weight: 550;
+  color: var(--azul);
+  cursor: pointer;
+}
+.caso-fontes input {
+  position: relative;
+  appearance: none;
+  background: #dae6f7;
+  box-shadow: inset 0 0 0 1px #899ebd;
+  border-radius: 999px;
+  width: 34px;
+  height: 20px;
+  margin: 0;
+  cursor: pointer;
+}
+.caso-fontes input::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #334f7a;
+}
+.caso-fontes input:checked { background: #1859c7; box-shadow: none; }
+.caso-fontes input:checked::after { transform: translateX(14px); background: #fff; }
+.caso-fontes:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.caso-fontes input:focus-visible { outline: 3px solid #3c79e5; outline-offset: 3px; }
+.caso-linhas, .caso-alertas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
+.caso-linhas { border-top: 1px solid var(--linha); margin-bottom: 20px; }
+.caso-linhas li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 3px 7px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--linha);
+}
+.home-live .caso-linhas svg { color: #5977a4; }
+.caso-linhas .fecho-linha__rotulo, .caso-linhas__origem, .caso-alertas span { font-size: 14px; color: var(--apoio); }
+.caso-linhas strong { font-weight: 600; font-size: 15px; }
+.caso-linhas__origem { grid-column: 2 / -1; color: var(--azul); }
+.caso-alertas { gap: 10px; margin-block: 12px 15px; }
+.caso-alertas li { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 12px; border: 1px solid #f4d5a5; background: #fffbf3; }
+.home-live .caso-alertas svg { flex-basis: 33px; width: 33px; height: 33px; }
+.caso-alertas strong { display: block; color: #8d3d05; font-size: 18px; letter-spacing: -.02em; }
+.caso-alertas span { display: block; }
+.home-live .caso-nada { display: flex; align-items: center; gap: 7px; color: #275d51; font-size: 14px; }
+.home-live .caso-nada svg { color: #08785a; width: 18px; height: 18px; flex-basis: 18px; }
+
+/* A ficha continua legível sem script e mostra os dois vínculos em navegadores sem :has(). */
+@supports selector(:has(*)) {
+  .fecho--caso:has(.caso-pino--imoveis input:checked) .caso-destaque__item--empresa,
+  .fecho--caso:has(.caso-pino--empresa input:checked) .caso-destaque__item--imoveis { display: none; }
+  .caso-ficha:not(:has(.caso-fontes input:checked)) .caso-linhas__origem {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@supports not selector(:has(*)) {
+  .caso-mapa, .caso-fontes { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .caso-fontes input::after { transition: transform .18s ease; }
+  .caso-destaque__item { animation: caso-destaque .28s ease-out; }
+  .caso-pino:has(:checked)::after { animation: caso-localizar 1.35s ease-out 2; }
+  @keyframes caso-destaque { from { opacity: .35; transform: translateX(-6px); } }
+  @keyframes caso-localizar { 50% { box-shadow: 0 0 0 10px #4fa6ff4d, 0 0 22px #89fff2; } }
+}
+@media (min-width: 1100px) {
+  .home-live .fecho--caso .fecho__in { grid-template-rows: max-content 1fr; }
+  .caso-pasta { margin-top: 22px; }
+}
+@media (min-width: 1100px) and (max-width: 1240px), (max-width: 699px) {
+  .caso-linhas { column-gap: 20px; }
+  .home-live .caso-linhas li > svg { display: none; }
+  .caso-linhas li { grid-template-columns: minmax(0, 1fr) auto; column-gap: 5px; }
+  .caso-linhas__origem { grid-column: 1 / -1; }
+}
+@media (min-width: 700px) and (max-width: 1099px) {
+  .home-live .fecho--caso .fecho__in {
+    max-width: 800px;
+    grid-template: "texto" "ficha" "saida" / minmax(0, 1fr);
+    row-gap: 46px;
+  }
+  .fecho--caso .fecho__texto {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr auto 1fr;
+    column-gap: 18px;
+  }
+  .caso-chamada { align-self: end; }
+  .fecho--caso .caso-mapa { grid-column: 2; grid-row: 1 / -1; align-self: center; margin: 0; }
+  .caso-mapa__cena { width: min(100%, 360px); }
+  .fecho--caso .fecho__saida { justify-self: center; }
+  .fecho--caso .fecho__garantias { justify-content: center; }
+}
+@media (max-width: 699px) {
+  .home-live .fecho--caso { padding-block: 26px; }
+  .home-live .fecho--caso .fecho__in {
+    max-width: 510px;
+    grid-template: "texto" "ficha" "saida" / minmax(0, 1fr);
+    row-gap: 18px;
+  }
+  .fecho--caso .fecho__texto { text-align: center; }
+  .home-live .fecho--caso .fecho__texto h2 { font-size: clamp(32px, 8.6vw, 40px); }
+  .home-live .fecho--caso .fecho__texto > p { font-size: 16px; line-height: 1.4; margin: 10px auto 0; }
+  .caso-chamada { justify-content: center; margin-bottom: 9px; }
+  .caso-mapa { margin: 44px 0 9px; }
+  .caso-mapa__cena { width: min(88%, 315px); aspect-ratio: 1.45; }
+  .home-live .caso-mapa__cena img { width: 75%; left: 12.5%; }
+  .caso-pino--imoveis { left: 23%; --fio: 78%; bottom: 67%; }
+  .caso-pino--empresa { left: 69%; --fio: 27%; bottom: 92%; }
+  .caso-pino > span { font-size: 14px; padding: 5px 10px; gap: 5px; }
+  .caso-mapa__instrucao { line-height: 1.3; }
+  .caso-pasta { --margem: 14px; padding: 0 3px 3px; border-radius: 16px; }
+  .caso-pasta::before { inset: -9px 2.5% 3% -.7%; transform: rotate(-1.1deg); }
+  .caso-pasta figcaption { font-size: 15px; line-height: 1.2; padding-block: 5px; gap: 6px; }
+  .caso-pasta figcaption > span { gap: 6px; }
+  .caso-pasta figcaption > span::before { flex-basis: 22px; height: 22px; }
+  .caso-pasta figcaption a { padding-inline: 10px; flex-shrink: 0; gap: 6px; }
+  .caso-pasta figcaption a .caso-pdf__longo { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .caso-ficha { padding-bottom: 10px; border-radius: 13px; }
+  .caso-cab { padding-block: 12px; gap: 4px 9px; display: grid; grid-template-columns: auto 1fr; }
+  .caso-cab__selo { width: 40px; height: 40px; font-size: 16px; }
+  .caso-cab__nome strong { font-size: 19px; }
+  .caso-cab__meta { grid-column: 1/-1; display: flex; justify-content: space-between; margin: 2px 0 0; }
+  .caso-destaque__item { padding: 12px; gap: 10px; min-height: 68px; }
+  .caso-destaque__item::after { background-size: auto 100%; width: min(26%, 104px); }
+  .caso-destaque__registro { display: none; }
+  .caso-destaque strong { font-size: 17px; }
+  .caso-destaque__item > div > span { margin-top: 2px; line-height: 1.25; }
+  .home-live .caso-destaque__item svg { flex-basis: 34px; width: 34px; height: 34px; }
+  .home-live .caso-ficha h3 { font-size: 16px; }
+  .caso-ficha__titulo { margin-top: 3px; }
+  .caso-fontes { gap: 6px; }
+  .caso-linhas { column-gap: 8px; line-height: 1.3; margin-bottom: 14px; }
+  .caso-linhas li { align-content: start; grid-template-columns: minmax(0, 1fr); gap: 1px; padding: 6px 0; }
+  .caso-linhas strong { font-size: 14px; }
+  .caso-linhas__origem { line-height: 1.35; }
+  .caso-alertas { gap: 6px; margin-block: 8px 10px; }
+  .caso-alertas span { letter-spacing: -.02em; }
+  .caso-alertas li { padding: 9px 6px; border-radius: 10px; }
+  .caso-alertas strong { font-size: 16px; }
+  .home-live .caso-alertas svg { display: none; }
+  .home-live .caso-nada { align-items: flex-start; line-height: 1.35; }
+  .home-live .fecho--caso .fecho__acoes { gap: 2px; }
+  .home-live .fecho--caso .fecho__acoes .btn { min-height: 48px; }
+  .home-live .fecho--caso .fecho__garantias { gap: 4px 10px; margin-top: 6px; justify-content: center; }
+  .home-live .fecho--caso .fecho__garantias li { gap: 4px; }
+}
+@media (max-width: 419px) {
+  .caso-destaque__item::after { display: none; }
+}
+@media (max-width: 370px) {
+  .caso-mapa { margin-top: 52px; }
+  .caso-pino--imoveis { bottom: 63%; --fio: 52%; }
+  .caso-pino--empresa { bottom: 96%; --fio: 38%; }
+  .caso-pasta { --margem: 10px; }
+  .caso-pasta figcaption > span::before, .home-live .caso-mapa__instrucao svg { display: none; }
+  .caso-pino > span { padding-inline: 7px; }
+  .caso-pino > span::before { display: none; }
+  .caso-alertas { grid-template-columns: minmax(0, 1fr); }
+  .caso-alertas li > div { display: grid; align-items: center; grid-template-columns: 1fr auto; width: 100%; }
+  .caso-alertas li > div > span:last-child { grid-column: 1/-1; }
+}
+@media (forced-colors: active) {
+  .caso-fontes input::after { content: none; }
+  .caso-pino input:checked + span::before { background: Highlight; forced-color-adjust: none; }
+  .caso-fontes input { appearance: auto; }
+  .caso-pino input:checked + span { outline: 2px solid Highlight; }
+}

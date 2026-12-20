@@ -121,6 +121,31 @@ async function testarSeletores(page) {
   assert.equal(await planos.locator('.od-home-offer:visible').getAttribute('id'), 'plano-escritorio');
 }
 
+async function testarCaso(page) {
+  const secao = page.locator('#fechamento');
+  const destaque = secao.locator('.caso-destaque__item:visible');
+  const fontes = secao.getByRole('switch', {name: 'Ver fontes'});
+  const empresa = secao.getByRole('radio', {name: 'Alfa Logística'});
+  const imoveis = secao.getByRole('radio', {name: '2 matrículas'});
+  await secao.locator('.caso-mapa img').evaluate(img => { img.loading = 'eager'; return img.decode(); });
+  await rolarAte(page, '.caso-mapa');
+  assert.equal(await empresa.isChecked(), true);
+  assert.match(await destaque.innerText(), /Sócia da Alfa Logística[\s\S]+Receita Federal/);
+  await imoveis.check();
+  assert.match(await destaque.innerText(), /2 matrículas de imóveis[\s\S]+Registro de Imóveis/);
+  await imoveis.press('ArrowLeft');
+  assert.equal(await empresa.isChecked(), true);
+  await rolarAte(page, '.caso-fontes');
+  const origensVisiveis = () => secao.locator('.caso-linhas__origem').evaluateAll(origens =>
+    origens.filter(el => el.getBoundingClientRect().width > 1).length,
+  );
+  assert.equal(await origensVisiveis(), 0);
+  await fontes.check();
+  assert.equal(await origensVisiveis(), 8);
+  await fontes.press('Space');
+  assert.equal(await origensVisiveis(), 0);
+}
+
 async function testarPagina(caminho, width, height, theme) {
   const celular = width < 700;
   const ctx = await contexto({viewport: {width, height}, isMobile: celular, hasTouch: celular});
@@ -227,12 +252,17 @@ async function testarPagina(caminho, width, height, theme) {
       const cards = await rede.locator('[data-rede-card]:visible').all();
       assert.equal(cards.length, 4);
       await rede.locator('img').evaluate(imagem => imagem.decode());
-      const icones = await page.locator('use[href^="#od-cat-"]').evaluateAll(lista =>
+      const icones = await page.locator(':is(#topo, #descobre) use[href^="#od-cat-"]').evaluateAll(lista =>
         lista.filter(icone => icone.ownerSVGElement.getClientRects().length).map(icone => icone.getBBox().width),
       );
       // As seis cópias no cabeçalho dos resultados ficam ocultas no celular.
       assert.equal(icones.length, width < 440 ? 10 : 16);
       assert.ok(icones.every(largura => largura > 0), 'Ícone de assunto sem desenho');
+      const exemplo = await page.locator('#fechamento use[href^="#od-cat-"]').evaluateAll(lista =>
+        lista.filter(icone => icone.ownerSVGElement.getClientRects().length).map(icone => icone.getBBox().width),
+      );
+      assert.equal(exemplo.length, celular ? 1 : 3);
+      assert.ok(exemplo.every(largura => largura > 0), 'Ícone de vínculo ou alerta sem desenho');
       const iniciar = page.locator('#topo .home-cta').first();
       assert.equal(await iniciar.getAttribute('href'), new URL('/cadastro', base).href);
       const botao = await iniciar.boundingBox();
@@ -272,6 +302,7 @@ async function testarPagina(caminho, width, height, theme) {
       '.home-topo .home-cta', '#topo .contato-especialista', '.rede__cab', '.rede__fonte', '.rede__legenda a',
       '.como-funciona__olho', '.cf-nota', '.cf-estado', '.cf-total', '.cf-origem', '.cf-campo__botao', '.pub-topo__cta',
       '.fecho__texto p', '.fecho__cta', '.fecho .contato-especialista', '.home-api .contato-especialista', '.fecho-linha__rotulo',
+      '.caso-fontes', '.caso-pasta figcaption a', '.caso-destaque strong', '.caso-cab__nome strong', '.caso-alertas strong',
       '.home-api__texto p', '.home-api__codigo code', '.home-api__pontos a',
     ]);
     for (const [seletor, contraste] of Object.entries({...item.contraste, ...item.contrasteBarra})) {
@@ -287,6 +318,7 @@ async function testarPagina(caminho, width, height, theme) {
       await page.screenshot({path: `${prefixo}-pagina.png`, fullPage: true});
     }
     if (caminho === '/') {
+      await testarCaso(page);
       for (const assunto of ['empresas', 'imoveis', 'juridico', 'dividas']) {
         const id = 'cat-' + assunto;
         const card = page.locator('[data-rede-card][href="#' + id + '"]');
@@ -324,6 +356,7 @@ async function testarSemJavaScript() {
       assert.equal(await page.locator('.barra-fixa:visible').count(), 0);
       if (caminho === '/') {
         assert.equal(await page.locator('[data-descobre-painel]:visible').count(), 6);
+        await testarCaso(page);
         await page.locator('[data-rede-card]').first().click();
         assert.equal(new URL(page.url()).hash, '#cat-empresas');
       }

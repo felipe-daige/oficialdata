@@ -8,10 +8,10 @@ final class FichaFechamento
 {
     private const FICHAS = [
         'home' => [
-            'titulo' => 'O que liga Maria à',
-            'destaque' => 'Alfa Logística?',
-            'apoio' => 'Maria é sócia. Com o CNPJ da empresa, você pode identificar os outros dois sócios e localizar bens.',
-            'historia' => 'Ficha de exemplo com dados fictícios',
+            'titulo' => 'O que o CPF de',
+            'destaque' => 'Maria revela?',
+            'apoio' => 'Maria é sócia da Alfa Logística e aparece em duas matrículas de imóveis.',
+            'historia' => 'Ficha de investigação',
             'secao' => 'Patrimônio e vínculos',
             'linhas' => [
                 'cpf' => ['icone' => 'escudo', 'rotulo' => 'Situação do CPF', 'valor' => 'Regular', 'origem' => 'Receita Federal'],

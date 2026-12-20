@@ -1,9 +1,13 @@
 @php
+    $casoInterativo = $casoInterativo ?? false;
     $fechoIcones = \App\Support\Landing\PaginasPublico::ICONES;
     $fechoPdf = $ficha['pdf'] ?? null;
 @endphp
-<section class="fecho" id="fechamento" aria-labelledby="fecho-titulo" data-fechamento tabindex="-1">
+<section @class(['fecho', 'fecho--caso' => $casoInterativo]) id="fechamento" aria-labelledby="fecho-titulo" data-fechamento tabindex="-1">
   <div class="wrap fecho__in">
+    @if ($casoInterativo)
+      @include('landing_page.partials.home.caso')
+    @else
     <div class="fecho__texto">
       <h2 id="fecho-titulo">{{ $ficha['titulo'] }} <span>{{ $ficha['destaque'] }}</span></h2>
       <p>{{ $ficha['apoio'] }}</p>
@@ -53,6 +57,7 @@
         </div>
       </div>
     </figure>
+    @endif
 
     <div class="fecho__saida">
       <div class="fecho__acoes">

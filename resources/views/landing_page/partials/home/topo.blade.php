@@ -35,8 +35,8 @@
       </figcaption>
       <div class="rede__corpo">
         <div class="rede__legenda">
-          <div class="rede__retrato">
-            <img src="{{ asset('images/landing/home/maria-gravura.webp') }}" width="576" height="576" alt="" fetchpriority="high">
+          <div class="rede__gravura">
+            <img src="{{ asset('images/landing/home/ficha-lupa.webp') }}" width="480" height="480" alt="" fetchpriority="high">
           </div>
           <strong id="rede-nome">{{ $ficha['nome'] }}</strong>
           <span>Pessoa física</span>

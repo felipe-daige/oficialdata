@@ -44,8 +44,9 @@ it('abre com investigação, duas saídas e a rede de exemplo', function () {
 
     $rede = $xpath->query('.//figure[@data-rede]', $topo)->item(0);
     expect(homeInvestigacaoTexto($rede))->toContain('Maria A. Souza', 'Dados fictícios')
-        ->and($xpath->query('.//img[@fetchpriority="high"]', $rede)->item(0)?->getAttribute('src'))->toBe(asset('images/landing/home/maria-gravura.webp'))
+        ->and($xpath->query('.//img[@fetchpriority="high"]', $rede)->item(0)?->getAttribute('src'))->toBe(asset('images/landing/home/ficha-lupa.webp'))
         ->and($xpath->query('.//a[@href="#fechamento"]', $rede)->length)->toBe(1)
+        ->and($html)->not->toContain('maria-gravura.webp')
         ->and($xpath->query('//*[@id="fechamento"][@tabindex="-1"]')->length)->toBe(1);
 
     $contatos = $xpath->query('//a[@aria-label="Falar com especialista no WhatsApp"]');
@@ -266,7 +267,7 @@ it('fecha com API, seis perguntas e as duas saídas', function () {
     $linhas = $xpath->query('.//*[@data-fecho-linha]', $fecho);
     expect($linhas->length)->toBe(8);
     foreach ($linhas as $linha) {
-        // A linha não é clicável: sem parada de Tab; a origem vai no texto e o balão só no hover.
+        // O controle “Ver fontes” exibe as oito origens sem introduzir oito paradas de Tab.
         expect(homeInvestigacaoTexto($linha))->toContain('Origem: ')
             ->and($linha->hasAttribute('tabindex'))->toBeFalse();
     }
@@ -276,7 +277,7 @@ it('fecha com API, seis perguntas e as duas saídas', function () {
     expect($xpath->query('.//*[contains(@class, "fecho__garantias")]/li/span[contains(@class, "fecho__garantia-longa")]', $fecho)->length)->toBe(0);
 
     $links = array_map(fn ($a) => [homeInvestigacaoTexto($a), $a->getAttribute('href')], iterator_to_array($xpath->query('.//*[contains(@class, "fecho__acoes")]//a', $fecho)));
-    expect(homeInvestigacaoTexto($xpath->query('.//h2', $fecho)->item(0)))->toBe('O que liga Maria à Alfa Logística?')
+    expect(homeInvestigacaoTexto($xpath->query('.//h2', $fecho)->item(0)))->toBe('O que o CPF de Maria revela?')
         ->and(homeInvestigacaoTexto($xpath->query('.//*[@data-fecho-ficha]', $fecho)->item(0)))
         ->toContain('Maria A. Souza', '10/12/2026, 14:32', 'Patrimônio e vínculos', 'Pontos de atenção', 'Nada consta: dívida ativa, sanções e óbito')
         ->not->toContain('órgãos consultados')
@@ -287,6 +288,31 @@ it('fecha com API, seis perguntas e as duas saídas', function () {
     $pdf = $xpath->query('.//a[normalize-space(.)="Ver exemplo do PDF"]', $fecho)->item(0);
     expect($pdf?->getAttribute('href'))->toBe(\App\Support\Landing\FichaFechamento::exemploPdfUrl('home'))->not->toBeNull()
         ->and($pdf->getAttribute('target'))->toBe('_blank');
+});
+
+it('liga cada ponto da maquete ao mesmo resultado e à mesma fonte da ficha', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+    $xpath = homeInvestigacaoXpath($html);
+    $ficha = \App\Support\Landing\FichaFechamento::para('home');
+    $caso = $xpath->query('//section[@id="fechamento"]')->item(0);
+    $pinos = $xpath->query('.//input[@type="radio"][@aria-controls="caso-destaque"]', $caso);
+
+    expect($pinos->length)->toBe(2)
+        ->and($pinos->item(0)->hasAttribute('checked'))->toBeTrue()
+        ->and($pinos->item(1)->hasAttribute('checked'))->toBeFalse()
+        ->and($xpath->query('.//img[@loading="lazy"]', $caso)->item(0)?->getAttribute('src'))->toBe(asset('images/landing/home/maquete-caso.webp'))
+        ->and($xpath->query('.//input[@role="switch"][@aria-controls="caso-linhas"]', $caso)->length)->toBe(1)
+        ->and($xpath->query('.//*[@id="caso-linhas"]//*[@data-fecho-linha]', $caso)->length)->toBe(8)
+        ->and(homeInvestigacaoTexto($caso))->toContain('Dados fictícios', 'Ver fontes');
+
+    foreach ($pinos as $pino) {
+        $chave = $pino->getAttribute('value');
+        $linha = $ficha['linhas'][$chave];
+        $resultado = $xpath->query('.//*[@id="caso-destaque"]/*[contains(@class,"caso-destaque__item--'.$chave.'")]', $caso)->item(0);
+
+        expect(homeInvestigacaoTexto($pino->parentNode))->toBe($linha['valor'])
+            ->and(homeInvestigacaoTexto($resultado))->toContain($linha['valor'], $linha['origem']);
+    }
 });
 
 it('anuncia investigação no título e no menu', function () {
