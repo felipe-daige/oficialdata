@@ -87,6 +87,10 @@
     @endif
     {{-- Leitura da matrícula por IA: botão e polling do card. No LAYOUT pelo mesmo motivo do
          `monitorar-do-card.js` — o card chega por HTML via AJAX. docs/produtos/leitura-matricula.md --}}
+    @if (\App\Support\ConviteFicha::habilitado())
+        <link rel="stylesheet" href="{{ asset('css/convite-ficha.css') }}?v={{ filemtime(public_path('css/convite-ficha.css')) }}">
+        <script src="{{ asset('js/convite-ficha.js') }}?v={{ filemtime(public_path('js/convite-ficha.js')) }}" data-conta="{{ auth()->id() }}" defer></script>
+    @endif
     <script src="{{ asset('js/leitura-matricula.js') }}?v={{ filemtime(public_path('js/leitura-matricula.js')) }}"></script>
     {{-- Registro único dos parâmetros que uma fonte pode exigir (rótulo, tipo, máscara, janela
          das datas). Consumido pela etapa 2 de `/app/consultas` e pela fase 2 do drawer do canvas

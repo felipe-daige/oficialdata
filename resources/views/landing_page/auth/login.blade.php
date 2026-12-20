@@ -16,6 +16,7 @@
 @include('landing_page.partials.auth-estilos')
 @php
     $loginApi = $loginApi ?? false;
+    $conviteFicha = ! $loginApi && \App\Support\ConviteFicha::veioDaFicha(session('url.intended'));
 @endphp
 
 <section id="login" class="min-h-dvh grid grid-cols-1 lg:grid-cols-2 bg-white {{ $loginApi ? 'api-login' : '' }}">
@@ -33,10 +34,15 @@
                 <div class="api-login__label"><x-icone-api /> Espaço API</div>
             @endif
             <h1 class="text-[26px] sm:text-[30px] font-bold leading-tight text-slate-900">
-                {{ $loginApi ? 'Entre para conectar.' : 'Bem-vindo de volta' }}
+                {{ $conviteFicha ? 'Continue na OficialData' : ($loginApi ? 'Entre para conectar.' : 'Bem-vindo de volta') }}
             </h1>
             <p class="mt-2 text-[15px] text-gray-500">
-                {{ $loginApi ? 'Use sua conta OficialData para acessar o painel das suas integrações.' : 'Entre com o e-mail e a senha da sua conta para abrir o painel.' }}
+                @if ($conviteFicha)
+                    Entre ou crie uma conta para solicitar {{ (int) config('trial.validade_dias') }} dias do plano {{ \App\Support\TrialOferta::plano() }}, sujeitos à aprovação.
+                    Sua conta da Ficha do Imóvel continua separada.
+                @else
+                    {{ $loginApi ? 'Use sua conta OficialData para acessar o painel das suas integrações.' : 'Entre com o e-mail e a senha da sua conta para abrir o painel.' }}
+                @endif
             </p>
 
             {{-- Aviso de sucesso vindo de fluxo público (ex.: verificação/troca de e-mail

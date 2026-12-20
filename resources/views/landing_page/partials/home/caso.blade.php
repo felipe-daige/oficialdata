@@ -107,6 +107,8 @@
       @endforeach
     </div>
 
+    <x-convite-ficha origem="caso" />
+
     <div class="caso-grupos" id="caso-linhas">
       @foreach ($grupos as $titulo => $chaves)
         <div>

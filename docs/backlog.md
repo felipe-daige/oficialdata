@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Indicação da Ficha do Imóvel](produtos/landing.md#indicação-da-ficha-do-imóvel) nas vitrines e nos resultados, com retorno ao formulário da OficialData após login ou cadastro.
+
 - [x] 20/12/2026 — [Navegação pública](produtos/landing.md) com cabeçalho compartilhado com a documentação da API, menus ilustrados e rodapé por grupos.
 
 - [x] 20/12/2026 — [Home](produtos/landing.md) com botão para o catálogo geral e convite final compacto com ilustração da investigação.

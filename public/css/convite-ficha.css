@@ -1,0 +1,88 @@
+/* Convite contextual para a Ficha do Imóvel. A ficha de Maria é um papel claro nos dois temas. */
+.od-indicacao {
+    --convite-fundo: #f0f8f5;
+    --convite-borda: #c9e2d8;
+    --convite-titulo: #103e32;
+    --convite-texto: #234d43;
+    --convite-apoio: #44675e;
+    --convite-link: #0d5942;
+    --convite-papel: #fff;
+    --convite-toque: #daf0e6;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px 16px;
+    position: relative;
+    margin: 24px 0 0;
+    padding: 20px;
+    border: 1px solid var(--convite-borda);
+    border-radius: 14px;
+    color: var(--convite-texto);
+    background: var(--convite-fundo);
+    text-align: left;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    letter-spacing: normal;
+}
+[data-theme="dark"] .od-indicacao:not(.od-indicacao--caso) {
+    --convite-fundo: #0e2926;
+    --convite-borda: #28554e;
+    --convite-titulo: #ebfff9;
+    --convite-texto: #ccece3;
+    --convite-apoio: #abd1c6;
+    --convite-link: #abf3d3;
+    --convite-papel: #113933;
+    --convite-toque: #1c4c40;
+}
+.od-indicacao .od-indicacao__icone {
+    align-self: flex-start;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    background: var(--convite-toque);
+    border-radius: 12px;
+    color: var(--convite-link);
+}
+.od-indicacao .od-indicacao__texto { flex: 1 1 340px; min-width: 0; }
+.od-indicacao .od-indicacao__texto strong { display: block; font-size: 17px; font-weight: 700; color: var(--convite-titulo); }
+.od-indicacao .od-indicacao__texto p { color: var(--convite-texto); margin: 3px 0 0; font-size: 16px; line-height: 1.45; }
+.od-indicacao .od-indicacao__texto small { display: block; font-size: 14px; color: var(--convite-apoio); margin-top: 4px; }
+.od-indicacao .od-indicacao__link, .od-indicacao .od-indicacao__fechar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 9px 14px;
+    color: var(--convite-link);
+    background: var(--convite-papel);
+    border: 1px solid var(--convite-borda);
+    border-radius: 9px;
+    font-size: 15px;
+    font-weight: 650;
+    line-height: 1.3;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+.od-indicacao :is(.od-indicacao__link,.od-indicacao__fechar):hover { color: var(--convite-titulo); background: var(--convite-toque); }
+.od-indicacao :is(.od-indicacao__link,.od-indicacao__fechar):focus-visible { outline: 3px solid var(--convite-link); outline-offset: 3px; }
+.od-indicacao .od-indicacao__link svg, .od-indicacao .od-indicacao__fechar svg { flex: none; width: 18px; height: 18px; color: inherit; }
+.od-indicacao .od-indicacao__icone svg { width: 24px; height: 24px; color: inherit; }
+.od-indicacao--caso, .od-indicacao--area { padding: 14px; gap: 10px 14px; margin-top: 12px; border-radius: 10px; }
+.od-indicacao--caso { display: none; }
+.fecho--caso:has(.caso-pino--imoveis input:checked) .od-indicacao--caso { display: flex; }
+.od-indicacao--caso .od-indicacao__icone, .od-indicacao--area .od-indicacao__icone { display: none; }
+.od-indicacao--caso .od-indicacao__texto { flex-basis: 240px; }
+.od-indicacao--area { padding-right: 50px; }
+.od-indicacao .od-indicacao__fechar { display: none; position: absolute; top: 3px; right: 3px; width: 44px; padding: 0; border: 0; background: transparent; }
+[data-indicacao-ficha="visivel"] .od-indicacao__fechar { display: inline-flex; }
+[data-indicacao-ficha="dispensada"] .od-indicacao--area { display: none; }
+@media (max-width: 640px) {
+    .od-indicacao { padding: 15px; gap: 10px; }
+    .od-indicacao .od-indicacao__icone { display: none; }
+    .od-indicacao .od-indicacao__link { flex: auto; }
+    .od-indicacao--area .od-indicacao__texto strong { padding-right: 32px; }
+}
+@media print { .od-indicacao, .fecho--caso .od-indicacao--caso { display: none !important; } }
