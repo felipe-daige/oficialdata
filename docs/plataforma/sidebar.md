@@ -13,7 +13,9 @@ tags: [plataforma, sidebar]
 
 Log 20/12/2026 — O Estúdio pede o saldo a `FranquiaConsumo::especiais()`, que lê o limite e as unidades livres em `FranquiaCota`. A linha só aparece em planos com essa [cota](camada-consultas/cota-diaria.md#contrato).
 
-- [x] 20/12/2026 — O cabeçalho do Estúdio reúne título, ação da tela e tema em 64 px no desktop e 56 px até 820 px. Nas telas de detalhe, o caminho de volta vira uma seta no celular. Busca, abas, filtros e resumos ficam abaixo da barra. O menu móvel pertence à sidebar e o indicador de consultas mantém saldo, limite e período no rodapé.
+- [x] 20/12/2026 — O cabeçalho do Estúdio traz o caminho de navegação à esquerda, a ação da tela e o tema à direita. A entrada mostra apenas **Início**. Nas demais telas, os links levam para os níveis anteriores, como em **Início › Casos › Resumo**. A página atual usa Inter de 15 px no desktop e 14 px no celular. A barra mantém 64 px de altura no desktop e 56 px até 820 px. Busca, abas, filtros e resumos ficam abaixo da barra. O menu móvel pertence à sidebar e o indicador de consultas mantém saldo, limite e período no rodapé.
+
+Log 20/12/2026 — A área de navegação marca a página atual com `aria-current`. A largura disponível determina quando ocultar o primeiro nível ou reduzir a volta a uma seta com nome acessível.
 
 Log 20/12/2026 — Os painéis preenchem os slots de `x-estudio.header`. Acervo e Processos chamam `setHeader` de `estudio-navegacao.js` ao navegar. Estilos em `estudio-navegacao.css`. Conferidos os dois temas em seis painéis, de 320 a 1.920 px.
 

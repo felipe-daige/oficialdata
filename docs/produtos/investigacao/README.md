@@ -9,6 +9,10 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — **Início** é a única indicação de página na entrada. Em **Início › Pessoas**, o botão **Nova pessoa ou empresa** (**Nova ficha** no celular) abre o cadastro por CPF ou CNPJ, com nome ou razão social opcional. A lista vazia oferece a mesma ação e aproveita um documento válido digitado na busca. A ficha abre sem criar caso ou executar consulta. O link **Pessoas** no cabeçalho da ficha retorna à lista com os filtros preservados.
+
+Log 20/12/2026 — `POST /app/investigacao/estudio/pessoas` registra a origem **Cadastro manual** na conta titular e devolve 201. Um documento repetido na conta abre a ficha existente com 200 e preserva nome, anotações e origens. Validação comum ao novo caso, inclusive para CNPJ alfanumérico.
+
 - [x] 20/12/2026 — O [menu do Estúdio](../../plataforma/sidebar.md#navegação-do-estúdio) mostra a cota de consultas especiais separada das consultas e dos atos de cartório do dia.
 
 - [x] 20/12/2026 — Início e Casos oferecem **Novo caso** no topo. O resumo volta para Casos e abre o quadro. O quadro volta ao resumo, a ficha dá acesso a Consultar e às demais ações. Em Consultas, **Histórico** abre os resultados salvos e o caminho de volta mantém a seleção e a rolagem do catálogo.

@@ -194,6 +194,7 @@ try {
             }
             await fit(".overview");
             assert.equal(await page.innerText("#studioHeading h1"), "Processos");
+            assert.equal(await page.getAttribute("#studioHeading .studioHome", "href"), "/app/investigacao/estudio#inicio");
             assert.match(await page.textContent(".greeting p"), /movimentações não lidas/);
             if (process.env.ESTUDIO_CAPTURAS)
                 await page.screenshot({ path: `${process.env.ESTUDIO_CAPTURAS}/processos-${width}-${theme}.png` });
@@ -224,6 +225,12 @@ try {
             assert.ok(page.url().includes("#trilha/"));
             assert.equal(await page.innerText("#studioHeading .studioTitle"), "Trilha");
             assert.ok(await page.locator(".detailActions").isVisible());
+            await click(".sectionNav button:has-text('Prazos')");
+            await fit(".calendarGrid");
+            assert.equal(await page.textContent("#studioHeading .studioBack span"), "Processos");
+            assert.equal(await page.innerText("#studioHeading .studioTitle"), "Prazos");
+            await click("#studioHeading .studioBack");
+            await fit(".overview");
             await click(".sectionNav button:has-text('Prazos')");
             await fit(".calendarGrid");
             await click(".agendaTools button:has-text('Lista')");

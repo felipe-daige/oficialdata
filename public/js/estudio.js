@@ -440,7 +440,7 @@
         active = null;
         try {
             if (name === "perfil" && /^\d+$/.test(id)) {
-                setHeader("Ficha");
+                setHeader("Ficha", { back: { label: "Pessoas", href: "#pessoas" } });
                 const [f, profile] = await Promise.all([
                     api("/ficha/" + id),
                     api("/perfil/" + id, {}),
@@ -1094,7 +1094,7 @@
         const restore = profileTrail.at(-1)?.from === location.hash ? profileTrail.pop() : null;
         const back = profileTrail.at(-1)?.to === location.hash
             ? { label: "Ficha anterior", id: "pfReturn", run: () => history.back() }
-            : null;
+            : { label: "Pessoas", href: "#pessoas" };
         function profileHeader(index) {
             // A primeira aba já mantém Nova consulta ao lado da busca durante a rolagem.
             setHeader("Ficha", {

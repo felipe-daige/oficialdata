@@ -17,7 +17,67 @@ beforeEach(function () {
 });
 it('restringe o piloto ao admin titular', function () {
     $this->actingAs(User::factory()->create())->getJson(ESTUDIO.'/lista')->assertForbidden();
+    $this->postJson(ESTUDIO.'/pessoas', ['documento' => '52998224725'])->assertForbidden();
+    $this->assertDatabaseCount('pessoas', 0);
 });
+
+it('cadastra uma ficha independente, com origem manual, sem caso ou consulta', function ($entrada, $documento, $tipo, $nome) {
+    $resposta = $this->postJson(ESTUDIO.'/pessoas', ['documento' => $entrada, 'nome' => $nome])->assertCreated()
+        ->assertJsonPath('criada', true);
+    $id = $resposta->json('id');
+    expect($resposta->headers->get('Cache-Control'))->toContain('no-store');
+    $this->assertDatabaseHas('pessoas', ['user_id' => $this->admin->id, 'id' => $id, 'documento' => $documento, 'nome' => $nome]);
+    $this->assertDatabaseHas('pessoa_origens', [
+        'user_id' => $this->admin->id, 'pessoa_id' => $id, 'tipo' => 'manual',
+        'fonte' => 'Cadastro manual', 'investigacao_id' => null, 'partida' => null,
+    ]);
+    $this->getJson(ESTUDIO.'/lista?tipo='.$tipo)->assertOk()
+        ->assertJsonPath('pessoas.0.id', $id)->assertJsonPath('pessoas.0.casos', 0)
+        ->assertJsonCount(0, 'casos');
+    $this->getJson(ESTUDIO.'/lista?tipo=rede')->assertOk()->assertJsonCount(0, 'pessoas');
+    $this->getJson(ESTUDIO.'/ficha/'.$id)->assertOk()->assertJsonPath('p.documento', $documento)
+        ->assertJsonPath('origens.0.lote', null)->assertJsonPath('origens.0.fonte', 'Cadastro manual');
+    $this->postJson(ESTUDIO.'/perfil/'.$id)->assertOk()->assertJsonPath('caso', null);
+    $this->assertDatabaseCount('investigacoes', 0);
+    $this->assertDatabaseCount('investigacao_pessoa', 0);
+    $this->assertDatabaseCount('consulta_lotes', 0);
+    Http::assertNothingSent();
+})->with([
+    ['529.982.247-25', '52998224725', 'PF', 'Ana Souza'],
+    ['04.252.011/0001-10', '04252011000110', 'PJ', 'Empresa Exemplo Ltda'],
+    ['00.000.000/e08g-12', '00000000E08G12', 'PJ', null],
+]);
+
+it('reabre o documento da conta sem sobrescrever o nome, a nota ou a origem', function () {
+    $id = $this->postJson(ESTUDIO.'/pessoas', ['documento' => '52998224725', 'nome' => 'Nome original'])->assertCreated()->json('id');
+    DB::table('pessoas')->where('id', $id)->update(['perfil' => json_encode(['nota' => 'Anotação original'])]);
+    $this->postJson(ESTUDIO.'/pessoas', ['documento' => '529.982.247-25', 'nome' => 'Outro nome'])
+        ->assertOk()->assertExactJson(['id' => $id, 'criada' => false]);
+    $this->assertDatabaseCount('pessoas', 1);
+    $this->assertDatabaseCount('pessoa_origens', 1);
+    $this->getJson(ESTUDIO.'/ficha/'.$id)->assertOk()->assertJsonPath('p.nome', 'Nome original');
+    $this->postJson(ESTUDIO.'/perfil/'.$id)->assertOk()->assertJsonPath('estado.nota', 'Anotação original');
+
+    $outra = User::factory()->create(['is_admin' => true]);
+    $novo = $this->actingAs($outra)->postJson(ESTUDIO.'/pessoas', ['documento' => '52998224725', 'user_id' => $this->admin->id])
+        ->assertCreated()->json('id');
+    expect($novo)->not->toBe($id);
+    $this->assertDatabaseHas('pessoas', ['user_id' => $outra->id, 'id' => $novo, 'nome' => null]);
+    $this->getJson(ESTUDIO.'/ficha/'.$id)->assertNotFound();
+    Http::assertNothingSent();
+});
+
+it('recusa documento incompleto, inválido ou ambíguo e nome grande demais', function () {
+    foreach (['', '123', '11111111111', '52998224726', '00.000.000/e08g-13', 'CPF 52998224725'] as $doc) {
+        $this->postJson(ESTUDIO.'/pessoas', ['documento' => $doc])->assertUnprocessable()->assertJsonValidationErrors('documento');
+    }
+    $this->postJson(ESTUDIO.'/pessoas', ['documento' => '52998224725', 'nome' => str_repeat('A', 121)])
+        ->assertUnprocessable()->assertJsonValidationErrors('nome');
+    $this->assertDatabaseCount('pessoas', 0);
+    $this->assertDatabaseCount('pessoa_origens', 0);
+    Http::assertNothingSent();
+});
+
 it('reúne campos idênticos da Receita e da ficha investigativa sem apagar divergências', function () {
     $cpf = '52998224725';
     $this->postJson(ESTUDIO.'/novo', ['documento' => $cpf, 'finalidade' => 'Conferência de dados cadastrais'])->assertOk();

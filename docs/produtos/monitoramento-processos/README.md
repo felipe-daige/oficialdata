@@ -7,7 +7,9 @@ tags: [produtos, monitoramento-processos]
 
 ## Estúdio de Processos
 
-- [x] 20/12/2026 — O topo de Processos reúne título, **Buscar processos** e tema. A busca e a trilha oferecem retorno à tela anterior. As abas rolam na horizontal em telas estreitas e **OAB e alertas** fica acessível ao lado delas.
+- [x] 20/12/2026 — O topo de Processos indica a seção à esquerda, como em **Início › Processos › Prazos**, e mantém **Buscar processos** e o tema à direita. A busca e a trilha oferecem retorno à tela anterior. As abas rolam na horizontal em telas estreitas e **OAB e alertas** fica acessível ao lado delas.
+
+Log 20/12/2026 — **Início** volta à entrada do Estúdio e **Processos** abre a visão geral do módulo. Busca e trilha preservam o histórico de navegação.
 
 Log 20/12/2026 — Conferidos busca, volta, carteira, trilha, prazos e OAB em seis tamanhos nos dois temas, inclusive em 1.024 × 575.
 

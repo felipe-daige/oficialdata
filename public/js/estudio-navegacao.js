@@ -16,10 +16,28 @@ window.navegacaoEstudio = (onThemeChange) => {
     const icon = (key) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[key]}"/></svg>`;
     const $ = (selector) => document.querySelector(selector);
     const all = (selector) => document.querySelectorAll(selector);
-    // A barra fica fora do conteúdo substituído ao trocar de rota, inclusive no catálogo.
-    function setHeader(title, { back, actions = "", pageTitle = true } = {}) {
-        const heading = $("#studioHeading");
+    const base = location.pathname === "/app/investigacao/estudio" ? "" : "/app/investigacao/estudio";
+    const heading = $("#studioHeading");
+    const home = heading.querySelector(".studioHome");
+    home.href = base + "#inicio";
+    heading.querySelector("h1")?.setAttribute("aria-current", "page");
+    // A largura livre depende do menu, da ação da tela e do texto de cada nível.
+    function fitPath() {
+        const current = heading.querySelector('[aria-current="page"]');
+        if (!current || current === heading.firstElementChild) return;
+        const back = heading.querySelector(".studioBack");
+        home.hidden = false;
+        back?.classList.remove("compact");
+        if (current.scrollWidth > current.clientWidth) home.hidden = true;
+        if (back && current.scrollWidth > current.clientWidth) back.classList.add("compact");
+    }
+    new ResizeObserver(fitPath).observe(heading);
+    document.fonts.ready.then(fitPath);
+
+    // O caminho permanece fora do conteúdo substituído ao trocar de rota, inclusive no catálogo.
+    function setHeader(title, { back, actions = "", pageTitle = true, isHome = false } = {}) {
         heading.replaceChildren();
+        if (!isHome) heading.append(home);
         if (back) {
             const link = document.createElement(back.href ? "a" : "button");
             link.className = "studioBack";
@@ -39,10 +57,12 @@ window.navegacaoEstudio = (onThemeChange) => {
         }
         const current = document.createElement(pageTitle ? "h1" : "span");
         current.className = "studioTitle";
+        current.setAttribute("aria-current", "page");
         current.textContent = title;
         current.title = title;
         heading.append(current);
         $("#studioActions").innerHTML = actions;
+        fitPath();
     }
     const theme = $("#theme");
     function applyTheme(dark) {
@@ -60,7 +80,6 @@ window.navegacaoEstudio = (onThemeChange) => {
         try { localStorage.setItem("od-estudio-tema", dark ? "dark" : "light"); } catch {}
         onThemeChange?.(dark);
     };
-    const base = location.pathname === "/app/investigacao/estudio" ? "" : "/app/investigacao/estudio";
     const processos = location.pathname === "/app/processos/studio";
     $("#routes").innerHTML = [
         ["home", "Início", base + "#inicio"],

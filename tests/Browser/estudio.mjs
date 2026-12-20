@@ -259,8 +259,9 @@ try {
         p.on("pageerror", (err) => errors.push(err.message));
         let stored;
         const log = [];
+        const registrations = [];
         await p.route("**/*", (route) => {
-            const path = new URL(route.request().url()).pathname;
+            const { pathname: path, searchParams } = new URL(route.request().url());
             if (/^\/(css|js|images|binary_files)\//.test(path))
                 return route.fulfill({ path: "public" + path });
             if (path.endsWith("estudio"))
@@ -295,6 +296,15 @@ try {
                     ...responses.lista.casos[1], rede: { raiz: seed.id, nos: [seed], arestas: [] },
                     pessoas: [], fichas: [], pistas: [], historico: [], layout: {}, revisao: 0,
                 } });
+            }
+            if (path.endsWith("/lista") && searchParams.get("modo") === "lista" && searchParams.get("q") === "529.982.247-25")
+                return route.fulfill({ json: { pessoas: [], paginas: 1 } });
+            if (path.endsWith("/pessoas") && route.request().method() === "POST") {
+                const data = route.request().postDataJSON();
+                registrations.push(data);
+                if (data.nome === "Inválido")
+                    return route.fulfill({ status: 422, json: { errors: { documento: ["Confira o documento."] } } });
+                return route.fulfill({ status: 201, json: { id: 1, criada: true } });
             }
             if (path.endsWith("/consultas"))
                 return route.fulfill({ json: { itens: Array.from({ length: 16 }, (_, i) => ({
@@ -362,7 +372,8 @@ try {
         };
         for (const theme of ["light", "dark"]) {
             await p.waitForSelector("#recent a");
-            assert.equal(await p.innerText("#studioHeading .studioTitle"), "Estúdio");
+            assert.equal(await p.innerText("#studioHeading"), "Início");
+            assert.equal(await p.locator("#studioHeading a").count(), 0);
             assert.ok(await p.isVisible("#studioHeader #theme"));
             await capture("inicio-" + theme);
             await act("goal:1");
@@ -473,7 +484,9 @@ try {
             }
             await p.click('.caseActions [href="#perfil/1"]');
             await p.waitForSelector(".pfIdentity");
-            assert.equal(await p.locator('main a[href="#pessoas"], #studioHeading [href="#pessoas"], #pfReturn').count(), 0);
+            assert.equal(await p.locator('main a[href="#pessoas"], #pfReturn').count(), 0);
+            assert.equal(await p.getAttribute("#studioHeading .studioBack", "href"), "#pessoas");
+            assert.equal(await p.innerText('#studioHeading [aria-current="page"]'), "Ficha");
             assert.equal(await p.locator("#studioActions #pfConsult").count(), 0);
             assert.ok(await p.isVisible("#pfSummaryConsult"));
             assert.equal(await p.locator("#caseTools").isVisible(), false);
@@ -501,6 +514,13 @@ try {
             await p.waitForSelector(".root");
             await navigateRail("pessoas", "#menu");
             await p.waitForSelector("[data-row]");
+            assert.equal(await p.innerText("#studioHeading h1"), "Pessoas");
+            assert.equal(await p.getAttribute("#studioHeading .studioHome", "href"), "#inicio");
+            assert.ok(await p.isVisible("#studioHeading .studioHome"));
+            assert.ok(await p.locator("#studioHeading h1").evaluate(el =>
+                parseFloat(getComputedStyle(el).fontSize) <= 16 && el.scrollWidth <= el.clientWidth));
+            const createPerson = p.locator('#studioActions [aria-label="Nova pessoa ou empresa"]');
+            assert.ok(await createPerson.isVisible());
             const previews = await p.locator("[data-row] .stack").allTextContents();
             assert.deepEqual(previews, [
                 root.rotulo + "CPF 529.982.247-25",
@@ -509,6 +529,27 @@ try {
                 "Caio TesteCPF 123.456.789-09",
             ]);
             await capture("pessoas-" + theme);
+            const beforeRegistration = registrations.length;
+            await createPerson.click();
+            const doc = p.locator('#personForm [name="documento"]');
+            const name = p.locator('#personForm [name="nome"]');
+            assert.ok(await doc.evaluate(el => document.activeElement === el));
+            await p.locator(".drawer[open]").evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+            await capture("nova-pessoa-" + theme);
+            await doc.fill("11111111111");
+            await p.click('[form="personForm"]');
+            assert.ok(await doc.evaluate(el => !el.checkValidity()));
+            assert.equal(registrations.length, beforeRegistration);
+            await doc.fill("04252011000110");
+            assert.equal(await doc.inputValue(), "04.252.011/0001-10");
+            await name.fill("Inválido");
+            await p.click('[form="personForm"]');
+            await p.waitForSelector(".derr:has-text('Confira o documento.')");
+            assert.equal(await name.inputValue(), "Inválido");
+            assert.ok(await p.isEnabled('[form="personForm"]'));
+            await p.keyboard.press("Escape");
+            await p.waitForSelector("#personForm", { state: "hidden" });
+            assert.ok(await createPerson.evaluate(el => document.activeElement === el));
             await p.locator("#results od-paginacao select").selectOption("2");
             await p.waitForSelector('#results od-paginacao[pagina="2"]');
             const row = p.locator('[data-row="3"]');
@@ -539,6 +580,27 @@ try {
                 await p.selectOption("#mobileFilter", "");
                 await p.waitForSelector("[data-row]");
             }
+            await p.fill("#search", root.documento);
+            await p.click("#results [data-act=newPerson]");
+            assert.equal(await doc.inputValue(), "529.982.247-25");
+            assert.ok(await name.evaluate(el => document.activeElement === el));
+            await p.click(".dfoot [data-act=close]");
+            await p.waitForSelector("#results [data-act=newPerson]:focus");
+            await p.keyboard.press("Enter");
+            await p.waitForSelector('#personForm [name="nome"]:focus');
+            await name.fill(root.rotulo);
+            await name.press("Enter");
+            await p.waitForSelector(".pfIdentity");
+            assert.ok(p.url().endsWith("#perfil/1"));
+            assert.equal(registrations.length, beforeRegistration + 2);
+            assert.deepEqual(registrations.at(-1), { documento: "529.982.247-25", nome: root.rotulo });
+            await p.click('#studioHeading [href="#pessoas"]');
+            assert.equal(await p.inputValue("#search"), "529.982.247-25");
+            await p.fill("#search", "");
+            await p.waitForSelector("[data-row]");
+            await p.click("#studioHeading .studioHome");
+            await p.waitForSelector("#recent a");
+            assert.equal(await p.innerText("#studioHeading"), "Início");
             await navigateRail("consultas");
             const service = p.locator('#list [data-a="s:7"]');
             await service.click();
