@@ -798,23 +798,10 @@ button.smallBtn {
 .greeting {
     align-items: flex-end;
 }
-.greeting .dayLabel {
-    font-size: 13px;
-    color: var(--sub);
-    gap: 7px;
-    font-weight: 500;
-}
-.dayLabel svg {
-    width: 16px;
-    height: 16px;
-}
 .greeting h1 {
     font-size: clamp(30px, 2.6vw, 39px);
     letter-spacing: -0.055em;
     margin: 5px 0 6px;
-}
-.greeting h1 span {
-    color: var(--blue);
 }
 .greeting p {
     font-size: 15px;
@@ -1446,8 +1433,7 @@ button.smallBtn {
     white-space: normal;
     overflow-wrap: anywhere;
 }
-.searchPage,
-.sourcePage {
+.searchPage {
     max-width: 1060px;
     width: 100%;
     margin: auto;
@@ -3450,9 +3436,6 @@ button.smallBtn {
     .stack.roomy {
         gap: 17px;
     }
-    .greeting .dayLabel {
-        font-size: 12px;
-    }
     .greeting p {
         font-size: 13px;
     }
@@ -4200,8 +4183,10 @@ button.complete.ib {
 @media (min-width: 821px) {
     :is(.screen-home, .screen-schedule, .screen-portfolio) .workspaceContent {
         height: 100%;
-        max-width: 1580px;
-        padding: clamp(12px, 2.5vh, 26px) clamp(18px, 2.5vw, 46px);
+    }
+    :is(.screen-home, .screen-schedule, .screen-portfolio, .screen-sources) .workspaceContent {
+        max-width: var(--studio-width);
+        padding: var(--studio-y) var(--studio-x);
     }
     .overview,
     .calendarPage,
@@ -4213,7 +4198,7 @@ button.complete.ib {
     .calendarPage.stack {
         display: flex;
         flex-direction: column;
-        gap: clamp(10px, 1.9vh, 20px);
+        gap: var(--studio-gap);
     }
     .overview .greeting {
         flex-wrap: nowrap;
@@ -4490,23 +4475,8 @@ button.complete.ib {
     #appbar {
         min-height: 55px;
     }
-    .overview .greeting > div {
-        display: grid;
-        grid-template-columns: auto auto;
-        align-items: center;
-        gap: 3px 18px;
-    }
     .overview .greeting h1 {
-        grid-column: 1;
-        grid-row: 1;
-        margin: 0;
-    }
-    .overview .greeting p {
-        grid-column: 1/-1;
-    }
-    .greeting .dayLabel {
-        grid-area: 1/2;
-        font-size: 12px;
+        margin: 0 0 3px;
     }
     .overview .weekStrip button {
         gap: 0;
@@ -4734,9 +4704,6 @@ button.complete.ib {
     }
     .overview .focusTask .stack {
         width: 100%;
-    }
-    .overview .greeting .dayLabel {
-        font-size: 11px;
     }
     .agendaGrid .sideDay {
         padding-inline: 9px;
@@ -5205,5 +5172,17 @@ button.complete.ib {
     .screen-home .dailyList .taskName small,
     .screen-home .newsRow small {
         display: none;
+    }
+}
+
+@media (min-width: 821px) and (min-height: 705px) {
+    #appbar {
+        min-height: var(--studio-bar);
+    }
+    .overview .greeting h1,
+    :is(.screen-schedule, .screen-portfolio, .screen-sources) .pageTitle h1 {
+        font: var(--studio-title);
+        letter-spacing: -0.04em;
+        margin: 0;
     }
 }

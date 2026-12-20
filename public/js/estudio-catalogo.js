@@ -416,6 +416,7 @@ window.estudioCatalogo = function ({
       q = $("search").value,
       has = state || type || scope,
       normal = !q && !has && !cat;
+    $("main").classList.toggle("highlights", normal);
     inlineFilters(normal, has);
     let title = cat > 1 ? groupNames[cat] : q ? "Resultados" : "Todas as consultas";
     let tags = [
@@ -478,8 +479,9 @@ window.estudioCatalogo = function ({
     return false;
   }
 
+  const historyLabel = I("clock") + 'Histórico <span class="historyHint">Rever grátis</span>';
   function setup() {
-    $("history").innerHTML = I("clock") + "Histórico";
+    $("history").innerHTML = historyLabel;
     quick();
     $("lens").innerHTML = I("lens");
     $("whoIcon").innerHTML = I("user");
@@ -1585,7 +1587,7 @@ window.estudioCatalogo = function ({
     $("main").hidden = active;
     $("archive").hidden = !active;
     $("history").dataset.a = active ? "home" : "history";
-    $("history").innerHTML = active ? I("back") + "Consultas" : I("clock") + "Histórico";
+    $("history").innerHTML = active ? I("back") + "Consultas" : historyLabel;
     window.scrollTo(0, active ? 0 : catalogY);
     if (!active) {
       clearTimeout(archiveTimer);

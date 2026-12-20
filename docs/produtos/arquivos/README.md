@@ -9,6 +9,10 @@ tags: [produtos, arquivos]
 
 ## Documentos no Estúdio
 
+- [x] 20/12/2026 — O cabeçalho mantém o uso de armazenamento e o acesso a Gerenciar junto ao título.
+
+Log de 20/12/2026 — Resumo compacto no desktop e empilhado no celular, com margens do Estúdio.
+
 - [x] 20/12/2026 — A prévia de PDF exibe “Carregando PDF…” até o iframe sinalizar carga ou erro, com limite de 20 segundos. A animação respeita a preferência de movimento reduzido.
 
 Log de 20/12/2026 — Chromium com PDF local e resposta pausada em 320, 390 e 1440 px, claro e escuro. Reabrir o painel durante ou após a carga preservou a mesma requisição.

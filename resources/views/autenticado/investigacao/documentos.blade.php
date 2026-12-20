@@ -1,4 +1,4 @@
-@extends('autenticado.investigacao._painel-estudio', ['titulo'=>'Documentos','descricao'=>'Comprovantes, relatórios e arquivos enviados.'])
+@extends('autenticado.investigacao._painel-estudio', ['titulo'=>'Documentos'])
 
 @section('resumo')
     <div class="line"><span>Armazenamento</span><a href="{{ route('app.arquivos.index') }}" aria-label="Gerenciar armazenamento">Gerenciar</a></div>

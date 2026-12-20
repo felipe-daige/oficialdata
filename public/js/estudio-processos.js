@@ -175,8 +175,7 @@ const oabsOf = (c) => c.origins.filter((k) => src[k]?.type === "OAB");
 // IDs numéricos na tela são posições locais. Só chaves persistidas atravessam a API.
 const payload = JSON.parse($("#dados-estudio").textContent);
 $("#dados-estudio").remove();
-const TODAY = payload.today,
-    NOW = payload.now;
+const TODAY = payload.today;
 const src = payload.sources,
     directories = payload.folders,
     people = payload.team.map((p) => p.name);
@@ -1118,8 +1117,13 @@ function pendingOAB() {
 }
 function homeView() {
     const n = openTasks().filter((t) => t.date === TODAY).length;
-    return `<div class="stack roomy overview"><div class="between greeting"><div><div class="flex dayLabel">${i("calendar")}${cap(dayOf(TODAY))}, ${fullDate(TODAY)}</div><h1>${NOW < "12:00" ? "Bom dia" : NOW < "18:00" ? "Boa tarde" : "Boa noite"}, ${esc(people[0].split(" ")[0])}<span>.</span></h1><p>${sub(count(n, "compromisso", "compromissos"), "showDay()")} hoje e ${sub(count(unreadCount(), "movimentação para ler", "movimentações para ler"), "openInbox(null,'unread')")} na carteira.</p></div>
- ${btn("Minha carteira " + countLabel(cases.filter(saved).length), "visit('portfolio')", "secondary", "folder")}</div>
+    const unread = unreadCount();
+    const summary = [
+        unread && sub(count(unread, "movimentação não lida", "movimentações não lidas"), "openInbox(null,'unread')"),
+        n && sub(count(n, "compromisso hoje", "compromissos hoje"), "showDay()"),
+    ].filter(Boolean).join(" · ");
+    return `<div class="stack roomy overview"><div class="between greeting"><div><h1>Processos</h1>${summary ? `<p>${summary}</p>` : ""}</div>
+ ${btn("Minha carteira " + countLabel(cases.filter(saved).length.toLocaleString("pt-BR")), "visit('portfolio')", "secondary", "folder")}</div>
  <div class="homeGrid"><div class="heroSlot">${focusCard()}</div><div class="newsSlot">${todaysNews()}</div><div class="diarySlot">${briefAgenda()}</div><div class="oabSlot">${pendingOAB()}</div></div></div>`;
 }
 
@@ -2150,7 +2154,7 @@ function sourceRow(s, k) {
 }
 function sourcesView() {
     const bars = view.type !== "people";
-    return `<div class="stack roomy sourcePage">${titleBar(`<span class="barTitle">${oabMark()}OAB e alertas</span>`, "Gerencie as inscrições e partes acompanhadas pelo escritório.", btn(bars ? "Cadastrar OAB" : "Adicionar parte", `sourceEditor('${bars ? "OAB" : "CNPJ"}')`, "primary", "plus"))}
+    return `<div class="stack roomy sourcePage">${titleBar(`<span class="barTitle">${oabMark()}OAB e alertas</span>`, "", btn(bars ? "Cadastrar OAB" : "Adicionar parte", `sourceEditor('${bars ? "OAB" : "CNPJ"}')`, "primary", "plus"))}
  <div class="between">${menuBar(
      [
          ["oab", "Inscrições OAB"],

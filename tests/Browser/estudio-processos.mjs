@@ -163,6 +163,8 @@ try {
                 assert.deepEqual(problems, [], [width, height, theme, selector].join(" "));
             }
             await fit(".overview");
+            assert.equal(await page.innerText(".greeting h1"), "Processos");
+            assert.match(await page.textContent(".greeting p"), /movimentações não lidas/);
             await click(".sectionNav button:has-text('Processos')");
             await fit(".portfolio");
             await logo(".casePages .courtMark");
