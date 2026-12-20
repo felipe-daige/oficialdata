@@ -27,7 +27,7 @@ tags: [backlog]
 
 - [x] 20/12/2026 — [TRF1 em segundo grau](provedores/trf1/README.md) com conferência por tramitação no PDPJ, cobertura parcial explícita na busca de processos e no PDF da Ficha.
 
-- [x] 20/12/2026 — [TJPB de 1º grau](provedores/tjpb/README.md) aproveita a página pública carregada na aba e limita a uma tarefa por sessão. Prova real pendente.
+- [x] 20/12/2026 — [TJPB](provedores/tjpb/README.md) abriu o formulário, mas recusou o POST. A busca nacional da Ficha consulta os dois graus pelo PDPJ quando a reserva está operacional e o PJe degradado.
 
 - [x] 20/12/2026 — [Imagem do RPA](plataforma/rpa/rebuild-rpa-1.md#4-o-build) com recorte corrigido, proxy e PJe preservados para a próxima recriação autorizada.
 

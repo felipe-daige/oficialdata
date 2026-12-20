@@ -54,8 +54,15 @@ class PdpjProvider implements ConsultaProvider
             return $this->resposta('fatal', "A consulta pelo PDPJ vai até a página {$maxima} ({$maxima}00 processos).");
         }
 
+        $conferencia = null;
+        if (PdpjProcessosFonte::confereRelacaoPorGrau($tribunal, $grau)) {
+            if ($jtr !== str_replace('.', '', PdpjProcessosFonte::TRIBUNAIS[$tribunal][0])) {
+                return $this->resposta('retry', 'Código do tribunal divergente no PDPJ. Nada foi cobrado.');
+            }
+            $conferencia = new ConferenciaPorGrau(strtoupper($tribunal), $grau);
+        }
         if ($grau !== null) {
-            return $this->porGrau($tribunal, $jtr, (string) $documento, $grau, $maxima);
+            return $this->porGrau($tribunal, $jtr, (string) $documento, $grau, $maxima, $conferencia);
         }
 
         $cursor = null;
@@ -67,12 +74,17 @@ class PdpjProvider implements ConsultaProvider
             }
             $http = (int) ($r['http'] ?? 0);
             $corpo = is_array($r['corpo'] ?? null) ? $r['corpo'] : null;
-            if ($http === 404 && preg_match('/n[ãa]o foram encontrados registros/iu', (string) ($corpo['message'] ?? ''))) {
+            if ($http === 404 && is_string($corpo['message'] ?? null) && preg_match('/n[ãa]o foram encontrados registros/iu', $corpo['message'])) {
+                if ($conferencia && (! empty($corpo['content']) || ! empty($corpo['total']))) {
+                    return $this->resposta('retry', 'O PDPJ informou uma ausência incompatível com a relação.');
+                }
+
                 return $p === 1
                     ? $this->resposta('nao_encontrado', null, $this->raw([], 0, $pagina), true)
                     : $this->resposta('fatal', 'A relação terminou antes da página pedida.', [], true);
             }
-            if ($http !== 200 || ! is_array($corpo['content'] ?? null) || ! is_numeric($corpo['total'] ?? null)) {
+            if ($http !== 200 || ! is_array($corpo['content'] ?? null) || ! is_numeric($corpo['total'] ?? null)
+                || ($conferencia && ! $conferencia->estruturaValida($corpo))) {
                 return $this->resposta('retry', $http >= 500
                     // 503 do CNJ é por tribunal (20/11/2026): a sessão vale, este tribunal não respondeu.
                     ? 'O CNJ não respondeu para este tribunal agora. Nada foi cobrado; tente de novo em alguns minutos.'
@@ -92,8 +104,32 @@ class PdpjProvider implements ConsultaProvider
             return $this->resposta('retry', 'O PDPJ devolveu processos fora do tribunal pedido; a relação foi descartada. Nada foi cobrado.');
         }
 
-        $processos = array_map(fn (array $i) => $this->linha($i, (string) $documento, $sigla), $corpo['content']);
         $total = (int) $corpo['total'];
+        if ($conferencia) {
+            // Na consulta combinada, cada CNJ conserva os graus confirmados na tramitação.
+            // Uma página vazia contraditória não autoriza uma negativa.
+            if (filter_var($corpo['total'], FILTER_VALIDATE_INT) === false || $total < count($corpo['content'])
+                || ($total > 0 && $corpo['content'] === [])) {
+                return $this->resposta('retry', 'O PDPJ informou uma contagem incompatível com a relação.');
+            }
+            $processos = [];
+            foreach ($corpo['content'] as $item) {
+                $tramitacoes = $conferencia->tramitacoes($item);
+                if ($tramitacoes !== []) {
+                    $item['tramitacoes'] = $tramitacoes;
+                    $processos[$item['numeroProcesso']] = $this->linha($item, (string) $documento, $sigla);
+                }
+            }
+            if ($conferencia->parcial() && $processos === []) {
+                return $this->resposta('retry', 'O PDPJ não confirmou as tramitações do tribunal.');
+            }
+            $raw = $this->raw(array_values($processos), $total, $pagina);
+            $raw['data'][0]['relacao_parcial'] = $conferencia->parcial() || count($processos) < $total;
+
+            return $this->resposta($processos === [] ? 'nao_encontrado' : 'sucesso', null, $raw, true);
+        }
+
+        $processos = array_map(fn (array $i) => $this->linha($i, (string) $documento, $sigla), $corpo['content']);
 
         return $this->resposta($processos === [] ? 'nao_encontrado' : 'sucesso', null, $this->raw($processos, $total, $pagina), true);
     }
@@ -103,16 +139,9 @@ class PdpjProvider implements ConsultaProvider
      * `pagina_maxima` páginas) e guarda só os processos com tramitação no grau pedido, mostrando a dele.
      * Uma página sem o grau não é negativo — só a relação inteira. Sem paginação para o cliente.
      */
-    private function porGrau(string $tribunal, string $jtr, string $documento, int $grau, int $maxima): RespostaProvider
+    private function porGrau(string $tribunal, string $jtr, string $documento, int $grau, int $maxima, ?ConferenciaPorGrau $conferencia): RespostaProvider
     {
         $sigla = strtoupper($tribunal);
-        $conferencia = null;
-        if (PdpjProcessosFonte::confereRelacaoPorGrau($tribunal, $grau)) {
-            if ($jtr !== str_replace('.', '', PdpjProcessosFonte::TRIBUNAIS[$tribunal][0])) {
-                return $this->resposta('retry', 'Código do tribunal divergente no PDPJ. Nada foi cobrado.');
-            }
-            $conferencia = new ConferenciaPorGrau($sigla, $grau);
-        }
         $cursor = null;
         $processos = [];
         $parcial = false;

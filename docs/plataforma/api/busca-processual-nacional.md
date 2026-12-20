@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-09
+atualizado: 2026-12-20
 owner: Felipe
 tags: [api, processos, busca-por-documento, preco, cota, fase-b]
 ---
@@ -64,6 +64,11 @@ do lote antes de cair na dedução por fonte. A dedução por fonte continua par
 ## Desenho
 
 ### 1. Especificação
+
+Na [Paraíba](../../provedores/tjpb/fontes.md), a degradação do PJe de 1º grau já permite
+selecionar a combinada dos dois graus se o PDPJ estiver operacional, elegível e com sonda aprovada.
+Na busca por CNPJ isso evita consultar o mesmo tribunal duas vezes e mantém a cobertura
+informada no orçamento e no resultado. Para CPF a combinada já era a opção habitual.
 
 `EspecificacaoBuscaProcessualNacional extends EspecificacaoApiBase`:
 
@@ -710,6 +715,7 @@ Rodar com `./vendor/bin/pest -c phpunit-api.xml`, flag de preço único ligada p
 
 ## Log
 
+- [x] 2026-12-20 — A composição nacional confirma a cobertura do TJPB pelo PDPJ e identifica consultas parciais por tribunal e grau.
 - 2026-12-09 — Busca fora da cota DIÁRIA: na escada ela sai pelo preço (R$ 3,90), porque a unidade do dia (≈ R$ 0,16) não paga o TJBA PJe. Acordo de cota mensal segue gastando 1 unidade ([cota diária](../camada-consultas/cota-diaria.md)).
 - 2026-12-03 — TJRJ, TJCE e TJAL também passam a ter a PDPJ combinada ao lado da própria (medições nos READMEs de cada tribunal).
 - 2026-12-03 — TJMG passa a ter também a PDPJ combinada (`advocacia.pdpj_ao_lado_da_propria`): o eproc não tem o PJe não migrado. O total do tribunal não soma o que a base nacional repete ([TJMG](../../provedores/tjmg/README.md#log)).

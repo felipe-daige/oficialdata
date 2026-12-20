@@ -69,3 +69,19 @@ uma consulta entregar. Última entrega registrada: 29/11/2026.
   sessão mesmo com resposta incerta do fornecedor.
 - R$ 0,00 nesta etapa. Nenhum documento enviado, emissão ou alteração de saúde.
   Pendente uma pesquisa completa por CNPJ após atualizar o atendente.
+
+## 20/12/2026 — Controle do PJe e conferência por grau na base do CNJ
+
+- Às 19h58 de Brasília, após a atualização pontual da ponte do PR #661, o atendente
+  passou do PID 3216 para 3165172. Os seis navegadores de sessão foram preservados.
+  Em uma única pesquisa com o CNPJ da empresa, `somente_relacao`, o formulário abriu
+  e o POST retornou HTTP 403 em 16,01 s de consulta. Resultado `retry`, nenhum lançamento
+  de captcha, R$ 0,00 e nenhuma emissão. A recusa não comprova ausência de processos.
+- Às 20h01 de Brasília, consulta institucional de controle pelo transporte PDPJ,
+  JTR 815, CNPJ público do INSS. Duas páginas HTTP 200 com 100 linhas cada.
+  A conferência por grau encontrou 195 CNJs distintos no primeiro grau (100 + 95)
+  e 32 no segundo. Um mesmo processo pode tramitar nos dois graus. Amostra parcial,
+  sem inferência de total ou de negativa. Custo externo R$ 0,00.
+- A medição usou o transporte e a conferência de tramitações. A escolha da combinada
+  no orçamento, a recuperação do PJe e as respostas incompletas do CNJ foram exercitadas
+  em testes isolados, sem criar pedido na Ficha.

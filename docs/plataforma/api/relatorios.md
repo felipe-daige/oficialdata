@@ -81,7 +81,9 @@ Qualquer outra fonte fora do estado `operacional` degrada o produto, menos a res
 composição pega a primeira disponível, então a reserva parada não muda a entrega (15/12/2026). Ela
 continua em `fontes[]` com o status real. Em `documento:processos` a fonte própria `fora` também não degrada quando o PDPJ de
 reserva assume o tribunal e o grau dela (16/12/2026, TRF1 2º grau). Vale a regra da composição: com outra fonte própria de
-pé no mesmo grau a reserva não entra, e aí degrada. Os relatórios não fazem essa troca. Fonte essencial já em `degradado`
+pé no mesmo grau a reserva não entra, e aí degrada. No TJPB de primeiro grau a cobertura
+também vale durante a degradação do PJe, desde que a combinada dos dois graus esteja operacional,
+elegível e com sonda recente aprovada. Os relatórios não fazem essa troca. Fonte essencial já em `degradado`
 também degrada o produto. As dependências essenciais seguem as travas de emissão e devolução do pedido.
 A certidão cível exigida no Kit e a busca estadual do Vigia dependem da UF. Elas ficam na lista de fontes.
 Para CNPJ, a CND Federal é obrigatória no Kit e o cadastro na Receita é obrigatório na busca de bens. Para o inquilino, a composição inclui
@@ -363,8 +365,8 @@ Doze consultas de pessoa previstas para venda avulsa pela Ficha conforme a dispo
 | `debitos-federais` | `cnd_federal` (fora desde 02/12/2026: nasce indisponível) | a certidão |
 | `processos` | a busca nacional: as fontes de `EspecificacaoBuscaProcessualNacional::fontesPara` (sem estado; `uf` opcional e ignorado), R$ 4,90 fechado (`api.consultas_pessoa.preco_fixo`) rateado entre as fontes em partes iguais (o centavo que sobra vai de um em um). Inclui a Justiça do Trabalho (CEAT por região, `FonteForaDoCatalogo`) desde 15/12/2026; em `pessoas[]` toda fonte sai no tema `processos` | o PDF do lote |
 
-Em `documento:processos`, a reserva de [segundo grau do TRF1](../../provedores/trf1/README.md)
-identifica o PDPJ do CNJ em `resultado.pessoas[].fontes[].rotulo` e `resultado.pessoas[].processos[].tribunal`.
+Em `documento:processos`, as reservas de [segundo grau do TRF1](../../provedores/trf1/README.md)
+e [dos dois graus do TJPB](../../provedores/tjpb/fontes.md) identificam o PDPJ do CNJ em `resultado.pessoas[].fontes[].rotulo` e `resultado.pessoas[].processos[].tribunal`.
 O cartão exibe até 30 processos por fonte. O campo `status_texto` avisa se a consulta ficou parcial
 ou se a lista exibe menos processos que o total confirmado. O laudo com a marca da Ficha também
 registra a origem e as limitações da cobertura.
@@ -511,6 +513,7 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
 
 ## Log
 
+- [x] 20/12/2026 — A consulta da Paraíba pelo PDPJ reúne os dois graus em uma busca e mantém o preço fechado da Ficha. A saúde do produto acompanha a mesma condição de cobertura.
 - 20/12/2026 — A saúde informa `fontes_cobertas` por produto. A reserva do TRF1 na consulta nacional e a reserva de protestos dos relatórios só contam onde participam da composição.
 - 18/12/2026: novas consultas `contatos-enderecos`, `endereco-completo` e `cpf-pelo-nome`, só para conta liberada; preço de localizar pessoa passa a R$ 19,90, R$ 9,90 e R$ 24,90.
 - 18/12/2026: nova consulta avulsa `endereco-recente`, só com a Quod, com `finalidade` obrigatória no pedido.
