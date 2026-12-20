@@ -83,7 +83,7 @@ final class PolosDoCabecalho
      *
      * @return array{0: string, 1: ?string}
      */
-    private static function papelNoNome(string $nome): array
+    public static function papelNoNome(string $nome): array
     {
         if (preg_match('/^(.*\S)\s*\(([^()]+(?:\([^()]*\))?)\)$/u', trim($nome), $m) === 1) {
             $legivel = PolosProcesso::papelLegivel($m[2]);
