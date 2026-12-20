@@ -14,6 +14,7 @@ Aqui fica só o que continua verdadeiro e o que custa caro reaprender.
 
 A home (`resources/views/landing_page/paginas/inicio.blade.php`) usa o exemplo fictício de Maria A. Souza para explicar como seguir um vínculo do CPF ao CNPJ.
 
+- [x] 20/12/2026 — O menu Plataforma abre a ficha, os assuntos, os produtos processuais e a vitrine de imóveis. Para quem usa os quatro perfis de `PaginasPublico`. `NavegacaoPublica` define os destinos para os dois tamanhos de tela e o rodapé. A documentação da API usa o mesmo cabeçalho com links técnicos e entrada própria.
 - [x] 20/12/2026 — Em “O que você descobre”, o botão de grade e lupa abre o catálogo em “Todas”. Os botões brancos de cada assunto mantêm o filtro específico. O convite final combina a pasta da OficialData com cadastro e contato.
 - [x] 20/12/2026 — Depois do convite inicial, a faixa de fontes oficiais apresenta os órgãos antes da ficha interativa de Maria. Seguem “Como funciona”, “O que você descobre”, públicos, produtos processuais, API, planos, dúvidas e convite para investigar.
 - [x] 20/12/2026 — “Quem você quer investigar?” abre a home. “Iniciar investigação” leva ao cadastro gratuito e preserva o perfil nas páginas por público. O visitante também pode consultar um CNPJ sem cadastro, falar com um especialista ou abrir a ficha com PDF.
@@ -102,6 +103,7 @@ usuário 1.
 
 ## Log
 
+- 20/12/2026 — Cabeçalho público com menus ilustrados e rodapé por grupos, recolhíveis no celular. Os links permanecem disponíveis sem JavaScript no rodapé.
 - 20/12/2026 — Seção de Processos na home com cinco opções, navegação por teclado e exemplos nos dois temas.
 - 20/12/2026 — Versão B de “Como funciona”, desenho vetorial com três balões, faixa de verificações sem ocorrência e correção da sobreposição azul ao alternar entre produtos processuais.
 - 20/12/2026 — Marca oficial nos exemplos, seis resultados por assunto e ficha de Maria mais compacta com nova maquete e fontes por campo.
