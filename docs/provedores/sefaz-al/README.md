@@ -28,6 +28,9 @@ tags: [provedor, sefaz-al, cnd-estadual, robo-proprio]
 - O portal devolve a certidão **vigente** enquanto vale: o CNPJ da casa recebeu o mesmo PDF de 03/11.
 - Provas pelo `RpaClient` em 09/12: CNPJ da casa (56AC-A0C2-B761-49C4, vigente) e CPF do dono
   (A0FD-F261-94FD-465C, válida até 07/02/2027), conferidas pelo provider. Ledger em [smokes](smokes.md).
+- [x] 21/12/2026 · Na [prova única da revisão 66c4caff](smokes.md#21122026--prova-única-no-cjf),
+  as três grades de rodas com exemplo chegaram à classificação. As duas sessões terminaram
+  sem solução. Não houve POST emissor, certidão ou cobrança ao cliente.
 
 ## Recusas sem tarefa paga
 

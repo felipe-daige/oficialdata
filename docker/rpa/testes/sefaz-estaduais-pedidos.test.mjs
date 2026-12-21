@@ -105,6 +105,21 @@ test('rota PB preparada usa reserva antes da fila e recusa replay sem segunda em
   assert.equal(atos, 1);
 });
 
+test('DF só libera o UUID com a falha da própria UF e a contagem zero explícita', async t => {
+  const f = await fixture(t);
+  const zero = { estado: 'FALHA', codigo: 'DF_NADA_ENVIADO', posts: 0, recuperavel: true };
+  for (const [uf, r] of [
+    ['DF', { ...zero, posts: 1 }], ['DF', { ...zero, posts: '0' }], ['DF', { ...zero, posts: undefined }],
+    ['DF', { ...zero, estado: 'SUCESSO' }], ['DF', { ...zero, codigo: 'AM_NADA_ENVIADO' }],
+    ['AM', zero], ['SP', zero],
+  ]) {
+    const p = pedido();
+    await f.registrar(uf, p, async () => r);
+    const repetido = await f.registrar(uf, p, () => assert.fail('reserva deveria permanecer'));
+    assert.equal(repetido.codigo, 'PEDIDO_JA_RECEBIDO_CONFERIR_RESULTADO');
+  }
+});
+
 test('DF isolado serializa lote local, mantém alvo por pedido e bloqueia duplicatas/conflitos', async t => {
   const f = await fixture(t);let ativos = 0, pico = 0, atos = 0, corrente = Promise.resolve();
   const s = criarServidorEstadual({ token: 'token-interno-teste', registrar: f.registrar, ufs: ['DF'],

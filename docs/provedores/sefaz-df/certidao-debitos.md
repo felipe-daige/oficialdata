@@ -59,20 +59,38 @@ URL explícita `rpa.sefaz_df.base_url`, vazia por padrão; vazio não cai no nó
 `FonteNaoIdempotente`. O gate `cnd_estadual_direta_df` foi aberto
 em 08/12/2026 para web e API. O caminho próprio exige a URL do atendente.
 
-Pedido UUIDv4/v5 reservado em arquivo antes de entrar na fila serial DF. Replay e conflito
-não executam; reserva não expira automaticamente, inclusive em falha/queda. Browser e
-contexto descartáveis por operação, sem tocar perfis humanos SP/PE. Lote local de12 pedidos
-alternando os dois alvos autorizados validou pico1 e isolamento; não mede capacidade da
-origem ou concorrência agregada com os outros serviços do nó CJF.
+O atendente reserva o UUIDv4/v5 em arquivo antes da fila serial do DF. Enquanto a reserva
+existe, bloqueia repetições e conflitos. A reserva não expira. O navegador e o contexto
+são descartáveis por operação, sem tocar nos perfis humanos SP/PE. O lote local de 12
+pedidos alternando os dois alvos autorizados confirmou uma execução por vez. A capacidade
+da origem e a concorrência agregada com os demais serviços do CJF seguem sem medição.
 
 ### Diagnóstico de falhas
 
-O robô grava `post-iniciado.json` antes de liberar o POST pelo CDP. Diretório vazio com
-`CONFERIR_RESULTADO` indica falha sem marcador. A reserva continua impedindo novo envio.
+O robô conta o POST emissor e grava `post-iniciado.json` antes de liberar o envio pelo CDP.
+Uma falha na verificação nativa pode ocorrer sem chegar a esse ponto. A partir da mudança
+testada em 21/12, o robô bloqueia chamadas tardias, aguarda as já iniciadas e encerra a
+sessão antes de decidir se a reserva pode ser liberada.
+
+- Com zero POSTs confirmados, remove apenas a pasta vazia da tentativa e sincroniza o
+  diretório pai. O retorno `FALHA` com `DF_NADA_ENVIADO` e `posts` igual ao inteiro
+  zero libera o UUID. O Laravel devolve `retry`, sem cobrança e com
+  `semRetentativa=false`. Outra solicitação pode usar o mesmo UUID. A fonte continua
+  `FonteNaoIdempotente`, sem repetição automática pelo job.
+- Após o primeiro POST ou em caso de dúvida sobre o envio, encerramento ou limpeza,
+  a reserva permanece. Uma falha sem essa confirmação ou uma entrega inválida recebe
+  `semRetentativa=true`. Nenhuma reserva anterior é removida retroativamente.
+
 O journal recebe `SEFAZ_DF_FALHA` com `etapa`, `codigo`, `posts` e `relatorios`. As contagens
 são da guarda e não atestam entrega pela origem. `pagina_interrompida` aparece apenas se
-o Puppeteer sinalizar queda da própria página. A falha interna pode ser mais específica do
-que a resposta pública. Nunca registrar URL, documento, cookies, token ou texto da exceção.
+o Puppeteer sinalizar queda da própria página. O journal mantém a causa original mesmo
+quando o atendente responde `DF_NADA_ENVIADO`.
+
+Para `ORIGEM_DF_RECUSOU_PEDIDO` (HTTP ≥ 400 no POST), o journal inclui `http` e
+`trecho`. O CDP lê a resposta já recebida. Só uma expressão de erro reconhecida, de até
+100 caracteres, pode entrar no log. Corpo desconhecido, excessivo ou indisponível resulta
+em `trecho` nulo. Os dois campos são internos. Nunca registrar URL, documento, nome,
+cookies, token, texto de exceção ou corpo bruto.
 
 ## Equivalência e limites
 

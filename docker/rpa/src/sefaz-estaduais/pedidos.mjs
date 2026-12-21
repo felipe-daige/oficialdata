@@ -26,9 +26,10 @@ export function criarRegistroPedidos(diretorio, { cpfPe = false } = {}) {
         return falha('PEDIDO_JA_RECEBIDO_CONFERIR_RESULTADO');
       } catch { return falha('REGISTRO_PEDIDO_A_CONFERIR'); }
     }
-    // A reserva só é liberada quando o AM confirma zero POSTs e já removeu seu checkpoint.
+    // AM e DF só confirmam zero envios após encerrar a sessão e liberar o próprio diretório.
     const resultado = await executar();
-    if (uf === 'AM' && resultado?.estado === 'FALHA' && resultado.codigo === 'AM_NADA_ENVIADO' && resultado.posts === 0) {
+    if (['AM', 'DF'].includes(uf) && resultado?.estado === 'FALHA'
+      && resultado.codigo === uf + '_NADA_ENVIADO' && resultado.posts === 0) {
       await unlink(arquivo);
       return resultado;
     }

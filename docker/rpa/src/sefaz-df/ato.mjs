@@ -1,5 +1,6 @@
 /** DF público: um POST emissor e um relatório nativos, sem solver ou retry. */
 import { createHash } from 'node:crypto';
+import { trechoRecusaDf } from './recusa.mjs';
 
 export const ENTRADA_DF = 'https://ww1.receita.fazenda.df.gov.br/cidadao/certidoes/Certidao';
 export const EMISSAO_DF = 'https://ww1.receita.fazenda.df.gov.br/WPI/psv/api/emissao/certidaoCloudflare/debito';
@@ -67,10 +68,16 @@ export async function prepararDf(page, documento, diagnostico = {}) {
 export async function vigiarDf(page, plano, { marcarInicio, timeout = 45000, diagnostico = {} } = {}) {
   if (typeof marcarInicio !== 'function') throw Error('MARCADOR_DF_OBRIGATORIO');
   const cdp = await page.target().createCDPSession();
-  let posts = 0, relatorios = 0, resolver, timer;
+  let posts = 0, relatorios = 0, resolver, timer, encerrando = false;
+  const pendentes = new Set();
   const promessa = new Promise(r => { resolver = r; });
-  const falha = codigo => resolver({ estado: 'FALHA', codigo, posts, relatorios, recuperavel: false });
-  cdp.on('Fetch.requestPaused', async e => {
+  const falha = codigo => {
+    encerrando = true;
+    resolver({ estado: 'FALHA', codigo, posts, relatorios, recuperavel: false });
+  };
+  const abortar = requestId => cdp.send('Fetch.failRequest', { requestId, errorReason: 'Aborted' }).catch(() => {});
+  const processar = async e => {
+    if (encerrando) return abortar(e.requestId);
     let bloqueada = false;
     try {
       const u = new URL(e.request.url), emissao = u.origin + u.pathname === EMISSAO_DF;
@@ -81,7 +88,8 @@ export async function vigiarDf(page, plano, { marcarInicio, timeout = 45000, dia
           if (e.request.method !== 'POST' || posts >= 1) throw Error('POST_DF_ADICIONAL');
           conferirPedidoDf(e.request.postData ?? '', plano);
           diagnostico.etapa = 'MARCADOR';
-          posts++;await marcarInicio({ ...plano, iniciado_em: new Date().toISOString() });
+          posts++;
+          await marcarInicio({ ...plano, iniciado_em: new Date().toISOString() });
           diagnostico.etapa = 'EMISSAO';
         } else if (relatorio) {
           diagnostico.etapa = 'RELATORIO';
@@ -106,14 +114,31 @@ export async function vigiarDf(page, plano, { marcarInicio, timeout = 45000, dia
           throw Error('PDF_DF_NAO_CONFERIDO');
         resolver({ estado: 'SUCESSO', bytes, sha256: createHash('sha256').update(bytes).digest('hex'),
           origem_http: e.responseStatusCode, posts, relatorios });
-      } else if (emissao && e.responseStatusCode >= 400) falha('ORIGEM_DF_RECUSOU_PEDIDO');
+      } else if (emissao && e.responseStatusCode >= 400) {
+        diagnostico.etapa = 'EMISSAO';
+        diagnostico.codigo = 'ORIGEM_DF_RECUSOU_PEDIDO';
+        if (Number.isInteger(e.responseStatusCode) && e.responseStatusCode <= 599) diagnostico.http = e.responseStatusCode;
+        // A recusa já é definitiva. O diagnóstico não pode mudar o desfecho do POST.
+        falha(diagnostico.codigo);
+        try {
+          const resposta = await cdp.send('Fetch.getResponseBody', { requestId: e.requestId }, { timeout: 3000 });
+          diagnostico.trecho = trechoRecusaDf(resposta);
+        } catch { diagnostico.trecho = null; }
+      }
     } catch (erro) {
       diagnostico.codigo ??= codigoErroDf(erro);
-      if (e.responseStatusCode === undefined && !bloqueada) {
-        bloqueada = true;await cdp.send('Fetch.failRequest', { requestId: e.requestId, errorReason: 'Aborted' }).catch(() => {});
-      }
       falha('ATO_DF_NAO_CONFERIDO_SEM_REPETICAO');
-    } finally { if (!bloqueada) await cdp.send('Fetch.continueRequest', { requestId: e.requestId }).catch(() => {}); }
+    } finally {
+      if (!bloqueada) {
+        if (encerrando && e.responseStatusCode === undefined) await abortar(e.requestId);
+        else await cdp.send('Fetch.continueRequest', { requestId: e.requestId }).catch(() => {});
+      }
+    }
+  };
+  cdp.on('Fetch.requestPaused', async e => {
+    const tarefa = processar(e);
+    pendentes.add(tarefa);
+    try { await tarefa; } finally { pendentes.delete(tarefa); }
   });
   await cdp.send('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Request' },
     { urlPattern: 'https://ww1.receita.fazenda.df.gov.br/*/api/Report/token/CertidaoDoUsuario_PF_PJ/pdf*', requestStage: 'Response' },
@@ -122,7 +147,13 @@ export async function vigiarDf(page, plano, { marcarInicio, timeout = 45000, dia
     if (!timer) { timer = setTimeout(() => falha('RESULTADO_DF_INDETERMINADO_SEM_REPETICAO'), timeout);timer.unref?.(); }
     return promessa;
   }, estado: () => ({ posts, relatorios }),
-    async fechar() { clearTimeout(timer);await cdp.send('Fetch.disable').catch(() => {});await cdp.detach().catch(() => {}); } };
+    async fechar() {
+      clearTimeout(timer);
+      // Manter a interceptação até o fim da aba impede que um callback tardio envie o POST.
+      encerrando = true;
+      await Promise.allSettled([...pendentes]);
+      if (!page.isClosed?.()) await page.close();
+    } };
 }
 
 export async function capturarDf(page, documento, { confirmo = false, marcarInicio, preparar = prepararDf, vigiar = vigiarDf, diagnostico = {} } = {}) {
@@ -139,7 +170,8 @@ export async function capturarDf(page, documento, { confirmo = false, marcarInic
     });
     return await guarda.esperar();
   } finally {
+    // Uma falha de fechamento impede liberar a reserva, mas preserva um resultado já capturado.
+    try { await guarda.fechar(); } catch { diagnostico.encerramentoIncerto = true; }
     Object.assign(diagnostico, guarda.estado());
-    await guarda.fechar();
   }
 }
