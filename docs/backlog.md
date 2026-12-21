@@ -34,7 +34,7 @@ tags: [backlog]
 
 - [x] 21/12/2026 | [Adicionar Alvo](produtos/investigacao/README.md#adicionar-alvo) identifica CPF e celular pela pontuação, mantém CPFs ambíguos no lote com aviso e permite desfazer por 15 minutos.
 
-- [x] 21/12/2026 | [Adicionar Alvo no Estúdio](produtos/investigacao/README.md#adicionar-alvo) com oito tipos na gaveta, cadastro por documento, sócios, CNJ com preço, consultas com motivo e desfazer.
+- [x] 21/12/2026 | [Adicionar Alvo no Estúdio](produtos/investigacao/README.md#adicionar-alvo) com oito tipos na gaveta, cadastro avulso e por lista conferida, sócios, CNJ com preço, consultas com motivo e desfazer.
 
 - [x] 21/12/2026 | [Estúdio](produtos/investigacao/README.md#piloto-administrativo) com ícones por função nos dois temas e ficha com contatos por campo, fontes, datas e pistas de compartilhamento.
 

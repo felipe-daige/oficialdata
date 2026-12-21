@@ -311,3 +311,24 @@ dialog.gaveta[data-tamanho="menor"]:has(.alvoTela) {
   .alvoTela .alvoAvatar { width: 40px; height: 40px; }
   .alvoSocio, .alvoSalvo { flex-wrap: wrap; }
 }
+
+/* Colar Vários */
+.alvoTela h3 label[for="alvoTexto"] { font-size: inherit; font-weight: inherit; }
+.alvoTela #alvoTexto { min-height: 156px; line-height: 1.6; padding: 10px 12px; margin: 0; resize: vertical; }
+.alvoTela #alvoContagem:empty { display: none; }
+.alvoResumo { background: var(--bg); border-radius: 14px; overflow: hidden; flex: none; }
+.alvoResumo details + details { border-top: 1px solid var(--edge); }
+.alvoResumo summary { cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
+.alvoResumo summary::-webkit-details-marker { display: none; }
+.alvoResumo summary:hover { background: var(--pale); border-radius: 12px; }
+.alvoResumo summary strong { display: block; font-size: 18px; }
+.alvoResumo summary .alvoLink { margin-left: auto; }
+.alvoResumo details[open] summary .alvoLink:not(:empty) { font-size: 0; }
+.alvoResumo details[open] summary .alvoLink:not(:empty)::after { content: "Ocultar"; font-size: 14px; }
+.alvoResumo [data-grupo=novos] .alvoIcone { color: var(--ok); background: var(--okbg); }
+.alvoResumo [data-grupo=invalidos] .alvoIcone { color: var(--r); background: var(--rbg); }
+.alvoResumo [data-grupo=sem_cadastro] .alvoIcone { color: var(--icone); background: var(--icone-fundo); }
+.alvoResumo ul { max-height: 175px; overflow: auto; list-style: none; margin: 0; padding: 0 12px 6px; }
+.alvoResumo li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 6px; border-top: 1px solid var(--edge); }
+.alvoResumo li .alvoTag { display: flex; margin-top: 4px; }
+.alvoResumo li p { color: var(--r); margin-top: 3px; font-size: 13px; }

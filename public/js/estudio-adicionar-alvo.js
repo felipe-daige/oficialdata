@@ -1,4 +1,5 @@
 import { reconhecer } from "./estudio-alvo.js";
+import { colarVarios } from "./estudio-adicionar-lote.js";
 import { ilustracoes } from "./estudio-alvo-ilustracoes.js";
 import {
   abrirFicha, aviso, base, casoAtual, encontrar, esc, formatar, icone, iniciais,
@@ -349,7 +350,15 @@ function abrir({ valor = "", tipo, caso = casoAtual(), achado, nome: sugestao = 
     }
     timer = setTimeout(conferir, estado.direto || manual ? 0 : 220);
   }
+  const varios = texto => colarVarios(estado, () => abrir({ caso: estado.caso }), texto);
+  entrada.onpaste = e => {
+    const texto = e.clipboardData?.getData("text/plain").trim();
+    if (!texto || !/[\r\n;,\t]/.test(texto)) return;
+    e.preventDefault();
+    varios(texto);
+  };
   corpo.onclick = e => {
+    if (e.target.closest("[data-varios]")) return varios();
     const botao = e.target.closest("[data-tipo]");
     if (!botao) return;
     escolhido = botao.dataset.tipo;

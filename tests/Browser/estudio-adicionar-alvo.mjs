@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
 import { componentes, conferirCor } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
+import { reconhecerLista } from "../../public/js/estudio-alvo.js";
 
 const dados = amostras();
 const base = "/app/investigacao/estudio";
@@ -22,7 +23,7 @@ async function cenario(width, tema) {
   const page = await browser.newPage({
     viewport: { width, height }, hasTouch: width === 390, reducedMotion: "reduce", serviceWorkers: "block",
   });
-  page.setDefaultTimeout(8000);
+  page.setDefaultTimeout(18000);
   page.on("pageerror", e => erros.push(e.message));
   const chamadas = [];
   const posts = rota => chamadas.filter(c => c.path === rota && c.method === "POST");
@@ -65,7 +66,18 @@ async function cenario(width, tema) {
       }, 201);
     }
     if (path === base + "/alvos/" + marina.id && req.method() === "DELETE") return route.fulfill({ status: 204 });
-    if (path === base + "/alvos/lote") return json({ novos: [{ id: 79 }], existentes: [], invalidos: [], sem_cadastro: [] });
+    if (path.startsWith(base + "/alvos/lote")) {
+      const salvo = path === base + "/alvos/lote";
+      if (body.texto === "00000000000191") return json({ novos: [{ id: 79 }], existentes: [], invalidos: [], sem_cadastro: [] });
+      const itens = reconhecerLista(body.texto, { lote: true });
+      const existentes = itens.filter(x => x.valor === cpf).map(x => ({ ...x, id: marina.id }));
+      const novos = itens.filter(x => ["cpf", "cnpj"].includes(x.tipo) && x.valor !== cpf);
+      return json({
+        novos: salvo ? novos.map((x, i) => ({ ...x, id: i + 10, criada: true })) : novos, existentes,
+        invalidos: itens.filter(x => x.erro).map(x => ({ ...x, motivo: x.erro })),
+        sem_cadastro: itens.filter(x => x.tipo && !["cpf", "cnpj"].includes(x.tipo)),
+      });
+    }
     if (path === base + "/caso/48/pessoas") return json({ id: marina.id });
     if (path === pasta) {
       if (mudou) {
@@ -261,6 +273,64 @@ async function cenario(width, tema) {
     await foto("01-" + chave + "-motivo");
     await fechar();
   }
+
+  const lote = base + "/alvos/lote", previa = lote + "/conferir";
+  const gravados = posts(lote).length;
+  const lista = [marina.documento, "21900000172", "529.982.247-26", "RIO2A18", cnpj].join("\n");
+  await abrir();
+  await g.locator("[data-varios]").click();
+  const texto = g.locator("#alvoTexto");
+  await texto.fill(lista);
+  await foto("05-colar");
+  assert.equal(posts(previa).length, 0);
+  await botao("Conferir 5 Linhas").click();
+  await botao("Adicionar 2").waitFor();
+  assert.equal(posts(lote).length, gravados);
+  assert.equal(posts(previa).at(-1).body.texto, lista);
+  assert.match(await g.innerText(), /Também Vale Como Celular/);
+  assert.match(await g.innerText(), /dois últimos números/);
+  assert.deepEqual(await g.locator(".alvoResumo summary strong").allTextContents(), ["2", "1", "1", "1"]);
+  await foto("05-conferir");
+  await g.locator('[data-grupo="novos"] summary').click();
+  await g.locator('[data-grupo="sem_cadastro"] summary').click();
+  await foto("05-detalhes");
+  await botao("Corrigir Lista").click();
+  assert.equal(await texto.inputValue(), lista);
+  const repetir = (n, separador) => texto.evaluate((el, { n, separador, cpf }) => {
+    el.value = Array(n).fill(cpf).join(separador);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  }, { n, separador, cpf });
+  await repetir(501, "\n");
+  assert.ok(await principal.isDisabled());
+  assert.match(await g.innerText(), /Divida a lista/);
+  await foto("05-limite");
+  await repetir(501, ";");
+  assert.ok(await principal.isDisabled());
+  await repetir(500, "\n");
+  assert.ok(await principal.isEnabled());
+  assert.equal(posts(previa).length, 1);
+  const arquivo = g.locator("#alvoArquivo");
+  const csv = '\uFEFFNome;CPF/CNPJ;Observação\r\n"Nome, Composto";"21900000172";"Uma; nota"\r\nPessoa;' + cpf + ';""';
+  await arquivo.setInputFiles({ name: "carteira.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+  await botao("Conferir 2 Linhas").waitFor();
+  assert.equal(await texto.inputValue(), "21900000172\n" + cpf);
+  await foto("05-csv");
+  await arquivo.setInputFiles({ name: "alvos.txt", mimeType: "text/plain", buffer: Buffer.from(lista) });
+  await botao("Conferir 5 Linhas").click();
+  await botao("Adicionar 2").click();
+  await botao("Concluir").waitFor();
+  assert.equal(posts(lote).length, gravados + 1);
+  assert.deepEqual(posts(lote).at(-1).body, { texto: lista, caso_id: caso.id });
+  await foto("05-concluido");
+  await botao("Concluir").click();
+  await abrir();
+  await campo.evaluate((el, texto) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/plain", texto);
+    el.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData }));
+  }, lista);
+  assert.equal(await texto.inputValue(), lista);
+  await fechar();
   assert.deepEqual(erros, []);
   await page.close();
   console.log("Adicionar Alvo", width, tema, "OK");

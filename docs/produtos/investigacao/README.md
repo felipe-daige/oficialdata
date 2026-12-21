@@ -215,6 +215,9 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - [x] 21/12/2026 | Reconhecedor e cinco rotas do piloto.
 - [x] 21/12/2026 | Distinguir CPF e celular pela pontuação e manter os CPFs ambíguos no lote com aviso.
 - [x] 21/12/2026 | Gaveta para os oito tipos, cadastro, vínculo opcional e objetivos após a inclusão de uma ficha.
+- [x] 21/12/2026 | Colar Vários com texto, CSV ou TXT e conferência antes de gravar.
+
+**Colar Vários de Uma Vez** aceita texto, inclusive ao colar várias linhas no campo único. O navegador lê o arquivo localmente. Em CSV, identifica a coluna de CPF ou CNPJ por cabeçalho ou conteúdo. O campo mostra os valores antes da conferência. A prévia do servidor agrupa novos, existentes, problemas com motivo e itens sem cadastro. O número que também vale como celular entra como CPF com aviso. **Corrigir Lista** retorna à entrada e seleciona o primeiro erro. Só a confirmação grava os documentos e pode ligar fichas existentes ao caso escolhido.
 
 A gaveta de `estudio-adicionar-alvo.js` usa o reconhecedor local e confere fichas pelo seletor de Pessoas. Só o clique cadastra. Em empresa nova, a tela lê a razão social na ficha após o cadastro. **Trazer os Sócios** envia ao lote apenas os CNPJs completos da resposta. Os CPFs parciais ficam na lista. **Desfazer** só aparece na confirmação aberta e até o vencimento da assinatura.
 
@@ -359,6 +362,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 21/12/2026 | [Colar Vários](#adicionar-alvo) na gaveta com até 500 entradas antes de retirar repetições e revisão dos quatro grupos.
 
 - 21/12/2026 | [Adicionar Alvo](#adicionar-alvo) ganhou a gaveta com oito tipos. O navegador simula o cadastro, o preço do CNJ, os atalhos com motivo e o desfazer.
 
