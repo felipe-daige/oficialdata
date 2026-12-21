@@ -24,7 +24,6 @@ final class CertidaoDfDocumento
             || ! preg_match('/CERTIDAO\s+N[^:]*:\s*(\d{10,30})/i', $t, $codigo)
             || ! $identificado || Documento::normalizar($alvo[1]) !== $documento
             || ! str_contains($t, 'tributos de competencia do Distrito Federal, inclusive os relativos a Divida Ativa')
-            || ! str_contains($t, 'CNPJ nao cadastrado no Distrito Federal')
             || ! str_contains($t, 'Fica ressalvado o direito de a Fazenda Publica do Distrito Federal cobrar')
             || ! preg_match('/emitida via internet em (\d{2}\/\d{2}\/\d{4}) as (\d{2}:\d{2}:\d{2})/i', $t, $data)
             || ! preg_match('/Valida ate (\d{1,2}) de ([a-z]+) de (\d{4})/i', $t, $validade)) {
@@ -45,11 +44,16 @@ final class CertidaoDfDocumento
             return null;
         }
 
+        // Endereço e cidade também podem dizer "NAO CADASTRADO" mesmo sem a ressalva do CNPJ.
+        $semInscricaoAtiva = str_contains($t, 'CNPJ nao cadastrado no Distrito Federal');
+
         return ['documento' => $documento, 'situacao' => 'NEGATIVA', 'situacao_origem' => 'NEGATIVA',
             'certidao_codigo' => $codigo[1], 'data_emissao' => $emissao->toDateString(), 'data_validade' => $fim,
-            'validade_calculada' => false, 'sem_inscricao_ativa' => true,
+            'validade_calculada' => false, 'sem_inscricao_ativa' => $semInscricaoAtiva,
             'identidade_pdf_conferida' => true, 'escopo' => 'tributos_distritais_inclusive_divida_ativa_finalidade_junto_gdf',
-            'observacao_origem' => 'Finalidade: Junto ao GDF. CNPJ não cadastrado no Distrito Federal. Abrange tributos distritais inclusive dívida ativa, com ressalva de cobrança futura. Datas e número extraídos do PDF original.',
+            'observacao_origem' => 'Finalidade: Junto ao GDF. '
+                .($semInscricaoAtiva ? 'CNPJ não cadastrado no Distrito Federal. ' : '')
+                .'Abrange tributos distritais inclusive dívida ativa, com ressalva de cobrança futura. Datas e número extraídos do PDF original.',
         ];
     }
 }

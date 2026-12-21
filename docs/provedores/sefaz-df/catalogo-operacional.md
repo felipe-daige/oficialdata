@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-03
+atualizado: 2026-12-21
 owner: OficialData
 tags: [provedor, sefaz-df, cnd-estadual, descoberta]
 ---
@@ -11,12 +11,9 @@ tags: [provedor, sefaz-df, cnd-estadual, descoberta]
 
 | Chave vendida | Origem | Executor vigente | Caminho próprio |
 |---|---|---|---|
-| `cnd_estadual`, `uf=DF` | Secretaria de Economia do Distrito Federal | `infosimples`, `sefaz/df/certidao-debitos`, conformeconfiguração | `sefaz_df_certidao` via DF3020 no nó CJF; negativa própria/API privada comprovadas, gate fechado |
+| `cnd_estadual`, `uf=DF` | Secretaria de Economia do Distrito Federal | `sefaz_df_certidao` com gate e URL do atendente | DF3020 no nó CJF, aberto em 08/12/2026 para CNPJ. Negativa com ou sem ressalva cadastral |
 
-Instituição,executor e chave comercial são distintos. Sondagem não prova venda,saúde ou
-homologação. Sem alteração de fonte/card/preço/plano/cota;abertura das novasUFs conjunta.
-
-
-Contrato: [certidão de débitos](certidao-debitos.md). `CaminhoDiretoResolver` seleciona
-execução própria somente conforme gate/UF/alvo; API em manutenção não volta à revenda.
-Status de processo ou `pronta()` não comprovam cobertura integral/disponibilidade.
+O `CaminhoDiretoResolver` seleciona a execução conforme a UF, o alvo e a configuração.
+Na web, a fonte de revenda da InfoSimples mantém o slug `sefaz/df/certidao-debitos`.
+A API do DF usa exclusivamente o caminho próprio.
+Ver [contrato da certidão de débitos](certidao-debitos.md) e [provas](smokes.md) para os limites de cobertura.

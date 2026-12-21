@@ -161,14 +161,25 @@ class SefazRsCsfProvider implements ConsultaProvider
         return [
             'tipo_consulta' => $tipo,
             'documento' => $documento,
-            'situacao' => $this->casar('/seguinte\s+situa..o:\s*(CERTID.O\s+[A-Z ]+?)\s+Observa/u', $texto),
+            // A observação pode vir no topo. O rodapé também cita certidão negativa.
+            'situacao' => $this->casar('/seguinte\s+situa..o:\s*(CERTID.O\s+(?:POSITIVA COM EFEITOS? DE NEGATIVA|NEGATIVA|POSITIVA))\b/u', $texto),
             'certidao_codigo' => $this->casar('/Certid.o\s+n.:\s*(\d+)/u', $texto),
             'autenticacao' => $this->casar('/Autentica..o:\s*(\d+)/u', $texto),
-            'data_validade' => $this->casar('/v.lida\s+at.\s+(\d{2}\/\d{2}\/\d{4})/u', $texto),
+            'data_validade' => $this->validade($texto),
             'data_emissao' => $this->emissao($texto),
             'certidao_pdf_base64' => base64_encode($pdf),
             'certidao_pdf_sha256' => hash('sha256', $pdf),
         ];
+    }
+
+    private function validade(string $texto): string
+    {
+        if (! preg_match('~v.lida\s+at.\s+(\d{1,2})/(\d{1,2})/(\d{4})\b~u', $texto, $m)
+            || ! checkdate((int) $m[2], (int) $m[1], (int) $m[3])) {
+            return '';
+        }
+
+        return sprintf('%02d/%02d/%s', $m[1], $m[2], $m[3]);
     }
 
     /** "aos 19 dias do mês de OUTUBRO do ano de 2026" → 19/10/2026. */

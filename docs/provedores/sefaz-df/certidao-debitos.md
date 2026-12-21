@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-03
+atualizado: 2026-12-21
 owner: OficialData
 tags: [provedor, sefaz-df, contrato, cnd-estadual]
 ---
@@ -46,16 +46,18 @@ por extenso convertida para ISO, sem somar prazo presumido. O extrator nativo in
 alguns valores antes dos rótulos; o conferidor aceita somente a sequência medida dessas
 colunas, além do texto com layout. Outro órgão/alvo/finalidade/escopo/data é recusado.
 
-Positiva, CPEN/restrição, contribuinte cadastrado e demais identificadores continuam
-pendentes. Mensagem ou PDF desconhecido não vira veredito nem débito do alvo.
+A frase “CNPJ não cadastrado no Distrito Federal” é opcional. Apenas sua presença define
+`sem_inscricao_ativa=true` e inclui o aviso na mensagem. “NAO CADASTRADO” em endereço ou
+cidade não determina a inscrição. O asterisco depois da validade não altera a data.
+Positiva, CPEN, restrição e demais identificadores continuam fora deste contrato.
 
 ## Integração, fila e recuperação
 
 `SefazDfCertidaoProvider` → `RpaClient::sefazDfCertidao` → atendente DF3020 no nó CJF.
 URL explícita `rpa.sefaz_df.base_url`, vazia por padrão; vazio não cai no nó genérico.
 `CndEstadualDiretaDfFonte` conserva `cnd_estadual`, fica fora do FonteRegistry e implementa
-`FonteNaoIdempotente`. Token de gate `cnd_estadual_direta_df` fechado; API pública permanece
-em manutenção/admin. Resolver/API/provider estão cabeados, sem fallback pago.
+`FonteNaoIdempotente`. O gate `cnd_estadual_direta_df` foi aberto
+em 08/12/2026 para web e API. O caminho próprio exige a URL do atendente.
 
 Pedido UUIDv4/v5 reservado em arquivo antes de entrar na fila serial DF. Replay e conflito
 não executam; reserva não expira automaticamente, inclusive em falha/queda. Browser e
@@ -72,7 +74,7 @@ encontrado original oficial revendido nesses registros. Correspondência do port
 é medida, comparação documental de uma entrega histórica ainda pendente. Não inferir
 regularidade geral, finalidade de licitação ou cobertura de outros tipos pelo slug.
 
-## Implantação em manutenção
+## Histórico da implantação em manutenção em 03/11/2026
 
 Serviço `oficialdata-sefaz-df.service`, porta3020 no `oficialdata-rpa-cjf-1`, release
 `/estado/sefaz-df/releases/b61ed1786bb4de45`, manifesto

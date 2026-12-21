@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-08
+atualizado: 2026-12-21
 owner: OficialData
 tags: [provedor, sefaz-df, cnd-estadual, descoberta]
 ---
@@ -9,10 +9,12 @@ tags: [provedor, sefaz-df, cnd-estadual, descoberta]
 
 > **08/12/2026: gate ABERTO por ordem do Felipe** (tela e `cnd-estadual-df`), com a InfoSimples
 > sem saldo desde 02/12. A trava dos dois CNPJs do piloto saiu das três camadas (fonte, provider e
-> robô); qualquer CNPJ numérico segue para o atendente `rpa-cjf:3020`. O parser só aceita negativa do
-> PRÓPRIO alvo: positiva, contribuinte cadastrado na UF ou formulário novo viram `retry`, sem
-> veredito e com estorno. Os outros desfechos e a capacidade sustentada seguem sem medição.
-> Implantação depois do merge: release nova, restart só da unit da UF, `.env` e `config:cache`.
+> robô). Qualquer CNPJ numérico segue para o atendente `rpa-cjf:3020`. O leitor exige negativa
+> do próprio alvo, com ou sem a ressalva de CNPJ não cadastrado. Positiva ou documento
+> que não confere geram `retry`, sem veredito e com estorno. Volume sustentado segue sem medição.
+
+- [x] 21/12/2026 · O aviso de CNPJ não cadastrado acompanha apenas a negativa que traz essa
+  ressalva. [Contrato](certidao-debitos.md) e [conferência local](smokes.md).
 
 [Origens](../origens.md) · [Frente estadual](../sefaz-estaduais/caminho-proprio.md)
 
