@@ -23,6 +23,9 @@ tags: [provedor, sefaz-df, cnd-estadual, descoberta]
   de nova tentativa com zero envios confirmados e de recusa HTTP após o POST.
   [Contrato](certidao-debitos.md#diagnóstico-de-falhas) ativo no CJF em `58380bf6-e692b997f086`.
   [Partida do PR #686](smokes.md#21122026--publicação-do-pr-686-no-cjf) conferida sem emissão.
+- [x] 21/12/2026 · [Prova única no CJF](smokes.md#21122026--prova-única-sem-envio)
+  confirmou `DF_NADA_ENVIADO` e liberação da reserva após falha na verificação nativa.
+  Nenhum POST emissor, relatório, certidão, custo ou repetição.
 
 [Origens](../origens.md) · [Frente estadual](../sefaz-estaduais/caminho-proprio.md)
 

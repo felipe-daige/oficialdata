@@ -279,3 +279,16 @@ recarga precede a reserva e respeita o limite compartilhado com o canvas. Confer
 o limite de tamanho, a falha de recarga e o descarte da resposta se o exemplo mudar.
 Cinco testes falharam antes da correção. Depois, 97 testes de AL, DF e reservas
 estaduais passaram. Sem Chrome, chamada ao classificador externo, emissão ou deploy de AL.
+
+## 21/12/2026 · Publicação do PR #687 no CJF
+
+Às 17h13min34s de São Paulo, `oficialdata-sefaz-al` passou de `66c4caff-07ef12f60c34`
+para `4f468a61-5122bb4edb2c`, gerada do merge `4f468a61e`. Os 414 arquivos do manifesto
+`5122bb4edb2cde96695b4d8bb1de9c008c2186ed8c87707bd1706a5ac2e5f1fc` conferiram antes
+e depois da troca. Os 63 testes locais de AL passaram no CJF.
+
+Porta 3027 sem requisições na troca. O systemd carregou o `ExecStop` da nova pasta.
+O PID do atendente mudou de 1635735 para 1641495. GET autenticado de `/estado` com
+HTTP 200 e revisão conferida. O journal confirmou a parada e uma partida sem erro.
+Zero reinícios automáticos. As 21 pastas de atos permaneceram inalteradas. Sem abrir
+Chrome, emitir, iniciar tarefa paga ou reiniciar o contêiner.

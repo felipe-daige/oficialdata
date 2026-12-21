@@ -43,8 +43,9 @@ tags: [provedor, sefaz-al, cnd-estadual, robo-proprio]
   barco e motos. O mesmo enunciado de barco em canvas é recusado sem custo.
 - [x] 21/12/2026 · [Conferência offline](smokes.md#21122026--referência-das-três-grades-de-rodas)
   das três tarefas com “Selecione os veículos”. A revisão publicada já inclui o
-  exemplo em `imgInstructions`. A recarga gratuita por falta de exemplo foi testada
-  localmente e aguarda publicação.
+  exemplo em `imgInstructions`. A recarga gratuita por falta de exemplo está ativa no
+  CJF em `4f468a61-5122bb4edb2c`. [Publicação do PR #687](smokes.md#21122026--publicação-do-pr-687-no-cjf)
+  conferida sem emissão.
 
 Só o canvas exige que o enunciado conste nas regras conhecidas. A grade aceita
 instruções de seleção genéricas. Em “desporto e jogos”, só se aplica uma resposta com
