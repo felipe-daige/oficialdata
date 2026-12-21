@@ -16,8 +16,10 @@ final class CertidaoDfDocumento
             && str_contains($t, 'FINALIDADE: Junto ao GDF');
         // A leitura por streams intercala valores antes dos rótulos das colunas.
         // Aceitar apenas a sequência exata medida no original, sem CNPJ solto no rodapé.
+        // Entre o CNPJ e os rótulos vem a cidade: "NAO CADASTRADO" ou, para contribuinte
+        // com cadastro no DF, o nome dela (medido em 21/12/2026). Sem dois-pontos nem dígitos.
         if (! $identificado) {
-            $identificado = preg_match('/Junto ao GDF\s+([\d.\/-]+)\s+NAO CADASTRADO\s+CIDADE:\s+CNPJ:\s+CF\/DF:\s+FINALIDADE:/i', $t, $alvo) === 1;
+            $identificado = preg_match('/Junto ao GDF\s+([\d.\/-]+)\s+[A-Z][A-Z .\'-]{0,59}\s+CIDADE:\s+CNPJ:\s+CF\/DF:\s+FINALIDADE:/', $t, $alvo) === 1;
         }
         if (! str_contains($t, 'GOVERNO DO DISTRITO FEDERAL') || ! str_contains($t, 'SUBSECRETARIA DA RECEITA')
             || ! str_contains($t, 'CERTIDAO NEGATIVA DE DEBITOS') || preg_match('/\bPOSITIVA\b/i', $t)

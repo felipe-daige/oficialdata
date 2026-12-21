@@ -53,6 +53,22 @@ it('DF aceita negativa sem ressalva cadastral mesmo com NAO CADASTRADO em outros
         ->and($bloco['mensagem'])->not->toContain('não cadastrado');
 });
 
+it('DF aceita contribuinte cadastrado com a cidade entre o CNPJ e os rótulos', function () {
+    $texto = file_get_contents(base_path('tests/Fixtures/SefazDf/negativa-contribuinte-cidade.txt'));
+    $dados = CertidaoDfDocumento::deTexto($texto, '63112970000107');
+
+    expect($dados)->not->toBeNull()
+        ->and($dados['situacao'])->toBe('NEGATIVA')
+        ->and($dados['sem_inscricao_ativa'])->toBeFalse()
+        ->and($dados['data_validade'])->toBe('2027-03-16');
+
+    // A cidade não pode virar curinga: CNPJ com rótulo, dígitos ou outro CNPJ continuam recusados.
+    foreach ([str_replace('PLANO PILOTO', 'CNPJ: 12', $texto), str_replace('PLANO PILOTO', '44.230.464/0001-60', $texto),
+        str_replace('63.112.970/0001-07', '44.230.464/0001-60', $texto)] as $invalido) {
+        expect(CertidaoDfDocumento::deTexto($invalido, '63112970000107'))->toBeNull();
+    }
+});
+
 it('DF sem ressalva cadastral ainda exige o CNPJ na coluna, número e negativa inequívoca', function () {
     $texto = file_get_contents(base_path('tests/Fixtures/SefazDf/negativa-com-inscricao.txt'));
 
