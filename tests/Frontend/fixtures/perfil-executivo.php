@@ -43,11 +43,6 @@ try {
         App\Models\Alerta::create(['user_id' => $user->id, 'cliente_id' => $alvo instanceof App\Models\Cliente ? $alvo->id : null, 'participante_id' => $alvo instanceof App\Models\Participante ? $alvo->id : null, 'tipo' => 'certidao', 'categoria' => 'fiscal', 'hash' => hash('sha256', get_class($alvo).$alvo->id.'estadual'), 'severidade' => 'alta', 'titulo' => 'CND Estadual com pendência', 'descricao' => 'Existe pendência no retorno da fonte.', 'prioridade' => 80, 'status' => 'ativo']);
         App\Models\Alerta::create(['user_id' => $user->id, 'cliente_id' => $alvo instanceof App\Models\Cliente ? $alvo->id : null, 'participante_id' => $alvo instanceof App\Models\Participante ? $alvo->id : null, 'tipo' => 'certidao', 'categoria' => 'fiscal', 'hash' => hash('sha256', get_class($alvo).$alvo->id.'fgts'), 'severidade' => 'media', 'titulo' => 'FGTS vence em 5 dias', 'descricao' => 'Validade em 23/10/2026.', 'prioridade' => 50, 'status' => 'ativo']);
     }
-    $importacao = App\Models\EfdImportacao::create(['user_id' => $user->id, 'cliente_id' => $cliente->id, 'filename' => 'exemplo-visual.txt', 'tipo_efd' => 'EFD ICMS/IPI', 'status' => 'concluido']);
-    foreach (range(1, 12) as $mes) {
-        App\Models\EfdNota::create(['user_id' => $user->id, 'cliente_id' => $cliente->id, 'importacao_id' => $importacao->id, 'participante_id' => $participante->id, 'tipo_operacao' => 'entrada', 'origem_arquivo' => 'fiscal', 'data_emissao' => sprintf('2025-%02d-10', $mes), 'valor_total' => 18000 + $mes * 7000, 'cancelada' => false, 'numero' => $mes, 'modelo' => '55']);
-        App\Models\EfdNota::create(['user_id' => $user->id, 'cliente_id' => $cliente->id, 'importacao_id' => $importacao->id, 'participante_id' => $participante->id, 'tipo_operacao' => 'saida', 'origem_arquivo' => 'fiscal', 'data_emissao' => sprintf('2025-%02d-11', $mes), 'valor_total' => 28000 + $mes * 8000, 'cancelada' => false, 'numero' => $mes + 12, 'modelo' => '55']);
-    }
     $out = [];
     foreach (['cliente' => $cliente, 'participante' => $participante, 'outro' => $outroParticipante, 'pf' => $pf, 'participantepf' => $pfParticipante, 'vazio' => $vazio] as $nome => $alvo) {
         $tipo = $alvo instanceof App\Models\Cliente ? 'cliente' : 'participante';
