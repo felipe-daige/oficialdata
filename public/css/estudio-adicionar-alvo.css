@@ -332,3 +332,58 @@ dialog.gaveta[data-tamanho="menor"]:has(.alvoTela) {
 .alvoResumo li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 6px; border-top: 1px solid var(--edge); }
 .alvoResumo li .alvoTag { display: flex; margin-top: 4px; }
 .alvoResumo li p { color: var(--r); margin-top: 3px; font-size: 13px; }
+
+/* Pontos de entrada. */
+#odstudio .alvoCabecalho { display: flex; align-items: center; gap: 18px; margin-bottom: clamp(8px, 1.25vh, 15px); }
+#odstudio .alvoCabecalho h1 { margin: 0; min-width: 0; }
+#odstudio .alvoInicio, .gaveta .alvoAchado, #pfV4 .alvoAchado {
+  flex: none;
+  min-height: 40px;
+  background: var(--paper);
+  color: var(--blue);
+  border: 1px solid var(--edge);
+  font-size: 14px;
+  font-weight: 600;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 10px;
+}
+#odstudio .alvoInicio:hover, .gaveta .alvoAchado:hover, #pfV4 .alvoAchado:hover { background: var(--pale); border-color: var(--blue); }
+.gaveta .novaFicha .adicionarAlvo { width: 100%; text-align: left; min-height: 44px; }
+.gaveta .adicionarAlvo:is(:hover,:focus-visible) > svg { color: var(--blue); }
+.gaveta .alvoAchado, #pfV4 .alvoAchado { margin-top: 6px; padding: 6px 10px; min-height: 36px; }
+.gaveta .contato .alvoAchado { justify-self: start; grid-column: 1 / -1; margin: 0 12px 12px; }
+.gaveta .fontes li:has(.alvoAchado) { flex-wrap: wrap; align-items: start; }
+.gaveta .fontes li:has(.alvoAchado) div { min-width: 0; }
+@media (max-width: 760px) {
+  #odstudio .alvoCabecalho { gap: 8px; justify-content: space-between; }
+  #odstudio .alvoCabecalho h1 { font-size: clamp(20px, 5.4vw, 26px); }
+  #odstudio .alvoInicio { min-height: 44px; padding: 8px; gap: 3px; }
+  #odstudio .alvoInicio svg { width: 16px; }
+  .gaveta:has(.alvoTela) .gt .round { width: 44px; min-height: 44px; }
+  .gaveta.alvoCompacto:has(.alvoTela) .alca { height: 12px; }
+  .gaveta.alvoCompacto:has(.alvoTela) .gt { padding-block: 0 2px; }
+  .gaveta.alvoCompacto:has(.alvoTela) .pe { padding-block: 5px; }
+  .gaveta.alvoCompacto .alvoTela { padding-block: 5px; }
+}
+@media (min-width: 500px) and (max-width: 760px) and (max-height: 440px) {
+  .alvoCampos:has(#alvoNome):has(.alvoContexto:empty) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 12px;
+    align-items: end;
+  }
+  .alvoCampos:has(#alvoNome):has(.alvoContexto:empty)::before { content: "CPF"; font-weight: 600; }
+  .alvoCampos:has(#alvoNome):has(.alvoContexto:empty) > .alvoCampo { grid-area: 2 / 1; }
+  .alvoCampos:has(.alvoContexto:empty) .alvoDetalhes:has(#alvoNome) { display: contents; }
+  .alvoCampos:has(.alvoContexto:empty) .alvoDetalhes:has(#alvoNome) > :not(label,.alvoCampo) { grid-column: 1 / -1; }
+}
+@media (max-width: 365px) {
+  #studioActions [data-act=newPerson] svg { display: block; }
+  #studioActions [data-act=newPerson] .studioShort { display: none; }
+  #odstudio .alvoCabecalho { flex-wrap: wrap; }
+  #odstudio .alvoCabecalho h1 { font-size: 21px; }
+}
+@media (min-width: 900px) and (max-height: 614px) {
+  #odstudio .alvoCabecalho { margin-bottom: 0; }
+}

@@ -51,7 +51,7 @@ Log 20/12/2026 — A ficha lateral mantém o tipo ao carregar o nome. A seleçã
 
 Log 20/12/2026 — **Nome ou Razão Social**, **Pessoa Física** e **Tipo de Documento** usam a mesma grafia nas listas e nos diálogos. A pesquisa e o cadastro conservam o valor digitado.
 
-- [x] 20/12/2026 — No celular, **Nova ficha** acompanha a área visível quando o teclado abre. Os campos ficam lado a lado se o painel estiver largo e baixo. Em alturas mínimas, o painel prioriza os campos, **Cancelar** e **Salvar ficha**. Os filtros de Pessoas e Casos usam o seletor nativo com texto de 16 px. Ao girar o celular, a dica de busca se adapta à largura e conserva o texto digitado e o filtro escolhido.
+- [x] 21/12/2026 | No celular, **Adicionar Alvo** acompanha a área visível quando o teclado abre. Os campos de CPF e nome ficam lado a lado em modo horizontal. Só o corpo da gaveta rola. Os filtros de Pessoas e Casos usam o seletor nativo com texto de 16 px. Ao girar o celular, a dica de busca se adapta à largura e conserva o texto digitado e o filtro escolhido.
 
 Log 20/12/2026 — Validados em Chromium, WebKit e Firefox a busca do Início e o filtro **Pessoas físicas** em 320 px, o retorno à lista e a rotação. A simulação do teclado alterou a altura e o deslocamento de `visualViewport` e conferiu o campo em foco, as duas ações e o reenvio após erro.
 
@@ -59,7 +59,7 @@ Log 20/12/2026 — Validados em Chromium, WebKit e Firefox a busca do Início e 
 
 Log 20/12/2026 — O seletor de fontes do quadro mostra as disponíveis primeiro em cada categoria. Os atalhos fixos da ficha mantêm sua posição e a revisão do Raio-X indica os excedentes da seleção.
 
-- [x] 20/12/2026 — **Início** é a única indicação de página na entrada. Em **Início › Pessoas**, o botão **Nova pessoa ou empresa** (**Nova ficha** no celular) abre o cadastro por CPF ou CNPJ, com nome ou razão social opcional. A lista vazia oferece a mesma ação e aproveita um documento válido digitado na busca. A ficha abre sem criar caso ou executar consulta. O link **Pessoas** no cabeçalho da ficha retorna à lista com os filtros preservados.
+- [x] 21/12/2026 | Em **Início › Pessoas**, **Adicionar Alvo** abre o tipo Pessoa. A lista vazia oferece a mesma ação e aproveita o documento da busca. O nome é opcional no CPF. No CNPJ, o cadastro busca a razão social na Receita. A ficha pode ser salva sem caso e sem pedir uma consulta paga. O link **Pessoas** no cabeçalho da ficha retorna à lista com os filtros preservados.
 
 Log 20/12/2026 — `POST /app/investigacao/estudio/pessoas` registra a origem **Cadastro manual** na conta titular e devolve 201. Um documento repetido na conta abre a ficha existente com 200 e preserva nome, anotações e origens. Validação comum ao novo caso, inclusive para CNPJ alfanumérico.
 
@@ -216,6 +216,9 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - [x] 21/12/2026 | Distinguir CPF e celular pela pontuação e manter os CPFs ambíguos no lote com aviso.
 - [x] 21/12/2026 | Gaveta para os oito tipos, cadastro, vínculo opcional e objetivos após a inclusão de uma ficha.
 - [x] 21/12/2026 | Colar Vários com texto, CSV ou TXT e conferência antes de gravar.
+- [x] 21/12/2026 | Abertura no Início, em Pessoas, no seletor de Consultas, em Processos e em resultados.
+
+**Início** abre a gaveta ao lado de “Quem você quer investigar?” e oferece a inclusão se a busca não encontrar ficha. Em **Para quem?**, a pessoa pode cadastrar o alvo agora ou manter o orçamento por documento. **Adicionar Como Alvo** identifica a origem em candidatos, parentes e empresas com documento válido. Um telefone encontrado em **Onde Encontrar** abre a consulta de titular. A [carteira](../monitoramento-processos/README.md#estúdio-de-processos) abre com Processo escolhido.
 
 **Colar Vários de Uma Vez** aceita texto, inclusive ao colar várias linhas no campo único. O navegador lê o arquivo localmente. Em CSV, identifica a coluna de CPF ou CNPJ por cabeçalho ou conteúdo. O campo mostra os valores antes da conferência. A prévia do servidor agrupa novos, existentes, problemas com motivo e itens sem cadastro. O número que também vale como celular entra como CPF com aviso. **Corrigir Lista** retorna à entrada e seleciona o primeiro erro. Só a confirmação grava os documentos e pode ligar fichas existentes ao caso escolhido.
 
@@ -362,6 +365,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 21/12/2026 | [Adicionar Alvo](#adicionar-alvo) passou a aproveitar o texto das buscas e os documentos dos resultados. A ficha parcial fica sem botão de inclusão.
 
 - 21/12/2026 | [Colar Vários](#adicionar-alvo) na gaveta com até 500 entradas antes de retirar repetições e revisão dos quatro grupos.
 

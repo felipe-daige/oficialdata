@@ -106,6 +106,12 @@
           this.setState({ [tipo]: true });
           el.querySelectorAll(`[data-grupo="${tipo}"] [data-item]`)[3]?.focus({ preventScroll: true });
         }
+        const telefone = e.target.closest("[data-consultar-telefone]");
+        if (telefone) {
+          const valor = telefone.closest(".contato").querySelector("dd").textContent;
+          window.EstudioAlvos.abrir({ valor, tipo: "telefone", achado: ["Onde Encontrar", telefone.dataset.consultarTelefone].filter(Boolean).join(", ") });
+          return;
+        }
         const copiar = e.target.closest("[data-copiar]");
         if (copiar) this.copiar(copiar);
       };
@@ -147,6 +153,7 @@
             ${campo("Visto em", "c.data")}${campo("Fonte", "c.origem")}
           </dl>
           <button type="button" class="copiarContato" data-copiar aria-label="Copiar ${rotulo}">${icon("copiar")}</button>
+          ${tipo === "telefone" ? '<button type="button" class="alvoAchado" data-consultar-telefone="{{c.origem}}">Consultar Telefone</button>' : ""}
           <small class="apoio" role="status"></small>
         </article>
       </sc-for>

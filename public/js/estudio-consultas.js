@@ -194,6 +194,12 @@ window.estudioConsultas = function ({
         )
       )
         return;
+      // Uma máscara prematura decidiria entre CPF e telefone antes de
+      // conhecer o número inteiro. A colagem com pontuação é preservada.
+      if (el.matches("#target,#search,#findPerson")) {
+        const tipo = window.EstudioAlvos?.reconhecer(el.value).tipo;
+        if (tipo !== "cpf" && tipo !== "cnpj") return;
+      }
       const v = el.value,
         raw = v.replace(/[.\s/-]/g, "");
       if (!/^\d{4,14}$/.test(raw) && !(/^[A-Za-z0-9]{12}\d{2}$/.test(raw) && !v.includes(" "))) return;

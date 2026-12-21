@@ -76,12 +76,15 @@ export function aviso(texto, classe = "problema") {
 
 // No celular o teclado pode redimensionar só a área visível. A página
 // continua bloqueada atrás do diálogo, e apenas o corpo da gaveta rola.
-function ajustarAltura() {
+function ajustarAltura(evento) {
   const area = window.visualViewport;
   const painel = window.EstudioGaveta?.el;
   if (!area || !painel?.open || !painel.querySelector(".alvoTela")) return;
+  painel.classList.toggle("alvoCompacto", area.height <= 440);
   painel.style.setProperty("--altura-alvo", area.height + "px");
   painel.style.setProperty("--teclado-alvo", Math.max(0, innerHeight - area.height - area.offsetTop) + "px");
+  if (evento?.type === "resize" && painel.contains(document.activeElement) && document.activeElement.matches("input,textarea"))
+    document.activeElement.scrollIntoView({ block: "nearest" });
 }
 window.visualViewport?.addEventListener("resize", ajustarAltura);
 window.visualViewport?.addEventListener("scroll", ajustarAltura);

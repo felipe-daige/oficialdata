@@ -206,7 +206,8 @@ window.estudioAcervo = function ({
  <div class="wrap page" id="workspace"></div><dialog class="drawer" aria-labelledby="drawerTitle"></dialog>`;
     }
     function home() {
-        return `<div class="hero">${art}<h1>Quem você quer investigar?</h1>
+        return `<div class="hero">${art}<div class="alvoCabecalho"><h1>Quem você quer investigar?</h1>
+ ${action("addTarget", icon("plus") + "Adicionar Alvo", "alvoInicio", 'aria-haspopup="dialog"')}</div>
  <form id="quick">${field("Nome, CPF ou CNPJ", "target", '<button class="primary">Buscar ' + arrow + "</button>")}</form>
  <div class="chips goals">${goals.map((g, i) => action("goal:" + i, icon(g.icon) + names[i], "", `data-goal="${g.key}"`)).join("")}</div></div>
  <div class="registry">${heading("Registro de Imóveis <span>ONR</span>", action("fees:3", "Ver emolumentos " + icon("arrow")))}
@@ -446,7 +447,7 @@ window.estudioAcervo = function ({
                                 `<span class="place sub" title="${origin}">${origin}</span><span class="linked">${icon("folder")}${Number(p.casos || 0)} ${Number(p.casos) === 1 ? "caso" : "casos"}</span>`,
                             );
                         })
-                        .join("") || empty("Nenhuma ficha encontrada.") + action("newPerson", "Nova Pessoa ou Empresa", "link", 'aria-haspopup="dialog"')) +
+                        .join("") || empty("Nenhuma ficha encontrada.") + action("newPerson", "Adicionar Alvo", "link", 'aria-haspopup="dialog"')) +
                     paginacaoEstudio(peoplePage, r.paginas);
                 if (focus) $('#results [data-row="' + Number(focus) + '"]')?.focus({ preventScroll: true });
             },
@@ -499,8 +500,8 @@ window.estudioAcervo = function ({
             const people = activeRoute === "pessoas";
             if (people) {
                 setHeader("Pessoas", {
-                    actions: action("newPerson", icon("plus") + '<span class="studioWide">Nova Pessoa ou Empresa</span><span class="studioShort">Nova Ficha</span>',
-                        "primary", 'aria-label="Nova Pessoa ou Empresa" aria-haspopup="dialog"'),
+                    actions: action("newPerson", icon("plus") + '<span class="studioWide">Adicionar Alvo</span><span class="studioShort">Alvo</span>',
+                        "primary", 'aria-label="Adicionar Alvo" aria-haspopup="dialog"'),
                 });
                 document.querySelector("#studioActions [data-act=newPerson]").onclick = newPerson;
             } else {
@@ -606,65 +607,11 @@ window.estudioAcervo = function ({
  <div class="dbody">${content}</div><div role="alert" class="derr"></div><div class="dfoot">${foot}</div>`;
         el.querySelector(".round").focus({ preventScroll: true });
     }
-    // O teclado pode diminuir só a área visível, sem alterar os 100dvh da página.
-    const viewport = window.visualViewport;
-    function fitPersonDrawer(event) {
-        const d = dialogState;
-        if (d?.mode !== "newPerson" || !d.el.open || !viewport?.height || viewport.scale > 1) return;
-        d.el.style.setProperty("--ficha-topo", viewport.offsetTop + "px");
-        d.el.style.setProperty("--ficha-altura", viewport.height + "px");
-        const field = document.activeElement;
-        if (event?.type === "resize" && field?.matches("#personForm input"))
-            field.scrollIntoView({ block: "nearest" });
-    }
-    viewport?.addEventListener("resize", fitPersonDrawer);
-    viewport?.addEventListener("scroll", fitPersonDrawer);
-
     function newPerson() {
-        const d = openPanel("newPerson");
-        panel(
-            d,
-            "Nova Pessoa ou Empresa",
-            `<form id="personForm" class="editor" method="post">
-                <p class="sub">Salve sem abrir um caso ou fazer uma consulta.</p>
-                <label>CPF ou CNPJ
-                    <input name="documento" data-mascara="documento" maxlength="20" autocomplete="off" required>
-                </label>
-                <label><span>Nome ou Razão Social <span class="sub">(opcional)</span></span>
-                    <input name="nome" maxlength="120" autocomplete="off">
-                </label>
-                <p class="sub">Se o documento já tiver ficha, ela será aberta.</p>
-            </form>`,
-            action("close", "Cancelar") + '<button type="submit" form="personForm" class="primary">Salvar ficha</button>',
-        );
-        const form = $("#personForm");
-        const doc = compactDocument(peopleQuery);
-        const prefill = FichaMascaras.documentoValido(doc) && FichaMascaras.normalizarDocumento(doc) === doc;
-        if (prefill) form.elements.documento.value = doc;
-        FichaMascaras.iniciar(form);
-        fitPersonDrawer();
-        (prefill ? form.elements.nome : form.elements.documento).focus();
-        form.onsubmit = async (event) => {
-            if (event.defaultPrevented) return;
-            event.preventDefault();
-            if (d.saving) return;
-            const button = d.el.querySelector('[form="personForm"]');
-            d.saving = button.disabled = true;
-            button.textContent = "Salvando…";
-            $(".derr").textContent = "";
-            try {
-                const ficha = await api("/pessoas", Object.fromEntries(new FormData(form)));
-                if (dialogState !== d) return;
-                closePanel();
-                location.hash = "#perfil/" + ficha.id;
-                toast(ficha.criada ? "Ficha criada." : "Ficha já cadastrada.");
-            } catch (error) {
-                if (dialogState !== d) return;
-                $(".derr").textContent = error.message;
-                d.saving = button.disabled = false;
-                button.textContent = "Salvar ficha";
-            }
-        };
+        const termo = peopleQuery.trim();
+        const item = window.EstudioAlvos.reconhecer(termo);
+        const valor = item.tipo || item.ambiguo || /\d/.test(termo) ? termo : "";
+        window.EstudioAlvos.abrir({ valor, tipo: valor ? undefined : "cpf", focarNome: true });
     }
     function edit(mode) {
         const d = openPanel(mode),
@@ -1076,6 +1023,7 @@ window.estudioAcervo = function ({
             return;
         }
         // Mantenha o botão habilitado para o diálogo devolver o foco ao fechar.
+        if (btn.dataset.act === "addTarget") return window.EstudioAlvos.abrir({ valor: $("#target").value.trim() });
         if (btn.dataset.act === "newPerson") return newPerson();
         const [acao, indice] = btn.dataset.act.split(":");
         if (acao === "goal") return consultas.familias.buscar(goals[indice].key, $("#target").value.trim());

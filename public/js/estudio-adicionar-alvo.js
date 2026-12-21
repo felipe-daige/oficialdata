@@ -123,7 +123,10 @@ function cadastro(ui, estado, destino, vigente) {
     if (!botao.disabled) botao.textContent = "Adicionar " + (pf && n ? n.split(" ")[0] : tipos[alvo.tipo][0]);
   }
   identificar();
-  if (campo) campo.oninput = identificar;
+  if (campo) {
+    campo.oninput = identificar;
+    campo.onkeydown = e => { if (e.key === "Enter" && !e.isComposing) botao.click(); };
+  }
   seletorCaso(ui, estado, ui.$("[data-caso-alvo]"));
   return async () => {
     const encontrada = encontrar(await pessoas(alvo.valor), alvo.valor);
@@ -224,7 +227,7 @@ function depois(estado, r) {
   }, desfazer);
 }
 
-function abrir({ valor = "", tipo, caso = casoAtual(), achado, nome: sugestao = "", origem, direto = false } = {}) {
+function abrir({ valor = "", tipo, caso = casoAtual(), achado, nome: sugestao = "", origem, direto = false, focarNome = false, copiar = false } = {}) {
   const estado = { caso, nome: sugestao || "", direto };
   const ui = montar({ titulo: titulo(tipo), apoio: apoio(estado), arte: tipo || "cpf", origem });
   const { corpo, $, g, pe } = ui;
@@ -255,6 +258,7 @@ function abrir({ valor = "", tipo, caso = casoAtual(), achado, nome: sugestao = 
     estado.nome = "";
     estado.direto = false;
     achado = null;
+    copiar = false;
     renderizar();
   }
   function identificar(chave, texto, classe = "") {
@@ -290,6 +294,7 @@ function abrir({ valor = "", tipo, caso = casoAtual(), achado, nome: sugestao = 
     entrada.inputMode = ["cpf", "processo"].includes(escolhido) ? "numeric" : escolhido === "telefone" ? "tel" : "text";
     contexto.innerHTML = achado ? `<div class="alvoOrigem">${icone("rede")}
       <div><small>Achado em</small><strong>${esc(nome(achado))}</strong></div></div>` :
+      copiar ? "<h3>Selecione e copie o número.</h3>" :
       escolhido === "processo" ? "<h3>Qual o número do processo?</h3>" :
         !vazio && !tipo ? "<h3>O que você quer investigar?</h3>" : "";
     identificar(tipo);
@@ -372,11 +377,29 @@ function abrir({ valor = "", tipo, caso = casoAtual(), achado, nome: sugestao = 
     if (atual.tipo && atual.tipo === estado.alvo?.tipo && atual.tipo !== "nome") entrada.value = formatar(atual);
   };
   renderizar();
-  if (!valor && !campo.hidden && (tipo || !matchMedia("(max-width:760px)").matches))
+  if (copiar) {
+    entrada.focus();
+    entrada.select();
+  } else if (focarNome && $("#alvoNome")) $("#alvoNome").focus();
+  else if (!valor && !campo.hidden && (tipo || !matchMedia("(max-width:760px)").matches))
     entrada.focus({ preventScroll: true });
 }
 
-window.EstudioAlvos = { abrir };
+function botaoAchado(documento, rotulo, achado) {
+  const alvo = reconhecer(documento || "");
+  if (!pessoa(alvo.tipo)) return "";
+  const n = rotulo && !/^[\d\s./-]+$/.test(rotulo) ? rotulo : "";
+  return `<button type="button" class="alvoAchado" data-achado="${esc(achado)}"
+    data-valor="${esc(formatar(alvo))}" data-rotulo="${esc(n)}" aria-haspopup="dialog">
+    ${icone("plus")}Adicionar Como Alvo</button>`;
+}
+
+function abrirAchado(botao) {
+  const { valor, rotulo, achado } = botao.dataset;
+  abrir({ valor, nome: rotulo, achado, origem: botao });
+}
+
+window.EstudioAlvos = { abrir, reconhecer, botaoAchado, abrirAchado };
 
 // O mesmo cabeçalho serve também Processos e os painéis do Estúdio.
 // Atravessar de página só pode abrir o formulário, nunca executar uma consulta.

@@ -65,6 +65,7 @@ export function processo(ui, alvo, destino, vigente) {
       const ok = resposta.processo_ids?.length !== 0;
       const fim = montar({ titulo: ok ? "Processo Adicionado" : "Confira o Processo", arte: "processo" });
       fim.corpo.innerHTML = aviso(ok ? "Na pasta " + pasta + "." : "Não foi possível incluir o processo.", ok ? "sucesso" : "atencao")
+        + (resposta.pausados_saldo ? aviso("Acompanhamento pausado por falta de saldo.", "atencao") : "")
         + (resposta.falhas || []).map(f => aviso(f.erro, "atencao")).join("");
       const url = resposta.acompanhamento_url || resposta.pasta_url;
       if (url && new URL(url, location.origin).origin === location.origin)

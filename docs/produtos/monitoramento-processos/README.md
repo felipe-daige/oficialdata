@@ -1,11 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-21
 owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
 
 ## Estúdio de Processos
+
+- [x] 21/12/2026 | **Adicionar por CNJ** e **Verificar cobertura e preço** da busca sem resultado abrem [Adicionar Alvo](../investigacao/README.md#adicionar-alvo) no tipo Processo. A prévia explica o número. Só a confirmação com nome da pasta e valor chama [lote-cnj](colar-varios-cnj.md). Se a cópia automática falhar, a gaveta mantém o número selecionado para copiar.
 
 - [x] 20/12/2026 — Alertas, responsáveis e quadros seguem a [identificação de fichas do Estúdio](../../plataforma/design-system/README.md#identificação-de-fichas-no-estúdio) em celular e desktop. A inscrição da OAB identifica uma pessoa mesmo quando o nome do titular está ausente.
 
@@ -2172,6 +2174,8 @@ Teste da conta u583 (19/10): 11 de 24 processos terminaram em "o tribunal não r
 - [x] TJMT 17039 (`1009473-81.2023.8.11.0041`): DV válido, `nao_encontrado` na consulta pública do TJMT e ausente do DataJud (processo de 2023) — não é falha nossa; passa a aparecer como "não localizado".
 
 ## Log de progresso
+
+- 21/12/2026 | A carteira usa a gaveta compartilhada para incluir por CNJ, com preço e estimativa mensal separados.
 
 - 2026-12-20 — A abertura do Estúdio traz só o recorte da Visão geral. Carteira, agenda, fontes, caixa, trilha e quadro têm leituras por ID e por página. A seleção de processos e as contagens atravessam as páginas.
 - 2026-12-20 — Marcas e ícones de origem no Estúdio de Processos. Cobertura de imagens ausentes, isolamento entre contas, temas claro e escuro e telas de celular e computador.

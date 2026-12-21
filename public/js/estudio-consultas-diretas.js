@@ -630,7 +630,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         ? FichaMascaras.formatar("documento", c.documento)
         : c.documento_formatado || c.documento || "Documento não informado";
       return `<li><b>${esc(tituloEstudio(c.nome))}</b><div>${esc(doc)}
-        <small class="apoio">${esc(c.nascimento || "Data não informada")}</small></div></li>`;
+        <small class="apoio">${esc(c.nascimento || "Data não informada")}</small>
+        ${window.EstudioAlvos?.botaoAchado(doc, c.nome, contexto.titulo) || ""}</div></li>`;
     }).join("");
     abrir(contexto, `<div class="passo">
       <div class="resumo"><h3>${lista.length ? lista.length + (lista.length === 1 ? " resultado" : " resultados") : "Nenhum CPF encontrado"}</h3>
@@ -639,6 +640,9 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       <ul class="fontes">${linhas}</ul>
       ${r.total_origem > lista.length ? "<p>A origem informou mais resultados do que devolveu.</p>" : ""}
       </div>`, '<button type="button" id="concluir" class="bp grande">Concluir</button>', 2);
+    el.querySelectorAll("[data-achado]").forEach(btn => {
+      btn.onclick = () => window.EstudioAlvos.abrirAchado(btn);
+    });
     $("concluir").onclick = gaveta.fechar;
   }
 

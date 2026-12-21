@@ -116,7 +116,7 @@ function portfolioView() {
         "Origem do Processo",
     );
     return `<div class="portfolio">
- ${titleBar("Minha carteira", count(set.total, "processo", "processos") + " · " + set.tracked + " monitorados", view.folder > 0 ? btn("Adicionar à pasta", `fillFolder(${view.folder})`, "primary", "plus") : btn("Adicionar por CNJ", "openSearch('','CNJ')", "secondary", "plus"))}
+ ${titleBar("Minha carteira", count(set.total, "processo", "processos") + " · " + set.tracked + " monitorados", view.folder > 0 ? btn("Adicionar à pasta", `fillFolder(${view.folder})`, "primary", "plus") : btn("Adicionar por CNJ", "EstudioAlvos.abrir({tipo:'processo'})", "secondary", "plus"))}
  <div class="libraryBody">${folderSidebar(set)}
  <div class="libraryMain"><div class="portfolioTools flex">
  ${quickFind("portfolio", "Filtrar por nome, CNJ ou pasta", view.query, "view.query=this.value;view.pageCases=0;filterSoon()")}${typeFilter}
@@ -189,7 +189,7 @@ function furtherSearch() {
     if (view.type === "CNJ")
         return sectionData.found
             ? ""
-            : btn("Verificar cobertura e preço", "quoteCNJ(view.q)", "primary", "busca");
+            : btn("Verificar cobertura e preço", "EstudioAlvos.abrir({tipo:'processo',valor:view.q})", "primary", "busca");
     return `<form method="post" action="${endpoint}/busca"><input type="hidden" name="_token" value="${esc($("meta[name=csrf-token]").content)}"><input type="hidden" name="termo" value="${esc(view.q)}"><button class="primary">${i("court")}Buscar nos tribunais</button></form>`;
 }
 function searchView() {

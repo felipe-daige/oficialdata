@@ -1356,16 +1356,6 @@
     font-weight: 590;
     margin: 18px 0;
 }
-#odstudio #personForm input {
-    min-width: 0;
-    margin-top: 0;
-    scroll-margin-block: 32px 6px;
-}
-#odstudio #personForm .sub {
-    font-size: 14px;
-    font-weight: 400;
-    line-height: 1.55;
-}
 #odstudio .editor :is(input, textarea, select) {
     width: 100%;
     border-radius: 10px;
@@ -1828,43 +1818,6 @@ body.dark #odstudio {
     height: 100dvh;
     padding: 24px;
     overflow: auto;
-}
-#odstudio .drawer:has(#personForm) {
-    container: ficha / size;
-    top: var(--ficha-topo, 0px);
-    bottom: auto;
-    height: var(--ficha-altura, 100dvh);
-}
-#odstudio .drawer:has(#personForm) .dfoot {
-    padding-bottom: max(10px, env(safe-area-inset-bottom));
-}
-@container ficha (max-width: 370px) {
-    #odstudio .dtop h2 { font-size: 20px; }
-}
-@container ficha (max-height: 440px) {
-    #odstudio .dtop { padding-block: 5px; }
-    #odstudio .dtop h2 { font-size: 20px; }
-    #odstudio .drawer:has(#personForm) .dfoot {
-        min-height: 55px;
-        padding-block: 5px max(5px, env(safe-area-inset-bottom));
-    }
-    #odstudio .dbody { padding-block: 8px; }
-    #odstudio #personForm { display: grid; gap: 8px; }
-    #odstudio #personForm label { gap: 4px; margin: 0; }
-    #odstudio #personForm input { padding-block: 9px; }
-    #odstudio #personForm p { margin: 0; line-height: 1.35; }
-}
-@container ficha (min-width: 500px) and (max-height: 440px) {
-    #odstudio #personForm {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-        align-items: end;
-        gap: 12px;
-    }
-    #odstudio #personForm p { grid-column: 1 / -1; }
-}
-@container ficha (max-height: 220px) {
-    /* Cancelar continua acessível quando o teclado ocupa quase toda a altura. */
-    #odstudio .dtop, #odstudio #personForm p { display: none; }
 }
 #odstudio .derr:not(:empty) {
     padding: 10px var(--g);
