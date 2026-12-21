@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 21/12/2026 | A [gaveta de Consultas](#gaveta-de-consultas) reúne alvo, dados, motivo e valor cotado. Acompanha o lote com reconexão, permite voltar pela pílula e mostra o veredito de cada fonte.
+
 - [x] 21/12/2026 — O histórico de Consultas localiza os resultados antigos da CENPROT-SP e do resumo nacional pelo nome. O catálogo oferece apenas protestos nacionais com datas.
 
 Log 21/12/2026 — A busca preserva a conta, o nome e os links originais. A entrada direta no histórico e a navegação pela vitrine foram conferidas em celular e desktop, nos temas claro e escuro.
@@ -158,9 +160,9 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 
 - [x] 20/12/2026 — Em Pessoas, nomes e origens longos usam reticências e a pasta acompanha a contagem na mesma linha.
 - [x] 20/12/2026 — Em Pessoas, cada ficha mostra nome e CPF ou razão social e CNPJ, inclusive quando descoberta por telefone ou placa. Casos e Casos recentes destacam a placa ou o telefone de origem mesmo depois da identificação. Nas buscas por nome, o documento aparece abaixo do nome ou como CPF/CNPJ a identificar. A tarefa fica em outra linha.
-- [x] 20/12/2026 — Em `#consultas`, catálogo e seleção de fichas lado a lado, com barra de pedido no celular. O painel Prévia contém apenas exemplos identificados. A seleção lê `GET estudio/consultas/fichas` em páginas de 30 documentos da conta e mostra as fontes dos últimos 100 resultados visíveis da página, sem enviar o conteúdo bruto ao navegador. Histórico completo, resultados e comprovantes abrem as telas do produto. Combinações e seleção em lote usam a carteira existente e seguem para a confirmação de Consultas sem nova cobrança no Estúdio.
+- [x] 20/12/2026 — Em `#consultas`, catálogo e seleção de fichas lado a lado, com barra de pedido no celular. O painel Prévia contém apenas exemplos identificados. A seleção lê `GET estudio/consultas/fichas` em páginas de 30 documentos da conta e mostra as fontes dos últimos 100 resultados visíveis da página, sem enviar o conteúdo bruto ao navegador. Histórico completo, resultados e comprovantes abrem as telas do produto. Combinações e seleção em lote usam a carteira existente. A gaveta encaminha pedidos que precisam do formulário completo para Consultas.
 
-- [x] 20/12/2026 — Consultas em `#consultas` para o administrador titular. O catálogo de `GET estudio/consultas` lê disponibilidade e preços da conta. Matrícula, placa e telefone levam à cotação e confirmação pelos endpoints de [consulta por alvo](../consulta-cnpj/fluxo-por-alvo.md). Nome usa a oferta e a descoberta com preço confirmado e identificador de repetição. Para os demais itens, a escolha abre o fluxo atual com a fonte preenchida. Os municípios e cartórios dependem do serviço da ONR. O Estúdio usa máscaras de documento nas buscas e no novo caso, valida o formato das entradas diretas e mantém o texto livre das notas.
+- [x] 20/12/2026 — Consultas em `#consultas` para o administrador titular. O catálogo de `GET estudio/consultas` lê disponibilidade e preços da conta. Matrícula, placa e telefone levam à cotação e confirmação pelos endpoints de [consulta por alvo](../consulta-cnpj/fluxo-por-alvo.md). Nome usa a oferta e a descoberta com preço confirmado e identificador de repetição. Os demais itens da carteira usam o motor de Fontes. Os municípios e cartórios dependem do serviço da ONR. O Estúdio usa máscaras de documento nas buscas e no novo caso, valida o formato das entradas diretas e mantém o texto livre das notas.
 
 - [x] 19/12/2026 — Cabeçalho sem as abas duplicadas de Início, Casos e Pessoas. A navegação fica na barra lateral.
 
@@ -190,11 +192,23 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - [x] 19/12/2026 — Redesenhar o início do piloto e a ficha para grandes listas. Cobertura em `tests/Browser/estudio.mjs`.
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
+### Gaveta de Consultas
+
+`EstudioGaveta` serve o catálogo e o pedido. No modo flutuante o título recebe foco, Esc fecha e o foco volta ao gatilho. Até 760 px a folha tem alça e pé fixo. O modo preso reserva uma coluna sem bloquear o conteúdo ao lado. O quadro continua com a interface anterior.
+
+- **Escolher** usa `estimarCotaConsultas` para a estimativa. O servidor decide o total e a franquia. Placa, matrícula e telefone só enviam o `cotacao_token` de `/app/consultas/alvos/cotar`. A chave de recuperação permanece em `sessionStorage` até sucesso ou recusa explícita sem execução. CPF pelo nome usa a descoberta idempotente e devolve os candidatos diretamente.
+- **Carteira** resolve os documentos em `/app/consulta/nova/alvo/resolver-lote`. O catálogo lê máscaras e validações de `CamposConsulta` sob demanda. A seleção usa `/app/consulta/nova/fontes/calcular-custo` e `executar` com o total confirmado e o mesmo identificador nas novas tentativas. Cadastro pendente, seleção parcialmente compatível, busca nacional e requisitos sem controle disponível conservam o fluxo completo de Consultas.
+- **Consultando** aparece por pelo menos 1,2 s. `estudio-lotes.js` lê `GET /app/consulta/lote/{id}/status` a cada 1,5 s. Após dois minutos, o intervalo sobe para 5 s. A leitura pausa na aba oculta e retoma ao voltar. Fechar mantém uma pílula por lote. O subtítulo identifica a pessoa, o documento, o telefone ou o número de fichas. A retomada guarda só identificador, título, ícone, fontes e início por conta e aba. Quando disponível, a rede devolve o alvo na recarga. O token de envio fica separado.
+- **Reconectando** indica erro de rede ou HTTP 5xx. Só a leitura do status se repete, depois de 2 s e 4 s. Na terceira falha seguida, a gaveta aguarda 8 s e abre a página original. Em segundo plano, a pílula oferece esse destino. Uma resposta válida zera a contagem. HTTP 4xx, lote divergente e status inválido acionam o destino original imediatamente.
+- **Resultado** mostra a situação, o veredito por fonte e o link do lote. Em `ConsultaController::statusLote`, `total_resultados` conta as fichas do lote. A gaveta ignora esse campo. Um veredito negativo como `NAO_ENCONTRADO` exibe “Nada encontrado”. Uma resposta de sucesso sem quantidade exibe “Resposta recebida”.
+- A contagem depende de `rede.alvos[].fontes[].quantidade`, prevista para o PR 2. A gaveta agrupa a mesma fonte entre fichas e só soma quantidades inteiras explícitas. O topo mostra a soma apenas quando a consulta termina sem falha e todas as fontes têm quantidade. Se a soma for zero, exibe “Nada encontrado”. Em caso de falha, omite a contagem e orienta a conferir o pedido. Múltiplos lotes ou falha ao abrir o acompanhamento usam o destino original.
+- `EstudioTela.definir` registra os moldes locais das classes `Processando` e `Resultado`. As interpolações são texto. Uma família ausente ou com erro mantém a apresentação genérica.
+
 ### Abertura de Consultas e histórico
 
 A URL `#consultas/historico` pede a primeira página e as marcas que ela usa. `POST /app/investigacao/estudio/consultas/historico` inclui `indice` só quando solicitado. A pesquisa textual por fonte carrega o índice completo de nomes, grupos, tipos e marcas sob demanda, sem calcular ofertas. O mesmo conjunto de fontes visíveis alimenta a vitrine e o filtro. Ao alternar as abas de uma consulta em edição, a seleção fica preservada.
 
-`GET /app/investigacao/estudio/consultas` mantém o contrato anterior sem parâmetros. `modo=lista` entrega a oferta e os requisitos necessários aos cartões, `modo=atalhos` calcula apenas as cinco fontes dos atalhos e `modo=indice` atende à pesquisa do histórico. O módulo dos atalhos e seus estilos chegam ao abrir a ação. Os exemplos esperam a primeira prévia. Depois que o módulo do catálogo chega, o Estúdio solicita em paralelo os estilos, as ofertas e a lista de fichas. Requisições de leitura iguais em andamento compartilham a resposta, inclusive ao sair e voltar antes do término. A tentativa seguinte a uma falha de importação usa uma nova URL para baixar o módulo. O aviso e o botão de nova tentativa ficam no centro da área de trabalho. Cotação, confirmação e recuperação de um pedido continuam separadas.
+`GET /app/investigacao/estudio/consultas` mantém o contrato anterior sem parâmetros. `modo=lista` entrega a oferta e os requisitos necessários aos cartões, `modo=atalhos` calcula apenas as cinco fontes dos atalhos e `modo=indice` atende à pesquisa do histórico. O módulo dos atalhos e seus estilos chegam ao abrir a ação. Os exemplos esperam a primeira prévia. Depois que o módulo do catálogo chega, o Estúdio solicita em paralelo os estilos, as ofertas e a lista de fichas. Requisições de leitura iguais em andamento compartilham a resposta, inclusive ao sair e voltar antes do término. A tentativa seguinte a uma falha de importação usa uma nova URL para baixar o módulo. O aviso e o botão de nova tentativa ficam no centro da área de trabalho. A edição atualiza a cotação. O botão de confirmação executa somente a versão correspondente aos dados visíveis.
 
 Na lista, o PostgreSQL projeta os campos de prévia, quantidades e indicações de comprovante. A classificação de cada fonte continua em `FichaPessoa`. O detalhe segue com a autorização da conta e o resultado completo. A vitrine usa o escopo `LeituraProcessos::durante` para reutilizar cadastros pelo ID do comprador. A cota visível vem da oferta da conta e cada orçamento continua sendo decidido pelo executor. A seleção por chave é compartilhada com a leitura de saúde dos relatórios. Os atalhos mantêm preço, marca e cota do comprador. Somente a saúde usa a projeção de disponibilidade e motivo. Não há cache persistente de preços.
 
@@ -270,6 +284,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 21/12/2026 | PR #673 revisado com os tokens do design system e a reconexão. A suíte da gaveta reproduz o formato atual de `/status` sem confundir fichas com achados e cobre as quantidades previstas para o PR 2. Resultado e Falha conferidos em 1440 × 900 e 390 × 844 nos dois temas, com execução e status simulados.
 
 - 20/12/2026 — Validados resumo, atualização de ligações, edições concorrentes, paginação e movimentação do quadro. Com 95 fichas, a abertura do quadro usou 37 consultas SQL e a leitura do resumo usou 8. [Medições e limites](#abertura-do-acervo).
 

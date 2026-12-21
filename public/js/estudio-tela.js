@@ -1,0 +1,127 @@
+"use strict";
+
+// Moldes locais e confiáveis. Só os valores vêm da resposta, sempre como texto.
+(() => {
+  const classes = new Map();
+  const ler = (escopo, caminho) => caminho.trim().split(".").reduce((v, k) => v?.[k], escopo);
+  function resolver(texto, escopo) {
+    const so = texto.match(/^\{\{([^}]+)\}\}$/);
+    if (so) return ler(escopo, so[1]);
+    return texto.replace(/\{\{([^}]+)\}\}/g, (_, p) => ler(escopo, p) ?? "");
+  }
+
+  function gerar(no, escopo, pai) {
+    if (no.nodeType === Node.TEXT_NODE) {
+      pai.append(String(resolver(no.data, escopo) ?? ""));
+      return;
+    }
+    if (no.nodeType !== Node.ELEMENT_NODE) return;
+    const filhos = (destino, valores) => no.childNodes.forEach(f => gerar(f, valores, destino));
+    if (no.localName === "sc-if") {
+      if (resolver(no.getAttribute("value"), escopo)) filhos(pai, escopo);
+      return;
+    }
+    if (no.localName === "sc-for") {
+      const lista = resolver(no.getAttribute("list"), escopo) || [];
+      lista.forEach((item, $i) => filhos(pai, { ...escopo, [no.getAttribute("as")]: item, $i }));
+      return;
+    }
+    const el = document.createElementNS(no.namespaceURI, no.localName);
+    for (const { name, value } of no.attributes) {
+      // URLs, estilos e handlers não aceitam interpolação.
+      if (name.startsWith("on") || (value.includes("{{") &&
+          !/^(?:class|title|alt|value|hidden|disabled|checked|aria-.+|data-.+)$/.test(name))) continue;
+      const v = resolver(value, escopo);
+      if (name.startsWith("aria-") && typeof v === "boolean") el.setAttribute(name, String(v));
+      else if (v != null && v !== false) el.setAttribute(name, v === true ? "" : String(v));
+    }
+    filhos(el, escopo);
+    pai.append(el);
+  }
+
+  // Preserva foco, rolagem e animações nas linhas que não mudaram.
+  function casar(antes, depois) {
+    if (antes.nodeName !== depois.nodeName) return antes.replaceWith(depois);
+    if (antes.nodeType === Node.TEXT_NODE) {
+      if (antes.data !== depois.data) antes.data = depois.data;
+      return;
+    }
+    for (const a of depois.attributes)
+      if (antes.getAttribute(a.name) !== a.value) antes.setAttribute(a.name, a.value);
+    for (const a of [...antes.attributes])
+      if (!depois.hasAttribute(a.name)) antes.removeAttribute(a.name);
+    const novos = [...depois.childNodes];
+    novos.forEach((filho, i) => {
+      if (antes.childNodes[i]) casar(antes.childNodes[i], filho);
+      else antes.append(filho);
+    });
+    while (antes.childNodes.length > novos.length) antes.lastChild.remove();
+  }
+
+  class Tela {
+    constructor(dados) { this.dados = dados; this.state = {}; }
+    setState(novo) {
+      Object.assign(this.state, typeof novo === "function" ? novo(this.state) : novo);
+      this.pinta();
+    }
+    recebe(dados) { this.dados = dados; this.pinta(); }
+    aoMontar() {}
+    valores() { return this.dados; }
+  }
+
+  const linhas = `<ul class="fontes">
+    <sc-for list="{{fontes}}" as="f">
+      <li><b>{{f.nome}}</b><span class="{{f.tom}}">
+        <sc-if value="{{f.ativa}}"><span class="spin" aria-hidden="true"></span></sc-if>{{f.texto}}
+      </span></li>
+    </sc-for>
+  </ul>`;
+  class Processando extends Tela {
+    static molde = `<h3>Andamento da Consulta</h3>${linhas}
+      <p class="apoio" role="status">{{mensagem}}</p>`;
+  }
+  class Resultado extends Tela {
+    static molde = `<div class="resumo {{tom}}">
+      <h3>{{situacao}}</h3><sc-if value="{{quantidade}}"><p>{{quantidade}}</p></sc-if></div>
+      ${linhas}<sc-if value="{{mensagem}}"><p>{{mensagem}}</p></sc-if>
+      <sc-if value="{{orientacao}}"><p class="apoio">{{orientacao}}</p></sc-if>`;
+  }
+
+  function montar(nome, dados, Simples = Processando) {
+    const el = document.createElement("div");
+    el.className = "passo";
+    let tela;
+    function iniciar(Classe) {
+      const molde = document.createElement("template");
+      if (!Classe.molde) throw Error("Molde ausente");
+      molde.innerHTML = Classe.molde;
+      const atual = tela = new Classe(dados);
+      atual.pinta = () => {
+        if (tela !== atual) return;
+        try {
+          const valores = atual.valores();
+          const novo = el.cloneNode(false);
+          molde.content.childNodes.forEach(no => gerar(no, valores, novo));
+          casar(el, novo);
+        } catch (erro) {
+          if (Classe === Simples) throw erro;
+          iniciar(Simples);
+        }
+      };
+      atual.pinta();
+      if (tela === atual) atual.aoMontar(el);
+    }
+    try { iniciar(classes.get(nome) || Simples); }
+    catch { iniciar(Simples); }
+    return {
+      el,
+      recebe(novos) {
+        dados = novos;
+        try { tela.recebe(dados); }
+        catch { iniciar(Simples); }
+      },
+    };
+  }
+
+  window.EstudioTela = { definir: (nome, Classe) => classes.set(nome, Classe), montar, Processando, Resultado };
+})();

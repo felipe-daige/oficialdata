@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 21/12/2026 | [Gaveta de Consultas no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) com cotação, identificação do alvo, reconexão, retomada pela pílula e vereditos por fonte. O total exige quantidades explícitas de todas as fontes.
+
 - [x] 21/12/2026 — [CENPROT-SP](provedores/cenprot/README.md) retirada da venda, dos kits, do monitoramento e da API da Ficha. Só a consulta nacional com datas segue disponível para novos pedidos de protestos de cartório.
 
 - [x] 20/12/2026 — A [saúde da Ficha](plataforma/api/relatorios.md#saúde-das-fontes) omite avisos de incidentes encerrados nas fontes que voltaram a operar sob controle automático.

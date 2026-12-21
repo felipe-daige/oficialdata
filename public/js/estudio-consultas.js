@@ -4,15 +4,17 @@ window.estudioConsultas = function ({
   icon,
   paths,
   esc,
-  action,
-  link,
   toast,
-  pair,
-  openPanel,
-  closePanel,
-  panel,
   root,
 }) {
+  paths.car = "M3 17V9l3-5h12l3 5v8zM3 10h18M6 14h2m8 0h2M5 17v3m14-3v3";
+  function icone(chave) {
+    const modelo = document.createElement("template");
+    modelo.innerHTML = icon(chave);
+    return modelo.content.firstElementChild;
+  }
+  const gaveta = window.EstudioGaveta;
+  const acompanhar = window.estudioLotes(gaveta, icone);
   // Mesma chave usada por consulta-especifica.js para recuperar um envio incerto.
   const pending =
     "consulta-alvos:" +
@@ -32,14 +34,18 @@ window.estudioConsultas = function ({
       body: data ? JSON.stringify(data) : undefined,
     });
     const json = await r.json();
-    if (json.pedido_recusado_sem_execucao) sessionStorage.removeItem(pending);
-    if (!r.ok || r.redirected || json.success === false)
-      throw Error(
+    if (json.pedido_recusado_sem_execucao && sessionStorage.getItem(pending) === data?.cotacao_token)
+      sessionStorage.removeItem(pending);
+    if (!r.ok || r.redirected || json.success === false) {
+      const erro = Error(
         Object.values(json.errors || {}).flat()[0] ||
           json.message ||
           json.error ||
           "Não foi possível concluir o pedido.",
       );
+      erro.validacao = r.status === 422;
+      throw erro;
+    }
     return json;
   }
   // Só as leituras desta tela compartilham requisições. Pedido e cotação usam request.
@@ -101,7 +107,7 @@ window.estudioConsultas = function ({
         });
         document.head.append(styles);
         loading = Promise.all([window.carregarModuloEstudio(assets.dataset.script), ready]).then(([module]) =>
-          module.criarAtalhos({ api: read, icon, paths, esc, action, link, toast, pair, openPanel, closePanel, panel, root, pending, request }),
+          module.criarAtalhos({ api: read, icone, esc, toast, gaveta, acompanhar, root, pending, request }),
         ).catch((error) => {
           styles.remove();
           loading = null;

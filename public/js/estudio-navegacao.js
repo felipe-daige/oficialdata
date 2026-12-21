@@ -236,7 +236,7 @@ window.navegacaoEstudio ??= (onThemeChange) => {
     });
     // O navegador direciona o clique no fundo ao próprio dialog, inclusive nos painéis.
     function outsideDialog(e) {
-        if (!(e.target instanceof HTMLDialogElement)) return null;
+        if (!(e.target instanceof HTMLDialogElement) || e.target.classList.contains("gaveta")) return null;
         const rect = e.target.getBoundingClientRect();
         return e.clientX < rect.left || e.clientX >= rect.right ||
             e.clientY < rect.top || e.clientY >= rect.bottom ? e.target : null;
