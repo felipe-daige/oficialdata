@@ -184,3 +184,16 @@ zero envios confirmados de resposta antiga, incompleta ou contraditória.
 
 As regressões falharam antes da correção e passaram depois. Sem navegador real, emissão
 do DF, gasto externo, alteração de reservas existentes ou publicação.
+
+## 21/12/2026 · Publicação do PR #686 no CJF
+
+Às 16h43min12s de São Paulo, `oficialdata-sefaz-df` passou de `66c4caff-07ef12f60c34`
+para `58380bf6-e692b997f086`, gerada do merge `58380bf63`. Os 414 arquivos do manifesto
+`e692b997f086ae21ff8d8939ebb6353b01e6ba1296faa94590b436561a42cf8a` conferiram antes
+e depois da troca. Os 34 testes locais do DF e da reserva estadual passaram no CJF.
+
+Porta 3020 sem requisições na troca. `ExecStop` aponta para o `parar.mjs` da nova pasta.
+O PID do atendente mudou de 1635903 para 1640266. GET autenticado de `/estado` com
+HTTP 200 e a revisão esperada. O journal confirmou a parada e uma partida sem erro.
+Zero reinícios automáticos. As 13 pastas de atos permaneceram inalteradas. Sem Chrome,
+emissão ou reinício do contêiner.
