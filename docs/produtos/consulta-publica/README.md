@@ -42,6 +42,12 @@ envia `GET /consulta?cnpj=`, que valida e redireciona para a URL canônica do re
   rótulos identificam telefone, e-mail e endereço. Os números permitem ligar tanto no topo
   quanto no cartão, uma vez por número em cada área. A página formata o CEP de oito dígitos
   com hífen e avisa quando o cadastro não tem endereço.
+- [x] Em **Endereço**, a ficha separa tipo, logradouro, número, complemento, bairro, município,
+  UF e CEP. `ConsultaCnpjPublicaController::camposEndereco` omite campos vazios e preserva o zero.
+  “SN” e “S/N” aparecem como “Sem número”. O município usa a grafia da lista local do IBGE
+  quando a UF e o nome conferem. Grupos repetidos de torre e sala ganham linhas próprias no
+  complemento, mantendo os códigos. O botão **Copiar** leva só o endereço à área de transferência
+  quando o navegador oferece essa função. O dado da fonte e os arquivos exportados ficam intactos.
 - [x] O topo da ficha identifica os telefones do cadastro e explica o papel da OficialData.
   `ConsultaCnpjPublicaController::telefonesDoCadastro` valida os dois campos com a regra
   `TelefoneBr` antes de formatar. O número com DDI identifica cada link `tel:` e elimina
@@ -270,6 +276,7 @@ duas frentes, nenhuma delas nesta view:
 
 ## Log de progresso
 
+- 2026-12-21 — Endereço organizado por campo, com complemento em linhas, município na grafia do IBGE e cópia do endereço completo.
 - 2026-12-21 — Contato e Localização abrem a barra de seções e levam ao primeiro cartão, com ícones, telefones clicáveis e endereço do cadastro.
 - 2026-12-21 — Telefones do cadastro no topo, orientação quando faltam e retirada dos contatos da OficialData da consulta pública e dos metadados. Campo de busca com contraste ajustado nos dois temas.
 

@@ -10,9 +10,11 @@ use App\Support\Cnpj;
 use App\Support\CsvExport;
 use App\Support\HoraBr;
 use App\Support\Marca;
+use App\Support\MunicipiosIbge;
 use App\Support\PdfReport;
 use App\Support\Seo\RastreadorVerificado;
 use App\Support\TelefoneBr;
+use App\Support\TextoOficial;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
@@ -111,9 +113,42 @@ class ConsultaCnpjPublicaController extends Controller
         ], [
             'dados' => $dados,
             'telefones' => $this->telefonesDoCadastro($dados),
+            'camposEndereco' => $this->camposEndereco($dados['endereco'] ?? []),
             'consultadoEm' => $resultado['consultado_em'],
             'cnpjInformado' => $cnpj,
         ]);
+    }
+
+    /** @return array<string, string> Campos para a tela. O cadastro e os arquivos mantêm a grafia de origem. */
+    private function camposEndereco(array $endereco): array
+    {
+        $numero = trim((string) ($endereco['numero'] ?? ''));
+        $uf = strtoupper(trim((string) ($endereco['uf'] ?? '')));
+        $municipio = trim((string) ($endereco['municipio'] ?? ''));
+        $cep = trim((string) ($endereco['cep'] ?? ''));
+        $complemento = TextoOficial::transcricao($endereco['complemento'] ?? null);
+
+        // Quando há várias torres com salas, quebre antes da segunda em diante.
+        // Preserve o prefixo da primeira e todos os identificadores, inclusive "TIII".
+        if ($complemento !== null) {
+            $torres = preg_split('/(?=\b(?:TORRE|T)\s*(?:[IVXLCDM]+|\d+)\s+(?:SL|SALAS?)\b)/iu', $complemento);
+            if ($torres && count($torres) >= 3) {
+                $prefixo = array_shift($torres);
+                $complemento = $prefixo.implode("\n", array_map('trim', $torres));
+            }
+        }
+
+        return array_filter([
+            'tipo' => TextoOficial::nomeProprio($endereco['tipo_logradouro'] ?? null),
+            'logradouro' => TextoOficial::transcricao($endereco['logradouro'] ?? null),
+            'numero' => in_array(mb_strtoupper($numero), ['SN', 'S/N', 'S.N.', 'SEM NUMERO', 'SEM NÚMERO'], true)
+                ? 'Sem número' : $numero,
+            'complemento' => $complemento,
+            'bairro' => TextoOficial::nomeProprio($endereco['bairro'] ?? null),
+            'municipio' => MunicipiosIbge::canonico($uf, $municipio) ?? $municipio,
+            'uf' => $uf,
+            'cep' => preg_replace('/^(\d{5})(\d{3})$/', '$1-$2', $cep),
+        ], 'filled');
     }
 
     /** @return array<string, string> Número para discagem internacional => número para leitura. */
