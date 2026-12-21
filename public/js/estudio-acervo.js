@@ -323,7 +323,7 @@ window.estudioAcervo = function ({
         return `<div class="flex tools">${search}
  <select id="mobileFilter" data-kind="${kind}" aria-label="${people ? "Filtrar por tipo" : "Filtrar por situação"}">${Object.entries(filters).map(([key,label]) => `<option value="${key}" ${key === current ? "selected" : ""}>${label}</option>`).join("")}</select>
  <div id="filters">${chips(filters, current, kind)}</div></div>
- <div class="box indexlist" id="results" aria-live="polite">Carregando…</div>`;
+ <div class="box indexlist" id="results" aria-live="polite">${people ? "" : "Carregando…"}</div>`;
     }
     // A lista e o seletor compartilham a atualização, inclusive ao trocar de tela.
     function sync() {
@@ -357,6 +357,23 @@ window.estudioAcervo = function ({
         return task;
     }
 
+    let quantidadePessoas = 40, paginasPessoas;
+    function nenhumaPessoa(espera = false) {
+        const texto = espera ? esqueletoEstudio.barra(172) : "Nenhuma ficha encontrada.";
+        return `<div class="blank sub">${texto}</div>` +
+            action("newPerson", "Nova Pessoa ou Empresa", "link", espera ? "inert" : 'aria-haspopup="dialog"');
+    }
+    function pessoasPendentes() {
+        const { barra, caixa, linha, repetir } = esqueletoEstudio;
+        if (!quantidadePessoas) return nenhumaPessoa(true);
+        return repetir(quantidadePessoas, j => linha(
+            `<span class="avatar">${caixa(40, 40, "50%")}</span>
+            <span class="grow stack"><b>${barra([211, 167, 187, 145][j % 4], 13)}</b><span class="sub">${barra(138, 10)}</span></span>
+            <span class="place sub">${barra(j % 2 ? "57%" : "72%")}</span>
+            <span class="linked">${barra(76)}</span><span class="openLabel">${caixa(89, 24)}</span>`,
+            "line es-pessoa",
+        )) + (paginasPessoas === 1 ? "" : `<div class="es-paginacao" aria-hidden="true">${caixa(156, "100%")}</div>`);
+    }
     async function queryPeople(params, current, render, destino, sincronizar = true) {
         const picker = params.modo === "seletor";
         const box = destino || $(picker ? "#pickList" : "#results");
@@ -367,13 +384,27 @@ window.estudioAcervo = function ({
         let visible = !!box.querySelector("[data-row]");
         function warn(message) {
             if (!current()) return;
-            if (!visible) box.replaceChildren();
+            if (!visible || box.querySelector(".es-pessoa")) box.replaceChildren();
             box.insertAdjacentHTML("afterbegin", '<div class="syncNotice sub"><span>' + esc(message) + "</span>" +
                 action(picker ? "pickAgain" : "reloadPeople", "Tentar novamente") + "</div>");
         }
+        // Na primeira importação, espere pelo primeiro lote útil. As atualizações
+        // posteriores preservam a lista já disponível e o foco da pessoa.
+        async function primeiroLote() {
+            const resultado = await local;
+            if (!task || !current() || visible || resultado.pessoas.length) return resultado;
+            await task.first;
+            if (!current() || revision === task.changes) return resultado;
+            revision = task.changes;
+            const primeiro = await api(url);
+            if (!primeiro.pessoas.length && current()) await task.done;
+            return primeiro;
+        }
         try {
-            let data = await local;
-            if (!current()) return;
+            let data = picker ? await local : await esqueletoEstudio.aguardar(box, primeiroLote(), {
+                nome: "Pessoas", atual: current, desenhar: pessoasPendentes, pronto: result => result,
+            });
+            if (!current() || !data) return;
             if (!task) return render(data);
             if (data.pessoas.length) {
                 render(data);
@@ -391,7 +422,7 @@ window.estudioAcervo = function ({
                 }
             }
             // Sem acervo local, mostrar o primeiro lote útil antes de terminar o histórico.
-            if (!visible) {
+            if (!visible && picker) {
                 await task.first;
                 await refresh();
             }
@@ -423,28 +454,27 @@ window.estudioAcervo = function ({
             seq = ++peopleRequest;
         const box = $("#results");
         box.querySelector(".syncNotice")?.remove();
-        box.setAttribute("aria-busy", "true");
         return queryPeople(
             { q: peopleQuery, tipo: peopleType, page: peoplePage, modo: "lista" },
             () => turn === epoch && seq === peopleRequest,
             (r) => {
                 const focus = document.activeElement?.dataset.row;
-                $("#results").innerHTML =
+                quantidadePessoas = r.pessoas.length;
+                paginasPessoas = r.paginas;
+                box.innerHTML =
                     (r.pessoas
                         .map((p) => {
-                            const origin = esc(tituloEstudio(p.papel)) + " · " + esc(tituloEstudio(src(p.fonte)));
+                            const origin = esc(tituloEstudio(p.papel)) + ", " + esc(tituloEstudio(src(p.fonte)));
                             return profileLink(
                                 p,
                                 `<span class="place sub" title="${origin}">${origin}</span><span class="linked">${icon("folder")}${Number(p.casos || 0)} ${Number(p.casos) === 1 ? "caso" : "casos"}</span>`,
                             );
                         })
-                        .join("") || empty("Nenhuma ficha encontrada.") + action("newPerson", "Nova Pessoa ou Empresa", "link", 'aria-haspopup="dialog"')) +
+                        .join("") || nenhumaPessoa()) +
                     paginacaoEstudio(peoplePage, r.paginas);
                 if (focus) $('#results [data-row="' + Number(focus) + '"]')?.focus({ preventScroll: true });
             },
-        ).finally(() => {
-            if (turn === epoch && seq === peopleRequest) box.removeAttribute("aria-busy");
-        });
+        );
     }
     function catalogHeader() {
         if (location.hash === "#consultas/historico") {
@@ -711,31 +741,43 @@ window.estudioAcervo = function ({
     let fees;
     async function propertyPanel(i) {
         const d = openPanel("fees", { service: i });
-        panel(d, "Registro de Imóveis", empty("Carregando emolumentos…"));
-        fees ??= await api("/emolumentos");
-        if (d !== dialogState) return;
-        d.uf = Object.keys(fees).includes("SP") ? "SP" : Object.keys(fees)[0];
-        renderFees(d);
+        function exibir(valores) {
+            fees = valores;
+            d.uf = Object.keys(fees).includes("SP") ? "SP" : Object.keys(fees)[0];
+            renderFees(d);
+        }
+        if (fees) return exibir(fees);
+        renderFees(d, true);
+        const alvo = d.el.querySelector(".dbody");
+        await esqueletoEstudio.aguardar(alvo, api("/emolumentos"), {
+            nome: "Emolumentos", atual: () => d === dialogState && d.el.open,
+            pronto: exibir,
+            erro(error) {
+                alvo.innerHTML = empty(error.message) + action("fees:" + i, "Tentar novamente");
+            },
+        });
     }
-    function renderFees(d) {
-        const data = fees[d.uf],
-            towns = Object.keys(data.municipios).sort((a, b) => a.localeCompare(b, "pt-BR"));
+    function renderFees(d, espera = false) {
+        const data = espera ? null : fees[d.uf],
+            towns = Object.keys(data?.municipios || {}).sort((a, b) => a.localeCompare(b, "pt-BR"));
         d.city = d.city || towns[0];
-        const values = [
+        const values = espera ? [] : [
             data.previa,
             data.municipios[d.city]?.visualizacao,
             data.municipios[d.city]?.certidao,
         ];
         const options = (items, value) =>
             items.map((v) => `<option ${v === value ? "selected" : ""}>${esc(v)}</option>`).join("");
+        const { barra, caixa } = esqueletoEstudio;
+        const campo = (id, items, valor) => espera ? caixa("100%", 46) : `<select id="${id}">${options(items, valor)}</select>`;
         const i = d.service;
         panel(
             d,
             i === 3 ? "Emolumentos" : property[i][0],
-            `<div class="fees"><p>${["Localize matrículas que mencionam um CPF ou CNPJ no estado escolhido.", "Consulte o custo de visualizar a imagem da matrícula.", "Consulte o custo da certidão digital de inteiro teor.", "Compare os valores de referência do registro de imóveis."][i]}</p>
- <div class="feegrid"><label>Estado<select id="uf">${options(Object.keys(fees), d.uf)}</select></label>${i === 0 ? "" : `<label>Município<select id="city">${options(towns, d.city)}</select></label>`}</div>
- ${["Pesquisa Prévia · " + d.uf, "Visualização de Matrícula", "Certidão de Inteiro Teor"].map((v, j) => (i === 3 || i === j ? `<div class="amount"><span>${v}</span><b>${Number(values[j]) > 0 ? Number(values[j]).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Sem referência"}</b></div>` : "")).join("")}
- <p>ONR / RI Digital. ${i === 0 ? "" : "Referência do 1º registro de imóveis em " + esc(data.medido_em?.split("-").reverse().join("/")) + ". "}O valor final depende do cartório e do plano. Confira antes de confirmar.</p></div>`,
+            `<div class="fees${espera ? " es-taxas" : ""}"><p>${["Localize matrículas que mencionam um CPF ou CNPJ no estado escolhido.", "Consulte o custo de visualizar a imagem da matrícula.", "Consulte o custo da certidão digital de inteiro teor.", "Compare os valores de referência do registro de imóveis."][i]}</p>
+ <div class="feegrid"><label>Estado${campo("uf", Object.keys(fees || {}), d.uf)}</label>${i === 0 ? "" : `<label>Município${campo("city", towns, d.city)}</label>`}</div>
+ ${["Pesquisa Prévia " + (espera ? barra(20) : esc(d.uf)), "Visualização de Matrícula", "Certidão de Inteiro Teor"].map((v, j) => (i === 3 || i === j ? `<div class="amount"><span>${v}</span><b>${espera ? barra(78) : Number(values[j]) > 0 ? Number(values[j]).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Sem referência"}</b></div>` : "")).join("")}
+ <p>ONR / RI Digital. ${i === 0 ? "" : "Referência do 1º registro de imóveis em " + (espera ? barra(86) : esc(data.medido_em?.split("-").reverse().join("/"))) + ". "}O valor final depende do cartório e do plano. Confira antes de confirmar.</p></div>`,
             action("close", "Fechar") +
                 (i === 3
                     ? ""

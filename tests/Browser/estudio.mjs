@@ -655,7 +655,9 @@ try {
                 "Bia TesteCPF 111.444.777-35",
                 "Caio TesteCPF 123.456.789-09",
             ]);
-            assert.equal(await p.locator('[data-row="4"] .place').first().textContent(), "Titular Indicado · Titular do Telefone");
+            const origemPessoa = p.locator('[data-row="4"] .place').first();
+            assert.equal(await origemPessoa.textContent(), "Titular Indicado, Titular do Telefone");
+            assert.equal(await origemPessoa.getAttribute("title"), "Titular Indicado, Titular do Telefone");
             await avatar('[data-row="1"]', "PF");
             await avatar('[data-row="2"]', "PJ");
             await capture("pessoas-" + theme);

@@ -50,7 +50,14 @@ const respostas = {
         ...dados.catalogoFicha,
         { chave: "cnd_estadual", nome: "CND Estadual" }, { chave: "cnd_municipal", nome: "CND Municipal" },
     ],
-    "/lista": { casos: [], pessoas: [] }, "/sincronizar": { mais: false },
+    "/lista": { casos: [], pessoas: Array.from({ length: 40 }, (_, i) => ({
+        ...pessoa, id: i + 1, nome: ["Marina Prado", "Daniel Ferraz", "Isabela Pereira", "Lucas Castro"][i % 4],
+        papel: "Alvo", fonte: "Busca direta", casos: i % 4,
+    })), paginas: 3 },
+    "/sincronizar": { mais: false },
+    "/emolumentos": {
+        SP: { previa: 7.62, medido_em: "2026-09-25", municipios: { Campinas: { visualizacao: 23.39, certidao: 78.01 } } },
+    },
 };
 
 const navegador = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
@@ -58,7 +65,7 @@ const medicoes = [];
 async function preparar(width, tema) {
     const height = width === 390 ? 844 : 900;
     const page = await navegador.newPage({ viewport: { width, height }, hasTouch: width === 390, reducedMotion: "reduce" });
-    page.setDefaultTimeout(18000);
+    page.setDefaultTimeout(30000);
     await page.addInitScript(t => localStorage.setItem("od-estudio-tema", t), tema);
     const erros = [], bloqueios = new Map();
     page.on("pageerror", e => { erros.push(e.message); console.error(e.message); });
@@ -292,7 +299,70 @@ async function testarQuadro({ page, segurar, capturar, medir }) {
     medir("seletor", seletor, await capturar("seletor", ".boardPanels", true));
 }
 
+async function testarPessoas({ page, segurar, capturar, medir }) {
+    const pessoas = segurar("/lista");
+    await page.goto(origem + base + "#pessoas");
+    const inicio = await capturar("pessoas", "#results");
+    assert.deepEqual(await page.locator("#mobileFilter option").allTextContents(),
+        ["Todos", "Pessoas Físicas", "Empresas", "Descobertas"]);
+    assert.equal(await page.locator("#results .es-pessoa").count(), 40);
+    pessoas();
+    await page.locator("#results:not([aria-busy]) [data-row]").first().waitFor();
+    medir("pessoas", inicio, await capturar("pessoas", "#results", true));
+    assert.equal(await page.locator("#results [data-row]").count(), 40);
+    assert.ok(await page.locator("#results od-paginacao").isVisible());
+    // Na segunda busca lenta, a reserva deve seguir a última resposta curta.
+    await page.route("**/lista?*", route => route.fulfill({ json: {
+        pessoas: respostas["/lista"].pessoas.slice(0, 3), paginas: 1,
+    } }), { times: 1 });
+    await page.locator("#search").fill("Prado");
+    await page.locator("#results [data-row]").nth(3).waitFor({ state: "detached" });
+    await page.waitForFunction(() => document.querySelectorAll("#results [data-row]").length === 3);
+    const proxima = segurar("/lista");
+    await page.locator("#search").fill("Ferraz");
+    await page.locator("#results[data-esqueleto]").waitFor();
+    assert.equal(await page.locator("#results .es-pessoa").count(), 3);
+    proxima();
+    await page.locator("#results:not([aria-busy]) [data-row]").nth(39).waitFor();
+
+    // Uma resposta vazia reserva só o aviso. A consulta antiga termina
+    // depois da nova e não pode substituir o resultado mais recente.
+    await page.route("**/lista?*", route => route.fulfill({ json: { pessoas: [], paginas: 1 } }), { times: 1 });
+    await page.locator("#search").fill("Inexistente");
+    await page.locator("#results:not([aria-busy]) .blank").waitFor();
+    const antiga = segurar("/lista");
+    const respostaAntiga = page.waitForResponse(r => new URL(r.url()).searchParams.get("q") === "Pendente");
+    await page.locator("#search").fill("Pendente");
+    await page.locator("#results[data-esqueleto] .blank .es-barra").waitFor();
+    assert.equal(await page.locator("#results .es-pessoa").count(), 0);
+    await page.route("**/lista?*", route => route.fulfill({ json: {
+        pessoas: [{ ...pessoa, nome: "Ana Prado", papel: "Alvo", casos: 1 }], paginas: 1,
+    } }), { times: 1 });
+    await page.locator("#search").fill("Ana");
+    await page.locator("#results:not([aria-busy]) [data-row]").getByText("Ana Prado").waitFor();
+    antiga();
+    await (await respostaAntiga).finished();
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.equal(await page.locator("#results [data-row]").count(), 1);
+    assert.match(await page.locator("#results").innerText(), /Ana Prado/);
+}
+
+async function testarEmolumentos({ page, segurar, capturar, medir }) {
+    const tabela = segurar("/emolumentos");
+    await page.goto(origem + base + "#inicio");
+    await page.locator("#recent:not([aria-busy])").waitFor();
+    await page.route("**/emolumentos", route => route.fulfill({ status: 503, json: {} }), { times: 1 });
+    await page.locator('[data-act="fees:3"]').click();
+    await page.getByRole("button", { name: "Tentar novamente" }).click();
+    const inicio = await capturar("emolumentos", ".fees");
+    tabela();
+    await page.locator("#city").waitFor();
+    medir("emolumentos", inicio, await capturar("emolumentos", ".fees", true));
+    assert.match(await page.locator(".fees").textContent(), /78,01/);
+}
+
 const testes = {
+    pessoas: testarPessoas, emolumentos: testarEmolumentos,
     ficha: testarFicha, consultas: testarConsultas, historico: testarHistorico,
     carteira: testarCarteira, agenda: testarAgenda, atos: testarMovimentacoes, quadro: testarQuadro,
 };
