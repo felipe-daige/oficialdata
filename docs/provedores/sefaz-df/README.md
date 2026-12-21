@@ -19,6 +19,9 @@ tags: [provedor, sefaz-df, cnd-estadual, descoberta]
   CJF na revisão `90e7e043-d7759f755325`. [Diagnóstico e partida sem emissão](smokes.md).
 - [x] 21/12/2026 · Revisão `66c4caff-07ef12f60c34` ativa no CJF com o `ExecStop` do
   modelo versionado. [Partida conferida sem emissão](smokes.md#21122026--publicação-do-pr-680-no-cjf).
+- [x] 21/12/2026 · [Teste local](smokes.md#21122026--reserva-e-recusa-http-em-testes-locais)
+  de nova tentativa com zero envios confirmados e de recusa HTTP após o POST.
+  [Contrato](certidao-debitos.md#diagnóstico-de-falhas) pendente de publicação no CJF.
 
 [Origens](../origens.md) · [Frente estadual](../sefaz-estaduais/caminho-proprio.md)
 

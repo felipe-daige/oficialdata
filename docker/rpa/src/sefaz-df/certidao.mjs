@@ -1,5 +1,5 @@
 /** Sessão descartável DF, marcadores privados e retorno do original. */
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, open, rmdir, writeFile } from 'node:fs/promises';
 import { join, isAbsolute } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { capturarDf, codigoErroDf, planoDf } from './ato.mjs';
@@ -12,6 +12,7 @@ export async function pedirCertidaoDf(corpo, {
   const falha = (codigo, resposta = { estado: 'FALHA', codigo, recuperavel: false }) => {
     const { etapa, posts, relatorios } = diagnostico;
     registrar({ evento: 'SEFAZ_DF_FALHA', etapa, codigo, posts, relatorios,
+      ...(diagnostico.http ? { http: diagnostico.http, trecho: diagnostico.trecho ?? null } : {}),
       ...(diagnostico.pagina_interrompida ? { pagina_interrompida: true } : {}) });
     return resposta;
   };
@@ -31,16 +32,14 @@ export async function pedirCertidaoDf(corpo, {
     falha('ATENDIMENTO_INTERROMPIDO');
     throw erro;
   }
+  let resultado;
   try {
-    return await abrir('sefaz-df-certidao', async page => {
+    resultado = await abrir('sefaz-df-certidao', async page => {
       // O evento de queda é desta página. Um OOM do contêiner pode atingir outra UF.
       page.once('error', () => { diagnostico.pagina_interrompida = true; });
       const r = await capturarDf(page, plano.documento, { confirmo: true, diagnostico,
         marcarInicio: d => writeFile(join(dir, 'post-iniciado.json'), JSON.stringify(d), { flag: 'wx', mode: 0o600 }) });
-      if (r.estado !== 'SUCESSO') {
-        const codigo = r.codigo === 'ATO_DF_NAO_CONFERIDO_SEM_REPETICAO' ? diagnostico.codigo ?? r.codigo : r.codigo;
-        return falha(codigo, r);
-      }
+      if (r.estado !== 'SUCESSO') return r;
       diagnostico.etapa = 'ARQUIVAR';
       await writeFile(join(dir, 'documento-original.pdf'), r.bytes, { flag: 'wx', mode: 0o600 });
       const { bytes, ...envelope } = r;
@@ -48,6 +47,21 @@ export async function pedirCertidaoDf(corpo, {
       return { ...envelope, pdf_base64: bytes.toString('base64') };
     });
   } catch (erro) {
-    return falha(codigoErroDf(erro), { estado: 'FALHA', codigo: 'ATO_DF_NAO_CONFERIDO_SEM_REPETICAO', recuperavel: false });
+    diagnostico.codigo ??= codigoErroDf(erro);
+    resultado = { estado: 'FALHA', codigo: 'ATO_DF_NAO_CONFERIDO_SEM_REPETICAO', recuperavel: false };
   }
+  if (resultado.estado === 'SUCESSO') return resultado;
+  const codigo = diagnostico.codigo ?? resultado.codigo;
+  if (diagnostico.posts !== 0 || codigo === 'ORIGEM_DF_RECUSOU_PEDIDO') return falha(codigo, resultado);
+  if (diagnostico.encerramentoIncerto) return falha('ENCERRAMENTO_DF_INDETERMINADO');
+
+  // O navegador já encerrou. rmdir recusa uma pasta com qualquer marcador ou evidência.
+  try {
+    await rmdir(dir);
+    const pai = await open(base, 'r');
+    try { await pai.sync(); } finally { await pai.close(); }
+  } catch {
+    return falha('RESERVA_DF_NAO_LIBERADA');
+  }
+  return falha(codigo, { estado: 'FALHA', codigo: 'DF_NADA_ENVIADO', posts: 0, recuperavel: true });
 }

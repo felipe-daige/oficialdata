@@ -238,3 +238,24 @@ Conferidos os 413 arquivos do manifesto e aprovados 59 testes locais de AL no CJ
 Às 15h20min51s de São Paulo, o journal registrou a partida na porta 3027 sem erro.
 O GET autenticado de `/estado` retornou HTTP 200 e a nova revisão. PID renovado,
 zero reinícios automáticos e 20 pastas de atos antes e depois. Sem Chrome ou emissão.
+
+## 21/12/2026 · Prova única no CJF
+
+Um pedido autorizado por Felipe na revisão `66c4caff-07ef12f60c34`, das 15h36min35s
+às 15h39min06s de São Paulo. Carga de um minuto em 3,66, uma vaga livre, Chrome fixo
+ocioso e nenhuma outra prova em execução. Nenhum processo existente foi encerrado.
+
+Nas três tarefas apareceu “Selecione os veículos com o mesmo número de rodas que o
+exemplo”, em grade com referência. As duas sessões terminaram em
+`CLASSIFICACAO_SEM_SOLUCAO`. Nenhuma recusa por enunciado.
+
+| Sessão | Tarefas | Retornos do classificador | Custo informado |
+|---|---:|---|---|
+| 1 | 2 | Uma resposta e um `ERROR_CAPTCHA_UNSOLVABLE` | US$ 0,006 na primeira, sem preço na segunda |
+| 2 | 1 | `ERROR_CAPTCHA_UNSOLVABLE` | Sem preço |
+
+A janela de 150 s para iniciar outra sessão se esgotou. Zero POSTs emissores, sem
+certidão nem número. O provider retornou `fatal`, sem cobrança ao cliente. O livro
+interno reservou o teto de US$ 0,024. O custo líquido esperado é US$ 0,006, pois
+o [2Captcha informa estorno automático](https://2captcha.com/api-docs/error-codes)
+para as duas tarefas sem solução. O extrato não foi conferido.

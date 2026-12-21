@@ -168,3 +168,19 @@ e a partida às 15h21min45s de São Paulo, sem erro. O systemd carregou o `ExecS
 do modelo versionado, apontando para `parar.mjs` da nova revisão. GET autenticado de
 `/estado` na porta 3020 com HTTP 200 e a nova revisão. PID renovado, zero reinícios
 automáticos e 11 pastas de atos antes e depois. Sem Chrome ou emissão.
+
+## 21/12/2026 · Reserva e recusa HTTP em testes locais
+
+O journal do CJF em `66c4caff-07ef12f60c34` registrou `VERIFICACAO_NATIVA_NAO_CONCLUIDA`
+com zero POSTs e `ORIGEM_DF_RECUSOU_PEDIDO` com um POST. A revisão não registrava o status
+exato nem o corpo. Não há evidência para atribuir a segunda falha a um motivo específico.
+
+Na rota HTTP local com CDP simulado, a verificação sem envio liberou a pasta vazia e o
+UUID. O mesmo pedido recebeu uma recusa 403 após um POST. O marcador e a reserva em
+`CONFERIR_RESULTADO` permaneceram e a terceira chamada foi bloqueada antes do navegador.
+Testes adicionais cobrem POST tardio, encerramento incerto, pasta não vazia, JSON,
+HTML, texto, base64, corpo ilegível e omissão de dados privados. O Laravel distinguiu
+zero envios confirmados de resposta antiga, incompleta ou contraditória.
+
+As regressões falharam antes da correção e passaram depois. Sem navegador real, emissão
+do DF, gasto externo, alteração de reservas existentes ou publicação.

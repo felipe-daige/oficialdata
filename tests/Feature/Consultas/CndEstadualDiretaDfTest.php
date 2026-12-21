@@ -73,13 +73,36 @@ it('DF recusa outro alvo órgão escopo finalidade situação e data inválida',
     }
 });
 
+it('DF libera nova tentativa só com confirmação explícita de zero envios', function (array $envelope, bool $podeTentar) {
+    Http::fake(['rpa-df.test/sefaz-df/certidao' => Http::response($envelope)]);
+
+    $r = app(SefazDfCertidaoProvider::class)->consultar('', ['documento' => '63112970000107',
+        'pedido_id' => '886313e1-3b8a-5372-9b90-0c9aee199e5d']);
+
+    expect($r->status)->toBe('retry')
+        ->and($r->billable)->toBeFalse()
+        ->and($r->price)->toBe(0.0)
+        ->and($r->semRetentativa)->toBe(! $podeTentar)
+        ->and($r->mensagem)->toContain($podeTentar ? 'Nenhum pedido foi enviado' : 'confira a operação');
+    Http::assertSentCount(1);
+})->with([
+    'sem envio' => [['estado' => 'FALHA', 'codigo' => 'DF_NADA_ENVIADO', 'posts' => 0], true],
+    'recusa da origem' => [['estado' => 'FALHA', 'codigo' => 'ORIGEM_DF_RECUSOU_PEDIDO', 'posts' => 1], false],
+    'código divergente' => [['estado' => 'FALHA', 'codigo' => 'DF_NADA_ENVIADO', 'posts' => 1], false],
+    'contagem ausente' => [['estado' => 'FALHA', 'codigo' => 'DF_NADA_ENVIADO'], false],
+    'contagem textual' => [['estado' => 'FALHA', 'codigo' => 'DF_NADA_ENVIADO', 'posts' => '0'], false],
+    'reserva preservada' => [['estado' => 'FALHA', 'codigo' => 'ATO_DF_NAO_CONFERIDO_SEM_REPETICAO', 'posts' => 0], false],
+    'versão anterior' => [['estado' => 'FALHA', 'codigo' => 'VERIFICACAO_NATIVA_NAO_CONCLUIDA'], false],
+]);
+
 it('DF não aceita HTML hash divergente nem contagem adicional e não repete transporte', function () {
     $pdf = file_get_contents(base_path('tests/Fixtures/SefazDf/negativa-original.pdf'));
     foreach ([envelopeDfLocal('<html>erro</html>'), [...envelopeDfLocal($pdf), 'sha256' => 'errado'],
         [...envelopeDfLocal($pdf), 'posts' => 2], [...envelopeDfLocal($pdf), 'relatorios' => 2],
         ['estado' => 'FALHA', 'codigo' => 'VERIFICACAO_NATIVA_NAO_CONCLUIDA']] as $envelope) {
         Http::fake(['rpa-df.test/sefaz-df/certidao' => Http::response($envelope)]);
-        expect(app(SefazDfCertidaoProvider::class)->consultar('', ['documento' => '63112970000107'])->status)->toBe('retry');
+        $resposta = app(SefazDfCertidaoProvider::class)->consultar('', ['documento' => '63112970000107']);
+        expect($resposta->status)->toBe('retry')->and($resposta->semRetentativa)->toBeTrue();
         Http::assertSentCount(1);
     }
 });
