@@ -62,6 +62,7 @@ tags: [backlog]
 
 - [x] 20/12/2026 — [Caminho de navegação à esquerda](plataforma/sidebar.md#navegação-do-estúdio) e [cadastro de pessoa ou empresa](produtos/investigacao/README.md#piloto-administrativo) sem abrir caso ou executar consulta.
 
+- [x] 20/12/2026 — [Processos no Estúdio](produtos/monitoramento-processos/README.md#leitura-paginada-de-processos) com Visão geral leve, leituras por página e seleção por ID.
 - [x] 20/12/2026 — [Menu do Estúdio](plataforma/sidebar.md#navegação-do-estúdio) com saldo de consultas especiais e indicação do ciclo mensal ou do período de teste.
 
 - [x] 20/12/2026 — [Cabeçalho do Estúdio](plataforma/sidebar.md#navegação-do-estúdio) reúne título, ação principal, retorno nos detalhes e tema em desktop e celular.

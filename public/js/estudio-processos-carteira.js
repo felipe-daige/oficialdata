@@ -1,0 +1,317 @@
+"use strict";
+
+// Caixa de movimentações do DJEN e dos tribunais
+const filterNames = {
+    origin: "Origem do Processo",
+    court: "Tribunal",
+    lawyer: "Responsável",
+    client: "Cliente",
+    channel: "Fonte do ato",
+    status: "Acompanhamento",
+    range: "Período",
+};
+// Duas vigilâncias com o mesmo nome e tribunal continuam distintas no filtro.
+function filterLabel(key, value) {
+    if (key === "client") return clientLabel(value);
+    if (key === "lawyer") return tituloEstudio(value);
+    if (key !== "origin") return value;
+    const s = src[value];
+    return s?.docSuffix ? [partyDetail(s), partyName(s), s.coverage].join(" · ") : sourceName(value);
+}
+function availableFilters() {
+    const values = {
+        origin: filterData.origin,
+        court: filterData.court,
+        lawyer: payload.team.map((p) => p.name),
+        client: filterData.client,
+        channel: ["DJEN", "Tribunais"],
+        status: ["Monitorado", "Na carteira", "Pausado"],
+        range: ["Hoje", "Últimos 7 dias", "Últimos 30 dias"],
+    };
+    for (const k of view.key === "portfolio" ? ["channel", "range"] : ["status"]) delete values[k];
+    return values;
+}
+async function filtersUI() {
+    if (!filterData) {
+        const turn = generation;
+        pop("Filtros", '<p role="status" id="buildingFilters">Carregando opções…</p>');
+        const el = $("#buildingFilters");
+        try {
+            const result = await read("/filtros");
+            if (turn !== generation || !modal.open || !el.isConnected) return;
+            for (const s of result.sources) src[s.key] = { ...src[s.key], ...s };
+            filterData = result;
+        } catch (error) {
+            if (modal.open && el.isConnected) el.outerHTML = retryBlock(error, "filtersUI()");
+            return;
+        }
+    }
+    const list = Object.entries(availableFilters())
+        .map(([key, values]) =>
+            label(
+                filterNames[key],
+                select(key, [["", "Todos"], ...values.map((o) => [o, filterLabel(key, o)])], view.filter?.[key]),
+            ),
+        )
+        .join("");
+    pop(
+        "Filtrar " + (view.key === "inbox" ? "movimentações" : "processos"),
+        `<form class="stack" onsubmit="event.preventDefault();applyFilters(formData(this))"><div class="twoFields">${list}</div>
+ <small>Uma publicação da OAB e um ato do tribunal podem pertencer ao mesmo processo.</small><div class="between">${btn("Limpar filtros", "applyFilters({})", "textBtn")}<button class="primary">Aplicar filtros</button></div></form>`,
+        "modalWide",
+    );
+}
+function applyFilters(filters) {
+    view.pageCases = 0;
+    view.pageEvents = 1;
+    view.filter = Object.fromEntries(Object.entries(filters).filter(([k, v]) => v));
+    if (view.key === "inbox") {
+        view.id = null;
+        view.reading = false;
+    }
+    refresh(true);
+}
+function filterChips() {
+    const items = Object.entries(view.filter || {});
+    if (!items.length) return "";
+    const chips = items.map(([key, value]) => {
+        const label = esc(filterLabel(key, value));
+        return `<button type="button" class="removeChip" aria-label="Remover filtro de ${filterNames[key].toLowerCase()} — ${label}"
+            onclick="delete view.filter['${key}'];applyFilters(view.filter)"><span>${label}</span>${i("cross")}</button>`;
+    });
+    return `<div class="flex tight chipsRow">${chips.join("")}</div>`;
+}
+function filtersBtn() {
+    const n = Object.keys(view.filter || {}).length;
+    return ib("filter", "Filtros", `filtersUI()`, "secondary" + (n ? " selected" : ""));
+}
+
+function portfolioItem(c) {
+    const e = latest(c),
+        newItems = c.unread;
+    return `<article class="portfolioRow" draggable="true" ondragstart="dragCase(event,${c.id})">
+ <div class="who"><input type="checkbox" ${view.selection.includes(c.id) ? "checked" : ""} value="${c.id}" aria-label="Selecionar ${esc(c.caption)}" onchange="selectCaseRow(${c.id},this.checked)">
+ ${courtMark(c)}<div class="grow"><button class="headlineBtn" title="${esc(c.caption)}" onclick="showCase(${c.id})">${esc(c.caption)}</button><small title="${esc(c.court)} · ${esc(c.cnj)}">${esc(c.court)} · ${esc(c.cnj)}</small></div></div>
+ <div class="dirColumn">${folderMarker(c)}</div>
+ <div class="caseTrace">${originButton(c)}<small class="watchText ${tracked(c) ? "live" : ""}">${status(c)}</small></div>
+ ${e ? `<button class="latestEvent" title="${esc(e.title)}" onclick="${inFeed(e) ? `openInbox(${e.id})` : `readDoc(${e.id})`}"><b>${esc(e.title)}</b><small>${relative(e.date)}${newItems ? " · " + newItems + " nova" + (newItems > 1 ? "s" : "") : ""}</small></button>` : '<small class="latestEvent">Sem movimentações</small>'}
+ <div class="caseTools">${btn("Abrir trilha", `showCase(${c.id})`, "trailBtn")}${ib("map", "Ver no quadro", `showBoard(${c.id})`)}${ib("more", "Opções do Processo", `caseActions(${c.id})`)}</div></article>`;
+}
+// A carteira é pesquisável por inteiro. Só a página atual cria elementos no DOM.
+let portfolioRows = [];
+function portfolioView() {
+    view.folder ??= -1;
+    if (view.folder > 0 && !folderBy(view.folder)) view.folder = -1;
+    view.selection ??= [];
+    const set = portfolioMeta;
+    const rows = sectionData.cases.map((c) => cases[c.key]);
+    portfolioRows = rows;
+    const chosen = view.selection;
+    const originOptions = set.types;
+    const typeFilter = select(
+        "sourceKind",
+        [["", "Todas as origens"], ...originOptions.map((k) => [k, k])],
+        view.sourceKind || "",
+        "view.sourceKind=this.value;view.pageCases=0;refresh()",
+        "Origem do Processo",
+    );
+    return `<div class="portfolio">
+ ${titleBar("Minha carteira", count(set.total, "processo", "processos") + " · " + set.tracked + " monitorados", view.folder > 0 ? btn("Adicionar à pasta", `fillFolder(${view.folder})`, "primary", "plus") : btn("Adicionar por CNJ", "openSearch('','CNJ')", "secondary", "plus"))}
+ <div class="libraryBody">${folderSidebar(set)}
+ <div class="libraryMain"><div class="portfolioTools flex">
+ ${quickFind("portfolio", "Filtrar por nome, CNJ ou pasta", view.query, "view.query=this.value;view.pageCases=0;filterSoon()")}${typeFilter}
+ ${ib("star", "Favoritos", "view.fav=!view.fav;view.pageCases=0;refresh()", view.fav ? "secondary starred selected" : "secondary")}
+ ${btn("Filtros", "filtersUI()", "secondary", "filter")}</div>
+ ${filterChips()}
+ <section class="surface collection">
+ <div class="portfolioRow colnames"><span><input aria-label="Selecionar página" type="checkbox" onchange="pickAll(this.checked)">Processo</span><span>Pasta</span><span>Origem · Situação</span><span>Último ato</span><span></span></div>
+ <div class="casePages">${rows.slice(0, 1).map(portfolioItem).join("") || (view.folder > 0 && !folderBy(view.folder)?.total ? empty("Pasta vazia.", `fillFolder(${view.folder})`, "Escolher processos", "folder") : empty("Nenhum processo nesta seleção.", "selectFolder(-1)", "Ver todos"))}</div>
+ <div class="between portfolioFooter">${
+     chosen.length
+         ? `<div class="flex tight">${btn("Mover (" + chosen.length + ")", `moveDialog([${chosen}])`, "primary", "folder")}${ib("cross", "Limpar seleção", "view.selection=[];refresh()")}</div>`
+         : select(
+               "sort",
+               [
+                   ["latest", "Atividade recente"],
+                   ["client", "Por cliente"],
+               ],
+               view.sort || "latest",
+               "view.sort=this.value;view.pageCases=0;refresh()",
+               "Ordenar",
+           )
+ }<div class="pageControls" id="casePager"></div></div></section>
+ </div></div></div>`;
+}
+
+function fillFolder(id) {
+    pop(
+        "Adicionar à pasta",
+        `<p>Selecione os processos para mover para <b>${esc(folderTitle(id))}</b>.</p>
+ <form class="stack">
+ <div id="folderOptions" class="stack gap8"><input type="search" maxlength="200" aria-label="Filtrar processos" placeholder="Nome, CNJ ou pasta">
+ <div class="choices stack gap8">Carregando processos…</div><div class="end caseOptions"></div></div>
+ <div class="end">${btn("Cancelar", "closePop()", "quiet")}<button class="primary" disabled>Mover para a pasta</button></div></form>`,
+    );
+    caseOptions($("#folderOptions"), null, id);
+}
+
+// Descoberta, cotação e monitoramento
+const searches = {
+    Parte: "Nome da Pessoa ou Empresa",
+    "CPF ou CNPJ": "CPF ou CNPJ da Parte",
+    OAB: "Estado e Número da Inscrição",
+    CNJ: "Número Completo do Processo",
+};
+function runSearch(q) {
+    const input = $("#term");
+    if (!norm(q)) return invalid(input, "Informe um termo de busca.");
+    if (view.type === "CNJ" && !/^[0-9]{20}$/.test(norm(q)))
+        return invalid(input, "Informe os 20 dígitos do processo.");
+    if (view.type === "CPF ou CNPJ" && ![11, 14].includes(norm(q).length))
+        return invalid(input, "Confira a quantidade de caracteres do documento.");
+    view.q = q.trim();
+    view.draft = null;
+    view.pageSearch = 1;
+    view.submitted = true;
+    view.court = "";
+    refresh(true);
+}
+
+function caseResult(c) {
+    const e = latest(c);
+    return `<article class="searchResult"><div class="stack gap8 grow">
+ <div class="flex"><button class="headlineBtn" onclick="showCase(${c.id})">${esc(c.caption)} ${i("outward")}</button>${statusChip(c)}</div>
+ <small class="resultCourt">${courtMark(c)}${esc(c.court)} · ${esc(c.cnj)} · ${esc(c.type)}</small><p>${e ? esc(e.title) + " · " + short(e.date) : "Sem movimentações"}</p></div>
+ <div class="flex">${tracked(c) ? btn("Ver trilha", `showCase(${c.id})`, "secondary", "timeline") : btn("Monitorar", `toggleWatch(${c.id})`, "primary", "bell")}</div></article>`;
+}
+function furtherSearch() {
+    if (view.type === "OAB") return btn("Cadastrar OAB", "sourceEditor(view.q)", "primary", "plus");
+    if (view.type === "CNJ")
+        return sectionData.found
+            ? ""
+            : btn("Verificar cobertura e preço", "quoteCNJ(view.q)", "primary", "busca");
+    return `<form method="post" action="${endpoint}/busca"><input type="hidden" name="_token" value="${esc($("meta[name=csrf-token]").content)}"><input type="hidden" name="termo" value="${esc(view.q)}"><button class="primary">${i("court")}Buscar nos tribunais</button></form>`;
+}
+function searchView() {
+    const mode = searches[view.type];
+    const rows = view.submitted ? sectionData.cases.map((c) => cases[c.key]) : [];
+    return `<div class="searchPage stack roomy">
+ <section class="searchHero">
+ <span class="searchArt">${i("court")}</span>
+ <p>Consulte a carteira e escolha quando ampliar a busca para os tribunais.</p>
+ <div class="searchBox stack gap12"><div class="flex">${Object.keys(searches)
+     .map((k) =>
+         btn(
+             k,
+             `view.type='${k}';view.q='';view.court='';view.draft=null;view.submitted=false;refresh()`,
+             view.type === k ? "selected" : "",
+         ),
+     )
+     .join("")}</div>
+ <form class="lookupCase" onsubmit="event.preventDefault();runSearch(this.term.value)">${i("busca")}<input type="search" name="term" id="term" oninput="this.setCustomValidity('');view.draft=this.value" required maxlength="90" aria-label="${mode}" placeholder="${mode}" value="${esc(view.draft ?? view.q)}"><button class="primary">Buscar</button></form></div>
+ <small>Buscar na carteira é grátis. Confira os valores antes de confirmar uma consulta externa.</small>
+ </section>
+ ${
+     view.submitted
+         ? `<section class="stack"><div class="between"><h2>${count(sectionData.total, "resultado", "resultados")} na carteira</h2><div class="flex">
+ ${select("court", [["", "Todos os tribunais"], ...sectionData.courts.map((t) => [t, t])], view.court || "", "view.court=this.value;view.pageSearch=1;refresh()", "Tribunal")}${furtherSearch()}</div></div>
+ <div class="surface">${rows.map(caseResult).join("") || empty("Nenhum processo encontrado na carteira para esta seleção.", "view.submitted=false;view.court='';view.q='';view.draft=null;refresh()", "Nova busca", "busca")}</div>${pager("pageSearch", sectionData.pages)}</section>`
+         : `<div class="searchHelp"><div>${ico("folder")}<div><h3>Já faz parte da carteira?</h3><p>Pesquise nos processos que o escritório salvou.</p>${btn("Filtrar minha carteira " + i("next"), "visit('portfolio')", "textBtn")}</div></div>
+ <div>${ico("bell", "purple")}<div><h3>Quer receber novas ocorrências?</h3><p>Cadastre uma OAB ou acompanhe uma parte.</p>${btn("Configurar alertas " + i("next"), "visit('sources')", "textBtn")}</div></div></div>`
+ }</div>`;
+}
+
+const sourceStatuses = {
+    active: { label: "Ativa", icon: "dotcheck", tone: "teal", background: "#10b9811a" },
+    paused: { label: "Pausada", icon: "pause", tone: "amber", background: "#f59e0b1c" },
+    ended: { label: "Encerrada", icon: "ended", tone: "neutral", background: "#8297b31f" },
+};
+const sourceStatus = (s) => (s.on ? "active" : s.ended ? "ended" : "paused");
+
+function sourceRow(s, k, amount) {
+    const bar = s.type === "OAB";
+    const holder = tituloEstudio(s.owner);
+    const registration = "OAB/" + s.name;
+    const name = bar ? holder || registration : partyName(s);
+    const detail = bar ? (holder ? registration : "Titular não informado") : partyDetail(s);
+    const coverage = s.states?.join(", ") || s.coverage || "Não informado";
+    const status = sourceStatuses[sourceStatus(s)];
+    const quantity = count(amount, "processo", "processos");
+    const link = amount
+        ? `<button type="button" class="textBtn" onclick="viewSource(${k})" aria-label="Ver ${quantity} na carteira de ${esc(bar ? registration : name + " · " + detail + " · " + coverage)}">${quantity}${i("arrow")}</button>`
+        : "<small>Sem processos</small>";
+    return `<tr>
+        <th scope="row"><div class="sourceIdentity">
+            ${avatar(s.type) || ico(originIcon(s.type))}
+            <div><b>${esc(name)}</b><small>${esc(detail)}</small></div>
+        </div></th>
+        <td><span class="chip ${status.tone}" style="background-color: ${status.background}">${i(status.icon)}${status.label}</span></td>
+        <td><span class="sourceCoverage">${i(bar ? "pin" : "processo")}<span>${esc(coverage)}</span></span></td>
+        <td>${link}</td>
+    </tr>`;
+}
+
+function sourceTable(bars, indices) {
+    if (!indices.length) {
+        const title = bars ? "Nenhuma OAB cadastrada" : "Nenhuma parte acompanhada";
+        const text = bars
+            ? "Cadastre sua inscrição para acompanhar as publicações do DJEN em Movimentações."
+            : "Adicione uma pessoa ou empresa para buscar novos processos por amostragem.";
+        return `<div class="empt">${i(bars ? "certificate" : "users")}<h2>${title}</h2><p>${text}</p></div>`;
+    }
+    return `<table class="sourceTable" aria-label="${bars ? "Inscrições da OAB" : "Vigilâncias de Pessoas e Empresas"}">
+        <thead><tr>
+            <th scope="col">${bars ? "Titular e Inscrição" : "Pessoa ou Empresa"}</th>
+            <th scope="col">Situação</th>
+            <th scope="col">${bars ? "Estados Selecionados" : "Tribunal e Grau"}</th>
+            <th scope="col">Na carteira</th>
+        </tr></thead>
+        <tbody>${indices.map((k) => sourceRow(src[k], k, src[k].total)).join("")}</tbody>
+    </table>`;
+}
+
+function sourcesView() {
+    const bars = view.type !== "people";
+    const { groups, counts } = sectionData;
+    const indices = sectionData.sources.map((s) => s.key);
+    const summary = Object.entries(sourceStatuses).map(([key, status]) => {
+        const n = counts[key];
+        const label = status.label.toLowerCase();
+        return n ? count(n, label, label + "s") : "";
+    }).filter(Boolean).join(" · ");
+    const toggle = (key, label) =>
+        `<button type="button" data-focus="sources-${key}" aria-pressed="${key === (bars ? "oab" : "people")}"
+             aria-controls="sourceList" onclick="view.type='${key}';view.pageSources=1;refresh(true)">${label}${countLabel(groups[key])}</button>`;
+    const actionStyle = indices.length ? "secondary" : "primary";
+    const manage = bars
+        ? btn("Cadastrar OAB", "sourceEditor()", actionStyle, "plus")
+        : `<a class="${actionStyle}" href="/app/vigilancia">${indices.length ? i("users") + "Gerenciar partes" : i("plus") + "Adicionar parte"}</a>`;
+    return `<div class="sourcePage">
+        <h1 class="barTitle">${bars ? oabMark() : ico("users")}Acompanhamentos</h1>
+        <div class="sourceActions">
+            ${manage}
+            <a class="${indices.length ? "primary" : "secondary"}" href="/app/processos/avisos">${i("bell")}Configurar avisos</a>
+        </div>
+        <div class="switch sourceTabs" role="group" aria-label="Tipo de Acompanhamento">
+            ${toggle("oab", oabMark() + '<span><span class="sourceLong">Inscrições </span>OAB</span>')}
+            ${toggle("people", "Pessoas e Empresas")}
+        </div>
+        ${indices.length ? `<div class="sourceTools">
+            <span role="status">${summary}</span>
+            ${bars ? `<a href="/app/oab">Gerenciar OABs${i("outward")}</a>` : ""}
+        </div>` : ""}
+        <div class="surface" id="sourceList">${sourceTable(bars, indices)}${pager("pageSources", sectionData.pages)}</div>
+        <div class="sourceFooter">
+            <details>
+                <summary><span>${i("info")}${bars ? "DJEN e busca nos tribunais" : "Como funciona a busca por amostragem?"}</span>${i("arrow")}</summary>
+                <div class="surface">
+                    <p>${bars
+                        ? "As publicações do DJEN aparecem em Movimentações. A busca nos tribunais depende do plano e da cobertura de cada estado. Se duas inscrições apontarem para o mesmo processo, ele aparece uma vez na carteira. Os avisos por e-mail e WhatsApp dependem das suas preferências."
+                        : "A vigilância busca novos processos por amostragem nos tribunais e graus selecionados. Algumas ações podem não aparecer. Para receber também os atos do tribunal, ative o acompanhamento individual na carteira."}</p>
+                    ${btn("Gerenciar processos da carteira", "visit('portfolio')", "textBtn", "folder")}
+                </div>
+            </details>
+            ${btn("Ver movimentações " + i("next"), "openInbox()", "textBtn")}
+        </div>
+    </div>`;
+}

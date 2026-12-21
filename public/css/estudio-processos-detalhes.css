@@ -1,0 +1,436 @@
+.docSheet {
+    border: 1px solid var(--edge);
+    border-radius: 5px;
+    padding: 30px;
+    box-shadow: var(--shadow);
+    display: grid;
+    gap: 17px;
+    text-align: center;
+}
+.docSheet .centerIcon svg {
+    width: 34px;
+    height: 34px;
+}
+.docSheet p {
+    text-align: left;
+    font-size: 16px;
+    line-height: 1.65;
+}
+.docSheet h2 {
+    margin: 8px 0;
+}
+.removeChip {
+    background: var(--pale);
+    color: var(--blue);
+    font-size: 14px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    gap: 6px;
+    padding: 4px 8px;
+}
+.removeChip svg {
+    width: 13px;
+    height: 13px;
+}
+
+/* Trilha */
+.detailWrap {
+    gap: 18px;
+}
+.screen-case .workspaceContent {
+    padding-top: 18px;
+}
+.caseTop {
+    padding-bottom: 4px;
+}
+.caseTop .cnj {
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 540;
+}
+.caseTop p {
+    font-size: 14px;
+    color: var(--sub);
+}
+.caseTop .stack {
+    gap: 3px;
+}
+.detailTabs {
+    position: relative;
+    display: flex;
+    gap: 26px;
+    overflow: auto;
+    border-bottom: 1px solid var(--edge);
+}
+.detailTabs button {
+    padding: 11px 1px;
+    color: var(--sub);
+    white-space: nowrap;
+    border-radius: 0;
+    border-bottom: 3px solid transparent;
+    font-size: 14px;
+}
+.detailTabs .selected {
+    background: none;
+    border-color: transparent transparent var(--blue);
+    color: var(--blue);
+}
+.detailTabs .num {
+    background: var(--edge);
+    color: var(--sub);
+    font-size: 11px;
+}
+.detailGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(290px, 29vw, 385px);
+    gap: 20px;
+    align-items: start;
+}
+.trailTools {
+    margin-bottom: 26px;
+}
+.trailTools select {
+    max-width: 46%;
+}
+.detailGrid .sideCase h2 {
+    font-size: 17px;
+}
+.sideCase .pad {
+    padding: 18px;
+    gap: 13px;
+}
+.sideCase .ib {
+    height: 30px;
+    width: 30px;
+}
+.noteBlock {
+    border: 1px solid color-mix(in srgb, var(--gold) 21%, var(--paper));
+    background: var(--warm);
+    padding: 12px 16px 15px;
+    border-radius: 10px;
+}
+.noteBlock .between {
+    margin-bottom: 6px;
+}
+.noteBlock .flex > svg {
+    width: 15px;
+    height: 15px;
+    color: var(--gold);
+}
+.noteBlock p {
+    font-size: 14px;
+    color: var(--ink);
+    line-height: 1.6;
+}
+.noteBlock .textBtn {
+    font-size: 12px;
+    margin-top: 7px;
+    padding-bottom: 0;
+}
+.noteBlock .ib {
+    height: 29px;
+    width: 29px;
+}
+.briefNote {
+    padding: 10px 13px 13px;
+}
+.briefNote .pre {
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.caseNext {
+    display: grid;
+    justify-content: start;
+    justify-items: start;
+    gap: 7px;
+    padding: 0;
+    border: none;
+}
+.caseNext b {
+    font-size: 15px;
+}
+.caseNext:hover {
+    background: none;
+}
+.caseNext:hover b {
+    text-decoration: underline;
+}
+.eventTrail {
+    position: relative;
+}
+.eventItem {
+    position: relative;
+    padding: 0 0 26px 54px;
+}
+.eventItem:before {
+    content: "";
+    width: 1px;
+    position: absolute;
+    left: 19px;
+    top: 40px;
+    bottom: 0;
+    background: var(--edge);
+}
+.eventItem:last-child:before {
+    display: none;
+}
+.eventItem:last-child {
+    padding-bottom: 4px;
+}
+.markerIcon {
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+.eventBox {
+    border-bottom: 1px solid var(--edge);
+    padding-bottom: 21px;
+}
+.eventItem:last-child .eventBox {
+    border: 0;
+    padding-bottom: 4px;
+}
+.jumpToEvent .eventBox {
+    box-shadow: 0 0 0 9px var(--pale);
+    background: var(--pale);
+    border-radius: 4px;
+}
+.eventBox .headlineBtn {
+    font-size: 18px;
+}
+.eventBox > .between {
+    flex-wrap: nowrap;
+    gap: 5px;
+}
+.eventBox p {
+    font-size: 14.5px;
+    line-height: 1.68;
+    color: var(--sub);
+}
+.expandedEvent .eventBox > p:first-of-type {
+    color: var(--ink);
+    font-weight: 490;
+}
+.eventBox .noteBlock p {
+    color: var(--ink);
+    font-size: 14px;
+}
+.trailActions {
+    margin-top: 6px;
+    gap: 12px;
+}
+.trailActions button {
+    padding-block: 7px;
+    font-size: 13px;
+}
+.fieldPair {
+    display: grid;
+    gap: 3px;
+}
+.documentLink {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--edge);
+    border-radius: 0;
+}
+.documentLink .grow {
+    font-size: 15px;
+}
+.documentLink small {
+    margin-top: 4px;
+}
+.boardMeta span,
+.caseOrigins > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.boardMeta svg,
+.caseOrigins svg {
+    width: 15px;
+    height: 15px;
+}
+
+/* Adaptação ao espaço disponível. */
+@media (max-width: 1060px) {
+    #drawer {
+        width: 377px;
+    }
+    .caseTop h1 {
+        font-size: 25px;
+    }
+}
+@media (min-width: 821px) and (max-width: 960px) {
+    .sideCase .pad {
+        padding: 14px;
+    }
+    .detailGrid {
+        grid-template-columns: minmax(0, 1fr) 260px;
+        gap: 12px;
+    }
+    .eventItem {
+        padding-left: 43px;
+    }
+    .eventBox .headlineBtn {
+        font-size: 15px;
+    }
+    .trailTools .qbox {
+        flex-basis: 100%;
+    }
+    .trailTools select {
+        max-width: 100%;
+    }
+    #drawer {
+        width: 355px;
+    }
+}
+@media (max-width: 820px) {
+    .detailGrid .sideCase {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .detailTabs {
+        gap: 20px;
+    }
+    #drawer {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        z-index: 7;
+    }
+    #drawer .head .line {
+        justify-content: flex-start;
+    }
+    #drawer #sheet {
+        padding-inline: 18px;
+    }
+}
+@media (max-width: 680px) {
+    .detailGrid .sideCase {
+        grid-template-columns: 100%;
+    }
+    .detailTabs {
+        gap: 20px;
+    }
+    .detailTabs button {
+        font-size: 13px;
+    }
+    .trailTools {
+        gap: 8px;
+    }
+    .trailTools select {
+        flex: 1;
+        max-width: none;
+    }
+    .trailTools .qbox {
+        flex-basis: 100%;
+    }
+    .caseTop {
+        gap: 15px;
+    }
+    .caseTop h1 {
+        font-size: 24px;
+    }
+    .caseTop p {
+        font-size: 13px;
+    }
+    .caseTop .cnj {
+        font-size: 14px;
+    }
+    .casePane {
+        padding: 16px 14px;
+    }
+    .eventItem {
+        padding-left: 35px;
+    }
+    .markerIcon .square {
+        height: 26px;
+        width: 26px;
+        border-radius: 8px;
+    }
+    .markerIcon .square svg {
+        height: 16px;
+        width: 16px;
+    }
+    .eventItem:before {
+        left: 13px;
+        top: 27px;
+    }
+    .eventBox .headlineBtn {
+        font-size: 16px;
+    }
+    .eventBox .chip,
+    .eventBox .fresh,
+    .when small {
+        font-size: 11px;
+    }
+    .trailActions {
+        gap: 8px;
+    }
+    .trailActions button {
+        font-size: 12.5px;
+        padding-inline: 6px;
+    }
+    .trailActions .textBtn {
+        padding-left: 0;
+    }
+    .eventBox > p {
+        font-size: 14px;
+    }
+    .caseTop > .flex button {
+        padding-inline: 10px;
+    }
+}
+@media (max-width: 520px) {
+    .docSheet {
+        padding: 19px;
+    }
+    .docSheet p {
+        font-size: 15px;
+    }
+    #drawer .head {
+        padding-inline: 14px;
+    }
+    #drawer #sheet {
+        padding-inline: 14px;
+    }
+    #drawer .head small {
+        font-size: 12px;
+    }
+}
+@media (max-width: 820px) {
+    .detailTabs {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+    }
+    .detailTabs .num {
+        display: none;
+    }
+    .detailTabs button {
+        padding-inline: 0;
+    }
+}
+@media (max-width: 550px) {
+    .detailTabs button {
+        font-size: 12px;
+    }
+}
+@media (max-width: 370px) {
+    .detailTabs button {
+        font-size: 11px;
+    }
+}
+.folderMarker svg {
+    height: 15px;
+    width: 15px;
+}
+.screen-case .eventBox p:empty {
+    display: none;
+}

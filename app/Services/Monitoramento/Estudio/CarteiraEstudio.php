@@ -5,9 +5,7 @@ namespace App\Services\Monitoramento\Estudio;
 use App\Models\AccountMember;
 use App\Models\OabMonitorada;
 use App\Models\Processo;
-use App\Models\ProcessoPasta;
 use App\Models\VigilanciaParte;
-use App\Services\Monitoramento\AgendaPrazos;
 use App\Services\Monitoramento\PolosProcesso;
 use App\Support\AccountContext;
 use App\Support\Documento;
@@ -17,6 +15,7 @@ use App\Support\Monitoramento\PolosDoCabecalho;
 use App\Support\Monitoramento\TextoProcessual;
 use App\Support\Monitoramento\TribunalCnj;
 use App\Support\TextoOficial;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -30,7 +29,7 @@ class CarteiraEstudio
     public function __construct(
         private PolosProcesso $polos,
         private AtosEstudio $atos,
-        private AgendaPrazos $agenda,
+        private AgendaEstudio $agenda,
     ) {}
 
     public static function permitido(): bool
@@ -53,106 +52,211 @@ class CarteiraEstudio
             ->mapWithKeys(fn ($u) => [$u->id => trim($u->name.' '.$u->sobrenome) ?: 'Titular']);
     }
 
+    /** A primeira resposta não inclui pastas, notas, histórico de atos nem conteúdo de compromissos. */
     public function montar(AccountContext $ctx): array
     {
         $conta = $ctx->owner()->id;
         $agora = now(self::FUSO);
-        $partes = [
+        $feed = $this->atos->resumo($conta);
+        $agenda = $this->agenda->pagina($conta);
+        $visiveis = $this->visiveis($conta);
+        $pendente = (clone $visiveis)->join('oab_processos as op', 'op.processo_id', 'processos.id')
+            ->join('oabs_monitoradas as o', 'o.id', 'op.oab_monitorada_id')
+            ->where('o.user_id', $conta)->where('o.status', 'ativa')
+            ->where('processos.monitorado', false)->whereNull('processos.monitoramento_pausado_motivo')
+            ->orderByDesc('processos.ultima_vez_visto_em')->orderByDesc('processos.id')->orderBy('o.id')
+            ->selectRaw("json_build_object('process', processos.id, 'name', concat('OAB ', o.uf, ' ', o.numero, o.complemento))")->limit(1);
+        $favorito = (clone $visiveis)->join('processo_estudio_marcas as m', 'm.processo_id', 'processos.id')
+            ->where('m.alvo', 'processo')->where('m.favorito', true)
+            ->orderByDesc('processos.ultima_vez_visto_em')->orderByDesc('processos.id')
+            ->selectRaw("json_build_object('process', processos.id)")->limit(1);
+        $numeros = $visiveis->selectRaw('count(*) as total')->selectSub($pendente, 'pendente')
+            ->selectSub($favorito, 'favorito')->toBase()->first();
+        $destaque = json_decode($numeros->pendente ?? $numeros->favorito ?? 'null', true);
+        $ids = [...$feed['items']->pluck('process'), ...array_column($agenda['tasks'], 'process'), $destaque['process'] ?? null];
+
+        return [
+            'today' => $agora->toDateString(), 'now' => $agora->format('H:i'),
+            'total' => (int) $numeros->total, 'highlight' => $destaque, 'agenda' => $agenda, 'feed' => $feed,
+            'cases' => $this->cabecalhos($conta, $ids), 'team' => $this->integrantes($ctx),
+        ];
+    }
+
+    public function integrantes(AccountContext $ctx): Collection
+    {
+        return $this->equipe($ctx)->map(fn ($nome, $id) => ['id' => $id, 'name' => $nome])->values();
+    }
+
+    public static function normalizar(?string $valor): string
+    {
+        return preg_replace('/[^a-z0-9]/', '', strtolower(\Illuminate\Support\Str::ascii($valor ?? '', 'pt')));
+    }
+
+    public function visiveis(int $conta): Builder
+    {
+        return Processo::where('processos.user_id', $conta)->whereNull('processos.excluido_em');
+    }
+
+    private function partes(int $conta): array
+    {
+        return [
             'cliente' => fn ($q) => $q->where('user_id', $conta)->select('id', 'documento', 'tipo_pessoa', 'nome', 'razao_social', 'nome_fantasia'),
             'participante' => fn ($q) => $q->where('user_id', $conta)->select('id', 'documento', 'razao_social'),
         ];
-        $processos = Processo::where('user_id', $conta)->whereNull('excluido_em')
-            ->with($partes + ['pastas' => fn ($q) => $q->where('user_id', $conta)->orderBy('nome')->select('processo_pastas.id')])
-            ->select(['id', 'cliente_id', 'participante_id', 'numero_cnj', 'numero_formatado', 'tribunal', 'grau', 'classe',
-                'assunto', 'foro', 'vara', 'valor_acao', 'polos', 'monitorado', 'monitoramento_pausado_motivo', 'possivel_lacuna'])
-            ->selectRaw("extras->>'correspondencia' as correspondencia")
-            ->orderByDesc('ultima_vez_visto_em')->orderByDesc('id')->get();
+    }
 
-        [$fontes, $origens, $porParte] = $this->origens($conta, $partes);
-        $ids = Processo::where('user_id', $conta)->whereNull('excluido_em')->select('id');
-        $marcas = DB::table('processo_estudio_marcas')->whereIn('processo_id', $ids)->where('alvo', 'processo')->get()->keyBy('processo_id');
-        $ultimos = $this->atos->ultimos($conta);
-        $carteira = $processos->map(function (Processo $p) use ($marcas, $origens, $porParte, $ultimos) {
-            [$a, $b, $nomes] = $this->nomesDosPolos($p);
-            $cliente = $p->nomeDaParte();
-            $cnj = $p->numero_formatado ?: Processo::formatarNumero($p->numero_cnj) ?: $p->numero_cnj;
-            $doc = ($p->participante ?? $p->cliente)?->documento;
-            $fontes = $origens[$p->id] ?? [];
-            $segmento = $p->tribunal ?: Processo::tribunalDoNumero($p->numero_cnj);
-            $vinculos = [];
-            foreach (['cliente' => $p->cliente?->id, 'participante' => $p->participante?->id] as $tipo => $id) {
-                if ($id && $segmento && $p->grau) {
-                    $vinculos = [...$vinculos, ...($porParte[$tipo.':'.$id.':'.$segmento.':'.$p->grau] ?? [])];
-                }
-            }
-            $vinculos = array_values(array_diff($vinculos, $fontes));
-            $fontes = [...$fontes, ...$vinculos];
-            // O cadastro da parte por si só não prova que uma vigilância descobriu o feito.
-            if ($p->correspondencia === 'nome') {
-                $fontes[] = 'Nome';
-            }
-            if (! $fontes) {
-                $fontes[] = $doc ? (strlen($doc) === 11 ? 'CPF' : 'CNPJ') : 'CNJ';
-            }
+    /** Apenas os nomes dos cartões desta página. */
+    public function cabecalhos(int $conta, array $ids): Collection
+    {
+        $ids = array_unique(array_filter($ids));
+        if (! $ids) {
+            return collect();
+        }
 
-            $classe = TextoProcessual::classe($p->classe);
-            $assunto = TextoProcessual::assunto($p->assunto);
-            $unidade = [TextoProcessual::vara($p->vara, $p->foro), TextoProcessual::comarca($p->foro)];
+        return $this->visiveis($conta)->whereKey($ids)->with($this->partes($conta))
+            ->leftJoin('processo_estudio_marcas as marca', fn ($j) => $j
+                ->on('marca.processo_id', 'processos.id')->where('marca.alvo', 'processo'))
+            ->get(['processos.id', 'numero_cnj', 'numero_formatado', 'tribunal', 'polos', 'classe', 'assunto',
+                'cliente_id', 'participante_id', 'marca.responsavel_id', 'monitorado', 'monitoramento_pausado_motivo'])
+            ->map(fn (Processo $p) => $this->cabecalho($p, $this->nomesDosPolos($p)));
+    }
 
-            return [
-                'key' => $p->id, 'cnj' => $cnj, 'a' => $a, 'b' => $b,
-                'name' => implode(' × ', array_filter([$a, $b])) ?: ($cliente ?: ($p->classe ?: $cnj)),
-                'client' => $cliente ?: 'Sem cliente vinculado', 'doc' => $doc,
-                'hub' => TextoOficial::nomeProprio($cliente) ?? $nomes['ativo'][0] ?? $nomes['passivo'][0] ?? $cnj,
-                'parties' => $nomes,
-                'degree' => $p->grau,
-                'subject' => $classe && $assunto !== $classe ? $assunto : null,
-                'shortType' => $classe ?: $assunto,
-                'shortUnit' => implode(' · ', array_unique(array_filter($unidade))),
-                'court' => TribunalCnj::sigla($segmento ?: 'Tribunal não informado'),
-                'type' => $p->classe ?: ($p->assunto ?: 'Classe não informada'),
-                'unit' => implode(' · ', array_filter([$p->vara, $p->foro])) ?: 'Unidade não informada',
-                'value' => $p->valor_acao === null ? null : (float) $p->valor_acao,
-                'star' => $marcas[$p->id]->favorito ?? false, 'owner' => $marcas[$p->id]->responsavel_id ?? null,
-                'state' => $p->monitorado ? 'on' : ($p->monitoramento_pausado_motivo ? 'paused' : 'saved'),
-                'gap' => (bool) $p->possivel_lacuna, 'folders' => $p->pastas->modelKeys(),
-                'origins' => array_values(array_unique($fontes)), 'linked' => $vinculos, 'unread' => $ultimos[$p->id]['unread'] ?? 0,
-            ];
-        });
-        $logos = LogoTribunal::mapaDe($carteira->pluck('court')->uniqueStrict());
+    private function cabecalho(Processo $p, array $polos): array
+    {
+        [$a, $b] = $polos;
+        $cliente = $p->nomeDaParte();
+        $cnj = $p->numero_formatado ?: Processo::formatarNumero($p->numero_cnj) ?: $p->numero_cnj;
+        $segmento = $p->tribunal ?: Processo::tribunalDoNumero($p->numero_cnj);
+
+        return [
+            'key' => $p->id, 'cnj' => $cnj, 'a' => $a, 'b' => $b,
+            'name' => implode(' × ', array_filter([$a, $b])) ?: ($cliente ?: ($p->classe ?: $cnj)),
+            'client' => $cliente ?: 'Sem cliente vinculado',
+            'court' => TribunalCnj::sigla($segmento ?: 'Tribunal não informado'),
+            'type' => $p->classe ?: ($p->assunto ?: 'Classe não informada'),
+            'state' => $p->monitorado ? 'on' : ($p->monitoramento_pausado_motivo ? 'paused' : 'saved'),
+            'owner' => $p->responsavel_id ?? null,
+        ];
+    }
+
+    /** Completa só os IDs da página, preservando a ordem obtida pelo filtro. */
+    public function pagina(int $conta, array $ids, bool $comUltimos = true, array $pendentes = []): array
+    {
+        $ids = array_values(array_unique($ids));
+        if (! $ids) {
+            return ['cases' => [], 'courtLogos' => [], 'sources' => [], 'latest' => []];
+        }
+
+        $ultimos = $comUltimos ? $this->atos->ultimos($conta, $ids) : collect();
+        $processos = $this->consulta($conta)->whereKey($ids)->get()->keyBy('id');
+        $origens = $this->origens($conta, $processos);
+        $carteira = collect($ids)->filter(fn ($id) => $processos->has($id))->values()
+            ->map(function ($id) use ($processos, $origens, $ultimos, $pendentes) {
+                $linha = $this->formatar($processos->get($id), $origens);
+                unset($linha['doc']);
+
+                return $linha + ['unread' => $ultimos[$id]['unread'] ?? (int) ($pendentes[$id] ?? 0)];
+            });
+
+        return [
+            'cases' => $carteira, 'latest' => $ultimos->values(),
+            'courtLogos' => $this->logos($carteira->pluck('court')),
+            'sources' => collect($origens['fontes'])->map(fn ($f) => $this->fonteVisivel($f))->values(),
+        ];
+    }
+
+    /** O documento completo só participa da comparação exata feita no servidor. */
+    public function fonteVisivel(array $fonte): array
+    {
+        unset($fonte['doc']);
+
+        return $fonte;
+    }
+
+    public function logos(Collection $tribunais): array
+    {
+        $logos = LogoTribunal::mapaDe($tribunais->uniqueStrict());
         foreach ($logos as $sigla => $marca) {
             $logos[$sigla]['logo'] = '/'.LogoMiniatura::caminho(ltrim($marca['logo'], '/'));
         }
 
-        $anotacoes = DB::table('processo_estudio_anotacoes')->whereIn('processo_id', $ids)->orderBy('id')->get()->map(fn ($n) => [
-            'id' => $n->id, 'process' => $n->processo_id, 'ref' => $n->ato, 'text' => $n->texto,
-            'pinned' => $n->fixada, 'date' => \Carbon\Carbon::parse($n->updated_at)->tz(self::FUSO)->toDateString(),
-        ]);
-        $manuais = DB::table('processo_estudio_compromissos')->whereIn('processo_id', $ids)->orderBy('id')->get()->map(fn ($t) => [
-            'id' => $t->id, 'process' => $t->processo_id, 'ref' => $t->ato, 'title' => $t->titulo,
-            'kind' => array_search($t->tipo, self::TIPOS, true), 'date' => $t->data, 'time' => substr($t->hora, 0, 5),
-            'owner' => $t->responsavel_id, 'details' => $t->observacoes, 'done' => $t->concluido,
-        ]);
-        $visiveis = array_fill_keys($processos->modelKeys(), true);
-        $automaticos = $this->agenda->montar($conta)->filter(fn ($t) => isset($visiveis[$t['processo_id']]))->values()->map(fn ($t, $i) => [
-            'id' => -1 - $i, 'process' => $t['processo_id'], 'auto' => true, 'title' => $t['acao'],
-            'kind' => $t['tipo'] === AgendaPrazos::TIPO_PRAZO ? 0 : 1, 'date' => $t['data']->toDateString(),
-            'time' => '', 'details' => $t['detalhe'], 'done' => false,
-        ]);
+        return $logos;
+    }
 
-        $caixa = $this->atos->pagina($conta);
-        // A Visão geral mostra até cinco pendências, mesmo quando as mais recentes já foram lidas.
-        $faltam = min(5, $ultimos->sum('unread')) > $caixa['items']->where('read', false)->count();
+    public function comPartes(int $conta): Builder
+    {
+        return $this->visiveis($conta)->with($this->partes($conta));
+    }
 
-        return [
-            'today' => $agora->toDateString(), 'now' => $agora->format('H:i'),
-            'team' => $this->equipe($ctx)->map(fn ($nome, $id) => ['id' => $id, 'name' => $nome])->values(),
-            'cases' => $carteira, 'sources' => $fontes, 'courtLogos' => $logos,
-            'folders' => ProcessoPasta::where('user_id', $conta)->orderBy('nome')->get(['id', 'nome as name', 'cor as color']),
-            'notes' => $anotacoes, 'tasks' => $manuais->concat($automaticos),
-            'latest' => $ultimos->values(), 'feed' => $caixa,
-            'unread' => $faltam ? $this->atos->pagina($conta, filtro: 'pendentes')['items']->take(5) : [],
+    public function consulta(int $conta): Builder
+    {
+        return $this->comPartes($conta)
+            ->leftJoin('processo_estudio_marcas as marca', fn ($j) => $j
+                ->on('marca.processo_id', 'processos.id')->where('marca.alvo', 'processo'))
+            ->with(['pastas' => fn ($q) => $q->where('user_id', $conta)->orderBy('nome')->select('processo_pastas.id')])
+            ->select(['processos.id', 'cliente_id', 'participante_id', 'numero_cnj', 'numero_formatado', 'tribunal', 'grau', 'classe',
+                'assunto', 'foro', 'vara', 'valor_acao', 'polos', 'monitorado', 'monitoramento_pausado_motivo', 'possivel_lacuna',
+                'marca.favorito', 'marca.responsavel_id'])
+            ->selectRaw("extras->>'correspondencia' as correspondencia");
+    }
+
+    /** Rótulos comuns à busca do quadro e aos cartões completos. */
+    public function identificar(Processo $p): array
+    {
+        $polos = $this->nomesDosPolos($p);
+        $linha = $this->cabecalho($p, $polos);
+        $classe = TextoProcessual::classe($p->classe);
+        $assunto = TextoProcessual::assunto($p->assunto);
+        $unidade = [TextoProcessual::vara($p->vara, $p->foro), TextoProcessual::comarca($p->foro)];
+
+        return $linha + [
+            'hub' => TextoOficial::nomeProprio($p->nomeDaParte()) ?? $polos[2]['ativo'][0] ?? $polos[2]['passivo'][0] ?? $linha['cnj'],
+            'parties' => $polos[2], 'degree' => $p->grau,
+            'subject' => $classe && $assunto !== $classe ? $assunto : null,
+            'shortType' => $classe ?: $assunto,
+            'shortUnit' => implode(' · ', array_unique(array_filter($unidade))),
+            'unit' => implode(' · ', array_filter([$p->vara, $p->foro])) ?: 'Unidade não informada',
         ];
+    }
+
+    public function formatar(Processo $p, array $origens): array
+    {
+        $doc = ($p->participante ?? $p->cliente)?->documento;
+        [$fontes, $vinculos] = $this->fontesDoProcesso($p, $origens, strlen($doc ?? ''));
+
+        return $this->identificar($p) + [
+            'doc' => $doc,
+            'value' => $p->valor_acao === null ? null : (float) $p->valor_acao,
+            'star' => (bool) $p->favorito, 'gap' => (bool) $p->possivel_lacuna,
+            'folders' => $p->relationLoaded('pastas') ? $p->pastas->modelKeys() : [], 'origins' => $fontes, 'linked' => $vinculos,
+        ];
+    }
+
+    public function fontesDoProcesso(Processo|\stdClass $p, array $origens, int $tamanhoDocumento): array
+    {
+        $fontes = $origens['porProcesso'][$p->id] ?? [];
+        $segmento = $p->tribunal ?: Processo::tribunalDoNumero($p->numero_cnj);
+        $vinculos = [];
+        // As referências escalares já limitam as duas partes ao titular nos JOINs.
+        $partes = $p instanceof Processo
+            ? ['cliente' => $p->cliente?->id, 'participante' => $p->participante?->id]
+            : ['cliente' => $p->cliente_id, 'participante' => $p->participante_id];
+        foreach ($partes as $tipo => $id) {
+            if ($id && $segmento && $p->grau) {
+                $vinculos = [...$vinculos, ...($origens['porParte'][$tipo.':'.$id.':'.$segmento.':'.$p->grau] ?? [])];
+            }
+        }
+        $vinculos = array_values(array_diff($vinculos, $fontes));
+        $fontes = [...$fontes, ...$vinculos];
+        // O cadastro da parte por si só não prova que uma vigilância descobriu o feito.
+        if ($p->correspondencia === 'nome') {
+            $fontes[] = 'Nome';
+        }
+        if (! $fontes) {
+            $fontes[] = $tamanhoDocumento ? ($tamanhoDocumento === 11 ? 'CPF' : 'CNPJ') : 'CNJ';
+        }
+
+        return [array_values(array_unique($fontes)), $vinculos];
     }
 
     /** @return array{?string, ?string, array{ativo: list<string>, passivo: list<string>}} */
@@ -180,32 +284,97 @@ class CarteiraEstudio
         return [$principais['ativo'] ?? null, $principais['passivo'] ?? null, array_map('array_values', $polos)];
     }
 
-    /** Referências explícitas da carteira de cada OAB e do ledger de descobertas por parte. */
-    private function origens(int $conta, array $partes): array
+    public function oabs(int $conta): Builder
     {
-        $fontes = $porOab = $porVigilancia = $origens = $porParte = [];
-        foreach (OabMonitorada::where('user_id', $conta)->orderBy('id')->get(['id', 'uf', 'numero', 'complemento', 'estados', 'titular_nome', 'status']) as $oab) {
-            $porOab[$oab->id] = count($fontes);
-            $estados = array_values($oab->estados ?: [$oab->uf]);
-            $fontes[] = [
-                'type' => 'OAB', 'name' => $oab->uf.' '.$oab->numero.$oab->complemento,
-                'states' => $estados, 'coverage' => 'DJEN · '.implode(', ', $estados),
-                'owner' => $oab->titular_nome, 'on' => $oab->status === 'ativa',
-            ];
+        return OabMonitorada::where('user_id', $conta)
+            ->select(['id', 'uf', 'numero', 'complemento', 'estados', 'titular_nome', 'status']);
+    }
+
+    public function dadosOab(OabMonitorada $oab): array
+    {
+        $estados = array_values($oab->estados ?: [$oab->uf]);
+
+        return [
+            'key' => $oab->id, 'type' => 'OAB', 'name' => $oab->uf.' '.$oab->numero.$oab->complemento,
+            'states' => $estados, 'coverage' => 'DJEN · '.implode(', ', $estados),
+            'owner' => $oab->titular_nome, 'on' => $oab->status === 'ativa',
+        ];
+    }
+
+    public function vigilancias(int $conta): Builder
+    {
+        return VigilanciaParte::where('user_id', $conta)->with($this->partes($conta))
+            ->select(['id', 'cliente_id', 'participante_id', 'tribunal', 'grau', 'status']);
+    }
+
+    /**
+     * IDs persistidos mantêm a origem em qualquer página. OAB usa o próprio ID
+     * positivo, vigilância usa o oposto do ID para não colidir com OAB.
+     * Sem recorte, o índice serve aos filtros e à contagem das fontes.
+     */
+    public function origens(int $conta, ?Collection $processos = null): array
+    {
+        $fontes = $porProcesso = [];
+        $ids = $processos?->pluck('id');
+        $vinculos = DB::table('oab_processos as op')
+            ->join('oabs_monitoradas as o', 'o.id', 'op.oab_monitorada_id')
+            ->where('o.user_id', $conta)->when($ids !== null, fn ($q) => $q->whereIn('op.processo_id', $ids))
+            ->orderBy('o.id')->get(['op.processo_id', 'op.oab_monitorada_id']);
+        $oabs = $this->oabs($conta)
+            ->when($ids !== null, fn ($q) => $q->whereKey($vinculos->pluck('oab_monitorada_id')->unique()->all()))
+            ->orderBy('id')->get();
+        foreach ($oabs as $oab) {
+            $fontes[$oab->id] = $this->dadosOab($oab);
         }
-        foreach (DB::table('oab_processos')->whereIn('oab_monitorada_id', array_keys($porOab))->get(['oab_monitorada_id', 'processo_id']) as $item) {
-            $origens[$item->processo_id][] = $porOab[$item->oab_monitorada_id];
+        foreach ($vinculos as $item) {
+            if (isset($fontes[$item->oab_monitorada_id])) {
+                $porProcesso[$item->processo_id][] = $item->oab_monitorada_id;
+            }
         }
 
-        foreach (VigilanciaParte::where('user_id', $conta)->with($partes)->orderBy('id')->get(['id', 'cliente_id', 'participante_id', 'tribunal', 'grau', 'status']) as $v) {
+        $partes = $this->origensDePartes($conta, $processos);
+        foreach ($partes['porProcesso'] as $id => $chaves) {
+            $porProcesso[$id] = [...($porProcesso[$id] ?? []), ...$chaves];
+        }
+
+        return ['fontes' => $fontes + $partes['fontes'], 'porProcesso' => $porProcesso, 'porParte' => $partes['porParte']];
+    }
+
+    /** No painel de fontes, só as vigilâncias da página precisam de descobertas. */
+    public function origensDePartes(int $conta, ?Collection $processos = null, ?Collection $pagina = null): array
+    {
+        $fontes = $porProcesso = $porParte = [];
+        $ids = $processos?->pluck('id');
+        // A estrutura de descobertas por documento é opcional nas instalações antigas.
+        $descobertas = collect();
+        if (Schema::hasTable('vigilancia_descobertas') && Schema::hasTable('vigilancia_execucoes') && Schema::hasTable('processo_documentos')) {
+            $descobertas = DB::table('vigilancia_descobertas as d')
+                ->join('vigilancia_execucoes as e', 'e.id', 'd.execucao_id')
+                ->join('processo_documentos as p', 'p.id', 'd.processo_documento_id')
+                ->where('e.user_id', $conta)->where('p.user_id', $conta)
+                ->when($ids !== null, fn ($q) => $q->whereIn('p.processo_id', $ids))
+                ->when($pagina !== null, fn ($q) => $q->whereIn('e.vigilancia_id', $pagina->pluck('id')))
+                ->orderBy('e.vigilancia_id')->distinct()->get(['p.processo_id', 'e.vigilancia_id']);
+        }
+
+        $vigilancias = $pagina ?? $this->vigilancias($conta)->orderBy('id')
+            ->when($processos !== null, fn ($q) => $q->where(fn ($w) => $w
+                ->whereIn('id', $descobertas->pluck('vigilancia_id'))
+                ->orWhereIn('cliente_id', $processos->pluck('cliente_id')->filter())
+                ->orWhereIn('participante_id', $processos->pluck('participante_id')->filter())))
+            ->get();
+        foreach ($vigilancias as $v) {
             $doc = $v->documento();
-            $porVigilancia[$v->id] = count($fontes);
-            if ($v->status !== VigilanciaParte::STATUS_CANCELADA) {
-                $porParte[$v->chaveParte().':'.$v->tribunal.':'.$v->grau][] = count($fontes);
+            $nome = $v->nomeDaParte();
+            if (! $nome || $nome === '-' || ($doc && self::normalizar($nome) === self::normalizar($doc))) {
+                $nome = 'Nome não informado';
             }
-            $fontes[] = [
-                'type' => $doc ? (strlen($doc) === 11 ? 'CPF' : 'CNPJ') : 'Nome',
-                'name' => $v->nomeDaParte(), 'doc' => $doc,
+            if ($v->status !== VigilanciaParte::STATUS_CANCELADA) {
+                $porParte[$v->chaveParte().':'.$v->tribunal.':'.$v->grau][] = -$v->id;
+            }
+            $fontes[-$v->id] = [
+                'key' => -$v->id, 'type' => $doc ? (strlen($doc) === 11 ? 'CPF' : 'CNPJ') : 'Nome',
+                'name' => $nome, 'doc' => $doc,
                 'docSuffix' => match (strlen($doc ?? '')) {
                     11 => substr(Documento::formatar($doc), -6),
                     14 => substr(Documento::formatar($doc), -7),
@@ -216,23 +385,12 @@ class CarteiraEstudio
                 'ended' => $v->status === VigilanciaParte::STATUS_CANCELADA,
             ];
         }
-        // A estrutura da descoberta por documento é opcional nas instalações anteriores.
-        if (! $porVigilancia || ! Schema::hasTable('vigilancia_descobertas')
-            || ! Schema::hasTable('vigilancia_execucoes') || ! Schema::hasTable('processo_documentos')) {
-            return [$fontes, $origens, $porParte];
-        }
-
-        $descobertas = DB::table('vigilancia_descobertas as d')
-            ->join('vigilancia_execucoes as e', 'e.id', 'd.execucao_id')
-            ->join('processo_documentos as p', 'p.id', 'd.processo_documento_id')
-            ->where('e.user_id', $conta)->where('p.user_id', $conta)
-            ->distinct()->get(['p.processo_id', 'e.vigilancia_id']);
         foreach ($descobertas as $d) {
-            if (isset($porVigilancia[$d->vigilancia_id])) {
-                $origens[$d->processo_id][] = $porVigilancia[$d->vigilancia_id];
+            if (isset($fontes[-$d->vigilancia_id])) {
+                $porProcesso[$d->processo_id][] = -$d->vigilancia_id;
             }
         }
 
-        return [$fontes, $origens, $porParte];
+        return compact('fontes', 'porProcesso', 'porParte');
     }
 }
