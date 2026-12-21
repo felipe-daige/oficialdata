@@ -158,3 +158,13 @@ nova revisão. PID renovado, início confirmado no journal sem erro ou reinício
 A unidade instalada preservou o `ExecStop` de 09/12, agora também no modelo versionado.
 Onze pastas de atos antes e depois.
 Sem abrir navegador, emitir ou alterar reservas.
+
+## 21/12/2026 · Publicação do PR #680 no CJF
+
+`oficialdata-sefaz-df` passou de `90e7e043-d7759f755325` para `66c4caff-07ef12f60c34`.
+Conferidos os 413 arquivos do manifesto e aprovados 11 testes locais do DF no CJF.
+A troca ocorreu com a porta livre. O journal confirmou a parada do atendente anterior
+e a partida às 15h21min45s de São Paulo, sem erro. O systemd carregou o `ExecStop`
+do modelo versionado, apontando para `parar.mjs` da nova revisão. GET autenticado de
+`/estado` na porta 3020 com HTTP 200 e a nova revisão. PID renovado, zero reinícios
+automáticos e 11 pastas de atos antes e depois. Sem Chrome ou emissão.
