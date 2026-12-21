@@ -36,12 +36,12 @@ export function createProfile({
     $, all, setHeader, api, toast, esc, escapeHtml, fmt, icon, start, src, normalizeText,
     kind, label, nodeDocument, nodeDocumentLine, nodeAvatar, contactActions, copyContact, catalogSheet,
     mark, dateKey, familyEdge, identityFields, identityValue, identityBadges, badge, resultBadge, entries, shortDate, shortSource,
-    profileTrail, fieldKey, sourceKeys, agreement, parentRoles, offerAmount,
+    profileTrail, fieldKey, sourceKeys, agreement, parentRoles, offerAmount, consultarPessoa, abrirResultado,
 }) {
-    let observer;
+    let observer, reload;
     function leave() {
         observer?.disconnect();
-        observer = null;
+        observer = reload = null;
     }
     function opening(el, { p, dados }) {
         el.innerHTML = '<div id="pfV4"><div class="vMain"><article class="vHero">' +
@@ -106,7 +106,7 @@ export function createProfile({
             }
             group.hidden = !count;
             group.querySelector("b").textContent = count;
-            const more = group.querySelector("button");
+            const more = group.querySelector("button.plain");
             more.hidden = count <= 5;
             more.textContent = group.hasAttribute("data-expanded") ? "Mostrar Menos" : `Ver Mais ${count - 5}`;
             if (q || local) group.open = !!count;
@@ -230,7 +230,7 @@ export function createProfile({
         }
         filterProfile();
     }
-    function profilePage(el, f, data) {
+    function profilePage(el, f, data, position, initialCatalog) {
         const { rede, pessoas, caso } = data,
             estado = data.estado || {},
             { p, dados: d } = f;
@@ -451,7 +451,7 @@ export function createProfile({
             ? `<details><summary>+${alerts.length - 3} ${alerts.length === 4 ? "alerta" : "alertas"}</summary>${alerts.slice(3).join("")}</details>`
             : "");
         const resultLink = (h) => {
-            return `<a class="pfRelation pfResult" href="${escapeHtml(h.detalhes_url)}">${mark(brandFor(h.chave))}<div class="grow">${info(tituloEstudio(h.origem), h.consultado_em)}${resultBadge(h)}</div>${icon("arrow")}</a>`;
+            return `<a class="pfRelation pfResult" data-fonte="${esc(h.chave)}" href="${escapeHtml(h.detalhes_url)}">${mark(brandFor(h.chave))}<div class="grow">${info(tituloEstudio(h.origem), h.consultado_em)}${resultBadge(h)}</div>${icon("arrow")}</a>`;
         };
         // A lista da ficha independe da vitrine. Apenas o catálogo atual libera a ação.
         const presets = new Set();
@@ -478,7 +478,7 @@ export function createProfile({
             const count = nameSources.length;
             if (!count) return "";
             const text = count === 1 ? "1 Fonte" : count + " Fontes";
-            return `<button type="button" id="pfNameSources" class="pfPill" data-tone="gray" aria-label="${text} para o nome. Ver origens e datas" aria-haspopup="dialog" aria-controls="pfCheckDialog">${text}</button>`;
+            return `<button type="button" id="pfNameSources" class="pfPill" data-tone="gray" aria-label="${text} para o nome. Ver origens e datas" aria-haspopup="dialog" aria-controls="pfNameDialog">${text}</button>`;
         }
         const parents = new Set(groups.family.filter(({ e }) => e.de === root.id)
             .map(({ e }) => parentRoles[e.vinculo]).filter(Boolean));
@@ -499,7 +499,7 @@ export function createProfile({
             const links = sources.map((source) => {
                 const date = source.consultado_em?.split(" ")[0] || "Data não informada";
                 const text = tituloEstudio(source.origem) + ", " + date;
-                return `<a href="${escapeHtml(source.detalhes_url)}" title="${esc(source.consultado_em || text)}">${sourceMarks([source.chave])}<span>${esc(text)}</span>${icon("arrow")}</a>`;
+                return `<a data-fonte="${esc(source.chave)}" href="${escapeHtml(source.detalhes_url)}" title="${esc(source.consultado_em || text)}">${sourceMarks([source.chave])}<span>${esc(text)}</span>${icon("arrow")}</a>`;
             });
             return `<div class="pfEvidence">${links.join("")}</div>`;
         }
@@ -540,12 +540,12 @@ export function createProfile({
             ["Criminais", /criminal|folha_corrida/],
         ];
         const matchesCourt = (index, key) => isJudicial(key) && judicial[index][1].test(key);
-        const shortcuts = (title, glyph, content) =>
-            `<div class="pfRow pfChoices" data-offer data-kind="${glyph}"><div class="pfLabel"><span class="symbol">${icon(glyph)}</span>${title}</div><div class="pfLinks">${content}</div></div>`;
+        const shortcuts = (title, glyph, content, id = "") =>
+            `<div class="pfRow pfChoices" data-offer data-kind="${glyph}"><div class="pfLabel"><span class="symbol">${icon(glyph)}</span>${title}</div><div class="pfLinks"${id ? ` id="${id}"` : ""}>${content}</div></div>`;
         const judicialLinks = judicial.map(([title], i) =>
-            `<button type="button" disabled data-judicial="${i}">${title}${icon("arrow")}</button>`).join("");
+            `<button type="button" disabled data-judicial="${i}" aria-haspopup="dialog">${title}${icon("arrow")}</button>`).join("");
         const localLinks = (data.locais || []).length
-            ? shortcuts("CND por Região", "pin", '<span id="pfPlaces">Carregando regiões…</span>') : "";
+            ? shortcuts("CND por Região", "pin", "Carregando regiões…", "pfPlaces") : "";
         const debts = [
             ["pgfn_devedores", "PGFN", "Lista de devedores da União"],
             ["cadin_nacional", "CADIN Nacional", "Dívida ativa da União, FGTS e Previdência"],
@@ -615,7 +615,7 @@ export function createProfile({
         const originRows = f.origens
             .map(
                 (o) =>
-                    `<div class="pfOrigin">${originLogo(o)}<div class="grow">${info(tituloEstudio(o.papel), [src(o.fonte), shortDate(o.created_at), o.partida && "Via " + tituloEstudio(o.partida)].filter(Boolean).join(", "))}${o.lote || o.investigacao_id ? `<a class="link" href="${o.lote ? "/app/consulta/lote/" + Number(o.lote) : "#caso/" + Number(o.investigacao_id)}">${esc(o.nome || "Ver consulta")} ${icon("arrow")}</a>` : ""}</div></div>`,
+                    `<div class="pfOrigin">${originLogo(o)}<div class="grow">${info(tituloEstudio(o.papel), [src(o.fonte), shortDate(o.created_at), o.partida && "Via " + tituloEstudio(o.partida)].filter(Boolean).join(", "))}${o.lote || o.investigacao_id ? `<a class="link" data-fonte="${esc(o.fonte)}" href="${o.lote ? "/app/consulta/lote/" + Number(o.lote) : "#caso/" + Number(o.investigacao_id)}">${esc(o.nome || "Ver consulta")} ${icon("arrow")}</a>` : ""}</div></div>`,
             )
             .join("");
         const graph = [
@@ -642,10 +642,11 @@ export function createProfile({
                     `<div><div class="stem"></div><div class="vNode">${item && nodeAvatar(item.n) || `<span class="symbol">${icon(["pin", "telefone", "doc"][i])}</span>`}<small>${graphLabels[i]}</small><b>${item ? esc(textoFicha(label(item.n))) : "Sem informação"}</b>${item ? `${nodeDocumentLine(item.n)}<small>${esc([shortSource(item.e), item.e.visto_em].filter(Boolean).join(", "))}</small><button data-evidence="${i}">Ver Origem</button>` : ""}</div>${i === 1 ? sharedNode : ""}</div>`,
             )
             .join("");
-        const restore = profileTrail.at(-1)?.from === location.hash ? profileTrail.pop() : null;
+        const restore = position || (profileTrail.at(-1)?.from === location.hash ? profileTrail.pop() : null);
         const back = profileTrail.at(-1)?.to === location.hash
             ? { label: "Ficha Anterior", id: "pfReturn", run: () => history.back() }
             : { label: "Pessoas", href: "#pessoas" };
+        const novaConsulta = () => consultarPessoa({ pessoaId: p.id });
         function profileHeader(index) {
             // A primeira aba já mantém Nova Consulta ao lado da busca durante a rolagem.
             setHeader("Ficha", {
@@ -654,7 +655,7 @@ export function createProfile({
                 actions: index === 0 ? "" :
                     `<button type="button" id="pfConsult" class="primary" aria-haspopup="dialog">${icon("busca")}Consultar</button>`,
             });
-            if (index !== 0) $("#pfConsult").onclick = () => openCatalog();
+            if (index !== 0) $("#pfConsult").onclick = novaConsulta;
         }
         profileHeader(0);
         el.innerHTML = `<div id="pfV4"><div class="vMain">
@@ -718,10 +719,10 @@ export function createProfile({
         <div id="pfHistory"></div><p>Registre tentativas de contato, visitas e próximos passos.</p><textarea id="pfNote" aria-label="Anotações da Ficha" maxlength="10000" placeholder="Escreva uma anotação…">${esc(estado.nota)}</textarea>
         <div class="line"><small id="pfSaved" role="status">Só na sua conta</small><button id="saveNote" class="primary">Salvar</button></div></article>
         </div>
-        <dialog id="pfCheckDialog" aria-labelledby="pfCheckTitle">
-            <form method="dialog" class="line"><h2 id="pfCheckTitle"></h2><button aria-label="Fechar">${icon("cross")}</button></form>
-            <div id="pfCheckBody"></div>
-        </dialog></div>
+        ${nameSources.length ? `<dialog id="pfNameDialog" aria-labelledby="pfNameTitle">
+            <form method="dialog" class="line"><h2 id="pfNameTitle">Fontes do Nome</h2><button aria-label="Fechar">${icon("cross")}</button></form>
+            <p>${esc(displayName)}</p>${evidence({ fontes: nameSources })}
+        </dialog>` : ""}</div>
         <dialog id="pfJump" aria-label="Seções da Ficha"></dialog>
         <dialog id="pfRegister" aria-label="Registrar Tentativa">
             <form method="dialog" class="line"><h2>Registrar Tentativa</h2><button aria-label="Fechar">${icon("cross")}</button></form>
@@ -763,6 +764,12 @@ export function createProfile({
         };
         el.querySelector("#pfV4").addEventListener("click", (event) => {
             if (!options.contains(event.target)) options.open = false;
+            const button = event.target.closest("[data-consultar]");
+            if (button) {
+                const { consultar: fonte, uf, municipio } = button.dataset;
+                return consultarPessoa({ pessoaId: p.id, fonte, uf, municipio, familia: uf ? "certidoes" : undefined });
+            }
+            abrirResultado(event, p.id);
         });
         function view(index) {
             profileHeader(index);
@@ -796,6 +803,14 @@ export function createProfile({
                 if (more && !more.hidden) more.click();
                 else view(2);
             };
+        const capture = () => ({
+            top: el.scrollTop,
+            draft: note.value !== (estado.nota ?? "") ? note.value : undefined,
+            revision,
+            term: find.value,
+            mode: $(".pfFilters [aria-pressed=true]").dataset.mode,
+            expanded: all(".pfMore").map(b => b.getAttribute("aria-expanded") === "true"),
+        });
         for (const link of all('#pfV4 a[href^="#perfil/"]'))
             link.addEventListener("click", (event) => {
                 if (
@@ -807,35 +822,8 @@ export function createProfile({
                 )
                     return;
                 if (profileTrail.length >= 20) profileTrail.shift();
-                profileTrail.push({
-                    from: location.hash,
-                    to: link.hash,
-                    top: el.scrollTop,
-                    draft:
-                        note.value !== (estado.nota ?? "")
-                            ? note.value
-                            : undefined,
-                    revision,
-                    term: find.value,
-                    mode: $(".pfFilters [aria-pressed=true]").dataset.mode,
-                    expanded: all(".pfMore").map(
-                        (b) => b.getAttribute("aria-expanded") === "true",
-                    ),
-                });
+                profileTrail.push({ from: location.hash, to: link.hash, ...capture() });
             });
-        if (restore) {
-            if (restore.draft !== undefined && restore.revision === revision) {
-                note.value = restore.draft;
-                saved.textContent = "Alterações pendentes";
-            }
-            find.value = restore.term;
-            apply(restore.mode);
-            all(".pfMore").forEach((b, i) =>
-                b.setAttribute("aria-expanded", String(!!restore.expanded[i])),
-            );
-            profileLimits();
-            el.scrollTop = restore.top;
-        }
         const register = $("#pfRegister");
         let contact;
         for (const b of all("[data-register]"))
@@ -1007,59 +995,42 @@ export function createProfile({
         function requestCatalog() {
             if (offers.isConnected) loadCatalog().catch(() => {});
         }
-        const checkDialog = $("#pfCheckDialog");
-        const checkBody = $("#pfCheckBody");
-        el.querySelector("#pfNameSources")?.addEventListener("click", () => {
-            $("#pfCheckTitle").textContent = "Fontes do Nome";
-            checkBody.innerHTML = `<p>${esc(displayName)}</p>${evidence({ fontes: nameSources })}`;
-            checkDialog.showModal();
-        });
+        $("#pfNameSources")?.addEventListener("click", () => $("#pfNameDialog").showModal());
+        const cadastro = pj ? "Situação do CNPJ" : "Situação do CPF";
+        const checks = {
+            parentes: ["Contatos e Parentes", [["investigativa_cpf", "Fonte Privada"]]],
+            quod: ["Cadastro Quod", [["cadastro_quod", "Endereços e Telefones"]]],
+            complemento: ["Complementar Dados Pessoais", complements],
+            obito: ["Consulta de Óbito", [["obito", "Óbito por CPF"], ["obito_registro", "Localizar Registro de Óbito"]]],
+            cadastro: [cadastro, [[pj ? "cadastro" : "cadastro_pf", cadastro]]],
+        };
         for (const button of el.querySelectorAll("[data-check]")) {
             button.onclick = async () => {
-                const death = button.dataset.check === "obito";
-                const complement = button.dataset.check === "complemento";
-                const family = button.dataset.check === "parentes";
-                const quod = button.dataset.check === "quod";
-                const title = {
-                    parentes: "Contatos e Parentes",
-                    quod: "Cadastro Quod",
-                    complemento: "Complementar Dados Pessoais",
-                    obito: "Consulta de Óbito",
-                    cadastro: pj ? "Situação do CNPJ" : "Situação do CPF",
-                }[button.dataset.check];
-                $("#pfCheckTitle").textContent = title;
-                checkBody.textContent = "Carregando…";
-                checkDialog.showModal();
-                const catalog = await loadCatalog().catch(() => null);
-                if (!checkDialog.isConnected || !checkDialog.open || $("#pfCheckTitle").textContent !== title) return;
-                const sources = family ? [["investigativa_cpf", "Fonte Privada"]] : quod ? [["cadastro_quod", "Endereços e Telefones"]] : complement ? complements : death
-                    ? [["obito", "Óbito por CPF"], ["obito_registro", "Localizar Registro de Óbito"]]
-                    : [[pj ? "cadastro" : "cadastro_pf", title]];
-                if (death && completed.has("obito_parentescos"))
-                    sources.push(["obito_parentescos", "Óbito e Parentesco"]);
-                if (death && (catalog?.some((c) => c.chave === "cadastro_pf") || (d.obito && completed.has("cadastro_pf"))))
-                    sources.push(["cadastro_pf", "CPF na Receita, indicação do ano de óbito"]);
-                const links = sources.map(([key, label, fields]) => {
-                    const source = catalog?.find((c) => c.chave === key);
-                    const past = completed.get(key);
-                    const pending = results.get(key)?.estado === "Consulta em andamento";
-                    const reason = pending ? "Em andamento" : catalog ? "Indisponível" : "Catálogo não carregado";
-                    const action = source && !pending
-                        ? `<a href="${escapeHtml(source.url)}">${icon("busca")}${past ? "Reconsultar" : "Consultar"}${source.preco_label ? (source.cota ? "" : ", ") + offerAmount(source) : ""}</a>`
-                        : `<button disabled>${icon(pending ? "clock" : "indisponivel")}${reason}</button>`;
-                    return `<section><strong>${esc(label)}</strong>${fields ? `<small>${esc(fields)}</small>` : ""}${past ? `<a href="${escapeHtml(past.detalhes_url)}">Ver Resultado ${esc(past.consultado_em)}${icon("arrow")}</a>` : ""}${action}</section>`;
+                const key = button.dataset.check;
+                const [titulo, lista] = checks[key];
+                const fontes = [...lista];
+                if (key === "obito") {
+                    const catalog = await loadCatalog().catch(() => null);
+                    if (!button.isConnected) return;
+                    if (completed.has("obito_parentescos"))
+                        fontes.push(["obito_parentescos", "Óbito e Parentesco"]);
+                    if (catalog?.some(c => c.chave === "cadastro_pf") || (d.obito && completed.has("cadastro_pf")))
+                        fontes.push(["cadastro_pf", "CPF na Receita, indicação do ano de óbito"]);
+                }
+                consultarPessoa({
+                    pessoaId: p.id, familia: "avulsa", titulo, fontes: fontes.map(([chave]) => chave),
+                    rotulos: Object.fromEntries(fontes.map(([chave, ...detalhes]) => [chave, detalhes])),
                 });
-                const help = family ? "Consulte o resultado anterior ou atualize os contatos e vínculos deste CPF." : quod ? "Consulte os contatos associados a este documento na base da Quod."
-                    : complement ? "As fontes abaixo podem preencher os campos indicados. Confira os resultados anteriores antes de consultar novamente."
-                    : button.textContent;
-                checkBody.innerHTML = `<p>${esc(help)}</p>` + links.join("");
             };
         }
         function updatePresets(catalog) {
             const byKey = new Map(catalog?.map((c) => [c.chave, c]));
             const quota = (source) => source?.cota ? offerAmount(source) : "";
             for (const button of el.querySelectorAll("[data-judicial]")) {
-                button.disabled = !catalog?.some((c) => matchesCourt(button.dataset.judicial, c.chave));
+                const index = button.dataset.judicial;
+                const fontes = catalog.filter(c => matchesCourt(index, c.chave)).map(c => c.chave);
+                button.disabled = !fontes.length;
+                button.onclick = () => consultarPessoa({ pessoaId: p.id, familia: "processos", fontes, titulo: judicial[index][0] });
                 if (button.disabled) {
                     button.title = "Indisponível";
                     button.querySelector("svg")?.remove();
@@ -1071,13 +1042,10 @@ export function createProfile({
                 const links = (data.locais || []).flatMap(({ chave, uf, municipio }) => {
                     const source = byKey.get(chave);
                     if (!source) return [];
-                    const url = new URL(source.url, location.origin);
-                    url.searchParams.set("uf", uf);
-                    if (municipio) url.searchParams.set("municipio", municipio);
                     const title = municipio ? municipio + "/" + uf : uf;
-                    return [`<a href="${escapeHtml(url.pathname + url.search)}">CND de ${esc(title)}${quota(source)}${icon("arrow")}</a>`];
+                    return [`<button type="button" data-consultar="${esc(chave)}" data-uf="${esc(uf)}" data-municipio="${esc(municipio)}" aria-haspopup="dialog">CND de ${esc(title)}${quota(source)}${icon("arrow")}</button>`];
                 });
-                if (links.length) places.outerHTML = links.join("");
+                if (links.length) places.innerHTML = links.join("");
                 else places.closest(".pfRow").remove();
             }
             const quod = el.querySelector('[data-check="quod"]');
@@ -1109,13 +1077,13 @@ export function createProfile({
                 } else if (completed.has(key)) {
                     const price = offerAmount(c, "Reconsultar", true);
                     const label = esc(c.preco_label || "Reconsultar");
-                    state.outerHTML = `<a class="offerPrice" href="${escapeHtml(c.url)}" title="Consultar Novamente, ${label}" aria-label="Consultar Novamente, ${esc(tituloEstudio(c.nome))}, ${label}">${icon("renovar")}${price}</a>`;
+                    state.outerHTML = `<button class="offerPrice" type="button" data-consultar="${esc(key)}" aria-haspopup="dialog" title="Consultar Novamente, ${label}" aria-label="Consultar Novamente, ${esc(tituloEstudio(c.nome))}, ${label}">${icon("renovar")}${price}</button>`;
                 } else {
                     const name = item.querySelector(".offerInfo");
                     name.title = tituloEstudio(c.nome);
                     name.innerHTML = `${c.marca?.logo ? mark(c.marca) : ""}<span>${esc(tituloEstudio(c.nome))}</span>`;
                     const label = esc(c.preco_label || "Consultar");
-                    state.outerHTML = `<a class="offerPrice" href="${escapeHtml(c.url)}" title="${label}" aria-label="Consultar, ${esc(tituloEstudio(c.nome))}, ${label}">${icon("busca")}${offerAmount(c, "Consultar", true)}</a>`;
+                    state.outerHTML = `<button class="offerPrice" type="button" data-consultar="${esc(key)}" aria-haspopup="dialog" title="${label}" aria-label="Consultar, ${esc(tituloEstudio(c.nome))}, ${label}">${icon("busca")}${offerAmount(c, "Consultar", true)}</button>`;
                 }
             }
             if (!catalog) {
@@ -1144,12 +1112,12 @@ export function createProfile({
                     : /crédito|passivo|dívida/i.test(title) ? "wallet"
                     : /pessoa/i.test(title) ? "pessoa" : "doc";
                 const links = items.map((c) =>
-                    `<a class="pfOffer" title="${esc(tituloEstudio(c.nome))}" href="${escapeHtml(c.url)}">${mark(c.marca)}<div class="grow">${info(tituloEstudio(c.nome), c.marca?.nome || c.esfera)}${c.preco_label ? `<small class="offerAmount">${offerAmount(c)}</small>` : ""}</div>${icon("arrow")}</a>`
+                    `<button type="button" class="pfOffer" title="${esc(tituloEstudio(c.nome))}" data-consultar="${esc(c.chave)}" aria-haspopup="dialog">${mark(c.marca)}<span class="grow">${info(tituloEstudio(c.nome), c.marca?.nome || c.esfera)}${c.preco_label ? `<small class="offerAmount">${offerAmount(c)}</small>` : ""}</span>${icon("arrow")}</button>`
                 ).join("");
                 return `<details class="pfTopic"><summary>${icon(glyph)}<strong>${esc(tituloEstudio(title))}</strong><b></b>${icon("arrow")}</summary>${links}<button class="plain" type="button"></button></details>`;
             }).join("");
             offers.onclick = (event) => {
-                const button = event.target.closest(".pfTopic button");
+                const button = event.target.closest(".pfTopic button.plain");
                 if (!button) return;
                 const topic = button.closest("details");
                 if (!topic.toggleAttribute("data-expanded")) topic.querySelector("summary").focus();
@@ -1157,7 +1125,11 @@ export function createProfile({
             };
         }
         const needsCatalog = "[data-preset], [data-judicial], #pfPlaces, [data-check=quod], .pfOffers";
-        if ("IntersectionObserver" in window) {
+        if (initialCatalog) {
+            stock = Promise.resolve(initialCatalog);
+            updatePresets(initialCatalog);
+            profileLimits();
+        } else if ("IntersectionObserver" in window) {
             observer = new IntersectionObserver((rows) => {
                 if (rows.some((row) => row.isIntersecting)) requestCatalog();
             }, { root: el, rootMargin: "240px" });
@@ -1168,13 +1140,8 @@ export function createProfile({
         for (const button of el.querySelectorAll(".pfFilters [data-mode], [data-index]"))
             button.addEventListener("click", requestCatalog, { once: true });
         $("#closeSources").onclick = () => dialog.close();
-        $("#allSources").onclick = $("#pfSummaryConsult").onclick = () => openCatalog();
-        for (const button of el.querySelectorAll("[data-judicial]")) {
-            const [title] = judicial[button.dataset.judicial];
-            button.onclick = () => openCatalog({ title, icon: "processo", accepts: (c) =>
-                matchesCourt(button.dataset.judicial, c.chave) });
-        }
-        async function openCatalog(goal) {
+        $("#pfSummaryConsult").onclick = novaConsulta;
+        $("#allSources").onclick = async () => {
             options.open = false;
             try {
                 const cat = await loadCatalog();
@@ -1185,14 +1152,59 @@ export function createProfile({
                     "",
                     f,
                     linksByNode.get(rede.raiz) || [],
-                    goal,
                 );
                 dialog.showModal();
-                $("#find").focus();
+                $("#find").focus({ preventScroll: true });
             } catch (e) {
                 if (dialog.isConnected && e.name !== "AbortError") toast(e.message);
             }
         };
+        if (restore) {
+            if (restore.draft !== undefined && (position || restore.revision === revision)) {
+                note.value = restore.draft;
+                saved.textContent = "Alterações pendentes";
+            }
+            find.value = restore.term;
+            $("#pfExplore").value = restore.explore || "";
+            for (const topic of all(".pfTopic")) {
+                const state = restore.topics?.get(topic.querySelector("strong").textContent);
+                topic.open = !!state;
+                topic.toggleAttribute("data-expanded", !!state?.expanded);
+            }
+            apply(restore.mode);
+            all(".pfMore").forEach((b, i) =>
+                b.setAttribute("aria-expanded", String(!!restore.expanded[i])),
+            );
+            profileLimits();
+            if (restore.view) view(restore.view);
+            el.scrollTop = restore.top;
+            el.onscroll?.();
+            if (restore.focus) $(restore.focus)?.focus({ preventScroll: true });
+        }
+        // Mantém a ficha utilizável enquanto as leituras chegam. Capture a posição
+        // só ao substituir o conteúdo e descarte respostas de uma ficha já fechada.
+        reload = async () => {
+            try {
+                const [fresh, info, catalog] = await Promise.all([
+                    api("/ficha/" + p.id), api(path, {}), api("/catalogo/" + p.id).catch(() => null),
+                ]);
+                if (!offers.isConnected) return;
+                const active = document.activeElement;
+                const keys = ["consultar", "uf", "municipio", "check", "judicial"].filter(k => k in active.dataset);
+                const focus = active.id ? "#" + CSS.escape(active.id) :
+                    keys.map(k => `[data-${k}="${CSS.escape(active.dataset[k])}"]`).join("");
+                const state = {
+                    ...capture(), focus, view: Number($(".vTabs .on").dataset.view), explore: $("#pfExplore").value,
+                    topics: new Map(all(".pfTopic[open]").map(t => [
+                        t.querySelector("strong").textContent, { expanded: t.hasAttribute("data-expanded") },
+                    ])),
+                };
+                leave();
+                profilePage(el, fresh, info, state, catalog);
+            } catch (e) {
+                if (offers.isConnected && e.name !== "AbortError") toast("Não foi possível atualizar a ficha. Tente novamente.");
+            }
+        };
     }
-    return { opening, show: profilePage, leave };
+    return { opening, show: profilePage, leave, refresh: () => reload?.() };
 }

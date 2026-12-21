@@ -134,7 +134,7 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - [x] 20/12/2026 — O atalho Complementar dados pessoais sugere fontes conforme os campos ausentes e mostra os resultados anteriores, a disponibilidade e o preço, sem execução automática. A ação da Quod fica na própria linha de Endereços ou Sede, mesmo sem contatos registrados. Os atalhos complementares não somam ao progresso.
 - [x] 20/12/2026 — Processos no menu do Estúdio abre a [carteira processual](../monitoramento-processos/README.md#estúdio-de-processos). Links de processo na ficha e no quadro abrem a trilha por ID em `/app/processos/studio#trilha/{id}`.
 
-- [x] 20/12/2026 — **Nova consulta** abre o catálogo na barra fixa da aba Ficha, à direita da busca e do índice quando disponível. Em Quadro, Origens e Anotações, **Consultar** fica no cabeçalho do Estúdio. Só uma dessas ações aparece por vez.
+- [x] 21/12/2026 | **Nova Consulta** na barra fixa da ficha e **Consultar** no cabeçalho de Quadro, Origens e Anotações abrem os seis objetivos com a pessoa escolhida. **Catálogo Completo** conserva a lista pesquisável. Cada fonte da lista, das ofertas e de **Explorar por Assunto** abre a seleção na gaveta.
 
 - [x] 20/12/2026 — A situação do CPF ou CNPJ e o óbito (só PF) abrem atalhos com ícones. A ficha usa os resultados anteriores e o catálogo selecionável da conta. O preço aparece antes da revisão. Uma tentativa em andamento ou fonte fora da vitrine mantém a ação desabilitada. A indicação de ano de óbito na Receita é identificada separadamente da busca do registro.
 - [x] 20/12/2026 — Explorar por assunto reúne fontes disponíveis sem histórico e fora dos atalhos fixos. A busca filtra grupos, fontes e órgãos. Cada grupo mostra cinco itens antes da expansão e tem contagem própria, fora do progresso da ficha. As exclusões da ficha continuam acessíveis pelo catálogo completo conforme disponibilidade.
@@ -163,7 +163,7 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
   | Integridade e sanções | `improbidade`, `ceis`, `cnep`, `tcu_contas_irregulares` |
   | Outras consultas | Histórico adicional, sem presets |
 
-- [x] 20/12/2026 — O cabeçalho mostra apenas fontes cuja última tentativa está concluída e classificada como irregular. PGFN e CADIN têm prioridade de exibição. Até três selos abrem o detalhe da consulta e os demais aparecem ao expandir a lista. O progresso considera 22 fontes para PF e 20 para PJ. Os filtros judiciais por finalidade e as sugestões de CND por endereço direto abrem o catálogo ou a revisão sem somar novas fontes ao total. As sugestões dependem da cobertura e do catálogo da conta.
+- [x] 20/12/2026 — O cabeçalho mostra apenas fontes cuja última tentativa está concluída e classificada como irregular. PGFN e CADIN têm prioridade de exibição. Até três selos abrem o detalhe da consulta e os demais aparecem ao expandir a lista. O progresso considera 22 fontes para PF e 20 para PJ. Os filtros judiciais por finalidade marcam as fontes correspondentes em Processos. As sugestões de CND por endereço abrem Certidões com a UF e, se houver, o município da linha. Esses atalhos não somam novas fontes ao total. As sugestões dependem da cobertura e do catálogo da conta.
 
 
 - [x] 20/12/2026 — Documentos completos da conta aparecem com pontuação na ficha, catálogo, revisão, histórico e nós do canvas. Na ficha, tocar no documento copia o valor sem pontuação. Documentos parciais na origem continuam parciais, sem inferir dígitos.
@@ -213,6 +213,7 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 `EstudioGaveta` serve o catálogo e o pedido. No modo flutuante o título recebe foco, Esc fecha e o foco volta ao gatilho. Até 760 px a folha tem alça e pé fixo. O modo preso reserva uma coluna sem bloquear o conteúdo ao lado. O quadro continua com a interface anterior.
 
 - **Pessoa escolhida** entra por `consultarPessoa` em `estudio-familias.js`. Sem fonte, a gaveta oferece os seis objetivos do Início. Uma fonte abre a família que a contém ou uma seleção avulsa com nome, esfera, requisitos e valor do catálogo. Fontes pedidas ficam visíveis e marcadas mesmo na reconsulta. Fontes em andamento, indisponíveis e em manutenção ficam desmarcadas e desabilitadas. A região escolhida nas CND tem prioridade sobre o cadastro. O pedido usa a cotação comum e depende da confirmação com o motivo.
+- **Na ficha**, os atalhos de cadastro, óbito, Quod, parentes e complemento mostram as fontes da ação em uma seleção avulsa. As origens do nome têm uma janela própria para leitura. Fechar a gaveta após o resultado atualiza seções, índice e contadores, preservando aba, busca, rolagem e rascunho. Fechar durante a execução deixa a pílula de acompanhamento.
 - **Ver Resultado** lê o status do lote e, para contatos e processos, o detalhe autorizado. Um lote concluído abre diretamente no Resultado, sem envio ou pílula nova. A falha de leitura permite tentar novamente na própria gaveta.
 - **Início** usa `estudio-familias.js` para ordenar opções do catálogo por objetivo e destacar uma única fonte nos atalhos. A busca de fichas abre a gaveta menor de 420 px, sem etapas. Em telas de até 760 px ocupa a largura da folha e até 92dvh. A seleção por família usa a gaveta larga e troca o conteúdo no mesmo diálogo.
 - **Para quem?** pesquisa o acervo local sem sincronizar cadastros ao digitar. Na ficha escolhida, o histórico oferece a consulta salva com data e link gratuito. A atualização exige marcar a fonte outra vez. A carteira e o Início usam `contextoPedido` para os requisitos, a cotação e o envio.
@@ -312,6 +313,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 21/12/2026 | A ficha usa a gaveta para consultar e ler lotes. `tests/Browser/estudio-gaveta-ficha.mjs` cobre PF e PJ, seleção regional, preço, confirmação, pílula e atualização da ficha com respostas simuladas.
 
 - 21/12/2026 | Entrada por pessoa e leitura do lote salvo. Suítes de famílias e gaveta conferidas no Chromium com dados fictícios e envio simulado.
 

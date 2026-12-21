@@ -1218,7 +1218,7 @@ body.dark #pfV4 {
     padding-inline: 6px;
     gap: 4px;
 }
-#pfV4 a.offerPrice:hover {
+#pfV4 .offerPrice:enabled:is(:hover, :focus-visible) {
     border-color: var(--a);
 }
 #pfV4 .offerPrice svg,
