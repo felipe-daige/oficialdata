@@ -32,6 +32,10 @@ tags: [backlog]
 - [x] 21/12/2026 — [Endereço da empresa](produtos/consulta-publica/README.md#contato-da-empresa-consultada) separado por campo, com complemento legível e botão para copiar na consulta de CNPJ.
 - [x] 21/12/2026 — [Consulta pública de CNPJ](produtos/consulta-publica/README.md#contato-da-empresa-consultada) mostra os telefones cadastrados da empresa e retira os canais da OficialData da ficha, dos metadados e dos erros.
 
+- [x] 21/12/2026 | [Adicionar Alvo](produtos/investigacao/README.md#adicionar-alvo) identifica CPF e celular pela pontuação, mantém CPFs ambíguos no lote com aviso e permite desfazer por 15 minutos.
+
+- [x] 21/12/2026 | [Adicionar Alvo no Estúdio](produtos/investigacao/README.md#adicionar-alvo) com reconhecimento, cadastro individual e em lote, prévia gratuita de CNJ e desfazer. Tela em outro PR.
+
 - [x] 21/12/2026 | [Estúdio](produtos/investigacao/README.md#piloto-administrativo) com ícones por função nos dois temas e ficha com contatos por campo, fontes, datas e pistas de compartilhamento.
 
 - [x] 21/12/2026 | [Ficha e quadro do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) abrem a gaveta com a pessoa selecionada e consultam lotes salvos. A ficha atualiza os contadores sem perder a rolagem.
