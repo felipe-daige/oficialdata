@@ -3,10 +3,12 @@ import { mkdir, open, rmdir, writeFile } from 'node:fs/promises';
 import { join, isAbsolute } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { capturarDf, codigoErroDf, planoDf } from './ato.mjs';
+import { turnstilePagoDoAmbiente } from './turnstile.mjs';
 
 export async function pedirCertidaoDf(corpo, {
   base = process.env.RPA_SEFAZ_DF_ATOS_DIR ?? '/estado/sefaz-df/atos',
   comChrome, registrar = evento => console.warn(JSON.stringify(evento)),
+  turnstilePago = turnstilePagoDoAmbiente(base),
 } = {}) {
   const diagnostico = { etapa: 'RESERVA', posts: 0, relatorios: 0 };
   const falha = (codigo, resposta = { estado: 'FALHA', codigo, recuperavel: false }) => {
@@ -38,7 +40,7 @@ export async function pedirCertidaoDf(corpo, {
     resultado = await abrir('sefaz-df-certidao', async page => {
       // O evento de queda é desta página. Um OOM do contêiner pode atingir outra UF.
       page.once('error', () => { diagnostico.pagina_interrompida = true; });
-      const r = await capturarDf(page, plano.documento, { confirmo: true, diagnostico,
+      const r = await capturarDf(page, plano.documento, { confirmo: true, diagnostico, turnstilePago,
         marcarInicio: d => writeFile(join(dir, 'post-iniciado.json'), JSON.stringify(d), { flag: 'wx', mode: 0o600 }) });
       if (r.estado !== 'SUCESSO') return r;
       diagnostico.etapa = 'ARQUIVAR';
@@ -51,7 +53,11 @@ export async function pedirCertidaoDf(corpo, {
     diagnostico.codigo ??= codigoErroDf(erro);
     resultado = { estado: 'FALHA', codigo: 'ATO_DF_NAO_CONFERIDO_SEM_REPETICAO', recuperavel: false };
   }
-  if (resultado.estado === 'SUCESSO') return resultado;
+  if (resultado.estado === 'SUCESSO') {
+    // Custo do token pago também aparece no sucesso. Nunca o token em si.
+    if (diagnostico.turnstile?.pago) registrar({ evento: 'SEFAZ_DF_TURNSTILE_PAGO', ...diagnostico.turnstile.pago });
+    return resultado;
+  }
   const codigo = diagnostico.codigo ?? resultado.codigo;
   if (diagnostico.posts !== 0 || codigo === 'ORIGEM_DF_RECUSOU_PEDIDO') return falha(codigo, resultado);
   if (diagnostico.encerramentoIncerto) return falha('ENCERRAMENTO_DF_INDETERMINADO');

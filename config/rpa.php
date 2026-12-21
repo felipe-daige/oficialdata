@@ -867,7 +867,8 @@ return [
     // DF: serviço isolado no nó CJF; vazio não envia ao nó genérico.
     'sefaz_df' => [
         'base_url' => env('RPA_SEFAZ_DF_BASE_URL', ''),
-        'timeout' => (int) env('RPA_SEFAZ_DF_TIMEOUT', 120),
+        // 20 s nativos + até 60 s do Turnstile pago + emissão.
+        'timeout' => (int) env('RPA_SEFAZ_DF_TIMEOUT', 200),
     ],
 
     // PB: atendente exclusivo 3019; URL explícita, sem cair no nó genérico ou nos perfis humanos.

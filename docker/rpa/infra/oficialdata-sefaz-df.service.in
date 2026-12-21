@@ -5,7 +5,10 @@ Requires=docker.service
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/docker exec -u www-data -e RPA_ESTADUAIS_UFS=DF -e RPA_ESTADUAIS_PORTA=3020 -e RPA_ESTADUAIS_ESTADO_DIR=/estado/sefaz-df/atendente -e RPA_SEFAZ_DF_ATOS_DIR=/estado/sefaz-df/atos -e RPA_ESTADUAIS_REVISAO=@REVISAO@ oficialdata-rpa-cjf-1 /usr/local/bin/node @RELEASE@/src/sefaz-estaduais/servidor.mjs
+# RPA_SEFAZ_DF_TURNSTILE_CHAVE (2Captcha) vem do arquivo root:600, nunca da linha de comando.
+# Sem o arquivo, o DF segue só com a verificação nativa.
+EnvironmentFile=-/etc/oficialdata-sefaz-df.env
+ExecStart=/usr/bin/docker exec -u www-data -e RPA_ESTADUAIS_UFS=DF -e RPA_SEFAZ_DF_TURNSTILE_CHAVE -e RPA_SEFAZ_DF_TETO_USD_MES=1 -e RPA_ESTADUAIS_PORTA=3020 -e RPA_ESTADUAIS_ESTADO_DIR=/estado/sefaz-df/atendente -e RPA_SEFAZ_DF_ATOS_DIR=/estado/sefaz-df/atos -e RPA_ESTADUAIS_REVISAO=@REVISAO@ oficialdata-rpa-cjf-1 /usr/local/bin/node @RELEASE@/src/sefaz-estaduais/servidor.mjs
 ExecStop=/usr/bin/docker exec -u www-data -e RPA_ESTADUAIS_ESTADO_DIR=/estado/sefaz-df/atendente oficialdata-rpa-cjf-1 /usr/local/bin/node @RELEASE@/src/sefaz-estaduais/parar.mjs
 Restart=on-failure
 RestartSec=10

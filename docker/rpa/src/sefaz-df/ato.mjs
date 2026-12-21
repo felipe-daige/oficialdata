@@ -1,6 +1,7 @@
-/** DF público: um POST emissor e um relatório nativos, sem solver ou retry. */
+/** DF público: um POST emissor e um relatório nativos, sem retry. Turnstile pago só após falha nativa. */
 import { createHash } from 'node:crypto';
 import { trechoRecusaDf } from './recusa.mjs';
+import { ENTRADA_TURNSTILE_DF, GANCHO_TURNSTILE_DF, SITEKEY_DF } from './turnstile.mjs';
 
 export const ENTRADA_DF = 'https://ww1.receita.fazenda.df.gov.br/cidadao/certidoes/Certidao';
 export const EMISSAO_DF = 'https://ww1.receita.fazenda.df.gov.br/WPI/psv/api/emissao/certidaoCloudflare/debito';
@@ -84,11 +85,13 @@ async function preencherFormularioDf(page, plano, diagnostico) {
     || !c.seletores.includes('Certidão de Débitos')) throw Error('FORMULARIO_DF_DIVERGENTE');
 }
 
-export async function prepararDf(page, documento, diagnostico = {}) {
+export async function prepararDf(page, documento, diagnostico = {}, { turnstilePago } = {}) {
   const plano = planoDf(documento);
   const sinais = { iframe_observado: false };
   const parar = observarTurnstile(page, sinais);
   try {
+    // O gancho precisa existir antes do api.js do Turnstile. Sem fallback pago, a página fica intocada.
+    if (typeof turnstilePago === 'function') await page.evaluateOnNewDocument(GANCHO_TURNSTILE_DF);
     await preencherFormularioDf(page, plano, diagnostico);
     // Só prontidão. O token permanece na página e segue pelo handler nativo.
     diagnostico.etapa = 'VERIFICACAO_NATIVA';
@@ -102,11 +105,44 @@ export async function prepararDf(page, documento, diagnostico = {}) {
         espera_ms: Math.round(performance.now() - inicio),
         tempo_esgotado: erro?.name === 'TimeoutError',
       };
-      return { pronto: false, codigo: 'VERIFICACAO_NATIVA_NAO_CONCLUIDA' };
+      if (typeof turnstilePago !== 'function') return { pronto: false, codigo: 'VERIFICACAO_NATIVA_NAO_CONCLUIDA' };
+      return await verificarComTokenPago(page, turnstilePago, diagnostico);
     }
   } finally {
     parar();
   }
+}
+
+// Uma tarefa paga por pedido. O token só entra pelo callback que o app registrou no render.
+async function verificarComTokenPago(page, turnstilePago, diagnostico) {
+  diagnostico.etapa = 'VERIFICACAO_PAGA';
+  const pago = diagnostico.turnstile.pago = { resolvido: false, custo_usd: null, codigo: null };
+  const widgets = await page.evaluate(() => (window.__dfTurnstile || []).map(w => ({ sitekey: w.sitekey,
+    action: typeof w.action === 'string' ? w.action : null, cdata: typeof w.cdata === 'string' ? w.cdata : null,
+    callback: typeof w.callback === 'function' }))).catch(() => []);
+  const alvo = widgets.find(w => w.callback);
+  if (!alvo) { pago.codigo = 'TURNSTILE_DF_SEM_GANCHO'; return { pronto: false, codigo: 'VERIFICACAO_PAGA_NAO_CONCLUIDA' }; }
+  if (alvo.sitekey !== SITEKEY_DF) { pago.codigo = 'TURNSTILE_DF_CHAVE_DIVERGENTE'; return { pronto: false, codigo: 'VERIFICACAO_PAGA_NAO_CONCLUIDA' }; }
+  let r;
+  try { r = await turnstilePago({ url: ENTRADA_TURNSTILE_DF, sitekey: alvo.sitekey, action: alvo.action, cdata: alvo.cdata }); }
+  catch { r = { token: null, custo_usd: null, codigo: 'SOLVER_DF_INDISPONIVEL' }; }
+  pago.custo_usd = r?.custo_usd ?? null;
+  if (typeof r?.token !== 'string' || !r.token) {
+    pago.codigo = typeof r?.codigo === 'string' && /^[A-Z0-9_]{1,60}$/.test(r.codigo) ? r.codigo : 'TOKEN_DF_AUSENTE';
+    return { pronto: false, codigo: 'VERIFICACAO_PAGA_NAO_CONCLUIDA' };
+  }
+  const entregue = await page.evaluate(token => {
+    let n = 0;
+    for (const w of window.__dfTurnstile || []) if (typeof w.callback === 'function') { w.callback(token); n++; }
+    for (const i of document.querySelectorAll('[name="cf-turnstile-response"]')) i.value = token;
+    return n;
+  }, r.token).catch(() => 0);
+  try {
+    if (!entregue) throw Error('sem callback');
+    await page.waitForFunction(() => !!document.querySelector('[name="cf-turnstile-response"]')?.value, { timeout: 5000 });
+  } catch { pago.codigo = 'TOKEN_DF_NAO_ENTREGUE'; return { pronto: false, codigo: 'VERIFICACAO_PAGA_NAO_CONCLUIDA' }; }
+  pago.resolvido = true;
+  return { pronto: true, pago: true };
 }
 
 export async function vigiarDf(page, plano, { marcarInicio, timeout = 45000, diagnostico = {} } = {}) {
@@ -200,12 +236,12 @@ export async function vigiarDf(page, plano, { marcarInicio, timeout = 45000, dia
     } };
 }
 
-export async function capturarDf(page, documento, { confirmo = false, marcarInicio, preparar = prepararDf, vigiar = vigiarDf, diagnostico = {} } = {}) {
+export async function capturarDf(page, documento, { confirmo = false, marcarInicio, preparar = prepararDf, vigiar = vigiarDf, diagnostico = {}, turnstilePago } = {}) {
   if (confirmo !== true) throw Error('CONFIRMACAO_DF_AUSENTE');
   diagnostico.etapa = 'GUARDA';
   const plano = planoDf(documento), guarda = await vigiar(page, plano, { marcarInicio, diagnostico });
   try {
-    const preflight = await preparar(page, documento, diagnostico);
+    const preflight = await preparar(page, documento, diagnostico, { turnstilePago });
     if (!preflight.pronto) return { estado: 'FALHA', codigo: preflight.codigo, ...guarda.estado(), recuperavel: false };
     diagnostico.etapa = 'GERAR_PDF';
     await page.evaluate(() => {

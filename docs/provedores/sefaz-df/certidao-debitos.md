@@ -65,6 +65,18 @@ são descartáveis por operação, sem tocar nos perfis humanos SP/PE. O lote lo
 pedidos alternando os dois alvos autorizados confirmou uma execução por vez. A capacidade
 da origem e a concorrência agregada com os demais serviços do CJF seguem sem medição.
 
+### Turnstile pago (21/12/2026)
+
+Desde 17/12/2026 o widget responde `600010` ao Chrome do CJF, mesmo sem a guarda CDP
+(sondagem de 21/12). Felipe aprovou o fallback pago. Só depois de 20 s sem token nativo o
+robô reserva US$ 0,003 no livro mensal `/estado/sefaz-df/turnstile-livro.jsonl` (teto
+`RPA_SEFAZ_DF_TETO_USD_MES`, padrão US$ 1) e compra UMA tarefa `TurnstileTaskProxyless`.
+O token entra pelo callback que o app registrou no `turnstile.render`, capturado por um gancho
+instalado antes da navegação. O POST continua saindo do botão nativo, pela guarda de um envio.
+Sem `RPA_SEFAZ_DF_TURNSTILE_CHAVE` (arquivo `/etc/oficialdata-sefaz-df.env`, root:600), nada muda.
+Sitekey diferente de `0x4AAAAAAAaOvnbOLak1uio1` ou callback ausente não gera tarefa paga.
+O journal registra `turnstile.pago` com `resolvido`, `custo_usd` e `codigo`, nunca o token.
+
 ### Diagnóstico de falhas
 
 O robô conta o POST emissor e grava `post-iniciado.json` antes de liberar o envio pelo CDP.
