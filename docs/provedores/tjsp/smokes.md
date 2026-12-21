@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-01
+atualizado: 2026-12-21
 owner: OficialData
 tags: [provedor, evidencias, tjsp]
 ---
@@ -871,3 +871,35 @@ Mesmo portal, conta gov.br da casa, R$ 0, CPF do dono, nome da mãe e nascimento
 - Envio, 17:43: pedido **3233867**, aceito em 5,7 s. Baixado na hora: certidão "CRIMINAL E EXECUÇÕES CRIMINAIS", **NADA CONSTAR**, PDF só com nome e CPF, sem filiação nem nascimento impressos. Rodapé "Solicitado por" com o titular da conta gov.br.
 - 🔴 O leitor devolveu **INDETERMINADO**. O texto difere do PDF 2515707 (CNPJ, 09/2026): soma o SEEU ("AÇÕES CRIMINAIS – SISTEMA EPROC e EXECUÇÕES CRIMINAIS - SISTEMA SEEU"), e a quebra de linha cai entre "nome" e "de:", que o extrator entrega como "nomede:". `nadaConsta()` exigia espaço; `registros()` casava o "no sistema eproc" do rodapé e levava nome e CPF para a mensagem. Não se sabe se é o texto de CPF ou se o modelo mudou também para CNPJ: não há PDF criminal de CNPJ depois de 29/09. Corrigido em `CertidaoEprocDocumento` (2 testes em `EprocCertidaoDocumentoTest`); relido o mesmo PDF: Negativa, natureza "AÇÕES CRIMINAIS (eproc) e EXECUÇÕES CRIMINAIS (SEEU)". O cível 3221003 segue lido igual.
 - Impacto: `certidao_pedidos` tem 2 pedidos criminais eproc, os dois da conta da casa e de CNPJ (10/09 e 29/09). Nenhum cliente recebeu o INDETERMINADO falso.
+
+## 2026-12-21 — Entrada das certidões eproc (R$ 0)
+
+**Diagnóstico anterior à correção, medido em 21/12 no host e no RPA.** Em
+`certidoes.tjsp.jus.br/identificarSolicitante`, Chrome e Firefox resultavam em conexão fechada
+(`cURL 52`, `net::ERR_EMPTY_RESPONSE`). Com `GuzzleHttp/7` o TJSP redirecionava ao gov.br.
+Em `/certidao/download`, o GET público sem dados de pedido também dava `302` com Guzzle e
+conexão fechada com Chrome.
+
+**Prova da correção no host.** Chromium 156 com interface em Xvfb, perfil descartável, agente
+nativo e `relogar('tjsp')` sem login automático. Cabeçalhos de saída conferidos em
+`Network.requestWillBeSentExtraInfo`. Somente o TJSP gerou `Fetch.requestPaused`.
+
+| Destino | Agente observado | Resposta |
+|---|---|---|
+| TJSP `/identificarSolicitante` | `GuzzleHttp/7` | `302` para o gov.br |
+| `sso.acesso.gov.br` | Chrome 156 original | `200`, redirecionamento `302`, `200` em `/login` |
+
+O campo de CPF e a opção de certificado apareceram em “gov.br - Acesse sua conta”.
+`sec-ch-ua` identificava Chromium 156, `sec-ch-ua-mobile` era `?0` e `sec-ch-ua-platform`
+indicava Linux. Mantidos os três cabeçalhos, o TJSP respondeu normalmente.
+
+Foram três visitas espaçadas ao TJSP. As duas primeiras pararam no HTML de autorização com
+scripts bloqueados para limitar os acessos. A terceira permitiu os scripts do próprio gov.br.
+Somando os redirecionamentos, foram oito requisições de documento. Com os dois scripts e um
+XHR automático do gov.br, foram 11 requisições HTTP ao todo. O último redirecionamento saiu
+antes do bloqueio adicional. Nenhum acesso posterior, login, solver, protocolo ou PDF real.
+
+**Ensaio separado em HTTPS local.** Com ambos os hosts simulados, o servidor recebeu Guzzle
+na ida e na volta ao TJSP, com o cookie de teste preservado, e Chrome no salto intermediário e
+na outra aba. O vigia reconheceu o redirecionamento imediato e registrou apenas o host e
+`net::ERR_EMPTY_RESPONSE` ao simular a conexão cortada. Nenhum processo de produção foi usado.
