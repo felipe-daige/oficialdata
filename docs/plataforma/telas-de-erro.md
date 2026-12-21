@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-03
+atualizado: 2026-12-21
 owner: felipe
 tags: [ui, erros, design-system, favicon]
 ---
@@ -67,7 +67,11 @@ exatamente a tela branca que a página existe para eliminar. Proibido nessas dua
 - query, model, `AccountContext`, `route()` por nome, extends de layout, componente Blade e
   qualquer coisa que leia o manifest do Vite (manifest ausente é, ele próprio, causa de 500).
 
-Permitido: `config()` (array já em memória), `asset()` (só monta URL) e caminho literal.
+Além de `config()`, `asset()` e caminhos literais, a verificação do contato usa somente o
+caminho da requisição em `NavegacaoPublica::emConsultaCnpj()`. Ela independe de rota nomeada,
+sessão, banco e do carregamento do menu. Se a verificação falhar, as telas 500 e 503 omitem
+o atalho e seguem com as ações de recuperação.
+
 "Recarregar" é `location.reload()` no cliente, sem PHP. Por isso o botão de tela inicial do 500
 aponta para `/app/dashboard` fixo — a página não tem como saber se há sessão, e quem não estiver
 logado cai no login, que é o destino certo mesmo.
@@ -118,8 +122,9 @@ existe.
 - **503** — consulta na fila não é perdida, retoma quando o worker volta; usa o `Retry-After` do
   `artisan down --retry=N` quando existe.
 
-Todas terminam num WhatsApp — mas **não no mesmo**. Desde 2026-09-10 são dois canais, e a tela
-escolhe pela pergunta *"isso é defeito NOSSO?"*:
+- [x] Na consulta pública de CNPJ, os erros 404, 429, 500 e 503 omitem o WhatsApp para evitar
+  que o visitante confunda a plataforma com a empresa pesquisada. Nas demais páginas vale o
+  canal de cada erro.
 
 | Tela | Canal | Por quê |
 |---|---|---|
@@ -165,6 +170,8 @@ host do `asset()` por caminho local, senão o símbolo da marca não carrega e a
 sem estar.
 
 ## Log de progresso
+
+- 2026-12-21 — A consulta pública de CNPJ omite o link de contato também em erros de rota, limite, servidor ou indisponibilidade.
 
 - 2026-10-03 — As sete telas usam Inter via `css/tipografia.css`, com fallback de sistema; continuam independentes do bundle/manifest do Vite.
 

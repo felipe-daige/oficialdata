@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\Publico\ConsultaCnpjPublicaService;
+use App\Support\Marca;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -120,6 +121,79 @@ it('preserva o email para consumidores autenticados e corta somente na fronteira
 
     expect($resultado['dados']['email'])->toBe('contato-interno@exemplo.com')
         ->and($service->paraVisitante($resultado['dados']))->not->toHaveKey('email');
+});
+
+it('não oferece os canais da plataforma na consulta de CNPJ, nem nos metadados', function (string $url, int $origem, int $status) {
+    fingirRfb(Http::response(respostaRfb(['email' => 'privado@empresa.example']), $origem));
+
+    $this->get($url)->assertStatus($status)->assertDontSee([
+        Marca::emailContato(), Marca::cnpj(), 'privado@empresa.example', 'mailto:', 'wa.me',
+        config('support.comercial_telefone'), config('support.telefone'),
+        'systemSupportConfig', 'contactPoint', '/llms.txt', route('agendar'),
+    ], false);
+})->with([
+    'formulário' => ['/consulta', 200, 200],
+    'ficha' => ['/consulta/'.CNPJ, 200, 200],
+    'remoção' => ['/consulta/'.CNPJ.'/remocao', 200, 200],
+    'sem registro' => ['/consulta/'.CNPJ, 404, 404],
+    'origem indisponível' => ['/consulta/'.CNPJ, 503, 503],
+    'erro no download' => ['/consulta/'.CNPJ.'/export/pdf', 503, 503],
+    'URL inválida' => ['/consulta/123', 200, 404],
+]);
+
+it('identifica os telefones do CNPJ antes das ações e publica uma única organização no JSON-LD', function () {
+    fingirRfb(Http::response(respostaRfb([
+        'ddd_telefone_1' => '1133334444',
+        'ddd_telefone_2' => '+55 (21) 98888-7777',
+        'email' => 'privado@empresa.example',
+    ])));
+
+    $html = $this->get('/consulta/'.CNPJ)->assertOk()
+        ->assertSee([
+            'OPEN KNOWLEDGE BRASIL', 'Telefones no cadastro da empresa',
+            'href="tel:+551133334444"', '(11) 3333-4444', 'href="tel:+5521988887777"', '(21) 98888-7777',
+            'não atende em nome de outras empresas', 'Baixar',
+        ], false)
+        ->assertDontSee('privado@empresa.example')
+        ->assertSee(route('consulta.remocao', ['cnpj' => CNPJ]), false)
+        ->assertSee('index,follow,max-image-preview:large')
+        ->getContent();
+
+    expect(strpos($html, 'href="tel:'))->toBeLessThan(strpos($html, 'Baixar'));
+    preg_match_all('~<script type="application/ld\+json">(.*?)</script>~s', $html, $matches);
+    $schemas = collect($matches[1])->map(fn ($json) => json_decode($json, true, 512, JSON_THROW_ON_ERROR));
+    $empresa = $schemas->sole('@type', 'Organization');
+    expect($empresa['name'])->toBe('OPEN KNOWLEDGE BRASIL')
+        ->and($empresa['telephone'])->toBe('+551133334444')
+        ->and($empresa['mainEntityOfPage'])->toBe(Marca::url('/consulta/'.CNPJ))
+        ->and($schemas->pluck('@type'))->toContain('FAQPage', 'BreadcrumbList');
+});
+
+it('avisa quando não há telefone utilizável, sem criar link ou substituir pelo da plataforma', function () {
+    fingirRfb(Http::response(respostaRfb(['ddd_telefone_1' => '0000000000', 'ddd_telefone_2' => '  '])));
+
+    $this->get('/consulta/'.CNPJ)->assertOk()
+        ->assertSee('Telefone indisponível no cadastro deste CNPJ')
+        ->assertSee('site oficial da empresa')
+        ->assertDontSee(['href="tel:', '"telephone"', 'wa.me', Marca::emailContato()], false);
+});
+
+it('usa o segundo telefone quando falta o primeiro e não duplica links de ligação', function (?string $primeiro) {
+    fingirRfb(Http::response(respostaRfb(['ddd_telefone_1' => $primeiro, 'ddd_telefone_2' => '1133334444'])));
+
+    $html = $this->get('/consulta/'.CNPJ)->assertOk()
+        ->assertSee('Telefone no cadastro da empresa')
+        ->assertSee('"telephone":"+551133334444"', false)->getContent();
+
+    expect(substr_count($html, 'href="tel:+551133334444"'))->toBe(1);
+})->with([null, '(11) 3333-4444']);
+
+it('aceita o telefone numérico da origem também na navegação parcial', function () {
+    fingirRfb(Http::response(respostaRfb(['ddd_telefone_1' => 1133334444])));
+
+    $this->withHeader('X-Requested-With', 'XMLHttpRequest')->get('/consulta/'.CNPJ)
+        ->assertOk()->assertSee(['data-spa-meta', 'href="tel:+551133334444"'], false)
+        ->assertDontSee(['od-home-footer', 'wa.me', 'mailto:'], false);
 });
 
 /* ── 3. Export ───────────────────────────────────────────────────────────────── */

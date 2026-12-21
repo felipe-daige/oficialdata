@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Landing;
 
 use App\Http\Controllers\Controller;
+use App\Rules\TelefoneBr as RegraTelefoneBr;
 use App\Services\Publico\ConsultaCnpjPublicaService;
 use App\Services\Publico\RemocaoSocioPublico;
 use App\Support\Cnpj;
@@ -11,6 +12,7 @@ use App\Support\HoraBr;
 use App\Support\Marca;
 use App\Support\PdfReport;
 use App\Support\Seo\RastreadorVerificado;
+use App\Support\TelefoneBr;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
@@ -108,9 +110,31 @@ class ConsultaCnpjPublicaController extends Controller
             'og_type' => 'article',
         ], [
             'dados' => $dados,
+            'telefones' => $this->telefonesDoCadastro($dados),
             'consultadoEm' => $resultado['consultado_em'],
             'cnpjInformado' => $cnpj,
         ]);
+    }
+
+    /** @return array<string, string> Número para discagem internacional => número para leitura. */
+    private function telefonesDoCadastro(array $dados): array
+    {
+        $telefones = [];
+        foreach (['telefone_1', 'telefone_2'] as $campo) {
+            $numero = $dados[$campo] ?? null;
+            if (is_int($numero)) {
+                $numero = (string) $numero;
+            }
+
+            // Validar antes de formatar evita completar um cadastro antigo com um nono dígito.
+            if (blank($numero) || validator(['telefone' => $numero], ['telefone' => new RegraTelefoneBr])->fails()) {
+                continue;
+            }
+
+            $telefones['+55'.TelefoneBr::canonico($numero)] = TelefoneBr::formatar($numero);
+        }
+
+        return $telefones;
     }
 
     /**
