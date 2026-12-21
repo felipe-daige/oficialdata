@@ -45,14 +45,19 @@ class SaudeRelatoriosApi
         }
         $fontes = $integracoes->sortKeys()->map(function (IntegracaoStatus $linha) use ($medidas) {
             $medida = $medidas[$linha->chave] ?? ['total' => 0, 'ok' => 0, 'falhas' => 0, 'tempo_mediano_s' => null];
+            // A recuperação automática pode deixar a mensagem de uma intervenção anterior.
+            // Sem essa mensagem, as datas ainda podem descrever o estado atual.
+            $incidenteEncerrado = $linha->status === IntegracaoStatus::STATUS_OPERACIONAL
+                && $linha->origem === IntegracaoStatus::ORIGEM_AUTO
+                && filled($linha->mensagem);
 
             return [
                 'chave' => $linha->chave,
                 'nome' => $this->texto($linha->nome),
                 'status' => $linha->status,
-                'mensagem' => $this->texto($linha->mensagem),
-                'desde' => $linha->detectado_em?->toIso8601ZuluString(),
-                'previsao' => $linha->previsao_disponibilidade_em?->toDateString(),
+                'mensagem' => $incidenteEncerrado ? null : $this->texto($linha->mensagem),
+                'desde' => $incidenteEncerrado ? null : $linha->detectado_em?->toIso8601ZuluString(),
+                'previsao' => $incidenteEncerrado ? null : $linha->previsao_disponibilidade_em?->toDateString(),
                 'ultimas_24h' => $medidas === null ? null : array_intersect_key($medida, array_flip(['total', 'ok', 'falhas'])),
                 'tempo_mediano_s' => $medida['tempo_mediano_s'],
             ];

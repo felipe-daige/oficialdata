@@ -179,6 +179,7 @@ revender a Quod ao cliente final da Ficha. Até lá, portão `FICHA_ENDERECO_REC
 
 ### Protestos nacionais com data
 
+- [x] 20/12/2026 — A [saúde da Ficha](../../plataforma/api/relatorios.md#saúde-das-fontes) omite o [aviso encerrado](smokes.md) de novembro quando a fonte está operacional em controle automático.
 - [x] A consulta `protestos` usa o ID 217 para CPF e CNPJ. A API custa R$ 4,49. A tela mantém a
   regra de primeiro depósito. O resultado traz data e cartório de cada título, sem credor.
 - R1 e R4 escolhem a primeira fonte disponível no lote principal, primeiro `protestos`, depois

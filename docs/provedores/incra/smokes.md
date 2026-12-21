@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-12-20
 owner: OficialData
 tags: [provedor, evidencias, incra]
 ---
@@ -39,3 +39,11 @@ Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativo
 ## 2026-10-19 — gate local de sessões/processos
 
 Vigia ligado ao breaker conforme [ficha](README.md#sessões-e-processos-bloqueiam-a-venda--19102026). Testes isolados de vigia/breaker: 90 aprovados, 205 asserções, notificações simuladas. Preserva decisão manual, queda por voto e revenda. Sem consulta externa, emissão, solver, cobrança ou estorno; custo novo R$ 0. Valida bloqueio local, não homologação integral da origem.
+
+## 20/12/2026 — Leitura de saúde das parcelas e dos detalhes do SIGEF
+
+O GET gratuito de saúde da Ficha mostrou `sigef_parcelas` e `sigef_detalhes_parcela` operacionais
+sob controle automático. As duas ainda exibiam um aviso de reinício e `desde` de 23/10, apesar
+do retorno de fora para operacional em 15/12. O [contrato de saúde](../../plataforma/api/relatorios.md#saúde-das-fontes)
+passa a omitir esses campos. A verificação usou a leitura já disponível e testes locais.
+Nenhuma nova chamada ao SIGEF, ação no robô ou emissão. Custo adicional de R$ 0,00.
