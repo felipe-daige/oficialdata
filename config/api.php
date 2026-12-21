@@ -366,8 +366,7 @@ return [
     | Mesmo papel da faixa: vale para todo plano e vence inclusão/desconto de tier; a cota
     | ordinária continua sendo gasta antes, quando a fonte é ordinária. Nunca abaixo da faixa.
     |
-    | Protestos (2026-11-08): a Sollos nos cobra R$ 0,28 no resumo e R$ 1,80 na versão com data, e a
-    | Direct Data vende as equivalentes a R$ 2,95 e R$ 8,10 — estes preços ficam 2 a 3× abaixo dela.
+    | Protestos nacionais com data (#217) custam R$ 1,80 na Sollos.
     | CAR saiu daqui no mesmo dia: é caminho nosso (SICAR), então cai na faixa própria.
     */
     /*
@@ -414,7 +413,6 @@ return [
     ],
 
     'precos_por_fonte' => [
-        'protestos_resumo' => 1.49,
         'protestos' => 4.49,
         // Localizar pessoa (Felipe, 18/12/2026): o mesmo preço da tela, sem degrau de volume.
         'investigativa_cpf' => 19.90,

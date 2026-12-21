@@ -6,6 +6,7 @@ use App\Services\Consultas\Contracts\FonteDocumentoOficialDaOrigem;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\VolumeMensal;
 use App\Support\Consultas\EixoFranquia;
+use App\Support\Consultas\FontesRetiradas;
 use LogicException;
 
 /**
@@ -94,6 +95,9 @@ final class FaixaPrecoApi
      */
     public static function contaNoVolume(string $chaveFonte): bool
     {
+        if (FontesRetiradas::contem($chaveFonte)) {
+            return false;
+        }
         // Fonte sensível tem piso próprio acima da faixa (`advocacia.fontes_sensiveis`): não é
         // precificada pela escada, então não ocupa posição nela.
         if (config("api.precos_por_fonte.{$chaveFonte}") !== null
@@ -154,6 +158,7 @@ final class FaixaPrecoApi
      */
     private static function baseDe(string $chaveFonte, array $alvo = []): string
     {
+        FontesRetiradas::validar([$chaveFonte]);
         // 🔴 Chave que este canal nunca revende entra na faixa própria ANTES de olhar o provider:
         // ela declara `infosimples` e, ainda assim, pela API só roda caminho nosso (a recusa
         // defensiva de `CndEstadualApiIndisponivelFonte`). Ver `api.faixa_propria_chaves`.

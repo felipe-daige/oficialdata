@@ -86,7 +86,8 @@ it('o card diz a instância e declara a relação parcial com os períodos não 
 
     expect($bloco['status'])->toBe('Positiva')->and($bloco['registros'][0]['instancia'])->toBe('2º grau')
         ->and($bloco['registros'][0]['ultima_movimentacao'])->toStartWith('2026-10-14')
-        ->and($bloco['mensagem'])->toContain('Relação parcial')
+        ->and($bloco['mensagem'])->toContain('Relação parcial', '300 processos')
+        ->and($bloco['relacao_parcial'])->toBeTrue()
         ->and($bloco['mensagem'])->toContain('01/01/1960 a 31/12/1999 no 1º grau')
         ->and($bloco['mensagem'])->not->toContain('; ')
         // O aviso fica no fim do card, depois de toda a relação: o "278+" do topo é o que se vê.
@@ -95,7 +96,7 @@ it('o card diz a instância e declara a relação parcial com os períodos não 
 
     $inteira = $f->normalizar(['data' => [['processos' => [['processo' => '0007700-04.2015.4.01.3600', 'grau' => 2]],
         'pagina_atual' => 1, 'paginas' => 1, 'total_encontrado' => 1, 'periodos_pendentes' => []]]])['trf1_pje_primeiro_grau'];
-    expect($inteira['relacao_limitada'])->toBeFalse()->and($inteira['mensagem'])->not->toContain('Relação parcial');
+    expect($inteira['relacao_parcial'])->toBeFalse()->and($inteira['relacao_limitada'])->toBeFalse()->and($inteira['mensagem'])->not->toContain('Relação parcial');
 });
 
 it('vazio é Negativa e retry não vira bloco', function () {
@@ -114,4 +115,12 @@ it('está na vitrine processual, na escada da família, na cota ordinária e com
         ->and(config('orgaos.por_fonte.trf1_pje_primeiro_grau'))->toBe('trf1')
         ->and(config('orgaos.marcas.trf1.nome'))->toBe('Tribunal Regional Federal da 1ª Região (TRF1)')
         ->and(app(FonteRegistry::class)->get('trf1_pje_primeiro_grau'))->toBeInstanceOf(Trf1PjePrimeiroGrauFonte::class);
+});
+
+it('explica o teto de uma janela do PJe do TRF1 nas duas APIs', function () {
+    $linhas = collect(config('api_tribunais.processos'))->where('tribunal', 'trf1');
+    expect($linhas)->toHaveCount(2);
+    foreach ($linhas as $linha) {
+        expect($linha['notas'][0]['paragrafos'][0])->toContain('300 processos', 'relacao_parcial');
+    }
 });

@@ -23,7 +23,7 @@ uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 function isentoCatalogo(): void
 {
     $cat = Mockery::mock(App\Services\Advocacia\CatalogoFontesAvulsas::class);
-    $cat->shouldReceive('chavesDisponiveis')->andReturn(['cnd_federal', 'cndt', 'protestos_resumo', 'pesquisa_previa_bens']);
+    $cat->shouldReceive('chavesDisponiveis')->andReturn(['cnd_federal', 'cndt', 'protestos', 'pesquisa_previa_bens']);
     $cat->shouldReceive('aceitaTipo')->andReturn(true);
     $cat->shouldReceive('fonteDe')->andReturn(null);
     app()->instance(App\Services\Advocacia\CatalogoFontesAvulsas::class, $cat);

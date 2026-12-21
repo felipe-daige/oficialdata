@@ -5,7 +5,11 @@ use App\Models\ConsultaResultado;
 use App\Models\MonitoramentoPlano;
 use App\Models\Participante;
 use App\Models\User;
+use App\Services\Consultas\ReconsultaPelaTela;
+use App\Services\Consultas\ResultadoDetalhePresenter;
+use App\Support\NomeFonte;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 
 use function Pest\Laravel\actingAs;
 
@@ -124,4 +128,38 @@ it('POST executar com os alvos do lote cria lote NOVO e preserva o original', fu
     expect($novoId)->not->toBe($lote->id);
     expect(ConsultaLote::find($lote->id)->status)->toBe(ConsultaLote::STATUS_CONCLUIDO);
     expect(ConsultaLote::find($novoId)->plano_id)->toBe($plano->id);
+});
+
+it('não reoferece o resumo em lotes legados nem o troca por outra fonte', function () {
+    $user = User::factory()->create();
+    $lote = rtLote($user, ['plano_id' => null, 'fontes_selecionadas' => ['protestos_resumo']]);
+    $resultado = rtResultado($lote, rtParticipante($user));
+    $reconsulta = app(ReconsultaPelaTela::class);
+    expect($reconsulta->oferta($lote, $user->id))->toBeNull();
+
+    Storage::fake('local');
+    $arquivo = "comprovantes/{$user->id}/protestos-antigos.pdf";
+    Storage::disk('local')->put($arquivo, '%PDF-1.4');
+    $lote->update(['fontes_selecionadas' => ['cnd_federal', 'protestos_resumo']]);
+    $resultado->update(['resultado_dados' => [
+        'protestos_resumo' => [
+            'status' => 'Positiva', 'total_titulos' => 7, 'com_datas' => false, 'comprovante_arquivo' => $arquivo,
+            'registros' => [['cartorio' => 'Cartório de teste', 'cidade' => 'Campinas', 'uf' => 'SP', 'valor_protestado' => 'R$ 10,00']],
+        ],
+        '_fontes_excluidas' => ['protestos_resumo' => ['motivo' => 'indisponivel']],
+    ]]);
+    $url = route('app.consulta.comprovante', [$resultado, 'protestos_resumo']);
+    actingAs($user)->get($url)->assertOk();
+    actingAs(User::factory()->create())->get($url)->assertNotFound();
+    $this->actingAs($user);
+
+    $presenter = app(ResultadoDetalhePresenter::class);
+    $blocos = $presenter->blocos($resultado->fresh(), ['protestos_resumo']);
+    $bloco = collect($blocos)->firstWhere('chave', 'protestos_resumo');
+    expect(json_encode($bloco, JSON_UNESCAPED_UNICODE))->toContain('Campinas')
+        ->and($presenter->esperadasTodas())->not->toContain('protestos_resumo')
+        ->and($reconsulta->oferta($lote, $user->id)['fontes'])->toBe(['cnd_federal'])
+        ->and($lote->fresh()->fontes_selecionadas)->toContain('protestos_resumo')
+        ->and($resultado->fresh()->resultado_dados['protestos_resumo']['total_titulos'])->toBe(7)
+        ->and(NomeFonte::de('protestos_resumo'))->toContain('sem datas');
 });

@@ -1,6 +1,6 @@
 ---
-status: pendente
-atualizado: 2026-10-14
+status: em-andamento
+atualizado: 2026-12-20
 owner: Felipe
 tags: [provedor, sollos, smoke, ledger]
 ---
@@ -299,3 +299,11 @@ Regressão local em `EstudioTest` com lote sintético sem lista de fontes e com 
 ## 2026-12-20 — Situação do CPF
 
 Teste local com dados sintéticos em `CardInvestigativaCpfTest` e `FichaPessoaTest`. A consulta privada não classifica o CPF. Sem chamada externa ou cobrança.
+
+## 20/12/2026 — Retirada definitiva dos IDs 39 e 40
+
+Validação **local**, com HTTP simulado e banco de teste. Os dois IDs e os slugs antigos
+foram recusados sem envio nem cobrança. A consulta #217 preservou `cpfCnpj`, datas, valor e
+cartório na resposta de teste. Pedidos R1 e R4 com resumo positivo gravado não abriram outra
+consulta. O titular manteve acesso ao comprovante do lote histórico e outra conta recebeu 404.
+Nenhuma consulta real, custo R$ 0,00. Esta verificação não mede disponibilidade da origem.

@@ -1,21 +1,21 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-12-20
 owner: OficialData
 tags: [judicial, tribunal, trf1]
 ---
 
 # TRF1 — inventário de fontes
 
-[Visão geral](README.md) · [Catálogo operacional](catalogo-operacional.md) · [Contrato do PJe 1.x](pje-consulta-publica.md)
+[Visão geral](README.md) · [Catálogo operacional](catalogo-operacional.md) · [PJe 1.x histórico](pje-consulta-publica.md)
 
-## Fontes verificadas no código e runtime
+| Chave | Provider | Implementação | Grau | Uso |
+|---|---|---|---|---|
+| `trf1_pje_primeiro_grau` | `trf1_pje` | `Trf1PjePrimeiroGrauFonte` e `Trf1PjeProvider` | 1º | PJe 2.x por documento ou número, sujeito à saúde da origem |
+| `trf1_pje_segundo_grau` | `trf1_pje` | `Trf1PjeSegundoGrauFonte` e `Trf1PjeProvider` | 2º | PJe 2.x em manutenção desde 03/12 |
+| `pdpj_processos_trf1_g2` | `pdpj` | `PdpjProcessosFonte` e `PdpjProvider` | 2º | Reserva na busca nacional por documento, com sessão válida |
 
-| Chave | Provider | Implementação | Configuração | Graus / J.TR | Estado |
-|---|---|---|---|---|---|
-| `trf1_pje_primeiro_grau` | `trf1_pje` | `Trf1PjePrimeiroGrauFonte` + `Trf1PjeProvider`, núcleo `PjeLegado\RichFacesPje` (compartilhado com o TJBA) | `consultas.providers.trf1_pje` | 1 e 2 (card único) / `4.01` | à venda desde 2026-10-16 (Consulta Processual) |
-| `trf1_pje_segundo_grau` | `trf1_pje` | `Trf1PjeSegundoGrauFonte` + `Trf1PjeProvider`, núcleo `PjeLegado\RichFacesPje` (compartilhado com o TJBA) | `consultas.providers.trf1_pje` | 1 e 2 (card único) / `4.01` | à venda desde 2026-10-16 (Consulta Processual) |
-
-Busca por CPF/CNPJ com partição por data de autuação contra o teto de 30; ficha e monitoramento
-por número. Certidão do TRF1: pela Unificada do CJF (`certidao_trf`), fora deste diretório.
-Fontes nacionais não são automaticamente homologação local.
+O segmento é `4.01`. No PJe, a partição por data de autuação trata o limite de 300 resultados
+por busca. No PDPJ, o filtro `401` devolve os graus juntos e a conferência é por tramitação.
+Leia os [limites de cobertura](README.md) e a [prova por canal](smokes.md). A certidão unificada
+`certidao_trf` pertence ao [CJF](../cjf/README.md).

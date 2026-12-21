@@ -19,7 +19,7 @@ class SaudeRelatoriosApi
 
     public function ler(): array
     {
-        return Cache::remember('api:relatorios:saude:v1', 60, $this->montar(...));
+        return Cache::remember('api:relatorios:saude:v2', 60, $this->montar(...));
     }
 
     private function montar(): array
@@ -27,15 +27,21 @@ class SaudeRelatoriosApi
         $agora = CarbonImmutable::now('UTC');
         $composicao = $this->composicao->produtos();
         $chaves = array_values(array_unique(array_merge(...array_column($composicao, 'fontes'))));
-        $integracoes = $this->integracoes->listar($chaves)->whereIn('chave', $chaves)->keyBy('chave');
+        $integracoes = $this->integracoes->listarDependencias($chaves)->keyBy('chave');
         $estados = $integracoes->pluck('status', 'chave')->all();
         $medidas = $this->tempos->ultimas24h($chaves, $agora);
-        $cobertas = $this->cobertasPorReserva($this->composicao->cadeiasDeReserva(), $estados);
+        $cadeias = $this->composicao->cadeiasDeReserva();
         $produtos = [];
         foreach ($composicao as $chave => $produto) {
-            $doProduto = $chave === 'documento:'.DocumentosPessoaApi::NACIONAL
-                ? $cobertas + $this->composicao->cobertasNaBuscaNacional($produto['fontes'], $estados) : $cobertas;
-            $produtos[] = ['chave' => $chave] + $this->situacao($produto, $estados, $doProduto) + $produto;
+            $cobertas = $this->cobertasPorReserva($cadeias, $estados, $produto['fontes']);
+            if ($chave === 'documento:'.DocumentosPessoaApi::NACIONAL) {
+                $cobertas += $this->composicao->cobertasNaBuscaNacional($produto['fontes'], $estados);
+            }
+            $cobertas = array_diff_key($cobertas, array_flip($produto['essenciais']));
+            $produtos[] = [
+                'chave' => $chave,
+                'fontes_cobertas' => array_keys($cobertas),
+            ] + $this->situacao($produto, $estados, $cobertas) + $produto;
         }
         $fontes = $integracoes->sortKeys()->map(function (IntegracaoStatus $linha) use ($medidas) {
             $medida = $medidas[$linha->chave] ?? ['total' => 0, 'ok' => 0, 'falhas' => 0, 'tempo_mediano_s' => null];
@@ -88,12 +94,15 @@ class SaudeRelatoriosApi
      * pega a primeira disponível. A fonte continua listada em `fontes[]` com o status real.
      *
      * @param  list<list<string>>  $cadeias
+     * @param  list<string>  $fontes
      * @return array<string, true>
      */
-    private function cobertasPorReserva(array $cadeias, array $estados): array
+    private function cobertasPorReserva(array $cadeias, array $estados, array $fontes): array
     {
         $cobertas = [];
         foreach ($cadeias as $cadeia) {
+            // A consulta avulsa de protestos, por exemplo, não usa a reserva estadual dos relatórios.
+            $cadeia = array_intersect($cadeia, $fontes);
             $operacionais = array_filter($cadeia, fn (string $chave) => ($estados[$chave] ?? null) === IntegracaoStatus::STATUS_OPERACIONAL);
             if ($operacionais !== []) {
                 $cobertas += array_fill_keys(array_diff($cadeia, $operacionais), true);

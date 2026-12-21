@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-19
+atualizado: 2026-12-20
 owner: Felipe / Claude
 tags: [consultas, motor, fonte, provider, estorno, breaker]
 ---
@@ -289,6 +289,8 @@ Registro/configuração não comprovam saúde externa ou homologação.
 - Nunca versionar exemplo com CPF/CNPJ, credencial ou dado processual real sem sanitizar.
 
 ## Log
+
+- [x] 20/12/2026 — [Protestos nacionais sem datas](../../provedores/sollos/README.md) retirados da venda. A reconsulta preserva a escolha das demais fontes e o titular continua com acesso ao resultado e ao comprovante original.
 
 - 2026-11-02 — Corrigidas perda de estorno na retomada e duplicação por job tardio; execução e fechamento testados em processos/PG separados, com fontes sintéticas e sem alterar gates ou preços.
 - 2026-11-02 — Correção carregada nos quatro workers por recarga graciosa, PIDs renovados e cache de configuração idêntico. 50 testes/266 asserções aprovados; 12 falhas antigas de preço na suíte ampliada reproduzidas com as classes anteriores, sem ajustar tarifas.

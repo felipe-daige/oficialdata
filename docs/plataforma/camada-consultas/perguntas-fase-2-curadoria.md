@@ -1,6 +1,6 @@
 ---
 status: pendente
-atualizado: 2026-11-26
+atualizado: 2026-12-20
 owner: Felipe / Claude
 tags: [consultas, catalogo, perguntas, pautas, assistente, relatorios, kits]
 ---
@@ -78,7 +78,7 @@ Legenda de cobertura: 🟢 nacional · 🟡 só certas UFs · 🔴 não entrega 
 |---|---|---|---|
 `como_paga` | Paga em dia? Qual o score e há negativação? | `credito_score_pf` · `credito_score_pj` · `cadastro_quod` | 🟢
 `capacidade_de_pagar` | Esta pessoa tem como pagar? | `renda_presumida` · `credito_score_pf` · `pesquisa_previa_bens` · `spu_dados_imoveis` · `participacao_societaria` | 🟢
-`protestos` | Há títulos protestados no nome? | `protestos_resumo` → `protestos` · `cenprot_sp_protestos` (indisponível) | 🟢
+`protestos` | Há títulos protestados no nome? | `protestos` · `cenprot_sp_protestos` (sem seleção automática) | 🟢
 `deve_ao_poder_publico` | Deve à União ou está em dívida ativa federal? | `pgfn_devedores` · `cadin_nacional` · `cnd_federal` · `cndt` · `crf_fgts` | 🟢
 `cnd_estadual_municipal` | Está regular com o estado e o município? | `cnd_estadual` · `cnd_municipal` — as 17 `cnd-estadual-«uf»` são slugs de ENDPOINT da API, não chaves de fonte (conferido no catálogo em 10/11/2026) | 🟡
 `deve_em_sp` | Há dívida ativa, CADIN ou multa em São Paulo? | `pge_sp_divida_ativa` · `pge_sp_cndt` · `sefaz_sp_cadin` · `pref_sp_cadin` · `pref_sp_multas_unai` | 🟡 SP

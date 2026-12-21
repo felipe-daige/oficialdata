@@ -5,11 +5,17 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Consulta de saúde da Ficha](plataforma/api/relatorios.md#saúde-das-fontes) lê só os estados das fontes relevantes e dispensa o cálculo comercial dos cards.
+
+- [x] 20/12/2026 — [Saúde da Ficha](plataforma/api/relatorios.md#saúde-das-fontes) distingue as falhas com reserva por produto das que ainda exigem atenção.
+
 - [x] 20/12/2026 — [Navegação da API](plataforma/api/README.md) com a fonte Inter e os scripts servidos pelo domínio da documentação.
 
 - [x] 20/12/2026 — [Indicação da Ficha do Imóvel](produtos/landing.md#indicação-da-ficha-do-imóvel) nas vitrines e nos resultados, com retorno ao formulário da OficialData após login ou cadastro.
 
 - [x] 20/12/2026 — [Navegação pública](produtos/landing.md) com cabeçalho compartilhado com a documentação da API, menus ilustrados e rodapé por grupos.
+
+- [x] 20/12/2026 — [Protestos nacionais](provedores/sollos/README.md) sem data retirados de compra, API, reservas e reconsultas. Preservados a consulta com datas, a reserva paulista e os históricos.
 
 - [x] 20/12/2026 — [Home](produtos/landing.md) com botão para o catálogo geral e convite final compacto com ilustração da investigação.
 
@@ -21,9 +27,13 @@ tags: [backlog]
 
 - [x] 20/12/2026 — [Home de investigação](produtos/landing.md) com fontes junto ao CTA, ficha de Maria após a abertura, perguntas ilustradas e convite final.
 
-- [x] 20/12/2026 — [TJPB de 1º grau](provedores/tjpb/README.md) aproveita a página pública carregada na aba e limita a uma tarefa por sessão. Prova real pendente.
+- [x] 20/12/2026 — [TRF1 em segundo grau](provedores/trf1/README.md) com conferência por tramitação no PDPJ, cobertura parcial explícita na busca de processos e no PDF da Ficha.
+
+- [x] 20/12/2026 — [TJPB](provedores/tjpb/README.md) abriu o formulário, mas recusou o POST. A busca nacional da Ficha consulta os dois graus pelo PDPJ quando a reserva está operacional e o PJe degradado.
 
 - [x] 20/12/2026 — [Imagem do RPA](plataforma/rpa/rebuild-rpa-1.md#4-o-build) com recorte corrigido, proxy e PJe preservados para a próxima recriação autorizada.
+
+- [x] 20/12/2026 — [Reserva PDPJ por grau](provedores/cnj/README.md) cobre a queda de uma fonte própria após a compra mesmo com o outro grau no plano, preservando chave, preço e origem.
 
 - [x] 20/12/2026 — [OAB e alertas no Estúdio](produtos/monitoramento-processos/README.md#estúdio-de-processos) com cartões no celular, tabela no desktop, preferências de avisos no topo e acesso à carteira por inscrição ou vigilância.
 

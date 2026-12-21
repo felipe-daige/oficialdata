@@ -35,6 +35,12 @@ class SollosProvider implements ConsultaProvider
 
     public function consultar(string $slug, array $params): RespostaProvider
     {
+        // O endpoint aceita apenas IDs numéricos. Jobs ou comandos antigos podem chegar
+        // diretamente ao provedor, sem passar pelo catálogo de fontes.
+        if (! ctype_digit($slug) || in_array(ltrim($slug, '0'), ['39', '40'], true)) {
+            return new RespostaProvider('fatal', 0, [], 'Consulta indisponível.', billable: false);
+        }
+
         $token = (string) config('consultas.providers.sollos.token');
         if ($token === '') {
             return new RespostaProvider('fatal', 0, [], 'Sollos sem token configurado.', billable: false);

@@ -24,7 +24,7 @@ final class EixoFranquia
     public const CERTIDOES = 'certidoes';
 
     /**
-     * Cesta "Protesto e dívida ativa" (repasse de 2026-10-08): fontes de `advocacia.cesta_protesto_divida`,
+     * Cota do CADIN Nacional nos planos antigos. Fontes de `advocacia.cesta_protesto_divida`,
      * 1 unidade cada, com cota própria — não gastam as consultas nem as certidões.
      */
     public const PROTESTO_DIVIDA = 'protesto_divida';
@@ -72,6 +72,9 @@ final class EixoFranquia
      */
     public static function de(string $chave, bool $ordinarias = false, bool $investigativo = false, bool $cartorio = false, bool $diaria = false): ?string
     {
+        if (FontesRetiradas::contem($chave)) {
+            return null;
+        }
         if ($chave === CndEstadualAdministrativa::CHAVE) {
             return self::de('cnd_estadual', $ordinarias, $investigativo, $cartorio, $diaria);
         }
@@ -133,7 +136,7 @@ final class EixoFranquia
     }
 
     /**
-     * Certidão barata e item da cesta de protesto/dívida contam 1 por célula; consulta (inclusive
+     * Certidão barata e item da cesta do CADIN contam 1 por célula; consulta (inclusive
      * a certidão cara) usa o peso por custo. Fora de eixo devolve o peso também — ninguém reserva
      * célula sem eixo.
      */

@@ -101,6 +101,17 @@ it('preserva a oferta da conta nos atalhos e na lista compacta', function () {
     ])->values()->all();
     expect($esperado)->not->toBeEmpty();
     expect($atalhos)->toEqual(array_replace($vitrine, ['itens' => $esperado]));
+
+    // O mesmo recorte de chaves serve a dois contratos. Só a saúde dispensa a oferta.
+    $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);
+    $chaves = array_column($esperado, 'chave');
+    $estados = collect($catalogo->gruposParaStatus($chaves))->pluck('fontes')->flatten(1);
+    $cartoes = collect($catalogo->gruposPorChave(auth()->id(), $chaves))->pluck('fontes')->flatten(1);
+    expect($estados->pluck('chave')->all())->toEqualCanonicalizing($chaves)
+        ->and($estados->first())->not->toHaveKey('preco_cheio')
+        ->and($cartoes->first())->toHaveKeys(['estado', 'preco_cheio', 'incluso_no_plano'])
+        ->and($catalogo->gruposPorChave(auth()->id(), []))->toBe([]);
+
     DB::flushQueryLog();
     DB::enableQueryLog();
     $lista = $this->getJson(VITRINE_ESTUDIO.'?modo=lista')->assertOk()->assertJsonMissingPath('referencia')->json('itens');
