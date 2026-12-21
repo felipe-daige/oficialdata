@@ -141,7 +141,7 @@ export function criarAtendimentoPi({ base, emitir = false, autorizar, captcha, c
         }
         await gravar(dir, 'reserva.json', JSON.stringify({ ...p, reservado_em: new Date().toISOString() }));
 
-        let etapa = 'FORMULARIO', custo = 0, tokens = 0;
+        let etapa = 'FORMULARIO', custo = 0, tokens = 0, reservou = false;
         const resolver = async (page, acao) => {
             if (tokens >= LIMITE_TOKENS) return null;
             tokens++;
@@ -167,6 +167,7 @@ export function criarAtendimentoPi({ base, emitir = false, autorizar, captcha, c
                 // Até três tokens previstos, com reserva no livro antes da primeira tarefa paga.
                 etapa = 'AUTORIZACAO';
                 if (!await autorizar(p)) return falha('PI_TETO_CAPTCHA_ATINGIDO');
+                reservou = true;
                 etapa = 'CAPTCHA_SOLICITAR';
                 const token = await resolver(page, etapa);
                 if (!token) return falha('PI_CAPTCHA_INDISPONIVEL');
@@ -209,6 +210,8 @@ export function criarAtendimentoPi({ base, emitir = false, autorizar, captcha, c
         }
         resultado.custo_usd = Number(custo.toFixed(6));
         resultado.tokens = tokens;
+        // O livro reserva o pior caso antes do 1º token; aqui devolve a sobra pelo custo real (21/12/2026).
+        if (reservou) await autorizar.conciliar?.(p, resultado.custo_usd)?.catch(() => undefined);
         await gravar(dir, 'resultado.json', JSON.stringify(resultado));
         if (resultado.estado !== 'SUCESSO') return resultado;
         const gravado = await recuperar(corpo);
@@ -221,21 +224,35 @@ export function criarAtendimentoPi({ base, emitir = false, autorizar, captcha, c
 /** Reserva conservadora por intenção. O atendente serializa os pedidos do PI na fila própria. */
 export function criarAutorizacaoAutonomaPi({ livro, tetoUsd = 3, reservaUsd = 0.02 * LIMITE_TOKENS,
     agora = Date.now, ler = readFile, anexar = appendFile }) {
-    return async p => {
+    const autorizar = async p => {
         const mes = new Date(agora() - 3 * 3600000).toISOString().slice(0, 7);
         const bruto = await ler(livro, 'utf8').catch(e => {
             if (e.code === 'ENOENT') return '';
             throw e;
         });
         const linhas = bruto.split('\n').filter(Boolean).map(l => JSON.parse(l));
-        if (linhas.some(l => !/^\d{4}-\d{2}$/.test(l?.mes) || !Number.isFinite(l?.reserva_usd) || l.reserva_usd <= 0)) {
+        const reserva = l => Number.isFinite(l?.reserva_usd) && l.reserva_usd > 0;
+        const ajuste = l => Number.isFinite(l?.ajuste_usd) && l.ajuste_usd <= 0 && l.reserva_usd === undefined;
+        if (linhas.some(l => !/^\d{4}-\d{2}$/.test(l?.mes) || (!reserva(l) && !ajuste(l)))) {
             throw Error('LIVRO_PI_INVALIDO');
         }
-        const gasto = linhas.filter(l => l.mes === mes).reduce((total, l) => total + l.reserva_usd, 0);
+        const gasto = linhas.filter(l => l.mes === mes)
+            .reduce((total, l) => total + (reserva(l) ? l.reserva_usd : l.ajuste_usd), 0);
         if (!Number.isFinite(tetoUsd) || tetoUsd <= 0 || gasto + reservaUsd > tetoUsd + 1e-9) return false;
         await anexar(livro, JSON.stringify({ mes, pedido_id: p.pedido_id, reserva_usd: reservaUsd }) + '\n', { mode: 0o600 });
         return true;
     };
+    // Conciliação: só devolve (ajuste <= 0). Gasto acima da reserva não acontece com o teto de tokens.
+    autorizar.conciliar = async (p, custoUsd) => {
+        const real = Number(custoUsd);
+        if (!Number.isFinite(real) || real < 0) return false;
+        const devolver = Number(Math.min(0, real - reservaUsd).toFixed(6));
+        if (devolver === 0) return false;
+        const mes = new Date(agora() - 3 * 3600000).toISOString().slice(0, 7);
+        await anexar(livro, JSON.stringify({ mes, pedido_id: p.pedido_id, ajuste_usd: devolver }) + '\n', { mode: 0o600 });
+        return true;
+    };
+    return autorizar;
 }
 
 export function criarCaptchaPi({ chave, fetchImpl = fetch, dormir = esperar, agora = Date.now } = {}) {

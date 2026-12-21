@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm, readdir, readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { criarRegistroPedidos } from '../src/sefaz-estaduais/pedidos.mjs';
-import { criarServidorEstadual } from '../src/sefaz-estaduais/servidor.mjs';
+import { criarServidorEstadual, ufsDoAtendentePrincipal } from '../src/sefaz-estaduais/servidor.mjs';
 
 async function fixture(t) {
   const dir = await mkdtemp('/tmp/uf-pedidos-');
@@ -149,4 +149,10 @@ test('CPF passa na fronteira só para SP; demais UFs seguem só CNPJ', async t =
   }
   assert.equal((await f.registrar('SP', { pedido_id: randomUUID(), documento: '1234567890' }, () => assert.fail('Não emitir'))).codigo, 'PEDIDO_INVALIDO');
   assert.equal(atos, 1);
+});
+
+test('com a CRF do PE na porta própria, o atendente principal não sobe a ponte legada do PE', () => {
+  assert.deepEqual(ufsDoAtendentePrincipal(['AP', 'SP', 'PE'], true), ['AP', 'SP']);
+  assert.deepEqual(ufsDoAtendentePrincipal(['AP', 'SP', 'PE'], false), ['AP', 'SP', 'PE']);
+  assert.deepEqual(ufsDoAtendentePrincipal(['PI'], true), ['PI']);
 });
