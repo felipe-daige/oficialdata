@@ -117,7 +117,7 @@
     function identityBadges(pj, status, obito, interactive = false) {
         const tag = (key, label, tone) => interactive
             ? `<button class="pfPill pfCheck" type="button" data-check="${key}" aria-haspopup="dialog" data-tone="${tone}">${esc(tituloEstudio(label))}</button>`
-            : badge(label, tone);
+            : badge(tituloEstudio(label), tone);
         return (
             tag("cadastro",
                 status
@@ -157,7 +157,7 @@
     let boardClick;
     document.addEventListener("pointerdown", (e) => {
         boardClick = $(".board > #drawer:not([hidden])") &&
-            !e.target.closest("#drawer, dialog, [data-id]") ? e : null;
+            !e.target.closest("#drawer, dialog, .pilulas, [data-id]") ? e : null;
     }, true);
     document.addEventListener("click", (e) => {
         if (boardClick && !e.target.closest("#drawer, dialog") &&

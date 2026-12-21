@@ -1,7 +1,7 @@
 // Motor e painel do quadro. O índice pertence somente ao caso aberto.
 export function createBoard({
     $, all, setHeader, api, toast, esc, escapeHtml, displayText, fmt, icon, start, src, normalizeText,
-    kind, label, nodeDocument, nodeDocumentLine, nodeAvatar, nodeIcon, contactActions, copyContact, contactText, seenDate, catalogSheet,
+    kind, label, nodeDocument, nodeDocumentLine, nodeAvatar, nodeIcon, contactActions, copyContact, contactText, seenDate, catalogSheet, abrirResultado,
     mark, dateKey, familyEdge, identityFields, identityValue, identityBadges, badge, resultBadge, entries, shortDate, shortSource,
     render, goalFor, simple, heading, tabsFor, setMode, tabs,
 }) {
@@ -578,7 +578,7 @@ export function createBoard({
             ].filter(Boolean);
             const tag = href ? "a" : "div";
             groups[batch ? 1 : 0][3]
-                .push(`<${tag} class="item trail" ${href ? `href="${href}"` : ""}>
+                .push(`<${tag} class="item trail" data-fonte="${esc(o.fonte)}" ${href ? `href="${href}"` : ""}>
                 ${mark(brand, batch ? "busca" : o.partida_doc ? "link" : "rede")}
                 <div class="grow">${esc(title)}
                 ${o.partida_doc ? `<small>Via ${esc(tituloEstudio(o.partida) || fmt(o.partida_doc))}</small>` : ""}
@@ -723,16 +723,17 @@ export function createBoard({
                     throw Error("Documento divergente. Reabra o caso.");
                 const sit = pj ? n.meta?.situacao_cadastral : d.situacao;
                 $(".head h2").textContent = tituloEstudio(f.p.nome || d.resumo?.nome) || title;
-                $("#sub").textContent =
-                    (pj ? "CNPJ " : "CPF ") + doc +
-                    (d.resumo?.idade ? " · " + d.resumo.idade + " anos" : "");
+                const sub = $("#sub");
+                sub.textContent = (pj ? "CNPJ " : "CPF ") + doc;
+                if (d.resumo?.idade) sub.append(document.createElement("br"), d.resumo.idade + " anos");
                 tags.innerHTML = identityBadges(pj, sit, d.obito);
+                sheet.addEventListener("click", event => abrirResultado(event, pid));
             }
             const notice = a.rede.truncado
                 ? '<div class="notice">Quadro parcial. Consulte o acervo para ver outros resultados.</div>'
                 : "";
             const history = (d.historico || []).map((h) => {
-                return `<div class="item outcome">${mark(f?.marcas?.[h.chave])}<a class="grow" href="${escapeHtml(h.detalhes_url)}">${esc(tituloEstudio(h.origem))}<small>${esc(h.consultado_em)}</small>
+                return `<div class="item outcome">${mark(f?.marcas?.[h.chave])}<a class="grow" data-fonte="${esc(h.chave)}" href="${escapeHtml(h.detalhes_url)}">${esc(tituloEstudio(h.origem))}<small>${esc(h.consultado_em)}</small>
                     ${resultBadge(h)}${h.comprovante_estado ? `<small>${esc(h.comprovante_estado)}</small>` : ""}</a>
                     ${h.comprovante_url ? `<a class="link" href="${escapeHtml(h.comprovante_url)}" target="_blank" rel="noopener">${icon("doc")}Comprovante</a>` : icon("arrow")}</div>`;
             });

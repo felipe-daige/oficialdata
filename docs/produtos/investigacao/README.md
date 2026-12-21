@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 21/12/2026 | No quadro, **Consultas** usa a ficha do nó selecionado. O painel separa CPF e idade, usa a mesma capitalização dos selos da ficha e destaca os contatos em comum em âmbar.
+
 - [x] 21/12/2026 | A [gaveta de Consultas](#gaveta-de-consultas) pode começar com uma ficha escolhida e reabrir o resultado de um lote salvo.
 
 - [x] 21/12/2026 | A ficha traz iniciais para pessoas, prédio para empresas e botão de cópia ao lado do CPF ou CNPJ. **Nesta Ficha** destaca a seção em leitura e marca em verde os grupos com todas as consultas concluídas.
@@ -210,7 +212,7 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 
 ### Gaveta de Consultas
 
-`EstudioGaveta` serve o catálogo e o pedido. No modo flutuante o título recebe foco, Esc fecha e o foco volta ao gatilho. Até 760 px a folha tem alça e pé fixo. O modo preso reserva uma coluna sem bloquear o conteúdo ao lado. O quadro continua com a interface anterior.
+`EstudioGaveta` serve o catálogo e o pedido. No modo flutuante o título recebe foco, Esc fecha e o foco volta ao gatilho. Até 760 px a folha tem alça e pé fixo. O modo preso reserva uma coluna sem bloquear o conteúdo ao lado. O painel do quadro mantém a lista de fontes da aba **Consultas**. Cada seleção abre a gaveta com a pessoa do nó. **Histórico** e **Origens** abrem o resultado do lote na mesma gaveta.
 
 - **Pessoa escolhida** entra por `consultarPessoa` em `estudio-familias.js`. Sem fonte, a gaveta oferece os seis objetivos do Início. Uma fonte abre a família que a contém ou uma seleção avulsa com nome, esfera, requisitos e valor do catálogo. Fontes pedidas ficam visíveis e marcadas mesmo na reconsulta. Fontes em andamento, indisponíveis e em manutenção ficam desmarcadas e desabilitadas. A região escolhida nas CND tem prioridade sobre o cadastro. O pedido usa a cotação comum e depende da confirmação com o motivo.
 - **Na ficha**, os atalhos de cadastro, óbito, Quod, parentes e complemento mostram as fontes da ação em uma seleção avulsa. As origens do nome têm uma janela própria para leitura. Fechar a gaveta após o resultado atualiza seções, índice e contadores, preservando aba, busca, rolagem e rascunho. Fechar durante a execução deixa a pílula de acompanhamento.
@@ -313,6 +315,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 21/12/2026 | Quadro testado com uma PF e uma PJ no mesmo caso. O navegador confere o documento escolhido, o histórico e a pista nos temas claro e escuro, em desktop e celular.
 
 - 21/12/2026 | A ficha usa a gaveta para consultar e ler lotes. `tests/Browser/estudio-gaveta-ficha.mjs` cobre PF e PJ, seleção regional, preço, confirmação, pílula e atualização da ficha com respostas simuladas.
 

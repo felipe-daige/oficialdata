@@ -39,6 +39,20 @@ function perfil(p) {
     };
 }
 
+// O caso e os dois nós consultáveis têm IDs distintos.
+function quadro() {
+    const dados = perfil(pf);
+    dados.rede.nos.push({ id: "empresa", rotulo: pj.nome, documento: pj.documento,
+        tipo_pessoa: "PJ", meta: { situacao_cadastral: "ativa" }, nivel: 1 });
+    dados.rede.arestas.push({ id: "sociedade", de: "alvo", para: "empresa", rotulo: "Sócia",
+        vinculo: "socio", fonte: "participacao_societaria" });
+    return {
+        id: 42, nome: pf.nome, layout: {}, revisao: 0, rede: dados.rede,
+        pessoas: { ...dados.pessoas, empresa: pj.id }, historico: [],
+        pistas: [{ meio: "fone", pessoas: ["alvo", "vinculo"], outros_casos: [] }],
+    };
+}
+
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 async function cenario(width) {
     const height = width === 390 ? 844 : 900;
@@ -61,9 +75,10 @@ async function cenario(width) {
         const body = req.postDataJSON();
         const id = Number(pathname.split("/").at(-1));
         const p = id === pf.id ? pf : pj;
+        if (pathname === base + "/caso/42") return json(quadro());
         if (pathname === base + "/ficha/" + p.id) {
             const f = structuredClone(dados.ficha[id]);
-            f.dados.historico = sim.historico;
+            f.dados.historico = p.id === pf.id ? sim.historico : [];
             if (id === pf.id) Object.assign(f.dados, { obito: "Sem registro de óbito", situacao: "regular", resumo: { idade: 42 } });
             leituras.push("ficha");
             return json(f);
@@ -127,9 +142,9 @@ async function cenario(width) {
         await page.locator(".pfOffers[data-loaded]").waitFor({ state: "attached" });
         assert.equal(await page.locator('#pfCheckDialog, #pfV4 a[href*="/app/consultas"]').count(), 0);
     };
-    const conferir = async (p, marcadas, titulo, tela = "perfil") => {
+    const conferir = async (p, marcadas, titulo, tela = "perfil/" + p.id) => {
         await g.locator(marcadas ? "#direct" : ".objetivos").waitFor();
-        assert.equal(page.url(), "http://localhost" + base + "#" + tela + "/" + p.id);
+        assert.equal(page.url(), "http://localhost" + base + "#" + tela);
         assert.equal(await page.locator("dialog[open]").count(), 1);
         assert.equal(await g.locator('[aria-current="step"]').innerText(), "Escolher");
         assert.ok((await g.locator(".pessoaEscolhida").innerText()).includes(p.nome.split(" ")[0]));
@@ -149,12 +164,18 @@ async function cenario(width) {
         assert.equal(await g.locator("#erroPedido").isVisible(), false);
         return cotacoes.at(-1);
     };
+    const pista = {};
+    const cores = alvo => alvo.evaluate(el => {
+        const css = getComputedStyle(el);
+        return [css.color, css.backgroundColor, getComputedStyle(el.querySelector("svg")).color];
+    });
     const oferta = chave => page.locator(`.pfRow[data-preset="${chave}"] .offerPrice`);
     const anterior = dados.lotes.semProtestos.pagina + "?fonte=protestos";
     await abrir(pf);
     for (const tema of ["claro", "escuro"]) {
         if (tema === "escuro") await page.click("#theme");
         assert.equal(await page.locator("body").evaluate(b => b.classList.contains("dark")), tema === "escuro");
+        pista[tema] = await cores(page.locator(".pfHint").first());
         await page.locator("#content").evaluate(el => el.scrollTop = 0);
         await page.click("#pfSummaryConsult");
         await conferir(pf, null, "Nova Consulta");
@@ -309,10 +330,74 @@ async function cenario(width) {
     assert.equal(pedidos.length, 1);
     assert.equal(cotacoes.length, 3);
     assert.equal(page.url(), "http://localhost" + base + "#perfil/" + pf.id);
+    const atual = await page.locator("#pfV4").elementHandle();
     await fechar();
+    await page.waitForFunction(el => !el.isConnected, atual);
+    console.log("Histórico, confirmação, pílula, contador, rolagem e rascunho", width, "OK");
+
+    sim.completo = false;
+    const caso = "caso/42";
+    const painel = page.locator("#drawer");
+    const consultas = async () => {
+        await painel.locator("[data-tab=Consultas]").click();
+        await painel.locator(".sourceOpen").first().waitFor();
+        assert.equal(await painel.locator('a[href*="/app/consultas"]').count(), 0);
+    };
+    for (const tema of ["claro", "escuro"]) {
+        await page.click("#theme");
+        assert.equal(await page.locator("body").evaluate(b => b.classList.contains("dark")), tema === "escuro");
+        await page.goto("http://localhost" + base + "#" + caso);
+        await page.locator("#world .root").waitFor();
+        if (await painel.isHidden()) await page.click("#world .root");
+        await painel.locator("#hits").waitFor();
+        assert.equal(await painel.locator("#sub").innerText(), "CPF 529.982.247-25\n42 anos");
+        assert.deepEqual(await painel.locator("#tags .badge").allTextContents(), ["CPF Regular", "Sem Registro de Óbito"]);
+        assert.equal(await painel.locator('a[href*="/app/consultas"]').count(), 0);
+        const contato = painel.locator("#hits");
+        assert.equal(await contato.innerText(), "1 contato em comum");
+        assert.deepEqual(await cores(contato), pista[tema]);
+        assert.ok(await painel.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+        await captura("06-quadro-painel", tema);
+        await contato.hover();
+        assert.deepEqual(await cores(contato), pista[tema]);
+        await painel.locator("#pending").focus();
+        await page.keyboard.press("Tab");
+        await page.keyboard.press("Tab");
+        assert.ok(await contato.evaluate(el => el.matches(":focus-visible")));
+        await consultas();
+        await painel.locator(".sourceOpen[data-fonte=participacao_societaria]").click();
+        await conferir(pf, ["participacao_societaria"], "Vínculos", caso);
+        await captura("05-quadro-consultas", tema);
+        await fechar();
+        assert.ok(await painel.isVisible());
+        await painel.locator("[data-tab=Ficha]").click();
+        await painel.locator("#hits").waitFor();
+        await painel.locator("#close").click();
+    }
+    await page.click("#world .root");
+    await consultas();
+    await painel.locator("[data-mode=past]").click();
+    await painel.locator(".sourceOpen[data-fonte=cadastro_quod]").click();
+    await g.locator(".resultadoFamilia").waitFor();
+    await fechar();
+    await painel.locator("[data-tab=Origens]").click();
+    await painel.locator(".outcome a.grow").click();
+    await g.locator(".resultadoFamilia").waitFor();
+    await fechar();
+    assert.equal(page.url(), "http://localhost" + base + "#" + caso);
+    await painel.locator("#close").click();
+    await page.click("#world [data-id=empresa]");
+    await painel.getByText("CNPJ Ativa").waitFor();
+    assert.equal(await painel.locator("#sub").innerText(), "CNPJ 19.131.243/0001-97");
+    await consultas();
+    await painel.locator(".sourceOpen[data-fonte=credito_score_pj]").click();
+    await conferir(pj, ["credito_score_pj"], "Crédito e Renda", caso);
+    await fechar();
+    assert.equal(cotacoes.length, 3);
+    assert.equal(pedidos.length, 1);
     assert.deepEqual(erros, []);
     await page.close();
-    console.log("Histórico, confirmação, pílula, contador, rolagem e rascunho", width, "OK");
+    console.log("Quadro, pista, histórico e seleção de outra pessoa no mesmo caso", width, "OK");
 }
 
 try {
