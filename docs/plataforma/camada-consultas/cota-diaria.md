@@ -146,7 +146,10 @@ docker exec -u www-data oficialdata-app-1 php artisan planos:semear investigacao
   fora dela, a taxa do degrau (`EscadaPlanos::taxasPorDegrau()`, que acrescenta o degrau do
   Comercial). A faixa de volume do cartório vale só pela API: na tela o desconto é o plano.
 - **Medidor**. `FranquiaConsumo::paraUsuario()` inclui as consultas, os atos e as especiais
-  quando o plano oferece cada cota.
+  quando o plano oferece cada cota. A leitura dos seis eixos da franquia usa uma soma por eixo em
+  uma única consulta à conta titular. Cada eixo mantém a janela do seu plano, a partir da
+  meia-noite em São Paulo ou do início do ciclo. Os estornos ficam de fora e as especiais
+  continuam com a sua própria medição.
 - **Contas de mês** (economia do plano, valor da unidade): `EscadaPlanos::cotaMensalEquivalente()` =
   dia × 30, um teto. Por isso a economia anunciada é a de quem usa a cota todo dia, e a unidade
   vale pouco: na busca nacional pela cota, R$ 49 ÷ 300 não cobre a reserva de R$ 0,95 dos outros
@@ -191,6 +194,8 @@ nenhum: só o Escritório da conta 542 e o Comercial da conta 1, os dois fora do
       Felipe).
 
 ## Log
+
+- [x] 20/12/2026 — Conferidos os totais agrupados de `FranquiaCota::usadosPorEixo` para contas distintas, ciclos, janelas diárias e estornos. As reservas e a autorização continuam nas rotinas de cobrança.
 
 - 20/12/2026 — Unificada a apresentação do uso por fonte, inclusive nas mensagens da Clara com dados resumidos. A seleção continua separada do consumo efetivo.
 

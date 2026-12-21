@@ -448,6 +448,26 @@ class RelatorioPedidoService
         });
     }
 
+    /** A listagem não reconcilia matrícula nem procura certidões posteriores por pedido. */
+    public function resumoParaTela(RelatorioPedido $pedido): array
+    {
+        return [
+            'id' => $pedido->id,
+            'documento' => $pedido->documentoFormatado(),
+            'nome' => (string) (($pedido->dados_identificacao ?? [])['nome'] ?? $pedido->nome_informado ?? ''),
+            'tipo_rotulo' => $pedido->rotuloTipo(),
+            'rotulo' => $pedido->tipo === 'imovel' && $pedido->aberto() && $pedido->etapa === RelatorioPedido::ETAPA_IDENTIFICACAO
+                ? 'Aguardando matrícula do cartório' : $pedido->rotuloStatus(),
+            'aberto' => $pedido->aberto(),
+            'preco_label' => 'R$ '.number_format((float) $pedido->preco_cobrado, 2, ',', '.'),
+            'estornado' => $pedido->estornado_em !== null,
+            'cobertura_parcial' => (bool) data_get($pedido->composicao, 'cobertura_entregue.parcial', false),
+            'pedido_em' => $pedido->created_at?->setTimezone('America/Sao_Paulo')->format('d/m/Y H:i'),
+            'arquivo_expirado' => data_get($pedido->composicao, 'retencao.excluido_em') !== null,
+            'download_url' => $pedido->pronto() && $pedido->arquivo_path ? route('app.relatorios.baixar', ['id' => $pedido->id]) : null,
+        ];
+    }
+
     /** O que a tela mostra sobre um pedido — sem caminho de arquivo. */
     public function paraTela(RelatorioPedido $pedido): array
     {
@@ -468,27 +488,20 @@ class RelatorioPedidoService
             ];
         }
 
-        return [
-            'id' => $pedido->id,
+        return $this->resumoParaTela($pedido) + [
             'socio_anexo_origem_id' => data_get($pedido->composicao, 'socio_anexo.pedido_origem_id'),
             'socios_url' => $pedido->tipo === 'bens' && $pedido->tipo_pessoa === 'PJ' && $pedido->status === RelatorioPedido::STATUS_PRONTO
                 ? route('app.relatorios.socios.index', ['id' => $pedido->id]) : null,
-            'documento' => $pedido->documentoFormatado(),
-            'nome' => (string) (($pedido->dados_identificacao ?? [])['nome'] ?? $pedido->nome_informado ?? ''),
             'tipo' => $pedido->tipo,
-            'tipo_rotulo' => $pedido->rotuloTipo(),
             'tipo_pessoa' => $pedido->tipo_pessoa,
             'ufs' => $pedido->ufs ?? [],
             'status' => $pedido->status,
-            'rotulo' => $pedido->tipo === 'imovel' && $pedido->aberto() && $pedido->etapa === RelatorioPedido::ETAPA_IDENTIFICACAO
-                ? 'Aguardando matrícula do cartório' : $pedido->rotuloStatus(),
             'mensagem_andamento' => $pedido->tipo === 'imovel' && $pedido->aberto() && $pedido->etapa === RelatorioPedido::ETAPA_IDENTIFICACAO
                 ? (data_get($pedido->composicao, 'documento_reconciliacao')
                     ? 'A matrícula ainda não foi entregue. Estamos acompanhando o pedido e conferindo a situação no cartório, sem repetir a compra. O prazo de emissão depende da origem.'
                     : 'Aguardando a matrícula. O prazo de emissão depende do cartório e pode ultrapassar o tempo de processamento do relatório.') : null,
             'etapa' => $pedido->etapa,
             'etapas' => $etapas,
-            'aberto' => $pedido->aberto(),
             'pronto' => $pedido->pronto(),
             'aguardando_dados' => $pedido->status === RelatorioPedido::STATUS_AGUARDANDO_DADOS,
             'semaforo' => $pedido->semaforo,
@@ -500,16 +513,10 @@ class RelatorioPedidoService
             },
             'semaforo_hex' => Semaforo::hex($pedido->semaforo),
             'preco' => (float) $pedido->preco_cobrado,
-            'preco_label' => 'R$ '.number_format((float) $pedido->preco_cobrado, 2, ',', '.'),
-            'estornado' => $pedido->estornado_em !== null,
-            'cobertura_parcial' => (bool) data_get($pedido->composicao, 'cobertura_entregue.parcial', false),
             'compensacao_cobertura' => (float) data_get($pedido->composicao, 'compensacao_cobertura.valor', 0),
             'erro' => $pedido->erro,
             'paginas' => $pedido->paginas,
-            'pedido_em' => $pedido->created_at?->setTimezone('America/Sao_Paulo')->format('d/m/Y H:i'),
-            'arquivo_expirado' => data_get($pedido->composicao, 'retencao.excluido_em') !== null,
             'retencao_expira_em' => data_get($pedido->composicao, 'retencao.expira_em'),
-            'download_url' => $pedido->pronto() && $pedido->arquivo_path ? route('app.relatorios.baixar', ['id' => $pedido->id]) : null,
             'preview_url' => $pedido->pronto() && $pedido->arquivo_path ? route('app.relatorios.visualizar', ['id' => $pedido->id]) : null,
             'certidoes_posteriores' => \App\Models\CertidaoPedido::query()
                 ->where('user_id', $pedido->user_id)

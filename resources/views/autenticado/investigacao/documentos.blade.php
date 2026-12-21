@@ -1,4 +1,4 @@
-@extends('autenticado.investigacao._painel-estudio', ['titulo'=>'Documentos'])
+@extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Documentos', 'comPainelLateral' => true])
 
 @section('acao')
     <button type="button" class="primary" id="add" data-open="enviar" aria-label="Enviar arquivos" aria-haspopup="dialog"><span data-icon="upload"></span>Enviar<span class="studioWide">arquivos</span></button>
@@ -106,6 +106,8 @@
                 @endif
             </div>
             <dialog class="documents" id="{{ $dialogId }}" aria-labelledby="{{ $dialogId }}-title" style="--c:var(--{{ $color }})">
+                {{-- O navegador ativa o cabeçalho, os cartões e suas ações na primeira abertura. --}}
+                <template data-documentos>
                 <div class="line">
                     <span class="ico" data-icon="{{ $icon }}"></span>
                     <div class="grow">
@@ -117,8 +119,6 @@
                 @if($mesmoServico)
                     <h3 class="service-title" data-titulo-estudio>{{ $a['servicos'][0] }}</h3>
                 @endif
-                {{-- O navegador só ativa os cartões e suas ações quando o painel abre. --}}
-                <template data-documentos>
                 @foreach($itens as $item)
                     @php
                         $marca = $item['origem'] === 'comprovante' ? ($marcas[$item['fonte'] ?? ''] ?? null) : null;

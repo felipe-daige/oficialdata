@@ -1374,7 +1374,6 @@ class DashboardController extends Controller
         $user = Auth::user();
         $planos = \App\Models\SubscriptionPlan::allActive();
         $planoAtual = (new \App\Services\Entitlements\EntitlementService)->planFor($user);
-        $assinatura = $user->subscription()->with('plan')->first();
 
         if ($request->boolean('estudio')) {
             app(EstudioController::class)->conta();
@@ -1391,7 +1390,7 @@ class DashboardController extends Controller
             'planoAtualCodigo' => $planoAtual->codigo,
             'planoAtualOrdem' => (int) $planoAtual->ordem,
             'planoAtualCategoria' => $planoAtual->categoria(),
-            'assinaturaAtual' => $assinatura,
+            'assinaturaAtual' => $user->subscription()->with('plan')->first(),
             // Assinatura pelo Asaas: fatura com boleto, Pix ou cartão, sem teto de valor.
             'pedirDocumento' => ! $user->cpf && ! $user->cnpj,
             // Checkout assistido de assinatura é VENDA, não defeito: canal comercial.

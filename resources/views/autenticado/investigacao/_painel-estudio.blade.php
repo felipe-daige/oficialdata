@@ -6,15 +6,17 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <script defer src="/js/estudio-titulos.js?v={{ filemtime(public_path('js/estudio-titulos.js')) }}"></script>
     <script defer src="/js/estudio-identidade.js?v={{ filemtime(public_path('js/estudio-identidade.js')) }}"></script>
-    <script defer src="/js/estudio-paginacao.js?v={{ filemtime(public_path('js/estudio-paginacao.js')) }}"></script>
+    @if(($arquivos ?? $paginacao ?? $assuntos ?? null)?->hasPages())
+        <script defer src="/js/estudio-paginacao.js?v={{ filemtime(public_path('js/estudio-paginacao.js')) }}"></script>
+    @endif
     <script defer src="/js/estudio-navegacao.js?v={{ filemtime(public_path('js/estudio-navegacao.js')) }}"></script>
     <title>{{ $titulo }} · OficialData</title>
-    @foreach(['estudio','estudio-paineis'] as $css)
+    @foreach(['estudio-base','estudio-paineis'] as $css)
         <link rel="stylesheet" href="/css/{{ $css }}.css?v={{ filemtime(public_path("css/$css.css")) }}">
     @endforeach
-    @foreach(['estudio-paineis','estudio'] as $js)
-        <script defer src="/js/{{ $js }}.js?v={{ filemtime(public_path("js/$js.js")) }}"></script>
-    @endforeach
+    @if($comPainelLateral ?? false)
+        <script defer src="/js/estudio-paineis.js?v={{ filemtime(public_path('js/estudio-paineis.js')) }}"></script>
+    @endif
     <link rel="stylesheet" href="/css/estudio-navegacao.css?v={{ filemtime(public_path('css/estudio-navegacao.css')) }}">
     <link rel="stylesheet" href="/css/estudio-identidade.css?v={{ filemtime(public_path('css/estudio-identidade.css')) }}">
 </head>

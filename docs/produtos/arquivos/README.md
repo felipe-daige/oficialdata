@@ -9,6 +9,10 @@ tags: [produtos, arquivos]
 
 ## Documentos no Estúdio
 
+- [x] 20/12/2026 — Uploads dispensam a busca de origem. O agrupamento por lote usa só os metadados de pedidos com PDF ou lotes e mantém a contagem física para a cota.
+
+Log de 20/12/2026 — Cabeçalho e cartões do painel lateral são ativados juntos na primeira abertura. Prévia, reabertura e envio conferidos com arquivos sintéticos.
+
 - [x] 20/12/2026 — Títulos de comprovantes e titulares seguem o [padrão do Estúdio](../../plataforma/design-system/README.md#nomes-e-documentos-no-estúdio) também nos cartões abertos sob demanda.
 
 Log 20/12/2026 — Conferidos **Certidão Federal**, o titular e o CNPJ na prévia. Uploads conservam o nome original e os downloads mantêm a referência do arquivo.

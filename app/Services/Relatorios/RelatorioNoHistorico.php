@@ -53,8 +53,14 @@ class RelatorioNoHistorico
      */
     public function pedidoPorLote(int $userId): array
     {
+        return $this->indexarPorLote($this->pedidosDe($userId));
+    }
+
+    /** @param Collection<int, RelatorioPedido> $pedidos */
+    public function indexarPorLote(Collection $pedidos): array
+    {
         $mapa = [];
-        foreach ($this->pedidosDe($userId) as $pedido) {
+        foreach ($pedidos as $pedido) {
             foreach ($this->idsOrdenados($pedido) as $loteId) {
                 $mapa[$loteId] = $pedido;
             }

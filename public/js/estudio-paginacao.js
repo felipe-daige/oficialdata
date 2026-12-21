@@ -1,5 +1,5 @@
 // O mesmo controle atende Blade, listas locais e o catálogo em Shadow DOM.
-class PaginacaoEstudio extends HTMLElement {
+if (!customElements.get("od-paginacao")) customElements.define("od-paginacao", class extends HTMLElement {
     connectedCallback() {
         if (this.shadowRoot) return;
         const atual = Number(this.getAttribute("pagina"));
@@ -57,8 +57,7 @@ class PaginacaoEstudio extends HTMLElement {
         anterior.onclick = () => ir(atual - 1);
         proxima.onclick = () => ir(atual + 1);
     }
-}
-customElements.define("od-paginacao", PaginacaoEstudio);
+});
 window.paginacaoEstudio = (pagina, total) => total > 1
     ? `<od-paginacao pagina="${Number(pagina)}" total="${Number(total)}"></od-paginacao>`
     : "";

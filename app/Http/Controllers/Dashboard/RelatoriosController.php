@@ -139,9 +139,14 @@ class RelatoriosController extends Controller
                 $query->whereRaw("(created_at AT TIME ZONE 'UTC' AT TIME ZONE 'America/Sao_Paulo')::date {$operador} ?", [$filtros[$campo]]);
             }
         }
+        if ($estudio) {
+            $query->paraListagem()->addSelect(['created_at', 'preco_cobrado', 'estornado_em']);
+        }
         $paginacao = $query->latest('id')->paginate(20)->withQueryString();
         $data = [
-            'historico' => $paginacao->getCollection()->map(fn (RelatorioPedido $p) => $this->pedidos->paraTela($p))->all(),
+            'historico' => $paginacao->getCollection()->map($estudio
+                ? $this->pedidos->resumoParaTela(...)
+                : $this->pedidos->paraTela(...))->all(),
             'paginacao' => $paginacao,
             'filtros' => $filtros,
             'tipos' => array_filter(RelatorioPedido::TIPOS, fn ($tipo) => (! str_starts_with($tipo, 'judicial_') || $this->ator()?->is_admin) && ($tipo !== 'completo' || RelatorioPedidoService::completoLiberado($this->ator())), ARRAY_FILTER_USE_KEY),

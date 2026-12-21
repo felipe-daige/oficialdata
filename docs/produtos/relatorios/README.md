@@ -12,6 +12,10 @@ tags: [produtos, relatorios, dossie, due-diligence, comercial]
 
 Log 20/12/2026 — Retirada definitiva da [consulta nacional sem data](../../provedores/sollos/README.md).
 
+- [x] 20/12/2026 — A página de pedidos lê os campos visíveis, inclusive retenção, tipo de anexo e entrega parcial. Achados, composição integral e certidões detalhadas ficam para a abertura do pedido.
+
+Log de 20/12/2026 — A listagem paginada compartilha o resumo com o detalhe e dispensa a leitura de certidões por pedido.
+
 - [x] 20/12/2026 — O nome do titular e o tipo do relatório seguem o [padrão do Estúdio](../../plataforma/design-system/README.md#nomes-e-documentos-no-estúdio) nas ofertas, nos filtros e em **Meus Pedidos**.
 
 Log 20/12/2026 — Conferidos o rótulo **Tipo de Relatório**, o nome exibido e a preservação dos valores do filtro e do pedido.

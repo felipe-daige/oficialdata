@@ -9,6 +9,10 @@ tags: [plataforma, sidebar]
 
 ### Navegação do Estúdio
 
+- [x] 20/12/2026 — Os seis painéis usam `estudio-base.css`, `estudio-navegacao.js` e os estilos do painel. Paginação só entra com mais de uma página. Documentos e Monitoramento ativam as gavetas na primeira abertura. Planos dispensa a assinatura adicional. O menu reutiliza conta, plano e cota dentro do GET do painel.
+
+Log de 20/12/2026 — Removido `estudio.js` dos seis painéis. [Medições e limites do ensaio](#desempenho-dos-painéis-do-estúdio).
+
 - [x] 20/12/2026 — Em celulares na horizontal com barra lateral e até 500 px de altura, os links do menu, o caminho e a ação principal preservam 44 px de altura para toque.
 
 Log 20/12/2026 — O símbolo da OficialData usa a largura útil do botão recolhido. Em Histórico, o botão de voltar preserva uma área de toque separada do menu desde 320 px. Conferido o menu aberto e fechado nos dois temas, incluindo a rotação para paisagem.
@@ -58,6 +62,62 @@ Log 19/12/2026 — Atalhos diretos ao Estúdio e navegação por toque entre as 
 - A preferência de visão continua gravada para serviços que a utilizam (relatório, alertas, score, resumo semanal e portal da API), lida por `User::visaoNavegacao()`.
 - [x] 11/12/2026 — Troca de visão apagada do código: `POST /app/visao`, `salvarVisao`, `x-visao-chips`, `x-sidebar.visao`, `User::secoesAbertasPara`/`*Colapsado` e o JS do popover. As seções abaixo que descrevem a faixa de visão são história.
 - [x] 10/12/2026 — Área fiscal apagada (entrega 3): endereço fiscal antigo (`/app/notas`, `importacao`, `clearance`, `bi`, `catalogo`, `resumo-fiscal`, `score-risco`, simulador de regimes) cai na rota `app.fiscal.saiu`, que leva ao Início com o aviso; `AvisoFiscalNoSpa` mostra o toast também na navegação SPA. Vale para cliente e admin. Saíram as famílias de abas fiscais, `x-sidebar.grupo-produto` e o módulo de equipe `relatorios`.
+
+### Desempenho dos painéis do Estúdio
+
+Em `node tests/Browser/estudio-paineis.mjs`, o navegador filtra nomes com acento e abre a gaveta de Monitoramento. O teste retém a resposta até a segunda tentativa de envio para conferir o bloqueio de duplicatas, a retomada após erro e o valor original na reabertura.
+
+Após integrar os selos de cota e a identificação de pessoas e empresas até `03bf9b101`, o Estúdio passou a ler seis eixos da franquia em uma consulta. Na nova série de sete pares por porte, com cache quente, Monitoramento passou de 43 para 38 comandos SQL, Documentos de 28 para 23, Relatórios de 25 para 20 e Tarefas, Equipe e Planos de 24 para 19. Os totais se repetiram nos três portes. O comparativo completo abaixo registra a primeira série, antes desse agrupamento.
+
+Com 240 assinaturas, a mediana estimada até o primeiro uso de Monitoramento caiu de 15.051 para 481 ms com cache quente. Na primeira série o número de comandos SQL ficou em 43 nos três portes. A resposta HTML cresceu cerca de 1% porque cada painel ganhou um `template`. Os ícones e controles internos só passam a ocupar o DOM quando a pessoa abre a gaveta. A janela de comparação usa lotes de até 50 pares com resultados elegíveis. O número de leituras pode crescer por lote e por conjunto de dados, sem consulta individual da última execução.
+
+<details>
+<summary>Ensaio local em 20/12/2026, antes e depois por tela</summary>
+
+A referência é `ee9c6880d`. Cada titular de teste tem 4, 48 ou 240 assinaturas, tarefas, convites, pedidos com JSON de aproximadamente 24 KiB, uploads e comprovantes. Uma em cada quatro assinaturas renova por validade. Cada uma tem uma execução bem-sucedida. Os testes de regressão também cobrem pares de sucesso, erros posteriores e grupos. O catálogo descarta kits incapazes de conter a seleção antes de calcular disponibilidade e preço. A regra de correspondência exata continua valendo.
+
+Medianas de sete pares com Pest, PostgreSQL de teste e Chromium em 1440 × 900. Frio significa cache Laravel de teste limpo e contexto novo do navegador. Quente repete a leitura no mesmo contexto. O banco e o sistema operacional continuam ativos. PHP mede a requisição no Laravel, o pico é o acréscimo de memória durante a requisição e resposta é o HTML sem compressão. JS mede tempo de script no Chromium. Uso estima o tempo até o primeiro quadro com menu, tema e painel ativos, somando o tempo de servidor de cada amostra à reprodução local do HTML com seus recursos. A reprodução alterna as versões. Carga compartilhada e latência de produção limitam a extrapolação. Valores únicos coincidem após arredondamento.
+
+| Tela | Porte | Cache | SQL | PHP (ms) | Pico (KiB) | Resposta (KiB) | JS (ms) | Uso (ms) |
+|---|---:|---|---:|---:|---:|---:|---:|---:|
+| Documentos | 4 | frio | 53 → 31 | 49,4 → 41,7 | 593 → 537 | 51,2 → 51,0 | 6,4 → 6,3 | 194,4 → 168,4 |
+| Documentos | 4 | quente | 34 → 28 | 31,5 → 37,2 | 593 → 537 | 51,2 → 51,0 | 2,4 → 2,3 | 81,5 → 78,0 |
+| Documentos | 48 | frio | 53 → 31 | 246,1 → 53,8 | 1717 → 927 | 109,1 | 8,3 → 10,8 | 409,3 → 204,8 |
+| Documentos | 48 | quente | 34 → 28 | 173,1 → 49,9 | 1717 → 927 | 109,1 | 3,9 → 3,5 | 233,3 → 103,4 |
+| Documentos | 240 | frio | 53 → 31 | 133,6 → 78,9 | 8029 → 2369 | 109,5 | 8,6 → 7,8 | 278,6 → 208,5 |
+| Documentos | 240 | quente | 34 → 28 | 118,1 → 74,9 | 8029 → 2369 | 109,5 | 4,3 → 3,0 | 169,8 → 119,2 |
+| Equipe | 4 | frio | 157 → 27 | 96,6 → 34,4 | 879 → 419 | 6,2 → 6,0 | 5,1 → 4,4 | 185,7 → 124,4 |
+| Equipe | 4 | quente | 138 → 24 | 81,7 → 25,5 | 879 → 419 | 6,2 → 6,0 | 1,5 → 1,3 | 114,0 → 60,4 |
+| Equipe | 48 | frio | 157 → 27 | 92,0 → 33,7 | 978 → 496 | 15,4 → 15,2 | 6,6 → 5,6 | 205,0 → 141,3 |
+| Equipe | 48 | quente | 138 → 24 | 80,6 → 32,2 | 978 → 496 | 15,4 → 15,2 | 1,7 | 122,0 → 73,8 |
+| Equipe | 240 | frio | 157 → 27 | 222,8 → 57,4 | 1406 → 828 | 55,5 → 55,3 | 11,5 → 4,6 | 367,3 → 157,3 |
+| Equipe | 240 | quente | 138 → 24 | 162,0 → 56,1 | 1406 → 828 | 55,5 → 55,3 | 1,7 → 1,6 | 209,8 → 106,4 |
+| Monitoramento | 4 | frio | 487 → 46 | 451,1 → 62,6 | 2271 → 551 | 34,0 → 34,1 | 23,3 → 7,6 | 727,1 → 250,1 |
+| Monitoramento | 4 | quente | 464 → 43 | 435,4 → 53,5 | 2268 → 551 | 34,0 → 34,1 | 3,2 → 2,1 | 486,5 → 97,6 |
+| Monitoramento | 48 | frio | 2159 → 46 | 3573,9 → 97,5 | 4243 → 1790 | 337,5 → 340,9 | 20,3 → 8,6 | 3728,7 → 262,8 |
+| Monitoramento | 48 | quente | 2136 → 43 | 3385,1 → 89,7 | 4241 → 1790 | 337,5 → 340,9 | 14,1 → 4,4 | 3458,4 → 156,4 |
+| Monitoramento | 240 | frio | 9455 → 46 | 14953,8 → 241,2 | 13028 → 7931 | 1663,3 → 1680,5 | 59,7 → 21,2 | 15379,6 → 640,7 |
+| Monitoramento | 240 | quente | 9432 → 43 | 14681,2 → 236,4 | 13025 → 7931 | 1663,3 → 1680,5 | 78,3 → 16,0 | 15051,3 → 480,6 |
+| Planos | 4 | frio | 171 → 27 | 96,4 → 33,5 | 958 → 460 | 10,8 → 10,6 | 5,4 → 4,9 | 207,5 → 123,0 |
+| Planos | 4 | quente | 152 → 24 | 81,4 → 27,8 | 958 → 460 | 10,8 → 10,6 | 1,6 | 116,9 → 67,4 |
+| Planos | 48 | frio | 171 → 27 | 97,5 → 29,7 | 958 → 460 | 10,8 → 10,6 | 5,8 → 4,5 | 210,9 → 114,9 |
+| Planos | 48 | quente | 152 → 24 | 82,8 → 27,0 | 958 → 460 | 10,8 → 10,6 | 1,6 → 1,4 | 128,8 → 61,7 |
+| Planos | 240 | frio | 171 → 27 | 149,3 → 41,9 | 958 → 460 | 10,8 → 10,6 | 8,6 → 4,4 | 238,0 → 138,0 |
+| Planos | 240 | quente | 152 → 24 | 135,7 → 32,0 | 958 → 460 | 10,8 → 10,6 | 1,6 → 1,3 | 170,1 → 68,4 |
+| Relatórios | 4 | frio | 181 → 28 | 124,3 → 36,5 | 1067 → 453 | 12,6 → 12,4 | 10,2 → 9,3 | 238,7 → 122,8 |
+| Relatórios | 4 | quente | 162 → 25 | 124,2 → 25,5 | 1067 → 453 | 12,6 → 12,4 | 1,8 → 2,0 | 161,6 → 69,7 |
+| Relatórios | 48 | frio | 197 → 28 | 159,7 → 26,2 | 1602 → 534 | 24,2 → 24,1 | 12,0 → 12,2 | 341,8 → 184,6 |
+| Relatórios | 48 | quente | 178 → 25 | 143,3 → 23,4 | 1602 → 534 | 24,2 → 24,1 | 2,8 → 3,2 | 208,9 → 72,7 |
+| Relatórios | 240 | frio | 197 → 28 | 118,7 → 38,7 | 1602 → 534 | 24,2 → 24,1 | 10,8 → 10,1 | 237,5 → 157,0 |
+| Relatórios | 240 | quente | 178 → 25 | 114,2 → 33,6 | 1602 → 534 | 24,2 → 24,1 | 2,8 → 2,5 | 163,4 → 78,7 |
+| Tarefas | 4 | frio | 162 → 27 | 101,3 → 28,4 | 926 → 442 | 7,7 → 7,5 | 9,7 → 4,9 | 206,3 → 136,7 |
+| Tarefas | 4 | quente | 143 → 24 | 84,4 → 22,1 | 926 → 442 | 7,7 → 7,5 | 1,6 → 1,7 | 123,2 → 51,5 |
+| Tarefas | 48 | frio | 162 → 27 | 110,0 → 36,2 | 980 → 480 | 14,4 → 14,2 | 8,1 → 6,1 | 214,6 → 127,0 |
+| Tarefas | 48 | quente | 143 → 24 | 88,1 → 26,3 | 980 → 480 | 14,4 → 14,2 | 2,3 → 2,5 | 128,6 → 66,8 |
+| Tarefas | 240 | frio | 162 → 27 | 110,3 → 28,4 | 980 → 480 | 14,4 → 14,3 | 8,7 → 6,0 | 314,9 → 129,3 |
+| Tarefas | 240 | quente | 143 → 24 | 99,4 → 24,6 | 980 → 480 | 14,4 → 14,3 | 2,9 → 2,8 | 168,7 → 73,3 |
+
+</details>
 
 ## Console administrativo
 

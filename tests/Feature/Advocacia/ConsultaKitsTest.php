@@ -27,6 +27,16 @@ function kitContencioso(float $desconto = 10): ConsultaKit
     ]);
 }
 
+it('dispensa o catálogo completo quando nenhuma composição atende a seleção', function () {
+    kitContencioso();
+    $usuario = User::factory()->create();
+    $catalogo = Mockery::mock(CatalogoFontesAvulsas::class)->makePartial();
+    $catalogo->shouldNotReceive('chavesDisponiveis');
+    $catalogo->shouldNotReceive('precoSelecao');
+
+    expect($catalogo->kitPara(['cndt'], $usuario->id))->toBeNull();
+});
+
 it('kit casa a selecao exata mas nao desconta fonte elegivel ao preco fixo do plano; selecao ajustada perde o kit', function () {
     kitContencioso(10);
     $uid = User::factory()->create()->id;

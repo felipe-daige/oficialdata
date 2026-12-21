@@ -6,7 +6,7 @@ use Closure;
 
 /**
  * Reutiliza leituras de conta/plano/cota durante o render das telas de processos e da tela de consultas
- * (`GET /app/consultas`, só ela: as subrotas seguem relendo).
+ * (`GET /app/consultas`), além dos seis painéis de leitura do Estúdio.
  *
  * Vive nos atributos da request, nunca em cache persistente ou propriedade estática: uma nova
  * navegação relê os benefícios. A exceção é {@see self::durante()}, estática só enquanto dura uma
@@ -54,7 +54,10 @@ final class LeituraProcessos
         }
 
         $request = request();
-        if (! $request->isMethod('GET') || ! $request->is('app/processos', 'app/processos/*', 'app/consultas')) {
+        $painel = $request->boolean('estudio') && $request->is(
+            'app/monitoramento', 'app/arquivos', 'app/tarefas', 'app/perfil/equipe', 'app/planos', 'app/relatorios/historico',
+        );
+        if (! $request->isMethod('GET') || (! $painel && ! $request->is('app/processos', 'app/processos/*', 'app/consultas'))) {
             return $resolver();
         }
 
