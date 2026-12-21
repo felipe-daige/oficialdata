@@ -301,8 +301,29 @@
     margin: 0;
 }
 
+/* A navegação expandida não deve cobrir a tentativa de carregar o catálogo. */
+#odstudio .catalogHost > .blank {
+    text-align: center;
+}
+#odstudio .catalogHost > [data-act="retry"] {
+    display: flex;
+    margin: auto;
+    min-height: 44px;
+}
 #odstudio .blank {
     padding: 24px;
+}
+#odstudio .syncNotice {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--edge);
+}
+#odstudio .syncNotice .link {
+    padding: 0 8px;
+    min-height: 44px;
 }
 @container (max-width:850px) {
     #odstudio .wrap {

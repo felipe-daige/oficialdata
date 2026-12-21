@@ -292,7 +292,7 @@ try {
                     json: { revisao: stored.revisao + 1, tentativas: log },
                 });
             }
-            if (path.endsWith("/caso/42")) {
+            if (path.endsWith("/caso/42") || path.endsWith("/resumo/42") || path.endsWith("/resumo/42/ligacoes")) {
                 const seed = { id: "placa_demo", rotulo: "ABC1D23", estado: "incompleto", nivel: 0, raiz_provisoria: true, documento: null, tipo_pessoa: "PF", sub: "Placa sem titular conhecido" };
                 return route.fulfill({ json: {
                     ...responses.lista.casos[1], rede: { raiz: seed.id, nos: [seed], arestas: [] },
@@ -318,6 +318,12 @@ try {
                 return route.fulfill({ json: { pessoas: [{ id: 1, nome: root.rotulo, documento: root.documento, historico: [] }] } });
             if (path.endsWith("/consultas/historico"))
                 return route.fulfill({ json: { itens: [], paginas: 1 } });
+            if (path.endsWith("/lista") && searchParams.get("modo") === "casos")
+                return route.fulfill({ json: { casos: responses.lista.casos, paginas: 1, total: responses.lista.casos.length } });
+            if (path.endsWith("/resumo/1"))
+                return route.fulfill({ json: { id: 1, nome: caso.nome, layout: {}, revisao: 0, fichas: [responses.ficha.p] } });
+            if (path.endsWith("/resumo/1/ligacoes"))
+                return route.fulfill({ json: { ...responses.caso, fichas: [responses.ficha.p] } });
             const data = responses[path.split("/")[4]];
             return data ? route.fulfill({ json: data }) : route.abort();
         });
@@ -1000,6 +1006,8 @@ try {
         }
         await p.click("#close");
         if (width === 390) {
+            // Simula a saída da página para que o próximo clique faça nova leitura da ficha.
+            await p.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
             // Um retorno para outro documento não pode trocar a identificação do nó.
             await p.route("**/estudio/ficha/1", r => r.fulfill({ json: {
                 ...responses.ficha, p: { id: 1, nome: "Outra Empresa", documento: "04252011000110" },
@@ -1302,7 +1310,10 @@ try {
         } }));
         await p.goto("http://localhost/app/investigacao/estudio#perfil/1");
         const company = p.locator('.offerLine[data-kind="empresa"]');
+        // O catálogo só é solicitado quando as ofertas se aproximam da área visível.
+        await company.first().scrollIntoViewIfNeeded();
         await company.locator('a[href="/rfb"]').waitFor();
+        await p.locator(".vHero").scrollIntoViewIfNeeded();
         const progress = () => p.locator(".pfIndex button span").allTextContents();
         assert.equal(await p.locator('[data-preset=jucesp_nire_socio], #pfOptions a[href="/jucesp"]').count(), 0);
         assert.equal(await p.locator('[data-preset=car_imovel], #pfOptions a[href="/car"], #pfOptions a[href="/demonstrativo"]').count(), 0);
@@ -1476,6 +1487,7 @@ try {
         catalog.push({ chave: "obito_registro", nome: "Registro de óbito", url: "/registro", preco_label: "R$ 8,00" });
         catalog.push({ chave: "cnd_federal", nome: "Certidão federal", url: "/federal", preco_label: "R$ 3,00" });
         await p.reload();
+        await federal.scrollIntoViewIfNeeded();
         await federal.locator('a[href="/federal"]').waitFor();
         assert.equal(await disabled.count(), 0);
         await p.click("[data-check=complemento]");
@@ -1494,7 +1506,12 @@ try {
         assert.equal(await p.locator('#pfOptions a[href="/federal"]').count(), 0);
         await p.route("**/estudio/catalogo/1", (r) => r.abort());
         await p.reload();
+        await federal.scrollIntoViewIfNeeded();
         await federal.getByText("Catálogo não carregado").waitFor();
+        assert.deepEqual(await progress(), expected);
+        await p.route("**/estudio/catalogo/1", (r) => r.fulfill({ json: catalog }), { times: 1 });
+        await p.locator("#pfOptions").getByRole("button", { name: "Tentar novamente" }).click();
+        await federal.locator('a[href="/federal"]').waitFor();
         assert.deepEqual(await progress(), expected);
         const alert = (chave, estado = "irregular") => ({
             chave, origem: chave, estado: "Consultado", detalhes_url: "/" + chave,
@@ -1505,7 +1522,7 @@ try {
                 ...responses.ficha, dados: { ...responses.ficha.dados, historico, identidade },
             } }));
             await p.reload();
-            await p.waitForSelector(".vHero");
+            await p.waitForSelector(".pfIdentity");
         };
         const privateName = { chave: "investigativa_cpf", origem: "Fonte privada", detalhes_url: "/nome-unico" };
         await withHistory([], [{ label: "Nome", valor: root.rotulo, fontes: [privateName, privateName] }]);
@@ -1543,6 +1560,7 @@ try {
             ...responses.perfil, rede: { ...rede, nos: [root], arestas: [] },
         } }));
         await p.reload();
+        await p.locator("[data-preset=cadastro]").first().scrollIntoViewIfNeeded();
         await p.locator("[data-preset=cadastro]").getByText("Indisponível").waitFor();
         await profileIcons("PJ");
         assert.ok(await p.locator(".vDocument button").evaluate(el => el.getBoundingClientRect().right <= innerWidth));

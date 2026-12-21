@@ -43,6 +43,8 @@ tags: [backlog]
 
 - [x] 20/12/2026 — [Consultas do Estúdio](produtos/investigacao/README.md#piloto-administrativo) com cota em selo compacto e fontes indisponíveis no fim da lista, inclusive nas buscas e nos filtros.
 
+- [x] 20/12/2026 — [Pessoas no Estúdio](produtos/investigacao/README.md#piloto-administrativo) mostra as fichas salvas durante a atualização e pula blocos do histórico que já foram importados e continuam iguais.
+
 - [x] 20/12/2026 — [Documentos no Estúdio](produtos/arquivos/README.md#documentos-no-estúdio) abre sem ler o conteúdo de cada arquivo e ativa os cartões ao abrir o painel.
 
 - [x] 20/12/2026 — [Seis painéis do Estúdio](plataforma/sidebar.md#desempenho-dos-painéis-do-estúdio) com navegação própria, monitoramentos em lote, consumo de cota agrupado e leituras reduzidas de documentos, pedidos, tarefas, equipe e planos.
@@ -51,6 +53,7 @@ tags: [backlog]
 
 - [x] 20/12/2026 — [Meu perfil e Sair no Estúdio](plataforma/sidebar.md#navegação-do-estúdio) com áreas de toque separadas e foco visível no rodapé.
 
+- [x] 20/12/2026 — [Abertura do acervo](produtos/investigacao/README.md#abertura-do-acervo) com casos paginados, resumo leve, vínculos em lote, Pessoas e módulos de perfil e quadro sob demanda.
 - [x] 20/12/2026 — [Estúdio no celular](produtos/investigacao/README.md#piloto-administrativo) com cadastro adaptado ao teclado, filtros legíveis e [navegação por toque](plataforma/sidebar.md#navegação-do-estúdio) em paisagem.
 
 - [x] 20/12/2026 — [TJAP PJe de 1º grau](provedores/tjap/smokes.md#2026-12-20-retomada-do-primeiro-grau) voltou ao estado operacional após consulta pública por CNPJ a R$ 0,00.

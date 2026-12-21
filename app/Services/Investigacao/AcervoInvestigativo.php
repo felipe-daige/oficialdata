@@ -21,16 +21,77 @@ final class AcervoInvestigativo
         DB::table('pessoas')->insertOrIgnore($chave);
         $pessoa = DB::table('pessoas')->where($chave);
         $id = (int) $pessoa->value('id');
-        if (trim((string) $nome) !== '' && $nome !== Documento::formatar($doc) && $nome !== $doc) {
-            $pessoa->whereNull('nome')->update(['nome' => trim($nome)]);
+        $nome = $this->nomeInformado($doc, $nome);
+        if ($nome !== null) {
+            $pessoa->whereNull('nome')->update(['nome' => $nome]);
         }
-        DB::table('pessoa_origens')->insertOrIgnore([
+        DB::table('pessoa_origens')->insertOrIgnore($this->origem($conta, $id, $tipo, $ref, $fonte, $papel, $caso, $partida));
+
+        return $id;
+    }
+
+    private function nomeInformado(string $doc, ?string $nome): ?string
+    {
+        return trim((string) $nome) !== '' && $nome !== Documento::formatar($doc) && $nome !== $doc ? trim($nome) : null;
+    }
+
+    private function origem(int $conta, int $id, string $tipo, string $ref, string $fonte, string $papel, ?int $caso, ?int $partida): array
+    {
+        return [
             'user_id' => $conta, 'pessoa_id' => $id, 'investigacao_id' => $caso,
             'partida' => $partida, 'tipo' => $tipo, 'referencia' => $ref, 'fonte' => $fonte, 'papel' => $papel,
             'evento' => hash('sha256', json_encode([$id, $tipo, $ref, $fonte, $papel, $caso, $partida], JSON_THROW_ON_ERROR)),
-        ]);
+        ];
+    }
 
-        return $id;
+    /**
+     * Cada partida é outro documento do mesmo lote. Resolver os IDs juntos preserva os vínculos
+     * mesmo quando uma pessoa é alvo de uma consulta e parente em outra.
+     *
+     * @param  list<array{documento:string,nome:?string,tipo:string,ref:string,fonte:string,papel:string,partida:?string}>  $registros
+     */
+    public function registrarResultados(int $conta, array $registros): bool
+    {
+        return $this->registrarLote($conta, $registros)[1];
+    }
+
+    /** Documentos do bloco ou da rede. Na ficha, a partida já pertence ao acervo. */
+    private function registrarLote(int $conta, array $registros, ?int $caso = null, ?int $partida = null): array
+    {
+        if (! $registros) {
+            return [[], false];
+        }
+
+        $fichas = [];
+        foreach ($registros as $registro) {
+            $doc = $registro['documento'];
+            $fichas[$doc]['documento'] = $doc;
+            $fichas[$doc]['nome'] ??= $this->nomeInformado($doc, $registro['nome']);
+        }
+
+        return DB::transaction(function () use ($conta, $fichas, $registros, $caso, $partida) {
+            // O primeiro nome informado só preenche uma ficha sem nome, inclusive sob concorrência.
+            $mudancas = DB::affectingStatement('
+                insert into pessoas (user_id, documento, nome)
+                select ?, documento, nome from jsonb_to_recordset(?::jsonb) as f(documento text, nome text)
+                order by documento
+                on conflict (user_id, documento) do update set nome = excluded.nome
+                where pessoas.nome is null and excluded.nome is not null
+            ', [$conta, json_encode(array_values($fichas), JSON_THROW_ON_ERROR)]);
+            $ids = DB::table('pessoas')->where('user_id', $conta)
+                ->whereIn('documento', array_keys($fichas))->pluck('id', 'documento');
+
+            foreach (array_chunk($registros, 500) as $bloco) {
+                $origens = [];
+                foreach ($bloco as $r) {
+                    $origens[] = $this->origem($conta, $ids[$r['documento']], $r['tipo'], $r['ref'], $r['fonte'],
+                        $r['papel'], $caso, isset($r['partida']) ? $ids[$r['partida']] : $partida);
+                }
+                $mudancas += DB::table('pessoa_origens')->insertOrIgnore($origens);
+            }
+
+            return [$ids->all(), $mudancas > 0];
+        });
     }
 
     private function redeLocal(int $conta, string $doc): array
@@ -55,6 +116,7 @@ final class AcervoInvestigativo
         $raiz = $rede['raiz'];
         $nos = collect($rede['nos'])->keyBy('id');
         $pessoas = [$raiz => $pessoa->id];
+        $registros = $documentos = [];
         foreach ($rede['arestas'] as $a) {
             if ($a['de'] !== $raiz && $a['para'] !== $raiz) {
                 continue;
@@ -65,8 +127,16 @@ final class AcervoInvestigativo
                 continue;
             }
             foreach (array_unique($a['fontes'] ?? [$a['fonte'] ?? $a['origem'] ?? 'acervo']) as $fonte) {
-                $pessoas[$id] = $this->registrar($conta, $no['documento'], $no['rotulo'] ?? null, 'vinculo', $a['id'], $fonte ?: 'acervo', $a['rotulo'] ?? 'Vínculo', null, $pessoa->id);
+                $documentos[$id] = Documento::normalizar($no['documento']);
+                $registros[] = [
+                    'documento' => $documentos[$id], 'nome' => $no['rotulo'] ?? null, 'tipo' => 'vinculo',
+                    'ref' => $a['id'], 'fonte' => $fonte ?: 'acervo', 'papel' => $a['rotulo'] ?? 'Vínculo',
+                ];
             }
+        }
+        [$ids] = $this->registrarLote($conta, $registros, partida: $pessoa->id);
+        foreach ($documentos as $id => $doc) {
+            $pessoas[$id] = $ids[$doc];
         }
         foreach ($rede['nos'] as &$no) {
             if (($no['tipo_informacao'] ?? '') === 'localizacao') {
@@ -83,7 +153,18 @@ final class AcervoInvestigativo
 
     public function abrir(int $conta, int $id): array
     {
-        return DB::transaction(function () use ($conta, $id) {
+        return $this->atualizar($conta, $id, false);
+    }
+
+    /** A mesma sincronização do quadro com apenas os vínculos e pistas exibidos no resumo. */
+    public function ligacoes(int $conta, int $id): array
+    {
+        return $this->atualizar($conta, $id, true);
+    }
+
+    private function atualizar(int $conta, int $id, bool $resumo): array
+    {
+        return DB::transaction(function () use ($conta, $id, $resumo) {
             $caso = Investigacao::where('user_id', $conta)->lockForUpdate()->findOrFail($id);
             $doc = Documento::normalizar($caso->alvo_documento);
             $rede = match (true) {
@@ -95,15 +176,32 @@ final class AcervoInvestigativo
             };
             abort_if(empty($rede['raiz']), 422, 'Identificação incompleta para este caso.');
             $chave = ['user_id' => $conta, 'investigacao_id' => $id];
-            $pessoas = [];
+            $documentos = $registros = $origens = $membros = $pessoas = [];
             foreach ($rede['nos'] as $no) {
                 $d = $no['documento'] ?? '';
                 if (! Documento::valido($d) || ! in_array($no['tipo_pessoa'] ?? null, ['PF', 'PJ'], true)) {
                     continue;
                 }
                 $raiz = $no['id'] === $rede['raiz'];
-                $pessoas[$no['id']] = $this->registrar($conta, $d, $no['rotulo'] ?? null, 'caso', (string) $id, $raiz ? 'Busca direta' : 'Quadro', $raiz ? 'Alvo' : 'Descoberta', $id);
-                DB::table('investigacao_pessoa')->upsert([$chave + ['pessoa_id' => $pessoas[$no['id']], 'raiz' => $raiz]], ['user_id', 'investigacao_id', 'pessoa_id'], ['raiz']);
+                $documentos[$no['id']] = Documento::normalizar($d);
+                $registros[] = [
+                    'documento' => $documentos[$no['id']], 'nome' => $no['rotulo'] ?? null,
+                    'tipo' => 'caso', 'ref' => (string) $id, 'fonte' => $raiz ? 'Busca direta' : 'Quadro',
+                    'papel' => $raiz ? 'Alvo' : 'Descoberta',
+                ];
+            }
+            [$ids] = $this->registrarLote($conta, $registros, $id);
+            foreach ($documentos as $noId => $documento) {
+                $pessoaId = $pessoas[$noId] = $ids[$documento];
+                $membros[$pessoaId] = ['pessoa_id' => $pessoaId, 'raiz' => $noId === $rede['raiz']];
+            }
+            if ($membros) {
+                DB::statement('
+                    insert into investigacao_pessoa (user_id, investigacao_id, pessoa_id, raiz)
+                    select ?, ?, pessoa_id, raiz from jsonb_to_recordset(?::jsonb) as f(pessoa_id bigint, raiz boolean)
+                    on conflict (user_id, investigacao_id, pessoa_id) do update set raiz = excluded.raiz
+                    where investigacao_pessoa.raiz <> excluded.raiz
+                ', [$conta, $id, json_encode(array_values($membros), JSON_THROW_ON_ERROR)]);
             }
             if (app(\App\Support\AccountContext::class)->permits('processos')) {
                 $this->processos($conta, $rede);
@@ -120,7 +218,7 @@ final class AcervoInvestigativo
                 $fontes = $a['fontes'] ?? [$a['fonte'] ?? $a['origem'] ?? 'acervo'];
                 foreach (array_unique(array_filter($fontes)) as $fonte) {
                     if (isset($pessoas[$para])) {
-                        $this->registrar($conta, $nos[$para]['documento'], null, 'vinculo', $a['id'], $fonte, $a['rotulo'] ?? $a['vinculo'], $id, $pessoas[$de] ?? null);
+                        $origens[] = $this->origem($conta, $pessoas[$para], 'vinculo', $a['id'], $fonte, $a['rotulo'] ?? $a['vinculo'], $id, $pessoas[$de] ?? null);
                     }
                 }
                 $evidencia = ['fontes' => $fontes, 'data' => $a['visto_em'] ?? null, 'desde' => $a['desde'] ?? null, 'ate' => $a['ate'] ?? null, 'confianca' => $a['confianca'] ?? null, 'rotulo' => $a['rotulo'] ?? $a['vinculo'], 'de' => $nos[$de]['rotulo'], 'para' => ! empty($nos[$para]['tipo_informacao']) ? ($nos[$para]['sub'] ?? $nos[$para]['rotulo']) : $nos[$para]['rotulo']];
@@ -128,6 +226,9 @@ final class AcervoInvestigativo
                 if (isset($pessoas[$de]) && in_array($nos[$para]['tipo_informacao'] ?? '', ['telefone', 'email', 'localizacao', 'endereco'], true)) {
                     $contatos[$para][$de] = $evento;
                 }
+            }
+            foreach (array_chunk($origens, 500) as $bloco) {
+                DB::table('pessoa_origens')->insertOrIgnore($bloco);
             }
             // Um único ponto em comum pode conectar N pessoas. Preservar os caminhos sem criar N² pares.
             $pistas = [];
@@ -180,12 +281,45 @@ final class AcervoInvestigativo
                 DB::table('investigacao_relacoes')->insert($lote);
             }
             DB::table('investigacao_painel')->insertOrIgnore($chave);
+            $rede = $this->grafo->mesclar($rede, $caso);
+            if ($resumo) {
+                return $this->paraResumo($rede, $pessoas, $pistas);
+            }
             $painel = DB::table('investigacao_painel')->where($chave)->first();
             $historico = DB::table('investigacao_relacoes')->where($chave)->whereNotNull('encerrada_em')->latest('id')->limit(100)->get()->map(fn ($r) => ['data' => $r->encerrada_em, 'tipo' => $r->tipo, 'registro' => json_decode($r->evidencia, true)]);
-            $rede = $this->grafo->mesclar($rede, $caso);
 
             return ['id' => $id, 'nome' => $caso->nome, 'rede' => $rede, 'pessoas' => $pessoas, 'pistas' => $pistas, 'historico' => $historico, 'layout' => json_decode($painel->layout), 'revisao' => $painel->revisao];
         });
+    }
+
+    private function paraResumo(array $rede, array $pessoas, array $pistas): array
+    {
+        $ids = $apoios = $arestas = $nos = [];
+        foreach ($pistas as $pista) {
+            $meio = $pista['meio'];
+            $ids[$meio] = true;
+            $apoios[$meio] = array_fill_keys($pista['pessoas'], true);
+            $ids += $apoios[$meio];
+        }
+        $diretas = 0;
+        foreach ($rede['arestas'] as $a) {
+            $de = $a['de'];
+            $para = $a['para'];
+            if (isset($pessoas[$de], $pessoas[$para]) && $diretas < 5) {
+                $diretas++;
+            } elseif (! isset($apoios[$para][$de])) {
+                continue;
+            }
+            $ids[$de] = $ids[$para] = true;
+            $arestas[] = array_intersect_key($a, array_flip(['de', 'para', 'rotulo', 'vinculo', 'fonte', 'fontes', 'visto_em']));
+        }
+        foreach ($rede['nos'] as $no) {
+            if (isset($ids[$no['id']])) {
+                $nos[] = array_intersect_key($no, array_flip(['id', 'rotulo', 'sub']));
+            }
+        }
+
+        return ['rede' => compact('nos', 'arestas'), 'pessoas' => array_intersect_key($pessoas, $ids), 'pistas' => $pistas];
     }
 
     public function vincular(int $conta, int $id, array $dados): void

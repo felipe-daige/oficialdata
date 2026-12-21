@@ -1033,6 +1033,8 @@ Route::middleware([
                 Route::post('caso/{id}/pessoas', 'adicionar')->whereNumber('id')->name('adicionar');
                 Route::post('sincronizar', 'sincronizar')->name('sincronizar');
                 Route::post('novo', 'novo')->name('novo');
+                Route::get('resumo/{id}', 'resumo')->whereNumber('id')->name('resumo');
+                Route::post('resumo/{id}/ligacoes', 'ligacoes')->whereNumber('id')->name('resumo.ligacoes');
                 Route::post('caso/{id}', 'caso')->whereNumber('id')->name('caso');
                 Route::post('perfil/{id}', 'perfil')->whereNumber('id')->name('perfil');
                 Route::put('perfil/{id}', 'salvarPerfil')->whereNumber('id')->name('perfil.salvar');

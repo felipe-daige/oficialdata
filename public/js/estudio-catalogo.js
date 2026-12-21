@@ -950,7 +950,7 @@ window.estudioCatalogo = function ({
         "info",
         "O valor pode mudar conforme os dados da pesquisa. Confira a cotação antes de confirmar.",
       );
-    body += exhibit(i);
+    body += '<div data-preview></div>';
     const foot = available
       ? amountLine(
           x.cota ? "Uso do plano" : x.flex ? "Preço mínimo" : "Por ficha",
@@ -979,6 +979,32 @@ window.estudioCatalogo = function ({
       hint: available ? esc(x.o) : statusText[x.s],
       key: "info",
     });
+    previewFor(d.querySelector("[data-preview]"), i);
+  }
+  async function previewFor(box, i, retry = false) {
+    // A prévia é opcional. Um erro de rede não deve impedir a revisão nem o pedido.
+    if (!window.estudioExemplos) {
+      const url = document.getElementById("consultasAssets")?.dataset.exemplos;
+      if (!url) return;
+      try {
+        await import(retry ? url + "&retry=" + Date.now() : url);
+      } catch {
+        if (!box.isConnected) return;
+        box.innerHTML = '<button class="text" type="button">Tentar carregar a prévia novamente</button>';
+        box.firstElementChild.onclick = () => {
+          box.replaceChildren();
+          previewFor(box, i, true);
+        };
+        return;
+      }
+    }
+    if (!box.isConnected) return;
+    const html = exhibit(i);
+    if (!html) {
+      box.remove();
+      return;
+    }
+    box.outerHTML = html;
     const preview = d.querySelector(".spec");
     if (preview) preview.ontoggle = () => {
       if (preview.open && preview.isConnected)
@@ -1547,10 +1573,8 @@ window.estudioCatalogo = function ({
   const kits = kitDefs
     .map(([label, icon, ids]) => [label, icon, ids.map((n) => index.get(kitKeys[n]))])
     .filter(([, , ids]) => ids.every((i) => db[i]?.s === "disponivel"));
-  const samples = window.estudioExemplos;
-  const sample = (i) => samples[db[i].k];
   function exhibit(i) {
-    const p = sample(i);
+    const p = window.estudioExemplos?.[db[i].k];
     if (!p) return "";
     return (
       '<details class="spec"><summary>' + I("eye") +
