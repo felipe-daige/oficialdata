@@ -55,6 +55,8 @@ window.estudioConsultas = function ({
   }
   // Só as leituras desta tela compartilham requisições. Pedido e cotação usam request.
   const reads = new Map();
+  // A tela pode ser desmontada no retorno pelo menu. Guarde só a estrutura das listas.
+  const formatos = {};
   function read(path, params) {
     const key = path + JSON.stringify(params || {});
     if (!reads.has(key)) reads.set(key, api(path, params).finally(() => reads.delete(key)));
@@ -113,40 +115,39 @@ window.estudioConsultas = function ({
     };
   }
   async function show(main) {
-    main.innerHTML = '<div class="blank sub" role="status">Carregando consultas…</div>';
     await window.carregarModuloEstudio(document.getElementById("consultasAssets").dataset.catalogo);
     if (!main.isConnected) return;
-    main.replaceChildren();
     const shadow = main.attachShadow({ mode: "open" });
-    const template = document.querySelector("#catalogTemplate");
-    shadow.append(template.content.cloneNode(true));
-    shadow.querySelector(".surface").classList.toggle("dark", document.body.classList.contains("dark"));
+    shadow.append(document.querySelector("#catalogTemplate").content.cloneNode(true));
+    const surface = shadow.querySelector(".surface");
+    surface.classList.toggle("dark", document.body.classList.contains("dark"));
     const history = location.hash === "#consultas/historico";
-    const box = shadow.querySelector(history ? "#archive" : "#list");
+    const box = shadow.getElementById(history ? "archive" : "list");
+    shadow.getElementById("main").hidden = history;
+    box.hidden = false;
     async function load() {
-      box.setAttribute("aria-busy", "true");
-      if (history) {
-        shadow.querySelector("#main").hidden = true;
-        box.hidden = false;
-      }
-      box.textContent = history ? "Buscando consultas…" : "Carregando consultas…";
-      try {
-        const firstPage = history ? null : read("/consultas/fichas").then((value) => ({ value }), (error) => ({ error }));
-        const response = await (history ? read("/consultas/historico", { indice: true }) : read("/consultas?modo=lista"));
-        const initial = history ? response : null;
-        const data = history ? { itens: [] } : response;
-        if (!main.isConnected) return;
-        if (history) shadow.querySelector("#main").hidden = false;
-        window.estudioCatalogo({ shadow, data, initial, firstPage, api: read, request, open, contextoPedido, toast });
-        if (!history) main.dataset.catalogoPronto = "1";
-      } catch (e) {
-        if (!main.isConnected || e.name === "AbortError") return;
-        box.innerHTML = '<div class="empty" role="alert"><p></p><button class="text">Tentar novamente</button></div>';
-        box.querySelector("p").textContent = e.message;
-        box.querySelector("button").onclick = load;
-      } finally {
-        box.removeAttribute("aria-busy");
-      }
+      const desenhar = window.estudioCatalogo({ shadow, formatos, data: { itens: [] }, preparar: true, initial: history });
+      const firstPage = history ? null : read("/consultas/fichas").then(value => ({ value }), error => ({ error }));
+      const response = history ? read("/consultas/historico", { indice: true }) : read("/consultas?modo=lista");
+      await esqueletoEstudio.aguardar(box, response, {
+        nome: history ? "Histórico" : "Consultas", desenhar,
+        atual: () => main.isConnected && history === (location.hash === "#consultas/historico"),
+        pronto(result) {
+          const initial = history ? result : null;
+          const data = history ? { itens: [] } : result;
+          if (history) shadow.getElementById("main").hidden = false;
+          window.estudioCatalogo({ shadow, formatos, data, initial, firstPage, api: read, request, open, contextoPedido, toast });
+          if (!history) main.dataset.catalogoPronto = "1";
+        },
+        erro(e) {
+          if (e.name === "AbortError") return;
+          shadow.getElementById("people").replaceChildren();
+          shadow.querySelector("#filters .es-barra")?.remove();
+          box.innerHTML = '<div class="empty" role="alert"><p></p><button class="text">Tentar novamente</button></div>';
+          box.querySelector("p").textContent = e.message;
+          box.querySelector("button").onclick = load;
+        },
+      });
     }
     await load();
   }

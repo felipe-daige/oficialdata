@@ -1,16 +1,19 @@
 "use strict";
 window.estudioCatalogo = function ({
   shadow,
+  formatos = {},
   data,
   fichas,
   initial,
   firstPage,
+  preparar,
   api,
   request,
   contextoPedido,
   open,
   toast,
 }) {
+  const { barra, caixa, linha, repetir, aguardar } = esqueletoEstudio;
   const $ = (id) => shadow.getElementById(id),
     esc = (s) =>
       String(s)
@@ -168,27 +171,34 @@ window.estudioCatalogo = function ({
   if (fichas) incorporate(fichas);
   const recent = people.map((_, i) => i);
   let visiblePeople = recent;
-  async function recentPeople(promise) {
+  function fichasPendentes() {
+    if (formatos.fichas === 0) return `<div class="empty" aria-hidden="true">${barra(165)}<br>${caixa(142, 36)}</div>`;
+    return repetir(formatos.fichas ?? 30, i =>
+      `<div class="personRow" aria-hidden="true">${linha(caixa(38, 38, "50%") +
+        `<span class="es-texto">${barra(128 + i % 3 * 18)}${barra(105)}</span>` + caixa(20), "es-pessoa")}</div>`);
+  }
+  function recentPeople(promise) {
     const version = sequence;
     const list = $("people");
-    list.setAttribute("aria-busy", "true");
-    list.innerHTML = '<div class="empty" role="status">Buscando fichas…</div>';
-    try {
-      const { value, error } = promise ? await promise : { value: await api("/consultas/fichas") };
-      if (!list.isConnected || version !== sequence) return;
+    const pedido = promise ? promise.then(({ value, error }) => {
       if (error) throw error;
-      incorporate(value);
-      recent.push(...people.flatMap((p, i) => pagePeople.has(p[3]) ? [i] : []));
-      visiblePeople = [...new Set([...who, ...recent])];
-      renderPeople();
-      if ($("look")) drawMatches();
-    } catch (e) {
-      if (!list.isConnected || version !== sequence || e.name === "AbortError") return;
-      list.innerHTML = '<div class="empty" role="alert">Não foi possível carregar as fichas.<br>' +
-        btn("retryPeople", "Tentar novamente") + '</div>';
-    } finally {
-      if (version === sequence) list.removeAttribute("aria-busy");
-    }
+      return value;
+    }) : api("/consultas/fichas");
+    return aguardar(list, pedido, {
+      nome: "Fichas", desenhar: fichasPendentes, atual: () => version === sequence,
+      pronto(value) {
+        incorporate(value);
+        formatos.fichas = value.pessoas.length;
+        recent.push(...people.flatMap((p, i) => pagePeople.has(p[3]) ? [i] : []));
+        visiblePeople = [...new Set([...who, ...recent])];
+        renderPeople();
+        if ($("look")) drawMatches();
+      },
+      erro(e) {
+        if (e.name !== "AbortError") list.innerHTML = '<div class="empty" role="alert">Não foi possível carregar as fichas.<br>' +
+          btn("retryPeople", "Tentar novamente") + '</div>';
+      },
+    });
   }
   // Só a resposta da busca mais recente pode atualizar a lista. Os índices das fichas já selecionadas são estáveis.
   function searchPeople(input, next = 1) {
@@ -212,6 +222,7 @@ window.estudioCatalogo = function ({
           page = next;
           incorporate(result);
           if (!term && !tipo && next === 1) {
+            formatos.fichas = result.pessoas.length;
             recent.splice(0, recent.length, ...people.flatMap((p, i) => pagePeople.has(p[3]) ? [i] : []));
             visiblePeople = [...new Set([...who, ...recent])];
           }
@@ -524,14 +535,6 @@ window.estudioCatalogo = function ({
         "</div>";
     $("list").scrollTop = scroll;
   }
-  shadow.addEventListener("paginar", (event) => {
-    const target = event.target;
-    if (target.closest("#matches")) {
-      searchPeople($("look"), event.detail);
-    } else if (target.closest("#archiveEnd")) {
-      loadHistory(event.detail);
-    }
-  });
   const fields = {
     birthdate: "data de nascimento",
     nome_mae: "nome da mãe",
@@ -563,11 +566,14 @@ window.estudioCatalogo = function ({
     return false;
   }
 
-  function setup() {
+  function atalhos() {
     $("more").innerHTML = btn("kits", I("layers") + "Combinações");
     quick();
     $("lens").innerHTML = I("lens");
     $("whoIcon").innerHTML = I("user");
+  }
+  function setup() {
+    atalhos();
     $("search").placeholder = "Buscar em " + db.length + " consultas";
     $("search").oninput = () => {
       cat = 1;
@@ -629,7 +635,6 @@ window.estudioCatalogo = function ({
     const rows = Math.max(1, Math.floor(height / minimum));
     list.style.setProperty("--row-height", height / rows + "px");
   });
-  peopleSize.observe($("people"));
   function render() {
     if (!who.length && state === "saved") state = "";
     renderList(true);
@@ -748,6 +753,42 @@ window.estudioCatalogo = function ({
     tree: "M8 3h8v5H8zM12 8v4M5 16v-4h14v4M2 16h6v5H2zM16 16h6v5h-6z",
   });
   const sign = (k) => '<span class="sign">' + I(k) + "</span>";
+  // A primeira pintura usa os controles reais, antes de ligar os eventos
+  // e a gaveta. Os dois painéis recebem as leituras em paralelo.
+  if (preparar) {
+    if (initial) {
+      controlesHistorico();
+      $("archive").querySelector(".archiveControls").inert = true;
+      return () => { $("recent").innerHTML = historicoPendente(); };
+    }
+    atalhos();
+    inlineFilters(true, false);
+    renderTarget();
+    renderPeople();
+    renderTotals();
+    $("list").replaceChildren();
+    $("people").replaceChildren();
+    const total = $("filters").querySelector("span");
+    total.textContent = "";
+    for (const el of shadow.querySelectorAll("button, select, input")) el.inert = true;
+    return () => {
+      total.innerHTML = barra(24);
+      $("people").innerHTML = fichasPendentes();
+      return repetir(7, i => linha(
+        caixa(40) + `<span class="es-texto">${barra([185, 164, 143, 94, 177, 146, 158][i], 13)}${barra(125 + i % 3 * 34)}</span>` +
+        `<span class="es-preco">${barra(76)}</span>` + caixa(32, 32, "50%") + caixa(56, 14), "es-servico"));
+    };
+  }
+  for (const el of shadow.querySelectorAll("[inert]")) el.inert = false;
+  peopleSize.observe($("people"));
+  shadow.addEventListener("paginar", (event) => {
+    const target = event.target;
+    if (target.closest("#matches")) {
+      searchPeople($("look"), event.detail);
+    } else if (target.closest("#archiveEnd")) {
+      loadHistory(event.detail);
+    }
+  });
   const qty = (n, one, many) => n + " " + (n === 1 ? one : many);
   const notice = (icon, t, c = "") =>
     '<div class="note ' + c + '">' + I(icon) + "<span>" + t + "</span></div>";
@@ -1707,7 +1748,41 @@ window.estudioCatalogo = function ({
   const zone = "America/Sao_Paulo";
   const dayFormat = new Intl.DateTimeFormat("pt-BR", { timeZone: zone, day: "2-digit", month: "long", year: "numeric" });
   const hourFormat = new Intl.DateTimeFormat("pt-BR", { timeZone: zone, hour: "2-digit", minute: "2-digit" });
+  let ultimoHistorico = "";
   let archiveVersion = 0, archiveTimer, archivePage = 1, failedPage = 1, catalogY = 0;
+  function controlesHistorico() {
+    $("archive").innerHTML =
+      '<div class="archiveControls"><div class="field">' + I("lens") +
+      '<input type="search" maxlength="120" id="findOld" aria-label="Buscar por nome, CPF, CNPJ ou fonte" placeholder="Nome, CPF, CNPJ ou Fonte"></div>' +
+      '<div class="archiveOptions"><select id="oldDays" aria-label="Período">' +
+      '<option value="0">Todo o período</option><option value="1">Hoje</option>' +
+      '<option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select>' +
+      btn("proofOnly", I("clip") + "Comprovantes", "", 'id="proofOnly" aria-pressed="false"') +
+      '</div></div><div id="recent"></div><div id="archiveEnd" role="status"></div>';
+  }
+  function historicoPendente() {
+    const anteriores = formatos.historico;
+    const fim = $("archiveEnd");
+    if (!fim.querySelector("od-paginacao")) {
+      fim.innerHTML = formatos.paginado
+        ? `<div class="es-paginacao" aria-hidden="true">${caixa(156, matchMedia("(pointer:coarse)").matches ? 40 : 30)}</div>`
+        : "";
+    }
+    if (anteriores?.length === 0) return `<div class="empty es-sem-consultas" aria-hidden="true">${barra(232)}</div>`;
+    const dia = `<h2 class="archiveDay" aria-hidden="true">${barra("12em")}</h2>`;
+    return repetir(anteriores?.length ?? 25, i => {
+      const anterior = anteriores?.[i];
+      return (!i || anterior?.dia ? dia : "") + `<div class="historyEntry es-historico" aria-hidden="true">
+        <div class="archiveIdentity"><div><b>${barra(152 + i % 3 * 20)}</b><small>${barra(131)}</small></div>${caixa(64, 32)}</div>
+        <div class="archiveMeta">${barra(66)}${barra(52)}${barra(96)}</div>
+        ${repetir(anterior?.fontes.length ?? 1, j =>
+          `<div class="archiveSource"><div class="archiveResult">${caixa(46)}
+          <div class="grow"><b>${barra(165)}</b><small>${barra(122)}</small></div></div>
+          ${anterior?.fontes[j] ? `<span class="archiveProof">${barra(114)}</span>` : ""}</div>`)}
+        ${anterior?.mais ? `<div class="es-mais">${barra(138)}</div>` : ""}
+      </div>`;
+    });
+  }
   function historyPage(active) {
     if ($("main").hidden === active) return;
     if (active) catalogY = window.scrollY;
@@ -1719,14 +1794,7 @@ window.estudioCatalogo = function ({
       archiveVersion++;
       return;
     }
-    $("archive").innerHTML =
-      '<div class="archiveControls"><div class="field">' + I("lens") +
-      '<input type="search" maxlength="120" id="findOld" aria-label="Buscar por nome, CPF, CNPJ ou fonte" placeholder="Nome, CPF, CNPJ ou Fonte"></div>' +
-      '<div class="archiveOptions"><select id="oldDays" aria-label="Período">' +
-      '<option value="0">Todo o período</option><option value="1">Hoje</option>' +
-      '<option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select>' +
-      btn("proofOnly", I("clip") + "Comprovantes", "", 'id="proofOnly" aria-pressed="false"') +
-      '</div></div><div id="recent"></div><div id="archiveEnd" role="status"></div>';
+    controlesHistorico();
     $("findOld").oninput = () => refreshHistory(320);
     $("oldDays").onchange = () => refreshHistory();
     if (initial) loadHistory(1);
@@ -1738,16 +1806,14 @@ window.estudioCatalogo = function ({
     archiveVersion++;
     archivePage = 1;
     $("recent").setAttribute("aria-busy", "true");
-    $("archiveEnd").textContent = "Buscando consultas…";
     archiveTimer = setTimeout(loadHistory, wait);
   }
   async function loadHistory(next = archivePage) {
     if (!shadow.host.isConnected || $("archive").hidden || location.hash !== "#consultas/historico") return;
     const version = ++archiveVersion;
     const q = $("findOld").value.trim();
-    $("archiveEnd").textContent = "Buscando consultas…";
-    try {
-      $("recent").setAttribute("aria-busy", "true");
+    const atual = () => version === archiveVersion && !$("archive").hidden;
+    async function buscar() {
       if (q && !indexed) {
         const { itens } = await api("/consultas?modo=indice");
         if (!shadow.host.isConnected || version !== archiveVersion) return;
@@ -1761,12 +1827,24 @@ window.estudioCatalogo = function ({
       if (!indexed) params.indice = true;
       const result = initial || await api("/consultas/historico", params);
       initial = null;
-      if (!shadow.host.isConnected || version !== archiveVersion) return;
+      return { result, params };
+    }
+    const lista = $("recent");
+    try {
+      const resposta = await aguardar(lista, buscar(), {
+        nome: "Histórico", atual, desenhar: historicoPendente, pronto: value => value,
+      });
+      if (!resposta || !atual() || !lista.isConnected) return;
+      const { result, params } = resposta;
       if (result.indice) addSources(result.indice);
+      const formato = [];
       let html = "", archiveDay = "";
       for (const entry of result.itens) {
         const date = entry.data ? new Date(entry.data) : null;
         const day = date ? dayFormat.format(date) : "Sem data";
+        formato.push({
+          dia: day !== archiveDay, fontes: entry.fontes.slice(0, 3).map(f => !!f.comprovante), mais: entry.fontes.length > 3,
+        });
         if (day !== archiveDay) {
           archiveDay = day;
           const today = day === dayFormat.format(new Date());
@@ -1774,7 +1852,10 @@ window.estudioCatalogo = function ({
         }
         html += historyEntry(entry, date);
       }
-      $("recent").innerHTML = html;
+      formatos.historico = formato;
+      formatos.paginado = result.paginas > 1;
+      ultimoHistorico = html;
+      lista.innerHTML = html;
       if (archivePage !== next) $("archive").scrollIntoView({ block: "start" });
       archivePage = next;
       $("archiveEnd").innerHTML = result.paginas > 1
@@ -1785,9 +1866,8 @@ window.estudioCatalogo = function ({
     } catch (error) {
       if (version !== archiveVersion || !shadow.host.isConnected || error.name === "AbortError") return;
       failedPage = next;
+      lista.innerHTML = ultimoHistorico;
       $("archiveEnd").innerHTML = "<p>Não foi possível carregar o histórico.</p>" + btn("older", "Tentar novamente");
-    } finally {
-      if (version === archiveVersion) $("recent").removeAttribute("aria-busy");
     }
   }
 

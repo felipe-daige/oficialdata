@@ -695,3 +695,9 @@
         grid-template-columns: 84px minmax(0, 1fr) minmax(145px, 28%) 30px;
     }
 }
+
+/* A linha compacta reúne o compromisso e o processo correspondente. */
+.agendaGrid .upcomingDays .dayTask { min-height: 57px; }
+@media (max-width: 820px) {
+    .agendaGrid .scheduleItems .dayTask { min-height: 57px; }
+}

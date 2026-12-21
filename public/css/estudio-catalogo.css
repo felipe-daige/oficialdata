@@ -2758,7 +2758,7 @@ button.peek:hover,
   text-overflow: clip;
 }
 #more { flex-wrap: wrap; gap: 8px; }
-#matches od-paginacao, #archiveEnd od-paginacao {
+#matches od-paginacao, #archiveEnd :is(od-paginacao, .es-paginacao) {
   display: flex;
   justify-content: center;
   padding-block: 16px;
@@ -2807,4 +2807,38 @@ od-paginacao { --blue: var(--link, var(--accent)); --edge: var(--pauta, var(--bo
   .catalog { display: flex; flex-direction: column; }
   #list { order: 1; }
   #more { margin: 0 0 8px; }
+}
+
+/* Mesmas colunas do serviço, inclusive a prévia e o preço na segunda linha no celular. */
+.es-servico {
+  min-height: 78px;
+  padding: 12px 18px;
+  gap: 16px;
+}
+.es-servico + .es-servico { border-top: 1px solid var(--pauta, var(--border)); }
+.es-pessoa { padding: 8px 17px; }
+.es-sem-consultas { padding-block: 36px; }
+.es-historico .es-mais { display: grid; place-items: center; height: 48px; }
+.es-historico .archiveMeta { min-height: 44px; }
+.es-historico .archiveMeta > :last-child { margin-left: auto; }
+.archiveDay[aria-hidden] { min-height: 1lh; }
+@media (max-width: 920px) {
+  #list:not(:has(.empty)) { min-height: calc(7 * 78px + 8px); }
+}
+@media (max-width: 760px) {
+  .es-historico .archiveResult .es-caixa { max-width: 42px; max-height: 42px; }
+}
+@media (max-width: 600px) {
+  #list:not(:has(.empty)) { min-height: calc(7 * 110px + 8px); }
+  .es-linha.es-servico {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 31px;
+    min-height: 110px;
+    padding: 13px 12px;
+    gap: 5px 10px;
+  }
+  .es-servico .es-texto { grid-template-columns: minmax(0, 1fr); }
+  .es-servico .es-preco { grid-area: 2 / 2; }
+  .es-servico > :last-child { grid-area: 2 / 1; max-width: 24px; justify-self: center; }
+  .es-servico > :nth-child(4) { grid-area: 1 / 3 / span 2; }
 }

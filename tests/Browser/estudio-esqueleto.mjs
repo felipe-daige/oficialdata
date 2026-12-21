@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
 import { componentes, conferirCor } from "./estudio-componentes.mjs";
+import { path as processos, summary, resource } from "./estudio-processos-fixture.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 import { evidencias } from "../Frontend/support/caminhos.mjs";
 
@@ -11,6 +12,7 @@ const origem = "http://localhost";
 const base = "/app/investigacao/estudio";
 const pagina = nome => componentes(readFileSync("resources/views/autenticado/" + nome + "/estudio.blade.php", "utf8"))
     .replace(/{{.*?}}/g, "test");
+const htmlProcessos = pagina("processos").replace(/{!!.*?!!}/, JSON.stringify(summary));
 const html = pagina("investigacao");
 const pessoa = { id: 3, nome: "Marina Prado", documento: "52998224725" };
 const ficha = {
@@ -31,7 +33,19 @@ const perfil = {
     estado: {}, pessoas: { raiz: 3 }, revisao: 1, caso: 1,
     locais: [{ chave: "cnd_estadual", uf: "SP" }, { chave: "cnd_municipal", uf: "SP", municipio: "Campinas" }],
 };
+const fontes = ["cadastro_quod", "pesquisa_previa_bens", "participacao_societaria", "protestos",
+    "tjsp_esaj_primeiro_grau", "cndt", "cadastro_pf"].map((chave, i) => ({
+    chave, nome: i === 6 ? "Situação do CPF" : "Cadastro", marca: { nome: "Receita Federal" }, grupo: "Pesquisa",
+    tipos: ["PF", "PJ"], pf: [], requisitos: [], valor: 1.5, preco: "R$ 1,50", estado: "disponivel",
+}));
+const historico = Array.from({ length: 25 }, (_, i) => ({
+    ...pessoa, lote: i + 1, pedido: "/app/consulta/lote/" + (i + 1), data: "2026-12-20T20:00:00Z", ficha: 3, total: 1,
+    fontes: [{ chave: "cadastro_quod", resumo: "Dois telefones", detalhes: "/app/consulta/lote/" + (i + 1) }],
+}));
 const respostas = {
+    "/consultas": { itens: fontes, minimo: 10 },
+    "/consultas/fichas": { pessoas: [{ ...pessoa, historico: [] }], paginas: 1 },
+    "/consultas/historico": { itens: historico, indice: fontes, paginas: 1 },
     "/ficha/3": ficha, "/perfil/3": perfil, "/catalogo/3": [
         ...dados.catalogoFicha,
         { chave: "cnd_estadual", nome: "CND Estadual" }, { chave: "cnd_municipal", nome: "CND Municipal" },
@@ -57,6 +71,15 @@ async function preparar(width, tema) {
         const req = route.request(), url = new URL(req.url()), { pathname } = url;
         if (url.origin !== origem) {
             erros.push("URL externa " + pathname);
+            return route.abort();
+        }
+        if (pathname === "/images/orgaos/ausente.png") return route.fulfill({ status: 404 });
+        if (pathname === processos) return route.fulfill({ contentType: "text/html", body: htmlProcessos });
+        if (pathname.startsWith(processos + "/")) {
+            await bloqueios.get(pathname.slice(processos.length));
+            const json = resource(url, req);
+            if (json) return route.fulfill({ json });
+            erros.push(pathname);
             return route.abort();
         }
         if (/^\/(js|css|images|binary_files)\//.test(pathname)) {
@@ -95,6 +118,7 @@ async function preparar(width, tema) {
             });
             assert.doesNotMatch(texto, /Carregando|Buscando consultas/i);
         }
+        if (carregada) assert.ok(await bloco.evaluate(el => !el.closest('[aria-busy="true"]')), nome);
         const altura = (await bloco.boundingBox()).height;
         const arquivo = pasta + "/" + nome + "-" + width + "-" + tema + (carregada ? "-dados" : "-espera");
         await page.screenshot({ path: arquivo + ".png", animations: "disabled" });
@@ -145,7 +169,133 @@ async function testarFicha({ page, segurar, capturar, medir }) {
     }
 }
 
-const testes = { ficha: testarFicha };
+async function testarConsultas({ page, segurar, capturar, medir }) {
+    const liberar = segurar("/consultas", "/consultas/fichas");
+    await page.goto(origem + base + "#consultas");
+    const lista = page.locator("#list");
+    await lista.waitFor();
+    await page.locator("#list[data-esqueleto]").waitFor();
+    assert.equal(await lista.locator(".es-servico").count(), 7);
+    assert.match(await page.locator("#who").textContent(), /Quem você quer consultar/);
+    assert.match(await page.locator("#shortcuts").textContent(), /Buscar por/);
+    const painel = page.locator(page.viewportSize().width === 390 ? "#cart" : ".order");
+    const inicial = await painel.boundingBox();
+    const espera = await capturar("consultas", "#list");
+    liberar();
+    await page.locator("#list .service").first().waitFor();
+    await page.locator("#people .person").first().waitFor({ state: "attached" });
+    const fim = await capturar("consultas", "#list", true);
+    medir("consultas", espera, fim);
+    assert.deepEqual(await painel.boundingBox(), inicial);
+}
+
+async function testarHistorico({ page, segurar, capturar, medir }) {
+    const liberar = segurar("/consultas/historico");
+    await page.goto(origem + base + "#consultas/historico");
+    await page.locator("#archive[aria-busy]").waitFor();
+    const espera = await capturar("historico", "#archive");
+    assert.equal(await page.locator(".es-historico").count(), 25);
+    liberar();
+    await page.locator("article.historyEntry").first().waitFor();
+    medir("historico", espera, await capturar("historico", "#archive", true));
+}
+
+async function testarCarteira({ page, segurar, capturar, medir }) {
+    const carteira = segurar("/carteira");
+    await page.goto(origem + processos + "#processos");
+    const espera = await capturar("carteira", ".casePages");
+    carteira();
+    await page.locator(".casePages article").first().waitFor();
+    medir("carteira", espera, await capturar("carteira", ".casePages", true));
+
+    const filtros = segurar("/filtros");
+    await page.locator(".portfolioTools button:has-text('Filtros')").click();
+    const inicio = await capturar("filtros", ".modalBody");
+    filtros();
+    await page.locator("#modal select[name=origin]").waitFor();
+    medir("filtros", inicio, await capturar("filtros", ".modalBody", true));
+    await page.keyboard.press("Escape");
+
+    const pasta = segurar("/carteira");
+    await page.evaluate(() => fillFolder(1));
+    const opcoes = await capturar("pasta", "#folderOptions .choices");
+    pasta();
+    await page.locator("#folderOptions .checkline").first().waitFor();
+    medir("pasta", opcoes, await capturar("pasta", "#folderOptions .choices", true));
+
+    // Um filtro vazio não deve voltar a desenhar uma página com trinta linhas.
+    const buscar = page.locator("#folderOptions input[type=search]");
+    const vazio = page.locator("#folderOptions:not([aria-busy]) .choices .empt");
+    await buscar.fill("Inexistente");
+    await vazio.waitFor();
+    const anterior = (await vazio.boundingBox()).height;
+    const retomar = segurar("/carteira");
+    await buscar.fill("Outro nome inexistente");
+    const reserva = page.locator("#folderOptions[data-esqueleto] .choices .empt");
+    await reserva.waitFor();
+    assert.equal(await page.locator("#folderOptions .es-escolha").count(), 0);
+    assert.ok(Math.abs((await reserva.boundingBox()).height - anterior) <= 2);
+    retomar();
+    await vazio.waitFor();
+    assert.match(await vazio.innerText(), /Nenhum processo encontrado/);
+}
+
+async function testarAgenda({ page, segurar, capturar, medir }) {
+    const agenda = segurar("/agenda");
+    await page.goto(origem + processos + "#prazos");
+    const espera = await capturar("agenda", ".agendaGrid");
+    agenda();
+    await page.locator(".calendarGrid .cellNum").first().waitFor();
+    medir("agenda", espera, await capturar("agenda", ".agendaGrid", true));
+}
+
+async function testarMovimentacoes({ page, segurar, capturar, medir }) {
+    const consulta = segurar("/atos");
+    const notas = segurar("/50/detalhes");
+    await page.goto(origem + processos + "#movimentacoes");
+    const espera = await capturar("movimentacoes", ".mailbox");
+    consulta();
+    await page.locator(".msgMain").first().waitFor();
+    const celular = page.viewportSize().width === 390;
+    if (celular) {
+        medir("movimentacoes", espera, await capturar("movimentacoes", ".mailbox", true));
+        await page.locator(".msgMain").first().click();
+    }
+    await page.locator(".eventExtras[aria-busy]").scrollIntoViewIfNeeded();
+    const inicio = await capturar("anotacoes", ".eventExtras");
+    assert.ok(await page.locator(".extract .es-barra").isVisible());
+    notas();
+    await page.locator(".eventExtras:not([aria-busy]) .readActions").waitFor();
+    medir("anotacoes", inicio, await capturar("anotacoes", ".eventExtras", true));
+    assert.match(await page.locator(".extract").innerText(), /Inteiro teor do ato sintético/);
+    if (!celular) medir("movimentacoes", espera, await capturar("movimentacoes", ".mailbox", true));
+}
+
+async function testarQuadro({ page, segurar, capturar, medir }) {
+    const quadro = segurar("/quadro");
+    const detalhes = segurar("/50/detalhes");
+    await page.goto(origem + processos + "#quadro/50");
+    const inicio = await capturar("quadro", ".board");
+    quadro();
+    await page.locator("#drawer[aria-busy]").waitFor();
+    const espera = await capturar("gaveta", "#drawer");
+    detalhes();
+    await page.locator("#drawer:not([aria-busy]) .eventItem").first().waitFor();
+    medir("gaveta", espera, await capturar("gaveta", "#drawer", true));
+    await page.locator("#drawer [aria-label='Fechar trilha']").click();
+    medir("quadro", inicio, await capturar("quadro", ".board", true));
+    const paineis = segurar("/quadro");
+    await page.locator(".tools.top .boardName").click();
+    const seletor = await capturar("seletor", ".boardPanels");
+    paineis();
+    await page.locator(".boardPanels:not([aria-busy]) button.boardChoice").first().waitFor();
+    medir("seletor", seletor, await capturar("seletor", ".boardPanels", true));
+}
+
+const testes = {
+    ficha: testarFicha, consultas: testarConsultas, historico: testarHistorico,
+    carteira: testarCarteira, agenda: testarAgenda, atos: testarMovimentacoes, quadro: testarQuadro,
+};
 try {
     for (const width of [1440, 390]) for (const tema of ["light", "dark"]) {
         for (const executar of Object.values(testes)) {

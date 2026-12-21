@@ -83,7 +83,7 @@ function readingPane(e, q) {
  <div class="associated">${courtMark(c)}<div class="grow"><button class="headlineBtn" onclick="showCase(${c.id})">${esc(c.caption)} ${i("outward")}</button><small>${esc(c.cnj)} · ${esc(c.court)}</small></div>${ib("copiar", "Copiar número", `copyText(cases[${c.id}].cnj)`)}</div></div>
  <section class="extract"><div class="eyebrow">${e.source === "DJEN" ? "Texto da publicação" : "Movimentação do tribunal"}</div><div data-body="${e.id}">${textOf(e)}</div>
  ${btn("Ver documento", `readDoc(${e.id})`, "textBtn", "doc")}</section>
- <div class="eventExtras stack gap12" role="status">Carregando anotações e prazos…</div>
+ <div class="eventExtras stack gap12">${eventExtras(e)}</div>
  <div class="caseContext stack gap12"><div class="between"><h3>Contexto do Processo</h3>${btn("Quadro", `showBoard(${c.id})`, "textBtn", "map")}</div>
  <div class="metaRow"><span>Unidade</span><b>${esc(c.unit)}</b></div><div class="metaRow"><span>Responsável</span><b>${esc(people[c.lawyer])}</b></div>
  ${e.source === "DJEN" && oabsOf(c).length ? `<div class="metaRow"><span>Inscrição</span><b>${esc(oabsOf(c).map(sourceName).join(" · "))}</b></div>` : ""}
@@ -93,18 +93,27 @@ function readingPane(e, q) {
 }
 function eventExtras(e, data) {
     const c = cases[e.ci];
-    const ids = new Set(data.notes.map((n) => n.id));
-    return ` <div class="flex readActions">${taskActions(c.id, e.id)}${btn("Anotar", `noteEditor(${c.id},${e.id})`, "secondary", "note")}${btn("Ver trilha", `showCase(${c.id},'trail',${e.id})`, "textBtn", "timeline")}</div>
+    const ids = new Set(data?.notes.map((n) => n.id));
+    return ` <div class="flex readActions"${data ? "" : " inert"}>${data ? taskActions(c.id, e.id) : esProcessos.caixa(148, "auto")}${btn("Anotar", `noteEditor(${c.id},${e.id})`, "secondary", "note")}${btn("Ver trilha", `showCase(${c.id},'trail',${e.id})`, "textBtn", "timeline")}</div>
  ${eventNotes(e.id).filter((n) => ids.has(n.id))
      .map((n) => noteBlock(n, true))
      .join("")}
-        ${pager("pageEventNotes", data.notePages)}`;
+        ${pager("pageEventNotes", data?.notePages)}`;
 }
-function inboxView() {
-    const q = readQueue();
+function atosPendentes() {
+    const { barra, caixa, repetir, linha } = esProcessos;
+    const n = pageState.get(null)?.ids.length ?? 100;
+    if (!n) return avisoPendente();
+    return repetir(n, j =>
+        linha(`<span class="es-texto">${barra(j % 2 ? "57%" : "75%")}${barra("90%")}${barra(92, 9)}</span>${caixa(28)}`, "pad"));
+}
+function inboxView(espera) {
+    const q = espera ? [] : readQueue();
     let e = q.find((e) => e.id === view.id) || q[0];
-    view.id = e?.id ?? null;
-    if (!e) view.reading = false;
+    if (!espera) {
+        view.id = e?.id ?? null;
+        if (!e) view.reading = false;
+    }
     return `<div class="mailbox ${view.reading ? "is-reading" : ""}"><section class="messages">
  <div class="messageHead stack gap12">${head("Movimentações", ib("keyboard", "Atalhos do teclado", "shortcutHelp()", "desktopOnly"))}
  <div class="flex nowrap">${quickFind("msgSearch", "Buscar nos atos", view.query, "view.query=this.value;view.id=null;view.pageEvents=1;filterSoon()")}${filtersBtn()}</div>${filterChips()}
@@ -115,8 +124,10 @@ function inboxView() {
  ]
      .map(([k, t]) => btn(t, `setQueue('${k}')`, (view.by || "all") === k ? "active" : ""))
      .join("")}</div></div>
- <div id="messageList" data-scroll="messages">${q.map(messageLink).join("") || empty("Nenhuma movimentação nesta seleção.", "clearInbox()", "Ver todas")}${eventControls()}</div></section>
- ${e ? readingPane(e, q) : `<div class="reader">${empty("Selecione uma movimentação para ler o documento.")}</div>`}</div>`;
+ <div id="messageList" data-scroll="messages">${espera ? atosPendentes() : q.map(messageLink).join("") || empty("Nenhuma movimentação nesta seleção.", "clearInbox()", "Ver todas")}${eventControls()}</div></section>
+ ${espera ? `<div class="reader pad stack"><div class="readerTop">${esProcessos.barra(94)}</div>
+ <div class="readingWidth stack roomy">${esProcessos.barra("50%", 22)}${esProcessos.linha(esProcessos.caixa(44) + esProcessos.barra("65%"))}
+ ${esProcessos.repetir(4, j => esProcessos.barra(j === 3 ? "43%" : "95%"))}</div></div>` : e ? readingPane(e, q) : `<div class="reader">${empty("Selecione uma movimentação para ler o documento.")}</div>`}</div>`;
 }
 function shortcutHelp() {
     pop(

@@ -504,9 +504,24 @@ function caseSide(c, tab) {
     );
     return `<div class="stack sideCase">${tab === "notes" ? "" : blockNotes}${tab === "dates" ? "" : blockNext}${tab === "meta" ? "" : summary}</div>`;
 }
-function detailView() {
+function detalhesPendentes(ci, tab) {
+    const { caixa, barra, repetir, linha } = esProcessos;
+    const titulos = { docs: "Documentos do Processo", notes: "Anotações", dates: "Prazos e agenda" };
+    const n = { notes: details.get(ci)?.notes?.length, dates: details.get(ci)?.tasks?.length,
+        meta: 6, trail: pageState.get(ci)?.ids.length, docs: pageState.get(ci)?.ids.length }[tab];
+    const item = j => linha((tab === "meta" ? "" : caixa(tab === "trail" ? 30 : 38))
+        + `<span class="es-texto">${barra(tab === "meta" ? "33%" : j % 2 ? "78%" : "91%")}${barra("63%", 9)}</span>`, "pad");
+    return `<div class="stack">${titulos[tab] ? head(titulos[tab]) : ""}${repetir(n || (["trail", "docs"].includes(tab) ? 100 : 20), item)}</div>`;
+}
+function detailView(espera) {
     const c = cases[view.id],
         tab = view.tab || "trail";
+    if (espera) return `<div class="stack detailWrap">
+        <section class="caseTop stack">${esProcessos.barra("52%", 22)}${esProcessos.barra(230)}${esProcessos.barra("70%")}</section>
+        ${detailTabs({ id: view.id }, tab)}
+        <div class="detailGrid"><div class="surface pad casePane">${detalhesPendentes(view.id, tab)}</div>
+        <div class="stack sideCase">${box(head("Anotações"), esProcessos.barra("82%"))}${box(head("Próximo compromisso"), esProcessos.barra("63%"))}</div></div>
+    </div>`;
     return `<div class="stack detailWrap"><div class="flex tight detailActions">${ib("open", "Ficha e Serviços do Processo", `location.assign(processUrl(${c.id}))`, "secondary")}${caseStar(c)}${ib("more", "Opções do Processo", `caseActions(${c.id})`, "secondary")}</div>
  <section class="caseTop between">
  <div class="stack gap8"><div class="flex"><h1>${esc(c.caption)}</h1>${statusChip(c)}</div>
