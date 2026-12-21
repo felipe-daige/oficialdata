@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 21/12/2026 | [DF](provedores/sefaz-df/smokes.md#21122026--publicação-do-pr-689-no-cjf) publicado no CJF em `ce8fa0e7-69e11f3e4d7a`. Manifesto, `ExecStop`, revisão e journal conferidos sem emissão.
+
 - [x] 21/12/2026 | [DF](provedores/sefaz-df/smokes.md#21122026--turnstile-no-cjf-sem-emissão) com erro `600010` sem token em 90 s. Sondagem sem emissão e diagnóstico do Turnstile testado offline.
 
 - [x] 21/12/2026 | [AL](provedores/sefaz-al/smokes.md) publicado no CJF em `4f468a61-5122bb4edb2c`. A prova única do [DF](provedores/sefaz-df/smokes.md) confirmou `DF_NADA_ENVIADO` e liberação da reserva, sem repetição.

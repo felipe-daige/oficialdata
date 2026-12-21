@@ -87,8 +87,9 @@ são da guarda e não atestam entrega pela origem. `pagina_interrompida` aparece
 o Puppeteer sinalizar queda da própria página. O journal mantém a causa original mesmo
 quando o atendente responde `DF_NADA_ENVIADO`.
 
-Na falha da espera por prontidão, o código em teste acrescenta ao journal o objeto
-`turnstile`. Desde a entrada ele observa a navegação de um iframe de
+Desde a [publicação de `ce8fa0e7-69e11f3e4d7a`](smokes.md#21122026--publicação-do-pr-689-no-cjf),
+o robô acrescenta o objeto `turnstile` ao journal quando falha a espera por prontidão.
+Desde a entrada ele observa a navegação de um iframe de
 `challenges.cloudflare.com` (`iframe_observado`) e guarda apenas o primeiro `codigo`
 de seis dígitos em erro identificado do widget no console ou em `pageerror`. Se o código
 não aparecer, o campo fica ausente. `espera_ms` mede a espera após a conferência do

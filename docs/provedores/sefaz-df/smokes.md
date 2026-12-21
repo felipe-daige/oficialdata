@@ -251,3 +251,18 @@ associa a família `600*` à detecção de automação. A sondagem não identifi
 nem sustenta aumentar a espera. A alteração proposta mantém 20 s e acrescenta
 [sinais internos da falha](certidao-debitos.md#diagnóstico-de-falhas). Os 24 testes do DF
 passaram também na imagem do CJF, sem rede externa ou navegador.
+
+## 21/12/2026 · Publicação do PR #689 no CJF
+
+Às 18h11min49s de São Paulo, a unidade `oficialdata-sefaz-df` passou de
+`58380bf6-e692b997f086` para `ce8fa0e7-69e11f3e4d7a`, gerada do merge `ce8fa0e7d`.
+Os 414 arquivos do manifesto
+`69e11f3e4d7ac4b9404cb6bae64d02958c8de15e78d55ecfa13177e3902d5ac6`
+conferiram antes e depois da troca. Os 38 testes offline do DF e da reserva estadual
+passaram na nova pasta do CJF.
+
+Porta 3020 sem requisições em andamento na troca. `ExecStop` conferido na nova pasta.
+O PID do atendente mudou de 1640266 para 1644576. GET `/estado` retornou HTTP 200
+com a revisão esperada e HTTP 401 sem credencial. O journal confirmou a parada e
+uma partida sem erros. Zero reinícios automáticos. Mantidos os 13 registros de pedidos
+e as 13 pastas de atos. Sem abrir Chrome, reiniciar o contêiner ou emitir. Custo zero.
