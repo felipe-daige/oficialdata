@@ -1037,6 +1037,14 @@ Route::middleware([
                 Route::get('/', 'index')->name('index');
                 Route::get('lista', 'lista')->name('lista');
                 Route::post('pessoas', 'cadastrarPessoa')->name('pessoas.store');
+                Route::prefix('alvos')->name('alvos.')->controller(\App\Http\Controllers\Dashboard\EstudioAlvoController::class)
+                    ->group(function () {
+                        Route::post('reconhecer', 'reconhecer')->middleware('throttle:60,1,estudio-reconhecer')->name('reconhecer');
+                        Route::post('/', 'cadastrar')->middleware('throttle:30,1,estudio-alvo')->name('store');
+                        Route::post('lote/conferir', 'conferir')->middleware('throttle:30,1,estudio-conferir')->name('lote.conferir');
+                        Route::post('lote', 'lote')->middleware('throttle:10,1,estudio-lote')->name('lote');
+                        Route::delete('{pessoa}', 'desfazer')->whereNumber('pessoa')->middleware('throttle:60,1,estudio-desfazer')->name('desfazer');
+                    });
                 Route::get('consultas', 'consultas')->name('consultas');
                 Route::post('consultas/historico', 'historicoConsultas')->name('consultas.historico');
                 Route::get('consultas/fichas', 'fichasConsulta')->name('consultas.fichas');

@@ -30,12 +30,12 @@ final class AcervoInvestigativo
         return $id;
     }
 
-    private function nomeInformado(string $doc, ?string $nome): ?string
+    public function nomeInformado(string $doc, ?string $nome): ?string
     {
         return trim((string) $nome) !== '' && $nome !== Documento::formatar($doc) && $nome !== $doc ? trim($nome) : null;
     }
 
-    private function origem(int $conta, int $id, string $tipo, string $ref, string $fonte, string $papel, ?int $caso, ?int $partida): array
+    public function origem(int $conta, int $id, string $tipo, string $ref, string $fonte, string $papel, ?int $caso, ?int $partida): array
     {
         return [
             'user_id' => $conta, 'pessoa_id' => $id, 'investigacao_id' => $caso,
