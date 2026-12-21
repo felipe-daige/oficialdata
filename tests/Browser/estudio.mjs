@@ -881,7 +881,10 @@ try {
         assert.equal(await p.locator(".qPerson.root .qInitials").textContent(), "MT");
         assert.equal(await p.locator('[data-person="info_28"] .qInitials').textContent(), "HT");
         assert.match(await p.innerText('[data-topic="empresas"]'), /Atlas Comércio[\s\S]*Presidente/);
-        if (width <= 820) {
+        if (width <= 760) {
+            assert.equal(await p.locator("#viewport").evaluate(el => getComputedStyle(el).touchAction), "auto");
+            assert.ok(await p.locator("#viewport").evaluate(el => el.scrollHeight > el.clientHeight));
+        } else if (width <= 820) {
             await p.waitForSelector(".root");
             const client = await p.context().newCDPSession(p);
             const touch = (type, xs) =>
@@ -895,7 +898,9 @@ try {
             await touch("touchStart", [80, 190]);
             await touch("touchMove", [45, 230]);
             await touch("touchEnd", []);
+            await p.waitForFunction(z => parseInt(document.querySelector("#scale").textContent) > z, zoom);
             assert.ok((await scale()) > zoom, "Zoom por pinça");
+            await p.click("#fit");
         }
         await p.click("#browseNodes");
         await avatar('[data-pick="pf_demo"]', "PF");

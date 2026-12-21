@@ -16,8 +16,15 @@ export function createBoard({
     const isCompany = (n) => identidadeEstudio.tipo(n.tipo_pessoa, n.documento) === "PJ";
     const isPerson = (n) => !n.tipo_informacao && !["bem", "processo"].includes(n.estado)
         && (n.id === active.rede.raiz || active.pessoas[n.id] || identidadeEstudio.tipo(n.tipo_pessoa, n.documento));
-    const valueOf = (n) => clean(n.tipo_informacao ? n.sub || n.rotulo : label(n));
+    function valueOf(n) {
+        // Sem documento, o grafo traz o nome no rótulo e o grau em sub.
+        if (n.tipo_informacao === "pessoa_relacionada") return clean(tituloEstudio(n.rotulo));
+        if (n.estado === "processo") return clean(n.sub || n.rotulo);
+        return clean(n.tipo_informacao ? n.sub || n.rotulo : label(n));
+    }
     const topicId = (key) => `${focusId}:${key}`;
+    // Mover um nó lateral não desloca o centro quando a pessoa é aberta.
+    const positionKey = id => id !== focusId && nodes.has(id) ? topicId("pessoa:" + id) : id;
     const hints = () => active.pistas.filter(p => p.pessoas.includes(focusId) && nodes.has(p.meio));
     const clueStatus = (p) => active.layout.marcas?.[p.meio];
     const visibleHints = () => hints().filter(p => filter === "pistas" || clueStatus(p) !== "descartado");
@@ -64,7 +71,8 @@ export function createBoard({
         }
         for (const item of records.values()) {
             item.evidence.sort((a, b) => dateKey(b) - dateKey(a));
-            const relation = item.evidence.find(familyEdge) || item.evidence[0];
+            const relation = item.evidence.find(e => familyEdge(e) && e.vinculo !== "parente_possivel" && !e.hipotese)
+                || item.evidence.find(familyEdge) || item.evidence[0];
             const key = subject(item.n, relation);
             if (!topics.has(key)) {
                 const [title, glyph] = definitions[key];
@@ -82,7 +90,7 @@ export function createBoard({
             if (edge.vinculo === "mae_informada") return "Mãe";
             if (edge.vinculo === "pai_informado") return "Pai";
         }
-        return clean(edge.rotulo);
+        return clean(tituloEstudio(edge.rotulo));
     }
     function initials(n) {
         if (n.raiz_provisoria || !isPerson(n)) return icon(kind(n));
@@ -113,16 +121,18 @@ export function createBoard({
         if (group.key === "enderecos") first = [n.logradouro, n.numero].filter(Boolean).join(", ") || first;
         if (group.key === "familia" || group.key === "empresas") {
             tags = chip(roleOf(group, item));
-            const share = n.bem?.medida || n.meta?.["Participação"] || details?.participacao || edge.participacao;
-            if (group.key === "empresas" && share != null) tags += chip(share, "blue");
+            const share = edge.participacao ?? n.meta?.["Participação"] ?? n.meta?.participacao ?? details?.participacao
+                ?? (n.bem?.medida?.includes("%") ? n.bem.medida : null);
+            if (group.key === "empresas" && share != null) tags += chip(String(share), "blue");
         } else if (group.key === "imoveis") {
             first = details?.cartorio || (details?.matricula && n.sub) || first;
             tags = chip(details?.matricula ? "Matrícula " + details.matricula : n.rotulo !== first ? n.rotulo : "");
             const city = group.items[1]?.n.bem?.municipio;
             if (city && group.items.slice(1).every(i => i.n.bem.municipio === city)) more = `Mais ${remaining}, em ${tituloEstudio(city)}`;
         }
+        if (group.key !== "familia" && edge.hipotese) tags += chip("Indício");
         if (group.common) tags += chip("Em Comum", group.off ? "" : "amber");
-        if (!tags) tags = chip("Mais Recente", "blue");
+        if (!tags) tags = edge.visto_em ? chip("Mais Recente", "blue") : chip("Sem Data");
         if (edge.visto_em) tags += `<span class="qChip date" title="Visto em ${esc(edge.visto_em)}" aria-label="Visto em ${esc(edge.visto_em)}">${icon("calendar")}${esc(edge.visto_em)}</span>`;
         return { first, tags, more };
     }
@@ -147,6 +157,7 @@ export function createBoard({
         focusId = id;
         filter = "tudo";
         $("#qOffersError").hidden = true;
+        $("#viewport").scrollTop = 0;
         offers = [];
         draw();
         loadOffers();
@@ -307,6 +318,7 @@ export function createBoard({
             $("#qOffersError").hidden = true;
             loadOffers();
         };
+        column.addEventListener("change", draw);
         drawer.fixar($(".board"));
         drawer.el.addEventListener("gaveta:fechada", closed);
         all("[data-filter]").forEach(
@@ -314,6 +326,7 @@ export function createBoard({
                 (b.onclick = () => {
                     if (filter === b.dataset.filter) return;
                     filter = b.dataset.filter;
+                    $("#viewport").scrollTop = 0;
                     if (drawer.el.querySelector(".qDetails")) drawer.fechar();
                     draw();
                 }),
@@ -401,11 +414,12 @@ export function createBoard({
             drag = null;
         }
         vp.onwheel = (e) => {
+            if (column.matches) return;
             e.preventDefault();
             scale(e.deltaY > 0 ? 0.9 : 1.1);
         };
         vp.onpointerdown = (e) => {
-            if (e.button !== 0) return;
+            if (column.matches || e.button !== 0) return;
             if (e.pointerType === "touch") {
                 touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
                 if (touches.size > 1) {
@@ -473,7 +487,7 @@ export function createBoard({
                 if (drag.moved) {
                     a.layout.posicoes = {
                         ...a.layout.posicoes,
-                        [drag.id]: coords[drag.id],
+                        [positionKey(drag.id)]: coords[drag.id],
                     };
                     persist();
                 }
@@ -487,7 +501,7 @@ export function createBoard({
             cancelDrag();
         };
         vp.onclick = e => {
-            if (e.detail === 0) activate(e.target.closest("button"));
+            if (column.matches || e.detail === 0) activate(e.target.closest("button"));
         };
         focusOn(!goal && nodes.has(a.open) ? a.open : a.rede.raiz);
         stopWatching = observarLotes(jobChanged);
@@ -496,6 +510,12 @@ export function createBoard({
         else if (a.open) personPanel();
     }
     const viewport = new ResizeObserver(() => fit());
+    const column = matchMedia("(max-width: 760px)");
+    function reveal(el) {
+        if (column.matches && el) requestAnimationFrame(() => {
+            if (el.isConnected) el.scrollIntoView({ block: "nearest" });
+        });
+    }
     function activate(button) {
         if (!button) return drawer.fechar();
         const { person, open, clue, family, offer } = button.dataset;
@@ -504,7 +524,10 @@ export function createBoard({
             if (drawer.el.open && !drawer.el.querySelector(".qDetails")) drawer.dispensar();
             return consultarPessoa({ pessoaId: active.pessoas[focusId], familia: family });
         }
-        if (clue) return button.dataset.multiple ? listClues() : cluePanel(clue);
+        if (clue) {
+            reveal(button.closest("#world .qHint"));
+            return button.dataset.multiple ? listClues() : cluePanel(clue);
+        }
         if (open) return topicPanel(open);
         if (person) openPerson(person);
     }
@@ -530,14 +553,12 @@ export function createBoard({
                 return neighbor ? `<button class="qRow" data-pick="${esc(neighbor.id)}">${nodeIcon(neighbor)}<span class="grow">${esc(valueOf(neighbor))}${sourceInfo(e)}</span>${icon("arrow")}</button>` : "";
             }).join("") });
     }
-    function addCard(id, html, left, top) {
+    function addCard(id, html) {
         const world = $("#world");
         world.insertAdjacentHTML("beforeend", html);
         const el = world.lastElementChild;
         el.dataset.id = id;
         cards.set(id, el);
-        coords[id] = active.layout.posicoes?.[id] || { x: left, y: top };
-        place(el);
     }
     function link(de, para, type = "", clue = null) {
         if (!cards.has(de) || !cards.has(para) || de === para) return;
@@ -572,29 +593,21 @@ export function createBoard({
         }
         const groups = Object.keys(definitions).map(k => topics.get(k))
             .filter(g => g && (filter === "tudo" || (filter === "pistas" && g.clue)));
-        const left = groups.filter(g => ["enderecos", "telefones", "emails", "processos"].includes(g.key));
-        const right = groups.filter(g => !left.includes(g));
-        const rows = Math.max(2, left.length, right.length);
-        const center = (rows - 1) * 166 / 2 + 78;
-        addCard(focusId, personHtml(nodeBy(focusId), true), 340, center - 56);
+        addCard(focusId, personHtml(nodeBy(focusId), true));
         for (const group of groups) {
-            const id = topicId(group.key), side = left.includes(group) ? left : right;
-            addCard(id, topicHtml(group), side === left ? 0 : 660, side.indexOf(group) * 166);
+            const id = topicId(group.key);
+            addCard(id, topicHtml(group));
             link(focusId, id);
         }
         // Quem só aparece em um vínculo continua acessível no assunto. Para trocar
         // de ficha, os nós com dados próprios ficam ao lado dos cartões abertos.
-        const people = active.rede.nos.filter(n => n.id !== focusId && isPerson(n) &&
-            (active.pessoas[n.id] || n.id === active.rede.raiz || !forItem.has(n.id) || edges(n.id).length > 1));
-        const vacant = Math.max(0, rows - left.length) * 2;
-        let count = 0;
-        for (const n of people) {
-            if (filter === "faltam" || (filter === "pistas" && !clues.some(p => p.pessoas.includes(n.id)))) continue;
-            // O espaço vazio da coluna de contatos comporta dois nós por linha.
-            const i = count++ - vacant;
-            const pos = i < 0 ? [10, left.length * 166 + (i + vacant) * 82] :
-                [70 + (i % 3) * 270, rows * 166 + Math.floor(i / 3) * 82];
-            addCard(n.id, personHtml(n, false), ...pos);
+        const people = [];
+        for (const n of active.rede.nos) {
+            if (n.id === focusId || !isPerson(n) || filter === "faltam") continue;
+            if (filter === "pistas" && !clues.some(p => p.pessoas.includes(n.id))) continue;
+            if (!active.pessoas[n.id] && n.id !== active.rede.raiz && forItem.has(n.id) && edges(n.id).length <= 1) continue;
+            people.push(n.id);
+            addCard(n.id, personHtml(n, false));
             const neighbor = edges(n.id).map(e => other(e, n.id)).find(v => forItem.has(v?.id));
             link(forItem.has(n.id) ? focusId :
                 neighbor ? topicId(forItem.get(neighbor.id).key) : focusId, n.id);
@@ -604,7 +617,8 @@ export function createBoard({
             const group = forItem.get(p.meio);
             if (!group) continue;
             const partner = p.pessoas.find(id => id !== focusId && forItem.has(id));
-            const target = partner ? topicId(forItem.get(partner).key) : focusId;
+            const target = partner ? topicId(forItem.get(partner).key) :
+                p.pessoas.find(id => id !== focusId && cards.has(id)) || focusId;
             const key = [group.key, target, clueStatus(p)].join("/");
             if (!labels.has(key)) labels.set(key, { from: topicId(group.key), target, list: [] });
             labels.get(key).list.push(p);
@@ -617,27 +631,67 @@ export function createBoard({
                 status === "descartado" ? "Descartado" : `${list.length} ${list.length === 1 ? "Pista" : "Pistas"}: ${hintType(p)} em Comum`;
             const html = `<button class="qHint ${status}" data-clue="${esc(p.meio)}" ${list.length > 1 ? "data-multiple=true" : ""}>${icon("link")}${esc(title)}</button>`;
             world.insertAdjacentHTML("beforeend", html);
-            link(from, target, "pista " + status, { el: world.lastElementChild, index: index++ });
+            const el = world.lastElementChild;
+            link(from, target, "pista " + status, { el, index: index++ });
+            if (column.matches) {
+                cards.get(from).after(el);
+                if (target !== focusId && cards.has(target)) el.after(cards.get(target));
+            }
         }
         const families = familyCards();
         const missing = families.filter(o => !o.done);
         $("#qMissingCount").textContent = missing.length;
-        const bottom = rows * 166 + 17 + Math.ceil(Math.max(0, count - vacant) / 3) * 82;
         const visible = filter === "pistas" ? [] : filter === "faltam" ? missing : families;
-        visible.forEach((o, i) => {
+        for (const o of visible) {
             const id = topicId(o.chave);
-            addCard(id, offerCard(o), (4 - visible.length) * 117.5 + i * 235, bottom);
+            addCard(id, offerCard(o));
             link(focusId, id, o.busy ? "offer busy" : o.done ? "offer done" : "offer");
-        });
+        }
         if (focused) selectCard(focused);
+        if (column.matches && drawer.el.open && !drawer.el.querySelector(".qDetails")) reveal($("#world .qOffer.busy"));
         for (const b of all(".qFilters button")) b.setAttribute("aria-pressed", b.dataset.filter === filter);
         $("#qHintCount").textContent = hints().length;
-        readSizes();
+        if (column.matches) return;
+        arrange(groups, people, visible);
         lines();
         fit();
     }
-    function readSizes() {
+    function arrange(groups, people, visible) {
+        // Medir juntos antes de posicionar. Um cargo comprido, uma matrícula
+        // ou uma segunda linha de selos aumentam a altura da linha inteira.
         for (const [id, el] of cards) sizes.set(id, { w: el.offsetWidth, h: el.offsetHeight });
+        const position = (id, x, y) => {
+            coords[id] = active.layout.posicoes?.[positionKey(id)] || { x, y };
+            place(cards.get(id));
+        };
+        const left = [], right = [];
+        for (const { key } of groups) {
+            const side = ["enderecos", "telefones", "emails", "processos"].includes(key) ? left : right;
+            side.push(topicId(key));
+        }
+        const rows = Math.max(2, left.length, right.length);
+        let bottom = 0, free = 0;
+        for (let i = 0; i < rows; i++) {
+            if (left[i]) position(left[i], 0, bottom);
+            if (right[i]) position(right[i], 660, bottom);
+            bottom += Math.max(156, sizes.get(left[i])?.h || 0, sizes.get(right[i])?.h || 0) + 10;
+            if (left[i]) free = bottom;
+        }
+        position(focusId, 340, Math.round((bottom - 10 - sizes.get(focusId).h) / 2));
+
+        // Aproveitar a coluna livre antes de abrir linhas para outras pessoas.
+        let i = 0;
+        while (i < people.length && free + sizes.get(people[i]).h <= bottom) {
+            position(people[i], 10, free);
+            free += sizes.get(people[i]).h + 10;
+            i++;
+        }
+        for (; i < people.length; i += 3) {
+            const row = people.slice(i, i + 3);
+            row.forEach((id, j) => position(id, 70 + j * 270, bottom));
+            bottom += Math.max(...row.map(id => sizes.get(id).h)) + 10;
+        }
+        visible.forEach((o, j) => position(topicId(o.chave), (4 - visible.length) * 117.5 + j * 235, bottom + 17));
     }
     function place(el) {
         const p = coords[el.dataset.id];
@@ -709,7 +763,7 @@ export function createBoard({
     }
     function fit() {
         const vp = $("#viewport");
-        if (!active || !vp || !sizes.size) return;
+        if (!active || !vp || !sizes.size || column.matches) return;
         const ids = [...sizes.keys()];
         const left = Math.min(...ids.map(id => coords[id].x));
         const top = Math.min(...ids.map(id => coords[id].y), ...all(".qHint").map(el => parseFloat(el.style.top) - 18));
@@ -779,6 +833,7 @@ export function createBoard({
             titulo: clean(title), apoio: clean(subtitle), selo: stamp, corpo: sheet,
             pe: footer && foot, voltar: back, origem: cards.get(card)?.querySelector("button") || cards.get(card),
         });
+        reveal(cards.get(card));
         return sheet;
     }
     function profileLink(id = focusId) {
@@ -864,7 +919,7 @@ export function createBoard({
         const role = roleOf(group, item);
         const labels = { enderecos: "Endereço", telefones: "Telefone", emails: "E-mail", processos: "Processo",
             empresas: "Empresa", imoveis: "Imóvel", bens: "Bem" };
-        const type = labels[group.key] || role || "Registro";
+        const type = n.estado === "processo" && n.sub ? "Número CNJ" : labels[group.key] || role || "Registro";
         const description = [];
         if (group.key !== "familia" && role && normalizeText(type) !== normalizeText(role)) description.push(role);
         if (isPerson(n)) description.push(documentOf(n));
@@ -875,9 +930,11 @@ export function createBoard({
         return `<article class="qRecord" data-item="${esc(n.id)}">
             <div class="qLabel"><span>${esc(tituloEstudio(type))}</span>${i === 0 && item.edge.visto_em ? chip("Mais Recente", "blue") : ""}</div>
             <strong>${esc(valueOf(n))}</strong>
+            ${n.estado === "processo" && n.sub && n.rotulo ? field("Classe", n.rotulo) : ""}
             ${description.filter(Boolean).map(text => `<small>${esc(clean(text))}</small>`).join("")}
             ${extras.map(([k, v]) => field(src(k), v)).join("")}
-            ${evidence.map(e => sourceInfo(e) + [e.desde && "Desde " + e.desde, e.ate && "Até " + e.ate, e.explicacao]
+            ${evidence.map(e => sourceInfo(e) + [e.desde && "Desde " + e.desde, e.ate && "Até " + e.ate,
+                e.confianca_rotulo || (e.hipotese && "Indício"), e.explicacao]
                 .filter(Boolean).map(text => `<small>${esc(clean(text))}</small>`).join("")).join("")}
             ${isPerson(n) ? `<button class="link" data-person="${esc(n.id)}">Ver no Quadro ${icon("arrow")}</button>` : ""}
             ${process ? `<a class="link" href="/app/processos/studio#trilha/${n.id.split("_")[1]}">Abrir Processo ${icon("arrow")}</a>` : ""}
@@ -1183,6 +1240,7 @@ export function createBoard({
         refreshId++;
         offers = [];
         jobs.clear();
+        column.removeEventListener("change", draw);
         viewport.disconnect();
         active = null;
         coords = {};
@@ -1195,7 +1253,7 @@ export function createBoard({
     return {
         leave,
         show(payload, goal) {
-            active = payload;
+            active = { ...payload, layout: { ...payload.layout } };
             indexNetwork(active);
             board(goal);
         },

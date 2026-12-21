@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 21/12/2026 | Até 760 px o quadro vira uma coluna rolável. As pistas ficam junto aos contatos e as opções de consulta vêm no fim. A folha com alça ocupa metade da tela e mantém o quadro interativo. Acima de 760 px voltam a disposição salva e o zoom do quadro.
+
 - [x] 21/12/2026 | **Falta Consultar** combina o histórico da ficha e o catálogo autorizado de Processos, Dívidas e Protestos, Certidões e Crédito e Renda. O atalho seleciona a opção de menor valor estimado para um alvo. A etapa Escolher mantém a cotação e a confirmação de sempre.
 
 - [x] 21/12/2026 | No quadro, a gaveta reserva espaço ao lado dos cartões. A pessoa abre os assuntos, o catálogo e os comprovantes. Cada item mostra suas fontes e ações. O Caderno mantém notas, histórico e vínculos manuais. Confirmar ou descartar uma pista grava `layout.marcas` pela chave do contato compartilhado. As marcas de item continuam separadas pela chave da evidência.
@@ -218,7 +220,12 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 
 ### Gaveta de Consultas
 
-`EstudioGaveta` serve o catálogo e o pedido. No modo flutuante o título recebe foco, Esc fecha e o foco volta ao gatilho. Até 760 px a folha tem alça e pé fixo. O modo preso reserva uma coluna sem bloquear o conteúdo ao lado. O painel do quadro mantém a lista de fontes da aba **Consultas**. Cada seleção abre a gaveta com a pessoa do nó. **Histórico** e **Origens** abrem o resultado do lote na mesma gaveta.
+`EstudioGaveta` serve o catálogo e o pedido. No modo flutuante o título recebe foco, Esc fecha e o foco volta ao gatilho. Até 760 px a folha tem alça e pé fixo. O modo preso reserva uma coluna sem bloquear o conteúdo ao lado. No quadro do caso, a pessoa abre **Já no Quadro** e **Falta Consultar**. O detalhe do assunto mostra a fonte e a data de cada registro. **Catálogo Completo** e **Fontes e Comprovantes** ficam na gaveta da pessoa. A seleção usa a ficha em foco e abre **Escolher** na mesma gaveta.
+
+- **Quadro do caso** agrupa os nós ligados à pessoa por assunto e mantém todas as evidências de cada nó. A família depende de um vínculo do grafo. Uma hipótese ou o vínculo no sentido inverso não autoriza afirmar maternidade ou paternidade. O CNJ, a classe, os dados do processo e o acesso à trilha ficam no detalhe de Processos.
+- **Pistas** mostram o contato compartilhado e a procedência de cada lado. A marca em `layout.marcas[meio]` admite `confirmado` e `descartado`. Desfazer remove a chave. Uma pista descartada aparece em cinza só no filtro Pistas. O registro de um item usa o ID da evidência, independente da pista.
+- **Posições** em `layout.posicoes` usam o ID do nó central, `<pessoa>:<assunto>` nos cartões e `<pessoa>:pessoa:<outra>` nas pessoas laterais. Em coluna, o navegador controla rolagem e pinça sem regravar as coordenadas.
+- **Falta Consultar** lê `catalogo/{id}?familias=1` e o histórico da ficha. O menor preço estimado considera as fontes disponíveis para a pessoa. A pílula informa o início e o fim do lote ao quadro sem abrir outra leitura de status. Ao terminar, o quadro atualiza a rede e preserva a posição, as notas e as marcas locais.
 
 - **Pessoa escolhida** entra por `consultarPessoa` em `estudio-familias.js`. Sem fonte, a gaveta oferece os seis objetivos do Início. Uma fonte abre a família que a contém ou uma seleção avulsa com nome, esfera, requisitos e valor do catálogo. Fontes pedidas ficam visíveis e marcadas mesmo na reconsulta. Fontes em andamento, indisponíveis e em manutenção ficam desmarcadas e desabilitadas. A região escolhida nas CND tem prioridade sobre o cadastro. O pedido usa a cotação comum e depende da confirmação com o motivo.
 - **Na ficha**, os atalhos de cadastro, óbito, Quod, parentes e complemento mostram as fontes da ação em uma seleção avulsa. As origens do nome têm uma janela própria para leitura. Fechar a gaveta após o resultado atualiza seções, índice e contadores, preservando aba, busca, rolagem e rascunho. Fechar durante a execução deixa a pílula de acompanhamento.
@@ -321,6 +328,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 21/12/2026 | Chromium em 320, 390, 820 e 1440 px nos dois temas. O teste do quadro cobre a transição entre 760 e 761 px, pinça nativa, fechamento pela alça, troca de pessoa, filiação sem CPF e a trilha de um processo.
 
 - 21/12/2026 | Quadro com lote fictício em segundo plano. A pílula e o cartão recebem o mesmo estado, com uma atualização do caso no fim. Movimento reduzido desativa o pulso, o traçado animado e a barra.
 

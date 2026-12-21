@@ -395,8 +395,8 @@
 .qRow strong span { color: var(--sub); margin-left: 4px; }
 .qRow small { margin-top: 2px; }
 .qRows .qRow .grow > small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.qLinks { display: flex; flex-wrap: wrap; margin-top: 10px; }
-.qLinks button { padding-inline: 5px; gap: 5px; color: var(--blue); }
+.qLinks { display: flex; flex-wrap: wrap; margin-top: 4px; }
+.qLinks button { padding: 6px 5px; gap: 5px; color: var(--blue); }
 .qFoot { display: flex; gap: 10px; }
 .qFoot > * { min-height: 44px; flex: 1; padding-inline: 6px; text-align: center; }
 .qFoot .primary { flex: 1.25; }
@@ -520,3 +520,128 @@
     50% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--blue) 6%, transparent); }
 }
 @keyframes qLoad { from { translate: -100% 0; } to { translate: 260% 0; } }
+
+/* Na coluna o navegador cuida da rolagem e da pinça. As posições no plano
+   ficam guardadas para quando a tela voltar ao modo de quadro. */
+@media (max-width: 760px) {
+    .board .space { display: flex; flex-direction: column; min-height: 0; }
+    .board .qBar {
+        position: relative;
+        inset: auto;
+        flex: none;
+        padding: 8px 12px;
+        gap: 8px;
+        justify-content: space-between;
+    }
+    .board .qZoom, .board .qLegend, #world > svg { display: none; }
+    .qBar .qFilters { flex: 1; }
+    .qBar .qFilters button { padding: 0 5px; flex: auto; min-height: 38px; }
+    .qBar #browseNodes { width: 44px; height: 44px; }
+    #viewport {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        inset: auto;
+        touch-action: auto;
+        overflow: auto;
+        overscroll-behavior: contain;
+        cursor: auto;
+        scroll-padding-block: 8px;
+    }
+    #world {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding: 5px 12px max(24px, env(safe-area-inset-bottom));
+    }
+    #world, #world [data-id] { transform: none !important; }
+    #world [data-id], #world .qHint {
+        position: relative;
+        inset: auto !important;
+        width: 100%;
+        translate: none;
+        user-select: auto;
+        flex: none;
+    }
+    #world .qPerson.root { min-height: 98px; padding: 15px 16px; }
+    #world .qPerson.root strong { font-size: 18px; -webkit-line-clamp: unset; }
+    .qTopic { min-height: 0; }
+    .qTitle { font-size: 16px; height: 46px; }
+    .qPreview { padding: 10px 12px; }
+    .qPreview strong { white-space: normal; overflow-wrap: anywhere; font-size: 16px; }
+    .qTopic .qMore { min-height: 42px; }
+    .qChip.date::before { content: "Visto em"; }
+    .qChip.date svg { order: -1; }
+    #world .qHint {
+        justify-content: flex-start;
+        gap: 9px;
+        min-height: 52px;
+        white-space: normal;
+        padding: 10px 14px;
+        border-radius: 14px;
+        font-size: 15px;
+    }
+    #world .qHint::after {
+        content: "";
+        width: 7px;
+        height: 7px;
+        margin-left: auto;
+        border: solid currentColor;
+        border-width: 2px 2px 0 0;
+        rotate: 45deg;
+    }
+    #world .qOffer {
+        display: grid;
+        grid-template-columns: 46px minmax(0, 1fr);
+        gap: 4px 12px;
+        min-height: 0;
+        padding: 14px;
+        align-items: center;
+    }
+    #world .qOffer .qArt { grid-area: 1 / 1 / 3 / 2; margin: 0; }
+    #world .qOffer > :not(.qArt) { grid-column: 2; justify-self: start; }
+    #world .qOffer strong { font-size: 16px; }
+    #world .qOffer small { white-space: normal; }
+    #world .qOffer .qPrice { margin-top: 5px; min-height: 34px; }
+    .board.comGaveta {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) 50dvh;
+        overflow: hidden;
+    }
+    .board.comGaveta > dialog.gaveta[data-modo="preso"] {
+        grid-area: 2 / 1;
+        height: 100%;
+        width: 100%;
+        margin: 0;
+        border-radius: 22px 22px 0 0;
+        box-shadow: 0 -10px 28px -12px #08122045;
+    }
+    .board .gaveta .gt { padding: 2px 8px 10px 14px; gap: 8px; }
+    .board .gaveta .gt .selo { width: 40px; height: 40px; }
+    .board .gaveta .gt .kick { font-size: 14px; }
+    .board .gaveta .etapas { margin: 0; padding-block: 0 8px; }
+    .board .gaveta .corpo { scroll-padding-block: 6px; }
+    .board .gaveta .pe { padding: 9px 12px max(12px, env(safe-area-inset-bottom)); gap: 6px; max-height: 36%; overflow: auto; }
+    .board .qDetails#sheet { padding: 4px 12px 14px; }
+    .qFoot button, .qFoot a { min-height: 44px; font-size: 15px; }
+    .qFoot { gap: 7px; }
+    .qDetails .qRow { padding-inline: 10px; gap: 8px; }
+    .qDetails #tags { gap: 4px; }
+    .qDetails #tags .badge, .qDetails #tags #hits { padding-inline: 6px; }
+    .qLinks { flex-direction: column; }
+    .qLinks button { justify-content: flex-start; min-height: 44px; }
+    .qShared { padding: 8px 10px; }
+    .qRecordHead { flex-wrap: wrap; }
+}
+@media (max-width: 360px) {
+    .board .qBar { gap: 5px; padding-inline: 7px; }
+    .qBar .qFilters button { gap: 4px; padding-inline: 3px; letter-spacing: -.025em; }
+    .qDetails .qRow { gap: 6px; padding-inline: 8px; }
+    .qRow .qPrice { padding-inline: 6px; }
+    .qDetails .qOffers .qArt { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .board, .board * { animation: none !important; transition: none !important; scroll-behavior: auto; }
+}

@@ -448,7 +448,11 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
       else consultar(lote);
     }
   });
-  window.addEventListener("hashchange", () => gaveta.fechar());
+  // O quadro desmonta sua coluna ao sair. Com a rede em memória, a nova
+  // gaveta de objetivo já pode estar aberta durante o mesmo hashchange.
+  window.addEventListener("hashchange", () => {
+    if (gaveta.el.dataset.modo !== "preso") gaveta.fechar();
+  });
   try {
     for (const chave of Object.keys(sessionStorage).filter(k => k.startsWith(prefixo))) {
       try {

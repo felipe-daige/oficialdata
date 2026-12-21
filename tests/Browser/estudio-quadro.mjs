@@ -48,7 +48,10 @@ function quadro() {
 
 async function cenario(browser, width, tema) {
     const height = width === 390 ? 844 : 900;
-    const page = await browser.newPage({ viewport: { width, height }, hasTouch: width === 390 });
+    const page = await browser.newPage({ viewport: { width, height }, hasTouch: width === 390, isMobile: width === 390 });
+    await page.addInitScript(() => {
+        Object.defineProperty(navigator, "clipboard", { value: { writeText: async text => { window.copiado = text; } } });
+    });
     page.setDefaultTimeout(7000);
     const caso = quadro(), erros = [], gravacoes = [], pedidos = [], historico = [];
     const lote = dados.lotes.semProtestos;
@@ -121,7 +124,22 @@ async function cenario(browser, width, tema) {
         await page.locator(".qOffer.missing").first().waitFor();
         assert.equal(await page.locator(".qOffer.missing").count(), 4);
         assert.equal(await page.textContent("#qMissingCount"), "4");
+        if (width <= 760) {
+            const column = await page.locator("#world > :not(svg)").evaluateAll(els => els.map(el => ({
+                key: el.dataset.topic || el.dataset.person || el.dataset.clue || el.dataset.offer,
+                x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, bottom: el.offsetTop + el.offsetHeight,
+            })));
+            assert.deepEqual(column.slice(0, 5).map(row => row.key), ["alvo", "enderecos", "telefones", "tel7", "familia"]);
+            assert.deepEqual(column.slice(-4).map(row => row.key), ["processos", "dividas", "certidoes", "credito"]);
+            assert.ok(column.every((row, i) => row.w === column[0].w && row.x === column[0].x && (!i || row.y >= column[i - 1].bottom)));
+        }
         await shot("quadro");
+        if (width === 390 && prints) {
+            const extra = await page.locator("#viewport").evaluate(el => el.scrollHeight - el.clientHeight);
+            await page.setViewportSize({ width, height: height + extra });
+            await shot("coluna");
+            await page.setViewportSize({ width, height });
+        }
         assert.equal(await end.count(), 1);
         assert.equal(await end.locator(".qCount").textContent(), "17");
         assert.match(await end.innerText(), /Rua das Flores, 17/);
@@ -166,6 +184,13 @@ async function cenario(browser, width, tema) {
         assert.equal(await drawer.getAttribute("data-modo"), "preso");
         assert.equal(await drawer.evaluate(el => el.matches(":modal")), false);
         if (width > 760) assert.ok(await space() < initial);
+        else {
+            const rect = await drawer.evaluate(el => ({ width: el.offsetWidth, height: el.offsetHeight }));
+            assert.equal(rect.width, width);
+            assert.equal(rect.height, height / 2);
+            assert.equal(await drawer.locator(".alca").isVisible(), true);
+            assert.equal(await space(), initial);
+        }
         assert.equal(await drawer.locator(".qRows [data-open]").count(), 5);
         assert.equal(await drawer.locator(".selo").textContent(), "MT");
         assert.equal(await drawer.locator("[data-offer]").count(), 4);
@@ -180,6 +205,8 @@ async function cenario(browser, width, tema) {
         assert.match(await first.innerText(), /Quod[\s\S]*Visto em 19\/12\/2026/);
         assert.match(await drawer.locator(".qRecord").last().innerText(), /Rua das Flores, 1,/);
         await shot("assunto");
+        await first.locator("[data-copy]").click();
+        assert.equal(await page.evaluate(() => window.copiado), "Rua das Flores, 17, Campinas/SP");
         await first.locator("[data-register]").click();
         const recordSaved = salvo();
         await first.locator('[data-mark="confirmado"]').click();
@@ -209,10 +236,22 @@ async function cenario(browser, width, tema) {
         assert.deepEqual(gravacoes.at(-1).layout.marcas, { e_end17: "confirmado" });
         await close();
         await page.click('[data-filter="tudo"]');
+        if (width > 760) {
+            const rect = await page.locator('[data-person="mae"]').boundingBox();
+            const saved = salvo();
+            await page.mouse.move(rect.x + 30, rect.y + 30);
+            await page.mouse.down();
+            await page.mouse.move(rect.x + 90, rect.y + 51, { steps: 4 });
+            await page.mouse.up();
+            await saved;
+            assert.ok(gravacoes.at(-1).layout.posicoes["alvo:pessoa:mae"].x > 10);
+            assert.equal(gravacoes.at(-1).layout.posicoes.mae, undefined);
+        }
         await page.click('[data-person="mae"]');
         assert.equal(await drawer.locator("h2").textContent(), mae.nome);
         assert.equal(await drawer.locator(".profileLink").getAttribute("href"), "#perfil/" + mae.id);
         assert.equal(await page.locator(".root").count(), 1);
+        if (width > 760) assert.match(await page.locator(".root").evaluate(el => el.style.transform), /^translate\(340px,/);
         assert.equal(await page.locator('[data-topic="enderecos"]').count(), 0);
         assert.doesNotMatch(await page.innerText('[data-topic="familia"]'), /Mãe/);
         await close();
@@ -262,6 +301,10 @@ async function cenario(browser, width, tema) {
         assert.equal(await running.evaluate(el => getComputedStyle(el).animationName), "qPulse");
         if (width > 760) assert.equal(await page.locator("path.offer.busy").evaluate(el => getComputedStyle(el).animationName), "qFlow");
         await shot("consultando");
+        assert.ok(await running.evaluate(el => {
+            const vp = document.querySelector("#viewport").getBoundingClientRect(), box = el.getBoundingClientRect();
+            return box.top >= vp.top && box.bottom <= vp.bottom + 1;
+        }));
         await page.emulateMedia({ reducedMotion: "reduce" });
         await page.waitForFunction(() => document.querySelector(".board").getAnimations({ subtree: true }).length === 0);
         await close();
@@ -291,6 +334,66 @@ async function cenario(browser, width, tema) {
         await end.waitFor();
         assert.equal(await page.locator('[data-topic="familia"]').count(), 0);
         assert.equal(await page.locator(".qHint").count(), 1);
+        // Sem CPF, o nome está em rotulo e o grau vem da aresta.
+        caso.rede.nos.push({ id: "pai", rotulo: "JOÃO TELES", sub: "Pai", estado: "informacao", tipo_informacao: "pessoa_relacionada" });
+        caso.rede.arestas.push({ id: "sem_doc", de: "alvo", para: "pai", vinculo: "pai_informado", rotulo: "Pai", fonte: "investigativa_cpf" });
+        const cnj = "0000001-23.2026.8.26.0001";
+        caso.rede.nos.push({ id: "processo_42", rotulo: "Execução", sub: cnj, estado: "processo",
+            meta: { Assunto: "Contrato", Tribunal: "TJSP", "Valor da causa": "R$ 100,00" } });
+        caso.rede.arestas.push({ id: "parte", de: "alvo", para: "processo_42", vinculo: "parte",
+            rotulo: "Autora", origem: "Processos", hipotese: true });
+        Object.assign(caso.rede.arestas.find(e => e.para === "atlas"), {
+            rotulo: "Diretora Administrativa e Financeira", visto_em: "18/12/2026",
+        });
+        await page.reload();
+        await page.locator(".qOffer.done").waitFor();
+        assert.match(await page.innerText('[data-topic="familia"]'), /João Teles[\s\S]*Pai/);
+        const empresa = await page.locator('[data-topic="empresas"]').boundingBox();
+        const imovel = await page.locator('[data-topic="imoveis"]').boundingBox();
+        assert.ok(empresa.y + empresa.height < imovel.y);
+        assert.equal(await page.locator('[data-topic="processos"]').count(), 1);
+        assert.equal(await page.locator('[data-offer="processos"]').count(), 0);
+        await page.click('[data-topic="processos"] .qOpen');
+        const processo = drawer.locator(".qRecord");
+        assert.equal(await processo.locator("[data-copy]").getAttribute("data-copy"), cnj);
+        const texto = await processo.innerText();
+        for (const parte of [cnj, "Execução", "Autora", "Contrato", "TJSP", "R$ 100,00", "Indício"]) assert.ok(texto.includes(parte), parte);
+        assert.equal(await processo.locator("a").getAttribute("href"), "/app/processos/studio#trilha/42");
+        await close();
+        await page.click('[data-topic="familia"] .qOpen');
+        assert.match(await drawer.locator(".qRecord").innerText(), /Pai[\s\S]*João Teles/);
+        assert.equal(await page.locator('[data-person="pai"]').count(), 0);
+        if (width === 390) {
+            const handle = await drawer.locator(".alca").boundingBox();
+            await page.mouse.move(180, handle.y + handle.height / 2);
+            await page.mouse.down();
+            await page.mouse.move(180, handle.y + 130, { steps: 6 });
+            await page.mouse.up();
+            await drawer.waitFor({ state: "detached" });
+
+            const client = await page.context().newCDPSession(page);
+            const touch = (type, d) => client.send("Input.dispatchTouchEvent", {
+                type, touchPoints: d ? [195 - d, 195 + d].map((x, id) => ({ x, y: 320, id })) : [],
+            });
+            await touch("touchStart", 55);
+            for (let d = 66; d <= 165; d += 11) {
+                await touch("touchMove", d);
+                await page.evaluate(() => new Promise(requestAnimationFrame));
+            }
+            await touch("touchEnd");
+            await page.waitForFunction(() => visualViewport.scale > 1);
+            await client.send("Emulation.setPageScaleFactor", { pageScaleFactor: 1 });
+            await client.detach();
+
+            await page.setViewportSize({ width: 760, height });
+            assert.equal(await page.locator("#world").evaluate(el => getComputedStyle(el).transform), "none");
+            await page.setViewportSize({ width: 761, height });
+            await page.waitForFunction(() => document.querySelector("#world > svg path") &&
+                getComputedStyle(document.querySelector("#world")).transform.startsWith("matrix"));
+            await page.setViewportSize({ width, height });
+            await page.waitForFunction(() => !document.querySelector("#world > svg path"));
+            assert.equal(await page.locator(".qHint").evaluate(el => el.previousElementSibling.dataset.topic), "telefones");
+        }
         assert.deepEqual(erros, []);
         console.log(`Quadro ${width} ${tema} OK`);
     } catch (error) {
@@ -303,7 +406,7 @@ async function cenario(browser, width, tema) {
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 try {
-    for (const width of [1440])
+    for (const width of [390, 1440])
         for (const tema of ["claro", "escuro"]) await cenario(browser, width, tema);
 } finally {
     await browser.close();
