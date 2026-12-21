@@ -1,10 +1,11 @@
-import { chromium } from '../../video-demo/node_modules/playwright/index.mjs';
-import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { evidencias, phpTeste, publico } from './support/caminhos.mjs';
+import { chromium } from '../Browser/Admin/playwright.mjs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 // Tela e SPA reais; transporte sintético. Escritas só na transação revertida do banco de testes.
-const fixture = JSON.parse(execFileSync('docker',['exec','-i','oficialdata-app-test-1','php'],{input:readFileSync(new URL('./fixtures/rede-oficial.php',import.meta.url)),maxBuffer:8*1024*1024}));
-const dest='/var/www/html/oficialdata/storage/app/evidencias-frontend/rede-oficial-respostas-20261014';mkdirSync(dest,{recursive:true});
+const fixture = JSON.parse(execFileSync('docker',['exec','-i',...phpTeste],{input:readFileSync(new URL('./fixtures/rede-oficial.php',import.meta.url)),maxBuffer:8*1024*1024}));
+const dest=evidencias('rede-oficial-respostas-20261014');
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 const results=[];
 const widths=process.env.REDE_VIEWPORTS?process.env.REDE_VIEWPORTS.split(',').map(Number):[1440,520,390,320];
@@ -26,7 +27,7 @@ for (const width of widths) for (const theme of ['light','dark']) {
   const req=route.request(),url=new URL(req.url());
   if(req.method()==='POST'){posts.push(url.pathname);return route.fulfill({status:403,body:'{}'});}
   if(/^\/(build|css|js|images|binary_files)\//.test(url.pathname)){
-   try{return route.fulfill({body:readFileSync('/var/www/html/oficialdata/public'+url.pathname),contentType:url.pathname.endsWith('.js')?'application/javascript':url.pathname.endsWith('.css')?'text/css':url.pathname.endsWith('.woff2')?'font/woff2':url.pathname.endsWith('.svg')?'image/svg+xml':url.pathname.endsWith('.png')?'image/png':'application/octet-stream'});}catch{return route.fulfill({status:404,body:''});}
+   try{return route.fulfill({body:publico(url.pathname),contentType:url.pathname.endsWith('.js')?'application/javascript':url.pathname.endsWith('.css')?'text/css':url.pathname.endsWith('.woff2')?'font/woff2':url.pathname.endsWith('.svg')?'image/svg+xml':url.pathname.endsWith('.png')?'image/png':'application/octet-stream'});}catch{return route.fulfill({status:404,body:''});}
   }
   if(url.pathname.endsWith('/status')&&url.searchParams.has('resposta_id')){
    responseCalls++;

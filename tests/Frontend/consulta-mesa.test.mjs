@@ -1,14 +1,15 @@
-import {chromium} from '../../video-demo/node_modules/playwright/index.mjs';
-import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
+import { evidencias, phpTeste, publico } from './support/caminhos.mjs';
+import {chromium} from '../Browser/Admin/playwright.mjs';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 // Banco isolado e transação revertida; a fixture recusa execução em produção.
-const fixture=JSON.parse(execFileSync('docker',['exec','-i','-e','APP_ENV=testing','-e','DB_DATABASE=oficialdata_test','-e','CACHE_STORE=array','-e','QUEUE_CONNECTION=sync','-e','SESSION_DRIVER=array','oficialdata-app-test-1','php'],{input:readFileSync(new URL('./fixtures/consulta-mesa.php',import.meta.url)),maxBuffer:16*1024*1024}));
+const fixture=JSON.parse(execFileSync('docker',['exec','-i','-e','APP_ENV=testing','-e','DB_DATABASE=oficialdata_test','-e','CACHE_STORE=array','-e','QUEUE_CONNECTION=sync','-e','SESSION_DRIVER=array',...phpTeste],{input:readFileSync(new URL('./fixtures/consulta-mesa.php',import.meta.url)),maxBuffer:16*1024*1024}));
 const signalsOnly=process.env.MESA_SOMENTE_SINALIZACOES==='1';
 const actionsOnly=process.env.MESA_SOMENTE_ACOES==='1';
 const previewsOnly=process.env.MESA_SOMENTE_PREVIAS==='1';
 const menusOnly=process.env.MESA_SOMENTE_MENUS==='1';
-const root='/var/www/html/oficialdata/public';const out=previewsOnly||menusOnly?'/var/www/html/oficialdata/storage/app/evidencias-frontend/consulta-previas-relatorios-20261014':actionsOnly?'/var/www/html/oficialdata/storage/app/evidencias-frontend/consulta-barra-agrupada-20261014':signalsOnly?'/var/www/html/oficialdata/storage/app/evidencias-frontend/consulta-sinalizacoes-toggle-20261014':'/var/www/html/oficialdata/storage/app/evidencias-frontend/consulta-status-revisao-20261014';mkdirSync(out,{recursive:true});
+const out=evidencias(previewsOnly||menusOnly?'consulta-previas-relatorios-20261014':actionsOnly?'consulta-barra-agrupada-20261014':signalsOnly?'consulta-sinalizacoes-toggle-20261014':'consulta-status-revisao-20261014');
 const browser=await chromium.launch({args:['--no-sandbox']});
 const report=[];
 const focused=process.env.MESA_FOCO_DESKTOP==='1';
@@ -18,7 +19,7 @@ async function open(width,theme,key='editorial',query='') {
  await page.addInitScript(theme=>localStorage.setItem('oficialdata-theme',theme),theme);
  await page.route('**/*',route=>{const url=new URL(route.request().url());const path=url.pathname;calls.push([route.request().method(),path,url.search]);
  if(url.searchParams.has('miniatura'))return route.fulfill(path.includes('/99003/')?{status:404,body:''}:{body:Buffer.from(fixture.miniatura,'base64'),contentType:'image/jpeg'});
- if(/^\/(build|js|css|images|binary_files)\//.test(path)){try {return route.fulfill({body:readFileSync(root+path),contentType:path.endsWith('.js')?'application/javascript':path.endsWith('.css')?'text/css':path.endsWith('.woff2')?'font/woff2':path.endsWith('.png')?'image/png':path.endsWith('.webp')?'image/webp':path.endsWith('.jpg')?'image/jpeg':'image/svg+xml'});}catch{return route.fulfill({status:404,body:''});}}
+ if(/^\/(build|js|css|images|binary_files)\//.test(path)){try {return route.fulfill({body:publico(path),contentType:path.endsWith('.js')?'application/javascript':path.endsWith('.css')?'text/css':path.endsWith('.woff2')?'font/woff2':path.endsWith('.png')?'image/png':path.endsWith('.webp')?'image/webp':path.endsWith('.jpg')?'image/jpeg':'image/svg+xml'});}catch{return route.fulfill({status:404,body:''});}}
  if(path==='/app/consulta/lote/1')return route.fulfill({body:fixture[key],contentType:'text/html'});
  return route.fulfill({body:'{}',contentType:'application/json'});
  });
@@ -215,7 +216,7 @@ for(const width of (signalsOnly || actionsOnly || previewsOnly || menusOnly?[]:[
 if(!signalsOnly && !actionsOnly && !previewsOnly && !menusOnly){
 const {page}=await open(1440,'light','editorial','?fonte=cnd_municipal');assert.equal(await page.locator('.consulta-mesa').first().getAttribute('data-selected'),'cnd_municipal');await page.close();
 const comparison = await browser.newPage({viewport:{width:2100,height:1100}});
-await comparison.setContent(`<html><head><style>body{margin:0;padding:24px;background:#eef2f7;font-family:Arial,sans-serif;color:#0f172a}main{display:grid;grid-template-columns:1fr 1fr;gap:24px}h2{font-size:24px;margin:0 0 18px}img{display:block;width:100%;height:auto;border:1px solid #cbd5e1}</style></head><body><main><section><h2>Referência aprovada · Mesa Editorial</h2><img src="data:image/png;base64,${readFileSync('/var/www/html/oficialdata/assets-privados/consulta-redesign-conceitos/01-mesa-editorial.png').toString('base64')}"></section><section><h2>Implementação · print da página inteira</h2><img src="data:image/png;base64,${readFileSync(out+'/1440-light-mesa.png').toString('base64')}"></section></main></body></html>`);
+await comparison.setContent(`<html><head><style>body{margin:0;padding:24px;background:#eef2f7;font-family:Arial,sans-serif;color:#0f172a}main{display:grid;grid-template-columns:1fr 1fr;gap:24px}h2{font-size:24px;margin:0 0 18px}img{display:block;width:100%;height:auto;border:1px solid #cbd5e1}</style></head><body><main><section><h2>Referência aprovada · Mesa Editorial</h2><img src="data:image/png;base64,${readFileSync(process.env.MESA_REFERENCIA || new URL('./fixtures/01-mesa-editorial.png', import.meta.url)).toString('base64')}"></section><section><h2>Implementação · print da página inteira</h2><img src="data:image/png;base64,${readFileSync(out+'/1440-light-mesa.png').toString('base64')}"></section></main></body></html>`);
 await comparison.screenshot({path:out+'/comparacao-desktop.png',fullPage:true});await comparison.close();
 }
 writeFileSync(out+(historyOnly?'/validacao-historico.json':menusOnly?'/validacao-menus.json':'/validacao.json'),JSON.stringify(report,null,2));

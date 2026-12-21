@@ -1,18 +1,18 @@
-import {chromium} from '../../video/node_modules/playwright/index.mjs';
-import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
+import { evidencias, phpTeste, publico } from './support/caminhos.mjs';
+import {chromium} from '../Browser/Admin/playwright.mjs';
+import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 // Banco isolado e transação revertida; a fixture recusa execução em produção.
-const fixture=JSON.parse(execFileSync('docker',['exec','-i','-e','APP_ENV=testing','-e','DB_DATABASE=oficialdata_test','-e','CACHE_STORE=array','-e','QUEUE_CONNECTION=sync','-e','SESSION_DRIVER=array','oficialdata-app-test-1','php'],{input:readFileSync(new URL('./fixtures/consulta-mesa.php',import.meta.url)),maxBuffer:16*1024*1024}));
-const root='/var/www/html/oficialdata/public';
-const out='/tmp/consulta-mesa-controles';mkdirSync(out,{recursive:true});
+const fixture=JSON.parse(execFileSync('docker',['exec','-i','-e','APP_ENV=testing','-e','DB_DATABASE=oficialdata_test','-e','CACHE_STORE=array','-e','QUEUE_CONNECTION=sync','-e','SESSION_DRIVER=array',...phpTeste],{input:readFileSync(new URL('./fixtures/consulta-mesa.php',import.meta.url)),maxBuffer:16*1024*1024}));
+const out=evidencias('consulta-mesa-controles');
 const browser=await chromium.launch({args:['--no-sandbox']});
 async function open(width,theme,key='editorial',query='') {
  const page=await browser.newPage({viewport:{width,height:1000},reducedMotion:'reduce'});const errors=[];const calls=[];page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(theme=>localStorage.setItem('oficialdata-theme',theme),theme);
  await page.route('**/*',route=>{const url=new URL(route.request().url());const path=url.pathname;calls.push([route.request().method(),path,url.search]);
  if(url.searchParams.has('miniatura'))return route.fulfill(path.includes('/99003/')?{status:404,body:''}:{body:Buffer.from(fixture.miniatura,'base64'),contentType:'image/jpeg'});
- if(/^\/(build|js|css|images|binary_files)\//.test(path)){try {return route.fulfill({body:readFileSync(root+path),contentType:path.endsWith('.js')?'application/javascript':path.endsWith('.css')?'text/css':path.endsWith('.woff2')?'font/woff2':path.endsWith('.png')?'image/png':path.endsWith('.webp')?'image/webp':path.endsWith('.jpg')?'image/jpeg':'image/svg+xml'});}catch{return route.fulfill({status:404,body:''});}}
+ if(/^\/(build|js|css|images|binary_files)\//.test(path)){try {return route.fulfill({body:publico(path),contentType:path.endsWith('.js')?'application/javascript':path.endsWith('.css')?'text/css':path.endsWith('.woff2')?'font/woff2':path.endsWith('.png')?'image/png':path.endsWith('.webp')?'image/webp':path.endsWith('.jpg')?'image/jpeg':'image/svg+xml'});}catch{return route.fulfill({status:404,body:''});}}
  if(path==='/app/consulta/lote/1')return route.fulfill({body:fixture[key],contentType:'text/html'});
  return route.fulfill({body:'{}',contentType:'application/json'});
  });

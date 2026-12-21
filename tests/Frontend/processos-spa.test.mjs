@@ -1,11 +1,11 @@
-import { chromium } from '../../video/node_modules/playwright/index.mjs';
-import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { evidencias, pastaFixtures, publico } from './support/caminhos.mjs';
+import { chromium } from '../Browser/Admin/playwright.mjs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 // Generate with tests/Frontend/fixtures/processos-redesign.php in the isolated test database.
-const fixture = JSON.parse(readFileSync(process.env.PROCESSOS_FIXTURE || '/tmp/processos-spa-fixture-20261018.json'));
-const out = '/var/www/html/oficialdata/assets-privados/processos-spa-20261018';
-mkdirSync(out, { recursive: true });
+const fixture = JSON.parse(readFileSync(process.env.PROCESSOS_FIXTURE || pastaFixtures + '/processos-spa-fixture-20261018.json'));
+const out = evidencias('processos-spa-20261018');
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
 const report = [];
 try {
@@ -21,7 +21,7 @@ try {
             if (request.resourceType() === 'document') documents.push(path);
             if (/^\/(build|js|css|images|binary_files)\//.test(path)) {
                 const type = path.endsWith('.js') ? 'application/javascript' : path.endsWith('.css') ? 'text/css' : path.endsWith('.woff2') ? 'font/woff2' : 'image/svg+xml';
-                try { return route.fulfill({ body: readFileSync('/var/www/html/oficialdata/public' + path), contentType: type }); }
+                try { return route.fulfill({ body: publico(path), contentType: type }); }
                 catch { return route.fulfill({ status: 404, body: '' }); }
             }
             if (path.endsWith('/verificar-cobertura')) return route.fulfill({ json: { coberto: true, numero_formatado: '1000744-04.2026.8.26.0022' } });

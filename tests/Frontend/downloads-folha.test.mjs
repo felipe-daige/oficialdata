@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
-import { chromium } from '/var/www/html/oficialdata/video/node_modules/playwright/index.mjs';
+import { chromium } from '../Browser/Admin/playwright.mjs';
 
 // A janela de espera dos downloads da OficialData usa a folha animada (x-arquivo-andamento) que o layout deixa num
 // <template>: baixar no download, enviar quando uma tela a pede para um envio. Sem o modelo, fica a roda de antes.

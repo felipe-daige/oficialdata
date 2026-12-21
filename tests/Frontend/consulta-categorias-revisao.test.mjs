@@ -1,5 +1,6 @@
-import { chromium } from '../../video/node_modules/playwright/index.mjs';
-import { readFileSync, mkdirSync, existsSync } from 'node:fs';
+import { evidencias } from './support/caminhos.mjs';
+import { chromium } from '../Browser/Admin/playwright.mjs';
+import { readFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 
@@ -11,8 +12,7 @@ const fixtures = process.env.CONSULTA_CATEGORIAS_FIXTURE
     }));
 const root = new URL('../../public/', import.meta.url);
 const phase = process.env.REVISAO_ANTES ? 'antes' : 'depois';
-const evidence = new URL('../../assets-privados/consulta-ajustes-20261017/' + phase + '/', import.meta.url);
-mkdirSync(evidence, { recursive: true });
+const evidence = evidencias('consulta-ajustes-20261017/' + phase);
 const clientes = [
     { id: 1, nome: 'Agro Vale Comércio Ltda.', documento: '00000000000191', municipio: 'Brasília', uf: 'DF', alerta_label: 'Vencendo', alerta_nivel: 'vencendo', alerta_motivo_curto: 'CND Federal vence em 3 dias' },
     { id: 2, nome: 'Aurora Serviços Ltda.', documento: '11222333000181', municipio: 'São Paulo', uf: 'SP', alerta_label: 'Apontamento', alerta_motivo_curto: 'CNDT positiva em 12/10/2026' },
@@ -66,7 +66,7 @@ try {
             if (['script', 'stylesheet'].includes(req.resourceType())) return route.fulfill({ body: '', contentType: req.resourceType() === 'script' ? 'application/javascript' : 'text/css' });
             return route.fulfill({ json: { success: true, data: [], clientes: [], grupos: [], pagination: { total: 0 }, atalhos: [] } });
         });
-        const shot = async name => page.screenshot({ path: new URL(`${name}-${width}-${theme}.png`, evidence).pathname });
+        const shot = async name => page.screenshot({ path: `${evidence}/${name}-${width}-${theme}.png` });
         const visibleAboveBar = async locator => {
             await locator.focus();
             await page.waitForTimeout(200);

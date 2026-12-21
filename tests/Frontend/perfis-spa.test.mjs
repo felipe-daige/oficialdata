@@ -1,11 +1,11 @@
+import { evidencias, pastaFixtures, publico } from './support/caminhos.mjs';
 import assert from 'node:assert/strict';
-import {readFileSync, mkdirSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import {chromium} from '../Browser/Admin/playwright.mjs';
 
 // Gerar com fixtures/perfil-executivo.php no banco exclusivo indicado pelo fixture.
-const fixture = JSON.parse(readFileSync(process.env.PERFIL_FIXTURE || '/tmp/perfil-spa-fixture.json', 'utf8'));
-const out = process.env.PERFIL_EVIDENCIAS || '/tmp/perfis-spa';
-mkdirSync(out, {recursive: true});
+const fixture = JSON.parse(readFileSync(process.env.PERFIL_FIXTURE || pastaFixtures + '/perfil-spa-fixture.json', 'utf8'));
+const out = evidencias('perfis-spa', process.env.PERFIL_EVIDENCIAS);
 const browser = await chromium.launch({args: ['--no-sandbox']});
 try {
     for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
@@ -25,7 +25,7 @@ try {
             if (/^\/(build|js|css|images|binary_files)\//.test(url.pathname)) {
                 try {
                     const ext = url.pathname.split('.').pop();
-                    return route.fulfill({body: readFileSync('/var/www/html/oficialdata/public' + url.pathname), contentType: ({js: 'application/javascript', css: 'text/css', woff2: 'font/woff2', svg: 'image/svg+xml'})[ext] || 'image/png'});
+                    return route.fulfill({body: publico(url.pathname), contentType: ({js: 'application/javascript', css: 'text/css', woff2: 'font/woff2', svg: 'image/svg+xml'})[ext] || 'image/png'});
                 } catch { return route.fulfill({status: 404, body: ''}); }
             }
             const ajax = req.headers()['x-requested-with'] === 'XMLHttpRequest';

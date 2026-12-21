@@ -1,16 +1,13 @@
-import {chromium} from '/var/www/html/oficialdata/video/node_modules/playwright/index.mjs';
-import {readFileSync, mkdirSync} from 'node:fs';
-import {fileURLToPath} from 'node:url';
+import { evidencias, publico } from './support/caminhos.mjs';
+import {chromium} from '../Browser/Admin/playwright.mjs';
 import assert from 'node:assert/strict';
 
 // Pedido do Felipe (26/11/2026): todo campo de "Finalidade (LGPD)", em qualquer tela, mostra embaixo o contador
 // do mínimo de caracteres enquanto a pessoa digita. Um script global e delegado (`finalidade-contador.js`)
 // cobre carga direta, modal, SPA e campo criado depois (cartão da Clara). Aqui, os formatos reais das telas.
 // Pedido do Felipe (15/12/2026): os mesmos atalhos de motivo embaixo de todo campo, sem cada tela ligar nada.
-const publico = fileURLToPath(new URL('../../public', import.meta.url));
-const css = JSON.parse(readFileSync('/var/www/html/oficialdata/public/build/manifest.json', 'utf8'))['resources/css/app.css'].file;
-const out = '/var/www/html/oficialdata/storage/app/evidencias-frontend/motivo-atalhos-20261215';
-mkdirSync(out, {recursive: true});
+const css = JSON.parse(publico('/build/manifest.json', 'utf8'))['resources/css/app.css'].file;
+const out = evidencias('motivo-atalhos-20261215');
 
 const PARTE = 'Diligência da parte contrária no processo nº ';
 const COMPLIANCE = 'Compliance de cliente ou fornecedor antes de contratar';
@@ -48,9 +45,8 @@ async function abrir(browser, width, theme) {
     await page.route('**/*', route => {
         const path = new URL(route.request().url()).pathname;
         if (path === '/teste') return route.fulfill({body: pagina, contentType: 'text/html'});
-        const raiz = path.startsWith('/build/') ? '/var/www/html/oficialdata/public' : publico;
         try {
-            return route.fulfill({body: readFileSync(raiz + path), contentType: path.endsWith('.js') ? 'application/javascript' : 'text/css'});
+            return route.fulfill({body: publico(path), contentType: path.endsWith('.js') ? 'application/javascript' : 'text/css'});
         } catch { return route.fulfill({status: 404, body: ''}); }
     });
     await page.goto('https://clara.test/teste');

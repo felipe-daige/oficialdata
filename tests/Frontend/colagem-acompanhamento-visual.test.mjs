@@ -2,18 +2,18 @@
 // (controller + layout) com dados sintéticos do fixture, sem rede real — toda requisição é servida
 // aqui. Três estados (em andamento, concluída com 8 tribunais, concluída sem pasta) × 1440/390 px
 // × claro/escuro, e o botão da pasta com e sem movimento reduzido.
-// Capturas em assets-privados (binário nunca entra em git/docs). `CNJ_DB` escolhe o banco de teste.
+// `CNJ_DB` escolhe o banco de teste.
 // Spec: docs/produtos/monitoramento-processos/colar-varios-cnj-acompanhamento.md
-import { chromium } from '../../video/node_modules/playwright/index.mjs';
-import { readFileSync, mkdirSync } from 'node:fs';
+import { evidencias, phpTeste, publico } from './support/caminhos.mjs';
+import { chromium } from '../Browser/Admin/playwright.mjs';
+import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 
 const fx = JSON.parse(process.env.COLAGEM_FIXTURE ? readFileSync(process.env.COLAGEM_FIXTURE) : execFileSync('docker', ['exec', '-i', '-e', 'APP_ENV=testing',
     '-e', 'DB_DATABASE=' + (process.env.CNJ_DB || 'oficialdata_test'), '-e', 'CACHE_STORE=array', '-e', 'QUEUE_CONNECTION=sync', '-e', 'SESSION_DRIVER=array',
-    'oficialdata-app-test-1', 'php'], { input: readFileSync(new URL('./fixtures/colagem-acompanhamento.php', import.meta.url)), maxBuffer: 64 * 1024 * 1024 }));
-const out = process.env.COLAGEM_EVIDENCIAS || '/var/www/html/oficialdata/assets-privados/colagem-acompanhamento-20261024';
-mkdirSync(out, { recursive: true });
+    ...phpTeste], { input: readFileSync(new URL('./fixtures/colagem-acompanhamento.php', import.meta.url)), maxBuffer: 64 * 1024 * 1024 }));
+const out = evidencias('colagem-acompanhamento-20261024', process.env.COLAGEM_EVIDENCIAS);
 const mime = (p) => p.endsWith('.js') ? 'application/javascript' : p.endsWith('.css') ? 'text/css' : p.endsWith('.woff2') ? 'font/woff2' : p.endsWith('.png') ? 'image/png' : 'image/svg+xml';
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
 
@@ -25,7 +25,7 @@ async function abrir(chave, width, theme, reduzido = false) {
     await page.route('**/*', async (route) => {
         const u = new URL(route.request().url()), p = u.pathname;
         if (/^\/(build|js|css|images|binary_files)\//.test(p)) {
-            try { return route.fulfill({ body: readFileSync('/var/www/html/oficialdata/public' + p), contentType: mime(p) }); } catch { return route.fulfill({ status: 404, body: '' }); }
+            try { return route.fulfill({ body: publico(p), contentType: mime(p) }); } catch { return route.fulfill({ status: 404, body: '' }); }
         }
         const m = p.match(/^\/app\/processos\/listas\/(\d+)(\/status)?$/);
         if (m) {
