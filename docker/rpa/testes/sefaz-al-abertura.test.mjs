@@ -165,14 +165,14 @@ test('AL recusa da origem ao POST emissor vira AL_NAO_EMITIU com a mensagem, gra
 test('AL autorização autônoma reserva o pior caso no livro do mês e para no teto', async () => {
   let livro = '';const ler = async () => livro, anexar = async (_f, l) => { livro += l; };
   const agora = () => Date.parse('2026-12-09T15:00:00Z');
-  const aut = criarAutorizacaoAutonomaAl({ livro: '/x', tetoUsd: 0.05, agora, ler, anexar });
+  const aut = criarAutorizacaoAutonomaAl({ livro: '/x', tetoUsd: 0.08, agora, ler, anexar });
   const p = { documento: CPF, pedido_id: uuid, responsavel_id: '1' };
   const a1 = await aut(p), a2 = await aut({ ...p, pedido_id: 'ef180093-3f79-4042-9e14-c15736816d23' });
-  assert.equal(a1.maximo_tarefas, 4);assert.equal(a1.documento, CPF);assert.ok(a2);
+  assert.equal(a1.maximo_tarefas, 6);assert.equal(a1.documento, CPF);assert.ok(a2);
   assert.equal(await aut({ ...p, pedido_id: 'ef180093-3f79-4042-9e14-c15736816d24' }), null);
   assert.equal(livro.trim().split('\n').length, 2);assert.equal(JSON.parse(livro.split('\n')[0]).mes, '2026-12');
   // Mês novo (horário de São Paulo) zera a conta.
-  const jan = criarAutorizacaoAutonomaAl({ livro: '/x', tetoUsd: 0.05, agora: () => Date.parse('2027-01-01T03:30:00Z'), ler, anexar });
+  const jan = criarAutorizacaoAutonomaAl({ livro: '/x', tetoUsd: 0.08, agora: () => Date.parse('2027-01-01T03:30:00Z'), ler, anexar });
   assert.ok(await jan({ ...p, pedido_id: 'ef180093-3f79-4042-9e14-c15736816d25' }));
 });
 
@@ -207,7 +207,7 @@ test('AL gira de graça antes de pagar e, após resposta recusada, recarrega e s
     classificar: async () => { ordem.push('paga');return { resposta: [{ x: 1, y: 1 }], custo_usd: '0.006' }; } });
   assert.equal(r.estado, 'TOKEN_NATIVO');assert.equal(r.tarefas, 2);
   assert.deepEqual(ordem, ['paga', 'recarga', 'paga']);
-  await assert.rejects(resolverCaptchaAl({}, { driver, limite: 5, registrar: async () => {}, classificar: async () => ({}) }));
+  await assert.rejects(resolverCaptchaAl({}, { driver, limite: 7, registrar: async () => {}, classificar: async () => ({}) }));
 });
 
 test('AL grade lida como animada na troca de rodada é relida; canvas animado segue recusado', async () => {

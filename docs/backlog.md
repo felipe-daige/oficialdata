@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [ ] 21/12/2026 | [AL](provedores/sefaz-al/smokes.md) com duas respostas recusadas no enunciado das rodas: instrução em inglês, diagnóstico `difere` e teto de 6 tarefas. Falta a prova.
+
 - [x] 21/12/2026 | [DF](provedores/sefaz-df/certidao-debitos.md#turnstile-pago-21122026) com Turnstile pago após falha nativa (600010). Publicado no CJF em `f5788f8a-91a7bb25717a`; prova única emitiu negativa por US$ 0,0075.
 
 - [x] 21/12/2026 | [DF](provedores/sefaz-df/smokes.md#21122026--publicação-do-pr-689-no-cjf) publicado no CJF em `ce8fa0e7-69e11f3e4d7a`. Manifesto, `ExecStop`, revisão e journal conferidos sem emissão.

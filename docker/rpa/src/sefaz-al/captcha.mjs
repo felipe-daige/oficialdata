@@ -11,7 +11,7 @@ function exemploEnviavel(referencia) {
 }
 
 export async function resolverCaptchaAl(page, { classificar, registrar, limite = 4, driver } = {}) {
-  if (typeof classificar !== 'function' || typeof registrar !== 'function' || !Number.isInteger(limite) || limite < 1 || limite > 4) throw Error('ORCAMENTO_AL_INVALIDO');
+  if (typeof classificar !== 'function' || typeof registrar !== 'function' || !Number.isInteger(limite) || limite < 1 || limite > 6) throw Error('ORCAMENTO_AL_INVALIDO');
   const d = driver ?? await import('../hcaptcha-canvas.js');
   // Na troca de rodada da GRADE os ladrilhos entram aos poucos e a heurística de animação do driver
   // dispara (medido no AL em 09/12/2026: rodada 2 estática lida como animada). Relê antes de desistir.
@@ -112,16 +112,19 @@ export async function resolverCaptchaAl(page, { classificar, registrar, limite =
         || new Set(indices.map(Number)).size !== indices.length) return resumo('CLASSIFICACAO_FORA_DO_ENUNCIADO');
     }
     // O OCR/classificador pago não pode devolver pontos para outra imagem da mesma aba.
-    let mudou, atual = null;const enunciadoAtual = await d.enunciadoDe(frame);
+    let mudou, atual = null, difere = null;const enunciadoAtual = await d.enunciadoDe(frame);
     if (domAntes) mudou = domAntes !== await domGrade(frame, exigeExemplo) || instrucao !== enunciadoAtual;
     else {
       atual = await lerEstavel(frame);
-      mudou = imagem.assinatura !== atual.assinatura || imagem.imagem !== atual.imagem
-        || imagem.forma !== atual.forma || JSON.stringify(imagem.caixa) !== JSON.stringify(atual.caixa)
-        || (exigeExemplo && imagem.referencia !== atual.referencia)
-        || instrucao !== enunciadoAtual || atual.animado === true;
+      difere = { assinatura: imagem.assinatura !== atual.assinatura, imagem: imagem.imagem !== atual.imagem,
+        forma: imagem.forma !== atual.forma, caixa: JSON.stringify(imagem.caixa) !== JSON.stringify(atual.caixa),
+        referencia: exigeExemplo && imagem.referencia !== atual.referencia, enunciado: instrucao !== enunciadoAtual,
+        animado: atual.animado === true };
+      // 21/12/2026: mudou=true com a mesma assinatura e caixa. `difere` registra qual parte mudou;
+      // o exemplo continua bloqueando, porque outra figura de referência muda a resposta certa.
+      mudou = Object.values(difere).some(Boolean);
     }
-    await registrar('PAREAMENTO_ANTES_RESPOSTA', { numero, mudou, criterio: domAntes ? 'DOM_GRADE' : 'FOTO', assinatura_antes: imagem.assinatura,
+    await registrar('PAREAMENTO_ANTES_RESPOSTA', { numero, mudou, criterio: domAntes ? 'DOM_GRADE' : 'FOTO', difere, assinatura_antes: imagem.assinatura,
       assinatura_depois: atual?.assinatura ?? null, caixa_antes: imagem.caixa, caixa_depois: atual?.caixa ?? null });
     if (mudou) return resumo('IMAGEM_MUDOU_SEM_RESPOSTA');
     const nativo = await d.responderDesafio(page, frame, imagem, r.resposta);
