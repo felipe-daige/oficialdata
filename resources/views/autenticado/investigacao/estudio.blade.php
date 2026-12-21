@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="/css/estudio.css?v={{ filemtime(public_path('css/estudio.css')) }}">
 <link rel="stylesheet" href="/css/estudio-acervo.css?v={{ filemtime(public_path('css/estudio-acervo.css')) }}">
 <link rel="stylesheet" href="/css/estudio-gaveta.css?v={{ filemtime(public_path('css/estudio-gaveta.css')) }}">
+<link rel="stylesheet" href="/css/estudio-resultados.css?v={{ filemtime(public_path('css/estudio-resultados.css')) }}">
 <template id="atalhosConsultas" data-script="/js/estudio-consultas-diretas.js?v={{ filemtime(public_path('js/estudio-consultas-diretas.js')) }}">
     <link rel="stylesheet" href="/css/estudio-consultas.css?v={{ filemtime(public_path('css/estudio-consultas.css')) }}">
 </template>
@@ -21,6 +22,7 @@
 <script src="/js/consulta-cota.js?v={{ filemtime(public_path('js/consulta-cota.js')) }}" defer></script>
 <script src="/js/estudio-gaveta.js?v={{ filemtime(public_path('js/estudio-gaveta.js')) }}" defer></script>
 <script src="/js/estudio-tela.js?v={{ filemtime(public_path('js/estudio-tela.js')) }}" defer></script>
+<script src="/js/estudio-resultados.js?v={{ filemtime(public_path('js/estudio-resultados.js')) }}" defer></script>
 <script src="/js/estudio-lotes.js?v={{ filemtime(public_path('js/estudio-lotes.js')) }}" defer></script>
 <script id="consultasAssets" src="/js/estudio-consultas.js?v={{ filemtime(public_path('js/estudio-consultas.js')) }}" defer
     data-catalogo="/js/estudio-catalogo.js?v={{ filemtime(public_path('js/estudio-catalogo.js')) }}"

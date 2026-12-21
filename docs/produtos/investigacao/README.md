@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 21/12/2026 | Onde Encontrar e Processos têm andamento e resultado próprios na [gaveta de Consultas](#gaveta-de-consultas).
+
 - [x] 21/12/2026 | Os seis objetivos e os quatro destaques do Início usam a gaveta por família. A pesquisa de fichas usa a versão menor.
 
 - [x] 21/12/2026 | A gaveta recebe quantidades por fonte, catálogo por tipo de pessoa e os contatos e processos do lote autorizado.
@@ -213,7 +215,10 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - `GET catalogo/{id}` inclui requisitos, preço, tipos, graus e UFs disponíveis. A Busca Nacional respeita `podeBuscaNacional()`. O modo `familias=1` mantém Veículos em manutenção como opção desabilitada quando constar no catálogo. Antes do cadastro, `GET consultas?modo=familias&tipo_pessoa=PF` ou `PJ` lê as mesmas ofertas sem identificar o documento.
 - O recorte `POST perfil/{id}` com `somente_locais: true` devolve os nós de localização ligados à raiz e as datas vistas nas arestas. Dispensa o registro de pessoas vinculadas que a abertura da ficha completa faz.
 - `GET consultas/lote/{id}` exige o titular administrador, filtra por conta e envia `private, no-store`. Lê os contatos com o extrator do grafo. A Pesquisa Prévia informa matrícula e cartório, sem endereço do imóvel. O andamento e a consolidação compartilham as leituras da Busca Nacional, inclusive a deduplicação por CNJ e os processos apenas contados pela origem. Os avulsos usam a mesma projeção. A leitura dispensa acesso externo e cobrança.
-- `EstudioTela.definir` registra os moldes locais das classes `Processando` e `Resultado`. As interpolações são texto. Uma família ausente ou com erro mantém a apresentação genérica.
+- `estudio-resultados.js` registra os moldes locais de `Processando` e `Resultado` com `EstudioTela.definir`. As interpolações são texto. Falha na leitura do detalhe ou molde ausente preserva o resultado genérico. Nos dois resultados próprios, **Nova Consulta** atualiza o histórico da mesma pessoa e volta ao Escolher. **Abrir na Ficha** leva a `#perfil/{id}`. O corpo mantém o link para o lote completo. A entrada e a contagem acontecem uma vez e respeitam movimento reduzido.
+- **Onde Encontrar** usa um radar neutro até o fim da consulta. A cronologia exige mais de uma cidade com data. “Visto em” informa a observação da fonte. Os contatos sem data vêm por último. São três por tipo, com cópia individual e expansão na gaveta. Uma negativa identifica a fonte e a data da consulta.
+- **Busca Nacional** mostra o progresso real, os tribunais com achados e a distribuição por ano informado, sem atribuir papel ou valor. A leitura de `consultas/lote/{id}` independe do status e respeita pelo menos cinco segundos entre inícios, incluindo a recarga e a última leitura. Os avulsos mantêm uma linha por fonte e grau durante a busca. Falhas e respostas inconclusivas ficam à parte. O total consolidado inclui processos contados sem detalhes. Só há cartões para processos listados, com os três primeiros na prévia.
+- **Testes de navegador** usam `tests/Feature/Investigacao/EstudioLoteTest.php` para obter os exemplos dos controllers com dados fictícios. `tests/Browser/estudio-amostras.mjs` gera os exemplos na worktree ou lê o JSON informado em `ESTUDIO_AMOSTRAS`. O navegador intercepta o envio antes do executor e acompanha os lotes de teste.
 
 ### Abertura de Consultas e histórico
 
@@ -295,6 +300,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 21/12/2026 | Contatos e Processos na gaveta. Cobertos retorno pela pílula, 40 endereços, 60 processos, negativas, falhas parciais e indisponibilidade do detalhe com dados fictícios em 1440 e 390 px.
 
 - 21/12/2026 | Início por família e pesquisa menor. Testados os dez pontos de entrada, a ficha nova, a recuperação do envio, a seleção exclusiva de tribunais e o retorno da Quod com e sem estado.
 

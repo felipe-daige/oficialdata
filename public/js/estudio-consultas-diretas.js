@@ -134,10 +134,11 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
   }
   function opcao(f, selecionada, subtitulo) {
     const logo = f.marca?.logo ? '<img alt="" src="' + esc(f.marca.logo) + '">' : "";
+    const titulo = tituloEstudio(f.nome).replace(/\bE-Mail(s?)\b/g, "E-mail$1");
     return `<button type="button" class="op${f.recomendada ? " recomendada" : ""}" data-fonte="${esc(f.chave)}"
       aria-pressed="${selecionada}" ${f.disponivel ? "" : "disabled"}>
       <span class="marca">${logo}</span>
-      <span><b>${esc(texto(tituloEstudio(f.nome)))}</b>${f.recomendada ? '<span class="recomenda">Recomendada</span>' : ""}
+      <span><b>${esc(texto(titulo))}</b>${f.recomendada ? '<span class="recomenda">Recomendada</span>' : ""}
         <span class="apoio">${esc(texto(subtitulo))}</span></span>
       <span class="pr">${esc(precoOpcao(f))}</span><span class="ck" aria-hidden="true">✓</span>
     </button>`;

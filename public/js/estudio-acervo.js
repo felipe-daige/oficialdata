@@ -117,7 +117,7 @@ window.estudioAcervo = function ({
     const root = document.querySelector("#odstudio"),
         $ = (s) => root.querySelector(s);
     const sections = ["inicio", "casos", "pessoas", "consultas"];
-    const names = ["Localizar", "Buscar bens", "Ver dívidas", "Ver vínculos", "Processos", "Certidões"];
+    const names = ["Localizar", "Buscar Bens", "Ver Dívidas", "Ver Vínculos", "Processos", "Certidões"];
     const highlights = [
         ["Localizar Pessoa", "Endereços e telefones pela Quod", "/images/orgaos/quod-estudio.png"],
         ["Sócios e Empresas", "Participações na Receita Federal", "/images/orgaos/receita-federal.svg"],
@@ -203,7 +203,7 @@ window.estudioAcervo = function ({
  <div class="registry">${heading("Registro de Imóveis <span>ONR</span>", action("fees:3", "Ver emolumentos " + icon("arrow")))}
  <div class="shortcuts">${property.map(([title, sub], i) => action("fees:" + i, drawings[i] + pair(title, sub), "service")).join("")}</div></div>
  <div class="cols"><div>${heading("Casos Recentes", link("#casos", "Ver todos " + arrow))}<div class="box" id="recent" aria-live="polite">Carregando…</div></div>
- <div class="features">${heading("Consultas em Destaque", link("#consultas", "Ver todas " + arrow))}<div class="box">${highlights.map(([title, sub, file], i) => action("highlight:" + i, `<span class="provider"><img src="${file}" alt=""></span>` + pair(title, sub) + arrow, "line")).join("")}</div></div></div>`;
+ <div class="features">${heading("Consultas em Destaque", link("#consultas", "Ver Todas " + arrow))}<div class="box">${highlights.map(([title, sub, file], i) => action("highlight:" + i, `<span class="provider"><img src="${file}" alt=""></span>` + pair(title, sub) + arrow, "line")).join("")}</div></div></div>`;
     }
     const phoneLabel = (value) => value.replace(/^(\d{2})(\d{4,5})(\d{4})$/, "($1) $2-$3");
     function caseIdentity(c) {

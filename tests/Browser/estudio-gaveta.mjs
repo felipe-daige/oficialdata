@@ -5,7 +5,7 @@ import { componentes } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 // Só o design system pode definir a paleta. As telas consomem os tokens com reserva.
-for (const arquivo of ["estudio-gaveta", "estudio-consultas", "estudio-catalogo"]) {
+for (const arquivo of ["estudio-gaveta", "estudio-consultas", "estudio-catalogo", "estudio-resultados"]) {
     const css = readFileSync("public/css/" + arquivo + ".css", "utf8");
     assert.doesNotMatch(css, /--(?:acao|acao-hover|acao-suave|on-acao|link|folha|fundo|tinta(?:-suave|-fraca)?|pauta(?:-forte)?|pingo-\w+|ilustra-\w+|ok(?:-fundo|-borda)?)\s*:/);
     assert.doesNotMatch(css, /(?:^|[;{])\s*color:\s*var\(--acao[,)]/m);

@@ -37,7 +37,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
         [privada, "Parentes e Contatos", "Base Privada"], ["vinculos_societarios", "Vínculos Societários", "Cargos e datas"]],
     },
     processos: {
-      titulo: "Processos", rotulo: "Processos", simbolo: "processo", pergunta: "Onde procurar?",
+      titulo: "Processos", rotulo: "Ver Processos", simbolo: "processo", pergunta: "Onde procurar?",
       recomendada: nacional, iniciais: [nacional],
       opcoes: ({ catalogo, uf, manual }) => [
         [nacional, "Busca Nacional", "Uma consulta nos tribunais de todo o Brasil"],
@@ -49,11 +49,13 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
       ],
     },
     certidoes: {
-      titulo: "Certidões", rotulo: "Certidões", simbolo: "certificate", pergunta: "Quais certidões emitir?",
+      titulo: "Certidões", rotulo: "Emitir Certidões", simbolo: "certificate", pergunta: "Quais certidões emitir?",
       iniciais: ["cnd_federal", "cndt"],
       opcoes: ({ catalogo, uf }) => {
-        const locais = uf ? catalogo.filter(f => f.chave.startsWith("certidao_tj" + uf.toLowerCase()) ||
-          (/^cnd_estadual(_propria)?$/.test(f.chave) && f.ufs?.includes(uf))) : [];
+        const locais = uf ? catalogo.filter(f =>
+          (f.categoria === "judicial" && f.ufs?.includes(uf)) ||
+          (!f.ufs && f.chave.startsWith("certidao_tj" + uf.toLowerCase())) ||
+          (/^cnd_estadual(_propria)?$/.test(f.chave) && (!f.ufs || f.ufs.includes(uf)))) : [];
         return [["cnd_federal", "Federal", "Receita Federal e PGFN"], ["cndt", "Trabalhista", "CNDT"],
           ...locais.map(f => [f.chave, f.nome, f.esfera])];
       },
@@ -246,7 +248,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     let jaTem = "";
     itens.forEach((f, i) => {
       const h = salvas.get(f.chave);
-      f.marcada = !h && i < 6 && f.estado !== "manutencao" &&
+      f.marcada = !h && !info.manual && i < 6 && f.estado !== "manutencao" &&
         (destaque ? f.chave === destaque : def.iniciais.includes(f.chave));
       if (!h) return;
       const data = h.data ? "Consultado em " + h.data + ". " : "";
@@ -286,7 +288,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
       ${vazio || (mostrarEstados && avulsos < 0) ? `<p class="apoio">Nenhuma opção disponível para este documento${mostrarEstados ? " no estado selecionado" : ""}.</p>` : ""}
       ${itens.length > 6 ? `<button type="button" id="maisFontes" class="acaoFicha">Ver Mais ${itens.length - 6}</button>` : ""}
       ${pedirNome ? `<label>${tipo === "PF" ? "Nome Completo" : "Razão Social"}
-        <input id="nomeCadastro" required maxlength="120" autocomplete="off">
+        <input id="nomeCadastro" required minlength="2" maxlength="120" autocomplete="off">
         <span class="apoio">Necessário para o cadastro ao consultar.</span></label>` : ""}
       <div data-campos="0"></div>`;
     Object.assign(contexto, {

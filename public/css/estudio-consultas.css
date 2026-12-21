@@ -58,9 +58,20 @@
   font-size: 14px;
   font-weight: 600;
 }
-.gaveta .escolhaFamilia .op > span:nth-child(2) { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.gaveta .escolhaFamilia .op > span:nth-child(2) { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.gaveta .escolhaFamilia .op .apoio { width: 100%; }
+.gaveta .escolhaFamilia .op .apoio:empty { display: none; }
+@media (min-width: 761px) {
+  .gaveta .escolhaFamilia .op { padding-block: 10px; }
+}
 .gaveta .escolhaFamilia .marca { display: grid; place-items: center; flex: none; }
-.gaveta .escolhaFamilia .marca img { height: 30px; object-fit: contain; border-radius: 8px; }
+.gaveta .escolhaFamilia .marca img {
+  height: 30px;
+  object-fit: contain;
+  border-radius: 8px;
+  /* As marcas transparentes dos órgãos têm traços escuros nos dois temas. */
+  background: color-mix(in srgb, var(--folha, var(--paper)) 10%, #fff);
+}
 .gaveta .escolhaFamilia .marca svg { width: 24px; height: 24px; color: var(--link, var(--blue)); }
 .gaveta .escolhaFamilia .op:disabled .ck { border-style: dashed; }
 .gaveta .escolhaFamilia .op:disabled .pr { max-width: 112px; white-space: normal; }
