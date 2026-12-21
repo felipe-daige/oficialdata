@@ -107,9 +107,30 @@ final class AcervoInvestigativo
     }
 
     /** A ficha lê apenas o acervo local e registra a procedência dos documentos ligados. */
-    public function perfil(int $conta, object $pessoa): array
+    public function perfil(int $conta, object $pessoa, bool $somenteLocais = false): array
     {
         $rede = $this->redeLocal($conta, $pessoa->documento);
+        foreach ($rede['nos'] as &$no) {
+            if (($no['tipo_informacao'] ?? '') === 'localizacao') {
+                $partes = \App\Support\Mapas\EnderecoTexto::partes((string) ($no['sub'] ?? ''));
+                $no['cidade'] = $partes['municipio'] ?? $partes['cidade'] ?? null;
+                $no['uf'] = $partes['uf'] ?? null;
+            }
+        }
+        unset($no);
+        if ($somenteLocais) {
+            // Escolher não abre a ficha e não registra os vínculos encontrados no grafo.
+            $locais = collect($rede['nos'])->where('tipo_informacao', 'localizacao')->keyBy('id');
+            $arestas = collect($rede['arestas'])->filter(fn ($a) => ($a['de'] === $rede['raiz'] && $locais->has($a['para']))
+                || ($a['para'] === $rede['raiz'] && $locais->has($a['de'])));
+            $ligados = $arestas->pluck('de')->merge($arestas->pluck('para'));
+
+            return ['rede' => [
+                'raiz' => $rede['raiz'],
+                'nos' => $locais->only($ligados)->values()->map(fn ($n) => \Illuminate\Support\Arr::only($n, ['id', 'tipo_informacao', 'uf'])),
+                'arestas' => $arestas->values()->map(fn ($a) => \Illuminate\Support\Arr::only($a, ['de', 'para', 'visto_em'])),
+            ]];
+        }
         if (app(\App\Support\AccountContext::class)->permits('processos')) {
             $this->processos($conta, $rede);
         }
@@ -138,14 +159,7 @@ final class AcervoInvestigativo
         foreach ($documentos as $id => $doc) {
             $pessoas[$id] = $ids[$doc];
         }
-        foreach ($rede['nos'] as &$no) {
-            if (($no['tipo_informacao'] ?? '') === 'localizacao') {
-                $partes = \App\Support\Mapas\EnderecoTexto::partes((string) ($no['sub'] ?? ''));
-                $no['cidade'] = $partes['municipio'] ?? $partes['cidade'] ?? null;
-                $no['uf'] = $partes['uf'] ?? null;
-            }
-        }
-        unset($no);
+
         $caso = Investigacao::where(['user_id' => $conta, 'alvo_tipo' => 'documento', 'alvo_documento' => $pessoa->documento])->latest('updated_at')->value('id');
 
         return compact('rede', 'pessoas', 'caso');

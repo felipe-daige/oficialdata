@@ -222,6 +222,8 @@ class RedeOficialPresenter
                 // Só o plano registrado pelo executor define ordem, nunca o índice do catálogo.
                 'ordem' => $i < $ordenadas ? $i + 1 : null,
                 'estado' => $estado, 'desfecho' => $desfecho,
+                'quantidade' => $estado === 'recebida' && $desfecho === 'sucesso'
+                    ? $this->quantidade($chave, $blocos) : null,
                 'label' => match ($estado) {
                     'processando' => in_array($chave, $execucao['ativas'] ?? [], true) ? 'Em consulta paralela' : 'Em consulta', 'recebida' => $desfecho === 'indeterminado' ? 'Resposta indeterminada' : ($desfecho === 'erro' ? 'Resposta com erro' : 'Resposta recebida'),
                     'aguardando_retorno' => 'Nova tentativa automática',
@@ -236,5 +238,38 @@ class RedeOficialPresenter
         }
 
         return $out;
+    }
+
+    /** Só os blocos já carregados. O número de fichas do lote não mede os achados. */
+    private function quantidade(string $chave, array $blocos): ?int
+    {
+        $blocos = array_filter($blocos, 'is_array');
+        if ($chave === 'investigativa_cpf' && isset($blocos[$chave])) {
+            $total = 0;
+            foreach (['enderecos', 'telefones', 'emails', 'parentes'] as $campo) {
+                $lista = $blocos[$chave][$campo] ?? [];
+                $total += is_array($lista) ? count($lista) : 0;
+            }
+
+            return $total;
+        }
+
+        $listados = $negativa = null;
+        foreach ($blocos as $bloco) {
+            foreach (['total_registros', 'total_processos', 'total_encontrado'] as $campo) {
+                if (is_int($bloco[$campo] ?? null)) {
+                    return $bloco[$campo];
+                }
+            }
+            if (is_array($bloco['registros'] ?? null) && array_is_list($bloco['registros'])) {
+                $listados ??= count($bloco['registros']);
+            }
+            if (($bloco['nada_consta'] ?? null) === true || ($bloco['status'] ?? null) === 'NAO_ENCONTRADO'
+                || ($bloco['status_consulta'] ?? null) === 'NAO_ENCONTRADO') {
+                $negativa = 0;
+            }
+        }
+
+        return $listados ?? $negativa;
     }
 }

@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 21/12/2026 | A gaveta recebe quantidades por fonte, catálogo por tipo de pessoa e os contatos e processos do lote autorizado.
+
 - [x] 21/12/2026 | A [gaveta de Consultas](#gaveta-de-consultas) reúne alvo, dados, motivo e valor cotado. Acompanha o lote com reconexão, permite voltar pela pílula e mostra o veredito de cada fonte.
 
 - [x] 21/12/2026 — O histórico de Consultas localiza os resultados antigos da CENPROT-SP e do resumo nacional pelo nome. O catálogo oferece apenas protestos nacionais com datas.
@@ -201,7 +203,10 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - **Consultando** aparece por pelo menos 1,2 s. `estudio-lotes.js` lê `GET /app/consulta/lote/{id}/status` a cada 1,5 s. Após dois minutos, o intervalo sobe para 5 s. A leitura pausa na aba oculta e retoma ao voltar. Fechar mantém uma pílula por lote. O subtítulo identifica a pessoa, o documento, o telefone ou o número de fichas. A retomada guarda só identificador, título, ícone, fontes e início por conta e aba. Quando disponível, a rede devolve o alvo na recarga. O token de envio fica separado.
 - **Reconectando** indica erro de rede ou HTTP 5xx. Só a leitura do status se repete, depois de 2 s e 4 s. Na terceira falha seguida, a gaveta aguarda 8 s e abre a página original. Em segundo plano, a pílula oferece esse destino. Uma resposta válida zera a contagem. HTTP 4xx, lote divergente e status inválido acionam o destino original imediatamente.
 - **Resultado** mostra a situação, o veredito por fonte e o link do lote. Em `ConsultaController::statusLote`, `total_resultados` conta as fichas do lote. A gaveta ignora esse campo. Um veredito negativo como `NAO_ENCONTRADO` exibe “Nada encontrado”. Uma resposta de sucesso sem quantidade exibe “Resposta recebida”.
-- A contagem depende de `rede.alvos[].fontes[].quantidade`, prevista para o PR 2. A gaveta agrupa a mesma fonte entre fichas e só soma quantidades inteiras explícitas. O topo mostra a soma apenas quando a consulta termina sem falha e todas as fontes têm quantidade. Se a soma for zero, exibe “Nada encontrado”. Em caso de falha, omite a contagem e orienta a conferir o pedido. Múltiplos lotes ou falha ao abrir o acompanhamento usam o destino original.
+- `RedeOficialPresenter` calcula `rede.alvos[].fontes[].quantidade` só com os blocos já lidos. A base privada soma endereços, telefones, e-mails e parentes. As demais priorizam o total inteiro, o tamanho da lista e a negativa explícita, nessa ordem. Falha, resposta indeterminada e quantidade desconhecida devolvem `null`. A gaveta agrupa a mesma fonte entre fichas e só soma quantidades inteiras explícitas. O topo mostra a soma apenas quando a consulta termina sem falha e todas as fontes têm quantidade. Se a soma for zero, exibe “Nada encontrado”. Em caso de falha, omite a contagem e orienta a conferir o pedido. Múltiplos lotes ou falha ao abrir o acompanhamento usam o destino original.
+- `GET catalogo/{id}` inclui requisitos, preço, tipos, graus e UFs disponíveis. A Busca Nacional respeita `podeBuscaNacional()`. O modo `familias=1` mantém Veículos em manutenção como opção desabilitada quando constar no catálogo. Antes do cadastro, `GET consultas?modo=familias&tipo_pessoa=PF` ou `PJ` lê as mesmas ofertas sem identificar o documento.
+- O recorte `POST perfil/{id}` com `somente_locais: true` devolve os nós de localização ligados à raiz e as datas vistas nas arestas. Dispensa o registro de pessoas vinculadas que a abertura da ficha completa faz.
+- `GET consultas/lote/{id}` exige o titular administrador, filtra por conta e envia `private, no-store`. Lê os contatos com o extrator do grafo. A Pesquisa Prévia informa matrícula e cartório, sem endereço do imóvel. O andamento e a consolidação compartilham as leituras da Busca Nacional, inclusive a deduplicação por CNJ e os processos apenas contados pela origem. Os avulsos usam a mesma projeção. A leitura dispensa acesso externo e cobrança.
 - `EstudioTela.definir` registra os moldes locais das classes `Processando` e `Resultado`. As interpolações são texto. Uma família ausente ou com erro mantém a apresentação genérica.
 
 ### Abertura de Consultas e histórico
@@ -284,6 +289,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 21/12/2026 | Servidor da gaveta por família com testes de quantidade, catálogo, isolamento por conta, andamento e paridade com o total da Busca Nacional.
 
 - 21/12/2026 | PR #673 revisado com os tokens do design system e a reconexão. A suíte da gaveta reproduz o formato atual de `/status` sem confundir fichas com achados e cobre as quantidades previstas para o PR 2. Resultado e Falha conferidos em 1440 × 900 e 390 × 844 nos dois temas, com execução e status simulados.
 

@@ -2,20 +2,27 @@
 
 namespace App\Http\Controllers\Dashboard;
 
+use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Models\Investigacao;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\CaminhoDiretoResolver;
 use App\Services\Consultas\Cartorio\EmolumentosOnr;
+use App\Services\Consultas\Contracts\FonteProcessual;
+use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\CndEstadualFonte;
 use App\Services\Consultas\Fontes\CndMunicipalFonte;
 use App\Services\Consultas\HistoricoPorIdentificador;
 use App\Services\Investigacao\AcervoInvestigativo;
 use App\Services\Investigacao\FichaPessoa;
+use App\Services\Investigacao\FontesInvestigacaoCompleta;
+use App\Services\Investigacao\LoteEstudio;
 use App\Services\Investigacao\SincronizarAcervo;
 use App\Support\AccountContext;
+use App\Support\Consultas\EscopoUfFonte;
 use App\Support\Consultas\FontesRetiradas;
 use App\Support\Documento;
+use App\Support\FonteSensivel;
 use App\Support\LogoMiniatura;
 use App\Support\Uf;
 use Illuminate\Http\Request;
@@ -164,7 +171,13 @@ class EstudioController
     public function consultas(Request $request, CatalogoFontesAvulsas $catalogo, \App\Services\Relatorios\DescobrirAlvoRelatorio $descoberta)
     {
         $conta = $this->conta();
-        $modo = $request->validate(['modo' => 'sometimes|in:lista,atalhos,indice'])['modo'] ?? null;
+        $modo = $request->validate(['modo' => 'sometimes|in:lista,atalhos,indice,familias'])['modo'] ?? null;
+        // Documento novo ainda não tem ficha. O tipo basta, sem pôr o documento na URL.
+        if ($modo === 'familias') {
+            $tipo = $request->validate(['tipo_pessoa' => 'required|in:PF,PJ'])['tipo_pessoa'];
+
+            return $this->catalogoPorTipo($catalogo, $conta, $tipo, null, true);
+        }
 
         return \App\Support\Monitoramento\LeituraProcessos::durante(fn () => $this->vitrine($conta, $catalogo, $descoberta, $modo));
     }
@@ -189,19 +202,15 @@ class EstudioController
         foreach ($grupos as $grupo) {
             foreach ($grupo['fontes'] as $f) {
                 $chave = $f['chave'];
-                $ativa = $f['selecionavel'] && \App\Support\FonteSensivel::liberada($chave)
+                $ativa = $f['selecionavel'] && FonteSensivel::liberada($chave)
                     && ($chave !== 'busca_cpf_por_nome' || $nome['disponivel']);
-                $item = [
+                $item = $this->camposEscolher($f) + [
                     'chave' => $chave, 'nome' => $f['nome'], 'grupo' => $grupo['label'],
-                    'descricao' => $f['descricao'] ?? '', 'marca' => $this->marcaFonte($catalogo, $chave),
+                    'marca' => $this->marcaFonte($catalogo, $chave),
                     'cota' => $ativa ? ($f['cota'] ?? $f['cota_cartorio'] ?? null) : null,
                     'cap_gratuito' => $ativa ? ($f['cap_gratuito'] ?? null) : null,
-                    'valor' => $f['preco_sob_consulta'] ? null : ($f['preco'] ?? null),
-                    'minimo' => (bool) $f['preco_a_partir_de'],
                     'estado' => $ativa ? 'disponivel' : ($f['selecionavel'] ? 'indisponivel' : $f['estado']),
-                    'tipos' => $f['tipos_pessoa'] ?: $f['tipos_pessoa_planejados'],
-                    'esfera' => $f['esfera_label'], 'requisitos' => $f['requisitos_alvo'] ?? [],
-                    'pf' => $f['requisitos_pf'] ?? [],
+                    'esfera' => $f['esfera_label'],
                     'disponivel' => $ativa, 'preco' => $ativa ? $this->precoVitrine($f) : ($f['selecionavel'] ? 'Restrita' : $f['estado_label']),
                 ];
                 if ($modo === 'lista') {
@@ -543,6 +552,9 @@ class EstudioController
     {
         $u = $this->conta();
         $pessoa = DB::table('pessoas')->where(['user_id' => $u, 'id' => $id])->firstOrFail();
+        if (request()->boolean('somente_locais')) {
+            return response()->json($acervo->perfil($u, $pessoa, somenteLocais: true))->header('Cache-Control', 'private, no-store');
+        }
         $dados = $acervo->perfil($u, $pessoa);
         $dados['locais'] = $this->locaisCnd($dados['rede'], $pessoa->documento, $u);
         $dados['marcas'] = collect($dados['rede']['arestas'])
@@ -685,24 +697,71 @@ class EstudioController
         return $valor;
     }
 
-    public function catalogo(int $id, CatalogoFontesAvulsas $catalogo)
+    private function camposEscolher(array $f): array
+    {
+        return [
+            'descricao' => $f['descricao'] ?? '',
+            'valor' => $f['preco_sob_consulta'] ? null : ($f['preco'] ?? null),
+            'minimo' => (bool) $f['preco_a_partir_de'],
+            'requisitos' => $f['requisitos_alvo'] ?? [],
+            'pf' => $f['requisitos_pf'] ?? [],
+            'tipos' => $f['tipos_pessoa'] ?: $f['tipos_pessoa_planejados'],
+        ];
+    }
+
+    public function catalogo(int $id, CatalogoFontesAvulsas $catalogo, Request $request)
     {
         $u = $this->conta();
         $doc = DB::table('pessoas')->where(['user_id' => $u, 'id' => $id])->firstOrFail()->documento;
+
+        return $this->catalogoPorTipo($catalogo, $u, strlen($doc) === 11 ? 'PF' : 'PJ', $doc, $request->boolean('familias'));
+    }
+
+    private function catalogoPorTipo(CatalogoFontesAvulsas $catalogo, int $conta, string $tipo, ?string $doc, bool $familias)
+    {
         $itens = [];
-        foreach ($catalogo->grupos(strlen($doc) === 11 ? 'PF' : 'PJ', $u) as $grupo) {
+        $registry = app(FonteRegistry::class);
+        $url = fn (string $chave) => $doc === null ? null : '/app/consultas?'.http_build_query(['documento' => $doc, 'fonte' => $chave]);
+        foreach ($catalogo->grupos($tipo, $conta) as $categoria => $grupo) {
             foreach ($grupo['fontes'] as $f) {
-                if (! $f['selecionavel']) {
+                $chave = $f['chave'];
+                // Só o Início tem uma linha desabilitada para Veículos em manutenção.
+                $pausada = $familias && $chave === 'historico_veicular' && $f['estado'] === 'manutencao';
+                if ((! $f['selecionavel'] && ! $pausada) || ! FonteSensivel::liberada($chave)) {
                     continue;
                 }
-                $itens[] = ['nome' => $f['nome'], 'preco_label' => $this->precoVitrine($f), 'grupo' => $grupo['label'], 'chave' => $f['chave'],
+                $fonte = $registry->get($chave);
+                $itens[] = $this->camposEscolher($f) + [
+                    'nome' => $f['nome'], 'preco_label' => $pausada ? $f['estado_label'] : $this->precoVitrine($f),
+                    'grupo' => $grupo['label'], 'categoria' => $categoria, 'chave' => $chave, 'estado' => $f['estado'],
                     'cota' => $f['cota'] ?? $f['cota_cartorio'] ?? null,
-                    'marca' => $this->marcaFonte($catalogo, $f['chave']),
-                    'esfera' => $f['esfera_label'], 'url' => '/app/consultas?'.http_build_query(['documento' => $doc, 'fonte' => $f['chave']])];
+                    'marca' => $this->marcaFonte($catalogo, $chave), 'esfera' => $f['esfera_label'],
+                    'ufs' => EscopoUfFonte::ufsDe($chave), 'url' => $pausada ? null : $url($chave),
+                    'graus' => $fonte instanceof FonteProcessual && $fonte->aceitaBuscaPorDocumento() ? $fonte->grausAtendidos() : null,
+                ];
             }
+        }
+        $ator = auth()->user();
+        if ($ator->podeBuscaNacional()) {
+            $busca = app(FontesInvestigacaoCompleta::class)->itemBuscaNacional($ator->accountOwner()) + [
+                'preco_sob_consulta' => false, 'preco_a_partir_de' => false, 'tipos_pessoa' => ['PF', 'PJ'],
+            ];
+            $itens[] = $this->camposEscolher($busca) + [
+                'nome' => $busca['titulo'], 'preco_label' => $this->precoVitrine($busca),
+                'grupo' => 'Processos', 'categoria' => 'processos', 'chave' => $busca['chave'], 'estado' => 'disponivel',
+                'cota' => $busca['cota'], 'marca' => $this->marcaFonte($catalogo, $busca['chave']),
+                'esfera' => 'Nacional', 'ufs' => null, 'url' => $url($busca['chave']), 'graus' => null,
+            ];
         }
 
         return response()->json($itens)->header('Cache-Control', 'private, no-store');
+    }
+
+    public function consultaLote(int $id, LoteEstudio $leitura)
+    {
+        $lote = ConsultaLote::where('user_id', $this->conta())->findOrFail($id);
+
+        return response()->json($leitura->ler($lote))->header('Cache-Control', 'private, no-store');
     }
 
     public function vinculo(Request $request, AcervoInvestigativo $acervo, int $id)
