@@ -1,11 +1,15 @@
 <?php
 
 use App\Services\Consultas\Providers\EprocCertidoesProvider;
+use App\Services\Consultas\Providers\EsajProvider;
 use App\Services\Rpa\RpaClient;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Branch `pedido` do `EprocCertidoesProvider` — protocolo direto via `RpaClient::protocolarEproc`.
+ * Protocolo direto via `RpaClient::protocolarEproc` e conferência pública por HTTP.
  *
  * 🟢 **Contrato de sucesso medido no envio real #7 (2026-09-29, pedido 2678909):** `200` com a
  * página "O seu pedido foi cadastrado com sucesso" e o `Número do Pedido` — fixture
@@ -15,6 +19,8 @@ use Illuminate\Support\Facades\Log;
  */
 beforeEach(function () {
     config()->set('consultas.providers.eproc_certidoes.portais.tjsp', 'https://certidoes.tjsp.jus.br');
+    config()->set('consultas.providers.eproc_certidoes.portais.tjms', 'https://certidoes.tjms.jus.br');
+    config()->set('consultas.providers.eproc_certidoes.pausa_ms', 0);
     config()->set('consultas.providers.eproc_certidoes.protocolo_direto', true);
 });
 
@@ -162,5 +168,49 @@ it('repassa tribunal e campos crus pro RpaClient, sem reformatar', function () {
 
     (new EprocCertidoesProvider)->consultar('eproc-certidoes/tjsp/pedido', [
         'nome' => 'Fulano', 'cnpj' => '63112970000107', 'modelo' => ['1'],
+    ]);
+});
+
+it('usa o agente do eproc só no TJSP e mantém o Chrome do TJMS no formulário e no download', function () {
+    Http::fake(['*' => Http::response('<html>Em processamento</html>')]);
+    $provider = new EprocCertidoesProvider;
+    $chrome = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36';
+
+    foreach (['tjsp', 'tjms'] as $tribunal) {
+        $provider->consultar("eproc-certidoes/{$tribunal}/obter", [
+            'numero_pedido' => '1234567', 'cpf' => '12345678901',
+        ]);
+    }
+
+    expect(Http::recorded()->map(fn ($par) => [
+        explode('?', $par[0]->url())[0], $par[0]->header('User-Agent'),
+    ])->all())->toBe([
+        ['https://certidoes.tjsp.jus.br/download', [EsajProvider::AGENTE_EPROC]],
+        ['https://certidoes.tjsp.jus.br/certidao/download', [EsajProvider::AGENTE_EPROC]],
+        ['https://certidoes.tjms.jus.br/download', [$chrome]],
+        ['https://certidoes.tjms.jus.br/certidao/download', [$chrome]],
+    ]);
+});
+
+it('falha de conexão no download dá retry e avisa só tribunal, caminho e classe da falha', function () {
+    Log::spy();
+    Http::fake(function (Request $request) {
+        if (str_contains($request->url(), '/certidao/download?')) {
+            throw new ConnectionException('cURL error 52: '.$request->url().' Cookie: sessao=privada');
+        }
+
+        return Http::response('Formulário');
+    });
+
+    $r = (new EprocCertidoesProvider)->consultar('eproc-certidoes/tjsp/obter', [
+        'numero_pedido' => '7654321', 'cpf' => '12345678901',
+    ]);
+
+    expect($r->status)->toBe('retry')
+        ->and($r->billable)->toBeFalse()
+        ->and($r->origemRespondeu)->toBeFalse()
+        ->and($r->mensagem)->toBe('O portal de certidões do eproc não respondeu ao download.');
+    Log::shouldHaveReceived('warning')->once()->with('eproc: falha ao buscar certidão', [
+        'tribunal' => 'tjsp', 'caminho' => '/certidao/download', 'falha' => ConnectionException::class,
     ]);
 });

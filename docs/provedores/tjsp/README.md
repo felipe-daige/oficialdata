@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-02
+atualizado: 2026-12-21
 owner: OficialData
 tags: [judicial, tribunal, tjsp]
 ---
@@ -8,6 +8,21 @@ tags: [judicial, tribunal, tjsp]
 > **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
 
 # TJSP — memória de cobertura
+
+## Certidões do eproc e agente HTTP em 21/12/2026
+
+- [x] `certidoes.tjsp.jus.br` também encerra a conexão quando recebe o agente de Chrome ou
+  Firefox (`cURL 52`, `net::ERR_EMPTY_RESPONSE`). A regra do eproc de 1º grau, medida em 01/12,
+  alcança a entrada `/identificarSolicitante` e a conferência `/certidao/download`.
+- [x] Na etapa 2, `EprocCertidoesProvider` usa `EsajProvider::AGENTE_EPROC` (`GuzzleHttp/7`) no
+  formulário e no download do TJSP. O TJMS conserva Chrome 153. A conferência é pública e
+  independe da sessão usada para protocolar.
+- [x] Na aba do vigia, só os pedidos HTTPS para o host exato do TJSP recebem esse agente,
+  inclusive no retorno do gov.br. Os cabeçalhos `sec-ch-ua*` permanecem intactos.
+  [Prova até a tela de login](smokes.md#2026-12-21--entrada-das-certidões-eproc-r-0)
+  e [operação do vigia](../../verticais/advocacia/certidoes-govbr-eproc.md#6-estado-para-quem-pega).
+- [ ] Após a publicação autorizada, acompanhar a recuperação da sessão e a próxima entrega
+  normal. A prova pública terminou antes da autenticação.
 
 ## Busca pública por CPF/CNPJ no eproc: existe e foi provada em 01/12/2026
 
@@ -848,6 +863,7 @@ Separar e-SAJ, eproc por sessão, índice nominal de distribuições e certidõe
 
 ## Log
 
+- 2026-12-21 — Agente do TJSP corrigido na conferência e na aba do vigia. Prova pública até o Login Único a R$ 0 e retorno simulado em HTTPS local.
 - 2026-11-24 — Prazo das certidões criminais (SAJ e eproc, comercial e `_direta`) medido em `certidao_pedidos`: SAJ 3, 6, 30 e 61 min (2 de CPF), eproc 1 e 1 min. O card trocou "alguns dias úteis" (prazo publicado pelo tribunal) por "minutos, no máximo algumas horas" (`CatalogoFontesAvulsas::PRAZO_DUAS_ETAPAS_MEDIDO`). Cível direta (até 90 h) e `certidao_tjsp_direta` (147 h) seguem no genérico.
 - 2026-11-24 — Certidões eproc por CPF (caminho próprio): pedem "somente com CPF", sem as caixas `*_nao_tem` (em mãe e pai elas declaram que o genitor não existe no registro civil) e sem endereço; a criminal exige mãe e nascimento (`requisitos_pf.certidao_tjsp_criminal_eproc`). Prova no CPF do dono, pedido 3221003, Negativa ([ledger](smokes.md)). A API `certidao-tjsp-civel` e as outras linhas de chave `_direta` voltavam `602` "indisponível" na matriz: corrigido.
 - 2026-11-24 — Criminal eproc por CPF provada: pedido 3233867 no CPF do dono, com mãe e nascimento, NADA CONSTAR e PDF sem filiação. O texto soma o SEEU (o PDF de CNPJ de 09/2026 não somava) e quebra "em nome de" no meio; o leitor devolvia INDETERMINADO e foi corrigido (`CertidaoEprocDocumento`, [ledger](smokes.md)).
