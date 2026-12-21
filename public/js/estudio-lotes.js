@@ -10,7 +10,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
   pilulas.className = "pilulas";
   pilulas.setAttribute("aria-live", "polite");
   document.body.append(pilulas);
-  let aberto;
+  let aberto, resultadoVisto;
   const caminho = (id) => "/app/consulta/lote/" + id;
   const texto = (s) => String(s || "").replace(/\s*(?:·|—)\s*/g, ", ");
 
@@ -112,7 +112,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
   function salvar(lote) {
     // Sem documentos, motivo, resposta da fonte ou chave de cobrança.
     const { id, titulo, fontes, inicio, simbolo, familia, pessoaId, nacional, descobrir } = lote;
-    const extra = familia ? { familia, pessoaId, nacional, descobrir, proximaLeitura: lote.proximaLeitura } : {};
+    const extra = familia ? { familia, pessoaId, fixa: lote.fixa, nacional, descobrir, proximaLeitura: lote.proximaLeitura } : {};
     sessionStorage.setItem(prefixo + id, JSON.stringify({ id, titulo, fontes, inicio, simbolo, ...extra }));
   }
   function parar(lote) {
@@ -124,6 +124,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
   }
   function retirar(lote) {
     parar(lote);
+    if (lote.historico) return;
     lotes.delete(lote.id);
     lote.pil?.remove();
     sessionStorage.removeItem(prefixo + lote.id);
@@ -204,18 +205,24 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
     else gaveta.abrir({ ...conteudo, titulo: lote.titulo, selo: icone(lote.simbolo) });
     lote.pelaPilula = lote.pelaPilula || !!lote.pil;
     lote.resultadoExibido = final;
+    if (final) resultadoVisto = lote.pessoaId;
     lote.pil?.remove();
     lote.pil = null;
   }
   gaveta.el.addEventListener("gaveta:fechada", () => {
-    if (!aberto) return;
     const lote = aberto;
     aberto = null;
-    lote.tela = null;
-    if (lote.resultadoExibido) retirar(lote);
-    else {
-      pilula(lote);
-      if (lote.pelaPilula) lote.pil.focus({ preventScroll: true });
+    if (lote) {
+      lote.tela = null;
+      if (lote.resultadoExibido) retirar(lote);
+      else {
+        pilula(lote);
+        if (lote.pelaPilula) lote.pil.focus({ preventScroll: true });
+      }
+    }
+    if (resultadoVisto) {
+      gaveta.el.dispatchEvent(new CustomEvent("estudio:resultado-fechado", { detail: { pessoaId: resultadoVisto } }));
+      resultadoVisto = null;
     }
   });
   function falhou(lote) {
@@ -277,6 +284,46 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
     } catch (erro) {
       if (erro instanceof TypeError) return; // A conexão pode cair até durante a leitura do corpo.
       throw erro;
+    }
+  }
+
+  // Um lote salvo já tem resultado. Não emitir um novo pedido nem criar uma
+  // pílula enquanto lemos o histórico. Só retomar o acompanhamento se ainda estiver em curso.
+  async function verResultado({ url, ...info }) {
+    const id = Number(url.pathname.match(/^\/app\/consulta\/lote\/(\d+)\/?$/)?.[1]);
+    const espera = document.createElement("div");
+    espera.className = "passo";
+    espera.setAttribute("role", "status");
+    espera.textContent = "Abrindo resultado…";
+    gaveta.abrir({ titulo: info.titulo, selo: icone(info.simbolo), etapa: 2, corpo: espera });
+    const atual = () => espera.isConnected && gaveta.el.open && !gaveta.el.classList.contains("sai");
+    const leitura = new AbortController();
+    const cancelar = () => leitura.abort();
+    gaveta.el.addEventListener("gaveta:fechada", cancelar, { once: true });
+    const limite = setTimeout(cancelar, 10000);
+    try {
+      if (!Number.isSafeInteger(id) || id <= 0) throw Error();
+      if (lotes.has(id)) return exibir(lotes.get(id));
+      const lote = { ...info, id, url: caminho(id) + url.search, historico: true, fontes: [info.titulo] };
+      const r = await lerStatus(id, leitura.signal);
+      if (!atual()) return;
+      if (!r || r.success === false || (r.consulta_lote_id != null && Number(r.consulta_lote_id) !== id)) throw Error();
+      lote.dados = resumo(lote, r);
+      identificar(lote, r.rede);
+      if (!lote.dados.final) return iniciar({ ...info, id, fontes: lote.fontes, inicio: Date.now() }, true, lote.url);
+      if (temDetalhe(lote) && !lote.dados.erro) lote.dados.detalhe = await lerDetalhe(lote, leitura.signal);
+      if (atual()) exibir(lote);
+    } catch {
+      if (!atual()) return;
+      espera.textContent = "Não foi possível abrir o resultado desta consulta.";
+      const tentar = document.createElement("button");
+      tentar.className = "grande";
+      tentar.textContent = "Tentar Novamente";
+      tentar.onclick = () => verResultado({ ...info, url });
+      gaveta.pe(tentar);
+    } finally {
+      clearTimeout(limite);
+      gaveta.el.removeEventListener("gaveta:fechada", cancelar);
     }
   }
 
@@ -385,7 +432,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
     }
   } catch { /* A indisponibilidade do armazenamento não impede a navegação. */ }
 
-  return function acompanhar(r, contexto, mostrar) {
+  function acompanhar(r, contexto, mostrar) {
     try {
       const url = new URL(r.redirect_url, location.href);
       const id = Number(url.pathname.match(/^\/app\/consulta\/lote\/(\d+)\/?$/)?.[1]);
@@ -394,5 +441,6 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
         return location.assign(r.redirect_url);
       iniciar({ ...contexto, id, inicio: Date.now() }, mostrar, r.redirect_url);
     } catch { location.assign(r.redirect_url); }
-  };
+  }
+  return { acompanhar, verResultado };
 };

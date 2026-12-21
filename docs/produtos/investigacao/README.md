@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 21/12/2026 | A [gaveta de Consultas](#gaveta-de-consultas) pode começar com uma ficha escolhida e reabrir o resultado de um lote salvo.
+
 - [x] 21/12/2026 | A ficha traz iniciais para pessoas, prédio para empresas e botão de cópia ao lado do CPF ou CNPJ. **Nesta Ficha** destaca a seção em leitura e marca em verde os grupos com todas as consultas concluídas.
 
 Em **Onde Encontrar**, `AcervoInvestigativo::perfil` expõe as partes reconhecidas por `EnderecoTexto::partes`. Cada endereço mostra os campos disponíveis ou o texto integral quando a separação falha. Para a gaveta, `somente_locais` continua a devolver apenas identificadores, tipo de informação, UF e data da ligação. A ficha classifica números completos como celular ou fixo quando o formato permite e identifica a fonte e a data de cada contato. O texto de cota usa o consumo e o limite que a ficha já recebeu.
@@ -210,6 +212,8 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 
 `EstudioGaveta` serve o catálogo e o pedido. No modo flutuante o título recebe foco, Esc fecha e o foco volta ao gatilho. Até 760 px a folha tem alça e pé fixo. O modo preso reserva uma coluna sem bloquear o conteúdo ao lado. O quadro continua com a interface anterior.
 
+- **Pessoa escolhida** entra por `consultarPessoa` em `estudio-familias.js`. Sem fonte, a gaveta oferece os seis objetivos do Início. Uma fonte abre a família que a contém ou uma seleção avulsa com nome, esfera, requisitos e valor do catálogo. Fontes pedidas ficam visíveis e marcadas mesmo na reconsulta. Fontes em andamento, indisponíveis e em manutenção ficam desmarcadas e desabilitadas. A região escolhida nas CND tem prioridade sobre o cadastro. O pedido usa a cotação comum e depende da confirmação com o motivo.
+- **Ver Resultado** lê o status do lote e, para contatos e processos, o detalhe autorizado. Um lote concluído abre diretamente no Resultado, sem envio ou pílula nova. A falha de leitura permite tentar novamente na própria gaveta.
 - **Início** usa `estudio-familias.js` para ordenar opções do catálogo por objetivo e destacar uma única fonte nos atalhos. A busca de fichas abre a gaveta menor de 420 px, sem etapas. Em telas de até 760 px ocupa a largura da folha e até 92dvh. A seleção por família usa a gaveta larga e troca o conteúdo no mesmo diálogo.
 - **Para quem?** pesquisa o acervo local sem sincronizar cadastros ao digitar. Na ficha escolhida, o histórico oferece a consulta salva com data e link gratuito. A atualização exige marcar a fonte outra vez. A carteira e o Início usam `contextoPedido` para os requisitos, a cotação e o envio.
 - **Documento novo** admite orçamento com tipo e documento antes de existir o alvo. O nome pode vir de `resolver-lote`. Quando o cadastro exige um nome e a conta ainda não o conhece, o formulário pede esse dado. Apenas Consultar cria a ficha e resolve o alvo próprio com a finalidade informada. A recuperação de um envio comum reaproveita os identificadores e o mesmo pedido.
@@ -308,6 +312,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 21/12/2026 | Entrada por pessoa e leitura do lote salvo. Suítes de famílias e gaveta conferidas no Chromium com dados fictícios e envio simulado.
 
 - 21/12/2026 | Ficha com contatos por campo, data por fonte e pistas de compartilhamento. O Pest cobre a resposta de endereços e o navegador verifica as duas identidades, a filiação e as cores nos dois temas.
 

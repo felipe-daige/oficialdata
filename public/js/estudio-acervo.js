@@ -182,6 +182,7 @@ window.estudioAcervo = function ({
         caseQuery = "";
     const consultas = window.estudioConsultas({
         api, icon, paths, esc, toast, root, fmt, queryPeople, invalidar,
+        objetivos: goals.map((g, i) => ({ ...g, nome: names[i] })),
         novoCaso: query => openNew({ query }),
     });
     function leave() {
@@ -1145,5 +1146,5 @@ window.estudioAcervo = function ({
             $("#pickList button:not([disabled])")?.focus();
         }
     };
-    return { show, leave, catalogHeader };
+    return { show, leave, catalogHeader, consultarPessoa: consultas.consultarPessoa };
 };

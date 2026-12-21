@@ -52,6 +52,7 @@
       corpo(conteudo);
       pe(rodape);
       etapa(n);
+      if (n > 0) buscar('[data-a="back"]').hidden = true;
       buscar("h2").focus({ preventScroll: true });
     }
     function abrir({ titulo, apoio, selo, etapa: n = null, corpo: conteudo, pe: rodape, voltar,

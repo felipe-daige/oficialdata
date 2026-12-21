@@ -6,7 +6,7 @@ window.estudioConsultas = function ({
   esc,
   toast,
   root,
-  fmt, queryPeople, invalidar, novoCaso,
+  fmt, queryPeople, invalidar, novoCaso, objetivos,
 }) {
   paths.car = "M3 17V9l3-5h12l3 5v8zM3 10h18M6 14h2m8 0h2M5 17v3m14-3v3";
   function icone(chave) {
@@ -15,8 +15,11 @@ window.estudioConsultas = function ({
     return modelo.content.firstElementChild;
   }
   const gaveta = window.EstudioGaveta;
-  const familias = window.estudioFamilias({ api, request, contextoPedido, open, gaveta, icone, icon, esc, fmt, queryPeople, invalidar, novoCaso });
-  const acompanhar = window.estudioLotes(gaveta, icone, familias.reabrir, invalidar);
+  const familias = window.estudioFamilias({
+    api, request, contextoPedido, open, gaveta, icone, icon, esc, fmt, queryPeople, invalidar, novoCaso, objetivos,
+    verResultado: info => verResultado(info),
+  });
+  const { acompanhar, verResultado } = window.estudioLotes(gaveta, icone, familias.reabrir, invalidar);
   // Mesma chave usada por consulta-especifica.js para recuperar um envio incerto.
   const pending =
     "consulta-alvos:" +
@@ -62,7 +65,7 @@ window.estudioConsultas = function ({
   function contextoPedido(fontes, encontrados) {
     const alvos = encontrados.map(({ tipo, id, documento, tipo_pessoa }) => ({ tipo, id, documento, tipo_pessoa }));
     const itens = fontes.map(f => ({
-      ...f, disponivel: f.estado !== "manutencao",
+      ...f, disponivel: f.estado !== "manutencao" && f.disponivel !== false,
       campos: alvos.map(a => [...(f.requisitos || []), ...(a.tipo_pessoa === "PF" ? f.pf || [] : [])]),
     }));
     function identificadores() {
@@ -89,9 +92,12 @@ window.estudioConsultas = function ({
         // repetir um envio incerto com segurança, ao contrário do lote comum.
         const nacional = fontes.includes("busca_processual_nacional");
         if (nacional && fontes.length !== 1) throw Error("Escolha a Busca Nacional ou os tribunais avulsos.");
+        const dados_pf = alvos.map((a, j) => ({ ...a, ...complementos[j] }));
+        // A CND estadual de uma única UF segue o mesmo escopo da entrada regional.
+        if (this.fixa && fontes.length === 1 && fontes[0] === "cnd_estadual" && dados_pf[0].uf)
+          dados_pf[0].cnd_estadual_ufs = [dados_pf[0].uf];
         return {
-          fontes, ...identificadores(),
-          dados_pf: alvos.map((a, j) => ({ ...a, ...complementos[j] })),
+          fontes, ...identificadores(), dados_pf,
           tipos_pessoa: [...new Set(alvos.map(a => a.tipo_pessoa))],
           fluxo: "alvos", frequencia: "uma_vez", quantidade: alvos.length,
           finalidade_sensivel, tab_id: id, ...(!nacional && { pedido_busca: id }),
@@ -206,5 +212,5 @@ window.estudioConsultas = function ({
     },
     true,
   );
-  return { show, open, familias };
+  return { show, open, familias, consultarPessoa: familias.consultarPessoa };
 };
