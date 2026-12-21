@@ -12,7 +12,7 @@ final class NavegacaoPublica
     {
         $home = route('home');
         $plataforma = [
-            self::link('Ficha de exemplo', $home.'#fechamento', 'pessoas', 'Veja como os dados se conectam'),
+            self::link('Ficha de exemplo', $home.'#topo', 'pessoas', 'Veja como os dados se conectam'),
             self::link('Consultas por assunto', $home.'#descobre', 'catalogo', 'Explore as fontes disponíveis'),
             self::link('Produtos processuais', $home.'#processos', 'juridico', 'Busque e acompanhe processos'),
             self::link('Imóveis e cartório', route('solucoes.ferramenta', ['ferramenta' => 'imoveis']), 'imoveis', 'Pesquise bens e matrículas', request()->is('solucoes/imoveis')),
