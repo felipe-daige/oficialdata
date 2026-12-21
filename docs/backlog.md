@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 21/12/2026 | [DF](provedores/sefaz-df/smokes.md) publicado no CJF em `58380bf6-e692b997f086`. [AL](provedores/sefaz-al/smokes.md) com exemplo confirmado nas três grades e recarga gratuita testada quando falta referência válida.
+
 - [x] 21/12/2026 | [AL](provedores/sefaz-al/smokes.md) com duas sessões sem solução na prova única. [DF](provedores/sefaz-df/certidao-debitos.md) libera o pedido com zero envios confirmados e registra a recusa HTTP em testes locais.
 
 - [x] 21/12/2026 | PR #680 publicado no CJF para [AL](provedores/sefaz-al/README.md) e [DF](provedores/sefaz-df/README.md) em `66c4caff-07ef12f60c34`. Revisão, journal e `ExecStop` conferidos sem emissão.

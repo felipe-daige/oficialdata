@@ -259,3 +259,23 @@ certidão nem número. O provider retornou `fatal`, sem cobrança ao cliente. O 
 interno reservou o teto de US$ 0,024. O custo líquido esperado é US$ 0,006, pois
 o [2Captcha informa estorno automático](https://2captcha.com/api-docs/error-codes)
 para as duas tarefas sem solução. O extrato não foi conferido.
+
+## 21/12/2026 · Referência das três grades de rodas
+
+Na revisão `66c4caff-07ef12f60c34`, as três reservas cifradas da prova traziam
+“Selecione os veículos com o mesmo número de rodas que o exemplo”. Cada uma tinha
+uma grade 380 × 380 e um exemplo PNG 90 × 90. O exemplo tinha 19.188, 19.188 e
+17.344 bytes, na ordem das tarefas, dentro do [limite de 100 kB da GridTask](https://2captcha.com/api-docs/grid).
+
+O classificador da revisão ativa serializou a referência de cada reserva em
+`task.imgInstructions`, byte a byte, com o transporte substituído por uma função
+local. Os registros confirmam a criação das três tarefas. A segunda e a terceira
+terminaram em `ERROR_CAPTCHA_UNSOLVABLE`. A reprodução confirma como o pedido é montado.
+Não comprova o que foi exibido aos classificadores nem a causa das duas falhas.
+
+A frase “Selecione os veículos” ainda era tratada como grade genérica. Os testes
+passaram a exigir o exemplo também nessa variante. Sem referência utilizável, a
+recarga precede a reserva e respeita o limite compartilhado com o canvas. Conferidos
+o limite de tamanho, a falha de recarga e o descarte da resposta se o exemplo mudar.
+Cinco testes falharam antes da correção. Depois, 97 testes de AL, DF e reservas
+estaduais passaram. Sem Chrome, chamada ao classificador externo, emissão ou deploy de AL.

@@ -17,11 +17,12 @@ tags: [provedor, sefaz-df, cnd-estadual, descoberta]
   ressalva. [Contrato](certidao-debitos.md) e [conferência local](smokes.md).
 - [x] 21/12/2026 · Registro de etapa, código e contagens em `SEFAZ_DF_FALHA` publicado no
   CJF na revisão `90e7e043-d7759f755325`. [Diagnóstico e partida sem emissão](smokes.md).
-- [x] 21/12/2026 · Revisão `66c4caff-07ef12f60c34` ativa no CJF com o `ExecStop` do
+- [x] 21/12/2026 · Revisão `66c4caff-07ef12f60c34` publicada no CJF com o `ExecStop` do
   modelo versionado. [Partida conferida sem emissão](smokes.md#21122026--publicação-do-pr-680-no-cjf).
 - [x] 21/12/2026 · [Teste local](smokes.md#21122026--reserva-e-recusa-http-em-testes-locais)
   de nova tentativa com zero envios confirmados e de recusa HTTP após o POST.
-  [Contrato](certidao-debitos.md#diagnóstico-de-falhas) pendente de publicação no CJF.
+  [Contrato](certidao-debitos.md#diagnóstico-de-falhas) ativo no CJF em `58380bf6-e692b997f086`.
+  [Partida do PR #686](smokes.md#21122026--publicação-do-pr-686-no-cjf) conferida sem emissão.
 
 [Origens](../origens.md) · [Frente estadual](../sefaz-estaduais/caminho-proprio.md)
 

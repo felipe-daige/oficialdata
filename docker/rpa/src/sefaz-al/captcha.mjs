@@ -2,6 +2,13 @@
 import { observarEnunciadoAl, pedeArrasteAl, regraGradeAl } from './enunciados.mjs';
 
 const MAXIMO_GIROS_AL = 8;
+// GridTask limita imgInstructions a 100 kB. O recorte do driver vem em Base64 puro.
+const MAXIMO_EXEMPLO_BYTES = 100_000;
+function exemploEnviavel(referencia) {
+  if (typeof referencia !== 'string' || !referencia || referencia.length > 4 * Math.ceil(MAXIMO_EXEMPLO_BYTES / 3)) return false;
+  const bytes = Buffer.from(referencia, 'base64');
+  return bytes.length <= MAXIMO_EXEMPLO_BYTES && bytes.toString('base64') === referencia;
+}
 
 export async function resolverCaptchaAl(page, { classificar, registrar, limite = 4, driver } = {}) {
   if (typeof classificar !== 'function' || typeof registrar !== 'function' || !Number.isInteger(limite) || limite < 1 || limite > 4) throw Error('ORCAMENTO_AL_INVALIDO');
@@ -46,43 +53,47 @@ export async function resolverCaptchaAl(page, { classificar, registrar, limite =
   while (tarefas < limite) {
     if (tarefas > 0 && (await d.estadoToken(page)).estado !== 'pendente') return resumo('TOKEN_NATIVO');
     const frame = d.quadroDesafio(page);if (!frame) return resumo('DESAFIO_A_CONFERIR');
-    // Girar é de graça, classificar é pago. Recarrega até cair em grade (validada antes da reserva)
-    // ou num CANVAS do censo do driver (TJPA). Medido no AL em 09/12/2026: o recarregar alterna canvas e
-    // grade, e o `girarAteTratavel` do driver, cujo censo é só de canvas, passava pela grade sem parar.
-    // Esgotados os giros sem nada tratável, não paga: a próxima sessão sorteia outro desafio de graça.
-    // Só a última sequência recusada vai para CLASSIFICACAO_SESSAO (cifrado).
+    // Canvas e grade alternam na mesma rodada. Compartilham o limite de recargas gratuitas.
     const recusas = [];
     const desistir = () => ({ ...resumo('ENUNCIADO_NAO_TRATAVEL'), enunciados_recusados: recusas });
-    if (typeof d.formaDoDesafio === 'function' && typeof d.recarregarDesafio === 'function') {
-      for (let giro = 0; ; giro++) {
-        const forma = await d.formaDoDesafio(frame).catch(() => null);
-        if (forma !== 'canvas') break;
+    let giros = 0;
+    const recarregar = async () => {
+      if (giros >= MAXIMO_GIROS_AL || typeof d.recarregarDesafio !== 'function') return false;
+      giros++;
+      try { return await d.recarregarDesafio(page, frame); } catch { return false; }
+    };
+    let imagem, instrucao, regra;
+    for (;;) {
+      if (typeof d.formaDoDesafio === 'function' && typeof d.recarregarDesafio === 'function'
+        && await d.formaDoDesafio(frame).catch(() => null) === 'canvas') {
         const texto = await d.enunciadoDe(frame).catch(() => '');
-        const leitura = observarEnunciadoAl(forma, texto);
-        if (tratavel(leitura, texto)) break;
-        recusas.push(leitura);
-        if (giro >= MAXIMO_GIROS_AL || !await d.recarregarDesafio(page, frame).catch(() => false)) return desistir();
+        const leitura = observarEnunciadoAl('canvas', texto);
+        if (!tratavel(leitura, texto)) {
+          recusas.push(leitura);
+          if (!await recarregar()) return desistir();
+          continue;
+        }
       }
-    }
-    let imagem;
-    try { imagem = await lerEstavel(frame); } catch (e) {
-      // Canvas apagado depois de recusa é desafio fechado: rodada nova pelo recarregar do widget, sem custo.
-      if ((await d.estadoToken(page)).estado !== 'pendente') return resumo('TOKEN_NATIVO');
-      if (typeof d.recarregarDesafio !== 'function' || !await d.recarregarDesafio(page, frame)) throw e;
-      imagem = await lerEstavel(frame);
-    }
-    const instrucao = await d.enunciadoDe(frame).catch(() => '');
-    if (!['canvas', 'grade'].includes(imagem.forma)) return resumo('FORMA_NAO_HOMOLOGADA');
-    if (imagem.animado === true) return resumo('IMAGEM_ANIMADA_NAO_HOMOLOGADA');
-    // A imagem pode ter mudado desde o giro, inclusive na recuperação de uma leitura que falhou.
-    const leitura = observarEnunciadoAl(imagem.forma, instrucao);
-    const regra = regraGradeAl(leitura.texto);
-    const exigeExemplo = regra === 'EXIGE_EXEMPLO';
-    const temExemplo = typeof imagem.referencia === 'string' && imagem.referencia.trim().length > 0;
-    if (!tratavel(leitura, instrucao, regra) || (exigeExemplo && !temExemplo)) {
+      try { imagem = await lerEstavel(frame); } catch (e) {
+        if ((await d.estadoToken(page)).estado !== 'pendente') return resumo('TOKEN_NATIVO');
+        if (!await recarregar()) throw e;
+        imagem = await lerEstavel(frame);
+      }
+      instrucao = await d.enunciadoDe(frame).catch(() => '');
+      if (!['canvas', 'grade'].includes(imagem.forma)) return resumo('FORMA_NAO_HOMOLOGADA');
+      if (imagem.animado === true) return resumo('IMAGEM_ANIMADA_NAO_HOMOLOGADA');
+      // Após cada giro, validar a imagem e o texto juntos antes de reservar a tarefa.
+      const leitura = observarEnunciadoAl(imagem.forma, instrucao);
+      regra = regraGradeAl(leitura.texto);
+      if (!tratavel(leitura, instrucao, regra)) {
+        recusas.push(leitura);
+        return desistir();
+      }
+      if (regra !== 'EXIGE_EXEMPLO' || exemploEnviavel(imagem.referencia)) break;
       recusas.push(leitura);
-      return desistir();
+      if (!await recarregar()) return desistir();
     }
+    const exigeExemplo = regra === 'EXIGE_EXEMPLO';
     const domAntes = imagem.forma === 'grade' ? await domGrade(frame, exigeExemplo) : '';
     imagem.enunciado = instrucao;
     const maximoCliques = regra === 'ITEM_UNICO' || /[íi]cone que [ée] diferente/i.test(instrucao) ? 1 : null;

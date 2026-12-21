@@ -68,9 +68,10 @@ da origem e a concorrência agregada com os demais serviços do CJF seguem sem m
 ### Diagnóstico de falhas
 
 O robô conta o POST emissor e grava `post-iniciado.json` antes de liberar o envio pelo CDP.
-Uma falha na verificação nativa pode ocorrer sem chegar a esse ponto. A partir da mudança
-testada em 21/12, o robô bloqueia chamadas tardias, aguarda as já iniciadas e encerra a
-sessão antes de decidir se a reserva pode ser liberada.
+Uma falha na verificação nativa pode ocorrer sem chegar a esse ponto. Desde a
+[publicação de `58380bf6-e692b997f086`](smokes.md#21122026--publicação-do-pr-686-no-cjf),
+o robô bloqueia chamadas tardias, aguarda as já iniciadas e encerra a sessão antes de
+decidir se a reserva pode ser liberada.
 
 - Com zero POSTs confirmados, remove apenas a pasta vazia da tentativa e sincroniza o
   diretório pai. O retorno `FALHA` com `DF_NADA_ENVIADO` e `posts` igual ao inteiro

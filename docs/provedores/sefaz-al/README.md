@@ -41,12 +41,21 @@ tags: [provedor, sefaz-al, cnd-estadual, robo-proprio]
   Testados os quatro textos registrados. As outras 14 sessões seguem sem texto recuperado.
 - [x] 21/12/2026 · Confirmada a classificação de grades genéricas com os testes de
   barco e motos. O mesmo enunciado de barco em canvas é recusado sem custo.
+- [x] 21/12/2026 · [Conferência offline](smokes.md#21122026--referência-das-três-grades-de-rodas)
+  das três tarefas com “Selecione os veículos”. A revisão publicada já inclui o
+  exemplo em `imgInstructions`. A recarga gratuita por falta de exemplo foi testada
+  localmente e aguarda publicação.
 
 Só o canvas exige que o enunciado conste nas regras conhecidas. A grade aceita
 instruções de seleção genéricas. Em “desporto e jogos”, só se aplica uma resposta com
-um item. Em “mesmo número de rodas”, a ausência do exemplo impede a reserva. Se o
-exemplo mudar durante a classificação, a resposta é descartada. Uma tarefa já iniciada
-continua contabilizada. Os dois pedidos de arraste continuam sem tarefa paga.
+um item. Para “mesmo número de rodas que o exemplo”, as três variantes conhecidas
+começam com “Toque nos itens”, “Encontre todos os objetos” e “Selecione os veículos”.
+Cada uma exige o recorte de referência em Base64, até 100 kB antes da codificação.
+Se faltar, estiver mal codificado ou exceder o limite, a grade é recarregada antes de
+qualquer reserva. As recusas de grade e de canvas compartilham oito recargas por rodada.
+Sem recarga possível, a tentativa termina sem pagar pela grade recusada. Se o exemplo
+mudar durante a classificação, a resposta é descartada. Uma tarefa já iniciada continua
+contabilizada. Os dois pedidos de arraste continuam sem tarefa paga.
 
 Quando a sessão termina em `ENUNCIADO_NAO_TRATAVEL`, o resumo privado
 `CLASSIFICACAO_SESSAO` guarda a sequência final em `enunciados_recusados`, na ordem das

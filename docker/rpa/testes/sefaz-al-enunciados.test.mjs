@@ -17,6 +17,7 @@ const nave = 'Por favor, arraste a nave espacial até à estrela';
 const desporto = 'Selecione o item relacionado com desporto e jogos';
 const rodas = 'Toque nos itens com o mesmo número de rodas que o exemplo';
 const outraComparacao = 'Encontre todos os objetos com o mesmo número de rodas que o exemplo';
+const veiculos = 'Selecione os veículos com o mesmo número de rodas que o exemplo';
 const barco = 'Selecione todas as imagens com um barco';
 const area = 'Selecione a área em destaque';
 const naoPagar = () => assert.fail('sem reserva, classificação paga ou clique');
@@ -60,6 +61,7 @@ async function gradeLocal(texto, { referencia = null, segundaReferencia = refere
         return { ok: true, json: async () => ({ taskId: 1 }) };
       }
       assert.ok(url.endsWith('/getTaskResult'));
+      if (resposta === null) return { ok: true, json: async () => ({ errorId: 12, errorCode: 'ERROR_CAPTCHA_UNSOLVABLE' }) };
       return { ok: true, json: async () => ({ status: 'ready', cost: '0.006', solution: { click: resposta } }) };
     },
   });
@@ -85,8 +87,8 @@ test('AL desporto em grade dispensa exemplo e rejeita múltiplos itens antes de 
   assert.deepEqual(duvida.aplicadas, []);
 });
 
-test('AL comparação de rodas em grade exige o exemplo antes da reserva e admite múltiplos itens', async () => {
-  for (const texto of [rodas, outraComparacao]) {
+test('AL as três comparações de rodas em grade enviam imgInstructions e exigem exemplo antes da reserva', async () => {
+  for (const texto of [rodas, outraComparacao, veiculos]) {
     const referencia = 'ZXhlbXBsbw==';
     const ok = await gradeLocal(texto, { referencia, resposta: [1, 4] });
     assert.equal(ok.resultado.estado, 'TOKEN_NATIVO');
@@ -101,6 +103,74 @@ test('AL comparação de rodas em grade exige o exemplo antes da reserva e admit
   }
 });
 
+test('AL reproduz a recusa da tarefa de veículos com exemplo sem duplicar a classificação', async () => {
+  const referencia = Buffer.alloc(19_188).toString('base64');
+  const r = await gradeLocal(veiculos, { referencia, resposta: null });
+  assert.equal(r.pedidos.length, 1);
+  assert.equal(r.pedidos[0].imgInstructions, referencia);
+  assert.equal(r.resultado.estado, 'CLASSIFICACAO_SEM_SOLUCAO');
+  assert.equal(r.resultado.tarefas, 1);
+  assert.deepEqual(r.aplicadas, []);
+});
+
+test('AL grade de veículos sem exemplo utilizável recarrega sem reservar e reavalia a nova grade', async () => {
+  const exemplo = 'ZXhlbXBsbw==';
+  for (const ausente of [null, '   ', 'base64!invalido', Buffer.alloc(100_001).toString('base64')]) {
+    const ordem = [];
+    let giros = 0;
+    const r = await resolverCaptchaAl({}, {
+      limite: 1,
+      driver: {
+        estadoToken: async () => ({ estado: 'pendente' }), armarCaixa: async () => {}, quadroDesafio: () => ({}),
+        formaDoDesafio: async () => 'grade', enunciadoDe: async () => veiculos,
+        recarregarDesafio: async () => { ordem.push('recarga');giros++;return true; },
+        lerRodada: async () => ({ forma: 'grade', imagem: giros ? 'bm92YQ==' : 'YW50aWdh', referencia: giros ? exemplo : ausente }),
+        responderDesafio: async () => ({ estado: 'TOKEN' }),
+      },
+      registrar: async (tipo, reserva) => {
+        if (tipo === 'RESERVA_CLASSIFICACAO') ordem.push(['reserva', reserva.numero, reserva.imagem, reserva.referencia]);
+      },
+      classificar: async p => {
+        ordem.push([p.tipo, p.imagem, p.referencia]);
+        return { resposta: [1], custo_usd: '0.006' };
+      },
+    });
+    assert.equal(giros, 1);
+    assert.deepEqual(ordem, ['recarga', ['reserva', 1, 'bm92YQ==', exemplo], ['GridTask', 'bm92YQ==', exemplo]]);
+    assert.deepEqual([r.estado, r.tarefas, r.custo_usd], ['TOKEN_NATIVO', 1, 0.006]);
+  }
+});
+
+test('AL grades sem exemplo e canvas recusados compartilham oito recargas sem tarefa paga', async () => {
+  let giros = 0;
+  const r = await avaliar({
+    formaDoDesafio: async () => giros % 2 ? 'canvas' : 'grade',
+    enunciadoDe: async () => giros % 2 ? nave : veiculos,
+    lerRodada: async () => ({ forma: 'grade', imagem: 'Z3JhZGU=', referencia: null }),
+    recarregarDesafio: async () => { giros++;return true; },
+  });
+  assert.equal(giros, 8);
+  assert.deepEqual([r.estado, r.tarefas, r.custo_usd], [recusa, 0, 0]);
+  assert.deepEqual(r.enunciados_recusados, Array.from({ length: 9 }, (_, i) => i % 2
+    ? { forma: 'canvas', texto: nave } : { forma: 'grade', texto: veiculos }));
+});
+
+test('AL compara o limite de imgInstructions em bytes e desiste sem pagar quando a recarga falha', async () => {
+  const referencia = Buffer.alloc(100_000).toString('base64');
+  const ok = await gradeLocal(veiculos, { referencia });
+  assert.equal(ok.pedidos[0].imgInstructions, referencia);
+  assert.equal(ok.resultado.tarefas, 1);
+  for (const recarregarDesafio of [undefined, async () => false, async () => { throw Error('falha local'); }]) {
+    const r = await avaliar({
+      formaDoDesafio: async () => 'grade', enunciadoDe: async () => veiculos,
+      lerRodada: async () => ({ forma: 'grade', referencia: Buffer.alloc(100_001).toString('base64') }),
+      recarregarDesafio,
+    });
+    assert.deepEqual([r.estado, r.tarefas, r.custo_usd], [recusa, 0, 0]);
+    assert.deepEqual(r.enunciados_recusados, [{ forma: 'grade', texto: veiculos }]);
+  }
+});
+
 test('AL rejeita a seleção inteira se algum item da grade for inválido ou repetido', async () => {
   for (const resposta of [[], [0], [1, 10], [3, '3'], [1, { x: 2, y: 3 }]]) {
     const r = await gradeLocal(rodas, { referencia: 'ZXhlbXBsbw==', resposta });
@@ -112,10 +182,12 @@ test('AL rejeita a seleção inteira se algum item da grade for inválido ou rep
 });
 
 test('AL não usa a resposta se o exemplo de rodas mudou durante a classificação', async () => {
-  const r = await gradeLocal(rodas, { referencia: 'ZXhlbXBsbw==', segundaReferencia: 'b3V0cm8=' });
-  assert.equal(r.resultado.estado, 'IMAGEM_MUDOU_SEM_RESPOSTA');
-  assert.equal(r.pedidos.length, 1);
-  assert.deepEqual(r.aplicadas, []);
+  for (const texto of [rodas, veiculos]) {
+    const r = await gradeLocal(texto, { referencia: 'ZXhlbXBsbw==', segundaReferencia: 'b3V0cm8=' });
+    assert.equal(r.resultado.estado, 'IMAGEM_MUDOU_SEM_RESPOSTA');
+    assert.equal(r.pedidos.length, 1);
+    assert.deepEqual(r.aplicadas, []);
+  }
 });
 
 test('AL percebe pelo DOM que só o exemplo de rodas mudou, mesmo com a mesma URL', async () => {
