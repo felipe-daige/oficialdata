@@ -29,6 +29,8 @@ tags: [provedor, sefaz-df, cnd-estadual, descoberta]
 - [x] 21/12/2026 · [Sondagem do Turnstile](smokes.md#21122026--turnstile-no-cjf-sem-emissão)
   com erro `600010` e sem token em 90 s. [Diagnóstico no journal](certidao-debitos.md#diagnóstico-de-falhas)
   testado offline. A espera do robô continua em 20 s.
+- [x] 21/12/2026 · [Publicação do PR #689 no CJF](smokes.md#21122026--publicação-do-pr-689-no-cjf)
+  em `ce8fa0e7-69e11f3e4d7a`. Partida e revisão conferidas sem emissão.
 
 [Origens](../origens.md) · [Frente estadual](../sefaz-estaduais/caminho-proprio.md)
 
