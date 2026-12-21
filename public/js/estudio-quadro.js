@@ -3,16 +3,34 @@ export function createBoard({
     $, all, setHeader, api, toast, esc, escapeHtml, displayText, fmt, icon, start, src, normalizeText,
     kind, label, nodeDocument, nodeDocumentLine, nodeAvatar, nodeIcon, contactActions, copyContact, contactText, seenDate, catalogSheet, abrirResultado,
     mark, dateKey, familyEdge, identityFields, identityValue, identityBadges, badge, resultBadge, entries, shortDate, shortSource,
-    render, goalFor, simple, heading, tabsFor, setMode, tabs,
+    render, goalFor, simple, heading, tabsFor, setMode, tabs, consultarPessoa,
 }) {
-    let active, selected, tab, zoom, x, y, filter, coords = {}, saveChain = Promise.resolve();
+    let active, focusId, selected, tab, zoom, x, y, filter, coords = {}, saveChain = Promise.resolve();
     const nodes = new Map(), byNode = new Map(), paths = new Map(), cards = new Map();
-    const clues = new Set(), connected = new Set();
+    const topics = new Map(), sizes = new Map(), connections = new Map();
     const nodeBy = (id) => nodes.get(id);
     const edges = (id) => byNode.get(id) || [];
+    const other = (a, id) => nodeBy(a.de === id ? a.para : a.de);
+    const clean = (value) => displayText(value).replace(/\s*[·—]\s*/g, ", ");
+    const isCompany = (n) => identidadeEstudio.tipo(n.tipo_pessoa, n.documento) === "PJ";
+    const isPerson = (n) => !n.tipo_informacao && !["bem", "processo"].includes(n.estado)
+        && (n.id === active.rede.raiz || active.pessoas[n.id] || identidadeEstudio.tipo(n.tipo_pessoa, n.documento));
+    const valueOf = (n) => clean(n.tipo_informacao ? n.sub || n.rotulo : label(n));
+    const topicId = (key) => `${focusId}:${key}`;
+    const hints = () => active.pistas.filter(p => p.pessoas.includes(focusId) && nodes.has(p.meio));
+    const clueStatus = (p) => active.layout.marcas?.[p.meio];
+    const visibleHints = () => hints().filter(p => filter === "pistas" || clueStatus(p) !== "descartado");
+    const definitions = {
+        enderecos: ["Endereços", "pin"], telefones: ["Telefones", "telefone"], emails: ["E-mails", "email"],
+        familia: ["Família", "pessoa"], empresas: ["Empresas", "empresa"], imoveis: ["Imóveis", "home"],
+        processos: ["Processos", "processo"], pessoas: ["Pessoas", "rede"], bens: ["Outros Bens", "doc"],
+        outros: ["Outros Registros", "doc"],
+    };
     let nextFrame = 0, viewportChanged = false;
     const moved = new Set();
     function indexNetwork(data) {
+        nodes.clear();
+        byNode.clear();
         for (const node of data.rede.nos) {
             nodes.set(node.id, node);
             byNode.set(node.id, []);
@@ -21,18 +39,110 @@ export function createBoard({
             byNode.get(edge.de)?.push(edge);
             if (edge.de !== edge.para) byNode.get(edge.para)?.push(edge);
         }
-        for (const p of data.pistas) {
-            clues.add(p.meio);
-            for (const id of p.pessoas) connected.add(id);
-        }
     }
-    const other = (a, id) => nodeBy(a.de === id ? a.para : a.de);
-    const crossing = (id) => clues.has(id);
+    function subject(n, edge) {
+        if (["localizacao", "endereco"].includes(n.tipo_informacao)) return "enderecos";
+        if (n.tipo_informacao === "telefone") return "telefones";
+        if (n.tipo_informacao === "email") return "emails";
+        if (n.estado === "processo") return "processos";
+        if (familyEdge(edge)) return "familia";
+        if (isCompany(n) || n.bem?.tipo === "empresa") return "empresas";
+        if (n.estado === "bem") return /^imovel/.test(n.bem?.tipo || edge.vinculo) || n.bem?.detalhes?.matricula ? "imoveis" : "bens";
+        return isPerson(n) ? "pessoas" : "outros";
+    }
+    // O mesmo dado pode vir de várias fontes. O total conta o nó uma vez e o
+    // detalhe preserva cada evidência, inclusive as que não têm data.
+    function groupTopics() {
+        topics.clear();
+        const records = new Map();
+        for (const edge of edges(focusId)) {
+            const n = other(edge, focusId);
+            if (!n || n.id === focusId) continue;
+            if (!records.has(n.id)) records.set(n.id, { n, evidence: [] });
+            records.get(n.id).evidence.push(edge);
+        }
+        for (const item of records.values()) {
+            item.evidence.sort((a, b) => dateKey(b) - dateKey(a));
+            const relation = item.evidence.find(familyEdge) || item.evidence[0];
+            const key = subject(item.n, relation);
+            if (!topics.has(key)) {
+                const [title, glyph] = definitions[key];
+                topics.set(key, { key, title, glyph, items: [] });
+            }
+            topics.get(key).items.push({ ...item, edge: item.evidence[0], relation });
+        }
+        for (const group of topics.values()) group.items.sort((a, b) => dateKey(b.edge) - dateKey(a.edge));
+    }
+    function roleOf(group, item) {
+        const edge = item.relation;
+        if (group.key === "familia") {
+            if (edge.hipotese || edge.vinculo === "parente_possivel") return "Possível Parentesco";
+            if (edge.de !== focusId) return "Parentesco Informado";
+            if (edge.vinculo === "mae_informada") return "Mãe";
+            if (edge.vinculo === "pai_informado") return "Pai";
+        }
+        return clean(edge.rotulo);
+    }
+    function initials(n) {
+        if (n.raiz_provisoria || !isPerson(n)) return icon(kind(n));
+        const words = (label(n).match(/\p{L}+/gu) || []).filter((s, i) => !i || !/^(da|das|de|do|dos|e)$/i.test(s));
+        return words.length ? esc((words[0][0] + (words[1]?.[0] || words[0][1] || "")).toUpperCase()) : icon(kind(n));
+    }
+    function documentOf(n) {
+        const doc = nodeDocument(n);
+        return doc && !/CPF/.test(doc) ? (isCompany(n) ? "CNPJ " : "CPF ") + doc : doc;
+    }
+    function personHtml(n, main) {
+        const name = valueOf(n);
+        const doc = documentOf(n);
+        const caption = n.raiz_provisoria ? "Identificação Pendente" : n.id === active.rede.raiz ? "Investigada" : "Pessoa do Caso";
+        return `<button class="qPerson ${main ? "root" : "qOther"}" data-person="${esc(n.id)}" title="${esc(name)}">
+            <span class="qInitials" aria-hidden="true">${initials(n)}</span><span>${main ? `<span>${caption}</span>` : ""}
+            <strong>${esc(name)}</strong>${doc ? `<span class="nodeDoc">${esc(doc)}</span>` : ""}</span></button>`;
+    }
+    const chip = (text, tone = "", glyph = "") => text
+        ? `<span class="qChip ${tone}">${glyph ? icon(glyph) : ""}${esc(text)}</span>` : "";
+    function summary(group) {
+        const item = group.items[0];
+        const { n, edge } = item;
+        const details = n.bem?.detalhes;
+        let first = valueOf(n), tags = "";
+        const remaining = group.items.length - 1;
+        let more = remaining ? `Mais ${remaining}, do Novo ao Antigo` : "Ver Detalhes";
+        if (group.key === "enderecos") first = [n.logradouro, n.numero].filter(Boolean).join(", ") || first;
+        if (group.key === "familia" || group.key === "empresas") {
+            tags = chip(roleOf(group, item));
+            const share = n.bem?.medida || n.meta?.["Participação"] || details?.participacao || edge.participacao;
+            if (group.key === "empresas" && share != null) tags += chip(share, "blue");
+        } else if (group.key === "imoveis") {
+            first = details?.cartorio || (details?.matricula && n.sub) || first;
+            tags = chip(details?.matricula ? "Matrícula " + details.matricula : n.rotulo !== first ? n.rotulo : "");
+            const city = group.items[1]?.n.bem?.municipio;
+            if (city && group.items.slice(1).every(i => i.n.bem.municipio === city)) more = `Mais ${remaining}, em ${tituloEstudio(city)}`;
+        }
+        if (group.common) tags += chip("Em Comum", group.off ? "" : "amber");
+        if (!tags) tags = chip("Mais Recente", "blue");
+        if (edge.visto_em) tags += `<span class="qChip date" title="Visto em ${esc(edge.visto_em)}" aria-label="Visto em ${esc(edge.visto_em)}">${icon("calendar")}${esc(edge.visto_em)}</span>`;
+        return { first, tags, more };
+    }
+    function topicHtml(group) {
+        const { first, tags, more } = summary(group);
+        const searchFamily = group.key === "familia" && active.pessoas[focusId];
+        return `<div class="qTopic" data-topic="${group.key}">
+            <button class="qOpen" data-open="${group.key}">
+                <span class="qTitle"><span class="qIcon">${icon(group.glyph)}</span>${group.title}
+                ${group.clue ? chip("Pista", group.off ? "" : "amber", "link") : ""}
+                <span class="qCount">${group.items.length}</span>${icon("arrow")}</span>
+                <span class="qPreview"><strong title="${esc(first)}">${esc(first)}</strong><span class="qTags">${tags}</span></span>
+            </button>
+            <button class="qMore" ${searchFamily && group.items.length === 1 ? 'data-family="vinculos">Buscar Outros Parentes' : `data-open="${group.key}">${esc(more)}`}</button>
+        </div>`;
+    }
     function board(goal) {
-        filter = "Rede";
+        filter = "tudo";
         coords = {};
         const a = active;
-        setHeader((a.rede.truncado ? "Parcial · " : "") + displayText(tituloEstudio(a.nome)), {
+        setHeader((a.rede.truncado ? "Parcial, " : "") + displayText(tituloEstudio(a.nome)), {
             back: {
                 label: "Caso " + a.id,
                 href: "#resumo/" + Number(a.id),
@@ -44,12 +154,25 @@ export function createBoard({
         $("#add").onclick = () => start();
         $("#notes").onclick = () => select(a.rede.raiz, "Notas");
         $("#content").innerHTML =
-            `<div class="board"><div class="space"><div id="viewport"><div id="world"></div></div>
- <div class="tools top">${["Rede", "Conexões", "Endereços", "Bens", "Processos"].map((t) => `<button data-filter="${t}">${t}</button>`).join("")}</div>
- <dialog id="nodePicker"><div class="line"><h2>Itens do quadro</h2><button aria-label="Fechar lista">${icon("cross")}</button></div>
- <div class="lookup">${icon("busca")}<input type="search" aria-label="Buscar no quadro" placeholder="Nome, CPF, CNPJ ou Contato"></div><div id="nodeResults"></div></dialog>
- <div class="tools bottom"><button id="browseNodes">${icon("list")}Lista</button><button title="Diminuir" id="out">${icon("minus")}</button><span id="scale"></span><button title="Ampliar" id="in">${icon("plus")}</button><button title="Enquadrar" id="fit">${icon("expandir")}</button><button title="Organizar" id="organize">${icon("organizar")}</button></div>
- <div class="tools legend"><i></i>Registro <i></i>Pista</div></div><section id="drawer" hidden></section></div>`;
+            `<div class="board"><div class="space">
+            <div class="qBar">
+                <div class="qFilters" role="group" aria-label="Filtrar Quadro">
+                    <button data-filter="tudo">Tudo</button>
+                    <button data-filter="pistas">Pistas <span id="qHintCount"></span></button>
+                </div>
+                <button id="browseNodes" title="Buscar no Quadro" aria-label="Buscar no Quadro">${icon("busca")}</button>
+                <div class="qLegend"><i></i>Registro <i></i>Pista</div>
+                <div class="qZoom">
+                    <button title="Diminuir" aria-label="Diminuir" id="out">${icon("minus")}</button>
+                    <button title="Enquadrar" aria-label="Enquadrar" id="fit"><span id="scale"></span></button>
+                    <button title="Ampliar" aria-label="Ampliar" id="in">${icon("plus")}</button>
+                    <button title="Organizar" aria-label="Organizar" id="organize">${icon("organizar")}</button>
+                </div>
+            </div>
+            <div id="viewport"><div id="world"></div></div>
+            <dialog id="nodePicker"><div class="line"><h2>Itens do Quadro</h2><button aria-label="Fechar Lista">${icon("cross")}</button></div>
+            <div class="lookup">${icon("busca")}<input type="search" aria-label="Buscar no Quadro" placeholder="Nome, CPF, CNPJ ou Contato"></div><div id="nodeResults"></div></dialog>
+            </div><section id="drawer" hidden></section></div>`;
         all("[data-filter]").forEach(
             (b) =>
                 (b.onclick = () => {
@@ -94,11 +217,7 @@ export function createBoard({
             const id = e.target.closest("[data-pick]")?.dataset.pick;
             if (!id) return;
             picker.close();
-            if (!coords[id]) {
-                filter = "Rede";
-                draw();
-            }
-            select(id);
+            pick(id);
         };
         $("#in").onclick = () => scale(1.18);
         $("#out").onclick = () => scale(0.85);
@@ -152,7 +271,7 @@ export function createBoard({
                 id = node?.dataset.id;
             drag = {
                 id,
-                node,
+                button: e.target.closest("button"),
                 x: e.clientX,
                 y: e.clientY,
                 start: id ? coords[id] : { x, y },
@@ -203,8 +322,9 @@ export function createBoard({
                         [drag.id]: coords[drag.id],
                     };
                     persist();
-                } else select(drag.id);
+                }
             }
+            if (drag && !drag.moved) activate(drag.button);
             drag = null;
         };
         vp.onpointercancel = (e) => {
@@ -212,109 +332,168 @@ export function createBoard({
             if (!touches.size) pinch = null;
             cancelDrag();
         };
-        selected = goal ? a.rede.raiz : a.open || a.rede.raiz;
-        const open = goal || innerWidth > 820 || a.open;
-        if (open) $("#drawer").hidden = false;
-        draw();
-        if (open) select(selected, "Ficha", "", goal);
-    }
-    function draw() {
-        const nodes = active.rede.nos,
-            root = active.rede.raiz;
-        const chosen = nodes.filter(
-            (n) =>
-                n.id === root ||
-                filter === "Rede" ||
-                (filter === "Bens" && n.estado === "bem") ||
-                (filter === "Processos" && n.estado === "processo") ||
-                (filter === "Endereços" && kind(n) === "home") ||
-                (filter === "Conexões" &&
-                    (crossing(n.id) ||
-                        connected.has(n.id))),
-        );
-        all("[data-filter]").forEach((b) =>
-            b.classList.toggle("selected", b.dataset.filter === filter),
-        );
-        if (chosen.length === 1 && filter !== "Rede")
-            toast("Nenhum registro nesta categoria");
-        const cols = new Map();
-        coords = {};
-        chosen.forEach((n) => {
-            const c =
-                n.id === root
-                    ? 0
-                    : n.estado === "processo"
-                      ? -1
-                      : Math.min(5, Math.max(1, n.nivel || 1));
-            if (!cols.has(c)) cols.set(c, []);
-            cols.get(c).push(n);
-        });
-        for (const [col, list] of cols)
-            list.forEach((n, i) => {
-                coords[n.id] = active.layout.posicoes?.[n.id] || {
-                    x: col * 310,
-                    y: Math.round((i - (list.length - 1) / 2) * 174),
-                };
-            });
-        $("#world").innerHTML =
-            "<svg></svg>" +
-            chosen
-                .map((n) => {
-                    const k = kind(n),
-                        isRoot = n.id === root,
-                        edge = edges(n.id)[0];
-                    const type = isRoot
-                        ? (n.raiz_provisoria ? "A identificar" : "Investigado")
-                        : {
-                              home: "Endereço",
-                              pessoa: "Pessoa",
-                              empresa: "Empresa",
-                              processo: "Processo",
-                              doc: "Bem",
-                              telefone: "Telefone",
-                              email: "E-mail",
-                          }[k] || "Vínculo";
-                    const doc = nodeDocument(n);
-                    const sub = isRoot
-                        ? n.sub
-                        : n.estado === "processo"
-                          ? n.meta["Valor da causa"] || n.sub
-                          : edge?.visto_em || edge?.rotulo || n.sub;
-                    const picture = n.previa?.dados?.fachada?.miniatura;
-                    return `<button class="node ${isRoot ? "root" : ""} ${crossing(n.id) ? "pista" : ""} ${n.estado === "processo" ? "processo" : ""} ${n.id === selected ? "focused" : ""}" data-id="${esc(n.id)}">${picture ? `<img src="${esc(picture)}" style="height:40px;width:100%;object-fit:cover;border-radius:7px" alt="Vista da rua">` : ""}<span class="line" ${picture ? 'style="display:none"' : ""}>${nodeIcon(n)}<span class="clip">${esc(doc && !isRoot && edge?.rotulo || type)}</span></span><b class="clip">${esc(label(n))}</b>${doc ? `<small class="nodeDoc">${esc(doc)}</small>` : `<small class="clip">${esc(sub)}</small>`}</button>`;
-                })
-                .join("");
-        moved.clear();
-        cards.clear();
-        for (const el of $("#world").querySelectorAll(".node")) {
-            cards.set(el.dataset.id, el);
-            place(el);
-        }
-        $("#world").onclick = (e) => {
-            const node = e.target.closest(".node");
-            if (!e.detail && node) select(node.dataset.id);
+        vp.onclick = e => {
+            if (e.detail === 0) activate(e.target.closest("button"));
         };
+        focusId = !goal && nodes.has(a.open) ? a.open : a.rede.raiz;
+        draw();
+        viewport.observe(vp);
+        if (goal || a.open) select(focusId, "Ficha", "", goal);
+    }
+    const viewport = new ResizeObserver(() => fit());
+    function activate(button) {
+        if (!button) return $("#close")?.click();
+        const { person, open, clue, family } = button.dataset;
+        if (family) return consultarPessoa({ pessoaId: active.pessoas[focusId], familia: family });
+        if (clue) return select(focusId, "Análise");
+        if (open) return select(topics.get(open).items[0].n.id);
+        if (person) openPerson(person);
+    }
+    function openPerson(id) {
+        if (focusId !== id) {
+            focusId = id;
+            filter = "tudo";
+            draw();
+        }
+        select(focusId);
+    }
+    function pick(id) {
+        if (isPerson(nodeBy(id))) return openPerson(id);
+        select(id);
+    }
+    function addCard(id, html, left, top) {
+        const world = $("#world");
+        world.insertAdjacentHTML("beforeend", html);
+        const el = world.lastElementChild;
+        el.dataset.id = id;
+        cards.set(id, el);
+        coords[id] = active.layout.posicoes?.[id] || { x: left, y: top };
+        place(el);
+    }
+    function link(de, para, type = "", clue = null) {
+        if (!cards.has(de) || !cards.has(para) || de === para) return;
+        const edge = { de, para, type, clue };
+        for (const key of [de, para]) {
+            if (!connections.has(key)) connections.set(key, []);
+            connections.get(key).push(edge);
+        }
+        paths.set(edge, null);
+    }
+    const hintType = (p) => ({ telefone: "Telefone", email: "E-mail" })[nodeBy(p.meio)?.tipo_informacao] || "Endereço";
+    function draw() {
+        groupTopics();
+        const world = $("#world");
+        world.innerHTML = '<svg aria-hidden="true"></svg>';
+        coords = {};
+        for (const map of [cards, sizes, connections, paths]) map.clear();
+        const clues = visibleHints();
+        const forItem = new Map();
+        for (const group of topics.values()) {
+            for (const item of group.items) forItem.set(item.n.id, group);
+        }
+        for (const p of clues) {
+            for (const id of [p.meio, ...p.pessoas]) {
+                const group = forItem.get(id);
+                if (!group) continue;
+                group.off = (!group.clue || group.off) && clueStatus(p) === "descartado";
+                group.clue = true;
+                if (group.items[0].n.id === id) group.common = true;
+            }
+        }
+        const groups = Object.keys(definitions).map(k => topics.get(k))
+            .filter(g => g && (filter === "tudo" || (filter === "pistas" && g.clue)));
+        const left = groups.filter(g => ["enderecos", "telefones", "emails", "processos"].includes(g.key));
+        const right = groups.filter(g => !left.includes(g));
+        const rows = Math.max(2, left.length, right.length);
+        const center = (rows - 1) * 166 / 2 + 78;
+        addCard(focusId, personHtml(nodeBy(focusId), true), 340, center - 56);
+        for (const group of groups) {
+            const id = topicId(group.key), side = left.includes(group) ? left : right;
+            addCard(id, topicHtml(group), side === left ? 0 : 660, side.indexOf(group) * 166);
+            link(focusId, id);
+        }
+        // Quem só aparece em um vínculo continua acessível no assunto. Para trocar
+        // de ficha, os nós com dados próprios ficam ao lado dos cartões abertos.
+        const people = active.rede.nos.filter(n => n.id !== focusId && isPerson(n) &&
+            (active.pessoas[n.id] || n.id === active.rede.raiz || !forItem.has(n.id) || edges(n.id).length > 1));
+        let count = 0;
+        for (const n of people) {
+            if (filter === "faltam" || (filter === "pistas" && !clues.some(p => p.pessoas.includes(n.id)))) continue;
+            const first = count < 2;
+            const i = count++ - 2;
+            addCard(n.id, personHtml(n, false), first ? 340 : 70 + i % 3 * 270,
+                first ? center + 80 + (i + 2) * 82 : rows * 166 + 50 + Math.floor(i / 3) * 82);
+            const neighbor = edges(n.id).map(e => other(e, n.id)).find(v => forItem.has(v?.id));
+            link(forItem.has(n.id) ? focusId :
+                neighbor ? topicId(forItem.get(neighbor.id).key) : focusId, n.id);
+        }
+        const labels = new Map();
+        for (const p of clues) {
+            const group = forItem.get(p.meio);
+            if (!group) continue;
+            const partner = p.pessoas.find(id => id !== focusId && forItem.has(id));
+            const target = partner ? topicId(forItem.get(partner).key) : focusId;
+            const key = [group.key, target, clueStatus(p)].join("/");
+            if (!labels.has(key)) labels.set(key, { from: topicId(group.key), target, list: [] });
+            labels.get(key).list.push(p);
+        }
+        let index = 0;
+        for (const { from, target, list } of labels.values()) {
+            if (!cards.has(from)) continue;
+            const p = list[0], status = clueStatus(p) || "";
+            const title = status === "confirmado" ? "Confirmado por Você" :
+                status === "descartado" ? "Descartado" : `${list.length} ${list.length === 1 ? "Pista" : "Pistas"}: ${hintType(p)} em Comum`;
+            const html = `<button class="qHint ${status}" data-clue="${esc(p.meio)}">${icon("link")}${esc(title)}</button>`;
+            world.insertAdjacentHTML("beforeend", html);
+            link(from, target, "pista " + status, { el: world.lastElementChild, index: index++ });
+        }
+        for (const b of all(".qFilters button")) b.setAttribute("aria-pressed", b.dataset.filter === filter);
+        $("#qHintCount").textContent = hints().length;
+        readSizes();
         lines();
         fit();
+    }
+    function readSizes() {
+        for (const [id, el] of cards) sizes.set(id, { w: el.offsetWidth, h: el.offsetHeight });
     }
     function place(el) {
         const p = coords[el.dataset.id];
         el.style.transform = `translate(${p.x}px,${p.y}px)`;
     }
-    function curve(a) {
-        const p = coords[a.de], q = coords[a.para];
-        const m = (p.x + q.x) / 2 + 111;
-        return `M${p.x + 111} ${p.y + 64} C${m} ${p.y + 64} ${m} ${q.y + 64} ${q.x + 111} ${q.y + 64}`;
+    function midpoint(id) {
+        const p = coords[id], size = sizes.get(id);
+        return { x: p.x + size.w / 2, y: p.y + size.h / 2 };
+    }
+    function curve(edge) {
+        const a = midpoint(edge.de), b = midpoint(edge.para);
+        const side = Math.sign(b.x - a.x);
+        if (Math.abs(a.x - b.x) > 270) {
+            a.x += side * sizes.get(edge.de).w / 2;
+            b.x -= side * sizes.get(edge.para).w / 2;
+        }
+        const m = (a.x + b.x) / 2;
+        if (edge.clue) {
+            const { el, index } = edge.clue;
+            const root = midpoint(focusId);
+            const cx = root.x, cy = root.y - 122 - index * 39;
+            el.style.left = cx + "px";
+            el.style.top = cy + "px";
+            return `M${a.x} ${a.y - 38} C${a.x + 80} ${a.y - 38} ${cx - 164} ${cy} ${cx} ${cy} S${cx + 126} ${b.y - 19} ${b.x} ${b.y - 19}`;
+        }
+        const mid = (a.y + b.y) / 2;
+        return Math.abs(a.x - b.x) < 50
+            ? `M${a.x} ${a.y} C${a.x} ${mid} ${b.x} ${mid} ${b.x} ${b.y}`
+            : `M${a.x} ${a.y} C${m} ${a.y} ${m} ${b.y} ${b.x} ${b.y}`;
     }
     function lines() {
-        paths.clear();
         const svg = $("#world>svg");
-        const visible = active.rede.arestas.filter((a) => coords[a.de] && coords[a.para]);
-        svg.innerHTML = visible.map((a) => {
-            const weak = crossing(a.para) || a.hipotese || a.manual;
-            return `<path d="${curve(a)}" ${weak ? 'stroke="#dd8427" stroke-dasharray="6 6"' : ""}><title>${esc(a.rotulo)}</title></path>`;
-        }).join("");
-        visible.forEach((edge, index) => paths.set(edge, svg.children[index]));
+        for (const edge of paths.keys()) {
+            const path = document.createElementNS(svg.namespaceURI, "path");
+            path.setAttribute("class", edge.type);
+            path.setAttribute("d", curve(edge));
+            svg.append(path);
+            paths.set(edge, path);
+        }
     }
     // Vários eventos de gesto podem chegar entre dois quadros. Um arraste só desloca
     // o cartão e as curvas que terminam nele, preservando os demais nós SVG e o foco.
@@ -330,7 +509,7 @@ export function createBoard({
             for (const key of moved) {
                 if (!cards.has(key)) continue;
                 place(cards.get(key));
-                for (const edge of edges(key)) paths.get(edge)?.setAttribute("d", curve(edge));
+                for (const edge of connections.get(key) || []) paths.get(edge).setAttribute("d", curve(edge));
             }
             moved.clear();
         });
@@ -340,29 +519,20 @@ export function createBoard({
         $("#scale").textContent = Math.round(zoom * 100) + "%";
     }
     function fit() {
-        const p = Object.values(coords),
-            vp = $("#viewport");
-        if (!p.length || !vp) return;
-        const xs = p.map((v) => v.x),
-            ys = p.map((v) => v.y),
-            left = Math.min(...xs),
-            top = Math.min(...ys),
-            w = Math.max(...xs) - left + 222,
-            h = Math.max(...ys) - top + 128;
-        zoom = Math.max(
-            0.55,
-            Math.min(
-                1.08,
-                (vp.clientWidth - 44) / w,
-                (vp.clientHeight - 180) / h,
-            ),
-        );
+        const vp = $("#viewport");
+        if (!active || !vp || !sizes.size) return;
+        const ids = [...sizes.keys()];
+        const left = Math.min(...ids.map(id => coords[id].x));
+        const top = Math.min(...ids.map(id => coords[id].y), ...all(".qHint").map(el => parseFloat(el.style.top) - 18));
+        const w = Math.max(...ids.map(id => coords[id].x + sizes.get(id).w)) - left;
+        const h = Math.max(...ids.map(id => coords[id].y + sizes.get(id).h)) - top;
+        zoom = Math.max(0.5, Math.min(1, (vp.clientWidth - 8) / w, (vp.clientHeight - 24) / h));
         x = (vp.clientWidth - w * zoom) / 2 - left * zoom;
         y = (vp.clientHeight - h * zoom) / 2 - top * zoom;
         if (w * zoom > vp.clientWidth || h * zoom > vp.clientHeight) {
-            const r = coords[active.rede.raiz] || p[0];
-            x = vp.clientWidth / 2 - (r.x + 111) * zoom;
-            y = vp.clientHeight / 2 - (r.y + 64) * zoom;
+            const r = midpoint(focusId);
+            x = vp.clientWidth / 2 - r.x * zoom;
+            y = vp.clientHeight / 2 - r.y * zoom;
         }
         transform();
     }
@@ -374,8 +544,6 @@ export function createBoard({
         zoom = next;
         schedule();
     }
-    window.addEventListener("resize", fit);
-    window.addEventListener("estudio:rail", fit);
     function persist() {
         const a = active,
             layout = structuredClone(a.layout);
@@ -1052,12 +1220,13 @@ export function createBoard({
     function leave() {
         requestId++;
         if (!active) return;
+        viewport.disconnect();
         active = null;
         coords = {};
         cancelAnimationFrame(nextFrame);
         nextFrame = 0;
         viewportChanged = false;
-        for (const index of [nodes, byNode, cards, paths, clues, connected, moved]) index.clear();
+        for (const index of [nodes, byNode, cards, paths, sizes, connections, topics, moved]) index.clear();
         return saveChain;
     }
     return {
