@@ -19,7 +19,7 @@ class SaudeRelatoriosApi
 
     public function ler(): array
     {
-        return Cache::remember('api:relatorios:saude:v2', 60, $this->montar(...));
+        return Cache::remember('api:relatorios:saude:v3', 60, $this->montar(...));
     }
 
     private function montar(): array
@@ -30,13 +30,11 @@ class SaudeRelatoriosApi
         $integracoes = $this->integracoes->listarDependencias($chaves)->keyBy('chave');
         $estados = $integracoes->pluck('status', 'chave')->all();
         $medidas = $this->tempos->ultimas24h($chaves, $agora);
-        $cadeias = $this->composicao->cadeiasDeReserva();
         $produtos = [];
         foreach ($composicao as $chave => $produto) {
-            $cobertas = $this->cobertasPorReserva($cadeias, $estados, $produto['fontes']);
-            if ($chave === 'documento:'.DocumentosPessoaApi::NACIONAL) {
-                $cobertas += $this->composicao->cobertasNaBuscaNacional($produto['fontes'], $estados);
-            }
+            $cobertas = $chave === 'documento:'.DocumentosPessoaApi::NACIONAL
+                ? $this->composicao->cobertasNaBuscaNacional($produto['fontes'], $estados)
+                : [];
             $cobertas = array_diff_key($cobertas, array_flip($produto['essenciais']));
             $produtos[] = [
                 'chave' => $chave,
@@ -92,28 +90,5 @@ class SaudeRelatoriosApi
         }
 
         return ['status' => IntegracaoStatus::STATUS_OPERACIONAL, 'fora_para' => $foraPara];
-    }
-
-    /**
-     * Reserva parada com outra fonte da mesma cadeia operacional não degrada o produto: a composição
-     * pega a primeira disponível. A fonte continua listada em `fontes[]` com o status real.
-     *
-     * @param  list<list<string>>  $cadeias
-     * @param  list<string>  $fontes
-     * @return array<string, true>
-     */
-    private function cobertasPorReserva(array $cadeias, array $estados, array $fontes): array
-    {
-        $cobertas = [];
-        foreach ($cadeias as $cadeia) {
-            // A consulta avulsa de protestos, por exemplo, não usa a reserva estadual dos relatórios.
-            $cadeia = array_intersect($cadeia, $fontes);
-            $operacionais = array_filter($cadeia, fn (string $chave) => ($estados[$chave] ?? null) === IntegracaoStatus::STATUS_OPERACIONAL);
-            if ($operacionais !== []) {
-                $cobertas += array_fill_keys(array_diff($cadeia, $operacionais), true);
-            }
-        }
-
-        return $cobertas;
     }
 }

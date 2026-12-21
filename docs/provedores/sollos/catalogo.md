@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-20
+atualizado: 2026-12-21
 owner: Felipe
 tags: [provedor, sollos, catalogo, preco]
 ---
@@ -126,7 +126,7 @@ cadastral licenciado e veículos para os relatórios. A proposta da Consultei fi
 
 | Prioridade | Consultas | Lacuna que fecha |
 |---|---|---|
-| 1 | Protesto Nacional Completo + Data (#217) | R1 e Inquilino usam a nacional e a reserva paulista. A consulta avulsa de pessoa exige a nacional. |
+| 1 | Protesto Nacional Completo + Data (#217) | Única consulta de protestos de cartório no R1, no Inquilino e na consulta avulsa de pessoa. |
 | 2 | CADIN Nacional (#52/#59) | dívidas no R1 |
 | 3 | Quod Cadastral PF (#118) | identificação licenciada no lugar da Skynet — ✅ avulsa `cadastro_quod` desde 2026-10-07 |
 | 4 | Localiza Bens Móveis (#139) | veículos no R3 |

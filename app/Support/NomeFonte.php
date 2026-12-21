@@ -37,8 +37,9 @@ final class NomeFonte
             return 'Consulta';
         }
 
-        if (FontesRetiradas::contem($chave)) {
-            return 'Protestos Nacionais: resumo, sem datas';
+        $historico = FontesRetiradas::nomeHistorico($chave);
+        if ($historico !== null) {
+            return $historico;
         }
 
         $rotulo = config("consultas.fonte_nome.{$chave}");

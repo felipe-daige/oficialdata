@@ -1,6 +1,6 @@
 ---
 status: pendente
-atualizado: 2026-12-20
+atualizado: 2026-12-21
 owner: Felipe / Claude
 tags: [consultas, catalogo, vitrine, ux, agrupamento, perguntas, tribunais]
 ---
@@ -79,7 +79,7 @@ Diagnóstico que organiza o trabalho inteiro. Só a quarta é escolha real do cl
 | Razão | Exemplos medidos | O que fazer |
 |---|---|---|
 | **Caminho de execução** | `cnd_estadual` × `cnd_estadual_propria`; SAJ × PJe no mesmo tribunal | Nunca deveria ser card. Quem troca a instância é o resolver, não o cliente |
-| **Formato do mesmo pedido** | JUCESP 5 (`completa`, `simplificada`, `documentos`, `documento`, `nire_socio`); SIGEF 2; CAR 2; protestos 2 (`protestos`, `cenprot_sp_protestos`); veicular 2 | Um card, opção por dentro |
+| **Formato do mesmo pedido** | JUCESP 5 (`completa`, `simplificada`, `documentos`, `documento`, `nire_socio`); SIGEF 2; CAR 2; veicular 2 | Um card, opção por dentro |
 | **Perguntas que o cliente sempre faz juntas** | Integridade 19; GeoSampa 10; dívida pública SP 6 (`pref_sp_divida_ativa`, `pref_sp_cadin`, `pref_sp_multas_unai`, `pge_sp_divida_ativa`, `pge_sp_cndt`, `sefaz_sp_cadin`); IBAMA 4 | Um card por **pergunta** |
 | **Escolha jurídica real** | Modelo de certidão (cível, criminal, falência, inventário, juizado) | Fica, agrupado por tribunal **e finalidade** |
 

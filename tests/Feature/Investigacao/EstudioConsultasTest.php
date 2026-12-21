@@ -75,6 +75,32 @@ it('reproduz as prévias de um resultado sem hidratar o conteúdo original nas l
     Http::assertNothingSent();
 });
 
+it('encontra uma fonte retirada só no histórico de quem consultou, sem repor a oferta', function (string $chave, string $nome, string $busca) {
+    $lote = ConsultaLote::create([
+        'user_id' => $this->titular->id, 'status' => 'concluido', 'total_participantes' => 1, 'fontes_selecionadas' => [$chave],
+    ]);
+    ConsultaResultado::create([
+        'consulta_lote_id' => $lote->id, 'alvo_documento' => '73000000100', 'status' => 'sucesso', 'consultado_em' => now(),
+        'resultado_dados' => [$chave => ['status' => 'Positiva', 'total_titulos' => 1], 'inexistente' => ['status' => 'Negativa']],
+    ]);
+
+    foreach (['lista', 'indice'] as $modo) {
+        $itens = $this->getJson(VITRINE_ESTUDIO.'?modo='.$modo)->assertOk()->json('itens');
+        expect(array_column($itens, 'chave'))->not->toContain($chave);
+    }
+    $this->postJson(VITRINE_ESTUDIO.'/historico', ['indice' => true])->assertOk()
+        ->assertJsonCount(1, 'itens.0.fontes')->assertJsonPath('itens.0.fontes.0.chave', $chave)
+        ->assertJsonPath('itens.0.fontes.0.nome_historico', $nome)->assertJsonCount(0, 'indice');
+    $this->postJson(VITRINE_ESTUDIO.'/historico', ['q' => $busca])->assertOk()
+        ->assertJsonPath('itens.0.lote', $lote->id)->assertJsonPath('itens.0.fontes.0.nome_historico', $nome);
+    $this->actingAs(User::factory()->create(['is_admin' => true]))
+        ->postJson(VITRINE_ESTUDIO.'/historico', ['q' => $busca, 'fontes' => [$chave]])->assertOk()->assertJsonCount(0, 'itens');
+    Http::assertNothingSent();
+})->with([
+    ['cenprot_sp_protestos', 'Protestos em Cartório de São Paulo (CENPROT-SP)', 'cenprot sp'],
+    ['protestos_resumo', 'Protestos Nacionais: resumo, sem datas', 'resumo sem datas'],
+]);
+
 it('usa no histórico o mesmo índice de busca da vitrine sem cotar fontes nem expor preços', function () {
     $campos = array_flip(['chave', 'nome', 'grupo', 'esfera', 'tipos', 'marca']);
     $esperado = collect($this->getJson(VITRINE_ESTUDIO)->assertOk()->json('itens'))

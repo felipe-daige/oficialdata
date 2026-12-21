@@ -97,8 +97,8 @@ it('fonte indisponível sai do pedido e é listada', function () {
 it('protesto roda a consulta COM datas direto, em CPF e CNPJ', function () {
     $c = relComposicaoCom(todasAsChavesDoR1());
 
-    expect($c->principal('PF', 'SP', ['SP'])['SP'])->toContain('protestos')->not->toContain('protestos_resumo')
-        ->and($c->principal('PJ', 'SP', ['SP'])['SP'])->toContain('protestos')->not->toContain('protestos_resumo');
+    expect($c->principal('PF', 'SP', ['SP'])['SP'])->toContain('protestos')->not->toContain('protestos_resumo', 'cenprot_sp_protestos')
+        ->and($c->principal('PJ', 'SP', ['SP'])['SP'])->toContain('protestos')->not->toContain('protestos_resumo', 'cenprot_sp_protestos');
 });
 
 it('dívidas levam a lista da PGFN e o CADIN Nacional, em CPF e CNPJ', function () {
@@ -108,20 +108,16 @@ it('dívidas levam a lista da PGFN e o CADIN Nacional, em CPF e CNPJ', function 
         ->and($c->principal('PF', 'AL', ['AL'])['AL'])->toContain('pgfn_devedores', 'cadin_nacional');
 });
 
-it('usa apenas a reserva paulista quando a nacional cai, mesmo em catálogo antigo', function () {
+it('declara a nacional indisponível mesmo se um catálogo antigo ainda oferecer Cenprot SP', function (string $tipo) {
     $semDatas = array_values(array_diff(todasAsChavesDoR1(), ['protestos']));
+    $composicao = relComposicaoCom($semDatas);
+    expect(config('relatorios.composicao.protestos'))->toBe(['protestos'])
+        ->and($composicao->principal($tipo, 'SP', ['SP'])['SP'])
+        ->not->toContain('protestos', 'cenprot_sp_protestos', 'protestos_resumo')
+        ->and($composicao->indisponiveis())->toContain('protestos');
+})->with(['PF', 'PJ']);
 
-    expect(config('relatorios.composicao.protestos'))->toBe(['protestos', 'cenprot_sp_protestos'])
-        ->and(relComposicaoCom($semDatas)->principal('PF', 'SP', ['SP'])['SP'])
-        ->toContain('cenprot_sp_protestos')->not->toContain('protestos_resumo');
-});
-
-/*
- * 🔴 Nenhuma de pé: o PDF tem de DIZER que protesto não foi consultado. Era o buraco de 11/11 —
- * com o resumo em manutenção e a lista começando nele, `indisponiveis()` acusava o resumo e o tema
- * saía do laudo; agora quem é acusada é a fonte que a gente de fato tentaria usar.
- */
-it('sem nenhuma fonte de protesto, a cortada declarada é a primeira da cadeia', function () {
+it('sem protestos disponíveis, o laudo registra a falta da nacional', function () {
     $sem = array_values(array_diff(todasAsChavesDoR1(), ['protestos', 'protestos_resumo', 'cenprot_sp_protestos']));
     $c = relComposicaoCom($sem);
     $lotes = $c->principal('PF', 'SP', ['SP']);

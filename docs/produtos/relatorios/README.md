@@ -1,14 +1,15 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-21
 owner: Felipe
 tags: [produtos, relatorios, dossie, due-diligence, comercial]
 ---
 
 ## Relatórios no Estúdio
 
-- [x] R1 e R4 escolhem protestos nacionais com data ou a reserva paulista no lote principal.
-  Um resumo guardado no histórico não inicia nova consulta.
+- [x] R1 e R4 consultam protestos de cartório apenas pela nacional com datas. Se ela estiver indisponível, o relatório indica a lacuna.
+
+Log 21/12/2026 — [CENPROT-SP](../../provedores/cenprot/README.md) retirada da composição e da saúde. Pedidos antigos conservam os dados originais.
 
 Log 20/12/2026 — Retirada definitiva da [consulta nacional sem data](../../provedores/sollos/README.md).
 

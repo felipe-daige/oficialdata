@@ -209,8 +209,8 @@ return [
             'PJ' => ['cnd_estadual', 'cnd_municipal'],
             'PF' => [],
         ],
-        // Consulta nacional com datas no lote principal. A reserva cobre apenas São Paulo.
-        'protestos' => ['protestos', 'cenprot_sp_protestos'],
+        // Os relatórios usam somente a consulta nacional com datas.
+        'protestos' => ['protestos'],
         // CADIN Nacional (Sollos, R$ 0,19) ao lado da lista da PGFN: os dados abertos não publicam
         // dívida negociada, o CADIN publica (Fase A, 2026-10-07 — docs/provedores/sollos/novas-fontes.md).
         'dividas' => [

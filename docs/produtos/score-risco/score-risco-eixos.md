@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-20
+atualizado: 2026-12-21
 owner: OficialData
 tags: [produtos, score-risco, design]
 ---
@@ -62,7 +62,7 @@ fontes limpas.
 | CND Federal, CND Estadual positivas | fiscal grave |
 | CRF FGTS, CNDT positivas | fiscal moderado |
 | PGFN, CADIN, dívida ativa, MTE débitos | fiscal grave (≥ R$ 500 mil crítico) |
-| Protestos (`protestos`, `cenprot_sp_protestos`, `sefaz_mg_protesto` e o histórico de `protestos_resumo`) | crédito: ≥ R$ 500 mil ou ≥ 50 títulos crítico · ≥ R$ 50 mil ou ≥ 5 grave · senão moderado |
+| Protestos (`protestos`, `sefaz_mg_protesto` e os históricos de `cenprot_sp_protestos` e `protestos_resumo`) | crédito: ≥ R$ 500 mil ou ≥ 50 títulos crítico · ≥ R$ 50 mil ou ≥ 5 grave · senão moderado |
 | Bureau (`credito_score_pj`/`_pf`) com negativação | crédito: ≥ R$ 1 mi ou ≥ 20 crítico · ≥ R$ 50 mil ou ≥ 5 grave · senão moderado. A nota do bureau não entra |
 | Pesquisa processual | judicial: classe de falência/RJ/insolvência crítico · execução/penal ativa no polo passivo grave · qualquer processo moderado |
 | Certidão judicial positiva | judicial: falência crítico · criminal/antecedentes/execução penal grave · demais moderado |

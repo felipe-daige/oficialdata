@@ -14,6 +14,7 @@ use App\Services\Investigacao\AcervoInvestigativo;
 use App\Services\Investigacao\FichaPessoa;
 use App\Services\Investigacao\SincronizarAcervo;
 use App\Support\AccountContext;
+use App\Support\Consultas\FontesRetiradas;
 use App\Support\Documento;
 use App\Support\LogoMiniatura;
 use App\Support\Uf;
@@ -288,7 +289,10 @@ class EstudioController
         // Só as chaves conhecidas da conta podem compor a busca ou a resposta.
         $indice = $request->boolean('indice');
         $permitidas = \App\Support\Monitoramento\LeituraProcessos::durante(fn () => $catalogo->indiceHistorico($request->user(), false));
-        $fontes = $busca === '' ? [] : array_values(array_intersect($dados['fontes'] ?? [], array_keys($permitidas)));
+        $fontes = $busca === '' ? [] : array_values(array_merge(
+            array_intersect($dados['fontes'] ?? [], array_keys($permitidas)),
+            FontesRetiradas::buscarNoHistorico($busca)
+        ));
         $doc = Documento::sqlChave("coalesce(nullif(r.alvo_documento,''), p.documento, c.documento, r.resultado_dados->'_alvo_contexto'->>'documento')");
         $docParticipante = Documento::sqlChave('p.documento');
         $docCliente = Documento::sqlChave('c.documento');
@@ -324,7 +328,15 @@ class EstudioController
         $itens = [];
         foreach ($pagina as $r) {
             $resultados = collect($fichas->previasConsulta($conta, $r))
-                ->filter(fn ($item) => isset($permitidas[$item['chave']]));
+                ->map(function (array $item) use ($permitidas) {
+                    if (isset($permitidas[$item['chave']])) {
+                        return $item;
+                    }
+
+                    $nome = FontesRetiradas::nomeHistorico($item['chave']);
+
+                    return $nome === null ? null : $item + ['nome_historico' => $nome];
+                })->filter();
             $visiveis = $resultados
                 ->when($comprovantes, fn ($items) => $items->filter(fn ($item) => $item['comprovante']))
                 ->when($busca !== '' && ! $r->por_ficha, fn ($items) => $items->whereIn('chave', $fontes));
@@ -348,6 +360,9 @@ class EstudioController
         if ($indice) {
             $resposta['indice'] = [];
             foreach (collect($itens)->pluck('fontes')->collapse()->pluck('chave')->unique() as $chave) {
+                if (! isset($permitidas[$chave])) {
+                    continue;
+                }
                 $resposta['indice'][] = [
                     'chave' => $chave, 'nome' => \App\Support\NomeFonte::de($chave),
                     'marca' => $this->marcaFonte($catalogo, $chave),

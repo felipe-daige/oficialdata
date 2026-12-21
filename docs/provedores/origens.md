@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-13
+atualizado: 2026-12-21
 owner: OficialData
 tags: [provedor, organizacao, catalogo]
 ---
@@ -33,7 +33,7 @@ e a matriz por integração/fonte de15/10, abrir [Auditoria de sessões e interv
 | [cade](cade/README.md) | 1 | [Catálogo](cade/catalogo-operacional.md) |
 | [caixa](caixa/README.md) | 1 | [Catálogo](caixa/catalogo-operacional.md) |
 | [carf](carf/README.md) | 1 | [Catálogo](carf/catalogo-operacional.md) |
-| [cenprot](cenprot/README.md) | 2 | [Catálogo](cenprot/catalogo-operacional.md) |
+| [cenprot](cenprot/README.md) | 2 em 07/10, 1 desde 21/12 | [Catálogo](cenprot/catalogo-operacional.md) |
 | [cetesb](cetesb/README.md) | 3 | [Catálogo](cetesb/catalogo-operacional.md) |
 | [cgu](cgu/README.md) | 7 | [Catálogo](cgu/catalogo-operacional.md) |
 | [cjf](cjf/README.md) | 5 | [Catálogo](cjf/catalogo-operacional.md) |

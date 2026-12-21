@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-21
 owner: Felipe
 tags: [provedor, sollos, contrato, credito, protesto]
 ---
@@ -182,16 +182,17 @@ revender a Quod ao cliente final da Ficha. Até lá, portão `FICHA_ENDERECO_REC
 - [x] 20/12/2026 — A [saúde da Ficha](../../plataforma/api/relatorios.md#saúde-das-fontes) omite o [aviso encerrado](smokes.md) de novembro quando a fonte está operacional em controle automático.
 - [x] A consulta `protestos` usa o ID 217 para CPF e CNPJ. A API custa R$ 4,49. A tela mantém a
   regra de primeiro depósito. O resultado traz data e cartório de cada título, sem credor.
-- R1 e R4 escolhem a primeira fonte disponível no lote principal, primeiro `protestos`, depois
-  `cenprot_sp_protestos` (só São Paulo). Uma resposta antiga não inicia nova consulta. A consulta
-  avulsa de pessoa da Ficha continua exigindo a nacional, conforme [contrato](../../plataforma/api/relatorios.md).
+- R1 e R4 usam exclusivamente `protestos`. Se a nacional estiver indisponível, o tema fica
+  sem cobertura. A consulta avulsa da Ficha exige a mesma nacional com datas, conforme o
+  [contrato](../../plataforma/api/relatorios.md).
 - A chave antiga `protestos_resumo` e o slug `protestos-resumo` ficam fora de compras, preços,
   escopos, cotas e reconsultas. A cesta de planos antigos conserva apenas o CADIN Nacional.
   Histórico, comprovante, status manual e estornos são preservados.
 - A pergunta `protestos` fica sem marcação automática. O seeder preserva edições do painel.
-  Em bancos existentes, retirar somente `protestos_resumo` das listas JSON `fontes` e `padrao`
-  em `consulta_perguntas`, sem substituir a marcação pela consulta paga. A leitura filtra a
-  chave mesmo antes dessa atualização.
+  Em bancos existentes, remover as chaves retiradas das listas `fontes` e `padrao` da
+  pergunta sem marcar a consulta paga. A leitura filtra essas chaves antes da atualização.
+
+Log 21/12/2026 — A nacional é a única fonte de protestos de cartório. [Validação](smokes.md).
 
 Log 20/12/2026 — Retiradas as duas consultas sem data. [Validação local e custos](smokes.md).
 

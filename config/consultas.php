@@ -2823,9 +2823,6 @@ return [
             // qualquer entrada aqui confortavelmente abaixo de 590.
             'timeout_por_slug' => [
                 'ibama/autuacoes' => (int) env('INFOSIMPLES_TIMEOUT_IBAMA_AUTUACOES', 300),
-                // O painel media 68,8s, mas o smoke PF de 2026-07-30 passou de 120s e teria virado
-                // `605` no default — timeout cobrado, sem entregar nada.
-                'cenprot-sp/protestos' => (int) env('INFOSIMPLES_TIMEOUT_CENPROT_SP', 240),
                 // Média medida no painel: 155,3 s — acima do default de 120 s, que devolveria
                 // `605` (timeout) num pedido que a origem estava processando normalmente.
                 // 300s NÃO bastou: medido `605` em 2026-08-11 com `code_message` "A consulta não foi
@@ -3457,7 +3454,6 @@ return [
         'trf4_processos_segundo_grau' => 'a consulta do TRF4 abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'sigef_parcelas' => 'o SIGEF/INCRA é lento e pode levar 1–2 minutos',
         'sigef_detalhes_parcela' => 'o SIGEF/INCRA é lento e pode levar 1–2 minutos',
-        'cenprot_sp_protestos' => 'a central de protestos de SP pode levar 1–3 minutos',
         'certidao_tjsp' => 'o portal de certidões do TJSP é lento na hora de baixar a certidão',
         'certidao_tjsp_civel_2grau' => 'o portal de certidões do TJSP é lento na hora de baixar a certidão',
         'certidao_tjsp_criminal_eproc' => 'o portal de certidões do TJSP é lento na hora de baixar a certidão',
@@ -3647,7 +3643,6 @@ return [
         'credito_score_pj' => 'credito',
         'cadastro_quod' => 'credito',
         'renda_presumida' => 'credito',
-        'cenprot_sp_protestos' => 'passivo',
         'falencias' => 'passivo',
         'cadastro_pf' => 'cadastrais',
         // As três buscas inversas rodam ANTES de qualquer coisa que dependa do documento — são
@@ -4017,7 +4012,6 @@ return [
         // "Nacional" no rótulo é o alcance, que é a decisão de compra — e o que separa esta
         // da `ConsultaVeicularEstadual`, que entra por PLACA e é outro produto.
         'historico_veicular' => 'Veículos por CPF/CNPJ: Nacional',
-        'cenprot_sp_protestos' => 'Protestos em Cartório de São Paulo (CENPROT-SP)',
         'falencias' => 'Falências e Recuperações (TST)',
         'cadastro_pf' => 'Cadastro e situação do CPF (Receita Federal)',
         // O rótulo tem de separar as duas na vitrine sem exigir que o cliente leia a descrição:
@@ -5227,7 +5221,6 @@ return [
         // A irmã `ConsultaVeicularFrotasNacional` traz renavam+motor a mais por R$ 4,55
         // (2,5x) sobre a MESMA base anual e sem data de aquisição: fora, por decisão.
         'historico_veicular' => (float) env('CONSULTA_CREDITOS_HISTORICO_VEICULAR', 1.80),
-        'cenprot_sp_protestos' => (float) env('CONSULTA_CREDITOS_CENPROT_SP_PROTESTOS', 1.00),
         'falencias' => (float) env('CONSULTA_CREDITOS_FALENCIAS', 1.00),
         'cadastro_pf' => (float) env('CONSULTA_CREDITOS_CADASTRO_PF', 0.20),
         // Óbito (Direct Data `Obito`). Custo de TABELA do catálogo — conferir na primeira fatura.

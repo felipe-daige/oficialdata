@@ -35,17 +35,6 @@ class FontesRelatoriosParceiro
     ) {}
 
     /**
-     * Cadeias de reserva: a composição pega a primeira candidata disponível, então uma reserva parada
-     * não muda a entrega enquanto outra da mesma cadeia responde (`SaudeRelatoriosApi::situacao`).
-     *
-     * @return list<list<string>>
-     */
-    public function cadeiasDeReserva(): array
-    {
-        return [array_values((array) config('relatorios.composicao.protestos', []))];
-    }
-
-    /**
      * Fontes próprias fora que o PDPJ cobre na busca nacional, pela regra da composição
      * ({@see \App\Services\Monitoramento\ComposicaoVarreduraJudicial}): a reserva só assume o grau que nenhuma
      * outra fonte própria de pé cobre. No TJPB, a combinada pode cobrir o primeiro grau já na
@@ -93,7 +82,8 @@ class FontesRelatoriosParceiro
         $imovel = new ComposicaoImovel($essencial, $catalogo);
         $bens = new ComposicaoBens($catalogo, app(PesquisaPreviaBensFonte::class));
         $inquilino = new ComposicaoInquilino($catalogo, $essencial);
-        $reservasProtestos = (array) config('relatorios.composicao.protestos', []);
+        // Manter a dependência explícita mesmo se a consulta nacional estiver indisponível.
+        $protestos = ComposicaoEssencial::fontesProtestos();
 
         $produtos = [];
         foreach (ComposicaoImovel::MODOS as $modo) {
@@ -114,7 +104,7 @@ class FontesRelatoriosParceiro
                 }
             }
             $fontes = match ($modo) {
-                'compra' => [...$fontes, ComposicaoImovel::IPTU, ...$reservasProtestos, ...(array) config('relatorios.imovel.prefeitura_sp', [])],
+                'compra' => [...$fontes, ComposicaoImovel::IPTU, ...$protestos, ...(array) config('relatorios.imovel.prefeitura_sp', [])],
                 'anunciar' => [...$fontes, ComposicaoImovel::IPTU, ...(array) config('relatorios.imovel.prefeitura_sp', [])],
                 'escritura' => [...$fontes, ComposicaoImovel::IPTU, ...$imovel->imovelEscritura()],
                 default => $fontes,
@@ -124,7 +114,7 @@ class FontesRelatoriosParceiro
 
         $identificacaoPf = array_filter([...$essencial->identificacao('PF'), ...$essencial->confirmacaoPf(), $essencial->buscaPorNome()]);
         $fontesBens = [...$identificacaoPf, ...$bens->empresas(), ...$bens->detalhesSigef()];
-        $fontesInquilino = [...$identificacaoPf, ...$reservasProtestos, ComposicaoImovel::MATRICULA];
+        $fontesInquilino = [...$identificacaoPf, ...$protestos, ComposicaoImovel::MATRICULA];
         foreach (self::TIPOS as $tipo) {
             array_push($fontesBens, ...$essencial->identificacao($tipo), ...array_merge(...array_values($bens->patrimonio($tipo, ComposicaoEssencial::UFS))));
             array_push($fontesInquilino, ...$inquilino->todasDoPedido($tipo, ComposicaoEssencial::UFS));

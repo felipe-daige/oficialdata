@@ -187,7 +187,6 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Veicular\LeilaoScoreFonte,
             new \App\Services\Consultas\Fontes\Credito\SerasaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\RendaPresumidaFonte,
-            new \App\Services\Consultas\Fontes\Advocacia\CenprotSpProtestosFonte,
             new \App\Services\Consultas\Fontes\Advocacia\FalenciasFonte,
             new \App\Services\Consultas\Fontes\Advocacia\ImprobidadeFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CeisFonte,

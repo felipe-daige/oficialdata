@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-21
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
@@ -8,6 +8,10 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 # Canvas de investigação — a rede de um CPF/CNPJ
 
 ## Piloto administrativo
+
+- [x] 21/12/2026 — O histórico de Consultas localiza os resultados antigos da CENPROT-SP e do resumo nacional pelo nome. O catálogo oferece apenas protestos nacionais com datas.
+
+Log 21/12/2026 — A busca preserva a conta, o nome e os links originais. A entrada direta no histórico e a navegação pela vitrine foram conferidas em celular e desktop, nos temas claro e escuro.
 
 - [x] 20/12/2026 — Em **Nesta ficha**, **Cadastro da Empresa** usa o prédio e **Identidade e Dados Pessoais** usa a silhueta.
 

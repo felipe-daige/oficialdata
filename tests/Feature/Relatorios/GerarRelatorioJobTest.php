@@ -79,7 +79,7 @@ if (! function_exists('todasAsChavesDoR1')) {
         $chaves = array_merge(
             $c['identificacao']['PJ'], $c['identificacao']['PF'], $c['confirmacao_pf'],
             $c['federais']['PJ'], $c['federais']['PF'], $c['estaduais']['PJ'], $c['dividas']['PJ'],
-            $c['sancoes']['PJ'], $c['sancoes']['PF'], ['protestos', 'cenprot_sp_protestos'],
+            $c['sancoes']['PJ'], $c['sancoes']['PF'], $c['protestos'],
         );
         foreach (config('relatorios.tj') as $uf) {
             foreach ((array) ($uf['certidoes'] ?? []) as $lista) {
@@ -302,22 +302,22 @@ it('aguarda o reteste diferido e aceita a falha terminal sem esperar para sempre
     expect(relJobRodar($pedido)->etapa)->toBe('processos');
 });
 
-it('não abre consulta paga a partir de um resumo gravado em pedido antigo', function (string $status) {
+it('não abre consulta paga a partir de protestos retirados de pedidos antigos', function (string $status, string $chave) {
     $pedido = relJobPedido([
         'etapa' => 'processos',
-        'composicao' => ['principal' => ['SP' => ['protestos_resumo', 'certidao_tjsp_civel']]],
+        'composicao' => ['principal' => ['SP' => [$chave, 'certidao_tjsp_civel']]],
         'dados_identificacao' => ['uf' => 'SP'],
     ]);
     relJobLote($pedido, 'principal', [
-        'protestos_resumo' => ['status' => $status, 'nada_consta' => $status === 'Negativa', 'total_titulos' => $status === 'Positiva' ? 7 : 0],
+        $chave => ['status' => $status, 'nada_consta' => $status === 'Negativa', 'total_titulos' => $status === 'Positiva' ? 7 : 0],
         'certidao_tjsp_civel' => ['status' => 'Negativa'],
     ]);
 
     $pedido = relJobRodar($pedido);
     $pedidas = array_merge(...array_values($pedido->composicao['processos'] ?: [[]]));
 
-    expect(array_intersect($pedidas, ['protestos', 'protestos_resumo']))->toBe([]);
-})->with(['Positiva', 'Negativa']);
+    expect(array_intersect($pedidas, ['protestos', 'protestos_resumo', 'cenprot_sp_protestos']))->toBe([]);
+})->with(['Positiva', 'Negativa'])->with(['protestos_resumo', 'cenprot_sp_protestos']);
 
 // Trilha do passo 4: o motivo de cada abertura é gravado junto do mapa de processos.
 it('grava por que a etapa de processos abriu cada UF', function () {

@@ -1,9 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-21
 owner: OficialData
 tags: [backlog]
 ---
+
+- [x] 21/12/2026 — [CENPROT-SP](provedores/cenprot/README.md) retirada da venda, dos kits, do monitoramento e da API da Ficha. Só a consulta nacional com datas segue disponível para novos pedidos de protestos de cartório.
 
 - [x] 20/12/2026 — A [saúde da Ficha](plataforma/api/relatorios.md#saúde-das-fontes) omite avisos de incidentes encerrados nas fontes que voltaram a operar sob controle automático.
 
