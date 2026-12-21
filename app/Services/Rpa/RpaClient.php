@@ -943,7 +943,7 @@ class RpaClient
             (int) config('rpa.sefaz_se.timeout', 180));
     }
 
-    /** DF: um POST nativo e relatório PDF; nó isolado explícito, sem retry. */
+    /** DF: um POST nativo e relatório PDF; nó isolado explícito, sem retry. Turnstile pago só após falha nativa. */
     public function sefazDfCertidao(string $documento, ?string $pedidoId = null): array
     {
         if (trim((string) config('rpa.sefaz_df.base_url', '')) === '') {
