@@ -455,7 +455,7 @@ const avatar = (type) => identidadeEstudio.avatar(type, "person");
 const countLabel = (n) => `<span class="num">${n}</span>`;
 const statusChip = (c) =>
     chip(status(c), c.state === "on" ? "teal" : c.state === "paused" ? "amber" : "neutral");
-const ico = (k, v = "") => `<span class="square ${v}">${i(k)}</span>`;
+const ico = (k) => `<span class="square">${i(k)}</span>`;
 // A sigla ou inscrição continua no texto. Só o catálogo local determina a imagem e o recorte.
 function institution(brand, fallback, cls) {
     const image = brand?.logo;
@@ -1178,9 +1178,9 @@ function focusCard() {
  <div class="flex">${btn(deadline ? "Revisar prazo" : "Ver compromisso", `taskCard(${t.id})`, "onNavy")}${btn("Abrir trilha " + i("outward"), `showCase(${c.id})`, "bareNavy")}</div></div></section>`;
 }
 function eventIcon(e) {
-    if (e.title.includes("Audiência")) return ico("calendar", "purple");
-    if (e.title.includes("Decisão")) return ico("processo", "teal");
-    return e.source === "DJEN" ? ico("mailOpen", "blue") : ico("doc", "neutral");
+    if (e.title.includes("Audiência")) return ico("calendar");
+    if (e.title.includes("Decisão")) return ico("processo");
+    return e.source === "DJEN" ? ico("mailOpen") : ico("doc");
 }
 function todaysNews() {
     const newOnes = unreadCount() > 0;

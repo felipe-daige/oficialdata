@@ -367,12 +367,17 @@
 }
 #hits,
 .sources {
-    color: var(--blue);
+    color: var(--icone);
     width: 100%;
     justify-content: flex-start;
     padding: 8px 10px;
-    background: var(--pale);
+    background: var(--icone-fundo);
     margin: 9px 0;
+}
+#hits:is(:hover, :focus-visible),
+.sources:is(:hover, :focus-visible) {
+    color: var(--link, var(--blue));
+    background: var(--acao-suave, var(--pale));
 }
 #hits svg:last-child,
 .sources svg:last-child {
@@ -389,13 +394,11 @@
     height: 32px;
     border-radius: 10px;
 }
-#sheet details[data-kind="home"] .ico {
-    background: #d9f6ed;
-    color: #00675d;
-}
-#sheet details[data-kind="rede"] .ico {
-    background: #f0ebff;
-    color: #6443ad;
+.ico.bloco,
+body .odAvatar[data-avatar],
+body.dark .odAvatar[data-avatar] {
+    background: var(--icone-bloco-fundo);
+    color: var(--icone-bloco);
 }
 #sheet details[open] .ico {
     background: #195ace;
@@ -403,7 +406,7 @@
 }
 #sheet summary > svg {
     transform: rotate(90deg);
-    color: var(--sub);
+    color: var(--icone);
 }
 #sheet details[open] summary > svg {
     transform: rotate(-90deg);
@@ -636,9 +639,9 @@
     flex: none;
     width: 35px;
     height: 35px;
-    color: var(--blue);
+    color: var(--icone);
     border-radius: 10px;
-    background: var(--pale);
+    background: var(--icone-fundo);
     overflow: hidden;
 }
 .stamp img {
@@ -679,7 +682,7 @@
 }
 .partTitle > svg,
 .leadTop > svg {
-    color: var(--blue);
+    color: var(--icone-bloco);
 }
 .partTitle span {
     font-size: 14px;
@@ -696,7 +699,7 @@
 }
 #sheet .trail > svg,
 #sheet .outcome > svg {
-    color: var(--sub);
+    color: var(--icone);
 }
 #sheet .outcome {
     gap: 6px;
@@ -809,7 +812,7 @@
 }
 #sheet .changes summary > svg:first-child {
     transform: none;
-    color: var(--blue);
+    color: var(--icone);
 }
 #sheet .newLink summary > svg {
     transform: none;
@@ -931,7 +934,7 @@
     padding: 3px 0;
 }
 .pfRelation > svg {
-    color: var(--blue);
+    color: var(--icone);
 }
 .pfValue {
     font-weight: 520;
@@ -1058,7 +1061,7 @@
     padding: 12px;
 }
 .pfOffer > svg {
-    color: var(--blue);
+    color: var(--icone);
 }
 #sourceDialog {
     padding: 18px;
@@ -1303,7 +1306,7 @@
 }
 #pfJump .jumpTo svg,
 #nodeResults button > svg {
-    color: var(--blue);
+    color: var(--icone);
 }
 @media screen and (max-width: 820px) {
     #pfNav {
@@ -2139,7 +2142,7 @@
     color: var(--t);
 }
 #pfV4 .pfTopic strong { font-size: 15px; font-weight: 550; }
-#pfV4 .pfTopic summary svg { width: 18px; height: 18px; color: var(--a); flex: none; }
+#pfV4 .pfTopic summary svg { width: 18px; height: 18px; color: var(--icone); flex: none; }
 #pfV4 .pfTopic b {
     margin-left: auto;
     min-width: 26px;
@@ -2398,7 +2401,8 @@
     overflow-wrap: anywhere;
 }
 #pfV4 .pfIndex button span { flex: none; white-space: nowrap; }
-#pfV4 .pfLinks > * svg { width: 16px; height: 16px; color: var(--a); }
+#pfV4 .pfLinks > * svg { width: 16px; height: 16px; color: var(--icone); }
+#pfV4 .pfLinks > :is(:hover, :focus-visible) svg { color: var(--link, var(--blue)); }
 #pfV4 :is(.pfSignal,.pfSignals summary,.pfLinks > *):not(:disabled):is(:hover,:focus-visible) {
     background: var(--soft);
     border-color: var(--a);

@@ -36,7 +36,7 @@
     min-width: 0;
 }
 .boardPicker #modalTitle svg {
-    color: var(--blue);
+    color: var(--icone-bloco);
     width: 24px;
     height: 24px;
 }
@@ -114,8 +114,9 @@
     width: 15px;
     color: var(--sub);
 }
+.boardChoice[aria-pressed="true"] > .ico,
 .boardChoice[aria-pressed="true"] > svg {
-    color: var(--blue);
+    color: var(--link, var(--blue));
 }
 #boardHeading {
     padding: 18px 25px;

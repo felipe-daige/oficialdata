@@ -20,6 +20,10 @@
     --sub: #516784;
     --edge: #dbe5f1;
     --blue: #1858cf;
+    --icone: #5b6676;
+    --icone-fundo: #eef1f5;
+    --icone-bloco: #2f62b5;
+    --icone-bloco-fundo: #e2ebfa;
     --pale: #eaf2ff;
     --dot: #cfddf2;
     --hint: #aa5109;
@@ -35,6 +39,10 @@
     --bg: #0c1728;
     --sub: #b3c4dc;
     --blue: #90baff;
+    --icone: #9aa7b8;
+    --icone-fundo: #243041;
+    --icone-bloco: #9cc2f7;
+    --icone-bloco-fundo: #1b3457;
     --pale: #223b60;
     --edge: #2d425f;
     --dot: #314661;
@@ -230,8 +238,8 @@ main {
     width: 40px;
     height: 40px;
     border-radius: 13px;
-    background: var(--pale);
-    color: var(--blue);
+    background: var(--icone-fundo);
+    color: var(--icone);
     font-size: 15px;
     font-weight: 650;
     flex: none;

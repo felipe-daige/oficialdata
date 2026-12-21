@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes } from "./estudio-componentes.mjs";
+import { componentes, conferirCor } from "./estudio-componentes.mjs";
 
 const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
     .replace(/{{.*?}}/g, "test");
@@ -109,6 +109,11 @@ try {
             document.querySelector('#studioHeading [href="#consultas"]').click();
         });
         const service = page.locator('#list [data-a="s:0"]');
+        const conferirOpcoes = async () => {
+            await conferirCor(page.locator("#list .detailsIcon svg").first(), "var(--icone)");
+            await conferirCor(page.locator("#shortcuts button svg").first(), "var(--icone)");
+        };
+        await conferirOpcoes();
         await service.click();
         assert.equal(await service.getAttribute("aria-pressed"), "true");
         stalled.resolve();
@@ -141,6 +146,7 @@ try {
         await page.fill("#direct #sp", "ABC1D23");
         await page.keyboard.press("Escape");
         await page.click("#theme");
+        await conferirOpcoes();
         await page.click("#history");
         await row.waitFor();
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes } from "./estudio-componentes.mjs";
+import { componentes, conferirCor } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 const dados = amostras();
@@ -143,6 +143,7 @@ async function cenario(width) {
         assert.match(await gaveta.locator(".pessoaEscolhida").innerText(), /Marina Teles Andrade/);
         await conferir();
         if (botao === "goal:0") {
+            await conferirCor(opcao("investigativa_cpf").locator(".marca svg"), "var(--icone)");
             assert.match(await gaveta.innerText(), /Base Privada/);
             assert.match(await opcao("investigativa_cpf").innerText(), /E-mails e Parentes/);
             await opcao("pesquisa_previa_bens").click();

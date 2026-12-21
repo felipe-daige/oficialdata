@@ -96,8 +96,8 @@
   display: grid;
   place-items: center;
   border-radius: 16px;
-  background: var(--ilustra-fundo, var(--pale));
-  color: var(--ilustra-traco, var(--blue));
+  background: var(--icone-bloco-fundo);
+  color: var(--icone-bloco);
 }
 .gaveta .arteResultado > svg { width: 34px; height: 34px; }
 .gaveta .arteResultado i {
@@ -179,9 +179,10 @@
   padding: 0;
   display: grid;
   place-items: center;
-  color: var(--link, var(--blue));
+  color: var(--icone);
   border-radius: 9px;
 }
+.gaveta .copiarContato:is(:hover, :focus-visible) { color: var(--link, var(--blue)); }
 .gaveta .contato small:not(:empty) { padding: 0 12px 10px; }
 .gaveta .abrirGrupo { display: flex; gap: 5px; align-items: center; padding: 10px 12px; align-self: flex-start; }
 .gaveta .abrirGrupo svg { width: 16px; height: 16px; }

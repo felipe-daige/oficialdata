@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 21/12/2026 | O Estúdio usa azul suave em avatares e seções e cinza nos detalhes. As cores seguem a [regra dos ícones](../../plataforma/design-system/README.md#identificação-de-fichas-no-estúdio).
+
 - [x] 21/12/2026 | Onde Encontrar e Processos têm andamento e resultado próprios na [gaveta de Consultas](#gaveta-de-consultas).
 
 - [x] 21/12/2026 | Os seis objetivos e os quatro destaques do Início usam a gaveta por família. A pesquisa de fichas usa a versão menor.
@@ -300,6 +302,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 21/12/2026 | Ícones do acervo, quadro, catálogo, gavetas, Processos e painéis usam os quatro tokens de tema. Os testes comparam cores calculadas no navegador.
 
 - 21/12/2026 | Contatos e Processos na gaveta. Cobertos retorno pela pílula, 40 endereços, 60 processos, negativas, falhas parciais e indisponibilidade do detalhe com dados fictícios em 1440 e 390 px.
 

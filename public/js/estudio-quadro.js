@@ -446,7 +446,7 @@ export function createBoard({
                 .map(([name, rows]) => name + " (" + rows.length + ")")
                 .join(" · ") || hints[k];
         return `<details data-kind="${k}" data-empty="${!filled.length}" ${open ? "open" : ""}>
-        <summary><span class="ico">${icon(k)}</span><div class="grow">${title}<small>${esc(hint)}</small></div>${icon("arrow")}</summary>
+        <summary><span class="ico bloco">${icon(k)}</span><div class="grow">${title}<small>${esc(hint)}</small></div>${icon("arrow")}</summary>
         ${filled
             .map(
                 ([

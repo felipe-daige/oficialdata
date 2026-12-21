@@ -1,4 +1,4 @@
-import { componentes } from "./estudio-componentes.mjs";
+import { componentes, conferirCor } from "./estudio-componentes.mjs";
 import { chromium } from "./Admin/playwright.mjs";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -409,11 +409,14 @@ try {
             const oneLine = (el) => el.scrollWidth <= el.clientWidth + 1 &&
                 el.getBoundingClientRect().height < parseFloat(getComputedStyle(el).fontSize) * 2;
             assert.ok(await p.locator("#recent .stack .sub").last().evaluate(oneLine));
+            await conferirCor(p.locator("#odstudio .chips svg").first(), "var(--icone)");
             await capture("inicio-" + theme);
             await act("goal:1");
             await p.waitForSelector("#pickList button");
             await avatar('#pickList .linhaFicha:nth-child(1)', "PF");
             await avatar('#pickList .linhaFicha:nth-child(2)', "PJ");
+            await conferirCor(p.locator("#pickList .linhaFicha > svg").first(), "var(--icone)");
+            await conferirCor(p.locator("#pickList .odAvatar").last(), "var(--icone-bloco)");
             await capture("lista-" + theme);
             const chooser = p.locator(".dpages select");
             await chooser.selectOption("3");

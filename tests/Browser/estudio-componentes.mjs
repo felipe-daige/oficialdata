@@ -1,4 +1,24 @@
 import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+
+// Resolva a cor no próprio componente, inclusive na árvore isolada de Consultas.
+export async function conferirCor(elemento, referencia, propriedade = "color") {
+    const [atual, esperada] = await elemento.evaluate(async (el, [cor, campo]) => {
+        // Botões podem estar no meio da transição de tema ou de foco.
+        for (let atual = el; atual; atual = atual.parentElement) {
+            await Promise.allSettled(atual.getAnimations()
+                .filter(a => a.transitionProperty?.includes("color"))
+                .map(a => a.finished));
+        }
+        const amostra = document.createElement("span");
+        amostra.style.color = cor;
+        el.parentElement.append(amostra);
+        const valor = getComputedStyle(amostra).color;
+        amostra.remove();
+        return [getComputedStyle(el)[campo], valor];
+    }, [referencia, propriedade]);
+    assert.equal(atual, esperada, `${elemento} deve usar ${referencia} em ${propriedade}`);
+}
 
 // Fixtures sem sessão. O Pest valida permissões, cotas reais, rotas e CSRF.
 export function componentes(html) {

@@ -121,8 +121,8 @@ body.dark #pfV4 {
 #pfV4 .symbol {
     display: grid;
     place-items: center;
-    color: var(--a);
-    background: var(--soft);
+    color: var(--icone-bloco);
+    background: var(--icone-bloco-fundo);
     font-size: 24px;
     font-weight: 650;
     flex: none;
@@ -584,7 +584,7 @@ body.dark #pfV4 {
     padding: 8px 9px;
 }
 #pfV4 aside h3 svg {
-    color: var(--a);
+    color: var(--icone-bloco);
 }
 #pfV4 .notebook {
     margin-top: 20px;

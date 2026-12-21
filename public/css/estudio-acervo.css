@@ -164,6 +164,11 @@
     align-items: center;
     gap: 10px;
 }
+#odstudio .field > svg,
+#odstudio .linked svg,
+#odstudio .noProfile svg {
+    color: var(--icone);
+}
 #odstudio .field:focus-within {
     box-shadow: 0 0 0 3px #3479ef30;
     border-color: var(--blue);
@@ -213,12 +218,15 @@
 }
 #odstudio .chips svg {
     width: 16px;
-    color: var(--blue);
+    color: var(--icone);
 }
 #odstudio .chips :is(.active, button:hover) {
     border-color: var(--blue);
     color: var(--blue);
     background: var(--tint);
+}
+#odstudio .chips :is(.active, [aria-pressed="true"], button:hover, button:focus-visible) svg {
+    color: var(--link, var(--blue));
 }
 #odstudio .cols {
     display: grid;
@@ -259,7 +267,7 @@
     letter-spacing: -0.025em;
 }
 #odstudio .line > svg {
-    color: var(--sub);
+    color: var(--icone);
 }
 #odstudio .hint {
     padding: var(--pad);
@@ -274,7 +282,7 @@
     line-height: 1.5;
 }
 #odstudio .hint svg {
-    color: var(--blue);
+    color: var(--icone);
 }
 #odstudio .tag {
     color: var(--teal);
@@ -442,7 +450,7 @@
     gap: 3px;
 }
 #odstudio .service > svg {
-    color: var(--sub);
+    color: var(--icone);
 }
 #odstudio .service[aria-expanded="true"] {
     border-color: var(--blue);
@@ -696,7 +704,7 @@
     border-left: 1px solid var(--edge);
 }
 #odstudio .features .line > svg:first-child {
-    color: var(--blue);
+    color: var(--icone);
     width: 23px;
     height: 23px;
     stroke-width: 1.65;
@@ -1145,7 +1153,7 @@
     font-size: 16px;
 }
 #odstudio .doption svg {
-    color: var(--blue);
+    color: var(--icone);
 }
 #odstudio .doption input {
     appearance: auto;
@@ -1155,8 +1163,10 @@
     accent-color: #1658d6;
     cursor: pointer;
 }
-#odstudio .doption:hover {
-    color: var(--blue);
+#odstudio .doption:hover,
+#odstudio .doption:is(:hover, :focus-within, :has(input:checked)) svg,
+#odstudio :is(.line, .ditem, .service):is(:hover, :focus-visible, [aria-expanded="true"]) > svg {
+    color: var(--link, var(--blue));
 }
 #odstudio .drawer .ditem {
     display: flex;
@@ -1169,7 +1179,7 @@
     justify-content: flex-start;
 }
 #odstudio .ditem > svg {
-    color: var(--blue);
+    color: var(--icone);
 }
 #odstudio .ditem b {
     font-size: 16px;
@@ -1309,7 +1319,7 @@
     gap: 2px;
 }
 #odstudio .paths .line > svg:first-child {
-    color: var(--blue);
+    color: var(--icone);
 }
 #odstudio .worknext {
     background: var(--tint);
@@ -1321,9 +1331,11 @@
     gap: 15px;
     font-size: 16px;
 }
-#odstudio .worknext b,
+#odstudio .worknext b {
+    color: var(--link, var(--blue));
+}
 #odstudio .worknext > svg {
-    color: var(--blue);
+    color: var(--icone);
 }
 #odstudio .notebook {
     margin-top: 22px;
@@ -2162,8 +2174,8 @@ body.acervo #odstudio {
     #odstudio .page .tools { margin-bottom: var(--studio-gap); }
 }
 #odstudio .provider:has(svg) {
-  color: var(--blue);
-  background: var(--tint);
+  color: var(--icone);
+  background: var(--icone-fundo);
   width: 40px;
   height: 40px;
 }

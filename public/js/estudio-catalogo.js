@@ -268,7 +268,7 @@ window.estudioCatalogo = function ({
   const mark = (i) =>
     '<span class="mark ' +
     (["Quod", "CENPROT"].includes(db[i].o) ? "" : "square") +
-    '" style="background:#fff">' +
+    '">' +
     (db[i].l
       ? '<img loading="lazy" alt="' + esc(db[i].o) + '" title="' + esc(db[i].org) + '" src="' + esc(db[i].l) + '">'
       : I("file")) +
