@@ -30,19 +30,16 @@
     $motivo = trim((string) ($dados['motivo_situacao_cadastral'] ?? ''));
     $motivoRelevante = $motivo !== '' && ! in_array(mb_strtoupper($motivo), ['SEM MOTIVO', 'NAO INFORMADO', 'NÃO INFORMADO'], true);
 
-    $logradouro = trim(implode(' ', array_filter([
-        $endereco['tipo_logradouro'] ?? null,
-        $endereco['logradouro'] ?? null,
-    ])));
-    $enderecoCompleto = $logradouro !== '' ? $logradouro.', '.(($endereco['numero'] ?? '') ?: 's/n') : null;
-    $cidadeUf = implode('/', array_filter([$endereco['municipio'] ?? null, $endereco['uf'] ?? null]));
-    $cep = preg_replace('/^(\d{5})(\d{3})$/', '$1-$2', trim((string) ($endereco['cep'] ?? '')));
+    $camposEndereco = $camposEndereco ?? [];
+    $logradouro = implode(' ', array_filter([$camposEndereco['tipo'] ?? null, $camposEndereco['logradouro'] ?? null], 'filled'));
+    $enderecoCompleto = implode(', ', array_filter([$logradouro, $camposEndereco['numero'] ?? null], 'filled'));
+    $cidadeUf = implode('/', array_filter([$camposEndereco['municipio'] ?? null, $camposEndereco['uf'] ?? null]));
     $linhasEndereco = array_filter([
         $enderecoCompleto,
-        $endereco['complemento'] ?? null,
-        implode(' · ', array_filter([$endereco['bairro'] ?? null, $cidadeUf])),
-        $cep !== '' ? 'CEP '.$cep : null,
-    ]);
+        $camposEndereco['complemento'] ?? null,
+        implode(' · ', array_filter([$camposEndereco['bairro'] ?? null, $cidadeUf], 'filled')),
+        isset($camposEndereco['cep']) ? 'CEP '.$camposEndereco['cep'] : null,
+    ], 'filled');
 
     $telefones = $telefones ?? [];
 
@@ -77,7 +74,7 @@
         ] : null,
         $linhasEndereco ? [
             'q' => 'Onde fica a sede?',
-            'a' => implode(', ', $linhasEndereco),
+            'a' => str_replace("\n", ', ', implode(', ', $linhasEndereco)),
         ] : null,
         [
             'q' => 'Esta consulta serve como certidão negativa?',
@@ -128,8 +125,8 @@
     'address' => $linhasEndereco ? array_filter([
         '@type' => 'PostalAddress',
         'streetAddress' => $enderecoCompleto,
-        'addressLocality' => $endereco['municipio'] ?? null,
-        'addressRegion' => $endereco['uf'] ?? null,
+        'addressLocality' => $camposEndereco['municipio'] ?? null,
+        'addressRegion' => $camposEndereco['uf'] ?? null,
         'postalCode' => $endereco['cep'] ?? null,
         'addressCountry' => 'BR',
     ]) : null,
@@ -331,28 +328,48 @@
                         </div>
                     </div>
                 </div>
-                <div id="localizacao" class="od-empresa__item" tabindex="-1">
-                    <svg class="od-empresa__icone" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M20 10c0 5.5-8 12-8 12S4 15.5 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/>
-                    </svg>
-                    <div>
-                        <h3>Endereço</h3>
-                        @if($linhasEndereco)
-                            <address>
-                                @foreach($linhasEndereco as $linha)
-                                    <span>{{ $linha }}</span>
-                                @endforeach
-                            </address>
-                            <p class="od-empresa__aviso">
+                <div id="localizacao" class="od-endereco" tabindex="-1">
+                    <div class="od-endereco__topo">
+                        <svg class="od-empresa__icone" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M20 10c0 5.5-8 12-8 12S4 15.5 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/>
+                        </svg>
+                        <h3 id="titulo-endereco">Endereço</h3>
+                        @if($camposEndereco)
+                            <button type="button" class="od-endereco__copiar" hidden
+                                    data-copiar-endereco="{{ implode("\n", $linhasEndereco) }}" aria-label="Copiar endereço">
                                 <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
-                                    <circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/>
+                                    <rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/>
                                 </svg>
-                                Endereço do cadastro federal deste estabelecimento. Não é prova de funcionamento no local.
-                            </p>
-                        @else
-                            <p>Endereço indisponível no cadastro deste CNPJ.</p>
+                                Copiar
+                            </button>
                         @endif
                     </div>
+                    @if($camposEndereco)
+                        <address aria-labelledby="titulo-endereco">
+                            <dl>
+                                @foreach([
+                                    'tipo' => 'Tipo', 'logradouro' => 'Logradouro', 'numero' => 'Número',
+                                    'complemento' => 'Complemento', 'bairro' => 'Bairro', 'municipio' => 'Município',
+                                    'uf' => 'UF', 'cep' => 'CEP',
+                                ] as $campo => $rotulo)
+                                    @isset($camposEndereco[$campo])
+                                        <div class="od-endereco__{{ $campo }}">
+                                            <dt>{{ $rotulo }}</dt>
+                                            <dd>{{ $camposEndereco[$campo] }}</dd>
+                                        </div>
+                                    @endisset
+                                @endforeach
+                            </dl>
+                        </address>
+                        <p class="od-empresa__aviso">
+                            <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
+                                <circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/>
+                            </svg>
+                            Endereço do cadastro federal deste estabelecimento. Não é prova de funcionamento no local.
+                        </p>
+                    @else
+                        <p>Endereço indisponível no cadastro deste CNPJ.</p>
+                    @endif
                 </div>
             </div>
         </article>
@@ -650,7 +667,7 @@
                         'Idade' => $dados['idade_anos'] !== null ? $dados['idade_anos'].' ano(s)' : null,
                         'Porte' => $dados['porte'],
                         'Capital social' => $dados['capital_social'] !== null ? \App\Support\Dinheiro::brl((float) $dados['capital_social']) : null,
-                        'Município' => ($endereco['municipio'] ?? null) ? $endereco['municipio'].'/'.($endereco['uf'] ?? '') : null,
+                        'Município' => isset($camposEndereco['municipio']) ? $cidadeUf : null,
                         'Sócios' => (string) $qsa->count(),
                         'CNAEs' => (string) $cnaes->count(),
                         'Regime' => $dados['regime_tributario'],
@@ -700,6 +717,22 @@
 @endif
 
 <script>
+    (function () {
+        const botao = document.querySelector('[data-copiar-endereco]');
+        if (!botao || !navigator.clipboard?.writeText) return;
+
+        botao.hidden = false;
+        botao.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(botao.dataset.copiarEndereco);
+            } catch {
+                window.showToast?.('Não foi possível copiar. Selecione o endereço e copie manualmente.', 'error');
+                return;
+            }
+            window.showToast?.('Endereço copiado.', 'success', 2400);
+        });
+    })();
+
     // A barra pode ocupar mais linhas após a troca de fonte, zoom ou rotação do aparelho.
     // Os links continuam sendo âncoras nativas, inclusive quando o JavaScript está desativado.
     (function () {
@@ -821,12 +854,37 @@
         text-decoration: underline; text-underline-offset: .2em;
     }
     .od-empresa #localizacao { border-left: 1px solid var(--ui-border-soft); padding-left: 1.5rem; }
-    .od-empresa address {
-        display: grid; gap: .125rem; margin-top: .25rem; font-size: .875rem; font-style: normal;
-        color: var(--ui-text-soft); overflow-wrap: anywhere;
+    .od-endereco { container-type: inline-size; min-width: 0; }
+    .od-endereco__topo { display: flex; align-items: center; gap: .625rem; }
+    .od-endereco__copiar:not([hidden]) {
+        display: inline-flex; align-items: center; justify-content: center; gap: .375rem;
+        margin-left: auto; min-height: 44px; padding: 0 .625rem; border-radius: .5rem;
+        color: var(--ui-action); font-weight: 600; font-size: .875rem; cursor: pointer;
     }
-    .od-empresa address span:first-child { font-size: 1rem; font-weight: 600; color: var(--ui-text); }
-    .od-empresa .od-empresa__aviso { display: flex; align-items: flex-start; gap: .5rem; margin-top: .75rem; }
+    .od-endereco__copiar:hover { background: var(--ui-tint-action-bg); }
+    .od-endereco address { font-style: normal; margin-top: .875rem; }
+    .od-endereco dl {
+        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense;
+        gap: .875rem 1rem; overflow-wrap: anywhere;
+    }
+    .od-endereco dt { font-size: .875rem; font-weight: 500; color: var(--ui-text-muted); }
+    .od-endereco dd { font-size: 1rem; font-weight: 600; line-height: 1.45; margin: .125rem 0 0; }
+    .od-endereco__logradouro:where(:not(:first-child), :not(:has(+ .od-endereco__numero))),
+    .od-endereco__complemento { grid-column: 1 / -1; }
+    .od-endereco__complemento dd { white-space: pre-line; font-weight: 500; color: var(--ui-text-soft); }
+    .od-endereco__cep dd { font-variant-numeric: tabular-nums; }
+    @container (min-width: 31rem) {
+        .od-endereco dl { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+        .od-endereco__tipo { grid-column: span 2; }
+        .od-endereco__logradouro { grid-column: span 7; }
+        .od-endereco__logradouro:first-child { grid-column: span 9; }
+        .od-endereco__numero, .od-endereco__cep { grid-column: span 3; }
+        .od-endereco__bairro, .od-endereco__municipio { grid-column: span 4; }
+    }
+    .od-empresa .od-empresa__aviso {
+        display: flex; align-items: flex-start; gap: .5rem; margin-top: 1rem;
+        padding-top: .75rem; border-top: 1px solid var(--ui-border-soft);
+    }
     .od-empresa__aviso svg { flex: none; margin-top: .125rem; color: var(--ui-action); }
     .od-empresa:target, .od-empresa:has(#localizacao:target) { border-color: var(--ui-tint-action-border); }
     @media (min-width: 768px) {

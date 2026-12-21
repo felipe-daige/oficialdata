@@ -12,6 +12,7 @@ tags: [backlog]
 - [x] 21/12/2026 | CND estadual do [RS](provedores/sefaz-rs/certidao-situacao-fiscal.md) com observação no topo e data curta, e do [DF](provedores/sefaz-df/certidao-debitos.md) com ressalva cadastral opcional.
 
 - [x] 21/12/2026 — [Contato e Localização](produtos/consulta-publica/README.md#contato-da-empresa-consultada) no início da barra da consulta de CNPJ, com telefone e endereço em destaque no primeiro cartão.
+- [x] 21/12/2026 — [Endereço da empresa](produtos/consulta-publica/README.md#contato-da-empresa-consultada) separado por campo, com complemento legível e botão para copiar na consulta de CNPJ.
 - [x] 21/12/2026 — [Consulta pública de CNPJ](produtos/consulta-publica/README.md#contato-da-empresa-consultada) mostra os telefones cadastrados da empresa e retira os canais da OficialData da ficha, dos metadados e dos erros.
 
 - [x] 21/12/2026 | [Gaveta de Consultas no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) com cotação, identificação do alvo, reconexão, retomada pela pílula e vereditos por fonte. O total exige quantidades explícitas de todas as fontes.
