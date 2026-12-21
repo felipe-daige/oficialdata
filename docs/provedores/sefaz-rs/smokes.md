@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-27
+atualizado: 2026-12-21
 owner: OficialData
 tags: [provedor, evidencias, sefaz-rs]
 ---
@@ -200,3 +200,11 @@ RestriçãoMG/RS é resultado cobrado semPDF no teste do canal; falha técnica d
 estorna e não cria repetição/pendência emissora. ContratoCADDI precisa distinguir esses
 desfechos antes de cobrar por documento. Gate/oferta vigente preservados,nenhuma liberação
 pública por esta homologação;abertura conjunta continua pendente.
+
+## 21/12/2026 · Releitura local da CSF de 16/12
+
+Os dois registros do lote 1606 estavam como `INDETERMINADO`. Nos originais arquivados,
+“Obs.” veio antes da situação e a validade saiu como `13/2/2027`. O leitor corrigido
+identificou as duas negativas, número, autenticação, emissão e validade `13/02/2027`.
+O teste mantém o layout anterior e usa texto anonimizado para o novo. Sem nova emissão,
+alteração do lote ou custo externo.

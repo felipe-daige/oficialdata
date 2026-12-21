@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-03
+atualizado: 2026-12-21
 owner: OficialData
 tags: [provedor, sefaz-df, cnd-estadual, descoberta]
 ---
@@ -128,3 +128,10 @@ Provas, manifesto e batimentos: `assets-privados/sefaz-estaduais-sequencia0347-2
 - 09/12/2026, ~08h — Emissão pelo caminho completo (provider, CNPJ da casa) logo após a abertura (#308),
   release `16d4fcf8b59bb709`: negativa em 21 s, válida até 09/03/2027. R$ 0. A unit não tinha `ExecStop`
   e o atendente antigo (PPID 0) segurava a porta 3020: encerrado com SIGTERM e `ExecStop` acrescentado.
+
+## 21/12/2026 · Releitura local da negativa de 16/12
+
+Na investigação do lote 1592, o texto do original arquivado tinha “NAO CADASTRADO” em
+outros campos e omitia a ressalva específica do CNPJ. Com o CNPJ da casa substituindo o
+alvo no texto, o leitor aceitou a negativa até 16/03/2027, sem aviso cadastral, e recusou
+outro alvo. O teste usa texto anonimizado. Sem nova emissão, alteração do lote ou custo externo.

@@ -30,8 +30,36 @@ it('DF confere original identidade datas explícitas finalidade e dívida ativa'
         ->and($r->raw['data_emissao'])->toBe('2026-11-03')
         ->and($r->raw['data_validade'])->toBe('2027-02-01')
         ->and($r->raw['validade_calculada'])->toBeFalse()
+        ->and($r->raw['sem_inscricao_ativa'])->toBeTrue()
+        ->and($r->raw['observacao_origem'])->toContain('CNPJ não cadastrado no Distrito Federal')
         ->and($r->raw['escopo'])->toContain('inclusive_divida_ativa');
     Http::assertSentCount(1);
+});
+
+it('DF aceita negativa sem ressalva cadastral mesmo com NAO CADASTRADO em outros campos', function () {
+    $texto = file_get_contents(base_path('tests/Fixtures/SefazDf/negativa-com-inscricao.txt'));
+    $dados = CertidaoDfDocumento::deTexto($texto, '63112970000107');
+
+    expect($dados)->not->toBeNull()
+        ->and($dados['sem_inscricao_ativa'])->toBeFalse()
+        ->and($dados['certidao_codigo'])->toBe('999999999992026')
+        ->and($dados['data_emissao'])->toBe('2026-12-16')
+        ->and($dados['data_validade'])->toBe('2027-03-16')
+        ->and($dados['observacao_origem'])->not->toContain('não cadastrado');
+
+    $bloco = (new CndEstadualDiretaDfFonte)->normalizar($dados)['cnd_estadual'];
+    expect($bloco['status'])->toBe('Negativa')
+        ->and($bloco['mensagem'])->toContain('Junto ao GDF', 'ressalva de cobrança futura')
+        ->and($bloco['mensagem'])->not->toContain('não cadastrado');
+});
+
+it('DF sem ressalva cadastral ainda exige o CNPJ na coluna, número e negativa inequívoca', function () {
+    $texto = file_get_contents(base_path('tests/Fixtures/SefazDf/negativa-com-inscricao.txt'));
+
+    foreach ([str_replace('63.112.970/0001-07', '', $texto).' 63.112.970/0001-07',
+        str_replace('999999999992026', '', $texto), $texto.' POSITIVA'] as $invalido) {
+        expect(CertidaoDfDocumento::deTexto($invalido, '63112970000107'))->toBeNull();
+    }
 });
 
 it('DF recusa outro alvo órgão escopo finalidade situação e data inválida', function () {
