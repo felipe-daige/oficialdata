@@ -12,7 +12,8 @@ import { dirname, join } from 'node:path';
 export const SITEKEY_DF = '0x4AAAAAAAaOvnbOLak1uio1';
 // Mesmo valor de ENTRADA_DF (ato.mjs), repetido para não criar import circular.
 export const ENTRADA_TURNSTILE_DF = 'https://ww1.receita.fazenda.df.gov.br/cidadao/certidoes/Certidao';
-export const RESERVA_TURNSTILE_DF_USD = 0.003;
+// Prova de 21/12/2026: o 2Captcha cobrou US$ 0,0075 pela tarefa. A reserva cobre com folga.
+export const RESERVA_TURNSTILE_DF_USD = 0.01;
 
 // Instalado antes da navegação. Não pode criar `window.turnstile`: o api.js testa
 // `"turnstile" in window` e, se existir, não carrega (medido 21/12/2026). O gancho embrulha o
