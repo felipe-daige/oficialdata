@@ -11,7 +11,7 @@ use App\Services\Rpa\RpaClient;
 use App\Support\Documento;
 use Symfony\Component\Process\Process;
 
-/** AM piloto: HTML original preservado e PDF derivado, sem retry ou fallback. */
+/** AM: HTML original preservado e PDF derivado. Nova tentativa só com zero envios confirmados. */
 class SefazAmCertidaoProvider implements ConsultaProvider
 {
     public function nome(): string
@@ -31,12 +31,18 @@ class SefazAmCertidaoProvider implements ConsultaProvider
         }
         $r = app(RpaClient::class)->sefazAmCertidao($doc, $params['pedido_id'], $owner);
 
+        if (($r['estado'] ?? null) === 'FALHA' && ($r['codigo'] ?? null) === 'AM_NADA_ENVIADO'
+            && ($r['posts'] ?? null) === 0) {
+            return $this->falha('retry', 'Nenhum pedido foi enviado à SEFAZ-AM. Pode tentar novamente.');
+        }
+
         return $this->conferirEntrega($r, $doc, (int) $owner);
     }
 
     public function conferirEntrega(array $r, string $doc, int $responsavel): RespostaProvider
     {
-        $falha = fn () => $this->falha('retry', 'AM não entregou original e impressão conferíveis; confira o pedido anterior. Não repetimos nem usamos revenda.');
+        $falha = fn () => $this->falha('retry', 'AM não entregou original e impressão conferíveis; confira o pedido anterior. Não repetimos nem usamos revenda.',
+            semRetentativa: true);
         $html = base64_decode((string) ($r['html_base64'] ?? ''), true);
         $pdf = base64_decode((string) ($r['pdf_base64'] ?? ''), true);
         if ($responsavel < 1 || ! preg_match('/^\d{14}$/', $doc)
@@ -72,9 +78,9 @@ class SefazAmCertidaoProvider implements ConsultaProvider
             billable: false, price: 0.0, origemRespondeu: true);
     }
 
-    private function falha(string $status, string $mensagem): RespostaProvider
+    private function falha(string $status, string $mensagem, bool $semRetentativa = false): RespostaProvider
     {
-        return new RespostaProvider($status, 0, [], $mensagem, billable: false, price: 0.0);
+        return new RespostaProvider($status, 0, [], $mensagem, billable: false, price: 0.0, semRetentativa: $semRetentativa);
     }
 
     private function impressaoConfere(string $pdf, string $documento, array $original): bool
