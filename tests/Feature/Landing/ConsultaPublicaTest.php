@@ -2,6 +2,7 @@
 
 use App\Services\Publico\ConsultaCnpjPublicaService;
 use App\Support\Marca;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -15,9 +16,11 @@ use Illuminate\Support\Facades\Http;
  * 3. o export sai nos três formatos e não corta o dado no caminho;
  * 4. entrada inválida diz o que houve, em vez de recarregar em silêncio.
  *
- * Sem banco de propósito: a rota é anônima e a origem é mockada, então a suíte roda isolada das
- * outras sessões que compartilham o Postgres.
+ * O catálogo da ficha lê fonte_precos mesmo para visitantes. Preparar o banco de teste aqui
+ * permite rodar este arquivo sozinho em uma worktree nova. A origem continua simulada.
  */
+uses(RefreshDatabase::class);
+
 const CNPJ = '19131243000197';
 
 function respostaRfb(array $extra = []): array
@@ -169,6 +172,55 @@ it('identifica os telefones do CNPJ antes das ações e publica uma única organ
         ->and($schemas->pluck('@type'))->toContain('FAQPage', 'BreadcrumbList');
 });
 
+it('abre o dossiê com contato e localização e mantém os atalhos no HTML completo e parcial', function (bool $parcial) {
+    fingirRfb(Http::response(respostaRfb([
+        'ddd_telefone_1' => '1133334444', 'ddd_telefone_2' => '21988887777',
+        'complemento' => 'ANDAR 2 SALA 123', 'bairro' => 'BELA VISTA', 'cep' => '01310000',
+        'email' => 'privado@empresa.example',
+    ])));
+
+    $headers = $parcial ? ['X-Requested-With' => 'XMLHttpRequest'] : [];
+    $html = $this->get('/consulta/'.CNPJ, $headers)->assertOk()
+        ->assertDontSee(['privado@empresa.example', 'wa.me', 'mailto:'], false)
+        ->getContent();
+
+    $dom = new DOMDocument;
+    $dom->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_NONET);
+    $xpath = new DOMXPath($dom);
+    $links = $xpath->query('//nav[@data-dossie-nav]//a');
+    $destinos = ['contato', 'localizacao', 'cadastro', 'situacao', 'atividades', 'tributacao', 'socios', 'origem'];
+    expect($links->length)->toBe(count($destinos))
+        ->and(trim($links->item(0)->textContent))->toBe('Contato');
+
+    foreach ($destinos as $i => $id) {
+        expect($links->item($i)->getAttribute('href'))->toBe('#'.$id)
+            ->and($xpath->query('//*[@id="'.$id.'"]')->length)->toBe(1);
+    }
+
+    $cartao = $xpath->query('//*[@data-dossie-grid]/*[1]')->item(0);
+    expect($cartao->getAttribute('id'))->toBe('contato')
+        ->and($cartao->textContent)->toContain('Endereço e contato da empresa', 'A consulta pública não exibe o e-mail da empresa.')
+        ->and($xpath->query('.//svg[@aria-hidden="true"]', $cartao)->length)->toBeGreaterThanOrEqual(3)
+        ->and($xpath->query('.//a[@href="tel:+551133334444"]', $cartao)->length)->toBe(1)
+        ->and($xpath->query('.//a[@href="tel:+5521988887777"]', $cartao)->length)->toBe(1)
+        ->and($xpath->query('.//*[@id="localizacao"]//address', $cartao)->item(0)->textContent)
+        ->toContain('PAULISTA, 37', 'ANDAR 2 SALA 123', 'BELA VISTA · SAO PAULO/SP', 'CEP 01310-000');
+})->with([false, true]);
+
+it('mantém os dois destinos sem inventar endereço, telefone ou atividade quando o cadastro é incompleto', function () {
+    fingirRfb(Http::response(respostaRfb([
+        'logradouro' => null, 'numero' => null, 'municipio' => null, 'uf' => null,
+        'cnae_fiscal' => null, 'cnae_fiscal_descricao' => null,
+    ])));
+
+    $this->get('/consulta/'.CNPJ)->assertOk()
+        ->assertSeeInOrder([
+            'href="#contato"', 'href="#localizacao"', 'id="contato"', 'Telefone indisponível',
+            'id="localizacao"', 'Endereço indisponível no cadastro deste CNPJ.',
+        ], false)
+        ->assertDontSee(['href="#atividades"', 'href="tel:', ', s/n', 'wa.me', 'mailto:'], false);
+});
+
 it('avisa quando não há telefone utilizável, sem criar link ou substituir pelo da plataforma', function () {
     fingirRfb(Http::response(respostaRfb(['ddd_telefone_1' => '0000000000', 'ddd_telefone_2' => '  '])));
 
@@ -178,14 +230,18 @@ it('avisa quando não há telefone utilizável, sem criar link ou substituir pel
         ->assertDontSee(['href="tel:', '"telephone"', 'wa.me', Marca::emailContato()], false);
 });
 
-it('usa o segundo telefone quando falta o primeiro e não duplica links de ligação', function (?string $primeiro) {
+it('usa o segundo telefone quando falta o primeiro e não duplica o número em cada área', function (?string $primeiro) {
     fingirRfb(Http::response(respostaRfb(['ddd_telefone_1' => $primeiro, 'ddd_telefone_2' => '1133334444'])));
 
     $html = $this->get('/consulta/'.CNPJ)->assertOk()
         ->assertSee('Telefone no cadastro da empresa')
         ->assertSee('"telephone":"+551133334444"', false)->getContent();
 
-    expect(substr_count($html, 'href="tel:+551133334444"'))->toBe(1);
+    $areas = explode('id="contato"', $html);
+    expect($areas)->toHaveCount(2);
+    foreach ($areas as $area) {
+        expect(substr_count($area, 'href="tel:+551133334444"'))->toBe(1);
+    }
 })->with([null, '(11) 3333-4444']);
 
 it('aceita o telefone numérico da origem também na navegação parcial', function () {
