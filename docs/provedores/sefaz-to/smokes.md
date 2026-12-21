@@ -57,3 +57,12 @@ A sonda preservada de 10/12 observava novas abas. Registrou POST em `hecwbimp` e
 ao servidor. A [biblioteca GeneXus](https://www.sefaz.to.gov.br/cnd/static/gxgral.js) admite
 redirecionamento e popup. Não há prova de qual comando ou status voltou em 16/12.
 Conferência de arquivos, journal e scripts públicos, sem Chrome, emissão ou gasto adicional.
+
+## 21/12/2026 · Publicação do registro de falhas
+
+No CJF, `oficialdata-sefaz-to` passou de `d9c1b248-d042db642ad6` para
+`90e7e043-d7759f755325` (PR #677). Manifesto de 410 arquivos conferido e 17 testes
+locais aprovados. GET autenticado de `/estado` na porta 3030 devolveu HTTP 200 e a
+nova revisão. PID renovado, início confirmado no journal sem erro ou reinício automático.
+Quatro pastas de atos antes e depois. Sem abrir navegador ou emitir. A verificação
+comprova a partida do serviço e não esclarece a impressão de 16/12.

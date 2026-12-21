@@ -11,8 +11,8 @@ tags: [provedor, sefaz-to, cnd-estadual]
 
 ## Diagnóstico de impressão
 
-- [x] 21/12/2026 · O robô registra `SEFAZ_TO_FALHA` com etapa e código no journal. Testes
-  locais com CDP simulado. [Evidência de 16/12](smokes.md). Pendente de publicação.
+- [x] 21/12/2026 · `SEFAZ_TO_FALHA` com etapa e código publicado no CJF na revisão
+  `90e7e043-d7759f755325`. [Diagnóstico e partida sem emissão](smokes.md).
 
 Na etapa `IMPRIMIR`, o journal e a recusa distinguem o POST do botão (`http_impressao`)
 do relatório na página (`http_pdf`). Os campos HTTP preservam o primeiro status diferente
