@@ -27,7 +27,7 @@ class SaudeRelatoriosApi
         $agora = CarbonImmutable::now('UTC');
         $composicao = $this->composicao->produtos();
         $chaves = array_values(array_unique(array_merge(...array_column($composicao, 'fontes'))));
-        $integracoes = $this->integracoes->listar($chaves)->whereIn('chave', $chaves)->keyBy('chave');
+        $integracoes = $this->integracoes->listarDependencias($chaves)->keyBy('chave');
         $estados = $integracoes->pluck('status', 'chave')->all();
         $medidas = $this->tempos->ultimas24h($chaves, $agora);
         $cadeias = $this->composicao->cadeiasDeReserva();

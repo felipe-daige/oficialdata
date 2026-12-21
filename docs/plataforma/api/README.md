@@ -827,6 +827,7 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
 
 ## Log
 
+- 2026-12-20 — [x] A [saúde da Ficha](relatorios.md#saúde-das-fontes) consulta os estados das fontes do parceiro sem montar os preços e os cards do catálogo completo.
 - 2026-12-20 — [x] A [consulta nacional de protestos](precos-por-faixa-e-protestos.md) inclui a data de cada título. A modalidade sem datas saiu do catálogo, das rotas de orçamento e execução e dos escopos de token.
 - 2026-12-20 — [x] A [saúde dos relatórios](relatorios.md#saúde-das-fontes) identifica por produto as fontes cobertas por reserva e preserva o estado de cada origem.
 - 2026-12-20 — [x] O cabeçalho da documentação pública carrega a Inter, o módulo de movimento e os controles pelo próprio host da API. A instância local do Vite preserva a configuração do site e do painel.

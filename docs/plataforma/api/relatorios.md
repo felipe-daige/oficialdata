@@ -60,6 +60,14 @@ Retorna `401` sem token ou `403` para conta ou escopo sem acesso. A resposta tem
 `header.price: 0.0`, `data_count: 1` e `data` como objeto, conforme este contrato. O snapshot tem cache interno
 de 60 segundos. A leitura usa configuração e registros locais, sem abrir lote, emitir documento, chamar origem ou robô.
 
+O painel da Ficha espera até três segundos pela API e guarda a última leitura boa. Em 20/12,
+com o servidor sob carga, uma leitura sem cache levou 10,69 s. A etapa de estados da vitrine
+sozinha executou 58 consultas em outra medição. Para evitar esse trabalho, a API pede ao catálogo
+só a disponibilidade e o motivo das fontes dos produtos do parceiro. Usa o mesmo cálculo da
+vitrine para pausas, manutenção, liberação por conta e janela comercial. Dispensa os preços,
+cotas, logotipos e o autor da última edição. As fontes técnicas fora da vitrine e os dados das
+últimas 24 horas continuam fazendo parte da resposta.
+
 | Campo | Conteúdo |
 |---|---|
 | `data.gerado_em` | Data e hora da leitura em ISO 8601 UTC |
@@ -513,6 +521,7 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
 
 ## Log
 
+- [x] 20/12/2026 — A leitura de saúde da Ficha usa os estados das dependências sem montar os cards da vitrine. Preço, autenticação, validade e formato da resposta seguem iguais.
 - [x] 20/12/2026 — A consulta da Paraíba pelo PDPJ reúne os dois graus em uma busca e mantém o preço fechado da Ficha. A saúde do produto acompanha a mesma condição de cobertura.
 - 20/12/2026 — A saúde informa `fontes_cobertas` por produto. A reserva do TRF1 na consulta nacional e a reserva de protestos dos relatórios só contam onde participam da composição.
 - 18/12/2026: novas consultas `contatos-enderecos`, `endereco-completo` e `cpf-pelo-nome`, só para conta liberada; preço de localizar pessoa passa a R$ 19,90, R$ 9,90 e R$ 24,90.

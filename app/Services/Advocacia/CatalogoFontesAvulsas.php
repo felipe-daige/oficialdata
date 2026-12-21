@@ -567,8 +567,25 @@ class CatalogoFontesAvulsas
         return \App\Support\Monitoramento\LeituraProcessos::durante(fn () => $this->montarGrupos($tipoPessoa, $userId, $comReservas));
     }
 
-    /** @return array<string, array{label: string, fontes: list<array<string, mixed>>}> */
-    private function montarGrupos(?string $tipoPessoa, ?int $userId, bool $comReservas): array
+    /**
+     * As decisões de disponibilidade são as da vitrine pública. A API usa apenas
+     * as fontes dos produtos do parceiro e dispensa as contas de preço e cota de cada card.
+     *
+     * @param  list<string>  $chaves
+     * @return array<string, array{label: string, fontes: list<array<string, mixed>>}>
+     */
+    public function gruposParaStatus(array $chaves): array
+    {
+        return $chaves === [] ? [] : \App\Support\Monitoramento\LeituraProcessos::durante(
+            fn () => $this->montarGrupos(null, null, false, array_fill_keys($chaves, true)),
+        );
+    }
+
+    /**
+     * @param  array<string, true>|null  $somenteEstados
+     * @return array<string, array{label: string, fontes: list<array<string, mixed>>}>
+     */
+    private function montarGrupos(?string $tipoPessoa, ?int $userId, bool $comReservas, ?array $somenteEstados = null): array
     {
         $tipoPessoa = $tipoPessoa !== null ? strtoupper($tipoPessoa) : null;
         $descontoPlano = $userId !== null ? $this->descontoPlanoPara($userId) : 0.0;
@@ -598,6 +615,9 @@ class CatalogoFontesAvulsas
                 ];
             }
             foreach ($chavesGrupo as $chave) {
+                if ($somenteEstados !== null && ! isset($somenteEstados[$chave])) {
+                    continue;
+                }
                 if ($chave === \App\Support\Consultas\CndEstadualAdministrativa::CHAVE
                     && ! \App\Support\Consultas\CndEstadualAdministrativa::permitida()) {
                     continue;
@@ -618,7 +638,6 @@ class CatalogoFontesAvulsas
                 }
 
                 $meta = (array) config("advocacia.catalogo_fontes.{$chave}", []);
-                $marcaOrgao = $this->marcaOrgao($chave);
                 $tiposOperacionais = $fonte
                     ? array_values(array_unique(array_map('strtoupper', $fonte->aceitaPessoa())))
                     : [];
@@ -641,7 +660,8 @@ class CatalogoFontesAvulsas
                 $pausada = $this->registry->indisponivel($chave) || $semDeposito;
                 // Manutenção comercial (`advocacia.fontes_em_manutencao`) vence o `pronta()`: é
                 // decisão nossa de não vender, e o gate de lançamento não pode revogá-la sozinho.
-                $pronta = $fonte !== null && $fonte->pronta() && ! $pausada && ! self::emManutencao($chave);
+                $integrada = $fonte !== null && $fonte->pronta();
+                $pronta = $integrada && ! $pausada && ! self::emManutencao($chave);
                 // 🔴 Janela fechada: o card aparece, mas não dá para marcar sem ser admin. É o
                 // ÚNICO ponto que precisa da trava — `chavesDisponiveis()` sai daqui, e são ela e
                 // só ela que os 4 pontos de validação do `ConsultaController` conferem antes de
@@ -667,6 +687,26 @@ class CatalogoFontesAvulsas
                     || ($fonte instanceof \App\Services\Consultas\Contracts\FonteDaTelaPropria
                         && \Illuminate\Support\Facades\Route::has($fonte->rotaDaTela())))
                     && ! $pausada && ! self::emManutencao($chave) && ! $emJanela && ! $semLiberacao;
+                $estado = $orcamento ? 'orcamento' : $this->estadoDe($selecionavel, $pausada, $fonte !== null);
+                $nome = \App\Support\NomeFonte::de($chave);
+                // Uma restrição da conta não é um defeito da fonte.
+                $soFaltaLiberarConta = $pronta && ! $emJanela && $semLiberacao;
+                $motivo = $orcamento ? null : ($semDeposito
+                    ? \App\Support\Consultas\ExigeDeposito::MOTIVO
+                    : $this->motivoManutencao($chave, $integrada, $meta, $pausada));
+                if ($somenteEstados !== null) {
+                    $fontes[] = [
+                        'chave' => $chave,
+                        'nome' => $nome,
+                        'estado' => $estado,
+                        'so_falta_liberar_conta' => $soFaltaLiberarConta,
+                        'motivo_manutencao' => $motivo,
+                    ];
+
+                    continue;
+                }
+
+                $marcaOrgao = $this->marcaOrgao($chave);
                 $tiposEmManutencao = array_values(array_diff($tiposPlanejados, $tiposOperacionais));
                 $labelDocumentos = (string) ($meta['documentos_label']
                     ?? $this->rotuloDocumentosAceitos(
@@ -776,7 +816,7 @@ class CatalogoFontesAvulsas
                     'cota_cartorio' => $cotaCartorio,
                     'incluso_no_plano' => $inclusoNoCard,
                     'cap_gratuito' => $precoAnunciado <= 0.0 && ! ($meta['solicita_orcamento'] ?? false) ? $capGratuito : null,
-                    'nome' => \App\Support\NomeFonte::de($chave),
+                    'nome' => $nome,
                     // Preço que o card ANUNCIA: já com o desconto do plano do usuário logado (ou o
                     // piso fixo do plano, para fonte elegível), para não prometer R$ 1,00 na vitrine
                     // e cobrar R$ 0,88 só no resumo da etapa 3 (2026-08-22). `preco_cheio` fica para
@@ -819,17 +859,13 @@ class CatalogoFontesAvulsas
                         $fonte instanceof \App\Services\Consultas\Contracts\FonteDaTelaPropria => route($fonte->rotaDaTela()),
                         default => route('app.consulta.tjgo-assistidas', ['fonte' => $chave]),
                     } : null,
-                    'estado' => $estado = $orcamento ? 'orcamento' : $this->estadoDe($selecionavel, $pausada, $fonte !== null),
+                    'estado' => $estado,
                     'estado_label' => self::ESTADO_LABEL[$estado],
                     'em_manutencao' => ! $pronta && ! $orcamento,
-                    // A fonte roda; o único impedimento é ESTA conta não ter a liberação (`FonteSensivel`).
-                    // Quem lê saúde (`StatusIntegracoesService`) não pode tomar isso por defeito.
-                    'so_falta_liberar_conta' => $pronta && ! $emJanela && $semLiberacao,
+                    'so_falta_liberar_conta' => $soFaltaLiberarConta,
                     'pausada' => $pausada,
                     'requer_autenticacao' => (bool) ($meta['requer_autenticacao'] ?? false),
-                    'motivo_manutencao' => $orcamento ? null : ($semDeposito
-                        ? \App\Support\Consultas\ExigeDeposito::MOTIVO
-                        : $this->motivoManutencao($chave, $fonte, $meta, $pausada)),
+                    'motivo_manutencao' => $motivo,
                     'descricao' => $meta['descricao'] ?? null,
                     'orgao_nome' => $marcaOrgao['nome'],
                     'orgao_logo' => $marcaOrgao['logo'],
@@ -1007,7 +1043,7 @@ class CatalogoFontesAvulsas
      */
     private function motivoManutencao(
         string $chave,
-        ?\App\Services\Consultas\Contracts\Fonte $fonte,
+        bool $integrada,
         array $meta,
         bool $pausada,
     ): ?string {
@@ -1026,7 +1062,7 @@ class CatalogoFontesAvulsas
             return (string) $meta['motivo_manutencao'];
         }
 
-        if ($fonte !== null && $fonte->pronta() && ! $pausada) {
+        if ($integrada && ! $pausada) {
             return null;
         }
 

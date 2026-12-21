@@ -339,3 +339,36 @@ it('as duas bases juntas ficam fora quando só uma delas cai, e a outra consulta
         ->and($produtos['documento:contatos-enderecos']['status'])->toBe('fora')
         ->and($produtos['documento:endereco-recente']['status'])->toBe('operacional');
 });
+
+it('lê só as dependências da Ficha com os mesmos estados e motivos do catálogo completo', function () {
+    ligarBasesDePessoa();
+    fonteSaudeRelatorios('cndt', 'degradado', ['mensagem' => 'Intermitência']);
+    fonteSaudeRelatorios('cnd_federal', 'fora');
+    fonteSaudeRelatorios('nao_pertence_ao_produto', 'operacional');
+    config(['consultas.fontes_pausadas' => ['crf_fgts']]);
+    $composicao = app(\App\Services\Api\FontesRelatoriosParceiro::class)->produtos();
+    $chaves = array_values(array_unique(array_merge(...array_column($composicao, 'fontes'))));
+    $resumir = fn ($linhas) => $linhas->keyBy('chave')->sortKeys()
+        ->map(fn ($linha) => $linha->only(['nome', 'status', 'mensagem', 'motivo_auto', 'detectado_em', 'previsao_disponibilidade_em']))->all();
+    $status = app(StatusIntegracoesService::class);
+    $completa = $resumir($status->listar($chaves)->whereIn('chave', $chaves));
+    $apenas = $status->listarDependencias($chaves);
+
+    expect($resumir($apenas))->toEqual($completa)
+        ->and($apenas->pluck('chave')->all())->not->toContain('nao_pertence_ao_produto')
+        ->and($apenas->firstWhere('chave', 'cndt')->relationLoaded('atualizadoPor'))->toBeFalse()
+        ->and($status->listarDependencias([]))->toBeEmpty();
+});
+
+it('produz os sinais do catálogo da Ficha sem montar preço, cota ou logotipo', function () {
+    $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);
+    $chaves = ['cndt', 'crf_fgts', 'cadastro_pf', 'cnd_federal', 'tjpb_pje_primeiro_grau'];
+    $campos = ['chave', 'nome', 'estado', 'so_falta_liberar_conta', 'motivo_manutencao'];
+    $itens = fn ($grupos) => collect($grupos)->pluck('fontes')->flatten(1)->keyBy('chave')->sortKeys();
+    $completo = $itens($catalogo->grupos())->only($chaves)->map(fn ($item) => array_intersect_key($item, array_flip($campos)));
+    $apenas = $itens($catalogo->gruposParaStatus($chaves));
+
+    expect($apenas->has('cndt'))->toBeTrue()
+        ->and($apenas->all())->toEqual($completo->all())
+        ->and($catalogo->gruposParaStatus([]))->toBe([]);
+});
