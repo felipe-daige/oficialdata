@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-21
 owner: Felipe
 tags: [plataforma, api, relatorios, ficha-do-imovel]
 ---
@@ -90,10 +90,10 @@ Para exibir os problemas de um produto, retire de sua lista de alertas as chaves
 
 O status de cada fonte vem de `StatusIntegracoesService`, a mesma leitura de `/app/status`: `operacional`,
 `degradado`, `fora` ou `manutencao`. No produto, fonte essencial `fora` ou `manutencao` para PF e para PJ dá status `fora`; se ela só vale para um tipo (a CND federal do vendedor PJ no kit da escritura, o cadastro do CNPJ na busca de bens), o produto fica `degradado` e `fora_para` diz o tipo.
-Qualquer outra fonte fora do estado `operacional` degrada o produto, menos a reserva de uma cadeia
-(`protestos` com datas, seguido de `cenprot_sp_protestos` com cobertura paulista) em que outra fonte segue `operacional`: a
-composição pega a primeira disponível, então a reserva parada não muda a entrega (15/12/2026). Ela
-continua em `fontes[]` com o status real. Em `documento:processos` a fonte própria `fora` também não degrada quando o PDPJ de
+Qualquer outra dependência com falha degrada o produto, salvo quando uma reserva operacional cobre a consulta.
+Se a consulta nacional de protestos com datas ficar indisponível, R1 e R4 ficam degradados e
+a consulta avulsa de protestos fica fora. O parceiro não recebe a antiga chave paulista.
+Em `documento:processos` a fonte própria `fora` não degrada o produto quando o PDPJ de
 reserva assume o tribunal e o grau dela (16/12/2026, TRF1 2º grau). Vale a regra da composição: com outra fonte própria de
 pé no mesmo grau a reserva não entra, e aí degrada. No TJPB de primeiro grau a cobertura
 também vale durante a degradação do PJe, desde que a combinada dos dois graus esteja operacional,
@@ -526,6 +526,8 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
 - `pessoas[].processos[]` ganhou `valor` e `uf`.
 
 ## Log
+
+- [x] 21/12/2026 — Protestos de cartório usam somente a nacional com datas. A cobertura por tribunal e grau continua em `fontes_cobertas`.
 
 - [x] 20/12/2026 — A saúde da Ficha omite avisos encerrados nas fontes operacionais em controle automático.
 - [x] 20/12/2026 — A leitura de saúde da Ficha usa os estados das dependências sem montar os cards da vitrine. Preço, autenticação, validade e formato da resposta seguem iguais.

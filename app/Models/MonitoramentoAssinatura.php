@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Consultas\FontesRetiradas;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -111,6 +112,7 @@ class MonitoramentoAssinatura extends Model
      */
     public function usaAlaCarte(): bool
     {
+        // O modo vem da seleção original. Retirar a última fonte não contrata um plano.
         return ! empty($this->fontes);
     }
 
@@ -121,7 +123,12 @@ class MonitoramentoAssinatura extends Model
      */
     public function fontesSelecionadas(): array
     {
-        return array_values(array_filter((array) $this->fontes));
+        return FontesRetiradas::filtrar(array_filter((array) $this->fontes));
+    }
+
+    public function temFonteRetirada(): bool
+    {
+        return array_intersect((array) $this->fontes, FontesRetiradas::CHAVES) !== [];
     }
 
     /**
@@ -242,11 +249,15 @@ class MonitoramentoAssinatura extends Model
         // com o MESMO desconto do plano de assinatura que o à la carte já levava (2026-08-22) —
         // sem isso quem assina um tier pago ficava preso pagando cheio pra sempre numa assinatura
         // de monitoramento aberta antes da migração à la carte.
-        return $this->usaAlaCarte()
-            ? (float) ($catalogo ?? app(\App\Services\Advocacia\CatalogoFontesAvulsas::class))
-                ->precificar($this->fontesDoCiclo(), (int) $this->user_id)['total']
-            : app(\App\Services\Entitlements\EntitlementService::class)
+        if (! $this->usaAlaCarte()) {
+            return app(\App\Services\Entitlements\EntitlementService::class)
                 ->comDesconto($this->user, (float) ($this->plano->custo_creditos ?? 0));
+        }
+
+        $fontes = $this->fontesDoCiclo();
+
+        return $fontes === [] ? 0.0 : (float) ($catalogo ?? app(\App\Services\Advocacia\CatalogoFontesAvulsas::class))
+            ->precificar($fontes, (int) $this->user_id)['total'];
     }
 
     /**

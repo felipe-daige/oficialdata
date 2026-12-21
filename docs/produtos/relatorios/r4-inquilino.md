@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-21
 owner: Felipe
 tags: [produtos, relatorios, inquilino, locacao, credito, imobiliaria, design]
 ---
@@ -143,7 +143,7 @@ Uma versão. `relatorio_pedidos.tipo = 'inquilino'`.
 5. **Finalidade pré-preenchida** ("Análise cadastral e de crédito para locação de imóvel"), editável,
    e um aceite obrigatório: "Declaro que o pretendente autorizou esta análise para fins de locação".
    Base legal: proteção do crédito e procedimentos preliminares de contrato (LGPD art. 7º, X e V).
-6. **Protesto como no R1.** A nacional com datas tem prioridade sobre a reserva de São Paulo. Um resumo antigo não inicia outra consulta.
+6. **Protesto como no R1.** A única consulta de cartório é a nacional com datas. Na indisponibilidade, o relatório indica a lacuna. Resultados antigos continuam legíveis.
 
 ## 4. Conteúdo
 

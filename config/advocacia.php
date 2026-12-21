@@ -1420,8 +1420,7 @@ return [
         'tjba_pje_segundo_grau',
         // Provedor Direct Data, custo real R$1,84 — R$0,40 nela seria vender abaixo do custo.
         'vinculos_societarios',
-        // Idem: `protestos` migrou para a Direct Data em 2026-08-27 e custa R$3,50 de tabela. No
-        // preço fixo do plano (piso R$0,40) cada consulta daria ~R$3,10 de prejuízo.
+        // A nacional com datas custa R$ 1,80 na Sollos #217 e exige preço próprio.
         'protestos',
         // Idem: `historico_veicular` é Direct Data e custa R$ 1,80 de tabela. No piso de
         // R$ 0,40 do preço fixo por plano, cada consulta daria R$ 1,40 de prejuízo.
@@ -2653,7 +2652,6 @@ return [
         'credito_score_pj' => 'privada',
         'cadastro_quod' => 'privada',
         'renda_presumida' => 'privada',
-        'cenprot_sp_protestos' => 'cartorio',
         // Marcada "Base Federal" no catálogo Direct Data. Não é o RENAVAM ao vivo (é base
         // revendida), mas o ALCANCE declarado é nacional — e é o alcance que a esfera diz.
         'historico_veicular' => 'federal',
@@ -3945,18 +3943,6 @@ return [
                     .'dela, que esta consulta não enxerga.',
             ]],
         ],
-        // CENPROT-SP: irmã da `protestos` (IEPTB nacional), que está PAUSADA na origem. Origens
-        // distintas — esta cobre só SP, mas está de pé. Não são substitutas.
-        'cenprot_sp_protestos' => [
-            'tipos_pessoa' => ['PF', 'PJ'],
-            'descricao' => 'Protestos registrados nos cartórios de protesto do estado de São Paulo.',
-            'especificidades' => [[
-                'rotulo' => 'Só São Paulo',
-                'peso' => 3,
-                'texto' => 'Consulta os cartórios paulistas. Protesto em cartório de outro estado '
-                    .'não aparece aqui.',
-            ]],
-        ],
         'anvisa_empresa' => [
             'tipos_pessoa' => ['PJ'],
             'descricao' => 'Autorização de Funcionamento (AFE): para quais atividades reguladas o CNPJ está '
@@ -5051,10 +5037,7 @@ return [
             'tipos_pessoa' => ['PF', 'PJ'],
             'requer_autenticacao' => true,
         ],
-        // `requer_autenticacao` caiu para `false` em 2026-08-27 junto com a troca de provedor: a
-        // exigência de credencial era da InfoSimples (login GOV.BR do solicitante em cada chamada),
-        // não da origem. A Direct Data lê o mesmo IEPTB sem login, e manter a flag pintaria na
-        // vitrine um selo "Certificado digital" que já não existe.
+        // A nacional da Sollos #217 aceita CPF ou CNPJ sem login do solicitante.
         'protestos' => [
             'descricao' => 'Títulos protestados em cartórios do país inteiro, COM a data de cada protesto, '
                 .'o valor e o cartório. Não informa quem protestou e não é certidão de cartório.',
@@ -7558,7 +7541,6 @@ return [
         'carf_processo' => 0.20, // 3 chamada(s) paga(s)
         'ceaf' => 0.24, // 1 chamada(s) paga(s)
         'ceis' => 0.24, // 5 chamada(s) paga(s)
-        'cenprot_sp_protestos' => 0.30, // 6 chamada(s) paga(s)
         'cepim' => 0.24, // 1 chamada(s) paga(s)
         // 🟢 Caminho direto medido em 2026-09-28 (`certidao_mpf_direta`, robô no portal do MPF):
         // R$ 0,00 de provedor. Ledger da revenda até ali: 26 chamadas, média R$ 0,252, máx R$ 0,26.
@@ -9706,7 +9688,6 @@ return [
         'credito_score_pj' => 'credito score serasa spc scpc boa vista negativacao inadimplente risco restricao empresa cnpj',
         'cadastro_quod' => 'credito bureau quod cadastro endereco telefone localizar pessoa empresa',
         'renda_presumida' => 'renda salario classe economica faixa de renda profissao capacidade de pagamento inquilino fiador',
-        'cenprot_sp_protestos' => 'titulo protestado cartorio de protesto divida protestada sao paulo',
         'pgfn_devedores' => 'divida ativa devedor inadimplente lista de devedores uniao',
         'pge_sp_divida_ativa' => 'divida ativa devedor inadimplente estado sao paulo',
         'sefaz_mg_cadin' => 'cadin inadimplente divida estadual minas gerais',
@@ -10122,12 +10103,11 @@ return [
         'passivo' => [
             'label' => 'Passivo e insolvência',
             'fontes' => [
-                // Protesto da FAZENDA de MG (PTA), não de cartório — passivo diferente do
-                // `cenprot_sp_protestos`, e o alvo pode estar limpo num e não no outro.
+                // O protesto de dívida ativa de MG tem escopo próprio, distinto dos cartórios nacionais.
                 'sefaz_mg_protesto',
                 'sefaz_mg_cadin',
                 'sefaz_sp_cadin',
-                'pgfn_devedores', 'cadin_nacional', 'protestos', 'cenprot_sp_protestos', 'falencias', 'mte_certidao_debitos',
+                'pgfn_devedores', 'cadin_nacional', 'protestos', 'falencias', 'mte_certidao_debitos',
                 'pge_sp_divida_ativa', 'pge_sp_cndt',
                 // Vieram do grupo de imóveis em 2026-08-26. São dívida do CONTRIBUINTE cobrada pela
                 // prefeitura de São Paulo (IPTU incluso), não dado do imóvel — e `consultas.fonte_etapa`

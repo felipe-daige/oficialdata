@@ -45,7 +45,7 @@ class ComposicaoInquilino
         $ufs = $this->essencial->normalizarUfs($ufs);
         $base = array_merge(
             (array) config("relatorios.inquilino.composicao.credito.{$tipoPessoa}", []),
-            $this->protesto($tipoPessoa),
+            ComposicaoEssencial::fontesProtestos(),
             (array) config('relatorios.inquilino.composicao.dividas', []),
             (array) config("relatorios.inquilino.composicao.trabalhista.{$tipoPessoa}", []),
         );
@@ -114,22 +114,6 @@ class ComposicaoInquilino
         $certidoes = $this->essencial->certidoesTj($uf, $tipoPessoa);
 
         return array_merge((array) ($certidoes['civel'] ?? []), $tipoPessoa === 'PJ' ? (array) ($certidoes['falencia'] ?? []) : []);
-    }
-
-    /** A consulta nacional tem prioridade sobre a reserva paulista. */
-    private function protesto(string $tipoPessoa): array
-    {
-        $candidatas = (array) config('relatorios.composicao.protestos', []);
-        foreach ($candidatas as $chave) {
-            if ($this->disponivel((string) $chave, $tipoPessoa)) {
-                return [(string) $chave];
-            }
-        }
-        if ($candidatas !== []) {
-            $this->cortadas[(string) $candidatas[0]] = true;
-        }
-
-        return [];
     }
 
     private function filtrar(array $chaves, string $tipoPessoa): array

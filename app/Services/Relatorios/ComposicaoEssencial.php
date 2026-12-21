@@ -4,6 +4,7 @@ namespace App\Services\Relatorios;
 
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\Contracts\FonteProcessual;
+use App\Support\Consultas\FontesRetiradas;
 
 /**
  * Quais fontes cada etapa do Essencial roda, para um tipo de pessoa e um conjunto de UFs.
@@ -70,7 +71,7 @@ class ComposicaoEssencial
             (array) config("relatorios.composicao.federais.{$tipoPessoa}", []),
             (array) config("relatorios.composicao.estaduais.{$tipoPessoa}", []),
             (array) config("relatorios.composicao.dividas.{$tipoPessoa}", []),
-            $this->protestoCandidato($tipoPessoa),
+            self::fontesProtestos(),
             $tipo === 'completo' ? (array) config("relatorios.completo.composicao.credito.{$tipoPessoa}", []) : [],
             (array) config("relatorios.composicao.sancoes.{$tipoPessoa}", []),
         );
@@ -237,22 +238,10 @@ class ComposicaoEssencial
         };
     }
 
-    /** A primeira fonte de protesto disponível para o tipo (as outras ficam de reserva). */
-    private function protestoCandidato(string $tipoPessoa): array
+    /** A configuração anterior pode sobreviver até a renovação dos caches dos workers. */
+    public static function fontesProtestos(): array
     {
-        $candidatas = (array) config('relatorios.composicao.protestos', []);
-        foreach ($candidatas as $chave) {
-            if ($this->disponivel((string) $chave, $tipoPessoa)) {
-                return [(string) $chave];
-            }
-        }
-
-        // Nenhuma de pé: o PDF precisa dizer que protesto não foi consultado, não omitir o tema.
-        if ($candidatas !== []) {
-            $this->cortadas[(string) $candidatas[0]] = true;
-        }
-
-        return [];
+        return FontesRetiradas::filtrar((array) config('relatorios.composicao.protestos', []));
     }
 
     /**

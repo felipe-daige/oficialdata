@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-21
 owner: Felipe
 tags: [provedor, sollos, smoke, ledger]
 ---
@@ -315,3 +315,7 @@ aviso de erro HTTP 500 de 11/11 e `desde` de 12/11. Os registros existentes indi
 manutenção para operacional em 07/12 e sucesso em 18/12. O [contrato de saúde](../../plataforma/api/relatorios.md#saúde-das-fontes)
 passa a omitir os campos do incidente encerrado. A verificação usou a leitura já disponível
 e testes locais. Nenhuma nova chamada à Sollos ou emissão. Custo adicional de R$ 0,00.
+
+## 21/12/2026 — Nacional com datas como única opção
+
+Testes locais de composição, saúde da API e históricos confirmaram que R1 e R4 dependem da #217 para protestos e não recorrem à [consulta paulista](../cenprot/smokes.md). Nenhuma chamada ao fornecedor ou emissão. Custo R$ 0,00.

@@ -1,11 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-11-14
+atualizado: 2026-12-21
 owner: Felipe
 tags: [produtos, consulta-cnpj, monitoramento-continuo]
 ---
 
 # Monitoramento Contínuo de Participantes
+
+- [x] 21/12/2026 — A seleção, o freio de consumo e o lote usam apenas fontes vigentes. Retirar a consulta paulista preserva o histórico e as demais fontes da assinatura, sem contratar a nacional. Se a retirada deixar a seleção vazia ou somente gratuita, o ciclo registra `fontes_retiradas` sem débito, troca de plano ou lote. Se restar apenas fonte sensível sem declaração vigente, vale `finalidade_sensivel_ausente`.
 
 ## Busca no histórico — 14/11/2026
 
@@ -449,6 +451,8 @@ sweeps do command, agendamento, endpoint de retorno, CRUD de cliente e as duas m
 - Quando ativar frequências quinzenal/60 dias (hoje "em breve" desabilitadas; o accessor `frequencia` rotula >15 dias como `mensal` — ajustar quando 60 dias entrar).
 
 ## Log de progresso
+
+- 2026-12-21 — `AssinaturaAlaCarteTest` cobre seleção mista, aliases antigos, cadastro gratuito e ausência de finalidade após retirada. `DiffPorFonteTest` distingue o histórico paulista da consulta nacional.
 
 - 2026-09-02 — **Painel refeito para explicar a cobertura.** `/app/monitoramento` deixou de
   apresentar a carteira como tabela administrativa e passou a usar uma ficha responsiva única por

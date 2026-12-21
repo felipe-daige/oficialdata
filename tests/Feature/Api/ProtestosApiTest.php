@@ -25,6 +25,21 @@ it('retira o resumo sem data do registro, catálogo, escopos e preços', functio
     }
 });
 
+it('retira Cenprot SP do registro, da oferta, dos exemplos e dos preços sem alterar o rótulo histórico', function () {
+    $chave = 'cenprot_sp_protestos';
+    expect(app(FonteRegistry::class)->get($chave))->toBeNull()
+        ->and(app(FonteRegistry::class)->chavePorSlug('cenprot-sp/protestos', 'infosimples'))->toBeNull()
+        ->and(app(CatalogoApisProprias::class)->canonicaDe($chave))->toBeNull()
+        ->and(config('consultas.fontes'))->not->toHaveKey($chave)
+        ->and(config('consultas.fonte_nome'))->not->toHaveKey($chave)
+        ->and(config('advocacia.precos'))->not->toHaveKey($chave)
+        ->and(config('consultas.providers.infosimples.timeout_por_slug'))->not->toHaveKey('cenprot-sp/protestos')
+        ->and(file_get_contents(public_path('js/estudio-exemplos.js')))->not->toContain($chave)
+        ->and(App\Support\NomeFonte::de($chave))->toContain('São Paulo')
+        ->and(App\Support\NomeFonte::de('cenprot-sp-protestos'))->toBe(App\Support\NomeFonte::de($chave))
+        ->and(App\Support\NomeFonte::de('cenprot-sp/protestos'))->toBe(App\Support\NomeFonte::de($chave));
+});
+
 it('mantém a consulta com datas sem oferecer a antiga nem prometer documento ou credor', function () {
     $spec = app(CatalogoApisProprias::class)->porSlug('protestos');
     $campos = array_column($spec->camposResposta(), 'caminho');

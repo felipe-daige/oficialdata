@@ -154,7 +154,6 @@ it('omite um incidente encerrado em fonte automática sem apagar notas ou datas 
         $mock->shouldReceive('produtos')->once()->andReturn(['relatorio-inquilino' => [
             'fontes' => $chaves, 'essenciais' => [], 'essenciais_por_pessoa' => ['PF' => [], 'PJ' => []],
         ]]);
-        $mock->shouldReceive('cadeiasDeReserva')->andReturn([]);
     });
     $incidente = [
         'origem' => IntegracaoStatus::ORIGEM_AUTO, 'mensagem' => 'Indisponibilidade temporária.',
@@ -258,33 +257,25 @@ it('fonte essencial de um tipo de pessoa só derruba o produto para esse tipo', 
     expect($kit['status'])->toBe('fora')->and($kit['fora_para'])->toBe(['PF', 'PJ']);
 });
 
-it('reserva caída não degrada o produto enquanto outra fonte da mesma cadeia está operacional', function () {
-    // 15/12/2026: o resumo nacional (Sollos desligou) e o CENPROT SP (API pausada) degradavam o
-    // Posso comprar? e o Posso alugar? com a consulta de protestos com datas respondendo. A
-    // composição pega a primeira candidata disponível; reserva parada não muda a entrega.
-    config(['advocacia.grupos' => []]);
-    $cadeia = ['protestos', 'cenprot_sp_protestos'];
-    expect(app(App\Services\Api\FontesRelatoriosParceiro::class)->cadeiasDeReserva())->toBe([$cadeia]);
-    $this->mock(App\Services\Api\FontesRelatoriosParceiro::class, function ($mock) use ($cadeia) {
-        $mock->shouldReceive('produtos')->andReturn(['relatorio-inquilino' => [
-            'fontes' => ['registradores_matricula', ...$cadeia], 'essenciais' => [],
-            'essenciais_por_pessoa' => ['PF' => [], 'PJ' => []],
-        ]]);
-        $mock->shouldReceive('cadeiasDeReserva')->andReturn([$cadeia]);
-    });
-    fonteSaudeRelatorios('registradores_matricula', IntegracaoStatus::STATUS_OPERACIONAL);
-    $principal = fonteSaudeRelatorios('protestos', IntegracaoStatus::STATUS_OPERACIONAL);
-    fonteSaudeRelatorios('protestos_resumo', IntegracaoStatus::STATUS_MANUTENCAO);
-    fonteSaudeRelatorios('cenprot_sp_protestos', IntegracaoStatus::STATUS_FORA);
-    $status = fn () => collect(app(App\Services\Api\SaudeRelatoriosApi::class)->ler()['produtos'])
-        ->firstWhere('chave', 'relatorio-inquilino')['status'];
+it('publica só a nacional de protestos mesmo quando o antigo registro estadual parece operacional', function () {
+    ligarBasesDePessoa();
+    $estadual = fonteSaudeRelatorios('cenprot_sp_protestos', IntegracaoStatus::STATUS_OPERACIONAL);
+    fonteSaudeRelatorios('protestos', IntegracaoStatus::STATUS_FORA);
+    $dados = $this->withToken(tokenSaudeRelatorios())->getJson($this->rota)->assertOk()->json('data');
+    $produtos = collect($dados['produtos'])->keyBy('chave');
 
-    expect($status())->toBe('operacional');
-
-    // A cadeia inteira parada: aí o protesto deixa de sair e o produto degrada.
-    $principal->update(['status' => IntegracaoStatus::STATUS_FORA]);
-    $this->travel(61)->seconds();
-    expect($status())->toBe('degradado');
+    expect(collect($dados['fontes'])->pluck('chave'))->not->toContain('cenprot_sp_protestos', 'protestos_resumo')
+        ->and($estadual->fresh()->status)->toBe(IntegracaoStatus::STATUS_OPERACIONAL);
+    foreach ($produtos as $produto) {
+        expect($produto['fontes'])->not->toContain('cenprot_sp_protestos', 'protestos_resumo')
+            ->and($produto['fontes_cobertas'])->not->toContain('cenprot_sp_protestos', 'protestos');
+    }
+    foreach (['relatorio-imovel:compra', 'relatorio-inquilino', 'documento:protestos'] as $chave) {
+        expect($produtos[$chave]['fontes'])->toContain('protestos')
+            ->and($produtos[$chave]['status'])->not->toBe('operacional');
+    }
+    expect($produtos['documento:protestos']['status'])->toBe('fora');
+    Http::assertNothingSent();
 });
 
 it('informa em qual produto a reserva cobre a falha e preserva as falhas das origens', function () {
@@ -299,7 +290,6 @@ it('informa em qual produto a reserva cobre a falha e preserva as falhas das ori
             'documento:processos' => ['fontes' => $fontes] + $comum,
             'relatorio-inquilino' => ['fontes' => [$direta]] + $comum,
         ]);
-        $mock->shouldReceive('cadeiasDeReserva')->andReturn([]);
         $mock->shouldReceive('cobertasNaBuscaNacional')->once()->with($fontes, Mockery::type('array'))->andReturn([$direta => true]);
     });
     fonteSaudeRelatorios($direta, IntegracaoStatus::STATUS_FORA);
@@ -314,27 +304,30 @@ it('informa em qual produto a reserva cobre a falha e preserva as falhas das ori
         ->and(collect($data['fontes'])->firstWhere('chave', $direta)['status'])->toBe('fora');
 });
 
-it('não atribui ao documento avulso a reserva de protestos de outro produto', function () {
+it('a queda da nacional degrada os relatórios e interrompe o documento avulso de protestos', function () {
     config(['advocacia.grupos' => []]);
-    $cadeia = ['protestos', 'cenprot_sp_protestos'];
-    $this->mock(App\Services\Api\FontesRelatoriosParceiro::class, function ($mock) use ($cadeia) {
+    $this->mock(App\Services\Api\FontesRelatoriosParceiro::class, function ($mock) {
+        $relatorio = ['fontes' => ['protestos'], 'essenciais' => [], 'essenciais_por_pessoa' => ['PF' => [], 'PJ' => []]];
         $mock->shouldReceive('produtos')->andReturn([
-            'relatorio-inquilino' => [
-                'fontes' => $cadeia, 'essenciais' => [], 'essenciais_por_pessoa' => ['PF' => [], 'PJ' => []],
-            ],
+            'relatorio-inquilino' => $relatorio,
+            'relatorio-imovel:compra' => $relatorio,
             'documento:protestos' => [
                 'fontes' => ['protestos'], 'essenciais' => ['protestos'],
                 'essenciais_por_pessoa' => ['PF' => ['protestos'], 'PJ' => ['protestos']],
             ],
         ]);
-        $mock->shouldReceive('cadeiasDeReserva')->andReturn([$cadeia]);
     });
-    fonteSaudeRelatorios('protestos', IntegracaoStatus::STATUS_FORA);
-    fonteSaudeRelatorios('cenprot_sp_protestos', IntegracaoStatus::STATUS_OPERACIONAL);
+    $nacional = fonteSaudeRelatorios('protestos', IntegracaoStatus::STATUS_OPERACIONAL);
+    fonteSaudeRelatorios('cenprot_sp_protestos', IntegracaoStatus::STATUS_FORA);
+    $ler = fn () => collect(app(App\Services\Api\SaudeRelatoriosApi::class)->ler()['produtos'])->keyBy('chave');
+    expect($ler()->pluck('status')->unique()->all())->toBe(['operacional']);
 
-    $produtos = collect(app(App\Services\Api\SaudeRelatoriosApi::class)->ler()['produtos'])->keyBy('chave');
+    $nacional->update(['status' => IntegracaoStatus::STATUS_FORA]);
+    $this->travel(61)->seconds();
+    $produtos = $ler();
     expect($produtos['documento:protestos'])->toMatchArray(['fontes_cobertas' => [], 'status' => 'fora'])
-        ->and($produtos['relatorio-inquilino']['fontes_cobertas'])->toBe(['protestos']);
+        ->and($produtos['relatorio-inquilino'])->toMatchArray(['fontes_cobertas' => [], 'status' => 'degradado'])
+        ->and($produtos['relatorio-imovel:compra'])->toMatchArray(['fontes_cobertas' => [], 'status' => 'degradado']);
 });
 
 it('na busca nacional a reserva do PDPJ cobre a fonte própria fora, e só onde ela de fato assume', function (array $estados, array $cobertas) {

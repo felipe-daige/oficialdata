@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-21
 owner: OficialData
 tags: [provedor, origem, cenprot]
 ---
@@ -21,10 +21,11 @@ não substitui parâmetros, autenticação, escopo ou desfechos medidos. O provi
 ser revenda, caminho próprio ou serviço assistido. Confira as substituições por alvo antes de
 concluir quem executa a consulta.
 
-A consulta nacional `protestos` usa [Sollos](../sollos/README.md) #217 por CPF ou CNPJ (`cpfCnpj`), sem UF. A UF do cartório aparece na resposta. A consulta estadual `cenprot_sp_protestos` é distinta e usa InfoSimples.
+A consulta nacional `protestos` usa [Sollos](../sollos/README.md) #217 por CPF ou CNPJ (`cpfCnpj`), sem UF. A UF do cartório aparece na resposta.
 
-- [x] A composição de R1 e R4 escolhe a nacional com datas e usa a paulista como reserva,
-  limitada ao estado de São Paulo. A consulta avulsa da Ficha exige a nacional com datas.
+- [x] A consulta de pessoa da Ficha e os relatórios R1 e R4 usam exclusivamente a nacional com datas. Quando ela está indisponível, os relatórios registram a lacuna e a consulta avulsa fica indisponível.
+
+Log 21/12/2026 — [Retirada da consulta paulista](smokes.md). A pergunta não seleciona a nacional automaticamente e o kit Complemento São Paulo mantém as outras cinco fontes. A oferta, a API e os ciclos de monitoramento excluem as chaves retiradas. O histórico preserva resultados, comprovantes e estornos.
 
 Log 20/12/2026 — [Retirada do resumo nacional](smokes.md) do catálogo e da composição.
 Os resultados já gravados mantêm o rótulo e o tratamento da negativa.

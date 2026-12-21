@@ -578,7 +578,7 @@ class CatalogoFontesAvulsas
     /** Só os critérios de presença na vitrine. A autorização para comprar continua em montarGrupos. */
     private function fontesVisiveis(array $chavesGrupo, ?\App\Models\User $usuario, ?array $apenas = null): \Generator
     {
-        foreach ($chavesGrupo as $chave) {
+        foreach (FontesRetiradas::filtrar($chavesGrupo) as $chave) {
             if ($apenas !== null && ! isset($apenas[$chave])) {
                 continue;
             }

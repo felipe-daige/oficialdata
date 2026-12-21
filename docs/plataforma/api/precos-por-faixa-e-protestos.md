@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-21
 owner: Felipe
 tags: [api, preco, protestos, documento, design]
 ---
@@ -70,9 +70,9 @@ matriz e filiais no CNPJ.
 
 ### 3.1 Composição dos relatórios
 
-Desde 20/12/2026 a consulta nacional é `protestos` (#217). R1 e R4 usam a primeira disponível
-entre ela e `cenprot_sp_protestos` (reserva paulista). A retirada de `protestos_resumo` e do slug
-`protestos-resumo` é definitiva. Um resultado histórico não dispara nova consulta.
+Desde 21/12/2026 R1 e R4 usam somente `protestos` (Sollos #217). Quando a fonte está
+indisponível, os relatórios indicam a lacuna. Consultas antigas, estaduais ou sem data,
+continuam acessíveis no histórico e não geram nova cobrança.
 
 ### 3.2 API nacional
 
@@ -88,8 +88,7 @@ entre ela e `cenprot_sp_protestos` (reserva paulista). A retirada de `protestos_
 - `data_vencimento` volta igual a `data_protesto` na origem (medido): não publicar as duas.
 - Nenhuma variante informa credor/apresentante (campos vazios, medido): não prometer "quem
   protestou".
-- As duas estão em `advocacia.fontes_exigem_deposito`. **Isso continua valendo no canal API**
-  **(minha call)** — é a mesma conta PJ e o mesmo risco de inadimplência que motivou a regra.
+- A consulta está em `advocacia.fontes_exigem_deposito`. A regra também vale na API.
 
 ### 3.3 Preço por faixa — decisão
 
@@ -99,7 +98,7 @@ Preço único é impossível por aritmética: a R$ 0,25 flat, fonte de revenda d
 | Faixa | **Preço** | + documento oficial | Quem entra |
 |---|---|---|---|
 | **Própria** | **R$ 0,19** | R$ 0,29 | caminho 100% nosso, etapa única: eproc (TJMG, TRF6), certidões dos nossos robôs, PGFN base própria, CNDT robô, processos, **CAR** |
-| **Revenda** | **R$ 0,39** | R$ 0,49 | o que sai por provedor pago: CND estadual/municipal nas UFs sem robô, Cenprot, **CAFIR** |
+| **Revenda** | **R$ 0,39** | R$ 0,49 | o que sai por provedor pago: CND estadual/municipal nas UFs sem robô, **CAFIR** |
 | **Preço próprio** | 4,49 | — | `protestos` |
 | **Emolumento** | repasse + margem | incluso (é o produto) | as 3 do registro de imóveis |
 

@@ -1761,7 +1761,7 @@ window.estudioCatalogo = function ({
   }
   function historySource(r) {
     const i = index.get(r.chave);
-    const title = i === undefined ? tituloEstudio(r.chave.replaceAll("_", " ")) : services[i][0];
+    const title = r.nome_historico || (i === undefined ? tituloEstudio(r.chave.replaceAll("_", " ")) : services[i][0]);
     const brand = i === undefined ? sign("file") : mark(i);
     return '<div class="archiveSource"><a class="archiveResult" href="' + esc(r.detalhes) +
       '" target="_blank" rel="noopener" aria-label="Abrir resultado de ' + esc(title) + '">' + brand +

@@ -97,15 +97,6 @@ dataset('fontes_novas', [
             'processo' => '1111111-11.1111', 'data_transito_julgado' => '03/08/2024',
         ]],
     ]]], 'Prefeitura de Santos'],
-    'CENPROT-SP' => ['cenprot_sp_protestos', ['data' => [[
-        'quantidade_titulos' => 2, 'retornou_todos_os_protestos_do_site' => true,
-        'protocolo_consulta' => '0123456789',
-        'cartorios' => ['SP' => [[
-            'nome' => '1º Tabelião de Protesto', 'comarca' => 'MIRANTE DO PARANAPANEMA',
-            'quantidade' => 2, 'valor' => 30304.86,
-            'protestos' => [['valor' => 26524.86, 'valor_cancelamento' => 3527.22]],
-        ]]],
-    ]]], 'MIRANTE DO PARANAPANEMA'],
     'JUCESP ficha' => ['jucesp_ficha', ['data' => [[
         'nome' => 'ACP ACUCAR E ALCOOL LTDA', 'nire' => '35219661994',
         'objeto_social' => 'FABRICAÇÃO DE AÇÚCAR EM BRUTO',

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-21
 owner: Felipe
 tags: [produtos, relatorios, dossie, due-diligence, design]
 ---
@@ -98,9 +98,9 @@ Sem data confirmável: pedido vai para `aguardando_dados` e a tela pede a data.
 | Dívidas | `pgfn_devedores` (base própria), `cadin_nacional`, `protestos` (COM data, direto desde 11/11/2026) | mesmas fontes |
 | Sanções | `ceis`, `cnep`, `improbidade`, `sit_trabalho_escravo`, `ofac_sancoes`, `onu_sancoes` | `ceis`, `cnep`, `improbidade`, `ofac_sancoes`, `onu_sancoes` |
 
-**Contrato de 20/12/2026.** A etapa principal usa `protestos` com a data de cada título
-(custo de R$ 1,80) para CPF e CNPJ. A reserva `cenprot_sp_protestos` cobre apenas São Paulo.
-A leitura dos relatórios antigos preserva o resumo sem repetir a consulta.
+**Contrato de 21/12/2026.** A etapa principal usa somente `protestos` com a data de cada título
+(custo de R$ 1,80) para CPF e CNPJ. Na indisponibilidade, registra a lacuna de cobertura.
+Relatórios antigos preservam os resultados sem repetir a consulta.
 
 `cadin_nacional` acompanha a PGFN. `falencias` está pausada e sai da composição; a evidência vem
 da certidão do TJ. A trava de depósito vigente é `ExigeDeposito`; não presumir que o débito do
