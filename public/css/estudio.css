@@ -1984,7 +1984,7 @@ body.dark .odAvatar[data-avatar] {
         grid-column: 1/-1;
         grid-row: 2;
     }
-    #pfV4 .offerLine .offerPrice {
+    #pfV4 .offerLine :is(.offerPrice, .pfAvailability) {
         grid-column: 2;
         grid-row: 1;
     }
@@ -2042,14 +2042,14 @@ body.dark .odAvatar[data-avatar] {
         width: 34px;
         height: 34px;
     }
-    #pfV4 .vAvatar + .pfIdentity :is(.pfKicker, .pfName) { padding-left: 42px; }
+    #pfV4 .vAvatar + :is(.pfIdentity, .es-identidade) :is(.pfKicker, .pfName) { padding-left: 42px; }
 }
 @media print {
     #pfV4 .vDocument button { display: none; }
 }
 
 /* Identidade, resultados por fonte e cobertura da ficha. */
-#pfV4 .pfIdentity {
+#pfV4 :is(.pfIdentity, .es-identidade) {
     display: flex;
     flex-direction: column;
     gap: 4px;

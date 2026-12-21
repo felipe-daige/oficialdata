@@ -43,12 +43,77 @@ export function createProfile({
         observer?.disconnect();
         observer = reload = null;
     }
-    function opening(el, { p, dados }) {
-        el.innerHTML = '<div id="pfV4"><div class="vMain"><article class="vHero">' +
-            '<h1>' + esc(p.nome || dados.resumo?.nome || fmt(p.documento)) + '</h1>' +
-            '<span>' + esc(fmt(p.documento)) + '</span>' +
-            '<div id="profileWait" role="status">Atualizando a ficha…</div></article></div></div>';
+    const { barra, caixa, linha, repetir, aguardar } = esqueletoEstudio;
+    const abas = () => `<div class="vTabs">${["Ficha", "Quadro", "Origens", "Anotações"].map((t, i) => `<button class="${i ? "" : "on"}" data-view="${i}" aria-pressed="${!i}">${icon(["list", "rede", "doc", "note"][i])}${t}</button>`).join("")}</div>`;
+    const filtros = () => `<div class="vBar pfFilters" id="pfNav">
+        <div class="modes" role="group" aria-label="Mostrar na ficha"><button data-mode="all" aria-pressed="true">Tudo</button><button data-mode="results" aria-pressed="false">Resultados</button><button data-mode="new" aria-pressed="false">Consultar</button></div>
+        <label class="vFind">${icon("busca")}<input type="search" id="pfFind" placeholder="Buscar" aria-label="Buscar na ficha"></label>
+        <button class="indexBtn" data-index aria-label="Ir para uma seção">${icon("list")}</button>
+        <button type="button" id="pfSummaryConsult" class="primary" aria-haspopup="dialog">${icon("plus")}Nova Consulta</button></div>`;
+    const indice = () => `<section><h3 class="vFlex">${icon("list")}Nesta Ficha</h3><p class="pfProgress">Consultas concluídas sobre previstas, contando as indisponíveis.</p><nav class="pfIndex"></nav></section>`;
+    function categorias(pj) {
+        return [
+            ["pin", "Onde Encontrar"],
+            pj ? ["empresa", "Cadastro da Empresa"] : ["pessoa", "Identidade e Dados Pessoais"],
+            ["users", pj ? "Relacionamentos" : "Família e Relacionamentos"],
+            ["empresa", "Empresas e Vínculos"], ["home", "Patrimônio e Ativos"],
+            ["wallet", "Perfil Econômico"], ["wallet", "Dívidas e Restrições"],
+            ["doc", "Regularidade Fiscal"], ["processo", "Processos Judiciais"], ["list", "Integridade e Sanções"],
+        ].map(([glyph, title], i) => `<button ${i ? "" : 'aria-current="location"'}>${icon(glyph)}${title}${barra(22)}</button>`).join("");
     }
+    function contato(glyph, title, larguras) {
+        const campos = larguras.map(largura => `<div><dt>${barra("4em")}</dt><dd>${barra(largura)}</dd></div>`).join("");
+        return `<div class="pfRow">
+            <div class="pfLabel"><span class="symbol">${icon(glyph)}</span>${title}</div>
+            <div class="pfData"><div class="pfItem"><div class="pfContact">
+                <div class="pfContactData">
+                    <dl class="pfFields">${campos}</dl>
+                    <div class="pfCredits">${caixa(34, 24)}${barra(34)}${barra(154)}</div>
+                </div>
+                <div class="pfTools">${caixa(32, 32)}${caixa(114, 36)}</div>
+            </div></div>${glyph === "pin" ? `<div class="es-quod">${barra(130)}</div>` : ""}</div>
+        </div>`;
+    }
+    function opening(el) {
+        el.innerHTML = `<div id="pfV4" class="es-ficha"><div class="vMain">
+            <article class="vHero"><div class="vFlex">
+                <span class="vAvatar" aria-hidden="true">${caixa("100%", "100%", "inherit")}</span>
+                <div class="es-identidade">
+                    <small class="pfKicker">${barra(92)}</small>
+                    <div class="pfName"><h1>${barra("10em")}</h1></div>
+                    <div class="vDocument">${barra(148)}${caixa(32)}<small>${barra(53)}</small></div>
+                </div>
+                <div class="pfOverview"><div class="vTags">${caixa(106, 32, 18)}${caixa(166, 32, 18)}</div></div>
+                <div class="vOptions">${caixa(44)}</div>
+            </div>
+            <div class="pfMeter"><span>${barra(50)} consultas previstas concluídas</span><progress value="0" aria-hidden="true"></progress></div>
+            ${abas()}</article>
+            <div id="profileWait">${filtros()}
+                <div class="vLayout profile"><div class="pfPaper">
+                    <article class="pfSection vSheet" data-kind="pin">
+                        <div class="vHeading"><h2>Onde Encontrar</h2><button id="pfAddressHistory" class="plain">${icon("clock")} Histórico</button></div>
+                        ${contato("pin", "Endereços", ["12em", "5em", "7em", "8em", "6em"])}
+                        ${contato("telefone", "Telefones", ["8em", "4em"])}
+                        ${contato("email", "E-mails", ["15em"])}
+                    </article>
+                </div><aside>${indice()}</aside></div>
+            </div>
+        </div></div>`;
+        el.querySelector(".pfIndex").innerHTML = categorias(false);
+        el.querySelectorAll("button, input").forEach(c => c.inert = true);
+    }
+    function identify(el, { p, dados }) {
+        const pj = identidadeEstudio.tipo(p.tipo_pessoa, p.documento) === "PJ";
+        el.querySelector(".es-identidade").dataset.pronta = "";
+        el.querySelector(".pfKicker").textContent = pj ? "Pessoa Jurídica" : "Pessoa Física";
+        el.querySelector("h1").textContent = tituloEstudio(textoFicha(p.nome || dados.resumo?.nome || fmt(p.documento)));
+        el.querySelector(".vDocument").innerHTML = `<b>${pj ? "CNPJ" : "CPF"} ${esc(fmt(p.documento))}</b>${caixa(32)}` +
+            (dados.resumo?.idade ? `<small>${esc(dados.resumo.idade)} anos</small>` : "");
+        if (pj) el.querySelector(".pfIndex").innerHTML = categorias(true);
+    }
+    // O catálogo da ficha não é paginado. A primeira abertura reserva os nove grupos complementares.
+    let totalAssuntos = 9;
+
     function filterProfile() {
         const search = $("#pfFind");
         if (!search) return;
@@ -92,7 +157,7 @@ export function createProfile({
         }
         const extra = $(".pfOffers");
         const explore = $("#pfExplore");
-        explore.closest("label").hidden = !!q || !$(".pfTopic");
+        explore.closest("label").hidden = !!q || (!!extra.dataset.loaded && !$(".pfTopic"));
         const local = q ? "" : compact(explore.value);
         let matches = 0;
         for (const group of all(".pfTopic")) {
@@ -461,7 +526,7 @@ export function createProfile({
             const label = `<div class="pfLabel"><span class="symbol">${icon(glyph)}</span>${title}</div>`;
             if (previous)
                 return `<div class="pfRow" data-kind="${glyph}" data-preset="${key}" data-completed data-limit="1">${label}<div class="pfData"><div class="pfItem">${resultLink(previous)}<small class="pfAvailability"></small></div></div></div>`;
-            return `<div class="pfRow offerLine" data-kind="${glyph}" data-preset="${key}" data-offer>${label}<span class="offerInfo">${source}</span><span class="pfAvailability">Carregando…</span></div>`;
+            return `<div class="pfRow offerLine" data-kind="${glyph}" data-preset="${key}" data-offer>${label}<span class="offerInfo">${source}</span><span class="pfAvailability"></span></div>`;
         }
         const familyHistory = !pj && groups.family.length > 0 && completed.has("investigativa_cpf");
         if (familyHistory) presets.add("investigativa_cpf");
@@ -545,7 +610,7 @@ export function createProfile({
         const judicialLinks = judicial.map(([title], i) =>
             `<button type="button" disabled data-judicial="${i}" aria-haspopup="dialog">${title}${icon("arrow")}</button>`).join("");
         const localLinks = (data.locais || []).length
-            ? shortcuts("CND por Região", "pin", "Carregando regiões…", "pfPlaces") : "";
+            ? shortcuts("CND por Região", "pin", "", "pfPlaces") : "";
         const debts = [
             ["pgfn_devedores", "PGFN", "Lista de devedores da União"],
             ["cadin_nacional", "CADIN Nacional", "Dívida ativa da União, FGTS e Previdência"],
@@ -682,13 +747,9 @@ export function createProfile({
         ${signals ? `<div class="pfSignals" aria-label="Consultas com resultado irregular">${signals}</div>` : ""}
         <div class="pfMeter"><span><b>${progress} de ${presets.size}</b> consultas previstas concluídas</span>
             <progress max="${presets.size}" value="${progress}" aria-label="Consultas previstas concluídas"></progress></div>
-        <div class="vTabs">${["Ficha", "Quadro", "Origens", "Anotações"].map((t, i) => `<button class="${i ? "" : "on"}" data-view="${i}" aria-pressed="${!i}">${icon(["list", "rede", "doc", "note"][i])}${t}</button>`).join("")}</div></article>
+        ${abas()}</article>
         <div data-page="0">
-        <div class="vBar pfFilters" id="pfNav">
-        <div class="modes" role="group" aria-label="Mostrar na ficha"><button data-mode="all" aria-pressed="true">Tudo</button><button data-mode="results" aria-pressed="false">Resultados</button><button data-mode="new" aria-pressed="false">Consultar</button></div>
-        <label class="vFind">${icon("busca")}<input type="search" id="pfFind" placeholder="Buscar" aria-label="Buscar na ficha"></label>
-        <button class="indexBtn" data-index aria-label="Ir para uma seção">${icon("list")}</button>
-        <button type="button" id="pfSummaryConsult" class="primary" aria-haspopup="dialog">${icon("plus")}Nova Consulta</button></div>
+        ${filtros()}
         <div class="vLayout profile"><div class="pfPaper">
         <div id="pfEmpty" hidden>Nenhum item neste filtro. <button id="pfClear">Mostrar Tudo</button></div>
         ${rede.truncado ? '<div class="notice">Dados parciais nesta ficha.</div>' : ""}
@@ -696,11 +757,11 @@ export function createProfile({
             <div class="vHeading"><h2>Explorar por Assunto</h2><small id="pfExtraCount" role="status"></small></div>
             <p>Consultas disponíveis fora dos atalhos, sem histórico nesta ficha.</p>
             <label class="vFind">${icon("busca")}<input id="pfExplore" type="search" placeholder="Buscar por fonte ou órgão" aria-label="Buscar nas fontes complementares"></label>
-            <div id="pfOptions">Carregando catálogo…</div>
+            <div id="pfOptions"></div>
             <p id="pfExtraEmpty" hidden></p>
             <button id="allSources" class="plain">Catálogo Completo ${icon("arrow")}</button>
         </article>
-        </div><aside><section><h3 class="vFlex">${icon("list")}Nesta Ficha</h3><p class="pfProgress">Consultas concluídas sobre previstas, contando as indisponíveis.</p><nav class="pfIndex"></nav></section>
+        </div><aside>${indice()}
         <section class="vLog"><h3 class="vFlex">${icon("note")}Caderno</h3><div id="pfRecent"></div><button class="vInline" id="openNotes">Abrir Anotações ${icon("arrow")}</button></section>
         </aside></div></div>
         <div data-page="1" hidden><div class="boardBar"><h2>Vínculos em Destaque</h2><button id="toBoard" class="primary">${icon("expandir")}Abrir Quadro Investigativo</button></div>
@@ -974,21 +1035,40 @@ export function createProfile({
         function loadCatalog() {
             if (stock) return stock;
             observer?.disconnect();
-            stock = api("/catalogo/" + p.id).then((catalog) => {
-                if (offers.isConnected) {
+            const places = el.querySelector("#pfPlaces");
+            const actions = el.querySelectorAll(".pfAvailability");
+            const ocupados = [...actions, places].filter(Boolean);
+            for (const item of ocupados) {
+                item.setAttribute("aria-busy", "true");
+                const aviso = document.createElement("span");
+                aviso.className = "es-leitor";
+                aviso.textContent = item === places ? "Carregando Regiões" : "Carregando Disponibilidade";
+                item.replaceChildren(aviso);
+            }
+            stock = aguardar(offers, api("/catalogo/" + p.id), {
+                nome: "Catálogo",
+                desenhar() {
+                    for (const item of actions) item.insertAdjacentHTML("beforeend", caixa("100%", "var(--action-height)"));
+                    if (places) places.insertAdjacentHTML("beforeend", data.locais.map(({ municipio }) =>
+                        `<span>${barra((municipio ? 6 + municipio.length * .54 : 5) + "em")}${caixa(16)}</span>`).join(""));
+                    return repetir(totalAssuntos, i => linha(caixa(18) + barra(102 + i % 4 * 20) + barra(22), "es-assunto"));
+                },
+                pronto(catalog) {
                     updatePresets(catalog);
                     profileLimits();
-                }
-                return catalog;
+                    return catalog;
+                },
             }).catch((error) => {
                 stock = null;
                 if (offers.isConnected) {
-                    for (const row of el.querySelectorAll(".pfAvailability"))
-                        row.textContent = "Catálogo não carregado";
-                    offers.innerHTML = '<small>Não foi possível carregar as fontes.</small> <button type="button" class="plain">Tentar Novamente</button>';
+                    for (const row of actions) row.textContent = "Catálogo não carregado";
+                    if (places) places.textContent = "Catálogo não carregado";
+                    offers.innerHTML = '<small role="alert">Não foi possível carregar as fontes.</small> <button type="button" class="plain">Tentar Novamente</button>';
                     offers.querySelector("button").onclick = requestCatalog;
                 }
                 throw error;
+            }).finally(() => {
+                for (const item of ocupados) item.removeAttribute("aria-busy");
             });
             return stock;
         }
@@ -1105,6 +1185,7 @@ export function createProfile({
                 if (!topics.has(title)) topics.set(title, []);
                 topics.get(title).push(c);
             }
+            totalAssuntos = topics.size;
             $(".pfOffers").dataset.loaded = "1";
             offers.innerHTML = [...topics].sort(([a], [b]) => a.localeCompare(b, "pt-BR")).map(([title, items]) => {
                 const glyph = /judic|process|justi/i.test(title) ? "processo"
@@ -1206,5 +1287,5 @@ export function createProfile({
             }
         };
     }
-    return { opening, show: profilePage, leave, refresh: () => reload?.() };
+    return { opening, identify, show: profilePage, leave, refresh: () => reload?.() };
 }

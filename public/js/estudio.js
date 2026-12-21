@@ -795,7 +795,7 @@
         railOpen(false);
         const saving = board?.leave();
         workspace.leave();
-        el.innerHTML = '<div class="empty">Abrindo acervo…</div>';
+        el.innerHTML = name === "perfil" ? '<div class="es-abertura"><div></div></div>' : '<div class="empty">Abrindo acervo…</div>';
         clearReads();
         profile?.leave();
         if (saving) await saving;
@@ -806,17 +806,29 @@
                 setHeader("Ficha", { back: { label: "Pessoas", href: "#pessoas" } });
                 // Uma prévia do quadro ainda não tem o estado completo da ficha.
                 if (!saved("POST /perfil/" + id + "{}")) recent.delete("GET /ficha/" + id);
-                const basic = Promise.all([features("perfil"), api("/ficha/" + id)]);
-                // As duas leituras são independentes. A ficha básica continua visível se a rede falhar.
-                const details = api("/perfil/" + id, {}).then((info) => ({ info }), (error) => ({ error }));
-                const [view, f] = await basic;
-                if (turn !== ticket) return;
-                el.scrollTop = 0;
-                view.opening(el, f);
-                const { info, error } = await details;
-                if (turn !== ticket) return;
-                if (error) throw error;
-                view.show(el, f, info);
+                const atual = () => turn === ticket;
+                const abertura = el.firstElementChild;
+                const area = abertura.firstElementChild;
+                const modulo = features("perfil").then(view => {
+                    if (atual()) {
+                        el.scrollTop = 0;
+                        view.opening(area);
+                    }
+                    return view;
+                });
+                // O nome e o documento não dependem da rede de vínculos.
+                const basic = Promise.all([modulo, api("/ficha/" + id)]).then(([view, f]) => {
+                    if (atual()) view.identify(area, f);
+                    return { view, f };
+                });
+                const details = api("/perfil/" + id, {}).then(info => ({ info }), error => ({ error }));
+                await esqueletoEstudio.aguardar(abertura, Promise.all([basic, details]), {
+                    nome: "Ficha", atual,
+                    pronto([{ view, f }, { info, error }]) {
+                        if (error) throw error;
+                        view.show(el, f, info);
+                    },
+                });
                 return;
             }
             setHeader("Quadro", { back: { label: "Casos", href: "#casos" } });
@@ -824,7 +836,14 @@
             if (turn === ticket) view.show(payload, goalFor(objective));
         } catch (e) {
             if (turn !== ticket || e.name === "AbortError") return;
-            const box = $("#profileWait") || el;
+            // Em caso de erro de vínculos só permanece a identificação já recebida.
+            const identidade = el.querySelector(".es-identidade[data-pronta]");
+            if (identidade) {
+                const hero = identidade.closest(".vHero");
+                hero.replaceChildren(identidade, $("#profileWait"));
+                identidade.querySelector(".es-caixa")?.remove();
+            }
+            const box = identidade ? $("#profileWait") : el;
             box.innerHTML = '<div class="empty">' + esc(e.message) +
                 ' <button class="link" type="button" data-retry>Tentar novamente</button></div>';
             box.querySelector("[data-retry]").onclick = () => render();
