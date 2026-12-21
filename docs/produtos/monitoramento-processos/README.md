@@ -65,6 +65,112 @@ A agenda separa as datas de `AgendaPrazos` dos compromissos manuais. O início d
 
 A busca local usa apenas o acervo. Nome ou documento seguem pelo formulário existente de seleção de fontes e cotação, com preenchimento de uso único na sessão. O CNJ passa por `verificar-cobertura` e confirmação antes de `monitorar`. OAB usa o cadastro existente e seus limites. Alterações de cobertura, vigilância e canais de aviso usam as telas de gestão atuais. Abrir o Estúdio não agenda consulta nem faz cobrança.
 
+### Leitura paginada de Processos
+
+- [x] 20/12/2026 — A abertura transfere a equipe elegível, os indicadores, o destaque, até cinco atos, as contagens da semana, a página do dia e a próxima providência. Só seguem os cabeçalhos dos processos que aparecem nesses itens. O código da trilha, da carteira, da caixa, da agenda e do quadro é carregado por seção.
+
+A entrada e as leituras a seguir exigem o titular administrador da conta com a permissão de Processos. As respostas são privadas e não usam o cache HTTP. Os caminhos abaixo são relativos a `/app/processos/studio`. As consultas POST enviam filtros e identificadores no corpo. Elas fazem somente leituras locais.
+
+| Leitura | Conteúdo |
+|---|---|
+| `GET /resumo` | Atualiza os indicadores e o recorte inicial depois de uma alteração. |
+| `POST /carteira` | Processos e últimas movimentações da página, totais, pastas e tipos de origem. Para distinguir CPF de CNPJ no filtro de origem, basta o comprimento do documento. As páginas seguintes dispensam os totais globais e o seletor de processo dispensa os atos. |
+| `GET /filtros` e `GET /fontes` | Opções disponíveis na conta e acompanhamentos em páginas de 25, com contagens sobre todos os vínculos. O ID positivo identifica a OAB e o negativo identifica a vigilância. A vigilância exibe apenas o fim do documento. Cada página de OAB obtém os totais de vínculos visíveis em uma agregação. Cada página de partes reúne as descobertas com os vínculos por cadastro, tribunal e grau sem contar duas vezes o mesmo processo. |
+| `GET /atos` e `POST /atos` | Consulta de ato, caixa ou trilha. O contexto traz os vínculos dos atos exibidos. A deduplicação do DJEN e a trava comercial valem antes da busca e da paginação. |
+| `GET /{processo}/detalhes` | Anotações e compromissos em páginas independentes de 20. Com `ato`, a resposta contém o documento escolhido, o ato anterior visível e os vínculos daquela movimentação. |
+| `GET /agenda` e `GET /{processo}/compromissos/{id}` | Resumo, calendário, semana de até 70 itens por página e lista do mês. A observação é lida na abertura do compromisso. Datas do tribunal conservam os identificadores da agenda. |
+| `POST /quadro` | Seis processos por página do quadro. Os grupos e a lista de processos paginam separadamente. Abrir uma seleção pelo ID localiza a página mesmo quando o cartão ainda não chegou ao navegador. |
+
+O navegador identifica processos pelo ID persistido, inclusive na seleção entre páginas e ao voltar de um link direto. A referência de uma movimentação inclui o processo. Cada leitura pode ser reutilizada em até 20 segundos, com limite de 12 respostas. Alterações invalidam essas páginas. Ao trocar de seção, a resposta antiga perde o direito de substituir o conteúdo. A falha de uma leitura oferece uma nova tentativa na seção afetada.
+
+### Medição da abertura
+
+Amostras sintéticas em banco isolado com 4, 100 e 1.000 processos. Cada processo recebeu quatro movimentações, uma anotação e um compromisso. O conjunto inclui pastas, favoritos, OAB e atos históricos. As duas versões usam a interface de OAB e alertas do #649. Cada célula é a mediana de sete rodadas com o cache da aplicação limpo ou em repetição imediata.
+
+O tempo de PHP inclui SQL. O pico é o aumento de memória durante a requisição. Os tamanhos são anteriores à compressão. O Chromium local reproduziu as respostas com a duração medida no Laravel. A cada rodada alternou-se a versão inicial, limpando o cache HTTP e os dados locais antes da abertura fria. As colunas JS e Uso medem o tempo de script e a estimativa de tempo até a primeira providência ou movimentação visível em 1.440 px.
+
+
+| Tela | Porte | Cache | SQL | PHP (ms) | Pico (KiB) | Resposta (KiB) | JS (ms) | Uso (ms) |
+|---|---:|---|---:|---:|---:|---:|---:|---:|
+| Processos | 4 | frio | 42 → 39 | 41,5 → 40,1 | 461 → 444 | 22,7 → 9,0 | 82,5 → 53,5 | 706,0 → 704,7 |
+| Processos | 4 | quente | 39 → 31 | 35,5 → 27,4 | 461 → 418 | 22,7 → 9,0 | 18,9 → 18,1 | 308,9 → 420,1 |
+| Processos | 100 | frio | 42 → 39 | 105,9 → 71,4 | 1688 → 451 | 294,0 → 10,5 | 49,8 → 34,1 | 907,3 → 706,2 |
+| Processos | 100 | quente | 39 → 31 | 74,0 → 49,6 | 1688 → 425 | 294,0 → 10,5 | 83,3 → 42,1 | 504,1 → 419,5 |
+| Processos | 1000 | frio | 42 → 39 | 319,9 → 67,1 | 14311 → 464 | 2277,7 → 13,4 | 150,7 → 30,4 | 1516,6 → 927,1 |
+| Processos | 1000 | quente | 39 → 31 | 293,7 → 51,8 | 14311 → 438 | 2277,7 → 13,4 | 88,1 → 19,2 | 952,5 → 538,7 |
+
+Leituras das seções na primeira versão paginada. As medições seguintes de Carteira e Fontes ficam na seção sobre o filtro de origem. Atos e Trilha conservam o GET legado de 100 itens. As outras leituras foram criadas nesta etapa e os pares mostram cache frio / quente. A primeira página da carteira inclui totais e pastas. A próxima solicita só os processos. A amostra com quatro processos repete a primeira página sem os totais.
+
+| Leitura | Porte | Cache | SQL | PHP (ms) | Pico (KiB) | Resposta (KiB) |
+|---|---:|---|---:|---:|---:|---:|
+| Atos | 4 | frio | 9 | 12,8 → 14,2 | 138 → 145 | 8,4 → 6,9 |
+| Atos | 4 | quente | 9 | 11,2 → 12,0 | 138 → 145 | 8,4 → 6,9 |
+| Atos | 100 | frio | 9 | 24,8 → 25,6 | 362 → 371 | 69,4 → 57,6 |
+| Atos | 100 | quente | 9 | 22,4 → 20,3 | 362 → 371 | 69,4 → 57,6 |
+| Atos | 1000 | frio | 9 | 33,4 → 33,6 | 368 → 377 | 69,7 → 58,0 |
+| Atos | 1000 | quente | 9 | 30,9 → 31,8 | 369 → 377 | 69,7 → 58,0 |
+| Trilha | 4 | frio | 10 | 15,6 → 14,1 | 134 → 138 | 2,8 → 2,3 |
+| Trilha | 4 | quente | 10 | 15,3 → 12,1 | 134 → 138 | 2,8 → 2,3 |
+| Trilha | 100 | frio | 10 | 23,6 → 24,2 | 134 → 138 | 2,8 → 2,3 |
+| Trilha | 100 | quente | 10 | 22,6 → 16,8 | 134 → 138 | 2,8 → 2,3 |
+| Trilha | 1000 | frio | 10 | 15,4 → 19,6 | 134 → 138 | 2,8 → 2,4 |
+| Trilha | 1000 | quente | 10 | 13,6 → 15,1 | 134 → 138 | 2,8 → 2,4 |
+| Carteira | 4 | frio / quente | 30 | 35,4 / 29,1 | 248 | 5,2 |
+| Carteira | 100 | frio / quente | 30 | 57,0 / 53,0 | 566 | 24,7 |
+| Carteira | 1000 | frio / quente | 32 | 83,4 / 83,9 | 3529 | 24,8 |
+| Carteira sem totais | 4 | frio / quente | 20 | 23,8 / 22,9 | 222 | 5,1 |
+| Carteira sem totais | 100 | frio / quente | 20 | 27,6 / 23,4 | 396 | 24,6 |
+| Carteira sem totais | 1000 | frio / quente | 20 | 41,4 / 35,3 | 442 | 24,7 |
+| Detalhes | 4 | frio / quente | 24 | 27,2 / 26,2 | 185 | 2,2 |
+| Detalhes | 100 | frio / quente | 24 | 24,1 / 21,1 | 185 | 2,2 |
+| Detalhes | 1000 | frio / quente | 24 | 28,3 / 22,8 | 185 | 2,2 |
+| Caixa com contexto | 4 | frio / quente | 21 | 55,2 / 37,2 | 217 | 9,7 |
+| Caixa com contexto | 100 | frio / quente | 21 | 37,2 / 35,8 | 708 | 83,0 |
+| Caixa com contexto | 1000 | frio / quente | 21 | 59,5 / 59,8 | 1280 | 111,4 |
+| Agenda mensal | 4 | frio / quente | 11 | 37,9 / 48,4 | 154 | 1,9 |
+| Agenda mensal | 100 | frio / quente | 11 | 16,3 / 15,9 | 343 | 13,6 |
+| Agenda mensal | 1000 | frio / quente | 11 | 25,6 / 23,8 | 461 | 21,0 |
+| Fontes | 4 | frio / quente | 15 | 20,5 / 18,4 | 151 / 152 | 0,2 |
+| Fontes | 100 | frio / quente | 15 | 18,8 / 19,0 | 555 | 0,2 |
+| Fontes | 1000 | frio / quente | 17 | 54,6 / 50,5 | 3519 | 0,2 |
+| Quadro de Processos | 4 | frio / quente | 19 | 24,3 / 21,8 | 203 | 1,8 |
+| Quadro de Processos | 100 | frio / quente | 19 | 31,1 / 29,1 | 604 | 3,0 |
+| Quadro de Processos | 1000 | frio / quente | 23 | 124,2 / 140,9 | 2522 | 7,9 |
+
+Com 1.000 processos, o HTML inicial encolheu de 2.332.409 para 13.679 bytes (−99,4%). O pico adicional com cache quente caiu de 14.311 para 438 KiB (−96,9%) e o tempo do servidor passou de 293,7 para 51,8 ms (−82,4%). Na primeira visita, o JS e o CSS somaram 218.276 bytes em vez de 351.648. As leituras de detalhe reservam o teor dos atos e as observações da agenda para quando a pessoa os abre.
+
+O tempo até uso variou bastante no servidor compartilhado. A tabela principal usa a segunda série. A tabela abaixo preserva as medianas de duas séries completas, com sete pares por cenário. A primeira série antecede a divisão final dos estilos. A segunda já tem os estilos por seção. No porte pequeno, houve alta de 88,1% a frio na primeira série e de 36,0% a quente na segunda. No médio, as duas séries melhoraram e ficaram abaixo da meta de 40%. No grande, a redução foi de 67,3% e 62,4% na primeira e de 38,9% e 43,4% na segunda, a frio e a quente.
+
+| Processos | Cache | Uso na 1ª série (ms) | Uso na 2ª série (ms) |
+|---:|---|---:|---:|
+| 4 | frio | 239,5 → 450,5 | 706,0 → 704,7 |
+| 4 | quente | 265,6 → 185,8 | 308,9 → 420,1 |
+| 100 | frio | 345,9 → 240,2 | 907,3 → 706,2 |
+| 100 | quente | 212,9 → 189,2 | 504,1 → 419,5 |
+| 1000 | frio | 754,7 → 246,6 | 1516,6 → 927,1 |
+| 1000 | quente | 648,4 → 244,0 | 952,5 → 538,7 |
+
+Uma tentativa adicional foi interrompida com carga do host acima de 70 em quatro CPUs. As amostras desse conjunto incompleto ficaram separadas das séries completas.
+
+#### Nova leitura de Fontes e do filtro de origem
+
+A primeira implementação paginada ainda carregava os cadastros para descobrir os tipos de origem. A atual consulta as chaves das partes vinculadas à conta e o comprimento do documento, com precedência do participante. O filtro completo continua usando os nomes de exibição. A página de OAB carrega somente as inscrições daquela página e conta os processos visíveis em lote.
+
+Os tempos da tabela abaixo registram a primeira implementação e uma medição posterior com carga média de um minuto entre 60 e 88 no host de quatro CPUs. O segundo teste rodou com prioridade reduzida. Cada par de tempos mostra o cache frio e o quente. As condições de CPU diferentes impedem atribuir a variação desses tempos à mudança de código.
+
+| Leitura | Porte | 1ª implementação (ms) | Sob carga alta (ms) | SQL | Pico quente (KiB) |
+|---|---:|---:|---:|---:|---:|
+| Fontes | 4 | 20,5 / 18,4 | 192,7 / 210,4 | 15 → 11 | 152 → 133 |
+| Carteira | 4 | 35,4 / 29,1 | 878,2 / 682,8 | 30 → 30 | 248 → 238 |
+| Fontes | 100 | 18,8 / 19,0 | 92,9 / 188,8 | 15 → 11 | 555 → 133 |
+| Carteira | 100 | 57,0 / 53,0 | 700,1 / 818,7 | 30 → 30 | 566 → 410 |
+| Fontes | 1000 | 54,6 / 50,5 | 292,9 / 197,8 | 17 → 11 | 3519 → 133 |
+| Carteira | 1000 | 83,4 / 83,9 | 1409,2 / 1208,1 | 32 → 32 | 3529 → 614 |
+
+Com 1.000 processos, o pico adicional diminuiu 82,6% na primeira página da carteira e 96,2% nas inscrições. Os tamanhos de resposta dos dois recortes permaneceram iguais.
+
+Para validar as leituras, a suíte do Estúdio de Processos usa dados sintéticos no PostgreSQL da worktree com HTTP externo bloqueado. Os cenários cobrem autorização, filtros, seleção entre páginas, isolamento por titular, segunda página das fontes, vínculos por parte, DJEN, datas e edição. O Playwright usa respostas sintéticas locais e verifica a navegação, o retorno, os temas claro e escuro, o compartilhamento das requisições em curso e a recuperação de falhas.
+
 ### Atualização do banco do Estúdio
 
 Antes da publicação autorizada em base existente, aplicar **somente** o método idempotente `prepararEstudioProcessos()` da migration `database/migrations/2026_07_31_000003_create_processos_tables.php` da revisão nova. Ele acrescenta `processo_pastas.cor` e as três tabelas descritas no [mapa do banco](../../plataforma/schema.md#monitoramento-processual). A instalação limpa já executa o método em `up()`. Não executar `up()` ou `down()` da migration completa na base existente.

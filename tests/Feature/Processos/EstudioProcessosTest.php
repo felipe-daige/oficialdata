@@ -359,7 +359,7 @@ it('grava a origem verificada pelo documento separada da vigilância por associa
         ->and($dados['sources'][0]['type'])->toBe('CPF')
         ->and($dados['sources'][0]['docSuffix'])->toBe('247-25');
     $this->getJson(ESTUDIO_PROCESSOS.'/fontes?tipo=people')->assertOk()->assertJsonPath('counts.active', 1)
-        ->assertJsonPath('groups.people', 1)->assertJsonPath('sources.0.key', -$v->id)
+        ->assertJsonPath('groups.people', 1)->assertJsonPath('sources.0.key', -$v->id)->assertJsonPath('sources.0.total', 1)
         ->assertJsonPath('sources.0.docSuffix', '247-25')->assertDontSee($cliente->documento);
     $this->getJson(ESTUDIO_PROCESSOS.'/filtros')->assertOk()->assertDontSee($cliente->documento);
     $this->postJson(ESTUDIO_PROCESSOS.'/carteira', ['tipoBusca' => 'CPF ou CNPJ', 'q' => $cliente->documento])
@@ -408,6 +408,80 @@ it('não carrega a carteira, notas ou conteúdo dos compromissos na visão geral
     $this->getJson(ESTUDIO_PROCESSOS.'/agenda?modo=week&responsavel='.$this->admin->id)
         ->assertOk()->assertJsonCount(48, 'weekTasks');
     Http::assertNothingSent();
+});
+
+it('oferece os mesmos tipos de origem da busca completa sem misturar os cadastros de outros titulares', function () {
+    $id = $this->admin->id;
+    $cliente = App\Models\Cliente::create([
+        'user_id' => $id, 'tipo_pessoa' => 'PF', 'nome' => 'Cliente local', 'documento' => '52998224725',
+    ]);
+    $participante = App\Models\Participante::create([
+        'user_id' => $id, 'cliente_id' => $cliente->id, 'documento' => '11222333000181',
+        'razao_social' => 'Parte local', 'tipo_documento' => 'PJ',
+    ]);
+    $outro = App\Models\Cliente::create([
+        'user_id' => User::factory()->create()->id, 'tipo_pessoa' => 'PF', 'nome' => 'Cliente externo', 'documento' => '11144477735',
+    ]);
+    // O participante tem precedência sobre o cliente. Um vínculo de outra conta fica sem parte.
+    $this->processo->update(['cliente_id' => $cliente->id, 'participante_id' => $participante->id]);
+    Processo::create(['user_id' => $id, 'numero_cnj' => '00000018920268260001', 'cliente_id' => $outro->id]);
+    Processo::create(['user_id' => $id, 'numero_cnj' => '00000028920268260001', 'extras' => ['correspondencia' => 'nome']]);
+    $completos = $this->getJson(ESTUDIO_PROCESSOS.'/filtros')->assertOk()->assertDontSee('Cliente externo')->json('types');
+    $rapidos = $this->postJson(ESTUDIO_PROCESSOS.'/carteira', ['tamanho' => 1])->assertOk()
+        ->assertJsonCount(1, 'cases')->assertDontSee($outro->documento)->json('types');
+    expect($rapidos)->toBe($completos)->toEqualCanonicalizing(['CNPJ', 'CNJ', 'Nome']);
+
+    Processo::create(['user_id' => $id, 'numero_cnj' => '00000038920268260001', 'cliente_id' => $cliente->id]);
+    expect($this->postJson(ESTUDIO_PROCESSOS.'/carteira', ['tamanho' => 1])->assertOk()->json('types'))
+        ->toEqualCanonicalizing(['CNPJ', 'CNJ', 'Nome', 'CPF']);
+    Http::assertNothingSent();
+});
+
+it('pagina as fontes no banco e só conta vínculos visíveis da conta na página pedida', function () {
+    $id = $this->admin->id;
+    foreach (range(1, 26) as $i) {
+        $oab = OabMonitorada::create([
+            'user_id' => $id, 'uf' => 'MS', 'numero' => (string) (10000 + $i),
+            'status' => $i === 1 ? 'pausada' : 'ativa',
+        ]);
+        $cliente = App\Models\Cliente::create([
+            'user_id' => $id, 'tipo_pessoa' => 'PJ', 'documento' => sprintf('40%012d', $i),
+            'nome' => 'Cliente '.$i, 'razao_social' => 'Empresa '.$i,
+        ]);
+        $vigilancia = App\Models\VigilanciaParte::create([
+            'user_id' => $id, 'cliente_id' => $cliente->id, 'tribunal' => '8.26', 'grau' => 1,
+            'status' => match ($i) {
+                1 => 'cancelada', 2 => 'pausada', default => 'ativa',
+            },
+        ]);
+    }
+    $outra = User::factory()->create();
+    OabMonitorada::create(['user_id' => $outra->id, 'uf' => 'SP', 'numero' => '99999']);
+    $this->processo->update(['cliente_id' => $cliente->id, 'grau' => 1, 'tribunal' => '8.26']);
+    $oab->vincular($this->processo->id, 'djen');
+    foreach ([['arquivado_em' => now()], ['excluido_em' => now()], ['user_id' => $outra->id]] as $i => $estado) {
+        $p = Processo::create($estado + [
+            'user_id' => $id, 'numero_cnj' => sprintf('%07d8920268260001', $i + 1),
+            'cliente_id' => $cliente->id, 'grau' => 1, 'tribunal' => '8.26',
+        ]);
+        $oab->vincular($p->id, 'djen');
+    }
+    DB::enableQueryLog();
+    $this->getJson(ESTUDIO_PROCESSOS.'/fontes?pagina=2')->assertOk()
+        ->assertJsonPath('groups.oab', 26)->assertJsonPath('groups.people', 26)
+        ->assertJsonPath('counts.active', 25)->assertJsonPath('counts.paused', 1)->assertJsonPath('pages', 2)
+        ->assertJsonCount(1, 'sources')->assertJsonPath('sources.0.key', $oab->id)->assertJsonPath('sources.0.total', 1);
+    $sql = collect(DB::getQueryLog())->pluck('query');
+    DB::disableQueryLog();
+    expect($sql->filter(fn ($q) => str_contains($q, 'from "oab_processos"')))->toHaveCount(1)
+        ->and($sql->implode(' '))->toContain('limit 25 offset 25')
+        ->not->toContain('vigilancia_descobertas', 'as correspondencia');
+    $this->getJson(ESTUDIO_PROCESSOS.'/fontes?tipo=people&pagina=2')->assertOk()
+        ->assertJsonPath('counts.active', 24)->assertJsonPath('counts.paused', 1)->assertJsonPath('counts.ended', 1)
+        ->assertJsonCount(1, 'sources')->assertJsonPath('sources.0.key', -$vigilancia->id)
+        ->assertJsonPath('sources.0.total', 1)->assertDontSee($cliente->documento);
+    $this->getJson(ESTUDIO_PROCESSOS.'/fontes?tipo=people&pagina=3')->assertOk()
+        ->assertJsonCount(0, 'sources')->assertJsonPath('total', 26);
 });
 
 it('ordena, pesquisa, seleciona e move processos fora da página corrente com totais globais', function () {

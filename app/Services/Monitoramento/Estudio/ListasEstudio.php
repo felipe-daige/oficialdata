@@ -3,6 +3,7 @@
 namespace App\Services\Monitoramento\Estudio;
 
 use App\Models\ProcessoPasta;
+use App\Models\VigilanciaParte;
 use App\Support\AccountContext;
 use App\Support\Monitoramento\TribunalCnj;
 use Illuminate\Database\Eloquent\Builder;
@@ -61,11 +62,37 @@ class ListasEstudio
             : $fonte['type'].' · '.$fonte['name'].' · '.$fonte['coverage'];
     }
 
-    /**
-     * Os filtros e totais de origem usam só referências e o cadastro da parte.
-     * Não há leitura de polos, atos, anotações ou compromissos neste índice.
-     */
-    public function opcoes(int $conta, bool $comNomes = true): array
+    /** Apenas as chaves de cadastro que pertencem à conta, inclusive se o vínculo estiver inconsistente. */
+    private function referencias(int $conta): \Illuminate\Database\Query\Builder
+    {
+        return $this->carteira->visiveis($conta)
+            ->leftJoin('clientes as c', fn ($j) => $j->on('c.id', 'processos.cliente_id')->on('c.user_id', 'processos.user_id'))
+            ->leftJoin('participantes as p', fn ($j) => $j->on('p.id', 'processos.participante_id')->on('p.user_id', 'processos.user_id'))
+            ->select(['processos.id', 'processos.tribunal', 'processos.numero_cnj', 'processos.grau', 'c.id as cliente_id', 'p.id as participante_id'])
+            ->toBase();
+    }
+
+    /** Na primeira página só o filtro de tipo é visível. Os nomes ficam para o painel de filtros. */
+    private function tipos(int $conta): array
+    {
+        $origens = $this->carteira->origens($conta);
+        $tipos = [];
+        $linhas = $this->referencias($conta)
+            ->selectRaw("processos.extras->>'correspondencia' as correspondencia")
+            ->selectRaw('octet_length(case when p.id is null then c.documento else p.documento end) as tamanho_documento')
+            ->orderByDesc('processos.ultima_vez_visto_em')->orderByDesc('processos.id')->lazy(400);
+        foreach ($linhas as $p) {
+            [$chaves] = $this->carteira->fontesDoProcesso($p, $origens, (int) $p->tamanho_documento);
+            foreach ($chaves as $chave) {
+                $tipos[$origens['fontes'][$chave]['type'] ?? $chave] = true;
+            }
+        }
+
+        return array_keys($tipos);
+    }
+
+    /** Nomes, totais e opções de filtro dispensam polos, atos, anotações e compromissos. */
+    public function opcoes(int $conta): array
     {
         $origens = $this->carteira->origens($conta);
         $tipos = $porFonte = $tribunais = $clientes = $nomes = [];
@@ -75,22 +102,18 @@ class ListasEstudio
             ->orderByDesc('processos.id')->lazy(400);
         foreach ($linhas as $p) {
             $doc = ($p->participante ?? $p->cliente)?->documento;
-            [$chaves] = $this->carteira->fontesDoProcesso($p, $origens, $doc);
+            [$chaves] = $this->carteira->fontesDoProcesso($p, $origens, strlen($doc ?? ''));
             foreach ($chaves as $chave) {
                 $fonte = $origens['fontes'][$chave] ?? null;
                 $tipos[$fonte['type'] ?? $chave] = true;
                 if ($fonte) {
                     $porFonte[$chave] = ($porFonte[$chave] ?? 0) + 1;
                 }
-                if ($comNomes) {
-                    $nomes[$chave] = true;
-                }
+                $nomes[$chave] = true;
             }
-            if ($comNomes) {
-                $segmento = $p->tribunal ?: \App\Models\Processo::tribunalDoNumero($p->numero_cnj);
-                $tribunais[TribunalCnj::sigla($segmento ?: 'Tribunal não informado')] = true;
-                $clientes[$p->nomeDaParte() ?: 'Sem cliente vinculado'] = true;
-            }
+            $segmento = $p->tribunal ?: \App\Models\Processo::tribunalDoNumero($p->numero_cnj);
+            $tribunais[TribunalCnj::sigla($segmento ?: 'Tribunal não informado')] = true;
+            $clientes[$p->nomeDaParte() ?: 'Sem cliente vinculado'] = true;
         }
 
         return [
@@ -102,16 +125,65 @@ class ListasEstudio
 
     public function fontes(int $conta, string $tipo, int $pagina): array
     {
-        $grupos = $this->opcoes($conta, false)['sources']->groupBy(fn ($f) => $f['type'] === 'OAB' ? 'oab' : 'people');
-        $fontes = $grupos->get($tipo, collect());
-        $contagens = $fontes->countBy(fn ($f) => $f['on'] ? 'active' : (! empty($f['ended']) ? 'ended' : 'paused'));
+        $oabs = $this->carteira->oabs($conta);
+        $partes = $this->carteira->vigilancias($conta);
+        $inscricoes = $tipo === 'oab';
+        $consulta = $inscricoes ? $oabs : $partes;
+        $estados = (clone $consulta)->toBase()->select('status')->selectRaw('count(*) as total')
+            ->groupBy('status')->pluck('total', 'status');
+        $total = $estados->sum();
+        $ativas = $estados->get('ativa', 0);
+        $encerradas = $inscricoes ? 0 : $estados->get(VigilanciaParte::STATUS_CANCELADA, 0);
+        $itens = $consulta->orderBy('id')->forPage($pagina, 25)->get();
 
         return [
-            'groups' => ['oab' => $grupos->get('oab', collect())->count(), 'people' => $grupos->get('people', collect())->count()],
-            'counts' => $contagens->all() + ['active' => 0, 'paused' => 0, 'ended' => 0],
-            'sources' => $fontes->forPage($pagina, 25)->values(), 'total' => $fontes->count(),
-            'pages' => max(1, (int) ceil($fontes->count() / 25)),
+            'groups' => [
+                'oab' => $inscricoes ? $total : $oabs->count(),
+                'people' => $inscricoes ? $partes->count() : $total,
+            ],
+            'counts' => ['active' => $ativas, 'paused' => $total - $ativas - $encerradas, 'ended' => $encerradas],
+            'sources' => $inscricoes ? $this->inscricoes($conta, $itens) : $this->vigilancias($conta, $itens),
+            'total' => $total, 'pages' => max(1, (int) ceil($total / 25)),
         ];
+    }
+
+    /** Uma agregação para todas as inscrições da página, inclusive se uma OAB tiver milhares de processos. */
+    private function inscricoes(int $conta, Collection $itens): Collection
+    {
+        if ($itens->isEmpty()) {
+            return collect();
+        }
+        $totais = DB::table('oab_processos')->whereIn('oab_monitorada_id', $itens->pluck('id'))
+            ->whereIn('processo_id', $this->carteira->visiveis($conta)->select('id'))
+            ->groupBy('oab_monitorada_id')->selectRaw('oab_monitorada_id, count(*) as total')
+            ->pluck('total', 'oab_monitorada_id');
+
+        return $itens->map(fn ($oab) => $this->carteira->dadosOab($oab) + ['total' => $totais->get($oab->id, 0)]);
+    }
+
+    /** Descoberta e vínculo por parte contam uma vez, inclusive na segunda página. */
+    private function vigilancias(int $conta, Collection $itens): Collection
+    {
+        if ($itens->isEmpty()) {
+            return collect();
+        }
+        $origens = $this->carteira->origensDePartes($conta, pagina: $itens);
+        $processos = $this->referencias($conta)
+            ->where(fn ($q) => $q->whereIntegerInRaw('processos.id', array_keys($origens['porProcesso']))
+                ->orWhereIn('c.id', $itens->pluck('cliente_id')->filter())
+                ->orWhereIn('p.id', $itens->pluck('participante_id')->filter()))
+            ->selectRaw('null as correspondencia')->orderBy('processos.id')->lazy(400);
+        $totais = [];
+        foreach ($processos as $p) {
+            [$chaves] = $this->carteira->fontesDoProcesso($p, $origens, 0);
+            foreach ($chaves as $chave) {
+                if (is_int($chave)) {
+                    $totais[$chave] = ($totais[$chave] ?? 0) + 1;
+                }
+            }
+        }
+
+        return collect($origens['fontes'])->map(fn ($f) => $this->carteira->fonteVisivel($f) + ['total' => $totais[$f['key']] ?? 0])->values();
     }
 
     /** Busca por identificador compara o documento inteiro, sem consultar o tribunal. */
@@ -235,7 +307,7 @@ class ListasEstudio
                 ->selectSub($this->universo($conta, ['pasta' => 0])->selectRaw('count(*)'), 'avulsos')->toBase()->first();
             $extra += [
                 'portfolio' => ['total' => $contagem->total, 'tracked' => $contagem->ativos, 'loose' => $contagem->avulsos],
-                'folders' => $this->pastas($conta), 'types' => $this->opcoes($conta, false)['types'],
+                'folders' => $this->pastas($conta), 'types' => $this->tipos($conta),
             ];
         }
 
