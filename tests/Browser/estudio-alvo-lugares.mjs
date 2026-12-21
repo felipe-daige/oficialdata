@@ -49,9 +49,9 @@ async function cenario(width, tema) {
     const url = new URL(req.url());
     const { pathname: path, searchParams: params } = url;
     const json = obj => route.fulfill({ json: obj });
+    if (path === "/images/orgaos/ausente.png") return route.fulfill({ status: 404 });
     if (/^\/(js|css|images|binary_files)\//.test(path)) return route.fulfill({ path: "public" + path });
     if (path === "/favicon.ico") return route.abort();
-    if (path === "/images/orgaos/ausente.png") return route.fulfill({ status: 404 });
     if (path === base) return route.fulfill({ contentType: "text/html", body: html });
     if (path === processos) return route.fulfill({ contentType: "text/html", body: carteira });
     if (path.startsWith(processos + "/")) {
@@ -73,6 +73,8 @@ async function cenario(width, tema) {
     if (path === base + "/catalogo/" + marina.id) return json(dados.catalogoFicha);
     if (path === base + "/alvos") {
       chamadas.push(body);
+      if (body.tipo === "cpf" && body.valor === "11144477735")
+        return json({ id: 61, tipo: body.tipo, criada: true, desfazer: (Date.now() / 1000 + 900).toFixed() + ".teste" });
       if (body.tipo === "processo") return json({ valor: body.valor, grupo: "buscar", preco: 7.5, tribunal: "TJSP", custo_mensal_estimado: 2.3 });
     }
     if (path === base + "/consultas" && params.get("modo") === "atalhos")
@@ -95,7 +97,7 @@ async function cenario(width, tema) {
     if (process.env.EVIDENCIAS_DIR) {
       const dir = `${process.env.EVIDENCIAS_DIR}/${width}x${height}-${tema}`;
       mkdirSync(dir, { recursive: true });
-      await p.mouse.move(0, 0);
+      await p.mouse.move(width - 1, height - 1);
       await p.screenshot({ path: dir + "/" + nome + ".png", animations: "disabled" });
     }
   };
@@ -107,6 +109,39 @@ async function cenario(width, tema) {
   await p.waitForSelector(".alvoInicio");
   if (tema === "escuro") await p.click("#theme");
   await capturar("04-inicio");
+  const busca = p.locator("#textoBuscaAlvo");
+  const selecionado = p.locator('.alvoBusca [aria-selected="true"]');
+  await p.keyboard.press("Control+k");
+  await p.getByText("Recentes", { exact: true }).waitFor();
+  assert.ok(await busca.evaluate(el => el === document.activeElement));
+  await capturar("04-recentes");
+  await busca.fill("Marina");
+  await selecionado.filter({ hasText: marina.nome }).waitFor();
+  await capturar("04-busca-pessoas");
+  await busca.fill("11144477735");
+  await selecionado.filter({ hasText: "Adicionar CPF 111.444.777-35" }).waitFor();
+  await capturar("04-busca");
+  await busca.press("ArrowDown");
+  assert.match(await selecionado.innerText(), /Consultar Direto/);
+  await busca.press("ArrowUp");
+  await busca.press("Enter");
+  assert.equal(await campo.inputValue(), "111.444.777-35");
+  assert.equal(chamadas.length, 0);
+  await fechar();
+  await p.keyboard.press("Meta+k");
+  await busca.fill(empresa);
+  await busca.press("Enter");
+  assert.equal(await campo.inputValue(), empresa);
+  assert.equal(chamadas.length, 0);
+  await fechar();
+  await p.click("#buscarNoEstudio");
+  await busca.fill("11144477735");
+  await p.locator('[role="option"]').filter({ hasText: "Consultar Direto" }).click();
+  await g.locator(".alvoSalvo").waitFor();
+  assert.equal(await g.locator("[data-objetivo]").count(), 6);
+  assert.deepEqual(chamadas.splice(0), [{ valor: "11144477735", tipo: "cpf" }]);
+  await capturar("04-direto");
+  await fechar();
   await p.click(".alvoInicio");
   assert.equal(await g.locator("h2").innerText(), "Adicionar Alvo");
   await fechar();
@@ -170,6 +205,12 @@ async function cenario(width, tema) {
   await p.goto("http://localhost" + processos + "#processos");
   await p.waitForSelector(".portfolio");
   await capturar("04-processos");
+  await p.keyboard.press("Control+k");
+  await busca.fill(empresa);
+  await selecionado.filter({ hasText: "Adicionar CNPJ" }).waitFor();
+  await capturar("04-busca-processos");
+  await busca.press("Escape");
+  await busca.waitFor({ state: "hidden" });
   await p.getByRole("button", { name: "Adicionar por CNJ" }).click();
   assert.equal(await g.locator("h2").innerText(), "Adicionar Processo");
   await capturar("02-processo-vazio");

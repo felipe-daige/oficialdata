@@ -217,6 +217,9 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - [x] 21/12/2026 | Gaveta para os oito tipos, cadastro, vínculo opcional e objetivos após a inclusão de uma ficha.
 - [x] 21/12/2026 | Colar Vários com texto, CSV ou TXT e conferência antes de gravar.
 - [x] 21/12/2026 | Abertura no Início, em Pessoas, no seletor de Consultas, em Processos e em resultados.
+- [x] 21/12/2026 | Busca nas Pessoas no cabeçalho de todo o Estúdio, com recentes e atalhos de teclado.
+
+**Busca do topo.** `Ctrl K` ou `Cmd K` abre a busca por nome ou documento. As setas percorrem as opções e `Esc` fecha. Para CPF ou CNPJ novo, `Enter` abre a gaveta preenchida. Escolher **Consultar Direto** cadastra a ficha e abre os objetivos. A consulta paga ainda exige motivo e confirmação.
 
 **Início** abre a gaveta ao lado de “Quem você quer investigar?” e oferece a inclusão se a busca não encontrar ficha. Em **Para quem?**, a pessoa pode cadastrar o alvo agora ou manter o orçamento por documento. **Adicionar Como Alvo** identifica a origem em candidatos, parentes e empresas com documento válido. Um telefone encontrado em **Onde Encontrar** abre a consulta de titular. A [carteira](../monitoramento-processos/README.md#estúdio-de-processos) abre com Processo escolhido.
 
@@ -365,6 +368,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 21/12/2026 | [Adicionar Alvo](#adicionar-alvo) ganhou a busca do topo, com recentes, abertura pelo teclado e acesso direto aos objetivos. Testes de navegador com rotas simuladas em dois temas e dois tamanhos de tela.
 
 - 21/12/2026 | [Adicionar Alvo](#adicionar-alvo) passou a aproveitar o texto das buscas e os documentos dos resultados. A ficha parcial fica sem botão de inclusão.
 

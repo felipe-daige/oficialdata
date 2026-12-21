@@ -1,4 +1,5 @@
 import { reconhecer } from "./estudio-alvo.js";
+import { instalarBusca } from "./estudio-busca-alvo.js";
 import { colarVarios } from "./estudio-adicionar-lote.js";
 import { ilustracoes } from "./estudio-alvo-ilustracoes.js";
 import {
@@ -400,6 +401,7 @@ function abrirAchado(botao) {
 }
 
 window.EstudioAlvos = { abrir, reconhecer, botaoAchado, abrirAchado };
+instalarBusca(abrir);
 
 // O mesmo cabeçalho serve também Processos e os painéis do Estúdio.
 // Atravessar de página só pode abrir o formulário, nunca executar uma consulta.

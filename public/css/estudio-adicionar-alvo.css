@@ -387,3 +387,101 @@ dialog.gaveta[data-tamanho="menor"]:has(.alvoTela) {
 @media (min-width: 900px) and (max-height: 614px) {
   #odstudio .alvoCabecalho { margin-bottom: 0; }
 }
+
+/* Busca disponível no cabeçalho de todas as áreas do Estúdio. */
+@media (max-width: 430px) {
+  #studioHeading:has(+ #buscarNoEstudio:not([hidden])) .studioBack.compact + .studioTitle {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+#buscarNoEstudio {
+  min-height: 38px;
+  flex: none;
+  gap: 8px;
+  padding: 6px 8px 6px 12px;
+  border: 1px solid var(--edge);
+  color: var(--sub);
+  background: var(--bg);
+  border-radius: 10px;
+  font-weight: 500;
+}
+#buscarNoEstudio:hover { background: var(--pale); color: var(--blue); border-color: var(--dot); }
+#buscarNoEstudio > svg, .alvoBusca svg { width: 16px; height: 16px; }
+#buscarNoEstudio kbd, .alvoBusca kbd {
+  flex: none;
+  padding: 2px 7px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  color: var(--sub);
+  font: 600 11.5px/1.45 Inter, sans-serif;
+  white-space: nowrap;
+}
+html:has(.alvoBusca[open]) { overflow: hidden; }
+dialog.alvoBusca {
+  position: fixed;
+  inset: calc(var(--studio-height, 64px) + 8px) var(--busca-direita, 12px) auto auto;
+  margin: 0;
+  padding: 14px;
+  width: min(420px, calc(100% - 24px));
+  max-width: none;
+  max-height: calc(100dvh - var(--studio-height, 64px) - 20px);
+  overflow: hidden;
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  box-shadow: var(--sh);
+  overflow-wrap: anywhere;
+}
+dialog.alvoBusca[open] { display: flex; flex-direction: column; gap: 12px; }
+dialog.alvoBusca::backdrop { background: rgb(8 18 32 / 26%); }
+.alvoBusca .gavetaAviso { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.alvoBusca .alvoCampo { flex: none; padding-block: 4px; }
+.alvoBusca .alvoCampo button { display: none; }
+.alvoBusca .alvoCampo input::-webkit-search-cancel-button { cursor: pointer; }
+#listaBuscaAlvo {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--sub);
+}
+#listaBuscaAlvo :is(h3,p) { margin: 0; }
+#listaBuscaAlvo h3 { padding-top: 1px; font: 650 13px/1.45 Inter, sans-serif; }
+#listaBuscaAlvo p { padding-left: 4px; }
+.alvoBusca .opcoesBusca { border-radius: 14px; flex: none; background: var(--bg); overflow: hidden; }
+.alvoBusca [role=option] {
+  width: 100%;
+  border-radius: 0;
+  border: 0;
+  color: var(--ink);
+  padding: 10px 12px;
+  gap: 10px;
+  text-align: left;
+}
+.alvoBusca [role=option] + [role=option] { border-top: 1px solid var(--edge); }
+.alvoBusca [role=option] > span:nth-child(2) { flex: 1; min-width: 0; }
+.alvoBusca [role=option] strong { font-weight: 650; }
+.alvoBusca [role=option] small { margin-top: 2px; }
+.alvoBusca [role=option] > svg { color: var(--icone); }
+.alvoBusca [role=option][aria-selected=true], .alvoBusca [role=option]:hover { background: var(--pale); }
+.alvoBusca [role=option]:hover strong { color: var(--blue); }
+.alvoBusca [role=option][aria-selected=true] > svg, .alvoBusca [role=option][aria-selected=false] kbd { display: none; }
+@media (max-width: 1160px) {
+  #buscarNoEstudio { border-color: transparent; background: none; width: 44px; min-height: 44px; padding: 0; }
+  #buscarNoEstudio :is(kbd,span) { display: none; }
+  #buscarNoEstudio > svg { width: 19px; height: 19px; }
+}
+@media (max-width: 760px) {
+  dialog.alvoBusca { inset: 12px auto auto 50%; translate: -50% 0; max-height: calc(var(--altura-busca, 100dvh) - 24px); }
+  .alvoBusca .alvoCampo input { font-size: 16px; }
+  .alvoBusca .alvoCampo { padding-right: 4px; min-height: 48px; }
+  .alvoBusca .alvoCampo kbd { display: none; }
+  .alvoBusca .alvoCampo button { display: grid; place-items: center; width: 40px; height: 40px; flex: none; padding: 0; }
+}
+@media (max-width: 430px) {
+  .alvoBusca [role=option] kbd { display: none; }
+  .alvoBusca [role=option][aria-selected=true] > svg { display: block; }
+}
