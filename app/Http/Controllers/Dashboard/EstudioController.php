@@ -160,17 +160,37 @@ class EstudioController
     }
 
     /** Vitrine do piloto. A cobrança segue nos executores de Consultas. */
-    public function consultas(CatalogoFontesAvulsas $catalogo, \App\Services\Relatorios\DescobrirAlvoRelatorio $descoberta)
+    public function consultas(Request $request, CatalogoFontesAvulsas $catalogo, \App\Services\Relatorios\DescobrirAlvoRelatorio $descoberta)
     {
         $conta = $this->conta();
-        $nome = $descoberta->opcoes(auth()->user()->accountOwner())['PF'];
+        $modo = $request->validate(['modo' => 'sometimes|in:lista,atalhos,indice'])['modo'] ?? null;
+
+        return \App\Support\Monitoramento\LeituraProcessos::durante(fn () => $this->vitrine($conta, $catalogo, $descoberta, $modo));
+    }
+
+    private function vitrine(int $conta, CatalogoFontesAvulsas $catalogo, \App\Services\Relatorios\DescobrirAlvoRelatorio $descoberta, ?string $modo)
+    {
         $itens = [];
-        foreach ($catalogo->grupos(userId: $conta) as $grupo) {
+        if ($modo === 'indice') {
+            foreach ($catalogo->indiceHistorico(auth()->user(), true) as $chave => $fonte) {
+                $itens[] = $fonte + ['marca' => $this->marcaFonte($catalogo, $chave)];
+            }
+
+            return response()->json(compact('itens'), options: JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+                ->header('Cache-Control', 'private, no-store');
+        }
+
+        $nome = $descoberta->opcoes(auth()->user()->accountOwner())['PF'];
+        $grupos = $modo === 'atalhos' ? $catalogo->gruposPorChave($conta, [
+            'registradores_matricula', 'confirmacao_veicular', 'titular_telefone',
+            'busca_cpf_por_nome', 'registradores_certidao',
+        ]) : $catalogo->grupos(userId: $conta);
+        foreach ($grupos as $grupo) {
             foreach ($grupo['fontes'] as $f) {
                 $chave = $f['chave'];
                 $ativa = $f['selecionavel'] && \App\Support\FonteSensivel::liberada($chave)
                     && ($chave !== 'busca_cpf_por_nome' || $nome['disponivel']);
-                $itens[] = [
+                $item = [
                     'chave' => $chave, 'nome' => $f['nome'], 'grupo' => $grupo['label'],
                     'descricao' => $f['descricao'] ?? '', 'marca' => $this->marcaFonte($catalogo, $chave),
                     'cota' => $ativa ? ($f['cota'] ?? $f['cota_cartorio'] ?? null) : null,
@@ -183,7 +203,16 @@ class EstudioController
                     'pf' => $f['requisitos_pf'] ?? [],
                     'disponivel' => $ativa, 'preco' => $ativa ? $this->precoVitrine($f) : ($f['selecionavel'] ? 'Restrita' : $f['estado_label']),
                 ];
+                if ($modo === 'lista') {
+                    unset($item['cap_gratuito'], $item['disponivel'], $item['marca']['fundo']);
+                    $item = array_filter($item, static fn ($v) => $v !== null && $v !== [] && $v !== false);
+                }
+                $itens[] = $item;
             }
+        }
+        if ($modo === 'lista') {
+            return response()->json(compact('itens'), options: JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+                ->header('Cache-Control', 'private, no-store');
         }
         $propria = auth()->user()->empresaPropria();
 
@@ -210,26 +239,30 @@ class EstudioController
             ->selectRaw(Documento::sqlChave('documento')." as documento, coalesce(nullif(razao_social, ''), nome) as nome, updated_at as data");
         $participantes = DB::table('participantes')->where('user_id', $conta)
             ->selectRaw('documento, razao_social as nome, updated_at as data');
-        $lista = DB::query()->fromSub($carteira->unionAll($clientes)->unionAll($participantes), 'a')
+        $unicos = DB::query()->fromSub($carteira->unionAll($clientes)->unionAll($participantes), 'a')
             ->whereRaw("documento ~ '^(\\d{11}|[A-Z0-9]{12}\\d{2})$'")
             ->when($busca !== '', fn ($q) => $q->where(fn ($w) => $w->where('nome', 'ilike', "%$busca%")
                 ->when($documento !== '', fn ($b) => $b->orWhere('documento', 'like', "%$documento%"))))
             ->when($dados['tipo'] ?? null, fn ($q, $tipo) => $q->whereRaw('length(documento) = ?', [$tipo === 'PF' ? 11 : 14]))
             ->selectRaw("documento, max(nullif(nome, '')) as nome, max(data) as ultima")
-            ->groupBy('documento')->orderByDesc('ultima')->orderBy('documento')->paginate(30);
+            ->groupBy('documento');
+        $lista = DB::query()->fromSub($unicos, 'u')
+            ->leftJoinLateral(DB::table('pessoas')->select('id')->where('user_id', $conta)
+                ->whereColumn('documento', 'u.documento')->limit(1), 'f')
+            ->select('u.documento', 'u.nome', 'f.id')
+            ->orderByDesc('u.ultima')->orderBy('u.documento')->paginate(30);
         $docs = collect($lista->items())->pluck('documento');
-        $ids = DB::table('pessoas')->where('user_id', $conta)->whereIn('documento', $docs)->pluck('id', 'documento');
         $doc = Documento::sqlChave("coalesce(nullif(r.alvo_documento,''), p.documento, c.documento)");
-        $resultados = $this->resultadosVisiveis($request, $historico, $conta)
+        $resultados = $docs->isEmpty() ? collect() : $this->resultadosVisiveis($request, $historico, $conta)
             ->whereIn(DB::raw($doc), $docs)
-            ->selectRaw("r.*, $doc as documento_ficha")->orderByDesc('r.id')->limit(100)->get()
+            ->selectRaw("$doc as documento_ficha")->orderByDesc('r.id')->limit(100)->get()
             ->groupBy('documento_ficha');
 
-        $pessoas = collect($lista->items())->map(function ($p) use ($ids, $resultados, $conta, $fichas) {
+        $pessoas = collect($lista->items())->map(function ($p) use ($resultados, $conta, $fichas) {
             $resumos = $resultados->get($p->documento, collect())
                 ->flatMap(fn ($r) => $fichas->previasConsulta($conta, $r))->unique('chave')->values();
 
-            return ['id' => $ids[$p->documento] ?? null, 'nome' => $p->nome, 'documento' => $p->documento, 'historico' => $resumos];
+            return ['id' => $p->id, 'nome' => $p->nome, 'documento' => $p->documento, 'historico' => $resumos];
         });
 
         return response()->json(['pessoas' => $pessoas, 'paginas' => $lista->lastPage(), 'mais' => $lista->hasMorePages()])->header('Cache-Control', 'private, no-store');
@@ -245,6 +278,7 @@ class EstudioController
             'fontes.*' => 'string|max:120',
             'dias' => 'nullable|integer|in:0,1,7,30,90',
             'comprovantes' => 'boolean',
+            'indice' => 'boolean',
             'page' => 'integer|min:1|max:100000',
         ]);
         $busca = trim($dados['q'] ?? '');
@@ -252,8 +286,9 @@ class EstudioController
         $comprovantes = $request->boolean('comprovantes');
         // A busca na interface inclui os nomes amigáveis e as marcas do catálogo.
         // Só as chaves conhecidas da conta podem compor a busca ou a resposta.
-        $permitidas = collect($catalogo->grupos(userId: $conta))->pluck('fontes')->collapse()->pluck('chave')->flip();
-        $fontes = $busca === '' ? [] : array_values(array_intersect($dados['fontes'] ?? [], $permitidas->keys()->all()));
+        $indice = $request->boolean('indice');
+        $permitidas = \App\Support\Monitoramento\LeituraProcessos::durante(fn () => $catalogo->indiceHistorico($request->user(), false));
+        $fontes = $busca === '' ? [] : array_values(array_intersect($dados['fontes'] ?? [], array_keys($permitidas)));
         $doc = Documento::sqlChave("coalesce(nullif(r.alvo_documento,''), p.documento, c.documento, r.resultado_dados->'_alvo_contexto'->>'documento')");
         $docParticipante = Documento::sqlChave('p.documento');
         $docCliente = Documento::sqlChave('c.documento');
@@ -263,8 +298,9 @@ class EstudioController
             r.resultado_dados->'_alvo_contexto'->>'nome')";
         $data = 'coalesce(r.consultado_em, r.created_at)';
         $query = $this->resultadosVisiveis($request, $historico, $conta)
-            ->leftJoin('pessoas as f', fn ($join) => $join->on('f.documento', '=', DB::raw($doc))->where('f.user_id', $conta))
-            ->selectRaw("r.*, f.id as ficha_id, $doc as documento_ficha, $nome as nome_ficha")
+            ->leftJoinLateral(DB::table('pessoas')->select('id', 'nome')->where('user_id', $conta)
+                ->whereRaw("documento = $doc")->limit(1), 'f')
+            ->selectRaw("f.id as ficha_id, $doc as documento_ficha, $nome as nome_ficha")
             ->when($dias, fn ($q) => $q->whereRaw("$data >= ?", [now('America/Sao_Paulo')->startOfDay()->subDays($dias - 1)->utc()]))
             ->when($comprovantes, fn ($q) => $q->whereRaw("(jsonb_path_exists(r.resultado_dados, '$.*.comprovante') or jsonb_path_exists(r.resultado_dados, '$.*.comprovante_arquivo'))"));
         if ($busca !== '') {
@@ -308,14 +344,31 @@ class EstudioController
             ];
         }
 
-        return response()->json(['itens' => $itens, 'paginas' => $pagina->lastPage(), 'mais' => $pagina->hasMorePages()])->header('Cache-Control', 'private, no-store');
+        $resposta = ['itens' => $itens, 'paginas' => $pagina->lastPage(), 'mais' => $pagina->hasMorePages()];
+        if ($indice) {
+            $resposta['indice'] = [];
+            foreach (collect($itens)->pluck('fontes')->collapse()->pluck('chave')->unique() as $chave) {
+                $resposta['indice'][] = [
+                    'chave' => $chave, 'nome' => \App\Support\NomeFonte::de($chave),
+                    'marca' => $this->marcaFonte($catalogo, $chave),
+                ];
+            }
+        }
+
+        return response()->json($resposta)->header('Cache-Control', 'private, no-store');
     }
 
     private function resultadosVisiveis(Request $request, HistoricoPorIdentificador $historico, int $conta)
     {
         return ConsultaResultado::query()->from('consulta_resultados as r')
-            ->leftJoin('participantes as p', 'r.participante_id', '=', 'p.id')
-            ->leftJoin('clientes as c', 'r.cliente_id', '=', 'c.id')
+            ->select(['r.id', 'r.consulta_lote_id', 'r.status', 'r.consultado_em', 'r.created_at'])
+            ->selectRaw(FichaPessoa::PREVIAS_ESTUDIO)
+            // Uma chave primária por resultado. Evita varrer a carteira para cada linha quando
+            // o PostgreSQL subestima o número de lotes da conta. O escopo abaixo é obrigatório.
+            ->leftJoinLateral(DB::table('participantes')->select('user_id', 'documento', 'razao_social')
+                ->whereColumn('id', 'r.participante_id')->limit(1), 'p')
+            ->leftJoinLateral(DB::table('clientes')->select('user_id', 'documento', 'razao_social', 'nome')
+                ->whereColumn('id', 'r.cliente_id')->limit(1), 'c')
             ->whereIn('r.consulta_lote_id', $historico->lotesVisiveis($request->user()))
             ->where(fn ($q) => $q->whereNull('r.participante_id')->orWhere('p.user_id', $conta))
             ->where(fn ($q) => $q->whereNull('r.cliente_id')->orWhere('c.user_id', $conta))

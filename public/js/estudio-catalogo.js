@@ -3,6 +3,8 @@ window.estudioCatalogo = function ({
   shadow,
   data,
   fichas,
+  initial,
+  firstPage,
   api,
   request,
   open,
@@ -79,31 +81,31 @@ window.estudioCatalogo = function ({
   ];
   const agencies = ["Quod", "ONR", "Receita Federal", "CENPROT", "TJSP", "TST"];
   const logos = ["quod-estudio.png", "onr.svg", "receita-federal.svg", "cenprot.png", "tjsp.png", "tst.png"];
-  const db = data.itens
-    .map((x) => {
-      const h = highlights.indexOf(x.chave);
-      return {
-        h,
-        k: x.chave,
-        n: x.nome,
-        g: x.grupo,
-        s: x.estado,
-        o: agencies[h] || x.marca.nome || x.grupo,
-        org: x.marca.nome || agencies[h] || x.grupo,
-        l: logos[h] ? "/images/orgaos/" + logos[h] : x.marca.logo,
-        d: x.descricao || "",
-        e: x.esfera || "Outras",
-        v: x.valor == null ? null : Math.round(Number(x.valor) * 100),
-        flex: x.minimo,
-        cota: x.cota,
-        oferta: x.preco,
-        t: x.tipos || [],
-        pf: x.pf,
-        r: x.requisitos,
-      };
-    })
+  function normalizeSource(x) {
+    const h = highlights.indexOf(x.chave);
+    return {
+      h,
+      k: x.chave,
+      n: x.nome,
+      g: x.grupo,
+      s: x.estado,
+      o: agencies[h] || x.marca.nome || x.grupo,
+      org: x.marca.nome || agencies[h] || x.grupo,
+      l: logos[h] ? "/images/orgaos/" + logos[h] : x.marca.logo,
+      d: x.descricao || "",
+      e: x.esfera || "Outras",
+      v: x.valor == null ? null : Math.round(Number(x.valor) * 100),
+      flex: x.minimo,
+      cota: x.cota,
+      oferta: x.preco,
+      t: x.tipos || [],
+      pf: x.pf || [],
+      r: x.requisitos || [],
+    };
+  }
+  const db = data.itens.map(normalizeSource)
     .sort((x, y) => (x.h < 0 ? 100 : x.h) - (y.h < 0 ? 100 : y.h));
-  const services = db.map((x) => [
+  const describe = (x) => [
     tituloEstudio(names[x.h] || x.n),
     x.d,
     x.o,
@@ -115,9 +117,10 @@ window.estudioCatalogo = function ({
       : x.k === "pesquisa_previa_bens"
         ? "patrimônio casa apartamento bens"
         : "",
-  ]);
+  ];
+  const services = db.map(describe);
   const people = [],
-    known = [],
+    known = new Map(),
     index = new Map(db.map((x, i) => [x.k, i]));
   let page = 1,
     peoplePages = 1,
@@ -141,11 +144,13 @@ window.estudioCatalogo = function ({
           p.id,
         ]);
       }
+      if (!known.has(j)) known.set(j, new Map());
+      const results = known.get(j);
       for (const item of p.historico) {
         const i = index.get(item.chave);
-        if (i === undefined || known.some((x) => x.j === j && x.i === i)) continue;
+        if (i === undefined || results.has(i)) continue;
         const date = item.data ? new Date(item.data) : null;
-        known.push({
+        results.set(i, {
           i,
           j,
           summary: item.resumo || services[i][0],
@@ -159,18 +164,45 @@ window.estudioCatalogo = function ({
       }
     }
   }
-  incorporate(fichas);
+  if (fichas) incorporate(fichas);
   const recent = people.map((_, i) => i);
   let visiblePeople = recent;
+  async function recentPeople(promise) {
+    const version = sequence;
+    const list = $("people");
+    list.setAttribute("aria-busy", "true");
+    list.innerHTML = '<div class="empty" role="status">Buscando fichas…</div>';
+    try {
+      const { value, error } = promise ? await promise : { value: await api("/consultas/fichas") };
+      if (!list.isConnected || version !== sequence) return;
+      if (error) throw error;
+      incorporate(value);
+      recent.push(...people.flatMap((p, i) => pagePeople.has(p[3]) ? [i] : []));
+      visiblePeople = [...new Set([...who, ...recent])];
+      renderPeople();
+      if ($("look")) drawMatches();
+    } catch (e) {
+      if (!list.isConnected || version !== sequence || e.name === "AbortError") return;
+      list.innerHTML = '<div class="empty" role="alert">Não foi possível carregar as fichas.<br>' +
+        btn("retryPeople", "Tentar novamente") + '</div>';
+    } finally {
+      if (version === sequence) list.removeAttribute("aria-busy");
+    }
+  }
   // Só a resposta da busca mais recente pode atualizar a lista. Os índices das fichas já selecionadas são estáveis.
   function searchPeople(input, next = 1) {
     clearTimeout(delay);
-    const ticket = ++sequence;
     const term = input.value.trim();
     const tipo = input.id === "look" ? pickType : "";
-    if (term === lookup && next === page && tipo === lookupType) return;
+    if (term === lookup && next === page && tipo === lookupType && !$("people").hasAttribute("aria-busy") && recent.length) {
+      sequence++;
+      return;
+    }
+    const ticket = ++sequence;
+    $("people").setAttribute("aria-busy", "true");
     delay = setTimeout(
       async () => {
+        if (!input.isConnected || ticket !== sequence) return;
         try {
           const result = await api("/consultas/fichas?" + new URLSearchParams({ q: term, page: next, tipo }));
           if (!input.isConnected || input.value.trim() !== term || ticket !== sequence) return;
@@ -178,14 +210,21 @@ window.estudioCatalogo = function ({
           lookupType = tipo;
           page = next;
           incorporate(result);
+          if (!term && !tipo && next === 1) {
+            recent.splice(0, recent.length, ...people.flatMap((p, i) => pagePeople.has(p[3]) ? [i] : []));
+            visiblePeople = [...new Set([...who, ...recent])];
+          }
           render();
           if ($("look")) {
             drawMatches();
             d.querySelector(".dbody").scrollTop = 0;
           }
         } catch (err) {
+          if (!input.isConnected || ticket !== sequence || err.name === "AbortError") return;
           if ($("announce")) $("announce").textContent = err.message;
           toast(err.message);
+        } finally {
+          if (ticket === sequence) $("people").removeAttribute("aria-busy");
         }
       },
       next !== page ? 0 : 240,
@@ -278,7 +317,12 @@ window.estudioCatalogo = function ({
     "Certificado de regularidade",
     "Situação cadastral e sede",
   ];
-  const saved = (j, i) => known.filter((r) => r.j === j && (i === undefined || r.i === i));
+  const saved = (j, i) => {
+    const rows = known.get(j);
+    if (i === undefined) return rows ? [...rows.values()] : [];
+    const result = rows?.get(i);
+    return result ? [result] : [];
+  };
   const same = (j, i) => saved(j, i)[0];
   function relevantResult(j, selection) {
     const all = saved(j);
@@ -314,13 +358,26 @@ window.estudioCatalogo = function ({
   const groups = [...new Set(db.map((x) => x.g))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   const groupNames = ["Destaques", "Todas", ...groups];
   const accepted = (x) => (x.t.length === 1 ? (x.t[0] === "PF" ? "CPF" : "CNPJ") : "CPF e CNPJ");
-  const keywords = db.map((x, i) =>
+  const wordsFor = (x, i) =>
     norm(
       [x.n, x.g, x.k.replaceAll("_", " "), x.o, x.org, x.e, services[i][0], services[i][6], accepted(x)].join(
         " ",
       ),
-    ),
-  );
+    );
+  const keywords = db.map(wordsFor);
+  // Uma entrada direta no histórico recebe só as marcas da página. A primeira
+  // busca textual usa exatamente os mesmos termos e apelidos da vitrine.
+  let indexed = !initial;
+  function addSources(items) {
+    for (const item of items) {
+      const x = normalizeSource(item);
+      const i = index.get(x.k) ?? db.length;
+      index.set(x.k, i);
+      db[i] = x;
+      services[i] = describe(x);
+      keywords[i] = wordsFor(x, i);
+    }
+  }
   const extra = db.map((x) => norm(x.d));
   // Ordene apenas os índices visuais. O pedido e as prévias usam os índices originais.
   const byName = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true });
@@ -1480,8 +1537,11 @@ window.estudioCatalogo = function ({
       case "home":
         location.hash = "consultas";
         break;
+      case "retryPeople":
+        recentPeople();
+        break;
       case "older":
-        loadHistory();
+        loadHistory(failedPage);
         break;
       case "proofOnly":
         $("proofOnly").setAttribute("aria-pressed", String($("proofOnly").getAttribute("aria-pressed") !== "true"));
@@ -1519,7 +1579,7 @@ window.estudioCatalogo = function ({
   shadow.addEventListener("keydown", (e) => {
     if (e.key === "/" && !d.open && !["INPUT", "TEXTAREA"].includes(e.target.tagName)) {
       e.preventDefault();
-      $("search").focus();
+      ($("archive").hidden ? $("search") : $("findOld")).focus();
     }
   });
   const trail = [];
@@ -1595,7 +1655,7 @@ window.estudioCatalogo = function ({
   const zone = "America/Sao_Paulo";
   const dayFormat = new Intl.DateTimeFormat("pt-BR", { timeZone: zone, day: "2-digit", month: "long", year: "numeric" });
   const hourFormat = new Intl.DateTimeFormat("pt-BR", { timeZone: zone, hour: "2-digit", minute: "2-digit" });
-  let archiveVersion = 0, archiveTimer, archivePage = 1, catalogY = 0;
+  let archiveVersion = 0, archiveTimer, archivePage = 1, failedPage = 1, catalogY = 0;
   function historyPage(active) {
     if ($("main").hidden === active) return;
     if (active) catalogY = window.scrollY;
@@ -1617,28 +1677,40 @@ window.estudioCatalogo = function ({
       '</div></div><div id="recent"></div><div id="archiveEnd" role="status"></div>';
     $("findOld").oninput = () => refreshHistory(320);
     $("oldDays").onchange = () => refreshHistory();
-    refreshHistory();
+    if (initial) loadHistory(1);
+    else refreshHistory();
   }
 
   function refreshHistory(wait = 0) {
     clearTimeout(archiveTimer);
     archiveVersion++;
     archivePage = 1;
-    $("recent").replaceChildren();
+    $("recent").setAttribute("aria-busy", "true");
     $("archiveEnd").textContent = "Buscando consultas…";
     archiveTimer = setTimeout(loadHistory, wait);
   }
   async function loadHistory(next = archivePage) {
+    if (!shadow.host.isConnected || $("archive").hidden || location.hash !== "#consultas/historico") return;
     const version = ++archiveVersion;
     const q = $("findOld").value.trim();
-    const words = norm(q).split(/\s+/);
-    const fontes = q ? db.filter((x, i) => words.every(w => keywords[i].includes(w))).map(x => x.k) : [];
-    const params = { q, fontes, dias: Number($("oldDays").value),
-      comprovantes: $("proofOnly").getAttribute("aria-pressed") === "true", page: next };
     $("archiveEnd").textContent = "Buscando consultas…";
     try {
-      const result = await api("/consultas/historico", params);
+      $("recent").setAttribute("aria-busy", "true");
+      if (q && !indexed) {
+        const { itens } = await api("/consultas?modo=indice");
+        if (!shadow.host.isConnected || version !== archiveVersion) return;
+        addSources(itens);
+        indexed = true;
+      }
+      const words = norm(q).split(/\s+/);
+      const fontes = q ? db.filter((x, i) => words.every(w => keywords[i].includes(w))).map(x => x.k) : [];
+      const params = { q, fontes, dias: Number($("oldDays").value),
+        comprovantes: $("proofOnly").getAttribute("aria-pressed") === "true", page: next };
+      if (!indexed) params.indice = true;
+      const result = initial || await api("/consultas/historico", params);
+      initial = null;
       if (!shadow.host.isConnected || version !== archiveVersion) return;
+      if (result.indice) addSources(result.indice);
       let html = "", archiveDay = "";
       for (const entry of result.itens) {
         const date = entry.data ? new Date(entry.data) : null;
@@ -1658,9 +1730,12 @@ window.estudioCatalogo = function ({
         : html ? "" : '<div class="empty">' + I("clock") +
           (q || params.dias || params.comprovantes ? "<p>Nenhuma consulta com esses filtros.</p>" + btn("resetHistory", "Limpar filtros")
             : "<p>Nenhum resultado salvo neste período.</p>" + btn("home", "Voltar às consultas")) + "</div>";
-    } catch {
-      if (version === archiveVersion)
-        $("archiveEnd").innerHTML = "<p>Não foi possível carregar o histórico.</p>" + btn("older", "Tentar novamente");
+    } catch (error) {
+      if (version !== archiveVersion || !shadow.host.isConnected || error.name === "AbortError") return;
+      failedPage = next;
+      $("archiveEnd").innerHTML = "<p>Não foi possível carregar o histórico.</p>" + btn("older", "Tentar novamente");
+    } finally {
+      if (version === archiveVersion) $("recent").removeAttribute("aria-busy");
     }
   }
 
@@ -1745,7 +1820,10 @@ window.estudioCatalogo = function ({
     bounce(shadow.querySelector('[data-a="' + a + '"] .add,[data-a="' + a + '"] .check'));
   }
 
-  setup();
+  if (!initial) {
+    setup();
+    if (firstPage) recentPeople(firstPage);
+  }
   const syncHistory = () => historyPage(location.hash === "#consultas/historico");
   shadow.host.addEventListener("estudio:historico", syncHistory);
   shadow.host.addEventListener("estudio:cotas", ({ detail }) => {

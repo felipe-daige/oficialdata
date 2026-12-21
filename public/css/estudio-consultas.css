@@ -312,12 +312,6 @@
   height: 18px;
   accent-color: var(--blue);
 }
-#odstudio .provider:has(svg) {
-  color: var(--blue);
-  background: var(--tint);
-  width: 40px;
-  height: 40px;
-}
 #odstudio .dtop [data-direct-back] {
   margin: 0;
   width: 32px;

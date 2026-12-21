@@ -18,6 +18,8 @@ tags: [provedor, origem, onr]
 
 - [x] 20/12/2026 — A [cota da conta](../../plataforma/camada-consultas/cota-diaria.md#consumo-nas-telas) identifica no catálogo, na ficha e nos painéis os atos com dispensa da taxa. A prévia por estado leva `_cota_onr` ao cálculo dos emolumentos quando há cobertura.
 
+- [x] 20/12/2026 — O catálogo do Estúdio usa `LeituraProcessos::durante`. Dentro desse escopo, `PrecoOnr` reutiliza o cadastro do comprador e a consulta da conta por ID. A próxima leitura resolve esses dados novamente. A composição da taxa, os emolumentos e o cálculo da cota continuam no fluxo de orçamento.
+
 ## Taxas dos planos Investigação — 17/12/2026
 
 - [x] Investigação 5, 15 e 50 pagam as taxas do Gratuito. A regra vale para a prévia por estado fora

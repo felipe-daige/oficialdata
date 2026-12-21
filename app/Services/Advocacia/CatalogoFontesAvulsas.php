@@ -76,7 +76,7 @@ class CatalogoFontesAvulsas
                 // 🔴 `margemAvulsa()` lê o plano CONTRATADO: trial não compra a custo + margem.
                 // Cota diária (08/12/2026): sem margem sobre a consulta — fora da cota, R$ 0,50 na
                 // cota e preço do Gratuito no resto (`precoDe`).
-                $comprador = $this->acordosMemo[$id] === null && $this->excedentePara($userId) === null ? \App\Models\User::find($userId) : null;
+                $comprador = $this->acordosMemo[$id] === null && $this->excedentePara($userId) === null ? \App\Support\Monitoramento\LeituraProcessos::usuario($userId) : null;
                 if ($comprador !== null) {
                     $margem = app(\App\Services\Entitlements\EntitlementService::class)->margemAvulsa($comprador);
                     if ($margem !== null) {
@@ -192,7 +192,7 @@ class CatalogoFontesAvulsas
         }
 
         return $this->descontoPlanoMemo[$userId] ??= (function () use ($userId): float {
-            $user = \App\Models\User::find($userId);
+            $user = \App\Support\Monitoramento\LeituraProcessos::usuario($userId);
 
             return $user === null
                 ? 0.0
@@ -213,7 +213,7 @@ class CatalogoFontesAvulsas
             return null;
         }
         if (! array_key_exists($userId, $this->excedenteMemo)) {
-            $user = \App\Models\User::find($userId);
+            $user = \App\Support\Monitoramento\LeituraProcessos::usuario($userId);
             $this->excedenteMemo[$userId] = $user === null || \App\Support\Consultas\AcordoComercial::para($user) !== null
                 ? null
                 : app(\App\Services\Entitlements\EntitlementService::class)->excedenteCota($user);
@@ -459,7 +459,7 @@ class CatalogoFontesAvulsas
         }
 
         $aoCusto = $this->aoCustoMemo[$userId] ??= (function () use ($userId): bool {
-            $user = \App\Models\User::find($userId);
+            $user = \App\Support\Monitoramento\LeituraProcessos::usuario($userId);
 
             return $user !== null && app(\App\Services\Entitlements\EntitlementService::class)->planoAoCusto($user);
         })();
@@ -567,6 +567,63 @@ class CatalogoFontesAvulsas
         return \App\Support\Monitoramento\LeituraProcessos::durante(fn () => $this->montarGrupos($tipoPessoa, $userId, $comReservas));
     }
 
+    /** Os atalhos usam as regras da vitrine inteira, mas só precisam das fontes que oferecem. */
+    public function gruposPorChave(int $userId, array $chaves): array
+    {
+        return $chaves === [] ? [] : \App\Support\Monitoramento\LeituraProcessos::durante(
+            fn () => $this->montarGrupos(null, $userId, false, array_fill_keys($chaves, true)),
+        );
+    }
+
+    /** Só os critérios de presença na vitrine. A autorização para comprar continua em montarGrupos. */
+    private function fontesVisiveis(array $chavesGrupo, ?\App\Models\User $usuario, ?array $apenas = null): \Generator
+    {
+        foreach ($chavesGrupo as $chave) {
+            if ($apenas !== null && ! isset($apenas[$chave])) {
+                continue;
+            }
+            if ($chave === \App\Support\Consultas\CndEstadualAdministrativa::CHAVE
+                && ! \App\Support\Consultas\CndEstadualAdministrativa::permitida()) {
+                continue;
+            }
+            $fonte = $this->registry->get($chave);
+            // Cadeia dominial (BETA) só aparece com o portão ligado: fechada, não é "em manutenção", não existe.
+            if ($fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte && ! $fonte->pronta()) {
+                continue;
+            }
+            // Produtos da TELA PRÓPRIA (certidões por tipo, pesquisa qualificada, pesquisa nacional, monitor registral,
+            // e-Protocolo): "Em breve" para quem ainda não pode pedir (portão fechado ou piloto só de admin); para quem
+            // pode, o card leva à tela e nunca ao carrinho genérico. Sem usuário (vitrine pública) vale "aberto a todos".
+            if ($fonte instanceof \App\Services\Consultas\Contracts\FonteDaTelaPropria && ! $fonte->habilitadaPara($usuario)) {
+                $fonte = null;
+            }
+            if ($this->desativadaNoAdmin($chave)) {
+                continue;
+            }
+
+            yield $chave => $fonte;
+        }
+    }
+
+    /** Índice de busca das consultas já realizadas, sem calcular preço, disponibilidade ou cota. */
+    public function indiceHistorico(\App\Models\User $usuario, bool $detalhar): array
+    {
+        $itens = [];
+        foreach ((array) config('advocacia.grupos', []) as $id => $grupo) {
+            foreach ($this->fontesVisiveis((array) ($grupo['fontes'] ?? []), $usuario) as $chave => $fonte) {
+                $itens[$chave] = $detalhar ? [
+                    'chave' => $chave, 'nome' => \App\Support\NomeFonte::de($chave),
+                    'grupo' => (string) ($grupo['label'] ?? $id),
+                    'esfera' => \App\Support\EsferaFonte::label(\App\Support\EsferaFonte::de($chave)),
+                    'tipos' => array_values(array_unique(array_map('strtoupper',
+                        $fonte?->aceitaPessoa() ?: (array) config("advocacia.catalogo_fontes.{$chave}.tipos_pessoa", [])))),
+                ] : true;
+            }
+        }
+
+        return $itens;
+    }
+
     /**
      * As decisões de disponibilidade são as da vitrine pública. A API usa apenas
      * as fontes dos produtos do parceiro e dispensa as contas de preço e cota de cada card.
@@ -577,20 +634,25 @@ class CatalogoFontesAvulsas
     public function gruposParaStatus(array $chaves): array
     {
         return $chaves === [] ? [] : \App\Support\Monitoramento\LeituraProcessos::durante(
-            fn () => $this->montarGrupos(null, null, false, array_fill_keys($chaves, true)),
+            fn () => $this->montarGrupos(null, null, false, array_fill_keys($chaves, true), somenteEstados: true),
         );
     }
 
     /**
-     * @param  array<string, true>|null  $somenteEstados
+     * @param  array<string, true>|null  $apenas
      * @return array<string, array{label: string, fontes: list<array<string, mixed>>}>
      */
-    private function montarGrupos(?string $tipoPessoa, ?int $userId, bool $comReservas, ?array $somenteEstados = null): array
-    {
+    private function montarGrupos(
+        ?string $tipoPessoa,
+        ?int $userId,
+        bool $comReservas,
+        ?array $apenas = null,
+        bool $somenteEstados = false,
+    ): array {
         $tipoPessoa = $tipoPessoa !== null ? strtoupper($tipoPessoa) : null;
         $descontoPlano = $userId !== null ? $this->descontoPlanoPara($userId) : 0.0;
         $fatorPlano = (100.0 - $descontoPlano) / 100;
-        $usuario = $userId !== null ? \App\Models\User::find($userId) : null;
+        $usuario = $userId !== null ? \App\Support\Monitoramento\LeituraProcessos::usuario($userId) : null;
         $caps = $this->capsPara($userId);
         $ordinarias = ($caps['escada_ordinarias'] ?? false) === true;
         $investigativo = ($caps['categoria'] ?? null) === \App\Models\SubscriptionPlan::CATEGORIA_INVESTIGATIVO;
@@ -614,29 +676,7 @@ class CatalogoFontesAvulsas
                     ...(array) config('advocacia.fontes_internas_busca_nacional', []),
                 ];
             }
-            foreach ($chavesGrupo as $chave) {
-                if ($somenteEstados !== null && ! isset($somenteEstados[$chave])) {
-                    continue;
-                }
-                if ($chave === \App\Support\Consultas\CndEstadualAdministrativa::CHAVE
-                    && ! \App\Support\Consultas\CndEstadualAdministrativa::permitida()) {
-                    continue;
-                }
-                $fonte = $this->registry->get($chave);
-                // Cadeia dominial (BETA) só aparece com o portão ligado: fechada, não é "em manutenção", não existe.
-                if ($fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte && ! $fonte->pronta()) {
-                    continue;
-                }
-                // Produtos da TELA PRÓPRIA (certidões por tipo, pesquisa qualificada, pesquisa nacional, monitor registral,
-                // e-Protocolo): "Em breve" para quem ainda não pode pedir (portão fechado ou piloto só de admin); para quem
-                // pode, o card leva à tela e nunca ao carrinho genérico. Sem usuário (vitrine pública) vale "aberto a todos".
-                if ($fonte instanceof \App\Services\Consultas\Contracts\FonteDaTelaPropria && ! $fonte->habilitadaPara($usuario)) {
-                    $fonte = null;
-                }
-                if ($this->desativadaNoAdmin($chave)) {
-                    continue;
-                }
-
+            foreach ($this->fontesVisiveis($chavesGrupo, $usuario, $apenas) as $chave => $fonte) {
                 $meta = (array) config("advocacia.catalogo_fontes.{$chave}", []);
                 $tiposOperacionais = $fonte
                     ? array_values(array_unique(array_map('strtoupper', $fonte->aceitaPessoa())))
@@ -694,7 +734,7 @@ class CatalogoFontesAvulsas
                 $motivo = $orcamento ? null : ($semDeposito
                     ? \App\Support\Consultas\ExigeDeposito::MOTIVO
                     : $this->motivoManutencao($chave, $integrada, $meta, $pausada));
-                if ($somenteEstados !== null) {
+                if ($somenteEstados) {
                     $fontes[] = [
                         'chave' => $chave,
                         'nome' => $nome,
@@ -1320,7 +1360,7 @@ class CatalogoFontesAvulsas
         }
 
         return $this->compradorGratuitoMemo[$userId] ??= (function () use ($userId): bool {
-            $user = \App\Models\User::find($userId);
+            $user = \App\Support\Monitoramento\LeituraProcessos::usuario($userId);
             if ($user === null) {
                 return true;
             }

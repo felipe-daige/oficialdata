@@ -146,6 +146,7 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 
 - [x] 20/12/2026 — Documentos completos da conta aparecem com pontuação na ficha, catálogo, revisão, histórico e nós do canvas. Na ficha, tocar no documento copia o valor sem pontuação. Documentos parciais na origem continuam parciais, sem inferir dígitos.
 
+- [x] 20/12/2026 — [Consultas e histórico](#abertura-de-consultas-e-histórico) carregam só os dados visíveis na entrada. A pesquisa, os atalhos, os exemplos e o detalhe pedem os complementos quando usados.
 - [x] 20/12/2026 — `#consultas/historico` preserva a seleção do catálogo. O histórico usa `POST estudio/consultas/historico` (somente leitura, busca fora da URL), com 25 resultados por página antes do filtro final de fontes. Respeita conta, retenção de lotes visíveis e catálogo. Mostra as execuções concluídas por data de Brasília e alvo, inclusive repetições, com três fontes expostas e as demais expansíveis. Busca por nome, CPF/CNPJ ou fonte, filtros de período e comprovantes. Pedidos pendentes e demais estados continuam no histórico geral.
 
 - [x] 20/12/2026 — A seleção de fontes atualiza os botões alterados, avisos e totais sem recriar o catálogo ou os filtros.
@@ -184,6 +185,85 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - [x] 19/12/2026 — [Delta de banco](../../plataforma/schema.md) aplicado e piloto publicado no PR #567. Renderização e listagem verificadas no Laravel com contexto administrativo.
 - [x] 19/12/2026 — Redesenhar o início do piloto e a ficha para grandes listas. Cobertura em `tests/Browser/estudio.mjs`.
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
+
+### Abertura de Consultas e histórico
+
+A URL `#consultas/historico` pede a primeira página e as marcas que ela usa. `POST /app/investigacao/estudio/consultas/historico` inclui `indice` só quando solicitado. A pesquisa textual por fonte carrega o índice completo de nomes, grupos, tipos e marcas sob demanda, sem calcular ofertas. O mesmo conjunto de fontes visíveis alimenta a vitrine e o filtro. Ao alternar as abas de uma consulta em edição, a seleção fica preservada.
+
+`GET /app/investigacao/estudio/consultas` mantém o contrato anterior sem parâmetros. `modo=lista` entrega a oferta e os requisitos necessários aos cartões, `modo=atalhos` calcula apenas as cinco fontes dos atalhos e `modo=indice` atende à pesquisa do histórico. O módulo dos atalhos e seus estilos chegam ao abrir a ação. Os exemplos esperam a primeira prévia. Depois que o módulo do catálogo chega, o Estúdio solicita em paralelo os estilos, as ofertas e a lista de fichas. Requisições de leitura iguais em andamento compartilham a resposta, inclusive ao sair e voltar antes do término. A tentativa seguinte a uma falha de importação usa uma nova URL para baixar o módulo. O aviso e o botão de nova tentativa ficam no centro da área de trabalho. Cotação, confirmação e recuperação de um pedido continuam separadas.
+
+Na lista, o PostgreSQL projeta os campos de prévia, quantidades e indicações de comprovante. A classificação de cada fonte continua em `FichaPessoa`. O detalhe segue com a autorização da conta e o resultado completo. A vitrine usa o escopo `LeituraProcessos::durante` para reutilizar cadastros pelo ID do comprador. A cota visível vem da oferta da conta e cada orçamento continua sendo decidido pelo executor. A seleção por chave é compartilhada com a leitura de saúde dos relatórios. Os atalhos mantêm preço, marca e cota do comprador. Somente a saúde usa a projeção de disponibilidade e motivo. Não há cache persistente de preços.
+
+<details>
+<summary>Medições locais de Consultas e histórico em 20/12/2026</summary>
+
+Sete execuções por combinação, em banco de teste da worktree, com 4, 40 e 100 casos e respectivamente 4, 120 e 500 resultados sintéticos. Medianas com cache da aplicação limpo e na repetição imediata. O tempo de PHP inclui SQL e o pico é o aumento de memória da requisição. Tamanhos sem compressão. As colunas de servidor comparam a leitura principal de cada tela, inclusive o índice de marcas na entrada direta do histórico. A primeira abertura também usa o HTML inicial e, em Consultas, a lista de fichas.
+
+O Chromium reproduziu as respostas do Laravel em 1.440 px com a duração medida em cada rodada. A primeira interação foi estimada pela primeira pintura de um cartão de consulta ou de uma entrada do histórico. A coluna JS representa o tempo de script até esse ponto. Foram alternadas as versões, com limpeza de cache HTTP e armazenamento do navegador antes da abertura fria. As três escalas de dados compartilham a mesma quantidade de fontes disponíveis.
+
+| Tela | Porte | Cache | SQL | PHP (ms) | Pico (KiB) | Resposta (KiB) | JS (ms) | Uso (ms) |
+|---|---:|---|---:|---:|---:|---:|---:|---:|
+| Consultas | 4 | frio | 166 → 36 | 388,6 → 221,8 | 2210 → 2151 | 191,2 → 146,5 | 31,7 → 16,3 | 1133,3 → 933,0 |
+| Consultas | 4 | quente | 162 → 32 | 317,9 → 219,7 | 2208 → 2148 | 191,2 → 146,5 | 26,2 → 20,4 | 831,0 → 640,0 |
+| Consultas | 40 | frio | 166 → 36 | 260,8 → 216,5 | 2210 → 2151 | 191,2 → 146,5 | 32,6 → 19,3 | 1249,7 → 1215,3 |
+| Consultas | 40 | quente | 162 → 32 | 273,7 → 202,6 | 2208 → 2148 | 191,2 → 146,5 | 27,4 → 24,1 | 922,8 → 949,0 |
+| Consultas | 100 | frio | 166 → 36 | 665,4 → 455,3 | 2210 → 2151 | 191,2 → 146,5 | 46,1 → 40,0 | 1644,4 → 1383,5 |
+| Consultas | 100 | quente | 162 → 32 | 438,7 → 406,7 | 2208 → 2148 | 191,2 → 146,5 | 42,1 → 31,9 | 1639,4 → 1090,3 |
+| Histórico | 4 | frio | 82 → 15 | 345,7 → 41,1 | 1615 → 174 | 2,6 → 3,1 | 110,0 → 32,3 | 2271,7 → 620,6 |
+| Histórico | 4 | quente | 78 → 15 | 366,0 → 35,7 | 1613 → 174 | 2,6 → 3,1 | 89,8 → 6,6 | 1786,5 → 448,7 |
+| Histórico | 40 | frio | 82 → 15 | 232,9 → 52,1 | 1615 → 299 | 15,1 → 15,5 | 92,7 → 26,1 | 1463,9 → 692,8 |
+| Histórico | 40 | quente | 78 → 15 | 217,4 → 42,5 | 1613 → 299 | 15,1 → 15,5 | 27,7 → 16,2 | 1216,0 → 344,9 |
+| Histórico | 100 | frio | 82 → 15 | 526,0 → 88,5 | 1615 → 299 | 15,2 → 15,7 | 162,3 → 75,1 | 4812,5 → 1978,0 |
+| Histórico | 100 | quente | 78 → 15 | 342,6 → 83,8 | 1613 → 299 | 15,2 → 15,7 | 144,4 → 59,5 | 3860,6 → 1390,6 |
+
+Leituras complementares. A visualização dos atalhos usava a vitrine completa. As marcas da página e o índice para pesquisa textual eram baixados junto com a vitrine.
+
+| Leitura | Porte | Cache | SQL | PHP (ms) | Pico (KiB) | Resposta (KiB) |
+|---|---:|---|---:|---:|---:|---:|
+| HTML inicial | 4 | frio | 153 → 39 | 197,1 → 55,2 | 782 → 372 | 7,2 → 7,4 |
+| HTML inicial | 4 | quente | 134 → 20 | 143,2 → 29,2 | 782 → 372 | 7,2 → 7,4 |
+| HTML inicial | 40 | frio | 153 → 39 | 105,2 → 51,4 | 782 → 372 | 7,2 → 7,4 |
+| HTML inicial | 40 | quente | 134 → 20 | 87,6 → 20,7 | 782 → 372 | 7,2 → 7,4 |
+| HTML inicial | 100 | frio | 153 → 39 | 101,6 → 35,5 | 782 → 372 | 7,2 → 7,4 |
+| HTML inicial | 100 | quente | 134 → 20 | 82,1 → 24,2 | 782 → 372 | 7,2 → 7,4 |
+| Fichas | 4 | frio | 15 → 14 | 60,5 → 40,4 | 277 → 166 | 2,1 |
+| Fichas | 4 | quente | 15 → 14 | 38,3 → 39,1 | 277 → 166 | 2,1 |
+| Fichas | 40 | frio | 15 → 14 | 43,6 → 38,9 | 1141 → 293 | 14,4 |
+| Fichas | 40 | quente | 15 → 14 | 38,5 → 32,1 | 1141 → 293 | 14,4 |
+| Fichas | 100 | frio | 15 → 14 | 89,1 → 117,2 | 1136 → 292 | 14,2 |
+| Fichas | 100 | quente | 15 → 14 | 86,1 → 79,6 | 1136 → 292 | 14,2 |
+| Histórico com vitrine aberta | 4 | frio | 82 → 15 | 345,7 → 21,9 | 1615 → 175 | 2,6 |
+| Histórico com vitrine aberta | 4 | quente | 78 → 15 | 366,0 → 20,2 | 1613 → 175 | 2,6 |
+| Histórico com vitrine aberta | 40 | frio | 82 → 15 | 232,9 → 74,2 | 1615 → 299 | 15,1 |
+| Histórico com vitrine aberta | 40 | quente | 78 → 15 | 217,4 → 64,3 | 1613 → 299 | 15,1 |
+| Histórico com vitrine aberta | 100 | frio | 82 → 15 | 526,0 → 63,9 | 1615 → 299 | 15,2 |
+| Histórico com vitrine aberta | 100 | quente | 78 → 15 | 342,6 → 61,9 | 1613 → 299 | 15,2 |
+| Filtro por fonte | 4 | frio | 82 → 15 | 303,2 → 52,9 | 1615 → 180 | 1,6 |
+| Filtro por fonte | 4 | quente | 78 → 15 | 258,1 → 37,3 | 1613 → 180 | 1,6 |
+| Filtro por fonte | 40 | frio | 82 → 15 | 306,6 → 77,8 | 1615 → 288 | 9,8 |
+| Filtro por fonte | 40 | quente | 78 → 15 | 237,0 → 58,0 | 1613 → 288 | 9,8 |
+| Filtro por fonte | 100 | frio | 82 → 15 | 444,7 → 114,5 | 1615 → 288 | 10,0 |
+| Filtro por fonte | 100 | quente | 78 → 15 | 418,9 → 97,6 | 1613 → 288 | 10,0 |
+| Atalhos | 4 | frio | 166 → 29 | 388,6 → 35,4 | 2210 → 224 | 191,2 → 3,0 |
+| Atalhos | 4 | quente | 162 → 29 | 317,9 → 32,2 | 2208 → 224 | 191,2 → 3,0 |
+| Atalhos | 40 | frio | 166 → 29 | 260,8 → 53,6 | 2210 → 224 | 191,2 → 3,0 |
+| Atalhos | 40 | quente | 162 → 29 | 273,7 → 51,3 | 2208 → 224 | 191,2 → 3,0 |
+| Atalhos | 100 | frio | 166 → 29 | 665,4 → 59,5 | 2210 → 224 | 191,2 → 3,0 |
+| Atalhos | 100 | quente | 162 → 29 | 438,7 → 52,3 | 2208 → 224 | 191,2 → 3,0 |
+| Índice da busca | 4 | frio | — → 7 | — → 20,6 | — → 562 | — → 86,4 |
+| Índice da busca | 4 | quente | — → 7 | — → 16,5 | — → 562 | — → 86,4 |
+| Índice da busca | 40 | frio | — → 7 | — → 33,5 | — → 562 | — → 86,4 |
+| Índice da busca | 40 | quente | — → 7 | — → 31,4 | — → 562 | — → 86,4 |
+| Índice da busca | 100 | frio | — → 7 | — → 36,0 | — → 562 | — → 86,4 |
+| Índice da busca | 100 | quente | — → 7 | — → 30,9 | — → 562 | — → 86,4 |
+
+Na entrada direta do histórico, a estimativa até a primeira interação caiu entre 53% e 75%. No porte maior, o pico adicional da leitura caiu de 1.613 para 299 KiB com cache quente. O resumo das marcas acrescenta cerca de 0,5 KiB à primeira página e evita requisitar toda a oferta. O contrato de detalhe continua trazendo o resultado completo quando o usuário o abre.
+
+Em Consultas, cinco dos seis cenários melhoraram. Com 40 casos e cache quente a mediana aumentou 2,8%, dentro do limite de 5% da tela. A leitura auxiliar de fichas com 100 casos a frio passou de 89,1 para 117,2 ms. Ela ocorre em paralelo à oferta de 455,3 ms. Os quatro cenários menores dessa leitura ficaram entre 32,1 e 40,4 ms.
+
+As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitamento dos cadastros de preço, uma rodada de Consultas a frio havia registrado 1.041,3 → 1.248,1 ms com 40 casos e 1.057,1 → 1.457,7 ms com 100. Na série da tabela, o navegador excedeu 60 segundos em uma abertura do histórico da versão anterior com 100 casos. O par interrompido foi repetido. As medições completas continuam com sete observações por versão e cenário. Nenhuma chamada ao provedor foi necessária.
+
+</details>
 
 ### Log de progresso
 
@@ -242,6 +322,7 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - 20/12/2026 — Ajustada a lista de Pessoas com cobertura de navegador para textos longos e o alinhamento de “0 casos”.
 - 20/12/2026 — Retirada a ocultação visual de CPF/CNPJ no Estúdio administrativo. Cobertura de navegador para o quadro e a cópia na ficha.
 
+- 20/12/2026 — A prévia do histórico é projetada no PostgreSQL. A vitrine reutiliza as leituras da conta durante o cálculo das ofertas.
 - 20/12/2026 — Histórico de consultas independente das fichas carregadas, com links por fonte e navegação móvel.
 
 - 20/12/2026 — Seleção incremental em Consultas. Teste de foco e posição em `tests/Browser/estudio-selecao.mjs`.
