@@ -12,6 +12,7 @@ export async function pedirCertidaoDf(corpo, {
   const falha = (codigo, resposta = { estado: 'FALHA', codigo, recuperavel: false }) => {
     const { etapa, posts, relatorios } = diagnostico;
     registrar({ evento: 'SEFAZ_DF_FALHA', etapa, codigo, posts, relatorios,
+      ...(diagnostico.turnstile ? { turnstile: diagnostico.turnstile } : {}),
       ...(diagnostico.http ? { http: diagnostico.http, trecho: diagnostico.trecho ?? null } : {}),
       ...(diagnostico.pagina_interrompida ? { pagina_interrompida: true } : {}) });
     return resposta;

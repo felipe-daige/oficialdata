@@ -35,8 +35,32 @@ export function conferirPedidoDf(corpo, plano) {
   return true;
 }
 
-export async function prepararDf(page, documento, diagnostico = {}) {
-  const plano = planoDf(documento);
+// O iframe e o primeiro erro podem aparecer antes de o formulário estar pronto.
+function observarTurnstile(page, sinais) {
+  const aoNavegar = frame => {
+    if (frame.parentFrame() && frame.url().startsWith('https://challenges.cloudflare.com/')) {
+      sinais.iframe_observado = true;
+    }
+  };
+  const anotar = texto => {
+    if (typeof texto !== 'string' || sinais.codigo) return;
+    // Nunca guardar mensagens do navegador, URLs ou trechos de credenciais.
+    const codigo = /\[Cloudflare Turnstile\]\s*Error:\s*(\d{6})\.?(?=\s|$)/i.exec(texto)?.[1];
+    if (codigo) sinais.codigo = codigo;
+  };
+  const aoConsole = mensagem => anotar(mensagem.text());
+  const aoErro = erro => anotar(erro?.message);
+  page.on('framenavigated', aoNavegar);
+  page.on('console', aoConsole);
+  page.on('pageerror', aoErro);
+  return () => {
+    page.off('framenavigated', aoNavegar);
+    page.off('console', aoConsole);
+    page.off('pageerror', aoErro);
+  };
+}
+
+async function preencherFormularioDf(page, plano, diagnostico) {
   diagnostico.etapa = 'ENTRADA';
   await page.goto(ENTRADA_DF, { waitUntil: 'networkidle2', timeout: 40000 });
   diagnostico.etapa = 'FORMULARIO';
@@ -58,11 +82,31 @@ export async function prepararDf(page, documento, diagnostico = {}) {
     gerar: [...document.querySelectorAll('button')].filter(e => e.innerText.trim() === 'Gerar PDF').length }));
   if (c.documento !== plano.documento || c.gerar !== 1 || !c.seletores.includes('Junto ao GDF')
     || !c.seletores.includes('Certidão de Débitos')) throw Error('FORMULARIO_DF_DIVERGENTE');
-  // Só prontidão: token permanece na página e segue pelo handler nativo.
-  diagnostico.etapa = 'VERIFICACAO_NATIVA';
-  try { await page.waitForFunction(() => !!document.querySelector('[name="cf-turnstile-response"]')?.value,
-    { timeout: 20000 }); } catch { return { pronto: false, codigo: 'VERIFICACAO_NATIVA_NAO_CONCLUIDA' }; }
-  return { pronto: true };
+}
+
+export async function prepararDf(page, documento, diagnostico = {}) {
+  const plano = planoDf(documento);
+  const sinais = { iframe_observado: false };
+  const parar = observarTurnstile(page, sinais);
+  try {
+    await preencherFormularioDf(page, plano, diagnostico);
+    // Só prontidão. O token permanece na página e segue pelo handler nativo.
+    diagnostico.etapa = 'VERIFICACAO_NATIVA';
+    const inicio = performance.now();
+    try {
+      await page.waitForFunction(() => !!document.querySelector('[name="cf-turnstile-response"]')?.value, { timeout: 20000 });
+      return { pronto: true };
+    } catch (erro) {
+      diagnostico.turnstile = {
+        ...sinais,
+        espera_ms: Math.round(performance.now() - inicio),
+        tempo_esgotado: erro?.name === 'TimeoutError',
+      };
+      return { pronto: false, codigo: 'VERIFICACAO_NATIVA_NAO_CONCLUIDA' };
+    }
+  } finally {
+    parar();
+  }
 }
 
 export async function vigiarDf(page, plano, { marcarInicio, timeout = 45000, diagnostico = {} } = {}) {

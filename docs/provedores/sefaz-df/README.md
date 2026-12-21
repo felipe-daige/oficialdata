@@ -26,6 +26,9 @@ tags: [provedor, sefaz-df, cnd-estadual, descoberta]
 - [x] 21/12/2026 · [Prova única no CJF](smokes.md#21122026--prova-única-sem-envio)
   confirmou `DF_NADA_ENVIADO` e liberação da reserva após falha na verificação nativa.
   Nenhum POST emissor, relatório, certidão, custo ou repetição.
+- [x] 21/12/2026 · [Sondagem do Turnstile](smokes.md#21122026--turnstile-no-cjf-sem-emissão)
+  com erro `600010` e sem token em 90 s. [Diagnóstico no journal](certidao-debitos.md#diagnóstico-de-falhas)
+  testado offline. A espera do robô continua em 20 s.
 
 [Origens](../origens.md) · [Frente estadual](../sefaz-estaduais/caminho-proprio.md)
 

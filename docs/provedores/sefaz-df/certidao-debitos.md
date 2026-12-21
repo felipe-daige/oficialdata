@@ -87,6 +87,15 @@ são da guarda e não atestam entrega pela origem. `pagina_interrompida` aparece
 o Puppeteer sinalizar queda da própria página. O journal mantém a causa original mesmo
 quando o atendente responde `DF_NADA_ENVIADO`.
 
+Na falha da espera por prontidão, o código em teste acrescenta ao journal o objeto
+`turnstile`. Desde a entrada ele observa a navegação de um iframe de
+`challenges.cloudflare.com` (`iframe_observado`) e guarda apenas o primeiro `codigo`
+de seis dígitos em erro identificado do widget no console ou em `pageerror`. Se o código
+não aparecer, o campo fica ausente. `espera_ms` mede a espera após a conferência do
+formulário e `tempo_esgotado` distingue o limite de 20 s de outras interrupções.
+Os observadores saem ao fim da preparação. Se o token chegar, o robô descarta os sinais
+mesmo que o POST falhe depois. A resposta ao Laravel permanece igual.
+
 Para `ORIGEM_DF_RECUSOU_PEDIDO` (HTTP ≥ 400 no POST), o journal inclui `http` e
 `trecho`. O CDP lê a resposta já recebida. Só uma expressão de erro reconhecida, de até
 100 caracteres, pode entrar no log. Corpo desconhecido, excessivo ou indisponível resulta

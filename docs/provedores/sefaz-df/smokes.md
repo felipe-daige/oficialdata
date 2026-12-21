@@ -209,3 +209,45 @@ O journal registrou a etapa `VERIFICACAO_NATIVA` e o código
 Sem recusa HTTP ou trecho de resposta. O robô retornou `DF_NADA_ENVIADO`. O Laravel
 devolveu `retry` com `semRetentativa=false` e custo zero. Reserva liberada, 13 pastas
 de atos inalteradas. Sem certidão, veredito fiscal ou segunda tentativa.
+
+## 21/12/2026 · Turnstile no CJF sem emissão
+
+Uma sondagem às 17h26 de São Paulo com `comChromeHonesto` e `prepararDf` da revisão
+`58380bf6-e692b997f086`. Carga de um minuto em 6,96, navegador fixo ocioso e nenhum
+Chrome de prova. A sonda bloqueou emissão e relatório antes da navegação. Entrada HTTP 200.
+O iframe apareceu 3,75 s após o início da navegação e ficou visível com 300 × 65 px.
+O robô conferiu o formulário preenchido aos 9,13 s. A sonda completou os 90 s de espera
+na mesma página, incluindo os 20 s do robô. Nenhum token ou pedido de clique observado.
+O widget registrou `600010`. Houve uma requisição do widget com falha de transporte,
+sem causa determinada. As respostas HTTP observadas do widget foram 19 de status 200 e uma 302.
+
+Sem clique em Gerar PDF, tentativa de emissão, POST emissor, relatório ou solver. Custo
+R$ 0. Um único print salvo em `/estado` com modo `0600`, lido e apagado. Após a saída,
+confirmadas a ausência do arquivo e do Chrome de prova e as mesmas 13 reservas e 13 pastas de atos.
+
+### Comparação com 10/12
+
+| Item | 10/12 | 21/12 |
+|---|---|---|
+| Revisão conferida pelo manifesto | `16d4fcf8-b59bb7095212` | `58380bf6-e692b997f086` |
+| Chrome | 153.0.8010.36 pelo binário instalado | 153.0.8010.36 medido no navegador |
+| Inicialização | Janela 1920 × 1040, pt-BR, display `:99`, sem headless | Mesmas flags efetivas e mesmo modo |
+| Imagem do CJF | `rpa-20260929-cjf-j-amd64` | Mesma imagem e mesmo contêiner desde 09/11 em São Paulo |
+| Egresso | Direto, sem proxy do DF | Direto, sem proxy do DF |
+
+Os arquivos do navegador e do DF nas duas releases conferem com os commits. O novo
+parâmetro opcional do navegador manteve o padrão usado pelo DF. O binário do Chrome
+é anterior às duas datas. O IPv4 do controle direto de hoje coincide com o configurado
+no host e com o [controle de novembro](../../plataforma/egresso-e-proxies.md). Falta uma
+medição do IP público da sessão de 10/12.
+
+O Laravel registrou quatro sucessos em 10/12 e nenhum posterior até a sondagem.
+Em 16/12 às 19h59 o pedido seguinte ao que ficou sem marcador teve um POST e um
+relatório HTTP 200, com hash do PDF conferido. O provider retornou `retry` na época
+da [exigência da ressalva cadastral](#21122026--releitura-local-da-negativa-de-1612).
+
+A [Cloudflare](https://developers.cloudflare.com/turnstile/troubleshooting/client-side-errors/error-codes/)
+associa a família `600*` à detecção de automação. A sondagem não identifica bloqueio do IP
+nem sustenta aumentar a espera. A alteração proposta mantém 20 s e acrescenta
+[sinais internos da falha](certidao-debitos.md#diagnóstico-de-falhas). Os 24 testes do DF
+passaram também na imagem do CJF, sem rede externa ou navegador.

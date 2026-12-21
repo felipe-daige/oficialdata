@@ -66,7 +66,7 @@ const nadaEnviado = { estado: 'FALHA', codigo: 'DF_NADA_ENVIADO', posts: 0, recu
 const post = { requestId: 'p', request: { url: EMISSAO_DF, method: 'POST', postData: corpo(DOC) } };
 const recusar = status => pausa => pausa({ ...post, responseStatusCode: status });
 
-async function atendimento(t, { falha, verificar, emitir, resposta, aoFechar, pedido = { documento: DOC } } = {}) {
+async function atendimento(t, { aoEntrar, falha, verificar, emitir, resposta, aoFechar, pedido = { documento: DOC } } = {}) {
   const base = await mkdtemp(join(tmpdir(), 'df-local-'));
   t.after(() => rm(base, { recursive: true, force: true }));
   const eventos = [], comandos = [], cdp = new EventEmitter();
@@ -84,9 +84,14 @@ async function atendimento(t, { falha, verificar, emitir, resposta, aoFechar, pe
       comandos.push(['fechar']);
       await aoFechar?.(cdp.listeners('Fetch.requestPaused')[0]);
     },
-    goto: async () => { if (falha) throw falha; },
+    goto: async () => {
+      aoEntrar?.(page);
+      if (falha) throw falha;
+    },
     waitForSelector: async () => {}, type: async () => {}, $eval: async () => true,
-    waitForFunction: async fn => { if (String(fn).includes('cf-turnstile')) await verificar?.(page); },
+    waitForFunction: async (fn, opcoes) => {
+      if (String(fn).includes('cf-turnstile')) await verificar?.(page, opcoes);
+    },
     evaluate: async fn => {
       if (String(fn).includes('seletores')) return { documento: DOC, gerar: 1, seletores: ['Junto ao GDF', 'Certidão de Débitos'] };
       if (String(fn).includes('BOTAO_DF')) {
@@ -99,17 +104,64 @@ async function atendimento(t, { falha, verificar, emitir, resposta, aoFechar, pe
   const r = await pedirCertidaoDf(pedido, {
     base, comChrome: async (_rotulo, fn) => fn(page), registrar: e => eventos.push(e),
   });
+  for (const nome of ['framenavigated', 'console', 'pageerror']) assert.equal(page.listenerCount(nome), 0, nome);
   const pastas = await readdir(base);
   return { r, eventos, comandos, pastas, arquivos: pastas.length ? await readdir(join(base, pastas[0])) : [] };
 }
 
+function conferirFalhaNativa(x, sinais, extras = {}) {
+  const espera_ms = x.eventos[0]?.turnstile?.espera_ms;
+  assert.ok(Number.isInteger(espera_ms) && espera_ms >= 0);
+  assert.deepEqual(x.eventos, [{ evento: 'SEFAZ_DF_FALHA', etapa: 'VERIFICACAO_NATIVA',
+    codigo: 'VERIFICACAO_NATIVA_NAO_CONCLUIDA', posts: 0, relatorios: 0, turnstile: { espera_ms, ...sinais }, ...extras }]);
+  assert.deepEqual(x.r, nadaEnviado);
+  assert.deepEqual(x.pastas, []);
+}
+
+test('DF registra o iframe e o erro 600010 desde a entrada, sem emissão nem espera adicional', async t => {
+  const esperas = [];
+  const x = await atendimento(t, {
+    aoEntrar(page) {
+      page.emit('framenavigated', { parentFrame: () => ({}),
+        url: () => 'https://challenges.cloudflare.com/turnstile/?segredo=' + DOC });
+      page.emit('console', { text: () => '[Cloudflare Turnstile] Error: 600010. cookie=privado ' + DOC });
+    },
+    verificar(page, opcoes) {
+      esperas.push(opcoes.timeout);
+      page.emit('console', { text: () => 'Error: 110620. token=segredo' });
+      page.emit('pageerror', Error('[Cloudflare Turnstile] Error: 110620.'));
+      throw Object.assign(Error('URL privada ' + DOC), { name: 'TimeoutError' });
+    },
+  });
+  assert.deepEqual(esperas, [20000]);
+  conferirFalhaNativa(x, { iframe_observado: true, codigo: '600010', tempo_esgotado: true });
+});
+
+test('DF distingue erro do widget em pageerror de uma falha sem código', async t => {
+  const x = await atendimento(t, { verificar(page) {
+    page.emit('pageerror', Error('TurnstileError: [Cloudflare Turnstile] Error: 200500.'));
+    throw Object.assign(Error('timeout'), { name: 'TimeoutError' });
+  } });
+  conferirFalhaNativa(x, { iframe_observado: false, codigo: '200500', tempo_esgotado: true });
+});
+
+test('DF ignora outro domínio, página principal, texto livre e números incompatíveis com o widget', async t => {
+  const x = await atendimento(t, { verificar(page) {
+    page.emit('framenavigated', { parentFrame: () => ({}), url: () => 'https://challenges.cloudflare.com.invalid/' });
+    page.emit('framenavigated', { parentFrame: () => null, url: () => 'https://challenges.cloudflare.com/' });
+    page.emit('pageerror', Error('Turnstile input error: 123456'));
+    for (const s of [DOC, '1234567', '123456-token', '12345', 'cookie=600010']) {
+      page.emit('console', { text: () => '[Cloudflare Turnstile] Error: ' + s });
+    }
+    throw Object.assign(Error('timeout'), { name: 'TimeoutError' });
+  } });
+  conferirFalhaNativa(x, { iframe_observado: false, tempo_esgotado: true });
+});
+
 test('DF registra a verificação nativa sem POST e sem dados da sessão', async t => {
   const x = await atendimento(t, { verificar() { throw Error('cookie=privado ' + DOC); } });
   assert.deepEqual(x.arquivos, []);
-  assert.deepEqual(x.r, nadaEnviado);
-  assert.deepEqual(x.pastas, []);
-  assert.deepEqual(x.eventos, [{ evento: 'SEFAZ_DF_FALHA', etapa: 'VERIFICACAO_NATIVA',
-    codigo: 'VERIFICACAO_NATIVA_NAO_CONCLUIDA', posts: 0, relatorios: 0 }]);
+  conferirFalhaNativa(x, { iframe_observado: false, tempo_esgotado: false });
 });
 
 test('DF só indica queda da página quando ela é observada na própria sessão', async t => {
@@ -117,8 +169,7 @@ test('DF só indica queda da página quando ela é observada na própria sessão
     page.emit('error', Error('cookie=privado ' + DOC));
     throw Error('Target closed');
   } });
-  assert.deepEqual(x.eventos, [{ evento: 'SEFAZ_DF_FALHA', etapa: 'VERIFICACAO_NATIVA',
-    codigo: 'VERIFICACAO_NATIVA_NAO_CONCLUIDA', posts: 0, relatorios: 0, pagina_interrompida: true }]);
+  conferirFalhaNativa(x, { iframe_observado: false, tempo_esgotado: false }, { pagina_interrompida: true });
   assert.deepEqual(x.arquivos, []);
 });
 
@@ -130,6 +181,15 @@ test('DF mantém a exceção de infraestrutura da reserva para o servidor e omit
     base: join(base, DOC + '\0'), comChrome: () => assert.fail('sem navegador'), registrar: e => eventos.push(e),
   }), { code: 'ERR_INVALID_ARG_VALUE' });
   assert.deepEqual(eventos, [{ evento: 'SEFAZ_DF_FALHA', etapa: 'RESERVA', codigo: 'ATENDIMENTO_INTERROMPIDO', posts: 0, relatorios: 0 }]);
+});
+
+test('DF descarta o erro transitório do widget quando a verificação nativa conclui', async t => {
+  const x = await atendimento(t, {
+    verificar(page) { page.emit('console', { text: () => '[Cloudflare Turnstile] Error: 600010.' }); },
+    emitir: recusar(403), resposta: { body: 'Acesso negado' },
+  });
+  assert.deepEqual(x.eventos, [{ evento: 'SEFAZ_DF_FALHA', etapa: 'EMISSAO', codigo: 'ORIGEM_DF_RECUSOU_PEDIDO',
+    posts: 1, relatorios: 0, http: 403, trecho: 'Acesso negado' }]);
 });
 
 test('DF separa o diagnóstico HTTP da resposta ao cliente e da falha de entrada', async t => {
