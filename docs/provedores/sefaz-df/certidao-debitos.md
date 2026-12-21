@@ -69,13 +69,18 @@ da origem e a concorrência agregada com os demais serviços do CJF seguem sem m
 
 Desde 17/12/2026 o widget responde `600010` ao Chrome do CJF, mesmo sem a guarda CDP
 (sondagem de 21/12). Felipe aprovou o fallback pago. Só depois de 20 s sem token nativo o
-robô reserva US$ 0,003 no livro mensal `/estado/sefaz-df/turnstile-livro.jsonl` (teto
+robô reserva US$ 0,01 no livro mensal `/estado/sefaz-df/turnstile-livro.jsonl` (teto
 `RPA_SEFAZ_DF_TETO_USD_MES`, padrão US$ 1) e compra UMA tarefa `TurnstileTaskProxyless`.
 O token entra pelo callback que o app registrou no `turnstile.render`, capturado por um gancho
 instalado antes da navegação. O POST continua saindo do botão nativo, pela guarda de um envio.
 Sem `RPA_SEFAZ_DF_TURNSTILE_CHAVE` (arquivo `/etc/oficialdata-sefaz-df.env`, root:600), nada muda.
 Sitekey diferente de `0x4AAAAAAAaOvnbOLak1uio1` ou callback ausente não gera tarefa paga.
 O journal registra `turnstile.pago` com `resolvido`, `custo_usd` e `codigo`, nunca o token.
+No sucesso, o evento é `SEFAZ_DF_TURNSTILE_PAGO`.
+
+Prova única de 21/12/2026 no CNPJ da casa, revisão `f5788f8a-91a7bb25717a`: verificação nativa
+sem token, uma tarefa paga resolvida (US$ 0,0075), um POST e um relatório. Negativa nº
+388209842192026, emitida em 21/12/2026 e válida até 21/03/2027, conferida pelo parser.
 
 ### Diagnóstico de falhas
 

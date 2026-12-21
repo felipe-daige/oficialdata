@@ -51,7 +51,7 @@ test('livro mensal reserva antes de pagar e respeita o teto', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'df-livro-'));
   try {
     const livro = join(dir, 'turnstile-livro.jsonl');
-    const reservar = criarOrcamentoTurnstileDf({ livro, tetoUsd: 0.006, agora: () => Date.parse('2026-12-21T20:00:00Z') });
+    const reservar = criarOrcamentoTurnstileDf({ livro, tetoUsd: 0.02, agora: () => Date.parse('2026-12-21T20:00:00Z') });
     assert.equal(await reservar(), true);
     assert.equal(await reservar(), true);
     assert.equal(await reservar(), false);
