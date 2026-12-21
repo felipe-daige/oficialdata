@@ -37,6 +37,7 @@ envia `GET /consulta?cnpj=`, que valida e redireciona para a URL canônica do re
 
 ### Contato da empresa consultada
 
+- [x] O cartão compacto coloca o telefone ao lado do rótulo quando há espaço. Em telas estreitas, cada campo do endereço ocupa uma linha com o valor ao lado, sem truncar o complemento.
 - [x] **Contato** (`#contato`) abre o primeiro cartão do dossiê, antes do cadastro e do resumo
   no celular. **Localização** (`#localizacao`) leva ao endereço do mesmo cartão. Ícones com
   rótulos identificam telefone, e-mail e endereço. Os números permitem ligar tanto no topo
@@ -276,6 +277,7 @@ duas frentes, nenhuma delas nesta view:
 
 ## Log de progresso
 
+- 2026-12-21 — Cartão de contato mais baixo no computador e no celular, com áreas de toque de 44 px para ligar e copiar.
 - 2026-12-21 — Endereço organizado por campo, com complemento em linhas, município na grafia do IBGE e cópia do endereço completo.
 - 2026-12-21 — Contato e Localização abrem a barra de seções e levam ao primeiro cartão, com ícones, telefones clicáveis e endereço do cadastro.
 - 2026-12-21 — Telefones do cadastro no topo, orientação quando faltam e retirada dos contatos da OficialData da consulta pública e dos metadados. Campo de busca com contraste ajustado nos dois temas.

@@ -300,12 +300,12 @@
     <div style="max-width:72rem;margin:0 auto;padding:2rem 1rem;display:grid;gap:1.5rem;" data-dossie-grid>
 
         <article id="contato" class="od-empresa" aria-labelledby="titulo-contato" tabindex="-1">
-            <h2 id="titulo-contato">Endereço e contato da empresa</h2>
             <div class="od-empresa__grade">
                 <div class="od-empresa__canais">
+                    <h2 id="titulo-contato">Endereço e contato da empresa</h2>
                     <div class="od-empresa__item">
                         <svg class="od-empresa__icone" aria-hidden="true"><use href="#od-telefone-empresa"/></svg>
-                        <div>
+                        <div class="od-empresa__telefone">
                             <h3>{{ count($telefones) > 1 ? 'Telefones' : 'Telefone' }}</h3>
                             @if($telefones)
                                 <div class="od-empresa__numeros">
@@ -322,10 +322,7 @@
                         <svg class="od-empresa__icone" viewBox="0 0 24 24" aria-hidden="true">
                             <rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>
                         </svg>
-                        <div>
-                            <h3>E-mail</h3>
-                            <p>A consulta pública não exibe o e-mail da empresa.</p>
-                        </div>
+                        <p>A consulta pública não exibe o e-mail da empresa.</p>
                     </div>
                 </div>
                 <div id="localizacao" class="od-endereco" tabindex="-1">
@@ -365,7 +362,7 @@
                             <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
                                 <circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/>
                             </svg>
-                            Endereço do cadastro federal deste estabelecimento. Não é prova de funcionamento no local.
+                            O endereço do cadastro federal não comprova funcionamento no local.
                         </p>
                     @else
                         <p>Endereço indisponível no cadastro deste CNPJ.</p>
@@ -829,31 +826,31 @@
 
     /* ─────────── Contato e localização ─────────── */
     .od-empresa {
-        grid-column: 1 / -1; min-width: 0; padding: 1.5rem;
+        grid-column: 1 / -1; min-width: 0; padding: .875rem 1.25rem;
         background: var(--ui-surface); color: var(--ui-text);
-        border: 1px solid var(--ui-border-soft); border-radius: 12px; line-height: 1.5;
+        border: 1px solid var(--ui-border-soft); border-radius: 12px; line-height: 1.35;
     }
     .od-empresa h2 { font-weight: 700; font-size: 1.125rem; }
     .od-empresa h3 { font-weight: 700; font-size: 1rem; }
     .od-empresa__grade {
-        display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-        margin-top: 1.25rem; gap: 1.5rem;
+        display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1rem;
     }
-    .od-empresa__canais { display: grid; align-content: start; gap: 1rem; }
-    .od-empresa__item { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: .75rem; }
+    .od-empresa__canais { display: grid; align-content: start; gap: .5rem; }
+    .od-empresa__item { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .5rem; }
+    .od-empresa__telefone { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem .75rem; }
     .od-empresa svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
     .od-empresa__icone {
-        width: 2.375rem; height: 2.375rem; padding: .5rem; border-radius: .625rem;
+        width: 1.875rem; height: 1.875rem; padding: .375rem; border-radius: .5rem;
         background: var(--ui-tint-action-bg); color: var(--ui-action);
     }
-    .od-empresa p { font-size: .875rem; color: var(--ui-text-soft); margin-top: .25rem; }
-    .od-empresa__numeros { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
+    .od-empresa p { font-size: .875rem; color: var(--ui-text-soft); }
+    .od-empresa__numeros { display: flex; flex-wrap: wrap; gap: 0 .875rem; }
     .od-empresa__numeros a {
         display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap;
         font-size: 1rem; font-weight: 700; color: var(--ui-tint-action-text);
         text-decoration: underline; text-underline-offset: .2em;
     }
-    .od-empresa #localizacao { border-left: 1px solid var(--ui-border-soft); padding-left: 1.5rem; }
+    .od-empresa #localizacao { border-left: 1px solid var(--ui-border-soft); padding-left: 1rem; }
     .od-endereco { container-type: inline-size; min-width: 0; }
     .od-endereco__topo { display: flex; align-items: center; gap: .625rem; }
     .od-endereco__copiar:not([hidden]) {
@@ -862,17 +859,24 @@
         color: var(--ui-action); font-weight: 600; font-size: .875rem; cursor: pointer;
     }
     .od-endereco__copiar:hover { background: var(--ui-tint-action-bg); }
-    .od-endereco address { font-style: normal; margin-top: .875rem; }
+    .od-endereco address { font-style: normal; margin-top: .25rem; }
     .od-endereco dl {
         display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense;
-        gap: .875rem 1rem; overflow-wrap: anywhere;
+        gap: .5rem .75rem; overflow-wrap: anywhere;
     }
     .od-endereco dt { font-size: .875rem; font-weight: 500; color: var(--ui-text-muted); }
-    .od-endereco dd { font-size: 1rem; font-weight: 600; line-height: 1.45; margin: .125rem 0 0; }
+    .od-endereco dd { font-size: 1rem; font-weight: 600; margin: 0; }
     .od-endereco__logradouro:where(:not(:first-child), :not(:has(+ .od-endereco__numero))),
     .od-endereco__complemento { grid-column: 1 / -1; }
     .od-endereco__complemento dd { white-space: pre-line; font-weight: 500; color: var(--ui-text-soft); }
     .od-endereco__cep dd { font-variant-numeric: tabular-nums; }
+    @container (width < 31rem) {
+        .od-endereco dl { display: flex; flex-direction: column; gap: .375rem; }
+        .od-endereco dl > div { display: grid; grid-template-columns: 6.25rem minmax(0, 1fr); gap: .5rem; align-items: baseline; }
+    }
+    @container (width < 20rem) {
+        .od-endereco dl > .od-endereco__complemento { display: block; }
+    }
     @container (min-width: 31rem) {
         .od-endereco dl { grid-template-columns: repeat(12, minmax(0, 1fr)); }
         .od-endereco__tipo { grid-column: span 2; }
@@ -880,16 +884,19 @@
         .od-endereco__logradouro:first-child { grid-column: span 9; }
         .od-endereco__numero, .od-endereco__cep { grid-column: span 3; }
         .od-endereco__bairro, .od-endereco__municipio { grid-column: span 4; }
+        .od-endereco__complemento { grid-column: span 5; grid-row: span 2; }
+        .od-endereco__complemento ~ .od-endereco__municipio { grid-column: span 3; }
+        .od-endereco__complemento ~ .od-endereco__uf { grid-column: span 4; }
     }
     .od-empresa .od-empresa__aviso {
-        display: flex; align-items: flex-start; gap: .5rem; margin-top: 1rem;
-        padding-top: .75rem; border-top: 1px solid var(--ui-border-soft);
+        display: flex; align-items: flex-start; gap: .5rem; margin-top: .5rem;
+        padding-top: .5rem; border-top: 1px solid var(--ui-border-soft);
     }
     .od-empresa__aviso svg { flex: none; margin-top: .125rem; color: var(--ui-action); }
     .od-empresa:target, .od-empresa:has(#localizacao:target) { border-color: var(--ui-tint-action-border); }
     @media (min-width: 768px) {
         /* Quando os dois lados estão alinhados, o título também fica visível em #localizacao. */
-        .od-empresa #localizacao { scroll-margin-top: calc(var(--od-margem) + 4.5rem); }
+        .od-empresa #localizacao { scroll-margin-top: calc(var(--od-margem) + 1rem); }
     }
 
     /* ─────────── Tabelas do dossiê ─────────── */
@@ -921,12 +928,12 @@
         .od-secoes a[href="#contato"] { padding-inline: .5rem; }
 
         /* O contato precede também o Resumo, que sobe no celular. */
-        .od-empresa { order: -2; padding: 1rem; }
-        .od-empresa__grade { grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-top: 1rem; }
-        .od-empresa__item { gap: .625rem; }
-        .od-empresa__icone { width: 2rem; height: 2rem; padding: .375rem; }
+        .od-empresa { order: -2; padding: .75rem .875rem; }
+        .od-empresa h2 { font-size: 1rem; }
+        .od-empresa__grade { grid-template-columns: minmax(0, 1fr); gap: .625rem; }
+        .od-empresa__canais { gap: .25rem; }
         .od-empresa #localizacao {
-            padding: 1rem 0 0; border-left: 0; border-top: 1px solid var(--ui-border-soft);
+            padding: .125rem 0 0; border-left: 0; border-top: 1px solid var(--ui-border-soft);
         }
 
         /* Quadro societário: 4 colunas não cabem em 390px e viravam rolagem lateral dentro do
