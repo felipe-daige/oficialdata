@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import { resolverCaptchaAl } from '../src/sefaz-al/captcha.mjs';
 function fixture(estados) { let rounds = 0;return { estadoToken: async () => ({ estado: 'pendente' }), armarCaixa: async () => {}, quadroDesafio: () => ({}),
+ ENUNCIADOS_TRATAVEIS: [{ re: /^Instrução pública$/ }],
  lerRodada: async () => ({ forma: 'canvas', imagem: 'RECORTE_SEM_DOCUMENTO' }), enunciadoDe: async () => 'Instrução pública', responderDesafio: async () => ({ estado: estados[rounds++] }) }; }
 test('AL duas rodadas classificadas na mesma aba registram custo e não criam terceira tarefa', async () => {
  let n = 0;const eventos = [];const r = await resolverCaptchaAl({}, { driver: fixture(['OUTRA_RODADA', 'TOKEN']), registrar: async (t, d) => eventos.push([t, d]),
@@ -22,6 +23,7 @@ test('AL falha ao persistir impede tarefa paga e token nativo pronto dispensa cl
 test('AL enunciado singular impõe um clique e recusa dois pontos antes de responder ao desafio', async () => {
  let clicou = false, maximo;
  const driver = { estadoToken: async () => ({ estado: 'pendente' }), armarCaixa: async () => {}, quadroDesafio: () => ({}),
+   ENUNCIADOS_TRATAVEIS: [{ re: /ícone que é diferente/i }],
    lerRodada: async () => ({ forma: 'canvas', imagem: 'aW1hZ2Vt' }), enunciadoDe: async () => 'Clique no ícone que é diferente',
    responderDesafio: async () => { clicou = true; } };
  const r = await resolverCaptchaAl({}, { driver, registrar: async () => {}, classificar: async p => { maximo = p.maximo_cliques;return { custo_usd: '0.006', resposta: [{ x: 3, y: 4 }, { x: 5, y: 6 }] }; } });
@@ -31,6 +33,7 @@ test('AL enunciado singular impõe um clique e recusa dois pontos antes de respo
 test('AL guarda PNG retornado como Uint8Array e não confunde aviso oculto com erro visível', async () => {
  const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);let captura;
  const driver = { estadoToken: async () => ({ estado: 'pendente' }), armarCaixa: async () => {}, quadroDesafio: () => ({}),
+  ENUNCIADOS_TRATAVEIS: [{ re: /laços fechados/i }],
   lerRodada: async () => ({ forma: 'canvas', imagem: 'aW1hZ2Vt' }), enunciadoDe: async () => 'Clique nos laços fechados', responderDesafio: async () => ({ estado: 'OUTRA_RODADA' }) };
  const r = await resolverCaptchaAl({ screenshot: async () => png }, { driver, limite: 1, registrar: async (t, d) => { if (t === 'RETORNO_NATIVO') captura = d; }, classificar: async () => ({ custo_usd: '0.006', resposta: [{ x: 1, y: 1 }] }) });
  assert.equal(captura.tela, Buffer.from(png).toString('base64'));assert.equal(captura.erro_visivel, false);assert.equal(r.estado, 'ORCAMENTO_ESGOTADO_SEM_REPETICAO');

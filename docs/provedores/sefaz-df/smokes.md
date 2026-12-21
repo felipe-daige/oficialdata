@@ -148,3 +148,13 @@ Não há como distinguir falha no formulário, na verificação nativa ou na gua
 Havia outras operações no mesmo contêiner e falta o vínculo entre o processo e a aba do DF.
 O original da releitura acima pertence ao pedido seguinte, `ba78e67f`. Diagnóstico sem
 Chrome, emissão, liberação de reserva ou gasto adicional.
+
+## 21/12/2026 · Publicação do registro de falhas
+
+No CJF, `oficialdata-sefaz-df` passou de `16d4fcf8-b59bb7095212` para
+`90e7e043-d7759f755325` (PR #677). Manifesto de 410 arquivos conferido e 11 testes
+locais aprovados. GET autenticado de `/estado` na porta 3020 devolveu HTTP 200 e a
+nova revisão. PID renovado, início confirmado no journal sem erro ou reinício automático.
+A unidade instalada preservou o `ExecStop` de 09/12, agora também no modelo versionado.
+Onze pastas de atos antes e depois.
+Sem abrir navegador, emitir ou alterar reservas.
