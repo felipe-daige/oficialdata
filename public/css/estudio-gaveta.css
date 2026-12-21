@@ -274,6 +274,19 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
   padding: 9px 0;
   color: var(--tinta, var(--ink));
 }
+.gaveta .objetivos {
+  border: 1px solid var(--pauta, var(--edge));
+  border-radius: 14px;
+}
+.gaveta .objetivos button.linhaFicha { padding: 12px; gap: 12px; }
+.gaveta .objetivos button.linhaFicha > svg:first-child {
+  width: 38px;
+  height: 38px;
+  padding: 8px;
+  color: var(--icone-bloco);
+  background: var(--icone-bloco-fundo);
+  border-radius: 10px;
+}
 .gaveta .paraQuem > h3 + .apoio { margin-top: -6px; }
 .gaveta #pickList:has(.linhaFicha) { border-radius: 14px; background: var(--fundo, var(--bg)); }
 .gaveta :is(.linhaFicha, .pessoaEscolhida, .jaTem) {

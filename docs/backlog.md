@@ -34,6 +34,8 @@ tags: [backlog]
 
 - [x] 21/12/2026 | [Estúdio](produtos/investigacao/README.md#piloto-administrativo) com ícones por função nos dois temas e ficha com contatos por campo, fontes, datas e pistas de compartilhamento.
 
+- [x] 21/12/2026 | [Ficha e quadro do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) abrem a gaveta com a pessoa selecionada e consultam lotes salvos. A ficha atualiza os contadores sem perder a rolagem.
+
 - [x] 21/12/2026 | [Gaveta de Consultas no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) com cotação, identificação do alvo, reconexão, retomada pela pílula e vereditos por fonte. O total exige quantidades explícitas de todas as fontes.
 
 - [x] 21/12/2026 | Leitura da [gaveta do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) com quantidades por fonte, catálogo por tipo de pessoa e contatos e processos do próprio lote.

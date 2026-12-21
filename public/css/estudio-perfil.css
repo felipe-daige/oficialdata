@@ -12,8 +12,6 @@
     --soft: #edf4ff;
     --green: #00765e;
     --mint: #ddf7ef;
-    --gold: #945009;
-    --sand: #fff3df;
     margin: 0;
     background: var(--bg);
     color: var(--t);
@@ -33,8 +31,6 @@ body.dark #pfV4 {
     --soft: #203958;
     --green: #69e2be;
     --mint: #133d39;
-    --gold: #ffd599;
-    --sand: #433422;
 }
 #pfV4 button,
 #pfV4 select,
@@ -1218,7 +1214,7 @@ body.dark #pfV4 {
     padding-inline: 6px;
     gap: 4px;
 }
-#pfV4 a.offerPrice:hover {
+#pfV4 .offerPrice:enabled:is(:hover, :focus-visible) {
     border-color: var(--a);
 }
 #pfV4 .offerPrice svg,

@@ -1,7 +1,7 @@
 "use strict";
-// O Início só organiza o que a conta pode consultar. A oferta, o preço,
+// As famílias só organizam o que a conta pode consultar. A oferta, o preço,
 // os requisitos e a cobertura de cada chave continuam no catálogo.
-window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta, icone, icon, esc, fmt, queryPeople, invalidar, novoCaso }) {
+window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta, icone, icon, esc, fmt, queryPeople, invalidar, novoCaso, objetivos, verResultado }) {
   const nacional = "busca_processual_nacional", quod = "cadastro_quod";
   const socios = "participacao_societaria", privada = "investigativa_cpf", imoveis = "pesquisa_previa_bens";
   const empresa = [socios, "Empresas em que É Sócia", "Receita Federal"];
@@ -24,10 +24,10 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     dividas: {
       titulo: "Dívidas e Protestos", rotulo: "Ver Dívidas", simbolo: "wallet", pergunta: "Onde procurar dívidas?",
       iniciais: ["protestos", "pgfn_devedores", "pge_sp_divida_ativa"],
-      opcoes: ({ uf }) => [
+      opcoes: ({ uf, manual }) => [
         ["protestos", "Protestos em Cartório", "CENPROT"],
         ["pgfn_devedores", "Dívida Ativa da União", "PGFN"],
-        ...(uf === "SP" ? [["pge_sp_divida_ativa", "Dívida Ativa de SP", "PGE de São Paulo"]] : []),
+        ...(manual || uf === "SP" ? [["pge_sp_divida_ativa", "Dívida Ativa de SP", "PGE de São Paulo"]] : []),
       ],
     },
     vinculos: {
@@ -51,11 +51,12 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     certidoes: {
       titulo: "Certidões", rotulo: "Emitir Certidões", simbolo: "certificate", pergunta: "Quais certidões emitir?",
       iniciais: ["cnd_federal", "cndt"],
-      opcoes: ({ catalogo, uf }) => {
-        const locais = uf ? catalogo.filter(f =>
+      opcoes: ({ catalogo, uf, manual }) => {
+        const locais = manual || uf ? catalogo.filter(f =>
+          (manual && (f.categoria === "judicial" || /^certidao_(tj|trf)|^cnd_municipal$/.test(f.chave))) ||
           (f.categoria === "judicial" && f.ufs?.includes(uf)) ||
-          (!f.ufs && f.chave.startsWith("certidao_tj" + uf.toLowerCase())) ||
-          (/^cnd_estadual(_propria)?$/.test(f.chave) && (!f.ufs || f.ufs.includes(uf)))) : [];
+          (uf && !f.ufs && f.chave.startsWith("certidao_tj" + uf.toLowerCase())) ||
+          (/^cnd_estadual(_propria)?$/.test(f.chave) && (manual || !f.ufs || f.ufs.includes(uf)))) : [];
         return [["cnd_federal", "Federal", "Receita Federal e PGFN"], ["cndt", "Trabalhista", "CNDT"],
           ...locais.map(f => [f.chave, f.nome, f.esfera])];
       },
@@ -174,12 +175,53 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     return [...new Set(locais.map(n => n.uf))];
   }
 
-  function anteriores(historico, itens) {
+  // Na ficha, uma fonte pedida explicitamente também pode ser de outra UF.
+  // Reutilize a lista da família sem o recorte do endereço mais recente.
+  function familiaDaFonte(fonte, tipo) {
+    if (!fonte) return;
+    if (fonte.chave === imoveis) return "bens";
+    if (fonte.chave === socios) return "vinculos";
+    const info = { tipo, catalogo: [fonte], manual: true };
+    return Object.keys(familias).find(k => familias[k].opcoes(info).some(([chave]) => chave === fonte.chave));
+  }
+
+  function consultarPessoa({ pessoaId, familia, fonte, fontes, uf, municipio, titulo, rotulos, resultado }) {
+    if (resultado) {
+      const url = new URL(resultado, location.origin);
+      const chave = fonte || url.searchParams.get("fonte") || "";
+      const grupo = /^(tj|trf|pdpj_processos_)/.test(chave) ? "processos" : familiaDaFonte({ chave });
+      const def = familias[grupo];
+      return verResultado({
+        pessoaId, url, familia: grupo, fixa: true, simbolo: def?.simbolo || "doc",
+        titulo: def?.titulo || titulo || "Resultado da Consulta", nacional: chave === nacional,
+      });
+    }
+    return escolher({
+      p: { id: pessoaId }, chave: familia, fixa: true, uf, municipio, titulo, rotulos, recorte: !!fontes,
+      pedidas: new Set(fontes || (fonte ? [fonte] : [])),
+    });
+  }
+
+  function mostrarObjetivos(p) {
+    const bloco = fragmento(`<div class="passo">
+      <div class="pessoaEscolhida">${pessoa(p, true)}</div>
+      <h3>O que você quer fazer?</h3>
+      <div class="objetivos">${objetivos.map(g => `<button type="button" class="linhaFicha" data-goal="${g.key}">
+        ${icon(g.icon)}<span class="pessoaDados"><b>${esc(g.nome)}</b><span class="apoio">${esc(g.hint)}</span></span>${icon("arrow")}
+      </button>`).join("")}</div></div>`);
+    bloco.querySelector(".objetivos").onclick = e => {
+      const botao = e.target.closest("[data-goal]");
+      if (botao) consultarPessoa({ pessoaId: p.id, familia: botao.dataset.goal });
+    };
+    gaveta.abrir({ titulo: "Nova Consulta", selo: icone("busca"), etapa: 0, corpo: bloco });
+  }
+
+  function anteriores(historico, itens, fixa) {
     const salvas = new Map();
     for (const h of historico || []) {
-      if (!h.detalhes_url || salvas.has(h.chave) || !itens.some(i => i.chave === h.chave)) continue;
+      if ((fixa && h.estado !== "Consultado") || !h.detalhes_url || salvas.has(h.chave) || !itens.some(i => i.chave === h.chave)) continue;
       const url = new URL(h.detalhes_url, location.origin);
-      if (!url.pathname.startsWith("/app/consulta/")) continue;
+      if (!/^\/app\/consulta\/lote\/\d+\/?$/.test(url.pathname)) continue;
       const data = h.consultado_em?.match(/\d{2}\/\d{2}\/\d{4}/)?.[0];
       salvas.set(h.chave, {
         url: url.pathname + url.search + url.hash, data,
@@ -189,18 +231,21 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     return salvas;
   }
 
-  async function escolher({ chave, p, q = "", destaque, descoberta, motivo }) {
-    const def = familias[chave];
+  async function escolher(entrada) {
+    let { chave, p, q = "", destaque, descoberta, motivo, fixa, pedidas } = entrada;
+    const inicial = familias[chave];
     const bloco = fragmento('<div class="passo" role="status">Conferindo a ficha e as consultas…</div>');
     const espera = bloco.firstElementChild;
-    const voltar = () => buscar(chave, q, destaque);
-    gaveta.abrir({ titulo: def.titulo, apoio: def.rotulo, etapa: 0, selo: icone(def.simbolo), corpo: bloco });
+    const voltar = fixa ? () => mostrarObjetivos(p) : () => buscar(chave, q, destaque);
+    gaveta.abrir({ titulo: inicial?.titulo || entrada.titulo || "Nova Consulta", apoio: inicial?.rotulo,
+      etapa: 0, selo: icone(inicial?.simbolo || "busca"), corpo: bloco });
     try {
       const ficha = p.id ? await api("/ficha/" + p.id) : null;
       if (!ativo(espera)) return;
       p = { ...p, ...ficha?.p };
+      if (!chave && !pedidas?.size) return mostrarObjetivos(p);
       const tipo = p.documento.length === 11 ? "PF" : "PJ";
-      const locais = p.id && ["processos", "dividas", "certidoes"].includes(chave);
+      const locais = p.id && !pedidas?.size && ["processos", "dividas", "certidoes"].includes(chave);
       const [catalogo, perfil, resolucao] = await Promise.all([
         api(p.id ? "/catalogo/" + p.id + "?familias=1" : "/consultas?modo=familias&tipo_pessoa=" + tipo),
         locais && api("/perfil/" + p.id, { somente_locais: true }),
@@ -212,8 +257,16 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
       if (!nome(p) && alvo.nome) p.nome = alvo.nome;
       const ufs = estados(perfil?.rede);
       if (descoberta?.uf) ufs.unshift(descoberta.uf);
+      const fonte = pedidas?.size === 1 && catalogo.find(f => pedidas.has(f.chave));
+      chave ||= familiaDaFonte(fonte, tipo) || "avulsa";
+      const def = familias[chave] || {
+        titulo: entrada.titulo || texto(tituloEstudio(fonte?.nome)) || "Consulta Avulsa",
+        rotulo: pedidas.size === 1 ? texto(fonte?.esfera) : "", simbolo: "doc",
+        pergunta: "O que consultar?", iniciais: [], opcoes: () => [],
+      };
       const info = {
-        tipo, chave, def, p, alvo, voltar, motivo, descoberta, catalogo, ufs: [...new Set(ufs)], uf: ufs[0],
+        ...entrada, tipo, chave, def, p, alvo, voltar, motivo, descoberta, catalogo, ufs: [...new Set(ufs)],
+        uf: entrada.uf || ufs[0], manual: chave === "processos" && !!pedidas?.size,
         destaque: typeof destaque === "function" ? destaque(tipo) : destaque,
         historico: ficha?.dados?.historico,
       };
@@ -224,46 +277,64 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
       const tentar = document.createElement("button");
       tentar.className = "grande";
       tentar.textContent = "Tentar Novamente";
-      tentar.onclick = () => escolher({ chave, p, q, destaque, descoberta, motivo });
+      tentar.onclick = () => escolher(entrada);
       gaveta.pe(tentar);
     }
   }
 
   function opcoes(info) {
-    const { def, catalogo, tipo, destaque, historico, uf } = info;
+    const { def, catalogo, tipo, destaque, historico, uf, pedidas, rotulos } = info;
     const porChave = new Map(catalogo.map(f => [f.chave, f]));
     const itens = [];
-    for (const [chave, titulo, subtitulo] of def.opcoes(info)) {
+    const opcoes = new Map(def.opcoes(info).map(([chave, ...dados]) => [chave, dados]));
+    // Cada atalho conserva a seleção explícita, inclusive no histórico e depois da sexta opção.
+    const chaves = new Set([...(pedidas || []), ...opcoes.keys()]);
+    for (const chave of chaves) {
+      const pedida = pedidas?.has(chave);
+      if (info.recorte && !pedida) continue;
       const f = porChave.get(chave);
-      if (!f || (f.tipos?.length && !f.tipos.includes(tipo))) continue;
-      if (uf && f.ufs?.length && !info.manual && !f.ufs.includes(uf)) continue;
+      const disponivel = f && (!f.tipos?.length || f.tipos.includes(tipo));
+      if (!disponivel && !pedida) continue;
+      if (uf && f?.ufs?.length && !info.manual && !f.ufs.includes(uf)) continue;
+      const [titulo, subtitulo] = rotulos?.[chave] || opcoes.get(chave) || [];
+      const pendente = info.fixa && historico?.find(h => h.chave === chave)?.estado === "Consulta em andamento";
+      const requisitos = new Set(f?.requisitos);
+      if (info.fixa && ["cnd_municipal", "cnd_estadual"].includes(chave)) {
+        requisitos.add("uf");
+        if (chave === "cnd_municipal") requisitos.add("municipio");
+      }
       itens.push({
-        ...f, nome: texto(titulo), descricao: texto(subtitulo),
+        ...f, chave, nome: texto(titulo || f?.nome || "Fonte indisponível"), descricao: texto(subtitulo || f?.esfera),
+        requisitos: [...requisitos], pendente, disponivel: !!disponivel && !pendente && f.estado !== "manutencao",
         recomendada: chave === def.recomendada,
-        marca: chave === privada ? null : f.marca,
+        marca: chave === privada ? null : f?.marca,
         icone: chave === imoveis ? "home" : chave === privada ? "users" : def.simbolo,
       });
     }
-    const salvas = anteriores(historico, itens);
+    const salvas = anteriores(historico, itens, info.fixa);
     let jaTem = "";
     itens.forEach((f, i) => {
       const h = salvas.get(f.chave);
-      f.marcada = !h && !info.manual && i < 6 && f.estado !== "manutencao" &&
-        (destaque ? f.chave === destaque : def.iniciais.includes(f.chave));
+      f.marcada = f.disponivel && (pedidas?.size ? pedidas.has(f.chave) :
+        !h && !info.manual && i < 6 && (destaque ? f.chave === destaque : def.iniciais.includes(f.chave)));
       if (!h) return;
       const data = h.data ? "Consultado em " + h.data + ". " : "";
-      f.descricao = (h.data ? "Consultado em " + h.data.slice(0, 5) + ". " : "") + "Marque para atualizar.";
+      if (!info.fixa) f.descricao = (h.data ? "Consultado em " + h.data.slice(0, 5) + ". " : "") + "Marque para atualizar.";
       jaTem += `<div class="jaTem">${icon("check")}<div class="pessoaDados">
         <b>Já Tem ${esc(f.nome)}</b><span class="apoio">${esc(data + h.resultado)}</span></div>
-        <a class="acaoFicha" href="${esc(h.url)}" target="_blank" rel="noopener">Ver Grátis</a></div>`;
+        ${info.fixa ? `<button type="button" class="acaoFicha" data-resultado="${esc(f.chave)}">Ver Resultado</button>` :
+          `<a class="acaoFicha" href="${esc(h.url)}" target="_blank" rel="noopener">Ver Grátis</a>`}</div>`;
     });
-    return { itens, jaTem };
+    return { itens, jaTem, salvas };
   }
 
   function montar(info, origem) {
     const { p, def, alvo, chave, ufs, uf, manual, tipo, descoberta } = info;
-    const { itens, jaTem } = opcoes(info);
-    const contexto = contextoPedido(itens, [{ ...alvo, nome: nome(p), uf: uf || alvo.uf }]);
+    const { itens, jaTem, salvas } = opcoes(info);
+    const limite = Math.max(6, info.pedidas?.size || 0);
+    const dados_pf = { ...alvo.dados_pf };
+    if (info.municipio) dados_pf.municipio = info.municipio;
+    const contexto = contextoPedido(itens, [{ ...alvo, nome: nome(p), uf: uf || alvo.uf, dados_pf }]);
     const processos = chave === "processos";
     const mostrarEstados = processos && !manual && uf;
     const semEstado = processos && !uf && !manual;
@@ -272,7 +343,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     const troca = mostrarEstados && ufs.length > 1 ? `<select id="trocarEstado" aria-label="Trocar Estado">
       ${ufs.map(u => `<option ${u === uf ? "selected" : ""}>${esc(u)}</option>`).join("")}</select>` : "";
     const cabecalho = processos && !semEstado ? `<div class="tribunaisEstado">
-      <div><h3>${manual ? "Tribunais Avulsos" : "Tribunais de " + esc(uf)}</h3>
+      <div><h3>${manual ? esc(info.titulo || "Tribunais Avulsos") : "Tribunais de " + esc(uf)}</h3>
       ${manual ? "" : `<span class="apoio">${uf === ufs[0] ? "Pelo endereço mais recente da ficha" : "Por outro endereço da ficha"}</span>`}</div>${troca}</div>` : "";
     const pedirNome = !alvo.id && !nome(p);
     if (pedirNome) {
@@ -286,19 +357,24 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
           <span class="apoio">Escolha o motivo abaixo para consultar.</span>` : ""}
         <button type="button" class="acaoFicha" id="manual">Escolher os Tribunais Um por Um</button></div>` : ""}
       ${vazio || (mostrarEstados && avulsos < 0) ? `<p class="apoio">Nenhuma opção disponível para este documento${mostrarEstados ? " no estado selecionado" : ""}.</p>` : ""}
-      ${itens.length > 6 ? `<button type="button" id="maisFontes" class="acaoFicha">Ver Mais ${itens.length - 6}</button>` : ""}
+      ${itens.length > limite ? `<button type="button" id="maisFontes" class="acaoFicha">Ver Mais ${itens.length - limite}</button>` : ""}
       ${pedirNome ? `<label>${tipo === "PF" ? "Nome Completo" : "Razão Social"}
         <input id="nomeCadastro" required minlength="2" maxlength="120" autocomplete="off">
         <span class="apoio">Necessário para o cadastro ao consultar.</span></label>` : ""}
       <div data-campos="0"></div>`;
     Object.assign(contexto, {
       titulo: def.titulo, simbolo: def.simbolo, familia: chave, apoio: def.rotulo, motivoInicial: info.motivo,
+      fixa: info.fixa, voltar: info.fixa ? info.voltar : null,
       pergunta: def.pergunta, extra, oferta, nota: "Você só paga pelas consultas que marcar.",
       alvosHtml: `<div class="pessoaEscolhida">${pessoa(p, true)}
-        <button type="button" id="trocarPessoa" class="acaoFicha">Trocar</button></div>${jaTem}`,
+        ${info.fixa ? "" : '<button type="button" id="trocarPessoa" class="acaoFicha">Trocar</button>'}</div>${jaTem}`,
       configurar(form, botoes, motivo) {
         const obter = id => form.querySelector("#" + id);
-        obter("trocarPessoa").onclick = info.voltar;
+        if (!info.fixa) obter("trocarPessoa").onclick = info.voltar;
+        for (const botao of form.querySelectorAll("[data-resultado]")) {
+          const fonte = botao.dataset.resultado;
+          botao.onclick = () => consultarPessoa({ pessoaId: p.id, fonte, resultado: salvas.get(fonte).url });
+        }
         if (cabecalho) {
           const ref = botoes[avulsos] || obter("pergunta");
           ref.before(fragmento(cabecalho));
@@ -310,11 +386,11 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
         if (obter("trocarEstado")) obter("trocarEstado").onchange = e => mudar({ uf: e.target.value });
         if (obter("manual")) obter("manual").onclick = () => mudar({ manual: true });
         if (obter("maisFontes")) {
-          botoes.slice(6).forEach(b => b.hidden = true);
+          botoes.slice(limite).forEach(b => b.hidden = true);
           obter("maisFontes").onclick = e => {
-            botoes.slice(6).forEach(b => b.hidden = false);
+            botoes.slice(limite).forEach(b => b.hidden = false);
             e.currentTarget.remove();
-            botoes[6].focus();
+            botoes[limite].focus();
           };
         }
       },
@@ -339,6 +415,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
           Object.assign(alvo, salvo);
         }
         acompanhamento.pessoaId = p.id;
+        if (info.fixa) acompanhamento.fixa = true;
         acompanhamento.apoio = "Para " + (nome(p) || documento(p));
       },
     });
@@ -347,10 +424,10 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
 
   function reabrir(lote, descoberta) {
     invalidar();
-    return escolher({ chave: lote.familia, p: { id: lote.pessoaId }, descoberta, motivo: descoberta && lote.motivo });
+    return escolher({ chave: lote.familia, p: { id: lote.pessoaId }, fixa: lote.fixa, descoberta, motivo: descoberta && lote.motivo });
   }
   return {
-    buscar,
+    buscar, consultarPessoa,
     destaque(i, termo) { buscar(destaques[i][0], termo, destaques[i][1]); },
     reabrir,
   };

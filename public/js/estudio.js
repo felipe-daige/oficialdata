@@ -117,7 +117,7 @@
     function identityBadges(pj, status, obito, interactive = false) {
         const tag = (key, label, tone) => interactive
             ? `<button class="pfPill pfCheck" type="button" data-check="${key}" aria-haspopup="dialog" data-tone="${tone}">${esc(tituloEstudio(label))}</button>`
-            : badge(label, tone);
+            : badge(tituloEstudio(label), tone);
         return (
             tag("cadastro",
                 status
@@ -157,7 +157,7 @@
     let boardClick;
     document.addEventListener("pointerdown", (e) => {
         boardClick = $(".board > #drawer:not([hidden])") &&
-            !e.target.closest("#drawer, dialog, [data-id]") ? e : null;
+            !e.target.closest("#drawer, dialog, .pilulas, [data-id]") ? e : null;
     }, true);
     document.addEventListener("click", (e) => {
         if (boardClick && !e.target.closest("#drawer, dialog") &&
@@ -564,6 +564,13 @@
             b.setAttribute("aria-pressed", String(b === button));
         return button.dataset.mode;
     }
+    function abrirResultado(event, pessoaId) {
+        const link = event.target.closest("a[href]");
+        if (!link || !/^\/app\/consulta\/lote\/\d+\/?$/.test(link.pathname)) return;
+        event.preventDefault();
+        link.closest("dialog")?.close();
+        workspace.consultarPessoa({ pessoaId, resultado: link.href, fonte: link.dataset.fonte || link.dataset.source });
+    }
     function catalogSheet(sheet, cat, query, f, links, goal) {
         const storageKey =
             "od-estudio-favoritas-" + document.body.dataset.account;
@@ -626,8 +633,7 @@
                     ),
                 );
                 return (
-                    (!goal || (goal.accepts ? goal.accepts(c)
-                        : goal.sources?.includes(c.chave) || goal.match.test(text))) &&
+                    (!goal || goal.sources?.includes(c.chave) || goal.match.test(text)) &&
                     terms.every((t) => text.includes(t))
                 );
             });
@@ -656,9 +662,9 @@
                               ? resultBadge(h)
                               : "";
                         return `<div class="sourceRow">
-                <a class="sourceOpen" href="${escapeHtml(mode === "past" && h?.detalhes_url ? h.detalhes_url : c.url)}">
+                <button type="button" class="sourceOpen" data-fonte="${esc(c.chave)}" aria-haspopup="dialog">
                 ${mark(c.marca, /judic|process|justi/i.test(c.grupo) ? "processo" : "doc")}
-                <span class="grow"><span class="sourceName" title="${esc(tituloEstudio(c.nome))}">${esc(tituloEstudio(c.nome))}</span><small>${esc(c.marca?.nome || tituloEstudio(c.grupo))}${mode === "past" && h?.consultado_em ? " · " + esc(h.consultado_em) : ""}</small>${mode !== "past" && c.preco_label ? `<small class="offerAmount">${offerAmount(c)}</small>` : ""}${tag}</span>${mode === "past" ? icon("arrow") : ""}</a>
+                <span class="grow"><span class="sourceName" title="${esc(tituloEstudio(c.nome))}">${esc(tituloEstudio(c.nome))}</span><small>${esc(c.marca?.nome || tituloEstudio(c.grupo))}${mode === "past" && h?.consultado_em ? " · " + esc(h.consultado_em) : ""}</small>${mode !== "past" && c.preco_label ? `<small class="offerAmount">${offerAmount(c)}</small>` : ""}${tag}</span>${mode === "past" ? icon("arrow") : ""}</button>
                 <button class="star" data-star="${esc(c.chave)}" aria-pressed="${saved}" aria-label="Favoritar ${esc(tituloEstudio(c.nome))}" title="${saved ? "Remover dos favoritos" : "Favoritar neste navegador"}">${icon("star")}</button></div>`;
                     })
                     .join("") ||
@@ -666,6 +672,13 @@
             sheet.scrollTop = 0;
         }
         list.onclick = (e) => {
+            const source = e.target.closest(".sourceOpen");
+            if (source) {
+                const fonte = source.dataset.fonte;
+                const resultado = mode === "past" ? past.get(fonte)?.detalhes_url : null;
+                sheet.closest("dialog")?.close();
+                return workspace.consultarPessoa({ pessoaId: f.p.id, fonte, resultado });
+            }
             const b = e.target.closest("[data-star]");
             if (!b) return;
             const key = b.dataset.star;
@@ -748,11 +761,17 @@
         return styles.get(href);
     }
     const helpers = {
+        consultarPessoa: workspace.consultarPessoa, abrirResultado,
         $, all, setHeader, api, toast, esc, escapeHtml, displayText, fmt, icon, start, src, normalizeText,
         kind, label, nodeDocument, nodeDocumentLine, nodeAvatar, nodeIcon, contactActions, copyContact, contactText, seenDate, catalogSheet,
         mark, dateKey, familyEdge, identityFields, identityValue, identityBadges, badge, resultBadge, entries, shortDate, shortSource,
     };
     let board, profile;
+    window.EstudioGaveta.el.addEventListener("estudio:resultado-fechado", ({ detail }) => {
+        if (location.hash !== "#perfil/" + detail.pessoaId) return;
+        invalidate();
+        profile?.refresh();
+    });
     async function features(name) {
         const [module] = await Promise.all([window.carregarModuloEstudio(assets[name]), stylesheet(assets[name + "Css"])]);
         if (name === "perfil")

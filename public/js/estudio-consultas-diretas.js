@@ -31,8 +31,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
   const ufs = "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split(" ");
   const source = (data, k) => data.itens.find((x) => x.chave === keys[k]);
   const motivos = ["Cobrança de Dívida", "Localizar Parte de Processo", "Análise de Risco", "Outro"];
-  function abrir({ titulo, simbolo, apoio }, corpo, pe, etapa = 0) {
-    gaveta.abrir({ titulo, apoio, selo: icone(simbolo), etapa, corpo: node(corpo), pe: pe && node(pe) });
+  function abrir({ titulo, simbolo, apoio, voltar }, corpo, pe, etapa = 0) {
+    gaveta.abrir({ titulo, apoio, voltar, selo: icone(simbolo), etapa, corpo: node(corpo), pe: pe && node(pe) });
     return el.querySelector(".corpo").firstElementChild;
   }
   const vigente = (ancora) => el.open && ancora.isConnected && !el.classList.contains("sai");
@@ -128,6 +128,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     return "";
   }
   function precoOpcao(f, coberta = f.cota && !f.cota.cheia) {
+    if (f.pendente) return "Em andamento";
     if (!f.disponivel) return f.estado === "manutencao" ? "Em manutenção" : "Indisponível";
     if (coberta) return f.cota?.cartorio ? "Emolumentos" : "Na cota";
     return f.valor == null ? "A cotar" : (f.minimo ? "≥ " : "") + money(f.valor);
@@ -279,7 +280,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     function aviso(mensagem = "") {
       erro.textContent = texto(mensagem);
       erro.hidden = !mensagem;
-      if (mensagem && catalogo) {
+      if (mensagem && catalogo && !contexto.fixa) {
         const link = document.createElement("a");
         link.textContent = "Completar em Consultas";
         link.href = contexto.completar(marcadas());
@@ -341,7 +342,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         const def = CamposConsulta.definicaoDe(k);
         return !def || (def.controle === "lista" && k !== "imovel_prefeitura");
       }))) {
-        aviso("Preencha os outros dados no formulário completo.");
+        aviso(contexto.fixa ? "Esta fonte exige dados adicionais que ainda não estão disponíveis aqui." :
+          "Preencha os outros dados no formulário completo.");
         return false;
       }
       if (sp) {
