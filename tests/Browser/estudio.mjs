@@ -621,21 +621,21 @@ try {
             await p.goBack();
             await p.click('.caseActions [href="#resumo/42"]');
             await p.waitForSelector(".caseTitle");
-            assert.equal(await p.locator(".node.root").count(), 0);
+            assert.equal(await p.locator(".qPerson.root").count(), 0);
             assert.equal(await p.innerText("#studioHeading .studioTitle"), "Resumo");
             assert.equal(await p.getAttribute("#studioActions a", "href"), "#caso/42");
             await p.click('#studioHeading [href="#casos"]');
             await p.click('.caseActions [href="#caso/42"]');
-            await p.waitForSelector(".node.root");
-            assert.match(await p.innerText(".node.root"), /ABC1D23/);
-            assert.equal(await p.locator(".node.root .odAvatar").count(), 0);
+            await p.waitForSelector(".qPerson.root");
+            assert.match(await p.innerText(".qPerson.root"), /ABC1D23/);
+            assert.equal(await p.locator(".qPerson.root .odAvatar").count(), 0);
             assert.equal(await p.getAttribute("#studioHeading #summaryCase", "href"), "#resumo/42");
-            assert.ok(await p.locator(".tools.top [data-filter]").evaluateAll(items =>
-                items.every(item => item.scrollWidth <= item.clientWidth)));
+            assert.ok(await p.locator(".qFilters [data-filter]").evaluateAll(items =>
+                items.length >= 2 && items.every(item => item.scrollWidth <= item.clientWidth)));
             await capture("quadro-" + theme);
-            if (width <= 820) await p.click(".node.root");
+            await p.click(".qPerson.root");
             await p.waitForSelector('#sheet a[href="/app/investigacao/42"]');
-            if (width <= 820) await p.click("#drawer #close");
+            await fecharGaveta();
             await navigateRail("casos", "#menu");
             await p.click('.caseActions [href="#caso/1"]');
             await p.waitForSelector(".root");
@@ -836,17 +836,11 @@ try {
             await fecharGaveta();
             // As URLs de objetivo do quadro continuam acessíveis diretamente.
             await p.evaluate(key => { location.hash = "#caso/1/" + key; }, key);
-            await p.waitForSelector(
-                `#sheet details[open][data-kind="${kind}"] [data-objective="${key}"]`,
-            );
-            assert.equal(await p.locator("#sheet details[open]").count(), 1);
+            await p.waitForSelector(`.board .gaveta[open] [data-objective="${key}"]`);
+            assert.equal(await p.locator(".board [data-objective]").count(), 1);
+            assert.equal(await p.locator("#sheet [data-goal-kind]").getAttribute("data-goal-kind"), kind);
             if (key === "localizar") {
-                assert.match(
-                    await p.innerText(
-                        "#sheet details[open] .subheading:first-of-type >> nth=0",
-                    ),
-                    /Endereços/,
-                );
+                assert.match(await p.innerText("#sheet .qRow:first-child"), /Endereços/);
                 await p.click('[data-objective="localizar"]');
                 await p.waitForSelector("#goalFilter");
                 assert.equal(
@@ -883,12 +877,10 @@ try {
         await navigateRail("casos");
         await p.fill("#caseSearch", "529.982");
         await p.click(".canvasGo");
-        assert.equal(await p.locator(".node.root .nodeDoc").textContent(), "529.982.247-25");
-        assert.equal(await p.locator(".node", { hasText: "Atlas Comércio" }).locator(".nodeDoc").textContent(), "04.252.011/0001-10");
-        await avatar(".node.root", "PF");
-        await avatar('.node[data-id="info_28"]', "PF");
-        await avatar('.node[data-id="info_29"]', "PJ");
-        assert.equal(await p.locator(".node .odAvatar").count(), 3);
+        assert.equal(await p.locator(".qPerson.root .nodeDoc").textContent(), "CPF 529.982.247-25");
+        assert.equal(await p.locator(".qPerson.root .qInitials").textContent(), "MT");
+        assert.equal(await p.locator('[data-person="info_28"] .qInitials').textContent(), "HT");
+        assert.match(await p.innerText('[data-topic="empresas"]'), /Atlas Comércio[\s\S]*Presidente/);
         if (width <= 820) {
             await p.waitForSelector(".root");
             const client = await p.context().newCDPSession(p);
@@ -904,66 +896,48 @@ try {
             await touch("touchMove", [45, 230]);
             await touch("touchEnd", []);
             assert.ok((await scale()) > zoom, "Zoom por pinça");
-            await p.click("#browseNodes");
-            await avatar('[data-pick="info_29"]', "PJ");
-            await p.fill("#nodePicker input", "flores 12");
-            assert.equal(await p.locator("[data-pick]").count(), 1);
-            await p.click("[data-pick]");
-            await p.waitForSelector("#sheet [data-mark]");
-            assert.equal(await p.locator("#drawer .head .odAvatar").count(), 0);
-            await p.click("#close");
         }
-        if (width <= 820) await p.click(".root");
-        await p.waitForSelector(".subset");
-        await avatar("#drawer .head", "PF");
-        assert.equal(await p.locator(".record:visible").count(), 4);
-        assert.deepEqual(
-            await p
-                .locator(".subset .records")
-                .evaluateAll((els) =>
-                    els.slice(0, 3).map((x) => x.children.length),
-                ),
-            [7, 3, 17],
-        );
-        assert.match(await p.locator(".record").first().innerText(), /Quod/);
-        await p.locator(".more").first().click();
-        assert.equal(await p.locator(".record:visible").count(), 9);
-        for (const q of [
-            "flores 12",
-            "11900000001",
-            "mae",
-            "presidente",
-            "ABC1D23",
-            "contrato",
-            "nascimento",
-            "renda presumida",
-            "consulta negativa",
-        ]) {
-            await p.fill("#find", q);
-            assert.equal(
-                await p.locator(".records>.item:visible").count(),
-                1,
-                q,
-            );
+        await p.click("#browseNodes");
+        await avatar('[data-pick="pf_demo"]', "PF");
+        await avatar('[data-pick="info_28"]', "PF");
+        await avatar('[data-pick="info_29"]', "PJ");
+        assert.equal(await p.locator("#nodeResults .odAvatar").count(), 3);
+        assert.equal(await p.locator('[data-pick="info_29"] .nodeDoc').textContent(), "04.252.011/0001-10");
+        for (const q of ["11900000001", "mae", "presidente", "ABC1D23", "contrato", "nascimento", "renda presumida", "consulta negativa"]) {
+            await p.fill("#nodePicker input", q);
+            await p.waitForFunction(() => document.querySelectorAll("#nodeResults > button,#nodeResults > .outcome").length === 1);
+            assert.equal(await p.locator("#nodeResults > button:visible,#nodeResults > .outcome:visible").count(), 1, q);
         }
         assert.equal(await p.locator('[href="/pdf"]:visible').count(), 1);
-        await p.fill("#find", "");
-        await p.click("[data-kind=rede] summary");
-        assert.equal(await p.locator("details[open]").count(), 1);
-        assert.deepEqual(await p.locator(".role:visible").allTextContents(), [
-            "Mãe",
-            "Presidente",
-        ]);
-        assert.equal(
-            await p.evaluate(
-                () => document.documentElement.scrollWidth <= innerWidth,
-            ),
-            true,
-        );
-
-        const tab = async (name) => {
-            await p.click(`[data-tab="${name}"]`);
-            await p.waitForSelector("#sheet > *");
+        await p.fill("#nodePicker input", "flores 12");
+        assert.equal(await p.locator("[data-pick]").count(), 1);
+        await p.click("[data-pick]");
+        const found = p.locator('#sheet .qRecord.qFound');
+        assert.match(await found.innerText(), /Rua das Flores, 12/);
+        await found.locator("[data-register]").click();
+        assert.equal(await found.locator("[data-mark]:visible").count(), 2);
+        await fecharGaveta();
+        // Um resumo por assunto. O detalhe mostra toda a lista do novo ao antigo.
+        for (const [key, size] of [["telefones", 7], ["emails", 3], ["enderecos", 17]]) {
+            const card = p.locator(`[data-topic="${key}"]`);
+            assert.equal(await card.locator(".qPreview strong").count(), 1);
+            assert.equal(await card.locator(".qCount").textContent(), String(size));
+            await card.locator(".qMore").click();
+            assert.equal(await p.locator("#sheet .qRecord").count(), size);
+            assert.match(await p.locator("#sheet .qRecord").first().innerText(), /Quod[\s\S]*19\/12\/2026/);
+            await fecharGaveta();
+        }
+        await p.locator('[data-topic="familia"] .qOpen').click();
+        assert.match(await p.innerText(".qRecord .qLabel"), /Possível Parentesco/);
+        assert.doesNotMatch(await p.innerText(".qRecord"), /Mãe/);
+        await fecharGaveta();
+        assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        const boardPanel = async selector => {
+            await p.click(".root");
+            await p.click("#sheet " + selector);
+            const ready = { "[data-catalog]": ".sourceRow", "#hits": ".qShared", "[data-sources]": "#originFind" };
+            await p.waitForSelector(ready[selector]);
+            assert.equal(await p.locator(".board [data-tab], .board [role=tab]").count(), 0);
         };
         async function check(name) {
             await p.mouse.move(0, 0);
@@ -987,11 +961,11 @@ try {
                     ),
                 );
             if (process.env.ESTUDIO_CAPTURAS)
-                await p.locator("#drawer").screenshot({
+                await p.locator(".board .gaveta").screenshot({
                     path: `${process.env.ESTUDIO_CAPTURAS}/aba-${width}-${name}.png`,
                 });
         }
-        await tab("Consultas");
+        await boardPanel("[data-catalog]");
         await check("consultas");
         const quota = p.locator('#list [data-fonte=cadastro_quod] .od-cota');
         assert.equal(await quota.textContent(), "27/150 no mês");
@@ -1014,38 +988,32 @@ try {
         await p.click("#reset");
         await p.selectOption("#state", "board");
         assert.equal(await p.locator(".sourceOpen").getAttribute("data-fonte"), "cadastro_quod");
-        await tab("Análise");
-        await check("analise");
-        await avatar(".lead .trail[data-go]", "PF");
-        assert.equal(await p.locator(".lead [href='#caso/42']").count(), 1);
+        await fecharGaveta();
+        await boardPanel("#hits");
+        await check("pista");
+        assert.equal(await p.locator('.qRow[data-person="info_28"] .qInitials').textContent(), "HT");
+        assert.equal(await p.locator(".qRows [href='#caso/42']").count(), 1);
+        await p.click("#notes");
         await p.click(".changes summary");
         await p.waitForSelector(".change");
         await p.click(".newLink summary");
         await p.waitForSelector("#rel input");
-        await tab("Origens");
-        await check("origens");
+        await fecharGaveta();
+        await boardPanel("[data-sources]");
+        await check("fontes");
         await p.fill("#originFind", "horizonte");
         assert.equal(await p.locator(".trail:visible").count(), 1);
         await p.fill("#originFind", "");
         await p.click("[data-mode=records]");
         assert.equal(await p.locator("[href='/pdf']:visible").count(), 1);
-        await p.click("#close");
+        await fecharGaveta();
         await p.click("#theme");
-        await p.click(".root");
-        for (const [key, name] of [
-            ["Consultas", "consultas"],
-            ["Análise", "analise"],
-            ["Origens", "origens"],
-        ]) {
-            await tab(key);
+        for (const [selector, name] of [["[data-catalog]", "consultas"], ["#hits", "pista"], ["[data-sources]", "fontes"]]) {
+            await boardPanel(selector);
             await check(name + "-dark");
-            if (key === "Consultas")
-                assert.equal(
-                    await p.locator(".star[aria-pressed=true]").count(),
-                    1,
-                );
+            if (selector === "[data-catalog]") assert.equal(await p.locator(".star[aria-pressed=true]").count(), 1);
+            await fecharGaveta();
         }
-        await p.click("#close");
         if (width === 390) {
             // Simula a saída da página para que o próximo clique faça nova leitura da ficha.
             await p.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
@@ -1055,9 +1023,9 @@ try {
             } }), { times: 1 });
             await p.click(".root");
             await p.locator("#sheet").getByText("Documento divergente. Reabra o caso.").waitFor();
-            await avatar("#drawer .head", "PF");
-            assert.doesNotMatch(await p.innerText("#drawer .head"), /Outra Empresa/);
-            await p.click("#close");
+            assert.equal(await p.locator(".board .gaveta .selo").textContent(), "MT");
+            assert.doesNotMatch(await p.innerText(".board .gaveta .gt"), /Outra Empresa/);
+            await fecharGaveta();
         }
         await p.route("**/estudio/caso/1", (r) =>
             r.fulfill({
@@ -1074,14 +1042,15 @@ try {
         );
         await p.reload();
         await p.waitForSelector(".root");
-        if (width <= 820) await p.click(".root");
-        await tab("Análise");
-        await p.selectOption("#leadKind", "home");
-        await avatar("#drawer .head", "PF");
+        await p.click(".root");
+        assert.equal(await p.locator(".board .gaveta .selo").textContent(), "MT");
         assert.match(await p.innerText("#sub"), /^CPF 529\.982\.247-25/);
-        assert.equal(await p.locator(".lead:visible").count(), 1);
+        await p.click("#hits");
+        await p.selectOption("#leadKind", "home");
+        assert.equal(await p.locator(".qRow[data-contact]:visible").count(), 1);
         await p.fill("#leadFind", "ausente");
         await p.waitForSelector("#leadEmpty");
+        await p.click('.board [data-a="back"]');
         await p.click(".profileLink");
         await p.waitForSelector(".profile");
         const shot = async (theme) => {

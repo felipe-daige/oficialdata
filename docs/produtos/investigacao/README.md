@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 21/12/2026 | No quadro, a gaveta reserva espaço ao lado dos cartões. A pessoa abre os assuntos, o catálogo e os comprovantes. Cada item mostra suas fontes e ações. O Caderno mantém notas, histórico e vínculos manuais. Confirmar ou descartar uma pista grava `layout.marcas` pela chave do contato compartilhado. As marcas de item continuam separadas pela chave da evidência.
+
 - [x] 21/12/2026 | O quadro de `#caso/{id}` agrupa as evidências da pessoa aberta por assunto. Contatos repetidos contam uma vez, com a data mais recente primeiro. A posição de cada cartão é salva por pessoa e assunto em `layout.posicoes`.
 
 - [x] 21/12/2026 | No quadro, **Consultas** usa a ficha do nó selecionado. O painel separa CPF e idade, usa a mesma capitalização dos selos da ficha e destaca os contatos em comum em âmbar.
@@ -317,6 +319,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 21/12/2026 | Gaveta do quadro verificada com duas pessoas, troca de assunto durante a leitura da ficha, marcas persistentes e retorno ao resumo. A busca do quadro inclui CPF, CNPJ, contatos, fontes e resultados.
 
 - 21/12/2026 | `tests/Browser/estudio-quadro.mjs` verifica 17 endereços em um cartão, fontes repetidas, parentesco, matrícula e posição após recarregar.
 

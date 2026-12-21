@@ -70,6 +70,7 @@ try {
             }
             return route.fulfill({ json: { ...summary, ...linked, historico: [] } });
         }
+        if (path === "/catalogo/1") return route.fulfill({ json: [] });
         if (path === "/ficha/1") {
             await stalled.promise;
             return route.fulfill({ json: { p, origens: [], dados: { historico: [] } } });
@@ -106,18 +107,23 @@ try {
     await page.getByText("Nenhum vínculo identificado", { exact: false }).waitFor();
     await page.click("#studioActions a");
     await page.click("[data-retry]");
-    await page.locator(".node.root").waitFor();
+    await page.locator(".qPerson.root").waitFor();
     assert.equal(boardLoads, 2);
-    await page.click('[data-tab="Análise"]');
-    await page.click('[data-tab="Ficha"]');
+    await page.click(".qPerson.root");
+    // A ficha ainda está bloqueada. Um cartão do grafo deve abrir sem ela.
+    await page.click('[data-topic="imoveis"] .qOpen');
+    await page.locator('[data-item="a"]').waitFor();
+    await page.click(".qPerson.root");
+    await page.locator("#sheet [role=status]").waitFor();
     assert.equal(calls.filter(path => path === "/ficha/1").length, 1);
     stalled.resolve();
     await page.waitForFunction(() => !document.querySelector("#sheet").textContent.includes("Carregando"));
     await page.evaluate(() => {
-        const paths = [...document.querySelectorAll("#world path")];
+        const paths = [...document.querySelectorAll("#world > svg > path")];
+        if (paths.length !== 2) throw Error("O imóvel deve ligar a pessoa à empresa.");
         window.previous = paths.map(el => ({ el, d: el.getAttribute("d") }));
     });
-    const rect = await page.locator(".node.root").boundingBox();
+    const rect = await page.locator(".qPerson.root").boundingBox();
     await page.mouse.move(rect.x + 30, rect.y + 32);
     await page.mouse.down();
     await page.mouse.move(rect.x + 100, rect.y + 64, { steps: 5 });

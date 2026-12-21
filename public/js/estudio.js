@@ -153,18 +153,6 @@
         })[v] || String(v || "Acervo").replaceAll("_", " ");
     let ticket = 0, timer;
     const profileTrail = [];
-    const tabs = ["Ficha", "Consultas", "Análise", "Origens", "Notas"];
-    let boardClick;
-    document.addEventListener("pointerdown", (e) => {
-        boardClick = $(".board > #drawer:not([hidden])") &&
-            !e.target.closest("#drawer, dialog, .pilulas, [data-id]") ? e : null;
-    }, true);
-    document.addEventListener("click", (e) => {
-        if (boardClick && !e.target.closest("#drawer, dialog") &&
-            Math.hypot(e.clientX - boardClick.clientX, e.clientY - boardClick.clientY) < 6)
-            $(".board > #drawer #close")?.click();
-        boardClick = null;
-    }, true);
     const { railOpen, wide, setHeader } = window.navegacaoEstudio((dark) => {
         for (const tag of all(".badge[data-tone]"))
             tag.style.cssText = badgeStyle(tag.dataset.tone);
@@ -568,7 +556,7 @@
         const link = event.target.closest("a[href]");
         if (!link || !/^\/app\/consulta\/lote\/\d+\/?$/.test(link.pathname)) return;
         event.preventDefault();
-        link.closest("dialog")?.close();
+        link.closest('dialog:not([data-modo="preso"])')?.close();
         workspace.consultarPessoa({ pessoaId, resultado: link.href, fonte: link.dataset.fonte || link.dataset.source });
     }
     function catalogSheet(sheet, cat, query, f, links, goal) {
@@ -664,11 +652,11 @@
                         return `<div class="sourceRow">
                 <button type="button" class="sourceOpen" data-fonte="${esc(c.chave)}" aria-haspopup="dialog">
                 ${mark(c.marca, /judic|process|justi/i.test(c.grupo) ? "processo" : "doc")}
-                <span class="grow"><span class="sourceName" title="${esc(tituloEstudio(c.nome))}">${esc(tituloEstudio(c.nome))}</span><small>${esc(c.marca?.nome || tituloEstudio(c.grupo))}${mode === "past" && h?.consultado_em ? " · " + esc(h.consultado_em) : ""}</small>${mode !== "past" && c.preco_label ? `<small class="offerAmount">${offerAmount(c)}</small>` : ""}${tag}</span>${mode === "past" ? icon("arrow") : ""}</button>
+                <span class="grow"><span class="sourceName" title="${esc(tituloEstudio(c.nome))}">${esc(tituloEstudio(c.nome))}</span><small>${esc(c.marca?.nome || tituloEstudio(c.grupo))}${mode === "past" && h?.consultado_em ? ", " + esc(h.consultado_em) : ""}</small>${mode !== "past" && c.preco_label ? `<small class="offerAmount">${offerAmount(c)}</small>` : ""}${tag}</span>${mode === "past" ? icon("arrow") : ""}</button>
                 <button class="star" data-star="${esc(c.chave)}" aria-pressed="${saved}" aria-label="Favoritar ${esc(tituloEstudio(c.nome))}" title="${saved ? "Remover dos favoritos" : "Favoritar neste navegador"}">${icon("star")}</button></div>`;
                     })
                     .join("") ||
-                `<div class="quiet">${icon(mode === "fav" ? "star" : "busca")}${mode === "fav" && !favorites.size ? "Use a estrela para guardar uma fonte neste navegador." : mode === "past" ? "Nenhuma fonte disponível com histórico para esta seleção. Veja todos os resultados em Origens." : "Nenhuma fonte encontrada. Tente outro filtro."}</div>`;
+                `<div class="quiet">${icon(mode === "fav" ? "star" : "busca")}${mode === "fav" && !favorites.size ? "Use a estrela para guardar uma fonte neste navegador." : mode === "past" ? "Nenhuma fonte disponível com histórico para esta seleção. Veja os resultados em Fontes e Comprovantes." : "Nenhuma fonte encontrada. Tente outro filtro."}</div>`;
             sheet.scrollTop = 0;
         }
         list.onclick = (e) => {
@@ -676,7 +664,7 @@
             if (source) {
                 const fonte = source.dataset.fonte;
                 const resultado = mode === "past" ? past.get(fonte)?.detalhes_url : null;
-                sheet.closest("dialog")?.close();
+                sheet.closest('dialog:not([data-modo="preso"])')?.close();
                 return workspace.consultarPessoa({ pessoaId: f.p.id, fonte, resultado });
             }
             const b = e.target.closest("[data-star]");
@@ -776,7 +764,7 @@
         const [module] = await Promise.all([window.carregarModuloEstudio(assets[name]), stylesheet(assets[name + "Css"])]);
         if (name === "perfil")
             return profile ??= module.createProfile({ ...helpers, profileTrail, wide, fieldKey, sourceKeys, agreement, parentRoles, badgeStyle, offerAmount });
-        return board ??= module.createBoard({ ...helpers, render, goalFor, simple, heading, tabsFor, setMode, tabs });
+        return board ??= module.createBoard({ ...helpers, render, goalFor, heading, tabsFor, setMode });
     }
     async function render(data) {
         $("#content").onscroll = null;
@@ -802,11 +790,11 @@
         const legacy = ["perfil", "caso"].includes(name) && /^\d+$/.test(id);
         document.body.classList.toggle("acervo", !legacy);
         railOpen(false);
+        const saving = board?.leave();
         workspace.leave();
         el.innerHTML = '<div class="empty">Abrindo acervo…</div>';
         clearReads();
         profile?.leave();
-        const saving = board?.leave();
         if (saving) await saving;
         if (turn !== ticket) return;
         if (!legacy) return workspace.show(name, id);

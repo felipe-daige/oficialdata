@@ -304,3 +304,142 @@
     width: 34px;
     height: 34px;
 }
+
+/* Uma coluna para os detalhes e as consultas, sem véu sobre o quadro. */
+.board.comGaveta {
+    display: grid;
+    min-height: 0;
+    gap: 0;
+    background: var(--bg);
+}
+@media (min-width: 761px) {
+    .board.comGaveta {
+        grid-template-columns: minmax(0, 1fr) min(464px, 46%);
+        grid-template-rows: minmax(0, 1fr);
+    }
+    .board.comGaveta > dialog.gaveta[data-modo="preso"] {
+        width: calc(100% - 12px);
+        height: calc(100% - 24px);
+        margin-block: 12px;
+        box-shadow: 0 18px 50px -18px rgb(16 38 66 / 30%), 0 2px 6px rgb(0 0 0 / 6%);
+    }
+}
+.board .gaveta .gt { padding: 14px 12px 14px 16px; gap: 12px; }
+.board .gaveta .gt h2 { font-size: 18px; }
+.board .gaveta .gt .selo {
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--icone-bloco);
+    background: var(--pale);
+}
+.board .gaveta .selo > span { display: grid; place-items: center; }
+.board .gaveta .selo > span > svg { width: 23px; height: 23px; }
+.board .gaveta .gt [data-a="back"] { margin-inline: -7px -6px; }
+.board .gaveta .pe { padding: 12px 16px 14px; }
+.board .qDetails#sheet {
+    padding: 0 16px 18px;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    font-size: 16px;
+}
+.qDetails :is(.grow, .qField) { text-align: left; }
+.qDetails#sheet h3 {
+    color: var(--ink);
+    font-size: 16px;
+    margin: 15px 0 9px;
+    font-weight: 700;
+}
+.qDetails #sub { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0 0 9px; }
+.qDetails #tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.qDetails #tags .badge { min-height: 30px; border-radius: 20px; }
+.qDetails #hits {
+    min-height: 30px;
+    margin: 0;
+    width: auto;
+    padding: 4px 9px;
+    background: var(--pingo-fundo, #fff3df);
+    color: var(--pingo-texto, #945009);
+}
+.dark .qDetails #hits { color: var(--pingo-texto, #ffd599); background: var(--pingo-fundo, #433422); }
+.qDetails #hits svg { color: inherit; }
+.qRows {
+    background: var(--bg);
+    color: var(--ink);
+    border-radius: 14px;
+}
+.qRow {
+    width: 100%;
+    padding: 9px 12px;
+    min-height: 58px;
+    border: 0;
+    line-height: 1.32;
+    gap: 10px;
+    border-radius: 0;
+    font-weight: 600;
+    text-align: left;
+}
+.qRow:first-child { border-radius: 14px 14px 0 0; }
+.qRow:last-child { border-radius: 0 0 14px 14px; }
+.qRow:only-child { border-radius: 14px; }
+.qRow + .qRow { border-top: 1px solid var(--edge); }
+.qRow > svg { width: 16px; height: 16px; color: var(--icone); }
+.qRow strong { font-size: 14.5px; font-weight: 650; }
+.qRow strong span { color: var(--sub); margin-left: 4px; }
+.qRow small { margin-top: 2px; }
+.qRows .qRow .grow > small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qLinks { display: flex; flex-wrap: wrap; margin-top: 10px; }
+.qLinks button { padding-inline: 5px; gap: 5px; color: var(--blue); }
+.qFoot { display: flex; gap: 10px; }
+.qFoot > * { min-height: 44px; flex: 1; padding-inline: 6px; text-align: center; }
+.qFoot .primary { flex: 1.25; }
+.qFoot .secondary svg { color: var(--icone-bloco); }
+.qDetails .qData { margin-block: 10px; }
+.qDetails#sheet .qData summary { padding: 9px 0; font-size: 14px; color: var(--blue); cursor: pointer; }
+.qField, .qRecord { display: grid; gap: 4px; }
+.qField { padding-block: 6px; }
+.qRecordHead, .qLabel, .qShared { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.qRecordHead { font-size: 14px; min-height: 38px; }
+.qLabel { color: var(--sub); font-size: 14px; font-weight: 550; }
+.qRecord {
+    padding: 14px 0;
+    border-top: 1px solid var(--edge);
+    scroll-margin-top: 6px;
+}
+.qRecord.qFound { background: var(--pale); padding-inline: 10px; border-radius: 12px; }
+.qRecord strong, .qField strong { font-weight: 620; font-size: 16px; line-height: 1.4; }
+.qSource {
+    display: flex;
+    align-items: flex-start;
+    margin-top: 6px;
+    gap: 6px;
+    font-weight: 550;
+    color: var(--sub);
+    font-size: 14px;
+}
+.qDetails .qSource svg { color: var(--icone); flex: none; width: 16px; height: 16px; }
+.qDetails#sheet .pfTools { display: flex; margin: 8px 0 0; }
+.qDetails#sheet .pfTools button { min-height: 40px; gap: 6px; padding: 4px; color: var(--blue); }
+.qActions .qMark:not(:empty) { margin-top: 8px; }
+.qShared {
+    background: var(--q-hint-bg);
+    color: var(--q-amber);
+    border: 1px solid color-mix(in srgb, var(--hint) 35%, transparent);
+    border-radius: 14px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+}
+.qShared.descartado { color: var(--sub); background: var(--icone-fundo); border-color: var(--edge); }
+.qShared small { color: inherit; }
+.qShared button { padding: 8px; color: var(--blue); background: var(--paper); }
+.qShared button:hover { box-shadow: 0 0 0 1px var(--blue); }
+.qExplanation { color: var(--sub); line-height: 1.5; font-size: 14px; margin: 14px 0; }
+.qDetails .leadFilters { margin-block: 0 14px; }
+.qDetails #note { min-height: 200px; }
+#nodeResults .outcome { display: flex; align-items: center; padding: 6px 0; }
+#nodeResults .outcome .grow { display: block; }
+
+/* Dentro da gaveta a rolagem pertence ao corpo, inclusive no catálogo. */
+.board .qDetails .catalogTools { position: static; }
