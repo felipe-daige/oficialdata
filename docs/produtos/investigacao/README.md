@@ -206,6 +206,40 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - [x] 19/12/2026 — Redesenhar o início do piloto e a ficha para grandes listas. Cobertura em `tests/Browser/estudio.mjs`.
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
+### Adicionar Alvo
+
+- [x] 21/12/2026 | Reconhecedor e cinco rotas do piloto. A tela fica para a próxima entrega.
+
+O módulo `public/js/estudio-alvo.js` exporta `reconhecer(texto)` e `reconhecerLista(texto)`. O servidor sempre repete o reconhecimento com `ReconhecerAlvo`. Cada acerto contém `tipo` e `valor` canônico. Um erro traz `valor` e `erro` com a correção sugerida. A lista aceita quebras de linha, ponto e vírgula, vírgula e tabulação. Mantém a primeira ocorrência, inclusive entre placas equivalentes.
+
+| Tipo | Dados para a tela |
+|---|---|
+| `cpf`, `cnpj` | Preservar zeros e letras do CNPJ. O CPF mascarado precisa dos 11 números antes do cadastro. |
+| `processo` | CNJ de 20 dígitos conferido pelo módulo 97. `tribunal` traz a sigla ou o segmento quando não há sigla no catálogo. |
+| `placa` | `formato` antigo (`antiga`) ou `mercosul`. A troca na quinta posição usa 0 a 9 e A a J. Para K a Z, `equivalente` é nulo. |
+| `telefone` | DDD brasileiro e `subtipo` igual a `celular` ou `fixo`. `TelefoneBr` remove o código do país e atualiza o celular de oito dígitos. |
+| `email`, `nome` | E-mail em minúsculas. Nome com pelo menos duas palavras, apenas letras e espaços. |
+
+Quando o mesmo número serve como CPF e celular, a resposta traz `ambiguo: true`, `valor` e os dois objetos em `candidatos`, sem escolher um tipo. A máscara sozinha não decide. O cadastro avulso exige `tipo` igual a `cpf` ou `telefone`. Sem escolha, devolve 422 com `codigo=tipo_ambiguo`. A lista mantém o item em `invalidos` com `motivo` e os candidatos para resolver individualmente.
+
+**Contrato HTTP** sob `/app/investigacao/estudio`. Acesso pelo titular administrador com permissão de Consultas. As cinco rotas são gratuitas. A conta vem da sessão. Um caso ou ficha de outra conta recebe 404. O limite de 500 linhas e 500 itens vale antes de retirar repetições.
+
+| Rota | Entrada | Resposta | Pedidos por minuto |
+|---|---|---|---:|
+| `POST alvos/reconhecer` | `texto` | `itens` na ordem de entrada, sem gravar | 60 |
+| `POST alvos` | `valor`, opcionais `tipo`, `nome` para CPF e `caso_id` | CPF/CNPJ devolve `id`, `criada` e `tipo`. 201 com `desfazer` para ficha nova ou 200 para existente | 30 |
+| `POST alvos/lote/conferir` | `texto` | `novos`, `existentes` com ID, `invalidos` com motivo e `sem_cadastro`, sem gravar | 30 |
+| `POST alvos/lote` | `texto` e `caso_id` opcional | Mesmos grupos, com IDs e `desfazer` por ficha criada. Apenas CPF e CNPJ entram no acervo | 10 |
+| `DELETE alvos/{pessoa}` | `desfazer` no corpo | 204 após exclusão imediata da ficha e origem manual. 422 para código incorreto ou vencido. 409 para ficha em uso | 60 |
+
+- **Cadastro avulso.** O nome de CPF vem apenas do campo opcional. Para um CNPJ novo, a [MinhaReceita](../../provedores/minhareceita/README.md#cadastro-individual-no-estúdio) preenche a razão social e devolve `socios` com `nome`, `documento_ou_mascara`, `tipo` e `qualificacao`. Nenhum sócio vira ficha. Falha mantém a ficha sem nome e retorna `aviso`. As fichas anteriores conservam o nome e as origens.
+- **Processo avulso.** A resposta traz `tribunal`, `preco`, `custo_mensal_estimado`, `grupo` e `motivo` da conferência de `LoteColadoCnj`. Nenhum processo ou pasta é criado. Só [a confirmação existente](../monitoramento-processos/colar-varios-cnj.md) em `POST /app/processos/lote-cnj` com `preco_confirmado` pode cobrar.
+- **Demais tipos.** Placa, telefone, e-mail e nome devolvem 422 com `codigo=tipo_sem_cadastro` e `mensagem`. No lote, esses tipos e os processos ficam em `sem_cadastro`.
+- **Reenvio e caso.** `CadastroPessoaEstudio` atende também `POST pessoas` e `POST caso/{id}/pessoas`, preservando as respostas antigas. O lote grava em uma transação, sem chamadas externas. A trava por conta e documento segue ordem fixa. O caderno recebe fichas novas e existentes uma única vez, sem criar relações no grafo.
+- **Desfazer.** A assinatura vale 120 segundos e identifica conta, ficha, documento e criação. O servidor bloqueia a linha e confere perfil, origens, casos e consultas, inclusive lotes em andamento. Após o 204, retirar a ficha das listas locais e invalidar as leituras em memória.
+
+**Testes.** `ReconhecerAlvoTest.php` e `estudio-alvo.test.mjs` leem [a mesma tabela](../../../tests/fixtures/reconhecer-alvo.json). `EstudioAlvoTest.php` cobre o contrato HTTP. `EstudioAlvoConcorrenciaTest.php` espera dois processos PHP na mesma trava do PostgreSQL antes de liberar os envios.
+
 ### Gaveta de Consultas
 
 `EstudioGaveta` serve o catálogo e o pedido. No modo flutuante o título recebe foco, Esc fecha e o foco volta ao gatilho. Até 760 px a folha tem alça e pé fixo. O modo preso reserva uma coluna sem bloquear o conteúdo ao lado. O quadro continua com a interface anterior.
@@ -312,6 +346,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 - 21/12/2026 | Ficha com contatos por campo, data por fonte e pistas de compartilhamento. O Pest cobre a resposta de endereços e o navegador verifica as duas identidades, a filiação e as cores nos dois temas.
 
 - 21/12/2026 | Ícones do acervo, quadro, catálogo, gavetas, Processos e painéis usam os quatro tokens de tema. Os testes comparam cores calculadas no navegador.
+
+- 21/12/2026 | [Adicionar Alvo](#adicionar-alvo) com paridade PHP e JS, lote de 500 documentos, conferência gratuita de CNJ e desfazer condicionado ao uso da ficha. Concorrência comprovada no cadastro avulso e em lote.
 
 - 21/12/2026 | Contatos e Processos na gaveta. Cobertos retorno pela pílula, 40 endereços, 60 processos, negativas, falhas parciais e indisponibilidade do detalhe com dados fictícios em 1440 e 390 px.
 
