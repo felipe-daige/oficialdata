@@ -764,7 +764,10 @@
         const [module] = await Promise.all([window.carregarModuloEstudio(assets[name]), stylesheet(assets[name + "Css"])]);
         if (name === "perfil")
             return profile ??= module.createProfile({ ...helpers, profileTrail, wide, fieldKey, sourceKeys, agreement, parentRoles, badgeStyle, offerAmount });
-        return board ??= module.createBoard({ ...helpers, render, goalFor, heading, tabsFor, setMode });
+        return board ??= module.createBoard({
+            ...helpers, render, goalFor, heading, tabsFor, setMode,
+            ofertasQuadro: workspace.ofertasQuadro, observarLotes: workspace.observarLotes,
+        });
     }
     async function render(data) {
         $("#content").onscroll = null;

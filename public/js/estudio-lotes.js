@@ -4,6 +4,28 @@
 window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
   const prefixo = "estudio:lote:" + document.body.dataset.account + ":";
   const lotes = new Map();
+  const avisos = new EventTarget();
+  // O quadro só acompanha os mesmos lotes da pílula. Não inicia outro polling
+  // nem grava o documento, as fontes recebidas ou o resultado no navegador.
+  function aviso(lote) {
+    const { id, pessoaId, familia, url, dados } = lote;
+    if (!pessoaId || !familia || lote.descobrir || lote.historico) return;
+    return { id, pessoaId, familia, url, final: dados.final, erro: dados.erro,
+      situacao: dados.situacao, quantidade: dados.quantidade, fontes: dados.fontes };
+  }
+  function publicar(lote) {
+    const estado = aviso(lote);
+    if (estado) avisos.dispatchEvent(new CustomEvent("lote", { detail: estado }));
+  }
+  function observarLotes(receber) {
+    const aoMudar = e => receber(e.detail);
+    avisos.addEventListener("lote", aoMudar);
+    for (const lote of lotes.values()) {
+      const estado = aviso(lote);
+      if (estado && !estado.final) receber(estado);
+    }
+    return () => avisos.removeEventListener("lote", aoMudar);
+  }
   const esperas = [2000, 4000, 8000];
   const temDetalhe = lote => lote.familia === "localizar" || lote.familia === "processos";
   const pilulas = document.createElement("div");
@@ -182,6 +204,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
       locais.sort((a, b) => (b.visto_em || "").localeCompare(a.visto_em || ""));
       return voltar(lote, { uf: locais[0]?.uf });
     }
+    if (lote.pil && gaveta.el.open && gaveta.el.dataset.modo === "preso" && aberto !== lote) gaveta.dispensar();
     aberto = lote;
     const final = lote.dados.final;
     const classe = final ? EstudioTela.Resultado : EstudioTela.Processando;
@@ -226,6 +249,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
     }
   });
   function falhou(lote) {
+    publicar({ ...lote, dados: { final: true, erro: true } });
     const visivel = aberto === lote && gaveta.el.open && !gaveta.el.classList.contains("sai");
     retirar(lote);
     if (visivel) location.assign(lote.url);
@@ -238,6 +262,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
   }
   function atualizar(lote, dados) {
     lote.dados = dados;
+    if (dados.final) publicar(lote);
     if (aberto !== lote) pilula(lote);
     else if (gaveta.el.classList.contains("sai") || !gaveta.el.open) return; // O fechamento já está em curso.
     else if (dados.final) exibir(lote);
@@ -414,6 +439,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
     if (mostrar) exibir(lote);
     else pilula(lote);
     lotes.set(lote.id, lote);
+    publicar(lote);
     consultar(lote);
   }
   document.addEventListener("visibilitychange", () => {
@@ -442,5 +468,5 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
       iniciar({ ...contexto, id, inicio: Date.now() }, mostrar, r.redirect_url);
     } catch { location.assign(r.redirect_url); }
   }
-  return { acompanhar, verResultado };
+  return { acompanhar, verResultado, observarLotes };
 };

@@ -50,7 +50,13 @@ async function cenario(browser, width, tema) {
     const height = width === 390 ? 844 : 900;
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: width === 390 });
     page.setDefaultTimeout(7000);
-    const caso = quadro(), erros = [], gravacoes = [];
+    const caso = quadro(), erros = [], gravacoes = [], pedidos = [], historico = [];
+    const lote = dados.lotes.semProtestos;
+    const fontes = ["protestos", "pgfn_devedores", "busca_processual_nacional", "cnd_federal", "cndt",
+        "credito_score_pf", "renda_presumida", "investigativa_cpf", "participacao_societaria"];
+    const catalogo = dados.catalogo.PF.filter(f => fontes.includes(f.chave)).map(f =>
+        f.chave === "pgfn_devedores" ? { ...f, valor: 12.5, preco_label: "R$ 12,50" } : f);
+    let pendente = true, leituras = 0;
     page.on("pageerror", e => erros.push(e.message));
     await page.route("**/*", async route => {
         const req = route.request(), { hostname, pathname } = new URL(req.url());
@@ -70,13 +76,30 @@ async function cenario(browser, width, tema) {
                 caso.layout = body.layout;
                 return json({ revisao: ++caso.revisao });
             }
+            leituras++;
             return json(caso);
         }
         for (const p of [pf, mae]) {
             if (pathname === base + "/ficha/" + p.id) return json({
-                p, dados: { historico: [], situacao: "regular", obito: "Sem registro de óbito" }, origens: [],
+                p, dados: { historico: p === pf ? historico : [], situacao: "regular", obito: "Sem registro de óbito" }, origens: [],
             });
-            if (pathname === base + "/catalogo/" + p.id) return json([]);
+            if (pathname === base + "/catalogo/" + p.id) return json(p === pf ? catalogo : []);
+            if (pathname === base + "/perfil/" + p.id && req.postDataJSON().somente_locais) return json(dados.comEndereco);
+        }
+        if (pathname === "/app/consulta/nova/alvo/resolver-lote") return json({ encontrados: [{
+            ...dados.alvos.encontrados[0], documento: pf.documento, nome: pf.nome, tipo_pessoa: "PF", uf: "SP",
+        }] });
+        if (pathname === "/app/consulta/nova/fontes/calcular-custo")
+            return json({ custo_total_reais: 9.90, saldo_suficiente: true, saldo_disponivel_reais: 150 });
+        if (pathname === "/app/consulta/nova/fontes/executar") {
+            pedidos.push(req.postDataJSON());
+            return json({ success: true, consulta_lote_id: lote.final.consulta_lote_id, redirect_url: lote.pagina });
+        }
+        if (pathname === lote.pagina + "/status") {
+            if (pendente) return json(lote.emCurso);
+            if (!historico.length) historico.push({ chave: "protestos", estado: "Consultado", origem: "Protestos",
+                consultado_em: "21/12/2026", resultado_rotulo: "Nada encontrado", detalhes_url: lote.pagina });
+            return json(lote.final);
         }
         erros.push("Rota inesperada " + req.method() + " " + pathname);
         return route.abort();
@@ -95,6 +118,9 @@ async function cenario(browser, width, tema) {
         const end = page.locator('[data-topic="enderecos"]');
         await end.waitFor();
         if (tema === "escuro") await page.click("#theme");
+        await page.locator(".qOffer.missing").first().waitFor();
+        assert.equal(await page.locator(".qOffer.missing").count(), 4);
+        assert.equal(await page.textContent("#qMissingCount"), "4");
         await shot("quadro");
         assert.equal(await end.count(), 1);
         assert.equal(await end.locator(".qCount").textContent(), "17");
@@ -142,7 +168,11 @@ async function cenario(browser, width, tema) {
         if (width > 760) assert.ok(await space() < initial);
         assert.equal(await drawer.locator(".qRows [data-open]").count(), 5);
         assert.equal(await drawer.locator(".selo").textContent(), "MT");
+        assert.equal(await drawer.locator("[data-offer]").count(), 4);
+        assert.match(await drawer.innerText('[data-offer="credito"]'), /R\$\s2,99/);
         await shot("pessoa");
+        if (width === 1440) assert.ok(await drawer.evaluate(el =>
+            el.querySelector(".qOffers").getBoundingClientRect().bottom <= el.querySelector(".pe").getBoundingClientRect().top));
         await drawer.locator('[data-open="enderecos"]').click();
         assert.equal(await drawer.locator(".qRecord").count(), 17);
         const first = drawer.locator(".qRecord").first();
@@ -194,6 +224,64 @@ async function cenario(browser, width, tema) {
         await noteSaved;
         assert.equal(gravacoes.at(-1).layout.nota, "Rever matrícula");
         await close();
+        await page.locator('[data-topic="familia"] [data-family="vinculos"]').click();
+        await drawer.locator("#direct").waitFor();
+        assert.equal(await drawer.locator("h2").textContent(), "Vínculos");
+        await close();
+        await page.click('[data-filter="faltam"]');
+        assert.equal(await page.locator(".qTopic").count(), 0);
+        assert.equal(await page.locator(".qOffer").count(), 4);
+        for (const [family, title, source] of [
+            ["processos", "Processos", "busca_processual_nacional"], ["certidoes", "Certidões", "cnd_federal"],
+            ["credito", "Crédito e Renda", "renda_presumida"], ["dividas", "Dívidas e Protestos", "protestos"],
+        ]) {
+            const card = page.locator(`.qOffer[data-offer="${family}"]`);
+            const valor = catalogo.find(f => f.chave === source).valor;
+            assert.equal((await card.locator(".qPrice").textContent()).replace(/\s/g, " "), "Consultar, R$ " + valor.toFixed(2).replace(".", ","));
+            await card.click();
+            await drawer.locator("#direct").waitFor();
+            assert.equal(await drawer.locator("h2").textContent(), title);
+            assert.equal(await drawer.locator('[aria-current="step"]').innerText(), "Escolher");
+            assert.equal(await drawer.locator('.op[aria-pressed="true"]').getAttribute("data-fonte"), source);
+            assert.equal(await drawer.locator(".pessoaEscolhida").getByText(pf.nome).count(), 1);
+            assert.equal(page.url(), "http://localhost" + base + "#caso/1");
+            assert.equal(pedidos.length, 0);
+            if (family !== "dividas") await close();
+        }
+        const before = leituras;
+        const doc = await page.locator(".board").elementHandle();
+        await drawer.getByRole("button", { name: "Análise de Risco" }).click();
+        await drawer.locator("#sendOrder:enabled").click();
+        await drawer.locator('[aria-current="step"]', { hasText: "Consultando" }).waitFor();
+        const running = page.locator(".qOffer.busy[data-offer=dividas]");
+        await running.waitFor();
+        assert.equal(pedidos.length, 1);
+        assert.deepEqual(pedidos[0].fontes, ["protestos"]);
+        assert.equal(pedidos[0].dados_pf[0].documento, pf.documento);
+        await page.click('[data-filter="tudo"]');
+        assert.equal(await running.evaluate(el => getComputedStyle(el).animationName), "qPulse");
+        if (width > 760) assert.equal(await page.locator("path.offer.busy").evaluate(el => getComputedStyle(el).animationName), "qFlow");
+        await shot("consultando");
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await page.waitForFunction(() => document.querySelector(".board").getAnimations({ subtree: true }).length === 0);
+        await close();
+        await page.locator(".pil[data-final=false]").waitFor();
+        assert.equal(await running.count(), 1);
+        pendente = false;
+        await page.locator(".pil[data-final=true]").waitFor();
+        await page.locator(".qOffer.done[data-topic=dividas]").waitFor();
+        assert.match(await page.innerText("[data-topic=dividas]"), /Nada encontrado/i);
+        assert.equal(await page.textContent("#qMissingCount"), "3");
+        assert.equal(await doc.evaluate(el => el.isConnected), true);
+        assert.equal(page.url(), "http://localhost" + base + "#caso/1");
+        await page.click(".qOffer.done");
+        await drawer.locator('[aria-current="step"]', { hasText: "Resultado" }).waitFor();
+        assert.equal(pedidos.length, 1);
+        assert.equal(leituras, before + 1);
+        await close();
+        await page.reload();
+        await page.locator(".qOffer.done[data-topic=dividas]").waitFor();
+        assert.equal(await page.locator(".qOffer.missing").count(), 3);
         const edge = caso.rede.arestas.find(e => e.para === "mae");
         edge.vinculo = "parente_possivel";
         await page.reload();

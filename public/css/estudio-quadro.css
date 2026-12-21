@@ -349,7 +349,7 @@
 .qDetails#sheet h3 {
     color: var(--ink);
     font-size: 16px;
-    margin: 15px 0 9px;
+    margin: 12px 0 7px;
     font-weight: 700;
 }
 .qDetails #sub { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0 0 9px; }
@@ -380,6 +380,11 @@
     border-radius: 0;
     font-weight: 600;
     text-align: left;
+}
+.qPersonTopics .qRow, .qOffers .qRow {
+    min-height: 51px;
+    padding-block: 6px;
+    line-height: 1.22;
 }
 .qRow:first-child { border-radius: 14px 14px 0 0; }
 .qRow:last-child { border-radius: 0 0 14px 14px; }
@@ -443,3 +448,75 @@
 
 /* Dentro da gaveta a rolagem pertence ao corpo, inclusive no catálogo. */
 .board .qDetails .catalogTools { position: static; }
+
+.qLegend i:nth-child(3) { border-top: 2px dashed var(--dot); margin-left: 5px; }
+.qFilters button { padding-inline: 10px; }
+#qOffersError { position: absolute; bottom: 10px; left: 10px; }
+#world > svg .offer { stroke: var(--dot); stroke-width: 2; stroke-dasharray: 5 6; }
+#world > svg .offer.busy { stroke: var(--blue); stroke-width: 2.2; stroke-dasharray: 7 7; }
+#world > svg .offer.done { stroke: var(--blue); stroke-dasharray: none; opacity: .55; }
+#world .qOffer {
+    width: 215px;
+    min-height: 164px;
+    background: color-mix(in srgb, var(--paper) 70%, transparent);
+    color: var(--ink);
+    border: 1.5px dashed var(--dot);
+    border-radius: 14px;
+    padding: 12px;
+    gap: 4px;
+    flex-direction: column;
+    align-items: flex-start;
+    box-shadow: none;
+}
+#world .qOffer:hover { border-color: var(--blue); background: var(--paper); }
+.qOffer strong { font-size: 14.5px; line-height: 1.3; font-weight: 700; }
+.qOffer small {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#world .qOffer.busy { border-color: var(--blue); background: var(--paper); }
+#world .qOffer.done { border: 1px solid var(--edge); box-shadow: var(--q-shadow); background: var(--paper); }
+#world .qOffer.done:hover { border-color: var(--blue); }
+.qPrice {
+    display: inline-flex;
+    align-items: center;
+    min-height: 30px;
+    background: var(--pale);
+    color: var(--blue);
+    font-size: 14px;
+    font-weight: 700;
+    padding: 0 10px;
+    border-radius: 9px;
+    white-space: nowrap;
+}
+.qOffer .qPrice { margin-top: auto; }
+.qOffers h3 + p { margin: -4px 0 10px; font-size: 14px; color: var(--sub); }
+.qArt {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 4px;
+    stroke: #1d3f78;
+    fill: #edf3ff;
+    stroke-width: 1;
+}
+.qArt .qGold { fill: #f2a33a; }
+.qArt .qKeys { stroke: white; stroke-width: 1.5; }
+.dark .qArt { stroke: #b9cdf0; fill: #1c2a44; }
+.dark .qArt .qGold { fill: #f5b04e; }
+.dark .qArt .qKeys { stroke: #24344c; }
+.qDetails#sheet .qArt { height: 32px; width: 32px; margin: 0; }
+.qProgress { width: 100%; border-radius: 9px; background: var(--pale); overflow: hidden; }
+.qProgress i { display: block; width: 40%; height: 5px; border-radius: 9px; background: var(--blue); }
+@media (prefers-reduced-motion: no-preference) {
+    #world > svg .offer.busy { animation: qFlow .7s linear infinite; }
+    #world .qOffer.busy { animation: qPulse 1.6s ease-in-out infinite; }
+    .qProgress i { animation: qLoad 1.3s ease-in-out infinite; }
+}
+@keyframes qFlow { to { stroke-dashoffset: -14; } }
+@keyframes qPulse {
+    0%, 100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 16%, transparent); }
+    50% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--blue) 6%, transparent); }
+}
+@keyframes qLoad { from { translate: -100% 0; } to { translate: 260% 0; } }

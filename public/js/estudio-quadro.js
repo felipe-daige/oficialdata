@@ -3,7 +3,7 @@ export function createBoard({
     $, all, setHeader, api, toast, esc, escapeHtml, displayText, fmt, icon, start, src, normalizeText,
     kind, label, nodeDocument, nodeDocumentLine, nodeIcon, contactActions, copyContact, catalogSheet, abrirResultado,
     mark, dateKey, familyEdge, identityFields, identityValue, identityBadges, badge, resultBadge, shortDate, shortSource,
-    render, goalFor, heading, tabsFor, setMode, consultarPessoa,
+    render, goalFor, heading, tabsFor, setMode, consultarPessoa, ofertasQuadro, observarLotes,
 }) {
     let active, focusId, zoom, x, y, filter, coords = {}, saveChain = Promise.resolve();
     const compact = v => normalizeText(v).replace(/[\s().,/-]/g, "");
@@ -139,6 +139,133 @@ export function createBoard({
             <button class="qMore" ${searchFamily && group.items.length === 1 ? 'data-family="vinculos">Buscar Outros Parentes' : `data-open="${group.key}">${esc(more)}`}</button>
         </div>`;
     }
+    // As ofertas pertencem à pessoa aberta. Uma leitura tardia de outra ficha
+    // não pode mudar os cartões nem os preços desta pessoa.
+    let offers = [], offersRequest = 0, stopWatching, refreshId = 0;
+    const jobs = new Map();
+    function focusOn(id) {
+        focusId = id;
+        filter = "tudo";
+        $("#qOffersError").hidden = true;
+        offers = [];
+        draw();
+        loadOffers();
+    }
+    async function loadOffers() {
+        const id = focusId, pid = active.pessoas[id], request = ++offersRequest;
+        if (!pid) return;
+        try {
+            const [f, cat] = await Promise.all([readPerson(id), api("/catalogo/" + pid + "?familias=1")]);
+            if (request !== offersRequest) return;
+            offers = ofertasQuadro(isCompany(nodeBy(id)) ? "PJ" : "PF", cat, f.dados?.historico || []);
+            if (offers.some(o => o.menor || o.resultados.length) || jobs.size || $("#world .qOffer")) draw();
+            updatePersonOffers();
+        } catch (error) {
+            if (request !== offersRequest || error.name === "AbortError") return;
+            $("#qOffersError").hidden = false;
+        }
+    }
+    function familyCards() {
+        const running = [...jobs.values()].filter(j => j.pessoaId === active.pessoas[focusId]);
+        return offers.map(o => {
+            const list = running.filter(j => j.familia === o.chave);
+            const job = list.find(j => !j.final) || list.at(-1);
+            const busy = job && !job.final;
+            const done = !busy && (job?.final || o.resultados.length > 0);
+            return { ...o, busy, done, job };
+        }).filter(o => !topics.has(o.chave) && (o.menor || o.job || o.done));
+    }
+    function jobChanged(job) {
+        if (!active || !Object.values(active.pessoas).includes(job.pessoaId)) return;
+        if (job.final && !job.erro && job.pessoaId === active.pessoas[focusId] && filter === "faltam") filter = "tudo";
+        if (job.erro) jobs.delete(job.id);
+        else jobs.set(job.id, job);
+        if (job.pessoaId === active.pessoas[focusId] && offers.some(o => o.chave === job.familia)) {
+            draw();
+            updatePersonOffers();
+        }
+        if (job.final) refreshCase();
+    }
+    async function refreshCase() {
+        const a = active, request = ++refreshId;
+        try {
+            await saveChain;
+            if (request !== refreshId) return;
+            const data = await api("/caso/" + a.id, {});
+            if (request !== refreshId) return;
+            // O layout local inclui arrastes, marcas e notas que ainda podem
+            // estar a caminho do servidor. Apenas sincronizar a rede do caso.
+            const { rede, pistas, pessoas, historico } = data;
+            Object.assign(a, { rede, pistas, pessoas, historico });
+            indexNetwork(a);
+            if (!nodes.has(focusId)) return focusOn(rede.raiz);
+            draw();
+            loadOffers();
+            if ($("#sheet .qPersonTopics")) personPanel();
+        } catch (err) {
+            if (request === refreshId && err.name !== "AbortError") toast("Não foi possível atualizar o quadro. " + err.message);
+        }
+    }
+    function familyArt(key) {
+        const art = {
+            processos: `<path d="M6 17h32v2H6zM9 19v14m7-14v14m12-14v14m7-14v14M6 33h32v3H6zM4 36h36v3H4z"/>
+                <path class="qGold" d="M4 15 22 5l18 10v2H4z"/><path d="M9 14h26M20 11h4M11 20v12m7-12v12m8-12v12m7-12v12M8 21h5m2 0h5m4 0h5m2 0h5"/>`,
+            dividas: `<g transform="rotate(-10,20,22)"><path d="M4 11h31v20H4zM6 13h27v16H6z"/><circle cx="20" cy="21" r="6"/>
+                <path d="M20 17v8m2-6h-3a1 1 0 0 0 0 2h2a1 1 0 0 1 0 2h-3M8 17l2-2h3M8 25l2 2h3"/></g>
+                <rect class="qGold" x="23" y="16" width="16" height="22" rx="2"/><path d="M26 19h10v5H26z"/>
+                <path class="qKeys" d="M27 28h1m3 0h1m3 0h1m-9 3h1m3 0h1m3 0h1m-9 3h1m3 0h1m3 0h1"/>`,
+            certidoes: `<path d="m6 8 23-2 2 29-23 2zM9 5h23v29H9zM12 8h17v23H12zM16 12h9M16 15h9M15 19h11m-11 3h7m-7 3h5"/>
+                <path class="qGold" d="m27 27-2 12 4-3 3 3 1-11 5 8-4-1-1 4-5-10"/><circle class="qGold" cx="30" cy="25" r="7"/>
+                <circle cx="30" cy="25" r="4.5"/><path d="m28 25 1 1 3-3"/>`,
+            credito: `<path d="M5 32a17 17 0 0 1 34 0H5ZM12 32a10 10 0 0 1 20 0H12ZM3 35h38M8 24l3 2m11-11v4m14 5-3 2M13 18l2 3"/>
+                <path stroke-width="2" d="m22 31 9-12"/><circle class="qGold" cx="22" cy="31" r="3"/>`,
+        };
+        return `<svg aria-hidden="true" class="qArt" viewBox="0 0 44 44">${art[key]}</svg>`;
+    }
+    function resultLabel(o) {
+        const h = o.resultados[0];
+        return clean(o.job?.quantidade || o.job?.situacao || h?.resultado_rotulo || h?.origem || "Consultado");
+    }
+    function offerCard(o) {
+        const state = o.busy ? "busy" : o.done ? "done" : "missing";
+        const text = o.done ? resultLabel(o) : o.busy ? "Consultando" : o.resumo;
+        const price = o.done ? "Ver Resultado" : o.busy ? "Acompanhar" : "Consultar, " + o.menor.rotulo;
+        return `<button class="qOffer ${state}" data-offer="${o.chave}" ${o.done ? `data-topic="${o.chave}"` : ""}>
+            ${familyArt(o.chave)}<strong>${o.titulo}</strong>
+            <small title="${esc(text)}">${esc(text)}</small>
+            ${o.busy ? '<span class="qProgress"><i></i></span>' : ""}
+            <span class="qPrice">${esc(price)}</span></button>`;
+    }
+    function offerRow(o) {
+        return `<button class="qRow" data-offer="${o.chave}">${familyArt(o.chave)}
+            <span class="grow"><strong>${o.titulo}</strong><small>${esc(o.done ? resultLabel(o) : o.resumo)}</small></span>
+            ${o.done ? icon("arrow") : `<span class="qPrice">${o.busy ? "Consultando" : esc(o.menor.rotulo)}</span>`}</button>`;
+    }
+    function updatePersonOffers() {
+        const area = $("#sheet .qOffers");
+        if (!area) return;
+        const visible = familyCards(), missing = visible.filter(o => !o.done);
+        const rows = $("#sheet .qPersonTopics");
+        rows.innerHTML = Object.keys(definitions).filter(k => topics.has(k)).map(k => topicRow(topics.get(k))).join("") +
+            visible.filter(o => o.done).map(offerRow).join("") || '<p class="quiet">Sem registros vinculados a esta pessoa.</p>';
+        area.innerHTML = missing.length ? `<h3>Falta Consultar</h3><p>Escolha as fontes e confira o valor antes de consultar.</p>
+            <div class="qRows">${missing.map(offerRow).join("")}</div>` : "";
+    }
+    function openOffer(key) {
+        const o = familyCards().find(o => o.chave === key);
+        if (!o) return;
+        if (drawer.el.open && !drawer.el.querySelector(".qDetails")) drawer.dispensar();
+        const pessoaId = active.pessoas[focusId];
+        if (o.job || o.resultados.length === 1) {
+            const h = o.resultados[0];
+            return consultarPessoa({ pessoaId, familia: key, resultado: o.job?.url || h.detalhes_url, fonte: h?.chave });
+        }
+        if (o.done) return panel({
+            title: o.titulo, subtitle: valueOf(nodeBy(focusId)), glyph: o.simbolo, card: topicId(key),
+            body: o.resultados.map(h => outcome(h, {})).join(""),
+        });
+        consultarPessoa({ pessoaId, familia: key, fonte: o.menor.fonte });
+    }
     function board(goal) {
         filter = "tudo";
         coords = {};
@@ -160,9 +287,10 @@ export function createBoard({
                 <div class="qFilters" role="group" aria-label="Filtrar Quadro">
                     <button data-filter="tudo">Tudo</button>
                     <button data-filter="pistas">Pistas <span id="qHintCount"></span></button>
+                    <button data-filter="faltam">Falta Consultar <span id="qMissingCount">0</span></button>
                 </div>
                 <button id="browseNodes" title="Buscar no Quadro" aria-label="Buscar no Quadro">${icon("busca")}</button>
-                <div class="qLegend"><i></i>Registro <i></i>Pista</div>
+                <div class="qLegend"><i></i>Registro <i></i>Pista <i></i>Falta Consultar</div>
                 <div class="qZoom">
                     <button title="Diminuir" aria-label="Diminuir" id="out">${icon("minus")}</button>
                     <button title="Enquadrar" aria-label="Enquadrar" id="fit"><span id="scale"></span></button>
@@ -171,9 +299,14 @@ export function createBoard({
                 </div>
             </div>
             <div id="viewport"><div id="world"></div></div>
+            <button id="qOffersError" class="secondary" hidden>Tentar Carregar Consultas Novamente</button>
             <dialog id="nodePicker"><div class="line"><h2>Itens do Quadro</h2><button aria-label="Fechar Lista">${icon("cross")}</button></div>
             <div class="lookup">${icon("busca")}<input type="search" aria-label="Buscar no Quadro" placeholder="Nome, CPF, CNPJ ou Contato"></div><div id="nodeResults"></div></dialog>
             </div></div>`;
+        $("#qOffersError").onclick = () => {
+            $("#qOffersError").hidden = true;
+            loadOffers();
+        };
         drawer.fixar($(".board"));
         drawer.el.addEventListener("gaveta:fechada", closed);
         all("[data-filter]").forEach(
@@ -181,6 +314,7 @@ export function createBoard({
                 (b.onclick = () => {
                     if (filter === b.dataset.filter) return;
                     filter = b.dataset.filter;
+                    if (drawer.el.querySelector(".qDetails")) drawer.fechar();
                     draw();
                 }),
         );
@@ -355,8 +489,8 @@ export function createBoard({
         vp.onclick = e => {
             if (e.detail === 0) activate(e.target.closest("button"));
         };
-        focusId = !goal && nodes.has(a.open) ? a.open : a.rede.raiz;
-        draw();
+        focusOn(!goal && nodes.has(a.open) ? a.open : a.rede.raiz);
+        stopWatching = observarLotes(jobChanged);
         viewport.observe(vp);
         if (goal) goalPanel(goal);
         else if (a.open) personPanel();
@@ -364,7 +498,8 @@ export function createBoard({
     const viewport = new ResizeObserver(() => fit());
     function activate(button) {
         if (!button) return drawer.fechar();
-        const { person, open, clue, family } = button.dataset;
+        const { person, open, clue, family, offer } = button.dataset;
+        if (offer) return openOffer(offer);
         if (family) {
             if (drawer.el.open && !drawer.el.querySelector(".qDetails")) drawer.dispensar();
             return consultarPessoa({ pessoaId: active.pessoas[focusId], familia: family });
@@ -374,11 +509,7 @@ export function createBoard({
         if (person) openPerson(person);
     }
     function openPerson(id) {
-        if (focusId !== id) {
-            focusId = id;
-            filter = "tudo";
-            draw();
-        }
+        if (focusId !== id) focusOn(id);
         personPanel();
     }
     function pick(id) {
@@ -387,9 +518,7 @@ export function createBoard({
         if (!group) {
             const owner = edges(id).map(edge => other(edge, id)).find(n => n && isPerson(n));
             if (owner) {
-                focusId = owner.id;
-                filter = "tudo";
-                draw();
+                focusOn(owner.id);
                 group = [...topics.values()].find(g => g.items.some(item => item.n.id === id));
             }
         }
@@ -422,6 +551,7 @@ export function createBoard({
     const hintType = (p) => ({ telefone: "Telefone", email: "E-mail" })[nodeBy(p.meio)?.tipo_informacao] || "Endereço";
     function draw() {
         groupTopics();
+        const focused = $(".board .focused")?.dataset.id;
         const world = $("#world");
         world.innerHTML = '<svg aria-hidden="true"></svg>';
         coords = {};
@@ -456,13 +586,15 @@ export function createBoard({
         // de ficha, os nós com dados próprios ficam ao lado dos cartões abertos.
         const people = active.rede.nos.filter(n => n.id !== focusId && isPerson(n) &&
             (active.pessoas[n.id] || n.id === active.rede.raiz || !forItem.has(n.id) || edges(n.id).length > 1));
+        const vacant = Math.max(0, rows - left.length) * 2;
         let count = 0;
         for (const n of people) {
             if (filter === "faltam" || (filter === "pistas" && !clues.some(p => p.pessoas.includes(n.id)))) continue;
-            const first = count < 2;
-            const i = count++ - 2;
-            addCard(n.id, personHtml(n, false), first ? 340 : 70 + i % 3 * 270,
-                first ? center + 80 + (i + 2) * 82 : rows * 166 + 50 + Math.floor(i / 3) * 82);
+            // O espaço vazio da coluna de contatos comporta dois nós por linha.
+            const i = count++ - vacant;
+            const pos = i < 0 ? [10, left.length * 166 + (i + vacant) * 82] :
+                [70 + (i % 3) * 270, rows * 166 + Math.floor(i / 3) * 82];
+            addCard(n.id, personHtml(n, false), ...pos);
             const neighbor = edges(n.id).map(e => other(e, n.id)).find(v => forItem.has(v?.id));
             link(forItem.has(n.id) ? focusId :
                 neighbor ? topicId(forItem.get(neighbor.id).key) : focusId, n.id);
@@ -487,6 +619,17 @@ export function createBoard({
             world.insertAdjacentHTML("beforeend", html);
             link(from, target, "pista " + status, { el: world.lastElementChild, index: index++ });
         }
+        const families = familyCards();
+        const missing = families.filter(o => !o.done);
+        $("#qMissingCount").textContent = missing.length;
+        const bottom = rows * 166 + 17 + Math.ceil(Math.max(0, count - vacant) / 3) * 82;
+        const visible = filter === "pistas" ? [] : filter === "faltam" ? missing : families;
+        visible.forEach((o, i) => {
+            const id = topicId(o.chave);
+            addCard(id, offerCard(o), (4 - visible.length) * 117.5 + i * 235, bottom);
+            link(focusId, id, o.busy ? "offer busy" : o.done ? "offer done" : "offer");
+        });
+        if (focused) selectCard(focused);
         for (const b of all(".qFilters button")) b.setAttribute("aria-pressed", b.dataset.filter === filter);
         $("#qHintCount").textContent = hints().length;
         readSizes();
@@ -506,6 +649,12 @@ export function createBoard({
     }
     function curve(edge) {
         const a = midpoint(edge.de), b = midpoint(edge.para);
+        if (edge.type.startsWith("offer")) {
+            a.y += sizes.get(edge.de).h / 2;
+            b.y -= sizes.get(edge.para).h / 2;
+            const mid = (a.y + b.y) / 2;
+            return `M${a.x} ${a.y} C${a.x} ${mid} ${b.x} ${mid} ${b.x} ${b.y}`;
+        }
         const side = Math.sign(b.x - a.x);
         if (Math.abs(a.x - b.x) > 270) {
             a.x += side * sizes.get(edge.de).w / 2;
@@ -680,18 +829,18 @@ export function createBoard({
             const doc = documentOf(n);
             const age = data.resumo?.idade;
             const clues = visibleHints().length;
-            const rows = Object.keys(definitions).filter(k => topics.has(k)).map(k => topicRow(topics.get(k)));
             const fields = identityRows(f);
             sheet.innerHTML = `${doc ? `<small id="sub">${esc(doc)}${age ? `<span>${esc(age)} anos</span>` : ""}</small>` : ""}
                 <div id="tags">${badges}${clues ? `<button class="qChip amber" id="hits" data-hints>${icon("link")}${clues} ${clues === 1 ? "Pista" : "Pistas"}</button>` : ""}</div>
                 ${active.rede.truncado ? '<p class="notice">Quadro parcial. Consulte o acervo para ver outros resultados.</p>' : ""}
-                <h3>Já no Quadro</h3><div class="qRows">${rows.join("") || '<p class="quiet">Sem registros vinculados a esta pessoa.</p>'}</div>
+                <h3>Já no Quadro</h3><div class="qRows qPersonTopics"></div><div class="qOffers"></div>
                 ${n.raiz_provisoria ? `<a class="link" href="/app/investigacao/${Number(active.id)}">Continuar Identificação no Quadro Clássico ${icon("arrow")}</a>` : ""}
                 ${f ? `<div class="qLinks">
                     <button data-catalog>${icon("busca")}Catálogo Completo</button>
                     <button data-sources>${icon("doc")}Fontes e Comprovantes</button>
                 </div>` : ""}
                 ${fields.length ? `<details class="qData"><summary>Dados da Pessoa</summary>${fields.map(v => field(v.label, v.value)).join("")}</details>` : ""}`;
+            updatePersonOffers();
             const name = f?.p.nome || data.resumo?.nome;
             if (name) drawer.el.querySelector("h2").textContent = clean(tituloEstudio(name));
         } catch (err) {
@@ -1022,13 +1171,18 @@ export function createBoard({
         if ("catalog" in data || data.objective) return sources(true, goalFor(data.objective));
         if ("note" in data) return notes();
         if (data.pick) return pick(data.pick);
-        if (data.open || data.family || data.person || data.clue) activate(b);
+        if (data.open || data.family || data.person || data.clue || data.offer) activate(b);
     }
     function leave() {
         if (!active) return;
         drawer.el.removeEventListener("gaveta:fechada", closed);
         drawer.fixar(null);
         noteDraft = undefined;
+        stopWatching?.();
+        offersRequest++;
+        refreshId++;
+        offers = [];
+        jobs.clear();
         viewport.disconnect();
         active = null;
         coords = {};
