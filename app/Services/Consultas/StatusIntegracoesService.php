@@ -26,13 +26,38 @@ final class StatusIntegracoesService
      */
     public function listar(array $dependencias = []): Collection
     {
-        $linhas = IntegracaoStatus::aplicarPausaPorEnv(
-            IntegracaoStatus::atuais()->orderBy('ordem')->with('atualizadoPor')->get()
-        );
+        return $this->compor($dependencias, false);
+    }
+
+    /**
+     * A saúde da API usa as mesmas regras da página, sem o autor da edição ou as demais fontes.
+     *
+     * @param  list<string>  $chaves
+     * @return Collection<int, IntegracaoStatus>
+     */
+    public function listarDependencias(array $chaves): Collection
+    {
+        return $chaves === [] ? collect() : $this->compor($chaves, true);
+    }
+
+    private function compor(array $dependencias, bool $somenteDependencias): Collection
+    {
+        $consulta = IntegracaoStatus::atuais();
+        if ($somenteDependencias) {
+            $consulta->whereIn('chave', $dependencias);
+        } else {
+            $consulta->orderBy('ordem')->with('atualizadoPor');
+        }
+
+        $linhas = IntegracaoStatus::aplicarPausaPorEnv($consulta->get());
         $porChave = $linhas->keyBy('chave');
         $ordemCatalogo = 0;
 
-        foreach ($this->catalogo->grupos() as $familia => $grupo) {
+        $grupos = $somenteDependencias
+            ? $this->catalogo->gruposParaStatus($dependencias)
+            : $this->catalogo->grupos();
+
+        foreach ($grupos as $familia => $grupo) {
             foreach ((array) ($grupo['fontes'] ?? []) as $item) {
                 $ordemCatalogo++;
                 $chave = (string) ($item['chave'] ?? '');
@@ -107,6 +132,10 @@ final class StatusIntegracoesService
                 'chave' => $chave, 'nome' => NomeFonte::de($chave), 'grupo' => IntegracaoStatus::GRUPO_CONSULTAS,
                 'status' => $status, 'origem' => IntegracaoStatus::ORIGEM_AUTO,
             ]));
+        }
+
+        if ($somenteDependencias) {
+            return $linhas;
         }
 
         return $linhas
