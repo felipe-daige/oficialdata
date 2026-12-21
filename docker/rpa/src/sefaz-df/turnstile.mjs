@@ -14,25 +14,37 @@ export const SITEKEY_DF = '0x4AAAAAAAaOvnbOLak1uio1';
 export const ENTRADA_TURNSTILE_DF = 'https://ww1.receita.fazenda.df.gov.br/cidadao/certidoes/Certidao';
 export const RESERVA_TURNSTILE_DF_USD = 0.003;
 
-// Instalado antes da navegação. O app chama `turnstile.render` em modo explícito; o gancho só
-// guarda o callback e os parâmetros, sem alterar o widget.
+// Instalado antes da navegação. Não pode criar `window.turnstile`: o api.js testa
+// `"turnstile" in window` e, se existir, não carrega (medido 21/12/2026). O gancho embrulha o
+// `onloadTurnstileCallback` do app e, só durante essa chamada, entrega um `turnstile` cujo
+// `render` guarda o callback e os parâmetros. O objeto original não é alterado.
 export const GANCHO_TURNSTILE_DF = `(() => {
-  let atual;
+  const nome = 'onloadTurnstileCallback';
+  let doApp;
   const embrulhar = t => {
-    if (!t || typeof t.render !== 'function' || t.__dfGancho) return t;
-    const render = t.render.bind(t);
-    t.render = (el, o) => {
+    const render = (el, o) => {
       try {
         (window.__dfTurnstile = window.__dfTurnstile || []).push({ callback: o && o.callback,
           action: (o && o.action) || null, cdata: (o && o.cData) || null, sitekey: (o && o.sitekey) || null });
       } catch (e) {}
-      return render(el, o);
+      return t.render(el, o);
     };
-    Object.defineProperty(t, '__dfGancho', { value: true });
-    return t;
+    return new Proxy({}, {
+      get: (_, k) => { if (k === 'render') return render; const x = t[k]; return typeof x === 'function' ? x.bind(t) : x; },
+      has: (_, k) => k in t,
+    });
   };
-  Object.defineProperty(window, 'turnstile', { configurable: true, enumerable: true,
-    get: () => atual, set: v => { atual = embrulhar(v); } });
+  const aoCarregar = function () {
+    const t = window.turnstile, antes = Object.getOwnPropertyDescriptor(window, 'turnstile');
+    let trocou = false;
+    if (t && typeof t.render === 'function' && antes && antes.configurable) {
+      try { Object.defineProperty(window, 'turnstile', { value: embrulhar(t), configurable: true, writable: true, enumerable: true }); trocou = true; } catch (e) {}
+    }
+    try { return doApp.apply(this, arguments); }
+    finally { if (trocou) { try { Object.defineProperty(window, 'turnstile', antes); } catch (e) {} } }
+  };
+  Object.defineProperty(window, nome, { configurable: true, enumerable: true,
+    get: () => (typeof doApp === 'function' ? aoCarregar : doApp), set: v => { doApp = v; } });
 })();`;
 
 /** Uma tarefa por chamada, sem retry de createTask. Nunca recebe CNPJ, cookies ou corpo da página. */
