@@ -37,6 +37,11 @@ envia `GET /consulta?cnpj=`, que valida e redireciona para a URL canônica do re
 
 ### Contato da empresa consultada
 
+- [x] **Contato** (`#contato`) abre o primeiro cartão do dossiê, antes do cadastro e do resumo
+  no celular. **Localização** (`#localizacao`) leva ao endereço do mesmo cartão. Ícones com
+  rótulos identificam telefone, e-mail e endereço. Os números permitem ligar tanto no topo
+  quanto no cartão, uma vez por número em cada área. A página formata o CEP de oito dígitos
+  com hífen e avisa quando o cadastro não tem endereço.
 - [x] O topo da ficha identifica os telefones do cadastro e explica o papel da OficialData.
   `ConsultaCnpjPublicaController::telefonesDoCadastro` valida os dois campos com a regra
   `TelefoneBr` antes de formatar. O número com DDI identifica cada link `tel:` e elimina
@@ -142,9 +147,9 @@ O dossiê foi desenhado em 1440px e no celular tinha três problemas de layout, 
 - **A barra ficava por cima do rodapé.** `sticky` gruda até o fim do bloco que contém o elemento, e
   ela era irmã direta do `<body>`. Envolvida num wrapper que termina com o dossiê, sai de cena
   quando as seções acabam.
-- **`scroll-padding-top` SOMA com `scroll-margin-top`.** O header mobile declara o primeiro; com os
-  dois cheios a âncora parava ~90px abaixo das barras. Abaixo de 768px a margem cobre só a barra de
-  seções.
+- **`scroll-padding-top` soma com `scroll-margin-top`.** Até 1023 px, `navegacao-publica.css` já
+  reserva a altura do cabeçalho em `html`. A margem das âncoras desconta esse espaço com
+  `--altura-cabecalho` para evitar contar o cabeçalho duas vezes no celular e no tablet.
 
 **Decisões que não devem ser refeitas:**
 
@@ -152,15 +157,15 @@ O dossiê foi desenhado em 1440px e no celular tinha três problemas de layout, 
   estética: com 212 sócios (44.230.464/0001-60) a página media **61.113px — 72 telas — e 91,5%
   disso era essa seção**. Tudo que vem depois (download do dossiê, CTA de certidões, rodapé) estava
   fora de alcance na prática. Com o corte, 8.391px. No desktop a tabela continua inteira.
-- **O cartão "Resumo" sobe para o topo no celular.** A coluna lateral desempilha por último, então
+- **O cartão "Resumo" vem logo após o contato no celular.** A coluna lateral desempilha por último, então
   ele caía a 97,5% da página — resumo no fim da página não é resumo. Feito com `display: contents`
   no `<aside>` + `order`, sem duplicar markup e sem tocar o desktop, onde a lateral segue `sticky`.
 - **O quadro societário vira cartão empilhado abaixo de 768px**, com o cabeçalho da coluna virando
   rótulo (`data-rotulo`). Quatro colunas mediam 503px dentro de um cartão de 308px. Custo aceito: o
   cartão é mais alto que a linha, e foi por isso que o corte em 10 virou obrigatório junto.
-- **A barra de seções quebra em duas linhas no celular**, com `--od-nav-h` acompanhando. As sete
-  seções medem 627px; em 390px as duas últimas ("Localização", "Origem do dado") ficavam fora da
-  borda, e ninguém rola uma barra de navegação para descobrir que ela rola.
+- **A barra mostra todos os atalhos sem rolagem lateral.** Com as oito seções, usa duas linhas
+  a 390 px e três a 320 px. O `ResizeObserver` mede a barra para ajustar `--od-nav-h` ao mudar
+  fonte ou orientação. As âncoras nativas continuam funcionando com as margens do CSS sem JS.
 - **Estilo de tabela em classe, não em `style=` inline.** Declaração inline vence media query, e a
   versão celular precisa sobrepor padding e alinhamento das células.
 
@@ -265,6 +270,7 @@ duas frentes, nenhuma delas nesta view:
 
 ## Log de progresso
 
+- 2026-12-21 — Contato e Localização abrem a barra de seções e levam ao primeiro cartão, com ícones, telefones clicáveis e endereço do cadastro.
 - 2026-12-21 — Telefones do cadastro no topo, orientação quando faltam e retirada dos contatos da OficialData da consulta pública e dos metadados. Campo de busca com contraste ajustado nos dois temas.
 
 - 15/12/2026: o ExaSearchBot varreu `/consulta/{cnpj}` a ~2 pedidos por segundo, de muitos IPs (o limite `consulta-publica` é por IP), e derrubou a produção com a CPU limitada pela Hostinger. Bloqueado no Traefik com 403 (serviço `bloqueio-robos` do compose; sobe à mão com `docker run` igual) e no `robots.txt` (grupo próprio, rota e cópia estática). Depois do deploy, a cópia estática só aparece no app com `docker compose up -d --no-deps --force-recreate app`.
