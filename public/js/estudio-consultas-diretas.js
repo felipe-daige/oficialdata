@@ -128,14 +128,17 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     return "";
   }
   function precoOpcao(f, coberta = f.cota && !f.cota.cheia) {
-    if (!f.disponivel) return "Indisponível";
+    if (!f.disponivel) return f.estado === "manutencao" ? "Em manutenção" : "Indisponível";
     if (coberta) return f.cota?.cartorio ? "Emolumentos" : "Na cota";
     return f.valor == null ? "A cotar" : (f.minimo ? "≥ " : "") + money(f.valor);
   }
   function opcao(f, selecionada, subtitulo) {
-    return `<button type="button" class="op" aria-pressed="${selecionada}" ${f.disponivel ? "" : "disabled"}>
-      <span class="marca">${f.marca?.logo ? '<img alt="" src="' + esc(f.marca.logo) + '">' : ""}</span>
-      <span><b>${esc(texto(tituloEstudio(f.nome)))}</b><span class="apoio">${esc(texto(subtitulo))}</span></span>
+    const logo = f.marca?.logo ? '<img alt="" src="' + esc(f.marca.logo) + '">' : "";
+    return `<button type="button" class="op${f.recomendada ? " recomendada" : ""}" data-fonte="${esc(f.chave)}"
+      aria-pressed="${selecionada}" ${f.disponivel ? "" : "disabled"}>
+      <span class="marca">${logo}</span>
+      <span><b>${esc(texto(tituloEstudio(f.nome)))}</b>${f.recomendada ? '<span class="recomenda">Recomendada</span>' : ""}
+        <span class="apoio">${esc(texto(subtitulo))}</span></span>
       <span class="pr">${esc(precoOpcao(f))}</span><span class="ck" aria-hidden="true">✓</span>
     </button>`;
   }
@@ -149,6 +152,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       const chaves = new Set(contexto.itens.flatMap(x => x.campos[pos]));
       for (const chave of chaves) {
         const def = CamposConsulta.definicaoDe(chave);
+        if (!def || (def.controle === "lista" && chave !== "imovel_prefeitura")) continue;
         const opcoes = chave === "imovel_prefeitura" ? JSON.parse(document.getElementById("consultasAssets").dataset.prefeituras)
           : def.mascara === "uf" ? CamposConsulta.UFS.map(uf => ({ valor: uf, label: uf })) : def.opcoes;
         const label = document.createElement("label");
@@ -176,6 +180,10 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           }
         }
         campo.value = ficha.dados_pf?.[chave] || ficha[chave] || "";
+        if (contexto.familia && chave === "uf") {
+          label.firstChild.textContent = "Estado da Consulta";
+          campo.value = ficha.uf || "";
+        }
         const ajuda = document.createElement("small");
         ajuda.id = campo.id + "-erro";
         ajuda.className = "apoio aviso";
@@ -228,12 +236,12 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         <div><label for="registry">Nº do Registro de Imóveis</label>
           <select id="registry" disabled required><option value="">Escolha o município</option></select></div>` : ""}`;
     const f = abrir(contexto, `
-      <form class="passo" id="direct" novalidate autocomplete="off">
+      <form class="passo${contexto.familia ? " escolhaFamilia" : ""}" id="direct" novalidate autocomplete="off">
         ${catalogo ? contexto.alvosHtml : ""}
-        ${opcoes.length ? `<h3>${cartorio ? "Qual documento você quer?" : "O que você quer consultar?"}</h3>
-          <div id="options">${opcoes.map((x, j) => x ? opcao(x, catalogo || +inteiro === j,
+        ${opcoes.length ? `<h3>${cartorio ? "Qual documento você quer?" : esc(contexto.pergunta || "O que você quer consultar?")}</h3>
+          <div id="options">${opcoes.map((x, j) => x ? opcao(x, catalogo ? (x.marcada ?? true) : +inteiro === j,
             cartorio ? ["Imagem do registro em PDF", "Documento assinado pelo cartório"][j] : x.descricao) : "").join("")}</div>` : ""}
-        ${campo}
+        ${campo}${contexto.extra || ""}
         <h3 id="pergunta">Para que é esta consulta?</h3>
         <div class="mt" role="group" aria-labelledby="pergunta">
           ${motivos.map(m => '<button type="button" aria-pressed="false">' + m + '</button>').join("")}
@@ -250,9 +258,18 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       <button type="submit" form="direct" id="sendOrder" class="bp grande" disabled>Consultar</button>`);
     const sp = $("sp"), hint = $("fieldHint"), botao = $("sendOrder"), erro = $("erroPedido");
     const botoes = [...f.querySelectorAll(".op")];
+    const cadastrar = $("nomeCadastro"), descobrir = $("descobrir");
+    if (contexto.familia) botoes.forEach((b, j) => {
+      if (!opcoes[j].marca?.logo) b.querySelector(".marca").append(icone(opcoes[j].icone));
+    });
     const servico = () => cartorio && inteiro ? 4 : i;
     const marcadas = () => catalogo ? opcoes.filter((x, j) => botoes[j].ariaPressed === "true") : [source(data, servico())];
-    const complementos = catalogo ? camposDosAlvos(f, contexto, marcadas) : null;
+    const lerCampos = catalogo ? camposDosAlvos(f, contexto, marcadas) : null;
+    function complementos(soEstado = false) {
+      const dados = soEstado ? [{}] : lerCampos();
+      if (dados && cadastrar) dados[0].nome = cleanSpaces(cadastrar.value);
+      return dados;
+    }
     const motivo = () => {
       const escolha = f.querySelector('.mt [aria-pressed="true"]')?.textContent;
       return escolha === "Outro" ? cleanSpaces($("why").value) : escolha || "";
@@ -311,8 +328,21 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         }
       }
     }
+    function motivoValido() {
+      return motivo().length >= data.minimo && motivo().length <= 2000 && /[\p{L}]/u.test(motivo());
+    }
+    function nomeValido() {
+      return !cadastrar || (cleanSpaces(cadastrar.value).length >= 2 && /\p{L}/u.test(cadastrar.value));
+    }
     function validar() {
-      if ((catalogo && !complementos()) || !marcadas().length) return false;
+      if ((catalogo && !complementos()) || !marcadas().length || !nomeValido()) return false;
+      if (contexto.familia && marcadas().some(x => x.campos[0].some(k => {
+        const def = CamposConsulta.definicaoDe(k);
+        return !def || (def.controle === "lista" && k !== "imovel_prefeitura");
+      }))) {
+        aviso("Preencha os outros dados no formulário completo.");
+        return false;
+      }
       if (sp) {
         const v = cleanSpaces(sp.value.normalize("NFC"));
         const erroCampo = inputError(i, v, inteiro);
@@ -327,7 +357,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         sp.setAttribute("aria-invalid", String(!!ruim));
         if (erroCampo || (cartorio && !$("registry").value)) return false;
       }
-      return motivo().length >= data.minimo && motivo().length <= 2000 && /[\p{L}]/u.test(motivo());
+      return motivoValido();
     }
 
     function totais(cotacao) {
@@ -379,6 +409,18 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       $("prazo").hidden = !cotacao?.prazo;
     }
 
+    function envio(itens, corpo, atual, estado = false) {
+      return {
+        corpo, nome, catalogo, versao: atual, preparar: contexto.preparar,
+        contexto: {
+          titulo: estado ? "Descobrir o Estado" : contexto.titulo, simbolo: estado ? "pin" : contexto.simbolo,
+          apoio: contexto.apoio, fontes: itens.map(x => texto(tituloEstudio(x.nome))),
+          familia: contexto.familia, nacional: itens.some(x => x.chave === "busca_processual_nacional"),
+          descobrir: estado, motivo: estado ? motivo() : undefined,
+        },
+      };
+    }
+
     async function cotar(atual) {
       if (atual !== versao || !vigente(f)) return;
       const itens = marcadas();
@@ -414,10 +456,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         const corpo = catalogo ? { ...pedido, total_confirmado: total }
           : nome ? { nome: cleanSpaces(sp.value.normalize("NFC")), finalidade: reason, preco_confirmado: total, idempotencia: crypto.randomUUID() }
           : { cotacao_token: cotacao.cotacao_token };
-        confirmado = {
-          corpo, nome, catalogo, versao: atual,
-          contexto: { titulo: contexto.titulo, simbolo: contexto.simbolo, apoio: contexto.apoio, fontes: itens.map(x => texto(tituloEstudio(x.nome))) },
-        };
+        confirmado = envio(itens, corpo, atual);
         botao.disabled = false;
       } catch (e) {
         if (atual !== versao || !vigente(f)) return;
@@ -439,6 +478,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         $("whyHint").textContent = n + " de 2.000 caracteres. Mínimo de " + data.minimo + ".";
         $("whyHint").classList.toggle("aviso", n > 0 && n < data.minimo);
       }
+      if (descobrir) descobrir.disabled = !nomeValido() || !motivoValido();
       if (validar()) timer = setTimeout(() => cotar(atual), 300);
     }
     botoes.forEach((btn, j) => {
@@ -448,6 +488,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           botoes.forEach(b => b.ariaPressed = String(b === btn));
           loadPlaces(false);
         } else btn.ariaPressed = String(btn.ariaPressed !== "true");
+        contexto.aoMarcar?.(btn, opcoes[j], botoes);
         atualizar();
       };
     });
@@ -483,18 +524,63 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       atualizar();
     };
     if (sp) sp.onblur = () => { sp.dataset.seen = "1"; validar(); };
+    function recusar() {
+      confirmado = null;
+      f.inert = false;
+      botao.textContent = "Conferir Valor Novamente";
+      if (descobrir) descobrir.disabled = false;
+    }
     f.onsubmit = (e) => {
       e.preventDefault();
       if (botao.disabled || f.inert || !validar()) return;
       if (!confirmado || confirmado.versao !== versao) return atualizar();
-      executar(confirmado, f, () => {
-        confirmado = null;
-        f.inert = false;
-        botao.textContent = "Conferir Valor Novamente";
-      });
+      executar(confirmado, f, recusar);
     };
+    // A descoberta é um pedido independente de uma única fonte. Nunca leva
+    // a seleção de tribunais, nem inicia a cobrança seguinte ao voltar.
+    if (descobrir) {
+      const item = contexto.oferta;
+      let aceito = item.cota && !item.cota.cheia ? 0 : item.valor;
+      descobrir.onclick = async () => {
+        if (!motivoValido() || !nomeValido() || enviando || descobrir.disabled) return;
+        clearTimeout(timer);
+        const atual = ++versao;
+        descobrir.disabled = botao.disabled = true;
+        const corpo = contexto.pedido([item], motivo(), complementos(true));
+        try {
+          const r = await request(motor + "calcular-custo", corpo);
+          if (atual !== versao || !vigente(f)) return;
+          const total = r.custo_total_reais;
+          if (!Number.isFinite(total) || total < 0 || r.preco_estimado || r.alvos_sem_fonte || r.cap_gratuito?.bloqueado)
+            throw Error("Não foi possível confirmar a consulta da Quod.");
+          if (r.saldo_suficiente === false) throw Error("Saldo insuficiente para consultar a Quod.");
+          if (centavos(total) !== centavos(aceito)) {
+            aceito = total;
+            descobrir.textContent = "Descobrir o Estado, " + money(total);
+            throw Error("O preço mudou. Confira antes de confirmar a descoberta.");
+          }
+          botao.disabled = false;
+          executar(envio([item], { ...corpo, total_confirmado: total }, atual, true), f, recusar);
+        } catch (e) {
+          if (atual !== versao || !vigente(f)) return;
+          atualizar();
+          erro.textContent = texto(e.message);
+          erro.hidden = false;
+        }
+      };
+    }
+    contexto.configurar?.(f, botoes, motivo);
+    if (contexto.motivoInicial) {
+      const inicial = escolhas.find(b => b.textContent === contexto.motivoInicial);
+      (inicial || escolhas.at(-1)).ariaPressed = "true";
+      if (!inicial) {
+        $("outro").hidden = false;
+        $("why").value = contexto.motivoInicial;
+      }
+    }
     atualizar();
   }
+
   function recuperar(token) {
     const contexto = { titulo: "Pedido Pendente", simbolo: "doc", fontes: ["Consulta"] };
     const f = abrir(contexto,
@@ -550,6 +636,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         if (anterior && anterior !== corpo.cotacao_token) return recuperar(anterior);
         if (corpo.cotacao_token) sessionStorage.setItem(pending, corpo.cotacao_token);
       }
+      if (pedido.preparar) await pedido.preparar(corpo, contexto);
       const url = catalogo ? motor + "executar" : base + (nome ? "descobrir-nome" : "executar");
       const r = await request(url, corpo);
       if (!nome) {
@@ -572,6 +659,9 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           botao.textContent = "Fechar";
           botao.onclick = gaveta.fechar;
         }
+      } else if (contexto.nacional) {
+        botao.textContent = "Conferir Histórico";
+        botao.onclick = e => { e.preventDefault(); location.assign("/app/consulta/historico"); };
       } else {
         // Só o próprio pedido, com a mesma identidade, pode ser reenviado.
         botao.textContent = "Recuperar Pedido";

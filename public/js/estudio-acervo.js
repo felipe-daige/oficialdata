@@ -14,6 +14,7 @@ window.estudioAcervo = function ({
     icon,
     paths,
     setHeader,
+    invalidar,
 }) {
     const art =
         '<svg class="art" viewBox="0 0 360 240" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"><g fill="none" stroke="currentColor" opacity=".24"><circle cx="235" cy="121" r="76" stroke-dasharray="3 5"/><circle cx="235" cy="121" r="120"/><circle cx="235" cy="121" r="156" stroke-dasharray="2 6"/><path d="M0 0 131 61 235 121 186 202 64 149 131 61 195 -20M131 61 287 43 348 165 186 202 248 263M287 43 382 65M235 121 395 233M186 202 80 263M287 43 260 -10"/></g><path d="M131 61 235 121 287 43M235 121 186 202M235 121 348 165" stroke="currentColor" fill="none" stroke-width="1.7"/>' +
@@ -117,37 +118,11 @@ window.estudioAcervo = function ({
         $ = (s) => root.querySelector(s);
     const sections = ["inicio", "casos", "pessoas", "consultas"];
     const names = ["Localizar", "Buscar bens", "Ver dívidas", "Ver vínculos", "Processos", "Certidões"];
-    const previews = [
-        "Endereços e telefones",
-        "Matrículas, veículos e imóveis rurais",
-        "Dívida ativa, protestos e crédito",
-        "Sócios, parentes e empresas",
-        "Ações e movimentações judiciais",
-        "Emissões, pendências e validade",
-    ];
     const highlights = [
-        [
-            "Localizar Pessoa",
-            "Endereços e telefones · Quod",
-            "/images/orgaos/quod-estudio.png",
-            0,
-            ["cadastro_quod"],
-        ],
-        [
-            "Sócios e Empresas",
-            "Participações · Receita Federal",
-            "/images/orgaos/receita-federal.svg",
-            3,
-            ["participacao_societaria"],
-        ],
-        [
-            "Score de Crédito",
-            "CPF ou CNPJ · Sollos IT",
-            "/images/orgaos/sollos-estudio.png",
-            2,
-            ["credito_score_pf", "credito_score_pj"],
-        ],
-        ["Protestos", "Títulos protestados · CENPROT", "/images/orgaos/cenprot.png", 2, ["protestos"]],
+        ["Localizar Pessoa", "Endereços e telefones pela Quod", "/images/orgaos/quod-estudio.png"],
+        ["Sócios e Empresas", "Participações na Receita Federal", "/images/orgaos/receita-federal.svg"],
+        ["Score de Crédito", "CPF ou CNPJ", "/images/orgaos/sollos-estudio.png"],
+        ["Protestos", "Títulos protestados na CENPROT", "/images/orgaos/cenprot.png"],
     ];
     const property = [
         ["Pesquisa Prévia", "Buscar por CPF ou CNPJ", "pesquisa_previa_bens"],
@@ -205,7 +180,10 @@ window.estudioAcervo = function ({
         peopleQuery = "",
         caseType = "",
         caseQuery = "";
-    const consultas = window.estudioConsultas({api, icon, paths, esc, action, link, pair, toast, openPanel, panel, closePanel, root});
+    const consultas = window.estudioConsultas({
+        api, icon, paths, esc, toast, root, fmt, queryPeople, invalidar,
+        novoCaso: query => openNew({ query }),
+    });
     function leave() {
         epoch++;
         clearTimeout(delay);
@@ -378,12 +356,12 @@ window.estudioAcervo = function ({
         return task;
     }
 
-    async function queryPeople(params, current, render) {
+    async function queryPeople(params, current, render, destino, sincronizar = true) {
         const picker = params.modo === "seletor";
-        const box = $(picker ? "#pickList" : "#results");
+        const box = destino || $(picker ? "#pickList" : "#results");
         const url = "/lista?" + new URLSearchParams(params);
         const local = api(url);
-        const task = sync();
+        const task = sincronizar ? sync() : null;
         let revision = task?.changes;
         let visible = !!box.querySelector("[data-row]");
         function warn(message) {
@@ -770,43 +748,31 @@ window.estudioAcervo = function ({
             i === 3 ? "" : drawings[i],
         );
     }
-    function choose(mode, g = null, feature = null) {
+    function choose(mode, g = null) {
         const d = openPanel(mode, {
             g,
-            feature,
             query: mode === "attach" ? "" : $("#target")?.value.trim() || "",
         });
         pickPerson(d);
     }
     function flowPanel(d, content, foot) {
-        const item = highlights[d.feature];
-        const title = item
-            ? item[0]
-            : d.mode === "property"
-              ? property[0][0]
-              : d.mode === "attach"
-                ? "Adicionar ao caso"
-                : d.g === null
-                  ? "Pesquisar fichas"
-                  : names[d.g];
-        const sub = item ? item[1] : d.mode === "property" ? property[0][1] : previews[d.g];
+        const title = d.mode === "attach" ? "Adicionar ao caso" : property[0][0];
+        const sub = d.mode === "property" ? property[0][1] : "";
         panel(
             d,
             title + (sub ? "<small>" + sub + "</small>" : ""),
             content,
             foot,
-            item ? `<span class="provider"><img src="${item[2]}" alt=""></span>` : ink[d.g] || "",
+            ink[d.g] || "",
             d.g !== null,
         );
     }
     function pickPerson(d) {
         d.step = 0;
-        const pf = d.feature === 0;
-        if (pf) d.type = "PF";
         flowPanel(
             d,
-            `<h3>${pf ? "Escolha uma pessoa" : "Escolha uma pessoa ou empresa"}</h3>
- ${field(pf ? "Nome ou CPF" : "Nome, CPF ou CNPJ", "findPerson")}${pf ? "" : chips(types, d.type, "pickType")}<div id="pickList" aria-live="polite"></div>`,
+            `<h3>Escolha uma pessoa ou empresa</h3>
+ ${field("Nome, CPF ou CNPJ", "findPerson")}${chips(types, d.type, "pickType")}<div id="pickList" aria-live="polite"></div>`,
             action("new", icon("plus") + "Novo Caso") + '<div class="dpages"></div>',
         );
         $("#findPerson").value = d.query;
@@ -863,19 +829,9 @@ window.estudioAcervo = function ({
     function target(d) {
         return `<div class="flex dperson">${avatar(d.p)}${pair(personName(d.p), personLabel(d.p))}${action("swap", "Trocar")}</div>`;
     }
-    const keyMatches = (d, key, terms = "") => {
-        if (d.feature !== null) return highlights[d.feature][4].includes(key);
-        if (d.mode === "property") return key === "pesquisa_previa_bens";
-        const g = goals[d.g];
-        return g.sources?.includes(key) || g.match.test(normalizeText(key + " " + terms));
-    };
+    const keyMatches = (d, key) => d.mode === "property" && key === "pesquisa_previa_bens";
     async function pick(d, i) {
         const p = d.rows[i];
-        if (d.mode === "lookup") {
-            closePanel();
-            location.hash = "#perfil/" + Number(p.id);
-            return;
-        }
         if (d.mode === "attach") {
             const c = caseData;
             const r = await api("/caso/" + c.id + "/pessoas", { pessoa: p.id });
@@ -924,24 +880,8 @@ window.estudioAcervo = function ({
             const n = nodes.get(edge.de === network.raiz ? edge.para : edge.de);
             if (!n) continue;
             const info = n.tipo_informacao;
-            const relevant = [
-                ["localizacao", "endereco", "telefone", "email"].includes(info),
-                n.estado === "bem" || n.bem,
-                false,
-                ["PF", "PJ"].includes(n.tipo_pessoa),
-                n.estado === "processo",
-                false,
-            ][d.g];
             const sources = edge.fontes || [edge.fonte || edge.origem];
-            if (
-                !relevant ||
-                (d.mode === "property" && !sources.includes("pesquisa_previa_bens")) ||
-                (d.feature !== null &&
-                    (d.feature >= 2 ||
-                        (!sources.some((k) => keyMatches(d, k)) &&
-                            !(d.feature === 1 && sources.includes("cadastro")))))
-            )
-                continue;
+            if (!(n.estado === "bem" || n.bem) || !sources.includes("pesquisa_previa_bens")) continue;
             const label = info ? n.sub || n.rotulo
                 : ["PF", "PJ"].includes(n.tipo_pessoa) ? tituloEstudio(n.rotulo) : n.rotulo;
             const meta = [edge.rotulo, ...sources.map(src), edge.visto_em].filter(Boolean).join(" · ");
@@ -1034,12 +974,6 @@ window.estudioAcervo = function ({
                 break;
             case "close":
                 closePanel();
-                break;
-            case "goal":
-                choose("goal", i);
-                break;
-            case "highlight":
-                choose("goal", highlights[i][3], i);
                 break;
             case "direta":
                 await consultas.open(i);
@@ -1134,6 +1068,9 @@ window.estudioAcervo = function ({
         }
         // Mantenha o botão habilitado para o diálogo devolver o foco ao fechar.
         if (btn.dataset.act === "newPerson") return newPerson();
+        const [acao, indice] = btn.dataset.act.split(":");
+        if (acao === "goal") return consultas.familias.buscar(goals[indice].key, $("#target").value.trim());
+        if (acao === "highlight") return consultas.familias.destaque(Number(indice), $("#target").value.trim());
         const d = dialogState;
         if (d) d.el.querySelector(".derr").textContent = "";
         btn.disabled = true;
@@ -1149,7 +1086,7 @@ window.estudioAcervo = function ({
     };
     root.onsubmit = (e) => {
         e.preventDefault();
-        if (e.target.id === "quick") choose("lookup");
+        if (e.target.id === "quick") consultas.familias.buscar(null, $("#target").value.trim());
     };
     root.oninput = (e) => {
         const el = e.target;

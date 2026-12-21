@@ -434,7 +434,7 @@
               }[item.alvo_tipo] || "Outro";
     const workspace = window.estudioAcervo({
         api, esc, fmt, src, goals, category, compactDocument, normalizeText,
-        start, toast, icon, paths, setHeader,
+        start, toast, icon, paths, setHeader, invalidar: invalidate,
     });
     function contactActions(value, edge = null, status = null) {
         const action = (code, text, glyph) => {

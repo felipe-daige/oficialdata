@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 21/12/2026 | Os seis objetivos e os quatro destaques do Início usam a gaveta por família. A pesquisa de fichas usa a versão menor.
+
 - [x] 21/12/2026 | A gaveta recebe quantidades por fonte, catálogo por tipo de pessoa e os contatos e processos do lote autorizado.
 
 - [x] 21/12/2026 | A [gaveta de Consultas](#gaveta-de-consultas) reúne alvo, dados, motivo e valor cotado. Acompanha o lote com reconexão, permite voltar pela pílula e mostra o veredito de cada fonte.
@@ -198,9 +200,13 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 
 `EstudioGaveta` serve o catálogo e o pedido. No modo flutuante o título recebe foco, Esc fecha e o foco volta ao gatilho. Até 760 px a folha tem alça e pé fixo. O modo preso reserva uma coluna sem bloquear o conteúdo ao lado. O quadro continua com a interface anterior.
 
+- **Início** usa `estudio-familias.js` para ordenar opções do catálogo por objetivo e destacar uma única fonte nos atalhos. A busca de fichas abre a gaveta menor de 420 px, sem etapas. Em telas de até 760 px ocupa a largura da folha e até 92dvh. A seleção por família usa a gaveta larga e troca o conteúdo no mesmo diálogo.
+- **Para quem?** pesquisa o acervo local sem sincronizar cadastros ao digitar. Na ficha escolhida, o histórico oferece a consulta salva com data e link gratuito. A atualização exige marcar a fonte outra vez. A carteira e o Início usam `contextoPedido` para os requisitos, a cotação e o envio.
+- **Documento novo** admite orçamento com tipo e documento antes de existir o alvo. O nome pode vir de `resolver-lote`. Quando o cadastro exige um nome e a conta ainda não o conhece, o formulário pede esse dado. Apenas Consultar cria a ficha e resolve o alvo próprio com a finalidade informada. A recuperação de um envio comum reaproveita os identificadores e o mesmo pedido.
+- **Processos** oferece a Busca Nacional quando autorizada. Selecioná-la desmarca os avulsos e vice-versa. Os graus seguem a cobertura por UF, a partir do endereço mais recente da ficha. Sem UF, é possível selecionar tribunais manualmente ou confirmar a consulta separada da Quod com o motivo escolhido. A descoberta devolve o controle à pessoa antes de qualquer pedido judicial. O executor nacional exige a ausência de `pedido_busca`. Se o envio for incerto, o próximo passo é conferir o histórico.
 - **Escolher** usa `estimarCotaConsultas` para a estimativa. O servidor decide o total e a franquia. Placa, matrícula e telefone só enviam o `cotacao_token` de `/app/consultas/alvos/cotar`. A chave de recuperação permanece em `sessionStorage` até sucesso ou recusa explícita sem execução. CPF pelo nome usa a descoberta idempotente e devolve os candidatos diretamente.
 - **Carteira** resolve os documentos em `/app/consulta/nova/alvo/resolver-lote`. O catálogo lê máscaras e validações de `CamposConsulta` sob demanda. A seleção usa `/app/consulta/nova/fontes/calcular-custo` e `executar` com o total confirmado e o mesmo identificador nas novas tentativas. Cadastro pendente, seleção parcialmente compatível, busca nacional e requisitos sem controle disponível conservam o fluxo completo de Consultas.
-- **Consultando** aparece por pelo menos 1,2 s. `estudio-lotes.js` lê `GET /app/consulta/lote/{id}/status` a cada 1,5 s. Após dois minutos, o intervalo sobe para 5 s. A leitura pausa na aba oculta e retoma ao voltar. Fechar mantém uma pílula por lote. O subtítulo identifica a pessoa, o documento, o telefone ou o número de fichas. A retomada guarda só identificador, título, ícone, fontes e início por conta e aba. Quando disponível, a rede devolve o alvo na recarga. O token de envio fica separado.
+- **Consultando** aparece por pelo menos 1,2 s. `estudio-lotes.js` lê `GET /app/consulta/lote/{id}/status` a cada 1,5 s. Após dois minutos, o intervalo sobe para 5 s. A leitura pausa na aba oculta e retoma ao voltar. Fechar mantém uma pílula por lote. O subtítulo identifica a pessoa, o documento, o telefone ou o número de fichas. A retomada guarda identificadores do lote e da ficha, título, ícone, fontes, início, família e modalidade por conta e aba. Nomes de pessoas, documentos, finalidades e resultados ficam fora dessa gravação. Quando disponível, a rede devolve o alvo na recarga. O token de envio fica separado.
 - **Reconectando** indica erro de rede ou HTTP 5xx. Só a leitura do status se repete, depois de 2 s e 4 s. Na terceira falha seguida, a gaveta aguarda 8 s e abre a página original. Em segundo plano, a pílula oferece esse destino. Uma resposta válida zera a contagem. HTTP 4xx, lote divergente e status inválido acionam o destino original imediatamente.
 - **Resultado** mostra a situação, o veredito por fonte e o link do lote. Em `ConsultaController::statusLote`, `total_resultados` conta as fichas do lote. A gaveta ignora esse campo. Um veredito negativo como `NAO_ENCONTRADO` exibe “Nada encontrado”. Uma resposta de sucesso sem quantidade exibe “Resposta recebida”.
 - `RedeOficialPresenter` calcula `rede.alvos[].fontes[].quantidade` só com os blocos já lidos. A base privada soma endereços, telefones, e-mails e parentes. As demais priorizam o total inteiro, o tamanho da lista e a negativa explícita, nessa ordem. Falha, resposta indeterminada e quantidade desconhecida devolvem `null`. A gaveta agrupa a mesma fonte entre fichas e só soma quantidades inteiras explícitas. O topo mostra a soma apenas quando a consulta termina sem falha e todas as fontes têm quantidade. Se a soma for zero, exibe “Nada encontrado”. Em caso de falha, omite a contagem e orienta a conferir o pedido. Múltiplos lotes ou falha ao abrir o acompanhamento usam o destino original.
@@ -289,6 +295,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 21/12/2026 | Início por família e pesquisa menor. Testados os dez pontos de entrada, a ficha nova, a recuperação do envio, a seleção exclusiva de tribunais e o retorno da Quod com e sem estado.
 
 - 21/12/2026 | Servidor da gaveta por família com testes de quantidade, catálogo, isolamento por conta, andamento e paridade com o total da Busca Nacional.
 

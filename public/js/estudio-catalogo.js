@@ -7,6 +7,7 @@ window.estudioCatalogo = function ({
   firstPage,
   api,
   request,
+  contextoPedido,
   open,
   toast,
 }) {
@@ -1093,13 +1094,12 @@ window.estudioCatalogo = function ({
       const { encontrados } = await resolve(docs);
       if (!vigente()) return;
       if (encontrados.length !== docs.length) return requisitos();
-      const alvos = encontrados.map(({ tipo, id, documento, tipo_pessoa }) => ({ tipo, id, documento, tipo_pessoa }));
       const processos = fontes.every(i => /process|judicia/i.test(db[i].g + " " + db[i].n));
-      const itens = fontes.map(i => ({
+      const contexto = contextoPedido(fontes.map(i => ({
         chave: db[i].k, nome: processos ? db[i].n : services[i][0], descricao: db[i].org, marca: { logo: db[i].l },
-        campos: alvos.map(a => campos(i, a.tipo_pessoa === "PF")),
-        valor: db[i].v == null ? null : db[i].v / 100, minimo: db[i].flex, cota: db[i].cota, disponivel: true,
-      }));
+        requisitos: db[i].r, pf: db[i].pf,
+        valor: db[i].v == null ? null : db[i].v / 100, minimo: db[i].flex, cota: db[i].cota,
+      })), encontrados);
       const anteriores = rows.filter(([i, j]) => same(j, i));
       const alvosHtml = fichas.map((j, pos) => `<div class="alvo">
         ${fichas.length > 1 ? "<b>" + esc(people[j][0]) + "</b>" : ""}
@@ -1111,32 +1111,11 @@ window.estudioCatalogo = function ({
             <p>${esc(r.summary)}</p>${links(r)}</details>`;
         }).join("")}</div>`).join("");
       open({
-        itens, alvosHtml, encontrados,
-        titulo: processos ? "Processos" : itens.length === 1 ? itens[0].nome : "Consultas",
+        ...contexto, alvosHtml,
+        titulo: processos ? "Processos" : contexto.itens.length === 1 ? contexto.itens[0].nome : "Consultas",
         simbolo: processos ? "processo" : "busca",
         apoio: apoioFichas(fichas),
         nota: anteriores.length ? "Consultas marcadas com resultado salvo serão feitas de novo." : "Você só paga pelas consultas que marcar.",
-        celulas: lista => alvos.flatMap((_, alvo) => lista.map(x => ({
-          alvo, chave: x.chave, valor: x.valor == null ? null : Math.round(x.valor * 100), cota: x.cota,
-        }))),
-        completar(lista) {
-          return "/app/consultas?" + new URLSearchParams({
-            fonte: lista.map(x => x.chave).join(","),
-            alvo: alvos.map(x => x.tipo + ":" + x.id).join(","),
-          });
-        },
-        pedido(lista, finalidade_sensivel, complementos) {
-          const id = crypto.randomUUID();
-          return {
-            fontes: lista.map(x => x.chave),
-            cliente_ids: alvos.filter(a => a.tipo === "cliente").map(a => a.id),
-            participante_ids: alvos.filter(a => a.tipo === "participante").map(a => a.id),
-            dados_pf: alvos.map((a, j) => ({ ...a, ...complementos[j] })),
-            tipos_pessoa: [...new Set(alvos.map(a => a.tipo_pessoa))],
-            fluxo: "alvos", frequencia: "uma_vez", quantidade: alvos.length,
-            finalidade_sensivel, tab_id: id, pedido_busca: id,
-          };
-        },
       });
     } catch (e) {
       if (botoes[0]?.isConnected) toast(e.message);

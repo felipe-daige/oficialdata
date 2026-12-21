@@ -46,3 +46,52 @@
 .gaveta #pergunta { margin-top: 6px; }
 .gaveta #direct [data-campos] label { margin-block: 12px 0; }
 .gaveta #direct [data-campos] :is(select, input) { display: block; margin-top: 6px; font-weight: 400; }
+
+/* Opções por família no mesmo formulário do catálogo. */
+.gaveta .escolhaFamilia .op.recomendada { border-width: 2px; }
+.gaveta .recomenda {
+  display: inline-flex;
+  padding: 1px 7px;
+  border-radius: 8px;
+  color: var(--link, var(--blue));
+  background: var(--acao-suave, var(--pale));
+  font-size: 14px;
+  font-weight: 600;
+}
+.gaveta .escolhaFamilia .op > span:nth-child(2) { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.gaveta .escolhaFamilia .marca { display: grid; place-items: center; flex: none; }
+.gaveta .escolhaFamilia .marca img { height: 30px; object-fit: contain; border-radius: 8px; }
+.gaveta .escolhaFamilia .marca svg { width: 24px; height: 24px; color: var(--link, var(--blue)); }
+.gaveta .escolhaFamilia .op:disabled .ck { border-style: dashed; }
+.gaveta .escolhaFamilia .op:disabled .pr { max-width: 112px; white-space: normal; }
+.gaveta .escolhaFamilia [data-campos]:not(:has(label:not([hidden]))) { display: none; }
+.gaveta .tribunaisEstado { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gaveta #direct #trocarEstado { width: auto; }
+.gaveta .descobrir {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  background: var(--pingo-fundo, var(--fundo, var(--bg)));
+  color: var(--pingo-texto, var(--hint));
+  border: 1.5px dashed var(--pingo-borda, var(--hint));
+  border-radius: 14px;
+}
+.gaveta #descobrir {
+  color: var(--link, var(--blue));
+  background: var(--folha, var(--paper));
+  border-color: var(--link, var(--blue));
+}
+.gaveta #descobrir:hover:enabled { background: var(--acao-suave, var(--pale)); }
+.gaveta #descobrir:disabled { cursor: default; opacity: 1; color: var(--tinta-suave, var(--sub)); border-color: var(--pauta-forte, var(--line)); }
+.gaveta #descobrir:enabled + .apoio { display: none; }
+@media (max-width: 760px) {
+  .gaveta .escolhaFamilia #options { gap: 10px; }
+  .gaveta .escolhaFamilia .op { grid-template-columns: 40px minmax(0,1fr) auto 24px; padding: 8px 12px; }
+  .gaveta .escolhaFamilia .op .marca { display: grid; }
+  .gaveta .escolhaFamilia .op b { font-size: 15px; }
+  .gaveta .escolhaFamilia .op:disabled .pr { max-width: 88px; }
+}
+@media (max-width: 370px) {
+  .gaveta .escolhaFamilia .op { grid-template-columns: minmax(0,1fr) auto 24px; }
+  .gaveta .escolhaFamilia .op .marca { display: none; }
+}

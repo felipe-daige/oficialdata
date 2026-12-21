@@ -2,7 +2,9 @@ import { componentes } from "./estudio-componentes.mjs";
 import { chromium } from "./Admin/playwright.mjs";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
+import { amostras } from "./estudio-amostras.mjs";
 
+const exemplos = amostras();
 const root = {
     id: "pf_demo",
     documento: "52998224725",
@@ -308,6 +310,8 @@ try {
                     return route.fulfill({ status: 422, json: { errors: { documento: ["Confira o documento."] } } });
                 return route.fulfill({ status: 201, json: { id: 1, criada: true } });
             }
+            if (path.endsWith("/alvo/resolver-lote")) return route.fulfill({ json: exemplos.alvos });
+            if (path.endsWith("/catalogo/1") && searchParams.has("familias")) return route.fulfill({ json: exemplos.catalogoFicha });
             if (path.endsWith("/consultas"))
                 return route.fulfill({ json: { itens: Array.from({ length: 16 }, (_, i) => ({
                     chave: "fonte_" + i, nome: "Consulta " + i, grupo: "Cadastro",
@@ -339,6 +343,10 @@ try {
         await p.goto("http://localhost/app/investigacao/estudio");
         await p.waitForSelector(".goals");
         const act = (key) => p.click('[data-act="' + key + '"]');
+        const fecharGaveta = async () => {
+            await p.click('dialog.gaveta[open] [data-a="close"]');
+            await p.waitForSelector("dialog.gaveta[open]", { state: "detached" });
+        };
         const navigateRail = async (destination, trigger = "#menu") => {
             const link = '#routes a[href="#' + destination + '"]';
             if (width <= 820) {
@@ -404,21 +412,20 @@ try {
             await capture("inicio-" + theme);
             await act("goal:1");
             await p.waitForSelector("#pickList button");
-            await avatar('#pickList [data-act="pick:0"]', "PF");
-            await avatar('#pickList [data-act="pick:1"]', "PJ");
+            await avatar('#pickList .linhaFicha:nth-child(1)', "PF");
+            await avatar('#pickList .linhaFicha:nth-child(2)', "PJ");
             await capture("lista-" + theme);
             const chooser = p.locator(".dpages select");
             await chooser.selectOption("3");
             await p.waitForSelector('.dpages od-paginacao[pagina="3"]');
             assert.ok(await p.locator('.dpages [aria-label="Próxima página"]').isDisabled());
-            await act("pick:0");
-            await p.waitForSelector(".doption");
-            await avatar(".dperson", "PF");
+            await p.click('#pickList [data-pick-id="1"]');
+            await p.waitForSelector(".pessoaEscolhida");
+            await avatar(".pessoaEscolhida", "PF");
             await capture("consulta-" + theme);
-            await act("result");
-            await p.waitForSelector(".stored");
-            await capture("acervo-" + theme);
-            await p.keyboard.press("Escape");
+            await p.click("#trocarPessoa");
+            await p.waitForSelector("#pickList button");
+            await fecharGaveta();
             await act("fees:3");
             await p.waitForSelector("#city");
             assert.match(await p.innerText(".fees"), /78,01/);
@@ -767,11 +774,9 @@ try {
             });
         }
         await act("highlight:0");
-        await act("pick:0");
-        await p.check(".doption input[value='0']");
-        await act("result");
-        assert.equal(await p.getAttribute(".dfoot a", "href"), "/quod");
-        await act("close");
+        await p.click('#pickList [data-pick-id="1"]');
+        assert.equal(await p.getAttribute('.op[data-fonte="cadastro_quod"]', "aria-pressed"), "true");
+        await fecharGaveta();
         for (const [key, kind] of [
             ["localizar", "telefone"],
             ["dividas", "processo"],
@@ -784,9 +789,12 @@ try {
             await p.click(`.goals [data-goal="${key}"]`);
             await p.waitForSelector("#pickList button");
             assert.equal(await p.locator(".dperson").count(), 0);
-            await act("pick:0");
-            await act("result");
-            await p.click(".drawer [href^='#caso/']");
+            await p.click('#pickList [data-pick-id="1"]');
+            await p.waitForSelector(".pessoaEscolhida");
+            assert.ok(p.url().endsWith("#inicio"));
+            await fecharGaveta();
+            // As URLs de objetivo do quadro continuam acessíveis diretamente.
+            await p.evaluate(key => { location.hash = "#caso/1/" + key; }, key);
             await p.waitForSelector(
                 `#sheet details[open][data-kind="${kind}"] [data-objective="${key}"]`,
             );
@@ -816,8 +824,8 @@ try {
             await p.waitForSelector(".goals");
         }
         await p.fill("#quick input", "04252011000110");
-        await p.click(".goals [data-goal=bens]");
-        await p.click(".drawer [data-act=new]");
+        await p.click("#quick button");
+        await p.click("#novoCaso");
         assert.equal(
             await p.inputValue("#create [name=documento]"),
             "04.252.011/0001-10",
@@ -828,7 +836,8 @@ try {
             { times: 1 },
         );
         await p.click("#create .primary");
-        await p.waitForSelector('details[open] [data-objective="bens"]');
+        await p.waitForSelector(".caseTitle");
+        assert.ok(p.url().endsWith("#resumo/1"));
         await p.goBack();
         await navigateRail("casos");
         await p.fill("#caseSearch", "529.982");

@@ -1,7 +1,7 @@
 "use strict";
 
 // Um acompanhamento por lote, independente da vida do catálogo e da gaveta.
-window.estudioLotes = function (gaveta, icone) {
+window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
   const prefixo = "estudio:lote:" + document.body.dataset.account + ":";
   const lotes = new Map();
   const esperas = [2000, 4000, 8000];
@@ -42,7 +42,7 @@ window.estudioLotes = function (gaveta, icone) {
   function porFonte(lista) {
     const grupos = new Map();
     for (const f of lista) {
-      const nome = texto(tituloEstudio(f.nome || f.label || f.chave));
+      const nome = f.chave === "investigativa_cpf" ? "Base Privada" : texto(tituloEstudio(f.nome || f.label || f.chave));
       const chave = f.chave || nome;
       if (!grupos.has(chave)) grupos.set(chave, []);
       grupos.get(chave).push(linha(nome, f));
@@ -77,6 +77,12 @@ window.estudioLotes = function (gaveta, icone) {
         if (!fonte.tom || fonte.ativa) Object.assign(fonte, { ativa: false, tom: "aviso", texto: "Falhou" });
       }
     }
+    const fim = r.rede?.encerrado_em || r.rede?.iniciado_em;
+    if (final && fim && Number.isFinite(Date.parse(fim))) {
+      for (const f of fontes) {
+        if (f.texto === "Nada encontrado") f.data = new Date(fim).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+      }
+    }
     const avisos = fontes.some(f => f.tom === "aviso");
     const total = final && !erro && !avisos ? somarQuantidades(fontes) : null;
     return {
@@ -104,8 +110,9 @@ window.estudioLotes = function (gaveta, icone) {
 
   function salvar(lote) {
     // Sem documentos, motivo, resposta da fonte ou chave de cobrança.
-    const { id, titulo, fontes, inicio, simbolo } = lote;
-    sessionStorage.setItem(prefixo + id, JSON.stringify({ id, titulo, fontes, inicio, simbolo }));
+    const { id, titulo, fontes, inicio, simbolo, familia, pessoaId, nacional, descobrir } = lote;
+    const extra = familia ? { familia, pessoaId, nacional, descobrir } : {};
+    sessionStorage.setItem(prefixo + id, JSON.stringify({ id, titulo, fontes, inicio, simbolo, ...extra }));
   }
   function parar(lote) {
     clearTimeout(lote.timer);
@@ -143,7 +150,18 @@ window.estudioLotes = function (gaveta, icone) {
     } else pilulas.append(btn);
     lote.pil = btn;
   }
+  function voltar(lote, descoberta) {
+    aberto = null;
+    retirar(lote);
+    reabrir(lote, descoberta);
+  }
+
   function exibir(lote) {
+    if (lote.descobrir && lote.dados.final && lote.dados.detalhe && !lote.dados.erro) {
+      const locais = lote.dados.detalhe.contatos.filter(c => c.tipo === "endereco" && c.uf);
+      locais.sort((a, b) => (b.visto_em || "").localeCompare(a.visto_em || ""));
+      return voltar(lote, { uf: locais[0]?.uf });
+    }
     aberto = lote;
     const final = lote.dados.final;
     const classe = final ? EstudioTela.Resultado : EstudioTela.Processando;
@@ -153,7 +171,7 @@ window.estudioLotes = function (gaveta, icone) {
     link.className = final ? "grande bp" : "grande";
     link.textContent = final ? "Ver o Resultado Completo" : "Abrir em Tela Cheia";
     const conteudo = { apoio: lote.apoio || "", etapa: final ? 2 : 1, corpo: lote.tela.el, pe: link };
-    if (gaveta.el.open) gaveta.atualizar(conteudo);
+    if (gaveta.el.open && !lote.descobrir) gaveta.atualizar(conteudo);
     else gaveta.abrir({ ...conteudo, titulo: lote.titulo, selo: icone(lote.simbolo) });
     lote.pelaPilula = lote.pelaPilula || !!lote.pil;
     lote.resultadoExibido = final;
@@ -223,6 +241,17 @@ window.estudioLotes = function (gaveta, icone) {
     }
   }
 
+  async function lerDetalhe(lote, signal) {
+    try {
+      const r = await fetch("/app/investigacao/estudio/consultas/lote/" + lote.id, {
+        headers: { Accept: "application/json" }, cache: "no-store", signal,
+      });
+      if (!r.ok || r.redirected) return;
+      const detalhe = await r.json();
+      if (Array.isArray(detalhe.contatos) && Array.isArray(detalhe.processos) && detalhe.resumo) return detalhe;
+    } catch { /* A tela genérica continua disponível pelo status. */ }
+  }
+
   async function consultar(lote) {
     if (document.hidden || lote.dados.final || lote.pedido) return;
     if (lote.terminal) return concluir(lote);
@@ -244,6 +273,11 @@ window.estudioLotes = function (gaveta, icone) {
       lote.retomarEm = 0;
       identificar(lote, r.rede);
       if (dados.final) {
+        invalidar?.();
+        if (lote.descobrir && !dados.erro) {
+          dados.detalhe = await lerDetalhe(lote, pedido.signal);
+          if (lote.pedido !== pedido) return;
+        }
         lote.terminal = dados;
         concluir(lote);
       } else {
