@@ -24,6 +24,23 @@ const fontes = [
     { chave: "tribunal", nome: "Processos do 2º Grau", pf: ["birthdate", "genero"], cota },
 ].map(x => ({ grupo: "Pesquisa", marca: { nome: "Origem" }, valor: 3.9, preco: "R$ 3,90", tipos: ["PF"],
     disponivel: true, estado: "disponivel", ...x }));
+// RedeOficialPresenter não envia quantidade. O total do lote conta fichas.
+function fonte({ chave, nome }, estado, veredito = null) {
+    const [desfecho, label] = {
+        recebida: ["sucesso", "Resposta recebida"],
+        falha: ["erro", "Não concluída"],
+        processando: [null, "Em consulta"],
+        espera: [null, "Aguardando execução"],
+    }[estado];
+    return { chave, nome, estado, desfecho, veredito, label };
+}
+const ficha = (...fontes) => ({ nome: pessoa.nome, documento: "529.982.247-25", fontes });
+const statusLote = (id, status, alvos, mensagem = null) => ({
+    success: true, consulta_lote_id: id, status, mensagem, total_resultados: alvos.length,
+    rede: { status, total_alvos: alvos.length, alvos },
+});
+const umaFonte = (id, veredito) => statusLote(id, "finalizado", [ficha(fonte(fontes[0], "recebida", veredito))]);
+
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 const erros = [];
 try {
@@ -174,8 +191,9 @@ try {
     await p.click('[data-a="special:2"]');
     await enviar.filter({ hasText: "Recuperar Pedido" }).waitFor();
     executar = json => json({ success: true, redirect_url: lote(42).redirect_url });
-    status = json => json({ status: "concluido", total_resultados: 2,
-        rede: { alvos: [{ nome: "Alvo da consulta", documento: "529.982.247-25" }] } });
+    status = json => json(statusLote(42, "finalizado", [
+        { ...ficha(fonte(fontes[0], "recebida", "NAO_ENCONTRADO")), nome: "Alvo da consulta" },
+    ]));
     const inicio = Date.now();
     await confirmar();
     await p.waitForSelector(".gaveta .fontes");
@@ -185,7 +203,9 @@ try {
     await p.waitForSelector(".gaveta .resumo");
     assert.ok(Date.now() - inicio >= 1200);
     assert.equal(await subtitulo(), "Para 529.982.247-25");
-    assert.match(await painel.innerText(), /Achou 2/);
+    assert.equal(await painel.locator(".fontes .ok").innerText(), "Nada encontrado");
+    assert.doesNotMatch(await painel.innerText(), /Achou 1|1 resultado/);
+    assert.equal(await painel.locator(".resumo p").count(), 0);
     assert.equal(await painel.locator(".pe a").getAttribute("href"), "/app/consulta/lote/42");
     await fechar();
     assert.equal(await p.locator('[data-a="special:2"]:focus').count(), 1);
@@ -214,11 +234,12 @@ try {
     assert.equal(await p.innerText("#saldo"), "Usa 1 da sua cota (3 livres)");
     assert.match(await enviar.innerText(), /Consultar, R\$\s0,00/);
     executar = json => json(lote(43));
-    const rede = estado => ({ fontes: [
-        { chave: "a", nome: "1º Grau", estado, quantidade: 2 },
-        { chave: "b", nome: "2º Grau", estado: "recebida", quantidade: 0 },
-    ] });
-    status = json => json({ status: "concluido", rede: { status: "processando", alvos: [rede("processando"), rede("espera")] } });
+    const graus = estado => ficha(
+        fonte(fontes[3], estado, estado === "recebida" ? "SUCESSO" : null),
+        fonte(fontes[4], "recebida", "NAO_ENCONTRADO"),
+    );
+    const andamento = statusLote(43, "processando", [graus("processando"), graus("espera")]);
+    status = json => json({ ...andamento, status: "concluido" });
     await confirmar();
     await p.waitForSelector(".gaveta .spin");
     assert.equal(await atual(), "Consultando");
@@ -249,13 +270,13 @@ try {
     assert.equal(consultas.length, qtd + 1);
     await p.reload();
     await p.waitForSelector(".pil .barq");
-    status = json => json({ status: "finalizado", total_resultados: 2, rede: { alvos: [rede("recebida"), rede("recebida")] } });
+    status = json => json(statusLote(43, "finalizado", [graus("recebida"), graus("recebida")]));
     await p.waitForSelector('.pil[data-final="true"]');
     const fim = consultas.length;
     await p.click(".pil");
     assert.equal(await atual(), "Resultado");
-    assert.match(await painel.innerText(), /Achou 4/);
-    assert.match(await painel.innerText(), /2 resultados/);
+    assert.deepEqual(await painel.locator(".fontes .ok").allInnerTexts(), ["Resposta recebida", "Nada encontrado"]);
+    assert.equal(await painel.locator(".resumo p").count(), 0);
     assert.equal(await painel.locator(".pe a").innerText(), "Ver o Resultado Completo");
     await p.waitForTimeout(1600);
     assert.equal(consultas.length, fim);
@@ -277,12 +298,14 @@ try {
     cotar = json => json({ custo_total_reais: 8.5, cotacao_token: "novo" });
     await enviar.click();
     executar = json => json(lote(44));
-    status = json => json({ status: "erro", mensagem: "A fonte não respondeu.", total_resultados: 0 });
+    status = json => json(statusLote(44, "erro", [ficha(fonte(fontes[0], "falha"))], "A fonte não respondeu."));
     await confirmar();
     await p.waitForSelector(".gaveta .resumo.aviso");
     assert.deepEqual(pedidos.at(-1), { cotacao_token: "novo" });
     assert.equal(await subtitulo(), paraTelefone);
-    assert.doesNotMatch(await painel.innerText(), /0 resultados/);
+    assert.equal(await painel.locator(".resumo h3").innerText(), "A Consulta Falhou");
+    assert.equal(await painel.locator(".resumo p").count(), 0);
+    assert.doesNotMatch(await painel.innerText(), /\d+ resultados?|Achou \d+/);
     assert.match(await painel.innerText(), /A fonte não respondeu/);
     assert.match(await painel.innerText(), /antes de tentar novamente/);
     await fechar();
@@ -318,12 +341,9 @@ try {
         await p.waitForURL("**/lote/" + id + "?origem=teste");
         assert.equal(await salvo("estudio:lote:test:" + id), null);
     };
-    const umaFonte = total => ({ status: "finalizado", total_resultados: total,
-        rede: { alvos: [{ fontes: [{ nome: "Telefone", estado: "recebida" }] }] } });
-
-    // Uma desconexão não reenvia o pedido. Uma fonte sem contagem própria usa o total.
+    // Uma desconexão não reenvia o pedido. SUCESSO sem quantidade não informa quantos achados houve.
     const envios = pedidos.length;
-    await iniciar(45, (json, route) => tentativas(45) === 1 ? route.abort() : json(umaFonte(4)));
+    await iniciar(45, (json, route) => tentativas(45) === 1 ? route.abort() : json(umaFonte(45, "SUCESSO")));
     await reconectando.waitFor();
     assert.equal(await atual(), "Consultando");
     assert.equal(await subtitulo(), paraTelefone);
@@ -334,8 +354,8 @@ try {
     await painel.locator(".resumo").waitFor();
     assert.equal(await atual(), "Resultado");
     assert.equal(await subtitulo(), paraTelefone);
-    assert.match(await painel.innerText(), /4 resultados/);
-    assert.equal(await painel.locator(".fontes .ok").innerText(), "Achou 4");
+    assert.equal(await painel.locator(".fontes .ok").innerText(), "Resposta recebida");
+    assert.equal(await painel.locator(".resumo p").count(), 0);
     assert.equal(pedidos.length, envios + 1);
     assert.equal(tentativas(45), 2);
     await fechar();
@@ -356,10 +376,10 @@ try {
 
     // Falhas definitivas não esperam. Vários lotes nem iniciam o acompanhamento.
     for (const [id, resposta] of [
-        [47, json => json({}, 404)],
-        [48, json => json({ status: "desconhecido" })],
+        [47, json => json({ success: false }, 404)],
+        [48, json => json(statusLote(48, "desconhecido", []))],
         [54, (json, route) => route.fulfill({ contentType: "application/json", body: "{" })],
-        [49, json => json({ consulta_lote_id: 999, status: "pendente" })],
+        [49, json => json(statusLote(999, "pendente", [ficha(fonte(fontes[0], "espera"))]))],
     ]) {
         await iniciar(id, resposta);
         await verificarDestino(id);
@@ -375,8 +395,8 @@ try {
         id: 52, inicio: Date.now() - 120000, titulo: "Telefone", simbolo: "telefone", fontes: ["Telefone"],
     })));
     status = json => json(tentativas(52) === 1
-        ? { status: "pendente", mensagem: "Na espera", rede: { alvos: [{ nome: pessoa.nome }] } }
-        : umaFonte(0));
+        ? statusLote(52, "pendente", [ficha(fonte(fontes[0], "espera"))], "Na espera")
+        : umaFonte(52, "NAO_ENCONTRADO"));
     await p.reload();
     await p.click(".pil");
     await painel.getByText("Na espera", { exact: true }).waitFor();
@@ -392,8 +412,8 @@ try {
     await iniciar(53, json => {
         switch (tentativas(53)) {
             case 1: case 3: return json({}, 502);
-            case 2: return json({ status: "pendente", mensagem: "Ainda consultando" });
-            default: return json(umaFonte(1));
+            case 2: return json(statusLote(53, "pendente", [ficha(fonte(fontes[0], "espera"))], "Ainda consultando"));
+            default: return json(umaFonte(53, "SUCESSO"));
         }
     });
     await reconectando.waitFor();
@@ -408,8 +428,54 @@ try {
     assert.equal(tentativas(53), 3);
     await avancar(1);
     await painel.locator(".resumo").waitFor();
-    assert.equal(await painel.locator(".fontes .ok").innerText(), "Achou 1");
+    assert.equal(await painel.locator(".fontes .ok").innerText(), "Resposta recebida");
     assert.equal(tentativas(53), 4);
+    await fechar();
+
+    // Formato previsto para o PR 2. Só quantidades explícitas permitem somar as fontes e as fichas.
+    const comQuantidade = (item, quantidade) => ({ ...fonte(item, "recebida", "SUCESSO"), quantidade });
+    const resultado = async (id, alvos, situacao = "finalizado") => {
+        await p.evaluate(id => sessionStorage.setItem("estudio:lote:test:" + id, JSON.stringify({
+            id, inicio: Date.now() - 2000, titulo: "Processos", simbolo: "processo", fontes: ["1º Grau", "2º Grau"],
+        })), id);
+        status = json => json(statusLote(id, situacao, alvos));
+        await p.reload();
+        await p.click('.pil[data-final="true"]');
+        await painel.locator(".resumo").waitFor();
+    };
+    await resultado(55, [
+        ficha(comQuantidade(fontes[3], 2), comQuantidade(fontes[4], 1)),
+        ficha(comQuantidade(fontes[3], 2), comQuantidade(fontes[4], 0)),
+    ]);
+    assert.deepEqual(await painel.locator(".fontes .ok").allInnerTexts(), ["Achou 4", "Achou 1"]);
+    assert.equal(await painel.locator(".resumo p").innerText(), "5 resultados");
+    await fechar();
+
+    await resultado(56, [ficha(comQuantidade(fontes[3], 0), comQuantidade(fontes[4], 0))]);
+    assert.equal(await painel.locator(".resumo p").innerText(), "Nada encontrado");
+    await fechar();
+
+    await resultado(57, [ficha(comQuantidade(fontes[3], 3), fonte(fontes[4], "recebida", "SUCESSO"))]);
+    assert.deepEqual(await painel.locator(".fontes .ok").allInnerTexts(), ["Achou 3", "Resposta recebida"]);
+    assert.equal(await painel.locator(".resumo p").count(), 0);
+    await fechar();
+
+    await resultado(58, [ficha(comQuantidade(fontes[3], 1), comQuantidade(fontes[4], 0))]);
+    assert.equal(await painel.locator(".resumo p").innerText(), "1 resultado");
+    await fechar();
+
+    // A mesma linha pode dizer "Nada encontrado" em duas fichas, mas só uma informar zero.
+    await resultado(59, [
+        ficha(comQuantidade(fontes[3], 0), comQuantidade(fontes[4], 2)),
+        ficha(fonte(fontes[3], "recebida", "NAO_ENCONTRADO"), comQuantidade(fontes[4], 1)),
+    ]);
+    assert.deepEqual(await painel.locator(".fontes .ok").allInnerTexts(), ["Nada encontrado", "Achou 3"]);
+    assert.equal(await painel.locator(".resumo p").count(), 0);
+    await fechar();
+
+    await resultado(60, [ficha(comQuantidade(fontes[3], 2), comQuantidade(fontes[4], 1))], "erro");
+    assert.equal(await painel.locator(".resumo h3").innerText(), "A Consulta Falhou");
+    assert.equal(await painel.locator(".resumo p").count(), 0);
     await fechar();
 
     assert.deepEqual(erros, []);

@@ -13,10 +13,9 @@ window.estudioLotes = function (gaveta, icone) {
   const caminho = (id) => "/app/consulta/lote/" + id;
   const texto = (s) => String(s || "").replace(/\s*(?:·|—)\s*/g, ", ");
 
-  // Não repartir a contagem do lote quando várias fontes respondem.
+  // total_resultados conta fichas do lote. Só f.quantidade informa quantos itens a fonte achou.
   function linha(nome, f) {
     const estado = f.estado || f.status;
-    const n = f.total_resultados ?? f.quantidade;
     if (["erro", "falha", "timeout"].includes(estado) || f.desfecho === "erro")
       return { nome, texto: "Falhou", tom: "aviso" };
     if (["nao_aplicada", "aguardando_retorno", "em_emissao"].includes(estado) || f.desfecho === "indeterminado")
@@ -24,10 +23,19 @@ window.estudioLotes = function (gaveta, icone) {
     if (["processando", "consultando"].includes(estado))
       return { nome, texto: "Consultando", tom: "andando", ativa: true };
     if (["recebida", "concluido", "sucesso", "finalizado", "vazio"].includes(estado)) {
-      const vazio = estado === "vazio" || n === 0 || /^(NADA_ENCONTRADO|SEM_RESULTADOS|NAO_ENCONTRADO)$/i.test(f.veredito);
-      return { nome, texto: vazio ? "Nada encontrado" : n > 0 ? "Achou " + n : "Resposta recebida", tom: "ok", quantidade: vazio ? 0 : n };
+      const n = f.quantidade;
+      if (estado === "vazio" || n === 0 || /^(NADA_ENCONTRADO|SEM_RESULTADOS|NAO_ENCONTRADO)$/i.test(f.veredito))
+        return { nome, texto: "Nada encontrado", tom: "ok", quantidade: n === 0 ? 0 : null };
+      if (Number.isInteger(n) && n > 0)
+        return { nome, texto: "Achou " + n, tom: "ok", quantidade: n };
+      return { nome, texto: "Resposta recebida", tom: "ok" };
     }
     return { nome, texto: "Na fila" };
+  }
+
+  function somarQuantidades(linhas) {
+    if (!linhas.length || !linhas.every(x => Number.isInteger(x.quantidade))) return null;
+    return linhas.reduce((soma, x) => soma + x.quantidade, 0);
   }
 
   // A mesma fonte em várias fichas ocupa uma linha. Só somamos contagens explícitas.
@@ -44,11 +52,9 @@ window.estudioLotes = function (gaveta, icone) {
       if (grupo.length === 1) return primeira;
       const pendente = grupo.find(x => x.ativa) || grupo.find(x => !x.tom);
       if (pendente) return pendente;
-      if (grupo.every(x => Number.isInteger(x.quantidade))) {
-        const quantidade = grupo.reduce((n, x) => n + x.quantidade, 0);
-        return linha(primeira.nome, { estado: "recebida", quantidade });
-      }
-      if (grupo.every(x => x.texto === primeira.texto)) return primeira;
+      const quantidade = somarQuantidades(grupo);
+      if (quantidade !== null) return linha(primeira.nome, { estado: "recebida", quantidade });
+      if (grupo.every(x => x.texto === primeira.texto)) return { ...primeira, quantidade: null };
       const avisos = grupo.some(x => x.tom === "aviso");
       return { nome: primeira.nome, texto: avisos ? "Com ressalvas" : "Resposta recebida", tom: avisos ? "aviso" : "ok" };
     });
@@ -71,16 +77,13 @@ window.estudioLotes = function (gaveta, icone) {
         if (!fonte.tom || fonte.ativa) Object.assign(fonte, { ativa: false, tom: "aviso", texto: "Falhou" });
       }
     }
-    const total = Number.isInteger(r.total_resultados) && r.total_resultados >= 0 ? r.total_resultados : null;
-    if (final && !erro && total !== null && fontes.length === 1 && lote.fontes.length === 1 && fontes[0].tom !== "aviso") {
-      fontes[0] = linha(fontes[0].nome, { estado: "recebida", quantidade: total });
-    }
     const avisos = fontes.some(f => f.tom === "aviso");
+    const total = final && !erro && !avisos ? somarQuantidades(fontes) : null;
     return {
       final, fontes, erro,
       situacao: erro ? "A Consulta Falhou" : avisos ? "Consulta com Ressalvas" : "Consulta Concluída",
       tom: erro || avisos ? "aviso" : "ok",
-      quantidade: total !== null && !(erro && total === 0) ? total + (total === 1 ? " resultado" : " resultados") : "",
+      quantidade: total === null ? "" : total === 0 ? "Nada encontrado" : total + (total === 1 ? " resultado" : " resultados"),
       mensagem: erro ? texto(r.ui_error?.message || r.mensagem || "A fonte não concluiu a consulta.")
         : final ? "" : texto(r.mensagem || "Você pode fechar este painel. A consulta continua."),
       orientacao: erro || avisos ? "Abra o resultado completo e confira a situação de cada fonte antes de tentar novamente." : "",

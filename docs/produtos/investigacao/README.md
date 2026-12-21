@@ -9,7 +9,7 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
-- [x] 21/12/2026 | A [gaveta de Consultas](#gaveta-de-consultas) identifica o alvo, reúne dados, motivo e valor cotado, acompanha o lote mesmo com falhas breves de conexão e permite voltar pela pílula.
+- [x] 21/12/2026 | A [gaveta de Consultas](#gaveta-de-consultas) reúne alvo, dados, motivo e valor cotado. Acompanha o lote com reconexão, permite voltar pela pílula e mostra o veredito de cada fonte.
 
 - [x] 21/12/2026 — O histórico de Consultas localiza os resultados antigos da CENPROT-SP e do resumo nacional pelo nome. O catálogo oferece apenas protestos nacionais com datas.
 
@@ -200,7 +200,8 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - **Carteira** resolve os documentos em `/app/consulta/nova/alvo/resolver-lote`. O catálogo lê máscaras e validações de `CamposConsulta` sob demanda. A seleção usa `/app/consulta/nova/fontes/calcular-custo` e `executar` com o total confirmado e o mesmo identificador nas novas tentativas. Cadastro pendente, seleção parcialmente compatível, busca nacional e requisitos sem controle disponível conservam o fluxo completo de Consultas.
 - **Consultando** aparece por pelo menos 1,2 s. `estudio-lotes.js` lê `GET /app/consulta/lote/{id}/status` a cada 1,5 s. Após dois minutos, o intervalo sobe para 5 s. A leitura pausa na aba oculta e retoma ao voltar. Fechar mantém uma pílula por lote. O subtítulo identifica a pessoa, o documento, o telefone ou o número de fichas. A retomada guarda só identificador, título, ícone, fontes e início por conta e aba. Quando disponível, a rede devolve o alvo na recarga. O token de envio fica separado.
 - **Reconectando** indica erro de rede ou HTTP 5xx. Só a leitura do status se repete, depois de 2 s e 4 s. Na terceira falha seguida, a gaveta aguarda 8 s e abre a página original. Em segundo plano, a pílula oferece esse destino. Uma resposta válida zera a contagem. HTTP 4xx, lote divergente e status inválido acionam o destino original imediatamente.
-- **Resultado** informa a situação, o total e o link do lote. Uma fonte concluída usa o total conhecido para mostrar “Achou N” ou “Nada encontrado”. Com várias fontes, a rede agrupa as respostas entre fichas e a contagem por fonte exige um valor explícito. Em falha, a gaveta omite o total zero e orienta a conferir o pedido. Múltiplos lotes ou falha ao abrir o acompanhamento usam o destino original.
+- **Resultado** mostra a situação, o veredito por fonte e o link do lote. Em `ConsultaController::statusLote`, `total_resultados` conta as fichas do lote. A gaveta ignora esse campo. Um veredito negativo como `NAO_ENCONTRADO` exibe “Nada encontrado”. Uma resposta de sucesso sem quantidade exibe “Resposta recebida”.
+- A contagem depende de `rede.alvos[].fontes[].quantidade`, prevista para o PR 2. A gaveta agrupa a mesma fonte entre fichas e só soma quantidades inteiras explícitas. O topo mostra a soma apenas quando a consulta termina sem falha e todas as fontes têm quantidade. Se a soma for zero, exibe “Nada encontrado”. Em caso de falha, omite a contagem e orienta a conferir o pedido. Múltiplos lotes ou falha ao abrir o acompanhamento usam o destino original.
 - `EstudioTela.definir` registra os moldes locais das classes `Processando` e `Resultado`. As interpolações são texto. Uma família ausente ou com erro mantém a apresentação genérica.
 
 ### Abertura de Consultas e histórico
@@ -284,7 +285,7 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 
 ### Log de progresso
 
-- 21/12/2026 | PR #673 revisado com os tokens do design system e as cores atuais de reserva. `tests/Browser/estudio-gaveta.mjs` cobre foco, moldes, cotação, recuperação, subtítulo, reconexão e totais. Conferidos seis estados em 1440 × 900 e 390 × 844 nos dois temas, com execução e status simulados.
+- 21/12/2026 | PR #673 revisado com os tokens do design system e a reconexão. A suíte da gaveta reproduz o formato atual de `/status` sem confundir fichas com achados e cobre as quantidades previstas para o PR 2. Resultado e Falha conferidos em 1440 × 900 e 390 × 844 nos dois temas, com execução e status simulados.
 
 - 20/12/2026 — Validados resumo, atualização de ligações, edições concorrentes, paginação e movimentação do quadro. Com 95 fichas, a abertura do quadro usou 37 consultas SQL e a leitura do resumo usou 8. [Medições e limites](#abertura-do-acervo).
 
