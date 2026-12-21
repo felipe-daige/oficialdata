@@ -12,3 +12,7 @@ for (const [texto, esperado] of casos.avulsos) {
 for (const [texto, esperado] of casos.listas) {
     test("lista " + JSON.stringify(texto), () => assert.deepEqual(reconhecerLista(texto), esperado));
 }
+
+for (const [texto, esperado] of casos.lotes) {
+    test("lote " + JSON.stringify(texto), () => assert.deepEqual(reconhecerLista(texto, { lote: true }), esperado));
+}

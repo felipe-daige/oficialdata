@@ -109,9 +109,9 @@ final class EstudioAlvoController
         $caso = $this->caso($request, $conta);
         $grupos = ['novos' => [], 'existentes' => [], 'invalidos' => [], 'sem_cadastro' => []];
         $documentos = [];
-        foreach ($this->itens($request) as $item) {
-            if (isset($item['erro']) || isset($item['ambiguo'])) {
-                $grupos['invalidos'][] = $item + ['motivo' => $item['erro'] ?? self::ESCOLHA];
+        foreach ($this->itens($request, lote: true) as $item) {
+            if (isset($item['erro'])) {
+                $grupos['invalidos'][] = $item + ['motivo' => $item['erro']];
             } elseif (in_array($item['tipo'], ['cpf', 'cnpj'], true)) {
                 $documentos[] = $item;
             } else {
@@ -134,7 +134,7 @@ final class EstudioAlvoController
         return $this->json($grupos);
     }
 
-    private function itens(Request $request): array
+    private function itens(Request $request, bool $lote = false): array
     {
         $texto = $request->validate(['texto' => 'required|string|max:150000'])['texto'];
         // Contar antes de deduplicar, inclusive células na mesma linha de uma planilha.
@@ -143,7 +143,7 @@ final class EstudioAlvoController
         if (count($linhas) > self::LIMITE || count($itens) > self::LIMITE) {
             throw ValidationException::withMessages(['texto' => 'Envie até 500 linhas e 500 alvos por vez. Divida a lista e tente de novo.']);
         }
-        $lista = ReconhecerAlvo::reconhecerLista($texto);
+        $lista = ReconhecerAlvo::reconhecerLista($texto, $lote);
         if (! $lista) {
             throw ValidationException::withMessages(['texto' => 'A lista está vazia. Cole ao menos um alvo.']);
         }

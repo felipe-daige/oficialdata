@@ -38,8 +38,23 @@
     ["+55 11 91234-5684",{"tipo":"telefone","valor":"11912345684","subtipo":"celular"}],
     ["11912345684",{"ambiguo":true,"valor":"11912345684","candidatos":[{"tipo":"cpf","valor":"11912345684"},{"tipo":"telefone","valor":"11912345684","subtipo":"celular"}]}],
     ["67987654329",{"ambiguo":true,"valor":"67987654329","candidatos":[{"tipo":"cpf","valor":"67987654329"},{"tipo":"telefone","valor":"67987654329","subtipo":"celular"}]}],
-    ["(21) 90000-0172",{"ambiguo":true,"valor":"21900000172","candidatos":[{"tipo":"cpf","valor":"21900000172"},{"tipo":"telefone","valor":"21900000172","subtipo":"celular"}]}],
-    ["669.996.722-37",{"ambiguo":true,"valor":"66999672237","candidatos":[{"tipo":"cpf","valor":"66999672237"},{"tipo":"telefone","valor":"66999672237","subtipo":"celular"}]}],
+    ["(21) 90000-0172",{"tipo":"telefone","valor":"21900000172","subtipo":"celular"}],
+    ["(21) 900000172",{"tipo":"telefone","valor":"21900000172","subtipo":"celular"}],
+    ["+55 21 900000172",{"tipo":"telefone","valor":"21900000172","subtipo":"celular"}],
+    ["2190000-0172",{"tipo":"telefone","valor":"21900000172","subtipo":"celular"}],
+    ["21 90000-0172",{"tipo":"telefone","valor":"21900000172","subtipo":"celular"}],
+    ["21 9 0000-0172",{"tipo":"telefone","valor":"21900000172","subtipo":"celular"}],
+    ["21 9 0000 0172",{"tipo":"telefone","valor":"21900000172","subtipo":"celular"}],
+    ["21 9 00000172",{"tipo":"telefone","valor":"21900000172","subtipo":"celular"}],
+    ["219 000 001 72",{"tipo":"cpf","valor":"21900000172"}],
+    ["21 900000172",{"tipo":"telefone","valor":"21900000172","subtipo":"celular"}],
+    ["90000-0172",{"valor":"90000-0172","erro":"Informe o DDD antes do número do telefone."}],
+    ["219.000.001-72",{"tipo":"cpf","valor":"21900000172"}],
+    ["669.996.722-37",{"tipo":"cpf","valor":"66999672237"}],
+    ["219000001-72",{"tipo":"cpf","valor":"21900000172"}],
+    ["21900000172",{"ambiguo":true,"valor":"21900000172","candidatos":[{"tipo":"cpf","valor":"21900000172"},{"tipo":"telefone","valor":"21900000172","subtipo":"celular"}]}],
+    ["66999672237",{"ambiguo":true,"valor":"66999672237","candidatos":[{"tipo":"cpf","valor":"66999672237"},{"tipo":"telefone","valor":"66999672237","subtipo":"celular"}]}],
+    [" 11912345684 ",{"ambiguo":true,"valor":"11912345684","candidatos":[{"tipo":"cpf","valor":"11912345684"},{"tipo":"telefone","valor":"11912345684","subtipo":"celular"}]}],
     [" JOSE.SILVA+FICHA@Exemplo.com.br ",{"tipo":"email","valor":"jose.silva+ficha@exemplo.com.br"}],
     ["Maria  da Conceição",{"tipo":"nome","valor":"Maria da Conceição"}],
     ["João Dávila",{"tipo":"nome","valor":"João Dávila"}],
@@ -78,5 +93,10 @@
     ["(67) 8162-5058 ; 67981625058, Ana@Exemplo.com.br,ana@exemplo.com.br\n0000001-88.2024.8.26.0019\t00000018820248260019",[{"tipo":"telefone","valor":"67981625058","subtipo":"celular"},{"tipo":"email","valor":"ana@exemplo.com.br"},{"tipo":"processo","valor":"00000018820248260019","tribunal":"TJSP"}]],
     ["11912345684;119.123.456-84;00000000000;00000000000, ABC1C34;abc-1234",[{"ambiguo":true,"valor":"11912345684","candidatos":[{"tipo":"cpf","valor":"11912345684"},{"tipo":"telefone","valor":"11912345684","subtipo":"celular"}]},{"valor":"00000000000","erro":"O dígito final do CPF não confere. Confira os dois últimos números."},{"tipo":"placa","valor":"ABC1C34","formato":"mercosul","equivalente":"ABC1234"}]],
     [" \n,\t;\r\n",[]]
+  ],
+  "lotes": [
+    ["11912345684",[{"tipo":"cpf","valor":"11912345684","aviso":"Também vale como celular"}]],
+    ["11912345684;119.123.456-84;11912345684,529.982.247-25",[{"tipo":"cpf","valor":"11912345684","aviso":"Também vale como celular"},{"tipo":"cpf","valor":"52998224725"}]],
+    ["669.996.722-37\n(21) 90000-0172,679.876.543-29\t66999672237;21900000172",[{"tipo":"cpf","valor":"66999672237","aviso":"Também vale como celular"},{"tipo":"telefone","valor":"21900000172","subtipo":"celular"},{"tipo":"cpf","valor":"67987654329"},{"tipo":"cpf","valor":"21900000172","aviso":"Também vale como celular"}]]
   ]
 }

@@ -102,6 +102,19 @@ it('exige a escolha entre CPF e celular e não confia em um tipo forçado', func
     $this->assertDatabaseHas('pessoas', ['documento' => '11912345684', 'nome' => null]);
 });
 
+it('aceita o CPF pontuado e respeita a máscara de telefone até quando os dígitos são os mesmos', function () {
+    $this->postJson(ALVOS_ESTUDIO, ['valor' => '(21) 90000-0172', 'tipo' => 'cpf'])
+        ->assertUnprocessable()->assertJsonValidationErrors('tipo');
+    $this->postJson(ALVOS_ESTUDIO, ['valor' => '2190000-0172'])->assertUnprocessable()
+        ->assertJsonPath('codigo', 'tipo_sem_cadastro')->assertJsonPath('tipo', 'telefone');
+    $this->assertDatabaseCount('pessoas', 0);
+    $this->postJson(ALVOS_ESTUDIO, ['valor' => '219.000.001-72'])->assertCreated()
+        ->assertJsonPath('tipo', 'cpf')->assertJsonMissingPath('aviso');
+    $this->assertDatabaseHas('pessoas', ['documento' => '21900000172']);
+    $this->postJson(ALVOS_ESTUDIO, ['valor' => '21900000172'])->assertUnprocessable()
+        ->assertJsonPath('codigo', 'tipo_ambiguo');
+});
+
 it('informa o tipo reconhecido sem abrir ficha nem disparar buscas', function (string $valor, string $tipo, string $rotulo) {
     $this->postJson(ALVOS_ESTUDIO, compact('valor'))->assertUnprocessable()
         ->assertJsonPath('tipo', $tipo)->assertJsonPath('codigo', 'tipo_sem_cadastro')
@@ -202,7 +215,30 @@ it('vincula ao caderno uma única vez, sem criar relação probatória', functio
     $this->assertDatabaseCount('investigacao_relacoes', 0);
 });
 
-it('confere e cadastra somente documentos inequívocos, com repetição e vínculo idempotentes', function () {
+it('assume CPF com aviso na prévia, na gravação e no reenvio de um lote com dígitos ambíguos', function () {
+    $dados = ['texto' => '11912345684'];
+    $cpf = ['tipo' => 'cpf', 'valor' => '11912345684', 'aviso' => 'Também vale como celular'];
+    $this->postJson(ALVOS_ESTUDIO.'/lote/conferir', $dados)->assertOk()->assertExactJson([
+        'novos' => [$cpf], 'existentes' => [], 'invalidos' => [], 'sem_cadastro' => [],
+    ]);
+    $this->assertDatabaseCount('pessoas', 0);
+    $ficha = $this->postJson(ALVOS_ESTUDIO.'/lote', $dados)->assertOk()
+        ->assertJsonCount(1, 'novos')->assertJsonPath('invalidos', [])
+        ->assertJsonStructure(['novos' => [['id', 'desfazer']]])->json('novos.0');
+    expect($ficha)->toMatchArray($cpf + ['criada' => true]);
+
+    $repetido = ['texto' => '119.123.456-84;11912345684;(11) 91234-5684'];
+    foreach (['/lote/conferir', '/lote'] as $caminho) {
+        $this->postJson(ALVOS_ESTUDIO.$caminho, $repetido)->assertOk()->assertExactJson([
+            'novos' => [], 'existentes' => [$cpf + ['criada' => false, 'id' => $ficha['id']]], 'invalidos' => [],
+            'sem_cadastro' => [['tipo' => 'telefone', 'valor' => '11912345684', 'subtipo' => 'celular']],
+        ]);
+    }
+    $this->assertDatabaseCount('pessoas', 1);
+    $this->assertDatabaseCount('pessoa_origens', 1);
+});
+
+it('confere e cadastra os documentos do lote, com repetição e vínculo idempotentes', function () {
     $caso = DB::table('investigacoes')->insertGetId(['user_id' => $this->admin->id, 'nome' => 'Caso']);
     $existente = $this->postJson(ALVOS_ESTUDIO, ['valor' => '52998224725', 'nome' => 'Ana Teste'])->json('id');
     $dados = [
@@ -211,26 +247,26 @@ it('confere e cadastra somente documentos inequívocos, com repetição e víncu
         'caso_id' => $caso,
     ];
     $previa = $this->postJson(ALVOS_ESTUDIO.'/lote/conferir', $dados)->assertOk()
-        ->assertJsonCount(3, 'novos')->assertJsonMissingPath('novos.0.id')->assertJsonCount(1, 'existentes')
-        ->assertJsonPath('existentes.0.id', $existente)->assertJsonCount(2, 'invalidos')
-        ->assertJsonPath('invalidos.0.ambiguo', true)->assertJsonCount(2, 'invalidos.0.candidatos')
-        ->assertJsonPath('invalidos.1.motivo', 'O dígito final do CPF não confere. Confira os dois últimos números.')
+        ->assertJsonCount(4, 'novos')->assertJsonMissingPath('novos.0.id')->assertJsonCount(1, 'existentes')
+        ->assertJsonPath('existentes.0.id', $existente)->assertJsonCount(1, 'invalidos')
+        ->assertJsonPath('novos.2.tipo', 'cpf')->assertJsonPath('novos.2.aviso', 'Também vale como celular')
+        ->assertJsonPath('invalidos.0.motivo', 'O dígito final do CPF não confere. Confira os dois últimos números.')
         ->assertJsonCount(3, 'sem_cadastro')->assertJsonPath('sem_cadastro.2.tribunal', 'TJSP')->json();
-    expect(array_column($previa['novos'], 'valor'))->toBe(['12345678909', '00000000E08G12', '11222333000181']);
+    expect(array_column($previa['novos'], 'valor'))->toBe(['12345678909', '00000000E08G12', '11912345684', '11222333000181']);
     $this->assertDatabaseCount('pessoas', 1);
     $this->assertDatabaseCount('investigacao_pessoa', 0);
-    $lote = $this->postJson(ALVOS_ESTUDIO.'/lote', $dados)->assertOk()->assertJsonCount(3, 'novos')
+    $lote = $this->postJson(ALVOS_ESTUDIO.'/lote', $dados)->assertOk()->assertJsonCount(4, 'novos')
         ->assertJsonPath('existentes.0.id', $existente)->assertJsonMissingPath('existentes.0.desfazer')
         ->assertJsonStructure(['novos' => [['id', 'criada', 'tipo', 'valor', 'desfazer']]])->json();
     expect($lote['invalidos'])->toBe($previa['invalidos'])->and($lote['sem_cadastro'])->toBe($previa['sem_cadastro']);
     $this->postJson(ALVOS_ESTUDIO.'/lote', $dados)->assertOk()->assertJsonCount(0, 'novos')
-        ->assertJsonCount(4, 'existentes')->assertJsonPath('existentes.0.id', $lote['novos'][0]['id'])
+        ->assertJsonCount(5, 'existentes')->assertJsonPath('existentes.0.id', $lote['novos'][0]['id'])
         ->assertJsonMissingPath('existentes.0.desfazer');
-    $this->assertDatabaseCount('pessoas', 4);
+    $this->assertDatabaseCount('pessoas', 5);
     $this->assertDatabaseHas('pessoas', ['id' => $existente, 'nome' => 'Ana Teste']);
     $this->assertDatabaseHas('pessoas', ['documento' => '00000000E08G12', 'nome' => null]);
-    $this->assertDatabaseCount('investigacao_pessoa', 4);
-    $this->assertDatabaseCount('pessoa_origens', 8);
+    $this->assertDatabaseCount('investigacao_pessoa', 5);
+    $this->assertDatabaseCount('pessoa_origens', 10);
     $this->assertDatabaseCount('processos', 0);
     $this->assertDatabaseCount('consulta_lotes', 0);
 });
@@ -308,10 +344,19 @@ it('recusa código ausente, adulterado, de outra ficha ou vencido e permite desf
     $this->deleteJson($url, ['desfazer' => $b['desfazer']])->assertUnprocessable();
     $this->assertDatabaseCount('pessoas', 2);
     $this->deleteJson(ALVOS_ESTUDIO.'/'.$b['id'], ['desfazer' => $b['desfazer']])->assertNoContent();
-    $this->travel(121)->seconds();
+    $this->travel(16)->minutes();
     $this->deleteJson($url, ['desfazer' => $a['desfazer']])->assertUnprocessable();
     $this->assertDatabaseHas('pessoas', ['id' => $a['id']]);
 });
+
+it('permite desfazer uma ficha sem uso por quinze minutos', function (int $minutos, int $status) {
+    $this->freezeTime();
+    $ficha = $this->postJson(ALVOS_ESTUDIO, ['valor' => '52998224725'])->assertCreated()->json();
+    $this->travel($minutos)->minutes();
+    $this->deleteJson(ALVOS_ESTUDIO.'/'.$ficha['id'], ['desfazer' => $ficha['desfazer']])->assertStatus($status);
+    $this->assertDatabaseCount('pessoas', $status === 204 ? 0 : 1);
+    $this->assertDatabaseCount('pessoa_origens', $status === 204 ? 0 : 1);
+})->with([[14, 204], [15, 422], [16, 422]]);
 
 it('não desfaz depois de caso, alteração no perfil ou nova origem', function (string $uso) {
     $doc = '52998224725';

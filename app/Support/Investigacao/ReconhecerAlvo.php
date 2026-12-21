@@ -81,8 +81,13 @@ final class ReconhecerAlvo
         $digitos = Cpf::digitos($valor);
         $tamanho = strlen($digitos);
         $pais = str_starts_with($digitos, '55') && in_array($tamanho, [12, 13], true);
+        $soDigitos = $valor === $digitos;
         $telefoneExplicito = $pais || strpbrk($valor, '+()') !== false
-            || preg_match('/^\d{2}[. -]?\d{4,5}[. -]\d{4}$/', $valor);
+            || preg_match('/- ?\d{4}$/', $valor)
+            || (! $soDigitos && preg_match('/^\d{2}[. -]?(?:\d ?)?\d{4}[. ]?\d{4}$/', $valor));
+        if (preg_match('/^\d{4,5}-\d{4}$/', $valor)) {
+            return self::erro($valor, 'Informe o DDD antes do número do telefone.');
+        }
         if (str_starts_with($valor, '+') && ! $pais) {
             return self::erro($valor, 'O telefone brasileiro usa +55. Confira o código do país, o DDD e o número.');
         }
@@ -93,25 +98,24 @@ final class ReconhecerAlvo
             return self::erro($valor, 'O CPF precisa de 11 dígitos. Confira se copiou todos os números.');
         }
 
-        $cpf = Cpf::valido($digitos) ? ['tipo' => 'cpf', 'valor' => $digitos] : null;
+        $cpf = ! $telefoneExplicito && Cpf::valido($digitos) ? ['tipo' => 'cpf', 'valor' => $digitos] : null;
         $numero = TelefoneBr::canonico($digitos);
         $ddd = substr($numero, 0, 2);
         $celular = TelefoneBr::ehCelular($numero);
         $fixo = preg_match('/^\d{2}[2-5]\d{7}$/', $numero);
         $repetido = preg_match('/^(\d)\1+$/', $numero);
-        if (($celular || $fixo) && TelefoneBr::dddValido($ddd) && ! $repetido) {
+        if (($soDigitos || $telefoneExplicito) && ($celular || $fixo) && TelefoneBr::dddValido($ddd) && ! $repetido) {
             $telefone = ['tipo' => 'telefone', 'valor' => $numero, 'subtipo' => $celular ? 'celular' : 'fixo'];
             if ($cpf) {
                 return ['ambiguo' => true, 'valor' => $digitos, 'candidatos' => [$cpf, $telefone]];
             }
-            if (! str_contains($valor, '.') || $telefoneExplicito) {
-                return $telefone;
-            }
+
+            return $telefone;
         }
-        if ($cpf && ! $telefoneExplicito) {
+        if ($cpf) {
             return $cpf;
         }
-        if ($tamanho === 11 && ! $telefoneExplicito && (! $celular || str_contains($valor, '.') || $repetido)) {
+        if ($tamanho === 11 && ! $telefoneExplicito && (! $celular || ! $soDigitos || $repetido)) {
             return self::erro($valor, 'O dígito final do CPF não confere. Confira os dois últimos números.');
         }
         if (strlen($numero) < 10 || strlen($numero) > 11) {
@@ -157,7 +161,7 @@ final class ReconhecerAlvo
     }
 
     /** @return list<array> Preserva a primeira grafia de cada alvo, inclusive entre placas equivalentes. */
-    public static function reconhecerLista(string $texto): array
+    public static function reconhecerLista(string $texto, bool $lote = false): array
     {
         $itens = [];
         foreach (preg_split('/[\r\n;,\t]+/', $texto) as $parte) {
@@ -165,8 +169,15 @@ final class ReconhecerAlvo
                 continue;
             }
             $item = self::reconhecer($parte);
+            // O mesmo CPF pode vir com e sem máscara. Só o lote resolve a ambiguidade.
+            $tipo = $item['tipo'] ?? (isset($item['ambiguo']) ? 'cpf' : 'entrada');
             $chave = ($item['formato'] ?? null) === 'antiga' ? $item['equivalente'] : $item['valor'];
-            $itens[($item['tipo'] ?? 'entrada').':'.mb_strtolower($chave)] ??= $item;
+            $id = $tipo.':'.mb_strtolower($chave);
+            if ($lote && isset($item['ambiguo'])) {
+                $itens[$id] = ['tipo' => 'cpf', 'valor' => $item['valor'], 'aviso' => 'Também vale como celular'];
+            } else {
+                $itens[$id] ??= $item;
+            }
         }
 
         return array_values($itens);

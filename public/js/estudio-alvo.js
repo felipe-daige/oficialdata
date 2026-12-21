@@ -53,7 +53,12 @@ function cpfOuTelefone(valor) {
     const digitos = valor.replace(/\D/g, "");
     const tamanho = digitos.length;
     const pais = digitos.startsWith("55") && [12, 13].includes(tamanho);
-    const telefoneExplicito = pais || /[+()]/.test(valor) || /^\d{2}[. -]?\d{4,5}[. -]\d{4}$/.test(valor);
+    const soDigitos = valor === digitos;
+    const telefoneExplicito = pais || /[+()]/.test(valor) || /- ?\d{4}$/.test(valor)
+        || (!soDigitos && /^\d{2}[. -]?(?:\d ?)?\d{4}[. ]?\d{4}$/.test(valor));
+    if (/^\d{4,5}-\d{4}$/.test(valor)) {
+        return erro(valor, "Informe o DDD antes do número do telefone.");
+    }
     if (valor.startsWith("+") && !pais) {
         return erro(valor, "O telefone brasileiro usa +55. Confira o código do país, o DDD e o número.");
     }
@@ -64,20 +69,20 @@ function cpfOuTelefone(valor) {
         return erro(valor, "O CPF precisa de 11 dígitos. Confira se copiou todos os números.");
     }
 
-    const cpf = tamanho === 11 && documentoValido(digitos) ? { tipo: "cpf", valor: digitos } : null;
+    const cpf = !telefoneExplicito && tamanho === 11 && documentoValido(digitos) ? { tipo: "cpf", valor: digitos } : null;
     let numero = pais ? digitos.slice(2) : digitos;
     if (/^\d{2}[6-9]\d{7}$/.test(numero)) numero = numero.slice(0, 2) + "9" + numero.slice(2);
     const ddd = numero.slice(0, 2);
     const celular = /^\d{2}9\d{8}$/.test(numero);
     const fixo = /^\d{2}[2-5]\d{7}$/.test(numero);
     const repetido = /^(\d)\1+$/.test(numero);
-    if ((celular || fixo) && ddds.has(Number(ddd)) && !repetido) {
+    if ((soDigitos || telefoneExplicito) && (celular || fixo) && ddds.has(Number(ddd)) && !repetido) {
         const telefone = { tipo: "telefone", valor: numero, subtipo: celular ? "celular" : "fixo" };
         if (cpf) return { ambiguo: true, valor: digitos, candidatos: [cpf, telefone] };
-        if (!valor.includes(".") || telefoneExplicito) return telefone;
+        return telefone;
     }
-    if (cpf && !telefoneExplicito) return cpf;
-    if (tamanho === 11 && !telefoneExplicito && (!celular || valor.includes(".") || repetido)) {
+    if (cpf) return cpf;
+    if (tamanho === 11 && !telefoneExplicito && (!celular || !soDigitos || repetido)) {
         return erro(valor, "O dígito final do CPF não confere. Confira os dois últimos números.");
     }
     if (numero.length < 10 || numero.length > 11) {
@@ -157,14 +162,20 @@ export function reconhecer(texto) {
     return erro(valor, "Não reconheci o formato. Cole o dado completo, sem rótulo ou partes ocultas.");
 }
 
-export function reconhecerLista(texto) {
+export function reconhecerLista(texto, { lote = false } = {}) {
     const itens = new Map();
     for (const parte of texto.split(/[\r\n;,\t]+/)) {
         if (/^[\s\u0085]*$/u.test(parte)) continue;
         const item = reconhecer(parte);
+        // O mesmo CPF pode vir com e sem máscara. Só o lote resolve a ambiguidade.
+        const tipo = item.tipo ?? (item.ambiguo ? "cpf" : "entrada");
         const chave = item.formato === "antiga" ? item.equivalente : item.valor;
-        const id = (item.tipo ?? "entrada") + ":" + chave.toLowerCase();
-        if (!itens.has(id)) itens.set(id, item);
+        const id = tipo + ":" + chave.toLowerCase();
+        if (lote && item.ambiguo) {
+            itens.set(id, { tipo: "cpf", valor: item.valor, aviso: "Também vale como celular" });
+        } else if (!itens.has(id)) {
+            itens.set(id, item);
+        }
     }
     return [...itens.values()];
 }

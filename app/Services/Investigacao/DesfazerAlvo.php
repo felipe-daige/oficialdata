@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 final class DesfazerAlvo
 {
-    private const SEGUNDOS = 120;
+    private const SEGUNDOS = 15 * 60;
 
     /** Assinado só para linhas recém-inseridas. O relógio da aplicação define o prazo. */
     public function emitir(int $conta, object $pessoa): string
