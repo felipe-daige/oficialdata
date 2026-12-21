@@ -197,3 +197,15 @@ O PID do atendente mudou de 1635903 para 1640266. GET autenticado de `/estado` c
 HTTP 200 e a revisão esperada. O journal confirmou a parada e uma partida sem erro.
 Zero reinícios automáticos. As 13 pastas de atos permaneceram inalteradas. Sem Chrome,
 emissão ou reinício do contêiner.
+
+## 21/12/2026 · Prova única sem envio
+
+Um pedido autorizado por Felipe via provider Laravel na revisão `58380bf6-e692b997f086`,
+das 17h15min37s às 17h16min14s de São Paulo. Carga de um minuto em 4,07, porta 3020
+livre e nenhum Chrome de prova. Apenas o navegador fixo do servidor estava ativo e ocioso.
+
+O journal registrou a etapa `VERIFICACAO_NATIVA` e o código
+`VERIFICACAO_NATIVA_NAO_CONCLUIDA`, com zero POSTs emissores e zero relatórios.
+Sem recusa HTTP ou trecho de resposta. O robô retornou `DF_NADA_ENVIADO`. O Laravel
+devolveu `retry` com `semRetentativa=false` e custo zero. Reserva liberada, 13 pastas
+de atos inalteradas. Sem certidão, veredito fiscal ou segunda tentativa.
