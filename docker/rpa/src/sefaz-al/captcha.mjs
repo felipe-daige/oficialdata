@@ -30,7 +30,8 @@ export async function resolverCaptchaAl(page, { classificar, registrar, limite =
   };
   const tratavel = ({ forma, texto }, original, regra = regraGradeAl(texto)) => {
     if (!texto || pedeArrasteAl(texto)) return false;
-    if (forma === 'grade') return regra !== null;
+    // Só o canvas exige enunciado conhecido. A grade pode ter restrições adicionais.
+    if (forma === 'grade') return true;
     if (regra) return false;
     return forma === 'canvas' && Array.isArray(d.ENUNCIADOS_TRATAVEIS)
       && d.ENUNCIADOS_TRATAVEIS.some(e => e.re.test(original))

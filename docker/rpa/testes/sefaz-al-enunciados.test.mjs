@@ -17,6 +17,7 @@ const nave = 'Por favor, arraste a nave espacial até à estrela';
 const desporto = 'Selecione o item relacionado com desporto e jogos';
 const rodas = 'Toque nos itens com o mesmo número de rodas que o exemplo';
 const outraComparacao = 'Encontre todos os objetos com o mesmo número de rodas que o exemplo';
+const barco = 'Selecione todas as imagens com um barco';
 const area = 'Selecione a área em destaque';
 const naoPagar = () => assert.fail('sem reserva, classificação paga ou clique');
 async function avaliar(driver) {
@@ -64,6 +65,7 @@ async function gradeLocal(texto, { referencia = null, segundaReferencia = refere
   });
   const resultado = await resolverCaptchaAl({}, { classificar, registrar: async tipo => eventos.push(tipo), driver: {
     estadoToken: async () => ({ estado: 'pendente' }), armarCaixa: async () => {}, quadroDesafio: () => frame,
+    ENUNCIADOS_TRATAVEIS: [{ re: /laços fechados/i }],
     formaDoDesafio: async () => 'grade', recarregarDesafio: async () => false, enunciadoDe: async () => texto,
     lerRodada: async () => ({ forma: 'grade', linhas: 3, colunas: 3, imagem: 'Z3JhZGU=',
       referencia: pedidos.length ? segundaReferencia : referencia }),
@@ -152,13 +154,20 @@ test('AL os quatro textos do journal não liberam canvas por semelhança e os do
   }
 });
 
-test('AL não reserva grade por semelhança, mesmo com exemplo disponível', async () => {
-  for (const texto of ['Instrução desconhecida', 'Toque nas motos', area, desporto + ' ou animais', rodas + ' e cor diferente']) {
-    const r = await gradeLocal(texto, { referencia: 'ZXhlbXBsbw==' });
-    assert.equal(r.resultado.estado, recusa);
-    assert.deepEqual([r.resultado.tarefas, r.resultado.custo_usd], [0, 0]);
-    assert.deepEqual(r.resultado.enunciados_recusados, [{ forma: 'grade', texto }]);
-    assert.deepEqual([r.pedidos, r.aplicadas, r.eventos], [[], [], []]);
+test('AL classifica grade genérica de barco sem exigir exemplo nem limitar a um item', async () => {
+  const r = await gradeLocal(barco, { resposta: [2, 8] });
+  assert.deepEqual(r.pedidos, [{ type: 'GridTask', rows: 3, columns: 3, body: 'Z3JhZGU=', comment: barco }]);
+  assert.equal(r.resultado.tarefas, 1);
+  assert.equal(r.resultado.estado, 'TOKEN_NATIVO');
+  assert.deepEqual(r.aplicadas, [[2, 8]]);
+});
+
+test('AL recusa canvas desconhecido sem custo mesmo se o texto servir para grade', async () => {
+  for (const texto of [barco, 'Instrução desconhecida', 'Toque nas motos', area, desporto + ' ou animais', rodas + ' e cor diferente']) {
+    const r = await avaliar({ enunciadoDe: async () => texto });
+    assert.equal(r.estado, recusa);
+    assert.deepEqual([r.tarefas, r.custo_usd], [0, 0]);
+    assert.deepEqual(r.enunciados_recusados, [{ forma: 'canvas', texto }]);
   }
 });
 

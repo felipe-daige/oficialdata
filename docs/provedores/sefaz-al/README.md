@@ -35,10 +35,11 @@ tags: [provedor, sefaz-al, cnd-estadual, robo-proprio]
   cifrado e relatório local validados sem emissão. Publicação da alteração de AL pendente.
 - [x] 21/12/2026 · A cópia do journal de 09/12 cobre três sessões, com 24 leituras.
   Testados os quatro textos registrados. As outras 14 sessões seguem sem texto recuperado.
+- [x] 21/12/2026 · Confirmada a classificação de grades genéricas com os testes de
+  barco e motos. O mesmo enunciado de barco em canvas é recusado sem custo.
 
-Antes da reserva, a leitura deve confirmar a grade e uma das duas instruções de seleção
-do journal ou a segunda redação de rodas registrada no [ledger](smokes.md). Qualquer
-outro texto em grade encerra sem nova tarefa. Em “desporto e jogos”, só se aplica uma resposta com
+Só o canvas exige que o enunciado conste nas regras conhecidas. A grade aceita
+instruções de seleção genéricas. Em “desporto e jogos”, só se aplica uma resposta com
 um item. Em “mesmo número de rodas”, a ausência do exemplo impede a reserva. Se o
 exemplo mudar durante a classificação, a resposta é descartada. Uma tarefa já iniciada
 continua contabilizada. Os dois pedidos de arraste continuam sem tarefa paga.

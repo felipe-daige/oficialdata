@@ -225,7 +225,7 @@ test('AL grade com mesmos endereços no DOM responde mesmo se a foto mudou; ende
     let leitura = 0, dom = 0, cliques = 0;
     const frame = { evaluate: async () => (++dom === 1 || urls2 === 'mesmos' ? 'url(https://imgs.hcaptcha.com/a)|x9' : 'url(https://imgs.hcaptcha.com/b)|x9') };
     const driver = { estadoToken: async () => ({ estado: 'pendente' }), armarCaixa: async () => {}, quadroDesafio: () => frame, formaDoDesafio: async () => 'grade',
-      lerRodada: async () => ({ forma: 'grade', imagem: 'aW1hZ2Vt' + ++leitura, assinatura: 'foto' + leitura }), enunciadoDe: async () => 'Selecione o item relacionado com desporto e jogos',
+      lerRodada: async () => ({ forma: 'grade', imagem: 'aW1hZ2Vt' + ++leitura, assinatura: 'foto' + leitura }), enunciadoDe: async () => 'Toque nas motos',
       responderDesafio: async () => { cliques++;return { estado: 'TOKEN' }; } };
     const r = await resolverCaptchaAl({}, { driver, limite: 1, registrar: async () => {}, classificar: async () => ({ resposta: [1], custo_usd: '0.006' }) });
     assert.equal(r.estado, esperado);assert.equal(cliques, esperado === 'TOKEN_NATIVO' ? 1 : 0);

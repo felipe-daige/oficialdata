@@ -222,3 +222,11 @@ continham exemplo e pediam comparação de rodas, 11 com “Toque nos itens” e
 Testes locais com os textos e as sequências do journal, imagens e respostas simuladas.
 Sem imagens originais dessas três sessões para medir acerto. Sem Chrome, emissão,
 tarefa paga ou publicação.
+
+## 21/12/2026 · Regressão de grade genérica no PR #680
+
+O teste de “Selecione todas as imagens com um barco” passou na `main` (`b303cb24c`),
+falhou em `29adf545c` antes da classificação simulada e passou com a correção.
+O teste original de “Toque nas motos” também voltou a passar. O barco aceita dois itens sem exemplo em
+grade e é recusado sem tarefa em canvas. Arrastes e rodas sem exemplo seguem
+sem reserva. Verificação local sem Chrome, emissão, custo externo ou deploy.

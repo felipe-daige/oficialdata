@@ -1,7 +1,7 @@
 /** Observações da sessão de AL. A forma descrita aqui nunca autoriza uma tarefa paga. */
 export const pedeArrasteAl = texto => /\b(?:arraste|arrastar|arrasta|drag)\b/iu.test(texto);
 
-// Só os enunciados de seleção confirmados em AL. O chamador ainda deve conferir a forma.
+// Em grade, null mantém a seleção padrão sem restrições adicionais.
 export function regraGradeAl(texto) {
   if (/^selecione o item relacionado com desporto e jogos[.!?]?$/iu.test(texto)) return 'ITEM_UNICO';
   if (/^(?:toque nos itens|encontre todos os objetos) com o mesmo n[úu]mero de rodas que o exemplo[.!?]?$/iu.test(texto)) {
