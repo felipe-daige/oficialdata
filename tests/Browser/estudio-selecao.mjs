@@ -26,6 +26,7 @@ try {
         await page.addScriptTag({ path: "public/js/estudio-paginacao.js" });
         await page.addScriptTag({ path: "public/js/consulta-cota.js" });
         await page.addScriptTag({ path: "public/js/estudio-exemplos.js" });
+        await page.addScriptTag({ path: "public/js/estudio-gaveta.js" });
         await page.addScriptTag({ path: "public/js/estudio-catalogo.js" });
         await page.evaluate(() => {
             const shadow = document.querySelector("#workspace").attachShadow({ mode: "open" });

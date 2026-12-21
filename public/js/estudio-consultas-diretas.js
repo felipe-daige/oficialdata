@@ -1,9 +1,18 @@
-// Revisão e execução dos atalhos. A chave de recuperação do pedido pertence à conta.
-export function criarAtalhos({
-  api, icon, paths, esc, action, link, toast, pair, openPanel, closePanel, panel, root, pending, request,
-}) {
-  const $ = (id) => root.querySelector("#" + id);
+// O formulário só libera o envio da cotação correspondente aos dados visíveis.
+export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root, pending, request }) {
+  const { el } = gaveta;
+  const $ = (id) => el.querySelector("#" + id);
+  const base = "/app/consultas/alvos/";
+  const motor = "/app/consulta/nova/fontes/";
   const money = (v) => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const centavos = (v) => v == null ? null : Math.round(v * 100);
+  const texto = (s) => String(s || "").replace(/\s*(?:·|—)\s*/g, ", ");
+  const node = (html) => {
+    const template = document.createElement("template");
+    template.innerHTML = html;
+    return template.content;
+  };
+  let enviando = false;
   // Ordem dos quatro atalhos. O inteiro teor abre na segunda opção de Matrícula.
   const keys = [
     "registradores_matricula",
@@ -20,57 +29,30 @@ export function criarAtalhos({
     ["pessoa", "CPF pelo Nome"],
   ];
   const ufs = "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split(" ");
-  paths.car = "M3 17V9l3-5h12l3 5v8zM3 10h18M6 14h2m8 0h2M5 17v3m14-3v3";
-  const sign = (k) => '<span class="provider">' + icon(k) + "</span>";
-  const fact = (k, v) => '<div class="directFact"><span>' + k + "</span><b>" + esc(v) + "</b></div>";
-  const base = "/app/consultas/alvos/";
   const source = (data, k) => data.itens.find((x) => x.chave === keys[k]);
-  const steps = '<div class="steps"><span>1 · Dados</span><b>2 · Revisão</b></div>';
-  function valid(d) {
-    return d.el.open && d.el.contains(d.anchor);
+  const motivos = ["Cobrança de Dívida", "Localizar Parte de Processo", "Análise de Risco", "Outro"];
+  function abrir({ titulo, simbolo, apoio = "Consultas" }, corpo, pe, etapa = 0) {
+    gaveta.abrir({ titulo, apoio, selo: icone(simbolo), etapa, corpo: node(corpo), pe: pe && node(pe) });
+    return el.querySelector(".corpo").firstElementChild;
   }
-  function paint(d, title, body, foot, logo) {
-    const back =
-      '<button type="button" class="round" data-direct-back aria-label="Voltar">' +
-      icon("back") +
-      "</button>";
-    panel(d, esc(title), body, foot, back + logo);
-    d.el.querySelector("[data-direct-back]").onclick = () => {
-      const edit = d.el.querySelector("#revise");
-      if (edit) edit.click();
-      else closePanel();
-    };
-    d.anchor = d.el.querySelector(".dbody");
-    d.anchor.classList.add("directBody");
-    d.el.querySelector(".dfoot").classList.add("directFoot");
-  }
-  function error(d, e) {
-    if (valid(d)) d.el.querySelector(".derr").textContent = e.message || "Não foi possível concluir.";
-  }
+  const vigente = (ancora) => el.open && ancora.isConnected && !el.classList.contains("sai");
   async function open(k) {
-    const d = openPanel("direta");
-    paint(d, other[k === 4 ? 0 : k][1], "<p>Conferindo disponibilidade…</p>", "", "");
+    const catalogo = typeof k === "object" ? k : null;
+    const i = k === 4 ? 0 : k;
+    const contexto = catalogo || { simbolo: other[i][0], titulo: other[i][1] };
+    const carregando = abrir(contexto, '<div class="passo" role="status">Conferindo disponibilidade…</div>');
     try {
       const token = sessionStorage.getItem(pending);
-      if (token && k !== 3) {
-        recover(d, token);
-        return;
-      }
+      if (token && k !== 3) return recuperar(token);
+      if (catalogo) return escolher(contexto, { minimo: Number(document.body.dataset.minimo) || 10 }, null);
       const data = await api("/consultas?modo=atalhos");
-      if (!valid(d)) return;
-      if (!source(data, k)?.disponivel && !(k === 0 && source(data, 4)?.disponivel)) {
-        paint(
-          d,
-          "Consulta indisponível",
-          "<p>Esta fonte não está habilitada ou está temporariamente indisponível para a conta.</p>",
-          action("close", "Voltar", "primary"),
-          "",
-        );
-        return;
-      }
-      specialForm(d, data, k === 4 ? 0 : k, k === 4 || (k === 0 && !source(data, 0)?.disponivel));
+      if (!vigente(carregando)) return;
+      if (!source(data, k)?.disponivel && !(k === 0 && source(data, 4)?.disponivel))
+        throw Error("Esta consulta está indisponível para a conta. Escolha outra fonte no catálogo.");
+      escolher(contexto, data, i, k === 4 || (k === 0 && !source(data, 0)?.disponivel));
     } catch (e) {
-      error(d, e);
+      if (vigente(carregando)) carregando.textContent = e.message;
+      else if (el.open) toast(e.message);
     }
   }
   const ddds = new Set(
@@ -145,70 +127,147 @@ export function criarAtalhos({
     }
     return "";
   }
-  function specialForm(d, data, i, full) {
-    const item = other[i],
-      logo = i ? sign(item[0]) : '<span class="provider"><img alt="ONR" src="/images/orgaos/onr.svg"></span>';
-    const explain = [
-      "Escolha o documento e indique onde o imóvel está registrado.",
-      "Confira o proprietário, a situação e as restrições do veículo.",
-      "Consulte o titular e o endereço cadastrado de um telefone brasileiro.",
-      "Localize possíveis CPFs pelo nome. Compare a data de nascimento para distinguir homônimos.",
+  function precoOpcao(f, coberta = f.cota && !f.cota.cheia) {
+    if (!f.disponivel) return "Indisponível";
+    if (coberta) return f.cota?.cartorio ? "Emolumentos" : "Na cota";
+    return f.valor == null ? "A cotar" : (f.minimo ? "≥ " : "") + money(f.valor);
+  }
+  function opcao(f, selecionada, subtitulo) {
+    return `<button type="button" class="op" aria-pressed="${selecionada}" ${f.disponivel ? "" : "disabled"}>
+      <span class="marca">${f.marca?.logo ? '<img alt="" src="' + esc(f.marca.logo) + '">' : ""}</span>
+      <span><b>${esc(texto(tituloEstudio(f.nome)))}</b><span class="apoio">${esc(texto(subtitulo))}</span></span>
+      <span class="pr">${esc(precoOpcao(f))}</span><span class="ck" aria-hidden="true">✓</span>
+    </button>`;
+  }
+  // Os mesmos requisitos, máscaras e opções da tela de Consultas. Campos desmarcados
+  // ficam fora do pedido, inclusive quando se repete uma chave em mais de uma fonte.
+  function camposDosAlvos(form, contexto, marcadas) {
+    const alvos = [...form.querySelectorAll("[data-campos]")];
+    const campos = [];
+    alvos.forEach((grupo, pos) => {
+      const ficha = contexto.encontrados[pos];
+      const chaves = new Set(contexto.itens.flatMap(x => x.campos[pos]));
+      for (const chave of chaves) {
+        const def = CamposConsulta.definicaoDe(chave);
+        const opcoes = chave === "imovel_prefeitura" ? JSON.parse(document.getElementById("consultasAssets").dataset.prefeituras)
+          : def.mascara === "uf" ? CamposConsulta.UFS.map(uf => ({ valor: uf, label: uf })) : def.opcoes;
+        const label = document.createElement("label");
+        label.textContent = tituloEstudio(def.label).replace(/^Sql /, "SQL ");
+        const campo = document.createElement(opcoes ? "select" : "input");
+        campo.id = "alvo-" + pos + "-" + chave;
+        label.htmlFor = campo.id;
+        campo.required = !def.opcional;
+        if (opcoes) {
+          campo.add(new Option("Escolha", ""));
+          for (const x of opcoes) if (x.valor) campo.add(new Option(x.label, x.valor));
+        } else {
+          campo.type = def.tipo || "text";
+          campo.placeholder = def.placeholder || "";
+          if (def.inputMode) campo.inputMode = def.inputMode;
+          if (campo.type === "date") {
+            campo.min = CamposConsulta.DATA_MINIMA;
+            campo.max = CamposConsulta.dataHojeIso();
+          } else if (campo.type === "number") {
+            campo.min = def.min;
+            campo.max = def.max();
+          } else {
+            campo.maxLength = def.maxLength || def.max || 200;
+            campo.oninput = e => { if (!e.isComposing) CamposConsulta.aplicarMascaraEntrada(campo, chave); };
+          }
+        }
+        campo.value = ficha.dados_pf?.[chave] || ficha[chave] || "";
+        const ajuda = document.createElement("small");
+        ajuda.id = campo.id + "-erro";
+        ajuda.className = "apoio aviso";
+        campo.setAttribute("aria-describedby", ajuda.id);
+        label.append(campo, ajuda);
+        grupo.append(label);
+        campos.push({ chave, pos, campo, label, ajuda });
+      }
+    });
+    return () => {
+      const dados = alvos.map(() => ({}));
+      const itens = marcadas();
+      let validos = true;
+      for (const { chave, pos, campo, label, ajuda } of campos) {
+        label.hidden = !itens.some(x => x.campos[pos].includes(chave));
+        if (label.hidden) continue;
+        const valor = campo.value.trim();
+        const erro = campo.type === "date" && valor && !CamposConsulta.dataCivilValida(valor)
+          ? "Confira a data informada." : CamposConsulta.validarCampo(chave, valor);
+        ajuda.textContent = erro;
+        ajuda.hidden = !erro;
+        campo.setAttribute("aria-invalid", String(!!erro));
+        if (erro || !campo.validity.valid || (campo.required && !valor)) validos = false;
+        if (valor) dados[pos][chave] = valor;
+      }
+      return validos ? dados : null;
+    };
+  }
+
+  function escolher(contexto, data, i, inteiro) {
+    const catalogo = i === null;
+    const cartorio = i === 0;
+    const nome = i === 3;
+    const notas = [
+      "O pedido fica associado à empresa da conta. O valor inclui emolumentos. Após o protocolo, o ato registral não permite estorno.",
+      "O pedido fica associado à empresa da conta. Isso não indica que a empresa seja proprietária.",
+      "O titular encontrado será cadastrado automaticamente como cliente.",
+      "Compare as datas de nascimento para distinguir pessoas com o mesmo nome.",
     ];
-    const form =
-      '<form id="direct" novalidate autocomplete="off"><div class="steps"><b>1 · Dados</b><span>2 · Revisão</span></div><p>' +
-      explain[i] +
-      "</p>" +
-      (!i
-        ? '<div id="options">' +
-          ["Visualizar Matrícula", "Certidão de Inteiro Teor"]
-            .map(
-              (s, k) =>
-                '<label><input type="radio" name="service" value="' +
-                k +
-                '" ' +
-                (Number(full) === k ? "checked" : "") +
-                "><span>" +
-                s +
-                "<small>" +
-                ["Imagem do registro em PDF", "Documento assinado pelo cartório"][k] +
-                "</small></span></label>",
-            )
-            .join("") +
-          "</div>"
-        : '<div class="livecard kind' + i + '" aria-hidden="true" id="live"></div>') +
-      '<div class="between"><label for="sp">' +
-      fieldsDirect[i] +
-      "</label></div>" +
-      '<input id="sp" required spellcheck="false" aria-describedby="fieldHint" autocapitalize="' +
-      ["characters", "characters", "off", "words"][i] +
-      '" ' +
-      (i === 2 ? 'type="tel" inputmode="tel"' : 'type="text"') +
-      ' placeholder="Ex. ' +
-      entryExamples[i] +
-      '"><small id="fieldHint" aria-live="polite"></small>' +
-      (i
-        ? '<label for="why">Finalidade da consulta</label><textarea id="why" maxlength="2000" rows="2" placeholder="Descreva a finalidade desta busca" aria-describedby="whyHint" required></textarea><small id="whyHint">De ' +
-          data.minimo +
-          " a 2.000 caracteres.</small>"
-        : '<div class="cityRow"><div><label for="region">UF</label><select id="region" required><option value="">UF</option>' +
-          ufs.map((x) => "<option>" + x + "</option>").join("") +
-          '</select></div><div><label for="town">Município</label><select id="town" required disabled><option value="">Escolha a UF</option></select></div></div><label for="registry">Nº do Registro de Imóveis</label><select id="registry" disabled required><option value="">Escolha o município</option></select>') +
-      "</form>";
-    paint(
-      d,
-      item[1],
-      form,
-      '<div id="fee"></div><button type="submit" form="direct" id="advance" class="primary">Revisar consulta</button>',
-      logo,
-    );
-    if (!i)
-      for (const radio of $("direct").elements.service)
-        radio.disabled = !source(data, radio.value === "1" ? 4 : 0)?.disponivel;
-    const f = $("direct"),
-      sp = $("sp"),
-      hint = $("fieldHint");
-    const service = () => !i && f.elements.service.value === "1";
-    const tokenField = () => source(data, service() ? 4 : i);
+    const opcoes = catalogo ? contexto.itens : cartorio ? [source(data, 0), source(data, 4)] : [];
+    const campo = catalogo ? "" : `
+      <div><label for="sp">${fieldsDirect[i]}</label>
+        <input id="sp" required spellcheck="false" aria-describedby="fieldHint"
+          autocapitalize="${["characters", "characters", "off", "words"][i]}"
+          ${i === 2 ? 'type="tel" inputmode="tel"' : 'type="text"'} placeholder="Ex. ${entryExamples[i]}">
+        <small id="fieldHint" class="apoio" aria-live="polite"></small></div>
+      ${cartorio ? `<div class="cityRow"><div><label for="region">UF</label>
+          <select id="region" required><option value="">UF</option>${ufs.map(x => "<option>" + x + "</option>").join("")}</select></div>
+        <div><label for="town">Município</label><select id="town" required disabled><option value="">Escolha a UF</option></select></div></div>
+        <div><label for="registry">Nº do Registro de Imóveis</label>
+          <select id="registry" disabled required><option value="">Escolha o município</option></select></div>` : ""}`;
+    const f = abrir(contexto, `
+      <form class="passo" id="direct" novalidate autocomplete="off">
+        ${catalogo ? contexto.alvosHtml : ""}
+        ${opcoes.length ? `<h3>${cartorio ? "Qual documento você quer?" : "O que você quer consultar?"}</h3>
+          <div id="options">${opcoes.map((x, j) => x ? opcao(x, catalogo || +inteiro === j,
+            cartorio ? ["Imagem do registro em PDF", "Documento assinado pelo cartório"][j] : x.descricao) : "").join("")}</div>` : ""}
+        ${campo}
+        <h3 id="pergunta">Para que é esta consulta?</h3>
+        <div class="mt" role="group" aria-labelledby="pergunta">
+          ${motivos.map(m => '<button type="button" aria-pressed="false">' + m + '</button>').join("")}
+        </div>
+        <div id="outro" hidden><label for="why">Motivo da Consulta</label>
+          <textarea id="why" maxlength="2000" rows="2" aria-describedby="whyHint" placeholder="Explique por que precisa destes dados"></textarea>
+          <small id="whyHint" class="apoio"></small></div>
+        <p class="apoio" id="nota">${catalogo ? contexto.nota : notas[i]}</p>
+        <p class="apoio" id="prazo" hidden></p>
+      </form>`, `
+      <div id="erroPedido" role="alert" hidden></div>
+      <div class="tot" aria-live="polite"><div class="apoio"><span id="marcadas"></span><span id="saldo" class="apoio"></span></div>
+        <b id="total"></b></div>
+      <button type="submit" form="direct" id="sendOrder" class="bp grande" disabled>Consultar</button>`);
+    const sp = $("sp"), hint = $("fieldHint"), botao = $("sendOrder"), erro = $("erroPedido");
+    const botoes = [...f.querySelectorAll(".op")];
+    const servico = () => cartorio && inteiro ? 4 : i;
+    const marcadas = () => catalogo ? opcoes.filter((x, j) => botoes[j].ariaPressed === "true") : [source(data, servico())];
+    const complementos = catalogo ? camposDosAlvos(f, contexto, marcadas) : null;
+    const motivo = () => {
+      const escolha = f.querySelector('.mt [aria-pressed="true"]')?.textContent;
+      return escolha === "Outro" ? cleanSpaces($("why").value) : escolha || "";
+    };
+    let versao = 0, timer, confirmado;
+    function aviso(mensagem = "") {
+      erro.textContent = texto(mensagem);
+      erro.hidden = !mensagem;
+      if (mensagem && catalogo) {
+        const link = document.createElement("a");
+        link.textContent = "Completar em Consultas";
+        link.href = contexto.completar(marcadas());
+        erro.append(" ", link);
+      }
+    }
     let loading = 0;
     async function loadPlaces(city) {
       const seq = ++loading;
@@ -221,14 +280,13 @@ export function criarAtalhos({
       }
       registry.disabled = true;
       registry.replaceChildren(new Option("Escolha o município", ""));
-      d.el.querySelector(".derr").textContent = "";
-      validate();
+      aviso();
       if (!region || (city && !town.value)) return;
       const target = city ? registry : town;
       target.replaceChildren(new Option("Carregando…", ""));
       const query = new URLSearchParams({
         uf: region,
-        fonte: tokenField().chave,
+        fonte: source(data, servico()).chave,
       });
       if (city) query.set("municipio", town.value);
       try {
@@ -249,70 +307,157 @@ export function criarAtalhos({
       } catch (e) {
         if (seq === loading && target.isConnected) {
           target.replaceChildren(new Option("Sem opções", ""));
-          error(d, e);
+          aviso(e.message);
         }
       }
     }
-    function validate(force = false) {
-      const v = cleanSpaces(sp.value.normalize("NFC")),
-        error = inputError(i, v, service());
-      const bad = error && (force || sp.dataset.seen || (v && i === 1 && v.length >= 7));
-      hint.textContent = bad
-        ? error
-        : !error
-          ? "Formato válido"
-          : [
-              "Use o número do registro ou o CNM de 16 dígitos.",
-              "Aceita placa antiga e Mercosul.",
-              "Fixo ou celular, com ou sem +55.",
-              "Mantenha os acentos e inclua o sobrenome.",
-            ][i];
-      hint.className = bad ? "warn" : !error ? "good" : "";
-      sp.setAttribute("aria-invalid", String(!!bad));
-      let problem = error ? sp : null;
-      if (i) {
-        const why = $("why"),
-          len = cleanSpaces(why.value).length;
-        const wrong = len < data.minimo || len > 2000 || !/[\p{L}]/u.test(why.value);
-        const show = wrong && (force || why.dataset.seen || len > 2000);
-        $("whyHint").textContent = show
-          ? "Explique a finalidade em " + data.minimo + " a 2.000 caracteres."
-          : len
-            ? len + " / 2.000 caracteres"
-            : "De " + data.minimo + " a 2.000 caracteres.";
-        $("whyHint").className = show ? "warn" : "";
-        why.setAttribute("aria-invalid", String(!!show));
-        if (wrong) problem ||= why;
-        const content = i === 1 ? v || "•••••••" : i === 2 ? v || "(••) •••••-••••" : tituloEstudio(v) || "Nome e Sobrenome";
-        $("live").innerHTML =
-          i === 1
-            ? '<div class="plate"><small>BRASIL</small>' + esc(content) + "</div>"
-            : sign(item[0]) +
-              '<div class="grow"><small>' +
-              esc(
-                i === 3
-                  ? "Pessoa Física"
-                  : !error
-                    ? (telParts(v)[1].length === 11 ? "Celular" : "Fixo") +
-                      " · DDD " +
-                      telParts(v)[1].slice(0, 2)
-                    : "Telefone brasileiro",
-              ) +
-              "</small><b>" +
-              esc(content) +
-              "</b></div>";
-      } else {
-        if (!$("region").value) problem ||= $("region");
-        else if (!$("town").value) problem ||= $("town");
-        else if (!$("registry").value) problem ||= $("registry");
+    function validar() {
+      if ((catalogo && !complementos()) || !marcadas().length) return false;
+      if (sp) {
+        const v = cleanSpaces(sp.value.normalize("NFC"));
+        const erroCampo = inputError(i, v, inteiro);
+        const ruim = erroCampo && (sp.dataset.seen || (i === 1 && v.length >= 7));
+        hint.textContent = ruim ? erroCampo : !erroCampo ? "Formato válido" : [
+          "Use o número do registro ou o CNM de 16 dígitos.",
+          "Aceita placa antiga e Mercosul.",
+          "Fixo ou celular, com ou sem +55.",
+          "Mantenha os acentos e inclua o sobrenome.",
+        ][i];
+        hint.classList.toggle("aviso", !!ruim);
+        sp.setAttribute("aria-invalid", String(!!ruim));
+        if (erroCampo || (cartorio && !$("registry").value)) return false;
       }
-      const porNome = i === 3 && data.precoNome != null;
-      const cota = porNome ? data.cotaNome : tokenField().cota;
-      if (cota) $("fee").innerHTML = window.seloCotaHtml(cota);
-      else $("fee").textContent = porNome ? money(data.precoNome) : tokenField().preco;
-      $("advance").disabled = !!problem;
-      return problem;
+      return motivo().length >= data.minimo && motivo().length <= 2000 && /[\p{L}]/u.test(motivo());
     }
+
+    function totais(cotacao) {
+      const itens = marcadas();
+      const celulas = catalogo ? contexto.celulas(itens) : itens.map(x => ({
+        alvo: 0,
+        valor: centavos(nome ? data.precoNome : x.valor),
+        cota: nome ? data.cotaNome : x.cota,
+      }));
+      const estimativa = window.estimarCotaConsultas(celulas);
+      // A última unidade pode cobrir só parte da seleção. A cotação vence a estimativa local.
+      if (catalogo) {
+        const cobertas = new Map();
+        if (cotacao?.franquia_por_fonte) {
+          for (const { chave, alvos } of cotacao.franquia_por_fonte) cobertas.set(chave, alvos);
+        } else {
+          estimativa.linhas.forEach((linha, pos) => {
+            if (!linha.coberta) return;
+            const chave = celulas[pos].chave;
+            cobertas.set(chave, (cobertas.get(chave) || 0) + 1);
+          });
+        }
+        opcoes.forEach((item, j) => {
+          const n = cobertas.get(item.chave) || 0;
+          const parcial = n && n < contexto.encontrados.length;
+          const preco = botoes[j].ariaPressed === "true" ? precoOpcao(item, n > 0) : precoOpcao(item);
+          botoes[j].querySelector(".pr").textContent = parcial ? "Cota parcial" : preco;
+        });
+      }
+      const n = celulas.length;
+      const valor = cotacao ? Number(cotacao.custo_total_reais) :
+        cartorio || estimativa.aCotar || itens.some(x => x.minimo) ? null : estimativa.total / 100;
+      const saldo = Number(cotacao?.saldo_disponivel_reais ?? document.body.dataset.saldo);
+      const unidades = cotacao?.franquia_unidades ?? cotacao?.franquia_celulas_cobertas ??
+        (nome && data.cotaNome && !data.cotaNome.cheia ? data.cotaNome.peso || 1 : estimativa.unidades);
+      const eixos = Object.keys(cotacao?.franquia_por_eixo || estimativa.porEixo);
+      const cota = cotacao?.cota || celulas.find(c => c.cota && (!eixos.length || c.cota.eixo === eixos[0]))?.cota;
+      const livre = cota?.restante;
+      const uso = unidades && valor === 0 ? "Usa " + unidades + " da sua cota" +
+        (livre != null && eixos.length <= 1
+          ? " (" + livre + (livre === 1 ? " livre)" : " livres)") : "") : "";
+      $("marcadas").textContent = n + (n === 1 ? " consulta marcada" : " consultas marcadas");
+      $("saldo").textContent = uso || (valor != null && Number.isFinite(saldo)
+        ? saldo >= valor ? "Saldo depois " + money(saldo - valor) : "Faltam " + money(valor - saldo)
+        : "O total depende dos dados");
+      $("total").textContent = valor == null ? "A cotar" : money(valor);
+      botao.textContent = valor == null ? "Consultar" : "Consultar, " + money(valor);
+      $("prazo").textContent = cotacao?.prazo ? "Prazo de entrega, " + texto(cotacao.prazo) : "";
+      $("prazo").hidden = !cotacao?.prazo;
+    }
+
+    async function cotar(atual) {
+      if (atual !== versao || !vigente(f)) return;
+      const itens = marcadas();
+      const reason = motivo();
+      botao.textContent = "Conferindo Valor…";
+      try {
+        let cotacao, pedido;
+        if (catalogo) {
+          pedido = contexto.pedido(itens, reason, complementos());
+          cotacao = await request(motor + "calcular-custo", pedido);
+        } else if (nome) {
+          cotacao = { custo_total_reais: data.precoNome, cota: data.cotaNome };
+        } else {
+          const v = cleanSpaces(sp.value.normalize("NFC"));
+          const dados = i === 1 ? { placa: v } : i === 2 ? { telefone: telParts(v)[1] } : {
+            imovel_uf: $("region").value, imovel_municipio: $("town").value,
+            imovel_cartorio: $("registry").value, imovel_matricula: v,
+          };
+          cotacao = await request(base + "cotar", {
+            fonte: itens[0].chave, alvo_ref: i === 2 ? null : data.referencia, dados, finalidade_sensivel: reason,
+          });
+        }
+        if (atual !== versao || !vigente(f)) return;
+        const total = Number(cotacao.custo_total_reais);
+        if (cotacao.custo_total_reais == null || !Number.isFinite(total) || total < 0 || cotacao.preco_estimado)
+          throw Error("Preço indisponível. Confira os dados e tente novamente.");
+        totais(cotacao);
+        if (cotacao.saldo_suficiente === false) throw Error("Saldo insuficiente. Adicione saldo e confira o valor novamente.");
+        if (cotacao.cap_gratuito?.bloqueado || (!nome && !catalogo && !cotacao.cotacao_token))
+          throw Error("Não foi possível confirmar o valor. Confira os dados e os limites da conta.");
+        if (catalogo && (cotacao.alvos_sem_fonte || cotacao.fontes_resumo?.some(x => x.aplicaveis < x.total)))
+          throw Error("Há consultas que não se aplicam às fichas escolhidas. Confira os requisitos em Consultas.");
+        const corpo = catalogo ? { ...pedido, total_confirmado: total }
+          : nome ? { nome: cleanSpaces(sp.value.normalize("NFC")), finalidade: reason, preco_confirmado: total, idempotencia: crypto.randomUUID() }
+          : { cotacao_token: cotacao.cotacao_token };
+        confirmado = {
+          corpo, nome, catalogo, versao: atual,
+          contexto: { titulo: contexto.titulo, simbolo: contexto.simbolo, fontes: itens.map(x => texto(tituloEstudio(x.nome))) },
+        };
+        botao.disabled = false;
+      } catch (e) {
+        if (atual !== versao || !vigente(f)) return;
+        aviso(e.message);
+        botao.textContent = "Conferir Valor Novamente";
+        botao.disabled = false;
+      }
+    }
+    function atualizar() {
+      clearTimeout(timer);
+      const atual = ++versao;
+      confirmado = null;
+      botao.disabled = true;
+      aviso();
+      totais();
+      const outro = !$("outro").hidden;
+      if (outro) {
+        const n = motivo().length;
+        $("whyHint").textContent = n + " de 2.000 caracteres. Mínimo de " + data.minimo + ".";
+        $("whyHint").classList.toggle("aviso", n > 0 && n < data.minimo);
+      }
+      if (validar()) timer = setTimeout(() => cotar(atual), 300);
+    }
+    botoes.forEach((btn, j) => {
+      btn.onclick = () => {
+        if (cartorio) {
+          inteiro = opcoes.filter(Boolean)[j].chave === keys[4];
+          botoes.forEach(b => b.ariaPressed = String(b === btn));
+          loadPlaces(false);
+        } else btn.ariaPressed = String(btn.ariaPressed !== "true");
+        atualizar();
+      };
+    });
+    const escolhas = [...f.querySelectorAll(".mt button")];
+    escolhas.forEach(btn => btn.onclick = () => {
+      escolhas.forEach(b => b.ariaPressed = String(b === btn));
+      $("outro").hidden = btn.textContent !== "Outro";
+      if (!$("outro").hidden) $("why").focus();
+      atualizar();
+    });
     f.oninput = (e) => {
       const el = e.target;
       if (el === sp && !e.isComposing) {
@@ -330,220 +475,107 @@ export function criarAtalhos({
           sp.setSelectionRange(pos, pos);
         }
       }
-      if (el.id === "region" || el.name === "service") loadPlaces(false);
+      if (el.id === "region") loadPlaces(false);
       if (el.id === "town") loadPlaces(true);
-      d.el.querySelector(".derr").textContent = "";
-      validate();
+      atualizar();
     };
-    f.addEventListener("focusout", (e) => {
-      if (["sp", "why"].includes(e.target.id)) {
-        e.target.dataset.seen = "1";
-        validate();
-      }
-    });
-    f.onsubmit = async (e) => {
+    if (sp) sp.onblur = () => { sp.dataset.seen = "1"; validar(); };
+    f.onsubmit = (e) => {
       e.preventDefault();
-      if (f.inert || validate(true)) return;
-      const v = cleanSpaces(sp.value.normalize("NFC")),
-        reason = i ? cleanSpaces($("why").value) : null;
-      const key = tokenField().chave;
-      const dados =
-        i === 1
-          ? { placa: v }
-          : i === 2
-            ? { telefone: telParts(v)[1] }
-            : i === 0
-              ? {
-                  imovel_uf: $("region").value,
-                  imovel_municipio: $("town").value,
-                  imovel_cartorio: $("registry").value,
-                  imovel_matricula: v,
-                }
-              : null;
-      const extra = i
-        ? fact("Finalidade", reason)
-        : fact("Município", dados.imovel_municipio + " · " + dados.imovel_uf) +
-          fact("Registro", $("registry").selectedOptions[0].textContent);
-      const advance = $("advance");
-      f.inert = true;
-      advance.disabled = true;
-      advance.textContent = "Conferindo valor…";
-      d.el.querySelector(".derr").textContent = "";
-      try {
-        if (i !== 3 && sessionStorage.getItem(pending)) {
-          recover(d, sessionStorage.getItem(pending));
-          return;
-        }
-        const quote =
-          i === 3
-            ? { custo_total_reais: data.precoNome, cota: data.cotaNome,
-                franquia_celulas_cobertas: data.cotaNome && !data.cotaNome.cheia ? 1 : 0 }
-            : await request(base + "cotar", {
-                fonte: key,
-                alvo_ref: i === 2 ? null : data.referencia,
-                dados,
-                finalidade_sensivel: reason,
-              });
-        if (!valid(d)) return;
-        if (quote.saldo_suficiente === false)
-          throw Error("Saldo insuficiente. Adicione saldo e confira o valor novamente.");
-        if (quote.cap_gratuito?.bloqueado || quote.preco_estimado || (i !== 3 && !quote.cotacao_token))
-          throw Error("Não foi possível confirmar o valor. Confira os dados e os limites da conta.");
-        const total = Number(quote.custo_total_reais);
-        if (quote.custo_total_reais == null || !Number.isFinite(total) || total < 0)
-          throw Error("Preço indisponível.");
-        const namePayload =
-          i === 3
-            ? {
-                nome: v,
-                finalidade: reason,
-                preco_confirmado: total,
-                idempotencia: crypto.randomUUID(),
-              }
-            : null;
-        const notes = [
-          "O pedido fica associado à empresa da conta. O valor inclui emolumentos. Após o protocolo, o ato registral não permite estorno.",
-          "O pedido fica associado à empresa da conta. Isso não indica que a empresa seja proprietária.",
-          "O titular encontrado será cadastrado automaticamente como cliente.",
-          "Compare os dados antes de identificar uma pessoa pelo nome.",
-        ];
-        const nodes = [...d.el.childNodes],
-          y = d.anchor.scrollTop;
-        const review =
-          steps +
-          "<h3>" +
-          esc(tituloEstudio(tokenField().nome)) +
-          "</h3>" +
-          fact(fieldsDirect[i], i === 3 ? tituloEstudio(v) : v) +
-          extra +
-          (quote.prazo ? fact("Prazo", quote.prazo) : "") +
-          fact("Total", money(total)) +
-          (quote.cota ? fact("Uso do plano", quote.cota.rotulo) : "") +
-          (quote.franquia_celulas_cobertas
-            ? "<p>" + (quote.cota?.cartorio ? "Sem taxa de serviço. O total inclui os emolumentos." : "Este pedido usa a cota do plano.") + "</p>"
-            : "") +
-          "<p>" +
-          notes[i] +
-          "</p>";
-        paint(
-          d,
-          "Revisar consulta",
-          review,
-          '<div class="flex space"><button id="revise" class="link">' +
-            icon("back") +
-            'Editar dados</button><button id="sendOrder" class="primary">' +
-            (total
-              ? "Confirmar por " + money(total)
-              : quote.franquia_celulas_cobertas
-                ? "Usar cota"
-                : "Confirmar sem custo") +
-            "</button></div>",
-          logo,
-        );
-        $("revise").onclick = () => {
-          d.el.replaceChildren(...nodes);
-          d.anchor = d.el.querySelector(".dbody");
-          d.anchor.scrollTop = y;
-          sp.focus({ preventScroll: true });
-        };
-        $("sendOrder").onclick = () => execute(d, quote.cotacao_token, namePayload);
-      } catch (e) {
-        error(d, e);
-      } finally {
+      if (botao.disabled || f.inert || !validar()) return;
+      if (!confirmado || confirmado.versao !== versao) return atualizar();
+      executar(confirmado, f, () => {
+        confirmado = null;
         f.inert = false;
-        advance.disabled = false;
-        advance.textContent = "Revisar consulta";
-      }
+        botao.textContent = "Conferir Valor Novamente";
+      });
     };
-    validate();
-    if (innerWidth > 820) sp.focus({ preventScroll: true });
+    atualizar();
   }
-  function recover(d, token) {
-    paint(
-      d,
-      "Pedido pendente",
-      "<p>O envio anterior ainda não foi confirmado. Recupere o mesmo pedido antes de iniciar outro.</p>" +
-        link("/app/consulta/historico", "Ver histórico"),
-      '<button type="button" class="primary" id="sendOrder">Recuperar pedido</button>',
-      sign("doc"),
-    );
-    $("sendOrder").onclick = () => execute(d, token, null);
+  function recuperar(token) {
+    const contexto = { titulo: "Pedido Pendente", simbolo: "doc", fontes: ["Consulta"] };
+    const f = abrir(contexto,
+      '<div class="passo"><p>O envio anterior ainda não foi confirmado. Recupere o mesmo pedido antes de iniciar outro.</p>' +
+      '<a href="/app/consulta/historico">Ver Histórico</a></div>',
+      '<div role="alert" id="erroPedido" hidden></div><button class="bp grande" id="sendOrder">Recuperar Pedido</button>', null);
+    $("sendOrder").onclick = () => executar({ corpo: { cotacao_token: token }, contexto }, f);
   }
-  async function execute(d, token, name) {
-    const button = $("sendOrder");
-    if (!button || button.disabled) return;
-    button.disabled = true;
-    button.textContent = "Aguarde…";
-    if ($("revise")) $("revise").disabled = true;
-    d.el.querySelector("[data-direct-back]").disabled = true;
-    d.el.querySelector(".derr").textContent = "";
+
+  function atualizarConsumo(r) {
+    if (r.novo_saldo_reais != null) document.body.dataset.saldo = r.novo_saldo_reais;
+    if (r.oferta?.cota) window.atualizarSaldoCota(r.oferta.cota);
+    const host = root.querySelector("#workspace");
+    if (host?.shadowRoot) api("/consultas?modo=lista").then(detail => {
+      if (host.isConnected) {
+        host.dispatchEvent(new CustomEvent("estudio:cotas", { detail }));
+        const cotas = new Map();
+        for (const { cota } of detail.itens) if (cota) cotas.set(cota.eixo, cota);
+        cotas.forEach(cota => window.atualizarSaldoCota(cota));
+      }
+    }).catch(() => toast("Reabra Consultas para atualizar o consumo do plano."));
+  }
+
+  function candidatos(r, contexto) {
+    const lista = r.candidatos || [];
+    const linhas = lista.map(c => {
+      const doc = /^(?:\d{11}|[A-Z0-9]{12}\d{2})$/.test(c.documento)
+        ? FichaMascaras.formatar("documento", c.documento)
+        : c.documento_formatado || c.documento || "Documento não informado";
+      return `<li><b>${esc(tituloEstudio(c.nome))}</b><div>${esc(doc)}
+        <small class="apoio">${esc(c.nascimento || "Data não informada")}</small></div></li>`;
+    }).join("");
+    abrir(contexto, `<div class="passo">
+      <div class="resumo"><h3>${lista.length ? lista.length + (lista.length === 1 ? " resultado" : " resultados") : "Nenhum CPF encontrado"}</h3>
+      <p>${esc(texto(r.message || "Confira o documento e o nascimento. Pode haver homônimos."))}</p></div>
+      ${r.oferta?.cota ? '<p class="apoio">' + esc(texto(r.oferta.cota.rotulo)) + '</p>' : ""}
+      <ul class="fontes">${linhas}</ul>
+      ${r.total_origem > lista.length ? "<p>A origem informou mais resultados do que devolveu.</p>" : ""}
+      </div>`, '<button type="button" id="concluir" class="bp grande">Concluir</button>', 2);
+    $("concluir").onclick = gaveta.fechar;
+  }
+
+  async function executar(pedido, f, recusar) {
+    const { corpo, contexto, nome, catalogo } = pedido;
+    const botao = $("sendOrder"), erro = $("erroPedido");
+    if (enviando || botao.disabled || !vigente(f)) return;
+    enviando = true;
+    botao.disabled = f.inert = erro.hidden = true;
+    botao.textContent = "Enviando…";
     try {
-      if (!name) {
-        const previous = sessionStorage.getItem(pending);
-        if (previous && previous !== token) {
-          recover(d, previous);
-          return;
-        }
-        sessionStorage.setItem(pending, token);
+      if (!nome) {
+        const anterior = sessionStorage.getItem(pending);
+        if (anterior && anterior !== corpo.cotacao_token) return recuperar(anterior);
+        if (corpo.cotacao_token) sessionStorage.setItem(pending, corpo.cotacao_token);
       }
-      const r = await request(
-        base + (name ? "descobrir-nome" : "executar"),
-        name || { cotacao_token: token },
-      );
-      if (name && r.oferta?.cota) {
-        window.atualizarSaldoCota(r.oferta.cota);
-        // Atualizar também as outras fontes da mesma cota, preservando seleção, filtros e fichas.
-        const host = $("workspace");
-        if (host?.shadowRoot) api("/consultas").then((detail) => {
-          if (host.isConnected) host.dispatchEvent(new CustomEvent("estudio:cotas", { detail }));
-        }).catch(() => toast("Reabra Consultas para atualizar o consumo do plano."));
-      }
-      if (!name && r.success && r.redirect_url) {
-        sessionStorage.removeItem(pending);
-        if (valid(d)) location.assign(r.redirect_url);
-        return;
-      }
-      if (!valid(d)) return;
-      if (!name) throw Error("Confira o histórico antes de repetir a consulta.");
-      const results = r.candidatos || [];
-      paint(
-        d,
-        "Resultados pelo Nome",
-        (r.oferta?.cota ? fact("Uso atualizado", r.oferta.cota.rotulo) : "") +
-        "<p>" +
-          esc(r.message || "Confira o documento e o nascimento. Pode haver homônimos.") +
-          "</p>" +
-          (results
-            .map(
-              (c) =>
-                '<div class="directPerson">' +
-                pair(
-                  tituloEstudio(c.nome),
-                  (/^(?:\d{11}|[A-Z0-9]{12}\d{2})$/.test(c.documento)
-                    ? FichaMascaras.formatar("documento", c.documento)
-                    : c.documento_formatado || c.documento || "Documento não informado") +
-                    " · " + (c.nascimento || "Data não informada"),
-                ) +
-                "</div>",
-            )
-            .join("") || "<p>Nenhum CPF encontrado.</p>") +
-          (r.total_origem > results.length
-            ? "<p>A origem informou mais resultados do que devolveu.</p>"
-            : ""),
-        action("close", "Concluir", "primary"),
-        sign("pessoa"),
-      );
+      const url = catalogo ? motor + "executar" : base + (nome ? "descobrir-nome" : "executar");
+      const r = await request(url, corpo);
+      if (!nome) {
+        if (!r.success || !r.redirect_url) throw Error("Confira o histórico antes de repetir a consulta.");
+        try {
+          if (corpo.cotacao_token) sessionStorage.removeItem(pending);
+          acompanhar(r, contexto, vigente(f));
+        } catch { location.assign(r.redirect_url); }
+      } else if (vigente(f)) candidatos(r, contexto);
+      atualizarConsumo(r);
     } catch (e) {
-      if (!valid(d)) return;
-      error(d, e);
-      button.disabled = false;
-      button.textContent = name ? "Tentar novamente" : "Recuperar pedido";
-      if (!name && !sessionStorage.getItem(pending) && $("revise")) {
-        $("revise").disabled = false;
-        d.el.querySelector("[data-direct-back]").disabled = false;
-        button.textContent = "Revisar novamente";
-        button.onclick = () => $("revise").click();
+      if (!vigente(f)) return;
+      erro.hidden = botao.disabled = false;
+      erro.textContent = texto(e.message);
+      const recusado = corpo.cotacao_token ? !sessionStorage.getItem(pending) : e.validacao;
+      if (recusado) {
+        botao.onclick = null;
+        if (recusar) recusar();
+        else {
+          botao.textContent = "Fechar";
+          botao.onclick = gaveta.fechar;
+        }
+      } else {
+        // Só o próprio pedido, com a mesma identidade, pode ser reenviado.
+        botao.textContent = "Recuperar Pedido";
+        botao.onclick = e => { e.preventDefault(); executar(pedido, f, recusar); };
       }
+    } finally {
+      enviando = false;
     }
   }
   return open;
