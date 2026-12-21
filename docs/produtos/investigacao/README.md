@@ -9,6 +9,12 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 21/12/2026 | A ficha traz iniciais para pessoas, prédio para empresas e botão de cópia ao lado do CPF ou CNPJ. **Nesta Ficha** destaca a seção em leitura e marca em verde os grupos com todas as consultas concluídas.
+
+Em **Onde Encontrar**, `AcervoInvestigativo::perfil` expõe as partes reconhecidas por `EnderecoTexto::partes`. Cada endereço mostra os campos disponíveis ou o texto integral quando a separação falha. Para a gaveta, `somente_locais` continua a devolver apenas identificadores, tipo de informação, UF e data da ligação. A ficha classifica números completos como celular ou fixo quando o formato permite e identifica a fonte e a data de cada contato. O texto de cota usa o consumo e o limite que a ficha já recebeu.
+
+O compartilhamento de um contato gera uma pista. A ficha só chama a outra pessoa de mãe ou pai se houver uma ligação de filiação informada, sem hipótese, da pessoa atual para ela. Nos demais casos, mostra apenas o nome.
+
 - [x] 21/12/2026 | O Estúdio usa azul suave em avatares e seções e cinza nos detalhes. As cores seguem a [regra dos ícones](../../plataforma/design-system/README.md#identificação-de-fichas-no-estúdio).
 
 - [x] 21/12/2026 | Onde Encontrar e Processos têm andamento e resultado próprios na [gaveta de Consultas](#gaveta-de-consultas).
@@ -27,7 +33,7 @@ Log 21/12/2026 — A busca preserva a conta, o nome e os links originais. A entr
 
 Log 20/12/2026 — O índice lateral e o menu do celular seguem o tipo do cabeçalho da ficha, mesmo quando o documento e o nó inicial da rede indicam tipos diferentes.
 
-- [x] 20/12/2026 — Pessoas, Consultas, resumo, ficha e quadro seguem a [identificação de fichas do Estúdio](../../plataforma/design-system/README.md#identificação-de-fichas-no-estúdio). A silhueta identifica uma pessoa e o prédio identifica uma empresa.
+- [x] 20/12/2026 — Pessoas, Consultas, resumo, ficha e quadro seguem a [identificação de fichas do Estúdio](../../plataforma/design-system/README.md#identificação-de-fichas-no-estúdio). Nas miniaturas, a silhueta identifica uma pessoa e o prédio identifica uma empresa.
 
 Log 20/12/2026 — A ficha lateral mantém o tipo ao carregar o nome. A seleção de várias fichas em Consultas usa o ícone de grupo. Placas, telefones e outros itens do quadro mantêm os marcadores próprios.
 
@@ -302,6 +308,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 21/12/2026 | Ficha com contatos por campo, data por fonte e pistas de compartilhamento. O Pest cobre a resposta de endereços e o navegador verifica as duas identidades, a filiação e as cores nos dois temas.
 
 - 21/12/2026 | Ícones do acervo, quadro, catálogo, gavetas, Processos e painéis usam os quatro tokens de tema. Os testes comparam cores calculadas no navegador.
 

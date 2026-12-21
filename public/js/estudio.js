@@ -73,7 +73,7 @@
     function agreement(keys) {
         const unique = [...new Set(keys.filter(Boolean))];
         if (unique.length < 2) return "";
-        const description = "Mesmo dado em " + unique.length + " fontes · " + unique.map(src).join(", ");
+        const description = "Mesmo dado em " + unique.length + " fontes, " + unique.map(src).join(", ");
         return `<span class="badge pfAgreement" data-tone="green" style="${badgeStyle("green")}" title="${esc(description)}" aria-label="${esc(description)}">${icon("check")}${unique.length} fontes</span>`;
     }
     const fieldKey = (value) => normalizeText(value).trim().replace(/\s+/g, " ");
@@ -115,11 +115,11 @@
         return fields;
     }
     function identityBadges(pj, status, obito, interactive = false) {
-        const tag = (key, glyph, label, tone) => interactive
-            ? `<button class="badge pfCheck" type="button" data-check="${key}" aria-haspopup="dialog" data-tone="${tone}" style="${badgeStyle(tone)}">${icon(glyph)}${esc(label)}${icon("arrow")}</button>`
+        const tag = (key, label, tone) => interactive
+            ? `<button class="pfPill pfCheck" type="button" data-check="${key}" aria-haspopup="dialog" data-tone="${tone}">${esc(tituloEstudio(label))}</button>`
             : badge(label, tone);
         return (
-            tag("cadastro", pj ? "empresa" : "identidade",
+            tag("cadastro",
                 status
                     ? (pj ? "CNPJ " : "CPF ") + status
                     : "Situação não consultada",
@@ -131,7 +131,7 @@
             ) +
             (pj
                 ? ""
-                : tag("obito", "registro",
+                : tag("obito",
                       obito || "Óbito não informado",
                       obito === "Óbito registrado" ? "orange" : "gray",
                   ))

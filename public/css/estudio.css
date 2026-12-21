@@ -852,13 +852,11 @@ body.dark .odAvatar[data-avatar] {
 }
 .pfTop,
 .pfActions,
-.pfContact,
 .pfTools,
 .pfLabel,
 .pfRelation,
 .pfAlert,
 .pfOffer,
-.pfHint,
 .pfOrigin .link {
     display: flex;
     align-items: center;
@@ -947,16 +945,6 @@ body.dark .odAvatar[data-avatar] {
 .pfItem + .pfItem {
     margin-top: 14px;
 }
-.pfContact small {
-    display: block;
-}
-.pfContact .pfDate {
-    white-space: nowrap;
-}
-.pfHint svg {
-    width: 16px;
-    height: 16px;
-}
 @media (hover: hover) {
     .pfTools :is([data-choice="confirmado"], [data-mark="confirmado"]):hover {
         background: #dbf6ee;
@@ -976,20 +964,6 @@ body.dark .odAvatar[data-avatar] {
 }
 .dark .recent {
     color: #6de2ba;
-}
-.pfHint {
-    display: inline-flex;
-    gap: 5px;
-    padding: 3px 7px;
-    border-radius: 6px;
-    background: #fff0d4;
-    color: #864900;
-    font-size: 14px;
-    margin-top: 4px;
-}
-.dark .pfHint {
-    background: #443323;
-    color: #ffce83;
 }
 .pfState .badge,
 .pfContact .badge {
@@ -1262,7 +1236,7 @@ body.dark .odAvatar[data-avatar] {
 }
 .pfMore svg {
     width: 16px;
-    transform: rotate(90deg);
+    height: 16px;
 }
 .pfMore[aria-expanded="true"] svg {
     transform: rotate(-90deg);
@@ -1303,6 +1277,14 @@ body.dark .odAvatar[data-avatar] {
     padding-inline: 4px;
     gap: 14px;
     overflow-wrap: anywhere;
+}
+#pfJump h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+#pfJump h2 svg {
+    color: var(--icone-bloco);
 }
 #pfJump .jumpTo svg,
 #nodeResults button > svg {
@@ -1444,20 +1426,6 @@ body.dark .odAvatar[data-avatar] {
         padding-bottom: 13px;
         font-size: 20px;
     }
-    .pfContact .seenDate {
-        padding: 5px 8px;
-        border-radius: 8px;
-        background: var(--bg);
-        color: var(--ink);
-    }
-    .pfContact .seenDate.recent {
-        background: #ddf6ef;
-        color: #006352;
-    }
-    .dark .pfContact .seenDate.recent {
-        background: #113f3e;
-        color: #8af0d1;
-    }
     .pfItem + .pfItem {
         padding-top: 14px;
         border-top: 1px solid var(--edge);
@@ -1543,9 +1511,6 @@ body.dark .odAvatar[data-avatar] {
     .pfSide section {
         padding-inline: 13px;
     }
-    .pfContact .seenDate {
-        padding-inline: 5px;
-    }
     #pfNav button {
         gap: 4px;
         padding: 5px 1px;
@@ -1596,17 +1561,6 @@ body.dark .odAvatar[data-avatar] {
 }
 
 /* Contatos: uma coluna de datas e uma barra de ações de largura constante. */
-.pfContact {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 124px auto;
-    column-gap: 14px;
-    align-items: center;
-}
-.pfContact .pfDate {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
 .pfTools {
     flex: none;
     display: flex;
@@ -1682,42 +1636,6 @@ body.dark .odAvatar[data-avatar] {
     display: inline;
 }
 @media screen and (max-width: 820px) {
-    .pfContact {
-        grid-template-columns: minmax(0, 1fr) auto;
-        row-gap: 7px;
-        column-gap: 10px;
-    }
-    .pfContact > .grow {
-        display: contents;
-    }
-    .pfContact .pfValue {
-        grid-column: 1/-1;
-        line-height: 1.48;
-    }
-    .pfContact .grow small {
-        grid-area: 2/1;
-        align-self: center;
-        margin: 0;
-    }
-    .pfContact .pfDate {
-        grid-area: 2/2;
-        justify-content: flex-end;
-    }
-    .pfContact .pfTools,
-    .pfContact .pfHint,
-    .pfContact .badge,
-    .pfContact .pfState {
-        grid-column: 1/-1;
-        justify-self: start;
-        margin: 0;
-    }
-    .pfContact .pfState:empty {
-        display: none;
-    }
-    .pfContact .pfTools {
-        width: 100%;
-        margin-top: 4px;
-    }
     .pfTools button {
         min-width: 44px;
         min-height: 44px;
@@ -1728,19 +1646,8 @@ body.dark .odAvatar[data-avatar] {
     .pfTools button span {
         display: inline;
     }
-    .pfContact .pfTools button:first-child,
     #sheet .pfTools button[data-copy] {
         flex: 0.86;
-    }
-    .pfContact .pfTools button:not([data-copy]) {
-        flex: 1.08;
-    }
-    .pfContact .pfTools button svg {
-        width: 17px;
-        height: 17px;
-    }
-    .pfContact .pfTools button:active {
-        background: var(--pale);
     }
 }
 @media screen and (max-width: 360px) {
@@ -1756,11 +1663,9 @@ body.dark .odAvatar[data-avatar] {
     }
 }
 
-.pfContact .cep,
 #sheet .cep {
     white-space: nowrap;
 }
-.pfContact .cityLine,
 #sheet .cityLine {
     display: block;
     color: var(--sub);
@@ -1825,41 +1730,14 @@ body.dark .odAvatar[data-avatar] {
     #pfV4 .pfRow:not(.offerLine) {
         grid-template-columns: minmax(0, 1fr);
     }
-    #pfV4 .pfData {
+    #pfV4 .pfRow:not(.offerLine) > .pfData {
         grid-column: 1/-1;
-    }
-    #pfV4 .pfContact {
-        position: static;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px;
-    }
-    #pfV4 .pfContact .grow {
-        width: 100%;
-        flex: auto;
-    }
-    #pfV4 .pfContact > :is(.stamp, .pfMarks) + .grow {
-        flex: 1 1 calc(100% - var(--pf-mark-width) - var(--pf-mark-gap));
-    }
-    #pfV4 .pfItem:not(:first-child) .pfTools {
-        position: static;
-    }
-    #pfV4 .pfTools button {
-        min-height: 42px;
     }
     #pfV4 .pfRow {
         scroll-margin-top: 120px;
     }
     #pfV4 .vBar .modes button {
         flex: 1;
-    }
-
-    #pfV4 .vAvatar {
-        width: 42px;
-        height: 42px;
-    }
-    #pfV4 .vTabs button {
-        font-size: 14px;
     }
 }
 @media print {
@@ -1897,70 +1775,11 @@ body.dark .odAvatar[data-avatar] {
     transform: none;
     stroke-width: 3;
 }
-#pfV4 .pfContact .grow {
-    line-height: 1.48;
-}
-#pfV4 .pfContact .pfValue {
-    display: block;
-    line-height: 1.48;
-}
-#pfV4 .pfContact small {
-    margin: 3px 0 0;
-}
-#pfV4 .pfContact .cityLine {
-    display: block;
-    font-size: 14px;
-    font-weight: 400;
-    line-height: 1.48;
-    margin: 0;
-}
-#pfV4 .pfContact .cityLine:before {
-    content: none;
-}
-#pfV4 .pfContact .grow a {
-    display: flex;
-}
-#pfV4 .pfRow > .pfLabel {
-    align-self: center;
-}
-#pfV4 .pfTools button + button {
-    border-left: 1px solid var(--b);
-}
-#pfV4 .pfContact .pfTools button {
-    min-height: var(--action-height);
-    min-width: var(--action-height);
-}
-#pfV4 .pfTools button:last-child {
-    border-radius: 0 8px 8px 0;
-}
-#pfV4 .pfItem:last-child .pfContact {
-    margin: 0;
-}
 #pfV4 .vBar .modes button {
     font-weight: 570;
 }
-#pfV4 .pfContact .vInline {
-    margin-top: 4px;
-}
-#pfV4 .pfContact .vInline svg {
-    width: 16px;
-}
-#pfV4 .pfContact .pfState:empty {
-    display: none;
-}
-#pfV4 .vSheet .pfMore {
-    padding-bottom: 0;
-}
 #pfV4 .vNode small {
     display: block;
-}
-#pfV4 .pfContact .pfTools .copied {
-    color: var(--green);
-    background: var(--mint);
-}
-#pfV4 .pfTools [data-register] svg {
-    height: 16px;
-    width: 16px;
 }
 #pfV4 .pfRow .pfMore {
     display: inline-flex;
@@ -1968,39 +1787,12 @@ body.dark .odAvatar[data-avatar] {
 #pfV4 .vOptions a {
     color: var(--a);
 }
-@media (max-width: 680px) {
-    #pfV4 .pfTools button {
-        min-height: 42px;
-    }
-    #pfV4 .vTags {
-        gap: 6px;
-    }
-    #pfV4 .pfRow .pfContact {
-        padding: 0;
-    }
-}
 #pfV4 .vFind {
     margin-left: auto;
 }
-#pfV4 .pfContact .grow > .pfValue {
-    display: block;
-}
-#pfV4 .pfContact .grow > small {
-    display: block;
-}
-#pfV4 .pfContact .grow .vInline {
-    display: flex;
-    gap: 6px;
-}
-#pfV4 .vTabs button svg {
-    width: 19px;
-}
-#pfV4 .pfRow[data-kind="home"] .pfLabel svg {
-    width: 19px;
-}
 #pfV4 .pfRow .pfLabel {
     align-self: start;
-    margin-top: 4px;
+    margin-top: 0;
 }
 #pfV4 .pfRow .pfMore {
     gap: 6px;
@@ -2013,16 +1805,6 @@ body.dark .odAvatar[data-avatar] {
 #pfV4 .pfRow.offerLine .pfLabel {
     margin-top: 0;
     align-self: center;
-}
-@media (max-width: 820px) {
-    #pfV4 .pfRow .pfLabel {
-        margin-top: 0;
-    }
-}
-#pfV4 .pfContact > .grow {
-    display: block;
-    min-width: 0;
-    overflow-wrap: anywhere;
 }
 #pfV4 .vGraph .vShared {
     margin: 0 auto;
@@ -2043,18 +1825,6 @@ body.dark .odAvatar[data-avatar] {
 #pfV4 .vHero .vFlex > div:nth-child(2) {
     min-width: 0;
     overflow-wrap: anywhere;
-}
-#pfV4 .pfContact a {
-    flex-wrap: nowrap;
-}
-#pfV4 .pfContact .pfState {
-    margin-left: 0;
-}
-#pfV4 .pfContact small {
-    line-height: 1.48;
-}
-#pfV4 .vTabs button {
-    border-top: 0;
 }
 #pfV4 .pfIndex button {
     white-space: normal;
@@ -2165,16 +1935,6 @@ body.dark .odAvatar[data-avatar] {
 #pfV4 .pfTopic .pfOffer .pfValue { white-space: normal; overflow-wrap: anywhere; }
 #pfV4 .pfTopic .pfOffer .grow { min-width: 0; }
 #pfV4 .pfTopic button, #pfV4 #allSources { min-height: 44px; margin: 4px auto; }
-#pfV4 .pfCheck {
-    gap: 6px;
-    min-height: 36px;
-    border: 1px solid var(--b);
-    text-align: left;
-}
-#pfV4 .pfCheck svg { flex: none; width: 17px; height: 17px; }
-#pfV4 .pfCheck svg:last-child { width: 14px; margin-left: auto; }
-#pfV4 .pfCheck[data-tone="gray"] { color: var(--t) !important; }
-#pfV4 .pfCheck:is(:hover,:focus-visible) { border-color: var(--a); }
 #pfV4 #pfCheckDialog {
     padding: 18px;
     max-height: 85dvh;
@@ -2208,13 +1968,6 @@ body.dark .odAvatar[data-avatar] {
 #pfV4 #pfCheckBody button:disabled { color: var(--m); background: var(--bg); opacity: 1; }
 #pfCheckBody a:has(.od-cota) { flex-wrap: wrap; }
 #pfCheckBody a:is(:hover,:focus-visible) { outline: 1px solid var(--a); }
-@media (max-width: 820px) {
-    #pfV4 .pfCheck { min-height: 44px; }
-}
-@media (max-width: 540px) {
-    #pfV4 .vTags { display: contents; }
-    #pfV4 .pfCheck { flex: 1 0 100%; justify-content: flex-start; }
-}
 #pfV4 .pfPaper {
     container-type: inline-size;
 }
@@ -2271,22 +2024,6 @@ body.dark .odAvatar[data-avatar] {
     }
 }
 
-#pfV4 .vDocument, #pfV4 .vDocument button, #pfV4 .vDocument i {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-#pfV4 .vDocument { flex-wrap: wrap; }
-#pfV4 .vDocument button {
-    padding: 0;
-    min-height: 40px;
-    color: var(--blue);
-    font-size: 14px;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}
-#pfV4 .vDocument svg { width: 16px; height: 16px; }
-#pfV4 .vDocument .copied i { color: var(--green); }
 .nodeDoc {
     display: block;
     font-variant-numeric: tabular-nums;
@@ -2307,28 +2044,24 @@ body.dark .odAvatar[data-avatar] {
     #pfV4 .vAvatar + .pfIdentity :is(.pfKicker, .pfName) { padding-left: 42px; }
 }
 @media print {
-    #pfV4 .vDocument i { display: none; }
+    #pfV4 .vDocument button { display: none; }
 }
 
 /* Identidade, resultados por fonte e cobertura da ficha. */
-#pfV4 .pfIdentity { flex: 1; overflow-wrap: anywhere; }
+#pfV4 .pfIdentity {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
 #pfV4 .pfName {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 4px 10px;
 }
-#pfV4 #pfNameSources {
-    flex: none;
-    min-height: 32px;
-    padding: 4px 9px;
-    gap: 5px;
-    font-size: 14px;
-    white-space: nowrap;
-    border: 1px solid transparent;
-}
-#pfV4 #pfNameSources svg { width: 16px; height: 16px; }
-#pfV4 #pfNameSources:is(:hover, :focus-visible) { border-color: currentColor; }
 #pfV4 #pfCheckBody .pfEvidence {
     display: grid;
     margin-top: 14px;
@@ -2341,11 +2074,8 @@ body.dark .odAvatar[data-avatar] {
 }
 #pfV4 #pfCheckBody .pfEvidence a > svg { margin-left: auto; }
 #pfV4 #pfCheckBody p { overflow-wrap: anywhere; }
-@media (max-width: 820px) {
-    #pfV4 #pfNameSources { min-height: 40px; margin-bottom: 6px; }
-}
-#pfV4 .pfKicker { color: var(--m); font-weight: 550; }
-#pfV4 .pfOverview, #pfV4 .pfMeter,
+#pfV4 .pfKicker { color: var(--tinta-suave, var(--m)); font-weight: 500; margin: 0; }
+#pfV4 .pfOverview,
 #pfV4 .pfLinks, #pfV4 .pfLinks > *, #pfV4 #pfSummaryConsult {
     display: flex;
     align-items: center;
@@ -2359,7 +2089,7 @@ body.dark .odAvatar[data-avatar] {
     white-space: nowrap;
     background: #1558d4;
     color: white;
-    padding: 0 16px;
+    padding: 0 14px;
     min-height: 40px;
     border-radius: 9px;
     font-weight: 600;
@@ -2388,7 +2118,7 @@ body.dark .odAvatar[data-avatar] {
 }
 #pfV4 .pfSignals details[open] { width: 100%; }
 #pfV4 .pfSignals details[open] summary { display: flex; width: fit-content; margin-bottom: 4px; }
-#pfV4 .pfSignals details[open] summary::after { content: " · recolher"; }
+#pfV4 .pfSignals details[open] summary::after { content: " Recolher"; }
 #pfV4 .pfSignals details .pfSignal { margin: 2px 6px 2px 0; }
 #pfV4 .pfLinks > * {
     color: var(--t);
@@ -2408,14 +2138,10 @@ body.dark .odAvatar[data-avatar] {
     border-color: var(--a);
     color: var(--a);
 }
-#pfV4 .pfMeter { margin-top: 14px; color: var(--m); font-size: 14px; }
-#pfV4 .pfMeter b { color: var(--t); }
-#pfV4 .pfMeter progress { width: 160px; height: 9px; accent-color: var(--a); }
 #pfV4 .pfLinks { grid-column: 2/-1; }
 #pfV4 .pfLinks > * { min-height: 40px; padding: 5px 10px; }
 #pfV4 #pfJump { max-height: 85dvh; overflow: auto; }
 #pfV4 aside { max-height: calc(100dvh - 96px); overflow: auto; }
-#pfV4 .pfIndex button { line-height: 1.3; padding-block: 8px; }
 @media (max-width: 1024px) {
     #pfV4 .pfOverview { order: 1; flex-basis: 100%; max-width: none; justify-content: space-between; }
     #pfV4 .vOptions { align-self: flex-start; }
@@ -2429,13 +2155,13 @@ body.dark .odAvatar[data-avatar] {
 }
 @media (max-width: 380px) {
     #pfV4 #pfSummaryConsult { padding-inline: 9px; gap: 4px; font-size: 14px; }
-    #pfV4 #pfNav .vFind { padding-left: 7px; }
+    #pfV4 #pfNav .vFind { padding-inline: 5px; gap: 3px; }
     #pfV4 #pfNav input { padding-inline: 4px; }
     #pfV4 #pfNav input::-webkit-search-cancel-button { margin-left: 0; }
 }
 @media (max-width: 680px) {
     #pfV4 .pfLinks { grid-column: 1/-1; }
-    #pfV4 .pfMeter progress { flex: 1; min-width: 60px; }
+    #pfV4 .pfMeter progress { flex: 1; min-width: 60px; max-width: 160px; }
 }
 
 #pfV4 .pfFact { display: grid; gap: 3px; }
@@ -2463,16 +2189,17 @@ body.dark .odAvatar[data-avatar] {
 #pfV4 .pfRowActions {
     display: flex;
     align-items: center;
-    gap: 4px 14px;
+    gap: 4px 16px;
     flex-wrap: wrap;
 }
 #pfV4 .pfRowActions :is(.pfMore, .plain) {
     margin: 0;
-    min-height: var(--action-height);
-    padding: 4px 0;
+    min-height: 24px;
+    padding: 0;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
+    font-weight: 600;
     font-size: 14px;
 }
 #pfV4 .pfRowActions .plain:has(.od-cota) { flex-wrap: wrap; max-width: 100%; }
@@ -2483,10 +2210,11 @@ body.dark .odAvatar[data-avatar] {
 #pfV4 .pfRowActions:not(:has(button:not([hidden]))) { display: none; }
 #pfV4 #pfCheckBody small { color: var(--m); font-size: 14px; line-height: 1.5; }
 @media (max-width: 820px) {
+    #pfV4 .pfRowActions :is(.pfMore, .plain) { min-height: 44px; }
     #pfV4 .pfEvidence a { min-height: 36px; }
 }
 
-#pfV4 :is(.pfContact, .offerInfo, .pfResult, .pfOffer, .pfEvidence a),
+#pfV4 :is(.offerInfo, .pfResult, .pfOffer, .pfEvidence a),
 #pfV4 #pfSources :is(.pfOrigin, .evidence) {
     column-gap: var(--pf-mark-gap);
 }

@@ -113,6 +113,9 @@ final class AcervoInvestigativo
         foreach ($rede['nos'] as &$no) {
             if (($no['tipo_informacao'] ?? '') === 'localizacao') {
                 $partes = \App\Support\Mapas\EnderecoTexto::partes((string) ($no['sub'] ?? ''));
+                foreach (['logradouro', 'numero', 'complemento', 'bairro', 'cep'] as $campo) {
+                    $no[$campo] = $partes[$campo] ?? null;
+                }
                 $no['cidade'] = $partes['municipio'] ?? $partes['cidade'] ?? null;
                 $no['uf'] = $partes['uf'] ?? null;
             }
