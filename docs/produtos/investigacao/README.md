@@ -212,8 +212,13 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 
 ### Adicionar Alvo
 
-- [x] 21/12/2026 | Reconhecedor e cinco rotas do piloto. A tela fica para a próxima entrega.
+- [x] 21/12/2026 | Reconhecedor e cinco rotas do piloto.
 - [x] 21/12/2026 | Distinguir CPF e celular pela pontuação e manter os CPFs ambíguos no lote com aviso.
+- [x] 21/12/2026 | Gaveta para os oito tipos, cadastro, vínculo opcional e objetivos após a inclusão de uma ficha.
+
+A gaveta de `estudio-adicionar-alvo.js` usa o reconhecedor local e confere fichas pelo seletor de Pessoas. Só o clique cadastra. Em empresa nova, a tela lê a razão social na ficha após o cadastro. **Trazer os Sócios** envia ao lote apenas os CNPJs completos da resposta. Os CPFs parciais ficam na lista. **Desfazer** só aparece na confirmação aberta e até o vencimento da assinatura.
+
+O CNJ tem conferência sem cobrança. O botão com o valor confirma o nome da pasta e o `preco_confirmado` na carteira de Processos. Uma alteração de preço exige novo clique. Veículo, telefone, matrícula e nome abrem o atalho de consulta com os campos preenchidos. O próprio atalho pede o motivo e confirma o pedido. E-mail tem apenas explicação.
 
 O módulo `public/js/estudio-alvo.js` exporta `reconhecer(texto)` e `reconhecerLista(texto)`. O servidor sempre repete o reconhecimento com `ReconhecerAlvo`. Cada acerto contém `tipo` e `valor` canônico. Um erro traz `valor` e `erro` com a correção sugerida. A lista aceita quebras de linha, ponto e vírgula, vírgula e tabulação. Mantém a primeira ocorrência, inclusive entre placas equivalentes.
 
@@ -354,6 +359,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 21/12/2026 | [Adicionar Alvo](#adicionar-alvo) ganhou a gaveta com oito tipos. O navegador simula o cadastro, o preço do CNJ, os atalhos com motivo e o desfazer.
 
 - 21/12/2026 | Quadro testado com uma PF e uma PJ no mesmo caso. O navegador confere o documento escolhido, o histórico e a pista nos temas claro e escuro, em desktop e celular.
 

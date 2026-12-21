@@ -38,6 +38,8 @@
     data-perfil-css="/css/estudio-perfil.css?v={{ filemtime(public_path('css/estudio-perfil.css')) }}"></script>
 <link rel="stylesheet" href="/css/estudio-navegacao.css?v={{ filemtime(public_path('css/estudio-navegacao.css')) }}">
 <link rel="stylesheet" href="/css/estudio-identidade.css?v={{ filemtime(public_path('css/estudio-identidade.css')) }}">
+<link rel="stylesheet" href="/css/estudio-adicionar-alvo.css?v={{ filemtime(public_path('css/estudio-adicionar-alvo.css')) }}">
+<script type="module" src="/js/estudio-adicionar-alvo.js?v={{ filemtime(public_path('js/estudio-adicionar-alvo.js')) }}"></script>
 </head>
 <body data-account="{{ $conta }}" data-saldo="{{ app(\App\Services\SaldoService::class)->getBalance(auth()->user()) }}"
       data-minimo="{{ (int) config('advocacia.sensivel.finalidade_min', 10) }}">

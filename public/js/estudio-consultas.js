@@ -151,7 +151,7 @@ window.estudioConsultas = function ({
     await load();
   }
   let direct, loading, openVersion = 0;
-  async function open(k, origem) {
+  async function open(k, origem, entrada) {
     const workspace = root.querySelector("#workspace");
     const turn = ++openVersion;
     if (!direct) {
@@ -180,7 +180,7 @@ window.estudioConsultas = function ({
       }
     }
     if (origem && (!origem.isConnected || !gaveta.el.open || gaveta.el.classList.contains("sai"))) return;
-    if ((origem || workspace?.isConnected) && turn === openVersion) return direct(k);
+    if ((origem || workspace?.isConnected) && turn === openVersion) return direct(k, entrada);
   }
   // Buscas mistas aceitam nomes, números parciais e CNPJ alfanumérico.
   document.addEventListener(

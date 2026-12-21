@@ -185,6 +185,14 @@ window.estudioAcervo = function ({
         objetivos: goals.map((g, i) => ({ ...g, nome: names[i] })),
         novoCaso: query => openNew({ query }),
     });
+    window.estudioAcervo.alvos = {
+        consultarPessoa: consultas.consultarPessoa,
+        direta: consultas.open,
+        alterou() {
+            invalidar();
+            if (!root.hidden && activeRoute === "pessoas" && $("#results")) peopleList();
+        },
+    };
     function leave() {
         epoch++;
         clearTimeout(delay);
