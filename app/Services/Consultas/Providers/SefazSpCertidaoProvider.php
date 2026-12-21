@@ -76,18 +76,30 @@ class SefazSpCertidaoProvider implements ConsultaProvider
             || ! is_string($pdf) || ! str_starts_with($pdf, '%PDF-')
             || strlen($pdf) > 5 * 1024 * 1024 || ! is_string($r['sha256'] ?? null)
             || ! hash_equals($r['sha256'], hash('sha256', $pdf))) {
+            $this->avisarCpen($r, 'o PDF não veio ou não confere com o hash; pedido sem cobrança');
+
             return $this->falha('retry', 'SP não entregou PDF original conferível; não repetimos a emissão automaticamente.', $respondeu);
         }
 
         $dados = CertidaoSpDocumento::deTexto(TextoPdf::melhorEsforco($pdf, true), $documento, $r);
         if ($dados === null) {
+            $this->avisarCpen($r, 'o texto do PDF não conferiu; pedido sem cobrança');
+
             return $this->falha('retry', 'O PDF SP, o alvo, o escopo ou a data do link da origem não conferem. Nenhum veredito ou vencimento foi atribuído.', true);
         }
+        $this->avisarCpen($r, 'entregue com PDF');
 
         return new RespostaProvider('sucesso', 200, $dados + [
             'tipo_consulta' => strlen($documento) === 11 ? 'cpf' : 'cnpj', 'certidao_pdf_base64' => base64_encode($pdf),
             'certidao_pdf_sha256' => hash('sha256', $pdf),
         ], billable: false, price: 0.0, origemRespondeu: true);
+    }
+
+    private function avisarCpen(array $r, string $desfecho): void
+    {
+        if (($r['resultado_origem'] ?? null) === CertidaoSpDocumento::RESULTADO_CPEN) {
+            AvisarFalhaSefazSpAdminJob::primeiraCpen($desfecho);
+        }
     }
 
     private function positivaComEfeitoSemPdf(string $documento, array $r): RespostaProvider
@@ -97,8 +109,11 @@ class SefazSpCertidaoProvider implements ConsultaProvider
         if (($r['documento_base_origem'] ?? null) !== $base || ($r['certidao_emitida'] ?? null) !== true
             || ($r['resultado_origem'] ?? null) !== CertidaoSpDocumento::RESULTADO_CPEN
             || ! empty($r['pdf_base64']) || $emissao === null) {
+            $this->avisarCpen(['resultado_origem' => CertidaoSpDocumento::RESULTADO_CPEN], 'o retorno sem PDF não conferiu; pedido sem cobrança');
+
             return $this->falha('retry', 'O resultado da certidão de SP não confere com o alvo ou a data da origem.', true);
         }
+        $this->avisarCpen($r, 'entregue sem PDF (a origem confirmou a emissão sem oferecer o arquivo)');
 
         return new RespostaProvider('sucesso', 200, [
             'documento' => $documento, 'documento_base' => $base, 'tipo_consulta' => strlen($documento) === 11 ? 'cpf' : 'cnpj',

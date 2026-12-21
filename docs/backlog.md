@@ -230,7 +230,7 @@ tags: [backlog]
 - [ ] 15/12/2026. [CRF própria de PE](provedores/sefaz-pe/README.md) integrada com gate fechado. Falta conferir o PDF de uma emissão real.
 - [ ] 15/12/2026. [PJe TJBA 2.x](provedores/tjba/sistemas.md#divisão-por-data-provada-na-origem-15122026): divisão por data provada no 1º grau; faltam o 2º grau, a busca por CNJ e a ficha na origem real.
 
-- [ ] PI: livro de captcha concilia gasto real (hoje só reserva US$ 0,06; teto efetivo ~50/mês).
+- [x] 21/12/2026. PI: livro de captcha concilia o gasto real (ajuste pela sobra da reserva; teto efetivo ~96/mês).
 - [x] 15/12/2026. [CND estadual própria do PI](provedores/sefaz-pi/README.md) implementada e testada; gate fechado.
 - [ ] 16/12/2026. [CND estadual MT própria](provedores/sefaz-mt/README.md): PDF negativo confirmado na prova direta com dois POSTs. Ativação aguarda o deploy PHP.
 - [ ] 15/12/2026. [CND estadual AM própria](provedores/sefaz-am/README.md): máscara e log de falhas corrigidos em código, com release e emissão de prova pendentes.
