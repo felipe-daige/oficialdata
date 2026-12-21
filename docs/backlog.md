@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 21/12/2026 | PR #680 publicado no CJF para [AL](provedores/sefaz-al/README.md) e [DF](provedores/sefaz-df/README.md) em `66c4caff-07ef12f60c34`. Revisão, journal e `ExecStop` conferidos sem emissão.
+
 - [x] 21/12/2026 | [SEFAZ-AL](provedores/sefaz-al/README.md) · Registro cifrado, relatório e quatro enunciados de três sessões testados. Preservada a classificação de grades genéricas. Arrastes sem custo. Outras 14 sessões sem texto recuperado.
 
 - [x] 21/12/2026 | Registro de falhas das CNDs de [TO](provedores/sefaz-to/README.md) e [DF](provedores/sefaz-df/README.md) com etapa, código e diagnóstico da impressão de TO. Publicado no CJF em `90e7e043-d7759f755325` e conferido sem emissão.

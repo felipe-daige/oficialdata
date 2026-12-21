@@ -230,3 +230,11 @@ falhou em `29adf545c` antes da classificação simulada e passou com a correçã
 O teste original de “Toque nas motos” também voltou a passar. O barco aceita dois itens sem exemplo em
 grade e é recusado sem tarefa em canvas. Arrastes e rodas sem exemplo seguem
 sem reserva. Verificação local sem Chrome, emissão, custo externo ou deploy.
+
+## 21/12/2026 · Publicação do PR #680 no CJF
+
+`oficialdata-sefaz-al` passou de `a9d2ddc6-9b3b76d7c5b6` para `66c4caff-07ef12f60c34`.
+Conferidos os 413 arquivos do manifesto e aprovados 59 testes locais de AL no CJF.
+Às 15h20min51s de São Paulo, o journal registrou a partida na porta 3027 sem erro.
+O GET autenticado de `/estado` retornou HTTP 200 e a nova revisão. PID renovado,
+zero reinícios automáticos e 20 pastas de atos antes e depois. Sem Chrome ou emissão.

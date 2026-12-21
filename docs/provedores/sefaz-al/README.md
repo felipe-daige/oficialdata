@@ -32,7 +32,8 @@ tags: [provedor, sefaz-al, cnd-estadual, robo-proprio]
 ## Recusas sem tarefa paga
 
 - [x] 21/12/2026 · Conferidos os [17 encerramentos de 09 e 10/12](smokes.md). Registro
-  cifrado e relatório local validados sem emissão. Publicação da alteração de AL pendente.
+  cifrado e relatório local publicados no CJF em `66c4caff-07ef12f60c34`.
+  [Partida conferida sem emissão](smokes.md#21122026--publicação-do-pr-680-no-cjf).
 - [x] 21/12/2026 · A cópia do journal de 09/12 cobre três sessões, com 24 leituras.
   Testados os quatro textos registrados. As outras 14 sessões seguem sem texto recuperado.
 - [x] 21/12/2026 · Confirmada a classificação de grades genéricas com os testes de
