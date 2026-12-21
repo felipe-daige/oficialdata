@@ -9,6 +9,7 @@
     @if(($arquivos ?? $paginacao ?? $assuntos ?? null)?->hasPages())
         <script defer src="/js/estudio-paginacao.js?v={{ filemtime(public_path('js/estudio-paginacao.js')) }}"></script>
     @endif
+    <script defer src="/js/estudio-esqueleto.js?v={{ filemtime(public_path('js/estudio-esqueleto.js')) }}"></script>
     <script defer src="/js/estudio-navegacao.js?v={{ filemtime(public_path('js/estudio-navegacao.js')) }}"></script>
     <title>{{ $titulo }} · OficialData</title>
     @foreach(['estudio-base','estudio-paineis'] as $css)
@@ -19,6 +20,7 @@
     @endif
     <link rel="stylesheet" href="/css/estudio-navegacao.css?v={{ filemtime(public_path('css/estudio-navegacao.css')) }}">
     <link rel="stylesheet" href="/css/estudio-identidade.css?v={{ filemtime(public_path('css/estudio-identidade.css')) }}">
+    <link rel="stylesheet" href="/css/estudio-esqueleto.css?v={{ filemtime(public_path('css/estudio-esqueleto.css')) }}">
 </head>
 <body data-painel="{{ $titulo }}">
 <x-estudio.sidebar />
