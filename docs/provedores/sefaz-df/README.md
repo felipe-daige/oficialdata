@@ -15,6 +15,8 @@ tags: [provedor, sefaz-df, cnd-estadual, descoberta]
 
 - [x] 21/12/2026 · O aviso de CNPJ não cadastrado acompanha apenas a negativa que traz essa
   ressalva. [Contrato](certidao-debitos.md) e [conferência local](smokes.md).
+- [x] 21/12/2026 · Registro de etapa, código e contagens em `SEFAZ_DF_FALHA` validado
+  com CDP simulado. [Diagnóstico do pedido sem marcador](smokes.md). Pendente de publicação.
 
 [Origens](../origens.md) · [Frente estadual](../sefaz-estaduais/caminho-proprio.md)
 

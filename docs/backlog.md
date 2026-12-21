@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 21/12/2026 | Registro de falhas das CNDs de [TO](provedores/sefaz-to/README.md) e [DF](provedores/sefaz-df/README.md) com etapa, código e diagnóstico da impressão de TO, sem dados do contribuinte.
+
 - [x] 21/12/2026 | CND estadual do [RS](provedores/sefaz-rs/certidao-situacao-fiscal.md) com observação no topo e data curta, e do [DF](provedores/sefaz-df/certidao-debitos.md) com ressalva cadastral opcional.
 
 - [x] 21/12/2026 | [Gaveta de Consultas no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) com cotação, identificação do alvo, reconexão, retomada pela pílula e vereditos por fonte. O total exige quantidades explícitas de todas as fontes.
