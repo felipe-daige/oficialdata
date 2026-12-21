@@ -137,3 +137,18 @@ test('token ausente ou erro do solver não libera o formulário', async () => {
     assert.ok(!JSON.stringify(diag).includes('segredo'));
   }
 });
+
+test('gancho não cria window.turnstile e captura o render feito no onload do app', () => {
+  const janela = {};
+  new Function('window', GANCHO_TURNSTILE_DF.replace(/^\(\(\) => \{/, '{').replace(/\}\)\(\);$/, '}'))(janela);
+  assert.equal('turnstile' in janela, false);
+  const original = Object.freeze({ render: () => 'w1', reset() { return this === original; } });
+  let devolvido;
+  janela.onloadTurnstileCallback = () => { devolvido = janela.turnstile.render('el', { sitekey: SITEKEY_DF, callback: () => {} }); };
+  janela.turnstile = original;
+  janela.onloadTurnstileCallback();
+  assert.equal(devolvido, 'w1');
+  assert.equal(janela.turnstile, original);
+  assert.equal(janela.__dfTurnstile.length, 1);
+  assert.equal(typeof janela.__dfTurnstile[0].callback, 'function');
+});
