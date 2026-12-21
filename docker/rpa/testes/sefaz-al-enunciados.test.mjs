@@ -92,7 +92,10 @@ test('AL as três comparações de rodas em grade enviam imgInstructions e exige
     const referencia = 'ZXhlbXBsbw==';
     const ok = await gradeLocal(texto, { referencia, resposta: [1, 4] });
     assert.equal(ok.resultado.estado, 'TOKEN_NATIVO');
-    assert.deepEqual(ok.pedidos, [{ type: 'GridTask', rows: 3, columns: 3, body: 'Z3JhZGU=', comment: texto, imgInstructions: referencia }]);
+    const [pedido] = ok.pedidos;
+    // O texto original segue e ganha a instrução em inglês (21/12/2026).
+    assert.ok(pedido.comment.startsWith(texto) && pedido.comment.includes('EXACTLY that same number of wheels'));
+    assert.deepEqual(ok.pedidos, [{ type: 'GridTask', rows: 3, columns: 3, body: 'Z3JhZGU=', comment: pedido.comment, imgInstructions: referencia }]);
     assert.deepEqual(ok.aplicadas, [[1, 4]]);
     for (const ausente of [null, '  ']) {
       const sem = await gradeLocal(texto, { referencia: ausente });

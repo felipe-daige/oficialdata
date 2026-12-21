@@ -292,3 +292,21 @@ O PID do atendente mudou de 1635735 para 1641495. GET autenticado de `/estado` c
 HTTP 200 e revisão conferida. O journal confirmou a parada e uma partida sem erro.
 Zero reinícios automáticos. As 21 pastas de atos permaneceram inalteradas. Sem abrir
 Chrome, emitir, iniciar tarefa paga ou reiniciar o contêiner.
+
+## 21/12/2026 · Segunda prova única (Claude, revisão 4f468a61)
+
+Uma prova autorizada por Felipe no CNPJ da casa, 19h32 de São Paulo, carga 4,2 e nenhum
+Chrome de prova. Três sessões e quatro tarefas `GridTask` (teto), US$ 0,024. Todas no
+enunciado "Selecione os veículos com o mesmo número de rodas que o exemplo", com
+`imgInstructions`. Zero POST emissor, sem certidão, provider `fatal` sem cobrança.
+
+| Sessão | Tarefas | Desfecho |
+|---|---:|---|
+| 1 | 1 | `IMAGEM_MUDOU_SEM_RESPOSTA` com assinatura e caixa iguais |
+| 2 | 2 | 1ª resposta aplicada e recusada ("Por favor, tente novamente"); 2ª `IMAGEM_MUDOU_SEM_RESPOSTA` |
+| 3 | 1 | resposta aplicada e recusada; teto esgotado |
+
+O driver registra a recusa como `OUTRA_RODADA`, mas o texto do desafio mostra que o
+hCaptcha rejeitou as duas respostas aplicadas. Ajustes seguintes: instrução em inglês para
+esse enunciado, `difere` no `PAREAMENTO_ANTES_RESPOSTA` (qual parte mudou) e teto de 6
+tarefas por pedido (reserva US$ 0,036).
