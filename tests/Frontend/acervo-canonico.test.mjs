@@ -1,10 +1,10 @@
-import { chromium } from '../../video/node_modules/playwright/index.mjs';
-import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { caminhoPublico, evidencias, pastaFixtures } from './support/caminhos.mjs';
+import { chromium } from '../Browser/Admin/playwright.mjs';
+import { readFileSync, existsSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
-const fx = JSON.parse(readFileSync(process.env.ACERVO_FIXTURE || '/tmp/acervo-canonico-fixture.json'));
-const out = '/var/www/html/oficialdata/assets-privados/acervo-canonico-20261025';
-mkdirSync(out, { recursive: true });
+const fx = JSON.parse(readFileSync(process.env.ACERVO_FIXTURE || pastaFixtures + '/acervo-canonico-fixture.json'));
+const out = evidencias('acervo-canonico-20261025');
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
 const report = [];
 try {
@@ -21,7 +21,7 @@ try {
             if (req.resourceType() === 'document') documents.push(url.pathname);
             if (req.method() !== 'GET') writes.push(req.url());
             if (/^\/(css|js|build|images|binary_files)\//.test(url.pathname)) {
-                const path = '/var/www/html/oficialdata/public' + url.pathname;
+                const path = caminhoPublico(url.pathname);
                 return existsSync(path) ? route.fulfill({ path }) : route.fulfill({ body: '' });
             }
             if (url.pathname === '/app/processos/acervo') {

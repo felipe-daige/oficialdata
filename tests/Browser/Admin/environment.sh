@@ -33,10 +33,16 @@ start)
   docker exec admin-redesign-http php tests/Support/Admin/prepare.php
   docker exec admin-redesign-http php tests/Support/Admin/trilha.php
   docker exec admin-redesign-http php tests/Support/Admin/pest.php
-  mkdir -p assets-privados/admin-redesign-validacao/20261018
-  docker cp admin-redesign-http:/tmp/admin-redesign-storage/admin-e2e-credentials.json assets-privados/admin-redesign-validacao/20261018/credentials.json
-  chmod 600 assets-privados/admin-redesign-validacao/20261018/credentials.json
-  docker cp admin-redesign-http:/tmp/admin-redesign-storage/admin-e2e-manifest.json assets-privados/admin-redesign-validacao/20261018/fixture-manifest.json
+  umask 077
+  destino=$(node --input-type=module -e "
+    import { evidencias } from './tests/Frontend/support/caminhos.mjs';
+    console.log(evidencias('admin-redesign-validacao/20261018'));
+  ")
+  docker cp admin-redesign-http:/tmp/admin-redesign-storage/admin-e2e-credentials.json "$destino/credentials.json"
+  chmod 600 "$destino/credentials.json"
+  docker cp admin-redesign-http:/tmp/admin-redesign-storage/admin-e2e-manifest.json "$destino/fixture-manifest.json"
+  mkdir -p .trabalho
+  printf '%s\n' "$destino" > .trabalho/admin-e2e-dir
   ;;
 stop) docker stop admin-redesign-http admin-redesign-db;;
 *) echo 'Uso: bash tests/Browser/Admin/environment.sh start|stop' >&2; exit 2;;

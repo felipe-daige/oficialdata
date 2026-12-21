@@ -1,10 +1,11 @@
-import {chromium} from '../../video/node_modules/playwright/index.mjs';
-import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
+import { evidencias, phpTeste, publico } from './support/caminhos.mjs';
+import {chromium} from '../Browser/Admin/playwright.mjs';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 
-const fixture=JSON.parse(execFileSync('docker',['exec','-i','-e','APP_ENV=testing','-e','DB_DATABASE=oficialdata_test','-e','CACHE_STORE=array','-e','QUEUE_CONNECTION=sync','-e','SESSION_DRIVER=array','oficialdata-app-test-1','php'],{input:readFileSync(new URL('./fixtures/espera-documentos.php',import.meta.url)),maxBuffer:32*1024*1024}));
-const out='/tmp/espera-documentos-dark-spa';mkdirSync(out,{recursive:true});
+const fixture=JSON.parse(execFileSync('docker',['exec','-i','-e','APP_ENV=testing','-e','DB_DATABASE=oficialdata_test','-e','CACHE_STORE=array','-e','QUEUE_CONNECTION=sync','-e','SESSION_DRIVER=array',...phpTeste],{input:readFileSync(new URL('./fixtures/espera-documentos.php',import.meta.url)),maxBuffer:32*1024*1024}));
+const out=evidencias('espera-documentos-dark-spa');
 const browser=await chromium.launch({args:['--no-sandbox']});
 const reports=[];
 async function open(width,theme) {
@@ -21,7 +22,7 @@ async function open(width,theme) {
   }
   if(path==='/api/csrf-token')return fulfill({body:'{"csrf_token":"test"}',contentType:'application/json'});
   if(/^\/(build|js|css|images|binary_files)\//.test(path)){
-   try{return fulfill({body:readFileSync('/var/www/html/oficialdata/public'+path),contentType:path.endsWith('.js')?'application/javascript':path.endsWith('.css')?'text/css':path.endsWith('.woff2')?'font/woff2':path.endsWith('.svg')?'image/svg+xml':path.endsWith('.png')?'image/png':'image/jpeg'});}catch{return fulfill({status:404,body:''});}
+   try{return fulfill({body:publico(path),contentType:path.endsWith('.js')?'application/javascript':path.endsWith('.css')?'text/css':path.endsWith('.woff2')?'font/woff2':path.endsWith('.svg')?'image/svg+xml':path.endsWith('.png')?'image/png':'image/jpeg'});}catch{return fulfill({status:404,body:''});}
   }
   if(path==='/app/consultas')return fulfill({body:`<h1 data-consultas>Consultas</h1><a data-link href="${fixture.url}">Acompanhar pedido</a>`,contentType:'text/html'});
   if(path===new URL(fixture.url).pathname){

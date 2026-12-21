@@ -1,6 +1,7 @@
-import {chromium} from '../../video/node_modules/playwright/index.mjs';
+import { evidencias } from './support/caminhos.mjs';
+import {chromium} from '../Browser/Admin/playwright.mjs';
 import assert from 'node:assert/strict';import {writeFileSync} from 'node:fs';
-const out=new URL('../../assets-privados/criativos/landing-home-2026-10/orbita-qa/',import.meta.url).pathname;
+const out=evidencias('criativos/landing-home-2026-10/orbita-qa') + '/';
 const b=await chromium.launch({args:['--no-sandbox']});const report=[];
 try{for(const width of [320,390,1440,1920])for(const theme of ['light','dark']){
  const ctx=await b.newContext({viewport:{width,height:900},isMobile:width<500,hasTouch:width<500});await ctx.addInitScript(t=>{localStorage.setItem('oficialdata-theme',t);localStorage.setItem('od_cookie_consent','rejected');},theme);

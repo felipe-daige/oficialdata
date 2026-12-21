@@ -1,6 +1,5 @@
 // Validação visual headless do "colar vários CNJ" (Task 9b): drawer, entradas, modal de um número e
 // pastas do acervo, em claro/escuro, 1440 px e 390 px. Sem rede real: toda XHR é mockada.
-// As capturas vão para assets-privados (binário nunca entra em git/docs).
 // Revisão final (2026-10-23): também foco (texto e Confirmar), hover (Confirmar e "Colar uma lista"),
 // Confirmar desabilitado por saldo e, desde 24/10/2026, o Confirmar que fecha o drawer e navega para a
 // tela da colagem (/app/processos/listas/{id}; validada em colagem-acompanhamento-visual.test.mjs). `CNJ_DB` escolhe o banco de
@@ -8,12 +7,13 @@
 // Conferência ao vivo (24/10/2026, colar-varios-cnj-conferencia.md): colar confere sozinho, a lista ganha
 // etiquetas, o número com erro se corrige na linha, as opções ficam recolhidas, a pasta busca entre as
 // existentes, o saldo curto diz quanto falta e a lista fica guardada (rascunho).
-import {chromium} from '../../video/node_modules/playwright/index.mjs';
-import {readFileSync,mkdirSync} from 'node:fs';
+import { evidencias, phpTeste, publico } from './support/caminhos.mjs';
+import {chromium} from '../Browser/Admin/playwright.mjs';
+import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
-const fx=JSON.parse(process.env.CNJ_FIXTURE?readFileSync(process.env.CNJ_FIXTURE):execFileSync('docker',['exec','-i','-e','APP_ENV=testing','-e','DB_DATABASE='+(process.env.CNJ_DB||'oficialdata_test'),'-e','CACHE_STORE=array','-e','QUEUE_CONNECTION=sync','-e','SESSION_DRIVER=array','oficialdata-app-test-1','php'],{input:readFileSync(new URL('./fixtures/colar-varios-cnj.php',import.meta.url)),maxBuffer:32*1024*1024}));
-const out=process.env.CNJ_EVIDENCIAS||'/var/www/html/oficialdata/assets-privados/colar-varios-cnj-20261021';mkdirSync(out,{recursive:true});
+const fx=JSON.parse(process.env.CNJ_FIXTURE?readFileSync(process.env.CNJ_FIXTURE):execFileSync('docker',['exec','-i','-e','APP_ENV=testing','-e','DB_DATABASE='+(process.env.CNJ_DB||'oficialdata_test'),'-e','CACHE_STORE=array','-e','QUEUE_CONNECTION=sync','-e','SESSION_DRIVER=array',...phpTeste],{input:readFileSync(new URL('./fixtures/colar-varios-cnj.php',import.meta.url)),maxBuffer:32*1024*1024}));
+const out=evidencias('colar-varios-cnj-20261021', process.env.CNJ_EVIDENCIAS);
 const browser=await chromium.launch({args:['--no-sandbox']});
 const mime=p=>p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':p.endsWith('.woff2')?'font/woff2':p.endsWith('.png')?'image/png':'image/svg+xml';
 const LISTA='1000744-04.2026.8.26.0022\n5001234-56.2026.8.13.0024\n0000001-02.2026.8.26.0100\n9999999-99.2026.8.26.0001\n1234567-89.2026.8.99.0001\nabc-lixo\n0001111-22.2026.8.13.0024';
@@ -25,7 +25,7 @@ async function open(width,theme,key){
  await page.addInitScript(t=>localStorage.setItem('oficialdata-theme',t),theme);
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',async route=>{const u=new URL(route.request().url()),p=u.pathname,m=route.request().method();calls.push([m,p]);
-  if(/^\/(build|js|css|images|binary_files)\//.test(p)){try{return route.fulfill({body:readFileSync('/var/www/html/oficialdata/public'+p),contentType:mime(p)});}catch{return route.fulfill({status:404,body:''});}}
+  if(/^\/(build|js|css|images|binary_files)\//.test(p)){try{return route.fulfill({body:publico(p),contentType:mime(p)});}catch{return route.fulfill({status:404,body:''});}}
   if(p==='/app/processos/lote-cnj/conferir')return route.fulfill({json:conferencia(st.saldo)});
   if(p==='/app/processos/lote-cnj')return route.fulfill({json:confirmacao});
   if(p==='/app/processos/listas/42')return route.fulfill({body:'<div id="colagem-ok">Acompanhamento</div>',contentType:'text/html'});

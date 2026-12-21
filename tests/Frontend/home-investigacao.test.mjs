@@ -1,11 +1,12 @@
 // HOME_URL=http://127.0.0.1:18099/ node tests/Frontend/home-investigacao.test.mjs
 // HOME_QA_OUT, PLAYWRIGHT_MODULE e CHROMIUM_PATH podem apontar para recursos da máquina de QA.
-import {mkdirSync, writeFileSync} from 'node:fs';
+import { evidencias } from './support/caminhos.mjs';
+import {writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
-const {chromium} = await import(process.env.PLAYWRIGHT_MODULE ?? '../../video/node_modules/playwright/index.mjs');
+import { chromium } from '../Browser/Admin/playwright.mjs';
 const base = new URL(process.env.HOME_URL || 'https://oficialdata.com.br/');
-const saida = process.env.HOME_QA_OUT ?? new URL('../../assets-privados/criativos/landing-home-2026-12/celular-qa', import.meta.url).pathname;
+const saida = evidencias('criativos/landing-home-2026-12/celular-qa', process.env.HOME_QA_OUT);
 // Em máquinas compartilhadas, permita mais tempo para o navegador responder.
 const timeout = Number(process.env.HOME_QA_TIMEOUT_MS) || 5000;
 const PAGINAS = ['/', '/advocacia', '/imobiliarias', '/credito-e-cobranca', '/empresas'];
@@ -17,7 +18,7 @@ const excecoesToque = [
   // Link corrido no texto legal. Os botões de decisão ao lado têm 44 px.
   '.cookie-consent-copy a',
 ];
-mkdirSync(saida, {recursive: true});
+
 
 async function contexto(opcoes) {
   const ctx = await browser.newContext({locale: 'pt-BR', ...opcoes});

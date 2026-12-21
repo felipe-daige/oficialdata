@@ -1,10 +1,10 @@
+import { evidencias, pastaFixtures, publico } from '../Frontend/support/caminhos.mjs';
 import {chromium} from './Admin/playwright.mjs';
-import {readFileSync, mkdirSync, writeFileSync} from 'node:fs';
+import {readFileSync, writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
-const fixture = JSON.parse(readFileSync('/tmp/perfil-executivo-fixture.json', 'utf8'));
-const out = process.env.PERFIL_EVIDENCIAS || '/tmp/perfil-executivo-validacao';
-mkdirSync(out, {recursive: true});
+const fixture = JSON.parse(readFileSync(pastaFixtures + '/perfil-executivo-fixture.json', 'utf8'));
+const out = evidencias('perfil-executivo-validacao', process.env.PERFIL_EVIDENCIAS);
 const browser = await chromium.launch({args: ['--no-sandbox']});
 const report = [];
 const casos = (process.env.PERFIL_CASOS || 'cliente_resumo,cliente_consultas,participante_resumo,participante_consultas,pf_resumo,participantepf_resumo,vazio_resumo,vazio_consultas').split(',');
@@ -21,7 +21,7 @@ try {
             requests.push([req.method(), url.pathname]);
             if (/^\/(build|js|css|images|binary_files)\//.test(url.pathname)) {
                 try {
-                    const body = readFileSync('/var/www/html/oficialdata/public' + url.pathname);
+                    const body = publico(url.pathname);
                     const ext = url.pathname.split('.').pop();
                     return route.fulfill({body, contentType: ({js: 'application/javascript', css: 'text/css', woff2: 'font/woff2', png: 'image/png', webp: 'image/webp', svg: 'image/svg+xml'})[ext] || 'image/jpeg'});
                 } catch { return route.fulfill({status: 404, body: ''}); }

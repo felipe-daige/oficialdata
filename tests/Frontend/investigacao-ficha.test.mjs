@@ -1,7 +1,6 @@
-// Playwright vem de fora do repositório; `PLAYWRIGHT_MODULE` aponta outra instalação quando o
-// `video-demo/` não existe nesta máquina.
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || '../../video-demo/node_modules/playwright/index.mjs');
-import { readFileSync, existsSync, mkdirSync } from 'node:fs';
+import { caminhoPublico, evidencias } from './support/caminhos.mjs';
+import { chromium } from '../Browser/Admin/playwright.mjs';
+import { readFileSync, existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 // Snapshot da investigação 81 exportado por leitura local em transação READ ONLY.
@@ -11,8 +10,7 @@ assert.ok(snapshot, 'Informe o snapshot local exportado por fixtures/investigaca
 const fixture = JSON.parse(readFileSync(snapshot));
 const rootNode = fixture.grafo.nos.find(no => no.documento === fixture.informacoes.ficha_pessoa.documento.replace(/\D/g, ''));
 assert.ok(rootNode, 'Snapshot deve conter o CPF investigado.');
-const evidence = '/var/www/html/oficialdata/storage/app/evidencias-frontend/investigacao-ficha-20261011';
-mkdirSync(evidence, { recursive: true });
+const evidence = evidencias('investigacao-ficha-20261011');
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
 let scenario = 'real';
 let savedNascimento = null;
@@ -95,7 +93,7 @@ try {
             }
             if (path === '/app/investigacao/81') return route.fulfill({ contentType: 'text/html', body: req.headers()['x-requested-with'] ? fixture.html : fixture.fullHtml });
             if (path === '/app/dashboard') return route.fulfill({ contentType: 'text/html', body: '<h1>Dashboard de teste</h1>' });
-            const local = '/var/www/html/oficialdata/public' + path;
+            const local = caminhoPublico(path);
             if (existsSync(local) && /\.(css|js|woff2|svg|png|ico|webp)$/.test(path)) return route.fulfill({ path: local });
             if (req.resourceType() === 'script') return route.fulfill({ body: '', contentType: 'application/javascript' });
             if (path.includes('/api/csrf-token')) return route.fulfill({ json: { csrf_token: 'teste' } });

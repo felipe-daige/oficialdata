@@ -1,9 +1,10 @@
-import {chromium} from '../../video/node_modules/playwright/index.mjs';
-import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
+import { evidencias, phpTeste, publico } from './support/caminhos.mjs';
+import {chromium} from '../Browser/Admin/playwright.mjs';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
-const fixture=JSON.parse(execFileSync('docker',['exec','-i','-e','APP_ENV=testing','-e','DB_DATABASE=oficialdata_test','-e','CACHE_STORE=array','-e','QUEUE_CONNECTION=sync','-e','SESSION_DRIVER=array','oficialdata-app-test-1','php'],{input:readFileSync(new URL('./fixtures/acervo-hibrido.php',import.meta.url)),maxBuffer:12*1024*1024}));
-const out='/var/www/html/oficialdata/assets-privados/acervo-hibrido-a-20261015';mkdirSync(out,{recursive:true});
+const fixture=JSON.parse(execFileSync('docker',['exec','-i','-e','APP_ENV=testing','-e','DB_DATABASE=oficialdata_test','-e','CACHE_STORE=array','-e','QUEUE_CONNECTION=sync','-e','SESSION_DRIVER=array',...phpTeste],{input:readFileSync(new URL('./fixtures/acervo-hibrido.php',import.meta.url)),maxBuffer:12*1024*1024}));
+const out=evidencias('acervo-hibrido-a-20261015');
 const browser=await chromium.launch({args:['--no-sandbox']});const report=[];
 try{
 for(const width of [1440,1024,390,320])for(const theme of ['light','dark']){
@@ -12,7 +13,7 @@ for(const width of [1440,1024,390,320])for(const theme of ['light','dark']){
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  await page.addInitScript(t=>localStorage.setItem('oficialdata-theme',t),theme);
  await page.route('**/*',async route=>{const req=route.request(),u=new URL(req.url()),p=u.pathname;calls.push([req.method(),p]);
-  if(/^\/(build|js|css|images|binary_files)\//.test(p)){try{return route.fulfill({body:readFileSync('/var/www/html/oficialdata/public'+p),contentType:p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':p.endsWith('.woff2')?'font/woff2':p.endsWith('.png')?'image/png':'image/svg+xml'});}catch{return route.fulfill({status:404,body:''});}}
+  if(/^\/(build|js|css|images|binary_files)\//.test(p)){try{return route.fulfill({body:publico(p),contentType:p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':p.endsWith('.woff2')?'font/woff2':p.endsWith('.png')?'image/png':'image/svg+xml'});}catch{return route.fulfill({status:404,body:''});}}
   if(p==='/app/processos/acervo')return route.fulfill({body:u.searchParams.has('busca')?fixture.vazio:req.headers()['x-requested-with']?fixture.fragment:fixture.acervo,contentType:'text/html'});
   if(p==='/app/processos/grupo')return route.fulfill({body:fixture.grupo,contentType:'text/html'});
   if(p.endsWith('/opcoes-acervo'))return route.fulfill({json:fixture.opcoes});
