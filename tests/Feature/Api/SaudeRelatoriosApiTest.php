@@ -145,6 +145,51 @@ it('publica todas as dependências e agrega as últimas 24 h sem abrir, enfileir
     Http::assertNothingSent();
 });
 
+it('omite um incidente encerrado em fonte automática sem apagar notas ou datas válidas', function () {
+    $token = tokenSaudeRelatorios();
+    config(['advocacia.grupos' => []]);
+    $recuperadas = ['protestos', 'sigef_parcelas', 'sigef_detalhes_parcela'];
+    $chaves = [...$recuperadas, 'cndt', 'cnd_federal', 'crf_fgts', 'certidao_trf'];
+    $this->mock(App\Services\Api\FontesRelatoriosParceiro::class, function ($mock) use ($chaves) {
+        $mock->shouldReceive('produtos')->once()->andReturn(['relatorio-inquilino' => [
+            'fontes' => $chaves, 'essenciais' => [], 'essenciais_por_pessoa' => ['PF' => [], 'PJ' => []],
+        ]]);
+        $mock->shouldReceive('cadeiasDeReserva')->andReturn([]);
+    });
+    $incidente = [
+        'origem' => IntegracaoStatus::ORIGEM_AUTO, 'mensagem' => 'Indisponibilidade temporária.',
+        'detectado_em' => now()->subHours(3), 'previsao_disponibilidade_em' => '2026-12-16',
+    ];
+    foreach ($recuperadas as $chave) {
+        fonteSaudeRelatorios($chave, IntegracaoStatus::STATUS_OPERACIONAL, $incidente);
+    }
+    fonteSaudeRelatorios('cndt', IntegracaoStatus::STATUS_OPERACIONAL, [
+        'origem' => IntegracaoStatus::ORIGEM_MANUAL, 'mensagem' => 'Atendimento em horário especial.',
+    ] + $incidente);
+    fonteSaudeRelatorios('cnd_federal', IntegracaoStatus::STATUS_FORA, $incidente);
+    fonteSaudeRelatorios('crf_fgts', IntegracaoStatus::STATUS_DEGRADADO, $incidente);
+    fonteSaudeRelatorios('certidao_trf', IntegracaoStatus::STATUS_OPERACIONAL, ['mensagem' => null] + $incidente);
+
+    $dados = $this->withToken($token)->getJson($this->rota)->assertOk()->json('data');
+    $fontes = array_column($dados['fontes'], null, 'chave');
+    foreach ($recuperadas as $chave) {
+        expect($fontes[$chave])->toHaveKeys(['mensagem', 'desde', 'previsao'])->toMatchArray([
+            'status' => 'operacional', 'mensagem' => null, 'desde' => null, 'previsao' => null,
+        ]);
+    }
+    $datas = ['desde' => '2026-12-14T14:02:00Z', 'previsao' => '2026-12-16'];
+    expect($fontes['cndt'])->toMatchArray(['status' => 'operacional', 'mensagem' => 'Atendimento em horário especial.'] + $datas)
+        ->and($fontes['cnd_federal'])->toMatchArray(['status' => 'fora', 'mensagem' => $incidente['mensagem']] + $datas)
+        ->and($fontes['crf_fgts'])->toMatchArray(['status' => 'degradado', 'mensagem' => $incidente['mensagem']] + $datas)
+        ->and($fontes['certidao_trf'])->toMatchArray(['status' => 'operacional', 'mensagem' => null] + $datas)
+        ->and($dados['produtos'][0]['status'])->toBe('degradado');
+
+    // Só a resposta da API muda. O histórico e o painel de operação mantêm os registros.
+    expect(IntegracaoStatus::whereIn('chave', $recuperadas)->where('mensagem', $incidente['mensagem'])
+        ->whereNotNull('detectado_em')->whereNotNull('previsao_disponibilidade_em')->count())->toBe(3);
+    Http::assertNothingSent();
+});
+
 it('aplica o mesmo status publicado e mantém a foto por 60 segundos', function () {
     $token = tokenSaudeRelatorios();
     $fonte = fonteSaudeRelatorios('cndt', IntegracaoStatus::STATUS_DEGRADADO);

@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — A [saúde da Ficha](plataforma/api/relatorios.md#saúde-das-fontes) omite avisos de incidentes encerrados nas fontes que voltaram a operar sob controle automático.
+
 - [x] 20/12/2026 — [Consulta de saúde da Ficha](plataforma/api/relatorios.md#saúde-das-fontes) lê só os estados das fontes relevantes e dispensa o cálculo comercial dos cards.
 
 - [x] 20/12/2026 — [Saúde da Ficha](plataforma/api/relatorios.md#saúde-das-fontes) distingue as falhas com reserva por produto das que ainda exigem atenção.

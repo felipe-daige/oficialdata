@@ -75,6 +75,12 @@ cotas, logotipos e o autor da última edição. As fontes técnicas fora da vitr
 | `data.produtos[].fontes_cobertas` | Chaves de fontes indisponíveis que uma alternativa operacional cobre nessa composição. Lista vazia quando nenhuma se aplica. |
 | `data.fontes[]` | `chave`, `nome`, `status`, `mensagem`, `desde` em UTC e `previsao` como data `AAAA-MM-DD`. Mensagem, detecção e previsão podem ser nulas. Inclui `ultimas_24h` e `tempo_mediano_s`. |
 
+Para uma fonte `operacional` sob controle automático que ainda guarda uma mensagem de incidente,
+a resposta mantém `mensagem`, `desde` e `previsao` com valor `null`. Uma nota publicada manualmente
+e os dados de incidentes em curso continuam visíveis. Sem mensagem residual, a API conserva as
+datas existentes. A regra vale apenas para a resposta do parceiro. O histórico, os estados das
+fontes e dos produtos e as métricas permanecem intactos.
+
 A chave do produto é `relatorio-imovel:{modo}`, `relatorio-bens`, `relatorio-inquilino`, `documento:{doc}`
 ou `documento:certidao:{chave}` para certidões por tipo. `fontes` reúne as dependências da composição
 para PF, PJ e todas as UFs atendidas, incluindo candidatas de reserva e fontes temporariamente indisponíveis.
@@ -521,6 +527,7 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
 
 ## Log
 
+- [x] 20/12/2026 — A saúde da Ficha omite avisos encerrados nas fontes operacionais em controle automático.
 - [x] 20/12/2026 — A leitura de saúde da Ficha usa os estados das dependências sem montar os cards da vitrine. Preço, autenticação, validade e formato da resposta seguem iguais.
 - [x] 20/12/2026 — A consulta da Paraíba pelo PDPJ reúne os dois graus em uma busca e mantém o preço fechado da Ficha. A saúde do produto acompanha a mesma condição de cobertura.
 - 20/12/2026 — A saúde informa `fontes_cobertas` por produto. A reserva do TRF1 na consulta nacional e a reserva de protestos dos relatórios só contam onde participam da composição.
