@@ -5,12 +5,18 @@ import { mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runInNewContext } from 'node:vm';
 import { registrarAl } from '../src/sefaz-al/arquivos.mjs';
 import { resolverCaptchaAl } from '../src/sefaz-al/captcha.mjs';
+import { criarClassificadorAl } from '../src/sefaz-al/classificador.mjs';
 import { observarEnunciadoAl, tabularRecusasAl } from '../src/sefaz-al/enunciados.mjs';
 
 const recusa = 'ENUNCIADO_NAO_TRATAVEL';
 const arrastar = 'Arraste o cano para ajudar o coelho a chegar ao outro lado';
+const nave = 'Por favor, arraste a nave espacial até à estrela';
+const desporto = 'Selecione o item relacionado com desporto e jogos';
+const rodas = 'Toque nos itens com o mesmo número de rodas que o exemplo';
+const outraComparacao = 'Encontre todos os objetos com o mesmo número de rodas que o exemplo';
 const area = 'Selecione a área em destaque';
 const naoPagar = () => assert.fail('sem reserva, classificação paga ou clique');
 async function avaliar(driver) {
@@ -21,6 +27,140 @@ async function avaliar(driver) {
     lerRodada: naoPagar, responderDesafio: naoPagar, ...driver,
   } });
 }
+
+test('AL journal de 09/12, 14h08–14h10, separa as 21 recusas intermediárias dos três encerramentos', () => {
+  // A oitava leitura de cada sessão é GIROS_ESGOTADOS. As formas vêm do relato da operação.
+  const sequencias = [
+    [nave, nave, nave, desporto, desporto, nave, desporto, rodas],
+    [desporto, arrastar, arrastar, desporto, desporto, nave, arrastar, rodas],
+    [desporto, rodas, rodas, arrastar, rodas, nave, nave, desporto],
+  ];
+  const sessoes = sequencias.map(textos => ({
+    estado: recusa,
+    enunciados_recusados: textos.map(texto => ({
+      texto, forma: [desporto, rodas].includes(texto) ? 'grade' : 'canvas',
+    })),
+  }));
+  assert.deepEqual(tabularRecusasAl(sessoes).linhas, [
+    { texto: desporto, forma: 'grade', leituras: 8, sessoes: 3, finais: 1 },
+    { texto: nave, forma: 'arrastar', leituras: 7, sessoes: 3, finais: 0 },
+    { texto: rodas, forma: 'grade', leituras: 5, sessoes: 3, finais: 2 },
+    { texto: arrastar, forma: 'arrastar', leituras: 4, sessoes: 2, finais: 0 },
+  ]);
+});
+
+async function gradeLocal(texto, { referencia = null, segundaReferencia = referencia, resposta = [3], frame = {} } = {}) {
+  const pedidos = [], aplicadas = [], eventos = [];
+  const classificar = criarClassificadorAl({
+    chave: 'simulacao-apenas-local', dormir: async () => {},
+    fetchImpl: async (url, opcoes) => {
+      if (url.endsWith('/createTask')) {
+        pedidos.push(JSON.parse(opcoes.body).task);
+        return { ok: true, json: async () => ({ taskId: 1 }) };
+      }
+      assert.ok(url.endsWith('/getTaskResult'));
+      return { ok: true, json: async () => ({ status: 'ready', cost: '0.006', solution: { click: resposta } }) };
+    },
+  });
+  const resultado = await resolverCaptchaAl({}, { classificar, registrar: async tipo => eventos.push(tipo), driver: {
+    estadoToken: async () => ({ estado: 'pendente' }), armarCaixa: async () => {}, quadroDesafio: () => frame,
+    formaDoDesafio: async () => 'grade', recarregarDesafio: async () => false, enunciadoDe: async () => texto,
+    lerRodada: async () => ({ forma: 'grade', linhas: 3, colunas: 3, imagem: 'Z3JhZGU=',
+      referencia: pedidos.length ? segundaReferencia : referencia }),
+    responderDesafio: async (_page, _frame, _imagem, r) => { aplicadas.push(r);return { estado: 'TOKEN' }; },
+  } });
+  return { resultado, pedidos, aplicadas, eventos };
+}
+
+test('AL desporto em grade dispensa exemplo e rejeita múltiplos itens antes de responder', async () => {
+  const ok = await gradeLocal(desporto);
+  assert.equal(ok.resultado.estado, 'TOKEN_NATIVO');
+  assert.deepEqual(ok.pedidos, [{ type: 'GridTask', rows: 3, columns: 3, body: 'Z3JhZGU=', comment: desporto }]);
+  assert.deepEqual(ok.aplicadas, [[3]]);
+  const duvida = await gradeLocal(desporto, { resposta: [2, 5] });
+  assert.equal(duvida.resultado.estado, 'CLASSIFICACAO_FORA_DO_ENUNCIADO');
+  assert.equal(duvida.resultado.custo_usd, 0.006);
+  assert.deepEqual(duvida.aplicadas, []);
+});
+
+test('AL comparação de rodas em grade exige o exemplo antes da reserva e admite múltiplos itens', async () => {
+  for (const texto of [rodas, outraComparacao]) {
+    const referencia = 'ZXhlbXBsbw==';
+    const ok = await gradeLocal(texto, { referencia, resposta: [1, 4] });
+    assert.equal(ok.resultado.estado, 'TOKEN_NATIVO');
+    assert.deepEqual(ok.pedidos, [{ type: 'GridTask', rows: 3, columns: 3, body: 'Z3JhZGU=', comment: texto, imgInstructions: referencia }]);
+    assert.deepEqual(ok.aplicadas, [[1, 4]]);
+    for (const ausente of [null, '  ']) {
+      const sem = await gradeLocal(texto, { referencia: ausente });
+      assert.equal(sem.resultado.estado, recusa);
+      assert.equal(sem.resultado.custo_usd, 0);
+      assert.deepEqual([sem.pedidos, sem.aplicadas, sem.eventos], [[], [], []]);
+    }
+  }
+});
+
+test('AL rejeita a seleção inteira se algum item da grade for inválido ou repetido', async () => {
+  for (const resposta of [[], [0], [1, 10], [3, '3'], [1, { x: 2, y: 3 }]]) {
+    const r = await gradeLocal(rodas, { referencia: 'ZXhlbXBsbw==', resposta });
+    assert.equal(r.resultado.estado, 'CLASSIFICACAO_FORA_DO_ENUNCIADO');
+    assert.equal(r.resultado.tarefas, 1);
+    assert.equal(r.resultado.custo_usd, 0.006);
+    assert.deepEqual(r.aplicadas, []);
+  }
+});
+
+test('AL não usa a resposta se o exemplo de rodas mudou durante a classificação', async () => {
+  const r = await gradeLocal(rodas, { referencia: 'ZXhlbXBsbw==', segundaReferencia: 'b3V0cm8=' });
+  assert.equal(r.resultado.estado, 'IMAGEM_MUDOU_SEM_RESPOSTA');
+  assert.equal(r.pedidos.length, 1);
+  assert.deepEqual(r.aplicadas, []);
+});
+
+test('AL percebe pelo DOM que só o exemplo de rodas mudou, mesmo com a mesma URL', async () => {
+  // A imagem de referência pode mostrar recortes diferentes da mesma tira.
+  for (const mudou of [true, false]) {
+    let leituras = 0;
+    const item = { querySelector: () => null, backgroundImage: 'url(https://imgs.hcaptcha.com/item)' };
+    const frame = {
+      evaluate: async (fn, ...args) => runInNewContext('(' + fn + ')(...args)', {
+        args, getComputedStyle: el => el,
+        document: {
+          querySelectorAll: () => Array(9).fill(item),
+          querySelector: () => ({ ...item, backgroundPosition: ++leituras === 2 && mudou ? '0 -90px' : '0 0' }),
+        },
+      }),
+    };
+    const r = await gradeLocal(rodas, { referencia: 'ZXhlbXBsbw==', frame });
+    assert.equal(r.resultado.estado, mudou ? 'IMAGEM_MUDOU_SEM_RESPOSTA' : 'TOKEN_NATIVO');
+    assert.deepEqual(r.aplicadas, mudou ? [] : [[3]]);
+    assert.equal(leituras, 2);
+  }
+});
+
+test('AL os quatro textos do journal não liberam canvas por semelhança e os dois arrastes nunca pagam', async () => {
+  for (const texto of [desporto, rodas, nave, arrastar]) {
+    const r = await avaliar({ enunciadoDe: async () => texto, ENUNCIADOS_TRATAVEIS: [{ re: /.+/ }] });
+    assert.equal(r.estado, recusa);
+    assert.deepEqual([r.tarefas, r.custo_usd], [0, 0]);
+    if ([nave, arrastar].includes(texto)) {
+      const grade = await gradeLocal(texto);
+      assert.equal(grade.resultado.estado, recusa);
+      assert.equal(grade.resultado.tarefas, 0);
+      assert.equal(tabularRecusasAl([grade.resultado]).linhas[0].forma, 'arrastar');
+      assert.deepEqual([grade.pedidos, grade.aplicadas, grade.eventos], [[], [], []]);
+    }
+  }
+});
+
+test('AL não reserva grade por semelhança, mesmo com exemplo disponível', async () => {
+  for (const texto of ['Instrução desconhecida', 'Toque nas motos', area, desporto + ' ou animais', rodas + ' e cor diferente']) {
+    const r = await gradeLocal(texto, { referencia: 'ZXhlbXBsbw==' });
+    assert.equal(r.resultado.estado, recusa);
+    assert.deepEqual([r.resultado.tarefas, r.resultado.custo_usd], [0, 0]);
+    assert.deepEqual(r.resultado.enunciados_recusados, [{ forma: 'grade', texto }]);
+    assert.deepEqual([r.pedidos, r.aplicadas, r.eventos], [[], [], []]);
+  }
+});
 
 test('AL preserva a sequência recusada sem confundir leituras, sessões e desistências', async () => {
   let giro = 0;
@@ -44,7 +184,7 @@ test('AL preserva a sequência recusada sem confundir leituras, sessões e desis
 });
 
 test('AL não presume área a partir de canvas nem deduz um enunciado dos 17 resumos antigos', () => {
-  // Mesma estrutura dos seis pedidos com recusa de 09 e 10/12. Os textos não foram preservados.
+  // Os arquivos de 09 e 10/12 não têm os textos. A cópia separada do journal não muda esses arquivos.
   const antigos = [[1, 3], ...Array(5).fill([1, 2, 3])].flat().map(sessao => ({
     sessao, estado: recusa, tarefas: 0, custo_usd: 0, custo_parcial_usd: 0,
   }));

@@ -5,7 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
-- [ ] 21/12/2026 | [SEFAZ-AL](provedores/sefaz-al/README.md) · Registro cifrado e relatório de recusas testados. Avaliar recorrências depois da publicação, pois os 17 resumos antigos não trazem enunciados.
+- [x] 21/12/2026 | [SEFAZ-AL](provedores/sefaz-al/README.md) · Registro cifrado, relatório e regras de grade testados com os quatro enunciados de três sessões. Arrastes sem custo. Outras 14 sessões sem texto recuperado.
 
 - [x] 21/12/2026 | Registro de falhas das CNDs de [TO](provedores/sefaz-to/README.md) e [DF](provedores/sefaz-df/README.md) com etapa, código e diagnóstico da impressão de TO. Publicado no CJF em `90e7e043-d7759f755325` e conferido sem emissão.
 

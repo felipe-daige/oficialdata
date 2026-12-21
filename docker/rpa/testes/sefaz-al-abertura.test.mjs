@@ -132,7 +132,7 @@ test('AL giro que cai na grade para de girar e paga a grade (medido em 09/12: ca
   const driver = { ENUNCIADOS_TRATAVEIS: [{ re: /la[çc]os fechados/i }], estadoToken: async () => ({ estado: 'pendente' }), armarCaixa: async () => {}, quadroDesafio: () => ({}),
     formaDoDesafio: async () => formas[Math.min(recargas, 2)], recarregarDesafio: async () => { recargas++;return true; },
     enunciadoDe: async () => recargas < 2 ? 'Por favor, arraste a nave espacial até à estrela' : 'Toque nos itens com o mesmo número de rodas que o exemplo',
-    lerRodada: async () => ({ forma: 'grade', imagem: 'aW1hZ2Vt', assinatura: 'g' }), responderDesafio: async () => ({ estado: 'TOKEN' }) };
+    lerRodada: async () => ({ forma: 'grade', imagem: 'aW1hZ2Vt', referencia: 'ZXhlbXBsbw==', assinatura: 'g' }), responderDesafio: async () => ({ estado: 'TOKEN' }) };
   const r = await resolverCaptchaAl({}, { driver, limite: 1, registrar: async () => {}, classificar: async p => { assert.equal(p.tipo, 'GridTask');return { resposta: [1, 5], custo_usd: '0.006' }; } });
   assert.equal(r.estado, 'TOKEN_NATIVO');assert.equal(recargas, 2);assert.equal(r.tarefas, 1);
 });
@@ -214,7 +214,7 @@ test('AL grade lida como animada na troca de rodada é relida; canvas animado se
   let leituras = 0, giros = 0;
   const driver = { estadoToken: async () => ({ estado: 'pendente' }), armarCaixa: async () => {}, quadroDesafio: () => ({}),
     formaDoDesafio: async () => 'grade', recarregarDesafio: async () => { giros++;return true; },
-    lerRodada: async () => ({ forma: 'grade', imagem: 'aW1hZ2Vt', assinatura: 'g', animado: ++leituras === 1 }),
+    lerRodada: async () => ({ forma: 'grade', imagem: 'aW1hZ2Vt', referencia: 'ZXhlbXBsbw==', assinatura: 'g', animado: ++leituras === 1 }),
     enunciadoDe: async () => 'Toque nos itens com o mesmo número de rodas que o exemplo', responderDesafio: async () => ({ estado: 'TOKEN' }) };
   const r = await resolverCaptchaAl({}, { driver, limite: 1, registrar: async () => {}, classificar: async p => { assert.equal(p.tipo, 'GridTask');return { resposta: [2, 4, 9], custo_usd: '0.006' }; } });
   assert.equal(r.estado, 'TOKEN_NATIVO');assert.equal(giros, 0);assert.ok(leituras >= 3);
@@ -225,7 +225,7 @@ test('AL grade com mesmos endereços no DOM responde mesmo se a foto mudou; ende
     let leitura = 0, dom = 0, cliques = 0;
     const frame = { evaluate: async () => (++dom === 1 || urls2 === 'mesmos' ? 'url(https://imgs.hcaptcha.com/a)|x9' : 'url(https://imgs.hcaptcha.com/b)|x9') };
     const driver = { estadoToken: async () => ({ estado: 'pendente' }), armarCaixa: async () => {}, quadroDesafio: () => frame, formaDoDesafio: async () => 'grade',
-      lerRodada: async () => ({ forma: 'grade', imagem: 'aW1hZ2Vt' + ++leitura, assinatura: 'foto' + leitura }), enunciadoDe: async () => 'Toque nas motos',
+      lerRodada: async () => ({ forma: 'grade', imagem: 'aW1hZ2Vt' + ++leitura, assinatura: 'foto' + leitura }), enunciadoDe: async () => 'Selecione o item relacionado com desporto e jogos',
       responderDesafio: async () => { cliques++;return { estado: 'TOKEN' }; } };
     const r = await resolverCaptchaAl({}, { driver, limite: 1, registrar: async () => {}, classificar: async () => ({ resposta: [1], custo_usd: '0.006' }) });
     assert.equal(r.estado, esperado);assert.equal(cliques, esperado === 'TOKEN_NATIVO' ? 1 : 0);
