@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-21
 owner: OficialData
 tags: [landing, investigacao, banners, capturas, home]
 ---
@@ -13,6 +13,8 @@ Aqui fica só o que continua verdadeiro e o que custa caro reaprender.
 ## O que a home mostra hoje
 
 A home (`resources/views/landing_page/paginas/inicio.blade.php`) usa o exemplo fictício de Maria A. Souza para explicar como seguir um vínculo do CPF ao CNPJ.
+
+- [x] Os canais comerciais permanecem na home. Na [consulta pública de CNPJ](consulta-publica/README.md#contato-da-empresa-consultada), o menu e o rodapé omitem a agenda e os contatos da OficialData.
 
 - [x] 20/12/2026 — O menu Plataforma abre a ficha, os assuntos, os produtos processuais e a vitrine de imóveis. Para quem usa os quatro perfis de `PaginasPublico`. `NavegacaoPublica` define os destinos para os dois tamanhos de tela e o rodapé. A documentação da API usa o mesmo cabeçalho com links técnicos e entrada própria.
 - [x] 20/12/2026 — Em “O que você descobre”, o botão de grade e lupa abre o catálogo em “Todas”. Os botões brancos de cada assunto mantêm o filtro específico. O convite final combina a pasta da OficialData com cadastro e contato.
@@ -108,6 +110,8 @@ usuário 1.
 | **`cover` corta** | Nenhum ajuste de zoom conserta recorte de `cover` — o pixel não está no arquivo. Recapturar |
 
 ## Log
+
+- 21/12/2026 — Navegação e rodapé distinguem a consulta de CNPJ das páginas institucionais.
 
 - 20/12/2026 · A ficha no topo substitui a seção “Exemplo interativo” e reúne os cinco resultados, o PDF de exemplo e a indicação da Ficha do Imóvel.
 - 20/12/2026 — Indicação da Ficha na seleção de imóveis, nas vitrines e no resultado. Retorno da Ficha ao pedido de teste da OficialData depois de login ou cadastro.

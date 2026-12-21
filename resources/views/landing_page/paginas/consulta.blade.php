@@ -36,7 +36,7 @@
     ])));
     $enderecoCompleto = trim($logradouro.', '.(($endereco['numero'] ?? '') ?: 's/n'));
 
-    $telefones = array_filter([$dados['telefone_1'] ?? null, $dados['telefone_2'] ?? null]);
+    $telefones = $telefones ?? [];
 
     $secoes = array_values(array_filter([
         ['id' => 'cadastro', 'rotulo' => 'Cadastro'],
@@ -110,11 +110,12 @@
 {!! json_encode(array_filter([
     '@@context' => 'https://schema.org',
     '@type' => 'Organization',
+    'mainEntityOfPage' => $seo['canonical'],
     'name' => $dados['razao_social'] ?? null,
     'alternateName' => $dados['nome_fantasia'] ?: null,
     'taxID' => $dados['cnpj_formatado'] ?? null,
     'foundingDate' => $dados['data_inicio_atividade'] ?? null,
-    'telephone' => $telefones ? '+55'.reset($telefones) : null,
+    'telephone' => array_key_first($telefones),
     'address' => array_filter([
         '@type' => 'PostalAddress',
         'streetAddress' => $enderecoCompleto,
@@ -188,6 +189,23 @@
                 <p style="font-size:.9rem;color:rgba(255,255,255,.65);">Nome fantasia: {{ $dados['nome_fantasia'] }}</p>
             @endif
 
+            <div class="od-consulta-contato">
+                @if($telefones)
+                    <div class="od-consulta-contato__numeros">
+                        <strong>{{ count($telefones) === 1 ? 'Telefone no cadastro da empresa' : 'Telefones no cadastro da empresa' }}</strong>
+                        @foreach($telefones as $numero => $formatado)
+                            <a href="tel:{{ $numero }}" aria-label="Ligar para {{ $formatado }}">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h3l2 5-2.5 2.5a15 15 0 0 0 6 6L16 14l5 2v3a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2Z"/></svg>
+                                {{ $formatado }}
+                            </a>
+                        @endforeach
+                    </div>
+                @else
+                    <strong>Telefone indisponível no cadastro deste CNPJ.</strong> Procure o site oficial da empresa.
+                @endif
+                <p>A OficialData exibe dados públicos e não atende em nome de outras empresas.</p>
+            </div>
+
             {{-- O download também aparece na coluna lateral. Aqui em cima porque é a ação que traz
                  a pessoa à página, e no mobile a coluna lateral fica depois de todo o dossiê. --}}
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-top:1.1rem;">
@@ -227,7 +245,7 @@
                 value="{{ $dados ? '' : $cnpjInformado }}"
                 placeholder="{{ $dados ? 'Consultar outro CNPJ' : '00.000.000/0000-00' }}"
                 required
-                style="flex:1 1 260px;min-height:48px;padding:.75rem 1rem;font-size:1rem;border:1px solid rgba(255,255,255,.25);border-radius:8px;background:#fff;color:#111827;"
+                style="flex:1 1 260px;min-width:0;min-height:48px;padding:.75rem 1rem;font-size:1rem;border:1px solid rgba(255,255,255,.45);border-radius:8px;background:var(--ui-surface);color:var(--ui-text);caret-color:currentColor;"
             >
             <button type="submit" class="btn-cta">Consultar grátis</button>
         </form>
@@ -511,7 +529,7 @@
             </article>
 
             <article id="localizacao" style="border:1px solid #e5e7eb;border-radius:12px;background:#fff;padding:1.5rem;">
-                <h2 style="font-size:1rem;font-weight:700;color:#111827;">Localização e contato</h2>
+                <h2 style="font-size:1rem;font-weight:700;color:#111827;">Endereço e contato da empresa</h2>
                 <address style="margin-top:.9rem;font-style:normal;font-size:.875rem;color:#111827;line-height:1.7;">
                     {{ $enderecoCompleto }}<br>
                     @if($endereco['complemento'] ?? null)<span style="color:#6b7280;">{{ $endereco['complemento'] }}</span><br>@endif
@@ -519,8 +537,9 @@
                     @if($endereco['cep'] ?? null)<span style="color:#6b7280;">CEP {{ $endereco['cep'] }}</span>@endif
                 </address>
                 @if($telefones)
-                    <p style="margin-top:.9rem;font-size:.875rem;color:#374151;">Telefone: {{ implode(' · ', $telefones) }}</p>
+                    <p style="margin-top:.9rem;font-size:.875rem;color:#374151;">{{ count($telefones) === 1 ? 'Telefone' : 'Telefones' }}: {{ implode(' · ', $telefones) }}</p>
                 @endif
+                <p style="margin-top:.5rem;font-size:.875rem;color:#374151;">A consulta pública não exibe o e-mail da empresa.</p>
                 <p style="margin-top:.9rem;font-size: 0.875rem;color:#6b7280;">
                     Endereço do cadastro federal deste estabelecimento. Não é prova de funcionamento no local.
                 </p>
@@ -640,6 +659,19 @@
 </script>
 
 <style>
+    .od-consulta-contato {
+        width: fit-content; margin-top: 1rem; padding: .75rem 1rem;
+        background: #153456; border-left: 3px solid #93c5fd; border-radius: 0 10px 10px 0;
+        font-size: 1rem; line-height: 1.5; color: #fff;
+    }
+    .od-consulta-contato p { font-size: .875rem; color: #dbeafe; margin-top: .25rem; }
+    .od-consulta-contato__numeros { display: flex; align-items: center; flex-wrap: wrap; column-gap: 1.25rem; }
+    .od-consulta-contato a {
+        display: inline-flex; gap: .4rem; align-items: center; min-height: 44px; font-weight: 700;
+        color: #fff; white-space: nowrap; text-decoration: underline; text-underline-offset: .25em;
+    }
+    .od-consulta-contato a:hover { color: #fde68a; }
+    .od-consulta-contato a:focus-visible { outline: 2px solid #facc15; outline-offset: 3px; border-radius: 4px; }
 
     /* Altura do header do site (`.lp-header`). Tudo que gruda nesta página parte daqui — com um
        número solto em cada regra, mexer no header deixa a barra de seções sobreposta e a âncora
@@ -799,6 +831,8 @@
 @endif
 
 <style>
+    .od-consulta #cnpj::placeholder { color: var(--ui-text-muted); opacity: 1; }
+
     /* ─────────── Tema escuro ───────────
        As cores desta página são `style=` inline, e inline só perde para `!important`. Em vez de
        reescrever cada atributo, estas regras casam pelo VALOR inline e o trocam pelo token do tema

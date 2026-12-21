@@ -183,10 +183,12 @@
                         <a class="btn btn-secundario" href="/inicio">Voltar ao início</a>
                     </div>
 
-                    <p class="nota">
-                        Bateu no limite sem ter repetido nada?
-                        <a href="{{ config('support.whatsapp_url') }}" target="_blank" rel="noopener">{{ config('support.contact_label') }}</a>.
-                    </p>
+                    @unless(\App\Support\Landing\NavegacaoPublica::emConsultaCnpj())
+                        <p class="nota">
+                            Bateu no limite sem ter repetido nada?
+                            <a href="{{ config('support.whatsapp_url') }}" target="_blank" rel="noopener">{{ config('support.contact_label') }}</a>.
+                        </p>
+                    @endunless
                 </div>
             </main>
 

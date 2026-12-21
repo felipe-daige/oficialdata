@@ -7,6 +7,12 @@ use App\Support\Marca;
 
 final class NavegacaoPublica
 {
+    /** Também vale em erros de rota, antes de existir uma rota nomeada. */
+    public static function emConsultaCnpj(): bool
+    {
+        return request()->is('consulta', 'consulta/*', 'consulta-cnpj', 'consulta-cnpj/*');
+    }
+
     /** Mesmos destinos e estado atual nos menus, nos atalhos e no rodapé. */
     public static function site(): array
     {
@@ -28,27 +34,30 @@ final class NavegacaoPublica
             );
         }
 
-        $consulta = self::link('Consulta CNPJ grátis', route('consulta'), ativo: request()->is('consulta', 'consulta/*'));
+        $consultaCnpj = self::emConsultaCnpj();
+        $consulta = self::link('Consulta CNPJ grátis', route('consulta'), ativo: $consultaCnpj);
         $comoFunciona = self::link('Como funciona', $home.'#como-funciona');
         $duvidas = self::link('Perguntas frequentes', $home.'#duvidas');
-        $contato = self::link('Falar com especialista', route('agendar'), ativo: request()->is('agendar'));
+        // Na ficha, o visitante procura a empresa consultada. A agenda pertence à plataforma.
+        $contato = $consultaCnpj ? [] : [self::link('Falar com especialista', route('agendar'), ativo: request()->is('agendar'))];
         $precos = self::link('Preços', route('precos'), ativo: request()->is('precos'));
         $api = self::link('API', route('apis'), ativo: request()->is('apis', 'apis/*'));
         $sobre = self::link('Sobre a OficialData', route('sobre'), ativo: request()->is('sobre'));
 
         return [
             'inicio' => '/',
+            'consultaCnpj' => $consultaCnpj,
             'entrar' => route('login', [], false),
             'cadastro' => route('signup', [], false),
             'grupos' => [
                 'plataforma-menu' => self::grupo('Plataforma', $plataforma, [$comoFunciona, $consulta]),
-                'solutions-menu' => self::grupo('Para quem', $publicos, [$duvidas, $contato]),
+                'solutions-menu' => self::grupo('Para quem', $publicos, [$duvidas, ...$contato]),
             ],
             'links' => [$precos, $api],
             'rodape' => [
                 'Plataforma' => [...$plataforma, $consulta],
                 'Para quem' => $publicos,
-                'OficialData' => [$sobre, $precos, $api, $duvidas, $contato],
+                'OficialData' => [$sobre, $precos, $api, $duvidas, ...$contato],
             ],
         ];
     }
