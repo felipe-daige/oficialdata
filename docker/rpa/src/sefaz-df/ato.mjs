@@ -5,6 +5,19 @@ export const ENTRADA_DF = 'https://ww1.receita.fazenda.df.gov.br/cidadao/certido
 export const EMISSAO_DF = 'https://ww1.receita.fazenda.df.gov.br/WPI/psv/api/emissao/certidaoCloudflare/debito';
 export const RELATORIO_DF = '/api/Report/token/CertidaoDoUsuario_PF_PJ/pdf';
 
+// Só códigos do próprio robô. Erros do CDP podem conter URL, corpo ou credenciais.
+const errosDf = new Set([
+  'PAINEL_DF_AUSENTE', 'TIPO_DF_AUSENTE', 'ALVO_DF_JA_PREENCHIDO', 'FORMULARIO_DF_DIVERGENTE',
+  'BOTAO_DF_NAO_CONFERIDO', 'PEDIDO_DF_NAO_JSON', 'PEDIDO_DF_DIVERGENTE', 'POST_DF_ADICIONAL',
+  'RELATORIO_DF_DIVERGENTE', 'PDF_DF_NAO_CONFERIDO',
+]);
+
+export function codigoErroDf(erro) {
+  if (errosDf.has(erro?.message)) return erro.message;
+  if (erro?.name === 'TimeoutError') return 'TEMPO_LIMITE_DF';
+  return 'ATO_DF_NAO_CONFERIDO_SEM_REPETICAO';
+}
+
 export function planoDf(documento) {
   const doc = String(documento ?? '').replace(/[.\/-]/g, '');
   // Qualquer CNPJ desde 08/12/2026; antes, só os dois do piloto.
@@ -21,9 +34,11 @@ export function conferirPedidoDf(corpo, plano) {
   return true;
 }
 
-export async function prepararDf(page, documento) {
+export async function prepararDf(page, documento, diagnostico = {}) {
   const plano = planoDf(documento);
+  diagnostico.etapa = 'ENTRADA';
   await page.goto(ENTRADA_DF, { waitUntil: 'networkidle2', timeout: 40000 });
+  diagnostico.etapa = 'FORMULARIO';
   await page.evaluate(() => {
     const h = [...document.querySelectorAll('mat-expansion-panel-header')].find(e => e.innerText.includes('Emissão de Certidão'));
     if (!h) throw Error('PAINEL_DF_AUSENTE');h.click();
@@ -43,12 +58,13 @@ export async function prepararDf(page, documento) {
   if (c.documento !== plano.documento || c.gerar !== 1 || !c.seletores.includes('Junto ao GDF')
     || !c.seletores.includes('Certidão de Débitos')) throw Error('FORMULARIO_DF_DIVERGENTE');
   // Só prontidão: token permanece na página e segue pelo handler nativo.
+  diagnostico.etapa = 'VERIFICACAO_NATIVA';
   try { await page.waitForFunction(() => !!document.querySelector('[name="cf-turnstile-response"]')?.value,
     { timeout: 20000 }); } catch { return { pronto: false, codigo: 'VERIFICACAO_NATIVA_NAO_CONCLUIDA' }; }
   return { pronto: true };
 }
 
-export async function vigiarDf(page, plano, { marcarInicio, timeout = 45000 } = {}) {
+export async function vigiarDf(page, plano, { marcarInicio, timeout = 45000, diagnostico = {} } = {}) {
   if (typeof marcarInicio !== 'function') throw Error('MARCADOR_DF_OBRIGATORIO');
   const cdp = await page.target().createCDPSession();
   let posts = 0, relatorios = 0, resolver, timer;
@@ -61,10 +77,14 @@ export async function vigiarDf(page, plano, { marcarInicio, timeout = 45000 } = 
       const relatorio = u.hostname === 'ww1.receita.fazenda.df.gov.br' && u.pathname.endsWith(RELATORIO_DF);
       if (e.responseStatusCode === undefined) {
         if (emissao) {
+          diagnostico.etapa = 'EMISSAO';
           if (e.request.method !== 'POST' || posts >= 1) throw Error('POST_DF_ADICIONAL');
           conferirPedidoDf(e.request.postData ?? '', plano);
+          diagnostico.etapa = 'MARCADOR';
           posts++;await marcarInicio({ ...plano, iniciado_em: new Date().toISOString() });
+          diagnostico.etapa = 'EMISSAO';
         } else if (relatorio) {
+          diagnostico.etapa = 'RELATORIO';
           if (e.request.method !== 'GET' || posts !== 1 || relatorios >= 1
             || u.searchParams.get('P_Argumento_Pesquisa') !== plano.documento
             || u.searchParams.get('P_Identificador') !== '2' || u.searchParams.get('P_Tipo_Certidao') !== '1'
@@ -87,7 +107,8 @@ export async function vigiarDf(page, plano, { marcarInicio, timeout = 45000 } = 
         resolver({ estado: 'SUCESSO', bytes, sha256: createHash('sha256').update(bytes).digest('hex'),
           origem_http: e.responseStatusCode, posts, relatorios });
       } else if (emissao && e.responseStatusCode >= 400) falha('ORIGEM_DF_RECUSOU_PEDIDO');
-    } catch {
+    } catch (erro) {
+      diagnostico.codigo ??= codigoErroDf(erro);
       if (e.responseStatusCode === undefined && !bloqueada) {
         bloqueada = true;await cdp.send('Fetch.failRequest', { requestId: e.requestId, errorReason: 'Aborted' }).catch(() => {});
       }
@@ -104,16 +125,21 @@ export async function vigiarDf(page, plano, { marcarInicio, timeout = 45000 } = 
     async fechar() { clearTimeout(timer);await cdp.send('Fetch.disable').catch(() => {});await cdp.detach().catch(() => {}); } };
 }
 
-export async function capturarDf(page, documento, { confirmo = false, marcarInicio, preparar = prepararDf, vigiar = vigiarDf } = {}) {
+export async function capturarDf(page, documento, { confirmo = false, marcarInicio, preparar = prepararDf, vigiar = vigiarDf, diagnostico = {} } = {}) {
   if (confirmo !== true) throw Error('CONFIRMACAO_DF_AUSENTE');
-  const plano = planoDf(documento), guarda = await vigiar(page, plano, { marcarInicio });
+  diagnostico.etapa = 'GUARDA';
+  const plano = planoDf(documento), guarda = await vigiar(page, plano, { marcarInicio, diagnostico });
   try {
-    const preflight = await preparar(page, documento);
+    const preflight = await preparar(page, documento, diagnostico);
     if (!preflight.pronto) return { estado: 'FALHA', codigo: preflight.codigo, ...guarda.estado(), recuperavel: false };
+    diagnostico.etapa = 'GERAR_PDF';
     await page.evaluate(() => {
       const botoes = [...document.querySelectorAll('button')].filter(e => e.innerText.trim() === 'Gerar PDF');
       if (botoes.length !== 1 || botoes[0].disabled) throw Error('BOTAO_DF_NAO_CONFERIDO');botoes[0].click();
     });
     return await guarda.esperar();
-  } finally { await guarda.fechar(); }
+  } finally {
+    Object.assign(diagnostico, guarda.estado());
+    await guarda.fechar();
+  }
 }

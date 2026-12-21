@@ -135,3 +135,16 @@ Na investigação do lote 1592, o texto do original arquivado tinha “NAO CADAS
 outros campos e omitia a ressalva específica do CNPJ. Com o CNPJ da casa substituindo o
 alvo no texto, o leitor aceitou a negativa até 16/03/2027, sem aviso cadastral, e recusou
 outro alvo. O teste usa texto anonimizado. Sem nova emissão, alteração do lote ou custo externo.
+
+## 21/12/2026 · Pedido sem marcador em 16/12
+
+No lote 1592, `b1dbd591` durou 37,833 s no robô, das 19h58min42s às 19h59min19s de
+São Paulo. O diretório do ato ficou vazio. A guarda exige `post-iniciado.json` antes de
+liberar o POST. A release `16d4fcf8-b59bb7095212` persistia `CONFERIR_RESULTADO` sem
+código, o journal só tinha início e fim e o provider devolveu `retry` com código 0.
+Não há como distinguir falha no formulário, na verificação nativa ou na guarda.
+
+Às 19h59min04s o kernel matou um processo Chrome no limite de 2 GiB do `rpa-cjf`.
+Havia outras operações no mesmo contêiner e falta o vínculo entre o processo e a aba do DF.
+O original da releitura acima pertence ao pedido seguinte, `ba78e67f`. Diagnóstico sem
+Chrome, emissão, liberação de reserva ou gasto adicional.

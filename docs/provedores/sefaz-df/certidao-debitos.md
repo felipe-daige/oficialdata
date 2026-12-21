@@ -65,6 +65,15 @@ contexto descartáveis por operação, sem tocar perfis humanos SP/PE. Lote loca
 alternando os dois alvos autorizados validou pico1 e isolamento; não mede capacidade da
 origem ou concorrência agregada com os outros serviços do nó CJF.
 
+### Diagnóstico de falhas
+
+O robô grava `post-iniciado.json` antes de liberar o POST pelo CDP. Diretório vazio com
+`CONFERIR_RESULTADO` indica falha sem marcador. A reserva continua impedindo novo envio.
+O journal recebe `SEFAZ_DF_FALHA` com `etapa`, `codigo`, `posts` e `relatorios`. As contagens
+são da guarda e não atestam entrega pela origem. `pagina_interrompida` aparece apenas se
+o Puppeteer sinalizar queda da própria página. A falha interna pode ser mais específica do
+que a resposta pública. Nunca registrar URL, documento, cookies, token ou texto da exceção.
+
 ## Equivalência e limites
 
 O [slug vendido](https://infosimples.com/consultas/sefaz-df-certidao-debitos/) declara a
