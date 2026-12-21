@@ -4,6 +4,7 @@
 window.estudioLotes = function (gaveta, icone) {
   const prefixo = "estudio:lote:" + document.body.dataset.account + ":";
   const lotes = new Map();
+  const esperas = [2000, 4000, 8000];
   const pilulas = document.createElement("div");
   pilulas.className = "pilulas";
   pilulas.setAttribute("aria-live", "polite");
@@ -12,7 +13,7 @@ window.estudioLotes = function (gaveta, icone) {
   const caminho = (id) => "/app/consulta/lote/" + id;
   const texto = (s) => String(s || "").replace(/\s*(?:·|—)\s*/g, ", ");
 
-  // total_resultados conta linhas do lote. Nunca distribuí-lo entre as fontes.
+  // Não repartir a contagem do lote quando várias fontes respondem.
   function linha(nome, f) {
     const estado = f.estado || f.status;
     const n = f.total_resultados ?? f.quantidade;
@@ -64,23 +65,38 @@ window.estudioLotes = function (gaveta, icone) {
     const trilha = Array.isArray(r.trilha_etapas) ? r.trilha_etapas.filter(f => f?.chave || f?.nome) : [];
     const lista = rede.length ? rede : trilha;
     const fontes = lista.length ? porFonte(lista)
-      : lote.fontes.map(nome => linha(nome, { status, total_resultados: lote.fontes.length === 1 ? r.total_resultados : null }));
+      : lote.fontes.map(nome => linha(nome, { status }));
     if (erro) {
       for (const fonte of fontes) {
         if (!fonte.tom || fonte.ativa) Object.assign(fonte, { ativa: false, tom: "aviso", texto: "Falhou" });
       }
     }
-    const total = r.total_resultados;
+    const total = Number.isInteger(r.total_resultados) && r.total_resultados >= 0 ? r.total_resultados : null;
+    if (final && !erro && total !== null && fontes.length === 1 && lote.fontes.length === 1 && fontes[0].tom !== "aviso") {
+      fontes[0] = linha(fontes[0].nome, { estado: "recebida", quantidade: total });
+    }
     const avisos = fontes.some(f => f.tom === "aviso");
     return {
       final, fontes, erro,
       situacao: erro ? "A Consulta Falhou" : avisos ? "Consulta com Ressalvas" : "Consulta Concluída",
       tom: erro || avisos ? "aviso" : "ok",
-      quantidade: Number.isInteger(total) ? total + (total === 1 ? " resultado" : " resultados") : "",
+      quantidade: total !== null && !(erro && total === 0) ? total + (total === 1 ? " resultado" : " resultados") : "",
       mensagem: erro ? texto(r.ui_error?.message || r.mensagem || "A fonte não concluiu a consulta.")
         : final ? "" : texto(r.mensagem || "Você pode fechar este painel. A consulta continua."),
       orientacao: erro || avisos ? "Abra o resultado completo e confira a situação de cada fonte antes de tentar novamente." : "",
     };
+  }
+
+  // O alvo só vive em memória. Após recarregar, a rede pode identificar a ficha
+  // novamente sem guardar nome, telefone ou documento em sessionStorage.
+  function identificar(lote, rede) {
+    if (lote.apoio || !rede?.alvos?.length) return;
+    const [alvo] = rede.alvos;
+    const n = rede.total_alvos || rede.alvos.length;
+    const nome = alvo.nome && alvo.nome !== "Alvo da consulta" ? tituloEstudio(alvo.nome) : alvo.documento;
+    if (n > 1) lote.apoio = "Para " + n + " fichas";
+    else if (nome) lote.apoio = "Para " + nome;
+    if (lote.apoio && aberto === lote && gaveta.el.open) gaveta.apoio(lote.apoio);
   }
 
   function salvar(lote) {
@@ -133,7 +149,7 @@ window.estudioLotes = function (gaveta, icone) {
     link.href = lote.url;
     link.className = final ? "grande bp" : "grande";
     link.textContent = final ? "Ver o Resultado Completo" : "Abrir em Tela Cheia";
-    const conteudo = { apoio: "Consulta #" + lote.id, etapa: final ? 2 : 1, corpo: lote.tela.el, pe: link };
+    const conteudo = { apoio: lote.apoio || "", etapa: final ? 2 : 1, corpo: lote.tela.el, pe: link };
     if (gaveta.el.open) gaveta.atualizar(conteudo);
     else gaveta.abrir({ ...conteudo, titulo: lote.titulo, selo: icone(lote.simbolo) });
     lote.pelaPilula = lote.pelaPilula || !!lote.pil;
@@ -179,27 +195,58 @@ window.estudioLotes = function (gaveta, icone) {
     }
     try { atualizar(lote, lote.terminal); } catch { falhou(lote); }
   }
+  function reconectar(lote) {
+    // Após a terceira falha, a última espera antecede a ida ao lote, sem quarto GET.
+    const espera = esperas[lote.falhas++];
+    lote.retomarEm = Date.now() + espera;
+    atualizar(lote, { ...lote.dados, mensagem: "Reconectando" });
+    lote.timer = setTimeout(() => consultar(lote), espera);
+  }
+
+  async function lerStatus(id, signal) {
+    // Só a rede e os erros do servidor permitem nova tentativa. Qualquer
+    // resposta inválida, inclusive JSON malformado, segue para a página do lote.
+    try {
+      const resposta = await fetch(caminho(id) + "/status", {
+        headers: { Accept: "application/json" }, cache: "no-store", signal,
+      });
+      if (resposta.redirected) throw Error("Redirecionamento inesperado");
+      if (resposta.status >= 500) return;
+      if (!resposta.ok) throw Error("Status indisponível");
+      return await resposta.json();
+    } catch (erro) {
+      if (erro instanceof TypeError) return; // A conexão pode cair até durante a leitura do corpo.
+      throw erro;
+    }
+  }
+
   async function consultar(lote) {
     if (document.hidden || lote.dados.final || lote.pedido) return;
     if (lote.terminal) return concluir(lote);
     clearTimeout(lote.timer);
+    if (lote.retomarEm > Date.now()) {
+      lote.timer = setTimeout(() => consultar(lote), lote.retomarEm - Date.now());
+      return;
+    }
+    if (lote.falhas >= esperas.length) return falhou(lote);
     const pedido = lote.pedido = new AbortController();
     try {
-      const resposta = await fetch(caminho(lote.id) + "/status", {
-        headers: { Accept: "application/json" }, cache: "no-store", signal: pedido.signal,
-      });
-      if (!resposta.ok || resposta.redirected) throw Error("Status indisponível");
-      const r = await resposta.json();
+      const r = await lerStatus(lote.id, pedido.signal);
       if (lote.pedido !== pedido) return;
-      if (r.success === false || (r.consulta_lote_id && Number(r.consulta_lote_id) !== lote.id))
-        throw Error("Lote inválido");
+      if (r === undefined) return reconectar(lote);
+      if (r.success === false || (r.consulta_lote_id != null && Number(r.consulta_lote_id) !== lote.id))
+        return falhou(lote);
       const dados = resumo(lote, r);
+      lote.falhas = 0;
+      lote.retomarEm = 0;
+      identificar(lote, r.rede);
       if (dados.final) {
         lote.terminal = dados;
         concluir(lote);
       } else {
         atualizar(lote, dados);
-        lote.timer = setTimeout(() => consultar(lote), 1500);
+        const intervalo = Date.now() - lote.inicio >= 120000 ? 5000 : 1500;
+        lote.timer = setTimeout(() => consultar(lote), intervalo);
       }
     } catch {
       if (!pedido.signal.aborted) falhou(lote);
@@ -208,7 +255,7 @@ window.estudioLotes = function (gaveta, icone) {
     }
   }
   function iniciar(info, mostrar, url = caminho(info.id)) {
-    const lote = { ...info, url };
+    const lote = { ...info, url, falhas: 0, retomarEm: 0 };
     const anterior = lotes.get(info.id);
     if (anterior) {
       if (mostrar) exibir(anterior);

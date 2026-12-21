@@ -1,12 +1,10 @@
 /* A mesma gaveta no Estúdio e na árvore isolada do catálogo. */
 html:has(.gaveta[open][data-modo="flutuante"]) { overflow: hidden; }
 dialog.gaveta, .pilulas {
-  --acao: #195ace;
-  --acao-hover: #1147ab;
   --entra: cubic-bezier(.22, 1, .36, 1);
   --sai: cubic-bezier(.5, 0, .75, 0);
   font-variant-numeric: tabular-nums;
-  color: var(--ink);
+  color: var(--tinta, var(--ink));
 }
 .surface .gaveta {
   --edge: var(--border);
@@ -24,8 +22,8 @@ dialog.gaveta[data-modo] {
   margin: 0;
   padding: 0;
   overflow: hidden;
-  background: var(--paper);
-  border: 1px solid var(--edge);
+  background: var(--folha, var(--paper));
+  border: 1px solid var(--pauta, var(--edge));
   border-radius: 20px;
   box-shadow: 0 30px 80px -20px rgb(0 0 0 / 45%), 0 2px 8px rgb(0 0 0 / 10%);
   translate: 0 var(--arrasto, 0px);
@@ -37,7 +35,7 @@ dialog.gaveta[open] {
 }
 dialog.gaveta.sai { animation: gaveta-sai .22s var(--sai) both; }
 dialog.gaveta::backdrop {
-  background: rgb(18 16 14 / 42%);
+  background: rgb(8 18 32 / 45%);
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
   animation: gaveta-veu .34s ease both;
@@ -59,8 +57,8 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
 .gaveta .gt { display: flex; align-items: center; gap: 14px; padding: 18px 16px 16px 20px; flex: none; }
 .gaveta .titulos { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .gaveta .gt h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.03em; line-height: 1.2; outline: none; }
-.gaveta .gt .round { border-radius: 50%; flex: none; width: 40px; min-height: 40px; font: inherit; font-size: 24px; color: var(--sub); padding: 0; }
-.gaveta .kick { color: var(--sub); font-size: 14px; font-weight: 500; }
+.gaveta .gt .round { border-radius: 50%; flex: none; width: 40px; min-height: 40px; font: inherit; font-size: 24px; color: var(--tinta-suave, var(--sub)); padding: 0; }
+.gaveta .kick { color: var(--tinta-fraca, var(--sub)); font-size: 14px; font-weight: 500; }
 .gaveta .selo {
   display: grid;
   place-items: center;
@@ -68,16 +66,16 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
   width: 60px;
   height: 60px;
   border-radius: 16px;
-  background: var(--pale);
-  color: var(--blue);
+  background: var(--ilustra-fundo, var(--pale));
+  color: var(--ilustra-traco, var(--blue));
   animation: gaveta-selo .56s .2s var(--entra) both;
 }
 .gaveta .selo > svg, .pilulas svg { width: 32px; height: 32px; }
-.gaveta .etapas { display: flex; flex: none; gap: 8px; margin: 16px 0; padding: 0 20px 16px; border-bottom: 1px solid var(--edge); }
-.gaveta .etapas li { flex: 1; display: flex; flex-direction: column; gap: 7px; color: var(--sub); font-size: 14px; font-weight: 600; }
-.gaveta .tr { display: block; height: 4px; border-radius: 99px; background: var(--pale); overflow: hidden; }
-.gaveta .tr i { display: block; height: 100%; border-radius: 99px; background: var(--blue); transform: scaleX(0); transform-origin: left; transition: transform .5s var(--entra); }
-.gaveta li:is(.feito, [aria-current]) { color: var(--ink); }
+.gaveta .etapas { display: flex; flex: none; gap: 8px; margin: 16px 0; padding: 0 20px 16px; border-bottom: 1px solid var(--pauta, var(--edge)); }
+.gaveta .etapas li { flex: 1; display: flex; flex-direction: column; gap: 7px; color: var(--tinta-suave, var(--sub)); font-size: 14px; font-weight: 600; }
+.gaveta .tr { display: block; height: 4px; border-radius: 99px; background: var(--acao-suave, var(--pale)); overflow: hidden; }
+.gaveta .tr i { display: block; height: 100%; border-radius: 99px; background: var(--link, var(--blue)); transform: scaleX(0); transform-origin: left; transition: transform .5s var(--entra); }
+.gaveta li:is(.feito, [aria-current]) { color: var(--tinta, var(--ink)); }
 .gaveta [aria-current] .tr i { transform: scaleX(.45); }
 .gaveta .feito .tr i { transform: scaleX(1); }
 .gaveta .gavetaAviso { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -85,19 +83,22 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
 .gaveta .passo { display: flex; flex-direction: column; gap: 12px; padding: 20px 20px 24px; animation: gaveta-passo .36s var(--entra) both; }
 .gaveta .passo :is(h3, p, ul) { margin: 0; }
 .gaveta .passo h3 { font-size: 17px; line-height: 1.35; }
-.gaveta .apoio, .pilulas .apoio { display: block; font-size: 14px; color: var(--sub); font-weight: 400; }
-.gaveta .pe { display: flex; flex-direction: column; flex: none; gap: 12px; padding: 16px 20px 20px; border-top: 1px solid var(--edge); background: var(--paper); }
+.gaveta .apoio, .pilulas .apoio { display: block; font-size: 14px; color: var(--tinta-suave, var(--sub)); font-weight: 400; }
+.gaveta .pe { display: flex; flex-direction: column; flex: none; gap: 12px; padding: 16px 20px 20px; border-top: 1px solid var(--pauta, var(--edge)); background: var(--folha, var(--paper)); }
 .gaveta .tot { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .gaveta .tot b { white-space: nowrap; font-size: 26px; font-weight: 700; letter-spacing: -.03em; }
-.gaveta .grande { width: 100%; min-height: 52px; border-radius: 12px; font-size: 16px; font-weight: 600; text-align: center; border: 1px solid var(--edge); }
-.gaveta .bp, .gaveta .mt button[aria-pressed="true"] { color: white; background: var(--acao); border-color: var(--acao); }
-.gaveta .bp:hover:enabled, .gaveta a.bp:hover { background: var(--acao-hover); }
-.gaveta .bp:disabled { background: var(--pale); color: var(--sub); border-color: transparent; opacity: 1; cursor: default; }
+.gaveta .grande { width: 100%; min-height: 52px; border-radius: 12px; font-size: 16px; font-weight: 600; text-align: center; border: 1px solid var(--pauta, var(--edge)); }
+/* O azul antigo do tema escuro é claro para links. Só a superfície preenchida
+   precisa do azul original do botão enquanto a paleta nova não está carregada. */
+.dark .gaveta :is(.bp, .mt button[aria-pressed="true"], .ck) { --blue: #195ace; }
+.gaveta .bp, .gaveta .mt button[aria-pressed="true"] { color: var(--on-acao, #fff); background: var(--acao, var(--blue)); border-color: var(--link, var(--blue)); }
+.gaveta .bp:hover:enabled, .gaveta a.bp:hover, .gaveta .mt button[aria-pressed="true"]:hover:enabled { background: var(--acao-hover, #1147ab); }
+.gaveta .bp:disabled { background: var(--acao-suave, var(--pale)); color: var(--tinta-suave, var(--sub)); border-color: transparent; opacity: 1; cursor: default; }
 .gaveta .mt { display: flex; flex-wrap: wrap; gap: 8px; }
 .gaveta .mt button {
   min-height: 40px;
   padding: 0 14px;
-  border: 1.5px solid var(--edge);
+  border: 1.5px solid var(--pauta, var(--edge));
   border-radius: 99px;
   font-size: 14px;
   font-weight: 600;
@@ -110,32 +111,40 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
   width: 100%;
   gap: 14px;
   padding: 14px 14px 14px 16px;
-  border: 1.5px solid var(--edge);
+  border: 1.5px solid var(--pauta, var(--edge));
   border-radius: 14px;
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--folha, var(--paper));
+  color: var(--tinta, var(--ink));
   text-align: left;
   transition: border-color .2s, background-color .2s, transform .12s;
 }
-.gaveta .op:hover:enabled, .gaveta .mt button:hover { border-color: var(--line); }
-.gaveta .op:disabled { cursor: default; opacity: 1; color: var(--sub); background: var(--bg); }
+.gaveta :is(.op, .mt button):not([aria-pressed="true"]):hover:enabled { border-color: var(--pauta-forte, var(--line)); }
+.gaveta .op:disabled { cursor: default; opacity: 1; color: var(--tinta-suave, var(--sub)); background: var(--fundo, var(--bg)); }
 .gaveta .op:active:enabled { transform: scale(.985); }
-.gaveta .op[aria-pressed="true"] { border-color: var(--acao); background: var(--pale); }
+.gaveta .op[aria-pressed="true"] { border-color: var(--link, var(--blue)); background: var(--acao-suave, var(--pale)); }
 .gaveta .op b { display: block; font-size: 16px; font-weight: 600; }
 .gaveta .op .pr { font-weight: 700; font-size: 15px; white-space: nowrap; }
-.gaveta .ck { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); color: transparent; }
-.gaveta .op[aria-pressed="true"] .ck { border-color: var(--acao); background: var(--acao); color: white; animation: gaveta-marca .34s cubic-bezier(.3,1.6,.5,1); }
+.gaveta .ck { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--pauta-forte, var(--line)); color: transparent; }
+.gaveta .op[aria-pressed="true"] .ck { border-color: var(--link, var(--blue)); background: var(--acao, var(--blue)); color: var(--on-acao, #fff); animation: gaveta-marca .34s cubic-bezier(.3,1.6,.5,1); }
 .gaveta .fontes { list-style: none; padding: 0; }
-.gaveta .fontes li { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding-block: 16px; border-bottom: 1px solid var(--edge); }
+.gaveta .fontes li { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding-block: 16px; border-bottom: 1px solid var(--pauta, var(--edge)); }
 .gaveta .fontes b { flex: 1 1 160px; font-weight: 600; }
-.gaveta .fontes li > span { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; font-size: 14px; font-weight: 600; background: var(--bg); color: var(--sub); }
-.gaveta .fontes li > .andando { color: var(--blue); background: var(--pale); }
-.gaveta .fontes li > .ok, .gaveta .resumo.ok h3 { color: light-dark(#00715e, #5be3c5); }
-.gaveta .fontes li > .aviso, .gaveta .aviso, .gaveta [role="alert"] { color: var(--hint); }
+.gaveta .fontes li > span { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; font-size: 14px; font-weight: 600; background: var(--fundo, var(--bg)); color: var(--tinta-suave, var(--sub)); }
+.gaveta .fontes li > .andando { color: var(--link, var(--blue)); background: var(--acao-suave, var(--pale)); }
+.gaveta .fontes li > .ok, .gaveta .resumo.ok h3 { color: var(--ok, light-dark(#00715e, #5be3c5)); }
+.gaveta .fontes li > .ok, .gaveta .resumo.ok {
+  background: var(--ok-fundo, var(--fundo, var(--bg)));
+  box-shadow: inset 0 0 0 1px var(--ok-borda, transparent);
+}
+.gaveta .fontes li > .aviso, .gaveta .resumo.aviso {
+  background: var(--pingo-fundo, var(--fundo, var(--bg)));
+  box-shadow: inset 0 0 0 1px var(--pingo-borda, transparent);
+}
+.gaveta .fontes li > .aviso, .gaveta .aviso, .gaveta [role="alert"] { color: var(--pingo-texto, var(--hint)); }
 .gaveta [role="alert"] { font-size: 14px; max-height: 12dvh; overflow: auto; }
-.gaveta .spin { display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--edge); border-top-color: var(--blue); animation: gaveta-gira .8s linear infinite; }
-.gaveta .resumo { padding: 18px; border-radius: 14px; background: var(--bg); animation: gaveta-surge .5s var(--entra) both; }
-.gaveta .resumo p { margin-top: 6px; color: var(--ink); }
+.gaveta .spin { display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--pauta, var(--edge)); border-top-color: var(--link, var(--blue)); animation: gaveta-gira .8s linear infinite; }
+.gaveta .resumo { padding: 18px; border-radius: 14px; background: var(--fundo, var(--bg)); animation: gaveta-surge .5s var(--entra) both; }
+.gaveta .resumo p { margin-top: 6px; color: var(--tinta, var(--ink)); }
 .pilulas {
   position: fixed;
   right: 22px;
@@ -156,21 +165,21 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
   align-items: center;
   gap: 12px;
   padding: 10px 10px 10px 12px;
-  border: 1px solid var(--edge);
+  border: 1px solid var(--pauta, var(--edge));
   border-radius: 18px;
-  background: var(--paper);
+  background: var(--folha, var(--paper));
   box-shadow: 0 14px 34px -10px rgb(8 18 32 / 35%);
   font-size: 14px;
-  color: var(--ink);
+  color: var(--tinta, var(--ink));
 }
-.pilulas .pil:hover { border-color: var(--blue); }
+.pilulas .pil:hover { border-color: var(--link, var(--blue)); }
 .pilulas .pil:focus-visible { outline-offset: -3px; }
-.pilulas .pil svg { color: var(--blue); }
+.pilulas .pil svg { color: var(--link, var(--blue)); }
 .pilulas .pil b { display: block; font-size: 14.5px; }
 .pilulas .texto { flex: 1; overflow-wrap: anywhere; }
-.pilulas .ver { padding: 7px 14px; background: var(--pale); border: 1px solid var(--edge); border-radius: 9px; }
-.pilulas .barq { position: relative; display: block; width: 100%; height: 5px; margin-top: 6px; border-radius: 9px; background: var(--pale); overflow: hidden; }
-.pilulas .barq i { position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: 9px; background: var(--blue); animation: gaveta-barra 1.3s ease-in-out infinite; }
+.pilulas .ver { padding: 7px 14px; background: var(--acao-suave, var(--pale)); border: 1px solid var(--pauta, var(--edge)); border-radius: 9px; }
+.pilulas .barq { position: relative; display: block; width: 100%; height: 5px; margin-top: 6px; border-radius: 9px; background: var(--acao-suave, var(--pale)); overflow: hidden; }
+.pilulas .barq i { position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: 9px; background: var(--link, var(--blue)); animation: gaveta-barra 1.3s ease-in-out infinite; }
 @keyframes gaveta-entra { from { transform: translateX(calc(100% + 28px)); } }
 @keyframes gaveta-sai { to { transform: translateX(calc(100% + 28px)); } }
 @keyframes gaveta-veu { from { opacity: 0; } }
@@ -196,7 +205,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
   .comGaveta { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr) 50%; }
   .comGaveta > .gaveta[data-modo="preso"] { grid-area: 2 / 1; }
   .gaveta .alca { display: grid; place-items: center; height: 24px; flex: none; touch-action: none; cursor: grab; }
-  .gaveta .alca::before { content: ""; width: 40px; height: 5px; border-radius: 9px; background: var(--edge); }
+  .gaveta .alca::before { content: ""; width: 40px; height: 5px; border-radius: 9px; background: var(--pauta, var(--edge)); }
   .gaveta .gt { padding: 8px 10px 10px 16px; gap: 12px; }
   .gaveta .gt h2 { font-size: 18px; }
   .gaveta .selo { width: 46px; height: 46px; border-radius: 13px; }
@@ -224,7 +233,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
   .gaveta .etapas { margin: 0; padding-bottom: 4px; }
   .gaveta .gt, .gaveta .pe { padding-block: 4px; gap: 4px; }
   .gaveta .pe { padding-bottom: max(4px, env(safe-area-inset-bottom)); }
-  .gaveta .kick, .gaveta .selo { display: none; }
+  .gaveta .selo { display: none; }
   .gaveta .pe { max-height: 38dvh; overflow: auto; }
 }
 @media (prefers-reduced-motion: reduce) {

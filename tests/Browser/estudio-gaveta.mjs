@@ -3,6 +3,13 @@ import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
 import { componentes } from "./estudio-componentes.mjs";
 
+// Só o design system pode definir a paleta. As telas consomem os tokens com reserva.
+for (const arquivo of ["estudio-gaveta", "estudio-consultas", "estudio-catalogo"]) {
+    const css = readFileSync("public/css/" + arquivo + ".css", "utf8");
+    assert.doesNotMatch(css, /--(?:acao|acao-hover|acao-suave|on-acao|link|folha|fundo|tinta(?:-suave|-fraca)?|pauta(?:-forte)?|pingo-\w+|ilustra-\w+|ok(?:-fundo|-borda)?)\s*:/);
+    assert.doesNotMatch(css, /(?:^|[;{])\s*color:\s*var\(--acao[,)]/m);
+}
+
 const base = "/app/investigacao/estudio";
 const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
     .replace(/{{.*?}}/g, "test").replace('data-saldo="test"', 'data-saldo="100"');
@@ -48,7 +55,7 @@ try {
         }
         if (/^\/app\/consulta\/lote\/\d+\/status$/.test(pathname)) {
             consultas.push({ url: pathname, instante: Date.now() });
-            return status(json);
+            return status(json, route);
         }
         if (/^\/app\/consulta\/lote\/\d+$/.test(pathname)) return route.fulfill({ body: "Lote" });
         erros.push(pathname + searchParams);
@@ -57,6 +64,8 @@ try {
     const abrir = () => p.goto("http://localhost" + base + "#consultas");
     const painel = p.locator("dialog.gaveta[open]");
     const enviar = p.locator("#sendOrder");
+    const subtitulo = () => painel.locator(".kick").textContent();
+    const paraTelefone = "Para (11) 98765-4321";
     const atual = () => painel.locator('[aria-current="step"]').innerText();
     const fechar = async () => {
         await p.keyboard.press("Escape");
@@ -133,9 +142,11 @@ try {
     await p.click('[data-a="special:2"]');
     await painel.locator("#sp").waitFor();
     assert.equal(await atual(), "Escolher");
+    assert.equal(await subtitulo(), "");
     assert.equal(await painel.evaluate(el => el.matches(":modal") && document.activeElement === el.querySelector("h2")), true);
     assert.equal(await painel.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
     await p.fill("#sp", "11987654321");
+    assert.equal(await subtitulo(), paraTelefone);
     assert.ok(await enviar.isDisabled());
     await p.getByRole("button", { name: "Outro", exact: true }).click();
     await p.fill("#why", "curto");
@@ -163,7 +174,8 @@ try {
     await p.click('[data-a="special:2"]');
     await enviar.filter({ hasText: "Recuperar Pedido" }).waitFor();
     executar = json => json({ success: true, redirect_url: lote(42).redirect_url });
-    status = json => json({ status: "concluido", total_resultados: 2 });
+    status = json => json({ status: "concluido", total_resultados: 2,
+        rede: { alvos: [{ nome: "Alvo da consulta", documento: "529.982.247-25" }] } });
     const inicio = Date.now();
     await confirmar();
     await p.waitForSelector(".gaveta .fontes");
@@ -172,6 +184,7 @@ try {
     assert.deepEqual(pedidos, [{ cotacao_token: "atual" }, { cotacao_token: "atual" }]);
     await p.waitForSelector(".gaveta .resumo");
     assert.ok(Date.now() - inicio >= 1200);
+    assert.equal(await subtitulo(), "Para 529.982.247-25");
     assert.match(await painel.innerText(), /Achou 2/);
     assert.equal(await painel.locator(".pe a").getAttribute("href"), "/app/consulta/lote/42");
     await fechar();
@@ -185,6 +198,8 @@ try {
     await p.click('#list .service[aria-label*="Processos em São Paulo"]');
     await p.click('#list .service[aria-label*="Processos do 2º Grau"]');
     await p.click('#bottom [data-a="review"]');
+    await painel.locator(".op").first().waitFor();
+    assert.equal(await subtitulo(), "Para Pessoa Sintética");
     await p.click(".mt button:first-child");
     assert.ok(await enviar.isDisabled());
     await p.click(".op:nth-child(2)");
@@ -207,6 +222,7 @@ try {
     await confirmar();
     await p.waitForSelector(".gaveta .spin");
     assert.equal(await atual(), "Consultando");
+    assert.equal(await subtitulo(), "Para Pessoa Sintética");
     assert.equal(await painel.locator(".fontes li").count(), 2);
     assert.match(await painel.innerText(), /Nada encontrado/);
     assert.equal(pedidos.length, 3);
@@ -226,6 +242,7 @@ try {
     await p.waitForSelector("#archive:visible");
     await p.click(".pil");
     assert.equal(await atual(), "Consultando");
+    assert.equal(await subtitulo(), "Para Pessoa Sintética");
     await fechar();
     await visivel(true);
     await p.waitForTimeout(150);
@@ -264,6 +281,8 @@ try {
     await confirmar();
     await p.waitForSelector(".gaveta .resumo.aviso");
     assert.deepEqual(pedidos.at(-1), { cotacao_token: "novo" });
+    assert.equal(await subtitulo(), paraTelefone);
+    assert.doesNotMatch(await painel.innerText(), /0 resultados/);
     assert.match(await painel.innerText(), /A fonte não respondeu/);
     assert.match(await painel.innerText(), /antes de tentar novamente/);
     await fechar();
@@ -280,20 +299,119 @@ try {
     assert.equal(await painel.locator("em").count(), 0);
     await fechar();
 
-    // Se o status falhar, o endereço original continua disponível. Vários lotes
-    // vão direto à página completa, sem iniciar outro acompanhamento.
-    for (const id of [45, 46]) {
+    // Controla o tempo da página sem esperar os 14 s de uma queda de rede.
+    await p.clock.install({ time: new Date("2026-12-21T12:00:00Z") });
+    await p.clock.pauseAt(new Date("2026-12-21T12:00:05Z"));
+    const avancar = ms => p.clock.fastForward(ms);
+    const iniciar = async (id, resposta, ids = [id]) => {
         await abrir();
         await telefone();
         await p.click(".mt button:first-child");
-        executar = json => json({ ...lote(id), redirect_url: lote(id).redirect_url + "?origem=teste",
-            lote_ids: id === 46 ? [46, 47] : [45] });
-        status = json => json({}, 503);
+        await avancar(300);
+        executar = json => json({ ...lote(id), redirect_url: lote(id).redirect_url + "?origem=teste", lote_ids: ids });
+        status = resposta;
         await confirmar();
+    };
+    const reconectando = painel.locator('[role="status"]', { hasText: "Reconectando" });
+    const tentativas = id => consultas.filter(c => c.url === "/app/consulta/lote/" + id + "/status").length;
+    const verificarDestino = async id => {
         await p.waitForURL("**/lote/" + id + "?origem=teste");
         assert.equal(await salvo("estudio:lote:test:" + id), null);
+    };
+    const umaFonte = total => ({ status: "finalizado", total_resultados: total,
+        rede: { alvos: [{ fontes: [{ nome: "Telefone", estado: "recebida" }] }] } });
+
+    // Uma desconexão não reenvia o pedido. Uma fonte sem contagem própria usa o total.
+    const envios = pedidos.length;
+    await iniciar(45, (json, route) => tentativas(45) === 1 ? route.abort() : json(umaFonte(4)));
+    await reconectando.waitFor();
+    assert.equal(await atual(), "Consultando");
+    assert.equal(await subtitulo(), paraTelefone);
+    assert.doesNotMatch(await salvo("estudio:lote:test:45"), /98765/);
+    await avancar(1999);
+    assert.equal(tentativas(45), 1);
+    await avancar(1);
+    await painel.locator(".resumo").waitFor();
+    assert.equal(await atual(), "Resultado");
+    assert.equal(await subtitulo(), paraTelefone);
+    assert.match(await painel.innerText(), /4 resultados/);
+    assert.equal(await painel.locator(".fontes .ok").innerText(), "Achou 4");
+    assert.equal(pedidos.length, envios + 1);
+    assert.equal(tentativas(45), 2);
+    await fechar();
+
+    // A terceira falha consecutiva esgota as esperas e abre a URL original.
+    await iniciar(46, json => json({}, 503));
+    await reconectando.waitFor();
+    for (const [i, espera] of [2000, 4000, 8000].entries()) {
+        await avancar(espera - 1);
+        assert.equal(tentativas(46), i + 1);
+        assert.equal(await atual(), "Consultando");
+        const proxima = i < 2 ? p.waitForResponse("**/lote/46/status") : null;
+        await avancar(1);
+        if (proxima) await (await proxima).finished();
     }
-    assert.equal(consultas.at(-1).url, "/app/consulta/lote/45/status");
+    await verificarDestino(46);
+    assert.equal(tentativas(46), 3);
+
+    // Falhas definitivas não esperam. Vários lotes nem iniciam o acompanhamento.
+    for (const [id, resposta] of [
+        [47, json => json({}, 404)],
+        [48, json => json({ status: "desconhecido" })],
+        [54, (json, route) => route.fulfill({ contentType: "application/json", body: "{" })],
+        [49, json => json({ consulta_lote_id: 999, status: "pendente" })],
+    ]) {
+        await iniciar(id, resposta);
+        await verificarDestino(id);
+        assert.equal(tentativas(id), 1);
+    }
+    await iniciar(50, null, [50, 51]);
+    await verificarDestino(50);
+    assert.equal(tentativas(50), 0);
+
+    // Após dois minutos, os próximos retornos pendentes ficam separados por 5 s.
+    await abrir();
+    await p.evaluate(() => sessionStorage.setItem("estudio:lote:test:52", JSON.stringify({
+        id: 52, inicio: Date.now() - 120000, titulo: "Telefone", simbolo: "telefone", fontes: ["Telefone"],
+    })));
+    status = json => json(tentativas(52) === 1
+        ? { status: "pendente", mensagem: "Na espera", rede: { alvos: [{ nome: pessoa.nome }] } }
+        : umaFonte(0));
+    await p.reload();
+    await p.click(".pil");
+    await painel.getByText("Na espera", { exact: true }).waitFor();
+    assert.equal(await subtitulo(), "Para Pessoa Sintética");
+    await avancar(4999);
+    assert.equal(tentativas(52), 1);
+    await avancar(1);
+    await painel.locator(".resumo").waitFor();
+    assert.equal(await painel.locator(".fontes .ok").innerText(), "Nada encontrado");
+    assert.equal(tentativas(52), 2);
+    await fechar();
+    // Uma resposta pendente zera as falhas. Ocultar e mostrar não adianta a próxima leitura.
+    await iniciar(53, json => {
+        switch (tentativas(53)) {
+            case 1: case 3: return json({}, 502);
+            case 2: return json({ status: "pendente", mensagem: "Ainda consultando" });
+            default: return json(umaFonte(1));
+        }
+    });
+    await reconectando.waitFor();
+    await avancar(2000);
+    await painel.getByText("Ainda consultando", { exact: true }).waitFor();
+    await avancar(1500);
+    await reconectando.waitFor();
+    await visivel(false);
+    await avancar(1000);
+    await visivel(true);
+    await avancar(999);
+    assert.equal(tentativas(53), 3);
+    await avancar(1);
+    await painel.locator(".resumo").waitFor();
+    assert.equal(await painel.locator(".fontes .ok").innerText(), "Achou 1");
+    assert.equal(tentativas(53), 4);
+    await fechar();
+
     assert.deepEqual(erros, []);
     console.log("Gaveta do Estúdio, cotação, recuperação, acompanhamento e resultados OK");
 } finally {

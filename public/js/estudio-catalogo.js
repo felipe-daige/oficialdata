@@ -779,6 +779,12 @@ window.estudioCatalogo = function ({
         I("right"),
       "menuitem",
     );
+  function apoioFichas(fichas) {
+    if (!fichas.length) return "";
+    if (fichas.length > 1) return "Para " + fichas.length + " fichas";
+    const [nome, documento] = people[fichas[0]];
+    return "Para " + (!nome || nome === "Sem nome" || nome === "Novo Documento" ? documento : nome);
+  }
   const panels = {
     "Filtrar consultas": ["filter", "Catálogo, " + db.length + " consultas"],
     "Adicionar documentos": ["clip", "Pessoas e Empresas"],
@@ -804,7 +810,7 @@ window.estudioCatalogo = function ({
     d.dataset.view = key;
     gaveta.abrir({
       titulo: tituloEstudio(fragmento(title).textContent),
-      apoio: fragmento(hint).textContent,
+      apoio: hint === "Consultas" ? apoioFichas(who) : fragmento(hint).textContent,
       selo: fragmento(symbol),
       corpo: fragmento(back + body + '<div id="announce" class="sr" aria-live="polite"></div>'),
       pe: foot ? fragmento(foot) : null,
@@ -1108,7 +1114,7 @@ window.estudioCatalogo = function ({
         itens, alvosHtml, encontrados,
         titulo: processos ? "Processos" : itens.length === 1 ? itens[0].nome : "Consultas",
         simbolo: processos ? "processo" : "busca",
-        apoio: fichas.length === 1 ? "Para " + people[fichas[0]][0] : qty(fichas.length, "Ficha", "Fichas"),
+        apoio: apoioFichas(fichas),
         nota: anteriores.length ? "Consultas marcadas com resultado salvo serão feitas de novo." : "Você só paga pelas consultas que marcar.",
         celulas: lista => alvos.flatMap((_, alvo) => lista.map(x => ({
           alvo, chave: x.chave, valor: x.valor == null ? null : Math.round(x.valor * 100), cota: x.cota,

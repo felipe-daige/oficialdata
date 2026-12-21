@@ -1,5 +1,7 @@
+.gaveta #direct .alvo > .apoio, .gaveta .op .apoio, .gaveta .fontes small { color: var(--tinta-fraca, var(--sub)); }
 .gaveta #direct label {
   display: block;
+  color: var(--tinta-fraca, var(--sub));
   margin: 0 0 6px;
   font-weight: 600;
   font-size: 16px;
@@ -10,20 +12,20 @@
   min-width: 0;
   padding: 11px 12px;
   font-size: 16px;
-  color: var(--ink);
-  border: 1px solid var(--edge);
+  color: var(--tinta, var(--ink));
+  border: 1px solid var(--pauta, var(--edge));
   border-radius: 11px;
-  background: var(--paper);
+  background: var(--folha, var(--paper));
 }
 .gaveta #direct :is(input, textarea, select):focus {
-  outline: 2px solid var(--blue);
+  outline: 2px solid var(--link, var(--blue));
   outline-offset: 1px;
 }
-.gaveta #direct input[aria-invalid="true"] { border-color: var(--hint); }
+.gaveta #direct input[aria-invalid="true"] { border-color: var(--pingo-borda, var(--hint)); }
 .gaveta #direct small { margin-top: 6px; }
 .gaveta #direct #why { min-height: 84px; resize: vertical; }
-.gaveta #erroPedido a { padding: 2px; color: var(--blue); text-decoration: underline; }
-.gaveta #direct select:disabled { background: var(--bg); color: var(--sub); }
+.gaveta #erroPedido a { padding: 2px; color: var(--link, var(--blue)); text-decoration: underline; }
+.gaveta #direct select:disabled { background: var(--fundo, var(--bg)); color: var(--tinta-suave, var(--sub)); }
 .gaveta .cityRow { display: grid; grid-template-columns: 95px minmax(0,1fr); gap: 12px; }
 .gaveta #options { display: grid; gap: 12px; }
 .gaveta .marca { width: 40px; }
@@ -33,13 +35,13 @@
   height: 28px;
   padding: 3px;
   border-radius: 7px;
-  border: 1px solid var(--edge);
-  background: white;
+  border: 1px solid var(--pauta, var(--edge));
+  background: var(--folha, var(--paper));
   object-fit: contain;
 }
-.gaveta .alvo { padding-bottom: 12px; border-bottom: 1px solid var(--edge); }
-.gaveta .alvo summary { margin-top: 6px; font-size: 14px; color: var(--blue); cursor: pointer; }
-.gaveta .alvo a { padding-inline: 6px; color: var(--blue); }
+.gaveta .alvo { padding-bottom: 12px; border-bottom: 1px solid var(--pauta, var(--edge)); }
+.gaveta .alvo summary { margin-top: 6px; font-size: 14px; color: var(--link, var(--blue)); cursor: pointer; }
+.gaveta .alvo a { padding-inline: 6px; color: var(--link, var(--blue)); }
 .gaveta .alvo .actions { display: flex; flex-wrap: wrap; }
 .gaveta #pergunta { margin-top: 6px; }
 .gaveta #direct [data-campos] label { margin-block: 12px 0; }

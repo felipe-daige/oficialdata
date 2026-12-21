@@ -43,8 +43,11 @@
       rodape.replaceChildren(...(node ? [node] : []));
       rodape.hidden = !rodape.hasChildNodes();
     }
-    function atualizar({ etapa: n, apoio, corpo: conteudo, pe: rodape }) {
-      if (apoio !== undefined) buscar(".kick").textContent = apoio;
+    function apoio(texto) {
+      buscar(".kick").textContent = texto || "";
+    }
+    function atualizar({ etapa: n, apoio: subtitulo, corpo: conteudo, pe: rodape }) {
+      if (subtitulo !== undefined) apoio(subtitulo);
       corpo(conteudo);
       pe(rodape);
       etapa(n);
@@ -151,7 +154,7 @@
       arrasto = null;
       el.style.removeProperty("--arrasto");
     });
-    const painel = { el, abrir, atualizar, etapa, corpo, pe, fechar };
+    const painel = { el, abrir, atualizar, apoio, etapa, corpo, pe, fechar };
     return painel;
   }
   window.EstudioGaveta = { criar, ...criar() };

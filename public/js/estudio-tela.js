@@ -82,7 +82,7 @@
   }
   class Resultado extends Tela {
     static molde = `<div class="resumo {{tom}}">
-      <h3>{{situacao}}</h3><p>{{quantidade}}</p></div>
+      <h3>{{situacao}}</h3><sc-if value="{{quantidade}}"><p>{{quantidade}}</p></sc-if></div>
       ${linhas}<sc-if value="{{mensagem}}"><p>{{mensagem}}</p></sc-if>
       <sc-if value="{{orientacao}}"><p class="apoio">{{orientacao}}</p></sc-if>`;
   }

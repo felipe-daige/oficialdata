@@ -31,7 +31,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
   const ufs = "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split(" ");
   const source = (data, k) => data.itens.find((x) => x.chave === keys[k]);
   const motivos = ["Cobrança de Dívida", "Localizar Parte de Processo", "Análise de Risco", "Outro"];
-  function abrir({ titulo, simbolo, apoio = "Consultas" }, corpo, pe, etapa = 0) {
+  function abrir({ titulo, simbolo, apoio }, corpo, pe, etapa = 0) {
     gaveta.abrir({ titulo, apoio, selo: icone(simbolo), etapa, corpo: node(corpo), pe: pe && node(pe) });
     return el.querySelector(".corpo").firstElementChild;
   }
@@ -416,7 +416,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           : { cotacao_token: cotacao.cotacao_token };
         confirmado = {
           corpo, nome, catalogo, versao: atual,
-          contexto: { titulo: contexto.titulo, simbolo: contexto.simbolo, fontes: itens.map(x => texto(tituloEstudio(x.nome))) },
+          contexto: { titulo: contexto.titulo, simbolo: contexto.simbolo, apoio: contexto.apoio, fontes: itens.map(x => texto(tituloEstudio(x.nome))) },
         };
         botao.disabled = false;
       } catch (e) {
@@ -474,6 +474,9 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           }
           sp.setSelectionRange(pos, pos);
         }
+        const alvo = cleanSpaces(sp.value);
+        contexto.apoio = alvo ? "Para " + (nome ? tituloEstudio(alvo) : alvo) : "";
+        gaveta.apoio(contexto.apoio);
       }
       if (el.id === "region") loadPlaces(false);
       if (el.id === "town") loadPlaces(true);
