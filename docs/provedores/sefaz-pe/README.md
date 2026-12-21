@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-17
+atualizado: 2026-12-21
 owner: OficialData
 tags: [provedor, origem, sefaz-pe, cnd-estadual, govbr]
 ---
