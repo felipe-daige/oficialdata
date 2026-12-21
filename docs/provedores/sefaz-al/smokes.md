@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-09
+atualizado: 2026-12-21
 owner: OficialData
 tags: [provedor, sefaz-al, cnd-estadual, piloto]
 ---
@@ -181,3 +181,22 @@ Captcha total: 9 tarefas × US$ 0,006 = US$ 0,054. Emissão R$ 0. Todas pelo `Rp
 Depois disso: `RPA_SEFAZ_AL_BASE_URL=http://rpa-cjf:3027` no `.env`, caches e workers refeitos, unit
 `oficialdata-sefaz-al` habilitada no boot. Captcha do dia: 13 rodadas, US$ 0,078.
 
+## 21/12/2026 · Conferência das recusas sem classificação
+
+Em 14 pedidos de 09 a 21/12, 25 resumos cifrados e duas falhas técnicas. O relatório
+local leu os 25 resumos. Em 17 sessões de seis pedidos, `SESSAO_ANTES` foi seguido
+diretamente por `CLASSIFICACAO_SESSAO` com `ENUNCIADO_NAO_TRATAVEL`, zero tarefas e
+custo zero. Os cinco campos guardados eram sessão, estado, tarefas e os dois custos.
+Os marcadores de desafio só traziam o início. Sem texto ou imagem da recusa.
+
+| Horário de São Paulo | Sessões | Evidência da forma |
+|---|---:|---|
+| 09/12, 13h17 a 13h19 | 2 | `82707bb6` verificava canvas na entrada. Forma final indeterminada. |
+| 09/12, 14h08 a 14h10 | 3 | `e6b78ced` verificava a entrada. O registro de 09/12 acima confirma canvas ao final. |
+| 10/12, 09h25 a 14h24 | 12 | `a9d2ddc6` verificava a forma a cada leitura. Esse estado só ocorria em canvas. |
+
+O journal disponível começa em 15/12. As 22 imagens auxiliares conferiram por hash
+com arquivos de sessões pagas. As 17 reservas pagas (16 grades e um canvas) pertencem
+a outras sessões. Nenhum texto pode ser atribuído às recusas ou contado como recorrente.
+Os testes de sequência usam exemplos simulados. Verificação sem Chrome, emissão, tarefa
+paga ou reinício de AL.

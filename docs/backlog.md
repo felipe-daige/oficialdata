@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [ ] 21/12/2026 | [SEFAZ-AL](provedores/sefaz-al/README.md) · Registro cifrado e relatório de recusas testados. Avaliar recorrências depois da publicação, pois os 17 resumos antigos não trazem enunciados.
+
 - [x] 21/12/2026 | Registro de falhas das CNDs de [TO](provedores/sefaz-to/README.md) e [DF](provedores/sefaz-df/README.md) com etapa, código e diagnóstico da impressão de TO. Publicado no CJF em `90e7e043-d7759f755325` e conferido sem emissão.
 
 - [x] 21/12/2026 | CND estadual do [RS](provedores/sefaz-rs/certidao-situacao-fiscal.md) com observação no topo e data curta, e do [DF](provedores/sefaz-df/certidao-debitos.md) com ressalva cadastral opcional.

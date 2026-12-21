@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { criarAtendimentoAl, criarAutorizacaoAutonomaAl } from '../src/sefaz-al/certidao.mjs';
 import { EMISSAO_AL, VALIDACAO_AL, planoAl, conferirPedidoAl, mensagemRecusaAl } from '../src/sefaz-al/medicao.mjs';
 import { conferirIntencaoAl, documentoValidoAl } from '../src/sefaz-al/entrega.mjs';
-import { diretorioAl } from '../src/sefaz-al/arquivos.mjs';
+import { diretorioAl, lerResumosAl } from '../src/sefaz-al/arquivos.mjs';
 import { criarClassificadorAl } from '../src/sefaz-al/classificador.mjs';
 import { resolverCaptchaAl } from '../src/sefaz-al/captcha.mjs';
 const pdf = await readFile(new URL('../../../tests/Fixtures/SefazAl/negativa-original.pdf', import.meta.url));
@@ -103,6 +103,30 @@ test('AL canvas com enunciado fora do censo depois dos giros não paga', async (
   assert.equal(r.estado, 'ENUNCIADO_NAO_TRATAVEL');assert.equal(r.tarefas, 0);assert.equal(recargas, 8);
 });
 
+test('AL mantém o texto recusado apenas no resumo privado, sem vazamento na resposta ou no replay', async t => {
+  const f = await fixture(t, CPF, [{}]);
+  const texto = 'Arraste o objeto até o destino';
+  f.opts.maxSessoes = 1;
+  f.opts.resolver = (page, opcoes) => resolverCaptchaAl(page, { ...opcoes, driver: {
+    estadoToken: async () => ({ estado: 'pendente' }), armarCaixa: async () => {}, quadroDesafio: () => ({}),
+    formaDoDesafio: async () => 'canvas', recarregarDesafio: async () => false, enunciadoDe: async () => texto,
+  } });
+  const resposta = await f.a().consultar(f.p);
+  assert.equal(resposta.codigo, 'AL_CAPTCHA_NAO_CONCLUIDO_SEM_EMISSAO');
+  assert.equal(resposta.tarefas, 0);
+  assert.equal(resposta.custo_parcial_usd, 0);
+  assert.ok(!JSON.stringify(resposta).includes(texto));
+  const resumos = await lerResumosAl(f.opts.base, token, { inicio: 0, fim: Infinity });
+  assert.equal(resumos.length, 1);
+  assert.deepEqual(resumos[0].enunciados_recusados, [{ forma: 'canvas', texto }]);
+  assert.ok(!JSON.stringify(resumos).includes(CPF));
+  for (const arquivo of await readdir(f.dir)) {
+    assert.ok(!(await readFile(f.dir + '/' + arquivo, 'utf8')).includes(texto));
+  }
+  assert.equal((await f.a().consultar(f.p)).estado, 'FALHA');
+  assert.deepEqual(f.contagens(), { sessoes: 1, posts: 0 });
+});
+
 test('AL giro que cai na grade para de girar e paga a grade (medido em 09/12: canvas e grade se alternam)', async () => {
   let recargas = 0;const formas = ['canvas', 'canvas', 'grade'];
   const driver = { ENUNCIADOS_TRATAVEIS: [{ re: /la[çc]os fechados/i }], estadoToken: async () => ({ estado: 'pendente' }), armarCaixa: async () => {}, quadroDesafio: () => ({}),
@@ -175,6 +199,7 @@ test('AL classificador tolera consulta ilegível no meio da espera sem criar out
 test('AL gira de graça antes de pagar e, após resposta recusada, recarrega e segue no orçamento', async () => {
   const ordem = [];let rodada = 0;
   const driver = { estadoToken: async () => ({ estado: 'pendente' }), armarCaixa: async () => {}, quadroDesafio: () => ({}),
+    ENUNCIADOS_TRATAVEIS: [{ re: /laços fechados/i }],
     formaDoDesafio: async () => 'canvas', recarregarDesafio: async () => { ordem.push('recarga');return true; },
     lerRodada: async () => ({ forma: 'canvas', imagem: 'aW1hZ2Vt', assinatura: 'a' + rodada }), enunciadoDe: async () => 'Clique nos laços fechados',
     responderDesafio: async () => ({ estado: ++rodada === 1 ? 'RECUSADO' : 'TOKEN' }) };

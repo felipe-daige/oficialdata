@@ -1,4 +1,6 @@
 /** Classificação de imagem na mesma aba; até 4 tarefas pagas por chamada, sem solver alternativo nem token comprado. */
+import { observarEnunciadoAl, pedeArrasteAl } from './enunciados.mjs';
+
 const MAXIMO_GIROS_AL = 8;
 
 export async function resolverCaptchaAl(page, { classificar, registrar, limite = 4, driver } = {}) {
@@ -17,8 +19,13 @@ export async function resolverCaptchaAl(page, { classificar, registrar, limite =
     for (let i = 0; i < 3 && img?.animado === true && img.forma === 'grade'; i++) { await new Promise(r => setTimeout(r, 1500));img = await d.lerRodada(page, frame); }
     return img;
   };
-  const tratavel = texto => !Array.isArray(d.ENUNCIADOS_TRATAVEIS) || (d.ENUNCIADOS_TRATAVEIS.some(e => e.re.test(texto))
-    && !(d.ENUNCIADO_ADVERSARIO instanceof RegExp && d.ENUNCIADO_ADVERSARIO.test(texto)));
+  const tratavel = ({ forma, texto }, original) => {
+    if (!texto || pedeArrasteAl(texto)) return false;
+    if (forma === 'grade') return true;
+    return forma === 'canvas' && Array.isArray(d.ENUNCIADOS_TRATAVEIS)
+      && d.ENUNCIADOS_TRATAVEIS.some(e => e.re.test(original))
+      && !(d.ENUNCIADO_ADVERSARIO instanceof RegExp && d.ENUNCIADO_ADVERSARIO.test(original));
+  };
   let tarefas = 0, custoUsd = 0, custoConhecido = true;
   const resumo = estado => ({ estado, tarefas, custo_usd: custoConhecido ? custoUsd : null, custo_parcial_usd: custoUsd });
   // Quem chama deve reservar a intenção antes de entrar aqui: o callback nativo valida na origem.
@@ -32,14 +39,19 @@ export async function resolverCaptchaAl(page, { classificar, registrar, limite =
     // ou num CANVAS do censo do driver (TJPA). Medido no AL em 09/12/2026: o recarregar alterna canvas e
     // grade, e o `girarAteTratavel` do driver, cujo censo é só de canvas, passava pela grade sem parar.
     // Esgotados os giros sem nada tratável, não paga: a próxima sessão sorteia outro desafio de graça.
+    // Só a última sequência recusada vai para CLASSIFICACAO_SESSAO (cifrado).
+    const recusas = [];
+    const desistir = () => ({ ...resumo('ENUNCIADO_NAO_TRATAVEL'), enunciados_recusados: recusas });
     if (typeof d.formaDoDesafio === 'function' && typeof d.recarregarDesafio === 'function') {
-      let pronto = false;
       for (let giro = 0; ; giro++) {
         const forma = await d.formaDoDesafio(frame).catch(() => null);
-        pronto = forma !== 'canvas' || tratavel(await d.enunciadoDe(frame).catch(() => ''));
-        if (pronto || giro >= MAXIMO_GIROS_AL || !await d.recarregarDesafio(page, frame).catch(() => false)) break;
+        if (forma !== 'canvas') break;
+        const texto = await d.enunciadoDe(frame).catch(() => '');
+        const leitura = observarEnunciadoAl(forma, texto);
+        if (tratavel(leitura, texto)) break;
+        recusas.push(leitura);
+        if (giro >= MAXIMO_GIROS_AL || !await d.recarregarDesafio(page, frame).catch(() => false)) return desistir();
       }
-      if (!pronto) return resumo('ENUNCIADO_NAO_TRATAVEL');
     }
     let imagem;
     try { imagem = await lerEstavel(frame); } catch (e) {
@@ -48,10 +60,16 @@ export async function resolverCaptchaAl(page, { classificar, registrar, limite =
       if (typeof d.recarregarDesafio !== 'function' || !await d.recarregarDesafio(page, frame)) throw e;
       imagem = await lerEstavel(frame);
     }
-    const instrucao = await d.enunciadoDe(frame);
+    const instrucao = await d.enunciadoDe(frame).catch(() => '');
     const domAntes = imagem?.forma === 'grade' ? await domGrade(frame) : '';
     if (!['canvas', 'grade'].includes(imagem.forma)) return resumo('FORMA_NAO_HOMOLOGADA');
     if (imagem.animado === true) return resumo('IMAGEM_ANIMADA_NAO_HOMOLOGADA');
+    // A imagem pode ter mudado desde o giro, inclusive na recuperação de uma leitura que falhou.
+    const leitura = observarEnunciadoAl(imagem.forma, instrucao);
+    if (!tratavel(leitura, instrucao)) {
+      recusas.push(leitura);
+      return desistir();
+    }
     imagem.enunciado = instrucao;
     const maximoCliques = /[íi]cone que [ée] diferente/i.test(instrucao) ? 1 : null;
     // Reserva e imagem pareadas são persistidas antes da criação da tarefa paga.
