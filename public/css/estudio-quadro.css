@@ -19,7 +19,7 @@
     #browseNodes {
         display: inline-flex;
         gap: 6px;
-        background: var(--pale);
-        color: var(--blue);
+        background: var(--icone-fundo);
+        color: var(--icone);
     }
 }

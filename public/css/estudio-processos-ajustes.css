@@ -478,7 +478,7 @@ button.complete.ib {
     font-weight: 600;
 }
 .caseOrigins svg {
-    color: var(--sub);
+    color: var(--icone);
 }
 @media (min-width: 821px) {
     :is(.screen-home, .screen-schedule, .screen-portfolio) .workspaceContent {

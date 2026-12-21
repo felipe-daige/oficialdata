@@ -89,7 +89,7 @@ p {
     position: absolute;
     top: 14px;
     left: 14px;
-    color: var(--sub);
+    color: var(--icone);
 }
 input[type="search"] {
     padding-left: 42px;
@@ -164,10 +164,22 @@ input[type="search"] {
     place-items: center;
     border-radius: 12px;
     flex: none;
-    color: var(--c);
-    background: color-mix(in srgb, currentColor 11%, var(--paper));
+    color: var(--c, var(--icone));
+    background: var(--icone-fundo);
     font-size: 14px;
     font-weight: 680;
+}
+[data-painel="Documentos"] .entry .ico,
+.reportFilters label > svg,
+.end[data-icon] {
+    color: var(--icone);
+}
+.documents .ico,
+.drawer-head .ico,
+body .odAvatar[data-avatar],
+body.dark .odAvatar[data-avatar] {
+    color: var(--icone-bloco);
+    background: var(--icone-bloco-fundo);
 }
 .ico svg {
     width: 22px;
@@ -561,10 +573,9 @@ dialog summary {
     }
     #chips [data-icon] {
         display: flex;
-        color: var(--blue);
+        color: var(--icone);
     }
-    #chips [data-origin=comprovante] span { color: var(--green); }
-    #chips [data-origin=upload] span { color: var(--violet); }
+    #chips button:is([aria-pressed="true"], :hover, :focus-visible) [data-icon] { color: var(--link, var(--blue)); }
     #list { margin: 10px 0 16px; }
     .context strong {
         color: var(--c);
@@ -604,7 +615,7 @@ dialog summary {
         color: var(--blue);
     }
     .empty > [data-icon] {
-        color: var(--blue);
+        color: var(--icone-bloco);
         margin-bottom: 12px;
     }
     .empty svg {
@@ -674,8 +685,8 @@ dialog summary {
         object-fit: contain;
         display: grid;
         place-items: center;
-        color: var(--blue);
-        background: var(--pale);
+        color: var(--icone);
+        background: var(--icone-fundo);
         font-size: 14px;
         font-weight: 650;
     }
@@ -703,7 +714,7 @@ dialog summary {
     .file-info dt { color: var(--sub); }
     .file-info dd { margin: 3px 0 0; font-weight: 600; }
     .file-card > summary [data-icon="arrow"] {
-        color: var(--blue);
+        color: var(--icone);
         flex: none;
     }
     .file-card[open] > summary [data-icon="arrow"] { transform: rotate(90deg); }
@@ -931,8 +942,14 @@ dialog summary {
     #summary b {
         margin-left: auto;
     }
-    #summary svg, h3 svg, label svg, #clearFilters {
-        color: var(--blue);
+    #summary svg, label svg {
+        color: var(--icone);
+    }
+    h3 svg {
+        color: var(--icone-bloco);
+    }
+    #clearFilters {
+        color: var(--link, var(--blue));
     }
     #bar {
         flex-direction: column;
@@ -1200,7 +1217,7 @@ body[data-painel]:has(dialog[open]) { overflow: hidden; }
 }
 .reportList article + article { border-top: 1px solid var(--edge); }
 .reportTarget, .reportActions { display: flex; align-items: center; gap: 10px; }
-.reportTarget .ico, .mon .ico[data-icon] { --c: var(--blue); }
+.reportTarget .ico, .mon .ico[data-icon] { --c: var(--icone); }
 .reportTarget h2 { font-size: 16px; line-height: 1.4; margin: 0; }
 .reportList small { display: block; font-size: 14px; color: var(--sub); margin-top: 4px; }
 .reportActions a:first-child { color: var(--blue); }

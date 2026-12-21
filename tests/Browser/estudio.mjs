@@ -1,4 +1,4 @@
-import { componentes } from "./estudio-componentes.mjs";
+import { componentes, conferirCor } from "./estudio-componentes.mjs";
 import { chromium } from "./Admin/playwright.mjs";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -89,8 +89,11 @@ const brand = {
     logo: "/images/orgaos/receita-federal.svg",
 };
 const longAddress =
-    "Rua das Flores, 17 · Apto. 104, Jardim das Palmeiras · Campinas/SP · 13000-000";
-rede.nos.find((n) => n.sub === "Rua das Flores, 17").sub = longAddress;
+    "Rua das Flores, 17, Apto. 104, Jardim das Palmeiras · Campinas/SP · 13000-000";
+Object.assign(rede.nos.find(n => n.sub === "Rua das Flores, 17"), {
+    sub: longAddress, logradouro: "Rua das Flores", numero: "17", complemento: "Apto. 104",
+    bairro: "Jardim das Palmeiras", cidade: "Campinas", uf: "SP", cep: "13000000",
+});
 const responses = {
     catalogo: [
         {
@@ -243,7 +246,16 @@ responses.perfil = {
     marcas: {
         cadastro_quod: { nome: "Quod", logo: "/images/orgaos/quod-estudio.png" },
     },
-    rede,
+    rede: {
+        ...rede,
+        // Compartilhar um telefone não estabelece parentesco.
+        nos: [...rede.nos.map(n => {
+            if (n.id === "info_1") return { ...n, sub: "(11) 3000-1111" };
+            if (n.id === "info_2") return { ...n, sub: "(11) 9****-0002" };
+            return n;
+        }), { id: "bia", tipo_pessoa: "PF", rotulo: "Bia Nunes" }],
+        arestas: [...rede.arestas, { de: "bia", para: "info_1", rotulo: "Telefone", fonte: "investigativa_cpf" }],
+    },
     pessoas: responses.caso.pessoas,
     estado: {},
     revisao: 0,
@@ -394,7 +406,32 @@ try {
             assert.ok(await el.locator(`svg[data-icone-ficha="${type}"]`).isVisible(), container);
         };
         const profileIcons = async (type) => {
-            await avatar(".vHero", type);
+            const avatar = p.locator(".vHero .vAvatar");
+            assert.equal(await avatar.getAttribute("aria-hidden"), "true");
+            assert.equal(await avatar.innerText(), type === "PF" ? "MT" : "");
+            assert.equal(await avatar.locator('svg[data-icone-ficha="PJ"]').count(), type === "PJ" ? 1 : 0);
+            assert.equal(await avatar.locator('svg[data-icone-ficha="PF"]').count(), 0);
+            const copy = p.locator(".vDocument button");
+            assert.equal(await copy.getAttribute("aria-label"), type === "PJ" ? "Copiar CNPJ" : "Copiar CPF");
+            assert.equal(await copy.innerText(), "");
+            assert.equal(await p.locator(".vTags svg").count(), 0);
+            await conferirCor(avatar, "var(--icone-bloco)");
+            await conferirCor(avatar, "var(--icone-bloco-fundo)", "backgroundColor");
+            await conferirCor(p.locator(".vDocument b"), "var(--tinta, var(--t))");
+            await conferirCor(p.locator(".vTabs .on svg"), "var(--icone-bloco)");
+            await conferirCor(p.locator(".vTabs button:not(.on) svg").first(), "var(--icone)");
+            await conferirCor(p.locator(".pfLabel .symbol svg").first(), "var(--icone-bloco)");
+            await conferirCor(p.locator(".pfIndex button:not([aria-current]) svg").first(), "var(--icone)");
+            await conferirCor(p.locator(".pfIndex button[aria-current] svg"), "var(--icone-bloco)");
+            await conferirCor(p.locator("#pfSummaryConsult"), "var(--acao, rgb(21 88 212))", "backgroundColor");
+            if (type === "PF") {
+                const hint = p.locator(".pfContact .pfHint").first();
+                await conferirCor(hint, "var(--pingo-texto, var(--gold))");
+                await conferirCor(hint, "var(--pingo-fundo, var(--sand))", "backgroundColor");
+                await conferirCor(p.locator(".pfIndex .pfComplete").first(), "var(--ok, var(--green))");
+                assert.equal(await hint.innerText(), "Mesmo Número de Helena Teles");
+                assert.ok(await hint.locator("svg").isVisible());
+            }
             const title = type === "PJ" ? "Cadastro da Empresa" : "Identidade e Dados Pessoais";
             for (const menu of [".pfIndex button", "#pfJump .jumpTo"]) {
                 const link = p.locator(menu).filter({ hasText: title });
@@ -409,11 +446,14 @@ try {
             const oneLine = (el) => el.scrollWidth <= el.clientWidth + 1 &&
                 el.getBoundingClientRect().height < parseFloat(getComputedStyle(el).fontSize) * 2;
             assert.ok(await p.locator("#recent .stack .sub").last().evaluate(oneLine));
+            await conferirCor(p.locator("#odstudio .chips svg").first(), "var(--icone)");
             await capture("inicio-" + theme);
             await act("goal:1");
             await p.waitForSelector("#pickList button");
             await avatar('#pickList .linhaFicha:nth-child(1)', "PF");
             await avatar('#pickList .linhaFicha:nth-child(2)', "PJ");
+            await conferirCor(p.locator("#pickList .linhaFicha > svg").first(), "var(--icone)");
+            await conferirCor(p.locator("#pickList .odAvatar").last(), "var(--icone-bloco)");
             await capture("lista-" + theme);
             const chooser = p.locator(".dpages select");
             await chooser.selectOption("3");
@@ -575,7 +615,7 @@ try {
             assert.equal(await p.locator("#studioActions #pfConsult").count(), 0);
             assert.ok(await p.isVisible("#pfSummaryConsult"));
             assert.equal(await p.locator("#caseTools").isVisible(), false);
-            assert.ok(await p.locator('.vHero summary[aria-label="Mais ações"]').isVisible());
+            assert.ok(await p.locator('.vHero summary[aria-label="Mais Ações"]').isVisible());
             assert.equal(await p.getAttribute("#routes .selected", "href"), "#pessoas");
             await p.goBack();
             await p.click('.caseActions [href="#resumo/42"]');
@@ -1105,22 +1145,37 @@ try {
 
         const first = p.locator(".pfContact").first();
         const actions = first.locator(".pfTools button");
+        const fields = (id) => p.locator(`.pfContact[data-contact-id="info_${id}"] .pfFields > div`)
+            .evaluateAll(items => items.map(field => [field.querySelector("dt").textContent, field.querySelector("dd").textContent]));
+        assert.deepEqual(await fields(27), [
+            ["Logradouro", "Rua das Flores, 17"], ["Complemento", "Apto. 104"], ["Bairro", "Jardim das Palmeiras"],
+            ["Cidade", "Campinas/SP"], ["CEP", "13000-000"],
+        ]);
+        assert.deepEqual(await fields(11), [["Endereço", "Rua das Flores, 1"]]);
+        assert.deepEqual(await fields(7), [["Número", "(11) 90000-0007"], ["Tipo", "Celular"]]);
+        assert.deepEqual(await fields(1), [["Número", "(11) 3000-1111"], ["Tipo", "Fixo"]]);
+        assert.deepEqual(await fields(2), [["Número", "(11) 9****-0002"]]);
+        assert.deepEqual(await fields(10), [["E-mail", "teste3@example.org"]]);
+        assert.equal(await first.locator(".seenDate").innerText(), "Visto em 19/12/2026");
+        assert.equal(await p.locator('[data-contact-id="info_1"] .seenDate').textContent(), "Sem Data");
+        assert.equal(await p.locator('[data-contact-id="info_1"] .pfHint').textContent(), "Mesmo Número de Bia Nunes");
+        assert.equal(await p.locator(".pfRow[data-kind=home] .pfMore").first().innerText(), "Ver Mais 16");
+        assert.equal(await p.locator(".pfProgress").textContent(), "Consultas concluídas sobre previstas, contando as indisponíveis.");
+        assert.doesNotMatch(await p.locator("#pfV4").innerText(), /—| · /);
+        await conferirCor(first.locator(".pfTools [data-register] svg"), "var(--icone)");
         assert.equal(
             await first
                 .locator(".seenDate")
                 .evaluate((el) => getComputedStyle(el).fontSize),
-            "14px",
+            width <= 820 ? "14px" : "12px",
         );
         const dims = await actions.evaluateAll((els) =>
             els.map((el) => el.getBoundingClientRect().toJSON()),
         );
         assert.equal(dims.length, 2);
-        assert.ok(
-            dims.every(
-                (d) =>
-                    d.y === dims[0].y && d.height >= (width <= 820 ? 44 : 40),
-            ),
-        );
+        assert.equal(dims[0].y, dims[1].y);
+        assert.ok(dims[0].height >= (width <= 820 ? 44 : 32));
+        assert.ok(dims[1].height >= (width <= 820 ? 44 : 36));
         await actions.first().click();
         assert.equal(await p.evaluate(() => window.lastCopy), longAddress);
         if (width <= 820) {
@@ -1184,7 +1239,7 @@ try {
         await p.fill("#pfFind", "");
         await p.click("[data-mode=new]");
         const atalho = p.locator("[data-check=quod] .od-cota");
-        assert.equal(await atalho.textContent(), "27/150 no mês");
+        assert.equal(await atalho.textContent(), "27 de 150 no mês");
         assert.ok(await atalho.evaluate(el => el.getBoundingClientRect().right <= innerWidth));
         await p.click("[data-check=quod]");
         assert.equal(await p.locator('#pfCheckBody a[href="/quod"] .od-cota').textContent(), "27/150 no mês");
@@ -1337,7 +1392,7 @@ try {
         for (const [key, href] of [["pgfn_devedores", "/pgfn-anterior"], ["cadin_nacional", "/cadin"]]) {
             const signal = p.locator(`.pfSignal[data-source="${key}"]`);
             assert.equal(await signal.getAttribute("href"), href);
-            assert.match(await signal.locator(".sourceStatus").innerText(), /^(PGFN|CADIN) · Irregular$/);
+            assert.match(await signal.locator(".sourceStatus").innerText(), /^(PGFN|CADIN) Irregular$/);
             assert.equal(await signal.locator("i").getAttribute("style"), "background-color:#dc2626");
         }
         assert.match(await p.locator('.pfSignal[data-source="cadin_nacional"]').getAttribute("title"), /20\/12\/2026/);
@@ -1365,24 +1420,25 @@ try {
         const personal = p.locator(".pfRow").filter({ has: p.getByText("Dados Pessoais", { exact: true }) });
         assert.doesNotMatch(await p.locator(".vDocument").innerText(), /anos/);
         const nameSources = p.locator(".pfIdentity #pfNameSources");
-        assert.equal(await nameSources.innerText(), "2 fontes");
-        assert.equal(await nameSources.getAttribute("data-tone"), "green");
+        assert.equal(await nameSources.innerText(), "2 Fontes");
+        assert.equal(await nameSources.getAttribute("data-tone"), "gray");
         assert.equal(await personal.getByText(/^Nome( da ficha)?$/).count(), 0);
         await nameSources.focus();
         await p.keyboard.press("Enter");
         await p.locator("#pfCheckDialog[open]").waitFor();
         assert.equal(await p.locator("#pfCheckTitle").innerText(), "Fontes do Nome");
-        assert.equal(await p.locator('#pfCheckBody a[href="/nome-privado"]').innerText(), "Fonte privada · 18/12/2026");
-        assert.equal(await p.locator('#pfCheckBody a[href="/nome-quod"]').innerText(), "Quod · 18/12/2026");
+        assert.equal(await p.locator('#pfCheckBody a[href="/nome-privado"]').innerText(), "Fonte Privada, 18/12/2026");
+        assert.equal(await p.locator('#pfCheckBody a[href="/nome-quod"]').innerText(), "Quod, 18/12/2026");
         await p.keyboard.press("Escape");
         assert.ok(await nameSources.evaluate((b) => document.activeElement === b));
         assert.equal(await personal.locator(".pfItem").count(), 4);
         assert.equal(await personal.getByText("Divergência").count(), 2);
         assert.equal(await personal.getByText("2 fontes").count(), 1);
         assert.equal(await personal.getByText("Estimativa Sollos").count(), 1);
-        assert.match(await personal.locator('a[href="/origem-quod"]').innerText(), /Quod · 12.12.2026/);
+        assert.match(await personal.locator('a[href="/origem-quod"]').innerText(), /Quod, 12.12.2026/);
         const where = p.locator('.pfSection[data-kind=pin]');
         assert.equal(await where.locator(".pfRow").count(), 3);
+        assert.equal(await where.locator('[data-contact-id="info_7"] .pfHint').innerText(), "Mesmo Número da Mãe, Helena Teles");
         assert.equal(await where.locator(".pfRow[data-kind=home] .pfContact").count(), 17);
         assert.equal(await where.locator(".pfRow[data-kind=telefone] .pfContact").count(), 7);
         for (const kind of ["home", "telefone", "email"]) {
@@ -1391,7 +1447,7 @@ try {
             assert.ok(await contact.evaluate((el) => {
                 const logo = el.querySelector(".stamp").getBoundingClientRect();
                 const value = el.querySelector(".pfValue").getBoundingClientRect();
-                return logo.width === 40 && logo.height === 32 && logo.right < value.left && Math.abs(logo.top - value.top) < 2;
+                return logo.width === 34 && logo.height === 24 && logo.top > value.bottom;
             }));
         }
         assert.equal(await personal.locator('a[href="/origem-quod"] > .stamp img').count(), 1);
@@ -1401,7 +1457,7 @@ try {
         assert.equal(await family.locator(".pfAgreement").innerText(), "2 fontes");
         const kin = await family.innerText();
         assert.equal(kin.match(/Mãe/g)?.length, 1);
-        assert.equal(kin.match(/Fonte privada/g)?.length, 1);
+        assert.equal(kin.match(/Fonte Privada/g)?.length, 1);
         assert.match(kin, /Indício/);
         assert.doesNotMatch(kin, /Consulta concluída|19,90/);
         await family.locator("[data-check=parentes]").click();
@@ -1416,7 +1472,7 @@ try {
         assert.equal(await p.locator("#pfCheckBody button:disabled").innerText(), "Em andamento");
         await p.keyboard.press("Escape");
         await p.click('[data-check=complemento]');
-        await p.locator("#pfCheckBody").getByText("Sollos · estimativa").waitFor();
+        await p.locator("#pfCheckBody").getByText("Sollos (Estimativa)").waitFor();
         assert.doesNotMatch(await p.locator("#pfCheckBody").innerText(), /Nascimento|Estado Civil|Mãe/i);
         await p.keyboard.press("Escape");
         assert.equal(await personal.locator("xpath=preceding-sibling::*[1]").getAttribute("data-preset"), "cadastro_pf");
@@ -1431,8 +1487,9 @@ try {
         assert.equal(await p.locator("[data-preset=cadastro_quod] a").count(), 0);
         await p.locator('[data-preset=protestos] a[href="/protestos"]').waitFor();
         await p.locator('[data-preset=tjsp_eproc_distribuicao_primeiro_grau] a[href="/distribuicao"]').waitFor();
-        assert.match(await p.locator(".vTags").innerText(), /Situação não consultada/);
-        assert.equal(await p.locator(".vTags button[data-check] svg:first-child").count(), 2);
+        assert.match(await p.locator(".vTags").innerText(), /Situação Não Consultada/);
+        assert.equal(await p.locator(".vTags button[data-check]").count(), 2);
+        assert.equal(await p.locator(".vTags svg").count(), 0);
         await p.click('[data-check="cadastro"]');
         await p.locator('#pfCheckDialog a[href="/detalhe"]').waitFor();
         await p.locator("#pfCheckDialog button:disabled").waitFor();
@@ -1474,7 +1531,7 @@ try {
         // A ação continua acessível ao chegar ao final da ficha.
         await p.locator("#allSources").scrollIntoViewIfNeeded();
         const action = p.locator("#pfNav #pfSummaryConsult");
-        assert.equal(await action.innerText(), "Nova consulta");
+        assert.equal(await action.innerText(), "Nova Consulta");
         assert.ok(await action.evaluate((button) => {
             const rect = button.getBoundingClientRect();
             const search = document.querySelector("#pfFind").getBoundingClientRect();
@@ -1519,7 +1576,7 @@ try {
         await federal.getByText("Catálogo não carregado").waitFor();
         assert.deepEqual(await progress(), expected);
         await p.route("**/estudio/catalogo/1", (r) => r.fulfill({ json: catalog }), { times: 1 });
-        await p.locator("#pfOptions").getByRole("button", { name: "Tentar novamente" }).click();
+        await p.locator("#pfOptions").getByRole("button", { name: "Tentar Novamente" }).click();
         await federal.locator('a[href="/federal"]').waitFor();
         assert.deepEqual(await progress(), expected);
         const alert = (chave, estado = "irregular") => ({
@@ -1535,7 +1592,7 @@ try {
         };
         const privateName = { chave: "investigativa_cpf", origem: "Fonte privada", detalhes_url: "/nome-unico" };
         await withHistory([], [{ label: "Nome", valor: root.rotulo, fontes: [privateName, privateName] }]);
-        assert.equal(await nameSources.innerText(), "1 fonte");
+        assert.equal(await nameSources.innerText(), "1 Fonte");
         assert.equal(await nameSources.getAttribute("data-tone"), "gray");
         await nameSources.click();
         assert.equal(await p.locator('#pfCheckBody a[href="/nome-unico"]').count(), 1);

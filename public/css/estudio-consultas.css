@@ -72,7 +72,7 @@
   /* As marcas transparentes dos órgãos têm traços escuros nos dois temas. */
   background: color-mix(in srgb, var(--folha, var(--paper)) 10%, #fff);
 }
-.gaveta .escolhaFamilia .marca svg { width: 24px; height: 24px; color: var(--link, var(--blue)); }
+.gaveta .escolhaFamilia .marca svg { width: 24px; height: 24px; color: var(--icone); }
 .gaveta .escolhaFamilia .op:disabled .ck { border-style: dashed; }
 .gaveta .escolhaFamilia .op:disabled .pr { max-width: 112px; white-space: normal; }
 .gaveta .escolhaFamilia [data-campos]:not(:has(label:not([hidden]))) { display: none; }

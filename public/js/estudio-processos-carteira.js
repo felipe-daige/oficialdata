@@ -217,7 +217,7 @@ function searchView() {
  ${select("court", [["", "Todos os tribunais"], ...sectionData.courts.map((t) => [t, t])], view.court || "", "view.court=this.value;view.pageSearch=1;refresh()", "Tribunal")}${furtherSearch()}</div></div>
  <div class="surface">${rows.map(caseResult).join("") || empty("Nenhum processo encontrado na carteira para esta seleção.", "view.submitted=false;view.court='';view.q='';view.draft=null;refresh()", "Nova busca", "busca")}</div>${pager("pageSearch", sectionData.pages)}</section>`
          : `<div class="searchHelp"><div>${ico("folder")}<div><h3>Já faz parte da carteira?</h3><p>Pesquise nos processos que o escritório salvou.</p>${btn("Filtrar minha carteira " + i("next"), "visit('portfolio')", "textBtn")}</div></div>
- <div>${ico("bell", "purple")}<div><h3>Quer receber novas ocorrências?</h3><p>Cadastre uma OAB ou acompanhe uma parte.</p>${btn("Configurar alertas " + i("next"), "visit('sources')", "textBtn")}</div></div></div>`
+ <div>${ico("bell")}<div><h3>Quer receber novas ocorrências?</h3><p>Cadastre uma OAB ou acompanhe uma parte.</p>${btn("Configurar alertas " + i("next"), "visit('sources')", "textBtn")}</div></div></div>`
  }</div>`;
 }
 

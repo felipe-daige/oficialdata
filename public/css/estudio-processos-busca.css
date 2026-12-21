@@ -75,7 +75,7 @@
 .lookupCase > svg {
     height: 23px;
     width: 23px;
-    color: var(--sub);
+    color: var(--icone);
 }
 .lookupCase input {
     background: transparent;

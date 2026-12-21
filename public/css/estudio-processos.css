@@ -379,6 +379,7 @@ button.smallBtn {
     text-align: center;
 }
 .empt > svg {
+    color: var(--icone-bloco);
     width: 26px;
     height: 26px;
     stroke-width: 1.45;
@@ -399,8 +400,7 @@ button.smallBtn {
     padding: 3px 8px;
     justify-self: start;
 }
-.chip,
-.square {
+.chip {
     background: color-mix(in srgb, currentColor 9%, var(--paper));
 }
 .chip svg {
@@ -408,8 +408,8 @@ button.smallBtn {
     width: 14px;
 }
 .num {
-    background: var(--pale);
-    color: var(--blue);
+    background: var(--icone-fundo);
+    color: var(--icone);
     font-size: 12px;
     padding: 1px 7px;
     vertical-align: middle;
@@ -435,13 +435,14 @@ button.smallBtn {
     color: var(--sub);
 }
 .square {
+    background: var(--icone-fundo);
     display: inline-grid;
     place-items: center;
     flex: none;
     width: 39px;
     height: 39px;
     border-radius: 11px;
-    color: var(--blue);
+    color: var(--icone);
 }
 .person {
     width: 34px;
@@ -461,8 +462,8 @@ button.smallBtn {
     height: 32px;
     padding: 3px;
     border-radius: 7px;
-    background: var(--pale);
-    color: var(--blue);
+    background: var(--icone-fundo);
+    color: var(--icone);
     pointer-events: none;
 }
 .institution:has(img) {
@@ -513,9 +514,14 @@ button.smallBtn {
     margin-top: 6px;
 }
 .originLabel > svg {
-    color: var(--sub);
+    color: var(--icone);
     width: 16px;
     height: 16px;
+}
+.searchHelp .square,
+.barTitle .square {
+    background: var(--icone-bloco-fundo);
+    color: var(--icone-bloco);
 }
 .purple {
     color: var(--purple);
@@ -567,6 +573,7 @@ button.smallBtn {
     box-shadow: 0 0 0 3px var(--pale);
 }
 .qbox svg {
+    color: var(--icone);
     width: 17px;
     height: 17px;
 }
@@ -706,7 +713,7 @@ button.smallBtn {
     white-space: nowrap;
 }
 #appbar .prefs svg {
-    color: var(--blue);
+    color: var(--icone);
 }
 #appbar .prefs .tiny {
     display: none;
@@ -917,7 +924,7 @@ button.smallBtn {
 }
 .newsRow > svg {
     width: 16px;
-    color: var(--line);
+    color: var(--icone);
 }
 .briefing .num {
     margin-left: 4px;

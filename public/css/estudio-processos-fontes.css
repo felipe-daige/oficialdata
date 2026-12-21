@@ -70,7 +70,8 @@
     font-weight: 640;
 }
 .sourceTabs .num {
-    background: var(--paper);
+    color: var(--link, var(--blue));
+    background: var(--folha, var(--paper));
 }
 .sourceTabs [aria-pressed="false"] .num {
     background: var(--quiet);

@@ -64,7 +64,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
 .gaveta .gt { display: flex; align-items: center; gap: 14px; padding: 18px 16px 16px 20px; flex: none; }
 .gaveta .titulos { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .gaveta .gt h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.03em; line-height: 1.2; outline: none; }
-.gaveta .gt .round { border-radius: 50%; flex: none; width: 40px; min-height: 40px; font: inherit; font-size: 24px; color: var(--tinta-suave, var(--sub)); padding: 0; }
+.gaveta .gt .round { border-radius: 50%; flex: none; width: 40px; min-height: 40px; font: inherit; font-size: 24px; color: var(--icone); padding: 0; }
 .gaveta .kick { color: var(--tinta-fraca, var(--sub)); font-size: 14px; font-weight: 500; }
 .gaveta .selo {
   display: grid;
@@ -292,13 +292,13 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
 .gaveta .pessoaDados b { font-size: 16px; font-weight: 600; }
 .gaveta .pessoaDados .apoio { color: var(--tinta-fraca, var(--sub)); }
 .gaveta .pessoaEscolhida { padding-block: 8px; border-radius: 12px; background: var(--fundo, var(--bg)); }
-.gaveta .linhaFicha > svg { flex: none; color: var(--tinta-suave, var(--sub)); }
+.gaveta .linhaFicha > svg { flex: none; color: var(--icone); }
 .gaveta .dpages { display: flex; justify-content: center; }
 .gaveta :is(.dpages, .paraQuem #pickList):empty { display: none; }
 .gaveta .novaFicha { border: 1.5px solid var(--pauta, var(--edge)); border-radius: 12px; }
 .gaveta .novaFicha:has(button) { padding: 12px; display: grid; gap: 10px; }
 .gaveta .novaFicha:has(button) .linhaFicha { padding: 0; }
-.gaveta .novaFicha .linhaFicha > svg { color: var(--link, var(--blue)); }
+.gaveta button.linhaFicha:is(:hover, :focus-visible) > svg { color: var(--link, var(--blue)); }
 .gaveta .jaTem { border: 1.5px dashed var(--pauta-forte, var(--line)); border-radius: 12px; }
 .gaveta .jaTem > svg { flex: none; color: var(--ok, light-dark(#00715e, #5be3c5)); }
 .gaveta .acaoFicha { padding: 8px 4px; color: var(--link, var(--blue)); font-size: 14px; font-weight: 600; }

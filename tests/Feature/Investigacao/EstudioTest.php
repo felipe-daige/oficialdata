@@ -220,6 +220,38 @@ it('recusa documento incompleto, inválido ou ambíguo e nome grande demais', fu
     Http::assertNothingSent();
 });
 
+it('entrega as partes do endereço na ficha e preserva o texto que não pôde separar', function () {
+    $cpf = '52998224725';
+    $id = $this->postJson(ESTUDIO.'/pessoas', ['documento' => $cpf])->assertCreated()->json('id');
+    $participante = Participante::create([
+        'user_id' => $this->admin->id, 'cliente_id' => donoTeste($this->admin->id),
+        'documento' => $cpf, 'tipo_documento' => 'PF', 'razao_social' => 'Marina',
+    ]);
+    $lote = ConsultaLote::create(['user_id' => $this->admin->id, 'status' => 'concluido', 'total_participantes' => 1]);
+    ConsultaResultado::create([
+        'consulta_lote_id' => $lote->id, 'participante_id' => $participante->id,
+        'status' => ConsultaResultado::STATUS_SUCESSO, 'consultado_em' => now(),
+        'resultado_dados' => ['investigativa_cpf' => ['status' => 'Positiva', 'enderecos' => [
+            'RUA DAS FLORES, 17 - Apto. 104 - JARDIM DAS PALMEIRAS, CAMPINAS-SP 13000000',
+            'Estrada do Lago, km 15',
+        ]]],
+    ]);
+    $url = ESTUDIO.'/perfil/'.$id;
+    $locais = collect($this->postJson($url)->assertOk()->json('rede.nos'))->where('tipo_informacao', 'localizacao');
+    expect($locais)->toHaveCount(2)
+        ->and($locais->firstWhere('uf', 'SP'))->toMatchArray([
+            'logradouro' => 'Rua das Flores', 'numero' => '17', 'complemento' => 'Apto. 104',
+            'bairro' => 'Jardim das Palmeiras', 'cidade' => 'Campinas', 'cep' => '13000000',
+        ])
+        ->and($locais->firstWhere('sub', 'Estrada do Lago, km 15'))->toMatchArray([
+            'logradouro' => null, 'cidade' => null, 'uf' => null, 'cep' => null,
+        ]);
+    $this->postJson($url, ['somente_locais' => true])->assertOk()
+        ->assertJsonCount(2, 'rede.nos')->assertJsonMissingPath('rede.nos.0.logradouro')
+        ->assertJsonMissingPath('rede.nos.0.cep');
+    Http::assertNothingSent();
+});
+
 it('reúne campos idênticos da Receita e da ficha investigativa sem apagar divergências', function () {
     $cpf = '52998224725';
     $this->postJson(ESTUDIO.'/novo', ['documento' => $cpf, 'finalidade' => 'Conferência de dados cadastrais'])->assertOk();

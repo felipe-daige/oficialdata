@@ -1,13 +1,17 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-21
 owner: OficialData
 tags: [plataforma, design-system]
 ---
 
 ## Identificação de fichas no Estúdio
 
-- [x] 20/12/2026 — Perfis e miniaturas de pessoa física usam uma silhueta azul em círculo. Empresas usam um prédio verde em quadrado arredondado. O desenho e a forma diferenciam os tipos também nos temas claro e escuro.
+- [x] 21/12/2026 | As miniaturas de pessoa física usam a silhueta em círculo e as de empresa usam o prédio em quadrado arredondado. As duas usam o mesmo azul suave.
+
+No topo da ficha, um quadrado arredondado usa as iniciais do nome da pessoa ou o prédio da empresa. Se faltam letras para identificar a pessoa, a silhueta continua disponível. O CPF ou CNPJ permanece em texto, com um botão de cópia identificado para leitores de tela.
+
+`estudio-base.css` fornece `--icone-bloco` e `--icone-bloco-fundo` para avatares, categorias e seções. `--icone` e `--icone-fundo` destacam menos os detalhes das linhas, fontes, chips e botões secundários. Ações, foco e seleção conservam o azul forte. Verde, âmbar e vermelho indicam estados. Ilustrações e selos das gavetas conservam suas cores.
 
 Use `identidadeEstudio.tipo(tipo, documento)` e `identidadeEstudio.avatar(tipo)` de `public/js/estudio-identidade.js`. O documento da ficha tem prioridade sobre o tipo de um nó provisório. A identificação aceita CPF e CNPJ, inclusive alfanumérico, sem gravar o documento no ícone. Nomes e sufixos isolados não determinam o tipo. Um grupo conserva o símbolo coletivo e uma busca sem identificação conserva o marcador de busca.
 
