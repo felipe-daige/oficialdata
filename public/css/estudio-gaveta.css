@@ -28,6 +28,13 @@ dialog.gaveta[data-modo] {
   box-shadow: 0 30px 80px -20px rgb(0 0 0 / 45%), 0 2px 8px rgb(0 0 0 / 10%);
   translate: 0 var(--arrasto, 0px);
 }
+dialog.gaveta[data-tamanho="menor"] {
+  bottom: auto;
+  width: min(420px, calc(100% - 24px));
+  height: auto;
+  max-height: calc(100dvh - 24px);
+}
+.gaveta[data-tamanho="menor"] .corpo { flex: 0 1 auto; }
 dialog.gaveta[open] {
   display: flex;
   flex-direction: column;
@@ -200,6 +207,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
     border-radius: 22px 22px 0 0;
     box-shadow: 0 -14px 40px -12px rgb(8 18 32 / 35%);
   }
+  dialog.gaveta[data-tamanho="menor"] { height: auto; max-height: 92dvh; }
   dialog.gaveta[open] { animation-name: gaveta-sobe; }
   dialog.gaveta.sai { animation-name: gaveta-desce; }
   .comGaveta { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr) 50%; }
@@ -243,3 +251,56 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
   }
   .gaveta .op:active:enabled { transform: none; }
 }
+
+/* Seletor do Início e identificação do alvo. */
+.gaveta .buscarFicha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1.5px solid var(--pauta, var(--edge));
+  border-radius: 10px;
+  color: var(--tinta-suave, var(--sub));
+}
+.gaveta .buscarFicha:focus-within {
+  border-color: var(--link, var(--blue));
+  box-shadow: 0 0 0 3px var(--acao-suave, var(--pale));
+}
+.gaveta .buscarFicha input {
+  outline: none;
+  background: transparent;
+  border: 0;
+  padding: 9px 0;
+  color: var(--tinta, var(--ink));
+}
+.gaveta .paraQuem > h3 + .apoio { margin-top: -6px; }
+.gaveta #pickList:has(.linhaFicha) { border-radius: 14px; background: var(--fundo, var(--bg)); }
+.gaveta :is(.linhaFicha, .pessoaEscolhida, .jaTem) {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 12px;
+}
+.gaveta button.linhaFicha { text-align: left; border-radius: 0; border: 0; }
+.gaveta button.linhaFicha:first-child { border-radius: 14px 14px 0 0; }
+.gaveta button.linhaFicha:last-child { border-bottom-left-radius: 14px; border-bottom-right-radius: 14px; }
+.gaveta .linhaFicha + .linhaFicha { border-top: 1px solid var(--pauta, var(--edge)); }
+.gaveta .pessoaDados { display: flex; flex: 1; flex-direction: column; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
+.gaveta .pessoaDados b { font-size: 16px; font-weight: 600; }
+.gaveta .pessoaDados .apoio { color: var(--tinta-fraca, var(--sub)); }
+.gaveta .pessoaEscolhida { padding-block: 8px; border-radius: 12px; background: var(--fundo, var(--bg)); }
+.gaveta .linhaFicha > svg { flex: none; color: var(--tinta-suave, var(--sub)); }
+.gaveta .dpages { display: flex; justify-content: center; }
+.gaveta :is(.dpages, .paraQuem #pickList):empty { display: none; }
+.gaveta .novaFicha { border: 1.5px solid var(--pauta, var(--edge)); border-radius: 12px; }
+.gaveta .novaFicha:has(button) { padding: 12px; display: grid; gap: 10px; }
+.gaveta .novaFicha:has(button) .linhaFicha { padding: 0; }
+.gaveta .novaFicha .linhaFicha > svg { color: var(--link, var(--blue)); }
+.gaveta .jaTem { border: 1.5px dashed var(--pauta-forte, var(--line)); border-radius: 12px; }
+.gaveta .jaTem > svg { flex: none; color: var(--ok, light-dark(#00715e, #5be3c5)); }
+.gaveta .acaoFicha { padding: 8px 4px; color: var(--link, var(--blue)); font-size: 14px; font-weight: 600; }
+.gaveta :is(.jaTem, .pessoaEscolhida) .acaoFicha { flex: none; }
+.gaveta .acaoFicha:hover, .gaveta button.linhaFicha:hover { background: var(--acao-suave, var(--pale)); color: var(--link, var(--blue)); }

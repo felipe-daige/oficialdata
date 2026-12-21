@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
 import { componentes } from "./estudio-componentes.mjs";
+import { amostras } from "./estudio-amostras.mjs";
 
 // Só o design system pode definir a paleta. As telas consomem os tokens com reserva.
-for (const arquivo of ["estudio-gaveta", "estudio-consultas", "estudio-catalogo"]) {
+for (const arquivo of ["estudio-gaveta", "estudio-consultas", "estudio-catalogo", "estudio-resultados"]) {
     const css = readFileSync("public/css/" + arquivo + ".css", "utf8");
     assert.doesNotMatch(css, /--(?:acao|acao-hover|acao-suave|on-acao|link|folha|fundo|tinta(?:-suave|-fraca)?|pauta(?:-forte)?|pingo-\w+|ilustra-\w+|ok(?:-fundo|-borda)?)\s*:/);
     assert.doesNotMatch(css, /(?:^|[;{])\s*color:\s*var\(--acao[,)]/m);
@@ -24,7 +25,8 @@ const fontes = [
     { chave: "tribunal", nome: "Processos do 2º Grau", pf: ["birthdate", "genero"], cota },
 ].map(x => ({ grupo: "Pesquisa", marca: { nome: "Origem" }, valor: 3.9, preco: "R$ 3,90", tipos: ["PF"],
     disponivel: true, estado: "disponivel", ...x }));
-// RedeOficialPresenter não envia quantidade. O total do lote conta fichas.
+const { lotes } = amostras();
+// A rede só informa a quantidade quando a própria fonte a conhece.
 function fonte({ chave, nome }, estado, veredito = null) {
     const [desfecho, label] = {
         recebida: ["sucesso", "Resposta recebida"],
@@ -32,14 +34,17 @@ function fonte({ chave, nome }, estado, veredito = null) {
         processando: [null, "Em consulta"],
         espera: [null, "Aguardando execução"],
     }[estado];
-    return { chave, nome, estado, desfecho, veredito, label };
+    return { chave, nome, estado, desfecho, veredito, label, quantidade: null };
 }
 const ficha = (...fontes) => ({ nome: pessoa.nome, documento: "529.982.247-25", fontes });
 const statusLote = (id, status, alvos, mensagem = null) => ({
     success: true, consulta_lote_id: id, status, mensagem, total_resultados: alvos.length,
     rede: { status, total_alvos: alvos.length, alvos },
 });
-const umaFonte = (id, veredito) => statusLote(id, "finalizado", [ficha(fonte(fontes[0], "recebida", veredito))]);
+const umaFonte = (id, veredito) => ({
+    ...(veredito === "NAO_ENCONTRADO" ? lotes.semProtestos : lotes.semTotal).final,
+    consulta_lote_id: id,
+});
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 const erros = [];
@@ -432,7 +437,7 @@ try {
     assert.equal(tentativas(53), 4);
     await fechar();
 
-    // Formato previsto para o PR 2. Só quantidades explícitas permitem somar as fontes e as fichas.
+    // Só quantidades explícitas permitem somar as fontes e as fichas.
     const comQuantidade = (item, quantidade) => ({ ...fonte(item, "recebida", "SUCESSO"), quantidade });
     const resultado = async (id, alvos, situacao = "finalizado") => {
         await p.evaluate(id => sessionStorage.setItem("estudio:lote:test:" + id, JSON.stringify({

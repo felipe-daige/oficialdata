@@ -32,6 +32,16 @@ class ResultadoBuscaNacional
 
     public function __construct(private readonly ProjecaoBuscaNacional $projecao) {}
 
+    /** A página e o Estúdio contam o mesmo CNJ uma vez e incluem o que a origem só contou. */
+    public function consolidar(array $pesquisas, array $dados): array
+    {
+        [$processos, $naoListados] = $this->processos($pesquisas, $dados);
+        $tribunais = $this->tribunais($processos, $naoListados, $pesquisas);
+        $total = array_sum(array_column($tribunais, 'n'));
+
+        return compact('processos', 'naoListados', 'tribunais', 'total');
+    }
+
     /** @return array<string, mixed> */
     public function montar(ConsultaLote $lote): array
     {
@@ -46,9 +56,8 @@ class ResultadoBuscaNacional
         $pesquisas = array_values(array_filter($this->projecao->projetar($lote, $dados, $consultadoEm)['tribunais'] ?? [],
             fn (array $t): bool => $t['estado'] !== 'nao_executado'));
 
-        [$processos, $naoListados] = $this->processos($pesquisas, $dados);
-        $tribunais = $this->tribunais($processos, $naoListados, $pesquisas);
-        $total = array_sum(array_column($tribunais, 'n'));
+        ['processos' => $processos, 'naoListados' => $naoListados, 'tribunais' => $tribunais, 'total' => $total]
+            = $this->consolidar($pesquisas, $dados);
         $documento = (string) ($lote->resultado_resumo['busca_nacional']['documento'] ?? '');
 
         $esferas = [];

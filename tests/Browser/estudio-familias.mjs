@@ -1,0 +1,422 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { chromium } from "./Admin/playwright.mjs";
+import { componentes } from "./estudio-componentes.mjs";
+import { amostras } from "./estudio-amostras.mjs";
+
+const dados = amostras();
+const base = "/app/investigacao/estudio";
+const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
+    .replace(/{{.*?}}/g, "test").replace('data-saldo="test"', 'data-saldo="150"');
+const nacional = "busca_processual_nacional", quod = "cadastro_quod", tribunal = "tjsp_esaj_primeiro_grau";
+const marina = dados.busca.pessoas[0];
+const pj = dados.lista.pessoas.find(p => p.documento.length === 14);
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+const erros = [];
+
+async function cenario(width) {
+    const height = width === 390 ? 844 : 900;
+    const p = await browser.newPage({ viewport: { width, height }, hasTouch: width < 760, reducedMotion: "reduce" });
+    p.setDefaultTimeout(12000);
+    p.on("pageerror", e => erros.push(e.message));
+    await p.addInitScript(() => Object.defineProperty(navigator, "clipboard", {
+        value: { writeText: async s => { window.copiado = s; } },
+    }));
+    const calls = [], pedidos = [], cotacoes = [], detalhes = [];
+    const sim = { uf: true, lote: "localizar", nacional: true };
+    await p.route("**/*", async route => {
+        const req = route.request();
+        const { pathname: path, searchParams: params } = new URL(req.url());
+        const json = (obj, status = 200) => route.fulfill({ json: obj, status });
+        if (/^\/(js|css|images|binary_files)\//.test(path)) return route.fulfill({ path: "public" + path });
+        if (path === base) return route.fulfill({ contentType: "text/html", body: html });
+        if (path === "/favicon.ico") return route.abort();
+        const body = req.postDataJSON();
+        calls.push({ path, body });
+        if (path === base + "/lista") {
+            if (params.get("modo") === "recentes") return json(dados.recentes);
+            const q = params.get("q")?.replace(/\D/g, "");
+            if (q && [11, 14].includes(q.length) && !dados.lista.pessoas.some(p => p.documento === q))
+                return json(dados.vazia);
+            return json(params.get("q") === "Marina" ? dados.busca : dados.lista);
+        }
+        if (path === base + "/sincronizar") return json({ mais: false, apos: 0, alterado: false });
+        const id = Number(path.split("/").at(-1));
+        if (path.startsWith(base + "/ficha/")) return json(sim.historico ? dados.jaTem : dados.ficha[id]);
+        if (path.startsWith(base + "/perfil/")) return json(sim.uf ? dados.comEndereco : dados.perfil[id]);
+        if (path.startsWith(base + "/catalogo/") || path === base + "/consultas") {
+            const tipo = params.get("tipo_pessoa") || (id === pj.id ? "PJ" : "PF");
+            const catalogo = id === marina.id ? dados.catalogoFicha : dados.catalogo[tipo];
+            return json(sim.nacional ? catalogo : catalogo.filter(f => f.chave !== nacional));
+        }
+        if (path.endsWith("/alvo/resolver-lote")) return json(body.documentos === marina.documento ? dados.alvos : dados.semAlvos);
+        if (path === base + "/pessoas") return json(dados.novo, 201);
+        if (path.endsWith("/alvo/resolver")) return json(dados.resolver);
+        if (path.endsWith("/fontes/calcular-custo")) {
+            cotacoes.push(body);
+            const preco = dados.precos[body.fontes[0]];
+            if (!preco) erros.push("Cotação sem amostra " + body.fontes);
+            return json(preco, preco ? 200 : 422);
+        }
+        const lote = dados.lotes[sim.lote];
+        if (path.endsWith("/fontes/executar")) {
+            pedidos.push(body);
+            if (sim.falhar) {
+                sim.falhar = false;
+                return route.abort();
+            }
+            // Nunca chamar o executor. A identificação vem do próprio status do lote semeado.
+            const id = lote.final.consulta_lote_id;
+            return json({ success: true, consulta_lote_id: id, redirect_url: lote.pagina,
+                ...(body.fontes.includes(nacional) && { busca_nacional_lote_ids: [id], aviso: null }) });
+        }
+        if (path === lote.pagina + "/status") return json(sim.pendente ? lote.emCurso : lote.final);
+        if (path.startsWith(base + "/consultas/lote/")) {
+            detalhes.push({ id, em: Date.now() });
+            if (sim.erroDetalhe) return route.abort();
+            return json(sim.pendente ? lote.andamento : lote.resultado);
+        }
+        erros.push("Rota inesperada " + path);
+        return route.abort();
+    });
+    const inicio = async () => {
+        if (p.url().endsWith("#inicio")) await p.reload();
+        else await p.goto("http://localhost" + base + "#inicio");
+        await p.waitForSelector(".goals");
+    };
+    const gaveta = p.locator("dialog.gaveta[open]");
+    const opcao = chave => gaveta.locator(`[data-fonte="${chave}"]`);
+    const selecionadas = () => gaveta.locator('.op[aria-pressed="true"]').evaluateAll(ls => ls.map(b => b.dataset.fonte));
+    const selecionar = async (botao, pessoa = marina) => {
+        await p.click(`[data-act="${botao}"]`);
+        await gaveta.locator(`[data-pick-id="${pessoa.id}"]`).click();
+        await gaveta.locator("#direct").waitFor();
+    };
+    const sair = async () => {
+        await gaveta.locator('[data-a="close"]').click();
+        await gaveta.waitFor({ state: "detached" });
+    };
+    const motivo = () => gaveta.locator(".mt button").first().click();
+    const conferir = async () => {
+        assert.equal(await p.locator("dialog[open]").count(), 1);
+        assert.equal(await gaveta.evaluate(d => d.scrollWidth <= d.clientWidth + 1 &&
+            d.querySelector(".corpo").scrollWidth <= d.clientWidth + 1 && d.getBoundingClientRect().bottom <= innerHeight + 1), true,
+            await gaveta.innerText());
+        assert.doesNotMatch(await gaveta.innerText(), / — | · |Skynet|undefined|null|NaN/iu);
+    };
+    await inicio();
+    await p.fill("#target", "Marina");
+    await p.click("#quick button");
+    await gaveta.locator("#pickList button").waitFor();
+    assert.equal(await gaveta.getAttribute("data-tamanho"), "menor");
+    assert.equal(await gaveta.locator(".etapas").isVisible(), false);
+    const r = await gaveta.boundingBox();
+    assert.equal(r.width, width === 390 ? 390 : 420);
+    assert.ok(r.height < height * 0.92);
+    if (width === 390) assert.equal(r.y + r.height, height);
+    else assert.deepEqual([r.x, r.y], [width - 432, 12]);
+    await conferir();
+    await p.evaluate(() => EstudioGaveta.abrir({ titulo: "Outro Pedido", etapa: 0, corpo: "Outra consulta" }));
+    assert.equal(await gaveta.getAttribute("data-tamanho"), "largo");
+    assert.equal(await gaveta.locator("#findPerson").count(), 0);
+    await conferir();
+    await sair();
+    await p.click('[data-goal="localizar"]');
+    await gaveta.locator("#pickList button").waitFor();
+    assert.equal(await gaveta.locator("#findPerson").inputValue(), "Marina");
+    assert.equal(await gaveta.locator('[aria-current="step"]').innerText(), "Escolher");
+    await sair();
+    await p.fill("#target", "");
+    const casos = [
+        ["goal:0", "Onde Encontrar", [quod]], ["goal:1", "Bens", ["pesquisa_previa_bens", "participacao_societaria"]],
+        ["goal:2", "Dívidas e Protestos", ["protestos", "pgfn_devedores", "pge_sp_divida_ativa"]],
+        ["goal:3", "Vínculos", ["participacao_societaria", "investigativa_cpf"]],
+        ["goal:4", "Processos", [nacional]], ["goal:5", "Certidões", ["cnd_federal", "cndt"]],
+        ["highlight:0", "Onde Encontrar", [quod]], ["highlight:1", "Vínculos", ["participacao_societaria"]],
+        ["highlight:2", "Crédito e Renda", ["credito_score_pf"]], ["highlight:3", "Dívidas e Protestos", ["protestos"]],
+    ];
+    for (const [botao, titulo, chaves] of casos) {
+        await selecionar(botao);
+        assert.equal(await gaveta.locator("h2").innerText(), titulo);
+        assert.deepEqual(await selecionadas(), chaves, botao);
+        assert.equal(await gaveta.locator("#sendOrder").isDisabled(), true);
+        assert.match(await gaveta.locator(".pessoaEscolhida").innerText(), /Marina Teles Andrade/);
+        await conferir();
+        if (botao === "goal:0") {
+            assert.match(await gaveta.innerText(), /Base Privada/);
+            assert.match(await opcao("investigativa_cpf").innerText(), /E-mails e Parentes/);
+            await opcao("pesquisa_previa_bens").click();
+            await gaveta.locator("#alvo-0-uf:visible").waitFor();
+            await gaveta.locator("#trocarPessoa").click();
+            await gaveta.locator("#findPerson").waitFor();
+            await conferir();
+        }
+        if (botao === "goal:1") {
+            assert.ok(await opcao("historico_veicular").isDisabled());
+            assert.match(await opcao("historico_veicular").innerText(), /Em manutenção/);
+        }
+        if (botao === "goal:5") {
+            assert.equal(await gaveta.locator(".op:visible").count(), 6);
+            await gaveta.locator("#maisFontes").click();
+            assert.ok(await gaveta.locator(".op:visible").count() > 6);
+            assert.ok(await opcao("certidao_trf3").isVisible());
+            assert.equal(await opcao("certidao_tjms").count(), 0);
+        }
+        if (botao === "goal:4") {
+            assert.match(await gaveta.innerText(), /Tribunais de SP/);
+            await opcao(tribunal).click();
+            await opcao("tjsp_esaj_segundo_grau").click();
+            assert.deepEqual(await selecionadas(), [tribunal, "tjsp_esaj_segundo_grau"]);
+            await opcao(nacional).click();
+            assert.deepEqual(await selecionadas(), [nacional]);
+            await gaveta.locator("#trocarEstado").selectOption("PR");
+            await gaveta.getByText("Tribunais de PR").waitFor();
+            assert.equal(await opcao(tribunal).count(), 0);
+        }
+        await sair();
+    }
+    await selecionar("highlight:2", pj);
+    assert.deepEqual(await selecionadas(), ["credito_score_pj"]);
+    await sair();
+    sim.historico = true;
+    await inicio();
+    await selecionar("goal:0");
+    assert.deepEqual(await selecionadas(), []);
+    assert.match(await opcao(quod).innerText(), /Consultado em 21\/12\. Marque para atualizar\./);
+    assert.match(await gaveta.locator(".jaTem a").getAttribute("href"), /^\/app\/consulta\/lote\/\d+\?fonte=cadastro_quod/);
+    await sair();
+    sim.historico = false;
+    sim.nacional = false;
+    await selecionar("goal:4");
+    assert.equal(await opcao(nacional).count(), 0);
+    assert.deepEqual(await selecionadas(), []);
+    await sair();
+    sim.nacional = true;
+    assert.equal(cotacoes.length, 0);
+    assert.equal(pedidos.length, 0);
+    const gravacoes = () => calls.filter(c => c.path === base + "/pessoas" || c.path.endsWith("/alvo/resolver"));
+    await p.click('[data-goal="processos"]');
+    await gaveta.locator("#findPerson").fill(dados.resolver.documento);
+    await gaveta.getByText("Usar Este CPF").click();
+    await gaveta.locator("#nomeCadastro").fill("Ana Lima");
+    await gaveta.locator("#manual").click();
+    await gaveta.getByText("Tribunais Avulsos").waitFor();
+    assert.equal(await gaveta.locator("#nomeCadastro").inputValue(), "Ana Lima");
+    assert.deepEqual(await selecionadas(), []);
+    await sair();
+    await p.click('[data-goal="localizar"]');
+    const campo = gaveta.locator("#findPerson");
+    await campo.fill("11144477736");
+    await gaveta.getByText("Confira os dígitos do documento.").waitFor();
+    assert.equal(await gaveta.getByText("Usar Este CPF").count(), 0);
+    await campo.fill("04252011000110");
+    await gaveta.getByText("Usar Este CNPJ").waitFor();
+    await campo.fill(dados.resolver.documento);
+    await gaveta.getByText("Usar Este CPF").click();
+    await gaveta.locator("#nomeCadastro").fill("Ana Lima");
+    await motivo();
+    await gaveta.locator("#sendOrder:enabled").waitFor();
+    const cotacao = cotacoes.at(-1);
+    assert.equal(gravacoes().length, 0);
+    assert.deepEqual(cotacao.dados_pf, [{ tipo_pessoa: "PF", documento: dados.resolver.documento, nome: "Ana Lima" }]);
+    sim.lote = "novo";
+    sim.falhar = true;
+    await gaveta.locator("#sendOrder").click();
+    await gaveta.getByText("Recuperar Pedido").click();
+    await gaveta.locator('[aria-current="step"]', { hasText: "Resultado" }).waitFor();
+    assert.equal(pedidos.length, 2);
+    assert.deepEqual(pedidos[0], pedidos[1]);
+    assert.deepEqual(pedidos[1].participante_ids, [dados.resolver.id]);
+    assert.equal(pedidos[1].dados_pf[0].id, dados.resolver.id);
+    assert.equal(pedidos[1].dados_pf[0].tipo, "participante");
+    assert.equal(gravacoes().length, 2);
+    assert.equal(gravacoes()[1].body.associacao, "propria");
+    assert.equal(gravacoes()[1].body.finalidade, "Cobrança de Dívida");
+    await sair();
+
+    sim.uf = false;
+    await inicio();
+    for (const lote of ["zero", "localizar"]) {
+        await selecionar("goal:4");
+        assert.ok(await gaveta.locator("#descobrir").isDisabled());
+        assert.match(await gaveta.locator("#descobrir").innerText(), /9,90/);
+        await motivo();
+        sim.lote = lote;
+        await gaveta.locator("#descobrir").click();
+        if (lote === "zero") {
+            await gaveta.getByText("A Quod não trouxe um endereço com estado.").waitFor();
+            await gaveta.locator("#manual").click();
+            await gaveta.getByText("Tribunais Avulsos").waitFor();
+            assert.equal(await gaveta.locator(".op:visible").count(), 6);
+        } else {
+            await gaveta.getByText("Tribunais de SP").waitFor();
+            assert.ok(await opcao(tribunal).isVisible());
+        }
+        assert.deepEqual(pedidos.at(-1).fontes, [quod]);
+        assert.equal(pedidos.at(-1).finalidade_sensivel, "Cobrança de Dívida");
+        assert.equal(await gaveta.locator(".mt [aria-pressed=true]").count(), 1);
+        await conferir();
+        await sair();
+    }
+    sim.uf = true;
+    await inicio();
+    const enviar = async () => {
+        await motivo();
+        await gaveta.locator("#sendOrder:enabled").click();
+        await gaveta.locator('.etapas [aria-current="step"]', { hasText: /Consultando|Resultado/ }).waitFor();
+    };
+    const resultado = async () => {
+        await gaveta.locator(".resultadoFamilia").waitFor();
+        const lote = dados.lotes[sim.lote];
+        assert.equal(await gaveta.locator(".corpo .resultadoCompleto").getAttribute("href"), lote.pagina);
+        assert.equal(await gaveta.locator(".pe a").getAttribute("href"), "#perfil/" + marina.id);
+        assert.equal(await gaveta.locator(".pe a").innerText(), "Abrir na Ficha");
+        assert.equal(await gaveta.locator(".pe button").innerText(), "Nova Consulta");
+        assert.equal(await gaveta.evaluate(d => d.getAnimations({ subtree: true }).length), 0);
+        await conferir();
+    };
+    // A pílula retoma um lote já registrado, sem repetir a cotação nem o envio.
+    const retomar = async (chave, familia = "processos") => {
+        sim.lote = chave;
+        const localizar = familia === "localizar";
+        const lote = dados.lotes[chave].final;
+        await p.evaluate(info => sessionStorage.setItem("estudio:lote:test:" + info.id, JSON.stringify({
+            ...info, inicio: Date.now() - 20000,
+        })), {
+            id: lote.consulta_lote_id, titulo: localizar ? "Onde Encontrar" : "Processos",
+            simbolo: localizar ? "pin" : "processo", pessoaId: marina.id, familia,
+            nacional: chave === "zeroProcessos", fontes: lote.rede.alvos[0].fontes.map(f => f.nome),
+        });
+        await p.reload();
+        await p.click('.pil[data-final="true"]');
+        await resultado();
+    };
+    const abrirTodos = async (nome, tipo, n) => {
+        const artigos = gaveta.locator(`[data-grupo="${tipo}"] [data-item]`);
+        assert.equal(await artigos.count(), 3);
+        await gaveta.getByRole("button", { name: "Ver os " + n + " " + nome }).click();
+        assert.equal(await artigos.count(), n);
+        await conferir();
+        return artigos;
+    };
+
+    // O Consultando da Quod não antecipa números, datas ou locais.
+    sim.lote = "localizar";
+    sim.pendente = true;
+    await selecionar("goal:0");
+    await enviar();
+    await gaveta.locator(".mapaConsulta").waitFor();
+    assert.doesNotMatch(await gaveta.locator(".corpo").innerText(), /\d|Campinas|Curitiba|Santos/);
+    assert.equal(await gaveta.locator(".mapaConsulta .pino").count(), 0);
+    assert.equal(await gaveta.evaluate(d => d.getAnimations({ subtree: true }).length), 0);
+    await conferir();
+    sim.pendente = false;
+    await resultado();
+    assert.match(await gaveta.locator(".cabResultado").innerText(), /4 endereços e 4 telefones/);
+    const cidades = await gaveta.locator(".cidadesConsulta li").allInnerTexts();
+    assert.equal(cidades.length, 3);
+    assert.match(cidades.join(" "), /Curitiba[\s\S]*2018[\s\S]*Santos[\s\S]*2022[\s\S]*Campinas[\s\S]*2025 a 2026/);
+    const primeiro = gaveta.locator(".contato").first();
+    assert.match(await primeiro.innerText(), /Acácias[\s\S]*Visto em[\s\S]*18\/12\/2026/);
+    await primeiro.getByRole("button", { name: "Copiar Endereço" }).click();
+    assert.equal(await p.evaluate(() => window.copiado), dados.lotes.localizar.resultado.contatos[0].valor);
+    await abrirTodos("Endereços", "endereco", 4);
+    await abrirTodos("Telefones", "telefone", 4);
+    sim.historico = true;
+    await gaveta.getByText("Nova Consulta", { exact: true }).click();
+    await gaveta.locator(".jaTem").waitFor();
+    assert.match(await gaveta.locator(".pessoaEscolhida").innerText(), /Marina Teles Andrade/);
+    assert.deepEqual(await selecionadas(), []);
+    await sair();
+    sim.historico = false;
+    await retomar("muitos", "localizar");
+    assert.match(await gaveta.locator(".cabResultado").innerText(), /40 endereços e 4 telefones/);
+    const enderecos = await abrirTodos("Endereços", "endereco", 40);
+    assert.match(await enderecos.last().innerText(), /Sem data[\s\S]*Base Privada/);
+    assert.equal(await gaveta.locator(".cidadesConsulta li").count(), 3);
+    assert.equal(await gaveta.locator('[data-grupo="email"] .contato').count(), 1);
+    await sair();
+    await retomar("zero", "localizar");
+    assert.match(await gaveta.innerText(), /Nada encontrado[\s\S]*Quod[\s\S]*21\/12\/2026/);
+    assert.equal(await gaveta.locator(".cidadesConsulta, .cartaoResultado").count(), 0);
+    await sair();
+
+    sim.lote = "processos";
+    sim.pendente = true;
+    await selecionar("goal:4");
+    await enviar();
+    await gaveta.getByText("3 de 6 tribunais").waitFor();
+    assert.equal(pedidos.at(-1).pedido_busca, undefined);
+    assert.deepEqual(pedidos.at(-1).fontes, [nacional]);
+    assert.equal(await gaveta.locator(".barraNacional").getAttribute("value"), "50");
+    assert.equal(await gaveta.locator(".fontes").count(), 0);
+    assert.match(await gaveta.innerText(), /vários minutos[\s\S]*pílula/);
+    assert.equal(await gaveta.locator(".tribunaisComProcesso li").count(), 2);
+    const porAno = new Map();
+    for (const proc of dados.lotes.processos.andamento.processos) {
+        if (proc.ano) porAno.set(proc.ano, (porAno.get(proc.ano) || 0) + 1);
+    }
+    assert.deepEqual(await gaveta.locator(".anosConsulta li").evaluateAll(ls => ls.map(x =>
+        [Number(x.querySelector("span").textContent), Number(x.querySelector("b").textContent)])),
+        [...porAno].sort(([a], [b]) => a - b));
+    await conferir();
+    await sair();
+    await p.click('.pil[data-final="false"]');
+    await gaveta.getByText("3 de 6 tribunais").waitFor();
+    sim.pendente = false;
+    await resultado();
+    const leituras = detalhes.filter(x => x.id === dados.lotes.processos.final.consulta_lote_id);
+    assert.equal(leituras.length, 2);
+    assert.ok(leituras[1].em - leituras[0].em >= 4950);
+    assert.match(await gaveta.locator(".cabResultado").innerText(), /60 processos[\s\S]*2 tribunais com processo/);
+    assert.match(await gaveta.locator(".notaResultado.aviso").innerText(), /1 consulta falhou[\s\S]*TJSP 2º Grau/);
+    assert.doesNotMatch(await gaveta.innerText(), /Autora|Como ré|Movimentação|Nada encontrado|Valor/);
+    const processos = await abrirTodos("Processos", "processo", 60);
+    assert.deepEqual(await processos.first().locator("dt").allInnerTexts(),
+        ["Número do Processo", "Tribunal", "Grau", "Classe", "Assunto", "Órgão", "Distribuição"]);
+    assert.equal(await processos.first().locator("dd").first().innerText(), dados.lotes.processos.resultado.processos[0].numero);
+    await sair();
+
+    sim.lote = "avulsos";
+    sim.pendente = true;
+    await selecionar("goal:4");
+    await opcao(tribunal).click();
+    await enviar();
+    assert.ok(pedidos.at(-1).pedido_busca);
+    assert.deepEqual(pedidos.at(-1).fontes, [tribunal]);
+    await gaveta.locator(".fontes li").first().waitFor();
+    assert.equal(await gaveta.locator(".fontes li").count(), 1);
+    assert.match(await gaveta.locator(".fontes").innerText(), /TJSP.*1º/);
+    sim.pendente = false;
+    await resultado();
+    assert.match(await gaveta.locator(".cabResultado").innerText(), /5 processos/);
+    await sair();
+    for (const chave of ["soFalhas", "inconclusivo", "zeroProcessos"]) {
+        await retomar(chave);
+        const conteudo = await gaveta.locator(".resultadoFamilia").innerText();
+        if (chave === "zeroProcessos") assert.match(conteudo, /Nada encontrado[\s\S]*Busca Nacional[\s\S]*21\/12\/2026/);
+        else {
+            assert.doesNotMatch(conteudo, /Nada encontrado|0 processos/);
+            assert.match(conteudo, chave === "soFalhas" ? /1 consulta falhou/ : /sem conclusão/);
+        }
+        await sair();
+    }
+    sim.erroDetalhe = true;
+    sim.lote = "localizar";
+    await selecionar("highlight:0");
+    await enviar();
+    await gaveta.locator(".resumo").waitFor();
+    assert.equal(await gaveta.locator(".resultadoFamilia").count(), 0);
+    assert.equal(await gaveta.locator(".pe a").getAttribute("href"), dados.lotes.localizar.pagina);
+    assert.match(await gaveta.innerText(), /8 resultados/);
+    await sair();
+    assert.equal(calls.some(c => c.path.includes("identidade")), false);
+    await p.close();
+    console.log("Famílias do Início, documento novo, descoberta de estado e resultados do lote", width, "OK");
+}
+try {
+    for (const width of [1440, 390]) await cenario(width);
+    assert.deepEqual(erros, []);
+} finally {
+    await browser.close();
+}

@@ -71,7 +71,7 @@
 
   const linhas = `<ul class="fontes">
     <sc-for list="{{fontes}}" as="f">
-      <li><b>{{f.nome}}</b><span class="{{f.tom}}">
+      <li><b>{{f.nome}}<sc-if value="{{f.data}}"><small class="apoio">{{f.data}}</small></sc-if></b><span class="{{f.tom}}">
         <sc-if value="{{f.ativa}}"><span class="spin" aria-hidden="true"></span></sc-if>{{f.texto}}
       </span></li>
     </sc-for>

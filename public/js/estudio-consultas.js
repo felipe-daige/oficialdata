@@ -6,6 +6,7 @@ window.estudioConsultas = function ({
   esc,
   toast,
   root,
+  fmt, queryPeople, invalidar, novoCaso,
 }) {
   paths.car = "M3 17V9l3-5h12l3 5v8zM3 10h18M6 14h2m8 0h2M5 17v3m14-3v3";
   function icone(chave) {
@@ -14,7 +15,8 @@ window.estudioConsultas = function ({
     return modelo.content.firstElementChild;
   }
   const gaveta = window.EstudioGaveta;
-  const acompanhar = window.estudioLotes(gaveta, icone);
+  const familias = window.estudioFamilias({ api, request, contextoPedido, open, gaveta, icone, icon, esc, fmt, queryPeople, invalidar, novoCaso });
+  const acompanhar = window.estudioLotes(gaveta, icone, familias.reabrir, invalidar);
   // Mesma chave usada por consulta-especifica.js para recuperar um envio incerto.
   const pending =
     "consulta-alvos:" +
@@ -55,6 +57,55 @@ window.estudioConsultas = function ({
     if (!reads.has(key)) reads.set(key, api(path, params).finally(() => reads.delete(key)));
     return reads.get(key);
   }
+  // Um único formato de pedido para a carteira e para o Início. A cotação
+  // admite um documento sem alvo. Só Consultar completa o vínculo persistido.
+  function contextoPedido(fontes, encontrados) {
+    const alvos = encontrados.map(({ tipo, id, documento, tipo_pessoa }) => ({ tipo, id, documento, tipo_pessoa }));
+    const itens = fontes.map(f => ({
+      ...f, disponivel: f.estado !== "manutencao",
+      campos: alvos.map(a => [...(f.requisitos || []), ...(a.tipo_pessoa === "PF" ? f.pf || [] : [])]),
+    }));
+    function identificadores() {
+      return {
+        cliente_ids: alvos.filter(a => a.tipo === "cliente").map(a => a.id),
+        participante_ids: alvos.filter(a => a.tipo === "participante").map(a => a.id),
+      };
+    }
+    return {
+      itens, encontrados, alvos,
+      celulas: lista => alvos.flatMap((_, alvo) => lista.map(x => ({
+        alvo, chave: x.chave, valor: x.valor == null ? null : Math.round(x.valor * 100), cota: x.cota,
+      }))),
+      completar(lista) {
+        const query = new URLSearchParams({ fonte: lista.map(x => x.chave).join(",") });
+        if (alvos.every(x => x.id)) query.set("alvo", alvos.map(x => x.tipo + ":" + x.id).join(","));
+        else if (alvos.length === 1) query.set("documento", alvos[0].documento);
+        return "/app/consultas?" + query;
+      },
+      pedido(lista, finalidade_sensivel, complementos) {
+        const id = crypto.randomUUID();
+        const fontes = lista.map(x => x.chave);
+        // O executor nacional só é selecionado sem pedido_busca. Não permite
+        // repetir um envio incerto com segurança, ao contrário do lote comum.
+        const nacional = fontes.includes("busca_processual_nacional");
+        if (nacional && fontes.length !== 1) throw Error("Escolha a Busca Nacional ou os tribunais avulsos.");
+        return {
+          fontes, ...identificadores(),
+          dados_pf: alvos.map((a, j) => ({ ...a, ...complementos[j] })),
+          tipos_pessoa: [...new Set(alvos.map(a => a.tipo_pessoa))],
+          fluxo: "alvos", frequencia: "uma_vez", quantidade: alvos.length,
+          finalidade_sensivel, tab_id: id, ...(!nacional && { pedido_busca: id }),
+        };
+      },
+      vincular(corpo, alvo) {
+        const { tipo, id } = alvo;
+        if (!["participante", "cliente"].includes(tipo) || !id) throw Error("Não foi possível identificar o alvo.");
+        Object.assign(alvos[0], { tipo, id });
+        Object.assign(corpo, identificadores());
+        Object.assign(corpo.dados_pf[0], { tipo, id });
+      },
+    };
+  }
   async function show(main) {
     main.innerHTML = '<div class="blank sub" role="status">Carregando consultas…</div>';
     await window.carregarModuloEstudio(document.getElementById("consultasAssets").dataset.catalogo);
@@ -80,7 +131,7 @@ window.estudioConsultas = function ({
         const data = history ? { itens: [] } : response;
         if (!main.isConnected) return;
         if (history) shadow.querySelector("#main").hidden = false;
-        window.estudioCatalogo({ shadow, data, initial, firstPage, api: read, request, open, toast });
+        window.estudioCatalogo({ shadow, data, initial, firstPage, api: read, request, open, contextoPedido, toast });
         if (!history) main.dataset.catalogoPronto = "1";
       } catch (e) {
         if (!main.isConnected || e.name === "AbortError") return;
@@ -94,7 +145,7 @@ window.estudioConsultas = function ({
     await load();
   }
   let direct, loading, openVersion = 0;
-  async function open(k) {
+  async function open(k, origem) {
     const workspace = root.querySelector("#workspace");
     const turn = ++openVersion;
     if (!direct) {
@@ -117,11 +168,13 @@ window.estudioConsultas = function ({
       try {
         direct = await loading;
       } catch {
+        if (origem) throw Error("Não foi possível abrir a consulta.");
         if (workspace?.isConnected && turn === openVersion) toast("Não foi possível abrir a consulta. Tente novamente.");
         return;
       }
     }
-    if (workspace?.isConnected && turn === openVersion) return direct(k);
+    if (origem && (!origem.isConnected || !gaveta.el.open || gaveta.el.classList.contains("sai"))) return;
+    if ((origem || workspace?.isConnected) && turn === openVersion) return direct(k);
   }
   // Buscas mistas aceitam nomes, números parciais e CNPJ alfanumérico.
   document.addEventListener(
@@ -153,5 +206,5 @@ window.estudioConsultas = function ({
     },
     true,
   );
-  return { show, open };
+  return { show, open, familias };
 };

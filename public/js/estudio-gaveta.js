@@ -24,6 +24,7 @@
         raiz.querySelector((grupo ? "#" + grupo + " " : "") + `[data-a="${CSS.escape(acao)}"]`);
     }
     function etapa(n) {
+      if (el.dataset.tamanho === "menor") n = null;
       const lista = buscar(".etapas");
       lista.hidden = !passos[n];
       [...lista.children].forEach((item, i) => {
@@ -54,11 +55,12 @@
       buscar("h2").focus({ preventScroll: true });
     }
     function abrir({ titulo, apoio, selo, etapa: n = null, corpo: conteudo, pe: rodape, voltar,
-      modo = "flutuante", aoLado, origem }) {
+      tamanho = "largo", modo = "flutuante", aoLado, origem }) {
       clearTimeout(saida);
       saida = null;
       el.classList.remove("sai");
       el.style.removeProperty("--arrasto");
+      el.dataset.tamanho = tamanho === "menor" ? "menor" : "largo";
       if (!el.open) {
         devolverFoco = origem ? () => origem : origemAtual();
         if (modo === "preso") {

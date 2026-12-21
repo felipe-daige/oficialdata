@@ -1,0 +1,357 @@
+"use strict";
+// O Início só organiza o que a conta pode consultar. A oferta, o preço,
+// os requisitos e a cobertura de cada chave continuam no catálogo.
+window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta, icone, icon, esc, fmt, queryPeople, invalidar, novoCaso }) {
+  const nacional = "busca_processual_nacional", quod = "cadastro_quod";
+  const socios = "participacao_societaria", privada = "investigativa_cpf", imoveis = "pesquisa_previa_bens";
+  const empresa = [socios, "Empresas em que É Sócia", "Receita Federal"];
+  const score = tipo => tipo === "PF" ? "credito_score_pf" : "credito_score_pj";
+  const familias = {
+    localizar: {
+      titulo: "Onde Encontrar", rotulo: "Localizar", simbolo: "pin", pergunta: "Que contatos procurar?",
+      recomendada: quod, iniciais: [quod],
+      opcoes: () => [
+        [quod, "Endereços e Telefones", "Quod, com a data em que cada contato foi visto"],
+        [privada, "E-mails e Parentes", "Base Privada, sem data"],
+        [imoveis, "Endereços de Imóveis", "Pesquisa de matrículas por estado"],
+      ],
+    },
+    bens: {
+      titulo: "Bens", rotulo: "Buscar Bens", simbolo: "home", pergunta: "Que bens procurar?",
+      recomendada: imoveis, iniciais: [imoveis, socios],
+      opcoes: () => [[imoveis, "Imóveis", "Matrículas por estado"], empresa, ["historico_veicular", "Veículos", "Histórico de veículos"]],
+    },
+    dividas: {
+      titulo: "Dívidas e Protestos", rotulo: "Ver Dívidas", simbolo: "wallet", pergunta: "Onde procurar dívidas?",
+      iniciais: ["protestos", "pgfn_devedores", "pge_sp_divida_ativa"],
+      opcoes: ({ uf }) => [
+        ["protestos", "Protestos em Cartório", "CENPROT"],
+        ["pgfn_devedores", "Dívida Ativa da União", "PGFN"],
+        ...(uf === "SP" ? [["pge_sp_divida_ativa", "Dívida Ativa de SP", "PGE de São Paulo"]] : []),
+      ],
+    },
+    vinculos: {
+      titulo: "Vínculos", rotulo: "Ver Vínculos", simbolo: "rede", pergunta: "Que vínculos procurar?",
+      recomendada: socios, iniciais: [socios, privada, "cadastro"],
+      opcoes: () => [empresa, ["cadastro", "Sócios da Empresa", "Quadro societário"],
+        [privada, "Parentes e Contatos", "Base Privada"], ["vinculos_societarios", "Vínculos Societários", "Cargos e datas"]],
+    },
+    processos: {
+      titulo: "Processos", rotulo: "Ver Processos", simbolo: "processo", pergunta: "Onde procurar?",
+      recomendada: nacional, iniciais: [nacional],
+      opcoes: ({ catalogo, uf, manual }) => [
+        [nacional, "Busca Nacional", "Uma consulta nos tribunais de todo o Brasil"],
+        ...catalogo.filter(f => f.graus && (manual || (uf && f.ufs?.includes(uf)))).map(f => {
+          const sigla = f.nome.match(/^(TJ[A-Z]{2,3}|TR[FT]\s*\d+)\b/)?.[1];
+          const grau = f.graus.length === 1 ? f.graus[0] + "º Grau" : "";
+          return [f.chave, sigla && grau ? sigla + " " + grau : f.nome, sigla && grau ? f.nome.split(":")[0] : f.esfera];
+        }),
+      ],
+    },
+    certidoes: {
+      titulo: "Certidões", rotulo: "Emitir Certidões", simbolo: "certificate", pergunta: "Quais certidões emitir?",
+      iniciais: ["cnd_federal", "cndt"],
+      opcoes: ({ catalogo, uf }) => {
+        const locais = uf ? catalogo.filter(f =>
+          (f.categoria === "judicial" && f.ufs?.includes(uf)) ||
+          (!f.ufs && f.chave.startsWith("certidao_tj" + uf.toLowerCase())) ||
+          (/^cnd_estadual(_propria)?$/.test(f.chave) && (!f.ufs || f.ufs.includes(uf)))) : [];
+        return [["cnd_federal", "Federal", "Receita Federal e PGFN"], ["cndt", "Trabalhista", "CNDT"],
+          ...locais.map(f => [f.chave, f.nome, f.esfera])];
+      },
+    },
+    credito: {
+      titulo: "Crédito e Renda", rotulo: "Score de Crédito", simbolo: "report", pergunta: "O que consultar?",
+      iniciais: ["credito_score_pf", "credito_score_pj"],
+      opcoes: ({ tipo }) => [[score(tipo), "Score de Crédito", tipo === "PF" ? "Pessoa física" : "Pessoa jurídica"],
+        ["renda_presumida", "Renda Presumida", "Estimativa de renda"]],
+    },
+  };
+  const destaques = [["localizar", quod], ["vinculos", socios], ["credito", score], ["dividas", "protestos"]];
+  const fragmento = html => {
+    const t = document.createElement("template");
+    t.innerHTML = html;
+    return t.content;
+  };
+  const ativo = el => el.isConnected && gaveta.el.open && !gaveta.el.classList.contains("sai");
+  const documento = p => (p.documento.length === 11 ? "CPF " : "CNPJ ") + fmt(p.documento);
+  const nome = p => p.nome && FichaMascaras.normalizarDocumento(p.nome) !== p.documento ? tituloEstudio(p.nome) : "";
+  const avatar = p => identidadeEstudio.avatar(identidadeEstudio.tipo(null, p.documento));
+  const texto = t => String(t || "").replace(/\s*(?:·|—)\s*/g, ", ");
+  const pessoa = (p, escolhida = false) => `${avatar(p)}<span class="pessoaDados">
+    ${escolhida ? '<span class="apoio">Para</span>' : ""}<b>${esc(nome(p) || documento(p))}</b>${nome(p) ? `<span class="apoio">${esc(documento(p))}</span>` : ""}</span>`;
+
+  function buscar(chave, termo = "", destaque = null) {
+    const objetivo = familias[chave];
+    const bloco = fragmento(`<div class="passo paraQuem">
+      ${objetivo ? '<h3>Para quem é a consulta?</h3><p class="apoio">Escolha uma ficha ou digite um documento novo.</p>' : ""}
+      <label class="buscarFicha">${icon("busca")}<input type="search" maxlength="100" autocomplete="off"
+        aria-label="Nome, CPF ou CNPJ" id="findPerson" placeholder="Nome, CPF ou CNPJ"></label>
+      <div id="pickList" aria-live="polite"></div>
+      <div class="dpages"></div>
+      <div class="novaFicha" hidden></div></div>`);
+    const caixa = bloco.firstElementChild;
+    const input = caixa.querySelector("input"), lista = caixa.querySelector("#pickList");
+    const paginas = caixa.querySelector(".dpages"), nova = caixa.querySelector(".novaFicha");
+    let versao = 0, timer;
+    gaveta.abrir({
+      tamanho: objetivo ? "largo" : "menor", titulo: objetivo?.titulo || "Pesquisar Fichas",
+      apoio: objetivo?.rotulo, selo: icone(objetivo?.simbolo || "busca"), etapa: 0, corpo: bloco,
+      pe: fragmento(objetivo ? '<button type="button" class="bp grande" disabled>Escolha a Pessoa</button>' :
+        '<button type="button" class="grande" id="novoCaso">Novo Caso</button>'),
+    });
+    if (!objetivo) gaveta.el.querySelector("#novoCaso").onclick = () => {
+      gaveta.el.close();
+      novoCaso(input.value);
+    };
+    input.value = termo;
+    if (innerWidth > 760) input.focus();
+    function carregar(page = 1, atraso = 0) {
+      clearTimeout(timer);
+      const turno = ++versao, q = input.value.trim();
+      const atual = () => turno === versao && ativo(caixa);
+      const doc = q.toUpperCase().replace(/[.\s/-]/g, "");
+      const valido = /^(?:\d{11}|[A-Z0-9]{12}\d{2})$/.test(doc) && FichaMascaras.documentoValido(doc);
+      nova.hidden = true;
+      lista.textContent = "Buscando fichas…";
+      paginas.replaceChildren();
+      timer = setTimeout(() => {
+        if (!atual()) return;
+        queryPeople({ q, modo: "seletor", page }, atual, ({ pessoas, paginas: total }) => {
+          const foco = document.activeElement?.dataset.pickId;
+          lista.replaceChildren();
+          for (const p of pessoas) {
+            const botao = document.createElement("button");
+            botao.type = "button";
+            botao.dataset.pickId = Number(p.id);
+            botao.className = "linhaFicha";
+            botao.innerHTML = pessoa(p) + icon("arrow");
+            botao.onclick = () => {
+              if (objetivo) escolher({ chave, p, q, destaque });
+              else location.hash = "#perfil/" + Number(p.id);
+            };
+            lista.append(botao);
+            if (foco === botao.dataset.pickId) botao.focus({ preventScroll: true });
+          }
+          paginas.innerHTML = paginacaoEstudio(page, total);
+          if (!pessoas.length) lista.textContent = "Nenhuma ficha encontrada.";
+          if (!objetivo) return;
+          const usar = valido && !pessoas.some(p => p.documento === doc);
+          nova.hidden = false;
+          if (usar) {
+            const p = { documento: doc };
+            nova.innerHTML = `<div class="linhaFicha">${pessoa(p)}</div>
+              <p class="apoio">A ficha será criada grátis quando você consultar.</p>
+              <button type="button" class="bp grande">Usar Este ${doc.length === 11 ? "CPF" : "CNPJ"}</button>`;
+            nova.querySelector("button").onclick = () => escolher({ chave, p, q, destaque });
+          } else {
+            nova.hidden = valido;
+            const invalido = [11, 14].includes(doc.length) && /\d/.test(doc);
+            nova.innerHTML = `<div class="linhaFicha">${icon("plus")}<span class="pessoaDados"><b>Nova Pessoa ou Empresa</b>
+              <span class="apoio">${invalido ? "Confira os dígitos do documento." : "Digite o CPF ou CNPJ completo."}</span></span></div>`;
+          }
+        }, lista, !objetivo);
+      }, atraso);
+    }
+    input.oninput = () => carregar(1, 180);
+    paginas.addEventListener("paginar", e => carregar(e.detail));
+    lista.onclick = e => { if (e.target.closest('[data-act="pickAgain"]')) carregar(); };
+    carregar();
+  }
+
+  // A UF está no nó. A data em que aquele endereço foi visto está na aresta da raiz.
+  function estados(rede) {
+    if (!rede) return [];
+    const vistos = new Map();
+    for (const a of rede.arestas) {
+      const id = a.de === rede.raiz ? a.para : a.para === rede.raiz ? a.de : null;
+      if (id == null) continue;
+      const data = a.visto_em?.replace(/^(\d\d)\/(\d\d)\/(\d{4}).*/, "$3-$2-$1") || "";
+      if (!vistos.has(id) || data > vistos.get(id)) vistos.set(id, data);
+    }
+    const locais = rede.nos.filter(n => n.tipo_informacao === "localizacao" && n.uf && vistos.has(n.id));
+    locais.sort((a, b) => vistos.get(b.id).localeCompare(vistos.get(a.id)));
+    return [...new Set(locais.map(n => n.uf))];
+  }
+
+  function anteriores(historico, itens) {
+    const salvas = new Map();
+    for (const h of historico || []) {
+      if (!h.detalhes_url || salvas.has(h.chave) || !itens.some(i => i.chave === h.chave)) continue;
+      const url = new URL(h.detalhes_url, location.origin);
+      if (!url.pathname.startsWith("/app/consulta/")) continue;
+      const data = h.consultado_em?.match(/\d{2}\/\d{2}\/\d{4}/)?.[0];
+      salvas.set(h.chave, {
+        url: url.pathname + url.search + url.hash, data,
+        resultado: texto(h.resultado_rotulo || h.indicador?.label || h.estado),
+      });
+    }
+    return salvas;
+  }
+
+  async function escolher({ chave, p, q = "", destaque, descoberta, motivo }) {
+    const def = familias[chave];
+    const bloco = fragmento('<div class="passo" role="status">Conferindo a ficha e as consultas…</div>');
+    const espera = bloco.firstElementChild;
+    const voltar = () => buscar(chave, q, destaque);
+    gaveta.abrir({ titulo: def.titulo, apoio: def.rotulo, etapa: 0, selo: icone(def.simbolo), corpo: bloco });
+    try {
+      const ficha = p.id ? await api("/ficha/" + p.id) : null;
+      if (!ativo(espera)) return;
+      p = { ...p, ...ficha?.p };
+      const tipo = p.documento.length === 11 ? "PF" : "PJ";
+      const locais = p.id && ["processos", "dividas", "certidoes"].includes(chave);
+      const [catalogo, perfil, resolucao] = await Promise.all([
+        api(p.id ? "/catalogo/" + p.id + "?familias=1" : "/consultas?modo=familias&tipo_pessoa=" + tipo),
+        locais && api("/perfil/" + p.id, { somente_locais: true }),
+        request("/app/consulta/nova/alvo/resolver-lote", { documentos: p.documento }),
+        window.carregarModuloEstudio(document.getElementById("consultasAssets").dataset.campos),
+      ]);
+      if (!ativo(espera)) return;
+      const alvo = resolucao.encontrados.find(a => a.documento === p.documento) || { documento: p.documento, tipo_pessoa: tipo };
+      if (!nome(p) && alvo.nome) p.nome = alvo.nome;
+      const ufs = estados(perfil?.rede);
+      if (descoberta?.uf) ufs.unshift(descoberta.uf);
+      const info = {
+        tipo, chave, def, p, alvo, voltar, motivo, descoberta, catalogo, ufs: [...new Set(ufs)], uf: ufs[0],
+        destaque: typeof destaque === "function" ? destaque(tipo) : destaque,
+        historico: ficha?.dados?.historico,
+      };
+      await montar(info, espera);
+    } catch (erro) {
+      if (!ativo(espera)) return;
+      espera.textContent = erro.message;
+      const tentar = document.createElement("button");
+      tentar.className = "grande";
+      tentar.textContent = "Tentar Novamente";
+      tentar.onclick = () => escolher({ chave, p, q, destaque, descoberta, motivo });
+      gaveta.pe(tentar);
+    }
+  }
+
+  function opcoes(info) {
+    const { def, catalogo, tipo, destaque, historico, uf } = info;
+    const porChave = new Map(catalogo.map(f => [f.chave, f]));
+    const itens = [];
+    for (const [chave, titulo, subtitulo] of def.opcoes(info)) {
+      const f = porChave.get(chave);
+      if (!f || (f.tipos?.length && !f.tipos.includes(tipo))) continue;
+      if (uf && f.ufs?.length && !info.manual && !f.ufs.includes(uf)) continue;
+      itens.push({
+        ...f, nome: texto(titulo), descricao: texto(subtitulo),
+        recomendada: chave === def.recomendada,
+        marca: chave === privada ? null : f.marca,
+        icone: chave === imoveis ? "home" : chave === privada ? "users" : def.simbolo,
+      });
+    }
+    const salvas = anteriores(historico, itens);
+    let jaTem = "";
+    itens.forEach((f, i) => {
+      const h = salvas.get(f.chave);
+      f.marcada = !h && !info.manual && i < 6 && f.estado !== "manutencao" &&
+        (destaque ? f.chave === destaque : def.iniciais.includes(f.chave));
+      if (!h) return;
+      const data = h.data ? "Consultado em " + h.data + ". " : "";
+      f.descricao = (h.data ? "Consultado em " + h.data.slice(0, 5) + ". " : "") + "Marque para atualizar.";
+      jaTem += `<div class="jaTem">${icon("check")}<div class="pessoaDados">
+        <b>Já Tem ${esc(f.nome)}</b><span class="apoio">${esc(data + h.resultado)}</span></div>
+        <a class="acaoFicha" href="${esc(h.url)}" target="_blank" rel="noopener">Ver Grátis</a></div>`;
+    });
+    return { itens, jaTem };
+  }
+
+  function montar(info, origem) {
+    const { p, def, alvo, chave, ufs, uf, manual, tipo, descoberta } = info;
+    const { itens, jaTem } = opcoes(info);
+    const contexto = contextoPedido(itens, [{ ...alvo, nome: nome(p), uf: uf || alvo.uf }]);
+    const processos = chave === "processos";
+    const mostrarEstados = processos && !manual && uf;
+    const semEstado = processos && !uf && !manual;
+    const oferta = semEstado && !descoberta && info.catalogo.find(f => f.chave === quod && f.estado === "disponivel");
+    const avulsos = itens.findIndex(f => f.chave !== nacional);
+    const troca = mostrarEstados && ufs.length > 1 ? `<select id="trocarEstado" aria-label="Trocar Estado">
+      ${ufs.map(u => `<option ${u === uf ? "selected" : ""}>${esc(u)}</option>`).join("")}</select>` : "";
+    const cabecalho = processos && !semEstado ? `<div class="tribunaisEstado">
+      <div><h3>${manual ? "Tribunais Avulsos" : "Tribunais de " + esc(uf)}</h3>
+      ${manual ? "" : `<span class="apoio">${uf === ufs[0] ? "Pelo endereço mais recente da ficha" : "Por outro endereço da ficha"}</span>`}</div>${troca}</div>` : "";
+    const pedirNome = !alvo.id && !nome(p);
+    if (pedirNome) {
+      for (const f of contexto.itens) f.campos[0] = f.campos[0].filter(k => k !== "nome");
+    }
+    const vazio = !itens.length && !semEstado;
+    const extra = `${semEstado ? `<div class="descobrir">
+        <b>${descoberta ? "A Quod não trouxe um endereço com estado." : "A ficha ainda não tem endereço."}</b>
+        ${oferta ? `<p>Consulte a Quod para escolher os tribunais pelo endereço mais recente.</p>
+          <button type="button" class="grande" id="descobrir" disabled>Descobrir o Estado, ${esc(texto(oferta.preco_label))}</button>
+          <span class="apoio">Escolha o motivo abaixo para consultar.</span>` : ""}
+        <button type="button" class="acaoFicha" id="manual">Escolher os Tribunais Um por Um</button></div>` : ""}
+      ${vazio || (mostrarEstados && avulsos < 0) ? `<p class="apoio">Nenhuma opção disponível para este documento${mostrarEstados ? " no estado selecionado" : ""}.</p>` : ""}
+      ${itens.length > 6 ? `<button type="button" id="maisFontes" class="acaoFicha">Ver Mais ${itens.length - 6}</button>` : ""}
+      ${pedirNome ? `<label>${tipo === "PF" ? "Nome Completo" : "Razão Social"}
+        <input id="nomeCadastro" required minlength="2" maxlength="120" autocomplete="off">
+        <span class="apoio">Necessário para o cadastro ao consultar.</span></label>` : ""}
+      <div data-campos="0"></div>`;
+    Object.assign(contexto, {
+      titulo: def.titulo, simbolo: def.simbolo, familia: chave, apoio: def.rotulo, motivoInicial: info.motivo,
+      pergunta: def.pergunta, extra, oferta, nota: "Você só paga pelas consultas que marcar.",
+      alvosHtml: `<div class="pessoaEscolhida">${pessoa(p, true)}
+        <button type="button" id="trocarPessoa" class="acaoFicha">Trocar</button></div>${jaTem}`,
+      configurar(form, botoes, motivo) {
+        const obter = id => form.querySelector("#" + id);
+        obter("trocarPessoa").onclick = info.voltar;
+        if (cabecalho) {
+          const ref = botoes[avulsos] || obter("pergunta");
+          ref.before(fragmento(cabecalho));
+        }
+        if (pedirNome) obter("nomeCadastro").value = info.nomeDigitado || "";
+        const mudar = mudancas => montar({
+          ...info, motivo: motivo(), nomeDigitado: obter("nomeCadastro")?.value, ...mudancas,
+        }, form);
+        if (obter("trocarEstado")) obter("trocarEstado").onchange = e => mudar({ uf: e.target.value });
+        if (obter("manual")) obter("manual").onclick = () => mudar({ manual: true });
+        if (obter("maisFontes")) {
+          botoes.slice(6).forEach(b => b.hidden = true);
+          obter("maisFontes").onclick = e => {
+            botoes.slice(6).forEach(b => b.hidden = false);
+            e.currentTarget.remove();
+            botoes[6].focus();
+          };
+        }
+      },
+      aoMarcar(botao, item, botoes) {
+        if (!processos || botao.ariaPressed !== "true") return;
+        botoes.forEach((b, i) => {
+          if (b !== botao && (item.chave === nacional || itens[i].chave === nacional)) b.ariaPressed = "false";
+        });
+      },
+      async preparar(corpo, acompanhamento) {
+        const nomeAlvo = corpo.dados_pf[0].nome || nome(p);
+        if (!p.id) {
+          const ficha = await api("/pessoas", { documento: p.documento, nome: nomeAlvo });
+          p.id = ficha.id;
+          p.nome = nomeAlvo;
+        }
+        if (!alvo.id) {
+          const salvo = await request("/app/consulta/nova/alvo/resolver", {
+            documento: p.documento, nome: nomeAlvo, associacao: "propria", finalidade: corpo.finalidade_sensivel,
+          });
+          contexto.vincular(corpo, salvo);
+          Object.assign(alvo, salvo);
+        }
+        acompanhamento.pessoaId = p.id;
+        acompanhamento.apoio = "Para " + (nome(p) || documento(p));
+      },
+    });
+    return open(contexto, origem);
+  }
+
+  function reabrir(lote, descoberta) {
+    invalidar();
+    return escolher({ chave: lote.familia, p: { id: lote.pessoaId }, descoberta, motivo: descoberta && lote.motivo });
+  }
+  return {
+    buscar,
+    destaque(i, termo) { buscar(destaques[i][0], termo, destaques[i][1]); },
+    reabrir,
+  };
+};

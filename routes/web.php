@@ -1040,6 +1040,7 @@ Route::middleware([
                 Route::get('consultas', 'consultas')->name('consultas');
                 Route::post('consultas/historico', 'historicoConsultas')->name('consultas.historico');
                 Route::get('consultas/fichas', 'fichasConsulta')->name('consultas.fichas');
+                Route::get('consultas/lote/{id}', 'consultaLote')->whereNumber('id')->name('consultas.lote');
                 Route::get('emolumentos', 'emolumentos')->name('emolumentos');
                 Route::post('caso/{id}/pessoas', 'adicionar')->whereNumber('id')->name('adicionar');
                 Route::post('sincronizar', 'sincronizar')->name('sincronizar');
