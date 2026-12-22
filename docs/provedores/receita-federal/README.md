@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-19
+atualizado: 2026-12-22
 owner: OficialData
 tags: [provedor, origem, receita-federal]
 ---
@@ -19,6 +19,7 @@ tags: [provedor, origem, receita-federal]
 - [cnd-federal](cnd-federal.md): contrato/contexto técnico existente; observar sua data.
 - A avulsa `empresas-socio` da Ficha usa `participacao_societaria` no provider próprio `rfb_dump`. [Contrato do parceiro](../../plataforma/api/relatorios.md).
 - [dump-rfb](dump-rfb.md): contrato/contexto técnico existente; observar sua data.
+- [cib](cib.md): CIB do imóvel pela tela da Receita, atendente no Chrome `:98` (22/12/2026).
 
 ## Contrato e autoridade
 
@@ -40,3 +41,5 @@ Providers declarados no registry: `infosimples`, `minhareceita`, `rfb_certidoes`
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.
 
 - 19/12/2026 — A consulta de participação societária usa a tabela de assinantes da Ficha. [Regras comerciais](../../produtos/ficha-do-imovel.md). A integração e a cobrança da API permanecem iguais.
+
+- 22/12/2026 — CIB do imóvel: atendente próprio no rpa-1 (Chrome `:98`, login com hCaptcha pelo 2Captcha). [Contrato](cib.md).
