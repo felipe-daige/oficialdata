@@ -36,7 +36,7 @@ export const JS = Object.freeze({
   // O botão do portal ("Entrar com GovBR") e o do login interno ("Entrar com gov.br"): mesmo texto, caixa diferente.
   // O do portal é `<input type="submit" value="Entrar com GovBR">` (medido em 22/12/2026): sem innerText, o texto
   // está no `value`.
-  botaoEntrar: '(()=>{const b=[...document.querySelectorAll("button,a,input[type=submit],input[type=button]")].find(e=>/entrar\\s+com\\s+gov\\.?br/i.test(e.innerText||e.value||"")&&e.getBoundingClientRect().width>0);if(!b)return null;b.scrollIntoView({block:"center"});const r=b.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()',
+  botaoEntrar: '(()=>{const b=[...document.querySelectorAll("button,a,input[type=submit],input[type=button]")].find(e=>/entrar\\s+com\\s+gov\\.?br/i.test(e.innerText||e.value||"")&&e.getBoundingClientRect().width>0);if(!b)return null;b.scrollIntoView({block:"center",behavior:"instant"});const r=b.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()',
   // O iframe do desafio existe escondido desde o início; só conta VISÍVEL.
   desafio: '(()=>{const f=[...document.querySelectorAll("iframe")].find(f=>/frame=challenge/.test(f.src));if(!f)return null;const r=f.getBoundingClientRect();const p=f.closest("div");const cs=getComputedStyle(p||f);return r.width>100&&r.height>100&&cs.visibility!=="hidden"&&cs.opacity!=="0"?{x:r.x,y:r.y,w:r.width,h:r.height,src:f.src}:null})()',
 });
@@ -128,16 +128,27 @@ export const resolverRodadaGrade = async ({ page, nav, frameAlvo, chave2c, class
 };
 
 /**
+ * Lê o botão "Entrar com gov.br" só quando a posição para: a página do serviço encolhe o cabeçalho ao rolar, e a
+ * posição lida no meio disso mandava o clique para fora do botão (prova real de 22/12/2026, 406 → 377 px).
+ */
+export const lerBotaoParado = async ({ ler, dormir, esperaMs, vezes }) => {
+  let anterior = null;
+  for (let i = 0; i < vezes; i++) {
+    const b = await ler(JS.botaoEntrar).catch(() => null);
+    if (b && anterior && Math.round(b.x) === Math.round(anterior.x) && Math.round(b.y) === Math.round(anterior.y)) return b;
+    anterior = b;
+    if (i < vezes - 1) await dormir(esperaMs);
+  }
+  return null;
+};
+
+/**
  * Login INTERNO do serviço (`#/login`, "Entrar com gov.br"): sem captcha e sem custo enquanto a sessão do
  * portal vive. Fica fora do freio de propósito, para uma recarga da aba não gastar a vaga do login pago.
  */
 export const entrarNoServico = async ({ page, dormir = dormirReal, esperaMs = 1000 }) => {
   const ler = (e) => (page.avaliarTolerante ?? page.avaliar).call(page, e);
-  let botao = null;
-  for (let i = 0; i < 10 && !botao; i++) {
-    botao = await ler(JS.botaoEntrar).catch(() => null);
-    if (!botao) await dormir(esperaMs);
-  }
+  const botao = await lerBotaoParado({ ler, dormir, esperaMs, vezes: 12 });
   if (!botao) return { ok: false, motivo: 'portal', detalhe: 'login interno do serviço sem o botão "Entrar com gov.br"' };
   await page.clicarPonto(botao.x, botao.y);
   for (let i = 0; i < 20; i++) {
@@ -176,11 +187,7 @@ export const entrarNoPortalUmaVez = async ({
   if (onde(url) === 'login_portal') {
     // A URL do login chega antes da tela: o Angular desenha o botão segundos depois (prova real de
     // 22/12/2026, perfil novo: o robô leu cedo demais e desistiu com 0 rodadas).
-    let botao = null;
-    for (let i = 0; i < ESPERA_BOTAO_VEZES && !botao; i++) {
-      botao = await ler(JS.botaoEntrar).catch(() => null);
-      if (!botao) await dormir(esperaMs);
-    }
+    const botao = await lerBotaoParado({ ler, dormir, esperaMs, vezes: ESPERA_BOTAO_VEZES });
     if (!botao) {
       await guardar('sem-botao', await page.foto(null).catch(() => ''));
       return falha('portal', 'login do portal sem o botão "Entrar com GovBR"');

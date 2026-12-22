@@ -26,6 +26,8 @@ import { join } from 'node:path';
 
 const URL_SERVICO_ATENDENTE = 'https://servicos.receitafederal.gov.br/servico/consultar-gerir-imoveis/';
 const BASE_API = `${URL_SERVICO_ATENDENTE}api/`;
+/** Rota protegida que faz a tela chamar a própria API com o token (a `#/meus-imoveis` não existe e voltava ao login). */
+const ROTA_TOKEN = '#/gerenciar-credenciais';
 
 /** Chaves de `imovel/urbano/{cib}` que o Laravel recebe. O resto (lote, bice, flags internas) fica aqui. */
 const CHAVES_IMOVEL = [
@@ -229,25 +231,27 @@ export const prepararSessao = async ({ page: p, forcar, tem, login, onde, JS, en
     registro(`login interno ${s.ok ? 'ok' : s.detalhe}`);
   };
 
+  // O início (`#/inicio`, mapa) é público e não chama a API com o token; `#/gerenciar-credenciais` é protegida e
+  // chama (medido em 22/12/2026). Logado, os três cabeçalhos aparecem; sem o login interno, a tela manda a `#/login`.
+  const rotaDoToken = async () => { await p.avaliar(`location.hash='${ROTA_TOKEN}'`).catch(() => undefined); return assentar(10); };
+  const completar = async (lugar) => {
+    if (lugar === 'servico' && !await tem(p)) lugar = await rotaDoToken();
+    if (lugar === 'login_servico') { await interno(); lugar = await rotaDoToken(); }
+    return lugar;
+  };
+
   if (!forcar && await tem(p)) return { ok: true };
   if (forcar) await p.avaliar('window.__cibCab=null').catch(() => undefined);
   // Documento novo: o espião só entra em documento aberto depois de instalado, e o Bearer da tela some no reload.
   await p.goto(URL_SERVICO_ATENDENTE).catch(() => undefined);
-  let lugar = await assentar(15);
-  if (lugar === 'login_servico') { await interno(); lugar = await assentar(15); }
+  let lugar = await completar(await assentar(15));
   if (lugar !== 'servico' || !await tem(p)) {
     const r = await login(p);
     registro(`login ${JSON.stringify({ ok: r.ok, motivo: r.motivo, detalhe: r.detalhe, rodadas: r.rodadas, custo: r.custoEstimadoBrl })}`);
     if (!r.ok) return { ok: false, loginFalhou: true, mensagem: r.motivo === 'freio' ? `freio do login (${r.detalhe})` : `login: ${r.motivo}` };
-    lugar = await assentar(15);
-    if (lugar === 'login_servico') { await interno(); await assentar(15); }
+    lugar = await completar(await assentar(15));
   }
-  if (!await esperarCabecalhos(15)) {
-    // A tela entrou mas ainda não chamou a própria API: uma troca de rota (sem recarregar) faz a chamada sair.
-    await p.avaliar("location.hash='#/meus-imoveis'").catch(() => undefined);
-    if (await assentar(10) === 'login_servico') { await interno(); await assentar(10); }
-    if (!await esperarCabecalhos(10)) return { ok: false, mensagem: 'a tela não mostrou os cabeçalhos da API' };
-  }
+  if (!await esperarCabecalhos(10)) return { ok: false, mensagem: 'a tela não mostrou os cabeçalhos da API' };
   return { ok: true };
 };
 

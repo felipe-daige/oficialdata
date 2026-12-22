@@ -217,18 +217,24 @@ const login = await import('../ferramentas/cib-login.mjs');
 const SERVICO = 'https://servicos.receitafederal.gov.br/servico/consultar-gerir-imoveis/';
 
 /** Aba roteirizada: `roteiro` é a sequência de URLs que cada leitura devolve (a última se repete). */
-const abaCib = ({ roteiro, tempo = 3600 }) => {
-  const a = { cab: false, gotos: 0, internos: 0, lidas: [...roteiro] };
+const abaCib = ({ roteiro, tempo = 3600, logadoNoServico = false }) => {
+  const a = { cab: false, gotos: 0, internos: 0, rotas: [], lidas: [...roteiro] };
   a.page = {
     goto: async () => { a.gotos++; },
     avaliar: async (e) => {
       if (e === login.JS.url) return a.lidas.length > 1 ? a.lidas.shift() : a.lidas[0];
       if (e === login.JS.tempoSessao) return tempo;
+      const rota = /location\.hash='([^']+)'/.exec(e)?.[1];
+      if (rota) {
+        a.rotas.push(rota);
+        // Rota protegida: logado, a tela chama a API com o token; sem o login interno, manda a #/login.
+        if (logadoNoServico) { a.lidas = [`${SERVICO}${rota}`]; a.cab = true; } else a.lidas = [`${SERVICO}#/login`];
+      }
       return undefined;
     },
   };
   a.tem = async () => a.cab;
-  a.entrarNoServico = async () => { a.internos++; a.lidas = [`${SERVICO}#/inicio`]; a.cab = true; return { ok: true }; };
+  a.entrarNoServico = async () => { a.internos++; logadoNoServico = true; a.lidas = [`${SERVICO}#/inicio`]; return { ok: true }; };
   return a;
 };
 const rapidoSessao = { dormir: async () => {}, esperaMs: 1 };
@@ -241,6 +247,28 @@ test('sessão: tela que redireciona ao login interno depois do goto entra pelo l
   assert.deepEqual(r, { ok: true });
   assert.equal(a.internos, 1);
   assert.equal(pagos, 0);
+});
+
+test('sessão: início público sem token; a rota protegida faz a tela mandar o token, sem login nenhum', async () => {
+  const a = abaCib({ roteiro: [`${SERVICO}#/inicio`], logadoNoServico: true });
+  let pagos = 0;
+  const r = await prepararSessao({ page: a.page, forcar: false, tem: a.tem, login: async () => { pagos++; return { ok: true }; },
+    onde: login.onde, JS: login.JS, entrarNoServico: a.entrarNoServico, ...rapidoSessao });
+  assert.deepEqual(r, { ok: true });
+  assert.deepEqual(a.rotas, ['#/gerenciar-credenciais']);
+  assert.equal(a.internos, 0);
+  assert.equal(pagos, 0);
+});
+
+test('sessão: início público, rota protegida volta ao login interno; entra de graça e o token aparece', async () => {
+  const a = abaCib({ roteiro: [`${SERVICO}#/inicio`] });
+  let pagos = 0;
+  const r = await prepararSessao({ page: a.page, forcar: false, tem: a.tem, login: async () => { pagos++; return { ok: true }; },
+    onde: login.onde, JS: login.JS, entrarNoServico: a.entrarNoServico, ...rapidoSessao });
+  assert.deepEqual(r, { ok: true });
+  assert.equal(a.internos, 1);
+  assert.equal(pagos, 0);
+  assert.deepEqual(a.rotas, ['#/gerenciar-credenciais', '#/gerenciar-credenciais']);
 });
 
 test('sessão: cabeçalhos já na aba, nada a fazer', async () => {
