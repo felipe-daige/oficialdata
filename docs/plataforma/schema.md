@@ -1,35 +1,57 @@
 ---
 status: concluido
-atualizado: 2026-12-20
+atualizado: 2026-12-22
 owner: Claude
 tags: [plataforma, schema, banco, referencia]
 ---
 
 # Mapa do schema — toda tabela, seu dono e onde está documentada
 
-## Investigação · piloto de 19/12/2026
+## Instalação limpa
 
-A migration existente `2026_01_30_100000_create_consulta_resultados_table.php` usa `database/sql/pessoas_investigacao.sql`. Em base existente aplicar esse SQL idempotente em transação antes da publicação. Conferir as cinco tabelas e índices. O delta é aditivo e não converte registros antigos. Acesso via `AcervoInvestigativo` e `EstudioController`.
+- [x] 22/12/2026 — As 83 migrations passaram a 9 arquivos por domínio. O banco criado do zero tem as 131 tabelas do esquema de referência de 22/12, incluindo `migrations`, criada pelo Laravel. A comparação dos catálogos não encontrou diferenças.
+
+Os nomes dos nove arquivos já constam no histórico fornecido. A inicialização de uma base que já os registrou ignora as linhas dos arquivos retirados. Para mudar uma tabela, edite sua criação no grupo correspondente e trate o ajuste de bases existentes separadamente.
+
+| Arquivo em `database/migrations/` | Tabelas |
+|---|---|
+| `0001_01_01_000000_create_users_table.php` | Usuários, autenticação, cache, filas, contas, administração e colaboração |
+| `2025_10_28_204423_create_clientes_table.php` | Clientes, documentos privados, participantes, grupos e scores |
+| `2026_01_14_000002_create_monitoramento_planos_table.php` | Planos, assinaturas de monitoramento, lotes, consultas vinculadas, alertas e execuções |
+| `2026_01_30_100000_create_consulta_resultados_table.php` | Resultados, certidões, kits, pautas, pendências, fontes, provedores e integrações |
+| `2026_02_25_000002_create_credit_transactions_table.php` | Assinaturas da conta, franquias, pagamentos, saldo e qualificação |
+| `2026_07_31_000003_create_processos_tables.php` | Processos, pastas, vigilâncias, OAB, publicações, distribuição, avisos e cálculos |
+| `2026_08_12_000002_create_cartorio_documentos_pedidos_table.php` | Cartórios, matrículas, relatórios e Ficha do Imóvel |
+| `2026_08_28_000100_create_dossie_pedidos_table.php` | Investigação, pessoas, dossiês, assistente e pareceres |
+| `2026_09_22_000001_create_whatsapp_tables.php` | Funil de cadastro, eventos de uso, comunicação e WhatsApp |
+
+A primeira migration habilita `pg_trgm` e `unaccent`. As tabelas `users_deletado_543_backup` e `users_trial_backup_20260820` reproduzem apenas as estruturas do gabarito, com `WITH NO DATA`. Na migration dos clientes, `database/sql/identidade_cliente_participante.sql` instala seis funções e três gatilhos. O comando `identidades:consolidar-cliente-participante` também consolida duplicidades em bases existentes.
+
+### Como conferir dois esquemas
+
+Use arquivos SQL de confiança gerados com `pg_dump --schema-only --no-owner --no-privileges`. O comparador usa Python 3 e Docker. Restaura os arquivos em dois bancos de um PostgreSQL 16 temporário sem rede, sem credenciais da aplicação e sem montar diretórios do host.
+
+```bash
+scripts/agente/comparar-esquema referencia.sql candidato.sql
+```
+
+No esquema `public`, confira tabelas, colunas (tipo, nulidade, padrão e ordem), índices, restrições, gatilhos, funções, sequências com a coluna vinculada e extensões. A saída mostra `-` para a referência e `+` para o candidato. O código de saída é `0` para igualdade, `1` para diferenças e `2` para erro. Com `--json` cada diferença traz categoria, objeto, definição na referência e definição no candidato.
+
+### Investigação
+
+A migration de dossiês cria o modelo de pessoas usado por `AcervoInvestigativo` e `EstudioController`. As chaves compostas mantêm pessoas, casos e origens na mesma conta.
 
 | Tabela | Escopo |
 |---|---|
-| `pessoas` | Documento único por conta, `perfil` JSONB para nota e marcas de contatos e `perfil_revisao` inteiro para concorrência. Aplicar os dois ALTER aditivos do SQL nas instalações existentes antes de publicar |
+| `pessoas` | Documento único por conta, `perfil` JSONB para nota e marcas de contatos e `perfil_revisao` inteiro para concorrência |
 | `pessoa_origens` | Evento por conta, partida, papel, fonte, referência e caso opcional |
 | `investigacao_pessoa` | Participação no caso e indicador de raiz |
 | `investigacao_relacoes` | Origem, cruzamento ou vínculo manual com evidência JSONB e encerramento histórico |
 | `investigacao_painel` | Layout, notas e marcações com revisão para controlar gravações concorrentes |
 
-> **Para quem precisa responder "onde esse dado mora?" sem abrir migration.** Levantado de
-> `pg_tables` em **2026-08-15**: 83 tabelas, das quais 8 são de infraestrutura do Laravel
-> (`cache`, `jobs`, `sessions`, `migrations`, …) e não aparecem aqui.
->
-> A contagem de linhas é do banco de **desenvolvimento** e serve só para distinguir tabela em uso de
-> tabela criada e nunca preenchida. Não é métrica de produto.
->
-> Este arquivo existe porque a auditoria de 2026-08-15 encontrou **14 tabelas que nenhum doc
-> mencionava** — inclusive quatro que mexem com dinheiro e com decisão do usuário.
+## Como usar o mapa por domínio
 
-## Como usar
+As contagens de linhas abaixo são levantamentos históricos de desenvolvimento a partir de 15/08/2026. Servem para localizar dados. A lista de grupos acima corresponde à instalação de 22/12/2026.
 
 1. Ache a tabela na coluna da esquerda.
 2. Vá para o doc do domínio. Ele explica o comportamento; este arquivo só endereça.
@@ -79,7 +101,7 @@ A migration existente `2026_01_30_100000_create_consulta_resultados_table.php` u
 | `credit_transactions` | 181 | `SaldoTransacao` | `valor_campanha` (decimal 12,2 nullable, 2026-11-04, ALTER aplicado em prod em 05/11) é a fatia do DÉBITO paga com crédito de campanha; só é gravada quando > 0, e é dela que `analista:medir` tira `gasto_em_14d`. ⚠️ **Nome legado.** É o ledger de saldo **em R$**, não em créditos — a re-base converteu 1:1. `user_id` é o DONO da conta (tenant key do caixa); `actor_user_id` (2026-08-20) é **quem apertou o botão** — nulo em job/scheduler, e é dele que a cota por membro deriva o consumo. 🔴 **Cobrado ≠ receita (2026-09-27):** `valor_promocional` diz quanto de cada lançamento é saldo PROMOCIONAL (trial, `manual_add`, saldo do plano, `purchase` sem `MercadoPagoPayment`) e `saldo_promocional_apos` espelha `balance_after` para essa fatia. Só entrada com `source_type = MercadoPagoPayment` é dinheiro. Regra em `RateioPromocional` (débito gasta o bônus primeiro; estorno devolve na proporção do débito de origem), aplicada pelo `SaldoService::logTransaction` e reproduzida no histórico por `saldo:ratear-promocional`. Em 2026-09-27: R$ 3.700 creditados, só R$ 400 via MP; dos R$ 894,54 consumidos em consultas, R$ 607,91 eram bônus. Entrou por edição da migration + `ALTER` manual em prod |
 | `mercado_pago_payments` | 1 | `MercadoPagoPayment` | Pagamento do MP. Idempotência por `mp_payment_id` + `idempotency_key`; `credited_at` trava liberação dupla. ⚠️ **Nome legado desde 2026-10-15:** guarda também as cobranças de assinatura do Asaas — `gateway` (`mercadopago`·`asaas`, default `mercadopago`) diz de quem é a linha, e aí `mp_payment_id` é o `pay_…` do Asaas e `status_detail` o status cru dele (`overdue` só existe no Asaas). Ficou na mesma tabela porque os relatórios de receita só leem ela ([asaas](../provedores/asaas/README.md)) |
 | `recarga_automaticas` | 2 | `RecargaAutomatica` | Recarga automática. `gatilho` = `tempo` \| `saldo` (só `saldo` na tela desde 2026-10-16); status `pendente`/`ativa`/`inadimplente`/`cancelada`. `cartao_bandeira`/`cartao_final`/`cartao_validade` (2026-10-16) identificam o cartão do vault MP na tela — nunca o número; cancelar apaga o cartão do vault e zera os três. `gateway` (`mercadopago` \| `asaas`) + `asaas_customer_id`/`asaas_card_token` (2026-10-16): no Asaas o token vem da 1ª recarga paga com cartão na fatura e só vale para aquele customer ([`provedores/asaas/recarga-automatica.md`](../provedores/asaas/recarga-automatica.md)) `cartao_salvo_id` (2026-10-21, FK `cartoes_salvos`, bloco idempotente + ALTER em prod): o cartão da carteira que a recarga cobra; as colunas `asaas_*`/`cartao_*` da linha espelham ele (é o que o job lê). |
-| `cartoes_salvos` | 1 | `CartaoSalvo` | Cartão salvo único (2026-10-21): UM `ativo` por usuário (índice único parcial `WHERE status = 'ativo'`), registrado por qualquer pagamento no cartão do Asaas (`origem` deposito/recarga/assinatura) e usado por recarga, depósito e assinatura. `asaas_card_token` cifrado pela APP_KEY (cast `encrypted`, `$hidden`) — trocar a APP_KEY perde os tokens; nunca o número, só `bandeira`/`final`. Trocado/removido vira `inativo` com `motivo_inativacao` e `inativado_em`. `ultimo_erro*` = última recusa. Criada na migration `2026_02_25_000002` (bloco idempotente) + SQL manual em prod. Ver [`provedores/asaas/cartao-salvo.md`](../provedores/asaas/cartao-salvo.md) |
+| `cartoes_salvos` | 1 | `CartaoSalvo` | Cartão salvo único (2026-10-21): UM `ativo` por usuário (índice único parcial `WHERE status = 'ativo'`), registrado por qualquer pagamento no cartão do Asaas (`origem` deposito/recarga/assinatura) e usado por recarga, depósito e assinatura. `asaas_card_token` cifrado pela APP_KEY (cast `encrypted`, `$hidden`) — trocar a APP_KEY perde os tokens; nunca o número, só `bandeira`/`final`. Trocado/removido vira `inativo` com `motivo_inativacao` e `inativado_em`. `ultimo_erro*` = última recusa. Criada na migration `2026_02_25_000002`. Ver [`provedores/asaas/cartao-salvo.md`](../provedores/asaas/cartao-salvo.md) |
 
 ## Planos e comercial
 
@@ -126,24 +148,24 @@ a origem do cadastro.
 
 ## Monitoramento processual
 
-O [piloto do Estúdio](../produtos/monitoramento-processos/README.md#atualização-do-banco-do-estúdio) usa `prepararEstudioProcessos()` na migration de processos. O delta inclui `processo_pastas.cor` (0 a 4, padrão 0) e as três tabelas `processo_estudio_*`. A conta vem de `processos.user_id`. A exclusão física do processo apaga suas marcas, notas e compromissos em cascata.
+O [piloto do Estúdio](../produtos/monitoramento-processos/README.md#atualização-do-banco-do-estúdio) usa `prepararEstudioProcessos()` na migration de processos. O método cria as três tabelas `processo_estudio_*`. A cor (0 a 4, padrão 0) já nasce com `processo_pastas`. A conta vem de `processos.user_id`. A exclusão física do processo apaga suas marcas, notas e compromissos em cascata.
 
 📘 [`../produtos/monitoramento-processos/`](../produtos/monitoramento-processos/README.md)
 
 | Tabela | Linhas | Model | Nota |
 |---|---:|---|---|
-| `processos` | 1.268 | `Processo` | ⚠️ `arquivado_em` (2026-09-07) = DORMÊNCIA, não lixeira: marcado quando o cadastro dono é excluído. Scope **global** esconde de toda leitura — quem precisa ver pede `comArquivados()`. `excluido_em` (2026-10-20) = o usuário excluiu o processo: vem junto de `arquivado_em` e busca passiva não ressuscita (só monitorar pelo número). Ver `produtos/monitoramento-processos/exclusao-do-cadastro.md`. ⚠️ `prepago_valor` (decimal, nulo = nada à espera) + `prepago_mensalidade` (2026-10-21, `prepararPrepagoProcessos`): verificação JÁ DEBITADA pela confirmação do lote colado e ainda não lida — `CobrancaMonitoramento::cobrarProcesso` consome sem debitar, `VarrerLoteMonitoradoJob` devolve o que sobrar. Zero é pré-pago real (franquia). Ver `produtos/monitoramento-processos/colar-varios-cnj.md` |
+| `processos` | 1.268 | `Processo` | ⚠️ `arquivado_em` (2026-09-07) = DORMÊNCIA, não lixeira: marcado quando o cadastro dono é excluído. Scope **global** esconde de toda leitura — quem precisa ver pede `comArquivados()`. `excluido_em` (2026-10-20) = o usuário excluiu o processo: vem junto de `arquivado_em` e busca passiva não ressuscita (só monitorar pelo número). Ver `produtos/monitoramento-processos/exclusao-do-cadastro.md`. ⚠️ `prepago_valor` (decimal, nulo = nada à espera) + `prepago_mensalidade` (2026-10-21): verificação JÁ DEBITADA pela confirmação do lote colado e ainda não lida — `CobrancaMonitoramento::cobrarProcesso` consome sem debitar, `VarrerLoteMonitoradoJob` devolve o que sobrar. Zero é pré-pago real (franquia). Ver `produtos/monitoramento-processos/colar-varios-cnj.md` |
 | `processo_movimentacoes` | 7.287 (2026-09-08) | `ProcessoMovimentacao` | `historica` = primeira captura ou ampliação do histórico: permanece na trilha, fora dos badges de novidade e da trava. Detalhes em `produtos/monitoramento-processos/acervo-por-cliente.md` |
 | `processo_vinculos` | 37 | `ProcessoVinculo` | Apensos e processos ligados |
 | `processo_alteracoes` | 1 | `ProcessoAlteracao` | |
 | `movimentacao_rotulos` | 17 | `MovimentacaoRotulo` | Rótulo só converge após `movimentacao:renormalizar-rotulos --force` |
 | `vigilancias_parte` | 10 (18/10/2026) | `VigilanciaParte` | Varredura por parte, não por processo; `inclusa_plano` boolean defaultfalse, inclusão semanal reservada por conta, adicionada à migration existente de processos em09/10/2026 |
-| `vigilancia_execucoes` | Não instalada em produção (17/10/2026) | `VigilanciaExecucao` | Delta aditivo na migration existente `2026_07_31_000003`; ciclo por vigilância/documento com checkpoints e desfechos por acervo. Motor TJSP desligado; [contrato](../provedores/tjsp/README.md#implementação-da-descoberta--17102026) |
-| `processo_documentos` | Não instalada em produção (17/10/2026) | `ProcessoDocumento` | Identidade/evidência processo×documento por conta, unique `(processo_id, documento)`; distinta da pasta da capa e dos apensos de `processo_vinculos` |
-| `vigilancia_descobertas` | Não instalada em produção (17/10/2026) | `VigilanciaDescoberta` | Achado por execução/vínculo/acervo, com grau, evento, baseline, evidência e data de alerta. Mesma migration existente, sem migração nova |
+| `vigilancia_execucoes` | Opcional, fora do gabarito de 22/12/2026 | `VigilanciaExecucao` | `tjsp:estrutura-vigilancia --aplicar` instala a tabela. Um ciclo por vigilância/documento com checkpoints e desfechos por acervo. Motor TJSP desligado; [contrato](../provedores/tjsp/README.md#implementação-da-descoberta--17102026) |
+| `processo_documentos` | Opcional, fora do gabarito de 22/12/2026 | `ProcessoDocumento` | Identidade/evidência processo×documento por conta, unique `(processo_id, documento)`; distinta da pasta da capa e dos apensos de `processo_vinculos` |
+| `vigilancia_descobertas` | Opcional, fora do gabarito de 22/12/2026 | `VigilanciaDescoberta` | Achado por execução/vínculo/acervo, com grau, evento, baseline, evidência e data de alerta. Instalação opcional com `tjsp:estrutura-vigilancia --aplicar` |
 | `monitoramento_execucoes` | 0 (instalada 20/10/2026) | — (`RegistroExecucaoMonitoramento` escreve via `DB`) | Uma linha por verificação automática: varredura de processo (`tipo=processo`, uma por processo do grupo), vigilância de parte (`parte`) e janela do DJEN por OAB (`oab`). Existe porque nenhum dos três vira `consulta_lotes` — a trilha admin e a ficha do usuário não os enxergavam. `alvo_id` sem FK (aponta a tabela do `tipo`); `alvo_rotulo` guarda o nome. `desfecho`: `novidade`, `sem_novidade`, `nao_localizado`, `sem_resposta`, `indisponivel`, `nao_executada`, `sem_processos`. `created_at` UTC passado pelo PHP, sem default do banco. Dinheiro (delta de 20/10/2026, aplicado à mão): `valor_cobrado` (nulo = sem cobrança anotada), `valor_estornado`, `cobranca` = motivo (`verificacao`, `franquia`, `mensalidade`, `mensalidade_vigente`, `sem_custo`, `consulta_unica`, `cota_plano`, `continuacao`) — R$ 0 não deixa linha no ledger, por isso o motivo mora aqui; a cobrança anota no cache (`monitoramento:cobranca:{tipo}:{id}`, 1 h) e o registro consome. Tempo e custo (delta de 21/10/2026, aplicado à mão): `duracao_ms` (da primeira chamada à origem até o registro) e `custo_provedor` (o que o ledger `provedor_custos` gravou durante a verificação, medido por `RegistroCustoProvedor::medir`/`abrirMedicao`; numa consulta por documento que cobre o grupo, rateado entre os processos, com o total em `detalhes.custo_grupo`). Nulo = não medido: linha anterior ou verificação que não chamou a origem. Sem histórico anterior a 20/10/2026. Lida por `TrilhaMonitoramentoService` e `AdminUsuariosService::timeline`. ⚠️ A linha NÃO diz se o alvo segue monitorado (a OAB removida é apagada e as linhas ficam): a situação de hoje é derivada na leitura, contra `oabs_monitoradas`/`processos`/`vigilancias_parte` (`TrilhaMonitoramentoService::SITUACAO_SQL`) |
 | `monitoramento_encerramentos` | 5 (instalada 20/10/2026, backfill) | — (`RegistroExecucaoMonitoramento::encerramento` escreve via `DB`) | Quando um monitoramento de OAB (`tipo=oab`) ou de parte (`parte`) acabou: `alvo_rotulo`, `iniciado_em`, `encerrado_em`, `encerrado_por` (o ator). Existe porque a OAB removida é APAGADA de `oabs_monitoradas` e a vigilância cancelada não guarda a hora — processo não precisa (`monitorado_ate` na própria linha). Gravada em `OabController::destroy` (antes do delete, na mesma transação) e `VigilanciaPartes::cancelar` (só na transição). `alvo_id` sem FK. Backfill: OAB 4 e vigilâncias 34/35/37/38, provados pelo `account_activity_logs` (DELETE da rota + sequência de ids); vigilâncias 29–32 sem prova ficam sem linha e a trilha mostra o fim aproximado (`updated_at`). Lida por `TrilhaMonitoramentoService` |
-| `processo_pastas` | 1 (renomeada 2026-10-25) | `ProcessoPasta` | Pasta = nome dado a um grupo do acervo (colagem de vários CNJ; [spec](../produtos/monitoramento-processos/colar-varios-cnj.md)). Unique `(user_id, nome)`; `criado_por` = ator, sem FK. ⚠️ Excluir pasta não toca processo; `user_id` = dono da conta. Delta `prepararPastasProcessos()` na migration `2026_07_31_000003`; migração de nomes `processos:migrar-pastas --aplicar`, preservando registros |
+| `processo_pastas` | 1 (renomeada 2026-10-25) | `ProcessoPasta` | Pasta = nome dado a um grupo do acervo (colagem de vários CNJ; [spec](../produtos/monitoramento-processos/colar-varios-cnj.md)). Unique `(user_id, nome)`; `criado_por` = ator, sem FK. ⚠️ Excluir pasta não toca processo; `user_id` = dono da conta. Para migrar os nomes em base antiga, use `processos:migrar-pastas --aplicar`, preservando registros |
 | `processo_estudio_marcas` | Delta do piloto | `AtosEstudio` | Chave composta por processo e alvo. Favorito, leitura explícita e responsável. `processo`, `m:<id>` para movimentação ou `d:<djen_id>` para publicação. |
 | `processo_estudio_anotacoes` | Delta do piloto | `CarteiraEstudio` | Texto, fixação, processo e referência opcional ao ato. |
 | `processo_estudio_compromissos` | Delta do piloto | `CarteiraEstudio` | Agenda manual do processo, responsável, ato opcional, data e hora de São Paulo, tipo, observações e conclusão. |
@@ -152,14 +174,14 @@ O [piloto do Estúdio](../produtos/monitoramento-processos/README.md#atualizaç�
 | `processo_aviso_eventos` | 0 (2026-11-08) | `ProcessoAvisoEvento` | Delta instalado; identidade estável do ato ou alteração; alerta da Central vinculado quando existe. [Spec](../produtos/monitoramento-processos/avisos-personalizados.md) |
 | `processo_aviso_entregas` | 0 (2026-11-08) | `ProcessoAvisoEntrega` | Delta instalado; ledger por evento, destinatário e canal, com estado/horário/tentativas; enfileirado e aceito não significam leitura. [Spec](../produtos/monitoramento-processos/avisos-personalizados.md) |
 | `processo_pasta_itens` | 41 (renomeada 2026-10-25) | — (pivô de `ProcessoPasta::processos` / `Processo::pastas`) | Unique `(pasta_id, processo_id)`; `created_at` apenas. Cascade nos dois lados: apagar pasta ou processo só solta o item |
-| `processo_colagens` | 1 (2026-10-25) | `ProcessoColagem` | Retrato de UMA confirmação do lote colado de CNJ, lido pela tela de acompanhamento `/app/processos/listas/{id}` ([spec](../produtos/monitoramento-processos/colar-varios-cnj-acompanhamento.md)). `itens` jsonb = cada número do `conferir` + `situacao` (`buscando`, `religado`, `ja_monitorado`, `fora`, `falha`, `pausado_saldo`), `processo_id`, `erro`; o desfecho da busca vem de `monitoramento_execucoes`. `pasta_id` nulo quando a pasta é excluída (`pasta_nome` guarda o nome); `user_id` = dono, `criado_por` = ator sem FK. Gravação nunca derruba a confirmação (`processos.colagem.nao_registrada` no log). Delta `prepararColagensProcessos()` na migration `2026_07_31_000003`, aplicado em prod em 24/10/2026 |
+| `processo_colagens` | 1 (2026-10-25) | `ProcessoColagem` | Retrato de UMA confirmação do lote colado de CNJ, lido pela tela de acompanhamento `/app/processos/listas/{id}` ([spec](../produtos/monitoramento-processos/colar-varios-cnj-acompanhamento.md)). `itens` jsonb = cada número do `conferir` + `situacao` (`buscando`, `religado`, `ja_monitorado`, `fora`, `falha`, `pausado_saldo`), `processo_id`, `erro`; o desfecho da busca vem de `monitoramento_execucoes`. `pasta_id` nulo quando a pasta é excluída (`pasta_nome` guarda o nome); `user_id` = dono, `criado_por` = ator sem FK. Gravação nunca derruba a confirmação (`processos.colagem.nao_registrada` no log). A migration de processos cria a tabela com a pasta vinculada |
 | `oabs_monitoradas` | 2 (2026-10-08) | `OabMonitorada` | OAB acompanhada pela conta (F3 — `produtos/monitoramento-processos/djen-monitoramento-por-oab.md`). Unique `(user_id, numero, uf, complemento)`; complemento explícito N/A/B/S ou vazio, sem inferência. `estados`/`estados_sugeridos` jsonb de UFs; `carteira_tjgo` jsonb de checkpoint (inscrição, próxima página, páginas, restritos, concluída/limitada), independente das UFs |
 | `oab_processos` | 0 (2026-09-29) | — (pivô de `OabMonitorada::processos`) | Carteira da OAB: `origem` = `djen` \| `tribunal` \| `ambos`. ⚠️ Escrever só por `OabMonitorada::vincular()` — a relação herda o escopo que esconde arquivado |
-| `eproc_distribuicoes` | ~11 mil/dia (2026-10-02) | `EprocDistribuicao` | Índice da Lista de Distribuição pública do eproc do TJSP (`produtos/monitoramento-processos/eproc-distribuicao-tjsp.md`). Unique `(tribunal, grau, numero_cnj)`; `dia_lista` = dia da lista que o trouxe; `base` = `''` (lista principal do grau) ou `'EF'` (execução fiscal e Fazenda Pública, host `consulta_1gef`, 2026-10-20; delta `prepararBaseEprocDistribuicao()`). Coletado por `eproc:distribuicao-coletar` |
+| `eproc_distribuicoes` | ~11 mil/dia (2026-10-02) | `EprocDistribuicao` | Índice da Lista de Distribuição pública do eproc do TJSP (`produtos/monitoramento-processos/eproc-distribuicao-tjsp.md`). Unique `(tribunal, grau, numero_cnj)`; `dia_lista` = dia da lista que o trouxe; `base` = `''` (lista principal do grau) ou `'EF'` (execução fiscal e Fazenda Pública, host `consulta_1gef`, 2026-10-20). Coletado por `eproc:distribuicao-coletar` |
 | `eproc_distribuicao_partes` | ~27 mil/dia | `EprocDistribuicaoParte` | Partes de cada distribuição, só NOME (a lista não traz CPF/CNPJ). `nome_normalizado` (`App\Support\NomeParte`) indexado — é a chave de busca. `polo` `ativo`/`passivo` |
-| `radares_distribuicao` | 0 (criada 2026-10-19) | `RadarDistribuicao` | Radar de distribuição (`produtos/radar-distribuicao/README.md`): tema (`classes`/`assuntos` jsonb) + região (`localidades` jsonb, `orgao_contem`) + `graus` sobre `eproc_distribuicoes`. `desde` = início da vigência dos filtros (criação; editar filtro/cobertura move) — só avisa o distribuído depois disto. Delta `prepararRadarDistribuicao()` na migration `2026_07_31_000003` |
+| `radares_distribuicao` | 0 (criada 2026-10-19) | `RadarDistribuicao` | Radar de distribuição (`produtos/radar-distribuicao/README.md`): tema (`classes`/`assuntos` jsonb) + região (`localidades` jsonb, `orgao_contem`) + `graus` sobre `eproc_distribuicoes`. `desde` = início da vigência dos filtros (criação; editar filtro/cobertura move) — só avisa o distribuído depois disto. Criada na migration de processos |
 | `radar_distribuicao_achados` | 0 (criada 2026-10-19) | `RadarDistribuicaoAchado` | Processo do índice que bateu num radar. Unique `(radar_id, eproc_distribuicao_id)`; `notificado_em` nulo = ainda não foi no e-mail |
-| `eproc_distribuicao_coletas` | Não instalada em produção (18/10/2026) | `EprocDistribuicaoColeta` | Unique tribunal×grau×dia, status da coleta, contagens declarada/gravada/partes, tentativas, hash, início/fim e última conclusão completa. Delta na migration existente `2026_07_31_000003`; calendário não é inferido da primeira/última distribuição |
+| `eproc_distribuicao_coletas` | Opcional, fora do gabarito de 22/12/2026 | `EprocDistribuicaoColeta` | Chave única por tribunal, grau, base e dia. Status da coleta, contagens declarada/gravada/partes, tentativas, hash, início/fim e última conclusão completa. O comando `tjsp:estrutura-vigilancia --aplicar` cria a tabela. O calendário é registrado por coleta |
 | `djen_comunicacoes` | 0 (2026-09-29) | `DjenComunicacao` | Comunicação do DJEN por OAB. ⚠️ Unique `(oab_monitorada_id, djen_id)`, não global: a mesma publicação para duas OABs da conta são duas linhas. `status` `P`/`C` (cancelada) |
 
 Delta CEAT de28/10/2026 (INSTALADO em produção em 28/10, `jsonb` nullable conferido no
@@ -169,12 +191,11 @@ existente `2026_07_31_000003`; comando aditivo/idempotente `vigilancia:preparar-
 Nenhuma migration nova. Erro/indeterminado não sobrescrevem o estado; alerta e estado compartilham transação.
 
 
-Delta TJMT de25/10/2026, instalado em produção: `oabs_monitoradas.carteira_tjmt` e
+Delta TJMT de 25/10/2026, instalado em produção: `oabs_monitoradas.carteira_tjmt` e
 `vigilancias_parte.tjmt_coleta` JSONB nullable guardam checkpoints de enumeração da consulta
 pública (execução/alvo, próxima página, vistos, totais, conclusão, restritos e limites).
-Declaração na criação e método idempotente `prepararColetasTjmt()` da migration existente
-`2026_07_31_000003`; comando `tjmt:estrutura-monitoramento --aplicar` instala somente essas
-duas colunas, com lock_timeout2s. Retomada da mesma coleta não abre outra cobrança/reserva semanal.
+A migration de processos cria as duas colunas. Em base anterior, o comando
+`tjmt:estrutura-monitoramento --aplicar` instala somente essas colunas, com `lock_timeout` de 2 s. Retomada da mesma coleta não abre outra cobrança/reserva semanal.
 Contrato e limites em [`../provedores/tjmt/consulta-processual.md`](../provedores/tjmt/consulta-processual.md).
 
 Cobrança por uso em18/10/2026: `vigilancias_parte.cobranca_por_verificacao` boolean
@@ -239,7 +260,7 @@ apenas no banco de teste; produção ainda sem delta/gates novos.
 | `account_activity_logs` | 6 | `AccountActivityLog` | Trilha da conta. Desde 2026-08-20 recebe também **página aberta, download, escrita e 403** (`RegistrarAtividadeConta`), além dos eventos de equipe — cresce por navegação, e a poda diária `trilha:podar` tem duas réguas |
 | `admin_action_logs` | 6 | `AdminActionLog` | Ação de admin sobre usuário — auditada |
 | `consent_logs` | 16 | `ConsentLog` | Consentimento e aceite |
-| `consulta_publica_remocoes` | 2 | `ConsultaPublicaRemocao` | Pedido LGPD (art. 18) de quem aparece como sócio PF na página pública de um CNPJ (2026-09-28). Um pendente por (CNPJ, sócio, e-mail): reenvio atualiza o existente (`RemocaoSocioPublico::solicitar`, 2026-10-19). Anônimo — quem pede não tem conta —, por isso só `status = aceita` (decisão do admin em `/app/admin/remocoes-lgpd`) esconde o sócio, casando por `nome_canonico` dentro do `cnpj`. Fonte única do corte: `RemocaoSocioPublico`. Entrou por edição da migration `0001_01_01_000000_create_users_table.php`; prod recebeu o `CREATE TABLE` manual no mesmo dia. [`../produtos/consulta-publica/`](../produtos/consulta-publica/README.md) |
+| `consulta_publica_remocoes` | 2 | `ConsultaPublicaRemocao` | Pedido LGPD (art. 18) de quem aparece como sócio PF na página pública de um CNPJ (2026-09-28). Um pendente por (CNPJ, sócio, e-mail): reenvio atualiza o existente (`RemocaoSocioPublico::solicitar`, 2026-10-19). Anônimo — quem pede não tem conta —, por isso só `status = aceita` (decisão do admin em `/app/admin/remocoes-lgpd`) esconde o sócio, casando por `nome_canonico` dentro do `cnpj`. Fonte única do corte: `RemocaoSocioPublico`. A migration de resultados de consulta cria essa tabela. [`../produtos/consulta-publica/`](../produtos/consulta-publica/README.md) |
 | `priv_cpf_cadastro` | 8 | `PrivCpfCadastro` | Perfil PF durável; `sexo` nullable (VARCHAR 30) preserva o quarto dado da descoberta nominal, junto de CPF, nome e nascimento. Migration existente editada; banco vigente atualizado por `ADD COLUMN IF NOT EXISTS` em 2026-10-08 |
 | `priv_cpf_operacoes` · `priv_cpf_relacionamentos` · `priv_docs` | 0 | | Estruturas LGPD ainda sem uso |
 
@@ -253,7 +274,7 @@ apenas no banco de teste; produção ainda sem delta/gates novos.
 |---|---:|---|---|
 | `eventos_uso` | 13 (2026-11-05) | `EventoUso` | O rastro de uso, append-only (`criado_em`, sem `updated_at`). `user_id` nulo = visita anterior ao cadastro, ligada depois pelo `visitante_id`. Gravada por `RegistrarEventoUso`, que nunca lança. 🔴 `contexto` jamais recebe CPF/CNPJ |
 | `usuario_estados` | 60 (2026-11-05) | `UsuarioEstado` | Uma linha por ENTRADA em estado (`saiu_em` nulo = aberto). `prioridade` mora aqui, não no parecer: envelhece sozinha |
-| `pareceres_uso` | 1 (2026-11-05) | `ParecerUso` | Parecer do analista e seu desfecho (`decisao`, `creditado_em`, `gasto_em_14d`). Sem `prioridade`: a fila ordena por join com o estado aberto. As três tabelas nascem na migration `2026_09_03_100100_create_contatos_marketing_table.php` |
+| `pareceres_uso` | 1 (2026-11-05) | `ParecerUso` | Parecer do analista e seu desfecho (`decisao`, `creditado_em`, `gasto_em_14d`). Sem `prioridade`: a fila ordena por join com o estado aberto. As migrations de WhatsApp, usuários e dossiês criam, respectivamente, `eventos_uso`, `usuario_estados` e `pareceres_uso` |
 | `assistente_conversas` | 0 (2026-11-08) | `AssistenteConversa` | Conversa do assistente, privada do ATOR (`ator_id`, quem fala); `user_id` é o dono, quem paga. Ler sempre por `doAtor()`. `encerrada_em` nulo = aberta. `nonce` fecha a chave do token de confirmação de prévia (saiu da sessão para o turno rodar na fila sem id de sessão no payload). Ver [`assistente-ia`](../produtos/assistente-ia/README.md). Nasce na mesma migration de `eventos_uso` |
 | `assistente_mensagens` | 0 (2026-11-08) | `AssistenteMensagem` | Mensagens (`papel` usuario/assistente/ferramenta). Só `texto` volta ao modelo; `payload` jsonb guarda os resultados das ferramentas e snapshots append-only dos rascunhos de cálculo (`papel=ferramenta`, `texto=calculadora:<tipo>`, privados da conversa, sem bolha e sem envio ao modelo); `incompleta` = turno encerrado por orçamento. Só `created_at`. Medição do turno (delta de 18/11/2026, aplicado à mão em prod e nos bancos de teste), só na mensagem `assistente` que fecha o turno: `tokens_entrada`/`tokens_saida` (somados de todas as rodadas; existiam desde a criação e nunca tinham sido gravados), `custo_reais` numeric(12,6) estimado pela tabela `cartorio.leitura_matricula.precos_usd` (`CustoModelo`, sem desconto de cache), `modelo`, `rodadas`, `duracao_ms`. Gravado por `RegistrarUsoTurno`, inclusive em turno que falhou; o mesmo custo vai a `provedor_custos` (`provedor=openai`, `fonte_chave=assistente`, `origem=assistente`). Nulo = anterior à medição. Leitura admin: `/app/admin/assistente/conversas` |
 | `assistente_pedidos` | 0 (2026-11-08) | `AssistentePedido` | Corpus de pedidos do assistente: o texto digitado já MASCARADO (`MascararDocumento`: CPF/CNPJ, inclusive alfanumérico, viram `[CPF]`/`[CNPJ]`), `intencao` derivada das ferramentas do turno (`ClassificarTurno`), `lacunas` jsonb (`sem_ferramenta`, `encaminhou_tela:*`, `turno_incompleto`, `falha`, `erro_ferramenta` desde 26/11/2026), `converteu`/`desistiu` (⚠️ `converteu` só conta ferramenta que entregou sem `erro`; a desistência de quem foi embora não é coluna: o painel deriva `parou_sem_resultado` do último pedido da conversa), `duracao_ms`. ⚠️ `custo_centavos` nunca foi preenchido (centavos não cabem num turno de ~R$ 0,003): o custo do turno mora em `assistente_mensagens.custo_reais`. Só `created_at`. Retenção de 180 dias (`assistente.pedidos_retencao_dias`) imposta por `analista:podar-eventos`. Painel: `/app/admin/assistente/pedidos`. Nasce na mesma migration de `eventos_uso` |
@@ -315,7 +336,7 @@ docker exec -u www-data -e HOME=/tmp oficialdata-app-1 \
 
 ## Regra de manutenção
 
-Tabela nova entra **aqui e no doc do domínio**, no mesmo commit que cria a migration. Reproduzir a
+Tabela nova entra **aqui e no doc do domínio**, no mesmo commit que altera a migration do domínio. Reproduzir a
 varredura que gerou este arquivo:
 
 ```bash

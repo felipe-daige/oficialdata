@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-21
+atualizado: 2026-12-22
 owner: Felipe
 tags: [produtos, monitoramento-processos, cnj, lote, pasta]
 ---
@@ -191,8 +191,7 @@ exceção ao "nunca ligar pela metade" desta spec, aceita na revisão porque o c
   scheduler e reaproveitado; `VarrerLoteMonitoradoJob` ganhou o modo pré-pago (`prepago: true`) e o
   helper `marcarPrepago(Processo, float, bool)`, que grava `processos.prepago_valor` e
   `prepago_mensalidade` (ver "Dinheiro").
-- Pasta: tabelas `processo_pastas` e `processo_pasta_itens` (delta `prepararPastasProcessos()` na
-  migration `2026_07_31_000003`, ver `schema.md`); models `ProcessoPasta` / `Processo::pastas()`.
+- Pasta: tabelas `processo_pastas` e `processo_pasta_itens` na [migration de processos](../../plataforma/schema.md#monitoramento-processual); models `ProcessoPasta` / `Processo::pastas()`.
   Unique `(user_id, nome)`; um processo pode estar em várias pastas; excluir pasta só solta os itens.
 
 **Front**
@@ -231,8 +230,7 @@ exceção ao "nunca ligar pela metade" desta spec, aceita na revisão porque o c
 - **Pré-pago no BANCO** (revisão de 2026-10-21; antes era uma marca de cache que a cobrança não lia,
   e um `cache:clear` ou a reserva vencida fazia o scheduler cobrar de novo). Cada processo pago leva
   `processos.prepago_valor` (o valor cobrado; zero na franquia, que ainda precisa ser lido) e
-  `prepago_mensalidade`, gravados por `marcarPrepago` (delta `prepararPrepagoProcessos()` na migration
-  `2026_07_31_000003`, aplicado em prod à mão).
+  `prepago_mensalidade`, gravados por `marcarPrepago`. A migration de processos cria os dois campos.
   - **Quem lê consome.** `cobrarProcesso` confere o pré-pago sob o lock que já existia, ANTES do teste
     da reserva de 15 min (a própria confirmação a deixou gravada): zera as colunas, reserva e devolve
     `COBRADO` sem debitar. Vale para o job do lote, o scheduler e o `VarrerProcessosJob` — quem chegar

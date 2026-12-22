@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -15,14 +16,18 @@ class TjmtEstruturaMonitoramentoCommand extends Command
     public function handle(): int
     {
         $this->line('Banco efetivo: '.DB::connection()->getDatabaseName());
-        foreach (['oabs_monitoradas' => 'carteira_tjmt', 'vigilancias_parte' => 'tjmt_coleta'] as $tabela => $coluna) {
+        $colunas = ['oabs_monitoradas' => 'carteira_tjmt', 'vigilancias_parte' => 'tjmt_coleta'];
+        foreach ($colunas as $tabela => $coluna) {
             $this->line($tabela.'.'.$coluna.': '.(Schema::hasColumn($tabela, $coluna) ? 'existente' : 'adicionar JSON nullable'));
         }
         if ($this->option('aplicar')) {
-            DB::transaction(function () {
+            DB::transaction(function () use ($colunas) {
                 DB::statement("SET LOCAL lock_timeout = '2s'");
-                $migration = require database_path('migrations/2026_07_31_000003_create_processos_tables.php');
-                $migration->prepararColetasTjmt();
+                foreach ($colunas as $tabela => $coluna) {
+                    if (! Schema::hasColumn($tabela, $coluna)) {
+                        Schema::table($tabela, fn (Blueprint $table) => $table->jsonb($coluna)->nullable());
+                    }
+                }
             });
             $this->info('Checkpoints preparados.');
         }

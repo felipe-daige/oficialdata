@@ -50,8 +50,8 @@ test('migração interrompe sem alterar dados se as duas estruturas coexistirem'
     $user = User::factory()->create();
     $pasta = ProcessoPasta::paraNome($user->id, 'Preservada', null);
     \Illuminate\Support\Facades\Schema::create('processo_gavetas', fn ($t) => $t->id());
-    $migration = require database_path('migrations/2026_07_31_000003_create_processos_tables.php');
-    expect(fn () => $migration->migrarNomesPastasProcessos())->toThrow(RuntimeException::class);
+    expect(fn () => $this->artisan('processos:migrar-pastas', ['--aplicar' => true])->run())
+        ->toThrow(RuntimeException::class, 'coexistem');
     expect($pasta->fresh()->nome)->toBe('Preservada')
         ->and(\Illuminate\Support\Facades\Schema::hasTable('processo_gavetas'))->toBeTrue();
 });
@@ -72,9 +72,8 @@ test('migração de nomes preserva pastas itens colagens e chaves estrangeiras e
         $t->renameColumn('pasta_nome', 'gaveta_nome');
     });
     $antes = DB::table('processo_gavetas')->first();
-    $migration = require database_path('migrations/2026_07_31_000003_create_processos_tables.php');
-    $migration->migrarNomesPastasProcessos();
-    $migration->migrarNomesPastasProcessos();
+    $this->artisan('processos:migrar-pastas', ['--aplicar' => true])->assertSuccessful();
+    $this->artisan('processos:migrar-pastas', ['--aplicar' => true])->assertSuccessful();
     expect((array) DB::table('processo_pastas')->first())->toBe((array) $antes)
         ->and($p->fresh()->pastas()->pluck('id')->all())->toBe([$pasta->id])
         ->and($colagem->fresh()->pasta->id)->toBe($pasta->id)

@@ -121,6 +121,7 @@ it('empresa por razão social permanece candidata sem prova documental', functio
 });
 
 it('alerta só processo distribuído depois do início da vigilância; o histórico entra calado', function () {
+    $this->artisan('tjsp:estrutura-vigilancia', ['--aplicar' => true])->assertSuccessful();
     Queue::fake();
     $cliente = Cliente::create(['user_id' => $this->user->id, 'documento' => '60746948000112', 'razao_social' => 'Banco Bradesco S.A.', 'ativo' => true]);
     App\Models\VigilanciaParte::create([

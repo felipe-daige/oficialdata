@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-21
+atualizado: 2026-12-22
 owner: OficialData
 tags: [provedor, evidencias, tjsp]
 ---
@@ -903,3 +903,7 @@ antes do bloqueio adicional. Nenhum acesso posterior, login, solver, protocolo o
 na ida e na volta ao TJSP, com o cookie de teste preservado, e Chrome no salto intermediário e
 na outra aba. O vigia reconheceu o redirecionamento imediato e registrou apenas o host e
 `net::ERR_EMPTY_RESPONSE` ao simular a conexão cortada. Nenhum processo de produção foi usado.
+
+## 22/12/2026 — Instalação local da descoberta
+
+Em banco de teste criado com as nove migrations, executei a prévia de `tjsp:estrutura-vigilancia` e duas aplicações com `--aplicar`. A comparação com o esquema de teste anterior confirmou as mesmas quatro tabelas, colunas, chaves, índices e sequências opcionais, inclusive a chave por tribunal, grau, base e dia. Nenhuma consulta ao tribunal ou ativação do motor.

@@ -334,6 +334,7 @@ it('preserva os dados ao reaplicar o delta do Estúdio e só oferece a entrada n
 });
 
 it('grava a origem verificada pelo documento separada da vigilância por associação', function () {
+    $this->artisan('tjsp:estrutura-vigilancia', ['--aplicar' => true])->assertSuccessful();
     $cliente = App\Models\Cliente::create([
         'user_id' => $this->admin->id, 'tipo_pessoa' => 'PF', 'nome' => 'Cliente', 'documento' => '52998224725',
     ]);
