@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 21/12/2026 | [Processos](produtos/monitoramento-processos/README.md) exibe o aviso de sessão expirada no celular. No [Estúdio](produtos/investigacao/README.md#gaveta-de-consultas), o teste de Famílias aguarda o fechamento e o quadro identifica celular e fixo.
+
 - [x] 21/12/2026 | [Quadro do Estúdio](produtos/investigacao/README.md#piloto-administrativo) com cartões por assunto, pistas e consultas por pessoa.
 
 - [ ] 21/12/2026 | [AL](provedores/sefaz-al/smokes.md) com duas respostas recusadas no enunciado das rodas: instrução em inglês, diagnóstico `difere` e teto de 6 tarefas. Falta a prova.

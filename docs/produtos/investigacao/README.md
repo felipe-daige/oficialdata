@@ -276,6 +276,7 @@ Na conferência e na gravação do lote, o mesmo número entra como `cpf` em `no
 `EstudioGaveta` serve o catálogo e o pedido. No modo flutuante o título recebe foco, Esc fecha e o foco volta ao gatilho. Até 760 px a folha tem alça e pé fixo. O modo preso reserva uma coluna sem bloquear o conteúdo ao lado. No quadro do caso, a pessoa abre **Já no Quadro** e **Falta Consultar**. O detalhe do assunto mostra a fonte e a data de cada registro. **Catálogo Completo** e **Fontes e Comprovantes** ficam na gaveta da pessoa. A seleção usa a ficha em foco e abre **Escolher** na mesma gaveta.
 
 - **Quadro do caso** agrupa os nós ligados à pessoa por assunto e mantém todas as evidências de cada nó. A família depende de um vínculo do grafo. Uma hipótese ou o vínculo no sentido inverso não autoriza afirmar maternidade ou paternidade. O CNJ, a classe, os dados do processo e o acesso à trilha ficam no detalhe de Processos.
+- **Telefones** mostra o tipo da linha no cartão e na lista da gaveta. O selo cinza respeita `meta.tipo` quando indica celular, móvel ou fixo. A Quod traz o número em `sub`. Na base privada, proprietário, comercial e referencial descrevem o vínculo. Nesses casos, com DDD, 11 dígitos com 9 na terceira posição indicam celular e 10 indicam fixo. Sem dados suficientes, o número fica sem selo de tipo. “Em Comum” mantém a cor da pista. Se houver dois selos no desktop, a data fica ao lado do número para preservar a altura do cartão.
 - **Pistas** mostram o contato compartilhado e a procedência de cada lado. A marca em `layout.marcas[meio]` admite `confirmado` e `descartado`. Desfazer remove a chave. Uma pista descartada aparece em cinza só no filtro Pistas. O registro de um item usa o ID da evidência, independente da pista.
 - **Posições** em `layout.posicoes` usam o ID do nó central, `<pessoa>:<assunto>` nos cartões e `<pessoa>:pessoa:<outra>` nas pessoas laterais. Em coluna, o navegador controla rolagem e pinça sem regravar as coordenadas.
 - **Falta Consultar** lê `catalogo/{id}?familias=1` e o histórico da ficha. O menor preço estimado considera as fontes disponíveis para a pessoa. A pílula informa o início e o fim do lote ao quadro sem abrir outra leitura de status. Ao terminar, o quadro atualiza a rede e preserva a posição, as notas e as marcas locais.
@@ -382,6 +383,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 21/12/2026 | [x] O quadro identifica celular e fixo no cartão e na gaveta de Telefones. O teste cobre também números incompletos, a prioridade da fonte e as cores nos dois temas.
 
 - 21/12/2026 | Famílias aguarda o fechamento completo antes de retomar outro lote e exige uma única pílula no estado esperado. Rotas de status e de detalhe precisam corresponder ao lote em teste.
 

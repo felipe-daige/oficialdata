@@ -111,6 +111,16 @@ export function createBoard({
     }
     const chip = (text, tone = "", glyph = "") => text
         ? `<span class="qChip ${tone}">${glyph ? icon(glyph) : ""}${esc(text)}</span>` : "";
+    function phoneType(n) {
+        // A Quod traz o número em sub. Na base privada, meta.tipo também pode
+        // indicar o vínculo (proprietário, comercial ou referencial).
+        const type = normalizeText(n.meta?.tipo).trim();
+        if (type === "celular" || type === "movel") return { label: "Celular", explicit: true };
+        if (type === "fixo") return { label: "Fixo", explicit: true };
+        const digits = compact(n.sub).replace(/^\+?55(?=\d{10,11}$)/, "");
+        if (/^[1-9]\d9\d{8}$/.test(digits)) return { label: "Celular" };
+        if (/^[1-9]\d{9}$/.test(digits)) return { label: "Fixo" };
+    }
     function summary(group) {
         const item = group.items[0];
         const { n, edge } = item;
@@ -119,6 +129,7 @@ export function createBoard({
         const remaining = group.items.length - 1;
         let more = remaining ? `Mais ${remaining}, do Novo ao Antigo` : "Ver Detalhes";
         if (group.key === "enderecos") first = [n.logradouro, n.numero].filter(Boolean).join(", ") || first;
+        if (group.key === "telefones") tags = chip(phoneType(n)?.label);
         if (group.key === "familia" || group.key === "empresas") {
             tags = chip(roleOf(group, item));
             const share = edge.participacao ?? n.meta?.["Participação"] ?? n.meta?.participacao ?? details?.participacao
@@ -924,12 +935,15 @@ export function createBoard({
         if (group.key !== "familia" && role && normalizeText(type) !== normalizeText(role)) description.push(role);
         if (isPerson(n)) description.push(documentOf(n));
         if (n.bem) description.push(n.bem.detalhes?.cartorio || n.sub, n.bem.municipio, n.bem.medida);
-        const extras = Object.entries(n.meta || {}).filter(([, v]) => v && typeof v !== "object");
+        const phone = group.key === "telefones" ? phoneType(n) : null;
+        const extras = Object.entries(n.meta || {}).filter(([k, v]) => v && typeof v !== "object" &&
+            !(phone?.explicit && k === "tipo"));
         const process = n.estado === "processo" && /^processo_\d+$/.test(n.id);
         const links = edges(n.id).filter(e => other(e, n.id) && other(e, n.id).id !== focusId);
         return `<article class="qRecord" data-item="${esc(n.id)}">
             <div class="qLabel"><span>${esc(tituloEstudio(type))}</span>${i === 0 && item.edge.visto_em ? chip("Mais Recente", "blue") : ""}</div>
             <strong>${esc(valueOf(n))}</strong>
+            ${phone ? `<span class="qTags">${chip(phone.label)}</span>` : ""}
             ${n.estado === "processo" && n.sub && n.rotulo ? field("Classe", n.rotulo) : ""}
             ${description.filter(Boolean).map(text => `<small>${esc(clean(text))}</small>`).join("")}
             ${extras.map(([k, v]) => field(src(k), v)).join("")}
