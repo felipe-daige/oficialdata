@@ -83,7 +83,7 @@
 
   const cabecalho = (simbolo, arte = icon(simbolo)) => `<header class="cabResultado">
     <span class="arteResultado">${arte}<sc-if value="{{sucesso}}"><i>${icon("check")}</i></sc-if></span>
-    <div><h3><sc-for list="{{totais}}" as="t"><span data-total>{{t.n}}</span>{{t.rotulo}}</sc-for>{{titulo}}</h3>
+    <div><h3><sc-if value="{{reais}}"><span data-reais="{{valor}}">{{reais}}</span></sc-if><sc-for list="{{totais}}" as="t"><span data-total>{{t.n}}</span>{{t.rotulo}}</sc-for>{{titulo}}</h3>
       <sc-if value="{{apoio}}"><p class="apoio">{{apoio}}</p></sc-if></div>
   </header>`;
   const mostrarMais = (grupo, tipo) => `<sc-if value="{{${grupo}.mais}}">
@@ -116,14 +116,16 @@
         if (copiar) this.copiar(copiar);
       };
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      const numeros = [...el.querySelectorAll("[data-total]")].map(no => [no, Number(no.textContent)]);
+      const numeros = [...el.querySelectorAll("[data-total], [data-reais]")].map(no => [no, Number(no.dataset.reais ?? no.textContent)]);
       if (!numeros.length) return;
       const inicio = performance.now();
       const subir = agora => {
         if (!el.isConnected) return;
         const fracao = Math.min(1, Math.max(0, (agora - inicio) / 650));
-        for (const [no, n] of numeros) no.textContent = Math.round(n * (1 - (1 - fracao) ** 3));
-        if (fracao < 1) requestAnimationFrame(subir);
+        const progresso = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 1 - (1 - fracao) ** 3;
+        for (const [no, n] of numeros) no.textContent = no.hasAttribute("data-reais")
+          ? dinheiro(n * progresso) : Math.round(n * progresso);
+        if (progresso < 1) requestAnimationFrame(subir);
       };
       requestAnimationFrame(subir);
     }
@@ -295,6 +297,7 @@
   }
   function nomeFonte(item) {
     return ({
+      protestos: "Protestos em Cartório", pgfn_devedores: "Dívida Ativa da União", pge_sp_divida_ativa: "Dívida Ativa de SP",
       cnd_federal: "Federal", cnd_federal_direta: "Federal", cndt: "Trabalhista",
       certidao_tjsp_civel: "TJSP Cível", certidao_tjsp_criminal: "TJSP Criminal",
     })[item.fonte || item.chave] || item.nome;
@@ -447,6 +450,134 @@
     }
   }
 
+  const arteDividas = `<svg class="ilustraFamilia" width="50" height="42" aria-hidden="true" viewBox="0 0 108 90" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round">
+    <g transform="rotate(-9 50 50)">
+    <path class="wash" d="M12 24h70v48H12z"/>
+    <path class="sheet" d="M17 19h70v48H17z"/>
+    <path d="M22 25h60v36H22Z"/>
+    <circle cx="52" cy="43" r="14" class="wash"/>
+    <path d="M54 35c-9-3-11 8-2 8s6 11-3 7m3-19v23M27 30h6m38 25h6" stroke-width="2"/>
+    </g>
+    <g class="lift">
+    <rect x="57" y="31" width="36" height="51" rx="5" class="solid"/>
+    <rect x="62" y="36" width="26" height="11" rx="2" class="sheet"/>
+    <path stroke="white" stroke-width="3" d="M64 55h3m7 0h2m7 0h3M64 64h3m7 0h2m7 0h3M64 73h3m7 0h2m7 0h3"/>
+    </g>
+    </svg>`;
+  const nomeCurto = f => ({ protestos: "Protestos", pgfn_devedores: "PGFN", pge_sp_divida_ativa: "PGE-SP" })[f.chave] || f.nome;
+  function subtotal(linhas) {
+    const valores = linhas.filter(l => Number.isFinite(l.valor));
+    if (!valores.length) return "";
+    return dinheiro(valores.reduce((soma, l) => soma + Math.round(l.valor * 100), 0) / 100);
+  }
+  function duracao(inicio) {
+    const s = Math.max(0, Math.floor((Date.now() - inicio) / 1000));
+    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  }
+
+  class ImprimindoDividas extends Processando {
+    static molde = `<div class="impressora">
+      <div class="fenda" aria-hidden="true"><i></i><span></span></div>
+      <div class="cupom"><div class="rolo">
+        <b>Dívidas e Protestos</b>
+        <sc-for list="{{linhas}}" as="l">
+          <div class="itemCupom"><span>{{l.nome}}</span><sc-if value="{{l.texto}}"><b>{{l.texto}}</b></sc-if></div>
+        </sc-for>
+        <sc-if value="{{total}}"><div class="totalCupom {{corTotal}}"><span>Total</span><b>{{total}}</b></div></sc-if>
+        <sc-if value="{{imprimindo}}"><div class="imprimindo">Imprimindo<span aria-hidden="true"><i></i><i></i><i></i></span></div></sc-if>
+      </div></div>
+    </div>
+    <div class="contagemFontes">
+      <div><span class="apoio">Fontes Respondidas</span><b>{{recebidas}} de {{previstas}}</b></div>
+      <div><span class="apoio">Tempo</span><b data-tempo>{{tempo}}</b></div>
+      ${andamento}
+    </div>`;
+    valores() {
+      const { fontes, detalhe, inicio, mensagem } = this.dados;
+      const dividas = detalhe?.dividas || [];
+      const linhas = fontes.filter(f => f.respondida).map(f => {
+        const itens = dividas.filter(d => mesmaFonte(f, d.fonte));
+        const nada = itens.length && itens.every(d => d.nada);
+        return { nome: nomeCurto(f), texto: nada ? "Nada" : subtotal(itens) };
+      });
+      const recebidas = linhas.length, previstas = fontes.length;
+      const completa = previstas && recebidas === previstas && fontes.every(f => dividas.some(d => mesmaFonte(f, d.fonte)));
+      const total = completa ? dinheiro(detalhe.resumo.total_aberto) || (dividas.every(d => d.nada) ? "Nada" : "") : "";
+      const ativa = fontes.find(f => f.ativa);
+      const andamento = mensagem === "Reconectando" ? mensagem : ativa ? nomeCurto(ativa) : completa ? "Concluindo" : "Consultando";
+      return { linhas, recebidas, previstas, total, andamento, imprimindo: !completa, tempo: duracao(inicio),
+        corTotal: total === "Nada" ? "semDebito" : "" };
+    }
+    aoMontar(el) {
+      const contar = () => {
+        if (!el.isConnected || this.dados.final) return;
+        const tempo = el.querySelector("[data-tempo]");
+        if (tempo) tempo.textContent = duracao(this.dados.inicio);
+        setTimeout(contar, 1000);
+      };
+      setTimeout(contar, 1000);
+    }
+  }
+
+  class Dividas extends ResultadoFontes {
+    static molde = `<div class="resultadoFamilia resultadoDividas">
+      ${cabecalho("wallet", arteDividas)}
+      <sc-if value="{{incompleta}}"><p class="apoio">A soma considera apenas os valores informados.</p></sc-if>
+      <sc-if value="{{barra.length}}">
+        <div class="barraCredores" role="list" aria-label="Valores por Credor">
+          <sc-for list="{{barra}}" as="b">
+            <span class="{{b.cor}}" role="listitem" data-parte="{{b.valor}}" title="{{b.descricao}}" aria-label="{{b.descricao}}"></span>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-for list="{{abertas}}" as="d">
+        <article class="cartaoResultado dividaAberta {{d.cor}}">
+          <header>${marca("d.fonte")}<h4>{{d.rotulo}}</h4></header>
+          <dl class="camposFonte">
+            ${campo(icon("wallet") + "Valor", "d.reais", "valorDivida")}${dado("Desde", "d.desde", "calendar")}
+            ${dado("Cartório", "d.cartorio", "registro")}${dado("Credor", "d.orgao", "registro")}
+            ${dado("Origem", "d.origem", "doc")}${dado("Cidade", "d.cidade", "pin")}${dado("Estado", "d.uf", "flag")}
+          </dl>
+        </article>
+      </sc-for>
+      ${semResultados}
+    </div>`;
+    valores() {
+      const { dividas, resumo } = this.dados.detalhe;
+      const porCredor = new Map();
+      const cores = ["carmim", "ambar", "azul", "violeta"];
+      const abertas = dividas.filter(d => !d.nada).map(d => {
+        const protesto = d.fonte === "protestos";
+        const item = { ...d, rotulo: nomeFonte(d), reais: dinheiro(d.valor),
+          cartorio: protesto ? d.credor : "", orgao: protesto ? "" : d.credor };
+        if (d.credor) {
+          if (!porCredor.has(d.credor)) porCredor.set(d.credor, { valor: 0, cor: cores[porCredor.size % cores.length] });
+          const credor = porCredor.get(d.credor);
+          if (Number.isFinite(d.valor)) credor.valor += Math.round(d.valor * 100);
+          item.cor = credor.cor;
+        }
+        return item;
+      });
+      const barra = [...porCredor].filter(([, b]) => b.valor > 0).map(([nome, b]) => ({
+        ...b, descricao: nome + " com " + dinheiro(b.valor / 100),
+      }));
+      const vazias = dividas.filter(d => d.nada).map(d => ({
+        ...d, nome: nomeFonte(d), data: dataDaConsulta(d.data), texto: abertas.length ? "Nada em aberto" : "Nada encontrado",
+      }));
+      const valor = resumo.total_aberto, reais = dinheiro(valor);
+      const titulo = reais ? " em aberto" : abertas.length ? porExtenso(abertas.length, "dívida") : "Nada encontrado";
+      const apoio = resumo.credores ? "Em " + porExtenso(resumo.credores, "credor", "credores") : "";
+      const incompleta = reais && abertas.some(d => !d.reais);
+      return { abertas, barra, vazias, valor, reais, titulo, apoio, incompleta, sucesso: !this.dados.orientacao };
+    }
+    aoMontar(el) {
+      super.aoMontar(el);
+      for (const faixa of el.querySelectorAll("[data-parte]")) faixa.style.flexGrow = Number(faixa.dataset.parte);
+    }
+  }
+
+  definir("processando:dividas", ImprimindoDividas);
+  definir("resultado:dividas", Dividas);
   definir("processando:certidoes", EmitindoCertidoes);
   definir("resultado:certidoes", Certidoes);
   definir("processando:localizar", Localizando);

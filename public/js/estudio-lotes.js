@@ -32,7 +32,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
     };
   }
   const esperas = [2000, 4000, 8000];
-  const porResposta = lote => ["certidoes"].includes(lote.familia);
+  const porResposta = lote => ["certidoes", "dividas"].includes(lote.familia);
   const temDetalhe = lote => porResposta(lote) || lote.familia === "localizar" || lote.familia === "processos";
   const pilulas = document.createElement("div");
   pilulas.className = "pilulas";
@@ -115,8 +115,15 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
     }
     const avisos = fontes.some(f => f.tom === "aviso");
     const total = final && !erro && !avisos ? somarQuantidades(fontes) : null;
+    // Um veredito explícito de ausência com data já está completo na rede.
+    // Quantidade zero sozinha não basta para dispensar o detalhe.
+    const semDividas = lote.familia === "dividas" && total === 0 && rede.length && rede.every(f =>
+      f.estado === "recebida" && f.desfecho === "sucesso" && f.veredito === "NAO_ENCONTRADO" && (f.em || fim));
     return {
-      final, fontes, erro, nacional: lote.nacional,
+      final, fontes, erro, nacional: lote.nacional, inicio: lote.inicio,
+      ...(semDividas && { detalhe: { resumo: {}, dividas: rede.map(f => ({
+        fonte: f.chave, nome: f.nome, data: f.em || fim, nada: true,
+      })) } }),
       situacao: erro ? "A Consulta Falhou" : avisos ? "Consulta com Ressalvas" : "Consulta Concluída",
       tom: erro || avisos ? "aviso" : "ok",
       quantidade: total === null ? "" : total === 0 ? "Nada encontrado" : total + (total === 1 ? " resultado" : " resultados"),
@@ -290,7 +297,13 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
       }
       return detalhar(lote);
     }
-    const espera = lote.inicio + 1200 - Date.now();
+    // O último status pode fechar o lote e entregar a última fonte de uma vez.
+    // Mostre o último carimbo ou a soma antes de trocar a cena pelo resultado.
+    if (porResposta(lote) && aberto === lote && lote.terminal.detalhe && !lote.fimDaCena) {
+      lote.tela.recebe(lote.terminal);
+      lote.fimDaCena = Date.now() + 900;
+    }
+    const espera = Math.max(lote.inicio + 1200, lote.fimDaCena || 0) - Date.now();
     if (espera > 0) {
       lote.timer = setTimeout(() => concluir(lote), espera);
       return;
@@ -363,6 +376,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
   }
 
   async function lerDetalhe(lote, signal) {
+    if (lote.dados.final && lote.dados.detalhe) return lote.dados.detalhe;
     try {
       const r = await fetch("/app/investigacao/estudio/consultas/lote/" + lote.id, {
         headers: { Accept: "application/json" }, cache: "no-store", signal,

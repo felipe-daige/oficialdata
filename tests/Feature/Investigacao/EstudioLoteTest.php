@@ -423,6 +423,7 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
     $docs['certidao_stj'] = ['status' => 'INDETERMINADO'];
     $cenario('certidoesMuitos', array_keys($docs), $docs);
     $debitos['protestos']['registros'] = array_merge(...array_fill(0, 7, $debitos['protestos']['registros']));
+    unset($debitos['protestos']['registros'][0]['valor_protestado']);
     $cenario('dividasMuitos', array_keys($debitos), $debitos);
     $bens['pesquisa_previa_bens']['imoveis'] = array_map(fn ($i) => ['matricula' => (string) (25000 + $i)]
         + $bens['pesquisa_previa_bens']['imoveis'][$i % 2], range(1, 20));

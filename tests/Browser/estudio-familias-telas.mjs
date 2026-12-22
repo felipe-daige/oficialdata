@@ -11,6 +11,7 @@ const html = componentes(readFileSync("resources/views/autenticado/investigacao/
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 const prints = process.env.ESTUDIO_CAPTURAS;
 const familias = {
+    dividas: { titulo: "Dívidas e Protestos", simbolo: "wallet", cena: ".impressora", espera: ".fenda span" },
     certidoes: { titulo: "Certidões", simbolo: "certificate", cena: ".folhasCertidoes", espera: ".esperando .papelCertidao i" },
 };
 
@@ -95,8 +96,24 @@ async function testar(width, tema, familia, variante) {
                 assert.ok(await g.locator(".alertaCertidao").evaluate(el => el.getAnimations().some(a => a.animationName === "fonte-pulsa")));
                 await conferirCor(g.locator(".carimbo"), "var(--alerta-fonte)");
             }
+            if (familia === "dividas") {
+                await g.locator(".itemCupom b").waitFor();
+                assert.equal(await g.locator(".itemCupom").count(), 1);
+                assert.match(await g.locator(".itemCupom").innerText(), /1\.647,06/);
+                assert.equal(await g.locator(".totalCupom").count(), 0);
+                assert.match(await g.locator(".contagemFontes").innerText(), /Fontes Respondidas\s*1 de 3[\s\S]*Tempo\s*\d+:\d\d/);
+            }
             await conferir("consultando");
+            await p.emulateMedia({ reducedMotion: "reduce" });
+            assert.deepEqual(await g.evaluate(d => d.getAnimations({ subtree: true }).map(a => a.animationName)), []);
+            await p.emulateMedia({ reducedMotion: "no-preference" });
             final = true;
+            if (familia === "dividas") {
+                await g.locator(".totalCupom").waitFor();
+                assert.equal(await g.locator(".itemCupom").count(), 3);
+                assert.match(await g.locator(".totalCupom").innerText(), /2\.492,86/);
+                assert.match(await g.locator(".rolo").innerText(), /PGFN\s*Nada/);
+            }
         } else liberar();
         await resultado.waitFor();
         if (!reduzido) await aguardarEntrada();
@@ -106,6 +123,25 @@ async function testar(width, tema, familia, variante) {
             for (const linha of await resultado.locator(".semResultados .linhaFonte").all()) {
                 assert.ok((await linha.locator("b").innerText()).trim());
                 assert.equal(await linha.locator(".seloData").innerText(), "21/12/2026");
+            }
+        } else if (familia === "dividas") {
+            assert.equal(await resultado.locator(".dividaAberta").count(), variante ? 15 : 3);
+            assert.equal(await resultado.locator(".barraCredores span").count(), 3);
+            assert.match(await resultado.locator(".semResultados").innerText(), /Dívida Ativa da União[\s\S]*Nada em aberto/);
+            assert.match(await g.locator(".pe").innerText(), /Nova Consulta\s+Abrir na Ficha/);
+            if (variante) {
+                assert.equal(await resultado.locator(".valorDivida").count(), 14);
+                assert.match(await resultado.innerText(), /apenas os valores informados/);
+            } else {
+                assert.match(await resultado.locator("h3").innerText(), /R\$\s*2\.492,86 em aberto/);
+                assert.equal(await resultado.locator(".cabResultado .apoio").innerText(), "Em 3 credores");
+                const fracao = await resultado.locator(".barraCredores").evaluate(barra => {
+                    const larguras = [...barra.children].map(s => s.getBoundingClientRect().width);
+                    return larguras[0] / larguras.reduce((a, b) => a + b, 0);
+                });
+                assert.ok(Math.abs(fracao - 1234.56 / 2492.86) < 0.002);
+                assert.match(await resultado.locator(".dividaAberta").first().innerText(), /20\/08\/2025[\s\S]*Campinas/);
+                assert.doesNotMatch(await resultado.innerText(), /Cartórios [Ll]idos/);
             }
         } else if (familia === "certidoes") {
             const muitas = variante === "Muitos";
@@ -149,7 +185,7 @@ async function testar(width, tema, familia, variante) {
 }
 
 try {
-    for (const familia of Object.keys(familias))
+    for (const familia of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(familias))
         for (const width of [1440, 390])
             for (const tema of ["claro", "escuro"])
                 for (const variante of ["", "Vazio", "Muitos"]) await testar(width, tema, familia, variante);

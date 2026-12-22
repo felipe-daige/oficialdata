@@ -333,6 +333,7 @@ Na conferência e na gravação do lote, o mesmo número entra como `cpf` em `no
 - `estudio-resultados.js` registra os moldes locais de `Processando` e `Resultado` com `EstudioTela.definir`. As interpolações são texto. Falha na leitura do detalhe ou molde ausente preserva o resultado genérico. Quando disponível, **Nova Consulta** atualiza o histórico da mesma pessoa e volta ao Escolher. **Abrir na Ficha** leva a `#perfil/{id}`. O corpo mantém o link para o lote completo. A entrada e a contagem acontecem uma vez e respeitam movimento reduzido.
 - **Onde Encontrar** usa um radar neutro até o fim da consulta. A cronologia exige mais de uma cidade com data. “Visto em” informa a observação da fonte. Os contatos sem data vêm por último. São três por tipo, com cópia individual e expansão na gaveta. Uma negativa identifica a fonte e a data da consulta.
 - [x] **Certidões** carimba cada folha quando a rede confirma a resposta e o detalhe traz o veredito. A tela destaca as positivas e separa negativas de indeterminadas. Validade, motivo e PDF só aparecem se a origem os fornecer. O pé abre a ficha. O comprovante é individual.
+- [x] **Dívidas e Protestos** imprime uma linha por fonte respondida. O tempo mede a consulta na gaveta. Só o fim das respostas libera a soma. No resultado, a barra agrupa valores por credor e os cartões preservam cada ocorrência, inclusive as que não informam valor. Uma ausência explícita e datada na rede já permite exibir o resultado vazio.
 - **Busca Nacional** mostra o progresso real, os tribunais com achados e a distribuição por ano informado, sem atribuir papel ou valor. A leitura de `consultas/lote/{id}` independe do status e respeita pelo menos cinco segundos entre inícios, incluindo a recarga e a última leitura. Os avulsos mantêm uma linha por fonte e grau durante a busca. Falhas e respostas inconclusivas ficam à parte. O total consolidado inclui processos contados sem detalhes. Só há cartões para processos listados, com os três primeiros na prévia.
 - [x] O teste de Famílias só recarrega o Estúdio depois de esvaziar a gaveta. Nesse momento o resultado já visto saiu da sessão, enquanto a consulta em andamento pode ser retomada pela pílula. O intervalo entre leituras do detalhe é medido no navegador.
 - **Testes de navegador** usam `tests/Feature/Investigacao/EstudioLoteTest.php` para obter os exemplos dos controllers com dados fictícios. `tests/Browser/estudio-amostras.mjs` gera os exemplos na worktree ou lê o JSON informado em `ESTUDIO_AMOSTRAS`. O navegador intercepta o envio antes do executor e acompanha os lotes de teste.
@@ -425,6 +426,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 - 22/12/2026 | `EstudioLoteTest` verifica os três blocos adicionais, as respostas vazias, a soma dos valores e o isolamento por conta.
 
 - 22/12/2026 | `estudio-familias-telas.mjs` valida a emissão, o alerta, os links autenticados, o resultado vazio e doze certidões em dois tamanhos e temas.
+
+- 22/12/2026 | A suíte de telas confere o primeiro subtotal, a soma final, a proporção por credor, fontes sem débito e quinze dívidas com valor ausente em uma delas.
 
 - 21/12/2026 | Famílias aguarda o fechamento completo antes de retomar outro lote e exige uma única pílula no estado esperado. Rotas de status e de detalhe precisam corresponder ao lote em teste.
 

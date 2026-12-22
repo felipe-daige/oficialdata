@@ -441,3 +441,98 @@
   .gaveta .listaCertidoes .estadoCertidao { grid-column: 2; }
   .gaveta .listaCertidoes .abrirPDF { grid-area: 1 / 3 / 3; }
 }
+
+/* A cabeça e o papel não dependem da velocidade da consulta. */
+.gaveta .impressora {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 232px;
+  padding: 12px 8px 20px;
+  border-radius: 12px;
+  background: var(--cena);
+}
+.gaveta .impressora .fenda {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  width: min(260px, 100%);
+  height: 14px;
+  padding: 0 6px;
+  background: var(--tinta, var(--ink));
+  border-radius: 7px;
+}
+.gaveta .fenda i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--conforme);
+  animation: impressora-luz .7s steps(2) infinite;
+}
+.gaveta .fenda span {
+  position: absolute;
+  left: 20px;
+  width: 30px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--detalhe-arte);
+  animation: impressora-cabeca 1s ease-in-out infinite alternate;
+}
+@keyframes impressora-luz { 50% { opacity: .2; } }
+@keyframes impressora-cabeca { to { left: calc(100% - 44px); } }
+.gaveta .cupom {
+  width: min(232px, 95%);
+  margin-top: -3px;
+  border: 1px solid var(--pauta, var(--edge));
+  border-top: 0;
+  background: var(--papel);
+  box-shadow: 0 4px 10px rgb(0 0 0 / 8%);
+  overflow: hidden;
+}
+.gaveta .cupom .rolo {
+  display: flex;
+  flex-direction: column;
+  min-height: 186px;
+  padding: 10px 12px 12px;
+  font-size: 14px;
+  animation: impressora-papel 2.2s ease-in-out infinite alternate;
+}
+@keyframes impressora-papel { to { transform: translateY(3px); } }
+.gaveta .rolo > b { text-align: center; padding-bottom: 6px; border-bottom: 1px dashed var(--risco); }
+.gaveta .rolo > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 0; }
+.gaveta .itemCupom { border-bottom: 1px dashed var(--risco); animation: fonte-entra .4s var(--entra) both; }
+.gaveta .rolo b { font-weight: 700; }
+.gaveta .rolo .totalCupom {
+  padding-top: 8px;
+  color: var(--alerta-fonte);
+  font-weight: 800;
+  animation: certidao-revela .4s cubic-bezier(.3, 1.6, .5, 1) both;
+}
+.gaveta .totalCupom.semDebito { color: var(--conforme); }
+.gaveta .imprimindo { margin-top: auto; color: var(--tinta-suave, var(--sub)); }
+.gaveta .imprimindo span { display: inline-flex; gap: 3px; }
+.gaveta .imprimindo i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; animation: impressora-pontos 1s infinite; }
+.gaveta .imprimindo i:nth-child(2) { animation-delay: .2s; }
+.gaveta .imprimindo i:nth-child(3) { animation-delay: .4s; }
+@keyframes impressora-pontos { 0%, 100% { opacity: .2; } 40% { opacity: 1; } }
+.gaveta .contagemFontes { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 22px; }
+.gaveta .contagemFontes b { display: block; font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+.gaveta .contagemFontes .andamentoFamilia { margin-left: auto; padding-bottom: 4px; }
+.gaveta .resultadoDividas .carmim { --cor-credor: var(--alerta-fonte); --fundo-credor: var(--alerta-fonte-bg); }
+.gaveta .resultadoDividas .ambar { --cor-credor: #7a4b00; --fundo-credor: #fdf0cf; }
+.gaveta .resultadoDividas .azul { --cor-credor: var(--link, var(--blue)); --fundo-credor: var(--acao-suave, var(--pale)); }
+.gaveta .resultadoDividas .violeta { --cor-credor: #623999; --fundo-credor: #f1eaff; }
+.dark .gaveta .resultadoDividas .ambar { --cor-credor: #ffd27a; --fundo-credor: #3a2d10; }
+.dark .gaveta .resultadoDividas .violeta { --cor-credor: #d4bcff; --fundo-credor: #332b47; }
+.gaveta .barraCredores { display: flex; gap: 3px; height: 10px; }
+.gaveta .barraCredores span { flex-basis: 0; border-radius: 99px; background: var(--cor-credor); }
+.gaveta .barraCredores .ambar { background: var(--detalhe-arte); }
+.gaveta .dividaAberta {
+  border-color: color-mix(in srgb, var(--cor-credor, var(--alerta-fonte)) 36%, var(--pauta, var(--edge)));
+}
+.gaveta .dividaAberta header { background: var(--fundo-credor, var(--alerta-fonte-bg)); }
+.gaveta .dividaAberta .valorDivida dd { color: var(--cor-credor, var(--alerta-fonte)); }
+.gaveta .dividaAberta .camposFonte:empty { display: none; }
+.gaveta .resultadoDividas .semResultados .linhaFonte { background: var(--conforme-bg); }
+.gaveta .resultadoDividas .situacaoFonte { font-weight: 600; color: var(--conforme); }
