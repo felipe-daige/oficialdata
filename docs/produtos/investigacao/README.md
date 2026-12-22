@@ -316,6 +316,11 @@ Na conferência e na gravação do lote, o mesmo número entra como `cpf` em `no
 
 **Testes.** `ReconhecerAlvoTest.php` e `estudio-alvo.test.mjs` leem [a mesma tabela](../../../tests/fixtures/reconhecer-alvo.json). `EstudioAlvoTest.php` cobre o contrato HTTP. `EstudioAlvoConcorrenciaTest.php` espera dois processos PHP na mesma trava do PostgreSQL antes de liberar os envios.
 
+### Pessoa e registro da consulta
+
+- [x] A `PontePessoaEstudio` resolve uma ficha de `pessoas` no escopo do dono de `AccountContext`. A chave da ficha e a do cadastro interno têm significados diferentes. A ponte confere o documento e a conta, usa a trava de identidade e grava uma única referência. A exclusão ou a consolidação preserva a pessoa e o histórico por documento.
+- `CadastroAlvoConsulta` concentra a classificação do documento, a precedência do cliente, a identificação da raiz e a criação do cliente para a ponte e o fluxo avulso. O caso é carregado no servidor. A finalidade registrada no caso tem precedência. Quem já tem vínculo válido continua nele. O documento da raiz vira cliente e as demais pessoas entram como investigadas. Sem raiz cadastrada, o responsável é o cadastro da conta, recuperado ou criado com o CPF ou CNPJ real do titular.
+
 ### Gaveta de Consultas
 
 - [x] **Motivo primeiro.** Na barra fixa da ficha, **Nova Consulta** pergunta para que é a investigação. Os quatro cartões usam os mesmos motivos de Escolher. **Outro** abre a lista de famílias avulsas. A abertura preserva a pessoa e não cota nem envia o pedido.
@@ -451,6 +456,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 22/12/2026 | A ponte guarda o cadastro da consulta na pessoa e acompanha a consolidação pelo gatilho de identidade.
 
 - 22/12/2026 | O detalhe autorizado do lote ganhou Vínculos e Crédito e Renda com dados por fonte, sem nova consulta ou cobrança.
 

@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 22/12/2026 | [Ponte de Pessoas no Estúdio](produtos/investigacao/README.md#pessoa-e-registro-da-consulta) preserva a identidade da conta na ficha e no caso.
 - [x] 22/12/2026 | [Migrations por domínio](plataforma/schema.md#instalação-limpa) — 83 arquivos reduzidos a 9 nomes já registrados, 131 tabelas e comparação reproduzível dos catálogos.
 - [x] 22/12/2026 | [Processos no Estúdio](produtos/monitoramento-processos/README.md#estúdio-de-processos) usa a gaveta compartilhada nos formulários, nas confirmações e no painel do Quadro.
 - [x] 22/12/2026 | [Motivo primeiro no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas). Nova Consulta monta o pacote, exclui famílias já consultadas e usa o motivo do caso com troca local.
