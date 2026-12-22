@@ -85,8 +85,11 @@ escrita é atômica: grava um `.tmp` e depois faz `rename`.
   - `cidade_sem_cib`: a cidade ainda não está na lista do Sinter;
   - `indisponivel`: sem sessão, freio do login ou freio por hora; não cobra;
   - `erro`: 5xx repetido ou pedido expirado; o Laravel tenta de novo.
-- O Laravel (`App\Services\Consultas\Cib\CibConsultaService`) espera 60 s e apaga o pedido ao
-  desistir. O atendente descarta pedido com mais de 55 s.
+- O Laravel (`App\Services\Consultas\Cib\CibConsultaService`) espera 150 s, tempo que cabe um
+  login com captcha, e apaga o pedido ao desistir. O atendente descarta pedido com mais de 145 s e
+  apaga resposta não lida em 10 min.
+- O batimento sai por timer, independente do laço, com `ocupado` durante o atendimento. Assim um
+  login de minutos não parece atendente morto ao religador.
 
 ## Log
 

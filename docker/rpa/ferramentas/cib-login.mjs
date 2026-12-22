@@ -106,6 +106,22 @@ export const resolverRodadaGrade = async ({ page, nav, frameAlvo, chave2c, class
 };
 
 /**
+ * Login INTERNO do serviço (`#/login`, "Entrar com gov.br"): sem captcha e sem custo enquanto a sessão do
+ * portal vive. Fica fora do freio de propósito, para uma recarga da aba não gastar a vaga do login pago.
+ */
+export const entrarNoServico = async ({ page, dormir = dormirReal, esperaMs = 1000 }) => {
+  const ler = (e) => (page.avaliarTolerante ?? page.avaliar).call(page, e);
+  const botao = await ler(JS.botaoEntrar).catch(() => null);
+  if (!botao) return { ok: false, motivo: 'portal', detalhe: 'login interno do serviço sem o botão "Entrar com gov.br"' };
+  await page.clicarPonto(botao.x, botao.y);
+  for (let i = 0; i < 20; i++) {
+    if (onde(String(await ler(JS.url).catch(() => ''))) === 'servico') return { ok: true, motivo: null, detalhe: null };
+    await dormir(esperaMs);
+  }
+  return { ok: false, motivo: 'portal', detalhe: 'o login interno do serviço não entrou' };
+};
+
+/**
  * Um login completo, sem freio (quem chama é `criarLoginCib`). Devolve
  * `{ok, motivo: null|'captcha'|'certificado'|'portal', detalhe, rodadas, custoEstimadoBrl}`.
  */
@@ -170,10 +186,8 @@ export const entrarNoPortalUmaVez = async ({
   if (!await esperar((o) => o === 'servico' || o === 'login_servico', 30)) return falha('portal', `a cadeia não voltou ao serviço (${url.slice(0, 90)})`);
 
   if (onde(url) === 'login_servico') {
-    const botao = await ler(JS.botaoEntrar).catch(() => null);
-    if (!botao) return falha('portal', 'login interno do serviço sem o botão "Entrar com gov.br"');
-    await page.clicarPonto(botao.x, botao.y);
-    if (!await esperar((o) => o === 'servico', 20)) return falha('portal', 'o login interno do serviço não entrou');
+    const s = await entrarNoServico({ page, dormir, esperaMs });
+    if (!s.ok) return falha(s.motivo, s.detalhe);
   }
   if (!(Number(await ler(JS.tempoSessao).catch(() => 0)) > 0)) return falha('portal', 'a sessão do portal não confirmou');
   custo(custoGovbr);

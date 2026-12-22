@@ -214,7 +214,7 @@ export const executar = async (argv) => {
   for (const d of [pedidos, respostas, dirEstado]) await mkdir(d, { recursive: true });
 
   const { conectar } = await import('./cdp-cru.mjs');
-  const { criarLoginCib, onde, JS } = await import('./cib-login.mjs');
+  const { criarLoginCib, entrarNoServico, onde, JS } = await import('./cib-login.mjs');
   const login = criarLoginCib({ dir: dirEstado, chave2c, porDia: Number(process.env.CIB_LOGINS_DIA) || 12, tetoBrl: Number(process.env.CIB_RELOGIN_TETO_BRL) || 20 });
 
   // Uma conexão, uma aba própria registrada em arquivo (nunca adotar aba alheia por URL), espião instalado uma vez.
@@ -233,8 +233,30 @@ export const executar = async (argv) => {
     return tem(p);
   };
 
-  let ultimaSessaoOk = 0, sessao = 'EXPIRADA', atendidos = 0, ultimoBatimento = 0;
+  let ultimaSessaoOk = 0, sessao = 'EXPIRADA', atendidos = 0, ocupado = false;
   const livro = [];
+
+  // Batimento por timer, independente do laço: um login com seis rodadas de captcha leva minutos, e o
+  // religador não pode achar que o atendente morreu no meio dele (`ocupado` diz que há pedido em curso).
+  const bater = async () => {
+    const hoje = (await readFile(join(dirEstado, 'relogin-livro.jsonl'), 'utf8').catch(() => '')).split('\n').filter(Boolean)
+      .map((l) => { try { return JSON.parse(l); } catch { return null; } })
+      .filter((l) => l?.fase === 'inicio' && Date.now() - Date.parse(l.ts) < 86_400_000).length;
+    // EXPIRADA é o repouso (o login só acontece quando chega pedido); a sessão do portal dura 1 h.
+    const estado = sessao === 'SEM_CONEXAO' ? 'SEM_CONEXAO' : (Date.now() - ultimaSessaoOk < 50 * 60_000 ? 'ATIVA' : 'EXPIRADA');
+    const batimento = { ts: new Date().toISOString(), sessao: estado, ocupado, atendidos, logins_hoje: hoje,
+      consultas_hora: livro.filter((t) => Date.now() - t < 3_600_000).length };
+    await gravarAtomico(join(dirEstado, 'status.json'), batimento).catch(() => undefined);
+    // Cópia na fila: é por ela que o Laravel sabe se há atendente vivo antes de deixar pedido.
+    await gravarAtomico(join(fila, 'status.json'), batimento).catch(() => undefined);
+    // Resposta que o Laravel não leu em 10 min é de pedido abandonado.
+    for (const n of await readdir(respostas).catch(() => [])) {
+      const f = join(respostas, n);
+      if (Date.now() - ((await stat(f).catch(() => null))?.mtimeMs ?? Date.now()) > 600_000) await rm(f, { force: true });
+    }
+  };
+  await bater();
+  setInterval(() => { bater().catch(() => undefined); }, 30_000);
 
   /** Sessão pronta para chamar a API: cabeçalhos na aba; senão documento novo (espião) e, se preciso, login. */
   const garantir = async (forcar) => {
@@ -244,11 +266,16 @@ export const executar = async (argv) => {
     // Documento novo: o espião só entra em documento aberto depois de instalado, e o Bearer da tela some no reload.
     await p.goto(URL_SERVICO_ATENDENTE).catch(() => undefined);
     await dormirReal(3000);
-    const lugar = onde(String(await p.avaliar(JS.url).catch(() => '')));
+    let lugar = onde(String(await p.avaliar(JS.url).catch(() => '')));
+    // Sessão do portal viva e a tela no login interno: entra de graça, sem passar pelo freio do login pago.
+    if (lugar === 'login_servico' && Number(await p.avaliar(JS.tempoSessao).catch(() => 0)) > 0) {
+      const s = await entrarNoServico({ page: p });
+      registro(`login interno ${s.ok ? 'ok' : s.detalhe}`);
+      lugar = onde(String(await p.avaliar(JS.url).catch(() => '')));
+    }
     if (lugar !== 'servico' || !await esperarCabecalhos(p, 10)) {
       const r = await login(p, browser);
       registro(`login ${JSON.stringify({ ok: r.ok, motivo: r.motivo, detalhe: r.detalhe, rodadas: r.rodadas, custo: r.custoEstimadoBrl })}`);
-      ultimoBatimento = 0;
       if (!r.ok) { sessao = 'EXPIRADA'; return { ok: false, mensagem: r.motivo === 'freio' ? `freio do login (${r.detalhe})` : `login: ${r.motivo}` }; }
     }
     if (!await esperarCabecalhos(p, 15)) {
@@ -260,20 +287,6 @@ export const executar = async (argv) => {
   };
 
   for (;;) {
-    if (Date.now() - ultimoBatimento > 30000) {
-      const hoje = (await readFile(join(dirEstado, 'relogin-livro.jsonl'), 'utf8').catch(() => '')).split('\n').filter(Boolean)
-        .map((l) => { try { return JSON.parse(l); } catch { return null; } })
-        .filter((l) => l?.fase === 'inicio' && Date.now() - Date.parse(l.ts) < 86_400_000).length;
-      // EXPIRADA é o repouso (o login só acontece quando chega pedido); a sessão do portal dura 1 h.
-      const estado = sessao === 'SEM_CONEXAO' ? 'SEM_CONEXAO' : (Date.now() - ultimaSessaoOk < 50 * 60_000 ? 'ATIVA' : 'EXPIRADA');
-      const batimento = { ts: new Date().toISOString(), sessao: estado,
-        atendidos, logins_hoje: hoje, consultas_hora: livro.filter((t) => Date.now() - t < 3_600_000).length };
-      await gravarAtomico(join(dirEstado, 'status.json'), batimento).catch(() => undefined);
-      // Cópia na fila: é por ela que o Laravel sabe se há atendente vivo antes de deixar pedido.
-      await gravarAtomico(join(fila, 'status.json'), batimento).catch(() => undefined);
-      ultimoBatimento = Date.now();
-    }
-
     const nomes = (await readdir(pedidos).catch(() => [])).filter((n) => n.endsWith('.json')).sort();
     if (nomes.length === 0) { await dormirReal(500); continue; }
 
@@ -285,14 +298,15 @@ export const executar = async (argv) => {
       try { bruto = JSON.parse(await readFile(emAtendimento, 'utf8')); } catch { /* pedido ilegível */ }
       const pedido = validarPedido(bruto);
       const id = pedido.id ?? String(bruto?.id ?? nome.replace(/\.json$/, '')).replace(/[^A-Za-z0-9-]/g, '');
-      // O Laravel espera 60 s e apaga o pedido ao desistir; pedido mais velho que isso ninguém lê.
+      // O Laravel espera 150 s (cabe um login com captcha) e apaga o pedido ao desistir; mais velho que isso ninguém lê.
       const idade = Date.now() - ((await stat(emAtendimento).catch(() => null))?.mtimeMs ?? Date.now());
       let resultado;
       if (pedido.erro) {
         resultado = { status: 'erro', mensagem: pedido.erro };
-      } else if (idade > 55_000) {
+      } else if (idade > 145_000) {
         resultado = { status: 'erro', mensagem: 'pedido expirado antes do atendimento' };
       } else {
+        ocupado = true;
         try {
           resultado = await comTeto(atender({
             pedido, livro, porHora, garantir,
@@ -303,9 +317,9 @@ export const executar = async (argv) => {
           resultado = { status: 'erro', mensagem: `Chrome do CIB indisponível (${String(e.message).slice(0, 80)})` };
           await soltar();
           sessao = 'SEM_CONEXAO';
-          ultimoBatimento = 0;
         }
         atendidos += 1;
+        ocupado = false;
       }
       if (id) await gravarAtomico(join(respostas, `${id}.json`), { id, ...resultado, consultado_em: new Date().toISOString() }).catch(() => undefined);
       await rm(emAtendimento, { force: true });

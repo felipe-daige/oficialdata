@@ -29,7 +29,7 @@ class CibConsultaService
      * @return array{status: string, imovel?: array<string, mixed>, municipio_ibge?: ?int, mensagem: ?string}
      *                                                                                                        `status`: sucesso · nao_encontrado · cidade_sem_cib · indisponivel · erro
      */
-    public function consultar(array $alvo, int $esperaSegundos = 60): array
+    public function consultar(array $alvo, int $esperaSegundos = 150): array
     {
         if (! $this->atendenteVivo()) {
             return ['status' => 'indisponivel', 'mensagem' => 'O atendente do CIB está parado.'];
