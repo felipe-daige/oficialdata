@@ -334,7 +334,8 @@ it('lê o resumo sem materializar a rede e edita notas sem perder o quadro', fun
     $url = ESTUDIO.'/resumo/'.$id;
     $quadro = ESTUDIO.'/caso/'.$id;
     DB::enableQueryLog();
-    $response = $this->getJson($url)->assertOk()->assertJsonPath('revisao', 0)
+    // A tela do caso pede a leitura. A marca cria o painel sem mudar a revisão.
+    $response = $this->getJson($url.'?leitura=1')->assertOk()->assertJsonPath('revisao', 0)
         ->assertJsonMissingPath('rede')->assertJsonMissingPath('historico')->assertJsonCount(0, 'fichas');
     expect($response->headers->get('Cache-Control'))->toContain('private', 'no-store')
         ->and(collect(DB::getQueryLog())->pluck('query')->implode(' '))->not->toContain(

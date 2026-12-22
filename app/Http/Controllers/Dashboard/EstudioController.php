@@ -467,8 +467,8 @@ class EstudioController
         ", [$conta, $id, now()->toISOString()]);
     }
 
-    /** Sem derivação da rede ou registro de novas origens. */
-    public function resumo(int $id)
+    /** Sem derivação da rede ou registro de novas origens. Só a tela do caso marca a leitura. */
+    public function resumo(Request $request, int $id)
     {
         $u = $this->conta();
         $caso = DB::table('investigacoes as i')->where(['i.user_id' => $u, 'i.id' => $id])
@@ -477,7 +477,10 @@ class EstudioController
                 (p.layout->>'tarefa') tarefa, (p.layout->>'situacao') situacao, (p.layout->>'nota') nota")
             ->firstOrFail();
 
-        $this->registrarLeitura($u, $id);
+        // Quem só precisa do nome (Adicionar Alvo) não pode apagar o Resultado Novo.
+        if ($request->boolean('leitura')) {
+            $this->registrarLeitura($u, $id);
+        }
 
         return response()->json([
             'id' => $id, 'nome' => $caso->nome, 'revisao' => $caso->revisao,
