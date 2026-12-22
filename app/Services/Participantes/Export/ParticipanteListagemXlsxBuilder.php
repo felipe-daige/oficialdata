@@ -6,11 +6,7 @@ use App\Support\Reports\ReportTheme;
 use App\Support\Reports\XlsxReport;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
-/**
- * XLSX da listagem de participantes a partir do payload do `ParticipanteListagemBuilder`
- * (mesma fonte do PDF `reports/participantes-listagem`). Volume = dedup P1 escopado, o
- * mesmo número da ficha/dossiê/Score de Risco. Dinheiro e contagem como números reais.
- */
+/** Planilha da seleção exibida na lista de participantes. */
 final class ParticipanteListagemXlsxBuilder
 {
     private const REG_HEX = [

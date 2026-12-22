@@ -41,18 +41,8 @@
         ],
         ['label' => 'Histórico', 'href' => '/app/minha-empresa/historico', 'icon' => 'history'],
     ];
-    if ($ultimaConsulta) {
-        $acoes[] = [
-            'label' => 'Baixar Dossiê',
-            'href' => '/app/cliente/'.$empresa->id.'/dossie',
-            'download' => true,
-            'icon' => 'download',
-        ];
-    }
     $icone = fn (?string $tipo): string => match($tipo) {
         'history' => '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.5 2"/>',
-        'chart' => '<path d="M4 4v16h16"/><path d="M8 15l3-3 2.5 2.5L19 8"/>',
-        'download' => '<path d="M12 4v10m0 0l-3.5-3.5M12 14l3.5-3.5"/><path d="M5 19h14"/>',
         default => '',
     };
 
@@ -106,7 +96,7 @@
     <x-slot:principal>
         <div class="flex max-w-3xl flex-wrap justify-start gap-2 lg:justify-end" data-perfil-acoes-superiores>
             @foreach($acoes as $indice => $link)
-                <a href="{{ $link['href'] }}" @if(empty($link['download'])) data-link @endif
+                <a href="{{ $link['href'] }}" data-link
                    class="auth-control inline-flex items-center gap-1.5 rounded px-3 text-sm font-semibold transition-colors {{ $indice === 0 ? 'bg-gray-800 text-white hover:bg-gray-700' : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50' }}">
                     @if(!empty($link['icon']))
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 shrink-0" aria-hidden="true">{!! $icone($link['icon']) !!}</svg>

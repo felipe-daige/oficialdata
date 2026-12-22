@@ -664,15 +664,13 @@ Route::middleware([
     Route::get('/app/clientes', [DashboardController::class, 'clientes'])->name('app.clientes');
     Route::get('/app/clientes/todos-ids', [ClienteController::class, 'todosIds'])->name('app.clientes.todos-ids');
     Route::delete('/app/clientes/bulk-delete', [ClienteController::class, 'bulkDestroy'])->name('app.clientes.bulk-delete');
-    Route::post('/app/clientes/dossie-lote', [ClienteController::class, 'dossieLote'])->name('app.clientes.dossie-lote');
-    Route::post('/app/clientes/exportar-pdf', [ClienteController::class, 'exportarPdf'])->middleware(RequiresEntitlement::class.':export')->name('app.clientes.exportar-pdf');
     Route::post('/app/clientes/exportar-xlsx', [ClienteController::class, 'exportarXlsx'])->middleware(RequiresEntitlement::class.':export,excel')->name('app.clientes.exportar-xlsx');
     Route::post('/app/clientes/exportar-csv', [ClienteController::class, 'exportarCsv'])->middleware(RequiresEntitlement::class.':export,csv')->name('app.clientes.exportar-csv');
     Route::get('/app/cliente/{id}/editar', [ClienteController::class, 'edit'])->name('app.cliente.edit');
     Route::put('/app/cliente/{id}', [ClienteController::class, 'update'])->name('app.cliente.update');
     Route::delete('/app/cliente/{id}', [ClienteController::class, 'destroy'])->name('app.cliente.destroy');
     Route::get('/app/cliente/{id}/participantes', [DashboardController::class, 'clienteParticipantes'])->name('app.cliente.participantes');
-    Route::get('/app/cliente/{id}/dossie', [DashboardController::class, 'clienteDossiePdf'])->name('app.cliente.dossie');
+    Route::get('/app/cliente/{id}/exportar-xlsx', [DashboardController::class, 'clienteXlsx'])->name('app.cliente.exportar-xlsx');
     Route::get('/app/cliente/{id}', [DashboardController::class, 'clienteDetalhes'])->name('app.cliente.detalhes');
 
     // Participantes (rotas independentes)
@@ -681,8 +679,6 @@ Route::middleware([
         Route::get('/participantes', [ParticipanteController::class, 'index'])->name('participantes');
         Route::get('/participantes/todos-ids', [ParticipanteController::class, 'todosIds'])->name('participantes.todos-ids');
         Route::delete('/participantes/bulk-delete', [ParticipanteController::class, 'bulkExcluir'])->name('participantes.bulk-delete');
-        Route::post('/participantes/dossie-lote', [ParticipanteController::class, 'dossieLote'])->name('participantes.dossie-lote');
-        Route::post('/participantes/exportar-pdf', [ParticipanteController::class, 'exportarPdf'])->middleware(RequiresEntitlement::class.':export')->name('participantes.exportar-pdf');
         Route::post('/participantes/exportar-xlsx', [ParticipanteController::class, 'exportarXlsx'])->middleware(RequiresEntitlement::class.':export,excel')->name('participantes.exportar-xlsx');
         Route::post('/participantes/exportar-csv', [ParticipanteController::class, 'exportarCsv'])->middleware(RequiresEntitlement::class.':export,csv')->name('participantes.exportar-csv');
         Route::post('/participantes/associar-grupo', [ParticipanteGrupoController::class, 'associar'])->name('participantes.associar-grupo');
@@ -694,9 +690,9 @@ Route::middleware([
         Route::post('/participante/novo', [ParticipanteController::class, 'store'])->name('participante.novo.store');
 
         // Participante individual
-        Route::get('/participante/{id}/dossie', [ParticipanteController::class, 'dossiePdf'])
+        Route::get('/participante/{id}/exportar-xlsx', [ParticipanteController::class, 'perfilXlsx'])
             ->middleware(\App\Http\Middleware\RequiresEntitlement::class.':export')
-            ->name('participante.dossie');
+            ->name('participante.exportar-xlsx');
         Route::get('/participante/{id}', [ParticipanteController::class, 'show'])->name('participante');
         Route::get('/participante/{id}/editar', [ParticipanteController::class, 'edit'])->name('participante.editar');
         Route::put('/participante/{id}', [ParticipanteController::class, 'update'])->name('participante.update');

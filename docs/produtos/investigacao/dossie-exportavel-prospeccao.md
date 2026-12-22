@@ -1,6 +1,6 @@
 ---
 status: prospeccao
-atualizado: 2026-08-26
+atualizado: 2026-12-22
 owner: OficialData
 tags: [produtos, investigacao, dossie, export, pdf]
 ---
@@ -207,10 +207,9 @@ Formatos de saída, em ordem de valor:
    Maltego. É export barato (o grafo já é estrutura) e é diferencial que nenhum concorrente
    brasileiro oferece.
 
-## 6.1 🔴 Medido em produção (2026-08-26) — o spike existe e roda
+## 6.1 Medição histórica em produção (26/08/2026)
 
-`App\Services\Investigacao\DossieExport` + `reports/dossie-investigacao/*` +
-`php artisan dossie:spike {id}`. Dados reais, orçamento zero de chamada paga.
+A medição usou `App\Services\Investigacao\DossieExport`, `reports/dossie-investigacao/*` e o comando `dossie:spike`, removido em 22/12/2026 na [limpeza dos PDFs](../../plataforma/pdf.md). Usou dados reais, sem chamada paga.
 
 | Caso | Fichas | Bens | Páginas | Montagem | Render dompdf | Pico RAM | Arquivo |
 |---|---|---|---|---|---|---|---|

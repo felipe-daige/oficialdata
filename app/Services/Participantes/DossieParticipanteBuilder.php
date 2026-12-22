@@ -9,10 +9,7 @@ use App\Services\Consultas\ResultadoDetalhePresenter;
 use App\Services\RiskScoreService;
 use App\Support\HoraBr;
 
-/**
- * Monta o payload único do dossiê do participante: consulta (certidões) + score
- * + movimentações EFD. Sem efeitos colaterais — tudo derivado.
- */
+/** Consulta consolidada e score para a planilha do perfil do participante. */
 final class DossieParticipanteBuilder
 {
     public function __construct(
@@ -40,15 +37,10 @@ final class DossieParticipanteBuilder
 
         $consulta = [
             'tem' => (bool) $ultima,
-            'qsa' => $ultima?->resultado_dados['qsa'] ?? null,
-            // CPF também (13/11/2026): o bloco mostra o que foi consultado para a pessoa física.
-            'aplicavel' => true,
-            'resumo' => $ultima ? $this->presenter->resumoTextual($ultima) : null,
-            // Passa as certidões que o PLANO desta consulta realmente incluiu → fonte pedida mas
-            // sem retorno vira card de erro; fonte fora do plano não aparece como erro falso.
+            // Só as fontes previstas no plano podem aparecer na planilha como sem retorno.
             'blocos' => $ultima ? $this->presenter->blocos($ultima, $this->presenter->esperadasDoResultado($ultima)) : [],
             // Horário de Brasília: o format() cru devolvia UTC, 3 h à frente.
-            'consultado_em' => $ultima?->consultado_em ? \App\Support\HoraBr::de($ultima->consultado_em) : null,
+            'consultado_em' => $ultima?->consultado_em ? HoraBr::de($ultima->consultado_em) : null,
         ];
 
         // Score de Risco por eixos: CNPJ e CPF (13/11/2026).

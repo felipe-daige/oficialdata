@@ -6,7 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-it('ficha mantém o dossiê e oculta o bloco fiscal', function () {
+it('ficha mantém a planilha e oculta o bloco fiscal', function () {
     $user = User::factory()->create();
     $p = Participante::create([
         'cliente_id' => donoTeste($user->id),
@@ -22,5 +22,5 @@ it('ficha mantém o dossiê e oculta o bloco fiscal', function () {
     $this->actingAs($user)->get("/app/participante/{$p->id}?secao=fiscal")
         ->assertOk()
         ->assertDontSee('Relacionamento &amp; Movimentação Fiscal', false)
-        ->assertSee("/app/participante/{$p->id}/dossie", false);
+        ->assertSee("/app/participante/{$p->id}/exportar-xlsx", false);
 });

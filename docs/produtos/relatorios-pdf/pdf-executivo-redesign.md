@@ -1,11 +1,19 @@
 ---
 status: concluido
-atualizado: 2026-12-18
+atualizado: 2026-12-22
 owner: OficialData
 tags: [produtos, relatorios-pdf, pdf-executivo-redesign]
 ---
 
 # Redesign do PDF executivo (padrão compartilhado) — 2026-06-23
+
+## Transição para a base A4
+
+- [x] O [guia dos novos PDFs](../../plataforma/pdf.md) acompanha o estado por tipo. Os registros abaixo descrevem a evolução do layout anterior.
+
+**Log de progresso**
+
+- 22/12/2026 | Saíram os dossiês e as listas em PDF de clientes e participantes, além do bloco de detalhamento de score no lote. Continuam disponíveis a conferência de documentos emitidos e as planilhas dos cadastros.
 
 ## Relatório de consulta por quadro de fontes — 13/11/2026
 
@@ -95,8 +103,6 @@ O motor é Dompdf por `PdfReport`/`ParecerPdf`, salvo indicação explícita.
 | Evidência de consulta | `reports/consulta-evidencia` | `ComprovanteArquivador::arquivarEvidenciaNadaConsta` |
 | Pesquisa prévia | `reports/pesquisa-previa-onr` | `ComprovanteArquivador` |
 | Participação societária | `reports/participacao-societaria` | `ComprovanteArquivador` |
-| Dossiês fiscais | `reports/dossie/{cliente,participante,lote,participantes-lote}` | `DashboardController`, `ClienteController`, `ParticipanteController`; também anexados pelo BI/Clearance |
-| Listas cadastrais | `reports/{clientes-listagem,participantes-listagem}` | `ClienteController`, `ParticipanteController` |
 | Fiscal/BI | `reports/{bi-executivo,bi-cruzamentos,resumo-fiscal,notas-dashboard,catalogo,risk-score,alertas}` | Controllers respectivos; builders de export mantêm filtros e limites existentes |
 | Catálogo de itens | `autenticado/bi/catalogo-itens-pdf` | `BiCatalogoItensController` |
 | Clearance | `reports/{clearance-dashboard,clearance-busca-avulsa}`, `autenticado/clearance/pdf/relatorio` | `ClearanceController` |

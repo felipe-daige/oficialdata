@@ -89,27 +89,5 @@
         @if(!empty($d['localizacoes_investigativas']))
             @include('reports.consulta-evidencia._imagens', ['localizacoes' => $d['localizacoes_investigativas'], 'capturas' => []])
         @endif
-
-        {{-- Score de Risco por eixos (13/11/2026): lê o catálogo inteiro, CNPJ e CPF, nas três
-             verticais — por isso não depende mais do preset fiscal. --}}
-        @if(!empty($d['score_detalhamento']) && ! ($marcaPdf ?? null)?->ficha)
-            @php($rotuloScoreLote = app(\App\Services\RiskScoreService::class)->getLabelClassificacao($d['classificacao'] ?? 'nao_avaliado'))
-            <div class="secao">
-                <div class="secao-header">Score de risco
-                    <span class="meta">{{ ($d['classificacao'] ?? '') !== 'inconclusivo' && $d['score_total'] !== null ? $d['score_total'].' · ' : '' }}{{ mb_strtoupper($rotuloScoreLote) }}</span>
-                </div>
-                <div class="secao-body">
-                    @if(!empty($d['score_cobertura']['falta']))
-                        <div class="muted" style="font-size:10pt;margin-bottom:4px;">{{ $d['score_cobertura']['falta'] }}</div>
-                    @endif
-                    @include('reports.partials._score-detalhamento', ['detalhamento' => $d['score_detalhamento'], 'aFavor' => $d['score_a_favor'] ?? []])
-                </div>
-            </div>
-        @endif
-
-        {{-- Parecer: resumoTextual() já lê os blocos com badge de QUALQUER fonte consultada
-             (fiscal, judicial, imobiliária) — vale pras três verticais. --}}
-
-        
     @endif
 </div>
