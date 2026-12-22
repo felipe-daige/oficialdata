@@ -16,7 +16,9 @@
  * `/dados/app/private/rpa/cib/` (= `storage/app/private/rpa/cib/`), escrita atômica tmp + rename:
  *   pedidos/<id>.json   {id, cib?, municipio?, uf?, inscricao?, criado_em}
  *   respostas/<id>.json {id, status, imovel?, municipio_ibge?, mensagem, consultado_em}
- *   status.json         batimento a cada 30 s: {ts, sessao, atendidos, logins_hoje, consultas_hora}
+ *   status.json         batimento a cada 30 s: {ts, sessao, atendidos, logins_hoje, consultas_hora, ecib}
+ * `ecib` é a última sonda do PDF oficial (e-CIB): {ts, ok, status, bytes?, mensagem?}. A amostra que vier fica em
+ * `/estado/cib-atendente/ecib-amostra.pdf`.
  * `status`: sucesso · nao_encontrado · cidade_sem_cib · indisponivel · erro.
  * `sessao`: ATIVA · EXPIRADA · SEM_CONEXAO. EXPIRADA é o repouso: o login só acontece quando chega pedido.
  */
@@ -227,6 +229,44 @@ export const manterViva = async ({ page, temCom, chamar, garantir }) => {
   return { ok: Boolean(g?.ok), acao: 'relogin', ...(g?.mensagem ? { mensagem: g.mensagem } : { mensagem: `HTTP ${r?.status}` }) };
 };
 
+/**
+ * e-CIB, o PDF oficial do CIB (`cib/ecib_urbano/{cib}`). Em 22/12/2026 a Receita devolvia 500 "Ocorreu um erro
+ * inesperado!" mesmo com todos os cabeçalhos da tela. Uma sonda por dia diz quando voltar, para a Ficha e a API
+ * entregarem o PDF da fonte (Felipe: "sempre quis entregar o PDF oficial da fonte"). Só roda logo depois de um
+ * mantém-viva bom e nunca pede login: sem sessão, a sonda espera o dia seguinte.
+ */
+export const SONDA_ECIB_MS = 24 * 3_600_000;
+/** CIB já provado (Rio de Janeiro, 22/12/2026); `CIB_SONDA_ECIB` troca sem deploy. */
+export const CIB_SONDA_ECIB = 'VQ9GCFQ1';
+/** Teto da amostra: PDF maior que isto não volta do navegador (o e-CIB esperado tem poucas páginas). */
+export const ECIB_MAX_BYTES = 4 * 1024 * 1024;
+
+/** Baixa o e-CIB dentro da aba logada. Devolve o começo do corpo quando não é PDF; o token nunca sai do Chrome. */
+export const jsBaixarEcib = (cib) => `(async()=>{const c=window.__cibCab||{};if(!c.Authorization)return {status:0,corpo:"SEM_CABECALHOS"};const a=new AbortController();const t=setTimeout(()=>a.abort(),${ESPERA_API_MS});try{const r=await fetch(${JSON.stringify(`${BASE_API}cib/ecib_urbano/`)}+encodeURIComponent(${JSON.stringify(String(cib))}),{credentials:"include",signal:a.signal,headers:Object.assign({},c,{Accept:"application/pdf, application/json, */*"})});const b=new Uint8Array(await r.arrayBuffer());const pdf=b.length>4&&String.fromCharCode(b[0],b[1],b[2],b[3],b[4])==="%PDF-";let base64=null;if(pdf&&b.length<=${ECIB_MAX_BYTES}){let s="";for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode.apply(null,b.subarray(i,i+32768));base64=btoa(s)}return {status:r.status,tipo:r.headers.get("content-type")||"",bytes:b.length,pdf:pdf,base64:base64,corpo:pdf?"":new TextDecoder().decode(b.subarray(0,300))}}catch(e){return {status:0,corpo:"TEMPO_ESGOTADO"}}finally{clearTimeout(t)}})()`;
+
+/**
+ * Uma sonda: `baixar()` roda `jsBaixarEcib` na aba; PDF bom vai para `guardarAmostra(base64)`. Devolve o que entra no
+ * batimento (sem o PDF): ok só com corpo que começa por `%PDF-`, nunca pelo status sozinho.
+ */
+export const sondarEcib = async ({ baixar, guardarAmostra = async () => {}, agora = () => Date.now() }) => {
+  const ts = new Date(agora()).toISOString();
+  let r;
+  try { r = await baixar(); } catch (e) { return { ts, ok: false, status: 0, mensagem: `sem resposta (${String(e?.message ?? e).slice(0, 80)})` }; }
+  if (r?.pdf && r.status === 200) {
+    if (r.base64) await guardarAmostra(r.base64).catch(() => undefined);
+    return { ts, ok: true, status: 200, bytes: Number(r.bytes) || 0 };
+  }
+  const texto = String(r?.corpo ?? '').replace(/\s+/g, ' ').trim();
+  const mensagem = texto === 'SEM_CABECALHOS' ? 'sem sessão na aba' : texto === 'TEMPO_ESGOTADO' ? 'a Receita não respondeu a tempo' : texto.slice(0, 160);
+  return { ts, ok: false, status: Number(r?.status) || 0, ...(mensagem ? { mensagem } : {}) };
+};
+
+/** Hora da próxima sonda: a de ontem guardada em arquivo vale também depois de o atendente reiniciar. */
+export const sondaEcibVencida = (ultima, agora = Date.now()) => {
+  const t = Date.parse(String(ultima?.ts ?? ''));
+  return !Number.isFinite(t) || agora - t >= SONDA_ECIB_MS;
+};
+
 const argumento = (argv, nome, padrao = null) => {
   const i = argv.indexOf(`--${nome}`);
   return i >= 0 && argv[i + 1] !== undefined ? argv[i + 1] : padrao;
@@ -334,6 +374,9 @@ export const executar = async (argv) => {
 
   let ultimaSessaoOk = 0, sessao = 'EXPIRADA', atendidos = 0, ocupado = false, ultimaManutencao = 0, manutencaoFalhou = false;
   const livro = [];
+  const arquivoEcib = join(dirEstado, 'ecib-sonda.json');
+  let ecib = JSON.parse(await readFile(arquivoEcib, 'utf8').catch(() => 'null'));
+  const cibSonda = normalizarCib(process.env.CIB_SONDA_ECIB || CIB_SONDA_ECIB) ?? CIB_SONDA_ECIB;
 
   // Batimento por timer, independente do laço: um login com seis rodadas de captcha leva minutos, e o
   // religador não pode achar que o atendente morreu no meio dele (`ocupado` diz que há pedido em curso).
@@ -344,7 +387,7 @@ export const executar = async (argv) => {
     // EXPIRADA é o repouso (o login só acontece quando chega pedido); a sessão do portal dura 1 h.
     const estado = sessao === 'SEM_CONEXAO' ? 'SEM_CONEXAO' : (Date.now() - ultimaSessaoOk < 50 * 60_000 ? 'ATIVA' : 'EXPIRADA');
     const batimento = { ts: new Date().toISOString(), sessao: estado, ocupado, atendidos, logins_hoje: hoje,
-      consultas_hora: livro.filter((t) => Date.now() - t < 3_600_000).length };
+      consultas_hora: livro.filter((t) => Date.now() - t < 3_600_000).length, ecib };
     await gravarAtomico(join(dirEstado, 'status.json'), batimento).catch(() => undefined);
     // Cópia na fila: é por ela que o Laravel sabe se há atendente vivo antes de deixar pedido.
     await gravarAtomico(join(fila, 'status.json'), batimento).catch(() => undefined);
@@ -379,6 +422,17 @@ export const executar = async (argv) => {
           // Renovação silenciosa não vai ao log; troca de token, relogin e falha vão.
           if (m.acao !== 'renovou' || manutencaoFalhou !== !m.ok) registro(`manter ${m.acao} ${m.ok ? 'ok' : (m.mensagem ?? 'falhou')}`);
           manutencaoFalhou = !m.ok;
+          if (m.ok && sondaEcibVencida(ecib)) {
+            // Sessão recém-conferida: a sonda só usa o token que a aba já tem.
+            const antes = ecib?.ok;
+            ecib = await comTeto(sondarEcib({
+              baixar: async () => (await pagina()).avaliar(jsBaixarEcib(cibSonda)),
+              guardarAmostra: (b64) => writeFile(join(dirEstado, 'ecib-amostra.pdf'), Buffer.from(b64, 'base64'), { mode: 0o640 }),
+            }), 60_000, { ts: new Date().toISOString(), ok: false, status: 0, mensagem: 'a sonda travou' });
+            await gravarAtomico(arquivoEcib, ecib).catch(() => undefined);
+            await appendFile(join(dirEstado, 'ecib.jsonl'), `${JSON.stringify(ecib)}\n`, { mode: 0o640 }).catch(() => undefined);
+            registro(`ecib ${ecib.ok ? `PDF ${ecib.bytes} bytes${antes === false ? ' (VOLTOU)' : ''}` : `HTTP ${ecib.status} ${ecib.mensagem ?? ''}`.trim()}`);
+          }
         } catch (e) {
           registro(`manter: Chrome do CIB indisponível (${String(e.message).slice(0, 80)})`);
           await soltar();

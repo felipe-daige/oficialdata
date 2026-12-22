@@ -31,8 +31,9 @@ passa a exigi-lo. Nas capitais vale desde 01/2026; nos demais municípios, a par
   - `GET urbano/municipio/{nome}` devolve `{list: [{codigoIbge, nome, siglaUf}]}`.
   - `GET urbano/inscricao/{ibge}/{prefixo}` devolve uma lista de autocompletar com
     `{codigoIbge, inscricao, cib}`.
-  - `GET cib/ecib_urbano/{cib}` devolve o PDF do e-CIB. **Deu 500 na medição** e fica fora da
-    primeira entrega.
+  - `GET cib/ecib_urbano/{cib}` devolve o PDF do e-CIB. **Deu 500 na medição** ("Ocorreu um erro
+    inesperado!", mesmo com todos os cabeçalhos da tela) e fica fora da primeira entrega. A sonda
+    diária do atendente diz quando voltar (ver "Atendente no rpa-1").
 - **Cabeçalhos:** a tela manda `Authorization: Bearer`, `X-Client-Host` e `X-ID-CLIENT-NAME`. O
   Bearer só existe na memória da aba e some quando a página recarrega. Uma chamada sem esses
   cabeçalhos devolve 500.
@@ -69,6 +70,13 @@ passa a exigi-lo. Nas capitais vale desde 01/2026; nos demais municípios, a par
   - Se a chamada disser sessão caída, ou o portal pedir captcha, reloga. O login pago continua sob o
     freio (10 min, 12/dia, R$ 20/mês). Receita lenta (sem resposta em 45 s) não dispara relogin.
   - O batimento fica `ATIVA` enquanto o mantém-viva passa.
+- **Sonda do e-CIB (22/12/2026):** uma vez por dia, logo depois de um mantém-viva bom, o atendente
+  baixa o e-CIB de `VQ9GCFQ1` (Rio, troca por `CIB_SONDA_ECIB`) com o token que a aba já tem. Nunca
+  pede login. Só conta como PDF o corpo que começa por `%PDF-` com HTTP 200; a amostra fica em
+  `/estado/cib-atendente/ecib-amostra.pdf` (até 4 MiB). O resultado vai ao batimento (`ecib: {ts,
+  ok, status, bytes?, mensagem?}`), a `ecib-sonda.json` (a hora vale depois de reiniciar) e a
+  `ecib.jsonl`. Com `ok: true`, o resumo diário do WhatsApp do admin mostra em "Atenção" que a
+  Receita voltou a entregar o PDF.
 - O religador do host (`/usr/local/bin/rpa-religador.sh`, cópia de `scripts/rpa/rpa-religador.sh`)
   relança o atendente quando o batimento passa de 120 s e o Chrome `:98` quando ele cai. A cópia do
   host foi atualizada com a linha do CIB em 22/12/2026.
@@ -177,6 +185,8 @@ escrita é atômica: grava um `.tmp` e depois faz `rename`.
 - 22/12/2026: provas em produção (Rio por CIB, Dourados por inscrição, inscrição sem CIB, CIB
   inexistente; R$ 0, ver [smokes](smokes.md)). Fonte `cib_imovel` aberta ao público, API
   `cib-imovel` aberta e provider `receita_cib` na faixa própria da API.
+- 22/12/2026: sonda diária do e-CIB no atendente e aviso no resumo diário quando a Receita voltar a
+  entregar o PDF.
 - 22/12/2026: a primeira troca de token do mantém-viva (08:53 UTC) falhou: depois da recarga a tela
   ficou em branco em `#/gerenciar-credenciais`, sem token, e o atendente chamou o login (sem captcha,
   R$ 0, mas contou no freio do dia). Medido em seguida: a cada recarga com o portal vivo a tela pede
