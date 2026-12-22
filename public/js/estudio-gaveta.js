@@ -12,7 +12,7 @@
     const tituloId = el.getAttribute("aria-labelledby") || "tituloGaveta" + ++sequencia;
     el.setAttribute("aria-labelledby", tituloId);
     const buscar = (seletor) => el.querySelector(seletor);
-    let devolverFoco, coluna, saida, arrasto, iniciouFora;
+    let devolverFoco, destino, coluna, saida, arrasto, iniciouFora;
     function origemAtual() {
       let gatilho = el.getRootNode().activeElement || document.activeElement;
       while (gatilho?.shadowRoot?.activeElement) gatilho = gatilho.shadowRoot.activeElement;
@@ -56,7 +56,7 @@
       buscar("h2").focus({ preventScroll: true });
     }
     function abrir({ titulo, apoio, selo, etapa: n = null, corpo: conteudo, pe: rodape, voltar,
-      tamanho = "largo", modo = "flutuante", aoLado, origem }) {
+      tamanho = "largo", aoLado = destino, modo = aoLado ? "preso" : "flutuante", origem }) {
       clearTimeout(saida);
       saida = null;
       el.classList.remove("sai");
@@ -99,7 +99,20 @@
       atualizar({ etapa: n, apoio: apoio || "", corpo: conteudo || "", pe: rodape });
       return painel;
     }
+    // A mesma gaveta recebe a consulta e os detalhes da tela. Na troca
+    // imediata, o lote anterior precisa voltar à pílula antes de abrir o próximo.
+    function dispensar() {
+      if (!el.open) return;
+      el.close();
+      limpar();
+    }
+    function fixar(host) {
+      if (destino === host) return;
+      dispensar();
+      destino = host;
+    }
     function limpar() {
+      if (!el.firstChild) return;
       clearTimeout(saida);
       saida = arrasto = null;
       coluna?.classList.remove("comGaveta");
@@ -157,7 +170,7 @@
       arrasto = null;
       el.style.removeProperty("--arrasto");
     });
-    const painel = { el, abrir, atualizar, apoio, etapa, corpo, pe, fechar };
+    const painel = { el, abrir, atualizar, apoio, etapa, corpo, pe, fechar, fixar, dispensar };
     return painel;
   }
   window.EstudioGaveta = { criar, ...criar() };

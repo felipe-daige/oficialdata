@@ -19,7 +19,7 @@ window.estudioConsultas = function ({
     api, request, contextoPedido, open, gaveta, icone, icon, esc, fmt, queryPeople, invalidar, novoCaso, objetivos,
     verResultado: info => verResultado(info),
   });
-  const { acompanhar, verResultado } = window.estudioLotes(gaveta, icone, familias.reabrir, invalidar);
+  const { acompanhar, verResultado, observarLotes } = window.estudioLotes(gaveta, icone, familias.reabrir, invalidar);
   // Mesma chave usada por consulta-especifica.js para recuperar um envio incerto.
   const pending =
     "consulta-alvos:" +
@@ -212,5 +212,5 @@ window.estudioConsultas = function ({
     },
     true,
   );
-  return { show, open, familias, consultarPessoa: familias.consultarPessoa };
+  return { show, open, familias, consultarPessoa: familias.consultarPessoa, observarLotes };
 };
