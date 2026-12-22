@@ -165,7 +165,41 @@ return new class extends Migration
         });
 
         // Estúdio de processos.
-        $this->prepararEstudioProcessos();
+        Schema::create('processo_estudio_marcas', function (Blueprint $table) {
+            $table->foreignId('processo_id')->constrained('processos')->cascadeOnDelete();
+            // "processo", "m:<movimentação>" ou "d:<id nacional da publicação>".
+            $table->string('alvo', 40);
+            $table->boolean('lido')->nullable();
+            $table->boolean('favorito')->default(false);
+            $table->foreignId('responsavel_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamps();
+            $table->primary(['processo_id', 'alvo']);
+        });
+
+        Schema::create('processo_estudio_anotacoes', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('processo_id')->constrained('processos')->cascadeOnDelete();
+            $table->string('ato', 40)->nullable();
+            $table->text('texto');
+            $table->boolean('fixada')->default(false);
+            $table->timestamps();
+            $table->index(['processo_id', 'ato']);
+        });
+
+        Schema::create('processo_estudio_compromissos', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('processo_id')->constrained('processos')->cascadeOnDelete();
+            $table->string('ato', 40)->nullable();
+            $table->foreignId('responsavel_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->string('titulo', 110);
+            $table->string('tipo', 16);
+            $table->date('data');
+            $table->time('hora');
+            $table->text('observacoes')->nullable();
+            $table->boolean('concluido')->default(false);
+            $table->timestamps();
+            $table->index(['processo_id', 'data']);
+        });
 
         // Monitoramento por parte, OAB e publicação.
         // A descoberta opcional do TJSP é instalada por tjsp:estrutura-vigilancia.
@@ -320,7 +354,61 @@ return new class extends Migration
         });
 
         // Avisos por canal.
-        $this->prepararAvisosPersonalizados();
+        Schema::create('processo_aviso_preferencias', function (Blueprint $table) {
+            $table->foreignId('user_id')->primary()->constrained('users')->cascadeOnDelete();
+            $table->boolean('ativo')->default(false);
+            $table->boolean('whatsapp_optin')->default(false);
+            $table->string('diario_hora', 5)->default('18:00');
+            $table->string('silencio_inicio', 5)->nullable();
+            $table->string('silencio_fim', 5)->nullable();
+            $table->timestamps();
+        });
+
+        Schema::create('processo_aviso_regras', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->string('escopo', 12); // padrao | processo | cliente | pasta
+            $table->unsignedBigInteger('escopo_id')->default(0); // 0 apenas no padrão
+            $table->string('categoria', 32);
+            $table->string('canal', 12);
+            $table->string('frequencia', 12); // imediato | diario | semanal | desligado
+            $table->timestamps();
+            $table->unique(['user_id', 'escopo', 'escopo_id', 'categoria', 'canal'], 'proc_aviso_regra_unica');
+        });
+
+        Schema::create('processo_aviso_eventos', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('processo_id')->constrained('processos')->cascadeOnDelete();
+            $table->string('origem_tipo', 16); // movimentacao | alteracao
+            $table->unsignedBigInteger('origem_id');
+            $table->foreignId('alerta_id')->nullable()->constrained('alertas')->nullOnDelete();
+            $table->string('categoria', 32);
+            $table->string('tier', 12);
+            $table->timestamp('detectado_em');
+            $table->timestamps();
+            $table->unique(['processo_id', 'origem_tipo', 'origem_id'], 'proc_aviso_evento_unico');
+        });
+
+        Schema::create('processo_aviso_entregas', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('evento_id')->constrained('processo_aviso_eventos')->cascadeOnDelete();
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->string('canal', 12);
+            $table->string('frequencia', 12);
+            $table->string('estado', 20); // pendente | enfileirado | aceito | falhou | indisponivel | suprimido
+            $table->timestamp('disponivel_em')->nullable();
+            $table->timestamp('enfileirado_em')->nullable();
+            $table->timestamp('aceito_em')->nullable();
+            $table->unsignedSmallInteger('tentativas')->default(0);
+            $table->string('erro', 160)->nullable();
+            $table->string('grupo_chave', 64)->nullable();
+            $table->jsonb('regra_aplicada')->nullable();
+            $table->timestamps();
+            $table->unique(['evento_id', 'user_id', 'canal'], 'proc_aviso_entrega_unica');
+            $table->index(['estado', 'disponivel_em']);
+            $table->index(['user_id', 'canal', 'created_at']);
+            $table->index(['grupo_chave', 'estado']);
+        });
 
         // Atualização monetária e custos.
         Schema::create('indices_economicos_cache', function (Blueprint $table) {
@@ -453,115 +541,6 @@ return new class extends Migration
 
             $table->index(['calculo_custo_processo_id', 'ordem']);
         });
-    }
-
-    public function prepararEstudioProcessos(): void
-    {
-        if (! Schema::hasTable('processo_estudio_marcas')) {
-            Schema::create('processo_estudio_marcas', function (Blueprint $table) {
-                $table->foreignId('processo_id')->constrained('processos')->cascadeOnDelete();
-                // "processo", "m:<movimentação>" ou "d:<id nacional da publicação>".
-                $table->string('alvo', 40);
-                $table->boolean('lido')->nullable();
-                $table->boolean('favorito')->default(false);
-                $table->foreignId('responsavel_id')->nullable()->constrained('users')->nullOnDelete();
-                $table->timestamps();
-                $table->primary(['processo_id', 'alvo']);
-            });
-        }
-
-        if (! Schema::hasTable('processo_estudio_anotacoes')) {
-            Schema::create('processo_estudio_anotacoes', function (Blueprint $table) {
-                $table->id();
-                $table->foreignId('processo_id')->constrained('processos')->cascadeOnDelete();
-                $table->string('ato', 40)->nullable();
-                $table->text('texto');
-                $table->boolean('fixada')->default(false);
-                $table->timestamps();
-                $table->index(['processo_id', 'ato']);
-            });
-        }
-
-        if (! Schema::hasTable('processo_estudio_compromissos')) {
-            Schema::create('processo_estudio_compromissos', function (Blueprint $table) {
-                $table->id();
-                $table->foreignId('processo_id')->constrained('processos')->cascadeOnDelete();
-                $table->string('ato', 40)->nullable();
-                $table->foreignId('responsavel_id')->nullable()->constrained('users')->nullOnDelete();
-                $table->string('titulo', 110);
-                $table->string('tipo', 16);
-                $table->date('data');
-                $table->time('hora');
-                $table->text('observacoes')->nullable();
-                $table->boolean('concluido')->default(false);
-                $table->timestamps();
-                $table->index(['processo_id', 'data']);
-            });
-        }
-    }
-
-    public function prepararAvisosPersonalizados(): void
-    {
-        if (! Schema::hasTable('processo_aviso_preferencias')) {
-            Schema::create('processo_aviso_preferencias', function (Blueprint $table) {
-                $table->foreignId('user_id')->primary()->constrained('users')->cascadeOnDelete();
-                $table->boolean('ativo')->default(false);
-                $table->boolean('whatsapp_optin')->default(false);
-                $table->string('diario_hora', 5)->default('18:00');
-                $table->string('silencio_inicio', 5)->nullable();
-                $table->string('silencio_fim', 5)->nullable();
-                $table->timestamps();
-            });
-        }
-        if (! Schema::hasTable('processo_aviso_regras')) {
-            Schema::create('processo_aviso_regras', function (Blueprint $table) {
-                $table->id();
-                $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
-                $table->string('escopo', 12); // padrao | processo | cliente | pasta
-                $table->unsignedBigInteger('escopo_id')->default(0); // 0 apenas no padrão
-                $table->string('categoria', 32);
-                $table->string('canal', 12);
-                $table->string('frequencia', 12); // imediato | diario | semanal | desligado
-                $table->timestamps();
-                $table->unique(['user_id', 'escopo', 'escopo_id', 'categoria', 'canal'], 'proc_aviso_regra_unica');
-            });
-        }
-        if (! Schema::hasTable('processo_aviso_eventos')) {
-            Schema::create('processo_aviso_eventos', function (Blueprint $table) {
-                $table->id();
-                $table->foreignId('processo_id')->constrained('processos')->cascadeOnDelete();
-                $table->string('origem_tipo', 16); // movimentacao | alteracao
-                $table->unsignedBigInteger('origem_id');
-                $table->foreignId('alerta_id')->nullable()->constrained('alertas')->nullOnDelete();
-                $table->string('categoria', 32);
-                $table->string('tier', 12);
-                $table->timestamp('detectado_em');
-                $table->timestamps();
-                $table->unique(['processo_id', 'origem_tipo', 'origem_id'], 'proc_aviso_evento_unico');
-            });
-        }
-        if (! Schema::hasTable('processo_aviso_entregas')) {
-            Schema::create('processo_aviso_entregas', function (Blueprint $table) {
-                $table->id();
-                $table->foreignId('evento_id')->constrained('processo_aviso_eventos')->cascadeOnDelete();
-                $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
-                $table->string('canal', 12);
-                $table->string('frequencia', 12);
-                $table->string('estado', 20); // pendente | enfileirado | aceito | falhou | indisponivel | suprimido
-                $table->timestamp('disponivel_em')->nullable();
-                $table->timestamp('enfileirado_em')->nullable();
-                $table->timestamp('aceito_em')->nullable();
-                $table->unsignedSmallInteger('tentativas')->default(0);
-                $table->string('erro', 160)->nullable();
-                $table->string('grupo_chave', 64)->nullable();
-                $table->jsonb('regra_aplicada')->nullable();
-                $table->timestamps();
-                $table->unique(['evento_id', 'user_id', 'canal'], 'proc_aviso_entrega_unica');
-                $table->index(['estado', 'disponivel_em']);
-                $table->index(['user_id', 'canal', 'created_at']);
-                $table->index(['grupo_chave', 'estado']);
-            });
-        }
     }
 
     public function down(): void

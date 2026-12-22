@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-20
+atualizado: 2026-12-22
 owner: OficialData
 tags: [produtos, tarefas, equipe, colaboracao]
 ---
@@ -160,18 +160,7 @@ registro e trava a linha. Formulário velho é recusado. Prefetch SPA não busca
 
 ## Instalação
 
-Sem nova migration, conforme AGENTS.md. A migration inicial existente declara o schema novo e
-expõe `instalarColaboracao()`. Para banco já migrado:
-
-```bash
-docker exec oficialdata-app-1 php artisan colaboracao:instalar
-docker exec oficialdata-app-1 php artisan route:cache
-docker exec oficialdata-app-1 php artisan view:clear
-npm run build
-```
-
-O comando cria as três tabelas ausentes e acrescenta as colunas de chat quando faltarem,
-em transação e com lock, sem reexecutar a migration de usuários nem alterar dados existentes.
+- [x] A [migration de usuários](../plataforma/schema.md#instalação-limpa) cria os assuntos, os registros e os avisos com as colunas do chat e a chave única por conta. A instalação padrão já inclui a colaboração.
 
 ## Gaps / Plano de fases
 
@@ -282,6 +271,8 @@ Prévias sintéticas em Chromium: quatro telas em 1440/390/320 px, claro/escuro,
 - 2026-10-05 — Entrega exige descrição; aprovação fica com criador ou gestor da conta.
 
 ## Log de progresso
+
+- 22/12/2026 | A criação direta das tabelas substitui o instalador de bases antigas. O teste confere o registro inicial da tarefa e os campos de chat vazios.
 
 - 2026-10-09 — Ajustes mobile da tarefa: atalhos nativos sem navegação SPA, linhas inteiras para marcar etapas, ajuda de tempo expansível e botões maiores. Chromium em 1440/390/320 px claro/escuro aprovado, incluindo âncoras, toque, ajuda, foco/rascunhos e alternância; três regressões de etapas/permissões (22 asserções) aprovadas. Mesma pasta de evidências da produtividade; dados fictícios, sem aparelho físico.
 
