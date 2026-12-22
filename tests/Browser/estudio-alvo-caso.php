@@ -21,16 +21,18 @@ try {
     $admin = User::factory()->create(['is_admin' => true]);
     DB::table('investigacoes')->insert([
         'id' => 48, 'nome' => 'Cobrança Atlas', 'user_id' => $admin->id,
-        'alvo_tipo' => 'documento', 'alvo_documento' => '52998224725',
+        'alvo_tipo' => 'documento', 'alvo_documento' => '52998224725', 'finalidade_lgpd' => 'Cobrança de Dívida',
     ]);
 
     echo "pronto\n";
     while (($linha = fgets(STDIN)) !== false) {
         [$metodo, $caminho, $dados] = json_decode($linha, true, flags: JSON_THROW_ON_ERROR);
         $permitido = match ($metodo) {
-            'POST' => $caminho === '/caso/48' || ($caminho === '/alvos' && $dados['valor'] === '31800455666'),
+            'GET' => $caminho === '/alvos/guardados?caso_id=48',
+            'POST' => $caminho === '/caso/48' || ($caminho === '/alvos' && $dados['valor'] === '31800455666')
+                || ($caminho === '/alvos/guardados' && $dados['tipo'] === 'placa' && $dados['caso_id'] === 48),
             'PUT' => $caminho === '/caso/48',
-            'DELETE' => preg_match('#^/alvos/[0-9]+$#D', $caminho),
+            'DELETE' => preg_match('#^/alvos/(?:guardados/)?[0-9]+$#D', $caminho),
             default => false,
         };
         if (! $permitido) {

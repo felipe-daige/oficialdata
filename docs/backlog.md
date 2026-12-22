@@ -15,6 +15,8 @@ tags: [backlog]
 
 - [x] 22/12/2026 | [Estados da gaveta do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) cobrem fontes na fila, resposta parcial, emissão de cartório, ausência confirmada e uma pílula para várias consultas.
 
+- [x] 22/12/2026 | [Outros Alvos](produtos/investigacao/README.md#adicionar-alvo) guarda placa, telefone, e-mail, imóvel ou nome por conta e exibe o alvo em Pessoas e no caso.
+
 - [x] 22/12/2026 | [Gavetas do Estúdio](produtos/investigacao/README.md#adicionar-alvo) com Adicionar Alvo em 560 px e [cota, saldo, Pix e requisitos em Escolher](produtos/investigacao/README.md#gaveta-de-consultas).
 
 - [x] 22/12/2026 | [Lista de Casos do Estúdio](produtos/investigacao/README.md#lista-de-casos) com situação calculada, achados por família, próximo passo, navegação por teclado e cartões no celular.

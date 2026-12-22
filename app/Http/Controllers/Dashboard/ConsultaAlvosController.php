@@ -243,7 +243,14 @@ class ConsultaAlvosController extends Controller
     public function jaConsultados(Request $request, \App\Services\Consultas\HistoricoPorIdentificador $historico)
     {
         abort_unless(Auth::check() && ConsultaPorAlvo::liberada(), 403);
-        $termo = is_string($request->query('termo')) ? mb_substr($request->query('termo'), 0, 80) : '';
+        $termo = $request->query('termo');
+        $termo = is_string($termo) ? trim($termo) : '';
+        // A gaveta aceita e-mails de até 254 caracteres. Cortar um endereço pode buscar outro.
+        if (str_contains($termo, '@')) {
+            $termo = strlen($termo) <= 254 ? $termo : '';
+        } else {
+            $termo = mb_substr($termo, 0, 80);
+        }
 
         return response()->json([
             'grupos' => $historico->buscar(Auth::user(), $termo),

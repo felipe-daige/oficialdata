@@ -85,6 +85,9 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
   border-radius: 13px;
   animation: none;
 }
+.gaveta:has(.alvoTela) .selo.seloAlvo { color: var(--icone-bloco); background: var(--icone-bloco-fundo); }
+.gaveta .selo.seloAlvo > svg { width: 24px; height: 24px; }
+.alvoCampo input:not(:focus) { text-overflow: ellipsis; }
 .gaveta:has(.alvoTela) .pe { padding: 12px 16px 14px; background: var(--paper); border-color: var(--edge); }
 .gaveta .alvoArte { width: 38px; height: 32px; color: var(--art); stroke-width: 1.45; }
 .alvoArte .sheet { fill: var(--paper); }
@@ -116,6 +119,22 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
 .gaveta .alvoPrincipal { color: #fff; background: var(--acao); border: 0; }
 .gaveta .alvoPrincipal:hover:enabled { background: var(--acao-h); }
 .gaveta .alvoPrincipal:disabled { opacity: .45; cursor: default; }
+.gaveta .alvoAcoes { display: grid; grid-template-columns: minmax(110px, 2fr) minmax(0, 3fr); gap: 10px; }
+.gaveta .alvoAcoes button { min-width: 0; min-height: 44px; padding: 8px; font-size: 15px; border-radius: 11px; font-weight: 600; }
+.gaveta .alvoAcoes .alvoSecundario { border: 1.5px solid var(--dot); color: var(--blue); }
+.gaveta .alvoAcoes .alvoSecundario:hover:enabled { background: var(--pale); border-color: var(--acc); }
+.gaveta .alvoAcoes .alvoSecundario:disabled { cursor: default; color: var(--sub); background: var(--bg); }
+.alvoTela :is(.alvoRegistro, .alvoMotivo, .alvoHistorico) { display: grid; gap: 10px; }
+.alvoTela .alvoRegistro { border-top: 1px solid var(--edge); padding-top: 12px; margin-top: 2px; }
+.alvoTela .alvoRegistro label { font-size: 14px; }
+.alvoTela .alvoRegistro label span { color: var(--sub); font-weight: 400; }
+.alvoTela .alvoMotivo button { min-height: 40px; }
+.alvoTela .alvoMotivo [aria-pressed="true"] { background: var(--acao); border-color: var(--acao); color: #fff; }
+.alvoTela .alvoMotivo[hidden], .alvoTela .alvoHistorico:empty, .alvoTela [data-oferta]:empty { display: none; }
+.alvoTela .alvoHistorico a { color: var(--blue); text-decoration: underline; font-weight: 600; }
+.alvoTela .alvoSalvo h4 { overflow-wrap: anywhere; }
+.alvoTela .alvoInfoGuardado { display: grid; gap: 3px; overflow-wrap: anywhere; min-width: 0; }
+.alvoTela .alvoInfoGuardado small { color: var(--sub); }
 .gaveta button[aria-busy=true] { cursor: wait; opacity: .65; }
 .alvoTela .alvoLink, .alvoBusca .alvoLink { color: var(--blue); font-weight: 650; padding: 0; border: none; }
 .alvoTela .alvoLink:hover, .alvoBusca .alvoLink:hover { text-decoration: underline; background: none; }
@@ -294,7 +313,7 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
 .alvoPartes b { display: block; max-width: 100%; border: 1px solid var(--edge); border-radius: 9px; padding: 6px; background: var(--paper); white-space: nowrap; }
 .alvoTel { justify-content: space-evenly; }
 .alvoTel b { font-size: 20px; padding: 6px 8px; }
-.alvoEmail b { white-space: normal; }
+.alvoEmail b { white-space: normal; overflow-wrap: anywhere; }
 .alvoEmail span { align-self: center; color: var(--sub); font-size: 16px; font-weight: 700; }
 .alvoPrecisao b { float: right; font-size: 16px; color: var(--ok); }
 .alvoPrecisao > div { display: flex; gap: 4px; margin: 8px 0; }
