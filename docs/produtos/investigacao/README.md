@@ -160,7 +160,7 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - [x] 20/12/2026 — O atalho Complementar dados pessoais sugere fontes conforme os campos ausentes e mostra os resultados anteriores, a disponibilidade e o preço, sem execução automática. A ação da Quod fica na própria linha de Endereços ou Sede, mesmo sem contatos registrados. Os atalhos complementares não somam ao progresso.
 - [x] 20/12/2026 — Processos no menu do Estúdio abre a [carteira processual](../monitoramento-processos/README.md#estúdio-de-processos). Links de processo na ficha e no quadro abrem a trilha por ID em `/app/processos/studio#trilha/{id}`.
 
-- [x] 21/12/2026 | **Nova Consulta** na barra fixa da ficha e **Consultar** no cabeçalho de Quadro, Origens e Anotações abrem os seis objetivos com a pessoa escolhida. **Catálogo Completo** conserva a lista pesquisável. Cada fonte da lista, das ofertas e de **Explorar por Assunto** abre a seleção na gaveta.
+- [x] 21/12/2026 | **Consultar** no cabeçalho de Quadro, Origens e Anotações abre os seis objetivos com a pessoa escolhida. **Catálogo Completo** conserva a lista pesquisável. Cada fonte da lista, das ofertas e de **Explorar por Assunto** abre a seleção na gaveta.
 
 - [x] 20/12/2026 — A situação do CPF ou CNPJ e o óbito (só PF) abrem atalhos com ícones. A ficha usa os resultados anteriores e o catálogo selecionável da conta. O preço aparece antes da revisão. Uma tentativa em andamento ou fonte fora da vitrine mantém a ação desabilitada. A indicação de ano de óbito na Receita é identificada separadamente da busca do registro.
 - [x] 20/12/2026 — Explorar por assunto reúne fontes disponíveis sem histórico e fora dos atalhos fixos. A busca filtra grupos, fontes e órgãos. Cada grupo mostra cinco itens antes da expansão e tem contagem própria, fora do progresso da ficha. As exclusões da ficha continuam acessíveis pelo catálogo completo conforme disponibilidade.
@@ -318,6 +318,8 @@ Na conferência e na gravação do lote, o mesmo número entra como `cpf` em `no
 
 ### Gaveta de Consultas
 
+- [x] **Motivo primeiro.** Na barra fixa da ficha, **Nova Consulta** pergunta para que é a investigação. Os quatro cartões usam os mesmos motivos de Escolher. **Outro** abre a lista de famílias avulsas. A abertura preserva a pessoa e não cota nem envia o pedido.
+
 - **Começar** mostra a prévia com `GET lista` e `GET ficha/{id}`. O seletor oferece casos cujo alvo é o documento informado. Sem nome, `POST novo` retoma o último caso ou cria o primeiro. Para criar outro do mesmo documento, escolha **Novo Caso** e dê um nome. Escolher um caso anterior usa `POST caso/{id}`. O Início e a lista de Casos abrem a ficha correspondente, com o resumo como alternativa se a ficha não vier na resposta. A entrada pelo Quadro e os atalhos com objetivo preservam a navegação para o quadro.
 - **Registrar** mantém os dados de contato na ficha e as anotações e tarefas no caso. **Ver um Item** abre sem etapas. A busca do Quadro preserva o filtro ao voltar de um resultado ou de Adicionar ao Caso. Os testes de navegador ficam em `estudio.mjs`, `estudio-paineis.mjs`, `estudio-gaveta-ficha.mjs`, `estudio-quadro.mjs`, `estudio-alvo-caso.mjs` e `estudio-casos.mjs`.
 
@@ -438,6 +440,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 22/12/2026 | A ficha abre Nova Consulta com quatro cartões de motivo e mantém as consultas avulsas em Outro.
 
 - 22/12/2026 | O Acervo usa o corpo da gaveta aberta para carregar Emolumentos e rolar a lista de fichas. O teste de navegador simula uma resposta 503 e confere o valor da certidão após a nova tentativa.
 

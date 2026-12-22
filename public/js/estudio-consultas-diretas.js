@@ -1,5 +1,5 @@
 // O formulário só libera o envio da cotação correspondente aos dados visíveis.
-export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root, pending, request }) {
+export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root, pending, request, motivos }) {
   const { el } = gaveta;
   const $ = (id) => el.querySelector("#" + id);
   const base = "/app/consultas/alvos/";
@@ -30,7 +30,6 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
   ];
   const ufs = "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split(" ");
   const source = (data, k) => data.itens.find((x) => x.chave === keys[k]);
-  const motivos = ["Cobrança de Dívida", "Localizar Parte de Processo", "Análise de Risco", "Outro"];
   function abrir({ titulo, simbolo, apoio, voltar }, corpo, pe, etapa = 0) {
     gaveta.abrir({ titulo, apoio, voltar, selo: icone(simbolo), etapa, corpo: node(corpo), pe: pe && node(pe) });
     return el.querySelector(".corpo").firstElementChild;

@@ -197,11 +197,14 @@ async function cenario(width) {
         pista[tema] = await cores(page.locator(".pfHint").first());
         await page.locator("#content").evaluate(el => el.scrollTop = 0);
         await page.click("#pfSummaryConsult");
+        await g.getByText("Para que é esta investigação?").waitFor();
+        assert.match(await g.locator(".kick").innerText(), /Para Marina/);
+        await captura("01-nova-consulta", tema);
+        await g.getByRole("button", { name: /^Outro/ }).click();
         await conferir(pf, null, "Nova Consulta");
         await g.getByText("O que você quer fazer?").waitFor();
         assert.deepEqual(await g.locator("[data-goal]").evaluateAll(bs => bs.map(b => b.dataset.goal)),
             ["localizar", "bens", "dividas", "vinculos", "processos", "certidoes"]);
-        await captura("01-nova-consulta", tema);
         await g.locator("[data-goal=localizar]").click();
         await conferir(pf, [quod], "Onde Encontrar");
         await g.locator('[data-a="back"]').click();
@@ -243,6 +246,7 @@ async function cenario(width) {
 
     await abrir(pj);
     await page.click("#pfSummaryConsult");
+    await g.getByRole("button", { name: /^Outro/ }).click();
     await conferir(pj, null, "Nova Consulta");
     await g.locator("[data-goal=vinculos]").click();
     await conferir(pj, ["participacao_societaria", "cadastro"], "Vínculos");

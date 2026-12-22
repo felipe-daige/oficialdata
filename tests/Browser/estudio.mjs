@@ -1690,6 +1690,9 @@ try {
                 button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
         }));
         await action.click();
+        await p.locator(".gaveta .motivos").waitFor();
+        assert.equal(await p.locator(".gaveta [data-motivo]").count(), 4);
+        await p.locator(".gaveta").getByRole("button", { name: /^Outro/ }).click();
         await p.locator(".gaveta .objetivos").waitFor();
         assert.equal(await p.locator(".gaveta [data-goal]").count(), 6);
         await fecharGaveta();

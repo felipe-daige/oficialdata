@@ -165,7 +165,7 @@ window.estudioConsultas = function ({
         });
         document.head.append(styles);
         loading = Promise.all([window.carregarModuloEstudio(assets.dataset.script), ready]).then(([module]) =>
-          module.criarAtalhos({ api: read, icone, esc, toast, gaveta, acompanhar, root, pending, request }),
+          module.criarAtalhos({ api: read, icone, esc, toast, gaveta, acompanhar, root, pending, request, motivos: familias.motivos }),
         ).catch((error) => {
           styles.remove();
           loading = null;

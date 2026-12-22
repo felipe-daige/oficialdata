@@ -69,6 +69,13 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     },
   };
   const destaques = [["localizar", quod], ["vinculos", socios], ["credito", score], ["dividas", "protestos"]];
+  // A mesma ordem e os mesmos nomes alimentam os atalhos de finalidade do Escolher.
+  const motivos = [
+    { nome: "Cobrança de Dívida", arte: "dividas", familias: ["localizar", "bens", "dividas", "credito"], opcionais: ["processos"] },
+    { nome: "Localizar Parte de Processo", arte: "nome", familias: ["localizar", "processos"] },
+    { nome: "Análise de Risco", arte: "certidoes", familias: ["certidoes", "processos", "dividas", "credito"] },
+    { nome: "Outro", arte: "cpf", familias: [] },
+  ];
   const fragmento = html => {
     const t = document.createElement("template");
     t.innerHTML = html;
@@ -207,7 +214,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     return Object.keys(familias).find(k => familias[k].opcoes(info).some(([chave]) => chave === fonte.chave));
   }
 
-  function consultarPessoa({ pessoaId, familia, fonte, fontes, uf, municipio, titulo, rotulos, resultado,
+  function consultarPessoa({ pessoaId, familia, fonte, fontes, uf, municipio, titulo, rotulos, resultado, nova, motivo,
     listaFontes, origem, voltar }) {
     if (listaFontes) {
       return gaveta.abrir({ titulo, selo: icone("list"), etapa: 0, corpo: listaFontes, origem });
@@ -223,23 +230,59 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
       });
     }
     return escolher({
-      p: { id: pessoaId }, chave: familia, fixa: true, uf, municipio, titulo, rotulos, voltar, recorte: !!fontes,
+      p: { id: pessoaId }, chave: familia, fixa: true, uf, municipio, titulo, rotulos, voltar, nova, motivo, recorte: !!fontes,
       pedidas: new Set(fontes || (fonte ? [fonte] : [])),
     });
   }
 
-  function mostrarObjetivos(p) {
+  function cartoesMotivo(artes, atual) {
+    const curtos = { dividas: "Dívidas", credito: "Crédito" };
+    const lista = new Intl.ListFormat("pt-BR");
+    return `<div class="motivos${atual ? " compactos" : ""}" role="group" aria-label="Motivo da investigação">
+      ${motivos.map((m, i) => {
+        const resumo = lista.format(m.familias.map(k => curtos[k] || familias[k].titulo)) || "Você escolhe as famílias";
+        return `<button type="button" data-motivo="${i}" aria-pressed="${m === atual}">
+          ${artes[m.arte]}<b>${esc(m.nome)}</b>
+          ${atual ? "" : `<span class="apoio">${esc(resumo)}</span><span class="ck" aria-hidden="true"></span>`}
+        </button>`;
+      }).join("")}</div>`;
+  }
+
+  function mostrarMotivos(p, artes) {
+    const bloco = fragmento(`<div class="passo motivoPrimeiro">
+      <h3>Para que é esta investigação?</h3>
+      <p class="apoio">O motivo monta o pacote. Você ajusta antes de pagar.</p>
+      ${cartoesMotivo(artes)}</div>`);
+    bloco.querySelector(".motivos").onclick = e => {
+      const botao = e.target.closest("[data-motivo]");
+      if (botao) mostrarObjetivos(p, motivos[botao.dataset.motivo], artes);
+    };
+    gaveta.abrir({
+      titulo: "Nova Consulta", apoio: "Para " + (nome(p) || documento(p)), selo: fragmento(artes.cpf), etapa: 0, corpo: bloco,
+      pe: fragmento(`<div class="tot apoio"><span>Nada marcado ainda</span><b>R$ 0,00</b></div>
+        <button type="button" class="bp grande" disabled>Escolha o Motivo</button>`),
+    });
+  }
+
+  function mostrarObjetivos(p, motivo, artes) {
+    const grupos = motivo?.familias.length ? [...motivo.familias, ...motivo.opcionais || []].map(key => ({
+      key, nome: familias[key].titulo, icon: familias[key].simbolo, hint: familias[key].pergunta,
+    })) : objetivos;
     const bloco = fragmento(`<div class="passo">
       <div class="pessoaEscolhida">${pessoa(p, true)}</div>
       <h3>O que você quer fazer?</h3>
-      <div class="objetivos">${objetivos.map(g => `<button type="button" class="linhaFicha" data-goal="${g.key}">
+      <div class="objetivos">${grupos.map(g => `<button type="button" class="linhaFicha" data-goal="${g.key}">
         ${icon(g.icon)}<span class="pessoaDados"><b>${esc(g.nome)}</b><span class="apoio">${esc(g.hint)}</span></span>${icon("arrow")}
       </button>`).join("")}</div></div>`);
     bloco.querySelector(".objetivos").onclick = e => {
       const botao = e.target.closest("[data-goal]");
-      if (botao) consultarPessoa({ pessoaId: p.id, familia: botao.dataset.goal });
+      if (botao) consultarPessoa({
+        pessoaId: p.id, familia: botao.dataset.goal, motivo: motivo?.familias.length ? motivo.nome : undefined,
+        voltar: () => mostrarObjetivos(p, motivo, artes),
+      });
     };
-    gaveta.abrir({ titulo: "Nova Consulta", selo: icone("busca"), etapa: 0, corpo: bloco });
+    gaveta.abrir({ titulo: "Nova Consulta", selo: icone("busca"), etapa: 0, corpo: bloco,
+      voltar: motivo && (() => mostrarMotivos(p, artes)) });
   }
 
   function anteriores(historico, itens, fixa) {
@@ -269,6 +312,11 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
       const ficha = p.id ? await api("/ficha/" + p.id) : null;
       if (!ativo(espera)) return;
       p = { ...p, ...ficha?.p };
+      if (entrada.nova) {
+        const { ilustracoes } = await window.carregarModuloEstudio("/js/estudio-alvo-ilustracoes.js");
+        if (ativo(espera)) mostrarMotivos(p, ilustracoes);
+        return;
+      }
       if (!chave && !pedidas?.size) return mostrarObjetivos(p);
       const tipo = p.documento.length === 11 ? "PF" : "PJ";
       const locais = p.id && !pedidas?.size && ["processos", "dividas", "certidoes"].includes(chave);
@@ -500,7 +548,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     return escolher({ chave: lote.familia, p: { id: lote.pessoaId }, fixa: lote.fixa, descoberta, motivo: descoberta && lote.motivo });
   }
   return {
-    buscar, consultarPessoa, ofertasQuadro, familiaDaFonte, custosCasos,
+    buscar, consultarPessoa, ofertasQuadro, familiaDaFonte, custosCasos, motivos: motivos.map(m => m.nome),
     rotulo: chave => familias[chave].rotulo,
     destaque(i, termo) { buscar(destaques[i][0], termo, destaques[i][1]); },
     reabrir,

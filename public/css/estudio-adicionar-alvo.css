@@ -1,5 +1,5 @@
-/* A paleta do desenho fica restrita a Adicionar Alvo e à busca do Estúdio. */
-.gaveta:has(.alvoTela), .alvoBusca {
+/* Paleta das gavetas de alvo, motivo e busca do Estúdio. */
+.gaveta:has(.alvoTela, .motivoPrimeiro), .alvoBusca {
   --bg: #f4f6f9;
   --paper: #fff;
   --ink: #0f1f38;
@@ -25,7 +25,7 @@
   font: 400 14px/1.45 Inter, sans-serif;
   letter-spacing: -.015em;
 }
-:is(.dark, [data-theme="dark"]) :is(.gaveta:has(.alvoTela), .alvoBusca) {
+:is(.dark, [data-theme="dark"]) :is(.gaveta:has(.alvoTela, .motivoPrimeiro), .alvoBusca) {
   --bg: #0b1220;
   --paper: #131c2c;
   --ink: #eef2f8;
@@ -72,12 +72,12 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
   outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
-.gaveta:has(.alvoTela) .gt { padding: 14px 12px 12px 16px; gap: 12px; }
-.gaveta:has(.alvoTela) .gt h2 { font-size: 18px; }
-.gaveta:has(.alvoTela) .gt .round { width: 36px; min-height: 36px; font-size: 21px; }
-.gaveta:has(.alvoTela) .gt .round:hover { color: var(--blue); }
+.gaveta:has(.alvoTela, .motivoPrimeiro) .gt { padding: 14px 12px 12px 16px; gap: 12px; }
+.gaveta:has(.alvoTela, .motivoPrimeiro) .gt h2 { font-size: 18px; }
+.gaveta:has(.alvoTela, .motivoPrimeiro) .gt .round { width: 36px; min-height: 36px; font-size: 21px; }
+.gaveta:has(.alvoTela, .motivoPrimeiro) .gt .round:hover { color: var(--blue); }
 .gaveta:has(.alvoTela) .kick { color: var(--sub); font-size: 13px; }
-.gaveta:has(.alvoTela) .selo {
+.gaveta:has(.alvoTela, .motivoPrimeiro) .selo {
   width: 46px;
   height: 46px;
   color: var(--art);

@@ -1277,7 +1277,7 @@ export function createProfile({
             input.addEventListener("input", requestCatalog, { once: true });
         for (const button of el.querySelectorAll(".pfFilters [data-mode], [data-index]"))
             button.addEventListener("click", requestCatalog, { once: true });
-        $("#pfSummaryConsult").onclick = novaConsulta;
+        $("#pfSummaryConsult").onclick = () => consultarPessoa({ pessoaId: p.id, nova: true });
         $("#allSources").onclick = async (evento) => {
             options.open = false;
             const origem = evento.currentTarget;

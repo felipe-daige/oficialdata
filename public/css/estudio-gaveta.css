@@ -317,3 +317,43 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
 .gaveta .acaoFicha { padding: 8px 4px; color: var(--link, var(--blue)); font-size: 14px; font-weight: 600; }
 .gaveta :is(.jaTem, .pessoaEscolhida) .acaoFicha { flex: none; }
 .gaveta .acaoFicha:hover, .gaveta button.linhaFicha:hover { background: var(--acao-suave, var(--pale)); color: var(--link, var(--blue)); }
+
+/* Nova Consulta da ficha. O título e as etapas ficam fora do corpo rolável. */
+@media (min-width: 761px) {
+  dialog.gaveta[data-modo="flutuante"]:has(.motivoPrimeiro) { width: 440px; }
+  .gaveta:has(.motivoPrimeiro) .pe { padding: 12px 16px 14px; gap: 10px; }
+  .gaveta:has(.motivoPrimeiro) .tot b { font-size: 20px; }
+  .gaveta:has(.motivoPrimeiro) .grande { min-height: 44px; font-size: 15px; border-radius: 11px; }
+}
+.gaveta:has(.motivoPrimeiro) { --line: #9aa8bc; }
+.dark .gaveta:has(.motivoPrimeiro) { --line: #5d6b80; }
+.gaveta:has(.motivoPrimeiro) .etapas { padding-inline: 16px; gap: 6px; }
+.gaveta .motivoPrimeiro { padding: 14px 16px 16px; gap: 10px; }
+.gaveta .motivoPrimeiro h3 { font-size: 16px; }
+.gaveta .motivoPrimeiro h3 + .apoio { margin-top: -6px; }
+.gaveta .motivos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.gaveta .motivos button {
+  position: relative;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 12px;
+  border: 1.5px solid var(--edge);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  transition: background-color .2s, border-color .2s;
+}
+.gaveta .motivos button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  border-color: var(--blue);
+  background: var(--pale);
+}
+.gaveta .motivos .ck { position: absolute; top: 10px; right: 10px; width: 24px; height: 24px; }
+.gaveta .motivos .alvoArte { width: 44px; height: 44px; }
+.gaveta .motivos b { font-size: 15px; line-height: 1.25; }
+.gaveta .motivos .apoio { line-height: 1.35; }
+@media (prefers-reduced-motion: no-preference) {
+  .gaveta .motivos .lift { transition: transform .3s var(--entra); }
+  .gaveta .motivos button:is(:hover, :focus-visible) .lift { transform: translateY(-5px); }
+}
