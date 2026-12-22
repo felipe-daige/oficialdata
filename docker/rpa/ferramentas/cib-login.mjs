@@ -89,7 +89,11 @@ export const resolverRodadaGrade = async ({ page, nav, frameAlvo, chave2c, class
       return { parado: 'rodada não avançou' };
     }
     anterior.assinatura = geo.assin;
-    const off = frameAlvo.rect;
+    // O iframe só assume o tamanho da grade quando os ladrilhos chegam (prova real de 22/12/2026: lido antes,
+    // recorte e cliques saíram 60 px à esquerda). Relê a posição agora, com a grade pronta.
+    const ler = page.avaliarTolerante ?? page.avaliar;
+    const agora = ler ? await ler.call(page, JS.desafio).catch(() => null) : null;
+    const off = agora ?? frameAlvo.rect;
     const absol = (r) => ({ x: Math.round(off.x + r.x), y: Math.round(off.y + r.y), width: Math.round(r.w), height: Math.round(r.h) });
     const grade = await page.foto(absol(geo.grade));
     const ref = geo.ref ? await page.foto(absol(geo.ref)) : null;

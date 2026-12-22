@@ -155,6 +155,26 @@ test('desafio mudando de tamanho: só resolve com a posição repetida em duas l
   assert.deepEqual(estado.larguras, []);
 });
 
+test('rodada recorta e clica pela posição do iframe relida com a grade pronta', async () => {
+  const cliques = [];
+  const fotos = [];
+  const page = {
+    clicarPonto: async (x, y) => { cliques.push([x, y]); },
+    foto: async (r) => { fotos.push(r); return 'b64'; },
+    avaliar: async (e) => (e === JS.desafio ? { x: 513, y: 78, w: 400, h: 600, src: 's' } : null),
+  };
+  const tile = (i) => ({ x: 10 + (i % 3) * 130, y: 130 + Math.floor(i / 3) * 130, w: 120, h: 120 });
+  const geo = { instrucao: 'Selecione o animal que voa', grade: { x: 10, y: 130, w: 380, h: 380 }, ref: null,
+    tiles: [...Array(9)].map((_, i) => tile(i)), avancar: { x: 300, y: 550, w: 80, h: 35 }, novo: null, assin: 'a|b' };
+  const nav = { sessaoDeIframe: async () => ({ avaliar: async (e) => (e === JS_GEO ? geo : true) }) };
+  const r = await resolverRodadaGrade({ page, nav, frameAlvo: { targetId: 'f1', rect: { x: 452, y: 90 } }, chave2c: 'k',
+    classificarGrade: async () => [1], rodada: 1, anterior: { assinatura: '' }, guardar: async () => {}, dormir: async () => {} });
+  assert.deepEqual(r, {});
+  assert.deepEqual(fotos[0], { x: 523, y: 208, width: 380, height: 380 });
+  assert.ok(Math.abs(cliques[0][0] - (513 + 10 + 60)) <= 5 && Math.abs(cliques[0][1] - (78 + 130 + 60)) <= 5, JSON.stringify(cliques[0]));
+  assert.deepEqual(cliques.at(-1), [513 + 300 + 40, 78 + 550 + 17.5]);
+});
+
 test('rodada que não avança encerra cedo, sem gastar as seis', async () => {
   const estado = { url: PORTAL, desafio: true };
   const r = await entrarNoPortalUmaVez({ page: pagina(estado), chave2c: 'k', resolverRodada: async () => ({ parado: 'rodada não avançou' }), ...rapido });
