@@ -315,6 +315,8 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\SpuCertidaoImoveisFonte,
             // CIB do imóvel (CPF do imóvel), fechado até a prova real.
             new \App\Services\Consultas\Fontes\Advocacia\CibImovelFonte,
+            // Representações fiscais para fins penais (RFFP) da Receita, portal público sem captcha.
+            new \App\Services\Consultas\Fontes\Advocacia\RffpRepresentacaoPenalFonte,
             // Pessoa física: cadastro/situação cadastral + quitação eleitoral. As duas fontes
             // sensíveis ficam registradas, mas `pronta()` exige flag LGPD explícita.
             new \App\Services\Consultas\Fontes\Advocacia\CadastroPfFonte,

@@ -2726,3 +2726,4 @@ tags: [backlog]
 - [x] 17/12/2026. Endereço mais provável no resultado do CPF, convite entre bureau e localização e kit "Endereço atualizado". [Registro](produtos/investigacao/README.md#endereço-mais-provável-e-convite-entre-bureau-e-localização--17122026).
 - [x] 22/12/2026. Sonda diária do PDF oficial do CIB (e-CIB) no atendente da Receita, com aviso no resumo diário quando voltar. [Registro](provedores/receita-federal/cib.md#log).
 - [x] 22/12/2026. Recon grátis dos serviços públicos da Receita (Imóveis e Certidões e Validações): CND do portal novo com obra e ITR, RFFP sem captcha. [Registro](provedores/receita-federal/README.md#portal-de-serviços-o-que-serve-para-consultar-terceiros-recon-de-22122026-r-0).
+- [x] 22/12/2026. Representações fiscais para fins penais da Receita (`rfb_representacao_penal`), fonte grátis sem captcha, com o PDF da Receita no achado. [Registro](provedores/receita-federal/rffp.md).

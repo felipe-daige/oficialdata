@@ -337,6 +337,7 @@ class ResultadoDetalhePresenter
         // Caminho DIRETO dela (eProcesso da SIT pela aba logada): mesmo produto, ao lado.
         'mte_certidao_debitos_direta',
         'sit_trabalho_escravo',
+        'rfb_representacao_penal',
         // Integridade (Portal da Transparência + TCE-SP), 2026-07-29/30.
         'cepim',
         'leniencia',
@@ -972,6 +973,7 @@ class ResultadoDetalhePresenter
         'mte_certidao_debitos' => 'MTE',
         'mte_certidao_debitos_direta' => 'MTE',
         'sit_trabalho_escravo' => 'SIT',
+        'rfb_representacao_penal' => 'RFFP',
         'pref_sp_divida_ativa' => 'DA-SP',
         'pref_sp_cadin' => 'CADIN',
         'mp_sp_inquerito_civil' => 'MP-SP',
@@ -1438,6 +1440,7 @@ class ResultadoDetalhePresenter
         'mte_certidao_debitos' => 'O Ministério do Trabalho e Emprego (MTE)',
         'mte_certidao_debitos_direta' => 'O Ministério do Trabalho e Emprego (MTE)',
         'sit_trabalho_escravo' => 'A Secretaria de Inspeção do Trabalho (SIT/MTE)',
+        'rfb_representacao_penal' => 'A Receita Federal',
         'pref_sp_ccm' => 'A Prefeitura de São Paulo',
         'pref_sp_divida_ativa' => 'A Prefeitura de São Paulo',
         'pref_sp_cadin' => 'A Prefeitura de São Paulo',
@@ -2342,6 +2345,8 @@ class ResultadoDetalhePresenter
                 // descarta os registros e mostraria um card sem as matrículas pagas.
                 'pesquisa_previa_bens',
                 'sit_trabalho_escravo',
+                // Representações fiscais para fins penais: a relação de processos enviados ao MPF é o produto.
+                'rfb_representacao_penal',
                 // Fontes de LISTA de 2026-07-29/30. Sem estarem aqui caem no `default`
                 // (`blocoCertidao`), que renderiza badge + situação e DESCARTA `registros` — o card
                 // saía sem os apontamentos que o cliente pagou para ver (lote 275).
@@ -5378,6 +5383,13 @@ class ResultadoDetalhePresenter
             // TCU, contas irregulares para fins eleitorais: até quando o julgamento produz efeito
             // eleitoral (`dataFinalFinsEleitorais` da lista pública).
             'efeito_eleitoral_ate' => 'Efeito eleitoral até',
+            // Representações fiscais para fins penais (RFFP da Receita).
+            'unidade_receita' => 'Unidade da Receita',
+            'encaminhamento' => 'Encaminhamento',
+            'data_encaminhamento' => 'Encaminhada em',
+            'responsaveis' => 'Responsáveis',
+            'tipificacao' => 'Tipificação',
+            'ilicito' => 'Ilícito',
         ];
         $linhas = array_map(function ($registro) use ($rotulos): string {
             $partes = [];

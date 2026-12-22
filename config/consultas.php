@@ -127,7 +127,7 @@ return [
     // lado. Faltando aqui, `consulta:smoke-fonte` anunciava "1 consulta PAGA ao InfoSimples"
     // antes de auditar um TJMG ou um TRF1 — e ainda exigia o documento na allowlist de teste
     // do InfoSimples para deixar rodar o que não custa nada.
-    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'receita_cib', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'sefaz_rs_csf', 'sefaz_go_certidao', 'sefaz_ba_dscre', 'sefaz_ms_pndfis', 'sefaz_mt_cnd', 'sefaz_ma_cnd', 'sefaz_pr_cnd', 'sefaz_ap_certidao', 'sefaz_pe_regularidade', 'sefaz_sp_certidao', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjba_saj', 'tjto_sproc', 'tjto_certidoes', 'tjgo_certidoes', 'seeu_publico', 'requerimento_email', 'sicar_wfs'],
+    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'receita_cib', 'rfb_rffp', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'sefaz_rs_csf', 'sefaz_go_certidao', 'sefaz_ba_dscre', 'sefaz_ms_pndfis', 'sefaz_mt_cnd', 'sefaz_ma_cnd', 'sefaz_pr_cnd', 'sefaz_ap_certidao', 'sefaz_pe_regularidade', 'sefaz_sp_certidao', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjba_saj', 'tjto_sproc', 'tjto_certidoes', 'tjgo_certidoes', 'seeu_publico', 'requerimento_email', 'sicar_wfs'],
 
     // Caminho público medido por CNJ; documento continua no contrato da revenda.
     'cnj_seeu_provider' => env('CONSULTAS_CNJ_SEEU_PROVIDER', 'infosimples'),
@@ -2533,6 +2533,14 @@ return [
             'custo_captcha' => (float) env('BCB_SVR_CUSTO_CAPTCHA', 0.01),
         ],
 
+        // Receita Federal: representações fiscais para fins penais (RFFP). Público, sem captcha; a página
+        // entrega o cookie do balanceador e a consulta sem ele não responde. Relatório de empresa grande
+        // levou 9 s na recon (22/12/2026). docs/provedores/receita-federal/rffp.md
+        'rfb_rffp' => [
+            'base_url' => env('RFB_RFFP_BASE_URL', 'https://servicos.receitafederal.gov.br/servico/rffp'),
+            'timeout' => (int) env('RFB_RFFP_TIMEOUT', 60),
+        ],
+
         // CDT — Certidão de Débitos Tributários da SEFAZ-MG. Origem PÚBLICA e gratuita, mas atrás
         // de login por CERTIFICADO A1 no handshake TLS (mTLS). Não passa por provedor nenhum: os
         // dois caminhos pela InfoSimples estão fechados (`620` faturado no GOV.BR, `604` na cifra
@@ -3726,6 +3734,7 @@ return [
         'mte_certidao_debitos' => 'passivo',
         'mte_certidao_debitos_direta' => 'passivo',
         'sit_trabalho_escravo' => 'integridade',
+        'rfb_representacao_penal' => 'integridade',
         'pref_sp_ccm' => 'cadastrais',
         'jucesp_ficha' => 'cadastrais',
         'jucesp_completa' => 'cadastrais',
@@ -4305,6 +4314,7 @@ return [
         'mte_certidao_debitos' => 'MTE: Certidão de Débitos Trabalhistas',
         'mte_certidao_debitos_direta' => 'MTE: Certidão de Débitos Trabalhistas',
         'sit_trabalho_escravo' => 'SIT: Trabalho Escravo',
+        'rfb_representacao_penal' => 'Receita Federal: Representações Fiscais para Fins Penais',
         'pref_sp_divida_ativa' => 'Prefeitura de São Paulo: Dívida Ativa',
         'pref_sp_cadin' => 'Prefeitura de São Paulo: CADIN',
         'mp_sp_inquerito_civil' => 'MP-SP: Inquérito Civil',
@@ -5398,6 +5408,7 @@ return [
         'mte_certidao_debitos' => (float) env('CONSULTA_CREDITOS_MTE_CERTIDAO_DEBITOS', 1.00),
         'mte_certidao_debitos_direta' => (float) env('CONSULTA_CREDITOS_MTE_CERTIDAO_DEBITOS', 1.00),
         'sit_trabalho_escravo' => (float) env('CONSULTA_CREDITOS_SIT_TRABALHO_ESCRAVO', 1.00),
+        'rfb_representacao_penal' => (float) env('CONSULTA_CREDITOS_RFB_REPRESENTACAO_PENAL', 1.00),
         'pref_sp_ccm' => (float) env('CONSULTA_CREDITOS_PREF_SP_CCM', 0.20),
         // O painel ecoa `price: "0.00001"` no exemplo do 200 — implausível para o padrão da casa
         // (R$ 0,20–0,28) e tratado como placeholder. Preço de venda no padrão até o smoke medir.
