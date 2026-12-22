@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 22/12/2026 | [CND Federal de volta à venda](provedores/receita-federal/cnd-federal.md): InfoSimples com `603` desde 02/12 não derruba mais a venda com o robô de pé; todo caminho próprio condicional se desliga por `.env` e devolve o alvo à vendida.
 - [x] 22/12/2026 | [CND Federal direta religada](provedores/receita-federal/cnd-federal.md) para PF e PJ pelo atendente do CIB (portal novo, porta aberta na sessão do e-CNPJ, R$ 0 de captcha); PDF sem tipo vira indeterminado.
 - [x] 22/12/2026 | [Ponte de Pessoas no Estúdio](produtos/investigacao/README.md#pessoa-e-registro-da-consulta) liga Consultas e Relatórios à ficha e preserva os resultados no caso.
 - [x] 22/12/2026 | [Textos do Estúdio](produtos/investigacao/README.md#piloto-administrativo) e [Processos](produtos/monitoramento-processos/README.md#estúdio-de-processos) usam linhas ou vírgulas, com máscaras preservadas. O título de imóveis acompanha a ficha. A [instalação limpa](plataforma/schema.md#instalação-limpa) dispensa seis comandos antigos.
