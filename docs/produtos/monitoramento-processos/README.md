@@ -1,11 +1,23 @@
 ---
 status: em-andamento
-atualizado: 2026-12-21
+atualizado: 2026-12-22
 owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
 
 ## Estúdio de Processos
+
+- [x] 22/12/2026 | O Quadro abre a gaveta larga ao lado do mapa. No celular ela sobe pela base da tela. Trilha, Docs, Notas, Prazos e Ficha ficam em uma linha, com acesso à página completa no rodapé.
+
+Log 22/12/2026 — Ao ler um ato ou abrir um formulário, o painel dá lugar à gaveta menor. Fechar restaura a aba e a posição no processo. Esc no painel devolve o foco ao cartão e retira o número do processo do endereço.
+
+- [x] 22/12/2026 | Ver um Item reúne detalhes e seletores. Registrar atende aos formulários, filtros e confirmações. Começar abre uma pasta nova ou uma inscrição da OAB.
+
+Log 22/12/2026 — Processos usa os selos e os botões dos modos do Estúdio. O teste cobre concluir um compromisso, salvar uma anotação, cancelar a exclusão e criar uma pasta.
+
+- [x] 22/12/2026 | As janelas de Processos usam a gaveta menor do Estúdio. O corpo rola e o botão de envio permanece no rodapé, ligado ao formulário. Erros do servidor aparecem junto aos campos.
+
+Log 22/12/2026 — A escolha de quadros usa lista e prévia em sequência. Voltar mantém a busca. A navegação pelo teclado, o foco nos formulários e os filtros usam o mesmo componente da ficha.
 
 - [x] 21/12/2026 | **Adicionar por CNJ** e **Verificar cobertura e preço** da busca sem resultado abrem [Adicionar Alvo](../investigacao/README.md#adicionar-alvo) no tipo Processo. A prévia explica o número. Só a confirmação com nome da pasta e valor chama [lote-cnj](colar-varios-cnj.md). Se a cópia automática falhar, a gaveta mantém o número selecionado para copiar.
 

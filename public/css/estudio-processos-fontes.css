@@ -12,22 +12,13 @@
 .sourcePage .barTitle {
     font: var(--studio-title);
 }
-.sourcePage :is(button, a, summary),
-.oabEditor form button {
+.sourcePage :is(button, a, summary) {
     font-size: 14px;
     min-height: 44px;
 }
 .sourcePage :is(small, .chip, .num),
 .oabEditor :is(label, small) {
     font-size: 14px;
-}
-.oabEditor input {
-    font-size: 16px;
-}
-.oabEditor .modalHead .ib {
-    width: 44px;
-    height: 44px;
-    margin: -5px;
 }
 .oabEditor .primary:disabled {
     color: var(--sub);

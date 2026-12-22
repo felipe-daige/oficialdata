@@ -71,10 +71,11 @@ const partyDetail = (s) => {
     if (s.type === "Nome") return "Busca por Nome";
     return s.docSuffix ? `${s.type} final ${s.docSuffix}` : s.type;
 };
+const coberturaOrigem = (s) => s.coverage?.replaceAll(" · ", ", ");
 const sourceName = (k) => {
     const s = src[k];
     if (!s) return k;
-    return s.type === "OAB" ? "OAB " + s.name : [s.type, partyName(s), s.coverage].join(" · ");
+    return s.type === "OAB" ? "OAB " + s.name : [s.type, partyName(s), coberturaOrigem(s)].join(", ");
 };
 const sourcesOf = (c) => c.origins.map(sourceName);
 const originType = (k) => (typeof k === "string" ? k : src[k].type);
@@ -190,18 +191,19 @@ function invalid(input, message) {
     input.reportValidity();
 }
 function showError(message) {
-    const target = modal.open ? modal : $("#toast");
-    if (modal.open) {
-        let error = modal.querySelector("[role=alert]");
+    const corpo = painelProcessos.querySelector(".modoEstudio") || gavetaQuadro.el.querySelector("#sheet");
+    if (corpo) {
+        let error = corpo.querySelector("[role=alert]");
         if (!error) {
             error = document.createElement("p");
             error.className = "inset errorBox";
             error.setAttribute("role", "alert");
-            modal.querySelector(".modalBody").prepend(error);
+            corpo.prepend(error);
         }
         error.textContent = message;
         error.scrollIntoView({ block: "nearest" });
     } else {
+        const target = $("#toast");
         clearTimeout(toastTimer);
         target.textContent = message;
         target.hidden = false;
@@ -446,8 +448,10 @@ Object.assign(paths, {
     mailOpen: "M3 9l9-6 9 6v12H3zM3 9l9 6 9-6",
     keyboard: "M2 6h20v13H2zM6 10h.1m4 0h.1m4 0h.1m4 0h.1M8 15h8",
 });
-const main = $("#content"),
-    modal = $("#modal");
+const main = $("#content");
+const gavetaProcessos = EstudioGaveta.criar();
+const painelProcessos = gavetaProcessos.el;
+const gavetaQuadro = EstudioGaveta.criar();
 const smallScreen = matchMedia("(max-width:820px)");
 const i = icon;
 const btn = (label, cmd, cls = "secondary", ic = "") =>
@@ -515,25 +519,50 @@ function toast(text, undo = "") {
 function hideToast() {
     $("#toast").hidden = true;
 }
+// O formulário continua no corpo rolável. O botão do pé usa o vínculo nativo
+// com o formulário, inclusive para Enter, validação e campos obrigatórios.
+function acoesProcessos(corpo) {
+    const pe = corpo.querySelector("footer");
+    if (!pe) return "";
+    const form = pe.closest("form");
+    if (form) {
+        form.id = "formProcessos";
+        const enviar = estudioModos.botao(pe.dataset.enviar, form);
+        enviar.classList.add("primary");
+        enviar.disabled = pe.hasAttribute("data-desativado");
+        pe.inert = form.inert;
+        pe.append(enviar);
+    }
+    return pe;
+}
 function pop(title, html, cls = "", controls = "") {
     hideToast();
-    modal.className = cls;
-    modal.innerHTML = `<div class="between modalHead"><h2 id="modalTitle">${title}</h2>${controls}${ib("cross", "Fechar janela", "closePop()")}</div><div class="modalBody stack">${html}</div>`;
-    if (!modal.open) modal.showModal();
-    modal.scrollTop = 0;
-    modal.querySelector("[autofocus]")?.focus();
+    if (gavetaQuadro.el.open) suspenderPainel();
+    const corpo = document.createElement("div");
+    corpo.className = "modoEstudio";
+    corpo.innerHTML = controls + html;
+    painelProcessos.className = "gaveta painelProcessos " + cls;
+    const registrar = painelProcessos.classList.contains("registrar");
+    const comecar = painelProcessos.classList.contains("comecar");
+    const apoio = comecar ? "Começar" : registrar ? "Registrar" : "Ver um Item";
+    const selo = estudioModos.selo(comecar ? "plus" : registrar ? "registro" : "processo");
+    gavetaProcessos.abrir({
+        titulo: title, apoio, tamanho: "menor", selo,
+        corpo, pe: acoesProcessos(corpo),
+    });
+    corpo.querySelector("[autofocus]")?.focus({ preventScroll: true });
+    return corpo;
 }
 function closePop() {
-    modal.close();
+    gavetaProcessos.dispensar();
+}
+function confirmarAcao(rotulo, comando, excluir = false) {
+    return `<footer>${btn("Cancelar", "closePop()", "quiet")}
+        ${btn(rotulo, comando, excluir ? "danger" : "grande bp")}</footer>`;
 }
 function actions(yes = "Salvar", no = "Cancelar") {
-    return `<div class="end">${btn(no, "closePop()", "quiet")}<button class="primary">${yes}</button></div>`;
+    return `<footer data-enviar="${esc(yes)}">${btn(no, "closePop()", "quiet")}</footer>`;
 }
-modal.addEventListener("click", (e) => {
-    if (e.target !== modal) return;
-    const r = modal.getBoundingClientRect();
-    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closePop();
-});
 async function copyText(value) {
     try {
         await navigator.clipboard.writeText(value);
@@ -795,6 +824,7 @@ async function paint() {
     clearTimeout(searchDelay);
     const turn = ++generation, version = revision;
     closePop();
+    if (gavetaQuadro.el.open) recolherPainel();
     railOpen(false);
     const status = $("#sectionState");
     status.hidden = true;
@@ -901,7 +931,7 @@ function renderSection() {
         });
     main.scrollTop = view.scroll || 0;
     all("#content [data-scroll]").forEach((el) => (el.scrollTop = view.splits?.[el.dataset.scroll] || 0));
-    const active = main.querySelector(".tabs .selected,.detailTabs .selected");
+    const active = main.querySelector(".detailTabs .selected");
     if (active)
         active.parentElement.scrollLeft = Math.max(
             0,
@@ -1001,12 +1031,12 @@ async function saveTask(form, id, event) {
 function sourceTask(t) {
     const c = cases[t.ci];
     pop(
-        t.kind === 0 ? "Início de prazo" : "Audiência",
+        t.kind === 0 ? "Início de Prazo" : "Audiência",
         `<div class="stack gap8">${chip(fullDate(t.date), kindColor[t.kind], kindIcon[t.kind])}
  <h2 class="large wraptext">${esc(t.title)}</h2><p>${esc(t.details)}</p></div>
- <div class="inset"><b>${esc(c.caption)}</b><small>${esc(c.cnj)}</small>${btn("Abrir trilha", `showCase(${c.id})`, "textBtn", "timeline")}</div>
+ <div class="inset"><b>${esc(c.caption)}</b><small>${esc(c.cnj)}</small>${btn("Abrir Trilha", `showCase(${c.id})`, "textBtn", "timeline")}</div>
  <p>${t.kind === 0 ? "A data indica o início do prazo. Confira o vencimento no tribunal." : "Confirme a data e o horário com o tribunal."} Este registro vem da agenda processual.</p>
- <div class="end">${btn("Fechar", "closePop()", "quiet")}${btn("Criar compromisso", `editTask(null,${c.id},null,'${t.date}')`, "primary", "plus")}</div>`,
+ <footer>${btn("Criar Compromisso", `editTask(null,${c.id},null,'${t.date}')`, "grande bp", "plus")}</footer>`,
     );
 }
 
@@ -1026,7 +1056,7 @@ async function openTaskEvent(id) {
     const t = taskBy(id), turn = generation;
     try {
         const [, data] = await Promise.all([loadResources("case"), read(detailPath(t.ci))]);
-        if (turn !== generation || !modal.open) return;
+        if (turn !== generation || !painelProcessos.open) return;
         accept(data);
         if (t.event != null) readDoc(t.event);
         else openLinked(t.ci, t.ref);
@@ -1050,11 +1080,11 @@ async function taskCard(id) {
     if (t.auto) return sourceTask(t);
     pop(
         categories[t.kind],
-        `<div class="stack gap8">${chip(t.done ? "Concluído" : relative(t.date) + " · " + t.time, kindColor[t.kind], kindIcon[t.kind])}<h2 class="large wraptext">${esc(t.title)}</h2><p>${cap(dayOf(t.date))}, ${fullDate(t.date)} às ${t.time}</p></div>
- <div class="inset stack gap8"><div class="between"><b>${esc(c.caption)}</b>${btn("Abrir trilha", `showCase(${t.ci})`, "textBtn", "timeline")}</div><small>${esc(c.cnj)}</small>${t.ref ? btn("Ato de origem" + (t.event == null ? "" : " · " + esc(records[t.event].title)), `openTaskEvent(${id})`, "textBtn", "doc") : ""}</div>
+        `<div class="stack gap8">${chip(t.done ? "Concluído" : relative(t.date) + " às " + t.time, kindColor[t.kind], kindIcon[t.kind])}<h2 class="large wraptext">${esc(t.title)}</h2><p>${cap(dayOf(t.date))}, ${fullDate(t.date)} às ${t.time}</p></div>
+ <div class="inset stack gap8"><div class="between"><b>${esc(c.caption)}</b>${btn("Abrir Trilha", `showCase(${t.ci})`, "textBtn", "timeline")}</div><small>${esc(c.cnj)}</small>${t.ref ? btn("Ato de Origem" + (t.event == null ? "" : ", " + esc(records[t.event].title)), `openTaskEvent(${id})`, "textBtn", "doc") : ""}</div>
  <div class="flex">${avatar("PF")}<div><small>Responsável</small>${esc(people[t.owner])}</div></div>
  ${t.details ? `<p class="pre">${esc(t.details)}</p>` : ""}
- <div class="between">${btn("Editar ou remarcar", `editTask(${id})`, "secondary", "edit")}${btn(t.done ? "Reabrir" : "Concluir", `completeTask(${id})`, "primary", t.done ? "undo" : "check")}</div>`,
+ <footer>${btn("Editar ou Remarcar", `editTask(${id})`, "secondary", "edit")}${btn(t.done ? "Reabrir" : "Concluir", `completeTask(${id})`, "grande bp", t.done ? "undo" : "check")}</footer>`,
     );
 }
 async function editTask(id = null, ci = null, event = null, day = null) {
@@ -1065,13 +1095,14 @@ async function editTask(id = null, ci = null, event = null, day = null) {
     if (t?.auto) return sourceTask(t);
     if (!payload.total)
         return pop(
-            "Novo compromisso",
+            "Novo Compromisso",
             empty(
                 "Adicione um processo à carteira para vincular um compromisso.",
                 "openSearch()",
-                "Buscar processos",
+                "Buscar Processos",
                 "busca",
             ),
+            "comecar",
         );
     const fixed = t?.ci ?? ci;
     const owner = t?.owner ?? cases[fixed]?.lawyer ?? 0;
@@ -1080,7 +1111,7 @@ async function editTask(id = null, ci = null, event = null, day = null) {
     if (fixed == null) {
         try {
             list = await read("/carteira", { seletor: true, pagina: 1, tamanho: 30 });
-            if (anchor !== generation || modal.open) return;
+            if (anchor !== generation || painelProcessos.open) return;
             accept(list);
         } catch (error) {
             if (anchor === generation) showError(errorText(error));
@@ -1091,16 +1122,16 @@ async function editTask(id = null, ci = null, event = null, day = null) {
     const initial = t?.title || (e ? "Revisar " + e.title.toLowerCase() : "");
     const origin = t?.event ?? event;
     pop(
-        isEdit ? "Editar compromisso" : "Novo compromisso",
+        isEdit ? "Editar Compromisso" : "Novo Compromisso",
         `<form class="stack" onsubmit="event.preventDefault();saveTask(this,${id},${origin})">
  ${
      fixed == null
          ? `<div class="stack gap8" id="taskCases">
-               ${list.pages > 1 ? '<input type="search" maxlength="200" aria-label="Filtrar processos" placeholder="Nome, CNJ ou pasta">' : ""}
+               ${list.pages > 1 ? '<label>Filtrar Processos<input type="search" maxlength="200" placeholder="Nome, CNJ ou pasta"></label>' : ""}
                ${label("Processo", '<select name="ci" required onchange="this.form.owner.value=cases[+this.value].lawyer"></select>')}
                <div class="end caseOptions"></div>
            </div>`
-         : `<div class="inset"><b>${esc(cases[fixed].caption)}</b><small>${origin != null ? "Vinculado a " + esc(records[origin].title.toLowerCase()) + " · " : ""}${esc(cases[fixed].cnj)}</small><input type="hidden" name="ci" value="${fixed}"></div>`
+         : `<div class="inset"><b>${esc(cases[fixed].caption)}</b><small>${origin != null ? "Vinculado a " + esc(records[origin].title.toLowerCase()) + ", " : ""}${esc(cases[fixed].cnj)}</small><input type="hidden" name="ci" value="${fixed}"></div>`
  }
  ${label("Providência", `<input required autofocus name="title" maxlength="110" oninput="this.setCustomValidity('')" value="${esc(initial)}" placeholder="Ex. Conferir documentos" pattern=".*\\S.*">`)}
  <div class="twoFields">${label(
@@ -1121,8 +1152,8 @@ async function editTask(id = null, ci = null, event = null, day = null) {
  <div class="twoFields">${label("Data", `<input required type="date" name="date" min="2000-01-01" max="2099-12-31" value="${date}">`)}${label("Horário", `<input required type="time" name="time" value="${t?.time ?? "14:00"}">`)}</div>
  ${label("Observações", `<textarea name="details" maxlength="1200" placeholder="Opcional">${esc(t?.details || "")}</textarea>`)}
  <small>Confira a data no documento. Os prazos são registrados manualmente.</small>
- ${actions(isEdit ? "Salvar alterações" : "Adicionar à agenda")}</form>`,
-        "modalWide",
+ ${actions(isEdit ? "Salvar Alterações" : "Adicionar à Agenda")}</form>`,
+        "registrar",
     );
     if (list) caseOptions($("#taskCases"), list);
 }
@@ -1130,7 +1161,7 @@ async function editTask(id = null, ci = null, event = null, day = null) {
 // O seletor de compromissos e o de pastas consultam também processos que
 // nunca apareceram na carteira local. A paginação conserva a seleção múltipla.
 function caseOptions(root, initial, folder = null) {
-    const form = root.closest("form"), button = form.querySelector(".primary");
+    const form = root.closest("form"), button = painelProcessos.querySelector(".pe .primary");
     const search = root.querySelector("input[type=search]");
     const pager = root.querySelector(".caseOptions");
     const chosen = new Set();
@@ -1160,7 +1191,7 @@ function caseOptions(root, initial, folder = null) {
             button.disabled = !chosen.size;
         } else {
             const select = form.elements.ci;
-            select.innerHTML = options(items.map((c) => [c.id, c.caption + " · " + c.cnj]), items[0]?.id);
+            select.innerHTML = options(items.map((c) => [c.id, c.caption + ", " + c.cnj]), items[0]?.id);
             select.disabled = !items.length;
             button.disabled = !items.length;
             if (items.length) form.elements.owner.value = items[0].lawyer;
@@ -1173,7 +1204,7 @@ function caseOptions(root, initial, folder = null) {
         button.disabled = true;
         const { repetir, linha, caixa, barra } = esProcessos;
         await esProcessos.aguardar(root, read("/carteira", params), {
-            nome: "Processos", atual: () => modal.open && current === turn,
+            nome: "Processos", atual: () => painelProcessos.open && current === turn,
             desenhar() {
                 if (choices) choices.innerHTML = !quantidade ? avisoPendente(false) : repetir(quantidade, () =>
                     linha(caixa(16, 16, 4) + `<span class="es-texto">${barra("70%")}${barra(84, 9)}</span>`, "es-escolha"));
@@ -1193,7 +1224,7 @@ function caseOptions(root, initial, folder = null) {
         clearTimeout(delay);
         turn++;
         button.disabled = true;
-        delay = setTimeout(() => { if (root.isConnected && modal.open) update(1); }, 220);
+        delay = setTimeout(() => { if (root.isConnected && painelProcessos.open) update(1); }, 220);
     };
     pager.addEventListener("paginar", (event) => update(event.detail));
     if (initial) show(initial);
@@ -1418,12 +1449,13 @@ async function toggleWatch(ci) {
     if (!p) return;
     if (!p.monitorado) return showError("Este processo já está pausado. Atualize a página.");
     pop(
-        "Pausar acompanhamento?",
-        `<div><h3>${esc(c.caption)}</h3><small>${esc(c.cnj)}</small></div>
+        "Pausar o Acompanhamento?",
+        `<div><small>Processo ${esc(c.cnj)}</small><h3>${esc(c.caption)}</h3></div>
  <p>O histórico, as anotações e os compromissos permanecem. As novas verificações individuais serão interrompidas.</p>
  <div class="inset"><b>${count(p.prazos_futuros, "início de prazo registrado", "inícios de prazo registrados")}</b>
  <small>${p.vigilancia_parte ? "A vigilância de " + esc(tituloEstudio(p.vigilancia_parte)) + " continuará ativa." : ""} As publicações recebidas por OAB permanecem na caixa de entrada.</small></div>
- <div class="end">${btn("Cancelar", "closePop()", "quiet")}${btn("Pausar", `pauseWatch(${ci})`, "danger")}</div>`,
+ ${confirmarAcao("Pausar", `pauseWatch(${ci})`)}`,
+        "registrar",
     );
 }
 async function pauseWatch(ci) {
@@ -1436,25 +1468,28 @@ async function quoteCNJ(number) {
     const info = `<div><h3>${esc(quote.numero_formatado || number)}</h3><small>${esc(quote.tribunal)}</small></div>`;
     if (!quote.coberto || !quote.monitoramento) {
         return pop(
-            "Cobertura do tribunal",
+            "Cobertura do Tribunal",
             info +
-                `<p>${esc(quote.motivo || "O acompanhamento ainda não está disponível para este processo.")}</p>${btn("Fechar", "closePop()")}`,
+                `<p>${esc(quote.motivo || "O acompanhamento ainda não está disponível para este processo.")}</p><footer>${btn("Fechar", "closePop()", "grande bp")}</footer>`,
         );
     }
     if (quote.ja_monitorado)
         return pop(
-            "Processo monitorado",
-            info + btn("Ver trilha", `updatedLocation('trilha/${Number(quote.processo_id)}')`, "primary"),
+            "Processo Monitorado",
+            info + `<footer>${btn("Ver Trilha", `updatedLocation('trilha/${Number(quote.processo_id)}')`, "grande bp")}</footer>`,
         );
     const m = quote.monitoramento;
     pop(
-        "Monitorar processo?",
+        "Monitorar Processo?",
         `${info}<div class="inset stack gap8">
- <div class="between">Consulta inicial<b>${cash(quote.preco_inicial)}</b></div>
- <div class="between">Monitoramento<b>${cash(m.preco)} por ${esc(m.unidade)}</b></div></div>
+ <dl class="modoDados">
+    <div><dt>Consulta Inicial</dt><dd>${cash(quote.preco_inicial)}</dd></div>
+    <div><dt>Monitoramento</dt><dd>${cash(m.preco)} por ${esc(m.unidade)}</dd></div>
+ </dl></div>
  <p>O processo entrará na carteira. As verificações serão recorrentes até você pausar o acompanhamento.</p>
  <small>${m.frequencia_minima_dias > 1 ? `Intervalo mínimo de ${Number(m.frequencia_minima_dias)} dias entre verificações.` : "A frequência pode variar conforme a atividade do processo."} Confira a cobertura e os valores antes de confirmar.</small>
- <div class="end">${btn("Cancelar", "closePop()", "quiet")}<button id="confirmWatch" class="primary">Confirmar monitoramento</button></div>`,
+ <footer>${btn("Cancelar", "closePop()", "quiet")}<button type="button" id="confirmWatch" class="grande bp">Confirmar Monitoramento</button></footer>`,
+        "registrar",
     );
     $("#confirmWatch").onclick = async function () {
         this.disabled = true;
@@ -1478,11 +1513,11 @@ function sourceEditor(value = "") {
  <p>As publicações do DJEN encontradas para esta inscrição aparecerão em Movimentações.</p>
  <small>O cadastro usa o limite do plano. A busca da carteira nos tribunais depende da cobertura da conta.</small>
  ${actions("Cadastrar OAB")}</form>`,
-        "oabEditor",
+        "comecar oabEditor",
     );
 }
 async function registerOab(form) {
-    const submit = form.querySelector(".primary");
+    const submit = painelProcessos.querySelector(".pe .primary");
     submit.disabled = true;
     submit.textContent = "Cadastrando…";
     const result = await api("/app/oab", { oab: form.bar.value.trim() });
@@ -1527,8 +1562,10 @@ portfolioLink.onclick = (e) => {
 };
 
 window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && gavetaQuadro.el.open && !document.querySelector("dialog:modal"))
+        gavetaQuadro.fechar();
     if (
-        modal.open ||
+        painelProcessos.open ||
         document.querySelector("dialog[open]") ||
         e.ctrlKey ||
         e.metaKey ||
@@ -1537,7 +1574,6 @@ window.addEventListener("keydown", (e) => {
     )
         return;
     if (main.dataset.screen !== view.key) return;
-    if (e.key === "Escape" && view.key === "board" && view.picked != null) closeDrawer();
     if (view.key === "inbox") {
         switch (e.key.toLowerCase()) {
             case "j":

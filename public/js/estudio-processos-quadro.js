@@ -14,10 +14,9 @@ function boardView(espera) {
      ? `<div class="es-mapa">${esProcessos.repetir(sectionData.cases?.length && sectionData.hub ? sectionData.cases.length : 6,
          () => `<div class="surface stack pad">${esProcessos.barra("80%")}${esProcessos.barra("60%")}</div>`)}</div>`
      : '<div id="world"></div>'}</div>
- <div class="tools top">${view.prev != null ? ib("back", "Voltar", "back()") : ""}<button type="button" class="boardName" title="Quadros da carteira" aria-haspopup="dialog" onclick="boardPicker()">${i("map")}<span>${espera ? esProcessos.barra(140) : esc(groupTitle(sectionData.groups[0]))}</span>${i("down")}</button>${btn("Lista", "boardPicker(true)", "", "list")}</div>
+ <div class="tools top">${view.prev != null ? ib("back", "Voltar", "back()") : ""}<button type="button" class="boardName" title="Quadros da carteira" aria-label="Quadros da Carteira" aria-haspopup="dialog" onclick="boardPicker()">${i("map")}<span>${espera ? esProcessos.barra(140) : esc(groupTitle(sectionData.groups[0]))}</span>${i("down")}</button><button type="button" aria-label="Lista" title="Lista" onclick="boardPicker(true)">${i("list")}<span>Lista</span></button></div>
  <div id="graphPager" class="tools graphPager" hidden></div><div class="tools bottom">${ib("minus", "Diminuir zoom", "zoomBoard(-.1)")}<span id="scale"></span>${ib("plus", "Aumentar zoom", "zoomBoard(.1)")}${ib("expandir", "Enquadrar", "fitGraph()")}${ib("organizar", "Organizar quadro", "arrange(true)")}</div>
- <div class="tools legend">${i("map")} Arraste para organizar</div></div>
- <section id="drawer" hidden></section></div>`;
+ <div class="tools legend">${i("map")} Arraste para organizar</div></div></div>`;
 }
 const graphMemory = new Map();
 let tasksMoved = false;
@@ -75,7 +74,7 @@ function boardChoice(group, index, selected) {
               courts.slice(0, 2).join(", ") + (courts.length > 2 ? " +" + (courts.length - 2) : ""),
           ]
               .filter(Boolean)
-              .join(" · ");
+              .join(", ");
 
     return `<button type="button" class="boardChoice" data-group="${index}" aria-pressed="${selected}" aria-controls="boardPreview">
         ${boardMark(group)}
@@ -95,37 +94,37 @@ function boardFacts(c) {
             .map(([label, values]) => `<dt>${label}</dt><dd>${values.map(esc).join("<br>")}</dd>`)
             .join("")}
         ${c.origins.length ? `<dt>Origens</dt><dd>${c.origins.map((k) => originLabel(c, k)).join("")}</dd>` : ""}
-        </dl><button type="button" class="secondary" data-case="${c.id}">${i("panelView")} Ver no quadro</button>
+        </dl><button type="button" class="secondary" data-case="${c.id}">${i("panelView")} Ver no Quadro</button>
     </div>`;
 }
 function boardEntry(c, hub) {
     const e = latest(c),
         title = caseCaption(c, hub),
         type = c.shortType || c.type,
-        unit = c.shortUnit || c.unit;
+        unit = (c.shortUnit || c.unit)?.replaceAll(" · ", ", ");
     const { ativo, passivo } = sides(c);
-    const court = [c.court, c.degree ? c.degree + "º grau" : ""].filter(Boolean).join(" · ");
+    const court = [c.court, c.degree ? c.degree + "º grau" : ""].filter(Boolean).join(", ");
     const fields = [
         ["processo", "Classe", type !== title && type !== "Classe não informada" && type],
         ["pin", "Unidade", unit !== "Unidade não informada" && unit],
-        ["wallet", "Valor da causa", c.value != null && cash(c.value)],
+        ["wallet", "Valor da Causa", c.value != null && cash(c.value)],
     ].filter(([, , value]) => value);
     if (!ativo.length && !passivo.length) fields.unshift(["users", "Partes", "Partes não informadas"]);
     const selected = view.picked === c.id && view.hub === hub;
     return `<article class="boardEntry${selected ? " boardFocused" : ""}">
         <div class="boardRef">
             <b>${courtMark(c)}${esc(court)}</b>
-            <button class="boardCopy" type="button" data-copy="${c.id}" aria-label="Copiar número ${esc(c.cnj)}" title="Copiar número do processo"><span>${esc(c.cnj)}</span>${i("copiar")}</button>
+            <button class="boardCopy" type="button" data-copy="${c.id}" aria-label="Copiar Número ${esc(c.cnj)}" title="Copiar Número do Processo"><span>${esc(c.cnj)}</span>${i("copiar")}</button>
             <span class="boardState ${tracked(c) ? "teal" : c.state === "paused" ? "amber" : ""}">${status(c)}</span>
         </div>
-        <h4><button type="button" class="boardOpen" data-case="${c.id}" title="Ver no quadro e abrir o painel do processo">${esc(title)}</button></h4>
+        <h4><button type="button" class="boardOpen" data-case="${c.id}" title="Ver no Quadro e Abrir o Painel do Processo">${esc(title)}</button></h4>
         ${fields.length ? `<p class="boardMeta">${fields
             .map(([icon, label, value]) => `<span title="${label}">${i(icon)}${esc(value)}</span>`)
             .join("")}</p>` : ""}
         <div class="boardFoot">
             <span class="boardEvent${c.unread ? " hasNews" : ""}" title="${esc(e?.title || "")}">${e ? `<time datetime="${esc(e.date)}">${relative(e.date)}</time> <span>${esc(e.title)}</span>` : "Sem movimentações visíveis"}</span>
             <button type="button" class="boardToggle" aria-expanded="false" aria-controls="boardFacts-${c.id}">Detalhes ${i("down")}</button>
-            ${btn("Abrir trilha" + i("outward"), `showCase(${c.id})`, "textBtn")}
+            ${btn("Abrir Trilha" + i("outward"), `showCase(${c.id})`, "textBtn")}
         </div>
         ${boardFacts(c)}
     </article>`;
@@ -146,11 +145,10 @@ async function copyBoardNumber(button) {
 }
 // A seleção e a busca abrangem a carteira inteira. O servidor pagina os dois painéis.
 function boardPicker(listOnly = false) {
-    const label = listOnly ? "Processos do quadro" : "Quadros da carteira";
+    const label = listOnly ? "Processos do Quadro" : "Quadros da Carteira";
     const placeholder = "Parte, CNJ, Tribunal ou Classe";
     pop(
-        i(listOnly ? "list" : "map") +
-            `<span ${smallScreen.matches ? 'autofocus tabindex="-1"' : ""}>${label}</span>`,
+        label,
         `<div class="boardPanels">
             ${
                 listOnly
@@ -160,19 +158,17 @@ function boardPicker(listOnly = false) {
                 <div id="boardGroups"></div>
             </section>`
             }
-            <section id="boardPreview" aria-label="Processos do quadro">
+            <section id="boardPreview" aria-label="Processos do Quadro">
                 <div id="boardHeading"></div>
                 <div id="boardGroup"></div>
             </section>
         </div>
         <div class="boardEmpty" hidden>${i("busca")}<b role="status">Nenhum processo encontrado</b>
-            <span>Tente outro nome, tribunal ou número de processo.</span><button type="button" class="secondary">Limpar busca</button></div>
+            <span>Tente outro nome, tribunal ou número de processo.</span><button type="button" class="secondary">Limpar Busca</button></div>
         <div class="boardHint">${i("info")}<span>Confira os dados das partes para distinguir homônimos.</span>
         <span id="boardMessage" role="status"></span></div>`,
-        "boardPicker" +
-            (listOnly ? " boardOnly" : "") +
-            (sectionData.count <= 2 && listOnly ? " boardShort" : ""),
-        `<div class="qbox">${i("busca")}<input type="search" id="boardQuery" aria-label="Buscar por parte, CNJ, tribunal ou classe" placeholder="${placeholder}" autocomplete="off" ${smallScreen.matches ? "" : "autofocus"}></div>`,
+        listOnly ? "boardPicker boardOnly" : "boardPicker",
+        `<div class="qbox">${i("busca")}<input type="search" id="boardQuery" aria-label="Buscar por Parte, CNJ, Tribunal ou Classe" placeholder="${placeholder}" autocomplete="off" ${smallScreen.matches ? "" : "autofocus"}></div>`,
     );
     const input = $("#boardQuery"),
         names = $("#boardGroups"),
@@ -202,13 +198,13 @@ function boardPicker(listOnly = false) {
         const summary = (data.total === data.count ? "" : data.total + " de ") +
             count(data.count, "processo", "processos");
         $("#boardHeading").innerHTML =
-            `${listOnly ? "" : `<button type="button" class="ib boardReturn" aria-label="Voltar aos quadros">${i("back")}</button>`}
+            `${listOnly ? "" : `<button type="button" class="ib boardReturn" aria-label="Voltar aos Quadros">${i("back")}</button>`}
             <div class="boardWho"><h3>${esc(groupTitle(data.groups.find((g) => g.name === data.hub) || {label: data.label}))}</h3><small role="status">${summary}</small></div>
-            ${listOnly ? "" : `<button type="button" class="primary" id="boardGo">${i("map")} Abrir quadro</button>`}`;
+            ${listOnly ? "" : `<button type="button" class="primary" id="boardGo">${i("map")} Abrir Quadro</button>`}`;
         if (!listOnly) {
             $("#boardGo").onclick = () => open(data.total < data.count ? data.cases[0].key : null);
             $(".boardReturn").onclick = () => {
-                modal.classList.remove("boardDetail");
+                painelProcessos.classList.remove("boardDetail");
                 names.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
             };
         }
@@ -218,7 +214,7 @@ function boardPicker(listOnly = false) {
     }
     async function load(group = null, page = 1, detail = false) {
         const token = ++request;
-        const active = () => token === request && input.isConnected && modal.open;
+        const active = () => token === request && input.isConnected && painelProcessos.open;
         const heading = $("#boardHeading");
         const { barra, caixa, repetir, linha } = esProcessos;
         display.inert = false;
@@ -248,15 +244,14 @@ function boardPicker(listOnly = false) {
             if (!data || !active()) return;
             accept(data);
             show(data);
-            modal.classList.toggle("boardShort", data.groupTotal <= 2 && data.count <= 2);
             if (detail && data.total) {
-                modal.classList.add("boardDetail");
-                if (smallScreen.matches) $(".boardReturn").focus({ preventScroll: true });
+                painelProcessos.classList.add("boardDetail");
+                $(".boardReturn").focus({ preventScroll: true });
             }
         } catch (error) {
             if (!active()) return;
             display.hidden = true;
-            message.innerHTML = esc(errorText(error)) + ' <button type="button" class="textBtn">Tentar novamente</button>';
+            message.innerHTML = esc(errorText(error)) + ' <button type="button" class="textBtn">Tentar Novamente</button>';
             message.querySelector("button").onclick = () => load(group, page, detail);
         } finally {
             if (active()) for (const panel of display.children) panel.inert = false;
@@ -267,9 +262,9 @@ function boardPicker(listOnly = false) {
         display.inert = true;
         groupPage = 1;
         if (names) names.scrollTop = 0;
-        modal.classList.remove("boardDetail");
+        painelProcessos.classList.remove("boardDetail");
         clearTimeout(delay);
-        delay = setTimeout(() => { if (input.isConnected && modal.open) load(); }, 200);
+        delay = setTimeout(() => { if (input.isConnected && painelProcessos.open) load(); }, 200);
     }
     input.oninput = filter;
     $(".boardEmpty button").onclick = () => {
@@ -365,51 +360,94 @@ function selectNode(id) {
         openSearch(view.hub, sectionData.groups[0].unnamed ? "CNJ" : "Parte");
         return;
     }
+    if (view.splits) view.splits.drawer = 0;
     Object.assign(view, { picked: id, anchor: null, pageNotes: 1, pageEvents: 1, pageTasks: 1, drawerTab: "trail" });
     history.replaceState({ num: historyId }, "", routeHash(view));
     drawDrawer();
     arrange();
 }
+const painelQuadro = gavetaQuadro.el;
+painelQuadro.classList.add("painelQuadro");
 document.addEventListener("click", (e) => {
-    if ($("#drawer") && view.key === "board" && view.picked != null && !tasksMoved &&
-        !e.target.closest("#drawer, dialog, [data-node]")) closeDrawer();
+    if (painelQuadro.open && !tasksMoved && !e.target.closest("dialog, [data-node]")) closeDrawer();
 }, true);
+
+// Desmontar a seção ou abrir um formulário preserva a seleção no histórico.
+// Só uma dispensa pelo usuário limpa o processo da URL.
+function recolherPainel() {
+    painelQuadro.removeEventListener("gaveta:fechada", closeDrawer);
+    gavetaQuadro.dispensar();
+}
 function closeDrawer() {
+    recolherPainel();
+    const id = view.picked;
     view.picked = view.anchor = null;
     history.replaceState({ num: historyId }, "", routeHash(view));
-    drawDrawer();
     arrange();
+    $(`[data-node="${id}"]`)?.focus({ preventScroll: true });
 }
-let drawerRequest = 0;
-async function drawDrawer() {
-    const token = ++drawerRequest, turn = generation;
-    const drawer = $("#drawer"), c = cases[view.picked];
-    if (!drawer) return;
-    drawer.hidden = !c;
-    if (!c) {
-        drawer.innerHTML = "";
-        return;
+function suspenderPainel() {
+    const turn = generation;
+    if (painelQuadro.open) {
+        savePosition();
+        recolherPainel();
+        arrange();
     }
-    const current = () => turn === generation && token === drawerRequest && drawer.isConnected;
-    const tab = view.drawerTab || "trail";
-    const estrutura = (conteudo = "") => `<div class="head"><div class="line">${courtMark(c)}<div class="grow"><h2>${esc(caseCaption(c, view.hub))}</h2><small>${esc(c.cnj)}</small></div>${ib("cross", "Fechar trilha", "closeDrawer()")}</div>
- <div class="tags">${chip(esc(c.court), "blue")}${chip(esc(c.shortType || c.type), "neutral")}${statusChip(c)}</div>
- ${btn((tab === "trail" ? "Abrir trilha completa" : "Abrir página do processo") + " " + i("outward"), `showCase(${c.id},'${tab}')`, "textBtn fullTrail")}</div>
- ${detailTabs(c, tab, true)}<section id="sheet" data-scroll="drawer">${conteudo}</section>`;
-    if (drawer.dataset.case !== String(c.id) || drawer.dataset.tab !== tab || !drawer.querySelector("#sheet")) {
-        drawer.dataset.case = c.id;
-        drawer.dataset.tab = tab;
-        drawer.innerHTML = estrutura();
-    }
-    await esProcessos.aguardar(drawer, readContext(c.id), {
-        nome: "Trilha do Processo", atual: current,
-        desenhar() { drawer.querySelector("#sheet").innerHTML = detalhesPendentes(c.id, tab); },
+    painelProcessos.addEventListener("gaveta:fechada", () => {
+        if (generation !== turn || view.key !== "board" || view.picked == null) return;
+        drawDrawer();
+        arrange();
+    }, { once: true });
+}
+function abrirPainel(c) {
+    const selo = document.createElement("template");
+    selo.innerHTML = courtMark(c);
+    const corpo = document.createElement("template");
+    corpo.innerHTML = `<div class="abasProcesso" role="group" aria-label="Detalhes do Processo">
+        ${["Trilha", "Docs", "Notas", "Prazos", "Ficha"].map((label, j) =>
+            `<button type="button" data-aba="${tabKeys[j]}" onclick="drawDrawer(this.dataset.aba)">${label}</button>`
+        ).join("")}
+    </div>
+    <section id="sheet" data-scroll="drawer">
+        <div class="tags">${chip(esc(c.court), "blue")}${chip(esc(c.shortType || c.type), "neutral")}${statusChip(c)}</div>
+        <div class="conteudoAba"></div>
+    </section>`;
+    painelQuadro.dataset.case = c.id;
+    painelQuadro.addEventListener("gaveta:fechada", closeDrawer);
+    gavetaQuadro.abrir({
+        titulo: caseCaption(c, view.hub), apoio: c.cnj, selo: selo.content,
+        tamanho: "largo", aoLado: $(".board"), corpo: corpo.content,
+    });
+}
+async function drawDrawer(tab = view.drawerTab || "trail") {
+    const c = cases[view.picked];
+    if (!c || view.key !== "board") return;
+    // Marcar um ato como lido pode remontar o quadro com o documento já aberto.
+    if (painelProcessos.open) return suspenderPainel();
+    if (!painelQuadro.open || painelQuadro.dataset.case !== String(c.id)) abrirPainel(c);
+    if (tab !== view.drawerTab && view.splits) view.splits.drawer = 0;
+    view.drawerTab = tab;
+    for (const botao of painelQuadro.querySelectorAll("[data-aba]"))
+        botao.setAttribute("aria-pressed", String(botao.dataset.aba === tab));
+    const abrir = estudioModos.botao(tab === "trail" ? "Abrir Trilha Completa" : "Abrir Página do Processo");
+    abrir.classList.add("fullTrail");
+    abrir.onclick = () => showCase(c.id, tab);
+    gavetaQuadro.pe(abrir);
+
+    const turn = generation;
+    const sheet = painelQuadro.querySelector("#sheet");
+    const conteudo = sheet.querySelector(".conteudoAba");
+    conteudo.replaceChildren();
+    await esProcessos.aguardar(painelQuadro, readContext(c.id), {
+        nome: "Detalhes do Processo",
+        atual: () => turn === generation && painelQuadro.open && sheet.isConnected,
+        desenhar() { conteudo.innerHTML = detalhesPendentes(c.id, tab); },
         pronto(data) {
             updateContext(c.id, data);
-            drawer.innerHTML = estrutura(detailContent(c, tab, true));
-            drawer.querySelector("#sheet").scrollTop = view.splits?.drawer || 0;
+            conteudo.innerHTML = detailContent(c, tab, true);
+            sheet.scrollTop = view.splits?.drawer || 0;
         },
-        erro(error) { drawer.querySelector("#sheet").innerHTML = retryBlock(error, "drawDrawer()"); },
+        erro(error) { conteudo.innerHTML = retryBlock(error, "drawDrawer()"); },
     });
 }
 function arrange(reset = false) {
@@ -528,9 +566,16 @@ function fitGraph() {
         t = Math.min(...ys),
         w = Math.max(...xs) + 222 - l,
         h = Math.max(...ys) + 128 - t;
-    view.zoom = Math.max(0.25, Math.min(1.15, (v.clientWidth - 35) / w, (v.clientHeight - 160) / h));
+    // Com a gaveta ao lado ou embaixo, a paginação pode mudar de linha.
+    let topo = 80, altura = v.clientHeight - 160;
+    if (painelQuadro.open) {
+        const barras = v.parentElement.querySelectorAll(".tools.top, .graphPager");
+        topo = Math.max(...Array.from(barras, el => el.offsetTop + el.offsetHeight)) + 8;
+        altura = v.parentElement.querySelector(".tools.bottom").offsetTop - topo - 8;
+    }
+    view.zoom = Math.max(painelQuadro.open ? 0.15 : 0.25, Math.min(1.15, (v.clientWidth - 35) / w, altura / h));
     view.x = (v.clientWidth - w * view.zoom) / 2 - l * view.zoom;
-    view.y = (v.clientHeight - h * view.zoom) / 2 - t * view.zoom;
+    view.y = topo + (altura - h * view.zoom) / 2 - t * view.zoom;
     transformGraph();
 }
 function transformGraph() {

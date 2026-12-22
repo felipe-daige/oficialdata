@@ -101,8 +101,9 @@ function dropOn(e, d) {
     const t = taskBy(+str);
     if (!t || t.auto || t.done || t.date === d) return;
     pop(
-        "Remarcar compromisso?",
-        `<h3>${esc(t.title)}</h3><p>De ${fullDate(t.date)} para <b>${fullDate(d)}</b>, às ${t.time}.</p><small>O horário e o responsável serão mantidos.</small><div class="end">${btn("Cancelar", "closePop()")}${btn("Remarcar", `moveTask(${t.id},'${d}')`, "primary")}</div>`,
+        "Remarcar Compromisso?",
+        `<h3>${esc(t.title)}</h3><p>De ${fullDate(t.date)} para <b>${fullDate(d)}</b>, às ${t.time}.</p><small>O horário e o responsável serão mantidos.</small>${confirmarAcao("Remarcar", `moveTask(${t.id},'${d}')`)}`,
+        "registrar",
     );
 }
 function weekView(day, espera) {
