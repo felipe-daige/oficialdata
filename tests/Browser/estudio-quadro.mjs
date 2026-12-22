@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes } from "./estudio-componentes.mjs";
+import { componentes, conferirCor } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 const base = "/app/investigacao/estudio";
@@ -26,9 +26,18 @@ function quadro() {
     }
     // Fonte repetida para o mesmo nó, com data anterior.
     arestas.push({ ...arestas.at(-1), id: "antiga", fonte: "investigativa_cpf", visto_em: "20/11/2025" });
-    for (let i = 1; i <= 7; i++) {
-        incluir({ id: "tel" + i, rotulo: "Telefone", tipo_informacao: "telefone", estado: "informacao",
-            sub: "(11) 90000-000" + i }, "telefone", "Telefone", { visto_em: i === 7 ? "17/12/2026" : null });
+    const telefones = [
+        { sub: "(11) 3222-0001", meta: { tipo: "comercial" } },
+        { sub: "90000-0002" }, // Sem DDD.
+        { sub: "(11) 80000-0003" },
+        { sub: "(11) 90000-0004", meta: { tipo: "FIXO" } }, // O tipo informado prevalece.
+        { sub: "(11) 3222-0005", meta: { tipo: "Celular" } },
+        { sub: "+55 (11) 90000-0006", meta: { tipo: "proprietario" } },
+        { sub: "(11) 90000-0007" },
+    ];
+    for (const [i, tel] of telefones.entries()) {
+        incluir({ id: "tel" + (i + 1), rotulo: "Telefone", tipo_informacao: "telefone", estado: "informacao", ...tel },
+            "telefone", "Telefone", i === 6 ? { fonte: "cadastro_quod", visto_em: "17/12/2026" } : {});
     }
     incluir({ id: "mae", rotulo: mae.nome, documento: mae.documento, tipo_pessoa: "PF" }, "mae_informada", "Mãe");
     arestas.push({ id: "comum", de: "mae", para: "tel7", fonte: "cadastro_quod", rotulo: "Telefone", visto_em: "12/11/2026" });
@@ -148,6 +157,15 @@ async function cenario(browser, width, tema) {
         assert.match(await page.innerText('[data-topic="empresas"]'), /Presidente[\s\S]*60%/);
         assert.match(await page.innerText('[data-topic="imoveis"]'), /1º RI de Campinas[\s\S]*45.210[\s\S]*Mais 1, em Itatiba/);
         assert.equal(await page.locator(".qHint").textContent(), "1 Pista: Telefone em Comum");
+        const telefones = page.locator('[data-topic="telefones"]');
+        const selos = telefones.locator(".qPreview .qChip");
+        assert.equal(await telefones.locator(".qPreview strong").innerText(), "(11) 90000-0007");
+        assert.equal(await selos.first().innerText(), "Celular");
+        await conferirCor(selos.first(), "var(--sub)");
+        await conferirCor(selos.first(), "var(--pale)", "backgroundColor");
+        const comum = telefones.locator(".qPreview .qChip.amber");
+        assert.equal(await comum.innerText(), "Em Comum");
+        await conferirCor(comum, "var(--q-amber)");
         if (width > 760) {
             const rect = await end.boundingBox();
             const saved = salvo();
@@ -168,7 +186,8 @@ async function cenario(browser, width, tema) {
         const drawer = page.locator(".board > dialog.gaveta[open]");
         const close = async () => {
             await drawer.locator('[data-a="close"]').click();
-            await drawer.waitFor({ state: "detached" });
+            // A largura do quadro só volta ao normal quando a coluna é removida.
+            await page.locator(".board > dialog.gaveta").waitFor({ state: "detached" });
         };
         const mark = async choice => {
             const saved = salvo();
@@ -176,6 +195,23 @@ async function cenario(browser, width, tema) {
             await saved;
             assert.equal(gravacoes.at(-1).layout.marcas.tel7, choice);
         };
+        await telefones.scrollIntoViewIfNeeded();
+        assert.ok(await telefones.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+        if (width > 760) assert.equal(await telefones.evaluate(el => el.offsetHeight), await end.evaluate(el => el.offsetHeight));
+        await shot("cartao-telefones");
+        await telefones.locator(".qOpen").click();
+        const telefone = id => drawer.locator(`[data-item="tel${id}"]`);
+        assert.equal(await drawer.locator(".qRecord").count(), 7);
+        for (const [id, tipo] of [[7, "Celular"], [1, "Fixo"], [2, ""], [3, ""], [4, "Fixo"], [5, "Celular"], [6, "Celular"]]) {
+            assert.deepEqual(await telefone(id).locator(".qTags .qChip").allInnerTexts(), tipo ? [tipo] : []);
+        }
+        await conferirCor(telefone(7).locator(".qTags .qChip"), "var(--sub)");
+        assert.match(await telefone(1).innerText(), /comercial/i);
+        assert.equal(await telefone(4).getByText(/^fixo$/i).count(), 1);
+        assert.ok(await drawer.locator(".corpo").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+        await shot("lista-telefones");
+        await close();
+
         const space = () => page.locator(".space").evaluate(el => el.clientWidth);
         const initial = await space();
         await page.click(".root");
