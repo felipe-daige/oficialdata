@@ -62,8 +62,14 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
     if (!fontes.length && respostas.length) dados.fontes = respostas;
     if (final && detalhe) {
       const { sem_resultados = [] } = detalhe.resumo;
-      dados.detalhe = { ...detalhe, resumo: { ...detalhe.resumo,
-        sem_resultados: sem_resultados.filter(f => f.familia === item.familia) } };
+      const recorte = { ...detalhe.resumo, sem_resultados: sem_resultados.filter(f => f.familia === item.familia) };
+      dados.detalhe = { ...detalhe, resumo: recorte };
+      if (item.familia === "localizar") {
+        // A Base Privada de Vínculos pode ter devolvido contatos no mesmo lote da Quod.
+        const contatos = detalhe.contatos.filter(c => !c.fonte || item.fontes.includes(c.fonte));
+        dados.detalhe.contatos = contatos;
+        for (const tipo of ["endereco", "telefone", "email"]) recorte[tipo + "s"] = contatos.filter(c => c.tipo === tipo).length;
+      }
     }
     return { ...info, chaves: item.fontes, dados, feitas, total };
   }
@@ -72,11 +78,12 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
     const grupos = lote.pacote.map(g => grupo(lote, g));
     const final = lote.partes.every(p => p.dados.final);
     const erro = grupos.every(g => g.dados.erro);
-    const fontes = grupos.flatMap(g => g.dados.fontes);
+    // Casos conta fontes. Uma chave que aparece em Bens e Vínculos foi executada uma vez.
+    const fontes = [...new Map(grupos.flatMap(g => g.dados.fontes).map(f => [f.chave || f.nome, f])).values()];
     const prontas = grupos.filter(g => g.dados.final).length;
     const motivo = lote.motivo || lote.partes.find(p => p.detalhe?.motivo)?.detalhe.motivo;
     return {
-      grupos, final, fontes, erro, motivo, prontas, inicio: lote.inicio,
+      grupos, final, fontes, erro, motivo: motivo?.replace(/\s*(?:·|—)\s*/g, ", "), prontas, inicio: lote.inicio,
       tela: final ? "resultado:pacote" : "processando:pacote",
       situacao: erro ? "A Consulta Falhou" : final ? "Consulta Concluída" : "Consultando",
       tom: erro ? "aviso" : "ok", quantidade: `${prontas} de ${grupos.length} Prontas`,
@@ -97,7 +104,7 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
   const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
   const lista = new Intl.ListFormat("pt-BR");
   const plural = (n, um, varios) => n + " " + (n === 1 ? um : varios);
-  const artes = { localizar: "nome", processos: "processo", bens: "imovel" };
+  const artes = { localizar: "nome", processos: "processo", bens: "placa" };
   const motivos = { "Cobrança de Dívida": "dividas", "Localizar Parte de Processo": "nome", "Análise de Risco": "certidoes" };
 
   function ilustrar(el) {
@@ -123,17 +130,18 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
     const r = d.detalhe?.resumo, credito = d.detalhe?.credito;
     if (familia === "credito" && Number.isFinite(credito?.score?.valor)) return ["Score " + credito.score.valor, "ambar"];
     if (familia === "dividas" && r?.total_aberto > 0) return [brl.format(r.total_aberto), "vermelho"];
+    if (familia === "certidoes" && r?.positivas) return [plural(r.positivas, "Positiva", "Positivas"), "vermelho"];
     if (d.fontes.some(f => f.tom === "aviso")) return ["Com Ressalvas", "ambar"];
-    if (d.vazio || d.fontes.every(f => f.texto === "Nada encontrado")) return ["Nada Encontrado", "neutro"];
+    if (familia === "certidoes" && r?.negativas) return [plural(r.negativas, "Negativa", "Negativas"), "verde"];
+    if (d.vazio || (d.fontes.length && d.fontes.every(f => f.texto === "Nada encontrado")))
+      return ["Nada Encontrado", "neutro"];
     if (r) {
       if (familia === "bens") {
         const itens = [r.imoveis && plural(r.imoveis, "Imóvel", "Imóveis"),
           r.empresas && plural(r.empresas, "Empresa", "Empresas"), r.veiculos && plural(r.veiculos, "Veículo", "Veículos")];
         if (itens.some(Boolean)) return [lista.format(itens.filter(Boolean)), "verde"];
       }
-      if (familia === "dividas" && r.dividas) return [plural(r.dividas, "Dívida", "Dívidas"), "vermelho"];
-      if (familia === "certidoes" && r.positivas) return [plural(r.positivas, "Positiva", "Positivas"), "vermelho"];
-      if (familia === "certidoes" && r.negativas) return [plural(r.negativas, "Negativa", "Negativas"), "verde"];
+      if (familia === "dividas" && r.dividas) return [plural(r.dividas, "Dívida", "Dívidas"), "ambar"];
       if (familia === "processos" && r.processos) return [plural(r.processos, "Processo", "Processos"), "verde"];
       if (familia === "localizar") {
         const n = r.enderecos + r.telefones + r.emails;
@@ -191,4 +199,123 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
     }
   }
   EstudioTela.definir("processando:pacote", ConsultandoPacote);
+
+  const titulo = g => g.familia === "dividas" ? "Dívidas" : g.titulo;
+  const valorScore = credito => [credito?.score?.valor, credito?.score?.faixa].filter(v => v != null).join(", ");
+  function campos(g) {
+    const detalhe = g.dados.detalhe;
+    if (!detalhe || g.dados.erro) return [];
+    const { resumo: r, bens, credito } = detalhe;
+    const campo = (icone, rotulo, valor) => ({ icone, rotulo, valor: valor == null || valor === "" ? "Não Informado" : valor });
+    switch (g.familia) {
+      case "bens": {
+        const estados = [...new Set(bens.imoveis.map(i => i.uf))];
+        const onde = estados.length && estados.length <= 2 && estados.every(Boolean) ? " em " + lista.format(estados) : "";
+        return [
+          campo("home", "Imóveis", g.chaves.includes("pesquisa_previa_bens") ? r.imoveis + onde : "Não Consultados"),
+          campo("predio", "Empresas", g.chaves.includes("participacao_societaria") ? r.empresas : "Não Consultadas"),
+        ];
+      }
+      case "dividas":
+        return [
+          campo("wallet", "Em Aberto", Number.isFinite(r.total_aberto) ? brl.format(r.total_aberto) : g.vazia ? "Nada em Aberto" : null),
+          campo("predio", "Credores", r.credores || (g.vazia ? 0 : null)),
+        ];
+      case "credito":
+        return [campo("report", "Score", valorScore(credito)), campo("wallet", "Renda Presumida",
+          credito?.renda?.faixa ?? (g.chaves.includes("renda_presumida") ? null : "Não Consultada"))];
+      case "localizar":
+        return [campo("pin", "Endereços", r.enderecos), campo("telefone", "Telefones", r.telefones),
+          ...(r.emails ? [campo("email", "E-mails", r.emails)] : [])];
+      case "certidoes":
+        return [campo("certificate", "Negativas", r.negativas), campo("certificate", "Positivas", r.positivas),
+          ...(r.indeterminadas ? [campo("clock", "Indeterminadas", r.indeterminadas)] : [])];
+      case "processos":
+        return [campo("processo", "Processos", r.processos), campo("predio", "Tribunais com Processos", r.tribunais_com_processo)];
+      default:
+        return [];
+    }
+  }
+
+  function bloco(grupo) {
+    const g = apresentar(grupo);
+    g.vazia = g.rotulo === "Nada Encontrado";
+    const alerta = g.tom === "vermelho";
+    const ressalva = g.rotulo === "Com Ressalvas";
+    const valores = campos(g);
+    return {
+      ...g, nome: titulo(g), valores, texto: !valores.length ? g.rotulo : null,
+      classe: alerta ? "vermelho" : g.vazia ? "neutro" : ressalva ? "ambar" : "verde",
+      sinal: alerta ? "Atenção" : ressalva || g.vazia ? g.rotulo : g.familia === "bens" && g.dados.detalhe?.resumo.imoveis ? "Achou" : "",
+      icone: alerta ? "atencao" : g.simbolo,
+    };
+  }
+
+  const cartao = `<article class="resumoGrupo {{g.classe}}" data-resumo="{{g.familia}}">
+    <header><span data-icone="{{g.icone}}"></span><h4>{{g.nome}}</h4>
+      <sc-if value="{{g.sinal}}"><span class="seloPacote">{{g.sinal}}</span></sc-if>
+    </header>
+    <sc-if value="{{g.texto}}"><p>{{g.texto}}</p></sc-if>
+    <dl><sc-for list="{{g.valores}}" as="campo"><div>
+      <dt><span data-icone="{{campo.icone}}"></span>{{campo.rotulo}}</dt><dd>{{campo.valor}}</dd>
+    </div></sc-for></dl>
+  </article>`;
+
+  function colocarIcones(el) {
+    const simbolos = {
+      atencao: "M10.3 3.9a2 2 0 0 1 3.4 0l8 14.1a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3ZM12 9v4m0 4h.01",
+      predio: "M4 21V3h10v18M14 9h6v12M2 21h20M8 7h2M8 11h2M8 15h2",
+    };
+    for (const lugar of el.querySelectorAll("[data-icone]")) {
+      lugar.innerHTML = window.iconeEstudio(lugar.dataset.icone, simbolos);
+    }
+  }
+
+  class ResumoPacote extends EstudioTela.Resultado {
+    static molde = `<section class="pacoteEstudio resumoPacote">${cabecalho}
+      <sc-for list="{{grupos}}" as="g">${cartao}</sc-for>
+      <section class="abrirResultados"><h4>Abrir Cada Resultado</h4>
+        <sc-for list="{{grupos}}" as="g"><button type="button" data-abrir-grupo="{{g.familia}}">
+          <span class="arteGrupo" data-arte="{{g.arte}}"></span>
+          <span><b>{{g.nome}}</b><span class="apoio">{{g.rotulo}}</span></span><span data-icone="arrow"></span>
+        </button></sc-for>
+      </section>
+    </section>`;
+    aoMontar(el) {
+      el.classList.add("motivoPrimeiro");
+      ilustrar(el);
+      colocarIcones(el);
+      if (this.dados.erro) return;
+      const marca = document.createElement("span");
+      marca.className = "prontoPacote";
+      marca.innerHTML = window.iconeEstudio("check");
+      el.querySelector(".topoPacote").prepend(marca);
+    }
+    valores() {
+      const { grupos, motivo, pessoa } = this.dados;
+      const nomes = lista.format(grupos.map(g => g.familia === "credito" ? "Crédito" : titulo(g)));
+      return { titulo: motivo ? "Resumo para " + motivo : "Resumo do Pacote",
+        apoio: nomes + (pessoa ? " de " + pessoa : ""), arte: motivos[motivo] || "cpf", grupos: grupos.map(bloco) };
+    }
+  }
+
+  // Famílias sem molde próprio ainda podem abrir o recorte das fontes do pacote.
+  class RecortePacote extends EstudioTela.Resultado {
+    static molde = `<section class="resultadoFamilia pacoteEstudio">
+      <sc-for list="{{grupos}}" as="g">${cartao}</sc-for>
+      <ul class="fontes"><sc-for list="{{fontes}}" as="f">
+        <li><b>{{f.nome}}</b><span>{{f.texto}}</span></li>
+      </sc-for></ul></section>`;
+    aoMontar(el) { colocarIcones(el); }
+    valores() {
+      const grupo = bloco(this.dados.grupo);
+      return { grupos: [grupo], fontes: this.dados.fontes.map(f => ({
+        ...f, texto: grupo.familia === "credito" && f.chave?.startsWith("credito_score_") &&
+          grupo.dados.detalhe?.credito?.score ? grupo.rotulo : f.texto,
+      })) };
+    }
+  }
+  EstudioTela.definir("resultado:pacote", ResumoPacote);
+  EstudioTela.definir("resultado:recortePacote", RecortePacote);
+
 })();

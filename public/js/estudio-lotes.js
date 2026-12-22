@@ -3,6 +3,7 @@
 // Um acompanhamento por lote, independente da vida do catálogo e da gaveta.
 window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatriculas, { api, registrarNoCaso, proximoPasso } = {}) {
   const prefixo = "estudio:lote:" + document.body.dataset.account + ":";
+  const resumos = "estudio:pacote:" + document.body.dataset.account + ":";
   const lotes = new Map();
   const pacote = window.estudioPacote({ resumo, lerStatus, lerDetalhe });
   const avisos = new EventTarget();
@@ -205,6 +206,22 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     if (lote.pacote) Object.assign(extra, { pacote: lote.pacote, nacionalId: lote.nacionalId });
     sessionStorage.setItem(prefixo + id, JSON.stringify({ id, titulo, fontes, inicio, simbolo, pessoaId, ...extra }));
   }
+  // O histórico abre o pacote também pelo lote nacional. Só reutilizamos a
+  // seleção da pílula na mesma sessão e ficha. As respostas vêm de nova leitura.
+  function lembrarPacote(lote) {
+    if (!lote.pacote || lote.historico) return;
+    try {
+      const info = sessionStorage.getItem(prefixo + lote.id);
+      if (info) for (const parte of lote.partes) sessionStorage.setItem(resumos + parte.id, info);
+    } catch { /* O resultado continua disponível na gaveta atual. */ }
+  }
+  function pacoteSalvo(id, pessoaId) {
+    try {
+      const info = JSON.parse(sessionStorage.getItem(resumos + id));
+      if (info?.pessoaId === pessoaId && info?.familia === "pacote" && info.pacote?.length &&
+          Number.isSafeInteger(info.id) && [info.id, info.nacionalId].includes(id)) return info;
+    } catch { /* Um registro local incompleto não impede abrir o lote sozinho. */ }
+  }
   function parar(lote) {
     clearTimeout(lote.timer);
     if (lote.leitura && lote.dados.tela === "emissao") lote.relerDocumentos = 0;
@@ -302,7 +319,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     ficha.className = "grande bp";
     ficha.textContent = "Abrir na Ficha";
     ficha.onclick = () => gaveta.fechar();
-    if (lote.dados.final && lote.familia === "bens") {
+    if (lote.dados.final && lote.familia === "bens" && lote.dados.detalhe?.bens) {
       const imoveis = lote.dados.detalhe.bens.imoveis;
       for (const botao of lote.tela.el.querySelectorAll("[data-pedir]")) {
         botao.onclick = async () => {
@@ -377,7 +394,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       gaveta.el.open && !gaveta.el.classList.contains("sai");
     const familia = lote.familia || (dados.processos ? "processos" : null);
     proximoPasso({
-      resultados: [{ familia, dados }], motivo: lote.motivo, atual, acoes,
+      resultados: dados.grupos || [{ familia, dados }], motivo: lote.motivo || dados.motivo, atual, acoes,
       async ficha() {
         const ficha = await api("/ficha/" + pessoaId);
         if (ficha.p?.id !== pessoaId || !ficha.p.documento) return;
@@ -394,6 +411,24 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     }).catch(() => { /* Sem histórico confirmado, o resultado continua disponível sem sugestão. */ });
   }
 
+  function abrirFamilia(lote, grupo) {
+    const dados = { ...grupo.dados };
+    if (!temDetalhe(grupo) && dados.detalhe && !dados.erro) {
+      dados.tela = "resultado:recortePacote";
+      dados.grupo = grupo;
+      dados.vazio = null;
+    }
+    const rolagem = gaveta.el.querySelector(".corpo").scrollTop;
+    const voltar = () => {
+      exibir(lote, false, true);
+      gaveta.el.querySelector(".corpo").scrollTop = rolagem;
+      lote.tela.el.querySelector('[data-abrir-grupo="' + grupo.familia + '"]')?.focus({ preventScroll: true });
+    };
+    retirar(lote);
+    exibir({ ...grupo, dados, voltar, historico: true, fixa: true, pessoaId: lote.pessoaId,
+      apoio: lote.apoio, documento: lote.documento, motivo: lote.motivo || lote.dados.motivo }, false, true);
+  }
+
   function exibir(lote, pelaPilula = false, restaurar = false) {
     if (lote.fallback) return location.assign(lote.url);
     const daLista = !!lista;
@@ -406,6 +441,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     aberto = lote;
     const final = lote.dados.final;
     const classe = final ? EstudioTela.Resultado : EstudioTela.Processando;
+    if (final && lote.pacote) lote.dados.pessoa = lote.apoio?.replace(/^Para /, "");
     const propria = temDetalhe(lote) && !lote.descobrir &&
       (final ? lote.dados.detalhe : lote.nacional || lote.familia === "localizar" || porResposta(lote));
     const molde = lote.dados.tela || (final ? "resultado:" : "processando:") + (propria ? lote.familia : lote.simbolo);
@@ -417,7 +453,13 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     if (lote.dados.tela === "fila") link.prepend(icone("expandir"));
     const parcial = lote.dados.tela === "parcial";
     const conteudo = { apoio: lote.apoio || "", etapa: final || parcial ? 2 : 1, corpo: lote.tela.el, pe: link };
-    if (lote.pacote && !final) {
+    if (lote.pacote && final && lote.tela.el.querySelector(".resumoPacote")) {
+      conteudo.pe = acoesResultado(lote);
+      for (const botao of lote.tela.el.querySelectorAll("[data-abrir-grupo]")) {
+        const grupo = lote.dados.grupos.find(g => g.familia === botao.dataset.abrirGrupo);
+        botao.onclick = () => abrirFamilia(lote, grupo);
+      }
+    } else if (lote.pacote && !final) {
       const rodape = document.createDocumentFragment();
       const nota = document.createElement("span");
       nota.className = "apoio notaFecharPacote";
@@ -448,7 +490,8 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       conteudo.pe = acoesResultado(lote);
     }
     if (gaveta.el.open && !lote.descobrir && !daLista && !restaurar) gaveta.atualizar(conteudo);
-    else gaveta.abrir({ ...conteudo, titulo: lote.titulo, selo: icone(lote.simbolo) });
+    else gaveta.abrir({ ...conteudo, titulo: lote.titulo, selo: icone(lote.simbolo), voltar: lote.voltar });
+    if (lote.voltar) gaveta.el.querySelector('[data-a="back"]').hidden = false;
     lote.pelaPilula ||= pelaPilula;
     lote.resultadoExibido = final;
     if (final) resultadoVisto = lote.pessoaId;
@@ -489,8 +532,10 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     const mudou = lote.dados.fontes !== dados.fontes;
     const trocouTela = lote.dados.tela !== dados.tela;
     lote.dados = dados;
-    if (dados.final) publicar(lote);
-    else if (mudou) publicar(lote, "progresso");
+    if (dados.final) {
+      lembrarPacote(lote);
+      publicar(lote);
+    } else if (mudou) publicar(lote, "progresso");
     if (aberto !== lote) pilula();
     else if (gaveta.el.classList.contains("sai") || !gaveta.el.open) return; // O fechamento já está em curso.
     else if (dados.final || trocouTela) exibir(lote);
@@ -572,7 +617,20 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     const limite = setTimeout(cancelar, 10000);
     try {
       if (!Number.isSafeInteger(id) || id <= 0) throw Error();
-      if (lotes.has(id)) return exibir(lotes.get(id));
+      const ativo = lotes.get(id) || [...lotes.values()].find(l => l.nacionalId === id);
+      if (ativo) return exibir(ativo, false, !!ativo.pacote);
+      const salvo = pacoteSalvo(id, info.pessoaId);
+      if (salvo) {
+        const anterior = { ...salvo, historico: true, voltar, url: caminho(salvo.id) };
+        pacote.iniciar(anterior);
+        const resposta = await pacote.ler(anterior, leitura.signal);
+        if (!atual()) return;
+        if (!resposta) throw Error();
+        if (!resposta.dados.final) return iniciar(salvo, true);
+        anterior.dados = resposta.dados;
+        identificar(anterior, resposta.rede);
+        return exibir(anterior, false, true);
+      }
       const lote = { ...info, id, url: caminho(id) + url.search, historico: true, fontes: [info.titulo] };
       const r = await lerStatus(id, leitura.signal);
       if (!atual()) return;

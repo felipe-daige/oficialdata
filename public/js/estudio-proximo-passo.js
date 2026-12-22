@@ -13,7 +13,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
         const n = pedidos.length;
         return { familia: "matricula", simbolo: "registro", pedidos,
           titulo: n === 1 ? "Pedir a Matrícula" : `Pedir as ${n} Matrículas`,
-          motivo: n === 1 ? "Confira o dono e os ônus do imóvel encontrado." : `Confira o dono e os ônus de cada um dos ${n} imóveis.` };
+          motivo: n === 1 ? "Confira o dono e os ônus do imóvel encontrado." : `Confira o dono e os ônus dos ${n} imóveis.` };
       },
       sem: alternativa("processos", "processo", "Buscar Processos", "A pesquisa de bens veio vazia. Um processo pode indicar uma penhora."),
     },
@@ -69,7 +69,14 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
   };
 
   function propostas(resultados) {
-    const porFamilia = new Map(resultados.map(r => [r.familia, r.dados]));
+    const porFamilia = new Map(resultados.map(({ familia, dados }) => {
+      if ((!familia || familia === "avulsa") && dados.vazio) {
+        const tipo = dados.vazio.documento?.replace(/\W/g, "").length === 11 ? "PF" : "PJ";
+        const fonte = dados.fontes?.[0];
+        familia = fonte?.chave ? familias.familiaDaFonte(fonte, tipo, { historico: true }) : undefined;
+      }
+      return [familia, dados];
+    }));
     const lista = [];
     for (const [origem, regra] of Object.entries(regras)) {
       const dados = porFamilia.get(origem);
@@ -78,6 +85,10 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
       const item = (dados.detalhe && regra.propor(dados.detalhe)) || (nada && regra.sem);
       if (item && !porFamilia.has(item.familia)) lista.push(item);
     }
+    // Uma avulsa fora do catálogo de famílias também pode confirmar ausência.
+    if (porFamilia.get(undefined)?.vazio && !porFamilia.has("localizar"))
+      lista.push(alternativa("localizar", "pin", "Endereços e Telefones",
+        "A consulta veio vazia. Um contato recente pode orientar a próxima busca."));
     return lista;
   }
 

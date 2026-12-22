@@ -318,9 +318,11 @@ Na conferência e na gravação do lote, o mesmo número entra como `cpf` em `no
 
 ### Gaveta de Consultas
 
+- [x] **Resultado do pacote.** Uma vez concluídos os lotes, o resumo separa os achados por família. Dívidas destaca o valor em aberto. Score não comprova renda. O resumo distingue a renda presumida disponível da fonte que não foi contratada. **Abrir Cada Resultado** usa os dados do próprio lote, mantém a volta ao resumo e preserva o link para a página completa. O histórico da mesma ficha e sessão recupera o pacote por qualquer um dos IDs e lê novamente as respostas. A retomada dispensa novo pedido.
+
 - [x] **Consultando o pacote.** A gaveta agrupa as respostas pelas chaves selecionadas de cada família e pelo lote da Busca Nacional. Aguardando retorno e emissão sobrevivem ao fim de uma etapa. O quadro recebe cada família quando pronta e Casos acompanha o pedido inteiro. Uma única pílula retoma os lotes. O navegador preserva IDs e opções, sem gravar motivo, documento ou resultados. O motivo vem do lote autorizado. Score e renda aparecem apenas quando informados pelas respectivas fontes.
 
-- [x] **Próximo Passo.** A tabela de `estudio-proximo-passo.js` usa apenas achados do lote, confere o documento da ficha e exclui o que já consta em **Já Tem**. O pé traz a primeira sugestão e o corpo recebe até duas outras. Uma ausência confirmada pode orientar outra busca. Falhas e pendências não comprovam ausência.
+- [x] **Próximo Passo.** A tabela de `estudio-proximo-passo.js` usa apenas achados do lote, confere o documento da ficha e exclui o que já consta em **Já Tem**. O pé traz a primeira sugestão e o corpo recebe até duas outras. Uma ausência confirmada pode orientar outra busca. Falhas e pendências não comprovam ausência. O atalho avulso de fonte única da ficha mantém a oferta e usa a família reconhecida para abrir o mesmo resultado na pílula e no histórico.
 - **Critérios.** Onde Encontrar usa um endereço com UF visto nos 90 dias anteriores à consulta. Processos exige cobrança e polo passivo explícito. A certidão positiva abre os dados que identificam o processo e o comprovante disponível. Protestos mostra onde pedir a certidão e alerta sobre o custo no cartório. Bens soma as prévias dos cartórios conhecidos apenas se todas estiverem disponíveis. A confirmação de matrícula continua individual.
 - **Confirmação.** Consultar abre Escolher com as fontes marcadas. Uma única opção disponível pode seguir pelo envio do próprio Escolher se o botão já informou o preço, houver finalidade e a nova cotação confirmar os mesmos dados e valor. Alterar a seleção ou o valor exige outro clique. A suíte `estudio-proximo-passo.mjs` usa respostas locais sem execução paga.
 
@@ -455,6 +457,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 22/12/2026 | Resumo do pacote reúne os achados, a abertura de cada resultado e as sugestões de Próximo Passo na mesma gaveta.
 
 - 22/12/2026 | Consultando acompanha as famílias do pacote na mesma gaveta, inclusive quando a Busca Nacional recebe outro ID.
 

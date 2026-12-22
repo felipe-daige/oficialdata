@@ -657,8 +657,11 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
       ${vazio || (mostrarEstados && avulsos < 0) ? `<p class="apoio">Nenhuma opção disponível para este documento${mostrarEstados ? " no estado selecionado" : ""}.</p>` : ""}
       ${itens.length > limite ? `<button type="button" id="maisFontes" class="acaoFicha">Ver Mais ${itens.length - limite}</button>` : ""}
       ${contexto.extra}`;
+    // O atalho da ficha conserva a oferta avulsa. Uma fonte com família conhecida
+    // abre o mesmo resultado detalhado na pílula e no histórico.
+    const familia = chave === "avulsa" && itens.length === 1 ? familiaDaFonte(itens[0], info.tipo) || chave : chave;
     Object.assign(contexto, {
-      titulo: def.titulo, simbolo: def.simbolo, familia: chave, motivoCaso, motivoInicial: info.motivo,
+      titulo: def.titulo, simbolo: def.simbolo, familia, motivoCaso, motivoInicial: info.motivo,
       confirmarSugestao: contextoConfirmado,
       apoio: motivoCaso ? "Para " + (nome(p) || documento(p)) : def.rotulo,
       voltar: info.fixa ? info.voltar : null,
@@ -703,7 +706,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
 
   function reabrir(lote, descoberta) {
     invalidar();
-    if (!lote.familia) return consultarPessoa({ pessoaId: lote.pessoaId, nova: true });
+    if (!lote.familia || lote.familia === "pacote" || lote.familia === "avulsa") return consultarPessoa({ pessoaId: lote.pessoaId, nova: true });
     return escolher({ chave: lote.familia, p: { id: lote.pessoaId }, fixa: lote.fixa, descoberta, motivo: descoberta && lote.motivo });
   }
   return {

@@ -252,6 +252,11 @@ async function pacote(width) {
         assert.equal(await grupo("bens").locator("progress").evaluate(e => e.value), 1);
         assert.equal(await grupo("dividas").locator("progress").evaluate(e => e.value), 1 / 3);
         assert.equal(await grupo("credito").locator("progress").getAttribute("value"), null);
+        const barra = grupo("credito").locator("progress");
+        assert.equal(await barra.evaluate(b => b.getAnimations().length), 0);
+        await p.emulateMedia({ reducedMotion: "no-preference" });
+        assert.ok(await barra.evaluate(b => b.getAnimations().some(a => a.animationName === "barraPacote")));
+        await p.emulateMedia({ reducedMotion: "reduce" });
         assert.equal(await g.locator(".dicaPacote").innerText().then(t => t.trim()),
             "Cada família entra no quadro e na ficha assim que fica pronta. Pode fechar.");
         assert.equal(await g.locator(".notaFecharPacote").innerText(), "Pode Fechar: Avisamos Quando as 3 Terminarem");
@@ -280,6 +285,71 @@ async function pacote(width) {
         assert.equal(await g.locator(".topoPacote .apoio").innerText(), "As 3 Prontas");
         assert.equal(pedidos.length, 1);
         console.log("Pacote, fila, retomada e três respostas em momentos diferentes", width, "OK");
+        const resumo = g.locator(".resumoPacote");
+        const bloco = familia => resumo.locator('[data-resumo="' + familia + '"]');
+        const linhas = resumo.locator("[data-abrir-grupo]");
+        await resumo.waitFor();
+        await cartao.waitFor();
+        assert.equal(await resumo.locator("h3").innerText(), "Resumo para Cobrança de Dívida");
+        assert.match(await resumo.locator(".topoPacote .apoio").innerText(), /Bens, Dívidas e Crédito de Marina Teles Andrade/);
+        assert.equal(await bloco("bens").locator("dd").first().innerText(), "2 em SP e PR");
+        assert.equal(await bloco("bens").locator("dd").last().innerText(), "2");
+        assert.equal(await bloco("dividas").locator(".seloPacote").innerText(), "Atenção");
+        assert.equal((await bloco("dividas").locator("dd").first().innerText()).replace(/\s/g, ""), preco(lote.resultado.resumo.total_aberto));
+        assert.equal(await bloco("dividas").locator("dd").last().innerText(), "2");
+        assert.deepEqual(await bloco("credito").locator("dd").allInnerTexts(), ["612, Médio", "Não Consultada"]);
+        assert.equal(await linhas.count(), 3);
+        assert.equal(await cartao.locator("b").innerText(), "Pedir as 2 Matrículas");
+        await g.locator(".corpo .proximoPasso").getByText("Certidão do Protesto").waitFor();
+        assert.equal(await g.locator(".proximoPasso").count(), 2);
+        assert.equal(await g.getByText("Abrir na Ficha").getAttribute("href"), "#perfil/" + pf.id);
+        for (const tema of ["claro", "escuro"]) await capturar("03-resultado", tema);
+        await g.locator(".corpo").evaluate(c => { c.scrollTop = c.scrollHeight; });
+        for (const tema of ["claro", "escuro"]) await capturar("04-abrir-resultados", tema);
+        const corpo = await g.locator(".corpo").boundingBox();
+        const primeira = await linhas.first().boundingBox();
+        assert.ok(primeira.y >= corpo.y, "A primeira família precisa caber na lista ao fim da rolagem");
+        for (const [familia, seletor] of [["bens", ".listaImoveis"], ["dividas", ".dividaAberta"], ["credito", '[data-resumo="credito"]']]) {
+            const abrir = resumo.locator('[data-abrir-grupo="' + familia + '"]');
+            await abrir.click();
+            await g.locator(".resultadoFamilia").locator(seletor).first().waitFor();
+            assert.equal(await g.locator(".resultadoCompleto").getAttribute("href"), lote.pagina);
+            await g.locator('[data-a="back"]').click();
+            await resumo.waitFor();
+            assert.ok(await abrir.evaluate(b => document.activeElement === b));
+        }
+        assert.equal(pedidos.length, 1);
+        await g.getByRole("button", { name: "Nova Consulta", exact: true }).click();
+        await g.getByText("Para que é esta investigação?").waitFor();
+        await g.locator('[data-a="close"]').click();
+        await g.waitFor({ state: "detached" });
+
+        // O histórico guarda a referência a um lote, não o conteúdo do resumo.
+        sim.ficha = structuredClone(d.comProtestos);
+        sim.ficha.dados.historico = [{ ...sim.ficha.dados.historico[0], chave: "protestos", origem: "Protestos",
+            estado: "Consultado", detalhes_url: lote.pagina + "?fonte=protestos" }];
+        sim.detalhe = structuredClone(lote.resultado);
+        sim.detalhe.credito.renda = { fonte: "renda_presumida", faixa: "R$ 6.800 a R$ 8.400" };
+        if (width === 390) {
+            const vazio = d.lotes.dividasVazio;
+            sim.status = structuredClone(lote.final);
+            for (const f of vazio.final.rede.alvos[0].fontes) Object.assign(fonte(sim.status, f.chave), f);
+            sim.detalhe.dividas = vazio.resultado.dividas;
+            Object.assign(sim.detalhe.resumo, { dividas: 0, credores: 0, total_aberto: null });
+        }
+        await p.reload();
+        await p.click("#allSources");
+        await g.locator('[data-mode="past"]').click();
+        await g.locator('.sourceOpen[data-fonte="protestos"]').click();
+        await resumo.waitFor();
+        assert.equal(await bloco("credito").locator("dd").last().innerText(), "R$ 6.800 a R$ 8.400");
+        if (width === 390) {
+            assert.equal(await bloco("dividas").locator(".seloPacote").innerText(), "Nada Encontrado");
+            assert.equal(await resumo.locator(".vermelho").count(), 0);
+        }
+        assert.equal(await p.locator(".pil").count(), 0);
+        assert.equal(pedidos.length, 1);
+        console.log("Resumo, resultados individuais e reabertura pelo histórico", width, "OK");
     });
 }
 

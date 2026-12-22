@@ -11,7 +11,7 @@
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
-.gaveta .corpo > .proximoPasso { margin-top: 12px; }
+.gaveta .corpo > .proximoPasso { margin: 0 16px 14px; }
 .gaveta .iconeProximo {
   display: grid;
   place-items: center;
