@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 22/12/2026 | Nova Investigação usa Começar. A busca aceita nome, CPF ou CNPJ e apresenta a ficha disponível na conta e os casos daquele documento.
+
 - [x] 22/12/2026 | Anotações e Próxima Ação usam Registrar, com a situação em botões e o salvamento no pé.
 
 - [x] 22/12/2026 | Itens do Quadro usa a gaveta menor, com busca e uma linha por resultado.
@@ -313,6 +315,9 @@ Na conferência e na gravação do lote, o mesmo número entra como `cpf` em `no
 
 ### Gaveta de Consultas
 
+- **Começar** mostra a prévia com `GET lista` e `GET ficha/{id}`. O seletor oferece casos cujo alvo é o documento informado. Sem nome, `POST novo` retoma o último caso ou cria o primeiro. Para criar outro do mesmo documento, escolha **Novo Caso** e dê um nome. Escolher um caso anterior usa `POST caso/{id}`. O Início e a lista de Casos abrem a ficha correspondente, com o resumo como alternativa se a ficha não vier na resposta. A entrada pelo Quadro e os atalhos com objetivo preservam a navegação para o quadro.
+- **Registrar** mantém os dados de contato na ficha e as anotações e tarefas no caso. **Ver um Item** abre sem etapas. A busca do Quadro preserva o filtro ao voltar de um resultado ou de Adicionar ao Caso. Os testes de navegador ficam em `estudio.mjs`, `estudio-paineis.mjs`, `estudio-gaveta-ficha.mjs`, `estudio-quadro.mjs`, `estudio-alvo-caso.mjs` e `estudio-casos.mjs`.
+
 `EstudioGaveta` serve o catálogo e o pedido. No modo flutuante o título recebe foco, Esc fecha e o foco volta ao gatilho. Até 760 px a folha tem alça e pé fixo. O modo preso reserva uma coluna sem bloquear o conteúdo ao lado. No quadro do caso, a pessoa abre **Já no Quadro** e **Falta Consultar**. O detalhe do assunto mostra a fonte e a data de cada registro. **Catálogo Completo** e **Fontes e Comprovantes** ficam na gaveta da pessoa. A seleção usa a ficha em foco e abre **Escolher** na mesma gaveta.
 
 - **Quadro do caso** agrupa os nós ligados à pessoa por assunto e mantém todas as evidências de cada nó. A família depende de um vínculo do grafo. Uma hipótese ou o vínculo no sentido inverso não autoriza afirmar maternidade ou paternidade. O CNJ, a classe, os dados do processo e o acesso à trilha ficam no detalhe de Processos.
@@ -423,6 +428,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 22/12/2026 | Começar mantém os campos de criação e a finalidade exigida para CPF novo. O CNPJ usa a razão social e a situação já salvas no cadastro da própria conta. A prévia não registra vínculos nem executa consultas.
 
 - 22/12/2026 | No resumo do Caso, Registrar conserva os limites de 10.000 e 140 caracteres, a revisão e o PUT do layout. Comparar Fontes, Emolumentos e Escolher Ficha Existente usavam a mesma janela do Acervo e passam pela gaveta compartilhada.
 

@@ -83,3 +83,24 @@
     .modoEstudio .mt button { min-height: 44px; }
     .gaveta:has(.modoEstudio) .gt { padding-top: 6px; }
 }
+
+#create #escolhaCaso, #create #dadosCaso { display: grid; gap: 14px; }
+#create label input { margin: 0; }
+#create label small { color: var(--sub); font-size: 14px; font-weight: 400; }
+#create > a { justify-self: start; color: var(--blue); font-size: 14px; font-weight: 600; }
+#create #invalid { margin: 0; }
+#previaCaso { font-size: 14px; color: var(--sub); }
+#previaCaso:empty { display: none; }
+#previaCaso .identificacao {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--edge);
+    border-radius: 12px;
+}
+#previaCaso .odAvatar { width: 40px; height: 40px; flex: none; }
+#previaCaso strong { color: var(--ink); font-size: 16px; font-weight: 650; }
+#previaCaso .resumoPessoa { display: grid; gap: 2px; overflow-wrap: anywhere; }
+#previaCaso .resumoPessoa small { font-size: 14px; color: var(--sub); font-weight: 400; }
+#previaCaso .modoLista > button { justify-content: flex-start; }

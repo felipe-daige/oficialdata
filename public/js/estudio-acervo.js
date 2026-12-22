@@ -182,7 +182,7 @@ window.estudioAcervo = function ({
     const consultas = window.estudioConsultas({
         api, icon, paths, esc, toast, root, fmt, queryPeople, invalidar,
         objetivos: goals.map((g, i) => ({ ...g, nome: names[i] })),
-        novoCaso: query => openNew({ query }),
+        novoCaso: (query, voltar) => start(query, null, voltar),
     });
     const casos = window.estudioCasos({
         api, esc, icon, invalidar, toast, day, field, caseIdentity, compactDocument, normalizeText, consultas, goals,
@@ -924,7 +924,8 @@ window.estudioAcervo = function ({
                 "link fullLink",
             );
         else body += action("startGoal", "Criar caso e abrir quadro", "link fullLink");
-        flowPanel(d, body, back + link("#perfil/" + Number(p.id), "Abrir ficha " + arrow, "primary"));
+        d.retomarResultado = () => flowPanel(d, body, back + link("#perfil/" + Number(p.id), "Abrir Ficha " + arrow, "primary"));
+        d.retomarResultado();
     }
     root.addEventListener("paginar", (event) => {
         if (event.target.closest(".dpages")) {
@@ -937,9 +938,16 @@ window.estudioAcervo = function ({
         }
     });
     function openNew(d, goal) {
-        const doc = compactDocument(d?.p?.documento || d?.query || $("#target")?.value || "");
-        closePanel();
-        start(/^(?:\d{11}|[A-Z0-9]{12}\d{2})$/.test(doc) ? doc : "", goal);
+        const termo = d?.p?.documento || d?.query || $("#target")?.value.trim() || "";
+        if (!d) return start(termo, goal);
+        // O seletor do Acervo continua no mesmo diálogo e recupera a pesquisa ao voltar.
+        dialogState = null;
+        gaveta.el.classList.remove("drawer");
+        start(termo, goal, () => {
+            dialogState = d;
+            if (d.step === 2 && d.retomarResultado) d.retomarResultado();
+            else pickPerson(d);
+        }, gaveta);
     }
     async function dispatch(key, d) {
         const [name, param] = key.split(":"),

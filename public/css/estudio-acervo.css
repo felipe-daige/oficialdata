@@ -1595,28 +1595,6 @@ body.dark #odstudio {
 #odstudio .hint {
     overflow-wrap: anywhere;
 }
-.creating #newCase {
-    position: fixed;
-    inset: 0 0 0 auto;
-    margin: 0;
-    max-width: 100vw;
-    max-height: 100dvh;
-    border: 0;
-    border-radius: 0;
-    overflow: hidden;
-    padding: 0;
-    color: var(--ink);
-}
-.creating #newCase::backdrop {
-    background: #08183347;
-    backdrop-filter: none;
-}
-.creating #newCase {
-    width: min(510px, 100vw);
-    height: 100dvh;
-    padding: 24px;
-    overflow: auto;
-}
 #odstudio .derr:not(:empty) {
     padding: 10px var(--g);
     color: var(--warm);

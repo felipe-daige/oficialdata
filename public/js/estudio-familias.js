@@ -102,8 +102,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
         '<button type="button" class="grande" id="novoCaso">Novo Caso</button>'),
     });
     if (!objetivo) gaveta.el.querySelector("#novoCaso").onclick = () => {
-      gaveta.el.close();
-      novoCaso(input.value);
+      novoCaso(input.value, () => buscar(chave, input.value, destaque));
     };
     input.value = termo;
     if (innerWidth > 760) input.focus();
@@ -160,6 +159,12 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
       }, atraso);
     }
     input.oninput = () => carregar(1, 180);
+    input.onkeydown = e => {
+      if (e.key === "Escape" && !e.isComposing) {
+        e.preventDefault();
+        gaveta.fechar();
+      }
+    };
     paginas.addEventListener("paginar", e => carregar(e.detail));
     lista.onclick = e => { if (e.target.closest('[data-act="pickAgain"]')) carregar(); };
     carregar();

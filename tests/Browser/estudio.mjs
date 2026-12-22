@@ -557,9 +557,24 @@ try {
             const newCase = p.locator("#studioActions [data-act=new]");
             await newCase.click();
             await p.waitForSelector("#create [name=documento]:focus");
-            assert.match(await p.innerText("#create"), /Nome do Caso/);
-            await p.keyboard.press("Escape");
-            assert.ok(await newCase.evaluate(el => el.matches(":focus")));
+            const inicio = await conferirGaveta(p, "Nova Investigação", "Criar e Abrir a Ficha");
+            const buscaInicial = inicio.locator("[name=documento]");
+            assert.equal(await inicio.locator("input:visible").count(), 1);
+            await buscaInicial.fill("111.111.111-11");
+            assert.ok(await inicio.locator(".pe button").isDisabled());
+            assert.match(await inicio.locator("#invalid").innerText(), /válido/);
+            await buscaInicial.fill("Marina");
+            await inicio.locator("#previaCaso button").first().click();
+            await inicio.locator(".identificacao").waitFor();
+            assert.equal(await buscaInicial.inputValue(), "529.982.247-25");
+            assert.match(await inicio.locator("#previaCaso").innerText(), /Marina Teles Andrade[\s\S]*CPF Regular/);
+            assert.equal(await inicio.locator("#casoDestino").inputValue(), "1");
+            assert.ok(await inicio.locator("[name=nome]").isHidden());
+            await inicio.locator("#casoDestino").selectOption("");
+            assert.ok(await inicio.locator("[name=nome]").isVisible());
+            assert.ok(await inicio.locator("[name=finalidade]").evaluate(el => el.required && el.minLength === 10));
+            await conferirGaveta(p, "Nova Investigação", "Criar e Abrir a Ficha");
+            await escaparGaveta(p, newCase);
             await newCase.blur();
             await p.mouse.move(width - 1, 140);
             const busca = await p.locator(".listaCasos .field").boundingBox();
@@ -977,20 +992,41 @@ try {
         }
         await p.fill("#quick input", "04252011000110");
         await p.click("#quick button");
+        const termoOriginal = await p.inputValue("#findPerson");
+        await p.click("#novoCaso");
+        const comecar = await conferirGaveta(p, "Nova Investigação", "Criar e Abrir a Ficha");
+        await comecar.locator('[data-a="back"]').click();
+        assert.equal(await p.inputValue("#findPerson"), termoOriginal);
         await p.click("#novoCaso");
         assert.equal(
             await p.inputValue("#create [name=documento]"),
             "04.252.011/0001-10",
         );
-        await p.route(
-            "**/estudio/novo",
-            (route) => route.fulfill({ json: responses.caso }),
-            { times: 1 },
-        );
-        await p.click("#create .primary");
+        const novos = [];
+        await p.route("**/estudio/novo", route => {
+            assert.equal(route.request().method(), "POST");
+            novos.push(route.request().postDataJSON());
+            return route.fulfill({ json: responses.caso });
+        }, { times: 2 });
+        // Um caso sem ficha correspondente no retorno conserva o resumo.
+        await comecar.locator(".pe button").click();
+        assert.deepEqual(novos[0], { documento: "04.252.011/0001-10", nome: "", tarefa: "", finalidade: "" });
         await p.waitForSelector(".caseTitle");
         assert.ok(p.url().endsWith("#resumo/1"));
         await p.goBack();
+        await p.waitForSelector(".goals");
+        await p.click("#studioActions [data-act=new]");
+        await p.fill("#create [name=documento]", root.documento);
+        await p.locator("#create .identificacao").waitFor();
+        await p.locator("#casoDestino").selectOption("");
+        const campos = { nome: "Novo Caso", tarefa: "Conferir as fontes", finalidade: "Confirmar o endereço do contrato" };
+        for (const [chave, valor] of Object.entries(campos)) await p.fill(`#create [name=${chave}]`, valor);
+        await comecar.locator(".pe button").click();
+        await p.waitForSelector("#pfV4");
+        assert.ok(p.url().endsWith("#perfil/1"));
+        assert.deepEqual(novos[1], { documento: "529.982.247-25", ...campos });
+        await p.goBack();
+        await p.waitForSelector(".goals");
         await navigateRail("casos");
         await buscarCaso("529.982");
         assert.equal(await linhasCasos.count(), 1);
