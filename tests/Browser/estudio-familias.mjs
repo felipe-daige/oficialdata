@@ -22,7 +22,7 @@ async function cenario(width) {
     await p.addInitScript(() => Object.defineProperty(navigator, "clipboard", {
         value: { writeText: async s => { window.copiado = s; } },
     }));
-    const calls = [], pedidos = [], cotacoes = [], detalhes = [];
+    const calls = [], pedidos = [], cotacoes = [];
     const sim = { uf: true, lote: "localizar", nacional: true };
     await p.route("**/*", async route => {
         const req = route.request();
@@ -71,8 +71,7 @@ async function cenario(width) {
                 ...(body.fontes.includes(nacional) && { busca_nacional_lote_ids: [id], aviso: null }) });
         }
         if (path === lote.pagina + "/status") return json(sim.pendente ? lote.emCurso : lote.final);
-        if (path.startsWith(base + "/consultas/lote/")) {
-            detalhes.push({ id, em: Date.now() });
+        if (path === base + "/consultas/lote/" + lote.final.consulta_lote_id) {
             if (sim.erroDetalhe) return route.abort();
             return json(sim.pendente ? lote.andamento : lote.resultado);
         }
@@ -94,7 +93,10 @@ async function cenario(width) {
     };
     const sair = async () => {
         await gaveta.locator('[data-a="close"]').click();
-        await gaveta.waitFor({ state: "detached" });
+        // close() retira [open] antes de limpar a gaveta e dar baixa no lote.
+        // Recarregar nesse intervalo restaura em outra pílula o resultado já visto.
+        await p.locator("dialog.gaveta .corpo").waitFor({ state: "detached" });
+        assert.equal(await gaveta.count(), 0);
     };
     const motivo = () => gaveta.locator(".mt button").first().click();
     const conferir = async () => {
@@ -289,7 +291,7 @@ async function cenario(width) {
             nacional: chave === "zeroProcessos", fontes: lote.rede.alvos[0].fontes.map(f => f.nome),
         });
         await p.reload();
-        await p.click('.pil[data-final="true"]');
+        await p.locator('.pil[data-final="true"]').click();
         await resultado();
     };
     const abrirTodos = async (nome, tipo, n) => {
@@ -362,13 +364,17 @@ async function cenario(width) {
         [...porAno].sort(([a], [b]) => a - b));
     await conferir();
     await sair();
-    await p.click('.pil[data-final="false"]');
+    await p.locator('.pil[data-final="false"]').click();
     await gaveta.getByText("3 de 6 tribunais").waitFor();
     sim.pendente = false;
     await resultado();
-    const leituras = detalhes.filter(x => x.id === dados.lotes.processos.final.consulta_lote_id);
+    const detalhe = base + "/consultas/lote/" + dados.lotes.processos.final.consulta_lote_id;
+    assert.equal(calls.filter(c => c.path === detalhe).length, 2);
+    // Mede os inícios no navegador. O interceptador do Playwright pode receber os pedidos com atrasos diferentes.
+    const leituras = await p.evaluate(path => performance.getEntriesByName(new URL(path, location.href).href, "resource")
+        .map(r => r.startTime), detalhe);
     assert.equal(leituras.length, 2);
-    assert.ok(leituras[1].em - leituras[0].em >= 4950);
+    assert.ok(leituras[1] - leituras[0] >= 4950);
     assert.match(await gaveta.locator(".cabResultado").innerText(), /60 processos[\s\S]*2 tribunais com processo/);
     assert.match(await gaveta.locator(".notaResultado.aviso").innerText(), /1 consulta falhou[\s\S]*TJSP 2º Grau/);
     assert.doesNotMatch(await gaveta.innerText(), /Autora|Como ré|Movimentação|Nada encontrado|Valor/);

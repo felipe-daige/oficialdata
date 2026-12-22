@@ -339,6 +339,16 @@
     background: var(--bg);
 }
 @media (min-width: 761px) {
+    /* A data cabe ao lado do número e deixa os dois selos juntos na linha de baixo. */
+    [data-topic="telefones"] .qPreview:has(.date:nth-child(3)) {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 3px 5px;
+        .qTags { display: contents; }
+        strong, .date { order: -1; }
+        .date { margin-left: auto; padding-inline: 4px; }
+    }
     .board.comGaveta {
         grid-template-columns: minmax(0, 1fr) min(464px, 46%);
         grid-template-rows: minmax(0, 1fr);
