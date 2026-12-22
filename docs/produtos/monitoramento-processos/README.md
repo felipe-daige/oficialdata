@@ -416,6 +416,7 @@ Log 25/10/2026 — Ações da pasta separadas dos atalhos; 20 testes/106 asserç
 
 ## Acompanhamento canônico — 25/10/2026
 
+- [x] Se a leitura do andamento da busca por documento recebe HTTP 401, o aviso para entrar de novo continua visível até em 320 px. Os demais textos de apoio mantêm a apresentação compacta no celular.
 - [x] Rede Oficial aprovada aplicada a documento/parte, CNJ, lista colada, OAB e primeira busca da vigilância: um `<x-processos.acompanhamento>`, um renderer `ProcessosAcompanhamento` e um molde para criação após a confirmação. Transportes, cobrança e listas específicas preservados.
 - [x] Centro identifica documento/processo/pasta/OAB/partes; fontes por chave (incluindo graus), logos institucionais, seis cartões por página, inspeção por teclado, progresso medido e desfechos distinguem resposta, vazio, parcial e ausência de resposta. Quando o contrato só informa contagem agregada (OAB/vigilância), a etapa permanece neutra: término não prova resposta de cada tribunal.
 - [x] Polling para no desfecho; retorno pelo histórico religa a busca e descarta o renderer antigo. Falhas de sessão/conexão na OAB têm saída explícita; interrupção da vigilância não anuncia conclusão.
@@ -2175,6 +2176,7 @@ Teste da conta u583 (19/10): 11 de 24 processos terminaram em "o tribunal não r
 
 ## Log de progresso
 
+- 21/12/2026 | Sessão expirada na busca por documento. O teste de navegador confere o texto inteiro e a largura da página em 1440, 1024, 390 e 320 px nos dois temas.
 - 21/12/2026 | A carteira usa a gaveta compartilhada para incluir por CNJ, com preço e estimativa mensal separados.
 
 - 2026-12-20 — A abertura do Estúdio traz só o recorte da Visão geral. Carteira, agenda, fontes, caixa, trilha e quadro têm leituras por ID e por página. A seleção de processos e as contagens atravessam as páginas.

@@ -29,9 +29,32 @@ async function open(width,theme,key='home'){
  await page.locator('#processos-page').waitFor();await page.evaluate(()=>document.fonts.ready);await page.mouse.move(width-20,100);await page.waitForTimeout(150);
  return {page,errors,calls,setStatus:s=>{status={...status,...s,versao_resultados:'visual-'+(++version)};}};
 }
+const larguras=process.env.PROCESSOS_LARGURAS?.split(',').map(Number)||[1440,1024,390,320];
 try{
+if(!process.env.PROCESSOS_SOMENTE_TELAS)
+for(const width of larguras)for(const theme of ['light','dark']){
+ await test(`Sessão expirada visível após 401 · ${width}px ${theme}`,async t=>{
+  const {page,errors}=await open(width,theme,'busca');
+  t.after(()=>page.close());
+  await page.route('**/busca/*/status*',r=>r.fulfill({status:401,json:{message:'Unauthenticated'}}));
+  const andamento=page.locator('[data-processos-timeline]');
+  const aviso=andamento.locator('[data-acomp-detalhe]').filter({hasText:'sessão expirou'});
+  await aviso.waitFor({state:'attached'});
+  assert.equal(await aviso.innerText(),'Sua sessão expirou. Entre novamente para retomar esta busca.');
+  assert.equal(await andamento.getAttribute('data-acomp-atencao'),'true');
+  assert.equal(await andamento.getAttribute('data-acomp-final'),'true');
+  assert.equal(await aviso.isVisible(),true,'a orientação para entrar de novo deve ficar visível');
+  assert.ok(await aviso.evaluate(el=>el.scrollWidth<=el.clientWidth && el.scrollHeight<=el.clientHeight &&
+   el.getBoundingClientRect().left>=0 && el.getBoundingClientRect().right<=innerWidth),'o texto inteiro deve caber no aviso');
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'sem rolagem horizontal');
+  assert.deepEqual(errors,[]);
+  await page.evaluate(()=>scrollTo(0,0));
+  await page.screenshot({path:`${out}/sessao-expirada-${width}-${theme}.png`,fullPage:true});
+  report.push({width,theme,scene:'sessão expirada',checks:'401 com orientação completa e sem rolagem horizontal'});
+ });
+}
 if(!process.env.PROCESSOS_SOMENTE_CICLO)
-for(const width of (process.env.PROCESSOS_LARGURAS?.split(',').map(Number)||[1440,1024,390,320]))for(const theme of ['light','dark']){
+for(const width of larguras)for(const theme of ['light','dark']){
  const {page,errors,calls}=await open(width,theme);
  assert.equal(await page.locator('#input-buscar-processos').count(),1);assert.equal(await page.locator('#modal-buscar-processos').count(),0);
  assert.equal(await page.evaluate(()=>document.activeElement.id),'');
@@ -112,28 +135,12 @@ for(const width of [1440,390])for(const theme of ['light','dark']){
  const spa=await open(width,theme,'busca');await spa.page.waitForTimeout(150);await spa.page.evaluate(()=>window.navigateTo('/app/processos'));await spa.page.locator('.processos-entrada').waitFor();
  const old=spa.calls.filter(([,p])=>p.includes('/busca/')&&p.endsWith('/status')).length;await spa.page.waitForTimeout(1700);assert.equal(spa.calls.filter(([,p])=>p.includes('/busca/')&&p.endsWith('/status')).length,old,'poll antigo cancelado ao sair via SPA');
  await spa.page.evaluate(id=>window.navigateTo('/app/processos/busca/'+id),fixture.id);await spa.page.locator('[data-processos-timeline] .rede-node').first().waitFor();await spa.page.waitForTimeout(200);assert.ok(spa.calls.filter(([,p])=>p.includes('/busca/')&&p.endsWith('/status')).length>old,JSON.stringify({calls:spa.calls,errors:spa.errors,dom:await spa.page.evaluate(()=>({app:document.querySelectorAll('#app').length,bound:document.getElementById('processos-page')?.__processosBound,timeline:document.querySelector('[data-processos-timeline]')?.dataset,init:typeof window.initProcessosPage}))}));assert.deepEqual(spa.errors,[]);await spa.page.close();
- const expired=await open(width,theme,'busca');
- await expired.page.route('**/busca/*/status*',r=>r.fulfill({status:401,json:{message:'Unauthenticated'}}));
- const andamento=expired.page.locator('[data-processos-timeline]');
- const aviso=andamento.locator('[data-acomp-detalhe]').filter({hasText:'sessão expirou'});
- await aviso.waitFor({state:'attached'});
- assert.equal(await aviso.innerText(),'Sua sessão expirou. Entre novamente para retomar esta busca.');
- assert.equal(await andamento.getAttribute('data-acomp-atencao'),'true');
- assert.equal(await andamento.getAttribute('data-acomp-final'),'true');
- await test(`Sessão expirada visível após 401 · ${width}px ${theme}`,{
-  skip:width<=520 && 'rede-oficial.css oculta o aviso de sessão expirada em Processos até 520 px',
- },async()=>{
-  assert.equal(await aviso.isVisible(),true,'a orientação para entrar de novo deve ficar visível');
- });
- await expired.page.evaluate(()=>scrollTo(0,0));
- await expired.page.screenshot({path:`${out}/sessao-expirada-${width}-${theme}.png`,fullPage:true});
- await expired.page.close();
  for(const key of ['vazio','erro']){const empty=await open(width,theme,key);assert.equal(await empty.page.locator('.acervo-linha').count(),0);assert.deepEqual(empty.errors,[]);await empty.page.evaluate(()=>scrollTo(0,0));await empty.page.screenshot({path:`${out}/${key}-${width}-${theme}.png`,fullPage:true});await empty.page.close();}
  const many=await open(width,theme);await many.page.locator('#input-buscar-processos').fill('00000000000191');await many.page.locator('#btn-continuar-buscar-processos').click();await many.page.waitForTimeout(500);
  await many.page.evaluate(()=>{const row=document.querySelector('[data-fonte-linha]');if(!row)throw Error('fonte ausente');for(let i=0;i<24;i++){const clone=row.cloneNode(true);clone.dataset.fonteLinha='visual-'+i;const cb=clone.querySelector('[data-fonte-busca]');cb.dataset.fonteBusca='visual-'+i;row.parentNode.appendChild(clone);}document.getElementById('check-todas-fontes').dispatchEvent(new Event('change',{bubbles:true}));});
  const footer=await many.page.locator('#btn-confirmar-busca').boundingBox();assert.ok(footer.y+footer.height<=(width<640?844:980));assert.equal(await many.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await many.page.evaluate(()=>scrollTo(0,0));await many.page.screenshot({path:`${out}/muitas-fontes-${width}-${theme}.png`,fullPage:true});await many.page.close();
  const cnj=await open(width,theme,'cnj');await cnj.page.waitForTimeout(150);await cnj.page.evaluate(()=>scrollTo(0,0));await cnj.page.screenshot({path:`${out}/linha-base-cnj-${width}-${theme}.png`,fullPage:true});assert.deepEqual(cnj.errors,[]);assert.equal(await cnj.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await cnj.page.close();
- report.push({width,theme,scene:'ciclo e falhas',checks:'versão, seleção/foco preservados, erro parcial, parada terminal, 401, saída/reentrada SPA, vazio/erro, lista longa, linha de base CNJ'});
+ report.push({width,theme,scene:'ciclo e falhas',checks:'versão, seleção/foco preservados, erro parcial, parada terminal, saída/reentrada SPA, vazio/erro, lista longa, linha de base CNJ'});
 }
 writeFileSync(`${out}/validacao.json`,JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));
 }finally{await browser.close();}
