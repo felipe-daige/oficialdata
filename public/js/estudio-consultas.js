@@ -19,7 +19,7 @@ window.estudioConsultas = function ({
     api, request, contextoPedido, open, gaveta, icone, icon, esc, fmt, queryPeople, invalidar, novoCaso, objetivos,
     verResultado: info => verResultado(info),
   });
-  const { acompanhar, verResultado, observarLotes } = window.estudioLotes(gaveta, icone, familias.reabrir, invalidar);
+  const { acompanhar, verResultado, observarLotes } = window.estudioLotes(gaveta, icone, familias.reabrir, invalidar, pedirMatriculas);
   // Mesma chave usada por consulta-especifica.js para recuperar um envio incerto.
   const pending =
     "consulta-alvos:" +
@@ -183,6 +183,82 @@ window.estudioConsultas = function ({
     if (origem && (!origem.isConnected || !gaveta.el.open || gaveta.el.classList.contains("sai"))) return;
     if ((origem || workspace?.isConnected) && turn === openVersion) return direct(k, entrada);
   }
+  // O atalho original cota e confirma uma matrícula por vez. A seleção
+  // só troca os dados no Escolher e não reutiliza motivo ou token de envio.
+  async function pedirMatriculas(origem, imoveis, indice = 0) {
+    const imovel = imoveis[indice];
+    try {
+      await open(0, origem, { ...imovel.pedido, valor: String(imovel.matricula) });
+    } catch (erro) {
+      if (origem.isConnected) toast(erro.message);
+      return;
+    }
+    const form = gaveta.el.querySelector("form#direct");
+    const registro = form?.querySelector("#registry");
+    if (!registro || !gaveta.el.open || gaveta.el.classList.contains("sai")) return;
+    if (imoveis.length > 1) {
+      const bloco = document.createElement("div");
+      const label = document.createElement("label");
+      label.htmlFor = "matriculaLote";
+      label.textContent = "Matrícula do Resultado";
+      const seletor = document.createElement("select");
+      seletor.id = label.htmlFor;
+      imoveis.forEach((item, i) => {
+        const opcao = new Option("Matrícula " + item.matricula, String(i), false, i === indice);
+        if (!item.cartorio) return seletor.append(opcao);
+        const grupo = document.createElement("optgroup");
+        grupo.label = item.cartorio;
+        grupo.append(opcao);
+        seletor.append(grupo);
+      });
+      const aviso = document.createElement("small");
+      aviso.className = "apoio";
+      aviso.textContent = "Confira e confirme cada matrícula separadamente.";
+      seletor.onchange = () => pedirMatriculas(seletor, imoveis, Number(seletor.value));
+      bloco.append(label, seletor, aviso);
+      form.prepend(bloco);
+    }
+    const { uf, municipio, cartorio } = imovel.pedido || {};
+    if (!uf || !municipio || !cartorio) {
+      const aviso = document.createElement("p");
+      aviso.className = "apoio";
+      aviso.textContent = "Confira o município e o cartório antes de pedir a matrícula.";
+      registro.after(aviso);
+      return;
+    }
+    // Mostrar a prévia só depois de conferir as opções devolvidas pelo portal.
+    // A cotação do Escolher continua sendo a única a liberar o pedido.
+    const previa = document.createElement("p");
+    previa.className = "apoio previaMatricula";
+    previa.setAttribute("role", "status");
+    const fonte = "registradores_matricula";
+    const confere = () => form.isConnected && gaveta.el.open && form.querySelector("#region").value === uf &&
+      form.querySelector("#town").value === municipio && registro.value === String(cartorio) &&
+      form.querySelector(".op[aria-pressed=true]")?.dataset.fonte === fonte;
+    const carregando = new MutationObserver(() => queueMicrotask(conferir));
+    function descartar() {
+      carregando.disconnect();
+      previa.remove();
+    }
+    async function conferir() {
+      if (registro.disabled) return;
+      carregando.disconnect();
+      if (!confere()) return;
+      registro.after(previa);
+      previa.textContent = "Conferindo o preço da visualização…";
+      try {
+        const consulta = new URLSearchParams({ fonte, uf, municipio, cartorio });
+        const r = await request("/app/consulta/nova/fontes/preco-cartorio?" + consulta);
+        if (!confere() || !previa.isConnected || !Number.isFinite(r.preco?.total)) return previa.remove();
+        previa.textContent = "Preço da Visualização " + r.preco.total.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      } catch { previa.remove(); }
+    }
+    form.addEventListener("input", descartar, { once: true });
+    form.addEventListener("click", e => { if (e.target.closest(".op, .mt button")) descartar(); });
+    carregando.observe(registro, { childList: true, attributes: true, attributeFilter: ["disabled"] });
+    conferir();
+  }
+
   // Buscas mistas aceitam nomes, números parciais e CNPJ alfanumérico.
   document.addEventListener(
     "input",
