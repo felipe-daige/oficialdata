@@ -1,5 +1,5 @@
 // O formulário só libera o envio da cotação correspondente aos dados visíveis.
-export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root, pending, request }) {
+export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root, pending, request, motivos }) {
   const { el } = gaveta;
   const $ = (id) => el.querySelector("#" + id);
   const base = "/app/consultas/alvos/";
@@ -30,9 +30,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
   ];
   const ufs = "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split(" ");
   const source = (data, k) => data.itens.find((x) => x.chave === keys[k]);
-  const motivos = ["Cobrança de Dívida", "Localizar Parte de Processo", "Análise de Risco", "Outro"];
-  function abrir({ titulo, simbolo, apoio, voltar }, corpo, pe, etapa = 0) {
-    gaveta.abrir({ titulo, apoio, voltar, selo: icone(simbolo), etapa, corpo: node(corpo), pe: pe && node(pe) });
+  function abrir({ titulo, simbolo, apoio, voltar, selo }, corpo, pe, etapa = 0) {
+    gaveta.abrir({ titulo, apoio, voltar, selo: selo || icone(simbolo), etapa, corpo: node(corpo), pe: pe && node(pe) });
     return el.querySelector(".corpo").firstElementChild;
   }
   const vigente = (ancora) => el.open && ancora.isConnected && !el.classList.contains("sai");
@@ -40,7 +39,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     const catalogo = typeof k === "object" ? k : null;
     const i = k === 4 ? 0 : k;
     const contexto = catalogo || { simbolo: other[i][0], titulo: other[i][1] };
-    const carregando = abrir(contexto, '<div class="passo" role="status">Conferindo disponibilidade…</div>');
+    const carregando = catalogo ? null : abrir(contexto, '<div class="passo" role="status">Conferindo disponibilidade…</div>');
     try {
       const token = sessionStorage.getItem(pending);
       if (token && k !== 3) return recuperar(token);
@@ -51,7 +50,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         throw Error("Esta consulta está indisponível para a conta. Escolha outra fonte no catálogo.");
       escolher(contexto, data, i, k === 4 || (k === 0 && !source(data, 0)?.disponivel), entrada);
     } catch (e) {
-      if (vigente(carregando)) carregando.textContent = e.message;
+      if (carregando && vigente(carregando)) carregando.textContent = e.message;
       else if (el.open) toast(e.message);
     }
   }
@@ -144,6 +143,18 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       <span class="pr">${esc(precoOpcao(f))}</span><span class="ck" aria-hidden="true">✓</span>
     </button>`;
   }
+  function linhaPacote(grupo, primeiraOpcional) {
+    const { chave, arte, nome, disponivel, marcada, salva } = grupo;
+    const data = salva?.data ? "Consultado em " + salva.data + ". " : "";
+    const descricao = salva ? data + "Não cobra de novo." : grupo.descricao;
+    return `${primeiraOpcional ? "<h3>Pode Somar</h3>" : ""}
+      <button type="button" class="op${salva ? " consultada" : ""}" data-familia="${esc(chave)}"
+        aria-pressed="${marcada}" ${disponivel ? "" : "disabled"}>
+        <span class="marca">${arte}</span><span><b>${esc(nome)}</b><span class="apoio">${esc(descricao)}</span></span>
+        <span class="pr">${salva ? "Já Tem" : ""}</span><span class="ck" aria-hidden="true">✓</span>
+      </button>`;
+  }
+
   // Os mesmos requisitos, máscaras e opções da tela de Consultas. Campos desmarcados
   // ficam fora do pedido, inclusive quando se repete uma chave em mais de uma fonte.
   function camposDosAlvos(form, contexto, marcadas) {
@@ -225,7 +236,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         const n = visiveis.length;
         titulo.hidden = !n;
         if (n) {
-          const nome = texto(tituloEstudio(fontes[0].nome));
+          const nome = contexto.pacote && fontes[0].chave === "cnd_federal"
+            ? "Certidão Federal" : texto(tituloEstudio(fontes[0].nome));
           const artigo = /^(Certidão|CND|Consulta|Pesquisa|Busca)\b/i.test(nome) ? "A" : "O";
           const quem = fontes.length > 1 ? "As fontes pedem" : /^(Imóveis|Endereços)\b/i.test(nome)
             ? `Os ${nome} pedem` : `${artigo} ${nome} pede`;
@@ -268,7 +280,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       "O titular encontrado será cadastrado automaticamente como cliente.",
       "Compare as datas de nascimento para distinguir pessoas com o mesmo nome.",
     ];
-    const opcoes = catalogo ? contexto.itens : cartorio ? [source(data, 0), source(data, 4)] : [];
+    const pacote = contexto.pacote;
+    const opcoes = catalogo ? pacote || contexto.itens : cartorio ? [source(data, 0), source(data, 4)] : [];
     const campo = catalogo ? "" : `
       <div><label for="sp">${fieldsDirect[i]}</label>
         <input id="sp" required spellcheck="false" aria-describedby="fieldHint"
@@ -281,21 +294,22 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         <div><label for="registry">Nº do Registro de Imóveis</label>
           <select id="registry" disabled required><option value="">Escolha o município</option></select></div>` : ""}`;
     const f = abrir(contexto, `
-      <form class="passo${contexto.familia ? " escolhaFamilia" : ""}" id="direct" novalidate autocomplete="off">
+      <form class="passo${contexto.familia ? " escolhaFamilia" : ""}${pacote ? " motivoPrimeiro" : ""}" id="direct" novalidate autocomplete="off">
         ${catalogo ? contexto.alvosHtml : ""}
         ${opcoes.length ? `<h3>${cartorio ? "Qual documento você quer?" : esc(contexto.pergunta || "O que você quer consultar?")}</h3>
-          <div id="options">${opcoes.map((x, j) => x ? opcao(x, catalogo ? (x.marcada ?? true) : +inteiro === j,
-            cartorio ? ["Imagem do registro em PDF", "Documento assinado pelo cartório"][j] : x.descricao) : "").join("")}</div>` : ""}
+          <div id="options">${pacote ? pacote.map((g, j) => linhaPacote(g, g.opcional && !pacote[j - 1]?.opcional)).join("")
+            : opcoes.map((x, j) => x ? opcao(x, catalogo ? (x.marcada ?? true) : +inteiro === j,
+              cartorio ? ["Imagem do registro em PDF", "Documento assinado pelo cartório"][j] : x.descricao) : "").join("")}</div>` : ""}
         ${campo}${contexto.extra || ""}
         <section id="situacaoPedido" aria-live="polite" hidden></section>
-        <h3 id="pergunta">Para que é esta consulta?</h3>
+        ${pacote ? "" : `<h3 id="pergunta">Para que é esta consulta?</h3>
         <div class="mt" role="group" aria-labelledby="pergunta">
           ${motivos.map(m => '<button type="button" aria-pressed="false">' + m + '</button>').join("")}
-        </div>
+        </div>`}
         <div id="outro" hidden><label for="why">Motivo da Consulta</label>
           <textarea id="why" maxlength="2000" rows="2" aria-describedby="whyHint" placeholder="Explique por que precisa destes dados"></textarea>
           <small id="whyHint" class="apoio"></small></div>
-        <p class="apoio" id="nota">${catalogo ? contexto.nota : notas[i]}</p>
+        ${pacote ? "" : `<p class="apoio" id="nota">${catalogo ? contexto.nota : notas[i]}</p>`}
         <p class="apoio" id="prazo" hidden></p>
       </form>`, `
       <div id="erroPedido" role="alert" hidden></div>
@@ -309,13 +323,18 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     const sp = $("sp"), hint = $("fieldHint"), botao = $("sendOrder"), erro = $("erroPedido");
     const botoes = [...f.querySelectorAll(".op")];
     const situacao = $("situacaoPedido");
+    const motivoCaso = $("motivoCaso");
+    // Na folha do celular, o aviso precisa aparecer antes da lista de famílias.
+    if (pacote) $("options").before(situacao);
     const pessoa = f.querySelector(".pessoaEscolhida .pessoaDados b")?.textContent;
     const cadastrar = $("nomeCadastro"), descobrir = $("descobrir");
-    if (contexto.familia) botoes.forEach((b, j) => {
+    if (contexto.familia && !pacote) botoes.forEach((b, j) => {
       if (!opcoes[j].marca?.logo) b.querySelector(".marca").append(icone(opcoes[j].icone));
     });
     const servico = () => cartorio && inteiro ? 4 : i;
-    const marcadas = () => catalogo ? opcoes.filter((x, j) => botoes[j].ariaPressed === "true") : [source(data, servico())];
+    const selecionadas = () => catalogo ? opcoes.filter((x, j) => botoes[j].ariaPressed === "true") : [source(data, servico())];
+    const fontesDe = lista => pacote ? [...new Set(lista.flatMap(g => g.fontes))] : lista;
+    const marcadas = () => fontesDe(selecionadas());
     const lerCampos = catalogo ? camposDosAlvos(f, contexto, marcadas) : null;
     function complementos(soEstado = false) {
       const dados = soEstado ? [{}] : lerCampos();
@@ -323,7 +342,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       return dados;
     }
     const motivo = () => {
-      const escolha = f.querySelector('.mt [aria-pressed="true"]')?.textContent;
+      if (motivoCaso && !motivoCaso.hidden) return contexto.motivoCaso;
+      const escolha = pacote ? contexto.motivoInicial : f.querySelector('.mt [aria-pressed="true"]')?.textContent;
       return escolha === "Outro" ? cleanSpaces($("why").value) : escolha || "";
     };
     let versao = 0, timer, confirmado;
@@ -431,14 +451,38 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       dadosDoPedido(situacao.querySelector("dl"), dados);
     }
 
-    function saldoInsuficiente(itens, saldo, custo) {
+    // Cada preço pertence a uma fonte. Na seleção manual uma fonte compartilhada
+    // só soma na primeira família marcada, assim como no pedido.
+    function precoFamilia(grupo, selecionadas, cotacao) {
+      if (grupo.salva) return "Já Tem";
+      if (!grupo.disponivel) return grupo.pendente ? "Em andamento" : "Indisponível";
+      const pos = selecionadas.indexOf(grupo);
+      const anteriores = fontesDe(pos < 0 ? selecionadas : selecionadas.slice(0, pos));
+      const novas = grupo.fontes.filter(fonte => !anteriores.includes(fonte));
+      if (!novas.length) return "Incluída";
+      const precos = pos < 0 ? null : cotacao?.precos_por_fonte_reais;
+      if (precos && novas.every(fonte => Number.isFinite(precos[fonte.chave]))) {
+        const total = novas.reduce((s, fonte) => s + centavos(precos[fonte.chave]), 0);
+        if (!total && novas.some(fonte => cotacao.franquia_por_fonte?.some(c => c.chave === fonte.chave))) return "Na Cota";
+        return money(total / 100);
+      }
+      const linhas = window.estimarCotaConsultas(contexto.celulas([...anteriores, ...novas])).linhas.slice(anteriores.length);
+      if (linhas.some(l => l.preco == null)) return "A cotar";
+      const total = linhas.reduce((s, linha) => s + linha.preco, 0);
+      if (!total && linhas.some(l => l.coberta)) return "Na Cota";
+      return (novas.some(fonte => fonte.minimo) ? "≥ " : "") + money(total / 100);
+    }
+
+    function saldoInsuficiente(itens, saldo, custo, cotacao) {
       situacao.replaceChildren(node(`
         <p class="caixaPedido ambar"><strong>Faltam ${money((custo - saldo) / 100)}.</strong> Seu saldo é ${money(saldo / 100)} e o total dá ${money(custo / 100)}.</p>`));
       if (!catalogo || itens.length < 2) return;
       // Reaplicar a franquia à seleção menor. Tirar uma fonte pode liberar uma
       // unidade para outra ou mudar o bloco de tribunais do mesmo documento.
-      for (const item of [...itens].sort((a, b) => b.valor - a.valor)) {
-        const restantes = itens.filter(x => x !== item);
+      const valor = item => fontesDe([item]).reduce((s, fonte) =>
+        s + (cotacao?.precos_por_fonte_reais?.[fonte.chave] ?? fonte.valor), 0);
+      for (const item of [...itens].sort((a, b) => valor(b) - valor(a))) {
+        const restantes = fontesDe(itens.filter(x => x !== item));
         const previa = window.estimarCotaConsultas(contexto.celulas(restantes));
         if (previa.aCotar || restantes.some(x => x.minimo) || previa.total > saldo) continue;
         const tirar = document.createElement("button");
@@ -465,7 +509,12 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       }));
       const estimativa = window.estimarCotaConsultas(celulas);
       // A última unidade pode cobrir só parte da seleção. A cotação vence a estimativa local.
-      if (catalogo) {
+      const selecao = selecionadas();
+      if (pacote) {
+        pacote.forEach((g, j) => {
+          botoes[j].querySelector(".pr").textContent = precoFamilia(g, selecao, cotacao);
+        });
+      } else if (catalogo) {
         const cobertas = new Map();
         if (cotacao?.franquia_por_fonte) {
           for (const { chave, alvos } of cotacao.franquia_por_fonte) cobertas.set(chave, alvos);
@@ -483,7 +532,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           botoes[j].querySelector(".pr").textContent = parcial ? "Cota parcial" : preco;
         });
       }
-      const n = celulas.length;
+      const n = pacote ? selecao.length : celulas.length;
       const valor = cotacao ? Number(cotacao.custo_total_reais) :
         cartorio || estimativa.aCotar || itens.some(x => x.minimo) ? null : estimativa.total / 100;
       const saldo = centavos(cotacao?.saldo_disponivel_reais ?? (document.body.dataset.saldo || null));
@@ -515,7 +564,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       if (pessoa && contexto.fixa) gaveta.apoio(estado ? "Para " + pessoa : contexto.apoio);
       situacao.hidden = estado !== "cota" && estado !== "saldo";
       if (estado === "cota") cotaCheia(cheia, valores);
-      else if (estado === "saldo") saldoInsuficiente(itens, saldo, custo);
+      else if (estado === "saldo") saldoInsuficiente(selecao, saldo, custo, cotacao);
       else situacao.replaceChildren();
       $("marcadas").textContent = n + (n === 1 ? " consulta marcada" : " consultas marcadas");
       $("usoCota").textContent = apoio;
@@ -524,8 +573,9 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       el.querySelector(".resumoPedido").hidden = !!estado;
       botao.hidden = estado === "saldo";
       $("pixPedido").hidden = !botao.hidden;
-      const acao = estado === "cota" ? "Consultar pelo Saldo" : "Consultar";
+      const acao = estado === "cota" ? "Consultar pelo Saldo" : pacote && n > 1 ? "Consultar as " + n : "Consultar";
       botao.textContent = valor == null ? acao : acao + ", " + money(valor);
+      if (motivoCaso && !motivoCaso.hidden && !motivoValido()) botao.textContent = "Troque o Motivo para Continuar";
       if (falta) {
         const campo = falta.dataset.rotulo;
         const artigo = /^(Data|UF|Cidade|Placa|Razão)\b/.test(campo) ? "a" : "o";
@@ -580,7 +630,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           throw Error("Não foi possível confirmar o valor. Confira os dados e os limites da conta.");
         if (catalogo && (cotacao.alvos_sem_fonte || cotacao.fontes_resumo?.some(x => x.aplicaveis < x.total)))
           throw Error("Há consultas que não se aplicam às fichas escolhidas. Confira os requisitos em Consultas.");
-        const corpo = catalogo ? { ...pedido, total_confirmado: total }
+        // A tela exibe o pedido inteiro. No pedido misto o executor valida a parcela do lote comum.
+        const corpo = catalogo ? { ...pedido, total_confirmado: cotacao.total_lote_reais ?? total }
           : nome ? { nome: cleanSpaces(sp.value.normalize("NFC")), finalidade: reason, preco_confirmado: total, idempotencia: crypto.randomUUID() }
           : { cotacao_token: cotacao.cotacao_token };
         confirmado = envio(itens, corpo, atual);
@@ -701,7 +752,28 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       };
     }
     contexto.configurar?.(f, botoes, motivo);
-    if (contexto.motivoInicial) {
+    if (pacote) {
+      if (contexto.motivoInicial === "Outro") {
+        f.querySelector(".motivos").after($("outro"));
+        $("outro").hidden = false;
+        if (contexto.motivoCaso) {
+          $("outro").querySelector("label").textContent = "Motivo do Caso";
+          $("why").value = contexto.motivoCaso;
+        }
+      }
+    } else if (motivoCaso) {
+      // Trocar invalida a confirmação desta gaveta. O perfil mantém a finalidade recebida.
+      const pergunta = $("pergunta"), atalhos = f.querySelector(".mt");
+      pergunta.hidden = atalhos.hidden = true;
+      $("trocarMotivo").onclick = () => {
+        motivoCaso.hidden = true;
+        motivoCaso.after(pergunta, atalhos, $("outro"));
+        pergunta.hidden = atalhos.hidden = false;
+        if (!motivos.includes(contexto.motivoCaso)) $("why").value = contexto.motivoCaso;
+        atualizar();
+        escolhas[0].focus();
+      };
+    } else if (contexto.motivoInicial) {
       const inicial = escolhas.find(b => b.textContent === contexto.motivoInicial);
       (inicial || escolhas.at(-1)).ariaPressed = "true";
       if (!inicial) {
@@ -793,6 +865,12 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         if (!r.success || !r.redirect_url) throw Error("Confira o histórico antes de repetir a consulta.");
         try {
           if (corpo.cotacao_token) sessionStorage.removeItem(pending);
+          if (contexto.nacional && r.aviso) toast(r.aviso);
+          // O lote comum pode ter começado mesmo se a Busca Nacional não abriu um lote.
+          if (contexto.nacional && r.busca_nacional_lote_ids?.length === 0) {
+            contexto.nacional = false;
+            contexto.fontes = contexto.fontes.filter((_, j) => corpo.fontes[j] !== "busca_processual_nacional");
+          }
           acompanhar(r, contexto, vigente(f));
         } catch { location.assign(r.redirect_url); }
       } else if (vigente(f)) candidatos(r, contexto);

@@ -36,7 +36,7 @@ export function createProfile({
     $, all, setHeader, api, toast, esc, escapeHtml, fmt, icon, start, src, normalizeText,
     kind, label, nodeDocument, nodeDocumentLine, nodeAvatar, contactActions, copyContact, catalogSheet,
     mark, dateKey, familyEdge, identityFields, identityValue, identityBadges, badge, resultBadge, entries, shortDate, shortSource,
-    profileTrail, fieldKey, sourceKeys, agreement, parentRoles, offerAmount, consultarPessoa, abrirResultado,
+    profileTrail, fieldKey, sourceKeys, agreement, parentRoles, offerAmount, contextoPerfil, consultarPessoa: abrirConsulta, abrirResultado,
 }) {
     let observer, reload;
     function leave() {
@@ -302,6 +302,9 @@ export function createProfile({
         const { rede, pessoas, caso } = data,
             estado = data.estado || {},
             { p, dados: d } = f;
+        const consultarPessoa = opcoes => abrirConsulta({
+            pessoaId: p.id, motivoCaso: caso ? data.finalidade_lgpd?.trim() : null, ...opcoes,
+        });
         const nodes = new Map(rede.nos.map((n) => [n.id, n]));
         const root = nodes.get(rede.raiz) || {};
         const profileType = identidadeEstudio.tipo(p.tipo_pessoa || root.tipo_pessoa, p.documento);
@@ -717,7 +720,7 @@ export function createProfile({
         const back = profileTrail.at(-1)?.to === location.hash
             ? { label: "Ficha Anterior", id: "pfReturn", run: () => history.back() }
             : { label: "Pessoas", href: "#pessoas" };
-        const novaConsulta = () => consultarPessoa({ pessoaId: p.id });
+        const novaConsulta = () => consultarPessoa();
         function profileHeader(index) {
             // A primeira aba já mantém Nova Consulta ao lado da busca durante a rolagem.
             setHeader("Ficha", {
@@ -824,7 +827,7 @@ export function createProfile({
             const button = event.target.closest("[data-consultar]");
             if (button) {
                 const { consultar: fonte, uf, municipio } = button.dataset;
-                return consultarPessoa({ pessoaId: p.id, fonte, uf, municipio, familia: uf ? "certidoes" : undefined });
+                return consultarPessoa({ fonte, uf, municipio, familia: uf ? "certidoes" : undefined });
             }
             abrirResultado(event, p.id);
         });
@@ -1155,7 +1158,7 @@ export function createProfile({
                         fontes.push(["cadastro_pf", "CPF na Receita, indicação do ano de óbito"]);
                 }
                 consultarPessoa({
-                    pessoaId: p.id, familia: "avulsa", titulo, fontes: fontes.map(([chave]) => chave),
+                    familia: "avulsa", titulo, fontes: fontes.map(([chave]) => chave),
                     rotulos: Object.fromEntries(fontes.map(([chave, ...detalhes]) => [chave, detalhes])),
                 });
             };
@@ -1167,7 +1170,7 @@ export function createProfile({
                 const index = button.dataset.judicial;
                 const fontes = catalog.filter(c => matchesCourt(index, c.chave)).map(c => c.chave);
                 button.disabled = !fontes.length;
-                button.onclick = () => consultarPessoa({ pessoaId: p.id, familia: "processos", fontes, titulo: judicial[index][0] });
+                button.onclick = () => consultarPessoa({ familia: "processos", fontes, titulo: judicial[index][0] });
                 if (button.disabled) {
                     button.title = "Indisponível";
                     button.querySelector("svg")?.remove();
@@ -1277,14 +1280,14 @@ export function createProfile({
             input.addEventListener("input", requestCatalog, { once: true });
         for (const button of el.querySelectorAll(".pfFilters [data-mode], [data-index]"))
             button.addEventListener("click", requestCatalog, { once: true });
-        $("#pfSummaryConsult").onclick = novaConsulta;
+        $("#pfSummaryConsult").onclick = () => consultarPessoa({ nova: true });
         $("#allSources").onclick = async (evento) => {
             options.open = false;
             const origem = evento.currentTarget;
             const sheet = document.createElement("div");
             sheet.id = "sheet";
             const mostrar = () => consultarPessoa({
-                pessoaId: p.id, listaFontes: sheet, titulo: "Todas as Fontes", origem,
+                listaFontes: sheet, titulo: "Todas as Fontes", origem,
             });
             mostrar();
             sheet.textContent = "Carregando fontes…";
@@ -1295,7 +1298,7 @@ export function createProfile({
                     mostrar();
                     sheet.querySelector("#find").focus({ preventScroll: true });
                 };
-                catalogSheet(sheet, cat, "", f, linksByNode.get(rede.raiz) || [], null, voltar);
+                catalogSheet(sheet, cat, "", f, linksByNode.get(rede.raiz) || [], null, voltar, consultarPessoa);
                 sheet.querySelector("#find").focus({ preventScroll: true });
             } catch (e) {
                 if (sheet.isConnected && e.name !== "AbortError") sheet.textContent = e.message;
@@ -1328,7 +1331,7 @@ export function createProfile({
         reload = async () => {
             try {
                 const [fresh, info, catalog] = await Promise.all([
-                    api("/ficha/" + p.id), api(path, {}), api("/catalogo/" + p.id).catch(() => null),
+                    api("/ficha/" + p.id), api(path, contextoPerfil()), api("/catalogo/" + p.id).catch(() => null),
                 ]);
                 if (!offers.isConnected) return;
                 const active = document.activeElement;

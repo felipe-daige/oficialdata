@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-22
 owner: OficialData
 tags: [produtos, consulta-cnpj]
 ---
@@ -105,6 +105,10 @@ nunca esteve errado: `calcularCustoFontes` já aplicava a cota com a MESMA leitu
 fontes foram cobertas — ela devolvia só `franquia_celulas_cobertas`, uma contagem, e o
 `consulta-fontes.js` a ignorava inteira (o próprio comentário admitia "sem consumidor na tela").
 
+- [x] Para um único alvo com cotação exata, `calcular-custo` inclui `precos_por_fonte_reais`.
+  O mapa reúne os valores finais por chave após cota e descontos. A Busca Nacional aparece
+  no mesmo mapa. No pedido misto, a soma corresponde a `custo_total_reais` e o lote comum
+  continua validando só `total_lote_reais`. A CND estadual em várias UFs conserva o resumo por UF.
 - [x] Resposta de `POST /app/consulta/nova/fontes/calcular-custo` ganha `franquia_por_fonte`
   (`chave`, `alvos`, `onr`) e `franquia_valor_coberto_reais`. O valor é **medido** (total antes ×
   depois da cota), nunca reconstruído de preço de tabela: cartório coberto segue pagando emolumento
@@ -1595,6 +1599,8 @@ Rodada ampliada identificou 13 falhas anteriores à integração: 12 expectativa
 confirmou essas falhas; mantidas fora do escopo.
 
 ### Log de progresso
+
+- 22/12/2026 | A cotação de uma ficha informa o preço por fonte para o pacote do Estúdio.
 
 - 20/12/2026 — O catálogo põe as indisponíveis no fim antes da paginação. A opção explícita de ver o que vem em breve mantém essas fontes no topo.
 - 20/12/2026 — Validadas a última unidade entre duas fichas, a soma por tipo de cota, a cobrança de emolumentos e a cotação de várias UFs. A simulação não reserva unidades.

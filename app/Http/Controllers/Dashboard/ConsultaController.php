@@ -1785,6 +1785,7 @@ class ConsultaController extends Controller
 
             return response()->json([
                 'success' => true, 'custo_total_reais' => $custoBusca,
+                ...($quantidade === 1 ? ['precos_por_fonte_reais' => [$chaveBusca => $custoBusca]] : []),
                 'preco_por_alvo_reais' => $precoBusca, 'preco_bruto_por_alvo_reais' => $precoBusca,
                 'desconto_por_alvo_reais' => 0, 'desconto_total_reais' => 0, 'kit' => null,
                 'preco_estimado' => false, 'preco_uniforme' => $custoBusca === round($precoBusca * $quantidade, 2), 'fontes_resumo' => [], 'alvos_sem_fonte' => 0,
@@ -1818,6 +1819,9 @@ class ConsultaController extends Controller
         // A busca nacional é executada em separado. O executor do lote valida apenas a sua parte.
         $dados['total_lote_reais'] = (float) $dados['custo_total_reais'];
         $dados['custo_total_reais'] = round($dados['total_lote_reais'] + $custoBusca, 2);
+        if (isset($dados['precos_por_fonte_reais'])) {
+            $dados['precos_por_fonte_reais'][$chaveBusca] = $custoBusca;
+        }
         foreach (['preco_por_alvo_reais', 'preco_bruto_por_alvo_reais'] as $campo) {
             if (isset($dados[$campo])) {
                 $dados[$campo] = round((float) $dados[$campo] + $precoBusca, 2);
@@ -2175,6 +2179,8 @@ class ConsultaController extends Controller
         return response()->json([
             'success' => true,
             'preco_por_alvo_reais' => $preco['total'],
+            // A ficha soma as famílias a partir do rateio final, inclusive UF, descontos e cota.
+            ...($contextos->count() === 1 && ! $estimado ? ['precos_por_fonte_reais' => $preco['precos']] : []),
             'preco_bruto_por_alvo_reais' => $preco['bruto'],
             'desconto_por_alvo_reais' => $preco['desconto_reais'],
             'desconto_total_reais' => $descontoTotal,

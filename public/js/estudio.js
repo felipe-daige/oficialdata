@@ -347,11 +347,25 @@
                     location.hash = "#resumo/" + data.id;
                     return;
                 }
-                history.pushState({ caso: data.id }, "", "#perfil/" + Number(id));
-                render();
+                abrirFicha(id, data.id);
             },
         });
     }
+    function abrirFicha(id, caso) {
+        history.pushState({ caso: Number(caso) }, "", "#perfil/" + Number(id));
+        route();
+    }
+    // A mesma pessoa pode aparecer em mais de um caso. Só o ID acompanha a navegação.
+    document.addEventListener("click", e => {
+        if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+        const link = e.target.closest('a[href^="#perfil/"]');
+        if (!link || link.target || link.hasAttribute("download")) return;
+        const caso = link.closest("tr[data-caso]")?.dataset.caso || location.hash.match(/^#(?:caso|resumo)\/(\d+)/)?.[1];
+        if (!caso) return;
+        e.preventDefault();
+        abrirFicha(link.hash.split("/")[1], caso);
+    });
+    const contextoPerfil = () => history.state?.caso ? { caso: history.state.caso } : {};
     function showCase(data, goal) {
         history.pushState(null, "", caseHash(data.id, goal));
         render(data);
@@ -530,7 +544,7 @@
         event.preventDefault();
         workspace.consultarPessoa({ pessoaId, voltar, resultado: link.href, fonte: link.dataset.fonte || link.dataset.source });
     }
-    function catalogSheet(sheet, cat, query, f, links, goal, voltar) {
+    function catalogSheet(sheet, cat, query, f, links, goal, voltar, consultar = workspace.consultarPessoa) {
         const storageKey =
             "od-estudio-favoritas-" + document.body.dataset.account;
         const favorites = new Set();
@@ -642,7 +656,7 @@
             if (source) {
                 const fonte = source.dataset.fonte;
                 const resultado = mode === "past" ? past.get(fonte)?.detalhes_url : null;
-                return workspace.consultarPessoa({ pessoaId: f.p.id, fonte, resultado, voltar });
+                return consultar({ pessoaId: f.p.id, fonte, resultado, voltar });
             }
             const b = e.target.closest("[data-star]");
             if (!b) return;
@@ -740,7 +754,7 @@
     async function features(name) {
         const [module] = await Promise.all([window.carregarModuloEstudio(assets[name]), stylesheet(assets[name + "Css"])]);
         if (name === "perfil")
-            return profile ??= module.createProfile({ ...helpers, profileTrail, wide, fieldKey, sourceKeys, agreement, parentRoles, badgeStyle, offerAmount });
+            return profile ??= module.createProfile({ ...helpers, contextoPerfil, profileTrail, wide, fieldKey, sourceKeys, agreement, parentRoles, badgeStyle, offerAmount });
         return board ??= module.createBoard({
             ...helpers, render, goalFor, heading, tabsFor, setMode,
             ofertasQuadro: workspace.ofertasQuadro, observarLotes: workspace.observarLotes,
@@ -783,7 +797,8 @@
             if (name === "perfil") {
                 setHeader("Ficha", { back: { label: "Pessoas", href: "#pessoas" } });
                 // Uma prévia do quadro ainda não tem o estado completo da ficha.
-                if (!saved("POST /perfil/" + id + "{}")) recent.delete("GET /ficha/" + id);
+                const contexto = contextoPerfil();
+                if (!saved("POST /perfil/" + id + JSON.stringify(contexto))) recent.delete("GET /ficha/" + id);
                 const atual = () => turn === ticket;
                 const abertura = el.firstElementChild;
                 const area = abertura.firstElementChild;
@@ -799,14 +814,12 @@
                     if (atual()) view.identify(area, f);
                     return { view, f };
                 });
-                const details = api("/perfil/" + id, {}).then(info => ({ info }), error => ({ error }));
+                const details = api("/perfil/" + id, contexto).then(info => ({ info }), error => ({ error }));
                 await esqueletoEstudio.aguardar(abertura, Promise.all([basic, details]), {
                     nome: "Ficha", atual,
                     pronto([{ view, f }, { info, error }]) {
                         if (error) throw error;
-                        const caso = history.state?.caso;
-                        const escolhido = caso && f.origens.some(o => Number(o.investigacao_id) === caso);
-                        view.show(el, f, escolhido ? { ...info, caso } : info);
+                        view.show(el, f, info);
                     },
                 });
                 return;
