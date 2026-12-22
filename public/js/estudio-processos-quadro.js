@@ -149,8 +149,7 @@ function boardPicker(listOnly = false) {
     const label = listOnly ? "Processos do quadro" : "Quadros da carteira";
     const placeholder = "Parte, CNJ, Tribunal ou Classe";
     pop(
-        i(listOnly ? "list" : "map") +
-            `<span ${smallScreen.matches ? 'autofocus tabindex="-1"' : ""}>${label}</span>`,
+        label,
         `<div class="boardPanels">
             ${
                 listOnly
@@ -169,9 +168,7 @@ function boardPicker(listOnly = false) {
             <span>Tente outro nome, tribunal ou número de processo.</span><button type="button" class="secondary">Limpar busca</button></div>
         <div class="boardHint">${i("info")}<span>Confira os dados das partes para distinguir homônimos.</span>
         <span id="boardMessage" role="status"></span></div>`,
-        "boardPicker" +
-            (listOnly ? " boardOnly" : "") +
-            (sectionData.count <= 2 && listOnly ? " boardShort" : ""),
+        listOnly ? "boardPicker boardOnly" : "boardPicker",
         `<div class="qbox">${i("busca")}<input type="search" id="boardQuery" aria-label="Buscar por parte, CNJ, tribunal ou classe" placeholder="${placeholder}" autocomplete="off" ${smallScreen.matches ? "" : "autofocus"}></div>`,
     );
     const input = $("#boardQuery"),
@@ -208,7 +205,7 @@ function boardPicker(listOnly = false) {
         if (!listOnly) {
             $("#boardGo").onclick = () => open(data.total < data.count ? data.cases[0].key : null);
             $(".boardReturn").onclick = () => {
-                modal.classList.remove("boardDetail");
+                painelProcessos.classList.remove("boardDetail");
                 names.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
             };
         }
@@ -218,7 +215,7 @@ function boardPicker(listOnly = false) {
     }
     async function load(group = null, page = 1, detail = false) {
         const token = ++request;
-        const active = () => token === request && input.isConnected && modal.open;
+        const active = () => token === request && input.isConnected && painelProcessos.open;
         const heading = $("#boardHeading");
         const { barra, caixa, repetir, linha } = esProcessos;
         display.inert = false;
@@ -248,10 +245,9 @@ function boardPicker(listOnly = false) {
             if (!data || !active()) return;
             accept(data);
             show(data);
-            modal.classList.toggle("boardShort", data.groupTotal <= 2 && data.count <= 2);
             if (detail && data.total) {
-                modal.classList.add("boardDetail");
-                if (smallScreen.matches) $(".boardReturn").focus({ preventScroll: true });
+                painelProcessos.classList.add("boardDetail");
+                $(".boardReturn").focus({ preventScroll: true });
             }
         } catch (error) {
             if (!active()) return;
@@ -267,9 +263,9 @@ function boardPicker(listOnly = false) {
         display.inert = true;
         groupPage = 1;
         if (names) names.scrollTop = 0;
-        modal.classList.remove("boardDetail");
+        painelProcessos.classList.remove("boardDetail");
         clearTimeout(delay);
-        delay = setTimeout(() => { if (input.isConnected && modal.open) load(); }, 200);
+        delay = setTimeout(() => { if (input.isConnected && painelProcessos.open) load(); }, 200);
     }
     input.oninput = filter;
     $(".boardEmpty button").onclick = () => {

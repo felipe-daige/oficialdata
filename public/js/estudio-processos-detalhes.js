@@ -84,7 +84,6 @@ async function readDoc(id) {
  <hr><div class="stack gap8"><b>${esc(c.caption)}</b><small>${esc(c.type)} · ${fullDate(e.date)}</small></div>
  <h2>${esc(e.title)}</h2>${textOf(e)}<hr><small>${esc(e.source)} · Confira o ato na fonte oficial.</small></article>
  <div class="between">${btn("Anotar", `noteEditor(${c.id},${id})`, "secondary", "note")}${taskActions(c.id, id)}</div>`,
-        "modalWide",
     );
 }
 
@@ -161,7 +160,7 @@ function taskActions(ci, event, compact = false) {
 function calc(ci) {
     pop(
         "Simular honorários",
-        `<p>${esc(cases[ci].caption)}</p><form class="stack" onsubmit="event.preventDefault();this.querySelector('output').textContent=cash(this.base.value*this.rate.value/100)">${label("Valor base (R$)", `<input name="base" type="number" step="0.01" min="0" required value="${cases[ci].value ?? ""}">`)}${label("Percentual (%)", '<input name="rate" type="number" step="0.01" min="0" required value="10">')}<button class="primary">Calcular</button><output class="inset">${cases[ci].value == null ? "Informe o valor base" : cash(cases[ci].value * 0.1)}</output></form>`,
+        `<p>${esc(cases[ci].caption)}</p><form class="stack" onsubmit="event.preventDefault();this.querySelector('output').textContent=cash(this.base.value*this.rate.value/100)">${label("Valor base (R$)", `<input name="base" type="number" step="0.01" min="0" required value="${cases[ci].value ?? ""}">`)}${label("Percentual (%)", '<input name="rate" type="number" step="0.01" min="0" required value="10">')}<footer data-enviar="Calcular"></footer><output class="inset">${cases[ci].value == null ? "Informe o valor base" : cash(cases[ci].value * 0.1)}</output></form>`,
     );
 }
 const watchAction = (c, cls = "secondary") =>
@@ -197,7 +196,6 @@ function noteEditor(ci, event = null, id = null) {
  <label class="checkline"><input type="checkbox" name="pin" ${n?.pinned ? "checked" : ""}>Fixar no início das anotações</label>
  <small>Salva na trilha deste processo, dentro da sua conta.</small>
  ${actions("Salvar anotação")}</form>`,
-        "modalWide",
     );
 }
 function confirmNote(id) {

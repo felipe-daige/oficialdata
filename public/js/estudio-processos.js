@@ -190,18 +190,19 @@ function invalid(input, message) {
     input.reportValidity();
 }
 function showError(message) {
-    const target = modal.open ? modal : $("#toast");
-    if (modal.open) {
-        let error = modal.querySelector("[role=alert]");
+    if (painelProcessos.open) {
+        const corpo = painelProcessos.querySelector(".modoEstudio");
+        let error = corpo.querySelector("[role=alert]");
         if (!error) {
             error = document.createElement("p");
             error.className = "inset errorBox";
             error.setAttribute("role", "alert");
-            modal.querySelector(".modalBody").prepend(error);
+            corpo.prepend(error);
         }
         error.textContent = message;
         error.scrollIntoView({ block: "nearest" });
     } else {
+        const target = $("#toast");
         clearTimeout(toastTimer);
         target.textContent = message;
         target.hidden = false;
@@ -446,8 +447,9 @@ Object.assign(paths, {
     mailOpen: "M3 9l9-6 9 6v12H3zM3 9l9 6 9-6",
     keyboard: "M2 6h20v13H2zM6 10h.1m4 0h.1m4 0h.1m4 0h.1M8 15h8",
 });
-const main = $("#content"),
-    modal = $("#modal");
+const main = $("#content");
+const gavetaProcessos = EstudioGaveta.criar();
+const painelProcessos = gavetaProcessos.el;
 const smallScreen = matchMedia("(max-width:820px)");
 const i = icon;
 const btn = (label, cmd, cls = "secondary", ic = "") =>
@@ -515,25 +517,41 @@ function toast(text, undo = "") {
 function hideToast() {
     $("#toast").hidden = true;
 }
+// O formulário continua no corpo rolável. O botão do pé usa o vínculo nativo
+// com o formulário, inclusive para Enter, validação e campos obrigatórios.
+function acoesProcessos(corpo) {
+    const pe = corpo.querySelector("footer");
+    if (!pe) return "";
+    const form = pe.closest("form");
+    if (form) {
+        form.id = "formProcessos";
+        const enviar = estudioModos.botao(pe.dataset.enviar, form);
+        enviar.classList.add("primary");
+        enviar.disabled = pe.hasAttribute("data-desativado");
+        pe.inert = form.inert;
+        pe.append(enviar);
+    }
+    return pe;
+}
 function pop(title, html, cls = "", controls = "") {
     hideToast();
-    modal.className = cls;
-    modal.innerHTML = `<div class="between modalHead"><h2 id="modalTitle">${title}</h2>${controls}${ib("cross", "Fechar janela", "closePop()")}</div><div class="modalBody stack">${html}</div>`;
-    if (!modal.open) modal.showModal();
-    modal.scrollTop = 0;
-    modal.querySelector("[autofocus]")?.focus();
+    const corpo = document.createElement("div");
+    corpo.className = "modoEstudio";
+    corpo.innerHTML = controls + html;
+    painelProcessos.className = "gaveta painelProcessos " + cls;
+    gavetaProcessos.abrir({
+        titulo: title, tamanho: "menor", selo: estudioModos.selo("processo"),
+        corpo, pe: acoesProcessos(corpo),
+    });
+    corpo.querySelector("[autofocus]")?.focus({ preventScroll: true });
+    return corpo;
 }
 function closePop() {
-    modal.close();
+    gavetaProcessos.dispensar();
 }
 function actions(yes = "Salvar", no = "Cancelar") {
-    return `<div class="end">${btn(no, "closePop()", "quiet")}<button class="primary">${yes}</button></div>`;
+    return `<footer data-enviar="${esc(yes)}">${btn(no, "closePop()", "quiet")}</footer>`;
 }
-modal.addEventListener("click", (e) => {
-    if (e.target !== modal) return;
-    const r = modal.getBoundingClientRect();
-    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closePop();
-});
 async function copyText(value) {
     try {
         await navigator.clipboard.writeText(value);
@@ -1026,7 +1044,7 @@ async function openTaskEvent(id) {
     const t = taskBy(id), turn = generation;
     try {
         const [, data] = await Promise.all([loadResources("case"), read(detailPath(t.ci))]);
-        if (turn !== generation || !modal.open) return;
+        if (turn !== generation || !painelProcessos.open) return;
         accept(data);
         if (t.event != null) readDoc(t.event);
         else openLinked(t.ci, t.ref);
@@ -1080,7 +1098,7 @@ async function editTask(id = null, ci = null, event = null, day = null) {
     if (fixed == null) {
         try {
             list = await read("/carteira", { seletor: true, pagina: 1, tamanho: 30 });
-            if (anchor !== generation || modal.open) return;
+            if (anchor !== generation || painelProcessos.open) return;
             accept(list);
         } catch (error) {
             if (anchor === generation) showError(errorText(error));
@@ -1122,7 +1140,6 @@ async function editTask(id = null, ci = null, event = null, day = null) {
  ${label("Observações", `<textarea name="details" maxlength="1200" placeholder="Opcional">${esc(t?.details || "")}</textarea>`)}
  <small>Confira a data no documento. Os prazos são registrados manualmente.</small>
  ${actions(isEdit ? "Salvar alterações" : "Adicionar à agenda")}</form>`,
-        "modalWide",
     );
     if (list) caseOptions($("#taskCases"), list);
 }
@@ -1130,7 +1147,7 @@ async function editTask(id = null, ci = null, event = null, day = null) {
 // O seletor de compromissos e o de pastas consultam também processos que
 // nunca apareceram na carteira local. A paginação conserva a seleção múltipla.
 function caseOptions(root, initial, folder = null) {
-    const form = root.closest("form"), button = form.querySelector(".primary");
+    const form = root.closest("form"), button = painelProcessos.querySelector(".pe .primary");
     const search = root.querySelector("input[type=search]");
     const pager = root.querySelector(".caseOptions");
     const chosen = new Set();
@@ -1173,7 +1190,7 @@ function caseOptions(root, initial, folder = null) {
         button.disabled = true;
         const { repetir, linha, caixa, barra } = esProcessos;
         await esProcessos.aguardar(root, read("/carteira", params), {
-            nome: "Processos", atual: () => modal.open && current === turn,
+            nome: "Processos", atual: () => painelProcessos.open && current === turn,
             desenhar() {
                 if (choices) choices.innerHTML = !quantidade ? avisoPendente(false) : repetir(quantidade, () =>
                     linha(caixa(16, 16, 4) + `<span class="es-texto">${barra("70%")}${barra(84, 9)}</span>`, "es-escolha"));
@@ -1193,7 +1210,7 @@ function caseOptions(root, initial, folder = null) {
         clearTimeout(delay);
         turn++;
         button.disabled = true;
-        delay = setTimeout(() => { if (root.isConnected && modal.open) update(1); }, 220);
+        delay = setTimeout(() => { if (root.isConnected && painelProcessos.open) update(1); }, 220);
     };
     pager.addEventListener("paginar", (event) => update(event.detail));
     if (initial) show(initial);
@@ -1482,7 +1499,7 @@ function sourceEditor(value = "") {
     );
 }
 async function registerOab(form) {
-    const submit = form.querySelector(".primary");
+    const submit = painelProcessos.querySelector(".pe .primary");
     submit.disabled = true;
     submit.textContent = "Cadastrando…";
     const result = await api("/app/oab", { oab: form.bar.value.trim() });
@@ -1528,7 +1545,7 @@ portfolioLink.onclick = (e) => {
 
 window.addEventListener("keydown", (e) => {
     if (
-        modal.open ||
+        painelProcessos.open ||
         document.querySelector("dialog[open]") ||
         e.ctrlKey ||
         e.metaKey ||

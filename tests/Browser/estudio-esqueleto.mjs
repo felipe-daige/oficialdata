@@ -288,10 +288,10 @@ async function testarCarteira({ page, segurar, capturar, medir }) {
     await conferirRetorno(page, page.locator('#rail a[title="Documentos"]'));
     const filtros = segurar("/filtros");
     await page.locator(".portfolioTools button:has-text('Filtros')").click();
-    const inicio = await capturar("filtros", ".modalBody");
+    const inicio = await capturar("filtros", "#buildingFilters");
     filtros();
-    await page.locator("#modal select[name=origin]").waitFor();
-    medir("filtros", inicio, await capturar("filtros", ".modalBody", true));
+    await page.locator("#buildingFilters select[name=origin]").waitFor();
+    medir("filtros", inicio, await capturar("filtros", "#buildingFilters", true));
     await page.keyboard.press("Escape");
 
     const pasta = segurar("/carteira");

@@ -1,13 +1,7 @@
 /* Quadro */
 /* Escolha do quadro e lista de processos compartilham a mesma prévia. */
-#modal.boardPicker {
-    width: min(1036px, 94vw);
-    max-width: none;
-    height: min(718px, 90dvh);
-    overflow: hidden;
-}
-#modal.boardPicker[open],
-.boardPicker .modalBody,
+.boardPicker .corpo,
+.boardPicker .modoEstudio,
 .boardNames,
 #boardPreview {
     display: flex;
@@ -15,15 +9,19 @@
     min-height: 0;
     min-width: 0;
 }
-#modal.boardOnly {
-    width: min(704px, 94vw);
+.boardPicker .modoEstudio {
+    container: painelQuadros / inline-size;
+    padding: 0;
+    gap: 0;
 }
-.boardPicker .modalHead {
+.boardPicker .qbox {
+    margin: 4px 16px 14px;
     flex: none;
-    gap: 22px;
-    padding: 16px 20px 16px 24px;
+    background: var(--quiet);
 }
-.boardPicker #modalTitle,
+.boardPicker .qbox input {
+    padding-left: 38px;
+}
 .boardCount,
 #boardHeading,
 .boardRef,
@@ -35,33 +33,18 @@
     gap: 10px;
     min-width: 0;
 }
-.boardPicker #modalTitle svg {
-    color: var(--icone-bloco);
-    width: 24px;
-    height: 24px;
-}
-.boardPicker .qbox {
-    margin-left: auto;
-    max-width: 433px;
-    background: var(--quiet);
-}
-.boardPicker .qbox input {
-    font-size: 14px;
-}
-.boardPicker .modalBody {
-    padding: 0;
-    gap: 0;
-    flex: 1;
-}
 .boardPanels {
-    flex: 1;
-    min-height: 0;
     display: grid;
-    grid-template-columns: minmax(295px, 33%) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
 }
 .boardNames {
     background: var(--quiet);
-    border-right: 1px solid var(--edge);
+}
+.boardPicker:not(.boardDetail, .boardOnly) #boardPreview,
+.boardDetail .boardNames {
+    display: none;
 }
 .boardCount {
     justify-content: space-between;
@@ -77,7 +60,7 @@
 #boardGroup {
     overflow: auto;
     overscroll-behavior: contain;
-    flex: 1;
+    flex: 1 1 auto;
     min-height: 0;
 }
 #boardGroups {
@@ -126,8 +109,7 @@
     align-items: safe center;
     border-bottom: 1px solid var(--edge);
 }
-#boardHeading:empty,
-.boardPicker .boardReturn {
+#boardHeading:empty {
     display: none;
 }
 .boardWho h3 {
@@ -269,12 +251,6 @@
     margin: 14px auto;
     font-size: 14px;
 }
-.boardOnly .boardPanels {
-    grid-template-columns: minmax(0, 1fr);
-}
-#modal.boardShort {
-    height: min(505px, 90dvh);
-}
 .boardEmpty {
     display: grid;
     flex: 1;
@@ -339,41 +315,7 @@
     color: var(--blue);
     font-size: 14px;
 }
-.boardEvent span::before {
-    content: "· ";
-}
-
-@media (max-width: 820px) {
-    #modal.boardPicker {
-        width: min(620px, 96vw);
-        height: 94dvh;
-        max-height: 96dvh;
-    }
-    .boardPicker .modalHead {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: 9px;
-        padding: 12px 16px 14px;
-    }
-    .boardPicker .qbox {
-        grid-row: 2;
-        grid-column: 1/-1;
-        max-width: none;
-        width: 100%;
-    }
-    .boardPicker .qbox input {
-        font-size: 16px;
-    }
-    .boardPanels {
-        grid-template-columns: minmax(0, 1fr);
-    }
-    .boardPicker:not(.boardDetail, .boardOnly) #boardPreview,
-    .boardDetail .boardNames {
-        display: none;
-    }
-    .boardNames {
-        border: none;
-    }
+@container painelQuadros (max-width: 440px) {
     .boardPicker .boardReturn {
         display: inline-flex;
         margin-left: -6px;
@@ -433,7 +375,7 @@
         padding: 11px 16px;
     }
 }
-@media (max-width: 440px) {
+@container painelQuadros (max-width: 360px) {
     #boardGo {
         padding: 8px 9px;
     }
@@ -454,7 +396,6 @@
     }
 }
 @media (max-height: 520px) {
-    .boardPicker .modalHead,
     #boardHeading {
         padding-block: 7px;
     }

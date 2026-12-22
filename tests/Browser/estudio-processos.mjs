@@ -172,7 +172,7 @@ try {
             // Em notebooks estreitos a ação vai para o menu da linha.
             if (width > 820 && width <= 1250) {
                 await click(".casePages button[title='Opções do Processo']");
-                await click("#modal button:has-text('Ver no quadro investigativo')");
+                await click("dialog.painelProcessos[open] button:has-text('Ver no quadro investigativo')");
             } else {
                 await click(".casePages button[title='Ver no quadro']");
             }
@@ -248,19 +248,18 @@ try {
             );
             assert.deepEqual(geometry, ["relative", "absolute", "absolute", "absolute"]);
             await click(".boardName");
-            const mobile = width <= 820;
             async function fitsPicker() {
                 const overflow = await page.evaluate(() => {
-                    const modal = document.querySelector("#modal");
+                    const painel = document.querySelector("dialog.painelProcessos[open]");
                     const broken = [
-                        modal,
-                        ...modal.querySelectorAll(
-                            ".boardPanels,.boardChoice,.boardEntry,.boardFacts,.boardFoot,#boardHeading,#boardGroup,#boardGroups,.modalBody",
+                        painel,
+                        ...painel.querySelectorAll(
+                            ".boardPanels,.boardChoice,.boardEntry,.boardFacts,.boardFoot,#boardHeading,#boardGroup,#boardGroups,.modoEstudio",
                         ),
                     ]
                         .filter((el) => el.clientWidth && el.scrollWidth > el.clientWidth + 1)
                         .map((el) => el.id || el.className);
-                    if (modal.scrollHeight > modal.clientHeight + 1) broken.push("altura do modal");
+                    if (painel.scrollHeight > painel.clientHeight + 1) broken.push("altura do painel");
                     return broken;
                 });
                 assert.deepEqual(overflow, [], [width, height, theme].join(" "));
@@ -284,7 +283,7 @@ try {
             assert.match(await page.locator(".boardFacts:visible").textContent(), /OAB SP 123456/);
             assert.match(await page.locator(".boardFacts:visible").textContent(), /Locação de imóvel/);
             await fitsPicker();
-            if (mobile) await click(".boardReturn");
+            await click(".boardReturn");
             await queryBoard("sem-resultado-987654");
             await page.locator(".boardEmpty").waitFor();
             await click(".boardEmpty button");
@@ -313,7 +312,7 @@ try {
     await click(".sourceTable tbody tr:first-child button");
     assert.equal(await page.innerText(".removeChip"), "OAB SP 123456");
     await click(".portfolioTools button:has-text('Filtros')");
-    assert.equal(await page.inputValue("#modal select[name=origin]"), String(data.sources[0].key));
+    assert.equal(await page.inputValue("dialog.painelProcessos[open] select[name=origin]"), String(data.sources[0].key));
     await page.keyboard.press("Escape");
     await page.goBack();
     await click('[data-focus="sources-people"]');
@@ -322,10 +321,10 @@ try {
     assert.equal(await matches.count(), 1);
     assert.ok((await matches.innerText()).includes(cases[5].cnj));
     await click(".portfolioTools button:has-text('Filtros')");
-    const origin = page.locator("#modal select[name=origin]");
+    const origin = page.locator("dialog.painelProcessos[open] select[name=origin]");
     assert.match(await origin.locator("option:checked").innerText(), /final 236-48/);
     await origin.selectOption({ label: "CPF final 247-25 · Sofia Teixeira · TJSP · 1º grau" });
-    await click("#modal .primary");
+    await click("dialog.painelProcessos[open] .primary");
     assert.equal(await matches.count(), 1);
     assert.ok((await matches.innerText()).includes(cases[6].cnj));
     await page.goBack();
@@ -344,13 +343,16 @@ try {
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.goto("http://localhost" + path + "#quadro");
     await click(".boardName");
+    await click(".boardChoice[aria-pressed=true]");
     await logo(".boardRef .symbolOnly");
     for (const text of ["Sem marca", "Imagem indisponível"]) {
         const badge = page.locator(".boardRef").filter({ hasText: text }).locator(".courtMark");
         await badge.locator("svg").waitFor({ state: "visible" });
         assert.equal(await badge.locator("img").count(), 0);
     }
+    await click(".boardReturn");
     for (const [id, row] of [["boardGroups", ".boardChoice"], ["boardGroup", ".boardEntry"]]) {
+        if (id === "boardGroup") await click(".boardChoice[aria-pressed=true]");
         const pages = page.locator("#" + id + " od-paginacao select");
         const first = page.locator(row).first();
         const before = await first.textContent();
@@ -374,6 +376,7 @@ try {
     await queryBoard(cases.at(-1).cnj);
     assert.match(await page.locator(".boardEntry").textContent(), /Partes não informadas/);
     await queryBoard("Luisa Ferreira");
+    await click(".boardChoice");
     await click("#boardGo");
     assert.equal(await page.locator(".boardName span").textContent(), "Luísa Ferreira");
     assert.equal(await page.locator("#world .node.processo").count(), 1);
@@ -383,7 +386,7 @@ try {
     assert.match(await page.locator("#boardGroups b").textContent(), /<img/);
     await queryBoard("");
     await page.keyboard.press("Escape");
-    assert.equal(await page.locator("#modal").isVisible(), false);
+    await page.locator("dialog.painelProcessos[open]").waitFor({ state: "detached" });
 
     // O tipo do grupo vem do servidor. A parte oposta e os homônimos permanecem neutros.
     await page.setViewportSize({ width: 320, height: 640 });
@@ -396,7 +399,7 @@ try {
     assert.ok(await page.locator(".sourceTable").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
     await page.setViewportSize({ width: 1366, height: 768 });
     await click(".sectionNav button:has-text('Quadro')");
-    await page.waitForSelector("#world .node.root");
+    await page.waitForSelector("#world .node.root [data-avatar] svg");
     assert.deepEqual(await avatars(page.locator("#world .node.root")), ["PJ"]);
     await click(".boardName");
     const group = (name) => page.locator(".boardChoice").filter({ hasText: name });
@@ -408,7 +411,7 @@ try {
     await click(".sectionNav button:has-text('Prazos')");
     await click(".agendaTools button:has-text('Lista')");
     await click(".scheduleList .taskName");
-    assert.deepEqual(await avatars(page.locator("#modal")), ["PF"]);
+    assert.deepEqual(await avatars(page.locator("dialog.painelProcessos[open]")), ["PF"]);
     await page.keyboard.press("Escape");
 
     // Um erro na carteira permite tentar de novo sem remontar a navegação.
@@ -460,8 +463,8 @@ try {
     await page.locator(".eventItem").first().waitFor();
     await click(".detailTabs button:has-text('Anotações')");
     await click("#content button:has-text('Nova anotação')");
-    await page.locator("#modal textarea").fill("Nota vinculada ao processo correto");
-    await click("#modal button.primary");
+    await page.locator("dialog.painelProcessos[open] textarea").fill("Nota vinculada ao processo correto");
+    await click("dialog.painelProcessos[open] button.primary");
     await page.getByText("Nota vinculada ao processo correto", { exact: true }).first().waitFor();
     assert.equal(data.notes.at(-1).process, selected);
     const nextNotes = "[data-slot=pageNotes] [aria-label='Próxima página']";
@@ -473,7 +476,7 @@ try {
     assert.match(await page.locator(".sideCase .briefNote").innerText(), /Nota vinculada ao processo correto/);
     await click(".detailTabs button:has-text('Anotações')");
     await click(".noteBlock [title='Excluir anotação']");
-    await click("#modal button.danger");
+    await click("dialog.painelProcessos[open] button.danger");
     await page.waitForFunction(() => document.querySelectorAll(".noteBlock").length === 20);
     assert.equal(data.notes.some((n) => n.id === 1), false);
     assert.equal(await page.locator(nextNotes).count(), 0);
@@ -506,7 +509,7 @@ try {
     assert.equal(await page.innerText('.sourceActions a.primary[href="/app/vigilancia"]'), "Adicionar parte");
     await click('[data-focus="sources-oab"]');
     await click(".sourceActions button.primary");
-    const bar = page.locator("#modal input[name=bar]");
+    const bar = page.locator("dialog.painelProcessos[open] input[name=bar]");
     assert.ok(await bar.evaluate((el) => document.activeElement === el));
     await bar.fill("GO 47081A");
     await page.route("**/app/oab", (route) => {
@@ -514,10 +517,16 @@ try {
         assert.deepEqual(route.request().postDataJSON(), { oab: "GO 47081A" });
         return route.fulfill({ status: 422, json: { ok: false, erro: "Limite do plano atingido." } });
     });
-    await click("#modal .primary");
-    assert.equal(await page.innerText("#modal [role=alert]"), "Limite do plano atingido.");
+    const painel = page.locator("dialog.painelProcessos[open]");
+    assert.equal(await painel.getAttribute("data-tamanho"), "menor");
+    const cadastrar = painel.locator(".pe button[type=submit]");
+    assert.ok(await cadastrar.evaluate(b => b.form?.elements.bar === document.activeElement));
+    await cadastrar.click();
+    await painel.getByRole("alert").waitFor();
+    assert.equal(await painel.getByRole("alert").innerText(), "Limite do plano atingido.");
     assert.equal(await bar.inputValue(), "GO 47081A");
-    assert.ok(await page.locator("#modal .primary").isEnabled());
+    assert.ok(await cadastrar.isEnabled());
+    assert.equal(await page.locator("dialog[open]").count(), 1);
     assert.deepEqual(errors, []);
     console.log("Estúdio de Processos validado em seis tamanhos e nos dois temas.");
 } finally {
