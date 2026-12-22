@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-const { JS, onde, entrarNoPortalUmaVez, criarLoginCib, URL_SERVICO } = await import('../ferramentas/cib-login.mjs');
+const { JS, JS_GEO, onde, entrarNoPortalUmaVez, criarLoginCib, URL_SERVICO } = await import('../ferramentas/cib-login.mjs');
 
 const PORTAL = 'https://servicos.receitafederal.gov.br/login/?redirect=x';
 const GOVBR = 'https://sso.acesso.gov.br/login?client_id=servicos.receitafederal.gov.br';
@@ -152,6 +152,25 @@ test('botão do portal é um input submit: a expressão acha pelo value', () => 
   // Login interno do serviço: <button>Entrar com gov.br</button>.
   assert.deepEqual(achar([el({ sel: 'button', innerText: 'Entrar com gov.br' })]), { x: 700, y: 460 });
   assert.equal(achar([el({ sel: 'input[type=submit]', value: 'Pesquisar' })]), null);
+});
+
+test('assinatura da grade muda com as imagens, venha a imagem de onde vier', () => {
+  const assinar = (urls) => {
+    const imgs = urls.map((u) => ({ bg: `url("${u}")` }));
+    const document = { querySelector: () => null, querySelectorAll: (sel) => (sel === '.task-image .image' ? imgs : []) };
+    return new Function('document', 'getComputedStyle', `return ${JS_GEO}`)(document, (e) => ({ backgroundImage: e.bg })).assin;
+  };
+  assert.equal(assinar(['https://imgs.hcaptcha.com/abcdefgh12']), 'abcdefgh12');
+  // Endereço fora do padrão antigo (prova real de 22/12/2026): a assinatura não pode sair vazia nem igual.
+  const a = assinar(['blob:https://newassets.hcaptcha.com/1111-aaaa', 'blob:https://newassets.hcaptcha.com/2222-bbbb']);
+  const b = assinar(['blob:https://newassets.hcaptcha.com/3333-cccc', 'blob:https://newassets.hcaptcha.com/4444-dddd']);
+  assert.ok(a.replace(/\|/g, ''));
+  assert.notEqual(a, b);
+  // Imagem embutida, sem endereço nenhum: vale o fim do próprio conteúdo.
+  const c = assinar(['data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD' + 'x'.repeat(40) + 'AAAA']);
+  const d = assinar(['data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD' + 'x'.repeat(40) + 'BBBB']);
+  assert.ok(c.replace(/\|/g, ''));
+  assert.notEqual(c, d);
 });
 
 test('as expressões enviadas ao navegador compilam', () => {

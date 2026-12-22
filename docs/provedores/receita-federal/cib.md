@@ -125,3 +125,7 @@ escrita é atômica: grava um `.tmp` e depois faz `rename`.
 - 22/12/2026: a foto `sem-botao` mostrou o motivo real: o botão do portal é
   `<input type="submit" value="Entrar com GovBR">`, sem texto interno. O seletor passou a ler também
   `input[type=submit]` pelo `value`.
+- 22/12/2026: primeiro captcha real. A rodada 1 errou ("Por favor, tente novamente") e o hCaptcha trouxe
+  grade nova com o mesmo enunciado; a assinatura da grade só lia imagens de `imgs.hcaptcha.com/<id>`,
+  saía vazia e a rodada 2 parecia parada. Agora vale o fim da URL (ou do conteúdo embutido), e
+  assinatura vazia não encerra o login. Custo da tentativa: R$ 0,04.

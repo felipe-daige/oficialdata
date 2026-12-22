@@ -41,7 +41,7 @@ export const JS = Object.freeze({
 
 // Dentro do iframe do hCaptcha: os 9 ladrilhos pintados e a geometria. Iguais aos do relogin do gov.br.
 const JS_LADRILHOS_PRONTOS = '(async()=>{for(let k=0;k<50;k++){const t=[...document.querySelectorAll(".task-image")];const u=t.map(e=>(getComputedStyle(e.querySelector(".image")||e).backgroundImage.match(/url\\("?([^")]+)"?\\)/)||[])[1]);if(t.length===9&&u.every(x=>x&&/^https?:/.test(x))){await Promise.all(u.map(x=>{const i=new Image();i.src=x;return i.decode().catch(()=>0)}));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return true}await new Promise(r=>setTimeout(r,300))}return false})()';
-const JS_GEO = '(()=>{const R=e=>{if(!e)return null;const r=e.getBoundingClientRect();if(!(r.width>=1&&r.height>=1))return null;return {x:r.x,y:r.y,w:r.width,h:r.height}};return {instrucao:(document.querySelector(".prompt-text")||{}).innerText||"",grade:R(document.querySelector(".task-grid")),ref:R(document.querySelector(".challenge-example .image-wrapper")),tiles:[...document.querySelectorAll(".task-image")].map(R),avancar:R(document.querySelector(".button-submit")),novo:R(document.querySelector(".refresh.button,.refresh")),assin:[...document.querySelectorAll(".task-image .image")].map(e=>(getComputedStyle(e).backgroundImage.match(/imgs\\.hcaptcha\\.com\\/([\\w-]{8,})/)||[])[1]||"").join("|")}})()';
+export const JS_GEO = '(()=>{const R=e=>{if(!e)return null;const r=e.getBoundingClientRect();if(!(r.width>=1&&r.height>=1))return null;return {x:r.x,y:r.y,w:r.width,h:r.height}};return {instrucao:(document.querySelector(".prompt-text")||{}).innerText||"",grade:R(document.querySelector(".task-grid")),ref:R(document.querySelector(".challenge-example .image-wrapper")),tiles:[...document.querySelectorAll(".task-image")].map(R),avancar:R(document.querySelector(".button-submit")),novo:R(document.querySelector(".refresh.button,.refresh")),assin:[...document.querySelectorAll(".task-image .image")].map(e=>{const b=getComputedStyle(e).backgroundImage||"";return (b.match(/hcaptcha\\.com\\/([\\w-]{8,})/)||[])[1]||b.slice(-80)}).join("|")}})()';
 
 /** Onde a aba está, pela URL. A ordem importa: `#/login` é do serviço, mas não é o serviço logado. */
 export const onde = (url) => {
@@ -71,7 +71,10 @@ export const resolverRodadaGrade = async ({ page, nav, frameAlvo, chave2c, class
       await guardar('formato', await page.foto(null));
       return { parado: `desafio de formato inesperado (${geo?.tiles?.length ?? 0} ladrilhos)` };
     }
-    if (geo.assin === anterior.assinatura) {
+    // Assinatura vazia (imagem sem URL legível) não prova nada: só compara quando há o que comparar.
+    // Na prova real de 22/12/2026 as imagens vinham de outro endereço, toda grade dava "||||||||" e a
+    // segunda rodada, com imagens novas, parecia parada.
+    if (geo.assin.replace(/\|/g, '') && geo.assin === anterior.assinatura) {
       await guardar('parado', await page.foto(null));
       return { parado: 'rodada não avançou' };
     }
