@@ -319,6 +319,135 @@ it('limita a frequência de lotes sem consumir o limite de reconhecimento', func
     $this->assertDatabaseCount('pessoas', 1);
 });
 
+it('desfaz o cadastro feito dentro do caso e atualiza o caderno', function () {
+    $this->freezeTime();
+    $caso = DB::table('investigacoes')->insertGetId(['user_id' => $this->admin->id, 'nome' => 'Caso']);
+    $ficha = $this->postJson(ALVOS_ESTUDIO, ['valor' => '52998224725', 'caso_id' => $caso])->assertCreated()->json();
+    $id = $ficha['id'];
+    $antes = DB::table('investigacoes')->where('id', $caso)->value('updated_at');
+    $this->assertDatabaseHas('investigacao_pessoa', ['investigacao_id' => $caso, 'pessoa_id' => $id]);
+    $this->assertDatabaseCount('pessoa_origens', 2);
+
+    $this->travel(1)->minute();
+    $this->deleteJson(ALVOS_ESTUDIO.'/'.$id, ['desfazer' => $ficha['desfazer']])->assertNoContent();
+
+    $this->assertDatabaseMissing('pessoas', ['id' => $id]);
+    $this->assertDatabaseMissing('investigacao_pessoa', ['pessoa_id' => $id]);
+    $this->assertDatabaseMissing('pessoa_origens', ['pessoa_id' => $id]);
+    $this->assertDatabaseCount('investigacao_relacoes', 0);
+    expect(DB::table('investigacoes')->where('id', $caso)->value('updated_at'))->toBeGreaterThan($antes);
+});
+
+it('restaura a participação e a ficha se falhar a atualização do caso ao desfazer', function () {
+    $caso = DB::table('investigacoes')->insertGetId(['user_id' => $this->admin->id, 'nome' => 'Caso']);
+    $ficha = $this->postJson(ALVOS_ESTUDIO, ['valor' => '52998224725', 'caso_id' => $caso])->assertCreated()->json();
+    $this->travel(1)->minute();
+    DB::listen(function ($evento) {
+        if (str_starts_with($evento->sql, 'update "investigacoes"')) {
+            throw new RuntimeException('Falha ao atualizar o caso');
+        }
+    });
+    $this->withoutExceptionHandling();
+    expect(fn () => $this->deleteJson(ALVOS_ESTUDIO.'/'.$ficha['id'], ['desfazer' => $ficha['desfazer']]))
+        ->toThrow(RuntimeException::class, 'Falha ao atualizar o caso');
+    $this->assertDatabaseHas('pessoas', ['id' => $ficha['id']]);
+    $this->assertDatabaseHas('investigacao_pessoa', ['investigacao_id' => $caso, 'pessoa_id' => $ficha['id']]);
+    $this->assertDatabaseCount('pessoa_origens', 2);
+});
+
+it('mantém a ficha quando ela entra em outro caso, mesmo se o primeiro sair', function (bool $removerPrimeiro) {
+    $conta = $this->admin->id;
+    $primeiro = DB::table('investigacoes')->insertGetId(['user_id' => $conta, 'nome' => 'Primeiro']);
+    $outro = DB::table('investigacoes')->insertGetId(['user_id' => $conta, 'nome' => 'Outro']);
+    $dados = ['valor' => '52998224725'];
+    $ficha = $this->postJson(ALVOS_ESTUDIO, $dados + ['caso_id' => $primeiro])->assertCreated()->json();
+    $this->postJson(ALVOS_ESTUDIO, $dados + ['caso_id' => $outro])->assertOk()->assertJsonPath('id', $ficha['id']);
+    if ($removerPrimeiro) {
+        DB::table('investigacoes')->where('id', $primeiro)->delete();
+    }
+
+    $this->deleteJson(ALVOS_ESTUDIO.'/'.$ficha['id'], ['desfazer' => $ficha['desfazer']])->assertConflict();
+    $this->assertDatabaseHas('pessoas', ['id' => $ficha['id']]);
+    $this->assertDatabaseCount('investigacao_pessoa', $removerPrimeiro ? 1 : 2);
+    $this->assertDatabaseCount('pessoa_origens', $removerPrimeiro ? 2 : 3);
+})->with([false, true]);
+
+it('protege o cadastro no caso quando houve uso ou o código venceu', function (string $uso) {
+    $this->freezeTime();
+    $conta = $this->admin->id;
+    $doc = '52998224725';
+    $caso = DB::table('investigacoes')->insertGetId(['user_id' => $conta, 'nome' => 'Caso']);
+    $ficha = $this->postJson(ALVOS_ESTUDIO, ['valor' => $doc, 'caso_id' => $caso])->assertCreated()->json();
+    $id = $ficha['id'];
+    $token = $ficha['desfazer'];
+    if ($uso === 'raiz') {
+        DB::table('investigacoes')->where('id', $caso)->update(['alvo_documento' => $doc]);
+    } elseif ($uso === 'consulta') {
+        $lote = ConsultaLote::create(['user_id' => $conta, 'total_participantes' => 1]);
+        ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'alvo_documento' => $doc, 'status' => 'pendente']);
+    } elseif ($uso === 'perfil') {
+        $this->putJson('/app/investigacao/estudio/perfil/'.$id, ['nota' => 'Guardar', 'marcas' => [], 'revisao' => 0])->assertOk();
+    } elseif ($uso === 'origem') {
+        app(\App\Services\Investigacao\AcervoInvestigativo::class)->registrar($conta, $doc, null, 'resultado', '1', 'Consulta', 'Consultado');
+    } elseif ($uso === 'vencido') {
+        $this->travel(15)->minutes();
+    } else {
+        $token = str_replace(".$caso.", '.999999.', $token);
+    }
+
+    $this->deleteJson(ALVOS_ESTUDIO.'/'.$id, ['desfazer' => $token])
+        ->assertStatus(in_array($uso, ['vencido', 'adulterado']) ? 422 : 409);
+    $this->assertDatabaseHas('pessoas', ['id' => $id]);
+    $this->assertDatabaseHas('investigacao_pessoa', ['investigacao_id' => $caso, 'pessoa_id' => $id]);
+    $this->assertDatabaseCount('pessoa_origens', $uso === 'origem' ? 3 : 2);
+})->with(['raiz', 'consulta', 'perfil', 'origem', 'vencido', 'adulterado']);
+
+it('respeita as marcas e posições da ficha no quadro', function (string $uso) {
+    $conta = $this->admin->id;
+    $caso = DB::table('investigacoes')->insertGetId(['user_id' => $conta, 'nome' => 'Caso']);
+    $ficha = $this->postJson(ALVOS_ESTUDIO, ['valor' => '52998224725', 'caso_id' => $caso])->assertCreated()->json();
+    $id = $ficha['id'];
+    $chave = ['user_id' => $conta, 'investigacao_id' => $caso];
+    DB::table('investigacao_painel')->insert($chave);
+    $meio = 'info_telefone_demo';
+    DB::table('investigacao_relacoes')->insert($chave + [
+        'natureza' => 'cruzamento', 'de' => 'pf_52998224725', 'para' => $meio,
+        'tipo' => 'telefone_compartilhado', 'evento' => 'pista', 'evidencia' => '{}',
+    ]);
+    $xy = ['x' => 32, 'y' => -10];
+    $layout = match ($uso) {
+        'confirmado', 'descartado' => ['marcas' => [$meio => $uso]],
+        'evidência' => ['marcas' => ["e_pf_52998224725__{$meio}__telefone" => 'confirmado']],
+        'centro' => ['posicoes' => ["ficha_$id" => $xy]],
+        'cartão' => ['posicoes' => ["ficha_$id:telefones" => $xy]],
+        'lateral' => ['posicoes' => ["pf_11144477735:pessoa:ficha_$id" => $xy]],
+        'rede' => ['posicoes' => ['pf_52998224725' => $xy]],
+        'outra ficha' => ['posicoes' => ["ficha_{$id}0" => $xy], 'marcas' => ['outro_contato' => 'descartado']],
+    };
+    $this->putJson('/app/investigacao/estudio/caso/'.$caso, ['layout' => $layout, 'revisao' => 0])->assertOk();
+    $antes = DB::table('investigacao_painel')->where($chave)->value('layout');
+    $this->deleteJson(ALVOS_ESTUDIO.'/'.$id, ['desfazer' => $ficha['desfazer']])->assertStatus($uso === 'outra ficha' ? 204 : 409);
+    expect(DB::table('investigacao_painel')->where($chave)->value('layout'))->toBe($antes);
+    $this->assertDatabaseCount('investigacao_pessoa', $uso === 'outra ficha' ? 0 : 1);
+    $this->assertDatabaseCount('pessoa_origens', $uso === 'outra ficha' ? 0 : 2);
+})->with(['confirmado', 'descartado', 'evidência', 'centro', 'cartão', 'lateral', 'rede', 'outra ficha']);
+
+it('mantém as duas pontas de um vínculo registrado no Caderno', function () {
+    $caso = $this->postJson('/app/investigacao/estudio/novo', [
+        'documento' => '11144477735', 'finalidade' => 'Conferir vínculos no caso',
+    ])->assertOk()->json('id');
+    [$a, $b] = $this->postJson(ALVOS_ESTUDIO.'/lote', ['texto' => '52998224725,00000000E08G12', 'caso_id' => $caso])
+        ->assertOk()->json('novos');
+    $this->postJson("/app/investigacao/estudio/caso/$caso/vinculo", [
+        'de' => $a['id'], 'para' => $b['id'], 'rotulo' => 'Representante',
+    ])->assertOk();
+    foreach ([$a, $b] as $ficha) {
+        $this->deleteJson(ALVOS_ESTUDIO.'/'.$ficha['id'], ['desfazer' => $ficha['desfazer']])->assertConflict();
+        $this->assertDatabaseHas('investigacao_pessoa', ['pessoa_id' => $ficha['id'], 'investigacao_id' => $caso]);
+    }
+    $this->assertDatabaseHas('investigacao_relacoes', ['natureza' => 'manual', 'de' => 'pf_52998224725', 'para' => 'pj_00000000E08G12']);
+});
+
 it('desfaz a ficha e a origem imediatamente e ignora usos do documento em outra conta', function () {
     $outra = User::factory()->create(['is_admin' => true]);
     $doc = '52998224725';

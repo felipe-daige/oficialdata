@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
+import { createInterface } from "node:readline";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
 import { componentes } from "./estudio-componentes.mjs";
@@ -9,8 +10,9 @@ const base = "/app/investigacao/estudio";
 const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
   .replace(/{{.*?}}/g, "test").replace('data-saldo="test"', 'data-saldo="150"');
 const dados = amostras();
-const marina = dados.busca.pessoas[0];
-const helena = { id: 202, nome: "Helena Teles", documento: "12345678909" };
+// Reservar IDs distintos dos gerados pelo banco durante o teste.
+const marina = { ...dados.busca.pessoas[0], id: 900001 };
+const helena = { id: 900002, nome: "Helena Teles", documento: "12345678909" };
 const cpf = "318.004.556-66";
 const caso = { id: 48, nome: "Cobrança Atlas" };
 const prints = process.env.ESTUDIO_CAPTURAS;
@@ -52,13 +54,36 @@ function quadro() {
     pistas: [], historico: [], layout: {}, revisao: 0 };
 }
 
+// O Laravel recebe o corpo e a URL do navegador em uma transação isolada por cenário.
+function servidorDoCaso() {
+  const php = spawn("scripts/agente/container", [
+    "env", "LOG_CHANNEL=stderr", "LOG_LEVEL=warning", "php", "tests/Browser/estudio-alvo-caso.php",
+  ], { stdio: ["pipe", "pipe", "inherit"] });
+  const fim = new Promise(resolve => php.once("close", resolve));
+  const linhas = createInterface({ input: php.stdout })[Symbol.asyncIterator]();
+  return {
+    async pedir(method, path, body) {
+      php.stdin.write(JSON.stringify([method, path.slice(base.length), body]) + "\n");
+      const linha = await linhas.next();
+      assert.ok(!linha.done, "O Laravel encerrou antes de responder ao navegador");
+      const resposta = JSON.parse(linha.value);
+      return { ...resposta, contentType: "application/json" };
+    },
+    async fechar() {
+      php.stdin.end();
+      assert.equal(await fim, 0);
+    },
+  };
+}
+
 async function cenario(browser, width, tema) {
   const height = width === 390 ? 844 : 900;
   const p = await browser.newPage({ viewport: { width, height }, hasTouch: width === 390, reducedMotion: "reduce" });
   p.setDefaultTimeout(8000);
   const a = quadro(), erros = [], chamadas = [];
   const fichas = [marina, helena];
-  let leituras = 0, paginas = 0, bloquear = false;
+  const servidor = servidorDoCaso();
+  let leituras = 0, paginas = 0, testarDesfazer = true;
   p.on("pageerror", e => erros.push(e.message));
   await p.addInitScript(() => {
     window.eventos = [];
@@ -103,6 +128,12 @@ async function cenario(browser, width, tema) {
       return json({ cartorios: [{ numero: "2", rotulo: "2º Registro de Imóveis de Campinas" }] });
     if (path === base + "/caso/48" && method === "POST") {
       leituras++;
+      if (testarDesfazer) {
+        const quadro = await servidor.pedir(method, path, body);
+        assert.equal(quadro.status, 200, quadro.body);
+        // O grafo ilustrativo é fixo. A lista de fichas vem da leitura real do caso.
+        a.fichas = [a.fichas[0], ...JSON.parse(quadro.body).fichas.filter(f => !f.raiz)];
+      }
       return json(a);
     }
     if (path === base + "/resumo/48" || path === base + "/resumo/48/ligacoes") return json(a);
@@ -116,17 +147,25 @@ async function cenario(browser, width, tema) {
     }
     if (path === base + "/alvos" && method === "POST") {
       if (body.tipo === "processo") return json({ valor: body.valor, grupo: "buscar", preco: 7.5, custo_mensal_estimado: 2.3 });
-      const f = { id: 300 + fichas.length, nome: body.tipo === "cnpj" ? "Atlas Comércio LTDA" : body.nome, documento: body.valor };
+      if (testarDesfazer && body.caso_id === caso.id) {
+        const resposta = await servidor.pedir(method, path, body);
+        assert.equal(resposta.status, 201, resposta.body);
+        const { id } = JSON.parse(resposta.body);
+        fichas.push({ id, nome: body.nome, documento: body.valor });
+        return route.fulfill(resposta);
+      }
+      const f = { id: 900003 + fichas.length, nome: body.tipo === "cnpj" ? "Atlas Comércio LTDA" : body.nome, documento: body.valor };
       fichas.push(f);
       if (body.caso_id === 48) a.fichas.push(f);
       return json({ id: f.id, tipo: body.tipo, criada: true, desfazer: (Date.now() / 1000 + 900).toFixed() + ".teste" });
     }
     if (path.startsWith(base + "/alvos/") && method === "DELETE") {
-      if (bloquear) return route.fulfill({ status: 409, json: { message: "A ficha já tem uso, caso ou anotação. O cadastro foi mantido." } });
-      const id = Number(path.split("/").pop());
-      a.fichas = a.fichas.filter(f => f.id !== id);
-      fichas.splice(fichas.findIndex(f => f.id === id), 1);
-      return route.fulfill({ status: 204 });
+      const resposta = await servidor.pedir(method, path, body);
+      if (resposta.status === 204) {
+        const id = Number(path.split("/").pop());
+        fichas.splice(fichas.findIndex(f => f.id === id), 1);
+      }
+      return route.fulfill(resposta);
     }
     if (path === base + "/caso/48/pessoas" && body.pessoa === helena.id) {
       a.fichas.push(helena);
@@ -171,11 +210,19 @@ async function cenario(browser, width, tema) {
     await nova.waitFor();
     assert.deepEqual(chamadas.find(c => c.path === base + "/alvos").body, { valor: "31800455666", tipo: "cpf", nome: "Laura Martins", caso_id: 48 });
     const evento = await p.evaluate(() => window.eventos[0]);
+    const respostaDesfazer = id => p.waitForResponse(r => r.request().method() === "DELETE"
+      && new URL(r.url()).pathname === base + "/alvos/" + id);
+    const cadastrada = a.fichas.find(f => f.documento === "31800455666");
+    assert.ok(cadastrada);
     assert.deepEqual(evento, { tipo: "estudio:alvo-adicionado", criada: true, ligada: true, caso,
-      pessoa: { id: 302, documento: "31800455666", nome: "Laura Martins" } });
+      pessoa: { id: cadastrada.id, documento: "31800455666", nome: "Laura Martins" } });
     assert.equal(await p.locator(".qPerson.root").count(), 1);
+    const exclusao = respostaDesfazer(evento.pessoa.id);
     await g.locator("[data-desfazer]").click();
+    assert.equal((await exclusao).status(), 204);
     await nova.waitFor({ state: "detached" });
+    assert.equal(paginas, 1);
+    assert.equal(a.fichas.some(f => f.id === evento.pessoa.id), false);
     assert.deepEqual(await p.evaluate(() => window.eventos.at(-1)), { tipo: "estudio:alvo-desfeito", pessoa: evento.pessoa, caso });
     await fechar();
     const antes = leituras;
@@ -205,9 +252,18 @@ async function cenario(browser, width, tema) {
     await g.locator("#alvoNome").fill("Laura Martins");
     await principal.click();
     await nova.waitFor();
-    bloquear = true;
+    // Outra janela moveu a segunda ficha enquanto a gaveta estava aberta.
+    const segunda = await p.evaluate(() => window.eventos.at(-1).pessoa.id);
+    const salvo = await servidor.pedir("PUT", base + "/caso/48", {
+      revisao: 0, layout: { posicoes: { ["ficha_" + segunda]: { x: 20, y: 30 } } },
+    });
+    assert.equal(salvo.status, 200, salvo.body);
+    const recusa = respostaDesfazer(segunda);
     await g.locator("[data-desfazer]").click();
+    assert.equal((await recusa).status(), 409);
     await g.getByText(/O cadastro foi mantido/).waitFor();
+    testarDesfazer = false;
+    console.log(width, tema, "Laravel 204 sem recarregar e 409 após mover a ficha OK");
     assert.equal(await nova.count(), 1);
     assert.equal(await p.evaluate(() => window.eventos.at(-1).tipo), "estudio:alvo-adicionado");
     await fechar();
@@ -367,6 +423,7 @@ async function cenario(browser, width, tema) {
 
   } finally {
     await p.close();
+    await servidor.fechar();
   }
 }
 

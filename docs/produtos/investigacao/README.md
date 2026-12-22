@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-21
+atualizado: 2026-12-22
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
@@ -220,6 +220,7 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 
 ### Adicionar Alvo
 
+- [x] 22/12/2026 | Desfazer o cadastro feito no próprio caso enquanto a ficha ainda não foi usada.
 - [x] 21/12/2026 | Enviar pessoa, empresa e matrícula para o formulário de Relatórios do Estúdio.
 - [x] 21/12/2026 | Adicionar ao Caso no quadro, na busca sem resultados e no Resumo.
 - [x] 21/12/2026 | Notificar cadastros, vínculos e exclusões confirmados e aceitar `aoUsar` para devolver a seleção.
@@ -230,7 +231,7 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - [x] 21/12/2026 | Abertura no Início, em Pessoas, no seletor de Consultas, em Processos e em resultados.
 - [x] 21/12/2026 | Busca nas Pessoas no cabeçalho de todo o Estúdio, com recentes e atalhos de teclado.
 
-**Caso.** O quadro e o Resumo passam a identificação e o nome do caso para a gaveta. A busca sem resultados reconhece o valor e aceita Enter. Um vínculo confirmado atualiza só o caso correspondente. O servidor atual recusa Desfazer com HTTP 409 para fichas já vinculadas a um caso. A gaveta exibe o aviso e mantém a pessoa no quadro nessa situação.
+**Caso.** O quadro e o Resumo passam a identificação e o nome do caso para a gaveta. A busca sem resultados reconhece o valor e aceita Enter. Um vínculo confirmado atualiza só o caso correspondente. Após o 204 de **Desfazer**, o quadro volta a ler as fichas do caso e retira a pessoa sem recarregar a página. Se a ficha já tiver uso, o servidor responde 409 e a gaveta informa que o cadastro foi mantido.
 
 **Busca do topo.** `Ctrl K` ou `Cmd K` abre a busca por nome ou documento. As setas percorrem as opções e `Esc` fecha. Para CPF ou CNPJ novo, `Enter` abre a gaveta preenchida. Escolher **Consultar Direto** cadastra a ficha e abre os objetivos. A consulta paga ainda exige motivo e confirmação.
 
@@ -266,13 +267,15 @@ Na conferência e na gravação do lote, o mesmo número entra como `cpf` em `no
 | `POST alvos` | `valor`, opcionais `tipo`, `nome` para CPF e `caso_id` | CPF/CNPJ devolve `id`, `criada` e `tipo`. 201 com `desfazer` para ficha nova ou 200 para existente | 30 |
 | `POST alvos/lote/conferir` | `texto` | `novos`, `existentes` com ID, `invalidos` com motivo e `sem_cadastro`, sem gravar | 30 |
 | `POST alvos/lote` | `texto` e `caso_id` opcional | Mesmos grupos, com IDs e `desfazer` por ficha criada. Apenas CPF e CNPJ entram no acervo | 10 |
-| `DELETE alvos/{pessoa}` | `desfazer` no corpo | 204 após exclusão imediata da ficha e origem manual. 422 para código incorreto ou vencido. 409 para ficha em uso | 60 |
+| `DELETE alvos/{pessoa}` | `desfazer` no corpo | 204 após excluir a ficha, suas origens e o eventual vínculo de cadastro. 422 para código incorreto ou vencido. 409 para ficha em uso | 60 |
 
 - **Cadastro avulso.** O nome de CPF vem apenas do campo opcional. Para um CNPJ novo, a [MinhaReceita](../../provedores/minhareceita/README.md#cadastro-individual-no-estúdio) preenche a razão social e devolve `socios` com `nome`, `documento_ou_mascara`, `tipo` e `qualificacao`. Nenhum sócio vira ficha. Falha mantém a ficha sem nome e retorna `aviso`. As fichas anteriores conservam o nome e as origens.
 - **Processo avulso.** A resposta traz `tribunal`, `preco`, `custo_mensal_estimado`, `grupo` e `motivo` da conferência de `LoteColadoCnj`. Nenhum processo ou pasta é criado. Só [a confirmação existente](../monitoramento-processos/colar-varios-cnj.md) em `POST /app/processos/lote-cnj` com `preco_confirmado` pode cobrar.
 - **Demais tipos.** Placa, telefone, e-mail e nome devolvem 422 com `codigo=tipo_sem_cadastro` e `mensagem`. No lote, esses tipos e os processos ficam em `sem_cadastro`.
 - **Reenvio e caso.** `CadastroPessoaEstudio` atende também `POST pessoas` e `POST caso/{id}/pessoas`, preservando as respostas antigas. O lote grava em uma transação, sem chamadas externas. A trava por conta e documento segue ordem fixa. O caderno recebe fichas novas e existentes uma única vez, sem criar relações no grafo.
-- **Desfazer.** A assinatura expira ao completar 15 minutos e identifica conta, ficha, documento e criação. O servidor bloqueia a linha e confere perfil, origens, casos e consultas, inclusive lotes em andamento. Após o 204, retirar a ficha das listas locais e invalidar as leituras em memória.
+- **Desfazer** expira ao completar 15 minutos. A assinatura identifica conta, ficha, documento, criação e, quando informado no cadastro, o caso original. A ficha avulsa deve permanecer sem caso. No cadastro dentro de um caso, só pode existir a participação nesse caso, com a origem manual de cadastro e no máximo uma origem do mesmo caso. Ser alvo principal, ter perfil editado, outra origem ou consulta, inclusive em andamento, impede a exclusão.
+- **Trabalho no caso** também impede a exclusão. O servidor confere as posições do nó, dos cartões e das pessoas laterais em `investigacao_painel.layout.posicoes`. Em `marcas`, identifica a evidência pela chave da aresta e associa o contato marcado às pessoas por `investigacao_relacoes`. Essa tabela também guarda os vínculos manuais do Caderno, conferidos nas duas pontas. As chaves de pessoa são `ficha_<id>` no caderno e `pf_<CPF>` ou `pj_<CNPJ>` na rede.
+- **Exclusão** bloqueia o caso e a ficha na ordem do cadastro. Na mesma transação, remove a participação, exclui a ficha e atualiza `updated_at` do caso. As origens saem pela chave estrangeira. A entrada de uma ficha no Caderno não gera evento no histórico de relações encerradas. A saída segue a mesma regra.
 
 **Testes.** `ReconhecerAlvoTest.php` e `estudio-alvo.test.mjs` leem [a mesma tabela](../../../tests/fixtures/reconhecer-alvo.json). `EstudioAlvoTest.php` cobre o contrato HTTP. `EstudioAlvoConcorrenciaTest.php` espera dois processos PHP na mesma trava do PostgreSQL antes de liberar os envios.
 
@@ -387,13 +390,15 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 
 ### Log de progresso
 
+- 21/12/2026 | [Adicionar Alvo](#adicionar-alvo) ganhou a busca do topo, com recentes, abertura pelo teclado e acesso direto aos objetivos. Testes de navegador com rotas simuladas em dois temas e dois tamanhos de tela.
+
+- 22/12/2026 | [Adicionar Alvo](#adicionar-alvo) permite desfazer no caso original. `EstudioAlvoTest` cobre as proteções e `estudio-alvo-caso.mjs` envia o cadastro e a exclusão ao Laravel da worktree.
+
 - 21/12/2026 | [Adicionar Alvo](#adicionar-alvo) passou a preencher [Relatórios](../relatorios/README.md#relatórios-no-estúdio) com a ficha escolhida ou com os dados do cartório. O teste de navegador compara o acesso pelo Estúdio com a tela comum.
 
 - 21/12/2026 | [Adicionar Alvo](#adicionar-alvo) atualiza o caso aberto. As fichas do caderno ficam selecionáveis sem criar relações na rede. A tela só retira uma ficha se o servidor confirmar a exclusão.
 
 - 21/12/2026 | [Adicionar Alvo](#adicionar-alvo) emite `estudio:alvo-adicionado` e `estudio:alvo-desfeito` após a confirmação do servidor. Com `aoUsar`, devolve uma pessoa, empresa ou matrícula sem abrir consultas.
-
-- 21/12/2026 | [Adicionar Alvo](#adicionar-alvo) ganhou a busca do topo, com recentes, abertura pelo teclado e acesso direto aos objetivos. Testes de navegador com rotas simuladas em dois temas e dois tamanhos de tela.
 
 - 21/12/2026 | [Adicionar Alvo](#adicionar-alvo) passou a aproveitar o texto das buscas e os documentos dos resultados. A ficha parcial fica sem botão de inclusão.
 

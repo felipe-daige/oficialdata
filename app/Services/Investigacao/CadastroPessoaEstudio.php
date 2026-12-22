@@ -69,7 +69,7 @@ final class CadastroPessoaEstudio
                 foreach ($novas as $pessoa) {
                     $doc = $pessoa->documento;
                     $ids[$doc] = $pessoa->id;
-                    $criadas[$doc] = $this->desfazer->emitir($conta, $pessoa);
+                    $criadas[$doc] = $this->desfazer->emitir($conta, $pessoa, $casoId);
                     $origens[] = $this->acervo->origem($conta, $pessoa->id, 'manual', 'cadastro', 'Cadastro manual',
                         Documento::ehCpf($doc) ? 'Pessoa física' : 'Pessoa jurídica', null, null);
                 }
