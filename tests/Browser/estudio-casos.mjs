@@ -114,7 +114,7 @@ async function cenario(width, tema) {
         if (path.startsWith("/ficha/")) return json(dados.ficha[id]);
         if (path.startsWith("/perfil/")) return json(dados.perfil[id]);
         if (path.startsWith("/catalogo/")) return json(dados.catalogoFicha);
-        if (pathname.endsWith("/alvo/resolver-lote")) return json(dados.alvos);
+        if (pathname === base + "/consultas/alvos") return json(req.postDataJSON().previa ? dados.alvos : dados.confirmada);
         if (path.startsWith("/caso/") && req.method() === "PUT") {
             const body = req.postDataJSON();
             alteracoes.push(body);
@@ -171,6 +171,8 @@ async function cenario(width, tema) {
     esperar();
     for (let id = 7; id <= 20; id++) sim.casos.push({ ...sim.casos[id % 6], id });
     await p.goto("http://localhost" + base + "#casos");
+    // O cursor começa em (0, 0), que abre o menu lateral no desktop.
+    await p.mouse.move(width - 2, 2);
     await comparar(20);
     assert.deepEqual(catalogos.sort(), ["PF", "PJ"]);
     // No celular, Tab partindo do nome no fim da tela rola até os quadrados.

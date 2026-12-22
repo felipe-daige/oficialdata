@@ -88,6 +88,9 @@ async function cenario(browser, width, tema) {
   const fichas = [marina, helena];
   const servidor = servidorDoCaso();
   let leituras = 0, paginas = 0, testarDesfazer = true;
+  const ponte = base + "/consultas/alvos";
+  const confirmacoes = () => chamadas.filter(c => c.path === ponte);
+  const envios = () => chamadas.filter(c => c.path === "/app/relatorios");
   p.on("pageerror", e => erros.push(e.message));
   await p.addInitScript(() => {
     window.eventos = [];
@@ -119,6 +122,14 @@ async function cenario(browser, width, tema) {
         <script src="/js/campos-consulta.js"></script></head>
         <body><main id="app">${tela}</main></body></html>` });
     }
+    // Os dois POSTs terminam no navegador. O primeiro vínculo falha para testar o bloqueio da cobrança.
+    if (path === ponte && method === "POST") {
+      if (confirmacoes().length === 1) return route.fulfill({ status: 422, json: { message: "Confira a pessoa." } });
+      const [{ id, documento }] = body.pessoas;
+      return json({ success: true, encontrados: [{ tipo: "participante", id: 13, documento, pessoa_id: id }] });
+    }
+    if (path === "/app/relatorios" && method === "POST")
+      return route.fulfill({ status: 422, json: { message: "Pedido simulado." } });
     if (path === "/app/relatorios/cobertura" && method === "GET") return json({ success: true });
     if (path === "/app/relatorios/alvos" && method === "GET") return json({ success: true, data: [] });
     if (path === "/app/relatorios/orcamento" && method === "POST") {
@@ -373,6 +384,22 @@ async function cenario(browser, width, tema) {
     await p.locator("#rel-continuar:enabled").waitFor();
     assert.equal(await p.inputValue("#rel-nome"), "Lucas Alves");
     assert.equal(orcamentos().at(-1).body.documento, "39053344705");
+    assert.equal(confirmacoes().length, 0);
+    assert.equal(envios().length, 0);
+    await p.click("#rel-continuar");
+    await p.fill("#rel-finalidade", "Análise de Risco");
+    await p.click("#rel-pagar");
+    await p.locator("#rel-erro", { hasText: "Confira a pessoa." }).waitFor();
+    assert.equal(envios().length, 0);
+    assert.deepEqual(confirmacoes()[0].body, {
+      pessoas: [{ id: fichas.find(f => f.documento === "39053344705").id, documento: "39053344705", nome: "Lucas Alves" }],
+      previa: false, finalidade: "Análise de Risco",
+    });
+    await p.locator("#rel-pagar:enabled").evaluate(b => { b.click(); b.click(); });
+    await p.locator("#rel-erro", { hasText: "Pedido simulado." }).waitFor();
+    assert.equal(envios().length, 1);
+    assert.equal(envios()[0].body.documento, "39053344705");
+    await p.click('[data-rel-voltar="2"]');
     await p.click('[data-rel-voltar="1"]');
     await p.click("#rel-novo-imovel");
     await p.fill("#rel-imovel-matricula", "045210");
@@ -428,7 +455,9 @@ async function cenario(browser, width, tema) {
       assert.deepEqual(recursos.filter(r => /\/(js|css)\/estudio-/.test(r)), []);
     }
     assert.deepEqual(erros, []);
-    assert.ok(!chamadas.some(c => /pagar|executar/.test(c.path) || c.path === "/app/relatorios"));
+    assert.ok(!chamadas.some(c => /pagar|executar|alvo\/resolver/.test(c.path)));
+    assert.equal(envios().length, 1);
+    assert.equal(confirmacoes().length, 2);
     console.log(width, tema, "Relatórios no Estúdio e no fluxo comum OK");
 
   } finally {

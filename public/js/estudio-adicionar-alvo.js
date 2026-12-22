@@ -235,7 +235,7 @@ async function depois(estado, r) {
       location.href = base + "#perfil/" + Number(r.id) + "/" + familia;
       return;
     }
-    acoes.consultarPessoa({ pessoaId: r.id, familia, fonte: !pf && familia === "vinculos" ? "cadastro" : undefined });
+    acoes.consultarPessoa({ pessoaId: r.id, casoId: estado.caso?.id, familia, fonte: !pf && familia === "vinculos" ? "cadastro" : undefined });
   };
 }
 

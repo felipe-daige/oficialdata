@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\Cliente;
+use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
 use App\Models\Investigacao;
 use App\Models\Participante;
 use App\Models\User;
@@ -16,6 +18,8 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 
 uses(RefreshDatabase::class);
+
+const PONTE_ESTUDIO = '/app/investigacao/estudio/consultas/alvos';
 
 beforeEach(function () {
     Http::preventStrayRequests();
@@ -113,3 +117,94 @@ it('recusa CNPJ mascarado antes de criar o cadastro da conta', function () {
     $this->assertDatabaseCount('clientes', 0);
     $this->assertDatabaseCount('participantes', 0);
 });
+
+it('cota sem cadastrar e só confirma as pessoas do lote uma vez, na ordem apresentada', function () {
+    $this->actingAs($this->dono);
+    $pessoas = [['id' => $this->pessoaId], ['documento' => '11.222.333/0001-81', 'nome' => 'Exemplo'], ['documento' => '52998224725']];
+    $this->postJson(PONTE_ESTUDIO, ['previa' => true, 'pessoas' => $pessoas])->assertOk()
+        ->assertJsonCount(2, 'nao_encontrados')->assertJsonCount(0, 'encontrados');
+    $this->assertDatabaseCount('pessoas', 1);
+    $this->assertDatabaseCount('participantes', 0);
+    $pedido = ['previa' => false, 'pessoas' => $pessoas, 'finalidade' => 'Análise de Risco'];
+    $retorno = $this->postJson(PONTE_ESTUDIO, $pedido)->assertOk()
+        ->assertJsonCount(2, 'encontrados')->assertJsonPath('encontrados.0.pessoa_id', $this->pessoaId)
+        ->assertJsonPath('encontrados.1.nome', 'Exemplo')->assertJsonPath('encontrados.1.documento', '11222333000181')->json();
+    $this->postJson(PONTE_ESTUDIO, $pedido)->assertOk()->assertExactJson($retorno);
+    $this->assertDatabaseCount('pessoas', 2);
+    $this->assertDatabaseCount('participantes', 2);
+    $this->assertDatabaseCount('consulta_lotes', 0);
+});
+
+it('recusa pessoa, caso e documento divergentes e impede que o navegador escolha o vínculo', function () {
+    $this->actingAs($this->dono);
+    $outro = User::factory()->create();
+    $pessoa = app(CadastroPessoaEstudio::class)->cadastrar($outro->id, '52998224725');
+    $caso = Investigacao::create(['user_id' => $outro->id, 'nome' => 'Outro', 'alvo_tipo' => 'documento', 'alvo_documento' => '52998224725']);
+    $base = ['previa' => false];
+    $pedido = ['pessoas' => [['id' => $this->pessoaId]]] + $base;
+    $this->postJson(PONTE_ESTUDIO, $pedido)->assertUnprocessable()->assertJsonValidationErrors('finalidade');
+    $this->postJson(PONTE_ESTUDIO, ['pessoas' => [['id' => $pessoa['id']]]] + $base)->assertNotFound();
+    $this->postJson(PONTE_ESTUDIO, ['caso_id' => $caso->id] + $pedido)->assertNotFound();
+    foreach ([['id' => $this->pessoaId, 'documento' => '12345678909'], ['id' => $this->pessoaId, 'tipo' => 'cliente'],
+        ['documento' => '00000958000105'], []] as $invalida) {
+        $this->postJson(PONTE_ESTUDIO, ['pessoas' => [$invalida]] + $base)->assertUnprocessable();
+    }
+    $this->actingAs($outro)->postJson(PONTE_ESTUDIO, $pedido)->assertForbidden();
+    expect(($this->ficha)()->participante_id)->toBeNull();
+    $this->assertDatabaseCount('participantes', 0);
+});
+
+it('usa o motivo do caso sem reenviar a finalidade e desfaz o lote se uma pessoa não pertence ao caso', function () {
+    $this->actingAs($this->dono);
+    $caso = Investigacao::create(['user_id' => $this->dono->id, 'nome' => 'Contrato', 'alvo_tipo' => 'documento',
+        'alvo_documento' => '52998224725', 'finalidade_lgpd' => 'Análise de Risco']);
+    $pedido = ['previa' => false, 'caso_id' => $caso->id, 'pessoas' => [['id' => $this->pessoaId]]];
+    $comOutra = $pedido;
+    $comOutra['pessoas'][] = ['documento' => '98765432100'];
+    $this->postJson(PONTE_ESTUDIO, $comOutra)->assertNotFound();
+    $this->assertDatabaseCount('pessoas', 1);
+    expect(($this->ficha)()->cliente_id)->toBeNull();
+    $this->postJson(PONTE_ESTUDIO, $pedido)->assertOk()->assertJsonPath('encontrados.0.tipo', 'cliente');
+    expect(Cliente::findOrFail(($this->ficha)()->cliente_id)->origem_ref['lgpd']['finalidade'])->toBe('Análise de Risco');
+});
+
+it('mostra o resultado gravado só pela chave interna na ficha, no histórico, no quadro e na lista de casos', function (string $tipo) {
+    $this->actingAs($this->dono);
+    config(['mapas.ativo' => false, 'rfb.enriquecimento_max' => 0]);
+    $base = '/app/investigacao/estudio';
+    $pedido = ['previa' => false, 'pessoas' => [['id' => $this->pessoaId]], 'finalidade' => 'Análise de Risco'];
+    $abrir = fn () => $this->postJson("$base/novo", ['documento' => '52998224725', 'finalidade' => 'Análise de Risco'])
+        ->assertOk()->json('id');
+    if ($tipo === 'cliente') {
+        $pedido['caso_id'] = $abrir();
+    }
+
+    $id = $this->postJson(PONTE_ESTUDIO, $pedido)->assertOk()->assertJsonPath('encontrados.0.tipo', $tipo)
+        ->assertJsonPath('encontrados.0.pessoa_id', $this->pessoaId)->json('encontrados.0.id');
+    $caso = $pedido['caso_id'] ?? $abrir();
+    $lote = ConsultaLote::create([
+        'user_id' => $this->dono->id, 'status' => 'concluido', 'origem' => 'consulta',
+        'total_participantes' => 1, 'creditos_cobrados' => 0, 'fontes_selecionadas' => ['cadastro_quod'],
+    ]);
+    $lote->resultados()->create([
+        $tipo.'_id' => $id, 'status' => ConsultaResultado::STATUS_SUCESSO, 'consultado_em' => now(),
+        'resultado_dados' => ['cadastro_quod' => ['status' => 'Positiva', 'total_registros' => 1,
+            'registros' => [['tipo' => 'Telefone', 'contato' => '(19) 98888-0123', 'visto_em' => '16/12/2026']]]],
+    ]);
+    $conferir = function () use ($base, $lote, $caso) {
+        $this->getJson("$base/ficha/{$this->pessoaId}")->assertOk()->assertJsonPath('dados.historico.0.chave', 'cadastro_quod');
+        $this->getJson("$base/consultas/fichas")->assertOk()->assertJsonPath('pessoas.0.historico.0.chave', 'cadastro_quod');
+        $this->postJson("$base/consultas/historico")->assertOk()->assertJsonPath('itens.0.lote', $lote->id);
+        $this->getJson("$base/lista?modo=casos&page=1")->assertOk()->assertJsonPath('casos.0.fontes.0.chave', 'cadastro_quod')
+            ->assertJsonPath('casos.0.fontes.0.achou', true);
+        $this->postJson("$base/perfil/{$this->pessoaId}", ['caso' => $caso])->assertOk()->assertJsonFragment(['tipo_informacao' => 'telefone']);
+        $this->postJson("$base/caso/$caso")->assertOk()->assertJsonPath('fichas.0.id', $this->pessoaId)
+            ->assertJsonFragment(['tipo_informacao' => 'telefone']);
+        $this->getJson("$base/resumo/$caso")->assertOk()->assertJsonPath('fichas.0.id', $this->pessoaId);
+    };
+    $conferir();
+    if ($tipo === 'participante') {
+        Cliente::create(['user_id' => $this->dono->id, 'documento' => '52998224725', 'tipo_pessoa' => 'PF']);
+        $conferir();
+    }
+})->with(['cliente', 'participante']);

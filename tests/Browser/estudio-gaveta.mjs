@@ -79,8 +79,8 @@ try {
         if (pathname === base + "/consultas/fichas") return json({ pessoas: [pessoa], paginas: 1 });
         if (pathname === base + "/consultas/historico") return json({ itens: [], paginas: 1, indice: fontes });
         if (pathname === base + "/lista") return json({ casos: [], pessoas: [] });
-        if (pathname === "/app/consulta/nova/alvo/resolver-lote")
-            return json({ encontrados: [{ tipo: "cliente", id: 8, tipo_pessoa: "PF", documento: pessoa.documento }] });
+        if (pathname === base + "/consultas/alvos")
+            return json({ nao_encontrados: [], encontrados: [{ tipo: "cliente", id: 8, pessoa_id: pessoa.id, tipo_pessoa: "PF", documento: pessoa.documento }] });
         if (pathname === "/app/consultas/alvos/cotar" || pathname === "/app/consulta/nova/fontes/calcular-custo") {
             cotacoes.push(req.postDataJSON());
             return cotar(json, cotacoes.at(-1));

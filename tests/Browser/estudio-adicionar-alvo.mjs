@@ -102,7 +102,7 @@ async function cenario(width, tema) {
     if (path.startsWith(base + "/ficha/")) return json(id === pj.id ? { p: pj } : dados.ficha[id]);
     if (path.startsWith(base + "/perfil/")) return json(dados.perfil[id] || dados.comEndereco);
     if (path.startsWith(base + "/catalogo/")) return json(id === pj.id ? dados.catalogo.PJ : dados.catalogoFicha);
-    if (path.endsWith("/alvo/resolver-lote")) return json(dados.alvos);
+    if (path === base + "/consultas/alvos") return json(req.postDataJSON().previa ? dados.alvos : dados.confirmada);
     // Não existe fallback para a rede. Qualquer POST de consulta é uma falha.
     erros.push(req.method() + " inesperado " + path);
     return route.abort();

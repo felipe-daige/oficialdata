@@ -18,6 +18,7 @@ use App\Services\Investigacao\FichaPessoa;
 use App\Services\Investigacao\FontesInvestigacaoCompleta;
 use App\Services\Investigacao\ListaCasosEstudio;
 use App\Services\Investigacao\LoteEstudio;
+use App\Services\Investigacao\PontePessoaEstudio;
 use App\Services\Investigacao\SincronizarAcervo;
 use App\Support\AccountContext;
 use App\Support\Consultas\EscopoUfFonte;
@@ -409,6 +410,25 @@ class EstudioController
         $inicio = $request->validate(['apos' => 'required|integer|min:0'])['apos'];
 
         return response()->json($sincronizar->executar($conta, (int) $inicio))->header('Cache-Control', 'private, no-store');
+    }
+
+    public function alvosConsulta(Request $request, PontePessoaEstudio $ponte)
+    {
+        $this->conta();
+        $dados = $request->validate([
+            'previa' => 'required|boolean',
+            'pessoas' => 'required|array|list|min:1|max:50',
+            'pessoas.*' => 'required|array:id,documento,nome',
+            'pessoas.*.id' => 'nullable|integer|min:1',
+            'pessoas.*.documento' => 'required_without:pessoas.*.id|nullable|string|max:20',
+            'pessoas.*.nome' => 'nullable|string|max:120',
+            'caso_id' => 'nullable|integer|min:1',
+            'finalidade' => 'nullable|string|max:2000',
+        ]);
+        $alvos = $ponte->lote(app(AccountContext::class), $dados['pessoas'], $dados['previa'],
+            $dados['caso_id'] ?? null, $dados['finalidade'] ?? null);
+
+        return response()->json($alvos)->header('Cache-Control', 'private, no-store');
     }
 
     public function cadastrarPessoa(Request $request, CadastroPessoaEstudio $cadastro)

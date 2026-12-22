@@ -184,9 +184,9 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
 
   function salvar(lote) {
     // Sem documentos, motivo, resposta da fonte ou chave de cobrança.
-    const { id, titulo, fontes, inicio, simbolo, familia, pessoaId, nacional, descobrir } = lote;
+    const { id, titulo, fontes, inicio, simbolo, familia, pessoaId, casoId, nacional, descobrir } = lote;
     const extra = familia ? { familia, fixa: lote.fixa, nacional, descobrir, proximaLeitura: lote.proximaLeitura } : {};
-    sessionStorage.setItem(prefixo + id, JSON.stringify({ id, titulo, fontes, inicio, simbolo, pessoaId, ...extra }));
+    sessionStorage.setItem(prefixo + id, JSON.stringify({ id, titulo, fontes, inicio, simbolo, pessoaId, casoId, ...extra }));
   }
   function parar(lote) {
     clearTimeout(lote.timer);
@@ -696,6 +696,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   }
   function iniciar(info, mostrar, url = caminho(info.id)) {
     const lote = { ...info, url, falhas: 0, retomarEm: 0 };
+    if (!Number.isSafeInteger(lote.casoId) || lote.casoId <= 0) delete lote.casoId;
     if (!Number.isSafeInteger(lote.pessoaId) || lote.pessoaId <= 0) {
       delete lote.familia;
       delete lote.pessoaId;

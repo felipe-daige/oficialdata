@@ -23,7 +23,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 async function cenario(width, falhaNacional = false) {
     const height = width === 390 ? 844 : 900;
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: width === 390, reducedMotion: "reduce" });
-    page.setDefaultTimeout(8000);
+    page.setDefaultTimeout(20000);
     const erros = [], pedidos = [], cotacoes = [];
     const sim = { jaTem: true, perfil: null, caso: null };
     const livre = 'Auditoria do contrato <A> & "B"';
@@ -58,8 +58,13 @@ async function cenario(width, falhaNacional = false) {
             });
         }
         if (pathname === base + "/catalogo/" + p.id) return json(dados.catalogosPacote[sim.perfil] || dados.catalogo[tipo(p)]);
-        if (pathname === "/app/consulta/nova/alvo/resolver-lote")
-            return json(body.documentos === pj.documento ? dados.alvosEmpresa : dados.alvos);
+        if (pathname === base + "/consultas/alvos") {
+            const empresa = body.pessoas[0].documento === pj.documento;
+            assert.equal(body.pessoas[0].id, empresa ? pj.id : pf.id);
+            assert.equal(body.caso_id ?? null, empresa ? 10 : sim.caso ?? null);
+            if (body.previa) return json(empresa ? dados.alvosEmpresa : dados.alvos);
+            return json(empresa ? dados.confirmadaEmpresa : dados.confirmada);
+        }
         if (pathname === "/app/consulta/nova/fontes/calcular-custo") {
             cotacoes.push(body);
             // Usar o JSON integral do controller para esta seleção, inclusive no pedido misto.

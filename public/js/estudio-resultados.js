@@ -242,7 +242,7 @@
                 ${campo("Tribunal", "p.tribunal")}${campo("Grau", "p.instancia")}
                 ${campo("Classe", "p.classe")}${campo("Assunto", "p.assunto")}
                 ${campo("Órgão", "p.orgao")}${campo("Distribuição", "p.distribuicao")}
-                ${campo("Papel", "p.papel")}${campo("Valor", "p.valor")}${campo("Última Movimentação", "p.movimentacao")}
+                ${campo("Posição no Processo", "p.papel")}${campo("Valor", "p.valor")}${campo("Última Movimentação", "p.movimentacao")}
               </dl>
             </article>
           </sc-for>

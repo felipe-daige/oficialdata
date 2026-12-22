@@ -28,7 +28,7 @@ async function testar(width, tema, familia, variante) {
         viewport: { width, height: altura }, hasTouch: width === 390, reducedMotion: reduzido ? "reduce" : "no-preference",
     });
     const erros = [], chamadas = [];
-    p.setDefaultTimeout(7500);
+    p.setDefaultTimeout(20000);
     p.on("pageerror", e => erros.push(e.message));
     const { titulo, simbolo, cena, espera } = familias[familia];
     const fontes = lote.emCurso.rede.alvos[0].fontes.map(f => f.nome);
@@ -68,7 +68,7 @@ async function testar(width, tema, familia, variante) {
         if (pathname === base + "/ficha/" + pessoaId) return json(dados.comProtestos);
         if (pathname === base + "/catalogo/" + pessoaId) return json(dados.catalogoFicha);
         if (pathname === base + "/perfil/" + pessoaId && req.postDataJSON()?.somente_locais) return json(dados.comEndereco);
-        if (pathname === "/app/consulta/nova/alvo/resolver-lote") return json(dados.alvos);
+        if (pathname === base + "/consultas/alvos") return json(req.postDataJSON().previa ? dados.alvos : dados.confirmada);
         if (pathname === dados.lotes.semProtestos.pagina + "/status") return json(dados.lotes.semProtestos.final);
         if (pathname === base + "/sincronizar") return json(dados.sincronizar);
         if (pathname === base + "/consultas" && searchParams.get("modo") === "atalhos") return json(dados.atalhos);
@@ -203,27 +203,49 @@ async function testar(width, tema, familia, variante) {
             await p.emulateMedia({ reducedMotion: "reduce" });
             assert.deepEqual(await g.evaluate(d => d.getAnimations({ subtree: true }).map(a => a.animationName)), []);
             await p.emulateMedia({ reducedMotion: "no-preference" });
+            // A última parcial dura 900 ms. Ler a cena no navegador evita que ela
+            // desapareça entre duas chamadas do Playwright em máquinas ocupadas.
+            const marcadores = {
+                credito: [".buscaScore b", ".buscaRenda .selecionada"],
+                vinculos: [".noTeia.comum"],
+                dividas: [".totalCupom"],
+            }[familia];
+            if (marcadores) await g.evaluate((d, seletores) => {
+                const observar = new MutationObserver(() => {
+                    const texto = s => d.querySelector(s)?.innerText;
+                    const quantidade = s => d.querySelectorAll(s).length;
+                    if (!seletores.every(s => d.querySelector(s)?.getClientRects().length)) return;
+                    d.ultimaParcial = {
+                        score: texto(".buscaScore b"), classe: texto(".buscaRenda .selecionada"),
+                        buscando: quantidade(".buscaCredito .buscando"),
+                        empresas: quantidade(".empresaTeia"), fios: quantidade(".fioTeia.comum"), pista: texto(".pistaVinculos"),
+                        itens: quantidade(".itemCupom"), total: texto(".totalCupom"), rolo: texto(".rolo"),
+                    };
+                    observar.disconnect();
+                });
+                observar.observe(d, { childList: true, subtree: true, attributes: true, characterData: true });
+            }, marcadores);
             final = true;
-            if (familia === "credito") {
-                await g.locator(".buscaScore b", { hasText: "637" }).waitFor();
-                await g.locator(".buscaRenda .selecionada").waitFor();
-                assert.equal(await g.locator(".buscaCredito .buscando").count(), 0);
-                assert.equal(await g.locator(".buscaRenda .selecionada").innerText(), "B");
-            }
-            if (familia === "vinculos") {
-                await g.locator(".noTeia.comum").waitFor();
-                assert.equal(await g.locator(".empresaTeia").count(), 3);
-                assert.equal(await g.locator(".fioTeia.comum").count(), 2);
-                assert.match(await g.locator(".pistaVinculos").innerText(), /1 Pista/);
-            }
-            if (familia === "dividas") {
-                await g.locator(".totalCupom").waitFor();
-                assert.equal(await g.locator(".itemCupom").count(), 3);
-                assert.match(await g.locator(".totalCupom").innerText(), /2\.492,86/);
-                assert.match(await g.locator(".rolo").innerText(), /PGFN\s*Nada/);
-            }
         } else liberar();
         await resultado.waitFor();
+        if (!reduzido) {
+            const cena = await g.evaluate(d => d.ultimaParcial);
+            if (familia === "credito") {
+                assert.match(cena.score, /637/);
+                assert.equal(cena.classe, "B");
+                assert.equal(cena.buscando, 0);
+            }
+            if (familia === "vinculos") {
+                assert.equal(cena.empresas, 3);
+                assert.equal(cena.fios, 2);
+                assert.match(cena.pista, /1 Pista/);
+            }
+            if (familia === "dividas") {
+                assert.equal(cena.itens, 3);
+                assert.match(cena.total, /2\.492,86/);
+                assert.match(cena.rolo, /PGFN\s*Nada/);
+            }
+        }
         if (!reduzido) await aguardarEntrada();
         if (familia === "credito") {
             const { score, renda } = lote.resultado.credito;

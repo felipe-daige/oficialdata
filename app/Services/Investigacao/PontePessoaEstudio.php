@@ -22,7 +22,67 @@ final class PontePessoaEstudio
     public function __construct(
         private readonly CadastroAlvoConsulta $cadastro,
         private readonly GarantirEmpresaPropria $empresa,
+        private readonly CadastroPessoaEstudio $pessoas,
     ) {}
+
+    /**
+     * A prévia só lê os dados necessários para cotar. Ao confirmar, todos os
+     * documentos passam pela mesma resolução, inclusive os colados no catálogo.
+     *
+     * @param  list<array{id?: int, documento?: string, nome?: string}>  $pessoas
+     */
+    public function lote(AccountContext $conta, array $pessoas, bool $previa, ?int $casoId, ?string $finalidade): array
+    {
+        $dono = $conta->owner();
+        $caso = $casoId === null ? null : Investigacao::where('user_id', $dono->id)->findOrFail($casoId);
+        $fichas = DB::table('pessoas')->where('user_id', $dono->id)
+            ->whereIn('id', array_column($pessoas, 'id'))->pluck('documento', 'id');
+        $pedido = [];
+        foreach ($pessoas as $pessoa) {
+            $id = $pessoa['id'] ?? null;
+            abort_if($id && ! $fichas->has($id), 404);
+            $bruto = $pessoa['documento'] ?? $fichas->get($id, '');
+            $classificacao = $this->cadastro->classificar($bruto);
+            if ($erro = $classificacao['motivo']) {
+                throw ValidationException::withMessages(['documento' => $erro]);
+            }
+            $doc = CadastroPessoaEstudio::documento($bruto);
+            if ($id && $doc !== $fichas->get($id)) {
+                throw ValidationException::withMessages(['documento' => 'Confira o documento da pessoa.']);
+            }
+            $pedido[$doc] ??= ['documento' => $doc, 'nome' => $pessoa['nome'] ?? null];
+        }
+
+        $docs = array_column($pedido, 'documento');
+        if ($previa) {
+            return $this->cadastro->localizarLote($dono, $docs);
+        }
+
+        // A finalidade já vem do caso ou do formulário confirmado. Reutilizar
+        // um cadastro existente não exige repetir a declaração.
+        $finalidade = $caso?->finalidadeDeclarada() ?? trim((string) $finalidade);
+        $cpfs = array_values(array_filter($docs, Documento::ehCpf(...)));
+        if ($cpfs && ($erro = $this->cadastro->erroFinalidade('PF', $finalidade))
+            && $this->cadastro->localizarLote($dono, $cpfs)['nao_encontrados']) {
+            throw ValidationException::withMessages(['finalidade' => $erro]);
+        }
+
+        return DB::transaction(function () use ($dono, $conta, $casoId, $finalidade, $pedido, $docs, $fichas) {
+            $ids = $fichas->flip()->all() + $this->pessoas->existentes($dono->id, $docs);
+            // Ordem estável de bloqueio mesmo em pedidos com listas invertidas.
+            ksort($pedido, SORT_STRING);
+            foreach ($pedido as ['documento' => $doc, 'nome' => $nome]) {
+                $ids[$doc] ??= $this->pessoas->cadastrar($dono->id, $doc, $nome)['id'];
+                $this->resolver($conta, $ids[$doc], $casoId, $finalidade, $nome);
+            }
+            $resposta = $this->cadastro->localizarLote($dono, $docs);
+            foreach ($resposta['encontrados'] as $indice => $alvo) {
+                $resposta['encontrados'][$indice]['pessoa_id'] = $ids[$alvo['documento']];
+            }
+
+            return $resposta;
+        }, 3);
+    }
 
     public function resolver(
         AccountContext $conta,

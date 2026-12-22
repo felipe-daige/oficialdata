@@ -324,7 +324,7 @@ try {
                     return route.fulfill({ status: 422, json: { errors: { documento: ["Confira o documento."] } } });
                 return route.fulfill({ status: 201, json: { id: 1, criada: true } });
             }
-            if (path.endsWith("/alvo/resolver-lote")) return route.fulfill({ json: exemplos.alvos });
+            if (path === "/app/investigacao/estudio/consultas/alvos") return route.fulfill({ json: route.request().postDataJSON().previa ? exemplos.alvos : exemplos.confirmada });
             if (path.endsWith("/catalogo/1") && searchParams.has("familias"))
                 return route.fulfill({ json: p.url().includes("#perfil/") ? responses.catalogo : exemplos.catalogoFicha });
             if (path.endsWith("/consultas") && searchParams.get("modo") === "familias")
