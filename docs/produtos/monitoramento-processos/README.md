@@ -7,6 +7,10 @@ tags: [produtos, monitoramento-processos]
 
 ## Estúdio de Processos
 
+- [x] 22/12/2026 | Ver um Item reúne detalhes e seletores. Registrar atende aos formulários, filtros e confirmações. Começar abre uma pasta nova ou uma inscrição da OAB.
+
+Log 22/12/2026 — Processos usa os selos e os botões dos modos do Estúdio. O teste cobre concluir um compromisso, salvar uma anotação, cancelar a exclusão e criar uma pasta.
+
 - [x] 22/12/2026 | As janelas de Processos usam a gaveta menor do Estúdio. O corpo rola e o botão de envio permanece no rodapé, ligado ao formulário. Erros do servidor aparecem junto aos campos.
 
 Log 22/12/2026 — A escolha de quadros usa lista e prévia em sequência. Voltar mantém a busca. A navegação pelo teclado, o foco nos formulários e os filtros usam o mesmo componente da ficha.

@@ -80,10 +80,10 @@ async function readDoc(id) {
     pop(
         e.source === "DJEN" ? "Publicação do DJEN" : "Documento do Processo",
         `<article class="docSheet">
- <div class="centerIcon">${i("court")}</div><h3>${esc(c.unit)}</h3><small>${esc(c.court)} · ${esc(c.cnj)}</small>
- <hr><div class="stack gap8"><b>${esc(c.caption)}</b><small>${esc(c.type)} · ${fullDate(e.date)}</small></div>
- <h2>${esc(e.title)}</h2>${textOf(e)}<hr><small>${esc(e.source)} · Confira o ato na fonte oficial.</small></article>
- <div class="between">${btn("Anotar", `noteEditor(${c.id},${id})`, "secondary", "note")}${taskActions(c.id, id)}</div>`,
+ <div class="centerIcon">${i("court")}</div><h3>${esc(c.unit?.replaceAll(" · ", ", "))}</h3><small>${esc(c.court)}, ${esc(c.cnj)}</small>
+ <hr><div class="stack gap8"><b>${esc(c.caption)}</b><small>${esc(c.type)}, ${fullDate(e.date)}</small></div>
+ <h2>${esc(e.title)}</h2>${textOf(e)}<hr><small>${esc(e.source)}. Confira o ato na fonte oficial.</small></article>
+ <footer>${btn("Anotar", `noteEditor(${c.id},${id})`, "secondary", "note")}${taskActions(c.id, id)}</footer>`,
     );
 }
 
@@ -134,7 +134,8 @@ async function moveCases(ids, id, confirmed = false) {
     if (!id && !confirmed && ids.some((k) => cases[k].folders.length > 1)) {
         pop(
             "Mover para Avulsos?",
-            `<p>Esta ação remove os processos selecionados de todas as pastas. Acompanhamentos e anotações permanecem.</p><div class="end">${btn("Cancelar", "closePop()")}${btn("Mover para Avulsos", `moveCases([${ids}],0,true)`, "primary")}</div>`,
+            `<p>Esta ação remove os processos selecionados de todas as pastas. Acompanhamentos e anotações permanecem.</p>${confirmarAcao("Mover para Avulsos", `moveCases([${ids}],0,true)`)}`,
+            "registrar",
         );
         return;
     }
@@ -150,26 +151,27 @@ function taskActions(ci, event, compact = false) {
     const tied = tasks.filter((t) => t.event === event && !t.done);
     return tied.length
         ? btn(
-              (compact ? "Prazo · " : "Na agenda · ") + relative(tied[0].date) + " " + tied[0].time,
+              (compact ? "Prazo " : "Na Agenda ") + relative(tied[0].date) + " " + tied[0].time,
               `taskCard(${tied[0].id})`,
               "secondary",
               "calendar",
           )
-        : btn("Agendar prazo", `editTask(null,${ci},${event})`, "primary", "calendarPlus");
+        : btn("Agendar Prazo", `editTask(null,${ci},${event})`, "primary", "calendarPlus");
 }
 function calc(ci) {
     pop(
-        "Simular honorários",
-        `<p>${esc(cases[ci].caption)}</p><form class="stack" onsubmit="event.preventDefault();this.querySelector('output').textContent=cash(this.base.value*this.rate.value/100)">${label("Valor base (R$)", `<input name="base" type="number" step="0.01" min="0" required value="${cases[ci].value ?? ""}">`)}${label("Percentual (%)", '<input name="rate" type="number" step="0.01" min="0" required value="10">')}<footer data-enviar="Calcular"></footer><output class="inset">${cases[ci].value == null ? "Informe o valor base" : cash(cases[ci].value * 0.1)}</output></form>`,
+        "Simular Honorários",
+        `<p>${esc(cases[ci].caption)}</p><form class="stack" onsubmit="event.preventDefault();this.querySelector('output').textContent=cash(this.base.value*this.rate.value/100)">${label("Valor Base (R$)", `<input name="base" type="number" step="0.01" min="0" required value="${cases[ci].value ?? ""}">`)}${label("Percentual (%)", '<input name="rate" type="number" step="0.01" min="0" required value="10">')}<footer data-enviar="Calcular"></footer><output class="inset">${cases[ci].value == null ? "Informe o valor base" : cash(cases[ci].value * 0.1)}</output></form>`,
+        "registrar",
     );
 }
 const watchAction = (c, cls = "secondary") =>
     btn(
         tracked(c)
-            ? "Pausar acompanhamento"
+            ? "Pausar Acompanhamento"
             : c.state === "paused"
-              ? "Retomar acompanhamento"
-              : "Monitorar processo",
+              ? "Retomar Acompanhamento"
+              : "Monitorar Processo",
         `toggleWatch(${c.id})`,
         cls,
         "bell",
@@ -188,20 +190,30 @@ const caseNotes = (ci) => {
 const eventNotes = (id) => notes.filter((n) => n.event === id);
 function noteEditor(ci, event = null, id = null) {
     const n = notes.find((n) => n.id === id);
-    pop(
-        n ? "Editar anotação" : "Nova anotação",
+    const corpo = pop(
+        n ? "Editar Anotação" : "Nova Anotação",
         `<form class="stack" onsubmit="event.preventDefault();saveNote(this,${ci},${event},${id})">
- <div><b>${esc(cases[ci].caption)}</b><small>${event != null ? "Sobre " + esc(records[event].title.toLowerCase()) + " · " + short(records[event].date) : "Anotação geral do processo"}</small></div>
- <textarea aria-label="Texto da anotação" required maxlength="3000" autofocus name="text" rows="6" placeholder="Registre uma decisão, dúvida ou próximo passo…" oninput="this.setCustomValidity('')">${esc(n?.text || "")}</textarea>
- <label class="checkline"><input type="checkbox" name="pin" ${n?.pinned ? "checked" : ""}>Fixar no início das anotações</label>
- <small>Salva na trilha deste processo, dentro da sua conta.</small>
- ${actions("Salvar anotação")}</form>`,
+            ${event == null ? "" : `<p>Sobre ${esc(records[event].title.toLowerCase())} de ${short(records[event].date)}.</p>`}
+            <label>Texto da Anotação
+                <textarea required maxlength="3000" autofocus name="text" rows="4"
+                    placeholder="Registre uma decisão, dúvida ou próximo passo…" oninput="this.setCustomValidity('')">${esc(n?.text || "")}</textarea>
+            </label>
+            <label class="checkline"><input type="checkbox" name="pin" ${n?.pinned ? "checked" : ""}>Fixar no Início das Anotações</label>
+            <small>Salva na trilha deste processo, dentro da sua conta.</small>
+            ${actions("Salvar Anotação")}
+        </form>`,
+        "registrar",
     );
+    corpo.append(estudioModos.contexto(cases[ci].caption));
 }
 function confirmNote(id) {
+    const nota = notes.find(n => n.id === id);
     pop(
-        "Excluir anotação?",
-        `<p class="pre">${esc(notes.find((n) => n.id === id).text)}</p><div class="end">${btn("Cancelar", "closePop()")}${btn("Excluir", `removeNote(${id})`, "danger", "trash")}</div>`,
+        "Excluir Anotação?",
+        `<p>A anotação será removida da trilha deste processo.</p>
+         <p class="inset pre">${esc(nota.text)}</p>
+         ${confirmarAcao("Excluir", `removeNote(${id})`, true)}`,
+        "registrar",
     );
 }
 function noteBlock(n, compact = false) {
@@ -230,16 +242,25 @@ function caseActions(id) {
     const c = cases[id];
     pop(
         "Opções do Processo",
-        `<div><h3>${esc(c.caption)}</h3><small>${esc(c.cnj)} · ${esc(c.type)}</small></div>${statusInfo(c)}
- ${caseStar(c)}${saved(c) ? btn("Mover para pasta", "moveDialog([" + id + "])", "secondary", "folder") : ""}
- ${btn("Abrir trilha", `showCase(${id})`, "secondary", "timeline")}${btn("Ver no quadro investigativo", `showBoard(${id})`, "secondary", "map")}
- ${btn("Agendar compromisso", `editTask(null,${id})`, "secondary", "calendarPlus")}${btn("Editar responsável", `ownerDialog(${id})`, "secondary", "pessoa")}${btn("Simular honorários", `calc(${id})`, "secondary", "calc")}${watchAction(c)}${btn("Ficha e Serviços do Processo", `location.assign(processUrl(${id}))`, "secondary", "open")}`,
+        `<div><small>Processo ${esc(c.cnj)}</small><h3>${esc(c.caption)}</h3><small>${esc(c.type)}</small></div>
+        ${statusInfo(c)}
+        <div class="modoLista">
+            ${btn(c.star ? "Remover dos Favoritos" : "Favoritar Processo", `starCase(${id})`, "", "star")}
+            ${saved(c) ? btn("Mover para Pasta", `moveDialog([${id}])`, "", "folder") : ""}
+            ${btn("Ver no Quadro Investigativo", `showBoard(${id})`, "", "map")}
+            ${btn("Agendar Compromisso", `editTask(null,${id})`, "", "calendarPlus")}
+            ${btn("Editar Responsável", `ownerDialog(${id})`, "", "pessoa")}
+            ${btn("Simular Honorários", `calc(${id})`, "", "calc")}
+            ${watchAction(c, "")}
+            ${btn("Ficha e Serviços do Processo", `location.assign(processUrl(${id}))`, "", "open")}
+        </div>
+        <footer>${btn("Abrir Trilha", `showCase(${id})`, "grande bp", "timeline")}</footer>`,
     );
 }
 function ownerDialog(id) {
     const c = cases[id];
     pop(
-        "Responsável pelo processo",
+        "Responsável pelo Processo",
         `<h3>${esc(c.caption)}</h3><form class="stack" onsubmit="event.preventDefault();assignOwner(${id},Number(this.owner.value))">${label(
             "Advogado",
             select(
@@ -247,7 +268,8 @@ function ownerDialog(id) {
                 people.map((p, j) => [j, p]),
                 c.lawyer,
             ),
-        )}<small>Compromissos já criados mantêm seus responsáveis.</small>${actions()}</form>`,
+        )}<small>Compromissos já criados mantêm seus responsáveis.</small>${actions("Salvar Responsável")}</form>`,
+        "registrar",
     );
 }
 
@@ -257,27 +279,31 @@ const fIcon = (f) => `<span class="folderSymbol f${f?.color ?? 4}">${i(f ? "fold
 function folderForm(id = 0, ids = []) {
     const f = folderBy(id);
     pop(
-        f ? "Editar pasta" : "Nova pasta",
+        f ? "Editar Pasta" : "Nova Pasta",
         `<form class="stack" onsubmit="event.preventDefault();saveFolder(this,${id},[${ids}])">
  ${label("Nome da Pasta", `<input autofocus required maxlength="120" name="folderName" oninput="this.setCustomValidity('')" placeholder="Ex. Clientes de São Paulo" value="${esc(f?.name || "")}">`)}
- <div><b>Cor</b><div class="flex folderColors">${["Azul", "Roxa", "Verde", "Laranja", "Cinza"].map((name, k) => `<label title="${name}"><input type="radio" aria-label="${name}" value="${k}" name="tone" ${k === (f?.color ?? 0) ? "checked" : ""}>${fIcon({ color: k })}</label>`).join("")}</div></div>
+ <fieldset><legend>Cor</legend><div class="flex folderColors">${["Azul", "Roxa", "Verde", "Laranja", "Cinza"].map((name, k) => `<label title="${name}"><input type="radio" aria-label="${name}" value="${k}" name="tone" ${k === (f?.color ?? 0) ? "checked" : ""}>${fIcon({ color: k })}</label>`).join("")}</div></fieldset>
  ${ids.length ? `<p>${count(ids.length, "processo será movido", "processos serão movidos")} para a nova pasta.</p>` : ""}
- <div class="between">${f ? btn("Excluir pasta", `confirmFolder(${id})`, "quiet", "trash") : "<span></span>"}${actions(f ? "Salvar" : "Criar pasta")}</div></form>`,
+ ${f ? btn("Excluir Pasta", `confirmFolder(${id})`, "quiet", "trash") : ""}
+ ${actions(f ? "Salvar" : "Criar Pasta")}</form>`,
+        f ? "registrar" : "comecar",
     );
 }
 function confirmFolder(id) {
     pop(
-        "Excluir pasta?",
-        `<p>Os processos de <b>${esc(folderTitle(id))}</b> mantêm seus outros vínculos, monitoramentos, prazos e anotações. Quem ficar sem pasta irá para Avulsos.</p><div class="end">${btn("Cancelar", "closePop()")}${btn("Excluir pasta", `removeFolder(${id})`, "danger")}</div>`,
+        "Excluir Pasta?",
+        `<p>Os processos de <b>${esc(folderTitle(id))}</b> mantêm seus outros vínculos, monitoramentos, prazos e anotações. Quem ficar sem pasta irá para Avulsos.</p>${confirmarAcao("Excluir Pasta", `removeFolder(${id})`, true)}`,
+        "registrar",
     );
 }
 function moveDialog(ids) {
     const dest = [{ id: 0, name: "Avulsos" }, ...directories];
     pop(
-        ids.length === 1 ? "Mover processo" : "Mover processos",
+        ids.length === 1 ? "Mover Processo" : "Mover Processos",
         `<p>${ids.length === 1 ? esc(cases[ids[0]].caption) : count(ids.length, "selecionado", "selecionados")}</p>
- ${ids.some((k) => cases[k].folders.length > 1) && !folderFrom() ? "<small>Os processos em várias pastas manterão esses vínculos ao entrar em outra.</small>" : ""}<div class="miniList">${dest.map((f) => btn(fIcon(folderBy(f.id)) + `<span class="grow wraptext">${esc(f.name)}</span>` + (ids.every((j) => inFolder(cases[j], f.id)) ? i("check") : ""), `moveCases([${ids}],${f.id})`, "summaryLink")).join("")}</div>
- ${btn("Nova pasta", `folderForm(0,[${ids}])`, "textBtn", "plus")}`,
+ ${ids.some((k) => cases[k].folders.length > 1) && !folderFrom() ? "<small>Os processos em várias pastas manterão esses vínculos ao entrar em outra.</small>" : ""}<div class="modoLista">${dest.map((f) => btn(fIcon(folderBy(f.id)) + `<span class="grow wraptext">${esc(f.name)}</span>` + (ids.every((j) => inFolder(cases[j], f.id)) ? i("check") : ""), `moveCases([${ids}],${f.id})`, "summaryLink")).join("")}</div>
+ <footer>${btn("Nova Pasta", `folderForm(0,[${ids}])`, "grande bp", "plus")}</footer>`,
+        "registrar",
     );
 }
 function selectFolder(folder) {
@@ -343,20 +369,20 @@ function originButton(c) {
 function originLabel(c, k) {
     const type = originType(k);
     const icon = type === "OAB" ? oabMark() : i(originIcon(type));
-    const prefix = c.linked.includes(k) ? "Vigilância vinculada · " : "";
+    const prefix = c.linked.includes(k) ? "Vigilância vinculada a " : "";
     return `<span class="originLabel">${icon}<span>${prefix}${esc(sourceName(k))}</span></span>`;
 }
 function originDialog(ci) {
     const c = cases[ci];
     pop(
         "Origens do Processo",
-        `<div><h3>${esc(c.caption)}</h3><small>${esc(c.cnj)}</small></div><div class="stack gap8">${c.origins
+        `<div><small>Processo ${esc(c.cnj)}</small><h3>${esc(c.caption)}</h3></div><div class="stack gap8">${c.origins
             .map((k) => {
                 const s = src[k];
-                return `<div class="between inset"><div class="wraptext"><b>${originLabel(c, k)}</b><small>${s ? esc(tituloEstudio(s.owner) || s.coverage) : k === "Nome" ? "Correspondência por nome. Confira a identidade da parte." : k === "CNJ" ? "Identificado pelo número do processo" : "Documento da Parte Vinculada"}</small></div>${s ? chip(s.on ? "Ativo" : s.ended ? "Encerrado" : "Pausado", s.on ? "teal" : "amber") : ""}</div>`;
+                return `<div class="between inset"><div class="wraptext"><b>${originLabel(c, k)}</b><small>${s ? esc(tituloEstudio(s.owner) || coberturaOrigem(s)) : k === "Nome" ? "Correspondência por nome. Confira a identidade da parte." : k === "CNJ" ? "Identificado pelo número do processo" : "Documento da Parte Vinculada"}</small></div>${s ? chip(s.on ? "Ativo" : s.ended ? "Encerrado" : "Pausado", s.on ? "teal" : "amber") : ""}</div>`;
             })
             .join("")}</div>
- <div class="between"><b>Acompanhamento individual</b>${statusChip(c)}</div>${btn("OAB e Alertas", "visit('sources')", "secondary", "bell")}`,
+ <div class="between"><b>Acompanhamento Individual</b>${statusChip(c)}</div><footer>${btn("OAB e Alertas", "visit('sources')", "grande bp", "bell")}</footer>`,
     );
 }
 

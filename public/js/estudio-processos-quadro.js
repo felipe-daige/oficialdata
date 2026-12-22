@@ -75,7 +75,7 @@ function boardChoice(group, index, selected) {
               courts.slice(0, 2).join(", ") + (courts.length > 2 ? " +" + (courts.length - 2) : ""),
           ]
               .filter(Boolean)
-              .join(" · ");
+              .join(", ");
 
     return `<button type="button" class="boardChoice" data-group="${index}" aria-pressed="${selected}" aria-controls="boardPreview">
         ${boardMark(group)}
@@ -95,37 +95,37 @@ function boardFacts(c) {
             .map(([label, values]) => `<dt>${label}</dt><dd>${values.map(esc).join("<br>")}</dd>`)
             .join("")}
         ${c.origins.length ? `<dt>Origens</dt><dd>${c.origins.map((k) => originLabel(c, k)).join("")}</dd>` : ""}
-        </dl><button type="button" class="secondary" data-case="${c.id}">${i("panelView")} Ver no quadro</button>
+        </dl><button type="button" class="secondary" data-case="${c.id}">${i("panelView")} Ver no Quadro</button>
     </div>`;
 }
 function boardEntry(c, hub) {
     const e = latest(c),
         title = caseCaption(c, hub),
         type = c.shortType || c.type,
-        unit = c.shortUnit || c.unit;
+        unit = (c.shortUnit || c.unit)?.replaceAll(" · ", ", ");
     const { ativo, passivo } = sides(c);
-    const court = [c.court, c.degree ? c.degree + "º grau" : ""].filter(Boolean).join(" · ");
+    const court = [c.court, c.degree ? c.degree + "º grau" : ""].filter(Boolean).join(", ");
     const fields = [
         ["processo", "Classe", type !== title && type !== "Classe não informada" && type],
         ["pin", "Unidade", unit !== "Unidade não informada" && unit],
-        ["wallet", "Valor da causa", c.value != null && cash(c.value)],
+        ["wallet", "Valor da Causa", c.value != null && cash(c.value)],
     ].filter(([, , value]) => value);
     if (!ativo.length && !passivo.length) fields.unshift(["users", "Partes", "Partes não informadas"]);
     const selected = view.picked === c.id && view.hub === hub;
     return `<article class="boardEntry${selected ? " boardFocused" : ""}">
         <div class="boardRef">
             <b>${courtMark(c)}${esc(court)}</b>
-            <button class="boardCopy" type="button" data-copy="${c.id}" aria-label="Copiar número ${esc(c.cnj)}" title="Copiar número do processo"><span>${esc(c.cnj)}</span>${i("copiar")}</button>
+            <button class="boardCopy" type="button" data-copy="${c.id}" aria-label="Copiar Número ${esc(c.cnj)}" title="Copiar Número do Processo"><span>${esc(c.cnj)}</span>${i("copiar")}</button>
             <span class="boardState ${tracked(c) ? "teal" : c.state === "paused" ? "amber" : ""}">${status(c)}</span>
         </div>
-        <h4><button type="button" class="boardOpen" data-case="${c.id}" title="Ver no quadro e abrir o painel do processo">${esc(title)}</button></h4>
+        <h4><button type="button" class="boardOpen" data-case="${c.id}" title="Ver no Quadro e Abrir o Painel do Processo">${esc(title)}</button></h4>
         ${fields.length ? `<p class="boardMeta">${fields
             .map(([icon, label, value]) => `<span title="${label}">${i(icon)}${esc(value)}</span>`)
             .join("")}</p>` : ""}
         <div class="boardFoot">
             <span class="boardEvent${c.unread ? " hasNews" : ""}" title="${esc(e?.title || "")}">${e ? `<time datetime="${esc(e.date)}">${relative(e.date)}</time> <span>${esc(e.title)}</span>` : "Sem movimentações visíveis"}</span>
             <button type="button" class="boardToggle" aria-expanded="false" aria-controls="boardFacts-${c.id}">Detalhes ${i("down")}</button>
-            ${btn("Abrir trilha" + i("outward"), `showCase(${c.id})`, "textBtn")}
+            ${btn("Abrir Trilha" + i("outward"), `showCase(${c.id})`, "textBtn")}
         </div>
         ${boardFacts(c)}
     </article>`;
@@ -146,7 +146,7 @@ async function copyBoardNumber(button) {
 }
 // A seleção e a busca abrangem a carteira inteira. O servidor pagina os dois painéis.
 function boardPicker(listOnly = false) {
-    const label = listOnly ? "Processos do quadro" : "Quadros da carteira";
+    const label = listOnly ? "Processos do Quadro" : "Quadros da Carteira";
     const placeholder = "Parte, CNJ, Tribunal ou Classe";
     pop(
         label,
@@ -159,17 +159,17 @@ function boardPicker(listOnly = false) {
                 <div id="boardGroups"></div>
             </section>`
             }
-            <section id="boardPreview" aria-label="Processos do quadro">
+            <section id="boardPreview" aria-label="Processos do Quadro">
                 <div id="boardHeading"></div>
                 <div id="boardGroup"></div>
             </section>
         </div>
         <div class="boardEmpty" hidden>${i("busca")}<b role="status">Nenhum processo encontrado</b>
-            <span>Tente outro nome, tribunal ou número de processo.</span><button type="button" class="secondary">Limpar busca</button></div>
+            <span>Tente outro nome, tribunal ou número de processo.</span><button type="button" class="secondary">Limpar Busca</button></div>
         <div class="boardHint">${i("info")}<span>Confira os dados das partes para distinguir homônimos.</span>
         <span id="boardMessage" role="status"></span></div>`,
         listOnly ? "boardPicker boardOnly" : "boardPicker",
-        `<div class="qbox">${i("busca")}<input type="search" id="boardQuery" aria-label="Buscar por parte, CNJ, tribunal ou classe" placeholder="${placeholder}" autocomplete="off" ${smallScreen.matches ? "" : "autofocus"}></div>`,
+        `<div class="qbox">${i("busca")}<input type="search" id="boardQuery" aria-label="Buscar por Parte, CNJ, Tribunal ou Classe" placeholder="${placeholder}" autocomplete="off" ${smallScreen.matches ? "" : "autofocus"}></div>`,
     );
     const input = $("#boardQuery"),
         names = $("#boardGroups"),
@@ -199,9 +199,9 @@ function boardPicker(listOnly = false) {
         const summary = (data.total === data.count ? "" : data.total + " de ") +
             count(data.count, "processo", "processos");
         $("#boardHeading").innerHTML =
-            `${listOnly ? "" : `<button type="button" class="ib boardReturn" aria-label="Voltar aos quadros">${i("back")}</button>`}
+            `${listOnly ? "" : `<button type="button" class="ib boardReturn" aria-label="Voltar aos Quadros">${i("back")}</button>`}
             <div class="boardWho"><h3>${esc(groupTitle(data.groups.find((g) => g.name === data.hub) || {label: data.label}))}</h3><small role="status">${summary}</small></div>
-            ${listOnly ? "" : `<button type="button" class="primary" id="boardGo">${i("map")} Abrir quadro</button>`}`;
+            ${listOnly ? "" : `<button type="button" class="primary" id="boardGo">${i("map")} Abrir Quadro</button>`}`;
         if (!listOnly) {
             $("#boardGo").onclick = () => open(data.total < data.count ? data.cases[0].key : null);
             $(".boardReturn").onclick = () => {
@@ -252,7 +252,7 @@ function boardPicker(listOnly = false) {
         } catch (error) {
             if (!active()) return;
             display.hidden = true;
-            message.innerHTML = esc(errorText(error)) + ' <button type="button" class="textBtn">Tentar novamente</button>';
+            message.innerHTML = esc(errorText(error)) + ' <button type="button" class="textBtn">Tentar Novamente</button>';
             message.querySelector("button").onclick = () => load(group, page, detail);
         } finally {
             if (active()) for (const panel of display.children) panel.inert = false;

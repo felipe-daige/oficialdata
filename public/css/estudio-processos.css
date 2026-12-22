@@ -718,6 +718,9 @@ button.smallBtn {
 #appbar .prefs .tiny {
     display: none;
 }
+.painelProcessos :is(small, .chip, .quiet, .textBtn, .danger) {
+    font-size: 14px;
+}
 .painelProcessos .modoEstudio .large {
     font-size: 22px;
 }
@@ -744,6 +747,17 @@ button.smallBtn {
     color: var(--ink);
     border: 1px solid var(--edge);
     border-radius: 10px;
+}
+.painelProcessos .pe :is(.quiet, .textBtn):hover {
+    background: var(--quiet);
+    border-color: var(--blue);
+}
+.painelProcessos .pe .danger:hover {
+    background: #95273a;
+}
+.painelProcessos .pe button:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
 }
 .painelProcessos .modoEstudio label.checkline {
     display: flex;

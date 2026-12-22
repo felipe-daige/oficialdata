@@ -19,8 +19,11 @@
     flex: none;
     background: var(--quiet);
 }
-.boardPicker .qbox input {
-    padding-left: 38px;
+.boardPicker #boardQuery {
+    padding: 10px 0;
+    border: 0;
+    background: transparent;
+    outline: none;
 }
 .boardCount,
 #boardHeading,

@@ -6,7 +6,7 @@ const filterNames = {
     court: "Tribunal",
     lawyer: "Responsável",
     client: "Cliente",
-    channel: "Fonte do ato",
+    channel: "Fonte do Ato",
     status: "Acompanhamento",
     range: "Período",
 };
@@ -16,7 +16,7 @@ function filterLabel(key, value) {
     if (key === "lawyer") return tituloEstudio(value);
     if (key !== "origin") return value;
     const s = src[value];
-    return s?.docSuffix ? [partyDetail(s), partyName(s), s.coverage].join(" · ") : sourceName(value);
+    return s?.docSuffix ? [partyDetail(s), partyName(s), coberturaOrigem(s)].join(", ") : sourceName(value);
 }
 function availableFilters(data = filterData) {
     const values = {
@@ -42,10 +42,10 @@ function camposFiltros() {
         )
         .join("");
     return `<form class="stack" ${filterData ? "" : "inert"} onsubmit="event.preventDefault();applyFilters(formData(this))"><div class="twoFields">${list}</div>
- <small>Uma publicação da OAB e um ato do tribunal podem pertencer ao mesmo processo.</small><footer data-enviar="Aplicar filtros">${btn("Limpar filtros", "applyFilters({})", "textBtn")}</footer></form>`;
+ <small>Uma publicação da OAB e um ato do tribunal podem pertencer ao mesmo processo.</small><footer data-enviar="Aplicar Filtros">${btn("Limpar Filtros", "applyFilters({})", "textBtn")}</footer></form>`;
 }
 async function filtersUI() {
-    const el = pop("Filtrar " + (view.key === "inbox" ? "movimentações" : "processos"), camposFiltros());
+    const el = pop(view.key === "inbox" ? "Filtrar Movimentações" : "Filtrar Processos", camposFiltros(), "registrar");
     if (filterData) return;
     const turn = generation;
     el.id = "buildingFilters";
@@ -159,12 +159,13 @@ function portfolioView(espera) {
 
 function fillFolder(id) {
     pop(
-        "Adicionar à pasta",
+        "Adicionar à Pasta",
         `<p>Selecione os processos para mover para <b>${esc(folderTitle(id))}</b>.</p>
  <form class="stack">
- <div id="folderOptions" class="stack gap8"><input type="search" maxlength="200" aria-label="Filtrar processos" placeholder="Nome, CNJ ou pasta">
+ <div id="folderOptions" class="stack gap8"><label>Filtrar Processos<input type="search" maxlength="200" placeholder="Nome, CNJ ou pasta"></label>
  <div class="choices stack gap8"></div><div class="end caseOptions"></div></div>
- <footer data-enviar="Mover para a pasta" data-desativado>${btn("Cancelar", "closePop()", "quiet")}</footer></form>`,
+ <footer data-enviar="Mover para a Pasta" data-desativado>${btn("Cancelar", "closePop()", "quiet")}</footer></form>`,
+        "registrar",
     );
     caseOptions($("#folderOptions"), null, id);
 }

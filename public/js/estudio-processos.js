@@ -71,10 +71,11 @@ const partyDetail = (s) => {
     if (s.type === "Nome") return "Busca por Nome";
     return s.docSuffix ? `${s.type} final ${s.docSuffix}` : s.type;
 };
+const coberturaOrigem = (s) => s.coverage?.replaceAll(" · ", ", ");
 const sourceName = (k) => {
     const s = src[k];
     if (!s) return k;
-    return s.type === "OAB" ? "OAB " + s.name : [s.type, partyName(s), s.coverage].join(" · ");
+    return s.type === "OAB" ? "OAB " + s.name : [s.type, partyName(s), coberturaOrigem(s)].join(", ");
 };
 const sourcesOf = (c) => c.origins.map(sourceName);
 const originType = (k) => (typeof k === "string" ? k : src[k].type);
@@ -539,8 +540,12 @@ function pop(title, html, cls = "", controls = "") {
     corpo.className = "modoEstudio";
     corpo.innerHTML = controls + html;
     painelProcessos.className = "gaveta painelProcessos " + cls;
+    const registrar = painelProcessos.classList.contains("registrar");
+    const comecar = painelProcessos.classList.contains("comecar");
+    const apoio = comecar ? "Começar" : registrar ? "Registrar" : "Ver um Item";
+    const selo = estudioModos.selo(comecar ? "plus" : registrar ? "registro" : "processo");
     gavetaProcessos.abrir({
-        titulo: title, tamanho: "menor", selo: estudioModos.selo("processo"),
+        titulo: title, apoio, tamanho: "menor", selo,
         corpo, pe: acoesProcessos(corpo),
     });
     corpo.querySelector("[autofocus]")?.focus({ preventScroll: true });
@@ -548,6 +553,10 @@ function pop(title, html, cls = "", controls = "") {
 }
 function closePop() {
     gavetaProcessos.dispensar();
+}
+function confirmarAcao(rotulo, comando, excluir = false) {
+    return `<footer>${btn("Cancelar", "closePop()", "quiet")}
+        ${btn(rotulo, comando, excluir ? "danger" : "grande bp")}</footer>`;
 }
 function actions(yes = "Salvar", no = "Cancelar") {
     return `<footer data-enviar="${esc(yes)}">${btn(no, "closePop()", "quiet")}</footer>`;
@@ -1019,12 +1028,12 @@ async function saveTask(form, id, event) {
 function sourceTask(t) {
     const c = cases[t.ci];
     pop(
-        t.kind === 0 ? "Início de prazo" : "Audiência",
+        t.kind === 0 ? "Início de Prazo" : "Audiência",
         `<div class="stack gap8">${chip(fullDate(t.date), kindColor[t.kind], kindIcon[t.kind])}
  <h2 class="large wraptext">${esc(t.title)}</h2><p>${esc(t.details)}</p></div>
- <div class="inset"><b>${esc(c.caption)}</b><small>${esc(c.cnj)}</small>${btn("Abrir trilha", `showCase(${c.id})`, "textBtn", "timeline")}</div>
+ <div class="inset"><b>${esc(c.caption)}</b><small>${esc(c.cnj)}</small>${btn("Abrir Trilha", `showCase(${c.id})`, "textBtn", "timeline")}</div>
  <p>${t.kind === 0 ? "A data indica o início do prazo. Confira o vencimento no tribunal." : "Confirme a data e o horário com o tribunal."} Este registro vem da agenda processual.</p>
- <div class="end">${btn("Fechar", "closePop()", "quiet")}${btn("Criar compromisso", `editTask(null,${c.id},null,'${t.date}')`, "primary", "plus")}</div>`,
+ <footer>${btn("Criar Compromisso", `editTask(null,${c.id},null,'${t.date}')`, "grande bp", "plus")}</footer>`,
     );
 }
 
@@ -1068,11 +1077,11 @@ async function taskCard(id) {
     if (t.auto) return sourceTask(t);
     pop(
         categories[t.kind],
-        `<div class="stack gap8">${chip(t.done ? "Concluído" : relative(t.date) + " · " + t.time, kindColor[t.kind], kindIcon[t.kind])}<h2 class="large wraptext">${esc(t.title)}</h2><p>${cap(dayOf(t.date))}, ${fullDate(t.date)} às ${t.time}</p></div>
- <div class="inset stack gap8"><div class="between"><b>${esc(c.caption)}</b>${btn("Abrir trilha", `showCase(${t.ci})`, "textBtn", "timeline")}</div><small>${esc(c.cnj)}</small>${t.ref ? btn("Ato de origem" + (t.event == null ? "" : " · " + esc(records[t.event].title)), `openTaskEvent(${id})`, "textBtn", "doc") : ""}</div>
+        `<div class="stack gap8">${chip(t.done ? "Concluído" : relative(t.date) + " às " + t.time, kindColor[t.kind], kindIcon[t.kind])}<h2 class="large wraptext">${esc(t.title)}</h2><p>${cap(dayOf(t.date))}, ${fullDate(t.date)} às ${t.time}</p></div>
+ <div class="inset stack gap8"><div class="between"><b>${esc(c.caption)}</b>${btn("Abrir Trilha", `showCase(${t.ci})`, "textBtn", "timeline")}</div><small>${esc(c.cnj)}</small>${t.ref ? btn("Ato de Origem" + (t.event == null ? "" : ", " + esc(records[t.event].title)), `openTaskEvent(${id})`, "textBtn", "doc") : ""}</div>
  <div class="flex">${avatar("PF")}<div><small>Responsável</small>${esc(people[t.owner])}</div></div>
  ${t.details ? `<p class="pre">${esc(t.details)}</p>` : ""}
- <div class="between">${btn("Editar ou remarcar", `editTask(${id})`, "secondary", "edit")}${btn(t.done ? "Reabrir" : "Concluir", `completeTask(${id})`, "primary", t.done ? "undo" : "check")}</div>`,
+ <footer>${btn("Editar ou Remarcar", `editTask(${id})`, "secondary", "edit")}${btn(t.done ? "Reabrir" : "Concluir", `completeTask(${id})`, "grande bp", t.done ? "undo" : "check")}</footer>`,
     );
 }
 async function editTask(id = null, ci = null, event = null, day = null) {
@@ -1083,13 +1092,14 @@ async function editTask(id = null, ci = null, event = null, day = null) {
     if (t?.auto) return sourceTask(t);
     if (!payload.total)
         return pop(
-            "Novo compromisso",
+            "Novo Compromisso",
             empty(
                 "Adicione um processo à carteira para vincular um compromisso.",
                 "openSearch()",
-                "Buscar processos",
+                "Buscar Processos",
                 "busca",
             ),
+            "comecar",
         );
     const fixed = t?.ci ?? ci;
     const owner = t?.owner ?? cases[fixed]?.lawyer ?? 0;
@@ -1109,16 +1119,16 @@ async function editTask(id = null, ci = null, event = null, day = null) {
     const initial = t?.title || (e ? "Revisar " + e.title.toLowerCase() : "");
     const origin = t?.event ?? event;
     pop(
-        isEdit ? "Editar compromisso" : "Novo compromisso",
+        isEdit ? "Editar Compromisso" : "Novo Compromisso",
         `<form class="stack" onsubmit="event.preventDefault();saveTask(this,${id},${origin})">
  ${
      fixed == null
          ? `<div class="stack gap8" id="taskCases">
-               ${list.pages > 1 ? '<input type="search" maxlength="200" aria-label="Filtrar processos" placeholder="Nome, CNJ ou pasta">' : ""}
+               ${list.pages > 1 ? '<label>Filtrar Processos<input type="search" maxlength="200" placeholder="Nome, CNJ ou pasta"></label>' : ""}
                ${label("Processo", '<select name="ci" required onchange="this.form.owner.value=cases[+this.value].lawyer"></select>')}
                <div class="end caseOptions"></div>
            </div>`
-         : `<div class="inset"><b>${esc(cases[fixed].caption)}</b><small>${origin != null ? "Vinculado a " + esc(records[origin].title.toLowerCase()) + " · " : ""}${esc(cases[fixed].cnj)}</small><input type="hidden" name="ci" value="${fixed}"></div>`
+         : `<div class="inset"><b>${esc(cases[fixed].caption)}</b><small>${origin != null ? "Vinculado a " + esc(records[origin].title.toLowerCase()) + ", " : ""}${esc(cases[fixed].cnj)}</small><input type="hidden" name="ci" value="${fixed}"></div>`
  }
  ${label("Providência", `<input required autofocus name="title" maxlength="110" oninput="this.setCustomValidity('')" value="${esc(initial)}" placeholder="Ex. Conferir documentos" pattern=".*\\S.*">`)}
  <div class="twoFields">${label(
@@ -1139,7 +1149,8 @@ async function editTask(id = null, ci = null, event = null, day = null) {
  <div class="twoFields">${label("Data", `<input required type="date" name="date" min="2000-01-01" max="2099-12-31" value="${date}">`)}${label("Horário", `<input required type="time" name="time" value="${t?.time ?? "14:00"}">`)}</div>
  ${label("Observações", `<textarea name="details" maxlength="1200" placeholder="Opcional">${esc(t?.details || "")}</textarea>`)}
  <small>Confira a data no documento. Os prazos são registrados manualmente.</small>
- ${actions(isEdit ? "Salvar alterações" : "Adicionar à agenda")}</form>`,
+ ${actions(isEdit ? "Salvar Alterações" : "Adicionar à Agenda")}</form>`,
+        "registrar",
     );
     if (list) caseOptions($("#taskCases"), list);
 }
@@ -1177,7 +1188,7 @@ function caseOptions(root, initial, folder = null) {
             button.disabled = !chosen.size;
         } else {
             const select = form.elements.ci;
-            select.innerHTML = options(items.map((c) => [c.id, c.caption + " · " + c.cnj]), items[0]?.id);
+            select.innerHTML = options(items.map((c) => [c.id, c.caption + ", " + c.cnj]), items[0]?.id);
             select.disabled = !items.length;
             button.disabled = !items.length;
             if (items.length) form.elements.owner.value = items[0].lawyer;
@@ -1435,12 +1446,13 @@ async function toggleWatch(ci) {
     if (!p) return;
     if (!p.monitorado) return showError("Este processo já está pausado. Atualize a página.");
     pop(
-        "Pausar acompanhamento?",
-        `<div><h3>${esc(c.caption)}</h3><small>${esc(c.cnj)}</small></div>
+        "Pausar o Acompanhamento?",
+        `<div><small>Processo ${esc(c.cnj)}</small><h3>${esc(c.caption)}</h3></div>
  <p>O histórico, as anotações e os compromissos permanecem. As novas verificações individuais serão interrompidas.</p>
  <div class="inset"><b>${count(p.prazos_futuros, "início de prazo registrado", "inícios de prazo registrados")}</b>
  <small>${p.vigilancia_parte ? "A vigilância de " + esc(tituloEstudio(p.vigilancia_parte)) + " continuará ativa." : ""} As publicações recebidas por OAB permanecem na caixa de entrada.</small></div>
- <div class="end">${btn("Cancelar", "closePop()", "quiet")}${btn("Pausar", `pauseWatch(${ci})`, "danger")}</div>`,
+ ${confirmarAcao("Pausar", `pauseWatch(${ci})`)}`,
+        "registrar",
     );
 }
 async function pauseWatch(ci) {
@@ -1453,25 +1465,28 @@ async function quoteCNJ(number) {
     const info = `<div><h3>${esc(quote.numero_formatado || number)}</h3><small>${esc(quote.tribunal)}</small></div>`;
     if (!quote.coberto || !quote.monitoramento) {
         return pop(
-            "Cobertura do tribunal",
+            "Cobertura do Tribunal",
             info +
-                `<p>${esc(quote.motivo || "O acompanhamento ainda não está disponível para este processo.")}</p>${btn("Fechar", "closePop()")}`,
+                `<p>${esc(quote.motivo || "O acompanhamento ainda não está disponível para este processo.")}</p><footer>${btn("Fechar", "closePop()", "grande bp")}</footer>`,
         );
     }
     if (quote.ja_monitorado)
         return pop(
-            "Processo monitorado",
-            info + btn("Ver trilha", `updatedLocation('trilha/${Number(quote.processo_id)}')`, "primary"),
+            "Processo Monitorado",
+            info + `<footer>${btn("Ver Trilha", `updatedLocation('trilha/${Number(quote.processo_id)}')`, "grande bp")}</footer>`,
         );
     const m = quote.monitoramento;
     pop(
-        "Monitorar processo?",
+        "Monitorar Processo?",
         `${info}<div class="inset stack gap8">
- <div class="between">Consulta inicial<b>${cash(quote.preco_inicial)}</b></div>
- <div class="between">Monitoramento<b>${cash(m.preco)} por ${esc(m.unidade)}</b></div></div>
+ <dl class="modoDados">
+    <div><dt>Consulta Inicial</dt><dd>${cash(quote.preco_inicial)}</dd></div>
+    <div><dt>Monitoramento</dt><dd>${cash(m.preco)} por ${esc(m.unidade)}</dd></div>
+ </dl></div>
  <p>O processo entrará na carteira. As verificações serão recorrentes até você pausar o acompanhamento.</p>
  <small>${m.frequencia_minima_dias > 1 ? `Intervalo mínimo de ${Number(m.frequencia_minima_dias)} dias entre verificações.` : "A frequência pode variar conforme a atividade do processo."} Confira a cobertura e os valores antes de confirmar.</small>
- <div class="end">${btn("Cancelar", "closePop()", "quiet")}<button id="confirmWatch" class="primary">Confirmar monitoramento</button></div>`,
+ <footer>${btn("Cancelar", "closePop()", "quiet")}<button type="button" id="confirmWatch" class="grande bp">Confirmar Monitoramento</button></footer>`,
+        "registrar",
     );
     $("#confirmWatch").onclick = async function () {
         this.disabled = true;
@@ -1495,7 +1510,7 @@ function sourceEditor(value = "") {
  <p>As publicações do DJEN encontradas para esta inscrição aparecerão em Movimentações.</p>
  <small>O cadastro usa o limite do plano. A busca da carteira nos tribunais depende da cobertura da conta.</small>
  ${actions("Cadastrar OAB")}</form>`,
-        "oabEditor",
+        "comecar oabEditor",
     );
 }
 async function registerOab(form) {

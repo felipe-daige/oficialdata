@@ -1,4 +1,4 @@
-import { componentes } from "./estudio-componentes.mjs";
+import { componentes, conferirGaveta } from "./estudio-componentes.mjs";
 import { chromium } from "./Admin/playwright.mjs";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -41,6 +41,17 @@ try {
     const ready = () => page.waitForFunction(() => !document.querySelector("#content[inert], .boardPanels[inert], [aria-busy=true]") && reads.size === 0);
     const click = async (selector) => {
         await page.locator(selector).first().click();
+        await ready();
+    };
+    async function acaoModo(modo, titulo, rotulo) {
+        const janela = await conferirGaveta(page, titulo);
+        assert.equal(await janela.locator(".gt .kick").textContent(), modo);
+        const botao = janela.locator(".pe").getByRole("button", { name: rotulo, exact: true });
+        assert.ok(await botao.isVisible());
+        return botao;
+    }
+    const aguardarFechamento = async () => {
+        await page.locator("dialog[open]").waitFor({ state: "detached" });
         await ready();
     };
     const queryBoard = async (text) => {
@@ -274,10 +285,10 @@ try {
             assert.match(await page.locator(".boardOpen").first().textContent(), /^Luísa Ferreira e Empreendimentos/);
             await logo(".boardRef .courtMark");
             const fields = await page.locator(".boardMeta > span").allTextContents();
-            assert.deepEqual(fields.slice(0, 2), ["Procedimento Comum Cível", "1ª Vara Cível · Campinas"]);
+            assert.deepEqual(fields.slice(0, 2), ["Procedimento Comum Cível", "1ª Vara Cível, Campinas"]);
             assert.match(fields[2], /R\$\s12.150,25/);
             assert.equal(await page.locator(".boardMeta svg").count(), 3);
-            assert.match(await page.locator(".boardRef").textContent(), /TJSP · 2º grau/);
+            assert.match(await page.locator(".boardRef").textContent(), /TJSP, 2º grau/);
             await click(".boardToggle");
             await logo(".boardFacts .oabMark");
             assert.match(await page.locator(".boardFacts:visible").textContent(), /OAB SP 123456/);
@@ -323,7 +334,7 @@ try {
     await click(".portfolioTools button:has-text('Filtros')");
     const origin = page.locator("dialog.painelProcessos[open] select[name=origin]");
     assert.match(await origin.locator("option:checked").innerText(), /final 236-48/);
-    await origin.selectOption({ label: "CPF final 247-25 · Sofia Teixeira · TJSP · 1º grau" });
+    await origin.selectOption({ label: "CPF final 247-25, Sofia Teixeira, TJSP, 1º grau" });
     await click("dialog.painelProcessos[open] .primary");
     assert.equal(await matches.count(), 1);
     assert.ok((await matches.innerText()).includes(cases[6].cnj));
@@ -412,7 +423,17 @@ try {
     await click(".agendaTools button:has-text('Lista')");
     await click(".scheduleList .taskName");
     assert.deepEqual(await avatars(page.locator("dialog.painelProcessos[open]")), ["PF"]);
-    await page.keyboard.press("Escape");
+
+    // Ver um Item permite concluir o compromisso que foi aberto.
+    const nome = await page.locator("dialog[open] h2.large").innerText();
+    const tarefa = data.tasks.find(t => t.title === nome);
+    const categoria = ["Prazo", "Audiência", "Reunião", "Tarefa"][tarefa.kind];
+    const concluir = await acaoModo("Ver um Item", categoria, "Concluir");
+    const conclusao = page.waitForRequest(`**/studio/${tarefa.process}/compromissos/${tarefa.id}`);
+    await concluir.click();
+    assert.equal((await conclusao).method(), "PATCH");
+    assert.deepEqual((await conclusao).postDataJSON(), { concluido: true });
+    await aguardarFechamento();
 
     // Um erro na carteira permite tentar de novo sem remontar a navegação.
     await page.setViewportSize({ width: 1366, height: 768 });
@@ -463,8 +484,15 @@ try {
     await page.locator(".eventItem").first().waitFor();
     await click(".detailTabs button:has-text('Anotações')");
     await click("#content button:has-text('Nova anotação')");
-    await page.locator("dialog.painelProcessos[open] textarea").fill("Nota vinculada ao processo correto");
-    await click("dialog.painelProcessos[open] button.primary");
+    const salvar = await acaoModo("Registrar", "Nova Anotação", "Salvar Anotação");
+    assert.ok(await salvar.evaluate(b => b.form?.elements.text === document.activeElement));
+    const texto = "Nota vinculada ao processo correto";
+    await page.getByLabel("Texto da Anotação").fill(texto);
+    const anotacao = page.waitForRequest(`**/studio/${selected}/anotacoes`);
+    await salvar.click();
+    assert.equal((await anotacao).method(), "POST");
+    assert.deepEqual((await anotacao).postDataJSON(), { id: null, ato: null, texto, fixada: false });
+    await aguardarFechamento();
     await page.getByText("Nota vinculada ao processo correto", { exact: true }).first().waitFor();
     assert.equal(data.notes.at(-1).process, selected);
     const nextNotes = "[data-slot=pageNotes] [aria-label='Próxima página']";
@@ -475,6 +503,11 @@ try {
     await page.locator(".sideCase .briefNote").waitFor();
     assert.match(await page.locator(".sideCase .briefNote").innerText(), /Nota vinculada ao processo correto/);
     await click(".detailTabs button:has-text('Anotações')");
+    await click(".noteBlock [title='Excluir anotação']");
+    const cancelar = await acaoModo("Registrar", "Excluir Anotação?", "Cancelar");
+    await cancelar.click();
+    await aguardarFechamento();
+    assert.equal(data.notes.length, 21);
     await click(".noteBlock [title='Excluir anotação']");
     await click("dialog.painelProcessos[open] button.danger");
     await page.waitForFunction(() => document.querySelectorAll(".noteBlock").length === 20);
@@ -496,6 +529,26 @@ try {
     await click(".msgMain");
     await page.locator(".readerBody .readActions").waitFor();
     assert.match(await page.locator(".readerBody").innerText(), /Parte 100/);
+
+    // Começar cria a pasta pelo rodapé e seleciona o novo destino na carteira.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("http://localhost" + path + "#processos");
+    await click(".folderPane .newF");
+    const criar = await acaoModo("Começar", "Nova Pasta", "Criar Pasta");
+    const pasta = { id: 2, name: "Acordos de Campinas", color: 1, total: 0 };
+    await page.locator("dialog[open] input[name=folderName]").fill(pasta.name);
+    await page.getByRole("radio", { name: "Roxa" }).check();
+    await page.route("**/studio/pastas", route => {
+        assert.equal(route.request().method(), "POST");
+        assert.deepEqual(route.request().postDataJSON(), {
+            id: null, nome: pasta.name, cor: pasta.color, processos: [], de: null,
+        });
+        data.folders.push(pasta);
+        return route.fulfill({ json: pasta });
+    }, { times: 1 });
+    await criar.click();
+    await aguardarFechamento();
+    assert.equal(await page.inputValue(".folderCompact select"), String(pasta.id));
 
     // Sem acompanhamentos, a criação ganha destaque e o erro da API preserva a inscrição.
     await page.setViewportSize({ width: 320, height: 640 });
