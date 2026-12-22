@@ -20,6 +20,7 @@ final class LoteEstudio
         private readonly ProjecaoBuscaNacional $projecao,
         private readonly PainelBuscaNacional $painel,
         private readonly ResultadoBuscaNacional $resultado,
+        private readonly FamiliasLoteEstudio $familias,
     ) {}
 
     public function ler(ConsultaLote $lote): array
@@ -27,7 +28,8 @@ final class LoteEstudio
         $dados = $contatos = $tribunais = [];
         $data = null;
         $nacional = PainelBuscaNacional::ehBuscaNacional($lote);
-        foreach ($lote->resultados()->get(['resultado_dados', 'consultado_em']) as $linha) {
+        $resultados = $lote->resultados()->get(['id', 'consulta_lote_id', 'status', 'resultado_dados', 'consultado_em']);
+        foreach ($resultados as $linha) {
             $blocos = (array) $linha->resultado_dados;
             $dados += $blocos;
             $data ??= $linha->consultado_em;
@@ -77,7 +79,10 @@ final class LoteEstudio
             'falhas' => $falhas, 'inconclusivos' => $inconclusivos,
         ];
 
-        return compact('contatos', 'processos', 'resumo');
+        $familias = $this->familias->ler($lote->user_id, $resultados);
+        $resumo += $familias['resumo'];
+
+        return compact('contatos', 'processos', 'resumo') + $familias;
     }
 
     private function contatos(array $dados): array
