@@ -404,7 +404,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     const avulsos = itens.findIndex(f => f.chave !== nacional);
     const troca = mostrarEstados && ufs.length > 1 ? `<select id="trocarEstado" aria-label="Trocar Estado">
       ${ufs.map(u => `<option ${u === uf ? "selected" : ""}>${esc(u)}</option>`).join("")}</select>` : "";
-    const cabecalho = processos && !semEstado ? `<div class="tribunaisEstado">
+    const cabecalho = processos && !semEstado && (!manual || avulsos >= 0) ? `<div class="tribunaisEstado">
       <div><h3>${manual ? esc(info.titulo || "Tribunais Avulsos") : "Tribunais de " + esc(uf)}</h3>
       ${manual ? "" : `<span class="apoio">${uf === ufs[0] ? "Pelo endereço mais recente da ficha" : "Por outro endereço da ficha"}</span>`}</div>${troca}</div>` : "";
     const pedirNome = !alvo.id && !nome(p);
@@ -427,6 +427,8 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     Object.assign(contexto, {
       titulo: def.titulo, simbolo: def.simbolo, familia: chave, apoio: def.rotulo, motivoInicial: info.motivo,
       fixa: info.fixa, voltar: info.fixa ? info.voltar : null,
+      // A escolha de região pode substituir o valor da ficha apenas neste pedido.
+      regiaoDaFicha: { uf: alvo.uf || ufs[0], municipio: alvo.dados_pf?.municipio || alvo.municipio },
       pergunta: def.pergunta, extra, oferta, nota: "Você só paga pelas consultas que marcar.",
       alvosHtml: `<div class="pessoaEscolhida">${pessoa(p, true)}
         ${info.fixa ? "" : '<button type="button" id="trocarPessoa" class="acaoFicha">Trocar</button>'}</div>${jaTem}`,

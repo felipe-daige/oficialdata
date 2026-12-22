@@ -16,7 +16,11 @@ const html = componentes(readFileSync("resources/views/autenticado/investigacao/
     .replace(/{{.*?}}/g, "test").replace('data-saldo="test"', 'data-saldo="100"');
 const chave = "consulta-alvos:test:test:pedido-especifico";
 const pessoa = { id: 33, nome: "Pessoa Sintética", documento: "52998224725", historico: [] };
-const cota = { eixo: "consultas", limite: 20, usado: 17, restante: 3, peso: 1, por_bloco: true, tamanho_bloco: 3 };
+const cota = {
+    eixo: "consultas", limite: 20, usado: 17, restante: 3, peso: 1, por_bloco: true, tamanho_bloco: 3,
+    diaria: true, trial: false, quando: "hoje", cheia: false, teto_trial: false, valor: 3.9,
+    volta_em: null, cartorio: false, rotulo: "17/20 usadas hoje", curto: "17/20 usadas hoje",
+};
 const fontes = [
     { chave: "titular_telefone", nome: "Telefone" },
     { chave: "confirmacao_veicular", nome: "Placa" },
@@ -25,7 +29,17 @@ const fontes = [
     { chave: "tribunal", nome: "Processos do 2º Grau", pf: ["birthdate", "genero"], cota },
 ].map(x => ({ grupo: "Pesquisa", marca: { nome: "Origem" }, valor: 3.9, preco: "R$ 3,90", tipos: ["PF"],
     disponivel: true, estado: "disponivel", ...x }));
-const { lotes } = amostras();
+const { lotes, precos } = amostras();
+// ConsultaEspecificaController::cotar conserva a resposta do cálculo comum e
+// só acrescenta o token e o prazo quando há saldo para executar.
+function cotacaoTelefone(total, token) {
+    return {
+        ...precos.cadastro_quod, preco_por_alvo_reais: total, preco_bruto_por_alvo_reais: total,
+        custo_total_reais: total, saldo_disponivel_reais: 100, saldo_suficiente: true,
+        fontes_resumo: [{ ...precos.cadastro_quod.fontes_resumo[0], chave: fontes[0].chave, nome: fontes[0].nome }],
+        cotacao_token: token, prazo: null,
+    };
+}
 // A rede só informa a quantidade quando a própria fonte a conhece.
 function fonte({ chave, nome }, estado, veredito = null) {
     const [desfecho, label] = {
@@ -157,9 +171,9 @@ try {
     cotar = async (json, body) => {
         if (body.finalidade_sensivel === "Análise de Risco") {
             await primeira.promise;
-            return json({ custo_total_reais: 30, cotacao_token: "antiga" });
+            return json(cotacaoTelefone(30, "antiga"));
         }
-        return json({ custo_total_reais: 7, saldo_disponivel_reais: 100, cotacao_token: "atual" });
+        return json(cotacaoTelefone(7, "atual"));
     };
     await p.click('[data-a="special:2"]');
     await painel.locator("#sp").waitFor();
@@ -184,7 +198,9 @@ try {
     assert.equal(cotacoes.at(-1).finalidade_sensivel, "Conferir contrato em aberto");
     assert.deepEqual(cotacoes.at(-1).dados, { telefone: "11987654321" });
     assert.match(await enviar.innerText(), /Consultar, R\$\s7,00/);
-    assert.match(await p.innerText("#saldo"), /Saldo depois R\$\s93,00/);
+    assert.deepEqual(await painel.locator("#saldo dt").allTextContents(), ["Sai do Saldo", "Saldo Depois"]);
+    assert.deepEqual((await painel.locator("#saldo dd").allTextContents()).map(t => t.replace(/\s/g, " ")),
+        ["R$ 7,00", "R$ 93,00"]);
 
     // Um envio incerto sobrevive à recarga. A recuperação aceita o retorno só com URL.
     executar = (json, route) => route.abort();
@@ -218,7 +234,14 @@ try {
 
     // Catálogo, cota por bloco, requisitos que entram e saem com a seleção e dois alvos
     // no retrato da rede com apenas uma linha por fonte.
-    cotar = json => json({ custo_total_reais: 0, franquia_unidades: 1, franquia_por_eixo: { consultas: 1 } });
+    cotar = (json, { fontes: chaves }) => json({
+        ...precos.tjsp_esaj_primeiro_grau, custo_total_reais: 0, franquia_unidades: 1, franquia_por_eixo: { consultas: 1 },
+        franquia_celulas_cobertas: chaves.length, franquia_valor_coberto_reais: 3.9,
+        franquia_por_fonte: chaves.map(chave => ({ chave, alvos: 1, onr: false })),
+        fontes_resumo: chaves.map(chave => ({
+            chave, nome: fontes.find(f => f.chave === chave).nome, aplicaveis: 1, total: 1, motivos: [], detalhes: [],
+        })),
+    });
     await p.click("#people .person");
     await p.click('#list .service[aria-label*="Processos em São Paulo"]');
     await p.click('#list .service[aria-label*="Processos do 2º Grau"]');
@@ -236,7 +259,8 @@ try {
     await p.selectOption("#alvo-0-genero", "FEMININO");
     await p.waitForSelector("#sendOrder:enabled");
     assert.equal(await p.innerText("#marcadas"), "2 consultas marcadas");
-    assert.equal(await p.innerText("#saldo"), "Usa 1 da sua cota (3 livres)");
+    assert.deepEqual(await painel.locator("#saldo dt").allTextContents(), ["Cota de Hoje"]);
+    assert.deepEqual(await painel.locator("#saldo dd").allTextContents(), ["3 de 20 livres"]);
     assert.match(await enviar.innerText(), /Consultar, R\$\s0,00/);
     executar = json => json(lote(43));
     const graus = estado => ficha(
@@ -292,7 +316,7 @@ try {
     // Recusa explícita libera uma nova cotação. Uma falha do lote termina o polling
     // e explica como conferir o pedido sem executar outra consulta.
     await abrir();
-    cotar = json => json({ custo_total_reais: 8, cotacao_token: "outro" });
+    cotar = json => json(cotacaoTelefone(8, "outro"));
     executar = json => json({ success: false, pedido_recusado_sem_execucao: true, message: "O valor mudou." }, 422);
     await telefone();
     await p.click(".mt button:first-child");
@@ -300,7 +324,7 @@ try {
     await p.waitForSelector("#erroPedido:visible");
     assert.equal(await salvo(chave), null);
     assert.equal(await enviar.innerText(), "Conferir Valor Novamente");
-    cotar = json => json({ custo_total_reais: 8.5, cotacao_token: "novo" });
+    cotar = json => json(cotacaoTelefone(8.5, "novo"));
     await enviar.click();
     executar = json => json(lote(44));
     status = json => json(statusLote(44, "erro", [ficha(fonte(fontes[0], "falha"))], "A fonte não respondeu."));

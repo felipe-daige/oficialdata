@@ -28,13 +28,13 @@ dialog.gaveta[data-modo] {
   box-shadow: 0 30px 80px -20px rgb(0 0 0 / 45%), 0 2px 8px rgb(0 0 0 / 10%);
   translate: 0 var(--arrasto, 0px);
 }
-dialog.gaveta[data-tamanho="menor"] {
+dialog.gaveta[data-tamanho="menor"] { width: min(420px, calc(100% - 24px)); }
+dialog.gaveta:is([data-tamanho="menor"], [data-tamanho="medio"]) {
   bottom: auto;
-  width: min(420px, calc(100% - 24px));
   height: auto;
   max-height: calc(100dvh - 24px);
 }
-.gaveta[data-tamanho="menor"] .corpo { flex: 0 1 auto; }
+.gaveta:is([data-tamanho="menor"], [data-tamanho="medio"]) .corpo { flex: 0 1 auto; }
 dialog.gaveta[open] {
   display: flex;
   flex-direction: column;
@@ -207,7 +207,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
     border-radius: 22px 22px 0 0;
     box-shadow: 0 -14px 40px -12px rgb(8 18 32 / 35%);
   }
-  dialog.gaveta[data-tamanho="menor"] { height: auto; max-height: 92dvh; }
+  dialog.gaveta:is([data-tamanho="menor"], [data-tamanho="medio"]) { height: auto; max-height: 92dvh; }
   dialog.gaveta[open] { animation-name: gaveta-sobe; }
   dialog.gaveta.sai { animation-name: gaveta-desce; }
   .comGaveta { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr) 50%; }
