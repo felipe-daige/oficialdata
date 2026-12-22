@@ -83,7 +83,7 @@
 
   const cabecalho = (simbolo, arte = icon(simbolo)) => `<header class="cabResultado">
     <span class="arteResultado">${arte}<sc-if value="{{sucesso}}"><i>${icon("check")}</i></sc-if></span>
-    <div><h3><sc-if value="{{reais}}"><span data-reais="{{valor}}">{{reais}}</span></sc-if><sc-for list="{{totais}}" as="t"><span data-total>{{t.n}}</span>{{t.rotulo}}</sc-for>{{titulo}}</h3>
+    <div><h3>{{prefixo}}<sc-if value="{{reais}}"><span data-reais="{{valor}}">{{reais}}</span></sc-if><sc-for list="{{totais}}" as="t"><span data-total>{{t.n}}</span>{{t.rotulo}}</sc-for>{{titulo}}</h3>
       <sc-if value="{{apoio}}"><p class="apoio">{{apoio}}</p></sc-if></div>
   </header>`;
   const mostrarMais = (grupo, tipo) => `<sc-if value="{{${grupo}.mais}}">
@@ -298,6 +298,8 @@
   }
   function nomeFonte(item) {
     return ({
+      credito_score_pf: "Score de Crédito PF", credito_score_pj: "Score de Crédito PJ", renda_presumida: "Renda Presumida",
+      cadastro_pf: "Situação do CPF", obito: "Registro de Óbito",
       cadastro: "Sócios da Empresa", investigativa_cpf: "Base Privada", vinculos_societarios: "Vínculos Societários",
       pesquisa_previa_bens: "Pesquisa Prévia de Bens", participacao_societaria: "Participação Societária", historico_veicular: "Histórico Veicular",
       protestos: "Protestos em Cartório", pgfn_devedores: "Dívida Ativa da União", pge_sp_divida_ativa: "Dívida Ativa de SP",
@@ -905,6 +907,170 @@
     }
   }
 
+  const arteCredito = `<svg class="ilustraFamilia" viewBox="0 0 108 90" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path class="sheet" d="M10 68a44 44 0 1 1 88 0Z"/><path class="wash" d="M27 68a27 27 0 0 1 54 0Z"/>
+    <path d="M3 75h102M54 24v8M32 30l4 7M16 46l7 4m53-20-4 7m20 9-7 4"/>
+    <path d="m51 66 23-32-17 35Z" fill="currentColor"/><circle class="solid" cx="54" cy="68" r="6"/>
+  </svg>`;
+  const iconeScore = icon("score", { score: "M3 18a10 10 0 1 1 18 0M12 14l5-6m-4 6a1 1 0 1 1-2 0 1 1 0 0 1 2 0" });
+  const mostrador = `<svg class="mostrador {{estadoScore}}" viewBox="0 0 260 150" aria-hidden="true">
+    <path d="M30 132A100 100 0 0 1 80 45.4"/>
+    <path d="M80 45.4A100 100 0 0 1 180 45.4"/>
+    <path d="M180 45.4A100 100 0 0 1 230 132"/>
+    <sc-if value="{{ponteiro}}"><g class="agulha" data-angulo="{{angulo}}">
+      <line x1="130" y1="132" x2="130" y2="48" stroke-linecap="round"/>
+      <circle cx="130" cy="132" r="9"/>
+    </g></sc-if>
+  </svg>`;
+  const regua = `<div class="reguaRenda {{estadoRenda}}" aria-hidden="true">
+    <sc-for list="{{classes}}" as="c"><span class="{{c.ativa}}">{{c.letra}}</span></sc-for>
+    <sc-if value="{{cursor}}"><i class="cursorRenda"></i></sc-if>
+  </div>`;
+  const situacoes = `<sc-for list="{{situacoes}}" as="s">
+    <article class="situacaoCredito {{s.tom}}">
+      <span class="marcaFonte" data-orgao="{{s.fonte}}">
+        <sc-if value="{{s.cpf}}">${icon("identidade")}</sc-if>
+        <sc-if value="{{s.obito}}">${icon("pulso", { pulso: "M2 12h5l3-8 4 16 3-8h5" })}</sc-if>
+      </span>
+      <div><h4>{{s.rotulo}}</h4>
+        <sc-if value="{{s.data}}"><span class="seloData">${icon("calendar")}{{s.data}}</span></sc-if>
+        <sc-if value="{{s.falecimento}}"><p class="apoio">Data do Óbito</p><b>{{s.falecimento}}</b></sc-if>
+      </div>
+      <span class="seloCredito">{{s.valor}}</span>
+    </article>
+  </sc-for>`;
+  const fontesScore = ["credito_score_pf", "credito_score_pj"];
+  const anguloFaixa = new Map([["baixo", -60], ["médio", 0], ["alto", 60]]);
+  function dadosCredito(dados) {
+    const credito = dados.detalhe?.credito;
+    const noLote = chave => dados.fontes.some(f => mesmaFonte(f, chave));
+    const lido = item => item && (dados.final || recebeu(dados, item.fonte)) ? item : null;
+    const score = lido(credito?.score), renda = lido(credito?.renda);
+    const cpf = lido(credito?.cpf_situacao), obito = lido(credito?.obito);
+    const vazios = vazias(dados, [...fontesScore, "renda_presumida"]).filter(lido);
+    const semScore = vazios.find(v => fontesScore.includes(v.fonte));
+    const semRenda = vazios.find(v => v.fonte === "renda_presumida");
+    const aguardando = !dados.final && !dados.fontes.some(f => f.chave);
+    const buscaScore = !dados.final && !score && !semScore && (aguardando || fontesScore.some(noLote));
+    const buscaRenda = !dados.final && !renda && !semRenda && (aguardando || noLote("renda_presumida"));
+
+    // A posição numérica exige os dois extremos. Sem escala só é possível
+    // apontar a faixa qualitativa se ela veio explicitamente do bureau.
+    const { minimo, maximo } = score?.escala || {};
+    const escala = Number.isFinite(minimo) && Number.isFinite(maximo) && maximo > minimo &&
+      score.valor >= minimo && score.valor <= maximo;
+    const faixa = String(score?.faixa || "").toLocaleLowerCase("pt-BR");
+    const angulo = escala ? (score.valor - minimo) / (maximo - minimo) * 180 - 90 : anguloFaixa.get(faixa);
+    const grupo = /^([A-E])\d*$/i.exec(renda?.classe)?.[1].toUpperCase();
+    const classes = [..."EDCBA"].map(letra => ({ letra, ativa: grupo === letra ? "selecionada" : "" }));
+    const situacoes = [];
+    const regular = /^regular$/i.test(cpf?.situacao);
+    if (cpf || (!dados.final && noLote("cadastro_pf"))) situacoes.push({
+      cpf: true, fonte: "cadastro_pf", rotulo: "Situação do CPF", data: dados.final && dataDaConsulta(cpf.data),
+      valor: regular ? "Regular" : cpf?.situacao || "Aguardando", tom: regular ? "regular" : "",
+    });
+    if (obito || (!dados.final && noLote("obito"))) situacoes.push({
+      obito: true, fonte: "obito", rotulo: "Registro de Óbito", data: dados.final && dataDaConsulta(obito.data),
+      valor: !obito ? "Aguardando" : obito.consta ? "Com Registro" : "Sem Registro",
+      tom: !obito ? "" : obito.consta ? "consta" : "regular", falecimento: obito?.consta && obito.data_obito,
+    });
+    const apoio = regular && obito?.consta === false
+      ? (/^viv[ao]$/i.test(obito.situacao) ? "Viva e com CPF regular" : "CPF regular e sem registro de óbito") : "";
+    return {
+      score, renda, situacoes, apoio, semScore, semRenda, buscaScore, buscaRenda,
+      temScore: !!(score || semScore || buscaScore), temRenda: !!(renda || semRenda || buscaRenda),
+      angulo, ponteiro: buscaScore || Number.isFinite(angulo), escala,
+      estadoScore: buscaScore ? "buscando" : !escala && anguloFaixa.has(faixa) ? "comFaixa" : "",
+      classes, cursor: buscaRenda || !!grupo, estadoRenda: buscaRenda ? "buscando" : grupo ? "classe" + grupo : "",
+      andamento: fonteEmCurso(dados),
+    };
+  }
+
+  function apontarScore(el) {
+    const ponteiro = el.querySelector(".agulha[data-angulo]");
+    if (ponteiro) ponteiro.style.setProperty("--angulo", Number(ponteiro.dataset.angulo) + "deg");
+  }
+  class BuscandoCredito extends Processando {
+    static molde = `<div class="buscaCredito">
+      <sc-if value="{{temScore}}"><section class="buscaScore">
+        ${mostrador}
+        <h4>${iconeScore}Score de Crédito</h4>
+        <sc-if value="{{buscaScore}}"><span class="apoio">Calculando</span></sc-if>
+        <sc-if value="{{score}}"><b>{{score.valor}}</b></sc-if>
+        <sc-if value="{{semScore}}"><span class="apoio">Resposta Recebida</span></sc-if>
+      </section></sc-if>
+      <sc-if value="{{temRenda}}"><section class="buscaRenda">
+        <div><h4>${icon("wallet")}Renda Presumida</h4>
+          <sc-if value="{{buscaRenda}}"><b>Calculando</b></sc-if>
+          <sc-if value="{{renda.faixa}}"><b>{{renda.faixa}}</b></sc-if>
+          <sc-if value="{{semRenda}}"><span class="apoio">Resposta Recebida</span></sc-if>
+        </div>${regua}
+      </section></sc-if>
+      ${situacoes}
+      ${andamento}
+    </div>`;
+    valores() { return dadosCredito(this.dados); }
+    aoMontar(el) {
+      this.el = el;
+      apontarScore(el);
+    }
+    recebe(dados) {
+      super.recebe(dados);
+      apontarScore(this.el);
+    }
+  }
+
+  const creditoVazio = campo => `<sc-if value="{{${campo}}}">
+    <div class="creditoVazio">
+      <strong>Nada encontrado</strong>
+      <span>{{${campo}.nome}}</span>
+      <sc-if value="{{${campo}.data}}"><span class="seloData">${icon("calendar")}{{${campo}.data}}</span></sc-if>
+    </div>
+  </sc-if>`;
+  class Credito extends ResultadoFontes {
+    static molde = `<div class="resultadoFamilia resultadoCredito">
+      ${cabecalho("report", arteCredito)}
+      <div class="cartoesCredito">
+        <sc-if value="{{temScore}}"><section class="cartaoCredito dadosScore">
+          <sc-if value="{{score}}">${mostrador}</sc-if>
+          <h4>${iconeScore}Score de Crédito</h4>
+          <sc-if value="{{score}}"><b data-total>{{score.valor}}</b>
+            <sc-if value="{{score.faixa}}"><span class="seloCredito">{{score.faixa}}</span></sc-if>
+            <sc-if value="{{escala}}"><p class="apoio">Escala de {{score.escala.minimo}} a {{score.escala.maximo}}</p></sc-if>
+          </sc-if>
+          ${creditoVazio("semScore")}
+        </section></sc-if>
+        <sc-if value="{{temRenda}}"><section class="cartaoCredito dadosRenda">
+          <sc-if value="{{renda.classe}}"><div class="miniRegua">${regua}</div></sc-if>
+          <h4>${icon("wallet")}Renda Presumida</h4>
+          <sc-if value="{{renda.faixa}}"><b data-reais="{{reaisRenda}}">{{renda.faixa}}</b></sc-if>
+          <sc-if value="{{renda.classe}}"><span class="seloCredito">Classe {{renda.classe}}</span></sc-if>
+          ${creditoVazio("semRenda")}
+        </section></sc-if>
+      </div>
+      ${situacoes}
+    </div>`;
+    valores() {
+      const dados = dadosCredito(this.dados);
+      const { score, renda, situacoes } = dados;
+      const sucesso = !!(score || renda || situacoes.length);
+      let titulo = sucesso ? "Crédito e Renda" : "Nada encontrado";
+      if (score) titulo = renda?.classe ? " e renda de classe " + renda.classe : "";
+      else if (renda) titulo = renda.classe ? "Renda de classe " + renda.classe : "Renda Presumida";
+      // Uma faixa com dois valores pertence à fonte. Só animar uma quantia única em reais.
+      const valor = /^R\$\s*(\d{1,3}(?:\.\d{3})*),(\d{2})$/.exec(renda?.faixa);
+      const reaisRenda = valor ? Number(valor[1].replaceAll(".", "") + "." + valor[2]) : null;
+      return { ...dados, sucesso, titulo, reaisRenda, prefixo: score ? "Score " : "",
+        totais: score ? [{ n: score.valor, rotulo: "" }] : [] };
+    }
+    aoMontar(el) {
+      super.aoMontar(el);
+      apontarScore(el);
+    }
+  }
+
+  definir("processando:credito", BuscandoCredito);
+  definir("resultado:credito", Credito);
   definir("processando:vinculos", BuscandoVinculos);
   definir("resultado:vinculos", Vinculos);
   definir("processando:bens", PesquisandoBens);

@@ -789,3 +789,138 @@
 @media (prefers-reduced-motion: reduce) {
   .gaveta .fioTeia .pulsoTeia { display: none; }
 }
+
+/* Crédito e Renda */
+.gaveta :is(.buscaCredito, .resultadoCredito) { display: flex; flex-direction: column; gap: 9px; }
+.gaveta :is(.buscaCredito, .resultadoCredito) h4 { margin: 0; line-height: 1.4; }
+.gaveta .buscaCredito .andamentoFamilia { justify-content: flex-end; }
+.gaveta :is(.buscaScore, .buscaRenda, .cartaoCredito) { border-radius: 12px; background: var(--cena); }
+.gaveta :is(.buscaScore, .buscaRenda, .cartaoCredito) h4 {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--tinta-suave, var(--sub));
+  font-size: 14px;
+  font-weight: 500;
+}
+.gaveta :is(.buscaScore, .buscaRenda, .cartaoCredito) h4 svg { width: 15px; height: 15px; flex: none; }
+.gaveta .buscaScore { display: grid; justify-items: center; gap: 3px; padding: 8px 0 6px; }
+.gaveta .buscaScore > b { font-size: 26px; line-height: 1.1; }
+.gaveta .mostrador { display: block; width: 210px; height: 120px; max-width: 100%; }
+.gaveta .mostrador path { fill: none; stroke: var(--risco); stroke-width: 16; stroke-linecap: butt; }
+.gaveta .mostrador.comFaixa path:nth-child(1) { stroke: var(--alerta-fonte); }
+.gaveta .mostrador.comFaixa path:nth-child(2) { stroke: var(--detalhe-arte); }
+.gaveta .mostrador.comFaixa path:nth-child(3) { stroke: var(--conforme); }
+.gaveta .agulha {
+  transform-box: view-box;
+  transform-origin: 130px 132px;
+  transform: rotate(var(--angulo, 0deg));
+  stroke: currentColor;
+  stroke-width: 4.5;
+  fill: currentColor;
+  transition: transform .48s cubic-bezier(.3, 1.2, .5, 1);
+}
+.gaveta .mostrador.buscando .agulha { animation: consulta-score 3.6s cubic-bezier(.3, 1.2, .5, 1) infinite; }
+@keyframes consulta-score {
+  0%, 100% { transform: rotate(-90deg); }
+  45% { transform: rotate(60deg); }
+  68% { transform: rotate(8deg); }
+  78% { transform: rotate(22deg); }
+}
+.gaveta .buscaRenda { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 14px; }
+.gaveta .buscaRenda > div:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
+.gaveta .reguaRenda { position: relative; width: 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
+.gaveta .reguaRenda span {
+  display: grid;
+  place-items: center;
+  height: 24px;
+  border-radius: 5px;
+  background: var(--acao-suave, var(--pale));
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--tinta-suave, var(--sub));
+}
+.gaveta .reguaRenda .selecionada {
+  color: var(--tinta, var(--ink));
+  background: color-mix(in srgb, var(--link, var(--blue)) 22%, var(--acao-suave, var(--pale)));
+}
+.gaveta .reguaRenda.classeE { --posicao: 10%; }
+.gaveta .reguaRenda.classeD { --posicao: 30%; }
+.gaveta .reguaRenda.classeC { --posicao: 50%; }
+.gaveta .reguaRenda.classeB { --posicao: 70%; }
+.gaveta .reguaRenda.classeA { --posicao: 90%; }
+.gaveta .cursorRenda {
+  position: absolute;
+  top: -5px;
+  left: var(--posicao, 4%);
+  width: 18px;
+  height: 34px;
+  margin-left: -9px;
+  border-radius: 7px;
+  border: 3px solid currentColor;
+  transition: left .45s cubic-bezier(.3, 1.3, .5, 1);
+}
+.gaveta .buscando .cursorRenda { animation: consulta-renda 1.7s cubic-bezier(.3, 1.05, .5, 1) infinite alternate; }
+@keyframes consulta-renda { from { left: 4%; } to { left: 96%; } }
+.gaveta .cartoesCredito { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.gaveta .cartaoCredito {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.gaveta .cartaoCredito:only-child { grid-column: 1 / -1; }
+.gaveta .cartaoCredito > b { font-size: 18px; line-height: 1.35; }
+.gaveta .cartaoCredito .mostrador { width: 104px; height: 60px; }
+.gaveta .cartaoCredito .mostrador path { stroke-width: 18; }
+.gaveta .cartaoCredito .agulha { stroke-width: 7; }
+.gaveta .miniRegua { display: grid; place-items: center; height: 60px; width: 100%; }
+.gaveta .miniRegua .reguaRenda span { height: 22px; }
+.gaveta .miniRegua .cursorRenda { display: none; }
+.gaveta .seloCredito {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  min-height: 24px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--tinta-suave, var(--sub));
+  background: var(--acao-suave, var(--pale));
+}
+.gaveta .dadosScore .seloCredito { background: var(--pista-bg); color: var(--pista-texto); }
+.gaveta .dadosRenda .seloCredito { color: var(--link, var(--blue)); }
+.gaveta .creditoVazio { display: grid; gap: 6px; font-size: 14px; }
+.gaveta .creditoVazio strong { font-size: 16px; }
+.gaveta .creditoVazio .seloData { padding: 0; border: 0; background: transparent; }
+.gaveta .situacaoCredito {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--pauta, var(--edge));
+  border-radius: 14px;
+}
+.gaveta .situacaoCredito > div { flex: 1; min-width: 0; }
+.gaveta .situacaoCredito .seloCredito { max-width: 46%; overflow-wrap: anywhere; }
+.gaveta .situacaoCredito h4 { font-weight: 600; font-size: 15px; }
+.gaveta .situacaoCredito .seloData { margin-top: 4px; padding: 2px 6px; }
+.gaveta .situacaoCredito.regular .seloCredito { color: var(--conforme); background: var(--conforme-bg); }
+.gaveta .situacaoCredito.consta .seloCredito { color: var(--alerta-fonte); background: var(--alerta-fonte-bg); }
+.gaveta .buscaCredito .situacaoCredito { border-width: 1px 0 0; padding: 9px 0; border-radius: 0; }
+.gaveta .buscaCredito .marcaFonte { display: none; }
+@media (max-width: 420px) {
+  .gaveta .situacaoCredito { gap: 7px; padding: 9px; }
+  .gaveta .cartaoCredito { padding: 10px; }
+  .gaveta .cartaoCredito h4 { align-items: flex-start; }
+}
+@media (max-width: 345px) {
+  .gaveta .cartoesCredito { grid-template-columns: minmax(0, 1fr); }
+  .gaveta .situacaoCredito { flex-wrap: wrap; }
+  .gaveta .situacaoCredito .seloCredito { max-width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gaveta .buscando :is(.agulha, .cursorRenda) { display: none; }
+}
