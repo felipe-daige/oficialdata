@@ -61,11 +61,12 @@ try {
         scenario = 'real';
         savedNascimento = null;
         failNascimento = false;
-        const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme, isMobile: width < 640, hasTouch: width < 640 });
+        const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: 'reduce', isMobile: width < 640, hasTouch: width < 640 });
         const page = await context.newPage(), errors = [], mutations = [];
         page.on('pageerror', e => errors.push(e.message));
         await context.route('**/*', async route => {
             const req = route.request(), path = new URL(req.url()).pathname;
+            if (req.method() === 'GET' && path === '/js/analista-eventos.js') return route.fulfill({ contentType: 'application/javascript', body: '' });
             if (req.method() !== 'GET') {
                 mutations.push(path);
                 if (path.endsWith('/ficha')) {
@@ -102,7 +103,23 @@ try {
         await page.goto('https://oficialdata.com.br/app/investigacao/81');
         await page.waitForFunction(() => typeof window.initInvestigacao === 'function');
         const root = page.locator('.inv-no[data-no="' + rootNode.id + '"]');
-        await root.waitFor(); await page.evaluate(() => document.fonts.ready);
+        await root.waitFor({ state: 'attached' });
+        const lista = page.locator('[data-inv-vista="lista"]');
+        const quadro = page.locator('[data-inv-vista="quadro"]');
+        if (width <= 620) {
+            assert.equal(await lista.getAttribute('aria-pressed'), 'true');
+            assert.equal(await page.locator('#inv-lista').isVisible(), true);
+            assert.equal(await root.isVisible(), false);
+            await quadro.click();
+        }
+        await root.waitFor();
+        assert.equal(await quadro.getAttribute('aria-pressed'), 'true');
+        assert.equal(await page.locator('#inv-lista').isVisible(), false);
+        await page.evaluate(() => document.fonts.ready);
+        // O quadro simplifica cartões distantes. Selecionar a pessoa revela a ficha no próprio nó.
+        await root.click({ modifiers: ['Shift'] });
+        await root.locator('.inv-no-chip').waitFor();
+        await root.locator('.inv-no-sub').waitFor();
         assert.equal(await root.locator('.inv-no-chip').innerText(), 'CPF cancelado');
         const nameBox = await root.locator('.inv-no-rotulo').boundingBox();
         const cpfBox = await root.locator('.inv-no-sub').boundingBox();
@@ -112,7 +129,7 @@ try {
         assert.equal(await root.locator('.inv-no-chip').evaluate(el => el.scrollWidth <= el.clientWidth), true);
         await page.screenshot({ path: `${evidence}/mapa-${width}-${theme}.png` });
         assert.match(await root.innerText(), /Renda presumida[\s\S]*R\$ 2\.784,00/);
-        await root.dblclick({ position: { x: 45, y: 42 } });
+        await root.click({ position: { x: 45, y: 42 } });
         const panel = page.locator('#inv-drawer-corpo');
         await panel.locator('.inv-pessoa-grupos').waitFor();
         assert.match(await panel.innerText(), /74 anos/);
@@ -207,7 +224,7 @@ try {
         await page.waitForFunction(() => document.querySelector('.inv-pessoa-resumo')?.textContent.includes('Selecionada pelo usuário a partir de um endereço.'));
         assert.equal(savedNascimento.uf, 'PR'); assert.equal(savedNascimento.origem, 'endereco_confirmado');
         await page.locator('#inv-drawer-fechar').click();
-        await root.dblclick({ position: { x: 45, y: 42 } });
+        await root.click({ position: { x: 45, y: 42 } });
         await panel.locator('.inv-pessoa-grupos').waitFor();
         assert.match(await panel.locator('.inv-pessoa-resumo').innerText(), /UF de nascimento[\s\S]*PR[\s\S]*Selecionada pelo usuário/);
         await birthSummary.click();
@@ -232,22 +249,29 @@ try {
         assert.equal(await cpfSummary.evaluate(el => el.parentElement.open), true);
         await page.locator('#inv-drawer-fechar').click();
         // Nova consulta aparece ao reabrir; nenhuma execução externa é feita.
-        scenario = 'nova'; await root.dblclick({ position: { x: 45, y: 42 } });
+        scenario = 'nova'; await root.click({ position: { x: 45, y: 42 } });
         await page.waitForFunction(() => document.querySelector('.inv-pessoa-resumo')?.textContent.includes('12/10/2026'));
         assert.match(await panel.locator('.inv-pessoa-resumo').innerText(), /CPF regular/);
         // Voltar pelo SPA conserva a ficha funcional.
         await page.evaluate(() => window.navigateTo('/app/dashboard')); await page.waitForSelector('#app > h1');
         await page.goBack(); await root.waitFor();
-        await root.dblclick({ position: { x: 45, y: 42 } }); await panel.locator('.inv-pessoa-grupos').waitFor();
+        await root.click({ position: { x: 45, y: 42 } }); await panel.locator('.inv-pessoa-grupos').waitFor();
         assert.match(await panel.innerText(), /12\/10\/2026/);
         scenario = 'falha-ficha'; await page.reload(); await root.waitFor();
-        await root.dblclick({ position: { x: 45, y: 42 } });
-        const retry = panel.locator('[data-inv-reler-ficha]'); await retry.waitFor();
+        await root.click({ position: { x: 45, y: 42 } });
+        // A falha dos dados remotos e a ação de tentar de novo ficam no Acervo.
+        await page.locator('[data-inv-aba="acervo"]').click();
+        const retry = evidencesTab.locator('[data-inv-reler-ficha]');
+        await retry.waitFor();
         assert.match(await panel.innerText(), /Falha ao carregar a ficha local/);
-        scenario = 'real'; await retry.click(); await panel.locator('.inv-pessoa-grupos').waitFor();
+        scenario = 'real';
+        await retry.click();
+        await page.locator('[data-inv-aba="ficha"]').click();
+        await panel.locator('.inv-pessoa-grupos').waitFor();
+        assert.match(await panel.innerText(), /CPF cancelado/);
         for (const state of ['vazio', 'indisponivel', 'positivo', 'negativo', 'obito', 'cadastro-ufs']) {
             scenario = state; await page.reload(); await root.waitFor();
-            await root.dblclick({ position: { x: 45, y: 42 } }); await panel.locator('.inv-pessoa-grupos').waitFor();
+            await root.click({ position: { x: 45, y: 42 } }); await panel.locator('.inv-pessoa-grupos').waitFor();
             if (state === 'obito') {
                 assert.equal(await root.locator('.inv-no-chip').innerText(), 'Óbito 2019');
                 assert.match(await panel.locator('.inv-pessoa-obito').innerText(), /2019/);

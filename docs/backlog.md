@@ -38,7 +38,7 @@ tags: [backlog]
 
 - [x] 21/12/2026 | [Adicionar Alvo](produtos/investigacao/README.md#adicionar-alvo) identifica CPF e celular pela pontuação, mantém CPFs ambíguos no lote com aviso e permite desfazer por 15 minutos.
 
-- [x] 21/12/2026 | [Adicionar Alvo no Estúdio](produtos/investigacao/README.md#adicionar-alvo) com reconhecimento, cadastro individual e em lote, prévia gratuita de CNJ e desfazer. Tela em outro PR.
+- [x] 21/12/2026 | [Adicionar Alvo no Estúdio](produtos/investigacao/README.md#adicionar-alvo) na busca do topo, no Início, em Pessoas, Consultas, Processos e resultados, com cadastro avulso ou em lote, sócios, CNJ com preço e desfazer.
 
 - [x] 21/12/2026 | [Estúdio](produtos/investigacao/README.md#piloto-administrativo) com ícones por função nos dois temas e ficha com contatos por campo, fontes, datas e pistas de compartilhamento.
 

@@ -15,6 +15,13 @@ for (const width of widths) for (const theme of ['light','dark']) {
  const errors=[], posts=[];let statusCalls=0, final=false, snapshot=structuredClone(fixture.rede), responseCalls=0, failResponse=false;
  await page.addInitScript(theme=>{
   localStorage.setItem('oficialdata_theme',theme);localStorage.setItem('oficialdata-theme',theme);
+  // A animação pode terminar antes do load da página. Observe a entrada desde a primeira pintura.
+  const entrada = new MutationObserver(() => {
+   if (!document.querySelector('.rede-oficial.rede-entrando')) return;
+   window.__redeEntrou = true;
+   entrada.disconnect();
+  });
+  entrada.observe(document, {subtree:true, childList:true, attributeFilter:['class']});
   window.__streams=[];window.EventSource=class {constructor(url){this.url=url;this.closed=false;window.__streams.push(this)} close(){this.closed=true}};
   window.__redeTimers=new Map();const interval=window.setInterval.bind(window), timeout=window.setTimeout.bind(window),clearI=window.clearInterval.bind(window),clearT=window.clearTimeout.bind(window);
   window.setInterval=(fn,ms,...args)=>{const id=interval(fn,ms,...args);if(new Error().stack.includes('consulta-lote-detalhe'))window.__redeTimers.set(id,'interval');return id};
@@ -25,6 +32,8 @@ for (const width of widths) for (const theme of ['light','dark']) {
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',async route=>{
   const req=route.request(),url=new URL(req.url());
+  // Desliga só o coletor. Toda escrita iniciada pela tela continua sob verificação.
+  if (req.method() === 'GET' && url.pathname === '/js/analista-eventos.js') return route.fulfill({ contentType: 'application/javascript', body: '' });
   if(req.method()==='POST'){posts.push(url.pathname);return route.fulfill({status:403,body:'{}'});}
   if(/^\/(build|css|js|images|binary_files)\//.test(url.pathname)){
    try{return route.fulfill({body:publico(url.pathname),contentType:url.pathname.endsWith('.js')?'application/javascript':url.pathname.endsWith('.css')?'text/css':url.pathname.endsWith('.woff2')?'font/woff2':url.pathname.endsWith('.svg')?'image/svg+xml':url.pathname.endsWith('.png')?'image/png':'application/octet-stream'});}catch{return route.fulfill({status:404,body:''});}
@@ -42,8 +51,8 @@ for (const width of widths) for (const theme of ['light','dark']) {
  });
  await page.goto('https://rede.oficialdata.test/app/consulta/lote/'+fixture.id);
  await page.waitForSelector('.rede-node');
- assert.equal(await page.locator('.rede-oficial').evaluate(e=>e.classList.contains('rede-entrando')),true);
- await page.waitForTimeout(850);
+ assert.equal(await page.evaluate(()=>window.__redeEntrou),true,'a rede iniciou a animação de entrada');
+ await page.locator('.rede-oficial:not(.rede-entrando)').waitFor();
  assert.equal(await page.locator('.rede-oficial').evaluate(e=>e.classList.contains('rede-entrando')),false);
  await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;document.documentElement.classList.toggle('dark',theme==='dark')},theme);
  await page.waitForTimeout(250);

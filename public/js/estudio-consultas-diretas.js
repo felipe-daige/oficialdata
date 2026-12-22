@@ -36,7 +36,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     return el.querySelector(".corpo").firstElementChild;
   }
   const vigente = (ancora) => el.open && ancora.isConnected && !el.classList.contains("sai");
-  async function open(k) {
+  async function open(k, entrada) {
     const catalogo = typeof k === "object" ? k : null;
     const i = k === 4 ? 0 : k;
     const contexto = catalogo || { simbolo: other[i][0], titulo: other[i][1] };
@@ -49,7 +49,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       if (!vigente(carregando)) return;
       if (!source(data, k)?.disponivel && !(k === 0 && source(data, 4)?.disponivel))
         throw Error("Esta consulta está indisponível para a conta. Escolha outra fonte no catálogo.");
-      escolher(contexto, data, i, k === 4 || (k === 0 && !source(data, 0)?.disponivel));
+      escolher(contexto, data, i, k === 4 || (k === 0 && !source(data, 0)?.disponivel), entrada);
     } catch (e) {
       if (vigente(carregando)) carregando.textContent = e.message;
       else if (el.open) toast(e.message);
@@ -215,7 +215,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     };
   }
 
-  function escolher(contexto, data, i, inteiro) {
+  function escolher(contexto, data, i, inteiro, entrada) {
     const catalogo = i === null;
     const cartorio = i === 0;
     const nome = i === 3;
@@ -323,6 +323,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           ...list.map((x) => (city ? new Option(x.rotulo, x.numero) : new Option(x, x))),
         );
         target.disabled = false;
+        return true;
       } catch (e) {
         if (seq === loading && target.isConnected) {
           target.replaceChildren(new Option("Sem opções", ""));
@@ -581,7 +582,22 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         $("why").value = contexto.motivoInicial;
       }
     }
-    atualizar();
+    // O dado vem da gaveta Adicionar Alvo. O motivo e a confirmação
+    // continuam no pedido original, com uma cotação para os campos visíveis.
+    if (entrada && sp) {
+      sp.value = maskDirect(i, entrada.valor);
+      sp.dispatchEvent(new Event("input", { bubbles: true }));
+      if (cartorio && entrada.uf) {
+        $("region").value = entrada.uf;
+        loadPlaces(false).then(async carregou => {
+          if (!carregou || !vigente(f)) return;
+          $("town").value = entrada.municipio;
+          if (!await loadPlaces(true) || !vigente(f)) return;
+          $("registry").value = entrada.cartorio;
+          atualizar();
+        });
+      }
+    } else atualizar();
   }
 
   function recuperar(token) {
@@ -614,7 +630,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         ? FichaMascaras.formatar("documento", c.documento)
         : c.documento_formatado || c.documento || "Documento não informado";
       return `<li><b>${esc(tituloEstudio(c.nome))}</b><div>${esc(doc)}
-        <small class="apoio">${esc(c.nascimento || "Data não informada")}</small></div></li>`;
+        <small class="apoio">${esc(c.nascimento || "Data não informada")}</small>
+        ${window.EstudioAlvos?.botaoAchado(doc, c.nome, contexto.titulo) || ""}</div></li>`;
     }).join("");
     abrir(contexto, `<div class="passo">
       <div class="resumo"><h3>${lista.length ? lista.length + (lista.length === 1 ? " resultado" : " resultados") : "Nenhum CPF encontrado"}</h3>
@@ -623,6 +640,9 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       <ul class="fontes">${linhas}</ul>
       ${r.total_origem > lista.length ? "<p>A origem informou mais resultados do que devolveu.</p>" : ""}
       </div>`, '<button type="button" id="concluir" class="bp grande">Concluir</button>', 2);
+    el.querySelectorAll("[data-achado]").forEach(btn => {
+      btn.onclick = () => window.EstudioAlvos.abrirAchado(btn);
+    });
     $("concluir").onclick = gaveta.fechar;
   }
 

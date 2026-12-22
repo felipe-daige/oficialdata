@@ -152,7 +152,7 @@ window.estudioConsultas = function ({
     await load();
   }
   let direct, loading, openVersion = 0;
-  async function open(k, origem) {
+  async function open(k, origem, entrada) {
     const workspace = root.querySelector("#workspace");
     const turn = ++openVersion;
     if (!direct) {
@@ -181,7 +181,7 @@ window.estudioConsultas = function ({
       }
     }
     if (origem && (!origem.isConnected || !gaveta.el.open || gaveta.el.classList.contains("sai"))) return;
-    if ((origem || workspace?.isConnected) && turn === openVersion) return direct(k);
+    if ((origem || workspace?.isConnected) && turn === openVersion) return direct(k, entrada);
   }
   // Buscas mistas aceitam nomes, números parciais e CNPJ alfanumérico.
   document.addEventListener(
@@ -195,6 +195,12 @@ window.estudioConsultas = function ({
         )
       )
         return;
+      // Uma máscara prematura decidiria entre CPF e telefone antes de
+      // conhecer o número inteiro. A colagem com pontuação é preservada.
+      if (el.matches("#target,#search,#findPerson")) {
+        const tipo = window.EstudioAlvos?.reconhecer(el.value).tipo;
+        if (tipo !== "cpf" && tipo !== "cnpj") return;
+      }
       const v = el.value,
         raw = v.replace(/[.\s/-]/g, "");
       if (!/^\d{4,14}$/.test(raw) && !(/^[A-Za-z0-9]{12}\d{2}$/.test(raw) && !v.includes(" "))) return;

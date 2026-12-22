@@ -487,7 +487,10 @@ export function createProfile({
                                     v.id !== rede.raiz,
                             );
                     const tag = href ? "a" : "div";
-                    return `<${tag} class="pfRelation" ${href ? `href="${href}"` : ""}><div class="grow">${info(label(n), sub.join(", "))}${details ? `<small>${esc(details)}</small>` : ""}${firm ? hint("Vínculo com " + firm.rotulo) : ""}</div>${href ? icon("arrow") : ""}</${tag}>${agreement([...keys, ...cited])}${evidence(parent)}`;
+                    const adicionar = ["family", "company", "others"].includes(k)
+                        ? window.EstudioAlvos?.botaoAchado(nodeDocument(n), n.rotulo, title + " de " + displayName) || ""
+                        : "";
+                    return `<${tag} class="pfRelation" ${href ? `href="${href}"` : ""}><div class="grow">${info(label(n), sub.join(", "))}${details ? `<small>${esc(details)}</small>` : ""}${firm ? hint("Vínculo com " + firm.rotulo) : ""}</div>${href ? icon("arrow") : ""}</${tag}>${adicionar}${agreement([...keys, ...cited])}${evidence(parent)}`;
                 }), 3, footer,
             );
         const status = pj ? root.meta?.situacao_cadastral : d.situacao;
@@ -825,6 +828,8 @@ export function createProfile({
         };
         el.querySelector("#pfV4").addEventListener("click", (event) => {
             if (!options.contains(event.target)) options.open = false;
+            const achado = event.target.closest("[data-achado]");
+            if (achado) return window.EstudioAlvos.abrirAchado(achado);
             const button = event.target.closest("[data-consultar]");
             if (button) {
                 const { consultar: fonte, uf, municipio } = button.dataset;

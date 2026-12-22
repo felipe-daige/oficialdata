@@ -1,4 +1,5 @@
 import { evidencias, phpTeste, publico } from './support/caminhos.mjs';
+import { alternarTema } from './support/tema.mjs';
 import { chromium } from '../Browser/Admin/playwright.mjs';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -14,7 +15,8 @@ const evidence = evidencias('tarefas-produtividade-20261009');
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
 try {
     for (const width of [1440, 390, 320]) for (const theme of ['light', 'dark']) {
-        const page = await browser.newPage({ viewport: { width, height: 1000 } });
+        const page = await browser.newPage({ viewport: { width, height: 1000 }, reducedMotion: 'reduce' });
+        await page.clock.install();
         const errors = []; let state = 'pendente', fail = false;
         page.on('pageerror', e => errors.push(e.message));
         await page.route('**/*', async route => {
@@ -70,7 +72,8 @@ try {
         await page.getByRole('button', { name:'Pausar cronômetro', exact:true }).click();
         await page.getByRole('button', { name:'Retomar cronômetro', exact:true }).waitFor();
         const paused = await page.locator('[data-tarefa-cronometro]').textContent();
-        await page.waitForTimeout(1150);
+        // Avança um ciclo do cronômetro de um segundo, inclusive com a tarefa pausada.
+        await page.clock.fastForward(1150);
         assert.equal(await page.locator('[data-tarefa-cronometro]').textContent(), paused);
         assert.equal(await page.locator('#colab-comentario').inputValue(), 'Dúvida preservada enquanto registro o trabalho');
         assert.equal(await page.locator('#colab-entrega').inputValue(), 'Parecer preparado com as evidências');
@@ -102,8 +105,7 @@ try {
         assert.equal(await page.locator('[aria-current=step] strong').textContent(), 'Concluir');
         assert.equal(await page.locator('.colab-checklist button').count(), 0);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-        await page.locator('[data-theme-toggle]').click();
-        assert.equal(await page.locator('html').getAttribute('data-theme'), theme === 'dark' ? 'light' : 'dark');
+        await alternarTema(page, page.locator('[data-theme-toggle]'), theme);
         assert.deepEqual(errors, []);
         console.log(`PASS tarefa ${width}px ${theme}: etapas, tempo, pausa, retomada, falha, sincronização, rascunhos, revisão e tema`);
         await page.close();

@@ -136,21 +136,26 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
           }
           paginas.innerHTML = paginacaoEstudio(page, total);
           if (!pessoas.length) lista.textContent = "Nenhuma ficha encontrada.";
-          if (!objetivo) return;
           const usar = valido && !pessoas.some(p => p.documento === doc);
+          if (!objetivo && (!q || (pessoas.length && !usar))) return;
           nova.hidden = false;
-          if (usar) {
+          nova.replaceChildren();
+          if (objetivo && usar && !window.EstudioAlvos.reconhecer(q).ambiguo) {
             const p = { documento: doc };
             nova.innerHTML = `<div class="linhaFicha">${pessoa(p)}</div>
               <p class="apoio">A ficha será criada grátis quando você consultar.</p>
               <button type="button" class="bp grande">Usar Este ${doc.length === 11 ? "CPF" : "CNPJ"}</button>`;
             nova.querySelector("button").onclick = () => escolher({ chave, p, q, destaque });
-          } else {
-            nova.hidden = valido;
-            const invalido = [11, 14].includes(doc.length) && /\d/.test(doc);
-            nova.innerHTML = `<div class="linhaFicha">${icon("plus")}<span class="pessoaDados"><b>Nova Pessoa ou Empresa</b>
-              <span class="apoio">${invalido ? "Confira os dígitos do documento." : "Digite o CPF ou CNPJ completo."}</span></span></div>`;
           }
+          const adicionar = document.createElement("button");
+          adicionar.type = "button";
+          adicionar.className = "linhaFicha adicionarAlvo";
+          const invalido = !valido && [11, 14].includes(doc.length) && /\d/.test(doc);
+          adicionar.innerHTML = `${icon("plus")}<span class="pessoaDados"><b>Adicionar Alvo</b>
+            <span class="apoio">${invalido ? "Confira os dígitos do documento." :
+              q ? "Abrir com o dado informado." : "Escolha o tipo ou cole o número."}</span></span>${icon("arrow")}`;
+          adicionar.onclick = () => window.EstudioAlvos.abrir({ valor: q });
+          nova.append(adicionar);
         }, lista, !objetivo);
       }, atraso);
     }

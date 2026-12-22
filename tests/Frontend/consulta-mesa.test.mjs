@@ -1,6 +1,6 @@
 import { evidencias, phpTeste, publico } from './support/caminhos.mjs';
 import {chromium} from '../Browser/Admin/playwright.mjs';
-import {readFileSync,writeFileSync} from 'node:fs';
+import {existsSync,readFileSync,writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 // Banco isolado e transação revertida; a fixture recusa execução em produção.
@@ -121,7 +121,8 @@ for(const width of (historyOnly || signalsOnly || actionsOnly || previewsOnly ||
  await page.evaluate(()=>scrollTo(0,0));await page.mouse.move(width-50,150);await page.waitForTimeout(250);await page.screenshot({path:`${out}/${width}-${theme}-panorama.png`,fullPage:true});
  await mesa.locator('[data-fonte-chave=cnd_federal] > div > button').click();assert.equal(await mesa.getAttribute('data-selected'),'cnd_federal');
  await mesa.locator('[data-mode=panorama]').click();await mesa.locator('[data-mode=analise]').click();assert.equal(await mesa.getAttribute('data-selected'),'cnd_federal');
- await mesa.locator('input').fill('nada123');assert.equal(await mesa.locator('[role=status]').isVisible(),true);await mesa.locator('input').fill('');
+ const busca = mesa.getByRole('searchbox', {name:/Buscar fonte/});
+ await busca.fill('nada123');assert.equal(await mesa.locator('[role=status]').isVisible(),true);await busca.fill('');
  if(width>767){await mesa.locator('nav button').first().focus();await page.keyboard.press('ArrowDown');assert.equal(await mesa.locator('nav button').nth(1).getAttribute('aria-current'),'true');}
  else {await mesa.locator('select').selectOption('5');assert.equal(await mesa.getAttribute('data-selected'),'cnd_municipal');}
  // O cabeçalho da fonte não recolhe a resposta dentro da mesa.
@@ -168,7 +169,7 @@ for(const key of (historyOnly || actionsOnly || previewsOnly || menusOnly ? [] :
  if(width===390){
  const evidence=await page.locator('.consulta-mesa__evidence:visible').boundingBox();const reading=await page.locator('.consulta-mesa__reading:visible').boundingBox();assert.ok(evidence.y<reading.y);
  assert.equal(await page.locator('.mobile-auth-topbar').evaluate(e=>getComputedStyle(e).position),'relative');
- await page.locator('.consulta-mesa input').fill('CND Federal');assert.equal(await page.locator('.consulta-mesa__index button:visible').count(),1);
+ await page.locator('.consulta-mesa').getByRole('searchbox', {name:/Buscar fonte/}).fill('CND Federal');assert.equal(await page.locator('.consulta-mesa__index button:visible').count(),1);
  await page.locator('.consulta-mesa__index button:visible').click();assert.equal(await page.locator('.consulta-mesa').getAttribute('data-selected'),'cnd_federal');
  await page.locator('.consulta-mesa select').selectOption('4');
  }
@@ -216,7 +217,11 @@ for(const width of (signalsOnly || actionsOnly || previewsOnly || menusOnly?[]:[
 if(!signalsOnly && !actionsOnly && !previewsOnly && !menusOnly){
 const {page}=await open(1440,'light','editorial','?fonte=cnd_municipal');assert.equal(await page.locator('.consulta-mesa').first().getAttribute('data-selected'),'cnd_municipal');await page.close();
 const comparison = await browser.newPage({viewport:{width:2100,height:1100}});
-await comparison.setContent(`<html><head><style>body{margin:0;padding:24px;background:#eef2f7;font-family:Arial,sans-serif;color:#0f172a}main{display:grid;grid-template-columns:1fr 1fr;gap:24px}h2{font-size:24px;margin:0 0 18px}img{display:block;width:100%;height:auto;border:1px solid #cbd5e1}</style></head><body><main><section><h2>Referência aprovada · Mesa Editorial</h2><img src="data:image/png;base64,${readFileSync(process.env.MESA_REFERENCIA || new URL('./fixtures/01-mesa-editorial.png', import.meta.url)).toString('base64')}"></section><section><h2>Implementação · print da página inteira</h2><img src="data:image/png;base64,${readFileSync(out+'/1440-light-mesa.png').toString('base64')}"></section></main></body></html>`);
+// A referência externa é opcional. Sem ela, compare os dois temas da mesma rodada.
+const referencia = process.env.MESA_REFERENCIA || new URL('./fixtures/01-mesa-editorial.png', import.meta.url);
+const usarReferencia = Boolean(process.env.MESA_REFERENCIA) || existsSync(referencia);
+const esquerda = usarReferencia ? referencia : out+'/1440-dark-mesa.png';
+await comparison.setContent(`<html><head><style>body{margin:0;padding:24px;background:#eef2f7;font-family:Arial,sans-serif;color:#0f172a}main{display:grid;grid-template-columns:1fr 1fr;gap:24px}h2{font-size:24px;margin:0 0 18px}img{display:block;width:100%;height:auto;border:1px solid #cbd5e1}</style></head><body><main><section><h2>${usarReferencia ? 'Referência aprovada · Mesa Editorial' : 'Implementação · tema escuro'}</h2><img src="data:image/png;base64,${readFileSync(esquerda).toString('base64')}"></section><section><h2>Implementação · tema claro</h2><img src="data:image/png;base64,${readFileSync(out+'/1440-light-mesa.png').toString('base64')}"></section></main></body></html>`);
 await comparison.screenshot({path:out+'/comparacao-desktop.png',fullPage:true});await comparison.close();
 }
 writeFileSync(out+(historyOnly?'/validacao-historico.json':menusOnly?'/validacao-menus.json':'/validacao.json'),JSON.stringify(report,null,2));
