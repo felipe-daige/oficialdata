@@ -461,7 +461,8 @@ async function cenario(width) {
         assert.equal(await gaveta.locator(".corpo .resultadoCompleto").getAttribute("href"), lote.pagina);
         assert.equal(await gaveta.locator(".pe a").getAttribute("href"), "#perfil/" + marina.id);
         assert.equal(await gaveta.locator(".pe a").innerText(), "Abrir na Ficha");
-        assert.equal(await gaveta.locator(".pe button").innerText(), "Nova Consulta");
+        // O Próximo Passo também fica no rodapé; a ação fixa continua sendo a Nova Consulta.
+        assert.equal(await gaveta.locator(".pe button.grande").innerText(), "Nova Consulta");
         assert.equal(await gaveta.evaluate(d => d.getAnimations({ subtree: true }).length), 0);
         await conferir();
     };

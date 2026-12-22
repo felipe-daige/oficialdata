@@ -96,10 +96,8 @@ final class CadastroAlvoConsulta
     }
 
     /**
-     * Classifica um documento digitado como alvo: normaliza dígitos, deriva o tipo e valida DV +
-     * máscara. A MÁSCARA é checada ANTES do DV — a contraparte mascarada (prefixo 00000) tem DV
-     * inválido de propósito, então `Cnpj::valido` a rejeitaria como "inválido" e o motivo real se
-     * perderia. Fonte única de `resolverAlvo` (1-a-1) e `resolverAlvosEmLote` (massa).
+     * Verifica a máscara antes dos dígitos verificadores. O CNPJ mascarado tem
+     * dígitos inválidos de propósito e deve ser identificado como mascarado.
      *
      * @return array{documento: ?string, tipo_pessoa: ?string, motivo: ?string}
      */
@@ -183,7 +181,7 @@ final class CadastroAlvoConsulta
             'documento' => $documento,
             'tipo_pessoa' => $tipoPessoa,
             'nome' => $nome,
-            // Escopo territorial do cadastro — o default de "onde consultar" no card do alvo.
+            // O cadastro sugere onde consultar.
             'uf' => trim((string) ($alvo->uf ?? '')) ?: null,
             'municipio' => trim((string) ($alvo->municipio ?? '')) ?: null,
             'is_empresa_propria' => $tipo === 'cliente' ? (bool) ($alvo->is_empresa_propria ?? false) : false,

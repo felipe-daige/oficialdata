@@ -152,6 +152,24 @@ it('consolida dois graus pelo CNJ, separa falhas e respeita o total da página',
     }
 })->with(['Busca Nacional' => true, 'avulsos' => false]);
 
+it('só expõe o papel do alvo e o valor inequívoco do mesmo CNJ, sem identificar as partes', function () {
+    $fonte = 'tjsp_esaj_primeiro_grau';
+    $registros = [
+        ['processo' => '8000001-00.2024.8.26.0001', 'classe' => 'Ação de Cobrança', 'parte_consultada' => 'Ré: Nome Reservado', 'valor_acao' => 'R$ 18.400,00'],
+        ['processo' => '8000002-00.2024.8.26.0001', 'reu' => 'Nome Reservado', 'valor_acao' => 'sigiloso'],
+        ['processo' => '8000003-00.2024.8.26.0001', 'parte_consultada_polo' => 'Passivo', 'valor_acao' => 40],
+        ['processo' => '80000030020248260001', 'parte_consultada_polo' => 'Ativo', 'valor_acao' => 50],
+        ['processo' => '8000004-00.2024.8.26.0001', 'parte_consultada' => 'Réu: Nome Reservado', 'parte_consultada_polo' => 'Passivo'],
+    ];
+    $lote = loteDoEstudio($this->admin, [$fonte => ['status' => 'Positiva', 'registros' => $registros]], [$fonte]);
+    $resposta = $this->getJson(ESTUDIO_LOTE."/consultas/lote/{$lote->id}")->assertOk()->assertDontSee('Reservado');
+    $porNumero = collect($resposta->json('processos'))->keyBy('numero');
+    expect($porNumero[$registros[0]['processo']])->toMatchArray(['papel' => 'Polo Passivo', 'valor' => \App\Support\Dinheiro::brl(18400)])
+        ->and($porNumero[$registros[1]['processo']])->not->toHaveKeys(['papel', 'valor'])
+        ->and($porNumero[$registros[2]['processo']])->not->toHaveKeys(['papel', 'valor'])
+        ->and($porNumero[$registros[4]['processo']]['papel'])->toBe('Polo Passivo');
+});
+
 it('distingue a fila dos tribunais que falharam enquanto a busca ainda está em andamento', function () {
     $lote = loteDoEstudio($this->admin, ['tjsp_esaj_primeiro_grau' => ['status' => 'Negativa']],
         ['tjsp_esaj_primeiro_grau', 'tjba_pje_primeiro_grau'], true, 'processando');
@@ -302,6 +320,24 @@ it('separa ausência confirmada de falha, manutenção e leitura ainda incomplet
         ->assertJsonPath('resumo.sem_resultados.0.familia', 'certidoes');
 });
 
+it('reabre o motivo, o score e a faixa de renda só do lote da conta', function () {
+    $dados = [
+        'credito_score_pf' => ['status' => 'Negativa', 'total_registros' => 0, 'score' => 612, 'score_faixa' => 'Médio'],
+        'renda_presumida' => ['status' => 'Positiva', 'renda_presumida' => 'R$ 6.800 a R$ 8.400', 'renda_familiar' => 'Reservado'],
+    ];
+    $lote = loteDoEstudio($this->admin, $dados, array_keys($dados));
+    $lote->update(['sensivel_finalidade' => 'Cobrança de Dívida']);
+    $this->getJson(ESTUDIO_LOTE."/consultas/lote/{$lote->id}")->assertOk()
+        ->assertJsonPath('motivo', 'Cobrança de Dívida')->assertJsonPath('credito.score.valor', 612)
+        ->assertJsonPath('credito.renda.faixa', 'R$ 6.800 a R$ 8.400')->assertDontSee('Reservado');
+
+    $dados['_fontes_erro'] = ['credito_score_pf' => ['status' => 'fatal']];
+    unset($dados['renda_presumida']);
+    $lote->resultados()->first()->update(['resultado_dados' => $dados]);
+    $this->getJson(ESTUDIO_LOTE."/consultas/lote/{$lote->id}")->assertOk()
+        ->assertJsonPath('credito.score', null)->assertJsonPath('credito.renda', null);
+});
+
 function pacotesDoEstudio(User $usuario, array $participante, callable $get, callable $post): array
 {
     // O navegador recebe as respostas inteiras do orçamento, inclusive o subtotal da Busca Nacional.
@@ -336,6 +372,10 @@ function pacotesDoEstudio(User $usuario, array $participante, callable $get, cal
     $alvosEmpresa = $post(ESTUDIO_LOTE.'/consultas/alvos', ['previa' => true, 'pessoas' => [['documento' => $empresa['documento']]]]);
     $pacotes = [
         'cobranca' => $cotar([$quod, ...$faltantes], $cobranca),
+        'bens' => $cotar($imoveis, $cobranca),
+        'tribunais' => $cotar(['tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau'], $cobranca),
+        'dividas' => $cotar($dividas, $cobranca),
+        'certidoes' => $cotar(['cnd_federal', 'cndt'], 'Análise de Risco'),
         'jaTem' => $cotar($faltantes, $cobranca),
         'comProcessos' => $cotar([...$faltantes, $nacional], $cobranca),
         'parana' => $cotar([...$imoveis, 'protestos', 'pgfn_devedores', $credito], $cobranca, 'PR'),
@@ -596,6 +636,9 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
     $negativa = ['status' => 'Negativa', 'nada_consta' => true, 'registros' => []];
     $cenario = function ($chave, $fontes, $dados, $parcial = [], $nacional = false, $status = 'concluido', $doc = '52998224725') use (&$amostras, $get, $base) {
         $lote = loteDoEstudio($this->admin, $parcial, $fontes, $nacional, 'processando', $doc);
+        if ($chave === 'pacote') {
+            $lote->update(['sensivel_finalidade' => 'Cobrança de Dívida']);
+        }
         $url = "/app/consulta/lote/{$lote->id}/status";
         $detalhe = "$base/consultas/lote/{$lote->id}";
         $emCurso = $get($url);
@@ -664,6 +707,7 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
     $docs = certidoesDoEstudio();
     $debitos = dividasDoEstudio();
     $bens = bensDoEstudio();
+    $bensPacote = $bens;
     // A pílula da lista de Casos recebe os protestos e a PGFN antes da CND.
     $parcialCaso = array_intersect_key($debitos, array_flip(['protestos', 'pgfn_devedores']));
     $resultadoCaso = $parcialCaso + ['cnd_federal' => $docs['cnd_federal']];
@@ -831,6 +875,15 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
 
     $amostras += pacotesDoEstudio($this->admin, $amostras['alvos']['encontrados'][0], $get, $post);
     $amostras['confirmadaEmpresa'] = $alvos('19131243000197', false);
+    $dividasPacote = dividasDoEstudio();
+    $dividasPacote['protestos']['registros'][0]['valor_protestado'] = 8300;
+    $dividasPacote['protestos']['registros'][1]['valor_protestado'] = 4180;
+    $dividasPacote['pge_sp_divida_ativa'] = $negativa;
+    $pacote = $bensPacote + $dividasPacote + [
+        'credito_score_pf' => ['status' => 'Negativa', 'total_registros' => 0, 'score' => 612, 'score_faixa' => 'Médio'],
+    ];
+    $cenario('pacote', array_keys($pacote), $pacote, $bensPacote + ['protestos' => $dividasPacote['protestos']]);
+    expect($amostras['lotes']['pacote']['resultado']['credito']['score']['valor'])->toBe(612);
     if (getenv('ESTUDIO_EXEMPLOS')) {
         fwrite(STDOUT, "\nESTUDIO_JSON ".json_encode($amostras, JSON_THROW_ON_ERROR)."\n");
     }

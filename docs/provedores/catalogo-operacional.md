@@ -122,6 +122,7 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `cadastro_pf` | [receita-federal](receita-federal/catalogo-operacional.md) | `infosimples` | PF |
 | `cafir_imovel` | [receita-federal](receita-federal/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `cib_imovel` | [receita-federal](receita-federal/cib.md) | `receita_cib` | fechada até a prova real |
+| `rfb_representacao_penal` | [receita-federal](receita-federal/rffp.md) | `rfb_rffp` | aberta (22/12/2026) |
 | `cnd_federal` | [receita-federal](receita-federal/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `cnd_federal_direta` | [receita-federal](receita-federal/catalogo-operacional.md) | `rfb_certidoes` | fora da vitrine |
 | `cnd_obra` | [receita-federal](receita-federal/catalogo-operacional.md) | `rfb_certidoes` | PF, PJ |

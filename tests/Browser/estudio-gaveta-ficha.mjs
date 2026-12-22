@@ -61,6 +61,7 @@ async function cenario(width) {
     page.setDefaultTimeout(9000);
     const erros = [], pedidos = [], cotacoes = [], detalhes = [], leituras = [];
     const ponte = [];
+    const previas = [];
     const sim = { historico: [], pendente: false };
     page.on("pageerror", e => erros.push(e.message));
     await page.route("**/*", async route => {
@@ -100,6 +101,11 @@ async function cenario(width) {
                 dados_pf: { uf: "SP", municipio: "Campinas" } }] });
         }
         if (pathname === "/app/consulta/nova/fontes/calcular-custo") {
+            // As reaberturas da Quod sugerem apenas os dois graus do TJSP. Não são envios.
+            if (pedidos.length && body.fontes.length === tjsp.length && tjsp.every(f => body.fontes.includes(f))) {
+                previas.push(body);
+                return json(dados.pacotes.tribunais);
+            }
             cotacoes.push(body);
             return json({ custo_total_reais: sim.valor ?? 9.90, saldo_suficiente: true, saldo_disponivel_reais: 150 });
         }
@@ -179,6 +185,7 @@ async function cenario(width) {
     const abertas = page.locator("dialog[open]");
     const protestos = lote => lote.pagina + "?fonte=protestos";
     const resultado = g.locator(".resultadoFamilia.resultadoDividas");
+    const sugestaoSP = g.locator(".pe .proximoPasso").getByText("Processos nos Tribunais de SP");
     async function conferirDividas(lote) {
         await resultado.waitFor();
         assert.equal(await abertas.count(), 1);
@@ -374,6 +381,9 @@ async function cenario(width) {
     sim.pendente = false;
     await page.locator(".pil").click();
     await g.locator('[aria-current="step"]', { hasText: "Resultado" }).waitFor();
+    await sugestaoSP.waitFor();
+    const idQuod = dados.lotes.localizar.final.consulta_lote_id;
+    assert.deepEqual(detalhes, [dividas.final.consulta_lote_id, idQuod]);
     await fechar();
     // No celular o índice lateral fica oculto, mas o contador geral continua visível.
     await page.waitForFunction(() => document.querySelector(".pfIndex button span")?.textContent === "1/1");
@@ -385,7 +395,8 @@ async function cenario(width) {
     await page.click("[data-check=quod]");
     await g.getByText("Ver Resultado").click();
     await g.locator(".resultadoFamilia").waitFor();
-    assert.deepEqual(detalhes, [dividas.final.consulta_lote_id, dados.lotes.localizar.final.consulta_lote_id]);
+    await sugestaoSP.waitFor();
+    assert.deepEqual(detalhes, [dividas.final.consulta_lote_id, idQuod, idQuod]);
     assert.equal(pedidos.length, 1);
     assert.equal(cotacoes.length, 3);
     assert.equal(page.url(), "http://localhost" + base + "#perfil/" + pf.id);
@@ -439,11 +450,13 @@ async function cenario(width) {
     await painel.locator("[data-mode=past]").click();
     await painel.locator(".sourceOpen[data-fonte=cadastro_quod]").click();
     await g.locator(".resultadoFamilia").waitFor();
+    await sugestaoSP.waitFor();
     await fechar();
     await page.click("#world .root");
     await painel.locator("[data-sources]").click();
     await painel.locator(".outcome a.grow").click();
     await g.locator(".resultadoFamilia").waitFor();
+    await sugestaoSP.waitFor();
     await fechar();
     assert.equal(page.url(), "http://localhost" + base + "#" + caso);
     await page.click("#world [data-id=empresa]");
@@ -457,6 +470,11 @@ async function cenario(width) {
     assert.equal(ponte.at(-1).pessoas[0].id, pj.id);
     assert.equal(ponte.filter(r => !r.previa).length, 1);
     await fechar();
+    assert.equal(previas.length, 4);
+    for (const previa of previas) {
+        assert.deepEqual(previa.fontes.toSorted(), tjsp);
+        assert.equal(previa.dados_pf[0].documento, pf.documento);
+    }
     assert.equal(cotacoes.length, 3);
     assert.equal(pedidos.length, 1);
     assert.deepEqual(erros, []);

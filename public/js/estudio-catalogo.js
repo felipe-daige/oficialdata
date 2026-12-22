@@ -110,7 +110,7 @@ window.estudioCatalogo = function ({
   const db = data.itens.map(normalizeSource)
     .sort((x, y) => (x.h < 0 ? 100 : x.h) - (y.h < 0 ? 100 : y.h));
   const describe = (x) => [
-    tituloEstudio(names[x.h] || x.n),
+    tituloEstudio(names[x.h] || x.n).replace(/\s*[·—]\s*|\s+•\s+/g, ", "),
     x.d,
     x.o,
     x.v,
@@ -868,7 +868,7 @@ window.estudioCatalogo = function ({
     if (!r) return '<span class="peek emptyPeek">' + I("clock") + "Sem resultado recente</span>";
     return btn(
       "peek:" + j + ":" + action,
-      mark(r.i) + "<span>" + esc(r.summary) + "</span><small>" + r.when + "</small>" + I("right"),
+      mark(r.i) + "<span>" + esc(r.summary) + ",</span><small>" + r.when + "</small>" + I("right"),
       "peek " + (r.warn ? "warn" : "blue"),
     );
   }

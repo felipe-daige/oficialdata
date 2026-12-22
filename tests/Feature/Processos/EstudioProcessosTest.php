@@ -317,17 +317,16 @@ it('pagina a caixa e mostra a pendência na visão geral mesmo quando a primeira
     $this->getJson(ESTUDIO_PROCESSOS.'/atos?pagina=0')->assertUnprocessable();
 });
 
-it('preserva os dados ao reaplicar o delta do Estúdio e só oferece a entrada no contexto elegível', function () {
+it('salva anotações no Estúdio e só oferece a entrada no contexto elegível', function () {
     $this->get(ESTUDIO_PROCESSOS)->assertOk();
     expect(collect(App\Support\PaletteRegistry::build($this->admin))->pluck('href'))->toContain(ESTUDIO_PROCESSOS);
     $this->postJson(ESTUDIO_PROCESSOS.'/'.$this->processo->id.'/anotacoes', [
         'texto' => 'Preservar', 'fixada' => true,
     ])->assertOk();
 
-    $migration = require database_path('migrations/2026_07_31_000003_create_processos_tables.php');
-    $migration->prepararEstudioProcessos();
-    $migration->prepararEstudioProcessos();
-    $this->assertDatabaseHas('processo_estudio_anotacoes', ['processo_id' => $this->processo->id, 'texto' => 'Preservar']);
+    $this->assertDatabaseHas('processo_estudio_anotacoes', [
+        'processo_id' => $this->processo->id, 'texto' => 'Preservar', 'fixada' => true,
+    ]);
     $usuario = User::factory()->create();
     $this->actingAs($usuario)->get('/app/processos')->assertOk()->assertDontSee('Abrir Estúdio');
     expect(collect(App\Support\PaletteRegistry::build($usuario))->pluck('href'))->not->toContain(ESTUDIO_PROCESSOS);

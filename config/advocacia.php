@@ -1037,6 +1037,9 @@ $fontesPublicasValidadas = [
     // (VQ9GCFQ-1), inscrição de Dourados/MS, inscrição sem CIB e CIB inexistente, R$ 0.
     // docs/provedores/receita-federal/smokes.md
     'cib_imovel',
+    // Representações fiscais para fins penais da Receita (22/12/2026), portal público sem captcha,
+    // provado contra a origem real com R$ 0 (nada consta e relatório em PDF). docs/provedores/receita-federal/rffp.md
+    'rfb_representacao_penal',
 ];
 
 // PESQUISA processual: relação de processos por parte + espelho da tela do tribunal. NÃO é
@@ -2615,6 +2618,7 @@ return [
         'car_imovel' => 'federal',
         'cafir_imovel' => 'federal',
         'cib_imovel' => 'federal',
+        'rfb_representacao_penal' => 'federal',
         'nirf_imovel' => 'federal',
         'sncr_ccir' => 'federal',
         'car_demonstrativo' => 'federal',
@@ -3828,6 +3832,15 @@ return [
                 .'não as execuções da CNDT.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'requer_autenticacao' => true,
+        ],
+        'rfb_representacao_penal' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Representações da Receita Federal ao Ministério Público Federal por crime tributário ou '
+                .'previdenciário: processo, data do envio, responsáveis e o crime apontado.',
+            'especificidades' => [[
+                'rotulo' => 'Desde 2018',
+                'texto' => 'A Receita publica as representações enviadas desde 14/11/2018. Empresa é pesquisada pela raiz do CNPJ, com matriz e filiais.',
+            ]],
         ],
         'sit_trabalho_escravo' => [
             'tipos_pessoa' => ['PF', 'PJ'],
@@ -7564,6 +7577,7 @@ return [
         'car_demonstrativo' => 0.24, // 1 chamada(s) paga(s)
         'car_imovel' => 0.20, // 1 chamada(s) paga(s)
         'cib_imovel' => 0.04, // captcha do login do portal, rateado (atendente próprio)
+        'rfb_representacao_penal' => 0.00, // portal público da Receita, sem captcha
         'carf_processo' => 0.20, // 3 chamada(s) paga(s)
         'ceaf' => 0.24, // 1 chamada(s) paga(s)
         'ceis' => 0.24, // 5 chamada(s) paga(s)
@@ -9665,6 +9679,7 @@ return [
         'car_demonstrativo' => 'reserva legal app area de preservacao fazenda rural ambiental',
         'cafir_imovel' => 'itr terra nua fazenda imovel rural receita',
         'cib_imovel' => 'cib cpf do imovel cadastro imobiliario brasileiro sinter inscricao iptu',
+        'rfb_representacao_penal' => 'rffp representacao fiscal fins penais crime tributario sonegacao ministerio publico receita',
         'nirf_imovel' => 'itr nirf cib fazenda imovel rural receita certidao rural',
         'sncr_ccir' => 'ccir incra fazenda imovel rural certificado cadastro rural',
 
@@ -9935,7 +9950,7 @@ return [
             'texto' => 'Há processos administrativos, inquéritos ou execuções penais contra este alvo?',
             'fontes' => [
                 'carf_processo', 'cade_processos', 'cvm_processo_administrativo', 'comprot_processo',
-                'mp_sp_inquerito_civil', 'cnj_seeu_processos', 'tse_processos',
+                'mp_sp_inquerito_civil', 'cnj_seeu_processos', 'tse_processos', 'rfb_representacao_penal',
             ],
         ],
         'sancoes_impedimentos' => [
@@ -9992,7 +10007,7 @@ return [
                 'certidao_tcu', 'tcu_cnp', 'tcu_cni_inidoneo', 'tcu_cni_inabilitado',
                 'tcu_contas_irregulares', 'tcu_contas_irregulares_eleitoral',
                 'improbidade', 'cgu_cnc', 'cgu_cnc_agente_publico', 'ceis', 'cnep', 'cepim',
-                'leniencia', 'ceaf', 'tce_sp_apenados', 'sit_trabalho_escravo',
+                'leniencia', 'ceaf', 'tce_sp_apenados', 'sit_trabalho_escravo', 'rfb_representacao_penal',
                 'ofac_sancoes', 'onu_sancoes', 'icij_offshore_leaks',
             ],
         ],

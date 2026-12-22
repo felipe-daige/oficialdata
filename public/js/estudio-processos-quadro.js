@@ -518,7 +518,7 @@ function arrange(reset = false) {
         ...cs.map((c) => [
             String(c.id),
             nodeCaption(c, view.hub),
-            c.court + " · " + (c.shortType || c.type),
+            c.court + ", " + (c.shortType || c.type),
             latest(c)?.title || status(c),
             courtMark(c),
         ]),
@@ -528,7 +528,7 @@ function arrange(reset = false) {
         nodes
             .map(([id, name, t, sub, mark], j) => {
                 view.pos[id] ??= coords[j];
-                const label = j ? caseCaption(cases[id], view.hub) + " · " + cases[id].cnj : name;
+                const label = j ? caseCaption(cases[id], view.hub) + ", " + cases[id].cnj : name;
                 return `<button title="${esc(label)}" aria-label="${esc(label)}" data-node="${id}" class="node ${j ? "processo" : "root"} ${Number(id) === view.picked ? "focused" : ""}" onclick="selectNode(${j ? id : -1})"><span class="line">${mark}<span class="clip">${esc(t)}</span></span><b class="clip">${esc(name)}</b><small class="clip">${esc(sub)}</small></button>`;
             })
             .join("");

@@ -151,7 +151,18 @@ async function cenario(browser, width, tema) {
       }
       return json(a);
     }
-    if (path === base + "/resumo/48" || path === base + "/resumo/48/ligacoes") return json(a);
+    if (path === base + "/resumo/48" || path === base + "/resumo/48/ligacoes") {
+      const lista = await servidor.pedir("GET", base + "/alvos/guardados?caso_id=48", {});
+      assert.equal(lista.status, 200, lista.body);
+      return json({ ...a, outros_alvos: JSON.parse(lista.body) });
+    }
+    if (path === base + "/consultas" && params.get("modo") === "atalhos")
+      return json({ itens: [{ chave: "confirmacao_veicular", disponivel: true, valor: 3.9 }] });
+    if (path.startsWith(base + "/alvos/guardados") && ["POST", "DELETE"].includes(method)) {
+      const resposta = await servidor.pedir(method, path, body);
+      assert.equal(resposta.status, method === "POST" ? 201 : 204, resposta.body);
+      return route.fulfill(resposta);
+    }
     if (path === base + "/lista") {
       if (params.get("modo") === "casos") return json({ casos: [caso, { id: 9, nome: "Outro Caso" }], paginas: 1 });
       return json({ pessoas: fichas.filter(f => f.documento === params.get("q")) });
@@ -316,11 +327,35 @@ async function cenario(browser, width, tema) {
     await p.locator("#casePeople").getByText(helena.nome).waitFor();
     await foto("resumo");
     await adicionar.click();
+    await campo.fill("abc-1234");
+    await g.getByRole("button", { name: "Consultar Veículo" }).waitFor();
+    await g.locator("[data-apelido]").fill("Veículo de Entrega");
+    await g.getByRole("button", { name: "Adicionar", exact: true }).click();
+    const linhaAlvo = p.locator("#casePeople [data-alvo]").filter({ hasText: "ABC-1234" });
+    await linhaAlvo.waitFor();
+    assert.match(await linhaAlvo.innerText(), /Veículo de Entrega/);
+    await g.getByRole("button", { name: "Desfazer" }).click();
+    await linhaAlvo.waitFor({ state: "detached" });
+    await fechar();
+    await adicionar.click();
+    await campo.fill("ABC1234");
+    await g.locator("[data-apelido]").fill("Veículo de Entrega");
+    await g.getByRole("button", { name: "Adicionar", exact: true }).click();
+    await linhaAlvo.waitFor();
+    await fechar();
+    await linhaAlvo.scrollIntoViewIfNeeded();
+    await foto("outros-alvos");
+    await linhaAlvo.click();
+    await g.getByRole("button", { name: "Consultar Veículo" }).waitFor();
+    assert.ok(await g.locator("[data-desfazer]").count() === 0);
+    await fechar();
+    await adicionar.click();
     await campo.fill("11144477735");
     assert.match(await g.locator(".alvoCaso").innerText(), /Entra no Caso Cobrança Atlas/);
     await g.locator("#alvoNome").fill("Caio Prado");
     await principal.click();
     await p.locator("#casePeople").getByText("Caio Prado").waitFor();
+    assert.equal(await linhaAlvo.count(), 1, "O alvo permanece junto às pessoas ao atualizar as ligações");
     await fechar();
     await p.click('[aria-label="Abrir quadro"]');
     await p.locator(".qPerson").filter({ hasText: "Caio Prado" }).waitFor();

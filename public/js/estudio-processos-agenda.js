@@ -33,12 +33,12 @@ function calendarCell(d, espera) {
     const entry = currentAgenda.days[d] || { cells: [], dots: [], total: 0 };
     const items = taskRows(entry.cells);
     return `<div class="cell ${current ? "" : "other"} ${isToday ? "todayCell" : ""} ${chosen ? "chosenDay" : ""}" ondragover="event.preventDefault();this.classList.add('hoverDay')" ondragleave="if(!this.contains(event.relatedTarget))this.classList.remove('hoverDay')" ondrop="dropOn(event,'${d}')" onclick="changeDay('${d}',true)">
- <button class="cellNum" title="${fullDate(d)} · ${count(entry.total, "compromisso", "compromissos")}" aria-label="${fullDate(d)}" aria-pressed="${chosen}">${Number(d.slice(-2))}</button>
+ <button class="cellNum" title="${fullDate(d)}, ${count(entry.total, "compromisso", "compromissos")}" aria-label="${fullDate(d)}" aria-pressed="${chosen}">${Number(d.slice(-2))}</button>
  ${items
      .slice(0, 2)
      .map(
          (t) =>
-             `<button ${t.done || t.auto ? "" : 'draggable="true"'} ondragstart="dragTask(event,${t.id})" onclick="event.stopPropagation();taskCard(${t.id})" title="${t.time ? t.time + " · " : ""}${esc(t.title)} · ${esc(cases[t.ci].caption)}" class="appointment cat${t.kind} ${t.done ? "finished" : ""}"><span>${t.time || "—"}</span> ${esc((cases[t.ci].a || cases[t.ci].caption).split(" ")[0])}</button>`,
+             `<button ${t.done || t.auto ? "" : 'draggable="true"'} ondragstart="dragTask(event,${t.id})" onclick="event.stopPropagation();taskCard(${t.id})" title="${t.time ? t.time + ", " : ""}${esc(t.title)}, ${esc(cases[t.ci].caption)}" class="appointment cat${t.kind} ${t.done ? "finished" : ""}"><span>${t.time || "Sem hora"}</span> ${esc((cases[t.ci].a || cases[t.ci].caption).split(" ")[0])}</button>`,
      )
      .join("")}
  ${entry.total > 1 ? `<span class="plusTasks" data-total="${entry.total}" data-plus="+${entry.total - 1}">${entry.total > 2 ? "+" + (entry.total - 2) : ""}</span>` : ""}
@@ -135,7 +135,7 @@ function weekView(day, espera) {
      .filter((t) => t.date === d && ((!t.time && lo === "00:00") || (t.time >= lo && t.time < hi)))
      .map(
          (t) =>
-             `<button ${t.done || t.auto ? "" : 'draggable="true"'} ondragstart="dragTask(event,${t.id})" onclick="taskCard(${t.id})" class="weekItem cat${t.kind} ${t.done ? "finished" : ""}"><b>${t.time || "—"}</b><span>${esc(t.title)}</span><small>${esc(cases[t.ci].client)}</small></button>`,
+             `<button ${t.done || t.auto ? "" : 'draggable="true"'} ondragstart="dragTask(event,${t.id})" onclick="taskCard(${t.id})" class="weekItem cat${t.kind} ${t.done ? "finished" : ""}"><b>${t.time || "Sem hora"}</b><span>${esc(t.title)}</span><small>${esc(cases[t.ci].client)}</small></button>`,
      )
      .join("")}</div>`,
                  )

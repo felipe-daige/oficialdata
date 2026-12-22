@@ -593,7 +593,10 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           titulo: estado ? "Descobrir o Estado" : contexto.titulo, simbolo: estado ? "pin" : contexto.simbolo,
           apoio: contexto.apoio, fontes: itens.map(x => texto(tituloEstudio(x.nome))),
           pessoaId: contexto.pessoaId, familia: contexto.familia, nacional: itens.some(x => x.chave === "busca_processual_nacional"),
-          descobrir: estado, motivo: estado ? motivo() : undefined,
+          descobrir: estado, motivo: motivo(),
+          pacote: pacote ? selecionadas().map(g => ({
+            familia: g.chave, titulo: g.nome, simbolo: g.simbolo, fontes: g.fontes.map(x => x.chave),
+          })) : undefined,
         },
       };
     }
@@ -636,6 +639,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           : { cotacao_token: cotacao.cotacao_token };
         confirmado = envio(itens, corpo, atual);
         botao.disabled = false;
+        // O clique com preço só vale para o pedido inicial, sem edição nem mudança de cotação.
+        if (atual === 1 && contexto.confirmarSugestao?.(pedido, total)) botao.click();
       } catch (e) {
         if (atual !== versao || !vigente(f)) return;
         aviso(e.message);
@@ -869,6 +874,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           // O lote comum pode ter começado mesmo se a Busca Nacional não abriu um lote.
           if (contexto.nacional && r.busca_nacional_lote_ids?.length === 0) {
             contexto.nacional = false;
+            if (contexto.pacote) contexto.pacote = contexto.pacote.filter(g => g.familia !== "processos");
             contexto.fontes = contexto.fontes.filter((_, j) => corpo.fontes[j] !== "busca_processual_nacional");
           }
           acompanhar(r, contexto, vigente(f));

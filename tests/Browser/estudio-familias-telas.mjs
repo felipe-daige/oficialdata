@@ -69,6 +69,12 @@ async function testar(width, tema, familia, variante) {
         if (pathname === base + "/catalogo/" + pessoaId) return json(dados.catalogoFicha);
         if (pathname === base + "/perfil/" + pessoaId && req.postDataJSON()?.somente_locais) return json(dados.comEndereco);
         if (pathname === base + "/consultas/alvos") return json(req.postDataJSON().previa ? dados.alvos : dados.confirmada);
+        if (pathname === "/app/consulta/nova/fontes/calcular-custo") {
+            const fontes = req.postDataJSON().fontes.join(",");
+            const cotacao = [dados.precos.busca_processual_nacional, dados.pacotes.certidoes, dados.pacotes.dividas]
+                .find(c => Object.keys(c.precos_por_fonte_reais).join(",") === fontes);
+            if (cotacao) return json(cotacao);
+        }
         if (pathname === dados.lotes.semProtestos.pagina + "/status") return json(dados.lotes.semProtestos.final);
         if (pathname === base + "/sincronizar") return json(dados.sincronizar);
         if (pathname === base + "/consultas" && searchParams.get("modo") === "atalhos") return json(dados.atalhos);
@@ -292,7 +298,7 @@ async function testar(width, tema, familia, variante) {
                 assert.equal(await linha.locator(".seloData").innerText(), "21/12/2026");
             }
             if (familia === "bens") {
-                assert.equal(await g.locator("[data-pedir], .pedirTodas").count(), 0);
+                assert.equal(await g.locator("[data-pedir], .proximoPasso button:has-text('Pedir')").count(), 0);
                 assert.match(await g.locator(".pe").innerText(), /Abrir na Ficha/);
             }
         } else if (familia === "vinculos") {
@@ -330,7 +336,7 @@ async function testar(width, tema, familia, variante) {
             assert.equal(await resultado.locator(".listaEmpresas article").count(), 2);
             assert.equal(await resultado.locator(".listaEmpresas dt", { hasText: "Participação" }).count(), 1);
             assert.match(await resultado.locator(".listaEmpresas").innerText(), /19\.131\.243\/0001-97[\s\S]*40%/);
-            assert.equal(await g.locator(".pedirTodas").innerText(), "Pedir as " + n + " Matrículas");
+            assert.equal(await g.locator(".pe .proximoPasso b").innerText(), "Pedir as " + n + " Matrículas");
         } else if (familia === "dividas") {
             assert.equal(await resultado.locator(".dividaAberta").count(), variante ? 15 : 3);
             assert.equal(await resultado.locator(".barraCredores span").count(), 3);
@@ -364,7 +370,7 @@ async function testar(width, tema, familia, variante) {
             }
             await resultado.locator(".certidaoPositiva .marcaFonte img").waitFor();
             assert.match(await resultado.innerText(), /Validade 19\/03\/2027/);
-            assert.equal(await g.locator(".pe").innerText(), "Abrir na Ficha");
+            assert.match(await g.locator(".pe .acoesResultado").innerText(), /Nova Consulta\s+Abrir na Ficha/);
         }
         await conferir(variante === "Vazio" ? "vazio" : "resultado");
         if (familia === "vinculos") {
@@ -416,7 +422,7 @@ async function testar(width, tema, familia, variante) {
         }
         if (!variante && familia === "bens") {
             const todas = tema === "escuro";
-            const botao = todas ? g.locator(".pedirTodas") : resultado.locator("[data-pedir]").first();
+            const botao = todas ? g.locator(".pe .proximoPasso button") : resultado.locator("[data-pedir]").first();
             await botao.focus();
             await botao.click();
             const preco = valor => valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }).replace(/\s/g, "");

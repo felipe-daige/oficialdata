@@ -110,6 +110,17 @@ it('rota responde os grupos para quem tem o piloto e fecha para quem nao tem', f
     $this->actingAs($comum)->getJson('/app/consultas/alvos/ja-consultados?termo=rwd8j94')->assertForbidden();
 });
 
+it('busca o e-mail completo da gaveta e nunca devolve o histórico de um prefixo', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $email = str_repeat('x', 64).'@'.str_repeat('a', 60).'.'.str_repeat('b', 60).'.'.str_repeat('c', 55).'.example.org';
+    expect(strlen($email))->toBe(254);
+    $resultado = historicoLoteComResultado($admin, ['email' => $email], ['titular_email' => ['ok' => true]]);
+    $url = '/app/consultas/alvos/ja-consultados?termo='.rawurlencode(strtoupper($email));
+    $this->actingAs($admin)->getJson($url)->assertOk()->assertJsonCount(1, 'grupos')
+        ->assertJsonPath('grupos.0.identificador', $email)->assertJsonPath('grupos.0.lote_id', $resultado->consulta_lote_id);
+    $this->getJson($url.'x')->assertOk()->assertJsonPath('grupos', [])->assertJsonPath('encontrados', []);
+});
+
 it('a etapa alvos entrega a url da busca ao js', function () {
     config(['consulta_alvo.publico' => false]);
     $admin = User::factory()->create(['is_admin' => true]);

@@ -4,9 +4,10 @@ import { colarVarios } from "./estudio-adicionar-lote.js";
 import { ilustracoes } from "./estudio-alvo-ilustracoes.js";
 import {
   abrirFicha, avisarInclusao, avisarLote, aviso, base, casoAtual, encontrar, esc, formatar, icone, iniciais,
-  montar, nome, pedir, pessoas, seletorCaso, tipos, usarNoRelatorio,
+  montar, nome, pedir, permitirDesfazer, pessoas, seletorCaso, tipos, usarNoRelatorio,
 } from "./estudio-alvo-ui.js";
 import { consultar, imovelParaRelatorio, processo } from "./estudio-alvo-consultas.js";
+import { cadastroAvulso, listarGuardados } from "./estudio-alvo-guardar.js";
 
 const gratis = `<p class="alvoGratis">${icone("escudo")}Grátis. O motivo só é pedido na hora de consultar.</p>`;
 const objetivos = {
@@ -204,14 +205,19 @@ function empresa(ui, estado, r) {
 async function depois(estado, r) {
   const pf = estado.alvo.tipo === "cpf";
   const n = nome(estado.nome);
-  const rotulo = pf ? n.split(" ")[0] || "Pessoa" : "Empresa";
+  const rotulo = !pf ? "Empresa" : n ? "Ficha de " + n.split(" ")[0] : "Pessoa";
   const ui = montar({ titulo: rotulo + " Adicionada", apoio: apoio(estado), arte: estado.alvo.tipo });
   ui.corpo.innerHTML = `<div class="alvoSalvo">${icone("certo")}
       <div><h4 data-nome>${esc(n || formatar(estado.alvo))}</h4>
         <p>Nas suas Pessoas${estado.caso ? " e no " + esc(apoio(estado)) : ""}</p></div>
       <button type="button" class="alvoLink" data-desfazer>Desfazer</button></div>
     ${pf ? "" : '<div data-empresa></div>'}`;
-  permitirDesfazer(ui, estado, r);
+  permitirDesfazer(ui, r, "/alvos", () => {
+    alterou();
+    document.dispatchEvent(new CustomEvent("estudio:alvo-desfeito", {
+      detail: { pessoa: ficha(estado, r), caso: estado.caso },
+    }));
+  }, "A ficha foi retirada das suas Pessoas.");
   const dadosEmpresa = !pf && empresa(ui, estado, r);
   if (estado.aoUsar) {
     if (dadosEmpresa) {
@@ -223,7 +229,7 @@ async function depois(estado, r) {
   }
   acaoFicha(ui, estado, r);
   const chaves = pf ? Object.keys(objetivos) : ["vinculos", "dividas", "processos", "certidoes"];
-  ui.corpo.insertAdjacentHTML("beforeend", `<div><h3>O que quer saber dela?</h3><p>Escolha uma consulta para esta ${pf ? "pessoa" : "empresa"}.</p></div>
+  ui.corpo.insertAdjacentHTML("beforeend", `<div><h3>O que quer saber?</h3><p>Escolha uma consulta para esta ${pf ? "pessoa" : "empresa"}.</p></div>
     <div class="alvoObjetivos ${pf ? "" : "pj"}">${chaves.map(k =>
       `<button type="button" data-objetivo="${k}">${ilustracoes[objetivos[k][1]]}
         ${!pf && k === "vinculos" ? "Sócios" : objetivos[k][0]}</button>`).join("")}</div>`);
@@ -237,30 +243,6 @@ async function depois(estado, r) {
     }
     acoes.consultarPessoa({ pessoaId: r.id, casoId: estado.caso?.id, familia, fonte: !pf && familia === "vinculos" ? "cadastro" : undefined });
   };
-}
-
-function permitirDesfazer(ui, estado, r) {
-  const desfazer = ui.$("[data-desfazer]");
-  const limite = Number(r.desfazer?.split(".")[0]) * 1000 - Date.now();
-  if (!r.desfazer || limite <= 0) return desfazer.remove();
-  const prazo = setTimeout(() => desfazer.remove(), Math.min(limite || 900000, 900000));
-  ui.g.el.addEventListener("gaveta:fechada", () => clearTimeout(prazo), { once: true });
-  desfazer.onclick = () => ui.executar(async () => {
-    try {
-      await pedir("/alvos/" + r.id, { desfazer: r.desfazer }, "DELETE");
-    } catch (e) {
-      if ([422, 409].includes(e.status)) desfazer.remove();
-      throw e;
-    }
-    alterou();
-    document.dispatchEvent(new CustomEvent("estudio:alvo-desfeito", {
-      detail: { pessoa: ficha(estado, r), caso: estado.caso },
-    }));
-    if (!ui.vigente()) return;
-    const fim = montar({ titulo: "Cadastro Desfeito", arte: estado.alvo.tipo });
-    fim.corpo.innerHTML = aviso("A ficha foi retirada das suas Pessoas.", "sucesso");
-    fim.pe("Fechar", fim.g.fechar);
-  }, desfazer);
 }
 
 function abrir({ valor = "", tipo, caso = casoAtual(), achado, nome: sugestao = "", origem, direto = false, focarNome = false, copiar = false, aoUsar, voltar: voltarOrigem } = {}) {
@@ -387,7 +369,8 @@ function abrir({ valor = "", tipo, caso = casoAtual(), achado, nome: sugestao = 
     if (!manual && !entrada.matches(":focus") && tipo !== "nome") entrada.value = formatar(alvo);
     identificar(tipo, alvo.subtipo ? nome(alvo.subtipo) : tipos[tipo][3]);
     const iniciar = pessoa(tipo) ? cadastro(ui, estado, destino, vigente) :
-      tipo === "processo" ? processo(ui, alvo, destino, vigente) : consultar(ui, alvo, destino, vigente);
+      tipo === "processo" ? processo(ui, alvo, destino, vigente) :
+        consultar(ui, alvo, destino, vigente, entrada => cadastroAvulso(ui, estado, destino, entrada));
     if (!iniciar) return;
     async function conferir() {
       if (!vigente()) return;
@@ -446,7 +429,7 @@ function abrirAchado(botao) {
   abrir({ valor, nome: rotulo, achado, origem: botao });
 }
 
-window.EstudioAlvos = { abrir, reconhecer, botaoAchado, abrirAchado };
+window.EstudioAlvos = { abrir, listarGuardados, reconhecer, botaoAchado, abrirAchado };
 instalarBusca(abrir);
 
 // O mesmo cabeçalho serve também Processos e os painéis do Estúdio.

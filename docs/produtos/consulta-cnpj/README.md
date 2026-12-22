@@ -7,6 +7,8 @@ tags: [produtos, consulta-cnpj]
 
 # Compliance / Consulta CNPJ
 
+- [x] 22/12/2026 | O [histórico por identificador](historico-por-identificador.md) aceita o e-mail completo de Outros Alvos no Estúdio.
+
 - [x] 20/12/2026 — Os cartões e as buscas de identidade, inclusive ao associar um CPF novo, mostram uso, limite e período no selo de [cota da fonte](../../plataforma/camada-consultas/cota-diaria.md#consumo-nas-telas). A revisão separa as unidades previstas por cota e o valor a pagar. Para uma busca por nome, o retorno atualiza o uso antes de outra consulta.
 
 ## Monitoramento no Estúdio
@@ -1603,6 +1605,9 @@ confirmou essas falhas; mantidas fora do escopo.
 ### Log de progresso
 
 - 22/12/2026 | O Estúdio resolve uma ou várias pessoas e preserva a identidade do pedido ao repetir o envio.
+
+- 22/12/2026 | A busca exata por e-mail admite até 254 caracteres, sem consultar um endereço truncado.
+
 - 22/12/2026 | A cotação de uma ficha informa o preço por fonte para o pacote do Estúdio.
 
 - 20/12/2026 — O catálogo põe as indisponíveis no fim antes da paginação. A opção explícita de ver o que vem em breve mantém essas fontes no topo.

@@ -69,6 +69,11 @@ window.initRelatorios = function () {
     var passoAtual = 1;
     var relatorioEscolhido = false;
     var continuar = porId('rel-continuar');
+    function separarItensDoEstudio(el) {
+        if (!noEstudio || !el) return;
+        el.style.whiteSpace = 'pre-line';
+        el.textContent = el.textContent.replace(/\s*·\s*/g, '\n');
+    }
     function atualizarNavegacao() {
         raiz.dataset.passoAtual = String(passoAtual);
         porId('rel-etapa-contagem').textContent = 'Etapa ' + passoAtual + ' de 5';
@@ -84,14 +89,12 @@ window.initRelatorios = function () {
             else b.removeAttribute('aria-current');
         });
         var titulo = relTipo.options[relTipo.selectedIndex].text;
-        var resumo = porId('rel-resumo-escolhas');
-        var separador = noEstudio ? '\n' : ' · ';
-        if (noEstudio) resumo.style.whiteSpace = 'pre-line';
-        resumo.textContent = passoAtual >= 4 && pedidoAtual
-            ? pedidoAtual.tipo_rotulo + separador + (pedidoAtual.nome || pedidoAtual.documento)
+        porId('rel-resumo-escolhas').textContent = passoAtual >= 4 && pedidoAtual
+            ? pedidoAtual.tipo_rotulo + ' · ' + (pedidoAtual.nome || pedidoAtual.documento)
             : relatorioEscolhido
-            ? titulo + (nome.value ? separador + nome.value : '')
+            ? titulo + (nome.value ? ' · ' + nome.value : '')
             : 'Escolha o relatório para começar.';
+        separarItensDoEstudio(porId('rel-resumo-escolhas'));
         salvarEstado();
     }
     function irParaPasso(passo, focar) {
@@ -272,7 +275,7 @@ window.initRelatorios = function () {
     function mostrarAprofundamento() {
         mostrar(porId('rel-aprofundamento'), ['essencial', 'completo'].indexOf(relTipo.value) !== -1);
     }
-    function aplicarOrcamento(r, marcarUfs) {
+    function configurarCamposDoRelatorio(r) {
         ultimoOrcamento = r;
         var camposTjms = r.campos_tjms || [];
         mostrar(porId('rel-dados-tjms'), camposTjms.length > 0);
@@ -297,6 +300,8 @@ window.initRelatorios = function () {
             var vistos = {}; (r.base_propria || []).forEach(function (b) { if (b.uf) vistos[b.uf] = b.consultado_em; });
             porId('rel-acervo-bens').textContent = Object.keys(vistos).length ? 'Base própria: ' + Object.keys(vistos).map(function (uf) { return uf + ' · já visto aqui em ' + (vistos[uf] ? new Date(vistos[uf]).toLocaleDateString('pt-BR') : 'data não informada'); }).join('; ') : 'A base própria não tem imóvel anterior para este documento.';
         }
+    }
+    function linhasDeIdentificacao(r) {
         var id = r.identificacao || {};
         if (bensAtivo() && id.uf) ufSugestaoBens = id.uf;
         var nomeAlvo = id.nome || nome.value;
@@ -304,11 +309,17 @@ window.initRelatorios = function () {
         if (noEstudio) {
             linhas.push('<strong>' + (tipoAtual === 'PF' ? 'CPF' : 'CNPJ') + '</strong><br>' + esc(r.documento));
             if (id.situacao) linhas.push('<strong>Situação</strong><br>' + esc(id.situacao));
-        } else {
-            linhas.push(esc(r.documento) + ' · ' + (tipoAtual === 'PF' ? 'Pessoa física' : 'Empresa') + (id.situacao ? ' · ' + esc(id.situacao) : ''));
+            if (id.uf) linhas.push('<strong>Sede</strong><br>' + esc(id.municipio || '') + '/' + esc(id.uf));
+            return linhas;
         }
+        linhas.push(esc(r.documento) + ' · ' + (tipoAtual === 'PF' ? 'Pessoa física' : 'Empresa') + (id.situacao ? ' · ' + esc(id.situacao) : ''));
         if (origemAlvo) linhas.push(esc(origemAlvo));
-        if (id.uf) linhas.push((noEstudio ? '<strong>Sede</strong><br>' : 'Sede: ') + esc(id.municipio || '') + '/' + esc(id.uf));
+        if (id.uf) linhas.push('Sede: ' + esc(id.municipio || '') + '/' + esc(id.uf));
+        return linhas;
+    }
+    function aplicarOrcamento(r, marcarUfs) {
+        configurarCamposDoRelatorio(r);
+        var linhas = linhasDeIdentificacao(r);
         if (tipoAtual === 'PF' && inquilinoAtivo()) linhas.push('Nome e data de nascimento vêm do cadastro em bureau de crédito e são conferidos na Receita Federal.');
         else if (tipoAtual === 'PF' && !bensAtivo()) linhas.push('O nome e a data de nascimento são localizados na base privada e conferidos na Receita Federal. Sem UF marcada, usamos a do endereço encontrado.');
         selecionado.innerHTML = linhas.join('<br>');
@@ -554,16 +565,22 @@ window.initRelatorios = function () {
                 + '<div role="listbox" id="rel-sugestoes-lista" aria-label="Pessoas e empresas do seu acervo">'
                 + hits.map(function (h, i) {
                     var iniciais = (h.nome || '').split(/\s+/).filter(Boolean).slice(0, 2).map(function (v) { return v[0]; }).join('');
-                    return '<div class="rel-sug-item" role="option" id="rel-sug-' + i + '" aria-selected="false" data-indice="' + i + '">'
+                    var inicio = '<div class="rel-sug-item" role="option" id="rel-sug-' + i + '" aria-selected="false" data-indice="' + i + '">'
                         + '<span class="rel-sug-avatar" aria-hidden="true">' + esc(iniciais.toUpperCase()) + '</span>'
-                        + '<div class="rel-sug-id"><strong>' + destacar(h.nome, termo, false) + '</strong><span>' + destacar(h.documento_formatado, numero ? termo : '', numero)
-                        + (h.municipio || h.uf ? (noEstudio ? '<br>' : ' · ') + esc([h.municipio, h.uf].filter(Boolean).join('/')) : '') + '</span>'
-                        + '<span class="rel-sug-origem">' + (noEstudio ? (h.tipo_pessoa === 'PF' ? 'Pessoa Física' : 'Empresa')
-                            : esc(h.origem) + ' · ' + (h.tipo_pessoa === 'PF' ? 'Pessoa física' : 'Empresa')) + '</span></div>'
-                        + '<span class="rel-sug-acao" aria-hidden="true">Selecionar</span></div>';
-                }).join('') + '</div><div class="rel-sug-rod">' + (noEstudio
-                    ? '↑ ↓ para escolher<br>Enter para selecionar<br>Esc para fechar'
-                    : '↑ ↓ para escolher · Enter para selecionar · Esc para fechar') + '</div>';
+                        + '<div class="rel-sug-id"><strong>' + destacar(h.nome, termo, false) + '</strong><span>' + destacar(h.documento_formatado, numero ? termo : '', numero);
+                    var acao = '<span class="rel-sug-acao" aria-hidden="true">Selecionar</span></div>';
+                    if (noEstudio) {
+                        var local = [h.municipio, h.uf].filter(Boolean).join('/');
+                        return inicio + (local ? '<br>' + esc(local) : '') + '</span>'
+                            + '<span class="rel-sug-origem">' + (h.tipo_pessoa === 'PF' ? 'Pessoa Física' : 'Empresa') + '</span></div>'
+                            + acao;
+                    }
+                    return inicio
+                        + (h.municipio || h.uf ? ' · ' + esc([h.municipio, h.uf].filter(Boolean).join('/')) : '') + '</span>'
+                        + '<span class="rel-sug-origem">' + esc(h.origem) + ' · ' + (h.tipo_pessoa === 'PF' ? 'Pessoa física' : 'Empresa') + '</span></div>'
+                        + acao;
+                }).join('') + '</div><div class="rel-sug-rod">↑ ↓ para escolher · Enter para selecionar · Esc para fechar</div>';
+            separarItensDoEstudio(conteudoSugestoes.querySelector('.rel-sug-rod'));
             pintarAcaoNova(termo);
             mostrar(sugestoes, true); doc.setAttribute('aria-expanded', 'true');
             if (hits.length === 1) marcarAtivo(0);
@@ -571,16 +588,23 @@ window.initRelatorios = function () {
             if (seq === buscaSeq) { fecharSugestoes(); conteudoSugestoes.innerHTML = ''; pintarAcaoNova(termo); mostrar(sugestoes, !acoesBusca.hidden); statusBusca('Não foi possível buscar no acervo. ' + e.message); }
         }).finally(function () { if (seq === buscaSeq) doc.removeAttribute('aria-busy'); });
     }
-    function escolherAlvo(h, pessoaId) {
-        if (!h) return;
+    function preencherPessoaSelecionada(h, pessoaId) {
         ufSugestaoBens = h.uf || null;
         buscaSeq++; clearTimeout(buscaTimer); doc.removeAttribute('aria-busy');
         doc.value = h.documento_formatado;
         nome.value = h.nome; nomeAutomatico = h.nome;
         pessoaEstudio = pessoaId || null;
-        origemAlvo = noEstudio ? null : h.origem + ' do seu acervo';
-        selecionado.innerHTML = '<strong>' + esc(h.nome) + '</strong><br>' + esc(h.documento_formatado)
-            + (noEstudio ? '' : ' · ' + esc(origemAlvo));
+        if (noEstudio) {
+            origemAlvo = null;
+            selecionado.innerHTML = '<strong>' + esc(h.nome) + '</strong><br>' + esc(h.documento_formatado);
+            return;
+        }
+        origemAlvo = h.origem + ' do seu acervo';
+        selecionado.innerHTML = '<strong>' + esc(h.nome) + '</strong><br>' + esc(h.documento_formatado) + ' · ' + esc(h.origem) + ' do seu acervo';
+    }
+    function escolherAlvo(h, pessoaId) {
+        if (!h) return;
+        preencherPessoaSelecionada(h, pessoaId);
         mostrar(selecionado, true); fecharSugestoes(); statusBusca(''); mostrar(painelDescoberta, false); mostrar(abrirDescoberta, false);
         mostrar(identificar, false); identificar.textContent = 'Identificar e calcular preço';
         doc.focus({ preventScroll: true });

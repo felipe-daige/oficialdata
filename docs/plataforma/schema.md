@@ -9,6 +9,12 @@ tags: [plataforma, schema, banco, referencia]
 
 ## Instalação limpa
 
+- [x] 22/12/2026 | A tabela `alvos` leva o total a 132 nos mesmos nove arquivos. O esquema novo coincide com o anterior acrescido do SQL da tabela, das chaves e dos índices. Aplique esse SQL manualmente antes da atualização nas bases que já registraram a migration dos dossiês.
+
+- [x] A instalação padrão já inclui a colaboração com chat, as pastas e os avisos processuais, o Estúdio de Processos e os campos de certidão, cobrança e retomada do TJMT. A descoberta TJSP continua opcional.
+
+Log 22/12/2026 | Após a retirada de seis instaladores de bases antigas, `scripts/agente/comparar-esquema` confirmou zero diferenças em relação ao esquema de referência, com 131 tabelas, 1.792 colunas e 396 índices.
+
 - [x] 22/12/2026 — As 83 migrations passaram a 9 arquivos por domínio. O banco criado do zero tem as 131 tabelas do esquema de referência de 22/12, incluindo `migrations`, criada pelo Laravel. A comparação dos catálogos não encontrou diferenças.
 
 Os nomes dos nove arquivos já constam no histórico fornecido. A inicialização de uma base que já os registrou ignora as linhas dos arquivos retirados. Para mudar uma tabela, edite sua criação no grupo correspondente e trate o ajuste de bases existentes separadamente.
@@ -22,7 +28,7 @@ Os nomes dos nove arquivos já constam no histórico fornecido. A inicializaçã
 | `2026_02_25_000002_create_credit_transactions_table.php` | Assinaturas da conta, franquias, pagamentos, saldo e qualificação |
 | `2026_07_31_000003_create_processos_tables.php` | Processos, pastas, vigilâncias, OAB, publicações, distribuição, avisos e cálculos |
 | `2026_08_12_000002_create_cartorio_documentos_pedidos_table.php` | Cartórios, matrículas, relatórios e Ficha do Imóvel |
-| `2026_08_28_000100_create_dossie_pedidos_table.php` | Investigação, pessoas, dossiês, assistente e pareceres |
+| `2026_08_28_000100_create_dossie_pedidos_table.php` | Investigação, pessoas, alvos, dossiês, assistente e pareceres |
 | `2026_09_22_000001_create_whatsapp_tables.php` | Funil de cadastro, eventos de uso, comunicação e WhatsApp |
 
 A primeira migration habilita `pg_trgm` e `unaccent`. As tabelas `users_deletado_543_backup` e `users_trial_backup_20260820` reproduzem apenas as estruturas do gabarito, com `WITH NO DATA`. Na migration dos clientes, `database/sql/identidade_cliente_participante.sql` instala seis funções e três gatilhos. O comando `identidades:consolidar-cliente-participante` também consolida duplicidades em bases existentes.
@@ -45,6 +51,7 @@ A migration de dossiês cria o modelo de pessoas usado por `AcervoInvestigativo`
 |---|---|
 | `pessoas` | Documento único por conta, `perfil` JSONB para nota e marcas de contatos e `perfil_revisao` inteiro para concorrência. `cliente_id` e `participante_id` são opcionais, mutuamente exclusivos e têm FK com `user_id` |
 | `pessoa_origens` | Evento por conta, partida, papel, fonte, referência e caso opcional |
+| `alvos` | [Alvos sem documento](../produtos/investigacao/README.md#adicionar-alvo) únicos por conta, tipo e valor. Motivo obrigatório, apelido, dono e caso opcionais. As chaves compostas preservam a conta ao retirar um vínculo. |
 | `investigacao_pessoa` | Participação no caso e indicador de raiz |
 | `investigacao_relacoes` | Origem, cruzamento ou vínculo manual com evidência JSONB e encerramento histórico |
 | `investigacao_painel` | Layout, notas e marcações com revisão para controlar gravações concorrentes |
@@ -150,7 +157,7 @@ a origem do cadastro.
 
 ## Monitoramento processual
 
-O [piloto do Estúdio](../produtos/monitoramento-processos/README.md#atualização-do-banco-do-estúdio) usa `prepararEstudioProcessos()` na migration de processos. O método cria as três tabelas `processo_estudio_*`. A cor (0 a 4, padrão 0) já nasce com `processo_pastas`. A conta vem de `processos.user_id`. A exclusão física do processo apaga suas marcas, notas e compromissos em cascata.
+A migration de processos cria as três tabelas `processo_estudio_*` do [Estúdio](../produtos/monitoramento-processos/README.md#atualização-do-banco-do-estúdio). A cor (0 a 4, padrão 0) já nasce com `processo_pastas`. A conta vem de `processos.user_id`. A exclusão física do processo apaga suas marcas, notas e compromissos em cascata.
 
 📘 [`../produtos/monitoramento-processos/`](../produtos/monitoramento-processos/README.md)
 
@@ -167,10 +174,10 @@ O [piloto do Estúdio](../produtos/monitoramento-processos/README.md#atualizaç�
 | `vigilancia_descobertas` | Opcional, fora do gabarito de 22/12/2026 | `VigilanciaDescoberta` | Achado por execução/vínculo/acervo, com grau, evento, baseline, evidência e data de alerta. Instalação opcional com `tjsp:estrutura-vigilancia --aplicar` |
 | `monitoramento_execucoes` | 0 (instalada 20/10/2026) | — (`RegistroExecucaoMonitoramento` escreve via `DB`) | Uma linha por verificação automática: varredura de processo (`tipo=processo`, uma por processo do grupo), vigilância de parte (`parte`) e janela do DJEN por OAB (`oab`). Existe porque nenhum dos três vira `consulta_lotes` — a trilha admin e a ficha do usuário não os enxergavam. `alvo_id` sem FK (aponta a tabela do `tipo`); `alvo_rotulo` guarda o nome. `desfecho`: `novidade`, `sem_novidade`, `nao_localizado`, `sem_resposta`, `indisponivel`, `nao_executada`, `sem_processos`. `created_at` UTC passado pelo PHP, sem default do banco. Dinheiro (delta de 20/10/2026, aplicado à mão): `valor_cobrado` (nulo = sem cobrança anotada), `valor_estornado`, `cobranca` = motivo (`verificacao`, `franquia`, `mensalidade`, `mensalidade_vigente`, `sem_custo`, `consulta_unica`, `cota_plano`, `continuacao`) — R$ 0 não deixa linha no ledger, por isso o motivo mora aqui; a cobrança anota no cache (`monitoramento:cobranca:{tipo}:{id}`, 1 h) e o registro consome. Tempo e custo (delta de 21/10/2026, aplicado à mão): `duracao_ms` (da primeira chamada à origem até o registro) e `custo_provedor` (o que o ledger `provedor_custos` gravou durante a verificação, medido por `RegistroCustoProvedor::medir`/`abrirMedicao`; numa consulta por documento que cobre o grupo, rateado entre os processos, com o total em `detalhes.custo_grupo`). Nulo = não medido: linha anterior ou verificação que não chamou a origem. Sem histórico anterior a 20/10/2026. Lida por `TrilhaMonitoramentoService` e `AdminUsuariosService::timeline`. ⚠️ A linha NÃO diz se o alvo segue monitorado (a OAB removida é apagada e as linhas ficam): a situação de hoje é derivada na leitura, contra `oabs_monitoradas`/`processos`/`vigilancias_parte` (`TrilhaMonitoramentoService::SITUACAO_SQL`) |
 | `monitoramento_encerramentos` | 5 (instalada 20/10/2026, backfill) | — (`RegistroExecucaoMonitoramento::encerramento` escreve via `DB`) | Quando um monitoramento de OAB (`tipo=oab`) ou de parte (`parte`) acabou: `alvo_rotulo`, `iniciado_em`, `encerrado_em`, `encerrado_por` (o ator). Existe porque a OAB removida é APAGADA de `oabs_monitoradas` e a vigilância cancelada não guarda a hora — processo não precisa (`monitorado_ate` na própria linha). Gravada em `OabController::destroy` (antes do delete, na mesma transação) e `VigilanciaPartes::cancelar` (só na transição). `alvo_id` sem FK. Backfill: OAB 4 e vigilâncias 34/35/37/38, provados pelo `account_activity_logs` (DELETE da rota + sequência de ids); vigilâncias 29–32 sem prova ficam sem linha e a trilha mostra o fim aproximado (`updated_at`). Lida por `TrilhaMonitoramentoService` |
-| `processo_pastas` | 1 (renomeada 2026-10-25) | `ProcessoPasta` | Pasta = nome dado a um grupo do acervo (colagem de vários CNJ; [spec](../produtos/monitoramento-processos/colar-varios-cnj.md)). Unique `(user_id, nome)`; `criado_por` = ator, sem FK. ⚠️ Excluir pasta não toca processo; `user_id` = dono da conta. Para migrar os nomes em base antiga, use `processos:migrar-pastas --aplicar`, preservando registros |
-| `processo_estudio_marcas` | Delta do piloto | `AtosEstudio` | Chave composta por processo e alvo. Favorito, leitura explícita e responsável. `processo`, `m:<id>` para movimentação ou `d:<djen_id>` para publicação. |
-| `processo_estudio_anotacoes` | Delta do piloto | `CarteiraEstudio` | Texto, fixação, processo e referência opcional ao ato. |
-| `processo_estudio_compromissos` | Delta do piloto | `CarteiraEstudio` | Agenda manual do processo, responsável, ato opcional, data e hora de São Paulo, tipo, observações e conclusão. |
+| `processo_pastas` | 1 (renomeada 2026-10-25) | `ProcessoPasta` | Pasta = nome dado a um grupo do acervo (colagem de vários CNJ; [spec](../produtos/monitoramento-processos/colar-varios-cnj.md)). Unique `(user_id, nome)`; `criado_por` = ator, sem FK. ⚠️ Excluir pasta não toca processo; `user_id` = dono da conta. A instalação limpa cria a pasta, os vínculos e as colagens com os nomes atuais. |
+| `processo_estudio_marcas` | Instalação padrão | `AtosEstudio` | Chave composta por processo e alvo. Favorito, leitura explícita e responsável. `processo`, `m:<id>` para movimentação ou `d:<djen_id>` para publicação. |
+| `processo_estudio_anotacoes` | Instalação padrão | `CarteiraEstudio` | Texto, fixação, processo e referência opcional ao ato. |
+| `processo_estudio_compromissos` | Instalação padrão | `CarteiraEstudio` | Agenda manual do processo, responsável, ato opcional, data e hora de São Paulo, tipo, observações e conclusão. |
 | `processo_aviso_preferencias` | 0 ativos (2026-11-08) | `ProcessoAvisoPreferencia` | Delta aditivo instalado; ativação individual e opt-in específico de WhatsApp, ambos desligados por padrão; horário e silêncio em São Paulo. [Spec](../produtos/monitoramento-processos/avisos-personalizados.md) |
 | `processo_aviso_regras` | 0 (2026-11-08) | `ProcessoAvisoRegra` | Delta instalado; escolha por usuário, escopo, categoria e canal; `escopo_id=0` no padrão. Unique composto garante uma escolha por dimensão. [Spec](../produtos/monitoramento-processos/avisos-personalizados.md) |
 | `processo_aviso_eventos` | 0 (2026-11-08) | `ProcessoAvisoEvento` | Delta instalado; identidade estável do ato ou alteração; alerta da Central vinculado quando existe. [Spec](../produtos/monitoramento-processos/avisos-personalizados.md) |
@@ -186,32 +193,14 @@ O [piloto do Estúdio](../produtos/monitoramento-processos/README.md#atualizaç�
 | `eproc_distribuicao_coletas` | Opcional, fora do gabarito de 22/12/2026 | `EprocDistribuicaoColeta` | Chave única por tribunal, grau, base e dia. Status da coleta, contagens declarada/gravada/partes, tentativas, hash, início/fim e última conclusão completa. O comando `tjsp:estrutura-vigilancia --aplicar` cria a tabela. O calendário é registrado por coleta |
 | `djen_comunicacoes` | 0 (2026-09-29) | `DjenComunicacao` | Comunicação do DJEN por OAB. ⚠️ Unique `(oab_monitorada_id, djen_id)`, não global: a mesma publicação para duas OABs da conta são duas linhas. `status` `P`/`C` (cancelada) |
 
-Delta CEAT de28/10/2026 (INSTALADO em produção em 28/10, `jsonb` nullable conferido no
-`information_schema`, 10 linhas preservadas): `vigilancias_parte.certidao_estado` JSONB nullable
-guarda `veredito`, `numeros` CNJ e `versao` do último resultado válido. Incluído na migration
-existente `2026_07_31_000003`; comando aditivo/idempotente `vigilancia:preparar-certidao --aplicar`.
-Nenhuma migration nova. Erro/indeterminado não sobrescrevem o estado; alerta e estado compartilham transação.
+A migration de processos cria `vigilancias_parte.certidao_estado` como JSONB anulável. O campo guarda `veredito`, `numeros` CNJ e `versao` do último resultado válido da CEAT. Respostas com erro ou indeterminadas preservam esse estado. O alerta e a atualização do estado compartilham a transação.
 
-
-Delta TJMT de 25/10/2026, instalado em produção: `oabs_monitoradas.carteira_tjmt` e
-`vigilancias_parte.tjmt_coleta` JSONB nullable guardam checkpoints de enumeração da consulta
-pública (execução/alvo, próxima página, vistos, totais, conclusão, restritos e limites).
-A migration de processos cria as duas colunas. Em base anterior, o comando
-`tjmt:estrutura-monitoramento --aplicar` instala somente essas colunas, com `lock_timeout` de 2 s. Retomada da mesma coleta não abre outra cobrança/reserva semanal.
+A mesma migration cria os campos JSONB anuláveis `oabs_monitoradas.carteira_tjmt` e `vigilancias_parte.tjmt_coleta`. Eles guardam a execução, o alvo, a próxima página, os itens vistos, os totais, a conclusão, os restritos e os limites. A retomada da coleta preserva a cobrança ou a reserva semanal original.
 Contrato e limites em [`../provedores/tjmt/consulta-processual.md`](../provedores/tjmt/consulta-processual.md).
 
-Cobrança por uso em18/10/2026: `vigilancias_parte.cobranca_por_verificacao` boolean
-defaultfalse na mesma migration existente; `vigilancia:preparar-cobranca --aplicar` instala
-somente essa coluna com lock_timeout2s. Instalado em produção em18/10/2026; dez contratos
-anteriores preservados. Contratos anteriores false mantêm mensalidade; novos
-true usam preço avulso em cada verificação, `preco_mensal` apenas estima o mês e não há abertura
-de `cobrado_ate`. Não instala nem ativa o delta TJSP.
+A coluna `vigilancias_parte.cobranca_por_verificacao` nasce com o valor `false`. Os dez contratos anteriores a 18/10/2026 conservaram a mensalidade. Com `true`, cada verificação usa o preço avulso, `preco_mensal` estima o mês e `cobrado_ate` fica vazio.
 
-Delta TJSP de17/10 também prepara quatro timestamps nullable em `vigilancias_parte`:
-`inicio_vigilancia_em`, `tjsp_ultima_tentativa_em`, `tjsp_ultima_valida_em` e
-`tjsp_ultima_completa_em`. `tjsp:estrutura-vigilancia` inspeciona sem DDL; `--aplicar` executa
-somente o delta idempotente da migration existente, com transação e lock_timeout2s. Instalado
-apenas no banco de teste; produção ainda sem delta/gates novos.
+A descoberta TJSP usa quatro datas opcionais em `vigilancias_parte`, `inicio_vigilancia_em`, `tjsp_ultima_tentativa_em`, `tjsp_ultima_valida_em` e `tjsp_ultima_completa_em`. O comando `tjsp:estrutura-vigilancia` inspeciona a estrutura. Com `--aplicar`, cria os campos e as quatro tabelas opcionais em transação com `lock_timeout` de 2 s. O [guia do TJSP](../provedores/tjsp/README.md) registra as condições de ativação. A verificação local usa o banco de teste da worktree.
 
 ## Cálculos jurídicos
 
@@ -359,7 +348,6 @@ Comparar a saída com este arquivo. Tabela que aparecer no banco e não aqui é 
 | `colaboracao_registros` | `ColaboracaoRegistro`: comentários e histórico com ator, menções, paths de anexos e alterações antes/depois. Registros `produtividade` usam o JSON `dados` existente para etapas, estimativa e cronômetro por tarefa (09/10/2026); sem novas colunas. |
 | `colaboracao_avisos` | Avisos internos individuais por registro e destinatário; leitura pessoal e acesso condicionado à conta/módulo. |
 
-Schema na migration inicial existente `0001_01_01_000000_create_users_table.php`;
-instalação aditiva em banco existente: `artisan colaboracao:instalar`.
+A migration inicial `0001_01_01_000000_create_users_table.php` cria as três tabelas e os campos de chat.
 
 - 26/11/2026 — `sollos_faturamento_diario` guarda o total faturado pela Sollos por dia UTC. Para implantação antes do código: `CREATE TABLE IF NOT EXISTS sollos_faturamento_diario (dia_utc date PRIMARY KEY, total_reais numeric(12,2) NOT NULL);`

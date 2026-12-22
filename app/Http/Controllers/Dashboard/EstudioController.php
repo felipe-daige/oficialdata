@@ -13,6 +13,7 @@ use App\Services\Consultas\Fontes\CndEstadualFonte;
 use App\Services\Consultas\Fontes\CndMunicipalFonte;
 use App\Services\Consultas\HistoricoPorIdentificador;
 use App\Services\Investigacao\AcervoInvestigativo;
+use App\Services\Investigacao\AlvosSemDocumento;
 use App\Services\Investigacao\CadastroPessoaEstudio;
 use App\Services\Investigacao\FichaPessoa;
 use App\Services\Investigacao\FontesInvestigacaoCompleta;
@@ -56,6 +57,9 @@ class EstudioController
         $modo = $request->input('modo');
         // Sem modo, conservar a resposta conjunta para os clientes anteriores.
         $dados = in_array($modo, ['casos', 'recentes'], true) ? [] : $this->listarPessoas($request, $u);
+        if ($modo === 'lista' && $request->boolean('outros_alvos') && ! $request->filled('tipo')) {
+            $dados['outros_alvos'] = AlvosSemDocumento::listar($u, busca: $request->string('q')->toString());
+        }
         if (! in_array($modo, ['lista', 'seletor'], true)) {
             $dados += $this->listarCasos($request, $u);
         }
@@ -506,6 +510,7 @@ class EstudioController
             'id' => $id, 'nome' => $caso->nome, 'revisao' => $caso->revisao,
             'layout' => (object) array_filter(['tarefa' => $caso->tarefa, 'situacao' => $caso->situacao, 'nota' => $caso->nota], fn ($v) => $v !== null),
             'fichas' => $this->fichasDoCaso($u, $id),
+            'outros_alvos' => AlvosSemDocumento::listar($u, $id),
         ])->header('Cache-Control', 'private, no-store');
     }
 
@@ -534,6 +539,7 @@ class EstudioController
         $u = $this->conta();
         $dados = $acervo->ligacoes($u, $id);
         $dados['fichas'] = $this->fichasDoCaso($u, $id);
+        $dados['outros_alvos'] = AlvosSemDocumento::listar($u, $id);
 
         return response()->json($dados)->header('Cache-Control', 'private, no-store');
     }

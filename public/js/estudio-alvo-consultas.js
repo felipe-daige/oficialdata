@@ -104,9 +104,8 @@ function email(valor) {
       <span>@</span>${partes([["Onde", onde]])}</div>
     <div class="alvoBloco alvoLinha"><span class="alvoIcone">${icone(pessoal ? "pessoa" : "empresa")}</span>
       <div><small>${pessoal ? "Domínio de uso pessoal" : "Possível domínio de empresa"}</small>
-      <h4>${pessoal ? "O endereço identifica a conta" : "Pode levar ao trabalho dela"}</h4>
-      <p>${pessoal ? "O domínio é do provedor de e-mail." : "O domínio pode indicar a empresa. Confira antes de atribuir um vínculo."}</p></div></div>
-    ${aviso("Guardar e-mail chega na próxima entrega", "atencao")}`;
+      <h4>${pessoal ? "O endereço identifica a conta" : "Pode levar ao trabalho"}</h4>
+      <p>${pessoal ? "O domínio é do provedor de e-mail." : "O domínio pode indicar a empresa. Confira antes de atribuir um vínculo."}</p></div></div>`;
 }
 
 function precisao(valor) {
@@ -121,7 +120,7 @@ function precisao(valor) {
 
 // A pesquisa de municípios e cartórios usa exatamente a fonte que o atalho
 // de matrícula selecionará. Nenhuma cotação ou execução acontece aqui.
-function imovel(ui, destino, fonte, entrada, botao, vigente) {
+function imovel(ui, destino, fonte, entrada, aoValidar, vigente) {
   destino.innerHTML = `<div><h3>Onde o imóvel está registrado?</h3><p>Quatro passos, do estado até o número.</p></div>
     <div class="alvoImovel">
       <label>Estado<select class="alvoInput"><option value="">Escolha a UF</option>${
@@ -140,9 +139,10 @@ function imovel(ui, destino, fonte, entrada, botao, vigente) {
   }
   let seq = 0;
   function validar() {
-    campos.forEach(c => c.parentElement.classList.toggle("completo", !!c.value.trim()));
-    botao.disabled = campos.some(c => !c.value.trim());
-    ui.$("[data-matricula]").hidden = botao.disabled;
+    campos.forEach(c => c.closest("label").classList.toggle("completo", !!c.value.trim()));
+    const pronto = campos.every(c => c.value.trim());
+    ui.$("[data-matricula]").hidden = !pronto;
+    aoValidar(pronto);
     Object.assign(entrada, { uf: uf.value, municipio: cidade.value, cartorio: cartorio.value, valor: matricula.value.trim() });
   }
   async function buscar(cidades) {
@@ -189,46 +189,90 @@ function imovel(ui, destino, fonte, entrada, botao, vigente) {
 export function imovelParaRelatorio(ui, destino, valor, vigente, aoUsar) {
   const entrada = { tipo: "imovel", valor };
   const botao = usarNoRelatorio(ui, aoUsar, entrada);
-  imovel(ui, destino, atalhos.imovel[1], entrada, botao, vigente);
+  imovel(ui, destino, atalhos.imovel[1], entrada, pronto => { botao.disabled = !pronto; }, vigente);
 }
 
-export function consultar(ui, alvo, destino, vigente) {
+async function historicoEmail(valor, destino, vigente) {
+  const url = "/app/consultas/alvos/ja-consultados?" + new URLSearchParams({ termo: valor });
+  const { grupos, encontrados } = await pedir(url);
+  if (!vigente()) return;
+  const itens = new Map();
+  for (const item of [...grupos, ...encontrados]) {
+    if (item.tipo !== "email" || item.identificador !== valor) continue;
+    const id = Number(item.lote_id || item.ver_url?.match(/^\/app\/consulta\/lote\/(\d+)$/)?.[1]);
+    if (!id || itens.has(id)) continue;
+    const data = item.consultado_em?.split("-").reverse().join("/");
+    const texto = item.lote_id ? "Consulta por E-mail" : "E-mail Encontrado em Consulta";
+    itens.set(id, `<a href="/app/consulta/lote/${id}" target="_blank" rel="noopener">${texto}${data ? " de " + esc(data) : ""}</a>`);
+  }
+  destino.innerHTML = [...itens.values()].join("") || "<p>Nenhuma consulta encontrada para este e-mail.</p>";
+  destino.scrollIntoView({ block: "nearest" });
+}
+
+function abrirConsulta(indice, destino, entrada) {
+  const acoes = window.estudioAcervo?.alvos;
+  if (acoes) return acoes.direta(indice, destino, entrada);
+  // Processos e os painéis não carregam o catálogo. A entrada é consumida
+  // na próxima página, sem colocar o dado na URL nem criar um pedido.
+  history.pushState({ atalhoEstudio: { indice, entrada } }, "", base + "#inicio");
+  location.reload();
+}
+
+// A indisponibilidade de uma consulta nunca impede guardar o dado.
+export function consultar(ui, alvo, destino, vigente, cadastro) {
   const { tipo, valor } = alvo;
+  const entrada = tipo === "imovel" ? (cadastro ? { valor: "" } : valor) : { valor };
+  if (cadastro) {
+    destino.innerHTML = tipo === "email" ? email(valor) : tipo === "placa" ? veiculo(alvo) :
+      tipo === "telefone" ? telefone(alvo) : tipo === "nome" ? precisao(valor) : '<div data-registro></div>';
+  }
+  const oferta = document.createElement("div");
+  oferta.dataset.oferta = "";
+  destino.append(oferta);
+  const { adicionar, validar } = cadastro?.(entrada) || {};
   if (tipo === "email") {
-    destino.innerHTML = email(valor);
+    oferta.innerHTML = `<p class="alvoCusto">A busca por e-mail usa apenas as consultas que você já fez.</p>
+      <div class="alvoHistorico" role="status"></div>`;
+    const lista = oferta.querySelector(".alvoHistorico");
+    ui.pe("Consultar E-mail", () => historicoEmail(valor, lista, vigente), adicionar);
     return;
   }
-  destino.innerHTML = tipo === "placa" ? veiculo(alvo) : tipo === "telefone" ? telefone(alvo) :
-    tipo === "nome" ? precisao(valor) : "";
-  ui.pe("Conferindo disponibilidade…");
+  if (!adicionar) ui.pe("Conferindo disponibilidade…");
   return async () => {
-    const dados = await pedir("/consultas?modo=atalhos");
-    if (!vigente()) return;
     const [indice, chave] = atalhos[tipo];
-    const encontrar = k => dados.itens.find(item => item.chave === k && item.disponivel && item.estado !== "manutencao");
-    const fonte = encontrar(chave) || (tipo === "imovel" && encontrar("registradores_certidao"));
-    if (!fonte) {
-      const manutencao = dados.itens.some(f => f.chave === chave && f.estado === "manutencao");
-      const mensagem = tipo === "placa" && manutencao ? "Dono do Veículo está em manutenção. Tente novamente mais tarde." :
-        "Esta consulta está indisponível para a conta no momento.";
-      destino.insertAdjacentHTML("beforeend", aviso(mensagem, "atencao"));
-      return ui.pe();
+    let dados;
+    try {
+      dados = await pedir("/consultas?modo=atalhos");
+    } catch {
+      if (!vigente()) return;
+      oferta.innerHTML = aviso("Não foi possível conferir a disponibilidade da consulta.", "atencao");
     }
-    const entrada = { valor };
-    const btn = ui.pe("Consultar " + tipos[tipo][0], () => {
-      const acoes = window.estudioAcervo?.alvos;
-      if (acoes) return acoes.direta(indice, destino, entrada);
-      // Processos e os painéis não carregam o catálogo. A entrada é consumida
-      // na próxima página, sem colocar o dado na URL nem criar um pedido.
-      history.pushState({ atalhoEstudio: { indice, entrada } }, "", base + "#inicio");
-      location.reload();
-    });
-    if (tipo === "imovel") imovel(ui, destino, fonte.chave, entrada, btn, vigente);
-    const oferta = tipo === "nome" ? dados.precoNome : fonte.valor;
-    const cota = tipo === "nome" ? dados.cotaNome : fonte.cota;
-    const preco = cota && !cota.cheia ? "Na Cota" : oferta == null ? "Valor a Conferir" :
-      (fonte.minimo ? "A Partir de " : "") + reais(oferta);
-    destino.insertAdjacentHTML("beforeend", `<p class="alvoCusto"><strong>${preco}</strong>
-      Confira o preço e informe o motivo na próxima etapa.</p>`);
+    if (!vigente()) return;
+    const encontrar = k => dados?.itens.find(item => item.chave === k && item.disponivel && item.estado !== "manutencao");
+    const fonte = encontrar(chave) || (tipo === "imovel" && encontrar("registradores_certidao"));
+    let btn;
+    if (!fonte) {
+      if (dados) {
+        const manutencao = dados.itens.some(f => f.chave === chave && f.estado === "manutencao");
+        const mensagem = tipo === "placa" && manutencao ? "Dono do Veículo está em manutenção. Tente novamente mais tarde." :
+          "Esta consulta está indisponível para a conta no momento.";
+        oferta.innerHTML = aviso(mensagem, "atencao");
+      }
+      if (!adicionar) ui.pe("Fechar", ui.g.fechar);
+    } else {
+      btn = ui.pe("Consultar " + tipos[tipo][0], () => abrirConsulta(indice, destino, entrada), adicionar);
+      const valor = tipo === "nome" ? dados.precoNome : fonte.valor;
+      const cota = tipo === "nome" ? dados.cotaNome : fonte.cota;
+      const preco = cota && !cota.cheia ? "Consulta na Cota" : valor == null ? "Valor a Conferir" :
+        (fonte.minimo ? "Consulta a Partir de " : "Consulta por ") + reais(valor);
+      oferta.innerHTML = `<p class="alvoCusto"><strong>${preco}</strong>
+        Confira o preço e o motivo antes de confirmar a consulta.</p>`;
+    }
+    if (tipo === "imovel" && cadastro) {
+      imovel(ui, destino.querySelector("[data-registro]"), fonte?.chave || chave, entrada, pronto => {
+        if (btn) btn.disabled = !pronto;
+        validar(pronto);
+      }, vigente);
+    }
   };
 }

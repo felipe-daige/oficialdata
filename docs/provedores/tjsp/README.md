@@ -359,6 +359,8 @@ as quatro tabelas opcionais e quatro datas anuláveis em `vigilancias_parte`. O
 [esquema de referência de 22/12/2026](../../plataforma/schema.md#monitoramento-processual)
 não inclui essa estrutura. A instalação mantém os controles de ativação do motor e dos avisos.
 
+Log 22/12/2026 | O instalador continua em uso nos testes da descoberta e do Estúdio. A [verificação local](smokes.md#22122026--dependências-do-instalador-opcional) confirmou que esses testes precisam da estrutura adicional.
+
 Log 17/10/2026 — Lote1 iniciou implementação de enumeração/execução/vínculos, testes isolados e
 medições gratuitas de controles institucionais; homologação integral e ativação permanecem abertas,
 sem mensagem ao contato, emissão, contratação dos seis alvos ou gasto de solver/proxy.
