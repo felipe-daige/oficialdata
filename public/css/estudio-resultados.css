@@ -536,3 +536,113 @@
 .gaveta .dividaAberta .camposFonte:empty { display: none; }
 .gaveta .resultadoDividas .semResultados .linhaFonte { background: var(--conforme-bg); }
 .gaveta .resultadoDividas .situacaoFonte { font-weight: 600; color: var(--conforme); }
+
+/* Grade de sete linhas da referência. As lacunas preservam a posição das UFs. */
+.gaveta .mapaBens {
+  position: relative;
+  height: 244px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--cena);
+}
+.gaveta .estadosBens {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 40px));
+  grid-auto-rows: 30px;
+  gap: 4px min(10px, 3%);
+  justify-content: center;
+  padding: 6px 10px 4px;
+}
+.gaveta .ufMapa {
+  display: grid;
+  place-items: center;
+  background: var(--papel);
+  border: 1px solid var(--pauta, var(--edge));
+  border-radius: 7px;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--tinta-suave, var(--sub));
+}
+.gaveta .ufMapa.comImovel {
+  position: relative;
+  color: #1a1200;
+  border-color: var(--detalhe-arte);
+  background: var(--detalhe-arte);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--detalhe-arte) 30%, transparent);
+  animation: certidao-revela .4s cubic-bezier(.3, 1.6, .5, 1) both;
+}
+.gaveta .ufMapa b {
+  position: absolute;
+  top: -7px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: var(--tinta, var(--ink));
+  color: var(--papel);
+  font-size: 14px;
+}
+.gaveta .varreduraBens {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 1;
+  width: 70px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--link, var(--blue)) 20%, transparent), transparent);
+  pointer-events: none;
+  animation: varredura-bens 2.4s linear infinite;
+}
+@keyframes varredura-bens { from { left: -70px; } to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) {
+  .gaveta .varreduraBens { display: none; }
+}
+.gaveta .mapaBens.miniatura { height: 150px; }
+.gaveta .miniatura .estadosBens { transform: scale(.6); transform-origin: center top; }
+.gaveta .parciaisBens > div { min-width: 80px; align-self: start; }
+.gaveta .parciaisBens .apoio + .apoio { display: flex; min-height: 36px; align-items: center; }
+.gaveta .parciaisBens b { animation: fonte-entra .4s var(--entra) both; }
+.gaveta .empresaEncontrada, .gaveta .manutencaoBens {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-top: 1px solid var(--pauta, var(--edge));
+  padding-top: 10px;
+}
+.gaveta .empresaEncontrada { animation: fonte-entra .4s var(--entra) both; }
+.gaveta .empresaEncontrada + .empresaEncontrada { animation-delay: .2s; }
+.gaveta :is(.empresaEncontrada, .manutencaoBens) b { font-size: 16px; font-weight: 600; }
+.gaveta .manutencaoBens b { display: flex; gap: 8px; align-items: center; }
+.gaveta .manutencaoBens svg { width: 18px; height: 18px; }
+.gaveta .empresaEncontrada span, .gaveta .manutencaoBens span {
+  flex: none;
+  padding: 4px 9px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 99px;
+  background: var(--acao-suave, var(--pale));
+  color: var(--link, var(--blue));
+}
+.gaveta .manutencaoBens span { color: #7a4b00; background: #fdf0cf; }
+.dark .gaveta .manutencaoBens span { color: #ffd27a; background: #3a2d10; }
+.gaveta .resultadoBens .notaBens { padding: 10px 12px; border-bottom: 1px solid var(--pauta, var(--edge)); }
+.gaveta .resultadoBens .camposFonte { padding: 3px 0; min-width: 0; flex: 1; }
+.gaveta .pedirMatricula {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  min-height: 42px;
+  font-size: 14px;
+  font-weight: 600;
+  border: 1px solid var(--pauta, var(--edge));
+  border-radius: 10px;
+}
+.gaveta .pedirMatricula svg { width: 16px; height: 16px; }
+.gaveta .pedirMatricula:is(:hover, :focus-visible) { background: var(--acao-suave, var(--pale)); color: var(--link, var(--blue)); }
+.gaveta .acoesResultado .pedirTodas:is(:hover, :focus-visible) { background: var(--acao-hover, #1244a6); }
+.gaveta .previaMatricula { padding-top: 6px; font-weight: 600; color: var(--tinta, var(--ink)); }

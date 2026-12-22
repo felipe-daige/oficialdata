@@ -1,7 +1,7 @@
 "use strict";
 
 // Um acompanhamento por lote, independente da vida do catálogo e da gaveta.
-window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
+window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatriculas) {
   const prefixo = "estudio:lote:" + document.body.dataset.account + ":";
   const lotes = new Map();
   const avisos = new EventTarget();
@@ -32,7 +32,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
     };
   }
   const esperas = [2000, 4000, 8000];
-  const porResposta = lote => ["certidoes", "dividas"].includes(lote.familia);
+  const porResposta = lote => ["certidoes", "dividas", "bens"].includes(lote.familia);
   const temDetalhe = lote => porResposta(lote) || lote.familia === "localizar" || lote.familia === "processos";
   const pilulas = document.createElement("div");
   pilulas.className = "pilulas";
@@ -210,6 +210,27 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
     ficha.textContent = "Abrir na Ficha";
     ficha.onclick = () => gaveta.fechar();
     if (lote.familia === "certidoes") return ficha;
+    if (lote.familia === "bens") {
+      const imoveis = lote.dados.detalhe.bens.imoveis;
+      const pedidos = imoveis.filter(i => i.matricula);
+      if (pedidos.length) {
+        const pedir = async (origem, lista) => {
+          await pedirMatriculas(origem, lista);
+          if (origem.isConnected || aberto !== lote) return;
+          aberto = null;
+          retirar(lote);
+        };
+        for (const botao of lote.tela.el.querySelectorAll("[data-pedir]"))
+          botao.onclick = () => pedir(botao, [imoveis[botao.dataset.pedir]]);
+        const todos = document.createElement("button");
+        todos.type = "button";
+        todos.className = "grande bp pedirTodas";
+        todos.textContent = pedidos.length === 1 ? "Pedir a Matrícula" : `Pedir as ${pedidos.length} Matrículas`;
+        todos.onclick = () => pedir(todos, pedidos);
+        acoes.append(nova, todos);
+        return acoes;
+      }
+    }
     acoes.append(nova, ficha);
     return acoes;
   }
@@ -385,8 +406,17 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
       const detalhe = await r.json();
       const resumo = detalhe.resumo;
       if (porResposta(lote)) {
-        if (!Array.isArray(resumo?.sem_resultados) || !Array.isArray(detalhe[lote.familia])) return;
-        if (!detalhe[lote.familia].length && !resumo.sem_resultados.length) return;
+        if (!Array.isArray(resumo?.sem_resultados)) return;
+        // Um lote da ficha pode ter fontes de várias famílias.
+        resumo.sem_resultados = resumo.sem_resultados.filter(v => v.familia === lote.familia);
+        const bens = detalhe.bens;
+        if (lote.familia === "bens") {
+          if (![bens?.imoveis, bens?.empresas, bens?.veiculos].every(Array.isArray)) return;
+          if (lote.terminal || lote.dados.final) {
+            if (!bens.imoveis.length && !bens.empresas.length && !bens.veiculos.length && !resumo.sem_resultados.length) return;
+          }
+        } else if (!Array.isArray(detalhe[lote.familia]) ||
+            (!detalhe[lote.familia].length && !resumo.sem_resultados.length)) return;
       }
       if (Array.isArray(detalhe.contatos) && Array.isArray(detalhe.processos) && resumo &&
           ["previstas", "feitas", "processos", "tribunais_com_processo", "enderecos", "telefones", "emails"]
@@ -448,7 +478,8 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
           // além da leitura definitiva. Nunca gravar o conteúdo no navegador.
           dados.detalhe = lote.dados.detalhe;
           const recebidas = dados.fontes.filter(f => f.respondida).map(f => f.executada || f.chave).sort().join("|");
-          if (!lote.leitura && recebidas && recebidas !== lote.ultimaResposta) {
+          // Bens traz também o estado de manutenção antes do primeiro achado.
+          if (!lote.leitura && (recebidas || lote.familia === "bens") && recebidas !== lote.ultimaResposta) {
             lote.ultimaResposta = recebidas;
             detalhar(lote);
           }

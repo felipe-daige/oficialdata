@@ -6,6 +6,7 @@ use App\Models\ConsultaResultado;
 use App\Models\Participante;
 use App\Models\User;
 use App\Services\Api\BuscaNacional\ResultadoBuscaNacional;
+use App\Services\Consultas\Cartorio\CotacaoRiDigital;
 use App\Support\Consultas\EscopoUfFonte;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -258,6 +259,16 @@ it('projeta matrículas e participações preservando o que a origem omitiu e a 
         ->assertJsonPath('bens.veiculos_manutencao', true)->assertJsonPath('resumo.total_aberto', null);
 });
 
+it('não deduz o município ou número do cartório pelo nome de uma serventia sem CNS', function () {
+    $dados = ['pesquisa_previa_bens' => ['status' => 'Positiva', 'imoveis' => [
+        ['cartorio' => '2º Registro de Imóveis de Campinas', 'uf' => 'SP', 'matricula' => '000017'],
+    ]]];
+    $lote = loteDoEstudio($this->admin, $dados, array_keys($dados));
+    $this->getJson(ESTUDIO_LOTE."/consultas/lote/$lote->id")->assertOk()
+        ->assertJsonPath('bens.imoveis.0.matricula', '000017')
+        ->assertJsonPath('bens.imoveis.0.pedido', ['uf' => 'SP', 'municipio' => null, 'cartorio' => null]);
+});
+
 it('mantém as famílias separadas em lotes mistos e ignora comprovante excluído', function () {
     $dados = certidoesDoEstudio() + dividasDoEstudio() + [
         'historico_veicular' => ['status' => 'Positiva', 'registros' => [['placa' => 'ABC1D23', 'marca_modelo' => 'Modelo', 'extra' => 'interno']]],
@@ -280,19 +291,21 @@ it('separa ausência confirmada de falha, manutenção e leitura ainda incomplet
     $lote = loteDoEstudio($this->admin, $dados, ['cndt', 'cnd_federal', 'protestos', 'pesquisa_previa_bens']);
     $this->getJson(ESTUDIO_LOTE."/consultas/lote/$lote->id")->assertOk()
         ->assertJsonPath('resumo.indeterminadas', 1)->assertJsonCount(0, 'dividas')
-        ->assertJsonCount(1, 'resumo.sem_resultados')->assertJsonPath('resumo.sem_resultados.0.fonte', 'cndt');
+        ->assertJsonCount(1, 'resumo.sem_resultados')->assertJsonPath('resumo.sem_resultados.0.fonte', 'cndt')
+        ->assertJsonPath('resumo.sem_resultados.0.familia', 'certidoes');
 });
 
-// As suítes de navegador reaproveitam as respostas HTTP daqui. Só o envio ao executor é simulado.
+// As suítes de navegador reaproveitam as respostas HTTP daqui. Os pedidos não chegam ao executor.
 // Para exportar, use scripts/agente/container env ESTUDIO_EXEMPLOS=1 ./vendor/bin/pest ... --filter=exemplos
 it('gera exemplos para o navegador a partir dos controllers, sem executar consultas', function () {
     config([
         'consultas.sollos_ativo' => true, 'consultas.providers.sollos.token' => 'teste',
         'consultas.infosimples_ativo' => true, 'consultas.providers.infosimples.token' => 'teste',
         'telegram.ponte.ativa' => true, 'telegram.skynet.comandos.cpf' => true,
+        'consultas.registradores.login' => 'teste@example.org', 'consultas.registradores.senha' => 'teste',
         'advocacia.fontes_exigem_deposito' => [],
         'advocacia.fontes_publicas_liberadas' => [...config('advocacia.fontes_publicas_liberadas'),
-            'protestos', 'pgfn_devedores', 'pge_sp_divida_ativa', 'cnd_federal', 'cndt'],
+            'protestos', 'pgfn_devedores', 'pge_sp_divida_ativa', 'cnd_federal', 'cndt', 'registradores_matricula'],
         'advocacia.fontes_pf_liberadas' => [...config('advocacia.fontes_pf_liberadas'),
             'cnd_federal', 'cndt', 'pgfn_devedores', 'pge_sp_divida_ativa'],
         'consultas.cndt_provider' => 'infosimples', 'consultas.pgfn_devedores_provider' => 'infosimples',
@@ -370,6 +383,7 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
     $cenario('falha', [$quod], ['_fontes_erro' => [$quod => ['status' => 'fatal']]], status: 'erro');
     $cenario('semTotal', ['protestos'], ['protestos' => ['status' => 'SUCESSO']]);
     $cenario('semProtestos', ['protestos'], ['protestos' => ['status' => 'NAO_ENCONTRADO']]);
+    $amostras['comProtestos'] = $get("$base/ficha/$id");
     $cenario('muitos', [$quod, 'investigativa_cpf'], [
         $quod => $positiva($registros), 'investigativa_cpf' => ['status' => 'Positiva',
             'enderecos' => array_map(fn ($i) => "Rua do Sol, $i - Centro - Santos/SP", range(1, 36)),
@@ -413,6 +427,35 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
     $docs = certidoesDoEstudio();
     $debitos = dividasDoEstudio();
     $bens = bensDoEstudio();
+    // Só a origem externa de emolumentos é simulada. O catálogo, os selects,
+    // a prévia e a cotação da conta passam pelos mesmos controllers do Escolher.
+    config(['consulta_alvo.publico' => true]);
+    $this->mock(CotacaoRiDigital::class)
+        ->shouldReceive('municipios')->andReturnUsing(fn ($uf) => [$uf === 'SP' ? 'CAMPINAS' : 'Curitiba'])
+        ->shouldReceive('cartorios', 'cartoriosEmCache')->andReturnUsing(fn ($uf) => $uf === 'SP'
+            ? [['numero' => 1, 'rotulo' => '1º RI de Campinas'], ['numero' => 2, 'rotulo' => '2º RI de Campinas']]
+            : [['numero' => 1, 'rotulo' => '1º RI de Curitiba']])
+        ->shouldReceive('emolumento')->andReturnUsing(fn ($uf) => $uf === 'SP' ? 23.08 : 31.75)
+        ->shouldReceive('jaCotado')->andReturn(true)
+        ->shouldReceive('prazoTexto')->andReturnNull();
+    $amostras['atalhos'] = $get("$base/consultas?modo=atalhos");
+    $fonte = 'registradores_matricula';
+    $url = '/app/consulta/nova/fontes/';
+    foreach ($bens['pesquisa_previa_bens']['imoveis'] as $i) {
+        $uf = $i['uf'];
+        $municipio = $uf === 'SP' ? 'CAMPINAS' : 'Curitiba';
+        $cartorio = $uf === 'SP' ? '2' : '1';
+        $busca = http_build_query(compact('fonte', 'uf'));
+        $amostras['onr'][$uf]['municipios'] = $get($url."municipios-cartorio?$busca");
+        $busca .= "&municipio=$municipio";
+        $amostras['onr'][$uf]['cartorios'] = $get($url."cartorios-cartorio?$busca");
+        $amostras['onr'][$uf]['preco'] = $get($url."preco-cartorio?$busca&cartorio=$cartorio");
+        $amostras['onr'][$uf]['cotacao'] = $post('/app/consultas/alvos/cotar', [
+            'fonte' => $fonte, 'alvo_ref' => $amostras['atalhos']['referencia'], 'finalidade_sensivel' => 'Análise de Risco',
+            'dados' => ['imovel_uf' => $uf, 'imovel_municipio' => $municipio, 'imovel_cartorio' => $cartorio, 'imovel_matricula' => $i['matricula']],
+        ]);
+        expect($amostras['onr'][$uf]['cotacao'])->toHaveKey('cotacao_token');
+    }
     foreach (['certidoes' => $docs, 'dividas' => $debitos, 'bens' => $bens] as $familia => $dados) {
         $fontes = array_keys($dados);
         $cenario($familia, $fontes, $dados, array_slice($dados, $familia === 'certidoes' ? 1 : 0, 1));
@@ -425,6 +468,11 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
     $debitos['protestos']['registros'] = array_merge(...array_fill(0, 7, $debitos['protestos']['registros']));
     unset($debitos['protestos']['registros'][0]['valor_protestado']);
     $cenario('dividasMuitos', array_keys($debitos), $debitos);
+    $manutencao = config('advocacia.fontes_em_manutencao');
+    config(['advocacia.fontes_em_manutencao' => array_diff($manutencao, ['historico_veicular'])]);
+    $comVeiculos = $bens + ['historico_veicular' => $positiva([['placa' => 'ABC1D23', 'marca_modelo' => 'Modelo']])];
+    $cenario('bensVeiculos', array_keys($comVeiculos), $comVeiculos, ['participacao_societaria' => $bens['participacao_societaria']]);
+    config(['advocacia.fontes_em_manutencao' => $manutencao]);
     $bens['pesquisa_previa_bens']['imoveis'] = array_map(fn ($i) => ['matricula' => (string) (25000 + $i)]
         + $bens['pesquisa_previa_bens']['imoveis'][$i % 2], range(1, 20));
     $cenario('bensMuitos', array_keys($bens), $bens);

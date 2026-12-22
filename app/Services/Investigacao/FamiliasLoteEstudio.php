@@ -33,7 +33,7 @@ final class FamiliasLoteEstudio
                 $fonte = $origem['fonte'];
                 if ($indicador) {
                     if ($ausente) {
-                        $vazias[] = $origem;
+                        $vazias[] = $origem + ['familia' => 'certidoes'];
                     } else {
                         $certidoes[] = $origem + $this->certidao($bloco, $indicador, $previa, $incerta);
                     }
@@ -55,7 +55,7 @@ final class FamiliasLoteEstudio
                     continue;
                 }
                 if ($nada && empty($bloco['provisorio']) && empty($bloco['cobertura']['retries_pendentes']) && empty($bloco['cobertura']['leitura_parcial'])) {
-                    $vazias[] = $origem;
+                    $vazias[] = $origem + ['familia' => 'bens'];
                 }
                 foreach ($this->linhas($bloco['imoveis'] ?? []) as $imovel) {
                     if (isset($imovel['matricula']) || isset($imovel['cartorio'])) {

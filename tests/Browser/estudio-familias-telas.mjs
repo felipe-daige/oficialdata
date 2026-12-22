@@ -11,13 +11,15 @@ const html = componentes(readFileSync("resources/views/autenticado/investigacao/
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 const prints = process.env.ESTUDIO_CAPTURAS;
 const familias = {
+    bens: { titulo: "Bens", simbolo: "home", cena: ".mapaBens", espera: ".varreduraBens" },
     dividas: { titulo: "Dívidas e Protestos", simbolo: "wallet", cena: ".impressora", espera: ".fenda span" },
     certidoes: { titulo: "Certidões", simbolo: "certificate", cena: ".folhasCertidoes", espera: ".esperando .papelCertidao i" },
 };
 
 async function testar(width, tema, familia, variante) {
     const altura = width === 390 ? 844 : 900;
-    const reduzido = !!variante;
+    const reduzido = variante === "Vazio" || variante === "Muitos";
+    const pessoaId = dados.busca.pessoas[0].id;
     const p = await browser.newPage({
         viewport: { width, height: altura }, hasTouch: width === 390, reducedMotion: reduzido ? "reduce" : "no-preference",
     });
@@ -30,10 +32,10 @@ async function testar(width, tema, familia, variante) {
     // Retoma o mesmo registro que a pílula conserva ao recarregar a página.
     await p.addInitScript(info => {
         sessionStorage.setItem("estudio:lote:test:" + info.id, JSON.stringify({ ...info, inicio: Date.now() }));
-    }, { id, titulo, simbolo, familia, fontes, pessoaId: dados.busca.pessoas[0].id });
+    }, { id, titulo, simbolo, familia, fontes, pessoaId, fixa: true });
     let liberar;
     const pronta = new Promise(resolve => { liberar = resolve; });
-    let final = !!variante;
+    let final = reduzido;
     await p.route("**/*", async route => {
         const req = route.request();
         const { pathname, searchParams } = new URL(req.url());
@@ -43,7 +45,28 @@ async function testar(width, tema, familia, variante) {
         if (pathname === "/favicon.ico") return route.abort();
         chamadas.push(pathname);
         if (pathname === base + "/lista") return json(searchParams.get("modo") === "recentes" ? dados.recentes : dados.lista);
+        if (pathname === base + "/ficha/" + pessoaId) return json(dados.comProtestos);
+        if (pathname === base + "/catalogo/" + pessoaId) return json(dados.catalogoFicha);
+        if (pathname === base + "/perfil/" + pessoaId && req.postDataJSON()?.somente_locais) return json(dados.comEndereco);
+        if (pathname === "/app/consulta/nova/alvo/resolver-lote") return json(dados.alvos);
+        if (pathname === dados.lotes.semProtestos.pagina + "/status") return json(dados.lotes.semProtestos.final);
         if (pathname === base + "/sincronizar") return json(dados.sincronizar);
+        if (pathname === base + "/consultas" && searchParams.get("modo") === "atalhos") return json(dados.atalhos);
+        if (pathname.startsWith("/app/consulta/nova/fontes/") && pathname.endsWith("-cartorio")) {
+            const uf = searchParams.get("uf");
+            const tipo = pathname.split("/").at(-1).split("-")[0];
+            if (searchParams.get("fonte") !== "registradores_matricula") erros.push("Serviço incorreto");
+            if (tipo === "preco" && searchParams.get("cartorio") !== (uf === "SP" ? "2" : "1")) erros.push("Cartório incorreto");
+            return json(dados.onr[uf][tipo]);
+        }
+        if (pathname === "/app/consultas/alvos/cotar") {
+            const pedido = req.postDataJSON();
+            const uf = pedido.dados.imovel_uf;
+            if (pedido.fonte !== "registradores_matricula" || pedido.alvo_ref !== dados.atalhos.referencia ||
+                pedido.dados.imovel_matricula !== (uf === "SP" ? "002548" : "13851") ||
+                pedido.dados.imovel_cartorio !== (uf === "SP" ? "2" : "1")) erros.push("Dados incorretos na cotação");
+            return json(dados.onr[uf].cotacao);
+        }
         if (pathname === lote.pagina + "/status") {
             await pronta;
             return json(final ? lote.final : lote.emCurso);
@@ -70,7 +93,7 @@ async function testar(width, tema, familia, variante) {
         if (reduzido) {
             assert.deepEqual(await g.evaluate(d => d.getAnimations({ subtree: true }).map(a => a.animationName)), []);
         }
-        if (prints && !variante.includes("Muitos")) {
+        if (prints && (!variante || variante === "Vazio")) {
             await p.evaluate(() => document.fonts.ready);
             await p.screenshot({ path: `${prints}/${familia}-${etapa}-${width}x${altura}-${tema}.png`, animations: "disabled" });
         }
@@ -81,9 +104,9 @@ async function testar(width, tema, familia, variante) {
         if (tema === "escuro") await p.click("#theme");
         assert.equal(await p.locator("body.dark").count(), Number(tema === "escuro"));
         await p.locator(".pilulas .pil").click();
-        if (!variante) {
+        if (!reduzido) {
             await g.locator(cena).waitFor();
-            assert.equal(await g.locator(".carimbo, .negativa, .positiva").count(), 0);
+            assert.equal(await g.locator(".carimbo, .negativa, .positiva, .comImovel, .itemCupom").count(), 0);
             assert.ok(await g.locator(espera).first().evaluate(el => el.getAnimations().some(a => a.playState === "running")));
             liberar();
             if (familia === "certidoes") {
@@ -100,8 +123,24 @@ async function testar(width, tema, familia, variante) {
                 await g.locator(".itemCupom b").waitFor();
                 assert.equal(await g.locator(".itemCupom").count(), 1);
                 assert.match(await g.locator(".itemCupom").innerText(), /1\.647,06/);
+                await g.locator("[data-tempo]", { hasText: /[1-9]/ }).waitFor();
                 assert.equal(await g.locator(".totalCupom").count(), 0);
                 assert.match(await g.locator(".contagemFontes").innerText(), /Fontes Respondidas\s*1 de 3[\s\S]*Tempo\s*\d+:\d\d/);
+            }
+            if (variante === "Veiculos") {
+                assert.equal(fontes.length, 3);
+                await g.locator(".empresaEncontrada").first().waitFor();
+                assert.equal(await g.locator(".empresaEncontrada").count(), 2);
+                assert.match(await g.locator(".empresaEncontrada").first().innerText(), /40%/);
+                assert.equal(await g.locator(".comImovel, .manutencaoBens").count(), 0);
+                assert.deepEqual(await g.locator(".parciaisBens b").allInnerTexts(), ["2"]);
+            } else if (familia === "bens") {
+                await g.locator(".ufMapa.comImovel").first().waitFor();
+                assert.equal(await g.locator(".ufMapa").count(), 27);
+                assert.deepEqual(await g.locator(".ufMapa.comImovel").allTextContents(), ["PR1", "SP1"]);
+                assert.deepEqual(await g.locator(".parciaisBens b").allInnerTexts(), ["2"]);
+                assert.equal(await g.locator(".empresaEncontrada").count(), 0);
+                assert.equal(await g.locator(".manutencaoBens span").innerText(), "Em Manutenção");
             }
             await conferir("consultando");
             await p.emulateMedia({ reducedMotion: "reduce" });
@@ -124,6 +163,24 @@ async function testar(width, tema, familia, variante) {
                 assert.ok((await linha.locator("b").innerText()).trim());
                 assert.equal(await linha.locator(".seloData").innerText(), "21/12/2026");
             }
+            if (familia === "bens") {
+                assert.equal(await g.locator("[data-pedir], .pedirTodas").count(), 0);
+                assert.match(await g.locator(".pe").innerText(), /Abrir na Ficha/);
+            }
+        } else if (familia === "bens") {
+            const n = variante === "Muitos" ? 20 : 2;
+            if (variante === "Veiculos") {
+                assert.match(await resultado.locator(".listaVeiculos").innerText(), /Modelo[\s\S]*ABC1D23/);
+                assert.equal(await resultado.locator(".manutencaoBens").count(), 0);
+            }
+            assert.equal(await resultado.locator("h3").innerText(), n + " imóveis e 2 empresas");
+            assert.equal(await resultado.locator(".ufMapa").count(), 27);
+            assert.equal(await resultado.locator(".comImovel").count(), 2);
+            assert.equal(await resultado.locator(".listaImoveis [data-pedir]").count(), n);
+            assert.equal(await resultado.locator(".listaEmpresas article").count(), 2);
+            assert.equal(await resultado.locator(".listaEmpresas dt", { hasText: "Participação" }).count(), 1);
+            assert.match(await resultado.locator(".listaEmpresas").innerText(), /19\.131\.243\/0001-97[\s\S]*40%/);
+            assert.equal(await g.locator(".pedirTodas").innerText(), "Pedir as " + n + " Matrículas");
         } else if (familia === "dividas") {
             assert.equal(await resultado.locator(".dividaAberta").count(), variante ? 15 : 3);
             assert.equal(await resultado.locator(".barraCredores span").count(), 3);
@@ -164,11 +221,50 @@ async function testar(width, tema, familia, variante) {
             await corpo.locator(".resultadoCompleto").scrollIntoViewIfNeeded();
             assert.ok(await corpo.evaluate(d => d.scrollTop > 0));
         }
+        if (variante === "Vazio" && familia === "dividas" && width === 1440 && tema === "claro") {
+            // O histórico usa o mesmo molde, preserva o link da fonte e não cria um novo pedido.
+            await g.getByRole("button", { name: "Nova Consulta" }).click();
+            await g.locator('[data-resultado="protestos"]').click();
+            await resultado.locator("h3").waitFor();
+            assert.equal(await resultado.locator("h3").innerText(), "Nada encontrado");
+            assert.equal(await resultado.locator(".semResultados .linhaFonte").count(), 1);
+            assert.equal(await resultado.locator(".seloData").innerText(), "21/12/2026");
+            assert.equal(await g.locator(".resultadoCompleto").getAttribute("href"), dados.lotes.semProtestos.pagina + "?fonte=protestos");
+            assert.equal(await g.locator(".pe a").getAttribute("href"), "#perfil/" + pessoaId);
+            assert.equal(await p.locator(".pil").count(), 0);
+            assert.ok(!chamadas.some(path => path.endsWith("/cotar")));
+        }
         if (!variante && familia === "certidoes") {
             const pdf = resultado.locator(".abrirPDF").first();
             await pdf.hover();
             await pdf.focus();
             await conferirCor(pdf, "var(--link, var(--blue))");
+        }
+        if (!variante && familia === "bens") {
+            const todas = tema === "escuro";
+            const botao = todas ? g.locator(".pedirTodas") : resultado.locator("[data-pedir]").first();
+            await botao.focus();
+            await botao.click();
+            const preco = valor => valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }).replace(/\s/g, "");
+            const conferirEscolha = async (uf, cidade, registro, matricula) => {
+                await g.locator(".previaMatricula", { hasText: "Preço da Visualização" }).waitFor();
+                assert.equal(await g.locator('[aria-current="step"]').innerText(), "Escolher");
+                for (const [campo, valor] of Object.entries({ sp: matricula, region: uf, town: cidade, registry: registro })) {
+                    assert.equal(await g.locator("#" + campo).inputValue(), valor);
+                }
+                assert.ok((await g.locator(".previaMatricula").innerText()).replace(/\s/g, "").endsWith(preco(dados.onr[uf].preco.preco.total)));
+                assert.equal(await g.locator("#sendOrder").isDisabled(), true);
+                await g.getByRole("button", { name: "Análise de Risco" }).click();
+                await g.locator("#sendOrder:enabled").waitFor();
+                assert.equal((await g.locator("#total").innerText()).replace(/\s/g, ""), preco(dados.onr[uf].cotacao.custo_total_reais));
+            };
+            await conferirEscolha("SP", "CAMPINAS", "2", "002548");
+            assert.equal(await g.locator("#matriculaLote option").count(), todas ? 2 : 0);
+            if (todas) {
+                await g.locator("#matriculaLote").selectOption("1");
+                await conferirEscolha("PR", "Curitiba", "1", "13851");
+            }
+            assert.equal(chamadas.filter(path => path.endsWith("/cotar")).length, todas ? 2 : 1);
         }
         assert.ok(!chamadas.some(path => path.endsWith("/executar")));
         assert.deepEqual(erros, []);
@@ -185,10 +281,12 @@ async function testar(width, tema, familia, variante) {
 }
 
 try {
-    for (const familia of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(familias))
+    for (const familia of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(familias)) {
+        if (familia === "bens") await testar(390, "claro", familia, "Veiculos");
         for (const width of [1440, 390])
             for (const tema of ["claro", "escuro"])
                 for (const variante of ["", "Vazio", "Muitos"]) await testar(width, tema, familia, variante);
+    }
 } finally {
     await browser.close();
 }

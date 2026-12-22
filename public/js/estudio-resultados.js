@@ -277,7 +277,8 @@
   const dinheiro = valor => Number.isFinite(valor) ? brl.format(valor) : "";
   const mesmaFonte = (f, chave) => f.chave === chave || f.executada === chave;
   const marca = chave => `<span class="marcaFonte" data-orgao="{{${chave}}}" aria-hidden="true">${icon("registro")}</span>`;
-  const dado = (rotulo, chave, icone) => campo(`${icon(icone)}${rotulo}`, chave);
+  const carro = icon("car", { car: "M3 17V9l3-5h12l3 5v8zM3 10h18M6 14h2m8 0h2M5 17v3m14-3v3" });
+  const dado = (rotulo, chave, icone) => campo(`${icone === "car" ? carro : icon(icone)}${rotulo}`, chave);
   const semResultados = `<sc-if value="{{vazias.length}}">
     <section class="cartaoResultado semResultados">
       <sc-for list="{{vazias}}" as="v">
@@ -297,6 +298,7 @@
   }
   function nomeFonte(item) {
     return ({
+      pesquisa_previa_bens: "Pesquisa Prévia de Bens", participacao_societaria: "Participação Societária", historico_veicular: "Histórico Veicular",
       protestos: "Protestos em Cartório", pgfn_devedores: "Dívida Ativa da União", pge_sp_divida_ativa: "Dívida Ativa de SP",
       cnd_federal: "Federal", cnd_federal_direta: "Federal", cndt: "Trabalhista",
       certidao_tjsp_civel: "TJSP Cível", certidao_tjsp_criminal: "TJSP Criminal",
@@ -576,6 +578,169 @@
     }
   }
 
+  const arteBens = `<svg class="ilustraFamilia" width="50" height="42" aria-hidden="true" viewBox="0 0 108 90" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M5 65 56 38 103 60 52 87Z" class="wash"/>
+    <path d="M8 58 55 32 102 54 54 81Z" class="sheet"/>
+    <path d="m14 61 48-26m-20 39 46-26M29 47l43 23M51 35l45 22" opacity=".5"/>
+    <path class="wash" d="M30 36v20l27 14 26-14V34L56 19Z"/>
+    <path class="sheet" d="m30 36 26-13 1 47-27-14Z"/>
+    <path class="solid" d="m22 34 27-26 26 12 16 19-7 3-29-14L29 41Z"/>
+    <path class="sheet" d="M30 40 49 15 68 41 56 47 40 40Z"/>
+    <path class="wash" d="M30 40 49 15 60 39 56 45Z"/>
+    <path d="m49 8 17 22 25 9M38 60V45l10 5v15M64 49l12-6v11l-12 6Z"/>
+    <path d="m45 14 8 2 17 20-13 8-29-8Z" class="solid"/>
+    <path class="sheet" d="m30 38 16-17 11 24Z"/>
+    <path class="solid" d="m42 29 6 2v6l-6-2Z"/>
+    </svg>`;
+  const posicoes = [
+    ". RR AP . . .",
+    ". AM PA MA CE RN",
+    "AC RO MT TO PI PB",
+    ". MS GO DF BA PE",
+    ". PR SP MG ES AL",
+    ". SC . RJ . SE",
+    ". RS . . . .",
+  ].join(" ").split(" ");
+  function estados(imoveis) {
+    const contagem = new Map();
+    for (const i of imoveis) {
+      const uf = String(i.uf || "").toUpperCase();
+      if (uf) contagem.set(uf, (contagem.get(uf) || 0) + 1);
+    }
+    return posicoes.map(sigla => {
+      if (sigla === ".") return { classe: "lacuna" };
+      const n = contagem.get(sigla);
+      return { sigla, n, classe: n ? "ufMapa comImovel" : "ufMapa",
+        descricao: n ? porExtenso(n, "imóvel", "imóveis") + " em " + sigla : sigla };
+    });
+  }
+  const mapa = pequeno => `<div class="mapaBens ${pequeno ? "miniatura" : "varrendo"}">
+    ${pequeno ? "" : '<i class="varreduraBens" aria-hidden="true"></i>'}
+    <div class="estadosBens" role="group" aria-label="Imóveis por Estado">
+      <sc-for list="{{estados}}" as="e">
+        <span class="{{e.classe}}" title="{{e.descricao}}">{{e.sigla}}<sc-if value="{{e.n}}"><b>{{e.n}}</b></sc-if></span>
+      </sc-for>
+    </div>
+  </div>`;
+  const manutencao = `<sc-if value="{{manutencao}}">
+    <div class="manutencaoBens"><b>${carro}Veículos</b><span>Em Manutenção</span></div>
+  </sc-if>`;
+  const percentual = valor => Number.isFinite(valor) ? valor.toLocaleString("pt-BR") + "%" : valor;
+  const cnpj = numero => numero ? FichaMascaras.formatar("documento", String(numero)) : "";
+  function empresas(lista) {
+    return lista.map(e => ({ ...e, cnpj: cnpj(e.cnpj), nome: e.razao_social || cnpj(e.cnpj),
+      percentual: percentual(e.participacao), situacao: e.situacao || (e.encerrada ? "Encerrada" : "") }));
+  }
+
+  class PesquisandoBens extends Processando {
+    static molde = `${mapa(false)}
+      <div class="contagemFontes parciaisBens">
+        <sc-for list="{{contagens}}" as="c"><div>
+          <span class="apoio">{{c.rotulo}}</span>
+          <sc-if value="{{c.respondida}}"><b>{{c.n}}</b></sc-if>
+          <sc-if value="{{c.pendente}}"><span class="apoio">Aguardando</span></sc-if>
+        </div></sc-for>
+        ${andamento}
+      </div>
+      <sc-for list="{{empresas}}" as="e">
+        <div class="empresaEncontrada"><b>{{e.nome}}</b><sc-if value="{{e.percentual}}"><span>{{e.percentual}}</span></sc-if></div>
+      </sc-for>
+      ${manutencao}`;
+    valores() {
+      const { fontes, detalhe, mensagem } = this.dados;
+      const bens = detalhe?.bens;
+      const contagens = [];
+      function recebidas(fonte, rotulo, lista = []) {
+        const f = fontes.find(f => mesmaFonte(f, fonte));
+        const respondida = !!(f?.respondida && (lista.length || detalhe?.resumo.sem_resultados.some(v => v.fonte === fonte)));
+        if (f || !fontes.some(f => f.chave))
+          contagens.push({ rotulo, respondida, pendente: !respondida, n: lista.length });
+        return respondida ? lista : [];
+      }
+      const imoveis = recebidas("pesquisa_previa_bens", "Imóveis", bens?.imoveis);
+      const socios = recebidas("participacao_societaria", "Empresas", bens?.empresas);
+      return { estados: estados(imoveis), empresas: empresas(socios), contagens, manutencao: bens?.veiculos_manutencao,
+        andamento: mensagem === "Reconectando" ? mensagem : "Consultando" };
+    }
+  }
+
+  class Bens extends ResultadoFontes {
+    static molde = `<div class="resultadoFamilia resultadoBens">
+      ${cabecalho("home", arteBens)}
+      <sc-if value="{{imoveis.length}}">
+        ${mapa(true)}
+        <section class="cartaoResultado listaImoveis">
+          <header>${marca("fonteImoveis")}<h4>Imóveis em Nome Dela</h4></header>
+          <p class="apoio notaBens">O documento aparece nestas matrículas. Consulte o registro para confirmar a titularidade atual.</p>
+          <sc-for list="{{imoveis}}" as="i">
+            <article class="linhaFonte">
+              <dl class="camposFonte">
+                ${dado("Cartório", "i.cartorio", "registro")}${dado("Matrícula", "i.matricula", "doc")}
+                ${dado("Cidade", "i.cidade", "pin")}${dado("Estado", "i.uf", "flag")}
+              </dl>
+              <sc-if value="{{i.matricula}}">
+                <button class="pedirMatricula" type="button" data-pedir="{{$i}}" aria-label="Pedir Matrícula {{i.matricula}}">
+                  ${icon("doc")}Pedir
+                </button>
+              </sc-if>
+            </article>
+          </sc-for>
+        </section>
+      </sc-if>
+      <sc-if value="{{empresas.length}}">
+        <section class="cartaoResultado listaEmpresas">
+          <header>${marca("fonteEmpresas")}<h4>Empresas em que É Sócia</h4></header>
+          <sc-if value="{{indicio}}"><p class="apoio notaBens">A Receita publica o CPF parcial. Confirme os vínculos antes de identificar a pessoa.</p></sc-if>
+          <sc-for list="{{empresas}}" as="e">
+            <article class="linhaFonte">
+              <dl class="camposFonte">
+                ${dado("Razão Social", "e.razao_social", "registro")}${dado("CNPJ", "e.cnpj", "identidade")}
+                ${dado("Cargo", "e.cargo", "pessoa")}${dado("Participação", "e.percentual", "report")}
+                ${dado("Situação", "e.situacao", "list")}
+              </dl>
+            </article>
+          </sc-for>
+        </section>
+      </sc-if>
+      <sc-if value="{{veiculos.length}}">
+        <section class="cartaoResultado listaVeiculos">
+          <header>${marca("fonteVeiculos")}<h4>Histórico de Veículos</h4></header>
+          <sc-for list="{{veiculos}}" as="v">
+            <article class="linhaFonte"><dl class="camposFonte">
+              ${dado("Marca e Modelo", "v.marca_modelo", "car")}${dado("Placa", "v.placa", "identidade")}
+              ${dado("Chassi", "v.chassi", "registro")}${dado("Ano", "v.ano", "calendar")}
+              ${dado("Município", "v.municipio", "pin")}${dado("Estado", "v.uf", "flag")}
+            </dl></article>
+          </sc-for>
+        </section>
+      </sc-if>
+      ${semResultados}${manutencao}
+    </div>`;
+    valores() {
+      const { bens } = this.dados.detalhe;
+      const { imoveis, veiculos } = bens;
+      const fonteImoveis = "pesquisa_previa_bens", fonteEmpresas = "participacao_societaria", fonteVeiculos = "historico_veicular";
+      const sem = vazias(this.dados, [fonteImoveis, fonteEmpresas, fonteVeiculos]);
+      const totais = [];
+      function contar(n, um, varios) {
+        if (!n) return;
+        if (totais.length) totais.at(-1).rotulo += " e ";
+        totais.push({ n, rotulo: " " + plural(n, um, varios) });
+      }
+      contar(imoveis.length, "imóvel", "imóveis");
+      contar(bens.empresas.length, "empresa");
+      if (!totais.length) contar(veiculos.length, "veículo");
+      return {
+        fonteImoveis, fonteEmpresas, fonteVeiculos, imoveis, veiculos, estados: estados(imoveis), empresas: empresas(bens.empresas),
+        indicio: bens.empresas.some(e => e.indicio), manutencao: bens.veiculos_manutencao,
+        sucesso: !!totais.length, totais, titulo: totais.length ? "" : sem.length ? "Nada encontrado" : this.dados.situacao,
+        apoio: bens.veiculos_manutencao && totais.length ? "Veículos em manutenção" : "", vazias: sem,
+      };
+    }
+  }
+
+  definir("processando:bens", PesquisandoBens);
+  definir("resultado:bens", Bens);
   definir("processando:dividas", ImprimindoDividas);
   definir("resultado:dividas", Dividas);
   definir("processando:certidoes", EmitindoCertidoes);
