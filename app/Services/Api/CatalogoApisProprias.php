@@ -109,7 +109,7 @@ class CatalogoApisProprias
         EspecificacaoAvcbImovel::class,
         // Situação fiscal do imóvel (07/12/2026): fechada até a prova real.
         EspecificacaoSituacaoFiscalImovel::class,
-        // CIB do imóvel (22/12/2026): fechada até a prova real do atendente.
+        // CIB do imóvel (22/12/2026): aberta depois da prova real do atendente.
         EspecificacaoCibImovel::class,
         EspecificacaoSiamProcessos::class,
 

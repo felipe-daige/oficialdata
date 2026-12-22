@@ -20,7 +20,7 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 | [cnd_federal](../../../app/Services/Consultas/Fontes/CndFederalFonte.php) | `infosimples` | Terceiro | sim | sim / sim | → `cnd_federal_direta` (condicional ao alvo/config) |
 | [participacao_societaria](../../../app/Services/Consultas/Fontes/Advocacia/ParticipacaoSocietariaFonte.php) | `rfb_dump` | Próprio | sim | sim / sim | — |
 | [cafir_imovel](../../../app/Services/Consultas/Fontes/Advocacia/CafirImovelFonte.php) | `infosimples` | Terceiro | sim | sim / sim | — |
-| [cib_imovel](../../../app/Services/Consultas/Fontes/Advocacia/CibImovelFonte.php) | `receita_cib` | Próprio (atendente no rpa-1, [cib.md](cib.md)) | não (até a prova real) | não / não | — |
+| [cib_imovel](../../../app/Services/Consultas/Fontes/Advocacia/CibImovelFonte.php) | `receita_cib` | Próprio (atendente no rpa-1, [cib.md](cib.md)) | sim (22/12/2026) | alvo é o imóvel (CIB ou cidade + inscrição) | [smokes 22/12](smokes.md) |
 | [nirf_imovel](../../../app/Services/Consultas/Fontes/Advocacia/NirfImovelFonte.php) | `infosimples` | Terceiro | não | não / não | — |
 | [receita_situacao_fiscal](../../../app/Services/Consultas/Fontes/Advocacia/SituacaoFiscalFonte.php) | `infosimples` | Terceiro | não | não / não | — |
 | [cadastro_pf](../../../app/Services/Consultas/Fontes/Advocacia/CadastroPfFonte.php) | `infosimples` | Terceiro | sim | sim / fora da vitrine | — |

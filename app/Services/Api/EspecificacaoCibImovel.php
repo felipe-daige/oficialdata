@@ -6,14 +6,15 @@ namespace App\Services\Api;
  * CIB do imóvel (o "CPF do imóvel", LC 214/2025) pela tela "Consultar e Gerir Imóveis" da Receita.
  * Fonte `cib_imovel`, atendente próprio no rpa-1 (`docs/provedores/receita-federal/cib.md`).
  *
- * 🔴 Fechada (`integravel()` falso) até a prova real com o atendente em produção. O card aparece no
- * catálogo como em construção; a porta abre num PR próprio, depois do registro em smokes.
+ * Aberta em 22/12/2026 depois da prova real pelo atendente em produção: CIB do Rio (VQ9GCFQ-1),
+ * inscrição 10001 de Dourados/MS, inscrição sem CIB em Piumhi/MG e CIB inexistente, todos R$ 0.
+ * `docs/provedores/receita-federal/smokes.md`.
  */
 class EspecificacaoCibImovel extends EspecificacaoApiBase
 {
     public function integravel(): bool
     {
-        return false;
+        return true;
     }
 
     public function slug(): string

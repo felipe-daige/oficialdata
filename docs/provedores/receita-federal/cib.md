@@ -41,7 +41,8 @@ passa a exigi-lo. Nas capitais vale desde 01/2026; nos demais municípios, a par
     rota protegida manda para `#/login`.
 - **O que a consulta não mostra:** dono, matrícula, cartório, valor venal e ITBI. A FAQ da Receita
   de 10/07/2026 confirma isso.
-- **Cobertura:** Rio de Janeiro e Dourados (IBGE 5003702) já tinham imóveis no CIB.
+- **Cobertura:** Rio de Janeiro e Dourados (IBGE 5003702) já tinham imóveis no CIB. Em 22/12/2026
+  até Serra da Saudade/MG, a menor cidade de MG, respondeu com CIB; Piumhi/MG está na lista do Sinter.
 
 ## Atendente no rpa-1
 
@@ -169,3 +170,6 @@ escrita é atômica: grava um `.tmp` e depois faz `rename`.
   seguintes, 0,2 s). A chamada agora desiste em 45 s e a conexão do atendente espera 60 s. Entrou o
   mantém-viva (renova o portal a cada 15 min e o Bearer antes de vencer, reloga se cair), e o
   religador instalado no host ganhou a linha do CIB, que só existia no repositório.
+- 22/12/2026: provas em produção (Rio por CIB, Dourados por inscrição, inscrição sem CIB, CIB
+  inexistente; R$ 0, ver [smokes](smokes.md)). Fonte `cib_imovel` aberta ao público, API
+  `cib-imovel` aberta e provider `receita_cib` na faixa própria da API.

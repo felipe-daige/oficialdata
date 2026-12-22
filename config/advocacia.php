@@ -1033,9 +1033,10 @@ $fontesPublicasValidadas = [
     // Situação fiscal do imóvel (07/12/2026), provada em produção pelo caminho completo da fonte:
     // Itapecerica da Serra, IPTU 2026 em aberto e inscrição inválida, R$ 0. docs/provedores/prefeituras/smokes.md
     'situacao_fiscal_imovel',
-    // CIB do imóvel (22/12/2026): fechada até a prova real com o atendente do rpa-1.
-    // docs/provedores/receita-federal/cib.md
-    // 'cib_imovel',
+    // CIB do imóvel (22/12/2026), provado em produção pelo atendente do rpa-1: CIB do Rio
+    // (VQ9GCFQ-1), inscrição de Dourados/MS, inscrição sem CIB e CIB inexistente, R$ 0.
+    // docs/provedores/receita-federal/smokes.md
+    'cib_imovel',
 ];
 
 // PESQUISA processual: relação de processos por parte + espelho da tela do tribunal. NÃO é
