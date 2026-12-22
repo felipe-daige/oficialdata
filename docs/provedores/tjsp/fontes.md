@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-12-22
 owner: OficialData
 tags: [judicial, tribunal, tjsp]
 ---
@@ -141,7 +141,8 @@ Não prova supervisor, captcha ou latência externa. Usuário confirmou não hav
 hoje coletado é `aberta`, divergência/falha não preserva selo `completa`. O coletor conserva
 contagens e hash da última coleta, e a última conclusão completa em campo próprio. Blocos de500
 agora participam da mesma transação; total gravado divergente reverte a gravação integral.
-`tjsp:estrutura-vigilancia` prepara também `eproc_distribuicao_coletas` na migration existente.
+O comando `tjsp:estrutura-vigilancia --aplicar` cria a tabela opcional `eproc_distribuicao_coletas`
+com chave única por tribunal, grau, base e dia. A lista comum usa base vazia e a de execução fiscal usa `EF`.
 
 `ConferirDocumentoTjspJob` recebe vínculo+execução, valida conta/documento/prazo/status/grau antes
 e depois da rede. `VIGILANCIA_TJSP_CONFERIR_NOMINAIS=false` impede gasto novo; gate futuro limita

@@ -8,6 +8,7 @@ use Database\Seeders\SubscriptionPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
@@ -224,10 +225,14 @@ it('vincula um resultado pelo lote sem depender de cadastro do alvo', function (
     $this->actingAs($this->dono)->get('/app/tarefas/'.$a->id)->assertOk()->assertSee('/app/consulta/lote/'.$this->lote->id, false);
 });
 
-it('schema aditivo pode ser reaplicado sem perder conversas ou tarefas', function () {
+it('instala o chat em uma base anterior e aceita reaplicação sem perder tarefas', function () {
     $a = assuntoColaboracaoTeste($this);
-    $migration = require database_path('migrations/0001_01_01_000000_create_users_table.php');
-    $migration->instalarColaboracao();
+    Schema::table('colaboracao_assuntos', fn ($table) => $table->dropColumn(['chat_chave', 'chat_destinatario_id']));
+
+    $this->artisan('colaboracao:instalar')->assertSuccessful();
+    $this->artisan('colaboracao:instalar')->assertSuccessful();
+
+    expect(Schema::hasColumns('colaboracao_assuntos', ['chat_chave', 'chat_destinatario_id']))->toBeTrue();
     expect($a->fresh())->not->toBeNull()->and($a->registros()->count())->toBe(1);
 });
 

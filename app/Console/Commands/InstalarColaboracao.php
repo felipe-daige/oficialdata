@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/** Instala somente as tabelas novas; o projeto mantém a migration inicial como schema canônico. */
+/** Completa bases anteriores à colaboração ou ao chat sem reexecutar a migration de usuários. */
 class InstalarColaboracao extends Command
 {
     protected $signature = 'colaboracao:instalar';
@@ -25,6 +25,9 @@ class InstalarColaboracao extends Command
             DB::transaction(function () {
                 $migration = require database_path('migrations/0001_01_01_000000_create_users_table.php');
                 $migration->instalarColaboracao();
+                if (! Schema::hasColumn('colaboracao_assuntos', 'chat_chave')) {
+                    Schema::table('colaboracao_assuntos', $migration->colunasDoChat(...));
+                }
             });
         });
         $this->info('Tarefas, conversas e avisos prontos. Dados existentes preservados.');

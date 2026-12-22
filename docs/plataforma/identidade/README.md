@@ -1,11 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-12-19
+atualizado: 2026-12-22
 owner: Felipe / Claude
 tags: [plataforma, identidade]
 ---
 
 # Identidade do alvo
+
+- [x] 22/12/2026 — A migration de clientes cria `clientes`, `participantes` e seus vínculos. O SQL de identidade instala funções e gatilhos. Para consolidar também as duplicidades anteriores, use o comando `identidades:consolidar-cliente-participante`. [Instalação e conferência do esquema](../schema.md#instalação-limpa).
 
 - [x] 19/12/2026 — Piloto de [Pessoas](pessoas.md) com origens por conta e histórico de relações por caso. A conversão geral segue aberta.
 

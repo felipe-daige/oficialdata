@@ -187,7 +187,7 @@ Para validar as leituras, a suíte do Estúdio de Processos usa dados sintético
 
 ### Atualização do banco do Estúdio
 
-Antes da publicação autorizada em base existente, aplicar **somente** o método idempotente `prepararEstudioProcessos()` da migration `database/migrations/2026_07_31_000003_create_processos_tables.php` da revisão nova. Ele acrescenta `processo_pastas.cor` e as três tabelas descritas no [mapa do banco](../../plataforma/schema.md#monitoramento-processual). A instalação limpa já executa o método em `up()`. Não executar `up()` ou `down()` da migration completa na base existente.
+A migration `2026_07_31_000003_create_processos_tables.php` cria `processo_pastas.cor` com a pasta. O método idempotente `prepararEstudioProcessos()` cria as três tabelas do [Estúdio](../../plataforma/schema.md#monitoramento-processual). As quatro tabelas de descoberta TJSP são opcionais e ficam no comando `tjsp:estrutura-vigilancia`. Em base já migrada, preserve o histórico e evite reexecutar `up()` ou `down()` da migration completa.
 
 A suíte `tests/Feature/Processos/EstudioProcessosTest.php` verifica isolamento, cobertura, paginação, origens, deduplicação, pastas, notas, agenda, busca e reaplicação do delta.
 

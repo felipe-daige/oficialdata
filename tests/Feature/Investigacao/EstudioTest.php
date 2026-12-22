@@ -475,8 +475,7 @@ it('guarda a origem e o cruzamento sem duplicar ao reabrir', function () {
     Http::assertNothingSent();
 });
 
-it('reaplica o delta e cruza casos diferentes sem ligar o mesmo documento a si próprio', function () {
-    DB::unprepared(file_get_contents(database_path('sql/pessoas_investigacao.sql')));
+it('cruza casos diferentes sem ligar o mesmo documento a si próprio no esquema inicial', function () {
     $casos = [];
     foreach (['52998224725', '11144477735'] as $doc) {
         $l = ConsultaLote::create(['user_id' => $this->admin->id, 'status' => 'concluido', 'total_participantes' => 1]);

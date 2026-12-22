@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-25
+atualizado: 2026-12-22
 owner: OficialData
 tags: [provedor, evidencias, tjmt]
 ---
@@ -268,3 +268,7 @@ Código da branch `claude/grau-tjmt`, provider direto contra a origem, `max_fich
 | `tjmt_processos_segundo_grau` | CNPJ da casa | nao_encontrado ("no 2º grau") | 0 | 0 | - | 1/1 | 0,2 s |
 
 Com janela de 5 a página 1 do 1º grau do BB saiu vazia (300 itens, todos do 2º grau): motivo do padrão 10.
+
+## 22/12/2026 — Estrutura local de retomada
+
+No banco da worktree, retirei `oabs_monitoradas.carteira_tjmt` e `vigilancias_parte.tjmt_coleta` dentro de uma transação. A prévia de `tjmt:estrutura-monitoramento` manteve a ausência das colunas. Duas execuções com `--aplicar` restauraram ambas sem erro. A transação foi revertida. Nenhuma consulta ao tribunal.
