@@ -30,7 +30,7 @@ class ComposicaoImovel
 
     public const IPTU = 'cnd_imovel_municipal';
 
-    /** CIB do imóvel ("CPF do imóvel", 22/12/2026): cadastro da prefeitura pela Receita. */
+    /** Cadastro Imobiliário Brasileiro (CIB, 22/12/2026): cadastro da prefeitura pela Receita. */
     public const CIB = 'cib_imovel';
 
     public const PROTESTOS_VIGIA = 'protestos';

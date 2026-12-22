@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * CIB do imóvel (Cadastro Imobiliário Brasileiro, o "CPF do imóvel") pela tela da Receita "Consultar e
+ * Cadastro Imobiliário Brasileiro (CIB) pela tela da Receita "Consultar e
  * Gerir Imóveis", no Chrome próprio do CIB no rpa-1.
  *
  * A tela só responde com sessão gov.br e um Bearer que vive na memória da aba, então este serviço não
