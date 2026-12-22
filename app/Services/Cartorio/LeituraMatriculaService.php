@@ -67,7 +67,9 @@ class LeituraMatriculaService
      */
     public static function documentoDoResultado(ConsultaResultado $resultado): ?array
     {
-        foreach (self::FONTES as $fonte) {
+        // Alguns lotes guardaram a visualização pela chave executada. Não trocar o
+        // documento de resultados antigos que já tinham uma das fontes comerciais.
+        foreach ([...self::FONTES, 'registradores_matricula_direta'] as $fonte) {
             $bloco = data_get($resultado->resultado_dados, $fonte);
             $path = is_array($bloco) ? (string) ($bloco['comprovante_arquivo'] ?? '') : '';
             // Em emissão o documento vendido ainda não existe: o arquivo do bloco é provisório

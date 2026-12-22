@@ -365,6 +365,7 @@ Na conferência e na gravação do lote, o mesmo número entra como `cpf` em `no
 - [x] **Certidões** carimba cada folha quando a rede confirma a resposta e o detalhe traz o veredito. A tela destaca as positivas e separa negativas de indeterminadas. Validade, motivo e PDF só aparecem se a origem os fornecer. O pé abre a ficha. O comprovante é individual.
 - [x] **Dívidas e Protestos** imprime uma linha por fonte respondida. O tempo mede a consulta na gaveta. Só o fim das respostas libera a soma. No resultado, a barra agrupa valores por credor e os cartões preservam cada ocorrência, inclusive as que não informam valor. Uma ausência explícita e datada na rede já permite exibir o resultado vazio.
 - [x] **Bens** acende no mapa apenas as UFs com imóveis na resposta. A pesquisa prévia indica o vínculo do documento com a matrícula e exige conferir a titularidade atual. **Pedir** abre o Escolher de Ver Matrícula. Havendo várias, o seletor troca a matrícula e o cartório no formulário. A prévia de preço vem do servidor depois de validar o cartório. A cotação e a confirmação são individuais. Se o CNS não identificar a serventia, a pessoa completa os campos. Veículos em manutenção recebem um aviso.
+- [x] **Matrícula do Imóvel** mantém a espera do cartório até a rede indicar o PDF definitivo. O resultado mostra a miniatura autenticada, o cartório, a data e os campos disponíveis. A leitura concluída na mesma conta acrescenta titulares, frações e ônus vigentes. **Ler a Matrícula Explicada** abre a leitura existente. Para uma nova leitura, a gaveta exige a confirmação do preço do serviço antes do único envio a `POST /app/matricula/leituras`. O acompanhamento usa GET e atualiza o detalhe ao terminar. **Abrir na Ficha** usa a ficha de origem ou a vinculada à consulta. O atalho sem ficha oferece a página do lote.
 - **Busca Nacional** mostra o progresso real, os tribunais com achados e a distribuição por ano informado, sem atribuir papel ou valor. A leitura de `consultas/lote/{id}` independe do status e respeita pelo menos cinco segundos entre inícios, incluindo a recarga e a última leitura. Os avulsos mantêm uma linha por fonte e grau durante a busca. Falhas e respostas inconclusivas ficam à parte. O total consolidado inclui processos contados sem detalhes. Só há cartões para processos listados, com os três primeiros na prévia.
 - [x] O teste de Famílias só recarrega o Estúdio depois de esvaziar a gaveta. Nesse momento o resultado já visto saiu da sessão, enquanto a consulta em andamento pode ser retomada pela pílula. O intervalo entre leituras do detalhe é medido no navegador.
 - **Testes de navegador** usam `tests/Feature/Investigacao/EstudioLoteTest.php` para obter os exemplos dos controllers com dados fictícios. `tests/Browser/estudio-amostras.mjs` gera os exemplos na worktree ou lê o JSON informado em `ESTUDIO_AMOSTRAS`. O navegador intercepta o envio antes do executor e acompanha os lotes de teste.
@@ -449,6 +450,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 22/12/2026 | A matrícula passou a exibir o PDF e a leitura na gaveta. O teste cobre confirmação, clique duplo, retomada, estorno e isolamento entre contas.
 
 - 22/12/2026 | A ficha usa o motivo do caso escolhido no pacote e nas linhas. Trocar altera apenas a consulta em edição.
 

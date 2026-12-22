@@ -68,6 +68,12 @@ final class LaudoImovel
         'usufruto' => ['Outra pessoa tem o direito de usar o imóvel, e esse direito continua depois da venda.', 'Se você quer usar o imóvel, peça que quem tem o usufruto renuncie na escritura.'],
     ];
 
+    /** @return array{string, string} Significado do registro e próxima providência. */
+    public static function orientacaoOnus(string $tipo): array
+    {
+        return self::POR_ONUS[$tipo] ?? ['É um registro que acompanha o imóvel.', 'Pergunte ao cartório ou a um advogado o que muda para você.'];
+    }
+
     private const IPTU = 'cnd_imovel_municipal';
 
     /** Palavras do relatório, para quem não é do direito. */
@@ -146,7 +152,7 @@ final class LaudoImovel
         }
         foreach ((array) ($leitura['onus_vigentes'] ?? []) as $o) {
             $tipo = (string) ($o['tipo'] ?? '');
-            [$significa, $fazer] = self::POR_ONUS[$tipo] ?? ['É um registro que acompanha o imóvel.', 'Pergunte ao cartório ou a um advogado o que muda para você.'];
+            [$significa, $fazer] = self::orientacaoOnus($tipo);
             if ($tipo === 'penhora' && in_array(preg_replace('/\D/', '', (string) ($o['processo'] ?? '')), $encerrados, true)) {
                 [$significa, $fazer] = ['O processo terminou, mas a penhora continua registrada no imóvel.', 'Peça a baixa da penhora no cartório antes da escritura.'];
             }

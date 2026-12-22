@@ -4,9 +4,12 @@ use App\Models\CartorioServentia;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaPendencia;
 use App\Models\ConsultaResultado;
+use App\Models\MatriculaLeitura;
 use App\Models\Participante;
 use App\Models\User;
+use App\Services\Accounts\AccountService;
 use App\Services\Api\BuscaNacional\ResultadoBuscaNacional;
+use App\Services\Cartorio\LeituraMatriculaService;
 use App\Services\Consultas\Cartorio\CotacaoRiDigital;
 use App\Services\Consultas\FranquiaCota;
 use App\Support\Consultas\EscopoUfFonte;
@@ -298,6 +301,91 @@ it('separa ausência confirmada de falha, manutenção e leitura ainda incomplet
         ->assertJsonPath('resumo.sem_resultados.0.familia', 'certidoes');
 });
 
+function matriculaDoEstudio(User $user, string $fonte = 'registradores_matricula'): array
+{
+    $arquivo = "comprovantes/{$user->id}/matricula-45210.pdf";
+    Storage::disk('local')->put($arquivo, 'Documento fictício do Estúdio');
+
+    return [$fonte => [
+        'status_consulta' => 'SUCESSO', 'comprovante_arquivo' => $arquivo,
+        'identificadores' => ['matricula' => '45.210'],
+        'dados' => ['cartorio' => '1º RI de Campinas', 'municipio' => 'Campinas', 'uf' => 'SP', 'conteudo' => 'Texto privado'],
+    ]];
+}
+
+function leituraDoEstudio(User $user, string $arquivo): MatriculaLeitura
+{
+    return MatriculaLeitura::create([
+        'user_id' => $user->id, 'account_id' => app(AccountService::class)->ensureForOwner($user)->account_id,
+        'arquivo_path' => $arquivo, 'arquivo_sha256' => hash('sha256', Storage::disk('local')->get($arquivo)),
+        'status' => 'processando', 'valor_cobrado' => 0,
+    ]);
+}
+
+it('só oferece uma leitura do PDF final da própria conta, inclusive na chave direta', function () {
+    Storage::fake('local');
+    $fonte = 'registradores_matricula_direta';
+    $outro = User::factory()->create();
+    $alheio = matriculaDoEstudio($outro, $fonte);
+    leituraDoEstudio($outro, $alheio[$fonte]['comprovante_arquivo'])->update(['status' => 'concluida']);
+    $dados = matriculaDoEstudio($this->admin, $fonte);
+    $lote = loteDoEstudio($this->admin, $dados, [$fonte]);
+    $url = ESTUDIO_LOTE."/consultas/lote/{$lote->id}";
+    $linha = $lote->resultados()->firstOrFail();
+    config(['cartorio.leitura_matricula.preco' => 17.35]);
+    $this->getJson($url)->assertOk()->assertJsonPath('matricula.preco', 17.35)
+        ->assertJsonPath('matricula.leitura_id', null)
+        ->assertJsonPath('matricula.pdf', "/app/consulta/resultado/{$linha->id}/comprovante/$fonte");
+    expect(MatriculaLeitura::count())->toBe(1);
+    $this->postJson(ESTUDIO_LOTE.'/sincronizar', ['apos' => 0])->assertOk();
+    $this->getJson($url)->assertJsonPath('matricula.pessoa_id', fn ($id) => is_int($id) && $id > 0);
+
+    foreach ([$alheio[$fonte], ['status_consulta' => 'EM_EMISSAO'], ['comprovante_excluido_em' => now()], ['comprovante_arquivo' => '']] as $troca) {
+        $linha->update(['resultado_dados' => [$fonte => $troca + $dados[$fonte]]]);
+        $this->getJson($url)->assertOk()->assertJsonMissingPath('matricula');
+    }
+    $linha->update(['resultado_dados' => $dados]);
+    Storage::disk('local')->delete($dados[$fonte]['comprovante_arquivo']);
+    $this->getJson($url)->assertOk()->assertJsonMissingPath('matricula');
+});
+
+function amostrasMatricula(User $user, Closure $get, Closure $cenario): array
+{
+    $fonte = 'registradores_matricula';
+    $dados = matriculaDoEstudio($user);
+    $lote = $cenario('matricula', [$fonte], $dados);
+    $url = ESTUDIO_LOTE."/consultas/lote/{$lote->id}";
+    $leitura = leituraDoEstudio($user, $dados[$fonte]['comprovante_arquivo']);
+    $ver = route('app.matricula.leituras.show', $leitura, false);
+    // O mesmo JSON que store devolve. A amostra nunca compra nem despacha uma leitura.
+    $pedido = $get($ver);
+    $andamento = $get($url);
+    $dados = [
+        'imovel' => ['matricula' => '45.210', 'area' => '72 m²'],
+        'proprietarios_atuais' => [
+            ['nome' => 'Marina Teles Andrade', 'estado_civil' => 'solteira', 'fracao' => '50%', 'documento' => '52998224725'],
+            ['nome' => 'Helena Teles', 'estado_civil' => 'casada', 'fracao' => '50%'],
+        ],
+        'onus_cancelados' => [['tipo' => 'penhora', 'ato' => 'R-1']],
+        'onus_vigentes' => [],
+    ];
+    $leitura->update(['status' => 'concluida', 'leitura' => $dados]);
+    $semOnus = $get($url);
+    $dados['onus_vigentes'][] = ['tipo' => 'hipoteca', 'ato' => 'R-3', 'valor' => 'R$ 180.000,00', 'data' => '12/06/2021', 'trecho' => 'Trecho privado'];
+    $leitura->update(['leitura' => $dados]);
+    $pronta = $get($ver);
+    $resultado = $get($url);
+    expect($resultado['matricula']['donas'])->toBeTrue()
+        ->and($resultado['matricula']['onus'])->toHaveCount(1)
+        ->and(json_encode($resultado))->not->toContain('privado', '52998224725', 'comprovantes', 'R-1');
+    $leitura->update(['status' => 'ilegivel']);
+    $ilegivel = $get($url);
+    expect($ilegivel['matricula']['preco'])->toBe(LeituraMatriculaService::preco())
+        ->and($ilegivel['matricula']['donos'])->toBeEmpty();
+
+    return compact('pedido', 'andamento', 'semOnus', 'pronta', 'resultado', 'ilegivel');
+}
+
 function pacotesDoEstudio(User $usuario, array $participante, callable $get, callable $post): array
 {
     // O navegador recebe as respostas inteiras do orçamento, inclusive o subtotal da Busca Nacional.
@@ -445,6 +533,8 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
         $resultado = $get($detalhe);
         $pagina = route('app.consulta.lote.show', $lote->id, false);
         $amostras['lotes'][$chave] = compact('emCurso', 'andamento', 'final', 'resultado', 'pagina');
+
+        return $lote;
     };
     $cenario('localizar', [$quod], [$quod => $positiva($registros)]);
     $amostras['sincronizar'] = $post("$base/sincronizar", ['apos' => 0]);
@@ -624,6 +714,7 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
     $amostras['estados']['progresso'] = compact('pagina', 'emCurso', 'final', 'resultado');
 
     $amostras += pacotesDoEstudio($this->admin, $amostras['alvos']['encontrados'][0], $get, $post);
+    $amostras['imoveis']['matricula'] = amostrasMatricula($this->admin, $get, $cenario);
     if (getenv('ESTUDIO_EXEMPLOS')) {
         fwrite(STDOUT, "\nESTUDIO_JSON ".json_encode($amostras, JSON_THROW_ON_ERROR)."\n");
     }

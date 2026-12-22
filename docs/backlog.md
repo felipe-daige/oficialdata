@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 22/12/2026 | [Imóveis na gaveta do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) com PDF da matrícula, leitura confirmada, titulares e ônus vigentes.
+
 - [x] 22/12/2026 | [Processos no Estúdio](produtos/monitoramento-processos/README.md#estúdio-de-processos) usa a gaveta compartilhada nos formulários, nas confirmações e no painel do Quadro.
 - [x] 22/12/2026 | [Motivo primeiro no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas). Nova Consulta monta o pacote, exclui famílias já consultadas e usa o motivo do caso com troca local.
 

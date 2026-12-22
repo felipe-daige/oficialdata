@@ -19,7 +19,7 @@ window.estudioConsultas = function ({
     api, request, contextoPedido, open, gaveta, icone, icon, esc, fmt, queryPeople, invalidar, novoCaso, objetivos,
     verResultado: info => verResultado(info),
   });
-  const { acompanhar, verResultado, observarLotes } = window.estudioLotes(gaveta, icone, familias.reabrir, invalidar, pedirMatriculas, { api, registrarNoCaso });
+  const { acompanhar, verResultado, observarLotes } = window.estudioLotes(gaveta, icone, familias.reabrir, invalidar, pedirMatriculas, { api, registrarNoCaso, request });
   // Mesma chave usada por consulta-especifica.js para recuperar um envio incerto.
   const pending =
     "consulta-alvos:" +
@@ -27,8 +27,9 @@ window.estudioConsultas = function ({
     ":" +
     document.body.dataset.account +
     ":pedido-especifico";
-  async function request(url, data) {
+  async function request(url, data, signal) {
     const r = await fetch(url, {
+      signal,
       method: data ? "POST" : "GET",
       cache: "no-store",
       headers: {
@@ -185,10 +186,10 @@ window.estudioConsultas = function ({
   }
   // O atalho original cota e confirma uma matrícula por vez. A seleção
   // só troca os dados no Escolher e não reutiliza motivo ou token de envio.
-  async function pedirMatriculas(origem, imoveis, indice = 0) {
+  async function pedirMatriculas(origem, imoveis, pessoaId, indice = 0) {
     const imovel = imoveis[indice];
     try {
-      await open(0, origem, { ...imovel.pedido, valor: String(imovel.matricula) });
+      await open(0, origem, { ...imovel.pedido, pessoaId, valor: String(imovel.matricula) });
     } catch (erro) {
       if (origem.isConnected) toast(erro.message);
       return;
@@ -214,7 +215,7 @@ window.estudioConsultas = function ({
       const aviso = document.createElement("small");
       aviso.className = "apoio";
       aviso.textContent = "Confira e confirme cada matrícula separadamente.";
-      seletor.onchange = () => pedirMatriculas(seletor, imoveis, Number(seletor.value));
+      seletor.onchange = () => pedirMatriculas(seletor, imoveis, pessoaId, Number(seletor.value));
       bloco.append(label, seletor, aviso);
       form.prepend(bloco);
     }

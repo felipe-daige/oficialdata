@@ -8,6 +8,7 @@ use App\Services\Api\BuscaNacional\ProjecaoBuscaNacional;
 use App\Services\Api\BuscaNacional\ResultadoBuscaNacional;
 use App\Services\Investigacao\Cruzamento\EnderecoMaisProvavel;
 use App\Services\Investigacao\Cruzamento\ExtratorAtomos;
+use App\Support\AccountContext;
 use App\Support\Mapas\EnderecoTexto;
 use App\Support\TelefoneBr;
 use Illuminate\Support\Arr;
@@ -21,6 +22,7 @@ final class LoteEstudio
         private readonly PainelBuscaNacional $painel,
         private readonly ResultadoBuscaNacional $resultado,
         private readonly FamiliasLoteEstudio $familias,
+        private readonly MatriculaLoteEstudio $matricula,
     ) {}
 
     public function ler(ConsultaLote $lote): array
@@ -80,6 +82,12 @@ final class LoteEstudio
         ];
 
         $familias = $this->familias->ler($lote->user_id, $resultados);
+        if ($resultados->count() === 1 && (isset($dados['registradores_matricula']) || isset($dados['registradores_matricula_direta']))) {
+            $matricula = $this->matricula->ler($resultados->first(), app(AccountContext::class));
+            if ($matricula) {
+                $familias['matricula'] = $matricula;
+            }
+        }
         $resumo += $familias['resumo'];
 
         return compact('contatos', 'processos', 'resumo') + $familias;

@@ -739,6 +739,109 @@
     }
   }
 
+  const arteMatricula = `<svg class="ilustraFamilia" width="50" height="42" aria-hidden="true" viewBox="0 0 108 90"
+    fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round">
+    <path class="wash" d="m12 18 56-9 10 65-56 9Z"/>
+    <path class="sheet" d="m22 9 56-6 7 67-56 6Z"/>
+    <g transform="rotate(5 55 38)"><rect class="sheet" x="32" y="7" width="55" height="67" rx="2"/>
+      <path d="M37 12h45v57H37ZM43 18h18m-18 5h14m-14 6h33m-33 6h24m-24 6h29m-29 6h21m-21 6h25m-25 6h12M69 17h7v7h-7Z"/>
+    </g>
+    <circle class="sheet" cx="70" cy="52" r="19"/><circle class="wash" cx="70" cy="52" r="15"/>
+    <path d="m60 46 20 2m-21 4 21 2m-19 4 14 2"/><path class="solid" d="m80 68 6-5 15 16-6 6Z"/>
+  </svg>`;
+  const alertaOnus = icon("alerta", { alerta: "M10.3 4a2 2 0 0 1 3.4 0L22 18a2 2 0 0 1-1.7 3H3.7A2 2 0 0 1 2 18ZM12 9v4m0 4h.01" });
+  const numeroRegistro = icon("numero", { numero: "M5 9h15M4 15h15M10 3 7 21M17 3l-3 18" });
+  const lendoMatricula = `<section class="lendoMatricula">
+      <div class="cenaLeitura" aria-hidden="true">
+        <div class="papelLeitura"><strong>MATRÍCULA {{matricula}}</strong>
+          <p class="marcaArea">IMÓVEL. Descrição, localização e área do imóvel em registro.</p>
+          <p class="marcaDonas">PROPRIEDADE. Titulares do imóvel e suas frações.</p>
+          <p>AVERBAÇÕES. Alterações registradas nesta matrícula.</p>
+          <p class="marcaHipoteca">ÔNUS. Garantias e restrições registradas sobre o imóvel.</p>
+          <p>Datas dos atos e assinaturas.</p>
+        </div>
+        <div class="notasLeitura">
+          <div class="marcaDonas"><b>Donas</b>Quem consta no registro</div>
+          <div class="marcaHipoteca"><b>Hipoteca</b>Se há garantia</div>
+          <div class="marcaArea"><b>Área</b>Medida do imóvel</div>
+        </div>
+      </div>
+      <p class="apoio andamentoFamilia" role="status"><span class="spin" aria-hidden="true"></span>Lendo a Matrícula</p>
+      <p class="apoio">Exemplo de leitura. Os dados do seu documento aparecem ao terminar.</p>
+    </section>`;
+
+  class Matricula extends ResultadoFamilia {
+    static molde = `<sc-if value="{{lendo}}">${lendoMatricula}</sc-if>
+      <sc-if value="{{entregue}}"><div class="resultadoFamilia resultadoMatricula">
+        ${cabecalho("home", arteMatricula)}
+        <div class="folhaMatricula">
+          <a class="miniaturaMatricula" aria-label="Ver PDF da Matrícula" target="_blank" rel="noopener">${icon("doc")}</a>
+          <dl class="camposFonte">
+            ${campo(numeroRegistro + "Matrícula", "matricula")}${dado("Área", "area", "expandir")}${dado("Cidade", "cidade", "pin")}
+          </dl>
+        </div>
+        <sc-if value="{{donos.length}}"><section class="cartaoResultado donosMatricula">
+          <header><span class="iconeResultado">${icon("pessoa")}</span><h4>{{titulares}}</h4></header>
+          <sc-for list="{{donos}}" as="p">
+            <div class="linhaFonte"><span class="iniciaisMatricula" aria-hidden="true">{{p.iniciais}}</span>
+              <div><b>{{p.nome}}</b></div><sc-if value="{{p.fracao}}"><span class="fracaoMatricula">{{p.fracao}}</span></sc-if>
+            </div>
+          </sc-for>
+        </section></sc-if>
+        <sc-for list="{{onus}}" as="o">
+          <section class="cartaoResultado onusMatricula">
+            <header><span class="iconeResultado">${alertaOnus}</span><h4>{{o.rotulo}}</h4>
+              <sc-if value="{{o.ato}}"><b>{{o.ato}}</b></sc-if>
+            </header>
+            <sc-if value="{{o.campos}}"><dl class="camposFonte">${dado("Valor", "o.valor", "wallet")}${dado("Desde", "o.desde", "calendar")}</dl></sc-if>
+            <p class="apoio">{{o.explicacao}}</p>
+          </section>
+        </sc-for>
+        <sc-if value="{{pronta}}"><a class="grande explicada" target="_blank" rel="noopener">Ler a Matrícula Explicada</a></sc-if>
+        <sc-if value="{{falhou}}"><p class="notaResultado aviso" role="status">Não foi possível ler este documento. O valor voltou para o saldo.</p></sc-if>
+        <sc-if value="{{custo}}">
+          <button class="grande pedirLeitura" type="button" aria-expanded="false">Ler a Matrícula, {{custo}}</button>
+          <section class="notaResultado confirmarLeitura" hidden>
+            <h4>Confirmar Leitura</h4>
+            <p>Vamos descontar {{custo}} do saldo para ler esta matrícula com IA. Se a leitura falhar, o valor volta ao saldo.</p>
+            <div class="acoesResultado">
+              <button class="grande" type="button" data-cancelar>Cancelar</button>
+              <button class="grande bp" type="button" data-confirmar>Confirmar, {{custo}}</button>
+            </div>
+          </section>
+        </sc-if>
+      </div></sc-if>
+      <p class="apoio erroLeitura" role="alert" hidden></p>`;
+    valores() {
+      const m = this.dados.detalhe.matricula;
+      const lendo = ["pendente", "processando"].includes(m.status);
+      const donos = m.donos.map(p => ({
+        ...p, nome: tituloEstudio(p.nome), iniciais: p.nome.trim().split(/\s+/).slice(0, 2).map(s => s[0]).join("").toUpperCase(),
+      }));
+      const onus = m.onus.map(o => ({
+        ...o, campos: o.valor || o.desde, rotulo: tituloEstudio(o.tipo) + " em Aberto",
+      }));
+      return {
+        ...m, titulo: "Matrícula Chegou", apoio: [m.cartorio, m.data].filter(Boolean).join(", "), sucesso: true,
+        entregue: !lendo, lendo, pronta: m.status === "concluida", custo: dinheiro(m.preco),
+        falhou: ["falhou", "ilegivel"].includes(m.status), donos, titulares: m.donas ? "Donas" : "Donos", onus,
+      };
+    }
+    aoMontar(el) {
+      const m = this.dados.detalhe.matricula;
+      const capa = el.querySelector(".miniaturaMatricula");
+      if (!capa) return;
+      capa.href = m.pdf + "?preview=1";
+      const img = new Image();
+      img.alt = "";
+      img.onload = () => capa.replaceChildren(img);
+      img.src = m.pdf + "?miniatura=1";
+      const link = el.querySelector(".explicada");
+      if (link) link.href = "/app/matricula/leituras/" + m.leitura_id;
+    }
+  }
+
+  definir("resultado:matricula", Matricula);
   definir("processando:bens", PesquisandoBens);
   definir("resultado:bens", Bens);
   definir("processando:dividas", ImprimindoDividas);

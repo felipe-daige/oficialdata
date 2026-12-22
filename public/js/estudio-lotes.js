@@ -1,7 +1,7 @@
 "use strict";
 
 // Um acompanhamento por lote, independente da vida do catálogo e da gaveta.
-window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatriculas, { api, registrarNoCaso } = {}) {
+window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatriculas, { api, registrarNoCaso, request } = {}) {
   const prefixo = "estudio:lote:" + document.body.dataset.account + ":";
   const lotes = new Map();
   const avisos = new EventTarget();
@@ -33,7 +33,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   }
   const esperas = [2000, 4000, 8000];
   const porResposta = lote => ["certidoes", "dividas", "bens"].includes(lote.familia);
-  const temDetalhe = lote => porResposta(lote) || lote.familia === "localizar" || lote.familia === "processos";
+  const temDetalhe = lote => porResposta(lote) || ["localizar", "processos", "matricula"].includes(lote.familia);
   const pilulas = document.createElement("div");
   pilulas.className = "pilulas";
   pilulas.setAttribute("aria-live", "polite");
@@ -134,6 +134,8 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     const emissao = fontes.some(f => f.estado === "em_emissao");
     const tela = fila ? (encerrado ? "parcial" : "fila") : emissao ? "emissao" : null;
     const final = encerrado && !tela;
+    if (final && rede.length === 1 && /^registradores_matricula(?:_direta)?$/.test(rede[0].documento))
+      lote.familia = "matricula";
     if (erro) {
       for (const fonte of fontes) {
         if (!fonte.tom || fonte.ativa) Object.assign(fonte, { ativa: false, tom: "aviso", texto: "Falhou" });
@@ -272,6 +274,89 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     reabrir(lote, descoberta);
   }
 
+  // O único POST da leitura nasce do botão de confirmação. Para acompanhar
+  // a fila só fazemos GET. Ao sair da gaveta, a próxima abertura retoma pelo lote.
+  function prepararLeitura(lote) {
+    const { tela, dados } = lote;
+    const m = dados.detalhe.matricula;
+    const buscar = seletor => tela.el.querySelector(seletor);
+    const ativa = () => aberto === lote && lote.tela === tela && tela.el.isConnected &&
+      gaveta.el.open && !gaveta.el.classList.contains("sai");
+    const aviso = mensagem => {
+      const erro = buscar(".erroLeitura");
+      erro.textContent = mensagem;
+      erro.hidden = !mensagem;
+    };
+    let falhas = 0;
+    async function conferir(terminou = false) {
+      if (!ativa()) return;
+      if (!document.hidden) {
+        try {
+          if (!terminou) {
+            const { leitura } = await request("/app/matricula/leituras/" + m.leitura_id, null, AbortSignal.timeout(10000));
+            if (leitura?.id !== m.leitura_id || typeof leitura.em_andamento !== "boolean") throw Error();
+            terminou = !leitura.em_andamento;
+          }
+          if (!ativa()) return;
+          if (terminou) {
+            const detalhe = await lerDetalhe(lote, AbortSignal.timeout(10000), true);
+            if (!ativa()) return;
+            if (detalhe?.matricula?.resultado_id !== m.resultado_id) throw Error();
+            dados.detalhe = detalhe;
+            invalidar?.();
+            return exibir(lote);
+          }
+          falhas = 0;
+          aviso("");
+        } catch {
+          if (!ativa()) return;
+          aviso("Reconectando para conferir a leitura.");
+          falhas++;
+        }
+      }
+      lote.timer = setTimeout(() => conferir(terminou), Math.min(10000, 2500 * 2 ** falhas));
+    }
+
+    if (buscar(".lendoMatricula")) {
+      lote.timer = setTimeout(conferir, 2500);
+      return;
+    }
+    const pedir = buscar(".pedirLeitura");
+    if (!pedir) return;
+    const painel = buscar(".confirmarLeitura");
+    const cancelar = buscar("[data-cancelar]");
+    const confirmar = buscar("[data-confirmar]");
+    function confirmarLeitura(aberta) {
+      aviso("");
+      painel.hidden = !aberta;
+      pedir.hidden = aberta;
+      pedir.setAttribute("aria-expanded", String(aberta));
+      (aberta ? cancelar : pedir).focus();
+    }
+    pedir.onclick = () => confirmarLeitura(true);
+    cancelar.onclick = () => confirmarLeitura(false);
+    confirmar.onclick = async () => {
+      if (painel.hidden || confirmar.disabled || !ativa()) return;
+      confirmar.disabled = cancelar.disabled = true;
+      aviso("");
+      try {
+        const { leitura } = await request("/app/matricula/leituras", { consulta_resultado_id: m.resultado_id });
+        if (!ativa()) return;
+        if (!Number.isSafeInteger(leitura?.id)) throw Error("Confira o andamento da leitura na página da consulta.");
+        // Um pedido em outra aba pode ter concluído entre a abertura e o clique.
+        if (!leitura.em_andamento) return conferir(true);
+        m.status = leitura.status;
+        m.leitura_id = leitura.id;
+        m.preco = null;
+        exibir(lote);
+      } catch (erro) {
+        if (!ativa()) return;
+        confirmar.disabled = cancelar.disabled = false;
+        aviso(erro instanceof TypeError ? "A conexão caiu. Confira a leitura antes de tentar de novo." : erro.message);
+      }
+    };
+  }
+
   function acoesResultado(lote) {
     const acoes = document.createElement("div");
     acoes.className = "acoesResultado";
@@ -285,13 +370,28 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     ficha.className = "grande bp";
     ficha.textContent = "Abrir na Ficha";
     ficha.onclick = () => gaveta.fechar();
+    if (lote.familia === "matricula") {
+      const pdf = document.createElement("a");
+      pdf.href = lote.dados.detalhe.matricula.pdf;
+      pdf.className = "grande";
+      pdf.textContent = "Baixar PDF";
+      const pessoa = lote.pessoaId || lote.dados.detalhe.matricula.pessoa_id;
+      if (Number.isSafeInteger(pessoa) && pessoa > 0) {
+        ficha.href = "#perfil/" + pessoa;
+      } else {
+        ficha.href = lote.url;
+        ficha.textContent = "Ver Consulta";
+      }
+      acoes.append(pdf, ficha);
+      return acoes;
+    }
     if (lote.dados.final && lote.familia === "certidoes") return ficha;
     if (lote.dados.final && lote.familia === "bens") {
       const imoveis = lote.dados.detalhe.bens.imoveis;
       const pedidos = imoveis.filter(i => i.matricula);
       if (pedidos.length) {
         const pedir = async (origem, lista) => {
-          await pedirMatriculas(origem, lista);
+          await pedirMatriculas(origem, lista, lote.pessoaId);
           if (origem.isConnected || aberto !== lote) return;
           aberto = null;
           retirar(lote);
@@ -398,6 +498,10 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       fechar.onclick = gaveta.fechar;
       conteudo.pe = fechar;
     } else if (parcial && lote.pessoaId && lote.familia && !lote.descobrir) {
+      conteudo.pe = acoesResultado(lote);
+    } else if (final && lote.familia === "matricula" && lote.dados.detalhe?.matricula) {
+      prepararLeitura(lote);
+      conteudo.etapa = lote.tela.el.querySelector(".lendoMatricula") ? 1 : 2;
       conteudo.pe = acoesResultado(lote);
     } else if (final && lote.tela.el.querySelector(".resultadoFamilia")) {
       const corpo = document.createDocumentFragment();
@@ -555,8 +659,8 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     }
   }
 
-  async function lerDetalhe(lote, signal) {
-    if (lote.dados.final && lote.dados.detalhe) return lote.dados.detalhe;
+  async function lerDetalhe(lote, signal, atualizarLeitura = false) {
+    if (!atualizarLeitura && lote.dados.final && lote.dados.detalhe) return lote.dados.detalhe;
     try {
       const r = await fetch("/app/investigacao/estudio/consultas/lote/" + lote.id, {
         headers: { Accept: "application/json" }, cache: "no-store", signal,
@@ -564,6 +668,12 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       if (!r.ok || r.redirected) return;
       const detalhe = await r.json();
       const resumo = detalhe.resumo;
+      if (lote.familia === "matricula") {
+        const m = detalhe.matricula;
+        if (!Number.isSafeInteger(m?.resultado_id) || !Array.isArray(m.donos) || !Array.isArray(m.onus) ||
+            !/^\/app\/consulta\/resultado\/\d+\/comprovante\/registradores_matricula(?:_direta)?$/.test(m.pdf) ||
+            (m.status && !Number.isSafeInteger(m.leitura_id))) return;
+      }
       if (porResposta(lote)) {
         if (!Array.isArray(resumo?.sem_resultados)) return;
         // Um lote da ficha pode ter fontes de várias famílias.

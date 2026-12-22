@@ -38,7 +38,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
   async function open(k, entrada) {
     const catalogo = typeof k === "object" ? k : null;
     const i = k === 4 ? 0 : k;
-    const contexto = catalogo || { simbolo: other[i][0], titulo: other[i][1] };
+    const contexto = catalogo || { simbolo: other[i][0], titulo: other[i][1], pessoaId: entrada?.pessoaId };
     const carregando = catalogo ? null : abrir(contexto, '<div class="passo" role="status">Conferindo disponibilidade…</div>');
     try {
       const token = sessionStorage.getItem(pending);
