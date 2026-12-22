@@ -84,6 +84,9 @@ class RelatorioImovelController extends Controller
             // Certidão de IPTU do imóvel: cidade só da lista das abertas; inscrição como no carnê.
             'iptu_prefeitura' => ['nullable', 'string', 'max:60', \Illuminate\Validation\Rule::in(array_column(\App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte::opcoesPrefeitura(), 'valor'))],
             'iptu_inscricao' => 'nullable|string|max:40',
+            // CIB do imóvel (22/12/2026): o código, ou a inscrição; obrigatório no "Meu imóvel está regular?".
+            'cib' => 'nullable|string|max:12',
+            'cib_inscricao' => 'nullable|string|max:40',
             'vendedores' => "required|array|min:1|max:{$max}",
             'vendedores.*.documento' => 'required|string|max:20',
             'vendedores.*.nome' => 'required|string|min:3|max:200',

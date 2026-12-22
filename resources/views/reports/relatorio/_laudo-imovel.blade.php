@@ -2,21 +2,22 @@
      ou para o corretor. A resposta, cada ponto com o que significa e o que fazer, e o que conferimos em perguntas.
      Os detalhes vêm nas páginas seguintes. Textos e cores: App\Support\Reports\LaudoImovel. Sem travessão. --}}
 @php
-    $laudoDados = compact('conferencia', 'leituraDados', 'vendedores', 'donos', 'donosSemDocumento', 'prefeitura', 'semResposta', 'semaforo', 'achadosMatricula', 'processosOnus');
-    $laudoPontos = \App\Support\Reports\LaudoImovel::pontos($laudoDados, $anunciar);
-    $laudoSinal = \App\Support\Reports\LaudoImovel::sinal($semaforo, $laudoPontos, $anunciar);
-    $laudoQuadros = \App\Support\Reports\LaudoImovel::quadros($laudoDados, $anunciar);
+    $laudoDados = compact('conferencia', 'leituraDados', 'vendedores', 'donos', 'donosSemDocumento', 'prefeitura', 'semResposta', 'semaforo', 'achadosMatricula', 'processosOnus', 'conferenciaCib', 'modo');
+    $comoDono = $anunciar || $regular;
+    $laudoPontos = \App\Support\Reports\LaudoImovel::pontos($laudoDados, $comoDono);
+    $laudoSinal = \App\Support\Reports\LaudoImovel::sinal($semaforo, $laudoPontos, $comoDono, $regular);
+    $laudoQuadros = \App\Support\Reports\LaudoImovel::quadros($laudoDados, $comoDono);
     $junto = fn ($x) => \App\Support\Reports\TextoPdf::junto((string) $x);
     $laudoCores = \App\Support\Reports\LaudoImovel::CORES;
     $laudoCor = $laudoCores[$laudoSinal['cor']];
     $laudoQuem = collect((array) ($conferencia['vendedores'] ?? []))->pluck('nome')->filter()
         ->map(fn ($n) => \App\Support\Reports\LaudoImovel::nome($n))->implode(', ') ?: \App\Support\Reports\LaudoImovel::nome($nome ?: $pedido->documentoFormatado());
 @endphp
-<p class="laudo-kicker">{{ $anunciar ? 'PRONTO PARA ANUNCIAR' : 'POSSO COMPRAR ESTE IMÓVEL?' }}</p>
+<p class="laudo-kicker">{{ $regular ? 'MEU IMÓVEL ESTÁ REGULAR?' : ($anunciar ? 'PRONTO PARA ANUNCIAR' : 'POSSO COMPRAR ESTE IMÓVEL?') }}</p>
 <h1 class="laudo-nome">Matrícula {{ $imovel['matricula'] ?? '-' }}</h1>
 @if(filled($leituraDados['imovel']['endereco'] ?? null))<p class="laudo-onde">{{ $junto($leituraDados['imovel']['endereco']) }}</p>@endif
 <p class="laudo-onde">{{ $imovel['cartorio'] ?? '-' }}º Registro de Imóveis de {{ $imovel['municipio'] ?? '' }}/{{ $imovel['uf'] ?? '' }}</p>
-<p class="laudo-meta">{{ $anunciar ? 'Dono' : 'Quem vende' }}: {{ $laudoQuem }}{!! mb_strlen($laudoQuem) > 48 ? '<br>' : ' · ' !!}Emitido em {{ $emitidoEm }}</p>
+<p class="laudo-meta">{{ $comoDono ? 'Dono' : 'Quem vende' }}: {{ $laudoQuem }}{!! mb_strlen($laudoQuem) > 48 ? '<br>' : ' · ' !!}Emitido em {{ $emitidoEm }}</p>
 
 <div class="laudo-sinal" style="background-color: {{ $laudoCor['fundo'] }}; border-color: {{ $laudoCor['borda'] }};"><table class="laudo-sinal-t"><tr>
     <td class="laudo-sinal-icone"><div class="laudo-circulo" style="background-color: {{ $laudoCor['ponto'] }};">{{ $laudoSinal['cor'] === 'verde' ? '✓' : '!' }}</div></td>
@@ -80,8 +81,8 @@
 @foreach($checklist as $itemLista)
 @php $it = \App\Support\Reports\LaudoImovel::itemDaLista($itemLista); @endphp
 @if($loop->first)<div class="laudo-junto">
-<h2 class="laudo-h laudo-h-pontos"><img class="laudo-h-icone" src="{{ $icone('lista') }}" alt="" width="17" height="17" style="width: 4.6mm; height: 4.6mm;"> {{ $anunciar ? 'Antes de anunciar' : 'Antes de assinar' }}</h2>
-<p class="laudo-apoio">{{ $anunciar ? 'O que ter em mãos e onde pedir. Marque conforme for juntando.' : 'O que pedir e a quem. Marque conforme for recebendo.' }}</p>
+<h2 class="laudo-h laudo-h-pontos"><img class="laudo-h-icone" src="{{ $icone('lista') }}" alt="" width="17" height="17" style="width: 4.6mm; height: 4.6mm;"> {{ $regular ? 'Para deixar em ordem' : ($anunciar ? 'Antes de anunciar' : 'Antes de assinar') }}</h2>
+<p class="laudo-apoio">{{ ($anunciar || $regular) ? 'O que ter em mãos e onde pedir. Marque conforme for juntando.' : 'O que pedir e a quem. Marque conforme for recebendo.' }}</p>
 @endif
 <table class="laudo-checklist"><tr>
     <td class="ck-caixa"><div class="laudo-caixa"></div></td>

@@ -21,6 +21,8 @@ it('normaliza o cadastro do Rio com CIB formatado, endereço legível e terreno 
 
     expect($bloco['cib'])->toBe('VQ9GCFQ-1')
         ->and($bloco['endereco'])->toBe('Rua Conde de Bonfim, 1349, APT 603 BLC 2, Tijuca')
+        ->and($bloco['logradouro'])->toBe('Rua Conde de Bonfim')
+        ->and($bloco['numero'])->toBe('1349')
         ->and($bloco['area_construida'])->toBe(100.0)
         ->and($bloco['area_terreno'] ?? null)->toBeNull()
         ->and($bloco['area_privativa'] ?? null)->toBeNull()

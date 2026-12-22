@@ -131,6 +131,10 @@ escrita é atômica: grava um `.tmp` e depois faz `rename`.
 
 ## Log
 
+- 22/12/2026: o CIB entra nos relatórios do imóvel (Posso comprar?, Pronto para anunciar, Kit da
+  escritura) quando o pedido traz o código ou a inscrição, e no relatório novo "Meu imóvel está
+  regular?" (modo `regular`). O bloco ganhou `logradouro` e `numero` à parte, para a conferência com
+  a matrícula ([R2](../../produtos/relatorios/r2-compra-imovel.md#log)).
 - 22/12/2026: medição na tela com o e-CNPJ (captcha resolvido pelo Felipe no VNC). Desenho aprovado,
   com o 2Captcha autorizado. PR do atendente e do contrato de arquivo.
 - 22/12/2026: fonte `cib_imovel` e API `cib-imovel`, as duas fechadas.

@@ -8,6 +8,7 @@ use App\Models\ConsultaResultado;
 use App\Models\MatriculaLeitura;
 use App\Models\RelatorioPedido;
 use App\Models\User;
+use App\Services\Cartorio\LeituraMatricula;
 use App\Services\Cartorio\LeituraMatriculaService;
 use Illuminate\Support\Facades\Log;
 
@@ -190,9 +191,11 @@ class ExecutarRelatorioImovel
         // (co-dono, cônjuge) e leem o processo da penhora. Leitura do acervo de antes do cônjuge é relida,
         // sem cobrar de novo.
         $plano = null;
-        if (in_array($modo, ['compra', 'anunciar', 'escritura', 'vigia'], true) && $leitura?->concluida()) {
-            $leitura = app(LeituraMatriculaService::class)->atualizarEsquema($leitura, isset($comp['referencia_parceiro']));
-            $plano = app(PessoasDaMatricula::class)->planejar((array) $leitura->leitura, $vendedores, $modo);
+        if ($leitura?->concluida()) {
+            // Meu imóvel está regular? relê a leitura antiga também (as áreas do esquema 3), mas não consulta ninguém.
+            $leitura = app(LeituraMatriculaService::class)->atualizarEsquema($leitura, isset($comp['referencia_parceiro']),
+                $modo === 'regular' ? LeituraMatricula::VERSAO_ATUAL : LeituraMatricula::VERSAO_ESQUEMA);
+            $plano = $modo === 'regular' ? null : app(PessoasDaMatricula::class)->planejar((array) $leitura->leitura, $vendedores, $modo);
         }
         $dadosLeitura = $leitura?->concluida() ? (array) $leitura->leitura : [];
 
@@ -200,7 +203,7 @@ class ExecutarRelatorioImovel
         // Quem já é consultado como vendedor, co-dono ou cônjuge não entra de novo como dono anterior.
         $jaConsultados = array_merge(array_column($vendedores, 'documento'), array_column((array) ($plano['pessoas'] ?? []), 'documento'));
         // Pronto para anunciar, o kit e o vigia não consultam donos anteriores (o kit já abriu as pessoas).
-        $donos = in_array($modo, ['anunciar', 'escritura', 'vigia'], true) ? ['consultar' => [], 'sem_documento' => []]
+        $donos = in_array($modo, ['anunciar', 'escritura', 'vigia', 'regular'], true) ? ['consultar' => [], 'sem_documento' => []]
             : $this->composicao->donosAnteriores($dadosLeitura, $jaConsultados);
 
         if ($modo !== 'escritura') {
@@ -208,6 +211,7 @@ class ExecutarRelatorioImovel
         } elseif ($plano !== null) {
             $this->abrirAchadosDoKit($pedido, $plano, $uf);
         }
+        $this->abrirCib($pedido);
 
         $comp = (array) $pedido->fresh()->composicao;
         $comp['conferencia'] = $conf;
@@ -319,6 +323,26 @@ class ExecutarRelatorioImovel
             $comp['pessoas_fora'] = $plano['fora'];
             [$comp['processos_onus'], $comp['processos_onus_status']] = PessoasDaMatricula::processosParaGravar($plano);
         }
+        $pedido->update(['composicao' => $comp]);
+    }
+
+    /**
+     * CIB do imóvel num lote próprio (22/12/2026): o alvo dele (código, ou cidade e inscrição) não se mistura
+     * com o da prefeitura, que usa a inscrição do IPTU no formato da cidade.
+     */
+    private function abrirCib(RelatorioPedido $pedido): void
+    {
+        $comp = (array) $pedido->composicao;
+        $opcoes = (array) ($comp['opcoes'] ?? []);
+        if (! empty($comp['cib_lotes']['lotes']) || ($fontes = $this->composicao->cib($opcoes)) === []) {
+            return;
+        }
+        $vendedores = (array) ($opcoes['vendedores'] ?? []);
+        $alvo = $this->pedidos->alvoPessoa($pedido, $vendedores[0], (string) data_get($opcoes, 'imovel.uf'), ComposicaoImovel::alvoCib((array) $opcoes['cib']));
+        $lote = $this->lotes->abrir($pedido, $alvo, $fontes, RelatorioPedido::ETAPA_PROCESSOS);
+        $pedido->refresh();
+        $comp = (array) $pedido->composicao;
+        $comp['cib_lotes'] = ['fontes' => $fontes, 'lotes' => [$lote->id]];
         $pedido->update(['composicao' => $comp]);
     }
 

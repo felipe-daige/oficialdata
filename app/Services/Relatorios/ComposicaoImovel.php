@@ -20,7 +20,8 @@ class ComposicaoImovel
      * `compra` = R2 "Posso comprar?"; `anunciar` = "Pronto para anunciar", a versão leve: o dono leva
      * só processos e não há donos anteriores (Felipe, 01/12/2026).
      */
-    public const MODOS = ['compra', 'anunciar', 'escritura', 'vigia'];
+    // `regular` = "Meu imóvel está regular?" (Felipe, 22/12/2026): matrícula lida, IPTU e CIB, sem certidão de pessoa.
+    public const MODOS = ['compra', 'anunciar', 'escritura', 'vigia', 'regular'];
 
     /** Kit da escritura: documentos do imóvel (o ônus só quando o catálogo o libera). */
     public const ESCRITURA_IMOVEL = ['registradores_certidao', 'registradores_certidao_onus'];
@@ -28,6 +29,9 @@ class ComposicaoImovel
     public const MATRICULA = 'registradores_matricula';
 
     public const IPTU = 'cnd_imovel_municipal';
+
+    /** CIB do imóvel ("CPF do imóvel", 22/12/2026): cadastro da prefeitura pela Receita. */
+    public const CIB = 'cib_imovel';
 
     public const PROTESTOS_VIGIA = 'protestos';
 
@@ -63,6 +67,10 @@ class ComposicaoImovel
     {
         if ($modo === 'escritura') {
             return $this->vendedorEscritura($tipoPessoa, $ufImovel, $ufDomicilio);
+        }
+        // Meu imóvel está regular?: o dono só é conferido com a matrícula, sem certidão.
+        if ($modo === 'regular') {
+            return [];
         }
         if ($modo === 'vigia') {
             return $this->vendedorVigia($tipoPessoa, $ufImovel);
@@ -306,6 +314,30 @@ class ComposicaoImovel
         return $this->filtrar([self::IPTU], 'PJ', aceitarQualquerTipo: true);
     }
 
+    /**
+     * CIB quando o pedido trouxe o código ou a inscrição (`opcoes.cib`). Fonte fora do ar some sem quebrar.
+     *
+     * @return list<string>
+     */
+    public function cib(array $opcoes): array
+    {
+        $cib = (array) ($opcoes['cib'] ?? []);
+        if (trim((string) ($cib['cib'] ?? '')) === '' && trim((string) ($cib['inscricao'] ?? '')) === '') {
+            return [];
+        }
+
+        return $this->filtrar([self::CIB], 'PJ', aceitarQualquerTipo: true);
+    }
+
+    /** O alvo do `cib_imovel`: o código, ou a cidade, a UF e a inscrição (`CibImovelFonte::params`). */
+    public static function alvoCib(array $cib): array
+    {
+        $codigo = trim((string) ($cib['cib'] ?? ''));
+
+        return $codigo !== '' ? ['cib' => $codigo]
+            : ['imovel_municipio' => (string) ($cib['municipio'] ?? ''), 'imovel_uf' => (string) ($cib['uf'] ?? ''), 'inscricao_imobiliaria' => (string) ($cib['inscricao'] ?? '')];
+    }
+
     public static function ehSaoPauloCapital(?string $municipio): bool
     {
         return \Illuminate\Support\Str::slug((string) $municipio) === 'sao-paulo';
@@ -383,12 +415,15 @@ class ComposicaoImovel
             }
         }
         // Pronto para anunciar e Kit da escritura não consultam donos anteriores.
-        $max = in_array($modo, ['anunciar', 'escritura'], true) ? 0 : (int) config('relatorios.imovel.donos_anteriores_max', 2);
+        $max = in_array($modo, ['anunciar', 'escritura', 'regular'], true) ? 0 : (int) config('relatorios.imovel.donos_anteriores_max', 2);
         for ($i = 0; $i < $max; $i++) {
             $todas = array_merge($todas, $this->donoAnterior('PF', $ufImovel));
         }
         if ($comPrefeitura) {
             $todas = array_merge($todas, $this->filtrar((array) config('relatorios.imovel.prefeitura_sp', []), 'PJ', true));
+        }
+        if ($modo === 'regular') {
+            $todas = array_merge($todas, $this->filtrar([self::CIB, self::IPTU], 'PJ', true));
         }
 
         return $todas;

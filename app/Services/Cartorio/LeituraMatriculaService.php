@@ -263,9 +263,9 @@ class LeituraMatriculaService
      * ficam como estão, e o custo da IA vai ao ledger de provedores como o da leitura do relatório. A
      * releitura que não sai concluída não apaga nada: a leitura antiga continua valendo.
      */
-    public function atualizarEsquema(MatriculaLeitura $leitura, bool $relatorioViaApi = false): MatriculaLeitura
+    public function atualizarEsquema(MatriculaLeitura $leitura, bool $relatorioViaApi = false, int $minimo = LeituraMatricula::VERSAO_ESQUEMA): MatriculaLeitura
     {
-        if (! $leitura->concluida() || (int) data_get($leitura->leitura, 'versao_esquema', 1) >= LeituraMatricula::VERSAO_ESQUEMA) {
+        if (! $leitura->concluida() || (int) data_get($leitura->leitura, 'versao_esquema', 1) >= $minimo) {
             return $leitura;
         }
 
