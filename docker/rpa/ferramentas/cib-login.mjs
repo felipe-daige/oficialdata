@@ -183,7 +183,14 @@ export const entrarNoPortalUmaVez = async ({
       let frameAlvo = null;
       for (let i = 0; i < 20 && !frameAlvo; i++) {
         if (onde(await urlAgora()) !== 'login_portal') break;
-        const vis = await ler(JS.desafio).catch(() => null);
+        let vis = await ler(JS.desafio).catch(() => null);
+        // O iframe muda de tamanho quando o desafio troca (imagem única 520 px, grade 400 px; prova real de
+        // 22/12/2026): posição lida no meio disso desloca o recorte e todos os cliques. Só vale se repetir.
+        if (vis) {
+          await dormir(esperaMs);
+          const de_novo = await ler(JS.desafio).catch(() => null);
+          if (!de_novo || ['x', 'y', 'w', 'h'].some((k) => Math.round(de_novo[k]) !== Math.round(vis[k]))) vis = null;
+        }
         if (vis) {
           // Casar pelo `src` (o hCaptcha põe `id` único nele), nunca o primeiro iframe de desafio do navegador.
           const idDe = (u) => (String(u).match(/[#&?]id=([\w-]+)/) || [])[1] || null;

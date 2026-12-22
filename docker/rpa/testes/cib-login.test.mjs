@@ -19,6 +19,7 @@ const pagina = (estado, aoClicar = () => {}) => {
   const p = {
     cliques: 0,
     leiturasBotao: 0,
+    leiturasDesafio: [],
     gotos: [],
     goto: async (u) => { p.gotos.push(u); estado.url = estado.aoAbrir ?? u; },
     avaliar: async (e) => {
@@ -30,7 +31,13 @@ const pagina = (estado, aoClicar = () => {}) => {
         if (typeof estado.botao === 'number') return estado.botao-- > 0 ? null : { x: 10, y: 10 };
         return estado.botao === false ? null : { x: 10, y: 10 };
       }
-      if (e === JS.desafio) return estado.desafio ? { x: 0, y: 0, w: 400, h: 600, src: 'https://hcaptcha/frame=challenge#id=a1' } : null;
+      if (e === JS.desafio) {
+        if (!estado.desafio) return null;
+        // `estado.larguras`: o iframe ainda mudando de tamanho, uma largura por leitura.
+        const w = estado.larguras?.length ? estado.larguras.shift() : 400;
+        p.leiturasDesafio.push(w);
+        return { x: 0, y: 0, w, h: 600, src: 'https://hcaptcha/frame=challenge#id=a1' };
+      }
       throw new Error(`expressão inesperada: ${e.slice(0, 40)}`);
     },
     clicarPonto: async () => { p.cliques++; aoClicar(estado, p.cliques); },
@@ -132,6 +139,20 @@ test('rodada com imagem única pede outro desafio pelo recarregar, sem chamar o 
   assert.deepEqual(r, { trocado: true });
   assert.deepEqual(cliques, [[525, 625]]);
   assert.equal(solver, 0);
+});
+
+test('desafio mudando de tamanho: só resolve com a posição repetida em duas leituras', async () => {
+  const estado = { url: PORTAL, desafio: true, larguras: [520, 460, 400] };
+  let rect = null;
+  const resolverRodada = async ({ frameAlvo }) => {
+    rect = frameAlvo.rect;
+    Object.assign(estado, { desafio: false, url: INICIO, tempo: 3600 });
+    return {};
+  };
+  const r = await entrarNoPortalUmaVez({ page: pagina(estado), chave2c: 'k', resolverRodada, ...rapido });
+  assert.equal(r.ok, true, r.detalhe);
+  assert.equal(rect.w, 400);
+  assert.deepEqual(estado.larguras, []);
 });
 
 test('rodada que não avança encerra cedo, sem gastar as seis', async () => {
