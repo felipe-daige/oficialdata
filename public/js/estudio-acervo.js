@@ -118,6 +118,11 @@ window.estudioAcervo = function ({
         $ = (s) => root.querySelector(s);
     const sections = ["inicio", "casos", "pessoas", "consultas"];
     const names = ["Localizar", "Buscar Bens", "Ver Dívidas", "Ver Vínculos", "Processos", "Certidões"];
+    // A consulta rural é avulsa. Não acrescenta uma pendência de cobertura à Lista de Casos.
+    const consultasAvulsas = [
+        ...goals.map((g, i) => ({ ...g, nome: names[i] })),
+        { key: "rural", nome: "Ver Imóvel Rural", title: "Imóvel Rural", icon: "rural", hint: "SIGEF, CAR, CCIR e CIB" },
+    ];
     const highlights = [
         ["Localizar Pessoa", "Endereços e telefones pela Quod", "/images/orgaos/quod-estudio.png"],
         ["Sócios e Empresas", "Participações na Receita Federal", "/images/orgaos/receita-federal.svg"],
@@ -182,7 +187,7 @@ window.estudioAcervo = function ({
     let registro;
     const consultas = window.estudioConsultas({
         api, icon, paths, esc, toast, root, fmt, queryPeople, invalidar,
-        objetivos: goals.map((g, i) => ({ ...g, nome: names[i] })),
+        objetivos: consultasAvulsas,
         novoCaso: (query, voltar) => start(query, null, voltar),
         registrarNoCaso(id, pessoaId, texto) {
             if (activeRoute === "resumo" && caseData?.id === id) return anotarConsulta(pessoaId, texto);
@@ -219,10 +224,10 @@ window.estudioAcervo = function ({
         const titulo = "Quem você quer investigar?";
         const adicionar = action("addTarget", icon("plus") + "Adicionar Alvo", primeiroCaso ? "primary" : "alvoInicio",
             'aria-haspopup="dialog"');
-        const objetivos = goals.map((g, i) => {
+        const objetivos = consultasAvulsas.map((g, i) => {
             const texto = primeiroCaso
                 ? `<span class="casoObjetivo">${icon(g.icon)}</span>${pair(tituloEstudio(g.title), g.hint)}`
-                : icon(g.icon) + names[i];
+                : icon(g.icon) + g.nome;
             return action("goal:" + i, texto, "", `data-goal="${g.key}"`);
         }).join("");
         const dica = primeiroCaso ? "CPF, CNPJ, placa, telefone ou nome" : "Nome, CPF ou CNPJ";
@@ -1070,7 +1075,7 @@ window.estudioAcervo = function ({
         if (btn.dataset.act === "addTarget") return window.EstudioAlvos.abrir({ valor: $("#target").value.trim() });
         if (btn.dataset.act === "newPerson") return newPerson();
         const [acao, indice] = btn.dataset.act.split(":");
-        if (acao === "goal") return consultas.familias.buscar(goals[indice].key, $("#target").value.trim());
+        if (acao === "goal") return consultas.familias.buscar(consultasAvulsas[indice].key, $("#target").value.trim());
         if (acao === "highlight") return consultas.familias.destaque(Number(indice), $("#target").value.trim());
         const d = dialogState;
         if (d) d.el.querySelector(".derr").textContent = "";

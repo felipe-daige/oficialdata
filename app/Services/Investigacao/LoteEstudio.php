@@ -23,6 +23,7 @@ final class LoteEstudio
         private readonly ResultadoBuscaNacional $resultado,
         private readonly FamiliasLoteEstudio $familias,
         private readonly MatriculaLoteEstudio $matricula,
+        private readonly RuralLoteEstudio $rural,
     ) {}
 
     public function ler(ConsultaLote $lote): array
@@ -87,6 +88,9 @@ final class LoteEstudio
             if ($matricula) {
                 $familias['matricula'] = $matricula;
             }
+        }
+        if ($resultados->count() === 1 && ($rural = $this->rural->ler($dados))) {
+            $familias['rural'] = $rural;
         }
         $resumo += $familias['resumo'];
 

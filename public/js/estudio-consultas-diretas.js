@@ -281,6 +281,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       "Compare as datas de nascimento para distinguir pessoas com o mesmo nome.",
     ];
     const pacote = contexto.pacote;
+    const rural = contexto.familia === "rural";
     const opcoes = catalogo ? pacote || contexto.itens : cartorio ? [source(data, 0), source(data, 4)] : [];
     const campo = catalogo ? "" : `
       <div><label for="sp">${fieldsDirect[i]}</label>
@@ -529,7 +530,10 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           const n = cobertas.get(item.chave) || 0;
           const parcial = n && n < contexto.encontrados.length;
           const preco = botoes[j].ariaPressed === "true" ? precoOpcao(item, n > 0) : precoOpcao(item);
-          botoes[j].querySelector(".pr").textContent = parcial ? "Cota parcial" : preco;
+          const valor = cotacao?.precos_por_fonte_reais?.[item.chave] ?? item.valor;
+          botoes[j].querySelector(".pr").textContent = rural && item.disponivel && Number.isFinite(valor)
+            ? valor === 0 ? "Grátis" : money(valor)
+            : parcial ? "Cota parcial" : preco;
         });
       }
       const n = pacote ? selecao.length : celulas.length;
@@ -569,12 +573,21 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       $("marcadas").textContent = n + (n === 1 ? " consulta marcada" : " consultas marcadas");
       $("usoCota").textContent = apoio;
       dadosDoPedido($("saldo"), [...dados, ...valores]);
-      $("total").textContent = valor == null ? "A cotar" : money(valor);
+      const gratis = rural && n > 0 && valor === 0;
+      if (rural && unidades && !dados.length) $("usoCota").textContent = "Usa " + unidades + " da sua cota";
+      $("total").textContent = valor == null ? "A cotar" : gratis ? "Grátis" : money(valor);
+      if (rural && $("porCodigo")) {
+        // Ao escolher mais de uma base, a cota pode mudar o valor do conjunto.
+        const grupo = $("porCodigo");
+        const padrao = botoes.find(b => b.dataset.fonte !== "sigef_parcelas" && !b.disabled);
+        grupo.querySelector(".pr").textContent = grupo.ariaPressed === "true" && n
+          ? $("total").textContent : padrao?.querySelector(".pr").textContent || "";
+      }
       el.querySelector(".resumoPedido").hidden = !!estado;
       botao.hidden = estado === "saldo";
       $("pixPedido").hidden = !botao.hidden;
       const acao = estado === "cota" ? "Consultar pelo Saldo" : pacote && n > 1 ? "Consultar as " + n : "Consultar";
-      botao.textContent = valor == null ? acao : acao + ", " + money(valor);
+      botao.textContent = valor == null ? acao : gratis ? "Consultar Grátis" : acao + ", " + money(valor);
       if (motivoCaso && !motivoCaso.hidden && !motivoValido()) botao.textContent = "Troque o Motivo para Continuar";
       if (falta) {
         const campo = falta.dataset.rotulo;
@@ -594,6 +607,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           apoio: contexto.apoio, fontes: itens.map(x => texto(tituloEstudio(x.nome))),
           pessoaId: contexto.pessoaId, familia: contexto.familia, nacional: itens.some(x => x.chave === "busca_processual_nacional"),
           descobrir: estado, motivo: estado ? motivo() : undefined,
+          motivoCaso: rural && motivoCaso && !motivoCaso.hidden ? contexto.motivoCaso : undefined,
         },
       };
     }
@@ -751,7 +765,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         }
       };
     }
-    contexto.configurar?.(f, botoes, motivo);
+    contexto.configurar?.(f, botoes, motivo, atualizar);
     if (pacote) {
       if (contexto.motivoInicial === "Outro") {
         f.querySelector(".motivos").after($("outro"));

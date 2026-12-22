@@ -32,7 +32,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     };
   }
   const esperas = [2000, 4000, 8000];
-  const porResposta = lote => ["certidoes", "dividas", "bens"].includes(lote.familia);
+  const porResposta = lote => ["certidoes", "dividas", "bens", "rural"].includes(lote.familia);
   const temDetalhe = lote => porResposta(lote) || ["localizar", "processos", "matricula"].includes(lote.familia);
   const pilulas = document.createElement("div");
   pilulas.className = "pilulas";
@@ -132,7 +132,10 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     // retorno da fonte. O resultado parcial continua no mesmo acompanhamento.
     const fila = fontes.some(f => f.estado === "aguardando_retorno");
     const emissao = fontes.some(f => f.estado === "em_emissao");
-    const tela = fila ? (encerrado ? "parcial" : "fila") : emissao ? "emissao" : null;
+    // O CCIR pode chegar depois do fechamento. A gaveta rural mostra o que
+    // já chegou e mantém o mesmo acompanhamento da fila.
+    const telaFila = lote.familia === "rural" ? (encerrado ? "resultado:rural" : null) : (encerrado ? "parcial" : "fila");
+    const tela = fila ? telaFila : emissao ? "emissao" : null;
     const final = encerrado && !tela;
     if (final && rede.length === 1 && /^registradores_matricula(?:_direta)?$/.test(rede[0].documento))
       lote.familia = "matricula";
@@ -153,7 +156,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     // Quantidade zero sozinha não basta para dispensar o detalhe.
     const semDividas = lote.familia === "dividas" && total === 0 && rede.length && rede.every(f =>
       f.estado === "recebida" && f.desfecho === "sucesso" && f.veredito === "NAO_ENCONTRADO" && (f.em || fim));
-    const vazio = final && !erro && !temDetalhe(lote) &&
+    const vazio = final && !erro && (!temDetalhe(lote) || lote.familia === "rural") &&
       (!r.rede?.total_alvos || r.rede.total_alvos === alvos.length) && ausencia(alvos, fim);
     return {
       final, fontes, erro, tela: vazio ? "vazio" : tela, vazio,
@@ -264,14 +267,14 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     }
     if (!botao.isConnected) pilulas.append(botao);
   }
-  function voltar(lote, descoberta) {
+  function voltar(lote, descoberta, parcela) {
     aberto = null;
     if (lote.dados.final) retirar(lote);
     else {
       lote.tela = null;
       pilula();
     }
-    reabrir(lote, descoberta);
+    reabrir(lote, descoberta, parcela);
   }
 
   // O único POST da leitura nasce do botão de confirmação. Para acompanhar
@@ -385,6 +388,12 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       acoes.append(pdf, ficha);
       return acoes;
     }
+    if (lote.familia === "rural") {
+      lote.tela.el.addEventListener("click", e => {
+        const codigo = e.target.closest("[data-pedir-parcela]")?.dataset.pedirParcela;
+        if (codigo) voltar(lote, null, codigo);
+      });
+    }
     if (lote.dados.final && lote.familia === "certidoes") return ficha;
     if (lote.dados.final && lote.familia === "bens") {
       const imoveis = lote.dados.detalhe.bens.imoveis;
@@ -479,14 +488,17 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     const classe = final ? EstudioTela.Resultado : EstudioTela.Processando;
     const propria = temDetalhe(lote) && !lote.descobrir &&
       (final ? lote.dados.detalhe : lote.nacional || lote.familia === "localizar" || porResposta(lote));
-    const molde = lote.dados.tela || (final ? "resultado:" : "processando:") + (propria ? lote.familia : lote.simbolo);
+    // Quando ícone e família têm a mesma chave, uma falha ou um detalhe
+    // ausente ainda precisa da tela genérica, sem dados de imóvel.
+    const tipo = propria ? lote.familia : lote.simbolo === lote.familia && temDetalhe(lote) ? "doc" : lote.simbolo;
+    const molde = lote.dados.tela || (final ? "resultado:" : "processando:") + tipo;
     lote.tela = EstudioTela.montar(molde, lote.dados, classe);
     const link = document.createElement("a");
     link.href = lote.url;
     link.className = final ? "grande bp" : "grande";
     link.textContent = final ? "Ver o Resultado Completo" : "Abrir em Tela Cheia";
     if (lote.dados.tela === "fila") link.prepend(icone("expandir"));
-    const parcial = lote.dados.tela === "parcial";
+    const parcial = lote.dados.tela === "parcial" || lote.dados.tela === "resultado:rural";
     const conteudo = { apoio: lote.apoio || "", etapa: final || parcial ? 2 : 1, corpo: lote.tela.el, pe: link };
     if (lote.dados.vazio) {
       conteudo.pe = acoesVazio(lote);
@@ -679,7 +691,9 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
         // Um lote da ficha pode ter fontes de várias famílias.
         resumo.sem_resultados = resumo.sem_resultados.filter(v => v.familia === lote.familia);
         const bens = detalhe.bens;
-        if (lote.familia === "bens") {
+        if (lote.familia === "rural") {
+          if (!Array.isArray(detalhe.rural?.imoveis) || !detalhe.rural.imoveis.length) return;
+        } else if (lote.familia === "bens") {
           if (![bens?.imoveis, bens?.empresas, bens?.veiculos].every(Array.isArray)) return;
           if (lote.terminal || lote.dados.final) {
             if (!bens.imoveis.length && !bens.empresas.length && !bens.veiculos.length && !resumo.sem_resultados.length) return;
@@ -770,7 +784,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
         } else if (!dados.tela && lote.nacional) {
           dados.detalhe = lote.dados.detalhe;
           if (!lote.leitura && lote.proximaLeitura <= Date.now()) detalhar(lote);
-        } else if (!dados.tela && porResposta(lote)) {
+        } else if ((!dados.tela || dados.tela === "resultado:rural") && porResposta(lote)) {
           // A rede comanda a cena. Uma leitura por mudança de fontes recebidas,
           // além da leitura definitiva. Nunca gravar o conteúdo no navegador.
           dados.detalhe = lote.dados.detalhe;

@@ -30,7 +30,7 @@ async function testar({ width, tema, reduzir }, lote, info, executar) {
     const erros = [];
     p.on("pageerror", e => erros.push(e.message));
     const id = lote.final.consulta_lote_id;
-    const mock = { status: lote.final, detalhe: lote.resultado, pedidos: [], leituras: 0 };
+    const mock = { status: lote.final, detalhe: lote.resultado, pedidos: [], cotacoes: [], leituras: 0 };
     if (info) await p.addInitScript(l => sessionStorage.setItem("estudio:lote:test:" + l.id,
         JSON.stringify({ ...l, inicio: Date.now() - 5000 })), {
         ...info, id, pessoaId, fixa: true, fontes: lote.final.rede.alvos[0].fontes.map(f => f.nome),
@@ -42,7 +42,25 @@ async function testar({ width, tema, reduzir }, lote, info, executar) {
         if (/^\/(js|css|images|binary_files)\//.test(pathname)) return route.fulfill({ path: "public" + pathname });
         if (pathname === base) return route.fulfill({ contentType: "text/html", body: html });
         if (pathname === "/favicon.ico") return route.abort();
-        if (pathname === base + "/lista") return json(searchParams.get("modo") === "recentes" ? dados.recentes : dados.lista);
+        if (pathname === base + "/lista") return json(searchParams.get("modo") === "recentes" ? dados.recentes :
+            searchParams.get("modo") === "seletor" ? dados.busca : dados.lista);
+        if (pathname === base + "/ficha/" + pessoaId) return json(rural.ficha);
+        if (pathname === base + "/catalogo/" + pessoaId) return json(rural.catalogo);
+        if (pathname.endsWith("/alvo/resolver-lote")) return json(dados.alvos);
+        if (pathname.endsWith("/fontes/calcular-custo")) {
+            const corpo = req.postDataJSON();
+            const chave = corpo.fontes.join(",");
+            const cotacao = corpo.finalidade_sensivel ? rural.cotacoes[chave] : rural.previas[chave];
+            if (corpo.finalidade_sensivel) mock.cotacoes.push(corpo);
+            if (cotacao) return json(cotacao);
+            erros.push("Cotação sem amostra " + chave);
+            return route.abort();
+        }
+        if (pathname.endsWith("/fontes/executar") && req.method() === "POST") {
+            mock.pedidos.push(req.postDataJSON());
+            return json({ success: true, consulta_lote_id: id, redirect_url: lote.pagina });
+        }
+
         if (pathname === base + "/sincronizar") return json(dados.sincronizar);
         if (pathname === base + "/consultas/fichas") return json({ pessoas: [], paginas: 1 });
         if (pathname === base + "/consultas" && searchParams.get("modo") === "lista") return json({ itens: [] });
@@ -82,6 +100,9 @@ async function testar({ width, tema, reduzir }, lote, info, executar) {
             // Congela apenas a ilustração durante o print, com as três marcações já visíveis.
             await g.evaluate(d => d.getAnimations({ subtree: true })
                 .filter(a => /Matricula$/.test(a.animationName)).forEach(a => { a.pause(); a.currentTime = 3850; }));
+            if (nome === "rural-consultando") await p.waitForFunction(() =>
+                document.querySelectorAll(".varreduraRural .marcado").length === 10 &&
+                Number(getComputedStyle(document.querySelector(".desenhoRural")).fillOpacity) > 0.95);
             await p.screenshot({ path: `${prints}/${nome}-${width}x${height}-${tema}.png` });
         }
     }
@@ -176,7 +197,154 @@ async function existente(detalhe) {
         });
 }
 
+const rural = dados.imoveis.rural;
+const tituloRural = { titulo: "Imóvel Rural", simbolo: "rural", familia: "rural" };
+const entrada = rural.entrada;
+async function testarRural(opcoes) {
+    const lote = rural.fila;
+    await testar(opcoes, lote, null, async ({ p, g, conferir, mock }) => {
+        mock.status = lote.emCurso;
+        mock.detalhe = lote.andamento;
+        await p.locator(".goals [data-goal=rural]").click();
+        await g.locator("[data-pick-id='" + pessoaId + "']").click();
+        await g.getByText("Como achar o imóvel?").waitFor();
+        const fonte = chave => g.locator(`[data-fonte="${chave}"]`);
+        const sigef = fonte("sigef_parcelas");
+        const campo = chave => g.locator("#alvo-0-" + chave);
+        const enviar = g.locator("#sendOrder:enabled");
+        await sigef.getByText("Pelo CPF da Dona").waitFor();
+        await g.getByText("Análise de Risco", { exact: true }).click();
+        await enviar.waitFor();
+        assert.equal(await sigef.locator(".pr").innerText(), "Grátis");
+        assert.equal(await enviar.innerText(), "Consultar Grátis");
+        assert.deepEqual(mock.cotacoes.at(-1).fontes, ["sigef_parcelas"]);
+        await conferir("rural-escolher");
+        await g.getByText("Pelo Código do Imóvel").click();
+        assert.equal(await sigef.getAttribute("aria-pressed"), "false");
+        await campo("car").fill(entrada.car);
+        await enviar.waitFor();
+        assert.match(await fonte("car_imovel").locator(".pr").innerText(), /0,50/);
+        assert.deepEqual(mock.cotacoes.at(-1).fontes, ["car_imovel"]);
+        await fonte("car_demonstrativo").click();
+        await enviar.waitFor();
+        await fonte("sncr_ccir").click();
+        assert.equal(await enviar.count(), 0);
+        await campo("codigo_imovel").fill(entrada.codigo_imovel);
+        await campo("uf_sede").selectOption("SP");
+        assert.equal(await campo("municipio_sede").inputValue(), "");
+        assert.equal(await enviar.count(), 0);
+        await campo("municipio_sede").fill(entrada.municipio_sede);
+        await enviar.waitFor();
+        assert.equal(mock.pedidos.length, 0);
+        assert.match(await g.locator("#saldo").innerText(), /Sai do Saldo.*Saldo Depois/s);
+        assert.equal(await g.locator("#porCodigo .pr").innerText(), await g.locator("#total").innerText());
+        await g.locator("#porCodigo").evaluate(el => el.scrollIntoView({ block: "start", behavior: "instant" }));
+        await conferir("rural-codigo");
+        await enviar.click();
+        await g.getByText("CCIR Na Fila").waitFor();
+        await g.locator(".selosRurais .ok").nth(1).waitFor();
+        const [pedido] = mock.pedidos;
+        assert.equal(mock.pedidos.length, 1);
+        assert.deepEqual(pedido.fontes, ["car_imovel", "car_demonstrativo", "sncr_ccir"]);
+        assert.equal(pedido.total_confirmado, rural.cotacoes[pedido.fontes.join(",")].custo_total_reais);
+        assert.equal(pedido.finalidade_sensivel, "Análise de Risco");
+        for (const k of ["codigo_imovel", "uf_sede", "municipio_sede", "car"]) assert.equal(pedido.dados_pf[0][k], entrada[k]);
+        assert.equal(await g.locator(".selosRurais .ok").count(), 2);
+        assert.equal(await g.locator(".varreduraRural circle").count(), 10);
+        await g.locator(".varreduraRural .marcado").first().waitFor();
+        assert.equal(await g.locator(".varreduraRural").evaluate(el =>
+            el.getAnimations({ subtree: true }).some(a => a.animationName === "fecharContorno")), !opcoes.reduzir);
+        await conferir("rural-consultando");
+        mock.status = lote.parcial;
+        await g.getByText("Entra aqui quando chegar").waitFor();
+        await g.locator(".contornoCar path[d]").waitFor();
+        await g.locator(".cartaoCcir .seloRural.aviso", { hasText: "Na Fila" }).waitFor();
+        assert.equal(await g.locator(".etapas [aria-current]").innerText(), "Resultado");
+        await g.getByText("Sem Sobreposição").waitFor();
+        assert.equal(await g.getByText(/Em nome de/).count(), 0);
+        await conferir("rural-fila");
+        mock.detalhe = lote.resultado;
+        mock.status = lote.final;
+        await g.getByText("Sítio Boa Vista").waitFor();
+        await g.getByText("Em nome de Marina Teles Andrade").waitFor();
+        await g.getByText("00000123").waitFor();
+        assert.equal(await g.getByText("Na Fila").count(), 0);
+        assert.equal(await g.locator(".contornoCar .legendaMapa").innerText(), "24,3 ha");
+        assert.equal(await g.getByText("Abrir na Ficha").getAttribute("href"), "#perfil/" + pessoaId);
+        await g.getByText("Nova Consulta").waitFor();
+        await conferir("rural-resultado");
+    });
+}
+
+async function testarParcelas(opcoes) {
+    await testar(opcoes, dados.lotes.parcelas, tituloRural, async ({ g, pilula, conferir, mock }) => {
+        await pilula.click();
+        const linhas = g.locator("[data-parcela]");
+        await linhas.first().waitFor();
+        assert.equal(await linhas.count(), 2);
+        await conferir("rural-parcelas");
+        await linhas.nth(1).click();
+        await g.getByText("Fazenda do Lago").waitFor();
+        await g.getByText("78,5 ha").waitFor();
+        await g.getByText("Ver Todas as Parcelas").click();
+        await linhas.first().click();
+        await g.getByText("24,3 ha").waitFor();
+        assert.equal(await g.locator(".mapaRural, .semSobreposicao").count(), 0);
+        await g.getByText("Consultar Detalhes no SIGEF").click();
+        const codigo = g.locator("#alvo-0-parcela_codigo");
+        await codigo.waitFor();
+        assert.equal(await codigo.inputValue(), entrada.parcela_codigo);
+        assert.equal(await codigo.isEditable(), false);
+        await g.getByText("Análise de Risco", { exact: true }).click();
+        await g.locator("#sendOrder:enabled").waitFor();
+        assert.deepEqual(mock.cotacoes.at(-1).fontes, ["sigef_detalhes_parcela"]);
+        assert.equal(mock.pedidos.length, 0);
+    });
+}
+
+async function testarAvulsa(opcoes, chave) {
+    await testar(opcoes, dados.lotes[chave], tituloRural, async ({ g, pilula, conferir }) => {
+        await pilula.click();
+        await g.getByText("Dados do Imóvel").waitFor();
+        const mapa = chave === "car";
+        assert.equal(await g.locator(".mapaRural").count(), Number(mapa));
+        assert.equal(await g.locator(".semSobreposicao").count(), 0);
+        if (mapa) {
+            const caminho = await g.locator(".contornoCar path").getAttribute("d");
+            assert.equal(caminho.split(" ").length, 11);
+            assert.doesNotMatch(caminho, /NaN|Infinity/);
+            await g.getByText("Itatiba/SP").waitFor();
+        }
+        if (chave === "sigef" || chave === "detalhe") await g.getByText("Certificada").waitFor();
+        if (chave === "detalhe") await g.getByText("Não confirmado").waitFor();
+        if (chave === "cafir") await g.getByText("CAFIR", { exact: true }).waitFor();
+        await conferir("rural-" + chave);
+    });
+}
+
+
 try {
+    for (const width of [1440, 390]) for (const tema of ["claro", "escuro"]) {
+        const opcoes = { width, tema };
+        await testarRural(opcoes);
+        await testarParcelas(opcoes);
+        await testarAvulsa(opcoes, "sigef");
+        await testarAvulsa(opcoes, "car");
+        console.log("Rural", width, tema, "OK");
+    }
+    const calmo = { width: 390, tema: "escuro", reduzir: true };
+    await testarRural(calmo);
+    for (const chave of ["detalhe", "cafir", "ccir"]) await testarAvulsa(calmo, chave);
+    // A pílula pode receber o detalhe antes mesmo da primeira interação.
+    const sigef = dados.lotes.sigef;
+    const incompleto = { ...sigef, resultado: { ...sigef.resultado, rural: null } };
+    await testar(calmo, incompleto, tituloRural, async ({ g, pilula }) => {
+        await pilula.click();
+        await g.getByText("Consulta Concluída").waitFor();
+        assert.equal(await g.locator(".resultadoRural").count(), 0);
+        await g.getByText("Ver o Resultado Completo").waitFor();
+    });
+    console.log("Detalhes do SIGEF, CAFIR, CCIR e movimento reduzido OK");
     for (const width of [1440, 390]) for (const tema of ["claro", "escuro"]) {
         await testarMatricula({ width, tema });
         console.log("Matrícula", width, tema, "OK");

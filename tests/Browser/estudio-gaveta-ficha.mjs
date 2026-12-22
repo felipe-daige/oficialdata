@@ -204,7 +204,7 @@ async function cenario(width) {
         await conferir(pf, null, "Nova Consulta");
         await g.getByText("O que você quer fazer?").waitFor();
         assert.deepEqual(await g.locator("[data-goal]").evaluateAll(bs => bs.map(b => b.dataset.goal)),
-            ["localizar", "bens", "dividas", "vinculos", "processos", "certidoes"]);
+            ["localizar", "bens", "dividas", "vinculos", "processos", "certidoes", "rural"]);
         await g.locator("[data-goal=localizar]").click();
         await conferir(pf, [quod], "Onde Encontrar");
         await g.locator('[data-a="back"]').click();

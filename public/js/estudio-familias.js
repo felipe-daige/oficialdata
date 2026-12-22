@@ -21,6 +21,21 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
       recomendada: imoveis, iniciais: [imoveis, socios],
       opcoes: () => [[imoveis, "Imóveis", "Matrículas por estado"], empresa, ["historico_veicular", "Veículos", "Histórico de veículos"]],
     },
+    rural: {
+      titulo: "Imóvel Rural", rotulo: "Ver Imóvel Rural", simbolo: "rural", pergunta: "Como achar o imóvel?",
+      iniciais: ["sigef_parcelas"],
+      opcoes: ({ tipo, sexo, parcela }) => parcela
+        ? [["sigef_detalhes_parcela", "Detalhes da Parcela", "Município, cartório e situação do registro no SIGEF"]]
+        : [
+          ["sigef_parcelas", tipo === "PJ" ? "Pelo CNPJ da Empresa" :
+            sexo === "F" ? "Pelo CPF da Dona" : sexo === "M" ? "Pelo CPF do Dono" : "Pelo CPF do Titular",
+            "Parcelas certificadas no SIGEF"],
+          ["car_imovel", "CAR", "Cadastro ambiental e contorno do imóvel"],
+          ["car_demonstrativo", "Demonstrativo do CAR", "Reserva legal e sobreposições"],
+          ["sncr_ccir", "CCIR", "Certificado do INCRA"],
+          ["cafir_imovel", "CIB", "Dados do imóvel no CAFIR"],
+        ],
+    },
     dividas: {
       titulo: "Dívidas e Protestos", rotulo: "Ver Dívidas", simbolo: "wallet", pergunta: "Onde procurar dívidas?",
       iniciais: ["protestos", "pgfn_devedores", "pge_sp_divida_ativa"],
@@ -196,6 +211,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
   // Reutilize a lista da família sem o recorte do endereço mais recente.
   function familiaDaFonte(fonte, tipo, { historico = false } = {}) {
     if (!fonte) return;
+    if (fonte.chave === "sigef_detalhes_parcela") return "rural";
     if (fonte.chave === imoveis) return "bens";
     if (fonte.chave === socios) return "vinculos";
     // Uma consulta avulsa da ficha mantém o título e o preço daquela oferta.
@@ -315,6 +331,13 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     return salvas;
   }
 
+  function sexoDaFicha(ficha) {
+    const campo = ficha?.dados?.identidade?.find(c => c.label === "Sexo");
+    const sexo = campo?.valor?.trim().toUpperCase();
+    if (["F", "FEMININO"].includes(sexo)) return "F";
+    if (["M", "MASCULINO"].includes(sexo)) return "M";
+  }
+
   async function escolher(entrada) {
     let { chave, p, q = "", destaque, descoberta, motivo, fixa, pedidas } = entrada;
     const inicial = familias[chave];
@@ -353,6 +376,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
       const comuns = {
         ...entrada, tipo, p, alvo, catalogo, ufs: [...new Set(ufs)], uf: entrada.uf || ufs[0],
         historico: ficha?.dados?.historico,
+        sexo: sexoDaFicha(ficha),
       };
       if (entrada.pacote) {
         await montarPacote(comuns, espera);
@@ -369,6 +393,9 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
         ...comuns, chave, def, voltar, motivo, descoberta, manual: chave === "processos" && !!pedidas?.size,
         destaque: typeof destaque === "function" ? destaque(tipo) : destaque,
       };
+      // Só a busca por detentor vale para toda a ficha. O histórico por fonte
+      // não distingue códigos de imóveis nem parcelas do mesmo titular.
+      if (chave === "rural") info.historico = info.historico?.filter(h => h.chave === "sigef_parcelas");
       await montar(info, espera);
     } catch (erro) {
       if (!ativo(espera)) return;
@@ -463,9 +490,9 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
         !h && !info.manual && i < 6 && (destaque ? f.chave === destaque : def.iniciais.includes(f.chave)));
       if (!h) return;
       const data = h.data ? "Consultado em " + h.data + ". " : "";
-      if (!info.fixa) f.descricao = (h.data ? "Consultado em " + h.data.slice(0, 5) + ". " : "") + "Marque para atualizar.";
+      if (!info.fixa && info.chave !== "rural") f.descricao = (h.data ? "Consultado em " + h.data.slice(0, 5) + ". " : "") + "Marque para atualizar.";
       jaTem += `<div class="jaTem">${icon("check")}<div class="pessoaDados">
-        <b>Já Tem ${esc(f.nome)}</b><span class="apoio">${esc(data + h.resultado)}</span></div>
+        <b>Já Tem ${f.chave === "sigef_parcelas" ? "Parcelas do SIGEF" : esc(f.nome)}</b><span class="apoio">${esc(data + h.resultado)}</span></div>
         ${info.fixa ? `<button type="button" class="acaoFicha" data-resultado="${esc(f.chave)}">Ver Resultado</button>` :
           `<a class="acaoFicha" href="${esc(h.url)}" target="_blank" rel="noopener">Ver Grátis</a>`}</div>`;
     });
@@ -513,7 +540,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
   function montarPacote(info, origem) {
     const { p, pacote, artes, historico, tipo, alvo } = info;
     const manual = !pacote.familias.length;
-    const chaves = manual ? Object.keys(familias) : [...pacote.familias, ...(pacote.opcionais || [])];
+    const chaves = manual ? Object.keys(familias).filter(k => k !== "rural") : [...pacote.familias, ...(pacote.opcionais || [])];
     const ilustracao = { localizar: "nome", bens: "placa", processos: "processo" };
     const salvas = anteriores(historico, null, true);
     const porFamilia = new Map();
@@ -573,11 +600,61 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     }), origem);
   }
 
-  function montar(info, origem) {
+  // A busca por detentor e a busca por códigos são alternativas. A segunda
+  // permite combinar cadastros do mesmo imóvel sem inventar um código pelo CPF.
+  function configurarRural(form, botoes, atualizar) {
+    const alvo = botoes.find(b => b.dataset.fonte === "sigef_parcelas");
+    const codigos = botoes.filter(b => b !== alvo);
+    if (!codigos.length) return;
+    const primeiro = codigos.find(b => !b.disabled);
+    const opcoes = form.querySelector("#options");
+    const grupo = fragmento(`<button type="button" class="op" id="porCodigo" aria-controls="basesRurais">
+        <span class="marca">${icon("doc")}</span>
+        <span><b>Pelo Código do Imóvel</b><span class="apoio">CAR, CCIR ou CIB</span></span>
+        <span class="pr"></span><span class="ck" aria-hidden="true">✓</span>
+      </button><div id="basesRurais"><h3>Onde Procurar</h3></div>`);
+    const opcao = grupo.querySelector("#porCodigo");
+    const bases = grupo.querySelector("#basesRurais");
+    bases.append(...codigos);
+    opcoes.append(grupo);
+    opcao.disabled = !primeiro;
+    const mostrar = codigo => {
+      opcao.ariaPressed = String(codigo);
+      opcao.setAttribute("aria-expanded", String(codigo));
+      bases.hidden = !codigo;
+      if (alvo) alvo.ariaPressed = String(!codigo && !alvo.disabled);
+      if (!codigo) codigos.forEach(b => b.ariaPressed = "false");
+      else if (primeiro && !codigos.some(b => b.ariaPressed === "true")) primeiro.ariaPressed = "true";
+    };
+    mostrar(!alvo || alvo.disabled || codigos.some(b => b.ariaPressed === "true"));
+    opcao.onclick = () => { mostrar(true); atualizar(); };
+    if (alvo) alvo.onclick = () => { mostrar(false); atualizar(); };
+  }
+
+  // Orçamentos avulsos. Cotar tudo junto aplicaria a cota das primeiras opções
+  // às seguintes. O envio continua dependendo da cotação da seleção de fato.
+  async function precosRurais(contexto, parcela) {
+    const dados = parcela ? { parcela_codigo: parcela } : {};
+    await Promise.all(contexto.itens.filter(i => i.disponivel).map(async item => {
+      item.valor = null;
+      try {
+        const r = await request("/app/consulta/nova/fontes/calcular-custo", contexto.pedido([item], "", [dados]),
+          AbortSignal.timeout(6000));
+        const preco = r.precos_por_fonte_reais?.[item.chave];
+        if (!r.preco_estimado && !r.alvos_sem_fonte && Number.isFinite(preco)) item.valor = preco;
+      } catch { /* A cotação da seleção pode recuperar um valor indisponível. */ }
+    }));
+  }
+
+  async function montar(info, origem) {
     const { p, def, chave, ufs, uf, manual, descoberta } = info;
     const { itens, jaTem, salvas } = opcoes(info);
     const limite = Math.max(6, info.pedidas?.size || 0);
     const contexto = pedidoDaPessoa(info, itens);
+    if (chave === "rural") {
+      await precosRurais(contexto, info.parcela);
+      if (!ativo(origem)) return;
+    }
     const processos = chave === "processos";
     const mostrarEstados = processos && !manual && uf;
     const semEstado = processos && !uf && !manual;
@@ -608,10 +685,17 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
       titulo: def.titulo, simbolo: def.simbolo, familia: chave, motivoCaso, motivoInicial: info.motivo,
       apoio: motivoCaso ? "Para " + (nome(p) || documento(p)) : def.rotulo,
       voltar: info.fixa ? info.voltar : null,
-      pergunta: def.pergunta, extra, oferta, nota: "Você só paga pelas consultas que marcar.",
+      pergunta: info.parcela ? "Qual parcela consultar?" : def.pergunta, extra, oferta, nota: "Você só paga pelas consultas que marcar.",
       alvosHtml: identificacao + jaTem,
-      configurar(form, botoes, motivo) {
+      configurar(form, botoes, motivo, atualizar) {
         const obter = id => form.querySelector("#" + id);
+        if (chave === "rural") {
+          if (info.parcela && obter("alvo-0-parcela_codigo")) {
+            const codigo = obter("alvo-0-parcela_codigo");
+            codigo.value = info.parcela;
+            codigo.readOnly = true;
+          } else if (!info.parcela) configurarRural(form, botoes, atualizar);
+        }
         if (!info.fixa) obter("trocarPessoa").onclick = info.voltar;
         for (const botao of form.querySelectorAll("[data-resultado]")) {
           const fonte = botao.dataset.resultado;
@@ -647,9 +731,10 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     return open(contexto, origem);
   }
 
-  function reabrir(lote, descoberta) {
+  function reabrir(lote, descoberta, parcela) {
     invalidar();
-    return escolher({ chave: lote.familia, p: { id: lote.pessoaId }, fixa: lote.fixa, descoberta, motivo: descoberta && lote.motivo });
+    return escolher({ chave: lote.familia, p: { id: lote.pessoaId }, fixa: lote.fixa, descoberta, motivo: descoberta && lote.motivo,
+      motivoCaso: lote.motivoCaso, parcela, destaque: parcela && "sigef_detalhes_parcela" });
   }
   return {
     buscar, consultarPessoa, ofertasQuadro, familiaDaFonte, custosCasos, motivos: motivos.map(m => m.nome),

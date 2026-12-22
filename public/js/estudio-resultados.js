@@ -841,6 +841,218 @@
     }
   }
 
+  const fontesRurais = {
+    sigef_parcelas: "SIGEF", sigef_detalhes_parcela: "Registro no SIGEF", car_imovel: "CAR",
+    car_demonstrativo: "Demonstrativo do CAR", sncr_ccir: "CCIR", cafir_imovel: "CAFIR",
+  };
+  const medida = n => Number(n).toLocaleString("pt-BR", { maximumFractionDigits: 4 });
+  function hectares(area) {
+    if (area == null || area === "") return "";
+    if (typeof area === "number") return medida(area) + " ha";
+    const texto = String(area).trim();
+    if (/^[\d.]+,\d+$/.test(texto)) return medida(texto.replaceAll(".", "").replace(",", ".")) + " ha";
+    return /^\d+(\.\d+)?$/.test(texto) ? medida(texto) + " ha" : texto;
+  }
+
+  // Desenho ilustrativo exclusivo da espera. O resultado usa só o GeoJSON do CAR.
+  const cantos = [[64, 70], [140, 40], [226, 54], [300, 40], [352, 98], [330, 168], [250, 196], [160, 186], [92, 200], [58, 140]];
+  const mapaEspera = `<div class="mapaRural varreduraRural" aria-hidden="true">
+    <svg viewBox="0 0 406 226" fill="none">
+      <path class="rioRural" d="M-80 131 Q-18 106 57 120 T221 116 T350 105 T490 154"/>
+      <path class="desenhoRural" pathLength="100" d="M${cantos.join(" ")}Z"/>
+      ${cantos.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.5"/>`).join("")}
+    </svg>
+    <span class="legendaMapa">Ilustração</span>
+  </div>`;
+
+  class PesquisandoRural extends Processando {
+    static molde = `${mapaEspera}
+      <dl class="medidasRurais" aria-hidden="true">
+        <div><dt>Área</dt><dd data-area></dd></div>
+        <div><dt>Vértices</dt><dd data-vertices></dd></div>
+      </dl>
+      <div class="selosRurais" role="status">
+        <sc-for list="{{selos}}" as="s"><span class="seloRural {{s.tom}}">{{s.rotulo}}</span></sc-for>
+      </div>
+      <p class="apoio">{{mensagem}}</p>`;
+    valores() {
+      const selos = this.dados.fontes.map(f => {
+        const nome = fontesRurais[f.chave] || f.nome;
+        const fila = f.estado === "aguardando_retorno" || f.texto === "Na fila";
+        const falha = f.tom === "aviso" && !fila;
+        const texto = fila ? "Na Fila" : falha ? f.texto : f.respondida ? "Respondeu" : "Consultando";
+        const tom = fila || falha ? "aviso" : f.respondida ? "ok" : "";
+        return { rotulo: nome + " " + texto, tom };
+      });
+      return { selos, mensagem: this.dados.mensagem };
+    }
+    aoMontar(el) {
+      const area = el.querySelector("[data-area]");
+      const vertices = el.querySelector("[data-vertices]");
+      const reduzir = matchMedia("(prefers-reduced-motion: reduce)");
+      const cantos = el.querySelectorAll(".varreduraRural circle");
+      let anterior;
+      const inicio = performance.now();
+      const contar = agora => {
+        if (!el.isConnected) return;
+        const tempo = reduzir.matches ? 6000 : (agora - inicio) % 7600;
+        const n = Math.min(10, Math.max(0, 1 + Math.floor((tempo - 600) / 430)));
+        if (!reduzir.matches) this.frame = requestAnimationFrame(contar);
+        if (anterior === n) return;
+        anterior = n;
+        cantos.forEach((c, i) => c.classList.toggle("marcado", i < n));
+        const imovel = this.dados.detalhe?.rural?.imoveis[0];
+        const geo = imovel?.geometria;
+        const anel = geo?.type === "Polygon" ? geo.coordinates : geo?.coordinates.flat();
+        vertices.textContent = anel ? anel.reduce((soma, a) => soma + a.length - 1, 0) : imovel ? "Não informados" : n;
+        area.textContent = hectares(imovel?.area) || (imovel ? "Não informada" : hectares(Math.round(243 * n / 10) / 10));
+      };
+      this.contar = () => { anterior = null; cancelAnimationFrame(this.frame); this.frame = requestAnimationFrame(contar); };
+      this.contar();
+    }
+    recebe(dados) {
+      super.recebe(dados);
+      this.contar();
+    }
+  }
+
+  const arteRural = `<svg class="ilustraFamilia" viewBox="0 0 108 90" fill="none" aria-hidden="true" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+    <rect class="wash" x="5" y="61" width="98" height="17" rx="4"/>
+    <path class="sheet" d="m9 53 23-35 36-8 22 17-6 30-48 12Z"/>
+    <path d="m40 17-19 40m29-43L30 61m30-49L40 64M69 12 51 62m26-42L62 60m23-35L73 57M12 68v9m9-6v6m9-6v6m9-6v6m9-9v9m9-6v6m9-6v6m9-6v6m9-6v6m9-9v9" opacity=".55"/>
+    ${[[9, 53], [32, 18], [68, 10], [90, 27], [84, 57], [36, 69]].map(([x, y]) => `<circle class="solid" cx="${x}" cy="${y}" r="3.8"/>`).join("")}
+  </svg>`;
+  const folhaRural = icon("folha", { folha: "M3 21 14 10M5 18C-1 3 16 8 21 3c1 11-1 20-16 15Z" });
+
+  // Projeção local com a mesma escala nos dois eixos. Os anéis internos ficam
+  // vazados (evenodd), inclusive quando o CAR traz mais de um polígono.
+  function contorno(geo) {
+    if (!geo) return "";
+    const aneis = geo.type === "Polygon" ? geo.coordinates : geo.coordinates.flat();
+    const pontos = aneis.flat();
+    const xs = pontos.map(p => p[0]), ys = pontos.map(p => p[1]);
+    const oeste = Math.min(...xs), leste = Math.max(...xs);
+    const sul = Math.min(...ys), norte = Math.max(...ys);
+    if (!(leste > oeste && norte > sul)) return "";
+    const centro = (sul + norte) / 2;
+    const cos = Math.cos(centro * Math.PI / 180);
+    const escala = Math.min(300 / ((leste - oeste) * cos), 100 / (norte - sul));
+    return aneis.map(anel => "M" + anel.map(([x, y]) => [
+      (200 + (x - (oeste + leste) / 2) * cos * escala).toFixed(2),
+      (65 - (y - centro) * escala).toFixed(2),
+    ].join(",")).join(" ") + "Z").join(" ");
+  }
+
+  const seloCadastro = (rotulo, chave, simbolo) => `<sc-if value="{{${chave}}}">
+      <div><dt>${icon(simbolo)}${rotulo}</dt><dd><span class="seloRural {{${chave}.tom}}">{{${chave}.texto}}</span></dd></div>
+    </sc-if>`;
+  const situacaoRural = texto => texto && ({
+    texto, tom: /^(ativ[ao]|certificad[ao]|regular|quitado|emitido|confirmado)$/i.test(texto) ? "ok" : "aviso",
+  });
+
+  class Rural extends ResultadoFamilia {
+    static molde = `<div class="resultadoFamilia resultadoRural">
+      ${cabecalho("rural", arteRural)}
+      <sc-if value="{{listar}}">
+        <section class="cartaoResultado parcelasRurais">
+          <sc-for list="{{imoveis}}" as="item">
+            <button type="button" class="linhaFonte" data-parcela="{{$i}}">
+              <span class="iconeResultado">${icon("rural")}</span>
+              <span><b>{{item.nome}}</b><span class="apoio">{{item.area}}</span></span>${icon("arrow")}
+            </button>
+          </sc-for>
+        </section>
+      </sc-if>
+      <sc-if value="{{voltar}}"><button type="button" class="acaoFicha listaParcelas">${icon("back")}Ver Todas as Parcelas</button></sc-if>
+      <sc-if value="{{mapa}}">
+        <div class="mapaRural contornoCar">
+          <svg viewBox="0 0 400 130" role="img" aria-label="Contorno do imóvel no CAR"><path fill-rule="evenodd"/></svg>
+          <sc-if value="{{area}}"><span class="legendaMapa">{{area}}</span></sc-if>
+        </div>
+      </sc-if>
+      <sc-if value="{{campos}}">
+        <section class="cartaoResultado dadosRurais">
+          <header><span class="iconeResultado">${folhaRural}</span><h4>Dados do Imóvel</h4></header>
+          <dl class="camposFonte">
+            ${dado("Município", "municipio", "pin")}${dado("Área", "area", "expandir")}
+            ${seloCadastro("CAR", "car", "doc")}${seloCadastro("SIGEF", "sigef", "pin")}
+            ${seloCadastro("CAFIR", "cafir", "doc")}${seloCadastro("Registro", "registro", "registro")}
+          </dl>
+        </section>
+      </sc-if>
+      <sc-if value="{{fila}}">
+        <section class="cartaoResultado linhaFonte cartaoCcir" role="status">
+          <span class="iconeResultado aviso">${icon("clock")}</span>
+          <div><h4>CCIR</h4><p class="apoio">Entra aqui quando chegar</p></div><span class="seloRural aviso">Na Fila</span>
+        </section>
+      </sc-if>
+      <sc-if value="{{ccir}}">
+        <section class="cartaoResultado cartaoCcir">
+          <header><span class="iconeResultado">${icon("certificate")}</span><h4>CCIR</h4>
+            <sc-if value="{{situacao}}"><span class="seloRural {{situacao.tom}}">{{situacao.texto}}</span></sc-if>
+          </header>
+          <dl class="camposFonte">
+            ${dado("Número", "ccir.numero", "doc")}${dado("Sede", "ccir.sede", "pin")}
+            ${dado("Pagamento", "ccir.pagamento", "wallet")}
+          </dl>
+        </section>
+      </sc-if>
+      <sc-if value="{{semSobreposicao}}">
+        <section class="cartaoResultado linhaFonte semSobreposicao">
+          <span class="iconeResultado ok">${icon("check")}</span>
+          <div><h4>Sem Sobreposição</h4><p class="apoio">O CAR informou zero nas quatro áreas verificadas.</p></div>
+        </section>
+      </sc-if>
+      <sc-if value="{{mais}}"><p class="apoio">O SIGEF tem mais parcelas. Esta consulta trouxe parte da lista.</p></sc-if>
+      <sc-if value="{{codigo}}"><button type="button" class="grande" data-pedir-parcela="{{codigo}}">Consultar Detalhes no SIGEF</button></sc-if>
+      <sc-for list="{{avisos}}" as="a"><p class="notaResultado aviso">{{a.nome}}, {{a.texto}}</p></sc-for>
+    </div>`;
+    valores() {
+      const rural = this.dados.detalhe?.rural;
+      const imoveis = (rural?.imoveis || []).map((i, n) => ({
+        ...i, nome: tituloEstudio(i.nome) || (i.sigef ? "Parcela " + (n + 1) : "Imóvel Rural"), area: hectares(i.area),
+      }));
+      const varias = imoveis.length > 1;
+      const listar = varias && this.state.indice == null;
+      const i = listar ? {} : imoveis[this.state.indice ?? 0] || {};
+      const municipio = [i.municipio, i.uf].filter(Boolean).join("/");
+      const titulares = (i.titulares || []).filter(Boolean).map(t => tituloEstudio(t));
+      const fila = this.dados.fontes.some(f => mesmaFonte(f, "sncr_ccir") && f.estado === "aguardando_retorno");
+      const avisos = this.dados.fontes.filter(f => (f.tom === "aviso" || f.texto === "Nada encontrado") &&
+        !(fila && mesmaFonte(f, "sncr_ccir"))).map(f => ({ nome: fontesRurais[f.chave] || f.nome, texto: f.texto }));
+      this.contorno = contorno(i.geometria);
+      return {
+        imoveis, listar, voltar: varias && !listar, mais: listar && rural.mais_paginas, mapa: this.contorno,
+        sucesso: !!imoveis.length, titulo: listar ? imoveis.length + " Parcelas" : i.nome || "Imóvel Rural",
+        apoio: titulares.length ? "Em nome de " + new Intl.ListFormat("pt-BR").format(titulares) : "",
+        campos: municipio || i.area || i.car || i.sigef || i.cafir || i.registro,
+        municipio, area: i.area, car: situacaoRural(i.car), sigef: situacaoRural(i.sigef),
+        cafir: situacaoRural(i.cafir), registro: situacaoRural(i.registro),
+        ccir: fila ? null : i.ccir, situacao: situacaoRural(i.ccir?.situacao), fila, avisos,
+        semSobreposicao: i.sem_sobreposicao, codigo: !i.detalhada && i.codigo,
+      };
+    }
+    recebe(dados) {
+      super.recebe(dados);
+      this.desenhar();
+    }
+    aoMontar(el) {
+      this.desenhar = () => el.querySelector(".contornoCar path")?.setAttribute("d", this.contorno);
+      this.desenhar();
+      el.onclick = e => {
+        const abrir = e.target.closest("[data-parcela]");
+        const voltar = e.target.closest(".listaParcelas");
+        if (!abrir && !voltar) return;
+        const anterior = this.state.indice;
+        this.setState({ indice: abrir ? Number(abrir.dataset.parcela) : null });
+        this.desenhar();
+        el.querySelector(abrir ? ".listaParcelas" : `[data-parcela="${anterior}"]`)?.focus();
+      };
+    }
+  }
+
+  definir("processando:rural", PesquisandoRural);
+  definir("resultado:rural", Rural);
   definir("resultado:matricula", Matricula);
   definir("processando:bens", PesquisandoBens);
   definir("resultado:bens", Bens);

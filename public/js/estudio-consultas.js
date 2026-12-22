@@ -8,6 +8,7 @@ window.estudioConsultas = function ({
   root,
   fmt, queryPeople, invalidar, novoCaso, objetivos, registrarNoCaso,
 }) {
+  paths.rural = "m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3Zm6-3v15m6-12v15";
   paths.car = "M3 17V9l3-5h12l3 5v8zM3 10h18M6 14h2m8 0h2M5 17v3m14-3v3";
   function icone(chave) {
     const modelo = document.createElement("template");
