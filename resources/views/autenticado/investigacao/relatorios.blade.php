@@ -23,7 +23,7 @@
                     A partir de
                     @include('autenticado.relatorios._preco', ['precoOriginal' => $preco])
                 </div>
-                <a class="primary" data-titulo-estudio href="{{ route('app.relatorios.index', ['tipo' => $tipo]) }}">
+                <a class="primary" data-titulo-estudio href="{{ route('app.relatorios.index', ['tipo' => $tipo, 'estudio' => 1]) }}">
                     Escolher {{ $tipos[$tipo] }}
                 </a>
             </article>
@@ -85,7 +85,7 @@
                     @if($pedido['cobertura_parcial'])<small>Entrega parcial</small>@endif
                 </div>
                 <div class="reportActions">
-                    <a href="{{ route('app.relatorios.index', ['pedido' => $pedido['id']]) }}">{{ $pedido['aberto'] ? 'Acompanhar' : 'Ver pedido' }}</a>
+                    <a href="{{ route('app.relatorios.index', ['pedido' => $pedido['id'], 'estudio' => 1]) }}">{{ $pedido['aberto'] ? 'Acompanhar' : 'Ver pedido' }}</a>
                     @if($pedido['download_url'])
                         <a class="secondary" href="{{ $pedido['download_url'] }}" target="_blank" rel="noopener"><span data-icon="download"></span>Baixar PDF</a>
                     @endif

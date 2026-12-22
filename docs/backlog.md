@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 21/12/2026 | [Adicionar Alvo](produtos/investigacao/README.md#adicionar-alvo) no quadro, na busca e no Resumo do caso e no formulário de [Relatórios do Estúdio](produtos/relatorios/README.md#relatórios-no-estúdio). Desfazer uma ficha vinculada continua condicionado à autorização do servidor.
+
 - [x] 21/12/2026 | [Quadro do Estúdio](produtos/investigacao/README.md#piloto-administrativo) com cartões por assunto, pistas e consultas por pessoa.
 
 - [ ] 21/12/2026 | [AL](provedores/sefaz-al/smokes.md) com duas respostas recusadas no enunciado das rodas: instrução em inglês, diagnóstico `difere` e teto de 6 tarefas. Falta a prova.

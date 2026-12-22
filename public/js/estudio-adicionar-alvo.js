@@ -66,8 +66,9 @@ function previa(estado, alvo) {
         .map(([id, label]) => `<div>${icone(id)}<strong>${label}</strong><small>Ao Consultar</small></div>`).join("")}</div>` : ""}
     </div>
     <p>${pf ? "A ficha nasce agora. O nome oficial e o resto chegam na primeira consulta." :
-      "Ao adicionar, buscamos a razão social e os sócios na Receita. Você escolhe quais empresas trazer para suas Pessoas."}</p>
-    ${estado.aoUsar ? "" : "<div data-caso-alvo></div>"}${gratis}`;
+      "Ao adicionar, buscamos a razão social e os sócios na Receita." + (estado.aoUsar ? "" : " Você escolhe quais empresas trazer para suas Pessoas.")}</p>
+    ${estado.aoUsar ? `<p class="alvoGratis">${icone("escudo")}Cadastro grátis. A cobrança só acontece em “Pagar e gerar relatório”.</p>` :
+      '<div data-caso-alvo></div>' + gratis}`;
 }
 
 function ficha(estado, p) {
@@ -77,7 +78,7 @@ function ficha(estado, p) {
 function acaoFicha(ui, estado, p) {
   if (!estado.aoUsar) return ui.pe("Abrir a Ficha", () => abrirFicha(p.id));
   const alvo = {
-    ...estado.alvo, ...ficha(estado, p), documento_formatado: formatar(estado.alvo), origem: "Pessoa",
+    ...estado.alvo, ...ficha(estado, p), documento_formatado: formatar(estado.alvo), origem: tipos[estado.alvo.tipo][0],
   };
   return usarNoRelatorio(ui, estado.aoUsar, alvo);
 }
@@ -328,9 +329,10 @@ function abrir({ valor = "", tipo, caso = casoAtual(), achado, nome: sugestao = 
     voltar.hidden = !escolhido && !achado;
     voltar.onclick = () => { if (!ui.tela.inert) reiniciar(); };
     ui.cabecalho(titulo(tipo), tipo || "cpf", apoio(estado));
-    entrada.placeholder = tipos[tipo]?.[1] || "CPF, placa, telefone, processo…";
+    entrada.placeholder = tipos[tipo]?.[1] || (aoUsar ? "CPF ou CNPJ" : "CPF, placa, telefone, processo…");
     entrada.inputMode = ["cpf", "processo"].includes(escolhido) ? "numeric" : escolhido === "telefone" ? "tel" : "text";
-    contexto.innerHTML = achado ? `<div class="alvoOrigem">${icone("rede")}
+    contexto.innerHTML = aoUsar && sugestao && !texto ? `<p>Busca por <strong>${esc(sugestao)}</strong></p>` :
+      achado ? `<div class="alvoOrigem">${icone("rede")}
       <div><small>Achado em</small><strong>${esc(nome(achado))}</strong></div></div>` :
       copiar ? "<h3>Selecione e copie o número.</h3>" :
       escolhido === "processo" ? "<h3>Qual o número do processo?</h3>" :
@@ -377,6 +379,7 @@ function abrir({ valor = "", tipo, caso = casoAtual(), achado, nome: sugestao = 
       return;
     }
     estado.alvo = alvo;
+    if (aoUsar) estado.nome = tipo === "cpf" ? sugestao : "";
     if (!manual && !entrada.matches(":focus") && tipo !== "nome") entrada.value = formatar(alvo);
     identificar(tipo, alvo.subtipo ? nome(alvo.subtipo) : tipos[tipo][3]);
     const iniciar = pessoa(tipo) ? cadastro(ui, estado, destino, vigente) :

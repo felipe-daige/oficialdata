@@ -220,6 +220,7 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 
 ### Adicionar Alvo
 
+- [x] 21/12/2026 | Enviar pessoa, empresa e matrícula para o formulário de Relatórios do Estúdio.
 - [x] 21/12/2026 | Adicionar ao Caso no quadro, na busca sem resultados e no Resumo.
 - [x] 21/12/2026 | Notificar cadastros, vínculos e exclusões confirmados e aceitar `aoUsar` para devolver a seleção.
 - [x] 21/12/2026 | Reconhecedor e cinco rotas do piloto.
@@ -385,6 +386,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 21/12/2026 | [Adicionar Alvo](#adicionar-alvo) passou a preencher [Relatórios](../relatorios/README.md#relatórios-no-estúdio) com a ficha escolhida ou com os dados do cartório. O teste de navegador compara o acesso pelo Estúdio com a tela comum.
 
 - 21/12/2026 | [Adicionar Alvo](#adicionar-alvo) atualiza o caso aberto. As fichas do caderno ficam selecionáveis sem criar relações na rede. A tela só retira uma ficha se o servidor confirmar a exclusão.
 
