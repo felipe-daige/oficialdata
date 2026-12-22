@@ -152,6 +152,62 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
 .gaveta .spin { display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--pauta, var(--edge)); border-top-color: var(--link, var(--blue)); animation: gaveta-gira .8s linear infinite; }
 .gaveta .resumo { padding: 18px; border-radius: 14px; background: var(--fundo, var(--bg)); animation: gaveta-surge .5s var(--entra) both; }
 .gaveta .resumo p { margin-top: 6px; color: var(--tinta, var(--ink)); }
+/* Estados comuns às famílias e às consultas avulsas. */
+.gaveta .estadoConsulta { display: flex; flex-direction: column; gap: 10px; overflow-wrap: anywhere; }
+.gaveta .estadoConsulta h3 { font-size: 15px; }
+.gaveta .fontesFila { list-style: none; padding: 0; }
+.gaveta .fontesFila li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding-block: 5px;
+  border-top: 1px solid var(--pauta, var(--edge));
+  font-size: 14px;
+}
+.gaveta .fontesFila b { flex: 1; font-weight: 600; }
+.gaveta .fontesFila li > span:not(.etiquetaEstado) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--tinta-suave, var(--sub));
+  font-size: 13px;
+}
+.gaveta .fontesFila .spin { width: 15px; height: 15px; }
+.gaveta .etiquetaEstado {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  min-height: 24px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.gaveta .fontesFila .etiquetaEstado { align-self: center; max-width: 58%; }
+.gaveta .caixaEstado {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--fundo, var(--bg));
+  font-size: 14px;
+  line-height: 1.45;
+}
+.gaveta .estadoConsulta .ambar {
+  background: var(--pingo-fundo, light-dark(#fdf0cf, #3a2d10));
+  color: var(--pingo-texto, light-dark(#7a4b00, #ffd27a));
+}
+.gaveta .caixaEstado b { color: inherit; }
+.gaveta .vistoEstado {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ok-fundo, light-dark(#e5f5eb, #163a29));
+  color: var(--ok, light-dark(#0d6b3a, #8fdfb0));
+}
+
 .pilulas {
   position: fixed;
   right: 22px;

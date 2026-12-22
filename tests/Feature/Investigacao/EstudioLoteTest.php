@@ -2,6 +2,7 @@
 
 use App\Models\CartorioServentia;
 use App\Models\ConsultaLote;
+use App\Models\ConsultaPendencia;
 use App\Models\ConsultaResultado;
 use App\Models\Participante;
 use App\Models\User;
@@ -482,7 +483,39 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
         + $bens['pesquisa_previa_bens']['imoveis'][$i % 2], range(1, 20));
     $cenario('bensMuitos', array_keys($bens), $bens);
 
+    // O status e o detalhe da gaveta saem do mesmo lote antes e depois do reteste.
+    $amostras['estados']['processos'] = filaDoEstudio($this->admin, $get, [
+        $tribunais[0] => $positiva(array_slice($processos, 0, 2)), $tribunais[5] => $negativa,
+        $tribunais[1] => $parcial[$tribunais[1]],
+    ]);
+    $amostras['estados']['certidoes'] = filaDoEstudio($this->admin, $get, certidoesDoEstudio());
+
     if (getenv('ESTUDIO_EXEMPLOS')) {
         fwrite(STDOUT, "\nESTUDIO_JSON ".json_encode($amostras, JSON_THROW_ON_ERROR)."\n");
     }
 });
+
+function filaDoEstudio(User $user, Closure $get, array $dados): array
+{
+    $fonte = array_key_last($dados);
+    $lote = loteDoEstudio($user, array_slice($dados, 0, -1), array_keys($dados), status: 'processando');
+    $row = $lote->resultados()->firstOrFail();
+    $row->update(['alvo_tipo' => 'participante']);
+    $pendencia = ConsultaPendencia::create([
+        'user_id' => $user->id, 'referencia_id' => $lote->id, 'fonte' => $fonte,
+        'alvo_tipo' => 'participante', 'alvo_id' => $row->participante_id, 'proximo_reteste_em' => now()->addMinutes(5),
+    ]);
+    $pagina = route('app.consulta.lote.show', $lote->id, false);
+    $emCurso = $get("$pagina/status");
+    $lote->update(['status' => 'concluido']);
+    $parcial = $get("$pagina/status");
+    $row->update(['resultado_dados' => $dados]);
+    $pendencia->update(['status' => ConsultaPendencia::STATUS_ENTREGUE]);
+    $final = $get("$pagina/status");
+    $resultado = $get(ESTUDIO_LOTE."/consultas/lote/{$lote->id}");
+
+    expect($parcial['rede']['alvos'][0]['fontes'][2]['estado'])->toBe('aguardando_retorno')
+        ->and($final['rede']['alvos'][0]['fontes'][2]['estado'])->toBe('recebida');
+
+    return compact('pagina', 'emCurso', 'parcial', 'final', 'resultado');
+}

@@ -75,18 +75,22 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       const chave = f.chave || nome;
       if (!grupos.has(chave)) grupos.set(chave, []);
       const respondida = ["recebida", "concluido", "sucesso", "finalizado", "vazio"].includes(f.estado || f.status);
-      grupos.get(chave).push({ ...linha(nome, f), chave, executada: f.executada, marca: f.marca, respondida });
+      grupos.get(chave).push({ ...linha(nome, f), chave, executada: f.executada, marca: f.marca,
+        estado: f.estado, sigla: f.sigla, veredito: f.veredito, respondida });
     }
     return [...grupos.values()].map(grupo => {
       const [primeira] = grupo;
       if (grupo.length === 1) return primeira;
-      const pendente = grupo.find(x => x.ativa) || grupo.find(x => !x.tom);
+      const pendente = grupo.find(x => x.estado === "aguardando_retorno") ||
+        grupo.find(x => x.ativa) || grupo.find(x => !x.tom);
       if (pendente) return pendente;
       const quantidade = somarQuantidades(grupo);
       if (quantidade !== null) return { ...primeira, ...linha(primeira.nome, { estado: "recebida", quantidade }) };
-      if (grupo.every(x => x.texto === primeira.texto)) return { ...primeira, quantidade: null };
+      const respondida = grupo.every(x => x.respondida);
+      if (grupo.every(x => x.texto === primeira.texto)) return { ...primeira, respondida, quantidade: null,
+        veredito: grupo.every(x => x.veredito === primeira.veredito) ? primeira.veredito : null };
       const avisos = grupo.some(x => x.tom === "aviso");
-      return { nome: primeira.nome, texto: avisos ? "Com ressalvas" : "Resposta recebida", tom: avisos ? "aviso" : "ok" };
+      return { nome: primeira.nome, respondida, texto: avisos ? "Com ressalvas" : "Resposta recebida", tom: avisos ? "aviso" : "ok" };
     });
   }
 
@@ -94,14 +98,19 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     // "concluido" no cache pode ser só o fim de uma etapa. A rede lê o lote no banco.
     const status = r.status === "concluido" && r.rede?.status ? r.rede.status : r.status;
     const erro = ["erro", "falha", "timeout"].includes(status);
-    const final = erro || ["finalizado", "concluido"].includes(status);
-    if (!final && !["pendente", "processando"].includes(status)) throw Error("Status inválido");
+    const encerrado = erro || ["finalizado", "concluido"].includes(status);
+    if (!encerrado && !["pendente", "processando"].includes(status)) throw Error("Status inválido");
     const alvos = r.rede?.alvos || [];
     const rede = alvos.flatMap(a => a.fontes || []);
     const trilha = Array.isArray(r.trilha_etapas) ? r.trilha_etapas.filter(f => f?.chave || f?.nome) : [];
     const lista = rede.length ? rede : trilha;
     const fontes = lista.length ? porFonte(lista)
       : lote.fontes.map(nome => linha(nome, { status }));
+    // Uma pendência sobrevive ao fechamento do lote. Só a rede confirma o
+    // retorno da fonte. O resultado parcial continua no mesmo acompanhamento.
+    const fila = fontes.some(f => f.estado === "aguardando_retorno");
+    const tela = fila ? (encerrado ? "parcial" : "fila") : null;
+    const final = encerrado && !fila;
     if (erro) {
       for (const fonte of fontes) {
         if (!fonte.tom || fonte.ativa) Object.assign(fonte, { ativa: false, tom: "aviso", texto: "Falhou" });
@@ -120,7 +129,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     const semDividas = lote.familia === "dividas" && total === 0 && rede.length && rede.every(f =>
       f.estado === "recebida" && f.desfecho === "sucesso" && f.veredito === "NAO_ENCONTRADO" && (f.em || fim));
     return {
-      final, fontes, erro, nacional: lote.nacional, inicio: lote.inicio,
+      final, fontes, erro, tela, familia: lote.familia, nacional: lote.nacional, inicio: lote.inicio,
       ...(semDividas && { detalhe: { resumo: {}, dividas: rede.map(f => ({
         fonte: f.chave, nome: f.nome, data: f.em || fim, nada: true,
       })) } }),
@@ -192,7 +201,11 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   }
   function voltar(lote, descoberta) {
     aberto = null;
-    retirar(lote);
+    if (lote.dados.final) retirar(lote);
+    else {
+      lote.tela = null;
+      pilula(lote);
+    }
     reabrir(lote, descoberta);
   }
 
@@ -209,8 +222,8 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     ficha.className = "grande bp";
     ficha.textContent = "Abrir na Ficha";
     ficha.onclick = () => gaveta.fechar();
-    if (lote.familia === "certidoes") return ficha;
-    if (lote.familia === "bens") {
+    if (lote.dados.final && lote.familia === "certidoes") return ficha;
+    if (lote.dados.final && lote.familia === "bens") {
       const imoveis = lote.dados.detalhe.bens.imoveis;
       const pedidos = imoveis.filter(i => i.matricula);
       if (pedidos.length) {
@@ -246,14 +259,18 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     const classe = final ? EstudioTela.Resultado : EstudioTela.Processando;
     const propria = temDetalhe(lote) && !lote.descobrir &&
       (final ? lote.dados.detalhe : lote.nacional || lote.familia === "localizar" || porResposta(lote));
-    const molde = (final ? "resultado:" : "processando:") + (propria ? lote.familia : lote.simbolo);
+    const molde = lote.dados.tela || (final ? "resultado:" : "processando:") + (propria ? lote.familia : lote.simbolo);
     lote.tela = EstudioTela.montar(molde, lote.dados, classe);
     const link = document.createElement("a");
     link.href = lote.url;
     link.className = final ? "grande bp" : "grande";
     link.textContent = final ? "Ver o Resultado Completo" : "Abrir em Tela Cheia";
-    const conteudo = { apoio: lote.apoio || "", etapa: final ? 2 : 1, corpo: lote.tela.el, pe: link };
-    if (final && lote.tela.el.querySelector(".resultadoFamilia")) {
+    if (lote.dados.tela === "fila") link.prepend(icone("expandir"));
+    const parcial = lote.dados.tela === "parcial";
+    const conteudo = { apoio: lote.apoio || "", etapa: final || parcial ? 2 : 1, corpo: lote.tela.el, pe: link };
+    if (parcial && lote.pessoaId && lote.familia && !lote.descobrir) {
+      conteudo.pe = acoesResultado(lote);
+    } else if (final && lote.tela.el.querySelector(".resultadoFamilia")) {
       const corpo = document.createDocumentFragment();
       link.className = "acaoFicha resultadoCompleto";
       corpo.append(lote.tela.el, link);
@@ -298,12 +315,13 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   }
   function atualizar(lote, dados) {
     const mudou = lote.dados.fontes !== dados.fontes;
+    const trocouTela = lote.dados.tela !== dados.tela;
     lote.dados = dados;
     if (dados.final) publicar(lote);
     else if (mudou) publicar(lote, "progresso");
     if (aberto !== lote) pilula(lote);
     else if (gaveta.el.classList.contains("sai") || !gaveta.el.open) return; // O fechamento já está em curso.
-    else if (dados.final) exibir(lote);
+    else if (dados.final || trocouTela) exibir(lote);
     else lote.tela.recebe(dados);
   }
   function concluir(lote) {
@@ -320,7 +338,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     }
     // O último status pode fechar o lote e entregar a última fonte de uma vez.
     // Mostre o último carimbo ou a soma antes de trocar a cena pelo resultado.
-    if (porResposta(lote) && aberto === lote && lote.terminal.detalhe && !lote.fimDaCena) {
+    if (porResposta(lote) && !lote.dados.tela && aberto === lote && lote.terminal.detalhe && !lote.fimDaCena) {
       lote.tela.recebe(lote.terminal);
       lote.fimDaCena = Date.now() + 900;
     }
@@ -482,7 +500,13 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
         lote.terminal = dados;
         concluir(lote);
       } else {
-        if (lote.nacional) {
+        if (dados.tela) {
+          // As telas comuns leem só o status. Uma leitura de detalhe anterior
+          // não pode substituir a pendência nem virar o resultado definitivo.
+          lote.leitura?.abort();
+          lote.leitura = null;
+          lote.ultimaResposta = null;
+        } else if (lote.nacional) {
           dados.detalhe = lote.dados.detalhe;
           if (!lote.leitura && lote.proximaLeitura <= Date.now()) detalhar(lote);
         } else if (porResposta(lote)) {

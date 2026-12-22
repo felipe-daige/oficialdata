@@ -1,0 +1,148 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { chromium } from "./Admin/playwright.mjs";
+import { amostras } from "./estudio-amostras.mjs";
+import { componentes, conferirCor } from "./estudio-componentes.mjs";
+
+const dados = amostras();
+const base = "/app/investigacao/estudio";
+const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
+    .replace(/{{.*?}}/g, "test").replace('data-saldo="test"', 'data-saldo="150"');
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+const prints = process.env.EVIDENCIAS_DIR;
+const pessoaId = dados.busca.pessoas[0].id;
+
+// O Estúdio lê /status periodicamente. As respostas e o detalhe vêm dos
+// controllers, inclusive o lote finalizado com uma pendência ainda em aberto.
+function consulta(amostra, titulo, simbolo, familia) {
+    const { consulta_lote_id: id, rede } = amostra.final;
+    const fontes = rede.alvos[0].fontes.map(f => f.nome);
+    const info = { id, titulo, simbolo, familia, fontes, pessoaId, fixa: true };
+    return { amostra, info, status: amostra.emCurso, leituras: 0, detalhes: 0 };
+}
+
+async function testar({ width, tema, reduzir = false }, lotes, executar) {
+    const height = width === 390 ? 844 : 900;
+    const p = await browser.newPage({
+        viewport: { width, height }, hasTouch: width === 390, reducedMotion: reduzir ? "reduce" : "no-preference",
+    });
+    p.setDefaultTimeout(8000);
+    const erros = [];
+    p.on("pageerror", e => erros.push(e.message));
+    await p.addInitScript(lista => {
+        for (const info of lista) sessionStorage.setItem("estudio:lote:test:" + info.id,
+            JSON.stringify({ ...info, inicio: Date.now() }));
+    }, lotes.map(l => l.info));
+    await p.route("**/*", async route => {
+        const req = route.request();
+        const { pathname, searchParams } = new URL(req.url());
+        const json = obj => route.fulfill({ json: obj });
+        if (/^\/(js|css|images|binary_files)\//.test(pathname)) return route.fulfill({ path: "public" + pathname });
+        if (pathname === base) return route.fulfill({ contentType: "text/html", body: html });
+        if (pathname === "/favicon.ico") return route.abort();
+        if (pathname === base + "/lista") return json(searchParams.get("modo") === "recentes" ? dados.recentes : dados.lista);
+        if (pathname === base + "/sincronizar") return json(dados.sincronizar);
+        for (const l of lotes) {
+            if (req.method() === "GET" && pathname === l.amostra.pagina + "/status") {
+                l.leituras++;
+                return json(l.status);
+            }
+            if (req.method() === "GET" && pathname === base + "/consultas/lote/" + l.info.id) {
+                l.detalhes++;
+                return json(l.status === l.amostra.final ? l.amostra.resultado : l.amostra.andamento);
+            }
+        }
+        erros.push(req.method() + " " + pathname);
+        return route.abort();
+    });
+    const g = p.locator("dialog.gaveta[open]");
+    const pilula = p.locator(".pilulas .pil");
+    const conferir = async nome => {
+        await p.mouse.move(0, 0);
+        await p.evaluate(() => document.fonts.ready);
+        await g.evaluate(d => Promise.allSettled(d.getAnimations({ subtree: true })
+            .filter(a => Number.isFinite(a.effect.getTiming().iterations)).map(a => a.finished)));
+        const texto = await g.innerText();
+        assert.doesNotMatch(texto, / — | · |undefined|null|NaN|\[object Object\]|Tentando às/iu);
+        assert.ok(await g.evaluate(d => {
+            const painel = d.querySelector(".corpo");
+            return d.scrollWidth <= d.clientWidth + 1 && painel.scrollWidth <= painel.clientWidth + 1 &&
+                d.getBoundingClientRect().bottom <= innerHeight + 1 &&
+                [...d.querySelectorAll("h3, b, button, .etiquetaEstado")].every(el => el.scrollWidth <= el.clientWidth + 1);
+        }), texto);
+        if (reduzir) assert.deepEqual(await g.evaluate(d => d.getAnimations({ subtree: true }).map(a => a.animationName)), []);
+        if (prints && nome) await p.screenshot({ path: `${prints}/${nome}-${width}x${height}-${tema}.png`, animations: "disabled" });
+    };
+    try {
+        await p.goto("http://localhost" + base + "#inicio", { waitUntil: "domcontentloaded" });
+        await p.waitForSelector(".goals");
+        if (tema === "escuro") await p.click("#theme");
+        assert.equal(await p.locator("body.dark").count(), Number(tema === "escuro"));
+        await executar({ p, g, pilula, conferir });
+        assert.deepEqual(erros, []);
+        assert.doesNotMatch(await p.evaluate(() => JSON.stringify(Object.entries(sessionStorage)
+            .filter(([k]) => k.startsWith("estudio:lote:")))), /Marina|52998224725|veredito|quantidade/);
+    } catch (erro) {
+        console.error(width, tema, erros, await g.allInnerTexts());
+        throw erro;
+    } finally {
+        await p.close();
+    }
+}
+
+async function testarFila(opcoes, familia) {
+    const processos = familia === "processos";
+    const l = consulta(dados.estados[familia], processos ? "Processos" : "Certidões", processos ? "processo" : "certificate", familia);
+    await testar(opcoes, [l], async ({ p, g, pilula, conferir }) => {
+        await pilula.click();
+        const etapa = g.locator('[aria-current="step"]');
+        const fila = g.getByText("Na Fila", { exact: true });
+        await fila.waitFor();
+        assert.equal(await etapa.innerText(), "Consultando");
+        assert.equal(await g.locator(".fontesFila li").count(), 3);
+        assert.equal(await g.getByText("Abrir em Tela Cheia").getAttribute("href"), l.amostra.pagina);
+        assert.match(await g.locator(".caixaEstado").innerText(), /não está respondendo.*Avisamos no sino\./s);
+        await conferirCor(fila, "var(--pingo-texto, light-dark(#7a4b00, #ffd27a))");
+        if (processos) {
+            assert.match(await g.locator(".caixaEstado").innerText(), /O TJBA não está respondendo/);
+            assert.match(await g.locator(".fontesFila").innerText(), /2 Processos[\s\S]*Nada Encontrado/);
+        }
+        await conferir(processos && "fonte-fora-do-ar");
+
+        l.status = l.amostra.parcial;
+        await g.getByText("2 de 3 Responderam", { exact: true }).waitFor();
+        assert.equal(await etapa.innerText(), "Resultado");
+        assert.equal(await g.locator(".fontesFila .etiquetaEstado").innerText(), "Nova Tentativa Automática");
+        assert.match(await g.locator(".caixaEstado").innerText(), /responder, o resultado entra aqui e na ficha\. Você não paga de novo\./);
+        assert.equal(await g.getByText("Abrir na Ficha").getAttribute("href"), "#perfil/" + pessoaId);
+        assert.equal(l.detalhes, 0);
+        await conferir(processos && "resposta-parcial");
+        if (!processos) {
+            await p.keyboard.press("Escape");
+            await pilula.click();
+            await g.getByText("2 de 3 Responderam").waitFor();
+        }
+
+        l.status = l.amostra.final;
+        await g.locator(processos ? ".resultadoFamilia .listaProcessos" : ".resultadoCertidoes").waitFor();
+        assert.equal(await g.locator(".fontesFila").count(), 0);
+        assert.equal(l.detalhes, 1);
+        assert.ok(l.leituras >= 3);
+        assert.equal(await g.locator(".resultadoCompleto").getAttribute("href"), l.amostra.pagina);
+        await p.keyboard.press("Escape");
+        await p.waitForFunction(id => !sessionStorage.getItem("estudio:lote:test:" + id), l.info.id);
+        assert.equal(await pilula.count(), 0);
+    });
+}
+
+try {
+    for (const width of [1440, 390]) for (const tema of ["claro", "escuro"]) {
+        const opcoes = { width, tema };
+        await testarFila(opcoes, "processos");
+        console.log(width, tema, "OK");
+    }
+    await testarFila({ width: 390, tema: "escuro", reduzir: true }, "certidoes");
+    console.log("Certidões com movimento reduzido OK");
+} finally {
+    await browser.close();
+}
