@@ -55,6 +55,26 @@ window.estudioConsultas = function ({
     }
     return json;
   }
+
+  // A leitura da rede nunca cadastra o contato. O clique usa a mesma rota do Escolher.
+  gaveta.el.addEventListener("click", async e => {
+    const botao = e.target.closest(".resultadoVinculos button[data-abrir-ficha]");
+    if (!botao || botao.disabled) return;
+    const { abrirFicha: documento, nome } = botao.dataset;
+    botao.disabled = true;
+    try {
+      const ficha = await api("/pessoas", { documento, nome: nome && nome.length <= 120 ? nome : undefined });
+      invalidar();
+      if (!botao.isConnected || !gaveta.el.open || gaveta.el.classList.contains("sai")) return;
+      gaveta.fechar();
+      location.hash = "#perfil/" + ficha.id;
+    } catch (erro) {
+      if (botao.isConnected) toast(erro.message);
+    } finally {
+      botao.disabled = false;
+    }
+  });
+
   // Só as leituras desta tela compartilham requisições. Pedido e cotação usam request.
   const reads = new Map();
   // A tela pode ser desmontada no retorno pelo menu. Guarde só a estrutura das listas.

@@ -347,10 +347,15 @@ async function pacote(width) {
         const corpo = await g.locator(".corpo").boundingBox();
         const primeira = await linhas.first().boundingBox();
         assert.ok(primeira.y >= corpo.y, "A primeira família precisa caber na lista ao fim da rolagem");
-        for (const [familia, seletor] of [["bens", ".listaImoveis"], ["dividas", ".dividaAberta"], ["credito", '[data-resumo="credito"]']]) {
+        for (const [familia, seletor] of [["bens", ".listaImoveis"], ["dividas", ".dividaAberta"], ["credito", ".dadosScore"]]) {
             const abrir = resumo.locator('[data-abrir-grupo="' + familia + '"]');
             await abrir.click();
             await g.locator(".resultadoFamilia").locator(seletor).first().waitFor();
+            if (familia === "credito") {
+                const score = g.locator(".resultadoCredito .dadosScore");
+                assert.equal(await score.locator("[data-total]").innerText(), "612");
+                assert.equal(await score.locator(".seloCredito").innerText(), "Médio");
+            }
             assert.equal(await g.locator(".resultadoCompleto").getAttribute("href"), lote.pagina);
             await g.locator('[data-a="back"]').click();
             await resumo.waitFor();

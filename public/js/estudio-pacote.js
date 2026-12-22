@@ -299,23 +299,6 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
     }
   }
 
-  // Famílias sem molde próprio ainda podem abrir o recorte das fontes do pacote.
-  class RecortePacote extends EstudioTela.Resultado {
-    static molde = `<section class="resultadoFamilia pacoteEstudio">
-      <sc-for list="{{grupos}}" as="g">${cartao}</sc-for>
-      <ul class="fontes"><sc-for list="{{fontes}}" as="f">
-        <li><b>{{f.nome}}</b><span>{{f.texto}}</span></li>
-      </sc-for></ul></section>`;
-    aoMontar(el) { colocarIcones(el); }
-    valores() {
-      const grupo = bloco(this.dados.grupo);
-      return { grupos: [grupo], fontes: this.dados.fontes.map(f => ({
-        ...f, texto: grupo.familia === "credito" && f.chave?.startsWith("credito_score_") &&
-          grupo.dados.detalhe?.credito?.score ? grupo.rotulo : f.texto,
-      })) };
-    }
-  }
   EstudioTela.definir("resultado:pacote", ResumoPacote);
-  EstudioTela.definir("resultado:recortePacote", RecortePacote);
 
 })();

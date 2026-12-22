@@ -118,7 +118,7 @@
   .gaveta .familiasPacote .seloPacote { max-width: 45%; }
 }
 
-/* Resumo do pacote e recorte individual enquanto a família não tem molde próprio. */
+/* Resumo do pacote. */
 .gaveta .resumoPacote .topoPacote { position: relative; }
 .gaveta .prontoPacote {
   position: absolute;

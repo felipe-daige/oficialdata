@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -23,8 +24,9 @@ class VigilanciaPrepararCertidaoCommand extends Command
                     DB::statement("SET LOCAL lock_timeout = '2s'");
                     DB::select('select pg_advisory_xact_lock(hashtextextended(?, 0))', ['schema:vigilancia-certidao']);
                 }
-                $migration = require database_path('migrations/2026_07_31_000003_create_processos_tables.php');
-                $migration->prepararCertidaoVigilancia();
+                if (! Schema::hasColumn('vigilancias_parte', 'certidao_estado')) {
+                    Schema::table('vigilancias_parte', fn (Blueprint $table) => $table->jsonb('certidao_estado')->nullable());
+                }
             });
         }
 

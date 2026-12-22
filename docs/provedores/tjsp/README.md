@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-21
+atualizado: 2026-12-22
 owner: OficialData
 tags: [judicial, tribunal, tjsp]
 ---
@@ -354,10 +354,10 @@ cegueira histórica como permanente; PF de controle também positivo. `cpopg` re
 a leitura INSS, sem negativa. Provas e custos no [ledger](smokes.md).
 
 **Contrato e comandos:** [fontes](fontes.md#descoberta-com-cursores-por-acervo--17102026).
-`tjsp:estrutura-vigilancia` mostra o delta aditivo da migration existente; sem `--aplicar` não
-executa DDL. Prévia no banco `oficialdata` conferida: três tabelas novas e quatro timestamps
-nullable, sem reescrita de colunas ou remoção de dados. Delta instalado apenas em
-`oficialdata_test`; produção permanece sem esse delta. [Schema](../../plataforma/schema.md).
+`tjsp:estrutura-vigilancia` mostra a prévia. Com `--aplicar`, o próprio comando instala
+as quatro tabelas opcionais e quatro datas anuláveis em `vigilancias_parte`. O
+[esquema de referência de 22/12/2026](../../plataforma/schema.md#monitoramento-processual)
+não inclui essa estrutura. A instalação mantém os controles de ativação do motor e dos avisos.
 
 Log 17/10/2026 — Lote1 iniciou implementação de enumeração/execução/vínculos, testes isolados e
 medições gratuitas de controles institucionais; homologação integral e ativação permanecem abertas,

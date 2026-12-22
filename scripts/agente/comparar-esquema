@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""Compara dois pg_dump --schema-only --no-owner --no-privileges do esquema public."""
+
+import argparse
+import io
+import json
+import subprocess
+import sys
+import tarfile
+from pathlib import Path
+
+
+CATEGORIAS = (
+    "tabela", "coluna", "ordem", "índice", "restrição", "gatilho", "função", "sequência", "extensão",
+)
+
+# As duas restaurações usam a mesma versão do PostgreSQL e o mesmo search_path.
+# Nunca comparamos OIDs, lacunas deixadas por DROP COLUMN ou o valor atual de nextval.
+CATALOGO = """
+CREATE TEMP VIEW tabelas AS
+    SELECT oid, relname, relkind, relpersistence
+    FROM pg_class
+    WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'p');
+
+SELECT json_build_array('tabela', relname, relkind, relpersistence)
+FROM tabelas;
+
+SELECT json_build_array('coluna', t.relname || '.' || a.attname,
+    format_type(a.atttypid, a.atttypmod), NOT a.attnotnull,
+    pg_get_expr(d.adbin, d.adrelid), a.attidentity, a.attgenerated,
+    CASE WHEN a.attcollation <> tipo.typcollation THEN a.attcollation::regcollation::text END)
+FROM tabelas t
+JOIN pg_attribute a ON a.attrelid = t.oid
+JOIN pg_type tipo ON tipo.oid = a.atttypid
+LEFT JOIN pg_attrdef d ON d.adrelid = t.oid AND d.adnum = a.attnum
+WHERE a.attnum > 0 AND NOT a.attisdropped;
+
+SELECT json_build_array('ordem', t.relname, json_agg(a.attname ORDER BY a.attnum))
+FROM tabelas t
+JOIN pg_attribute a ON a.attrelid = t.oid
+WHERE a.attnum > 0 AND NOT a.attisdropped
+GROUP BY t.relname;
+
+SELECT json_build_array('índice', t.relname || '.' || i.relname, pg_get_indexdef(i.oid))
+FROM tabelas t
+JOIN pg_index x ON x.indrelid = t.oid
+JOIN pg_class i ON i.oid = x.indexrelid;
+
+SELECT json_build_array('restrição', t.relname || '.' || c.conname, pg_get_constraintdef(c.oid))
+FROM tabelas t
+JOIN pg_constraint c ON c.conrelid = t.oid;
+
+SELECT json_build_array('gatilho', t.relname || '.' || g.tgname, pg_get_triggerdef(g.oid), g.tgenabled)
+FROM tabelas t
+JOIN pg_trigger g ON g.tgrelid = t.oid
+WHERE NOT g.tgisinternal;
+
+SELECT json_build_array('função', p.oid::regprocedure::text, pg_get_functiondef(p.oid))
+FROM pg_proc p
+WHERE p.pronamespace = 'public'::regnamespace AND p.prokind IN ('f', 'p')
+  AND NOT EXISTS (
+      SELECT FROM pg_depend d
+      WHERE d.classid = 'pg_proc'::regclass AND d.objid = p.oid AND d.deptype = 'e'
+  );
+
+SELECT json_build_array('sequência', c.relname, s.seqtypid::regtype::text,
+    s.seqstart, s.seqincrement, s.seqmin, s.seqmax, s.seqcache, s.seqcycle,
+    d.refobjid::regclass::text, a.attname, d.deptype)
+FROM pg_sequence s
+JOIN pg_class c ON c.oid = s.seqrelid
+LEFT JOIN pg_depend d ON d.classid = 'pg_class'::regclass AND d.objid = s.seqrelid
+    AND d.refclassid = 'pg_class'::regclass AND d.deptype IN ('a', 'i')
+LEFT JOIN pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
+WHERE c.relnamespace = 'public'::regnamespace;
+
+SELECT json_build_array('extensão', extname, extversion, extnamespace::regnamespace::text)
+FROM pg_extension WHERE extname <> 'plpgsql';
+"""
+
+# O contêiner não recebe rede, volumes do host ou credenciais. Só lê os dois
+# dumps e a consulta pela entrada padrão. Qualquer erro no restore é fatal.
+RESTAURAR = """
+cd "$(mktemp -d)"
+tar -xf -
+export PGHOST=/tmp
+initdb -D dados -A trust --no-locale -E UTF8 --no-sync >/dev/null
+pg_ctl -D dados -l postgres.log -o "-F -k /tmp -c listen_addresses=" -w start >/dev/null
+trap 'pg_ctl -D dados -m immediate -w stop >/dev/null' EXIT
+for banco in referencia candidato; do
+    createdb "$banco"
+    psql -Xq -v ON_ERROR_STOP=1 -d "$banco" -f "$banco.sql" >/dev/null
+    echo "$banco"
+    psql -XqAt -v ON_ERROR_STOP=1 -d "$banco" -f catalogo.sql
+done
+"""
+
+
+def catalogos(referencia, candidato):
+    entrada = io.BytesIO()
+    with tarfile.open(fileobj=entrada, mode="w") as tar:
+        for nome, dados in (
+            ("referencia", referencia.read_bytes()),
+            ("candidato", candidato.read_bytes()),
+            ("catalogo", CATALOGO.encode()),
+        ):
+            if not dados.strip():
+                raise ValueError(f"arquivo de {nome} vazio")
+            item = tarfile.TarInfo(nome + ".sql")
+            item.size = len(dados)
+            tar.addfile(item, io.BytesIO(dados))
+
+    saida = subprocess.check_output([
+        "docker", "run", "--rm", "-i", "--network=none", "--read-only",
+        "--user=postgres", "--cap-drop=ALL", "--security-opt=no-new-privileges",
+        "--tmpfs=/tmp:rw,nosuid,nodev,mode=1777", "--entrypoint=bash",
+        "postgres:16", "-ceu", RESTAURAR,
+    ], input=entrada.getvalue())
+
+    bancos = {}
+    banco = None
+    for linha in saida.decode().splitlines():
+        if linha in ("referencia", "candidato"):
+            banco = bancos[linha] = {categoria: {} for categoria in CATEGORIAS}
+            continue
+        if banco is None:
+            raise ValueError("catálogo sem identificação do banco")
+        categoria, nome, *definicao = json.loads(linha)
+        banco[categoria][nome] = definicao
+    if len(bancos) != 2:
+        raise ValueError("restauração incompleta")
+    return bancos["referencia"], bancos["candidato"]
+
+
+def comparar(referencia, candidato):
+    for categoria in CATEGORIAS:
+        origem = referencia[categoria]
+        destino = candidato[categoria]
+        for nome in sorted(origem.keys() | destino.keys()):
+            if origem.get(nome) != destino.get(nome):
+                yield [categoria, nome, origem.get(nome), destino.get(nome)]
+
+
+def main():
+    argumentos = argparse.ArgumentParser(description=__doc__, epilog=(
+        "Saída 0 para esquemas iguais, 1 para diferenças e 2 para erro de execução."
+    ))
+    argumentos.add_argument("referencia", type=Path)
+    argumentos.add_argument("candidato", type=Path)
+    argumentos.add_argument("--json", action="store_true", help="emite o relatório em JSON")
+    args = argumentos.parse_args()
+    try:
+        referencia, candidato = catalogos(args.referencia, args.candidato)
+    except subprocess.CalledProcessError:
+        print("Falha na restauração ou na consulta aos catálogos.", file=sys.stderr)
+        return 2
+    except (OSError, ValueError) as erro:
+        print("Falha ao ler os catálogos:", erro, file=sys.stderr)
+        return 2
+
+    diferencas = list(comparar(referencia, candidato))
+    contagens = {
+        categoria: [len(referencia[categoria]), len(candidato[categoria])]
+        for categoria in CATEGORIAS
+    }
+    if args.json:
+        print(json.dumps({"contagens": contagens, "diferencas": diferencas}, ensure_ascii=False))
+    else:
+        print("Categoria (referência / candidato)")
+        for categoria, (antes, depois) in contagens.items():
+            print(f"  {categoria}: {antes} / {depois}")
+        for categoria, nome, antes, depois in diferencas:
+            print(f"{categoria} {nome}")
+            if antes is not None:
+                print("  -", json.dumps(antes, ensure_ascii=False))
+            if depois is not None:
+                print("  +", json.dumps(depois, ensure_ascii=False))
+        print(f"{len(diferencas)} diferença(s)")
+    return int(bool(diferencas))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

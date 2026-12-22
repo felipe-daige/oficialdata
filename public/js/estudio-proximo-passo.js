@@ -75,7 +75,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
       },
       sem: alternativa("certidoes", "certificate", "Emitir Certidões", "Sem dívidas nas fontes consultadas. Confira a situação fiscal e trabalhista."),
     },
-    // Sem tela própria na base desta entrega. Ativar somente com o respectivo contrato de resultado.
+    // Estas famílias não tinham tela no início do #731. As sugestões permanecem desligadas.
     matricula: { ativa: false, quando: "Matrícula em nome de outra pessoa", titulo: nome => "Processos de " + nome },
     rural: { ativa: false, quando: "Documento na fila do órgão", titulo: doc => `Avisar Quando o ${doc} Chegar`, gratis: true },
     vinculos: { ativa: false, quando: "Pessoa em comum nos quadros societários", titulo: nome => "Abrir a Ficha de " + nome, gratis: true },
