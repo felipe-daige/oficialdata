@@ -21,6 +21,8 @@ export const URL_SERVICO = `${ORIGEM}/servico/consultar-gerir-imoveis/`;
 const RODADAS = 6;
 const CUSTO_RODADA_BRL = 0.02; // GridTask, o mesmo preço medido no gov.br.
 const EVIDENCIA = '/estado/cib-atendente/evidencia';
+/** Quantas leituras (de `esperaMs`) o botão do portal tem para aparecer depois que a URL do login chega. */
+const ESPERA_BOTAO_VEZES = 20;
 const dormirReal = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (m) => console.log(`[cib-login] ${new Date().toISOString()} ${m}`);
 
@@ -147,8 +149,17 @@ export const entrarNoPortalUmaVez = async ({
   if (!await esperar((o) => o !== 'outro', 30)) return falha('portal', `a aba não chegou à Receita (${url.slice(0, 90)})`);
 
   if (onde(url) === 'login_portal') {
-    const botao = await ler(JS.botaoEntrar).catch(() => null);
-    if (!botao) return falha('portal', 'login do portal sem o botão "Entrar com GovBR"');
+    // A URL do login chega antes da tela: o Angular desenha o botão segundos depois (prova real de
+    // 22/12/2026, perfil novo: o robô leu cedo demais e desistiu com 0 rodadas).
+    let botao = null;
+    for (let i = 0; i < ESPERA_BOTAO_VEZES && !botao; i++) {
+      botao = await ler(JS.botaoEntrar).catch(() => null);
+      if (!botao) await dormir(esperaMs);
+    }
+    if (!botao) {
+      await guardar('sem-botao', await page.foto(null).catch(() => ''));
+      return falha('portal', 'login do portal sem o botão "Entrar com GovBR"');
+    }
     await page.bringToFront?.().catch(() => undefined);
     await page.clicarPonto(botao.x, botao.y);
     const anterior = { assinatura: '' };
