@@ -9,7 +9,7 @@ tags: [judicial, tribunal, tjmt]
 
 # TJMT — memória de cobertura
 
-Em 22/12/2026, a criação das duas colunas de retomada passou para a [migration de processos](../../plataforma/schema.md#instalação-limpa). O comando `tjmt:estrutura-monitoramento` continua disponível para [bases anteriores](consulta-processual.md).
+A [migration de processos](../../plataforma/schema.md#instalação-limpa) cria as [duas colunas de retomada](consulta-processual.md). A instalação padrão já inclui ambas desde 22/12/2026.
 
 ## Publicação do preset CPF — 02/11/2026
 

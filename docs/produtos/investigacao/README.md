@@ -9,6 +9,10 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 22/12/2026 | Após adicionar uma ficha, a gaveta pergunta **O que quer saber?**. Bens mostra **Participações Societárias**. Para imóveis de um único alvo, o CNPJ identifica a empresa e o CPF usa o campo Sexo apenas quando ficha e documento coincidem. Na ausência do campo, o título usa o primeiro nome disponível. Sem nome ou com vários alvos, usa **Imóveis Encontrados**.
+
+- [x] 22/12/2026 | No Estúdio, cada item ocupa uma linha. Quando dois dados precisam ficar juntos, a vírgula separa as informações. A regra vale também para os exemplos, rótulos acessíveis e títulos das abas. Os documentos mascarados preservam a grafia de origem.
+
 - [x] 22/12/2026 | Se a tabela de Emolumentos falhar, **Tentar novamente** recarrega os valores na própria gaveta. Ao trocar de página em **Escolher Ficha Existente**, a lista volta ao topo.
 
 - [x] 22/12/2026 | Nova Investigação usa Começar. A busca aceita nome, CPF ou CNPJ e apresenta a ficha disponível na conta e os casos daquele documento.
@@ -256,6 +260,9 @@ A pílula de lotes atualiza o andamento na própria linha. **Mostrar** busca a l
 
 ### Adicionar Alvo
 
+- [x] 22/12/2026 | **Outros Alvos** em Pessoas e os alvos do caso junto às fichas no Resumo.
+- [x] 22/12/2026 | Adicionar placa, telefone, e-mail, imóvel ou nome, escolher o motivo e desfazer na própria gaveta.
+- [x] 22/12/2026 | Guardar e desfazer alvos sem documento, listar por conta e vincular ou desvincular um caso.
 - [x] 22/12/2026 | Gaveta média de 560 px, sem etapas e com altura pelo conteúdo. Só o corpo rola. Até 760 px, a folha respeita o teclado e o limite de 92dvh.
 - [x] 22/12/2026 | Desfazer o cadastro feito no próprio caso enquanto a ficha ainda não foi usada.
 - [x] 21/12/2026 | Enviar pessoa, empresa e matrícula para o formulário de Relatórios do Estúdio.
@@ -268,6 +275,10 @@ A pílula de lotes atualiza o andamento na própria linha. **Mostrar** busca a l
 - [x] 21/12/2026 | Abertura no Início, em Pessoas, no seletor de Consultas, em Processos e em resultados.
 - [x] 21/12/2026 | Busca nas Pessoas no cabeçalho de todo o Estúdio, com recentes e atalhos de teclado.
 
+**Pessoas** apresenta Outros Alvos abaixo das fichas em Todos. A busca inclui o valor, o apelido, o caso e o nome do dono. O Resumo mostra os alvos daquele caso junto às pessoas e empresas. A linha reabre a gaveta de consulta com o dado preenchido. Quando o dono foi identificado, o link **Dono** abre a ficha dele.
+
+**Adicionar** guarda o dado e o apelido opcional. A seleção entre os quatro motivos vale só para guardar. A consulta direta tem confirmação própria. Se a fonte estiver em manutenção, o cadastro continua disponível. Em um alvo repetido, a gaveta abre o registro existente e permite confirmar uma troca de caso. Só a primeira inclusão oferece **Desfazer**.
+
 **Caso.** O quadro e o Resumo passam a identificação e o nome do caso para a gaveta. A busca sem resultados reconhece o valor e aceita Enter. Um vínculo confirmado atualiza só o caso correspondente. Após o 204 de **Desfazer**, o quadro volta a ler as fichas do caso e retira a pessoa sem recarregar a página. Se a ficha já tiver uso, o servidor responde 409 e a gaveta informa que o cadastro foi mantido.
 
 **Busca do topo.** `Ctrl K` ou `Cmd K` abre a busca por nome ou documento. As setas percorrem as opções e `Esc` fecha. Para CPF ou CNPJ novo, `Enter` abre a gaveta preenchida. Escolher **Consultar Direto** cadastra a ficha e abre os objetivos. A consulta paga ainda exige motivo e confirmação.
@@ -278,7 +289,7 @@ A pílula de lotes atualiza o andamento na própria linha. **Mostrar** busca a l
 
 A gaveta de `estudio-adicionar-alvo.js` usa o reconhecedor local e confere fichas pelo seletor de Pessoas. Só o clique cadastra. Em empresa nova, a tela lê a razão social na ficha após o cadastro. **Trazer os Sócios** envia ao lote apenas os CNPJs completos da resposta. Os CPFs parciais ficam na lista. **Desfazer** só aparece na confirmação aberta e até o vencimento da assinatura.
 
-O CNJ tem conferência sem cobrança. O botão com o valor confirma o nome da pasta e o `preco_confirmado` na carteira de Processos. Uma alteração de preço exige novo clique. Veículo, telefone, matrícula e nome abrem o atalho de consulta com os campos preenchidos. O próprio atalho pede o motivo e confirma o pedido. E-mail tem apenas explicação.
+O CNJ tem conferência sem cobrança. O botão com o valor confirma o nome da pasta e o `preco_confirmado` na carteira de Processos. Uma alteração de preço exige novo clique. Veículo, telefone, matrícula e nome abrem o atalho de consulta com os campos preenchidos. O próprio atalho pede o motivo e confirma o pedido. Em e-mail, **Consultar E-mail** procura o endereço nas consultas já feitas e nos contatos encontrados. A tela distingue a pesquisa por endereço de uma ocorrência em outro resultado.
 
 O módulo `public/js/estudio-alvo.js` exporta `reconhecer(texto)` e `reconhecerLista(texto)`. O servidor sempre repete o reconhecimento com `ReconhecerAlvo`. Cada acerto contém `tipo` e `valor` canônico. Um erro traz `valor` e `erro` com a correção sugerida. A lista aceita quebras de linha, ponto e vírgula, vírgula e tabulação. Mantém a primeira ocorrência, inclusive entre placas equivalentes.
 
@@ -296,25 +307,32 @@ Só 11 dígitos sem pontuação que passam nas duas validações, como `21900000
 
 Na conferência e na gravação do lote, o mesmo número entra como `cpf` em `novos` ou `existentes`, com `aviso` igual a “Também vale como celular”. A tela pode antecipar essa regra com `reconhecerLista(texto, { lote: true })`. A lista preserva o aviso e a posição da primeira ocorrência se o CPF aparecer com e sem máscara. Um telefone explícito com os mesmos dígitos fica em `sem_cadastro`.
 
-**Contrato HTTP** sob `/app/investigacao/estudio`. Acesso pelo titular administrador com permissão de Consultas. As cinco rotas são gratuitas. A conta vem da sessão. Um caso ou ficha de outra conta recebe 404. O limite de 500 linhas e 500 itens vale antes de retirar repetições.
+**Contrato HTTP** sob `/app/investigacao/estudio`. Acesso pelo titular administrador com permissão de Consultas. As nove rotas são gratuitas. A conta vem da sessão. Um caso ou ficha de outra conta recebe 404. O limite de 500 linhas e 500 itens vale antes de retirar repetições.
 
 | Rota | Entrada | Resposta | Pedidos por minuto |
 |---|---|---|---:|
 | `POST alvos/reconhecer` | `texto` | `itens` na ordem de entrada, sem gravar | 60 |
 | `POST alvos` | `valor`, opcionais `tipo`, `nome` para CPF e `caso_id` | CPF/CNPJ devolve `id`, `criada` e `tipo`. 201 com `desfazer` para ficha nova ou 200 para existente | 30 |
+| `POST alvos/guardados` | `tipo`, `valor`, `apelido` opcional, `caso_id` ou `finalidade` | 201 com `criado` e `desfazer` para alvo novo. 200 com o original para repetição | 30 |
+| `GET alvos/guardados` | `caso_id`, `q` e `antes` opcionais | Até 40 `itens` em ordem decrescente de ID e `mais`. Passe o último ID em `antes` | 30 |
+| `PATCH alvos/guardados/{alvo}/caso` | `caso_id` obrigatório, nulo para desligar | Alvo com o vínculo atual | 30 |
+| `DELETE alvos/guardados/{alvo}` | `desfazer` no corpo | 204 após desfazer, 422 se o código não conferir ou expirar, 409 se o caso mudou | 30 |
 | `POST alvos/lote/conferir` | `texto` | `novos`, `existentes` com ID, `invalidos` com motivo e `sem_cadastro`, sem gravar | 30 |
 | `POST alvos/lote` | `texto` e `caso_id` opcional | Mesmos grupos, com IDs e `desfazer` por ficha criada. Apenas CPF e CNPJ entram no acervo | 10 |
 | `DELETE alvos/{pessoa}` | `desfazer` no corpo | 204 após excluir a ficha, suas origens e o eventual vínculo de cadastro. 422 para código incorreto ou vencido. 409 para ficha em uso | 60 |
 
 - **Cadastro avulso.** O nome de CPF vem apenas do campo opcional. Para um CNPJ novo, a [MinhaReceita](../../provedores/minhareceita/README.md#cadastro-individual-no-estúdio) preenche a razão social e devolve `socios` com `nome`, `documento_ou_mascara`, `tipo` e `qualificacao`. Nenhum sócio vira ficha. Falha mantém a ficha sem nome e retorna `aviso`. As fichas anteriores conservam o nome e as origens.
 - **Processo avulso.** A resposta traz `tribunal`, `preco`, `custo_mensal_estimado`, `grupo` e `motivo` da conferência de `LoteColadoCnj`. Nenhum processo ou pasta é criado. Só [a confirmação existente](../monitoramento-processos/colar-varios-cnj.md) em `POST /app/processos/lote-cnj` com `preco_confirmado` pode cobrar.
-- **Demais tipos.** Placa, telefone, e-mail e nome devolvem 422 com `codigo=tipo_sem_cadastro` e `mensagem`. No lote, esses tipos e os processos ficam em `sem_cadastro`.
+- **Outros Alvos** ficam em `alvos`. Placa, telefone, e-mail e nome usam o reconhecedor comum. Para imóvel, `valor` reúne `uf`, `municipio`, `cartorio` e `valor` da matrícula nessa ordem. A gravação preserva o número do registro como texto. Repetir tipo e valor na conta preserva apelido, caso e motivo. O código de **Desfazer** vale 15 minutos e só o cadastro original o recebe.
+- **Motivo** vem de `investigacoes.finalidade_lgpd`. Sem caso ou com um caso antigo sem finalidade, escolha Cobrança de Dívida, Localizar Parte de Processo, Análise de Risco ou Outro. Mudar o vínculo adota o motivo do novo caso quando existir. Desligar preserva o motivo.
+- **Dono** vem de consulta bem-sucedida da mesma conta. O acervo usa o documento do titular da linha ou do proprietário do veículo. Um possuidor, homônimo ou contato compartilhado não comprova propriedade. Remover o alvo preserva a ficha. A lista de Pessoas com `modo=lista&outros_alvos=1` e o Resumo do caso trazem a primeira página em `outros_alvos`. O seletor e os filtros de fichas mantêm a consulta simples.
+- **Compatibilidade** com `POST alvos` para fichas e CNJ. Placa, telefone, e-mail e nome nessa rota devolvem 422 com `codigo=tipo_sem_cadastro` e `mensagem`. No lote, esses tipos e os processos ficam em `sem_cadastro`.
 - **Reenvio e caso.** `CadastroPessoaEstudio` atende também `POST pessoas` e `POST caso/{id}/pessoas`, preservando as respostas antigas. O lote grava em uma transação, sem chamadas externas. A trava por conta e documento segue ordem fixa. O caderno recebe fichas novas e existentes uma única vez, sem criar relações no grafo.
 - **Desfazer** expira ao completar 15 minutos. A assinatura identifica conta, ficha, documento, criação e, quando informado no cadastro, o caso original. A ficha avulsa deve permanecer sem caso. No cadastro dentro de um caso, só pode existir a participação nesse caso, com a origem manual de cadastro e no máximo uma origem do mesmo caso. Ser alvo principal, ter perfil editado, outra origem ou consulta, inclusive em andamento, impede a exclusão.
 - **Trabalho no caso** também impede a exclusão. O servidor confere as posições do nó, dos cartões e das pessoas laterais em `investigacao_painel.layout.posicoes`. Em `marcas`, identifica a evidência pela chave da aresta e associa o contato marcado às pessoas por `investigacao_relacoes`. Essa tabela também guarda os vínculos manuais do Caderno, conferidos nas duas pontas. As chaves de pessoa são `ficha_<id>` no caderno e `pf_<CPF>` ou `pj_<CNPJ>` na rede.
 - **Exclusão** bloqueia o caso e a ficha na ordem do cadastro. Na mesma transação, remove a participação, exclui a ficha e atualiza `updated_at` do caso. As origens saem pela chave estrangeira. A entrada de uma ficha no Caderno não gera evento no histórico de relações encerradas. A saída segue a mesma regra.
 
-**Testes.** `ReconhecerAlvoTest.php` e `estudio-alvo.test.mjs` leem [a mesma tabela](../../../tests/fixtures/reconhecer-alvo.json). `EstudioAlvoTest.php` cobre o contrato HTTP. `EstudioAlvoConcorrenciaTest.php` espera dois processos PHP na mesma trava do PostgreSQL antes de liberar os envios.
+**Testes.** `ReconhecerAlvoTest.php` e `estudio-alvo.test.mjs` leem [a mesma tabela](../../../tests/fixtures/reconhecer-alvo.json). `EstudioAlvoTest.php` e `EstudioAlvosSemDocumentoTest.php` cobrem o contrato HTTP. `EstudioAlvoConcorrenciaTest.php` espera dois processos PHP na mesma trava do PostgreSQL antes de liberar os envios.
 
 ### Gaveta de Consultas
 
@@ -469,6 +487,16 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 - 22/12/2026 | Ver Imóvel Rural ganhou cotação por fonte, parcelas do SIGEF, mapa do CAR e atualização do CCIR na gaveta.
 
 - 22/12/2026 | A matrícula passou a exibir o PDF e a leitura na gaveta. O teste cobre confirmação, clique duplo, retomada, estorno e isolamento entre contas.
+
+- 22/12/2026 | Pessoas e Resumo exibem os alvos guardados com acesso à consulta e à ficha do dono confirmado.
+
+- 22/12/2026 | A gaveta oferece Adicionar junto à consulta e reabre a matrícula com o município e o cartório originais.
+
+- 22/12/2026 | O Estúdio registra cinco tipos de alvo sem documento por conta e aproveita a identificação do dono nas consultas do acervo.
+
+- 22/12/2026 | O título de imóveis distingue mulher, homem, empresa e ficha sem sexo informado. A confirmação de inclusão identifica a ficha pelo primeiro nome.
+
+- 22/12/2026 | `estudio-componentes.mjs` verifica textos visíveis no Início, Pessoas, Ficha, Quadro, Processos, OAB e Alertas, Consultas e na gaveta de resultado.
 
 - 22/12/2026 | O resumo do pacote abre Vínculos e Crédito e Renda com os detalhes por fonte integrados no #729.
 

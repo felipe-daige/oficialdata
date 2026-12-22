@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
 import { amostras } from "./estudio-amostras.mjs";
-import { componentes } from "./estudio-componentes.mjs";
+import { componentes, separadoresVisiveis } from "./estudio-componentes.mjs";
 
 const dados = amostras();
 const base = "/app/investigacao/estudio";
@@ -88,7 +88,8 @@ async function testar({ width, tema, reduzir }, lote, info, executar) {
         await g.evaluate(d => Promise.allSettled(d.getAnimations({ subtree: true })
             .filter(a => Number.isFinite(a.effect.getTiming().iterations)).map(a => a.finished)));
         const texto = await g.innerText();
-        assert.doesNotMatch(texto, / — | · |undefined|null|NaN|\[object Object\]/iu);
+        assert.deepEqual(await separadoresVisiveis(p, nome), []);
+        assert.doesNotMatch(texto, /undefined|null|NaN|\[object Object\]/iu);
         assert.ok(await g.evaluate(d => {
             const painel = d.querySelector(".corpo");
             return d.scrollWidth <= d.clientWidth + 1 && painel.scrollWidth <= painel.clientWidth + 1 &&

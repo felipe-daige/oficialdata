@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes } from "./estudio-componentes.mjs";
+import { componentes, separadoresVisiveis } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 const d = amostras(), pf = d.busca.pessoas[0], base = "/app/investigacao/estudio";
@@ -131,7 +131,8 @@ async function testar(width, sim, roteiro) {
         await p.mouse.move(0, 0);
         await p.evaluate(() => document.fonts.ready);
         assert.equal(await p.locator("body.dark").count(), Number(tema === "escuro"));
-        assert.doesNotMatch(await g.innerText(), / — | · |undefined|null|NaN|\[object Object\]/);
+        assert.deepEqual(await separadoresVisiveis(p, cena), []);
+        assert.doesNotMatch(await g.innerText(), /undefined|null|NaN|\[object Object\]/);
         assert.ok(await g.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight + 1 &&
             document.documentElement.scrollWidth <= innerWidth &&
             [el, ...el.querySelectorAll(".corpo,.pe,.proximoPasso,b,dd,button")].every(e => e.scrollWidth <= e.clientWidth + 1)));

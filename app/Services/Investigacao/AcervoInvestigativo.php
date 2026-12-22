@@ -48,7 +48,7 @@ final class AcervoInvestigativo
      * Cada partida é outro documento do mesmo lote. Resolver os IDs juntos preserva os vínculos
      * mesmo quando uma pessoa é alvo de uma consulta e parente em outra.
      *
-     * @param  list<array{documento:string,nome:?string,tipo:string,ref:string,fonte:string,papel:string,partida:?string}>  $registros
+     * @param  list<array{documento:string,nome:?string,tipo:string,ref:string,fonte:string,papel:string,partida:?string,alvo?:?string}>  $registros
      */
     public function registrarResultados(int $conta, array $registros): bool
     {

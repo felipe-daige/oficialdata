@@ -86,7 +86,7 @@ Comandos, dentro do container:
 php artisan tjsp:enumerar-relacao 29979036000140 --acervo=cposg --execucao=inss-20261017 --paginas=3
 # Adicionar --executar autoriza até três leituras diretas gratuitas; repetir retoma o checkpoint.
 php artisan tjsp:estrutura-vigilancia
-# --aplicar instala apenas delta aditivo da migration 2026_07_31_000003; não liga gates.
+# --aplicar cria as quatro tabelas e quatro colunas opcionais. A ativação do motor é separada.
 ```
 
 Checkpoint e capturas sanitizadas: `assets-privados/tjsp-vigilancia-20261017/<execucao>/<acervo>/`.

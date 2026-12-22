@@ -183,6 +183,8 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       (!r.rede?.total_alvos || r.rede.total_alvos === alvos.length) && ausencia(alvos, fim);
     return {
       final, fontes, erro, tela: vazio ? "vazio" : tela, vazio, filaRural,
+      ...(final && lote.familia === "bens" && alvos.length === 1 && !(r.rede.total_alvos > 1) &&
+        { titular: { nome: alvos[0].nome, documento: alvos[0].documento } }),
       processos: lote.familia === "processos" || lote.simbolo === "processo",
       nacional: lote.nacional, inicio: lote.inicio,
       progresso: Number.isInteger(r.progresso) && r.progresso >= 0 && r.progresso <= 100 ? r.progresso : null,
@@ -419,6 +421,29 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     };
   }
 
+  // Use apenas a ficha do mesmo documento. Um lote coletivo conserva o título neutro.
+  async function tituloImoveis({ dados, pessoaId, tela }) {
+    const titulo = tela.el.querySelector("[data-titulo-imoveis]");
+    if (!titulo || !dados.titular) return;
+    const documento = String(dados.titular.documento || "").replace(/\W/g, "");
+    if (documento.length === 14) {
+      titulo.textContent = "Imóveis da Empresa";
+      return;
+    }
+    if (documento.length !== 11) return;
+    const ficha = api && pessoaId ? await api("/ficha/" + pessoaId).catch(() => null) : null;
+    if (!titulo.isConnected) return;
+    const mesma = ficha?.p?.id === pessoaId && ficha?.p?.documento === documento ? ficha : null;
+    const sexo = mesma?.dados?.identidade?.find(c => c.label === "Sexo")?.valor?.trim().toUpperCase();
+    if (sexo === "F" || sexo === "FEMININO") titulo.textContent = "Imóveis em Nome Dela";
+    else if (sexo === "M" || sexo === "MASCULINO") titulo.textContent = "Imóveis em Nome Dele";
+    else {
+      const nome = [mesma?.p.nome, mesma?.dados?.resumo?.nome, dados.titular.nome]
+        .find(n => n !== "Alvo da consulta" && /^\s*\p{L}/u.test(n || ""));
+      if (nome) titulo.textContent = "Imóveis em Nome de " + tituloEstudio(nome.trim().split(/\s+/)[0]);
+    }
+  }
+
   function acoesResultado(lote) {
     const acoes = document.createElement("div");
     acoes.className = "acoesResultado";
@@ -646,6 +671,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     if (lote.voltar) gaveta.el.querySelector('[data-a="back"]').hidden = false;
     lote.pelaPilula ||= pelaPilula;
     lote.resultadoExibido = final;
+    if (final && lote.familia === "bens") tituloImoveis(lote);
     if (final) resultadoVisto = lote.pessoaId;
     if ((final || lote.dados.filaRural) && conteudo.pe?.classList.contains("acoesResultado"))
       sugerir(lote, conteudo.pe);

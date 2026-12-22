@@ -58,11 +58,11 @@ function messageLink(e, idx, queue) {
     const c = cases[e.ci];
     return (
         (e.date !== queue[idx - 1]?.date
-            ? `<div class="dateGroup">${relative(e.date)} ${["Hoje", "Ontem"].includes(relative(e.date)) ? " · " + short(e.date) : ""}</div>`
+            ? `<div class="dateGroup">${relative(e.date)}${["Hoje", "Ontem"].includes(relative(e.date)) ? ", " + short(e.date) : ""}</div>`
             : "") +
         `<div class="msg ${view.id === e.id ? "selected" : ""} ${e.read ? "seen" : ""}"><button class="msgMain" ${view.id === e.id ? 'aria-current="true"' : ""} onclick="pickEvent(${e.id})">
  <span class="between"><b>${esc(e.title)}</b></span>
- <span class="clip">${esc(c.caption)}</span><small>${e.source === "DJEN" ? "DJEN · " + esc(c.court) : esc(c.court) + " · Tribunal"}${tasks.some((t) => t.event === e.id && !t.done) ? " · Agendado" : ""}</small>
+ <span class="clip">${esc(c.caption)}</span><small>${e.source === "DJEN" ? "DJEN, " + esc(c.court) : esc(c.court) + ", Tribunal"}${tasks.some((t) => t.event === e.id && !t.done) ? ", Agendado" : ""}</small>
  </button>${ib("star", e.star ? "Remover destaque" : "Destacar movimentação", `starEvent(${e.id})`, e.star ? "starred" : "")}</div>`
     );
 }
@@ -80,13 +80,13 @@ function readingPane(e, q) {
  <div class="readerBody" data-scroll="reader"><div class="readingWidth stack roomy">
  <div class="stack gap12"><div class="flex">${sourceTag(e)}<small>${fullDate(e.date)}</small>${!e.read ? '<span class="fresh">Não lida</span>' : ""}</div>
  <h1>${esc(e.title)}</h1>
- <div class="associated">${courtMark(c)}<div class="grow"><button class="headlineBtn" onclick="showCase(${c.id})">${esc(c.caption)} ${i("outward")}</button><small>${esc(c.cnj)} · ${esc(c.court)}</small></div>${ib("copiar", "Copiar número", `copyText(cases[${c.id}].cnj)`)}</div></div>
+ <div class="associated">${courtMark(c)}<div class="grow"><button class="headlineBtn" onclick="showCase(${c.id})">${esc(c.caption)} ${i("outward")}</button><small>${esc(c.cnj)}, ${esc(c.court)}</small></div>${ib("copiar", "Copiar número", `copyText(cases[${c.id}].cnj)`)}</div></div>
  <section class="extract"><div class="eyebrow">${e.source === "DJEN" ? "Texto da publicação" : "Movimentação do tribunal"}</div><div data-body="${e.id}">${textOf(e)}</div>
  ${btn("Ver documento", `readDoc(${e.id})`, "textBtn", "doc")}</section>
  <div class="eventExtras stack gap12">${eventExtras(e)}</div>
  <div class="caseContext stack gap12"><div class="between"><h3>Contexto do Processo</h3>${btn("Quadro", `showBoard(${c.id})`, "textBtn", "map")}</div>
  <div class="metaRow"><span>Unidade</span><b>${esc(c.unit)}</b></div><div class="metaRow"><span>Responsável</span><b>${esc(people[c.lawyer])}</b></div>
- ${e.source === "DJEN" && oabsOf(c).length ? `<div class="metaRow"><span>Inscrição</span><b>${esc(oabsOf(c).map(sourceName).join(" · "))}</b></div>` : ""}
+ ${e.source === "DJEN" && oabsOf(c).length ? `<div class="metaRow"><span>Inscrição</span><b>${oabsOf(c).map(sourceName).map(esc).join("<br>")}</b></div>` : ""}
  <div id="previousEvent" hidden></div>
  ${!tracked(c) && oabsOf(c).length ? `<div class="inset stack gap8"><p>As publicações chegam pela OAB. Ative o acompanhamento para receber também os atos do tribunal.</p>${watchAction(c)}</div>` : ""}</div>
  </div></div></article>`;

@@ -92,7 +92,7 @@ const folderNames = (c) => c.folders.map(folderTitle).join(", ") || "Avulsos";
 const folderFrom = () => (view.key === "portfolio" && view.folder > 0 ? view.folder : null);
 function folderMarker(c) {
     const first = c.folders.includes(folderFrom()) ? folderFrom() : c.folders[0];
-    return `<button class="folderMarker" title="Mover ${esc(c.caption)} · ${esc(folderNames(c))}" onclick="moveDialog([${c.id}])">${fIcon(folderBy(first))}<span>${esc(folderTitle(first))}${c.folders.length > 1 ? " +" + (c.folders.length - 1) : ""}</span></button>`;
+    return `<button class="folderMarker" title="Mover ${esc(c.caption)}, ${esc(folderNames(c))}" onclick="moveDialog([${c.id}])">${fIcon(folderBy(first))}<span>${esc(folderTitle(first))}${c.folders.length > 1 ? " +" + (c.folders.length - 1) : ""}</span></button>`;
 }
 function movePayload(ids) {
     return { processos: ids.map((id) => cases[id].key), de: folderFrom() };
@@ -144,7 +144,7 @@ async function moveCases(ids, id, confirmed = false) {
     if (!(await api("/mover", { ...data, para: id || null }))) return;
     moved(ids, id, data.de);
     refresh();
-    toast("Destino · " + folderTitle(id));
+    toast("Destino, " + folderTitle(id));
 }
 
 function taskActions(ci, event, compact = false) {
@@ -217,7 +217,7 @@ function confirmNote(id) {
     );
 }
 function noteBlock(n, compact = false) {
-    return `<div class="noteBlock ${compact ? "briefNote" : ""}"><div class="between"><div class="flex">${n.pinned ? i("pinNote") : ""}<small>${relative(n.date)} · ${esc(people[0])}</small></div><div class="flex tight">${ib("edit", "Editar anotação", `noteEditor(${n.ci},${n.event},${n.id})`)}${compact ? "" : ib("pinNote", n.pinned ? "Desafixar" : "Fixar", `pinNote(${n.id})`, n.pinned ? "selected" : "") + ib("trash", "Excluir anotação", `confirmNote(${n.id})`)}</div></div>
+    return `<div class="noteBlock ${compact ? "briefNote" : ""}"><div class="between"><div class="flex">${n.pinned ? i("pinNote") : ""}<small>${relative(n.date)}, ${esc(people[0])}</small></div><div class="flex tight">${ib("edit", "Editar anotação", `noteEditor(${n.ci},${n.event},${n.id})`)}${compact ? "" : ib("pinNote", n.pinned ? "Desafixar" : "Fixar", `pinNote(${n.id})`, n.pinned ? "selected" : "") + ib("trash", "Excluir anotação", `confirmNote(${n.id})`)}</div></div>
  <p class="pre">${esc(n.text)}</p>${n.event == null ? (n.ref ? btn("Ato de origem", `openLinked(${n.ci},notes.find(n=>n.id===${n.id}).ref)`, "textBtn", "link") : "") : btn(esc(records[n.event].title), `readDoc(${n.event})`, "textBtn smallBtn", "link")}</div>`;
 }
 
@@ -351,7 +351,7 @@ function folderSidebar(set) {
     const link = (id, title, glyph, amount) =>
         `<button class="folderLink ${view.folder === id ? "current" : ""}" onclick="selectFolder(${id})" title="${esc(title)}" ${id >= 0 ? `ondragover="event.preventDefault();this.classList.add('dropHere')" ondragleave="this.classList.remove('dropHere')" ondrop="dropCases(event,${id})"` : ""}>${glyph}<span class="grow">${esc(title)}</span><small>${amount}</small></button>`;
     return `<aside class="surface folderPane">
- <div class="folderCompact">${select("dir", [[-1, "Todos · " + set.total], [0, "Avulsos · " + set.loose], ...directories.map((f) => [f.id, f.name + " · " + f.total])], view.folder, "selectFolder(+this.value)", "Pasta")}${view.folder > 0 ? ib("more", "Editar pasta", `folderForm(${view.folder})`) : ""}</div>
+ <div class="folderCompact">${select("dir", [[-1, "Todos, " + set.total], [0, "Avulsos, " + set.loose], ...directories.map((f) => [f.id, f.name + ", " + f.total])], view.folder, "selectFolder(+this.value)", "Pasta")}${view.folder > 0 ? ib("more", "Editar pasta", `folderForm(${view.folder})`) : ""}</div>
  ${link(-1, "Todos", i("layers"), set.total)}${link(0, "Avulsos", fIcon(), set.loose)}
  <div class="between fhead"><b>Pastas</b>${ib("plus", "Criar pasta", "folderForm()")}</div>
  <div class="folderList">${directories.map((f) => `<div class="folderRow">${link(f.id, f.name, fIcon(f), f.total)}${ib("more", "Editar pasta " + f.name, `folderForm(${f.id})`)}</div>`).join("")}</div>
@@ -364,7 +364,7 @@ function originButton(c) {
         const extra = type === "OAB" && oabsOf(c).length > 1 ? " ×" + oabsOf(c).length : "";
         return `<span>${i(originIcon(type))}${esc(type)}${extra}</span>`;
     });
-    return `<button class="caseOrigins" title="${esc(sourcesOf(c).join(" · "))}" onclick="originDialog(${c.id})">${labels.join("")}</button>`;
+    return `<button class="caseOrigins" title="${esc(sourcesOf(c).join(", "))}" onclick="originDialog(${c.id})">${labels.join("")}</button>`;
 }
 function originLabel(c, k) {
     const type = originType(k);
@@ -477,7 +477,7 @@ function detailContent(c, key, compact = false) {
                 pageEvents(ci)
                     .map(
                         (e) =>
-                            `<button class="documentLink" onclick="readDoc(${e.id})">${ico("doc")}<span class="grow">${esc(e.title)}<small>${short(e.date)} ${e.date.slice(0, 4)} · ${esc(e.source)}</small></span>${i("arrow")}</button>`,
+                            `<button class="documentLink" onclick="readDoc(${e.id})">${ico("doc")}<span class="grow">${esc(e.title)}<small>${short(e.date)} ${e.date.slice(0, 4)}, ${esc(e.source)}</small></span>${i("arrow")}</button>`,
                     )
                     .join("") || empty("Ainda não há documentos disponíveis.")
             }${eventControls(ci)}</div></div>`;
@@ -514,7 +514,7 @@ function caseSide(c, tab) {
     const blockNext = box(
         head("Próximo compromisso", ib("plus", "Novo compromisso", `editTask(null,${ci})`)),
         next
-            ? `<button class="caseNext" onclick="taskCard(${next.id})">${chip(relative(next.date) + (next.time ? " · " + next.time : ""), kindColor[next.kind], kindIcon[next.kind])}<b>${esc(next.title)}</b><small>${esc(people[next.owner])}</small></button>`
+            ? `<button class="caseNext" onclick="taskCard(${next.id})">${chip(relative(next.date) + (next.time ? ", " + next.time : ""), kindColor[next.kind], kindIcon[next.kind])}<b>${esc(next.title)}</b><small>${esc(people[next.owner])}</small></button>`
             : btn("Agendar compromisso", `editTask(null,${ci})`, "textBtn", "calendar"),
     );
     const summary = box(
@@ -545,7 +545,7 @@ function detailView(espera) {
  <section class="caseTop between">
  <div class="stack gap8"><div class="flex"><h1>${esc(c.caption)}</h1>${statusChip(c)}</div>
  <div class="flex tight">${courtMark(c)}<b>${esc(c.court)}</b><span class="cnj">${esc(c.cnj)}</span>${ib("copiar", "Copiar número", `copyText(cases[${c.id}].cnj)`)}</div>
- <p>${esc(c.type)} · ${esc(c.unit)}</p></div>
+ <p>${esc(c.type)}, ${esc(c.unit)}</p></div>
  <div class="flex">${btn("Ver no quadro", `showBoard(${c.id})`, "secondary", "map")}${!tracked(c) ? watchAction(c, "primary") : btn("Nova anotação", `noteEditor(${c.id})`, "primary", "note")}</div></section>
  ${c.gap ? '<div class="inset">Este processo pode ter movimentações ausentes. Confira o histórico no tribunal.</div>' : ""}${detailTabs(c, tab)}<div class="detailGrid"><div class="surface pad casePane">${detailContent(c, tab)}</div>${caseSide(c, tab)}</div></div>`;
 }

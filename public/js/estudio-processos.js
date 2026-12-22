@@ -396,7 +396,7 @@ async function contextForEvent(id) {
             const previous = data.previous, link = $("#previousEvent");
             link.hidden = false;
             link.className = "metaRow";
-            link.innerHTML = `<span>Ato anterior</span>${btn(short(previous.date) + " · " + esc(previous.title),
+            link.innerHTML = `<span>Ato anterior</span>${btn(short(previous.date) + ", " + esc(previous.title),
                 `readDoc(${idFor(previous.process, previous.ref)})`, "textBtn")}`;
         }
         target.innerHTML = eventExtras(e, data);
@@ -651,7 +651,7 @@ function updateBar() {
         sections.scrollLeft = selected.offsetLeft - sections.offsetLeft - (sections.clientWidth - selected.clientWidth) / 2;
     }
     markOverflow();
-    document.title = viewLabel(view) + " · OficialData";
+    document.title = viewLabel(view) + ", OficialData";
 }
 // Arquivos clássicos conservam os comandos dos botões e são avaliados uma única vez.
 const resources = new Map();
@@ -1025,7 +1025,7 @@ async function saveTask(form, id, event) {
             pageAgenda: 0,
         });
     refresh();
-    toast((t ? "Atualizado" : "Agendado") + " · " + short(values.date) + " às " + values.time);
+    toast((t ? "Atualizado" : "Agendado") + ", " + short(values.date) + " às " + values.time);
     $("#toast").innerHTML += btn("Ver", `taskCard(${result.id})`, "undo");
 }
 function sourceTask(t) {
@@ -1048,8 +1048,8 @@ function dayTask(t, { shortTitle = false, showDate = false, compact = false } = 
     const c = cases[t.ci],
         overdue = !t.auto && !t.done && t.date < TODAY;
     return `<div class="dayTask ${t.done ? "finished" : ""} ${compact ? "compact" : ""}">
- <button class="taskTime" onclick="taskCard(${t.id})">${showDate ? `<small>${relative(t.date)}</small>` : ""}${t.time || "—"}</button>
- <button class="taskName cat${t.kind}" onclick="taskCard(${t.id})"><b>${esc(t.title)}</b>${!shortTitle ? `<small>${esc(c.caption)}</small>` : `<small>${categories[t.kind]} · ${esc(people[t.owner])}</small>`}${overdue ? chip("Em atraso", "orange") : ""}</button>
+ <button class="taskTime" onclick="taskCard(${t.id})">${showDate ? `<small>${relative(t.date)}</small>` : ""}${t.time || "Sem hora"}</button>
+ <button class="taskName cat${t.kind}" onclick="taskCard(${t.id})"><b>${esc(t.title)}</b>${!shortTitle ? `<small>${esc(c.caption)}</small>` : `<small>${categories[t.kind]}, ${esc(people[t.owner])}</small>`}${overdue ? chip("Em atraso", "orange") : ""}</button>
  ${t.auto ? ib("info", "Data do tribunal", `taskCard(${t.id})`, "complete") : ib(t.done ? "dotcheck" : "check", t.done ? "Reabrir compromisso" : "Concluir compromisso", `completeTask(${t.id})`, "complete")}</div>`;
 }
 async function openTaskEvent(id) {
@@ -1260,10 +1260,10 @@ function focusCard() {
         t.date < TODAY
             ? "Em atraso"
             : deadline
-              ? "Prazo · " + relative(t.date).toLowerCase()
-              : "Próximo compromisso · " + relative(t.date).toLowerCase();
+              ? "Prazo, " + relative(t.date).toLowerCase()
+              : "Próximo compromisso, " + relative(t.date).toLowerCase();
     return `<section class="focusTask">${agendaArtwork()}<div class="stack"><div class="priority">${i("clock")}${hint}${t.time ? " às " + t.time : ""}</div>
- <div><h2>${esc(t.title)}</h2><p>${esc(c.caption)} <span>·</span> ${esc(c.court)} <span>·</span> ${esc(c.type)}</p></div>
+ <div><h2>${esc(t.title)}</h2><p>${esc(c.caption)}, ${esc(c.court)}, ${esc(c.type)}</p></div>
  <div class="flex">${btn(deadline ? "Revisar prazo" : "Ver compromisso", `taskCard(${t.id})`, "onNavy")}${btn("Abrir trilha " + i("outward"), `showCase(${c.id})`, "bareNavy")}</div></div></section>`;
 }
 function eventIcon(e) {
@@ -1280,7 +1280,7 @@ function todaysNews() {
          .slice(0, 5)
          .map(
              (e) => `<button class="newsRow" onclick="openInbox(${e.id})">${eventIcon(e)}
- <span class="grow"><b>${esc(e.title)}</b><small>${esc(cases[e.ci].caption)} · ${esc(e.source)}</small></span>
+ <span class="grow"><b>${esc(e.title)}</b><small>${esc(cases[e.ci].caption)}, ${esc(e.source)}</small></span>
  <span class="briefTime">${relative(e.date)}</span>${i("arrow")}</button>`,
          )
          .join("") || empty("Nenhum ato disponível.")
@@ -1291,7 +1291,7 @@ function weekStrip(day, cmd) {
     return `<div class="weekStrip">${Array.from({ length: 7 }, (_, k) => {
         const d = shift(start, k),
             entry = (view.key === "home" ? overview : currentAgenda).days[d];
-        return `<button class="${d === day ? "current" : d === TODAY ? "isToday" : ""}" onclick="${cmd}('${d}')" title="${cap(dayOf(d))}, ${short(d)} · ${count(entry?.open || 0, "compromisso", "compromissos")}" aria-pressed="${d === day}">
+        return `<button class="${d === day ? "current" : d === TODAY ? "isToday" : ""}" onclick="${cmd}('${d}')" title="${cap(dayOf(d))}, ${short(d)}, ${count(entry?.open || 0, "compromisso", "compromissos")}" aria-pressed="${d === day}">
   <span>${cap(dayOf(d).slice(0, 3))}</span><b>${d.slice(-2)}</b><span class="dots">${(entry?.dots || [])
       .slice(0, 3)
       .map((t) => `<i class="cat${t}"></i>`)
@@ -1309,7 +1309,7 @@ function briefAgenda() {
     return `<section class="surface pad stack dayPeek">
  ${head("Agenda", ib("plus", "Novo compromisso", `editTask(null,null,null,'${day}')`, "secondary"))}
  ${weekStrip(day, "pickBriefDay")}
- <div class="between"><b>${relative(day)} · ${short(day)}</b><div class="pageControls" id="dayPager"></div></div>
+ <div class="between"><b>${relative(day)}, ${short(day)}</b><div class="pageControls" id="dayPager"></div></div>
  <div class="dailyList">${ts.map((t) => dayTask(t, { compact: true })).join("") || empty("Dia livre.", "editTask(null,null,null,'" + day + "')", "Adicionar compromisso", "calendar")}</div>
  ${btn("Abrir agenda " + i("next"), `showDay('${day}')`, "textBtn wide")}</section>`;
 }
@@ -1320,7 +1320,7 @@ function pendingOAB() {
             head("Seus favoritos", btn("Ver carteira", "visit('portfolio')", "textBtn")),
             c ? btn(esc(c.caption), `showCase(${c.id})`, "summaryLink", "star") : empty("Nenhum favorito."),
         );
-    return `<section class="surface pad stack gap12">${head("Encontrado pela OAB", oabMark())}<div><h3>${esc(c.caption)}</h3><small>${esc(payload.highlight.name)} · ${esc(c.court)}</small></div><p>Acompanhamento individual do tribunal desativado.</p><div class="flex">${btn("Ver processo", `showCase(${c.id})`, "textBtn", "timeline")}${btn("Monitorar", `toggleWatch(${c.id})`, "secondary", "bell")}</div></section>`;
+    return `<section class="surface pad stack gap12">${head("Encontrado pela OAB", oabMark())}<div><h3>${esc(c.caption)}</h3><small>${esc(payload.highlight.name)}, ${esc(c.court)}</small></div><p>Acompanhamento individual do tribunal desativado.</p><div class="flex">${btn("Ver processo", `showCase(${c.id})`, "textBtn", "timeline")}${btn("Monitorar", `toggleWatch(${c.id})`, "secondary", "bell")}</div></section>`;
 }
 function homeView() {
     const n = payload.agenda.days[TODAY]?.open || 0;
@@ -1328,7 +1328,7 @@ function homeView() {
     const summary = [
         unread && sub(count(unread, "movimentação não lida", "movimentações não lidas"), "openInbox(null,'unread')"),
         n && sub(count(n, "compromisso hoje", "compromissos hoje"), "showDay()"),
-    ].filter(Boolean).join(" · ");
+    ].filter(Boolean).join(", ");
     return `<div class="stack roomy overview"><div class="between greeting"><div>${summary ? `<p>${summary}</p>` : ""}</div>
  ${btn("Minha carteira " + countLabel(payload.total.toLocaleString("pt-BR")), "visit('portfolio')", "secondary", "folder")}</div>
  <div class="homeGrid"><div class="heroSlot">${focusCard()}</div><div class="newsSlot">${todaysNews()}</div><div class="diarySlot">${briefAgenda()}</div><div class="oabSlot">${pendingOAB()}</div></div></div>`;

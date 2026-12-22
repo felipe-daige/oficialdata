@@ -907,3 +907,7 @@ na outra aba. O vigia reconheceu o redirecionamento imediato e registrou apenas 
 ## 22/12/2026 — Instalação local da descoberta
 
 Em banco de teste criado com as nove migrations, executei a prévia de `tjsp:estrutura-vigilancia` e duas aplicações com `--aplicar`. A comparação com o esquema de teste anterior confirmou as mesmas quatro tabelas, colunas, chaves, índices e sequências opcionais, inclusive a chave por tribunal, grau, base e dia. Nenhuma consulta ao tribunal ou ativação do motor.
+
+## 22/12/2026 | Dependências do instalador opcional
+
+A instalação limpa coincidiu com o esquema de referência sem as quatro tabelas nem as quatro datas da descoberta. `ConferenciaParteDistribuicaoTest`, `TjspExecucoesTest`, `TjspIndiceContinuidadeTest` e `EstudioProcessosTest` passaram com `tjsp:estrutura-vigilancia --aplicar` no banco isolado. A preparação de `tests/Frontend/fixtures/tjsp-vigilancia.php` também usa esse comando. Nenhum acesso ao tribunal.

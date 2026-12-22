@@ -21,9 +21,32 @@ final class DesfazerAlvo
     {
         // Um cadastro avulso não autoriza desfazer um vínculo feito depois.
         $prazo = $casoId === null ? (string) $ate : "$ate.$casoId";
-        $dados = "estudio:desfazer:$conta:$pessoa->id:$pessoa->documento:$pessoa->created_at:$prazo";
+        $chave = $pessoa->documento ?? "alvo:$pessoa->tipo:$pessoa->valor";
+        $dados = "estudio:desfazer:$conta:$pessoa->id:$chave:$pessoa->created_at:$prazo";
 
         return $prazo.'.'.hash_hmac('sha256', $dados, app('encrypter')->getKey());
+    }
+
+    private function conferir(int $conta, object $alvo, int $ate, ?int $casoId, string $token): void
+    {
+        abort_unless($ate > now()->timestamp && hash_equals($this->assinar($conta, $alvo, $ate, $casoId), $token),
+            422, 'O código para desfazer não confere ou expirou. Confira o cadastro.');
+    }
+
+    public function semDocumento(int $conta, int $id, string $token): void
+    {
+        DB::transaction(function () use ($conta, $id, $token) {
+            $partes = explode('.', $token, 3);
+            $casoId = count($partes) === 3 ? (int) $partes[1] : null;
+            $caso = $casoId === null ? null : Investigacao::where('user_id', $conta)->lockForUpdate()->find($casoId);
+            $linha = DB::table('alvos')->where(['user_id' => $conta, 'id' => $id]);
+            $alvo = $linha->lockForUpdate()->firstOrFail();
+            $this->conferir($conta, $alvo, (int) $partes[0], $casoId, $token);
+            abort_if($alvo->investigacao_id !== $casoId, 409, 'O caso mudou. O alvo foi mantido.');
+
+            $linha->delete();
+            $caso?->touch();
+        });
     }
 
     public function executar(int $conta, int $id, string $token): void
@@ -37,12 +60,12 @@ final class DesfazerAlvo
             $caso = $casoId === null ? null : Investigacao::where('user_id', $conta)->lockForUpdate()->find($casoId);
             $ficha = DB::table('pessoas')->where(['user_id' => $conta, 'id' => $id]);
             $pessoa = $ficha->lockForUpdate()->firstOrFail();
-            abort_unless($ate > now()->timestamp && hash_equals($this->assinar($conta, $pessoa, $ate, $casoId), $token),
-                422, 'O código para desfazer não confere ou expirou. Reabra a ficha para conferir o cadastro.');
+            $this->conferir($conta, $pessoa, $ate, $casoId, $token);
 
             $vinculos = DB::table('investigacao_pessoa')->where(['user_id' => $conta, 'pessoa_id' => $id]);
             $casos = (clone $vinculos)->limit(2)->lockForUpdate()->pluck('investigacao_id')->all();
             $usada = $casos !== ($casoId === null ? [] : [$casoId])
+                || DB::table('alvos')->where(['user_id' => $conta, 'pessoa_id' => $id])->exists()
                 || ! $this->somenteCadastro($conta, $id, $casoId)
                 || $pessoa->perfil_revisao > 0 || $pessoa->perfil !== '{}'
                 || DB::table('investigacoes')->where(['user_id' => $conta, 'alvo_documento' => $pessoa->documento])->exists()

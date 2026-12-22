@@ -31,6 +31,8 @@ export function formatar({ tipo, valor }) {
     case "telefone": return valor.replace(/^(\d\d)(\d{4,5})(\d{4})$/, "($1) $2-$3");
     case "processo": return valor.replace(/^(\d{7})(\d\d)(\d{4})(\d)(\d\d)(\d{4})$/, "$1-$2.$3.$4.$5.$6");
     case "placa": return valor.replace(/^([A-Z]{3})(\d{4})$/, "$1-$2");
+    case "imovel": return `${valor.valor}, ${valor.cartorio}º RI de ${valor.municipio}, ${valor.uf}`;
+    case "nome": return nome(valor);
     default: return valor;
   }
 }
@@ -52,6 +54,7 @@ export async function pedir(caminho, dados, metodo = dados ? "POST" : "GET") {
       json?.erro || json?.error || "Não foi possível concluir. Confira a conexão e tente novamente.");
     erro.status = resposta.status;
     erro.codigo = json?.codigo;
+    erro.campos = json?.errors;
     throw erro;
   }
   return json;
@@ -102,7 +105,10 @@ export function montar({ titulo, apoio, arte = "cpf", voltar, origem }) {
   const $ = seletor => tela.querySelector(seletor);
   function cabecalho(titulo, arte, apoio) {
     g.el.querySelector("h2").textContent = titulo;
-    g.el.querySelector(".selo").innerHTML = ilustracoes[arte] || icone(arte);
+    const selo = g.el.querySelector(".selo");
+    const simples = ["placa", "telefone", "email", "nome", "imovel"].includes(arte);
+    selo.classList.toggle("seloAlvo", simples);
+    selo.innerHTML = simples ? icone(tipos[arte][2]) : ilustracoes[arte] || icone(arte);
     g.apoio(apoio);
   }
   function erro(mensagem) {
@@ -124,10 +130,10 @@ export function montar({ titulo, apoio, arte = "cpf", voltar, origem }) {
     } finally {
       tela.inert = false;
       gatilho.removeAttribute("aria-busy");
-      gatilho.disabled = false;
+      gatilho.disabled = gatilho.getAttribute("aria-disabled") === "true";
     }
   }
-  function pe(texto, acao) {
+  function pe(texto, acao, secundario) {
     if (!texto) return g.pe(null);
     const btn = document.createElement("button");
     btn.type = "button";
@@ -135,7 +141,13 @@ export function montar({ titulo, apoio, arte = "cpf", voltar, origem }) {
     btn.textContent = texto;
     btn.disabled = !acao;
     if (acao) btn.onclick = () => executar(acao, btn);
-    g.pe(btn);
+    if (secundario) {
+      const acoes = document.createElement("div");
+      acoes.className = "alvoAcoes";
+      secundario.className = "alvoSecundario";
+      acoes.append(secundario, btn);
+      g.pe(acoes);
+    } else g.pe(btn);
     return btn;
   }
   g.abrir({ tamanho: "medio", titulo, apoio, corpo: tela, voltar, origem });
@@ -143,6 +155,27 @@ export function montar({ titulo, apoio, arte = "cpf", voltar, origem }) {
   ajustarAltura();
   g.el.querySelector("h2").setAttribute("aria-live", "polite");
   return { g, tela, corpo, $, vigente, pe, erro, cabecalho, executar };
+}
+
+export function permitirDesfazer(ui, r, rota, aoDesfazer, mensagem) {
+  const desfazer = ui.$("[data-desfazer]");
+  const limite = Number(r.desfazer?.split(".")[0]) * 1000 - Date.now();
+  if (!r.desfazer || limite <= 0) return desfazer.remove();
+  const prazo = setTimeout(() => desfazer.remove(), Math.min(limite || 900000, 900000));
+  ui.g.el.addEventListener("gaveta:fechada", () => clearTimeout(prazo), { once: true });
+  desfazer.onclick = () => ui.executar(async () => {
+    try {
+      await pedir(rota + "/" + r.id, { desfazer: r.desfazer }, "DELETE");
+    } catch (e) {
+      if ([422, 409].includes(e.status)) desfazer.remove();
+      throw e;
+    }
+    aoDesfazer();
+    if (!ui.vigente()) return;
+    const fim = montar({ titulo: "Cadastro Desfeito", arte: r.tipo });
+    fim.corpo.innerHTML = aviso(mensagem, "sucesso");
+    fim.pe("Fechar", fim.g.fechar);
+  }, desfazer);
 }
 
 export function casoAtual() {

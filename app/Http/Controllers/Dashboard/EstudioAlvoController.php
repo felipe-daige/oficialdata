@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Dashboard;
 
 use App\Models\Investigacao;
+use App\Services\Investigacao\AlvosSemDocumento;
 use App\Services\Investigacao\CadastroPessoaEstudio;
 use App\Services\Investigacao\ComplementarCnpjEstudio;
 use App\Services\Investigacao\DesfazerAlvo;
@@ -91,6 +92,53 @@ final class EstudioAlvoController
         }
 
         return $this->json($ficha + ['tipo' => $tipo], $ficha['criada'] ? 201 : 200);
+    }
+
+    public function guardar(Request $request, AlvosSemDocumento $alvos): JsonResponse
+    {
+        $conta = $this->estudio->conta();
+        $dados = $request->validate([
+            'tipo' => 'required|string|in:placa,telefone,email,imovel,nome',
+            'caso_id' => 'nullable|integer|min:1',
+            'apelido' => 'nullable|string|max:120',
+            'finalidade' => 'nullable|string|max:2000',
+            'pessoa_id' => 'prohibited',
+        ] + ($request->input('tipo') === 'imovel' ? [
+            'valor' => 'required|array:uf,municipio,cartorio,valor',
+            'valor.uf' => 'required|string|size:2',
+            'valor.municipio' => 'required|string|max:120',
+            'valor.cartorio' => 'required|integer|min:1|max:9999',
+            'valor.valor' => 'required|string|max:40',
+        ] : ['valor' => 'required|string|max:255']));
+        $alvo = $alvos->guardar($conta, $dados);
+
+        return $this->json($alvo, $alvo['criado'] ? 201 : 200);
+    }
+
+    public function guardados(Request $request): JsonResponse
+    {
+        $conta = $this->estudio->conta();
+        $caso = $this->caso($request, $conta);
+        $dados = $request->validate(['q' => 'nullable|string|max:100', 'antes' => 'nullable|integer|min:1']);
+
+        return $this->json(AlvosSemDocumento::listar($conta, $caso, $dados['q'] ?? '', $dados['antes'] ?? null));
+    }
+
+    public function ligar(Request $request, AlvosSemDocumento $alvos, int $alvo): JsonResponse
+    {
+        $conta = $this->estudio->conta();
+        $caso = $request->validate(['caso_id' => 'present|nullable|integer|min:1'])['caso_id'];
+
+        return $this->json($alvos->ligar($conta, $alvo, $caso));
+    }
+
+    public function desfazerGuardado(Request $request, int $alvo): Response
+    {
+        $conta = $this->estudio->conta();
+        $token = $request->input('desfazer');
+        $this->desfazer->semDocumento($conta, $alvo, is_string($token) ? $token : '');
+
+        return response()->noContent()->header('Cache-Control', 'private, no-store');
     }
 
     public function conferir(Request $request): JsonResponse
