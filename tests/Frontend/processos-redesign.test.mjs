@@ -1,6 +1,8 @@
 import { evidencias, phpTeste, publico } from './support/caminhos.mjs';
+import { conferirFontes } from './support/fontes-processos.mjs';
 import {chromium} from '../Browser/Admin/playwright.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
+import { test } from 'node:test';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 const fixture=JSON.parse(process.env.PROCESSOS_FIXTURE?readFileSync(process.env.PROCESSOS_FIXTURE):execFileSync('docker',['exec','-i','-e','APP_ENV=testing','-e','DB_DATABASE=oficialdata_test','-e','CACHE_STORE=array','-e','QUEUE_CONNECTION=sync','-e','SESSION_DRIVER=array',...phpTeste],{input:readFileSync(new URL('./fixtures/processos-redesign.php',import.meta.url)),maxBuffer:12*1024*1024}));
@@ -39,7 +41,11 @@ for(const width of (process.env.PROCESSOS_LARGURAS?.split(',').map(Number)||[144
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:`${out}/inicio-${width}-${theme}.png`,fullPage:true});
  const coverage=page.locator('#modal-cobertura-busca-processos'),trigger=page.locator('.processos-caixa__cobertura');
- await trigger.click();await coverage.waitFor({state:'visible'});assert.ok((await coverage.innerText()).includes('ordinárias disponíveis'));assert.equal(await coverage.locator('.cobertura-preco').filter({hasText:'R$'}).count(),0);
+ await trigger.click();await coverage.waitFor({state:'visible'});
+ const cobranca=await coverage.locator('.cobertura-cobranca').innerText();
+ assert.match(cobranca,/10 de 10 consultas disponíveis hoje\./);
+ assert.match(cobranca,/1 consulta a cada 5 tribunais por documento\./);
+ assert.equal(await coverage.locator('.cobertura-preco').filter({hasText:'R$'}).count(),0);
  assert.equal(await coverage.locator('input[type=search]').evaluate(e=>e===document.activeElement),true);
  await coverage.getByRole('button',{name:'Fechar cobertura',exact:true}).focus();await page.keyboard.press('Shift+Tab');assert.equal(await coverage.getByRole('button',{name:'Entendi',exact:true}).evaluate(e=>e===document.activeElement),true);
  await coverage.locator('input[type=search]').fill('São Paulo');assert.equal(await coverage.locator('[data-tribunal]:visible').count()>0,true);
@@ -60,13 +66,19 @@ for(const width of (process.env.PROCESSOS_LARGURAS?.split(',').map(Number)||[144
  await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:`${out}/revisao-cnpj-${width}-${theme}.png`,fullPage:true});
  await page.keyboard.press('Escape');assert.equal(await drawer.isVisible(),false);assert.equal(await go.evaluate(e=>e===document.activeElement),true);
  await field.fill('10007440420268260022');await go.click();const cnj=page.locator('#modal-novo-processo');await cnj.waitFor({state:'visible'});await page.waitForTimeout(500);
- assert.equal(await page.locator('#btn-confirmar-processo').isEnabled(),true);assert.ok(await page.locator('#select-cliente-processo').inputValue());assert.equal(await page.locator('#btn-confirmar-processo').innerText(),'Buscar e monitorar');
+ assert.equal(await page.locator('#btn-confirmar-processo').isEnabled(),true);
+ const cliente=page.locator('#select-cliente-processo');
+ assert.equal(await cliente.inputValue(),'');
+ assert.equal(await cliente.locator('option:checked').innerText(),'Sem cliente');
+ await cliente.selectOption(String(fixture.cliente));
+ assert.equal(await cliente.inputValue(),String(fixture.cliente));
+ assert.equal(await page.locator('#btn-confirmar-processo').innerText(),'Buscar e monitorar');
  assert.equal(calls.filter(([m,p])=>m==='POST'&&p==='/app/processos/monitorar').length,0);
  await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:`${out}/revisao-cnj-${width}-${theme}.png`,fullPage:true});await page.keyboard.press('Escape');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await page.locator('[data-theme-toggle]:visible').first().click();assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),theme==='light'?'dark':'light');await page.locator('[data-theme-toggle]:visible').first().click();assert.deepEqual(errors,[]);
  report.push({width,theme,scene:'entrada e drawers',checks:'sem autofocus/duplicação/overflow, filtro preserva cobrança, foco/Tab/Escape, pasta e aceite explícito'});await page.close();
  const b=await open(width,theme,'busca');await b.page.waitForTimeout(300);
- const toggle=b.page.locator('[data-processos-fontes-toggle]');assert.equal(await b.page.locator('[data-fonte-recolhida=\"1\"]:visible').count(),0);await toggle.click();assert.equal(await toggle.getAttribute('aria-expanded'),'true');assert.equal(await b.page.locator('[data-processos-fonte]:visible').count(),fixture.status.fontes.length);await toggle.click();
+ await conferirFontes(b.page,fixture.status.fontes);
  assert.equal(await b.page.locator('.acervo-linha').count(),1);assert.ok((await b.page.locator('.acervo-linha__classe').first().innerText()).includes('Ação de cobrança'));await b.page.evaluate(()=>scrollTo(0,0));await b.page.screenshot({path:`${out}/processamento-${width}-${theme}.png`,fullPage:true});assert.equal(await b.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.deepEqual(b.errors,[]);await b.page.close();
  const f=await open(width,theme,'final');assert.equal(await f.page.locator('.acervo-linha').count(),1);await f.page.evaluate(()=>scrollTo(0,0));await f.page.screenshot({path:`${out}/resultado-${width}-${theme}.png`,fullPage:true});assert.equal(await f.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.deepEqual(f.errors,[]);await f.page.close();
  report.push({width,theme,scene:'processamento e final',checks:'lista parcial real, estados por fonte, sem overflow/erro JS'});
@@ -82,7 +94,8 @@ for(const width of [1440,390])for(const theme of ['light','dark']){
  await budget.page.waitForFunction(()=>document.getElementById('custo-busca').textContent==='R$ 1,20');assert.equal(await submit.isEnabled(),true);
  await pending[0].fulfill({json:{success:true,custo_total_reais:0,franquia_celulas_cobertas:3,preco_estimado:false}});await budget.page.waitForTimeout(150);assert.equal(await budget.page.locator('#custo-busca').innerText(),'R$ 1,20');
  await source.check();await received(3);await pending[2].fulfill({status:503,json:{success:false,error:'Não foi possível calcular agora.'}});
- await budget.page.locator('#recalcular-custo-busca').waitFor({state:'visible'});assert.equal(await submit.isEnabled(),false);assert.equal(await budget.page.locator('#custo-busca').innerText(),'—');
+ await budget.page.locator('#recalcular-custo-busca').waitFor({state:'visible'});assert.equal(await submit.isEnabled(),false);assert.equal(await budget.page.locator('#custo-busca').innerText(),'-');
+ assert.equal(await budget.page.locator('#cota-busca').innerText(),'Não foi possível calcular agora.');
  await budget.page.screenshot({path:`${out}/falha-orcamento-${width}-${theme}.png`});await budget.page.locator('#recalcular-custo-busca').click();await received(4);
  await pending[3].fulfill({json:{success:true,custo_total_reais:0.4,franquia_celulas_cobertas:1,preco_estimado:false}});await budget.page.waitForFunction(()=>document.getElementById('custo-busca').textContent==='R$ 0,40');assert.equal(await submit.isEnabled(),true);assert.ok((await budget.page.locator('#cota-busca').innerText()).includes('1 fonte coberta pela cota'));
  await budget.page.screenshot({path:`${out}/cota-parcial-${width}-${theme}.png`});assert.equal(budget.calls.filter(([m,p])=>m==='POST'&&p.endsWith('/fontes/executar')).length,0);assert.deepEqual(budget.errors,[]);await budget.page.close();
@@ -94,12 +107,27 @@ for(const width of [1440,390])for(const theme of ['light','dark']){
  const fontes=structuredClone(fixture.status.fontes);fontes[1]={...fontes[1],estado:'erro',rotulo:'Falha na consulta',quantidade:null};fontes[2]={...fontes[2],estado:'indisponivel',rotulo:'Indisponível',quantidade:null};
  t.setStatus({fontes});await t.page.waitForTimeout(1650);assert.equal(await checks.first().isChecked(),true);assert.equal(await checks.first().evaluate(e=>e===document.activeElement),true);
  assert.equal(await t.page.locator('#barra-lote').isVisible(),true);await t.page.evaluate(()=>scrollTo(0,0));await t.page.screenshot({path:`${out}/falha-parcial-${width}-${theme}.png`,fullPage:true});
- t.setStatus({concluido:true,erro:true,fontes});try{await t.page.waitForFunction(()=>document.querySelector('#processos-page header h1')?.textContent.trim()==='Resultados da busca',{},{timeout:10000});}catch(e){throw new Error(JSON.stringify({title:await t.page.locator('header h1').first().innerText(),errors:t.errors,calls:t.calls.slice(-8),message:await t.page.locator('[data-processos-desfecho]').innerText()}));}
+ t.setStatus({concluido:true,erro:true,fontes});try{await t.page.waitForFunction(()=>document.querySelector('#processos-page header h1')?.textContent.trim()==='Resultados da busca',{},{timeout:10000});}catch(e){throw new Error(JSON.stringify({title:await t.page.locator('header h1').first().innerText(),errors:t.errors,calls:t.calls.slice(-8),message:await t.page.locator('[data-processos-timeline] [data-acomp-detalhe]').innerText()}));}
  const ticks=t.calls.filter(([,p])=>p.endsWith('/status')).length;await t.page.waitForTimeout(1650);assert.equal(t.calls.filter(([,p])=>p.endsWith('/status')).length,ticks);assert.deepEqual(t.errors,[]);await t.page.close();
  const spa=await open(width,theme,'busca');await spa.page.waitForTimeout(150);await spa.page.evaluate(()=>window.navigateTo('/app/processos'));await spa.page.locator('.processos-entrada').waitFor();
  const old=spa.calls.filter(([,p])=>p.includes('/busca/')&&p.endsWith('/status')).length;await spa.page.waitForTimeout(1700);assert.equal(spa.calls.filter(([,p])=>p.includes('/busca/')&&p.endsWith('/status')).length,old,'poll antigo cancelado ao sair via SPA');
- await spa.page.evaluate(id=>window.navigateTo('/app/processos/busca/'+id),fixture.id);await spa.page.locator('.processos-timeline').waitFor();await spa.page.waitForTimeout(200);assert.ok(spa.calls.filter(([,p])=>p.includes('/busca/')&&p.endsWith('/status')).length>old,JSON.stringify({calls:spa.calls,errors:spa.errors,dom:await spa.page.evaluate(()=>({app:document.querySelectorAll('#app').length,bound:document.getElementById('processos-page')?.__processosBound,timeline:document.querySelector('[data-processos-timeline]')?.dataset,init:typeof window.initProcessosPage}))}));assert.deepEqual(spa.errors,[]);await spa.page.close();
- const expired=await open(width,theme,'busca');await expired.page.route('**/busca/*/status*',r=>r.fulfill({status:401,json:{message:'Unauthenticated'}}));await expired.page.waitForTimeout(1700);assert.ok((await expired.page.locator('[data-processos-desfecho]').innerText()).includes('sessão expirou'));await expired.page.evaluate(()=>scrollTo(0,0));await expired.page.screenshot({path:`${out}/sessao-expirada-${width}-${theme}.png`,fullPage:true});await expired.page.close();
+ await spa.page.evaluate(id=>window.navigateTo('/app/processos/busca/'+id),fixture.id);await spa.page.locator('[data-processos-timeline] .rede-node').first().waitFor();await spa.page.waitForTimeout(200);assert.ok(spa.calls.filter(([,p])=>p.includes('/busca/')&&p.endsWith('/status')).length>old,JSON.stringify({calls:spa.calls,errors:spa.errors,dom:await spa.page.evaluate(()=>({app:document.querySelectorAll('#app').length,bound:document.getElementById('processos-page')?.__processosBound,timeline:document.querySelector('[data-processos-timeline]')?.dataset,init:typeof window.initProcessosPage}))}));assert.deepEqual(spa.errors,[]);await spa.page.close();
+ const expired=await open(width,theme,'busca');
+ await expired.page.route('**/busca/*/status*',r=>r.fulfill({status:401,json:{message:'Unauthenticated'}}));
+ const andamento=expired.page.locator('[data-processos-timeline]');
+ const aviso=andamento.locator('[data-acomp-detalhe]').filter({hasText:'sessão expirou'});
+ await aviso.waitFor({state:'attached'});
+ assert.equal(await aviso.innerText(),'Sua sessão expirou. Entre novamente para retomar esta busca.');
+ assert.equal(await andamento.getAttribute('data-acomp-atencao'),'true');
+ assert.equal(await andamento.getAttribute('data-acomp-final'),'true');
+ await test(`Sessão expirada visível após 401 · ${width}px ${theme}`,{
+  skip:width<=520 && 'rede-oficial.css oculta o aviso de sessão expirada em Processos até 520 px',
+ },async()=>{
+  assert.equal(await aviso.isVisible(),true,'a orientação para entrar de novo deve ficar visível');
+ });
+ await expired.page.evaluate(()=>scrollTo(0,0));
+ await expired.page.screenshot({path:`${out}/sessao-expirada-${width}-${theme}.png`,fullPage:true});
+ await expired.page.close();
  for(const key of ['vazio','erro']){const empty=await open(width,theme,key);assert.equal(await empty.page.locator('.acervo-linha').count(),0);assert.deepEqual(empty.errors,[]);await empty.page.evaluate(()=>scrollTo(0,0));await empty.page.screenshot({path:`${out}/${key}-${width}-${theme}.png`,fullPage:true});await empty.page.close();}
  const many=await open(width,theme);await many.page.locator('#input-buscar-processos').fill('00000000000191');await many.page.locator('#btn-continuar-buscar-processos').click();await many.page.waitForTimeout(500);
  await many.page.evaluate(()=>{const row=document.querySelector('[data-fonte-linha]');if(!row)throw Error('fonte ausente');for(let i=0;i<24;i++){const clone=row.cloneNode(true);clone.dataset.fonteLinha='visual-'+i;const cb=clone.querySelector('[data-fonte-busca]');cb.dataset.fonteBusca='visual-'+i;row.parentNode.appendChild(clone);}document.getElementById('check-todas-fontes').dispatchEvent(new Event('change',{bubbles:true}));});

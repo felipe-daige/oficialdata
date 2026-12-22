@@ -18,6 +18,7 @@ try {
         await page.addInitScript(t => localStorage.setItem('oficialdata-theme', t), theme);
         await page.route('**/*', async route => {
             const req = route.request(), url = new URL(req.url());
+            if (req.method() === 'GET' && url.pathname === '/js/analista-eventos.js') return route.fulfill({ contentType: 'application/javascript', body: '' });
             if (req.resourceType() === 'document') documents.push(url.pathname);
             if (req.method() !== 'GET') writes.push(req.url());
             if (/^\/(css|js|build|images|binary_files)\//.test(url.pathname)) {
@@ -77,14 +78,21 @@ try {
         for (const href of await tabs.locator('a').evaluateAll(links => links.map(a => a.href))) {
             assert.equal(new URL(href).searchParams.has('alvo'), false);
         }
+        const cliente = `cliente:${fx.cliente}`;
+        const abrirCadastro = async () => {
+            await page.locator(`[data-acervo-resumo] [data-abrir-grupo="${cliente}"]`).click();
+            await page.locator(`[data-monitorar-parte="${cliente}"]`).click();
+        };
         // Snapshot atualizado não tem scripts executáveis: o retorno precisa religar o híbrido.
         await page.evaluate(() => document.dispatchEvent(new CustomEvent('spa:conteudo-atualizado', { detail: { prefixo: '/app/processos' } })));
         await navigate('/app/acervo-saida');
         await page.locator('[data-saida]').waitFor();
         await page.goBack();
         await page.locator('.acervo-hibrido').waitFor();
-        await page.locator('[data-monitorar-parte]').first().click();
-        await page.locator('[data-acervo-cadastro] input[name=acervo-parte]').first().waitFor();
+        await abrirCadastro();
+        const parte = page.locator(`[data-acervo-cadastro] input[name=acervo-parte][value="${cliente}"]`);
+        await parte.waitFor();
+        assert.equal(await parte.isChecked(), true, 'o cadastro deve abrir com o cliente escolhido');
         await page.screenshot({ path: `${out}/historico-${width}-${theme}.png`, fullPage: true });
         await navigate('/app/acervo-saida');
         await page.goBack();
@@ -94,7 +102,7 @@ try {
         await navigate('/app/processos/acervo?modo=clientes');
         optionsDelay = 300;
         const before = optionsRequests;
-        await page.locator('[data-monitorar-parte]').first().click();
+        await abrirCadastro();
         await page.waitForFunction(() => document.querySelector('[data-acervo-cadastro]')?.hidden === false);
         await navigate('/app/acervo-saida');
         await page.waitForTimeout(400);

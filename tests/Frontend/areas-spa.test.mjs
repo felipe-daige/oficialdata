@@ -19,6 +19,8 @@ try {
         await page.addInitScript(t => { localStorage.setItem('oficialdata-theme', t); localStorage.setItem('od_prazos_visao', 'lista'); }, theme);
         await page.route('**/*', async route => {
             const req = route.request(), u = new URL(req.url()), path = u.pathname;
+            // Desliga só o coletor. Toda escrita iniciada pela tela continua sob verificação.
+            if (req.method() === 'GET' && path === '/js/analista-eventos.js') return route.fulfill({ contentType: 'application/javascript', body: '' });
             calls.push([req.method(), path, u.search]);
             if (req.resourceType() === 'document') documents.push(path);
             const fulfill = value => route.fulfill(value).catch(() => {});

@@ -1,4 +1,5 @@
 import { evidencias, pastaFixtures, publico } from './support/caminhos.mjs';
+import { conferirFontes } from './support/fontes-processos.mjs';
 import { chromium } from '../Browser/Admin/playwright.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
@@ -70,12 +71,12 @@ try {
         const stopped = polls.length;
         await page.waitForTimeout(1700);
         assert.equal(polls.length, stopped, 'polling deve parar fora da tela');
+        const retomada = page.waitForResponse(r => new URL(r.url()).pathname === '/app/processos/busca/' + fixture.id + '/status');
         await page.goBack();
         await page.locator('[data-processos-timeline]').waitFor();
-        await page.waitForTimeout(200);
+        await retomada;
         assert.ok(polls.length > stopped, 'histórico sem scripts deve reiniciar o polling');
-        await page.locator('[data-processos-fontes-toggle]').click();
-        assert.equal(await page.locator('[data-processos-fontes-toggle]').getAttribute('aria-expanded'), 'true');
+        await conferirFontes(page, fixture.status.fontes);
         assert.equal(documents.length, 1, 'histórico não recarrega o documento');
         assert.deepEqual(errors, []);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);

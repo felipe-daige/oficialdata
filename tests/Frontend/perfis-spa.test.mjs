@@ -18,6 +18,8 @@ try {
         await page.addInitScript(theme => localStorage.setItem('oficialdata-theme', theme), theme);
         await page.route('**/*', async route => {
             const req = route.request(), url = new URL(req.url());
+            // Desliga só o coletor. Toda escrita iniciada pela tela continua sob verificação.
+            if (req.method() === 'GET' && url.pathname === '/js/analista-eventos.js') return route.fulfill({ contentType: 'application/javascript', body: '' });
             if (req.method() !== 'GET') {
                 writes.push({path: url.pathname, body: req.postDataJSON()});
                 return route.fulfill(sucessoAssinatura ? {json: {success: true}} : {status: 422, json: {error: 'Resposta simulada'}});

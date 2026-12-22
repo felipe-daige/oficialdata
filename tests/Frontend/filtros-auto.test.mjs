@@ -29,7 +29,7 @@ function resposta(html, url) {
 try {
     for (const [path, fixture] of Object.entries(fixtures)) for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
         if (process.env.FILTROS_ROTA && !path.includes(process.env.FILTROS_ROTA)) continue;
-        const page = await browser.newPage({ viewport: { width, height: 1000 }, locale: 'pt-BR' });
+        const page = await browser.newPage({ viewport: { width, height: 1000 }, locale: 'pt-BR', reducedMotion: 'reduce' });
         page.setDefaultTimeout(15000);
         const requests = [];
         await page.addInitScript(t => localStorage.setItem('oficialdata-theme', t), theme);
@@ -53,11 +53,16 @@ try {
         await page.goto('https://oficialdata.com.br' + path);
         const campo = page.locator('form[data-filtros-auto] input[name="busca"], form[data-filtros-auto] input[name="q"]');
         await campo.waitFor({ state: 'visible' });
+        // A segunda busca precisa interromper uma requisição já iniciada.
+        const primeira = page.waitForRequest(req => {
+            const url = new URL(req.url());
+            return url.pathname === path && (url.searchParams.get('busca') || url.searchParams.get('q')) === 'lucia';
+        });
         await campo.fill('lucia');
-        await page.waitForTimeout(450);
+        const anterior = await primeira;
         await campo.fill('helena');
         await page.waitForFunction(() => document.querySelector('#prova-filtro')?.textContent === 'helena');
-        await page.waitForTimeout(500);
+        await anterior.response();
         assert.equal(await campo.inputValue(), 'helena');
         assert.equal(await campo.evaluate(el => document.activeElement === el), true);
         assert.equal(await page.locator('#prova-filtro').textContent(), 'helena');
@@ -68,8 +73,13 @@ try {
             await campo.fill('falha');
             await page.waitForFunction(() => document.querySelector('[data-filtros-aviso]')?.textContent.includes('Não foi possível'));
             assert.equal(await page.locator('#prova-filtro').textContent(), 'helena');
-            await page.getByRole('link', { name: 'Limpar', exact: true }).click();
-            await page.waitForFunction(() => !location.search);
+            const form = page.locator('form[data-filtros-auto]:not([aria-busy])');
+            const limpar = form.getByRole('link', { name: 'Limpar', exact: true });
+            assert.equal(await limpar.getAttribute('href'), path);
+            await limpar.scrollIntoViewIfNeeded();
+            await limpar.click();
+            await page.waitForFunction(() => !location.search && document.querySelector('#prova-filtro')?.textContent === '');
+            assert.equal(new URL(page.url()).pathname, path);
             assert.equal(await campo.inputValue(), '');
             assert.equal(await page.locator('select[name="status"]').inputValue(), '');
         }

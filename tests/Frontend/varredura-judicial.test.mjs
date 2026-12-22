@@ -1,4 +1,5 @@
 import { evidencias, pastaFixtures, publico } from './support/caminhos.mjs';
+import { alternarTema } from './support/tema.mjs';
 import { chromium } from '../Browser/Admin/playwright.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
@@ -10,7 +11,7 @@ const browser = await chromium.launch({ args: ['--no-sandbox'] });
 const results = [];
 try {
     for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
-        const page = await browser.newPage({ viewport: { width, height: 900 } });
+        const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
         const errors = [], calls = [];
         page.on('pageerror', e => errors.push(e.message));
         await page.addInitScript(t => localStorage.setItem('oficialdata-theme', t), theme);
@@ -34,7 +35,7 @@ try {
         const kit = page.locator('#selecionar-kit-judicial');
         await kit.scrollIntoViewIfNeeded();
         await kit.click();
-        await page.waitForTimeout(250);
+        await page.locator('#estado-kit-judicial').filter({ hasText: /fontes? selecionadas?/ }).waitFor();
         const esperadas = await page.locator('[data-fonte-linha]').evaluateAll((rows, tipo) => rows
             .filter(r => r.dataset.kitPessoas.split(',').includes(tipo) && !r.classList.contains('hidden'))
             .map(r => r.dataset.fonteLinha).sort(), pessoa);
@@ -85,10 +86,8 @@ try {
         await complemento.hover();
         await page.screenshot({ path: `${out}/complementos-${width}-${theme}.png` });
         const toggle = page.locator('[data-theme-toggle]:visible').first();
-        await toggle.click();
-        assert.equal(await page.locator('html').getAttribute('data-theme'), theme === 'dark' ? 'light' : 'dark');
-        await toggle.click();
-        assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
+        const outro = await alternarTema(page, toggle, theme);
+        await alternarTema(page, toggle, outro);
         assert.deepEqual(errors, []);
         results.push({ pessoa, width, theme, selected: esperadas.length, noExecution: true, coverage: true, themeToggle: true });
         await page.close();
