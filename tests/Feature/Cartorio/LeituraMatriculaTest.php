@@ -556,3 +556,34 @@ it('confere os campos da certidão escaneada com o trecho da leitura', function 
     $saida = app(LeituraMatricula::class)->ler(leituraMatArquivo());
     expect($saida['leitura']['documento'])->toBe(['emitido_em' => '2026-10-19', 'validade_dias' => 15]);
 });
+
+it('esquema 3: área do terreno, área construída da averbação e tipo saem conferidos', function () {
+    $imovel = ['matricula' => '12.345', 'cartorio' => '1º RI', 'descricao' => 'Casa no lote 14', 'area' => '360,00 m²',
+        'area_terreno' => '360,00 m²', 'area_construida' => '120,50 m²', 'tipo' => 'casa', 'endereco' => 'Rua A, 10',
+        'trecho' => 'MATRÍCULA Nº 12.345. Lote 14 da quadra M, com 360,00 m²',
+        'trecho_construcao' => 'Av.5/12.345 averba-se a construção de uma casa com 120,50 m² de área construída'];
+    Http::fake(['*' => Http::response(leituraMatResposta(leituraMatValida(['imovel' => $imovel])))]);
+
+    $saida = app(LeituraMatricula::class)->ler(leituraMatArquivo());
+
+    expect($saida['recusados'])->toBe(0)
+        ->and($saida['leitura']['versao_esquema'])->toBe(3)
+        ->and($saida['leitura']['imovel']['area_terreno'])->toBe('360,00 m²')
+        ->and($saida['leitura']['imovel']['area_construida'])->toBe('120,50 m²')
+        ->and($saida['leitura']['imovel']['tipo'])->toBe('casa')
+        ->and($saida['leitura']['imovel'])->not->toHaveKey('trecho_construcao');
+});
+
+it('esquema 3: área construída sem prova no documento some SEM contar como recusa; tipo fora da lista vira null', function () {
+    $imovel = ['matricula' => '12.345', 'cartorio' => '1º RI', 'descricao' => 'Lote 14', 'area' => '360,00 m²',
+        'area_terreno' => '360,00 m²', 'area_construida' => '210,00 m²', 'tipo' => 'mansão', 'endereco' => 'Rua A, 10',
+        'trecho' => 'MATRÍCULA Nº 12.345. Lote 14 da quadra M, com 360,00 m²'];
+    Http::fake(['*' => Http::response(leituraMatResposta(leituraMatValida(['imovel' => $imovel])))]);
+
+    $saida = app(LeituraMatricula::class)->ler(leituraMatArquivo());
+
+    expect($saida['recusados'])->toBe(0)
+        ->and($saida['leitura']['imovel']['area_terreno'])->toBe('360,00 m²')
+        ->and($saida['leitura']['imovel']['area_construida'])->toBeNull()
+        ->and($saida['leitura']['imovel']['tipo'])->toBeNull();
+});
