@@ -7,7 +7,7 @@ import {
   montar, nome, pedir, permitirDesfazer, pessoas, seletorCaso, tipos, usarNoRelatorio,
 } from "./estudio-alvo-ui.js";
 import { consultar, imovelParaRelatorio, processo } from "./estudio-alvo-consultas.js";
-import { abrirGuardado, cadastroAvulso } from "./estudio-alvo-guardar.js";
+import { cadastroAvulso, listarGuardados } from "./estudio-alvo-guardar.js";
 
 const gratis = `<p class="alvoGratis">${icone("escudo")}Grátis. O motivo só é pedido na hora de consultar.</p>`;
 const objetivos = {
@@ -429,7 +429,7 @@ function abrirAchado(botao) {
   abrir({ valor, nome: rotulo, achado, origem: botao });
 }
 
-window.EstudioAlvos = { abrir, abrirGuardado, reconhecer, botaoAchado, abrirAchado };
+window.EstudioAlvos = { abrir, listarGuardados, reconhecer, botaoAchado, abrirAchado };
 instalarBusca(abrir);
 
 // O mesmo cabeçalho serve também Processos e os painéis do Estúdio.

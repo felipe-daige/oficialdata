@@ -108,3 +108,63 @@ export function abrirGuardado(alvo, { retorno = false, caso, origem } = {}) {
   iniciar?.();
   return ui;
 }
+
+// A linha abre o dado original. A ficha só aparece com identificação do dono pelo acervo.
+export function listarGuardados(caixa, pagina, { busca, caso } = {}) {
+  caixa.replaceChildren();
+  caixa.hidden = !pagina?.itens?.length;
+  if (caixa.hidden) return;
+  function linha(alvo) {
+    const item = document.createElement("div");
+    item.className = "outroAlvo";
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.dataset.alvo = alvo.id;
+    botao.setAttribute("aria-haspopup", "dialog");
+    const dado = (rotulo, valor) => `<span class="dadoAlvo"><small>${rotulo}</small><b>${esc(valor)}</b></span>`;
+    botao.innerHTML = `<span class="iconeAlvo">${icone(tipos[alvo.tipo][2])}</span>
+      ${dado(tipos[alvo.tipo][3], formatar(alvo))}
+      ${alvo.apelido ? dado("Apelido", alvo.apelido) : ""}
+      ${!caso ? dado("Caso", alvo.caso_id ? nome(alvo.caso_nome) || "Caso " + alvo.caso_id : "Sem Caso") : ""}
+      ${icone("arrow")}`;
+    botao.onclick = () => abrirGuardado(alvo, { origem: botao });
+    item.append(botao);
+    if (alvo.pessoa_id) {
+      const dono = document.createElement("a");
+      dono.href = "#perfil/" + Number(alvo.pessoa_id);
+      dono.textContent = "Dono: " + (nome(alvo.dono) || "Abrir Ficha");
+      item.append(dono);
+    }
+    return item;
+  }
+  const lista = document.createElement("div");
+  lista.className = "listaAlvos";
+  const mais = document.createElement("button");
+  mais.type = "button";
+  mais.className = "link maisAlvos";
+  mais.textContent = "Ver Mais Alvos";
+  function incluir(p) {
+    lista.append(...p.itens.map(linha));
+    mais.textContent = "Ver Mais Alvos";
+    mais.hidden = !p.mais;
+  }
+  incluir(pagina);
+  caixa.append(lista, mais);
+  mais.onclick = async () => {
+    const ultimo = lista.lastElementChild;
+    const params = new URLSearchParams({ antes: ultimo.firstElementChild.dataset.alvo });
+    if (caso) params.set("caso_id", caso);
+    if (busca) params.set("q", busca.slice(0, 100));
+    mais.disabled = true;
+    try {
+      const p = await pedir(rota + "?" + params);
+      if (!lista.isConnected) return;
+      incluir(p);
+      ultimo.nextElementSibling?.querySelector("button").focus({ preventScroll: true });
+    } catch {
+      mais.textContent = "Tentar Novamente";
+    } finally {
+      mais.disabled = false;
+    }
+  };
+}

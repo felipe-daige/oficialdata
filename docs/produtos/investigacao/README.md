@@ -256,6 +256,7 @@ A pílula de lotes atualiza o andamento na própria linha. **Mostrar** busca a l
 
 ### Adicionar Alvo
 
+- [x] 22/12/2026 | **Outros Alvos** em Pessoas e os alvos do caso junto às fichas no Resumo.
 - [x] 22/12/2026 | Adicionar placa, telefone, e-mail, imóvel ou nome, escolher o motivo e desfazer na própria gaveta.
 - [x] 22/12/2026 | Guardar e desfazer alvos sem documento, listar por conta e vincular ou desvincular um caso.
 - [x] 22/12/2026 | Gaveta média de 560 px, sem etapas e com altura pelo conteúdo. Só o corpo rola. Até 760 px, a folha respeita o teclado e o limite de 92dvh.
@@ -269,6 +270,8 @@ A pílula de lotes atualiza o andamento na própria linha. **Mostrar** busca a l
 - [x] 21/12/2026 | Colar Vários com texto, CSV ou TXT e conferência antes de gravar.
 - [x] 21/12/2026 | Abertura no Início, em Pessoas, no seletor de Consultas, em Processos e em resultados.
 - [x] 21/12/2026 | Busca nas Pessoas no cabeçalho de todo o Estúdio, com recentes e atalhos de teclado.
+
+**Pessoas** apresenta Outros Alvos abaixo das fichas em Todos. A busca inclui o valor, o apelido, o caso e o nome do dono. O Resumo mostra os alvos daquele caso junto às pessoas e empresas. A linha reabre a gaveta de consulta com o dado preenchido. Quando o dono foi identificado, o link **Dono** abre a ficha dele.
 
 **Adicionar** guarda o dado e o apelido opcional. A seleção entre os quatro motivos vale só para guardar. A consulta direta tem confirmação própria. Se a fonte estiver em manutenção, o cadastro continua disponível. Em um alvo repetido, a gaveta abre o registro existente e permite confirmar uma troca de caso. Só a primeira inclusão oferece **Desfazer**.
 
@@ -462,6 +465,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 22/12/2026 | Pessoas e Resumo exibem os alvos guardados com acesso à consulta e à ficha do dono confirmado.
 
 - 22/12/2026 | A gaveta oferece Adicionar junto à consulta e reabre a matrícula com o município e o cartório originais.
 
