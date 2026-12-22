@@ -129,3 +129,11 @@ escrita é atômica: grava um `.tmp` e depois faz `rename`.
   grade nova com o mesmo enunciado; a assinatura da grade só lia imagens de `imgs.hcaptcha.com/<id>`,
   saía vazia e a rodada 2 parecia parada. Agora vale o fim da URL (ou do conteúdo embutido), e
   assinatura vazia não encerra o login. Custo da tentativa: R$ 0,04.
+- 22/12/2026: segunda tentativa veio com desafio de imagem única ("clique no objeto que quebra o padrão
+  da linha"), que o solver de grade não resolve. O login agora pede outro desafio pelo botão de
+  recarregar, sem chamar o solver, até 4 vezes; `rodadas` conta só as rodadas pagas.
+- 22/12/2026: depois da troca, a posição do iframe foi lida enquanto ele encolhia (520 → 400 px): o
+  recorte e os cliques, inclusive o "Verificar", saíram 60 px à esquerda. A posição do desafio só vale
+  quando se repete em duas leituras seguidas.
+- 22/12/2026: não bastou: o iframe só encolhe quando os ladrilhos da grade nova chegam, depois daquelas
+  leituras. A rodada agora relê a posição do iframe com a grade pronta, logo antes de recortar e clicar.
