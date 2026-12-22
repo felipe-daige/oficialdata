@@ -59,14 +59,26 @@ passa a exigi-lo. Nas capitais vale desde 01/2026; nos demais municípios, a par
   - O teto é de **R$ 20/mês** (`CIB_RELOGIN_TETO_BRL`), com até **12 logins/dia**
     (`CIB_LOGINS_DIA`) e 10 min entre tentativas.
   - Ele nunca usa o livro do gov.br, cujo teto de R$ 40 é dividido por MTE, SP e PE.
-- O login só acontece **quando chega pedido** e a sessão caiu, nunca em laço. Sessão `EXPIRADA` no
-  batimento é o estado de repouso.
+- **Mantém-viva** (pedido do Felipe em 22/12/2026: a sessão não pode cair e, se cair, reloga sozinha).
+  Parado, o atendente age a cada 15 min, e já na subida:
+  - O Bearer é um JWT de 1 h emitido no login interno. Faltando menos de 20 min, o atendente abre o
+    serviço de novo e entra pelo login interno, de graça.
+  - Com o Bearer bom, uma chamada leve (`urbano/municipio/Dourados`) renova a sessão do portal, que
+    sem atividade cai em 1 h (medido: de 3475 s para 3600 s).
+  - Se a chamada disser sessão caída, ou o portal pedir captcha, reloga. O login pago continua sob o
+    freio (10 min, 12/dia, R$ 20/mês). Receita lenta (sem resposta em 45 s) não dispara relogin.
+  - O batimento fica `ATIVA` enquanto o mantém-viva passa.
+- O religador do host (`/usr/local/bin/rpa-religador.sh`, cópia de `scripts/rpa/rpa-religador.sh`)
+  relança o atendente quando o batimento passa de 120 s e o Chrome `:98` quando ele cai. A cópia do
+  host foi atualizada com a linha do CIB em 22/12/2026.
 - A consulta roda dentro da aba. Um espião instalado por `aoAbrirDocumento` guarda os três
   cabeçalhos que a tela manda, e o atendente só chama a API com eles. O Bearer nunca sai do Chrome.
 - **Ritmo:**
   - um pedido por vez, com 2 s entre chamadas;
   - teto de 120 consultas por hora (`CIB_CONSULTAS_HORA`);
-  - uma repetição em 5xx;
+  - uma repetição em 5xx ou sem resposta em 45 s (a primeira chamada depois de parado levou 22 s);
+  - 500 com a mensagem que a tela trata como sessão inválida (`Token`, `Acesso Inválido`) conta como
+    sessão caída;
   - um relogin forçado se vier 401 ou 403 no meio da consulta.
 - **Escolha do imóvel:**
   - a cidade é escolhida pela UF e pelo nome igual, sem acento nem caixa, porque há homônimas;
@@ -153,3 +165,7 @@ escrita é atômica: grava um `.tmp` e depois faz `rename`.
   `#/login`. O clique do login interno errava o botão porque a posição era lida no meio da rolagem
   (o cabeçalho encolhe); o botão só é clicado quando duas leituras seguidas dão a mesma posição.
   Medido na aba: `cib/VQ9GCFQ1` e `imovel/urbano/VQ9GCFQ1` responderam 200.
+- 22/12/2026: a primeira consulta depois do #721 falhou por teto CDP: a chamada à API levou 22 s (as
+  seguintes, 0,2 s). A chamada agora desiste em 45 s e a conexão do atendente espera 60 s. Entrou o
+  mantém-viva (renova o portal a cada 15 min e o Bearer antes de vencer, reloga se cair), e o
+  religador instalado no host ganhou a linha do CIB, que só existia no repositório.

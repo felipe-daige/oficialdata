@@ -111,11 +111,22 @@ export class SessaoCaiu extends Error {}
  */
 export const JS_ESPIAO = `(()=>{if(window.__cibEspiao)return;window.__cibEspiao=1;const nomes={"authorization":"Authorization","x-client-host":"X-Client-Host","x-id-client-name":"X-ID-CLIENT-NAME"};const guardar=(u,k,v)=>{const n=nomes[String(k).toLowerCase()];if(!n||String(u).indexOf("/consultar-gerir-imoveis/api/")<0)return;window.__cibCab=Object.assign(window.__cibCab||{},{[n]:v});};const o=XMLHttpRequest.prototype.open,s=XMLHttpRequest.prototype.setRequestHeader;XMLHttpRequest.prototype.open=function(m,u){this.__cibUrl=u;return o.apply(this,arguments)};XMLHttpRequest.prototype.setRequestHeader=function(k,v){try{guardar(this.__cibUrl,k,v)}catch(e){}return s.apply(this,arguments)};const f=window.fetch;if(f)window.fetch=function(i,init){try{const u=typeof i==="string"?i:(i&&i.url);new Headers((init&&init.headers)||(i&&i.headers)||{}).forEach((v,k)=>guardar(u,k,v))}catch(e){}return f.apply(this,arguments)};})()`;
 
-/** Os três cabeçalhos já vistos nesta aba? (Só a presença sai do navegador.) */
-export const JS_TEM_CABECALHOS = '!!(window.__cibCab&&window.__cibCab.Authorization&&window.__cibCab["X-Client-Host"]&&window.__cibCab["X-ID-CLIENT-NAME"])';
+/**
+ * Os três cabeçalhos já vistos nesta aba, com o Bearer valendo por mais `margemSeg`? O Bearer é um JWT de 1 h
+ * emitido no login interno (medido em 22/12/2026); vencido, a API recusa. Só a resposta sim/não sai do navegador.
+ */
+export const jsTemCabecalhos = (margemSeg = 120) => `(()=>{const c=window.__cibCab;if(!(c&&c.Authorization&&c["X-Client-Host"]&&c["X-ID-CLIENT-NAME"]))return false;try{const p=String(c.Authorization).replace(/^Bearer\\s+/i,"").split(".")[1];const exp=JSON.parse(atob(p.replace(/-/g,"+").replace(/_/g,"/"))).exp;if(exp&&exp*1000-Date.now()<${Number(margemSeg)}*1000)return false}catch(e){}return true})()`;
+export const JS_TEM_CABECALHOS = jsTemCabecalhos(120);
 
 /** GET na API da tela, dentro da aba, com os cabeçalhos dela. Devolve status e corpo, nunca o cabeçalho. */
-export const jsChamar = (caminho) => `(async()=>{const c=window.__cibCab||{};if(!c.Authorization)return {status:0,corpo:"SEM_CABECALHOS"};const r=await fetch(${JSON.stringify(BASE_API + caminho)},{credentials:"include",headers:Object.assign({Accept:"application/json, text/plain, */*"},c)});return {status:r.status,corpo:await r.text()}})()`;
+// A primeira chamada depois de um tempo parado levou 22 s (medido em 22/12/2026; as seguintes, 0,2 s): o fetch
+// desiste em 45 s, abaixo do teto CDP do atendente (60 s), e volta como `TEMPO_ESGOTADO`.
+export const ESPERA_API_MS = 45_000;
+export const jsChamar = (caminho) => `(async()=>{const c=window.__cibCab||{};if(!c.Authorization)return {status:0,corpo:"SEM_CABECALHOS"};const a=new AbortController();const t=setTimeout(()=>a.abort(),${ESPERA_API_MS});try{const r=await fetch(${JSON.stringify(BASE_API + caminho)},{credentials:"include",signal:a.signal,headers:Object.assign({Accept:"application/json, text/plain, */*"},c)});return {status:r.status,corpo:await r.text()}}catch(e){return {status:0,corpo:"TEMPO_ESGOTADO"}}finally{clearTimeout(t)}})()`;
+
+/** 500 com a mensagem que a própria tela trata como sessão inválida (interceptor `isSessaoInvalida` do app). */
+export const sessaoInvalida = (r) => r?.status >= 500 && /Required request header 'Authorization'|Acesso Inv.lido|Token/i.test(String(r?.corpo ?? ''));
+const semResposta = (r) => r?.status >= 500 || r?.corpo === 'TEMPO_ESGOTADO';
 
 const lerJson = (r) => { try { return JSON.parse(String(r?.corpo ?? '')); } catch { return null; } };
 const enc = (s) => encodeURIComponent(String(s));
@@ -132,17 +143,17 @@ export const consultar = async ({ chamar, pedido, dormir = (ms) => new Promise((
       if (!primeira) await dormir(intervaloMs);
       primeira = false;
       const r = await chamar(caminho);
-      if ([401, 403].includes(r?.status) || r?.corpo === 'SEM_CABECALHOS') throw new SessaoCaiu(`HTTP ${r?.status} em ${caminho.split('/')[0]}`);
-      if (r?.status >= 500 && tentativa < 2) continue;
+      if ([401, 403].includes(r?.status) || r?.corpo === 'SEM_CABECALHOS' || sessaoInvalida(r)) throw new SessaoCaiu(`HTTP ${r?.status} em ${caminho.split('/')[0]}`);
+      if (semResposta(r) && tentativa < 2) continue;
       return r;
     }
   };
-  const erro5xx = (r) => ({ status: 'erro', mensagem: `A Receita respondeu erro (HTTP ${r.status}).` });
+  const erro5xx = (r) => ({ status: 'erro', mensagem: r.corpo === 'TEMPO_ESGOTADO' ? 'A Receita não respondeu a tempo.' : `A Receita respondeu erro (HTTP ${r.status}).` });
   const vazio = (j) => j === null || (Array.isArray(j) && j.length === 0) || (typeof j === 'object' && Object.keys(j).length === 0);
 
   const lerImovel = async (cib, extra = {}) => {
     const r = await pedir(`imovel/urbano/${cib}`);
-    if (r.status >= 500) return erro5xx(r);
+    if (semResposta(r)) return erro5xx(r);
     const lido = r.status === 200 ? interpretarImovel(lerJson(r)) : null;
     if (!lido) return { status: 'nao_encontrado', mensagem: 'O CIB existe, mas a Receita não devolveu cadastro de imóvel urbano para ele.', ...extra };
     return { status: 'sucesso', imovel: lido.imovel, mensagem: null, ...extra };
@@ -150,19 +161,19 @@ export const consultar = async ({ chamar, pedido, dormir = (ms) => new Promise((
 
   if (pedido.cib) {
     const r = await pedir(`cib/${pedido.cib}`);
-    if (r.status >= 500) return erro5xx(r);
+    if (semResposta(r)) return erro5xx(r);
     if (r.status !== 200 || vazio(lerJson(r))) return { status: 'nao_encontrado', mensagem: 'A Receita não tem imóvel com este CIB.' };
     return lerImovel(pedido.cib);
   }
 
   const rm = await pedir(`urbano/municipio/${enc(pedido.municipio)}`);
-  if (rm.status >= 500) return erro5xx(rm);
+  if (semResposta(rm)) return erro5xx(rm);
   const jm = lerJson(rm);
   const municipio = escolherMunicipio(Array.isArray(jm) ? jm : jm?.list, pedido.municipio, pedido.uf);
   if (!municipio) return { status: 'cidade_sem_cib', mensagem: `A prefeitura de ${pedido.municipio}/${pedido.uf} ainda não enviou imóveis ao CIB.` };
 
   const ri = await pedir(`urbano/inscricao/${municipio.codigoIbge}/${enc(normalizarInscricao(pedido.inscricao))}`);
-  if (ri.status >= 500) return erro5xx(ri);
+  if (semResposta(ri)) return erro5xx(ri);
   const ji = lerJson(ri);
   const achada = escolherInscricao(Array.isArray(ji) ? ji : ji?.list, pedido.inscricao);
   if (!achada) {
@@ -189,6 +200,31 @@ export const atender = async ({ pedido, garantir, chamar, livro, agora = () => D
     }
   }
   return fora('A sessão da Receita caiu de novo durante a consulta.');
+};
+
+/** Chamada leve da API da tela que renova a sessão do portal (de ~3475 s para 3600 s, medido em 22/12/2026). */
+export const CAMINHO_MANTER = 'urbano/municipio/Dourados';
+/** Intervalo do mantém-viva: a sessão do portal dura 1 h sem atividade. */
+export const MANTER_MS = 15 * 60_000;
+/** O Bearer é renovado (login interno, de graça) quando falta menos que isto para vencer. */
+export const MANTER_MARGEM_TOKEN_SEG = 20 * 60;
+
+/**
+ * Mantém a sessão viva entre pedidos (Felipe, 22/12/2026: "não deixa a conexão cair e, se cair, relogin automático").
+ * Bearer perto de vencer ou ausente: `garantir(true)` (documento novo e login interno, de graça; login pago só se o
+ * portal caiu, e sob o freio de 10 min, 12/dia e R$ 20/mês). Bearer bom: uma chamada leve renova o portal; se ela
+ * disser sessão caída, mesmo `garantir(true)`. Sem resposta a tempo não reloga: é a Receita lenta, não a sessão.
+ */
+export const manterViva = async ({ page, temCom, chamar, garantir }) => {
+  if (!await temCom(page, MANTER_MARGEM_TOKEN_SEG)) {
+    const g = await garantir(true);
+    return { ok: Boolean(g?.ok), acao: 'token', ...(g?.mensagem ? { mensagem: g.mensagem } : {}) };
+  }
+  const r = await chamar(CAMINHO_MANTER);
+  if (r?.status === 200) return { ok: true, acao: 'renovou' };
+  if (r?.corpo === 'TEMPO_ESGOTADO') return { ok: false, acao: 'sem_resposta', mensagem: 'a Receita não respondeu a tempo' };
+  const g = await garantir(true);
+  return { ok: Boolean(g?.ok), acao: 'relogin', ...(g?.mensagem ? { mensagem: g.mensagem } : { mensagem: `HTTP ${r?.status}` }) };
 };
 
 const argumento = (argv, nome, padrao = null) => {
@@ -275,15 +311,17 @@ export const executar = async (argv) => {
   let browser = null, page = null, espiao = false;
   const pagina = async () => {
     if (browser?.isConnected && !browser.isConnected()) { browser = null; page = null; espiao = false; }
-    if (!browser) { browser = await conectar({ browserWsPerfil: perfil, tetoMs: 20000 }); if (sessao === 'SEM_CONEXAO') sessao = 'EXPIRADA'; }
+    // 60 s: acima da espera do fetch da API (45 s), que na primeira chamada depois de parado levou 22 s.
+    if (!browser) { browser = await conectar({ browserWsPerfil: perfil, tetoMs: 60000 }); if (sessao === 'SEM_CONEXAO') sessao = 'EXPIRADA'; }
     if (!page) { page = await browser.ownedPage(join(dirEstado, 'aba-propria.json')); espiao = false; }
     if (!espiao) { await page.aoAbrirDocumento(JS_ESPIAO); espiao = true; }
     return page;
   };
   const soltar = async () => { try { await browser?.disconnect?.(); } catch {} browser = null; page = null; espiao = false; };
-  const tem = async (p) => Boolean(await p.avaliar(JS_TEM_CABECALHOS).catch(() => false));
+  const temCom = async (p, margemSeg) => Boolean(await p.avaliar(jsTemCabecalhos(margemSeg)).catch(() => false));
+  const tem = (p) => temCom(p, 120);
 
-  let ultimaSessaoOk = 0, sessao = 'EXPIRADA', atendidos = 0, ocupado = false;
+  let ultimaSessaoOk = 0, sessao = 'EXPIRADA', atendidos = 0, ocupado = false, ultimaManutencao = 0, manutencaoFalhou = false;
   const livro = [];
 
   // Batimento por timer, independente do laço: um login com seis rodadas de captcha leva minutos, e o
@@ -318,7 +356,30 @@ export const executar = async (argv) => {
 
   for (;;) {
     const nomes = (await readdir(pedidos).catch(() => [])).filter((n) => n.endsWith('.json')).sort();
-    if (nomes.length === 0) { await dormirReal(500); continue; }
+    if (nomes.length === 0) {
+      // Parado: mantém a sessão viva (já na subida, que é quando o relogin automático mais importa).
+      if (Date.now() - ultimaManutencao >= MANTER_MS) {
+        ultimaManutencao = Date.now();
+        ocupado = true;
+        try {
+          const m = await comTeto(manterViva({ page: await pagina(), temCom, garantir, chamar: async (c) => (await pagina()).avaliar(jsChamar(c)) }),
+            200_000, { ok: false, acao: 'travou', mensagem: 'o mantém-viva travou' });
+          if (m.ok) { ultimaSessaoOk = Date.now(); sessao = 'ATIVA'; }
+          // Renovação silenciosa não vai ao log; troca de token, relogin e falha vão.
+          if (m.acao !== 'renovou' || manutencaoFalhou !== !m.ok) registro(`manter ${m.acao} ${m.ok ? 'ok' : (m.mensagem ?? 'falhou')}`);
+          manutencaoFalhou = !m.ok;
+        } catch (e) {
+          registro(`manter: Chrome do CIB indisponível (${String(e.message).slice(0, 80)})`);
+          await soltar();
+          sessao = 'SEM_CONEXAO';
+          manutencaoFalhou = true;
+        }
+        ocupado = false;
+        continue;
+      }
+      await dormirReal(500);
+      continue;
+    }
 
     for (const nome of nomes) {
       const arquivo = join(pedidos, nome);
