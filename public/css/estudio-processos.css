@@ -485,7 +485,7 @@ button.smallBtn {
 .institution > span + svg {
     display: none;
 }
-#drawer .courtMark,
+.painelQuadro .courtMark,
 .associated .courtMark {
     width: 40px;
     height: 40px;
@@ -756,7 +756,7 @@ button.smallBtn {
     background: #95273a;
 }
 .painelProcessos .pe button:focus-visible {
-    outline: 2px solid var(--blue);
+    outline: 2px solid var(--ink);
     outline-offset: 2px;
 }
 .painelProcessos .modoEstudio label.checkline {

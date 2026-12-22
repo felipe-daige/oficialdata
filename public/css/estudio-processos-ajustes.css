@@ -163,10 +163,6 @@
     .agendaGrid {
         grid-template-columns: 100%;
     }
-    #drawer .tabs button {
-        font-size: 14px;
-        padding-inline: 7px;
-    }
 }
 @media (max-width: 680px) {
     .homeGrid {
@@ -285,10 +281,6 @@
     }
     .pageTitle p {
         font-size: 13px;
-    }
-    #drawer .tabs button {
-        font-size: 13px;
-        padding: 10px 5px;
     }
     #toast {
         bottom: 12px;
@@ -928,7 +920,6 @@ button.complete.ib {
 .newsRow,
 .oabSlot,
 .boardName,
-.board #drawer .head .line h2,
 .msg .msgMain b,
 .casePane .fieldPair,
 .greeting,

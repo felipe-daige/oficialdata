@@ -7,6 +7,10 @@ tags: [produtos, monitoramento-processos]
 
 ## Estúdio de Processos
 
+- [x] 22/12/2026 | O Quadro abre a gaveta larga ao lado do mapa. No celular ela sobe pela base da tela. Trilha, Docs, Notas, Prazos e Ficha ficam em uma linha, com acesso à página completa no rodapé.
+
+Log 22/12/2026 — Ao ler um ato ou abrir um formulário, o painel dá lugar à gaveta menor. Fechar restaura a aba e a posição no processo. Esc no painel devolve o foco ao cartão e retira o número do processo do endereço.
+
 - [x] 22/12/2026 | Ver um Item reúne detalhes e seletores. Registrar atende aos formulários, filtros e confirmações. Começar abre uma pasta nova ou uma inscrição da OAB.
 
 Log 22/12/2026 — Processos usa os selos e os botões dos modos do Estúdio. O teste cobre concluir um compromisso, salvar uma anotação, cancelar a exclusão e criar uma pasta.

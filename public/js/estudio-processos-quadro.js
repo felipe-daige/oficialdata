@@ -14,10 +14,9 @@ function boardView(espera) {
      ? `<div class="es-mapa">${esProcessos.repetir(sectionData.cases?.length && sectionData.hub ? sectionData.cases.length : 6,
          () => `<div class="surface stack pad">${esProcessos.barra("80%")}${esProcessos.barra("60%")}</div>`)}</div>`
      : '<div id="world"></div>'}</div>
- <div class="tools top">${view.prev != null ? ib("back", "Voltar", "back()") : ""}<button type="button" class="boardName" title="Quadros da carteira" aria-haspopup="dialog" onclick="boardPicker()">${i("map")}<span>${espera ? esProcessos.barra(140) : esc(groupTitle(sectionData.groups[0]))}</span>${i("down")}</button>${btn("Lista", "boardPicker(true)", "", "list")}</div>
+ <div class="tools top">${view.prev != null ? ib("back", "Voltar", "back()") : ""}<button type="button" class="boardName" title="Quadros da carteira" aria-label="Quadros da Carteira" aria-haspopup="dialog" onclick="boardPicker()">${i("map")}<span>${espera ? esProcessos.barra(140) : esc(groupTitle(sectionData.groups[0]))}</span>${i("down")}</button><button type="button" aria-label="Lista" title="Lista" onclick="boardPicker(true)">${i("list")}<span>Lista</span></button></div>
  <div id="graphPager" class="tools graphPager" hidden></div><div class="tools bottom">${ib("minus", "Diminuir zoom", "zoomBoard(-.1)")}<span id="scale"></span>${ib("plus", "Aumentar zoom", "zoomBoard(.1)")}${ib("expandir", "Enquadrar", "fitGraph()")}${ib("organizar", "Organizar quadro", "arrange(true)")}</div>
- <div class="tools legend">${i("map")} Arraste para organizar</div></div>
- <section id="drawer" hidden></section></div>`;
+ <div class="tools legend">${i("map")} Arraste para organizar</div></div></div>`;
 }
 const graphMemory = new Map();
 let tasksMoved = false;
@@ -361,51 +360,94 @@ function selectNode(id) {
         openSearch(view.hub, sectionData.groups[0].unnamed ? "CNJ" : "Parte");
         return;
     }
+    if (view.splits) view.splits.drawer = 0;
     Object.assign(view, { picked: id, anchor: null, pageNotes: 1, pageEvents: 1, pageTasks: 1, drawerTab: "trail" });
     history.replaceState({ num: historyId }, "", routeHash(view));
     drawDrawer();
     arrange();
 }
+const painelQuadro = gavetaQuadro.el;
+painelQuadro.classList.add("painelQuadro");
 document.addEventListener("click", (e) => {
-    if ($("#drawer") && view.key === "board" && view.picked != null && !tasksMoved &&
-        !e.target.closest("#drawer, dialog, [data-node]")) closeDrawer();
+    if (painelQuadro.open && !tasksMoved && !e.target.closest("dialog, [data-node]")) closeDrawer();
 }, true);
+
+// Desmontar a seção ou abrir um formulário preserva a seleção no histórico.
+// Só uma dispensa pelo usuário limpa o processo da URL.
+function recolherPainel() {
+    painelQuadro.removeEventListener("gaveta:fechada", closeDrawer);
+    gavetaQuadro.dispensar();
+}
 function closeDrawer() {
+    recolherPainel();
+    const id = view.picked;
     view.picked = view.anchor = null;
     history.replaceState({ num: historyId }, "", routeHash(view));
-    drawDrawer();
     arrange();
+    $(`[data-node="${id}"]`)?.focus({ preventScroll: true });
 }
-let drawerRequest = 0;
-async function drawDrawer() {
-    const token = ++drawerRequest, turn = generation;
-    const drawer = $("#drawer"), c = cases[view.picked];
-    if (!drawer) return;
-    drawer.hidden = !c;
-    if (!c) {
-        drawer.innerHTML = "";
-        return;
+function suspenderPainel() {
+    const turn = generation;
+    if (painelQuadro.open) {
+        savePosition();
+        recolherPainel();
+        arrange();
     }
-    const current = () => turn === generation && token === drawerRequest && drawer.isConnected;
-    const tab = view.drawerTab || "trail";
-    const estrutura = (conteudo = "") => `<div class="head"><div class="line">${courtMark(c)}<div class="grow"><h2>${esc(caseCaption(c, view.hub))}</h2><small>${esc(c.cnj)}</small></div>${ib("cross", "Fechar trilha", "closeDrawer()")}</div>
- <div class="tags">${chip(esc(c.court), "blue")}${chip(esc(c.shortType || c.type), "neutral")}${statusChip(c)}</div>
- ${btn((tab === "trail" ? "Abrir trilha completa" : "Abrir página do processo") + " " + i("outward"), `showCase(${c.id},'${tab}')`, "textBtn fullTrail")}</div>
- ${detailTabs(c, tab, true)}<section id="sheet" data-scroll="drawer">${conteudo}</section>`;
-    if (drawer.dataset.case !== String(c.id) || drawer.dataset.tab !== tab || !drawer.querySelector("#sheet")) {
-        drawer.dataset.case = c.id;
-        drawer.dataset.tab = tab;
-        drawer.innerHTML = estrutura();
-    }
-    await esProcessos.aguardar(drawer, readContext(c.id), {
-        nome: "Trilha do Processo", atual: current,
-        desenhar() { drawer.querySelector("#sheet").innerHTML = detalhesPendentes(c.id, tab); },
+    painelProcessos.addEventListener("gaveta:fechada", () => {
+        if (generation !== turn || view.key !== "board" || view.picked == null) return;
+        drawDrawer();
+        arrange();
+    }, { once: true });
+}
+function abrirPainel(c) {
+    const selo = document.createElement("template");
+    selo.innerHTML = courtMark(c);
+    const corpo = document.createElement("template");
+    corpo.innerHTML = `<div class="abasProcesso" role="group" aria-label="Detalhes do Processo">
+        ${["Trilha", "Docs", "Notas", "Prazos", "Ficha"].map((label, j) =>
+            `<button type="button" data-aba="${tabKeys[j]}" onclick="drawDrawer(this.dataset.aba)">${label}</button>`
+        ).join("")}
+    </div>
+    <section id="sheet" data-scroll="drawer">
+        <div class="tags">${chip(esc(c.court), "blue")}${chip(esc(c.shortType || c.type), "neutral")}${statusChip(c)}</div>
+        <div class="conteudoAba"></div>
+    </section>`;
+    painelQuadro.dataset.case = c.id;
+    painelQuadro.addEventListener("gaveta:fechada", closeDrawer);
+    gavetaQuadro.abrir({
+        titulo: caseCaption(c, view.hub), apoio: c.cnj, selo: selo.content,
+        tamanho: "largo", aoLado: $(".board"), corpo: corpo.content,
+    });
+}
+async function drawDrawer(tab = view.drawerTab || "trail") {
+    const c = cases[view.picked];
+    if (!c || view.key !== "board") return;
+    // Marcar um ato como lido pode remontar o quadro com o documento já aberto.
+    if (painelProcessos.open) return suspenderPainel();
+    if (!painelQuadro.open || painelQuadro.dataset.case !== String(c.id)) abrirPainel(c);
+    if (tab !== view.drawerTab && view.splits) view.splits.drawer = 0;
+    view.drawerTab = tab;
+    for (const botao of painelQuadro.querySelectorAll("[data-aba]"))
+        botao.setAttribute("aria-pressed", String(botao.dataset.aba === tab));
+    const abrir = estudioModos.botao(tab === "trail" ? "Abrir Trilha Completa" : "Abrir Página do Processo");
+    abrir.classList.add("fullTrail");
+    abrir.onclick = () => showCase(c.id, tab);
+    gavetaQuadro.pe(abrir);
+
+    const turn = generation;
+    const sheet = painelQuadro.querySelector("#sheet");
+    const conteudo = sheet.querySelector(".conteudoAba");
+    conteudo.replaceChildren();
+    await esProcessos.aguardar(painelQuadro, readContext(c.id), {
+        nome: "Detalhes do Processo",
+        atual: () => turn === generation && painelQuadro.open && sheet.isConnected,
+        desenhar() { conteudo.innerHTML = detalhesPendentes(c.id, tab); },
         pronto(data) {
             updateContext(c.id, data);
-            drawer.innerHTML = estrutura(detailContent(c, tab, true));
-            drawer.querySelector("#sheet").scrollTop = view.splits?.drawer || 0;
+            conteudo.innerHTML = detailContent(c, tab, true);
+            sheet.scrollTop = view.splits?.drawer || 0;
         },
-        erro(error) { drawer.querySelector("#sheet").innerHTML = retryBlock(error, "drawDrawer()"); },
+        erro(error) { conteudo.innerHTML = retryBlock(error, "drawDrawer()"); },
     });
 }
 function arrange(reset = false) {
@@ -524,9 +566,16 @@ function fitGraph() {
         t = Math.min(...ys),
         w = Math.max(...xs) + 222 - l,
         h = Math.max(...ys) + 128 - t;
-    view.zoom = Math.max(0.25, Math.min(1.15, (v.clientWidth - 35) / w, (v.clientHeight - 160) / h));
+    // Com a gaveta ao lado ou embaixo, a paginação pode mudar de linha.
+    let topo = 80, altura = v.clientHeight - 160;
+    if (painelQuadro.open) {
+        const barras = v.parentElement.querySelectorAll(".tools.top, .graphPager");
+        topo = Math.max(...Array.from(barras, el => el.offsetTop + el.offsetHeight)) + 8;
+        altura = v.parentElement.querySelector(".tools.bottom").offsetTop - topo - 8;
+    }
+    view.zoom = Math.max(painelQuadro.open ? 0.15 : 0.25, Math.min(1.15, (v.clientWidth - 35) / w, altura / h));
     view.x = (v.clientWidth - w * view.zoom) / 2 - l * view.zoom;
-    view.y = (v.clientHeight - h * view.zoom) / 2 - t * view.zoom;
+    view.y = topo + (altura - h * view.zoom) / 2 - t * view.zoom;
     transformGraph();
 }
 function transformGraph() {

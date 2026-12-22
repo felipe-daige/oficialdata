@@ -389,20 +389,15 @@ function originDialog(ci) {
 // Trilha completa e abas compartilhadas com o quadro
 const caseTabs = ["Trilha", "Documentos", "Anotações", "Prazos", "Dados"];
 const tabKeys = ["trail", "docs", "notes", "dates", "meta"];
-function detailTabs(c, active, canvas = false) {
-    return `<div class="${canvas ? "tabs" : "detailTabs"}">${caseTabs
-        .map((k, j) => {
-            const d = details.get(c.id);
-            const n = [0, pageState.get(c.id)?.total, d?.noteTotal, d?.openTotal, 0][j];
-            return btn(
-                canvas ? [k, "Docs", "Notas", "Prazos", "Ficha", ""][j] : k + (n ? countLabel(n) : ""),
-                canvas
-                    ? `view.drawerTab='${tabKeys[j]}';drawDrawer();`
-                    : `view.tab='${tabKeys[j]}';view.event=null;refresh(true)`,
-                active === tabKeys[j] ? "selected" : "",
-            );
-        })
-        .join("")}</div>`;
+function detailTabs(c, active) {
+    const d = details.get(c.id);
+    const totals = [0, pageState.get(c.id)?.total, d?.noteTotal, d?.openTotal, 0];
+    return `<div class="detailTabs">${caseTabs
+        .map((k, j) => btn(
+            k + (totals[j] ? countLabel(totals[j]) : ""),
+            `view.tab='${tabKeys[j]}';view.event=null;refresh(true)`,
+            active === tabKeys[j] ? "selected" : "",
+        )).join("")}</div>`;
 }
 function showEvent(ci, id) {
     view.tab = "trail";
@@ -434,7 +429,7 @@ function timelineBlock(e, first, compact) {
  <div class="flex when">${sourceTag(e)}<small>${time}</small>${!e.read && e.feed ? '<span class="fresh">Não lida</span>' : ""}</div>
  <div class="between"><button class="headlineBtn" onclick="readDoc(${e.id})">${esc(e.title)}</button>${compact ? "" : ib("star", e.star ? "Remover destaque" : "Destacar ato", `starEvent(${e.id})`, e.star ? "starred" : "")}</div>
  <p>${e.summary === e.title ? "" : esc(e.summary)}</p>${expanded && !compact ? `<p>${esc(e.body)}</p>` : ""}
- ${n.map((note) => (compact ? btn("Ver anotação", 'view.drawerTab="notes";drawDrawer()', "textBtn", "note") : noteBlock(note, true))).join("")}
+ ${n.map((note) => (compact ? btn("Ver anotação", "drawDrawer('notes')", "textBtn", "note") : noteBlock(note, true))).join("")}
  <div class="flex trailActions">${btn(compact ? "Ler" : "Ler documento", `readDoc(${e.id})`, "textBtn", "doc")}
  ${expanded || st.length ? taskActions(e.ci, e.id, compact) : ib("calendarPlus", "Agendar prazo", `editTask(null,${e.ci},${e.id})`)}
  ${compact ? ib("note", "Anotar ato", `noteEditor(${e.ci},${e.id})`) : btn("Anotar", `noteEditor(${e.ci},${e.id})`, "quiet", "note")}</div>

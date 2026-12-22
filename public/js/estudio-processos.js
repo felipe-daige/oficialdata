@@ -191,8 +191,8 @@ function invalid(input, message) {
     input.reportValidity();
 }
 function showError(message) {
-    if (painelProcessos.open) {
-        const corpo = painelProcessos.querySelector(".modoEstudio");
+    const corpo = painelProcessos.querySelector(".modoEstudio") || gavetaQuadro.el.querySelector("#sheet");
+    if (corpo) {
         let error = corpo.querySelector("[role=alert]");
         if (!error) {
             error = document.createElement("p");
@@ -451,6 +451,7 @@ Object.assign(paths, {
 const main = $("#content");
 const gavetaProcessos = EstudioGaveta.criar();
 const painelProcessos = gavetaProcessos.el;
+const gavetaQuadro = EstudioGaveta.criar();
 const smallScreen = matchMedia("(max-width:820px)");
 const i = icon;
 const btn = (label, cmd, cls = "secondary", ic = "") =>
@@ -536,6 +537,7 @@ function acoesProcessos(corpo) {
 }
 function pop(title, html, cls = "", controls = "") {
     hideToast();
+    if (gavetaQuadro.el.open) suspenderPainel();
     const corpo = document.createElement("div");
     corpo.className = "modoEstudio";
     corpo.innerHTML = controls + html;
@@ -822,6 +824,7 @@ async function paint() {
     clearTimeout(searchDelay);
     const turn = ++generation, version = revision;
     closePop();
+    if (gavetaQuadro.el.open) recolherPainel();
     railOpen(false);
     const status = $("#sectionState");
     status.hidden = true;
@@ -928,7 +931,7 @@ function renderSection() {
         });
     main.scrollTop = view.scroll || 0;
     all("#content [data-scroll]").forEach((el) => (el.scrollTop = view.splits?.[el.dataset.scroll] || 0));
-    const active = main.querySelector(".tabs .selected,.detailTabs .selected");
+    const active = main.querySelector(".detailTabs .selected");
     if (active)
         active.parentElement.scrollLeft = Math.max(
             0,
@@ -1559,6 +1562,8 @@ portfolioLink.onclick = (e) => {
 };
 
 window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && gavetaQuadro.el.open && !document.querySelector("dialog:modal"))
+        gavetaQuadro.fechar();
     if (
         painelProcessos.open ||
         document.querySelector("dialog[open]") ||
@@ -1569,7 +1574,6 @@ window.addEventListener("keydown", (e) => {
     )
         return;
     if (main.dataset.screen !== view.key) return;
-    if (e.key === "Escape" && view.key === "board" && view.picked != null) closeDrawer();
     if (view.key === "inbox") {
         switch (e.key.toLowerCase()) {
             case "j":
