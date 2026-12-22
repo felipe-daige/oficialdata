@@ -2,17 +2,9 @@
     "use strict";
     if (document.body.hasAttribute("data-painel-ativo")) return;
     document.body.setAttribute("data-painel-ativo", "");
-    const icon = window.iconeEstudio;
     const $ = (s) => document.querySelector(s);
     const all = (s) => [...document.querySelectorAll(s)];
     if (!$("#bar")) return;
-    function closeButtons(root) {
-        for (const el of root.querySelectorAll("[data-close]")) {
-            el.innerHTML = icon("cross");
-            el.onclick = () => el.closest("dialog").close();
-        }
-    }
-    closeButtons(document);
     // Uma consulta pode ter muitos arquivos. Só buscar a prévia expandida.
     function preview(card) {
         const alvo = card.querySelector(".file-preview");
@@ -48,39 +40,74 @@
             },
         });
     }
-    document.addEventListener("toggle", (e) => {
-        if (e.target.matches(".file-card[open]") && e.target.closest("dialog[open]"))
-            preview(e.target);
-    }, true);
-    document.addEventListener("click", (e) => {
-        if (e.target.closest("a")) return;
-        const trigger =
-            e.target.closest("[data-open]") ||
-            e.target.closest(".entry")?.querySelector("[data-open]");
-        if (!trigger) return;
-        const d = document.getElementById(trigger.dataset.open);
-        if (!d || d.open) return;
-        const template = d.querySelector("template[data-monitoramento], template[data-documentos]");
-        if (template) {
-            window.prepararPainelEstudio(template.content);
-            closeButtons(template.content);
-            template.replaceWith(template.content);
-            if (template.hasAttribute("data-monitoramento")) prepareMonitor(d);
+    // O arquivo aberto é o único que pode emprestar seu download ao rodapé.
+    // Havendo mais de um, cada ação continua no cartão do próprio arquivo.
+    function documentos(corpo) {
+        const acoes = [...corpo.querySelectorAll(".file-card")].map(card => ({
+            card, caixa: card.querySelector(".file-actions"), baixar: card.querySelector(".file-actions a.primary"),
+        }));
+        function atualizar() {
+            if (!corpo.isConnected) return;
+            const abertos = acoes.filter(item => item.card.open);
+            let pe;
+            for (const { card, caixa, baixar } of acoes) {
+                if (card.open) preview(card);
+                if (!baixar) continue;
+                const unico = abertos.length === 1 && card.open;
+                baixar.className = unico ? "grande bp" : "primary";
+                if (unico) pe = baixar;
+                else if (baixar.parentElement !== caixa) caixa.prepend(baixar);
+            }
+            EstudioGaveta.pe(pe);
         }
-        d.querySelectorAll(".file-card[open]").forEach(preview);
-        d.showModal();
-        d.scrollTop = 0;
+        corpo.addEventListener("toggle", e => {
+            if (e.target.matches(".file-card")) atualizar();
+        }, true);
+        atualizar();
+    }
+
+    // O botão continua submetendo o formulário original, inclusive validação e CSRF.
+    function fixarAcao(botao, id) {
+        const form = botao.form;
+        form.id = "acao-" + id;
+        botao.setAttribute("form", form.id);
+        botao.className = "grande bp";
+        EstudioGaveta.pe(botao);
+    }
+
+    const ativos = new WeakMap();
+    document.addEventListener("click", e => {
+        if (e.target.closest("a, dialog")) return;
+        const origem = e.target.closest("[data-open]") || e.target.closest(".entry")?.querySelector("[data-open]");
+        if (!origem) return;
+        const modelo = document.getElementById(origem.dataset.open);
+        if (!(modelo instanceof HTMLTemplateElement)) return;
+        const { titulo, apoio, selo } = modelo.dataset;
+        const monitor = modelo.hasAttribute("data-monitoramento");
+        const corpo = document.createElement("div");
+        corpo.className = "modoEstudio painelItem" + (monitor ? " mon" : "");
+        corpo.style.setProperty("--c", modelo.style.getPropertyValue("--c"));
+        corpo.append(modelo.content.cloneNode(true));
+        window.prepararPainelEstudio(corpo);
+        EstudioGaveta.abrir({
+            tamanho: "menor", titulo: monitor ? tituloEstudio(titulo) : titulo,
+            apoio, selo: estudioModos.selo(selo), corpo, origem,
+        });
+        if (modelo.hasAttribute("data-documentos")) documentos(corpo);
+        else if (monitor) prepareMonitor(corpo, modelo);
+        else if (modelo.id === "enviar") {
+            const files = corpo.querySelector('input[type="file"]');
+            const send = corpo.querySelector('button[type="submit"]');
+            fixarAcao(send, modelo.id);
+            files.onchange = () => {
+                send.disabled = !files.files.length;
+                corpo.querySelector("[data-selecao]").textContent = Array.from(files.files, f => f.name).join(", ");
+            };
+            send.disabled = true;
+        }
     });
     const q = $("#q");
     if ($("#bar").tagName === "FORM") {
-        const files = $('#enviar input[type="file"]');
-        const send = $('#enviar button[type="submit"]');
-        const updateSend = () => {
-            send.disabled = !files.files.length;
-        };
-        files.addEventListener("change", updateSend);
-        updateSend();
-
         for (const button of all("[data-origin]"))
             button.onclick = () => {
                 $("#bar").elements.origem.value = button.dataset.origin;
@@ -118,7 +145,7 @@
     function updateEstimate(select) {
         const form = select.form;
         form.querySelector("output").textContent = select.selectedOptions[0].dataset.cost;
-        form.querySelector("button").disabled = select.selectedOptions[0].defaultSelected;
+        form.elements.salvar.disabled = select.selectedOptions[0].defaultSelected;
     }
     q.oninput = filter;
     for (const b of all("[data-filter]"))
@@ -127,35 +154,51 @@
                 other.setAttribute("aria-pressed", String(other === b));
             filter();
         };
-    function prepareMonitor(drawer) {
-        drawer.onclose = () => {
-            drawer.querySelector("[role=alert]").textContent = "";
-            for (const select of drawer.querySelectorAll("select:enabled")) {
-                select.form.reset();
-                updateEstimate(select);
-            }
-        };
-        for (const select of drawer.querySelectorAll("select")) {
-            select.onchange = () => updateEstimate(select);
-            updateEstimate(select);
+    function prepareMonitor(corpo, modelo) {
+        const formularios = [...corpo.querySelectorAll("[data-update]")];
+        const controles = [...corpo.querySelectorAll("form button, form select")];
+        const erro = corpo.querySelector("[role=alert]");
+        function bloquear(ocupado) {
+            corpo.toggleAttribute("inert", ocupado);
+            if (ocupado) corpo.setAttribute("aria-busy", "true");
+            else corpo.removeAttribute("aria-busy");
+            for (const campo of controles) campo.disabled = ocupado;
+            if (!ocupado) corpo.querySelectorAll("select").forEach(updateEstimate);
         }
-        for (const form of drawer.querySelectorAll("[data-update]")) {
-            form.onsubmit = save;
+        for (const form of formularios) {
+            const select = form.querySelector("select");
+            if (select) select.onchange = () => updateEstimate(select);
+            form.onsubmit = e => {
+                e.preventDefault();
+                if (ativos.has(modelo)) return;
+                erro.textContent = "";
+                const body = new FormData(form);
+                bloquear(true);
+                const pedido = save(form.action, body);
+                ativos.set(modelo, pedido);
+                pedido.then(mensagem => {
+                    ativos.delete(modelo);
+                    terminar(mensagem);
+                });
+            };
         }
+        function terminar(mensagem) {
+            if (!corpo.isConnected) return;
+            bloquear(false);
+            erro.textContent = mensagem;
+            erro.scrollIntoView({ block: "nearest" });
+        }
+        // Não separar uma ação da assinatura correspondente em uma ficha agrupada.
+        if (corpo.querySelectorAll("section").length === 1) {
+            const principal = corpo.querySelector("form .primary") || corpo.querySelector("form .secondary");
+            if (principal) fixarAcao(principal, modelo.id);
+        }
+        bloquear(ativos.has(modelo));
+        ativos.get(modelo)?.then(terminar);
     }
-    async function save(e) {
-        const form = e.currentTarget;
-        e.preventDefault();
-        const dialog = form.closest("dialog");
-        if (dialog.hasAttribute("aria-busy")) return;
-        dialog.setAttribute("aria-busy", "true");
-        const error = dialog.querySelector("[role=alert]");
-        const body = new FormData(form);
-        const enabled = dialog.querySelectorAll("form button:enabled, form select:enabled");
-        enabled.forEach((b) => (b.disabled = true));
-        error.textContent = "";
+    async function save(url, body) {
         try {
-            const res = await fetch(form.action, {
+            const res = await fetch(url, {
                 method: "POST",
                 body,
                 headers: { Accept: "application/json" },
@@ -165,15 +208,9 @@
                 location.reload();
                 return;
             }
-            error.textContent =
-                data.error || data.message || "Não foi possível salvar.";
+            return data.error || data.message || "Não foi possível salvar.";
         } catch {
-            error.textContent =
-                "Não foi possível confirmar a alteração. Recarregue a página.";
+            return "Não foi possível confirmar a alteração. Recarregue a página.";
         }
-        dialog.removeAttribute("aria-busy");
-        enabled.forEach((b) => (b.disabled = false));
-        dialog.querySelectorAll("select").forEach(updateEstimate);
-        error.scrollIntoView({ block: "nearest" });
     }
 })();

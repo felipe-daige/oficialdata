@@ -17,6 +17,8 @@
         <link rel="stylesheet" href="/css/{{ $css }}.css?v={{ filemtime(public_path("css/$css.css")) }}">
     @endforeach
     @if($comPainelLateral ?? false)
+        <link rel="stylesheet" href="/css/estudio-modos.css?v={{ filemtime(public_path('css/estudio-modos.css')) }}">
+        <script defer src="/js/estudio-modos.js?v={{ filemtime(public_path('js/estudio-modos.js')) }}"></script>
         <script defer src="/js/estudio-paineis.js?v={{ filemtime(public_path('js/estudio-paineis.js')) }}"></script>
     @endif
     <link rel="stylesheet" href="/css/estudio-navegacao.css?v={{ filemtime(public_path('css/estudio-navegacao.css')) }}">

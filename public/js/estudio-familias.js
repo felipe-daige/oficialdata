@@ -102,8 +102,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
         '<button type="button" class="grande" id="novoCaso">Novo Caso</button>'),
     });
     if (!objetivo) gaveta.el.querySelector("#novoCaso").onclick = () => {
-      gaveta.el.close();
-      novoCaso(input.value);
+      novoCaso(input.value, () => buscar(chave, input.value, destaque));
     };
     input.value = termo;
     if (innerWidth > 760) input.focus();
@@ -160,6 +159,12 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
       }, atraso);
     }
     input.oninput = () => carregar(1, 180);
+    input.onkeydown = e => {
+      if (e.key === "Escape" && !e.isComposing) {
+        e.preventDefault();
+        gaveta.fechar();
+      }
+    };
     paginas.addEventListener("paginar", e => carregar(e.detail));
     lista.onclick = e => { if (e.target.closest('[data-act="pickAgain"]')) carregar(); };
     carregar();
@@ -202,19 +207,23 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     return Object.keys(familias).find(k => familias[k].opcoes(info).some(([chave]) => chave === fonte.chave));
   }
 
-  function consultarPessoa({ pessoaId, familia, fonte, fontes, uf, municipio, titulo, rotulos, resultado }) {
+  function consultarPessoa({ pessoaId, familia, fonte, fontes, uf, municipio, titulo, rotulos, resultado,
+    listaFontes, origem, voltar }) {
+    if (listaFontes) {
+      return gaveta.abrir({ titulo, selo: icone("list"), etapa: 0, corpo: listaFontes, origem });
+    }
     if (resultado) {
       const url = new URL(resultado, location.origin);
       const chave = fonte || url.searchParams.get("fonte") || "";
       const grupo = familia || familiaDaFonte({ chave });
       const def = familias[grupo];
       return verResultado({
-        pessoaId, url, familia: grupo, fixa: true, simbolo: def?.simbolo || "doc",
+        pessoaId, url, voltar, familia: grupo, fixa: true, simbolo: def?.simbolo || "doc",
         titulo: def?.titulo || titulo || "Resultado da Consulta", nacional: chave === nacional,
       });
     }
     return escolher({
-      p: { id: pessoaId }, chave: familia, fixa: true, uf, municipio, titulo, rotulos, recorte: !!fontes,
+      p: { id: pessoaId }, chave: familia, fixa: true, uf, municipio, titulo, rotulos, voltar, recorte: !!fontes,
       pedidas: new Set(fontes || (fonte ? [fonte] : [])),
     });
   }
@@ -253,9 +262,9 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     const inicial = familias[chave];
     const bloco = fragmento('<div class="passo" role="status">Conferindo a ficha e as consultas…</div>');
     const espera = bloco.firstElementChild;
-    const voltar = fixa ? () => mostrarObjetivos(p) : () => buscar(chave, q, destaque);
+    const voltar = entrada.voltar || (fixa ? () => mostrarObjetivos(p) : () => buscar(chave, q, destaque));
     gaveta.abrir({ titulo: inicial?.titulo || entrada.titulo || "Nova Consulta", apoio: inicial?.rotulo,
-      etapa: 0, selo: icone(inicial?.simbolo || "busca"), corpo: bloco });
+      etapa: 0, selo: icone(inicial?.simbolo || "busca"), corpo: bloco, voltar: entrada.voltar });
     try {
       const ficha = p.id ? await api("/ficha/" + p.id) : null;
       if (!ativo(espera)) return;

@@ -3,7 +3,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes } from "./estudio-componentes.mjs";
+import { componentes, conferirGaveta, escaparGaveta } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 const base = "/app/investigacao/estudio";
@@ -241,7 +241,11 @@ async function cenario(browser, width, tema) {
     await p.click("#nodeResults button");
     await g.getByText("Entra na sua carteira de Processos.").waitFor();
     assert.equal(await g.locator("[data-caso-alvo]").count(), 0);
-    await fechar();
+    assert.equal(await p.locator("dialog[open]").count(), 1);
+    await g.locator('[data-a="back"]').click();
+    await conferirGaveta(p, "Itens do Quadro");
+    assert.equal(await busca.inputValue(), "0000001-88.2024.8.26.0019");
+    await escaparGaveta(p, p.locator("#browseNodes"));
     assert.equal(leituras, antes);
     await p.click("#browseNodes");
     await busca.fill(cpf);

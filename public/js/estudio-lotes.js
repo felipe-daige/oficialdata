@@ -364,7 +364,16 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     espera.className = "passo";
     espera.setAttribute("role", "status");
     espera.textContent = "Abrindo resultado…";
-    gaveta.abrir({ titulo: info.titulo, selo: icone(info.simbolo), etapa: 2, corpo: espera });
+    // O resultado salvo pode ter vindo de uma lista na própria gaveta.
+    const voltar = info.voltar && (() => {
+      if (aberto?.historico) {
+        retirar(aberto);
+        aberto = null;
+      }
+      info.voltar();
+    });
+    gaveta.abrir({ titulo: info.titulo, selo: icone(info.simbolo), etapa: 2, corpo: espera, voltar });
+    if (voltar) gaveta.el.querySelector('[data-a="back"]').hidden = false;
     const atual = () => espera.isConnected && gaveta.el.open && !gaveta.el.classList.contains("sai");
     const leitura = new AbortController();
     const cancelar = () => leitura.abort();
@@ -381,7 +390,10 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       identificar(lote, r.rede);
       if (!lote.dados.final) return iniciar({ ...info, id, fontes: lote.dados.fontes.map(f => f.nome), inicio: Date.now() }, true, lote.url);
       if (temDetalhe(lote) && !lote.dados.erro) lote.dados.detalhe = await lerDetalhe(lote, leitura.signal);
-      if (atual()) exibir(lote);
+      if (atual()) {
+        exibir(lote);
+        if (voltar) gaveta.el.querySelector('[data-a="back"]').hidden = false;
+      }
     } catch {
       if (!atual()) return;
       espera.textContent = "Não foi possível abrir o resultado desta consulta.";

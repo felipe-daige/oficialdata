@@ -252,6 +252,27 @@ it('entrega as partes do endereço na ficha e preserva o texto que não pôde se
     Http::assertNothingSent();
 });
 
+it('mostra a situação do CNPJ na prévia sem abrir o grafo ou usar o cadastro de outra conta', function () {
+    $doc = '04252011000110';
+    $id = $this->postJson(ESTUDIO.'/pessoas', ['documento' => $doc])->assertCreated()->json('id');
+    $outra = User::factory()->create();
+    foreach ([[$this->admin, 'Baixada'], [$this->admin, 'Ativa'], [$outra, 'Suspensa']] as [$usuario, $situacao]) {
+        $lote = ConsultaLote::create(['user_id' => $usuario->id, 'status' => 'concluido', 'total_participantes' => 1]);
+        ConsultaResultado::create([
+            'consulta_lote_id' => $lote->id, 'alvo_documento' => $doc,
+            'status' => ConsultaResultado::STATUS_SUCESSO, 'consultado_em' => now(),
+            'resultado_dados' => ['razao_social' => 'Empresa Exemplo', 'situacao_cadastral' => $situacao],
+        ]);
+    }
+
+    $this->getJson(ESTUDIO.'/ficha/'.$id)->assertOk()
+        ->assertJsonPath('dados.resumo.nome', 'Empresa Exemplo')
+        ->assertJsonPath('dados.situacao', 'Ativa');
+    $this->assertDatabaseCount('pessoa_origens', 1);
+    $this->assertDatabaseCount('investigacoes', 0);
+    Http::assertNothingSent();
+});
+
 it('reúne campos idênticos da Receita e da ficha investigativa sem apagar divergências', function () {
     $cpf = '52998224725';
     $this->postJson(ESTUDIO.'/novo', ['documento' => $cpf, 'finalidade' => 'Conferência de dados cadastrais'])->assertOk();

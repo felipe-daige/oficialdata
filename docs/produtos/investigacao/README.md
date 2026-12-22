@@ -9,6 +9,18 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 22/12/2026 | Se a tabela de Emolumentos falhar, **Tentar novamente** recarrega os valores na própria gaveta. Ao trocar de página em **Escolher Ficha Existente**, a lista volta ao topo.
+
+- [x] 22/12/2026 | Nova Investigação usa Começar. A busca aceita nome, CPF ou CNPJ e apresenta a ficha disponível na conta e os casos daquele documento.
+
+- [x] 22/12/2026 | Anotações e Próxima Ação usam Registrar, com a situação em botões e o salvamento no pé.
+
+- [x] 22/12/2026 | Itens do Quadro usa a gaveta menor, com busca e uma linha por resultado.
+
+- [x] 22/12/2026 | Em **Documentos**, envio e arquivos de uma consulta abrem em **Ver um Item**. O download fica no pé quando há um arquivo aberto. A assinatura do **Monitoramento** mantém a frequência, a estimativa e as ações de pausar ou retomar.
+
+- [x] 22/12/2026 | Na ficha, **Nesta Ficha** usa o índice fixo quando há espaço. Em telas compactas, abre a lista de seções em **Ver um Item**. **Fontes do Nome** mostra nome, documento, origens e datas. **Registrar Tentativa** apresenta os três resultados e a anotação da ficha antes de confirmar.
+
 - [x] 22/12/2026 | [Casos](#lista-de-casos) reúne as fontes consultadas, o último achado e a situação da pessoa raiz. O titular pode ver o que chegou desde a última abertura e concluir ou reabrir o caso pela lista.
 
 - [x] 21/12/2026 | [Esqueletos do Estúdio](#abertura-do-acervo) em Pessoas, Ficha, Consultas, Processos, Emolumentos e nas seis páginas do menu, com prévia de arquivo em Documentos.
@@ -306,6 +318,9 @@ Na conferência e na gravação do lote, o mesmo número entra como `cpf` em `no
 
 ### Gaveta de Consultas
 
+- **Começar** mostra a prévia com `GET lista` e `GET ficha/{id}`. O seletor oferece casos cujo alvo é o documento informado. Sem nome, `POST novo` retoma o último caso ou cria o primeiro. Para criar outro do mesmo documento, escolha **Novo Caso** e dê um nome. Escolher um caso anterior usa `POST caso/{id}`. O Início e a lista de Casos abrem a ficha correspondente, com o resumo como alternativa se a ficha não vier na resposta. A entrada pelo Quadro e os atalhos com objetivo preservam a navegação para o quadro.
+- **Registrar** mantém os dados de contato na ficha e as anotações e tarefas no caso. **Ver um Item** abre sem etapas. A busca do Quadro preserva o filtro ao voltar de um resultado ou de Adicionar ao Caso. Os testes de navegador ficam em `estudio.mjs`, `estudio-paineis.mjs`, `estudio-gaveta-ficha.mjs`, `estudio-quadro.mjs`, `estudio-alvo-caso.mjs` e `estudio-casos.mjs`.
+
 `EstudioGaveta` serve o catálogo e o pedido. No modo flutuante o título recebe foco, Esc fecha e o foco volta ao gatilho. Até 760 px a folha tem alça e pé fixo. O modo preso reserva uma coluna sem bloquear o conteúdo ao lado. No quadro do caso, a pessoa abre **Já no Quadro** e **Falta Consultar**. O detalhe do assunto mostra a fonte e a data de cada registro. **Catálogo Completo** e **Fontes e Comprovantes** ficam na gaveta da pessoa. A seleção usa a ficha em foco e abre **Escolher** na mesma gaveta.
 
 - **Quadro do caso** agrupa os nós ligados à pessoa por assunto e mantém todas as evidências de cada nó. A família depende de um vínculo do grafo. Uma hipótese ou o vínculo no sentido inverso não autoriza afirmar maternidade ou paternidade. O CNJ, a classe, os dados do processo e o acesso à trilha ficam no detalhe de Processos.
@@ -315,7 +330,7 @@ Na conferência e na gravação do lote, o mesmo número entra como `cpf` em `no
 - **Falta Consultar** lê `catalogo/{id}?familias=1` e o histórico da ficha. O menor preço estimado considera as fontes disponíveis para a pessoa. A pílula informa o início e o fim do lote ao quadro sem abrir outra leitura de status. Ao terminar, o quadro atualiza a rede e preserva a posição, as notas e as marcas locais.
 
 - **Pessoa escolhida** entra por `consultarPessoa` em `estudio-familias.js`. Sem fonte, a gaveta oferece os seis objetivos do Início. Uma fonte abre a família que a contém ou uma seleção avulsa com nome, esfera, requisitos e valor do catálogo. Fontes pedidas ficam visíveis e marcadas mesmo na reconsulta. Fontes em andamento, indisponíveis e em manutenção ficam desmarcadas e desabilitadas. A região escolhida nas CND tem prioridade sobre o cadastro. O pedido usa a cotação comum e depende da confirmação com o motivo.
-- **Na ficha**, os atalhos de cadastro, óbito, Quod, parentes e complemento mostram as fontes da ação em uma seleção avulsa. As origens do nome têm uma janela própria para leitura. Fechar a gaveta após o resultado atualiza seções, índice e contadores, preservando aba, busca, rolagem e rascunho. Fechar durante a execução deixa a pílula de acompanhamento.
+- **Na ficha**, os atalhos de cadastro, óbito, Quod, parentes e complemento mostram as fontes da ação em uma seleção avulsa. O botão **Todas as Fontes** abre a etapa Escolher, com a mesma lista pesquisável do quadro. Ao escolher uma fonte, o pedido ocupa a mesma gaveta. Voltar conserva a busca e os filtros. O registro usa `PUT estudio/perfil/{id}` com a anotação, a revisão, as marcas e a tentativa da ficha. O caso aparece como contexto quando há vínculo. Fechar a gaveta após o resultado atualiza seções, índice e contadores, preservando aba, busca, rolagem e rascunho. Fechar durante a execução deixa a pílula de acompanhamento.
 - **Ver Resultado** lê o status do lote e, para contatos e processos, o detalhe autorizado. Um lote concluído abre diretamente no Resultado, sem envio ou pílula nova. A falha de leitura permite tentar novamente na própria gaveta.
 - **Certidões, Dívidas e Protestos e Bens** também leem o detalhe autorizado ao reabrir um resultado. Durante a consulta, a rede informa quais fontes responderam. A gaveta lê o detalhe quando muda esse conjunto e ao concluir o lote. Bens também lê o estado de manutenção no início.
 - **Início** usa `estudio-familias.js` para ordenar opções do catálogo por objetivo e destacar uma única fonte nos atalhos. A busca de fichas abre a gaveta menor de 420 px, sem etapas. Em telas de até 760 px ocupa a largura da folha e até 92dvh. A seleção por família usa a gaveta larga e troca o conteúdo no mesmo diálogo.
@@ -423,6 +438,18 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 22/12/2026 | O Acervo usa o corpo da gaveta aberta para carregar Emolumentos e rolar a lista de fichas. O teste de navegador simula uma resposta 503 e confere o valor da certidão após a nova tentativa.
+
+- 22/12/2026 | Começar mantém os campos de criação e a finalidade exigida para CPF novo. O CNPJ usa a razão social e a situação já salvas no cadastro da própria conta. A prévia não registra vínculos nem executa consultas.
+
+- 22/12/2026 | No resumo do Caso, Registrar conserva os limites de 10.000 e 140 caracteres, a revisão e o PUT do layout. Comparar Fontes, Emolumentos e Escolher Ficha Existente usavam a mesma janela do Acervo e passam pela gaveta compartilhada.
+
+- 22/12/2026 | No Quadro, a busca leva aos detalhes, ao histórico ou a Adicionar ao Caso. Voltar preserva a busca e Esc devolve o foco ao botão de origem.
+
+- 22/12/2026 | Documentos e Monitoramento com conteúdo sob demanda na gaveta menor. Testes com upload, download de dois arquivos, envio único, validação e recuperação após erro.
+
+- 22/12/2026 | Ficha com índice, fontes do nome e registro na gaveta menor. O catálogo preserva os filtros ao voltar de uma fonte. O teste de navegador verifica foco, confirmação e desfazer.
 
 - 22/12/2026 | Escolher trata cota esgotada, saldo insuficiente e dados faltantes na própria gaveta. A suíte de Famílias cobre Pix, retirada de fonte, campos trazidos da ficha e bloqueio de envio enquanto faltam dados.
 

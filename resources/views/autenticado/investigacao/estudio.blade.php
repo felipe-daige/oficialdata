@@ -24,6 +24,8 @@
 <script src="/js/ficha-mascaras.js?v={{ filemtime(public_path('js/ficha-mascaras.js')) }}" defer></script>
 <script src="/js/consulta-cota.js?v={{ filemtime(public_path('js/consulta-cota.js')) }}" defer></script>
 <script src="/js/estudio-gaveta.js?v={{ filemtime(public_path('js/estudio-gaveta.js')) }}" defer></script>
+<link rel="stylesheet" href="/css/estudio-modos.css?v={{ filemtime(public_path('css/estudio-modos.css')) }}">
+<script src="/js/estudio-modos.js?v={{ filemtime(public_path('js/estudio-modos.js')) }}" defer></script>
 <script src="/js/estudio-tela.js?v={{ filemtime(public_path('js/estudio-tela.js')) }}" defer></script>
 <script src="/js/estudio-resultados.js?v={{ filemtime(public_path('js/estudio-resultados.js')) }}" defer></script>
 <script src="/js/estudio-lotes.js?v={{ filemtime(public_path('js/estudio-lotes.js')) }}" defer></script>
@@ -36,6 +38,7 @@
 <script src="/js/estudio-acervo.js?v={{ filemtime(public_path('js/estudio-acervo.js')) }}" defer></script>
 <script src="/js/estudio-casos.js?v={{ filemtime(public_path('js/estudio-casos.js')) }}" defer></script>
 <script type="module" src="/js/estudio-adicionar-alvo.js?v={{ filemtime(public_path('js/estudio-adicionar-alvo.js')) }}"></script>
+<script src="/js/estudio-comecar.js?v={{ filemtime(public_path('js/estudio-comecar.js')) }}" defer></script>
 <script id="investigacaoAssets" src="/js/estudio.js?v={{ filemtime(public_path('js/estudio.js')) }}" defer
     data-quadro="/js/estudio-quadro.js?v={{ filemtime(public_path('js/estudio-quadro.js')) }}"
     data-quadro-css="/css/estudio-quadro.css?v={{ filemtime(public_path('css/estudio-quadro.css')) }}"
@@ -69,17 +72,31 @@
 <main>
 <section id="content"></section>
 </main>
-<dialog id="newCase">
-<form id="create">
-<div class="line"><h2>Nova Investigação</h2><button type="button" class="close" aria-label="Fechar">×</button></div>
-<label>CPF ou CNPJ<input name="documento" data-mascara="documento" required autocomplete="off" placeholder="Digite o documento" maxlength="20"></label>
-<label>Nome do Caso <small>Opcional</small><input name="nome" maxlength="120" placeholder="Em branco para retomar o último caso"></label>
-<label>Próxima ação <small>Opcional · novo caso</small><input name="tarefa" maxlength="140" placeholder="Ex. Confirmar endereço"></label>
-<label id="reason">Finalidade da Investigação<input name="finalidade" maxlength="2000" placeholder="Descreva o motivo da busca"></label>
-<p role="alert" id="invalid"></p>
-<div class="line"><a href="/app/investigacao">Outros tipos de busca</a><button class="primary">Abrir quadro</button></div>
-</form>
-</dialog>
+<template id="newCase">
+    <form id="create" class="modoEstudio">
+        <label>CPF, CNPJ ou Nome
+            <input name="documento" required autocomplete="off" maxlength="100" spellcheck="false"
+                   placeholder="Digite um documento ou nome" aria-describedby="invalid">
+        </label>
+        <div id="previaCaso" aria-live="polite"></div>
+        <div id="escolhaCaso" hidden>
+            <label>Caso<select id="casoDestino"></select></label>
+            <div id="dadosCaso">
+                <label><span>Nome do Caso <small>Opcional</small></span>
+                    <input name="nome" maxlength="120" placeholder="Em branco para retomar o último caso">
+                </label>
+                <label id="reason"><span>Finalidade da Investigação <small>Opcional</small></span>
+                    <input name="finalidade" maxlength="2000" placeholder="Descreva o motivo da busca">
+                </label>
+                <label><span>Próxima Ação <small>Opcional</small></span>
+                    <input name="tarefa" maxlength="140" placeholder="Ex. Confirmar endereço">
+                </label>
+            </div>
+        </div>
+        <p role="alert" id="invalid"></p>
+        <a href="/app/investigacao">Outros Tipos de Busca</a>
+    </form>
+</template>
 <div role="status" id="toast" hidden></div>
 </body>
 </html>

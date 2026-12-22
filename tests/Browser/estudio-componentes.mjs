@@ -66,3 +66,43 @@ export function paginaCasos(casos, parametros) {
         total: lista.length, contagens,
     };
 }
+
+// As três telas curtas não têm etapas. Em todas, o pé fica fora da área rolável.
+export async function conferirGaveta(page, titulo, acao, tamanho = "menor") {
+    const painel = page.locator("dialog.gaveta[open]");
+    await painel.locator("h2").first().waitFor();
+    assert.equal(await page.locator("dialog[open]").count(), 1);
+    assert.equal(await painel.getAttribute("data-tamanho"), tamanho);
+    assert.equal(await painel.locator(".gt h2").innerText(), titulo);
+    assert.equal(await painel.getAttribute("aria-labelledby"), await painel.locator(".gt h2").getAttribute("id"));
+    assert.equal(await painel.locator(".etapas").isVisible(), tamanho === "largo");
+    if (acao) assert.equal(await painel.locator(".pe").innerText(), acao);
+    const medidas = await painel.evaluate(async el => {
+        await Promise.allSettled(el.getAnimations().map(a => a.finished));
+        const corpo = el.querySelector(".corpo"), pe = el.querySelector(".pe");
+        const rect = el.getBoundingClientRect();
+        return {
+            largura: Math.round(rect.width), fim: Math.round(rect.bottom),
+            excesso: corpo.scrollWidth - corpo.clientWidth,
+            fixo: pe.hidden || Math.abs(pe.getBoundingClientRect().bottom - rect.bottom) <= 2,
+        };
+    });
+    const { width, height } = page.viewportSize();
+    assert.ok(medidas.excesso <= 1 && medidas.fixo, JSON.stringify({ titulo, width, medidas }));
+    if (width <= 760) {
+        assert.equal(medidas.fim, height);
+        assert.equal(medidas.largura, width);
+        assert.ok(await painel.locator(".alca").isVisible());
+    } else if (await painel.getAttribute("data-modo") === "flutuante") {
+        assert.equal(medidas.largura, tamanho === "menor" ? 420 : 560);
+    }
+    return painel;
+}
+
+export async function escaparGaveta(page, origem) {
+    await page.keyboard.press("Escape");
+    await page.locator("dialog[open]").waitFor({ state: "detached" });
+    await origem.evaluate(el => {
+        if (document.activeElement !== el) throw Error("A gaveta não devolveu o foco a " + el.outerHTML.slice(0, 120));
+    });
+}

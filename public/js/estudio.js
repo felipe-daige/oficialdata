@@ -334,44 +334,24 @@
     const goalFor = (key) => goals.find((g) => g.key === key);
     const caseHash = (id, goal) =>
         "#caso/" + Number(id) + (goal ? "/" + goal.key : "");
-    function start(doc = "", goal = null) {
-        const form = $("#create");
-        form.reset();
-        document.body.classList.toggle("creating", !$("#odstudio").hidden);
-        form.dataset.goal = goal?.key || "";
-        form.querySelector("h2").textContent =
-            goal?.title || "Nova investigação";
-        form.elements.documento.value = doc;
-        FichaMascaras.aplicar(form.elements.documento);
-        $("#invalid").textContent = "";
-        $("#newCase").showModal();
-        (doc && compactDocument(doc).length === 11
-            ? form.elements.finalidade
-            : form.elements.documento
-        ).focus();
+    function start(termo = "", goal = null, voltar, gaveta = window.EstudioGaveta) {
+        if (gaveta.el.open && !voltar) gaveta.dispensar();
+        window.estudioComecar({
+            termo, titulo: goal?.title, gaveta, voltar, api, fmt, esc, compactDocument,
+            abrir(data, documento) {
+                if (goal || $("#odstudio").hidden) return showCase(data, goal);
+                const raiz = data.rede?.nos?.find(n => n.id === data.rede.raiz);
+                const ficha = data.fichas?.find(f => f.documento === documento);
+                const id = ficha?.id || (raiz?.documento === documento && data.pessoas?.[raiz.id]);
+                if (!id) {
+                    location.hash = "#resumo/" + data.id;
+                    return;
+                }
+                history.pushState({ caso: data.id }, "", "#perfil/" + Number(id));
+                render();
+            },
+        });
     }
-    $(".close").onclick = () => $("#newCase").close();
-    $("#create").onsubmit = async (e) => {
-        if (e.defaultPrevented) return;
-        e.preventDefault();
-        const b = e.submitter || e.target.querySelector("button.primary");
-        if (b.disabled) return;
-        b.disabled = true;
-        try {
-            let data = await api(
-                "/novo",
-                Object.fromEntries(new FormData(e.target)),
-            );
-            $("#newCase").close();
-            const goal = goalFor(e.target.dataset.goal);
-            if (!$("#odstudio").hidden && !goal) location.hash = "#resumo/" + data.id;
-            else showCase(data, goal);
-        } catch (e) {
-            $("#invalid").textContent = e.message;
-        } finally {
-            b.disabled = false;
-        }
-    };
     function showCase(data, goal) {
         history.pushState(null, "", caseHash(data.id, goal));
         render(data);
@@ -544,14 +524,13 @@
             b.setAttribute("aria-pressed", String(b === button));
         return button.dataset.mode;
     }
-    function abrirResultado(event, pessoaId) {
+    function abrirResultado(event, pessoaId, voltar) {
         const link = event.target.closest("a[href]");
         if (!link || !/^\/app\/consulta\/lote\/\d+\/?$/.test(link.pathname)) return;
         event.preventDefault();
-        link.closest('dialog:not([data-modo="preso"])')?.close();
-        workspace.consultarPessoa({ pessoaId, resultado: link.href, fonte: link.dataset.fonte || link.dataset.source });
+        workspace.consultarPessoa({ pessoaId, voltar, resultado: link.href, fonte: link.dataset.fonte || link.dataset.source });
     }
-    function catalogSheet(sheet, cat, query, f, links, goal) {
+    function catalogSheet(sheet, cat, query, f, links, goal, voltar) {
         const storageKey =
             "od-estudio-favoritas-" + document.body.dataset.account;
         const favorites = new Set();
@@ -589,6 +568,13 @@
             scope = $("#scope"),
             state = $("#state"),
             find = $("#find");
+        // O Escape nativo de um campo de busca só limpa o texto.
+        find.onkeydown = e => {
+            if (e.key === "Escape" && !e.isComposing) {
+                e.preventDefault();
+                window.EstudioGaveta.fechar();
+            }
+        };
         function update() {
             const terms = normalizeText(find.value.trim()).split(/\s+/);
             const selected = cat.filter((c) => {
@@ -656,8 +642,7 @@
             if (source) {
                 const fonte = source.dataset.fonte;
                 const resultado = mode === "past" ? past.get(fonte)?.detalhes_url : null;
-                sheet.closest('dialog:not([data-modo="preso"])')?.close();
-                return workspace.consultarPessoa({ pessoaId: f.p.id, fonte, resultado });
+                return workspace.consultarPessoa({ pessoaId: f.p.id, fonte, resultado, voltar });
             }
             const b = e.target.closest("[data-star]");
             if (!b) return;
@@ -762,6 +747,7 @@
         });
     }
     async function render(data) {
+        if (window.EstudioGaveta.el.querySelector("#create")) window.EstudioGaveta.dispensar();
         $("#content").onscroll = null;
         const turn = ++ticket;
         const [name, id, objective] = (
@@ -818,7 +804,9 @@
                     nome: "Ficha", atual,
                     pronto([{ view, f }, { info, error }]) {
                         if (error) throw error;
-                        view.show(el, f, info);
+                        const caso = history.state?.caso;
+                        const escolhido = caso && f.origens.some(o => Number(o.investigacao_id) === caso);
+                        view.show(el, f, escolhido ? { ...info, caso } : info);
                     },
                 });
                 return;

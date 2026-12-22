@@ -46,7 +46,7 @@
 #odstudio b {
     font-weight: 610;
 }
-#odstudio :is(button, input, a) {
+#odstudio :is(button, input, a):where(:not(.gaveta *), .drawer .corpo *, .drawer .pe *) {
     appearance: none;
     font: inherit;
     letter-spacing: inherit;
@@ -59,7 +59,7 @@
     padding: 0;
     border-radius: 0;
 }
-#odstudio :is(button, a) {
+#odstudio :is(button, a):where(:not(.gaveta *), .drawer .corpo *, .drawer .pe *) {
     cursor: pointer;
     display: inline-flex;
     align-items: center;
@@ -69,7 +69,7 @@
         background 0.15s,
         color 0.15s;
 }
-#odstudio :is(button, a):hover {
+#odstudio :is(button, a):hover:where(:not(.gaveta *), .drawer .corpo *, .drawer .pe *) {
     color: var(--blue);
     background: var(--tint);
 }
@@ -977,49 +977,14 @@
         transition: none;
     }
 }
-#odstudio .drawer {
-    background: var(--paper);
-    width: min(510px, 100%);
-    height: 100vh;
-    height: 100dvh;
-    box-shadow: -12px 0 46px #071a3826;
-    display: flex;
-    flex-direction: column;
-    --g: 26px;
-}
-@media (prefers-reduced-motion: no-preference) {
-    #odstudio .drawer {
-        animation: slide-od 0.23s cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-    @keyframes slide-od {
-        from {
-            transform: translateX(100%);
-        }
-        to {
-            transform: translateX(0);
-        }
-    }
-}
-#odstudio .dtop {
-    padding: 20px var(--g) 16px;
-    background: linear-gradient(115deg, var(--tint), var(--paper));
-    border-bottom: 1px solid var(--edge);
-}
-#odstudio .dtop .engraving {
-    width: 60px;
-    height: 54px;
-    color: var(--blue);
-}
-#odstudio .dtop h2 {
-    font-size: 24px;
-}
-#odstudio .dtop .round {
-    width: 44px;
-    height: 44px;
-    font-size: 28px;
-    color: var(--sub);
-    flex: none;
-}
+#odstudio .drawer { --g: 18px; }
+#odstudio .gaveta .gt h2 { outline: 0; }
+#odstudio .drawer .selo { background: var(--icone-bloco-fundo); color: var(--icone-bloco); }
+#odstudio .gaveta .selo > svg { width: 26px; height: 26px; }
+#odstudio .drawer .selo .engraving { width: 48px; height: 44px; }
+#odstudio .drawer .pe { padding: 0; }
+#odstudio .gaveta .modoEstudio label { font-weight: 600; }
+#odstudio .gaveta .modoEstudio .derr { padding: 0; }
 #odstudio .dsteps {
     display: flex;
     align-items: center;
@@ -1060,18 +1025,18 @@
     color: var(--teal);
     border-color: currentColor;
 }
-#odstudio .dbody {
+#odstudio .drawer .corpo {
     flex: 1;
     min-height: 0;
     overflow: auto;
     padding: 21px var(--g) 8px;
     overscroll-behavior: contain;
 }
-#odstudio .dbody h3 {
+#odstudio .drawer .corpo h3 {
     font-size: 19px;
     letter-spacing: -0.03em;
 }
-#odstudio .dbody p {
+#odstudio .drawer .corpo p {
     color: var(--sub);
     line-height: 1.48;
     margin: 6px 0 14px;
@@ -1109,22 +1074,21 @@
     width: 38px;
     height: 38px;
 }
-#odstudio .dfoot {
+#odstudio .acoesAcervo {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
     padding: 12px var(--g);
-    border-top: 1px solid var(--edge);
     background: var(--paper);
 }
-#odstudio .dfoot button {
+#odstudio .acoesAcervo button {
     min-height: 44px;
 }
-#odstudio .dfoot .primary {
+#odstudio .acoesAcervo .primary {
     font-size: 15px;
 }
-#odstudio .dfoot button:disabled {
+#odstudio .acoesAcervo button:disabled {
     opacity: 0.55;
     cursor: default;
 }
@@ -1205,20 +1169,10 @@
     outline: none;
 }
 @media (max-height: 730px) {
-    #odstudio .dtop {
-        padding-block: 10px;
-    }
-    #odstudio .dtop .engraving {
-        width: 45px;
-        height: 40px;
-    }
-    #odstudio .dtop h2 {
-        font-size: 21px;
-    }
     #odstudio .dsteps {
         margin-top: 8px;
     }
-    #odstudio .dbody {
+    #odstudio .drawer .corpo {
         padding-top: 12px;
     }
     #odstudio .drawer .field {
@@ -1231,7 +1185,7 @@
     #odstudio .drawer .line {
         padding-block: 6px;
     }
-    #odstudio .dfoot {
+    #odstudio .acoesAcervo {
         padding-block: 6px;
     }
     #odstudio .doption,
@@ -1242,7 +1196,7 @@
         margin-bottom: 12px;
         padding-block: 7px;
     }
-    #odstudio .dbody p {
+    #odstudio .drawer .corpo p {
         margin-block: 5px 8px;
     }
 }
@@ -1264,7 +1218,7 @@
     #odstudio .dsteps span {
         gap: 4px;
     }
-    #odstudio .dfoot .primary {
+    #odstudio .acoesAcervo .primary {
         padding-inline: 12px;
     }
     #odstudio .dperson {
@@ -1293,11 +1247,8 @@
     }
     #odstudio .dperson .stack { display: contents; }
     #odstudio .dperson .sub { grid-area: 2 / 1 / 3 / -1; }
-    #odstudio .dfoot .primary svg {
+    #odstudio .acoesAcervo .primary svg {
         display: none;
-    }
-    #odstudio .dtop .flex {
-        gap: 6px;
     }
 }
 #odstudio .indexlist .line {
@@ -1349,33 +1300,6 @@
     border-radius: 10px;
     border: 1px solid var(--edge);
 }
-#odstudio .editor label {
-    display: grid;
-    gap: 7px;
-    font-weight: 590;
-    margin: 18px 0;
-}
-#odstudio .editor :is(input, textarea, select) {
-    width: 100%;
-    border-radius: 10px;
-    padding: 12px;
-    background: var(--bg);
-    color: var(--ink);
-    font:
-        400 16px/1.5 Inter,
-        Arial,
-        sans-serif;
-    border: 1px solid var(--edge);
-}
-#odstudio .editor textarea {
-    height: 145px;
-    resize: vertical;
-}
-
-#odstudio .editor .feegrid {
-    grid-template-columns: 110px minmax(0, 1fr);
-    margin: 0;
-}
 #odstudio .hero .chips button {
     padding-inline: 10px;
 }
@@ -1419,12 +1343,6 @@
     #odstudio .caseTitle h1 {
         min-width: 170px;
     }
-    #odstudio .editor .feegrid {
-        grid-template-columns: 1fr;
-    }
-    #odstudio .editor .feegrid label {
-        margin-block: 6px;
-    }
 }
 @container (max-width:465px) {
     #odstudio .hero .chips svg {
@@ -1440,10 +1358,10 @@
 #odstudio {
     min-height: 100dvh;
 }
-#odstudio .drawer .dfoot {
+#odstudio .drawer .acoesAcervo {
     min-height: 68px;
 }
-#odstudio .drawer .dfoot .round {
+#odstudio .drawer .acoesAcervo .round {
     min-height: 40px;
 }
 #odstudio .drawer .dperson .link {
@@ -1464,13 +1382,10 @@
 #odstudio .worknext .grow {
     overflow-wrap: anywhere;
 }
-#odstudio .dtop h2 {
-    overflow-wrap: anywhere;
-}
 #odstudio .drawer .field:focus-within {
     border-color: var(--blue);
 }
-#odstudio .dfoot .primary:disabled {
+#odstudio .acoesAcervo .primary:disabled {
     background: var(--sub);
     color: var(--paper);
     opacity: 0.8;
@@ -1490,7 +1405,7 @@
     grid-template-columns: minmax(0, 1fr);
 }
 @media (max-height: 730px) {
-    #odstudio .drawer .dfoot {
+    #odstudio .drawer .acoesAcervo {
         min-height: 58px;
     }
     #odstudio .drawer .ditem {
@@ -1504,9 +1419,6 @@
     }
 }
 @media (max-height: 640px) {
-    #odstudio .dtop {
-        padding-block: 7px;
-    }
     #odstudio .dsteps {
         margin-top: 5px;
     }
@@ -1521,11 +1433,11 @@
         margin-bottom: 8px;
         padding-block: 4px;
     }
-    #odstudio .dbody p {
+    #odstudio .drawer .corpo p {
         font-size: 14px;
         line-height: 1.38;
     }
-    #odstudio .dbody {
+    #odstudio .drawer .corpo {
         padding-block: 8px 2px;
     }
 }
@@ -1683,39 +1595,9 @@ body.dark #odstudio {
 #odstudio .hint {
     overflow-wrap: anywhere;
 }
-#odstudio .drawer,
-.creating #newCase {
-    position: fixed;
-    inset: 0 0 0 auto;
-    margin: 0;
-    max-width: 100vw;
-    max-height: 100dvh;
-    border: 0;
-    border-radius: 0;
-    overflow: hidden;
-    padding: 0;
-    color: var(--ink);
-}
-#odstudio .drawer::backdrop,
-.creating #newCase::backdrop {
-    background: #08183347;
-    backdrop-filter: none;
-}
-.creating #newCase {
-    width: min(510px, 100vw);
-    height: 100dvh;
-    padding: 24px;
-    overflow: auto;
-}
 #odstudio .derr:not(:empty) {
     padding: 10px var(--g);
     color: var(--warm);
-}
-#odstudio .drawer .dtop small {
-    font-size: 14px;
-    font-weight: 430;
-    margin-top: 3px;
-    letter-spacing: normal;
 }
 #odstudio .drawer .doption input {
     width: 20px;
@@ -1732,13 +1614,10 @@ body.dark #odstudio {
 #odstudio .drawer .dpages button:disabled {
     cursor: default;
 }
-#odstudio .dtop .engraving {
-    display: block;
-}
 #odstudio .stored .ditem {
     overflow-wrap: anywhere;
 }
-#odstudio .dfoot .primary {
+#odstudio .acoesAcervo .primary {
     white-space: normal;
 }
 #odstudio .fees {
@@ -1748,13 +1627,13 @@ body.dark #odstudio {
 #odstudio .feegrid {
     grid-template-columns: 100px minmax(0, 1fr);
 }
-#odstudio .dfoot .link {
+#odstudio .acoesAcervo .link {
     flex-shrink: 0;
 }
-#odstudio .drawer .dfoot button:disabled {
+#odstudio .drawer .acoesAcervo button:disabled {
     opacity: 0.6;
 }
-#odstudio .dbody .chips button {
+#odstudio .drawer .corpo .chips button {
     flex: auto;
 }
 #odstudio .drawer button:disabled {
@@ -1807,7 +1686,7 @@ html:has(#odstudio dialog[open]) {
     #odstudio .drawer .dsteps {
         gap: 3px;
     }
-    #odstudio .dfoot {
+    #odstudio .acoesAcervo {
         gap: 4px;
     }
 }
@@ -1982,7 +1861,7 @@ body.acervo #odstudio {
     justify-content: center;
     margin-block: 16px;
 }
-#odstudio .drawer:has(.dpages) .dfoot { flex-wrap: wrap; }
+#odstudio .drawer:has(.dpages) .acoesAcervo { flex-wrap: wrap; }
 
 #odstudio .caseTitle h1 { overflow-wrap: anywhere; }
 #odstudio .cap:has([data-act="addCaseTarget"]) { flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
@@ -2020,4 +1899,4 @@ body.acervo #odstudio {
 @media (pointer: coarse) {
     #odstudio .es-paginacao { height: 40px; }
 }
-#odstudio .dbody:not([data-esqueleto]) .es-taxas :is(.es-caixa, .es-barra) { visibility: hidden; }
+#odstudio .drawer .corpo:not([data-esqueleto]) .es-taxas :is(.es-caixa, .es-barra) { visibility: hidden; }

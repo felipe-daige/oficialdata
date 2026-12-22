@@ -621,7 +621,7 @@ class EstudioController
             ->leftJoin('pessoas as p', 'o.partida', '=', 'p.id')->where(['o.user_id' => $u, 'o.pessoa_id' => $id])->latest('o.id')
             ->get(['l.id as lote', 'o.fonte', 'o.tipo', 'o.papel', 'o.created_at', 'i.nome', 'o.investigacao_id', 'p.nome as partida', 'p.documento as partida_doc']);
         $f = $fichas->paraDocumento($u, $p->documento, comIndicadores: true);
-        $dados = ['resumo' => $f['resumo'], 'renda' => ($f['renda']['estado'] === 'Consultado' ? ($f['renda']['dados']['renda_presumida'] ?? null) : null), 'situacao' => $f['cpf']['situacao'],
+        $dados = ['resumo' => $f['resumo'], 'renda' => ($f['renda']['estado'] === 'Consultado' ? ($f['renda']['dados']['renda_presumida'] ?? null) : null), 'situacao' => $f['situacao'],
             'obito' => $f['obitos'] !== [] ? 'Óbito registrado' : (($f['cpf']['dados']['consta_obito'] ?? null) === false ? 'Sem registro de óbito' : null),
             'identidade' => strlen($p->documento) === 11 ? $f['campos_estudio']
                 : collect($f['identidade'])->pluck('itens')->collapse()->uniqueStrict()->values(),

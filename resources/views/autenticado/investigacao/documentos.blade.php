@@ -12,17 +12,19 @@
     @endif
 @endsection
 @section('painel')
-    <dialog id="enviar" aria-label="Enviar arquivos">
-        <div class="line"><h2>Enviar arquivos</h2><button data-close aria-label="Fechar"></button></div>
+    <template id="enviar" data-selo="upload" data-titulo="Enviar Arquivos">
         <form method="post" enctype="multipart/form-data" action="{{ route('app.arquivos.store',['estudio'=>1]) }}">
             @csrf
-            <label>Até {{ $uploadMaximoPorLote }} arquivos de {{ $uploadMaximoMb }} MB cada
+            <p>Até {{ $uploadMaximoPorLote }} arquivos de {{ $uploadMaximoMb }} MB cada</p>
+            <label class="escolherArquivo">
+                <span data-icon="folder"></span>Selecionar Arquivos
                 <input required type="file" name="arquivos[]" multiple accept=".{{ implode(',.',$extensoesArquivos) }}">
             </label>
+            <p data-selecao aria-live="polite"></p>
             <small>{{ strtoupper(implode(', ',$extensoesArquivos)) }}</small>
-            <button class="primary" type="submit">Enviar arquivos</button>
+            <button class="grande bp" type="submit">Enviar Arquivos</button>
         </form>
-    </dialog>
+    </template>
     @php $filtrado = $buscaArquivos !== '' || $origemArquivos !== 'todos'; @endphp
     <form id="bar" class="flex" method="get">
         <input type="hidden" name="estudio" value="1">
@@ -105,17 +107,8 @@
                     <button class="down" data-open="{{ $dialogId }}" aria-label="Ver arquivos de {{ $referencia }}"><span data-icon="folder"></span><span class="pc">Abrir</span></button>
                 @endif
             </div>
-            <dialog class="documents" id="{{ $dialogId }}" aria-labelledby="{{ $dialogId }}-title" style="--c:var(--{{ $color }})">
-                {{-- O navegador ativa o cabeçalho, os cartões e suas ações na primeira abertura. --}}
-                <template data-documentos>
-                <div class="line">
-                    <span class="ico" data-icon="{{ $icon }}"></span>
-                    <div class="grow">
-                        <h2 id="{{ $dialogId }}-title">{{ $consulta ? $referencia : $tipo }}</h2>
-                        <small>{{ $quantidade }} · {{ $a['modificado_em']->format('d/m/Y') }}</small>
-                    </div>
-                    <button data-close aria-label="Fechar"></button>
-                </div>
+            <template data-documentos id="{{ $dialogId }}" data-selo="{{ $icon }}" data-titulo="{{ $consulta ? $referencia : $tipo }}"
+                data-apoio="{{ $quantidade }}, {{ $a['modificado_em']->format('d/m/Y') }}" style="--c:var(--{{ $color }})">
                 @if($mesmoServico)
                     <h3 class="service-title" data-titulo-estudio>{{ $a['servicos'][0] }}</h3>
                 @endif
@@ -145,7 +138,7 @@
                                     @elseif(!$categoria)
                                         <small data-titulo-estudio>{{ $item['nome'] }}</small>
                                     @endif
-                                    <small>{{ $item['extensao'] }} · {{ $item['tamanho_formatado'] }} · {{ $item['modificado_em']->format('d/m/Y') }}</small>
+                                    <small>{{ $item['extensao'] }}, {{ $item['tamanho_formatado'] }}, {{ $item['modificado_em']->format('d/m/Y') }}</small>
                                 @elseif($categoria)
                                     <small data-titulo-estudio>{{ $categoria }}</small>
                                 @elseif($item['nome'] !== $rotulo)
@@ -170,16 +163,16 @@
                             </dl>
                             <div class="file-actions">
                                 @if($item['baixavel'])
-                                    <a class="primary" href="{{ route('app.arquivos.download',$item['id']) }}"><span data-icon="download"></span>Baixar arquivo</a>
+                                    <a class="primary" href="{{ route('app.arquivos.download',$item['id']) }}"><span data-icon="download"></span>Baixar Arquivo</a>
                                 @endif
                                 @if($item['historico_url'] ?? null)
-                                    <a class="secondary" href="{{ $item['historico_url'] }}">{{ $consulta ? 'Ver consulta' : ($item['origem_ref'] ?? 'Ver origem') }}<span data-icon="arrow"></span></a>
+                                    <a class="secondary" href="{{ $item['historico_url'] }}">{{ $consulta ? 'Ver Consulta' : ($item['origem_ref'] ?? 'Ver Origem') }}<span data-icon="arrow"></span></a>
                                 @endif
                             </div>
                             @if($item['previewavel'])
                                 <div class="line preview-title">
                                     <h3>Prévia</h3>
-                                    <a class="link" href="{{ route('app.arquivos.preview',$item['id']) }}" target="_blank" rel="noopener">Abrir em outra aba</a>
+                                    <a class="link" href="{{ route('app.arquivos.preview',$item['id']) }}" target="_blank" rel="noopener">Abrir em Outra Aba</a>
                                 </div>
                                 <div class="file-preview" data-previa="{{ $item['extensao'] === 'PDF' ? 'PDF' : 'Arquivo' }}">
                                     <template>
@@ -201,15 +194,14 @@
                                     <form method="post" action="{{ route('app.arquivos.destroy',['arquivo'=>$item['id'],'estudio'=>1]) }}">
                                         @csrf
                                         @method('DELETE')
-                                        <button class="warn">Excluir definitivamente</button>
+                                        <button class="warn">Excluir Definitivamente</button>
                                     </form>
                                 </details>
                             @endif
                         </div>
                     </details>
                 @endforeach
-                </template>
-            </dialog>
+            </template>
         @empty
             <div class="empty">
                 <span data-icon="folder"></span>

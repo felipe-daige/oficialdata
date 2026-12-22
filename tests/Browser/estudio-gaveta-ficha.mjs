@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes } from "./estudio-componentes.mjs";
+import { componentes, conferirGaveta, escaparGaveta } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 // As amostras são da worktree. Nenhuma rota, nem mesmo a de execução, sai do Playwright.
@@ -222,13 +222,18 @@ async function cenario(width) {
         await fechar();
     }
     await page.click("#allSources");
-    assert.equal(await page.locator('#sourceDialog a[href*="/app/consultas"]').count(), 0);
+    await conferirGaveta(page, "Todas as Fontes", null, "largo");
+    assert.equal(await g.locator('a[href*="/app/consultas"]').count(), 0);
+    await g.locator("#find").fill("CADIN");
     await page.locator(".sourceOpen[data-fonte=cadin_nacional]").click();
     await conferir(pf, [cadin]);
     assert.match(await g.locator("h2").innerText(), /CADIN/);
     assert.equal(await g.locator(".kick").innerText(), catalogo(pf).find(f => f.chave === cadin).esfera);
     assert.match(await g.locator(".op .pr").innerText(), /2,99/);
-    await fechar();
+    await g.locator('[data-a="back"]').click();
+    await conferirGaveta(page, "Todas as Fontes", null, "largo");
+    assert.equal(await g.locator("#find").inputValue(), "CADIN");
+    await escaparGaveta(page, page.locator("#allSources"));
     await page.fill("#pfExplore", "OFAC");
     await page.locator(".pfOffer[data-consultar=ofac_sancoes]").click();
     await conferir(pf, ["ofac_sancoes"]);
@@ -284,12 +289,11 @@ async function cenario(width) {
     assert.equal(await g.locator("#maisFontes").count(), 0);
     await fechar();
 
-    // O catálogo abre o lote que consta no histórico da ficha.
+    // O catálogo abre o lote salvo e volta ao histórico na mesma gaveta.
     await page.click("#allSources");
-    const historico = abertas.locator('[data-mode="past"]');
+    const historico = g.locator('[data-mode="past"]');
     await historico.click();
-    const catalogoSeparado = await abertas.getAttribute("id") === "sourceDialog";
-    const fonteSalva = abertas.locator('.sourceOpen[data-fonte="protestos"]');
+    const fonteSalva = g.locator('.sourceOpen[data-fonte="protestos"]');
     await fonteSalva.click();
     await conferirDividas(dividas);
     assert.deepEqual(detalhes, [dividas.final.consulta_lote_id]);
@@ -297,19 +301,15 @@ async function cenario(width) {
     const registros = resultado.locator(".dividaAberta");
     assert.equal(await registros.count(), dividas.resultado.resumo.dividas);
     assert.match(await registros.first().innerText(), /1\.234,56[\s\S]*20\/08\/2025[\s\S]*2º Tabelionato de Protesto[\s\S]*Campinas/);
-    // O catálogo separado fecha ao abrir o lote. Na gaveta, Voltar preserva o histórico.
-    if (catalogoSeparado) {
-        assert.equal(await page.locator("#sourceDialog[open]").count(), 0);
-    } else {
-        await g.getByRole("button", { name: "Voltar", exact: true }).click();
-        assert.equal(await historico.getAttribute("aria-pressed"), "true");
-        assert.ok(await fonteSalva.isVisible());
-        assert.equal(await abertas.count(), 1);
-    }
+    await g.getByRole("button", { name: "Voltar", exact: true }).click();
+    assert.equal(await historico.getAttribute("aria-pressed"), "true");
+    assert.ok(await fonteSalva.isVisible());
+    assert.equal(await abertas.count(), 1);
     const antesDeFechar = await page.locator("#pfV4").elementHandle();
     sim.historico = dados.comProtestos.dados.historico.filter(h => h.chave === "protestos");
     await fechar();
     await page.waitForFunction(el => !el.isConnected, antesDeFechar);
+    await page.locator("#allSources").waitFor();
 
     // A oferta também reabre o lote salvo após falha na primeira leitura.
     sim.falha = true;

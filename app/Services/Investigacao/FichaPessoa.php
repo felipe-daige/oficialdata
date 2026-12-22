@@ -61,8 +61,18 @@ class FichaPessoa
         $fontes = [];
         $historico = [];
         $evidencias = [];
+        $empresa = null;
         foreach ($resultados as $resultado) {
             $dados = (array) ($resultado->resultado_dados ?? []);
+            // A prévia do Estúdio precisa do cadastro local mais recente sem abrir o grafo.
+            // O cadastro de CNPJ fica na raiz do resultado, não no bloco cadastro_pf.
+            if ($comIndicadores && strlen($documento) === 14 && $empresa === null && $resultado->isSucesso()
+                && (array_key_exists('razao_social', $dados) || array_key_exists('qsa', $dados))) {
+                $empresa = [
+                    'nome' => $this->texto($dados['razao_social'] ?? null),
+                    'situacao' => $this->texto($dados['situacao_cadastral'] ?? null),
+                ];
+            }
             $chaves = array_unique(array_merge(
                 (array) ($resultado->lote?->fontes_selecionadas ?? []),
                 array_keys((array) ($dados['_fontes_meta'] ?? [])),
@@ -195,7 +205,8 @@ class FichaPessoa
 
         return [
             'documento' => Documento::formatar($documento),
-            'resumo' => ['nome' => $nome, 'idade' => $idade, 'idade_origem' => $fonteNascimento['origem'] ?? null,
+            'situacao' => strlen($documento) === 14 ? ($empresa['situacao'] ?? null) : $cpf['situacao'],
+            'resumo' => ['nome' => $empresa['nome'] ?? $nome, 'idade' => $idade, 'idade_origem' => $fonteNascimento['origem'] ?? null,
                 'idade_consultado_em' => $fonteNascimento['consultado_em'] ?? null,
                 'origem' => $identificacao['origem'] ?? null,
                 'consultado_em' => $identificacao['consultado_em'] ?? null],

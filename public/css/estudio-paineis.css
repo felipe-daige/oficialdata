@@ -131,8 +131,7 @@ input[type="search"] {
 .mon .entry {
     grid-template-columns: minmax(0, 1.25fr) 1fr 0.8fr 0.56fr 20px;
 }
-.entry + .entry,
-.pair {
+.entry + .entry {
     border-top: 1px solid var(--edge);
 }
 .entry:hover {
@@ -217,48 +216,12 @@ body.dark .odAvatar[data-avatar] {
     text-align: center;
     padding: 44px 16px;
 }
-dialog {
-    margin: 0 0 0 auto;
-    width: min(470px, 100%);
-    height: 100dvh;
-    max-width: 100%;
-    max-height: 100dvh;
-    padding: 24px;
-    border-radius: 18px 0 0 18px;
-    overflow-wrap: anywhere;
-    background: var(--bg);
-}
-dialog::backdrop {
-    background: #07172e66;
-}
-dialog section {
-    margin: 22px 0;
-}
-dialog label {
-    display: block;
-    margin: 18px 0;
-    font-size: 14px;
-    font-weight: 580;
-}
-dialog select,
-dialog input {
-    display: block;
-    margin-top: 7px;
-}
-.pair {
-    padding: 14px 0;
-    font-size: 14px;
-    text-align: right;
-}
-.pair span {
-    color: var(--sub);
-    text-align: left;
-}
-dialog .primary {
-    width: 100%;
-    margin: 14px 0;
-}
-dialog img,
+.painelItem .modoDados .line { justify-content: flex-start; gap: 6px; }
+.painelItem .modoDados svg { width: 17px; color: var(--icone); }
+.painelItem [data-selecao]:empty { display: none; }
+.painelItem [role=alert] { color: var(--red); }
+.painelItem small { color: var(--sub); }
+.painelItem img,
 iframe {
     width: 100%;
     max-height: 55vh;
@@ -388,10 +351,6 @@ iframe {
     .mob {
         display: inline;
     }
-    dialog {
-        padding: 18px;
-        border-radius: 0;
-    }
 }
 @media (max-width: 460px) {
     body:has(#list:not(.mon)) #chips {
@@ -423,26 +382,19 @@ iframe {
 #alerts button {
     overflow-wrap: anywhere;
 }
-dialog section + section {
-    border-top: 1px solid var(--edge);
-    padding-top: 12px;
-}
-dialog .pair b {
-    max-width: 65%;
-}
-dialog .link,
+.painelItem .link,
 .bottom a,
 .pagination a {
     color: var(--blue);
 }
-dialog form {
+.painelItem form {
     margin: 14px 0;
 }
-dialog .warn,
+.painelItem .warn,
 [role="alert"] {
     color: var(--red);
 }
-dialog .warn {
+.painelItem .warn {
     border: 1px solid currentColor;
 }
 .bottom,
@@ -466,7 +418,7 @@ dialog .warn {
 .search input {
     font-weight: 400;
 }
-.entry + dialog + .entry {
+.entry + template + .entry {
     border-top: 1px solid var(--edge);
 }
 [data-icon] {
@@ -478,7 +430,7 @@ dialog .warn {
 .entry .end {
     display: flex;
 }
-dialog summary {
+.painelItem summary {
     cursor: pointer;
     color: var(--red);
 }
@@ -514,21 +466,30 @@ dialog summary {
         position: static;
         color: inherit;
     }
-    #enviar input::file-selector-button {
-        padding: 8px 10px;
-        border: 0;
-        border-radius: 6px;
+    .painelItem .escolherArquivo {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 52px;
+        margin: 14px 0;
         background: var(--pale);
+        border: 1px dashed var(--blue);
+        border-radius: 10px;
         color: var(--blue);
-        font: inherit;
         cursor: pointer;
     }
-    #enviar button:disabled {
-        cursor: not-allowed;
-        background: var(--edge);
-        border-color: var(--edge);
-        color: var(--sub);
-        opacity: 1;
+    .escolherArquivo:hover, .escolherArquivo:focus-within {
+        outline: 2px solid var(--blue);
+        outline-offset: 2px;
+    }
+    .escolherArquivo input[type=file] {
+        position: absolute;
+        inset: 0;
+        height: 100%;
+        opacity: 0;
+        margin: 0;
+        cursor: pointer;
     }
     .search button {
         position: static;
@@ -626,18 +587,6 @@ dialog summary {
         justify-content: center;
         margin-bottom: 36px;
     }
-    dialog.documents {
-        width: min(740px, 94%);
-    }
-    .documents > .line {
-        border-bottom: 1px solid var(--edge);
-        margin-bottom: 18px;
-    }
-    .documents h2 {
-        font-size: 22px;
-        line-height: 1.25;
-        margin-top: 4px;
-    }
     .service-title {
         margin-bottom: 16px;
         overflow-wrap: anywhere;
@@ -696,7 +645,7 @@ dialog summary {
     .file-heading small:first-of-type { color: var(--c); font-weight: 540; }
     .file-info {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         background: var(--bg);
         border-radius: 10px;
         padding: 12px 16px;
@@ -704,9 +653,7 @@ dialog summary {
         margin: 0 0 16px;
         font-size: 14px;
     }
-    .file-owner { grid-column: 1 / -1; }
-    .file-owner + .file-owner { grid-column: auto; }
-    .file-owner:has(+ .file-owner) { grid-column: span 2; }
+    .file-info .file-owner, .file-info > div:last-child { grid-column: 1 / -1; }
     .file-info dt { color: var(--sub); }
     .file-info dd { margin: 3px 0 0; font-weight: 600; }
     .file-card > summary [data-icon="arrow"] {
@@ -716,6 +663,7 @@ dialog summary {
     .file-card[open] > summary [data-icon="arrow"] { transform: rotate(90deg); }
     .file-body { padding: 0 16px 16px; }
 
+    .file-actions:not(:has(a)) { display: none; }
     .file-actions {
         display: flex;
         gap: 8px;
@@ -766,20 +714,6 @@ dialog summary {
     .file-body summary { justify-content: flex-start; color: var(--red); }
     .file-body summary::before { content: "+"; }
     .file-body details[open] summary::before { content: "−"; }
-    dialog > .line {
-        position: sticky;
-        top: -24px;
-        background: var(--bg);
-        padding-block: 12px;
-        margin-top: -12px;
-        z-index: 1;
-    }
-    [data-close] {
-        flex: none;
-        min-height: 44px;
-        border-color: var(--edge);
-        background: var(--paper);
-    }
     @media (max-width: 1120px) {
         #chips { gap: 8px; }
         #chips button { padding: 12px 10px; gap: 6px; }
@@ -868,10 +802,6 @@ dialog summary {
         .file-card > summary { padding: 12px; gap: 8px; }
         .file-brand { width: 54px; height: 44px; padding: 2px; }
         .file-info { grid-template-columns: 1fr 1fr; padding: 12px; }
-        .file-info > div:last-child,
-        .file-owner + .file-owner { grid-column: 1 / -1; }
-        .documents h2 { font-size: 18px; }
-        .documents .ico { display: none; }
         .file-body .link { padding-inline: 0; }
         .entry {
             height: 144px;
@@ -905,11 +835,6 @@ dialog summary {
             display: inline;
         }
 
-    }
-    @media (max-width: 600px) {
-        dialog > .line {
-            top: -18px;
-        }
     }
 }
 
@@ -986,37 +911,9 @@ dialog summary {
     .entry:hover .open {
         color: var(--blue);
     }
-    dialog {
-        width: min(530px, 100%);
-        padding: 0 18px 24px;
-        overscroll-behavior: contain;
-        scroll-padding-top: 110px;
-    }
-    .drawer-head {
-        position: sticky;
-        top: 0;
-        z-index: 1;
-        margin: 0 -18px;
-        padding: 16px 18px;
-        border-bottom: 1px solid var(--edge);
-        background: var(--paper);
-    }
-    .drawer-head div {
-        flex: 1;
-        max-height: 25dvh;
-        overflow: auto;
-    }
-    .drawer-head button {
-        flex: none;
-        width: 44px;
-        height: 44px;
-    }
-    dialog section {
-        padding: 18px;
-        margin: 16px 0;
-        background: var(--paper);
-        border: 1px solid var(--edge);
-        border-radius: 14px;
+    .painelItem section + section {
+        border-top: 1px solid var(--edge);
+        padding-top: 14px;
     }
     .brands, .source {
         display: flex;
@@ -1040,49 +937,39 @@ dialog summary {
         width: 32px;
         height: 32px;
     }
-    dialog summary {
+    .painelItem summary {
         color: var(--blue);
         min-height: 44px;
         font-size: 15px;
         font-weight: 600;
         margin-bottom: 8px;
     }
-    dialog summary span:last-child {
+    .painelItem summary span:last-child {
         margin-left: auto;
     }
     details[open] summary span:last-child {
         transform: rotate(90deg);
     }
-    dialog ul {
+    .painelItem ul {
         font-size: 14px;
         padding: 0;
     }
-    dialog li + li {
+    .painelItem li + li {
         margin-top: 6px;
     }
-    dialog h3, dialog label .line {
+    .painelItem h3, .painelItem label .line {
         justify-content: start;
     }
-    dialog h3, dialog section p {
+    .painelItem h3, .painelItem section p {
         margin-bottom: 14px;
     }
-    .pair {
-        padding: 12px 0;
-        flex-wrap: wrap;
-    }
-    .pair b {
-        margin-left: auto;
-    }
-    .pair svg {
-        width: 17px;
-    }
-    dialog form {
+    .painelItem form {
         margin: 10px 0 0;
     }
-    dialog label {
+    .painelItem label {
         margin: 0;
     }
-    dialog select {
+    .painelItem select {
         padding: 10px 12px;
     }
     .estimate {
@@ -1094,12 +981,12 @@ dialog summary {
         color: var(--ink);
         font-weight: 650;
     }
-    dialog :is(.secondary, .primary, .link) {
+    .painelItem :is(.secondary, .primary, .link) {
         width: 100%;
         min-height: 44px;
         margin: 0;
     }
-    dialog button:disabled {
+    .painelItem button:disabled {
         cursor: not-allowed;
     }
     @media (min-width: 1021px) {
@@ -1121,12 +1008,6 @@ dialog summary {
             gap: 5px;
             padding: 8px 4px;
         }
-        .drawer-head h2 {
-            font-size: 16px;
-        }
-        dialog section {
-            padding: 14px;
-        }
         .results {
             flex-wrap: wrap;
         }
@@ -1141,22 +1022,6 @@ dialog summary {
         }
     }
 }
-html:has(.mon dialog[open]) {
-    overflow: hidden;
-}
-
-/* Deixa uma faixa do fundo disponível para fechar os painéis por toque. */
-@media (max-width: 600px) {
-    body[data-painel] dialog {
-        width: 94%;
-        border-radius: 16px 0 0 16px;
-    }
-    [data-painel="Documentos"] dialog {
-        padding-inline: 12px;
-    }
-}
-body[data-painel]:has(dialog[open]) { overflow: hidden; }
-
 /* Relatórios */
 .reportFilters {
     display: grid;
