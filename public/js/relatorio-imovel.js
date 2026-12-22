@@ -59,6 +59,27 @@ window.initRelatorioImovel = function () {
         invalidar();
     }
 
+    if (raiz.querySelector('[data-estudio-alvos]')) {
+        var adicionar = $('rel-imovel-adicionar');
+        $('rel-imovel-alvo').hidden = false;
+        adicionar.addEventListener('click', function () {
+            if (!window.EstudioAlvos) return erro('Não foi possível abrir Adicionar Alvo. Tente novamente.');
+            window.EstudioAlvos.abrir({
+                tipo: 'imovel', valor: $('rel-imovel-matricula').value, origem: adicionar,
+                aoUsar: function (alvo) {
+                    if (encerrado || !raiz.isConnected) return;
+                    if (acervo) acervo.value = '';
+                    $('rel-imovel-matricula').value = alvo.valor;
+                    $('rel-imovel-cartorio').value = alvo.cartorio;
+                    $('rel-imovel-municipio').value = alvo.municipio;
+                    $('rel-imovel-uf').value = alvo.uf;
+                    erro('');
+                    sincronizar();
+                },
+            });
+        });
+    }
+
     $('rel-imovel-add').addEventListener('click', addVendedor);
     lista.addEventListener('click', function (e) { var b = e.target.closest('[data-remover]'); if (b) { b.closest('fieldset').remove(); $('rel-imovel-add').disabled = false; invalidar(); } });
     form.addEventListener('input', function (e) { if (e.target.id !== 'rel-imovel-aceite') invalidar(); });

@@ -7,7 +7,9 @@
 <script defer src="/js/estudio-titulos.js?v={{ filemtime(public_path('js/estudio-titulos.js')) }}"></script>
 <script defer src="/js/estudio-identidade.js?v={{ filemtime(public_path('js/estudio-identidade.js')) }}"></script>
 <script defer src="/js/estudio-paginacao.js?v={{ filemtime(public_path('js/estudio-paginacao.js')) }}"></script>
+<script defer src="/js/estudio-esqueleto.js?v={{ filemtime(public_path('js/estudio-esqueleto.js')) }}"></script>
 <script defer src="/js/estudio-navegacao.js?v={{ filemtime(public_path('js/estudio-navegacao.js')) }}"></script>
+<script defer data-estilo="/css/estudio-paineis.css?v={{ filemtime(public_path('css/estudio-paineis.css')) }}" src="/js/estudio-esqueleto-paineis.js?v={{ filemtime(public_path('js/estudio-esqueleto-paineis.js')) }}"></script>
 <title>Investigações · OficialData</title>
 <link rel="stylesheet" href="/css/consulta-cota.css?v={{ filemtime(public_path('css/consulta-cota.css')) }}">
 <link rel="stylesheet" href="/css/estudio-base.css?v={{ filemtime(public_path('css/estudio-base.css')) }}">
@@ -39,6 +41,7 @@
     data-perfil-css="/css/estudio-perfil.css?v={{ filemtime(public_path('css/estudio-perfil.css')) }}"></script>
 <link rel="stylesheet" href="/css/estudio-navegacao.css?v={{ filemtime(public_path('css/estudio-navegacao.css')) }}">
 <link rel="stylesheet" href="/css/estudio-identidade.css?v={{ filemtime(public_path('css/estudio-identidade.css')) }}">
+<link rel="stylesheet" href="/css/estudio-esqueleto.css?v={{ filemtime(public_path('css/estudio-esqueleto.css')) }}">
 <link rel="stylesheet" href="/css/estudio-adicionar-alvo.css?v={{ filemtime(public_path('css/estudio-adicionar-alvo.css')) }}">
 </head>
 <body data-account="{{ $conta }}" data-saldo="{{ app(\App\Services\SaldoService::class)->getBalance(auth()->user()) }}"
@@ -47,11 +50,12 @@
 <link rel="stylesheet" href="/css/consulta-cota.css?v={{ filemtime(public_path('css/consulta-cota.css')) }}">
 <link rel="stylesheet" href="/css/estudio-catalogo.css?v={{ filemtime(public_path('css/estudio-catalogo.css')) }}">
 <link rel="stylesheet" href="/css/estudio-identidade.css?v={{ filemtime(public_path('css/estudio-identidade.css')) }}">
+<link rel="stylesheet" href="/css/estudio-esqueleto.css?v={{ filemtime(public_path('css/estudio-esqueleto.css')) }}">
 <link rel="stylesheet" href="/css/estudio-gaveta.css?v={{ filemtime(public_path('css/estudio-gaveta.css')) }}">
 <div class="surface">
 <div class="wrap catalogTools flex"><div id="shortcuts"></div></div>
 <main class="wrap" hidden id="archive"></main><main class="wrap" id="main">
-<div class="columns"><section class="catalog"><div id="target"></div><div class="field"><span class="flex" id="lens"></span><input type="search" id="search" placeholder="Buscar consultas" aria-label="Buscar consultas"><span class="key">/</span></div><div class="filters" id="filters"></div><div id="caption"></div><div class="panel" id="list" role="region" aria-label="Catálogo de consultas" tabindex="0"><p class="empty" role="status">Carregando consultas…</p></div><div class="between more" id="more"></div></section>
+<div class="columns"><section class="catalog"><div id="target"></div><div class="field"><span class="flex" id="lens"></span><input type="search" id="search" placeholder="Buscar consultas" aria-label="Buscar consultas"><span class="key">/</span></div><div class="filters" id="filters"></div><div id="caption"></div><div class="panel" id="list" role="region" aria-label="Catálogo de consultas" tabindex="0"></div><div class="between more" id="more"></div></section>
 <section class="panel order"><div class="head"><h2 id="who"></h2><div class="field"><span id="whoIcon" class="flex"></span><input type="search" id="q" maxlength="120" placeholder="Nome, CPF ou CNPJ" aria-label="Nome, CPF ou CNPJ"></div></div><div id="people"></div><div id="pickLinks" class="between pickLinks"></div><div id="bottom" class="bottom"></div></section></div>
 <div id="cart" class="mobile cart between"></div></main>
 <dialog id="drawer" aria-labelledby="drawerTitle"></dialog>

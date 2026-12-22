@@ -147,7 +147,32 @@ export function montar({ titulo, apoio, arte = "cpf", voltar, origem }) {
 
 export function casoAtual() {
   const id = Number(location.hash.match(/^#(?:caso|resumo)\/(\d+)/)?.[1]);
-  return id ? { id } : null;
+  if (!id) return null;
+  const elemento = document.querySelector(`[data-caso-atual="${id}"]`);
+  return { id, nome: elemento?.dataset.casoNome };
+}
+
+// Publicar apenas os dados da ficha, sem repassar a assinatura de Desfazer.
+export function avisarInclusao(pessoa, caso, criada) {
+  document.dispatchEvent(new CustomEvent("estudio:alvo-adicionado", {
+    detail: { pessoa, caso, criada, ligada: !!caso },
+  }));
+}
+
+export function avisarLote(lote, caso) {
+  window.estudioAcervo?.alvos?.alterou();
+  for (const grupo of ["novos", "existentes"]) {
+    for (const { id, valor, nome } of lote[grupo]) {
+      if (caso || grupo === "novos") avisarInclusao({ id, documento: valor, nome }, caso, grupo === "novos");
+    }
+  }
+}
+
+export function usarNoRelatorio(ui, aoUsar, alvo) {
+  return ui.pe("Usar no Relatório", () => {
+    ui.g.dispensar();
+    aoUsar(alvo);
+  });
 }
 
 export function seletorCaso(ui, estado, destino, aoTrocar) {

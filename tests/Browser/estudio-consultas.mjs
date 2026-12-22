@@ -69,14 +69,20 @@ try {
         const retry = page.locator('[data-act="retry"]');
         await retry.waitFor();
         if (width > 820) {
+            // O ponteiro pode começar sobre o menu. Garanta a entrada da mesma forma que em Processos.
+            await page.mouse.move(700, 300);
             await page.hover("#brand");
             await page.waitForSelector("body.expanded #rail");
             const rail = await page.locator("#rail").boundingBox();
             assert.ok((await retry.boundingBox()).x > rail.x + rail.width);
         }
         await retry.click();
-        const row = page.locator(".historyEntry");
-        await row.waitFor();
+        const row = page.locator("article.historyEntry");
+        const aguardarLinha = async () => {
+            await page.locator("#archive:not([aria-busy]) #recent:not([aria-busy]) > article.historyEntry").waitFor();
+            assert.equal(await page.locator(".historyEntry").count(), 1);
+        };
+        await aguardarLinha();
         assert.deepEqual(requests, [{ indice: true }]);
         assert.deepEqual(calls, ["/consultas/historico"]);
         assert.equal(await row.locator(".archiveResult").getAttribute("href"), anterior.detalhes);
@@ -128,7 +134,7 @@ try {
         await page.keyboard.press("Escape");
         assert.equal(scripts.filter((s) => s === "/js/estudio-exemplos.js").length, 1);
         await page.click("#history");
-        await row.waitFor();
+        await aguardarLinha();
         await page.goBack();
         await service.waitFor();
         assert.equal(await service.getAttribute("aria-pressed"), "true");
@@ -148,7 +154,7 @@ try {
         await page.click("#theme");
         await conferirOpcoes();
         await page.click("#history");
-        await row.waitFor();
+        await aguardarLinha();
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
         // Sair e voltar à mesma leitura antes da resposta não deve duplicar a requisição.
         const go = (hash) => page.evaluate((value) => { location.hash = value; }, hash);
@@ -164,8 +170,16 @@ try {
         await page.waitForSelector("#caseSearch");
         await go("consultas/historico");
         await page.waitForSelector('#archive[aria-busy="true"]', { state: "attached" });
+        await page.locator("#archive[data-esqueleto] .es-historico").first().waitFor();
+        // A última resposta tinha uma consulta, um comprovante e paginação.
+        assert.equal(await page.locator(".es-historico").count(), 1);
+        assert.equal(await page.locator(".es-historico .archiveProof").count(), 1);
+        assert.equal(await page.locator("#archiveEnd .es-paginacao").count(), 1);
+        const altura = async () => (await page.locator("#archive").boundingBox()).height;
+        const reserva = await altura();
         returning.resolve();
-        await row.waitFor();
+        await aguardarLinha();
+        assert.ok(Math.abs(await altura() - reserva) <= 2, "Altura do histórico no retorno");
         assert.equal(requests.length, count + 1);
         assert.equal(scripts.filter((s) => s === "/js/estudio-catalogo.js").length, 2);
         assert.deepEqual(errors, []);

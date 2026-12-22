@@ -1,4 +1,4 @@
-import { aviso, base, esc, formatar, icone, montar, pedir, reais, tipos } from "./estudio-alvo-ui.js";
+import { aviso, base, esc, formatar, icone, montar, pedir, reais, tipos, usarNoRelatorio } from "./estudio-alvo-ui.js";
 
 const atalhos = {
   placa: [1, "confirmacao_veicular"],
@@ -134,6 +134,10 @@ function imovel(ui, destino, fonte, entrada, botao, vigente) {
     <p>Cada cartório tem a própria numeração. Por isso o número sozinho não basta.</p>`;
   const [uf, cidade, cartorio, matricula] = destino.querySelectorAll("select, input");
   const campos = [uf, cidade, cartorio, matricula];
+  if (entrada.tipo === "imovel") {
+    matricula.maxLength = 30;
+    matricula.value = entrada.valor;
+  }
   let seq = 0;
   function validar() {
     campos.forEach(c => c.parentElement.classList.toggle("completo", !!c.value.trim()));
@@ -151,7 +155,7 @@ function imovel(ui, destino, fonte, entrada, botao, vigente) {
     }
     cartorio.replaceChildren(new Option("Escolha a cidade", ""));
     cartorio.disabled = matricula.disabled = true;
-    matricula.value = "";
+    if (entrada.tipo !== "imovel") matricula.value = "";
     validar();
     if (!uf.value || (!cidades && !cidade.value)) return;
     lista.replaceChildren(new Option("Carregando…", ""));
@@ -180,6 +184,12 @@ function imovel(ui, destino, fonte, entrada, botao, vigente) {
   };
   matricula.oninput = validar;
   validar();
+}
+
+export function imovelParaRelatorio(ui, destino, valor, vigente, aoUsar) {
+  const entrada = { tipo: "imovel", valor };
+  const botao = usarNoRelatorio(ui, aoUsar, entrada);
+  imovel(ui, destino, atalhos.imovel[1], entrada, botao, vigente);
 }
 
 export function consultar(ui, alvo, destino, vigente) {

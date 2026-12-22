@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-21
+atualizado: 2026-12-22
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
@@ -8,6 +8,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 # Canvas de investigação — a rede de um CPF/CNPJ
 
 ## Piloto administrativo
+
+- [x] 21/12/2026 | [Esqueletos do Estúdio](#abertura-do-acervo) em Pessoas, Ficha, Consultas, Processos, Emolumentos e nas seis páginas do menu, com prévia de arquivo em Documentos.
 
 - [x] 21/12/2026 | Até 760 px o quadro vira uma coluna rolável. As pistas ficam junto aos contatos e as opções de consulta vêm no fim. A folha com alça ocupa metade da tela e mantém o quadro interativo. Acima de 760 px voltam a disposição salva e o zoom do quadro.
 
@@ -220,12 +222,18 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 
 ### Adicionar Alvo
 
+- [x] 22/12/2026 | Desfazer o cadastro feito no próprio caso enquanto a ficha ainda não foi usada.
+- [x] 21/12/2026 | Enviar pessoa, empresa e matrícula para o formulário de Relatórios do Estúdio.
+- [x] 21/12/2026 | Adicionar ao Caso no quadro, na busca sem resultados e no Resumo.
+- [x] 21/12/2026 | Notificar cadastros, vínculos e exclusões confirmados e aceitar `aoUsar` para devolver a seleção.
 - [x] 21/12/2026 | Reconhecedor e cinco rotas do piloto.
 - [x] 21/12/2026 | Distinguir CPF e celular pela pontuação e manter os CPFs ambíguos no lote com aviso.
 - [x] 21/12/2026 | Gaveta para os oito tipos, cadastro, vínculo opcional e objetivos após a inclusão de uma ficha.
 - [x] 21/12/2026 | Colar Vários com texto, CSV ou TXT e conferência antes de gravar.
 - [x] 21/12/2026 | Abertura no Início, em Pessoas, no seletor de Consultas, em Processos e em resultados.
 - [x] 21/12/2026 | Busca nas Pessoas no cabeçalho de todo o Estúdio, com recentes e atalhos de teclado.
+
+**Caso.** O quadro e o Resumo passam a identificação e o nome do caso para a gaveta. A busca sem resultados reconhece o valor e aceita Enter. Um vínculo confirmado atualiza só o caso correspondente. Após o 204 de **Desfazer**, o quadro volta a ler as fichas do caso e retira a pessoa sem recarregar a página. Se a ficha já tiver uso, o servidor responde 409 e a gaveta informa que o cadastro foi mantido.
 
 **Busca do topo.** `Ctrl K` ou `Cmd K` abre a busca por nome ou documento. As setas percorrem as opções e `Esc` fecha. Para CPF ou CNPJ novo, `Enter` abre a gaveta preenchida. Escolher **Consultar Direto** cadastra a ficha e abre os objetivos. A consulta paga ainda exige motivo e confirmação.
 
@@ -261,13 +269,15 @@ Na conferência e na gravação do lote, o mesmo número entra como `cpf` em `no
 | `POST alvos` | `valor`, opcionais `tipo`, `nome` para CPF e `caso_id` | CPF/CNPJ devolve `id`, `criada` e `tipo`. 201 com `desfazer` para ficha nova ou 200 para existente | 30 |
 | `POST alvos/lote/conferir` | `texto` | `novos`, `existentes` com ID, `invalidos` com motivo e `sem_cadastro`, sem gravar | 30 |
 | `POST alvos/lote` | `texto` e `caso_id` opcional | Mesmos grupos, com IDs e `desfazer` por ficha criada. Apenas CPF e CNPJ entram no acervo | 10 |
-| `DELETE alvos/{pessoa}` | `desfazer` no corpo | 204 após exclusão imediata da ficha e origem manual. 422 para código incorreto ou vencido. 409 para ficha em uso | 60 |
+| `DELETE alvos/{pessoa}` | `desfazer` no corpo | 204 após excluir a ficha, suas origens e o eventual vínculo de cadastro. 422 para código incorreto ou vencido. 409 para ficha em uso | 60 |
 
 - **Cadastro avulso.** O nome de CPF vem apenas do campo opcional. Para um CNPJ novo, a [MinhaReceita](../../provedores/minhareceita/README.md#cadastro-individual-no-estúdio) preenche a razão social e devolve `socios` com `nome`, `documento_ou_mascara`, `tipo` e `qualificacao`. Nenhum sócio vira ficha. Falha mantém a ficha sem nome e retorna `aviso`. As fichas anteriores conservam o nome e as origens.
 - **Processo avulso.** A resposta traz `tribunal`, `preco`, `custo_mensal_estimado`, `grupo` e `motivo` da conferência de `LoteColadoCnj`. Nenhum processo ou pasta é criado. Só [a confirmação existente](../monitoramento-processos/colar-varios-cnj.md) em `POST /app/processos/lote-cnj` com `preco_confirmado` pode cobrar.
 - **Demais tipos.** Placa, telefone, e-mail e nome devolvem 422 com `codigo=tipo_sem_cadastro` e `mensagem`. No lote, esses tipos e os processos ficam em `sem_cadastro`.
 - **Reenvio e caso.** `CadastroPessoaEstudio` atende também `POST pessoas` e `POST caso/{id}/pessoas`, preservando as respostas antigas. O lote grava em uma transação, sem chamadas externas. A trava por conta e documento segue ordem fixa. O caderno recebe fichas novas e existentes uma única vez, sem criar relações no grafo.
-- **Desfazer.** A assinatura expira ao completar 15 minutos e identifica conta, ficha, documento e criação. O servidor bloqueia a linha e confere perfil, origens, casos e consultas, inclusive lotes em andamento. Após o 204, retirar a ficha das listas locais e invalidar as leituras em memória.
+- **Desfazer** expira ao completar 15 minutos. A assinatura identifica conta, ficha, documento, criação e, quando informado no cadastro, o caso original. A ficha avulsa deve permanecer sem caso. No cadastro dentro de um caso, só pode existir a participação nesse caso, com a origem manual de cadastro e no máximo uma origem do mesmo caso. Ser alvo principal, ter perfil editado, outra origem ou consulta, inclusive em andamento, impede a exclusão.
+- **Trabalho no caso** também impede a exclusão. O servidor confere as posições do nó, dos cartões e das pessoas laterais em `investigacao_painel.layout.posicoes`. Em `marcas`, identifica a evidência pela chave da aresta e associa o contato marcado às pessoas por `investigacao_relacoes`. Essa tabela também guarda os vínculos manuais do Caderno, conferidos nas duas pontas. As chaves de pessoa são `ficha_<id>` no caderno e `pf_<CPF>` ou `pj_<CNPJ>` na rede.
+- **Exclusão** bloqueia o caso e a ficha na ordem do cadastro. Na mesma transação, remove a participação, exclui a ficha e atualiza `updated_at` do caso. As origens saem pela chave estrangeira. A entrada de uma ficha no Caderno não gera evento no histórico de relações encerradas. A saída segue a mesma regra.
 
 **Testes.** `ReconhecerAlvoTest.php` e `estudio-alvo.test.mjs` leem [a mesma tabela](../../../tests/fixtures/reconhecer-alvo.json). `EstudioAlvoTest.php` cobre o contrato HTTP. `EstudioAlvoConcorrenciaTest.php` espera dois processos PHP na mesma trava do PostgreSQL antes de liberar os envios.
 
@@ -388,7 +398,17 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 
 - 21/12/2026 | Famílias aguarda o fechamento completo antes de retomar outro lote e exige uma única pílula no estado esperado. Rotas de status e de detalhe precisam corresponder ao lote em teste.
 
+- 21/12/2026 | `estudio-esqueleto.test.mjs` verifica os tempos, erros e descartes. `tests/Browser/estudio-esqueleto.mjs` compara a altura dos blocos em 1440 e 390 px nos dois temas, com dados fictícios e respostas retidas. Confere também a abertura de Consultas em 820 px, a altura de dois resultados em 390 e 820 px e os textos visíveis das seis prévias contra as páginas renderizadas pelo Blade.
+
 - 21/12/2026 | [Adicionar Alvo](#adicionar-alvo) ganhou a busca do topo, com recentes, abertura pelo teclado e acesso direto aos objetivos. Testes de navegador com rotas simuladas em dois temas e dois tamanhos de tela.
+
+- 22/12/2026 | [Adicionar Alvo](#adicionar-alvo) permite desfazer no caso original. `EstudioAlvoTest` cobre as proteções e `estudio-alvo-caso.mjs` envia o cadastro e a exclusão ao Laravel da worktree.
+
+- 21/12/2026 | [Adicionar Alvo](#adicionar-alvo) passou a preencher [Relatórios](../relatorios/README.md#relatórios-no-estúdio) com a ficha escolhida ou com os dados do cartório. O teste de navegador compara o acesso pelo Estúdio com a tela comum.
+
+- 21/12/2026 | [Adicionar Alvo](#adicionar-alvo) atualiza o caso aberto. As fichas do caderno ficam selecionáveis sem criar relações na rede. A tela só retira uma ficha se o servidor confirmar a exclusão.
+
+- 21/12/2026 | [Adicionar Alvo](#adicionar-alvo) emite `estudio:alvo-adicionado` e `estudio:alvo-desfeito` após a confirmação do servidor. Com `aoUsar`, devolve uma pessoa, empresa ou matrícula sem abrir consultas.
 
 - 21/12/2026 | [Adicionar Alvo](#adicionar-alvo) passou a aproveitar o texto das buscas e os documentos dos resultados. A ficha parcial fica sem botão de inclusão.
 
@@ -522,6 +542,10 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 19/12/2026 — A aba Análise liga casos pelo contato compartilhado e indica quando a observação foi registrada. O quadro persiste posições, marcas, notas e relações manuais. A sincronização usa dados da conta. Uma consulta nova continua no fluxo de confirmação existente. A incorporação da Quod no grafo compartilhado também afeta o quadro anterior.
 
 ### Abertura do acervo
+
+Cada tela do Estúdio mantém os títulos e controles e desenha os dados pendentes com `barra`, `caixa`, `linha` e `repetir` de `public/js/estudio-esqueleto.js`. `esqueletoEstudio.aguardar(bloco, promessa, { nome, desenhar, pronto, erro, atual })` anuncia a espera, chama `desenhar` aos 180 ms e mantém o desenho por pelo menos 320 ms. `atual` confere a tela e o filtro também depois do tempo mínimo. `public/css/estudio-esqueleto.css` usa as superfícies do tema e respeita a preferência de movimento reduzido, inclusive na árvore isolada de Consultas. Até 920 px, `#list` reserva sete linhas só durante a espera. No celular, as descrições fixas dos destaques determinam as quebras de linha das barras. Depois da busca, só os resultados e as bordas ocupam espaço.
+
+`estudio-esqueleto-paineis.js` usa as grades de `estudio-paineis.css` em uma árvore isolada. O clique simples em Relatórios, Documentos, Monitoramento, Tarefas, Equipe ou Planos mostra o destino imediatamente e mantém a navegação do navegador. `pageshow` restaura o cabeçalho, os controles e o menu. Só as quantidades ficam na sessão da aba. A primeira abertura estima o número de linhas pela página ou, em listas sem paginação, por uma amostra. A altura pode variar com a quantidade real, quebras de linha e ofertas disponíveis.
 
 O quadro de Investigação e o de Processos usam a mesma geometria em `estudio.css`. A busca de nós do quadro investigativo e o motor gráfico carregam ao abrir o caso no quadro. O teste de Processos confere o posicionamento dos nós, da área de navegação e das ligações em desktop e celular. Quando a importação de um módulo falha, a ação de tentar novamente pede outra URL. A mesma página compartilha as importações em curso e as que já deram certo. A ação de retomar a abertura do catálogo continua visível com o menu lateral expandido.
 

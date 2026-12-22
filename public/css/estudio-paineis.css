@@ -483,10 +483,6 @@ dialog summary {
     color: var(--red);
 }
 
-@keyframes carregar-pdf {
-    to { transform: rotate(1turn); }
-}
-
 /* Documentos */
 [data-painel="Documentos"] {
     #summary {
@@ -736,34 +732,24 @@ dialog summary {
     .file-preview {
         position: relative;
     }
-    .pdf-loading {
+    .file-preview[aria-busy] iframe { visibility: hidden; }
+    .file-preview [role="alert"] {
+        display: grid;
+        place-content: center;
+        gap: 12px;
+        min-height: 55vh;
+    }
+    .es-documento {
         position: absolute;
         inset: 0;
-        z-index: 1;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 14px;
-        padding-top: min(10vh, 84px);
+        display: grid;
+        align-content: start;
+        gap: 9%;
+        padding: 9%;
+        overflow: hidden;
         border: 1px solid var(--edge);
         border-radius: 8px;
-        background: var(--bg);
-        color: var(--sub);
-        font-size: 15px;
-        font-weight: 550;
-        pointer-events: none;
-    }
-    .pdf-loading::before {
-        content: "";
-        width: 32px;
-        height: 32px;
-        border: 3px solid var(--dot);
-        border-top-color: var(--blue);
-        border-radius: 50%;
-        animation: carregar-pdf 0.8s linear infinite;
-    }
-    @media (prefers-reduced-motion: reduce) {
-        .pdf-loading::before { animation: none; }
+        background: var(--paper);
     }
     .file-body iframe {
         display: block;
@@ -1310,4 +1296,17 @@ body[data-painel]:has(dialog[open]) { overflow: hidden; }
     [data-painel="Monitoramento"] #summary {
         padding: 6px 12px;
     }
+}
+
+.es-painel {
+    display: flow-root;
+    font-size: 16px;
+    line-height: 1.45;
+}
+/* O painel já começa abaixo do cabeçalho fixo. */
+.es-painel #pedidos { scroll-margin-top: 16px; }
+.es-painel .studioPlans ul { container-type: inline-size; }
+.es-painel .studioPlans li > span:not(.es-barra) { display: block; }
+@container (min-width: 270px) {
+    .es-painel .studioPlans li > span.es-segunda { display: none; }
 }

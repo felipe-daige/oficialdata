@@ -3,10 +3,10 @@ import { instalarBusca } from "./estudio-busca-alvo.js";
 import { colarVarios } from "./estudio-adicionar-lote.js";
 import { ilustracoes } from "./estudio-alvo-ilustracoes.js";
 import {
-  abrirFicha, aviso, base, casoAtual, encontrar, esc, formatar, icone, iniciais,
-  montar, nome, pedir, pessoas, seletorCaso, tipos,
+  abrirFicha, avisarInclusao, avisarLote, aviso, base, casoAtual, encontrar, esc, formatar, icone, iniciais,
+  montar, nome, pedir, pessoas, seletorCaso, tipos, usarNoRelatorio,
 } from "./estudio-alvo-ui.js";
-import { consultar, processo } from "./estudio-alvo-consultas.js";
+import { consultar, imovelParaRelatorio, processo } from "./estudio-alvo-consultas.js";
 
 const gratis = `<p class="alvoGratis">${icone("escudo")}Grátis. O motivo só é pedido na hora de consultar.</p>`;
 const objetivos = {
@@ -19,10 +19,11 @@ const pessoa = tipo => tipo === "cpf" || tipo === "cnpj";
 const titulo = tipo => !tipo ? "Adicionar Alvo" :
   (pessoa(tipo) || tipo === "processo" ? "Adicionar " : tipo === "email" ? "Identificar " : "Consultar ") + tipos[tipo][0];
 
-function abertura() {
+function abertura(aoUsar) {
+  const opcoes = Object.entries(tipos).filter(([tipo]) => !aoUsar || pessoa(tipo));
   return `<div class="alvoIntro"><div><h3>O que você vai adicionar?</h3>
       <p>Escolha o tipo. O campo certo aparece em seguida.</p></div>
-    <div class="alvoTipos">${Object.entries(tipos).map(([chave, [rotulo, exemplo, simbolo]]) =>
+    <div class="alvoTipos">${opcoes.map(([chave, [rotulo, exemplo, simbolo]]) =>
       `<button type="button" data-tipo="${chave}"><span class="alvoIcone">${icone(simbolo)}</span>
         <span><strong>${rotulo}</strong><small>${exemplo}</small></span></button>`).join("")}</div>
     <label for="alvoValor">Já tem o número? Cole aqui que o tipo é reconhecido.</label></div>`;
@@ -65,8 +66,21 @@ function previa(estado, alvo) {
         .map(([id, label]) => `<div>${icone(id)}<strong>${label}</strong><small>Ao Consultar</small></div>`).join("")}</div>` : ""}
     </div>
     <p>${pf ? "A ficha nasce agora. O nome oficial e o resto chegam na primeira consulta." :
-      "Ao adicionar, buscamos a razão social e os sócios na Receita. Você escolhe quais empresas trazer para suas Pessoas."}</p>
-    <div data-caso-alvo></div>${gratis}`;
+      "Ao adicionar, buscamos a razão social e os sócios na Receita." + (estado.aoUsar ? "" : " Você escolhe quais empresas trazer para suas Pessoas.")}</p>
+    ${estado.aoUsar ? `<p class="alvoGratis">${icone("escudo")}Cadastro grátis. A cobrança só acontece em “Pagar e gerar relatório”.</p>` :
+      '<div data-caso-alvo></div>' + gratis}`;
+}
+
+function ficha(estado, p) {
+  return { id: p.id, documento: estado.alvo.valor, nome: p.nome || estado.nome.trim() };
+}
+
+function acaoFicha(ui, estado, p) {
+  if (!estado.aoUsar) return ui.pe("Abrir a Ficha", () => abrirFicha(p.id));
+  const alvo = {
+    ...estado.alvo, ...ficha(estado, p), documento_formatado: formatar(estado.alvo), origem: tipos[estado.alvo.tipo][0],
+  };
+  return usarNoRelatorio(ui, estado.aoUsar, alvo);
 }
 
 function existente(ui, estado, p, destino, ligada = false) {
@@ -74,10 +88,10 @@ function existente(ui, estado, p, destino, ligada = false) {
   destino.innerHTML = `<div class="alvoBloco alvoLinha"><span class="alvoMini">${esc(iniciais(rotulo))}</span>
       <div><small>Já Está nas Suas Pessoas</small><h4>${esc(rotulo)}</h4>
       <p>${esc(formatar(estado.alvo))}</p></div></div>
-    ${ligada ? aviso("Ficha ligada ao caso.", "sucesso") :
+    ${estado.aoUsar ? "" : ligada ? aviso("Ficha ligada ao caso.", "sucesso") :
       '<div data-caso-alvo></div><button type="button" class="alvoSecundario" data-ligar></button>'}`;
-  ui.pe("Abrir a Ficha", () => abrirFicha(p.id));
-  if (ligada) return;
+  acaoFicha(ui, estado, p);
+  if (ligada || estado.aoUsar) return;
   const botao = ui.$("[data-ligar]");
   const seletor = ui.$("[data-caso-alvo]");
   function atualizar() {
@@ -87,6 +101,7 @@ function existente(ui, estado, p, destino, ligada = false) {
       ui.executar(async () => {
         await pedir("/caso/" + estado.caso.id + "/pessoas", { pessoa: p.id });
         alterou();
+        avisarInclusao(ficha(estado, p), estado.caso, false);
         if (ui.vigente()) existente(ui, estado, p, destino, true);
       }, botao);
     };
@@ -102,6 +117,7 @@ async function gravar(ui, estado) {
     caso_id: estado.caso?.id,
   });
   alterou();
+  if (r.criada || estado.caso) avisarInclusao(ficha(estado, r), estado.caso, !!r.criada);
   if (!ui.vigente()) return;
   if (!r.criada) return existente(ui, estado, r, ui.$(".alvoDetalhes"), !!estado.caso);
   depois(estado, r);
@@ -128,7 +144,7 @@ function cadastro(ui, estado, destino, vigente) {
     campo.oninput = identificar;
     campo.onkeydown = e => { if (e.key === "Enter" && !e.isComposing) botao.click(); };
   }
-  seletorCaso(ui, estado, ui.$("[data-caso-alvo]"));
+  if (!estado.aoUsar) seletorCaso(ui, estado, ui.$("[data-caso-alvo]"));
   return async () => {
     const encontrada = encontrar(await pessoas(alvo.valor), alvo.valor);
     if (!vigente()) return;
@@ -162,18 +178,19 @@ function empresa(ui, estado, r) {
       ${socios.length ? `<div class="alvoSocios"><strong>Sócios na Receita</strong>${linhas.join("")}
         <small>O CPF em parte fica apenas nesta lista. Só empresas com CNPJ completo ganham ficha.</small></div>`
         : r.aviso ? "" : "<p>A Receita não informou sócios.</p>"}</div>
-    ${documentos.size ? `<button type="button" class="alvoSecundario" data-socios>${icone("users")}Trazer os Sócios</button>` : ""}`;
+    ${documentos.size && !estado.aoUsar ? `<button type="button" class="alvoSecundario" data-socios>${icone("users")}Trazer os Sócios</button>` : ""}`;
   const trazer = ui.$("[data-socios]");
   if (trazer) trazer.onclick = () => ui.executar(async () => {
     const lote = await pedir("/alvos/lote", { texto: [...documentos].join("\n"), caso_id: estado.caso?.id });
-    alterou();
+    avisarLote(lote, estado.caso);
     if (!ui.vigente()) return;
     const resultado = document.createElement("div");
     resultado.innerHTML = aviso(`Novas fichas de empresa (${lote.novos.length}). Já existentes (${lote.existentes.length}).`, "sucesso");
     trazer.replaceWith(resultado);
   }, trazer);
-  pedir("/ficha/" + r.id).then(({ p }) => {
+  return pedir("/ficha/" + r.id).then(({ p }) => {
     if (!ui.vigente() || !p?.nome) return;
+    estado.nome = p.nome;
     ui.$("[data-empresa] h4").textContent = nome(p.nome);
     ui.$("[data-nome]").textContent = nome(p.nome);
   }).catch(() => {
@@ -181,23 +198,32 @@ function empresa(ui, estado, r) {
   });
 }
 
-function depois(estado, r) {
+async function depois(estado, r) {
   const pf = estado.alvo.tipo === "cpf";
   const n = nome(estado.nome);
   const rotulo = pf ? n.split(" ")[0] || "Pessoa" : "Empresa";
   const ui = montar({ titulo: rotulo + " Adicionada", apoio: apoio(estado), arte: estado.alvo.tipo });
-  const chaves = pf ? Object.keys(objetivos) : ["vinculos", "dividas", "processos", "certidoes"];
   ui.corpo.innerHTML = `<div class="alvoSalvo">${icone("certo")}
       <div><h4 data-nome>${esc(n || formatar(estado.alvo))}</h4>
         <p>Nas suas Pessoas${estado.caso ? " e no " + esc(apoio(estado)) : ""}</p></div>
       <button type="button" class="alvoLink" data-desfazer>Desfazer</button></div>
-    ${pf ? "" : '<div data-empresa></div>'}
-    <div><h3>O que quer saber dela?</h3><p>Escolha uma consulta para esta ${pf ? "pessoa" : "empresa"}.</p></div>
+    ${pf ? "" : '<div data-empresa></div>'}`;
+  permitirDesfazer(ui, estado, r);
+  const dadosEmpresa = !pf && empresa(ui, estado, r);
+  if (estado.aoUsar) {
+    if (dadosEmpresa) {
+      ui.pe("Conferindo a Empresa…");
+      await dadosEmpresa;
+      if (!ui.vigente()) return;
+    }
+    return acaoFicha(ui, estado, r);
+  }
+  acaoFicha(ui, estado, r);
+  const chaves = pf ? Object.keys(objetivos) : ["vinculos", "dividas", "processos", "certidoes"];
+  ui.corpo.insertAdjacentHTML("beforeend", `<div><h3>O que quer saber dela?</h3><p>Escolha uma consulta para esta ${pf ? "pessoa" : "empresa"}.</p></div>
     <div class="alvoObjetivos ${pf ? "" : "pj"}">${chaves.map(k =>
       `<button type="button" data-objetivo="${k}">${ilustracoes[objetivos[k][1]]}
-        ${!pf && k === "vinculos" ? "Sócios" : objetivos[k][0]}</button>`).join("")}</div>`;
-  ui.pe("Abrir a Ficha", () => abrirFicha(r.id));
-  if (!pf) empresa(ui, estado, r);
+        ${!pf && k === "vinculos" ? "Sócios" : objetivos[k][0]}</button>`).join("")}</div>`);
   ui.$(".alvoObjetivos").onclick = e => {
     const familia = e.target.closest("button")?.dataset.objetivo;
     if (!familia) return;
@@ -208,6 +234,9 @@ function depois(estado, r) {
     }
     acoes.consultarPessoa({ pessoaId: r.id, familia, fonte: !pf && familia === "vinculos" ? "cadastro" : undefined });
   };
+}
+
+function permitirDesfazer(ui, estado, r) {
   const desfazer = ui.$("[data-desfazer]");
   const limite = Number(r.desfazer?.split(".")[0]) * 1000 - Date.now();
   if (!r.desfazer || limite <= 0) return desfazer.remove();
@@ -221,6 +250,9 @@ function depois(estado, r) {
       throw e;
     }
     alterou();
+    document.dispatchEvent(new CustomEvent("estudio:alvo-desfeito", {
+      detail: { pessoa: ficha(estado, r), caso: estado.caso },
+    }));
     if (!ui.vigente()) return;
     const fim = montar({ titulo: "Cadastro Desfeito", arte: estado.alvo.tipo });
     fim.corpo.innerHTML = aviso("A ficha foi retirada das suas Pessoas.", "sucesso");
@@ -228,11 +260,15 @@ function depois(estado, r) {
   }, desfazer);
 }
 
-function abrir({ valor = "", tipo, caso = casoAtual(), achado, nome: sugestao = "", origem, direto = false, focarNome = false, copiar = false } = {}) {
-  const estado = { caso, nome: sugestao || "", direto };
+function abrir({ valor = "", tipo, caso = casoAtual(), achado, nome: sugestao = "", origem, direto = false, focarNome = false, copiar = false, aoUsar } = {}) {
+  if (aoUsar && tipo === "imovel") {
+    const ui = montar({ titulo: "Adicionar Imóvel", arte: "imovel", origem });
+    return imovelParaRelatorio(ui, ui.corpo, valor, ui.vigente, aoUsar);
+  }
+  const estado = { caso: aoUsar ? null : caso, nome: sugestao || "", direto: !aoUsar && direto, aoUsar };
   const ui = montar({ titulo: titulo(tipo), apoio: apoio(estado), arte: tipo || "cpf", origem });
   const { corpo, $, g, pe } = ui;
-  corpo.innerHTML = `${abertura()}
+  corpo.innerHTML = `${abertura(aoUsar)}
     <div class="alvoContexto"></div>
     <div class="alvoCampo"><span data-simbolo></span>
       <input id="alvoValor" type="text" aria-label="Número ou Nome" autocomplete="off" maxlength="255"
@@ -277,6 +313,8 @@ function abrir({ valor = "", tipo, caso = casoAtual(), achado, nome: sugestao = 
     const vigente = () => ui.vigente() && atual === versao;
     const texto = entrada.value.trim();
     let alvo = reconhecer(texto);
+    if (aoUsar && alvo.ambiguo) alvo = alvo.candidatos.find(c => c.tipo === "cpf");
+    if (aoUsar && alvo.tipo && !pessoa(alvo.tipo)) alvo = { erro: "Informe um CPF ou CNPJ para o relatório." };
     if (alvo.ambiguo && escolhido) alvo = alvo.candidatos.find(c => c.tipo === escolhido) || alvo;
     if (escolhido === "cpf" && alvo.tipo === "telefone" && /^\d{11}$/.test(texto))
       alvo = reconhecer(formatar({ tipo: "cpf", valor: texto }));
@@ -291,15 +329,17 @@ function abrir({ valor = "", tipo, caso = casoAtual(), achado, nome: sugestao = 
     voltar.hidden = !escolhido && !achado;
     voltar.onclick = () => { if (!ui.tela.inert) reiniciar(); };
     ui.cabecalho(titulo(tipo), tipo || "cpf", apoio(estado));
-    entrada.placeholder = tipos[tipo]?.[1] || "CPF, placa, telefone, processo…";
+    entrada.placeholder = tipos[tipo]?.[1] || (aoUsar ? "CPF ou CNPJ" : "CPF, placa, telefone, processo…");
     entrada.inputMode = ["cpf", "processo"].includes(escolhido) ? "numeric" : escolhido === "telefone" ? "tel" : "text";
-    contexto.innerHTML = achado ? `<div class="alvoOrigem">${icone("rede")}
+    contexto.innerHTML = aoUsar && sugestao && !texto ? `<p>Busca por <strong>${esc(sugestao)}</strong></p>` :
+      achado ? `<div class="alvoOrigem">${icone("rede")}
       <div><small>Achado em</small><strong>${esc(nome(achado))}</strong></div></div>` :
       copiar ? "<h3>Selecione e copie o número.</h3>" :
       escolhido === "processo" ? "<h3>Qual o número do processo?</h3>" :
         !vazio && !tipo ? "<h3>O que você quer investigar?</h3>" : "";
     identificar(tipo);
     if (vazio) {
+      if (aoUsar) return pe("Escolha o Tipo");
       destino.innerHTML = `<button type="button" class="alvoVarios" data-varios>
         <span class="alvoIcone">${icone("list")}</span><span><strong>Colar Vários de Uma Vez</strong>
         <small>Uma lista ou uma planilha</small></span>${icone("arrow")}</button>`;
@@ -339,6 +379,7 @@ function abrir({ valor = "", tipo, caso = casoAtual(), achado, nome: sugestao = 
       return;
     }
     estado.alvo = alvo;
+    if (aoUsar) estado.nome = tipo === "cpf" ? sugestao : "";
     if (!manual && !entrada.matches(":focus") && tipo !== "nome") entrada.value = formatar(alvo);
     identificar(tipo, alvo.subtipo ? nome(alvo.subtipo) : tipos[tipo][3]);
     const iniciar = pessoa(tipo) ? cadastro(ui, estado, destino, vigente) :
@@ -358,6 +399,7 @@ function abrir({ valor = "", tipo, caso = casoAtual(), achado, nome: sugestao = 
   }
   const varios = texto => colarVarios(estado, () => abrir({ caso: estado.caso }), texto);
   entrada.onpaste = e => {
+    if (aoUsar) return;
     const texto = e.clipboardData?.getData("text/plain").trim();
     if (!texto || !/[\r\n;,\t]/.test(texto)) return;
     e.preventDefault();

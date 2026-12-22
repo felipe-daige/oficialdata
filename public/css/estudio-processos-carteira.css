@@ -683,3 +683,13 @@
         white-space: nowrap;
     }
 }
+
+.libraryMain .es-processo .caseTools { gap: 8px; }
+@media (min-width: 821px) {
+    .casePages:has(.es-processo) { overflow: hidden; }
+}
+@media (max-width: 820px) {
+    /* Espaço para duas linhas de partes e de origens, sem cortar campos maiores. */
+    .libraryMain .casePages .portfolioRow { min-height: 250px; }
+    .es-processo .caseTools .es-barra { margin-right: auto; }
+}

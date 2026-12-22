@@ -25,7 +25,8 @@ function monthsDay(d) {
 function visibleTasks() {
     return taskRows(currentAgenda.tasks.map((t) => t.id));
 }
-function calendarCell(d) {
+function calendarCell(d, espera) {
+    if (espera) return `<div class="cell" aria-hidden="true">${esProcessos.barra(18, 11)}</div>`;
     const current = d.slice(0, 7) === view.day.slice(0, 7),
         isToday = d === TODAY,
         chosen = d === view.day;
@@ -46,19 +47,19 @@ function calendarCell(d) {
      .map((kind) => `<i class="cat${kind}"></i>`)
      .join("")}</span></div>`;
 }
-function calendarGrid(day, list) {
+function calendarGrid(day, espera) {
     const first = day.slice(0, 7) + "-01",
         start = shift(first, -((dateOf(first).getDay() + 6) % 7));
     const num = Math.round((dateOf(monthShift(first, 1)) - dateOf(start)) / 86400000);
     return `<div class="stack"><div class="surface calendarBox">
  <div class="calendarHead between"><h2>${monthsDay(day)}</h2><div class="flex tight">${ib("prev", "Mês anterior", "goMonth(-1)")}${btn("Hoje", "changeDay(TODAY)", "secondary")}${ib("arrow", "Próximo mês", "goMonth(1)")}</div></div>
  <div class="calendarGrid" style="--weeks:${Math.ceil(num / 7)}">${["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((s) => `<div class="weekTitle">${s}</div>`).join("")}
- ${Array.from({ length: Math.ceil(num / 7) * 7 }, (_, j) => calendarCell(shift(start, j), list)).join("")}</div></div>
+ ${Array.from({ length: Math.ceil(num / 7) * 7 }, (_, j) => calendarCell(shift(start, j), espera)).join("")}</div></div>
  <div class="between"><div class="flex calendarLegend">${categories.map((s, k) => `<span class="cat${k}">${s}</span>`).join("")}</div><small class="desktopOnly">Arraste um compromisso para remarcar.</small></div></div>`;
 }
-function calendarView() {
+function calendarView(espera) {
     const day = (view.day ??= TODAY),
-        list = visibleTasks(),
+        list = espera ? [] : visibleTasks(),
         layout = view.layout || "month";
     return `<div class="stack calendarPage layout-${layout}">
  ${titleBar("Prazos e agenda", "Datas do tribunal indicam início de prazo. Confira os vencimentos.", btn("Novo compromisso", "editTask()", "primary", "plus"))}
@@ -86,7 +87,7 @@ function calendarView() {
      "view.finished=this.value;changeDay(view.day)",
      "Situação",
  )}</div></div>
- ${layout === "week" ? weekView(day, list) : layout === "list" ? calendarList(day, list) : `<div class="agendaGrid">${calendarGrid(day, list)}${agendaDay(day, list)}</div>`}</div>`;
+ ${layout === "week" ? weekView(day, espera) : layout === "list" ? calendarList(day, list, espera) : `<div class="agendaGrid">${calendarGrid(day, espera)}${agendaDay(day, espera)}</div>`}</div>`;
 }
 function dragTask(e, id) {
     e.dataTransfer.setData("application/x-od-task", String(id));
@@ -104,11 +105,11 @@ function dropOn(e, d) {
         `<h3>${esc(t.title)}</h3><p>De ${fullDate(t.date)} para <b>${fullDate(d)}</b>, às ${t.time}.</p><small>O horário e o responsável serão mantidos.</small><div class="end">${btn("Cancelar", "closePop()")}${btn("Remarcar", `moveTask(${t.id},'${d}')`, "primary")}</div>`,
     );
 }
-function weekView(day, list) {
+function weekView(day, espera) {
     const start = shift(day, -((dateOf(day).getDay() + 6) % 7)),
         end = shift(start, 6);
     const wk = Array.from({ length: 7 }, (_, idx) => shift(start, idx));
-    const rows = taskRows(currentAgenda.weekTasks);
+    const rows = espera ? [] : taskRows(currentAgenda.weekTasks);
     const title =
         (mn(start) === mn(end) ? start.slice(-2) : short(start)) + " a " + short(end) + " " + end.slice(0, 4);
     const groups = [
@@ -117,8 +118,8 @@ function weekView(day, list) {
         ["Após as 16h", "16:00", "24:00"],
     ];
     return `<section class="surface weekView">
- <div class="calendarHead between"><div><h2>${title}</h2><small>${count(Object.values(currentAgenda.days).reduce((n, day) => n + day.open, 0), "compromisso em aberto", "compromissos em aberto")}</small></div>
- <div class="flex tight">${pager("pageWeek", currentAgenda.weekPages)}${ib("prev", "Semana anterior", `changeDay('${shift(day, -7)}')`)}${btn("Hoje", "changeDay(TODAY)", "secondary")}${ib("arrow", "Próxima semana", `changeDay('${shift(day, 7)}')`)}</div></div>
+ <div class="calendarHead between"><div><h2>${title}</h2><small>${espera ? esProcessos.barra(145) : count(Object.values(currentAgenda.days).reduce((n, day) => n + day.open, 0), "compromisso em aberto", "compromissos em aberto")}</small></div>
+ <div class="flex tight">${espera ? "" : pager("pageWeek", currentAgenda.weekPages)}${ib("prev", "Semana anterior", `changeDay('${shift(day, -7)}')`)}${btn("Hoje", "changeDay(TODAY)", "secondary")}${ib("arrow", "Próxima semana", `changeDay('${shift(day, 7)}')`)}</div></div>
  <div class="weekDesktop"><div class="weekGridHead"><div class="slotLegend">Horário</div>
  ${wk.map((d) => `<div class="dayColumn ${d === day ? "chosenColumn" : ""}"><button class="weekDayBtn" onclick="changeDay('${d}')">${cap(dayOf(d).slice(0, 3))} <b>${d.slice(-2)}</b></button>${ib("plus", "Adicionar em " + short(d), `editTask(null,null,null,'${d}')`)}</div>`).join("")}</div>
  ${groups
@@ -129,7 +130,7 @@ function weekView(day, list) {
                      (
                          d,
                      ) => `<div class="slot ${d === day ? "chosenColumn" : ""}" ondragover="event.preventDefault();this.classList.add('hoverDay')" ondragleave="if(!this.contains(event.relatedTarget))this.classList.remove('hoverDay')" ondrop="dropOn(event,'${d}')">
- ${rows
+ ${espera ? esProcessos.barra("70%") : rows
      .filter((t) => t.date === d && ((!t.time && lo === "00:00") || (t.time >= lo && t.time < hi)))
      .map(
          (t) =>
@@ -140,24 +141,27 @@ function weekView(day, list) {
                  .join("")}</div>`,
      )
      .join("")}</div>
- <div class="weekPhone">${weekStrip(day, "changeDay")}${agendaDay(day, list)}</div></section><div class="between"><div class="flex calendarLegend">${categories.map((s, k) => `<span class="cat${k}">${s}</span>`).join("")}</div><small class="weekHint">Ao arrastar para outro dia, o horário é mantido.</small></div>`;
+ <div class="weekPhone">${weekStrip(day, "changeDay")}${agendaDay(day, espera)}</div></section><div class="between"><div class="flex calendarLegend">${categories.map((s, k) => `<span class="cat${k}">${s}</span>`).join("")}</div><small class="weekHint">Ao arrastar para outro dia, o horário é mantido.</small></div>`;
 }
 
-function calendarList(day, list) {
+function calendarList(day, list, espera) {
     const rows = list.filter((t) => t.date.slice(0, 7) === day.slice(0, 7));
     return `<div class="surface scheduleListPanel"><div class="calendarHead between"><h2>${monthsDay(day)}</h2><div class="flex tight">${ib("prev", "Mês anterior", "goMonth(-1)")}${btn("Hoje", "changeDay(TODAY)")}${ib("arrow", "Próximo mês", "goMonth(1)")}</div></div>
- <div class="scheduleList">${rows.map((t) => `<div class="agendaListRow"><div><b>${short(t.date)}</b><small>${cap(dayOf(t.date))}</small></div>${dayTask(t)}${chip(categories[t.kind], kindColor[t.kind])}${btn("<span class=caseLinkTitle>" + esc(cases[t.ci].caption) + "</span>", `showCase(${t.ci})`, "textBtn", "timeline")}${t.auto ? ib("info", "Ver data do tribunal", `taskCard(${t.id})`) : ib("edit", "Editar ou remarcar", `editTask(${t.id})`)}</div>`).join("") || empty("Nenhum compromisso neste mês.", "editTask()", "Adicionar compromisso", "calendar")}</div><div class="pageControls" id="listPager"></div></div>`;
+ <div class="scheduleList">${espera ? compromissosPendentes(Math.min(currentAgenda?.tasks.length ?? capacities.pageList, capacities.pageList)) : rows.map((t) => `<div class="agendaListRow"><div><b>${short(t.date)}</b><small>${cap(dayOf(t.date))}</small></div>${dayTask(t)}${chip(categories[t.kind], kindColor[t.kind])}${btn("<span class=caseLinkTitle>" + esc(cases[t.ci].caption) + "</span>", `showCase(${t.ci})`, "textBtn", "timeline")}${t.auto ? ib("info", "Ver data do tribunal", `taskCard(${t.id})`) : ib("edit", "Editar ou remarcar", `editTask(${t.id})`)}</div>`).join("") || empty("Nenhum compromisso neste mês.", "editTask()", "Adicionar compromisso", "calendar")}</div><div class="pageControls" id="listPager"></div></div>`;
 }
-function agendaDay(d, list) {
-    const daily = taskRows(currentAgenda.dayTasks);
-    const upcoming = taskRows(currentAgenda.next);
+function agendaDay(d, espera) {
+    const dados = currentAgenda || overview;
+    const daily = espera ? [] : taskRows(dados.dayTasks);
+    const upcoming = taskRows(dados.next);
     return `<div class="surface pad stack sideDay" id="dayDetail">
  <div class="between"><div><small>${cap(dayOf(d))}</small><h2>${fullDate(d)}</h2></div>${ib("plus", "Adicionar a esta data", `editTask(null,null,null,'${d}')`, "secondary")}</div>
- <div class="between agendaCounter"><small>${count(currentAgenda.days[d]?.open || 0, "pendente", "pendentes")}</small><div class="pageControls" id="schedulePager"></div></div>
- <div class="scheduleItems">${daily.map((t) => dayTask(t, { compact: true })).join("") || empty("Sem compromissos nesta seleção.", `editTask(null,null,null,'${d}')`, "Agendar", "calendar")}</div>
+ <div class="between agendaCounter"><small>${espera ? esProcessos.barra(84) : count(currentAgenda.days[d]?.open || 0, "pendente", "pendentes")}</small><div class="pageControls" id="schedulePager">${espera && dados.total > capacities.pageAgenda ? esProcessos.caixa(112, smallScreen.matches ? 40 : 30) : ""}</div></div>
+ <div class="scheduleItems">${espera
+     ? compromissosPendentes(Math.min(dados.dayTasks.length, capacities.pageAgenda))
+     : daily.map((t) => dayTask(t, { compact: true })).join("") || empty("Sem compromissos nesta seleção.", `editTask(null,null,null,'${d}')`, "Agendar", "calendar")}</div>
  ${
      upcoming.length
-         ? `<div class="upcomingDays stack gap8"><div class="between"><h3>Próximos dias</h3>${btn("Ir ao próximo", `changeDay('${upcoming[0].date}')`, "textBtn")}</div>${upcoming
+         ? `<div class="upcomingDays stack gap8"><div class="between"><h3>Próximos dias</h3>${btn("Ir ao próximo", `changeDay('${upcoming[0].date}')`, "textBtn")}</div>${espera ? compromissosPendentes(Math.min(2, upcoming.length)) : upcoming
                .slice(0, 2)
                .map((t) => dayTask(t, { compact: true, showDate: true }))
                .join("")}</div>`

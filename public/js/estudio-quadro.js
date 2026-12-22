@@ -1,3 +1,5 @@
+import { formatar, tipos } from "./estudio-alvo-ui.js";
+
 // Motor e painel do quadro. O índice pertence somente ao caso aberto.
 export function createBoard({
     $, all, setHeader, api, toast, esc, escapeHtml, displayText, fmt, icon, start, src, normalizeText,
@@ -42,6 +44,30 @@ export function createBoard({
         for (const node of data.rede.nos) {
             nodes.set(node.id, node);
             byNode.set(node.id, []);
+        }
+        // O caderno pode conter fichas sem relação comprovada na rede.
+        // Incluí-las no índice permite abrir e buscar, sem fabricar arestas.
+        data.pessoas = { ...data.pessoas };
+        const documentos = new Map();
+        const ids = new Set();
+        for (const n of nodes.values()) {
+            if (!isPerson(n)) continue;
+            if (n.documento) documentos.set(n.documento, n.id);
+            if (data.pessoas[n.id]) ids.add(Number(data.pessoas[n.id]));
+        }
+        for (const p of data.fichas || []) {
+            if (ids.has(Number(p.id))) continue;
+            const { documento } = p;
+            let id = documentos.get(documento);
+            if (!id) {
+                id = "ficha_" + p.id;
+                const pj = documento?.length === 14;
+                nodes.set(id, { id, documento, tipo_pessoa: pj ? "PJ" : "PF", caderno: true,
+                    rotulo: p.nome || (pj ? "Empresa" : "Pessoa") });
+                documentos.set(documento, id);
+            }
+            data.pessoas[id] = p.id;
+            ids.add(Number(p.id));
         }
         for (const edge of data.rede.arestas) {
             byNode.get(edge.de)?.push(edge);
@@ -208,7 +234,11 @@ export function createBoard({
         }
         if (job.final) refreshCase();
     }
-    async function refreshCase() {
+    function caseChanged({ type, detail }) {
+        if (!active || Number(detail?.caso?.id) !== Number(active.id)) return;
+        refreshCase(type === "estudio:alvo-adicionado" ? detail.pessoa.id : null);
+    }
+    async function refreshCase(addedId) {
         const a = active, request = ++refreshId;
         try {
             await saveChain;
@@ -217,11 +247,13 @@ export function createBoard({
             if (request !== refreshId) return;
             // O layout local inclui arrastes, marcas e notas que ainda podem
             // estar a caminho do servidor. Apenas sincronizar a rede do caso.
-            const { rede, pistas, pessoas, historico } = data;
-            Object.assign(a, { rede, pistas, pessoas, historico });
+            const { rede, pistas, pessoas, historico, fichas } = data;
+            Object.assign(a, { rede, pistas, pessoas, historico, fichas });
             indexNetwork(a);
             if (!nodes.has(focusId)) return focusOn(rede.raiz);
+            if (addedId) filter = "tudo";
             draw();
+            if (addedId) reveal(cards.get(Object.keys(a.pessoas).find(id => a.pessoas[id] === addedId)));
             loadOffers();
             if ($("#sheet .qPersonTopics")) personPanel();
         } catch (err) {
@@ -304,7 +336,7 @@ export function createBoard({
         $("#add").onclick = () => start();
         $("#notes").onclick = notes;
         $("#content").innerHTML =
-            `<div class="board"><div class="space">
+            `<div class="board" data-caso-atual="${Number(a.id)}" data-caso-nome="${esc(a.nome)}"><div class="space">
             <div class="qBar">
                 <div class="qFilters" role="group" aria-label="Filtrar Quadro">
                     <button data-filter="tudo">Tudo</button>
@@ -312,6 +344,7 @@ export function createBoard({
                     <button data-filter="faltam">Falta Consultar <span id="qMissingCount">0</span></button>
                 </div>
                 <button id="browseNodes" title="Buscar no Quadro" aria-label="Buscar no Quadro">${icon("busca")}</button>
+                <button type="button" id="addCaseTarget" aria-haspopup="dialog">${icon("plus")}Adicionar ao Caso</button>
                 <div class="qLegend"><i></i>Registro <i></i>Pista <i></i>Falta Consultar</div>
                 <div class="qZoom">
                     <button title="Diminuir" aria-label="Diminuir" id="out">${icon("minus")}</button>
@@ -344,11 +377,18 @@ export function createBoard({
         );
         const picker = $("#nodePicker"),
             input = picker.querySelector("input");
+        document.addEventListener("estudio:alvo-adicionado", caseChanged);
+        document.addEventListener("estudio:alvo-desfeito", caseChanged);
+        function addTarget(valor = "") {
+            drawer.dispensar();
+            window.EstudioAlvos.abrir({ valor, caso: { id: a.id, nome: a.nome }, origem: $("#addCaseTarget") });
+        }
+        $("#addCaseTarget").onclick = () => addTarget();
         let searchProfile;
         function searchNodes() {
             const query = compact(input.value);
             const records = [];
-            for (const n of a.rede.nos) {
+            for (const n of nodes.values()) {
                 const role = edges(n.id).map(e => [e.rotulo, shortSource(e)].join(" ")).join(" ");
                 const text = [label(n), n.rotulo, n.sub, n.documento, n.meta?.Assunto, n.bem?.detalhes?.matricula,
                     !isPerson(n) || n.id !== focusId ? role : ""].join(" ");
@@ -364,10 +404,22 @@ export function createBoard({
                     if (compact([h.origem, h.estado, h.resultado_rotulo, h.consultado_em].join(" ")).includes(query)) records.push(outcome(h, searchProfile));
                 }
             }
-            $("#nodeResults").innerHTML = records.join("") || '<div class="quiet">Nenhum item encontrado.</div>';
+            if (!records.length) {
+                const alvo = window.EstudioAlvos.reconhecer(input.value.trim());
+                const tipo = tipos[alvo.tipo]?.[3];
+                const texto = tipo ? `Adicionar ${tipo} ${formatar(alvo)} ao Caso` :
+                    alvo.ambiguo ? `Adicionar ${alvo.valor} ao Caso` : "Adicionar ao Caso";
+                if (alvo.erro) records.push('<div class="quiet">Nenhum item encontrado.</div>');
+                records.push(`<button type="button" data-add-target="${alvo.erro ? "" : esc(input.value.trim())}">
+                    ${icon("plus")}${esc(texto)}</button>`);
+            }
+            $("#nodeResults").innerHTML = records.join("");
         }
         picker.querySelector("button").onclick = () => picker.close();
         input.oninput = searchNodes;
+        input.onkeydown = e => {
+            if (e.key === "Enter" && !e.isComposing) $("#nodeResults [data-add-target]")?.click();
+        };
         $("#browseNodes").onclick = async () => {
             input.value = "";
             searchProfile = null;
@@ -388,6 +440,7 @@ export function createBoard({
             const b = e.target.closest("button");
             if (!b) return;
             picker.close();
+            if (b.hasAttribute("data-add-target")) return addTarget(b.dataset.addTarget);
             if (b.dataset.pick) return pick(b.dataset.pick);
             if (b.hasAttribute("data-identity")) personPanel().then(() => {
                 const details = $("#sheet .qData");
@@ -613,12 +666,13 @@ export function createBoard({
         // Quem só aparece em um vínculo continua acessível no assunto. Para trocar
         // de ficha, os nós com dados próprios ficam ao lado dos cartões abertos.
         const people = [];
-        for (const n of active.rede.nos) {
+        for (const n of nodes.values()) {
             if (n.id === focusId || !isPerson(n) || filter === "faltam") continue;
             if (filter === "pistas" && !clues.some(p => p.pessoas.includes(n.id))) continue;
             if (!active.pessoas[n.id] && n.id !== active.rede.raiz && forItem.has(n.id) && edges(n.id).length <= 1) continue;
             people.push(n.id);
             addCard(n.id, personHtml(n, false));
+            if (n.caderno || nodeBy(focusId).caderno) continue;
             const neighbor = edges(n.id).map(e => other(e, n.id)).find(v => forItem.has(v?.id));
             link(forItem.has(n.id) ? focusId :
                 neighbor ? topicId(forItem.get(neighbor.id).key) : focusId, n.id);
@@ -1246,6 +1300,8 @@ export function createBoard({
     }
     function leave() {
         if (!active) return;
+        document.removeEventListener("estudio:alvo-adicionado", caseChanged);
+        document.removeEventListener("estudio:alvo-desfeito", caseChanged);
         drawer.el.removeEventListener("gaveta:fechada", closed);
         drawer.fixar(null);
         noteDraft = undefined;

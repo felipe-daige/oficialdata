@@ -593,3 +593,14 @@
         left: 10px;
     }
 }
+
+.es-mapa {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(40%, 190px), 1fr));
+    align-content: center;
+    gap: 36px;
+    height: 100%;
+    max-width: 820px;
+    margin: auto;
+    padding: 24px;
+}

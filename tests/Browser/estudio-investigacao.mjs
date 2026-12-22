@@ -117,7 +117,9 @@ try {
     await page.locator("#sheet [role=status]").waitFor();
     assert.equal(calls.filter(path => path === "/ficha/1").length, 1);
     stalled.resolve();
-    await page.waitForFunction(() => !document.querySelector("#sheet").textContent.includes("Carregando"));
+    // O quadro só monta os assuntos da pessoa após receber a ficha.
+    await page.locator("#sheet:not([aria-busy]) .qPersonTopics").waitFor();
+    assert.equal(await page.locator("#sheet p[role=status]").count(), 0);
     await page.evaluate(() => {
         const paths = [...document.querySelectorAll("#world > svg > path")];
         if (paths.length !== 2) throw Error("O imóvel deve ligar a pessoa à empresa.");

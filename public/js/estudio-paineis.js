@@ -15,21 +15,38 @@
     closeButtons(document);
     // Uma consulta pode ter muitos arquivos. Só buscar a prévia expandida.
     function preview(card) {
-        const template = card.querySelector("template");
-        if (!template) return;
-        const loading = card.querySelector(".pdf-loading");
-        if (loading) {
-            const frame = template.content.querySelector("iframe");
-            // Alguns visualizadores não sinalizam o fim da carga. Não cobrir o PDF indefinidamente.
-            const timeout = setTimeout(() => loading.remove(), 20000);
-            const finish = () => {
-                clearTimeout(timeout);
-                loading.remove();
-            };
-            frame.addEventListener("load", finish, { once: true });
-            frame.addEventListener("error", finish, { once: true });
-        }
-        template.replaceWith(template.content);
+        const alvo = card.querySelector(".file-preview");
+        const template = alvo?.querySelector("template");
+        if (!template || alvo.hasAttribute("aria-busy")) return;
+        const frame = template.content.querySelector("iframe").cloneNode();
+        const { aguardar, barra, caixa, repetir } = esqueletoEstudio;
+        const arquivo = new Promise((resolve, reject) => {
+            // Alguns visualizadores não emitem load. Libere a visualização como antes.
+            const timeout = setTimeout(resolve, 20000);
+            frame.addEventListener("load", () => { clearTimeout(timeout); resolve(); }, { once: true });
+            frame.addEventListener("error", () => { clearTimeout(timeout); reject(); }, { once: true });
+        });
+        alvo.replaceChildren(template, frame);
+        aguardar(alvo, arquivo, {
+            nome: "Prévia do " + alvo.dataset.previa,
+            atual: () => frame.isConnected,
+            desenhar() {
+                const pagina = `<div class="es-documento" aria-hidden="true">${barra("45%", 19)}
+                    ${repetir(3, () => `<div class="es-texto">${barra("99%")}${barra("94%")}${barra("71%")}</div>`)}
+                    ${caixa(104, 36)}</div>`;
+                alvo.insertAdjacentHTML("beforeend", pagina);
+            },
+            pronto() {
+                template.remove();
+                alvo.querySelector(".es-documento")?.remove();
+            },
+            erro() {
+                frame.remove();
+                alvo.querySelector(".es-documento")?.remove();
+                alvo.insertAdjacentHTML("beforeend", '<div role="alert">Não foi possível abrir a prévia. <button type="button" class="secondary">Tentar novamente</button></div>');
+                alvo.querySelector("button").onclick = () => preview(card);
+            },
+        });
     }
     document.addEventListener("toggle", (e) => {
         if (e.target.matches(".file-card[open]") && e.target.closest("dialog[open]"))
