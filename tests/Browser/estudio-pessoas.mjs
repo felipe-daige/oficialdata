@@ -1,4 +1,4 @@
-import { componentes } from "./estudio-componentes.mjs";
+import { componentes, paginaCasos } from "./estudio-componentes.mjs";
 import { chromium } from "./Admin/playwright.mjs";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -41,7 +41,8 @@ async function scenario(width, initial, run) {
         if (path.endsWith("/lista")) {
             const params = Object.fromEntries(searchParams);
             calls.push(params);
-            if (["recentes", "casos"].includes(params.modo)) return route.fulfill({ json: { casos: [] } });
+            if (params.modo === "recentes") return route.fulfill({ json: { casos: [] } });
+            if (params.modo === "casos") return route.fulfill({ json: paginaCasos([], searchParams) });
             return route.fulfill(await state.list(params));
         }
         return route.abort();
@@ -183,12 +184,15 @@ try {
         await page.evaluate(() => { location.hash = "pessoas"; });
         await page.locator("#results [data-row]").waitFor();
         await page.evaluate(() => { location.hash = "casos"; });
-        await page.getByText("Comece com um CPF ou CNPJ para abrir seu primeiro caso.").waitFor();
+        const inicio = page.locator("#results .casosInicio");
+        await inicio.getByRole("heading", { name: "Quem você quer investigar?" }).waitFor();
+        await inicio.getByRole("button", { name: "Adicionar Alvo", exact: true }).waitFor();
         updates[0].resolve(done(true));
         await page.waitForLoadState("networkidle");
         assert.deepEqual(calls.map(c => c.modo), ["recentes", "seletor", "lista", "casos"]);
         assert.equal(updates.length, 1);
         assert.equal(await page.locator("#results [data-row]").count(), 0);
+        assert.ok(await inicio.locator("#quick #target").isVisible());
     });
     console.log("Pessoas · lista, atualização, falha e navegação OK");
 } finally {

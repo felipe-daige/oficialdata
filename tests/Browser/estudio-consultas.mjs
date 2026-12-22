@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes, conferirCor } from "./estudio-componentes.mjs";
+import { componentes, conferirCor, paginaCasos } from "./estudio-componentes.mjs";
 
 const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
     .replace(/{{.*?}}/g, "test");
@@ -61,6 +61,10 @@ try {
                 return route.fulfill({ json: { pessoas: [{ ...pessoa, historico: [anterior] }], paginas: 1 } });
             }
             if (path === "/consultas") return route.fulfill({ json: { itens: fontes, minimo: 10 } });
+            if (path === "/lista" && searchParams.get("modo") === "casos")
+                return route.fulfill({ json: paginaCasos([
+                    { id: 1, nome: "Busca", alvo_tipo: "nome", alvo_nome: pessoa.nome, situacao: "andamento" },
+                ], searchParams) });
             if (path === "/lista") return route.fulfill({ json: { casos: [], pessoas: [] } });
             errors.push(pathname + searchParams);
             return route.abort();
@@ -89,6 +93,8 @@ try {
         assert.equal(await row.locator(".archiveProof").getAttribute("href"), anterior.comprovante);
         assert.ok(!scripts.some((s) => /estudio-(exemplos|consultas-diretas)\.js|estudio-consultas\.css/.test(s)));
 
+        await page.keyboard.press("/");
+        assert.ok(await page.locator("#findOld").evaluate(el => el.matches(":focus")));
         await page.click('#archiveEnd [aria-label="Próxima página"]');
         await page.waitForSelector('[data-a="older"]');
         assert.match(await row.innerText(), /Página 1/);
@@ -120,6 +126,9 @@ try {
             await conferirCor(page.locator("#shortcuts button svg").first(), "var(--icone)");
         };
         await conferirOpcoes();
+        await service.focus();
+        await page.keyboard.press("/");
+        assert.ok(await page.locator("#search").evaluate(el => el.matches(":focus")));
         await service.click();
         assert.equal(await service.getAttribute("aria-pressed"), "true");
         stalled.resolve();

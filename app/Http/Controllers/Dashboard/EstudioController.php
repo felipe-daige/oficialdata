@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Dashboard;
 
 use App\Models\ConsultaLote;
-use App\Models\ConsultaResultado;
 use App\Models\Investigacao;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\CaminhoDiretoResolver;
@@ -17,6 +16,7 @@ use App\Services\Investigacao\AcervoInvestigativo;
 use App\Services\Investigacao\CadastroPessoaEstudio;
 use App\Services\Investigacao\FichaPessoa;
 use App\Services\Investigacao\FontesInvestigacaoCompleta;
+use App\Services\Investigacao\ListaCasosEstudio;
 use App\Services\Investigacao\LoteEstudio;
 use App\Services\Investigacao\SincronizarAcervo;
 use App\Support\AccountContext;
@@ -122,9 +122,9 @@ class EstudioController
         if (! $recentes) {
             $base->leftJoin('investigacao_painel as painel', fn ($j) => $j
                 ->on('painel.investigacao_id', 'investigacoes.id')->on('painel.user_id', 'investigacoes.user_id'))
-                ->selectRaw("case when alvo_tipo = 'documento' then p.id end ficha_id,
-                    painel.layout->>'tarefa' tarefa, painel.layout->>'situacao' situacao");
+                ->selectRaw("case when alvo_tipo = 'documento' then p.id end ficha_id, painel.layout->>'situacao' situacao");
             if (! $paginado) {
+                $base->selectRaw("painel.layout->>'tarefa' tarefa");
                 $base->selectSub(DB::table('investigacao_pessoa')->selectRaw('count(*)')->where('user_id', $u)
                     ->whereColumn('investigacao_id', 'investigacoes.id'), 'fichas');
             }
@@ -132,10 +132,6 @@ class EstudioController
 
         $dados = [];
         if ($paginado) {
-            $status = $request->input('situacao');
-            if (in_array($status, ['revisar', 'andamento', 'concluido'], true)) {
-                $base->whereRaw("coalesce(painel.layout->>'situacao','andamento') = ?", [$status]);
-            }
             $q = mb_substr(trim($request->string('q')->toString()), 0, 140);
             if ($q !== '') {
                 $base->where(function ($query) use ($q) {
@@ -152,9 +148,14 @@ class EstudioController
                     }
                 });
             }
-            $pagina = $base->paginate(20);
-            $casos = $pagina->getCollection();
-            $dados = ['paginas' => $pagina->lastPage(), 'total' => $pagina->total()];
+            $dados = app(ListaCasosEstudio::class)->pagina(
+                $request->user(),
+                $base->selectRaw("coalesce(painel.revisao, 0) revisao, painel.layout->>'visto_em' visto_em")->get(),
+                Paginator::resolveCurrentPage(),
+                $request->string('situacao')->toString(),
+                $request->input('ordem') === 'recentes',
+            );
+            $casos = $dados['casos'];
         } else {
             $casos = $base->limit($recentes ? 4 : 100)->get();
         }
@@ -264,7 +265,7 @@ class EstudioController
             ->orderByDesc('u.ultima')->orderBy('u.documento')->paginate(30);
         $docs = collect($lista->items())->pluck('documento');
         $doc = Documento::sqlChave("coalesce(nullif(r.alvo_documento,''), p.documento, c.documento)");
-        $resultados = $docs->isEmpty() ? collect() : $this->resultadosVisiveis($request, $historico, $conta)
+        $resultados = $docs->isEmpty() ? collect() : $this->resultadosVisiveis($request, $historico)
             ->whereIn(DB::raw($doc), $docs)
             ->selectRaw("$doc as documento_ficha")->orderByDesc('r.id')->limit(100)->get()
             ->groupBy('documento_ficha');
@@ -311,7 +312,7 @@ class EstudioController
             case when $docCliente = $doc then coalesce(nullif(c.razao_social,''), nullif(c.nome,'')) end,
             r.resultado_dados->'_alvo_contexto'->>'nome')";
         $data = 'coalesce(r.consultado_em, r.created_at)';
-        $query = $this->resultadosVisiveis($request, $historico, $conta)
+        $query = $this->resultadosVisiveis($request, $historico)
             ->leftJoinLateral(DB::table('pessoas')->select('id', 'nome')->where('user_id', $conta)
                 ->whereRaw("documento = $doc")->limit(1), 'f')
             ->selectRaw("f.id as ficha_id, $doc as documento_ficha, $nome as nome_ficha")
@@ -383,20 +384,10 @@ class EstudioController
         return response()->json($resposta)->header('Cache-Control', 'private, no-store');
     }
 
-    private function resultadosVisiveis(Request $request, HistoricoPorIdentificador $historico, int $conta)
+    private function resultadosVisiveis(Request $request, HistoricoPorIdentificador $historico)
     {
-        return ConsultaResultado::query()->from('consulta_resultados as r')
-            ->select(['r.id', 'r.consulta_lote_id', 'r.status', 'r.consultado_em', 'r.created_at'])
+        return $historico->resultadosEstudio($request->user())
             ->selectRaw(FichaPessoa::PREVIAS_ESTUDIO)
-            // Uma chave primária por resultado. Evita varrer a carteira para cada linha quando
-            // o PostgreSQL subestima o número de lotes da conta. O escopo abaixo é obrigatório.
-            ->leftJoinLateral(DB::table('participantes')->select('user_id', 'documento', 'razao_social')
-                ->whereColumn('id', 'r.participante_id')->limit(1), 'p')
-            ->leftJoinLateral(DB::table('clientes')->select('user_id', 'documento', 'razao_social', 'nome')
-                ->whereColumn('id', 'r.cliente_id')->limit(1), 'c')
-            ->whereIn('r.consulta_lote_id', $historico->lotesVisiveis($request->user()))
-            ->where(fn ($q) => $q->whereNull('r.participante_id')->orWhere('p.user_id', $conta))
-            ->where(fn ($q) => $q->whereNull('r.cliente_id')->orWhere('c.user_id', $conta))
             ->where('r.status', 'sucesso');
     }
 
@@ -465,7 +456,18 @@ class EstudioController
         return $this->caso($acervo, $id);
     }
 
-    /** Leitura sem bloqueio, derivação ou registro de novas origens. */
+    /** A abertura altera só o marcador de leitura, sem invalidar edições em outras abas. */
+    private function registrarLeitura(int $conta, int $id): void
+    {
+        DB::statement("
+            insert into investigacao_painel (user_id, investigacao_id, layout)
+            values (?, ?, jsonb_build_object('visto_em', ?::text))
+            on conflict (user_id, investigacao_id) do update
+                set layout = investigacao_painel.layout || excluded.layout
+        ", [$conta, $id, now()->toISOString()]);
+    }
+
+    /** Sem derivação da rede ou registro de novas origens. */
     public function resumo(int $id)
     {
         $u = $this->conta();
@@ -474,6 +476,8 @@ class EstudioController
             ->selectRaw("i.id, i.nome, coalesce(p.revisao, 0) revisao,
                 (p.layout->>'tarefa') tarefa, (p.layout->>'situacao') situacao, (p.layout->>'nota') nota")
             ->firstOrFail();
+
+        $this->registrarLeitura($u, $id);
 
         return response()->json([
             'id' => $id, 'nome' => $caso->nome, 'revisao' => $caso->revisao,
@@ -495,6 +499,8 @@ class EstudioController
     {
         $u = $this->conta();
         $caso = $acervo->abrir($u, $id);
+        $this->registrarLeitura($u, $id);
+        unset($caso['layout']->visto_em);
         $caso['fichas'] = $this->fichasDoCaso($u, $id);
 
         return response()->json($caso)->header('Cache-Control', 'private, no-store');
@@ -759,11 +765,10 @@ class EstudioController
             if ($parcial) {
                 DB::table('investigacao_painel')->insertOrIgnore($chave);
             }
-            $painel = $query->firstOrFail(['layout', 'revisao']);
-            $layout = $dados['layout'];
-            if ($parcial) {
-                $layout += json_decode($painel->layout, true, flags: JSON_THROW_ON_ERROR);
-            }
+            // O resumo pode marcar a leitura sem tomar o bloqueio da investigação.
+            $painel = $query->lockForUpdate()->firstOrFail(['layout', 'revisao']);
+            $anterior = json_decode($painel->layout, true, flags: JSON_THROW_ON_ERROR);
+            $layout = $dados['layout'] + ($parcial ? $anterior : array_intersect_key($anterior, ['visto_em' => true]));
             $json = json_encode($layout, JSON_THROW_ON_ERROR);
             abort_if(strlen($json) > 100000, 422);
             abort_unless($query->where('revisao', $dados['revisao'])->update(['layout' => $json, 'revisao' => $dados['revisao'] + 1]), 409, 'Este caso mudou em outra janela. Reabra antes de editar.');

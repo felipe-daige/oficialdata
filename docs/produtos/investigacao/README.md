@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 22/12/2026 | [Casos](#lista-de-casos) reúne as fontes consultadas, o último achado e a situação da pessoa raiz. O titular pode ver o que chegou desde a última abertura e concluir ou reabrir o caso pela lista.
+
 - [x] 21/12/2026 | [Esqueletos do Estúdio](#abertura-do-acervo) em Pessoas, Ficha, Consultas, Processos, Emolumentos e nas seis páginas do menu, com prévia de arquivo em Documentos.
 
 - [x] 21/12/2026 | Até 760 px o quadro vira uma coluna rolável. As pistas ficam junto aos contatos e as opções de consulta vêm no fim. A folha com alça ocupa metade da tela e mantém o quadro interativo. Acima de 760 px voltam a disposição salva e o zoom do quadro.
@@ -61,7 +63,7 @@ Log 20/12/2026 — A ficha lateral mantém o tipo ao carregar o nome. A seleçã
 
 Log 20/12/2026 — **Nome ou Razão Social**, **Pessoa Física** e **Tipo de Documento** usam a mesma grafia nas listas e nos diálogos. A pesquisa e o cadastro conservam o valor digitado.
 
-- [x] 21/12/2026 | No celular, **Adicionar Alvo** acompanha a área visível quando o teclado abre. Os campos de CPF e nome ficam lado a lado em modo horizontal. Só o corpo da gaveta rola. Os filtros de Pessoas e Casos usam o seletor nativo com texto de 16 px. Ao girar o celular, a dica de busca se adapta à largura e conserva o texto digitado e o filtro escolhido.
+- [x] 21/12/2026 | No celular, **Adicionar Alvo** acompanha a área visível quando o teclado abre. Os campos de CPF e nome ficam lado a lado em modo horizontal. Só o corpo da gaveta rola. O filtro de Pessoas usa o seletor nativo com texto de 16 px. Em Casos os filtros rolam na horizontal. Ao girar o celular, a dica de busca se adapta à largura e conserva o texto digitado e o filtro escolhido.
 
 Log 20/12/2026 — Validados em Chromium, WebKit e Firefox a busca do Início e o filtro **Pessoas físicas** em 320 px, o retorno à lista e a rotação. A simulação do teclado alterou a altura e o deslocamento de `visualViewport` e conferiu o campo em foco, as duas ações e o reenvio após erro.
 
@@ -101,19 +103,19 @@ Log 20/12/2026 — Chromium com 12 fichas de teste exibiu 4, 5, 6 e 8 linhas nas
 
 Log 20/12/2026 — Quatro fichas, total e revisão visíveis em 1.280 × 720. A rede continua usando a área disponível.
 
-- [x] 20/12/2026 — Na lista de Casos, nomes longos ficam em uma linha com reticências conforme a largura disponível. A busca, o leitor de tela e a dica ao passar o mouse preservam o nome completo.
+- [x] 20/12/2026 — Na lista de Casos, nomes longos ficam em até duas linhas com reticências conforme a largura disponível. A busca, o leitor de tela e a dica ao passar o mouse preservam o nome completo.
 
 - [x] 20/12/2026 — Títulos e margens do Estúdio usam as variáveis de `estudio.css`. Casos e Pessoas dispensam as instruções fixas.
 
 Log de 20/12/2026 — Em notebook e desktop, margens fluidas compartilhadas. A partir de 921 px o catálogo e a seleção de fichas terminam juntos. Busca, filtros e listas extensas mantêm rolagem.
 
-- [x] 20/12/2026 — A lista de Casos mantém três colunas de ações com ícones. “Sem ficha” ocupa a coluna central quando não há perfil do alvo. No celular os rótulos são Caso, Ficha e Quadro.
+- [x] 22/12/2026 | Cada linha da [lista de Casos](#lista-de-casos) oferece um próximo passo e um menu com acesso ao quadro, à ficha disponível e à conclusão ou reabertura do caso.
 
 - [x] 20/12/2026 — [Navegação compartilhada](../../plataforma/sidebar.md#navegação-do-estúdio) e salto de página em Pessoas, seleção de fichas e histórico. A lista usa 40 pessoas e o seletor usa 5 por página.
 
 Log 20/12/2026 — Testados o seletor no painel e na lista e a troca de tema nos dois tamanhos de dispositivo.
 
-- [x] 20/12/2026 — Em Casos, o título e **Abrir caso** levam ao resumo. **Abrir quadro** abre a rede do Estúdio inclusive por nome, razão social, CPF parcial, placa, telefone ou e-mail. **Abrir ficha** aparece quando a conta já tem a ficha do documento do alvo. A identificação de um alvo provisório continua disponível por link explícito no painel da rede.
+- [x] 20/12/2026 — Em Casos, o nome do alvo e **Abrir Caso** levam ao resumo. **Abrir quadro** abre a rede do Estúdio inclusive por nome, razão social, CPF parcial, placa, telefone ou e-mail. **Abrir ficha** aparece quando a conta já tem a ficha do documento do alvo. A identificação de um alvo provisório continua disponível por link explícito no painel da rede.
 
 - [x] 20/12/2026 — [Documentos](../arquivos/README.md#documentos-no-estúdio) mantém as versões de um serviço sob o mesmo título e identifica cada arquivo pela marca da fonte.
 
@@ -219,6 +221,26 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - [x] 19/12/2026 — [Delta de banco](../../plataforma/schema.md) aplicado e piloto publicado no PR #567. Renderização e listagem verificadas no Laravel com contexto administrativo.
 - [x] 19/12/2026 — Redesenhar o início do piloto e a ficha para grandes listas. Cobertura em `tests/Browser/estudio.mjs`.
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
+
+### Lista de Casos
+
+`GET estudio/lista?modo=casos&page=1` pesquisa os casos da conta. `ListaCasosEstudio` lê em lote as raízes com ficha e usa o mesmo recorte de `HistoricoPorIdentificador` e a mesma projeção de `FichaPessoa::previasConsulta` das listas de Consultas. Uma falha de reconsulta preserva a resposta concluída anterior. A lista recebe por fonte a chave, o indicador de achado, o resumo e a data. `AchadoEstudio` escolhe uma linha do resultado para exibição, inclusive o endereço com a data mais recente disponível. Uma certidão negativa emitida é um documento encontrado. Placas, telefones e nomes sem ficha ficam sem resultados atribuídos.
+
+A situação obedece à ordem abaixo. As contagens incluem toda a busca, antes do filtro de situação e do recorte de 20 casos por página.
+
+1. **Concluído** quando `layout.situacao` vale `concluido`.
+2. **Consultando** durante um lote aberto da raiz. A resposta indica quantas fontes terminaram e quais faltam.
+3. **Resultado Novo** quando há resultado da raiz posterior a `visto_em` ou já existe resultado em um caso nunca aberto.
+4. **Parado** após sete dias sem resultado ou edição do caso. O corte fica em `ListaCasosEstudio::DIAS_PARADO`.
+5. **Em Andamento** nos demais casos.
+
+`ordem=acao` prioriza novidades recentes, depois parados mais antigos, consultas em curso, casos em andamento e concluídos. `ordem=recentes` considera a maior data entre o último resultado e `investigacoes.updated_at`. O ID desempata.
+
+Abrir o resumo ou o quadro grava `investigacao_painel.layout.visto_em` em UTC e cria o painel se necessário. A leitura preserva a revisão e a data de edição do caso. Só o servidor escreve o marcador. `PUT estudio/caso/{id}` preserva a leitura mesmo ao salvar o quadro inteiro. O menu da lista envia só `situacao` com `resumo=true` e a revisão atual. A resposta 409 indica que outra aba editou o caso.
+
+`estudio-casos.js` apresenta uma tabela a partir de 761 px e um cartão por caso em telas menores. Os seis objetivos usam `familiaDaFonte` em `estudio-familias.js`. Uma família com achado ou resposta negativa abre a ficha. A primeira família sem consulta sugere o próximo passo na gaveta. A lista consulta o catálogo uma vez por tipo de pessoa a cada visita e exibe a cota ou o menor preço disponível. Sem oferta, omite o custo. Placas e telefones abrem a identificação com o dado preenchido. Os casos concluídos com documento levam ao resumo.
+
+A pílula de lotes atualiza o andamento na própria linha. **Mostrar** busca a lista de novo após a conclusão, mantendo filtro e página. `/` seleciona a busca, as setas percorrem os casos, Enter abre o resumo e `N` inicia um caso. O primeiro caso usa **Adicionar Alvo** e os seis objetivos do Início. Um filtro vazio oferece **Limpar Filtros**. A prévia reserva 20 linhas ou a quantidade da última resposta. No Início, `modo=recentes` mantém quatro casos e o avatar do tipo de alvo.
 
 ### Adicionar Alvo
 
@@ -394,6 +416,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 
 ### Log de progresso
 
+- 22/12/2026 | [Lista de Casos](#lista-de-casos) com achados, situação e próximo passo. `EstudioCasosTest` cobre isolamento, consultas em lote, leitura e revisão. `estudio-casos.mjs` verifica os destinos, o teclado, a atualização por lote, os vazios e a altura da prévia nos dois temas.
+
 - 21/12/2026 | [x] O quadro identifica celular e fixo no cartão e na gaveta de Telefones. O teste cobre também números incompletos, a prioridade da fonte e as cores nos dois temas.
 
 - 21/12/2026 | Famílias aguarda o fechamento completo antes de retomar outro lote e exige uma única pílula no estado esperado. Rotas de status e de detalhe precisam corresponder ao lote em teste.
@@ -549,13 +573,13 @@ Cada tela do Estúdio mantém os títulos e controles e desenha os dados pendent
 
 O quadro de Investigação e o de Processos usam a mesma geometria em `estudio.css`. A busca de nós do quadro investigativo e o motor gráfico carregam ao abrir o caso no quadro. O teste de Processos confere o posicionamento dos nós, da área de navegação e das ligações em desktop e celular. Quando a importação de um módulo falha, a ação de tentar novamente pede outra URL. A mesma página compartilha as importações em curso e as que já deram certo. A ação de retomar a abertura do catálogo continua visível com o menu lateral expandido.
 
-`GET estudio/lista?modo=recentes` traz a identificação dos quatro casos mais recentes. Em `modo=casos&page=1`, os parâmetros `q` e `situacao` filtram a conta inteira antes de paginar. O banco resolve empates por ID. Se a lista completa couber na primeira página, o navegador filtra localmente. A leitura de Pessoas e a sincronização em blocos seguem o contrato do PR #643.
+`GET estudio/lista?modo=recentes` traz só a identificação dos quatro casos mais recentes. A leitura de Pessoas e a sincronização em blocos seguem o contrato do PR #643.
 
 `GET estudio/resumo/{id}` lê nome, revisão, tarefa, situação, nota e fichas vinculadas. A pessoa já pode editar a nota ou entrar no quadro. `PUT estudio/caso/{id}` com `resumo=true` aceita só tarefa, situação e nota, conserva as posições e marcas gravadas e recusa revisões antigas com 409. A primeira gravação também funciona se o painel ainda não existe.
 
 Ao exibir o resumo sem uma rede recente, `POST estudio/resumo/{id}/ligacoes` atualiza a seção de ligações e a lista de fichas. Essa etapa ainda deriva a rede local para reconciliar origens, descobertas, relações encerradas e vínculos manuais. A resposta traz as pistas e seus apoios, até cinco relações diretas e as fichas atuais. O histórico e as coordenadas ficam no quadro. A falha oferece nova tentativa na seção afetada.
 
-O navegador mantém até 16 respostas do acervo em memória por 20 s. Descarta as cópias ao gravar, detectar mudança na sincronização, ocultar ou sair da página. Mudanças em outra janela podem demorar até a próxima leitura. As ofertas ficam fora do reaproveitamento. Uma leitura já em curso atende aos pedidos idênticos. Na troca de tela, o navegador cancela os GETs antigos e ignora respostas tardias. Gravações iniciadas podem terminar. O quadro e a ficha importam o respectivo JS e CSS ao abrir. No arraste, o quadro redesenha apenas o nó e os traços ligados a ele, uma vez por quadro de animação.
+O navegador mantém até 16 respostas do acervo em memória por 20 s. Descarta as cópias ao gravar, detectar mudança na sincronização, ocultar ou sair da página. Mudanças em outra janela podem demorar até a próxima leitura. As ofertas, a lista de Casos e as aberturas do resumo e do quadro ficam fora desse cache. Uma leitura já em curso atende aos pedidos idênticos. Na troca de tela, o navegador cancela os GETs antigos e ignora respostas tardias. Gravações iniciadas podem terminar. O quadro e a ficha importam o respectivo JS e CSS ao abrir. No arraste, o quadro redesenha apenas o nó e os traços ligados a ele, uma vez por quadro de animação.
 
 <details>
 <summary>Teste local com dados sintéticos em 20/12/2026</summary>

@@ -182,10 +182,22 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
 
   // Na ficha, uma fonte pedida explicitamente também pode ser de outra UF.
   // Reutilize a lista da família sem o recorte do endereço mais recente.
-  function familiaDaFonte(fonte, tipo) {
+  function familiaDaFonte(fonte, tipo, { historico = false } = {}) {
     if (!fonte) return;
     if (fonte.chave === imoveis) return "bens";
     if (fonte.chave === socios) return "vinculos";
+    // Uma consulta avulsa da ficha mantém o título e o preço daquela oferta.
+    // Só o histórico agrupa também as chaves sem metadados do catálogo.
+    if (historico) {
+      if (/^(tj|trf|pdpj_processos_|mp_sp_inquerito_civil|carf_processo|cvm_processo_administrativo)/.test(fonte.chave))
+        return "processos";
+      if (/^(certidao_|cnd|crf_fgts|ceat_trt|svma_certidao_ambiental|cetesb_cnd)/.test(fonte.chave))
+        return "certidoes";
+      if (/^(cadin_nacional|sefaz_sp_cadin|pref_sp_cadin|pref_sp_multas_unai|falencias)$/.test(fonte.chave))
+        return "dividas";
+      if (fonte.chave === "titular_telefone") return "localizar";
+      if (fonte.chave === "confirmacao_veicular") return "bens";
+    }
     const info = { tipo, catalogo: [fonte], manual: true };
     return Object.keys(familias).find(k => familias[k].opcoes(info).some(([chave]) => chave === fonte.chave));
   }
@@ -194,7 +206,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     if (resultado) {
       const url = new URL(resultado, location.origin);
       const chave = fonte || url.searchParams.get("fonte") || "";
-      const grupo = familia || (/^(tj|trf|pdpj_processos_)/.test(chave) ? "processos" : familiaDaFonte({ chave }));
+      const grupo = familia || familiaDaFonte({ chave });
       const def = familias[grupo];
       return verResultado({
         pessoaId, url, familia: grupo, fixa: true, simbolo: def?.simbolo || "doc",
@@ -321,6 +333,27 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
 
   // Prévia para um único alvo. Mesmas fontes, permissões e cota do Escolher.
   // Só a cotação da seleção feita pelo usuário determina o valor final.
+  function menorOferta(fontes) {
+    const opcoes = fontes.map(f => {
+      const valor = f.valor == null ? null : Math.round(f.valor * 100);
+      const [{ preco, coberta }] = window.estimarCotaConsultas([{ alvo: 0, valor, cota: f.cota }]).linhas;
+      const rotulo = preco == null ? "A Cotar" : coberta ? "Na Cota" :
+        (f.minimo ? "≥ " : "") + (preco / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      return { fonte: f.chave, preco, rotulo };
+    });
+    return opcoes.sort((a, b) => (a.preco ?? Infinity) - (b.preco ?? Infinity))[0];
+  }
+
+  function custosCasos(tipo, catalogo) {
+    const custos = {};
+    for (const { key } of objetivos) {
+      const info = { def: familias[key], tipo, catalogo, manual: true, fixa: true };
+      const menor = menorOferta(itensDaFamilia(info).filter(f => f.disponivel));
+      if (menor?.preco != null) custos[key] = menor.rotulo;
+    }
+    return custos;
+  }
+
   function ofertasQuadro(tipo, catalogo, historico) {
     return ["processos", "dividas", "certidoes", "credito"].map(chave => {
       const def = familias[chave];
@@ -328,20 +361,12 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
       const fontes = itensDaFamilia(info).filter(f => f.disponivel);
       const chaves = new Set(def.opcoes(info).map(([id]) => id));
       const resultados = historico.filter(h => chaves.has(h.chave) && h.estado === "Consultado" && h.detalhes_url);
-      const opcoes = fontes.map(f => {
-        const valor = f.valor == null ? null : Math.round(f.valor * 100);
-        const [{ preco, coberta }] = window.estimarCotaConsultas([{ alvo: 0, valor, cota: f.cota }]).linhas;
-        const rotulo = preco == null ? "A Cotar" : coberta ? "Na Cota" :
-          (f.minimo ? "≥ " : "") + (preco / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-        return { fonte: f.chave, preco, rotulo };
-      });
-      opcoes.sort((a, b) => (a.preco ?? Infinity) - (b.preco ?? Infinity));
       const curtas = { protestos: "Protestos", pgfn_devedores: "União", pge_sp_divida_ativa: "SP",
         credito_score_pf: "Score", credito_score_pj: "Score", renda_presumida: "Renda" };
       const nomes = fontes.map(f => curtas[f.chave] || f.nome);
       const resumo = nomes.length <= 3 ? new Intl.ListFormat("pt-BR").format(nomes) :
         `${nomes[0]} e Mais ${nomes.length - 1}`;
-      return { chave, titulo: def.titulo, simbolo: def.simbolo, resumo, resultados, menor: opcoes[0] };
+      return { chave, titulo: def.titulo, simbolo: def.simbolo, resumo, resultados, menor: menorOferta(fontes) };
     });
   }
 
@@ -464,7 +489,8 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     return escolher({ chave: lote.familia, p: { id: lote.pessoaId }, fixa: lote.fixa, descoberta, motivo: descoberta && lote.motivo });
   }
   return {
-    buscar, consultarPessoa, ofertasQuadro,
+    buscar, consultarPessoa, ofertasQuadro, familiaDaFonte, custosCasos,
+    rotulo: chave => familias[chave].rotulo,
     destaque(i, termo) { buscar(destaques[i][0], termo, destaques[i][1]); },
     reabrir,
   };

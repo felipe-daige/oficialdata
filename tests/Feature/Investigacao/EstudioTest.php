@@ -321,8 +321,10 @@ it('página inicial lê só os quatro alvos e os filtros de Casos alcançam outr
     }
     $this->getJson($url.'1&q=oculto')->assertOk()->assertJsonPath('total', 0);
     $this->getJson($url.'1&q='.urlencode('📁'))->assertOk()->assertJsonPath('total', 0);
-    $this->getJson($url.'1&situacao=andamento')->assertOk()->assertJsonPath('total', 41);
-    $this->getJson($url.'1&situacao=revisar')->assertOk()->assertJsonPath('casos.0.id', $primeiro);
+    // A situação "revisar" antiga não esconde o caso nem cria um filtro na lista nova.
+    $this->getJson($url.'1&situacao=todos')->assertOk()->assertJsonPath('contagens.todos', 42);
+    $this->getJson($url.'1&q=quitacao')->assertJsonPath('casos.0.situacao', 'andamento')
+        ->assertJsonMissingPath('casos.0.tarefa');
 });
 
 it('lê o resumo sem materializar a rede e edita notas sem perder o quadro', function () {
@@ -339,7 +341,8 @@ it('lê o resumo sem materializar a rede e edita notas sem perder o quadro', fun
             'for update', 'pessoa_origens', 'investigacao_relacoes', 'consulta_resultados', 'bens_encontrados'
         );
     DB::disableQueryLog();
-    $this->assertDatabaseCount('investigacao_painel', 0);
+    $this->assertDatabaseCount('investigacao_painel', 1);
+    $this->assertDatabaseHas('investigacao_painel', ['investigacao_id' => $id, 'user_id' => $u, 'revisao' => 0]);
     $this->putJson($quadro, ['resumo' => true, 'layout' => ['tarefa' => 'Ligar'], 'revisao' => 0])->assertOk();
     $this->postJson($url.'/ligacoes')->assertOk()->assertJsonCount(1, 'fichas')
         ->assertJsonMissingPath('layout')->assertJsonMissingPath('historico');
