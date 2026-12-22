@@ -59,6 +59,15 @@ dividindo o atendente com o CIB; pedido com mais de 160 s é descartado. O relog
 `price 0.0` e `billable false` em todo desfecho (teste em `RfbCertidoesProviderTest`); as 3 linhas de
 R$ 0,30 de 2026-09-04 (ids 866 a 868) vieram do código antigo.
 
+**InfoSimples morta, robô de pé (22/12/2026).** A InfoSimples devolve `603` (endpoint indisponível na
+conta) para a CND Federal desde 02/12/2026, e o breaker tirou a `cnd_federal` de toda venda: tela,
+relatórios, Ficha. Agora a `cnd_federal` é par INTEGRAL (`CaminhoDiretoResolver::diretaBastaSozinha`):
+com o robô pronto, sem bloqueio humano e com o breaker PRÓPRIO (`cnd_federal_direta`) fechado, o breaker
+da revenda não derruba a venda (`FonteRegistry::indisponivel`). Desligar o robô sem deploy, devolvendo
+o alvo à InfoSimples: `cnd_federal_direta` em `CONSULTAS_FONTES_PAUSADAS`, ou
+`CONSULTAS_PROVEDOR_RFB_CERTIDOES_ATIVO=false`, ou fechar a linha à mão no console. Vale para toda troca
+condicional do resolver (`ligada()`).
+
 **Provas (22/12/2026, R$ 0, sem solver):** ver [smokes](smokes.md#22122026--cnd-federal-pelo-atendente-do-cib).
 
 ---
