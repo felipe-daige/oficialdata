@@ -105,7 +105,9 @@ try {
     const atual = () => painel.locator('[aria-current="step"]').innerText();
     const fechar = async () => {
         await p.keyboard.press("Escape");
-        await painel.waitFor({ state: "hidden" });
+        // O dialog perde o atributo open antes de gaveta:fechada retirar o lote da sessão.
+        // Aguarde a limpeza do conteúdo antes que o próximo cenário recarregue a página.
+        await p.locator("dialog.gaveta .gt").waitFor({ state: "detached" });
     };
     const visivel = flag => p.evaluate(flag => {
         Object.defineProperty(document, "hidden", { value: !flag, configurable: true });
@@ -461,6 +463,7 @@ try {
     assert.equal(await painel.locator(".fontes .ok").innerText(), "Resposta recebida");
     assert.equal(tentativas(53), 4);
     await fechar();
+    assert.equal(await salvo("estudio:lote:test:53"), null);
 
     // Só quantidades explícitas permitem somar as fontes e as fichas.
     const comQuantidade = (item, quantidade) => ({ ...fonte(item, "recebida", "SUCESSO"), quantidade });

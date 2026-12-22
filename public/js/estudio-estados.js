@@ -11,6 +11,7 @@
   }
 
   function desfecho(f, processos) {
+    if (f.estado === "espera") return "Aguardando Execução";
     if (f.tom !== "ok") return tituloEstudio(f.texto);
     if (f.quantidade > 0) {
       const item = processos ? "Processo" : "Resultado";
@@ -38,16 +39,17 @@
       <sc-if value="{{reconectando}}"><p class="apoio" role="status">Reconectando</p></sc-if>
     </div>`;
     valores() {
-      const { tela, fontes, familia, mensagem } = this.dados;
+      const { tela, fontes, processos, mensagem } = this.dados;
       const parcial = tela === "parcial";
-      const processos = familia === "processos";
       const n = fontes.length;
-      const unidade = processos ? (n === 1 ? "Tribunal" : "Tribunais") : (n === 1 ? "Fonte" : "Fontes");
+      // Dois graus do TJSP são duas fontes do mesmo tribunal.
+      const tribunais = new Set();
       const pendentes = new Map();
       const linhas = fontes.map(f => {
         const nome = nomeFonte(f);
+        const tribunal = processos && f.sigla && nome.startsWith(f.sigla);
+        if (tribunal) tribunais.add(f.sigla);
         if (f.estado === "aguardando_retorno") {
-          const tribunal = processos && f.sigla && nome.startsWith(f.sigla);
           const fonte = tribunal ? f.sigla : nome;
           pendentes.set(fonte, tribunal
             ? { sujeito: "O " + fonte, pronome: "ele", objeto: "o " + fonte }
@@ -56,6 +58,7 @@
         }
         return { nome, texto: desfecho(f, processos), ativa: f.ativa, ok: f.tom === "ok" };
       });
+      const unidade = tribunais.size === n ? (n === 1 ? "Tribunal" : "Tribunais") : (n === 1 ? "Fonte" : "Fontes");
       return {
         busca: !parcial && "Procurando em " + n + " " + unidade,
         placar: parcial && fontes.filter(f => f.respondida).length + " de " + n + " Responderam",
@@ -151,4 +154,39 @@
     }
   }
   EstudioTela.definir("vazio", NadaEncontrado);
+
+  function andamento({ dados, fallback }) {
+    if (fallback) return { rotulo: "Abrir Resultado" };
+    if (dados.final) return dados.erro ? { rotulo: "Falhou", tom: "ambar" } : { rotulo: "Pronta", tom: "pronta" };
+    if (dados.tela === "fila" || dados.tela === "parcial") return { rotulo: "Na Fila", tom: "ambar" };
+    if (dados.tela === "emissao") {
+      const lista = pedidos(dados);
+      if (lista.length === 1 && lista[0].ate) return { rotulo: "Até " + lista[0].ate.split(" ")[0] };
+      return { rotulo: "Em Emissão" };
+    }
+    if (dados.progresso == null) return { rotulo: "Consultando" };
+    return { barra: true, progresso: dados.progresso };
+  }
+
+  class Andamento extends EstudioTela.Processando {
+    static molde = `<div class="estadoConsulta andamentoLotes">
+      <sc-for list="{{linhas}}" as="l">
+        <button type="button" data-lote="{{l.id}}">
+          <b>{{l.nome}}</b>
+          <sc-if value="{{l.rotulo}}"><span class="etiquetaEstado {{l.tom}}">{{l.rotulo}}</span></sc-if>
+          <sc-if value="{{l.barra}}"><span class="percentual">{{l.progresso}}%</span></sc-if>
+          <sc-if value="{{l.titulo}}"><span class="apoio">{{l.titulo}}</span></sc-if>
+          <sc-if value="{{l.barra}}"><progress aria-hidden="true" max="100" value="{{l.progresso}}"></progress></sc-if>
+        </button>
+      </sc-for>
+    </div>`;
+    valores() {
+      const linhas = this.dados.itens.map(lote => {
+        const nome = lote.apoio?.replace(/^Para /, "");
+        return { id: lote.id, nome: nome || lote.titulo, titulo: nome && lote.titulo, ...andamento(lote) };
+      });
+      return { linhas };
+    }
+  }
+  EstudioTela.definir("andamento", Andamento);
 })();

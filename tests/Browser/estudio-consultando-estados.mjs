@@ -31,8 +31,8 @@ async function testar({ width, tema, reduzir = false }, lotes, executar) {
     if (lotes.some(l => l.amostra.espera)) await p.clock.install({ time: new Date("2026-12-21T14:30:00Z") });
     p.on("pageerror", e => erros.push(e.message));
     await p.addInitScript(lista => {
-        for (const info of lista) sessionStorage.setItem("estudio:lote:test:" + info.id,
-            JSON.stringify({ ...info, inicio: Date.now() }));
+        lista.forEach((info, i) => sessionStorage.setItem("estudio:lote:test:" + info.id,
+            JSON.stringify({ ...info, inicio: Date.now() - 5000 + i })));
     }, lotes.map(l => l.info));
     await p.route("**/*", async route => {
         const req = route.request();
@@ -43,6 +43,8 @@ async function testar({ width, tema, reduzir = false }, lotes, executar) {
         if (pathname === "/favicon.ico") return route.abort();
         if (pathname === base + "/lista") return json(searchParams.get("modo") === "recentes" ? dados.recentes : dados.lista);
         if (pathname === base + "/sincronizar") return json(dados.sincronizar);
+        if (pathname === base + "/consultas/fichas") return json({ pessoas: [], paginas: 1 });
+        if (pathname === base + "/consultas" && searchParams.get("modo") === "lista") return json({ itens: [] });
         for (const l of lotes) {
             if (l.ficha) {
                 const { resumo, ligacoes, salvo } = l.amostra;
@@ -119,6 +121,7 @@ async function testarFila(opcoes, familia) {
         assert.match(await g.locator(".caixaEstado").innerText(), /não está respondendo.*Avisamos no sino\./s);
         await conferirCor(fila, "var(--pingo-texto, light-dark(#7a4b00, #ffd27a))");
         if (processos) {
+            assert.equal(await g.locator(".estadoConsulta h3").innerText(), "Procurando em 3 Fontes");
             assert.match(await g.locator(".caixaEstado").innerText(), /O TJBA não está respondendo/);
             assert.match(await g.locator(".fontesFila").innerText(), /2 Processos[\s\S]*Nada Encontrado/);
         }
@@ -223,9 +226,91 @@ async function testarVazio(opcoes, comArquivo, comCaso) {
     });
 }
 
+async function testarGrupo(opcoes, comEmissao) {
+    const busca = consulta(dados.estados.progresso, "Onde Encontrar", "pin", "localizar");
+    busca.info.pessoaId = dados.lista.pessoas.find(p => p.nome === "Pedro Lima").id;
+    const pronta = consulta(dados.lotes.novo, "Contatos", "pin", "localizar");
+    pronta.info.pessoaId = dados.novo.id;
+    pronta.status = pronta.amostra.final;
+    const fila = consulta(dados.estados.processos, "Processos", "processo", "processos");
+    const emissao = consulta(dados.estados.registradores_certidao, "Matrícula de Imóvel", "home");
+    const lotes = [busca, pronta, fila];
+    if (comEmissao) lotes.push(emissao);
+
+    await testar(opcoes, lotes, async ({ p, g, pilula, conferir }) => {
+        const lista = g.locator(".andamentoLotes");
+        const linha = l => lista.locator('[data-lote="' + l.info.id + '"]');
+        const abrirLista = async n => {
+            await pilula.waitFor();
+            assert.equal(await pilula.count(), 1);
+            await pilula.click();
+            await lista.waitFor();
+            assert.equal(await g.getAttribute("data-tamanho"), "menor");
+            assert.equal(await g.locator("h2").innerText(), n + " Consultas em Andamento");
+            assert.equal(await lista.locator("button").count(), n);
+            assert.equal(await g.locator(".etapas").isVisible(), false);
+        };
+        const retomar = async (l, alvo, etapa, seletor) => {
+            await linha(l).click();
+            await g.locator(seletor).first().waitFor();
+            assert.equal(await g.getAttribute("data-tamanho"), "largo");
+            assert.equal(await g.locator("h2").innerText(), l.info.titulo);
+            assert.equal(await g.locator(".kick").innerText(), "Para " + alvo);
+            assert.equal(await g.locator(".etapas [aria-current]").innerText(), etapa);
+            await p.keyboard.press("Escape");
+            await g.waitFor({ state: "hidden" });
+            await p.waitForSelector(".pilulas .pil:focus");
+        };
+        await abrirLista(lotes.length);
+        await linha(pronta).getByText("Pronta").waitFor();
+        await linha(fila).getByText("Na Fila").waitFor();
+        await linha(busca).getByText("60%").waitFor();
+        assert.equal(await linha(busca).locator("progress").getAttribute("value"), "60");
+        assert.equal(await linha(busca).locator("b").innerText(), "Pedro Lima");
+        assert.equal(await linha(pronta).locator("b").innerText(), "Ana Lima");
+        if (comEmissao) await linha(emissao).getByText("Até 21/12").waitFor();
+        await conferir(comEmissao && "varias-em-andamento");
+        await retomar(busca, "Pedro Lima", "Consultando", ".mapaConsulta");
+        await abrirLista(lotes.length);
+        await retomar(fila, "Marina Teles Andrade", "Consultando", ".fontesFila");
+        await abrirLista(lotes.length);
+        if (comEmissao) {
+            await retomar(emissao, "Marina Teles Andrade", "Consultando", ".prazoDocumento");
+            await abrirLista(lotes.length);
+        }
+        // Uma resposta em segundo plano atualiza apenas a linha. Nem o foco nem
+        // a posição da pessoa na lista devem se perder.
+        await linha(fila).focus();
+        busca.status = busca.amostra.final;
+        await linha(busca).getByText("Pronta").waitFor();
+        assert.equal(await linha(fila).evaluate(el => el === document.activeElement), true);
+        assert.equal(await linha(busca).locator("progress").count(), 0);
+        await retomar(pronta, "Ana Lima", "Resultado", ".resultadoFamilia");
+        await abrirLista(lotes.length - 1);
+        assert.equal(await linha(pronta).count(), 0);
+        if (comEmissao) {
+            await g.getByText("Ver Todas em Consultas").click();
+            await p.waitForURL("**/estudio#consultas");
+            await p.waitForSelector("#workspace[data-catalogo-pronto]");
+            await g.waitFor({ state: "hidden" });
+            // O evento de fechamento devolve os lotes à pílula depois que o dialog perde open.
+            await pilula.waitFor();
+            assert.equal(await pilula.count(), 1);
+            assert.equal(await pilula.getAttribute("aria-label"), "3 Consultas em Andamento");
+        } else {
+            await retomar(busca, "Pedro Lima", "Resultado", ".resultadoFamilia");
+            await pilula.click();
+            await g.locator(".fontesFila").waitFor();
+            assert.equal(await g.locator("h2").innerText(), "Processos");
+        }
+    });
+}
+
 try {
+    await testarGrupo({ width: 390, tema: "escuro", reduzir: true }, false);
     for (const width of [1440, 390]) for (const tema of ["claro", "escuro"]) {
         const opcoes = { width, tema };
+        await testarGrupo(opcoes, true);
         await testarVazio(opcoes, true, true);
         await testarFila(opcoes, "processos");
         await testarEspera(opcoes, true);

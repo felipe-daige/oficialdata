@@ -533,6 +533,22 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
     $salvo = $this->putJson($destino, ['resumo' => true, 'layout' => ['nota' => 'Anotação de teste'], 'revisao' => $resumo['revisao']])->assertOk()->json();
     $amostras['estados']['vazio'] = compact('pagina', 'semArquivo', 'final', 'download', 'semCaso', 'comCaso', 'resumo', 'ligacoes', 'salvo');
 
+    // A barra usa a porcentagem salva pelo executor, inclusive quando a
+    // rede ainda não tem uma resposta da fonte.
+    $lote = loteDoEstudio($this->admin, [], [$quod], status: 'processando', cpf: '12345678909');
+    $row = $lote->resultados()->firstOrFail();
+    $row->participante->update(['razao_social' => 'Pedro Lima']);
+    $pagina = route('app.consulta.lote.show', $lote->id, false);
+    $cache = "progresso:{$lote->user_id}:{$lote->tab_id}";
+    \Illuminate\Support\Facades\Cache::put($cache, ['status' => 'processando', 'progresso' => 60], 600);
+    $emCurso = $get("$pagina/status");
+    $row->update(['resultado_dados' => [$quod => $positiva($registros)]]);
+    $lote->update(['status' => 'concluido']);
+    $final = $get("$pagina/status");
+    $resultado = $get("$base/consultas/lote/{$lote->id}");
+    expect($emCurso['progresso'])->toBe(60)->and($final['progresso'])->toBe(100);
+    $amostras['estados']['progresso'] = compact('pagina', 'emCurso', 'final', 'resultado');
+
     if (getenv('ESTUDIO_EXEMPLOS')) {
         fwrite(STDOUT, "\nESTUDIO_JSON ".json_encode($amostras, JSON_THROW_ON_ERROR)."\n");
     }
