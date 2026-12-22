@@ -132,3 +132,6 @@ escrita é atômica: grava um `.tmp` e depois faz `rename`.
 - 22/12/2026: segunda tentativa veio com desafio de imagem única ("clique no objeto que quebra o padrão
   da linha"), que o solver de grade não resolve. O login agora pede outro desafio pelo botão de
   recarregar, sem chamar o solver, até 4 vezes; `rodadas` conta só as rodadas pagas.
+- 22/12/2026: depois da troca, a posição do iframe foi lida enquanto ele encolhia (520 → 400 px): o
+  recorte e os cliques, inclusive o "Verificar", saíram 60 px à esquerda. A posição do desafio só vale
+  quando se repete em duas leituras seguidas.
