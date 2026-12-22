@@ -1,0 +1,95 @@
+<?php
+
+use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\Fontes\Advocacia\CibImovelFonte;
+use App\Services\Consultas\ProviderResolver;
+
+/**
+ * Fonte `cib_imovel`: CIB urbano pela tela da Receita. Cadastro do Rio (edital de leilão da JFRJ,
+ * recon de 22/12/2026), com o terreno em 0 como a prefeitura manda para apartamento.
+ */
+$rio = [
+    'cib' => 'VQ9GCFQ1', 'ibge' => '3304557', 'inscricaoImobiliaria' => '1234567-8', 'situacaoCadastral' => 'Ativa',
+    'areaTerreno' => 0.0, 'areaConstruida' => 100.0, 'areaPrivativa' => 0, 'areaComum' => null, 'fracaoIdeal' => 0.0123,
+    'tipoImovel' => 'Predial', 'tipologiaArquitetonica' => 'Apartamento', 'anoConstrucao' => 1975,
+    'tipoLogradouro' => 'RUA', 'nomeLogradouro' => 'CONDE DE BONFIM', 'numeroImovel' => '1349',
+    'complementoEndereco' => 'APT 603 BLC 2', 'bairro' => 'TIJUCA', 'municipio' => 'RIO DE JANEIRO', 'uf' => 'RJ', 'cep' => '20520054',
+];
+
+it('normaliza o cadastro do Rio com CIB formatado, endereço legível e terreno não informado', function () use ($rio) {
+    $bloco = (new CibImovelFonte)->normalizar(['header' => ['requested_at' => '2026-12-22T10:00:00-03:00'], 'data' => [$rio]])['cib_imovel'];
+
+    expect($bloco['cib'])->toBe('VQ9GCFQ-1')
+        ->and($bloco['endereco'])->toBe('Rua Conde de Bonfim, 1349, APT 603 BLC 2, Tijuca')
+        ->and($bloco['area_construida'])->toBe(100.0)
+        ->and($bloco['area_terreno'] ?? null)->toBeNull()
+        ->and($bloco['area_privativa'] ?? null)->toBeNull()
+        ->and($bloco['situacao'])->toBe('Ativa')
+        ->and($bloco['municipio'])->toBe('Rio de Janeiro')
+        ->and($bloco['origem_dados'])->toBe('Prefeitura de Rio de Janeiro, via Sinter/Receita Federal')
+        ->and($bloco['aviso_dono'])->toBe('O CIB não mostra o dono. Para saber quem é o dono, peça a matrícula.')
+        ->and($bloco['status_consulta'])->toBe('SUCESSO');
+});
+
+it('com CIB e cidade juntos manda só o CIB, sem pontuação e em maiúscula', function () {
+    expect((new CibImovelFonte)->params(['cib' => 'vq9gcfq-1', 'imovel_municipio' => 'Dourados', 'imovel_uf' => 'ms', 'inscricao_imobiliaria' => '1000']))
+        ->toBe(['cib' => 'VQ9GCFQ1']);
+});
+
+it('sem CIB manda cidade, UF e inscrição como vieram', function () {
+    expect((new CibImovelFonte)->params(['imovel_municipio' => '  Dourados ', 'imovel_uf' => 'ms', 'inscricao_imobiliaria' => ' 01.02.003 ']))
+        ->toBe(['municipio' => 'Dourados', 'uf' => 'MS', 'inscricao' => '01.02.003']);
+});
+
+it('só se aplica com CIB válido ou com os três campos do IPTU', function () {
+    $fonte = new CibImovelFonte;
+
+    expect($fonte->aplicavelPara(['cib' => 'VQ9GCFQ1']))->toBeTrue()
+        ->and($fonte->aplicavelPara(['imovel_municipio' => 'Dourados', 'imovel_uf' => 'MS', 'inscricao_imobiliaria' => '1000']))->toBeTrue()
+        ->and($fonte->aplicavelPara(['cib' => '123']))->toBeFalse()
+        ->and($fonte->aplicavelPara(['imovel_municipio' => 'Dourados', 'inscricao_imobiliaria' => '1000']))->toBeFalse()
+        ->and($fonte->aplicavelPara([]))->toBeFalse();
+});
+
+it('o comprovante em ficha traz o CIB, as áreas e o aviso do dono', function () use ($rio) {
+    $fonte = new CibImovelFonte;
+    $fichas = $fonte->fichasComprovante($fonte->normalizar(['data' => [$rio]])['cib_imovel']);
+    $itens = collect($fichas)->flatMap(fn ($f) => $f['itens'])->pluck('valor', 'rotulo');
+
+    expect($itens['CIB'])->toBe('VQ9GCFQ-1')
+        ->and($itens['Área construída'])->toBe('100,00 m²')
+        ->and($itens['Área do terreno'])->toBe('')
+        ->and($itens['Dono'])->toBe('O CIB não mostra o dono. Para saber quem é o dono, peça a matrícula.');
+});
+
+it('o não encontrado guarda a mensagem da origem e o aviso do dono', function () {
+    $fonte = new CibImovelFonte;
+    $bloco = $fonte->normalizar(['errors' => ['A prefeitura ainda não enviou este imóvel ao CIB.']], 'nao_encontrado')['cib_imovel'];
+
+    expect($bloco['status_consulta'])->toBe('NAO_ENCONTRADO')
+        ->and($bloco['mensagem'])->toBe('A prefeitura ainda não enviou este imóvel ao CIB.')
+        ->and($bloco['aviso_dono'])->toBe(CibImovelFonte::AVISO_DONO)
+        ->and($fonte->fichasComprovante($bloco)[0]['meta'])->toBe('A prefeitura ainda não enviou este imóvel ao CIB.');
+});
+
+it('fica registrada, fechada e ligada ao provider próprio', function () {
+    $fonte = app(FonteRegistry::class)->get('cib_imovel');
+
+    expect($fonte)->toBeInstanceOf(CibImovelFonte::class)
+        ->and($fonte->pronta())->toBeFalse()
+        ->and(app(ProviderResolver::class)->resolver('receita_cib')->nome())->toBe('receita_cib');
+
+    config(['advocacia.fontes_publicas_liberadas' => ['cib_imovel']]);
+    expect($fonte->pronta())->toBeTrue();
+});
+
+it('publica o card da API do CIB fechado, com os campos do imóvel e o aviso do dono', function () {
+    $spec = app(\App\Services\Api\CatalogoApisProprias::class)->porSlug('cib-imovel');
+
+    expect($spec)->not->toBeNull()
+        ->and($spec->integravel())->toBeFalse()
+        ->and($spec->chaveFonte())->toBe('cib_imovel')
+        ->and(collect($spec->parametros())->pluck('nome')->all())->toBe(['cpf_cnpj', 'cib', 'imovel_municipio', 'imovel_uf', 'inscricao_imobiliaria'])
+        ->and($spec->exemploResposta()['aviso_dono'])->toBe(\App\Services\Consultas\Fontes\Advocacia\CibImovelFonte::AVISO_DONO)
+        ->and(app(\App\Services\Api\CatalogoApisProprias::class)->abertasNaVitrine())->not->toHaveKey('cib_imovel');
+});

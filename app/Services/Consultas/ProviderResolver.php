@@ -160,6 +160,8 @@ class ProviderResolver
         // MTE, certidão de débitos trabalhistas pelo eProcesso da SIT, emitida na aba logada do
         // login humano (atendente em arquivo, como o CCC). R$ 0,00. Caminho direto da `mte_certidao_debitos`.
         'mte_sit' => \App\Services\Consultas\Providers\MteCertidoesProvider::class,
+        // CIB do imóvel pelo atendente da tela da Receita no rpa-1 (docs/provedores/receita-federal/cib.md).
+        'receita_cib' => \App\Services\Consultas\Providers\CibImovelProvider::class,
         // MPT, certidão negativa de feitos no site da PRT: HTTP + reCAPTCHA v2 comprado
         // (~R$ 0,01–0,02). Caminho direto da `certidao_mpt`.
         'mpt_certidoes' => \App\Services\Consultas\Providers\MptCertidoesProvider::class,

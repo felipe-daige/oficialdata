@@ -91,7 +91,28 @@ escrita é atômica: grava um `.tmp` e depois faz `rename`.
 - O batimento sai por timer, independente do laço, com `ocupado` durante o atendimento. Assim um
   login de minutos não parece atendente morto ao religador.
 
+## Fonte
+
+- Chave `cib_imovel` (`CibImovelFonte`), provider `receita_cib` (`CibImovelProvider`), etapa
+  `imoveis`, órgão `receita_federal`, grupo "Registro de imóveis" da vitrine.
+- Entrada: o CIB (`cib`, o mesmo campo do CAFIR, agora rotulado "CIB do imóvel") ou
+  `imovel_municipio` + `imovel_uf` + `inscricao_imobiliaria`. Com os dois, vale o CIB. Na tela de
+  consulta entra só pelo CIB; cidade e inscrição chegam pela API de documentos.
+- Desfechos do provider:
+  - `sucesso`: bloco com `cib` (`AAAAAAA-D`), `situacao`, áreas, tipo, endereço, `origem_dados` e
+    `aviso_dono`. Área `0` vira ausente ("não informada");
+  - `nao_encontrado` e `cidade_sem_cib`: resposta da origem, com a mensagem do atendente;
+  - `indisponivel`: `fatal` sem cobrar, "A consulta do CIB está fora do ar agora. Isso não diz
+    nada sobre o imóvel. Nada foi cobrado.";
+  - `erro`: `retry`.
+- Comprovante nosso em ficha (imóvel, endereço, áreas e o aviso do dono).
+- Preço na tela: `CONSULTA_CREDITOS_CIB_IMOVEL` (R$ 1,00). Custo do provedor: R$ 0,04 (captcha
+  rateado).
+- Fechada: a chave fica comentada em `advocacia.fontes_publicas_liberadas`, e a API `cib-imovel`
+  tem `integravel()` falso. Abrir só depois da prova real.
+
 ## Log
 
 - 22/12/2026: medição na tela com o e-CNPJ (captcha resolvido pelo Felipe no VNC). Desenho aprovado,
   com o 2Captcha autorizado. PR do atendente e do contrato de arquivo.
+- 22/12/2026: fonte `cib_imovel` e API `cib-imovel`, as duas fechadas.
