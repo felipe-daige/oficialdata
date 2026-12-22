@@ -7,6 +7,8 @@
       "url": "https://portaldeservicos.pdpj.jus.br/", "conta": "gov.br por certificado", "relanca": true },
     { "id": "ecnpj", "container": "oficialdata-rpa-1", "perfil": "/estado/chromes/ecnpj/perfil", "display": 93,
       "url": "https://eprocesso.sit.trabalho.gov.br/", "conta": "gov.br por certificado e-CNPJ", "relanca": true },
+    { "id": "cib", "container": "oficialdata-rpa-1", "perfil": "/estado/chromes/cib/perfil", "display": 98,
+      "url": "https://servicos.receitafederal.gov.br/servico/consultar-gerir-imoveis/", "conta": "gov.br por certificado e-CNPJ (CIB)", "relanca": true },
     { "id": "eproc_processos", "container": "oficialdata-rpa-1", "perfil": "/estado/chromes/eproc-processos/perfil", "display": 92,
       "url": "about:blank", "conta": "gov.br PF (SIGEF)", "relanca": true, "cdp": "porta" },
     { "id": "tjto_humano", "container": "oficialdata-rpa-1", "perfil": "/estado/chromes/tjto-humano/perfil", "display": 96,

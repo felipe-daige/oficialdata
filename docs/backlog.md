@@ -17,6 +17,7 @@ tags: [backlog]
 
 - [x] 21/12/2026 | [Adicionar Alvo](produtos/investigacao/README.md#adicionar-alvo) no quadro, na busca e no Resumo do caso e no formulário de [Relatórios do Estúdio](produtos/relatorios/README.md#relatórios-no-estúdio).
 
+- [ ] 22/12/2026 | [CIB do imóvel](provedores/receita-federal/cib.md): atendente e contrato de arquivo; faltam a fonte `cib_imovel`, o documento `cib` da API, a avulsa da Ficha e a prova real (Chrome `:98`).
 - [ ] 21/12/2026 | [AL](provedores/sefaz-al/smokes.md) com duas respostas recusadas no enunciado das rodas: instrução em inglês, diagnóstico `difere` e teto de 6 tarefas. Falta a prova.
 
 - [x] 21/12/2026 | [DF](provedores/sefaz-df/certidao-debitos.md#turnstile-pago-21122026) com Turnstile pago após falha nativa (600010). Publicado no CJF em `f5788f8a-91a7bb25717a`; prova única emitiu negativa por US$ 0,0075.

@@ -1,0 +1,97 @@
+---
+status: em-andamento
+atualizado: 2026-12-22
+owner: OficialData
+tags: [provedor, receita-federal, cib, sinter, rpa, imovel]
+---
+
+# CIB do imóvel (Cadastro Imobiliário Brasileiro)
+
+[Visão geral](README.md) · [Smokes](smokes.md)
+
+O CIB é o "CPF do imóvel" da LC 214/2025, no formato `AAAAAAA-D`. Toda operação com imóvel urbano
+passa a exigi-lo. Nas capitais vale desde 01/2026; nos demais municípios, a partir de 01/2027.
+
+## Origem e acesso (medido em 22/12/2026, R$ 0)
+
+- **Tela:** "Consultar e Gerir Imóveis" da Receita,
+  `https://servicos.receitafederal.gov.br/servico/consultar-gerir-imoveis/`. Gratuita, exige gov.br
+  Prata ou Ouro. O e-CNPJ da empresa entra.
+- **A API do Sinter não serve:** `GET /api/v1/ui/{cib}` do SERPRO é só para prefeitura e cartório
+  conveniados. Em 22/12/2026, nenhum revendedor tinha o CIB urbano.
+- **Login:** sem sessão, o serviço cai em `https://servicos.receitafederal.gov.br/login/`. O botão
+  "Entrar com GovBR" abre um **hCaptcha de grade 3x3**, mesmo com o gov.br vivo no Chrome. Depois
+  vem o gov.br: com sessão ele volta sozinho, sem ela pede o Login Único pelo certificado. A sessão
+  do portal dura 3.600 s (`/login/api/Usuario/tempoSessaoRestante`). Dentro dela, o login interno
+  do serviço (`#/login`, "Entrar com gov.br") entra sem captcha.
+- **API da própria tela:** prefixo `/servico/consultar-gerir-imoveis/api/`.
+  - `GET cib/{cib}` confirma o CIB: `{cib, cdIncra, idLote, sinter2}`.
+  - `GET imovel/urbano/{cib}` traz o cadastro: situação, áreas, tipo, tipologia, ano, endereço,
+    município, UF e CEP.
+  - `GET urbano/municipio/{nome}` devolve `{list: [{codigoIbge, nome, siglaUf}]}`.
+  - `GET urbano/inscricao/{ibge}/{prefixo}` devolve uma lista de autocompletar com
+    `{codigoIbge, inscricao, cib}`.
+  - `GET cib/ecib_urbano/{cib}` devolve o PDF do e-CIB. **Deu 500 na medição** e fica fora da
+    primeira entrega.
+- **Cabeçalhos:** a tela manda `Authorization: Bearer`, `X-Client-Host` e `X-ID-CLIENT-NAME`. O
+  Bearer só existe na memória da aba e some quando a página recarrega. Uma chamada sem esses
+  cabeçalhos devolve 500.
+- **O que a consulta não mostra:** dono, matrícula, cartório, valor venal e ITBI. A FAQ da Receita
+  de 10/07/2026 confirma isso.
+- **Cobertura:** Rio de Janeiro e Dourados (IBGE 5003702) já tinham imóveis no CIB.
+
+## Atendente no rpa-1
+
+- O Chrome do CIB é próprio: display `:98`, perfil `/estado/chromes/cib/perfil`, entrada `cib` em
+  `docker/rpa/chromes.json`. Ele é separado do `:93` do MTE para que um robô não derrube o outro.
+- O processo é o `docker/rpa/ferramentas/cib-atendente.mjs`, lançado pelo `cib-atendente.sh`. O
+  religador do host chama esse script quando o batimento envelhece, e o painel mostra a sessão
+  `cib` com o sinal `cib_atendente`.
+- O login fica em `cib-login.mjs`. O hCaptcha é resolvido pelo 2Captcha (`GridTask`), com
+  autorização do Felipe em 22/12/2026. O gov.br usa o mesmo `entrarPeloCertificado` dos outros
+  relogins.
+  - O livro é **próprio**: `/estado/cib-atendente/relogin-livro.jsonl`, grupo `cib`.
+  - O teto é de **R$ 20/mês** (`CIB_RELOGIN_TETO_BRL`), com até **12 logins/dia**
+    (`CIB_LOGINS_DIA`) e 10 min entre tentativas.
+  - Ele nunca usa o livro do gov.br, cujo teto de R$ 40 é dividido por MTE, SP e PE.
+- O login só acontece **quando chega pedido** e a sessão caiu, nunca em laço. Sessão `EXPIRADA` no
+  batimento é o estado de repouso.
+- A consulta roda dentro da aba. Um espião instalado por `aoAbrirDocumento` guarda os três
+  cabeçalhos que a tela manda, e o atendente só chama a API com eles. O Bearer nunca sai do Chrome.
+- **Ritmo:**
+  - um pedido por vez, com 2 s entre chamadas;
+  - teto de 120 consultas por hora (`CIB_CONSULTAS_HORA`);
+  - uma repetição em 5xx;
+  - um relogin forçado se vier 401 ou 403 no meio da consulta.
+- **Escolha do imóvel:**
+  - a cidade é escolhida pela UF e pelo nome igual, sem acento nem caixa, porque há homônimas;
+  - a inscrição precisa ser **igual**, comparando só letras e números, porque a lista é de
+    autocompletar e `100` traria `1000`.
+
+## Contrato de arquivo (Laravel ↔ atendente)
+
+Raiz `storage/app/private/rpa/cib/`, que dentro do rpa-1 é `/dados/app/private/rpa/cib/`. Toda
+escrita é atômica: grava um `.tmp` e depois faz `rename`.
+
+| Arquivo | Conteúdo |
+|---|---|
+| `pedidos/<id>.json` | `{id, cib}` ou `{id, municipio, uf, inscricao}`, mais `criado_em` |
+| `respostas/<id>.json` | `{id, status, imovel?, municipio_ibge?, mensagem, consultado_em}` |
+| `status.json` | batimento a cada 30 s: `{ts, sessao, atendidos, logins_hoje, consultas_hora}` |
+
+- **`status`:**
+  - `sucesso`;
+  - `nao_encontrado`: CIB desconhecido ou inscrição sem CIB;
+  - `cidade_sem_cib`: a cidade ainda não está na lista do Sinter;
+  - `indisponivel`: sem sessão, freio do login ou freio por hora; não cobra;
+  - `erro`: 5xx repetido ou pedido expirado; o Laravel tenta de novo.
+- O Laravel (`App\Services\Consultas\Cib\CibConsultaService`) espera 150 s, tempo que cabe um
+  login com captcha, e apaga o pedido ao desistir. O atendente descarta pedido com mais de 145 s e
+  apaga resposta não lida em 10 min.
+- O batimento sai por timer, independente do laço, com `ocupado` durante o atendimento. Assim um
+  login de minutos não parece atendente morto ao religador.
+
+## Log
+
+- 22/12/2026: medição na tela com o e-CNPJ (captcha resolvido pelo Felipe no VNC). Desenho aprovado,
+  com o 2Captcha autorizado. PR do atendente e do contrato de arquivo.
