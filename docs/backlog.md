@@ -5,9 +5,12 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 22/12/2026 | [Processos no Estúdio](produtos/monitoramento-processos/README.md#estúdio-de-processos) usa a gaveta compartilhada nos formulários, nas confirmações e no painel do Quadro.
 - [x] 22/12/2026 | [Motivo primeiro no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas). Nova Consulta monta o pacote, exclui famílias já consultadas e usa o motivo do caso com troca local.
 
 - [x] 22/12/2026 | [Modos da gaveta do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) com índice da ficha, fontes, registro de contato, Documentos, Monitoramento, busca no Quadro, registros do Caso e Nova Investigação. Emolumentos permite tentar novamente na mesma gaveta.
+
+- [x] 22/12/2026 | [Estados da gaveta do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) cobrem fontes na fila, resposta parcial, emissão de cartório, ausência confirmada e uma pílula para várias consultas.
 
 - [x] 22/12/2026 | [Gavetas do Estúdio](produtos/investigacao/README.md#adicionar-alvo) com Adicionar Alvo em 560 px e [cota, saldo, Pix e requisitos em Escolher](produtos/investigacao/README.md#gaveta-de-consultas).
 

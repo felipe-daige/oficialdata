@@ -6,7 +6,7 @@ window.estudioConsultas = function ({
   esc,
   toast,
   root,
-  fmt, queryPeople, invalidar, novoCaso, objetivos,
+  fmt, queryPeople, invalidar, novoCaso, objetivos, registrarNoCaso,
 }) {
   paths.car = "M3 17V9l3-5h12l3 5v8zM3 10h18M6 14h2m8 0h2M5 17v3m14-3v3";
   function icone(chave) {
@@ -19,7 +19,7 @@ window.estudioConsultas = function ({
     api, request, contextoPedido, open, gaveta, icone, icon, esc, fmt, queryPeople, invalidar, novoCaso, objetivos,
     verResultado: info => verResultado(info),
   });
-  const { acompanhar, verResultado, observarLotes } = window.estudioLotes(gaveta, icone, familias.reabrir, invalidar, pedirMatriculas);
+  const { acompanhar, verResultado, observarLotes } = window.estudioLotes(gaveta, icone, familias.reabrir, invalidar, pedirMatriculas, { api, registrarNoCaso });
   // Mesma chave usada por consulta-especifica.js para recuperar um envio incerto.
   const pending =
     "consulta-alvos:" +

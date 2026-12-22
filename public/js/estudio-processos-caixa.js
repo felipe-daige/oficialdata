@@ -131,7 +131,7 @@ function inboxView(espera) {
 }
 function shortcutHelp() {
     pop(
-        "Atalhos de leitura",
+        "Atalhos de Leitura",
         `<div class="metaRow"><kbd>J / K</kbd> Próxima ou anterior</div><div class="metaRow"><kbd>L</kbd> Alternar leitura</div><div class="metaRow"><kbd>D</kbd> Destacar movimentação</div><div class="metaRow"><kbd>/</kbd> Buscar nos atos</div>`,
     );
 }

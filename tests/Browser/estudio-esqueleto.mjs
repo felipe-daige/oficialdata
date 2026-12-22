@@ -288,10 +288,10 @@ async function testarCarteira({ page, segurar, capturar, medir }) {
     await conferirRetorno(page, page.locator('#rail a[title="Documentos"]'));
     const filtros = segurar("/filtros");
     await page.locator(".portfolioTools button:has-text('Filtros')").click();
-    const inicio = await capturar("filtros", ".modalBody");
+    const inicio = await capturar("filtros", "#buildingFilters");
     filtros();
-    await page.locator("#modal select[name=origin]").waitFor();
-    medir("filtros", inicio, await capturar("filtros", ".modalBody", true));
+    await page.locator("#buildingFilters select[name=origin]").waitFor();
+    medir("filtros", inicio, await capturar("filtros", "#buildingFilters", true));
     await page.keyboard.press("Escape");
 
     const pasta = segurar("/carteira");
@@ -355,12 +355,14 @@ async function testarQuadro({ page, segurar, capturar, medir }) {
     await page.goto(origem + processos + "#quadro/50");
     const inicio = await capturar("quadro", ".board");
     quadro();
-    await page.locator("#drawer[aria-busy]").waitFor();
-    const espera = await capturar("gaveta", "#drawer");
+    const painel = ".board .painelQuadro[open]";
+    await page.locator(painel + "[aria-busy]").waitFor();
+    const espera = await capturar("gaveta", painel);
     detalhes();
-    await page.locator("#drawer:not([aria-busy]) .eventItem").first().waitFor();
-    medir("gaveta", espera, await capturar("gaveta", "#drawer", true));
-    await page.locator("#drawer [aria-label='Fechar trilha']").click();
+    await page.locator(painel + ":not([aria-busy]) .eventItem").first().waitFor();
+    medir("gaveta", espera, await capturar("gaveta", painel, true));
+    await page.locator(painel + " [data-a=close]").click();
+    await page.locator(".board.comGaveta").waitFor({ state: "detached" });
     medir("quadro", inicio, await capturar("quadro", ".board", true));
     const paineis = segurar("/quadro");
     await page.locator(".tools.top .boardName").click();

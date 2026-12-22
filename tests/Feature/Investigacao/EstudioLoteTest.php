@@ -2,6 +2,7 @@
 
 use App\Models\CartorioServentia;
 use App\Models\ConsultaLote;
+use App\Models\ConsultaPendencia;
 use App\Models\ConsultaResultado;
 use App\Models\Participante;
 use App\Models\User;
@@ -11,6 +12,7 @@ use App\Services\Consultas\FranquiaCota;
 use App\Support\Consultas\EscopoUfFonte;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
@@ -556,8 +558,98 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
         + $bens['pesquisa_previa_bens']['imoveis'][$i % 2], range(1, 20));
     $cenario('bensMuitos', array_keys($bens), $bens);
 
+    // O status e o detalhe da gaveta saem do mesmo lote antes e depois do reteste.
+    $amostras['estados']['processos'] = filaDoEstudio($this->admin, $get, [
+        $tribunais[0] => $positiva(array_slice($processos, 0, 2)), $tribunais[5] => $negativa,
+        $tribunais[1] => $parcial[$tribunais[1]],
+    ]);
+    $amostras['estados']['certidoes'] = filaDoEstudio($this->admin, $get, certidoesDoEstudio());
+
+    // O presenter calcula a previsão da certidão. A visualização da matrícula
+    // não publica prazo. Em ambos os casos o lote já pode ter fechado.
+    foreach (['registradores_certidao', 'registradores_matricula'] as $chave) {
+        $dados = [$chave => ['status_consulta' => 'EM_EMISSAO', 'consultado_em' => now()->toIso8601String()]];
+        $lote = loteDoEstudio($this->admin, $dados, [$chave]);
+        $pagina = route('app.consulta.lote.show', $lote->id, false);
+        $emCurso = $get("$pagina/status");
+        $espera = $get("$pagina/status?espera_documentos=1");
+        $lote->resultados()->firstOrFail()->update(['resultado_dados' => [$chave => ['status_consulta' => 'SUCESSO']]]);
+        $final = $get("$pagina/status");
+        expect($emCurso['rede']['alvos'][0]['fontes'][0]['estado'])->toBe('em_emissao')
+            ->and($espera['espera_documentos']['itens'][0]['previsao_iso'] !== null)->toBe($chave === 'registradores_certidao');
+        $amostras['estados'][$chave] = compact('pagina', 'emCurso', 'espera', 'final');
+    }
+
+    // Resultado vazio do catálogo. O comprovante está no disco de teste e o
+    // vínculo da pessoa com o caso vem das mesmas leituras do Estúdio.
+    Storage::fake('local');
+    $arquivo = "comprovantes/{$this->admin->id}/nada-consta.pdf";
+    Storage::disk('local')->put($arquivo, '%PDF-1.4 teste');
+    $titular = $amostras['busca']['pessoas'][0]['id'];
+    $chaves = [$tribunais[0], $tribunais[5]];
+    $dados = array_fill_keys($chaves, $negativa);
+    $lote = loteDoEstudio($this->admin, $dados, $chaves);
+    $pagina = route('app.consulta.lote.show', $lote->id, false);
+    $semArquivo = $get("$pagina/status");
+    $dados[$tribunais[0]]['comprovante_arquivo'] = $arquivo;
+    $resultado = $lote->resultados()->firstOrFail();
+    $resultado->update(['resultado_dados' => $dados]);
+    $final = $get("$pagina/status");
+    $download = route('app.consulta.comprovante', ['resultado' => $resultado->id, 'fonte' => $tribunais[0]], false);
+    $this->get($download)->assertDownload();
+    $semCaso = $get("$base/ficha/$titular");
+    $caso = $post("$base/novo", ['nome' => 'Revisão de Contrato', 'documento' => $cpf, 'finalidade' => 'Análise de Risco']);
+    $destino = "$base/caso/{$caso['id']}";
+    $this->putJson($destino, ['resumo' => true, 'layout' => ['nota' => 'Verificar contrato.'], 'revisao' => $caso['revisao']])->assertOk();
+    $comCaso = $get("$base/ficha/$titular");
+    $resumo = $get("$base/resumo/{$caso['id']}?leitura=1");
+    $ligacoes = $post("$base/resumo/{$caso['id']}/ligacoes");
+    $salvo = $this->putJson($destino, ['resumo' => true, 'layout' => ['nota' => 'Anotação de teste'], 'revisao' => $resumo['revisao']])->assertOk()->json();
+    $amostras['estados']['vazio'] = compact('pagina', 'semArquivo', 'final', 'download', 'semCaso', 'comCaso', 'resumo', 'ligacoes', 'salvo');
+
+    // A barra usa a porcentagem salva pelo executor, inclusive quando a
+    // rede ainda não tem uma resposta da fonte.
+    $lote = loteDoEstudio($this->admin, [], [$quod], status: 'processando', cpf: '12345678909');
+    $row = $lote->resultados()->firstOrFail();
+    $row->participante->update(['razao_social' => 'Pedro Lima']);
+    $pagina = route('app.consulta.lote.show', $lote->id, false);
+    $cache = "progresso:{$lote->user_id}:{$lote->tab_id}";
+    \Illuminate\Support\Facades\Cache::put($cache, ['status' => 'processando', 'progresso' => 60], 600);
+    $emCurso = $get("$pagina/status");
+    $row->update(['resultado_dados' => [$quod => $positiva($registros)]]);
+    $lote->update(['status' => 'concluido']);
+    $final = $get("$pagina/status");
+    $resultado = $get("$base/consultas/lote/{$lote->id}");
+    expect($emCurso['progresso'])->toBe(60)->and($final['progresso'])->toBe(100);
+    $amostras['estados']['progresso'] = compact('pagina', 'emCurso', 'final', 'resultado');
+
     $amostras += pacotesDoEstudio($this->admin, $amostras['alvos']['encontrados'][0], $get, $post);
     if (getenv('ESTUDIO_EXEMPLOS')) {
         fwrite(STDOUT, "\nESTUDIO_JSON ".json_encode($amostras, JSON_THROW_ON_ERROR)."\n");
     }
 });
+
+function filaDoEstudio(User $user, Closure $get, array $dados): array
+{
+    $fonte = array_key_last($dados);
+    $lote = loteDoEstudio($user, array_slice($dados, 0, -1), array_keys($dados), status: 'processando');
+    $row = $lote->resultados()->firstOrFail();
+    $row->update(['alvo_tipo' => 'participante']);
+    $pendencia = ConsultaPendencia::create([
+        'user_id' => $user->id, 'referencia_id' => $lote->id, 'fonte' => $fonte,
+        'alvo_tipo' => 'participante', 'alvo_id' => $row->participante_id, 'proximo_reteste_em' => now()->addMinutes(5),
+    ]);
+    $pagina = route('app.consulta.lote.show', $lote->id, false);
+    $emCurso = $get("$pagina/status");
+    $lote->update(['status' => 'concluido']);
+    $parcial = $get("$pagina/status");
+    $row->update(['resultado_dados' => $dados]);
+    $pendencia->update(['status' => ConsultaPendencia::STATUS_ENTREGUE]);
+    $final = $get("$pagina/status");
+    $resultado = $get(ESTUDIO_LOTE."/consultas/lote/{$lote->id}");
+
+    expect($parcial['rede']['alvos'][0]['fontes'][2]['estado'])->toBe('aguardando_retorno')
+        ->and($final['rede']['alvos'][0]['fontes'][2]['estado'])->toBe('recebida');
+
+    return compact('pagina', 'emCurso', 'parcial', 'final', 'resultado');
+}

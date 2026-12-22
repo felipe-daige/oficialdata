@@ -105,7 +105,9 @@ try {
     const atual = () => painel.locator('[aria-current="step"]').innerText();
     const fechar = async () => {
         await p.keyboard.press("Escape");
-        await painel.waitFor({ state: "hidden" });
+        // O dialog perde o atributo open antes de gaveta:fechada retirar o lote da sessão.
+        // Aguarde a limpeza do conteúdo antes que o próximo cenário recarregue a página.
+        await p.locator("dialog.gaveta .gt").waitFor({ state: "detached" });
     };
     const visivel = flag => p.evaluate(flag => {
         Object.defineProperty(document, "hidden", { value: !flag, configurable: true });
@@ -221,13 +223,13 @@ try {
     assert.equal(await atual(), "Consultando");
     assert.equal(await salvo(chave), null);
     assert.deepEqual(pedidos, [{ cotacao_token: "atual" }, { cotacao_token: "atual" }]);
-    await p.waitForSelector(".gaveta .resumo");
+    await p.waitForSelector(".gaveta .nadaConsulta");
     assert.ok(Date.now() - inicio >= 1200);
     assert.equal(await subtitulo(), "Para 529.982.247-25");
-    assert.equal(await painel.locator(".fontes .ok").innerText(), "Nada encontrado");
-    assert.doesNotMatch(await painel.innerText(), /Achou 1|1 resultado/);
-    assert.equal(await painel.locator(".resumo p").count(), 0);
-    assert.equal(await painel.locator(".pe a").getAttribute("href"), "/app/consulta/lote/42");
+    assert.equal(await painel.locator(".nadaConsulta h3").innerText(), "Nada Encontrado");
+    assert.match(await painel.locator(".nadaConsulta p").innerText(), /Procuramos em Telefone\./);
+    assert.doesNotMatch(await painel.innerText(), /Achou 1|1 resultado|Alvo da consulta/);
+    assert.equal(await painel.locator(".pe a, .pe button").count(), 0);
     await fechar();
     assert.equal(await p.locator('[data-a="special:2"]:focus').count(), 1);
     assert.equal(await salvo("estudio:lote:test:42"), null);
@@ -433,8 +435,9 @@ try {
     await avancar(4999);
     assert.equal(tentativas(52), 1);
     await avancar(1);
-    await painel.locator(".resumo").waitFor();
-    assert.equal(await painel.locator(".fontes .ok").innerText(), "Nada encontrado");
+    await painel.locator(".nadaConsulta").waitFor();
+    assert.match(await painel.locator(".nadaConsulta p").innerText(), /Protestos Nacionais.*21\/12\/2026/);
+    assert.doesNotMatch(await painel.innerText(), /Achou 1|1 resultado/);
     assert.equal(tentativas(52), 2);
     await fechar();
     // Uma resposta pendente zera as falhas. Ocultar e mostrar não adianta a próxima leitura.
@@ -460,6 +463,7 @@ try {
     assert.equal(await painel.locator(".fontes .ok").innerText(), "Resposta recebida");
     assert.equal(tentativas(53), 4);
     await fechar();
+    assert.equal(await salvo("estudio:lote:test:53"), null);
 
     // Só quantidades explícitas permitem somar as fontes e as fichas.
     const comQuantidade = (item, quantidade) => ({ ...fonte(item, "recebida", "SUCESSO"), quantidade });
@@ -470,7 +474,7 @@ try {
         status = json => json(statusLote(id, situacao, alvos));
         await p.reload();
         await p.click('.pil[data-final="true"]');
-        await painel.locator(".resumo").waitFor();
+        await painel.locator(".resumo, .nadaConsulta").waitFor();
     };
     await resultado(55, [
         ficha(comQuantidade(fontes[3], 2), comQuantidade(fontes[4], 1)),
@@ -481,7 +485,8 @@ try {
     await fechar();
 
     await resultado(56, [ficha(comQuantidade(fontes[3], 0), comQuantidade(fontes[4], 0))]);
-    assert.equal(await painel.locator(".resumo p").innerText(), "Nada encontrado");
+    assert.equal(await painel.locator(".nadaConsulta h3").innerText(), "Nada em Nome de Pessoa Sintética");
+    assert.match(await painel.locator(".nadaConsulta p").innerText(), /1º Grau e Processos do 2º Grau/);
     await fechar();
 
     await resultado(57, [ficha(comQuantidade(fontes[3], 3), fonte(fontes[4], "recebida", "SUCESSO"))]);

@@ -163,13 +163,6 @@
     .agendaGrid {
         grid-template-columns: 100%;
     }
-    #drawer .tabs button {
-        font-size: 14px;
-        padding-inline: 7px;
-    }
-    #modal {
-        border-radius: 14px;
-    }
 }
 @media (max-width: 680px) {
     .homeGrid {
@@ -227,20 +220,6 @@
     }
     .taskTime {
         font-size: 13px;
-    }
-    .modalBody .twoFields {
-        gap: 10px;
-    }
-    .modalBody .twoFields label {
-        min-width: 0;
-    }
-    .modalBody select,
-    .modalBody input {
-        max-width: 100%;
-        min-width: 0;
-    }
-    .modalBody input[type="date"] {
-        padding-inline: 6px;
     }
 }
 @media (max-width: 520px) {
@@ -303,10 +282,6 @@
     .pageTitle p {
         font-size: 13px;
     }
-    #drawer .tabs button {
-        font-size: 13px;
-        padding: 10px 5px;
-    }
     #toast {
         bottom: 12px;
         font-size: 13px;
@@ -325,9 +300,6 @@
     }
     .focusTask h2 {
         max-width: 95%;
-    }
-    .modalBody .twoFields {
-        grid-template-columns: 1fr;
     }
 }
 
@@ -941,7 +913,6 @@ button.complete.ib {
 .dayTask .taskName,
 .caseNext,
 .documentLink,
-.modalBody,
 .searchResult,
 .focusTask p,
 .dayPeek,
@@ -949,16 +920,12 @@ button.complete.ib {
 .newsRow,
 .oabSlot,
 .boardName,
-.board #drawer .head .line h2,
 .msg .msgMain b,
 .casePane .fieldPair,
 .greeting,
 .caseTop p,
 .portfolioRow .headlineBtn {
     overflow-wrap: anywhere;
-}
-#modal .inset {
-    min-width: 0;
 }
 @media (max-width: 820px) {
     .newsRow .grow,

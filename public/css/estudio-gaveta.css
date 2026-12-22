@@ -152,6 +152,177 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
 .gaveta .spin { display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--pauta, var(--edge)); border-top-color: var(--link, var(--blue)); animation: gaveta-gira .8s linear infinite; }
 .gaveta .resumo { padding: 18px; border-radius: 14px; background: var(--fundo, var(--bg)); animation: gaveta-surge .5s var(--entra) both; }
 .gaveta .resumo p { margin-top: 6px; color: var(--tinta, var(--ink)); }
+/* Estados comuns às famílias e às consultas avulsas. */
+.gaveta .estadoConsulta { display: flex; flex-direction: column; gap: 10px; overflow-wrap: anywhere; }
+.gaveta .estadoConsulta h3 { font-size: 15px; }
+.gaveta .fontesFila { list-style: none; padding: 0; }
+.gaveta .fontesFila li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding-block: 5px;
+  border-top: 1px solid var(--pauta, var(--edge));
+  font-size: 14px;
+}
+.gaveta .fontesFila b { flex: 1; font-weight: 600; }
+.gaveta .fontesFila li > span:not(.etiquetaEstado) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--tinta-suave, var(--sub));
+  font-size: 13px;
+}
+.gaveta .fontesFila .spin { width: 15px; height: 15px; }
+.gaveta .etiquetaEstado {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  min-height: 24px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.gaveta .fontesFila .etiquetaEstado { align-self: center; max-width: 58%; }
+.gaveta .caixaEstado {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--fundo, var(--bg));
+  font-size: 14px;
+  line-height: 1.45;
+}
+.gaveta .estadoConsulta .ambar {
+  background: var(--pingo-fundo, light-dark(#fdf0cf, #3a2d10));
+  color: var(--pingo-texto, light-dark(#7a4b00, #ffd27a));
+}
+.gaveta .caixaEstado b { color: inherit; }
+.gaveta :is(.vistoEstado, .bolinha) svg { width: 14px; height: 14px; }
+.gaveta .vistoEstado {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+}
+.gaveta :is(.vistoEstado, .etiquetaEstado.pronta) {
+  background: var(--ok-fundo, light-dark(#e5f5eb, #163a29));
+  color: var(--ok, light-dark(#0d6b3a, #8fdfb0));
+}
+
+.gaveta .prazoDocumento {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--fundo, var(--bg));
+}
+.gaveta .prazoDocumento svg { width: 92px; height: 77px; flex: none; color: var(--ilustra-traco, light-dark(#1d3f78, #b9cdf0)); }
+.gaveta .prazoDocumento .papel { fill: var(--folha, var(--paper)); }
+.gaveta .prazoDocumento .fundo { fill: var(--ilustra-fundo, var(--pale)); }
+.gaveta .prazoDocumento .telhado { fill: light-dark(#f2a33a, #f5b04e); }
+.gaveta .prazoDocumento b { display: block; font-size: 26px; letter-spacing: -.03em; line-height: 1.1; }
+.gaveta .etapasDocumento { list-style: none; margin: 6px 0 0; padding: 0; font-size: 14px; }
+.gaveta .etapasDocumento li { position: relative; display: flex; gap: 12px; padding-bottom: 18px; }
+.gaveta .etapasDocumento li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 24px;
+  bottom: 0;
+  width: 2px;
+  background: var(--pauta, var(--edge));
+}
+.gaveta .etapasDocumento .bolinha {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--pauta-forte, var(--line));
+  background: var(--folha, var(--paper));
+}
+.gaveta .etapasDocumento li:first-child .bolinha {
+  border-color: var(--acao, light-dark(var(--blue), #195ace));
+  background: var(--acao, light-dark(var(--blue), #195ace));
+  color: var(--on-acao, #fff);
+}
+.gaveta .etapasDocumento [aria-current] .bolinha {
+  border-color: var(--link, var(--blue));
+  border-top-color: transparent;
+  animation: gaveta-gira .8s linear infinite;
+}
+.gaveta .etapasDocumento .apoio { font-size: 12.5px; }
+
+.gaveta .nadaConsulta {
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  padding-block: 18px;
+  text-align: center;
+}
+.gaveta .nadaConsulta .vistoEstado { width: 52px; height: 52px; }
+.gaveta .nadaConsulta .vistoEstado svg { width: 30px; height: 30px; stroke-width: 2.5; }
+.gaveta .nadaConsulta .apoio { line-height: 1.45; }
+.gaveta .acoesVazio > :only-child { grid-column: 1 / -1; }
+.gaveta .passo:has(.nadaConsulta) select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 5px;
+  padding-inline: 10px;
+  border-radius: 10px;
+  color: var(--tinta, var(--ink));
+  background: var(--folha, var(--paper));
+  border: 1px solid var(--pauta, var(--edge));
+  font: inherit;
+}
+
+.gaveta .andamentoLotes { gap: 0; }
+.gaveta .andamentoLotes button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  align-items: center;
+  min-height: 52px;
+  width: 100%;
+  padding: 9px 0;
+  border: 0;
+  border-radius: 0;
+  text-align: left;
+  font-size: 14px;
+}
+.gaveta .andamentoLotes button + button { border-top: 1px solid var(--pauta, var(--edge)); }
+.gaveta .andamentoLotes button:is(:hover, :focus-visible) { background: var(--fundo, var(--bg)); }
+.gaveta .andamentoLotes button:focus-visible { outline-offset: 1px; }
+.gaveta .andamentoLotes :is(b, .percentual) { font-weight: 600; }
+.gaveta .andamentoLotes .apoio { grid-column: 1; font-size: 12.5px; }
+.gaveta .andamentoLotes .etiquetaEstado:not(.ambar, .pronta) {
+  color: var(--tinta-suave, var(--sub));
+  background: var(--acao-suave, var(--pale));
+}
+.gaveta .andamentoLotes progress {
+  grid-column: 1 / -1;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  margin-top: 4px;
+  border: 0;
+  border-radius: 99px;
+  overflow: hidden;
+  background: var(--acao-suave, var(--pale));
+}
+.gaveta .andamentoLotes progress::-webkit-progress-bar { background: var(--acao-suave, var(--pale)); }
+.gaveta .andamentoLotes progress::-webkit-progress-value { background: var(--link, var(--blue)); border-radius: 99px; }
+.gaveta .andamentoLotes progress::-moz-progress-bar { background: var(--link, var(--blue)); border-radius: 99px; }
+@media (prefers-reduced-motion: no-preference) {
+  .gaveta .andamentoLotes progress::-webkit-progress-value { transition: width .25s linear; }
+  .gaveta .andamentoLotes progress::-moz-progress-bar { transition: width .25s linear; }
+}
+
 .pilulas {
   position: fixed;
   right: 22px;

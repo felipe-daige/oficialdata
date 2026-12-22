@@ -259,9 +259,6 @@
 
 /* Adaptação ao espaço disponível. */
 @media (max-width: 1060px) {
-    #drawer {
-        width: 377px;
-    }
     .caseTop h1 {
         font-size: 25px;
     }
@@ -286,9 +283,6 @@
     .trailTools select {
         max-width: 100%;
     }
-    #drawer {
-        width: 355px;
-    }
 }
 @media (max-width: 820px) {
     .detailGrid .sideCase {
@@ -297,18 +291,6 @@
     }
     .detailTabs {
         gap: 20px;
-    }
-    #drawer {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        z-index: 7;
-    }
-    #drawer .head .line {
-        justify-content: flex-start;
-    }
-    #drawer #sheet {
-        padding-inline: 18px;
     }
 }
 @media (max-width: 680px) {
@@ -393,15 +375,6 @@
     }
     .docSheet p {
         font-size: 15px;
-    }
-    #drawer .head {
-        padding-inline: 14px;
-    }
-    #drawer #sheet {
-        padding-inline: 14px;
-    }
-    #drawer .head small {
-        font-size: 12px;
     }
 }
 @media (max-width: 820px) {

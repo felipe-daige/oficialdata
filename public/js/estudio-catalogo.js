@@ -1156,7 +1156,7 @@ window.estudioCatalogo = function ({
             <p>${esc(r.summary)}</p>${links(r)}</details>`;
         }).join("")}</div>`).join("");
       open({
-        ...contexto, alvosHtml,
+        ...contexto, alvosHtml, pessoaId: fichas.length === 1 ? people[fichas[0]][4] : undefined,
         titulo: processos ? "Processos" : contexto.itens.length === 1 ? contexto.itens[0].nome : "Consultas",
         simbolo: processos ? "processo" : "busca",
         apoio: apoioFichas(fichas),
