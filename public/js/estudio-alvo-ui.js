@@ -138,7 +138,7 @@ export function montar({ titulo, apoio, arte = "cpf", voltar, origem }) {
     g.pe(btn);
     return btn;
   }
-  g.abrir({ tamanho: "menor", titulo, apoio, corpo: tela, voltar, origem });
+  g.abrir({ tamanho: "medio", titulo, apoio, corpo: tela, voltar, origem });
   cabecalho(titulo, arte, apoio);
   ajustarAltura();
   g.el.querySelector("h2").setAttribute("aria-live", "polite");

@@ -226,6 +226,8 @@ return [
         'avcb_imovel',
         // Situação fiscal do imóvel (07/12/2026): endereçada pela inscrição, o assunto é o imóvel.
         'situacao_fiscal_imovel',
+        // CIB do imóvel (22/12/2026): pelo CIB ou pela inscrição; a pessoa do lote é só quem pede.
+        'cib_imovel',
     ],
 
 ];

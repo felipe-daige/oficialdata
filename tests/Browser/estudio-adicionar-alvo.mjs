@@ -28,6 +28,7 @@ async function cenario(width, tema) {
   const chamadas = [];
   const posts = rota => chamadas.filter(c => c.path === rota && c.method === "POST");
   let existe = false, manutencao = false, mudou = false, preco = 7.5;
+  let incluirExistente = false;
   const itens = [
     ["registradores_matricula", "Visualizar Matrícula"], ["registradores_certidao", "Inteiro Teor"],
     ["titular_telefone", "Titular do Telefone"], ["busca_cpf_por_nome", "CPF pelo Nome"],
@@ -62,13 +63,18 @@ async function cenario(width, tema) {
           { tipo: "PF", nome: "Roberto Alves Prado", documento_ou_mascara: "***.482.117-**" },
           { tipo: "PF", nome: "Lúcia Teles Moura", documento_ou_mascara: "***.903.556-**" },
           { tipo: "PJ", nome: "Holding Atlas LTDA", documento_ou_mascara: "00.000.000/0001-91" },
+          ...(incluirExistente ? [{ tipo: "PJ", nome: "Sol LTDA", documento_ou_mascara: "00.000.000/E08G-12" }] : []),
         ] : [],
       }, 201);
     }
     if (path === base + "/alvos/" + marina.id && req.method() === "DELETE") return route.fulfill({ status: 204 });
     if (path.startsWith(base + "/alvos/lote")) {
       const salvo = path === base + "/alvos/lote";
-      if (body.texto === "00000000000191") return json({ novos: [{ id: 79 }], existentes: [], invalidos: [], sem_cadastro: [] });
+      if (body.texto.startsWith("00000000000191")) return json({
+        novos: [{ id: 79, tipo: "cnpj", valor: "00000000000191", criada: true }],
+        existentes: body.texto.includes("00000000E08G12") ? [{ id: 80, tipo: "cnpj", valor: "00000000E08G12", criada: false }] : [],
+        invalidos: [], sem_cadastro: [],
+      });
       const itens = reconhecerLista(body.texto, { lote: true });
       const existentes = itens.filter(x => x.valor === cpf).map(x => ({ ...x, id: marina.id }));
       const novos = itens.filter(x => ["cpf", "cnpj"].includes(x.tipo) && x.valor !== cpf);
@@ -145,7 +151,12 @@ async function cenario(width, tema) {
   await page.waitForFunction(() => window.EstudioAlvos !== undefined);
   await abrir();
   assert.equal(await g.locator(".alvoTipos button").count(), 8);
-  assert.equal((await g.boundingBox()).width, Math.min(440, width));
+  assert.equal(await g.getAttribute("data-tamanho"), "medio");
+  assert.ok(await g.locator(".etapas").isHidden());
+  const caixa = await g.boundingBox();
+  assert.equal(caixa.width, width === 390 ? width : 560);
+  assert.ok(caixa.height <= (width === 390 ? height * .92 : height - 24) + 1);
+  assert.equal(await g.locator(".alca").isVisible(), width === 390);
   assert.ok(await principal.isDisabled());
   await foto("01-vazio");
   await campo.fill("529.982.24");
@@ -170,6 +181,13 @@ async function cenario(width, tema) {
   assert.equal(await g.locator(".alvoAvatar").innerText(), "MT");
   await conferirCor(g.locator(".alvoTag").last(), "var(--ok)");
   await foto("01-pessoa");
+  const cartoes = g.locator(".alvoItens > div");
+  assert.deepEqual(await cartoes.locator("strong").allTextContents(), ["Endereços", "Telefones", "Bens"]);
+  assert.ok(await cartoes.evaluateAll(itens => itens.every(item =>
+    item.offsetTop === itens[0].offsetTop && [...item.querySelectorAll("strong, small")].every(texto =>
+      texto.scrollWidth <= texto.clientWidth + 1 && texto.offsetHeight <= parseFloat(getComputedStyle(texto).lineHeight) + 1
+    )
+  )), "Cartões em uma linha, com textos inteiros");
   assert.equal(posts(base + "/alvos").length, 0);
   await principal.click();
   await botao("Desfazer").waitFor();
@@ -206,10 +224,28 @@ async function cenario(width, tema) {
   assert.equal(await g.locator("[data-objetivo]").count(), 4);
   assert.equal(await g.getByText("Em Parte", { exact: true }).count(), 2);
   await foto("06-empresa");
+  const objetivos = await g.locator("[data-objetivo]").evaluateAll(itens =>
+    itens.map(b => [b.offsetTop, getComputedStyle(b).flexDirection]));
+  assert.equal(objetivos[0][0], objetivos[1][0]);
+  assert.equal(objetivos[2][0], objetivos[3][0]);
+  assert.ok(objetivos[0][0] < objetivos[2][0] && objetivos.every(o => o[1] === "row"));
+  assert.ok(await g.locator(".alvoSocio").evaluateAll(socios => socios.every(socio =>
+    [...socio.querySelectorAll("strong, small, .alvoTag")].every(el => {
+      const { top, bottom } = el.getBoundingClientRect();
+      const centro = socio.getBoundingClientRect().top + socio.offsetHeight / 2;
+      return top < centro && centro < bottom;
+    }))), "Nome, documento e selo ocupam a mesma linha");
+  assert.ok(await g.locator(".corpo").evaluate(el => el.scrollHeight <= el.clientHeight + 1));
   await botao("Trazer os Sócios").click();
-  await g.getByText(/Novas fichas/).waitFor();
+  const resultadoSocios = g.locator("[data-empresa] .alvoAviso.sucesso");
+  assert.equal(await resultadoSocios.innerText(), "1 Ficha Nova de Empresa");
   assert.deepEqual(posts(base + "/alvos/lote")[0].body, { texto: "00000000000191", caso_id: caso.id });
   await foto("06-socios");
+  incluirExistente = true;
+  await abrir(cnpj);
+  await botao("Adicionar Empresa").click();
+  await botao("Trazer os Sócios").click();
+  assert.equal(await resultadoSocios.innerText(), "1 Ficha Nova de Empresa\n1 Ficha de Empresa Já Existia");
   await abrir(cnj, { caso: null });
   await tipo("Adicionar Processo", "CNJ");
   await g.locator("[data-preco] input").waitFor();

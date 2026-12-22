@@ -696,6 +696,8 @@ return [
         // Certidão de IPTU avulsa pela API de documentos (a Ficha do Imóvel), Felipe, 07/12/2026: R$ 7,90
         // fechado, sem desconto de plano. A prefeitura não cobra; o custo nosso é o captcha (até R$ 0,04).
         'preco_certidao_iptu' => 7.90,
+        // CIB do imóvel pela Receita (22/12/2026): preço fechado, sem cartório.
+        'preco_cib' => (float) env('API_RELATORIOS_PRECO_CIB', 4.90),
     ],
 
 ];

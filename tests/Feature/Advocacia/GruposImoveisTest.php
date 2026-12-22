@@ -53,6 +53,7 @@ it('põe as fontes de registro num grupo que não promete propriedade rural', fu
         'spu_dados_imoveis',
         'spu_certidao_imoveis',
         'pref_sp_valor_referencia',
+        'cib_imovel',
         // Certidão de IPTU do imóvel (30/11/2026): a pergunta é a mesma, o que pesa sobre ESTE imóvel.
         'cnd_imovel_municipal',
         'situacao_fiscal_imovel',

@@ -24,7 +24,7 @@
         raiz.querySelector((grupo ? "#" + grupo + " " : "") + `[data-a="${CSS.escape(acao)}"]`);
     }
     function etapa(n) {
-      if (el.dataset.tamanho === "menor") n = null;
+      if (el.dataset.tamanho !== "largo") n = null;
       const lista = buscar(".etapas");
       lista.hidden = !passos[n];
       [...lista.children].forEach((item, i) => {
@@ -61,7 +61,7 @@
       saida = null;
       el.classList.remove("sai");
       el.style.removeProperty("--arrasto");
-      el.dataset.tamanho = tamanho === "menor" ? "menor" : "largo";
+      el.dataset.tamanho = ["menor", "medio"].includes(tamanho) ? tamanho : "largo";
       if (!el.open) {
         devolverFoco = origem ? () => origem : origemAtual();
         if (modo === "preso") {

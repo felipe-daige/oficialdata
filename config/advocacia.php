@@ -1033,6 +1033,9 @@ $fontesPublicasValidadas = [
     // Situação fiscal do imóvel (07/12/2026), provada em produção pelo caminho completo da fonte:
     // Itapecerica da Serra, IPTU 2026 em aberto e inscrição inválida, R$ 0. docs/provedores/prefeituras/smokes.md
     'situacao_fiscal_imovel',
+    // CIB do imóvel (22/12/2026): fechada até a prova real com o atendente do rpa-1.
+    // docs/provedores/receita-federal/cib.md
+    // 'cib_imovel',
 ];
 
 // PESQUISA processual: relação de processos por parte + espelho da tela do tribunal. NÃO é
@@ -1892,6 +1895,16 @@ return [
      *
      * Fonte sem entrada aqui não ganha exigência nenhuma (comportamento idêntico a antes).
      */
+    /*
+     * OU entre grupos de campos do BEM, que `requisitos_alvo` (uma lista só, E) não expressa. Com um
+     * grupo completo, `requisitos_alvo` da fonte fica satisfeito; sem nenhum, vale a lista normal (é
+     * ela que a tela pede). Lido por `AplicabilidadeMatriz::camposFaltantes()`.
+     */
+    'requisitos_alvo_alternativos' => [
+        // CIB do imóvel: o próprio CIB, OU cidade + UF + inscrição do IPTU (a API de documentos manda os três).
+        'cib_imovel' => [['cib'], ['imovel_municipio', 'imovel_uf', 'inscricao_imobiliaria']],
+    ],
+
     'requisitos_pf_alternativos' => [
         // TJSP distribuição: RG sozinho, OU a declaração de que o alvo tem CIN (o número dela É o
         // CPF — `TjspDistribuicaoFonteBase::identidade()` já lê os dois exatamente assim).
@@ -2056,6 +2069,9 @@ return [
         // Vertical rural: o alvo continua sendo o CPF/CNPJ do consulente, e o IMÓVEL entra pelo
         // seu próprio identificador.
         'cafir_imovel' => ['cib'],
+        // CIB urbano pela tela da Receita: na tela de consulta entra só pelo CIB. Cidade + inscrição
+        // do IPTU chegam pela API de documentos (`DocumentosApi`), que monta o alvo inteiro.
+        'cib_imovel' => ['cib'],
         'nirf_imovel' => ['nirf'],
         'car_imovel' => ['car'],
         // Demonstrativo e ONR entram pelo MESMO número do CAR — campo já existe na tela.
@@ -2143,7 +2159,8 @@ return [
         'imovel_cidade' => 'Município do imóvel (SP)',
         'cno' => 'CNO da obra',
         'afericao' => 'Aferição da obra',
-        'cib' => 'CIB do imóvel rural',
+        // O CIB unificou o código rural (CAFIR) e o urbano (Sinter): o mesmo campo serve aos dois.
+        'cib' => 'CIB do imóvel',
         'nirf' => 'NIRF do imóvel rural',
         'car' => 'Nº do CAR',
         'codigo_imovel' => 'Código do imóvel no SNCR',
@@ -2596,6 +2613,7 @@ return [
         'sigef_detalhes_parcela' => 'federal',
         'car_imovel' => 'federal',
         'cafir_imovel' => 'federal',
+        'cib_imovel' => 'federal',
         'nirf_imovel' => 'federal',
         'sncr_ccir' => 'federal',
         'car_demonstrativo' => 'federal',
@@ -4767,6 +4785,12 @@ return [
             'tipos_pessoa' => ['PF', 'PJ'],
             'documentos_label' => 'CPF/CNPJ + CIB',
             'descricao' => 'Ficha do imóvel rural no CAFIR da Receita Federal, incluindo titular e área.',
+        ],
+        'cib_imovel' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'documentos_label' => 'Cidade + inscrição do IPTU ou CIB',
+            'descricao' => 'Cadastro do imóvel no CIB, o CPF do imóvel: situação, áreas, tipo e endereço. Não mostra o dono.',
+            'especificidades' => [['rotulo' => 'Sem dono', 'texto' => 'O CIB não mostra o dono. Para saber quem é o dono, peça a matrícula.']],
         ],
         'nirf_imovel' => [
             'tipos_pessoa' => ['PF', 'PJ'],
@@ -7538,6 +7562,7 @@ return [
         'cafir_imovel' => 0.26, // 1 chamada(s) paga(s)
         'car_demonstrativo' => 0.24, // 1 chamada(s) paga(s)
         'car_imovel' => 0.20, // 1 chamada(s) paga(s)
+        'cib_imovel' => 0.04, // captcha do login do portal, rateado (atendente próprio)
         'carf_processo' => 0.20, // 3 chamada(s) paga(s)
         'ceaf' => 0.24, // 1 chamada(s) paga(s)
         'ceis' => 0.24, // 5 chamada(s) paga(s)
@@ -9638,6 +9663,7 @@ return [
         'car_imovel' => 'cadastro ambiental rural fazenda sitio area rural poligono reserva legal',
         'car_demonstrativo' => 'reserva legal app area de preservacao fazenda rural ambiental',
         'cafir_imovel' => 'itr terra nua fazenda imovel rural receita',
+        'cib_imovel' => 'cib cpf do imovel cadastro imobiliario brasileiro sinter inscricao iptu',
         'nirf_imovel' => 'itr nirf cib fazenda imovel rural receita certidao rural',
         'sncr_ccir' => 'ccir incra fazenda imovel rural certificado cadastro rural',
 
@@ -10044,6 +10070,8 @@ return [
                 // próprio para duas fontes cada seria fatiar a vitrine em baldes de um item.
                 'spu_dados_imoveis', 'spu_certidao_imoveis',
                 'pref_sp_valor_referencia',
+                // CPF do imóvel: cadastro da prefeitura no Sinter. Mesma razão das três acima.
+                'cib_imovel',
                 // Certidão de débitos de IPTU do imóvel, pela inscrição, nas cidades da lista.
                 'cnd_imovel_municipal',
                 // Situação fiscal do imóvel (sem fé pública), mesma entrada, cobertura própria.

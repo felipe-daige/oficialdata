@@ -297,7 +297,11 @@ class AplicabilidadeMatriz
      */
     private function camposFaltantes(string $chave, array $alvo, string $tipoPessoa): array
     {
-        $requisitos = $this->catalogo->requisitosAlvoDe($chave);
+        // Bem endereçado por outro caminho completo (`requisitos_alvo_alternativos`): a lista normal fica satisfeita.
+        $alternativos = (array) config("advocacia.requisitos_alvo_alternativos.{$chave}", []);
+        $grupoCompleto = array_filter($alternativos, fn ($grupo) => array_filter((array) $grupo,
+            fn (string $campo) => trim((string) ($alvo[$campo] ?? '')) === '') === []);
+        $requisitos = $grupoCompleto !== [] ? [] : $this->catalogo->requisitosAlvoDe($chave);
         if ($tipoPessoa === 'PF') {
             $requisitos = array_merge($requisitos, $this->catalogo->requisitosPfDe($chave));
         }

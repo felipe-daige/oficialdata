@@ -214,7 +214,8 @@ Pesquisa prévia, matrícula e inteiro teor avulsos, para a Ficha do Imóvel ven
 `{doc}`: `pesquisa-previa` (`documento`, `nome`, `uf`, `finalidade`), `matricula` e `inteiro-teor`
 (`imovel{matricula,cartorio,municipio,uf}`, `solicitante{documento,nome}`), e `certidao-iptu`
 (`imovel{prefeitura,inscricao}`, `proprietario{documento,nome?}`; `prefeitura` é um `valor` de `cidades_iptu`
-em `GET /v1/relatorios/opcoes`).
+em `GET /v1/relatorios/opcoes`), e `cib` (`imovel{cib}` ou `imovel{municipio,uf,inscricao}`,
+`solicitante{documento,nome?}`).
 
 - **Certidão de IPTU (07/12/2026):** é da prefeitura (`cnd_imovel_municipal`), não do cartório. Preço fechado de
   R$ 7,90 (`api.relatorios.preco_certidao_iptu`, Felipe), `emolumento` 0, sem desconto de plano
@@ -222,6 +223,21 @@ em `GET /v1/relatorios/opcoes`).
   imóvel pelo par inscrição + CPF ou CNPJ do dono. Vende quando a fonte está aberta e a inscrição serve para a
   cidade (`aplicavelPara`). Falhou, ou fechou sem o PDF da prefeitura: `devolvido = preco`, nunca em conferência
   (a prefeitura não cobra; o nosso custo é o captcha, até R$ 0,04). O PDF baixa como veio da prefeitura.
+
+- **CIB do imóvel (22/12/2026):** o "CPF do imóvel", da Receita (`cib_imovel`, atendente no rpa-1,
+  `docs/provedores/receita-federal/cib.md`), não do cartório. Preço fechado de R$ 4,90
+  (`api.relatorios.preco_cib`), `emolumento` 0, sem desconto de plano. Entra pelo CIB ou por cidade, UF e
+  inscrição do IPTU (exata, nunca prefixo); sem nenhum dos dois, 422 "Informe o CIB ou a cidade, a UF e a
+  inscrição do IPTU.". A pessoa do lote é quem pede (`solicitante`), obrigatório no pedido.
+  - `pronto` tanto com cadastro quanto sem CIB na origem: o comprovante é nosso, em ficha, e sai nos dois.
+    `resultado` traz `encontrado: true` com `cib`, `situacao`, `inscricao_imobiliaria`, `municipio`, `uf`,
+    `ibge`, `endereco`, `cep`, `tipo_imovel`, `tipologia`, `ano_construcao`, as áreas (`null` = não informada),
+    `origem_dados`, `aviso_dono` e `consultado_em`; ou `encontrado: false` com `mensagem` e `aviso_dono`.
+  - Fora do ar (atendente parado, sessão ou freio): `falhou`, `devolvido = preco`, nunca em conferência, motivo
+    "A Receita não respondeu à consulta do CIB.". Nunca vira "sem CIB".
+  - O CIB não mostra o dono: `aviso_dono` vem sempre, para a tela do parceiro repetir.
+  - A matriz aceita o OU dos campos pelo `advocacia.requisitos_alvo_alternativos`.
+  - Fechado até a prova real (a fonte não está em `fontes_publicas_liberadas`): até lá, `liberado: false`.
 
 - **Preço = o do Gratuito na tela da OficialData** (Felipe, 03/12/2026): `PrecoOnr::detalhar` com `user_id` 0,
   nunca pelo plano da conta parceira. Taxa 29,90 (prévia e matrícula) ou 39,90 (inteiro teor), mais o cartório.
@@ -527,6 +543,7 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
 
 ## Log
 
+- 2026-12-22: `cib` nos documentos (CIB do imóvel, R$ 4,90), fechado até a prova real.
 - [x] 21/12/2026 — Protestos de cartório usam somente a nacional com datas. A cobertura por tribunal e grau continua em `fontes_cobertas`.
 
 - [x] 20/12/2026 — A saúde da Ficha omite avisos encerrados nas fontes operacionais em controle automático.
