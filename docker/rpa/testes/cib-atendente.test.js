@@ -294,3 +294,95 @@ test('o botão "Entrar com gov.br" casa com espaço especial entre as palavras',
   assert.deepEqual(new Function('document', `return ${login.JS.botaoEntrar}`)(document), { x: 1148, y: 752 });
   assert.equal(login.onde('https://certificado.sso.acesso.gov.br/login?client_id=x'), 'govbr');
 });
+
+/* Mantém-viva e Bearer (medido em 22/12/2026): o Bearer é JWT de 1 h, a sessão do portal cai sem atividade e uma
+ * chamada à API a renova; a primeira chamada depois de parado levou 22 s. */
+const { jsTemCabecalhos, manterViva, sessaoInvalida, MANTER_MARGEM_TOKEN_SEG, CAMINHO_MANTER } = await import('../ferramentas/cib-atendente.mjs');
+
+const jwt = (exp) => `Bearer h.${Buffer.from(JSON.stringify({ sub: 'x', exp })).toString('base64url')}.s`;
+const comCabecalhos = async (autorizacao) => {
+  const vm = await import('node:vm');
+  const janela = { atob, Date, JSON, String };
+  janela.window = janela;
+  janela.__cibCab = { Authorization: autorizacao, 'X-Client-Host': 'h', 'X-ID-CLIENT-NAME': 'n' };
+  return vm.createContext(janela);
+};
+
+test('Bearer: vale com folga, recusado perto de vencer ou vencido', async () => {
+  const vm = await import('node:vm');
+  const agora = Math.floor(Date.now() / 1000);
+  assert.equal(vm.runInContext(jsTemCabecalhos(120), await comCabecalhos(jwt(agora + 3000))), true);
+  assert.equal(vm.runInContext(jsTemCabecalhos(120), await comCabecalhos(jwt(agora + 60))), false);
+  assert.equal(vm.runInContext(jsTemCabecalhos(120), await comCabecalhos(jwt(agora - 10))), false);
+  // O mantém-viva troca o token com 20 min de folga.
+  assert.equal(vm.runInContext(jsTemCabecalhos(MANTER_MARGEM_TOKEN_SEG), await comCabecalhos(jwt(agora + 600))), false);
+  // Bearer que não é JWT: decide só a presença.
+  assert.equal(vm.runInContext(jsTemCabecalhos(120), await comCabecalhos('Bearer opaco')), true);
+});
+
+test('a chamada desiste sozinha antes do teto CDP e compila', () => {
+  const js = jsChamar('cib/VQ9GCFQ1');
+  assert.doesNotThrow(() => new Function(`return (${js});`));
+  assert.match(js, /AbortController/);
+  assert.match(js, /TEMPO_ESGOTADO/);
+});
+
+test('Receita sem resposta: tenta de novo uma vez e responde erro sem cair a sessão', async () => {
+  let n = 0;
+  const chamar = async () => { n++; return { status: 0, corpo: 'TEMPO_ESGOTADO' }; };
+  const r = await consultar({ chamar, pedido: { id: 'a1b2c3d4e5', cib: 'VQ9GCFQ1' }, ...semEspera });
+  assert.equal(n, 2);
+  assert.deepEqual(r, { status: 'erro', mensagem: 'A Receita não respondeu a tempo.' });
+});
+
+test('500 que a tela trata como sessão inválida vira sessão caída (relogin), não erro da Receita', async () => {
+  assert.equal(sessaoInvalida({ status: 500, corpo: '{"message":"Token expirado"}' }), true);
+  assert.equal(sessaoInvalida({ status: 500, corpo: '{"message":"Ocorreu um erro inesperado!"}' }), false);
+  const chamar = async () => ({ status: 500, corpo: "{\"message\":\"Required request header 'Authorization' is not present\"}" });
+  await assert.rejects(consultar({ chamar, pedido: { id: 'a1b2c3d4e5', cib: 'VQ9GCFQ1' }, ...semEspera }), SessaoCaiu);
+});
+
+const manter = ({ temBom = true, resposta = { status: 200, corpo: '[]' }, garantido = { ok: true } } = {}) => {
+  const f = { garantias: [], chamadas: [], margens: [] };
+  f.args = {
+    page: {},
+    temCom: async (_p, margem) => { f.margens.push(margem); return temBom; },
+    chamar: async (c) => { f.chamadas.push(c); return resposta; },
+    garantir: async (forcar) => { f.garantias.push(forcar); return garantido; },
+  };
+  return f;
+};
+
+test('mantém-viva: Bearer bom, uma chamada leve renova o portal e nada de login', async () => {
+  const f = manter();
+  assert.deepEqual(await manterViva(f.args), { ok: true, acao: 'renovou' });
+  assert.deepEqual(f.chamadas, [CAMINHO_MANTER]);
+  assert.deepEqual(f.garantias, []);
+  assert.deepEqual(f.margens, [MANTER_MARGEM_TOKEN_SEG]);
+});
+
+test('mantém-viva: Bearer perto de vencer, troca o token antes de chamar', async () => {
+  const f = manter({ temBom: false });
+  assert.deepEqual(await manterViva(f.args), { ok: true, acao: 'token' });
+  assert.deepEqual(f.garantias, [true]);
+  assert.deepEqual(f.chamadas, []);
+});
+
+test('mantém-viva: sessão caída na chamada, reloga sozinho', async () => {
+  const f = manter({ resposta: { status: 401, corpo: '' } });
+  assert.deepEqual(await manterViva(f.args), { ok: true, acao: 'relogin', mensagem: 'HTTP 401' });
+  assert.deepEqual(f.garantias, [true]);
+});
+
+test('mantém-viva: relogin barrado pelo freio fica registrado como falha', async () => {
+  const f = manter({ temBom: false, garantido: { ok: false, mensagem: 'freio do login (FREIO_INTERVALO_MINIMO)' } });
+  assert.deepEqual(await manterViva(f.args), { ok: false, acao: 'token', mensagem: 'freio do login (FREIO_INTERVALO_MINIMO)' });
+});
+
+test('mantém-viva: Receita lenta não dispara relogin', async () => {
+  const f = manter({ resposta: { status: 0, corpo: 'TEMPO_ESGOTADO' } });
+  const r = await manterViva(f.args);
+  assert.equal(r.ok, false);
+  assert.equal(r.acao, 'sem_resposta');
+  assert.deepEqual(f.garantias, []);
+});
