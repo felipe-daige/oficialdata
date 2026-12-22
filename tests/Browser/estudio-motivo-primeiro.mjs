@@ -24,7 +24,7 @@ async function cenario(width, falhaNacional = false) {
     const height = width === 390 ? 844 : 900;
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: width === 390, reducedMotion: "reduce" });
     page.setDefaultTimeout(8000);
-    const erros = [], pedidos = [], cotacoes = [];
+    const erros = [], pedidos = [], cotacoes = [], leituras = new Set();
     const sim = { jaTem: true, perfil: null, caso: null };
     const livre = 'Auditoria do contrato <A> & "B"';
     const finalidades = new Map([[7, motivos[0]], [8, livre], [9, null]]);
@@ -70,15 +70,20 @@ async function cenario(width, falhaNacional = false) {
             erros.push("Sem amostra para " + body.fontes);
             return route.abort();
         }
-        const lote = dados.lotes.dividas;
+        const lote = dados.lotes.pacote;
         if (pathname === "/app/consulta/nova/fontes/executar") {
             pedidos.push(body);
             const busca = falhaNacional ? { busca_nacional_lote_ids: [], aviso: "Busca processual nacional não iniciada em 1 alvo(s)." }
                 : body.fontes.includes(nacional) ? { busca_nacional_lote_ids: [dados.lotes.processos.final.consulta_lote_id] } : {};
             return json({ success: true, consulta_lote_id: lote.final.consulta_lote_id, redirect_url: lote.pagina, ...busca });
         }
-        if (pathname === lote.pagina + "/status") return json(lote.emCurso);
-        if (pathname === lote.pagina) return route.fulfill({ contentType: "text/html", body: "<title>Consulta</title>" });
+        for (const parte of [lote, dados.lotes.processos]) {
+            if (pathname === parte.pagina + "/status") {
+                leituras.add(parte.final.consulta_lote_id);
+                return json(parte.emCurso);
+            }
+            if (pathname === base + "/consultas/lote/" + parte.final.consulta_lote_id) return json(parte.andamento);
+        }
         erros.push(req.method() + " " + pathname);
         return route.abort();
     });
@@ -132,8 +137,9 @@ async function cenario(width, falhaNacional = false) {
             await g.locator('[aria-current="step"]', { hasText: "Consultando" }).waitFor();
             assert.match(await page.locator("#toast").innerText(), /Busca processual nacional não iniciada/);
             const salvo = await page.evaluate(id => JSON.parse(sessionStorage.getItem(
-                "estudio:lote:" + document.body.dataset.account + ":" + id)), dados.lotes.dividas.final.consulta_lote_id);
+                "estudio:lote:" + document.body.dataset.account + ":" + id)), dados.lotes.pacote.final.consulta_lote_id);
             assert.equal(salvo.nacional, false);
+            assert.deepEqual(salvo.pacote.map(g => g.familia), ["bens", "dividas", "credito"]);
             assert.equal(salvo.fontes.length, pacote.length);
             assert.equal(pedidos.length, 1);
             assert.deepEqual(erros, []);
@@ -333,7 +339,7 @@ async function cenario(width, falhaNacional = false) {
         await familia("processos").click();
         await conferir(0, [...pacote, nacional]);
         assert.match(await enviar.innerText(), /^Consultar as 4, R\$\s67,20$/);
-        // Com dois lotes o acompanhamento atual abre a página do lote. Com um, fica na gaveta.
+        // Um ou dois lotes do mesmo envio ficam numa única gaveta.
         const misto = width === 1440;
         if (!misto) {
             await familia("processos").click();
@@ -341,8 +347,12 @@ async function cenario(width, falhaNacional = false) {
         }
         assert.equal(pedidos.length, 0);
         await enviar.evaluate(b => { b.click(); b.click(); });
-        if (misto) await page.waitForURL("http://localhost" + dados.lotes.dividas.pagina);
-        else await g.locator('[aria-current="step"]', { hasText: "Consultando" }).waitFor();
+        await g.locator('[aria-current="step"]', { hasText: "Consultando" }).waitFor();
+        await g.locator('[data-grupo="bens"] .seloPacote', { hasText: "2 Imóveis e 2 Empresas" }).waitFor();
+        assert.equal(await g.locator(".familiasPacote li").count(), misto ? 4 : 3);
+        assert.deepEqual(leituras, new Set([dados.lotes.pacote.final.consulta_lote_id,
+            ...(misto ? [dados.lotes.processos.final.consulta_lote_id] : [])]));
+        assert.equal(page.url(), "http://localhost" + base + "#perfil/" + pf.id);
         assert.equal(pedidos.length, 1);
         const total = misto ? dados.pacotes.comProcessos.total_lote_reais : dados.pacotes.jaTem.custo_total_reais;
         assert.deepEqual(pedidos[0], { ...cotacoes.at(-1), total_confirmado: total });

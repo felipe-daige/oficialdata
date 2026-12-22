@@ -644,7 +644,6 @@
 }
 .gaveta .pedirMatricula svg { width: 16px; height: 16px; }
 .gaveta .pedirMatricula:is(:hover, :focus-visible) { background: var(--acao-suave, var(--pale)); color: var(--link, var(--blue)); }
-.gaveta .acoesResultado .pedirTodas:is(:hover, :focus-visible) { background: var(--acao-hover, #1244a6); }
 .gaveta .previaMatricula { padding-top: 6px; font-weight: 600; color: var(--tinta, var(--ink)); }
 
 /* Vínculos. O SVG e as caixas usam o mesmo plano de 406 por 248. */
