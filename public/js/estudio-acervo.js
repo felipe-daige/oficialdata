@@ -530,6 +530,16 @@ window.estudioAcervo = function ({
         return c.fichas.map((p) => profileLink(p)).join("") ||
             empty(c.rede ? "Nenhuma ficha vinculada." : "Atualizando fichas…");
     }
+    function refreshMembers({ detail }) {
+        if (!caseData || Number(detail?.caso?.id) !== Number(caseData.id)) return;
+        // Ignorar respostas anteriores e atualizar uma única vez ao colar uma lista.
+        const c = caseData = { ...caseData };
+        queueMicrotask(() => {
+            if (c === caseData) loadLinks(c);
+        });
+    }
+    document.addEventListener("estudio:alvo-adicionado", refreshMembers);
+    document.addEventListener("estudio:alvo-desfeito", refreshMembers);
     async function loadLinks(c) {
         const box = $("#caseLinks");
         box.setAttribute("aria-busy", "true");
@@ -575,9 +585,10 @@ window.estudioAcervo = function ({
     function renderCase() {
         const c = caseData;
         $("#workspace").innerHTML =
-            `<div class="flex caseTitle">${folderArt}<h1 class="grow">${esc(tituloEstudio(c.nome))}</h1>${status(c.layout.situacao)}</div>
+            `<div class="flex caseTitle" data-caso-atual="${Number(c.id)}" data-caso-nome="${esc(c.nome)}">${folderArt}<h1 class="grow">${esc(tituloEstudio(c.nome))}</h1>${status(c.layout.situacao)}</div>
  <div class="worknext">${icon("flag")}<div class="grow stack"><b>${c.layout.situacao === "concluido" ? "Encerramento" : "Próxima ação"}</b>${esc(c.layout.tarefa || "Defina o próximo passo do caso.")}</div>${action("task", "Editar")}</div>
- <div class="cols"><div>${heading("Pessoas e Empresas", action("attach", icon("plus") + "Adicionar"))}<div class="box paths" id="casePeople">${members(c)}</div>
+ <div class="cols"><div>${heading("Pessoas e Empresas", action("addCaseTarget", icon("plus") + "Adicionar ao Caso", "primary", 'aria-haspopup="dialog"'))}<div class="box paths" id="casePeople" aria-live="polite">${members(c)}</div>
+ ${action("attach", icon("busca") + "Escolher Ficha Existente")}
  <div class="notebook">${heading("Anotações", action("note", c.layout.nota ? "Editar" : "Anotar"))}<div class="note">${esc(c.layout.nota || "Registre aqui o que já foi verificado.")}</div></div></div>
  <div>${heading("Ligações no Caso")}<div class="box" id="caseLinks" aria-live="polite">${linksInCase(c)}</div></div></div>`;
     }
@@ -956,6 +967,9 @@ window.estudioAcervo = function ({
                 break;
             case "clue":
                 compare(i);
+                break;
+            case "addCaseTarget":
+                window.EstudioAlvos.abrir({ caso: { id: caseData.id, nome: caseData.nome }, origem: $('[data-act="addCaseTarget"]') });
                 break;
             case "attach":
                 choose("attach");

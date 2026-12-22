@@ -2112,6 +2112,10 @@ body.acervo #odstudio {
 #odstudio .drawer:has(.dpages) .dfoot { flex-wrap: wrap; }
 
 #odstudio .caseTitle h1 { overflow-wrap: anywhere; }
+#odstudio .cap:has([data-act="addCaseTarget"]) { flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+#odstudio [data-act="addCaseTarget"] { padding-inline: 12px; }
+#odstudio [data-act="addCaseTarget"] svg { display: block; }
+#odstudio [data-act="attach"] { margin-top: 8px; }
 #odstudio .page .tools { margin: 0 0 14px; }
 @media (max-width: 820px) {
     #odstudio .wrap.page:not(:has(.hero)) { padding-block: 14px; }
