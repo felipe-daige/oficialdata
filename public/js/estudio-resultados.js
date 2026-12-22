@@ -683,7 +683,7 @@
       <sc-if value="{{imoveis.length}}">
         ${mapa(true)}
         <section class="cartaoResultado listaImoveis">
-          <header>${marca("fonteImoveis")}<h4>Imóveis em Nome Dela</h4></header>
+          <header>${marca("fonteImoveis")}<h4 data-titulo-imoveis>Imóveis Encontrados</h4></header>
           <p class="apoio notaBens">O documento aparece nestas matrículas. Consulte o registro para confirmar a titularidade atual.</p>
           <sc-for list="{{imoveis}}" as="i">
             <article class="linhaFonte">
@@ -702,7 +702,7 @@
       </sc-if>
       <sc-if value="{{empresas.length}}">
         <section class="cartaoResultado listaEmpresas">
-          <header>${marca("fonteEmpresas")}<h4>Empresas em que É Sócia</h4></header>
+          <header>${marca("fonteEmpresas")}<h4>Participações Societárias</h4></header>
           <sc-if value="{{indicio}}"><p class="apoio notaBens">A Receita publica o CPF parcial. Confirme os vínculos antes de identificar a pessoa.</p></sc-if>
           <sc-for list="{{empresas}}" as="e">
             <article class="linhaFonte">

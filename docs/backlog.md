@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 22/12/2026 | [Textos do Estúdio](produtos/investigacao/README.md#piloto-administrativo) e [Processos](produtos/monitoramento-processos/README.md#estúdio-de-processos) usam linhas ou vírgulas, com máscaras preservadas. O título de imóveis acompanha a ficha. A [instalação limpa](plataforma/schema.md#instalação-limpa) dispensa seis comandos antigos.
 - [x] 22/12/2026 | [Migrations por domínio](plataforma/schema.md#instalação-limpa) — 83 arquivos reduzidos a 9 nomes já registrados, 131 tabelas e comparação reproduzível dos catálogos.
 - [x] 22/12/2026 | [Processos no Estúdio](produtos/monitoramento-processos/README.md#estúdio-de-processos) usa a gaveta compartilhada nos formulários, nas confirmações e no painel do Quadro.
 - [x] 22/12/2026 | [Próximo Passo no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) usa os achados, o histórico e a cotação. O texto da cobrança se adapta à ficha. A gaveta acompanha as famílias, retoma os lotes e mostra o resumo com acesso a cada resultado.

@@ -78,7 +78,7 @@ function filterChips() {
     if (!items.length) return "";
     const chips = items.map(([key, value]) => {
         const label = esc(filterLabel(key, value));
-        return `<button type="button" class="removeChip" aria-label="Remover filtro de ${filterNames[key].toLowerCase()} — ${label}"
+        return `<button type="button" class="removeChip" aria-label="Remover filtro de ${filterNames[key].toLowerCase()}, ${label}"
             onclick="delete view.filter['${key}'];applyFilters(view.filter)"><span>${label}</span>${i("cross")}</button>`;
     });
     return `<div class="flex tight chipsRow">${chips.join("")}</div>`;
@@ -93,10 +93,10 @@ function portfolioItem(c) {
         newItems = c.unread;
     return `<article class="portfolioRow" draggable="true" ondragstart="dragCase(event,${c.id})">
  <div class="who"><input type="checkbox" ${view.selection.includes(c.id) ? "checked" : ""} value="${c.id}" aria-label="Selecionar ${esc(c.caption)}" onchange="selectCaseRow(${c.id},this.checked)">
- ${courtMark(c)}<div class="grow"><button class="headlineBtn" title="${esc(c.caption)}" onclick="showCase(${c.id})">${esc(c.caption)}</button><small title="${esc(c.court)} · ${esc(c.cnj)}">${esc(c.court)} · ${esc(c.cnj)}</small></div></div>
+ ${courtMark(c)}<div class="grow"><button class="headlineBtn" title="${esc(c.caption)}" onclick="showCase(${c.id})">${esc(c.caption)}</button><small title="${esc(c.court)}, ${esc(c.cnj)}">${esc(c.court)}, ${esc(c.cnj)}</small></div></div>
  <div class="dirColumn">${folderMarker(c)}</div>
  <div class="caseTrace">${originButton(c)}<small class="watchText ${tracked(c) ? "live" : ""}">${status(c)}</small></div>
- ${e ? `<button class="latestEvent" title="${esc(e.title)}" onclick="${inFeed(e) ? `openInbox(${e.id})` : `readDoc(${e.id})`}"><b>${esc(e.title)}</b><small>${relative(e.date)}${newItems ? " · " + newItems + " nova" + (newItems > 1 ? "s" : "") : ""}</small></button>` : '<small class="latestEvent">Sem movimentações</small>'}
+ ${e ? `<button class="latestEvent" title="${esc(e.title)}" onclick="${inFeed(e) ? `openInbox(${e.id})` : `readDoc(${e.id})`}"><b>${esc(e.title)}</b><small>${relative(e.date)}${newItems ? ", " + newItems + " nova" + (newItems > 1 ? "s" : "") : ""}</small></button>` : '<small class="latestEvent">Sem movimentações</small>'}
  <div class="caseTools">${btn("Abrir trilha", `showCase(${c.id})`, "trailBtn")}${ib("map", "Ver no quadro", `showBoard(${c.id})`)}${ib("more", "Opções do Processo", `caseActions(${c.id})`)}</div></article>`;
 }
 // A carteira é pesquisável por inteiro. Só a página atual cria elementos no DOM.
@@ -138,7 +138,7 @@ function portfolioView(espera) {
  ${btn("Filtros", "filtersUI()", "secondary", "filter")}</div>
  ${filterChips()}
  <section class="surface collection">
- <div class="portfolioRow colnames"><span><input aria-label="Selecionar página" type="checkbox" onchange="pickAll(this.checked)">Processo</span><span>Pasta</span><span>Origem · Situação</span><span>Último ato</span><span></span></div>
+ <div class="portfolioRow colnames"><span><input aria-label="Selecionar página" type="checkbox" onchange="pickAll(this.checked)">Processo</span><span>Pasta</span><span>Origem e Situação</span><span>Último ato</span><span></span></div>
  <div class="casePages">${espera ? processosPendentes() : portfolioRows.slice(0, 1).map(portfolioItem).join("") || (view.folder > 0 && !folderBy(view.folder)?.total ? empty("Pasta vazia.", `fillFolder(${view.folder})`, "Escolher processos", "folder") : empty("Nenhum processo nesta seleção.", "selectFolder(-1)", "Ver todos"))}</div>
  <div class="between portfolioFooter">${
      chosen.length
@@ -196,7 +196,7 @@ function caseResult(c) {
     const e = latest(c);
     return `<article class="searchResult"><div class="stack gap8 grow">
  <div class="flex"><button class="headlineBtn" onclick="showCase(${c.id})">${esc(c.caption)} ${i("outward")}</button>${statusChip(c)}</div>
- <small class="resultCourt">${courtMark(c)}${esc(c.court)} · ${esc(c.cnj)} · ${esc(c.type)}</small><p>${e ? esc(e.title) + " · " + short(e.date) : "Sem movimentações"}</p></div>
+ <small class="resultCourt">${courtMark(c)}${esc(c.court)}, ${esc(c.cnj)}, ${esc(c.type)}</small><p>${e ? esc(e.title) + ", " + short(e.date) : "Sem movimentações"}</p></div>
  <div class="flex">${tracked(c) ? btn("Ver trilha", `showCase(${c.id})`, "secondary", "timeline") : btn("Monitorar", `toggleWatch(${c.id})`, "primary", "bell")}</div></article>`;
 }
 function furtherSearch() {
@@ -255,7 +255,7 @@ function sourceRow(s, k, amount) {
     const status = sourceStatuses[sourceStatus(s)];
     const quantity = count(amount, "processo", "processos");
     const link = amount
-        ? `<button type="button" class="textBtn" onclick="viewSource(${k})" aria-label="Ver ${quantity} na carteira de ${esc(bar ? registration : name + " · " + detail + " · " + coverage)}">${quantity}${i("arrow")}</button>`
+        ? `<button type="button" class="textBtn" onclick="viewSource(${k})" aria-label="Ver ${quantity} na carteira de ${esc(bar ? registration : name + ", " + detail + ", " + coverage)}">${quantity}${i("arrow")}</button>`
         : "<small>Sem processos</small>";
     return `<tr>
         <th scope="row"><div class="sourceIdentity">
@@ -295,7 +295,7 @@ function sourcesView(espera) {
         const n = counts[key];
         const label = status.label.toLowerCase();
         return n ? count(n, label, label + "s") : "";
-    }).filter(Boolean).join(" · ");
+    }).filter(Boolean).join(", ");
     const toggle = (key, label) =>
         `<button type="button" data-focus="sources-${key}" aria-pressed="${key === (bars ? "oab" : "people")}"
              aria-controls="sourceList" onclick="view.type='${key}';view.pageSources=1;refresh(true)">${label}${espera ? esProcessos.barra(18) : countLabel(groups[key])}</button>`;

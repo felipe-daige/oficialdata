@@ -102,9 +102,8 @@ um irmão esconda `nao_localizado` de outro. Ausência continua com estorno e no
 DataJud não virou fallback de monitoramento.
 
 A migration de processos cria `carteira_tjmt` e `tjmt_coleta` como JSONB anulável.
-Em bases anteriores, `tjmt:estrutura-monitoramento` inspeciona as duas colunas e
-`--aplicar` instala as ausentes com `lock_timeout` de 2 s. Aplicado em produção25/10, sem reescrever contratos ou
-disparar consultas/avisos. Consulta avulsa e demais tribunais conservam sua política de páginas.
+A aplicação em produção em 25/10 preservou os contratos e dispensou consultas e avisos.
+A instalação limpa inclui as duas colunas desde a consolidação de 22/12/2026. Consulta avulsa e demais tribunais conservam sua política de páginas.
 
 ## Sessão e vigilância — 16/10/2026
 

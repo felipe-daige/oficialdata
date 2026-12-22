@@ -4,7 +4,7 @@
 window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta, icone, icon, esc, fmt, queryPeople, invalidar, novoCaso, objetivos, verResultado }) {
   const nacional = "busca_processual_nacional", quod = "cadastro_quod";
   const socios = "participacao_societaria", privada = "investigativa_cpf", imoveis = "pesquisa_previa_bens";
-  const empresa = [socios, "Empresas em que É Sócia", "Receita Federal"];
+  const empresa = [socios, "Participações Societárias", "Receita Federal"];
   const score = tipo => tipo === "PF" ? "credito_score_pf" : "credito_score_pj";
   const familias = {
     localizar: {
