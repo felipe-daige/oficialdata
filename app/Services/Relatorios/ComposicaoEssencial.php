@@ -135,7 +135,14 @@ class ComposicaoEssencial
         return $this->processosPorDocumento((array) config('relatorios.trf_processos.'.strtoupper($uf), []), $tipoPessoa);
     }
 
-    private function processosPorDocumento(array $chaves, string $tipoPessoa): array
+    /**
+     * Processos que descobrem a parte pelo CPF/CNPJ, já cortados pelo catálogo. Público para o mapa
+     * próprio do Vigia (`ComposicaoImovel::processosVigia`), que aplica o mesmo filtro.
+     *
+     * @param  list<string>  $chaves
+     * @return list<string>
+     */
+    public function processosPorDocumento(array $chaves, string $tipoPessoa): array
     {
         return array_values(array_filter($this->filtrar($chaves, $tipoPessoa), function (string $chave) {
             $fonte = $this->catalogo->fonteDe($chave);

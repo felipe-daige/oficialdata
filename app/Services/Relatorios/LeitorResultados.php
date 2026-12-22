@@ -194,6 +194,11 @@ class LeitorResultados
             }
         }
 
+        // Mapa próprio do Vigia (20/12/2026): processo por documento como os de cima, fora do escopo de R1 a R4.
+        if (in_array($chave, ComposicaoImovel::chavesProcessosVigia(), true)) {
+            return 'processos';
+        }
+
         return 'outros';
     }
 

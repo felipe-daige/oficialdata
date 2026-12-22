@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-14
+atualizado: 2026-12-22
 owner: Felipe
 tags: [produtos, relatorios, imovel, matricula, due-diligence]
 ---
@@ -278,6 +278,17 @@ Seguir o mapa `GerarRelatorioJob::ESTRATEGIAS` (já tem `bens` e `inquilino`): a
 
 ## Log
 
+- 22/12/2026: Vigia até a escritura nos 27 estados (eram 14). Mapa próprio em `relatorios.imovel.vigia`
+  (`processos` para o TJ, `trf_processos` para a Justiça Federal), lido só por
+  `ComposicaoImovel::processosVigia`: execução, orçamento, cobertura e `vigia_ufs` usam a mesma conta.
+  `relatorios.tj.*` e `relatorios.trf_processos` não mudam, então R1 a R4 seguem com o escopo e o preço de
+  antes. TJ novo em AL, ES, PI e RS pelo PDPJ e em AP, MA, MT (consultas por grau), PA, PB, PE, RN, RO e RR
+  pela fonte do tribunal, com o PDPJ só no grau que ela não cobre; 1º e 2º grau sempre separados. Justiça
+  Federal onde o mapa compartilhado não chegava: TRF1, TRF2, TRF3 e TRF5 (SP ganha só o TRF3). Fonte do
+  tribunal sem prova para CPF (`varredura_judicial.fontes.{chave}.pessoas`) sai do vendedor pessoa física e
+  o PDPJ assume. A cobertura classifica o PDPJ de TRF como Justiça Federal. Custo por rodada: igual ao de
+  antes nas UFs que já estavam acesas, mais R$ 0,02 (TJPA) e R$ 0,04 (TJRR) de captcha só para vendedor
+  empresa; o protesto segue R$ 1,80. Desenho em `docs/superpowers/specs/2026-12-08-vigia-escritura-design.md`.
 - 15/12/2026: o PDF vendido pela Ficha virou laudo (`_laudo-imovel`, `LaudoImovel`, `LaudoMatricula`), e a lista `CHECKLIST` foi corrigida conforme a lei, nos dois canais. `processos[]` ganha `valor` (só para o PDF; a API não muda). Detalhe no Log de `docs/produtos/ficha-do-imovel.md`.
 - 14/12/2026: Posso comprar? consulta o co-dono e o cônjuge que a leitura acha na matrícula (até 3 pessoas a mais, incluídas no R$ 129; o R$ 29 por vendedor extra saiu do modo `compra` e ficou no kit) e lê o processo de cada ônus judicial pelo número, sem monitorar. Leitura do acervo do esquema antigo é relida sem cobrar.
 - 08/12/2026: modo `vigia` (Vigia até a escritura, vendido pela Ficha): R$ 49 + R$ 19 por vendedor extra + a matrícula do início e a da véspera; base no pipeline do R2, rodadas semanais de processos e protestos, véspera com matrícula comparada pelos atos e PDF final. Contrato em `docs/plataforma/api/relatorios.md`.

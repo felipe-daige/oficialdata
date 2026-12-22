@@ -111,6 +111,43 @@ return [
             'folga_vespera_dias' => 3,
             'hora_vespera' => 7,
             'repeticoes_falha' => 2,
+            // Processos do Vigia ALÉM de `relatorios.tj.{UF}.processos` e `relatorios.trf_processos` (20/12/2026).
+            // 🔴 Mapa separado porque aqueles dois são escopo e preço de R1 a R4: acrescentar fonte lá mudaria os
+            // quatro sem ninguém pedir. Lido só por `ComposicaoImovel::processosVigia`, a mesma conta da execução,
+            // do orçamento, da cobertura prometida e do mapa da Ficha (`mapaVigia`).
+            // Regras: 1º e 2º grau sempre em consultas separadas; fonte própria do tribunal sem prova para o tipo
+            // de pessoa (`varredura_judicial.fontes.{chave}.pessoas`) fica fora para esse tipo; o PDPJ desta lista é
+            // reserva e entra só no grau que nenhuma fonte própria cobre (`advocacia.pdpj_ao_lado_da_propria` à
+            // parte: lá entra sempre). Ex.: TJRN para empresa pelo PJe, para CPF pelo PDPJ (o PJe mascara o CPF).
+            // Fora daqui, e por quê: `tjro_pje_primeiro_grau` e `trf5_pje_primeiro_grau` só abrem por número;
+            // `trf1_pje_segundo_grau` está em `advocacia.fontes_em_manutencao` (403 ao nosso servidor).
+            'processos' => [
+                'AL' => ['pdpj_processos_tjal_g1', 'pdpj_processos_tjal_g2'],
+                'AP' => ['tjap_pje_primeiro_grau', 'tjap_pje_segundo_grau'],
+                'ES' => ['pdpj_processos_tjes_g1', 'pdpj_processos_tjes_g2'],
+                'MA' => ['tjma_pje_primeiro_grau', 'tjma_pje_segundo_grau'],
+                // Por grau, como na tela e na API; a combinada `tjmt_processos` é só da busca nacional.
+                'MT' => ['tjmt_processos_primeiro_grau', 'tjmt_processos_segundo_grau'],
+                'PA' => ['tjpa_processos_primeiro_grau', 'pdpj_processos_tjpa_g1', 'pdpj_processos_tjpa_g2'],
+                'PB' => ['tjpb_pje_primeiro_grau', 'pdpj_processos_tjpb_g1', 'pdpj_processos_tjpb_g2'],
+                'PE' => ['tjpe_pje_primeiro_grau', 'tjpe_pje_segundo_grau'],
+                'PI' => ['pdpj_processos_tjpi_g1', 'pdpj_processos_tjpi_g2'],
+                'RN' => ['tjrn_pje_primeiro_grau', 'tjrn_pje_segundo_grau', 'pdpj_processos_tjrn_g1', 'pdpj_processos_tjrn_g2'],
+                'RO' => ['pdpj_processos_tjro_g1', 'tjro_pje_segundo_grau'],
+                'RR' => ['tjrr_projudi_primeiro_grau', 'pdpj_processos_tjrr_g1', 'pdpj_processos_tjrr_g2'],
+                'RS' => ['pdpj_processos_tjrs_g1', 'pdpj_processos_tjrs_g2'],
+            ],
+            // Justiça Federal da região onde `relatorios.trf_processos` não chega (lá: TRF4 no PR, SC e RS; TRF6 em MG).
+            'trf_processos' => array_merge(
+                array_fill_keys(['AC', 'AM', 'AP', 'BA', 'DF', 'GO', 'MA', 'MT', 'PA', 'PI', 'RO', 'RR', 'TO'],
+                    ['trf1_pje_primeiro_grau', 'pdpj_processos_trf1_g2']),
+                [
+                    'RJ' => ['trf2_eproc_rj_primeiro_grau', 'trf2_eproc_segundo_grau', 'pdpj_processos_trf2_g1', 'pdpj_processos_trf2_g2'],
+                    'ES' => ['trf2_eproc_es_primeiro_grau', 'trf2_eproc_segundo_grau', 'pdpj_processos_trf2_g1', 'pdpj_processos_trf2_g2'],
+                ],
+                array_fill_keys(['SP', 'MS'], ['trf3_pje_primeiro_grau', 'trf3_pje_segundo_grau', 'pdpj_processos_trf3_g1', 'pdpj_processos_trf3_g2']),
+                array_fill_keys(['AL', 'CE', 'PB', 'PE', 'RN', 'SE'], ['pdpj_processos_trf5_g1', 'trf5_pje_segundo_grau']),
+            ),
         ],
         // Kit da escritura: o inteiro teor leva ~4 h úteis no portal. Enquanto estiver em emissão, o
         // pedido espera até este teto antes de ir para a conferência.
