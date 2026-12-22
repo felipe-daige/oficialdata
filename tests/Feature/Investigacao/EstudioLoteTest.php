@@ -155,13 +155,15 @@ it('só expõe o papel do alvo e o valor inequívoco do mesmo CNJ, sem identific
         ['processo' => '8000002-00.2024.8.26.0001', 'reu' => 'Nome Reservado', 'valor_acao' => 'sigiloso'],
         ['processo' => '8000003-00.2024.8.26.0001', 'parte_consultada_polo' => 'Passivo', 'valor_acao' => 40],
         ['processo' => '80000030020248260001', 'parte_consultada_polo' => 'Ativo', 'valor_acao' => 50],
+        ['processo' => '8000004-00.2024.8.26.0001', 'parte_consultada' => 'Réu: Nome Reservado', 'parte_consultada_polo' => 'Passivo'],
     ];
     $lote = loteDoEstudio($this->admin, [$fonte => ['status' => 'Positiva', 'registros' => $registros]], [$fonte]);
     $resposta = $this->getJson(ESTUDIO_LOTE."/consultas/lote/{$lote->id}")->assertOk()->assertDontSee('Reservado');
     $porNumero = collect($resposta->json('processos'))->keyBy('numero');
-    expect($porNumero[$registros[0]['processo']])->toMatchArray(['papel' => 'Réu', 'valor' => \App\Support\Dinheiro::brl(18400)])
+    expect($porNumero[$registros[0]['processo']])->toMatchArray(['papel' => 'Polo Passivo', 'valor' => \App\Support\Dinheiro::brl(18400)])
         ->and($porNumero[$registros[1]['processo']])->not->toHaveKeys(['papel', 'valor'])
-        ->and($porNumero[$registros[2]['processo']])->not->toHaveKeys(['papel', 'valor']);
+        ->and($porNumero[$registros[2]['processo']])->not->toHaveKeys(['papel', 'valor'])
+        ->and($porNumero[$registros[4]['processo']]['papel'])->toBe('Polo Passivo');
 });
 
 it('distingue a fila dos tribunais que falharam enquanto a busca ainda está em andamento', function () {

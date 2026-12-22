@@ -1,10 +1,27 @@
 "use strict";
 // Cada regra lê somente o recorte do resultado da própria família.
-// A ficha e o catálogo servem para descartar repetições e preparar o Escolher.
+// A ficha orienta o texto e exclui repetições. O catálogo prepara o Escolher.
 window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatricula, pedirMatriculas }) {
   const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
   const local = x => [x.cidade && tituloEstudio(x.cidade), x.uf].filter(Boolean).join("/");
   const alternativa = (familia, simbolo, titulo, motivo) => ({ familia, simbolo, titulo, motivo });
+
+  function textoCobranca({ p, dados = {} }, processo) {
+    const valor = Number.isFinite(processo.valor) ? brl.format(processo.valor) : processo.valor;
+    const texto = (titulo, inicio) => ({ titulo, motivo: inicio + (valor ? " de " + valor : "") + "." });
+    if (p.documento.length === 14) return texto("Bens da Empresa", "A empresa é ré numa cobrança");
+
+    // A ficha do Estúdio projeta sexo como um campo da identidade. Não deduzir pelo nome ou pelo papel.
+    const sexo = dados.identidade?.find(c => c.label === "Sexo")?.valor?.trim().toUpperCase();
+    if (sexo === "F" || sexo === "FEMININO") return texto("Bens em Nome Dela", "Ela é ré numa cobrança");
+    if (sexo === "M" || sexo === "MASCULINO") return texto("Bens em Nome Dele", "Ele é réu numa cobrança");
+
+    const nome = [p.nome, dados.resumo?.nome].find(n => /^\s*\p{L}/u.test(n || ""));
+    if (!nome) return texto("Bens em Nome da Pessoa", "A pessoa responde a uma cobrança");
+    const primeiro = tituloEstudio(nome.trim().split(/\s+/)[0]);
+    return texto("Bens em Nome de " + primeiro, primeiro + " responde a uma cobrança");
+  }
+
   const regras = {
     bens: {
       propor(d) {
@@ -13,7 +30,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
         const n = pedidos.length;
         return { familia: "matricula", simbolo: "registro", pedidos,
           titulo: n === 1 ? "Pedir a Matrícula" : `Pedir as ${n} Matrículas`,
-          motivo: n === 1 ? "Confira o dono e os ônus do imóvel encontrado." : `Confira o dono e os ônus dos ${n} imóveis.` };
+          motivo: n === 1 ? "Confira a titularidade e os ônus do imóvel." : `Confira a titularidade e os ônus dos ${n} imóveis.` };
       },
       sem: alternativa("processos", "processo", "Buscar Processos", "A pesquisa de bens veio vazia. Um processo pode indicar uma penhora."),
     },
@@ -21,10 +38,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
       propor(d) {
         const p = d.processos?.find(p => /^(réu?|polo passivo)$/iu.test(p.papel) &&
           /\bcobrança\b/iu.test([p.classe, p.assunto].join(" ")));
-        if (!p) return;
-        const valor = Number.isFinite(p.valor) ? brl.format(p.valor) : p.valor;
-        return { familia: "bens", simbolo: "home", titulo: "Bens em Nome Dela",
-          motivo: "Ela é ré numa cobrança" + (valor ? " de " + valor : "") + "." };
+        if (p) return { familia: "bens", simbolo: "home", cobranca: p };
       },
       sem: alternativa("localizar", "pin", "Endereços e Telefones", "A busca veio vazia. Um endereço recente pode indicar outro tribunal."),
     },
@@ -62,9 +76,9 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
       sem: alternativa("certidoes", "certificate", "Emitir Certidões", "Sem dívidas nas fontes consultadas. Confira a situação fiscal e trabalhista."),
     },
     // Sem tela própria na base desta entrega. Ativar somente com o respectivo contrato de resultado.
-    matricula: { ativa: false, quando: "Outra dona na matrícula", titulo: nome => "Processos de " + nome },
+    matricula: { ativa: false, quando: "Matrícula em nome de outra pessoa", titulo: nome => "Processos de " + nome },
     rural: { ativa: false, quando: "Documento na fila do órgão", titulo: doc => `Avisar Quando o ${doc} Chegar`, gratis: true },
-    vinculos: { ativa: false, quando: "Sócio em comum", titulo: nome => "Abrir a Ficha de " + nome, gratis: true },
+    vinculos: { ativa: false, quando: "Pessoa em comum nos quadros societários", titulo: nome => "Abrir a Ficha de " + nome, gratis: true },
     credito: { ativa: false, quando: "Renda estável", titulo: "Endereços e Telefones" },
   };
 
@@ -186,7 +200,8 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
       const previa = await preparar(item, pessoa, motivo).catch(() => null);
       if (!atual()) return;
       if (!previa) continue;
-      const card = cartao(item, previa, voltar, sair);
+      const sugestao = item.cobranca ? { ...item, ...textoCobranca(pessoa, item.cobranca) } : item;
+      const card = cartao(sugestao, previa, voltar, sair);
       if (!n) acoes.before(card);
       else gaveta.el.querySelector(".corpo").append(card);
       porFamilia.set(item.familia, true);

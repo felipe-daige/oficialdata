@@ -8,7 +8,8 @@ const d = amostras(), pf = d.busca.pessoas[0], base = "/app/investigacao/estudio
 const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
     .replace(/{{.*?}}/g, "test").replace('data-saldo="test"', 'data-saldo="150"');
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-const preco = n => Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }).replace(/\s/g, "");
+const moeda = n => Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const preco = n => moeda(n).replace(/\s/g, "");
 const ordenar = xs => [...xs].sort().join(",");
 const nomes = {
     localizar: ["Onde Encontrar", "pin"], processos: ["Processos", "processo"], dividas: ["Dívidas e Protestos", "wallet"],
@@ -24,9 +25,10 @@ async function testar(width, sim, roteiro) {
     p.setDefaultTimeout(12000);
     p.on("pageerror", e => erros.push(e.message));
     const lote = sim.lote;
+    const alvo = sim.ficha?.p || pf;
     if (lote) {
         const [titulo, simbolo] = nomes[sim.familia];
-        const info = { titulo, simbolo, id: lote.final.consulta_lote_id, pessoaId: pf.id, fixa: true, familia: sim.familia,
+        const info = { titulo, simbolo, id: lote.final.consulta_lote_id, pessoaId: alvo.id, fixa: true, familia: sim.familia,
             fontes: lote.final.rede.alvos[0].fontes.map(f => f.nome) };
         await p.addInitScript(info => {
             sessionStorage.setItem("estudio:lote:test:" + info.id, JSON.stringify({ ...info, inicio: Date.now() - 2500 }));
@@ -60,10 +62,12 @@ async function testar(width, sim, roteiro) {
         if (pathname === base + "/lista") return json(searchParams.get("modo") === "recentes" ? d.recentes : d.lista);
         if (pathname === base + "/sincronizar") return json(d.sincronizar);
         if (pathname === base + "/consultas" && searchParams.get("modo") === "atalhos") return json(d.atalhos);
-        if (pathname === base + "/ficha/" + pf.id) return json(sim.ficha || d.ficha[pf.id]);
-        if (pathname === base + "/catalogo/" + pf.id) return json(sim.catalogo || d.catalogo.PF);
-        if (pathname === base + "/perfil/" + pf.id && corpo.somente_locais) return json(d.comEndereco);
-        if (pathname === "/app/consulta/nova/alvo/resolver-lote" && corpo.documentos === pf.documento) return json(d.alvos);
+        if (pathname === base + "/ficha/" + alvo.id) return json(sim.ficha || d.ficha[alvo.id]);
+        const empresa = alvo.documento.length === 14;
+        if (pathname === base + "/catalogo/" + alvo.id) return json(sim.catalogo || d.catalogo[empresa ? "PJ" : "PF"]);
+        if (pathname === base + "/perfil/" + alvo.id && corpo.somente_locais) return json(d.comEndereco);
+        if (pathname === "/app/consulta/nova/alvo/resolver-lote" && corpo.documentos === alvo.documento)
+            return json(empresa ? d.alvosEmpresa : alvo.id === pf.id ? d.alvos : d.semAlvos);
         if (pathname === "/app/consulta/nova/fontes/calcular-custo") {
             cotacoes.push(corpo);
             const c = [...Object.values(d.pacotes), ...Object.values(d.precos)]
@@ -107,7 +111,7 @@ async function testar(width, sim, roteiro) {
         assert.ok(await g.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight + 1 &&
             document.documentElement.scrollWidth <= innerWidth &&
             [el, ...el.querySelectorAll(".corpo,.pe,.proximoPasso,b,dd,button")].every(e => e.scrollWidth <= e.clientWidth + 1)));
-        if (process.env.ESTUDIO_CAPTURAS) await p.screenshot({
+        if (cena && process.env.ESTUDIO_CAPTURAS) await p.screenshot({
             path: `${process.env.ESTUDIO_CAPTURAS}/${cena}-${width}x${height}-${tema}.png`, animations: "disabled",
         });
     };
@@ -127,15 +131,49 @@ async function testar(width, sim, roteiro) {
     } finally { await p.close(); }
 }
 
-function cobranca() {
+function cobranca({ nome, documento } = pf) {
     const lote = structuredClone(d.lotes.avulsos);
-    Object.assign(lote.resultado.processos[0], { classe: "Ação de Cobrança", papel: "Réu", valor: "R$ 18.400,00" });
+    Object.assign(lote.final.rede.alvos[0], { nome, documento });
+    Object.assign(lote.resultado.processos[0], { classe: "Ação de Cobrança", papel: "Polo Passivo", valor: moeda(18400) });
     return lote;
+}
+
+function fichaComSexo(alvo, sexo) {
+    const ficha = structuredClone(d.ficha[alvo.id]);
+    ficha.dados.identidade = sexo ? [{ label: "Sexo", valor: sexo, fontes: [{ chave: "investigativa_cpf" }] }] : [];
+    return ficha;
+}
+
+async function textosCobranca() {
+    const homem = d.lista.pessoas.find(p => p.nome === "Pedro Lima");
+    const empresa = d.lista.pessoas.find(p => p.documento.length === 14);
+    // A mesma Marina sem o campo Sexo também precisa da forma sem pronome.
+    const casos = [
+        [pf, "Feminino", "Bens em Nome Dela", "Ela é ré numa cobrança de R$ 18.400,00."],
+        [homem, "M", "Bens em Nome Dele", "Ele é réu numa cobrança de R$ 18.400,00."],
+        [empresa, null, "Bens da Empresa", "A empresa é ré numa cobrança de R$ 18.400,00."],
+        [pf, null, "Bens em Nome de Marina", "Marina responde a uma cobrança de R$ 18.400,00."],
+    ];
+    const textos = [];
+    for (const [alvo, sexo] of casos) {
+        const ficha = fichaComSexo(alvo, sexo);
+        await testar(390, { familia: "processos", lote: cobranca(alvo), ficha }, async ({ cartao, cotacoes, capturar }) => {
+            await cartao.waitFor();
+            const titulo = await cartao.locator("b").innerText();
+            const motivo = await cartao.locator(".apoio").innerText();
+            textos.push([titulo, motivo.replaceAll("\u00a0", " ")]);
+            assert.equal(cotacoes[0].dados_pf[0].documento, alvo.documento);
+            for (const tema of ["claro", "escuro"]) await capturar(null, tema);
+        });
+    }
+    assert.deepEqual(textos, casos.map(([, , titulo, motivo]) => [titulo, motivo]));
+    console.log("Cobrança para mulher, homem, empresa e ficha sem sexo informado OK");
 }
 
 async function regras() {
     for (const width of [1440, 390]) {
-        await testar(width, { familia: "processos", lote: cobranca() }, async ({ g, cartao, capturar, cotacoes, pedidos }) => {
+        const sim = { familia: "processos", lote: cobranca(), ficha: fichaComSexo(pf, "F") };
+        await testar(width, sim, async ({ g, cartao, capturar, cotacoes, pedidos }) => {
             await cartao.waitFor();
             assert.equal(await cartao.locator("b").innerText(), "Bens em Nome Dela");
             assert.match(await cartao.innerText(), /Ela é ré numa cobrança de R\$\s18\.400,00/);
@@ -203,7 +241,7 @@ async function regras() {
                 await cartao.locator("button").click();
                 await g.getByRole("button", { name: "Cobrança de Dívida" }).click();
                 await g.locator("#sendOrder:enabled").click();
-                await cartao.getByText("Bens em Nome Dela").waitFor();
+                await cartao.getByText("Bens em Nome de Marina").waitFor();
                 assert.equal(pedidos.length, 1);
                 const consultar = cartao.locator("button");
                 assert.match(await consultar.innerText(), /^Consultar, R\$/);
@@ -354,6 +392,7 @@ async function pacote(width) {
 }
 
 try {
+    await textosCobranca();
     for (const width of [1440, 390]) await pacote(width);
     await regras();
 } finally { await browser.close(); }

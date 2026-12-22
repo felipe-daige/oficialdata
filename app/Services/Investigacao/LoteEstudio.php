@@ -139,8 +139,8 @@ final class LoteEstudio
                         $polo = is_string($r[$campo] ?? null) ? trim(explode(':', $r[$campo], 2)[0]) : '';
                         if ($polo !== '') {
                             $papel = match (mb_strtolower($polo)) {
-                                'ré', 'réu', 'reu' => 'Réu',
-                                'requerido', 'requerida', 'passivo', 'polo passivo' => 'Polo Passivo',
+                                // O papel identifica a posição no processo. A ficha orienta o texto do cartão.
+                                'ré', 'réu', 'reu', 'requerido', 'requerida', 'passivo', 'polo passivo' => 'Polo Passivo',
                                 'autor', 'autora', 'requerente', 'ativo', 'polo ativo' => 'Polo Ativo',
                                 default => null,
                             };
@@ -163,9 +163,6 @@ final class LoteEstudio
         return array_map(static function (array $parte) {
             $papeis = $parte['papeis'] ?? [];
             $valores = $parte['valores'] ?? [];
-            if (isset($papeis['Réu'])) {
-                unset($papeis['Polo Passivo']);
-            }
 
             return array_filter([
                 'papel' => count($papeis) === 1 ? array_key_first($papeis) : null,
