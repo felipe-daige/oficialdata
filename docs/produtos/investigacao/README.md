@@ -436,6 +436,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 
 - 22/12/2026 | `EstudioLoteTest` verifica os três blocos adicionais, as respostas vazias, a soma dos valores e o isolamento por conta.
 
+- 22/12/2026 | [x] `estudio-gaveta-ficha.mjs` confere o lote de protestos reaberto pelo histórico, a fonte e a data da resposta vazia após nova tentativa, o rodapé de Dívidas e uma única gaveta aberta.
+
 - 22/12/2026 | [x] `estudio-casos.mjs` usa o status e o detalhe dos controllers para conferir as duas leituras do lote 991, no andamento e na conclusão, inclusive na segunda página da lista.
 
 - 22/12/2026 | `estudio-familias-telas.mjs` valida a emissão, o alerta, os links autenticados, o resultado vazio e doze certidões em dois tamanhos e temas.
