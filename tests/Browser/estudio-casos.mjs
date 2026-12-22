@@ -216,6 +216,8 @@ async function cenario(width, tema) {
     await p.waitForURL("**/estudio#resumo/1");
     await p.locator(".caseTitle").waitFor();
     const anexar = p.locator("[data-act=attach]");
+    // Até aqui a navegação usou o teclado. Fora do menu, o ponteiro não cobre o botão ao trocar de tela.
+    if (width > 760) await p.mouse.move(width - 2, 2);
     await anexar.click();
     await p.fill("#findPerson", "Marina");
     await p.click("dialog[open] [data-act=new]");

@@ -107,6 +107,9 @@ class CibImovelFonte extends FonteDadosInfoSimples implements FonteComprovanteFi
             'uf' => $this->texto($data['uf'] ?? null),
             'ibge' => $this->texto($data['ibge'] ?? ($data['municipio_ibge'] ?? null)),
             'endereco' => $this->endereco($data),
+            // Rua e número à parte (22/12/2026): a conferência com a matrícula compara um e outro.
+            'logradouro' => trim($this->titulo($data['tipoLogradouro'] ?? null).' '.$this->titulo($data['nomeLogradouro'] ?? null)) ?: null,
+            'numero' => $this->texto($data['numeroImovel'] ?? null),
             'cep' => $this->texto($data['cep'] ?? null),
             'tipo_imovel' => $this->texto($data['tipoImovel'] ?? null),
             'tipologia' => $this->texto($data['tipologiaArquitetonica'] ?? null),

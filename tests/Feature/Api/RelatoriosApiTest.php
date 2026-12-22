@@ -671,3 +671,13 @@ it('relatório com marca: só para a conta da Ficha e só relatório da Ficha pr
     $this->postJson('/v1/relatorios/'.$p->id.'/marca', $corpo, hRelatorios($t))->assertStatus(409);
     $this->postJson('/v1/relatorios/999999/marca', $corpo, hRelatorios($t))->assertNotFound();
 });
+
+it('Meu imóvel está regular? pela API: R$ 59 mais o cartório com o CIB; sem CIB nem inscrição, recusa sem abrir', function () {
+    [, , $t] = contaRelatorios(isenta: false, saldo: 500);
+
+    $this->postJson('/v1/orcamento/relatorio-imovel', corpoImovel(['modo' => 'regular', 'cib' => 'VQ9GCFQ-1']), hRelatorios($t))->assertOk()
+        ->assertJsonPath('data.0.nosso', 59.0)->assertJsonPath('data.0.emolumento', 44.1)->assertJsonPath('data.0.total', 103.1);
+    $this->postJson('/v1/relatorios/relatorio-imovel', corpoImovel(['modo' => 'regular']), hRelatorios($t))->assertStatus(422)
+        ->assertSee('Informe o CIB ou a inscrição do IPTU do imóvel.');
+    expect(RelatorioPedido::count())->toBe(0);
+});

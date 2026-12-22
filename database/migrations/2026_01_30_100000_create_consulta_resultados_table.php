@@ -2,281 +2,427 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
+/** Consultas, certidões e serviços de integração. */
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     *
-     * Creates the consulta_resultados table to store individual consultation
-     * results per participante. This enables on-demand report generation
-     * (CSV/PDF) in Laravel instead of receiving pre-generated CSV from n8n.
-     */
     public function up(): void
     {
+        // Consultas, certidões e pendências.
+        // A unicidade é por lote e alvo, com índices parciais para cada tipo de alvo.
         Schema::create('consulta_resultados', function (Blueprint $table) {
             $table->id();
             $table->foreignId('consulta_lote_id')->constrained('consulta_lotes')->cascadeOnDelete();
-            // Consulta serve DOIS escopos: participante (contraparte) OU cliente (empresa
-            // gerida, incl. empresa própria). Exatamente um dos dois é preenchido.
-            //
-            // 🔴 `nullOnDelete`, não `cascadeOnDelete` (2026-09-07). Estas linhas são a ENTREGA de
-            // uma consulta PAGA: apagá-las junto com o cadastro destruía a contrapartida de uma
-            // cobrança que continua no ledger (`saldo_transacoes`/`provedor_custos`). Era também o
-            // único artefato pago que morria — `certidoes`, `certidao_pedidos` e `bens_encontrados`,
-            // nascidos do MESMO lote, já eram `nullOnDelete`.
             $table->foreignId('participante_id')->nullable()->constrained('participantes')->nullOnDelete();
             $table->foreignId('cliente_id')->nullable()->constrained('clientes')->nullOnDelete();
-            // Identidade do alvo POR VALOR, como nas três tabelas irmãs. Sem ela, sobreviver à
-            // exclusão do cadastro seria sobreviver ILEGÍVEL: a FK vira NULL e não restaria nada
-            // dizendo de quem era o resultado. Nullable (e não NOT NULL como nas irmãs) porque a
-            // tabela é de 2026-01 e tem linhas anteriores a esta coluna.
-            $table->string('alvo_tipo', 20)->nullable();      // participante | cliente
-            $table->string('alvo_documento', 14)->nullable(); // CPF ou CNPJ, só dígitos
-            $table->jsonb('resultado_dados')->nullable(); // All consultation data unified
-            $table->string('status', 20)->default('pendente'); // pendente, sucesso, erro, timeout
+            $table->jsonb('resultado_dados')->nullable();
+            $table->string('status', 20)->default('pendente');
             $table->text('error_message')->nullable();
             $table->timestamp('consultado_em')->nullable();
             $table->timestamps();
+            $table->string('alvo_tipo', 20)->nullable();
+            $table->string('alvo_documento', 14)->nullable();
 
-            // Index for filtering by status within a lote
+            $table->index('alvo_documento');
             $table->index(['consulta_lote_id', 'status']);
-            // Resultado órfão (cadastro excluído) só é alcançável por aqui.
-            $table->index(['alvo_documento']);
         });
+        DB::unprepared(<<<'SQL'
+            CREATE UNIQUE INDEX consulta_resultados_lote_cliente_uq
+                ON consulta_resultados (consulta_lote_id, cliente_id)
+                WHERE cliente_id IS NOT NULL;
+            CREATE UNIQUE INDEX consulta_resultados_lote_participante_uq
+                ON consulta_resultados (consulta_lote_id, participante_id)
+                WHERE participante_id IS NOT NULL;
+            SQL);
 
-        // Unicidade por escopo (parcial): cada participante/cliente uma vez por lote.
-        \Illuminate\Support\Facades\DB::statement('CREATE UNIQUE INDEX consulta_resultados_lote_participante_uq ON consulta_resultados (consulta_lote_id, participante_id) WHERE participante_id IS NOT NULL');
-        \Illuminate\Support\Facades\DB::statement('CREATE UNIQUE INDEX consulta_resultados_lote_cliente_uq ON consulta_resultados (consulta_lote_id, cliente_id) WHERE cliente_id IS NOT NULL');
+        Schema::create('consulta_pendencias', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('user_id')
+                ->constrained('users', indexName: 'consulta_pendencias_user_id_fkey')->cascadeOnDelete();
+            $table->string('tipo', 30)->default('consulta_cnpj');
+            $table->bigInteger('referencia_id')->nullable();
+            $table->string('fonte', 40);
+            $table->string('alvo_tipo', 20)->nullable();
+            $table->bigInteger('alvo_id')->nullable();
+            $table->string('alvo_documento', 20)->nullable();
+            $table->string('status', 20)->default('aguardando');
+            $table->smallInteger('tentativas')->default(DB::raw('0'));
+            $table->timestamp('proximo_reteste_em')->precision(null)->nullable();
+            $table->timestamp('expira_em')->precision(null)->nullable();
+            $table->decimal('valor_retido', 12, 2)->default(DB::raw('0'));
+            $table->integer('ultimo_codigo')->nullable();
+            $table->text('ultima_mensagem')->nullable();
+            $table->text('motivo_encerramento')->nullable();
+            $table->timestamp('encerrada_em')->precision(null)->nullable();
+            $table->timestamp('notificada_em')->precision(null)->nullable();
+            $table->timestamp('created_at')->precision(null)->nullable();
+            $table->timestamp('updated_at')->precision(null)->nullable();
 
-        // Registro canônico de certidões EMITIDAS (fiscal + judicial — vertical advocacia,
-        // docs/verticais/advocacia/certidoes.md fase 2). 1 linha por (user, documento, fonte):
-        // upsert da emissão mais recente; histórico completo permanece em consulta_resultados.
-        // `valida_ate` alimenta os alertas de vencimento (15/7/1 dias); `arquivo_path` aponta o
-        // PDF já arquivado em Meus Arquivos pelo ComprovanteArquivador (site_receipt expira em 7d).
+            $table->index('fonte');
+            $table->index(['status', 'proximo_reteste_em']);
+            $table->index(['user_id', 'status']);
+        });
+        DB::unprepared(<<<'SQL'
+            CREATE UNIQUE INDEX consulta_pendencias_unica
+                ON consulta_pendencias (referencia_id, alvo_tipo, alvo_id, fonte);
+            SQL);
+
         Schema::create('certidoes', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('cliente_id')->nullable()->constrained('clientes')->nullOnDelete();
-            $table->foreignId('participante_id')->nullable()->constrained('participantes')->nullOnDelete();
-            $table->string('alvo_tipo', 20);        // participante | cliente
-            $table->index('alvo_documento', 'bens_encontrados_documento_idx');
-            $table->string('alvo_documento', 14);   // CPF ou CNPJ, só dígitos
-            $table->string('tipo', 40);             // chave da fonte (certidao_stj, cnd_federal, ...)
+            $table->foreignId('user_id')
+                ->constrained('users', indexName: 'certidoes_user_id_fkey')->cascadeOnDelete();
+            $table->foreignId('cliente_id')->nullable()
+                ->constrained('clientes', indexName: 'certidoes_cliente_id_fkey')->nullOnDelete();
+            $table->foreignId('participante_id')->nullable()
+                ->constrained('participantes', indexName: 'certidoes_participante_id_fkey')->nullOnDelete();
+            $table->string('alvo_tipo', 20);
+            $table->string('alvo_documento', 14);
+            $table->string('tipo', 40);
             $table->string('orgao', 160)->nullable();
-            $table->string('status', 40);           // Negativa | Positiva | PEND (vocabulário das fontes)
+            $table->string('status', 40);
             $table->string('certidao_codigo', 120)->nullable();
             $table->date('emitida_em')->nullable();
             $table->date('valida_ate')->nullable();
-            $table->string('validade_origem', 20)->nullable(); // resposta | regra_orgao
-            $table->string('arquivo_path', 255)->nullable();
-            $table->foreignId('consulta_lote_id')->nullable()->constrained('consulta_lotes')->nullOnDelete();
-            $table->timestamps();
+            $table->string('validade_origem', 20)->nullable();
+            $table->string('arquivo_path')->nullable();
+            $table->foreignId('consulta_lote_id')->nullable()
+                ->constrained('consulta_lotes', indexName: 'certidoes_consulta_lote_id_fkey')->nullOnDelete();
+            $table->timestamp('created_at')->precision(null)->nullable();
+            $table->timestamp('updated_at')->precision(null)->nullable();
 
-            // alvo_tipo na chave: o mesmo CPF/CNPJ pode ser participante E cliente do usuário.
             $table->unique(['user_id', 'alvo_tipo', 'alvo_documento', 'tipo']);
             $table->index(['user_id', 'valida_ate']);
         });
 
-        // Pedidos de certidão de 2 ETAPAS (docs/verticais/advocacia/certidoes.md fase 4). Ao
-        // contrário das certidões single-call, os TJs cadastram o pedido (etapa 1) e só emitem o
-        // PDF dias úteis depois (etapa 2 = conferência/obter). Máquina de estados + follow-up job
-        // com backoff (VerificarCertidaoPedidoJob) pollam a etapa 2 até `disponivel`/`falhou`.
-        // `correlacao` (jsonb) guarda as chaves que divergem por tribunal (TJMS numero_pedido+
-        // data_pedido; TJRJ numero_requerimento; TRF3 numero_certidao) sem schema novo por tribunal.
         Schema::create('certidao_pedidos', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('cliente_id')->nullable()->constrained('clientes')->nullOnDelete();
-            $table->foreignId('participante_id')->nullable()->constrained('participantes')->nullOnDelete();
-            $table->string('alvo_tipo', 20);        // participante | cliente
-            $table->string('alvo_documento', 14);   // CNPJ só dígitos
-            $table->string('tipo', 40);             // chave da fonte 2-etapas (ex.: certidao_tjms)
-            // Modo de entrega da etapa 2: `protocolo` (re-consulta por nº — TJMS/TJRJ/TRF3) ou
-            // `email` (tribunal manda o PDF na caixa de sistema — TRF unificada/CJF). Ver
-            // docs/verticais/advocacia/certidoes.md.
-            $table->string('entrega', 20)->default('protocolo');
-            // slug da etapa 2 (obter). NULL quando `entrega=email` (não há endpoint pra pollar).
+            $table->foreignId('user_id')
+                ->constrained('users', indexName: 'certidao_pedidos_user_id_fkey')->cascadeOnDelete();
+            $table->foreignId('cliente_id')->nullable()
+                ->constrained('clientes', indexName: 'certidao_pedidos_cliente_id_fkey')->nullOnDelete();
+            $table->foreignId('participante_id')->nullable()
+                ->constrained('participantes', indexName: 'certidao_pedidos_participante_id_fkey')->nullOnDelete();
+            $table->string('alvo_tipo', 20);
+            $table->string('alvo_documento', 14);
+            $table->string('tipo', 40);
             $table->string('slug_obter', 80)->nullable();
-            $table->string('estado', 20)->default('solicitada'); // solicitada|processando|disponivel|baixada|falhou
-            $table->jsonb('correlacao')->nullable();  // chaves da etapa 1 p/ a etapa 2 (numero_pedido, data_pedido, ...)
-            $table->unsignedSmallInteger('tentativas')->default(0);          // conferências AO TRIBUNAL
-            $table->unsignedSmallInteger('tentativas_tecnicas')->default(0); // falhas transitórias (615/605)
-            // Veredito+PDF capturados na etapa 2 (estado `disponivel`), guardados p/ concluir o
-            // arquivamento/registro sem RE-CONSULTAR (re-chamar o obter-certidao é PAGO).
-            $table->jsonb('resultado_bloco')->nullable();
-            $table->timestamp('proxima_verificacao_em')->nullable();
-            $table->string('status_certidao', 40)->nullable(); // Negativa|Positiva quando concluir
+            $table->string('estado', 20)->default('solicitada');
+            $table->jsonb('correlacao')->nullable();
+            $table->smallInteger('tentativas')->default(DB::raw('0'));
+            $table->timestamp('proxima_verificacao_em')->precision(null)->nullable();
+            $table->string('status_certidao', 40)->nullable();
             $table->string('certidao_codigo', 120)->nullable();
-            $table->string('arquivo_path', 255)->nullable();    // PDF arquivado ao obter
+            $table->string('arquivo_path')->nullable();
             $table->text('erro')->nullable();
-            $table->foreignId('consulta_lote_id')->nullable()->constrained('consulta_lotes')->nullOnDelete();
-            $table->timestamp('solicitado_em')->nullable();
-            $table->timestamp('concluido_em')->nullable();
-            $table->timestamps();
+            $table->foreignId('consulta_lote_id')->nullable()
+                ->constrained('consulta_lotes', indexName: 'certidao_pedidos_consulta_lote_id_fkey')->nullOnDelete();
+            $table->timestamp('solicitado_em')->precision(null)->nullable();
+            $table->timestamp('concluido_em')->precision(null)->nullable();
+            $table->timestamp('created_at')->precision(null)->nullable();
+            $table->timestamp('updated_at')->precision(null)->nullable();
+            $table->smallInteger('tentativas_tecnicas')->default(DB::raw('0'));
+            $table->jsonb('resultado_bloco')->nullable();
+            $table->string('entrega', 20)->default('protocolo');
+            $table->json('alvo_contexto')->nullable();
+            $table->timestamp('entregue_apos_estorno_em')->nullable();
 
-            // Sweep do scheduler: pega pendentes cuja verificação venceu.
-            $table->index(['estado', 'proxima_verificacao_em']);
-            $table->index(['user_id', 'alvo_documento', 'tipo']);
+            $table->index(['estado', 'proxima_verificacao_em'], 'certidao_pedidos_estado_prox_idx');
+            $table->index(['user_id', 'alvo_documento', 'tipo'], 'certidao_pedidos_user_doc_tipo_idx');
         });
 
-        // Trilha e-mail (docs/verticais/advocacia/certidoes.md): e-mails que chegaram na caixa
-        // de sistema mas NÃO casaram com um CertidaoPedido aberto (remetente fora da allowlist, ou
-        // sem match). Ficam em quarentena p/ revisão manual — nunca se chuta um pedido.
         Schema::create('certidao_emails_quarentena', function (Blueprint $table) {
             $table->id();
-            $table->string('message_id', 255)->nullable()->unique(); // idempotência da ingestão
-            $table->string('remetente', 255)->nullable();
+            $table->string('message_id')->nullable();
+            $table->string('remetente')->nullable();
             $table->string('assunto', 500)->nullable();
-            $table->text('resumo')->nullable();                      // trecho do corpo
-            $table->string('anexo_path', 255)->nullable();           // PDF salvo p/ revisão
-            $table->string('motivo', 60);                            // remetente_nao_permitido | sem_match | multiplos_matches
-            $table->timestamp('recebido_em')->nullable();
-            $table->timestamp('resolvido_em')->nullable();
-            $table->foreignId('resolvido_pedido_id')->nullable()->constrained('certidao_pedidos')->nullOnDelete();
-            $table->timestamps();
+            $table->text('resumo')->nullable();
+            $table->string('anexo_path')->nullable();
+            $table->string('motivo', 60);
+            $table->timestamp('recebido_em')->precision(null)->nullable();
+            $table->timestamp('resolvido_em')->precision(null)->nullable();
+            $table->foreignId('resolvido_pedido_id')->nullable()
+                ->constrained('certidao_pedidos', indexName: 'certidao_emails_quarentena_resolvido_pedido_id_fkey')
+                ->nullOnDelete();
+            $table->timestamp('created_at')->precision(null)->nullable();
+            $table->timestamp('updated_at')->precision(null)->nullable();
 
-            $table->index(['motivo', 'resolvido_em']);
+            $table->unique('message_id', 'certidao_emails_quarentena_message_id_key');
+            $table->index(['motivo', 'resolvido_em'], 'ceq_motivo_res');
         });
 
-        // Bens rastreados por CPF/CNPJ (produto "Busca de Bens" — docs/produtos/busca-de-bens/README.md).
-        // `consulta_resultados` continua guardando o payload cru POR FONTE; esta tabela é a
-        // projeção POR BEM, que é a unidade que o produto vende ("que bens deste documento
-        // conseguimos rastrear"). Sem ela, responder "o que este CPF tem" exigiria varrer o jsonb
-        // de todos os lotes do usuário a cada abertura de tela.
-        //
-        // 🔴 A linha NÃO afirma propriedade. `vinculo` e `confianca` (vocabulário em App\Support\Bem)
-        // carregam o quanto a fonte realmente disse — cadastro nominal da SPU não é matrícula, e
-        // ausência aqui é ausência NA BASE CONSULTADA, nunca "não tem bens".
-        Schema::create('bens_encontrados', function (Blueprint $table) {
+        Schema::create('consulta_publica_remocoes', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('cliente_id')->nullable()->constrained('clientes')->nullOnDelete();
-            $table->foreignId('participante_id')->nullable()->constrained('participantes')->nullOnDelete();
-            $table->string('alvo_tipo', 20);        // participante | cliente
-            $table->string('alvo_documento', 14);   // CPF ou CNPJ, só dígitos
-            $table->string('tipo', 30);             // Bem::TIPOS
-            // Identificador do bem NA CLASSE dele: RIP (SPU), código da parcela (SIGEF), número do
-            // processo (INPI). NOT NULL com default '' de propósito — a unique abaixo precisa
-            // funcionar para o bem sem identificador (BCB devolve só "possui valores"), e no
-            // Postgres NULL nunca colide com NULL: nullable duplicaria a cada reconsulta.
-            $table->string('identificador', 120)->default('');
-            $table->string('vinculo', 24)->default('INDETERMINADO'); // Bem::VINCULOS
-            $table->string('confianca', 20);                         // Bem::CONFIANCAS
-            $table->string('descricao', 255)->nullable();
-            $table->string('uf', 2)->nullable();
-            $table->string('municipio', 120)->nullable();
-            $table->string('medida_tipo', 20)->nullable();  // area_m2 | area_ha | valor_brl
-            $table->decimal('medida_valor', 18, 4)->nullable();
-            $table->string('fonte', 40);            // chave da fonte que revelou (última a ver)
-            $table->foreignId('consulta_lote_id')->nullable()->constrained('consulta_lotes')->nullOnDelete();
-            $table->timestamp('consultado_em')->nullable();
-            $table->jsonb('detalhes')->nullable();  // campos pagos que não têm coluna própria
+            $table->string('cnpj', 14);
+            $table->string('nome_socio');
+            $table->string('nome_canonico');
+            $table->string('solicitante_nome');
+            $table->string('solicitante_email');
+            $table->string('relacao', 20);
+            $table->text('mensagem')->nullable();
+            $table->string('status', 20)->default('pendente');
+            $table->text('resposta')->nullable();
+            $table->foreignId('decidido_por')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('decidido_em')->nullable();
+            $table->ipAddress('ip')->nullable();
+            $table->string('user_agent', 500)->nullable();
             $table->timestamps();
 
-            // Um bem = uma linha. A chave NÃO inclui `fonte`: `spu_dados_imoveis` e
-            // `spu_certidao_imoveis` devolvem o MESMO RIP, e duas linhas para o mesmo imóvel
-            // inflariam o patrimônio do alvo — num produto de execução, isso é o defeito caro.
-            // Reconsultar o mesmo alvo atualiza a linha; nunca duplica.
-            $table->unique(
-                ['user_id', 'alvo_tipo', 'alvo_documento', 'tipo', 'identificador'],
-                'bens_encontrados_alvo_bem_uq',
-            );
-            $table->index(['user_id', 'tipo']);
-            $table->index(['user_id', 'alvo_documento']);
+            $table->index(['cnpj', 'status']);
+            $table->index('status');
         });
 
-        // Canvas de investigação (docs/produtos/investigacao/README.md): a rede societária e
-        // patrimonial de um CPF/CNPJ, desenhada como grafo navegável.
-        //
-        // 🔴 `grafo` guarda LAYOUT e ANOTAÇÃO — nunca FATO. Posição do nó, zoom, nó ocultado pelo
-        // usuário, nota escrita à mão e nó manual (pessoa sem documento) moram aqui; razão social,
-        // sócio, vínculo, imóvel e confiança são SEMPRE re-derivados de `bens_encontrados` +
-        // `consulta_resultados` a cada abertura. Congelar fato no jsonb faria a tela afirmar
-        // sociedade encerrada como vigente meses depois — a mesma classe de defeito do falso
-        // "nada consta", só que sobre patrimônio.
-        Schema::create('investigacoes', function (Blueprint $table) {
+        // Kits e pautas.
+        Schema::create('consulta_kits', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            // Cliente raiz escolhido pelo usuário ao guardar o alvo principal. O papel
-            // "investigado" é contextual da investigação, não uma coluna global em `clientes`.
-            // Relacionados salvos apontam para este cliente por `participantes.cliente_id`.
-            $table->foreignId('alvo_cliente_id')->nullable()->constrained('clientes')->nullOnDelete();
             $table->string('nome', 120);
-            // A raiz é um CPF/CNPJ inteiro, a máscara pública de um CPF, ou NENHUM documento —
-            // quando a diligência começa só pelo nome/razão social, que é como o cliente chega
-            // quando tem a intimação na mão e não o cadastro. Máscara e ausência só podem viver
-            // aqui, como alvo provisório da investigação — nunca em `participantes.documento`.
-            $table->string('alvo_tipo', 20)->default('documento');
-            // 🔴 NULLABLE desde 2026-08-26 (`alvo_tipo = 'nome'`). Antes era NOT NULL e a coluna
-            // era a própria identidade da linha: quem só tinha o nome não conseguia abrir quadro
-            // nenhum, e a busca por nome parava no campo de entrada. O documento chega depois, no
-            // passo que resolve a identidade — e é ELE que promove a investigação para `documento`.
-            $table->string('alvo_documento', 14)->nullable();
-            // Só no alvo `cpf_mascarado`: nome original para a tela e forma canônica para reabrir a
-            // mesma investigação sem confundir duas pessoas que compartilham a máscara.
-            $table->string('alvo_nome', 200)->nullable();
-            $table->string('alvo_nome_canonico', 200)->nullable();
-            // Confirma a HIPÓTESE de trabalho, não um CPF completo nem o vínculo oficial. Mesmo
-            // confirmadas, todas as arestas do dump continuam com confiança `INDICIO`.
-            $table->timestamp('alvo_confirmado_em')->nullable();
-            // Finalidade LGPD da DILIGÊNCIA, declarada uma vez. Todo CPF salvo a partir do quadro
-            // herda esta declaração em `participantes.origem_ref.lgpd` — a base legal existe por
-            // investigação, não por documento, e pedir o mesmo texto em cada nó de uma rede grande
-            // produz "investigação" digitado no automático, que não é declaração nenhuma.
-            $table->text('finalidade_lgpd')->nullable();
-            $table->jsonb('grafo')->nullable();
-            $table->timestamps();
+            $table->string('slug', 60);
+            $table->string('descricao')->nullable();
+            $table->jsonb('fontes');
+            $table->decimal('desconto_percentual', 5, 2)->default(DB::raw('0'));
+            $table->boolean('ativo')->default(true);
+            $table->integer('ordem')->default(0);
+            $table->timestamp('created_at')->precision(null)->nullable();
+            $table->timestamp('updated_at')->precision(null)->nullable();
+            $table->foreignId('user_id')->nullable()->constrained('users')->cascadeOnDelete();
+            $table->boolean('sistema')->default(false);
+            $table->decimal('preco_fixo', 8, 2)->nullable();
+            $table->string('publico', 20)->default('todos');
+            $table->bigInteger('pauta_id')->nullable();
+            $table->timestamp('fontes_em')->nullable();
 
-            // A lista abre pela investigação mexida por último — é a que o usuário está tocando.
-            $table->index(['user_id', 'updated_at']);
+            $table->unique('slug', 'consulta_kits_slug_key');
+            $table->index('pauta_id');
+            $table->index(['user_id', 'ativo']);
         });
 
-        \Illuminate\Support\Facades\DB::unprepared(file_get_contents(database_path('sql/pessoas_investigacao.sql')));
-
-        // "Este sócio que a Receita publica mascarado é este CPF" — declaração DO USUÁRIO.
-        //
-        // 🔴 Mora fora de `investigacoes.grafo` de propósito: é conhecimento sobre uma pessoa, não
-        // arranjo de um quadro. Guardado no jsonb, ele morria junto com a investigação — quem
-        // excluía o quadro e reabria o mesmo documento tinha de identificar a mesma pessoa de novo,
-        // e um segundo quadro (outra raiz, mesma sócia) nunca aproveitava a resposta.
-        //
-        // A chave é (máscara, nome canônico): é tudo o que a origem publica, e é a mesma chave que
-        // o `GrafoService` usa para o id do nó mascarado. `documento` guarda o CPF declarado nas
-        // linhas `confirmada` e o candidato descartado nas `recusada` — sem a recusa, a mesma
-        // pergunta voltaria a cada abertura de cada quadro.
-        Schema::create('identidades_declaradas', function (Blueprint $table) {
+        Schema::create('consulta_kit_usuarios', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->string('mascara', 20);
-            $table->string('nome_canonico', 200);
-            $table->string('documento', 11);
-            $table->string('decisao', 12)->default('confirmada');
-            // Trilha de onde veio. `nullOnDelete` porque a declaração SOBREVIVE ao quadro: é o
-            // motivo inteiro da tabela existir.
-            $table->foreignId('investigacao_id')->nullable()->constrained('investigacoes')->nullOnDelete();
+            $table->foreignId('kit_id')
+                ->constrained('consulta_kits', indexName: 'consulta_kit_usuarios_kit_id_fkey')->cascadeOnDelete();
+            $table->foreignId('user_id')
+                ->constrained('users', indexName: 'consulta_kit_usuarios_user_id_fkey')->cascadeOnDelete();
+            $table->timestamp('created_at')->precision(null)->nullable();
+            $table->timestamp('updated_at')->precision(null)->nullable();
+
+            $table->unique(['kit_id', 'user_id'], 'consulta_kit_usuarios_kit_user_unique');
+        });
+
+        Schema::create('consulta_perguntas', function (Blueprint $table) {
+            $table->id();
+            $table->string('chave', 80);
+            $table->string('rotulo', 120);
+            $table->string('texto');
+            $table->string('eixo', 40);
+            $table->string('tipo_pessoa', 2)->nullable();
+            $table->string('uf', 2)->nullable();
+            $table->jsonb('fontes')->default('[]');
+            $table->jsonb('padrao')->default('[]');
+            $table->string('cobertura', 20);
+            $table->text('resposta')->nullable();
+            $table->integer('ordem')->default(0);
+            $table->boolean('ativo')->default(true);
+            $table->timestamps();
+        });
+        DB::statement('CREATE UNIQUE INDEX consulta_perguntas_chave_unique ON consulta_perguntas (chave)');
+
+        Schema::create('consulta_pautas', function (Blueprint $table) {
+            $table->id();
+            $table->string('chave', 60);
+            $table->string('rotulo', 120);
+            $table->string('texto')->nullable();
+            $table->string('tipo_pessoa', 2)->nullable();
+            $table->integer('ordem')->default(0);
+            $table->boolean('ativo')->default(true);
+            $table->timestamps();
+        });
+        DB::statement('CREATE UNIQUE INDEX consulta_pautas_chave_unique ON consulta_pautas (chave)');
+
+        Schema::create('consulta_pauta_perguntas', function (Blueprint $table) {
+            $table->foreignId('pauta_id')
+                ->constrained('consulta_pautas', indexName: 'consulta_pauta_perguntas_pauta_id_fkey')
+                ->cascadeOnDelete();
+            $table->string('pergunta_chave', 80);
+            $table->integer('ordem')->default(0);
+
+            $table->index(['pauta_id', 'ordem']);
+        });
+
+        // Fontes, provedores e integrações.
+        DB::unprepared(<<<'SQL'
+            CREATE TABLE fonte_chamadas (
+                id bigserial PRIMARY KEY,
+                provedor varchar(40) NOT NULL,
+                slug varchar(120) NOT NULL,
+                fonte_chave varchar(80),
+                status varchar(30),
+                code integer,
+                duracao_ms integer NOT NULL,
+                consulta_lote_id bigint,
+                origem varchar(30),
+                created_at timestamp(0) NOT NULL,
+                CONSTRAINT fonte_chamadas_duracao_ms_check CHECK (duracao_ms >= 0)
+            );
+            CREATE INDEX fonte_chamadas_consulta_lote_id_index ON fonte_chamadas (consulta_lote_id);
+            CREATE INDEX fonte_chamadas_fonte_chave_created_at_index ON fonte_chamadas (fonte_chave, created_at);
+            SQL);
+
+        Schema::create('fonte_saude_eventos', function (Blueprint $table) {
+            $table->id();
+            $table->string('chave');
+            $table->string('tipo', 12);
+            $table->string('status_de', 20)->nullable();
+            $table->string('status_para', 20)->nullable();
+            $table->integer('codigo')->nullable();
+            $table->boolean('billable')->nullable();
+            $table->string('alvo_hash', 16)->nullable();
+            $table->string('alvo_mascarado', 20)->nullable();
+            $table->text('motivo')->nullable();
+            $table->timestamp('created_at')->precision(null)->nullable();
+
+            $table->index(['chave', 'created_at']);
+            $table->index('chave');
+            $table->index(['tipo', 'created_at']);
+        });
+
+        Schema::create('fonte_precos', function (Blueprint $table) {
+            $table->id();
+            $table->string('chave', 40);
+            $table->decimal('preco', 8, 2);
+            $table->boolean('ativo')->default(true);
             $table->timestamps();
 
-            $table->unique(['user_id', 'mascara', 'nome_canonico', 'documento']);
-            $table->index(['user_id', 'mascara']);
+            $table->unique('chave', 'fonte_precos_chave_key');
+        });
+
+        Schema::create('provedor_pedidos_represados', function (Blueprint $table) {
+            $table->id();
+            $table->string('provedor', 40);
+            $table->string('operacao', 80);
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->string('referencia_tipo', 40)->nullable();
+            $table->bigInteger('referencia_id')->nullable();
+            $table->json('payload');
+            $table->string('descricao')->nullable();
+            $table->decimal('custo_estimado', 10, 2)->default(0);
+            $table->string('status', 20)->default('aguardando_credito');
+            $table->smallInteger('tentativas')->default(0);
+            $table->integer('ultimo_codigo')->nullable();
+            $table->text('ultima_mensagem')->nullable();
+            $table->string('numero_pedido', 60)->nullable();
+            $table->timestamp('processado_em')->nullable();
+            $table->timestamp('notificado_usuario_em')->nullable();
+            $table->timestamps();
+
+            $table->index(['provedor', 'status']);
+            $table->index(['referencia_tipo', 'referencia_id']);
+            $table->index(['user_id', 'status']);
+        });
+
+        Schema::create('provedor_custos', function (Blueprint $table) {
+            $table->id();
+            $table->string('provedor', 40);
+            $table->string('slug', 120);
+            $table->string('fonte_chave', 80)->nullable();
+            $table->decimal('custo_reais', 10, 4);
+            $table->boolean('billable')->nullable();
+            $table->integer('code')->nullable();
+            $table->string('status', 30)->nullable();
+            $table->foreignId('account_id')->nullable()->constrained('accounts')->nullOnDelete();
+            $table->bigInteger('consulta_lote_id')->nullable();
+            $table->string('origem', 30)->nullable();
+            $table->timestamp('created_at')->useCurrent();
+            $table->decimal('preco_cliente_reais', 10, 4)->nullable();
+
+            $table->index('consulta_lote_id');
+            $table->index(['fonte_chave', 'created_at']);
+            $table->index(['provedor', 'created_at']);
+        });
+
+        Schema::create('provedor_saldos', function (Blueprint $table) {
+            $table->id();
+            $table->string('provedor', 40);
+            $table->decimal('saldo_reais', 10, 2);
+            $table->string('tipo', 20)->default('conferencia');
+            $table->decimal('divergencia_reais', 10, 2)->nullable();
+            $table->foreignId('registrado_por_user_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->text('observacao')->nullable();
+            $table->timestamp('referencia_em');
+            $table->timestamps();
+            $table->timestamp('valido_ate')->nullable();
+
+            $table->index(['provedor', 'referencia_em']);
+        });
+
+        Schema::create('integracao_statuses', function (Blueprint $table) {
+            $table->id();
+            $table->string('chave');
+            $table->string('nome');
+            $table->string('grupo', 20);
+            $table->smallInteger('ordem')->default(0);
+            $table->string('status', 20)->default('operacional');
+            $table->text('mensagem')->nullable();
+            $table->foreignId('atualizado_por')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamps();
+            $table->string('origem', 10)->default('auto');
+            $table->text('motivo_auto')->nullable();
+            $table->timestamp('detectado_em')->precision(null)->nullable();
+            $table->timestamp('fixado_ate')->precision(null)->nullable();
+            $table->jsonb('limiares')->nullable();
+            $table->string('familia', 40)->nullable();
+            $table->date('previsao_disponibilidade_em')->nullable();
+
+            $table->unique('chave');
+            $table->index('familia');
+            $table->index('grupo');
+            $table->index('status');
+        });
+
+        Schema::create('sollos_faturamento_diario', function (Blueprint $table) {
+            $table->date('dia_utc');
+            $table->decimal('total_reais', 12, 2);
+
+            $table->primary('dia_utc');
+        });
+
+        Schema::create('api_idempotencias', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('account_id')->constrained('accounts')->cascadeOnDelete();
+            $table->string('endpoint', 120);
+            $table->string('chave');
+            $table->string('payload_hash', 64);
+            $table->smallInteger('status_http')->nullable();
+            $table->text('corpo')->nullable();
+            $table->timestamp('expira_em');
+            $table->timestamps();
+
+            $table->unique(['account_id', 'endpoint', 'chave']);
+            $table->index('expira_em');
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::dropIfExists('identidades_declaradas');
-        foreach (['investigacao_painel', 'investigacao_relacoes', 'pessoa_origens', 'investigacao_pessoa', 'pessoas'] as $tabela) {
-            Schema::dropIfExists($tabela);
-        }
-        Schema::dropIfExists('investigacoes');
-        Schema::dropIfExists('bens_encontrados');
+        Schema::dropIfExists('api_idempotencias');
+        Schema::dropIfExists('sollos_faturamento_diario');
+        Schema::dropIfExists('integracao_statuses');
+        Schema::dropIfExists('provedor_saldos');
+        Schema::dropIfExists('provedor_custos');
+        Schema::dropIfExists('provedor_pedidos_represados');
+        Schema::dropIfExists('fonte_precos');
+        Schema::dropIfExists('fonte_saude_eventos');
+        Schema::dropIfExists('fonte_chamadas');
+        Schema::dropIfExists('consulta_pauta_perguntas');
+        Schema::dropIfExists('consulta_pautas');
+        Schema::dropIfExists('consulta_perguntas');
+        Schema::dropIfExists('consulta_kit_usuarios');
+        Schema::dropIfExists('consulta_kits');
+        Schema::dropIfExists('consulta_publica_remocoes');
         Schema::dropIfExists('certidao_emails_quarentena');
         Schema::dropIfExists('certidao_pedidos');
         Schema::dropIfExists('certidoes');
+        Schema::dropIfExists('consulta_pendencias');
         Schema::dropIfExists('consulta_resultados');
     }
 };

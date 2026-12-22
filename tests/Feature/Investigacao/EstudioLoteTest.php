@@ -14,10 +14,14 @@ use App\Services\Consultas\Cartorio\CotacaoRiDigital;
 use App\Services\Consultas\Fontes\Advocacia\CafirImovelFonte;
 use App\Services\Consultas\Fontes\Advocacia\CarDemonstrativoFonte;
 use App\Services\Consultas\Fontes\Advocacia\CarImovelFonte;
+use App\Services\Consultas\Fontes\Advocacia\CreditoScorePfFonte;
+use App\Services\Consultas\Fontes\Advocacia\RendaPresumidaFonte;
 use App\Services\Consultas\Fontes\Advocacia\SigefDetalhesParcelaFonte;
 use App\Services\Consultas\Fontes\Advocacia\SigefParcelasFonte;
 use App\Services\Consultas\Fontes\Advocacia\SncrCcirFonte;
+use App\Services\Consultas\Fontes\CadastroFonte;
 use App\Services\Consultas\FranquiaCota;
+use App\Services\Investigacao\CadastroPessoaEstudio;
 use App\Support\Consultas\EscopoUfFonte;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -39,8 +43,9 @@ afterEach(fn () => Http::assertNothingSent());
 
 function loteDoEstudio(User $user, array $dados, array $fontes, bool $nacional = false, string $status = 'concluido', string $cpf = '52998224725'): ConsultaLote
 {
+    $pj = strlen($cpf) === 14;
     $participante = Participante::firstOrCreate(['user_id' => $user->id, 'documento' => $cpf],
-        ['cliente_id' => donoTeste($user->id), 'tipo_documento' => 'PF', 'razao_social' => 'Marina Teles Andrade']);
+        ['cliente_id' => donoTeste($user->id), 'tipo_documento' => $pj ? 'PJ' : 'PF', 'razao_social' => $pj ? 'Horizonte Serviços Ltda.' : 'Marina Teles Andrade']);
     $lote = ConsultaLote::create([
         'user_id' => $user->id, 'tab_id' => (string) Str::uuid(), 'status' => $status, 'origem' => 'consulta',
         'total_participantes' => 1, 'creditos_cobrados' => 0, 'fontes_selecionadas' => $fontes,
@@ -156,6 +161,24 @@ it('consolida dois graus pelo CNJ, separa falhas e respeita o total da página',
         expect($resposta->json('resumo.processos'))->toBe(app(ResultadoBuscaNacional::class)->montar($lote)['total']);
     }
 })->with(['Busca Nacional' => true, 'avulsos' => false]);
+
+it('só expõe o papel do alvo e o valor inequívoco do mesmo CNJ, sem identificar as partes', function () {
+    $fonte = 'tjsp_esaj_primeiro_grau';
+    $registros = [
+        ['processo' => '8000001-00.2024.8.26.0001', 'classe' => 'Ação de Cobrança', 'parte_consultada' => 'Ré: Nome Reservado', 'valor_acao' => 'R$ 18.400,00'],
+        ['processo' => '8000002-00.2024.8.26.0001', 'reu' => 'Nome Reservado', 'valor_acao' => 'sigiloso'],
+        ['processo' => '8000003-00.2024.8.26.0001', 'parte_consultada_polo' => 'Passivo', 'valor_acao' => 40],
+        ['processo' => '80000030020248260001', 'parte_consultada_polo' => 'Ativo', 'valor_acao' => 50],
+        ['processo' => '8000004-00.2024.8.26.0001', 'parte_consultada' => 'Réu: Nome Reservado', 'parte_consultada_polo' => 'Passivo'],
+    ];
+    $lote = loteDoEstudio($this->admin, [$fonte => ['status' => 'Positiva', 'registros' => $registros]], [$fonte]);
+    $resposta = $this->getJson(ESTUDIO_LOTE."/consultas/lote/{$lote->id}")->assertOk()->assertDontSee('Reservado');
+    $porNumero = collect($resposta->json('processos'))->keyBy('numero');
+    expect($porNumero[$registros[0]['processo']])->toMatchArray(['papel' => 'Polo Passivo', 'valor' => \App\Support\Dinheiro::brl(18400)])
+        ->and($porNumero[$registros[1]['processo']])->not->toHaveKeys(['papel', 'valor'])
+        ->and($porNumero[$registros[2]['processo']])->not->toHaveKeys(['papel', 'valor'])
+        ->and($porNumero[$registros[4]['processo']]['papel'])->toBe('Polo Passivo');
+});
 
 it('distingue a fila dos tribunais que falharam enquanto a busca ainda está em andamento', function () {
     $lote = loteDoEstudio($this->admin, ['tjsp_esaj_primeiro_grau' => ['status' => 'Negativa']],
@@ -307,6 +330,24 @@ it('separa ausência confirmada de falha, manutenção e leitura ainda incomplet
         ->assertJsonPath('resumo.sem_resultados.0.familia', 'certidoes');
 });
 
+it('reabre o motivo, o score e a faixa de renda só do lote da conta', function () {
+    $dados = [
+        'credito_score_pf' => ['status' => 'Negativa', 'total_registros' => 0, 'score' => 612, 'score_faixa' => 'Médio'],
+        'renda_presumida' => ['status' => 'Positiva', 'renda_presumida' => 'R$ 6.800 a R$ 8.400', 'renda_familiar' => 'Reservado'],
+    ];
+    $lote = loteDoEstudio($this->admin, $dados, array_keys($dados));
+    $lote->update(['sensivel_finalidade' => 'Cobrança de Dívida']);
+    $this->getJson(ESTUDIO_LOTE."/consultas/lote/{$lote->id}")->assertOk()
+        ->assertJsonPath('motivo', 'Cobrança de Dívida')->assertJsonPath('credito.score.valor', 612)
+        ->assertJsonPath('credito.renda.faixa', 'R$ 6.800 a R$ 8.400')->assertDontSee('Reservado');
+
+    $dados['_fontes_erro'] = ['credito_score_pf' => ['status' => 'fatal']];
+    unset($dados['renda_presumida']);
+    $lote->resultados()->first()->update(['resultado_dados' => $dados]);
+    $this->getJson(ESTUDIO_LOTE."/consultas/lote/{$lote->id}")->assertOk()
+        ->assertJsonPath('credito.score', null)->assertJsonPath('credito.renda', null);
+});
+
 function matriculaDoEstudio(User $user, string $fonte = 'registradores_matricula'): array
 {
     $arquivo = "comprovantes/{$user->id}/matricula-45210.pdf";
@@ -355,6 +396,29 @@ it('só oferece uma leitura do PDF final da própria conta, inclusive na chave d
     $this->getJson($url)->assertOk()->assertJsonMissingPath('matricula');
 });
 
+it('liga titulares apenas a fichas da conta pelo documento completo e não expõe os documentos', function () {
+    Storage::fake('local');
+    $cadastro = app(CadastroPessoaEstudio::class);
+    $cadastro->cadastrar(User::factory()->create()->id, '11144477735', 'Ana Lima');
+    $pedro = $cadastro->cadastrar($this->admin->id, '12345678909', 'Pedro Lima');
+    $dados = matriculaDoEstudio($this->admin);
+    $lote = loteDoEstudio($this->admin, $dados, ['registradores_matricula']);
+    leituraDoEstudio($this->admin, $dados['registradores_matricula']['comprovante_arquivo'])->update([
+        'status' => 'concluida',
+        'leitura' => ['proprietarios_atuais' => [
+            ['nome' => 'Ana Lima', 'documento' => '11144477735'],
+            ['nome' => 'Pedro Lima', 'documento' => '***.456.789-**'],
+            ['nome' => 'Pedro Lima', 'documento' => '123.456.789-09'],
+        ]],
+    ]);
+
+    $this->getJson(ESTUDIO_LOTE."/consultas/lote/{$lote->id}")->assertOk()
+        ->assertJsonPath('matricula.donos.0.pessoa_id', null)
+        ->assertJsonPath('matricula.donos.1.pessoa_id', null)
+        ->assertJsonPath('matricula.donos.2.pessoa_id', $pedro['id'])
+        ->assertDontSee('11144477735')->assertDontSee('456.789')->assertDontSee('12345678909');
+});
+
 function amostrasMatricula(User $user, Closure $get, Closure $cenario): array
 {
     $fonte = 'registradores_matricula';
@@ -382,14 +446,22 @@ function amostrasMatricula(User $user, Closure $get, Closure $cenario): array
     $pronta = $get($ver);
     $resultado = $get($url);
     expect($resultado['matricula']['donas'])->toBeTrue()
+        ->and($resultado['matricula']['donos'][0]['pessoa_id'])->toBeInt()
+        ->and($resultado['matricula']['donos'][1]['pessoa_id'])->toBeNull()
         ->and($resultado['matricula']['onus'])->toHaveCount(1)
         ->and(json_encode($resultado))->not->toContain('privado', '52998224725', 'comprovantes', 'R-1');
+    $dados['proprietarios_atuais'][1] = ['nome' => 'Pedro Lima', 'documento' => '123.456.789-09', 'fracao' => '50%'];
+    $leitura->update(['leitura' => $dados]);
+    $comFicha = $get($url);
+    expect($comFicha['matricula']['donos'][1]['pessoa_id'])->toBeInt()
+        ->not->toBe($comFicha['matricula']['donos'][0]['pessoa_id'])
+        ->and(json_encode($comFicha))->not->toContain('12345678909', '123.456.789-09');
     $leitura->update(['status' => 'ilegivel']);
     $ilegivel = $get($url);
     expect($ilegivel['matricula']['preco'])->toBe(LeituraMatriculaService::preco())
         ->and($ilegivel['matricula']['donos'])->toBeEmpty();
 
-    return compact('pedido', 'andamento', 'semOnus', 'pronta', 'resultado', 'ilegivel');
+    return compact('pedido', 'andamento', 'semOnus', 'pronta', 'resultado', 'comFicha', 'ilegivel');
 }
 
 function pacotesDoEstudio(User $usuario, array $participante, callable $get, callable $post): array
@@ -426,6 +498,10 @@ function pacotesDoEstudio(User $usuario, array $participante, callable $get, cal
     $alvosEmpresa = $post('/app/consulta/nova/alvo/resolver-lote', ['documentos' => $empresa['documento']]);
     $pacotes = [
         'cobranca' => $cotar([$quod, ...$faltantes], $cobranca),
+        'bens' => $cotar($imoveis, $cobranca),
+        'tribunais' => $cotar(['tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau'], $cobranca),
+        'dividas' => $cotar($dividas, $cobranca),
+        'certidoes' => $cotar(['cnd_federal', 'cndt'], 'Análise de Risco'),
         'jaTem' => $cotar($faltantes, $cobranca),
         'comProcessos' => $cotar([...$faltantes, $nacional], $cobranca),
         'parana' => $cotar([...$imoveis, 'protestos', 'pgfn_devedores', $credito], $cobranca, 'PR'),
@@ -463,6 +539,163 @@ function pacotesDoEstudio(User $usuario, array $participante, callable $get, cal
 
     return compact('pacotes', 'catalogosPacote', 'alvosEmpresa');
 }
+
+function vinculosDoEstudio(): array
+{
+    $cadastro = app(CadastroFonte::class)->normalizar([
+        'razao_social' => 'Horizonte Serviços Ltda.', 'descricao_situacao_cadastral' => 'Ativa',
+        'data_inicio_atividade' => '2018-03-27', 'capital_social' => '182000.00', 'municipio' => 'Campinas', 'uf' => 'SP',
+        'qsa' => [
+            ['nome_socio' => 'Marina Teles Andrade', 'cnpj_cpf_do_socio' => '***.982.247-**', 'qualificacao_socio' => 'Sócio-Administrador'],
+            ['nome_socio' => 'Pedro Lima', 'cnpj_cpf_do_socio' => '12345678909', 'qualificacao_socio' => 'Sócio'],
+        ],
+    ]);
+    $outra = ['razao_social' => 'Ponte Projetos Ltda.', 'cnpj' => '11222333000181', 'situacao_cadastral' => 'Ativa',
+        'socios' => [
+            ['nome' => 'MARINA TELES ANDRADE', 'cpf_cnpj' => '***982247**'],
+            ['nome' => 'Pedro Lima', 'cpf_cnpj' => '123.456.789-09'],
+            ['nome' => 'Terceiro omitido', 'cpf_cnpj' => '11144477735'],
+        ]];
+
+    return $cadastro + [
+        'participacao_societaria' => ['status' => 'Positiva', 'participacoes' => [
+            ['cnpj' => '04252011000110', 'razao_social' => 'Vale Azul Ltda.', 'situacao_cadastral' => 'Ativa', 'socios' => [$outra['socios'][0]]],
+            $outra,
+            ['cnpj' => '00000000000191', 'razao_social' => 'Sol Norte Ltda.', 'situacao_cadastral' => 'Baixada', 'socios' => [$outra['socios'][1]]],
+        ]],
+        'vinculos_societarios' => ['status' => 'Positiva', 'relacionamentos' => [
+            ['nivel' => 1, 'nome' => 'Pedro Lima', 'documento' => '12345678909'],
+            ['nivel' => 2, 'nome' => 'Ponte Projetos Ltda.', 'documento' => '11222333000181'],
+        ]],
+    ];
+}
+
+function creditoDoEstudio(): array
+{
+    $score = app(CreditoScorePfFonte::class)->normalizar(['resultados' => [
+        'score' => ['valor' => '637', 'mensagem' => 'MEDIO'], 'credito' => ['NET-300-TOT-DEBITOS' => []],
+    ]]);
+    $renda = app(RendaPresumidaFonte::class)->normalizar(['resultados' => [
+        'classe_economica' => 'B2', 'renda' => ['renda_presumida' => '7350'],
+    ]]);
+
+    return ['credito_score_pf' => $score['credito_score_pf'], 'renda_presumida' => $renda['renda_presumida']];
+}
+
+it('cruza os dois quadros do CNPJ sem expor os demais sócios nem cadastrar fichas', function () {
+    $dados = vinculosDoEstudio();
+    $dados['qsa'][0]['participacao'] = '35%';
+    $lote = loteDoEstudio($this->admin, $dados, ['cadastro', 'participacao_societaria', 'vinculos_societarios'], cpf: '19131243000197');
+    $this->getJson(ESTUDIO_LOTE."/consultas/lote/$lote->id")->assertOk()
+        ->assertJsonPath('vinculos.tipo_pessoa', 'PJ')->assertJsonPath('vinculos.empresa.capital', 182000)
+        ->assertJsonPath('vinculos.empresa.abertura', '27/03/2018')->assertJsonPath('vinculos.empresa.cidade', 'Campinas')
+        ->assertJsonPath('vinculos.socios.0.documento', '***.982.247-**')->assertJsonPath('vinculos.socios.0.participacao', '35%')
+        ->assertJsonPath('vinculos.socios.1.cargo', 'Sócio')->assertJsonPath('vinculos.socios.1.participacao', null)
+        ->assertJsonPath('resumo.socios', 2)->assertJsonPath('resumo.empresas_vinculos', 3)->assertJsonPath('resumo.pistas', 1)
+        ->assertJsonPath('vinculos.pistas.0.socios', ['Marina Teles Andrade', 'Pedro Lima'])
+        ->assertJsonPath('vinculos.pistas.0.empresa', 'Ponte Projetos Ltda.')->assertDontSee('Terceiro omitido');
+    $this->assertDatabaseCount('pessoas', 0);
+    $this->actingAs(User::factory()->create(['is_admin' => true]))
+        ->getJson(ESTUDIO_LOTE."/consultas/lote/$lote->id")->assertNotFound();
+});
+
+it('não cria pista por máscara isolada, homônimo, sócio duplicado ou proximidade no grafo', function () {
+    $dados = vinculosDoEstudio();
+    $dados['participacao_societaria']['participacoes'][1]['socios'] = [
+        ['nome' => 'Outra Pessoa', 'cpf_cnpj' => '***982247**'],
+        ['nome' => 'Marina Teles Andrade', 'cpf_cnpj' => '***000111**'],
+        ['nome' => 'Pedro Lima', 'cpf_cnpj' => '12345678909'],
+        ['nome' => 'Pedro Lima', 'cpf_cnpj' => '12345678909'],
+    ];
+    $lote = loteDoEstudio($this->admin, $dados, ['cadastro', 'participacao_societaria', 'vinculos_societarios'], cpf: '19131243000197');
+    $this->getJson(ESTUDIO_LOTE."/consultas/lote/$lote->id")->assertOk()
+        ->assertJsonPath('vinculos.pistas', [])->assertJsonPath('resumo.pistas', 0)
+        ->assertJsonCount(1, 'vinculos.empresas.0.socios');
+});
+
+it('não conta uma filial nem atribui cota a quem apenas administra outra empresa', function () {
+    $dados = vinculosDoEstudio();
+    $participacoes = &$dados['participacao_societaria']['participacoes'];
+    $participacoes[] = ['cnpj' => '19131243000278'] + $participacoes[1];
+    $participacoes[1]['socios'][1]['qualificacao'] = 'Diretor';
+    $lote = loteDoEstudio($this->admin, $dados, ['cadastro', 'participacao_societaria', 'vinculos_societarios'], cpf: '19131243000197');
+    $this->getJson(ESTUDIO_LOTE."/consultas/lote/$lote->id")->assertOk()
+        ->assertJsonCount(3, 'vinculos.empresas')->assertJsonPath('vinculos.pistas', []);
+});
+
+it('separa os parentes da Base Privada das empresas da pessoa e de outros blocos', function () {
+    $dados = [
+        'investigativa_cpf' => ['status' => 'Positiva', 'parentes' => [['nome' => 'Ana Lima', 'cpf' => '***444777**', 'parentesco' => 'MAE']]],
+        'obito_parentescos' => ['parentes' => [['nome' => 'Não incluir']]],
+        'participacao_societaria' => ['participacoes' => [['cnpj' => '19131243000197', 'razao_social' => 'Horizonte Serviços Ltda.']]],
+        'vinculos_societarios' => ['relacionamentos' => [['nivel' => 1, 'documento' => '11222333000181', 'nome' => 'Ponte Projetos Ltda.']]],
+    ];
+    $lote = loteDoEstudio($this->admin, $dados, array_keys($dados));
+    $this->getJson(ESTUDIO_LOTE."/consultas/lote/$lote->id")->assertOk()
+        ->assertJsonPath('vinculos.tipo_pessoa', 'PF')->assertJsonPath('vinculos.empresa', null)
+        ->assertJsonPath('resumo.empresas', 1)->assertJsonPath('resumo.empresas_vinculos', 2)
+        ->assertJsonPath('resumo.parentes', 1)->assertJsonPath('vinculos.parentes.0.parentesco', 'Mãe')
+        ->assertJsonPath('vinculos.parentes.0.documento', '***444777**')->assertJsonPath('vinculos.pistas', []);
+});
+
+it('lê o score até com negativa de débitos e conserva os campos da renda publicada', function () {
+    $dados = creditoDoEstudio();
+    $lote = loteDoEstudio($this->admin, $dados, array_keys($dados));
+    $this->getJson(ESTUDIO_LOTE."/consultas/lote/$lote->id")->assertOk()
+        ->assertJsonPath('credito.score.valor', 637)->assertJsonPath('credito.score.faixa', 'Médio')
+        ->assertJsonPath('credito.score.escala', null)->assertJsonPath('credito.renda.faixa', 'R$ 7.350,00')
+        ->assertJsonPath('credito.renda.classe', 'B2')->assertJsonPath('credito.cpf_situacao', null)
+        ->assertJsonPath('credito.obito', null)->assertJsonPath('resumo.sem_resultados', []);
+    $this->actingAs(User::factory()->create(['is_admin' => true]))
+        ->getJson(ESTUDIO_LOTE."/consultas/lote/$lote->id")->assertNotFound();
+});
+
+it('distingue o score zero real de ausência e usa a escala somente se fornecida', function () {
+    $dados = ['credito_score_pj' => ['score' => 0, 'score_minimo' => 0, 'score_maximo' => 800]];
+    $lote = loteDoEstudio($this->admin, $dados, array_keys($dados), cpf: '19131243000197');
+    $this->getJson(ESTUDIO_LOTE."/consultas/lote/$lote->id")->assertOk()
+        ->assertJsonPath('credito.score.valor', 0)->assertJsonPath('credito.score.escala.maximo', 800)
+        ->assertJsonPath('credito.score.faixa', null)->assertJsonPath('credito.renda', null)
+        ->assertJsonPath('resumo.sem_resultados', []);
+});
+
+it('só usa CPF e óbito das fontes próprias e não deduz vida de uma negativa', function () {
+    $dados = creditoDoEstudio() + [
+        'cadastro_pf' => ['situacao_cadastral' => 'REGULAR', 'falecido' => false],
+        'obito' => ['status' => 'Negativa', 'consta_obito' => false],
+    ];
+    $lote = loteDoEstudio($this->admin, $dados, array_keys($dados));
+    $this->getJson(ESTUDIO_LOTE."/consultas/lote/$lote->id")->assertOk()
+        ->assertJsonPath('credito.cpf_situacao.situacao', 'REGULAR')
+        ->assertJsonPath('credito.obito.consta', false)->assertJsonPath('credito.obito.situacao', null);
+    unset($dados['obito']);
+    $lote->resultados()->first()->update(['resultado_dados' => $dados]);
+    $this->getJson(ESTUDIO_LOTE."/consultas/lote/$lote->id")->assertOk()->assertJsonPath('credito.obito', null);
+});
+
+it('não mistura score com renda ou sócios de outros alvos da mesma conta', function () {
+    $dados = creditoDoEstudio();
+    $lote = loteDoEstudio($this->admin, ['credito_score_pf' => $dados['credito_score_pf']], array_keys($dados));
+    $lote->update(['total_participantes' => 2]);
+    $lote->resultados()->create(['status' => ConsultaResultado::STATUS_SUCESSO, 'alvo_documento' => '12345678909',
+        'resultado_dados' => ['renda_presumida' => $dados['renda_presumida']]]);
+    $this->getJson(ESTUDIO_LOTE."/consultas/lote/$lote->id")->assertOk()
+        ->assertJsonPath('credito.score', null)->assertJsonPath('credito.renda', null)
+        ->assertJsonPath('vinculos.pistas', []);
+});
+
+it('informa as fontes vazias com data e ignora erros e respostas pendentes', function () {
+    $dados = ['credito_score_pf' => ['status' => 'Negativa'], 'renda_presumida' => ['status' => 'Negativa'],
+        'cadastro_pf' => ['situacao_cadastral' => 'REGULAR', 'status_consulta' => 'PENDENTE'],
+        'obito' => ['consta_obito' => false], '_fontes_erro' => ['obito' => ['status' => 'retry']],
+        '_fontes_meta' => ['renda_presumida' => ['em' => '2026-12-15T19:00:00Z']]];
+    $lote = loteDoEstudio($this->admin, $dados, ['credito_score_pf', 'renda_presumida', 'cadastro_pf', 'obito']);
+    $resposta = $this->getJson(ESTUDIO_LOTE."/consultas/lote/$lote->id")->assertOk()
+        ->assertJsonPath('credito.score', null)->assertJsonPath('credito.renda', null)
+        ->assertJsonPath('credito.cpf_situacao', null)->assertJsonPath('credito.obito', null)
+        ->assertJsonCount(2, 'resumo.sem_resultados');
+    expect(array_column($resposta->json('resumo.sem_resultados'), 'data', 'fonte')['renda_presumida'])->toBe('2026-12-15T19:00:00Z');
+});
 
 // As suítes de navegador reaproveitam as respostas HTTP daqui. Os pedidos não chegam ao executor.
 // Para exportar, use scripts/agente/container env ESTUDIO_EXEMPLOS=1 ./vendor/bin/pest ... --filter=exemplos
@@ -529,6 +762,9 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
     $negativa = ['status' => 'Negativa', 'nada_consta' => true, 'registros' => []];
     $cenario = function ($chave, $fontes, $dados, $parcial = [], $nacional = false, $status = 'concluido', $doc = '52998224725') use (&$amostras, $get, $base) {
         $lote = loteDoEstudio($this->admin, $parcial, $fontes, $nacional, 'processando', $doc);
+        if ($chave === 'pacote') {
+            $lote->update(['sensivel_finalidade' => 'Cobrança de Dívida']);
+        }
         $url = "/app/consulta/lote/{$lote->id}/status";
         $detalhe = "$base/consultas/lote/{$lote->id}";
         $emCurso = $get($url);
@@ -599,6 +835,7 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
     $docs = certidoesDoEstudio();
     $debitos = dividasDoEstudio();
     $bens = bensDoEstudio();
+    $bensPacote = $bens;
     // A pílula da lista de Casos recebe os protestos e a PGFN antes da CND.
     $parcialCaso = array_intersect_key($debitos, array_flip(['protestos', 'pgfn_devedores']));
     $resultadoCaso = $parcialCaso + ['cnd_federal' => $docs['cnd_federal']];
@@ -633,6 +870,51 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
         ]);
         expect($amostras['onr'][$uf]['cotacao'])->toHaveKey('cotacao_token');
     }
+
+    $cnpj = '19131243000197';
+    $societarias = ['cadastro', 'participacao_societaria', 'vinculos_societarios'];
+    $rede = vinculosDoEstudio();
+    $qsa = array_diff_key($rede, array_flip(['participacao_societaria', 'vinculos_societarios']));
+    $cenario('vinculos', $societarias, $rede, $qsa, doc: $cnpj);
+    $privadas = ['participacao_societaria', 'investigativa_cpf'];
+    $cenario('vinculosVazio', $privadas, array_fill_keys($privadas, $negativa));
+    $rede['qsa'] = array_map(fn ($i) => [
+        'nome' => "Sócio $i com Nome e Sobrenomes Longos para a Gaveta", 'cpf_cnpj' => sprintf('***%06d**', $i),
+        'qualificacao' => 'Sócio-Administrador', 'participacao' => '5%',
+    ], range(1, 15));
+    unset($rede['vinculos_societarios']);
+    $rede['participacao_societaria']['participacoes'] = array_map(fn ($i) => [
+        'razao_social' => "Empresa $i de Transportes e Serviços de Consultoria Internacional Ltda.",
+        'cnpj' => \App\Support\Cnpj::daRaiz(sprintf('%08d', $i)), 'situacao_cadastral' => 'Ativa',
+        'socios' => [$rede['qsa'][$i % 15]],
+    ], range(1, 25));
+    $cenario('vinculosMuitos', ['cadastro', 'participacao_societaria'], $rede, doc: $cnpj);
+    $cenario('vinculosCpf', $privadas, [
+        'participacao_societaria' => $bens['participacao_societaria'],
+        'investigativa_cpf' => ['status' => 'Positiva', 'parentes' => array_map(fn ($i) => [
+            'nome' => "Parente $i da Família Andrade", 'cpf' => sprintf('***%06d**', $i), 'parentesco' => 'IRMA(O)',
+        ], range(1, 10))],
+    ]);
+    $credito = creditoDoEstudio();
+    $situacao = ['cadastro_pf' => ['situacao_cadastral' => 'REGULAR']];
+    $obito = ['obito' => ['status' => 'Negativa', 'consta_obito' => false, 'situacao_origem' => 'Viva']];
+    $cenario('credito', array_keys($credito + $situacao + $obito), $credito + $situacao + $obito, $situacao);
+    $cenario('creditoSemRegistro', array_keys($credito + $situacao + $obito), $credito + $situacao + [
+        'obito' => ['status' => 'Negativa', 'consta_obito' => false],
+    ]);
+    $cenario('creditoVazio', array_keys($credito), array_fill_keys(array_keys($credito), $negativa));
+    $cenario('creditoSoScore', ['credito_score_pf'], ['credito_score_pf' => $credito['credito_score_pf']]);
+    $cenario('creditoSemRenda', array_keys($credito), ['renda_presumida' => $negativa] + $credito);
+    $cenario('creditoSoRenda', array_keys($credito), ['credito_score_pf' => $negativa] + $credito);
+    $credito['credito_score_pf'] += ['score_minimo' => 0, 'score_maximo' => 900];
+    $cenario('creditoEscala', array_keys($credito + $situacao), $credito + $situacao, ['credito_score_pf' => $credito['credito_score_pf']]);
+    $cenario('creditoClasse', array_keys($credito + $situacao), $credito + $situacao, ['renda_presumida' => $credito['renda_presumida']]);
+    foreach (['12345678909' => 'Pedro Lima', '11222333000181' => 'Ponte Projetos Ltda.'] as $doc => $nome) {
+        $pessoa = $post("$base/pessoas", ['documento' => (string) $doc, 'nome' => $nome]);
+        $amostras['vinculadas'][$doc] = $pessoa;
+        $amostras['ficha'][$pessoa['id']] = $get("$base/ficha/{$pessoa['id']}");
+    }
+
     foreach (['certidoes' => $docs, 'dividas' => $debitos, 'bens' => $bens] as $familia => $dados) {
         $fontes = array_keys($dados);
         $cenario($familia, $fontes, $dados, array_slice($dados, $familia === 'certidoes' ? 1 : 0, 1));
@@ -720,6 +1002,16 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
     $amostras['estados']['progresso'] = compact('pagina', 'emCurso', 'final', 'resultado');
 
     $amostras += pacotesDoEstudio($this->admin, $amostras['alvos']['encontrados'][0], $get, $post);
+    $dividasPacote = dividasDoEstudio();
+    $dividasPacote['protestos']['registros'][0]['valor_protestado'] = 8300;
+    $dividasPacote['protestos']['registros'][1]['valor_protestado'] = 4180;
+    $dividasPacote['pge_sp_divida_ativa'] = $negativa;
+    $pacote = $bensPacote + $dividasPacote + [
+        'credito_score_pf' => ['status' => 'Negativa', 'total_registros' => 0, 'score' => 612, 'score_faixa' => 'Médio'],
+    ];
+    $cenario('pacote', array_keys($pacote), $pacote, $bensPacote + ['protestos' => $dividasPacote['protestos']]);
+    expect($amostras['lotes']['pacote']['resultado']['credito']['score']['valor'])->toBe(612);
+
     $amostras['imoveis']['matricula'] = amostrasMatricula($this->admin, $get, $cenario);
     $amostras['imoveis']['rural'] = amostrasRurais($this->admin, $amostras['alvos']['encontrados'][0],
         $amostras['busca']['pessoas'][0]['id'], $get, $post, $cenario);

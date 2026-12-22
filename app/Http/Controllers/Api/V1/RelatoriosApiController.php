@@ -220,6 +220,9 @@ class RelatoriosApiController extends Controller
                 'bens' => $p->tipo === 'bens' ? data_get($p->achados, 'bens') : null,
                 'fontes' => $p->tipo === 'bens' ? data_get($p->achados, 'fontes') : null,
                 'iptu_negativa' => data_get($p->achados, 'iptu_negativa'),
+                // CIB × matrícula (22/12/2026): o cadastro da prefeitura e cada conferência com onde ir e o que levar.
+                'cib' => data_get($p->achados, 'cib'),
+                'conferencia_cib' => data_get($p->achados, 'conferencia_cib'),
                 // Kit da escritura: o checklist da capa. O caminho do arquivo no disco nunca sai daqui.
                 'documentos' => data_get($p->composicao, 'opcoes.modo') === 'escritura'
                     ? array_values(array_map(fn ($d) => array_diff_key((array) $d, ['path' => true]), (array) data_get($p->achados, 'documentos', []))) : null,
@@ -238,7 +241,7 @@ class RelatoriosApiController extends Controller
     {
         // Posso comprar?, Pronto para anunciar e Kit da escritura (14/12/2026) devolvem quem a matrícula mostra;
         // o vigia tem bloco próprio (`vigia`).
-        return $p->tipo === 'imovel' && in_array((string) data_get($p->composicao, 'opcoes.modo', 'compra'), ['compra', 'anunciar', 'escritura'], true);
+        return $p->tipo === 'imovel' && in_array((string) data_get($p->composicao, 'opcoes.modo', 'compra'), ['compra', 'anunciar', 'escritura', 'regular'], true);
     }
 
     /** O vigia sem a base nem os vistos (que guardam número de processo por vendedor): só agenda, rodadas e avisos. */
@@ -338,6 +341,10 @@ class RelatoriosApiController extends Controller
             'vendedores.*.uf' => ['nullable', Rule::in(ComposicaoEssencial::UFS)],
             'iptu_prefeitura' => ['nullable', 'string', 'max:60'],
             'iptu_inscricao' => ['nullable', 'string', 'max:40'],
+            // CIB do imóvel (22/12/2026): o código, ou a inscrição na cidade da matrícula (sem ela, vale a do IPTU).
+            // Obrigatório no `regular` ("Meu imóvel está regular?"), conferido no domínio.
+            'cib' => ['nullable', 'string', 'max:12'],
+            'cib_inscricao' => ['nullable', 'string', 'max:40'],
             // Vigia até a escritura: a data (AAAA-MM-DD, janela conferida no domínio) e o celular do aviso.
             'escritura_em' => ['required_if:modo,vigia', 'nullable', 'date_format:Y-m-d'],
             'aviso' => ['nullable', 'array'],

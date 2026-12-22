@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -27,8 +28,9 @@ class VigilanciaPrepararCobrancaCommand extends Command
                 DB::statement("SET LOCAL lock_timeout = '2s'");
                 DB::select('select pg_advisory_xact_lock(hashtextextended(?, 0))', ['schema:vigilancia-cobranca']);
             }
-            $migration = require database_path('migrations/2026_07_31_000003_create_processos_tables.php');
-            $migration->prepararCobrancaVigilanciaPorVerificacao();
+            if (! Schema::hasColumn('vigilancias_parte', 'cobranca_por_verificacao')) {
+                Schema::table('vigilancias_parte', fn (Blueprint $table) => $table->boolean('cobranca_por_verificacao')->default(false));
+            }
         });
         $this->info('Coluna instalada; contratos existentes preservados.');
 

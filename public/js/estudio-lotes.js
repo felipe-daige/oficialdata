@@ -1,9 +1,11 @@
 "use strict";
 
 // Um acompanhamento por lote, independente da vida do catálogo e da gaveta.
-window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatriculas, { api, registrarNoCaso, request } = {}) {
+window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatriculas, { api, registrarNoCaso, request, proximoPasso, toast } = {}) {
   const prefixo = "estudio:lote:" + document.body.dataset.account + ":";
+  const resumos = "estudio:pacote:" + document.body.dataset.account + ":";
   const lotes = new Map();
+  const pacote = window.estudioPacote({ resumo, lerStatus, lerDetalhe });
   const avisos = new EventTarget();
   // O quadro só acompanha os mesmos lotes da pílula. Não inicia outro polling
   // nem grava o documento, as fontes recebidas ou o resultado no navegador.
@@ -13,26 +15,42 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     return { id, pessoaId, familia, url, final: dados.final, erro: dados.erro,
       situacao: dados.situacao, quantidade: dados.quantidade, fontes: dados.fontes };
   }
+  function estados(lote, progresso) {
+    // Casos mostra uma linha por pessoa. O quadro indexa cada família separadamente.
+    if (!lote.pacote || progresso) return [aviso(lote)].filter(Boolean);
+    return (lote.dados.grupos || []).map(g => aviso({
+      ...lote, ...g, id: g.id + ":" + g.familia,
+    })).filter(Boolean);
+  }
   function publicar(lote, evento = "lote") {
-    const estado = aviso(lote);
-    if (estado) avisos.dispatchEvent(new CustomEvent(evento, { detail: estado }));
+    const total = aviso(lote);
+    if (!total) return;
+    avisos.dispatchEvent(new CustomEvent("progresso", { detail: total }));
+    for (const estado of estados(lote, false)) {
+      if (lote.pacote && estado.final) {
+        lote.avisadas ??= new Set();
+        if (lote.avisadas.has(estado.id)) continue;
+        lote.avisadas.add(estado.id);
+        invalidar?.();
+      }
+      if (estado.final || evento === "lote") avisos.dispatchEvent(new CustomEvent("lote", { detail: estado }));
+    }
   }
   function observarLotes(receber, { progresso = false } = {}) {
     const aoMudar = e => receber(e.detail);
-    avisos.addEventListener("lote", aoMudar);
-    // Só a lista pede parciais. O quadro continua redesenhando no início e no fim.
-    if (progresso) avisos.addEventListener("progresso", aoMudar);
+    const evento = progresso ? "progresso" : "lote";
+    avisos.addEventListener(evento, aoMudar);
     for (const lote of lotes.values()) {
-      const estado = aviso(lote);
-      if (estado && !estado.final) receber(estado);
+      for (const estado of estados(lote, progresso)) if (!estado.final) receber(estado);
     }
-    return () => {
-      avisos.removeEventListener("lote", aoMudar);
-      avisos.removeEventListener("progresso", aoMudar);
-    };
+    return () => avisos.removeEventListener(evento, aoMudar);
   }
+  const fontesRurais = {
+    sigef_parcelas: "SIGEF", sigef_detalhes_parcela: "Registro no SIGEF", car_imovel: "CAR",
+    car_demonstrativo: "Demonstrativo do CAR", sncr_ccir: "CCIR", cafir_imovel: "CAFIR",
+  };
   const esperas = [2000, 4000, 8000];
-  const porResposta = lote => ["certidoes", "dividas", "bens", "rural"].includes(lote.familia);
+  const porResposta = lote => ["certidoes", "dividas", "bens", "vinculos", "credito", "rural"].includes(lote.familia);
   const temDetalhe = lote => porResposta(lote) || ["localizar", "processos", "matricula"].includes(lote.familia);
   const pilulas = document.createElement("div");
   pilulas.className = "pilulas";
@@ -128,6 +146,9 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     const lista = rede.length ? rede : trilha;
     const fontes = lista.length ? porFonte(lista)
       : lote.fontes.map(nome => linha(nome, { status }));
+    if (lote.familia === "rural") {
+      for (const f of fontes) f.nome = fontesRurais[f.chave] || fontesRurais[f.executada] || f.nome;
+    }
     // Uma pendência sobrevive ao fechamento do lote. Só a rede confirma o
     // retorno da fonte. O resultado parcial continua no mesmo acompanhamento.
     const fila = fontes.some(f => f.estado === "aguardando_retorno");
@@ -136,6 +157,8 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     // já chegou e mantém o mesmo acompanhamento da fila.
     const telaFila = lote.familia === "rural" ? (encerrado ? "resultado:rural" : null) : (encerrado ? "parcial" : "fila");
     const tela = fila ? telaFila : emissao ? "emissao" : null;
+    const filaRural = tela === "resultado:rural" && fontes.find(f =>
+      f.estado === "aguardando_retorno" && (fontesRurais[f.chave] || fontesRurais[f.executada]));
     const final = encerrado && !tela;
     if (final && rede.length === 1 && /^registradores_matricula(?:_direta)?$/.test(rede[0].documento))
       lote.familia = "matricula";
@@ -159,7 +182,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     const vazio = final && !erro && (!temDetalhe(lote) || lote.familia === "rural") &&
       (!r.rede?.total_alvos || r.rede.total_alvos === alvos.length) && ausencia(alvos, fim);
     return {
-      final, fontes, erro, tela: vazio ? "vazio" : tela, vazio,
+      final, fontes, erro, tela: vazio ? "vazio" : tela, vazio, filaRural,
       processos: lote.familia === "processos" || lote.simbolo === "processo",
       nacional: lote.nacional, inicio: lote.inicio,
       progresso: Number.isInteger(r.progresso) && r.progresso >= 0 && r.progresso <= 100 ? r.progresso : null,
@@ -178,7 +201,24 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   // O alvo só vive em memória. Após recarregar, a rede pode identificar a ficha
   // novamente sem guardar nome, telefone ou documento em sessionStorage.
   function identificar(lote, rede) {
+    if (rede?.alvos?.length) {
+      lote.documento = rede.alvos.length === 1 && !(rede.total_alvos > 1) ? rede.alvos[0].documento : null;
+    }
     if (lote.apoio || !rede?.alvos?.length) return;
+    // No atalho de Bens, a rede identifica a empresa que pediu a matrícula.
+    // Recuperar a pessoa escolhida pela ficha, inclusive depois de uma recarga.
+    if (lote.origemBens && lote.pessoaId && api) {
+      if (lote.buscouOrigem) return;
+      lote.buscouOrigem = true;
+      api("/ficha/" + lote.pessoaId).then(({ p }) => {
+        if (lotes.get(lote.id) !== lote || p?.id !== lote.pessoaId || !p.documento) return;
+        const nome = p.nome && FichaMascaras.normalizarDocumento(p.nome) !== p.documento
+          ? tituloEstudio(p.nome) : FichaMascaras.formatar("documento", p.documento);
+        lote.apoio = "Para " + nome;
+        if (aberto === lote && gaveta.el.open) gaveta.apoio(lote.apoio);
+      }).catch(() => { /* A empresa de execução não identifica o titular. */ });
+      return;
+    }
     const [alvo] = rede.alvos;
     const n = rede.total_alvos || rede.alvos.length;
     const nome = alvo.nome && alvo.nome !== "Alvo da consulta" ? tituloEstudio(alvo.nome) : alvo.documento;
@@ -191,7 +231,26 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     // Sem documentos, motivo, resposta da fonte ou chave de cobrança.
     const { id, titulo, fontes, inicio, simbolo, familia, pessoaId, nacional, descobrir } = lote;
     const extra = familia ? { familia, fixa: lote.fixa, nacional, descobrir, proximaLeitura: lote.proximaLeitura } : {};
+    if (lote.pacote) Object.assign(extra, { pacote: lote.pacote, nacionalId: lote.nacionalId });
+    if (lote.origemBens) extra.origemBens = true;
+    if (lote.avisoRural) extra.avisoRural = lote.avisoRural;
     sessionStorage.setItem(prefixo + id, JSON.stringify({ id, titulo, fontes, inicio, simbolo, pessoaId, ...extra }));
+  }
+  // O histórico abre o pacote também pelo lote nacional. Só reutilizamos a
+  // seleção da pílula na mesma sessão e ficha. As respostas vêm de nova leitura.
+  function lembrarPacote(lote) {
+    if (!lote.pacote || lote.historico) return;
+    try {
+      const info = sessionStorage.getItem(prefixo + lote.id);
+      if (info) for (const parte of lote.partes) sessionStorage.setItem(resumos + parte.id, info);
+    } catch { /* O resultado continua disponível na gaveta atual. */ }
+  }
+  function pacoteSalvo(id, pessoaId) {
+    try {
+      const info = JSON.parse(sessionStorage.getItem(resumos + id));
+      if (info?.pessoaId === pessoaId && info?.familia === "pacote" && info.pacote?.length &&
+          Number.isSafeInteger(info.id) && [info.id, info.nacionalId].includes(id)) return info;
+    } catch { /* Um registro local incompleto não impede abrir o lote sozinho. */ }
   }
   function parar(lote) {
     clearTimeout(lote.timer);
@@ -371,7 +430,8 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     const ficha = document.createElement("a");
     ficha.href = "#perfil/" + lote.pessoaId;
     ficha.className = "grande bp";
-    ficha.textContent = "Abrir na Ficha";
+    ficha.textContent = lote.familia === "vinculos" && lote.dados.detalhe?.vinculos?.tipo_pessoa === "PJ"
+      ? "Abrir Ficha da Empresa" : "Abrir na Ficha";
     ficha.onclick = () => gaveta.fechar();
     if (lote.familia === "matricula") {
       const pdf = document.createElement("a");
@@ -394,26 +454,15 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
         if (codigo) voltar(lote, null, codigo);
       });
     }
-    if (lote.dados.final && lote.familia === "certidoes") return ficha;
-    if (lote.dados.final && lote.familia === "bens") {
+    if (lote.dados.final && lote.familia === "bens" && lote.dados.detalhe?.bens) {
       const imoveis = lote.dados.detalhe.bens.imoveis;
-      const pedidos = imoveis.filter(i => i.matricula);
-      if (pedidos.length) {
-        const pedir = async (origem, lista) => {
-          await pedirMatriculas(origem, lista, lote.pessoaId);
-          if (origem.isConnected || aberto !== lote) return;
+      for (const botao of lote.tela.el.querySelectorAll("[data-pedir]")) {
+        botao.onclick = async () => {
+          await pedirMatriculas(botao, [imoveis[botao.dataset.pedir]], lote.pessoaId);
+          if (botao.isConnected || aberto !== lote) return;
           aberto = null;
           retirar(lote);
         };
-        for (const botao of lote.tela.el.querySelectorAll("[data-pedir]"))
-          botao.onclick = () => pedir(botao, [imoveis[botao.dataset.pedir]]);
-        const todos = document.createElement("button");
-        todos.type = "button";
-        todos.className = "grande bp pedirTodas";
-        todos.textContent = pedidos.length === 1 ? "Pedir a Matrícula" : `Pedir as ${pedidos.length} Matrículas`;
-        todos.onclick = () => pedir(todos, pedidos);
-        acoes.append(nova, todos);
-        return acoes;
       }
     }
     acoes.append(nova, ficha);
@@ -468,13 +517,64 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
         tela.el.querySelector(".caixaEstado").textContent =
           "Isso também é informação. Fica registrado no caso com a data da busca.";
         acoes.append(registrar);
-        if (!acoes.isConnected) gaveta.pe(acoes);
+        if (!acoes.isConnected) tela.el.append(acoes);
       }).catch(() => { /* Sem confirmação da ficha, o registro não é oferecido. */ });
     }
     return acoes.childElementCount ? acoes : null;
   }
 
-  function exibir(lote, pelaPilula = false) {
+  function sugerir(lote, acoes) {
+    const { tela, dados } = lote;
+    const matricula = lote.familia === "matricula" && dados.detalhe?.matricula;
+    const pessoaId = lote.pessoaId || matricula?.pessoa_id;
+    const atual = () => aberto === lote && lote.tela === tela && acoes.isConnected &&
+      gaveta.el.open && !gaveta.el.classList.contains("sai");
+    const familia = lote.familia || (dados.processos ? "processos" : null);
+    proximoPasso({
+      resultados: dados.grupos || [{ familia, dados }], motivo: lote.motivo || dados.motivo, atual, acoes,
+      async ficha(id = pessoaId) {
+        if (!Number.isSafeInteger(id) || id <= 0) return;
+        if (id !== pessoaId && !matricula?.donos?.some(t => t.pessoa_id === id)) return;
+        const ficha = await api("/ficha/" + id);
+        if (ficha.p?.id !== id || !ficha.p.documento) return;
+        // No atalho de Bens, o cartório usa a empresa da conta como referência de execução.
+        // A ficha de origem vem de Bens e as demais vêm dos documentos conferidos na leitura.
+        if (matricula && (id !== pessoaId || lote.origemBens || matricula.pessoa_id === id)) return ficha;
+        const documento = dados.vazio?.documento || lote.documento;
+        if (!documento || documento.replace(/\W/g, "") !== ficha.p.documento) return;
+        return ficha;
+      },
+      aviso: dados.filaRural && {
+        ativo: lote.avisoRural === dados.filaRural.chave,
+        alternar() {
+          const chave = dados.filaRural.chave;
+          lote.avisoRural = lote.avisoRural === chave ? null : chave;
+          try { salvar(lote); } catch { /* O aviso continua nesta página. */ }
+          return !!lote.avisoRural;
+        },
+      },
+      sair() {
+        if (aberto !== lote) return;
+        aberto = null;
+        retirar(lote);
+      },
+      voltar: () => exibir(lote, false, true),
+    }).catch(() => { /* Sem histórico confirmado, o resultado continua disponível sem sugestão. */ });
+  }
+
+  function abrirFamilia(lote, grupo) {
+    const rolagem = gaveta.el.querySelector(".corpo").scrollTop;
+    const voltar = () => {
+      exibir(lote, false, true);
+      gaveta.el.querySelector(".corpo").scrollTop = rolagem;
+      lote.tela.el.querySelector('[data-abrir-grupo="' + grupo.familia + '"]')?.focus({ preventScroll: true });
+    };
+    retirar(lote);
+    exibir({ ...grupo, voltar, historico: true, fixa: true, pessoaId: lote.pessoaId,
+      apoio: lote.apoio, documento: lote.documento, motivo: lote.motivo || lote.dados.motivo }, false, true);
+  }
+
+  function exibir(lote, pelaPilula = false, restaurar = false) {
     if (lote.fallback) return location.assign(lote.url);
     const daLista = !!lista;
     lista = null;
@@ -486,6 +586,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     aberto = lote;
     const final = lote.dados.final;
     const classe = final ? EstudioTela.Resultado : EstudioTela.Processando;
+    if (final && lote.pacote) lote.dados.pessoa = lote.apoio?.replace(/^Para /, "");
     const propria = temDetalhe(lote) && !lote.descobrir &&
       (final ? lote.dados.detalhe : lote.nacional || lote.familia === "localizar" || porResposta(lote));
     // Quando ícone e família têm a mesma chave, uma falha ou um detalhe
@@ -500,8 +601,26 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     if (lote.dados.tela === "fila") link.prepend(icone("expandir"));
     const parcial = lote.dados.tela === "parcial" || lote.dados.tela === "resultado:rural";
     const conteudo = { apoio: lote.apoio || "", etapa: final || parcial ? 2 : 1, corpo: lote.tela.el, pe: link };
-    if (lote.dados.vazio) {
-      conteudo.pe = acoesVazio(lote);
+    if (lote.pacote && final && lote.tela.el.querySelector(".resumoPacote")) {
+      conteudo.pe = acoesResultado(lote);
+      for (const botao of lote.tela.el.querySelectorAll("[data-abrir-grupo]")) {
+        const grupo = lote.dados.grupos.find(g => g.familia === botao.dataset.abrirGrupo);
+        botao.onclick = () => abrirFamilia(lote, grupo);
+      }
+    } else if (lote.pacote && !final) {
+      const rodape = document.createDocumentFragment();
+      const nota = document.createElement("span");
+      nota.className = "apoio notaFecharPacote";
+      nota.textContent = lote.pacote.length === 1 ? "Pode Fechar: Avisamos Quando Terminar"
+        : "Pode Fechar: Avisamos Quando as " + lote.pacote.length + " Terminarem";
+      rodape.append(nota, link);
+      conteudo.pe = rodape;
+    } else if (lote.dados.vazio) {
+      const extras = acoesVazio(lote);
+      if (lote.pessoaId && lote.dados.vazio.documento) {
+        if (extras) lote.tela.el.append(extras);
+        conteudo.pe = acoesResultado(lote);
+      } else conteudo.pe = extras;
     } else if (lote.dados.tela === "emissao") {
       const fechar = document.createElement("button");
       fechar.type = "button";
@@ -522,11 +641,14 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       conteudo.corpo = corpo;
       conteudo.pe = acoesResultado(lote);
     }
-    if (gaveta.el.open && !lote.descobrir && !daLista) gaveta.atualizar(conteudo);
-    else gaveta.abrir({ ...conteudo, titulo: lote.titulo, selo: icone(lote.simbolo) });
+    if (gaveta.el.open && !lote.descobrir && !daLista && !restaurar) gaveta.atualizar(conteudo);
+    else gaveta.abrir({ ...conteudo, titulo: lote.titulo, selo: icone(lote.simbolo), voltar: lote.voltar });
+    if (lote.voltar) gaveta.el.querySelector('[data-a="back"]').hidden = false;
     lote.pelaPilula ||= pelaPilula;
     lote.resultadoExibido = final;
     if (final) resultadoVisto = lote.pessoaId;
+    if ((final || lote.dados.filaRural) && conteudo.pe?.classList.contains("acoesResultado"))
+      sugerir(lote, conteudo.pe);
     pilula();
   }
   gaveta.el.addEventListener("gaveta:fechada", () => {
@@ -544,7 +666,8 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     }
   });
   function falhou(lote) {
-    publicar({ ...lote, dados: { final: true, erro: true } });
+    const grupos = lote.dados.grupos?.map(g => ({ ...g, dados: { final: true, erro: true } }));
+    publicar({ ...lote, dados: { final: true, erro: true, grupos } });
     const visivel = aberto === lote && gaveta.el.open && !gaveta.el.classList.contains("sai");
     if (visivel) {
       retirar(lote);
@@ -560,10 +683,21 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   }
   function atualizar(lote, dados) {
     const mudou = lote.dados.fontes !== dados.fontes;
-    const trocouTela = lote.dados.tela !== dados.tela;
+    const trocouTela = lote.dados.tela !== dados.tela || lote.dados.filaRural?.chave !== dados.filaRural?.chave;
     lote.dados = dados;
-    if (dados.final) publicar(lote);
-    else if (mudou) publicar(lote, "progresso");
+    if (lote.avisoRural) {
+      const fonte = dados.fontes.find(f => f.chave === lote.avisoRural);
+      if (dados.final || fonte?.respondida) {
+        lote.avisoRural = null;
+        try { salvar(lote); } catch { /* A pílula continua disponível. */ }
+        if (!dados.erro && fonte?.respondida && fonte.tom === "ok" && fonte.texto !== "Nada encontrado")
+          toast?.(`O ${fonte.nome} chegou. Veja o resultado de Imóvel Rural.`);
+      }
+    }
+    if (dados.final) {
+      lembrarPacote(lote);
+      publicar(lote);
+    } else if (mudou) publicar(lote, "progresso");
     if (aberto !== lote) pilula();
     else if (gaveta.el.classList.contains("sai") || !gaveta.el.open) return; // O fechamento já está em curso.
     else if (dados.final || trocouTela) exibir(lote);
@@ -583,7 +717,8 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     }
     // O último status pode fechar o lote e entregar a última fonte de uma vez.
     // Mostre o último carimbo ou a soma antes de trocar a cena pelo resultado.
-    if (porResposta(lote) && !lote.dados.tela && aberto === lote && lote.terminal.detalhe && !lote.fimDaCena) {
+    if ((lote.pacote || (porResposta(lote) && !lote.dados.tela && lote.terminal.detalhe)) &&
+        aberto === lote && !lote.fimDaCena) {
       lote.tela.recebe(lote.terminal);
       lote.fimDaCena = Date.now() + 900;
     }
@@ -644,7 +779,20 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     const limite = setTimeout(cancelar, 10000);
     try {
       if (!Number.isSafeInteger(id) || id <= 0) throw Error();
-      if (lotes.has(id)) return exibir(lotes.get(id));
+      const ativo = lotes.get(id) || [...lotes.values()].find(l => l.nacionalId === id);
+      if (ativo) return exibir(ativo, false, !!ativo.pacote);
+      const salvo = pacoteSalvo(id, info.pessoaId);
+      if (salvo) {
+        const anterior = { ...salvo, historico: true, voltar, url: caminho(salvo.id) };
+        pacote.iniciar(anterior);
+        const resposta = await pacote.ler(anterior, leitura.signal);
+        if (!atual()) return;
+        if (!resposta) throw Error();
+        if (!resposta.dados.final) return iniciar(salvo, true);
+        anterior.dados = resposta.dados;
+        identificar(anterior, resposta.rede);
+        return exibir(anterior, false, true);
+      }
       const lote = { ...info, id, url: caminho(id) + url.search, historico: true, fontes: [info.titulo] };
       const r = await lerStatus(id, leitura.signal);
       if (!atual()) return;
@@ -698,6 +846,18 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
           if (lote.terminal || lote.dados.final) {
             if (!bens.imoveis.length && !bens.empresas.length && !bens.veiculos.length && !resumo.sem_resultados.length) return;
           }
+        } else if (lote.familia === "vinculos") {
+          const v = detalhe.vinculos;
+          if (![v?.socios, v?.empresas, v?.parentes, v?.pistas].every(Array.isArray) ||
+              !v.empresas.every(e => Array.isArray(e?.socios)) || !v.pistas.every(p => Array.isArray(p?.socios))) return;
+          if (!v.empresa && !v.socios.length && !v.empresas.length && !v.parentes.length && !resumo.sem_resultados.length) return;
+        } else if (lote.familia === "credito") {
+          const c = detalhe.credito;
+          const campos = ["score", "renda", "cpf_situacao", "obito"];
+          if (!campos.every(k => c?.[k] === null || (c?.[k] && typeof c[k] === "object" && !Array.isArray(c[k])))) return;
+          if (c.score && !Number.isFinite(c.score.valor)) return;
+          if (c.obito && typeof c.obito.consta !== "boolean") return;
+          if (!campos.some(k => c[k]) && !resumo.sem_resultados.length) return;
         } else if (!Array.isArray(detalhe[lote.familia]) ||
             (!detalhe[lote.familia].length && !resumo.sem_resultados.length)) return;
       }
@@ -755,12 +915,12 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     if (lote.falhas >= esperas.length) return falhou(lote);
     const pedido = lote.pedido = new AbortController();
     try {
-      const r = await lerStatus(lote.id, pedido.signal);
+      const r = lote.pacote ? await pacote.ler(lote, pedido.signal) : await lerStatus(lote.id, pedido.signal);
       if (lote.pedido !== pedido) return;
       if (r === undefined) return reconectar(lote);
       if (r.success === false || (r.consulta_lote_id != null && Number(r.consulta_lote_id) !== lote.id))
         return falhou(lote);
-      const dados = resumo(lote, r);
+      const dados = lote.pacote ? r.dados : resumo(lote, r);
       lote.falhas = 0;
       lote.retomarEm = 0;
       identificar(lote, r.rede);
@@ -817,7 +977,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       if (mostrar) exibir(anterior);
       return;
     }
-    lote.dados = resumo(lote, { status: "pendente" });
+    lote.dados = lote.pacote ? pacote.iniciar(lote) : resumo(lote, { status: "pendente" });
     salvar(lote);
     lotes.set(lote.id, lote);
     if (mostrar) exibir(lote);
@@ -850,8 +1010,11 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       const url = new URL(r.redirect_url, location.href);
       const id = Number(url.pathname.match(/^\/app\/consulta\/lote\/(\d+)\/?$/)?.[1]);
       const ids = new Set([id, ...(r.busca_nacional_lote_ids || []), ...(r.lote_ids || [])].map(Number));
-      if (!Number.isSafeInteger(id) || id <= 0 || ids.size !== 1 || (r.consulta_lote_id && Number(r.consulta_lote_id) !== id))
-        return location.assign(r.redirect_url);
+      const nacionalId = contexto.nacional ? Number(r.busca_nacional_lote_ids?.[0] || id) : null;
+      const misto = contexto.pacote?.length && nacionalId && nacionalId !== id && ids.has(nacionalId);
+      if ([...ids].some(n => !Number.isSafeInteger(n) || n <= 0) || ids.size !== (misto ? 2 : 1) ||
+          (r.consulta_lote_id && Number(r.consulta_lote_id) !== id)) return location.assign(r.redirect_url);
+      if (contexto.pacote?.length) contexto.nacionalId = nacionalId;
       iniciar({ ...contexto, id, inicio: Date.now() }, mostrar, r.redirect_url);
     } catch { location.assign(r.redirect_url); }
   }

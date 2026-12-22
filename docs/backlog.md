@@ -5,9 +5,11 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 22/12/2026 | [Próximo Passo na gaveta](produtos/investigacao/README.md#gaveta-de-consultas) sugere processos de outro titular, aviso de documento rural, ficha de sócio em comum e contatos a partir da renda informada.
 - [x] 22/12/2026 | [Imóveis na gaveta do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) com PDF da matrícula, leitura confirmada, titulares e ônus vigentes e consulta rural com parcelas do SIGEF, mapa do CAR e acompanhamento do CCIR.
-
+- [x] 22/12/2026 | [Migrations por domínio](plataforma/schema.md#instalação-limpa) — 83 arquivos reduzidos a 9 nomes já registrados, 131 tabelas e comparação reproduzível dos catálogos.
 - [x] 22/12/2026 | [Processos no Estúdio](produtos/monitoramento-processos/README.md#estúdio-de-processos) usa a gaveta compartilhada nos formulários, nas confirmações e no painel do Quadro.
+- [x] 22/12/2026 | [Próximo Passo no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) usa os achados, o histórico e a cotação. O texto da cobrança se adapta à ficha. A gaveta acompanha as famílias, retoma os lotes e mostra o resumo com acesso a cada resultado.
 - [x] 22/12/2026 | [Motivo primeiro no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas). Nova Consulta monta o pacote, exclui famílias já consultadas e usa o motivo do caso com troca local.
 
 - [x] 22/12/2026 | [Modos da gaveta do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) com índice da ficha, fontes, registro de contato, Documentos, Monitoramento, busca no Quadro, registros do Caso e Nova Investigação. Emolumentos permite tentar novamente na mesma gaveta.
@@ -20,6 +22,8 @@ tags: [backlog]
 
 - [x] 21/12/2026 | [Processos](produtos/monitoramento-processos/README.md) exibe o aviso de sessão expirada no celular. No [Estúdio](produtos/investigacao/README.md#gaveta-de-consultas), o teste de Famílias aguarda o fechamento e o quadro identifica celular e fixo.
 
+- [x] 22/12/2026 | [Gaveta do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) com Vínculos e Crédito e Renda nas etapas Consultando e Resultado.
+
 - [x] 22/12/2026 | A [gaveta do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) recebe Certidões, Dívidas e Protestos e Bens do próprio lote.
 
 - [x] 21/12/2026 | [Estúdio](produtos/investigacao/README.md#abertura-do-acervo) com esqueleto por tela, espera acessível e testes de altura, busca curta em Consultas e textos das prévias do menu.
@@ -30,7 +34,7 @@ tags: [backlog]
 
 - [x] 21/12/2026 | [Adicionar Alvo](produtos/investigacao/README.md#adicionar-alvo) no quadro, na busca e no Resumo do caso e no formulário de [Relatórios do Estúdio](produtos/relatorios/README.md#relatórios-no-estúdio).
 
-- [x] 22/12/2026 | [CIB do imóvel](provedores/receita-federal/cib.md): atendente (#707, #714 a #722), fonte `cib_imovel`, API `cib-imovel` e documento `cib` abertos depois da prova real (Rio, Dourados, R$ 0); avulsa da Ficha no ar (fichadoimovel#48). Falta o relatório "Meu imóvel está regular?".
+- [x] 22/12/2026 | [CIB do imóvel](provedores/receita-federal/cib.md): atendente (#707, #714 a #722), fonte `cib_imovel`, API `cib-imovel` e documento `cib` abertos depois da prova real (Rio, Dourados, R$ 0); avulsa da Ficha no ar (fichadoimovel#48). Relatório "Meu imóvel está regular?" (modo `regular`, R$ 59 + cartório) e CIB nos relatórios do imóvel no PR claude/cib-regular; falta a tela na Ficha.
 - [ ] 21/12/2026 | [AL](provedores/sefaz-al/smokes.md) com duas respostas recusadas no enunciado das rodas: instrução em inglês, diagnóstico `difere` e teto de 6 tarefas. Falta a prova.
 
 - [x] 21/12/2026 | [DF](provedores/sefaz-df/certidao-debitos.md#turnstile-pago-21122026) com Turnstile pago após falha nativa (600010). Publicado no CJF em `f5788f8a-91a7bb25717a`; prova única emitiu negativa por US$ 0,0075.
@@ -2722,3 +2726,6 @@ tags: [backlog]
 - [x] 15/12/2026: página Pessoas da Ficha (lista da conta, ficha da pessoa com os 5 temas, guarda por plano) e retenção do pedido que passa a apagar `pessoas[]` e `processos_onus[]`; detalhe em [Ficha](produtos/ficha-do-imovel.md).
 - [x] 15/12/2026. Ficha do Imóvel: selo “Admin” mais compacto nas telas de clientes. [Registro](produtos/ficha-do-imovel.md#log).
 - [x] 17/12/2026. Endereço mais provável no resultado do CPF, convite entre bureau e localização e kit "Endereço atualizado". [Registro](produtos/investigacao/README.md#endereço-mais-provável-e-convite-entre-bureau-e-localização--17122026).
+- [x] 22/12/2026. Sonda diária do PDF oficial do CIB (e-CIB) no atendente da Receita, com aviso no resumo diário quando voltar. [Registro](provedores/receita-federal/cib.md#log).
+- [x] 22/12/2026. Recon grátis dos serviços públicos da Receita (Imóveis e Certidões e Validações): CND do portal novo com obra e ITR, RFFP sem captcha. [Registro](provedores/receita-federal/README.md#portal-de-serviços-o-que-serve-para-consultar-terceiros-recon-de-22122026-r-0).
+- [x] 22/12/2026. Representações fiscais para fins penais da Receita (`rfb_representacao_penal`), fonte grátis sem captcha, com o PDF da Receita no achado. [Registro](provedores/receita-federal/rffp.md).

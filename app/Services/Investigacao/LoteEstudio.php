@@ -9,6 +9,8 @@ use App\Services\Api\BuscaNacional\ResultadoBuscaNacional;
 use App\Services\Investigacao\Cruzamento\EnderecoMaisProvavel;
 use App\Services\Investigacao\Cruzamento\ExtratorAtomos;
 use App\Support\AccountContext;
+use App\Support\Api\ChavesDaFonte;
+use App\Support\Dinheiro;
 use App\Support\Mapas\EnderecoTexto;
 use App\Support\TelefoneBr;
 use Illuminate\Support\Arr;
@@ -31,7 +33,10 @@ final class LoteEstudio
         $dados = $contatos = $tribunais = [];
         $data = null;
         $nacional = PainelBuscaNacional::ehBuscaNacional($lote);
-        $resultados = $lote->resultados()->get(['id', 'consulta_lote_id', 'status', 'resultado_dados', 'consultado_em']);
+        $resultados = $lote->resultados()->get([
+            'id', 'consulta_lote_id', 'status', 'resultado_dados', 'consultado_em',
+            'alvo_documento', 'participante_id', 'cliente_id',
+        ]);
         foreach ($resultados as $linha) {
             $blocos = (array) $linha->resultado_dados;
             $dados += $blocos;
@@ -49,6 +54,8 @@ final class LoteEstudio
         $andamento = $this->painel->andamento($lote, $dados, $tribunais);
         $resultado = $this->resultado->consolidar($tribunais, $dados);
         $porFonte = array_column($andamento, null, 'fonte');
+        $partes = $resultados->count() === 1 && $lote->total_participantes === 1
+            ? $this->partesConsultadas($tribunais, $dados) : [];
         $processos = [];
         foreach ($resultado['processos'] as $processo) {
             $origens = array_map(fn ($fonte) => $porFonte[$fonte], $processo['fontes']);
@@ -57,7 +64,7 @@ final class LoteEstudio
             $processos[] = Arr::only($processo, ['numero', 'ano', 'classe', 'assunto', 'orgao', 'distribuicao']) + [
                 'tribunal' => $processo['sigla'], 'grau' => count($graus) === 1 ? reset($graus) : null,
                 'fonte' => $processo['fontes'][0] ?? ($processo['bndt'] ? 'bndt' : null),
-            ];
+            ] + ($partes[preg_replace('/\D/', '', $processo['numero'] ?? '')] ?? []);
         }
 
         $tipos = array_count_values(array_column($contatos, 'tipo'));
@@ -82,19 +89,77 @@ final class LoteEstudio
             'falhas' => $falhas, 'inconclusivos' => $inconclusivos,
         ];
 
-        $familias = $this->familias->ler($lote->user_id, $resultados);
-        if ($resultados->count() === 1 && (isset($dados['registradores_matricula']) || isset($dados['registradores_matricula_direta']))) {
+        // Não cruzar quadros societários nem combinar score e renda de pessoas diferentes.
+        $individual = $lote->total_participantes <= 1 && $resultados->count() === 1;
+        $familias = $this->familias->ler($lote->user_id, $resultados, $individual);
+        if ($individual && (isset($dados['registradores_matricula']) || isset($dados['registradores_matricula_direta']))) {
             $matricula = $this->matricula->ler($resultados->first(), app(AccountContext::class));
             if ($matricula) {
                 $familias['matricula'] = $matricula;
             }
         }
-        if ($resultados->count() === 1 && ($rural = $this->rural->ler($dados))) {
+        if ($individual && ($rural = $this->rural->ler($dados))) {
             $familias['rural'] = $rural;
         }
         $resumo += $familias['resumo'];
 
-        return compact('contatos', 'processos', 'resumo') + $familias;
+        $motivo = $lote->sensivel_finalidade;
+
+        return compact('contatos', 'processos', 'resumo', 'motivo') + $familias;
+    }
+
+    /** O consolidado não expõe as partes. Só ligar o papel explícito do alvo ao mesmo CNJ, sem nomes. */
+    private function partesConsultadas(array $tribunais, array $dados): array
+    {
+        $partes = [];
+        foreach ($tribunais as $tribunal) {
+            if ($tribunal['estado'] !== 'positiva') {
+                continue;
+            }
+            foreach (ChavesDaFonte::de($tribunal['fonte']) as $chave) {
+                foreach ((array) ($dados[$chave]['registros'] ?? []) as $r) {
+                    if (! is_array($r)) {
+                        continue;
+                    }
+                    $numero = $r['processo'] ?? $r['numero'] ?? $r['numero_processo'] ?? $r['numero_cnj'] ?? null;
+                    $cnj = is_string($numero) ? preg_replace('/\D/', '', $numero) : '';
+                    if (strlen($cnj) !== 20) {
+                        continue;
+                    }
+                    foreach (['parte_consultada_polo', 'parte_consultada'] as $campo) {
+                        $polo = is_string($r[$campo] ?? null) ? trim(explode(':', $r[$campo], 2)[0]) : '';
+                        if ($polo !== '') {
+                            $papel = match (mb_strtolower($polo)) {
+                                // O papel identifica a posição no processo. A ficha orienta o texto do cartão.
+                                'ré', 'réu', 'reu', 'requerido', 'requerida', 'passivo', 'polo passivo' => 'Polo Passivo',
+                                'autor', 'autora', 'requerente', 'ativo', 'polo ativo' => 'Polo Ativo',
+                                default => null,
+                            };
+                            if ($papel) {
+                                $partes[$cnj]['papeis'][$papel] = true;
+                            }
+                        }
+                    }
+                    $valor = $r['normalizado_valor_acao'] ?? $r['valor_acao'] ?? $r['valor_causa'] ?? $r['valor_da_causa'] ?? null;
+                    if (is_string($valor) && preg_match('/^(?:R\$\s*)?(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2}$/u', trim($valor))) {
+                        $valor = Dinheiro::deBrl($valor);
+                    }
+                    if (is_numeric($valor) && is_finite((float) $valor) && $valor > 0) {
+                        $partes[$cnj]['valores'][Dinheiro::brl((float) $valor)] = true;
+                    }
+                }
+            }
+        }
+
+        return array_map(static function (array $parte) {
+            $papeis = $parte['papeis'] ?? [];
+            $valores = $parte['valores'] ?? [];
+
+            return array_filter([
+                'papel' => count($papeis) === 1 ? array_key_first($papeis) : null,
+                'valor' => count($valores) === 1 ? array_key_first($valores) : null,
+            ]);
+        }, $partes);
     }
 
     private function contatos(array $dados): array

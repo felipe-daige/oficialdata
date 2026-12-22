@@ -87,7 +87,7 @@ final class LaudoImovel
     ];
 
     /** Gatilhos do semáforo que os pontos já explicam com os dados de cada seção. */
-    private const COBERTOS = '/pontos de atenção|alto risco|não confere com o dono|não foi informado como vendedor|Não foi possível conferir o vendedor|em vigor|terminou, mas a penhora|^Prefeitura|a fonte não respondeu|ler a matrícula|leitura automática|já existia quando o imóvel foi transmitido/u';
+    private const COBERTOS = '/pontos de atenção|alto risco|não confere com o dono|não foi informado como vendedor|não foi informado no pedido|Não foi possível conferir o vendedor|Não foi possível conferir o dono informado|em vigor|terminou, mas a penhora|^Prefeitura|a fonte não respondeu|ler a matrícula|leitura automática|já existia quando o imóvel foi transmitido/u';
 
     /** "MARIA DA SILVA" vira "Maria da Silva"; nome que já vem com minúsculas fica como veio. */
     public static function nome(?string $nome): string
@@ -213,9 +213,23 @@ final class LaudoImovel
             }
         }
 
+        // CIB × matrícula (22/12/2026): cada acerto com onde ir e o que levar.
+        $textosCib = array_column((array) ($d['conferenciaCib']['itens'] ?? []), 'texto');
+        foreach ((array) ($d['conferenciaCib']['itens'] ?? []) as $c) {
+            if (($c['cor'] ?? null) !== 'amarelo') {
+                continue;
+            }
+            $acao = (array) ($c['acao'] ?? []);
+            $ponto('amarelo', $c['chave'] === 'endereco' ? 'mapa' : 'casa', (string) ($c['achado'] ?? $c['rotulo']),
+                self::emLinhas(array_filter([filled($c['cib'] ?? null) ? 'Prefeitura: '.$c['cib'] : null, filled($c['cartorio'] ?? null) ? 'Matrícula: '.$c['cartorio'] : null])),
+                (string) $c['texto'],
+                // Sigla ("CND de obra") fica em maiúscula; o resto do item entra em minúscula no meio da frase.
+                $acao === [] ? null : $acao['titulo'].' em '.$acao['onde'].'. Leve: '.self::lista(array_map(fn ($x) => preg_match('/^\p{Lu}\p{Lu}/u', $x) ? $x : mb_strtolower(mb_substr($x, 0, 1)).mb_substr($x, 1), (array) $acao['leve'])).'.');
+        }
+
         // O que o semáforo achou e as seções acima não explicam (alertas da leitura, campos em branco).
         foreach ($gatilhos as $g) {
-            if (preg_match(self::COBERTOS, (string) ($g['texto'] ?? '')) !== 1) {
+            if (preg_match(self::COBERTOS, (string) ($g['texto'] ?? '')) !== 1 && ! in_array($g['texto'] ?? null, $textosCib, true)) {
                 $ponto($g['cor'] === 'vermelho' ? 'vermelho' : 'amarelo', 'alerta', rtrim((string) $g['texto'], '.'), null, null,
                     'Confira esse trecho no PDF do cartório, anexo no fim deste relatório.');
             }
@@ -240,15 +254,22 @@ final class LaudoImovel
      * @param  list<array{cor: string}>  $pontos
      * @return array{cor: string, rotulo: string, titulo: string, frase: string}
      */
-    public static function sinal(array $semaforo, array $pontos, bool $anunciar = false): array
+    public static function sinal(array $semaforo, array $pontos, bool $anunciar = false, bool $regular = false): array
     {
         $cor = in_array($semaforo['cor'] ?? '', ['verde', 'amarelo', 'vermelho'], true) ? $semaforo['cor'] : 'amarelo';
         $conta = array_count_values(array_column($pontos, 'cor')) + ['vermelho' => 0, 'consta' => 0, 'amarelo' => 0, 'cinza' => 0];
         $resolver = $conta['vermelho'] + $conta['consta'] + $conta['amarelo'];
-        $quando = $anunciar ? 'antes de anunciar' : 'antes de assinar';
+        $quando = $regular ? 'para deixar o imóvel em ordem' : ($anunciar ? 'antes de anunciar' : 'antes de assinar');
         $confirmar = $conta['cinza'] > 0 ? ' Há mais '.$conta['cinza'].' para confirmar.' : '';
 
-        [$titulo, $frase] = match (true) {
+        // Meu imóvel está regular? (22/12/2026): quem lê é o dono, e o verde nunca diz "regular".
+        [$titulo, $frase] = $regular ? match (true) {
+            $cor === 'verde' => ['Em ordem nas bases consultadas.', SemaforoImovel::TEXTO_VERDE_REGULAR],
+            $cor === 'vermelho' => [self::contar($resolver, 'pendência', 'pendências').' para resolver, '.self::contar($conta['vermelho'], 'grave', 'graves').'.',
+                'Leve este relatório a um advogado antes de vender, financiar ou doar o imóvel.'.$confirmar],
+            $resolver > 0 => [self::contar($resolver, 'acerto', 'acertos').' '.$quando.'.', 'Veja abaixo onde ir e o que levar em cada um.'.$confirmar],
+            default => [self::contar($conta['cinza'], 'ponto', 'pontos').' para confirmar.', 'O que respondeu não mostrou pendência. Veja abaixo o que faltou.'],
+        } : match (true) {
             $cor === 'verde' => ['Nada encontrado nas bases consultadas.', $anunciar
                 ? 'Não achamos impedimento nas bases consultadas nem na leitura da matrícula. Confira a lista antes de anunciar.'
                 : 'Não achamos impedimento nas bases consultadas nem na leitura da matrícula. Confira a lista antes de assinar.'],
@@ -260,7 +281,7 @@ final class LaudoImovel
             default => [self::contar($conta['cinza'], 'ponto', 'pontos').' para confirmar '.$quando.'.', 'O que respondeu não mostrou problema. Veja abaixo o que faltou.'],
         };
 
-        return ['cor' => $cor, 'rotulo' => $cor === 'verde' ? 'Sem apontamentos' : self::CORES[$cor]['rotulo'], 'titulo' => $titulo, 'frase' => $frase];
+        return ['cor' => $cor, 'rotulo' => $cor === 'verde' ? ($regular ? 'Em ordem' : 'Sem apontamentos') : self::CORES[$cor]['rotulo'], 'titulo' => $titulo, 'frase' => $frase];
     }
 
     /**
@@ -287,10 +308,26 @@ final class LaudoImovel
         $leitura = $d['leituraDados'] ?? null;
         $q('documento', 'A matrícula tem penhora ou dívida?', self::respostaDosOnus($leitura));
 
+        // Meu imóvel está regular?: no lugar das certidões das pessoas, o CIB comparado com a matrícula.
+        if (($d['modo'] ?? null) === 'regular') {
+            $cib = array_column((array) ($d['conferenciaCib']['itens'] ?? []), null, 'chave');
+            $resposta = fn (?array $item, string $sim) => match ($item['cor'] ?? null) {
+                'verde' => ['verde', $sim],
+                'amarelo' => ['amarelo', (string) ($item['achado'] ?? 'Há diferença')],
+                null => ['cinza', 'Faltou resposta'],
+                default => ['cinza', 'Sem dado para comparar'],
+            };
+            $q('casa', 'O imóvel tem CIB?', $resposta($cib['cib'] ?? null, 'Sim, ativo'));
+            $q('mapa', 'O endereço bate com a matrícula?', $resposta($cib['endereco'] ?? null, 'Sim, confere'));
+            $q('predio', 'A área bate com a matrícula?', $resposta($cib['area_construida'] ?? null, 'Sim, confere'));
+        }
+
         // Quem vende e quem mais a matrícula mostrou: todos assinam a venda.
         $pessoas = [...(array) ($d['vendedores'] ?? []), ...(array) ($d['achadosMatricula'] ?? [])];
         $linhas = array_merge(...array_map(fn ($p) => array_values((array) ($p['linhas'] ?? [])), $pessoas), ...[[]]);
-        $q('balanca', $anunciar ? 'O dono tem dívidas ou processos?' : 'Quem vende tem dívidas ou processos?', self::respostaDasLinhas($linhas));
+        if (($d['modo'] ?? null) !== 'regular') {
+            $q('balanca', $anunciar ? 'O dono tem dívidas ou processos?' : 'Quem vende tem dívidas ou processos?', self::respostaDasLinhas($linhas));
+        }
 
         if (! $anunciar) {
             $donos = (array) ($d['donos'] ?? []);
@@ -333,7 +370,7 @@ final class LaudoImovel
         $lido = (array) ($d['leituraDados']['imovel'] ?? []);
 
         return [
-            'sinal' => self::sinal((array) $d['semaforo'], $pontos, $anunciar),
+            'sinal' => self::sinal((array) $d['semaforo'], $pontos, $anunciar, ($d['modo'] ?? null) === 'regular'),
             'perguntas' => self::quadros($d, $anunciar),
             'pontos' => array_map(fn (array $p) => ['detalhe' => array_values(array_filter((array) $p['detalhe']))] + $p, $pontos),
             'lista' => array_map(self::itemDaLista(...), (array) ($d['checklist'] ?? [])),

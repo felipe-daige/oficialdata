@@ -104,9 +104,11 @@ class FontesRelatoriosParceiro
                 }
             }
             $fontes = match ($modo) {
-                'compra' => [...$fontes, ComposicaoImovel::IPTU, ...$protestos, ...(array) config('relatorios.imovel.prefeitura_sp', [])],
-                'anunciar' => [...$fontes, ComposicaoImovel::IPTU, ...(array) config('relatorios.imovel.prefeitura_sp', [])],
-                'escritura' => [...$fontes, ComposicaoImovel::IPTU, ...$imovel->imovelEscritura()],
+                'compra' => [...$fontes, ComposicaoImovel::IPTU, ComposicaoImovel::CIB, ...$protestos, ...(array) config('relatorios.imovel.prefeitura_sp', [])],
+                'anunciar' => [...$fontes, ComposicaoImovel::IPTU, ComposicaoImovel::CIB, ...(array) config('relatorios.imovel.prefeitura_sp', [])],
+                'escritura' => [...$fontes, ComposicaoImovel::IPTU, ComposicaoImovel::CIB, ...$imovel->imovelEscritura()],
+                // Meu imóvel está regular? (22/12/2026): matrícula, IPTU e CIB; o CIB fora do ar não trava o relatório.
+                'regular' => [...$fontes, ComposicaoImovel::IPTU, ComposicaoImovel::CIB],
                 default => $fontes,
             };
             $produtos['relatorio-imovel:'.$modo] = $this->produto($fontes, $essenciais, $porPessoa);

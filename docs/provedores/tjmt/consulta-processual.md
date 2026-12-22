@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-25
+atualizado: 2026-12-22
 owner: OficialData
 tags: [provedor, contrato, tjmt, processos]
 ---
@@ -101,9 +101,9 @@ pública gratuita não precisa carregar60fichas por documento. Isso também impe
 um irmão esconda `nao_localizado` de outro. Ausência continua com estorno e nova tentativa;
 DataJud não virou fallback de monitoramento.
 
-Delta da migration existente `2026_07_31_000003`: `prepararColetasTjmt()` adiciona apenas
-`carteira_tjmt`/`tjmt_coleta` JSONB nullable. `tjmt:estrutura-monitoramento` inspeciona;
-`--aplicar` instala com lock_timeout2s. Aplicado em produção25/10, sem reescrever contratos ou
+A migration de processos cria `carteira_tjmt` e `tjmt_coleta` como JSONB anulável.
+Em bases anteriores, `tjmt:estrutura-monitoramento` inspeciona as duas colunas e
+`--aplicar` instala as ausentes com `lock_timeout` de 2 s. Aplicado em produção25/10, sem reescrever contratos ou
 disparar consultas/avisos. Consulta avulsa e demais tribunais conservam sua política de páginas.
 
 ## Sessão e vigilância — 16/10/2026

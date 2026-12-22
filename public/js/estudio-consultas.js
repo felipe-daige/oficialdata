@@ -20,7 +20,9 @@ window.estudioConsultas = function ({
     api, request, contextoPedido, open, gaveta, icone, icon, esc, fmt, queryPeople, invalidar, novoCaso, objetivos,
     verResultado: info => verResultado(info),
   });
-  const { acompanhar, verResultado, observarLotes } = window.estudioLotes(gaveta, icone, familias.reabrir, invalidar, pedirMatriculas, { api, registrarNoCaso, request });
+  const proximoPasso = window.estudioProximoPasso({ familias, gaveta, icone, esc, precoMatricula, pedirMatriculas });
+  const { acompanhar, verResultado, observarLotes } = window.estudioLotes(gaveta, icone, familias.reabrir,
+    invalidar, pedirMatriculas, { api: read, registrarNoCaso, request, proximoPasso, toast });
   // Mesma chave usada por consulta-especifica.js para recuperar um envio incerto.
   const pending =
     "consulta-alvos:" +
@@ -55,6 +57,26 @@ window.estudioConsultas = function ({
     }
     return json;
   }
+
+  // A leitura da rede nunca cadastra o contato. O clique usa a mesma rota do Escolher.
+  gaveta.el.addEventListener("click", async e => {
+    const botao = e.target.closest(":is(.resultadoVinculos, .proximoPasso) button[data-abrir-ficha]");
+    if (!botao || botao.disabled) return;
+    const { abrirFicha: documento, nome } = botao.dataset;
+    botao.disabled = true;
+    try {
+      const ficha = await api("/pessoas", { documento, nome: nome && nome.length <= 120 ? nome : undefined });
+      invalidar();
+      if (!botao.isConnected || !gaveta.el.open || gaveta.el.classList.contains("sai")) return;
+      gaveta.fechar();
+      location.hash = "#perfil/" + ficha.id;
+    } catch (erro) {
+      if (botao.isConnected) toast(erro.message);
+    } finally {
+      botao.disabled = false;
+    }
+  });
+
   // Só as leituras desta tela compartilham requisições. Pedido e cotação usam request.
   const reads = new Map();
   // A tela pode ser desmontada no retorno pelo menu. Guarde só a estrutura das listas.
@@ -187,6 +209,12 @@ window.estudioConsultas = function ({
   }
   // O atalho original cota e confirma uma matrícula por vez. A seleção
   // só troca os dados no Escolher e não reutiliza motivo ou token de envio.
+  async function precoMatricula({ uf, municipio, cartorio }) {
+    const consulta = new URLSearchParams({ fonte: "registradores_matricula", uf, municipio, cartorio });
+    const r = await request("/app/consulta/nova/fontes/preco-cartorio?" + consulta);
+    return r.preco?.total;
+  }
+
   async function pedirMatriculas(origem, imoveis, pessoaId, indice = 0) {
     const imovel = imoveis[indice];
     try {
@@ -249,10 +277,9 @@ window.estudioConsultas = function ({
       registro.after(previa);
       previa.textContent = "Conferindo o preço da visualização…";
       try {
-        const consulta = new URLSearchParams({ fonte, uf, municipio, cartorio });
-        const r = await request("/app/consulta/nova/fontes/preco-cartorio?" + consulta);
-        if (!confere() || !previa.isConnected || !Number.isFinite(r.preco?.total)) return previa.remove();
-        previa.textContent = "Preço da Visualização " + r.preco.total.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        const total = await precoMatricula({ uf, municipio, cartorio });
+        if (!confere() || !previa.isConnected || !Number.isFinite(total)) return previa.remove();
+        previa.textContent = "Preço da Visualização " + total.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
       } catch { previa.remove(); }
     }
     form.addEventListener("input", descartar, { once: true });
