@@ -201,6 +201,56 @@ const gravarAtomico = async (arquivo, dados) => {
 };
 const registro = (m) => console.log(`[cib] ${new Date().toISOString()} ${m}`);
 
+/**
+ * Deixa a aba do atendente pronta para chamar a API: cabeçalhos da tela capturados pelo espião. Abre documento
+ * novo no serviço, espera a tela ASSENTAR (lida cedo, a URL ainda diz "serviço" e só depois o Angular manda ao
+ * login interno `#/login`; prova real de 22/12/2026) e entra pelo login interno, de graça, sempre que a sessão do
+ * portal estiver viva. Só cai no `login` pago (captcha) quando o portal pede. `onde`, `JS` e `entrarNoServico`
+ * vêm do `cib-login.mjs`, injetados (o módulo é carregado sob demanda).
+ */
+export const prepararSessao = async ({ page: p, forcar, tem, login, onde, JS, entrarNoServico, dormir = dormirReal, esperaMs = 1000, registro = () => {} }) => {
+  const url = async () => String(await p.avaliar(JS.url).catch(() => ''));
+  const esperarCabecalhos = async (vezes) => {
+    for (let i = 0; i < vezes; i++) { if (await tem(p)) return true; await dormir(esperaMs); }
+    return tem(p);
+  };
+  const assentar = async (vezes) => {
+    for (let i = 0; i < vezes; i++) {
+      const o = onde(await url());
+      if (o === 'login_servico' || o === 'login_portal' || o === 'govbr') return o;
+      if (o === 'servico' && await tem(p)) return o;
+      await dormir(esperaMs);
+    }
+    return onde(await url());
+  };
+  const interno = async () => {
+    if (!(Number(await p.avaliar(JS.tempoSessao).catch(() => 0)) > 0)) return;
+    const s = await entrarNoServico({ page: p, dormir, esperaMs });
+    registro(`login interno ${s.ok ? 'ok' : s.detalhe}`);
+  };
+
+  if (!forcar && await tem(p)) return { ok: true };
+  if (forcar) await p.avaliar('window.__cibCab=null').catch(() => undefined);
+  // Documento novo: o espião só entra em documento aberto depois de instalado, e o Bearer da tela some no reload.
+  await p.goto(URL_SERVICO_ATENDENTE).catch(() => undefined);
+  let lugar = await assentar(15);
+  if (lugar === 'login_servico') { await interno(); lugar = await assentar(15); }
+  if (lugar !== 'servico' || !await tem(p)) {
+    const r = await login(p);
+    registro(`login ${JSON.stringify({ ok: r.ok, motivo: r.motivo, detalhe: r.detalhe, rodadas: r.rodadas, custo: r.custoEstimadoBrl })}`);
+    if (!r.ok) return { ok: false, loginFalhou: true, mensagem: r.motivo === 'freio' ? `freio do login (${r.detalhe})` : `login: ${r.motivo}` };
+    lugar = await assentar(15);
+    if (lugar === 'login_servico') { await interno(); await assentar(15); }
+  }
+  if (!await esperarCabecalhos(15)) {
+    // A tela entrou mas ainda não chamou a própria API: uma troca de rota (sem recarregar) faz a chamada sair.
+    await p.avaliar("location.hash='#/meus-imoveis'").catch(() => undefined);
+    if (await assentar(10) === 'login_servico') { await interno(); await assentar(10); }
+    if (!await esperarCabecalhos(10)) return { ok: false, mensagem: 'a tela não mostrou os cabeçalhos da API' };
+  }
+  return { ok: true };
+};
+
 export const executar = async (argv) => {
   const perfil = argumento(argv, 'browser-ws-perfil');
   if (!perfil) throw new Error('--browser-ws-perfil ausente: o Chrome do CIB só aceita conexão consentida pelo perfil');
@@ -228,10 +278,6 @@ export const executar = async (argv) => {
   };
   const soltar = async () => { try { await browser?.disconnect?.(); } catch {} browser = null; page = null; espiao = false; };
   const tem = async (p) => Boolean(await p.avaliar(JS_TEM_CABECALHOS).catch(() => false));
-  const esperarCabecalhos = async (p, vezes) => {
-    for (let i = 0; i < vezes; i++) { if (await tem(p)) return true; await dormirReal(1000); }
-    return tem(p);
-  };
 
   let ultimaSessaoOk = 0, sessao = 'EXPIRADA', atendidos = 0, ocupado = false;
   const livro = [];
@@ -261,29 +307,9 @@ export const executar = async (argv) => {
   /** Sessão pronta para chamar a API: cabeçalhos na aba; senão documento novo (espião) e, se preciso, login. */
   const garantir = async (forcar) => {
     const p = await pagina();
-    if (!forcar && await tem(p)) return { ok: true };
-    if (forcar) await p.avaliar('window.__cibCab=null').catch(() => undefined);
-    // Documento novo: o espião só entra em documento aberto depois de instalado, e o Bearer da tela some no reload.
-    await p.goto(URL_SERVICO_ATENDENTE).catch(() => undefined);
-    await dormirReal(3000);
-    let lugar = onde(String(await p.avaliar(JS.url).catch(() => '')));
-    // Sessão do portal viva e a tela no login interno: entra de graça, sem passar pelo freio do login pago.
-    if (lugar === 'login_servico' && Number(await p.avaliar(JS.tempoSessao).catch(() => 0)) > 0) {
-      const s = await entrarNoServico({ page: p });
-      registro(`login interno ${s.ok ? 'ok' : s.detalhe}`);
-      lugar = onde(String(await p.avaliar(JS.url).catch(() => '')));
-    }
-    if (lugar !== 'servico' || !await esperarCabecalhos(p, 10)) {
-      const r = await login(p, browser);
-      registro(`login ${JSON.stringify({ ok: r.ok, motivo: r.motivo, detalhe: r.detalhe, rodadas: r.rodadas, custo: r.custoEstimadoBrl })}`);
-      if (!r.ok) { sessao = 'EXPIRADA'; return { ok: false, mensagem: r.motivo === 'freio' ? `freio do login (${r.detalhe})` : `login: ${r.motivo}` }; }
-    }
-    if (!await esperarCabecalhos(p, 15)) {
-      // A tela entrou mas ainda não chamou a própria API: uma troca de rota (sem recarregar) faz a chamada sair.
-      await p.avaliar("location.hash='#/meus-imoveis'").catch(() => undefined);
-      if (!await esperarCabecalhos(p, 10)) return { ok: false, mensagem: 'a tela não mostrou os cabeçalhos da API' };
-    }
-    return { ok: true };
+    const r = await prepararSessao({ page: p, forcar, tem, login: (pg) => login(pg, browser), onde, JS, entrarNoServico, registro });
+    if (r.loginFalhou) sessao = 'EXPIRADA';
+    return { ok: r.ok, ...(r.mensagem ? { mensagem: r.mensagem } : {}) };
   };
 
   for (;;) {

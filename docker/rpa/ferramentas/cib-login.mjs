@@ -36,7 +36,7 @@ export const JS = Object.freeze({
   // O botão do portal ("Entrar com GovBR") e o do login interno ("Entrar com gov.br"): mesmo texto, caixa diferente.
   // O do portal é `<input type="submit" value="Entrar com GovBR">` (medido em 22/12/2026): sem innerText, o texto
   // está no `value`.
-  botaoEntrar: '(()=>{const b=[...document.querySelectorAll("button,a,input[type=submit],input[type=button]")].find(e=>/entrar com gov\\.?br/i.test(e.innerText||e.value||"")&&e.getBoundingClientRect().width>0);if(!b)return null;b.scrollIntoView({block:"center"});const r=b.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()',
+  botaoEntrar: '(()=>{const b=[...document.querySelectorAll("button,a,input[type=submit],input[type=button]")].find(e=>/entrar\\s+com\\s+gov\\.?br/i.test(e.innerText||e.value||"")&&e.getBoundingClientRect().width>0);if(!b)return null;b.scrollIntoView({block:"center"});const r=b.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()',
   // O iframe do desafio existe escondido desde o início; só conta VISÍVEL.
   desafio: '(()=>{const f=[...document.querySelectorAll("iframe")].find(f=>/frame=challenge/.test(f.src));if(!f)return null;const r=f.getBoundingClientRect();const p=f.closest("div");const cs=getComputedStyle(p||f);return r.width>100&&r.height>100&&cs.visibility!=="hidden"&&cs.opacity!=="0"?{x:r.x,y:r.y,w:r.width,h:r.height,src:f.src}:null})()',
 });
@@ -48,7 +48,8 @@ export const JS_GEO = '(()=>{const R=e=>{if(!e)return null;const r=e.getBounding
 /** Onde a aba está, pela URL. A ordem importa: `#/login` é do serviço, mas não é o serviço logado. */
 export const onde = (url) => {
   const u = String(url ?? '');
-  if (/^https:\/\/sso\.acesso\.gov\.br\//.test(u)) return 'govbr';
+  // `certificado.sso.acesso.gov.br` é o mesmo gov.br (login pelo certificado).
+  if (/^https:\/\/([a-z0-9-]+\.)*sso\.acesso\.gov\.br\//.test(u)) return 'govbr';
   if (u.startsWith(`${ORIGEM}/login/`)) return 'login_portal';
   if (u.startsWith(URL_SERVICO) && /#\/login\b/.test(u)) return 'login_servico';
   if (u.startsWith(URL_SERVICO)) return 'servico';
@@ -132,7 +133,11 @@ export const resolverRodadaGrade = async ({ page, nav, frameAlvo, chave2c, class
  */
 export const entrarNoServico = async ({ page, dormir = dormirReal, esperaMs = 1000 }) => {
   const ler = (e) => (page.avaliarTolerante ?? page.avaliar).call(page, e);
-  const botao = await ler(JS.botaoEntrar).catch(() => null);
+  let botao = null;
+  for (let i = 0; i < 10 && !botao; i++) {
+    botao = await ler(JS.botaoEntrar).catch(() => null);
+    if (!botao) await dormir(esperaMs);
+  }
   if (!botao) return { ok: false, motivo: 'portal', detalhe: 'login interno do serviço sem o botão "Entrar com gov.br"' };
   await page.clicarPonto(botao.x, botao.y);
   for (let i = 0; i < 20; i++) {

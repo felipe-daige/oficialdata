@@ -137,3 +137,9 @@ escrita é atômica: grava um `.tmp` e depois faz `rename`.
   quando se repete em duas leituras seguidas.
 - 22/12/2026: não bastou: o iframe só encolhe quando os ladrilhos da grade nova chegam, depois daquelas
   leituras. A rodada agora relê a posição do iframe com a grade pronta, logo antes de recortar e clicar.
+- 22/12/2026: o Felipe fez a verificação em duas etapas pelo VNC no `:98` e marcou "não solicitar de
+  novo neste navegador"; o portal passou a entrar. A primeira consulta ainda falhou: o atendente leu a
+  URL logo depois de abrir o serviço, quando ela ainda dizia "serviço", e só depois a tela mandava ao
+  login interno `#/login`. A preparação da sessão (`prepararSessao`) espera a tela assentar e entra
+  pelo login interno, de graça, sempre que a aba cai nele. O botão casa com qualquer espaço entre as
+  palavras, e `certificado.sso.acesso.gov.br` conta como gov.br.
