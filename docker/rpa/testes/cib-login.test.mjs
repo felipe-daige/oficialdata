@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-const { JS, JS_GEO, onde, entrarNoPortalUmaVez, criarLoginCib, URL_SERVICO } = await import('../ferramentas/cib-login.mjs');
+const { JS, JS_GEO, onde, entrarNoPortalUmaVez, resolverRodadaGrade, criarLoginCib, URL_SERVICO } = await import('../ferramentas/cib-login.mjs');
 
 const PORTAL = 'https://servicos.receitafederal.gov.br/login/?redirect=x';
 const GOVBR = 'https://sso.acesso.gov.br/login?client_id=servicos.receitafederal.gov.br';
@@ -93,6 +93,45 @@ test('seis rodadas sem sair do login do portal: motivo captcha', async () => {
   assert.equal(r.motivo, 'captcha');
   assert.equal(r.rodadas, 6);
   assert.equal(r.custoEstimadoBrl, 0.12);
+});
+
+test('desafio fora da grade é trocado de graça e o login segue', async () => {
+  const estado = { url: PORTAL, desafio: true };
+  let vez = 0;
+  const resolverRodada = async () => {
+    vez++;
+    if (vez <= 2) return { trocado: true };
+    Object.assign(estado, { desafio: false, url: INICIO, tempo: 3600 });
+    return {};
+  };
+  const r = await entrarNoPortalUmaVez({ page: pagina(estado), chave2c: 'k', resolverRodada, ...rapido });
+  assert.equal(r.ok, true, r.detalhe);
+  assert.equal(r.trocas, 2);
+  assert.equal(r.rodadas, 1);
+  assert.equal(r.custoEstimadoBrl, 0.02);
+});
+
+test('só desafios fora da grade: desiste depois das trocas, sem custo', async () => {
+  const estado = { url: PORTAL, desafio: true };
+  const r = await entrarNoPortalUmaVez({ page: pagina(estado), chave2c: 'k', resolverRodada: async () => ({ trocado: true }), ...rapido });
+  assert.equal(r.ok, false);
+  assert.equal(r.motivo, 'captcha');
+  assert.equal(r.trocas, 5);
+  assert.equal(r.rodadas, 0);
+  assert.equal(r.custoEstimadoBrl, 0);
+});
+
+test('rodada com imagem única pede outro desafio pelo recarregar, sem chamar o solver', async () => {
+  const cliques = [];
+  const page = { clicarPonto: async (x, y) => { cliques.push([x, y]); }, foto: async () => '' };
+  const geo = { instrucao: 'Clique no objeto que quebra o padrão da linha', grade: null, tiles: [], novo: { x: 60, y: 520, w: 30, h: 30 }, assin: '' };
+  const nav = { sessaoDeIframe: async () => ({ avaliar: async (e) => (e === JS_GEO ? geo : true) }) };
+  let solver = 0;
+  const r = await resolverRodadaGrade({ page, nav, frameAlvo: { targetId: 'f1', rect: { x: 450, y: 90 } }, chave2c: 'k',
+    classificarGrade: async () => { solver++; return []; }, rodada: 1, anterior: { assinatura: '' }, guardar: async () => {}, dormir: async () => {} });
+  assert.deepEqual(r, { trocado: true });
+  assert.deepEqual(cliques, [[525, 625]]);
+  assert.equal(solver, 0);
 });
 
 test('rodada que não avança encerra cedo, sem gastar as seis', async () => {
