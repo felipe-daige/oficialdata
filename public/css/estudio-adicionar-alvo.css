@@ -25,7 +25,7 @@
   font: 400 14px/1.45 Inter, sans-serif;
   letter-spacing: -.015em;
 }
-.dark :is(.gaveta:has(.alvoTela), .alvoBusca) {
+:is(.dark, [data-theme="dark"]) :is(.gaveta:has(.alvoTela), .alvoBusca) {
   --bg: #0b1220;
   --paper: #131c2c;
   --ink: #eef2f8;
@@ -53,6 +53,25 @@ dialog.gaveta[data-tamanho="menor"]:has(.alvoTela) {
   background: var(--paper);
   border-color: var(--edge);
   box-shadow: var(--sh);
+}
+/* O formulário de Relatórios usa o layout do app, sem a base global do Estúdio. */
+body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) {
+  --icone: var(--sub);
+  --icone-bloco: var(--blue);
+  color-scheme: inherit;
+}
+body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) svg:not(.alvoArte) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) button:enabled { cursor: pointer; }
+body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
 }
 .gaveta:has(.alvoTela) .gt { padding: 14px 12px 12px 16px; gap: 12px; }
 .gaveta:has(.alvoTela) .gt h2 { font-size: 18px; }

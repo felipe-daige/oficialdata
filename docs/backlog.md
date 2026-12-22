@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-21
+atualizado: 2026-12-22
 owner: OficialData
 tags: [backlog]
 ---
@@ -8,6 +8,10 @@ tags: [backlog]
 - [x] 21/12/2026 | [Estúdio](produtos/investigacao/README.md#abertura-do-acervo) com esqueleto por tela, espera acessível e testes de altura, busca curta em Consultas e textos das prévias do menu.
 
 - [x] 21/12/2026 | [Quadro do Estúdio](produtos/investigacao/README.md#piloto-administrativo) com cartões por assunto, pistas e consultas por pessoa.
+
+- [x] 22/12/2026 | [Desfazer no caso](produtos/investigacao/README.md#adicionar-alvo) retira do quadro a ficha recém-criada, desde que ela permaneça sem uso e apenas no caso de origem.
+
+- [x] 21/12/2026 | [Adicionar Alvo](produtos/investigacao/README.md#adicionar-alvo) no quadro, na busca e no Resumo do caso e no formulário de [Relatórios do Estúdio](produtos/relatorios/README.md#relatórios-no-estúdio).
 
 - [ ] 21/12/2026 | [AL](provedores/sefaz-al/smokes.md) com duas respostas recusadas no enunciado das rodas: instrução em inglês, diagnóstico `difere` e teto de 6 tarefas. Falta a prova.
 

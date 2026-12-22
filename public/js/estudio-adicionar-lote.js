@@ -1,5 +1,5 @@
 import { reconhecer, reconhecerLista } from "./estudio-alvo.js";
-import { abrirFicha, aviso, esc, formatar, icone, montar, nome, pedir, seletorCaso, tipos } from "./estudio-alvo-ui.js";
+import { abrirFicha, avisarLote, aviso, esc, formatar, icone, montar, nome, pedir, seletorCaso, tipos } from "./estudio-alvo-ui.js";
 
 const limite = "Envie até 500 linhas e 500 alvos por vez. Divida a lista e tente de novo.";
 const grupos = [
@@ -179,7 +179,7 @@ function resumo(estado, voltar, texto, dados, salvo = false) {
     const textoBotao = novos ? "Adicionar " + novos : ligar ? "Ligar ao Caso" : "Adicionar";
     ui.pe(textoBotao, novos || ligar ? async () => {
       const resultado = await pedir("/alvos/lote", { texto, caso_id: estado.caso?.id });
-      window.estudioAcervo?.alvos?.alterou();
+      avisarLote(resultado, estado.caso);
       if (ui.vigente()) resumo(estado, voltar, texto, resultado, true);
     } : null);
   }
