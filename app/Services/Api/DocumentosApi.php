@@ -42,10 +42,16 @@ class DocumentosApi
 {
     /** Documento da rota => chave da fonte. */
     public const DOCS = ['pesquisa-previa' => 'pesquisa_previa_bens', 'matricula' => 'registradores_matricula', 'inteiro-teor' => 'registradores_certidao',
-        'certidao-iptu' => self::IPTU];
+        'certidao-iptu' => self::IPTU, 'cib' => self::CIB];
 
     /** Certidão de débitos do imóvel na prefeitura: sem cartório, preço fechado e falha sempre devolvida. */
     public const IPTU = 'cnd_imovel_municipal';
+
+    /** CIB do imóvel (o CPF do imóvel) na Receita: sem cartório, preço fechado e falha sempre devolvida, como o IPTU. */
+    public const CIB = 'cib_imovel';
+
+    /** Documentos sem cartório: preço fechado, emolumento zero e falha devolvida inteira, sem conferência. */
+    private const SEM_CARTORIO = [self::IPTU, self::CIB];
 
     /** Pesquisa prévia no Brasil inteiro (09/12/2026): um protocolo que junta um lote de prévia por estado. */
     public const NACIONAL = 'pesquisa-nacional';
@@ -911,20 +917,24 @@ class DocumentosApi
         $fechado = in_array($lote->status, [ConsultaLote::STATUS_CONCLUIDO, ConsultaLote::STATUS_ERRO, ConsultaLote::STATUS_FINALIZADO], true)
             && $this->lotes->fechados([$lote->id]);
         // O comprovante da prévia é impresso depois do fechamento: entregue sem arquivo ainda é caminho. O PDF da
-        // prefeitura é arquivado no próprio job: IPTU fechado sem arquivo não emitiu.
-        $iptu = $chave === self::IPTU;
+        // prefeitura (e o comprovante nosso do CIB) é arquivado no próprio job: fechado sem arquivo não saiu.
+        $semCartorio = in_array($chave, self::SEM_CARTORIO, true);
         $aCaminho = ! $fechado || ($bloco['status_consulta'] ?? null) === 'EM_EMISSAO' || ! empty($bloco['comprovante_pendente'])
-            || (! $iptu && $bloco !== [] && ($meta['status'] ?? null) === 'sucesso');
+            || (! $semCartorio && $bloco !== [] && ($meta['status'] ?? null) === 'sucesso');
         if ($aCaminho) {
             return $saida;
         }
 
-        // A prefeitura não cobra: IPTU que não saiu volta inteiro, sem conferência.
-        $conferir = ! $iptu && $this->cartorioPodeTerCobrado($lote, $chaves, $bloco, $meta);
+        // Prefeitura e Receita não cobram: documento sem cartório que não saiu volta inteiro, sem conferência.
+        $conferir = ! $semCartorio && $this->cartorioPodeTerCobrado($lote, $chaves, $bloco, $meta);
         $motivo = trim((string) ($bloco['mensagem'] ?? ''));
 
         return array_merge($saida, ['status' => 'falhou', 'prazo' => null, 'em_conferencia' => $conferir, 'devolvido' => $conferir ? 0.0 : $preco,
-            'motivo' => $motivo !== '' ? $motivo : ($iptu ? 'A prefeitura não emitiu a certidão.' : 'O cartório não entregou o documento.')]);
+            'motivo' => $motivo !== '' ? $motivo : match ($chave) {
+                self::IPTU => 'A prefeitura não emitiu a certidão.',
+                self::CIB => 'A Receita não respondeu à consulta do CIB.',
+                default => 'O cartório não entregou o documento.',
+            }]);
     }
 
     /**
@@ -988,6 +998,13 @@ class DocumentosApi
                 'nome' => (string) ($dados['nome'] ?? ''), 'uf' => strtoupper((string) ($dados['uf'] ?? ''))];
         }
         $imovel = (array) ($dados['imovel'] ?? []);
+        if ($this->chave($doc) === self::CIB) {
+            // O CIB, quando vem, manda: a fonte ignora cidade e inscrição. Sem ele, a inscrição é exata (nunca prefixo).
+            return $base + ['cib' => strtoupper((string) preg_replace('/[^0-9A-Za-z]/', '', (string) ($imovel['cib'] ?? ''))),
+                'imovel_municipio' => trim((string) preg_replace('/\s+/', ' ', (string) ($imovel['municipio'] ?? ''))),
+                'imovel_uf' => strtoupper(trim((string) ($imovel['uf'] ?? ''))),
+                'inscricao_imobiliaria' => trim((string) ($imovel['inscricao'] ?? ''))];
+        }
         if ($this->chave($doc) === self::IPTU) {
             // A cidade é a chave do mapa das prefeituras (`es:vila-velha`), escolhida na lista publicada.
             $prefeitura = strtolower(trim((string) ($imovel['prefeitura'] ?? '')));
@@ -1008,8 +1025,10 @@ class DocumentosApi
     /** @return array{taxa: float, execucao: float, nosso: float, emolumento: float, total: float, desconto_sobre: float, piso: float} */
     public function preco(string $chave, float $emolumento): array
     {
-        if ($chave === self::IPTU) {
-            $taxa = round((float) config('api.relatorios.preco_certidao_iptu', 7.90), 2);
+        if (in_array($chave, self::SEM_CARTORIO, true)) {
+            $taxa = $chave === self::CIB
+                ? round((float) config('api.relatorios.preco_cib', 4.90), 2)
+                : round((float) config('api.relatorios.preco_certidao_iptu', 7.90), 2);
 
             return ['taxa' => $taxa, 'execucao' => 0.0, 'nosso' => $taxa, 'emolumento' => 0.0, 'total' => $taxa, 'desconto_sobre' => 0.0, 'piso' => $taxa];
         }
@@ -1037,7 +1056,7 @@ class DocumentosApi
     /** Cartório deste alvo; `null` quando não deu para cotar (desconhecido nunca é grátis). */
     private function emolumento(string $chave, array $alvo): ?float
     {
-        if ($chave === self::IPTU) {
+        if (in_array($chave, self::SEM_CARTORIO, true)) {
             return 0.0;
         }
         $valor = $chave === 'pesquisa_previa_bens'
@@ -1061,8 +1080,8 @@ class DocumentosApi
         if ($fonte instanceof \App\Services\Consultas\Contracts\FonteVendaBloqueada) {
             return $fonte->motivoVendaBloqueada($alvo);
         }
-        // IPTU: sem caixa de cartório; vende quando a prefeitura atende e a inscrição serve para ela.
-        if ($chave === self::IPTU && $fonte instanceof \App\Services\Consultas\Contracts\Fonte) {
+        // IPTU e CIB: sem caixa de cartório; vende quando a origem atende e o imóvel informado serve para ela.
+        if (in_array($chave, self::SEM_CARTORIO, true) && $fonte instanceof \App\Services\Consultas\Contracts\Fonte) {
             return $fonte->pronta() && $fonte->aplicavelPara($alvo) ? null : $fonte->motivoIndisponivel($alvo);
         }
 

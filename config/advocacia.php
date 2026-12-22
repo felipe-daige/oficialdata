@@ -1895,6 +1895,16 @@ return [
      *
      * Fonte sem entrada aqui não ganha exigência nenhuma (comportamento idêntico a antes).
      */
+    /*
+     * OU entre grupos de campos do BEM, que `requisitos_alvo` (uma lista só, E) não expressa. Com um
+     * grupo completo, `requisitos_alvo` da fonte fica satisfeito; sem nenhum, vale a lista normal (é
+     * ela que a tela pede). Lido por `AplicabilidadeMatriz::camposFaltantes()`.
+     */
+    'requisitos_alvo_alternativos' => [
+        // CIB do imóvel: o próprio CIB, OU cidade + UF + inscrição do IPTU (a API de documentos manda os três).
+        'cib_imovel' => [['cib'], ['imovel_municipio', 'imovel_uf', 'inscricao_imobiliaria']],
+    ],
+
     'requisitos_pf_alternativos' => [
         // TJSP distribuição: RG sozinho, OU a declaração de que o alvo tem CIN (o número dela É o
         // CPF — `TjspDistribuicaoFonteBase::identidade()` já lê os dois exatamente assim).
