@@ -256,6 +256,7 @@ A pílula de lotes atualiza o andamento na própria linha. **Mostrar** busca a l
 
 ### Adicionar Alvo
 
+- [x] 22/12/2026 | Adicionar placa, telefone, e-mail, imóvel ou nome, escolher o motivo e desfazer na própria gaveta.
 - [x] 22/12/2026 | Guardar e desfazer alvos sem documento, listar por conta e vincular ou desvincular um caso.
 - [x] 22/12/2026 | Gaveta média de 560 px, sem etapas e com altura pelo conteúdo. Só o corpo rola. Até 760 px, a folha respeita o teclado e o limite de 92dvh.
 - [x] 22/12/2026 | Desfazer o cadastro feito no próprio caso enquanto a ficha ainda não foi usada.
@@ -269,6 +270,8 @@ A pílula de lotes atualiza o andamento na própria linha. **Mostrar** busca a l
 - [x] 21/12/2026 | Abertura no Início, em Pessoas, no seletor de Consultas, em Processos e em resultados.
 - [x] 21/12/2026 | Busca nas Pessoas no cabeçalho de todo o Estúdio, com recentes e atalhos de teclado.
 
+**Adicionar** guarda o dado e o apelido opcional. A seleção entre os quatro motivos vale só para guardar. A consulta direta tem confirmação própria. Se a fonte estiver em manutenção, o cadastro continua disponível. Em um alvo repetido, a gaveta abre o registro existente e permite confirmar uma troca de caso. Só a primeira inclusão oferece **Desfazer**.
+
 **Caso.** O quadro e o Resumo passam a identificação e o nome do caso para a gaveta. A busca sem resultados reconhece o valor e aceita Enter. Um vínculo confirmado atualiza só o caso correspondente. Após o 204 de **Desfazer**, o quadro volta a ler as fichas do caso e retira a pessoa sem recarregar a página. Se a ficha já tiver uso, o servidor responde 409 e a gaveta informa que o cadastro foi mantido.
 
 **Busca do topo.** `Ctrl K` ou `Cmd K` abre a busca por nome ou documento. As setas percorrem as opções e `Esc` fecha. Para CPF ou CNPJ novo, `Enter` abre a gaveta preenchida. Escolher **Consultar Direto** cadastra a ficha e abre os objetivos. A consulta paga ainda exige motivo e confirmação.
@@ -279,7 +282,7 @@ A pílula de lotes atualiza o andamento na própria linha. **Mostrar** busca a l
 
 A gaveta de `estudio-adicionar-alvo.js` usa o reconhecedor local e confere fichas pelo seletor de Pessoas. Só o clique cadastra. Em empresa nova, a tela lê a razão social na ficha após o cadastro. **Trazer os Sócios** envia ao lote apenas os CNPJs completos da resposta. Os CPFs parciais ficam na lista. **Desfazer** só aparece na confirmação aberta e até o vencimento da assinatura.
 
-O CNJ tem conferência sem cobrança. O botão com o valor confirma o nome da pasta e o `preco_confirmado` na carteira de Processos. Uma alteração de preço exige novo clique. Veículo, telefone, matrícula e nome abrem o atalho de consulta com os campos preenchidos. O próprio atalho pede o motivo e confirma o pedido. E-mail tem apenas explicação.
+O CNJ tem conferência sem cobrança. O botão com o valor confirma o nome da pasta e o `preco_confirmado` na carteira de Processos. Uma alteração de preço exige novo clique. Veículo, telefone, matrícula e nome abrem o atalho de consulta com os campos preenchidos. O próprio atalho pede o motivo e confirma o pedido. Em e-mail, **Consultar E-mail** procura o endereço nas consultas já feitas e nos contatos encontrados. A tela distingue a pesquisa por endereço de uma ocorrência em outro resultado.
 
 O módulo `public/js/estudio-alvo.js` exporta `reconhecer(texto)` e `reconhecerLista(texto)`. O servidor sempre repete o reconhecimento com `ReconhecerAlvo`. Cada acerto contém `tipo` e `valor` canônico. Um erro traz `valor` e `erro` com a correção sugerida. A lista aceita quebras de linha, ponto e vírgula, vírgula e tabulação. Mantém a primeira ocorrência, inclusive entre placas equivalentes.
 
@@ -459,6 +462,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 22/12/2026 | A gaveta oferece Adicionar junto à consulta e reabre a matrícula com o município e o cartório originais.
 
 - 22/12/2026 | O Estúdio registra cinco tipos de alvo sem documento por conta e aproveita a identificação do dono nas consultas do acervo.
 

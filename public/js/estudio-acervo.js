@@ -197,6 +197,7 @@ window.estudioAcervo = function ({
     window.estudioAcervo.alvos = {
         consultarPessoa: consultas.consultarPessoa,
         direta: consultas.open,
+        motivos: consultas.familias.motivos,
         alterou() {
             invalidar();
             if (!root.hidden && activeRoute === "pessoas" && $("#results")) peopleList();

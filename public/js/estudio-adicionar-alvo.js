@@ -4,9 +4,10 @@ import { colarVarios } from "./estudio-adicionar-lote.js";
 import { ilustracoes } from "./estudio-alvo-ilustracoes.js";
 import {
   abrirFicha, avisarInclusao, avisarLote, aviso, base, casoAtual, encontrar, esc, formatar, icone, iniciais,
-  montar, nome, pedir, pessoas, seletorCaso, tipos, usarNoRelatorio,
+  montar, nome, pedir, permitirDesfazer, pessoas, seletorCaso, tipos, usarNoRelatorio,
 } from "./estudio-alvo-ui.js";
 import { consultar, imovelParaRelatorio, processo } from "./estudio-alvo-consultas.js";
+import { abrirGuardado, cadastroAvulso } from "./estudio-alvo-guardar.js";
 
 const gratis = `<p class="alvoGratis">${icone("escudo")}Grátis. O motivo só é pedido na hora de consultar.</p>`;
 const objetivos = {
@@ -211,7 +212,12 @@ async function depois(estado, r) {
         <p>Nas suas Pessoas${estado.caso ? " e no " + esc(apoio(estado)) : ""}</p></div>
       <button type="button" class="alvoLink" data-desfazer>Desfazer</button></div>
     ${pf ? "" : '<div data-empresa></div>'}`;
-  permitirDesfazer(ui, estado, r);
+  permitirDesfazer(ui, r, "/alvos", () => {
+    alterou();
+    document.dispatchEvent(new CustomEvent("estudio:alvo-desfeito", {
+      detail: { pessoa: ficha(estado, r), caso: estado.caso },
+    }));
+  }, "A ficha foi retirada das suas Pessoas.");
   const dadosEmpresa = !pf && empresa(ui, estado, r);
   if (estado.aoUsar) {
     if (dadosEmpresa) {
@@ -237,30 +243,6 @@ async function depois(estado, r) {
     }
     acoes.consultarPessoa({ pessoaId: r.id, familia, fonte: !pf && familia === "vinculos" ? "cadastro" : undefined });
   };
-}
-
-function permitirDesfazer(ui, estado, r) {
-  const desfazer = ui.$("[data-desfazer]");
-  const limite = Number(r.desfazer?.split(".")[0]) * 1000 - Date.now();
-  if (!r.desfazer || limite <= 0) return desfazer.remove();
-  const prazo = setTimeout(() => desfazer.remove(), Math.min(limite || 900000, 900000));
-  ui.g.el.addEventListener("gaveta:fechada", () => clearTimeout(prazo), { once: true });
-  desfazer.onclick = () => ui.executar(async () => {
-    try {
-      await pedir("/alvos/" + r.id, { desfazer: r.desfazer }, "DELETE");
-    } catch (e) {
-      if ([422, 409].includes(e.status)) desfazer.remove();
-      throw e;
-    }
-    alterou();
-    document.dispatchEvent(new CustomEvent("estudio:alvo-desfeito", {
-      detail: { pessoa: ficha(estado, r), caso: estado.caso },
-    }));
-    if (!ui.vigente()) return;
-    const fim = montar({ titulo: "Cadastro Desfeito", arte: estado.alvo.tipo });
-    fim.corpo.innerHTML = aviso("A ficha foi retirada das suas Pessoas.", "sucesso");
-    fim.pe("Fechar", fim.g.fechar);
-  }, desfazer);
 }
 
 function abrir({ valor = "", tipo, caso = casoAtual(), achado, nome: sugestao = "", origem, direto = false, focarNome = false, copiar = false, aoUsar, voltar: voltarOrigem } = {}) {
@@ -387,7 +369,8 @@ function abrir({ valor = "", tipo, caso = casoAtual(), achado, nome: sugestao = 
     if (!manual && !entrada.matches(":focus") && tipo !== "nome") entrada.value = formatar(alvo);
     identificar(tipo, alvo.subtipo ? nome(alvo.subtipo) : tipos[tipo][3]);
     const iniciar = pessoa(tipo) ? cadastro(ui, estado, destino, vigente) :
-      tipo === "processo" ? processo(ui, alvo, destino, vigente) : consultar(ui, alvo, destino, vigente);
+      tipo === "processo" ? processo(ui, alvo, destino, vigente) :
+        consultar(ui, alvo, destino, vigente, entrada => cadastroAvulso(ui, estado, destino, entrada));
     if (!iniciar) return;
     async function conferir() {
       if (!vigente()) return;
@@ -446,7 +429,7 @@ function abrirAchado(botao) {
   abrir({ valor, nome: rotulo, achado, origem: botao });
 }
 
-window.EstudioAlvos = { abrir, reconhecer, botaoAchado, abrirAchado };
+window.EstudioAlvos = { abrir, abrirGuardado, reconhecer, botaoAchado, abrirAchado };
 instalarBusca(abrir);
 
 // O mesmo cabeçalho serve também Processos e os painéis do Estúdio.
