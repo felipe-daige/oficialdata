@@ -97,7 +97,7 @@ it('cônjuge na qualificação do dono sai com nome, CPF, estado civil e regime'
         ->and($p['conjuge']['documento'])->toBe('11144477735')
         ->and($p['conjuge']['documento_ilegivel'])->toBeFalse()
         ->and($p['conjuge'])->not->toHaveKey('trecho')
-        ->and($saida['leitura']['versao_esquema'])->toBe(LeituraMatricula::VERSAO_ESQUEMA);
+        ->and($saida['leitura']['versao_esquema'])->toBe(LeituraMatricula::VERSAO_ATUAL);
 });
 
 it('cônjuge com nome fora do trecho cai e conta em recusados; CPF inválido vira ilegível', function () {

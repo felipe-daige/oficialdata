@@ -34,13 +34,12 @@ class ConferenciaCib
     private const TIPOS = ['terreno' => 'Terreno', 'casa' => 'Casa', 'apartamento' => 'Apartamento', 'sala' => 'Sala',
         'loja' => 'Loja', 'galpao' => 'Galpão', 'rural' => 'Rural', 'vaga' => 'Vaga de garagem', 'outro' => 'Outro'];
 
-    private const LEVE_AVERBACAO = ['Habite-se ou certidão de conclusão da obra, da prefeitura', 'CND de obra do INSS, da Receita Federal',
-        'Planta aprovada e ART ou RRT do responsável'];
+    private const LEVE_AVERBACAO = ['Habite-se da prefeitura', 'CND de obra da Receita Federal', 'Planta aprovada com ART ou RRT'];
 
     /**
      * @param  array<string, mixed>|null  $cib  o bloco `cib_imovel` normalizado (`CibImovelFonte::mapearSucesso`)
      * @param  array<string, mixed>  $matricula  o `imovel` da leitura
-     * @return array{itens: list<array{chave: string, rotulo: string, cor: string, cib: ?string, cartorio: ?string, texto: string, acao: ?array{titulo: string, onde: string, leve: list<string>}}>, gatilhos: list<array{cor: string, texto: string}>}
+     * @return array{itens: list<array{chave: string, rotulo: string, cor: string, cib: ?string, cartorio: ?string, texto: string, acao: ?array{titulo: string, onde: string, leve: list<string>}, achado: ?string}>, gatilhos: list<array{cor: string, texto: string}>}
      */
     public function conferir(?array $cib, string $estado, array $matricula, ?string $municipio = null): array
     {
@@ -54,14 +53,15 @@ class ConferenciaCib
         if ($estado !== self::ACHADO || $cib === null) {
             return $this->com([$this->item('cib', 'CPF do imóvel (CIB)', RelatorioPedido::SEMAFORO_AMARELO, null, null,
                 'Não achamos o CIB deste imóvel. A prefeitura gera o código a partir do cadastro do IPTU, e a venda vai pedir o número.',
-                ['titulo' => 'Pedir a inclusão no CIB', 'onde' => $prefeitura, 'leve' => ['Carnê do IPTU com a inscrição', 'Matrícula atualizada']])]);
+                ['titulo' => 'Pedir a inclusão no CIB', 'onde' => $prefeitura, 'leve' => ['Carnê do IPTU com a inscrição', 'Matrícula atualizada']], 'O imóvel ainda não tem CIB')]);
         }
 
         $ativo = str_starts_with(Str::lower(Str::ascii((string) ($cib['situacao'] ?? ''))), 'ativ');
         $itens = [$this->item('cib', 'CPF do imóvel (CIB)', $ativo ? RelatorioPedido::SEMAFORO_VERDE : RelatorioPedido::SEMAFORO_AMARELO,
             (string) ($cib['cib'] ?? ''), null,
             $ativo ? 'O imóvel tem CIB ativo na Receita Federal.' : 'O CIB do imóvel não está ativo na Receita Federal ('.($cib['situacao'] ?? 'sem situação').').',
-            $ativo ? null : ['titulo' => 'Conferir o cadastro do imóvel', 'onde' => $prefeitura, 'leve' => ['Carnê do IPTU com a inscrição', 'Matrícula atualizada']])];
+            $ativo ? null : ['titulo' => 'Conferir o cadastro do imóvel', 'onde' => $prefeitura, 'leve' => ['Carnê do IPTU com a inscrição', 'Matrícula atualizada']],
+            $ativo ? null : 'O CIB do imóvel não está ativo')];
 
         $itens[] = $this->endereco($cib, $matricula, $cartorio, $prefeitura);
         [$area, $obraSemAverbar] = $this->areaConstruida($cib, $matricula, $cartorio, $prefeitura);
@@ -101,7 +101,7 @@ class ConferenciaCib
         $gatilhos = [];
         foreach ($itens as $i => $item) {
             if ($item['cor'] === RelatorioPedido::SEMAFORO_AMARELO && empty($item['sem_gatilho'])) {
-                $gatilhos[] = ['cor' => RelatorioPedido::SEMAFORO_AMARELO, 'texto' => $item['rotulo'].': '.$item['texto']];
+                $gatilhos[] = ['cor' => RelatorioPedido::SEMAFORO_AMARELO, 'texto' => $item['texto']];
             }
             unset($itens[$i]['sem_gatilho']);
         }
@@ -109,9 +109,10 @@ class ConferenciaCib
         return ['itens' => array_values($itens), 'gatilhos' => $gatilhos];
     }
 
-    private function item(string $chave, string $rotulo, string $cor, ?string $cib, ?string $cartorio, string $texto, ?array $acao = null): array
+    /** `achado`: o título curto do acerto, quando há um (a tela e a primeira página do PDF). */
+    private function item(string $chave, string $rotulo, string $cor, ?string $cib, ?string $cartorio, string $texto, ?array $acao = null, ?string $achado = null): array
     {
-        return compact('chave', 'rotulo', 'cor', 'cib', 'cartorio', 'texto', 'acao');
+        return compact('chave', 'rotulo', 'cor', 'cib', 'cartorio', 'texto', 'acao', 'achado');
     }
 
     private function endereco(array $cib, array $matricula, string $cartorio, string $prefeitura): array
@@ -139,12 +140,12 @@ class ConferenciaCib
         if ($mesmaRua) {
             return $this->item('endereco', $rotulo, RelatorioPedido::SEMAFORO_AMARELO, $doCib, $daMatricula,
                 'O número na prefeitura é outro que o da matrícula. Costuma ser mudança de numeração não averbada.',
-                ['titulo' => 'Averbar a numeração', 'onde' => $cartorio, 'leve' => ['Certidão de numeração oficial, da prefeitura', 'Matrícula atualizada']]);
+                ['titulo' => 'Averbar a numeração', 'onde' => $cartorio, 'leve' => ['Certidão de numeração da prefeitura', 'Matrícula atualizada']], 'Número diferente na prefeitura');
         }
 
         return $this->item('endereco', $rotulo, RelatorioPedido::SEMAFORO_AMARELO, $doCib, $daMatricula,
             'A rua na prefeitura não é a da matrícula. Pode ser rua que mudou de nome ou cadastro trocado.',
-            ['titulo' => 'Conferir o endereço oficial', 'onde' => $prefeitura, 'leve' => ['Carnê do IPTU com a inscrição', 'Matrícula atualizada']]);
+            ['titulo' => 'Conferir o endereço oficial', 'onde' => $prefeitura, 'leve' => ['Carnê do IPTU com a inscrição', 'Matrícula atualizada']], 'Rua diferente na prefeitura');
     }
 
     /** @return list<string> */
@@ -171,7 +172,7 @@ class ConferenciaCib
 
         if ($doCib !== null && $daMatricula === null && $tipo === 'terreno') {
             return [$this->item('area_construida', $rotulo, RelatorioPedido::SEMAFORO_AMARELO, self::m2($doCib), 'Só o terreno',
-                'A prefeitura registra '.self::m2($doCib).' construídos e a matrícula só descreve o terreno: a construção não foi averbada.', $averbar), true];
+                'A prefeitura registra '.self::m2($doCib).' construídos e a matrícula só descreve o terreno: a construção não foi averbada.', $averbar, 'Construção sem averbar na matrícula'), true];
         }
         if ($doCib === null || $daMatricula === null) {
             return [$this->item('area_construida', $rotulo, self::CINZA, self::m2($doCib), self::m2($daMatricula),
@@ -184,12 +185,12 @@ class ConferenciaCib
         }
         if ($doCib > $daMatricula) {
             return [$this->item('area_construida', $rotulo, RelatorioPedido::SEMAFORO_AMARELO, self::m2($doCib), self::m2($daMatricula),
-                'A prefeitura registra '.self::m2(round($doCib - $daMatricula, 2)).' a mais que a matrícula: há construção ou ampliação sem averbar.', $averbar), false];
+                'A prefeitura registra '.self::m2(round($doCib - $daMatricula, 2)).' a mais que a matrícula: há construção ou ampliação sem averbar.', $averbar, 'Área maior na prefeitura que na matrícula'), false];
         }
 
         return [$this->item('area_construida', $rotulo, RelatorioPedido::SEMAFORO_AMARELO, self::m2($doCib), self::m2($daMatricula),
             'A matrícula tem mais área que o cadastro da prefeitura. O IPTU pode estar calculado a menor, e a prefeitura pode cobrar a diferença.',
-            ['titulo' => 'Atualizar o cadastro do IPTU', 'onde' => $prefeitura, 'leve' => ['Matrícula atualizada', 'Habite-se da construção']]), false];
+            ['titulo' => 'Atualizar o cadastro do IPTU', 'onde' => $prefeitura, 'leve' => ['Matrícula atualizada', 'Habite-se da construção']], 'Área menor na prefeitura que na matrícula'), false];
     }
 
     private function tipo(array $cib, array $matricula, string $cartorio, string $prefeitura): array
@@ -209,17 +210,17 @@ class ConferenciaCib
         if ($daMatricula === 'terreno') {
             return $this->item('tipo', $rotulo, RelatorioPedido::SEMAFORO_AMARELO, $mostraCib, $mostraMatricula,
                 'A prefeitura cadastra uma construção e a matrícula só descreve o terreno.',
-                ['titulo' => 'Averbar a construção', 'onde' => $cartorio, 'leve' => self::LEVE_AVERBACAO]);
+                ['titulo' => 'Averbar a construção', 'onde' => $cartorio, 'leve' => self::LEVE_AVERBACAO], 'Construção sem averbar na matrícula');
         }
         if ($doCib === 'terreno') {
             return $this->item('tipo', $rotulo, RelatorioPedido::SEMAFORO_AMARELO, $mostraCib, $mostraMatricula,
                 'A prefeitura cadastra só o terreno, e a matrícula já tem construção. O IPTU pode estar calculado como terreno.',
-                ['titulo' => 'Atualizar o cadastro do IPTU', 'onde' => $prefeitura, 'leve' => ['Matrícula atualizada', 'Habite-se da construção']]);
+                ['titulo' => 'Atualizar o cadastro do IPTU', 'onde' => $prefeitura, 'leve' => ['Matrícula atualizada', 'Habite-se da construção']], 'A prefeitura cadastra só o terreno');
         }
 
         return $this->item('tipo', $rotulo, RelatorioPedido::SEMAFORO_AMARELO, $mostraCib, $mostraMatricula,
             'A prefeitura cadastra o imóvel como '.Str::lower((string) $mostraCib).' e a matrícula descreve '.Str::lower((string) $mostraMatricula).'.',
-            ['titulo' => 'Conferir o cadastro do IPTU', 'onde' => $prefeitura, 'leve' => ['Matrícula atualizada', 'Carnê do IPTU com a inscrição']]);
+            ['titulo' => 'Conferir o cadastro do IPTU', 'onde' => $prefeitura, 'leve' => ['Matrícula atualizada', 'Carnê do IPTU com a inscrição']], 'Tipo diferente na prefeitura');
     }
 
     /** O tipo do CIB na mesma régua da matrícula (`LeituraMatricula::TIPOS_IMOVEL`). */

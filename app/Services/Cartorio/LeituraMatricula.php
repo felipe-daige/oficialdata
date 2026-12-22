@@ -78,7 +78,14 @@ class LeituraMatricula
      * Versão do formato da leitura, gravada em `leitura.versao_esquema`. A 2 (14/12/2026) trouxe estado civil,
      * regime de bens e cônjuge de cada dono atual; leitura sem a chave é da versão 1.
      */
-    public const VERSAO_ESQUEMA = 3;
+    /** O mínimo que os relatórios aceitam sem reler (o cônjuge entrou na 2). Subir aqui relê, com IA, toda leitura antiga. */
+    public const VERSAO_ESQUEMA = 2;
+
+    /**
+     * O esquema que as leituras novas gravam. A 3 (22/12/2026) trouxe área do terreno, área construída e tipo, que só
+     * o "Meu imóvel está regular?" exige: ele relê a leitura antiga, os outros a usam como está.
+     */
+    public const VERSAO_ATUAL = 3;
 
     /** Tipo do imóvel na matrícula (esquema 3, 22/12/2026): o que a conferência com o CIB compara. */
     public const TIPOS_IMOVEL = ['terreno', 'casa', 'apartamento', 'sala', 'loja', 'galpao', 'rural', 'vaga', 'outro'];
@@ -256,7 +263,7 @@ class LeituraMatricula
         $ultimo = EmissaoMatricula::ultimoAto($leitura);
         $leitura['documento'] = $texto !== '' ? EmissaoMatricula::extrair($texto, $ultimo)
             : EmissaoMatricula::doEscaneado(array_column($validas, 'bruto'), $ultimo);
-        $leitura['versao_esquema'] = self::VERSAO_ESQUEMA;
+        $leitura['versao_esquema'] = self::VERSAO_ATUAL;
 
         return $this->saida(self::STATUS_CONCLUIDA, $leitura, $recusados, null, $medicao);
     }

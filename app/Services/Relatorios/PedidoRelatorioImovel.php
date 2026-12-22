@@ -8,6 +8,7 @@ use App\Models\RelatorioPedido;
 use App\Models\User;
 use App\Services\Cartorio\LeituraMatriculaService;
 use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\Fontes\Advocacia\CibImovelFonte;
 use App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte;
 use App\Services\SaldoService;
 use App\Support\Consultas\ExigeDeposito;
@@ -34,6 +35,8 @@ class PedidoRelatorioImovel
     public const PJ_FORA_ESCRITURA = 'Vendedor empresa ainda não entra no kit da escritura.';
 
     public const VIGIA_FORA = 'Ainda não vigiamos imóveis neste estado.';
+
+    public const SEM_CIB = 'Informe o CIB ou a inscrição do IPTU do imóvel.';
 
     public const SEM_COTACAO = 'Não conseguimos cotar a matrícula deste cartório. Confira o número do cartório, o município e a UF, ou use uma matrícula que você já comprou.';
 
@@ -140,6 +143,10 @@ class PedidoRelatorioImovel
         // Antes do débito: inscrição fora do formato da cidade escolhida recusa o pedido inteiro.
         // O vigia não leva IPTU: acompanha o vendedor e a matrícula.
         $iptu = $modo === 'vigia' ? null : $this->iptu($dados, $imovel['uf'], $sql);
+        $cib = $this->cib($dados, $imovel, $iptu, $modo);
+        if ($modo === 'regular' && $cib === null) {
+            throw new \RuntimeException(self::SEM_CIB);
+        }
 
         $emolumento = 0.0;
         $onus = false;
@@ -169,6 +176,7 @@ class PedidoRelatorioImovel
             'imovel' => $imovel,
             'sql' => $sql,
             'iptu' => $iptu,
+            'cib' => $cib,
             'acervo' => $acervo,
             'prefeitura' => $prefeitura,
             'cobertura_prometida' => app(CoberturaRelatorio::class)->planejar('imovel', $vendedores[0]['tipo_pessoa'], [$imovel['uf']], $imovel['uf'], $vendedores[0]['documento'], ['vendedores' => $vendedores, 'imovel' => $imovel, 'modo' => $modo]),
@@ -225,6 +233,7 @@ class PedidoRelatorioImovel
             'anunciar' => 'relatorios.imovel.finalidade_anunciar',
             'escritura' => 'relatorios.imovel.finalidade_escritura',
             'vigia' => 'relatorios.imovel.finalidade_vigia',
+            'regular' => 'relatorios.imovel.finalidade_regular',
             default => 'relatorios.imovel.finalidade_padrao',
         });
         $pedido = DB::transaction(function () use ($owner, $ator, $orc, $primeiro, $preco, $finalidade, $isento, $referencia) {
@@ -250,6 +259,7 @@ class PedidoRelatorioImovel
                     'sql' => $orc['sql'],
                     'prefeitura' => $orc['prefeitura'],
                     'iptu' => $orc['iptu'],
+                    'cib' => $orc['cib'],
                     'vendedores' => $orc['vendedores'],
                     'acervo' => $orc['acervo'],
                 ] + array_intersect_key($orc, array_flip(['escritura_em', 'aviso', 'matricula_vespera', 'emolumento_vespera'])) + [
@@ -350,6 +360,34 @@ class PedidoRelatorioImovel
         return ['prefeitura' => $chave, 'inscricao' => $inscricao];
     }
 
+    /**
+     * O CIB do pedido (22/12/2026): o código digitado, ou a inscrição (a do CIB ou, sem ela, a do IPTU) na
+     * cidade da matrícula. O vigia não leva CIB, como não leva IPTU.
+     *
+     * @return array{cib: string}|array{municipio: string, uf: string, inscricao: string}|null
+     */
+    public function cib(array $dados, array $imovel, ?array $iptu, string $modo): ?array
+    {
+        if ($modo === 'vigia') {
+            return null;
+        }
+        $digitado = trim((string) ($dados['cib'] ?? ''));
+        if ($digitado !== '') {
+            $codigo = CibImovelFonte::cibDe(['cib' => $digitado]);
+            if ($codigo === null) {
+                throw new \RuntimeException('CIB inválido: o código tem 8 caracteres, como 7Q2KM8F-3.');
+            }
+
+            return ['cib' => $codigo];
+        }
+        $inscricao = trim(preg_replace('/\s+/', ' ', (string) ($dados['cib_inscricao'] ?? '')) ?? '') ?: trim((string) ($iptu['inscricao'] ?? ''));
+        if ($inscricao === '' || trim((string) ($imovel['municipio'] ?? '')) === '') {
+            return null;
+        }
+
+        return ['municipio' => trim((string) $imovel['municipio']), 'uf' => strtoupper((string) ($imovel['uf'] ?? '')), 'inscricao' => $inscricao];
+    }
+
     public function emolumento(array $imovel): ?float
     {
         $fonte = $this->fonteMatricula();
@@ -368,6 +406,7 @@ class PedidoRelatorioImovel
             'anunciar' => 'Relatório Pronto para anunciar',
             'escritura' => 'Kit da escritura',
             'vigia' => 'Vigia até a escritura',
+            'regular' => 'Relatório Meu imóvel está regular?',
             default => 'Relatório Compra de imóvel',
         };
     }
