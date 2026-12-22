@@ -18,12 +18,18 @@ const SPA_LOGIN = 'https://servicos.receitafederal.gov.br/servico/consultar-geri
 const pagina = (estado, aoClicar = () => {}) => {
   const p = {
     cliques: 0,
+    leiturasBotao: 0,
     gotos: [],
     goto: async (u) => { p.gotos.push(u); estado.url = estado.aoAbrir ?? u; },
     avaliar: async (e) => {
       if (e === JS.url) return estado.url;
       if (e === JS.tempoSessao) return estado.tempo ?? 0;
-      if (e === JS.botaoEntrar) return estado.botao === false ? null : { x: 10, y: 10 };
+      if (e === JS.botaoEntrar) {
+        p.leiturasBotao++;
+        // Número: quantas leituras o botão ainda demora a aparecer (a tela Angular desenha depois da URL).
+        if (typeof estado.botao === 'number') return estado.botao-- > 0 ? null : { x: 10, y: 10 };
+        return estado.botao === false ? null : { x: 10, y: 10 };
+      }
       if (e === JS.desafio) return estado.desafio ? { x: 0, y: 0, w: 400, h: 600, src: 'https://hcaptcha/frame=challenge#id=a1' } : null;
       throw new Error(`expressão inesperada: ${e.slice(0, 40)}`);
     },
@@ -57,6 +63,27 @@ test('portal com desafio em grade: duas rodadas, gov.br vivo, entra e confirma a
   assert.equal(r.ok, true, r.motivo);
   assert.equal(r.rodadas, 2);
   assert.equal(r.custoEstimadoBrl, 0.04);
+});
+
+test('botão do portal aparece segundos depois da URL: espera e entra', async () => {
+  const estado = { url: 'about:blank', aoAbrir: PORTAL, botao: 3 };
+  const p = pagina(estado, (s) => { if (s.url === PORTAL) s.desafio = true; });
+  const resolverRodada = async () => { Object.assign(estado, { desafio: false, url: INICIO, tempo: 3600 }); return {}; };
+  const r = await entrarNoPortalUmaVez({ page: p, chave2c: 'k', resolverRodada, ...rapido });
+  assert.equal(r.ok, true, r.detalhe);
+  assert.equal(p.leiturasBotao, 4);
+  assert.equal(p.cliques, 1);
+});
+
+test('botão do portal nunca aparece: desiste em 20 leituras, sem clicar nem gastar', async () => {
+  const estado = { url: PORTAL, botao: false };
+  const p = pagina(estado);
+  const r = await entrarNoPortalUmaVez({ page: p, chave2c: 'k', ...rapido });
+  assert.equal(r.ok, false);
+  assert.equal(r.motivo, 'portal');
+  assert.equal(p.leiturasBotao, 20);
+  assert.equal(p.cliques, 0);
+  assert.equal(r.custoEstimadoBrl, 0);
 });
 
 test('seis rodadas sem sair do login do portal: motivo captcha', async () => {

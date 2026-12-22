@@ -44,6 +44,8 @@ passa a exigi-lo. Nas capitais vale desde 01/2026; nos demais municípios, a par
 
 - O Chrome do CIB é próprio: display `:98`, perfil `/estado/chromes/cib/perfil`, entrada `cib` em
   `docker/rpa/chromes.json`. Ele é separado do `:93` do MTE para que um robô não derrube o outro.
+  Perfil novo: criar a pasta como www-data, lançar uma vez pelo `chrome-perfil.sh`, fechar, gravar
+  `devtools.remote_debugging.user-enabled: true` no `Local State` e lançar de novo.
 - O processo é o `docker/rpa/ferramentas/cib-atendente.mjs`, lançado pelo `cib-atendente.sh`. O
   religador do host chama esse script quando o batimento envelhece, e o painel mostra a sessão
   `cib` com o sinal `cib_atendente`.
@@ -116,3 +118,7 @@ escrita é atômica: grava um `.tmp` e depois faz `rename`.
 - 22/12/2026: medição na tela com o e-CNPJ (captcha resolvido pelo Felipe no VNC). Desenho aprovado,
   com o 2Captcha autorizado. PR do atendente e do contrato de arquivo.
 - 22/12/2026: fonte `cib_imovel` e API `cib-imovel`, as duas fechadas.
+- 22/12/2026: primeira subida no rpa-1. Perfil novo precisa de `devtools.remote_debugging.user-enabled`
+  no `Local State` (o mesmo que o clique em chrome://inspect grava) antes do primeiro lançamento, senão
+  não há `DevToolsActivePort`. O login lia o botão "Entrar com GovBR" antes de a tela desenhar e
+  desistia com 0 rodadas: agora espera até 20 leituras e guarda a foto `sem-botao` se faltar.
