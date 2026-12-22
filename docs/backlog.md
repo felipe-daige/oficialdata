@@ -6,7 +6,7 @@ tags: [backlog]
 ---
 
 - [x] 22/12/2026 | [Processos no Estúdio](produtos/monitoramento-processos/README.md#estúdio-de-processos) usa a gaveta compartilhada nos formulários, nas confirmações e no painel do Quadro.
-- [x] 22/12/2026 | [Próximo Passo no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) sugere uma ação a partir dos achados da pessoa, com histórico e preço conferidos.
+- [x] 22/12/2026 | [Próximo Passo no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) usa os achados, o histórico e a cotação. A gaveta acompanha o pacote por família e retoma os lotes pela pílula.
 - [x] 22/12/2026 | [Motivo primeiro no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas). Nova Consulta monta o pacote, exclui famílias já consultadas e usa o motivo do caso com troca local.
 
 - [x] 22/12/2026 | [Modos da gaveta do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) com índice da ficha, fontes, registro de contato, Documentos, Monitoramento, busca no Quadro, registros do Caso e Nova Investigação. Emolumentos permite tentar novamente na mesma gaveta.

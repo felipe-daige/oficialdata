@@ -314,6 +314,24 @@ it('separa ausência confirmada de falha, manutenção e leitura ainda incomplet
         ->assertJsonPath('resumo.sem_resultados.0.familia', 'certidoes');
 });
 
+it('reabre o motivo, o score e a faixa de renda só do lote da conta', function () {
+    $dados = [
+        'credito_score_pf' => ['status' => 'Negativa', 'total_registros' => 0, 'score' => 612, 'score_faixa' => 'Médio'],
+        'renda_presumida' => ['status' => 'Positiva', 'renda_presumida' => 'R$ 6.800 a R$ 8.400', 'renda_familiar' => 'Reservado'],
+    ];
+    $lote = loteDoEstudio($this->admin, $dados, array_keys($dados));
+    $lote->update(['sensivel_finalidade' => 'Cobrança de Dívida']);
+    $this->getJson(ESTUDIO_LOTE."/consultas/lote/{$lote->id}")->assertOk()
+        ->assertJsonPath('motivo', 'Cobrança de Dívida')->assertJsonPath('credito.score.valor', 612)
+        ->assertJsonPath('credito.renda.faixa', 'R$ 6.800 a R$ 8.400')->assertDontSee('Reservado');
+
+    $dados['_fontes_erro'] = ['credito_score_pf' => ['status' => 'fatal']];
+    unset($dados['renda_presumida']);
+    $lote->resultados()->first()->update(['resultado_dados' => $dados]);
+    $this->getJson(ESTUDIO_LOTE."/consultas/lote/{$lote->id}")->assertOk()
+        ->assertJsonPath('credito.score', null)->assertJsonPath('credito.renda', null);
+});
+
 function pacotesDoEstudio(User $usuario, array $participante, callable $get, callable $post): array
 {
     // O navegador recebe as respostas inteiras do orçamento, inclusive o subtotal da Busca Nacional.
@@ -455,6 +473,9 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
     $negativa = ['status' => 'Negativa', 'nada_consta' => true, 'registros' => []];
     $cenario = function ($chave, $fontes, $dados, $parcial = [], $nacional = false, $status = 'concluido', $doc = '52998224725') use (&$amostras, $get, $base) {
         $lote = loteDoEstudio($this->admin, $parcial, $fontes, $nacional, 'processando', $doc);
+        if ($chave === 'pacote') {
+            $lote->update(['sensivel_finalidade' => 'Cobrança de Dívida']);
+        }
         $url = "/app/consulta/lote/{$lote->id}/status";
         $detalhe = "$base/consultas/lote/{$lote->id}";
         $emCurso = $get($url);
@@ -523,6 +544,7 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
     $docs = certidoesDoEstudio();
     $debitos = dividasDoEstudio();
     $bens = bensDoEstudio();
+    $bensPacote = $bens;
     // A pílula da lista de Casos recebe os protestos e a PGFN antes da CND.
     $parcialCaso = array_intersect_key($debitos, array_flip(['protestos', 'pgfn_devedores']));
     $resultadoCaso = $parcialCaso + ['cnd_federal' => $docs['cnd_federal']];
@@ -644,6 +666,15 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
     $amostras['estados']['progresso'] = compact('pagina', 'emCurso', 'final', 'resultado');
 
     $amostras += pacotesDoEstudio($this->admin, $amostras['alvos']['encontrados'][0], $get, $post);
+    $dividasPacote = dividasDoEstudio();
+    $dividasPacote['protestos']['registros'][0]['valor_protestado'] = 8300;
+    $dividasPacote['protestos']['registros'][1]['valor_protestado'] = 4180;
+    $dividasPacote['pge_sp_divida_ativa'] = $negativa;
+    $pacote = $bensPacote + $dividasPacote + [
+        'credito_score_pf' => ['status' => 'Negativa', 'total_registros' => 0, 'score' => 612, 'score_faixa' => 'Médio'],
+    ];
+    $cenario('pacote', array_keys($pacote), $pacote, $bensPacote + ['protestos' => $dividasPacote['protestos']]);
+    expect($amostras['lotes']['pacote']['resultado']['credito']['score']['valor'])->toBe(612);
     if (getenv('ESTUDIO_EXEMPLOS')) {
         fwrite(STDOUT, "\nESTUDIO_JSON ".json_encode($amostras, JSON_THROW_ON_ERROR)."\n");
     }

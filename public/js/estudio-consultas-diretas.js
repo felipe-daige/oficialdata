@@ -594,6 +594,9 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           apoio: contexto.apoio, fontes: itens.map(x => texto(tituloEstudio(x.nome))),
           pessoaId: contexto.pessoaId, familia: contexto.familia, nacional: itens.some(x => x.chave === "busca_processual_nacional"),
           descobrir: estado, motivo: motivo(),
+          pacote: pacote ? selecionadas().map(g => ({
+            familia: g.chave, titulo: g.nome, simbolo: g.simbolo, fontes: g.fontes.map(x => x.chave),
+          })) : undefined,
         },
       };
     }
@@ -871,6 +874,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           // O lote comum pode ter começado mesmo se a Busca Nacional não abriu um lote.
           if (contexto.nacional && r.busca_nacional_lote_ids?.length === 0) {
             contexto.nacional = false;
+            if (contexto.pacote) contexto.pacote = contexto.pacote.filter(g => g.familia !== "processos");
             contexto.fontes = contexto.fontes.filter((_, j) => corpo.fontes[j] !== "busca_processual_nacional");
           }
           acompanhar(r, contexto, vigente(f));

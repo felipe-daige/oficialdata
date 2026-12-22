@@ -21,7 +21,7 @@ async function testar(width, sim, roteiro) {
     const height = width === 390 ? 844 : 900;
     const p = await browser.newPage({ viewport: { width, height }, hasTouch: width === 390, reducedMotion: "reduce" });
     const erros = [], pedidos = [], cotacoes = [];
-    p.setDefaultTimeout(8000);
+    p.setDefaultTimeout(12000);
     p.on("pageerror", e => erros.push(e.message));
     const lote = sim.lote;
     if (lote) {
@@ -43,6 +43,20 @@ async function testar(width, sim, roteiro) {
         if (/^\/(js|css|images|binary_files)\//.test(pathname)) return r.fulfill({ path: "public" + pathname });
         if (pathname === "/favicon.ico") return r.abort();
         const corpo = req.postDataJSON();
+        if (sim.pacote) {
+            const pacote = d.lotes.pacote;
+            if (pathname === base + "/perfil/" + pf.id && !corpo.somente_locais) {
+                const raiz = { id: "alvo", rotulo: pf.nome, documento: pf.documento, tipo_pessoa: "PF", estado: "raiz", nivel: 0 };
+                return json({ rede: { raiz: raiz.id, nos: [raiz], arestas: [] }, pessoas: { alvo: pf.id },
+                    estado: {}, revisao: 0, caso: null, finalidade_lgpd: null });
+            }
+            if (pathname === "/app/consulta/nova/fontes/executar") {
+                pedidos.push(corpo);
+                return json({ success: true, consulta_lote_id: pacote.final.consulta_lote_id, redirect_url: pacote.pagina });
+            }
+            if (pathname === pacote.pagina + "/status") return json(sim.status);
+            if (pathname === base + "/consultas/lote/" + pacote.final.consulta_lote_id) return json(sim.detalhe);
+        }
         if (pathname === base + "/lista") return json(searchParams.get("modo") === "recentes" ? d.recentes : d.lista);
         if (pathname === base + "/sincronizar") return json(d.sincronizar);
         if (pathname === base + "/consultas" && searchParams.get("modo") === "atalhos") return json(d.atalhos);
@@ -98,8 +112,8 @@ async function testar(width, sim, roteiro) {
         });
     };
     try {
-        await p.goto("http://localhost" + base + "#inicio");
-        await p.waitForSelector(".goals");
+        await p.goto("http://localhost" + base + (sim.pacote ? "#perfil/" + pf.id : "#inicio"));
+        await p.waitForSelector(sim.pacote ? "#pfSummaryConsult" : ".goals");
         if (lote) {
             await p.locator(".pilulas .pil").click();
             await g.locator(".resultadoFamilia").waitFor();
@@ -211,6 +225,65 @@ async function regras() {
     console.log("Cinco regras, Já Tem, Nada Encontrado, preço e seleção sem envio conferidos.");
 }
 
+async function pacote(width) {
+    const lote = d.lotes.pacote;
+    const sim = { pacote: true, ficha: d.jaTem, status: structuredClone(lote.emCurso), detalhe: lote.andamento };
+    const fonte = (r, chave) => r.rede.alvos[0].fontes.find(f => f.chave === chave);
+    const credito = "credito_score_pf";
+    Object.assign(fonte(sim.status, credito), { estado: "aguardando_retorno", label: "Nova tentativa automática" });
+    Object.assign(fonte(sim.status, "pgfn_devedores"), { estado: "consultando" });
+    await testar(width, sim, async ({ p, g, pedidos, capturar, cartao }) => {
+        await p.click("#pfSummaryConsult");
+        await g.locator('[data-motivo="0"]').click();
+        const enviar = g.locator("#sendOrder:enabled");
+        await enviar.waitFor();
+        assert.match(await enviar.innerText(), /^Consultar as 3, R\$/);
+        await enviar.evaluate(b => { b.click(); b.click(); });
+        const grupo = familia => g.locator('[data-grupo="' + familia + '"]');
+        const selo = familia => grupo(familia).locator(".seloPacote");
+        await g.locator(".topoPacote", { hasText: "1 de 3 Prontas" }).waitFor();
+        assert.equal(pedidos.length, 1);
+        assert.deepEqual(pedidos[0].fontes, [...imoveis, "protestos", "pgfn_devedores", "pge_sp_divida_ativa", credito]);
+        assert.equal(await g.locator(".topoPacote h3").innerText(), "Pacote para Cobrança de Dívida");
+        assert.equal(await g.locator(".familiasPacote progress").count(), 3);
+        assert.equal(await selo("bens").innerText(), "2 Imóveis e 2 Empresas");
+        assert.equal(await selo("dividas").innerText(), "Consultando");
+        assert.equal(await selo("credito").innerText(), "Na Fila");
+        assert.equal(await grupo("bens").locator("progress").evaluate(e => e.value), 1);
+        assert.equal(await grupo("dividas").locator("progress").evaluate(e => e.value), 1 / 3);
+        assert.equal(await grupo("credito").locator("progress").getAttribute("value"), null);
+        assert.equal(await g.locator(".dicaPacote").innerText().then(t => t.trim()),
+            "Cada família entra no quadro e na ficha assim que fica pronta. Pode fechar.");
+        assert.equal(await g.locator(".notaFecharPacote").innerText(), "Pode Fechar: Avisamos Quando as 3 Terminarem");
+        assert.equal(await g.getByText("Abrir em Tela Cheia").getAttribute("href"), lote.pagina);
+        for (const tema of ["claro", "escuro"]) await capturar("02-consultando", tema);
+        await g.locator('[data-a="close"]').click();
+        await g.waitFor({ state: "detached" });
+        const guardado = await p.evaluate(() => Object.entries(sessionStorage).filter(([k]) => k.startsWith("estudio:lote:")));
+        assert.equal(guardado.length, 1);
+        assert.doesNotMatch(guardado[0][1], /Cobrança|Marina|52998224725|matricula|total_confirmado|pedido_busca/i);
+        sim.status = structuredClone(lote.final);
+        sim.detalhe = lote.resultado;
+        // A rede continua pendente mesmo quando o lote comum consta como finalizado.
+        Object.assign(fonte(sim.status, credito), { estado: "aguardando_retorno", quantidade: null, desfecho: null });
+        await p.reload();
+        await p.locator(".pilulas .pil").click();
+        await g.locator(".topoPacote", { hasText: "2 de 3 Prontas" }).waitFor();
+        assert.equal(await g.locator(".topoPacote h3").innerText(), "Pacote para Cobrança de Dívida");
+        assert.equal((await selo("dividas").innerText()).replace(/\s/g, ""), preco(lote.resultado.resumo.total_aberto));
+        assert.equal(await selo("credito").innerText(), "Na Fila");
+        assert.doesNotMatch(await g.innerText(), /Score 612/);
+        fonte(sim.status, credito).estado = "em_emissao";
+        await grupo("credito").getByText("Espera Longa").waitFor();
+        sim.status = lote.final;
+        await grupo("credito").getByText("Score 612").waitFor();
+        assert.equal(await g.locator(".topoPacote .apoio").innerText(), "As 3 Prontas");
+        assert.equal(pedidos.length, 1);
+        console.log("Pacote, fila, retomada e três respostas em momentos diferentes", width, "OK");
+    });
+}
+
 try {
+    for (const width of [1440, 390]) await pacote(width);
     await regras();
 } finally { await browser.close(); }

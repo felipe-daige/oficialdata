@@ -576,7 +576,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
         .filter(f => def.iniciais.includes(f.chave));
       const salva = porFamilia.get(chave);
       return {
-        chave, nome: def.titulo, arte: artes[ilustracao[chave] || chave], salva,
+        chave, nome: def.titulo, simbolo: def.simbolo, arte: artes[ilustracao[chave] || chave], salva,
         opcional: pacote.opcionais?.includes(chave), pendente: itens.some(f => f.pendente),
         iniciais: itens.filter(f => f.disponivel && !salva && !salvas.has(f.chave)),
       };

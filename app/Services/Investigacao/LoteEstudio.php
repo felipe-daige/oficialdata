@@ -86,7 +86,35 @@ final class LoteEstudio
         $familias = $this->familias->ler($lote->user_id, $resultados);
         $resumo += $familias['resumo'];
 
-        return compact('contatos', 'processos', 'resumo') + $familias;
+        $motivo = $lote->sensivel_finalidade;
+        if ($resultados->count() === 1 && $lote->total_participantes === 1) {
+            $familias['credito'] ??= $this->credito($dados);
+        }
+
+        return compact('contatos', 'processos', 'resumo', 'motivo') + $familias;
+    }
+
+    /** O total de negativações não diz se a origem informou score. Renda é uma fonte separada. */
+    private function credito(array $dados): array
+    {
+        $credito = ['score' => null, 'renda' => null];
+        foreach (['credito_score_pf', 'credito_score_pj', 'renda_presumida'] as $fonte) {
+            $bloco = $dados[$fonte] ?? null;
+            if (! is_array($bloco) || isset($dados['_fontes_erro'][$fonte]) || isset($dados['_fontes_excluidas'][$fonte])) {
+                continue;
+            }
+            if ($fonte === 'renda_presumida') {
+                $faixa = $bloco['renda_presumida'] ?? null;
+                if (is_scalar($faixa) && filled($faixa) && empty($bloco['nada_consta'])) {
+                    $credito['renda'] = compact('fonte', 'faixa');
+                }
+            } elseif (is_numeric($bloco['score'] ?? null)) {
+                $credito['score'] = ['fonte' => $fonte, 'valor' => (int) $bloco['score'],
+                    'faixa' => is_string($bloco['score_faixa'] ?? null) ? $bloco['score_faixa'] : null];
+            }
+        }
+
+        return $credito;
     }
 
     /** O consolidado não expõe as partes. Só ligar o papel explícito do alvo ao mesmo CNJ, sem nomes. */

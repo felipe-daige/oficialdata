@@ -4,6 +4,7 @@
 window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatriculas, { api, registrarNoCaso, proximoPasso } = {}) {
   const prefixo = "estudio:lote:" + document.body.dataset.account + ":";
   const lotes = new Map();
+  const pacote = window.estudioPacote({ resumo, lerStatus, lerDetalhe });
   const avisos = new EventTarget();
   // O quadro só acompanha os mesmos lotes da pílula. Não inicia outro polling
   // nem grava o documento, as fontes recebidas ou o resultado no navegador.
@@ -13,23 +14,35 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     return { id, pessoaId, familia, url, final: dados.final, erro: dados.erro,
       situacao: dados.situacao, quantidade: dados.quantidade, fontes: dados.fontes };
   }
+  function estados(lote, progresso) {
+    // Casos mostra uma linha por pessoa. O quadro indexa cada família separadamente.
+    if (!lote.pacote || progresso) return [aviso(lote)].filter(Boolean);
+    return (lote.dados.grupos || []).map(g => aviso({
+      ...lote, ...g, id: g.id + ":" + g.familia,
+    })).filter(Boolean);
+  }
   function publicar(lote, evento = "lote") {
-    const estado = aviso(lote);
-    if (estado) avisos.dispatchEvent(new CustomEvent(evento, { detail: estado }));
+    const total = aviso(lote);
+    if (!total) return;
+    avisos.dispatchEvent(new CustomEvent("progresso", { detail: total }));
+    for (const estado of estados(lote, false)) {
+      if (lote.pacote && estado.final) {
+        lote.avisadas ??= new Set();
+        if (lote.avisadas.has(estado.id)) continue;
+        lote.avisadas.add(estado.id);
+        invalidar?.();
+      }
+      if (estado.final || evento === "lote") avisos.dispatchEvent(new CustomEvent("lote", { detail: estado }));
+    }
   }
   function observarLotes(receber, { progresso = false } = {}) {
     const aoMudar = e => receber(e.detail);
-    avisos.addEventListener("lote", aoMudar);
-    // Só a lista pede parciais. O quadro continua redesenhando no início e no fim.
-    if (progresso) avisos.addEventListener("progresso", aoMudar);
+    const evento = progresso ? "progresso" : "lote";
+    avisos.addEventListener(evento, aoMudar);
     for (const lote of lotes.values()) {
-      const estado = aviso(lote);
-      if (estado && !estado.final) receber(estado);
+      for (const estado of estados(lote, progresso)) if (!estado.final) receber(estado);
     }
-    return () => {
-      avisos.removeEventListener("lote", aoMudar);
-      avisos.removeEventListener("progresso", aoMudar);
-    };
+    return () => avisos.removeEventListener(evento, aoMudar);
   }
   const esperas = [2000, 4000, 8000];
   const porResposta = lote => ["certidoes", "dividas", "bens"].includes(lote.familia);
@@ -189,6 +202,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     // Sem documentos, motivo, resposta da fonte ou chave de cobrança.
     const { id, titulo, fontes, inicio, simbolo, familia, pessoaId, nacional, descobrir } = lote;
     const extra = familia ? { familia, fixa: lote.fixa, nacional, descobrir, proximaLeitura: lote.proximaLeitura } : {};
+    if (lote.pacote) Object.assign(extra, { pacote: lote.pacote, nacionalId: lote.nacionalId });
     sessionStorage.setItem(prefixo + id, JSON.stringify({ id, titulo, fontes, inicio, simbolo, pessoaId, ...extra }));
   }
   function parar(lote) {
@@ -403,7 +417,15 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     if (lote.dados.tela === "fila") link.prepend(icone("expandir"));
     const parcial = lote.dados.tela === "parcial";
     const conteudo = { apoio: lote.apoio || "", etapa: final || parcial ? 2 : 1, corpo: lote.tela.el, pe: link };
-    if (lote.dados.vazio) {
+    if (lote.pacote && !final) {
+      const rodape = document.createDocumentFragment();
+      const nota = document.createElement("span");
+      nota.className = "apoio notaFecharPacote";
+      nota.textContent = lote.pacote.length === 1 ? "Pode Fechar: Avisamos Quando Terminar"
+        : "Pode Fechar: Avisamos Quando as " + lote.pacote.length + " Terminarem";
+      rodape.append(nota, link);
+      conteudo.pe = rodape;
+    } else if (lote.dados.vazio) {
       const extras = acoesVazio(lote);
       if (lote.pessoaId && lote.dados.vazio.documento) {
         if (extras) lote.tela.el.append(extras);
@@ -448,7 +470,8 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     }
   });
   function falhou(lote) {
-    publicar({ ...lote, dados: { final: true, erro: true } });
+    const grupos = lote.dados.grupos?.map(g => ({ ...g, dados: { final: true, erro: true } }));
+    publicar({ ...lote, dados: { final: true, erro: true, grupos } });
     const visivel = aberto === lote && gaveta.el.open && !gaveta.el.classList.contains("sai");
     if (visivel) {
       retirar(lote);
@@ -487,7 +510,8 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     }
     // O último status pode fechar o lote e entregar a última fonte de uma vez.
     // Mostre o último carimbo ou a soma antes de trocar a cena pelo resultado.
-    if (porResposta(lote) && !lote.dados.tela && aberto === lote && lote.terminal.detalhe && !lote.fimDaCena) {
+    if ((lote.pacote || (porResposta(lote) && !lote.dados.tela && lote.terminal.detalhe)) &&
+        aberto === lote && !lote.fimDaCena) {
       lote.tela.recebe(lote.terminal);
       lote.fimDaCena = Date.now() + 900;
     }
@@ -651,12 +675,12 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     if (lote.falhas >= esperas.length) return falhou(lote);
     const pedido = lote.pedido = new AbortController();
     try {
-      const r = await lerStatus(lote.id, pedido.signal);
+      const r = lote.pacote ? await pacote.ler(lote, pedido.signal) : await lerStatus(lote.id, pedido.signal);
       if (lote.pedido !== pedido) return;
       if (r === undefined) return reconectar(lote);
       if (r.success === false || (r.consulta_lote_id != null && Number(r.consulta_lote_id) !== lote.id))
         return falhou(lote);
-      const dados = resumo(lote, r);
+      const dados = lote.pacote ? r.dados : resumo(lote, r);
       lote.falhas = 0;
       lote.retomarEm = 0;
       identificar(lote, r.rede);
@@ -713,7 +737,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       if (mostrar) exibir(anterior);
       return;
     }
-    lote.dados = resumo(lote, { status: "pendente" });
+    lote.dados = lote.pacote ? pacote.iniciar(lote) : resumo(lote, { status: "pendente" });
     salvar(lote);
     lotes.set(lote.id, lote);
     if (mostrar) exibir(lote);
@@ -746,8 +770,11 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       const url = new URL(r.redirect_url, location.href);
       const id = Number(url.pathname.match(/^\/app\/consulta\/lote\/(\d+)\/?$/)?.[1]);
       const ids = new Set([id, ...(r.busca_nacional_lote_ids || []), ...(r.lote_ids || [])].map(Number));
-      if (!Number.isSafeInteger(id) || id <= 0 || ids.size !== 1 || (r.consulta_lote_id && Number(r.consulta_lote_id) !== id))
-        return location.assign(r.redirect_url);
+      const nacionalId = contexto.nacional ? Number(r.busca_nacional_lote_ids?.[0] || id) : null;
+      const misto = contexto.pacote?.length && nacionalId && nacionalId !== id && ids.has(nacionalId);
+      if ([...ids].some(n => !Number.isSafeInteger(n) || n <= 0) || ids.size !== (misto ? 2 : 1) ||
+          (r.consulta_lote_id && Number(r.consulta_lote_id) !== id)) return location.assign(r.redirect_url);
+      if (contexto.pacote?.length) contexto.nacionalId = nacionalId;
       iniciar({ ...contexto, id, inicio: Date.now() }, mostrar, r.redirect_url);
     } catch { location.assign(r.redirect_url); }
   }
