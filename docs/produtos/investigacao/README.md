@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 22/12/2026 | No Estúdio, cada item ocupa uma linha. Quando dois dados precisam ficar juntos, a vírgula separa as informações. A regra vale também para os exemplos, rótulos acessíveis e títulos das abas. Os documentos mascarados preservam a grafia de origem.
+
 - [x] 22/12/2026 | Se a tabela de Emolumentos falhar, **Tentar novamente** recarrega os valores na própria gaveta. Ao trocar de página em **Escolher Ficha Existente**, a lista volta ao topo.
 
 - [x] 22/12/2026 | Nova Investigação usa Começar. A busca aceita nome, CPF ou CNPJ e apresenta a ficha disponível na conta e os casos daquele documento.
@@ -451,6 +453,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 22/12/2026 | `estudio-componentes.mjs` verifica textos visíveis no Início, Pessoas, Ficha, Quadro, Processos, OAB e Alertas, Consultas e na gaveta de resultado.
 
 - 22/12/2026 | O detalhe autorizado do lote ganhou Vínculos e Crédito e Renda com dados por fonte, sem nova consulta ou cobrança.
 

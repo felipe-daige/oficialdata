@@ -265,11 +265,8 @@ iframe {
         color: var(--sub);
     }
     .entry .date small {
-        display: inline;
+        display: block;
         font-size: inherit;
-    }
-    .entry .date small:before {
-        content: " · ";
     }
     .entry .down,
     .entry .tag {
@@ -277,11 +274,8 @@ iframe {
         grid-row: 2/4;
     }
     .entry .context small {
-        display: inline;
+        display: block;
         font-size: 13px;
-    }
-    .entry .context small:before {
-        content: " · ";
     }
     #summary {
         display: flex;
@@ -742,9 +736,6 @@ iframe {
         .entry .context small {
             display: block;
             font-size: 14px;
-        }
-        .entry .context small:before {
-            content: none;
         }
     }
     @media (max-width: 760px) {

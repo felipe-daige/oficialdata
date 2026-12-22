@@ -258,7 +258,7 @@ try {
             assert.equal(await page.locator('.sourcePage a[href="/app/processos/avisos"]').count(), 1);
             assert.equal(await page.locator('.sourcePage a[href="/app/oab"]').count(), 1);
             assert.deepEqual(await page.locator(".sourceTabs .num").allTextContents(), ["3", "3"]);
-            assert.equal(await page.innerText(".sourceTools [role=status]"), "2 ativas · 1 pausada");
+            assert.equal(await page.innerText(".sourceTools [role=status]"), "2 ativas, 1 pausada");
             const rows = page.locator(".sourceTable tbody tr");
             assert.equal(await rows.count(), 3);
             assert.deepEqual(await avatars(rows), ["PF", "PF", "PF"]);
@@ -276,7 +276,7 @@ try {
             assert.equal(await people.getAttribute("aria-pressed"), "true");
             assert.ok(await people.evaluate((el) => document.activeElement === el));
             assert.equal(await page.locator('.sourcePage a[href="/app/vigilancia"]').count(), 1);
-            assert.equal(await page.innerText(".sourceTools [role=status]"), "1 ativa · 1 pausada · 1 encerrada");
+            assert.equal(await page.innerText(".sourceTools [role=status]"), "1 ativa, 1 pausada, 1 encerrada");
             assert.match(await people.innerText(), /Pessoas e Empresas/);
             assert.equal(await page.textContent(".sourceTable thead th"), "Pessoa ou Empresa");
             assert.equal(await rows.first().locator(".sourceIdentity b").innerText(), "Sofia Teixeira");
