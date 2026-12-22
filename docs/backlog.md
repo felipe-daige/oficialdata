@@ -6,6 +6,7 @@ tags: [backlog]
 ---
 
 - [x] 22/12/2026 | [Modos da gaveta do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) com índice da ficha, fontes, registro de contato, Documentos, Monitoramento, busca no Quadro, registros do Caso e Nova Investigação.
+- [x] 22/12/2026 | [Gavetas do Estúdio](produtos/investigacao/README.md#adicionar-alvo) com Adicionar Alvo em 560 px e [cota, saldo, Pix e requisitos em Escolher](produtos/investigacao/README.md#gaveta-de-consultas).
 
 - [x] 22/12/2026 | [Lista de Casos do Estúdio](produtos/investigacao/README.md#lista-de-casos) com situação calculada, achados por família, próximo passo, navegação por teclado e cartões no celular.
 
@@ -19,7 +20,7 @@ tags: [backlog]
 
 - [x] 21/12/2026 | [Adicionar Alvo](produtos/investigacao/README.md#adicionar-alvo) no quadro, na busca e no Resumo do caso e no formulário de [Relatórios do Estúdio](produtos/relatorios/README.md#relatórios-no-estúdio).
 
-- [ ] 22/12/2026 | [CIB do imóvel](provedores/receita-federal/cib.md): atendente (#707) e fonte `cib_imovel` com a API `cib-imovel` fechadas; faltam o documento `cib` da API, a avulsa da Ficha e a prova real (Chrome `:98`).
+- [ ] 22/12/2026 | [CIB do imóvel](provedores/receita-federal/cib.md): atendente (#707), fonte `cib_imovel` com a API `cib-imovel` (#709) e documento `cib` da API de relatórios, tudo fechado; faltam a avulsa da Ficha e a prova real (Chrome `:98`).
 - [ ] 21/12/2026 | [AL](provedores/sefaz-al/smokes.md) com duas respostas recusadas no enunciado das rodas: instrução em inglês, diagnóstico `difere` e teto de 6 tarefas. Falta a prova.
 
 - [x] 21/12/2026 | [DF](provedores/sefaz-df/certidao-debitos.md#turnstile-pago-21122026) com Turnstile pago após falha nativa (600010). Publicado no CJF em `f5788f8a-91a7bb25717a`; prova única emitiu negativa por US$ 0,0075.

@@ -44,8 +44,109 @@
 .gaveta .alvo a { padding-inline: 6px; color: var(--link, var(--blue)); }
 .gaveta .alvo .actions { display: flex; flex-wrap: wrap; }
 .gaveta #pergunta { margin-top: 6px; }
-.gaveta #direct [data-campos] label { margin-block: 12px 0; }
-.gaveta #direct [data-campos] :is(select, input) { display: block; margin-top: 6px; font-weight: 400; }
+.gaveta #direct [data-campos] label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--tinta, var(--ink));
+}
+.gaveta #direct [data-campos] h3, .gaveta #direct[data-estado] h3 { font-size: 15px; }
+.gaveta .entradaPedido {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding-inline: 12px;
+  border: 1.5px solid var(--pauta, var(--edge));
+  border-radius: 10px;
+  background: var(--folha, var(--paper));
+}
+.gaveta #direct .entradaPedido :is(select, input) {
+  flex: 1;
+  min-height: 39px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  font-size: 14px;
+  font-weight: 500;
+}
+.gaveta .entradaPedido:has(+ small:not([hidden])) { border-color: var(--pingo-borda, var(--hint)); }
+.gaveta .entradaPedido:focus-within {
+  border-color: var(--link, var(--blue));
+  box-shadow: 0 0 0 3px var(--acao-suave, var(--pale));
+}
+.gaveta .daFicha {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 24px;
+  padding-inline: 9px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--acao-suave, var(--pale));
+  color: var(--link, var(--blue));
+}
+.gaveta .caixaPedido {
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  background: var(--fundo, var(--bg));
+}
+.gaveta #direct [data-campos] .caixaPedido { margin-top: 10px; }
+.gaveta .caixaPedido.ambar {
+  background: light-dark(#fdf0cf, #3a2d10);
+  color: light-dark(#7a4b00, #ffd27a);
+  letter-spacing: -.015em;
+  text-wrap: pretty;
+}
+.gaveta #situacaoPedido { display: grid; gap: 10px; }
+.gaveta #situacaoPedido .dadosPedido { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-block: 16px; }
+.gaveta .acaoPedido {
+  justify-self: start;
+  padding: 0;
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--tinta, var(--ink));
+  text-align: left;
+}
+.gaveta .acaoPedido:hover { color: var(--link, var(--blue)); background: none; text-decoration: underline; }
+.gaveta #direct[data-estado] .pessoaEscolhida:not(:has(#trocarPessoa)) { display: none; }
+.gaveta #direct[data-estado].escolhaFamilia #nota { display: none; }
+.gaveta #direct[data-estado] #options { gap: 0; }
+.gaveta #direct[data-estado] .op {
+  grid-template-columns: minmax(0, 1fr) auto 24px;
+  gap: 10px;
+  min-height: 42px;
+  border: none;
+  border-top: 1px solid var(--pauta, var(--edge));
+  border-radius: 0;
+  padding: 8px 0;
+  background: transparent;
+}
+.gaveta #direct[data-estado] .op :is(.marca, .recomenda, .apoio) { display: none; }
+.gaveta #direct[data-estado] .op b { font-size: 14px; }
+.gaveta #direct[data-estado] .op .pr { font-size: 13px; }
+.gaveta #direct[data-estado] .op .ck { width: 24px; height: 24px; }
+.gaveta #direct[data-estado] .op:enabled:hover { color: var(--link, var(--blue)); }
+@media (max-width: 760px) {
+  .gaveta #direct .entradaPedido :is(select, input) { font-size: 16px; }
+}
+
+/* No rodapé, cada informação ocupa uma linha. Na folha, duas colunas deixam
+   espaço para a seleção e o motivo mesmo quando há cota e valor a pagar. */
+.gaveta .resumoPedido, .gaveta .dadosPedido { display: grid; gap: 10px 14px; margin: 0; }
+.gaveta .dadosPedido { line-height: 1.45; }
+.gaveta .dadosPedido dt { color: var(--tinta-fraca, var(--sub)); font-size: 12.5px; font-weight: 500; }
+.gaveta .dadosPedido dd { margin: 2px 0 0; color: var(--tinta, var(--ink)); font-size: 14.5px; font-weight: 600; }
+@media (max-width: 760px) {
+  .gaveta .pe:has(.resumoPedido) { max-height: 40dvh; overflow-y: auto; }
+  .gaveta .dadosPedido { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 /* Opções por família no mesmo formulário do catálogo. */
 .gaveta .escolhaFamilia .op.recomendada { border-width: 2px; }

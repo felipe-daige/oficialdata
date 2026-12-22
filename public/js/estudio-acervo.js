@@ -463,7 +463,7 @@ window.estudioAcervo = function ({
                 const back = { label: "Casos", href: "#casos" };
                 setHeader("Resumo", { back });
                 main.innerHTML = empty("Abrindo caso…");
-                const data = await api("/resumo/" + id);
+                const data = await api("/resumo/" + id + "?leitura=1");
                 if (turn !== epoch) return;
                 caseData = data;
                 setHeader("Resumo", {

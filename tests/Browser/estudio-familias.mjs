@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
 import { componentes, conferirCor } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
@@ -11,12 +11,189 @@ const html = componentes(readFileSync("resources/views/autenticado/investigacao/
 const nacional = "busca_processual_nacional", quod = "cadastro_quod", tribunal = "tjsp_esaj_primeiro_grau";
 const marina = dados.busca.pessoas[0];
 const pj = dados.lista.pessoas.find(p => p.documento.length === 14);
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+    // A ordem de dia e mês no campo nativo também depende do idioma do processo do Chrome.
+    env: { ...process.env, LANG: "pt_BR.UTF-8", LC_ALL: "pt_BR.UTF-8", LANGUAGE: "pt_BR" },
+});
 const erros = [];
+
+// ContadorCota::de. A franquia usada vem de calcular-custo, os limites do catálogo.
+const diaria = {
+    eixo: "consultas", restante: 105, cartorio: false, tamanho_bloco: 1, usado: 70, limite: 175,
+    diaria: true, trial: false, quando: "hoje", cheia: false, teto_trial: false, valor: 9.9,
+    por_bloco: false, peso: 1, volta_em: null, rotulo: "70/175 usadas hoje", curto: "70/175 usadas hoje",
+};
+const mensal = {
+    ...diaria, eixo: "especiais", diaria: false, quando: "no mês", volta_em: "05/01", valor: 19.9,
+    usado: 27, limite: 150, restante: 123, rotulo: "27/150 especiais usadas no mês", curto: "27/150 especiais/mês",
+};
+const privada = "investigativa_cpf";
+
+async function conferirEscolher({ p, width, height, sim, gaveta, motivo, sair, conferir, pedidos, cotacoes }) {
+    const enviados = pedidos.length;
+    const enviar = gaveta.locator("#sendOrder");
+    const abrir = async (fontes, familia = "localizar") => {
+        await p.evaluate(op => window.estudioAcervo.alvos.consultarPessoa(op), { pessoaId: marina.id, fontes, familia });
+        await gaveta.locator("#direct").waitFor();
+    };
+    const situacao = gaveta.locator("#situacaoPedido");
+    const resumo = (seletor = "#saldo") => gaveta.locator(seletor + " > div").evaluateAll(itens =>
+        itens.map(item => [...item.children].map(el => el.textContent.replace(/\s/g, " "))));
+    const registrar = async (tema, nome) => {
+        await p.evaluate(() => document.fonts.ready);
+        await conferir();
+        const pe = gaveta.locator(".pe");
+        assert.ok(await pe.evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1));
+        if (width === 390) assert.ok((await pe.boundingBox()).height <= height * .4);
+        if (!process.env.EVIDENCIAS_DIR) return;
+        const dir = `${process.env.EVIDENCIAS_DIR}/${width}x${height}-${tema}`;
+        mkdirSync(dir, { recursive: true });
+        await p.mouse.move(0, 0);
+        await p.screenshot({ path: dir + "/" + nome + ".png", animations: "disabled" });
+    };
+    // Na estimativa, o eixo de Consultas prevalece mesmo quando não é o primeiro.
+    sim.cotas = { [privada]: mensal, [quod]: diaria };
+    await abrir([privada, quod]);
+    assert.deepEqual(await resumo(), [["Cota de Hoje", "105 de 175 livres"]]);
+    assert.equal(await gaveta.locator("#usoCota").innerText(), "Usa 1 da sua cota");
+    await gaveta.locator(`[data-fonte="${quod}"]`).click();
+    assert.deepEqual(await resumo(), [["Cota do Mês", "123 de 150 livres"]]);
+    await sair();
+
+    // Mesma forma de ConsultaController::calcularCustoFontesComum, com uma fonte coberta.
+    const dupla = {
+        ...dados.precos[quod], preco_por_alvo_reais: 29.8, preco_bruto_por_alvo_reais: 29.8,
+        fontes_resumo: [quod, privada].map(chave => ({
+            chave, nome: dados.catalogoFicha.find(f => f.chave === chave).nome,
+            aplicaveis: 1, total: 1, motivos: [], detalhes: [],
+        })),
+    };
+    for (const tema of ["claro", "escuro"]) {
+        if (tema === "escuro") await p.click("#theme");
+        sim.cotas = { [quod]: diaria };
+        sim.cotacao = {
+            ...dupla, preco_por_alvo_reais: 19.9, custo_total_reais: 19.9, saldo_disponivel_reais: 48.2, franquia_unidades: 1,
+            franquia_celulas_cobertas: 1, franquia_por_eixo: { consultas: 1 }, franquia_valor_coberto_reais: 9.9,
+            franquia_por_fonte: [{ chave: quod, alvos: 1, onr: false }],
+        };
+        await abrir([quod, privada]);
+        await motivo();
+        await gaveta.locator("#sendOrder:enabled").waitFor();
+        assert.deepEqual(await resumo(), [
+            ["Cota de Hoje", "105 de 175 livres"], ["Sai do Saldo", "R$ 19,90"], ["Saldo Depois", "R$ 28,30"],
+        ]);
+        assert.match(await enviar.innerText(), /^Consultar, R\$\s19,90$/);
+        assert.match(await gaveta.locator("#total").innerText(), /^R\$\s19,90$/);
+        await registrar(tema, "07-pe-cota");
+        await sair();
+
+        sim.cotas = { [nacional]: {
+            ...diaria, usado: 175, restante: 0, cheia: true, valor: 3.9,
+            rotulo: "175/175 usadas hoje · R$ 3,90", curto: "175/175 · R$ 3,90",
+        } };
+        sim.cotacao = { ...dados.precos[nacional], saldo_disponivel_reais: 48.2 };
+        await abrir([nacional], "processos");
+        assert.ok(await enviar.isDisabled(), "A cota cheia não dispensa o motivo");
+        await motivo();
+        await gaveta.locator("#sendOrder:enabled").waitFor();
+        assert.equal(await situacao.locator(".ambar").innerText(), "Sua cota de hoje acabou. Você usou 175 de 175.");
+        assert.deepEqual(await resumo("#situacaoPedido dl"), [
+            ["Cota Volta", "Amanhã, 00:00"], ["Sai do Saldo", "R$ 3,90"], ["Saldo Depois", "R$ 44,30"], ["Plano", "Comercial"],
+        ]);
+        assert.equal(await situacao.getByRole("link", { name: "Ver Planos com Cota Maior" }).getAttribute("href"),
+            "/app/planos?estudio=1");
+        assert.match(await enviar.innerText(), /^Consultar pelo Saldo, R\$\s3,90$/);
+        assert.doesNotMatch(await gaveta.innerText(), /Tribunais Avulsos/);
+        await registrar(tema, "08-cota-acabou");
+        await sair();
+
+        sim.cotas = {};
+        sim.cotacao = { ...dupla, custo_total_reais: 29.8, saldo_suficiente: false, saldo_disponivel_reais: 15.2 };
+        await abrir([quod, privada]);
+        await motivo();
+        const pix = gaveta.getByRole("link", { name: "Pôr Saldo com Pix" });
+        await pix.waitFor();
+        assert.equal(await pix.getAttribute("href"), "/app/saldo");
+        assert.equal((await situacao.locator(".ambar").innerText()).replace(/\s/g, " "),
+            "Faltam R$ 14,60. Seu saldo é R$ 15,20 e o total dá R$ 29,80.");
+        assert.doesNotMatch(await gaveta.innerText(), /Saldo Depois|Conferir Valor Novamente/);
+        assert.ok(await enviar.isDisabled());
+        await gaveta.locator("#direct").evaluate(form => form.requestSubmit());
+        const tirar = situacao.getByRole("button", { name: /Tirar E-mails e Parentes e Consultar por R\$\s9,90/i });
+        await tirar.waitFor();
+        await registrar(tema, "09-saldo-nao-cobre");
+        sim.cotacao = { ...dados.precos[quod], saldo_disponivel_reais: 15.2 };
+        await tirar.click();
+        await gaveta.locator("#sendOrder:enabled").waitFor();
+        assert.deepEqual(cotacoes.at(-1).fontes, [quod]);
+        assert.deepEqual(await resumo(), [["Sai do Saldo", "R$ 9,90"], ["Saldo Depois", "R$ 5,30"]]);
+        assert.ok(await pix.isHidden());
+        await sair();
+
+        const certidao = dados.catalogoFicha.find(f => f.chave === "certidao_tjgo_criminal_1g_pf");
+        sim.identidade = { nome: marina.nome, nome_mae: "Helena Teles" };
+        sim.cotacao = {
+            ...dados.precos[quod], preco_por_alvo_reais: certidao.valor, preco_bruto_por_alvo_reais: certidao.valor,
+            custo_total_reais: certidao.valor, fontes_resumo: [
+                { ...dados.precos[quod].fontes_resumo[0], chave: certidao.chave, nome: certidao.nome },
+            ],
+        };
+        const antes = cotacoes.length;
+        await abrir([certidao.chave], "certidoes");
+        const campos = gaveta.locator("[data-campos]");
+        assert.equal(await campos.locator("h3").innerText(), "A Certidão Criminal: 1º Grau, PF (TJGO) pede 3 dados");
+        assert.equal(await campos.locator("input").count(), 3);
+        const mae = campos.locator("#alvo-0-nome_mae");
+        assert.equal(await mae.inputValue(), "Helena Teles");
+        assert.deepEqual(await campos.locator(".daFicha:visible").allTextContents(), ["Da Ficha", "Da Ficha"]);
+        assert.match(await campos.innerText(), /Guardamos na ficha para a próxima vez\./);
+        await motivo();
+        const data = campos.locator("#alvo-0-birthdate");
+        await data.focus();
+        assert.equal(await enviar.innerText(), "Preencha a Data para Continuar");
+        assert.ok(await enviar.isDisabled());
+        await gaveta.locator("#direct").evaluate(form => form.requestSubmit());
+        await registrar(tema, "10-falta-dado");
+        await mae.fill("Helena Andrade");
+        assert.equal(await campos.locator(".daFicha:visible").count(), 1);
+        await mae.fill("Helena Teles");
+        assert.equal(await campos.locator(".daFicha:visible").count(), 2);
+        assert.equal(cotacoes.length, antes);
+        await data.fill("1985-10-10");
+        await gaveta.locator("#sendOrder:enabled").waitFor();
+        assert.equal(cotacoes.at(-1).dados_pf[0].nome_mae, "Helena Teles");
+        assert.equal(cotacoes.at(-1).dados_pf[0].birthdate, "1985-10-10");
+        await data.fill("");
+        assert.ok(await enviar.isDisabled());
+        await sair();
+        sim.identidade = null;
+    }
+
+    // Se as duas reduções couberem, ofereça tirar a fonte mais cara. Sem saída, só o Pix.
+    for (const saldo of [21, 1]) {
+        sim.cotacao = { ...dupla, custo_total_reais: 29.8, saldo_suficiente: false, saldo_disponivel_reais: saldo };
+        await abrir([quod, privada]);
+        await motivo();
+        await gaveta.locator("#pixPedido").waitFor();
+        const sugestao = situacao.getByRole("button");
+        if (saldo === 21) assert.match(await sugestao.innerText(), /Tirar E-mails e Parentes e Consultar por R\$\s9,90/);
+        else assert.equal(await sugestao.count(), 0);
+        await sair();
+    }
+
+    // O SQL do imóvel é requisito do pedido e não é gravado como identidade na ficha.
+    await abrir(["svma_certidao_ambiental"], "certidoes");
+    await gaveta.locator("#alvo-0-sql").waitFor();
+    assert.doesNotMatch(await gaveta.innerText(), /Guardamos na ficha|Da Ficha/);
+    assert.ok(await enviar.isDisabled());
+    await sair();
+    assert.equal(pedidos.length, enviados);
+}
 
 async function cenario(width) {
     const height = width === 390 ? 844 : 900;
-    const p = await browser.newPage({ viewport: { width, height }, hasTouch: width < 760, reducedMotion: "reduce" });
+    const p = await browser.newPage({ viewport: { width, height }, hasTouch: width < 760, locale: "pt-BR", reducedMotion: "reduce" });
     p.setDefaultTimeout(12000);
     p.on("pageerror", e => erros.push(e.message));
     await p.addInitScript(() => Object.defineProperty(navigator, "clipboard", {
@@ -47,14 +224,20 @@ async function cenario(width) {
         if (path.startsWith(base + "/catalogo/") || path === base + "/consultas") {
             const tipo = params.get("tipo_pessoa") || (id === pj.id ? "PJ" : "PF");
             const catalogo = id === marina.id ? dados.catalogoFicha : dados.catalogo[tipo];
+            if (sim.cotas) return json(catalogo.map(f => ({ ...f, cota: sim.cotas[f.chave] ?? f.cota })));
             return json(sim.nacional ? catalogo : catalogo.filter(f => f.chave !== nacional));
         }
-        if (path.endsWith("/alvo/resolver-lote")) return json(body.documentos === marina.documento ? dados.alvos : dados.semAlvos);
+        if (path.endsWith("/alvo/resolver-lote")) {
+            if (sim.identidade) return json({
+                ...dados.alvos, encontrados: [{ ...dados.alvos.encontrados[0], dados_pf: sim.identidade }],
+            });
+            return json(body.documentos === marina.documento ? dados.alvos : dados.semAlvos);
+        }
         if (path === base + "/pessoas") return json(dados.novo, 201);
         if (path.endsWith("/alvo/resolver")) return json(dados.resolver);
         if (path.endsWith("/fontes/calcular-custo")) {
             cotacoes.push(body);
-            const preco = dados.precos[body.fontes[0]];
+            const preco = sim.cotacao ?? dados.precos[body.fontes[0]];
             if (!preco) erros.push("Cotação sem amostra " + body.fontes);
             return json(preco, preco ? 200 : 422);
         }
@@ -417,6 +600,7 @@ async function cenario(width) {
     assert.equal(await gaveta.locator(".pe a").getAttribute("href"), dados.lotes.localizar.pagina);
     assert.match(await gaveta.innerText(), /8 resultados/);
     await sair();
+    await conferirEscolher({ p, width, height, sim, gaveta, motivo, sair, conferir, pedidos, cotacoes });
     assert.equal(calls.some(c => c.path.includes("identidade")), false);
     await p.close();
     console.log("Famílias do Início, documento novo, descoberta de estado e resultados do lote", width, "OK");

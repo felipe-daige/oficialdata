@@ -246,7 +246,7 @@ A situação obedece à ordem abaixo. As contagens incluem toda a busca, antes d
 
 `ordem=acao` prioriza novidades recentes, depois parados mais antigos, consultas em curso, casos em andamento e concluídos. `ordem=recentes` considera a maior data entre o último resultado e `investigacoes.updated_at`. O ID desempata.
 
-Abrir o resumo ou o quadro grava `investigacao_painel.layout.visto_em` em UTC e cria o painel se necessário. A leitura preserva a revisão e a data de edição do caso. Só o servidor escreve o marcador. `PUT estudio/caso/{id}` preserva a leitura mesmo ao salvar o quadro inteiro. O menu da lista envia só `situacao` com `resumo=true` e a revisão atual. A resposta 409 indica que outra aba editou o caso.
+Abrir o resumo (`GET estudio/resumo/{id}?leitura=1`) ou o quadro grava `investigacao_painel.layout.visto_em` em UTC e cria o painel se necessário. Sem `leitura=1`, o resumo só devolve os dados: Adicionar Alvo lê o nome do caso sem apagar o Resultado Novo. A leitura preserva a revisão e a data de edição do caso. Só o servidor escreve o marcador. `PUT estudio/caso/{id}` preserva a leitura mesmo ao salvar o quadro inteiro. O menu da lista envia só `situacao` com `resumo=true` e a revisão atual. A resposta 409 indica que outra aba editou o caso.
 
 `estudio-casos.js` apresenta uma tabela a partir de 761 px e um cartão por caso em telas menores. Os seis objetivos usam `familiaDaFonte` em `estudio-familias.js`. Uma família com achado ou resposta negativa abre a ficha. A primeira família sem consulta sugere o próximo passo na gaveta. A lista consulta o catálogo uma vez por tipo de pessoa a cada visita e exibe a cota ou o menor preço disponível. Sem oferta, omite o custo. Placas e telefones abrem a identificação com o dado preenchido. Os casos concluídos com documento levam ao resumo.
 
@@ -254,6 +254,7 @@ A pílula de lotes atualiza o andamento na própria linha. **Mostrar** busca a l
 
 ### Adicionar Alvo
 
+- [x] 22/12/2026 | Gaveta média de 560 px, sem etapas e com altura pelo conteúdo. Só o corpo rola. Até 760 px, a folha respeita o teclado e o limite de 92dvh.
 - [x] 22/12/2026 | Desfazer o cadastro feito no próprio caso enquanto a ficha ainda não foi usada.
 - [x] 21/12/2026 | Enviar pessoa, empresa e matrícula para o formulário de Relatórios do Estúdio.
 - [x] 21/12/2026 | Adicionar ao Caso no quadro, na busca sem resultados e no Resumo.
@@ -333,6 +334,8 @@ Na conferência e na gravação do lote, o mesmo número entra como `cpf` em `no
 - **Para quem?** pesquisa o acervo local sem sincronizar cadastros ao digitar. Na ficha escolhida, o histórico oferece a consulta salva com data e link gratuito. A atualização exige marcar a fonte outra vez. A carteira e o Início usam `contextoPedido` para os requisitos, a cotação e o envio.
 - **Documento novo** admite orçamento com tipo e documento antes de existir o alvo. O nome pode vir de `resolver-lote`. Quando o cadastro exige um nome e a conta ainda não o conhece, o formulário pede esse dado. Apenas Consultar cria a ficha e resolve o alvo próprio com a finalidade informada. A recuperação de um envio comum reaproveita os identificadores e o mesmo pedido.
 - **Processos** oferece a Busca Nacional quando autorizada. Selecioná-la desmarca os avulsos e vice-versa. Os graus seguem a cobertura por UF, a partir do endereço mais recente da ficha. Sem UF, é possível selecionar tribunais manualmente ou confirmar a consulta separada da Quod com o motivo escolhido. A descoberta devolve o controle à pessoa antes de qualquer pedido judicial. O executor nacional exige a ausência de `pedido_busca`. Se o envio for incerto, o próximo passo é conferir o histórico.
+- [x] **Avisos em Escolher.** Se faltar um requisito, a própria gaveta pede os dados da fonte e indica com **Da Ficha** os valores que vieram preenchidos. Só promete guardar campos de identidade que o servidor grava. O envio depende dos campos válidos, do motivo e da cotação atual. Se faltar saldo, a gaveta mostra a diferença, oferece Pix e, quando a estimativa permitir, sugere retirar a fonte mais cara que resolve. Retirar refaz a cotação e exige confirmação. Com a cota cheia e saldo suficiente, a consulta segue pelo saldo e há um link para os planos.
+- [x] **Rodapé de Escolher.** A seleção mostra vagas livres antes do pedido sobre o limite do dia, do mês ou do teste. Se consumir vários eixos, Consultas tem prioridade e as outras unidades aparecem à parte. Havendo cobrança, **Sai do Saldo** indica o débito e **Saldo Depois** só aparece se o valor disponível bastar. A cotação substitui a estimativa. Na folha, os dados ficam em duas colunas e o rodapé ocupa até 40% da altura.
 - **Escolher** usa `estimarCotaConsultas` para a estimativa. O servidor decide o total e a franquia. Placa, matrícula e telefone só enviam o `cotacao_token` de `/app/consultas/alvos/cotar`. A chave de recuperação permanece em `sessionStorage` até sucesso ou recusa explícita sem execução. CPF pelo nome usa a descoberta idempotente e devolve os candidatos diretamente.
 - **Carteira** resolve os documentos em `/app/consulta/nova/alvo/resolver-lote`. O catálogo lê máscaras e validações de `CamposConsulta` sob demanda. A seleção usa `/app/consulta/nova/fontes/calcular-custo` e `executar` com o total confirmado e o mesmo identificador nas novas tentativas. Cadastro pendente, seleção parcialmente compatível, busca nacional e requisitos sem controle disponível conservam o fluxo completo de Consultas.
 - **Consultando** aparece por pelo menos 1,2 s. `estudio-lotes.js` lê `GET /app/consulta/lote/{id}/status` a cada 1,5 s. Após dois minutos, o intervalo sobe para 5 s. A leitura pausa na aba oculta e retoma ao voltar. Fechar mantém uma pílula por lote. O subtítulo identifica a pessoa, o documento, o telefone ou o número de fichas. A retomada guarda identificadores do lote e da ficha, título, ícone, fontes, início, família e modalidade por conta e aba. Nomes de pessoas, documentos, finalidades e resultados ficam fora dessa gravação. Quando disponível, a rede devolve o alvo na recarga. O token de envio fica separado.
@@ -438,6 +441,12 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 - 22/12/2026 | Documentos e Monitoramento com conteúdo sob demanda na gaveta menor. Testes com upload, download de dois arquivos, envio único, validação e recuperação após erro.
 
 - 22/12/2026 | Ficha com índice, fontes do nome e registro na gaveta menor. O catálogo preserva os filtros ao voltar de uma fonte. O teste de navegador verifica foco, confirmação e desfazer.
+
+- 22/12/2026 | Escolher trata cota esgotada, saldo insuficiente e dados faltantes na própria gaveta. A suíte de Famílias cobre Pix, retirada de fonte, campos trazidos da ficha e bloqueio de envio enquanto faltam dados.
+
+- 22/12/2026 | O rodapé de Escolher separa cota e saldo. Testes cobrem seleção mista, mais de um eixo, preço confirmado, ausência de cota e limite de altura da folha.
+
+- 22/12/2026 | Adicionar Alvo usa o tamanho `medio`. A ficha mantém três cartões por linha e a empresa mostra quatro consultas em duas colunas. Trazer os Sócios separa as fichas novas das existentes e omite os grupos vazios.
 
 - 22/12/2026 | [Lista de Casos](#lista-de-casos) com achados, situação e próximo passo. `EstudioCasosTest` cobre isolamento, consultas em lote, leitura e revisão. `estudio-casos.mjs` verifica os destinos, o teclado, a atualização por lote, os vazios e a altura da prévia nos dois temas.
 

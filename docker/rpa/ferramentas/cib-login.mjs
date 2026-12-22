@@ -19,8 +19,12 @@ import { classificar, criarReloginComFreio, entrarPeloCertificado, solverPodeTen
 export const ORIGEM = 'https://servicos.receitafederal.gov.br';
 export const URL_SERVICO = `${ORIGEM}/servico/consultar-gerir-imoveis/`;
 const RODADAS = 6;
+/** Desafios fora da grade 3x3 (clique no objeto, arrastar) que o login troca por outro, de graça, antes de desistir. */
+const TROCAS = 4;
 const CUSTO_RODADA_BRL = 0.02; // GridTask, o mesmo preço medido no gov.br.
 const EVIDENCIA = '/estado/cib-atendente/evidencia';
+/** Quantas leituras (de `esperaMs`) o botão do portal tem para aparecer depois que a URL do login chega. */
+const ESPERA_BOTAO_VEZES = 20;
 const dormirReal = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (m) => console.log(`[cib-login] ${new Date().toISOString()} ${m}`);
 
@@ -30,14 +34,16 @@ export const JS = Object.freeze({
   // Mesma origem, cookie da sessão do portal. 0 quando caiu ou quando a aba não está na Receita.
   tempoSessao: "fetch('/login/api/Usuario/tempoSessaoRestante',{credentials:'include',headers:{Accept:'application/json'}}).then(r=>r.ok?r.text():'0').then(t=>Number(t)||0).catch(()=>0)",
   // O botão do portal ("Entrar com GovBR") e o do login interno ("Entrar com gov.br"): mesmo texto, caixa diferente.
-  botaoEntrar: '(()=>{const b=[...document.querySelectorAll("button,a")].find(e=>/entrar com gov\\.?br/i.test(e.innerText||"")&&e.getBoundingClientRect().width>0);if(!b)return null;b.scrollIntoView({block:"center"});const r=b.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()',
+  // O do portal é `<input type="submit" value="Entrar com GovBR">` (medido em 22/12/2026): sem innerText, o texto
+  // está no `value`.
+  botaoEntrar: '(()=>{const b=[...document.querySelectorAll("button,a,input[type=submit],input[type=button]")].find(e=>/entrar com gov\\.?br/i.test(e.innerText||e.value||"")&&e.getBoundingClientRect().width>0);if(!b)return null;b.scrollIntoView({block:"center"});const r=b.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()',
   // O iframe do desafio existe escondido desde o início; só conta VISÍVEL.
   desafio: '(()=>{const f=[...document.querySelectorAll("iframe")].find(f=>/frame=challenge/.test(f.src));if(!f)return null;const r=f.getBoundingClientRect();const p=f.closest("div");const cs=getComputedStyle(p||f);return r.width>100&&r.height>100&&cs.visibility!=="hidden"&&cs.opacity!=="0"?{x:r.x,y:r.y,w:r.width,h:r.height,src:f.src}:null})()',
 });
 
 // Dentro do iframe do hCaptcha: os 9 ladrilhos pintados e a geometria. Iguais aos do relogin do gov.br.
 const JS_LADRILHOS_PRONTOS = '(async()=>{for(let k=0;k<50;k++){const t=[...document.querySelectorAll(".task-image")];const u=t.map(e=>(getComputedStyle(e.querySelector(".image")||e).backgroundImage.match(/url\\("?([^")]+)"?\\)/)||[])[1]);if(t.length===9&&u.every(x=>x&&/^https?:/.test(x))){await Promise.all(u.map(x=>{const i=new Image();i.src=x;return i.decode().catch(()=>0)}));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return true}await new Promise(r=>setTimeout(r,300))}return false})()';
-const JS_GEO = '(()=>{const R=e=>{if(!e)return null;const r=e.getBoundingClientRect();if(!(r.width>=1&&r.height>=1))return null;return {x:r.x,y:r.y,w:r.width,h:r.height}};return {instrucao:(document.querySelector(".prompt-text")||{}).innerText||"",grade:R(document.querySelector(".task-grid")),ref:R(document.querySelector(".challenge-example .image-wrapper")),tiles:[...document.querySelectorAll(".task-image")].map(R),avancar:R(document.querySelector(".button-submit")),novo:R(document.querySelector(".refresh.button,.refresh")),assin:[...document.querySelectorAll(".task-image .image")].map(e=>(getComputedStyle(e).backgroundImage.match(/imgs\\.hcaptcha\\.com\\/([\\w-]{8,})/)||[])[1]||"").join("|")}})()';
+export const JS_GEO = '(()=>{const R=e=>{if(!e)return null;const r=e.getBoundingClientRect();if(!(r.width>=1&&r.height>=1))return null;return {x:r.x,y:r.y,w:r.width,h:r.height}};return {instrucao:(document.querySelector(".prompt-text")||{}).innerText||"",grade:R(document.querySelector(".task-grid")),ref:R(document.querySelector(".challenge-example .image-wrapper")),tiles:[...document.querySelectorAll(".task-image")].map(R),avancar:R(document.querySelector(".button-submit")),novo:R(document.querySelector(".refresh.button,.refresh")),assin:[...document.querySelectorAll(".task-image .image")].map(e=>{const b=getComputedStyle(e).backgroundImage||"";return (b.match(/hcaptcha\\.com\\/([\\w-]{8,})/)||[])[1]||b.slice(-80)}).join("|")}})()';
 
 /** Onde a aba está, pela URL. A ordem importa: `#/login` é do serviço, mas não é o serviço logado. */
 export const onde = (url) => {
@@ -65,9 +71,20 @@ export const resolverRodadaGrade = async ({ page, nav, frameAlvo, chave2c, class
     }
     if (!geo?.grade || geo.tiles?.length !== 9 || !geo.tiles.every(Boolean)) {
       await guardar('formato', await page.foto(null));
+      // Outro tipo de desafio (prova real de 22/12/2026: "clique no objeto que quebra o padrão", imagem
+      // única). O solver só sabe a grade: pede outro desafio pelo botão de recarregar, sem chamar o solver.
+      if (geo?.novo) {
+        log(`rodada ${rodada}: desafio fora da grade (${geo?.tiles?.length ?? 0} ladrilhos); pedindo outro`);
+        await clicar(frameAlvo.rect.x + geo.novo.x + geo.novo.w / 2, frameAlvo.rect.y + geo.novo.y + geo.novo.h / 2);
+        await dormir(2500);
+        return { trocado: true };
+      }
       return { parado: `desafio de formato inesperado (${geo?.tiles?.length ?? 0} ladrilhos)` };
     }
-    if (geo.assin === anterior.assinatura) {
+    // Assinatura vazia (imagem sem URL legível) não prova nada: só compara quando há o que comparar.
+    // Na prova real de 22/12/2026 as imagens vinham de outro endereço, toda grade dava "||||||||" e a
+    // segunda rodada, com imagens novas, parecia parada.
+    if (geo.assin.replace(/\|/g, '') && geo.assin === anterior.assinatura) {
       await guardar('parado', await page.foto(null));
       return { parado: 'rodada não avançou' };
     }
@@ -129,7 +146,8 @@ export const entrarNoPortalUmaVez = async ({
   page, nav = page, chave2c, classificarGrade = classificar, entrarGovbr = entrarPeloCertificado,
   resolverRodada = resolverRodadaGrade, dormir = dormirReal, esperaMs = 1000, evidencia = EVIDENCIA,
 }) => {
-  const r = { ok: false, motivo: null, detalhe: null, rodadas: 0, custoEstimadoBrl: 0 };
+  // `rodadas` conta só as que chamaram o solver (as que custam); `trocas`, os desafios trocados de graça.
+  const r = { ok: false, motivo: null, detalhe: null, rodadas: 0, trocas: 0, custoEstimadoBrl: 0 };
   const ler = (e) => (page.avaliarTolerante ?? page.avaliar).call(page, e);
   let url = '';
   const urlAgora = async () => { url = String(await ler(JS.url).catch(() => url)); return url; };
@@ -147,12 +165,21 @@ export const entrarNoPortalUmaVez = async ({
   if (!await esperar((o) => o !== 'outro', 30)) return falha('portal', `a aba não chegou à Receita (${url.slice(0, 90)})`);
 
   if (onde(url) === 'login_portal') {
-    const botao = await ler(JS.botaoEntrar).catch(() => null);
-    if (!botao) return falha('portal', 'login do portal sem o botão "Entrar com GovBR"');
+    // A URL do login chega antes da tela: o Angular desenha o botão segundos depois (prova real de
+    // 22/12/2026, perfil novo: o robô leu cedo demais e desistiu com 0 rodadas).
+    let botao = null;
+    for (let i = 0; i < ESPERA_BOTAO_VEZES && !botao; i++) {
+      botao = await ler(JS.botaoEntrar).catch(() => null);
+      if (!botao) await dormir(esperaMs);
+    }
+    if (!botao) {
+      await guardar('sem-botao', await page.foto(null).catch(() => ''));
+      return falha('portal', 'login do portal sem o botão "Entrar com GovBR"');
+    }
     await page.bringToFront?.().catch(() => undefined);
     await page.clicarPonto(botao.x, botao.y);
     const anterior = { assinatura: '' };
-    for (let rodada = 1; rodada <= RODADAS; rodada++) {
+    for (let rodada = 1; r.rodadas < RODADAS; rodada++) {
       let frameAlvo = null;
       for (let i = 0; i < 20 && !frameAlvo; i++) {
         if (onde(await urlAgora()) !== 'login_portal') break;
@@ -168,9 +195,14 @@ export const entrarNoPortalUmaVez = async ({
       }
       if (onde(url) !== 'login_portal') break;
       if (!frameAlvo) { await guardar('sem-desafio', await page.foto(null).catch(() => '')); return falha('captcha', 'nenhum desafio visível e ainda no login do portal'); }
-      r.rodadas = rodada;
+      r.rodadas++;
       custo();
       const rodadaR = await resolverRodada({ page, nav, frameAlvo, chave2c, classificarGrade, rodada, anterior, guardar, dormir });
+      if (rodadaR.trocado) {
+        r.rodadas--;
+        custo();
+        if (++r.trocas > TROCAS) return falha('captcha', `só vieram desafios fora da grade (${r.trocas} trocas)`);
+      }
       if (rodadaR.parado) return falha('captcha', rodadaR.parado);
     }
     if (!await esperar((o) => o !== 'login_portal', 20)) return falha('captcha', `o portal não liberou depois de ${r.rodadas} rodadas`);

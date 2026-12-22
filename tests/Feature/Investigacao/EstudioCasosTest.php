@@ -112,7 +112,7 @@ it('registra visto_em em ambas as aberturas sem mudar a revisão nem permitir su
     $doc = '52998224725';
     $id = casoEstudio($this->admin->id, $doc, 'Exemplo', 9);
     $url = CASOS_ESTUDIO.'/caso/'.$id;
-    $abrir = fn () => $tela === 'resumo' ? $this->getJson(CASOS_ESTUDIO.'/resumo/'.$id) : $this->postJson($url);
+    $abrir = fn () => $tela === 'resumo' ? $this->getJson(CASOS_ESTUDIO.'/resumo/'.$id.'?leitura=1') : $this->postJson($url);
     $leitura = fn () => DB::table('investigacao_painel')->where('investigacao_id', $id)->value('layout->visto_em');
     resultadoCasoEstudio($this->admin->id, $doc, ['cadastro_pf' => ['situacao_cadastral' => 'Regular']], 1);
     $this->getJson(LISTA_CASOS.'1')->assertJsonPath('casos.0.situacao', 'novidade');
@@ -131,6 +131,15 @@ it('registra visto_em em ambas as aberturas sem mudar a revisão nem permitir su
     expect($leitura())->toBe($visto);
     $this->getJson(LISTA_CASOS.'1')->assertJsonPath('casos.0.situacao', 'andamento')->assertJsonPath('casos.0.revisao', 1);
 })->with(['resumo', 'quadro']);
+
+it('não marca a leitura quando o resumo é pedido só pelo nome do caso', function () {
+    $doc = '52998224725';
+    $id = casoEstudio($this->admin->id, $doc, 'Exemplo', 9);
+    resultadoCasoEstudio($this->admin->id, $doc, ['cadastro_pf' => ['situacao_cadastral' => 'Regular']], 1);
+    $this->getJson(CASOS_ESTUDIO.'/resumo/'.$id)->assertOk()->assertJsonPath('nome', 'Exemplo');
+    $this->assertDatabaseCount('investigacao_painel', 0);
+    $this->getJson(LISTA_CASOS.'1')->assertJsonPath('casos.0.situacao', 'novidade');
+});
 
 it('conclui e reabre pela revisão da lista, protege o quadro e recusa a edição concorrente', function () {
     $layout = ['tarefa' => 'Conferir', 'nota' => 'Anotação', 'posicoes' => ['raiz' => ['x' => 3, 'y' => 8]], 'visto_em' => now()->toISOString()];

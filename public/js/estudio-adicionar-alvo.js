@@ -168,8 +168,7 @@ function empresa(ui, estado, r) {
     const completo = s.tipo === "PJ" && alvo.tipo === "cnpj" && alvo.valor !== estado.alvo.valor;
     if (completo) documentos.add(alvo.valor);
     return `<div class="alvoSocio"><span class="alvoMini">${esc(iniciais(s.nome))}</span>
-      <div><strong>${esc(nome(s.nome))}</strong><small>${s.tipo === "PJ" ? "CNPJ" : "CPF"}
-        ${esc(completo ? formatar(alvo) : s.documento_ou_mascara || "Não informado")}</small></div>
+      <div><strong>${esc(nome(s.nome))}</strong><small><span>${s.tipo === "PJ" ? "CNPJ" : "CPF"} </span>${esc(completo ? formatar(alvo) : s.documento_ou_mascara || "Não informado")}</small></div>
       <span class="alvoTag ${completo ? "" : "neutra"}">${completo ? "Completo" : "Em Parte"}</span></div>`;
   });
   ui.$("[data-empresa]").innerHTML = `${r.aviso ? aviso(r.aviso, "atencao") : ""}
@@ -185,7 +184,11 @@ function empresa(ui, estado, r) {
     avisarLote(lote, estado.caso);
     if (!ui.vigente()) return;
     const resultado = document.createElement("div");
-    resultado.innerHTML = aviso(`Novas fichas de empresa (${lote.novos.length}). Já existentes (${lote.existentes.length}).`, "sucesso");
+    const novas = lote.novos.length, existentes = lote.existentes.length;
+    const frases = [];
+    if (novas) frases.push(novas === 1 ? "1 Ficha Nova de Empresa" : `${novas} Fichas Novas de Empresa`);
+    if (existentes) frases.push(existentes === 1 ? "1 Ficha de Empresa Já Existia" : `${existentes} Fichas de Empresa Já Existiam`);
+    resultado.innerHTML = aviso(frases.join("\n"), "sucesso");
     trazer.replaceWith(resultado);
   }, trazer);
   return pedir("/ficha/" + r.id).then(({ p }) => {
