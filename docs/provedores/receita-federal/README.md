@@ -65,3 +65,5 @@ Providers declarados no registry: `infosimples`, `minhareceita`, `rfb_certidoes`
 - 22/12/2026 — CIB do imóvel: atendente próprio no rpa-1 (Chrome `:98`, login com hCaptcha pelo 2Captcha). [Contrato](cib.md).
 
 - 22/12/2026 — Representações fiscais para fins penais (`rfb_representacao_penal`), portal público sem captcha, aberta ao público. [Contrato](rffp.md).
+
+- 22/12/2026 — CND Federal direta (`cnd_federal_direta`) religada para PF e PJ: a porta do portal novo abre sem desafio no Chrome do atendente do CIB. [Contrato](cnd-federal.md), [provas](smokes.md).

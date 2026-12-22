@@ -2,7 +2,7 @@
 
 use App\Services\Consultas\Fontes\CndObraFonte;
 use App\Services\Consultas\Providers\RfbCertidoesProvider;
-use App\Services\Rpa\RpaClient;
+use App\Services\Consultas\Rfb\CertidoesFila;
 use App\Support\Cno;
 use Illuminate\Support\Facades\Cache;
 
@@ -47,21 +47,18 @@ function cnoValido(string $onzeDigitos = '00000000012'): string
     return $onzeDigitos.((10 - (intdiv($soma, 10) % 10 + $soma % 10) % 10) % 10);
 }
 
-/** Cliente de RPA que devolve resposta fixa e GUARDA o que recebeu — sem sair para a rede. */
-function rpaObraFake(array $resposta): RpaClient
+/** Fila do atendente que devolve resposta fixa e GUARDA o que recebeu, sem tocar o disco. */
+function rpaObraFake(array $resposta): CertidoesFila
 {
-    return new class($resposta) extends RpaClient
+    return new class($resposta) extends CertidoesFila
     {
         public array $recebido = [];
 
-        public function __construct(private array $resposta)
-        {
-            parent::__construct();
-        }
+        public function __construct(private array $resposta) {}
 
-        public function cndFederalEmitir(string $ni, string $tipo = 'PJ', ?string $nascimento = null, int $teto = 40, ?string $afericao = null): array
+        public function emitir(string $ni, string $tipo = 'PJ', ?string $nascimento = null, ?string $afericao = null, ?int $esperaSegundos = null): array
         {
-            $this->recebido = compact('ni', 'tipo', 'nascimento', 'teto', 'afericao');
+            $this->recebido = compact('ni', 'tipo', 'nascimento', 'afericao');
 
             return $this->resposta;
         }

@@ -25,7 +25,7 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 | [nirf_imovel](../../../app/Services/Consultas/Fontes/Advocacia/NirfImovelFonte.php) | `infosimples` | Terceiro | não | não / não | — |
 | [receita_situacao_fiscal](../../../app/Services/Consultas/Fontes/Advocacia/SituacaoFiscalFonte.php) | `infosimples` | Terceiro | não | não / não | — |
 | [cadastro_pf](../../../app/Services/Consultas/Fontes/Advocacia/CadastroPfFonte.php) | `infosimples` | Terceiro | sim | sim / fora da vitrine | — |
-| [cnd_federal_direta](../../../app/Services/Consultas/Fontes/CndFederalDiretaFonte.php) | `rfb_certidoes` | Próprio | não | fora da vitrine / fora da vitrine | Executa `cnd_federal` (condicional) |
+| [cnd_federal_direta](../../../app/Services/Consultas/Fontes/CndFederalDiretaFonte.php) | `rfb_certidoes` | Próprio | sim com o atendente do CIB vivo (22/12/2026) | fora da vitrine / fora da vitrine | Executa `cnd_federal` PF e PJ quando `pronta()`; [contrato](cnd-federal.md) |
 | [cnd_obra](../../../app/Services/Consultas/Fontes/CndObraFonte.php) | `rfb_certidoes` | Próprio | não | não / não | — |
 
 ## Evidência e regras compartilhadas
