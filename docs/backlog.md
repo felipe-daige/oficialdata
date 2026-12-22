@@ -5,7 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
-- [x] 22/12/2026 | [Gavetas do Estúdio](produtos/investigacao/README.md#adicionar-alvo) com Adicionar Alvo em 560 px e [cota e saldo no rodapé de Escolher](produtos/investigacao/README.md#gaveta-de-consultas).
+- [x] 22/12/2026 | [Gavetas do Estúdio](produtos/investigacao/README.md#adicionar-alvo) com Adicionar Alvo em 560 px e [cota, saldo, Pix e requisitos em Escolher](produtos/investigacao/README.md#gaveta-de-consultas).
 
 - [x] 22/12/2026 | [Lista de Casos do Estúdio](produtos/investigacao/README.md#lista-de-casos) com situação calculada, achados por família, próximo passo, navegação por teclado e cartões no celular.
 

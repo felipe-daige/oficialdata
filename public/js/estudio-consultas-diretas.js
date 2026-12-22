@@ -148,8 +148,12 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
   // ficam fora do pedido, inclusive quando se repete uma chave em mais de uma fonte.
   function camposDosAlvos(form, contexto, marcadas) {
     const alvos = [...form.querySelectorAll("[data-campos]")];
-    const campos = [];
-    alvos.forEach((grupo, pos) => {
+    // São os dados que executarFontes envia a PrivCpfDataService::lembrarIdentidade.
+    const persistidos = new Set(["nome", "birthdate", "nome_mae", "nome_pai", "uf_nascimento", "uf", "titulo_eleitoral"]);
+    const grupos = alvos.map((grupo, pos) => {
+      const campos = [];
+      const titulo = document.createElement("h3");
+      grupo.append(titulo);
       const ficha = contexto.encontrados[pos];
       const chaves = new Set(contexto.itens.flatMap(x => x.campos[pos]));
       for (const chave of chaves) {
@@ -158,7 +162,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         const opcoes = chave === "imovel_prefeitura" ? JSON.parse(document.getElementById("consultasAssets").dataset.prefeituras)
           : def.mascara === "uf" ? CamposConsulta.UFS.map(uf => ({ valor: uf, label: uf })) : def.opcoes;
         const label = document.createElement("label");
-        label.textContent = tituloEstudio(def.label).replace(/^Sql /, "SQL ");
+        label.textContent = chave === "birthdate" ? "Data de Nascimento" : tituloEstudio(def.label).replace(/^Sql /, "SQL ");
         const campo = document.createElement(opcoes ? "select" : "input");
         campo.id = "alvo-" + pos + "-" + chave;
         label.htmlFor = campo.id;
@@ -190,27 +194,60 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         ajuda.id = campo.id + "-erro";
         ajuda.className = "apoio aviso";
         campo.setAttribute("aria-describedby", ajuda.id);
-        label.append(campo, ajuda);
+        const entrada = document.createElement("span");
+        entrada.className = "entradaPedido";
+        const selo = document.createElement("span");
+        selo.textContent = "Da Ficha";
+        selo.className = "daFicha";
+        selo.setAttribute("aria-hidden", "true");
+        entrada.append(campo, selo);
+        campo.dataset.rotulo = chave === "birthdate" ? "Data" : label.textContent;
+        label.append(entrada, ajuda);
         grupo.append(label);
-        campos.push({ chave, pos, campo, label, ajuda });
+        const original = contexto.regiaoDaFicha && Object.hasOwn(contexto.regiaoDaFicha, chave)
+          ? contexto.regiaoDaFicha[chave] : campo.value;
+        campos.push({ chave, campo, label, ajuda, selo, inicial: original?.trim() });
       }
+      const nota = document.createElement("p");
+      nota.className = "caixaPedido";
+      nota.textContent = "Guardamos na ficha para a próxima vez.";
+      grupo.append(nota);
+      return { campos, titulo, nota, ficha };
     });
     return () => {
       const dados = alvos.map(() => ({}));
       const itens = marcadas();
       let validos = true;
-      for (const { chave, pos, campo, label, ajuda } of campos) {
-        label.hidden = !itens.some(x => x.campos[pos].includes(chave));
-        if (label.hidden) continue;
-        const valor = campo.value.trim();
-        const erro = campo.type === "date" && valor && !CamposConsulta.dataCivilValida(valor)
-          ? "Confira a data informada." : CamposConsulta.validarCampo(chave, valor);
-        ajuda.textContent = erro;
-        ajuda.hidden = !erro;
-        campo.setAttribute("aria-invalid", String(!!erro));
-        if (erro || !campo.validity.valid || (campo.required && !valor)) validos = false;
-        if (valor) dados[pos][chave] = valor;
-      }
+      grupos.forEach(({ campos, titulo, nota, ficha }, pos) => {
+        const fontes = itens.filter(x => x.campos[pos].length);
+        const chaves = new Set(fontes.flatMap(x => x.campos[pos]));
+        const visiveis = campos.filter(c => chaves.has(c.chave));
+        const n = visiveis.length;
+        titulo.hidden = !n;
+        if (n) {
+          const nome = texto(tituloEstudio(fontes[0].nome));
+          const artigo = /^(Certidão|CND|Consulta|Pesquisa|Busca)\b/i.test(nome) ? "A" : "O";
+          const quem = fontes.length > 1 ? "As fontes pedem" : /^(Imóveis|Endereços)\b/i.test(nome)
+            ? `Os ${nome} pedem` : `${artigo} ${nome} pede`;
+          titulo.textContent = `${quem} ${n} ${n === 1 ? "dado" : "dados"}`;
+        }
+        nota.hidden = ficha.tipo_pessoa !== "PF" || !visiveis.some(c => !c.inicial) ||
+          !visiveis.every(c => persistidos.has(c.chave));
+        for (const { chave, campo, label, ajuda, selo, inicial } of campos) {
+          label.hidden = !chaves.has(chave);
+          if (label.hidden) continue;
+          const valor = campo.value.trim();
+          selo.hidden = !inicial || valor !== inicial;
+          const erro = campo.type === "date" && valor && !CamposConsulta.dataCivilValida(valor)
+            ? "Confira a data informada." : CamposConsulta.validarCampo(chave, valor);
+          ajuda.textContent = erro;
+          ajuda.hidden = !erro;
+          const invalido = !!erro || !campo.validity.valid || (campo.required && !valor);
+          campo.setAttribute("aria-invalid", String(invalido));
+          if (invalido) validos = false;
+          if (valor) dados[pos][chave] = valor;
+        }
+      });
       return validos ? dados : null;
     };
   }
@@ -250,6 +287,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           <div id="options">${opcoes.map((x, j) => x ? opcao(x, catalogo ? (x.marcada ?? true) : +inteiro === j,
             cartorio ? ["Imagem do registro em PDF", "Documento assinado pelo cartório"][j] : x.descricao) : "").join("")}</div>` : ""}
         ${campo}${contexto.extra || ""}
+        <section id="situacaoPedido" aria-live="polite" hidden></section>
         <h3 id="pergunta">Para que é esta consulta?</h3>
         <div class="mt" role="group" aria-labelledby="pergunta">
           ${motivos.map(m => '<button type="button" aria-pressed="false">' + m + '</button>').join("")}
@@ -266,9 +304,12 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           <b id="total"></b></div>
         <dl id="saldo" class="dadosPedido" hidden></dl>
       </div>
-      <button type="submit" form="direct" id="sendOrder" class="bp grande" disabled>Consultar</button>`);
+      <button type="submit" form="direct" id="sendOrder" class="bp grande" disabled>Consultar</button>
+      <a href="/app/saldo" id="pixPedido" class="bp grande" hidden>Pôr Saldo com Pix</a>`);
     const sp = $("sp"), hint = $("fieldHint"), botao = $("sendOrder"), erro = $("erroPedido");
     const botoes = [...f.querySelectorAll(".op")];
+    const situacao = $("situacaoPedido");
+    const pessoa = f.querySelector(".pessoaEscolhida .pessoaDados b")?.textContent;
     const cadastrar = $("nomeCadastro"), descobrir = $("descobrir");
     if (contexto.familia) botoes.forEach((b, j) => {
       if (!opcoes[j].marca?.logo) b.querySelector(".marca").append(icone(opcoes[j].icone));
@@ -373,6 +414,48 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       return motivoValido();
     }
 
+    function cotaCheia(cota, valores) {
+      // Uma fonte de peso maior pode exceder a franquia ainda com unidades livres.
+      const periodo = cota.diaria ? "de hoje" : cota.trial ? "do teste" : "do mês";
+      const fim = cota.restante > 0 && !cota.teto_trial ? "não cobre esta consulta" : "acabou";
+      const plano = document.querySelector(".studioPlanName")?.textContent.trim().replace(/^Plano\s+/i, "");
+      const dados = [];
+      if (cota.diaria) dados.push(["Cota Volta", "Amanhã, 00:00"]);
+      else if (cota.volta_em) dados.push([cota.trial ? "Fim do Teste" : "Cota Volta", cota.volta_em]);
+      dados.push(...valores);
+      if (plano) dados.push(["Plano", texto(plano)]);
+      situacao.replaceChildren(node(`
+        <p class="caixaPedido ambar"><strong>Sua cota ${periodo} ${fim}.</strong> Você usou ${esc(cota.usado)} de ${esc(cota.limite)}.</p>
+        <dl class="dadosPedido"></dl>
+        <a class="acaoPedido" href="/app/planos?estudio=1">Ver Planos com Cota Maior</a>`));
+      dadosDoPedido(situacao.querySelector("dl"), dados);
+    }
+
+    function saldoInsuficiente(itens, saldo, custo) {
+      situacao.replaceChildren(node(`
+        <p class="caixaPedido ambar"><strong>Faltam ${money((custo - saldo) / 100)}.</strong> Seu saldo é ${money(saldo / 100)} e o total dá ${money(custo / 100)}.</p>`));
+      if (!catalogo || itens.length < 2) return;
+      // Reaplicar a franquia à seleção menor. Tirar uma fonte pode liberar uma
+      // unidade para outra ou mudar o bloco de tribunais do mesmo documento.
+      for (const item of [...itens].sort((a, b) => b.valor - a.valor)) {
+        const restantes = itens.filter(x => x !== item);
+        const previa = window.estimarCotaConsultas(contexto.celulas(restantes));
+        if (previa.aCotar || restantes.some(x => x.minimo) || previa.total > saldo) continue;
+        const tirar = document.createElement("button");
+        tirar.type = "button";
+        tirar.className = "acaoPedido";
+        const opcao = botoes[opcoes.indexOf(item)];
+        tirar.textContent = `Tirar ${opcao.querySelector("b").textContent} e Consultar por ${money(previa.total / 100)}`;
+        // O clique refaz a cotação. Só o botão de confirmar pode executar.
+        tirar.onclick = () => {
+          opcao.click();
+          opcao.focus();
+        };
+        situacao.append(tirar);
+        break;
+      }
+    }
+
     function totais(cotacao) {
       const itens = marcadas();
       const celulas = catalogo ? contexto.celulas(itens) : itens.map(x => ({
@@ -410,7 +493,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       const porEixo = cotacao?.franquia_por_eixo ?? estimativa.porEixo;
       const eixo = porEixo.consultas > 0 ? "consultas" : Object.keys(porEixo).find(k => porEixo[k] > 0);
       const cota = cotacao?.cota ?? celulas.find(c => c.cota && (!eixo || c.cota.eixo === eixo))?.cota;
-      const dados = [];
+      const dados = [], valores = [];
       let apoio = valor == null ? "O total depende dos dados" : "";
       if (unidades > 0 && cota?.limite > 0 && Number.isInteger(cota.restante)) {
         const periodo = cota.diaria ? "Cota de Hoje" : cota.trial ? "Cota do Teste" : "Cota do Mês";
@@ -418,17 +501,39 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         const outras = unidades - (porEixo[cota.eixo] ?? unidades);
         if (outras > 0) apoio = `Usa ${outras} da sua cota`;
       }
+      const falta = f.querySelector("[data-campos] label:not([hidden]) [aria-invalid=true]");
+      const insuficiente = custo > 0 && Number.isFinite(saldo) && saldo < custo;
+      const cheia = cotacao?.cota ?? celulas.find(c => c.cota?.cheia)?.cota;
+      const excedente = cheia?.cheia && cheia.limite > 0 && Number.isInteger(cheia.usado) && custo !== 0;
+      const estado = falta ? "dados" : insuficiente ? "saldo" : excedente ? "cota" : "";
       if (custo > 0) {
-        dados.push(["Sai do Saldo", money(valor)]);
-        if (Number.isFinite(saldo) && saldo >= custo) dados.push(["Saldo Depois", money((saldo - custo) / 100)]);
+        valores.push(["Sai do Saldo", money(valor)]);
+        if (Number.isFinite(saldo) && !insuficiente) valores.push(["Saldo Depois", money((saldo - custo) / 100)]);
       }
+      if (estado) f.dataset.estado = estado;
+      else delete f.dataset.estado;
+      if (pessoa && contexto.fixa) gaveta.apoio(estado ? "Para " + pessoa : contexto.apoio);
+      situacao.hidden = estado !== "cota" && estado !== "saldo";
+      if (estado === "cota") cotaCheia(cheia, valores);
+      else if (estado === "saldo") saldoInsuficiente(itens, saldo, custo);
+      else situacao.replaceChildren();
       $("marcadas").textContent = n + (n === 1 ? " consulta marcada" : " consultas marcadas");
       $("usoCota").textContent = apoio;
-      dadosDoPedido($("saldo"), dados);
+      dadosDoPedido($("saldo"), [...dados, ...valores]);
       $("total").textContent = valor == null ? "A cotar" : money(valor);
-      botao.textContent = valor == null ? "Consultar" : "Consultar, " + money(valor);
+      el.querySelector(".resumoPedido").hidden = !!estado;
+      botao.hidden = estado === "saldo";
+      $("pixPedido").hidden = !botao.hidden;
+      const acao = estado === "cota" ? "Consultar pelo Saldo" : "Consultar";
+      botao.textContent = valor == null ? acao : acao + ", " + money(valor);
+      if (falta) {
+        const campo = falta.dataset.rotulo;
+        const artigo = /^(Data|UF|Cidade|Placa|Razão)\b/.test(campo) ? "a" : "o";
+        botao.textContent = `Preencha ${artigo} ${campo} para Continuar`;
+      }
       $("prazo").textContent = cotacao?.prazo ? "Prazo de entrega, " + texto(cotacao.prazo) : "";
       $("prazo").hidden = !cotacao?.prazo;
+      return estado;
     }
 
     function envio(itens, corpo, atual, estado = false) {
@@ -469,7 +574,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         const total = Number(cotacao.custo_total_reais);
         if (cotacao.custo_total_reais == null || !Number.isFinite(total) || total < 0 || cotacao.preco_estimado)
           throw Error("Preço indisponível. Confira os dados e tente novamente.");
-        totais(cotacao);
+        if (totais(cotacao) === "saldo") return;
         if (cotacao.saldo_suficiente === false) throw Error("Saldo insuficiente. Adicione saldo e confira o valor novamente.");
         if (cotacao.cap_gratuito?.bloqueado || (!nome && !catalogo && !cotacao.cotacao_token))
           throw Error("Não foi possível confirmar o valor. Confira os dados e os limites da conta.");
@@ -483,6 +588,9 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       } catch (e) {
         if (atual !== versao || !vigente(f)) return;
         aviso(e.message);
+        // A estimativa pode ter mostrado o Pix antes de a cotação falhar.
+        $("pixPedido").hidden = true;
+        botao.hidden = false;
         botao.textContent = "Conferir Valor Novamente";
         botao.disabled = false;
       }
@@ -493,6 +601,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       confirmado = null;
       botao.disabled = true;
       aviso();
+      const valido = validar();
       totais();
       const outro = !$("outro").hidden;
       if (outro) {
@@ -501,7 +610,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         $("whyHint").classList.toggle("aviso", n > 0 && n < data.minimo);
       }
       if (descobrir) descobrir.disabled = !nomeValido() || !motivoValido();
-      if (validar()) timer = setTimeout(() => cotar(atual), 300);
+      if (valido) timer = setTimeout(() => cotar(atual), 300);
     }
     botoes.forEach((btn, j) => {
       btn.onclick = () => {
