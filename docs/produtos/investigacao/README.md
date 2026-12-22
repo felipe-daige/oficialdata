@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 22/12/2026 | Se a tabela de Emolumentos falhar, **Tentar novamente** recarrega os valores na própria gaveta. Ao trocar de página em **Escolher Ficha Existente**, a lista volta ao topo.
+
 - [x] 22/12/2026 | Nova Investigação usa Começar. A busca aceita nome, CPF ou CNPJ e apresenta a ficha disponível na conta e os casos daquele documento.
 
 - [x] 22/12/2026 | Anotações e Próxima Ação usam Registrar, com a situação em botões e o salvamento no pé.
@@ -431,6 +433,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 22/12/2026 | O Acervo usa o corpo da gaveta aberta para carregar Emolumentos e rolar a lista de fichas. O teste de navegador simula uma resposta 503 e confere o valor da certidão após a nova tentativa.
 
 - 22/12/2026 | Começar mantém os campos de criação e a finalidade exigida para CPF novo. O CNPJ usa a razão social e a situação já salvas no cadastro da própria conta. A prévia não registra vínculos nem executa consultas.
 

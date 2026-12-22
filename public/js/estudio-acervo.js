@@ -679,12 +679,15 @@ window.estudioAcervo = function ({
         }
         if (fees) return exibir(fees);
         renderFees(d, true);
-        const alvo = d.el.querySelector(".dbody");
+        const alvo = d.el.querySelector(".corpo");
         await esqueletoEstudio.aguardar(alvo, api("/emolumentos"), {
             nome: "Emolumentos", atual: () => d === dialogState && d.el.open,
             pronto: exibir,
             erro(error) {
-                alvo.innerHTML = empty(error.message) + action("fees:" + i, "Tentar novamente");
+                alvo.querySelector(".fees").remove();
+                const aviso = alvo.querySelector(".derr");
+                aviso.textContent = error.message;
+                aviso.insertAdjacentHTML("afterend", action("fees:" + i, "Tentar novamente"));
             },
         });
     }
@@ -779,9 +782,9 @@ window.estudioAcervo = function ({
         );
     }
     function showChoices(d, refresh) {
-        const box = $("#pickList");
+        const body = d.el.querySelector(".corpo");
+        const box = body.querySelector("#pickList");
         if (!box || !d.rows) return;
-        const body = $(".dbody");
         const focus = document.activeElement?.dataset.pickId;
         if (!refresh) body.scrollTop = 0;
         let stop = 0;
@@ -807,7 +810,7 @@ window.estudioAcervo = function ({
             box.innerHTML =
                 empty("Nenhuma ficha encontrada. Use o documento completo para iniciar um novo caso.") +
                 link("#casos", "Ver casos");
-        $(".dpages").innerHTML = paginacaoEstudio(d.page, d.pages);
+        d.el.querySelector(".dpages").innerHTML = paginacaoEstudio(d.page, d.pages);
         if (focus) box.querySelector('[data-pick-id="' + Number(focus) + '"]')?.focus({ preventScroll: true });
     }
     function target(d) {

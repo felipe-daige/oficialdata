@@ -467,6 +467,8 @@ try {
                 await escaparGaveta(p, indice);
             } else assert.ok(await link.isVisible());
         };
+        // A tabela fica em memória depois da primeira resposta bem-sucedida.
+        await p.route("**/estudio/emolumentos", route => route.fulfill({ status: 503, json: {} }), { times: 1 });
         for (const theme of ["light", "dark"]) {
             await p.waitForSelector("#recent a");
             assert.equal(await p.innerText("#studioHeading"), "Início");
@@ -496,9 +498,16 @@ try {
             await p.waitForSelector("#pickList button");
             await fecharGaveta();
             await act("fees:3");
+            if (theme === "light") {
+                const painel = await conferirGaveta(p, "Emolumentos");
+                const tentar = painel.getByRole("button", { name: "Tentar novamente", exact: true });
+                await tentar.waitFor();
+                assert.ok(await painel.getByRole("alert").isVisible());
+                await tentar.click();
+            }
             await p.waitForSelector("#city");
-            await conferirGaveta(p, "Emolumentos");
-            assert.match(await p.innerText(".fees"), /78,01/);
+            const taxas = await conferirGaveta(p, "Emolumentos");
+            assert.match(await taxas.locator(".fees").innerText(), /78,01/);
             await escaparGaveta(p, p.locator('[data-act="fees:3"]'));
             await act("fees:0");
             await p.waitForSelector("#uf");

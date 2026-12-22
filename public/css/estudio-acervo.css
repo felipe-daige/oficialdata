@@ -1025,18 +1025,18 @@
     color: var(--teal);
     border-color: currentColor;
 }
-#odstudio .drawer .dbody {
+#odstudio .drawer .corpo {
     flex: 1;
     min-height: 0;
     overflow: auto;
     padding: 21px var(--g) 8px;
     overscroll-behavior: contain;
 }
-#odstudio .drawer .dbody h3 {
+#odstudio .drawer .corpo h3 {
     font-size: 19px;
     letter-spacing: -0.03em;
 }
-#odstudio .drawer .dbody p {
+#odstudio .drawer .corpo p {
     color: var(--sub);
     line-height: 1.48;
     margin: 6px 0 14px;
@@ -1172,7 +1172,7 @@
     #odstudio .dsteps {
         margin-top: 8px;
     }
-    #odstudio .drawer .dbody {
+    #odstudio .drawer .corpo {
         padding-top: 12px;
     }
     #odstudio .drawer .field {
@@ -1196,7 +1196,7 @@
         margin-bottom: 12px;
         padding-block: 7px;
     }
-    #odstudio .drawer .dbody p {
+    #odstudio .drawer .corpo p {
         margin-block: 5px 8px;
     }
 }
@@ -1433,11 +1433,11 @@
         margin-bottom: 8px;
         padding-block: 4px;
     }
-    #odstudio .drawer .dbody p {
+    #odstudio .drawer .corpo p {
         font-size: 14px;
         line-height: 1.38;
     }
-    #odstudio .drawer .dbody {
+    #odstudio .drawer .corpo {
         padding-block: 8px 2px;
     }
 }
@@ -1633,7 +1633,7 @@ body.dark #odstudio {
 #odstudio .drawer .acoesAcervo button:disabled {
     opacity: 0.6;
 }
-#odstudio .drawer .dbody .chips button {
+#odstudio .drawer .corpo .chips button {
     flex: auto;
 }
 #odstudio .drawer button:disabled {
@@ -1899,4 +1899,4 @@ body.acervo #odstudio {
 @media (pointer: coarse) {
     #odstudio .es-paginacao { height: 40px; }
 }
-#odstudio .drawer .dbody:not([data-esqueleto]) .es-taxas :is(.es-caixa, .es-barra) { visibility: hidden; }
+#odstudio .drawer .corpo:not([data-esqueleto]) .es-taxas :is(.es-caixa, .es-barra) { visibility: hidden; }
