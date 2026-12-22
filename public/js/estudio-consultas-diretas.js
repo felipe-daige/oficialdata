@@ -542,7 +542,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         contexto: {
           titulo: estado ? "Descobrir o Estado" : contexto.titulo, simbolo: estado ? "pin" : contexto.simbolo,
           apoio: contexto.apoio, fontes: itens.map(x => texto(tituloEstudio(x.nome))),
-          familia: contexto.familia, nacional: itens.some(x => x.chave === "busca_processual_nacional"),
+          pessoaId: contexto.pessoaId, familia: contexto.familia, nacional: itens.some(x => x.chave === "busca_processual_nacional"),
           descobrir: estado, motivo: estado ? motivo() : undefined,
         },
       };
