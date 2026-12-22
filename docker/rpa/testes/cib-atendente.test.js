@@ -69,3 +69,143 @@ test('freio por hora', () => {
   assert.equal(freioConsultas(Array(120).fill(agora - 3_700_000), agora), true);
   assert.equal(freioConsultas(Array(5).fill(agora - 1000), agora, { porHora: 5 }), false);
 });
+
+const { consultar, atender, SessaoCaiu, JS_ESPIAO, JS_TEM_CABECALHOS, jsChamar } = await import('../ferramentas/cib-atendente.mjs');
+
+const RIO = { sinter2: true, cib: 'VQ9GCFQ1', ibge: 3304557, inscricaoImobiliaria: '17212853', situacaoCadastral: 'Ativa', areaConstruida: 100.0, municipio: 'Rio de Janeiro', uf: 'RJ' };
+const DOURADOS = { sinter2: true, cib: 'EPHDJ1JP', ibge: 5003702, inscricaoImobiliaria: '1000', situacaoCadastral: 'Ativa', municipio: 'Dourados', uf: 'MS' };
+/** `chamar` falso: responde pelo caminho; o que não está no mapa é 404. Guarda o que foi pedido. */
+const origem = (mapa) => {
+  const vistos = [];
+  const chamar = async (caminho) => {
+    vistos.push(caminho);
+    const r = typeof mapa[caminho] === 'function' ? mapa[caminho]() : mapa[caminho];
+    if (r === undefined) return { status: 404, corpo: '' };
+    return typeof r === 'number' ? { status: r, corpo: '' } : { status: 200, corpo: JSON.stringify(r) };
+  };
+  return { chamar, vistos };
+};
+const semEspera = { dormir: async () => {}, intervaloMs: 0 };
+
+test('CIB direto: confirma e lê o cadastro', async () => {
+  const o = origem({ 'cib/VQ9GCFQ1': { cib: 'VQ9GCFQ1', cdIncra: null, sinter2: true }, 'imovel/urbano/VQ9GCFQ1': RIO });
+  const r = await consultar({ chamar: o.chamar, pedido: { id: 'a1b2c3d4e5', cib: 'VQ9GCFQ1' }, ...semEspera });
+  assert.equal(r.status, 'sucesso');
+  assert.equal(r.imovel.inscricaoImobiliaria, '17212853');
+  assert.deepEqual(o.vistos, ['cib/VQ9GCFQ1', 'imovel/urbano/VQ9GCFQ1']);
+});
+
+test('cidade e inscrição: município, lista de inscrições, cadastro', async () => {
+  const o = origem({
+    'urbano/municipio/Dourados': { list: [{ codigoIbge: 5003702, nome: 'Dourados', siglaUf: 'MS' }] },
+    'urbano/inscricao/5003702/1000': [{ codigoIbge: 5003702, inscricao: '1000', cib: 'EPHDJ1JP' }, { codigoIbge: 5003702, inscricao: '10001', cib: 'XXXXXXX1' }],
+    'imovel/urbano/EPHDJ1JP': DOURADOS,
+  });
+  const r = await consultar({ chamar: o.chamar, pedido: { id: 'a1b2c3d4e5', municipio: 'Dourados', uf: 'MS', inscricao: '1000' }, ...semEspera });
+  assert.equal(r.status, 'sucesso');
+  assert.equal(r.imovel.cib, 'EPHDJ1JP');
+  assert.equal(r.municipio_ibge, 5003702);
+});
+
+test('nome de cidade com acento vai codificado no caminho', async () => {
+  const o = origem({ 'urbano/municipio/S%C3%A3o%20Paulo': { list: [] } });
+  const r = await consultar({ chamar: o.chamar, pedido: { id: 'a1b2c3d4e5', municipio: 'São Paulo', uf: 'SP', inscricao: '123' }, ...semEspera });
+  assert.equal(r.status, 'cidade_sem_cib');
+  assert.match(r.mensagem, /São Paulo/);
+});
+
+test('inscrição sem igual na lista: nao_encontrado, sem ler cadastro de vizinho', async () => {
+  const o = origem({
+    'urbano/municipio/Dourados': { list: [{ codigoIbge: 5003702, nome: 'Dourados', siglaUf: 'MS' }] },
+    'urbano/inscricao/5003702/100': [{ codigoIbge: 5003702, inscricao: '1000', cib: 'EPHDJ1JP' }],
+  });
+  const r = await consultar({ chamar: o.chamar, pedido: { id: 'a1b2c3d4e5', municipio: 'Dourados', uf: 'MS', inscricao: '100' }, ...semEspera });
+  assert.equal(r.status, 'nao_encontrado');
+  assert.equal(o.vistos.some((v) => v.startsWith('imovel/')), false);
+});
+
+test('CIB que a Receita não conhece: nao_encontrado', async () => {
+  const r = await consultar({ chamar: origem({}).chamar, pedido: { id: 'a1b2c3d4e5', cib: 'ZZZZZZZ9' }, ...semEspera });
+  assert.equal(r.status, 'nao_encontrado');
+});
+
+test('401 ou 403 em qualquer chamada: SessaoCaiu', async () => {
+  const o = origem({ 'cib/VQ9GCFQ1': 401 });
+  await assert.rejects(consultar({ chamar: o.chamar, pedido: { id: 'a1b2c3d4e5', cib: 'VQ9GCFQ1' }, ...semEspera }), SessaoCaiu);
+  const sem = async () => ({ status: 0, corpo: 'SEM_CABECALHOS' });
+  await assert.rejects(consultar({ chamar: sem, pedido: { id: 'a1b2c3d4e5', cib: 'VQ9GCFQ1' }, ...semEspera }), SessaoCaiu);
+});
+
+test('5xx repetido: erro (o Laravel tenta de novo); 5xx uma vez: segue', async () => {
+  const sempre = origem({ 'cib/VQ9GCFQ1': 500 });
+  const r = await consultar({ chamar: sempre.chamar, pedido: { id: 'a1b2c3d4e5', cib: 'VQ9GCFQ1' }, ...semEspera });
+  assert.equal(r.status, 'erro');
+  assert.equal(sempre.vistos.length, 2);
+  let n = 0;
+  const umaVez = origem({ 'cib/VQ9GCFQ1': () => (++n === 1 ? 502 : { cib: 'VQ9GCFQ1' }), 'imovel/urbano/VQ9GCFQ1': RIO });
+  assert.equal((await consultar({ chamar: umaVez.chamar, pedido: { id: 'a1b2c3d4e5', cib: 'VQ9GCFQ1' }, ...semEspera })).status, 'sucesso');
+});
+
+test('atender: freio por hora estourado devolve indisponivel sem chamar a origem nem logar', async () => {
+  const agora = Date.now();
+  let chamadas = 0;
+  const r = await atender({
+    pedido: { id: 'a1b2c3d4e5', cib: 'VQ9GCFQ1' }, livro: Array(120).fill(agora - 1000), agora: () => agora,
+    garantir: async () => { chamadas++; return { ok: true }; }, chamar: async () => { chamadas++; return { status: 200, corpo: '{}' }; }, ...semEspera,
+  });
+  assert.equal(r.status, 'indisponivel');
+  assert.equal(chamadas, 0);
+});
+
+test('atender: login recusado (freio do 2Captcha, certificado) vira indisponivel, nunca nao_encontrado', async () => {
+  const r = await atender({
+    pedido: { id: 'a1b2c3d4e5', cib: 'VQ9GCFQ1' }, livro: [],
+    garantir: async () => ({ ok: false, mensagem: 'freio' }), chamar: async () => { throw new Error('não devia chamar'); }, ...semEspera,
+  });
+  assert.equal(r.status, 'indisponivel');
+});
+
+test('atender: sessão cai no meio, reloga UMA vez forçando e repete o pedido', async () => {
+  const forcas = [];
+  let primeira = true;
+  const o = origem({ 'cib/VQ9GCFQ1': () => (primeira ? (primeira = false, 401) : { cib: 'VQ9GCFQ1' }), 'imovel/urbano/VQ9GCFQ1': RIO });
+  const livro = [];
+  const r = await atender({ pedido: { id: 'a1b2c3d4e5', cib: 'VQ9GCFQ1' }, livro, garantir: async (forcar) => { forcas.push(forcar); return { ok: true }; }, chamar: o.chamar, ...semEspera });
+  assert.equal(r.status, 'sucesso');
+  assert.deepEqual(forcas, [false, true]);
+  assert.equal(livro.length, 1, 'uma consulta no livro, não uma por chamada');
+});
+
+test('atender: sessão cai duas vezes, indisponivel', async () => {
+  const r = await atender({ pedido: { id: 'a1b2c3d4e5', cib: 'VQ9GCFQ1' }, livro: [], garantir: async () => ({ ok: true }), chamar: origem({ 'cib/VQ9GCFQ1': 403 }).chamar, ...semEspera });
+  assert.equal(r.status, 'indisponivel');
+});
+
+test('o espião e a chamada que vão ao navegador compilam, e a chamada não devolve o token', () => {
+  assert.doesNotThrow(() => new Function(`return (${JS_ESPIAO});`));
+  const js = jsChamar('cib/VQ9GCFQ1');
+  assert.doesNotThrow(() => new Function(`return (${js});`));
+  assert.match(js, /consultar-gerir-imoveis\/api\/cib\/VQ9GCFQ1/);
+  assert.equal(/return[^;]*Authorization/.test(js), false);
+});
+
+test('o espião guarda só os três cabeçalhos, só das chamadas da API da tela', async () => {
+  const vm = await import('node:vm');
+  class XHR { open() {} setRequestHeader() {} }
+  const janela = { XMLHttpRequest: XHR, Headers, fetch: async () => ({}) };
+  janela.window = janela;
+  const ctx = vm.createContext(janela);
+  vm.runInContext(JS_ESPIAO, ctx);
+  vm.runInContext(JS_ESPIAO, ctx); // segundo documento-script no mesmo documento: não embrulha duas vezes
+  const x = new ctx.XMLHttpRequest();
+  x.open('GET', 'https://servicos.receitafederal.gov.br/servico/consultar-gerir-imoveis/api/imovel/quantidade');
+  x.setRequestHeader('Authorization', 'Bearer T');
+  x.setRequestHeader('X-Client-Host', 'servico-x');
+  x.setRequestHeader('X-ID-CLIENT-NAME', '12371-s');
+  x.setRequestHeader('Content-Type', 'application/json');
+  const outro = new ctx.XMLHttpRequest();
+  outro.open('GET', 'https://servicos.receitafederal.gov.br/login/api/Usuario/tempoSessaoRestante');
+  outro.setRequestHeader('Authorization', 'Bearer OUTRO');
+  assert.deepEqual({ ...ctx.window.__cibCab }, { Authorization: 'Bearer T', 'X-Client-Host': 'servico-x', 'X-ID-CLIENT-NAME': '12371-s' });
+  assert.equal(vm.runInContext(JS_TEM_CABECALHOS, ctx), true);
+});

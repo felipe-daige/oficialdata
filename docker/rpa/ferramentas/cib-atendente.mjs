@@ -21,6 +21,12 @@
  * `sessao`: ATIVA · EXPIRADA · SEM_CONEXAO. EXPIRADA é o repouso: o login só acontece quando chega pedido.
  */
 
+import { appendFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+const URL_SERVICO_ATENDENTE = 'https://servicos.receitafederal.gov.br/servico/consultar-gerir-imoveis/';
+const BASE_API = `${URL_SERVICO_ATENDENTE}api/`;
+
 /** Chaves de `imovel/urbano/{cib}` que o Laravel recebe. O resto (lote, bice, flags internas) fica aqui. */
 const CHAVES_IMOVEL = [
   'cib', 'ibge', 'inscricaoImobiliaria', 'situacaoCadastral', 'areaTerreno', 'areaConstruida', 'areaPrivativa',
@@ -92,3 +98,224 @@ export const interpretarImovel = (json) => {
 /** `true` quando ainda cabe uma consulta na última hora. */
 export const freioConsultas = (livro, agora, { porHora = 120 } = {}) =>
   (Array.isArray(livro) ? livro : []).filter((t) => agora - t < 3_600_000).length < porHora;
+
+/** 401/403, ou a aba sem os cabeçalhos da tela: a sessão do portal (ou o Bearer da aba) caiu. */
+export class SessaoCaiu extends Error {}
+
+/**
+ * Espião instalado em todo documento novo da NOSSA aba (`aoAbrirDocumento`), antes dos scripts da tela:
+ * guarda em `window.__cibCab` os três cabeçalhos que a tela manda à própria API. O Bearer fica na aba;
+ * o atendente só pergunta se ele existe e usa a aba para chamar.
+ */
+export const JS_ESPIAO = `(()=>{if(window.__cibEspiao)return;window.__cibEspiao=1;const nomes={"authorization":"Authorization","x-client-host":"X-Client-Host","x-id-client-name":"X-ID-CLIENT-NAME"};const guardar=(u,k,v)=>{const n=nomes[String(k).toLowerCase()];if(!n||String(u).indexOf("/consultar-gerir-imoveis/api/")<0)return;window.__cibCab=Object.assign(window.__cibCab||{},{[n]:v});};const o=XMLHttpRequest.prototype.open,s=XMLHttpRequest.prototype.setRequestHeader;XMLHttpRequest.prototype.open=function(m,u){this.__cibUrl=u;return o.apply(this,arguments)};XMLHttpRequest.prototype.setRequestHeader=function(k,v){try{guardar(this.__cibUrl,k,v)}catch(e){}return s.apply(this,arguments)};const f=window.fetch;if(f)window.fetch=function(i,init){try{const u=typeof i==="string"?i:(i&&i.url);new Headers((init&&init.headers)||(i&&i.headers)||{}).forEach((v,k)=>guardar(u,k,v))}catch(e){}return f.apply(this,arguments)};})()`;
+
+/** Os três cabeçalhos já vistos nesta aba? (Só a presença sai do navegador.) */
+export const JS_TEM_CABECALHOS = '!!(window.__cibCab&&window.__cibCab.Authorization&&window.__cibCab["X-Client-Host"]&&window.__cibCab["X-ID-CLIENT-NAME"])';
+
+/** GET na API da tela, dentro da aba, com os cabeçalhos dela. Devolve status e corpo, nunca o cabeçalho. */
+export const jsChamar = (caminho) => `(async()=>{const c=window.__cibCab||{};if(!c.Authorization)return {status:0,corpo:"SEM_CABECALHOS"};const r=await fetch(${JSON.stringify(BASE_API + caminho)},{credentials:"include",headers:Object.assign({Accept:"application/json, text/plain, */*"},c)});return {status:r.status,corpo:await r.text()}})()`;
+
+const lerJson = (r) => { try { return JSON.parse(String(r?.corpo ?? '')); } catch { return null; } };
+const enc = (s) => encodeURIComponent(String(s));
+
+/**
+ * Uma consulta: CIB direto (`cib/{cib}` e `imovel/urbano/{cib}`) ou cidade + inscrição (`urbano/municipio`,
+ * `urbano/inscricao`, `imovel/urbano`). `intervaloMs` entre chamadas, uma repetição em 5xx.
+ * Lança `SessaoCaiu`; o resto vira resposta do contrato.
+ */
+export const consultar = async ({ chamar, pedido, dormir = (ms) => new Promise((r) => setTimeout(r, ms)), intervaloMs = 2000 }) => {
+  let primeira = true;
+  const pedir = async (caminho) => {
+    for (let tentativa = 1; ; tentativa++) {
+      if (!primeira) await dormir(intervaloMs);
+      primeira = false;
+      const r = await chamar(caminho);
+      if ([401, 403].includes(r?.status) || r?.corpo === 'SEM_CABECALHOS') throw new SessaoCaiu(`HTTP ${r?.status} em ${caminho.split('/')[0]}`);
+      if (r?.status >= 500 && tentativa < 2) continue;
+      return r;
+    }
+  };
+  const erro5xx = (r) => ({ status: 'erro', mensagem: `A Receita respondeu erro (HTTP ${r.status}).` });
+  const vazio = (j) => j === null || (Array.isArray(j) && j.length === 0) || (typeof j === 'object' && Object.keys(j).length === 0);
+
+  const lerImovel = async (cib, extra = {}) => {
+    const r = await pedir(`imovel/urbano/${cib}`);
+    if (r.status >= 500) return erro5xx(r);
+    const lido = r.status === 200 ? interpretarImovel(lerJson(r)) : null;
+    if (!lido) return { status: 'nao_encontrado', mensagem: 'O CIB existe, mas a Receita não devolveu cadastro de imóvel urbano para ele.', ...extra };
+    return { status: 'sucesso', imovel: lido.imovel, mensagem: null, ...extra };
+  };
+
+  if (pedido.cib) {
+    const r = await pedir(`cib/${pedido.cib}`);
+    if (r.status >= 500) return erro5xx(r);
+    if (r.status !== 200 || vazio(lerJson(r))) return { status: 'nao_encontrado', mensagem: 'A Receita não tem imóvel com este CIB.' };
+    return lerImovel(pedido.cib);
+  }
+
+  const rm = await pedir(`urbano/municipio/${enc(pedido.municipio)}`);
+  if (rm.status >= 500) return erro5xx(rm);
+  const jm = lerJson(rm);
+  const municipio = escolherMunicipio(Array.isArray(jm) ? jm : jm?.list, pedido.municipio, pedido.uf);
+  if (!municipio) return { status: 'cidade_sem_cib', mensagem: `A prefeitura de ${pedido.municipio}/${pedido.uf} ainda não enviou imóveis ao CIB.` };
+
+  const ri = await pedir(`urbano/inscricao/${municipio.codigoIbge}/${enc(normalizarInscricao(pedido.inscricao))}`);
+  if (ri.status >= 500) return erro5xx(ri);
+  const ji = lerJson(ri);
+  const achada = escolherInscricao(Array.isArray(ji) ? ji : ji?.list, pedido.inscricao);
+  if (!achada) {
+    return { status: 'nao_encontrado', municipio_ibge: municipio.codigoIbge,
+      mensagem: 'Não há CIB para esta inscrição. A prefeitura pode ainda não ter enviado o imóvel, ou a inscrição está diferente da do carnê.' };
+  }
+  return lerImovel(normalizarCib(achada.cib), { municipio_ibge: municipio.codigoIbge });
+};
+
+/**
+ * Um pedido do começo ao fim: freio por hora, sessão garantida (`garantir(forcar)` loga se preciso),
+ * consulta e, se a sessão cair no meio, UM relogin forçado e uma repetição. Nunca devolve "não encontrado"
+ * por falta de sessão: isso é `indisponivel`, sem cobrança do lado do Laravel.
+ */
+export const atender = async ({ pedido, garantir, chamar, livro, agora = () => Date.now(), porHora = 120, dormir, intervaloMs }) => {
+  const fora = (mensagem) => ({ status: 'indisponivel', mensagem });
+  if (!freioConsultas(livro, agora(), { porHora })) return fora('O limite de consultas do CIB por hora foi atingido.');
+  livro.push(agora());
+  for (let volta = 1; volta <= 2; volta++) {
+    const g = await garantir(volta > 1);
+    if (!g?.ok) return fora(`Sem sessão na Receita (${g?.mensagem ?? 'login recusado'}).`);
+    try { return await consultar({ chamar, pedido, dormir, intervaloMs }); } catch (e) {
+      if (!(e instanceof SessaoCaiu)) throw e;
+    }
+  }
+  return fora('A sessão da Receita caiu de novo durante a consulta.');
+};
+
+const argumento = (argv, nome, padrao = null) => {
+  const i = argv.indexOf(`--${nome}`);
+  return i >= 0 && argv[i + 1] !== undefined ? argv[i + 1] : padrao;
+};
+const dormirReal = (ms) => new Promise((r) => setTimeout(r, ms));
+const comTeto = (promessa, ms, reserva) => Promise.race([promessa, new Promise((r) => { setTimeout(() => r(reserva), ms).unref?.(); })]);
+const gravarAtomico = async (arquivo, dados) => {
+  await writeFile(`${arquivo}.tmp`, JSON.stringify(dados), { mode: 0o640 });
+  await rename(`${arquivo}.tmp`, arquivo);
+};
+const registro = (m) => console.log(`[cib] ${new Date().toISOString()} ${m}`);
+
+export const executar = async (argv) => {
+  const perfil = argumento(argv, 'browser-ws-perfil');
+  if (!perfil) throw new Error('--browser-ws-perfil ausente: o Chrome do CIB só aceita conexão consentida pelo perfil');
+  const chave2c = process.env.TWOCAPTCHA_KEY;
+  if (!chave2c) throw new Error('TWOCAPTCHA_KEY ausente: o login do portal do CIB tem hCaptcha');
+  const fila = argumento(argv, 'fila', '/dados/app/private/rpa/cib');
+  const dirEstado = argumento(argv, 'saida', '/estado/cib-atendente');
+  const porHora = Number(process.env.CIB_CONSULTAS_HORA) || 120;
+  const pedidos = join(fila, 'pedidos');
+  const respostas = join(fila, 'respostas');
+  for (const d of [pedidos, respostas, dirEstado]) await mkdir(d, { recursive: true });
+
+  const { conectar } = await import('./cdp-cru.mjs');
+  const { criarLoginCib, onde, JS } = await import('./cib-login.mjs');
+  const login = criarLoginCib({ dir: dirEstado, chave2c, porDia: Number(process.env.CIB_LOGINS_DIA) || 12, tetoBrl: Number(process.env.CIB_RELOGIN_TETO_BRL) || 20 });
+
+  // Uma conexão, uma aba própria registrada em arquivo (nunca adotar aba alheia por URL), espião instalado uma vez.
+  let browser = null, page = null, espiao = false;
+  const pagina = async () => {
+    if (browser?.isConnected && !browser.isConnected()) { browser = null; page = null; espiao = false; }
+    if (!browser) { browser = await conectar({ browserWsPerfil: perfil, tetoMs: 20000 }); if (sessao === 'SEM_CONEXAO') sessao = 'EXPIRADA'; }
+    if (!page) { page = await browser.ownedPage(join(dirEstado, 'aba-propria.json')); espiao = false; }
+    if (!espiao) { await page.aoAbrirDocumento(JS_ESPIAO); espiao = true; }
+    return page;
+  };
+  const soltar = async () => { try { await browser?.disconnect?.(); } catch {} browser = null; page = null; espiao = false; };
+  const tem = async (p) => Boolean(await p.avaliar(JS_TEM_CABECALHOS).catch(() => false));
+  const esperarCabecalhos = async (p, vezes) => {
+    for (let i = 0; i < vezes; i++) { if (await tem(p)) return true; await dormirReal(1000); }
+    return tem(p);
+  };
+
+  let ultimaSessaoOk = 0, sessao = 'EXPIRADA', atendidos = 0, ultimoBatimento = 0;
+  const livro = [];
+
+  /** Sessão pronta para chamar a API: cabeçalhos na aba; senão documento novo (espião) e, se preciso, login. */
+  const garantir = async (forcar) => {
+    const p = await pagina();
+    if (!forcar && await tem(p)) return { ok: true };
+    if (forcar) await p.avaliar('window.__cibCab=null').catch(() => undefined);
+    // Documento novo: o espião só entra em documento aberto depois de instalado, e o Bearer da tela some no reload.
+    await p.goto(URL_SERVICO_ATENDENTE).catch(() => undefined);
+    await dormirReal(3000);
+    const lugar = onde(String(await p.avaliar(JS.url).catch(() => '')));
+    if (lugar !== 'servico' || !await esperarCabecalhos(p, 10)) {
+      const r = await login(p, browser);
+      registro(`login ${JSON.stringify({ ok: r.ok, motivo: r.motivo, detalhe: r.detalhe, rodadas: r.rodadas, custo: r.custoEstimadoBrl })}`);
+      ultimoBatimento = 0;
+      if (!r.ok) { sessao = 'EXPIRADA'; return { ok: false, mensagem: r.motivo === 'freio' ? `freio do login (${r.detalhe})` : `login: ${r.motivo}` }; }
+    }
+    if (!await esperarCabecalhos(p, 15)) {
+      // A tela entrou mas ainda não chamou a própria API: uma troca de rota (sem recarregar) faz a chamada sair.
+      await p.avaliar("location.hash='#/meus-imoveis'").catch(() => undefined);
+      if (!await esperarCabecalhos(p, 10)) return { ok: false, mensagem: 'a tela não mostrou os cabeçalhos da API' };
+    }
+    return { ok: true };
+  };
+
+  for (;;) {
+    if (Date.now() - ultimoBatimento > 30000) {
+      const hoje = (await readFile(join(dirEstado, 'relogin-livro.jsonl'), 'utf8').catch(() => '')).split('\n').filter(Boolean)
+        .map((l) => { try { return JSON.parse(l); } catch { return null; } })
+        .filter((l) => l?.fase === 'inicio' && Date.now() - Date.parse(l.ts) < 86_400_000).length;
+      // EXPIRADA é o repouso (o login só acontece quando chega pedido); a sessão do portal dura 1 h.
+      const estado = sessao === 'SEM_CONEXAO' ? 'SEM_CONEXAO' : (Date.now() - ultimaSessaoOk < 50 * 60_000 ? 'ATIVA' : 'EXPIRADA');
+      const batimento = { ts: new Date().toISOString(), sessao: estado,
+        atendidos, logins_hoje: hoje, consultas_hora: livro.filter((t) => Date.now() - t < 3_600_000).length };
+      await gravarAtomico(join(dirEstado, 'status.json'), batimento).catch(() => undefined);
+      // Cópia na fila: é por ela que o Laravel sabe se há atendente vivo antes de deixar pedido.
+      await gravarAtomico(join(fila, 'status.json'), batimento).catch(() => undefined);
+      ultimoBatimento = Date.now();
+    }
+
+    const nomes = (await readdir(pedidos).catch(() => [])).filter((n) => n.endsWith('.json')).sort();
+    if (nomes.length === 0) { await dormirReal(500); continue; }
+
+    for (const nome of nomes) {
+      const arquivo = join(pedidos, nome);
+      const emAtendimento = `${arquivo}.atendendo`;
+      try { await rename(arquivo, emAtendimento); } catch { continue; }
+      let bruto = null;
+      try { bruto = JSON.parse(await readFile(emAtendimento, 'utf8')); } catch { /* pedido ilegível */ }
+      const pedido = validarPedido(bruto);
+      const id = pedido.id ?? String(bruto?.id ?? nome.replace(/\.json$/, '')).replace(/[^A-Za-z0-9-]/g, '');
+      // O Laravel espera 60 s e apaga o pedido ao desistir; pedido mais velho que isso ninguém lê.
+      const idade = Date.now() - ((await stat(emAtendimento).catch(() => null))?.mtimeMs ?? Date.now());
+      let resultado;
+      if (pedido.erro) {
+        resultado = { status: 'erro', mensagem: pedido.erro };
+      } else if (idade > 55_000) {
+        resultado = { status: 'erro', mensagem: 'pedido expirado antes do atendimento' };
+      } else {
+        try {
+          resultado = await comTeto(atender({
+            pedido, livro, porHora, garantir,
+            chamar: async (caminho) => (await pagina()).avaliar(jsChamar(caminho)),
+          }), 240_000, { status: 'erro', mensagem: 'a consulta travou' });
+          if (['sucesso', 'nao_encontrado', 'cidade_sem_cib'].includes(resultado.status)) { ultimaSessaoOk = Date.now(); sessao = 'ATIVA'; }
+        } catch (e) {
+          resultado = { status: 'erro', mensagem: `Chrome do CIB indisponível (${String(e.message).slice(0, 80)})` };
+          await soltar();
+          sessao = 'SEM_CONEXAO';
+          ultimoBatimento = 0;
+        }
+        atendidos += 1;
+      }
+      if (id) await gravarAtomico(join(respostas, `${id}.json`), { id, ...resultado, consultado_em: new Date().toISOString() }).catch(() => undefined);
+      await rm(emAtendimento, { force: true });
+      registro(`${pedido.cib ? 'cib' : 'cidade'} → ${resultado.status}${resultado.status === 'sucesso' ? '' : ` (${resultado.mensagem ?? ''})`}`);
+      await appendFile(join(dirEstado, 'consultas.jsonl'), `${JSON.stringify({ ts: new Date().toISOString(), via: pedido.cib ? 'cib' : 'cidade', status: resultado.status })}\n`, { mode: 0o640 }).catch(() => undefined);
+    }
+  }
+};
+
+// Flag PRÓPRIA: o teste importa este módulo e não pode entrar no laço.
+if (process.argv.includes('--atender')) {
+  executar(process.argv).catch((e) => { console.error(`[cib] parou: ${e.message}`); process.exit(1); });
+}
