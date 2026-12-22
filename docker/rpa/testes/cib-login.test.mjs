@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-const { JS, JS_GEO, onde, entrarNoPortalUmaVez, resolverRodadaGrade, criarLoginCib, URL_SERVICO } = await import('../ferramentas/cib-login.mjs');
+const { JS, JS_GEO, onde, entrarNoPortalUmaVez, entrarNoServico, resolverRodadaGrade, criarLoginCib, URL_SERVICO } = await import('../ferramentas/cib-login.mjs');
 
 const PORTAL = 'https://servicos.receitafederal.gov.br/login/?redirect=x';
 const GOVBR = 'https://sso.acesso.gov.br/login?client_id=servicos.receitafederal.gov.br';
@@ -78,7 +78,8 @@ test('botão do portal aparece segundos depois da URL: espera e entra', async ()
   const resolverRodada = async () => { Object.assign(estado, { desafio: false, url: INICIO, tempo: 3600 }); return {}; };
   const r = await entrarNoPortalUmaVez({ page: p, chave2c: 'k', resolverRodada, ...rapido });
   assert.equal(r.ok, true, r.detalhe);
-  assert.equal(p.leiturasBotao, 4);
+  // Três leituras vazias, depois duas iguais (posição parada).
+  assert.equal(p.leiturasBotao, 5);
   assert.equal(p.cliques, 1);
 });
 
@@ -190,6 +191,22 @@ test('gov.br pede login e o certificado falha: motivo certificado, custo somado'
   assert.equal(r.ok, false);
   assert.equal(r.motivo, 'certificado');
   assert.equal(r.custoEstimadoBrl, 0.02);
+});
+
+test('botão ainda se mexendo: só clica quando duas leituras seguidas dão a mesma posição', async () => {
+  const posicoes = [{ x: 1140, y: 598 }, { x: 1140, y: 406 }, { x: 1140, y: 378 }, { x: 1140, y: 378 }];
+  const cliques = [];
+  const page = {
+    avaliar: async (e) => {
+      if (e === JS.botaoEntrar) return posicoes.length > 1 ? posicoes.shift() : posicoes[0];
+      if (e === JS.url) return cliques.length ? INICIO : SPA_LOGIN;
+      return null;
+    },
+    clicarPonto: async (x, y) => { cliques.push([x, y]); },
+  };
+  const r = await entrarNoServico({ page, ...rapido });
+  assert.equal(r.ok, true, r.detalhe);
+  assert.deepEqual(cliques, [[1140, 378]]);
 });
 
 test('serviço parado no login interno: clica "Entrar com gov.br" sem captcha', async () => {
