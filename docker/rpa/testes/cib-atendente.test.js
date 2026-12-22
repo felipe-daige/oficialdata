@@ -217,10 +217,10 @@ const login = await import('../ferramentas/cib-login.mjs');
 const SERVICO = 'https://servicos.receitafederal.gov.br/servico/consultar-gerir-imoveis/';
 
 /** Aba roteirizada: `roteiro` é a sequência de URLs que cada leitura devolve (a última se repete). */
-const abaCib = ({ roteiro, tempo = 3600, logadoNoServico = false }) => {
+const abaCib = ({ roteiro, tempo = 3600, logadoNoServico = false, emBrancoAte = 0 }) => {
   const a = { cab: false, gotos: 0, internos: 0, rotas: [], lidas: [...roteiro] };
   a.page = {
-    goto: async () => { a.gotos++; },
+    goto: async () => { a.gotos++; if (a.gotos > 1) a.lidas = [`${SERVICO}#/inicio`]; },
     avaliar: async (e) => {
       if (e === login.JS.url) return a.lidas.length > 1 ? a.lidas.shift() : a.lidas[0];
       if (e === login.JS.tempoSessao) return tempo;
@@ -228,7 +228,9 @@ const abaCib = ({ roteiro, tempo = 3600, logadoNoServico = false }) => {
       if (rota) {
         a.rotas.push(rota);
         // Rota protegida: logado, a tela chama a API com o token; sem o login interno, manda a #/login.
-        if (logadoNoServico) { a.lidas = [`${SERVICO}${rota}`]; a.cab = true; } else a.lidas = [`${SERVICO}#/login`];
+        // `emBrancoAte`: nos primeiros documentos a tela fica na rota, em branco, sem token (auth lento da Receita).
+        if (a.gotos <= emBrancoAte) a.lidas = [`${SERVICO}${rota}`];
+        else if (logadoNoServico) { a.lidas = [`${SERVICO}${rota}`]; a.cab = true; } else a.lidas = [`${SERVICO}#/login`];
       }
       return undefined;
     },
@@ -269,6 +271,27 @@ test('sessão: início público, rota protegida volta ao login interno; entra de
   assert.equal(a.internos, 1);
   assert.equal(pagos, 0);
   assert.deepEqual(a.rotas, ['#/gerenciar-credenciais', '#/gerenciar-credenciais']);
+});
+
+test('sessão: tela em branco sem token com o portal vivo recarrega de graça, sem login pago', async () => {
+  const a = abaCib({ roteiro: [`${SERVICO}#/inicio`], logadoNoServico: true, emBrancoAte: 1 });
+  let pagos = 0;
+  const vistos = [];
+  const r = await prepararSessao({ page: a.page, forcar: true, tem: a.tem, login: async () => { pagos++; return { ok: true }; },
+    onde: login.onde, JS: login.JS, entrarNoServico: a.entrarNoServico, registro: (m) => vistos.push(m), ...rapidoSessao });
+  assert.deepEqual(r, { ok: true });
+  assert.equal(a.gotos, 2);
+  assert.equal(pagos, 0);
+  assert.deepEqual(vistos, ['sessão: tela sem token com o portal vivo, recarregando']);
+});
+
+test('sessão: portal vivo e a tela nunca entrega o token; não gasta login pago', async () => {
+  const a = abaCib({ roteiro: [`${SERVICO}#/inicio`], logadoNoServico: true, emBrancoAte: 9 });
+  let pagos = 0;
+  const r = await prepararSessao({ page: a.page, forcar: true, tem: a.tem, login: async () => { pagos++; return { ok: true }; },
+    onde: login.onde, JS: login.JS, entrarNoServico: a.entrarNoServico, ...rapidoSessao });
+  assert.deepEqual(r, { ok: false, mensagem: 'a tela do serviço não entregou o token com o portal vivo' });
+  assert.equal(pagos, 0);
 });
 
 test('sessão: cabeçalhos já na aba, nada a fazer', async () => {

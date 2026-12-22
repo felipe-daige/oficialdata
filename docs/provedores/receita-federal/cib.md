@@ -173,3 +173,9 @@ escrita é atômica: grava um `.tmp` e depois faz `rename`.
 - 22/12/2026: provas em produção (Rio por CIB, Dourados por inscrição, inscrição sem CIB, CIB
   inexistente; R$ 0, ver [smokes](smokes.md)). Fonte `cib_imovel` aberta ao público, API
   `cib-imovel` aberta e provider `receita_cib` na faixa própria da API.
+- 22/12/2026: a primeira troca de token do mantém-viva (08:53 UTC) falhou: depois da recarga a tela
+  ficou em branco em `#/gerenciar-credenciais`, sem token, e o atendente chamou o login (sem captcha,
+  R$ 0, mas contou no freio do dia). Medido em seguida: a cada recarga com o portal vivo a tela pede
+  um JWT novo sozinha; o que faltou foi esperar a Receita (até 22 s). A rota protegida espera até
+  30 leituras, a preparação recarrega mais uma vez de graça quando o portal está vivo e a tela veio
+  sem token, e com o portal vivo o login pago não é mais chamado.

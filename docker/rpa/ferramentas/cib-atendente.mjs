@@ -261,15 +261,18 @@ export const prepararSessao = async ({ page: p, forcar, tem, login, onde, JS, en
     }
     return onde(await url());
   };
+  const portalVivo = async () => Number(await p.avaliar(JS.tempoSessao).catch(() => 0)) > 0;
   const interno = async () => {
-    if (!(Number(await p.avaliar(JS.tempoSessao).catch(() => 0)) > 0)) return;
+    if (!await portalVivo()) return;
     const s = await entrarNoServico({ page: p, dormir, esperaMs });
     registro(`login interno ${s.ok ? 'ok' : s.detalhe}`);
   };
 
   // O início (`#/inicio`, mapa) é público e não chama a API com o token; `#/gerenciar-credenciais` é protegida e
   // chama (medido em 22/12/2026). Logado, os três cabeçalhos aparecem; sem o login interno, a tela manda a `#/login`.
-  const rotaDoToken = async () => { await p.avaliar(`location.hash='${ROTA_TOKEN}'`).catch(() => undefined); return assentar(10); };
+  // Até 30 leituras: depois de parada, a Receita levou 22 s para responder (medido em 22/12/2026), e é nessa
+  // resposta que a tela ganha o token. `assentar` sai cedo quando o token chega.
+  const rotaDoToken = async () => { await p.avaliar(`location.hash='${ROTA_TOKEN}'`).catch(() => undefined); return assentar(30); };
   const completar = async (lugar) => {
     if (lugar === 'servico' && !await tem(p)) lugar = await rotaDoToken();
     if (lugar === 'login_servico') { await interno(); lugar = await rotaDoToken(); }
@@ -281,7 +284,15 @@ export const prepararSessao = async ({ page: p, forcar, tem, login, onde, JS, en
   // Documento novo: o espião só entra em documento aberto depois de instalado, e o Bearer da tela some no reload.
   await p.goto(URL_SERVICO_ATENDENTE).catch(() => undefined);
   let lugar = await completar(await assentar(15));
+  if ((lugar !== 'servico' || !await tem(p)) && await portalVivo()) {
+    // Portal vivo e tela sem token (em 22/12/2026 ficou em branco depois da troca de rota): outra recarga, de graça.
+    registro('sessão: tela sem token com o portal vivo, recarregando');
+    await p.goto(URL_SERVICO_ATENDENTE).catch(() => undefined);
+    lugar = await completar(await assentar(15));
+  }
   if (lugar !== 'servico' || !await tem(p)) {
+    // Com o portal vivo o login pago não ajuda (entra sem captcha e cai na mesma tela) e gasta o freio do dia.
+    if (await portalVivo()) return { ok: false, mensagem: 'a tela do serviço não entregou o token com o portal vivo' };
     const r = await login(p);
     registro(`login ${JSON.stringify({ ok: r.ok, motivo: r.motivo, detalhe: r.detalhe, rodadas: r.rodadas, custo: r.custoEstimadoBrl })}`);
     if (!r.ok) return { ok: false, loginFalhou: true, mensagem: r.motivo === 'freio' ? `freio do login (${r.detalhe})` : `login: ${r.motivo}` };
