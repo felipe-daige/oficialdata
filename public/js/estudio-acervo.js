@@ -180,7 +180,7 @@ window.estudioAcervo = function ({
         novoCaso: query => openNew({ query }),
     });
     const casos = window.estudioCasos({
-        api, esc, icon, invalidar, toast, day, field, caseIdentity, compactDocument, normalizeText,
+        api, esc, icon, invalidar, toast, day, field, caseIdentity, compactDocument, normalizeText, consultas, goals,
     });
     window.estudioAcervo.alvos = {
         consultarPessoa: consultas.consultarPessoa,
