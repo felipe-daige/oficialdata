@@ -1102,5 +1102,8 @@ window.estudioAcervo = function ({
             $("#pickList button:not([disabled])")?.focus();
         }
     };
-    return { show, leave, catalogHeader, consultarPessoa: consultas.consultarPessoa };
+    return {
+        show, leave, catalogHeader, consultarPessoa: consultas.consultarPessoa,
+        ofertasQuadro: consultas.familias.ofertasQuadro, observarLotes: consultas.observarLotes,
+    };
 };

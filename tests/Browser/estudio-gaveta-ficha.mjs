@@ -337,9 +337,9 @@ async function cenario(width) {
 
     sim.completo = false;
     const caso = "caso/42";
-    const painel = page.locator("#drawer");
+    const painel = page.locator(".board > .gaveta[open]");
     const consultas = async () => {
-        await painel.locator("[data-tab=Consultas]").click();
+        await painel.locator("[data-catalog]").click();
         await painel.locator(".sourceOpen").first().waitFor();
         assert.equal(await painel.locator('a[href*="/app/consultas"]').count(), 0);
     };
@@ -348,20 +348,20 @@ async function cenario(width) {
         assert.equal(await page.locator("body").evaluate(b => b.classList.contains("dark")), tema === "escuro");
         await page.goto("http://localhost" + base + "#" + caso);
         await page.locator("#world .root").waitFor();
-        if (await painel.isHidden()) await page.click("#world .root");
+        await page.click("#world .root");
         await painel.locator("#hits").waitFor();
-        assert.equal(await painel.locator("#sub").innerText(), "CPF 529.982.247-25\n42 anos");
+        assert.equal(await painel.locator("#sub").evaluate(el => el.firstChild.textContent), "CPF 529.982.247-25");
+        assert.equal(await painel.locator("#sub span").textContent(), "42 anos");
         assert.deepEqual(await painel.locator("#tags .badge").allTextContents(), ["CPF Regular", "Sem Registro de Óbito"]);
         assert.equal(await painel.locator('a[href*="/app/consultas"]').count(), 0);
         const contato = painel.locator("#hits");
-        assert.equal(await contato.innerText(), "1 contato em comum");
+        assert.equal(await contato.innerText(), "1 Pista");
         assert.deepEqual(await cores(contato), pista[tema]);
         assert.ok(await painel.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
         await captura("06-quadro-painel", tema);
         await contato.hover();
         assert.deepEqual(await cores(contato), pista[tema]);
-        await painel.locator("#pending").focus();
-        await page.keyboard.press("Tab");
+        await painel.locator('[data-a="close"]').focus();
         await page.keyboard.press("Tab");
         assert.ok(await contato.evaluate(el => el.matches(":focus-visible")));
         await consultas();
@@ -369,10 +369,11 @@ async function cenario(width) {
         await conferir(pf, ["participacao_societaria"], "Vínculos", caso);
         await captura("05-quadro-consultas", tema);
         await fechar();
-        assert.ok(await painel.isVisible());
-        await painel.locator("[data-tab=Ficha]").click();
+        // A consulta toma a mesma coluna do detalhe, sem empilhar painéis.
+        assert.equal(await page.locator(".board > dialog[open]").count(), 0);
+        await page.click("#world .root");
         await painel.locator("#hits").waitFor();
-        await painel.locator("#close").click();
+        await fechar();
     }
     await page.click("#world .root");
     await consultas();
@@ -380,12 +381,12 @@ async function cenario(width) {
     await painel.locator(".sourceOpen[data-fonte=cadastro_quod]").click();
     await g.locator(".resultadoFamilia").waitFor();
     await fechar();
-    await painel.locator("[data-tab=Origens]").click();
+    await page.click("#world .root");
+    await painel.locator("[data-sources]").click();
     await painel.locator(".outcome a.grow").click();
     await g.locator(".resultadoFamilia").waitFor();
     await fechar();
     assert.equal(page.url(), "http://localhost" + base + "#" + caso);
-    await painel.locator("#close").click();
     await page.click("#world [data-id=empresa]");
     await painel.getByText("CNPJ Ativa").waitFor();
     assert.equal(await painel.locator("#sub").innerText(), "CNPJ 19.131.243/0001-97");
