@@ -8,7 +8,7 @@ use App\Services\Consultas\Dto\RespostaProvider;
 use Illuminate\Support\Facades\Log;
 
 /**
- * CIB do imóvel (o "CPF do imóvel", LC 214/2025) pela tela "Consultar e Gerir Imóveis" da Receita.
+ * Cadastro Imobiliário Brasileiro (CIB), da LC 214/2025, pela tela "Consultar e Gerir Imóveis" da Receita.
  *
  * Não fala HTTP: delega ao {@see CibConsultaService}, que entrega o pedido ao atendente no Chrome
  * logado do `rpa-1` (docs/provedores/receita-federal/cib.md). A origem é gratuita; o único custo é o

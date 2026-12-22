@@ -47,7 +47,7 @@ class DocumentosApi
     /** Certidão de débitos do imóvel na prefeitura: sem cartório, preço fechado e falha sempre devolvida. */
     public const IPTU = 'cnd_imovel_municipal';
 
-    /** CIB do imóvel (o CPF do imóvel) na Receita: sem cartório, preço fechado e falha sempre devolvida, como o IPTU. */
+    /** Cadastro Imobiliário Brasileiro (CIB) na Receita: sem cartório, preço fechado e falha sempre devolvida, como o IPTU. */
     public const CIB = 'cib_imovel';
 
     /** Documentos sem cartório: preço fechado, emolumento zero e falha devolvida inteira, sem conferência. */

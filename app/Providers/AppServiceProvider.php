@@ -313,7 +313,7 @@ class AppServiceProvider extends ServiceProvider
                 'O protocolo eletrônico é pedido pela tela própria, com a prenotação antes da cobrança.'),
             new \App\Services\Consultas\Fontes\Advocacia\SpuDadosImoveisFonte,
             new \App\Services\Consultas\Fontes\Advocacia\SpuCertidaoImoveisFonte,
-            // CIB do imóvel (CPF do imóvel), fechado até a prova real.
+            // Cadastro Imobiliário Brasileiro (CIB), fechado até a prova real.
             new \App\Services\Consultas\Fontes\Advocacia\CibImovelFonte,
             // Representações fiscais para fins penais (RFFP) da Receita, portal público sem captcha.
             new \App\Services\Consultas\Fontes\Advocacia\RffpRepresentacaoPenalFonte,
