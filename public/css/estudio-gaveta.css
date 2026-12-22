@@ -197,6 +197,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
   color: var(--pingo-texto, light-dark(#7a4b00, #ffd27a));
 }
 .gaveta .caixaEstado b { color: inherit; }
+.gaveta :is(.vistoEstado, .bolinha) svg { width: 14px; height: 14px; }
 .gaveta .vistoEstado {
   display: grid;
   place-items: center;
@@ -207,6 +208,52 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
   background: var(--ok-fundo, light-dark(#e5f5eb, #163a29));
   color: var(--ok, light-dark(#0d6b3a, #8fdfb0));
 }
+
+.gaveta .prazoDocumento {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--fundo, var(--bg));
+}
+.gaveta .prazoDocumento svg { width: 92px; height: 77px; flex: none; color: var(--ilustra-traco, light-dark(#1d3f78, #b9cdf0)); }
+.gaveta .prazoDocumento .papel { fill: var(--folha, var(--paper)); }
+.gaveta .prazoDocumento .fundo { fill: var(--ilustra-fundo, var(--pale)); }
+.gaveta .prazoDocumento .telhado { fill: light-dark(#f2a33a, #f5b04e); }
+.gaveta .prazoDocumento b { display: block; font-size: 26px; letter-spacing: -.03em; line-height: 1.1; }
+.gaveta .etapasDocumento { list-style: none; margin: 6px 0 0; padding: 0; font-size: 14px; }
+.gaveta .etapasDocumento li { position: relative; display: flex; gap: 12px; padding-bottom: 18px; }
+.gaveta .etapasDocumento li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 24px;
+  bottom: 0;
+  width: 2px;
+  background: var(--pauta, var(--edge));
+}
+.gaveta .etapasDocumento .bolinha {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--pauta-forte, var(--line));
+  background: var(--folha, var(--paper));
+}
+.gaveta .etapasDocumento li:first-child .bolinha {
+  border-color: var(--acao, light-dark(var(--blue), #195ace));
+  background: var(--acao, light-dark(var(--blue), #195ace));
+  color: var(--on-acao, #fff);
+}
+.gaveta .etapasDocumento [aria-current] .bolinha {
+  border-color: var(--link, var(--blue));
+  border-top-color: transparent;
+  animation: gaveta-gira .8s linear infinite;
+}
+.gaveta .etapasDocumento .apoio { font-size: 12.5px; }
 
 .pilulas {
   position: fixed;

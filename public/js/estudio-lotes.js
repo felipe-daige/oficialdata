@@ -82,7 +82,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       const [primeira] = grupo;
       if (grupo.length === 1) return primeira;
       const pendente = grupo.find(x => x.estado === "aguardando_retorno") ||
-        grupo.find(x => x.ativa) || grupo.find(x => !x.tom);
+        grupo.find(x => x.estado === "em_emissao") || grupo.find(x => x.ativa) || grupo.find(x => !x.tom);
       if (pendente) return pendente;
       const quantidade = somarQuantidades(grupo);
       if (quantidade !== null) return { ...primeira, ...linha(primeira.nome, { estado: "recebida", quantidade }) };
@@ -109,8 +109,9 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     // Uma pendência sobrevive ao fechamento do lote. Só a rede confirma o
     // retorno da fonte. O resultado parcial continua no mesmo acompanhamento.
     const fila = fontes.some(f => f.estado === "aguardando_retorno");
-    const tela = fila ? (encerrado ? "parcial" : "fila") : null;
-    const final = encerrado && !fila;
+    const emissao = fontes.some(f => f.estado === "em_emissao");
+    const tela = fila ? (encerrado ? "parcial" : "fila") : emissao ? "emissao" : null;
+    const final = encerrado && !tela;
     if (erro) {
       for (const fonte of fontes) {
         if (!fonte.tom || fonte.ativa) Object.assign(fonte, { ativa: false, tom: "aviso", texto: "Falhou" });
@@ -162,6 +163,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   }
   function parar(lote) {
     clearTimeout(lote.timer);
+    if (lote.leitura && lote.dados.tela === "emissao") lote.relerDocumentos = 0;
     lote.leitura?.abort();
     lote.leitura = null;
     lote.pedido?.abort();
@@ -268,7 +270,14 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     if (lote.dados.tela === "fila") link.prepend(icone("expandir"));
     const parcial = lote.dados.tela === "parcial";
     const conteudo = { apoio: lote.apoio || "", etapa: final || parcial ? 2 : 1, corpo: lote.tela.el, pe: link };
-    if (parcial && lote.pessoaId && lote.familia && !lote.descobrir) {
+    if (lote.dados.tela === "emissao") {
+      const fechar = document.createElement("button");
+      fechar.type = "button";
+      fechar.className = "grande";
+      fechar.textContent = "Fechar, a Espera Continua";
+      fechar.onclick = gaveta.fechar;
+      conteudo.pe = fechar;
+    } else if (parcial && lote.pessoaId && lote.familia && !lote.descobrir) {
       conteudo.pe = acoesResultado(lote);
     } else if (final && lote.tela.el.querySelector(".resultadoFamilia")) {
       const corpo = document.createDocumentFragment();
@@ -357,11 +366,11 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     lote.timer = setTimeout(() => consultar(lote), espera);
   }
 
-  async function lerStatus(id, signal) {
+  async function lerStatus(id, signal, parametros = "") {
     // Só a rede e os erros do servidor permitem nova tentativa. Qualquer
     // resposta inválida, inclusive JSON malformado, segue para a página do lote.
     try {
-      const resposta = await fetch(caminho(id) + "/status", {
+      const resposta = await fetch(caminho(id) + "/status" + parametros, {
         headers: { Accept: "application/json" }, cache: "no-store", signal,
       });
       if (resposta.redirected) throw Error("Redirecionamento inesperado");
@@ -473,6 +482,24 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     else lote.ultimaResposta = null;
   }
 
+  // O prazo da cotação é uma duração em dias ou horas úteis. A previsão
+  // com expediente e feriados vem do pedido. A próxima conferência é outro horário.
+  async function lerDocumentos(lote) {
+    const leitura = lote.leitura = new AbortController();
+    const limite = setTimeout(() => leitura.abort(), 8000);
+    lote.relerDocumentos = Date.now() + 60000;
+    try {
+      const r = await lerStatus(lote.id, leitura.signal, "?espera_documentos=1");
+      if (lote.leitura !== leitura || !r?.success || !Array.isArray(r.espera_documentos?.itens)) return;
+      const documentos = r.espera_documentos.itens.filter(item => item.lote_id === lote.id);
+      atualizar(lote, { ...lote.dados, documentos });
+    } catch { /* O status continua acompanhando a emissão mesmo sem a previsão. */ }
+    finally {
+      clearTimeout(limite);
+      if (lote.leitura === leitura) lote.leitura = null;
+    }
+  }
+
   async function consultar(lote) {
     if (document.hidden || lote.dados.final || lote.pedido) return;
     if (lote.terminal) return concluir(lote);
@@ -500,16 +527,20 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
         lote.terminal = dados;
         concluir(lote);
       } else {
-        if (dados.tela) {
-          // As telas comuns leem só o status. Uma leitura de detalhe anterior
-          // não pode substituir a pendência nem virar o resultado definitivo.
+        if (dados.tela !== lote.dados.tela) {
+          // Descarte a leitura da etapa anterior ao entrar ou sair da espera.
           lote.leitura?.abort();
           lote.leitura = null;
           lote.ultimaResposta = null;
-        } else if (lote.nacional) {
+          lote.relerDocumentos = 0;
+        }
+        if (dados.tela === "emissao") {
+          dados.documentos = lote.dados.documentos;
+          if (!lote.leitura && Date.now() >= lote.relerDocumentos) lerDocumentos(lote);
+        } else if (!dados.tela && lote.nacional) {
           dados.detalhe = lote.dados.detalhe;
           if (!lote.leitura && lote.proximaLeitura <= Date.now()) detalhar(lote);
-        } else if (porResposta(lote)) {
+        } else if (!dados.tela && porResposta(lote)) {
           // A rede comanda a cena. Uma leitura por mudança de fontes recebidas,
           // além da leitura definitiva. Nunca gravar o conteúdo no navegador.
           dados.detalhe = lote.dados.detalhe;

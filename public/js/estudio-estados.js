@@ -61,4 +61,70 @@
   }
   EstudioTela.definir("fila", Fila);
   EstudioTela.definir("parcial", Fila);
+
+  const fuso = "America/Sao_Paulo";
+  function dataHora(iso, ano = false) {
+    const data = new Date(iso);
+    if (!iso || !Number.isFinite(data.getTime())) return "";
+    const dia = data.toLocaleDateString("pt-BR", {
+      timeZone: fuso, day: "2-digit", month: "2-digit", year: ano ? "numeric" : undefined,
+    });
+    return dia + " às " + data.toLocaleTimeString("pt-BR", { timeZone: fuso, hour: "2-digit", minute: "2-digit" });
+  }
+
+  const cartorio = `<svg width="92" height="77" aria-hidden="true" viewBox="0 0 108 90" fill="none" stroke="currentColor"
+    stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round">
+    <path class="fundo" d="M8 82h92v5H8Z"/><path class="papel" d="M18 42h72v40H18Z"/>
+    <path class="fundo" d="M25 47h8v31h-8ZM41 47h8v31h-8ZM59 47h8v31h-8ZM75 47h8v31h-8Z"/>
+    <path d="M14 78h80"/><path class="telhado" d="M12 42 54 15l42 27Z"/>
+    <circle class="papel" cx="54" cy="31" r="7.5"/><path d="M54 27v4.5l3 2"/>
+    <rect class="papel" x="74" y="4" width="26" height="18" rx="2"/><path d="m74 5 13 9 13-9"/>
+  </svg>`;
+
+  function pedidos({ fontes, documentos = [] }) {
+    return fontes.filter(f => f.estado === "em_emissao").flatMap(f => {
+      const chave = f.chave.replace(/_direta$/, "");
+      const itens = documentos.filter(d => d.chave === chave);
+      const registro = chave.startsWith("registradores_") || chave === "pesquisa_previa_bens";
+      const destino = chave === "registradores_matricula" || chave === "registradores_certidao"
+        ? "Matrícula Pronta" : chave.includes("certidao") ? "Certidão Pronta" : "Documento Pronto";
+      return (itens.length ? itens : [{}]).map(d => {
+        const ate = dataHora(d.previsao_iso);
+        const horas = Math.ceil((Date.parse(d.previsao_iso) - Date.now()) / 3600000);
+        return {
+          nome: f.nome, alvo: d.alvo, destino, inicio: d.inicio, ate,
+          prazo: registro ? "Prazo do Cartório" : "Prazo da Fonte",
+          preparo: d.finalizando ? "Finalizando Entrega" : registro ? "Cartório Preparando" : "Em Emissão",
+          faltam: !ate ? "" : d.atrasado || horas <= 0 ? "Prazo Ultrapassado" : horas === 1 ? "Falta 1 h" : "Faltam " + horas + " h",
+        };
+      });
+    });
+  }
+
+  class Emissao extends EstudioTela.Processando {
+    static molde = `<div class="estadoConsulta">
+      <sc-for list="{{pedidos}}" as="pedido">
+        <sc-if value="{{varios}}"><h3>{{pedido.nome}}<span class="apoio">{{pedido.alvo}}</span></h3></sc-if>
+        <sc-if value="{{pedido.ate}}">
+          <div class="prazoDocumento">${cartorio}
+            <div><span class="apoio">{{pedido.prazo}}</span>
+            <b>{{pedido.faltam}}</b><span class="apoio">Até {{pedido.ate}}</span></div>
+          </div>
+        </sc-if>
+        <ol class="etapasDocumento">
+          <li><span class="bolinha">${visto}</span><div><b>Pedido Enviado e Recebido</b>
+            <sc-if value="{{pedido.inicio}}"><span class="apoio">{{pedido.inicio}}</span></sc-if></div></li>
+          <li aria-current="step"><span class="bolinha"></span>
+            <div><b>{{pedido.preparo}}</b><span class="apoio">Pode fechar, avisamos no sino</span></div></li>
+          <li><span class="bolinha"></span><b>{{pedido.destino}}</b></li>
+        </ol>
+      </sc-for>
+      <sc-if value="{{reconectando}}"><p class="apoio" role="status">Reconectando</p></sc-if>
+    </div>`;
+    valores() {
+      const lista = pedidos(this.dados);
+      return { pedidos: lista, varios: lista.length > 1, reconectando: this.dados.mensagem === "Reconectando" };
+    }
+  }
+  EstudioTela.definir("emissao", Emissao);
 })();

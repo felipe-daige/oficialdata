@@ -490,6 +490,21 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
     ]);
     $amostras['estados']['certidoes'] = filaDoEstudio($this->admin, $get, certidoesDoEstudio());
 
+    // O presenter calcula a previsão da certidão. A visualização da matrícula
+    // não publica prazo. Em ambos os casos o lote já pode ter fechado.
+    foreach (['registradores_certidao', 'registradores_matricula'] as $chave) {
+        $dados = [$chave => ['status_consulta' => 'EM_EMISSAO', 'consultado_em' => now()->toIso8601String()]];
+        $lote = loteDoEstudio($this->admin, $dados, [$chave]);
+        $pagina = route('app.consulta.lote.show', $lote->id, false);
+        $emCurso = $get("$pagina/status");
+        $espera = $get("$pagina/status?espera_documentos=1");
+        $lote->resultados()->firstOrFail()->update(['resultado_dados' => [$chave => ['status_consulta' => 'SUCESSO']]]);
+        $final = $get("$pagina/status");
+        expect($emCurso['rede']['alvos'][0]['fontes'][0]['estado'])->toBe('em_emissao')
+            ->and($espera['espera_documentos']['itens'][0]['previsao_iso'] !== null)->toBe($chave === 'registradores_certidao');
+        $amostras['estados'][$chave] = compact('pagina', 'emCurso', 'espera', 'final');
+    }
+
     if (getenv('ESTUDIO_EXEMPLOS')) {
         fwrite(STDOUT, "\nESTUDIO_JSON ".json_encode($amostras, JSON_THROW_ON_ERROR)."\n");
     }

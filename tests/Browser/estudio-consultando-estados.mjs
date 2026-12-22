@@ -28,6 +28,7 @@ async function testar({ width, tema, reduzir = false }, lotes, executar) {
     });
     p.setDefaultTimeout(8000);
     const erros = [];
+    if (lotes.some(l => l.amostra.espera)) await p.clock.install({ time: new Date("2026-12-21T14:30:00Z") });
     p.on("pageerror", e => erros.push(e.message));
     await p.addInitScript(lista => {
         for (const info of lista) sessionStorage.setItem("estudio:lote:test:" + info.id,
@@ -44,6 +45,10 @@ async function testar({ width, tema, reduzir = false }, lotes, executar) {
         if (pathname === base + "/sincronizar") return json(dados.sincronizar);
         for (const l of lotes) {
             if (req.method() === "GET" && pathname === l.amostra.pagina + "/status") {
+                if (searchParams.get("espera_documentos") === "1" && l.amostra.espera) {
+                    l.prazos = (l.prazos || 0) + 1;
+                    return json(l.amostra.espera);
+                }
                 l.leituras++;
                 return json(l.status);
             }
@@ -135,14 +140,52 @@ async function testarFila(opcoes, familia) {
     });
 }
 
+async function testarEspera(opcoes, comPrazo) {
+    const amostra = dados.estados[comPrazo ? "registradores_certidao" : "registradores_matricula"];
+    const l = consulta(amostra, "Matrícula de Imóvel", "home");
+    await testar(opcoes, [l], async ({ p, g, pilula, conferir }) => {
+        await pilula.click();
+        const etapas = g.locator(".etapasDocumento");
+        await etapas.getByText("21/12/2026 às 11h30").waitFor();
+        assert.equal(await g.locator(".etapas [aria-current]").innerText(), "Consultando");
+        assert.deepEqual(await etapas.locator("b").allInnerTexts(),
+            ["Pedido Enviado e Recebido", "Cartório Preparando", "Matrícula Pronta"]);
+        assert.equal(await etapas.locator("[aria-current] .bolinha").evaluate(el =>
+            el.getAnimations().some(a => a.animationName === "gaveta-gira")), !opcoes.reduzir);
+        if (comPrazo) {
+            const prazo = g.locator(".prazoDocumento");
+            assert.deepEqual(await prazo.locator("svg").evaluate(el => [el.clientWidth, el.clientHeight]), [92, 77]);
+            assert.equal(await prazo.locator("b").innerText(), "Faltam 4 h");
+            assert.deepEqual(await prazo.locator(".apoio").allInnerTexts(), ["Prazo do Cartório", "Até 21/12 às 15:30"]);
+        } else {
+            assert.equal(await g.locator(".prazoDocumento").count(), 0);
+            assert.doesNotMatch(await g.innerText(), /Até |Faltam|Prazo/);
+        }
+        await conferir(comPrazo && "espera-longa");
+        await g.getByText("Fechar, a Espera Continua").click();
+        await pilula.waitFor();
+        assert.ok(await p.evaluate(id => sessionStorage.getItem("estudio:lote:test:" + id), l.info.id));
+        if (comPrazo) await p.clock.fastForward("01:01:00");
+        await pilula.click();
+        if (comPrazo) await g.getByText("Faltam 3 h").waitFor();
+        else await etapas.waitFor();
+        l.status = amostra.final;
+        await g.locator(".resumo.ok").waitFor();
+        assert.equal(await etapas.count(), 0);
+        assert.ok(l.leituras >= 2 && l.prazos >= 1 && l.prazos <= (comPrazo ? 2 : 1));
+    });
+}
+
 try {
     for (const width of [1440, 390]) for (const tema of ["claro", "escuro"]) {
         const opcoes = { width, tema };
         await testarFila(opcoes, "processos");
+        await testarEspera(opcoes, true);
         console.log(width, tema, "OK");
     }
     await testarFila({ width: 390, tema: "escuro", reduzir: true }, "certidoes");
-    console.log("Certidões com movimento reduzido OK");
+    await testarEspera({ width: 390, tema: "claro", reduzir: true }, false);
+    console.log("Certidões e matrícula sem prazo com movimento reduzido OK");
 } finally {
     await browser.close();
 }
