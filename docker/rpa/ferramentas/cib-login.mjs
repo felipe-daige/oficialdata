@@ -32,7 +32,9 @@ export const JS = Object.freeze({
   // Mesma origem, cookie da sessão do portal. 0 quando caiu ou quando a aba não está na Receita.
   tempoSessao: "fetch('/login/api/Usuario/tempoSessaoRestante',{credentials:'include',headers:{Accept:'application/json'}}).then(r=>r.ok?r.text():'0').then(t=>Number(t)||0).catch(()=>0)",
   // O botão do portal ("Entrar com GovBR") e o do login interno ("Entrar com gov.br"): mesmo texto, caixa diferente.
-  botaoEntrar: '(()=>{const b=[...document.querySelectorAll("button,a")].find(e=>/entrar com gov\\.?br/i.test(e.innerText||"")&&e.getBoundingClientRect().width>0);if(!b)return null;b.scrollIntoView({block:"center"});const r=b.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()',
+  // O do portal é `<input type="submit" value="Entrar com GovBR">` (medido em 22/12/2026): sem innerText, o texto
+  // está no `value`.
+  botaoEntrar: '(()=>{const b=[...document.querySelectorAll("button,a,input[type=submit],input[type=button]")].find(e=>/entrar com gov\\.?br/i.test(e.innerText||e.value||"")&&e.getBoundingClientRect().width>0);if(!b)return null;b.scrollIntoView({block:"center"});const r=b.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()',
   // O iframe do desafio existe escondido desde o início; só conta VISÍVEL.
   desafio: '(()=>{const f=[...document.querySelectorAll("iframe")].find(f=>/frame=challenge/.test(f.src));if(!f)return null;const r=f.getBoundingClientRect();const p=f.closest("div");const cs=getComputedStyle(p||f);return r.width>100&&r.height>100&&cs.visibility!=="hidden"&&cs.opacity!=="0"?{x:r.x,y:r.y,w:r.width,h:r.height,src:f.src}:null})()',
 });

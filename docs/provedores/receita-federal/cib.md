@@ -122,3 +122,6 @@ escrita é atômica: grava um `.tmp` e depois faz `rename`.
   no `Local State` (o mesmo que o clique em chrome://inspect grava) antes do primeiro lançamento, senão
   não há `DevToolsActivePort`. O login lia o botão "Entrar com GovBR" antes de a tela desenhar e
   desistia com 0 rodadas: agora espera até 20 leituras e guarda a foto `sem-botao` se faltar.
+- 22/12/2026: a foto `sem-botao` mostrou o motivo real: o botão do portal é
+  `<input type="submit" value="Entrar com GovBR">`, sem texto interno. O seletor passou a ler também
+  `input[type=submit]` pelo `value`.

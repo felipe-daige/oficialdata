@@ -140,6 +140,20 @@ test('livro próprio: o freio recusa sem tocar a página e grava em <dir>/relogi
   assert.ok(livro.every((l) => l.grupo === 'cib'));
 });
 
+test('botão do portal é um input submit: a expressão acha pelo value', () => {
+  const caixa = { x: 600, y: 440, width: 200, height: 40 };
+  const el = (props) => ({ innerText: '', value: '', getBoundingClientRect: () => caixa, scrollIntoView: () => {}, ...props });
+  const achar = (elementos) => {
+    const document = { querySelectorAll: (sel) => elementos.filter((e) => sel.split(',').includes(e.sel)) };
+    return new Function('document', `return ${JS.botaoEntrar}`)(document);
+  };
+  // Portal (HTML real de 22/12/2026): <input type="submit" class="br-button primary" value="Entrar com GovBR">.
+  assert.deepEqual(achar([el({ sel: 'input[type=submit]', value: 'Entrar com GovBR' })]), { x: 700, y: 460 });
+  // Login interno do serviço: <button>Entrar com gov.br</button>.
+  assert.deepEqual(achar([el({ sel: 'button', innerText: 'Entrar com gov.br' })]), { x: 700, y: 460 });
+  assert.equal(achar([el({ sel: 'input[type=submit]', value: 'Pesquisar' })]), null);
+});
+
 test('as expressões enviadas ao navegador compilam', () => {
   for (const [nome, js] of Object.entries(JS)) {
     assert.doesNotThrow(() => new Function(`return (${js});`), `${nome} não compila`);
