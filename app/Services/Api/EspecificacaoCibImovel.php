@@ -3,7 +3,7 @@
 namespace App\Services\Api;
 
 /**
- * CIB do imóvel (o "CPF do imóvel", LC 214/2025) pela tela "Consultar e Gerir Imóveis" da Receita.
+ * Cadastro Imobiliário Brasileiro (CIB), da LC 214/2025, pela tela "Consultar e Gerir Imóveis" da Receita.
  * Fonte `cib_imovel`, atendente próprio no rpa-1 (`docs/provedores/receita-federal/cib.md`).
  *
  * Aberta em 22/12/2026 depois da prova real pelo atendente em produção: CIB do Rio (VQ9GCFQ-1),
@@ -29,7 +29,7 @@ class EspecificacaoCibImovel extends EspecificacaoApiBase
 
     public function nome(): string
     {
-        return 'CIB do imóvel: o CPF do imóvel';
+        return 'Cadastro Imobiliário Brasileiro (CIB)';
     }
 
     public function resumo(): string

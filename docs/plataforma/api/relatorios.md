@@ -224,7 +224,7 @@ em `GET /v1/relatorios/opcoes`), e `cib` (`imovel{cib}` ou `imovel{municipio,uf,
   cidade (`aplicavelPara`). Falhou, ou fechou sem o PDF da prefeitura: `devolvido = preco`, nunca em conferência
   (a prefeitura não cobra; o nosso custo é o captcha, até R$ 0,04). O PDF baixa como veio da prefeitura.
 
-- **CIB do imóvel (22/12/2026):** o "CPF do imóvel", da Receita (`cib_imovel`, atendente no rpa-1,
+- **CIB do imóvel (22/12/2026):** o Cadastro Imobiliário Brasileiro (CIB), da Receita (`cib_imovel`, atendente no rpa-1,
   `docs/provedores/receita-federal/cib.md`), não do cartório. Preço fechado de R$ 4,90
   (`api.relatorios.preco_cib`), `emolumento` 0, sem desconto de plano. Entra pelo CIB ou por cidade, UF e
   inscrição do IPTU (exata, nunca prefixo); sem nenhum dos dois, 422 "Informe o CIB ou a cidade, a UF e a

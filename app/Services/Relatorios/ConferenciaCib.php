@@ -51,13 +51,13 @@ class ConferenciaCib
         $cartorio = 'Cartório de Registro de Imóveis'.(trim((string) ($matricula['cartorio'] ?? '')) !== '' ? ' ('.trim((string) $matricula['cartorio']).')' : '');
 
         if ($estado !== self::ACHADO || $cib === null) {
-            return $this->com([$this->item('cib', 'CPF do imóvel (CIB)', RelatorioPedido::SEMAFORO_AMARELO, null, null,
+            return $this->com([$this->item('cib', 'Cadastro Imobiliário Brasileiro (CIB)', RelatorioPedido::SEMAFORO_AMARELO, null, null,
                 'Não achamos o CIB deste imóvel. A prefeitura gera o código a partir do cadastro do IPTU, e a venda vai pedir o número.',
                 ['titulo' => 'Pedir a inclusão no CIB', 'onde' => $prefeitura, 'leve' => ['Carnê do IPTU com a inscrição', 'Matrícula atualizada']], 'O imóvel ainda não tem CIB')]);
         }
 
         $ativo = str_starts_with(Str::lower(Str::ascii((string) ($cib['situacao'] ?? ''))), 'ativ');
-        $itens = [$this->item('cib', 'CPF do imóvel (CIB)', $ativo ? RelatorioPedido::SEMAFORO_VERDE : RelatorioPedido::SEMAFORO_AMARELO,
+        $itens = [$this->item('cib', 'Cadastro Imobiliário Brasileiro (CIB)', $ativo ? RelatorioPedido::SEMAFORO_VERDE : RelatorioPedido::SEMAFORO_AMARELO,
             (string) ($cib['cib'] ?? ''), null,
             $ativo ? 'O imóvel tem CIB ativo na Receita Federal.' : 'O CIB do imóvel não está ativo na Receita Federal ('.($cib['situacao'] ?? 'sem situação').').',
             $ativo ? null : ['titulo' => 'Conferir o cadastro do imóvel', 'onde' => $prefeitura, 'leve' => ['Carnê do IPTU com a inscrição', 'Matrícula atualizada']],

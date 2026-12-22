@@ -4076,7 +4076,7 @@ return [
         'participacao_societaria' => 'Participação societária (Receita Federal, base nacional)',
         'car_imovel' => 'CAR: Dados e polígono do imóvel',
         'cafir_imovel' => 'Receita Federal: CAFIR do imóvel',
-        'cib_imovel' => 'Receita Federal: CIB do imóvel',
+        'cib_imovel' => 'Receita Federal: Cadastro Imobiliário Brasileiro (CIB)',
         'nirf_imovel' => 'Receita Federal: Certidão NIRF/CIB',
         'sncr_ccir' => 'SNCR: Certificado CCIR',
         'tse_processos' => 'TSE/PJe: Processos por parte',

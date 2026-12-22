@@ -7,7 +7,7 @@ use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
 use App\Services\Consultas\Fontes\FonteDadosInfoSimples;
 
 /**
- * CIB do imóvel: o Cadastro Imobiliário Brasileiro (o "CPF do imóvel", LC 214/2025, formato
+ * CIB do imóvel: o Cadastro Imobiliário Brasileiro (LC 214/2025, formato
  * `AAAAAAA-D`), pela tela "Consultar e Gerir Imóveis" da Receita (Sinter).
  *
  * Responde se o imóvel já tem CIB e o que a PREFEITURA cadastrou: situação, áreas, tipo, ano e
@@ -151,7 +151,7 @@ class CibImovelFonte extends FonteDadosInfoSimples implements FonteComprovanteFi
 
         if (($bloco['status_consulta'] ?? null) === 'NAO_ENCONTRADO') {
             return [[
-                'titulo' => 'CIB do imóvel',
+                'titulo' => 'Cadastro Imobiliário Brasileiro (CIB)',
                 'meta' => $v('mensagem') ?: null,
                 'itens' => [['rotulo' => 'Aviso', 'valor' => self::AVISO_DONO]],
                 'listas' => [],

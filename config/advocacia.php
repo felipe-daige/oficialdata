@@ -4758,7 +4758,7 @@ return [
         'cib_imovel' => [
             'tipos_pessoa' => ['PF', 'PJ'],
             'documentos_label' => 'Cidade + inscrição do IPTU ou CIB',
-            'descricao' => 'Cadastro do imóvel no CIB, o CPF do imóvel: situação, áreas, tipo e endereço. Não mostra o dono.',
+            'descricao' => 'Cadastro do imóvel no Cadastro Imobiliário Brasileiro (CIB): situação, áreas, tipo e endereço. Não mostra o dono.',
             'especificidades' => [['rotulo' => 'Sem dono', 'texto' => 'O CIB não mostra o dono. Para saber quem é o dono, peça a matrícula.']],
         ],
         'nirf_imovel' => [
@@ -10041,7 +10041,7 @@ return [
                 // próprio para duas fontes cada seria fatiar a vitrine em baldes de um item.
                 'spu_dados_imoveis', 'spu_certidao_imoveis',
                 'pref_sp_valor_referencia',
-                // CPF do imóvel: cadastro da prefeitura no Sinter. Mesma razão das três acima.
+                // Cadastro Imobiliário Brasileiro (CIB): cadastro da prefeitura no Sinter. Mesma razão das três acima.
                 'cib_imovel',
                 // Certidão de débitos de IPTU do imóvel, pela inscrição, nas cidades da lista.
                 'cnd_imovel_municipal',
