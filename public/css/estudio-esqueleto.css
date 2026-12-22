@@ -42,3 +42,14 @@
 @media (prefers-reduced-motion: no-preference) {
     .es-barra, .es-caixa { animation: es-pulsar 1.5s ease-in-out infinite; }
 }
+
+/* Entre o clique e a troca de documento, mantenha o menu e o cabeçalho. */
+#esDestino {
+    position: fixed;
+    inset: var(--studio-height) 0 0 var(--rail);
+    z-index: 6;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--bg);
+    color: var(--ink);
+}

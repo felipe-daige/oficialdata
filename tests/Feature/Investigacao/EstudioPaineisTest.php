@@ -35,8 +35,8 @@ it('lista e filtra documentos somente da conta', function () {
     $resposta = $this->get('/app/arquivos?estudio=1')->assertOk()
         ->assertSeeInOrder(['estudio-titulos.js', 'estudio-paineis.js'])
         ->assertSee('contrato.pdf')->assertDontSee('segredo.pdf')
-        ->assertSeeInOrder(['<template data-documentos>', '<details class="file-card"', 'Carregando PDF…', '<template>', '<iframe'], false)
-        ->assertSee('role="status"', false)
+        ->assertSeeInOrder(['<template data-documentos>', '<details class="file-card"', 'data-previa="PDF"', '<template>', '<iframe'], false)
+        ->assertDontSee('Carregando PDF')
         ->assertSee('Baixar contrato.pdf')->assertDontSee('Limpar filtros');
     expect($resposta->getContent())->toMatch('/<details class="file-card"\s+open\s*>/');
 
@@ -333,4 +333,52 @@ it('carrega só os dados de exibição da equipe e dos convites vigentes', funct
     $res = $this->get('/app/perfil/equipe?estudio=1')->assertOk()->assertSee('teste1@example.org')->assertDontSee('teste-1@example.org');
     expect($res->viewData('members')->first()->user->getAttributes())->not->toHaveKey('password')
         ->and($res->viewData('invitations')->first()->getAttributes())->not->toHaveKey('token_hash');
+});
+
+// A suíte de navegador mede as páginas reais do Estúdio com uma conta fictícia.
+it('gera painéis de exemplo para o navegador sem executar serviços', function () {
+    $this->admin->forceFill(['name' => 'Marina', 'sobrenome' => 'Prado', 'email' => 'marina@example.org'])->saveQuietly();
+    $this->get('/app/perfil/equipe?estudio=1')->assertOk();
+    $conta = app(\App\Support\AccountContext::class)->account();
+    foreach (['Camila', 'João', 'Pedro'] as $i => $nome) {
+        $membro = User::factory()->create(['name' => $nome, 'sobrenome' => 'Silva', 'email' => "membro$i@example.org"]);
+        $conta->members()->create(['user_id' => $membro->id, 'papel' => 'operador', 'entrou_em' => now()]);
+    }
+    $conta->invitations()->create([
+        'email' => 'convite@example.org', 'papel' => 'leitura', 'token_hash' => str_repeat('a', 64),
+        'convidado_por' => $this->admin->id, 'expira_em' => now()->addDays(4),
+    ]);
+    $id = $this->admin->id;
+    foreach (range(1, 20) as $i) {
+        Storage::disk('local')->put("arquivos/$id/2026/12/EXEMPLO$i/Contrato $i.pdf", '%PDF-teste');
+        \App\Models\ColaboracaoAssunto::create([
+            'account_id' => $conta->id, 'criado_por' => $id, 'responsavel_id' => $id,
+            'tipo' => 'tarefa', 'titulo' => "Revisar contrato $i", 'status' => 'pendente', 'prioridade' => 'normal',
+        ]);
+        RelatorioPedido::create([
+            'user_id' => $id, 'tipo_pessoa' => 'PJ', 'tipo' => 'bens', 'documento' => '00000000000191',
+            'status' => 'pronto', 'preco_cobrado' => 28.20, 'finalidade' => 'Exemplo de revisão',
+            'dados_identificacao' => ['nome' => "Comércio Horizonte $i"],
+        ]);
+    }
+    $cliente = donoTeste($id);
+    $plano = MonitoramentoPlano::porCodigo('licitacao');
+    foreach (range(1, 7) as $i) {
+        $participante = Participante::create([
+            'cliente_id' => $cliente, 'user_id' => $id, 'documento' => '1000000000010'.$i,
+            'razao_social' => "Horizonte Logística $i", 'uf' => 'SP',
+        ]);
+        MonitoramentoAssinatura::create([
+            'user_id' => $id, 'participante_id' => $participante->id,
+            'plano_id' => $plano->id, 'status' => 'ativo', 'frequencia_dias' => 30,
+        ]);
+    }
+    $paineis = [];
+    foreach (['relatorios/historico', 'arquivos', 'monitoramento', 'tarefas', 'perfil/equipe', 'planos'] as $caminho) {
+        $url = "/app/$caminho?estudio=1";
+        $paineis[$url] = $this->get($url)->assertOk()->assertSee('estudio-esqueleto.js')->getContent();
+    }
+    if (getenv('ESTUDIO_PAINEIS')) {
+        echo "\nESTUDIO_PAINEIS ".json_encode($paineis, JSON_THROW_ON_ERROR)."\n";
+    }
 });

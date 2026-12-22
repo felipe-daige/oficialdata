@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 21/12/2026 | [Esqueletos do Estúdio](#abertura-do-acervo) em Pessoas, Ficha, Consultas, Processos, Emolumentos e nas seis páginas do menu, com prévia de arquivo em Documentos.
+
 - [x] 21/12/2026 | Até 760 px o quadro vira uma coluna rolável. As pistas ficam junto aos contatos e as opções de consulta vêm no fim. A folha com alça ocupa metade da tela e mantém o quadro interativo. Acima de 760 px voltam a disposição salva e o zoom do quadro.
 
 - [x] 21/12/2026 | **Falta Consultar** combina o histórico da ficha e o catálogo autorizado de Processos, Dívidas e Protestos, Certidões e Crédito e Renda. O atalho seleciona a opção de menor valor estimado para um alvo. A etapa Escolher mantém a cotação e a confirmação de sempre.
@@ -368,6 +370,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 
 ### Log de progresso
 
+- 21/12/2026 | `estudio-esqueleto.test.mjs` verifica os tempos, erros e descartes. `tests/Browser/estudio-esqueleto.mjs` compara a altura dos blocos em 1440 e 390 px nos dois temas, com dados fictícios e respostas retidas.
+
 - 21/12/2026 | Chromium em 320, 390, 820 e 1440 px nos dois temas. O teste do quadro cobre a transição entre 760 e 761 px, pinça nativa, fechamento pela alça, troca de pessoa, filiação sem CPF e a trilha de um processo.
 
 - 21/12/2026 | Quadro com lote fictício em segundo plano. A pílula e o cartão recebem o mesmo estado, com uma atualização do caso no fim. Movimento reduzido desativa o pulso, o traçado animado e a barra.
@@ -496,6 +500,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 ### Abertura do acervo
 
 Cada tela do Estúdio mantém os títulos e controles e desenha os dados pendentes com `barra`, `caixa`, `linha` e `repetir` de `public/js/estudio-esqueleto.js`. `esqueletoEstudio.aguardar(bloco, promessa, { nome, desenhar, pronto, erro, atual })` anuncia a espera, chama `desenhar` aos 180 ms e mantém o desenho por pelo menos 320 ms. `atual` confere a tela e o filtro também depois do tempo mínimo. `public/css/estudio-esqueleto.css` usa as superfícies do tema e respeita a preferência de movimento reduzido, inclusive na árvore isolada de Consultas.
+
+`estudio-esqueleto-paineis.js` usa as grades de `estudio-paineis.css` em uma árvore isolada. O clique simples em Relatórios, Documentos, Monitoramento, Tarefas, Equipe ou Planos mostra o destino imediatamente e mantém a navegação do navegador. `pageshow` restaura o cabeçalho, os controles e o menu. Só as quantidades ficam na sessão da aba. A primeira abertura estima o número de linhas pela página ou, em listas sem paginação, por uma amostra. A altura pode variar com a quantidade real, quebras de linha e ofertas disponíveis.
 
 O quadro de Investigação e o de Processos usam a mesma geometria em `estudio.css`. A busca de nós do quadro investigativo e o motor gráfico carregam ao abrir o caso no quadro. O teste de Processos confere o posicionamento dos nós, da área de navegação e das ligações em desktop e celular. Quando a importação de um módulo falha, a ação de tentar novamente pede outra URL. A mesma página compartilha as importações em curso e as que já deram certo. A ação de retomar a abertura do catálogo continua visível com o menu lateral expandido.
 
