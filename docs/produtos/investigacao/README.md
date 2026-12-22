@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 22/12/2026 | Em **Documentos**, envio e arquivos de uma consulta abrem em **Ver um Item**. O download fica no pé quando há um arquivo aberto. A assinatura do **Monitoramento** mantém a frequência, a estimativa e as ações de pausar ou retomar.
+
 - [x] 22/12/2026 | Na ficha, **Nesta Ficha** usa o índice fixo quando há espaço. Em telas compactas, abre a lista de seções em **Ver um Item**. **Fontes do Nome** mostra nome, documento, origens e datas. **Registrar Tentativa** apresenta os três resultados e a anotação da ficha antes de confirmar.
 
 - [x] 22/12/2026 | [Casos](#lista-de-casos) reúne as fontes consultadas, o último achado e a situação da pessoa raiz. O titular pode ver o que chegou desde a última abertura e concluir ou reabrir o caso pela lista.
@@ -417,6 +419,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 22/12/2026 | Documentos e Monitoramento com conteúdo sob demanda na gaveta menor. Testes com upload, download de dois arquivos, envio único, validação e recuperação após erro.
 
 - 22/12/2026 | Ficha com índice, fontes do nome e registro na gaveta menor. O catálogo preserva os filtros ao voltar de uma fonte. O teste de navegador verifica foco, confirmação e desfazer.
 

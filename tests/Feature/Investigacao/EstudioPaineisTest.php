@@ -35,7 +35,7 @@ it('lista e filtra documentos somente da conta', function () {
     $resposta = $this->get('/app/arquivos?estudio=1')->assertOk()
         ->assertSeeInOrder(['estudio-titulos.js', 'estudio-paineis.js'])
         ->assertSee('contrato.pdf')->assertDontSee('segredo.pdf')
-        ->assertSeeInOrder(['<template data-documentos>', '<details class="file-card"', 'data-previa="PDF"', '<template>', '<iframe'], false)
+        ->assertSeeInOrder(['<template data-documentos id="doc-', '<details class="file-card"', 'data-previa="PDF"', '<template>', '<iframe'], false)
         ->assertDontSee('Carregando PDF')
         ->assertSee('Baixar contrato.pdf')->assertDontSee('Limpar filtros');
     expect($resposta->getContent())->toMatch('/<details class="file-card"\s+open\s*>/');
@@ -73,10 +73,10 @@ it('mostra a carteira e permite controlar a assinatura do titular', function () 
     $assinatura = MonitoramentoAssinatura::create(['user_id' => $user->id, 'participante_id' => $participante->id, 'plano_id' => MonitoramentoPlano::porCodigo('licitacao')->id, 'status' => 'ativo', 'frequencia_dias' => 30]);
     $response = $this->get('/app/monitoramento?estudio=1');
     $response->assertOk()->assertSee('Limpar filtros')->assertSee('data-icon="pause"', false)
-        ->assertSee('Horizonte Logística Ltda')->assertSee('Receita Federal do Brasil')->assertSee('Salvar frequência')->assertSee('data-cost=', false)
-        ->assertSee('Pausar monitoramento')->assertSee('estudio-paineis.js');
+        ->assertSee('Horizonte Logística Ltda')->assertSee('Receita Federal do Brasil')->assertSee('Salvar Frequência')->assertSee('data-cost=', false)
+        ->assertSee('Pausar Monitoramento')->assertSee('estudio-paineis.js');
     $this->postJson(route('app.monitoramento.assinatura.pausar', $assinatura->id))->assertOk();
-    $this->get('/app/monitoramento?estudio=1')->assertOk()->assertSee('Retomar monitoramento');
+    $this->get('/app/monitoramento?estudio=1')->assertOk()->assertSee('Retomar Monitoramento');
 });
 
 it('distingue pessoa, empresa e grupo na lista e nos detalhes de Monitoramento', function () {
@@ -101,7 +101,8 @@ it('distingue pessoa, empresa e grupo na lista e nos detalhes de Monitoramento',
 
     $html = $this->get('/app/monitoramento?estudio=1')->assertOk()->assertSee('<small>1 participante</small>', false)->getContent();
     foreach (['pessoa' => 'Marina da Costa', 'empresa' => 'Horizonte Logística', 'users' => 'Grupo de clientes'] as $icon => $nome) {
-        expect(substr_count($html, 'class="ico" data-icon="'.$icon.'"'))->toBe(2);
+        expect(substr_count($html, 'class="ico" data-icon="'.$icon.'"'))->toBe(1)
+            ->and($html)->toContain('data-selo="'.$icon.'"');
         expect($html)->toMatch('/data-icon="'.$icon.'"><\/span>\s*<span><b data-titulo-estudio>'.$nome.'<\/b>/');
     }
 });

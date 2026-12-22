@@ -94,13 +94,8 @@
                 <div class="tag" style="--c:var(--{{ $color }})"><span data-icon="{{ $iconeEstado }}"></span>{{ $estado }}</div>
                 <span class="end" data-icon="arrow"></span>
             </div>
-            <dialog id="mon-{{ $a['id'] }}" aria-labelledby="mon-titulo-{{ $a['id'] }}">
-                <template data-monitoramento>
-                <div class="line drawer-head">
-                    <span class="ico" data-icon="{{ $tipo }}"></span>
-                    <div><h2 id="mon-titulo-{{ $a['id'] }}" data-titulo-estudio>{{ $a['alvo_nome'] }}</h2><small>{{ $alvo }}</small></div>
-                    <button data-close aria-label="Fechar"></button>
-                </div>
+            <template data-monitoramento id="mon-{{ $a['id'] }}" data-selo="{{ $tipo }}"
+                data-titulo="{{ $a['alvo_nome'] }}" data-apoio="{{ $alvo }}">
                 @foreach($a['renovacoes'] ?? [$a] as $r)
                     @php
                         $ativo = $r['status']==='ativo';
@@ -126,16 +121,18 @@
                             </h3>
                         @endif
                         @if($r['renovacao'])
-                            <p>{{ $r['renovacao']['acao_label'] }} · {{ $r['renovacao']['situacao'] }}</p>
+                            <p>{{ $r['renovacao']['acao_label'] }}, {{ $r['renovacao']['situacao'] }}</p>
                         @endif
                         @if($r['fontes_pausadas'])<p>Fontes pausadas: {{ implode(', ',$r['fontes_pausadas']) }}</p>@endif
                         @if($r['aguardando_ciclo'])<p>Aguardando o próximo ciclo de consumo.</p>@endif
-                        <div class="pair line"><span class="line"><span data-icon="{{ $ativo?'check':'pause' }}"></span>Situação</span><b style="color:var(--{{ $ativo?'green':'sub' }})">{{ $ativo?'Ativo':'Pausado' }}</b></div>
-                        <div class="pair line"><span class="line"><span data-icon="wallet"></span>Por verificação</span><b>{{ App\Support\Dinheiro::brl($r['custo_ciclo']) }}</b></div>
-                        <div class="pair line"><span class="line"><span data-icon="clock"></span>Última verificação</span><b>{{ $r['ultima']['executado_em'] ?? 'Sem leitura' }}</b></div>
-                        <div class="pair line"><span class="line"><span data-icon="calendar"></span>Próxima</span><b>{{ $ativo?($r['proxima_em'] ?? 'Sem previsão'):'Pausado' }}</b></div>
+                        <dl class="modoDados">
+                            <div><dt class="line"><span data-icon="{{ $ativo?'check':'pause' }}"></span>Situação</dt><dd style="color:var(--{{ $ativo?'green':'sub' }})">{{ $ativo?'Ativo':'Pausado' }}</dd></div>
+                            <div><dt class="line"><span data-icon="wallet"></span>Por Verificação</dt><dd>{{ App\Support\Dinheiro::brl($r['custo_ciclo']) }}</dd></div>
+                            <div><dt class="line"><span data-icon="clock"></span>Última Verificação</dt><dd>{{ $r['ultima']['executado_em'] ?? 'Sem leitura' }}</dd></div>
+                            <div><dt class="line"><span data-icon="calendar"></span>Próxima</dt><dd>{{ $ativo?($r['proxima_em'] ?? 'Sem previsão'):'Pausado' }}</dd></div>
+                        </dl>
                         @if(!empty($r['ultima']['lote_id']))
-                            <a class="link" href="{{ route('app.consulta.lote.show',$r['ultima']['lote_id']) }}"><span data-icon="doc"></span>Ver último resultado</a>
+                            <a class="link" href="{{ route('app.consulta.lote.show',$r['ultima']['lote_id']) }}"><span data-icon="doc"></span>Ver Último Resultado</a>
                         @endif
                         @if(!$r['renovacao'] && count($opcoes)>1)
                             <form data-update action="{{ route('app.monitoramento.assinatura.frequencia',$r['id']) }}" method="post">
@@ -148,19 +145,18 @@
                                         @endforeach
                                     </select>
                                 </label>
-                                <div class="line estimate">Estimativa mensal <output></output></div>
-                                <button class="primary" disabled><span data-icon="check"></span>Salvar frequência</button>
+                                <div class="line estimate">Estimativa Mensal <output></output></div>
+                                <button class="primary" name="salvar" disabled><span data-icon="check"></span>Salvar Frequência</button>
                             </form>
                         @endif
                         <form data-update action="{{ route('app.monitoramento.assinatura.'.($ativo?'pausar':'reativar'),$r['id']) }}" method="post">
                             @csrf
-                            <button class="secondary"><span data-icon="{{ $ativo?'pause':'play' }}"></span>{{ $ativo?'Pausar':'Retomar' }} monitoramento</button>
+                            <button class="secondary"><span data-icon="{{ $ativo?'pause':'play' }}"></span>{{ $ativo?'Pausar':'Retomar' }} Monitoramento</button>
                         </form>
                     </section>
                 @endforeach
                 <p role="alert"></p>
-                </template>
-            </dialog>
+            </template>
         @endforeach
         <div class="empty" @if($fichas->isNotEmpty()) hidden @endif>Nenhum monitoramento encontrado.</div>
     </div>
