@@ -89,6 +89,8 @@ try {
         assert.equal(await row.locator(".archiveProof").getAttribute("href"), anterior.comprovante);
         assert.ok(!scripts.some((s) => /estudio-(exemplos|consultas-diretas)\.js|estudio-consultas\.css/.test(s)));
 
+        await page.keyboard.press("/");
+        assert.ok(await page.locator("#findOld").evaluate(el => el.matches(":focus")));
         await page.click('#archiveEnd [aria-label="Próxima página"]');
         await page.waitForSelector('[data-a="older"]');
         assert.match(await row.innerText(), /Página 1/);
@@ -120,6 +122,9 @@ try {
             await conferirCor(page.locator("#shortcuts button svg").first(), "var(--icone)");
         };
         await conferirOpcoes();
+        await service.focus();
+        await page.keyboard.press("/");
+        assert.ok(await page.locator("#search").evaluate(el => el.matches(":focus")));
         await service.click();
         assert.equal(await service.getAttribute("aria-pressed"), "true");
         stalled.resolve();

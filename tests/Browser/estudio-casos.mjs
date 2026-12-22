@@ -31,7 +31,7 @@ function exemplos() {
     return [
         { id: 1, nome: "Cobrança", situacao: "novidade", ...pessoa(marina, [
             fonte("cadastro_quod", endereco), fonte("pesquisa_previa_bens"), fonte("pgfn_devedores"),
-            fonte("protestos", "2º Tabelionato, R$ 430,00", 126), fonte("participacao_societaria", "Comercial Lima LTDA"),
+            fonte("cadin_nacional", "Registro na Fazenda Nacional", 126), fonte("participacao_societaria", "Comercial Lima LTDA"),
         ], "Endereço Mais Recente") },
         { id: 2, nome: "Fornecedor", situacao: "novidade", ...pessoa(empresa, [
             fonte("tjmg_eproc_primeiro_grau", processo, 180), fonte("cadastro", "Pedro Lima, administrador"), fonte("cndt"),
@@ -73,11 +73,20 @@ async function cenario(width, tema) {
         if (/^\/(js|css|images|binary_files|build)\//.test(pathname)) return r.fulfill({ path: caminhoPublico(pathname) });
         if (pathname === "/favicon.ico") return r.abort();
         if (pathname === base) return r.fulfill({ contentType: "text/html", body: html });
+        if (pathname === "/app/consulta/lote/991/status") {
+            const final = sim.leituras++ > 0;
+            await (final ? sim.fim : sim.parcial).promise;
+            const fontes = ["Protestos", "PGFN", "CND Federal"].map((nome, i) => ({
+                nome, estado: final || i < 2 ? "recebida" : "consultando", quantidade: 1,
+            }));
+            return json({ status: final ? "concluido" : "processando", rede: { alvos: [{ fontes }] } });
+        }
         const path = pathname.slice(base.length);
         if (path === "/lista") {
             if (q.get("modo") === "recentes") return json({ casos: sim.casos.slice(0, 4) });
             if (q.get("modo") !== "casos") return json(dados.lista);
             listas.push(Object.fromEntries(q));
+            await sim.espera?.promise;
             return json(paginaCasos(sim.casos, q));
         }
         if (path === "/consultas" && q.get("modo") === "familias") {
@@ -90,6 +99,10 @@ async function cenario(width, tema) {
                 ({ chave, disponivel: true, valor: 2, nome: "Consulta de teste" })) });
         }
         const id = Number(path.split("/").at(-1));
+        if (path === "/resumo/1") return json({ id: 1, nome: "Cobrança", layout: {}, revisao: 4, fichas: [] });
+        if (path === "/resumo/1/ligacoes") return json({
+            rede: { raiz: "raiz", nos: [], arestas: [] }, pistas: [], pessoas: {}, fichas: [],
+        });
         if (path.startsWith("/ficha/")) return json(dados.ficha[id]);
         if (path.startsWith("/perfil/")) return json(dados.perfil[id]);
         if (path.startsWith("/catalogo/")) return json(dados.catalogoFicha);
@@ -124,7 +137,79 @@ async function cenario(width, tema) {
         await p.screenshot({ path: `${pasta}/${width}-${tema}-${nome}.png`, animations: "disabled" });
     };
 
+    const ir = hash => p.evaluate(destino => { location.hash = destino; }, hash);
+    const esperar = () => { sim.espera = Promise.withResolvers(); };
+    const comparar = async (quantidade, capturar = false) => {
+        const espera = p.locator("#results[data-esqueleto]");
+        await espera.waitFor();
+        assert.equal(await espera.locator("tbody tr").count(), quantidade);
+        assert.equal(await espera.locator(".casoFontes .es-caixa").count(), 6 * quantidade);
+        assert.equal(await p.locator("[data-filtro] .es-barra").count(), 5);
+        assert.deepEqual(await espera.locator("thead th").allTextContents(),
+            ["Caso", "O Que Já Sabemos", "Último Achado", "Situação", "Próximo Passo"]);
+        if (capturar) await print("esqueleto");
+        const medir = () => p.locator("#results, .casosTabela tbody tr").evaluateAll(
+            els => els.map(el => el.getBoundingClientRect().height));
+        const antes = await medir();
+        sim.espera.resolve();
+        await p.locator("#results:not([aria-busy]) .casoNome").first().waitFor();
+        await linha(1).locator(".casoAcoes .casoCusto").waitFor();
+        const depois = await medir();
+        assert.equal(depois.length, quantidade + 1);
+        const diferenca = Math.max(...depois.map((h, i) => Math.abs(h - antes[i])));
+        assert.ok(diferenca <= 2, `${width} px, alturas ${antes} para ${depois}`);
+        console.log(width, tema, quantidade, "casos, diferença máxima", diferenca, "px");
+    };
+    esperar();
+    for (let id = 7; id <= 20; id++) sim.casos.push({ ...sim.casos[id % 6], id });
     await p.goto("http://localhost" + base + "#casos");
+    await comparar(20);
+    assert.deepEqual(catalogos.sort(), ["PF", "PJ"]);
+    // No celular, Tab partindo do nome no fim da tela rola até os quadrados.
+    // A dica precisa acompanhar o foco depois dessa rolagem automática.
+    const nomeNoLimite = linha(19).locator(".casoNome");
+    await nomeNoLimite.focus();
+    await nomeNoLimite.evaluate(el => el.scrollIntoView({ block: "end" }));
+    await p.keyboard.press("Tab");
+    await p.evaluate(() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))));
+    assert.ok(await quadrado(19, "localizar").evaluate(el => el.matches(":focus-visible")));
+    assert.ok(await linha(19).locator(".casoDica:popover-open").isVisible(), "Dica no fim da tela");
+    await p.keyboard.press("Escape");
+    await p.evaluate(() => window.scrollTo(0, 0));
+    sim.casos = exemplos();
+    await p.selectOption("#ordemCasos", "recentes");
+    await p.waitForFunction(() => document.querySelectorAll("tr[data-caso]").length === 6);
+    await p.selectOption("#ordemCasos", "acao");
+    await linha(1).locator(".casoNome").focus();
+    await p.keyboard.press("/");
+    await p.locator("#caseSearch:focus").waitFor();
+    await p.keyboard.type("n/");
+    assert.equal(await p.inputValue("#caseSearch"), "n/");
+    assert.equal(await p.locator("#newCase[open]").count(), 0);
+    await p.fill("#caseSearch", "");
+    await p.waitForRequest(r => r.url().includes("modo=casos"));
+    await p.locator("#results:not([aria-busy]) .casoNome").first().waitFor();
+    await p.keyboard.press("ArrowDown");
+    await linha(1).locator(".casoNome:focus-visible").waitFor();
+    await p.keyboard.press("ArrowDown");
+    await linha(2).locator(".casoNome:focus-visible").waitFor();
+    await conferirCor(linha(2), "var(--tint)", "backgroundColor");
+    await p.keyboard.press("ArrowUp");
+    await linha(1).locator(".casoNome:focus-visible").waitFor();
+    await p.keyboard.press("n");
+    const fechar = p.locator("#newCase[open] .close");
+    await fechar.focus();
+    await p.keyboard.press("/");
+    await p.keyboard.press("n");
+    assert.ok(await fechar.evaluate(el => el.matches(":focus")));
+    await p.keyboard.press("Escape");
+    await p.keyboard.press("Enter");
+    await p.waitForURL("**/estudio#resumo/1");
+    await p.locator(".caseTitle").waitFor();
+    catalogos.length = 0;
+    esperar();
+    await ir("casos");
+    await comparar(6, true);
     await linha(1).locator(".casoAcoes .casoCusto").waitFor();
     assert.equal(await linha(1).locator(".casoAcoes .casoCusto").innerText(), "Na Cota");
     assert.match(await linha(2).locator(".casoAcoes .casoCusto").innerText(), /R\$\s*9,90/);
@@ -202,6 +287,63 @@ async function cenario(width, tema) {
     await achou.click();
     await p.waitForURL("**/estudio#perfil/" + marina.id);
     await p.locator(".pfIdentity").waitFor();
+    // A própria pílula retoma um lote simulado. Liberamos uma parcial e o
+    // encerramento separadamente para detectar reordenação ou polling extra.
+    async function retomar() {
+        Object.assign(sim, { leituras: 0, parcial: Promise.withResolvers(), fim: Promise.withResolvers() });
+        await p.evaluate(pessoaId => {
+            sessionStorage.setItem("estudio:lote:" + document.body.dataset.account + ":991", JSON.stringify({
+                id: 991, pessoaId, familia: "dividas", titulo: "Dívidas", simbolo: "wallet",
+                inicio: Date.now(), fontes: ["Protestos", "PGFN", "CND Federal"],
+            }));
+            history.replaceState(null, "", "#casos");
+        }, pedro.id);
+        await p.reload();
+        await p.locator("#results:not([aria-busy]) tr[data-caso]").first().waitFor();
+    }
+    sim.casos = exemplos();
+    await retomar();
+    const ordem = () => p.locator("tr[data-caso]").evaluateAll(linhas => linhas.map(l => Number(l.dataset.caso)));
+    const previa = await ordem();
+    const qtd = listas.length;
+    assert.equal(await linha(5).locator(".casoEstado b").innerText(), "Consultando 1 de 3");
+    sim.parcial.resolve();
+    await linha(5).locator("progress[value='2']").waitFor();
+    assert.equal(await linha(5).locator(".casoEstado b").innerText(), "Consultando 2 de 3");
+    assert.equal(await linha(5).locator(".casoEstado span").innerText(), "Falta CND Federal");
+    const [novo] = sim.casos.splice(4, 1);
+    sim.casos.unshift({ ...novo, situacao: "novidade", andamento: null });
+    sim.fim.resolve();
+    const aviso = p.locator(".casosAviso");
+    await aviso.waitFor();
+    assert.match(await aviso.innerText(), /1 Caso com Novidade: Pedro Lima terminou de consultar/);
+    assert.deepEqual(await ordem(), previa);
+    assert.equal(listas.length, qtd);
+    assert.equal(sim.leituras, 2);
+    await print("aviso");
+    await aviso.getByRole("button", { name: "Mostrar" }).click();
+    await aviso.waitFor({ state: "hidden" });
+    assert.deepEqual(await ordem(), [5, 1, 2, 3, 4, 6]);
+    assert.equal(listas.length, qtd + 1);
+
+    if (tema === "light") {
+        sim.casos = Array.from({ length: 22 }, (_, i) => ({ ...novo, id: i + 1,
+            ficha_id: i < 20 ? i + 100 : pedro.id }));
+        await retomar();
+        await p.click("[data-filtro=consultando]");
+        await p.locator("#results:not([aria-busy]) od-paginacao").waitFor();
+        await p.getByLabel("Página", { exact: true }).selectOption("2");
+        await linha(22).waitFor();
+        sim.parcial.resolve();
+        sim.fim.resolve();
+        await aviso.waitFor();
+        assert.match(await aviso.innerText(), /2 Casos com Novidade/);
+        await aviso.locator("button").click();
+        await aviso.waitFor({ state: "hidden" });
+        assert.equal(listas.at(-1).page, "2");
+        assert.equal(listas.at(-1).situacao, "consultando");
+        assert.deepEqual(await ordem(), [21, 22]);
+    }
     assert.deepEqual(erros, []);
     await p.close();
     console.log(width, tema, "Casos, famílias, custos, dicas e destinos OK");

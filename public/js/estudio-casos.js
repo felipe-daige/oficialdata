@@ -16,7 +16,10 @@ window.estudioCasos = function ({
     const { familias } = consultas;
     const catalogos = new Map();
     const cobertura = { achou: "Achou", nada: "Nada Consta", pendente: "Não Consultado" };
-    let dica;
+    const { aguardar, barra, caixa, linha: linhaEsqueleto, repetir } = esqueletoEstudio;
+    let dica, ultimaQuantidade = 20, ultimaPaginacao = false, pararLotes;
+    const lotes = new Map();
+    const novidades = new Map();
 
     function avatar(caso) {
         const tipo = caso.placa ? "veiculo" : caso.telefone ? "telefone" :
@@ -56,7 +59,7 @@ window.estudioCasos = function ({
             <b title="${valor}">${valor}</b><time datetime="${esc(dado.data)}" title="${day(dado.data)}">${quando(dado.data)}</time></div>`;
     }
 
-    function situacao(caso) {
+    function situacao(caso, conclusao) {
         const tipo = caso.situacao || "andamento";
         let nome = estados[tipo] || estados.andamento;
         let detalhe = day(caso.ultima_atividade || caso.updated_at);
@@ -75,6 +78,7 @@ window.estudioCasos = function ({
             detalhe = lista ? (faltam.length === 1 ? "Falta " : "Faltam ") + lista : "Aguardando a conclusão";
             barra = `<progress aria-label="Fontes consultadas" ${total ? `value="${Number(feitas)}" max="${Number(total)}"` : ""}></progress>`;
         }
+        if (conclusao) detalhe = conclusao;
         return `<div class="casoEstado" data-estado="${esc(tipo)}">
             <b>${tipo === "concluido" ? icon("check") : ""}${esc(nome)}</b>${barra}
             <span title="${esc(texto(detalhe))}">${esc(texto(detalhe))}</span></div>`;
@@ -213,36 +217,105 @@ window.estudioCasos = function ({
             <tbody>${linhas}</tbody></table>`;
     }
 
+    function rodape(paginacao = "") {
+        return `<div class="casosRodape"><div class="casosTeclas">
+            <span><kbd>/</kbd> Buscar</span><span><kbd>↑</kbd> <kbd>↓</kbd> Navegar</span>
+            <span><kbd>Enter</kbd> Abrir Caso</span><span><kbd>N</kbd> Novo Caso</span>
+        </div>${paginacao}</div>`;
+    }
+
+    function esqueleto() {
+        fecharDica();
+        for (const contador of tela.querySelectorAll("[data-filtro] span")) contador.innerHTML = barra(12);
+        const texto = (...larguras) => `<div class="es-texto">${larguras.map(l => barra(l)).join("")}</div>`;
+        return tabela(repetir(ultimaQuantidade, i => `<tr aria-hidden="true">
+            <th>${linhaEsqueleto(caixa(40, 40, 10) + texto(i % 2 ? "76%" : "92%", "66%"), "casoIdentidade")}</th>
+            <td><div class="casoFontes">${repetir(goals.length, () => caixa("100%", "var(--lado-fonte)", 7))}</div></td>
+            <td><div class="casoAchado">${texto("54%", i % 2 ? "96%" : "82%", "38%")}</div></td>
+            <td>${texto("86%", "62%")}</td>
+            <td><div class="casoAcoes">${caixa("100%", 44)}${caixa(44)}</div></td>
+        </tr>`)) + rodape(ultimaPaginacao ? caixa(125, 30) : "");
+    }
+
+    function mostrarAviso() {
+        const aviso = $(".casosAviso");
+        const n = novidades.size;
+        aviso.hidden = !n;
+        if (!n) return;
+        const [nome] = novidades.values();
+        aviso.querySelector("span").innerHTML = n === 1
+            ? `<b>1 Caso com Novidade:</b> ${esc(nome)} terminou de consultar`
+            : `<b>${n} Casos com Novidade</b>`;
+    }
+
+    // A pílula é a única responsável pelo acompanhamento. Preserve a ordem,
+    // os controles e o foco até o usuário pedir a nova leitura.
+    function atualizarLinhas(lote) {
+        const linhas = tela.querySelectorAll(`tr[data-ficha="${Number(lote.pessoaId)}"]`);
+        for (const linha of linhas) {
+            const estado = linha.querySelector(".casoEstado");
+            if (lote.final) {
+                novidades.set(linha.dataset.caso, linha.querySelector(".casoNome").textContent);
+                if (estado.dataset.estado !== "concluido") {
+                    estado.outerHTML = lote.erro
+                        ? situacao({ situacao: "andamento" }, lote.situacao)
+                        : situacao({ situacao: "novidade" }, "Consulta terminou");
+                }
+                continue;
+            }
+            if (estado.dataset.estado === "concluido") continue;
+            const faltam = lote.fontes.filter(f => !f.tom || f.ativa).map(f => f.nome);
+            const total = lote.fontes.length;
+            const feitas = total - faltam.length;
+            const anterior = estado.querySelector("progress");
+            if (anterior && (feitas < anterior.value || (!feitas && total < anterior.max))) continue;
+            estado.outerHTML = situacao({ situacao: "consultando", andamento: { feitas, total, faltam } });
+        }
+        if (lote.final) mostrarAviso();
+    }
+
     function renderizar({ casos, paginas, contagens }) {
         if (pagina > paginas) {
             pagina = paginas;
             return carregar();
         }
+        ultimaQuantidade = casos.length;
+        ultimaPaginacao = paginas > 1;
         for (const botao of tela.querySelectorAll("[data-filtro]")) {
             botao.querySelector("span").textContent = contagens?.[botao.dataset.filtro] ?? "";
         }
         fecharDica();
         $("#results").innerHTML = casos.length
-            ? tabela(casos.map(linha).join("")) + paginacaoEstudio(pagina, paginas)
+            ? tabela(casos.map(linha).join("")) + rodape(paginacaoEstudio(pagina, paginas))
             : `<div class="casosVazio">Nenhum caso neste filtro.<button class="link" data-limpar>Limpar Filtros</button></div>`;
+        novidades.clear();
+        mostrarAviso();
+        for (const lote of lotes.values()) atualizarLinhas(lote);
         carregarCustos();
     }
 
-    async function carregar() {
+    function carregar() {
         clearTimeout(timer);
         const turno = ++versao;
         const bloco = $("#results");
         const params = new URLSearchParams({ modo: "casos", page: pagina, q: busca, situacao: filtro, ordem });
-        bloco.setAttribute("aria-busy", "true");
-        try {
-            const dados = await api("/lista?" + params);
-            if (turno === versao) renderizar(dados);
-        } catch (erro) {
-            if (turno === versao) bloco.innerHTML = `<div class="casosVazio" role="alert">${esc(erro.message)}
-                <button class="link" data-recarregar>Tentar Novamente</button></div>`;
-        } finally {
-            if (turno === versao) bloco.removeAttribute("aria-busy");
-        }
+        // Um lote pode terminar com a lista em trânsito. Só a nova resposta
+        // pedida depois do evento substitui o respectivo aviso.
+        const anteriores = [...lotes.values()].filter(l => l.final);
+        return aguardar(bloco, api("/lista?" + params), {
+            nome: "casos",
+            atual: () => turno === versao,
+            desenhar: esqueleto,
+            pronto(dados) {
+                for (const lote of anteriores) if (lotes.get(lote.id) === lote) lotes.delete(lote.id);
+                return renderizar(dados);
+            },
+            erro(erro) {
+                for (const contador of tela.querySelectorAll("[data-filtro] span")) contador.replaceChildren();
+                bloco.innerHTML = `<div class="casosVazio" role="alert">${esc(erro.message)}
+                    <button class="link" data-recarregar>Tentar Novamente</button></div>`;
+            },
+        });
     }
 
     async function alterar(botao) {
@@ -274,13 +347,20 @@ window.estudioCasos = function ({
     function mostrar(main) {
         tela = main;
         main.classList.add("listaCasos");
-        main.innerHTML = `${field("Buscar por nome, CPF, CNPJ, placa ou telefone", "caseSearch", "", "Buscar nos casos")}
+        main.innerHTML = `${field("Buscar por nome, CPF, CNPJ, placa ou telefone", "caseSearch", '<kbd aria-hidden="true">/</kbd>', "Buscar nos casos")}
             <div class="casosOpcoes"><div class="casosFiltros" role="group" aria-label="Filtrar por Situação">
-                ${Object.entries(filtros).map(([chave, nome]) => `<button type="button" data-filtro="${chave}" aria-pressed="${chave === filtro}">${nome}<span></span></button>`).join("")}
+                ${Object.entries(filtros).map(([chave, nome]) => `<button type="button" data-filtro="${chave}" aria-pressed="${chave === filtro}">${nome}<span>${barra(12)}</span></button>`).join("")}
             </div>
             <label>Ordem<select id="ordemCasos"><option value="acao">O Que Pede Ação</option><option value="recentes">Mais Recentes</option></select></label>${legenda()}
             </div>
-            <div id="results" aria-live="polite"></div>`;
+            <div class="casosAviso" role="status" hidden><span class="grow"></span><button type="button" data-mostrar>Mostrar</button></div>
+            <div id="results" aria-live="polite">${tabela("")}</div>`;
+        pararLotes = consultas.observarLotes(lote => {
+            // Uma falha de rede na pílula não confirma o fim do lote.
+            if (lote.erro && !lote.situacao) return lotes.delete(lote.id);
+            lotes.set(lote.id, lote);
+            atualizarLinhas(lote);
+        }, { progresso: true });
         const campo = $("#caseSearch");
         campo.value = busca;
         campo.oninput = () => {
@@ -327,7 +407,7 @@ window.estudioCasos = function ({
             });
             else if (botao.dataset.atalho) consultas.open(Number(botao.dataset.atalho), null, { valor: botao.dataset.valor });
             else if (botao.dataset.alterar) alterar(botao);
-            else if (botao.hasAttribute("data-recarregar")) carregar();
+            else if (botao.matches("[data-recarregar], [data-mostrar]")) carregar();
         };
         return carregar();
     }
@@ -336,6 +416,10 @@ window.estudioCasos = function ({
         fecharDica();
         window.removeEventListener("scroll", posicionarDica);
         window.removeEventListener("resize", fecharDica);
+        pararLotes?.();
+        pararLotes = null;
+        lotes.clear();
+        novidades.clear();
         catalogos.clear();
         tela = null;
         clearTimeout(timer);

@@ -1678,12 +1678,6 @@ window.estudioCatalogo = function ({
       if (/^(s|draft|p):/.test(b.dataset.a)) pulse(b.dataset.a);
     }
   });
-  shadow.addEventListener("keydown", (e) => {
-    if (e.key === "/" && !d.open && !["INPUT", "TEXTAREA"].includes(e.target.tagName)) {
-      e.preventDefault();
-      ($("archive").hidden ? $("search") : $("findOld")).focus();
-    }
-  });
   const trail = [];
   function remember(key) {
     if (!d.open) {

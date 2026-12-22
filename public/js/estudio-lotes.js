@@ -13,18 +13,23 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
     return { id, pessoaId, familia, url, final: dados.final, erro: dados.erro,
       situacao: dados.situacao, quantidade: dados.quantidade, fontes: dados.fontes };
   }
-  function publicar(lote) {
+  function publicar(lote, evento = "lote") {
     const estado = aviso(lote);
-    if (estado) avisos.dispatchEvent(new CustomEvent("lote", { detail: estado }));
+    if (estado) avisos.dispatchEvent(new CustomEvent(evento, { detail: estado }));
   }
-  function observarLotes(receber) {
+  function observarLotes(receber, { progresso = false } = {}) {
     const aoMudar = e => receber(e.detail);
     avisos.addEventListener("lote", aoMudar);
+    // Só a lista pede parciais. O quadro continua redesenhando no início e no fim.
+    if (progresso) avisos.addEventListener("progresso", aoMudar);
     for (const lote of lotes.values()) {
       const estado = aviso(lote);
       if (estado && !estado.final) receber(estado);
     }
-    return () => avisos.removeEventListener("lote", aoMudar);
+    return () => {
+      avisos.removeEventListener("lote", aoMudar);
+      avisos.removeEventListener("progresso", aoMudar);
+    };
   }
   const esperas = [2000, 4000, 8000];
   const temDetalhe = lote => lote.familia === "localizar" || lote.familia === "processos";
@@ -261,8 +266,10 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
     }
   }
   function atualizar(lote, dados) {
+    const mudou = lote.dados.fontes !== dados.fontes;
     lote.dados = dados;
     if (dados.final) publicar(lote);
+    else if (mudou) publicar(lote, "progresso");
     if (aberto !== lote) pilula(lote);
     else if (gaveta.el.classList.contains("sai") || !gaveta.el.open) return; // O fechamento já está em curso.
     else if (dados.final) exibir(lote);

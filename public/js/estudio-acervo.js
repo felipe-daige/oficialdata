@@ -1054,6 +1054,35 @@ window.estudioAcervo = function ({
             $("#" + el.id).focus();
         }
     };
+    // Um único atalho de busca para Casos, Consultas e seu histórico.
+    document.addEventListener("keydown", e => {
+        if (root.hidden || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing ||
+            !["casos", "consultas"].includes(activeRoute)) return;
+        const shadow = $("#workspace")?.shadowRoot;
+        if (document.querySelector("dialog[open], .casoMenu:popover-open") || shadow?.querySelector("dialog[open]")) return;
+        const alvo = e.composedPath()[0];
+        const naBusca = alvo.id === "caseSearch";
+        if (alvo.isContentEditable || (alvo.matches("input, textarea, select") && !(naBusca && e.key === "ArrowDown"))) return;
+        if (e.key === "/") {
+            const busca = activeRoute === "casos" ? $("#caseSearch") :
+                shadow?.getElementById(shadow.getElementById("archive")?.hidden ? "search" : "findOld");
+            if (!busca || !busca.getClientRects().length) return;
+            e.preventDefault();
+            busca.focus();
+        } else if (activeRoute === "casos") {
+            if (e.key.toLowerCase() === "n" && !e.repeat) {
+                e.preventDefault();
+                openNew();
+            } else if (["ArrowUp", "ArrowDown"].includes(e.key)) {
+                const linha = alvo.closest("tr[data-caso]");
+                if (!linha && !naBusca) return;
+                const destino = naBusca ? $("#results tr[data-caso]") :
+                    e.key === "ArrowDown" ? linha.nextElementSibling : linha.previousElementSibling;
+                e.preventDefault();
+                destino?.querySelector(".casoNome")?.focus();
+            }
+        }
+    });
     root.onkeydown = (e) => {
         if (e.target.id === "findPerson" && ["Enter", "ArrowDown"].includes(e.key)) {
             e.preventDefault();
