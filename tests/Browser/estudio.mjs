@@ -315,7 +315,9 @@ try {
             }
             if (path.endsWith("/lista") && searchParams.get("modo") === "lista" && searchParams.get("q") === "529.982.247-25")
                 return route.fulfill({ json: { pessoas: [], paginas: 1 } });
-            if (path.endsWith("/pessoas") && route.request().method() === "POST") {
+            if (path.endsWith("/lista") && searchParams.get("modo") === "seletor" && searchParams.get("q") === root.documento)
+                return route.fulfill({ json: { pessoas: [], paginas: 1 } });
+            if (path.endsWith("/alvos") && route.request().method() === "POST") {
                 const data = route.request().postDataJSON();
                 registrations.push(data);
                 if (data.nome === "Inválido")
@@ -646,7 +648,7 @@ try {
             assert.ok(await p.isVisible("#studioHeading .studioHome"));
             assert.ok(await p.locator("#studioHeading h1").evaluate(el =>
                 parseFloat(getComputedStyle(el).fontSize) <= 16 && el.scrollWidth <= el.clientWidth));
-            const createPerson = p.locator('#studioActions [aria-label="Nova Pessoa ou Empresa"]');
+            const createPerson = p.locator('#studioActions [aria-label="Adicionar Alvo"]');
             assert.ok(await createPerson.isVisible());
             const previews = await p.locator("[data-row] .stack").allTextContents();
             assert.deepEqual(previews, [
@@ -661,14 +663,16 @@ try {
             await capture("pessoas-" + theme);
             const beforeRegistration = registrations.length;
             await createPerson.click();
-            const doc = p.locator('#personForm [name="documento"]');
-            const name = p.locator('#personForm [name="nome"]');
+            const doc = p.locator(".gaveta #alvoValor");
+            const name = p.locator(".gaveta #alvoNome");
+            const add = p.locator(".gaveta .alvoPrincipal");
             assert.ok(await doc.evaluate(el => document.activeElement === el));
-            await p.locator(".drawer[open]").evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+            await p.locator(".gaveta[open]").evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+            await doc.fill(root.documento);
+            await name.focus();
             await capture("nova-pessoa-" + theme);
             if (width === 390) {
                 // O teclado pode encurtar só o viewport visual e deslocar a página para cima.
-                await name.focus();
                 assert.ok(await name.evaluate(field => {
                     const vv = window.visualViewport;
                     const drawer = field.closest("dialog");
@@ -679,11 +683,11 @@ try {
                             offsetTop: { configurable: true, value: 28 },
                         });
                         vv.dispatchEvent(new Event("resize"));
-                        const body = rect(".dbody");
+                        const body = rect(".corpo");
                         const input = field.getBoundingClientRect();
-                        const save = rect('[form="personForm"]');
-                        return rect(".dtop").top === 28 && input.top >= body.top && input.bottom <= body.bottom
-                            && save.bottom <= 303 && save.height >= 44 && rect(".dtop .round").width >= 44;
+                        const save = rect(".alvoPrincipal");
+                        return drawer.getBoundingClientRect().top === 28 && input.top >= body.top && input.bottom <= body.bottom
+                            && save.bottom <= 303 && save.height >= 44 && rect(".gt .round:not([hidden])").width >= 44;
                     } finally {
                         delete vv.height;
                         delete vv.offsetTop;
@@ -692,27 +696,30 @@ try {
                 }));
                 await p.setViewportSize({ width: 667, height: 320 });
                 await p.waitForFunction(() => {
-                    const fields = document.querySelectorAll("#personForm input");
+                    const fields = document.querySelectorAll(".alvoCampo input");
                     return fields[0].getBoundingClientRect().right < fields[1].getBoundingClientRect().left
-                        && document.querySelector('[form="personForm"]').getBoundingClientRect().bottom <= innerHeight;
+                        && document.querySelector(".alvoPrincipal").getBoundingClientRect().bottom <= innerHeight;
                 });
                 await capture("nova-pessoa-horizontal-" + theme);
                 await p.setViewportSize({ width, height: 844 });
-                await p.waitForFunction(() => document.querySelector(".drawer[open]").clientHeight === innerHeight);
+                await p.waitForFunction(() => document.querySelector(".gaveta[open]").getBoundingClientRect().bottom === innerHeight);
             }
             await doc.fill("11111111111");
-            await p.click('[form="personForm"]');
-            assert.ok(await doc.evaluate(el => !el.checkValidity()));
+            assert.equal(await doc.getAttribute("aria-invalid"), "true");
+            assert.ok(await add.isDisabled());
             assert.equal(registrations.length, beforeRegistration);
             await doc.fill("04252011000110");
+            await doc.blur();
             assert.equal(await doc.inputValue(), "04.252.011/0001-10");
+            assert.equal(await name.count(), 0);
+            await doc.fill(root.documento);
             await name.fill("Inválido");
-            await p.click('[form="personForm"]');
-            await p.waitForSelector(".derr:has-text('Confira o documento.')");
+            await add.click();
+            await p.waitForSelector(".alvoErros:has-text('Confira o documento.')");
             assert.equal(await name.inputValue(), "Inválido");
-            assert.ok(await p.isEnabled('[form="personForm"]'));
+            assert.ok(await add.isEnabled());
             await p.keyboard.press("Escape");
-            await p.waitForSelector("#personForm", { state: "hidden" });
+            await doc.waitFor({ state: "hidden" });
             assert.ok(await createPerson.evaluate(el => document.activeElement === el));
             await p.locator("#results od-paginacao select").selectOption("2");
             await p.waitForSelector('#results od-paginacao[pagina="2"]');
@@ -765,16 +772,18 @@ try {
             await p.click("#results [data-act=newPerson]");
             assert.equal(await doc.inputValue(), "529.982.247-25");
             assert.ok(await name.evaluate(el => document.activeElement === el));
-            await p.click(".dfoot [data-act=close]");
+            await p.click('.gaveta [data-a="close"]');
             await p.waitForSelector("#results [data-act=newPerson]:focus");
             await p.keyboard.press("Enter");
-            await p.waitForSelector('#personForm [name="nome"]:focus');
+            await p.waitForSelector(".gaveta #alvoNome:focus");
             await name.fill(root.rotulo);
+            await p.waitForSelector(".alvoPrincipal:enabled");
             await name.press("Enter");
+            await p.getByRole("button", { name: "Abrir a Ficha", exact: true }).click();
             await p.waitForSelector(".pfIdentity");
             assert.ok(p.url().endsWith("#perfil/1"));
             assert.equal(registrations.length, beforeRegistration + 2);
-            assert.deepEqual(registrations.at(-1), { documento: "529.982.247-25", nome: root.rotulo });
+            assert.deepEqual(registrations.at(-1), { valor: root.documento, tipo: "cpf", nome: root.rotulo });
             await p.click('#studioHeading [href="#pessoas"]');
             assert.equal(await p.inputValue("#search"), "529.982.247-25");
             await p.fill("#search", "");

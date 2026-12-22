@@ -523,10 +523,7 @@ async function copyText(value) {
         await navigator.clipboard.writeText(value);
         toast("Número copiado");
     } catch {
-        pop(
-            "Número do Processo",
-            `<input readonly onfocus="this.select()" autofocus value="${esc(value)}"><small>Selecione e copie o número.</small>`,
-        );
+        window.EstudioAlvos.abrir({ tipo: "processo", valor: value, copiar: true });
     }
 }
 const pages = {
@@ -1471,6 +1468,7 @@ portfolioLink.onclick = (e) => {
 window.addEventListener("keydown", (e) => {
     if (
         modal.open ||
+        document.querySelector("dialog[open]") ||
         e.ctrlKey ||
         e.metaKey ||
         e.altKey ||
