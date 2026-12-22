@@ -46,6 +46,14 @@ async function testar({ width, tema, reduzir = false }, lotes, executar) {
         if (pathname === base + "/consultas/fichas") return json({ pessoas: [], paginas: 1 });
         if (pathname === base + "/consultas" && searchParams.get("modo") === "lista") return json({ itens: [] });
         for (const l of lotes) {
+            if (l.info.familia === "certidoes" && pathname === base + "/ficha/" + pessoaId)
+                return json(dados.ficha[pessoaId]);
+            if (l.info.pessoaId !== pessoaId && l.info.familia === "localizar") {
+                if (pathname === base + "/ficha/" + l.info.pessoaId)
+                    return json(dados.ficha[l.info.pessoaId] || { p: dados.novo, dados: { historico: [] } });
+                if (pathname === base + "/catalogo/" + l.info.pessoaId) return json([]);
+                if (pathname === "/app/consulta/nova/alvo/resolver-lote") return json(dados.semAlvos);
+            }
             if (l.ficha) {
                 const { resumo, ligacoes, salvo } = l.amostra;
                 if (pathname === base + "/ficha/" + pessoaId) return json(l.ficha);
@@ -146,6 +154,7 @@ async function testarFila(opcoes, familia) {
         assert.equal(await g.locator(".fontesFila").count(), 0);
         assert.equal(l.detalhes, 1);
         assert.ok(l.leituras >= 3);
+        if (!processos) await g.locator(".proximoPasso").getByText("Ver o Processo da Positiva").waitFor();
         assert.equal(await g.locator(".resultadoCompleto").getAttribute("href"), l.amostra.pagina);
         await p.keyboard.press("Escape");
         await p.waitForFunction(id => !sessionStorage.getItem("estudio:lote:test:" + id), l.info.id);
@@ -209,7 +218,7 @@ async function testarVazio(opcoes, comArquivo, comCaso) {
         if (comCaso) await registrar.waitFor();
         assert.equal(await baixar.count(), Number(comArquivo));
         assert.equal(await registrar.count(), Number(comCaso));
-        assert.equal(await g.locator(".pe").isVisible(), comCaso || comArquivo);
+        assert.match(await g.locator(".pe").innerText(), /Nova Consulta\s+Abrir na Ficha/);
         if (comArquivo) assert.equal(await baixar.getAttribute("href"), v.download);
         assert.equal((await g.locator(".caixaEstado").innerText()).includes("registrado no caso"), comCaso);
         await conferir(comArquivo && comCaso && "nada-encontrado");

@@ -9,6 +9,10 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 22/12/2026 | Após adicionar uma ficha, a gaveta pergunta **O que quer saber?**. Bens mostra **Participações Societárias**. Para imóveis de um único alvo, o CNPJ identifica a empresa e o CPF usa o campo Sexo apenas quando ficha e documento coincidem. Na ausência do campo, o título usa o primeiro nome disponível. Sem nome ou com vários alvos, usa **Imóveis Encontrados**.
+
+- [x] 22/12/2026 | No Estúdio, cada item ocupa uma linha. Quando dois dados precisam ficar juntos, a vírgula separa as informações. A regra vale também para os exemplos, rótulos acessíveis e títulos das abas. Os documentos mascarados preservam a grafia de origem.
+
 - [x] 22/12/2026 | Se a tabela de Emolumentos falhar, **Tentar novamente** recarrega os valores na própria gaveta. Ao trocar de página em **Escolher Ficha Existente**, a lista volta ao topo.
 
 - [x] 22/12/2026 | Nova Investigação usa Começar. A busca aceita nome, CPF ou CNPJ e apresenta a ficha disponível na conta e os casos daquele documento.
@@ -332,10 +336,18 @@ Na conferência e na gravação do lote, o mesmo número entra como `cpf` em `no
 
 ### Gaveta de Consultas
 
+- [x] **Resultado do pacote.** Uma vez concluídos os lotes, o resumo separa os achados por família. Dívidas destaca o valor em aberto. Score não comprova renda. O resumo distingue a renda presumida disponível da fonte que não foi contratada. **Abrir Cada Resultado** usa os dados do próprio lote, mantém a volta ao resumo e preserva o link para a página completa. O histórico da mesma ficha e sessão recupera o pacote por qualquer um dos IDs e lê novamente as respostas. A retomada dispensa novo pedido. Vínculos e Crédito e Renda abrem as telas próprias do Estúdio com os dados do lote.
+
+- [x] **Consultando o pacote.** A gaveta agrupa as respostas pelas chaves selecionadas de cada família e pelo lote da Busca Nacional. Aguardando retorno e emissão sobrevivem ao fim de uma etapa. O quadro recebe cada família quando pronta e Casos acompanha o pedido inteiro. Uma única pílula retoma os lotes. O navegador preserva IDs e opções, sem gravar motivo, documento ou resultados. O motivo vem do lote autorizado. Score e renda aparecem apenas quando informados pelas respectivas fontes.
+
+- [x] **Próximo Passo.** A tabela de `estudio-proximo-passo.js` usa apenas achados do lote, confere o documento da ficha e exclui o que já consta em **Já Tem**. O pé traz a primeira sugestão e o corpo recebe até duas outras. Uma ausência confirmada pode orientar outra busca. Falhas e pendências não comprovam ausência. O atalho avulso de fonte única da ficha mantém a oferta e usa a família reconhecida para abrir o mesmo resultado na pílula e no histórico.
+- **Critérios.** Onde Encontrar usa um endereço com UF visto nos 90 dias anteriores à consulta. Processos exige cobrança e polo passivo explícito. No detalhe, o papel é Polo Passivo ou Polo Ativo. Na sugestão, o CNPJ identifica a empresa. Para CPF, o campo Sexo de identidade da ficha define o pronome. Sem essa informação, o cartão usa o primeiro nome ou “a pessoa” se também faltar o nome. A certidão positiva abre os dados que identificam o processo e o comprovante disponível. Protestos mostra onde pedir a certidão e alerta sobre o custo no cartório. Bens soma as prévias dos cartórios conhecidos apenas se todas estiverem disponíveis. A confirmação de matrícula continua individual.
+- **Confirmação.** Consultar abre Escolher com as fontes marcadas. Uma única opção disponível pode seguir pelo envio do próprio Escolher se o botão já informou o preço, houver finalidade e a nova cotação confirmar os mesmos dados e valor. Alterar a seleção ou o valor exige outro clique. A suíte `estudio-proximo-passo.mjs` usa respostas locais sem execução paga.
+
 - [x] **Motivo primeiro.** Na barra fixa da ficha, **Nova Consulta** pergunta para que é a investigação. Os quatro cartões usam os mesmos motivos de Escolher. **Outro** abre a lista de famílias avulsas. A abertura preserva a pessoa e não cota nem envia o pedido.
 - [x] **Pacote.** A fileira de motivos refaz a seleção e a cotação. O mapa `motivos` de `estudio-familias.js` usa as fontes iniciais de cada família, limitadas pelo catálogo, documento e UF. **Já Tem** deixa a família com resultado consultado fora do valor e do envio. **Pode Somar** oferece as opcionais. Em **Outro**, **Escolher Várias Famílias** começa sem seleção e pede o motivo por escrito.
 - **Valor do pacote.** O contador indica famílias marcadas. A cota e o preço consideram as fontes de cada uma, sem repetir chaves compartilhadas. Mudar a UF de Bens recalcula a pesquisa de imóveis e ajusta Dívidas e Protestos. A cotação de um alvo traz `precos_por_fonte_reais` com a parcela final de cada fonte. Os avisos de cota, saldo e dados usam o formulário de Escolher. Tirar uma família exige nova cotação.
-- **Envio único.** O pedido leva `finalidade_sensivel` e todas as fontes selecionadas. Com Busca Nacional e fontes comuns, a tela exibe `custo_total_reais`, confirma `total_lote_reais` no executor e omite `pedido_busca`. A tela existente acompanha o pedido. Se o servidor separar os lotes, o navegador segue `redirect_url`. Se só o lote comum iniciar, a gaveta mostra o aviso da Busca Nacional e acompanha apenas o lote aberto. Testes em `estudio-motivo-primeiro.mjs` com respostas integrais de `EstudioLoteTest.php`.
+- **Envio único.** O pedido leva `finalidade_sensivel` e todas as fontes selecionadas. Com Busca Nacional e fontes comuns, a tela exibe `custo_total_reais`, confirma `total_lote_reais` no executor e omite `pedido_busca`. A gaveta acompanha os IDs do lote comum e da Busca Nacional no mesmo pedido. Se só o lote comum iniciar, a gaveta mostra o aviso da Busca Nacional e acompanha apenas o lote aberto. Testes em `estudio-motivo-primeiro.mjs` com respostas integrais de `EstudioLoteTest.php`.
 - [x] **Motivo do Caso.** A ficha consulta `POST perfil/{id}` com o ID do caso selecionado. O servidor confere a conta e o vínculo pelo documento do alvo ou por `pessoa_origens` e retorna `caso` e `finalidade_lgpd` juntos. Sem seleção explícita, vale o caso mais recente do documento. A leitura `somente_locais` continua restrita aos endereços.
 - **Nova Consulta** abre diretamente o pacote quando há finalidade. Um texto livre seleciona **Outro**, aparece no campo de motivo e deixa as famílias desmarcadas. As linhas da ficha mostram a finalidade com **Trocar**. A troca invalida a cotação anterior e só vale para o pedido aberto. Não há gravação no caso. Sem finalidade, a ficha mantém os quatro cartões e as linhas mantêm os atalhos de motivo.
 
@@ -378,10 +390,10 @@ Na conferência e na gravação do lote, o mesmo número entra como `cpf` em `no
 - [x] **Crédito e Renda** lê o score separado do veredito das negativações. Escala, faixa, classe e valor presumido dependem da resposta original. A situação do CPF e o registro de óbito exigem as respectivas fontes no lote. A leitura de Vínculos e Crédito é individual para não misturar pessoas.
 - `estudio-resultados.js` registra os moldes locais de `Processando` e `Resultado` com `EstudioTela.definir`. As interpolações são texto. Falha na leitura do detalhe ou molde ausente preserva o resultado genérico. Quando disponível, **Nova Consulta** atualiza o histórico da mesma pessoa e volta ao Escolher. **Abrir na Ficha** leva a `#perfil/{id}`. O corpo mantém o link para o lote completo. A entrada e a contagem acontecem uma vez e respeitam movimento reduzido.
 - **Onde Encontrar** usa um radar neutro até o fim da consulta. A cronologia exige mais de uma cidade com data. “Visto em” informa a observação da fonte. Os contatos sem data vêm por último. São três por tipo, com cópia individual e expansão na gaveta. Uma negativa identifica a fonte e a data da consulta.
-- [x] **Certidões** carimba cada folha quando a rede confirma a resposta e o detalhe traz o veredito. A tela destaca as positivas e separa negativas de indeterminadas. Validade, motivo e PDF só aparecem se a origem os fornecer. O pé abre a ficha. O comprovante é individual.
+- [x] **Certidões** carimba cada folha quando a rede confirma a resposta e o detalhe traz o veredito. A tela destaca as positivas e separa negativas de indeterminadas. Validade, motivo e PDF só aparecem se a origem os fornecer. O pé oferece Nova Consulta e Abrir na Ficha. O comprovante é individual.
 - [x] **Dívidas e Protestos** imprime uma linha por fonte respondida. O tempo mede a consulta na gaveta. Só o fim das respostas libera a soma. No resultado, a barra agrupa valores por credor e os cartões preservam cada ocorrência, inclusive as que não informam valor. Uma ausência explícita e datada na rede já permite exibir o resultado vazio.
 - [x] **Bens** acende no mapa apenas as UFs com imóveis na resposta. A pesquisa prévia indica o vínculo do documento com a matrícula e exige conferir a titularidade atual. **Pedir** abre o Escolher de Ver Matrícula. Havendo várias, o seletor troca a matrícula e o cartório no formulário. A prévia de preço vem do servidor depois de validar o cartório. A cotação e a confirmação são individuais. Se o CNS não identificar a serventia, a pessoa completa os campos. Veículos em manutenção recebem um aviso.
-- **Busca Nacional** mostra o progresso real, os tribunais com achados e a distribuição por ano informado, sem atribuir papel ou valor. A leitura de `consultas/lote/{id}` independe do status e respeita pelo menos cinco segundos entre inícios, incluindo a recarga e a última leitura. Os avulsos mantêm uma linha por fonte e grau durante a busca. Falhas e respostas inconclusivas ficam à parte. O total consolidado inclui processos contados sem detalhes. Só há cartões para processos listados, com os três primeiros na prévia.
+- **Busca Nacional** mostra o progresso real, os tribunais com achados e a distribuição por ano informado, com papel e valor apenas quando explícitos e sem conflito no mesmo CNJ de um único alvo. A leitura de `consultas/lote/{id}` independe do status e respeita pelo menos cinco segundos entre inícios, incluindo a recarga e a última leitura. Os avulsos mantêm uma linha por fonte e grau durante a busca. Falhas e respostas inconclusivas ficam à parte. O total consolidado inclui processos contados sem detalhes. Só há cartões para processos listados, com os três primeiros na prévia.
 - [x] O teste de Famílias só recarrega o Estúdio depois de esvaziar a gaveta. Nesse momento o resultado já visto saiu da sessão, enquanto a consulta em andamento pode ser retomada pela pílula. O intervalo entre leituras do detalhe é medido no navegador.
 - **Testes de navegador** usam `tests/Feature/Investigacao/EstudioLoteTest.php` para obter os exemplos dos controllers com dados fictícios. `tests/Browser/estudio-amostras.mjs` gera os exemplos na worktree ou lê o JSON informado em `ESTUDIO_AMOSTRAS`. O navegador intercepta o envio antes do executor e acompanha os lotes de teste.
 
@@ -471,6 +483,20 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 - 22/12/2026 | A gaveta oferece Adicionar junto à consulta e reabre a matrícula com o município e o cartório originais.
 
 - 22/12/2026 | O Estúdio registra cinco tipos de alvo sem documento por conta e aproveita a identificação do dono nas consultas do acervo.
+
+- 22/12/2026 | O título de imóveis distingue mulher, homem, empresa e ficha sem sexo informado. A confirmação de inclusão identifica a ficha pelo primeiro nome.
+
+- 22/12/2026 | `estudio-componentes.mjs` verifica textos visíveis no Início, Pessoas, Ficha, Quadro, Processos, OAB e Alertas, Consultas e na gaveta de resultado.
+
+- 22/12/2026 | O resumo do pacote abre Vínculos e Crédito e Renda com os detalhes por fonte integrados no #729.
+
+- 22/12/2026 | Próximo Passo em cobrança distingue mulher, homem, empresa e ficha sem sexo informado. Os quatro cenários usam o documento da ficha e o valor do processo.
+
+- 22/12/2026 | Resumo do pacote reúne os achados, a abertura de cada resultado e as sugestões de Próximo Passo na mesma gaveta.
+
+- 22/12/2026 | Consultando acompanha as famílias do pacote na mesma gaveta, inclusive quando a Busca Nacional recebe outro ID.
+
+- 22/12/2026 | Próximo Passo usa o histórico e a cotação de Escolher nos resultados de Onde Encontrar, Processos, Certidões, Dívidas e Protestos e Bens.
 
 - 22/12/2026 | O detalhe autorizado do lote ganhou Vínculos e Crédito e Renda com dados por fonte, sem nova consulta ou cobrança.
 

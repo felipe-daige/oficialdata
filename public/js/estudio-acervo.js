@@ -569,7 +569,7 @@ window.estudioAcervo = function ({
         const nodes = new Map(c.rede.nos.map((n) => [n.id, n]));
         const clues = c.pistas.map((p, i) => {
             const n = nodes.get(p.meio);
-            return `<div class="hint"><h3>${esc(n?.rotulo || "Contato")} em comum</h3><p>${esc(n?.sub)} · ${esc(
+            return `<div class="hint"><h3>${esc(n?.rotulo || "Contato")} em comum</h3><p>${esc(n?.sub)}, ${esc(
                 p.pessoas
                     .map((k) => tituloEstudio(nodes.get(k)?.rotulo))
                     .filter(Boolean)
@@ -581,7 +581,7 @@ window.estudioAcervo = function ({
      .slice(0, 5)
      .map(
          (a) =>
-             `<div class="hint"><h3>${esc(a.rotulo || a.vinculo)}</h3><p>${esc(tituloEstudio(nodes.get(a.de)?.rotulo))} · ${esc(tituloEstudio(nodes.get(a.para)?.rotulo))}</p>${link("#perfil/" + Number(c.pessoas[a.para]), "Abrir ficha " + arrow)}</div>`,
+             `<div class="hint"><h3>${esc(a.rotulo || a.vinculo)}</h3><p>${esc(tituloEstudio(nodes.get(a.de)?.rotulo))}, ${esc(tituloEstudio(nodes.get(a.para)?.rotulo))}</p>${link("#perfil/" + Number(c.pessoas[a.para]), "Abrir ficha " + arrow)}</div>`,
      )
      .join(
          "",
@@ -906,7 +906,7 @@ window.estudioAcervo = function ({
             if (!(n.estado === "bem" || n.bem) || !sources.includes("pesquisa_previa_bens")) continue;
             const label = info ? n.sub || n.rotulo
                 : ["PF", "PJ"].includes(n.tipo_pessoa) ? tituloEstudio(n.rotulo) : n.rotulo;
-            const meta = [edge.rotulo, ...sources.map(src), edge.visto_em].filter(Boolean).join(" · ");
+            const meta = [edge.rotulo, ...sources.map(src), edge.visto_em].filter(Boolean).join(", ");
             const related = profile.pessoas[n.id];
             rows.set(
                 n.id,
@@ -919,7 +919,7 @@ window.estudioAcervo = function ({
             if (!keyMatches(d, item.chave, item.origem)) continue;
             const data = pair(
                 item.indicador?.label || item.resultado_rotulo || item.estado,
-                [item.origem, item.consultado_em].filter(Boolean).join(" · "),
+                [item.origem, item.consultado_em].filter(Boolean).join(", "),
             );
             rows.set(
                 "history:" + item.chave + ":" + item.consultado_em,

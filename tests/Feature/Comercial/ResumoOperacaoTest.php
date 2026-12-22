@@ -7,6 +7,7 @@ use App\Services\Whatsapp\EvolutionWhatsappService;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
@@ -120,4 +121,31 @@ it('o comando envia para o WhatsApp do admin só com --enviar', function () {
 
     $this->artisan('resumo:operacao', ['tipo' => 'diario', '--data' => '2026-10-15'])->assertSuccessful();
     $this->artisan('resumo:operacao', ['tipo' => 'diario', '--data' => '2026-10-15', '--enviar' => true])->assertSuccessful();
+});
+
+/** e-CIB (22/12/2026): a sonda diária do atendente do CIB diz no batimento quando a Receita volta a entregar o PDF. */
+it('avisa em Atenção quando a sonda do CIB achou o PDF oficial, e só nesse caso', function () {
+    Storage::fake('local');
+    loteResumo($this->jose->id, 'consultas', '2026-10-15 13:00:00');
+    movimentoResumo($this->jose->id, 'purchase', 50.00, '2026-10-15 16:00:00');
+    $resumo = fn () => app(ResumoOperacao::class)->texto(ResumoOperacao::DIARIO, $this->dia);
+
+    expect($resumo())->not->toContain('e-CIB');
+
+    Storage::disk('local')->put('rpa/cib/status.json', json_encode(['ts' => '2026-10-16T11:00:00Z',
+        'ecib' => ['ts' => '2026-10-16T11:00:00Z', 'ok' => false, 'status' => 500, 'mensagem' => 'Ocorreu um erro inesperado!']]));
+    expect($resumo())->not->toContain('e-CIB');
+
+    Storage::disk('local')->put('rpa/cib/status.json', json_encode(['ts' => '2026-10-16T11:00:00Z',
+        'ecib' => ['ts' => '2026-10-16T11:00:00Z', 'ok' => true, 'status' => 200, 'bytes' => 51234]]));
+    expect($resumo())->toContain("*Atenção*\n• A Receita voltou a entregar o PDF oficial do CIB (e-CIB) em 16/10")
+        ->not->toContain('—');
+
+    // Dia parado: o aviso ainda sai (antes o diário sem movimento nem era montado).
+    $parado = app(ResumoOperacao::class)->texto(ResumoOperacao::DIARIO, CarbonImmutable::parse('2026-10-20', 'America/Sao_Paulo'));
+    expect($parado)->toContain('Sem consultas nem movimento de saldo no dia.')
+        ->toContain("*Atenção*\n• A Receita voltou a entregar o PDF oficial do CIB (e-CIB)");
+
+    Storage::disk('local')->delete('rpa/cib/status.json');
+    expect(app(ResumoOperacao::class)->texto(ResumoOperacao::DIARIO, CarbonImmutable::parse('2026-10-20', 'America/Sao_Paulo')))->toBeNull();
 });

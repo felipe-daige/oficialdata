@@ -272,3 +272,7 @@ Com janela de 5 a página 1 do 1º grau do BB saiu vazia (300 itens, todos do 2�
 ## 22/12/2026 — Estrutura local de retomada
 
 No banco da worktree, retirei `oabs_monitoradas.carteira_tjmt` e `vigilancias_parte.tjmt_coleta` dentro de uma transação. A prévia de `tjmt:estrutura-monitoramento` manteve a ausência das colunas. Duas execuções com `--aplicar` restauraram ambas sem erro. A transação foi revertida. Nenhuma consulta ao tribunal.
+
+## 22/12/2026 | Instalação limpa da retomada
+
+Após a retirada do instalador de bases antigas, a criação do zero manteve `carteira_tjmt` e `tjmt_coleta` como JSONB anulável. O comparador de esquemas da worktree encontrou zero diferenças em relação ao SQL de referência de 22/12. A verificação foi local, sem acesso ao tribunal.

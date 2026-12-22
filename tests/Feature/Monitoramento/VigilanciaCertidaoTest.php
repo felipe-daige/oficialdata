@@ -154,13 +154,13 @@ test('preco CEAT usa tabela propria e nao cria cadencias novas', function () {
         ->and($motor->cadenciaValida(15))->toBe(15);
 });
 
-test('delta da certidao e aditivo e idempotente', function () {
-    Illuminate\Support\Facades\Schema::table('vigilancias_parte', fn ($t) => $t->dropColumn('certidao_estado'));
-    $this->artisan('vigilancia:preparar-certidao')->assertSuccessful();
-    expect(Illuminate\Support\Facades\Schema::hasColumn('vigilancias_parte', 'certidao_estado'))->toBeFalse();
-    $this->artisan('vigilancia:preparar-certidao', ['--aplicar' => true])->assertSuccessful();
-    $this->artisan('vigilancia:preparar-certidao', ['--aplicar' => true])->assertSuccessful();
-    expect(VigilanciaParte::find($this->vigilancia->id))->not->toBeNull();
+test('a vigilância começa sem certidão ou coleta e mantém a cobrança por verificação desligada por padrão', function () {
+    $this->assertDatabaseHas('vigilancias_parte', [
+        'id' => $this->vigilancia->id,
+        'certidao_estado' => null,
+        'tjmt_coleta' => null,
+        'cobranca_por_verificacao' => false,
+    ]);
 });
 
 test('cadastro perdeu municipio depois da assinatura e cobranca recusa sem debitar', function () {

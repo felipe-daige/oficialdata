@@ -221,6 +221,8 @@ async function cenario(width, tema) {
   await botao("Desfazer").waitFor();
   assert.deepEqual(posts(base + "/alvos")[0].body, { tipo: "cpf", valor: cpf, nome: marina.nome, caso_id: caso.id });
   assert.equal(await g.locator("[data-objetivo]").count(), 6);
+  assert.equal(await g.locator(".gt h2").innerText(), "Ficha de Marina Adicionada");
+  assert.equal(await g.getByRole("heading", { name: "O que quer saber?", exact: true }).count(), 1);
   await foto("06-pessoa");
   await botao("Desfazer").click();
   await botao("Fechar").waitFor();
@@ -250,6 +252,7 @@ async function cenario(width, tema) {
   await botao("Trazer os Sócios").waitFor();
   await g.locator("[data-nome]").filter({ hasText: /Atlas Comércio/ }).waitFor();
   assert.equal(await g.locator("[data-objetivo]").count(), 4);
+  assert.equal(await g.getByRole("heading", { name: "O que quer saber?", exact: true }).count(), 1);
   assert.equal(await g.getByText("Em Parte", { exact: true }).count(), 2);
   await foto("06-empresa");
   const objetivos = await g.locator("[data-objetivo]").evaluateAll(itens =>

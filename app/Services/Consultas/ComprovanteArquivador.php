@@ -160,6 +160,7 @@ class ComprovanteArquivador
 
     /** Rótulos amigáveis por chave de fonte (mesmas chaves de resultado_dados). */
     private const ROTULOS_FONTE = [
+        'rfb_representacao_penal' => 'Receita Federal: Representações Fiscais para Fins Penais',
         'certidao_tjgo_civel_1g_pf' => 'TJGO: Cível, 1º grau, PF',
         'certidao_tjgo_criminal_1g_pf' => 'TJGO: Criminal, 1º grau, PF',
         'certidao_tjgo_civel_2g_pf' => 'TJGO: Cível, 2º grau, PF',

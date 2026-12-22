@@ -205,7 +205,7 @@ function empresa(ui, estado, r) {
 async function depois(estado, r) {
   const pf = estado.alvo.tipo === "cpf";
   const n = nome(estado.nome);
-  const rotulo = pf ? n.split(" ")[0] || "Pessoa" : "Empresa";
+  const rotulo = !pf ? "Empresa" : n ? "Ficha de " + n.split(" ")[0] : "Pessoa";
   const ui = montar({ titulo: rotulo + " Adicionada", apoio: apoio(estado), arte: estado.alvo.tipo });
   ui.corpo.innerHTML = `<div class="alvoSalvo">${icone("certo")}
       <div><h4 data-nome>${esc(n || formatar(estado.alvo))}</h4>
@@ -229,7 +229,7 @@ async function depois(estado, r) {
   }
   acaoFicha(ui, estado, r);
   const chaves = pf ? Object.keys(objetivos) : ["vinculos", "dividas", "processos", "certidoes"];
-  ui.corpo.insertAdjacentHTML("beforeend", `<div><h3>O que quer saber dela?</h3><p>Escolha uma consulta para esta ${pf ? "pessoa" : "empresa"}.</p></div>
+  ui.corpo.insertAdjacentHTML("beforeend", `<div><h3>O que quer saber?</h3><p>Escolha uma consulta para esta ${pf ? "pessoa" : "empresa"}.</p></div>
     <div class="alvoObjetivos ${pf ? "" : "pj"}">${chaves.map(k =>
       `<button type="button" data-objetivo="${k}">${ilustracoes[objetivos[k][1]]}
         ${!pf && k === "vinculos" ? "Sócios" : objetivos[k][0]}</button>`).join("")}</div>`);
