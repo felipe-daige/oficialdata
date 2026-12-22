@@ -129,7 +129,7 @@ window.estudioAcervo = function ({
         ["Ver Matrícula", "Imagem do Registro", "registradores_matricula_direta"],
         ["Inteiro Teor", "Certidão Digital da Matrícula", "registradores_certidao_direta"],
     ];
-    const states = { revisar: "A revisar", andamento: "Em andamento", concluido: "Concluído" };
+    const states = { andamento: "Em Andamento", concluido: "Concluído" };
     const action = (key, label, cls = "link", attrs = "") =>
         `<button type="button" data-act="${key}" class="${cls}" ${attrs}>${label}</button>`;
     const link = (href, label, cls = "link", attrs = "") =>
@@ -169,21 +169,18 @@ window.estudioAcervo = function ({
         caseData = null,
         dialogState = null,
         peopleRequest = 0,
-        delay,
-        allCases = [],
-        casePage = 1,
-        caseRequest = 0,
-        localCases = false;
+        delay;
     let activeRoute,
         peoplePage = 1,
         peopleType = "",
-        peopleQuery = "",
-        caseType = "",
-        caseQuery = "";
+        peopleQuery = "";
     const consultas = window.estudioConsultas({
         api, icon, paths, esc, toast, root, fmt, queryPeople, invalidar,
         objetivos: goals.map((g, i) => ({ ...g, nome: names[i] })),
         novoCaso: query => openNew({ query }),
+    });
+    const casos = window.estudioCasos({
+        api, esc, icon, invalidar, toast, day, field, caseIdentity, compactDocument, normalizeText,
     });
     window.estudioAcervo.alvos = {
         consultarPessoa: consultas.consultarPessoa,
@@ -195,6 +192,7 @@ window.estudioAcervo = function ({
     };
     function leave() {
         epoch++;
+        casos.sair();
         clearTimeout(delay);
         closePanel();
         root.hidden = true;
@@ -229,110 +227,40 @@ window.estudioAcervo = function ({
         return [tituloEstudio(name) || "Caso " + c.id, pending[c.alvo_tipo] || [category(c), doc].filter(Boolean).join(" ")];
     }
     const status = (s) =>
-        `<span class="tag ${s === "revisar" ? "amber" : ""}">${states[s] || states.andamento}</span>`;
-    function caseLine(c, short) {
-        const url = "#resumo/" + Number(c.id),
-            [name, detail] = caseIdentity(c),
-            label = "Abrir caso " + name;
-        if (short)
-            return link(
-                url,
-                folderArt +
-                    pair(name, detail) +
-                    '<span class="sub when">' +
-                    day(c.updated_at) +
-                    "</span>",
-                "line",
-                `aria-label="${esc(label)}" title="${esc(detail)}"`,
-            );
-        const title = c.nome && !c.placa && !c.telefone && !normalizeText(name).startsWith(normalizeText(c.nome.trim()))
-            && compactDocument(c.nome) !== c.alvo_documento ? tituloEstudio(c.nome) : "";
-        const meta = ["#" + c.id, title, c.tarefa].filter(Boolean).join(" · ");
-        const identity = `<span class="grow stack"><b title="${esc(name)}">${esc(name)}</b><span class="sub caseDocument">${esc(detail)}</span><span class="sub caseMeta">${esc(meta)}</span></span>`;
-        const button = (href, glyph, label, cls = "") =>
-            link(href, icon(glyph) + `<span><span class="verb">Abrir </span>${label}</span>`,
-                "link " + cls, `aria-label="Abrir ${label.toLowerCase()}"`);
-        const profileIcon = c.alvo_documento?.length === 14 ? "empresa" : "pessoa";
-        return `<div class="caseEntry">${link(url, folderArt + identity + status(c.situacao) + '<span class="place sub">' + day(c.updated_at) + "</span>", "line", `aria-label="${esc(label)}"`)}
- <div class="caseActions" role="group" aria-label="Ações do caso #${Number(c.id)}">
-    ${button(url, "folder", "Caso")}
-    ${c.ficha_id
-        ? button("#perfil/" + Number(c.ficha_id), profileIcon, "Ficha")
-        : `<span class="noProfile">${icon(profileIcon)}Sem ficha</span>`}
-    ${button("#caso/" + Number(c.id), "rede", "Quadro", "canvasGo")}
- </div></div>`;
+        `<span class="tag">${states[s] || states.andamento}</span>`;
+    function recentCase(c) {
+        const [name, detail] = caseIdentity(c);
+        return link("#resumo/" + Number(c.id),
+            folderArt + pair(name, detail) + '<span class="sub when">' + day(c.updated_at) + "</span>",
+            "line", `aria-label="Abrir caso ${esc(name)}" title="${esc(detail)}"`);
     }
-    async function listCases() {
-        clearTimeout(delay);
-        if (localCases && activeRoute === "casos") return renderCases();
-        const quick = activeRoute === "inicio";
-        const box = $(quick ? "#recent" : "#results");
-        const seq = ++caseRequest, turn = epoch;
-        const params = quick ? { modo: "recentes" }
-            : { modo: "casos", page: casePage, q: caseQuery, situacao: caseType };
+    async function recentCases() {
+        const box = $("#recent");
         box.setAttribute("aria-busy", "true");
-        box.querySelector(".syncNotice")?.remove();
         try {
-            const data = await api("/lista?" + new URLSearchParams(params));
-            if (turn !== epoch || seq !== caseRequest) return;
-            if (!quick && casePage > data.paginas) {
-                casePage = data.paginas;
-                return listCases();
-            }
-            allCases = data.casos;
-            // Até uma página completa, o filtro continua imediato, inclusive no celular.
-            localCases = !quick && !caseQuery && !caseType && (data.paginas || 1) === 1;
-            renderCases(data.paginas);
+            const data = await api("/lista?modo=recentes");
+            if (!box.isConnected) return;
+            box.innerHTML = data.casos.slice(0, 4).map(recentCase).join("") ||
+                empty("Comece com um CPF ou CNPJ para abrir seu primeiro caso.") + action("new", "Novo Caso");
         } catch (err) {
-            if (turn !== epoch || seq !== caseRequest) return;
-            if (!box.children.length) box.replaceChildren();
-            box.insertAdjacentHTML("afterbegin", '<div class="syncNotice sub">' + esc(err.message) +
-                action("reloadCases", "Tentar novamente") + "</div>");
+            if (box.isConnected) box.innerHTML = empty(err.message) + action("reloadCases", "Tentar novamente");
         } finally {
-            if (turn === epoch && seq === caseRequest) box.removeAttribute("aria-busy");
+            box.removeAttribute("aria-busy");
         }
-    }
-    function renderCases(pages = 1) {
-        const query = normalizeText(caseQuery);
-        const identifier = compactDocument(caseQuery).replace(/[()]/g, "");
-        const quick = activeRoute === "inicio",
-            list = quick
-                ? allCases.slice(0, 4)
-                : !localCases ? allCases : allCases.filter(
-                      (c) =>
-                          (!caseType || (c.situacao || "andamento") === caseType) &&
-                          (!caseQuery ||
-                              [c.nome, c.alvo_nome, c.nome_ficha, c.tarefa].some(
-                                  (value) => value && normalizeText(value).includes(query),
-                              ) ||
-                              String(c.id) === caseQuery.replace(/^#/, "") ||
-                              (identifier && [c.alvo_documento, c.placa, c.telefone].some((value) => value?.includes(identifier)))),
-                  );
-        const filtered = !quick && (allCases.length || caseQuery || caseType);
-        $(quick ? "#recent" : "#results").innerHTML =
-            (list.map((c) => caseLine(c, quick)).join("") ||
-                empty(filtered ? "Nenhum caso com esses filtros." : "Comece com um CPF ou CNPJ para abrir seu primeiro caso.") +
-                action(filtered ? "resetCases" : "new", filtered ? "Limpar filtros" : "Novo Caso")) +
-            (!quick && pages > 1 ? paginacaoEstudio(casePage, pages) : "");
     }
     const types = { "": "Todos", PF: "Pessoas Físicas", PJ: "Empresas" };
     const compactList = matchMedia("(max-width: 374px)");
-    const searchHint = (people) => compactList.matches ? "Buscar" : people ? "Buscar pessoas" : "Buscar nos casos";
+    const searchHint = () => compactList.matches ? "Buscar" : "Buscar pessoas";
     compactList.addEventListener("change", () => {
-        const input = $(".page .tools input[type=search]");
-        if (input) input.placeholder = searchHint(input.id === "search");
+        const input = $("#search");
+        if (input) input.placeholder = searchHint();
     });
-    function listView(people) {
-        const filters = people ? { ...types, rede: "Descobertas" } : { "": "Todos", ...states };
-        const current = people ? peopleType : caseType;
-        const kind = people ? "peopleType" : "caseType";
-        const search = people
-            ? field(searchHint(true), "search", "", "Nome, CPF, CNPJ ou Caso")
-            : field(searchHint(false), "caseSearch", "", "Buscar por nome, documento, placa, telefone ou número do caso");
-        return `<div class="flex tools">${search}
- <select id="mobileFilter" data-kind="${kind}" aria-label="${people ? "Filtrar por tipo" : "Filtrar por situação"}">${Object.entries(filters).map(([key,label]) => `<option value="${key}" ${key === current ? "selected" : ""}>${label}</option>`).join("")}</select>
- <div id="filters">${chips(filters, current, kind)}</div></div>
- <div class="box indexlist" id="results" aria-live="polite">${people ? "" : "Carregando…"}</div>`;
+    function listView() {
+        const filters = { ...types, rede: "Descobertas" };
+        return `<div class="flex tools">${field(searchHint(), "search", "", "Nome, CPF, CNPJ ou Caso")}
+ <select id="mobileFilter" data-kind="peopleType" aria-label="Filtrar por tipo">${Object.entries(filters).map(([key,label]) => `<option value="${key}" ${key === peopleType ? "selected" : ""}>${label}</option>`).join("")}</select>
+ <div id="filters">${chips(filters, peopleType, "peopleType")}</div></div>
+ <div class="box indexlist" id="results" aria-live="polite"></div>`;
     }
     // A lista e o seletor compartilham a atualização, inclusive ao trocar de tela.
     function sync() {
@@ -542,14 +470,13 @@ window.estudioAcervo = function ({
                 });
                 document.querySelector("#studioActions [data-act=new]").onclick = () => openNew();
             }
-            main.innerHTML = activeRoute === "inicio" ? home() : listView(people);
+            if (activeRoute === "casos") return casos.mostrar(main);
+            main.innerHTML = people ? listView() : home();
             if (people) {
                 $("#search").value = peopleQuery;
                 return peopleList();
             }
-            if ($("#caseSearch")) $("#caseSearch").value = caseQuery;
-            localCases = false;
-            return listCases();
+            return recentCases();
         } catch (e) {
             if (turn === epoch)
                 ($("#recent") || main).innerHTML =
@@ -956,13 +883,8 @@ window.estudioAcervo = function ({
             dialogState.page = event.detail;
             loadChoices(dialogState);
         } else if (event.target.closest("#results")) {
-            if (activeRoute === "casos") {
-                casePage = event.detail;
-                listCases();
-            } else {
-                peoplePage = event.detail;
-                peopleList();
-            }
+            peoplePage = event.detail;
+            peopleList();
             window.scrollTo(0, 0);
         }
     });
@@ -1037,20 +959,8 @@ window.estudioAcervo = function ({
             case "result":
                 await result(d);
                 break;
-            case "caseType":
-            case "resetCases":
-                caseType = param || "";
-                $("#mobileFilter").value = caseType;
-                if (name === "resetCases") {
-                    caseQuery = "";
-                    $("#caseSearch").value = "";
-                }
-                $("#filters").innerHTML = chips({ "": "Todos", ...states }, caseType, "caseType");
-                casePage = 1;
-                await listCases();
-                break;
             case "reloadCases":
-                await listCases();
+                await recentCases();
                 break;
             case "peopleType":
                 peopleType = param;
@@ -1103,14 +1013,6 @@ window.estudioAcervo = function ({
     };
     root.oninput = (e) => {
         const el = e.target;
-        if (el.id === "caseSearch") {
-            caseQuery = el.value.trim();
-            casePage = 1;
-            caseRequest++;
-            clearTimeout(delay);
-            if (localCases) renderCases();
-            else delay = setTimeout(listCases, 200);
-        }
         if (el.id === "search") {
             peopleQuery = el.value.trim();
             peoplePage = 1;

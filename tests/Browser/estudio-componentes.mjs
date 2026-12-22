@@ -44,3 +44,25 @@ export function componentes(html) {
     return html.replace("<x-estudio.sidebar />", sidebar)
         .replace("<x-estudio.header />", view("header").replace(/{{ .*? }}/g, ""));
 }
+
+// Simula a resposta paginada da API, incluindo as contagens antes do filtro.
+export function paginaCasos(casos, parametros) {
+    const normalizar = s => String(s ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    const busca = normalizar(parametros.get("q"));
+    const chave = busca.replace(/[.()/\s-]/g, "");
+    const encontrados = casos.filter(c => !busca || (busca.startsWith("#")
+        ? String(c.id) === busca.slice(1)
+        : [c.nome, c.nome_ficha, c.alvo_nome].some(v => normalizar(v).includes(busca)) ||
+            chave && [c.alvo_documento, c.placa, c.telefone].some(v => normalizar(v).includes(chave))));
+    const contagens = { todos: encontrados.length, novidade: 0, consultando: 0, parado: 0, concluido: 0 };
+    for (const c of encontrados) if (Object.hasOwn(contagens, c.situacao)) contagens[c.situacao]++;
+    const filtro = parametros.get("situacao") || "todos";
+    const lista = encontrados.filter(c => filtro === "todos" || c.situacao === filtro);
+    if (parametros.get("ordem") === "recentes") lista.sort((a, b) =>
+        Date.parse(b.ultima_atividade || b.updated_at) - Date.parse(a.ultima_atividade || a.updated_at));
+    const inicio = (Number(parametros.get("page") || 1) - 1) * 20;
+    return {
+        casos: lista.slice(inicio, inicio + 20), paginas: Math.ceil(lista.length / 20) || 1,
+        total: lista.length, contagens,
+    };
+}

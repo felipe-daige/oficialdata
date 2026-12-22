@@ -1,4 +1,4 @@
-import { componentes, conferirCor } from "./estudio-componentes.mjs";
+import { componentes, conferirCor, paginaCasos } from "./estudio-componentes.mjs";
 import { chromium } from "./Admin/playwright.mjs";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -338,7 +338,7 @@ try {
             if (path.endsWith("/consultas/historico"))
                 return route.fulfill({ json: { itens: [], paginas: 1 } });
             if (path.endsWith("/lista") && searchParams.get("modo") === "casos")
-                return route.fulfill({ json: { casos: responses.lista.casos, paginas: 1, total: responses.lista.casos.length } });
+                return route.fulfill({ json: paginaCasos(responses.lista.casos, searchParams) });
             if (path.endsWith("/resumo/1"))
                 return route.fulfill({ json: { id: 1, nome: caso.nome, layout: {}, revisao: 0, fichas: [responses.ficha.p] } });
             if (path.endsWith("/resumo/1/ligacoes"))
@@ -358,6 +358,24 @@ try {
         await p.goto("http://localhost/app/investigacao/estudio");
         await p.waitForSelector(".goals");
         const act = (key) => p.click('[data-act="' + key + '"]');
+        const linhasCasos = p.locator("tr[data-caso]");
+        const buscarCaso = async q => {
+            const resposta = p.waitForResponse(r => {
+                const url = new URL(r.url());
+                return url.pathname.endsWith("/lista") && url.searchParams.get("modo") === "casos" &&
+                    url.searchParams.get("q") === q;
+            });
+            await p.fill("#caseSearch", q);
+            await resposta;
+            await p.waitForSelector("#results:not([aria-busy]) .casoNome");
+        };
+        const abrirMenuCaso = async id => {
+            const linha = p.locator(`tr[data-caso="${id}"]`);
+            await linha.locator(".casoMais").click();
+            const menu = linha.locator(".casoMenu:popover-open");
+            await menu.waitFor();
+            return menu;
+        };
         const fecharGaveta = async () => {
             await p.click('dialog.gaveta[open] [data-a="close"]');
             await p.waitForSelector("dialog.gaveta[open]", { state: "detached" });
@@ -480,7 +498,7 @@ try {
             await act("clue:0");
             await act("close");
             await navigateRail("casos");
-            await p.waitForSelector(".caseEntry");
+            await linhasCasos.first().waitFor();
             assert.equal(await p.innerText("#studioHeading h1"), "Casos");
             const newCase = p.locator("#studioActions [data-act=new]");
             await newCase.click();
@@ -490,49 +508,82 @@ try {
             assert.ok(await newCase.evaluate(el => el.matches(":focus")));
             await newCase.blur();
             await p.mouse.move(width - 1, 140);
-            assert.ok((await p.locator(".caseEntry").first().boundingBox()).y <= (width <= 820 ? 150 : 175));
+            const busca = await p.locator(".listaCasos .field").boundingBox();
+            assert.ok(busca.y <= (width <= 820 ? 100 : 125));
+            const inicioLista = await linhasCasos.first().boundingBox();
+            const opcoes = await p.locator(".casosOpcoes").boundingBox();
+            assert.ok(inicioLista.y - opcoes.y - opcoes.height <= (width <= 760 ? 20 : 70));
             assert.equal(await p.locator('#routes [href="/app/investigacao"]').count(), 0);
+            assert.equal(await linhasCasos.count(), responses.lista.casos.length);
             for (const c of responses.lista.casos) {
-                const actions = p.locator(".caseActions").filter({ has: p.locator(`a[href="#resumo/${c.id}"]`) });
-                assert.equal(await actions.getByRole("link", {name: "Abrir quadro"}).getAttribute("href"), "#caso/" + c.id);
-                assert.equal(await actions.locator(".noProfile").count(), c.ficha_id ? 0 : 1);
-                assert.equal(await actions.locator('a[href^="#perfil/"]').count(), c.ficha_id ? 1 : 0);
+                const linha = p.locator(`tr[data-caso="${c.id}"]`);
+                const nome = linha.locator(".casoNome");
+                assert.equal(await nome.getAttribute("href"), "#resumo/" + c.id);
+                assert.equal(await nome.getAttribute("aria-label"), "Abrir Caso " + await nome.textContent());
+                const menu = await abrirMenuCaso(c.id);
+                assert.equal(await menu.getByRole("link", { name: "Abrir Quadro" }).getAttribute("href"), "#caso/" + c.id);
+                const ficha = menu.getByRole("link", { name: "Abrir Ficha" });
+                assert.equal(await ficha.count(), c.ficha_id ? 1 : 0);
+                if (c.ficha_id) assert.equal(await ficha.getAttribute("href"), "#perfil/" + c.ficha_id);
+                assert.equal(await linha.locator(":disabled").count(), 0);
+                assert.equal(await menu.getByRole("button", { name: "Marcar como Concluído" }).count(), 1);
+                assert.ok(await menu.evaluate(el => {
+                    const { left, right, top, bottom } = el.getBoundingClientRect();
+                    return left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight &&
+                        [...el.children].every(item => item.clientHeight >= 44 && item.scrollWidth <= item.clientWidth &&
+                            item.querySelector("svg")?.clientWidth > 0);
+                }));
+                await p.keyboard.press("Escape");
             }
-            assert.equal(await p.getAttribute('.caseActions [href="#perfil/1"]', "aria-label"), "Abrir ficha");
-            const columns = await p.locator(".caseActions").evaluateAll(groups =>
-                groups.map(group => Array.from(group.children, item => {
+            const colunas = await p.locator(".casosTabela tr").evaluateAll(linhas =>
+                linhas.map(linha => [...linha.cells].map(celula => {
+                    const { x, width } = celula.getBoundingClientRect();
+                    return [x, width];
+                })));
+            assert.equal(colunas[0].length, 5);
+            if (width > 760) for (const linha of colunas) assert.deepEqual(linha, colunas[0]);
+            const controles = await p.locator(".casoAcoes").evaluateAll(grupos =>
+                grupos.map(grupo => [...grupo.querySelectorAll(".casoPasso, .casoMais")].map(item => {
                     const { x, width, height } = item.getBoundingClientRect();
-                    if (height < 44 || item.scrollWidth > item.clientWidth || !item.querySelector("svg")?.clientWidth)
+                    if (height < 44 || width < 44 || item.scrollWidth > item.clientWidth || item.scrollHeight > item.clientHeight ||
+                        (item.matches(".casoMais") && !item.querySelector("svg")?.clientWidth))
                         throw new Error("Ação sem espaço ou sem ícone");
                     return [x, width, height];
                 })));
-            assert.equal(columns[0].length, 3);
-            for (const row of columns) assert.deepEqual(row, columns[0]);
-            assert.deepEqual(await p.locator(".caseEntry .stack b").allTextContents(), [
+            assert.equal(controles[0].length, 2);
+            for (const linha of controles) assert.deepEqual(linha, controles[0]);
+            assert.deepEqual(await p.locator(".casoAvatar").evaluateAll(itens => itens.map(el => el.dataset.tipo)),
+                ["PF", "veiculo", "PF", "PJ", "PJ", "telefone"]);
+            assert.deepEqual(await p.locator(".casoEtiqueta").allTextContents(), ["Cobrança", "Busca por Nome", "Fornecedor", "Empresa"]);
+            assert.deepEqual(await p.locator(".casoNome").allTextContents(), [
                 root.rotulo, "ABC1D23", "Letícia Almeida de Oliveira Nascimento",
                 "Companhia Brasileira de Serviços e Comércio LTDA", "Comércio e Indústria LTDA", "(11) 98765-4321",
             ]);
-            assert.deepEqual(await p.locator(".caseDocument").allTextContents(), [
+            assert.deepEqual(await p.locator(".casoDocumento").allTextContents(), [
                 "CPF 529.982.247-25", "Placa do Veículo", "CPF a identificar",
                 "CNPJ 04.252.011/0001-10", "CNPJ a identificar", "Telefone",
             ]);
-            const companyName = p.locator(".caseEntry .stack b").nth(3);
+            const companyName = p.locator(".casoNome").nth(3);
             assert.equal(await companyName.getAttribute("title"), await companyName.textContent());
             assert.ok(await companyName.evaluate(el => {
                 const name = el.textContent;
                 el.textContent = name.repeat(3).slice(0, 120);
                 const style = getComputedStyle(el);
-                const clipped = el.scrollWidth > el.clientWidth && style.whiteSpace === "nowrap"
-                    && style.overflow === "hidden" && style.textOverflow === "ellipsis";
+                const clipped = el.scrollHeight > el.clientHeight && el.clientHeight <= 2 * parseFloat(style.lineHeight) + 1
+                    && style.webkitLineClamp === "2" && style.overflow === "hidden" && style.textOverflow === "ellipsis";
                 el.textContent = name;
                 return clipped;
             }));
+            await p.evaluate(() => window.scrollTo(0, 0));
             await capture("casos-" + theme);
-            for (const q of ["leticia", "comercio ltda", "ABC-1D23", "(11) 98765-4321", "04.252.011/0001-10"]) {
-                await p.fill("#caseSearch", q);
-                assert.equal(await p.locator(".caseEntry").count(), 1);
+            for (const [q, id] of [["leticia", 43], ["comercio ltda", 44], ["ABC-1D23", 42],
+                ["(11) 98765-4321", 46], ["04.252.011/0001-10", 44], ["#45", 45]]) {
+                await buscarCaso(q);
+                assert.equal(await linhasCasos.count(), 1);
+                assert.equal(await linhasCasos.first().getAttribute("data-caso"), String(id));
             }
-            await p.fill("#caseSearch", "");
+            await buscarCaso("");
+            assert.equal(await linhasCasos.count(), responses.lista.casos.length);
             if (width <= 820) await p.click("#menu");
             else await p.hover("#rail #brand");
             await p.waitForSelector("#routes .selected");
@@ -603,13 +654,14 @@ try {
             if (width <= 820) await p.keyboard.press("Escape");
             else await p.mouse.move(540, 50);
             await p.waitForSelector("#rail strong", { state: "hidden" });
-            if (width < 756) {
-                await p.selectOption("#mobileFilter", "concluido");
-                await p.waitForSelector("[data-act=resetCases]");
-                await act("resetCases");
-                assert.equal(await p.inputValue("#mobileFilter"), "");
+            if (width <= 760) {
+                await p.click("[data-filtro=concluido]");
+                await p.click("[data-limpar]");
+                assert.equal(await p.getAttribute("[data-filtro=todos]", "aria-pressed"), "true");
+                await linhasCasos.first().waitFor();
+                assert.equal(await linhasCasos.count(), responses.lista.casos.length);
             }
-            await p.click('.caseActions [href="#perfil/1"]');
+            await (await abrirMenuCaso(1)).locator('[href="#perfil/1"]').click();
             await p.waitForSelector(".pfIdentity");
             await profileIcons("PF");
             assert.equal(await p.locator('main a[href="#pessoas"], #pfReturn').count(), 0);
@@ -621,13 +673,13 @@ try {
             assert.ok(await p.locator('.vHero summary[aria-label="Mais Ações"]').isVisible());
             assert.equal(await p.getAttribute("#routes .selected", "href"), "#pessoas");
             await p.goBack();
-            await p.click('.caseActions [href="#resumo/42"]');
+            await p.click('.casoNome[href="#resumo/42"]');
             await p.waitForSelector(".caseTitle");
             assert.equal(await p.locator(".qPerson.root").count(), 0);
             assert.equal(await p.innerText("#studioHeading .studioTitle"), "Resumo");
             assert.equal(await p.getAttribute("#studioActions a", "href"), "#caso/42");
             await p.click('#studioHeading [href="#casos"]');
-            await p.click('.caseActions [href="#caso/42"]');
+            await (await abrirMenuCaso(42)).locator('[href="#caso/42"]').click();
             await p.waitForSelector(".qPerson.root");
             assert.match(await p.innerText(".qPerson.root"), /ABC1D23/);
             assert.equal(await p.locator(".qPerson.root .odAvatar").count(), 0);
@@ -639,7 +691,7 @@ try {
             await p.waitForSelector('#sheet a[href="/app/investigacao/42"]');
             await fecharGaveta();
             await navigateRail("casos", "#menu");
-            await p.click('.caseActions [href="#caso/1"]');
+            await (await abrirMenuCaso(1)).locator('[href="#caso/1"]').click();
             await p.waitForSelector(".root");
             await navigateRail("pessoas", "#menu");
             await p.waitForSelector("[data-row]");
@@ -886,8 +938,9 @@ try {
         assert.ok(p.url().endsWith("#resumo/1"));
         await p.goBack();
         await navigateRail("casos");
-        await p.fill("#caseSearch", "529.982");
-        await p.click(".canvasGo");
+        await buscarCaso("529.982");
+        assert.equal(await linhasCasos.count(), 1);
+        await (await abrirMenuCaso(1)).locator('[href="#caso/1"]').click();
         assert.equal(await p.locator(".qPerson.root .nodeDoc").textContent(), "CPF 529.982.247-25");
         assert.equal(await p.locator(".qPerson.root .qInitials").textContent(), "MT");
         assert.equal(await p.locator('[data-person="info_28"] .qInitials').textContent(), "HT");

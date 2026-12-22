@@ -214,13 +214,10 @@
             });
         }
         const key = method + " " + path + (data ? JSON.stringify(data) : "");
-        const reusable = /^\/(caso|perfil|ficha|resumo)\/\d+($|\/ligacoes$)|^\/lista\?/.test(path);
+        // Toda abertura de resumo ou quadro registra a leitura. A lista de casos
+        // precisa refletir esse marcador e o fim de lotes na próxima visita.
+        const reusable = /^\/(perfil|ficha)\/\d+$|^\/resumo\/\d+\/ligacoes$|^\/lista\?(?!modo=casos\b)/.test(path);
         if (reusable) {
-            const summary = path.match(/^\/resumo\/(\d+)(?:\/ligacoes)?$/);
-            if (summary) {
-                const board = saved("POST /caso/" + summary[1] + "{}");
-                if (board?.fichas) return Promise.resolve(structuredClone(board));
-            }
             const cached = saved(key);
             if (cached) return Promise.resolve(structuredClone(cached));
         }
@@ -229,21 +226,16 @@
         const item = { revision, controller: method === "GET" ? new AbortController() : null };
         item.promise = send(path, data, method, item.controller?.signal)
             .then((value) => {
-                if (item.revision === revision && reusable) {
+                if (item.revision === revision) {
                     // O perfil e o quadro podem registrar origens que mudam as listagens.
-                    if (method === "POST") {
+                    if (method === "POST" && path !== "/consultas/historico") {
                         const profile = path.match(/^\/perfil\/(\d+)$/);
                         for (const cached of recent.keys()) {
                             if (profile && cached === "GET /ficha/" + profile[1]) continue;
                             if (/^GET \/(lista\?|ficha\/)/.test(cached)) recent.delete(cached);
                         }
-                        const summary = path.match(/^\/resumo\/(\d+)\/ligacoes$/);
-                        if (summary) {
-                            const previous = saved("GET /resumo/" + summary[1]);
-                            if (previous) previous.fichas = value.fichas;
-                        }
                     }
-                    remember(key, structuredClone(value));
+                    if (reusable) remember(key, structuredClone(value));
                 }
                 return value;
             })
@@ -270,12 +262,12 @@
         signal?.throwIfAborted();
         if (v === null) throw Error("Não foi possível abrir. Confira sua sessão e tente novamente.");
         if (!r.ok || r.redirected)
-            throw Error(
+            throw Object.assign(Error(
                 Object.values(v.errors || {}).flat()[0] ||
                     (r.status === 409
                         ? "Registro alterado em outra janela. Reabra para editar."
                         : "Não foi possível abrir. Confira sua sessão e tente novamente."),
-            );
+            ), { status: r.status });
         // A ficha e a gaveta podem abrir após uma consulta feita em outra tela.
         if (path === "/consultas" || path.startsWith("/consultas?") || path.startsWith("/catalogo/")) {
             const vistos = new Set();

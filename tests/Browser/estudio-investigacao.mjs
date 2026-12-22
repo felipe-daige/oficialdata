@@ -1,5 +1,5 @@
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes } from "./estudio-componentes.mjs";
+import { componentes, paginaCasos } from "./estudio-componentes.mjs";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
@@ -8,7 +8,7 @@ const html = componentes(readFileSync("resources/views/autenticado/investigacao/
 const base = "/app/investigacao/estudio";
 const cases = Array.from({ length: 23 }, (_, i) => ({
     id: i + 1, nome: "Dossiê " + (i + 1), alvo_tipo: "nome", alvo_nome: "Pessoa " + (i + 1),
-    updated_at: "2026-12-20", situacao: i === 22 ? "revisar" : "andamento",
+    updated_at: "2026-12-20", situacao: i === 22 ? "novidade" : "andamento",
 }));
 const p = { id: 1, documento: "52998224725", nome: "Pessoa 23" };
 const summary = { id: 23, nome: "Dossiê 23", fichas: [p], layout: {}, revisao: 0 };
@@ -48,12 +48,7 @@ try {
         if (path === "/lista") {
             const term = q.get("q");
             if (term === "Lenta") await stale.promise;
-            const rows = cases.filter(c => (!term || c.alvo_nome.includes(term)) &&
-                (!q.get("situacao") || c.situacao === q.get("situacao")));
-            const offset = (Number(q.get("page")) - 1) * 20;
-            return route.fulfill({ json: {
-                casos: rows.slice(offset, offset + 20), paginas: Math.ceil(rows.length / 20) || 1, total: rows.length,
-            } });
+            return route.fulfill({ json: paginaCasos(cases, q) });
         }
         if (path === "/resumo/23") return route.fulfill({ json: summary });
         if (path === "/resumo/23/ligacoes") {
@@ -78,20 +73,29 @@ try {
         return route.fulfill({ status: 404, json: {} });
     });
     await page.goto("http://localhost" + base + "#casos");
-    await page.locator(".caseEntry").first().waitFor();
-    assert.equal(await page.locator(".caseEntry").count(), 20);
+    await page.locator("tr[data-caso]").first().waitFor();
+    assert.equal(await page.locator("tr[data-caso]").count(), 20);
+    assert.equal(await page.innerText("[data-filtro=todos] span"), "23");
+    assert.equal(await page.innerText("[data-filtro=novidade] span"), "1");
     await page.getByLabel("Página", { exact: true }).selectOption("2");
     await page.locator('a[href="#resumo/23"]').first().waitFor();
-    assert.equal(await page.locator(".caseEntry").count(), 3);
+    assert.equal(await page.locator("tr[data-caso]").count(), 3);
     const sent = page.waitForRequest(r => r.url().includes("q=Lenta"));
     await page.fill("#caseSearch", "Lenta");
     await sent;
-    assert.equal(await page.locator(".caseEntry").count(), 3);
+    assert.equal(await page.locator("tr[data-caso]").count(), 3);
     await page.fill("#caseSearch", "Pessoa 23");
-    await page.waitForFunction(() => document.querySelectorAll(".caseEntry").length === 1);
+    await page.waitForFunction(() => document.querySelectorAll("tr[data-caso]").length === 1);
+    assert.equal(await page.innerText("[data-filtro=todos] span"), "1");
     stale.resolve();
-    await page.click('[data-act="caseType:revisar"]');
-    await page.locator('#results:not([aria-busy]) a[href="#resumo/23"]').first().click();
+    const filtrada = page.waitForResponse(r => r.url().includes("situacao=novidade"));
+    await page.click("[data-filtro=novidade]");
+    const params = new URL((await filtrada).url()).searchParams;
+    assert.equal(params.get("page"), "1");
+    assert.equal(params.get("q"), "Pessoa 23");
+    assert.equal(params.get("ordem"), "acao");
+    assert.equal(await page.getAttribute("[data-filtro=novidade]", "aria-pressed"), "true");
+    await page.locator('#results:not([aria-busy]) .casoNome[href="#resumo/23"]').click();
     await page.locator("#caseLinks[aria-busy]").waitFor();
     assert.ok(await page.locator("[data-act=task]").isEnabled());
     assert.ok(!scripts.some(path => /estudio-(quadro|perfil|catalogo|exemplos)\.js/.test(path)));
