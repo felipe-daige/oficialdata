@@ -220,6 +220,7 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 
 ### Adicionar Alvo
 
+- [x] 21/12/2026 | Notificar cadastros, vínculos e exclusões confirmados e aceitar `aoUsar` para devolver a seleção.
 - [x] 21/12/2026 | Reconhecedor e cinco rotas do piloto.
 - [x] 21/12/2026 | Distinguir CPF e celular pela pontuação e manter os CPFs ambíguos no lote com aviso.
 - [x] 21/12/2026 | Gaveta para os oito tipos, cadastro, vínculo opcional e objetivos após a inclusão de uma ficha.
@@ -381,6 +382,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 21/12/2026 | [Adicionar Alvo](#adicionar-alvo) emite `estudio:alvo-adicionado` e `estudio:alvo-desfeito` após a confirmação do servidor. Com `aoUsar`, devolve uma pessoa, empresa ou matrícula sem abrir consultas.
 
 - 21/12/2026 | [Adicionar Alvo](#adicionar-alvo) ganhou a busca do topo, com recentes, abertura pelo teclado e acesso direto aos objetivos. Testes de navegador com rotas simuladas em dois temas e dois tamanhos de tela.
 
