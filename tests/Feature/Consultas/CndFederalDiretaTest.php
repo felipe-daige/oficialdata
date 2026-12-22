@@ -1,8 +1,9 @@
 <?php
 
 use App\Services\Consultas\Fontes\CndFederalDiretaFonte;
+use App\Services\Consultas\Rfb\CertidoesFila;
 use App\Services\Rpa\RpaClient;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * CND Federal é UMA fonte para quem compra e DOIS caminhos de execução: o provedor (InfoSimples,
@@ -50,13 +51,13 @@ it('não se anuncia pronta sem liberação explícita — a paga entrega e esta 
     expect((new CndFederalDiretaFonte)->pronta())->toBeFalse();
 });
 
-it('mesmo liberada, fica indisponível sem o contêiner de RPA configurado', function () {
+it('mesmo liberada, fica indisponível com o atendente das certidões parado', function () {
     config()->set('advocacia.fontes_publicas_liberadas', ['cnd_federal_direta']);
 
-    $rpa = Mockery::mock(RpaClient::class);
-    $rpa->shouldReceive('configurado')->andReturnFalse();
+    $fila = Mockery::mock(CertidoesFila::class);
+    $fila->shouldReceive('atendenteVivo')->andReturnFalse();
 
-    expect((new CndFederalDiretaFonte($rpa))->pronta())->toBeFalse();
+    expect((new CndFederalDiretaFonte($fila))->pronta())->toBeFalse();
 });
 
 it('exige data de nascimento para CPF, e não para CNPJ', function () {
@@ -221,54 +222,36 @@ it('guarda por qual via a certidão veio', function () {
 });
 
 /**
- * 🔴 Nó de RPA fora do ar tem de DESLIGAR a fonte, não pendurar a consulta.
+ * 🔴 Atendente parado tem de DESLIGAR a fonte, não pendurar a consulta.
  *
- * O nó desta fonte é REMOTO (túnel SSH) e o timeout da chamada é de 540 s. Sem esta checagem, uma
- * instância caída faria cada consulta ficar 9 minutos pendurada antes de desistir — com 3 workers,
- * uma fila de CNDs travaria a plataforma por causa de uma máquina que nem é nossa.
- *
- * Fora do ar, a fonte some e a `CndFederalFonte` do provedor atende como sempre: o cliente não
- * percebe, perde-se a economia e não a certidão.
+ * Desde 22/12/2026 a CND direta sai pela fila do atendente do CIB (o Chrome logado no portal da
+ * Receita). Sem batimento recente em `rpa/rfb-certidoes/status.json`, a fonte some e a
+ * `CndFederalFonte` do provedor atende como sempre: perde-se a economia, não a certidão.
  */
-it('🔴 nó de RPA fora do ar desliga a fonte — a paga volta a atender', function () {
+it('🔴 atendente sem batimento desliga a fonte e a paga volta a atender', function () {
     config()->set('advocacia.fontes_publicas_liberadas', ['cnd_federal_direta']);
-    config()->set('rpa.token', 'tok');
-    Cache::forget('cnd_federal_direta:no_vivo');
+    Storage::fake('local');
+    Storage::disk('local')->put('rpa/rfb-certidoes/status.json', json_encode(['ts' => now()->subMinutes(5)->toIso8601String()]));
 
-    $morto = new class extends RpaClient
-    {
-        public function saude(): array
-        {
-            return ['estado' => 'FALHA', 'codigo' => 'RPA_INALCANCAVEL'];
-        }
-    };
+    expect((new CndFederalDiretaFonte)->pronta())->toBeFalse();
 
-    expect((new CndFederalDiretaFonte($morto))->pronta())->toBeFalse();
-
-    // E o resolver volta a escolher a paga, sem ninguém precisar mexer em config.
-    Cache::forget('cnd_federal_direta:no_vivo');
-    $resolver = new \App\Services\Consultas\CaminhoDiretoResolver(
-        federal: new CndFederalDiretaFonte($morto),
-    );
+    $resolver = new \App\Services\Consultas\CaminhoDiretoResolver(federal: new CndFederalDiretaFonte);
 
     expect($resolver->efetiva(new \App\Services\Consultas\Fontes\CndFederalFonte, ['documento' => '60746948000112'])->chave())
         ->toBe('cnd_federal');
 });
 
-it('nó respondendo mantém a fonte de pé', function () {
+it('atendente com batimento recente mantém a fonte de pé e o resolver troca pela direta', function () {
     config()->set('advocacia.fontes_publicas_liberadas', ['cnd_federal_direta']);
-    config()->set('rpa.token', 'tok');
-    Cache::forget('cnd_federal_direta:no_vivo');
+    Storage::fake('local');
+    Storage::disk('local')->put('rpa/rfb-certidoes/status.json', json_encode(['ts' => now()->subSeconds(20)->toIso8601String()]));
 
-    $vivo = new class extends RpaClient
-    {
-        public function saude(): array
-        {
-            return ['ok' => true, 'estado' => 'SUCESSO'];
-        }
-    };
+    expect((new CndFederalDiretaFonte)->pronta())->toBeTrue();
 
-    expect((new CndFederalDiretaFonte($vivo))->pronta())->toBeTrue();
+    $resolver = new \App\Services\Consultas\CaminhoDiretoResolver(federal: new CndFederalDiretaFonte);
+
+    expect($resolver->efetiva(new \App\Services\Consultas\Fontes\CndFederalFonte, ['documento' => '60746948000112'])->chave())
+        ->toBe('cnd_federal_direta');
 });
 
 /**

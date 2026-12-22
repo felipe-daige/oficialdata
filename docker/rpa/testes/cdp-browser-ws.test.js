@@ -50,6 +50,26 @@ test('clique CDP exige alvo visível e envia mouse somente na aba própria', asy
   } finally { await rm(perfil,{recursive:true,force:true}); }
 });
 
+test('digitarTexto manda keyDown e keyUp por caractere, só na aba própria e só letra ou número', async () => {
+  const perfil = await mkdtemp(join(tmpdir(), 'cdp-teclas-test-'));
+  try {
+    await writeFile(join(perfil,'DevToolsActivePort'),'9222\n/devtools/browser/teste\n');
+    SocketSimulado.conexoes = [];
+    const browser = await conectarPorPerfil({perfil,WebSocketImpl:SocketSimulado});
+    const page = await browser.newPage();
+    await page.digitarTexto('6a1');
+    const socket = SocketSimulado.conexoes.at(-1);
+    const teclas = socket.enviados.filter(m=>m.method==='Input.dispatchKeyEvent');
+    assert.deepEqual(teclas.map(m=>`${m.params.type}:${m.params.key}`),['keyDown:6','keyUp:6','keyDown:a','keyUp:a','keyDown:1','keyUp:1']);
+    assert.deepEqual(teclas.filter(m=>m.params.type==='keyDown').map(m=>[m.params.code,m.params.windowsVirtualKeyCode]),[['Digit6',54],['KeyA',65],['Digit1',49]]);
+    assert.ok(teclas.every(m=>m.sessionId==='sessao-nova'));
+    await assert.rejects(page.digitarTexto('63.112'),/TEXTO_INVALIDO/);
+    const [humana] = await browser.pages();
+    await assert.rejects(humana.digitarTexto('1'),/ABA_ALHEIA/);
+    await browser.disconnect();
+  } finally { await rm(perfil,{recursive:true,force:true}); }
+});
+
 test('erro de navegação não é aceito como página carregada e não vaza URL', async () => {
   const perfil = await mkdtemp(join(tmpdir(), 'cdp-navigation-test-'));
   class SocketFalha extends SocketSimulado {
