@@ -10,6 +10,7 @@ use App\Support\NomeFonte;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Resumo diário e semanal da operação para o WhatsApp do admin (2026-10-16).
@@ -244,7 +245,28 @@ class ResumoOperacao
             $itens[] = "Pedido de cartório #{$p->id} (lote {$p->consulta_lote_id}) sem confirmação desde {$desde}";
         }
 
+        if ($ecib = $this->ecibVoltou()) {
+            $itens[] = $ecib;
+        }
+
         return $itens;
+    }
+
+    /**
+     * O PDF oficial do CIB (e-CIB) dava 500 na Receita em 22/12/2026. O atendente do CIB tenta um por dia e grava o
+     * resultado no batimento (`ecib`); quando vier PDF, entregar o documento da fonte vira trabalho a fazer.
+     */
+    private function ecibVoltou(): ?string
+    {
+        $disco = Storage::disk('local');
+        $arquivo = 'rpa/cib/status.json';
+        $ecib = $disco->exists($arquivo) ? (((array) json_decode((string) $disco->get($arquivo), true))['ecib'] ?? null) : null;
+        if (! is_array($ecib) || ($ecib['ok'] ?? false) !== true) {
+            return null;
+        }
+        $quando = isset($ecib['ts']) ? ' em '.CarbonImmutable::parse((string) $ecib['ts'])->setTimezone(self::FUSO)->format('d/m') : '';
+
+        return "A Receita voltou a entregar o PDF oficial do CIB (e-CIB){$quando}: dá para pôr o documento da fonte no relatório";
     }
 
     private function montar(string $tipo, CarbonImmutable $ini, CarbonImmutable $fim, array $d, ?array $antes): string

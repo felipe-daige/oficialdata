@@ -409,3 +409,46 @@ test('mantém-viva: Receita lenta não dispara relogin', async () => {
   assert.equal(r.acao, 'sem_resposta');
   assert.deepEqual(f.garantias, []);
 });
+
+const { jsBaixarEcib, sondarEcib, sondaEcibVencida, SONDA_ECIB_MS, ECIB_MAX_BYTES } = await import('../ferramentas/cib-atendente.mjs');
+
+test('e-CIB: a chamada compila, vai ao caminho do PDF e não devolve o token', () => {
+  const js = jsBaixarEcib('VQ9GCFQ1');
+  assert.doesNotThrow(() => new Function(`return (${js});`));
+  assert.match(js, /consultar-gerir-imoveis\/api\/cib\/ecib_urbano\//);
+  assert.match(js, /"VQ9GCFQ1"/);
+  assert.match(js, /%PDF-/);
+  assert.match(js, new RegExp(String(ECIB_MAX_BYTES)));
+  assert.equal(/return[^;]*Authorization/.test(js), false);
+});
+
+test('e-CIB: só é PDF bom com corpo %PDF- e 200; a amostra é guardada', async () => {
+  const guardadas = [];
+  const r = await sondarEcib({ baixar: async () => ({ status: 200, pdf: true, bytes: 51234, base64: 'JVBERi0=' }), guardarAmostra: async (b) => { guardadas.push(b); }, agora: () => 0 });
+  assert.deepEqual(r, { ts: '1970-01-01T00:00:00.000Z', ok: true, status: 200, bytes: 51234 });
+  assert.deepEqual(guardadas, ['JVBERi0=']);
+  // 200 sem PDF (página de erro em HTML) não conta.
+  const html = await sondarEcib({ baixar: async () => ({ status: 200, pdf: false, corpo: '<html>  erro </html>' }), agora: () => 0 });
+  assert.equal(html.ok, false);
+  assert.equal(html.mensagem, '<html> erro </html>');
+});
+
+test('e-CIB: o 500 de hoje, sessão ausente e Receita lenta ficam como falha, sem lançar', async () => {
+  const r500 = await sondarEcib({ baixar: async () => ({ status: 500, pdf: false, corpo: '{"message":"Ocorreu um erro inesperado!"}' }) });
+  assert.equal(r500.ok, false);
+  assert.equal(r500.status, 500);
+  assert.match(r500.mensagem, /erro inesperado/);
+  assert.equal((await sondarEcib({ baixar: async () => ({ status: 0, corpo: 'SEM_CABECALHOS' }) })).mensagem, 'sem sessão na aba');
+  assert.equal((await sondarEcib({ baixar: async () => ({ status: 0, corpo: 'TEMPO_ESGOTADO' }) })).mensagem, 'a Receita não respondeu a tempo');
+  const caiu = await sondarEcib({ baixar: async () => { throw new Error('Target closed'); } });
+  assert.equal(caiu.ok, false);
+  assert.match(caiu.mensagem, /Target closed/);
+});
+
+test('e-CIB: uma sonda por dia, contando a de antes de o atendente reiniciar', () => {
+  const agora = Date.parse('2026-12-23T12:00:00Z');
+  assert.equal(sondaEcibVencida(null, agora), true);
+  assert.equal(sondaEcibVencida({ ts: 'lixo' }, agora), true);
+  assert.equal(sondaEcibVencida({ ts: new Date(agora - SONDA_ECIB_MS + 60_000).toISOString() }, agora), false);
+  assert.equal(sondaEcibVencida({ ts: new Date(agora - SONDA_ECIB_MS).toISOString() }, agora), true);
+});
