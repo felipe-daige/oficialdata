@@ -11,6 +11,7 @@ const html = componentes(readFileSync("resources/views/autenticado/investigacao/
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 const prints = process.env.ESTUDIO_CAPTURAS;
 const familias = {
+    vinculos: { titulo: "Vínculos", simbolo: "rede", cena: ".teiaVinculos", espera: ".noTeia.raiz" },
     bens: { titulo: "Bens", simbolo: "home", cena: ".mapaBens", espera: ".varreduraBens" },
     dividas: { titulo: "Dívidas e Protestos", simbolo: "wallet", cena: ".impressora", espera: ".fenda span" },
     certidoes: { titulo: "Certidões", simbolo: "certificate", cena: ".folhasCertidoes", espera: ".esperando .papelCertidao i" },
@@ -18,21 +19,30 @@ const familias = {
 
 async function testar(width, tema, familia, variante) {
     const altura = width === 390 ? 844 : 900;
-    const reduzido = variante === "Vazio" || variante === "Muitos";
-    const pessoaId = dados.busca.pessoas[0].id;
+    const reduzido = ["Vazio", "Muitos", "Cpf"].includes(variante);
+    const lote = dados.lotes[familia + variante], id = lote.final.consulta_lote_id;
+    const empresa = lote.resultado.vinculos.tipo_pessoa === "PJ";
+    const pessoaId = empresa ? dados.lista.pessoas.find(p => p.documento === "19131243000197").id : dados.busca.pessoas[0].id;
     const p = await browser.newPage({
         viewport: { width, height: altura }, hasTouch: width === 390, reducedMotion: reduzido ? "reduce" : "no-preference",
     });
     const erros = [], chamadas = [];
     p.setDefaultTimeout(7500);
     p.on("pageerror", e => erros.push(e.message));
-    const lote = dados.lotes[familia + variante], id = lote.final.consulta_lote_id;
     const { titulo, simbolo, cena, espera } = familias[familia];
     const fontes = lote.emCurso.rede.alvos[0].fontes.map(f => f.nome);
     // Retoma o mesmo registro que a pílula conserva ao recarregar a página.
     await p.addInitScript(info => {
         sessionStorage.setItem("estudio:lote:test:" + info.id, JSON.stringify({ ...info, inicio: Date.now() }));
     }, { id, titulo, simbolo, familia, fontes, pessoaId, fixa: true });
+    // A navegação termina na troca de rota. A ficha completa tem sua própria suíte.
+    if (familia === "vinculos") await p.addInitScript(() => {
+        addEventListener("hashchange", e => {
+            if (location.hash.startsWith("#perfil/")) e.stopImmediatePropagation();
+        }, true);
+    });
+    let abrirFicha;
+    const cadastro = new Promise(resolve => { abrirFicha = resolve; });
     let liberar;
     const pronta = new Promise(resolve => { liberar = resolve; });
     let final = reduzido;
@@ -44,6 +54,15 @@ async function testar(width, tema, familia, variante) {
         if (pathname === base) return route.fulfill({ contentType: "text/html", body: html });
         if (pathname === "/favicon.ico") return route.abort();
         chamadas.push(pathname);
+        if (pathname === base + "/pessoas" && req.method() === "POST") {
+            const { documento } = req.postDataJSON();
+            if (dados.vinculadas[documento]) {
+                await cadastro;
+                return json(dados.vinculadas[documento]);
+            }
+            erros.push("Cadastro inesperado");
+            return route.abort();
+        }
         if (pathname === base + "/lista") return json(searchParams.get("modo") === "recentes" ? dados.recentes : dados.lista);
         if (pathname === base + "/ficha/" + pessoaId) return json(dados.comProtestos);
         if (pathname === base + "/catalogo/" + pessoaId) return json(dados.catalogoFicha);
@@ -108,7 +127,17 @@ async function testar(width, tema, familia, variante) {
             await g.locator(cena).waitFor();
             assert.equal(await g.locator(".carimbo, .negativa, .positiva, .comImovel, .itemCupom").count(), 0);
             assert.ok(await g.locator(espera).first().evaluate(el => el.getAnimations().some(a => a.playState === "running")));
+            assert.equal(await g.locator(".pessoaTeia, .empresaTeia, .pistaVinculos").count(), 0);
             liberar();
+            if (familia === "vinculos") {
+                assert.equal(fontes.length, 3);
+                assert.equal(lote.emCurso.rede.alvos[0].fontes.filter(f => f.estado === "recebida").length, 1);
+                await g.locator(".pessoaTeia").first().waitFor();
+                assert.equal(await g.locator(".pessoaTeia").count(), 2);
+                assert.equal(await g.locator(".fioTeia").count(), 2);
+                assert.equal(await g.locator(".empresaTeia, .pistaVinculos, .comum").count(), 0);
+                assert.match(await g.locator(".andamentoFamilia").innerText(), /Participação Societária/);
+            }
             if (familia === "certidoes") {
                 await g.locator(".folhaConsulta.positiva").waitFor();
                 assert.equal(await g.locator(".folhaConsulta").count(), 3);
@@ -147,6 +176,12 @@ async function testar(width, tema, familia, variante) {
             assert.deepEqual(await g.evaluate(d => d.getAnimations({ subtree: true }).map(a => a.animationName)), []);
             await p.emulateMedia({ reducedMotion: "no-preference" });
             final = true;
+            if (familia === "vinculos") {
+                await g.locator(".noTeia.comum").waitFor();
+                assert.equal(await g.locator(".empresaTeia").count(), 3);
+                assert.equal(await g.locator(".fioTeia.comum").count(), 2);
+                assert.match(await g.locator(".pistaVinculos").innerText(), /1 Pista/);
+            }
             if (familia === "dividas") {
                 await g.locator(".totalCupom").waitFor();
                 assert.equal(await g.locator(".itemCupom").count(), 3);
@@ -166,6 +201,28 @@ async function testar(width, tema, familia, variante) {
             if (familia === "bens") {
                 assert.equal(await g.locator("[data-pedir], .pedirTodas").count(), 0);
                 assert.match(await g.locator(".pe").innerText(), /Abrir na Ficha/);
+            }
+        } else if (familia === "vinculos") {
+            const muitos = variante === "Muitos";
+            assert.equal(await resultado.locator(".socios article").count(), empresa ? (muitos ? 15 : 2) : 0);
+            assert.equal(await resultado.locator(".empresas article").count(), empresa ? (muitos ? 25 : 3) : 2);
+            assert.equal(await resultado.locator(".parentes article").count(), empresa ? 0 : 10);
+            assert.equal(await resultado.locator(".pistaVinculos").count(), Number(!variante));
+            assert.equal(await resultado.locator(".empresaAlvo").count(), Number(empresa));
+            if (!variante) {
+                assert.equal(await resultado.locator("h3").innerText(), "2 sócios e 3 outras empresas");
+                assert.match(await resultado.locator(".empresaAlvo").innerText(), /Ativa[\s\S]*27\/03\/2018[\s\S]*182\.000,00[\s\S]*Campinas/);
+                assert.equal(await resultado.locator(".socios .abrirVinculo").count(), 1);
+                assert.equal(await resultado.locator(".empresas .abrirVinculo").count(), 3);
+                assert.match(await resultado.locator(".socios").innerText(), /\*\*\*\.982\.247-\*\*/);
+                assert.doesNotMatch(await resultado.locator(".socios").innerText(), /%/);
+                assert.match(await resultado.locator(".pistaVinculos").innerText(), /Marina Teles Andrade e Pedro Lima.*Ponte Projetos/);
+                await resultado.locator(".socios .marcaFonte img").waitFor();
+            } else if (muitos) {
+                assert.equal(await resultado.locator(".socios .destaque").count(), 15);
+            } else {
+                assert.equal(await resultado.locator("h3").innerText(), "2 empresas e 10 parentes");
+                assert.equal(await resultado.locator(".parentes .abrirVinculo").count(), 0);
             }
         } else if (familia === "bens") {
             const n = variante === "Muitos" ? 20 : 2;
@@ -217,9 +274,33 @@ async function testar(width, tema, familia, variante) {
             assert.equal(await g.locator(".pe").innerText(), "Abrir na Ficha");
         }
         await conferir(variante === "Vazio" ? "vazio" : "resultado");
-        if (variante === "Muitos") {
+        if (familia === "vinculos") {
+            assert.equal(await g.locator(".pe a").innerText(), empresa ? "Abrir Ficha da Empresa" : "Abrir na Ficha");
+            assert.equal(await g.locator(".pe a").getAttribute("href"), "#perfil/" + pessoaId);
+            assert.equal(await g.locator(".pe button").innerText(), "Nova Consulta");
+            assert.ok(!chamadas.includes(base + "/pessoas"));
+            if (!variante) {
+                const doc = tema === "claro" ? "12345678909" : "11222333000181";
+                const botao = resultado.locator(`[data-abrir-ficha="${doc}"]`);
+                await botao.hover();
+                await botao.focus();
+                await conferirCor(botao, "var(--link, var(--blue))");
+                await botao.click();
+                assert.ok(await botao.isDisabled());
+                await conferirCor(botao, "var(--tinta-suave, var(--sub))");
+                abrirFicha();
+                await p.waitForURL("**#perfil/" + dados.vinculadas[doc].id);
+                assert.equal(chamadas.filter(path => path === base + "/pessoas").length, 1);
+            }
+        }
+        if (variante === "Muitos" || variante === "Cpf") {
             await corpo.locator(".resultadoCompleto").scrollIntoViewIfNeeded();
             assert.ok(await corpo.evaluate(d => d.scrollTop > 0));
+        }
+        if (variante === "Vazio" && familia === "vinculos" && width === 1440 && tema === "claro") {
+            await g.getByRole("button", { name: "Nova Consulta" }).click();
+            await g.getByText("Que vínculos procurar?", { exact: true }).waitFor();
+            assert.equal(await g.locator('[aria-current="step"]').innerText(), "Escolher");
         }
         if (variante === "Vazio" && familia === "dividas" && width === 1440 && tema === "claro") {
             // O histórico usa o mesmo molde, preserva o link da fonte e não cria um novo pedido.
@@ -275,6 +356,7 @@ async function testar(width, tema, familia, variante) {
         if (prints) await p.screenshot({ path: prints + "/falha.png" });
         throw e;
     } finally {
+        abrirFicha();
         liberar();
         await p.close();
     }
@@ -283,6 +365,7 @@ async function testar(width, tema, familia, variante) {
 try {
     for (const familia of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(familias)) {
         if (familia === "bens") await testar(390, "claro", familia, "Veiculos");
+        if (familia === "vinculos") await testar(390, "escuro", familia, "Cpf");
         for (const width of [1440, 390])
             for (const tema of ["claro", "escuro"])
                 for (const variante of ["", "Vazio", "Muitos"]) await testar(width, tema, familia, variante);

@@ -298,6 +298,7 @@
   }
   function nomeFonte(item) {
     return ({
+      cadastro: "Sócios da Empresa", investigativa_cpf: "Base Privada", vinculos_societarios: "Vínculos Societários",
       pesquisa_previa_bens: "Pesquisa Prévia de Bens", participacao_societaria: "Participação Societária", historico_veicular: "Histórico Veicular",
       protestos: "Protestos em Cartório", pgfn_devedores: "Dívida Ativa da União", pge_sp_divida_ativa: "Dívida Ativa de SP",
       cnd_federal: "Federal", cnd_federal_direta: "Federal", cndt: "Trabalhista",
@@ -664,6 +665,16 @@
     }
   }
 
+  function contagemResumo() {
+    const totais = [];
+    function contar(n, um, varios) {
+      if (!n) return;
+      if (totais.length) totais.at(-1).rotulo += " e ";
+      totais.push({ n, rotulo: " " + plural(n, um, varios) });
+    }
+    return { totais, contar };
+  }
+
   class Bens extends ResultadoFontes {
     static molde = `<div class="resultadoFamilia resultadoBens">
       ${cabecalho("home", arteBens)}
@@ -721,12 +732,7 @@
       const { imoveis, veiculos } = bens;
       const fonteImoveis = "pesquisa_previa_bens", fonteEmpresas = "participacao_societaria", fonteVeiculos = "historico_veicular";
       const sem = vazias(this.dados, [fonteImoveis, fonteEmpresas, fonteVeiculos]);
-      const totais = [];
-      function contar(n, um, varios) {
-        if (!n) return;
-        if (totais.length) totais.at(-1).rotulo += " e ";
-        totais.push({ n, rotulo: " " + plural(n, um, varios) });
-      }
+      const { totais, contar } = contagemResumo();
       contar(imoveis.length, "imóvel", "imóveis");
       contar(bens.empresas.length, "empresa");
       if (!totais.length) contar(veiculos.length, "veículo");
@@ -739,6 +745,168 @@
     }
   }
 
+  const arteVinculos = `<svg class="ilustraFamilia" viewBox="0 0 108 90" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="54" cy="45" rx="44" ry="39" stroke-dasharray="3 3"/><path d="m20 62 34-42 34 42Z"/>
+    <circle class="solid" cx="54" cy="21" r="17"/><path d="M47 31V12h10v19m0-13h5v13m-12-14h4m-4 5h4m-4 5h4"/>
+    <circle class="sheet" cx="20" cy="62" r="17"/><circle cx="20" cy="58" r="5"/><path d="M11 71a9 8 0 0 1 18 0"/>
+    <circle class="sheet" cx="88" cy="62" r="17"/><circle cx="88" cy="58" r="5"/><path d="M79 71a9 8 0 0 1 18 0"/>
+  </svg>`;
+  const recebeu = (dados, chave) => dados.fontes.some(f => mesmaFonte(f, chave) && f.respondida);
+  function fonteEmCurso({ fontes, final, mensagem }) {
+    if (mensagem === "Reconectando") return mensagem;
+    if (final) return "Conferindo as Respostas";
+    const fonte = fontes.find(f => f.ativa) || fontes.find(f => !f.tom && f.chave);
+    if (!fonte) return "Consultando as Fontes";
+    return (fonte.ativa ? "Consultando " : "Aguardando ") + nomeFonte(fonte);
+  }
+
+  // Posições fixas da ilustração. Só a presença dos nós e das ligações vem do lote.
+  const lugares = { raiz: [203, 38], a: [111, 126], b: [295, 126], c: [65, 214], d: [203, 214], e: [341, 214] };
+  function fio(de, para) {
+    const caminho = "M" + lugares[de].join(" ") + "L" + lugares[para].join(" ");
+    const chave = de + para;
+    return `<sc-if value="{{fios.${chave}}}"><g class="fioTeia {{fios.${chave}}}">
+      <path d="${caminho}" pathLength="1"/><path class="pulsoTeia" d="${caminho}" pathLength="1"/>
+    </g></sc-if>`;
+  }
+  const teia = `<div class="teiaVinculos" aria-hidden="true">
+    <svg viewBox="0 0 406 248" preserveAspectRatio="none">
+      ${["a", "b", "c", "d", "e"].map(dest => fio("raiz", dest)).join("")}
+      ${["c", "d", "e"].map(dest => fio("a", dest) + fio("b", dest)).join("")}
+    </svg>
+    <sc-for list="{{nos}}" as="no"><div class="noTeia {{no.classe}}" data-posicao="{{no.posicao}}">
+      <strong title="{{no.nome}}">{{no.nome}}</strong>
+      <sc-if value="{{no.dado}}"><span>{{no.dado}}</span></sc-if>
+    </div></sc-for>
+  </div>`;
+  const avisoPista = `<sc-if value="{{pistas.length}}"><aside class="pistaVinculos">
+    <span aria-hidden="true">${icon("link")}</span><div>
+      <b>{{rotuloPistas}}</b>
+      <sc-for list="{{pistas}}" as="p"><p>{{p}}</p></sc-for>
+    </div>
+  </aside></sc-if>`;
+  const textoPista = p => p.socios.join(" e ") + " também aparecem no quadro de " + p.empresa.replace(/\.$/, "") + ".";
+
+  class BuscandoVinculos extends Processando {
+    static molde = `${teia}${avisoPista}${andamento}`;
+    valores() {
+      const dados = this.dados, v = dados.detalhe?.vinculos;
+      const pj = v?.tipo_pessoa === "PJ";
+      const empresa = recebeu(dados, "cadastro") && v?.empresa;
+      const socios = (v?.socios || []).filter(s => recebeu(dados, s.fonte));
+      const empresas = (v?.empresas || []).filter(e => recebeu(dados, e.fonte));
+      const parentes = recebeu(dados, "investigativa_cpf") ? v?.parentes || [] : [];
+      const pista = v?.pistas.find(p => empresas.some(e => e.cnpj === p.cnpj) &&
+        p.socios.every(nome => socios.some(s => s.nome === nome)));
+      const nos = [{ nome: empresa?.razao_social || (pj ? "Empresa" : "Ficha Consultada"),
+        dado: empresa?.situacao || empresa?.abertura, posicao: "raiz", classe: "raiz" }];
+      const fios = {};
+      const principais = pj ? socios : parentes;
+      // A cena é um recorte. Priorizar as pessoas da pista, sem inferir novos vínculos.
+      if (pista) principais.sort((a, b) => Number(pista.socios.includes(b.nome)) - Number(pista.socios.includes(a.nome)));
+      const pessoas = principais.slice(0, 2);
+      pessoas.forEach((p, i) => {
+        const posicao = i ? "b" : "a";
+        nos.push({ nome: p.nome || p.documento, dado: p.cargo || p.parentesco, posicao, classe: "pessoaTeia" });
+        fios["raiz" + posicao] = "direto";
+      });
+      const outras = empresas.filter(e => !pista || e.cnpj !== pista.cnpj).slice(0, pista ? 2 : 3);
+      if (pista) outras.splice(1, 0, empresas.find(e => e.cnpj === pista.cnpj));
+      outras.forEach((e, i) => {
+        const posicao = outras.length === 1 ? "d" : ["c", "d", "e"][i];
+        const destaque = pista && e.cnpj === pista.cnpj;
+        nos.push({ nome: e.razao_social || cnpj(e.cnpj), dado: e.situacao, posicao,
+          classe: destaque ? "empresaTeia comum" : "empresaTeia" });
+        if (!pj) fios["raiz" + posicao] = "direto";
+        else pessoas.forEach((p, j) => {
+          if (e.socios.includes(p.nome) && socios.filter(s => s.nome === p.nome).length === 1)
+            fios[(j ? "b" : "a") + posicao] = destaque ? "comum" : "indireto";
+        });
+      });
+      return { nos, fios, andamento: fonteEmCurso(dados), pistas: pista ? [textoPista(pista)] : [], rotuloPistas: "1 Pista" };
+    }
+  }
+
+  function linhaVinculo(item, empresa = false) {
+    const valor = String(empresa ? item.cnpj ?? "" : item.documento ?? "");
+    const doc = valor.toUpperCase().replace(/[.\s/-]/g, "");
+    const completo = /^(?:\d{11}|[A-Z0-9]{12}\d{2})$/.test(doc) && FichaMascaras.documentoValido(doc);
+    const nome = (empresa ? item.razao_social : item.nome) || "";
+    const documento = completo ? FichaMascaras.formatar("documento", doc) : valor;
+    return { ...item, nome, documento, tipo: empresa || doc.length === 14 ? "CNPJ" : "CPF",
+      iniciais: nome.split(/\s+/).slice(0, 2).map(t => t[0]).join("").toUpperCase(),
+      percentual: percentual(item.participacao), abrir: completo ? doc : "", rotulo: nome || documento,
+      ativa: /^ativa$/i.test(item.situacao || "") ? "ativa" : "" };
+  }
+  const listaVinculos = (lista, titulo, simbolo, campos) => `<sc-if value="{{${lista}.length}}">
+    <section class="cartaoResultado listaVinculos ${lista}"><header>
+      <span class="iconeResultado">${icon(simbolo)}</span><h4>${titulo}</h4>
+      ${marca(lista + "Fonte")}
+    </header>
+    <sc-for list="{{${lista}}}" as="item">
+      <article class="linhaFonte">
+        <span class="avatarVinculo" aria-hidden="true">${lista === "empresas" ? icon("empresa") : "{{item.iniciais}}"}</span>
+        <dl class="camposFonte">
+          ${dado(lista === "empresas" ? "Razão Social" : "Nome", "item.nome", simbolo)}
+          ${dado("{{item.tipo}}", "item.documento", "identidade")}
+          ${campos}
+        </dl>
+        <sc-if value="{{item.abrir}}"><button type="button" class="abrirVinculo" data-abrir-ficha="{{item.abrir}}"
+          data-nome="{{item.nome}}" aria-label="Abrir Ficha de {{item.rotulo}}">${icon("arrow")}</button></sc-if>
+      </article>
+    </sc-for>
+    </section></sc-if>`;
+
+  class Vinculos extends ResultadoFontes {
+    static molde = `<div class="resultadoFamilia resultadoVinculos">
+      ${cabecalho("rede", arteVinculos)}
+      ${avisoPista}
+      <sc-if value="{{dadosEmpresa}}"><section class="cartaoResultado empresaAlvo">
+        <dl class="camposFonte">
+          ${campo(icon("check") + "Situação", "empresa.situacao", "seloVinculo {{empresa.ativa}}")}
+          ${dado("Abertura", "empresa.abertura", "calendar")}
+          ${dado("Capital", "empresa.capital", "wallet")}
+          ${dado("Cidade", "empresa.cidade", "pin")}
+          ${dado("UF", "empresa.uf", "flag")}
+        </dl>
+      </section></sc-if>
+      ${listaVinculos("socios", "Sócios", "users", `
+        ${campo(icon("pessoa") + "Cargo", "item.cargo", "seloVinculo")}
+        ${campo(icon("report") + "Participação", "item.percentual", "seloVinculo destaque")}`)}
+      ${listaVinculos("empresas", "{{outras}}", "empresa", `
+        ${campo(icon("check") + "Situação", "item.situacao", "seloVinculo {{item.ativa}}")}
+        <sc-if value="{{item.socios.length}}"><div class="seloVinculo {{item.comum}}">
+          <dt>${icon("users")}Sócios em Comum</dt>
+          <sc-for list="{{item.socios}}" as="nome"><dd>{{nome}}</dd></sc-for>
+        </div></sc-if>`)}
+      ${listaVinculos("parentes", "Parentes", "users", campo(icon("link") + "Parentesco", "item.parentesco", "seloVinculo"))}
+      ${semResultados}
+    </div>`;
+    valores() {
+      const dados = this.dados, v = dados.detalhe.vinculos;
+      const pj = v.tipo_pessoa === "PJ", empresa = v.empresa;
+      const { totais, contar } = contagemResumo();
+      if (pj) contar(v.socios.length, "sócio");
+      contar(v.empresas.length, pj ? "outra empresa" : "empresa", pj ? "outras empresas" : "empresas");
+      contar(v.parentes.length, "parente");
+      const sem = vazias(dados, ["cadastro", "participacao_societaria", "vinculos_societarios", "investigativa_cpf"]);
+      const sucesso = !!(totais.length || empresa);
+      return {
+        sucesso, totais, titulo: totais.length ? "" : empresa?.razao_social || (sucesso ? "Dados da Empresa" : "Nada encontrado"),
+        apoio: totais.length ? empresa?.razao_social : "", vazias: sem,
+        dadosEmpresa: empresa && [empresa.situacao, empresa.abertura, empresa.capital, empresa.cidade, empresa.uf].some(x => x != null && x !== ""),
+        empresa: { ...empresa, capital: dinheiro(empresa?.capital), ativa: /^ativa$/i.test(empresa?.situacao) ? "ativa" : "" },
+        pistas: v.pistas.map(textoPista), rotuloPistas: porExtenso(v.pistas.length, "Pista"),
+        socios: v.socios.map(s => linhaVinculo(s)), sociosFonte: v.socios[0]?.fonte,
+        outras: pj ? "Outras Empresas" : "Empresas", empresasFonte: v.empresas[0]?.fonte,
+        empresas: v.empresas.map(e => ({ ...linhaVinculo(e, true), comum: v.pistas.some(p => p.cnpj === e.cnpj) ? "comum" : "" })),
+        parentes: v.parentes.map(p => ({ ...linhaVinculo(p), abrir: "" })), parentesFonte: "investigativa_cpf",
+      };
+    }
+  }
+
+  definir("processando:vinculos", BuscandoVinculos);
+  definir("resultado:vinculos", Vinculos);
   definir("processando:bens", PesquisandoBens);
   definir("resultado:bens", Bens);
   definir("processando:dividas", ImprimindoDividas);
