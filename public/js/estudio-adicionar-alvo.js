@@ -260,7 +260,7 @@ function permitirDesfazer(ui, estado, r) {
   }, desfazer);
 }
 
-function abrir({ valor = "", tipo, caso = casoAtual(), achado, nome: sugestao = "", origem, direto = false, focarNome = false, copiar = false, aoUsar } = {}) {
+function abrir({ valor = "", tipo, caso = casoAtual(), achado, nome: sugestao = "", origem, direto = false, focarNome = false, copiar = false, aoUsar, voltar: voltarOrigem } = {}) {
   if (aoUsar && tipo === "imovel") {
     const ui = montar({ titulo: "Adicionar Imóvel", arte: "imovel", origem });
     return imovelParaRelatorio(ui, ui.corpo, valor, ui.vigente, aoUsar);
@@ -326,8 +326,9 @@ function abrir({ valor = "", tipo, caso = casoAtual(), achado, nome: sugestao = 
     destino.replaceChildren();
     ui.erro();
     pe();
-    voltar.hidden = !escolhido && !achado;
-    voltar.onclick = () => { if (!ui.tela.inert) reiniciar(); };
+    const anterior = escolhido || achado ? reiniciar : voltarOrigem;
+    voltar.hidden = !anterior;
+    voltar.onclick = () => { if (!ui.tela.inert) anterior?.(); };
     ui.cabecalho(titulo(tipo), tipo || "cpf", apoio(estado));
     entrada.placeholder = tipos[tipo]?.[1] || (aoUsar ? "CPF ou CNPJ" : "CPF, placa, telefone, processo…");
     entrada.inputMode = ["cpf", "processo"].includes(escolhido) ? "numeric" : escolhido === "telefone" ? "tel" : "text";

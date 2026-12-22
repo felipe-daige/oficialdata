@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 22/12/2026 | Itens do Quadro usa a gaveta menor, com busca e uma linha por resultado.
+
 - [x] 22/12/2026 | Em **Documentos**, envio e arquivos de uma consulta abrem em **Ver um Item**. O download fica no pé quando há um arquivo aberto. A assinatura do **Monitoramento** mantém a frequência, a estimativa e as ações de pausar ou retomar.
 
 - [x] 22/12/2026 | Na ficha, **Nesta Ficha** usa o índice fixo quando há espaço. Em telas compactas, abre a lista de seções em **Ver um Item**. **Fontes do Nome** mostra nome, documento, origens e datas. **Registrar Tentativa** apresenta os três resultados e a anotação da ficha antes de confirmar.
@@ -419,6 +421,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 22/12/2026 | No Quadro, a busca leva aos detalhes, ao histórico ou a Adicionar ao Caso. Voltar preserva a busca e Esc devolve o foco ao botão de origem.
 
 - 22/12/2026 | Documentos e Monitoramento com conteúdo sob demanda na gaveta menor. Testes com upload, download de dois arquivos, envio único, validação e recuperação após erro.
 

@@ -313,18 +313,21 @@
 .qHint.confirmado { color: var(--blue); background: var(--pale); border-color: var(--blue); }
 .qHint.descartado { color: var(--icone); background: var(--icone-fundo); border-color: var(--icone); }
 .qHint:hover { outline: 3px solid var(--q-sand); }
-#nodePicker[open] {
-    display: flex;
-    flex-direction: column;
-}
 #nodePicker .lookup {
-    flex: none;
+    position: sticky;
+    z-index: 1;
+    top: 8px;
+    background: var(--paper);
+    outline: 8px solid var(--paper);
 }
-#nodeResults {
-    overflow: auto;
-    margin-top: 12px;
-    overscroll-behavior: contain;
+#nodePicker .lookup input {
+    border: 0;
+    padding-inline: 0;
+    outline: 0;
 }
+#nodePicker .lookup:focus-within { border-color: var(--blue); }
+#nodeResults .grow { display: grid; min-width: 0; text-align: left; }
+#nodeResults .grow small { font-size: 14px; color: var(--sub); font-weight: 400; }
 #nodeResults .ico,
 #nodeResults .nodeAvatar {
     width: 34px;

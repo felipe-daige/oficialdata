@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes, conferirCor } from "./estudio-componentes.mjs";
+import { componentes, conferirCor, conferirGaveta, escaparGaveta } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 const base = "/app/investigacao/estudio";
@@ -195,6 +195,19 @@ async function cenario(browser, width, tema) {
             await saved;
             assert.equal(gravacoes.at(-1).layout.marcas.tel7, choice);
         };
+        const buscar = page.locator("#browseNodes");
+        await buscar.click();
+        const lista = await conferirGaveta(page, "Itens do Quadro");
+        const busca = lista.locator("#nodePicker input");
+        assert.ok(await busca.evaluate(el => el === document.activeElement));
+        await busca.fill("90000-0007");
+        await lista.locator('[data-pick="tel7"]').click();
+        await drawer.locator('.qFound[data-item="tel7"]').waitFor();
+        assert.equal(await page.locator("dialog[open]").count(), 1);
+        await drawer.locator('[data-a="back"]').click();
+        await conferirGaveta(page, "Itens do Quadro");
+        assert.equal(await busca.inputValue(), "90000-0007");
+        await escaparGaveta(page, buscar);
         await telefones.scrollIntoViewIfNeeded();
         assert.ok(await telefones.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
         if (width > 760) assert.equal(await telefones.evaluate(el => el.offsetHeight), await end.evaluate(el => el.offsetHeight));

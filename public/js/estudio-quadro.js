@@ -343,7 +343,7 @@ export function createBoard({
                     <button data-filter="pistas">Pistas <span id="qHintCount"></span></button>
                     <button data-filter="faltam">Falta Consultar <span id="qMissingCount">0</span></button>
                 </div>
-                <button id="browseNodes" title="Buscar no Quadro" aria-label="Buscar no Quadro">${icon("busca")}</button>
+                <button id="browseNodes" aria-haspopup="dialog" title="Buscar no Quadro" aria-label="Buscar no Quadro">${icon("busca")}</button>
                 <button type="button" id="addCaseTarget" aria-haspopup="dialog">${icon("plus")}Adicionar ao Caso</button>
                 <div class="qLegend"><i></i>Registro <i></i>Pista <i></i>Falta Consultar</div>
                 <div class="qZoom">
@@ -355,8 +355,6 @@ export function createBoard({
             </div>
             <div id="viewport"><div id="world"></div></div>
             <button id="qOffersError" class="secondary" hidden>Tentar Carregar Consultas Novamente</button>
-            <dialog id="nodePicker"><div class="line"><h2>Itens do Quadro</h2><button aria-label="Fechar Lista">${icon("cross")}</button></div>
-            <div class="lookup">${icon("busca")}<input type="search" aria-label="Buscar no Quadro" placeholder="Nome, CPF, CNPJ ou Contato"></div><div id="nodeResults"></div></dialog>
             </div></div>`;
         $("#qOffersError").onclick = () => {
             $("#qOffersError").hidden = true;
@@ -375,13 +373,17 @@ export function createBoard({
                     draw();
                 }),
         );
-        const picker = $("#nodePicker"),
-            input = picker.querySelector("input");
+        const picker = document.createElement("div");
+        picker.id = "nodePicker";
+        picker.className = "modoEstudio";
+        picker.innerHTML = `<div class="lookup">${icon("busca")}<input type="search" aria-label="Buscar no Quadro"
+            placeholder="Nome, CPF, CNPJ ou Contato"></div><div class="modoLista" id="nodeResults"></div>`;
+        const input = picker.querySelector("input"), results = picker.querySelector("#nodeResults");
         document.addEventListener("estudio:alvo-adicionado", caseChanged);
         document.addEventListener("estudio:alvo-desfeito", caseChanged);
-        function addTarget(valor = "") {
-            drawer.dispensar();
-            window.EstudioAlvos.abrir({ valor, caso: { id: a.id, nome: a.nome }, origem: $("#addCaseTarget") });
+        function addTarget(valor = "", voltar) {
+            if (!voltar) drawer.dispensar();
+            window.EstudioAlvos.abrir({ valor, caso: { id: a.id, nome: a.nome }, origem: $("#addCaseTarget"), voltar });
         }
         $("#addCaseTarget").onclick = () => addTarget();
         let searchProfile;
@@ -413,36 +415,47 @@ export function createBoard({
                 records.push(`<button type="button" data-add-target="${alvo.erro ? "" : esc(input.value.trim())}">
                     ${icon("plus")}${esc(texto)}</button>`);
             }
-            $("#nodeResults").innerHTML = records.join("");
+            results.innerHTML = records.join("");
         }
-        picker.querySelector("button").onclick = () => picker.close();
         input.oninput = searchNodes;
         input.onkeydown = e => {
-            if (e.key === "Enter" && !e.isComposing) $("#nodeResults [data-add-target]")?.click();
+            if (e.key === "Escape") {
+                e.preventDefault();
+                drawer.fechar();
+            }
+            if (e.key === "Enter" && !e.isComposing) results.querySelector("[data-add-target]")?.click();
         };
-        $("#browseNodes").onclick = async () => {
+        $("#browseNodes").onclick = () => {
             input.value = "";
+            mostrarBusca();
+        };
+        async function mostrarBusca() {
+            // Os detalhes ocupam uma coluna do quadro. A busca é uma folha flutuante.
+            if (drawer.el.dataset.modo === "preso") drawer.dispensar();
+            const id = focusId;
             searchProfile = null;
             searchNodes();
-            picker.showModal();
-            input.focus();
+            drawer.abrir({
+                titulo: "Itens do Quadro", apoio: clean(a.nome), selo: estudioModos.selo("rede"),
+                corpo: picker, tamanho: "menor", modo: "flutuante", origem: $("#browseNodes"),
+            });
+            input.focus({ preventScroll: true });
             try {
-                const f = await readPerson(focusId);
-                if (!picker.open || !picker.isConnected || !f) return;
+                const f = await readPerson(id);
+                if (!picker.isConnected || id !== focusId || !f) return;
                 searchProfile = f;
                 searchNodes();
             } catch (error) {
-                if (picker.open && error.name !== "AbortError") toast(error.message);
+                if (picker.isConnected && id === focusId && error.name !== "AbortError") toast(error.message);
             }
-        };
-        $("#nodeResults").onclick = e => {
-            if (e.target.closest("a")) return abrirResultado(e, active.pessoas[focusId]);
+        }
+        results.onclick = e => {
+            if (e.target.closest("a")) return abrirResultado(e, active.pessoas[focusId], mostrarBusca);
             const b = e.target.closest("button");
             if (!b) return;
-            picker.close();
-            if (b.hasAttribute("data-add-target")) return addTarget(b.dataset.addTarget);
-            if (b.dataset.pick) return pick(b.dataset.pick);
-            if (b.hasAttribute("data-identity")) personPanel().then(() => {
+            if (b.hasAttribute("data-add-target")) return addTarget(b.dataset.addTarget, mostrarBusca);
+            if (b.dataset.pick) return pick(b.dataset.pick, mostrarBusca);
+            if (b.hasAttribute("data-identity")) personPanel(mostrarBusca).then(() => {
                 const details = $("#sheet .qData");
                 if (details) {
                     details.open = true;
@@ -595,12 +608,12 @@ export function createBoard({
         if (open) return topicPanel(open);
         if (person) openPerson(person);
     }
-    function openPerson(id) {
+    function openPerson(id, back) {
         if (focusId !== id) focusOn(id);
-        personPanel();
+        personPanel(back);
     }
-    function pick(id) {
-        if (isPerson(nodeBy(id))) return openPerson(id);
+    function pick(id, back) {
+        if (isPerson(nodeBy(id))) return openPerson(id, back);
         let group = [...topics.values()].find(g => g.items.some(item => item.n.id === id));
         if (!group) {
             const owner = edges(id).map(edge => other(edge, id)).find(n => n && isPerson(n));
@@ -609,9 +622,9 @@ export function createBoard({
                 group = [...topics.values()].find(g => g.items.some(item => item.n.id === id));
             }
         }
-        if (group) return topicPanel(group.key, id);
+        if (group) return topicPanel(group.key, id, back);
         const n = nodeBy(id);
-        panel({ title: valueOf(n), subtitle: "Ligações", glyph: kind(n),
+        panel({ title: valueOf(n), subtitle: "Ligações", glyph: kind(n), back,
             body: edges(id).map(e => {
                 const neighbor = other(e, id);
                 return neighbor ? `<button class="qRow" data-pick="${esc(neighbor.id)}">${nodeIcon(neighbor)}<span class="grow">${esc(valueOf(neighbor))}${sourceInfo(e)}</span>${icon("arrow")}</button>` : "";
@@ -881,6 +894,7 @@ export function createBoard({
         selectCard(null);
     }
     function panel({ title, subtitle, glyph, initials, body, footer, back = personPanel, card }) {
+        const origem = drawer.el.querySelector("#nodePicker") ? $("#browseNodes") : cards.get(card)?.querySelector("button") || cards.get(card);
         if (drawer.el.open && !drawer.el.querySelector(".qDetails")) drawer.dispensar();
         selectCard(card);
         const sheet = document.createElement("div");
@@ -896,7 +910,7 @@ export function createBoard({
         stamp.innerHTML = initials || icon(glyph);
         drawer.abrir({
             titulo: clean(title), apoio: clean(subtitle), selo: stamp, corpo: sheet,
-            pe: footer && foot, voltar: back, origem: cards.get(card)?.querySelector("button") || cards.get(card),
+            pe: footer && foot, voltar: back, origem,
         });
         reveal(cards.get(card));
         return sheet;
@@ -934,11 +948,11 @@ export function createBoard({
         return `<button class="qRow" data-open="${group.key}"><span class="qIcon">${icon(group.glyph)}</span>
             <span class="grow"><strong>${group.title} <span>${group.items.length}</span></strong><small>${esc(first)}</small></span>${icon("arrow")}</button>`;
     }
-    async function personPanel() {
+    async function personPanel(back = null) {
         const id = focusId, n = nodeBy(id);
         const sheet = panel({
             title: valueOf(n), subtitle: "No Quadro do Caso " + active.id, initials: initials(n), card: id,
-            body: '<p role="status">Carregando a Ficha…</p>', footer: personFooter(), back: null,
+            body: '<p role="status">Carregando a Ficha…</p>', footer: personFooter(), back,
         });
         try {
             const f = await readPerson(id);
@@ -1014,7 +1028,7 @@ export function createBoard({
             ${actions(item)}
         </article>`;
     }
-    function topicPanel(key, target) {
+    function topicPanel(key, target, back) {
         const group = topics.get(key);
         if (!group) return;
         const pid = active.pessoas[focusId];
@@ -1023,7 +1037,7 @@ export function createBoard({
         const footer = pid && family ? `<button class="primary" data-family="${family}">${key === "familia" ? "Buscar Outros Parentes" : "Consultar"}${icon("arrow")}</button>` : "";
         const sheet = panel({
             title: group.title + " (" + group.items.length + ")", subtitle: valueOf(nodeBy(focusId)),
-            glyph: group.glyph, card: topicId(key), footer,
+            glyph: group.glyph, card: topicId(key), footer, back,
             body: `<div class="qRecordHead"><strong>Do Novo ao Antigo</strong>${pid ? '<button class="link" data-sources>Ver Fontes</button>' : ""}</div>
             ${group.items.map((item, i) => record(group, item, i)).join("")}`,
         });
