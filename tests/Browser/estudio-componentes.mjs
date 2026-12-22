@@ -137,7 +137,7 @@ async function testarTextos() {
     const { chromium } = await import("./Admin/playwright.mjs");
     const { amostras } = await import("./estudio-amostras.mjs");
     const { path, resource, summary } = await import("./estudio-processos-fixture.mjs");
-    const dados = amostras(), pessoa = dados.busca.pessoas[0], lote = dados.lotes.dividas;
+    const dados = amostras(), pessoa = dados.busca.pessoas[0], lote = dados.lotes.bens;
     const base = "/app/investigacao/estudio", origem = "http://localhost";
     const html = nome => componentes(readFileSync("resources/views/autenticado/" + nome + "/estudio.blade.php", "utf8"))
         .replace(/{{.*?}}/g, "test");
@@ -167,6 +167,12 @@ async function testarTextos() {
             if (p === base) return r.fulfill({ contentType: "text/html", body: html("investigacao") });
             if (p === path) return r.fulfill({ contentType: "text/html", body: html("processos").replace(/{!!.*?!!}/, JSON.stringify(summary)) });
             if (p === lote.pagina + "/status") return r.fulfill({ json: lote.final });
+            // A gaveta pode mostrar o preço da matrícula junto aos imóveis encontrados.
+            if (p === "/app/consulta/nova/fontes/preco-cartorio" && url.searchParams.get("fonte") === "registradores_matricula") {
+                const uf = url.searchParams.get("uf"), cartorio = url.searchParams.get("cartorio");
+                if ((uf === "SP" && cartorio === "2") || (uf === "PR" && cartorio === "1"))
+                    return r.fulfill({ json: dados.onr[uf].preco });
+            }
             const json = p.startsWith(path + "/") ? resource(url, req)
                 : url.searchParams.get("modo") === "atalhos" ? dados.atalhos
                 : url.searchParams.get("modo") === "recentes" ? dados.recentes : respostas[p.slice(base.length)];
@@ -191,14 +197,29 @@ async function testarTextos() {
             await page.goto(origem + rota);
             await conferir(nome, seletor);
         }
-        await page.addInitScript(info => sessionStorage.setItem("estudio:lote:test:" + info.id,
-            JSON.stringify({ ...info, inicio: Date.now() - 2500 })), {
-            id: lote.final.consulta_lote_id, pessoaId: pessoa.id, familia: "dividas", fixa: true,
-            titulo: "Dívidas e Protestos", simbolo: "wallet", fontes: lote.final.rede.alvos[0].fontes.map(f => f.nome),
-        });
-        await page.goto(origem + base + "?resultado#inicio");
-        await page.locator(".pilulas .pil").click();
-        await conferir("Gaveta de resultado", "dialog.gaveta[open] .dividaAberta");
+        const homem = dados.lista.pessoas.find(p => p.nome === "Pedro Lima");
+        const empresa = dados.lista.pessoas.find(p => p.documento.length === 14);
+        for (const [alvo, sexo, titulo] of [
+            [pessoa, "Feminino", "Imóveis em Nome Dela"],
+            [homem, "M", "Imóveis em Nome Dele"],
+            [empresa, null, "Imóveis da Empresa"],
+            [pessoa, null, "Imóveis em Nome de Marina"],
+        ]) {
+            const ficha = structuredClone(dados.ficha[alvo.id]);
+            ficha.dados.identidade = sexo ? [{ label: "Sexo", valor: sexo }] : [];
+            respostas["/ficha/" + alvo.id] = ficha;
+            Object.assign(lote.final.rede.alvos[0], { documento: alvo.documento, nome: alvo.nome });
+            await page.evaluate(info => sessionStorage.setItem("estudio:lote:test:" + info.id,
+                JSON.stringify({ ...info, inicio: Date.now() - 2500 })), {
+                id: lote.final.consulta_lote_id, pessoaId: alvo.id, familia: "bens", fixa: true,
+                titulo: "Bens", simbolo: "home", fontes: lote.final.rede.alvos[0].fontes.map(f => f.nome),
+            });
+            await page.goto(origem + base + "?resultado=" + alvo.id + "#inicio");
+            await page.locator(".pilulas .pil").click();
+            await conferir("Gaveta de resultado", "dialog.gaveta[open] .listaImoveis");
+            await page.locator(".listaImoveis").getByRole("heading", { name: titulo, exact: true }).waitFor({ timeout: 6000 });
+            assert.equal(await page.locator(".listaEmpresas h4").innerText(), "Participações Societárias");
+        }
         assert.deepEqual(erros, []);
         assert.deepEqual(encontrados, [], "Separadores visíveis no Estúdio");
     } finally {
