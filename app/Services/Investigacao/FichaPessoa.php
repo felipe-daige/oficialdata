@@ -273,13 +273,11 @@ class FichaPessoa
      * é avaliado só na página pedida. Telefones, endereços e títulos ficam no banco.
      * Até um bloco sem status pode ser válido. Distinguir o bloco sem campos de interesse do vazio.
      */
-    public const PREVIAS_ESTUDIO = <<<'SQL'
+    private const CAMPOS_PREVIA = <<<'SQL'
         (select jsonb_object_agg(chave, jsonb_build_object(
             'status', bloco->'status', 'status_consulta', bloco->'status_consulta',
             'situacao_cadastral', case when chave = 'cadastro_pf' then bloco->'situacao_cadastral' end,
             'renda_presumida', case when chave = 'renda_presumida' then bloco->'renda_presumida' end,
-            'comprovante', bloco->'comprovante', 'comprovante_arquivo', bloco->'comprovante_arquivo',
-            'comprovante_excluido_em', bloco->'comprovante_excluido_em',
             '_status_fonte', r.resultado_dados->'_fontes_meta'->chave->'status',
             '_protestos', case when chave = 'protestos' then
                 case jsonb_typeof(bloco->'protestos')
@@ -297,6 +295,9 @@ class FichaPessoa
                     group by 1
                 ) contagens
             ) end
+        SQL;
+
+    private const FIM_PREVIA = <<<'SQL'
         ))
         from jsonb_each(case when jsonb_typeof(r.resultado_dados) = 'object'
             then r.resultado_dados else '{}'::jsonb end) fonte(chave, bloco)
@@ -304,8 +305,30 @@ class FichaPessoa
             and bloco not in ('{}'::jsonb, '[]'::jsonb)) as previas_estudio
         SQL;
 
+    public const PREVIAS_ESTUDIO = self::CAMPOS_PREVIA.<<<'SQL'
+        , 'comprovante', bloco->'comprovante', 'comprovante_arquivo', bloco->'comprovante_arquivo',
+          'comprovante_excluido_em', bloco->'comprovante_excluido_em'
+        SQL.self::FIM_PREVIA;
+
+    // A mesma projeção, com o início da lista de cada fonte. Só a Quod precisa
+    // comparar datas de todos os contatos para escolher o endereço mais recente.
+    public const PREVIAS_CASOS = self::CAMPOS_PREVIA.<<<'SQL'
+        , 'nada_consta', bloco->'nada_consta', 'provisorio', bloco->'provisorio',
+          'total', coalesce(bloco->'total_registros', bloco->'total_processos', bloco->'total_encontrado',
+              case when jsonb_typeof(bloco->'registros') = 'array' then to_jsonb(jsonb_array_length(bloco->'registros')) end),
+          'validade', coalesce(bloco->'data_validade', bloco->'validade', bloco->'validade_data'),
+          'linha', coalesce(case when chave = 'qsa' then bloco->0 end,
+              bloco->'registros'->0, bloco->'participacoes'->0, bloco->'encerradas'->0,
+              bloco->'protestos'->0, bloco->'imoveis'->0, bloco->'processos'->0),
+          'registros', case when chave = 'cadastro_quod' then bloco->'registros' end,
+          'enderecos', bloco->'enderecos'->0, 'telefone', bloco->'telefones'->0, 'email', bloco->'emails'->0,
+          'parente', bloco->'parentes'->0, 'nome', coalesce(bloco->'nome', bloco->'titular_nome'),
+          'situacao', bloco->'situacao', 'valor_total', coalesce(bloco->'valor_total', bloco->'total_divida'),
+          'em', r.resultado_dados->'_fontes_meta'->chave->'em'
+        SQL.self::FIM_PREVIA;
+
     /** O chamador delimita os lotes visíveis da conta antes de montar a lista. */
-    public function previasConsulta(int $userId, ConsultaResultado $resultado): array
+    public function previasConsulta(int $userId, ConsultaResultado $resultado, bool $paraCasos = false): array
     {
         $projetado = array_key_exists('previas_estudio', $resultado->getAttributes());
         $dados = $projetado
@@ -337,6 +360,13 @@ class FichaPessoa
             $alerta = $chave === 'protestos' && $total > 0;
             if ($alerta) {
                 $resumo = $total.($total === 1 ? ' protesto encontrado' : ' protestos encontrados');
+            }
+            if ($paraCasos) {
+                // Só para leitura interna. A lista escolhe uma resposta por fonte
+                // antes de formatar o achado e dispensa URLs e acesso a arquivos.
+                $previas[] = compact('chave', 'bloco', 'resumo');
+
+                continue;
             }
             $previas[] = [
                 'alerta' => $alerta,

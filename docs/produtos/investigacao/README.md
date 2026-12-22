@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 22/12/2026 | [Casos](#lista-de-casos) reúne as fontes consultadas, o último achado e a situação da pessoa raiz. O titular pode ver o que chegou desde a última abertura e concluir ou reabrir o caso pela lista.
+
 - [x] 21/12/2026 | [Esqueletos do Estúdio](#abertura-do-acervo) em Pessoas, Ficha, Consultas, Processos, Emolumentos e nas seis páginas do menu, com prévia de arquivo em Documentos.
 
 - [x] 21/12/2026 | Até 760 px o quadro vira uma coluna rolável. As pistas ficam junto aos contatos e as opções de consulta vêm no fim. A folha com alça ocupa metade da tela e mantém o quadro interativo. Acima de 760 px voltam a disposição salva e o zoom do quadro.
@@ -219,6 +221,22 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - [x] 19/12/2026 — [Delta de banco](../../plataforma/schema.md) aplicado e piloto publicado no PR #567. Renderização e listagem verificadas no Laravel com contexto administrativo.
 - [x] 19/12/2026 — Redesenhar o início do piloto e a ficha para grandes listas. Cobertura em `tests/Browser/estudio.mjs`.
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
+
+### Lista de Casos
+
+`GET estudio/lista?modo=casos&page=1` pesquisa os casos da conta. `ListaCasosEstudio` lê em lote as raízes com ficha e usa o mesmo recorte de `HistoricoPorIdentificador` e a mesma projeção de `FichaPessoa::previasConsulta` das listas de Consultas. Uma falha de reconsulta preserva a resposta concluída anterior. A lista recebe por fonte a chave, o indicador de achado, o resumo e a data. `AchadoEstudio` escolhe uma linha do resultado para exibição, inclusive o endereço com a data mais recente disponível. Uma certidão negativa emitida é um documento encontrado. Placas, telefones e nomes sem ficha ficam sem resultados atribuídos.
+
+A situação obedece à ordem abaixo. As contagens incluem toda a busca, antes do filtro de situação e do recorte de 20 casos por página.
+
+1. **Concluído** quando `layout.situacao` vale `concluido`.
+2. **Consultando** durante um lote aberto da raiz. A resposta indica quantas fontes terminaram e quais faltam.
+3. **Resultado Novo** quando existe uma resposta posterior a `visto_em` ou a primeira leitura ainda não aconteceu.
+4. **Parado** após sete dias sem resultado ou edição do caso. O corte fica em `ListaCasosEstudio::DIAS_PARADO`.
+5. **Em Andamento** nos demais casos.
+
+`ordem=acao` prioriza novidades recentes, depois parados mais antigos, consultas em curso, casos em andamento e concluídos. `ordem=recentes` considera a maior data entre o último resultado e `investigacoes.updated_at`. O ID desempata.
+
+Abrir o resumo ou o quadro grava `investigacao_painel.layout.visto_em` em UTC e cria o painel se necessário. A leitura preserva a revisão e a data de edição do caso. Só o servidor escreve o marcador. `PUT estudio/caso/{id}` preserva a leitura mesmo ao salvar o quadro inteiro. O menu da lista envia só `situacao` com `resumo=true` e a revisão atual. A resposta 409 indica que outra aba editou o caso.
 
 ### Adicionar Alvo
 
@@ -543,7 +561,7 @@ Cada tela do Estúdio mantém os títulos e controles e desenha os dados pendent
 
 O quadro de Investigação e o de Processos usam a mesma geometria em `estudio.css`. A busca de nós do quadro investigativo e o motor gráfico carregam ao abrir o caso no quadro. O teste de Processos confere o posicionamento dos nós, da área de navegação e das ligações em desktop e celular. Quando a importação de um módulo falha, a ação de tentar novamente pede outra URL. A mesma página compartilha as importações em curso e as que já deram certo. A ação de retomar a abertura do catálogo continua visível com o menu lateral expandido.
 
-`GET estudio/lista?modo=recentes` traz a identificação dos quatro casos mais recentes. Em `modo=casos&page=1`, os parâmetros `q` e `situacao` filtram a conta inteira antes de paginar. O banco resolve empates por ID. Se a lista completa couber na primeira página, o navegador filtra localmente. A leitura de Pessoas e a sincronização em blocos seguem o contrato do PR #643.
+`GET estudio/lista?modo=recentes` traz só a identificação dos quatro casos mais recentes. A leitura de Pessoas e a sincronização em blocos seguem o contrato do PR #643.
 
 `GET estudio/resumo/{id}` lê nome, revisão, tarefa, situação, nota e fichas vinculadas. A pessoa já pode editar a nota ou entrar no quadro. `PUT estudio/caso/{id}` com `resumo=true` aceita só tarefa, situação e nota, conserva as posições e marcas gravadas e recusa revisões antigas com 409. A primeira gravação também funciona se o painel ainda não existe.
 

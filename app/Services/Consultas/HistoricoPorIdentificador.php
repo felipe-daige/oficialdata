@@ -11,6 +11,8 @@ use App\Services\Patrimonio\OfertasPatrimonio;
 use App\Support\Bem;
 use App\Support\Cnpj;
 use App\Support\NomeFonte;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * "Você já consultou" da etapa Alvos: matrícula, telefone, e-mail ou placa que o usuário JÁ
@@ -154,13 +156,31 @@ class HistoricoPorIdentificador
         return array_values($grupos);
     }
 
+    /** A lista de Casos também precisa dos lotes que ainda estão em andamento. */
+    public function resultadosEstudio(User $user): Builder
+    {
+        $conta = $user->id;
+
+        return ConsultaResultado::query()->from('consulta_resultados as r')
+            ->select(['r.id', 'r.consulta_lote_id', 'r.status', 'r.consultado_em', 'r.created_at'])
+            // Uma chave primária por resultado. Evita varrer a carteira para cada linha quando
+            // o PostgreSQL subestima o número de lotes da conta. O escopo abaixo é obrigatório.
+            ->leftJoinLateral(DB::table('participantes')->select('user_id', 'documento', 'razao_social')
+                ->whereColumn('id', 'r.participante_id')->limit(1), 'p')
+            ->leftJoinLateral(DB::table('clientes')->select('user_id', 'documento', 'razao_social', 'nome')
+                ->whereColumn('id', 'r.cliente_id')->limit(1), 'c')
+            ->whereIn('r.consulta_lote_id', $this->lotesVisiveis($user))
+            ->where(fn ($q) => $q->whereNull('r.participante_id')->orWhere('p.user_id', $conta))
+            ->where(fn ($q) => $q->whereNull('r.cliente_id')->orWhere('c.user_id', $conta));
+    }
+
     /** Mesmo recorte do histórico: a busca nunca mostra o que o histórico esconde. */
     public function lotesVisiveis(User $user)
     {
         $retencao = $this->entitlements->retencaoMeses($user);
 
         return ConsultaLote::query()
-            ->where('user_id', $user->id)
+            ->where('consulta_lotes.user_id', $user->id)
             ->deConsulta()
             ->whereDoesntHave('cliente', fn ($q) => $q->where('is_empresa_propria', true))
             ->when($retencao !== null, fn ($q) => $q->where('consulta_lotes.created_at', '>=', now()->subMonths($retencao)))
