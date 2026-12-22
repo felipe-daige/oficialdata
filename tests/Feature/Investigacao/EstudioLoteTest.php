@@ -300,17 +300,17 @@ function pacotesDoEstudio(User $usuario, array $participante, callable $get, cal
 {
     // O navegador recebe as respostas inteiras do orçamento, inclusive o subtotal da Busca Nacional.
     $alvo = array_intersect_key($participante, array_flip(['tipo', 'id', 'documento', 'tipo_pessoa']));
-    $cotar = function (array $fontes, string $motivo, string $uf = 'SP') use ($post, $alvo) {
-        $campos = [];
+    $cotar = function (array $fontes, string $motivo, string $uf = 'SP', ?array $empresa = null) use ($post, $alvo) {
+        $campos = $empresa ?? $alvo;
         if (in_array('pesquisa_previa_bens', $fontes, true)) {
             $campos['uf'] = $uf;
         }
-        if (in_array('cnd_federal', $fontes, true)) {
+        if ($campos['tipo_pessoa'] === 'PF' && in_array('cnd_federal', $fontes, true)) {
             $campos['birthdate'] = '1985-10-10';
         }
         $resposta = $post('/app/consulta/nova/fontes/calcular-custo', [
-            'fontes' => $fontes, 'quantidade' => 1, 'tipos_pessoa' => ['PF'],
-            'dados_pf' => [$alvo + $campos],
+            'fontes' => $fontes, 'quantidade' => 1, 'tipos_pessoa' => [$campos['tipo_pessoa']],
+            'dados_pf' => [$campos],
             'finalidade_sensivel' => $motivo,
         ]);
         expect($resposta['preco_estimado'])->toBeFalse()
@@ -326,6 +326,8 @@ function pacotesDoEstudio(User $usuario, array $participante, callable $get, cal
     $nacional = 'busca_processual_nacional';
     $faltantes = [...$imoveis, ...$dividas, $credito];
     $cobranca = 'Cobrança de Dívida';
+    $empresa = ['documento' => '19131243000197', 'tipo_pessoa' => 'PJ'];
+    $alvosEmpresa = $post('/app/consulta/nova/alvo/resolver-lote', ['documentos' => $empresa['documento']]);
     $pacotes = [
         'cobranca' => $cotar([$quod, ...$faltantes], $cobranca),
         'jaTem' => $cotar($faltantes, $cobranca),
@@ -333,6 +335,9 @@ function pacotesDoEstudio(User $usuario, array $participante, callable $get, cal
         'parana' => $cotar([...$imoveis, 'protestos', 'pgfn_devedores', $credito], $cobranca, 'PR'),
         'localizar' => $cotar([$quod, $nacional], 'Localizar Parte de Processo'),
         'risco' => $cotar(['cnd_federal', 'cndt', $nacional, ...$dividas, $credito], 'Análise de Risco'),
+        'riscoEmpresa' => $cotar(['cnd_federal', 'cndt', $nacional, 'protestos', 'pgfn_devedores', 'credito_score_pj'],
+            'Análise de risco', empresa: $empresa),
+        'bensVinculos' => $cotar([...$imoveis, 'investigativa_cpf'], 'Auditoria do contrato'),
     ];
     $usuario->forceFill(['credits' => 30])->save();
     $pacotes['saldo'] = $cotar($faltantes, $cobranca);
@@ -360,7 +365,7 @@ function pacotesDoEstudio(User $usuario, array $participante, callable $get, cal
     $pacotes['esgotada'] = $cotar($faltantes, $cobranca);
     expect($pacotes['esgotada']['custo_total_reais'])->toBeGreaterThan($pacotes['plano']['custo_total_reais']);
 
-    return compact('pacotes', 'catalogosPacote');
+    return compact('pacotes', 'catalogosPacote', 'alvosEmpresa');
 }
 
 // As suítes de navegador reaproveitam as respostas HTTP daqui. Os pedidos não chegam ao executor.

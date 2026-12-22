@@ -535,7 +535,8 @@ class EstudioController
         if (request()->boolean('somente_locais')) {
             return response()->json($acervo->perfil($u, $pessoa, somenteLocais: true))->header('Cache-Control', 'private, no-store');
         }
-        $dados = $acervo->perfil($u, $pessoa);
+        $entrada = request()->validate(['caso' => 'nullable|integer|min:1']);
+        $dados = $acervo->perfil($u, $pessoa, casoSelecionado: $entrada['caso'] ?? null);
         $dados['locais'] = $this->locaisCnd($dados['rede'], $pessoa->documento, $u);
         $dados['marcas'] = collect($dados['rede']['arestas'])
             ->flatMap(fn ($aresta) => array_merge([$aresta['fonte'] ?? $aresta['origem'] ?? null], $aresta['fontes'] ?? []))

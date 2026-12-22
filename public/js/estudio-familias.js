@@ -214,7 +214,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     return Object.keys(familias).find(k => familias[k].opcoes(info).some(([chave]) => chave === fonte.chave));
   }
 
-  function consultarPessoa({ pessoaId, familia, fonte, fontes, uf, municipio, titulo, rotulos, resultado, nova, motivo,
+  function consultarPessoa({ pessoaId, familia, fonte, fontes, uf, municipio, titulo, rotulos, resultado, nova, motivo, motivoCaso,
     listaFontes, origem, voltar }) {
     if (listaFontes) {
       return gaveta.abrir({ titulo, selo: icone("list"), etapa: 0, corpo: listaFontes, origem });
@@ -230,7 +230,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
       });
     }
     return escolher({
-      p: { id: pessoaId }, chave: familia, fixa: true, uf, municipio, titulo, rotulos, voltar, nova, motivo, recorte: !!fontes,
+      p: { id: pessoaId }, chave: familia, fixa: true, uf, municipio, titulo, rotulos, voltar, nova, motivo, motivoCaso, recorte: !!fontes,
       pedidas: new Set(fontes || (fonte ? [fonte] : [])),
     });
   }
@@ -248,10 +248,10 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
       }).join("")}</div>`;
   }
 
-  function escolherMotivo(p, artes, motivo) {
-    const abrir = () => escolher({ p, fixa: true, pacote: motivo, artes });
+  function escolherMotivo(p, artes, motivo, motivoCaso) {
+    const abrir = () => escolher({ p, fixa: true, pacote: motivo, artes, motivoCaso });
     if (motivo.familias.length) return abrir();
-    mostrarObjetivos(p, { motivo, artes, abrir });
+    mostrarObjetivos(p, { motivo, artes, abrir }, motivoCaso);
   }
 
   function ligarMotivos(bloco, p, artes) {
@@ -274,7 +274,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     });
   }
 
-  function mostrarObjetivos(p, outro) {
+  function mostrarObjetivos(p, outro, motivoCaso) {
     const bloco = fragmento(`<div class="passo${outro ? " motivoPrimeiro" : ""}">
       ${outro ? cartoesMotivo(outro.artes, outro.motivo) : ""}
       <div class="pessoaEscolhida">${pessoa(p, true)}</div>
@@ -285,8 +285,8 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     bloco.querySelector(".objetivos").onclick = e => {
       const botao = e.target.closest("[data-goal]");
       if (botao) consultarPessoa({
-        pessoaId: p.id, familia: botao.dataset.goal,
-        voltar: () => mostrarObjetivos(p, outro),
+        pessoaId: p.id, familia: botao.dataset.goal, motivoCaso,
+        voltar: () => mostrarObjetivos(p, outro, motivoCaso),
       });
     };
     let pe;
@@ -320,7 +320,8 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     const inicial = familias[chave];
     const bloco = fragmento('<div class="passo" role="status">Conferindo a ficha e as consultas…</div>');
     const espera = bloco.firstElementChild;
-    const voltar = entrada.voltar || (fixa ? () => mostrarObjetivos(p) : () => buscar(chave, q, destaque));
+    if (entrada.nova || entrada.pacote || entrada.motivoCaso) espera.classList.add("motivoPrimeiro");
+    const voltar = entrada.voltar || (fixa ? () => mostrarObjetivos(p, null, entrada.motivoCaso) : () => buscar(chave, q, destaque));
     gaveta.abrir({ titulo: inicial?.titulo || entrada.titulo || "Nova Consulta", apoio: inicial?.rotulo,
       etapa: 0, selo: icone(inicial?.simbolo || "busca"), corpo: bloco, voltar: entrada.voltar });
     try {
@@ -329,10 +330,13 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
       p = { ...p, ...ficha?.p };
       if (entrada.nova) {
         const { ilustracoes } = await window.carregarModuloEstudio(document.getElementById("consultasAssets").dataset.ilustracoes);
-        if (ativo(espera)) mostrarMotivos(p, ilustracoes);
-        return;
+        if (!ativo(espera)) return;
+        if (!entrada.motivoCaso) return mostrarMotivos(p, ilustracoes);
+        const textoCaso = entrada.motivoCaso.replace(/\s+/g, " ");
+        const pacote = motivos.find(m => !m.nome.localeCompare(textoCaso, "pt-BR", { sensitivity: "base" })) || motivos.at(-1);
+        entrada = { ...entrada, pacote, artes: ilustracoes };
       }
-      if (!chave && !pedidas?.size && !entrada.pacote) return mostrarObjetivos(p);
+      if (!chave && !pedidas?.size && !entrada.pacote) return mostrarObjetivos(p, null, entrada.motivoCaso);
       const tipo = p.documento.length === 11 ? "PF" : "PJ";
       const locais = p.id && !pedidas?.size && (entrada.pacote || ["processos", "dividas", "certidoes"].includes(chave));
       const [catalogo, perfil, resolucao] = await Promise.all([
@@ -549,8 +553,9 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
       titulo: "Nova Consulta", simbolo: "busca", selo: fragmento(artes.cpf), familia: "pacote",
       apoio: "Para " + (nome(p) || documento(p)), pacote: grupos,
       pergunta: manual ? "Escolha as Famílias" : "Pacote para " + pacote.nome,
-      motivoInicial: pacote.nome, alvosHtml: cartoesMotivo(artes, pacote),
-      voltar: manual ? () => escolherMotivo(p, artes, pacote) : null,
+      motivoInicial: manual ? pacote.nome : info.motivoCaso || pacote.nome,
+      motivoCaso: info.motivoCaso, alvosHtml: cartoesMotivo(artes, pacote),
+      voltar: manual ? () => escolherMotivo(p, artes, pacote, info.motivoCaso) : null,
       configurar(form, botoes) {
         ligarMotivos(form, p, artes);
         const estado = form.querySelector("#alvo-0-uf");
@@ -584,21 +589,27 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
       <div><h3>${manual ? esc(info.titulo || "Tribunais Avulsos") : "Tribunais de " + esc(uf)}</h3>
       ${manual ? "" : `<span class="apoio">${uf === ufs[0] ? "Pelo endereço mais recente da ficha" : "Por outro endereço da ficha"}</span>`}</div>${troca}</div>` : "";
     const vazio = !itens.length && !semEstado;
+    const { motivoCaso } = info;
+    const identificacao = motivoCaso ? `<div class="motivoCaso motivoPrimeiro" id="motivoCaso">
+      ${icon("doc")}<span class="pessoaDados"><span class="apoio">Motivo do Caso</span><b>${esc(motivoCaso)}</b></span>
+      <button type="button" class="acaoFicha" id="trocarMotivo">Trocar</button></div>`
+      : `<div class="pessoaEscolhida">${pessoa(p, true)}
+        ${info.fixa ? "" : '<button type="button" id="trocarPessoa" class="acaoFicha">Trocar</button>'}</div>`;
     const extra = `${semEstado ? `<div class="descobrir">
         <b>${descoberta ? "A Quod não trouxe um endereço com estado." : "A ficha ainda não tem endereço."}</b>
         ${oferta ? `<p>Consulte a Quod para escolher os tribunais pelo endereço mais recente.</p>
           <button type="button" class="grande" id="descobrir" disabled>Descobrir o Estado, ${esc(texto(oferta.preco_label))}</button>
-          <span class="apoio">Escolha o motivo abaixo para consultar.</span>` : ""}
+          ${motivoCaso ? "" : '<span class="apoio">Escolha o motivo abaixo para consultar.</span>'}` : ""}
         <button type="button" class="acaoFicha" id="manual">Escolher os Tribunais Um por Um</button></div>` : ""}
       ${vazio || (mostrarEstados && avulsos < 0) ? `<p class="apoio">Nenhuma opção disponível para este documento${mostrarEstados ? " no estado selecionado" : ""}.</p>` : ""}
       ${itens.length > limite ? `<button type="button" id="maisFontes" class="acaoFicha">Ver Mais ${itens.length - limite}</button>` : ""}
       ${contexto.extra}`;
     Object.assign(contexto, {
-      titulo: def.titulo, simbolo: def.simbolo, familia: chave, apoio: def.rotulo, motivoInicial: info.motivo,
+      titulo: def.titulo, simbolo: def.simbolo, familia: chave, motivoCaso, motivoInicial: info.motivo,
+      apoio: motivoCaso ? "Para " + (nome(p) || documento(p)) : def.rotulo,
       voltar: info.fixa ? info.voltar : null,
       pergunta: def.pergunta, extra, oferta, nota: "Você só paga pelas consultas que marcar.",
-      alvosHtml: `<div class="pessoaEscolhida">${pessoa(p, true)}
-        ${info.fixa ? "" : '<button type="button" id="trocarPessoa" class="acaoFicha">Trocar</button>'}</div>${jaTem}`,
+      alvosHtml: identificacao + jaTem,
       configurar(form, botoes, motivo) {
         const obter = id => form.querySelector("#" + id);
         if (!info.fixa) obter("trocarPessoa").onclick = info.voltar;
@@ -612,7 +623,8 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
         }
         if (obter("nomeCadastro")) obter("nomeCadastro").value = info.nomeDigitado || "";
         const mudar = mudancas => montar({
-          ...info, motivo: motivo(), nomeDigitado: obter("nomeCadastro")?.value, ...mudancas,
+          ...info, motivoCaso: obter("motivoCaso")?.hidden ? null : motivoCaso,
+          motivo: motivo(), nomeDigitado: obter("nomeCadastro")?.value, ...mudancas,
         }, form);
         if (obter("trocarEstado")) obter("trocarEstado").onchange = e => mudar({ uf: e.target.value });
         if (obter("manual")) obter("manual").onclick = () => mudar({ manual: true });

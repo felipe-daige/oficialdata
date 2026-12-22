@@ -323,6 +323,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     const sp = $("sp"), hint = $("fieldHint"), botao = $("sendOrder"), erro = $("erroPedido");
     const botoes = [...f.querySelectorAll(".op")];
     const situacao = $("situacaoPedido");
+    const motivoCaso = $("motivoCaso");
     // Na folha do celular, o aviso precisa aparecer antes da lista de famílias.
     if (pacote) $("options").before(situacao);
     const pessoa = f.querySelector(".pessoaEscolhida .pessoaDados b")?.textContent;
@@ -341,6 +342,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       return dados;
     }
     const motivo = () => {
+      if (motivoCaso && !motivoCaso.hidden) return contexto.motivoCaso;
       const escolha = pacote ? contexto.motivoInicial : f.querySelector('.mt [aria-pressed="true"]')?.textContent;
       return escolha === "Outro" ? cleanSpaces($("why").value) : escolha || "";
     };
@@ -573,6 +575,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       $("pixPedido").hidden = !botao.hidden;
       const acao = estado === "cota" ? "Consultar pelo Saldo" : pacote && n > 1 ? "Consultar as " + n : "Consultar";
       botao.textContent = valor == null ? acao : acao + ", " + money(valor);
+      if (motivoCaso && !motivoCaso.hidden && !motivoValido()) botao.textContent = "Troque o Motivo para Continuar";
       if (falta) {
         const campo = falta.dataset.rotulo;
         const artigo = /^(Data|UF|Cidade|Placa|Razão)\b/.test(campo) ? "a" : "o";
@@ -750,7 +753,26 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     }
     contexto.configurar?.(f, botoes, motivo);
     if (pacote) {
-      $("outro").hidden = contexto.motivoInicial !== "Outro";
+      if (contexto.motivoInicial === "Outro") {
+        f.querySelector(".motivos").after($("outro"));
+        $("outro").hidden = false;
+        if (contexto.motivoCaso) {
+          $("outro").querySelector("label").textContent = "Motivo do Caso";
+          $("why").value = contexto.motivoCaso;
+        }
+      }
+    } else if (motivoCaso) {
+      // Trocar invalida a confirmação desta gaveta. O perfil mantém a finalidade recebida.
+      const pergunta = $("pergunta"), atalhos = f.querySelector(".mt");
+      pergunta.hidden = atalhos.hidden = true;
+      $("trocarMotivo").onclick = () => {
+        motivoCaso.hidden = true;
+        motivoCaso.after(pergunta, atalhos, $("outro"));
+        pergunta.hidden = atalhos.hidden = false;
+        if (!motivos.includes(contexto.motivoCaso)) $("why").value = contexto.motivoCaso;
+        atualizar();
+        escolhas[0].focus();
+      };
     } else if (contexto.motivoInicial) {
       const inicial = escolhas.find(b => b.textContent === contexto.motivoInicial);
       (inicial || escolhas.at(-1)).ariaPressed = "true";

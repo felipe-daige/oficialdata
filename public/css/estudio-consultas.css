@@ -247,3 +247,19 @@
   .gaveta #direct.motivoPrimeiro:not([data-estado]) .op { gap: 7px; padding: 8px; }
   .gaveta #direct.motivoPrimeiro:not([data-estado]) .op .pr { white-space: normal; max-width: 86px; text-align: end; }
 }
+
+.gaveta .motivoCaso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg);
+}
+.gaveta .motivoCaso > svg { flex: none; color: var(--blue); }
+.gaveta .motivoCaso .pessoaDados b { font-size: 15px; white-space: pre-wrap; }
+.gaveta .motivoCaso .acaoFicha { flex: none; min-height: 40px; }
+.gaveta #direct:has(.motivoCaso) { padding: 14px 16px 16px; gap: 10px; }
+.gaveta #direct:has(.motivoCaso) h3 { font-size: 16px; }
+.gaveta #direct:has(.motivoCaso):not([data-estado]) .op { gap: 10px; padding: 8px 12px; }
+.gaveta #direct:has(.motivoCaso) .op b { font-size: 15px; }

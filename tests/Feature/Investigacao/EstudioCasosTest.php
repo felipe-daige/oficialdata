@@ -47,6 +47,39 @@ function resultadoCasoEstudio(int $u, string $doc, array $dados, int $dias = 0, 
     ]);
 }
 
+it('lê a finalidade do caso da ficha sem confundir casos do mesmo documento nem contas', function () {
+    $u = $this->admin->id;
+    $doc = '52998224725';
+    $anterior = casoEstudio($u, $doc, 'Contrato', 3);
+    $recente = casoEstudio($u, $doc, 'Cobrança');
+    $outro = casoEstudio($u, '11144477735', 'Outro');
+    $alheio = casoEstudio(User::factory()->create()->id, $doc, 'Alheio');
+    foreach ([$anterior => 'Risco na assinatura do contrato', $recente => 'Cobrança de Dívida',
+        $outro => 'Análise de Risco', $alheio => 'Finalidade de outra conta'] as $caso => $motivo) {
+        DB::table('investigacoes')->where('id', $caso)->update(['finalidade_lgpd' => $motivo]);
+    }
+    $id = DB::table('pessoas')->where(['user_id' => $u, 'documento' => $doc])->value('id');
+    $url = CASOS_ESTUDIO."/perfil/$id";
+    $antes = DB::table('investigacoes')->orderBy('id')->get();
+    $this->postJson($url)->assertOk()->assertJsonPath('caso', $recente)
+        ->assertJsonPath('finalidade_lgpd', 'Cobrança de Dívida');
+    $perfil = $this->postJson($url, ['caso' => $anterior])->assertOk()->assertJsonPath('caso', $anterior)
+        ->assertJsonPath('finalidade_lgpd', 'Risco na assinatura do contrato');
+    expect($perfil->headers->get('Cache-Control'))->toContain('no-store');
+    foreach ([$outro, $alheio] as $caso) {
+        $this->postJson($url, compact('caso'))->assertOk()->assertJsonPath('caso', null)
+            ->assertJsonPath('finalidade_lgpd', null);
+    }
+    app(\App\Services\Investigacao\AcervoInvestigativo::class)
+        ->registrar($u, $doc, null, 'caso', (string) $outro, 'Quadro', 'Descoberta', $outro);
+    $this->postJson($url, ['caso' => $outro])->assertOk()->assertJsonPath('caso', $outro)
+        ->assertJsonPath('finalidade_lgpd', 'Análise de Risco');
+    $this->postJson($url, ['caso' => $outro, 'somente_locais' => true])->assertOk()->assertJsonMissingPath('finalidade_lgpd');
+    $this->getJson(CASOS_ESTUDIO."/ficha/$id")->assertOk()->assertJsonMissingPath('finalidade_lgpd')
+        ->assertJsonMissingPath('origens.0.finalidade_lgpd');
+    expect(DB::table('investigacoes')->orderBy('id')->get())->toEqual($antes);
+});
+
 it('prioriza conclusão, consulta, novidade e sete dias de inatividade e conta todos os filtros dentro da busca', function () {
     $u = $this->admin->id;
     $doc = '52998224725';

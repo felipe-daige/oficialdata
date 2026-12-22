@@ -322,6 +322,8 @@ Na conferência e na gravação do lote, o mesmo número entra como `cpf` em `no
 - [x] **Pacote.** A fileira de motivos refaz a seleção e a cotação. O mapa `motivos` de `estudio-familias.js` usa as fontes iniciais de cada família, limitadas pelo catálogo, documento e UF. **Já Tem** deixa a família com resultado consultado fora do valor e do envio. **Pode Somar** oferece as opcionais. Em **Outro**, **Escolher Várias Famílias** começa sem seleção e pede o motivo por escrito.
 - **Valor do pacote.** O contador indica famílias marcadas. A cota e o preço consideram as fontes de cada uma, sem repetir chaves compartilhadas. Mudar a UF de Bens recalcula a pesquisa de imóveis e ajusta Dívidas e Protestos. A cotação de um alvo traz `precos_por_fonte_reais` com a parcela final de cada fonte. Os avisos de cota, saldo e dados usam o formulário de Escolher. Tirar uma família exige nova cotação.
 - **Envio único.** O pedido leva `finalidade_sensivel` e todas as fontes selecionadas. Com Busca Nacional e fontes comuns, a tela exibe `custo_total_reais`, confirma `total_lote_reais` no executor e omite `pedido_busca`. A tela existente acompanha o pedido. Se o servidor separar os lotes, o navegador segue `redirect_url`. Se só o lote comum iniciar, a gaveta mostra o aviso da Busca Nacional e acompanha apenas o lote aberto. Testes em `estudio-motivo-primeiro.mjs` com respostas integrais de `EstudioLoteTest.php`.
+- [x] **Motivo do Caso.** A ficha consulta `POST perfil/{id}` com o ID do caso selecionado. O servidor confere a conta e o vínculo pelo documento do alvo ou por `pessoa_origens` e retorna `caso` e `finalidade_lgpd` juntos. Sem seleção explícita, vale o caso mais recente do documento. A leitura `somente_locais` continua restrita aos endereços.
+- **Nova Consulta** abre diretamente o pacote quando há finalidade. Um texto livre seleciona **Outro**, aparece no campo de motivo e deixa as famílias desmarcadas. As linhas da ficha mostram a finalidade com **Trocar**. A troca invalida a cotação anterior e só vale para o pedido aberto. Não há gravação no caso. Sem finalidade, a ficha mantém os quatro cartões e as linhas mantêm os atalhos de motivo.
 
 - **Começar** mostra a prévia com `GET lista` e `GET ficha/{id}`. O seletor oferece casos cujo alvo é o documento informado. Sem nome, `POST novo` retoma o último caso ou cria o primeiro. Para criar outro do mesmo documento, escolha **Novo Caso** e dê um nome. Escolher um caso anterior usa `POST caso/{id}`. O Início e a lista de Casos abrem a ficha correspondente, com o resumo como alternativa se a ficha não vier na resposta. A entrada pelo Quadro e os atalhos com objetivo preservam a navegação para o quadro.
 - **Registrar** mantém os dados de contato na ficha e as anotações e tarefas no caso. **Ver um Item** abre sem etapas. A busca do Quadro preserva o filtro ao voltar de um resultado ou de Adicionar ao Caso. Os testes de navegador ficam em `estudio.mjs`, `estudio-paineis.mjs`, `estudio-gaveta-ficha.mjs`, `estudio-quadro.mjs`, `estudio-alvo-caso.mjs` e `estudio-casos.mjs`.
@@ -443,6 +445,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 22/12/2026 | A ficha usa o motivo do caso escolhido no pacote e nas linhas. Trocar altera apenas a consulta em edição.
 
 - 22/12/2026 | A gaveta monta o pacote, exclui famílias já consultadas e confirma o valor da seleção em um pedido.
 

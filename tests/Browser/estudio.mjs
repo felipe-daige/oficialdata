@@ -741,6 +741,7 @@ try {
             }
             await (await abrirMenuCaso(1)).locator('[href="#perfil/1"]').click();
             await p.waitForSelector(".pfIdentity");
+            assert.equal(await p.evaluate(() => history.state?.caso), 1);
             await profileIcons("PF");
             assert.equal(await p.locator('main a[href="#pessoas"], #pfReturn').count(), 0);
             assert.equal(await p.getAttribute("#studioHeading .studioBack", "href"), "#pessoas");

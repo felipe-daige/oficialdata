@@ -6,6 +6,7 @@ import { amostras } from "./estudio-amostras.mjs";
 
 const dados = amostras();
 const pf = dados.busca.pessoas[0];
+const pj = dados.lista.pessoas.find(p => p.documento.length === 14);
 const base = "/app/investigacao/estudio";
 const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
     .replace(/{{.*?}}/g, "test").replace('data-saldo="test"', 'data-saldo="150"');
@@ -15,7 +16,7 @@ const bens = ["pesquisa_previa_bens", "participacao_societaria"];
 const dividas = ["protestos", "pgfn_devedores", "pge_sp_divida_ativa"];
 const credito = "credito_score_pf";
 const pacote = [...bens, ...dividas, credito];
-const raiz = { id: "alvo", rotulo: pf.nome, documento: pf.documento, tipo_pessoa: "PF", estado: "raiz", nivel: 0 };
+const tipo = p => p.id === pf.id ? "PF" : "PJ";
 const chaves = fontes => [...fontes].sort().join(",");
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 
@@ -24,7 +25,9 @@ async function cenario(width, falhaNacional = false) {
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: width === 390, reducedMotion: "reduce" });
     page.setDefaultTimeout(8000);
     const erros = [], pedidos = [], cotacoes = [];
-    const sim = { jaTem: true, perfil: null };
+    const sim = { jaTem: true, perfil: null, caso: null };
+    const livre = 'Auditoria do contrato <A> & "B"';
+    const finalidades = new Map([[7, motivos[0]], [8, livre], [9, null]]);
     page.on("pageerror", e => erros.push(e.message));
     await page.route("**/*", async route => {
         const req = route.request();
@@ -38,16 +41,25 @@ async function cenario(width, falhaNacional = false) {
         if (/^\/(js|css|images|binary_files)\//.test(pathname)) return route.fulfill({ path: "public" + pathname });
         if (pathname === "/favicon.ico") return route.abort();
         const body = req.postDataJSON();
-        if (pathname === base + "/ficha/" + pf.id) {
-            const f = structuredClone(dados.ficha[pf.id]);
-            if (sim.jaTem) f.dados.historico = dados.jaTem.dados.historico;
+        const p = pathname.endsWith("/" + pj.id) ? pj : pf;
+        if (pathname === base + "/ficha/" + p.id) {
+            const f = structuredClone(dados.ficha[p.id]);
+            if (p === pf && sim.jaTem) f.dados.historico = dados.jaTem.dados.historico;
             return json(f);
         }
-        if (pathname === base + "/perfil/" + pf.id) return json(body.somente_locais ? dados.comEndereco : {
-            rede: { raiz: raiz.id, nos: [raiz], arestas: [] }, pessoas: { alvo: pf.id }, estado: {}, revisao: 0,
-        });
-        if (pathname === base + "/catalogo/" + pf.id) return json(dados.catalogosPacote[sim.perfil] || dados.catalogo.PF);
-        if (pathname === "/app/consulta/nova/alvo/resolver-lote") return json(dados.alvos);
+        if (pathname === base + "/perfil/" + p.id && req.method() === "POST") {
+            if (body.somente_locais) return json(p === pf ? dados.comEndereco : dados.perfil[p.id]);
+            const caso = body.caso ?? (p === pj ? 10 : null);
+            if (p === pf && caso !== sim.caso) erros.push("Caso incorreto na leitura do perfil");
+            const raiz = { id: "alvo", rotulo: p.nome, documento: p.documento, tipo_pessoa: tipo(p), estado: "raiz", nivel: 0 };
+            return json({
+                rede: { raiz: raiz.id, nos: [raiz], arestas: [] }, pessoas: { alvo: p.id }, estado: {}, revisao: 0,
+                caso, finalidade_lgpd: p === pj ? "Análise de risco" : finalidades.get(caso) ?? null,
+            });
+        }
+        if (pathname === base + "/catalogo/" + p.id) return json(dados.catalogosPacote[sim.perfil] || dados.catalogo[tipo(p)]);
+        if (pathname === "/app/consulta/nova/alvo/resolver-lote")
+            return json(body.documentos === pj.documento ? dados.alvosEmpresa : dados.alvos);
         if (pathname === "/app/consulta/nova/fontes/calcular-custo") {
             cotacoes.push(body);
             // Usar o JSON integral do controller para esta seleção, inclusive no pedido misto.
@@ -184,8 +196,86 @@ async function cenario(width, falhaNacional = false) {
             sim.perfil = null;
         }
 
+        const selecionarCaso = async id => {
+            sim.caso = id;
+            await page.evaluate(caso => history.replaceState({ caso }, ""), id);
+            await page.reload();
+            await page.locator(".pfOffers[data-loaded]").waitFor({ state: "attached" });
+        };
+        const divida = page.locator('.pfRow[data-preset="protestos"] .offerPrice');
+        await selecionarCaso(7);
+        await page.click("#pfSummaryConsult");
+        await marcadas("bens", "dividas", "credito");
+        await conferir(0, pacote);
+        assert.equal(await g.getByText("Para que é esta investigação?").count(), 0);
+        await fechar();
+        await page.fill("#pfExplore", "Busca processual nacional");
+        const linha = page.locator('.pfOffer[data-consultar="' + nacional + '"]');
+        const bloco = g.locator("#motivoCaso");
+        for (const tema of ["claro", "escuro"]) {
+            if (await page.locator("body").evaluate(b => b.classList.contains("dark")) !== (tema === "escuro"))
+                await page.click("#theme");
+            await linha.click();
+            await g.locator("#sendOrder:enabled").waitFor();
+            assert.equal(await bloco.locator("b").innerText(), motivos[0]);
+            assert.equal(await bloco.locator(".apoio").innerText(), "Motivo do Caso");
+            assert.equal(cotacoes.at(-1).finalidade_sensivel, motivos[0]);
+            assert.deepEqual(cotacoes.at(-1).fontes, [nacional]);
+            assert.ok(await g.locator(".mt").isHidden());
+            await captura("04-motivo-do-caso", tema);
+            await bloco.getByRole("button", { name: "Trocar" }).click();
+            assert.ok(await enviar.isDisabled());
+            assert.ok(await g.locator(".mt button").first().evaluate(b => b === document.activeElement));
+            await g.locator(".mt button").nth(2).click();
+            await g.locator("#sendOrder:enabled").waitFor();
+            assert.equal(cotacoes.at(-1).finalidade_sensivel, motivos[2]);
+            await fechar();
+        }
+        // A troca só vale no formulário aberto. Outra linha recebe de novo o motivo do caso.
+        await divida.click();
+        await g.locator("#sendOrder:enabled").waitFor();
+        assert.equal(await bloco.locator("b").innerText(), motivos[0]);
+        assert.equal(cotacoes.at(-1).finalidade_sensivel, motivos[0]);
+        await fechar();
+
+        await selecionarCaso(8);
+        await page.click("#pfSummaryConsult");
+        await marcadas();
+        assert.equal(await motivo(3).getAttribute("aria-pressed"), "true");
+        assert.equal(await g.locator("#why").inputValue(), livre);
+        await g.getByRole("button", { name: "Voltar", exact: true }).click();
+        await g.getByRole("button", { name: "Escolher Várias Famílias" }).click();
+        await marcadas();
+        assert.equal(await g.locator("#why").inputValue(), livre);
+        // Bens e Vínculos incluem participação societária. A fonte só entra uma vez.
+        await g.locator("#options").evaluate(el => {
+            for (const chave of ["bens", "vinculos"]) el.querySelector('[data-familia="' + chave + '"]').click();
+        });
+        await g.locator("#sendOrder:enabled").waitFor();
+        assert.deepEqual(cotacoes.at(-1).fontes, [...bens, "investigativa_cpf"]);
+        assert.equal(cotacoes.at(-1).finalidade_sensivel, livre);
+        await fechar();
+        await divida.click();
+        await g.locator("#sendOrder:enabled").waitFor();
+        assert.equal(await bloco.locator("b").innerText(), livre);
+        assert.equal(await bloco.locator("b *").count(), 0);
+        assert.equal(cotacoes.at(-1).finalidade_sensivel, livre);
+        await fechar();
+
+        await selecionarCaso(9);
+        await abrir();
+        await fechar();
+        await divida.click();
+        await g.locator(".mt").waitFor();
+        assert.equal(await bloco.count(), 0);
+        assert.ok(await enviar.isDisabled());
+        await fechar();
+        assert.equal(pedidos.length, 0);
+        assert.deepEqual(erros, []);
+        console.log("Caso, troca local, texto livre e sem finalidade", width, "OK");
+
         sim.jaTem = false;
-        await page.reload();
+        await selecionarCaso(null);
         await abrir();
         await motivo(0).click();
         await marcadas("localizar", "bens", "dividas", "credito");
@@ -214,7 +304,19 @@ async function cenario(width, falhaNacional = false) {
         assert.equal(cotacoes.at(-1).finalidade_sensivel, "Localização para citação");
         await fechar();
 
+        // A empresa não exige nascimento, não tem UF e usa o score de CNPJ.
+        await page.goto("http://localhost" + base + "#perfil/" + pj.id);
+        await page.locator(".pfIdentity h1", { hasText: "Horizonte" }).waitFor();
+        await page.click("#pfSummaryConsult");
+        await marcadas("certidoes", "processos", "dividas", "credito");
+        await g.locator("#sendOrder:enabled").waitFor();
+        assert.deepEqual(cotacoes.at(-1).fontes, ["cnd_federal", "cndt", nacional, ...dividas.slice(0, 2), "credito_score_pj"]);
+        assert.equal(cotacoes.at(-1).finalidade_sensivel, "Análise de risco");
+        assert.equal(await g.locator("#alvo-0-birthdate").count(), 0);
+        await fechar();
+
         sim.jaTem = true;
+        await page.goto("http://localhost" + base + "#perfil/" + pf.id);
         await page.reload();
         await abrir();
         await motivo(0).click();

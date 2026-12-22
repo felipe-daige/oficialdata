@@ -107,7 +107,7 @@ final class AcervoInvestigativo
     }
 
     /** A ficha lê apenas o acervo local e registra a procedência dos documentos ligados. */
-    public function perfil(int $conta, object $pessoa, bool $somenteLocais = false): array
+    public function perfil(int $conta, object $pessoa, bool $somenteLocais = false, ?int $casoSelecionado = null): array
     {
         $rede = $this->redeLocal($conta, $pessoa->documento);
         foreach ($rede['nos'] as &$no) {
@@ -163,9 +163,21 @@ final class AcervoInvestigativo
             $pessoas[$id] = $ids[$doc];
         }
 
-        $caso = Investigacao::where(['user_id' => $conta, 'alvo_tipo' => 'documento', 'alvo_documento' => $pessoa->documento])->latest('updated_at')->value('id');
+        // O documento pode estar em vários casos com finalidades diferentes. Resolva o par
+        // no servidor, inclusive quando a ficha veio de uma pessoa ligada ao quadro.
+        $alvo = ['alvo_tipo' => 'documento', 'alvo_documento' => $pessoa->documento];
+        $casos = Investigacao::where('user_id', $conta);
+        if ($casoSelecionado === null) {
+            $casos->where($alvo)->latest('updated_at')->latest('id');
+        } else {
+            $origens = DB::table('pessoa_origens')->where([
+                'user_id' => $conta, 'pessoa_id' => $pessoa->id, 'investigacao_id' => $casoSelecionado,
+            ])->select('investigacao_id');
+            $casos->whereKey($casoSelecionado)->where(fn ($q) => $q->where($alvo)->orWhereIn('id', $origens));
+        }
+        $caso = $casos->first(['id', 'finalidade_lgpd']);
 
-        return compact('rede', 'pessoas', 'caso');
+        return compact('rede', 'pessoas') + ['caso' => $caso?->id, 'finalidade_lgpd' => $caso?->finalidade_lgpd];
     }
 
     public function abrir(int $conta, int $id): array
