@@ -181,6 +181,7 @@ window.estudioAcervo = function ({
     });
     const casos = window.estudioCasos({
         api, esc, icon, invalidar, toast, day, field, caseIdentity, compactDocument, normalizeText, consultas, goals,
+        primeiroCaso: () => inicioInvestigacao(true),
     });
     window.estudioAcervo.alvos = {
         consultarPessoa: consultas.consultarPessoa,
@@ -203,14 +204,30 @@ window.estudioAcervo = function ({
         return `<svg aria-hidden="true" style="position:absolute;width:0;height:0"><defs><linearGradient id="manila" x2="0%" y2="100%"><stop stop-color="#ffe198"/><stop offset="1" stop-color="#f4bb55"/></linearGradient></defs></svg>
  <div class="wrap page" id="workspace"></div><dialog class="drawer" aria-labelledby="drawerTitle"></dialog>`;
     }
+    function inicioInvestigacao(primeiroCaso = false) {
+        const titulo = "Quem você quer investigar?";
+        const adicionar = action("addTarget", icon("plus") + "Adicionar Alvo", primeiroCaso ? "primary" : "alvoInicio",
+            'aria-haspopup="dialog"');
+        const objetivos = goals.map((g, i) => {
+            const texto = primeiroCaso
+                ? `<span class="casoObjetivo">${icon(g.icon)}</span>${pair(tituloEstudio(g.title), g.hint)}`
+                : icon(g.icon) + names[i];
+            return action("goal:" + i, texto, "", `data-goal="${g.key}"`);
+        }).join("");
+        const dica = primeiroCaso ? "CPF, CNPJ, placa, telefone ou nome" : "Nome, CPF ou CNPJ";
+        const botao = primeiroCaso ? "" : '<button class="primary">Buscar ' + arrow + "</button>";
+        const busca = `<form id="quick">${field(dica, "target", botao)}${primeiroCaso ? adicionar : ""}</form>`;
+        if (primeiroCaso) return `<section class="casosInicio"><h2>${titulo}</h2>
+            <p>Comece com um dado. O caso junta tudo o que for achado.</p>
+            ${busca}<div class="goals">${objetivos}</div></section>`;
+        return `<div class="hero">${art}<div class="alvoCabecalho"><h1>${titulo}</h1>${adicionar}</div>
+            ${busca}<div class="chips goals">${objetivos}</div></div>`;
+    }
     function home() {
-        return `<div class="hero">${art}<div class="alvoCabecalho"><h1>Quem você quer investigar?</h1>
- ${action("addTarget", icon("plus") + "Adicionar Alvo", "alvoInicio", 'aria-haspopup="dialog"')}</div>
- <form id="quick">${field("Nome, CPF ou CNPJ", "target", '<button class="primary">Buscar ' + arrow + "</button>")}</form>
- <div class="chips goals">${goals.map((g, i) => action("goal:" + i, icon(g.icon) + names[i], "", `data-goal="${g.key}"`)).join("")}</div></div>
+        return `${inicioInvestigacao()}
  <div class="registry">${heading("Registro de Imóveis <span>ONR</span>", action("fees:3", "Ver emolumentos " + icon("arrow")))}
  <div class="shortcuts">${property.map(([title, sub], i) => action("fees:" + i, drawings[i] + pair(title, sub), "service")).join("")}</div></div>
- <div class="cols"><div>${heading("Casos Recentes", link("#casos", "Ver todos " + arrow))}<div class="box" id="recent" aria-live="polite">Carregando…</div></div>
+ <div class="cols"><div>${heading("Casos Recentes", link("#casos", "Ver todos " + arrow))}<div class="box" id="recent" aria-live="polite"></div></div>
  <div class="features">${heading("Consultas em Destaque", link("#consultas", "Ver Todas " + arrow))}<div class="box">${highlights.map(([title, sub, file], i) => action("highlight:" + i, `<span class="provider"><img src="${file}" alt=""></span>` + pair(title, sub) + arrow, "line")).join("")}</div></div></div>`;
     }
     const phoneLabel = (value) => value.replace(/^(\d{2})(\d{4,5})(\d{4})$/, "($1) $2-$3");
@@ -231,22 +248,24 @@ window.estudioAcervo = function ({
     function recentCase(c) {
         const [name, detail] = caseIdentity(c);
         return link("#resumo/" + Number(c.id),
-            folderArt + pair(name, detail) + '<span class="sub when">' + day(c.updated_at) + "</span>",
+            casos.avatar(c) + pair(name, detail) + '<span class="sub when">' + day(c.updated_at) + "</span>",
             "line", `aria-label="Abrir caso ${esc(name)}" title="${esc(detail)}"`);
     }
-    async function recentCases() {
+    function recentCases() {
         const box = $("#recent");
-        box.setAttribute("aria-busy", "true");
-        try {
-            const data = await api("/lista?modo=recentes");
-            if (!box.isConnected) return;
-            box.innerHTML = data.casos.slice(0, 4).map(recentCase).join("") ||
-                empty("Comece com um CPF ou CNPJ para abrir seu primeiro caso.") + action("new", "Novo Caso");
-        } catch (err) {
-            if (box.isConnected) box.innerHTML = empty(err.message) + action("reloadCases", "Tentar novamente");
-        } finally {
-            box.removeAttribute("aria-busy");
-        }
+        const { aguardar, barra, caixa, linha, repetir } = esqueletoEstudio;
+        return aguardar(box, api("/lista?modo=recentes"), {
+            nome: "casos recentes",
+            desenhar: () => repetir(4, () => linha(`${caixa(40)}<span class="es-texto">${barra("72%")}${barra("54%")}</span>
+                <span class="when">${barra(72)}</span>`, "line")),
+            pronto(data) {
+                box.innerHTML = data.casos.slice(0, 4).map(recentCase).join("") ||
+                    empty("Comece com um CPF ou CNPJ para abrir seu primeiro caso.") + action("new", "Novo Caso");
+            },
+            erro(err) {
+                box.innerHTML = empty(err.message) + action("reloadCases", "Tentar novamente");
+            },
+        });
     }
     const types = { "": "Todos", PF: "Pessoas Físicas", PJ: "Empresas" };
     const compactList = matchMedia("(max-width: 374px)");
@@ -1009,7 +1028,9 @@ window.estudioAcervo = function ({
     };
     root.onsubmit = (e) => {
         e.preventDefault();
-        if (e.target.id === "quick") consultas.familias.buscar(null, $("#target").value.trim());
+        if (e.target.id !== "quick") return;
+        if (activeRoute === "casos") return $("#quick [data-act=addTarget]").click();
+        consultas.familias.buscar(null, $("#target").value.trim());
     };
     root.oninput = (e) => {
         const el = e.target;
@@ -1064,7 +1085,7 @@ window.estudioAcervo = function ({
         const naBusca = alvo.id === "caseSearch";
         if (alvo.isContentEditable || (alvo.matches("input, textarea, select") && !(naBusca && e.key === "ArrowDown"))) return;
         if (e.key === "/") {
-            const busca = activeRoute === "casos" ? $("#caseSearch") :
+            const busca = activeRoute === "casos" ? $("#target") || $("#caseSearch") :
                 shadow?.getElementById(shadow.getElementById("archive")?.hidden ? "search" : "findOld");
             if (!busca || !busca.getClientRects().length) return;
             e.preventDefault();

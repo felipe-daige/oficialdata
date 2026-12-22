@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes, conferirCor } from "./estudio-componentes.mjs";
+import { componentes, conferirCor, paginaCasos } from "./estudio-componentes.mjs";
 
 const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
     .replace(/{{.*?}}/g, "test");
@@ -61,6 +61,10 @@ try {
                 return route.fulfill({ json: { pessoas: [{ ...pessoa, historico: [anterior] }], paginas: 1 } });
             }
             if (path === "/consultas") return route.fulfill({ json: { itens: fontes, minimo: 10 } });
+            if (path === "/lista" && searchParams.get("modo") === "casos")
+                return route.fulfill({ json: paginaCasos([
+                    { id: 1, nome: "Busca", alvo_tipo: "nome", alvo_nome: pessoa.nome, situacao: "andamento" },
+                ], searchParams) });
             if (path === "/lista") return route.fulfill({ json: { casos: [], pessoas: [] } });
             errors.push(pathname + searchParams);
             return route.abort();

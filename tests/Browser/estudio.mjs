@@ -327,6 +327,8 @@ try {
             if (path.endsWith("/alvo/resolver-lote")) return route.fulfill({ json: exemplos.alvos });
             if (path.endsWith("/catalogo/1") && searchParams.has("familias"))
                 return route.fulfill({ json: p.url().includes("#perfil/") ? responses.catalogo : exemplos.catalogoFicha });
+            if (path.endsWith("/consultas") && searchParams.get("modo") === "familias")
+                return route.fulfill({ json: exemplos.catalogo[searchParams.get("tipo_pessoa")] });
             if (path.endsWith("/consultas"))
                 return route.fulfill({ json: { itens: Array.from({ length: 16 }, (_, i) => ({
                     chave: "fonte_" + i, nome: "Consulta " + i, grupo: "Cadastro",
@@ -567,7 +569,7 @@ try {
             assert.equal(await companyName.getAttribute("title"), await companyName.textContent());
             assert.ok(await companyName.evaluate(el => {
                 const name = el.textContent;
-                el.textContent = name.repeat(3).slice(0, 120);
+                el.textContent = name.padEnd(120, "W");
                 const style = getComputedStyle(el);
                 const clipped = el.scrollHeight > el.clientHeight && el.clientHeight <= 2 * parseFloat(style.lineHeight) + 1
                     && style.webkitLineClamp === "2" && style.overflow === "hidden" && style.textOverflow === "ellipsis";

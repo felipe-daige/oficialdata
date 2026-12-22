@@ -83,7 +83,10 @@ async function cenario(width, tema) {
         }
         const path = pathname.slice(base.length);
         if (path === "/lista") {
-            if (q.get("modo") === "recentes") return json({ casos: sim.casos.slice(0, 4) });
+            if (q.get("modo") === "recentes") {
+                await sim.recentes?.promise;
+                return json({ casos: sim.casos.slice(0, 4) });
+            }
             if (q.get("modo") !== "casos") return json(dados.lista);
             listas.push(Object.fromEntries(q));
             await sim.espera?.promise;
@@ -92,6 +95,7 @@ async function cenario(width, tema) {
         if (path === "/consultas" && q.get("modo") === "familias") {
             const tipo = q.get("tipo_pessoa");
             catalogos.push(tipo);
+            if (sim.semOferta) return tipo === "PF" ? json({ message: "Indisponível" }, 503) : json([]);
             return json(catalogo(tipo));
         }
         if (path === "/consultas" && q.get("modo") === "atalhos") {
@@ -99,6 +103,7 @@ async function cenario(width, tema) {
                 ({ chave, disponivel: true, valor: 2, nome: "Consulta de teste" })) });
         }
         const id = Number(path.split("/").at(-1));
+        if (path === "/sincronizar") return json({ mais: false, apos: 0, alterado: false });
         if (path === "/resumo/1") return json({ id: 1, nome: "Cobrança", layout: {}, revisao: 4, fichas: [] });
         if (path === "/resumo/1/ligacoes") return json({
             rede: { raiz: "raiz", nos: [], arestas: [] }, pistas: [], pessoas: {}, fichas: [],
@@ -128,7 +133,9 @@ async function cenario(width, tema) {
         if (valor) assert.equal(await campo.inputValue(), valor);
         assert.equal(new URL(p.url()).pathname, base);
         assert.equal(new URL(p.url()).hash, "#casos");
-        await p.keyboard.press("Escape");
+        // No campo de busca preenchido, o Chromium usa Escape para limpar o termo.
+        if (seletor === "#findPerson") await p.click('dialog.gaveta[open] [data-a="close"]');
+        else await p.keyboard.press("Escape");
         await p.locator("dialog.gaveta[open]").waitFor({ state: "detached" });
     };
     const print = async nome => {
@@ -344,13 +351,74 @@ async function cenario(width, tema) {
         assert.equal(listas.at(-1).situacao, "consultando");
         assert.deepEqual(await ordem(), [21, 22]);
     }
+    // Um filtro vazio permite recomeçar a busca. Só uma conta sem casos
+    // mostra a mesma entrada de alvos e de objetivos do Início.
+    sim.casos = exemplos();
+    await p.evaluate(() => sessionStorage.removeItem("estudio:lote:" + document.body.dataset.account + ":991"));
+    await p.reload();
+    await linha(1).waitFor();
+    await p.fill("#caseSearch", "Marina");
+    await p.click("[data-filtro=concluido]");
+    const vazio = p.locator(".casosVazio");
+    await vazio.waitFor();
+    assert.match(await vazio.innerText(), /Nenhum caso neste filtro\./);
+    assert.equal(await p.locator("#quick").count(), 0);
+    await print("filtro");
+    await p.getByRole("button", { name: "Limpar Filtros" }).click();
+    await linha(1).waitFor();
+    assert.equal(await p.inputValue("#caseSearch"), "");
+    assert.equal(await p.getAttribute("[data-filtro=todos]", "aria-pressed"), "true");
+    assert.deepEqual(await ordem(), [1, 2, 3, 4, 5, 6]);
+
+    sim.casos = [];
+    await p.reload();
+    await p.locator("#quick #target").waitFor();
+    assert.equal(await p.innerText(".casosInicio h2"), "Quem você quer investigar?");
+    assert.equal(await p.locator(".casosTabela, .casosVazio, #caseSearch:visible").count(), 0);
+    const objetivos = () => p.locator(".goals [data-goal]").evaluateAll(els => els.map(el => el.dataset.goal));
+    assert.deepEqual(await objetivos(), familias);
+    await print("vazia");
+    await p.fill("#target", "529.982.24");
+    await clicar(p.getByRole("button", { name: "Adicionar Alvo", exact: true }), "#alvoValor", "529.982.24");
+    await p.fill("#target", "Marina");
+    await clicar(p.locator(".goals [data-goal=bens]"), "#findPerson", "Marina");
+
+    const recentes = exemplos();
+    sim.casos = [recentes[0], recentes[1], recentes[3], {
+        id: 7, alvo_tipo: "telefone", telefone: "31998124410", updated_at: antes(5),
+    }];
+    sim.recentes = Promise.withResolvers();
+    await ir("inicio");
+    const recentesEspera = p.locator("#recent[data-esqueleto] .es-linha");
+    await recentesEspera.first().waitFor();
+    assert.equal(await recentesEspera.count(), 4);
+    const reservado = (await p.locator("#recent").boundingBox()).height;
+    sim.recentes.resolve();
+    await p.locator("#recent:not([aria-busy]) a").first().waitFor();
+    const carregado = (await p.locator("#recent").boundingBox()).height;
+    assert.ok(Math.abs(reservado - carregado) <= 2, `Recentes: ${reservado} para ${carregado}`);
+    assert.deepEqual(await p.locator("#recent .casoAvatar").evaluateAll(els => els.map(el => el.dataset.tipo)),
+        ["PF", "PJ", "veiculo", "telefone"]);
+    assert.deepEqual(await objetivos(), familias);
+    // Sem preço autorizado, tanto a dica quanto o próximo passo omitem o custo.
+    sim.semOferta = true;
+    catalogos.length = 0;
+    const respostas = ["PF", "PJ"].map(tipo => p.waitForResponse(r =>
+        r.url().endsWith("/consultas?modo=familias&tipo_pessoa=" + tipo)));
+    await ir("casos");
+    await Promise.all(respostas);
+    await linha(1).waitFor();
+    await quadrado(1, "processos").focus();
+    assert.equal(await p.locator(".casoDica:popover-open strong").innerText(), "Consultar");
+    assert.equal(await p.locator(".casoCusto:visible").count(), 0);
+    assert.deepEqual(catalogos.sort(), ["PF", "PJ"]);
     assert.deepEqual(erros, []);
     await p.close();
     console.log(width, tema, "Casos, famílias, custos, dicas e destinos OK");
 }
 
 try {
-    for (const width of [1440]) for (const tema of ["light", "dark"]) await cenario(width, tema);
+    for (const width of [390, 1440]) for (const tema of ["light", "dark"]) await cenario(width, tema);
 } finally {
     await browser.close();
 }

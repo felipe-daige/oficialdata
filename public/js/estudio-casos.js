@@ -1,7 +1,7 @@
 "use strict";
 
 window.estudioCasos = function ({
-    api, esc, icon, invalidar, toast, day, field, caseIdentity, compactDocument, normalizeText, consultas, goals,
+    api, esc, icon, invalidar, toast, day, field, caseIdentity, compactDocument, normalizeText, consultas, goals, primeiroCaso,
 }) {
     const filtros = {
         todos: "Todos", novidade: "Com Novidade", consultando: "Consultando",
@@ -285,9 +285,11 @@ window.estudioCasos = function ({
             botao.querySelector("span").textContent = contagens?.[botao.dataset.filtro] ?? "";
         }
         fecharDica();
-        $("#results").innerHTML = casos.length
-            ? tabela(casos.map(linha).join("")) + rodape(paginacaoEstudio(pagina, paginas))
-            : `<div class="casosVazio">Nenhum caso neste filtro.<button class="link" data-limpar>Limpar Filtros</button></div>`;
+        const semCasos = contagens?.todos === 0 && !busca && filtro === "todos";
+        if (semCasos) $("#results").innerHTML = primeiroCaso();
+        else if (casos.length) $("#results").innerHTML = tabela(casos.map(linha).join("")) + rodape(paginacaoEstudio(pagina, paginas));
+        else $("#results").innerHTML = `<div class="casosVazio">Nenhum caso neste filtro.
+            <button class="link" data-limpar>Limpar Filtros</button></div>`;
         novidades.clear();
         mostrarAviso();
         for (const lote of lotes.values()) atualizarLinhas(lote);
@@ -347,7 +349,7 @@ window.estudioCasos = function ({
     function mostrar(main) {
         tela = main;
         main.classList.add("listaCasos");
-        main.innerHTML = `${field("Buscar por nome, CPF, CNPJ, placa ou telefone", "caseSearch", '<kbd aria-hidden="true">/</kbd>', "Buscar nos casos")}
+        main.innerHTML = `${field("Nome, CPF, CNPJ, placa ou telefone", "caseSearch", '<kbd aria-hidden="true">/</kbd>', "Buscar nos casos")}
             <div class="casosOpcoes"><div class="casosFiltros" role="group" aria-label="Filtrar por Situação">
                 ${Object.entries(filtros).map(([chave, nome]) => `<button type="button" data-filtro="${chave}" aria-pressed="${chave === filtro}">${nome}<span>${barra(12)}</span></button>`).join("")}
             </div>
@@ -399,6 +401,7 @@ window.estudioCasos = function ({
             if (!botao) return;
             if (botao.hasAttribute("data-limpar")) {
                 campo.value = busca = "";
+                $(".casosOpcoes").scrollLeft = 0;
                 filtrar("todos");
                 campo.focus();
             } else if (botao.dataset.filtro) filtrar(botao.dataset.filtro);
