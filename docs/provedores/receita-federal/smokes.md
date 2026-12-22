@@ -60,3 +60,20 @@ Portal público, sem captcha. Provider e fonte da worktree contra a origem real,
 | CPF de teste `111.444.777-35` | `text/plain` `nenhum_registro_encontrado` em 0,08 s: o parâmetro `cpf` responde. Positivo de PF não visto |
 
 Custo R$ 0.
+
+## 22/12/2026 | CND Federal pelo atendente do CIB
+
+Chrome do atendente do CIB (rpa-1, `:98`), logado no portal com o e-CNPJ, pelo módulo
+`docker/rpa/ferramentas/rfb-certidoes.mjs` copiado para `/estado/cnd-medicao` (fora do atendente em
+produção). Alvos: CNPJ da casa e CPF do dono, com autorização do Felipe. Captcha: nenhum desafio
+apareceu; R$ 0 de solver. PDFs conferidos por `pdftotext` como CND oficial.
+
+| Alvo | Caminho | Resultado | Tempo |
+|---|---|---|---|
+| CNPJ da casa | 2ª via | Negativa, válida até 28/02/2027, PDF 77.916 bytes | 13 s |
+| CPF do dono | 2ª via (com data de nascimento) | Negativa, válida até 20/01/2027, PDF 77.556 bytes | 15 s |
+| CNPJ da casa | emissão nova (`verificar` → "Emitir Nova Certidão" → `EmProcessamento` → `Sucesso` em ~6 s, reconsulta para tipo e número) | Negativa, válida até 20/06/2027, PDF 78.028 bytes | 29 s |
+
+Controle no mesmo dia: robô antigo do rpa-1 (Chrome novo, sem sessão do portal) → `023`.
+Limitações: obra (CNO) e imóvel rural (CIB) não provados, sem alvo próprio. A emissão nova em produção
+não clica "Emitir Nova Certidão": certidão válida existente sai pela 2ª via.

@@ -21,6 +21,15 @@
  * `/estado/cib-atendente/ecib-amostra.pdf`.
  * `status`: sucesso · nao_encontrado · cidade_sem_cib · indisponivel · erro.
  * `sessao`: ATIVA · EXPIRADA · SEM_CONEXAO. EXPIRADA é o repouso: o login só acontece quando chega pedido.
+ *
+ * Segunda fila, na MESMA sessão (22/12/2026): certidões de regularidade fiscal da Receita (CND de PJ e PF, obra,
+ * imóvel rural), por `rfb-certidoes.mjs`, numa aba própria (`aba-certidoes.json`). A porta da tela de certidões
+ * recusa Chrome limpo com `023` e aceita este Chrome logado no portal; por isso mora aqui, onde a sessão já é
+ * mantida viva e relogada. Raiz `/dados/app/private/rpa/rfb-certidoes/` (o Laravel é
+ * `App\Services\Consultas\Rfb\CertidoesFila`):
+ *   pedidos/<id>.json   {id, tipo: PJ|PF|OBRA|ITR, ni, nascimento?, afericao?, criado_em}
+ *   respostas/<id>.json {id, estado: SUCESSO|FALHA, pdf?, via?, nome?, certidao?, codigo?, mensagem?, tentativas, consultado_em}
+ *   status.json         o mesmo batimento.
  */
 
 import { appendFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
@@ -352,28 +361,44 @@ export const executar = async (argv) => {
   const porHora = Number(process.env.CIB_CONSULTAS_HORA) || 120;
   const pedidos = join(fila, 'pedidos');
   const respostas = join(fila, 'respostas');
-  for (const d of [pedidos, respostas, dirEstado]) await mkdir(d, { recursive: true });
+  const filaCert = argumento(argv, 'fila-certidoes', '/dados/app/private/rpa/rfb-certidoes');
+  const pedidosCert = join(filaCert, 'pedidos');
+  const respostasCert = join(filaCert, 'respostas');
+  const certPorHora = Number(process.env.CERTIDOES_HORA) || 30;
+  for (const d of [pedidos, respostas, dirEstado, pedidosCert, respostasCert, join(dirEstado, 'evidencia')]) await mkdir(d, { recursive: true });
 
   const { conectar } = await import('./cdp-cru.mjs');
   const { criarLoginCib, entrarNoServico, onde, JS } = await import('./cib-login.mjs');
+  const { validarPedidoCertidao, emitirCertidao, atenderCertidao, JS_ESPIAO: JS_ESPIAO_CERT } = await import('./rfb-certidoes.mjs');
   const login = criarLoginCib({ dir: dirEstado, chave2c, porDia: Number(process.env.CIB_LOGINS_DIA) || 12, tetoBrl: Number(process.env.CIB_RELOGIN_TETO_BRL) || 20 });
 
   // Uma conexão, uma aba própria registrada em arquivo (nunca adotar aba alheia por URL), espião instalado uma vez.
-  let browser = null, page = null, espiao = false;
+  let browser = null, page = null, espiao = false, pageCert = null, espiaoCert = false;
   const pagina = async () => {
-    if (browser?.isConnected && !browser.isConnected()) { browser = null; page = null; espiao = false; }
+    if (browser?.isConnected && !browser.isConnected()) { browser = null; page = null; espiao = false; pageCert = null; espiaoCert = false; }
     // 60 s: acima da espera do fetch da API (45 s), que na primeira chamada depois de parado levou 22 s.
     if (!browser) { browser = await conectar({ browserWsPerfil: perfil, tetoMs: 60000 }); if (sessao === 'SEM_CONEXAO') sessao = 'EXPIRADA'; }
     if (!page) { page = await browser.ownedPage(join(dirEstado, 'aba-propria.json')); espiao = false; }
     if (!espiao) { await page.aoAbrirDocumento(JS_ESPIAO); espiao = true; }
     return page;
   };
-  const soltar = async () => { try { await browser?.disconnect?.(); } catch {} browser = null; page = null; espiao = false; };
+  const soltar = async () => { try { await browser?.disconnect?.(); } catch {} browser = null; page = null; espiao = false; pageCert = null; espiaoCert = false; };
+  /** A aba das certidões: outra aba própria, na mesma conexão; nunca a do CIB (o espião e o Bearer dela ficam intactos). */
+  const paginaCert = async () => {
+    await pagina();
+    if (!pageCert) { pageCert = await browser.ownedPage(join(dirEstado, 'aba-certidoes.json')); espiaoCert = false; }
+    if (!espiaoCert) { await pageCert.aoAbrirDocumento(JS_ESPIAO_CERT); espiaoCert = true; }
+    return pageCert;
+  };
+  const guardarEvidencia = async (nome, b64) => {
+    if (b64) await writeFile(join(dirEstado, 'evidencia', `certidoes-${nome}-${Date.now()}.png`), Buffer.from(b64, 'base64'), { mode: 0o640 }).catch(() => undefined);
+  };
   const temCom = async (p, margemSeg) => Boolean(await p.avaliar(jsTemCabecalhos(margemSeg)).catch(() => false));
   const tem = (p) => temCom(p, 120);
 
   let ultimaSessaoOk = 0, sessao = 'EXPIRADA', atendidos = 0, ocupado = false, ultimaManutencao = 0, manutencaoFalhou = false;
   const livro = [];
+  const livroCert = [];
   const arquivoEcib = join(dirEstado, 'ecib-sonda.json');
   let ecib = JSON.parse(await readFile(arquivoEcib, 'utf8').catch(() => 'null'));
   const cibSonda = normalizarCib(process.env.CIB_SONDA_ECIB || CIB_SONDA_ECIB) ?? CIB_SONDA_ECIB;
@@ -387,14 +412,18 @@ export const executar = async (argv) => {
     // EXPIRADA é o repouso (o login só acontece quando chega pedido); a sessão do portal dura 1 h.
     const estado = sessao === 'SEM_CONEXAO' ? 'SEM_CONEXAO' : (Date.now() - ultimaSessaoOk < 50 * 60_000 ? 'ATIVA' : 'EXPIRADA');
     const batimento = { ts: new Date().toISOString(), sessao: estado, ocupado, atendidos, logins_hoje: hoje,
-      consultas_hora: livro.filter((t) => Date.now() - t < 3_600_000).length, ecib };
+      consultas_hora: livro.filter((t) => Date.now() - t < 3_600_000).length,
+      certidoes_hora: livroCert.filter((t) => Date.now() - t < 3_600_000).length, ecib };
     await gravarAtomico(join(dirEstado, 'status.json'), batimento).catch(() => undefined);
     // Cópia na fila: é por ela que o Laravel sabe se há atendente vivo antes de deixar pedido.
     await gravarAtomico(join(fila, 'status.json'), batimento).catch(() => undefined);
-    // Resposta que o Laravel não leu em 10 min é de pedido abandonado.
-    for (const n of await readdir(respostas).catch(() => [])) {
-      const f = join(respostas, n);
-      if (Date.now() - ((await stat(f).catch(() => null))?.mtimeMs ?? Date.now()) > 600_000) await rm(f, { force: true });
+    await gravarAtomico(join(filaCert, 'status.json'), batimento).catch(() => undefined);
+    // Resposta que o Laravel não leu em 10 min é de pedido abandonado (a de certidão leva o PDF: não pode ficar).
+    for (const dir of [respostas, respostasCert]) {
+      for (const n of await readdir(dir).catch(() => [])) {
+        const f = join(dir, n);
+        if (Date.now() - ((await stat(f).catch(() => null))?.mtimeMs ?? Date.now()) > 600_000) await rm(f, { force: true });
+      }
     }
   };
   await bater();
@@ -410,7 +439,8 @@ export const executar = async (argv) => {
 
   for (;;) {
     const nomes = (await readdir(pedidos).catch(() => [])).filter((n) => n.endsWith('.json')).sort();
-    if (nomes.length === 0) {
+    const nomesCert = (await readdir(pedidosCert).catch(() => [])).filter((n) => n.endsWith('.json')).sort();
+    if (nomes.length === 0 && nomesCert.length === 0) {
       // Parado: mantém a sessão viva (já na subida, que é quando o relogin automático mais importa).
       if (Date.now() - ultimaManutencao >= MANTER_MS) {
         ultimaManutencao = Date.now();
@@ -481,6 +511,44 @@ export const executar = async (argv) => {
       await rm(emAtendimento, { force: true });
       registro(`${pedido.cib ? 'cib' : 'cidade'} → ${resultado.status}${resultado.status === 'sucesso' ? '' : ` (${resultado.mensagem ?? ''})`}`);
       await appendFile(join(dirEstado, 'consultas.jsonl'), `${JSON.stringify({ ts: new Date().toISOString(), via: pedido.cib ? 'cib' : 'cidade', status: resultado.status })}\n`, { mode: 0o640 }).catch(() => undefined);
+    }
+
+    for (const nome of nomesCert) {
+      const arquivo = join(pedidosCert, nome);
+      const emAtendimento = `${arquivo}.atendendo`;
+      try { await rename(arquivo, emAtendimento); } catch { continue; }
+      let bruto = null;
+      try { bruto = JSON.parse(await readFile(emAtendimento, 'utf8')); } catch { /* pedido ilegível */ }
+      const pedido = validarPedidoCertidao(bruto);
+      const id = pedido.id ?? String(bruto?.id ?? nome.replace(/\.json$/, '')).replace(/[^A-Za-z0-9-]/g, '');
+      // O Laravel espera 170 s (cabe um login com captcha e a emissão) e apaga o pedido ao desistir.
+      const idade = Date.now() - ((await stat(emAtendimento).catch(() => null))?.mtimeMs ?? Date.now());
+      let resultado;
+      if (pedido.erro) {
+        resultado = { estado: 'FALHA', codigo: 'FORMA_INESPERADA', mensagem: pedido.erro };
+      } else if (idade > 160_000) {
+        resultado = { estado: 'FALHA', codigo: 'EXPIRADO', mensagem: 'pedido expirado antes do atendimento' };
+      } else {
+        ocupado = true;
+        try {
+          resultado = await comTeto(atenderCertidao({
+            pedido, livro: livroCert, porHora: certPorHora, garantir,
+            emitir: async (p) => emitirCertidao({ page: await paginaCert(), pedido: p, registro, evidencia: guardarEvidencia }),
+          }), 200_000, { estado: 'FALHA', codigo: 'TIMEOUT', mensagem: 'a certidão travou' });
+          if (resultado.estado === 'SUCESSO') { ultimaSessaoOk = Date.now(); sessao = 'ATIVA'; }
+        } catch (e) {
+          resultado = { estado: 'FALHA', codigo: 'SEM_CONEXAO', mensagem: `Chrome do CIB indisponível (${String(e.message).slice(0, 80)})` };
+          await soltar();
+          sessao = 'SEM_CONEXAO';
+        }
+        atendidos += 1;
+        ocupado = false;
+      }
+      if (id) await gravarAtomico(join(respostasCert, `${id}.json`), { id, ...resultado, consultado_em: new Date().toISOString() }).catch(() => undefined);
+      await rm(emAtendimento, { force: true });
+      // Nunca o documento no log: é dado pessoal.
+      registro(`certidão ${pedido.tipo ?? '?'} → ${resultado.estado}${resultado.estado === 'SUCESSO' ? ` (${resultado.via})` : ` ${resultado.codigo ?? ''} ${resultado.mensagem ?? ''}`.trimEnd()}`);
+      await appendFile(join(dirEstado, 'certidoes.jsonl'), `${JSON.stringify({ ts: new Date().toISOString(), tipo: pedido.tipo ?? null, estado: resultado.estado, via: resultado.via ?? null, codigo: resultado.codigo ?? null })}\n`, { mode: 0o640 }).catch(() => undefined);
     }
   }
 };

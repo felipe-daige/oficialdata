@@ -4,9 +4,8 @@ namespace App\Services\Consultas\Fontes;
 
 use App\Services\Consultas\Contracts\Fonte;
 use App\Services\Consultas\Contracts\FonteDocumentoVigente;
-use App\Services\Rpa\RpaClient;
+use App\Services\Consultas\Rfb\CertidoesFila;
 use App\Support\Cno;
-use Illuminate\Support\Facades\Cache;
 
 /**
  * Certidão de Regularidade Fiscal de OBRA (CNO) — emitida direto na Receita por robô próprio,
@@ -47,11 +46,11 @@ use Illuminate\Support\Facades\Cache;
  */
 class CndObraFonte implements Fonte, FonteDocumentoVigente
 {
-    public function __construct(private ?RpaClient $rpa = null) {}
+    public function __construct(private ?CertidoesFila $fila = null) {}
 
-    private function rpa(): RpaClient
+    private function fila(): CertidoesFila
     {
-        return $this->rpa ??= app(RpaClient::class);
+        return $this->fila ??= app(CertidoesFila::class);
     }
 
     /** Teto de tentativas de captcha — mesmo número da CND Federal: é o MESMO captcha. */
@@ -133,11 +132,9 @@ class CndObraFonte implements Fonte, FonteDocumentoVigente
     }
 
     /**
-     * Três gates, e os três valem: liberação de produto, RPA configurado e o nó de fato VIVO.
-     *
-     * O nó é o mesmo da CND Federal (amd64, alcançado por túnel SSH) e a razão de sondá-lo é a
-     * mesma: o timeout desta chamada é de minutos, e um nó morto penduraria a fila inteira antes de
-     * desistir. Ver o docblock de `CndFederalDiretaFonte::noRespondendo()`.
+     * Dois gates: liberação de produto e o atendente das certidões VIVO (batimento de até 90 s em
+     * `rpa/rfb-certidoes/status.json`). É o mesmo atendente da CND Federal, no Chrome do CIB, desde
+     * 22/12/2026. Atendente parado: a fonte não se anuncia, e nada fica pendurado esperando.
      */
     public function pronta(): bool
     {
@@ -145,21 +142,7 @@ class CndObraFonte implements Fonte, FonteDocumentoVigente
             $this->chave(),
             (array) config('advocacia.fontes_publicas_liberadas', []),
             true,
-        ) && $this->rpa()->configurado()
-          && $this->noRespondendo();
-    }
-
-    /** Cacheado por 60 s, como na CND Federal — a pergunta é feita por fonte, por alvo, por lote. */
-    private function noRespondendo(): bool
-    {
-        return (bool) Cache::remember('cnd_federal_direta:no_vivo', 60, function () {
-            $saude = $this->rpa()->saude();
-
-            // Int e não bool: `remember` não guarda `false` de forma útil em todo driver, e a
-            // sondagem viraria uma chamada por consulta no dia em que o nó caísse.
-            // Ver memory `feedback-cache-remember-nao-guarda-null`.
-            return ($saude['ok'] ?? false) ? 1 : 0;
-        });
+        ) && $this->fila()->atendenteVivo();
     }
 
     /**
@@ -266,6 +249,12 @@ class CndObraFonte implements Fonte, FonteDocumentoVigente
         $temDocumento = filled($raw['pdf'] ?? null) || filled($raw['certidao_codigo'] ?? null);
 
         if (! $temDocumento) {
+            return 'INDETERMINADO';
+        }
+
+        // 🔴 PDF do robô sem tipo (nem a reconsulta nem o texto do PDF disseram): o documento vai anexo, mas
+        // o selo não adivinha. Chamar de "Negativa" esconderia uma "Positiva com efeitos de negativa".
+        if (filled($raw['pdf'] ?? null) && blank($raw['tipo'] ?? null) && blank($raw['certidao_codigo'] ?? null)) {
             return 'INDETERMINADO';
         }
 

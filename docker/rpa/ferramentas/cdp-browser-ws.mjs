@@ -241,6 +241,25 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
         await cmd('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount: 1, ...ponto }, sessionId);
         await cmd('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, ...ponto }, sessionId);
       },
+      /** Teclas de verdade, uma a uma, no campo que já tem o foco (só aba própria).
+       *
+       * Existe para a tela de certidões da Receita (22/12/2026): o campo do CNPJ tem máscara que só
+       * reage a `keydown`. Valor posto por script ou `Input.insertText` chega cru, a tela acusa "CNPJ
+       * inválido" e o botão não chama a origem. Só letra e número: é o que os campos de documento aceitam. */
+      async digitarTexto(texto) {
+        if (!propria) throw Error('ABA_ALHEIA');
+        const s = String(texto ?? '');
+        if (!/^[A-Za-z0-9]*$/.test(s)) throw Error('TEXTO_INVALIDO');
+        for (const c of s) {
+          const digito = /\d/.test(c);
+          const vk = digito ? 48 + Number(c) : c.toUpperCase().charCodeAt(0);
+          const code = digito ? `Digit${c}` : `Key${c.toUpperCase()}`;
+          await cmd('Input.dispatchKeyEvent', { type: 'keyDown', key: c, code, text: c, unmodifiedText: c, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk }, sessionId);
+          await new Promise(r => setTimeout(r, 20 + Math.random() * 30));
+          await cmd('Input.dispatchKeyEvent', { type: 'keyUp', key: c, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk }, sessionId);
+          await new Promise(r => setTimeout(r, 70 + Math.random() * 90));
+        }
+      },
       /** Clique por COORDENADA, com a pausa humana entre pressionar e soltar.
        *
        * 🔴 Não tem a guarda de `clicar(seletor)` — e não pode ter. O alvo é ladrilho de desafio
