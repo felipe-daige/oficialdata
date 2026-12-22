@@ -241,7 +241,8 @@ async function testarConsultas({ page, segurar, capturar, medir }) {
     assert.equal(await lista.locator(".es-servico").count(), 7);
     assert.match(await page.locator("#who").textContent(), /Quem você quer consultar/);
     assert.match(await page.locator("#shortcuts").textContent(), /Buscar por/);
-    const painel = page.locator(page.viewportSize().width === 390 ? "#cart" : ".order");
+    const { width } = page.viewportSize();
+    const painel = page.locator(width <= 920 ? "#cart" : ".order");
     const inicial = await painel.boundingBox();
     const espera = await capturar("consultas", "#list");
     liberar();
@@ -249,7 +250,20 @@ async function testarConsultas({ page, segurar, capturar, medir }) {
     await page.locator("#people .person").first().waitFor({ state: "attached" });
     const fim = await capturar("consultas", "#list", true);
     medir("consultas", espera, fim);
+    assert.equal(fim, espera, "Altura de abertura de Consultas em " + width + " px");
     assert.deepEqual(await painel.boundingBox(), inicial);
+
+    // Abaixo de 921 px a lista cresce com o conteúdo. A busca local por
+    // "pro" deixa apenas Protestos e Processos em São Paulo.
+    if (width <= 920) {
+        await page.locator("#search").fill("pro");
+        const linhas = lista.locator(":scope > .svc:visible");
+        assert.equal(await linhas.count(), 2);
+        const soma = await linhas.evaluateAll(itens => itens.reduce((altura, item) =>
+            altura + item.getBoundingClientRect().height, 0));
+        const altura = (await lista.boundingBox()).height;
+        assert.ok(Math.abs(altura - soma) <= 2, `Consultas em ${width} px, lista de ${altura} px para ${soma} px de linhas`);
+    }
 }
 
 async function testarHistorico({ page, segurar, capturar, medir }) {
@@ -453,6 +467,54 @@ const destinos = {
     relatorios: "/app/relatorios/historico", documentos: "/app/arquivos",
     monitoramento: "/app/monitoramento", tarefas: "/app/tarefas", equipe: "/app/perfil/equipe", planos: "/app/planos",
 };
+
+function textosVisiveis(raiz, carregada) {
+    const textos = [];
+    const nos = document.createTreeWalker(raiz, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+    for (let no; (no = nos.nextNode());) {
+        const el = no.nodeType === Node.TEXT_NODE ? no.parentElement : no;
+        if (el.closest(".es-barra, .es-caixa, .es-leitor, option")
+            || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+        if (no.nodeType === Node.TEXT_NODE) {
+            const texto = no.data.replace(/\s+/g, " ").trim();
+            if (!texto) continue;
+            const tipo = el.closest("h1, h2, p, label")?.localName || (el.closest("button, a") ? "ação" : "texto");
+            // No Blade, a contagem entre parênteses, a quota em bytes e o
+            // separador de totais podem vir no mesmo nó que o rótulo fixo.
+            const trechos = carregada && el.closest("#studioActions, #summary")
+                ? texto.split(/(?<=\()[\d.]+(?=\))|\s+[\d.,]+ [KMGT]?B$|\s+·$/) : [texto];
+            for (const trecho of trechos) if (trecho) textos.push({ tipo, texto: trecho });
+        } else if (el.matches("input:placeholder-shown")) {
+            textos.push({ tipo: "busca", texto: el.placeholder });
+        } else if (el.matches("select")) {
+            for (const opcao of el.options) {
+                if (!opcao.hidden) textos.push({ tipo: opcao.selected ? "selecionada" : "opção", texto: opcao.label });
+            }
+        }
+    }
+    return textos;
+}
+
+async function textosPainel(page, carregada = false) {
+    const conteudo = carregada ? ".workspace .wrap" : "#esDestino .wrap";
+    return Promise.all(["#studioHeading", "#studioActions", conteudo].map(seletor =>
+        page.locator(seletor).evaluate(textosVisiveis, carregada)));
+}
+
+function conferirTextos(nome, previa, pagina) {
+    // Compare na ordem de leitura, sem reutilizar um rótulo repetido nem
+    // aceitar, por exemplo, "Investigação 50" no lugar de "Investigação 5".
+    for (const [i, trechos] of previa.entries()) {
+        assert.ok(trechos.length, nome + " sem texto na prévia");
+        let inicio = 0;
+        for (const { tipo, texto } of trechos) {
+            const pos = pagina[i].findIndex((item, j) => j >= inicio && item.tipo === tipo && item.texto === texto);
+            assert.ok(pos >= 0, `Texto da prévia ausente no Blade de ${nome} (${tipo}) "${texto}"`);
+            inicio = pos + 1;
+        }
+    }
+}
+
 async function testarPainel({ page, segurar, capturar, medir, tema }, nome, caminho) {
     await page.goto(origem + base + "#pessoas");
     await page.locator("#results [data-row]").first().waitFor();
@@ -473,8 +535,9 @@ async function testarPainel({ page, segurar, capturar, medir, tema }, nome, cami
         await page.locator(prefixo + "#pedidos").evaluate(el => el.scrollIntoView({ block: "start" }));
         return capturar("pedidos", prefixo + ".reportList", pronta);
     };
-    const { espera, pedidos } = await conferirRetorno(page, link, async () => ({
+    const { espera, pedidos, textos } = await conferirRetorno(page, link, async () => ({
         espera: await capturar(nome, "#esDestino .wrap"),
+        textos: await textosPainel(page),
         pedidos: nome === "relatorios" ? await verPedidos("#esDestino ") : null,
     }));
     assert.equal(await page.locator('#rail nav [aria-current="page"]').getAttribute("title"), "Pessoas");
@@ -493,6 +556,7 @@ async function testarPainel({ page, segurar, capturar, medir, tema }, nome, cami
     await cdp.detach();
     writeFileSync(pasta + "/" + nome + "-" + page.viewportSize().width + "-" + tema + "-espera.png", Buffer.from(data, "base64"));
     const fim = await capturar(nome, ".workspace .wrap", true);
+    conferirTextos(nome, textos, await textosPainel(page, true));
     medir(nome, espera, fim);
     if (pedidos !== null) medir("pedidos", pedidos, await verPedidos(".workspace ", true));
     if (nome === "planos") await conferirRetorno(page, page.locator('#rail a[title="Monitoramento"]'));
@@ -532,8 +596,8 @@ const testes = {
     carteira: testarCarteira, agenda: testarAgenda, atos: testarMovimentacoes, quadro: testarQuadro,
 };
 try {
-    for (const width of [1440, 390]) for (const tema of ["light", "dark"]) {
-        for (const executar of Object.values(testes)) {
+    for (const width of [1440, 390, 820]) for (const tema of ["light", "dark"]) {
+        for (const executar of width === 820 ? [testarConsultas] : Object.values(testes)) {
             const contexto = await preparar(width, tema);
             try {
                 await executar(contexto);

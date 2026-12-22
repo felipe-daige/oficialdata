@@ -5,7 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
-- [x] 21/12/2026 | [Estúdio](produtos/investigacao/README.md#abertura-do-acervo) com esqueleto por tela, espera acessível e medição de altura no navegador.
+- [x] 21/12/2026 | [Estúdio](produtos/investigacao/README.md#abertura-do-acervo) com esqueleto por tela, espera acessível e testes de altura, busca curta em Consultas e textos das prévias do menu.
 
 - [x] 21/12/2026 | [Quadro do Estúdio](produtos/investigacao/README.md#piloto-administrativo) com cartões por assunto, pistas e consultas por pessoa.
 

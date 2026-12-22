@@ -370,7 +370,7 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 
 ### Log de progresso
 
-- 21/12/2026 | `estudio-esqueleto.test.mjs` verifica os tempos, erros e descartes. `tests/Browser/estudio-esqueleto.mjs` compara a altura dos blocos em 1440 e 390 px nos dois temas, com dados fictícios e respostas retidas.
+- 21/12/2026 | `estudio-esqueleto.test.mjs` verifica os tempos, erros e descartes. `tests/Browser/estudio-esqueleto.mjs` compara a altura dos blocos em 1440 e 390 px nos dois temas, com dados fictícios e respostas retidas. Confere também a abertura de Consultas em 820 px, a altura de dois resultados em 390 e 820 px e os textos visíveis das seis prévias contra as páginas renderizadas pelo Blade.
 
 - 21/12/2026 | Chromium em 320, 390, 820 e 1440 px nos dois temas. O teste do quadro cobre a transição entre 760 e 761 px, pinça nativa, fechamento pela alça, troca de pessoa, filiação sem CPF e a trilha de um processo.
 
@@ -499,7 +499,7 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 
 ### Abertura do acervo
 
-Cada tela do Estúdio mantém os títulos e controles e desenha os dados pendentes com `barra`, `caixa`, `linha` e `repetir` de `public/js/estudio-esqueleto.js`. `esqueletoEstudio.aguardar(bloco, promessa, { nome, desenhar, pronto, erro, atual })` anuncia a espera, chama `desenhar` aos 180 ms e mantém o desenho por pelo menos 320 ms. `atual` confere a tela e o filtro também depois do tempo mínimo. `public/css/estudio-esqueleto.css` usa as superfícies do tema e respeita a preferência de movimento reduzido, inclusive na árvore isolada de Consultas.
+Cada tela do Estúdio mantém os títulos e controles e desenha os dados pendentes com `barra`, `caixa`, `linha` e `repetir` de `public/js/estudio-esqueleto.js`. `esqueletoEstudio.aguardar(bloco, promessa, { nome, desenhar, pronto, erro, atual })` anuncia a espera, chama `desenhar` aos 180 ms e mantém o desenho por pelo menos 320 ms. `atual` confere a tela e o filtro também depois do tempo mínimo. `public/css/estudio-esqueleto.css` usa as superfícies do tema e respeita a preferência de movimento reduzido, inclusive na árvore isolada de Consultas. Até 920 px, `#list` reserva sete linhas só durante a espera. No celular, as descrições fixas dos destaques determinam as quebras de linha das barras. Depois da busca, só os resultados e as bordas ocupam espaço.
 
 `estudio-esqueleto-paineis.js` usa as grades de `estudio-paineis.css` em uma árvore isolada. O clique simples em Relatórios, Documentos, Monitoramento, Tarefas, Equipe ou Planos mostra o destino imediatamente e mantém a navegação do navegador. `pageshow` restaura o cabeçalho, os controles e o menu. Só as quantidades ficam na sessão da aba. A primeira abertura estima o número de linhas pela página ou, em listas sem paginação, por uma amostra. A altura pode variar com a quantidade real, quebras de linha e ofertas disponíveis.
 

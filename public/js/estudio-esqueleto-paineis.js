@@ -121,14 +121,15 @@
         };
     }
     function equipe(n) {
-        const membros = linhas(n("itens", 4), j =>
+        const total = n("itens", 4);
+        const membros = linhas(total, j =>
             `<article>${alvo(j)}<div>${barra(95)}</div><a class="secondary">Ver atividade</a></article>`);
         const convites = repetir(n("convites", 1), j =>
             `<article><b>${nome(j)}</b><div>${barra(94)}</div><small>${barra(116)}</small></article>`);
         return {
             actions: acao("plus", "Convidar", "membro"),
-            intro: resumo(`<b>${barra(22)}</b> Membros <a class="link">Gerenciar equipe</a>`),
-            conteudo: `<div class="reportList">${membros}</div>${convites ? `<h2>Convites Pendentes</h2><div class="reportList">${convites}</div>` : ""}`,
+            intro: resumo(`<b>${barra(22)}</b> ${total === 1 ? "membro" : "membros"} <a class="link">Gerenciar equipe</a>`),
+            conteudo: `<div class="reportList">${membros}</div>${convites ? `<h2>Convites pendentes</h2><div class="reportList">${convites}</div>` : ""}`,
         };
     }
     function planos(n) {

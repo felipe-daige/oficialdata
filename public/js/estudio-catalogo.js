@@ -774,9 +774,13 @@ window.estudioCatalogo = function ({
     return () => {
       total.innerHTML = barra(24);
       $("people").innerHTML = fichasPendentes();
-      return repetir(7, i => linha(
-        caixa(40) + `<span class="es-texto">${barra([185, 164, 143, 94, 177, 146, 158][i], 13)}${barra(125 + i % 3 * 34)}</span>` +
-        `<span class="es-preco">${barra(76)}</span>` + caixa(32, 32, "50%") + caixa(56, 14), "es-servico"));
+      return repetir(7, i => {
+        const dica = agencies[i] ? agencies[i] + ", " + hints[i] : "";
+        const titulo = barra([185, 164, 143, 94, 177, 146, 158][i], 13);
+        return linha(
+          caixa(40) + `<span class="es-texto" data-dica="${esc(dica)}">${titulo}${barra(125 + i % 3 * 34)}</span>` +
+          `<span class="es-preco">${barra(76)}</span>` + caixa(32, 32, "50%") + caixa(56, 14), "es-servico");
+      });
     };
   }
   for (const el of shadow.querySelectorAll("[inert]")) el.inert = false;
