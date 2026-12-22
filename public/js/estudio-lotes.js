@@ -32,7 +32,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     };
   }
   const esperas = [2000, 4000, 8000];
-  const porResposta = lote => ["certidoes", "dividas", "bens"].includes(lote.familia);
+  const porResposta = lote => ["certidoes", "dividas", "bens", "vinculos", "credito"].includes(lote.familia);
   const temDetalhe = lote => porResposta(lote) || lote.familia === "localizar" || lote.familia === "processos";
   const pilulas = document.createElement("div");
   pilulas.className = "pilulas";
@@ -283,7 +283,8 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     const ficha = document.createElement("a");
     ficha.href = "#perfil/" + lote.pessoaId;
     ficha.className = "grande bp";
-    ficha.textContent = "Abrir na Ficha";
+    ficha.textContent = lote.familia === "vinculos" && lote.dados.detalhe?.vinculos?.tipo_pessoa === "PJ"
+      ? "Abrir Ficha da Empresa" : "Abrir na Ficha";
     ficha.onclick = () => gaveta.fechar();
     if (lote.dados.final && lote.familia === "certidoes") return ficha;
     if (lote.dados.final && lote.familia === "bens") {
@@ -574,6 +575,18 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
           if (lote.terminal || lote.dados.final) {
             if (!bens.imoveis.length && !bens.empresas.length && !bens.veiculos.length && !resumo.sem_resultados.length) return;
           }
+        } else if (lote.familia === "vinculos") {
+          const v = detalhe.vinculos;
+          if (![v?.socios, v?.empresas, v?.parentes, v?.pistas].every(Array.isArray) ||
+              !v.empresas.every(e => Array.isArray(e?.socios)) || !v.pistas.every(p => Array.isArray(p?.socios))) return;
+          if (!v.empresa && !v.socios.length && !v.empresas.length && !v.parentes.length && !resumo.sem_resultados.length) return;
+        } else if (lote.familia === "credito") {
+          const c = detalhe.credito;
+          const campos = ["score", "renda", "cpf_situacao", "obito"];
+          if (!campos.every(k => c?.[k] === null || (c?.[k] && typeof c[k] === "object" && !Array.isArray(c[k])))) return;
+          if (c.score && !Number.isFinite(c.score.valor)) return;
+          if (c.obito && typeof c.obito.consta !== "boolean") return;
+          if (!campos.some(k => c[k]) && !resumo.sem_resultados.length) return;
         } else if (!Array.isArray(detalhe[lote.familia]) ||
             (!detalhe[lote.familia].length && !resumo.sem_resultados.length)) return;
       }

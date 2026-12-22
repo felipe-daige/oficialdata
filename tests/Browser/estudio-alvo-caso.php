@@ -24,6 +24,7 @@ try {
         'alvo_tipo' => 'documento', 'alvo_documento' => '52998224725',
     ]);
 
+    echo "pronto\n";
     while (($linha = fgets(STDIN)) !== false) {
         [$metodo, $caminho, $dados] = json_decode($linha, true, flags: JSON_THROW_ON_ERROR);
         $permitido = match ($metodo) {

@@ -62,6 +62,10 @@ function servidorDoCaso() {
   const fim = new Promise(resolve => php.once("close", resolve));
   const linhas = createInterface({ input: php.stdout })[Symbol.asyncIterator]();
   return {
+    async aguardarInicio() {
+      const { value } = await linhas.next();
+      assert.equal(value, "pronto", "O Laravel encerrou antes de preparar o caso");
+    },
     async pedir(method, path, body) {
       php.stdin.write(JSON.stringify([method, path.slice(base.length), body]) + "\n");
       const linha = await linhas.next();
@@ -190,6 +194,8 @@ async function cenario(browser, width, tema) {
     if (prints) await p.screenshot({ path: `${prints}/${width}-${tema}-${nome}.png`, animations: "disabled" });
   };
   try {
+    // O tempo de iniciar o contêiner de teste não faz parte da montagem do quadro.
+    await servidor.aguardarInicio();
     await p.goto("http://localhost" + base + "#caso/48");
     const adicionar = p.getByRole("button", { name: "Adicionar ao Caso", exact: true });
     await p.locator(".qOffer").first().waitFor();

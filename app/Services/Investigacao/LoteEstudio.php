@@ -28,7 +28,10 @@ final class LoteEstudio
         $dados = $contatos = $tribunais = [];
         $data = null;
         $nacional = PainelBuscaNacional::ehBuscaNacional($lote);
-        $resultados = $lote->resultados()->get(['id', 'consulta_lote_id', 'status', 'resultado_dados', 'consultado_em']);
+        $resultados = $lote->resultados()->get([
+            'id', 'consulta_lote_id', 'status', 'resultado_dados', 'consultado_em',
+            'alvo_documento', 'participante_id', 'cliente_id',
+        ]);
         foreach ($resultados as $linha) {
             $blocos = (array) $linha->resultado_dados;
             $dados += $blocos;
@@ -79,7 +82,9 @@ final class LoteEstudio
             'falhas' => $falhas, 'inconclusivos' => $inconclusivos,
         ];
 
-        $familias = $this->familias->ler($lote->user_id, $resultados);
+        // Não cruzar quadros societários nem combinar score e renda de pessoas diferentes.
+        $individual = $lote->total_participantes <= 1 && $resultados->count() === 1;
+        $familias = $this->familias->ler($lote->user_id, $resultados, $individual);
         $resumo += $familias['resumo'];
 
         return compact('contatos', 'processos', 'resumo') + $familias;
