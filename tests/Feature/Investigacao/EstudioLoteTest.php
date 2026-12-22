@@ -7,6 +7,7 @@ use App\Models\Participante;
 use App\Models\User;
 use App\Services\Api\BuscaNacional\ResultadoBuscaNacional;
 use App\Services\Consultas\Cartorio\CotacaoRiDigital;
+use App\Services\Consultas\FranquiaCota;
 use App\Support\Consultas\EscopoUfFonte;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -295,6 +296,73 @@ it('separa ausência confirmada de falha, manutenção e leitura ainda incomplet
         ->assertJsonPath('resumo.sem_resultados.0.familia', 'certidoes');
 });
 
+function pacotesDoEstudio(User $usuario, array $participante, callable $get, callable $post): array
+{
+    // O navegador recebe as respostas inteiras do orçamento, inclusive o subtotal da Busca Nacional.
+    $alvo = array_intersect_key($participante, array_flip(['tipo', 'id', 'documento', 'tipo_pessoa']));
+    $cotar = function (array $fontes, string $motivo, string $uf = 'SP') use ($post, $alvo) {
+        $campos = [];
+        if (in_array('pesquisa_previa_bens', $fontes, true)) {
+            $campos['uf'] = $uf;
+        }
+        if (in_array('cnd_federal', $fontes, true)) {
+            $campos['birthdate'] = '1985-10-10';
+        }
+        $resposta = $post('/app/consulta/nova/fontes/calcular-custo', [
+            'fontes' => $fontes, 'quantidade' => 1, 'tipos_pessoa' => ['PF'],
+            'dados_pf' => [$alvo + $campos],
+            'finalidade_sensivel' => $motivo,
+        ]);
+        expect($resposta['preco_estimado'])->toBeFalse()
+            ->and($resposta['precos_por_fonte_reais'])->toHaveKeys($fontes)
+            ->and(round(array_sum($resposta['precos_por_fonte_reais']), 2))->toBe((float) $resposta['custo_total_reais']);
+
+        return $resposta;
+    };
+    $quod = 'cadastro_quod';
+    $imoveis = ['pesquisa_previa_bens', 'participacao_societaria'];
+    $dividas = ['protestos', 'pgfn_devedores', 'pge_sp_divida_ativa'];
+    $credito = 'credito_score_pf';
+    $nacional = 'busca_processual_nacional';
+    $faltantes = [...$imoveis, ...$dividas, $credito];
+    $cobranca = 'Cobrança de Dívida';
+    $pacotes = [
+        'cobranca' => $cotar([$quod, ...$faltantes], $cobranca),
+        'jaTem' => $cotar($faltantes, $cobranca),
+        'comProcessos' => $cotar([...$faltantes, $nacional], $cobranca),
+        'parana' => $cotar([...$imoveis, 'protestos', 'pgfn_devedores', $credito], $cobranca, 'PR'),
+        'localizar' => $cotar([$quod, $nacional], 'Localizar Parte de Processo'),
+        'risco' => $cotar(['cnd_federal', 'cndt', $nacional, ...$dividas, $credito], 'Análise de Risco'),
+    ];
+    $usuario->forceFill(['credits' => 30])->save();
+    $pacotes['saldo'] = $cotar($faltantes, $cobranca);
+    $pacotes['semBens'] = $cotar([...$dividas, $credito], $cobranca);
+    expect($pacotes['saldo']['saldo_suficiente'])->toBeFalse()
+        ->and($pacotes['semBens']['saldo_suficiente'])->toBeTrue();
+
+    $usuario->forceFill(['credits' => 150])->save();
+    assinarPlanoTeste($usuario);
+    $catalogo = fn () => array_values(array_filter(
+        $get(ESTUDIO_LOTE.'/consultas?modo=familias&tipo_pessoa=PF'),
+        fn ($f) => in_array($f['chave'], [...$faltantes, $quod, $nacional], true),
+    ));
+    $catalogosPacote['plano'] = $catalogo();
+    $pacotes['plano'] = $cotar($faltantes, $cobranca);
+    expect($pacotes['plano']['franquia_por_eixo']['consultas'])->toBeGreaterThan(0);
+
+    // Preencher só a cota diária do banco de exemplos. As especiais continuam disponíveis.
+    $cota = app(FranquiaCota::class);
+    $restante = $cota->restante($usuario, 'consultas');
+    $cota->reservar($usuario, 0, array_map(fn ($i) => [
+        'fonte' => 'pge_sp_divida_ativa', 'alvo' => "exemplo-$i",
+    ], range(1, $restante)));
+    $catalogosPacote['esgotada'] = $catalogo();
+    $pacotes['esgotada'] = $cotar($faltantes, $cobranca);
+    expect($pacotes['esgotada']['custo_total_reais'])->toBeGreaterThan($pacotes['plano']['custo_total_reais']);
+
+    return compact('pacotes', 'catalogosPacote');
+}
+
 // As suítes de navegador reaproveitam as respostas HTTP daqui. Os pedidos não chegam ao executor.
 // Para exportar, use scripts/agente/container env ESTUDIO_EXEMPLOS=1 ./vendor/bin/pest ... --filter=exemplos
 it('gera exemplos para o navegador a partir dos controllers, sem executar consultas', function () {
@@ -377,6 +445,7 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
     $amostras['comEndereco'] = $post("$base/perfil/$id", ['somente_locais' => true]);
     $amostras['catalogoFicha'] = $get("$base/catalogo/$id?familias=1");
     $amostras['alvos'] = $post('/app/consulta/nova/alvo/resolver-lote', ['documentos' => $cpf]);
+
     $amostras['semAlvos'] = $post('/app/consulta/nova/alvo/resolver-lote', ['documentos' => '12345678909']);
     $cenario('zero', [$quod], [$quod => $negativa]);
     $cenario('novo', [$quod], [$quod => $negativa], doc: $novo);
@@ -482,6 +551,7 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
         + $bens['pesquisa_previa_bens']['imoveis'][$i % 2], range(1, 20));
     $cenario('bensMuitos', array_keys($bens), $bens);
 
+    $amostras += pacotesDoEstudio($this->admin, $amostras['alvos']['encontrados'][0], $get, $post);
     if (getenv('ESTUDIO_EXEMPLOS')) {
         fwrite(STDOUT, "\nESTUDIO_JSON ".json_encode($amostras, JSON_THROW_ON_ERROR)."\n");
     }

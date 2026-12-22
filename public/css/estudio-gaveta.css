@@ -357,3 +357,13 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
   .gaveta .motivos .lift { transition: transform .3s var(--entra); }
   .gaveta .motivos button:is(:hover, :focus-visible) .lift { transform: translateY(-5px); }
 }
+
+.gaveta .motivos.compactos { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.gaveta .motivos.compactos button { align-items: center; padding: 8px 3px; text-align: center; }
+.gaveta .motivos.compactos b { font-size: 14px; }
+.gaveta .motivos.compactos .alvoArte { width: 30px; height: 30px; }
+.gaveta .motivos.compactos [aria-pressed="false"]:not(:hover, :focus-visible) { color: var(--sub); }
+@media (max-width: 359px) {
+  .gaveta .motivos.compactos { gap: 3px; }
+  .gaveta .motivos.compactos button { padding-inline: 0; }
+}

@@ -5,7 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
-- [ ] 22/12/2026 | [Motivo primeiro no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas). Cartões disponíveis na ficha. Pacote e motivo do caso em andamento.
+- [ ] 22/12/2026 | [Motivo primeiro no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas). Cartões e pacote com cotação única na ficha. Falta o motivo do caso.
 
 - [x] 22/12/2026 | [Modos da gaveta do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) com índice da ficha, fontes, registro de contato, Documentos, Monitoramento, busca no Quadro, registros do Caso e Nova Investigação. Emolumentos permite tentar novamente na mesma gaveta.
 

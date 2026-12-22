@@ -207,3 +207,43 @@
   .gaveta .escolhaFamilia .op { grid-template-columns: minmax(0,1fr) auto 24px; }
   .gaveta .escolhaFamilia .op .marca { display: none; }
 }
+
+/* O pacote mantém o mesmo resumo e os mesmos avisos das fontes avulsas. */
+.gaveta #direct.motivoPrimeiro #options { gap: 10px; }
+.gaveta #direct.motivoPrimeiro #options h3 { margin-top: 4px; }
+.gaveta #direct.motivoPrimeiro:not([data-estado]) .op {
+  grid-template-columns: 36px minmax(0, 1fr) auto 24px;
+  gap: 10px;
+  padding: 8px 12px;
+}
+.gaveta #direct.motivoPrimeiro:not([data-estado]) .marca { display: grid; width: 36px; }
+.gaveta .motivoPrimeiro .op .marca svg { width: 36px; height: 36px; }
+.gaveta .motivoPrimeiro .op b { font-size: 15px; }
+.gaveta .motivoPrimeiro .op .apoio { line-height: 1.35; }
+.gaveta .motivoPrimeiro .op .ck { width: 24px; height: 24px; }
+.gaveta .motivoPrimeiro .op.consultada { border-style: dashed; color: var(--ink); }
+.gaveta .motivoPrimeiro .consultada .ck { opacity: .5; border-style: solid; }
+.gaveta #direct.motivoPrimeiro .consultada .pr {
+  padding: 3px 8px;
+  border-radius: 99px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ok);
+  background: var(--okbg);
+}
+.gaveta #direct.motivoPrimeiro[data-estado] #options { gap: 0; }
+.gaveta #direct.motivoPrimeiro[data-estado] .op .pr,
+.gaveta:has(.motivoPrimeiro) .dadosPedido dt,
+.gaveta #direct.motivoPrimeiro [data-campos] label { font-size: 14px; }
+.gaveta #direct.motivoPrimeiro .acaoPedido { font-size: 14px; min-height: 40px; }
+.gaveta:has(.motivoPrimeiro) #saldo { grid-template-columns: repeat(auto-fit, minmax(102px, 1fr)); }
+.gaveta:has(#direct.motivoPrimeiro) .etapas { margin-bottom: 0; }
+@media (max-width: 760px) {
+  .gaveta:has(#direct.motivoPrimeiro) .etapas { margin-top: 4px; }
+  .gaveta #direct.motivoPrimeiro #options { gap: 6px; }
+  .gaveta #direct.motivoPrimeiro .motivos.compactos button { padding-block: 6px; }
+}
+@media (max-width: 400px) {
+  .gaveta #direct.motivoPrimeiro:not([data-estado]) .op { gap: 7px; padding: 8px; }
+  .gaveta #direct.motivoPrimeiro:not([data-estado]) .op .pr { white-space: normal; max-width: 86px; text-align: end; }
+}

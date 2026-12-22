@@ -32,6 +32,7 @@
 <script id="consultasAssets" src="/js/estudio-consultas.js?v={{ filemtime(public_path('js/estudio-consultas.js')) }}" defer
     data-catalogo="/js/estudio-catalogo.js?v={{ filemtime(public_path('js/estudio-catalogo.js')) }}"
     data-campos="/js/campos-consulta.js?v={{ filemtime(public_path('js/campos-consulta.js')) }}"
+    data-ilustracoes="/js/estudio-alvo-ilustracoes.js?v={{ filemtime(public_path('js/estudio-alvo-ilustracoes.js')) }}"
     data-prefeituras="{{ json_encode(\App\Support\Consultas\CidadesImovel::opcoes()) }}"
     data-exemplos="/js/estudio-exemplos.js?v={{ filemtime(public_path('js/estudio-exemplos.js')) }}"></script>
 <script src="/js/estudio-familias.js?v={{ filemtime(public_path('js/estudio-familias.js')) }}" defer></script>

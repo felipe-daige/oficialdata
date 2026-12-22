@@ -1,0 +1,263 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { chromium } from "./Admin/playwright.mjs";
+import { componentes } from "./estudio-componentes.mjs";
+import { amostras } from "./estudio-amostras.mjs";
+
+const dados = amostras();
+const pf = dados.busca.pessoas[0];
+const base = "/app/investigacao/estudio";
+const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
+    .replace(/{{.*?}}/g, "test").replace('data-saldo="test"', 'data-saldo="150"');
+const motivos = ["Cobrança de Dívida", "Localizar Parte de Processo", "Análise de Risco", "Outro"];
+const quod = "cadastro_quod", nacional = "busca_processual_nacional";
+const bens = ["pesquisa_previa_bens", "participacao_societaria"];
+const dividas = ["protestos", "pgfn_devedores", "pge_sp_divida_ativa"];
+const credito = "credito_score_pf";
+const pacote = [...bens, ...dividas, credito];
+const raiz = { id: "alvo", rotulo: pf.nome, documento: pf.documento, tipo_pessoa: "PF", estado: "raiz", nivel: 0 };
+const chaves = fontes => [...fontes].sort().join(",");
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+
+async function cenario(width, falhaNacional = false) {
+    const height = width === 390 ? 844 : 900;
+    const page = await browser.newPage({ viewport: { width, height }, hasTouch: width === 390, reducedMotion: "reduce" });
+    page.setDefaultTimeout(8000);
+    const erros = [], pedidos = [], cotacoes = [];
+    const sim = { jaTem: true, perfil: null };
+    page.on("pageerror", e => erros.push(e.message));
+    await page.route("**/*", async route => {
+        const req = route.request();
+        const { pathname, hostname } = new URL(req.url());
+        const json = obj => route.fulfill({ json: obj });
+        if (hostname !== "localhost") {
+            erros.push("Acesso externo " + hostname);
+            return route.abort();
+        }
+        if (pathname === base) return route.fulfill({ contentType: "text/html", body: html });
+        if (/^\/(js|css|images|binary_files)\//.test(pathname)) return route.fulfill({ path: "public" + pathname });
+        if (pathname === "/favicon.ico") return route.abort();
+        const body = req.postDataJSON();
+        if (pathname === base + "/ficha/" + pf.id) {
+            const f = structuredClone(dados.ficha[pf.id]);
+            if (sim.jaTem) f.dados.historico = dados.jaTem.dados.historico;
+            return json(f);
+        }
+        if (pathname === base + "/perfil/" + pf.id) return json(body.somente_locais ? dados.comEndereco : {
+            rede: { raiz: raiz.id, nos: [raiz], arestas: [] }, pessoas: { alvo: pf.id }, estado: {}, revisao: 0,
+        });
+        if (pathname === base + "/catalogo/" + pf.id) return json(dados.catalogosPacote[sim.perfil] || dados.catalogo.PF);
+        if (pathname === "/app/consulta/nova/alvo/resolver-lote") return json(dados.alvos);
+        if (pathname === "/app/consulta/nova/fontes/calcular-custo") {
+            cotacoes.push(body);
+            // Usar o JSON integral do controller para esta seleção, inclusive no pedido misto.
+            const respostas = [...(sim.perfil ? [dados.pacotes[sim.perfil]] : []),
+                ...Object.values(dados.pacotes), ...Object.values(dados.precos)];
+            const cotacao = respostas.find(c => chaves(Object.keys(c.precos_por_fonte_reais)) === chaves(body.fontes));
+            if (cotacao) return json(cotacao);
+            erros.push("Sem amostra para " + body.fontes);
+            return route.abort();
+        }
+        const lote = dados.lotes.dividas;
+        if (pathname === "/app/consulta/nova/fontes/executar") {
+            pedidos.push(body);
+            const busca = falhaNacional ? { busca_nacional_lote_ids: [], aviso: "Busca processual nacional não iniciada em 1 alvo(s)." }
+                : body.fontes.includes(nacional) ? { busca_nacional_lote_ids: [dados.lotes.processos.final.consulta_lote_id] } : {};
+            return json({ success: true, consulta_lote_id: lote.final.consulta_lote_id, redirect_url: lote.pagina, ...busca });
+        }
+        if (pathname === lote.pagina + "/status") return json(lote.emCurso);
+        if (pathname === lote.pagina) return route.fulfill({ contentType: "text/html", body: "<title>Consulta</title>" });
+        erros.push(req.method() + " " + pathname);
+        return route.abort();
+    });
+    const g = page.locator("dialog.gaveta[open]");
+    const motivo = i => g.locator('[data-motivo="' + i + '"]');
+    const familia = k => g.locator('[data-familia="' + k + '"]');
+    const enviar = g.locator("#sendOrder");
+    const abrir = async () => {
+        await page.click("#pfSummaryConsult");
+        await g.getByText("Para que é esta investigação?").waitFor();
+    };
+    const fechar = async () => {
+        await g.locator('[data-a="close"]').click();
+        await g.waitFor({ state: "detached" });
+    };
+    const marcadas = async (...esperadas) => {
+        await g.locator("#direct").waitFor();
+        assert.deepEqual(await g.locator('.op[aria-pressed="true"]').evaluateAll(bs =>
+            bs.map(b => b.dataset.familia)), esperadas);
+    };
+    const conferir = async (i, fontes) => {
+        await g.locator("#sendOrder:enabled").waitFor();
+        assert.deepEqual(erros, []);
+        assert.equal(await g.locator(".motivos.compactos button").count(), 4);
+        assert.equal(await motivo(i).getAttribute("aria-pressed"), "true");
+        assert.deepEqual(cotacoes.at(-1).fontes, fontes);
+        assert.equal(cotacoes.at(-1).finalidade_sensivel, motivos[i]);
+        assert.match(await enviar.innerText(), /^Consultar/);
+    };
+    const captura = async (nome, tema) => {
+        await page.mouse.move(0, 0);
+        await page.evaluate(() => document.fonts.ready);
+        assert.ok(await g.evaluate(el => document.documentElement.scrollWidth <= innerWidth &&
+            [el, el.querySelector(".corpo"), el.querySelector(".pe"), ...el.querySelectorAll(".op, .motivos button")]
+                .every(e => e.scrollWidth <= e.clientWidth + 1) && el.getBoundingClientRect().bottom <= innerHeight + 1),
+        await g.innerText());
+        if (process.env.ESTUDIO_CAPTURAS) await page.screenshot({
+            path: process.env.ESTUDIO_CAPTURAS + "/" + nome + "-" + width + "x" + height + "-" + tema + ".png",
+            animations: "disabled",
+        });
+    };
+    try {
+        await page.goto("http://localhost" + base + "#perfil/" + pf.id);
+        await page.locator(".pfOffers[data-loaded]").waitFor({ state: "attached" });
+        if (falhaNacional) {
+            await abrir();
+            await motivo(0).click();
+            await familia("processos").click();
+            await conferir(0, [...pacote, nacional]);
+            await enviar.click();
+            await g.locator('[aria-current="step"]', { hasText: "Consultando" }).waitFor();
+            assert.match(await page.locator("#toast").innerText(), /Busca processual nacional não iniciada/);
+            const salvo = await page.evaluate(id => JSON.parse(sessionStorage.getItem(
+                "estudio:lote:" + document.body.dataset.account + ":" + id)), dados.lotes.dividas.final.consulta_lote_id);
+            assert.equal(salvo.nacional, false);
+            assert.equal(salvo.fontes.length, pacote.length);
+            assert.equal(pedidos.length, 1);
+            assert.deepEqual(erros, []);
+            console.log("Aviso da Busca Nacional e acompanhamento só do lote comum", width, "OK");
+            return;
+        }
+        for (const tema of ["claro", "escuro"]) {
+            if (tema === "escuro") await page.click("#theme");
+            assert.equal(await page.locator("body").evaluate(b => b.classList.contains("dark")), tema === "escuro");
+            sim.perfil = "plano";
+            const antes = cotacoes.length;
+            await abrir();
+            assert.deepEqual(await g.locator(".motivos b").allTextContents(), motivos);
+            assert.equal(await g.locator(".motivos svg").count(), 4);
+            assert.match(await g.locator(".pe").innerText(), /Nada marcado ainda\s+R\$\s0,00/);
+            assert.ok(await g.getByRole("button", { name: "Escolha o Motivo" }).isDisabled());
+            await captura("01-motivo", tema);
+            assert.equal(cotacoes.length, antes);
+
+            await motivo(0).click();
+            await marcadas("bens", "dividas", "credito");
+            await conferir(0, pacote);
+            assert.equal(cotacoes.length, antes + 1);
+            const salva = familia("localizar");
+            assert.ok(await salva.isDisabled());
+            assert.match(await salva.innerText(), /Consultado em 21\/12\/2026\. Não cobra de novo\.\s+Já Tem/);
+            assert.equal(await familia("processos").getAttribute("aria-pressed"), "false");
+            assert.equal(await g.locator("#marcadas").innerText(), "3 consultas marcadas");
+            assert.match(await enviar.innerText(), /^Consultar as 3, R\$\s11,62$/);
+            assert.match(await g.locator("#saldo").innerText(), /Cota de Hoje\s+25 de 25 livres/);
+            assert.match(await g.locator("#saldo").innerText(), /Sai do Saldo\s+R\$\s11,62\s+Saldo Depois\s+R\$\s138,38/);
+            assert.match(await familia("bens").locator(".pr").innerText(), /R\$\s11,62/);
+            assert.equal(await familia("dividas").locator(".pr").innerText(), "Na Cota");
+            await captura("02-pacote", tema);
+            await fechar();
+
+            sim.perfil = "esgotada";
+            await abrir();
+            await motivo(0).click();
+            await conferir(0, pacote);
+            assert.equal(await g.locator("#direct").getAttribute("data-estado"), "cota");
+            assert.match(await g.locator("#situacaoPedido").innerText(), /Sua cota de hoje acabou/);
+            assert.match(await enviar.innerText(), /^Consultar pelo Saldo, R\$\s12,12$/);
+            await fechar();
+
+            sim.perfil = "saldo";
+            await abrir();
+            await motivo(0).click();
+            await g.locator('#direct[data-estado="saldo"]').waitFor();
+            await g.locator("#pixPedido").waitFor();
+            assert.ok(await enviar.isHidden());
+            assert.match(await g.locator("#situacaoPedido").innerText(), /Faltam R\$\s33,30/);
+            await captura("03-saldo", tema);
+            assert.ok(await g.evaluate(el => el.querySelector("#situacaoPedido").getBoundingClientRect().bottom
+                <= el.querySelector(".corpo").getBoundingClientRect().bottom));
+            await g.getByRole("button", { name: /^Tirar Bens/ }).click();
+            await marcadas("dividas", "credito");
+            await conferir(0, [...dividas, credito]);
+            await fechar();
+            sim.perfil = null;
+        }
+
+        sim.jaTem = false;
+        await page.reload();
+        await abrir();
+        await motivo(0).click();
+        await marcadas("localizar", "bens", "dividas", "credito");
+        await conferir(0, [quod, ...pacote]);
+        await motivo(1).click();
+        await marcadas("localizar", "processos");
+        await conferir(1, [quod, nacional]);
+        await motivo(2).click();
+        await marcadas("certidoes", "processos", "dividas", "credito");
+        await g.locator('#direct[data-estado="dados"]').waitFor();
+        assert.ok(await enviar.isDisabled());
+        assert.match(await enviar.innerText(), /Preencha a Data/);
+        assert.equal(await g.locator("[data-campos] h3").innerText(), "A Certidão Federal pede 1 dado");
+        await g.locator("#alvo-0-birthdate").fill("1985-10-10");
+        await conferir(2, ["cnd_federal", "cndt", nacional, ...dividas, credito]);
+        await motivo(3).click();
+        await g.locator(".objetivos").waitFor();
+        assert.equal(await g.locator("[data-goal]").count(), 6);
+        await g.getByRole("button", { name: "Escolher Várias Famílias" }).click();
+        await marcadas();
+        assert.ok(await enviar.isDisabled());
+        await familia("localizar").click();
+        await g.locator("#why").fill("Localização para citação");
+        await g.locator("#sendOrder:enabled").waitFor();
+        assert.deepEqual(cotacoes.at(-1).fontes, [quod]);
+        assert.equal(cotacoes.at(-1).finalidade_sensivel, "Localização para citação");
+        await fechar();
+
+        sim.jaTem = true;
+        await page.reload();
+        await abrir();
+        await motivo(0).click();
+        await conferir(0, pacote);
+        assert.match(await enviar.innerText(), /^Consultar as 3, R\$\s63,30$/);
+        const estado = g.locator("#alvo-0-uf");
+        assert.equal(await estado.inputValue(), "SP");
+        await estado.selectOption("PR");
+        await conferir(0, [...bens, ...dividas.slice(0, 2), credito]);
+        assert.equal(cotacoes.at(-1).dados_pf[0].uf, "PR");
+        assert.doesNotMatch(await familia("dividas").innerText(), /SP/);
+        assert.match(await familia("bens").locator(".pr").innerText(), /R\$\s68,59/);
+        await estado.selectOption("SP");
+        await familia("processos").click();
+        await conferir(0, [...pacote, nacional]);
+        assert.match(await enviar.innerText(), /^Consultar as 4, R\$\s67,20$/);
+        // Com dois lotes o acompanhamento atual abre a página do lote. Com um, fica na gaveta.
+        const misto = width === 1440;
+        if (!misto) {
+            await familia("processos").click();
+            await conferir(0, pacote);
+        }
+        assert.equal(pedidos.length, 0);
+        await enviar.evaluate(b => { b.click(); b.click(); });
+        if (misto) await page.waitForURL("http://localhost" + dados.lotes.dividas.pagina);
+        else await g.locator('[aria-current="step"]', { hasText: "Consultando" }).waitFor();
+        assert.equal(pedidos.length, 1);
+        const total = misto ? dados.pacotes.comProcessos.total_lote_reais : dados.pacotes.jaTem.custo_total_reais;
+        assert.deepEqual(pedidos[0], { ...cotacoes.at(-1), total_confirmado: total });
+        assert.equal(pedidos[0].pedido_busca, misto ? undefined : pedidos[0].tab_id);
+        assert.deepEqual(erros, []);
+        console.log("Motivos, famílias, cotação, saldo e envio único", width, "OK");
+    } catch (e) {
+        console.error(erros, await g.count() ? await g.innerText() : await page.title(), cotacoes.at(-1));
+        throw e;
+    } finally {
+        await page.close();
+    }
+}
+
+try {
+    for (const width of [1440, 390]) await cenario(width);
+    await cenario(820, true);
+} finally {
+    await browser.close();
+}

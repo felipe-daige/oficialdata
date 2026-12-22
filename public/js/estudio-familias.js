@@ -248,15 +248,25 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
       }).join("")}</div>`;
   }
 
+  function escolherMotivo(p, artes, motivo) {
+    const abrir = () => escolher({ p, fixa: true, pacote: motivo, artes });
+    if (motivo.familias.length) return abrir();
+    mostrarObjetivos(p, { motivo, artes, abrir });
+  }
+
+  function ligarMotivos(bloco, p, artes) {
+    bloco.querySelector(".motivos").onclick = e => {
+      const botao = e.target.closest("[data-motivo]");
+      if (botao && botao.ariaPressed !== "true") escolherMotivo(p, artes, motivos[botao.dataset.motivo]);
+    };
+  }
+
   function mostrarMotivos(p, artes) {
     const bloco = fragmento(`<div class="passo motivoPrimeiro">
       <h3>Para que é esta investigação?</h3>
       <p class="apoio">O motivo monta o pacote. Você ajusta antes de pagar.</p>
       ${cartoesMotivo(artes)}</div>`);
-    bloco.querySelector(".motivos").onclick = e => {
-      const botao = e.target.closest("[data-motivo]");
-      if (botao) mostrarObjetivos(p, motivos[botao.dataset.motivo], artes);
-    };
+    ligarMotivos(bloco, p, artes);
     gaveta.abrir({
       titulo: "Nova Consulta", apoio: "Para " + (nome(p) || documento(p)), selo: fragmento(artes.cpf), etapa: 0, corpo: bloco,
       pe: fragmento(`<div class="tot apoio"><span>Nada marcado ainda</span><b>R$ 0,00</b></div>
@@ -264,31 +274,36 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     });
   }
 
-  function mostrarObjetivos(p, motivo, artes) {
-    const grupos = motivo?.familias.length ? [...motivo.familias, ...motivo.opcionais || []].map(key => ({
-      key, nome: familias[key].titulo, icon: familias[key].simbolo, hint: familias[key].pergunta,
-    })) : objetivos;
-    const bloco = fragmento(`<div class="passo">
+  function mostrarObjetivos(p, outro) {
+    const bloco = fragmento(`<div class="passo${outro ? " motivoPrimeiro" : ""}">
+      ${outro ? cartoesMotivo(outro.artes, outro.motivo) : ""}
       <div class="pessoaEscolhida">${pessoa(p, true)}</div>
       <h3>O que você quer fazer?</h3>
-      <div class="objetivos">${grupos.map(g => `<button type="button" class="linhaFicha" data-goal="${g.key}">
+      <div class="objetivos">${objetivos.map(g => `<button type="button" class="linhaFicha" data-goal="${g.key}">
         ${icon(g.icon)}<span class="pessoaDados"><b>${esc(g.nome)}</b><span class="apoio">${esc(g.hint)}</span></span>${icon("arrow")}
       </button>`).join("")}</div></div>`);
     bloco.querySelector(".objetivos").onclick = e => {
       const botao = e.target.closest("[data-goal]");
       if (botao) consultarPessoa({
-        pessoaId: p.id, familia: botao.dataset.goal, motivo: motivo?.familias.length ? motivo.nome : undefined,
-        voltar: () => mostrarObjetivos(p, motivo, artes),
+        pessoaId: p.id, familia: botao.dataset.goal,
+        voltar: () => mostrarObjetivos(p, outro),
       });
     };
-    gaveta.abrir({ titulo: "Nova Consulta", selo: icone("busca"), etapa: 0, corpo: bloco,
-      voltar: motivo && (() => mostrarMotivos(p, artes)) });
+    let pe;
+    if (outro) {
+      ligarMotivos(bloco, p, outro.artes);
+      pe = fragmento('<button type="button" class="grande">Escolher Várias Famílias</button>');
+      pe.firstElementChild.onclick = outro.abrir;
+    }
+    gaveta.abrir({ titulo: "Nova Consulta", selo: outro ? fragmento(outro.artes.cpf) : icone("busca"),
+      etapa: 0, corpo: bloco, pe, voltar: outro && (() => mostrarMotivos(p, outro.artes)) });
   }
 
   function anteriores(historico, itens, fixa) {
     const salvas = new Map();
+    const chaves = itens && new Set(itens.map(i => i.chave));
     for (const h of historico || []) {
-      if ((fixa && h.estado !== "Consultado") || !h.detalhes_url || salvas.has(h.chave) || !itens.some(i => i.chave === h.chave)) continue;
+      if ((fixa && h.estado !== "Consultado") || !h.detalhes_url || salvas.has(h.chave) || (chaves && !chaves.has(h.chave))) continue;
       const url = new URL(h.detalhes_url, location.origin);
       if (!/^\/app\/consulta\/lote\/\d+\/?$/.test(url.pathname)) continue;
       const data = h.consultado_em?.match(/\d{2}\/\d{2}\/\d{4}/)?.[0];
@@ -313,13 +328,13 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
       if (!ativo(espera)) return;
       p = { ...p, ...ficha?.p };
       if (entrada.nova) {
-        const { ilustracoes } = await window.carregarModuloEstudio("/js/estudio-alvo-ilustracoes.js");
+        const { ilustracoes } = await window.carregarModuloEstudio(document.getElementById("consultasAssets").dataset.ilustracoes);
         if (ativo(espera)) mostrarMotivos(p, ilustracoes);
         return;
       }
-      if (!chave && !pedidas?.size) return mostrarObjetivos(p);
+      if (!chave && !pedidas?.size && !entrada.pacote) return mostrarObjetivos(p);
       const tipo = p.documento.length === 11 ? "PF" : "PJ";
-      const locais = p.id && !pedidas?.size && ["processos", "dividas", "certidoes"].includes(chave);
+      const locais = p.id && !pedidas?.size && (entrada.pacote || ["processos", "dividas", "certidoes"].includes(chave));
       const [catalogo, perfil, resolucao] = await Promise.all([
         api(p.id ? "/catalogo/" + p.id + "?familias=1" : "/consultas?modo=familias&tipo_pessoa=" + tipo),
         locais && api("/perfil/" + p.id, { somente_locais: true }),
@@ -331,6 +346,14 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
       if (!nome(p) && alvo.nome) p.nome = alvo.nome;
       const ufs = estados(perfil?.rede);
       if (descoberta?.uf) ufs.unshift(descoberta.uf);
+      const comuns = {
+        ...entrada, tipo, p, alvo, catalogo, ufs: [...new Set(ufs)], uf: entrada.uf || ufs[0],
+        historico: ficha?.dados?.historico,
+      };
+      if (entrada.pacote) {
+        await montarPacote(comuns, espera);
+        return;
+      }
       const fonte = pedidas?.size === 1 && catalogo.find(f => pedidas.has(f.chave));
       chave ||= familiaDaFonte(fonte, tipo) || "avulsa";
       const def = familias[chave] || {
@@ -339,10 +362,8 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
         pergunta: "O que consultar?", iniciais: [], opcoes: () => [],
       };
       const info = {
-        ...entrada, tipo, chave, def, p, alvo, voltar, motivo, descoberta, catalogo, ufs: [...new Set(ufs)],
-        uf: entrada.uf || ufs[0], manual: chave === "processos" && !!pedidas?.size,
+        ...comuns, chave, def, voltar, motivo, descoberta, manual: chave === "processos" && !!pedidas?.size,
         destaque: typeof destaque === "function" ? destaque(tipo) : destaque,
-        historico: ficha?.dados?.historico,
       };
       await montar(info, espera);
     } catch (erro) {
@@ -447,13 +468,111 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     return { itens, jaTem, salvas };
   }
 
-  function montar(info, origem) {
-    const { p, def, alvo, chave, ufs, uf, manual, tipo, descoberta } = info;
-    const { itens, jaTem, salvas } = opcoes(info);
-    const limite = Math.max(6, info.pedidas?.size || 0);
+  function pedidoDaPessoa(info, itens) {
+    const { p, alvo, uf, ufs, tipo } = info;
     const dados_pf = { ...alvo.dados_pf };
     if (info.municipio) dados_pf.municipio = info.municipio;
     const contexto = contextoPedido(itens, [{ ...alvo, nome: nome(p), uf: uf || alvo.uf, dados_pf }]);
+    const pedirNome = !alvo.id && !nome(p);
+    if (pedirNome) {
+      for (const f of contexto.itens) f.campos[0] = f.campos[0].filter(k => k !== "nome");
+    }
+    return Object.assign(contexto, {
+      fixa: info.fixa,
+      // A escolha de região pode substituir o valor da ficha apenas neste pedido.
+      regiaoDaFicha: { uf: alvo.uf || ufs[0], municipio: alvo.dados_pf?.municipio || alvo.municipio },
+      extra: `${pedirNome ? `<label>${tipo === "PF" ? "Nome Completo" : "Razão Social"}
+        <input id="nomeCadastro" required minlength="2" maxlength="120" autocomplete="off">
+        <span class="apoio">Necessário para o cadastro ao consultar.</span></label>` : ""}
+      <div data-campos="0"></div>`,
+      async preparar(corpo, acompanhamento) {
+        const nomeAlvo = corpo.dados_pf[0].nome || nome(p);
+        if (!p.id) {
+          const ficha = await api("/pessoas", { documento: p.documento, nome: nomeAlvo });
+          p.id = ficha.id;
+          p.nome = nomeAlvo;
+        }
+        if (!alvo.id) {
+          const salvo = await request("/app/consulta/nova/alvo/resolver", {
+            documento: p.documento, nome: nomeAlvo, associacao: "propria", finalidade: corpo.finalidade_sensivel,
+          });
+          contexto.vincular(corpo, salvo);
+          Object.assign(alvo, salvo);
+        }
+        acompanhamento.pessoaId = p.id;
+        if (info.fixa) acompanhamento.fixa = true;
+        acompanhamento.apoio = "Para " + (nome(p) || documento(p));
+      },
+    });
+  }
+
+  function montarPacote(info, origem) {
+    const { p, pacote, artes, historico, tipo, alvo } = info;
+    const manual = !pacote.familias.length;
+    const chaves = manual ? Object.keys(familias) : [...pacote.familias, ...(pacote.opcionais || [])];
+    const ilustracao = { localizar: "nome", bens: "placa", processos: "processo" };
+    const salvas = anteriores(historico, null, true);
+    const porFamilia = new Map();
+    for (const [chave, salva] of salvas) {
+      const familia = familiaDaFonte({ chave }, tipo, { historico: true });
+      if (familia && !porFamilia.has(familia)) porFamilia.set(familia, salva);
+    }
+    const grupos = chaves.map(chave => {
+      const def = familias[chave];
+      // Dívidas acompanha a UF informada em Bens. A seleção continua limitada às iniciais disponíveis.
+      const itens = itensDaFamilia({ ...info, chave, def, manual: chave === "dividas" })
+        .filter(f => def.iniciais.includes(f.chave));
+      const salva = porFamilia.get(chave);
+      return {
+        chave, nome: def.titulo, arte: artes[ilustracao[chave] || chave], salva,
+        opcional: pacote.opcionais?.includes(chave), pendente: itens.some(f => f.pendente),
+        iniciais: itens.filter(f => f.disponivel && !salva && !salvas.has(f.chave)),
+      };
+    });
+    // Bens e Vínculos compartilham a participação societária. Uma chave só entra uma vez.
+    const unicas = new Map(grupos.flatMap(g => g.iniciais).map(f => [f.chave, f]));
+    const contexto = pedidoDaPessoa(info, [...unicas.values()]);
+    const porChave = new Map(contexto.itens.map(f => [f.chave, f]));
+    const curtos = { [socios]: "Empresas", protestos: "Protestos", pgfn_devedores: "União", pge_sp_divida_ativa: "SP" };
+    const lista = new Intl.ListFormat("pt-BR");
+    function aplicarUf(uf) {
+      curtos[imoveis] = uf ? "Imóveis em " + uf : "Imóveis";
+      for (const g of grupos) {
+        g.fontes = g.iniciais.filter(f => !f.ufs?.length || f.ufs.includes(uf)).map(f => porChave.get(f.chave));
+        g.descricao = lista.format(g.fontes.map(f => curtos[f.chave] || f.nome));
+        g.disponivel = g.fontes.length > 0;
+      }
+    }
+    aplicarUf(info.uf || alvo.uf);
+    for (const g of grupos) g.marcada = !manual && !g.opcional && g.disponivel;
+    return open(Object.assign(contexto, {
+      titulo: "Nova Consulta", simbolo: "busca", selo: fragmento(artes.cpf), familia: "pacote",
+      apoio: "Para " + (nome(p) || documento(p)), pacote: grupos,
+      pergunta: manual ? "Escolha as Famílias" : "Pacote para " + pacote.nome,
+      motivoInicial: pacote.nome, alvosHtml: cartoesMotivo(artes, pacote),
+      voltar: manual ? () => escolherMotivo(p, artes, pacote) : null,
+      configurar(form, botoes) {
+        ligarMotivos(form, p, artes);
+        const estado = form.querySelector("#alvo-0-uf");
+        if (estado) estado.addEventListener("input", () => {
+          aplicarUf(estado.value);
+          grupos.forEach((g, i) => {
+            const b = botoes[i];
+            if (g.salva) return;
+            b.querySelector(".apoio").textContent = g.descricao;
+            b.disabled = !g.disponivel;
+            if (b.disabled) b.ariaPressed = "false";
+          });
+        });
+      },
+    }), origem);
+  }
+
+  function montar(info, origem) {
+    const { p, def, chave, ufs, uf, manual, descoberta } = info;
+    const { itens, jaTem, salvas } = opcoes(info);
+    const limite = Math.max(6, info.pedidas?.size || 0);
+    const contexto = pedidoDaPessoa(info, itens);
     const processos = chave === "processos";
     const mostrarEstados = processos && !manual && uf;
     const semEstado = processos && !uf && !manual;
@@ -464,10 +583,6 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     const cabecalho = processos && !semEstado && (!manual || avulsos >= 0) ? `<div class="tribunaisEstado">
       <div><h3>${manual ? esc(info.titulo || "Tribunais Avulsos") : "Tribunais de " + esc(uf)}</h3>
       ${manual ? "" : `<span class="apoio">${uf === ufs[0] ? "Pelo endereço mais recente da ficha" : "Por outro endereço da ficha"}</span>`}</div>${troca}</div>` : "";
-    const pedirNome = !alvo.id && !nome(p);
-    if (pedirNome) {
-      for (const f of contexto.itens) f.campos[0] = f.campos[0].filter(k => k !== "nome");
-    }
     const vazio = !itens.length && !semEstado;
     const extra = `${semEstado ? `<div class="descobrir">
         <b>${descoberta ? "A Quod não trouxe um endereço com estado." : "A ficha ainda não tem endereço."}</b>
@@ -477,15 +592,10 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
         <button type="button" class="acaoFicha" id="manual">Escolher os Tribunais Um por Um</button></div>` : ""}
       ${vazio || (mostrarEstados && avulsos < 0) ? `<p class="apoio">Nenhuma opção disponível para este documento${mostrarEstados ? " no estado selecionado" : ""}.</p>` : ""}
       ${itens.length > limite ? `<button type="button" id="maisFontes" class="acaoFicha">Ver Mais ${itens.length - limite}</button>` : ""}
-      ${pedirNome ? `<label>${tipo === "PF" ? "Nome Completo" : "Razão Social"}
-        <input id="nomeCadastro" required minlength="2" maxlength="120" autocomplete="off">
-        <span class="apoio">Necessário para o cadastro ao consultar.</span></label>` : ""}
-      <div data-campos="0"></div>`;
+      ${contexto.extra}`;
     Object.assign(contexto, {
       titulo: def.titulo, simbolo: def.simbolo, familia: chave, apoio: def.rotulo, motivoInicial: info.motivo,
-      fixa: info.fixa, voltar: info.fixa ? info.voltar : null,
-      // A escolha de região pode substituir o valor da ficha apenas neste pedido.
-      regiaoDaFicha: { uf: alvo.uf || ufs[0], municipio: alvo.dados_pf?.municipio || alvo.municipio },
+      voltar: info.fixa ? info.voltar : null,
       pergunta: def.pergunta, extra, oferta, nota: "Você só paga pelas consultas que marcar.",
       alvosHtml: `<div class="pessoaEscolhida">${pessoa(p, true)}
         ${info.fixa ? "" : '<button type="button" id="trocarPessoa" class="acaoFicha">Trocar</button>'}</div>${jaTem}`,
@@ -500,7 +610,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
           const ref = botoes[avulsos] || obter("pergunta");
           ref.before(fragmento(cabecalho));
         }
-        if (pedirNome) obter("nomeCadastro").value = info.nomeDigitado || "";
+        if (obter("nomeCadastro")) obter("nomeCadastro").value = info.nomeDigitado || "";
         const mudar = mudancas => montar({
           ...info, motivo: motivo(), nomeDigitado: obter("nomeCadastro")?.value, ...mudancas,
         }, form);
@@ -520,24 +630,6 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
         botoes.forEach((b, i) => {
           if (b !== botao && (item.chave === nacional || itens[i].chave === nacional)) b.ariaPressed = "false";
         });
-      },
-      async preparar(corpo, acompanhamento) {
-        const nomeAlvo = corpo.dados_pf[0].nome || nome(p);
-        if (!p.id) {
-          const ficha = await api("/pessoas", { documento: p.documento, nome: nomeAlvo });
-          p.id = ficha.id;
-          p.nome = nomeAlvo;
-        }
-        if (!alvo.id) {
-          const salvo = await request("/app/consulta/nova/alvo/resolver", {
-            documento: p.documento, nome: nomeAlvo, associacao: "propria", finalidade: corpo.finalidade_sensivel,
-          });
-          contexto.vincular(corpo, salvo);
-          Object.assign(alvo, salvo);
-        }
-        acompanhamento.pessoaId = p.id;
-        if (info.fixa) acompanhamento.fixa = true;
-        acompanhamento.apoio = "Para " + (nome(p) || documento(p));
       },
     });
     return open(contexto, origem);
