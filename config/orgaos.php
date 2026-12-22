@@ -934,6 +934,7 @@ return [
         'spu_dados_imoveis' => 'spu',
         'spu_certidao_imoveis' => 'spu',
         'cafir_imovel' => 'receita_federal',
+        'cib_imovel' => 'receita_federal',
         'nirf_imovel' => 'receita_federal',
         'sncr_ccir' => 'incra',
         'onr_mapa_registro' => 'onr',
