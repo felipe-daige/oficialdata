@@ -1,7 +1,7 @@
 "use strict";
 
 // Um acompanhamento por lote, independente da vida do catálogo e da gaveta.
-window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatriculas) {
+window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatriculas, { api, registrarNoCaso } = {}) {
   const prefixo = "estudio:lote:" + document.body.dataset.account + ":";
   const lotes = new Map();
   const avisos = new EventTarget();
@@ -94,6 +94,28 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     });
   }
 
+  function ausencia(alvos, fim) {
+    // Conferir cada resposta antes de agrupar. Uma fonte sem quantidade, uma
+    // ressalva ou uma ficha sem resposta não permitem concluir que tudo veio vazio.
+    if (!alvos.length || !alvos.every(a => a.fontes?.length && a.fontes.every(f =>
+      f.estado === "recebida" && f.desfecho === "sucesso" &&
+      (f.quantidade === 0 || (f.quantidade == null && f.veredito === "NAO_ENCONTRADO"))))) return;
+    const comprovantes = [];
+    for (const alvo of alvos) {
+      for (const f of alvo.fontes) {
+        const id = f.resultado_id ?? alvo.resultado_id;
+        if (!f.documento || !/^[\w-]+$/.test(f.documento) || !Number.isSafeInteger(id) || id <= 0) continue;
+        comprovantes.push({
+          nome: tituloEstudio(f.nome),
+          url: "/app/consulta/resultado/" + id + "/comprovante/" + f.documento,
+        });
+      }
+    }
+    const [alvo] = alvos;
+    const pessoa = alvos.length === 1 && alvo.nome !== "Alvo da consulta" ? tituloEstudio(alvo.nome) : "";
+    return { pessoa, fim, comprovantes, documento: alvos.length === 1 ? alvo.documento : null };
+  }
+
   function resumo(lote, r) {
     // "concluido" no cache pode ser só o fim de uma etapa. A rede lê o lote no banco.
     const status = r.status === "concluido" && r.rede?.status ? r.rede.status : r.status;
@@ -129,8 +151,11 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     // Quantidade zero sozinha não basta para dispensar o detalhe.
     const semDividas = lote.familia === "dividas" && total === 0 && rede.length && rede.every(f =>
       f.estado === "recebida" && f.desfecho === "sucesso" && f.veredito === "NAO_ENCONTRADO" && (f.em || fim));
+    const vazio = final && !erro && !temDetalhe(lote) &&
+      (!r.rede?.total_alvos || r.rede.total_alvos === alvos.length) && ausencia(alvos, fim);
     return {
-      final, fontes, erro, tela, familia: lote.familia, nacional: lote.nacional, inicio: lote.inicio,
+      final, fontes, erro, tela: vazio ? "vazio" : tela, vazio,
+      familia: lote.familia, nacional: lote.nacional, inicio: lote.inicio,
       ...(semDividas && { detalhe: { resumo: {}, dividas: rede.map(f => ({
         fonte: f.chave, nome: f.nome, data: f.em || fim, nada: true,
       })) } }),
@@ -158,8 +183,8 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   function salvar(lote) {
     // Sem documentos, motivo, resposta da fonte ou chave de cobrança.
     const { id, titulo, fontes, inicio, simbolo, familia, pessoaId, nacional, descobrir } = lote;
-    const extra = familia ? { familia, pessoaId, fixa: lote.fixa, nacional, descobrir, proximaLeitura: lote.proximaLeitura } : {};
-    sessionStorage.setItem(prefixo + id, JSON.stringify({ id, titulo, fontes, inicio, simbolo, ...extra }));
+    const extra = familia ? { familia, fixa: lote.fixa, nacional, descobrir, proximaLeitura: lote.proximaLeitura } : {};
+    sessionStorage.setItem(prefixo + id, JSON.stringify({ id, titulo, fontes, inicio, simbolo, pessoaId, ...extra }));
   }
   function parar(lote) {
     clearTimeout(lote.timer);
@@ -249,6 +274,61 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     acoes.append(nova, ficha);
     return acoes;
   }
+  function acoesVazio(lote) {
+    const { pessoaId, tela, dados } = lote;
+    const { comprovantes } = dados.vazio;
+    const acoes = document.createElement("div");
+    acoes.className = "acoesResultado acoesVazio";
+    function escolher(itens, rotulo, acao) {
+      if (itens.length === 1) return acao(itens[0]);
+      const label = document.createElement("label");
+      label.className = "apoio";
+      label.textContent = rotulo;
+      const lista = document.createElement("select");
+      for (const item of itens) lista.add(new Option(item.nome));
+      lista.onchange = () => acao(itens[lista.selectedIndex]);
+      label.append(lista);
+      tela.el.append(label);
+      lista.onchange();
+    }
+    if (comprovantes.length) {
+      const baixar = document.createElement("a");
+      baixar.className = "grande";
+      baixar.download = "";
+      baixar.textContent = "Baixar Comprovante";
+      escolher(comprovantes, "Comprovante", item => { baixar.href = item.url; });
+      acoes.append(baixar);
+    }
+    if (api && Number.isSafeInteger(pessoaId) && pessoaId > 0 && dados.vazio.documento) {
+      api("/ficha/" + pessoaId).then(ficha => {
+        if (aberto !== lote || lote.tela !== tela || !tela.el.isConnected || ficha.p.id !== pessoaId) return;
+        if (dados.vazio.documento.replace(/\W/g, "") !== ficha.p.documento) return;
+        const casos = new Map();
+        for (const o of ficha.origens) {
+          if (o.tipo === "caso" && o.nome && Number.isSafeInteger(o.investigacao_id))
+            casos.set(o.investigacao_id, { id: o.investigacao_id, nome: tituloEstudio(o.nome) });
+        }
+        if (!casos.size) return;
+        const registrar = document.createElement("button");
+        registrar.className = "grande bp";
+        registrar.type = "button";
+        registrar.textContent = "Registrar no Caso";
+        escolher([...casos.values()], "Caso", caso => {
+          registrar.onclick = () => {
+            const texto = tela.el.querySelector(".nadaConsulta").innerText;
+            gaveta.dispensar();
+            registrarNoCaso(caso.id, pessoaId, texto);
+          };
+        });
+        tela.el.querySelector(".caixaEstado").textContent =
+          "Isso também é informação. Fica registrado no caso com a data da busca.";
+        acoes.append(registrar);
+        if (!acoes.isConnected) gaveta.pe(acoes);
+      }).catch(() => { /* Sem confirmação da ficha, o registro não é oferecido. */ });
+    }
+    return acoes.childElementCount ? acoes : null;
+  }
+
   function exibir(lote) {
     if (lote.descobrir && lote.dados.final && lote.dados.detalhe && !lote.dados.erro) {
       const locais = lote.dados.detalhe.contatos.filter(c => c.tipo === "endereco" && c.uf);
@@ -270,7 +350,9 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     if (lote.dados.tela === "fila") link.prepend(icone("expandir"));
     const parcial = lote.dados.tela === "parcial";
     const conteudo = { apoio: lote.apoio || "", etapa: final || parcial ? 2 : 1, corpo: lote.tela.el, pe: link };
-    if (lote.dados.tela === "emissao") {
+    if (lote.dados.vazio) {
+      conteudo.pe = acoesVazio(lote);
+    } else if (lote.dados.tela === "emissao") {
       const fechar = document.createElement("button");
       fechar.type = "button";
       fechar.className = "grande";
@@ -563,7 +645,10 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   }
   function iniciar(info, mostrar, url = caminho(info.id)) {
     const lote = { ...info, url, falhas: 0, retomarEm: 0 };
-    if (!Number.isSafeInteger(lote.pessoaId) || lote.pessoaId <= 0) delete lote.familia;
+    if (!Number.isSafeInteger(lote.pessoaId) || lote.pessoaId <= 0) {
+      delete lote.familia;
+      delete lote.pessoaId;
+    }
     lote.proximaLeitura = Math.min(Number(lote.proximaLeitura) || 0, Date.now() + 5000);
     const anterior = lotes.get(info.id);
     if (anterior) {

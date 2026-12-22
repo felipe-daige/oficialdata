@@ -255,6 +255,30 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
 }
 .gaveta .etapasDocumento .apoio { font-size: 12.5px; }
 
+.gaveta .nadaConsulta {
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  padding-block: 18px;
+  text-align: center;
+}
+.gaveta .nadaConsulta .vistoEstado { width: 52px; height: 52px; }
+.gaveta .nadaConsulta .vistoEstado svg { width: 30px; height: 30px; stroke-width: 2.5; }
+.gaveta .nadaConsulta .apoio { line-height: 1.45; }
+.gaveta .acoesVazio > :only-child { grid-column: 1 / -1; }
+.gaveta .passo:has(.nadaConsulta) select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 5px;
+  padding-inline: 10px;
+  border-radius: 10px;
+  color: var(--tinta, var(--ink));
+  background: var(--folha, var(--paper));
+  border: 1px solid var(--pauta, var(--edge));
+  font: inherit;
+}
+
 .pilulas {
   position: fixed;
   right: 22px;

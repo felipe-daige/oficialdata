@@ -179,10 +179,16 @@ window.estudioAcervo = function ({
         peoplePage = 1,
         peopleType = "",
         peopleQuery = "";
+    let registro;
     const consultas = window.estudioConsultas({
         api, icon, paths, esc, toast, root, fmt, queryPeople, invalidar,
         objetivos: goals.map((g, i) => ({ ...g, nome: names[i] })),
         novoCaso: (query, voltar) => start(query, null, voltar),
+        registrarNoCaso(id, pessoaId, texto) {
+            if (activeRoute === "resumo" && caseData?.id === id) return anotarConsulta(pessoaId, texto);
+            registro = { id, pessoaId, texto };
+            location.hash = "#resumo/" + id;
+        },
     });
     const casos = window.estudioCasos({
         api, esc, icon, invalidar, toast, day, field, caseIdentity, compactDocument, normalizeText, consultas, goals,
@@ -451,6 +457,8 @@ window.estudioAcervo = function ({
     }
     async function show(name, id) {
         const turn = epoch;
+        const anotacao = registro;
+        registro = null;
         activeRoute =
             name === "resumo" && /^\d+$/.test(id) ? name : sections.includes(name) ? name : "inicio";
         root.hidden = false;
@@ -471,6 +479,7 @@ window.estudioAcervo = function ({
                     actions: link("#caso/" + Number(data.id), icon("rede") + '<span class="studioWide">Abrir quadro</span><span class="studioShort">Quadro</span>', "primary", 'aria-label="Abrir quadro"'),
                 });
                 renderCase();
+                if (anotacao?.id === data.id) anotarConsulta(anotacao.pessoaId, anotacao.texto);
                 if (!data.rede) loadLinks(data);
                 return;
             }
@@ -604,6 +613,16 @@ window.estudioAcervo = function ({
         const item = window.EstudioAlvos.reconhecer(termo);
         const valor = item.tipo || item.ambiguo || /\d/.test(termo) ? termo : "";
         window.EstudioAlvos.abrir({ valor, tipo: valor ? undefined : "cpf", focarNome: true });
+    }
+    function anotarConsulta(pessoaId, texto) {
+        if (!caseData.fichas.some(f => f.id === pessoaId)) return toast("A ficha não está mais neste caso.");
+        const nota = caseData.layout.nota || "";
+        const nova = nota.includes(texto) ? nota : [nota, texto].filter(Boolean).join("\n\n");
+        if (nova.length > 10000) return toast("Falta espaço nas anotações do caso.");
+        // O editor conserva a revisão do resumo e só grava quando a pessoa salvar.
+        edit("note");
+        $("#memo").value = nova;
+        $("#memo").setSelectionRange(nova.length, nova.length);
     }
     function edit(mode) {
         const d = openPanel(mode), c = caseData, note = mode === "note";

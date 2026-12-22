@@ -11,6 +11,7 @@ use App\Services\Consultas\Cartorio\CotacaoRiDigital;
 use App\Support\Consultas\EscopoUfFonte;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
@@ -504,6 +505,33 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
             ->and($espera['espera_documentos']['itens'][0]['previsao_iso'] !== null)->toBe($chave === 'registradores_certidao');
         $amostras['estados'][$chave] = compact('pagina', 'emCurso', 'espera', 'final');
     }
+
+    // Resultado vazio do catálogo. O comprovante está no disco de teste e o
+    // vínculo da pessoa com o caso vem das mesmas leituras do Estúdio.
+    Storage::fake('local');
+    $arquivo = "comprovantes/{$this->admin->id}/nada-consta.pdf";
+    Storage::disk('local')->put($arquivo, '%PDF-1.4 teste');
+    $titular = $amostras['busca']['pessoas'][0]['id'];
+    $chaves = [$tribunais[0], $tribunais[5]];
+    $dados = array_fill_keys($chaves, $negativa);
+    $lote = loteDoEstudio($this->admin, $dados, $chaves);
+    $pagina = route('app.consulta.lote.show', $lote->id, false);
+    $semArquivo = $get("$pagina/status");
+    $dados[$tribunais[0]]['comprovante_arquivo'] = $arquivo;
+    $resultado = $lote->resultados()->firstOrFail();
+    $resultado->update(['resultado_dados' => $dados]);
+    $final = $get("$pagina/status");
+    $download = route('app.consulta.comprovante', ['resultado' => $resultado->id, 'fonte' => $tribunais[0]], false);
+    $this->get($download)->assertDownload();
+    $semCaso = $get("$base/ficha/$titular");
+    $caso = $post("$base/novo", ['nome' => 'Revisão de Contrato', 'documento' => $cpf, 'finalidade' => 'Análise de Risco']);
+    $destino = "$base/caso/{$caso['id']}";
+    $this->putJson($destino, ['resumo' => true, 'layout' => ['nota' => 'Verificar contrato.'], 'revisao' => $caso['revisao']])->assertOk();
+    $comCaso = $get("$base/ficha/$titular");
+    $resumo = $get("$base/resumo/{$caso['id']}?leitura=1");
+    $ligacoes = $post("$base/resumo/{$caso['id']}/ligacoes");
+    $salvo = $this->putJson($destino, ['resumo' => true, 'layout' => ['nota' => 'Anotação de teste'], 'revisao' => $resumo['revisao']])->assertOk()->json();
+    $amostras['estados']['vazio'] = compact('pagina', 'semArquivo', 'final', 'download', 'semCaso', 'comCaso', 'resumo', 'ligacoes', 'salvo');
 
     if (getenv('ESTUDIO_EXEMPLOS')) {
         fwrite(STDOUT, "\nESTUDIO_JSON ".json_encode($amostras, JSON_THROW_ON_ERROR)."\n");

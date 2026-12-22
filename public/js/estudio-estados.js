@@ -6,6 +6,10 @@
   const visto = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
     stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>`;
 
+  function nomeFonte(f) {
+    return f.nome.replace(/\s*,\s*/g, " ").replace(/ \/ [^:]+: Processos do (\d+º Grau).*/i, " $1");
+  }
+
   function desfecho(f, processos) {
     if (f.tom !== "ok") return tituloEstudio(f.texto);
     if (f.quantidade > 0) {
@@ -41,7 +45,7 @@
       const unidade = processos ? (n === 1 ? "Tribunal" : "Tribunais") : (n === 1 ? "Fonte" : "Fontes");
       const pendentes = new Map();
       const linhas = fontes.map(f => {
-        const nome = f.nome.replace(/\s*,\s*/g, " ").replace(/ \/ [^:]+: Processos do (\d+º Grau).*/i, " $1");
+        const nome = nomeFonte(f);
         if (f.estado === "aguardando_retorno") {
           const tribunal = processos && f.sigla && nome.startsWith(f.sigla);
           const fonte = tribunal ? f.sigla : nome;
@@ -127,4 +131,24 @@
     }
   }
   EstudioTela.definir("emissao", Emissao);
+
+  class NadaEncontrado extends EstudioTela.Resultado {
+    static molde = `<div class="estadoConsulta">
+      <div class="nadaConsulta">
+        <span class="vistoEstado">${visto}</span>
+        <h3>{{titulo}}</h3>
+        <p class="apoio">{{busca}}</p>
+      </div>
+      <p class="caixaEstado">Isso também é informação. A data da busca fica no histórico de consultas.</p>
+    </div>`;
+    valores() {
+      const { fontes, vazio } = this.dados;
+      const quando = dataHora(vazio.fim, true);
+      return {
+        titulo: vazio.pessoa ? "Nada em Nome de " + vazio.pessoa : "Nada Encontrado",
+        busca: "Procuramos em " + fontes.map(nomeFonte).join(" e ") + (quando ? " em " + quando : "") + ".",
+      };
+    }
+  }
+  EstudioTela.definir("vazio", NadaEncontrado);
 })();

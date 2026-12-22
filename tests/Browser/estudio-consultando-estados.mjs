@@ -44,6 +44,16 @@ async function testar({ width, tema, reduzir = false }, lotes, executar) {
         if (pathname === base + "/lista") return json(searchParams.get("modo") === "recentes" ? dados.recentes : dados.lista);
         if (pathname === base + "/sincronizar") return json(dados.sincronizar);
         for (const l of lotes) {
+            if (l.ficha) {
+                const { resumo, ligacoes, salvo } = l.amostra;
+                if (pathname === base + "/ficha/" + pessoaId) return json(l.ficha);
+                if (pathname === base + "/resumo/" + resumo.id) return json(resumo);
+                if (pathname === base + "/resumo/" + resumo.id + "/ligacoes") return json(ligacoes);
+                if (pathname === base + "/caso/" + resumo.id && req.method() === "PUT") {
+                    l.alteracoes.push(req.postDataJSON());
+                    return json(salvo);
+                }
+            }
             if (req.method() === "GET" && pathname === l.amostra.pagina + "/status") {
                 if (searchParams.get("espera_documentos") === "1" && l.amostra.espera) {
                     l.prazos = (l.prazos || 0) + 1;
@@ -176,12 +186,53 @@ async function testarEspera(opcoes, comPrazo) {
     });
 }
 
+async function testarVazio(opcoes, comArquivo, comCaso) {
+    const v = dados.estados.vazio;
+    const l = consulta(v, "Processos", "processo");
+    l.status = comArquivo ? v.final : v.semArquivo;
+    l.ficha = comCaso ? v.comCaso : v.semCaso;
+    l.alteracoes = [];
+    await testar(opcoes, [l], async ({ p, g, pilula, conferir }) => {
+        const ficha = p.waitForResponse(r => new URL(r.url()).pathname === base + "/ficha/" + pessoaId);
+        await pilula.click();
+        await g.locator(".nadaConsulta").waitFor();
+        await (await ficha).finished();
+        assert.equal(await g.locator(".nadaConsulta h3").innerText(), "Nada em Nome de Marina Teles Andrade");
+        assert.equal(await g.locator(".nadaConsulta p").innerText(),
+            "Procuramos em TJSP 1º Grau e TJSP 2º Grau em 21/12/2026 às 11:30.");
+        assert.doesNotMatch(await g.innerText(), /Achou|1 resultado|0 resultados/);
+        const baixar = g.getByText("Baixar Comprovante");
+        const registrar = g.getByText("Registrar no Caso");
+        if (comCaso) await registrar.waitFor();
+        assert.equal(await baixar.count(), Number(comArquivo));
+        assert.equal(await registrar.count(), Number(comCaso));
+        assert.equal(await g.locator(".pe").isVisible(), comCaso || comArquivo);
+        if (comArquivo) assert.equal(await baixar.getAttribute("href"), v.download);
+        assert.equal((await g.locator(".caixaEstado").innerText()).includes("registrado no caso"), comCaso);
+        await conferir(comArquivo && comCaso && "nada-encontrado");
+        if (comCaso) {
+            await registrar.click();
+            const nota = await p.locator("#memo").inputValue();
+            assert.match(nota, /^Verificar contrato\.\n\nNada em Nome de Marina Teles Andrade/);
+            assert.match(nota, /TJSP 1º Grau e TJSP 2º Grau em 21\/12\/2026 às 11:30/);
+            assert.deepEqual(l.alteracoes, []);
+            await p.click('[data-act="commit"]');
+            await p.locator("#memo").waitFor({ state: "hidden" });
+            assert.deepEqual(l.alteracoes, [{ resumo: true, revisao: v.resumo.revisao, layout: { nota } }]);
+        }
+    });
+}
+
 try {
     for (const width of [1440, 390]) for (const tema of ["claro", "escuro"]) {
         const opcoes = { width, tema };
+        await testarVazio(opcoes, true, true);
         await testarFila(opcoes, "processos");
         await testarEspera(opcoes, true);
         console.log(width, tema, "OK");
+    }
+    for (const [arquivo, caso] of [[true, false], [false, true], [false, false]]) {
+        await testarVazio({ width: 390, tema: "escuro", reduzir: true }, arquivo, caso);
     }
     await testarFila({ width: 390, tema: "escuro", reduzir: true }, "certidoes");
     await testarEspera({ width: 390, tema: "claro", reduzir: true }, false);
