@@ -1,7 +1,7 @@
 "use strict";
 
 // Um acompanhamento por lote, independente da vida do catálogo e da gaveta.
-window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatriculas, { api, registrarNoCaso } = {}) {
+window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatriculas, { api, registrarNoCaso, proximoPasso } = {}) {
   const prefixo = "estudio:lote:" + document.body.dataset.account + ":";
   const lotes = new Map();
   const avisos = new EventTarget();
@@ -173,6 +173,9 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   // O alvo só vive em memória. Após recarregar, a rede pode identificar a ficha
   // novamente sem guardar nome, telefone ou documento em sessionStorage.
   function identificar(lote, rede) {
+    if (rede?.alvos?.length) {
+      lote.documento = rede.alvos.length === 1 && !(rede.total_alvos > 1) ? rede.alvos[0].documento : null;
+    }
     if (lote.apoio || !rede?.alvos?.length) return;
     const [alvo] = rede.alvos;
     const n = rede.total_alvos || rede.alvos.length;
@@ -285,26 +288,15 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     ficha.className = "grande bp";
     ficha.textContent = "Abrir na Ficha";
     ficha.onclick = () => gaveta.fechar();
-    if (lote.dados.final && lote.familia === "certidoes") return ficha;
     if (lote.dados.final && lote.familia === "bens") {
       const imoveis = lote.dados.detalhe.bens.imoveis;
-      const pedidos = imoveis.filter(i => i.matricula);
-      if (pedidos.length) {
-        const pedir = async (origem, lista) => {
-          await pedirMatriculas(origem, lista);
-          if (origem.isConnected || aberto !== lote) return;
+      for (const botao of lote.tela.el.querySelectorAll("[data-pedir]")) {
+        botao.onclick = async () => {
+          await pedirMatriculas(botao, [imoveis[botao.dataset.pedir]]);
+          if (botao.isConnected || aberto !== lote) return;
           aberto = null;
           retirar(lote);
         };
-        for (const botao of lote.tela.el.querySelectorAll("[data-pedir]"))
-          botao.onclick = () => pedir(botao, [imoveis[botao.dataset.pedir]]);
-        const todos = document.createElement("button");
-        todos.type = "button";
-        todos.className = "grande bp pedirTodas";
-        todos.textContent = pedidos.length === 1 ? "Pedir a Matrícula" : `Pedir as ${pedidos.length} Matrículas`;
-        todos.onclick = () => pedir(todos, pedidos);
-        acoes.append(nova, todos);
-        return acoes;
       }
     }
     acoes.append(nova, ficha);
@@ -359,13 +351,36 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
         tela.el.querySelector(".caixaEstado").textContent =
           "Isso também é informação. Fica registrado no caso com a data da busca.";
         acoes.append(registrar);
-        if (!acoes.isConnected) gaveta.pe(acoes);
+        if (!acoes.isConnected) tela.el.append(acoes);
       }).catch(() => { /* Sem confirmação da ficha, o registro não é oferecido. */ });
     }
     return acoes.childElementCount ? acoes : null;
   }
 
-  function exibir(lote, pelaPilula = false) {
+  function sugerir(lote, acoes) {
+    const { tela, pessoaId, dados } = lote;
+    const atual = () => aberto === lote && lote.tela === tela && acoes.isConnected &&
+      gaveta.el.open && !gaveta.el.classList.contains("sai");
+    const familia = lote.familia || (dados.processos ? "processos" : null);
+    proximoPasso({
+      resultados: [{ familia, dados }], motivo: lote.motivo, atual, acoes,
+      async ficha() {
+        const ficha = await api("/ficha/" + pessoaId);
+        if (ficha.p?.id !== pessoaId || !ficha.p.documento) return;
+        const documento = dados.vazio?.documento || lote.documento;
+        if (!documento || documento.replace(/\W/g, "") !== ficha.p.documento) return;
+        return ficha;
+      },
+      sair() {
+        if (aberto !== lote) return;
+        aberto = null;
+        retirar(lote);
+      },
+      voltar: () => exibir(lote, false, true),
+    }).catch(() => { /* Sem histórico confirmado, o resultado continua disponível sem sugestão. */ });
+  }
+
+  function exibir(lote, pelaPilula = false, restaurar = false) {
     if (lote.fallback) return location.assign(lote.url);
     const daLista = !!lista;
     lista = null;
@@ -389,7 +404,11 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     const parcial = lote.dados.tela === "parcial";
     const conteudo = { apoio: lote.apoio || "", etapa: final || parcial ? 2 : 1, corpo: lote.tela.el, pe: link };
     if (lote.dados.vazio) {
-      conteudo.pe = acoesVazio(lote);
+      const extras = acoesVazio(lote);
+      if (lote.pessoaId && lote.dados.vazio.documento) {
+        if (extras) lote.tela.el.append(extras);
+        conteudo.pe = acoesResultado(lote);
+      } else conteudo.pe = extras;
     } else if (lote.dados.tela === "emissao") {
       const fechar = document.createElement("button");
       fechar.type = "button";
@@ -406,11 +425,12 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       conteudo.corpo = corpo;
       conteudo.pe = acoesResultado(lote);
     }
-    if (gaveta.el.open && !lote.descobrir && !daLista) gaveta.atualizar(conteudo);
+    if (gaveta.el.open && !lote.descobrir && !daLista && !restaurar) gaveta.atualizar(conteudo);
     else gaveta.abrir({ ...conteudo, titulo: lote.titulo, selo: icone(lote.simbolo) });
     lote.pelaPilula ||= pelaPilula;
     lote.resultadoExibido = final;
     if (final) resultadoVisto = lote.pessoaId;
+    if (final && lote.pessoaId && conteudo.pe?.classList.contains("acoesResultado")) sugerir(lote, conteudo.pe);
     pilula();
   }
   gaveta.el.addEventListener("gaveta:fechada", () => {

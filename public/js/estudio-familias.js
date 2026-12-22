@@ -215,7 +215,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
   }
 
   function consultarPessoa({ pessoaId, familia, fonte, fontes, uf, municipio, titulo, rotulos, resultado, nova, motivo, motivoCaso,
-    listaFontes, origem, voltar }) {
+    listaFontes, origem, voltar, confirmarSugestao }) {
     if (listaFontes) {
       return gaveta.abrir({ titulo, selo: icone("list"), etapa: 0, corpo: listaFontes, origem });
     }
@@ -231,7 +231,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     }
     return escolher({
       p: { id: pessoaId }, chave: familia, fixa: true, uf, municipio, titulo, rotulos, voltar, nova, motivo, motivoCaso, recorte: !!fontes,
-      pedidas: new Set(fontes || (fonte ? [fonte] : [])),
+      pedidas: new Set(fontes || (fonte ? [fonte] : [])), confirmarSugestao,
     });
   }
 
@@ -313,6 +313,59 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
       });
     }
     return salvas;
+  }
+
+  function consultadas(historico, tipo) {
+    const salvas = anteriores(historico, null, true);
+    const porFamilia = new Map();
+    for (const [chave, salva] of salvas) {
+      const familia = familiaDaFonte({ chave }, tipo, { historico: true });
+      if (familia && !porFamilia.has(familia)) porFamilia.set(familia, salva);
+    }
+    return { salvas, porFamilia };
+  }
+
+  // A prévia só lê a ficha. O Escolher resolve de novo a oferta e o alvo antes de enviar.
+  async function prepararSugestao({ p, dados }, { familia, uf, tribunais, motivo }) {
+    const tipo = p.documento.length === 11 ? "PF" : "PJ";
+    const def = familias[familia];
+    const [catalogo, perfil, resolucao] = await Promise.all([
+      api("/catalogo/" + p.id + "?familias=1"),
+      !uf && ["bens", "dividas"].includes(familia) && api("/perfil/" + p.id, { somente_locais: true }),
+      request("/app/consulta/nova/alvo/resolver-lote", { documentos: p.documento }),
+    ]);
+    const alvo = resolucao.encontrados.find(a => a.documento === p.documento) || { documento: p.documento, tipo_pessoa: tipo };
+    const ufs = estados(perfil?.rede);
+    uf ||= ufs[0] || alvo.uf;
+    const historico = dados?.historico;
+    const info = { def, tipo, catalogo, historico, uf, ufs, p, alvo, fixa: true };
+    const salvas = anteriores(historico, null, true);
+    const disponiveis = itensDaFamilia(info).filter(f => f.disponivel);
+    const itens = disponiveis.filter(f => !salvas.has(f.chave) &&
+      (tribunais ? f.graus && f.ufs?.includes(uf) : def.iniciais.includes(f.chave)));
+    if (!itens.length) return;
+    const selecionar = { pessoaId: p.id, familia, fontes: itens.map(f => f.chave), uf, motivo,
+      titulo: tribunais ? "Tribunais de " + uf : undefined };
+    const contexto = pedidoDaPessoa(info, itens);
+    const complemento = {};
+    for (const campo of new Set(contexto.itens.flatMap(f => f.campos[0]))) {
+      const valor = campo === "uf" ? uf : alvo.dados_pf?.[campo] || alvo[campo];
+      if (!valor) return { selecionar };
+      complemento[campo] = valor;
+    }
+    const pedido = contexto.pedido(contexto.itens, motivo, [complemento]);
+    try {
+      const orcamento = await request("/app/consulta/nova/fontes/calcular-custo", pedido);
+      const total = Number(orcamento.custo_total_reais);
+      if (orcamento.custo_total_reais == null || !Number.isFinite(total) || total < 0 || orcamento.preco_estimado ||
+          orcamento.alvos_sem_fonte || orcamento.fontes_resumo?.some(f => f.aplicaveis < f.total)) return { selecionar };
+      if (disponiveis.length === 1 && motivo && orcamento.saldo_suficiente !== false && !orcamento.cap_gratuito?.bloqueado) {
+        selecionar.confirmarSugestao = (novo, valor) => valor === total && novo.finalidade_sensivel === motivo &&
+          novo.fontes.length === 1 && novo.fontes[0] === pedido.fontes[0] &&
+          JSON.stringify(novo.dados_pf) === JSON.stringify(pedido.dados_pf);
+      }
+      return { selecionar, total };
+    } catch { return { selecionar }; }
   }
 
   async function escolher(entrada) {
@@ -515,12 +568,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     const manual = !pacote.familias.length;
     const chaves = manual ? Object.keys(familias) : [...pacote.familias, ...(pacote.opcionais || [])];
     const ilustracao = { localizar: "nome", bens: "placa", processos: "processo" };
-    const salvas = anteriores(historico, null, true);
-    const porFamilia = new Map();
-    for (const [chave, salva] of salvas) {
-      const familia = familiaDaFonte({ chave }, tipo, { historico: true });
-      if (familia && !porFamilia.has(familia)) porFamilia.set(familia, salva);
-    }
+    const { salvas, porFamilia } = consultadas(historico, tipo);
     const grupos = chaves.map(chave => {
       const def = familias[chave];
       // Dívidas acompanha a UF informada em Bens. A seleção continua limitada às iniciais disponíveis.
@@ -576,6 +624,11 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
   function montar(info, origem) {
     const { p, def, chave, ufs, uf, manual, descoberta } = info;
     const { itens, jaTem, salvas } = opcoes(info);
+    let contextoConfirmado;
+    if (info.confirmarSugestao && !salvas.size && !consultadas(info.historico, info.tipo).porFamilia.has(chave) &&
+        itensDaFamilia({ ...info, recorte: false }).filter(f => f.disponivel).length === 1) {
+      contextoConfirmado = info.confirmarSugestao;
+    }
     const limite = Math.max(6, info.pedidas?.size || 0);
     const contexto = pedidoDaPessoa(info, itens);
     const processos = chave === "processos";
@@ -606,6 +659,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
       ${contexto.extra}`;
     Object.assign(contexto, {
       titulo: def.titulo, simbolo: def.simbolo, familia: chave, motivoCaso, motivoInicial: info.motivo,
+      confirmarSugestao: contextoConfirmado,
       apoio: motivoCaso ? "Para " + (nome(p) || documento(p)) : def.rotulo,
       voltar: info.fixa ? info.voltar : null,
       pergunta: def.pergunta, extra, oferta, nota: "Você só paga pelas consultas que marcar.",
@@ -623,7 +677,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
         }
         if (obter("nomeCadastro")) obter("nomeCadastro").value = info.nomeDigitado || "";
         const mudar = mudancas => montar({
-          ...info, motivoCaso: obter("motivoCaso")?.hidden ? null : motivoCaso,
+          ...info, confirmarSugestao: null, motivoCaso: obter("motivoCaso")?.hidden ? null : motivoCaso,
           motivo: motivo(), nomeDigitado: obter("nomeCadastro")?.value, ...mudancas,
         }, form);
         if (obter("trocarEstado")) obter("trocarEstado").onchange = e => mudar({ uf: e.target.value });
@@ -649,10 +703,11 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
 
   function reabrir(lote, descoberta) {
     invalidar();
+    if (!lote.familia) return consultarPessoa({ pessoaId: lote.pessoaId, nova: true });
     return escolher({ chave: lote.familia, p: { id: lote.pessoaId }, fixa: lote.fixa, descoberta, motivo: descoberta && lote.motivo });
   }
   return {
-    buscar, consultarPessoa, ofertasQuadro, familiaDaFonte, custosCasos, motivos: motivos.map(m => m.nome),
+    buscar, consultarPessoa, consultadas, prepararSugestao, ofertasQuadro, familiaDaFonte, custosCasos, motivos: motivos.map(m => m.nome),
     rotulo: chave => familias[chave].rotulo,
     destaque(i, termo) { buscar(destaques[i][0], termo, destaques[i][1]); },
     reabrir,

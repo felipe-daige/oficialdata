@@ -593,7 +593,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           titulo: estado ? "Descobrir o Estado" : contexto.titulo, simbolo: estado ? "pin" : contexto.simbolo,
           apoio: contexto.apoio, fontes: itens.map(x => texto(tituloEstudio(x.nome))),
           pessoaId: contexto.pessoaId, familia: contexto.familia, nacional: itens.some(x => x.chave === "busca_processual_nacional"),
-          descobrir: estado, motivo: estado ? motivo() : undefined,
+          descobrir: estado, motivo: motivo(),
         },
       };
     }
@@ -636,6 +636,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           : { cotacao_token: cotacao.cotacao_token };
         confirmado = envio(itens, corpo, atual);
         botao.disabled = false;
+        // O clique com preço só vale para o pedido inicial, sem edição nem mudança de cotação.
+        if (atual === 1 && contexto.confirmarSugestao?.(pedido, total)) botao.click();
       } catch (e) {
         if (atual !== versao || !vigente(f)) return;
         aviso(e.message);

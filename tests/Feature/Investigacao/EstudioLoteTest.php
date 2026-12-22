@@ -148,6 +148,22 @@ it('consolida dois graus pelo CNJ, separa falhas e respeita o total da página',
     }
 })->with(['Busca Nacional' => true, 'avulsos' => false]);
 
+it('só expõe o papel do alvo e o valor inequívoco do mesmo CNJ, sem identificar as partes', function () {
+    $fonte = 'tjsp_esaj_primeiro_grau';
+    $registros = [
+        ['processo' => '8000001-00.2024.8.26.0001', 'classe' => 'Ação de Cobrança', 'parte_consultada' => 'Ré: Nome Reservado', 'valor_acao' => 'R$ 18.400,00'],
+        ['processo' => '8000002-00.2024.8.26.0001', 'reu' => 'Nome Reservado', 'valor_acao' => 'sigiloso'],
+        ['processo' => '8000003-00.2024.8.26.0001', 'parte_consultada_polo' => 'Passivo', 'valor_acao' => 40],
+        ['processo' => '80000030020248260001', 'parte_consultada_polo' => 'Ativo', 'valor_acao' => 50],
+    ];
+    $lote = loteDoEstudio($this->admin, [$fonte => ['status' => 'Positiva', 'registros' => $registros]], [$fonte]);
+    $resposta = $this->getJson(ESTUDIO_LOTE."/consultas/lote/{$lote->id}")->assertOk()->assertDontSee('Reservado');
+    $porNumero = collect($resposta->json('processos'))->keyBy('numero');
+    expect($porNumero[$registros[0]['processo']])->toMatchArray(['papel' => 'Réu', 'valor' => \App\Support\Dinheiro::brl(18400)])
+        ->and($porNumero[$registros[1]['processo']])->not->toHaveKeys(['papel', 'valor'])
+        ->and($porNumero[$registros[2]['processo']])->not->toHaveKeys(['papel', 'valor']);
+});
+
 it('distingue a fila dos tribunais que falharam enquanto a busca ainda está em andamento', function () {
     $lote = loteDoEstudio($this->admin, ['tjsp_esaj_primeiro_grau' => ['status' => 'Negativa']],
         ['tjsp_esaj_primeiro_grau', 'tjba_pje_primeiro_grau'], true, 'processando');
@@ -332,6 +348,10 @@ function pacotesDoEstudio(User $usuario, array $participante, callable $get, cal
     $alvosEmpresa = $post('/app/consulta/nova/alvo/resolver-lote', ['documentos' => $empresa['documento']]);
     $pacotes = [
         'cobranca' => $cotar([$quod, ...$faltantes], $cobranca),
+        'bens' => $cotar($imoveis, $cobranca),
+        'tribunais' => $cotar(['tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau'], $cobranca),
+        'dividas' => $cotar($dividas, $cobranca),
+        'certidoes' => $cotar(['cnd_federal', 'cndt'], 'Análise de Risco'),
         'jaTem' => $cotar($faltantes, $cobranca),
         'comProcessos' => $cotar([...$faltantes, $nacional], $cobranca),
         'parana' => $cotar([...$imoveis, 'protestos', 'pgfn_devedores', $credito], $cobranca, 'PR'),
