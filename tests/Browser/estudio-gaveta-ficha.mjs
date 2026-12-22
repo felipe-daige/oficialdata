@@ -6,6 +6,7 @@ import { amostras } from "./estudio-amostras.mjs";
 
 // As amostras são da worktree. Nenhuma rota, nem mesmo a de execução, sai do Playwright.
 const dados = amostras();
+const { dividas, semProtestos } = dados.lotes;
 const base = "/app/investigacao/estudio";
 const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
     .replace(/{{.*?}}/g, "test").replace('data-saldo="test"', 'data-saldo="150"');
@@ -110,13 +111,16 @@ async function cenario(width) {
             sim.historico = dados.jaTem.dados.historico;
             return json(lote.final);
         }
-        if (pathname === dados.lotes.semProtestos.pagina + "/status") {
+        if (pathname === semProtestos.pagina + "/status") {
             if (sim.falha) return json({ success: false }, 503);
-            return json(dados.lotes.semProtestos.final);
+            return json(semProtestos.final);
         }
-        if (pathname === base + "/consultas/lote/" + lote.final.consulta_lote_id) {
-            detalhes.push(id);
-            return json(lote.resultado);
+        if (pathname === dividas.pagina + "/status") return json(dividas.final);
+        for (const salvo of [lote, dividas]) {
+            if (pathname === base + "/consultas/lote/" + salvo.final.consulta_lote_id && req.method() === "GET") {
+                detalhes.push(id);
+                return json(salvo.resultado);
+            }
         }
         erros.push("Rota inesperada " + req.method() + " " + pathname);
         return route.abort();
@@ -170,7 +174,22 @@ async function cenario(width) {
         return [css.color, css.backgroundColor, getComputedStyle(el.querySelector("svg")).color];
     });
     const oferta = chave => page.locator(`.pfRow[data-preset="${chave}"] .offerPrice`);
-    const anterior = dados.lotes.semProtestos.pagina + "?fonte=protestos";
+    const abertas = page.locator("dialog[open]");
+    const protestos = lote => lote.pagina + "?fonte=protestos";
+    const resultado = g.locator(".resultadoFamilia.resultadoDividas");
+    async function conferirDividas(lote) {
+        await resultado.waitFor();
+        assert.equal(await abertas.count(), 1);
+        assert.equal(await g.locator('[aria-current="step"]').innerText(), "Resultado");
+        assert.equal(await g.locator(".resultadoCompleto").getAttribute("href"), protestos(lote));
+        const pe = g.locator(".pe");
+        assert.ok(await pe.getByRole("button", { name: "Nova Consulta", exact: true }).isVisible());
+        const ficha = pe.getByRole("link", { name: "Abrir na Ficha", exact: true });
+        assert.equal(await ficha.getAttribute("href"), "#perfil/" + pf.id);
+        assert.equal(await page.locator(".pil").count(), 0);
+        assert.equal(pedidos.length, 0);
+        assert.equal(cotacoes.length, 2);
+    }
     await abrir(pf);
     for (const tema of ["claro", "escuro"]) {
         if (tema === "escuro") await page.click("#theme");
@@ -259,7 +278,7 @@ async function cenario(width) {
 
     // No catálogo completo, todas as opções estaduais ficam à vista, mesmo além da sexta.
     sim.completo = true;
-    sim.historico = [{ chave: "protestos", origem: "Protestos", estado: "Consultado", detalhes_url: anterior }];
+    sim.historico = [{ chave: "protestos", origem: "Protestos", estado: "Consultado", detalhes_url: protestos(dividas) }];
     await abrir(pf);
     const estaduais = dados.catalogo.PF.filter(f => f.estado === "disponivel" &&
         /^(tj|certidao_tj|pdpj_processos_tj)/.test(f.chave)).map(f => f.chave);
@@ -270,21 +289,29 @@ async function cenario(width) {
     assert.equal(await g.locator("#maisFontes").count(), 0);
     await fechar();
 
-    // O histórico do catálogo troca de conteúdo sem abrir uma segunda janela.
+    // O catálogo abre o lote salvo e volta ao histórico na mesma gaveta.
     await page.click("#allSources");
-    await g.locator('[data-mode="past"]').click();
-    await g.locator('.sourceOpen[data-fonte="protestos"]').click();
-    await g.locator(".pe a").waitFor();
-    assert.equal(await g.locator(".pe a").getAttribute("href"), anterior);
-    assert.equal(await page.locator("dialog[open]").count(), 1);
-    await g.locator('[data-a="back"]').click();
-    assert.equal(await g.locator('[data-mode="past"]').getAttribute("aria-pressed"), "true");
-    const antesDeVoltar = await page.locator("#pfV4").elementHandle();
+    const historico = g.locator('[data-mode="past"]');
+    await historico.click();
+    const fonteSalva = g.locator('.sourceOpen[data-fonte="protestos"]');
+    await fonteSalva.click();
+    await conferirDividas(dividas);
+    assert.deepEqual(detalhes, [dividas.final.consulta_lote_id]);
+    assert.match(await resultado.locator("h3").innerText(), /R\$\s*2\.492,86 em aberto/);
+    const registros = resultado.locator(".dividaAberta");
+    assert.equal(await registros.count(), dividas.resultado.resumo.dividas);
+    assert.match(await registros.first().innerText(), /1\.234,56[\s\S]*20\/08\/2025[\s\S]*2º Tabelionato de Protesto[\s\S]*Campinas/);
+    await g.getByRole("button", { name: "Voltar", exact: true }).click();
+    assert.equal(await historico.getAttribute("aria-pressed"), "true");
+    assert.ok(await fonteSalva.isVisible());
+    assert.equal(await abertas.count(), 1);
+    const antesDeFechar = await page.locator("#pfV4").elementHandle();
+    sim.historico = dados.comProtestos.dados.historico.filter(h => h.chave === "protestos");
     await fechar();
-    await page.waitForFunction(el => !el.isConnected, antesDeVoltar);
+    await page.waitForFunction(el => !el.isConnected, antesDeFechar);
     await page.locator("#allSources").waitFor();
 
-    // Um resultado salvo sem molde abre a tela simples sem cotar ou executar.
+    // A oferta também reabre o lote salvo após falha na primeira leitura.
     sim.falha = true;
     await oferta("protestos").click();
     await conferir(pf, ["protestos"], "Dívidas e Protestos");
@@ -293,10 +320,12 @@ async function cenario(width) {
     assert.equal(await page.locator(".pil").count(), 0);
     sim.falha = false;
     await g.getByRole("button", { name: "Tentar Novamente" }).click();
-    await g.locator(".resumo").waitFor();
-    assert.equal(await g.locator('[aria-current="step"]').innerText(), "Resultado");
-    assert.equal(await g.locator(".pe a").getAttribute("href"), anterior);
-    assert.equal(await g.locator(".resultadoFamilia").count(), 0);
+    await conferirDividas(semProtestos);
+    assert.equal(await resultado.locator("h3").innerText(), "Nada encontrado");
+    const vazia = resultado.locator(".semResultados .linhaFonte");
+    assert.equal(await vazia.locator("b").innerText(), "Protestos em Cartório");
+    assert.equal(await vazia.locator(".seloData").innerText(), "21/12/2026");
+    assert.equal(await resultado.locator(".dividaAberta").count(), 0);
     const anteriores = leituras.length;
     const ficha = await page.locator("#pfV4").elementHandle();
     await fechar();
@@ -345,7 +374,7 @@ async function cenario(width) {
     await page.click("[data-check=quod]");
     await g.getByText("Ver Resultado").click();
     await g.locator(".resultadoFamilia").waitFor();
-    assert.deepEqual(detalhes, [dados.lotes.localizar.final.consulta_lote_id]);
+    assert.deepEqual(detalhes, [dividas.final.consulta_lote_id, dados.lotes.localizar.final.consulta_lote_id]);
     assert.equal(pedidos.length, 1);
     assert.equal(cotacoes.length, 3);
     assert.equal(page.url(), "http://localhost" + base + "#perfil/" + pf.id);

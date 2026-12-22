@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-const { JS, JS_GEO, onde, entrarNoPortalUmaVez, resolverRodadaGrade, criarLoginCib, URL_SERVICO } = await import('../ferramentas/cib-login.mjs');
+const { JS, JS_GEO, onde, entrarNoPortalUmaVez, entrarNoServico, resolverRodadaGrade, criarLoginCib, URL_SERVICO } = await import('../ferramentas/cib-login.mjs');
 
 const PORTAL = 'https://servicos.receitafederal.gov.br/login/?redirect=x';
 const GOVBR = 'https://sso.acesso.gov.br/login?client_id=servicos.receitafederal.gov.br';
@@ -19,6 +19,7 @@ const pagina = (estado, aoClicar = () => {}) => {
   const p = {
     cliques: 0,
     leiturasBotao: 0,
+    leiturasDesafio: [],
     gotos: [],
     goto: async (u) => { p.gotos.push(u); estado.url = estado.aoAbrir ?? u; },
     avaliar: async (e) => {
@@ -30,7 +31,13 @@ const pagina = (estado, aoClicar = () => {}) => {
         if (typeof estado.botao === 'number') return estado.botao-- > 0 ? null : { x: 10, y: 10 };
         return estado.botao === false ? null : { x: 10, y: 10 };
       }
-      if (e === JS.desafio) return estado.desafio ? { x: 0, y: 0, w: 400, h: 600, src: 'https://hcaptcha/frame=challenge#id=a1' } : null;
+      if (e === JS.desafio) {
+        if (!estado.desafio) return null;
+        // `estado.larguras`: o iframe ainda mudando de tamanho, uma largura por leitura.
+        const w = estado.larguras?.length ? estado.larguras.shift() : 400;
+        p.leiturasDesafio.push(w);
+        return { x: 0, y: 0, w, h: 600, src: 'https://hcaptcha/frame=challenge#id=a1' };
+      }
       throw new Error(`expressão inesperada: ${e.slice(0, 40)}`);
     },
     clicarPonto: async () => { p.cliques++; aoClicar(estado, p.cliques); },
@@ -71,7 +78,8 @@ test('botão do portal aparece segundos depois da URL: espera e entra', async ()
   const resolverRodada = async () => { Object.assign(estado, { desafio: false, url: INICIO, tempo: 3600 }); return {}; };
   const r = await entrarNoPortalUmaVez({ page: p, chave2c: 'k', resolverRodada, ...rapido });
   assert.equal(r.ok, true, r.detalhe);
-  assert.equal(p.leiturasBotao, 4);
+  // Três leituras vazias, depois duas iguais (posição parada).
+  assert.equal(p.leiturasBotao, 5);
   assert.equal(p.cliques, 1);
 });
 
@@ -134,6 +142,40 @@ test('rodada com imagem única pede outro desafio pelo recarregar, sem chamar o 
   assert.equal(solver, 0);
 });
 
+test('desafio mudando de tamanho: só resolve com a posição repetida em duas leituras', async () => {
+  const estado = { url: PORTAL, desafio: true, larguras: [520, 460, 400] };
+  let rect = null;
+  const resolverRodada = async ({ frameAlvo }) => {
+    rect = frameAlvo.rect;
+    Object.assign(estado, { desafio: false, url: INICIO, tempo: 3600 });
+    return {};
+  };
+  const r = await entrarNoPortalUmaVez({ page: pagina(estado), chave2c: 'k', resolverRodada, ...rapido });
+  assert.equal(r.ok, true, r.detalhe);
+  assert.equal(rect.w, 400);
+  assert.deepEqual(estado.larguras, []);
+});
+
+test('rodada recorta e clica pela posição do iframe relida com a grade pronta', async () => {
+  const cliques = [];
+  const fotos = [];
+  const page = {
+    clicarPonto: async (x, y) => { cliques.push([x, y]); },
+    foto: async (r) => { fotos.push(r); return 'b64'; },
+    avaliar: async (e) => (e === JS.desafio ? { x: 513, y: 78, w: 400, h: 600, src: 's' } : null),
+  };
+  const tile = (i) => ({ x: 10 + (i % 3) * 130, y: 130 + Math.floor(i / 3) * 130, w: 120, h: 120 });
+  const geo = { instrucao: 'Selecione o animal que voa', grade: { x: 10, y: 130, w: 380, h: 380 }, ref: null,
+    tiles: [...Array(9)].map((_, i) => tile(i)), avancar: { x: 300, y: 550, w: 80, h: 35 }, novo: null, assin: 'a|b' };
+  const nav = { sessaoDeIframe: async () => ({ avaliar: async (e) => (e === JS_GEO ? geo : true) }) };
+  const r = await resolverRodadaGrade({ page, nav, frameAlvo: { targetId: 'f1', rect: { x: 452, y: 90 } }, chave2c: 'k',
+    classificarGrade: async () => [1], rodada: 1, anterior: { assinatura: '' }, guardar: async () => {}, dormir: async () => {} });
+  assert.deepEqual(r, {});
+  assert.deepEqual(fotos[0], { x: 523, y: 208, width: 380, height: 380 });
+  assert.ok(Math.abs(cliques[0][0] - (513 + 10 + 60)) <= 5 && Math.abs(cliques[0][1] - (78 + 130 + 60)) <= 5, JSON.stringify(cliques[0]));
+  assert.deepEqual(cliques.at(-1), [513 + 300 + 40, 78 + 550 + 17.5]);
+});
+
 test('rodada que não avança encerra cedo, sem gastar as seis', async () => {
   const estado = { url: PORTAL, desafio: true };
   const r = await entrarNoPortalUmaVez({ page: pagina(estado), chave2c: 'k', resolverRodada: async () => ({ parado: 'rodada não avançou' }), ...rapido });
@@ -149,6 +191,22 @@ test('gov.br pede login e o certificado falha: motivo certificado, custo somado'
   assert.equal(r.ok, false);
   assert.equal(r.motivo, 'certificado');
   assert.equal(r.custoEstimadoBrl, 0.02);
+});
+
+test('botão ainda se mexendo: só clica quando duas leituras seguidas dão a mesma posição', async () => {
+  const posicoes = [{ x: 1140, y: 598 }, { x: 1140, y: 406 }, { x: 1140, y: 378 }, { x: 1140, y: 378 }];
+  const cliques = [];
+  const page = {
+    avaliar: async (e) => {
+      if (e === JS.botaoEntrar) return posicoes.length > 1 ? posicoes.shift() : posicoes[0];
+      if (e === JS.url) return cliques.length ? INICIO : SPA_LOGIN;
+      return null;
+    },
+    clicarPonto: async (x, y) => { cliques.push([x, y]); },
+  };
+  const r = await entrarNoServico({ page, ...rapido });
+  assert.equal(r.ok, true, r.detalhe);
+  assert.deepEqual(cliques, [[1140, 378]]);
 });
 
 test('serviço parado no login interno: clica "Entrar com gov.br" sem captcha', async () => {

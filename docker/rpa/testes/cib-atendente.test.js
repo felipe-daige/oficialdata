@@ -209,3 +209,88 @@ test('o espião guarda só os três cabeçalhos, só das chamadas da API da tela
   assert.deepEqual({ ...ctx.window.__cibCab }, { Authorization: 'Bearer T', 'X-Client-Host': 'servico-x', 'X-ID-CLIENT-NAME': '12371-s' });
   assert.equal(vm.runInContext(JS_TEM_CABECALHOS, ctx), true);
 });
+
+/* Preparação da sessão (prova real de 22/12/2026): a URL lida logo depois do goto ainda dizia "serviço", o Angular
+ * só depois mandava ao login interno `#/login`, e o atendente se dava por logado sem nunca clicar "Entrar com gov.br". */
+const { prepararSessao } = await import('../ferramentas/cib-atendente.mjs');
+const login = await import('../ferramentas/cib-login.mjs');
+const SERVICO = 'https://servicos.receitafederal.gov.br/servico/consultar-gerir-imoveis/';
+
+/** Aba roteirizada: `roteiro` é a sequência de URLs que cada leitura devolve (a última se repete). */
+const abaCib = ({ roteiro, tempo = 3600, logadoNoServico = false }) => {
+  const a = { cab: false, gotos: 0, internos: 0, rotas: [], lidas: [...roteiro] };
+  a.page = {
+    goto: async () => { a.gotos++; },
+    avaliar: async (e) => {
+      if (e === login.JS.url) return a.lidas.length > 1 ? a.lidas.shift() : a.lidas[0];
+      if (e === login.JS.tempoSessao) return tempo;
+      const rota = /location\.hash='([^']+)'/.exec(e)?.[1];
+      if (rota) {
+        a.rotas.push(rota);
+        // Rota protegida: logado, a tela chama a API com o token; sem o login interno, manda a #/login.
+        if (logadoNoServico) { a.lidas = [`${SERVICO}${rota}`]; a.cab = true; } else a.lidas = [`${SERVICO}#/login`];
+      }
+      return undefined;
+    },
+  };
+  a.tem = async () => a.cab;
+  a.entrarNoServico = async () => { a.internos++; logadoNoServico = true; a.lidas = [`${SERVICO}#/inicio`]; return { ok: true }; };
+  return a;
+};
+const rapidoSessao = { dormir: async () => {}, esperaMs: 1 };
+
+test('sessão: tela que redireciona ao login interno depois do goto entra pelo login interno, sem login pago', async () => {
+  const a = abaCib({ roteiro: [SERVICO, SERVICO, `${SERVICO}#/login`] });
+  let pagos = 0;
+  const r = await prepararSessao({ page: a.page, forcar: false, tem: a.tem, login: async () => { pagos++; return { ok: true }; },
+    onde: login.onde, JS: login.JS, entrarNoServico: a.entrarNoServico, ...rapidoSessao });
+  assert.deepEqual(r, { ok: true });
+  assert.equal(a.internos, 1);
+  assert.equal(pagos, 0);
+});
+
+test('sessão: início público sem token; a rota protegida faz a tela mandar o token, sem login nenhum', async () => {
+  const a = abaCib({ roteiro: [`${SERVICO}#/inicio`], logadoNoServico: true });
+  let pagos = 0;
+  const r = await prepararSessao({ page: a.page, forcar: false, tem: a.tem, login: async () => { pagos++; return { ok: true }; },
+    onde: login.onde, JS: login.JS, entrarNoServico: a.entrarNoServico, ...rapidoSessao });
+  assert.deepEqual(r, { ok: true });
+  assert.deepEqual(a.rotas, ['#/gerenciar-credenciais']);
+  assert.equal(a.internos, 0);
+  assert.equal(pagos, 0);
+});
+
+test('sessão: início público, rota protegida volta ao login interno; entra de graça e o token aparece', async () => {
+  const a = abaCib({ roteiro: [`${SERVICO}#/inicio`] });
+  let pagos = 0;
+  const r = await prepararSessao({ page: a.page, forcar: false, tem: a.tem, login: async () => { pagos++; return { ok: true }; },
+    onde: login.onde, JS: login.JS, entrarNoServico: a.entrarNoServico, ...rapidoSessao });
+  assert.deepEqual(r, { ok: true });
+  assert.equal(a.internos, 1);
+  assert.equal(pagos, 0);
+  assert.deepEqual(a.rotas, ['#/gerenciar-credenciais', '#/gerenciar-credenciais']);
+});
+
+test('sessão: cabeçalhos já na aba, nada a fazer', async () => {
+  const a = abaCib({ roteiro: [`${SERVICO}#/inicio`] });
+  a.cab = true;
+  const r = await prepararSessao({ page: a.page, forcar: false, tem: a.tem, login: async () => { throw new Error('não'); },
+    onde: login.onde, JS: login.JS, entrarNoServico: a.entrarNoServico, ...rapidoSessao });
+  assert.deepEqual(r, { ok: true });
+  assert.equal(a.gotos, 0);
+});
+
+test('sessão: portal sem sessão cai no login pago; falha vira loginFalhou com o motivo', async () => {
+  const a = abaCib({ roteiro: ['https://servicos.receitafederal.gov.br/login/?x=1'], tempo: 0 });
+  const r = await prepararSessao({ page: a.page, forcar: false, tem: a.tem, login: async () => ({ ok: false, motivo: 'freio', detalhe: 'FREIO_INTERVALO_MINIMO' }),
+    onde: login.onde, JS: login.JS, entrarNoServico: a.entrarNoServico, ...rapidoSessao });
+  assert.deepEqual(r, { ok: false, loginFalhou: true, mensagem: 'freio do login (FREIO_INTERVALO_MINIMO)' });
+  assert.equal(a.internos, 0);
+});
+
+test('o botão "Entrar com gov.br" casa com espaço especial entre as palavras', () => {
+  const caixa = { x: 1060, y: 730, width: 176, height: 44 };
+  const document = { querySelectorAll: () => [{ innerText: 'Entrar com\u00a0gov.br', value: '', getBoundingClientRect: () => caixa, scrollIntoView: () => {} }] };
+  assert.deepEqual(new Function('document', `return ${login.JS.botaoEntrar}`)(document), { x: 1148, y: 752 });
+  assert.equal(login.onde('https://certificado.sso.acesso.gov.br/login?client_id=x'), 'govbr');
+});

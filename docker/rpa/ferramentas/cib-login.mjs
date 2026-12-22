@@ -36,7 +36,7 @@ export const JS = Object.freeze({
   // O botão do portal ("Entrar com GovBR") e o do login interno ("Entrar com gov.br"): mesmo texto, caixa diferente.
   // O do portal é `<input type="submit" value="Entrar com GovBR">` (medido em 22/12/2026): sem innerText, o texto
   // está no `value`.
-  botaoEntrar: '(()=>{const b=[...document.querySelectorAll("button,a,input[type=submit],input[type=button]")].find(e=>/entrar com gov\\.?br/i.test(e.innerText||e.value||"")&&e.getBoundingClientRect().width>0);if(!b)return null;b.scrollIntoView({block:"center"});const r=b.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()',
+  botaoEntrar: '(()=>{const b=[...document.querySelectorAll("button,a,input[type=submit],input[type=button]")].find(e=>/entrar\\s+com\\s+gov\\.?br/i.test(e.innerText||e.value||"")&&e.getBoundingClientRect().width>0);if(!b)return null;b.scrollIntoView({block:"center",behavior:"instant"});const r=b.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()',
   // O iframe do desafio existe escondido desde o início; só conta VISÍVEL.
   desafio: '(()=>{const f=[...document.querySelectorAll("iframe")].find(f=>/frame=challenge/.test(f.src));if(!f)return null;const r=f.getBoundingClientRect();const p=f.closest("div");const cs=getComputedStyle(p||f);return r.width>100&&r.height>100&&cs.visibility!=="hidden"&&cs.opacity!=="0"?{x:r.x,y:r.y,w:r.width,h:r.height,src:f.src}:null})()',
 });
@@ -48,7 +48,8 @@ export const JS_GEO = '(()=>{const R=e=>{if(!e)return null;const r=e.getBounding
 /** Onde a aba está, pela URL. A ordem importa: `#/login` é do serviço, mas não é o serviço logado. */
 export const onde = (url) => {
   const u = String(url ?? '');
-  if (/^https:\/\/sso\.acesso\.gov\.br\//.test(u)) return 'govbr';
+  // `certificado.sso.acesso.gov.br` é o mesmo gov.br (login pelo certificado).
+  if (/^https:\/\/([a-z0-9-]+\.)*sso\.acesso\.gov\.br\//.test(u)) return 'govbr';
   if (u.startsWith(`${ORIGEM}/login/`)) return 'login_portal';
   if (u.startsWith(URL_SERVICO) && /#\/login\b/.test(u)) return 'login_servico';
   if (u.startsWith(URL_SERVICO)) return 'servico';
@@ -89,7 +90,11 @@ export const resolverRodadaGrade = async ({ page, nav, frameAlvo, chave2c, class
       return { parado: 'rodada não avançou' };
     }
     anterior.assinatura = geo.assin;
-    const off = frameAlvo.rect;
+    // O iframe só assume o tamanho da grade quando os ladrilhos chegam (prova real de 22/12/2026: lido antes,
+    // recorte e cliques saíram 60 px à esquerda). Relê a posição agora, com a grade pronta.
+    const ler = page.avaliarTolerante ?? page.avaliar;
+    const agora = ler ? await ler.call(page, JS.desafio).catch(() => null) : null;
+    const off = agora ?? frameAlvo.rect;
     const absol = (r) => ({ x: Math.round(off.x + r.x), y: Math.round(off.y + r.y), width: Math.round(r.w), height: Math.round(r.h) });
     const grade = await page.foto(absol(geo.grade));
     const ref = geo.ref ? await page.foto(absol(geo.ref)) : null;
@@ -123,12 +128,27 @@ export const resolverRodadaGrade = async ({ page, nav, frameAlvo, chave2c, class
 };
 
 /**
+ * Lê o botão "Entrar com gov.br" só quando a posição para: a página do serviço encolhe o cabeçalho ao rolar, e a
+ * posição lida no meio disso mandava o clique para fora do botão (prova real de 22/12/2026, 406 → 377 px).
+ */
+export const lerBotaoParado = async ({ ler, dormir, esperaMs, vezes }) => {
+  let anterior = null;
+  for (let i = 0; i < vezes; i++) {
+    const b = await ler(JS.botaoEntrar).catch(() => null);
+    if (b && anterior && Math.round(b.x) === Math.round(anterior.x) && Math.round(b.y) === Math.round(anterior.y)) return b;
+    anterior = b;
+    if (i < vezes - 1) await dormir(esperaMs);
+  }
+  return null;
+};
+
+/**
  * Login INTERNO do serviço (`#/login`, "Entrar com gov.br"): sem captcha e sem custo enquanto a sessão do
  * portal vive. Fica fora do freio de propósito, para uma recarga da aba não gastar a vaga do login pago.
  */
 export const entrarNoServico = async ({ page, dormir = dormirReal, esperaMs = 1000 }) => {
   const ler = (e) => (page.avaliarTolerante ?? page.avaliar).call(page, e);
-  const botao = await ler(JS.botaoEntrar).catch(() => null);
+  const botao = await lerBotaoParado({ ler, dormir, esperaMs, vezes: 12 });
   if (!botao) return { ok: false, motivo: 'portal', detalhe: 'login interno do serviço sem o botão "Entrar com gov.br"' };
   await page.clicarPonto(botao.x, botao.y);
   for (let i = 0; i < 20; i++) {
@@ -167,11 +187,7 @@ export const entrarNoPortalUmaVez = async ({
   if (onde(url) === 'login_portal') {
     // A URL do login chega antes da tela: o Angular desenha o botão segundos depois (prova real de
     // 22/12/2026, perfil novo: o robô leu cedo demais e desistiu com 0 rodadas).
-    let botao = null;
-    for (let i = 0; i < ESPERA_BOTAO_VEZES && !botao; i++) {
-      botao = await ler(JS.botaoEntrar).catch(() => null);
-      if (!botao) await dormir(esperaMs);
-    }
+    const botao = await lerBotaoParado({ ler, dormir, esperaMs, vezes: ESPERA_BOTAO_VEZES });
     if (!botao) {
       await guardar('sem-botao', await page.foto(null).catch(() => ''));
       return falha('portal', 'login do portal sem o botão "Entrar com GovBR"');
@@ -183,7 +199,14 @@ export const entrarNoPortalUmaVez = async ({
       let frameAlvo = null;
       for (let i = 0; i < 20 && !frameAlvo; i++) {
         if (onde(await urlAgora()) !== 'login_portal') break;
-        const vis = await ler(JS.desafio).catch(() => null);
+        let vis = await ler(JS.desafio).catch(() => null);
+        // O iframe muda de tamanho quando o desafio troca (imagem única 520 px, grade 400 px; prova real de
+        // 22/12/2026): posição lida no meio disso desloca o recorte e todos os cliques. Só vale se repetir.
+        if (vis) {
+          await dormir(esperaMs);
+          const de_novo = await ler(JS.desafio).catch(() => null);
+          if (!de_novo || ['x', 'y', 'w', 'h'].some((k) => Math.round(de_novo[k]) !== Math.round(vis[k]))) vis = null;
+        }
         if (vis) {
           // Casar pelo `src` (o hCaptcha põe `id` único nele), nunca o primeiro iframe de desafio do navegador.
           const idDe = (u) => (String(u).match(/[#&?]id=([\w-]+)/) || [])[1] || null;

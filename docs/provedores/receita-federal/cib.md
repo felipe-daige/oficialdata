@@ -36,6 +36,9 @@ passa a exigi-lo. Nas capitais vale desde 01/2026; nos demais municípios, a par
 - **Cabeçalhos:** a tela manda `Authorization: Bearer`, `X-Client-Host` e `X-ID-CLIENT-NAME`. O
   Bearer só existe na memória da aba e some quando a página recarrega. Uma chamada sem esses
   cabeçalhos devolve 500.
+  - O início (`#/inicio`, com o mapa) é público e não manda o Bearer. A tela só chama a API com
+    ele numa rota protegida: o atendente usa `#/gerenciar-credenciais`. Fora do login interno, a
+    rota protegida manda para `#/login`.
 - **O que a consulta não mostra:** dono, matrícula, cartório, valor venal e ITBI. A FAQ da Receita
   de 10/07/2026 confirma isso.
 - **Cobertura:** Rio de Janeiro e Dourados (IBGE 5003702) já tinham imóveis no CIB.
@@ -132,3 +135,21 @@ escrita é atômica: grava um `.tmp` e depois faz `rename`.
 - 22/12/2026: segunda tentativa veio com desafio de imagem única ("clique no objeto que quebra o padrão
   da linha"), que o solver de grade não resolve. O login agora pede outro desafio pelo botão de
   recarregar, sem chamar o solver, até 4 vezes; `rodadas` conta só as rodadas pagas.
+- 22/12/2026: depois da troca, a posição do iframe foi lida enquanto ele encolhia (520 → 400 px): o
+  recorte e os cliques, inclusive o "Verificar", saíram 60 px à esquerda. A posição do desafio só vale
+  quando se repete em duas leituras seguidas.
+- 22/12/2026: não bastou: o iframe só encolhe quando os ladrilhos da grade nova chegam, depois daquelas
+  leituras. A rodada agora relê a posição do iframe com a grade pronta, logo antes de recortar e clicar.
+- 22/12/2026: o Felipe fez a verificação em duas etapas pelo VNC no `:98` e marcou "não solicitar de
+  novo neste navegador"; o portal passou a entrar. A primeira consulta ainda falhou: o atendente leu a
+  URL logo depois de abrir o serviço, quando ela ainda dizia "serviço", e só depois a tela mandava ao
+  login interno `#/login`. A preparação da sessão (`prepararSessao`) espera a tela assentar e entra
+  pelo login interno, de graça, sempre que a aba cai nele. O botão casa com qualquer espaço entre as
+  palavras, e `certificado.sso.acesso.gov.br` conta como gov.br.
+- 22/12/2026: a sessão do portal estava viva e o atendente ainda pedia login pago (barrado pelo
+  freio). O início do serviço é público e não manda o Bearer, e a rota `#/meus-imoveis` que o
+  atendente tentava não existe. A preparação agora vai à rota protegida `#/gerenciar-credenciais`,
+  onde a tela manda os três cabeçalhos, e entra pelo login interno de graça quando ela cai em
+  `#/login`. O clique do login interno errava o botão porque a posição era lida no meio da rolagem
+  (o cabeçalho encolhe); o botão só é clicado quando duas leituras seguidas dão a mesma posição.
+  Medido na aba: `cib/VQ9GCFQ1` e `imovel/urbano/VQ9GCFQ1` responderam 200.

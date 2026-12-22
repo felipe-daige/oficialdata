@@ -1,7 +1,7 @@
 "use strict";
 
 // Um acompanhamento por lote, independente da vida do catálogo e da gaveta.
-window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
+window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatriculas) {
   const prefixo = "estudio:lote:" + document.body.dataset.account + ":";
   const lotes = new Map();
   const avisos = new EventTarget();
@@ -32,7 +32,8 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
     };
   }
   const esperas = [2000, 4000, 8000];
-  const temDetalhe = lote => lote.familia === "localizar" || lote.familia === "processos";
+  const porResposta = lote => ["certidoes", "dividas", "bens"].includes(lote.familia);
+  const temDetalhe = lote => porResposta(lote) || lote.familia === "localizar" || lote.familia === "processos";
   const pilulas = document.createElement("div");
   pilulas.className = "pilulas";
   pilulas.setAttribute("aria-live", "polite");
@@ -73,7 +74,8 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
       const nome = f.chave === "investigativa_cpf" ? "Base Privada" : texto(tituloEstudio(f.nome || f.label || f.chave));
       const chave = f.chave || nome;
       if (!grupos.has(chave)) grupos.set(chave, []);
-      grupos.get(chave).push({ ...linha(nome, f), chave });
+      const respondida = ["recebida", "concluido", "sucesso", "finalizado", "vazio"].includes(f.estado || f.status);
+      grupos.get(chave).push({ ...linha(nome, f), chave, executada: f.executada, marca: f.marca, respondida });
     }
     return [...grupos.values()].map(grupo => {
       const [primeira] = grupo;
@@ -81,7 +83,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
       const pendente = grupo.find(x => x.ativa) || grupo.find(x => !x.tom);
       if (pendente) return pendente;
       const quantidade = somarQuantidades(grupo);
-      if (quantidade !== null) return linha(primeira.nome, { estado: "recebida", quantidade });
+      if (quantidade !== null) return { ...primeira, ...linha(primeira.nome, { estado: "recebida", quantidade }) };
       if (grupo.every(x => x.texto === primeira.texto)) return { ...primeira, quantidade: null };
       const avisos = grupo.some(x => x.tom === "aviso");
       return { nome: primeira.nome, texto: avisos ? "Com ressalvas" : "Resposta recebida", tom: avisos ? "aviso" : "ok" };
@@ -113,8 +115,15 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
     }
     const avisos = fontes.some(f => f.tom === "aviso");
     const total = final && !erro && !avisos ? somarQuantidades(fontes) : null;
+    // Um veredito explícito de ausência com data já está completo na rede.
+    // Quantidade zero sozinha não basta para dispensar o detalhe.
+    const semDividas = lote.familia === "dividas" && total === 0 && rede.length && rede.every(f =>
+      f.estado === "recebida" && f.desfecho === "sucesso" && f.veredito === "NAO_ENCONTRADO" && (f.em || fim));
     return {
-      final, fontes, erro, nacional: lote.nacional,
+      final, fontes, erro, nacional: lote.nacional, inicio: lote.inicio,
+      ...(semDividas && { detalhe: { resumo: {}, dividas: rede.map(f => ({
+        fonte: f.chave, nome: f.nome, data: f.em || fim, nada: true,
+      })) } }),
       situacao: erro ? "A Consulta Falhou" : avisos ? "Consulta com Ressalvas" : "Consulta Concluída",
       tom: erro || avisos ? "aviso" : "ok",
       quantidade: total === null ? "" : total === 0 ? "Nada encontrado" : total + (total === 1 ? " resultado" : " resultados"),
@@ -200,6 +209,28 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
     ficha.className = "grande bp";
     ficha.textContent = "Abrir na Ficha";
     ficha.onclick = () => gaveta.fechar();
+    if (lote.familia === "certidoes") return ficha;
+    if (lote.familia === "bens") {
+      const imoveis = lote.dados.detalhe.bens.imoveis;
+      const pedidos = imoveis.filter(i => i.matricula);
+      if (pedidos.length) {
+        const pedir = async (origem, lista) => {
+          await pedirMatriculas(origem, lista);
+          if (origem.isConnected || aberto !== lote) return;
+          aberto = null;
+          retirar(lote);
+        };
+        for (const botao of lote.tela.el.querySelectorAll("[data-pedir]"))
+          botao.onclick = () => pedir(botao, [imoveis[botao.dataset.pedir]]);
+        const todos = document.createElement("button");
+        todos.type = "button";
+        todos.className = "grande bp pedirTodas";
+        todos.textContent = pedidos.length === 1 ? "Pedir a Matrícula" : `Pedir as ${pedidos.length} Matrículas`;
+        todos.onclick = () => pedir(todos, pedidos);
+        acoes.append(nova, todos);
+        return acoes;
+      }
+    }
     acoes.append(nova, ficha);
     return acoes;
   }
@@ -214,7 +245,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
     const final = lote.dados.final;
     const classe = final ? EstudioTela.Resultado : EstudioTela.Processando;
     const propria = temDetalhe(lote) && !lote.descobrir &&
-      (final ? lote.dados.detalhe : lote.nacional || lote.familia === "localizar");
+      (final ? lote.dados.detalhe : lote.nacional || lote.familia === "localizar" || porResposta(lote));
     const molde = (final ? "resultado:" : "processando:") + (propria ? lote.familia : lote.simbolo);
     lote.tela = EstudioTela.montar(molde, lote.dados, classe);
     const link = document.createElement("a");
@@ -287,7 +318,13 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
       }
       return detalhar(lote);
     }
-    const espera = lote.inicio + 1200 - Date.now();
+    // O último status pode fechar o lote e entregar a última fonte de uma vez.
+    // Mostre o último carimbo ou a soma antes de trocar a cena pelo resultado.
+    if (porResposta(lote) && aberto === lote && lote.terminal.detalhe && !lote.fimDaCena) {
+      lote.tela.recebe(lote.terminal);
+      lote.fimDaCena = Date.now() + 900;
+    }
+    const espera = Math.max(lote.inicio + 1200, lote.fimDaCena || 0) - Date.now();
     if (espera > 0) {
       lote.timer = setTimeout(() => concluir(lote), espera);
       return;
@@ -351,7 +388,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
       if (!r || r.success === false || (r.consulta_lote_id != null && Number(r.consulta_lote_id) !== id)) throw Error();
       lote.dados = resumo(lote, r);
       identificar(lote, r.rede);
-      if (!lote.dados.final) return iniciar({ ...info, id, fontes: lote.fontes, inicio: Date.now() }, true, lote.url);
+      if (!lote.dados.final) return iniciar({ ...info, id, fontes: lote.dados.fontes.map(f => f.nome), inicio: Date.now() }, true, lote.url);
       if (temDetalhe(lote) && !lote.dados.erro) lote.dados.detalhe = await lerDetalhe(lote, leitura.signal);
       if (atual()) {
         exibir(lote);
@@ -372,6 +409,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
   }
 
   async function lerDetalhe(lote, signal) {
+    if (lote.dados.final && lote.dados.detalhe) return lote.dados.detalhe;
     try {
       const r = await fetch("/app/investigacao/estudio/consultas/lote/" + lote.id, {
         headers: { Accept: "application/json" }, cache: "no-store", signal,
@@ -379,6 +417,19 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
       if (!r.ok || r.redirected) return;
       const detalhe = await r.json();
       const resumo = detalhe.resumo;
+      if (porResposta(lote)) {
+        if (!Array.isArray(resumo?.sem_resultados)) return;
+        // Um lote da ficha pode ter fontes de várias famílias.
+        resumo.sem_resultados = resumo.sem_resultados.filter(v => v.familia === lote.familia);
+        const bens = detalhe.bens;
+        if (lote.familia === "bens") {
+          if (![bens?.imoveis, bens?.empresas, bens?.veiculos].every(Array.isArray)) return;
+          if (lote.terminal || lote.dados.final) {
+            if (!bens.imoveis.length && !bens.empresas.length && !bens.veiculos.length && !resumo.sem_resultados.length) return;
+          }
+        } else if (!Array.isArray(detalhe[lote.familia]) ||
+            (!detalhe[lote.familia].length && !resumo.sem_resultados.length)) return;
+      }
       if (Array.isArray(detalhe.contatos) && Array.isArray(detalhe.processos) && resumo &&
           ["previstas", "feitas", "processos", "tribunais_com_processo", "enderecos", "telefones", "emails"]
             .every(k => Number.isInteger(resumo[k]) && resumo[k] >= 0) &&
@@ -390,7 +441,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
   // cancela ambas. Só o horário da próxima leitura sobrevive à recarga.
   async function detalhar(lote) {
     const leitura = lote.leitura = new AbortController();
-    lote.proximaLeitura = Date.now() + 5000;
+    if (lote.nacional) lote.proximaLeitura = Date.now() + 5000;
     try { salvar(lote); } catch { /* O acompanhamento em memória continua. */ }
     const limite = setTimeout(() => leitura.abort(), 8000);
     const detalhe = await lerDetalhe(lote, leitura.signal);
@@ -401,6 +452,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
       lote.terminal.detalhe = detalhe;
       concluir(lote);
     } else if (detalhe) atualizar(lote, { ...lote.dados, detalhe });
+    else lote.ultimaResposta = null;
   }
 
   async function consultar(lote) {
@@ -433,6 +485,16 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
         if (lote.nacional) {
           dados.detalhe = lote.dados.detalhe;
           if (!lote.leitura && lote.proximaLeitura <= Date.now()) detalhar(lote);
+        } else if (porResposta(lote)) {
+          // A rede comanda a cena. Uma leitura por mudança de fontes recebidas,
+          // além da leitura definitiva. Nunca gravar o conteúdo no navegador.
+          dados.detalhe = lote.dados.detalhe;
+          const recebidas = dados.fontes.filter(f => f.respondida).map(f => f.executada || f.chave).sort().join("|");
+          // Bens traz também o estado de manutenção antes do primeiro achado.
+          if (!lote.leitura && (recebidas || lote.familia === "bens") && recebidas !== lote.ultimaResposta) {
+            lote.ultimaResposta = recebidas;
+            detalhar(lote);
+          }
         }
         atualizar(lote, dados);
         const intervalo = Date.now() - lote.inicio >= 120000 ? 5000 : 1500;

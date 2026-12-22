@@ -10,6 +10,7 @@ const html = componentes(readFileSync("resources/views/autenticado/investigacao/
     .replace(/{{.*?}}/g, "test").replace('data-saldo="test"', 'data-saldo="150"');
 const pasta = evidencias("estudio-casos");
 const dados = amostras();
+const lote = dados.lotes.casos;
 const marina = dados.busca.pessoas[0];
 const empresa = dados.lista.pessoas.find(p => p.documento.length === 14);
 const pedro = dados.lista.pessoas.find(p => p.id !== marina.id && p.documento.length === 11);
@@ -76,10 +77,12 @@ async function cenario(width, tema) {
         if (pathname === "/app/consulta/lote/991/status") {
             const final = sim.leituras++ > 0;
             await (final ? sim.fim : sim.parcial).promise;
-            const fontes = ["Protestos", "PGFN", "CND Federal"].map((nome, i) => ({
-                nome, estado: final || i < 2 ? "recebida" : "consultando", quantidade: 1,
-            }));
-            return json({ status: final ? "concluido" : "processando", rede: { alvos: [{ fontes }] } });
+            sim.etapa = final ? "resultado" : "andamento";
+            return json({ ...(final ? lote.final : lote.emCurso), consulta_lote_id: 991 });
+        }
+        if (pathname === base + "/consultas/lote/991" && req.method() === "GET") {
+            sim.detalhes.push(sim.etapa);
+            return json(lote[sim.etapa]);
         }
         const path = pathname.slice(base.length);
         if (path === "/lista") {
@@ -307,7 +310,7 @@ async function cenario(width, tema) {
     // A própria pílula retoma um lote simulado. Liberamos uma parcial e o
     // encerramento separadamente para detectar reordenação ou polling extra.
     async function retomar() {
-        Object.assign(sim, { leituras: 0, parcial: Promise.withResolvers(), fim: Promise.withResolvers() });
+        Object.assign(sim, { leituras: 0, detalhes: [], parcial: Promise.withResolvers(), fim: Promise.withResolvers() });
         await p.evaluate(pessoaId => {
             sessionStorage.setItem("estudio:lote:" + document.body.dataset.account + ":991", JSON.stringify({
                 id: 991, pessoaId, familia: "dividas", titulo: "Dívidas", simbolo: "wallet",
@@ -327,7 +330,7 @@ async function cenario(width, tema) {
     sim.parcial.resolve();
     await linha(5).locator("progress[value='2']").waitFor();
     assert.equal(await linha(5).locator(".casoEstado b").innerText(), "Consultando 2 de 3");
-    assert.equal(await linha(5).locator(".casoEstado span").innerText(), "Falta CND Federal");
+    assert.equal(await linha(5).locator(".casoEstado span").innerText(), "Falta CND Federal (Receita/PGFN)");
     const [novo] = sim.casos.splice(4, 1);
     sim.casos.unshift({ ...novo, situacao: "novidade", andamento: null });
     sim.fim.resolve();
@@ -337,6 +340,7 @@ async function cenario(width, tema) {
     assert.deepEqual(await ordem(), previa);
     assert.equal(listas.length, qtd);
     assert.equal(sim.leituras, 2);
+    assert.deepEqual(sim.detalhes, ["andamento", "resultado"]);
     await print("aviso");
     await aviso.getByRole("button", { name: "Mostrar" }).click();
     await aviso.waitFor({ state: "hidden" });
@@ -355,6 +359,7 @@ async function cenario(width, tema) {
         sim.fim.resolve();
         await aviso.waitFor();
         assert.match(await aviso.innerText(), /2 Casos com Novidade/);
+        assert.deepEqual(sim.detalhes, ["andamento", "resultado"]);
         await aviso.locator("button").click();
         await aviso.waitFor({ state: "hidden" });
         assert.equal(listas.at(-1).page, "2");
