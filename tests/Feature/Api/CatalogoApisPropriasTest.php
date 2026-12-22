@@ -237,6 +237,8 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         'avcb-imovel-sp',
         // 07/12/2026: situação fiscal do imóvel em Itapecerica, provada R$ 0 (IPTU em aberto; inscrição inválida).
         'situacao-fiscal-imovel',
+        // 22/12/2026: CIB do imóvel pelo atendente da Receita, provado R$ 0 (Rio por CIB, Dourados por inscrição).
+        'cib-imovel',
         // Abertas em 21/11/2026 pela medição de produção (60 dias) + smoke R$ 0 no CNPJ da casa.
         'siam-processos-mg',
         'car-imovel',

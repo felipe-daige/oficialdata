@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-19
+atualizado: 2026-12-22
 owner: OficialData
 tags: [provedor, evidencias, receita-federal]
 ---
@@ -30,3 +30,21 @@ Somente fixtures locais de CPF e CNPJ na API e na Ficha. Conferidos preço, reto
 ## 2026-12-19 — Preço de assinante da Ficha
 
 A consulta de participação societária usa a tabela de assinantes da Ficha. Catálogo consultado em leitura. Cotação simulada em teste de aplicação, sem emissão nem chamada paga.
+
+## 22/12/2026 | CIB do imóvel (`cib_imovel`), atendente próprio no rpa-1
+
+Caminho completo em produção: `CibConsultaService::consultar` no app, pedido em arquivo, atendente
+no Chrome `:98`, API da tela "Consultar e Gerir Imóveis" com os cabeçalhos da própria aba. Evidência
+no log do atendente (`/estado/cib-atendente/atendente.log`, 08:23 a 08:24 UTC).
+
+| Alvo | Resultado |
+|---|---|
+| CIB `VQ9GCFQ1` (Rio de Janeiro) | `sucesso`: inscrição 17212853, apartamento, Tijuca, ativa |
+| Dourados/MS, inscrição `10001` | `sucesso`: CIB `XPG0S4F5`, casa, Alto das Paineiras (a lista trazia também `100010`; casou só a igual) |
+| Piumhi/MG, inscrição `123` | `nao_encontrado`: a cidade está no Sinter, a inscrição não |
+| CIB `ZZZZZZZ0` | `nao_encontrado`: a Receita não tem imóvel com este CIB |
+| Serra da Saudade/MG, inscrição `123` | `sucesso`: CIB `1E189J5Y`; até a menor cidade de MG já tem CIB |
+
+Custo de origem R$ 0. Login do dia: 8 tentativas pagas de captcha durante a depuração do atendente
+(cerca de R$ 0,25 no livro próprio); a sessão das provas veio do login interno, sem captcha.
+Limitação: o caso `cidade_sem_cib` (cidade fora da lista do Sinter) não apareceu nas cidades testadas.

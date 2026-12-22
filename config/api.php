@@ -231,6 +231,9 @@ return [
         'bombeiros_sp',
         // Situação fiscal do imóvel (07/12/2026): portal da prefeitura lido por HTTP nosso, R$ 0.
         'prefeitura_situacao',
+        // CIB do imóvel (22/12/2026): tela da Receita (Sinter) pelo atendente nosso no rpa-1; custo só
+        // do captcha do login, rateado (R$ 0,04). Sem revenda.
+        'receita_cib',
     ],
 
     /*

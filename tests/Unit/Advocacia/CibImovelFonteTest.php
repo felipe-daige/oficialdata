@@ -72,24 +72,24 @@ it('o não encontrado guarda a mensagem da origem e o aviso do dono', function (
         ->and($fonte->fichasComprovante($bloco)[0]['meta'])->toBe('A prefeitura ainda não enviou este imóvel ao CIB.');
 });
 
-it('fica registrada, fechada e ligada ao provider próprio', function () {
+it('fica registrada, aberta ao público e ligada ao provider próprio', function () {
     $fonte = app(FonteRegistry::class)->get('cib_imovel');
 
     expect($fonte)->toBeInstanceOf(CibImovelFonte::class)
-        ->and($fonte->pronta())->toBeFalse()
+        ->and($fonte->pronta())->toBeTrue()
         ->and(app(ProviderResolver::class)->resolver('receita_cib')->nome())->toBe('receita_cib');
 
-    config(['advocacia.fontes_publicas_liberadas' => ['cib_imovel']]);
-    expect($fonte->pronta())->toBeTrue();
+    config(['advocacia.fontes_publicas_liberadas' => []]);
+    expect($fonte->pronta())->toBeFalse();
 });
 
-it('publica o card da API do CIB fechado, com os campos do imóvel e o aviso do dono', function () {
+it('abre a API do CIB, com os campos do imóvel e o aviso do dono', function () {
     $spec = app(\App\Services\Api\CatalogoApisProprias::class)->porSlug('cib-imovel');
 
     expect($spec)->not->toBeNull()
-        ->and($spec->integravel())->toBeFalse()
+        ->and($spec->integravel())->toBeTrue()
         ->and($spec->chaveFonte())->toBe('cib_imovel')
         ->and(collect($spec->parametros())->pluck('nome')->all())->toBe(['cpf_cnpj', 'cib', 'imovel_municipio', 'imovel_uf', 'inscricao_imobiliaria'])
         ->and($spec->exemploResposta()['aviso_dono'])->toBe(\App\Services\Consultas\Fontes\Advocacia\CibImovelFonte::AVISO_DONO)
-        ->and(app(\App\Services\Api\CatalogoApisProprias::class)->abertasNaVitrine())->not->toHaveKey('cib_imovel');
+        ->and(app(\App\Services\Api\CatalogoApisProprias::class)->abertasNaVitrine())->toHaveKey('cib_imovel');
 });
