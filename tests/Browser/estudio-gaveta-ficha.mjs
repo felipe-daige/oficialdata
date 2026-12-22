@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes } from "./estudio-componentes.mjs";
+import { componentes, conferirGaveta, escaparGaveta } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 // As amostras são da worktree. Nenhuma rota, nem mesmo a de execução, sai do Playwright.
@@ -203,13 +203,18 @@ async function cenario(width) {
         await fechar();
     }
     await page.click("#allSources");
-    assert.equal(await page.locator('#sourceDialog a[href*="/app/consultas"]').count(), 0);
+    await conferirGaveta(page, "Todas as Fontes", null, "largo");
+    assert.equal(await g.locator('a[href*="/app/consultas"]').count(), 0);
+    await g.locator("#find").fill("CADIN");
     await page.locator(".sourceOpen[data-fonte=cadin_nacional]").click();
     await conferir(pf, [cadin]);
     assert.match(await g.locator("h2").innerText(), /CADIN/);
     assert.equal(await g.locator(".kick").innerText(), catalogo(pf).find(f => f.chave === cadin).esfera);
     assert.match(await g.locator(".op .pr").innerText(), /2,99/);
-    await fechar();
+    await g.locator('[data-a="back"]').click();
+    await conferirGaveta(page, "Todas as Fontes", null, "largo");
+    assert.equal(await g.locator("#find").inputValue(), "CADIN");
+    await escaparGaveta(page, page.locator("#allSources"));
     await page.fill("#pfExplore", "OFAC");
     await page.locator(".pfOffer[data-consultar=ofac_sancoes]").click();
     await conferir(pf, ["ofac_sancoes"]);
@@ -264,6 +269,20 @@ async function cenario(width) {
     assert.equal(await g.locator(".op").count(), estaduais.length);
     assert.equal(await g.locator("#maisFontes").count(), 0);
     await fechar();
+
+    // O histórico do catálogo troca de conteúdo sem abrir uma segunda janela.
+    await page.click("#allSources");
+    await g.locator('[data-mode="past"]').click();
+    await g.locator('.sourceOpen[data-fonte="protestos"]').click();
+    await g.locator(".pe a").waitFor();
+    assert.equal(await g.locator(".pe a").getAttribute("href"), anterior);
+    assert.equal(await page.locator("dialog[open]").count(), 1);
+    await g.locator('[data-a="back"]').click();
+    assert.equal(await g.locator('[data-mode="past"]').getAttribute("aria-pressed"), "true");
+    const antesDeVoltar = await page.locator("#pfV4").elementHandle();
+    await fechar();
+    await page.waitForFunction(el => !el.isConnected, antesDeVoltar);
+    await page.locator("#allSources").waitFor();
 
     // Um resultado salvo sem molde abre a tela simples sem cotar ou executar.
     sim.falha = true;

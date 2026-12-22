@@ -1,0 +1,85 @@
+/* Ver um Item, Registrar e Começar. A moldura e a rolagem pertencem à gaveta. */
+.gaveta:has(.modoEstudio) .selo {
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
+    background: var(--icone-bloco-fundo);
+    color: var(--icone-bloco);
+}
+.gaveta:has(.modoEstudio) .selo > svg { width: 25px; height: 25px; }
+.gaveta:has(.modoEstudio) .gt { gap: 12px; padding: 14px 12px 14px 16px; }
+.gaveta:has(.modoEstudio) .gt h2 { font-size: 18px; }
+.gaveta:has(.modoEstudio) .pe { padding: 12px 16px max(14px, env(safe-area-inset-bottom)); }
+.gaveta:has(.modoEstudio) .pe .grande { min-height: 44px; border-radius: 10px; }
+.modoEstudio {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 14px;
+    margin: 0;
+    padding: 12px 16px 18px;
+    font-size: 16px;
+    line-height: 1.45;
+}
+.modoEstudio :where(p, h3, fieldset, legend, dd, dl) { margin: 0; padding: 0; }
+.modoEstudio :is(h3, legend) { font-size: 16px; font-weight: 650; }
+.modoEstudio :is(fieldset, label) { min-width: 0; border: 0; }
+.modoEstudio legend { margin-bottom: 8px; }
+.modoEstudio label { margin: 0; display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+.modoEstudio :is(input:not([type=radio],[type=checkbox]), select, textarea) {
+    min-width: 0;
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid var(--edge);
+    border-radius: 10px;
+    padding: 9px 12px;
+    background: var(--paper);
+    color: var(--ink);
+    font: 400 16px/1.4 Inter, sans-serif;
+}
+.modoEstudio :is(input, textarea)::placeholder { color: var(--sub); opacity: 1; }
+.modoEstudio textarea { min-height: 84px; resize: vertical; }
+.modoEstudio :is(button,a,input,select,textarea):focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+}
+.modoEstudio .mt { gap: 6px; }
+.modoEstudio .mt button { padding: 0 11px; min-height: 36px; }
+.modoEstudio .mt button[aria-pressed="false"]:hover { border-color: var(--blue); color: var(--blue); }
+.modoEstudio [role=alert] { color: var(--hint); font-size: 14px; }
+.modoEstudio [role=alert]:empty { display: none; }
+.modoDados { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.modoDados dt { font-size: 14px; color: var(--sub); }
+.modoDados dd { margin: 2px 0 0; font-size: 15px; font-weight: 650; }
+.modoLista { display: grid; gap: 0; grid-template-columns: minmax(0, 1fr); }
+.modoLista > :is(a,button) {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    text-align: left;
+    width: 100%;
+    gap: 10px;
+    padding: 10px 4px;
+    min-height: 48px;
+    color: var(--ink);
+    background: none;
+    border-radius: 0;
+    font-size: 15px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+.modoLista > :is(a,button) + :is(a,button) { border-top: 1px solid var(--edge); }
+.modoLista > :is(a,button):is(:hover,:focus-visible) { background: var(--pale); color: var(--blue); }
+.modoLista > :is(a,button) > svg:last-child { margin-left: auto; width: 16px; color: var(--icone); }
+.modoLista > :is(a,button) > svg:first-child {
+    width: 32px;
+    height: 32px;
+    padding: 7px;
+    border-radius: 10px;
+    color: var(--icone);
+    background: var(--icone-fundo);
+}
+@media (max-width: 760px) {
+    .modoEstudio .mt button { min-height: 44px; }
+    .gaveta:has(.modoEstudio) .gt { padding-top: 6px; }
+}

@@ -544,14 +544,13 @@
             b.setAttribute("aria-pressed", String(b === button));
         return button.dataset.mode;
     }
-    function abrirResultado(event, pessoaId) {
+    function abrirResultado(event, pessoaId, voltar) {
         const link = event.target.closest("a[href]");
         if (!link || !/^\/app\/consulta\/lote\/\d+\/?$/.test(link.pathname)) return;
         event.preventDefault();
-        link.closest('dialog:not([data-modo="preso"])')?.close();
-        workspace.consultarPessoa({ pessoaId, resultado: link.href, fonte: link.dataset.fonte || link.dataset.source });
+        workspace.consultarPessoa({ pessoaId, voltar, resultado: link.href, fonte: link.dataset.fonte || link.dataset.source });
     }
-    function catalogSheet(sheet, cat, query, f, links, goal) {
+    function catalogSheet(sheet, cat, query, f, links, goal, voltar) {
         const storageKey =
             "od-estudio-favoritas-" + document.body.dataset.account;
         const favorites = new Set();
@@ -589,6 +588,13 @@
             scope = $("#scope"),
             state = $("#state"),
             find = $("#find");
+        // O Escape nativo de um campo de busca só limpa o texto.
+        find.onkeydown = e => {
+            if (e.key === "Escape" && !e.isComposing) {
+                e.preventDefault();
+                window.EstudioGaveta.fechar();
+            }
+        };
         function update() {
             const terms = normalizeText(find.value.trim()).split(/\s+/);
             const selected = cat.filter((c) => {
@@ -656,8 +662,7 @@
             if (source) {
                 const fonte = source.dataset.fonte;
                 const resultado = mode === "past" ? past.get(fonte)?.detalhes_url : null;
-                sheet.closest('dialog:not([data-modo="preso"])')?.close();
-                return workspace.consultarPessoa({ pessoaId: f.p.id, fonte, resultado });
+                return workspace.consultarPessoa({ pessoaId: f.p.id, fonte, resultado, voltar });
             }
             const b = e.target.closest("[data-star]");
             if (!b) return;

@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 22/12/2026 | Na ficha, **Nesta Ficha** usa o índice fixo quando há espaço. Em telas compactas, abre a lista de seções em **Ver um Item**. **Fontes do Nome** mostra nome, documento, origens e datas. **Registrar Tentativa** apresenta os três resultados e a anotação da ficha antes de confirmar.
+
 - [x] 22/12/2026 | [Casos](#lista-de-casos) reúne as fontes consultadas, o último achado e a situação da pessoa raiz. O titular pode ver o que chegou desde a última abertura e concluir ou reabrir o caso pela lista.
 
 - [x] 21/12/2026 | [Esqueletos do Estúdio](#abertura-do-acervo) em Pessoas, Ficha, Consultas, Processos, Emolumentos e nas seis páginas do menu, com prévia de arquivo em Documentos.
@@ -314,7 +316,7 @@ Na conferência e na gravação do lote, o mesmo número entra como `cpf` em `no
 - **Falta Consultar** lê `catalogo/{id}?familias=1` e o histórico da ficha. O menor preço estimado considera as fontes disponíveis para a pessoa. A pílula informa o início e o fim do lote ao quadro sem abrir outra leitura de status. Ao terminar, o quadro atualiza a rede e preserva a posição, as notas e as marcas locais.
 
 - **Pessoa escolhida** entra por `consultarPessoa` em `estudio-familias.js`. Sem fonte, a gaveta oferece os seis objetivos do Início. Uma fonte abre a família que a contém ou uma seleção avulsa com nome, esfera, requisitos e valor do catálogo. Fontes pedidas ficam visíveis e marcadas mesmo na reconsulta. Fontes em andamento, indisponíveis e em manutenção ficam desmarcadas e desabilitadas. A região escolhida nas CND tem prioridade sobre o cadastro. O pedido usa a cotação comum e depende da confirmação com o motivo.
-- **Na ficha**, os atalhos de cadastro, óbito, Quod, parentes e complemento mostram as fontes da ação em uma seleção avulsa. As origens do nome têm uma janela própria para leitura. Fechar a gaveta após o resultado atualiza seções, índice e contadores, preservando aba, busca, rolagem e rascunho. Fechar durante a execução deixa a pílula de acompanhamento.
+- **Na ficha**, os atalhos de cadastro, óbito, Quod, parentes e complemento mostram as fontes da ação em uma seleção avulsa. O botão **Todas as Fontes** abre a etapa Escolher, com a mesma lista pesquisável do quadro. Ao escolher uma fonte, o pedido ocupa a mesma gaveta. Voltar conserva a busca e os filtros. O registro usa `PUT estudio/perfil/{id}` com a anotação, a revisão, as marcas e a tentativa da ficha. O caso aparece como contexto quando há vínculo. Fechar a gaveta após o resultado atualiza seções, índice e contadores, preservando aba, busca, rolagem e rascunho. Fechar durante a execução deixa a pílula de acompanhamento.
 - **Ver Resultado** lê o status do lote e, para contatos e processos, o detalhe autorizado. Um lote concluído abre diretamente no Resultado, sem envio ou pílula nova. A falha de leitura permite tentar novamente na própria gaveta.
 - **Início** usa `estudio-familias.js` para ordenar opções do catálogo por objetivo e destacar uma única fonte nos atalhos. A busca de fichas abre a gaveta menor de 420 px, sem etapas. Em telas de até 760 px ocupa a largura da folha e até 92dvh. A seleção por família usa a gaveta larga e troca o conteúdo no mesmo diálogo.
 - **Para quem?** pesquisa o acervo local sem sincronizar cadastros ao digitar. Na ficha escolhida, o histórico oferece a consulta salva com data e link gratuito. A atualização exige marcar a fonte outra vez. A carteira e o Início usam `contextoPedido` para os requisitos, a cotação e o envio.
@@ -415,6 +417,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 22/12/2026 | Ficha com índice, fontes do nome e registro na gaveta menor. O catálogo preserva os filtros ao voltar de uma fonte. O teste de navegador verifica foco, confirmação e desfazer.
 
 - 22/12/2026 | [Lista de Casos](#lista-de-casos) com achados, situação e próximo passo. `EstudioCasosTest` cobre isolamento, consultas em lote, leitura e revisão. `estudio-casos.mjs` verifica os destinos, o teclado, a atualização por lote, os vazios e a altura da prévia nos dois temas.
 

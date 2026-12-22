@@ -1,4 +1,4 @@
-import { componentes, conferirCor, paginaCasos } from "./estudio-componentes.mjs";
+import { componentes, conferirCor, paginaCasos, conferirGaveta, escaparGaveta } from "./estudio-componentes.mjs";
 import { chromium } from "./Admin/playwright.mjs";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -456,10 +456,16 @@ try {
                 assert.ok(await hint.locator("svg").isVisible());
             }
             const title = type === "PJ" ? "Cadastro da Empresa" : "Identidade e Dados Pessoais";
-            for (const menu of [".pfIndex button", "#pfJump .jumpTo"]) {
-                const link = p.locator(menu).filter({ hasText: title });
-                assert.equal(await link.locator(`svg[data-icone-ficha="${type}"]`).count(), 1, menu);
-            }
+            const link = p.locator(".pfIndex button").filter({ hasText: title });
+            assert.equal(await link.locator(`svg[data-icone-ficha="${type}"]`).count(), 1);
+            const indice = p.locator("[data-index]");
+            if (await indice.isVisible()) {
+                await indice.click();
+                const painel = await conferirGaveta(p, "Nesta Ficha");
+                assert.equal(await painel.locator(".jumpTo").filter({ hasText: title })
+                    .locator(`svg[data-icone-ficha="${type}"]`).count(), 1);
+                await escaparGaveta(p, indice);
+            } else assert.ok(await link.isVisible());
         };
         for (const theme of ["light", "dark"]) {
             await p.waitForSelector("#recent a");
@@ -1303,19 +1309,36 @@ try {
         await p.click("[data-mode=results]");
         assert.equal(await p.locator(".pfOffers:visible").count(), 0);
         await p.click("[data-mode=all]");
-        await actions.last().click();
-        await p.click("[data-choice=sem_resposta]");
+        const registrar = actions.last();
+        await registrar.click();
+        const registro = await conferirGaveta(p, "Registrar Tentativa", "Salvar no Caso");
+        assert.ok(await registro.locator(".pe button").isDisabled());
+        assert.match(await registro.locator(".modoDados").innerText(), /Caso de Exemplo/);
+        await registro.locator("textarea").fill("Descartar rascunho");
+        await escaparGaveta(p, registrar);
+        assert.equal(await p.inputValue("#pfNote"), "");
+        const tentativa = async escolha => {
+            await registrar.click();
+            await registro.locator(`[data-choice="${escolha}"]`).click();
+            if (escolha === "sem_resposta") await registro.locator("textarea").fill("Caixa postal");
+            assert.equal(await registro.locator("[aria-pressed=true]").count(), 1);
+            const gravacao = p.waitForRequest(r => r.method() === "PUT" && r.url().endsWith("/estudio/perfil/1"));
+            await registro.locator(".pe button").click();
+            const dados = (await gravacao).postDataJSON();
+            assert.equal(dados.nota, "Caixa postal");
+            assert.equal(dados.marcas[dados.tentativa], escolha);
+            await registro.waitFor({ state: "detached" });
+        };
+        await tentativa("sem_resposta");
         await p.waitForSelector(".pfContact[data-status=sem_resposta]");
-        await actions.last().click();
-        await p.click("[data-choice=descartado]");
+        await tentativa("descartado");
         await p.waitForSelector(".pfContact[data-status=descartado]");
         await first.locator(".pfUndo").click();
         await p.waitForSelector(".pfContact[data-status=descartado]", {
             state: "detached",
         });
         assert.equal(await first.getAttribute("data-status"), "sem_resposta");
-        await actions.last().click();
-        await p.locator("[data-choice=confirmado]").first().click();
+        await tentativa("confirmado");
         await p.waitForSelector(".pfState .badge");
         await p.click("[data-view='3']");
         assert.equal(await p.innerText("#studioActions #pfConsult"), "Consultar");
@@ -1335,8 +1358,9 @@ try {
         await p.click('[data-view="0"]');
         await p.click("#allSources");
         await p.waitForSelector(".sourceRow");
-        await assertPrices("#sourceDialog .offerAmount:visible");
-        await p.click("#closeSources");
+        await conferirGaveta(p, "Todas as Fontes", null, "largo");
+        await assertPrices(".gaveta #sheet .offerAmount:visible");
+        await escaparGaveta(p, p.locator("#allSources"));
         await p.click("[data-view='1']");
         await p.click("#toBoard");
         await p.waitForSelector(".root");
@@ -1462,12 +1486,10 @@ try {
         assert.equal(await personal.getByText(/^Nome( da ficha)?$/).count(), 0);
         await nameSources.focus();
         await p.keyboard.press("Enter");
-        await p.locator("#pfNameDialog[open]").waitFor();
-        assert.equal(await p.locator("#pfNameTitle").innerText(), "Fontes do Nome");
-        assert.equal(await p.locator('#pfNameDialog a[href="/nome-privado"]').innerText(), "Fonte Privada, 18/12/2026");
-        assert.equal(await p.locator('#pfNameDialog a[href="/nome-quod"]').innerText(), "Quod, 18/12/2026");
-        await p.keyboard.press("Escape");
-        assert.ok(await nameSources.evaluate((b) => document.activeElement === b));
+        await conferirGaveta(p, "Fontes do Nome");
+        assert.equal(await p.locator('.gaveta[open] a[href="/nome-privado"]').innerText(), "Fonte Privada, 18/12/2026");
+        assert.equal(await p.locator('.gaveta[open] a[href="/nome-quod"]').innerText(), "Quod, 18/12/2026");
+        await escaparGaveta(p, nameSources);
         assert.equal(await personal.locator(".pfItem").count(), 4);
         assert.equal(await personal.getByText("Divergência").count(), 2);
         assert.equal(await personal.getByText("2 fontes").count(), 1);
@@ -1584,7 +1606,7 @@ try {
         await p.locator(".sourceOpen[data-fonte=jucesp_nire_socio]").waitFor();
         await p.locator(".sourceOpen[data-fonte=car_imovel]").waitFor();
         await p.waitForSelector("#find");
-        await p.keyboard.press("Escape");
+        await escaparGaveta(p, p.locator("#allSources"));
         await p.click('[data-judicial="0"]');
         await p.waitForSelector(".gaveta .op[data-fonte=tjsp_eproc_distribuicao_primeiro_grau]");
         assert.equal(await p.locator(".gaveta .op[aria-pressed=true]").count(), 2);
@@ -1636,8 +1658,8 @@ try {
         assert.equal(await nameSources.innerText(), "1 Fonte");
         assert.equal(await nameSources.getAttribute("data-tone"), "gray");
         await nameSources.click();
-        assert.equal(await p.locator('#pfNameDialog a[href="/nome-unico"]').count(), 1);
-        await p.keyboard.press("Escape");
+        assert.equal(await p.locator('.gaveta[open] a[href="/nome-unico"]').count(), 1);
+        await escaparGaveta(p, nameSources);
         await withHistory([], [{ label: "Nome", valor: "Marina Andrade", fontes: [privateName] }]);
         assert.equal(await nameSources.count(), 0);
         const divergent = personal.locator(".pfFact").filter({ hasText: "Marina Andrade" });

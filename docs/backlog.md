@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 22/12/2026 | [Modos da gaveta do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) com índice da ficha, fontes e registro de contato.
+
 - [x] 22/12/2026 | [Lista de Casos do Estúdio](produtos/investigacao/README.md#lista-de-casos) com situação calculada, achados por família, próximo passo, navegação por teclado e cartões no celular.
 
 - [x] 21/12/2026 | [Processos](produtos/monitoramento-processos/README.md) exibe o aviso de sessão expirada no celular. No [Estúdio](produtos/investigacao/README.md#gaveta-de-consultas), o teste de Famílias aguarda o fechamento e o quadro identifica celular e fixo.

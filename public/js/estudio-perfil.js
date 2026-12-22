@@ -48,7 +48,7 @@ export function createProfile({
     const filtros = () => `<div class="vBar pfFilters" id="pfNav">
         <div class="modes" role="group" aria-label="Mostrar na ficha"><button data-mode="all" aria-pressed="true">Tudo</button><button data-mode="results" aria-pressed="false">Resultados</button><button data-mode="new" aria-pressed="false">Consultar</button></div>
         <label class="vFind">${icon("busca")}<input type="search" id="pfFind" placeholder="Buscar" aria-label="Buscar na ficha"></label>
-        <button class="indexBtn" data-index aria-label="Ir para uma seção">${icon("list")}</button>
+        <button class="indexBtn" data-index aria-label="Ir para uma seção" aria-haspopup="dialog">${icon("list")}</button>
         <button type="button" id="pfSummaryConsult" class="primary" aria-haspopup="dialog">${icon("plus")}Nova Consulta</button></div>`;
     const indice = () => `<section><h3 class="vFlex">${icon("list")}Nesta Ficha</h3><p class="pfProgress">Consultas concluídas sobre previstas, contando as indisponíveis.</p><nav class="pfIndex"></nav></section>`;
     function categorias(pj) {
@@ -191,7 +191,6 @@ export function createProfile({
     }
     function profileNav() {
         const nav = $("#pfNav"),
-            dialog = $("#pfJump"),
             content = $("#content");
         const sections = all(".pfSection, .pfOffers");
         const targets = [];
@@ -228,20 +227,24 @@ export function createProfile({
                 nav.offsetHeight -
                 12;
         }
-        dialog.innerHTML =
-            `<div class="line"><h2>${icon("list")}Nesta Ficha</h2><button aria-label="Fechar">${icon("cross")}</button></div>` +
-            targets
-                .map(
-                    (t, i) =>
-                        `<button class="jumpTo" data-jump="${i}">${icon(t.dataset.kind || "doc")}${esc(t.querySelector("h2,.pfLabel").textContent)}</button>`,
-                )
-                .join("");
-        nav.querySelector("[data-index]").onclick = () => dialog.showModal();
-        dialog.onclick = (e) => {
-            const b = e.target.closest("button");
-            if (!b) return;
-            dialog.close();
-            if (b.dataset.jump) jump(targets[Number(b.dataset.jump)]);
+        nav.querySelector("[data-index]").onclick = (evento) => {
+            const lista = document.createElement("nav");
+            lista.className = "modoEstudio modoLista";
+            lista.setAttribute("aria-label", "Nesta Ficha");
+            lista.innerHTML = targets.map((t, i) =>
+                `<button type="button" class="jumpTo" data-jump="${i}">${icon(t.dataset.kind || "doc")}
+                 ${esc(t.querySelector("h2,.pfLabel").textContent)}${icon("arrow")}</button>`,
+            ).join("");
+            lista.onclick = e => {
+                const b = e.target.closest("[data-jump]");
+                if (!b) return;
+                EstudioGaveta.dispensar();
+                jump(targets[Number(b.dataset.jump)]);
+            };
+            EstudioGaveta.abrir({
+                tamanho: "menor", titulo: "Nesta Ficha", selo: estudioModos.selo("list"),
+                corpo: lista, origem: evento.currentTarget,
+            });
         };
         const highlight = () => {
             const y = nav.getBoundingClientRect().bottom + 48;
@@ -546,7 +549,7 @@ export function createProfile({
             const count = nameSources.length;
             if (!count) return "";
             const text = count === 1 ? "1 Fonte" : count + " Fontes";
-            return `<button type="button" id="pfNameSources" class="pfPill" data-tone="gray" aria-label="${text} para o nome. Ver origens e datas" aria-haspopup="dialog" aria-controls="pfNameDialog">${text}</button>`;
+            return `<button type="button" id="pfNameSources" class="pfPill" data-tone="gray" aria-label="${text} para o nome. Ver origens e datas" aria-haspopup="dialog">${text}</button>`;
         }
         const parents = new Set(groups.family.filter(({ e }) => e.de === root.id)
             .map(({ e }) => parentRoles[e.vinculo]).filter(Boolean));
@@ -783,19 +786,7 @@ export function createProfile({
         <div id="pfHistory"></div><p>Registre tentativas de contato, visitas e próximos passos.</p><textarea id="pfNote" aria-label="Anotações da Ficha" maxlength="10000" placeholder="Escreva uma anotação…">${esc(estado.nota)}</textarea>
         <div class="line"><small id="pfSaved" role="status">Só na sua conta</small><button id="saveNote" class="primary">Salvar</button></div></article>
         </div>
-        ${nameSources.length ? `<dialog id="pfNameDialog" aria-labelledby="pfNameTitle">
-            <form method="dialog" class="line"><h2 id="pfNameTitle">Fontes do Nome</h2><button aria-label="Fechar">${icon("cross")}</button></form>
-            <p>${esc(displayName)}</p>${evidence({ fontes: nameSources })}
-        </dialog>` : ""}</div>
-        <dialog id="pfJump" aria-label="Seções da Ficha"></dialog>
-        <dialog id="pfRegister" aria-label="Registrar Tentativa">
-            <form method="dialog" class="line"><h2>Registrar Tentativa</h2><button aria-label="Fechar">${icon("cross")}</button></form>
-            <p id="pfTarget"></p>
-            <button class="secondary" data-choice="confirmado">${icon("check")}Confirmar Contato</button>
-            <button class="secondary" data-choice="sem_resposta">${icon("calendar")}Sem resposta</button>
-            <button class="secondary" data-choice="descartado">${icon("cross")}Descartar Contato</button>
-        </dialog>
-        <dialog id="sourceDialog"><div class="line"><h2>Consultas</h2><button id="closeSources" aria-label="Fechar catálogo">${icon("cross")}</button></div><div id="sheet"></div></dialog>`;
+        </div>`;
         profileNav();
         const note = $("#pfNote"),
             saved = $("#pfSaved"),
@@ -890,19 +881,58 @@ export function createProfile({
                 if (profileTrail.length >= 20) profileTrail.shift();
                 profileTrail.push({ from: location.hash, to: link.hash, ...capture() });
             });
-        const register = $("#pfRegister");
-        let contact;
-        for (const b of all("[data-register]"))
-            b.onclick = () => {
-                contact = b.closest(".pfContact").dataset.contactId;
-                $("#pfTarget").textContent = textoFicha(label(nodes.get(contact)));
-                register.showModal();
+        for (const b of all("[data-register]")) {
+            b.setAttribute("aria-haspopup", "dialog");
+            b.onclick = () => tentativa(b);
+        }
+        function tentativa(origem) {
+            const contato = origem.closest(".pfContact").dataset.contactId;
+            const alvo = textoFicha(label(nodes.get(contato)));
+            const vinculo = caso && f.origens?.find(o => Number(o.investigacao_id) === Number(caso));
+            const form = document.createElement("form");
+            form.id = "pfRegister";
+            form.className = "modoEstudio";
+            form.innerHTML = `<fieldset><legend>Como Foi o Contato?</legend><div class="mt">
+                <button type="button" data-choice="confirmado" aria-pressed="false">Confirmado</button>
+                <button type="button" data-choice="sem_resposta" aria-pressed="false">Sem Resposta</button>
+                <button type="button" data-choice="descartado" aria-pressed="false">Descartado</button>
+            </div></fieldset>
+            <label>Anotação da Ficha<textarea maxlength="10000" rows="3" placeholder="O que você verificou?"></textarea></label>
+            <p role="alert"></p>`;
+            const texto = form.querySelector("textarea");
+            texto.value = note.value;
+            form.append(estudioModos.contexto(caso ? tituloEstudio(vinculo?.nome) || "#" + caso : "Sem Caso"));
+            const salvar = estudioModos.botao(caso ? "Salvar no Caso" : "Salvar na Ficha", form);
+            salvar.disabled = true;
+            let escolha;
+            const opcoes = form.querySelectorAll("[data-choice]");
+            for (const opcao of opcoes) {
+                opcao.onclick = () => {
+                    escolha = opcao.dataset.choice;
+                    for (const outra of opcoes) outra.setAttribute("aria-pressed", String(opcao === outra));
+                    salvar.disabled = false;
+                };
+            }
+            form.onsubmit = async e => {
+                e.preventDefault();
+                if (!escolha || salvar.disabled) return;
+                salvar.disabled = true;
+                texto.readOnly = true;
+                form.querySelector("fieldset").disabled = true;
+                const erro = form.querySelector("[role=alert]");
+                erro.textContent = "";
+                const ok = await storeProfile(contato, escolha, true, false, texto.value, erro);
+                if (!form.isConnected) return;
+                if (ok) return EstudioGaveta.fechar();
+                form.querySelector("fieldset").disabled = false;
+                texto.readOnly = false;
+                salvar.disabled = false;
             };
-        for (const b of all("#pfRegister [data-choice]"))
-            b.onclick = () => {
-                register.close();
-                storeProfile(contact, b.dataset.choice, true);
-            };
+            EstudioGaveta.abrir({
+                tamanho: "menor", titulo: "Registrar Tentativa", apoio: alvo,
+                selo: estudioModos.selo("note"), corpo: form, pe: salvar, origem,
+            });
+        }
         const statuses = {
             confirmado: "Você confirmou",
             descartado: "Descartado",
@@ -976,6 +1006,8 @@ export function createProfile({
             value,
             registerAttempt = false,
             undoLast = false,
+            text = note.value,
+            aviso,
         ) {
             const old = marks[key];
             if (key) {
@@ -985,7 +1017,7 @@ export function createProfile({
             }
             const buttons = [save, ...all("[data-register], .pfUndo")];
             buttons.forEach((b) => (b.disabled = true));
-            const text = note.value;
+            const original = note.value;
             saved.textContent = "Salvando…";
             try {
                 const result = await api(
@@ -1000,11 +1032,13 @@ export function createProfile({
                     "PUT",
                 );
                 revision = result.revisao;
+                if (registerAttempt && note.value === original) note.value = text;
                 estado.nota = text;
                 log = result.tentativas || [];
                 if (saved.isConnected) displayMarks();
                 saved.textContent =
                     note.value === text ? "Salvo" : "Alterações pendentes";
+                return true;
             } catch (err) {
                 if (key) {
                     if (old) marks[key] = old;
@@ -1012,7 +1046,9 @@ export function createProfile({
                     if (saved.isConnected) displayMarks();
                 }
                 saved.textContent = "Não salvo";
-                toast(err.message);
+                if (aviso?.isConnected) aviso.textContent = err.message;
+                else toast(err.message);
+                return false;
             } finally {
                 buttons.forEach((b) => (b.disabled = false));
             }
@@ -1033,8 +1069,7 @@ export function createProfile({
             if (caso) location.hash = "caso/" + caso;
             else start(p.documento);
         };
-        const dialog = $("#sourceDialog"),
-            offers = $("#pfOptions");
+        const offers = $("#pfOptions");
         // A primeira leitura da ficha independe de orçamento, preços e ofertas.
         let stock;
         function loadCatalog() {
@@ -1080,7 +1115,24 @@ export function createProfile({
         function requestCatalog() {
             if (offers.isConnected) loadCatalog().catch(() => {});
         }
-        $("#pfNameSources")?.addEventListener("click", () => $("#pfNameDialog").showModal());
+        const nomeBotao = $("#pfNameSources");
+        function fontesDoNome() {
+            const corpo = document.createElement("div");
+            corpo.className = "modoEstudio";
+            corpo.innerHTML = `<dl class="modoDados"><div><dt>Nome</dt><dd>${esc(displayName)}</dd></div>
+                <div><dt>${docType}</dt><dd>${esc(fmt(p.documento))}</dd></div></dl>${evidence({ fontes: nameSources })}`;
+            const lista = corpo.querySelector(".pfEvidence");
+            lista.className = "modoLista";
+            for (const link of lista.querySelectorAll("a")) {
+                if (!link.querySelector(".stamp")) link.prepend(estudioModos.selo("doc"));
+            }
+            lista.onclick = event => abrirResultado(event, p.id, fontesDoNome);
+            EstudioGaveta.abrir({
+                tamanho: "menor", titulo: "Fontes do Nome", selo: estudioModos.selo("identidade"),
+                corpo, origem: nomeBotao,
+            });
+        }
+        nomeBotao?.addEventListener("click", fontesDoNome);
         const cadastro = pj ? "Situação do CNPJ" : "Situação do CPF";
         const checks = {
             parentes: ["Contatos e Parentes", [["investigativa_cpf", "Fonte Privada"]]],
@@ -1225,24 +1277,28 @@ export function createProfile({
             input.addEventListener("input", requestCatalog, { once: true });
         for (const button of el.querySelectorAll(".pfFilters [data-mode], [data-index]"))
             button.addEventListener("click", requestCatalog, { once: true });
-        $("#closeSources").onclick = () => dialog.close();
         $("#pfSummaryConsult").onclick = novaConsulta;
-        $("#allSources").onclick = async () => {
+        $("#allSources").onclick = async (evento) => {
             options.open = false;
+            const origem = evento.currentTarget;
+            const sheet = document.createElement("div");
+            sheet.id = "sheet";
+            const mostrar = () => consultarPessoa({
+                pessoaId: p.id, listaFontes: sheet, titulo: "Todas as Fontes", origem,
+            });
+            mostrar();
+            sheet.textContent = "Carregando fontes…";
             try {
                 const cat = await loadCatalog();
-                if (!dialog.isConnected) return;
-                catalogSheet(
-                    dialog.querySelector("#sheet"),
-                    cat,
-                    "",
-                    f,
-                    linksByNode.get(rede.raiz) || [],
-                );
-                dialog.showModal();
-                $("#find").focus({ preventScroll: true });
+                if (!sheet.isConnected || !origem.isConnected) return;
+                const voltar = () => {
+                    mostrar();
+                    sheet.querySelector("#find").focus({ preventScroll: true });
+                };
+                catalogSheet(sheet, cat, "", f, linksByNode.get(rede.raiz) || [], null, voltar);
+                sheet.querySelector("#find").focus({ preventScroll: true });
             } catch (e) {
-                if (dialog.isConnected && e.name !== "AbortError") toast(e.message);
+                if (sheet.isConnected && e.name !== "AbortError") sheet.textContent = e.message;
             }
         };
         if (restore) {
