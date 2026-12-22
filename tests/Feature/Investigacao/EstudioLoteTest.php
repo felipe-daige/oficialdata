@@ -359,7 +359,7 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
         $amostras['lotes'][$chave] = compact('emCurso', 'andamento', 'final', 'resultado', 'pagina');
     };
     $cenario('localizar', [$quod], [$quod => $positiva($registros)]);
-    $post("$base/sincronizar", ['apos' => 0]);
+    $amostras['sincronizar'] = $post("$base/sincronizar", ['apos' => 0]);
     $amostras['jaTem'] = $get("$base/ficha/$id");
     $amostras['comEndereco'] = $post("$base/perfil/$id", ['somente_locais' => true]);
     $amostras['catalogoFicha'] = $get("$base/catalogo/$id?familias=1");
@@ -415,7 +415,7 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
     $bens = bensDoEstudio();
     foreach (['certidoes' => $docs, 'dividas' => $debitos, 'bens' => $bens] as $familia => $dados) {
         $fontes = array_keys($dados);
-        $cenario($familia, $fontes, $dados, array_slice($dados, 0, 1));
+        $cenario($familia, $fontes, $dados, array_slice($dados, $familia === 'certidoes' ? 1 : 0, 1));
         $cenario($familia.'Vazio', $fontes, array_fill_keys($fontes, $familia === 'certidoes' ? ['status' => 'NAO_ENCONTRADO'] : $negativa));
     }
     $docs += array_fill_keys(['cnd_estadual', 'cnd_municipal', 'certidao_stj', 'certidao_tjms', 'certidao_tjms_criminal',

@@ -81,8 +81,8 @@
     }
   }
 
-  const cabecalho = simbolo => `<header class="cabResultado">
-    <span class="arteResultado">${icon(simbolo)}<sc-if value="{{sucesso}}"><i>${icon("check")}</i></sc-if></span>
+  const cabecalho = (simbolo, arte = icon(simbolo)) => `<header class="cabResultado">
+    <span class="arteResultado">${arte}<sc-if value="{{sucesso}}"><i>${icon("check")}</i></sc-if></span>
     <div><h3><sc-for list="{{totais}}" as="t"><span data-total>{{t.n}}</span>{{t.rotulo}}</sc-for>{{titulo}}</h3>
       <sc-if value="{{apoio}}"><p class="apoio">{{apoio}}</p></sc-if></div>
   </header>`;
@@ -269,6 +269,186 @@
     }
   }
 
+  // O molde aceita apenas texto e atributos inertes. Imagem e PDF são
+  // vinculados depois, limitados aos caminhos locais usados pelo Estúdio.
+  const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+  const dinheiro = valor => Number.isFinite(valor) ? brl.format(valor) : "";
+  const mesmaFonte = (f, chave) => f.chave === chave || f.executada === chave;
+  const marca = chave => `<span class="marcaFonte" data-orgao="{{${chave}}}" aria-hidden="true">${icon("registro")}</span>`;
+  const dado = (rotulo, chave, icone) => campo(`${icon(icone)}${rotulo}`, chave);
+  const semResultados = `<sc-if value="{{vazias.length}}">
+    <section class="cartaoResultado semResultados">
+      <sc-for list="{{vazias}}" as="v">
+        <article class="linhaFonte">
+          ${marca("v.fonte")}
+          <div><b>{{v.nome}}</b>
+            <sc-if value="{{v.data}}"><span class="seloData">${icon("calendar")}{{v.data}}</span></sc-if>
+            <span class="situacaoFonte">{{v.texto}}</span>
+          </div>
+        </article>
+      </sc-for>
+    </section></sc-if>`;
+  function vazias(dados, chaves, texto = "Nada encontrado") {
+    return (dados.detalhe?.resumo.sem_resultados || [])
+      .filter(v => chaves.includes(v.fonte))
+      .map(v => ({ ...v, nome: nomeFonte(v), data: dataDaConsulta(v.data), texto }));
+  }
+  function nomeFonte(item) {
+    return ({
+      cnd_federal: "Federal", cnd_federal_direta: "Federal", cndt: "Trabalhista",
+      certidao_tjsp_civel: "TJSP Cível", certidao_tjsp_criminal: "TJSP Criminal",
+    })[item.fonte || item.chave] || item.nome;
+  }
+
+  class ResultadoFontes extends ResultadoFamilia {
+    aoMontar(el) {
+      super.aoMontar(el);
+      for (const selo of el.querySelectorAll("[data-orgao]")) {
+        const f = this.dados.fontes.find(f => mesmaFonte(f, selo.dataset.orgao));
+        const logo = f?.marca?.logo;
+        if (!/^\/?images\/orgaos\/[\w/-]+\.(?:svg|webp|png|jpe?g)$/i.test(logo)) continue;
+        const img = new Image();
+        img.alt = "";
+        img.onload = () => selo.replaceChildren(img);
+        img.src = "/" + logo.replace(/^\//, "");
+      }
+    }
+  }
+
+  const arteCertidoes = `<svg class="ilustraFamilia" width="50" height="42" aria-hidden="true" viewBox="0 0 108 90" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round">
+    <path class="wash" d="m23 13 57-4 4 65-57 6Z"/>
+    <rect class="sheet" x="26" y="6" width="55" height="69" rx="2"/>
+    <path d="M30 10h47v61H30ZM35 15h37v51H35Z" stroke-width=".95"/>
+    <path d="M45 26h16m-15-6 7-3 7 3Zm2 2v2m4-2v2m5-2v2M41 32h24m-26 6h29m-29 5h25m-25 5h21m-21 5h19" />
+    <path d="M40 63q11-13 7-5t4 1q-4 5 6 2"/>
+    <g class="lift">
+    <path class="solid" d="m68 59-6 24 9-5 6 7 3-20 6 17 5-8 8 3-12-23Z"/>
+    <circle cx="78" cy="51" r="17" class="sheet"/>
+    <circle cx="78" cy="51" r="14" stroke-dasharray="1 2" stroke-width="3"/>
+    <circle cx="78" cy="51" r="10" class="solid"/>
+    <path d="m73 51 3 3 7-7" stroke="white" stroke-width="2.5"/>
+    </g>
+    </svg>`;
+  function vereditos(lista) {
+    const contar = estado => lista.filter(c => c.estado === estado).length;
+    const negativas = contar("negativa"), positivas = contar("positiva");
+    if (!negativas && !positivas) return [];
+    return [
+      { n: negativas, rotulo: " " + plural(negativas, "negativa") + " e " },
+      { n: positivas, rotulo: " " + plural(positivas, "positiva") },
+    ];
+  }
+  const folhas = mini => `<div class="folhasCertidoes${mini ? " pequenas" : ""}">
+    <sc-for list="{{folhas}}" as="c"><div class="folhaConsulta {{c.estado}}" title="{{c.nome}}">
+      <span class="papelCertidao" aria-hidden="true">
+        <i></i><i></i><i></i>${mini ? "" : "<i></i><i></i><i></i>"}
+        <sc-if value="{{c.carimbo}}"><em class="carimbo">
+          <sc-if value="{{c.negativa}}">${icon("check")}</sc-if>{{c.sinal}}
+        </em></sc-if>
+      </span>
+      <span>{{c.rotulo}}</span>
+      ${mini ? "" : '<span class="estadoCertidao">{{c.situacao}}</span>'}
+    </div></sc-for>
+  </div>`;
+  const motivo = `<sc-if value="{{c.comMotivo}}">
+    <dl class="camposFonte">${dado("Motivo", "c.motivo", "note")}${dado("Processo", "c.processo", "processo")}${dado("Valor", "c.reais", "wallet")}</dl>
+  </sc-if>`;
+  const validade = `<sc-if value="{{c.validade}}"><span class="seloData">${icon("clock")}Validade {{c.validade}}</span></sc-if>`;
+  const pdf = `<sc-if value="{{c.pdf}}"><a class="abrirPDF" data-pdf="{{c.pdf}}" title="Abrir PDF"
+    aria-label="Abrir PDF de {{c.nome}}" target="_blank" rel="noopener">${icon("doc")}</a></sc-if>`;
+
+  function certidao(c) {
+    const negativa = c.estado === "negativa", positiva = c.estado === "positiva";
+    const situacao = negativa ? "Negativa" : positiva ? "Positiva" : "Indeterminada";
+    const reais = dinheiro(c.valor);
+    let pdf;
+    if (c.comprovante_url) {
+      const url = new URL(c.comprovante_url, location.origin);
+      if (/^\/app\/consulta\/resultado\/\d+\/comprovante\/[\w-]+$/.test(url.pathname))
+        pdf = url.pathname + "?preview=1";
+    }
+    return {
+      ...c, negativa, positiva, situacao, reais, pdf, rotulo: nomeFonte(c),
+      carimbo: true, sinal: negativa ? "" : positiva ? "!" : "?",
+      comMotivo: !!(c.motivo || c.processo || reais),
+    };
+  }
+
+  class EmitindoCertidoes extends Processando {
+    static molde = `${folhas(false)}
+      <div class="veredito" role="status"><span class="apoio">Veredito</span>
+        <div class="pontosCertidoes" aria-hidden="true">
+          <sc-for list="{{folhas}}" as="c"><i class="{{c.estado}}"></i></sc-for>
+        </div>
+        <span class="apoio andamentoFamilia"><span class="spin" aria-hidden="true"></span>{{andamento}}</span>
+      </div>
+      <sc-for list="{{alertas}}" as="c">
+        <section class="alertaCertidao"><b>Atenção na Certidão {{c.rotulo}}</b>${motivo}</section>
+      </sc-for>`;
+    valores() {
+      const { fontes, detalhe, mensagem } = this.dados;
+      const folhas = fontes.map(f => {
+        const c = f.respondida && detalhe?.certidoes.find(c => mesmaFonte(f, c.fonte));
+        if (c) return certidao(c);
+        return { rotulo: nomeFonte(f), nome: f.nome, estado: f.respondida ? "recebida" : "esperando",
+          situacao: f.ativa ? "Emitindo" : f.texto };
+      });
+      const saldo = vereditos(folhas).map(t => t.n + t.rotulo).join("");
+      const andamento = mensagem === "Reconectando" ? mensagem : saldo || "Emitindo " + porExtenso(folhas.length, "certidão", "certidões");
+      return { folhas, andamento, alertas: folhas.filter(c => c.positiva && c.comMotivo) };
+    }
+  }
+
+  class Certidoes extends ResultadoFontes {
+    static molde = `<div class="resultadoFamilia resultadoCertidoes">
+      ${cabecalho("certificate", arteCertidoes)}
+      <sc-if value="{{folhas.length}}">${folhas(true)}</sc-if>
+      <sc-for list="{{positivas}}" as="c">
+        <article class="cartaoResultado certidaoPositiva">
+          <header>${marca("c.fonte")}<h4>{{c.rotulo}}</h4><span class="estadoCertidao positiva">Positiva</span>${pdf}</header>
+          ${motivo}${validade}
+        </article>
+      </sc-for>
+      <sc-for list="{{grupos}}" as="grupo">
+        <section class="cartaoResultado listaCertidoes">
+          <header><span class="iconeResultado">${icon("doc")}</span><h4>{{grupo.titulo}}</h4></header>
+          <sc-for list="{{grupo.lista}}" as="c">
+            <article class="linhaFonte">
+              ${marca("c.fonte")}
+              <div><b>{{c.rotulo}}</b>${validade}</div>
+              <span class="estadoCertidao {{c.estado}}">{{c.situacao}}</span>${pdf}
+            </article>
+          </sc-for>
+        </section>
+      </sc-for>
+      ${semResultados}
+    </div>`;
+    valores() {
+      const { detalhe, fontes } = this.dados;
+      const lista = detalhe.certidoes.map(certidao);
+      const sem = vazias(this.dados, fontes.flatMap(f => [f.chave, f.executada]));
+      const ordem = c => fontes.findIndex(f => mesmaFonte(f, c.fonte));
+      const folhas = [...lista].sort((a, b) => ordem(a) - ordem(b));
+      const positivas = lista.filter(c => c.positiva);
+      const grupos = ["negativa", "indeterminada"].map(estado => {
+        const itens = lista.filter(c => c.estado === estado);
+        return { titulo: porExtenso(itens.length, estado), lista: itens };
+      }).filter(g => g.lista.length);
+      const pdfs = lista.filter(c => c.pdf).length;
+      const totais = vereditos(lista);
+      const titulo = totais.length ? "" : lista.length ? porExtenso(lista.length, "indeterminada")
+        : sem.length ? "Nada encontrado" : this.dados.situacao;
+      return { folhas, positivas, grupos, vazias: sem, totais, titulo, sucesso: !!lista.length,
+        apoio: pdfs ? porExtenso(pdfs, "PDF disponível", "PDFs disponíveis") : "" };
+    }
+    aoMontar(el) {
+      super.aoMontar(el);
+      for (const a of el.querySelectorAll("[data-pdf]")) a.href = a.dataset.pdf;
+    }
+  }
+
+  definir("processando:certidoes", EmitindoCertidoes);
+  definir("resultado:certidoes", Certidoes);
   definir("processando:localizar", Localizando);
   definir("processando:processos", BuscaNacional);
   definir("resultado:localizar", Contatos);

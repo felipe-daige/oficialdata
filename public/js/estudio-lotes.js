@@ -32,7 +32,8 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
     };
   }
   const esperas = [2000, 4000, 8000];
-  const temDetalhe = lote => lote.familia === "localizar" || lote.familia === "processos";
+  const porResposta = lote => ["certidoes"].includes(lote.familia);
+  const temDetalhe = lote => porResposta(lote) || lote.familia === "localizar" || lote.familia === "processos";
   const pilulas = document.createElement("div");
   pilulas.className = "pilulas";
   pilulas.setAttribute("aria-live", "polite");
@@ -73,7 +74,8 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
       const nome = f.chave === "investigativa_cpf" ? "Base Privada" : texto(tituloEstudio(f.nome || f.label || f.chave));
       const chave = f.chave || nome;
       if (!grupos.has(chave)) grupos.set(chave, []);
-      grupos.get(chave).push({ ...linha(nome, f), chave });
+      const respondida = ["recebida", "concluido", "sucesso", "finalizado", "vazio"].includes(f.estado || f.status);
+      grupos.get(chave).push({ ...linha(nome, f), chave, executada: f.executada, marca: f.marca, respondida });
     }
     return [...grupos.values()].map(grupo => {
       const [primeira] = grupo;
@@ -81,7 +83,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
       const pendente = grupo.find(x => x.ativa) || grupo.find(x => !x.tom);
       if (pendente) return pendente;
       const quantidade = somarQuantidades(grupo);
-      if (quantidade !== null) return linha(primeira.nome, { estado: "recebida", quantidade });
+      if (quantidade !== null) return { ...primeira, ...linha(primeira.nome, { estado: "recebida", quantidade }) };
       if (grupo.every(x => x.texto === primeira.texto)) return { ...primeira, quantidade: null };
       const avisos = grupo.some(x => x.tom === "aviso");
       return { nome: primeira.nome, texto: avisos ? "Com ressalvas" : "Resposta recebida", tom: avisos ? "aviso" : "ok" };
@@ -200,6 +202,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
     ficha.className = "grande bp";
     ficha.textContent = "Abrir na Ficha";
     ficha.onclick = () => gaveta.fechar();
+    if (lote.familia === "certidoes") return ficha;
     acoes.append(nova, ficha);
     return acoes;
   }
@@ -214,7 +217,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
     const final = lote.dados.final;
     const classe = final ? EstudioTela.Resultado : EstudioTela.Processando;
     const propria = temDetalhe(lote) && !lote.descobrir &&
-      (final ? lote.dados.detalhe : lote.nacional || lote.familia === "localizar");
+      (final ? lote.dados.detalhe : lote.nacional || lote.familia === "localizar" || porResposta(lote));
     const molde = (final ? "resultado:" : "processando:") + (propria ? lote.familia : lote.simbolo);
     lote.tela = EstudioTela.montar(molde, lote.dados, classe);
     const link = document.createElement("a");
@@ -342,7 +345,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
       if (!r || r.success === false || (r.consulta_lote_id != null && Number(r.consulta_lote_id) !== id)) throw Error();
       lote.dados = resumo(lote, r);
       identificar(lote, r.rede);
-      if (!lote.dados.final) return iniciar({ ...info, id, fontes: lote.fontes, inicio: Date.now() }, true, lote.url);
+      if (!lote.dados.final) return iniciar({ ...info, id, fontes: lote.dados.fontes.map(f => f.nome), inicio: Date.now() }, true, lote.url);
       if (temDetalhe(lote) && !lote.dados.erro) lote.dados.detalhe = await lerDetalhe(lote, leitura.signal);
       if (atual()) exibir(lote);
     } catch {
@@ -367,6 +370,10 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
       if (!r.ok || r.redirected) return;
       const detalhe = await r.json();
       const resumo = detalhe.resumo;
+      if (porResposta(lote)) {
+        if (!Array.isArray(resumo?.sem_resultados) || !Array.isArray(detalhe[lote.familia])) return;
+        if (!detalhe[lote.familia].length && !resumo.sem_resultados.length) return;
+      }
       if (Array.isArray(detalhe.contatos) && Array.isArray(detalhe.processos) && resumo &&
           ["previstas", "feitas", "processos", "tribunais_com_processo", "enderecos", "telefones", "emails"]
             .every(k => Number.isInteger(resumo[k]) && resumo[k] >= 0) &&
@@ -378,7 +385,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
   // cancela ambas. Só o horário da próxima leitura sobrevive à recarga.
   async function detalhar(lote) {
     const leitura = lote.leitura = new AbortController();
-    lote.proximaLeitura = Date.now() + 5000;
+    if (lote.nacional) lote.proximaLeitura = Date.now() + 5000;
     try { salvar(lote); } catch { /* O acompanhamento em memória continua. */ }
     const limite = setTimeout(() => leitura.abort(), 8000);
     const detalhe = await lerDetalhe(lote, leitura.signal);
@@ -389,6 +396,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
       lote.terminal.detalhe = detalhe;
       concluir(lote);
     } else if (detalhe) atualizar(lote, { ...lote.dados, detalhe });
+    else lote.ultimaResposta = null;
   }
 
   async function consultar(lote) {
@@ -421,6 +429,15 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar) {
         if (lote.nacional) {
           dados.detalhe = lote.dados.detalhe;
           if (!lote.leitura && lote.proximaLeitura <= Date.now()) detalhar(lote);
+        } else if (porResposta(lote)) {
+          // A rede comanda a cena. Uma leitura por mudança de fontes recebidas,
+          // além da leitura definitiva. Nunca gravar o conteúdo no navegador.
+          dados.detalhe = lote.dados.detalhe;
+          const recebidas = dados.fontes.filter(f => f.respondida).map(f => f.executada || f.chave).sort().join("|");
+          if (!lote.leitura && recebidas && recebidas !== lote.ultimaResposta) {
+            lote.ultimaResposta = recebidas;
+            detalhar(lote);
+          }
         }
         atualizar(lote, dados);
         const intervalo = Date.now() - lote.inicio >= 120000 ? 5000 : 1500;

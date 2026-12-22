@@ -199,3 +199,245 @@
   .gaveta .onda + .onda { transform: scale(1.7); opacity: .2; }
   .gaveta :is(.barraNacional, .anosConsulta progress)::-webkit-progress-value { transition: none; }
 }
+
+/* Certidões, dívidas e bens compartilham os campos e a origem de cada resposta. */
+.gaveta .passo {
+  --cena: var(--fundo, var(--bg));
+  --papel: var(--folha, var(--paper));
+  --risco: #cdd6e3;
+  --conforme: #0d6b3a;
+  --conforme-bg: #e5f5eb;
+  --alerta-fonte: #a3271f;
+  --alerta-fonte-bg: #fde7e4;
+  --traco-arte: #1d3f78;
+  --fundo-arte: #e8effb;
+  --detalhe-arte: #f2a33a;
+}
+.dark .gaveta .passo {
+  --risco: #33425a;
+  --conforme: #8fdfb0;
+  --conforme-bg: #163a29;
+  --alerta-fonte: #ffaaa0;
+  --alerta-fonte-bg: #43211e;
+  --traco-arte: #b9cdf0;
+  --fundo-arte: #1c2a44;
+  --detalhe-arte: #f5b04e;
+}
+.gaveta .arteResultado > svg.ilustraFamilia {
+  width: 50px;
+  height: 42px;
+  stroke: currentColor;
+  stroke-width: 1.45;
+  color: var(--traco-arte);
+}
+.gaveta .ilustraFamilia .sheet { fill: var(--papel); }
+.gaveta .ilustraFamilia .wash { fill: var(--fundo-arte); }
+.gaveta .ilustraFamilia .solid { fill: var(--detalhe-arte); }
+.gaveta .ilustraFamilia + i { color: var(--papel); background: var(--conforme); }
+.gaveta .marcaFonte {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 30px;
+  padding: 3px 5px;
+  border: 1px solid var(--pauta, var(--edge));
+  border-radius: 8px;
+  background: var(--acao-suave, var(--pale));
+  color: var(--link, var(--blue));
+}
+.gaveta .marcaFonte:has(img) { background: #fff; }
+.gaveta .marcaFonte img { width: 28px; height: 22px; object-fit: contain; }
+.gaveta .marcaFonte svg { width: 18px; height: 18px; }
+.gaveta dl.camposFonte { grid-template-columns: minmax(0, 1fr); }
+.gaveta .camposFonte dt, .gaveta .seloData { display: flex; align-items: center; gap: 5px; }
+.gaveta .camposFonte svg, .gaveta .seloData svg { flex: none; width: 15px; height: 15px; }
+.gaveta .seloData {
+  width: fit-content;
+  padding: 5px 9px;
+  border: 1px solid var(--pauta, var(--edge));
+  border-radius: 99px;
+  color: var(--tinta-suave, var(--sub));
+  background: var(--cena);
+  font-size: 14px;
+  font-weight: 500;
+}
+.gaveta .linhaFonte {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  animation: fonte-entra .4s var(--entra) both;
+}
+.gaveta .linhaFonte + .linhaFonte { border-top: 1px solid var(--pauta, var(--edge)); }
+.gaveta .linhaFonte > div { flex: 1; min-width: 0; display: grid; gap: 5px; }
+.gaveta .linhaFonte b { font-size: 16px; font-weight: 600; }
+.gaveta .situacaoFonte { font-size: 14px; color: var(--tinta-suave, var(--sub)); }
+.gaveta .linhaFonte:nth-of-type(2) { animation-delay: .1s; }
+.gaveta .linhaFonte:nth-of-type(3) { animation-delay: .2s; }
+.gaveta .linhaFonte:nth-of-type(n+4) { animation-delay: .3s; }
+@keyframes fonte-entra { from { opacity: 0; transform: translateY(12px); } }
+@keyframes fonte-pulsa {
+  0%, 100% { box-shadow: 0 0 0 0 transparent; }
+  50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--alerta-fonte) 16%, transparent); }
+}
+
+/* A impressão se repete sem atribuir um veredito às folhas em espera. */
+.gaveta .folhasCertidoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 86px), 1fr));
+  gap: 14px 8px;
+  padding: 16px 10px 12px;
+  border-radius: 12px;
+  background: var(--cena);
+}
+.gaveta .folhaConsulta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+.gaveta .papelCertidao {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(100%, 76px);
+  height: 96px;
+  padding: 12px 9px;
+  border-radius: 5px;
+  background: var(--papel);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 12%);
+}
+.gaveta .papelCertidao i { height: 4px; border-radius: 2px; background: var(--risco); }
+.gaveta .papelCertidao i:nth-child(even) { width: 65%; }
+.gaveta .esperando .papelCertidao i { animation: certidao-imprime 2.2s ease-in-out infinite; transform-origin: left; }
+.gaveta .papelCertidao i:nth-child(2) { animation-delay: .15s; }
+.gaveta .papelCertidao i:nth-child(3) { animation-delay: .3s; }
+.gaveta .papelCertidao i:nth-child(4) { animation-delay: .45s; }
+.gaveta .papelCertidao i:nth-child(5) { animation-delay: .6s; }
+.gaveta .papelCertidao i:nth-child(6) { animation-delay: .75s; }
+@keyframes certidao-imprime {
+  0%, 100% { opacity: .3; transform: scaleX(.1); }
+  24%, 68% { opacity: 1; transform: scaleX(1); }
+}
+.gaveta :is(.folhaConsulta, .estadoCertidao, .pontosCertidoes i) {
+  --selo: var(--tinta-suave, var(--sub));
+  --selo-bg: var(--acao-suave, var(--pale));
+}
+.gaveta :is(.folhaConsulta, .estadoCertidao, .pontosCertidoes i).negativa {
+  --selo: var(--conforme);
+  --selo-bg: var(--conforme-bg);
+}
+.gaveta :is(.folhaConsulta, .estadoCertidao, .pontosCertidoes i).positiva {
+  --selo: var(--alerta-fonte);
+  --selo-bg: var(--alerta-fonte-bg);
+}
+.gaveta .carimbo {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border: 3px double currentColor;
+  border-radius: 50%;
+  background: var(--selo-bg);
+  color: var(--selo);
+  font-size: 21px;
+  font-weight: 800;
+  font-style: normal;
+  transform: rotate(-12deg);
+  animation: certidao-carimba .4s cubic-bezier(.3, 1.5, .5, 1) both;
+}
+.gaveta .carimbo svg { width: 21px; height: 21px; stroke-width: 2.6; }
+@keyframes certidao-carimba {
+  from { opacity: 0; transform: rotate(-30deg) scale(2.4); }
+  to { opacity: 1; transform: rotate(-12deg) scale(1); }
+}
+.gaveta .estadoCertidao {
+  width: fit-content;
+  padding: 4px 8px;
+  border-radius: 99px;
+  font-size: 14px;
+  line-height: 1.2;
+  color: var(--selo);
+  background: var(--selo-bg);
+  font-weight: 600;
+}
+.gaveta .folhaConsulta .estadoCertidao { --selo: inherit; --selo-bg: inherit; margin-top: auto; }
+.gaveta .esperando .estadoCertidao { background: transparent; }
+.gaveta .veredito { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.gaveta .veredito > :first-child { width: 100%; }
+.gaveta .pontosCertidoes { display: flex; gap: 6px; flex-wrap: wrap; }
+.gaveta .pontosCertidoes i { width: 24px; height: 24px; border-radius: 50%; background: var(--selo); }
+.gaveta .pontosCertidoes i.esperando { background: var(--selo-bg); }
+.gaveta .pontosCertidoes i:not(.esperando) { animation: certidao-revela .4s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes certidao-revela { from { opacity: 0; transform: scale(.4); } }
+.gaveta .alertaCertidao {
+  padding: 12px 14px;
+  border: 1px solid var(--alerta-fonte);
+  border-radius: 12px;
+  background: var(--alerta-fonte-bg);
+  animation: certidao-revela .4s var(--entra) both, fonte-pulsa 2.6s ease-in-out infinite;
+}
+.gaveta .alertaCertidao b { color: var(--alerta-fonte); }
+.gaveta .alertaCertidao dl { display: grid; gap: 10px; margin: 10px 0 0; }
+.gaveta .alertaCertidao dt { font-size: 14px; }
+.gaveta .alertaCertidao dd { margin: 3px 0 0; font-weight: 600; }
+.gaveta .folhasCertidoes.pequenas { gap: 10px 6px; padding: 12px 6px 10px; }
+.gaveta .pequenas .folhaConsulta { gap: 6px; }
+.gaveta .pequenas .papelCertidao {
+  width: 38px;
+  height: 46px;
+  gap: 4px;
+  padding: 7px 6px;
+  border-radius: 4px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 14%);
+}
+.gaveta .pequenas i { width: 100%; height: 3px; }
+.gaveta .pequenas .carimbo {
+  right: -7px;
+  bottom: -7px;
+  width: 20px;
+  height: 20px;
+  border: none;
+  transform: none;
+  background: var(--selo);
+  color: var(--papel);
+  font-size: 14px;
+  animation: certidao-revela .4s cubic-bezier(.3, 1.6, .5, 1) both;
+}
+.gaveta .pequenas .carimbo svg { width: 14px; height: 14px; }
+.gaveta .resultadoFamilia .certidaoPositiva {
+  border-color: color-mix(in srgb, var(--alerta-fonte) 45%, var(--pauta, var(--edge)));
+  animation-name: fonte-entra, fonte-pulsa;
+  animation-duration: .4s, 2.6s;
+  animation-timing-function: var(--entra), ease-in-out;
+  animation-iteration-count: 1, infinite;
+}
+.gaveta .certidaoPositiva header { background: var(--alerta-fonte-bg); }
+.gaveta .certidaoPositiva header:last-child { border: none; }
+.gaveta .certidaoPositiva > .seloData { margin: 0 12px 12px; }
+.gaveta .abrirPDF {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  color: var(--tinta-suave, var(--sub));
+  border-radius: 9px;
+}
+.gaveta .abrirPDF svg { width: 19px; height: 19px; }
+.gaveta .abrirPDF:is(:hover, :focus-visible) { color: var(--link, var(--blue)); background: var(--acao-suave, var(--pale)); }
+.gaveta .listaCertidoes { container-type: inline-size; }
+@container (max-width: 407px) {
+  .gaveta .listaCertidoes .linhaFonte { display: grid; grid-template-columns: 40px 1fr auto; gap: 6px 10px; }
+  .gaveta .listaCertidoes .estadoCertidao { grid-column: 2; }
+  .gaveta .listaCertidoes .abrirPDF { grid-area: 1 / 3 / 3; }
+}
