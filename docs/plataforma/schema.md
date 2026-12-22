@@ -9,6 +9,7 @@ tags: [plataforma, schema, banco, referencia]
 
 ## Instalação limpa
 
+- [x] 22/12/2026 | A tabela `alvos` leva o total a 132 nos mesmos nove arquivos. O esquema novo coincide com o anterior acrescido do SQL da tabela, das chaves e dos índices. Aplique esse SQL manualmente antes da atualização nas bases que já registraram a migration dos dossiês.
 - [x] 22/12/2026 — As 83 migrations passaram a 9 arquivos por domínio. O banco criado do zero tem as 131 tabelas do esquema de referência de 22/12, incluindo `migrations`, criada pelo Laravel. A comparação dos catálogos não encontrou diferenças.
 
 Os nomes dos nove arquivos já constam no histórico fornecido. A inicialização de uma base que já os registrou ignora as linhas dos arquivos retirados. Para mudar uma tabela, edite sua criação no grupo correspondente e trate o ajuste de bases existentes separadamente.
@@ -22,7 +23,7 @@ Os nomes dos nove arquivos já constam no histórico fornecido. A inicializaçã
 | `2026_02_25_000002_create_credit_transactions_table.php` | Assinaturas da conta, franquias, pagamentos, saldo e qualificação |
 | `2026_07_31_000003_create_processos_tables.php` | Processos, pastas, vigilâncias, OAB, publicações, distribuição, avisos e cálculos |
 | `2026_08_12_000002_create_cartorio_documentos_pedidos_table.php` | Cartórios, matrículas, relatórios e Ficha do Imóvel |
-| `2026_08_28_000100_create_dossie_pedidos_table.php` | Investigação, pessoas, dossiês, assistente e pareceres |
+| `2026_08_28_000100_create_dossie_pedidos_table.php` | Investigação, pessoas, alvos, dossiês, assistente e pareceres |
 | `2026_09_22_000001_create_whatsapp_tables.php` | Funil de cadastro, eventos de uso, comunicação e WhatsApp |
 
 A primeira migration habilita `pg_trgm` e `unaccent`. As tabelas `users_deletado_543_backup` e `users_trial_backup_20260820` reproduzem apenas as estruturas do gabarito, com `WITH NO DATA`. Na migration dos clientes, `database/sql/identidade_cliente_participante.sql` instala seis funções e três gatilhos. O comando `identidades:consolidar-cliente-participante` também consolida duplicidades em bases existentes.
@@ -45,6 +46,7 @@ A migration de dossiês cria o modelo de pessoas usado por `AcervoInvestigativo`
 |---|---|
 | `pessoas` | Documento único por conta, `perfil` JSONB para nota e marcas de contatos e `perfil_revisao` inteiro para concorrência |
 | `pessoa_origens` | Evento por conta, partida, papel, fonte, referência e caso opcional |
+| `alvos` | [Alvos sem documento](../produtos/investigacao/README.md#adicionar-alvo) únicos por conta, tipo e valor. Motivo obrigatório, apelido, dono e caso opcionais. As chaves compostas preservam a conta ao retirar um vínculo. |
 | `investigacao_pessoa` | Participação no caso e indicador de raiz |
 | `investigacao_relacoes` | Origem, cruzamento ou vínculo manual com evidência JSONB e encerramento histórico |
 | `investigacao_painel` | Layout, notas e marcações com revisão para controlar gravações concorrentes |

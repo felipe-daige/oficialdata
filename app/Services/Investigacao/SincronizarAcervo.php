@@ -11,7 +11,7 @@ final class SincronizarAcervo
 {
     private const LOTE = 100;
 
-    public function __construct(private AcervoInvestigativo $acervo) {}
+    public function __construct(private AcervoInvestigativo $acervo, private DonosDosAlvos $donos) {}
 
     /** Pula blocos já gravados sem transferir nem descompactar o JSONB de cada resultado. */
     public function executar(int $conta, int $apos): array
@@ -53,6 +53,7 @@ final class SincronizarAcervo
                     }
                     $registros = $this->registros((clone $base)->whereIn('r.id', $bloco->pluck('id')));
                     $alterado = $this->acervo->registrarResultados($conta, $registros) || $alterado;
+                    $alterado = $this->donos->aoSincronizar($conta, $registros) || $alterado;
                     Cache::put($chave, $versao, now()->addDay());
                     $processados++;
                 }
@@ -73,6 +74,8 @@ final class SincronizarAcervo
              r.resultado_dados #>> '{cadastro_pf,cpf}' cadastro_doc,
              coalesce(nullif(r.resultado_dados #>> '{cadastro_pf,nome_civil}',''),r.resultado_dados #>> '{cadastro_pf,nome}') cadastro_nome,
              r.resultado_dados #>> '{investigativa_cpf,nome}' investigativa_nome,
+             coalesce(nullif(r.resultado_dados #>> '{titular_telefone,telefone}', ''), r.resultado_dados #>> '{_alvo_contexto,telefone}') telefone,
+             coalesce(nullif(r.resultado_dados #>> '{confirmacao_veicular,placa}', ''), r.resultado_dados #>> '{_alvo_contexto,placa}') placa,
              r.resultado_dados #>> '{titular_telefone,titular_nome}' titular_nome,
              r.resultado_dados #>> '{confirmacao_veicular,proprietario_documento}' proprietario,
              r.resultado_dados #>> '{confirmacao_veicular,proprietario_nome}' proprietario_nome,
@@ -97,13 +100,13 @@ final class SincronizarAcervo
                     'fonte' => 'Consulta '.$r->consulta_lote_id, 'papel' => 'Consultado', 'partida' => null];
             }
             foreach ([
-                [$r->titular, $r->titular_nome, 'titular_telefone', 'Titular indicado'],
-                [$r->proprietario, $r->proprietario_nome, 'confirmacao_veicular', 'Proprietário'],
-                [$r->possuidor, $r->possuidor_nome, 'confirmacao_veicular', 'Possuidor'],
-            ] as [$documento, $nome, $fonte, $papel]) {
+                [$r->titular, $r->titular_nome, 'titular_telefone', 'Titular indicado', $r->telefone],
+                [$r->proprietario, $r->proprietario_nome, 'confirmacao_veicular', 'Proprietário', $r->placa],
+                [$r->possuidor, $r->possuidor_nome, 'confirmacao_veicular', 'Possuidor', null],
+            ] as [$documento, $nome, $fonte, $papel, $alvo]) {
                 if (Documento::valido($documento)) {
                     $registros[] = ['documento' => Documento::normalizar($documento), 'nome' => $nome, 'tipo' => 'vinculo',
-                        'ref' => (string) $r->id, 'fonte' => $fonte, 'papel' => $papel, 'partida' => $partida];
+                        'ref' => (string) $r->id, 'fonte' => $fonte, 'papel' => $papel, 'partida' => $partida, 'alvo' => $alvo];
                 }
             }
             if (! $partida) {

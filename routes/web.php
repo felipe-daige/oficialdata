@@ -1041,6 +1041,12 @@ Route::middleware([
                     ->group(function () {
                         Route::post('reconhecer', 'reconhecer')->middleware('throttle:60,1,estudio-reconhecer')->name('reconhecer');
                         Route::post('/', 'cadastrar')->middleware('throttle:30,1,estudio-alvo')->name('store');
+                        Route::prefix('guardados')->name('guardados.')->middleware('throttle:30,1,estudio-alvo')->group(function () {
+                            Route::get('/', 'guardados')->name('index');
+                            Route::post('/', 'guardar')->name('store');
+                            Route::patch('{alvo}/caso', 'ligar')->whereNumber('alvo')->name('caso');
+                            Route::delete('{alvo}', 'desfazerGuardado')->whereNumber('alvo')->name('desfazer');
+                        });
                         Route::post('lote/conferir', 'conferir')->middleware('throttle:30,1,estudio-conferir')->name('lote.conferir');
                         Route::post('lote', 'lote')->middleware('throttle:10,1,estudio-lote')->name('lote');
                         Route::delete('{pessoa}', 'desfazer')->whereNumber('pessoa')->middleware('throttle:60,1,estudio-desfazer')->name('desfazer');

@@ -145,6 +145,31 @@ return new class extends Migration
         });
         DB::statement('CREATE INDEX pessoa_origens_busca ON pessoa_origens (user_id, pessoa_id, created_at DESC)');
 
+        DB::unprepared(<<<'SQL'
+            CREATE TABLE alvos (
+                id bigserial PRIMARY KEY,
+                user_id bigint NOT NULL,
+                tipo text NOT NULL,
+                valor text NOT NULL,
+                apelido varchar(120),
+                finalidade text NOT NULL,
+                pessoa_id bigint,
+                investigacao_id bigint,
+                created_at timestamp NOT NULL DEFAULT now(),
+                CONSTRAINT alvos_tipo_check CHECK (tipo IN ('placa', 'telefone', 'email', 'imovel', 'nome')),
+                CONSTRAINT alvos_finalidade_check CHECK (btrim(finalidade) <> ''),
+                CONSTRAINT alvos_user_id_tipo_valor_key UNIQUE (user_id, tipo, valor),
+                CONSTRAINT alvos_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+                CONSTRAINT alvos_user_id_pessoa_id_fkey FOREIGN KEY (user_id, pessoa_id)
+                    REFERENCES pessoas(user_id, id) ON DELETE SET NULL (pessoa_id),
+                CONSTRAINT alvos_user_id_investigacao_id_fkey FOREIGN KEY (user_id, investigacao_id)
+                    REFERENCES investigacoes(user_id, id) ON DELETE SET NULL (investigacao_id)
+            );
+            CREATE INDEX alvos_conta_lista ON alvos (user_id, id DESC);
+            CREATE INDEX alvos_conta_caso ON alvos (user_id, investigacao_id, id DESC);
+            CREATE INDEX alvos_conta_pessoa ON alvos (user_id, pessoa_id);
+            SQL);
+
         Schema::create('investigacao_pessoa', function (Blueprint $table) {
             $table->bigInteger('user_id');
             $table->bigInteger('investigacao_id');
@@ -292,6 +317,7 @@ return new class extends Migration
         Schema::dropIfExists('investigacao_painel');
         Schema::dropIfExists('investigacao_relacoes');
         Schema::dropIfExists('investigacao_pessoa');
+        Schema::dropIfExists('alvos');
         Schema::dropIfExists('pessoa_origens');
         Schema::dropIfExists('pessoas');
         Schema::dropIfExists('dossie_pedidos');
