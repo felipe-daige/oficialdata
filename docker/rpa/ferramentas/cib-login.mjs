@@ -19,6 +19,8 @@ import { classificar, criarReloginComFreio, entrarPeloCertificado, solverPodeTen
 export const ORIGEM = 'https://servicos.receitafederal.gov.br';
 export const URL_SERVICO = `${ORIGEM}/servico/consultar-gerir-imoveis/`;
 const RODADAS = 6;
+/** Desafios fora da grade 3x3 (clique no objeto, arrastar) que o login troca por outro, de graça, antes de desistir. */
+const TROCAS = 4;
 const CUSTO_RODADA_BRL = 0.02; // GridTask, o mesmo preço medido no gov.br.
 const EVIDENCIA = '/estado/cib-atendente/evidencia';
 /** Quantas leituras (de `esperaMs`) o botão do portal tem para aparecer depois que a URL do login chega. */
@@ -69,6 +71,14 @@ export const resolverRodadaGrade = async ({ page, nav, frameAlvo, chave2c, class
     }
     if (!geo?.grade || geo.tiles?.length !== 9 || !geo.tiles.every(Boolean)) {
       await guardar('formato', await page.foto(null));
+      // Outro tipo de desafio (prova real de 22/12/2026: "clique no objeto que quebra o padrão", imagem
+      // única). O solver só sabe a grade: pede outro desafio pelo botão de recarregar, sem chamar o solver.
+      if (geo?.novo) {
+        log(`rodada ${rodada}: desafio fora da grade (${geo?.tiles?.length ?? 0} ladrilhos); pedindo outro`);
+        await clicar(frameAlvo.rect.x + geo.novo.x + geo.novo.w / 2, frameAlvo.rect.y + geo.novo.y + geo.novo.h / 2);
+        await dormir(2500);
+        return { trocado: true };
+      }
       return { parado: `desafio de formato inesperado (${geo?.tiles?.length ?? 0} ladrilhos)` };
     }
     // Assinatura vazia (imagem sem URL legível) não prova nada: só compara quando há o que comparar.
@@ -136,7 +146,8 @@ export const entrarNoPortalUmaVez = async ({
   page, nav = page, chave2c, classificarGrade = classificar, entrarGovbr = entrarPeloCertificado,
   resolverRodada = resolverRodadaGrade, dormir = dormirReal, esperaMs = 1000, evidencia = EVIDENCIA,
 }) => {
-  const r = { ok: false, motivo: null, detalhe: null, rodadas: 0, custoEstimadoBrl: 0 };
+  // `rodadas` conta só as que chamaram o solver (as que custam); `trocas`, os desafios trocados de graça.
+  const r = { ok: false, motivo: null, detalhe: null, rodadas: 0, trocas: 0, custoEstimadoBrl: 0 };
   const ler = (e) => (page.avaliarTolerante ?? page.avaliar).call(page, e);
   let url = '';
   const urlAgora = async () => { url = String(await ler(JS.url).catch(() => url)); return url; };
@@ -168,7 +179,7 @@ export const entrarNoPortalUmaVez = async ({
     await page.bringToFront?.().catch(() => undefined);
     await page.clicarPonto(botao.x, botao.y);
     const anterior = { assinatura: '' };
-    for (let rodada = 1; rodada <= RODADAS; rodada++) {
+    for (let rodada = 1; r.rodadas < RODADAS; rodada++) {
       let frameAlvo = null;
       for (let i = 0; i < 20 && !frameAlvo; i++) {
         if (onde(await urlAgora()) !== 'login_portal') break;
@@ -184,9 +195,14 @@ export const entrarNoPortalUmaVez = async ({
       }
       if (onde(url) !== 'login_portal') break;
       if (!frameAlvo) { await guardar('sem-desafio', await page.foto(null).catch(() => '')); return falha('captcha', 'nenhum desafio visível e ainda no login do portal'); }
-      r.rodadas = rodada;
+      r.rodadas++;
       custo();
       const rodadaR = await resolverRodada({ page, nav, frameAlvo, chave2c, classificarGrade, rodada, anterior, guardar, dormir });
+      if (rodadaR.trocado) {
+        r.rodadas--;
+        custo();
+        if (++r.trocas > TROCAS) return falha('captcha', `só vieram desafios fora da grade (${r.trocas} trocas)`);
+      }
       if (rodadaR.parado) return falha('captcha', rodadaR.parado);
     }
     if (!await esperar((o) => o !== 'login_portal', 20)) return falha('captcha', `o portal não liberou depois de ${r.rodadas} rodadas`);
