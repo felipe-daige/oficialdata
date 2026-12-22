@@ -21,6 +21,7 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 | [participacao_societaria](../../../app/Services/Consultas/Fontes/Advocacia/ParticipacaoSocietariaFonte.php) | `rfb_dump` | Próprio | sim | sim / sim | — |
 | [cafir_imovel](../../../app/Services/Consultas/Fontes/Advocacia/CafirImovelFonte.php) | `infosimples` | Terceiro | sim | sim / sim | — |
 | [cib_imovel](../../../app/Services/Consultas/Fontes/Advocacia/CibImovelFonte.php) | `receita_cib` | Próprio (atendente no rpa-1, [cib.md](cib.md)) | sim (22/12/2026) | alvo é o imóvel (CIB ou cidade + inscrição) | [smokes 22/12](smokes.md) |
+| [rfb_representacao_penal](../../../app/Services/Consultas/Fontes/Advocacia/RffpRepresentacaoPenalFonte.php) | `rfb_rffp` | Próprio (portal público, [rffp.md](rffp.md)) | sim (22/12/2026) | sim / sim | — |
 | [nirf_imovel](../../../app/Services/Consultas/Fontes/Advocacia/NirfImovelFonte.php) | `infosimples` | Terceiro | não | não / não | — |
 | [receita_situacao_fiscal](../../../app/Services/Consultas/Fontes/Advocacia/SituacaoFiscalFonte.php) | `infosimples` | Terceiro | não | não / não | — |
 | [cadastro_pf](../../../app/Services/Consultas/Fontes/Advocacia/CadastroPfFonte.php) | `infosimples` | Terceiro | sim | sim / fora da vitrine | — |

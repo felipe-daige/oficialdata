@@ -48,3 +48,15 @@ no log do atendente (`/estado/cib-atendente/atendente.log`, 08:23 a 08:24 UTC).
 Custo de origem R$ 0. Login do dia: 8 tentativas pagas de captcha durante a depuração do atendente
 (cerca de R$ 0,25 no livro próprio); a sessão das provas veio do login interno, sem captcha.
 Limitação: o caso `cidade_sem_cib` (cidade fora da lista do Sinter) não apareceu nas cidades testadas.
+
+## 22/12/2026 · `rfb_representacao_penal` (RFFP), R$ 0
+
+Portal público, sem captcha. Provider e fonte da worktree contra a origem real, antes do gate:
+
+| Alvo | Resultado |
+|---|---|
+| CNPJ da casa (raiz `63112970`) | `nao_encontrado`: `text/plain` `nenhum_registro_encontrado`, Negativa |
+| Raiz `33000167` (Petrobras) | `sucesso`: PDF de 49 KB, 7 representações lidas com processo, unidade, data, responsáveis e tipificação |
+| CPF de teste `111.444.777-35` | `text/plain` `nenhum_registro_encontrado` em 0,08 s: o parâmetro `cpf` responde. Positivo de PF não visto |
+
+Custo R$ 0.
