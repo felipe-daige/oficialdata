@@ -80,16 +80,17 @@ test('com a InfoSimples ligada nada muda — a porta nova só ACRESCENTA', funct
 /**
  * 🔴 A distinção que impede a porta de virar promessa vazia.
  *
- * `cnd_municipal_direta` cobre alguns municípios; `cnd_estadual_direta_mg` só MG; a `cnd_federal_direta`
- * é robô contra uma porta probabilística. Nos três a paga é o fallback DE VERDADE — se a vendida
- * ficasse de pé sem provedor, o card prometeria cobertura que a direta não tem.
+ * `cnd_municipal_direta` cobre alguns municípios; `cnd_estadual_direta_mg` só MG. Nos dois a paga é o
+ * fallback DE VERDADE — se a vendida ficasse de pé sem provedor, o card prometeria cobertura que a
+ * direta não tem. A `cnd_federal` saiu desta lista em 22/12/2026: o robô do portal novo cobre PF e PJ
+ * inteiros (ver `tests/Feature/Consultas/DesligarCaminhoProprioTest.php`).
  */
 test('🔴 vendida cuja direta cobre só PARTE continua dependendo do provedor', function (string $chave) {
     semInfoSimples();
 
     expect(app(FonteRegistry::class)->get($chave)?->pronta())
         ->toBeFalse("`{$chave}` ficou de pé sem provedor, mas o caminho direto dela cobre só parte do alvo.");
-})->with(['cnd_federal', 'cnd_municipal', 'cnd_estadual', 'certidao_tjsp', 'certidao_tjsp_criminal_eproc']);
+})->with(['cnd_municipal', 'cnd_estadual', 'certidao_tjsp', 'certidao_tjsp_criminal_eproc']);
 
 test('🔴 direta que só CONFERE não sustenta a venda — protocolar é o que falta', function () {
     semInfoSimples();

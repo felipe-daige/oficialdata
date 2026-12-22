@@ -315,7 +315,7 @@ class CaminhoDiretoResolver
         }
 
         if ($fonte instanceof CndEstadualFonte
-            && $this->estadualMg->pronta()
+            && $this->ligada($this->estadualMg)
             && $this->estadualMg->aplicavelPara($alvo)) {
             return $this->estadualMg;
         }
@@ -323,7 +323,7 @@ class CaminhoDiretoResolver
         //  - ESTADUAL RS: exige `pronta()` (liberação). Mesma chave `cnd_estadual`, só o provider
         //    muda — por isso NÃO está em `CAMINHOS_DIRETOS`, ver `CndEstadualDiretaRsFonte`.
         if ($fonte instanceof CndEstadualFonte
-            && $this->estadualRs->pronta()
+            && $this->ligada($this->estadualRs)
             && $this->estadualRs->aplicavelPara($alvo)) {
             return $this->estadualRs;
         }
@@ -334,7 +334,7 @@ class CaminhoDiretoResolver
         //    propósito: o par 1:1 de `CAMINHOS_DIRETOS` já é da de MG, e abrir exceção ali
         //    quebraria preço, card único, estorno e renovação (ver `CndEstadualDiretaPortalFonteBase`).
         foreach ([$this->estadualGo, $this->estadualBa, $this->estadualMs, $this->estadualMt, $this->estadualMa, $this->estadualPr, $this->estadualAp, $this->estadualPe, $this->estadualSp, $this->estadualPb, $this->estadualDf, $this->estadualAm, $this->estadualCe, $this->estadualAl, $this->estadualSc, $this->estadualRr, $this->estadualSe, $this->estadualRo, $this->estadualTo, $this->estadualDiretaPi] as $portal) {
-            if ($fonte instanceof CndEstadualFonte && $portal->pronta() && $portal->aplicavelPara($alvo)) {
+            if ($fonte instanceof CndEstadualFonte && $this->ligada($portal) && $portal->aplicavelPara($alvo)) {
                 return $portal;
             }
         }
@@ -345,7 +345,7 @@ class CaminhoDiretoResolver
         }
 
         if ($fonte instanceof CndFederalFonte
-            && $this->federal->pronta()
+            && $this->ligada($this->federal)
             && $this->federal->aplicavelPara($alvo)) {
             return $this->federal;
         }
@@ -357,13 +357,13 @@ class CaminhoDiretoResolver
         //    acontecer e a paga volta a rodar, sem deploy. Sem este gate a troca seria irreversível
         //    e o fallback existiria só no papel.
         if ($fonte instanceof TjspPrimeiroGrauFonte
-            && $this->tjspEsaj1->pronta()
+            && $this->ligada($this->tjspEsaj1)
             && $this->tjspEsaj1->aplicavelPara($alvo)) {
             return $this->tjspEsaj1;
         }
 
         if ($fonte instanceof TjspSegundoGrauFonte
-            && $this->tjspEsaj2->pronta()
+            && $this->ligada($this->tjspEsaj2)
             && $this->tjspEsaj2->aplicavelPara($alvo)) {
             return $this->tjspEsaj2;
         }
@@ -376,7 +376,7 @@ class CaminhoDiretoResolver
         //    execução já trocada volte a passar por aqui.
         if ($fonte instanceof JucespNireSocioFonte
             && ! $fonte instanceof JucespNireSocioDiretaFonte
-            && $this->jucespSocio->pronta()) {
+            && $this->ligada($this->jucespSocio)) {
             return $this->jucespSocio;
         }
 
@@ -388,7 +388,7 @@ class CaminhoDiretoResolver
             $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS[$fonte->chave()] ?? '');
 
             if ($direta instanceof CertidaoTrfDiretaFonteBase
-                && $direta->pronta()
+                && $this->ligada($direta)
                 && $direta->aplicavelPara($alvo)) {
                 return $direta;
             }
@@ -399,7 +399,7 @@ class CaminhoDiretoResolver
         if ($fonte instanceof CertidaoStjFonte) {
             $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS[$fonte->chave()]);
 
-            if ($direta instanceof CertidaoStjDiretaFonte && $direta->pronta() && $direta->aplicavelPara($alvo)) {
+            if ($direta instanceof CertidaoStjDiretaFonte && $this->ligada($direta) && $direta->aplicavelPara($alvo)) {
                 return $direta;
             }
         }
@@ -410,7 +410,7 @@ class CaminhoDiretoResolver
         if ($fonte instanceof CertidaoTrf3Fonte) {
             $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS[$fonte->chave()]);
 
-            if ($direta instanceof CertidaoTrf3DiretaFonte && $direta->pronta() && $direta->aplicavelPara($alvo)) {
+            if ($direta instanceof CertidaoTrf3DiretaFonte && $this->ligada($direta) && $direta->aplicavelPara($alvo)) {
                 return $direta;
             }
         }
@@ -418,7 +418,7 @@ class CaminhoDiretoResolver
         if ($fonte instanceof CertidaoTrf6FonteBase) {
             $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS[$fonte->chave()] ?? '');
 
-            if ($direta instanceof CertidaoTrf6DiretaFonteBase && $direta->pronta() && $direta->aplicavelPara($alvo)) {
+            if ($direta instanceof CertidaoTrf6DiretaFonteBase && $this->ligada($direta) && $direta->aplicavelPara($alvo)) {
                 return $direta;
             }
         }
@@ -426,7 +426,7 @@ class CaminhoDiretoResolver
         if ($fonte instanceof CertidaoMpfFonte) {
             $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS[$fonte->chave()]);
 
-            if ($direta instanceof CertidaoMpfDiretaFonte && $direta->pronta() && $direta->aplicavelPara($alvo)) {
+            if ($direta instanceof CertidaoMpfDiretaFonte && $this->ligada($direta) && $direta->aplicavelPara($alvo)) {
                 return $direta;
             }
         }
@@ -435,7 +435,7 @@ class CaminhoDiretoResolver
         if ($fonte instanceof CertidaoMptFonte) {
             $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS[$fonte->chave()]);
 
-            if ($direta instanceof CertidaoMptDiretaFonte && $direta->pronta() && $direta->aplicavelPara($alvo)) {
+            if ($direta instanceof CertidaoMptDiretaFonte && $this->ligada($direta) && $direta->aplicavelPara($alvo)) {
                 return $direta;
             }
         }
@@ -445,7 +445,7 @@ class CaminhoDiretoResolver
         if ($fonte instanceof CeatDigitalTrtFonte) {
             $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS[$fonte->chave()]);
 
-            if ($direta instanceof CeatDigitalTrtDiretaFonte && $direta->pronta() && $direta->aplicavelPara($alvo)) {
+            if ($direta instanceof CeatDigitalTrtDiretaFonte && $this->ligada($direta) && $direta->aplicavelPara($alvo)) {
                 return $direta;
             }
         }
@@ -454,7 +454,7 @@ class CaminhoDiretoResolver
         if ($fonte instanceof CeatTrtFonte && ! $fonte instanceof CeatDigitalTrtFonte) {
             $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS[$fonte->chave()]);
 
-            if ($direta instanceof CeatTrtDiretaFonte && $direta->pronta() && $direta->aplicavelPara($alvo)) {
+            if ($direta instanceof CeatTrtDiretaFonte && $this->ligada($direta) && $direta->aplicavelPara($alvo)) {
                 return $direta;
             }
         }
@@ -465,7 +465,7 @@ class CaminhoDiretoResolver
         if ($fonte instanceof MteCertidaoDebitosFonte) {
             $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS[$fonte->chave()]);
 
-            if ($direta instanceof MteCertidaoDebitosDiretaFonte && $direta->pronta() && $direta->aplicavelPara($alvo)) {
+            if ($direta instanceof MteCertidaoDebitosDiretaFonte && $this->ligada($direta) && $direta->aplicavelPara($alvo)) {
                 return $direta;
             }
         }
@@ -510,7 +510,7 @@ class CaminhoDiretoResolver
             return $direta ?? throw new \LogicException('Conferente próprio de inteiro teor ausente no registry.');
         }
 
-        return $direta !== null && $direta->pronta() ? $direta : $fonte;
+        return $direta !== null && $this->ligada($direta) ? $direta : $fonte;
     }
 
     /** O caminho direto de certidão desta fonte vendida, quando registrado. */
@@ -549,6 +549,33 @@ class CaminhoDiretoResolver
      */
     public static function diretaBastaSozinha(string $chaveVendida): bool
     {
-        return self::certidaoDiretaDe($chaveVendida)?->protocoloPronto() === true;
+        $registro = app(FonteRegistry::class);
+
+        // CND Federal (22/12/2026): o robô do portal novo emite PF e PJ com as mesmas exigências da
+        // revenda (CPF pede nascimento nas duas), então cobre a vendida INTEIRA. Antes era robô contra
+        // uma porta probabilística e ficava fora deste par.
+        if ($chaveVendida === 'cnd_federal') {
+            $direta = $registro->get(self::CAMINHOS_DIRETOS['cnd_federal']);
+
+            return $direta !== null && $direta->pronta() && ! $registro->bloqueioHumano($direta->chave());
+        }
+
+        $direta = self::certidaoDiretaDe($chaveVendida);
+
+        return $direta?->protocoloPronto() === true && ! $registro->bloqueioHumano($direta->chave());
+    }
+
+    /**
+     * Caminho direto que pode receber a troca agora: pronto e sem ninguém mandando desligar.
+     *
+     * 🔴 É o botão de desligar de TODO caminho próprio condicional, sem deploy: a chave da direta em
+     * `CONSULTAS_FONTES_PAUSADAS`, o provider dela em `CONSULTAS_PROVEDOR_<NOME>_ATIVO=false` ou a
+     * linha fechada à mão no console devolvem o alvo à fonte vendida. Antes só o gate de lançamento
+     * fazia isso; pausar o provider deixava a troca acontecer e o job recusava ("indisponível"), sem
+     * voltar à vendida. O breaker automático NÃO entra aqui: desligar é decisão humana.
+     */
+    private function ligada(Fonte $direta): bool
+    {
+        return $direta->pronta() && ! app(FonteRegistry::class)->bloqueioHumano($direta->chave());
     }
 }
