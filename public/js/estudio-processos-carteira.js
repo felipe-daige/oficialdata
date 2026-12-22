@@ -18,12 +18,12 @@ function filterLabel(key, value) {
     const s = src[value];
     return s?.docSuffix ? [partyDetail(s), partyName(s), s.coverage].join(" · ") : sourceName(value);
 }
-function availableFilters() {
+function availableFilters(data = filterData) {
     const values = {
-        origin: filterData.origin,
-        court: filterData.court,
+        origin: data.origin,
+        court: data.court,
         lawyer: payload.team.map((p) => p.name),
-        client: filterData.client,
+        client: data.client,
         channel: ["DJEN", "Tribunais"],
         status: ["Monitorado", "Na carteira", "Pausado"],
         range: ["Hoje", "Últimos 7 dias", "Últimos 30 dias"],
@@ -31,35 +31,34 @@ function availableFilters() {
     for (const k of view.key === "portfolio" ? ["channel", "range"] : ["status"]) delete values[k];
     return values;
 }
-async function filtersUI() {
-    if (!filterData) {
-        const turn = generation;
-        pop("Filtros", '<p role="status" id="buildingFilters">Carregando opções…</p>');
-        const el = $("#buildingFilters");
-        try {
-            const result = await read("/filtros");
-            if (turn !== generation || !modal.open || !el.isConnected) return;
-            for (const s of result.sources) src[s.key] = { ...src[s.key], ...s };
-            filterData = result;
-        } catch (error) {
-            if (modal.open && el.isConnected) el.outerHTML = retryBlock(error, "filtersUI()");
-            return;
-        }
-    }
-    const list = Object.entries(availableFilters())
+function camposFiltros() {
+    const list = Object.entries(availableFilters(filterData || {}))
         .map(([key, values]) =>
             label(
                 filterNames[key],
-                select(key, [["", "Todos"], ...values.map((o) => [o, filterLabel(key, o)])], view.filter?.[key]),
+                values ? select(key, [["", "Todos"], ...values.map((o) => [o, filterLabel(key, o)])], view.filter?.[key])
+                    : esProcessos.caixa("100%", "calc(1.4em + 22px)"),
             ),
         )
         .join("");
-    pop(
-        "Filtrar " + (view.key === "inbox" ? "movimentações" : "processos"),
-        `<form class="stack" onsubmit="event.preventDefault();applyFilters(formData(this))"><div class="twoFields">${list}</div>
- <small>Uma publicação da OAB e um ato do tribunal podem pertencer ao mesmo processo.</small><div class="between">${btn("Limpar filtros", "applyFilters({})", "textBtn")}<button class="primary">Aplicar filtros</button></div></form>`,
-        "modalWide",
-    );
+    return `<form class="stack" ${filterData ? "" : "inert"} onsubmit="event.preventDefault();applyFilters(formData(this))"><div class="twoFields">${list}</div>
+ <small>Uma publicação da OAB e um ato do tribunal podem pertencer ao mesmo processo.</small><div class="between">${btn("Limpar filtros", "applyFilters({})", "textBtn")}<button class="primary">Aplicar filtros</button></div></form>`;
+}
+async function filtersUI() {
+    pop("Filtrar " + (view.key === "inbox" ? "movimentações" : "processos"), camposFiltros(), "modalWide");
+    if (filterData) return;
+    const turn = generation;
+    const el = modal.querySelector(".modalBody");
+    el.id = "buildingFilters";
+    await esProcessos.aguardar(el, read("/filtros"), {
+        nome: "Opções de Filtro", atual: () => turn === generation && modal.open,
+        pronto(result) {
+            for (const s of result.sources) src[s.key] = { ...src[s.key], ...s };
+            filterData = result;
+            el.innerHTML = camposFiltros();
+        },
+        erro(error) { el.innerHTML = retryBlock(error, "filtersUI()"); },
+    });
 }
 function applyFilters(filters) {
     view.pageCases = 0;
@@ -98,14 +97,26 @@ function portfolioItem(c) {
  <div class="caseTools">${btn("Abrir trilha", `showCase(${c.id})`, "trailBtn")}${ib("map", "Ver no quadro", `showBoard(${c.id})`)}${ib("more", "Opções do Processo", `caseActions(${c.id})`)}</div></article>`;
 }
 // A carteira é pesquisável por inteiro. Só a página atual cria elementos no DOM.
-let portfolioRows = [];
-function portfolioView() {
+let portfolioRows;
+function processosPendentes() {
+    const { barra, caixa, repetir } = esProcessos;
+    const limite = innerWidth > 820 ? capacities.pageCases : 6;
+    const n = Math.min(limite, portfolioRows?.length ?? payload.total ?? limite);
+    if (!n) return avisoPendente();
+    return repetir(n, j => `<div class="portfolioRow es-processo" aria-hidden="true">
+        <div class="who">${caixa(15, 15, 3)}${caixa(32)}<div class="es-texto">${barra(j % 2 ? "86%" : "72%")}${barra("92%", 10)}</div></div>
+        <div class="dirColumn">${barra(68)}</div>
+        <div class="caseTrace"><span class="es-texto">${barra(94)}${barra(74, 9)}</span></div>
+        <div class="latestEvent"><span class="es-texto">${barra(j % 2 ? "70%" : "87%")}${barra(70, 9)}</span></div>
+        <div class="caseTools">${barra(80)}${caixa(26)}${caixa(26)}</div>
+    </div>`);
+}
+function portfolioView(espera) {
     view.folder ??= -1;
-    if (view.folder > 0 && !folderBy(view.folder)) view.folder = -1;
+    if (!espera && view.folder > 0 && !folderBy(view.folder)) view.folder = -1;
     view.selection ??= [];
-    const set = portfolioMeta;
-    const rows = sectionData.cases.map((c) => cases[c.key]);
-    portfolioRows = rows;
+    const set = portfolioMeta || { types: [], total: payload.total, loose: "" };
+    if (!espera) portfolioRows = sectionData.cases.map((c) => cases[c.key]);
     const chosen = view.selection;
     const originOptions = set.types;
     const typeFilter = select(
@@ -116,7 +127,7 @@ function portfolioView() {
         "Origem do Processo",
     );
     return `<div class="portfolio">
- ${titleBar("Minha carteira", count(set.total, "processo", "processos") + " · " + set.tracked + " monitorados", view.folder > 0 ? btn("Adicionar à pasta", `fillFolder(${view.folder})`, "primary", "plus") : btn("Adicionar por CNJ", "EstudioAlvos.abrir({tipo:'processo'})", "secondary", "plus"))}
+ ${titleBar("Minha carteira", espera ? esProcessos.barra(196) : count(set.total, "processo", "processos") + ", " + set.tracked + " monitorados", view.folder > 0 ? btn("Adicionar à pasta", `fillFolder(${view.folder})`, "primary", "plus") : btn("Adicionar por CNJ", "EstudioAlvos.abrir({tipo:'processo'})", "secondary", "plus"))}
  <div class="libraryBody">${folderSidebar(set)}
  <div class="libraryMain"><div class="portfolioTools flex">
  ${quickFind("portfolio", "Filtrar por nome, CNJ ou pasta", view.query, "view.query=this.value;view.pageCases=0;filterSoon()")}${typeFilter}
@@ -125,7 +136,7 @@ function portfolioView() {
  ${filterChips()}
  <section class="surface collection">
  <div class="portfolioRow colnames"><span><input aria-label="Selecionar página" type="checkbox" onchange="pickAll(this.checked)">Processo</span><span>Pasta</span><span>Origem · Situação</span><span>Último ato</span><span></span></div>
- <div class="casePages">${rows.slice(0, 1).map(portfolioItem).join("") || (view.folder > 0 && !folderBy(view.folder)?.total ? empty("Pasta vazia.", `fillFolder(${view.folder})`, "Escolher processos", "folder") : empty("Nenhum processo nesta seleção.", "selectFolder(-1)", "Ver todos"))}</div>
+ <div class="casePages">${espera ? processosPendentes() : portfolioRows.slice(0, 1).map(portfolioItem).join("") || (view.folder > 0 && !folderBy(view.folder)?.total ? empty("Pasta vazia.", `fillFolder(${view.folder})`, "Escolher processos", "folder") : empty("Nenhum processo nesta seleção.", "selectFolder(-1)", "Ver todos"))}</div>
  <div class="between portfolioFooter">${
      chosen.length
          ? `<div class="flex tight">${btn("Mover (" + chosen.length + ")", `moveDialog([${chosen}])`, "primary", "folder")}${ib("cross", "Limpar seleção", "view.selection=[];refresh()")}</div>`
@@ -149,7 +160,7 @@ function fillFolder(id) {
         `<p>Selecione os processos para mover para <b>${esc(folderTitle(id))}</b>.</p>
  <form class="stack">
  <div id="folderOptions" class="stack gap8"><input type="search" maxlength="200" aria-label="Filtrar processos" placeholder="Nome, CNJ ou pasta">
- <div class="choices stack gap8">Carregando processos…</div><div class="end caseOptions"></div></div>
+ <div class="choices stack gap8"></div><div class="end caseOptions"></div></div>
  <div class="end">${btn("Cancelar", "closePop()", "quiet")}<button class="primary" disabled>Mover para a pasta</button></div></form>`,
     );
     caseOptions($("#folderOptions"), null, id);
@@ -192,9 +203,9 @@ function furtherSearch() {
             : btn("Verificar cobertura e preço", "EstudioAlvos.abrir({tipo:'processo',valor:view.q})", "primary", "busca");
     return `<form method="post" action="${endpoint}/busca"><input type="hidden" name="_token" value="${esc($("meta[name=csrf-token]").content)}"><input type="hidden" name="termo" value="${esc(view.q)}"><button class="primary">${i("court")}Buscar nos tribunais</button></form>`;
 }
-function searchView() {
+function searchView(espera) {
     const mode = searches[view.type];
-    const rows = view.submitted ? sectionData.cases.map((c) => cases[c.key]) : [];
+    const rows = view.submitted && !espera ? sectionData.cases.map((c) => cases[c.key]) : [];
     return `<div class="searchPage stack roomy">
  <section class="searchHero">
  <span class="searchArt">${i("court")}</span>
@@ -212,6 +223,8 @@ function searchView() {
  <small>Buscar na carteira é grátis. Confira os valores antes de confirmar uma consulta externa.</small>
  </section>
  ${
+     espera && view.submitted ? `<section class="surface pad stack">${esProcessos.repetir(10, () =>
+        esProcessos.linha(esProcessos.caixa(34) + esProcessos.barra("63%") + esProcessos.caixa(114, 36)))}</section>` :
      view.submitted
          ? `<section class="stack"><div class="between"><h2>${count(sectionData.total, "resultado", "resultados")} na carteira</h2><div class="flex">
  ${select("court", [["", "Todos os tribunais"], ...sectionData.courts.map((t) => [t, t])], view.court || "", "view.court=this.value;view.pageSearch=1;refresh()", "Tribunal")}${furtherSearch()}</div></div>
@@ -270,10 +283,10 @@ function sourceTable(bars, indices) {
     </table>`;
 }
 
-function sourcesView() {
+function sourcesView(espera) {
     const bars = view.type !== "people";
-    const { groups, counts } = sectionData;
-    const indices = sectionData.sources.map((s) => s.key);
+    const { groups, counts } = espera ? { groups: {}, counts: {} } : sectionData;
+    const indices = espera ? [] : sectionData.sources.map((s) => s.key);
     const summary = Object.entries(sourceStatuses).map(([key, status]) => {
         const n = counts[key];
         const label = status.label.toLowerCase();
@@ -281,7 +294,7 @@ function sourcesView() {
     }).filter(Boolean).join(" · ");
     const toggle = (key, label) =>
         `<button type="button" data-focus="sources-${key}" aria-pressed="${key === (bars ? "oab" : "people")}"
-             aria-controls="sourceList" onclick="view.type='${key}';view.pageSources=1;refresh(true)">${label}${countLabel(groups[key])}</button>`;
+             aria-controls="sourceList" onclick="view.type='${key}';view.pageSources=1;refresh(true)">${label}${espera ? esProcessos.barra(18) : countLabel(groups[key])}</button>`;
     const actionStyle = indices.length ? "secondary" : "primary";
     const manage = bars
         ? btn("Cadastrar OAB", "sourceEditor()", actionStyle, "plus")
@@ -300,7 +313,10 @@ function sourcesView() {
             <span role="status">${summary}</span>
             ${bars ? `<a href="/app/oab">Gerenciar OABs${i("outward")}</a>` : ""}
         </div>` : ""}
-        <div class="surface" id="sourceList">${sourceTable(bars, indices)}${pager("pageSources", sectionData.pages)}</div>
+        <div class="surface" id="sourceList">${espera
+            ? esProcessos.repetir(sectionData.sources?.length || 10, () => esProcessos.linha(
+                esProcessos.caixa(36) + esProcessos.barra("48%") + esProcessos.barra(88) + esProcessos.caixa(32), "pad"))
+            : sourceTable(bars, indices) + pager("pageSources", sectionData.pages)}</div>
         <div class="sourceFooter">
             <details>
                 <summary><span>${i("info")}${bars ? "DJEN e busca nos tribunais" : "Como funciona a busca por amostragem?"}</span>${i("arrow")}</summary>

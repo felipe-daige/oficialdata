@@ -1755,15 +1755,15 @@ body.dark #odstudio {
     max-width: 210px;
     overflow-wrap: anywhere;
 }
-#odstudio .indexlist [data-row] .place {
+#odstudio .indexlist :is([data-row], .es-pessoa) .place {
     flex: 0 0 min(28%, 300px);
     max-width: none;
 }
-#odstudio .indexlist [data-row] {
+#odstudio .indexlist :is([data-row], .es-pessoa) {
     flex-wrap: nowrap;
 }
-#odstudio .indexlist [data-row] .stack > *,
-#odstudio .indexlist [data-row] .place {
+#odstudio .indexlist :is([data-row], .es-pessoa) .stack > *,
+#odstudio .indexlist :is([data-row], .es-pessoa) .place {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2044,7 +2044,7 @@ body.acervo #odstudio {
     #odstudio .indexlist:has(> [data-act=newPerson]) .blank { padding: 0; }
     #odstudio .indexlist > .link[data-act=newPerson] { margin: 0; min-height: 44px; }
     #odstudio .caseEntry,
-    #odstudio .indexlist [data-row] {
+    #odstudio .indexlist :is([data-row], .es-pessoa) {
         border: 1px solid var(--edge);
         background: var(--paper);
         border-radius: 16px;
@@ -2054,7 +2054,7 @@ body.acervo #odstudio {
         gap: 12px;
     }
     #odstudio .caseEntry .line,
-    #odstudio .indexlist [data-row] {
+    #odstudio .indexlist :is([data-row], .es-pessoa) {
         grid-template-columns: 40px minmax(0,1fr) auto;
         align-items: center;
         text-align: left;
@@ -2073,16 +2073,16 @@ body.acervo #odstudio {
         display: block;
         text-align: right;
     }
-    #odstudio .indexlist [data-row] {
+    #odstudio .indexlist :is([data-row], .es-pessoa) {
         grid-template-areas: "avatar title title" "links links open";
         row-gap: 6px;
         padding-bottom: 8px;
     }
     #odstudio .indexlist .avatar { grid-area: avatar; }
-    #odstudio .indexlist [data-row] .stack { grid-area: title; }
+    #odstudio .indexlist :is([data-row], .es-pessoa) .stack { grid-area: title; }
     #odstudio .indexlist .stack b { font-size: 16px; }
-    #odstudio .indexlist [data-row] .place,
-    #odstudio .indexlist [data-row] > svg { display: none; }
+    #odstudio .indexlist :is([data-row], .es-pessoa) .place,
+    #odstudio .indexlist :is([data-row], .es-pessoa) > svg { display: none; }
     #odstudio .indexlist .linked {
         grid-area: links;
     }
@@ -2132,3 +2132,15 @@ body.acervo #odstudio {
   width: 40px;
   height: 40px;
 }
+
+#odstudio .indexlist .es-pessoa .avatar { background: transparent; }
+#odstudio .indexlist .es-pessoa .openLabel::after { display: none; }
+#odstudio .es-paginacao {
+    height: 30px;
+    text-align: center;
+    margin-block: 16px;
+}
+@media (pointer: coarse) {
+    #odstudio .es-paginacao { height: 40px; }
+}
+#odstudio .dbody:not([data-esqueleto]) .es-taxas :is(.es-caixa, .es-barra) { visibility: hidden; }

@@ -1,5 +1,6 @@
 "use strict";
 
+const esProcessos = globalThis.esqueletoEstudio;
 const $ = (s) => document.querySelector(s),
     all = (s) => [...document.querySelectorAll(s)];
 const escapeHtml = (v) =>
@@ -365,14 +366,29 @@ async function contextForEvent(id) {
     const target = $(".readerBody .eventExtras");
     if (!target) return;
     const path = "/" + e.ci + "/detalhes?" + new URLSearchParams({ ato: e.ref, notas: view.pageEventNotes || 1 });
-    target.setAttribute("aria-busy", "true");
+    const atual = () => turn === generation && token === eventRequest;
+    const texto = target.closest(".readerBody").querySelector("[data-body]");
+    let complemento;
     try {
-        const data = await read(path);
-        if (!target.isConnected || turn !== generation || token !== eventRequest) return;
+        const data = await esProcessos.aguardar(target, read(path), {
+            nome: "Anotações e Prazos", atual,
+            desenhar() {
+                // O inteiro teor chega com as notas e fica acima das ações.
+                if (!e.body) {
+                    complemento = document.createElement("p");
+                    complemento.className = "pre";
+                    complemento.innerHTML = esProcessos.barra("45%");
+                    texto.append(complemento);
+                }
+                return eventExtras(e);
+            },
+            pronto: result => result,
+        });
+        if (!data || !atual() || !target.isConnected) return;
         if (adjustPage("pageEventNotes", data.notePages)) return contextForEvent(id);
         acceptRows([data.event], true);
         accept(data);
-        target.closest(".readerBody").querySelector("[data-body]").innerHTML = textOf(e);
+        texto.innerHTML = textOf(e);
         if (data.previous) {
             acceptRows([data.previous]);
             const previous = data.previous, link = $("#previousEvent");
@@ -386,7 +402,7 @@ async function contextForEvent(id) {
         if (target.isConnected && turn === generation && token === eventRequest)
             target.innerHTML = retryBlock(error, "contextForEvent(" + id + ")");
     } finally {
-        if (token === eventRequest) target.removeAttribute("aria-busy");
+        complemento?.remove();
     }
 }
 function loadSelection() {
@@ -756,6 +772,17 @@ function acceptSection(data) {
     }
 }
 let searchDelay;
+// Uma lista que voltou vazia reserva o lugar do aviso e da ação.
+function avisoPendente(acao = true) {
+    const { caixa, barra } = esProcessos;
+    return `<div class="empt" aria-hidden="true">${caixa(26)}<span>${barra(195)}</span>
+        ${acao ? `<button type="button" class="textBtn" inert>${barra(86)}</button>` : ""}</div>`;
+}
+function compromissosPendentes(n) {
+    if (!n) return avisoPendente();
+    const { repetir, linha, caixa, barra } = esProcessos;
+    return repetir(n, j => linha(caixa(32) + `<span class="es-texto">${barra(j % 2 ? "66%" : "83%")}${barra("45%", 9)}</span>`, "dayTask compact"));
+}
 function filterSoon() {
     clearTimeout(searchDelay);
     generation++;
@@ -778,18 +805,30 @@ async function paint() {
     if (switching && !initial) {
         hideToast();
         updateBar();
-        main.inert = true;
+        main.dataset.screen = "loading";
+        main.replaceChildren();
     }
-    const timer = setTimeout(() => {
-        if (turn !== generation) return;
-        main.setAttribute("aria-busy", "true");
-        status.textContent = "Carregando…";
-        status.hidden = false;
-    }, 140);
     try {
         if (!initial) {
-            const [, data] = await Promise.all([loadResources(view.key), requestSection()]);
-            if (turn !== generation) return;
+            const atual = () => turn === generation;
+            const recursos = loadResources(view.key).then(() => {
+                if (switching && atual() && main.hasAttribute("aria-busy") && view.key !== "home")
+                    prepararSecao();
+            });
+            const data = await esProcessos.aguardar(main, Promise.all([recursos, requestSection()]), {
+                nome: pages[view.key], atual,
+                desenhar() {
+                    if (switching) return;
+                    // A busca em andamento conserva o foco e o texto digitado.
+                    if (view.key === "portfolio" && $(".casePages")) $(".casePages").innerHTML = processosPendentes();
+                    else if (view.key === "inbox" && $("#messageList")) $("#messageList").innerHTML = atosPendentes();
+                    else if (view.key === "home" && $(".dailyList")) $(".dailyList").innerHTML = compromissosPendentes(Math.min(overview.dayTasks.length, capacities.pageHome));
+                    else if (view.key === "case" && $(".eventTrail")) $(".eventTrail").innerHTML = detalhesPendentes(view.id, "trail");
+                    else if (view.key !== "home") prepararSecao();
+                },
+                pronto: ([, result]) => result,
+            });
+            if (!atual()) return;
             if (version !== revision) return paint();
             acceptSection(data);
             if (view.key === "schedule" && view.layout === "week" && adjustPage("pageWeek", data.weekPages)) return paint();
@@ -803,7 +842,6 @@ async function paint() {
         const focus = switching ? null : document.activeElement?.dataset?.focus;
         const prior = focus ? document.activeElement.selectionStart : null;
         status.hidden = true;
-        main.inert = false;
         main.dataset.screen = view.key;
         renderSection();
         if (focus) {
@@ -814,27 +852,44 @@ async function paint() {
     } catch (error) {
         if (turn !== generation) return;
         if (error instanceof ReferenceError || error instanceof TypeError) console.error(error);
+        if (main.dataset.screen === "loading" || main.querySelector(".es-barra")) {
+            main.replaceChildren();
+            main.dataset.screen = "error";
+        }
         status.innerHTML = retryBlock(error, "paint()");
         status.hidden = false;
-    } finally {
-        clearTimeout(timer);
-        if (turn === generation) main.removeAttribute("aria-busy");
     }
 }
-function renderSection() {
+function conteudoSecao(espera) {
     main.className = "screen screen-" + view.key;
     const html = {
         home: () => homeView(),
-        inbox: () => inboxView(),
-        portfolio: () => portfolioView(),
-        schedule: () => calendarView(),
-        board: () => boardView(),
-        search: () => searchView(),
-        sources: () => sourcesView(),
-        case: () => detailView(),
+        inbox: () => inboxView(espera),
+        portfolio: () => portfolioView(espera),
+        schedule: () => calendarView(espera),
+        board: () => boardView(espera),
+        search: () => searchView(espera),
+        sources: () => sourcesView(espera),
+        case: () => detailView(espera),
     }[view.key]();
-    main.innerHTML =
-        view.key === "board" || view.key === "inbox" ? html : `<div class="workspaceContent">${html}</div>`;
+    return view.key === "board" || view.key === "inbox" ? html : `<div class="workspaceContent">${html}</div>`;
+}
+function prepararSecao() {
+    const html = conteudoSecao(true);
+    main.dataset.screen = "loading";
+    const aviso = main.querySelector(":scope > .es-leitor");
+    main.innerHTML = html;
+    main.firstElementChild.inert = true;
+    if (aviso) main.append(aviso);
+    if (view.key === "portfolio" && !smallScreen.matches) {
+        const area = $(".casePages");
+        const altura = area.firstElementChild.getBoundingClientRect().height;
+        const limite = Math.max(1, Math.floor((area.clientHeight + .25) / altura));
+        while (area.childElementCount > limite) area.lastElementChild.remove();
+    }
+}
+function renderSection() {
+    main.innerHTML = conteudoSecao(false);
     updateBar();
     fitWorkspace();
     if (view.key === "board") setupBoard();
@@ -1079,7 +1134,8 @@ function caseOptions(root, initial, folder = null) {
     const search = root.querySelector("input[type=search]");
     const pager = root.querySelector(".caseOptions");
     const chosen = new Set();
-    let turn = 0, delay;
+    const choices = root.querySelector(".choices");
+    let turn = 0, delay, quantidade = 30;
     if (folder != null) {
         form.onsubmit = (event) => {
             event.preventDefault();
@@ -1097,7 +1153,8 @@ function caseOptions(root, initial, folder = null) {
         const items = data.cases.map((c) => cases[c.key]);
         pager.innerHTML = paginacaoEstudio(data.page, data.pages);
         if (folder != null) {
-            root.querySelector(".choices").innerHTML = items.map((c) =>
+            quantidade = items.length;
+            choices.innerHTML = items.map((c) =>
                 `<label class="checkline"><input type="checkbox" name="case" value="${c.id}" ${chosen.has(c.id) ? "checked" : ""}><span>${esc(c.caption)}<small>${esc(folderNames(c))}</small></span></label>`
             ).join("") || empty(search?.value ? "Nenhum processo encontrado." : "Todos os processos já estão nesta pasta.");
             button.disabled = !chosen.size;
@@ -1114,19 +1171,23 @@ function caseOptions(root, initial, folder = null) {
         const current = ++turn;
         const params = cleanFilters({ seletor: true, pagina, tamanho: 30, fora: folder, q: search?.value });
         button.disabled = true;
-        root.setAttribute("aria-busy", "true");
-        try {
-            const data = await read("/carteira", params);
-            if (!modal.open || !root.isConnected || current !== turn) return;
-            accept(data);
-            show(data);
-        } catch (error) {
-            if (!root.isConnected || current !== turn) return;
-            pager.innerHTML = retryBlock(error, "");
-            pager.querySelector("button").onclick = () => update(pagina);
-        } finally {
-            if (current === turn) root.removeAttribute("aria-busy");
-        }
+        const { repetir, linha, caixa, barra } = esProcessos;
+        await esProcessos.aguardar(root, read("/carteira", params), {
+            nome: "Processos", atual: () => modal.open && current === turn,
+            desenhar() {
+                if (choices) choices.innerHTML = !quantidade ? avisoPendente(false) : repetir(quantidade, () =>
+                    linha(caixa(16, 16, 4) + `<span class="es-texto">${barra("70%")}${barra(84, 9)}</span>`, "es-escolha"));
+            },
+            pronto(data) {
+                accept(data);
+                show(data);
+            },
+            erro(error) {
+                if (choices) choices.replaceChildren();
+                pager.innerHTML = retryBlock(error, "");
+                pager.querySelector("button").onclick = () => update(pagina);
+            },
+        });
     }
     if (search) search.oninput = () => {
         clearTimeout(delay);
@@ -1289,7 +1350,7 @@ main.addEventListener("paginar", (event) => {
     }
 });
 function fitWorkspace() {
-    if (main.dataset.screen !== view.key) return;
+    if (main.dataset.screen !== view.key || main.hasAttribute("data-esqueleto")) return;
     const desk = innerWidth > 820;
     if (view.key === "portfolio") {
         const space = $(".casePages");

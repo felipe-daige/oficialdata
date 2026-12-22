@@ -1,17 +1,20 @@
 "use strict";
 
 // Quadro investigativo
-function boardView() {
-    if (!sectionData.cases.length)
+function boardView(espera) {
+    if (!espera && !sectionData.cases.length)
         return empty(
             "Adicione um processo à carteira para montar o quadro.",
             "openSearch()",
             "Buscar processos",
             "map",
         );
-    if (view.picked === undefined) view.picked = smallScreen.matches ? null : (graphCases()[0]?.id ?? null);
-    return `<div class="board"><div class="space"><div id="viewport"><div id="world"></div></div>
- <div class="tools top">${view.prev != null ? ib("back", "Voltar", "back()") : ""}<button type="button" class="boardName" title="Quadros da carteira" aria-haspopup="dialog" onclick="boardPicker()">${i("map")}<span>${esc(groupTitle(sectionData.groups[0]))}</span>${i("down")}</button>${btn("Lista", "boardPicker(true)", "", "list")}</div>
+    if (!espera && view.picked === undefined) view.picked = smallScreen.matches ? null : (graphCases()[0]?.id ?? null);
+    return `<div class="board"><div class="space"><div id="viewport">${espera
+     ? `<div class="es-mapa">${esProcessos.repetir(sectionData.cases?.length && sectionData.hub ? sectionData.cases.length : 6,
+         () => `<div class="surface stack pad">${esProcessos.barra("80%")}${esProcessos.barra("60%")}</div>`)}</div>`
+     : '<div id="world"></div>'}</div>
+ <div class="tools top">${view.prev != null ? ib("back", "Voltar", "back()") : ""}<button type="button" class="boardName" title="Quadros da carteira" aria-haspopup="dialog" onclick="boardPicker()">${i("map")}<span>${espera ? esProcessos.barra(140) : esc(groupTitle(sectionData.groups[0]))}</span>${i("down")}</button>${btn("Lista", "boardPicker(true)", "", "list")}</div>
  <div id="graphPager" class="tools graphPager" hidden></div><div class="tools bottom">${ib("minus", "Diminuir zoom", "zoomBoard(-.1)")}<span id="scale"></span>${ib("plus", "Aumentar zoom", "zoomBoard(.1)")}${ib("expandir", "Enquadrar", "fitGraph()")}${ib("organizar", "Organizar quadro", "arrange(true)")}</div>
  <div class="tools legend">${i("map")} Arraste para organizar</div></div>
  <section id="drawer" hidden></section></div>`;
@@ -216,16 +219,33 @@ function boardPicker(listOnly = false) {
     async function load(group = null, page = 1, detail = false) {
         const token = ++request;
         const active = () => token === request && input.isConnected && modal.open;
-        display.inert = true;
-        display.setAttribute("aria-busy", "true");
-        message.textContent = "Carregando…";
+        const heading = $("#boardHeading");
+        const { barra, caixa, repetir, linha } = esProcessos;
+        display.inert = false;
+        for (const panel of display.children) panel.inert = true;
+        message.textContent = "";
         try {
-            const data = await read("/quadro", cleanFilters({
+            const consulta = read("/quadro", cleanFilters({
                 seletor: true, centro: view.hub, lista: listOnly, q: input.value.trim(),
                 grupos: groupPage, pagina: page, grupo: group,
             }));
-            if (!active()) return;
-            message.textContent = "";
+            const data = await esProcessos.aguardar(display, consulta, {
+                nome: "Quadros da Carteira", atual: active,
+                desenhar() {
+                    $(".boardEmpty").hidden = true;
+                    display.hidden = false;
+                    if (names) {
+                        $("#boardTotal").innerHTML = barra(24);
+                        names.innerHTML = repetir(selected ? groups.length : 30, () =>
+                            linha(caixa(36) + `<span class="es-texto">${barra("84%")}${barra("58%", 9)}</span>`, "boardChoice"));
+                    }
+                    heading.innerHTML = `<div class="boardWho es-texto">${barra("64%", 17)}${barra(96)}</div>`;
+                    entries.innerHTML = repetir(selected?.cases.length ?? 30, () =>
+                        `<div class="boardEntry stack">${linha(caixa(36) + barra("63%"))}${barra("78%")}${barra("58%")}${barra("38%")}</div>`);
+                },
+                pronto: result => result,
+            });
+            if (!data || !active()) return;
             accept(data);
             show(data);
             modal.classList.toggle("boardShort", data.groupTotal <= 2 && data.count <= 2);
@@ -235,13 +255,11 @@ function boardPicker(listOnly = false) {
             }
         } catch (error) {
             if (!active()) return;
+            display.hidden = true;
             message.innerHTML = esc(errorText(error)) + ' <button type="button" class="textBtn">Tentar novamente</button>';
             message.querySelector("button").onclick = () => load(group, page, detail);
         } finally {
-            if (active()) {
-                display.inert = false;
-                display.removeAttribute("aria-busy");
-            }
+            if (active()) for (const panel of display.children) panel.inert = false;
         }
     }
     function filter() {
@@ -374,26 +392,25 @@ async function drawDrawer() {
     }
     const current = () => turn === generation && token === drawerRequest && drawer.isConnected;
     const tab = view.drawerTab || "trail";
-    if (drawer.dataset.case !== String(c.id)) {
-        drawer.dataset.case = c.id;
-        drawer.innerHTML = '<div class="inset" role="status">Carregando…</div>';
-    }
-    drawer.setAttribute("aria-busy", "true");
-    try {
-        const data = await readContext(c.id);
-        if (!current()) return;
-        updateContext(c.id, data);
-        drawer.innerHTML = `<div class="head"><div class="line">${courtMark(c)}<div class="grow"><h2>${esc(caseCaption(c, view.hub))}</h2><small>${esc(c.cnj)}</small></div>${ib("cross", "Fechar trilha", "closeDrawer()")}</div>
+    const estrutura = (conteudo = "") => `<div class="head"><div class="line">${courtMark(c)}<div class="grow"><h2>${esc(caseCaption(c, view.hub))}</h2><small>${esc(c.cnj)}</small></div>${ib("cross", "Fechar trilha", "closeDrawer()")}</div>
  <div class="tags">${chip(esc(c.court), "blue")}${chip(esc(c.shortType || c.type), "neutral")}${statusChip(c)}</div>
  ${btn((tab === "trail" ? "Abrir trilha completa" : "Abrir página do processo") + " " + i("outward"), `showCase(${c.id},'${tab}')`, "textBtn fullTrail")}</div>
- ${detailTabs(c, tab, true)}<section id="sheet" data-scroll="drawer">${detailContent(c, tab, true)}</section>`;
-        const sheet = $("#sheet");
-        if (sheet) sheet.scrollTop = view.splits?.drawer || 0;
-    } catch (error) {
-        if (current()) drawer.innerHTML = retryBlock(error, "drawDrawer()");
-    } finally {
-        if (current()) drawer.removeAttribute("aria-busy");
+ ${detailTabs(c, tab, true)}<section id="sheet" data-scroll="drawer">${conteudo}</section>`;
+    if (drawer.dataset.case !== String(c.id) || drawer.dataset.tab !== tab || !drawer.querySelector("#sheet")) {
+        drawer.dataset.case = c.id;
+        drawer.dataset.tab = tab;
+        drawer.innerHTML = estrutura();
     }
+    await esProcessos.aguardar(drawer, readContext(c.id), {
+        nome: "Trilha do Processo", atual: current,
+        desenhar() { drawer.querySelector("#sheet").innerHTML = detalhesPendentes(c.id, tab); },
+        pronto(data) {
+            updateContext(c.id, data);
+            drawer.innerHTML = estrutura(detailContent(c, tab, true));
+            drawer.querySelector("#sheet").scrollTop = view.splits?.drawer || 0;
+        },
+        erro(error) { drawer.querySelector("#sheet").innerHTML = retryBlock(error, "drawDrawer()"); },
+    });
 }
 function arrange(reset = false) {
     const v = $("#viewport"),

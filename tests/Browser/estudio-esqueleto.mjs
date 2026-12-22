@@ -1,0 +1,613 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+import { chromium } from "./Admin/playwright.mjs";
+import { componentes, conferirCor } from "./estudio-componentes.mjs";
+import { path as processos, summary, resource } from "./estudio-processos-fixture.mjs";
+import { amostras } from "./estudio-amostras.mjs";
+import { caminhoPublico, evidencias } from "../Frontend/support/caminhos.mjs";
+
+function carregarPaineis() {
+    if (process.env.ESTUDIO_HTML_PAINEIS) return JSON.parse(readFileSync(process.env.ESTUDIO_HTML_PAINEIS, "utf8"));
+    const log = execFileSync("scripts/agente/container", [
+        "env", "ESTUDIO_PAINEIS=1", "./vendor/bin/pest", "tests/Feature/Investigacao/EstudioPaineisTest.php",
+        "--filter=painéis de exemplo", "--compact",
+    ], { encoding: "utf8", maxBuffer: 8 * 1024 * 1024 });
+    return JSON.parse(log.match(/^ESTUDIO_PAINEIS (.*)$/m)[1]);
+}
+const paineis = carregarPaineis();
+const dados = amostras();
+const pasta = evidencias("prints");
+const origem = "http://localhost";
+const base = "/app/investigacao/estudio";
+const pagina = nome => componentes(readFileSync("resources/views/autenticado/" + nome + "/estudio.blade.php", "utf8"))
+    .replace(/{{.*?}}/g, "test");
+const htmlProcessos = pagina("processos").replace(/{!!.*?!!}/, JSON.stringify(summary));
+const html = pagina("investigacao");
+const pessoa = { id: 3, nome: "Marina Prado", documento: "52998224725" };
+const ficha = {
+    p: pessoa, origens: [],
+    dados: { situacao: "Regular", obito: "Sem registro de óbito", resumo: { idade: 42 }, historico: [] },
+};
+const nos = [
+    { id: "raiz", rotulo: pessoa.nome, documento: pessoa.documento, tipo_pessoa: "PF", estado: "raiz" },
+    { id: "local", rotulo: "Endereço", sub: "Rua Ipê, 10", tipo_informacao: "localizacao", logradouro: "Rua Ipê",
+        numero: "10", complemento: "Apto 32", bairro: "Centro", cidade: "Campinas", uf: "SP", cep: "13000000" },
+    { id: "tel", rotulo: "Telefone", sub: "(19) 99999-0123", tipo_informacao: "telefone" },
+    { id: "email", rotulo: "E-mail", sub: "marina@example.org", tipo_informacao: "email" },
+];
+const perfil = {
+    rede: { raiz: "raiz", nos, arestas: nos.slice(1).map(n => ({
+        id: "e" + n.id, de: "raiz", para: n.id, fonte: "cadastro_quod", rotulo: n.rotulo, visto_em: "19/12/2026",
+    })) },
+    estado: {}, pessoas: { raiz: 3 }, revisao: 1, caso: 1,
+    locais: [{ chave: "cnd_estadual", uf: "SP" }, { chave: "cnd_municipal", uf: "SP", municipio: "Campinas" }],
+};
+const fontes = ["cadastro_quod", "pesquisa_previa_bens", "participacao_societaria", "protestos",
+    "tjsp_esaj_primeiro_grau", "cndt", "cadastro_pf"].map((chave, i) => ({
+    chave, nome: i === 6 ? "Situação do CPF" : "Cadastro", marca: { nome: "Receita Federal" }, grupo: "Pesquisa",
+    tipos: ["PF", "PJ"], pf: [], requisitos: [], valor: 1.5, preco: "R$ 1,50", estado: "disponivel",
+}));
+const historico = Array.from({ length: 25 }, (_, i) => ({
+    ...pessoa, lote: i + 1, pedido: "/app/consulta/lote/" + (i + 1), data: "2026-12-20T20:00:00Z", ficha: 3, total: 1,
+    fontes: [{ chave: "cadastro_quod", resumo: "Dois telefones", detalhes: "/app/consulta/lote/" + (i + 1) }],
+}));
+const respostas = {
+    "/consultas": { itens: fontes, minimo: 10 },
+    "/consultas/fichas": { pessoas: [{ ...pessoa, historico: [] }], paginas: 1 },
+    "/consultas/historico": { itens: historico, indice: fontes, paginas: 1 },
+    "/ficha/3": ficha, "/perfil/3": perfil, "/catalogo/3": [
+        ...dados.catalogoFicha,
+        { chave: "cnd_estadual", nome: "CND Estadual" }, { chave: "cnd_municipal", nome: "CND Municipal" },
+    ],
+    "/lista": { casos: [], pessoas: Array.from({ length: 40 }, (_, i) => ({
+        ...pessoa, id: i + 1, nome: ["Marina Prado", "Daniel Ferraz", "Isabela Pereira", "Lucas Castro"][i % 4],
+        papel: "Alvo", fonte: "Busca direta", casos: i % 4,
+    })), paginas: 3 },
+    "/sincronizar": { mais: false },
+    "/emolumentos": {
+        SP: { previa: 7.62, medido_em: "2026-09-25", municipios: { Campinas: { visualizacao: 23.39, certidao: 78.01 } } },
+    },
+};
+
+const navegador = await chromium.launch({ channel: "chromium", executablePath: process.env.CHROMIUM_PATH });
+async function gerarPDF() {
+    const pagina = await navegador.newPage();
+    await pagina.setContent(`<!doctype html><meta charset="utf-8">
+        <style>body{font:16px/1.7 serif;padding:10%;color:#192d47;background:white}h1{font-size:22px}</style>
+        <h1>Contrato de Prestação de Serviços</h1><p>Campinas, 21 de dezembro de 2026</p>
+        <h2>Objeto do contrato</h2><p>As partes acordam a prestação dos serviços descritos no anexo deste contrato.</p>
+        <p>Documento fictício para teste da prévia.</p>`);
+    const pdf = await pagina.pdf({ format: "A4" });
+    await pagina.close();
+    return pdf;
+}
+const pdf = await gerarPDF();
+const medicoes = [];
+async function preparar(width, tema) {
+    const height = width === 390 ? 844 : 900;
+    const page = await navegador.newPage({ viewport: { width, height }, hasTouch: width === 390, reducedMotion: "reduce" });
+    page.setDefaultTimeout(30000);
+    await page.addInitScript(t => { if (window === top) localStorage.setItem("od-estudio-tema", t); }, tema);
+    const erros = [], bloqueios = new Map(), posicoes = new Map();
+    page.on("pageerror", e => { erros.push(e.message); console.error(e.message); });
+    function segurar(...caminhos) {
+        const barreira = Promise.withResolvers();
+        for (const caminho of caminhos) bloqueios.set(caminho, barreira.promise);
+        return barreira.resolve;
+    }
+    await page.route("**/*", async route => {
+        const req = route.request(), url = new URL(req.url()), { pathname } = url;
+        // O visualizador de PDF usa os recursos internos do próprio Chromium.
+        if (url.protocol === "chrome-extension:" || url.protocol === "chrome:") return route.continue();
+        if (url.origin !== origem) {
+            erros.push("URL externa " + pathname);
+            return route.abort();
+        }
+        if (pathname === "/images/orgaos/ausente.png") return route.fulfill({ status: 404 });
+        if (pathname === processos) return route.fulfill({ contentType: "text/html", body: htmlProcessos });
+        if (pathname.startsWith(processos + "/")) {
+            await bloqueios.get(pathname.slice(processos.length));
+            const json = resource(url, req);
+            if (json) return route.fulfill({ json });
+            erros.push(pathname);
+            return route.abort();
+        }
+        if (/^\/(js|css|images|binary_files)\//.test(pathname)) {
+            return route.fulfill({ path: caminhoPublico(pathname) });
+        }
+        const destino = paineis[pathname + url.search];
+        if (destino) {
+            await bloqueios.get(pathname);
+            return route.fulfill({ contentType: "text/html", body: destino.replaceAll("https://oficialdata.com.br", origem) });
+        }
+        if (pathname.startsWith("/app/arquivos/") && pathname.endsWith("/preview")) {
+            await bloqueios.get("/preview");
+            return route.fulfill({ contentType: "application/pdf", body: pdf });
+        }
+        if (pathname === base) return route.fulfill({ contentType: "text/html", body: html });
+        if (pathname === "/favicon.ico") return route.abort();
+        const caminho = pathname.startsWith(base + "/") ? pathname.slice(base.length) : pathname;
+        const resposta = respostas[caminho];
+        if (!resposta) {
+            erros.push(caminho);
+            return route.abort();
+        }
+        await bloqueios.get(caminho);
+        return route.fulfill({ json: resposta });
+    });
+    async function capturar(nome, seletor, carregada = false) {
+        const bloco = page.locator(seletor).first();
+        await bloco.waitFor();
+        await page.evaluate(() => document.fonts.ready);
+        if (!carregada) {
+            assert.ok(await bloco.evaluate(el => {
+                const alvo = el.closest('[aria-busy="true"]') || el.querySelector('[aria-busy="true"]');
+                const aviso = alvo?.querySelector(".es-leitor");
+                return aviso?.textContent.startsWith("Carregando ") && getComputedStyle(aviso).position === "absolute";
+            }), nome);
+            const barra = bloco.locator(".es-barra:visible, .es-caixa:visible").first();
+            await barra.waitFor();
+            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, nome);
+            await conferirCor(barra, "color-mix(in srgb, var(--edge) 85%, var(--icone))", "backgroundColor");
+            assert.ok(await bloco.locator(".es-barra, .es-caixa").evaluateAll(barras => barras.every(el => {
+                const css = getComputedStyle(el);
+                return css.animationName === "none" && el.getAttribute("aria-hidden") === "true"
+                    && css.backgroundColor !== getComputedStyle(document.body).backgroundColor;
+            })), nome);
+            const texto = await bloco.evaluate(el => {
+                const copia = el.cloneNode(true);
+                copia.querySelectorAll(".es-leitor, script, template").forEach(n => n.remove());
+                return copia.textContent;
+            });
+            assert.doesNotMatch(texto, /Carregando|Buscando consultas/i);
+            // Procure também fora do bloco medido, incluindo as árvores de
+            // Consultas e dos painéis. Opções nativas não são textos da página.
+            assert.equal(await page.evaluate(() => {
+                function mensagem(raiz) {
+                    const lista = document.createTreeWalker(raiz, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+                    for (let no; (no = lista.nextNode());) {
+                        if (no.shadowRoot && mensagem(no.shadowRoot)) return true;
+                        if (no.nodeType !== Node.TEXT_NODE || !/Carregando|Buscando consultas/i.test(no.data)) continue;
+                        if (no.parentElement.closest(".es-leitor, option, script, style, template")) continue;
+                        if (no.parentElement.checkVisibility({ visibilityProperty: true })) return true;
+                    }
+                    return false;
+                }
+                return mensagem(document);
+            }), false, nome);
+        }
+        if (carregada) assert.ok(await bloco.evaluate(el => !el.closest('[aria-busy="true"]')), nome);
+        const { y, height: altura } = await bloco.boundingBox();
+        if (carregada) {
+            const deslocamento = Math.abs(y - posicoes.get(nome));
+            assert.ok(deslocamento <= 2, nome + " mudou de posição em " + deslocamento + " px");
+        } else posicoes.set(nome, y);
+        const arquivo = pasta + "/" + nome + "-" + width + "-" + tema + (carregada ? "-dados" : "-espera");
+        await page.screenshot({ path: arquivo + ".png", animations: "disabled" });
+        return altura;
+    }
+    function medir(nome, espera, final) {
+        const salto = Math.abs(espera - final);
+        const resultado = { nome, width, tema, espera, final, salto };
+        console.log(JSON.stringify(resultado));
+        medicoes.push(resultado);
+        assert.ok(salto <= 2, JSON.stringify(resultado));
+    }
+    return { page, segurar, capturar, medir, erros, tema };
+}
+
+async function testarFicha({ page, segurar, capturar, medir }) {
+    const liberar = segurar("/ficha/3", "/perfil/3");
+    const catalogo = segurar("/catalogo/3");
+    await page.goto(origem + base + "#perfil/3");
+    await page.locator('.es-abertura[data-esqueleto] .pfIndex button').first().waitFor({ state: "attached" });
+    assert.equal(await page.locator(".pfIndex button").count(), 10);
+    assert.equal(await page.locator(".vTabs button").count(), 4);
+    const altura = async () => page.locator(".vHero").evaluate(el =>
+        document.querySelector(".pfSection[data-kind=pin]").getBoundingClientRect().bottom - el.getBoundingClientRect().top);
+    await capturar("ficha", "#pfV4");
+    const inicio = await altura();
+    liberar();
+    await page.locator(".pfIdentity").waitFor();
+    await capturar("ficha", "#pfV4", true);
+    medir("ficha", inicio, await altura());
+    const secoes = { oferta: ".pfRow[data-preset=cadastro_pf]", regioes: "#pfPlaces", catalogo: "#pfOptions" };
+    await page.locator("#pfOptions").scrollIntoViewIfNeeded();
+    await page.locator("#pfOptions[data-esqueleto]").waitFor();
+    const antesCatalogo = {};
+    for (const [nome, seletor] of Object.entries(secoes)) {
+        await page.locator(seletor).evaluate(el => el.scrollIntoView({ block: "center" }));
+        antesCatalogo[nome] = await capturar(nome, seletor);
+    }
+    const ofertas = () => page.locator(".offerLine").evaluateAll(lista =>
+        lista.map(el => el.getBoundingClientRect().height));
+    const alturas = await ofertas();
+    catalogo();
+    await page.locator('#pfOptions .pfTopic').first().waitFor();
+    assert.deepEqual(await ofertas(), alturas);
+    for (const [nome, seletor] of Object.entries(secoes)) {
+        await page.locator(seletor).evaluate(el => el.scrollIntoView({ block: "center" }));
+        medir(nome, antesCatalogo[nome], await capturar(nome, seletor, true));
+    }
+}
+
+async function testarConsultas({ page, segurar, capturar, medir }) {
+    const liberar = segurar("/consultas", "/consultas/fichas");
+    await page.goto(origem + base + "#consultas");
+    const lista = page.locator("#list");
+    await lista.waitFor();
+    await page.locator("#list[data-esqueleto]").waitFor();
+    assert.equal(await lista.locator(".es-servico").count(), 7);
+    assert.match(await page.locator("#who").textContent(), /Quem você quer consultar/);
+    assert.match(await page.locator("#shortcuts").textContent(), /Buscar por/);
+    const { width } = page.viewportSize();
+    const painel = page.locator(width <= 920 ? "#cart" : ".order");
+    const inicial = await painel.boundingBox();
+    const espera = await capturar("consultas", "#list");
+    liberar();
+    await page.locator("#list .service").first().waitFor();
+    await page.locator("#people .person").first().waitFor({ state: "attached" });
+    const fim = await capturar("consultas", "#list", true);
+    medir("consultas", espera, fim);
+    assert.equal(fim, espera, "Altura de abertura de Consultas em " + width + " px");
+    assert.deepEqual(await painel.boundingBox(), inicial);
+
+    // Abaixo de 921 px a lista cresce com o conteúdo. A busca local por
+    // "pro" deixa apenas Protestos e Processos em São Paulo.
+    if (width <= 920) {
+        await page.locator("#search").fill("pro");
+        const linhas = lista.locator(":scope > .svc:visible");
+        assert.equal(await linhas.count(), 2);
+        const soma = await linhas.evaluateAll(itens => itens.reduce((altura, item) =>
+            altura + item.getBoundingClientRect().height, 0));
+        const altura = (await lista.boundingBox()).height;
+        assert.ok(Math.abs(altura - soma) <= 2, `Consultas em ${width} px, lista de ${altura} px para ${soma} px de linhas`);
+    }
+}
+
+async function testarHistorico({ page, segurar, capturar, medir }) {
+    const liberar = segurar("/consultas/historico");
+    await page.goto(origem + base + "#consultas/historico");
+    await page.locator("#archive[aria-busy]").waitFor();
+    const espera = await capturar("historico", "#archive");
+    assert.equal(await page.locator(".es-historico").count(), 25);
+    liberar();
+    await page.locator("article.historyEntry").first().waitFor();
+    medir("historico", espera, await capturar("historico", "#archive", true));
+}
+
+async function testarCarteira({ page, segurar, capturar, medir }) {
+    const carteira = segurar("/carteira");
+    await page.goto(origem + processos + "#processos");
+    const espera = await capturar("carteira", ".casePages");
+    carteira();
+    await page.locator(".casePages article").first().waitFor();
+    medir("carteira", espera, await capturar("carteira", ".casePages", true));
+
+    await conferirRetorno(page, page.locator('#rail a[title="Documentos"]'));
+    const filtros = segurar("/filtros");
+    await page.locator(".portfolioTools button:has-text('Filtros')").click();
+    const inicio = await capturar("filtros", ".modalBody");
+    filtros();
+    await page.locator("#modal select[name=origin]").waitFor();
+    medir("filtros", inicio, await capturar("filtros", ".modalBody", true));
+    await page.keyboard.press("Escape");
+
+    const pasta = segurar("/carteira");
+    await page.evaluate(() => fillFolder(1));
+    const opcoes = await capturar("pasta", "#folderOptions .choices");
+    pasta();
+    await page.locator("#folderOptions .checkline").first().waitFor();
+    medir("pasta", opcoes, await capturar("pasta", "#folderOptions .choices", true));
+
+    // Um filtro vazio não deve voltar a desenhar uma página com trinta linhas.
+    const buscar = page.locator("#folderOptions input[type=search]");
+    const vazio = page.locator("#folderOptions:not([aria-busy]) .choices .empt");
+    await buscar.fill("Inexistente");
+    await vazio.waitFor();
+    const anterior = (await vazio.boundingBox()).height;
+    const retomar = segurar("/carteira");
+    await buscar.fill("Outro nome inexistente");
+    const reserva = page.locator("#folderOptions[data-esqueleto] .choices .empt");
+    await reserva.waitFor();
+    assert.equal(await page.locator("#folderOptions .es-escolha").count(), 0);
+    assert.ok(Math.abs((await reserva.boundingBox()).height - anterior) <= 2);
+    retomar();
+    await vazio.waitFor();
+    assert.match(await vazio.innerText(), /Nenhum processo encontrado/);
+}
+
+async function testarAgenda({ page, segurar, capturar, medir }) {
+    const agenda = segurar("/agenda");
+    await page.goto(origem + processos + "#prazos");
+    const espera = await capturar("agenda", ".agendaGrid");
+    agenda();
+    await page.locator(".calendarGrid .cellNum").first().waitFor();
+    medir("agenda", espera, await capturar("agenda", ".agendaGrid", true));
+}
+
+async function testarMovimentacoes({ page, segurar, capturar, medir }) {
+    const consulta = segurar("/atos");
+    const notas = segurar("/50/detalhes");
+    await page.goto(origem + processos + "#movimentacoes");
+    const espera = await capturar("movimentacoes", ".mailbox");
+    consulta();
+    await page.locator(".msgMain").first().waitFor();
+    const celular = page.viewportSize().width === 390;
+    if (celular) {
+        medir("movimentacoes", espera, await capturar("movimentacoes", ".mailbox", true));
+        await page.locator(".msgMain").first().click();
+    }
+    await page.locator(".eventExtras[aria-busy]").scrollIntoViewIfNeeded();
+    const inicio = await capturar("anotacoes", ".eventExtras");
+    assert.ok(await page.locator(".extract .es-barra").isVisible());
+    notas();
+    await page.locator(".eventExtras:not([aria-busy]) .readActions").waitFor();
+    medir("anotacoes", inicio, await capturar("anotacoes", ".eventExtras", true));
+    assert.match(await page.locator(".extract").innerText(), /Inteiro teor do ato sintético/);
+    if (!celular) medir("movimentacoes", espera, await capturar("movimentacoes", ".mailbox", true));
+}
+
+async function testarQuadro({ page, segurar, capturar, medir }) {
+    const quadro = segurar("/quadro");
+    const detalhes = segurar("/50/detalhes");
+    await page.goto(origem + processos + "#quadro/50");
+    const inicio = await capturar("quadro", ".board");
+    quadro();
+    await page.locator("#drawer[aria-busy]").waitFor();
+    const espera = await capturar("gaveta", "#drawer");
+    detalhes();
+    await page.locator("#drawer:not([aria-busy]) .eventItem").first().waitFor();
+    medir("gaveta", espera, await capturar("gaveta", "#drawer", true));
+    await page.locator("#drawer [aria-label='Fechar trilha']").click();
+    medir("quadro", inicio, await capturar("quadro", ".board", true));
+    const paineis = segurar("/quadro");
+    await page.locator(".tools.top .boardName").click();
+    const seletor = await capturar("seletor", ".boardPanels");
+    paineis();
+    await page.locator(".boardPanels:not([aria-busy]) button.boardChoice").first().waitFor();
+    medir("seletor", seletor, await capturar("seletor", ".boardPanels", true));
+}
+
+async function testarPessoas({ page, segurar, capturar, medir }) {
+    const pessoas = segurar("/lista");
+    await page.goto(origem + base + "#pessoas");
+    const inicio = await capturar("pessoas", "#results");
+    assert.deepEqual(await page.locator("#mobileFilter option").allTextContents(),
+        ["Todos", "Pessoas Físicas", "Empresas", "Descobertas"]);
+    assert.equal(await page.locator("#results .es-pessoa").count(), 40);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const marca = page.locator("#results .es-barra").first();
+    assert.equal(await marca.evaluate(el => getComputedStyle(el).animationName), "es-pulsar");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    assert.equal(await marca.evaluate(el => getComputedStyle(el).animationName), "none");
+    pessoas();
+    await page.locator("#results:not([aria-busy]) [data-row]").first().waitFor();
+    medir("pessoas", inicio, await capturar("pessoas", "#results", true));
+    assert.equal(await page.locator("#results [data-row]").count(), 40);
+    assert.ok(await page.locator("#results od-paginacao").isVisible());
+    // Na segunda busca lenta, a reserva deve seguir a última resposta curta.
+    await page.route("**/lista?*", route => route.fulfill({ json: {
+        pessoas: respostas["/lista"].pessoas.slice(0, 3), paginas: 1,
+    } }), { times: 1 });
+    await page.locator("#search").fill("Prado");
+    await page.locator("#results [data-row]").nth(3).waitFor({ state: "detached" });
+    await page.waitForFunction(() => document.querySelectorAll("#results [data-row]").length === 3);
+    const proxima = segurar("/lista");
+    await page.locator("#search").fill("Ferraz");
+    await page.locator("#results[data-esqueleto]").waitFor();
+    assert.equal(await page.locator("#results .es-pessoa").count(), 3);
+    proxima();
+    await page.locator("#results:not([aria-busy]) [data-row]").nth(39).waitFor();
+
+    // Uma resposta vazia reserva só o aviso. A consulta antiga termina
+    // depois da nova e não pode substituir o resultado mais recente.
+    await page.route("**/lista?*", route => route.fulfill({ json: { pessoas: [], paginas: 1 } }), { times: 1 });
+    await page.locator("#search").fill("Inexistente");
+    await page.locator("#results:not([aria-busy]) .blank").waitFor();
+    const antiga = segurar("/lista");
+    const respostaAntiga = page.waitForResponse(r => new URL(r.url()).searchParams.get("q") === "Pendente");
+    await page.locator("#search").fill("Pendente");
+    await page.locator("#results[data-esqueleto] .blank .es-barra").waitFor();
+    assert.equal(await page.locator("#results .es-pessoa").count(), 0);
+    await page.route("**/lista?*", route => route.fulfill({ json: {
+        pessoas: [{ ...pessoa, nome: "Ana Prado", papel: "Alvo", casos: 1 }], paginas: 1,
+    } }), { times: 1 });
+    await page.locator("#search").fill("Ana");
+    await page.locator("#results:not([aria-busy]) [data-row]").getByText("Ana Prado").waitFor();
+    antiga();
+    await (await respostaAntiga).finished();
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.equal(await page.locator("#results [data-row]").count(), 1);
+    assert.match(await page.locator("#results").innerText(), /Ana Prado/);
+}
+
+async function testarEmolumentos({ page, segurar, capturar, medir }) {
+    const tabela = segurar("/emolumentos");
+    await page.goto(origem + base + "#inicio");
+    await page.locator("#recent:not([aria-busy])").waitFor();
+    await page.route("**/emolumentos", route => route.fulfill({ status: 503, json: {} }), { times: 1 });
+    await page.locator('[data-act="fees:3"]').click();
+    await page.getByRole("button", { name: "Tentar novamente" }).click();
+    const inicio = await capturar("emolumentos", ".fees");
+    tabela();
+    await page.locator("#city").waitFor();
+    medir("emolumentos", inicio, await capturar("emolumentos", ".fees", true));
+    assert.match(await page.locator(".fees").textContent(), /78,01/);
+}
+
+// O último listener do teste segura o primeiro clique simples para
+// inspecionar o destino e simular o retorno pelo histórico.
+async function conferirRetorno(page, link, conferir = async () => {}) {
+    const estado = () => page.evaluate(() => ({
+        caminho: document.querySelector("#studioHeading").innerText,
+        acoes: document.querySelector("#studioActions").innerText,
+        menu: [...document.querySelectorAll("#rail nav [aria-current]")].map(a => [a.title, a.getAttribute("aria-current")]),
+    }));
+    const anterior = await estado();
+    await link.evaluate(el => {
+        window.addEventListener("click", evento => {
+            if (evento.defaultPrevented) throw new Error("O menu impediu a navegação");
+            evento.preventDefault();
+        }, { once: true });
+        el.click();
+    });
+    await page.locator("#esDestino .wrap").waitFor();
+    assert.ok(await page.locator("#esDestino").evaluate(el => el.scrollWidth <= el.clientWidth));
+    assert.equal(await page.locator("#rail nav [aria-current]").count(), 1);
+    assert.equal(await link.getAttribute("aria-current"), "page");
+    const resultado = await conferir();
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+    assert.equal(await page.locator("#esDestino:visible").count(), 0);
+    assert.deepEqual(await estado(), anterior);
+    return resultado;
+}
+const destinos = {
+    relatorios: "/app/relatorios/historico", documentos: "/app/arquivos",
+    monitoramento: "/app/monitoramento", tarefas: "/app/tarefas", equipe: "/app/perfil/equipe", planos: "/app/planos",
+};
+
+function textosVisiveis(raiz, carregada) {
+    const textos = [];
+    const nos = document.createTreeWalker(raiz, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+    for (let no; (no = nos.nextNode());) {
+        const el = no.nodeType === Node.TEXT_NODE ? no.parentElement : no;
+        if (el.closest(".es-barra, .es-caixa, .es-leitor, option")
+            || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+        if (no.nodeType === Node.TEXT_NODE) {
+            const texto = no.data.replace(/\s+/g, " ").trim();
+            if (!texto) continue;
+            const tipo = el.closest("h1, h2, p, label")?.localName || (el.closest("button, a") ? "ação" : "texto");
+            // No Blade, a contagem entre parênteses, a quota em bytes e o
+            // separador de totais podem vir no mesmo nó que o rótulo fixo.
+            const trechos = carregada && el.closest("#studioActions, #summary")
+                ? texto.split(/(?<=\()[\d.]+(?=\))|\s+[\d.,]+ [KMGT]?B$|\s+·$/) : [texto];
+            for (const trecho of trechos) if (trecho) textos.push({ tipo, texto: trecho });
+        } else if (el.matches("input:placeholder-shown")) {
+            textos.push({ tipo: "busca", texto: el.placeholder });
+        } else if (el.matches("select")) {
+            for (const opcao of el.options) {
+                if (!opcao.hidden) textos.push({ tipo: opcao.selected ? "selecionada" : "opção", texto: opcao.label });
+            }
+        }
+    }
+    return textos;
+}
+
+async function textosPainel(page, carregada = false) {
+    const conteudo = carregada ? ".workspace .wrap" : "#esDestino .wrap";
+    return Promise.all(["#studioHeading", "#studioActions", conteudo].map(seletor =>
+        page.locator(seletor).evaluate(textosVisiveis, carregada)));
+}
+
+function conferirTextos(nome, previa, pagina) {
+    // Compare na ordem de leitura, sem reutilizar um rótulo repetido nem
+    // aceitar, por exemplo, "Investigação 50" no lugar de "Investigação 5".
+    for (const [i, trechos] of previa.entries()) {
+        assert.ok(trechos.length, nome + " sem texto na prévia");
+        let inicio = 0;
+        for (const { tipo, texto } of trechos) {
+            const pos = pagina[i].findIndex((item, j) => j >= inicio && item.tipo === tipo && item.texto === texto);
+            assert.ok(pos >= 0, `Texto da prévia ausente no Blade de ${nome} (${tipo}) "${texto}"`);
+            inicio = pos + 1;
+        }
+    }
+}
+
+async function testarPainel({ page, segurar, capturar, medir, tema }, nome, caminho) {
+    await page.goto(origem + base + "#pessoas");
+    await page.locator("#results [data-row]").first().waitFor();
+    const liberar = segurar(caminho);
+    const url = caminho + "?estudio=1";
+    const link = page.locator(`#rail a[href="${url}"]`);
+    // Cliques modificados e cliques já tratados não alteram a página atual.
+    assert.ok(await link.evaluate(el => {
+        for (const opcoes of [{ ctrlKey: true }, { metaKey: true }, { button: 1 }, { shiftKey: true }, { altKey: true }, {}]) {
+            const interceptar = Object.keys(opcoes).length ? window : el;
+            interceptar.addEventListener("click", evento => evento.preventDefault(), { once: true });
+            el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ...opcoes }));
+            if (!document.querySelector("#esDestino").hidden) return false;
+        }
+        return true;
+    }), nome);
+    const verPedidos = async (prefixo, pronta = false) => {
+        await page.locator(prefixo + "#pedidos").evaluate(el => el.scrollIntoView({ block: "start" }));
+        return capturar("pedidos", prefixo + ".reportList", pronta);
+    };
+    const { espera, pedidos, textos } = await conferirRetorno(page, link, async () => ({
+        espera: await capturar(nome, "#esDestino .wrap"),
+        textos: await textosPainel(page),
+        pedidos: nome === "relatorios" ? await verPedidos("#esDestino ") : null,
+    }));
+    assert.equal(await page.locator('#rail nav [aria-current="page"]').getAttribute("title"), "Pessoas");
+    assert.ok(await page.locator("#studioActions button").isEnabled());
+
+    // No segundo clique, o link abre o documento normalmente. A resposta só
+    // é liberada depois da captura do quadro que o Chromium está mostrando.
+    if (page.viewportSize().width === 390) await page.locator("#menu").click();
+    const cdp = await page.context().newCDPSession(page);
+    const pedido = page.waitForRequest(origem + url);
+    await link.click({ noWaitAfter: true });
+    await pedido;
+    const { data } = await cdp.send("Page.captureScreenshot", { format: "png" });
+    liberar();
+    await page.waitForURL(origem + url);
+    await cdp.detach();
+    writeFileSync(pasta + "/" + nome + "-" + page.viewportSize().width + "-" + tema + "-espera.png", Buffer.from(data, "base64"));
+    const fim = await capturar(nome, ".workspace .wrap", true);
+    conferirTextos(nome, textos, await textosPainel(page, true));
+    medir(nome, espera, fim);
+    if (pedidos !== null) medir("pedidos", pedidos, await verPedidos(".workspace ", true));
+    if (nome === "planos") await conferirRetorno(page, page.locator('#rail a[title="Monitoramento"]'));
+    if (nome === "documentos") {
+        const falha = segurar("/preview");
+        await page.locator("#list .entry .open").first().click();
+        const alvo = "dialog[open] .file-preview";
+        await page.locator(alvo).evaluate(el => el.scrollIntoView({ block: "center" }));
+        await page.locator(alvo + " .es-documento").waitFor();
+        assert.equal(await page.locator(alvo + ' .es-leitor[role="status"]').textContent(), "Carregando Prévia do PDF");
+        assert.ok(await page.locator(alvo + " iframe").isHidden());
+        await page.locator(alvo + " iframe").dispatchEvent("error");
+        await page.locator(alvo + ":not([aria-busy]) [role=alert]").waitFor();
+        assert.equal(await page.locator(alvo + " .es-documento").count(), 0);
+        falha();
+        const arquivo = segurar("/preview");
+        await page.locator(alvo).getByRole("button", { name: "Tentar novamente" }).click();
+        const inicio = await capturar("previa", alvo);
+        const visualizador = page.waitForEvent("framenavigated", frame => frame.url().startsWith("chrome-extension:"));
+        arquivo();
+        await page.locator(alvo + ":not([aria-busy]) iframe").waitFor();
+        const viewer = await visualizador;
+        await viewer.locator("pdf-viewer").waitFor();
+        await viewer.waitForFunction(() => document.querySelector("pdf-viewer")
+            ?.shadowRoot?.querySelector("viewer-toolbar")?.docLength === 1);
+        medir("previa", inicio, await capturar("previa", alvo, true));
+    }
+    await page.goBack();
+    await page.locator("#results [data-row]").first().waitFor();
+    assert.equal(await page.locator("#esDestino:visible").count(), 0);
+}
+const testes = {
+    ...Object.fromEntries(Object.entries(destinos).map(([nome, caminho]) =>
+        [nome, contexto => testarPainel(contexto, nome, caminho)])),
+    pessoas: testarPessoas, emolumentos: testarEmolumentos,
+    ficha: testarFicha, consultas: testarConsultas, historico: testarHistorico,
+    carteira: testarCarteira, agenda: testarAgenda, atos: testarMovimentacoes, quadro: testarQuadro,
+};
+try {
+    for (const width of [1440, 390, 820]) for (const tema of ["light", "dark"]) {
+        for (const executar of width === 820 ? [testarConsultas] : Object.values(testes)) {
+            const contexto = await preparar(width, tema);
+            try {
+                await executar(contexto);
+                assert.deepEqual(contexto.erros, []);
+            } finally {
+                await contexto.page.close();
+            }
+        }
+    }
+    writeFileSync(pasta + "/alturas.json", JSON.stringify(medicoes, null, 2));
+} finally {
+    await navegador.close();
+}

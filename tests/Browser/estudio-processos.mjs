@@ -38,7 +38,7 @@ try {
             && svg?.getBoundingClientRect().width > 0 && svg.dataset.iconeFicha === avatar.dataset.avatar
             ? avatar.dataset.avatar : "ícone oculto ou incorreto";
     }));
-    const ready = () => page.waitForFunction(() => !document.querySelector("#content[inert], .boardPanels[inert]") && reads.size === 0);
+    const ready = () => page.waitForFunction(() => !document.querySelector("#content[inert], .boardPanels[inert], [aria-busy=true]") && reads.size === 0);
     const click = async (selector) => {
         await page.locator(selector).first().click();
         await ready();
@@ -110,6 +110,7 @@ try {
             await page.evaluate(() => document.fonts.ready);
             async function fit(selector) {
                 await page.locator(selector).first().waitFor({ state: "visible" });
+                await ready();
                 const problems = await page.evaluate(() => {
                     const checks = [
                         "#studioHeader",
