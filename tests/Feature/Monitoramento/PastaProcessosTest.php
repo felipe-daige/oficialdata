@@ -46,42 +46,21 @@ test('um processo pode estar em duas pastas', function () {
     expect($p->pastas()->pluck('nome')->sort()->values()->all())->toBe(['A', 'B']);
 });
 
-test('migração interrompe sem alterar dados se as duas estruturas coexistirem', function () {
-    $user = User::factory()->create();
-    $pasta = ProcessoPasta::paraNome($user->id, 'Preservada', null);
-    \Illuminate\Support\Facades\Schema::create('processo_gavetas', fn ($t) => $t->id());
-    expect(fn () => $this->artisan('processos:migrar-pastas', ['--aplicar' => true])->run())
-        ->toThrow(RuntimeException::class, 'coexistem');
-    expect($pasta->fresh()->nome)->toBe('Preservada')
-        ->and(\Illuminate\Support\Facades\Schema::hasTable('processo_gavetas'))->toBeTrue();
-});
-
-test('migração de nomes preserva pastas itens colagens e chaves estrangeiras e pode repetir', function () {
+test('a colagem guarda o nome e o valor cobrado mesmo depois de excluir a pasta', function () {
     $user = User::factory()->create();
     $p = processoNaPastaDoUsuario($user->id);
     $pasta = ProcessoPasta::paraNome($user->id, 'Carteira preservada', 7);
     $pasta->processos()->attach($p->id);
     $colagem = \App\Models\ProcessoColagem::create(['user_id' => $user->id, 'pasta_id' => $pasta->id,
         'pasta_nome' => $pasta->nome, 'itens' => [], 'cobrado' => 12.34, 'confirmada_em' => now()]);
-    $schema = \Illuminate\Support\Facades\Schema::getFacadeRoot();
-    $schema->rename('processo_pastas', 'processo_gavetas');
-    $schema->rename('processo_pasta_itens', 'processo_gaveta_itens');
-    $schema->table('processo_gaveta_itens', fn ($t) => $t->renameColumn('pasta_id', 'gaveta_id'));
-    $schema->table('processo_colagens', function ($t) {
-        $t->renameColumn('pasta_id', 'gaveta_id');
-        $t->renameColumn('pasta_nome', 'gaveta_nome');
-    });
-    $antes = DB::table('processo_gavetas')->first();
-    $this->artisan('processos:migrar-pastas', ['--aplicar' => true])->assertSuccessful();
-    $this->artisan('processos:migrar-pastas', ['--aplicar' => true])->assertSuccessful();
-    expect((array) DB::table('processo_pastas')->first())->toBe((array) $antes)
-        ->and($p->fresh()->pastas()->pluck('id')->all())->toBe([$pasta->id])
-        ->and($colagem->fresh()->pasta->id)->toBe($pasta->id)
-        ->and((float) $colagem->fresh()->cobrado)->toBe(12.34)
-        ->and($schema->hasTable('processo_gavetas'))->toBeFalse();
+
+    expect($p->fresh()->pastas()->pluck('id')->all())->toBe([$pasta->id])
+        ->and($colagem->fresh()->pasta->id)->toBe($pasta->id);
+
     $pasta->delete();
     expect($colagem->fresh()->pasta_id)->toBeNull()
         ->and($colagem->fresh()->pasta_nome)->toBe('Carteira preservada')
+        ->and((float) $colagem->fresh()->cobrado)->toBe(12.34)
         ->and(DB::table('processo_pasta_itens')->count())->toBe(0)
         ->and($p->fresh()->monitorado)->toBeTrue();
 });

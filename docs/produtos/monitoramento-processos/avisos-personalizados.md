@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-21
+atualizado: 2026-12-22
 owner: OficialData
 tags: [produtos, monitoramento-processos, alertas, colaboracao]
 ---
@@ -47,7 +47,7 @@ Medir utilidade (alertas abertos, tarefas/tratamentos originados), ruído (silen
 
 ## Implementação e limites observados — 08/11/2026
 
-F1/F2 estão no código e o delta aditivo está instalado em produção. `processos:preparar-avisos` mostra o plano/estado; `--aplicar` instala as quatro tabelas sem ativar ninguém. `processos:despachar-avisos --dry-run` contou 0 entregas; 0 destinatários ativos. Rotas `GET /app/processos/avisos` e dois POSTs publicados; `queue:restart` trocou os PIDs dos três workers. Nenhuma mensagem foi enviada nesta validação. A primeira entrega real depende de opt-in individual e deve ser observada no ledger antes de afirmar alcance.
+A migration de processos cria as quatro tabelas de avisos com os canais desativados por padrão. Na validação de F1/F2 em produção, `processos:despachar-avisos --dry-run` contou 0 entregas; 0 destinatários ativos. Rotas `GET /app/processos/avisos` e dois POSTs publicados; `queue:restart` trocou os PIDs dos três workers. Nenhuma mensagem foi enviada nesta validação. A primeira entrega real depende de opt-in individual e deve ser observada no ledger antes de afirmar alcance.
 
 O dispatcher limita a 100 entregas por execução por padrão (`--limite`, máximo 1000). Volume acima do limite pode gerar mais de um resumo da mesma janela; cada volume conserva os IDs e sua chave de grupo para recuperação, sem prometer um único envio ilimitado. `processando` interrompido vira `indeterminado` sem retry automático; `enfileirado` sem tentativa é recuperado com o mesmo grupo. Aceite do mailer/Evolution não comprova entrega ou leitura. A UI cobre novidades e alterações dos **processos acompanhados**; véspera de prazo e DJEN por OAB continuam nos fluxos/preferências atuais e são declarados separadamente. A Central e a trilha persistem mesmo com canal externo desligado.
 

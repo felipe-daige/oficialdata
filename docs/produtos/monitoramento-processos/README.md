@@ -7,6 +7,10 @@ tags: [produtos, monitoramento-processos]
 
 ## Estúdio de Processos
 
+- [x] 22/12/2026 | A carteira mostra tribunal e número separados por vírgula. As inscrições da movimentação ficam em linhas próprias. A agenda identifica compromissos sem hora marcada.
+
+Log 22/12/2026 | A revisão dos separadores inclui a visão geral, a carteira, as movimentações, os prazos, os alertas, a trilha e o quadro, nos dois temas.
+
 - [x] 22/12/2026 | O Quadro abre a gaveta larga ao lado do mapa. No celular ela sobe pela base da tela. Trilha, Docs, Notas, Prazos e Ficha ficam em uma linha, com acesso à página completa no rodapé.
 
 Log 22/12/2026 — Ao ler um ato ou abrir um formulário, o painel dá lugar à gaveta menor. Fechar restaura a aba e a posição no processo. Esc no painel devolve o foco ao cartão e retira o número do processo do endereço.
@@ -187,9 +191,13 @@ Para validar as leituras, a suíte do Estúdio de Processos usa dados sintético
 
 ### Atualização do banco do Estúdio
 
-A migration `2026_07_31_000003_create_processos_tables.php` cria `processo_pastas.cor` com a pasta. O método idempotente `prepararEstudioProcessos()` cria as três tabelas do [Estúdio](../../plataforma/schema.md#monitoramento-processual). As quatro tabelas de descoberta TJSP são opcionais e ficam no comando `tjsp:estrutura-vigilancia`. Em base já migrada, preserve o histórico e evite reexecutar `up()` ou `down()` da migration completa.
+- [x] A instalação padrão inclui pastas, marcas, anotações, compromissos e avisos por canal. Também cria os campos de retomada do TJMT, de certidão e de cobrança por verificação.
 
-A suíte `tests/Feature/Processos/EstudioProcessosTest.php` verifica isolamento, cobertura, paginação, origens, deduplicação, pastas, notas, agenda, busca e reaplicação do delta.
+Log 22/12/2026 | Os instaladores antigos foram retirados. A descoberta TJSP mantém sua instalação opcional.
+
+A migration `2026_07_31_000003_create_processos_tables.php` cria `processo_pastas.cor` com a pasta. Ela também cria as três tabelas do [Estúdio](../../plataforma/schema.md#monitoramento-processual). As quatro tabelas de descoberta TJSP são opcionais e ficam no comando `tjsp:estrutura-vigilancia`. Em base já migrada, preserve o histórico e evite reexecutar `up()` ou `down()` da migration completa.
+
+A suíte `tests/Feature/Processos/EstudioProcessosTest.php` verifica isolamento, cobertura, paginação, origens, deduplicação, pastas, notas, agenda, busca e acesso conforme a conta.
 
 ## Preço único da busca processual — 11/11/2026
 
@@ -289,9 +297,7 @@ nenhuma), `MonitorarDoCardTest > TCU` (`support.whatsapp_url` vazio), `FreioCons
   pelo normalizador existente (até 500 números na direta); isto não prova cobertura integral.
 - [x] UF e município em SP continuam obrigatórios antes da assinatura, reserva ou débito;
   regional contratado é explícito e não é substituído pelo regional da sede. Homônimos são excluídos.
-- [x] Delta aditivo INSTALADO em produção em 28/10/2026 por `vigilancia:preparar-certidao --aplicar`:
-  `vigilancias_parte.certidao_estado` `jsonb` nullable, conferido no `information_schema`, as 10
-  linhas existentes preservadas. `config:cache` nos seis containers e `queue:restart` com a troca de
+- [x] Em 28/10/2026, a instalação de `vigilancias_parte.certidao_estado` em produção preservou as 10 linhas existentes. O `information_schema` confirmou o tipo `jsonb` anulável. `config:cache` nos seis containers e `queue:restart` com a troca de
   PID conferida no `docker top` — o sinal sozinho já falhou em silêncio antes. Verificado em produção:
   `TRT2` e `TRT15` devolvem `cobreDestinoPorDocumento = true` e custo de R$ 0,015 por varredura.
 - [x] Cadência de **15 dias** no ar em 28/10/2026: `precos[15] = 1.50` e
@@ -416,7 +422,7 @@ Log 25/10/2026 — Lateral compactada em `show.blade.php` e `processo-ficha.css`
 - [x] Pasta aberta é o chip ativo da fileira de pastas (27/10/2026; antes, faixa própria com quatro botões): **⋯** guarda **Ver última busca**, **Renomear** (no lugar do nome) e **Excluir pasta**, com aviso de preservação dos processos; **×** sai da pasta e remove só o recorte. Menu fecha por Esc/clique externo e devolve o foco ao ⋯; no celular abre sob a fileira.
 - [x] Acervo com **Por pasta**, **Por cliente** e **Por processo**. Pastas têm contagem, abertura e retorno; “Sem pasta” conserva o acesso aos processos ainda não organizados. Filtros, seleção, vínculos e isolamento por conta preservados.
 - [x] Nomenclatura migrada em telas, formulários, colagem/acompanhamento, classes, relações, rotas, scripts, testes e contratos vivos: `ProcessoPasta`, `processo_pastas`, `processo_pasta_itens`, `pasta_id`/`pasta_nome`, `?pasta=` e `/app/processos/pastas/{id}`.
-- [x] Delta na migration existente, aplicado com `processos:migrar-pastas --aplicar`: renomeia em transação sem recriar tabelas. Conferência real antes/depois: **1 pasta, 41 vínculos e 1 colagem**. Links/payloads anteriores têm aliases de compatibilidade; os nomes antigos ficam somente nessa transição e nos testes da migração.
+- [x] A renomeação em produção preservou **1 pasta, 41 vínculos e 1 colagem**. A instalação limpa já cria as tabelas e colunas com o nome atual. Links e pedidos anteriores continuam compatíveis.
 
 Log 25/10/2026 — “Gaveta” substituída por “pasta” no acervo, incluindo estrutura do banco; três visões entregues. Validação e limites no [contrato do acervo](acervo-por-cliente.md#pastas-e-visões--25102026).
 
@@ -535,8 +541,7 @@ Log 20/10/2026 — Exclusão de processo pelo usuário; 8 testes/34 asserções,
   os preços. Combinações semanais incluídas mantêm a franquia; saldo insuficiente pausa a leitura.
   Uma reserva sob lock exclui a cobrança concorrente de job/scheduler. Continuação da mesma
   execução TJSP/documento não abre outra cobrança. Índice complementar não duplica o preço.
-- [x] Delta mínimo na migration existente: `vigilancia:preparar-cobranca` faz prévia;
-  `--aplicar` adiciona somente o boolean, sem instalar o motor TJSP ou alterar contratos antigos.
+- [x] A migration cria `cobranca_por_verificacao` com valor inicial `false`. A contratação determina o modo de cobrança. A descoberta TJSP permanece independente.
 - [x] Ativado em produção em18/10: coluna adicionada pelo delta mínimo, novas contratações
   por uso confirmadas. Hash dos dez contratos anteriores idêntico antes/depois; todos false.
   Workers recarregados por `queue:restart`, sem interromper jobs ou reiniciar o RPA.

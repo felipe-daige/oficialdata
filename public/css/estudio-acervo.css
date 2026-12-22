@@ -1900,3 +1900,73 @@ body.acervo #odstudio {
     #odstudio .es-paginacao { height: 40px; }
 }
 #odstudio .drawer .corpo:not([data-esqueleto]) .es-taxas :is(.es-caixa, .es-barra) { visibility: hidden; }
+
+/* O mesmo alvo em Pessoas e na coluna estreita do Resumo do Caso. */
+#odstudio #outrosAlvos { margin-top: 28px; }
+#odstudio .indexlist:empty:has(+ #outrosAlvos:not([hidden])) { display: none; }
+#odstudio .listaAlvos { container: outros / inline-size; }
+#odstudio #outrosAlvos .listaAlvos {
+    border: 1px solid var(--edge);
+    border-radius: 16px;
+    background: var(--paper);
+    overflow: hidden;
+}
+#odstudio .outroAlvo {
+    --recuo: 20px;
+    --espaco: 16px;
+    --lado: 40px;
+    display: grid;
+}
+#odstudio .outroAlvo + .outroAlvo,
+#odstudio #casePeople:has([data-row]) .listaAlvos { border-top: 1px solid var(--edge); }
+#odstudio .outroAlvo > button {
+    display: grid;
+    grid-template-columns: var(--lado) minmax(0, 1.45fr) repeat(2, minmax(0, 1fr)) 18px;
+    gap: 5px var(--espaco);
+    padding: 14px var(--recuo);
+    text-align: left;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+    min-height: 70px;
+    color: var(--ink);
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+}
+#odstudio .outroAlvo > button:is(:hover, :focus-visible) { background: var(--tint); }
+#odstudio .outroAlvo > button:focus-visible { outline: 2px solid var(--blue); outline-offset: -3px; }
+#odstudio .outroAlvo .iconeAlvo {
+    display: grid;
+    place-items: center;
+    background: var(--icone-bloco-fundo);
+    color: var(--icone-bloco);
+    border-radius: 12px;
+    width: var(--lado);
+    height: var(--lado);
+}
+#odstudio .iconeAlvo svg { width: 21px; height: 21px; }
+#odstudio .dadoAlvo { display: grid; gap: 2px; overflow-wrap: anywhere; }
+#odstudio .dadoAlvo small { font-size: 14px; color: var(--sub); font-weight: 500; }
+#odstudio .dadoAlvo b { font-size: 16px; font-weight: 600; line-height: 1.35; }
+#odstudio #outrosAlvos .dadoAlvo:last-of-type { grid-column: 4; }
+#odstudio .outroAlvo > button > svg { grid-column: -2; grid-row: 1; width: 18px; color: var(--icone); }
+#odstudio .outroAlvo > button:hover > svg { color: var(--blue); }
+#odstudio .outroAlvo > a {
+    justify-self: start;
+    margin: 0 var(--recuo) 6px calc(var(--recuo) + var(--lado) + var(--espaco));
+    min-height: 36px;
+    font-weight: 600;
+    color: var(--link, var(--blue));
+    overflow-wrap: anywhere;
+    white-space: normal;
+    font-size: 14px;
+}
+#odstudio .outroAlvo > a:hover { text-decoration: underline; }
+#odstudio .maisAlvos { min-height: 44px; }
+@container outros (max-width: 720px) {
+    #odstudio .outroAlvo { --recuo: 12px; --espaco: 10px; --lado: 36px; }
+    #odstudio .outroAlvo > button { grid-template-columns: var(--lado) minmax(0, 1fr) 18px; padding-block: 12px; }
+    #odstudio .outroAlvo .dadoAlvo, #odstudio #outrosAlvos .dadoAlvo:last-of-type { grid-column: 2; }
+    #odstudio .outroAlvo > a { min-height: 44px; }
+}

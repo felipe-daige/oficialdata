@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 
 // Resolva a cor no próprio componente, inclusive na árvore isolada de Consultas.
@@ -106,3 +107,124 @@ export async function escaparGaveta(page, origem) {
         if (document.activeElement !== el) throw Error("A gaveta não devolveu o foco a " + el.outerHTML.slice(0, 120));
     });
 }
+
+// Consultas monta a lista em uma shadow root. O innerText do body não cobre essa árvore
+// nem os separadores que o CSS insere antes ou depois de uma informação.
+async function separadoresVisiveis(page, tela) {
+    const trechos = await page.locator("body, body *").evaluateAll(elementos => {
+        const achados = new Set();
+        const conferir = texto => {
+            for (const linha of (texto || "").split("\n"))
+                if (/[·—]|\s•\s/.test(linha)) achados.add(linha.trim());
+        };
+        conferir(document.title);
+        for (const el of elementos) {
+            if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+            if (el === document.body || el.parentNode instanceof ShadowRoot) conferir(el.innerText);
+            conferir(el.getAttribute("title"));
+            conferir(el.getAttribute("aria-label"));
+            for (const pseudo of ["::before", "::after"])
+                conferir(getComputedStyle(el, pseudo).content);
+        }
+        return [...achados].slice(0, 5);
+    });
+    return trechos.map(t => tela + " | " + t);
+}
+
+// Entrar por estas rotas testa o texto renderizado, sem confundir máscaras e
+// dados de entrada das fontes com a pontuação que o Estúdio mostra.
+async function testarTextos() {
+    const { chromium } = await import("./Admin/playwright.mjs");
+    const { amostras } = await import("./estudio-amostras.mjs");
+    const { path, resource, summary } = await import("./estudio-processos-fixture.mjs");
+    const dados = amostras(), pessoa = dados.busca.pessoas[0], lote = dados.lotes.bens;
+    const base = "/app/investigacao/estudio", origem = "http://localhost";
+    const html = nome => componentes(readFileSync("resources/views/autenticado/" + nome + "/estudio.blade.php", "utf8"))
+        .replace(/{{.*?}}/g, "test");
+    const raiz = { id: "alvo", rotulo: pessoa.nome, documento: pessoa.documento, tipo_pessoa: "PF", estado: "raiz" };
+    const caso = {
+        id: 1, nome: pessoa.nome, pessoas: { alvo: pessoa.id }, layout: {}, revisao: 0, historico: [], pistas: [],
+        rede: { raiz: raiz.id, nos: [raiz, { id: "tel", rotulo: "Telefone", sub: "(11) 90000-0000", tipo_informacao: "telefone" }],
+            arestas: [{ id: "e1", de: raiz.id, para: "tel", rotulo: "Telefone", vinculo: "telefone", fonte: "cadastro_quod" }] },
+    };
+    const respostas = {
+        "/lista": dados.lista, "/sincronizar": dados.sincronizar, "/caso/1": caso,
+        ["/ficha/" + pessoa.id]: dados.ficha[pessoa.id], ["/catalogo/" + pessoa.id]: dados.catalogoFicha,
+        ["/perfil/" + pessoa.id]: caso, "/consultas": { itens: dados.catalogo.PF, minimo: 10 },
+        "/consultas/fichas": { pessoas: [{ ...pessoa, historico: [] }], paginas: 1 },
+        ["/consultas/lote/" + lote.final.consulta_lote_id]: lote.resultado,
+    };
+    const navegador = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+    try {
+        const page = await navegador.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+        const erros = [], encontrados = [];
+        page.on("pageerror", e => erros.push(e.message));
+        await page.route("**/*", r => {
+            const req = r.request(), url = new URL(req.url()), p = url.pathname;
+            if (url.origin !== origem || p === "/favicon.ico") return r.abort();
+            if (p === "/images/orgaos/ausente.png") return r.fulfill({ status: 404 });
+            if (/^\/(js|css|images|binary_files)\//.test(p)) return r.fulfill({ path: "public" + p });
+            if (p === base) return r.fulfill({ contentType: "text/html", body: html("investigacao") });
+            if (p === path) return r.fulfill({ contentType: "text/html", body: html("processos").replace(/{!!.*?!!}/, JSON.stringify(summary)) });
+            if (p === lote.pagina + "/status") return r.fulfill({ json: lote.final });
+            // A gaveta pode mostrar o preço da matrícula junto aos imóveis encontrados.
+            if (p === "/app/consulta/nova/fontes/preco-cartorio" && url.searchParams.get("fonte") === "registradores_matricula") {
+                const uf = url.searchParams.get("uf"), cartorio = url.searchParams.get("cartorio");
+                if ((uf === "SP" && cartorio === "2") || (uf === "PR" && cartorio === "1"))
+                    return r.fulfill({ json: dados.onr[uf].preco });
+            }
+            const json = p.startsWith(path + "/") ? resource(url, req)
+                : url.searchParams.get("modo") === "atalhos" ? dados.atalhos
+                : url.searchParams.get("modo") === "recentes" ? dados.recentes : respostas[p.slice(base.length)];
+            if (json) return r.fulfill({ json });
+            erros.push(p);
+            return r.abort();
+        });
+        const conferir = async (nome, seletor) => {
+            await page.locator(seletor).first().waitFor();
+            encontrados.push(...await separadoresVisiveis(page, nome));
+            console.log(nome, "conferido");
+        };
+        for (const [nome, rota, seletor] of [
+            ["Início", base + "#inicio", ".goals"],
+            ["Pessoas", base + "#pessoas", "#results [data-row]"],
+            ["Ficha", base + "#perfil/" + pessoa.id, ".pfIdentity"],
+            ["Quadro", base + "#caso/1", "#world [data-person]"],
+            ["Processos", path + "#processos", ".casePages .headlineBtn"],
+            ["OAB e Alertas", path + "#alertas", ".sourceTable tbody tr"],
+            ["Consultas", base + "#consultas", "#list .service"],
+        ]) {
+            await page.goto(origem + rota);
+            await conferir(nome, seletor);
+        }
+        const homem = dados.lista.pessoas.find(p => p.nome === "Pedro Lima");
+        const empresa = dados.lista.pessoas.find(p => p.documento.length === 14);
+        for (const [alvo, sexo, titulo] of [
+            [pessoa, "Feminino", "Imóveis em Nome Dela"],
+            [homem, "M", "Imóveis em Nome Dele"],
+            [empresa, null, "Imóveis da Empresa"],
+            [pessoa, null, "Imóveis em Nome de Marina"],
+        ]) {
+            const ficha = structuredClone(dados.ficha[alvo.id]);
+            ficha.dados.identidade = sexo ? [{ label: "Sexo", valor: sexo }] : [];
+            respostas["/ficha/" + alvo.id] = ficha;
+            Object.assign(lote.final.rede.alvos[0], { documento: alvo.documento, nome: alvo.nome });
+            await page.evaluate(info => sessionStorage.setItem("estudio:lote:test:" + info.id,
+                JSON.stringify({ ...info, inicio: Date.now() - 2500 })), {
+                id: lote.final.consulta_lote_id, pessoaId: alvo.id, familia: "bens", fixa: true,
+                titulo: "Bens", simbolo: "home", fontes: lote.final.rede.alvos[0].fontes.map(f => f.nome),
+            });
+            await page.goto(origem + base + "?resultado=" + alvo.id + "#inicio");
+            await page.locator(".pilulas .pil").click();
+            await conferir("Gaveta de resultado", "dialog.gaveta[open] .listaImoveis");
+            await page.locator(".listaImoveis").getByRole("heading", { name: titulo, exact: true }).waitFor({ timeout: 6000 });
+            assert.equal(await page.locator(".listaEmpresas h4").innerText(), "Participações Societárias");
+        }
+        assert.deepEqual(erros, []);
+        assert.deepEqual(encontrados, [], "Separadores visíveis no Estúdio");
+    } finally {
+        await navegador.close();
+    }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await testarTextos();

@@ -12,7 +12,7 @@ const done = (alterado) => ({ json: { apos: 200, mais: false, alterado } });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 
 async function scenario(width, initial, run) {
-    const page = await browser.newPage({ viewport: { width, height: 844 }, hasTouch: width < 820 });
+    const page = await browser.newPage({ viewport: { width, height: width === 390 ? 844 : 900 }, hasTouch: width < 820 });
     page.setDefaultTimeout(7000);
     const errors = [], scripts = [], calls = [], updates = [];
     page.on("pageerror", (err) => errors.push(err.message));
@@ -75,7 +75,7 @@ try {
             const row = page.locator("#results [data-row]");
             await row.waitFor();
             assert.deepEqual(updates.map(u => u.apos), [0]);
-            assert.deepEqual(calls, [{ modo: "lista", page: "1", q: "", tipo: "" }]);
+            assert.deepEqual(calls, [{ modo: "lista", page: "1", q: "", tipo: "", outros_alvos: "1" }]);
             assert.ok(!scripts.some(url => /estudio-(catalogo|exemplos)\.js/.test(url)));
             const oldRequest = page.waitForRequest(req => req.url().includes("q=Antiga"));
             await page.fill("#search", "Antiga");
@@ -102,6 +102,79 @@ try {
             await (await oldResponse).finished();
             assert.match(await row.innerText(), /Atualizada Nova 2/);
             assert.ok(await row.evaluate(el => document.activeElement === el));
+        });
+
+        // As consultas dos alvos podem ser abertas sem recadastrar ou cobrar.
+        await scenario(width, "pessoas", async (s, start) => {
+            const { page, updates, capture } = s;
+            const caso = { caso_id: 48, caso_nome: "Cobrança Atlas" };
+            const itens = [
+                { id: 5, tipo: "placa", valor: "ABC1234", apelido: "Veículo de Entrega", ...caso, pessoa_id: 1, dono: "MARINA TELES" },
+                { id: 4, tipo: "telefone", valor: "11987654321", apelido: "Telefone Comercial", ...caso },
+                { id: 3, tipo: "email", valor: "marina@example.org", apelido: "Contato", caso_id: null },
+                { id: 2, tipo: "imovel", valor: { uf: "SP", municipio: "Campinas", cartorio: "2", valor: "45.210" }, ...caso },
+                { id: 1, tipo: "nome", valor: "Luísa Ramos", apelido: "Testemunha", caso_id: null },
+            ];
+            s.list = params => {
+                const achados = params.q ? itens.filter(a => a.valor === params.q) : itens;
+                return { json: { pessoas: params.q ? [] : [person(1, "Marina Teles")], paginas: 1,
+                    outros_alvos: params.outros_alvos ? { itens: achados, mais: !params.q } : undefined } };
+            };
+            await page.route("**/estudio/consultas?modo=atalhos", route =>
+                route.fulfill({ json: { itens: [{ chave: "confirmacao_veicular", disponivel: true, valor: 3.9 }] } }));
+            await page.route("**/estudio/alvos/guardados?antes=1", route =>
+                route.fulfill({ json: { itens: [{ id: 6, tipo: "email", valor: "outro@example.org" }], mais: false } }));
+            await start();
+            const secao = page.locator("#outrosAlvos");
+            const linhas = secao.locator("[data-alvo]");
+            await linhas.first().waitFor();
+            assert.equal(await linhas.count(), 5);
+            assert.equal(await linhas.locator(".iconeAlvo svg").count(), 5);
+            assert.match(await secao.innerText(), /ABC-1234[\s\S]*Veículo de Entrega[\s\S]*Cobrança Atlas/);
+            assert.match(await secao.innerText(), /\(11\) 98765-4321/);
+            assert.match(await secao.innerText(), /45\.210, 2º RI de Campinas, SP/);
+            assert.doesNotMatch(await secao.innerText(), /cliente|participante|papel|empresa própria| · | — |undefined|null/i);
+            const dono = secao.getByRole("link", { name: "Dono: Marina Teles" });
+            assert.equal(await dono.getAttribute("href"), "#perfil/1");
+            assert.equal(await secao.getByRole("link").count(), 1);
+            assert.ok(await linhas.evaluateAll(els => els.every(el => el.scrollWidth <= el.clientWidth + 1)));
+            await linhas.first().focus();
+            await capture("outros-alvos-claro");
+            await page.click("#theme");
+            await linhas.first().hover();
+            await capture("outros-alvos-escuro");
+            await linhas.first().click();
+            const g = page.locator("dialog.gaveta[open]");
+            await g.getByRole("button", { name: "Consultar Veículo" }).waitFor();
+            assert.match(await g.innerText(), /ABC-1234/);
+            assert.equal(await g.locator("[data-desfazer]").count(), 0);
+            await g.locator('[data-a="close"]').click();
+            await g.waitFor({ state: "hidden" });
+            await secao.getByRole("button", { name: "Ver Mais Alvos" }).click();
+            await secao.getByText("outro@example.org").waitFor();
+            assert.equal(await linhas.count(), 6);
+            await page.fill("#search", "marina@example.org");
+            await page.waitForFunction(() => document.querySelectorAll("#outrosAlvos [data-alvo]").length === 1);
+            assert.match(await linhas.innerText(), /marina@example.org/);
+            updates[0].resolve(done(false));
+            await page.fill("#search", "");
+            await linhas.nth(1).waitFor();
+            if (width < 820) await page.selectOption("#mobileFilter", "PF");
+            else await page.click('[data-act="peopleType:PF"]');
+            await secao.waitFor({ state: "hidden" });
+        });
+
+        // O resumo local continua útil mesmo sem ficha e com as ligações indisponíveis.
+        await scenario(width, "resumo/48", async ({ page }, start) => {
+            const placa = { id: 5, tipo: "placa", valor: "ABC1234", caso_id: 48, caso_nome: "Cobrança Atlas" };
+            await page.route("**/estudio/resumo/48?leitura=1", route => route.fulfill({ json: {
+                id: 48, nome: placa.caso_nome, layout: {}, revisao: 0, fichas: [],
+                outros_alvos: { itens: [placa], mais: false },
+            } }));
+            await page.route("**/estudio/resumo/48/ligacoes", route => route.fulfill({ status: 500, json: {} }));
+            await start();
+            await page.locator('#caseLinks [data-act="retryLinks"]').waitFor();
+            assert.match(await page.locator("#casePeople").innerText(), /ABC-1234/);
         });
 
         // Sem alterações, a lista só é pedida uma vez.

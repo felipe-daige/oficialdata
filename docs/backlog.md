@@ -6,6 +6,7 @@ tags: [backlog]
 ---
 
 - [x] 22/12/2026 | [CND Federal direta religada](provedores/receita-federal/cnd-federal.md) para PF e PJ pelo atendente do CIB (portal novo, porta aberta na sessão do e-CNPJ, R$ 0 de captcha); PDF sem tipo vira indeterminado.
+- [x] 22/12/2026 | [Textos do Estúdio](produtos/investigacao/README.md#piloto-administrativo) e [Processos](produtos/monitoramento-processos/README.md#estúdio-de-processos) usam linhas ou vírgulas, com máscaras preservadas. O título de imóveis acompanha a ficha. A [instalação limpa](plataforma/schema.md#instalação-limpa) dispensa seis comandos antigos.
 - [x] 22/12/2026 | [Migrations por domínio](plataforma/schema.md#instalação-limpa) — 83 arquivos reduzidos a 9 nomes já registrados, 131 tabelas e comparação reproduzível dos catálogos.
 - [x] 22/12/2026 | [Processos no Estúdio](produtos/monitoramento-processos/README.md#estúdio-de-processos) usa a gaveta compartilhada nos formulários, nas confirmações e no painel do Quadro.
 - [x] 22/12/2026 | [Próximo Passo no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) usa os achados, o histórico e a cotação. O texto da cobrança se adapta à ficha. A gaveta acompanha as famílias, retoma os lotes e mostra o resumo com acesso a cada resultado.
@@ -14,6 +15,8 @@ tags: [backlog]
 - [x] 22/12/2026 | [Modos da gaveta do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) com índice da ficha, fontes, registro de contato, Documentos, Monitoramento, busca no Quadro, registros do Caso e Nova Investigação. Emolumentos permite tentar novamente na mesma gaveta.
 
 - [x] 22/12/2026 | [Estados da gaveta do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) cobrem fontes na fila, resposta parcial, emissão de cartório, ausência confirmada e uma pílula para várias consultas.
+
+- [x] 22/12/2026 | [Outros Alvos](produtos/investigacao/README.md#adicionar-alvo) guarda placa, telefone, e-mail, imóvel ou nome por conta e exibe o alvo em Pessoas e no caso.
 
 - [x] 22/12/2026 | [Gavetas do Estúdio](produtos/investigacao/README.md#adicionar-alvo) com Adicionar Alvo em 560 px e [cota, saldo, Pix e requisitos em Escolher](produtos/investigacao/README.md#gaveta-de-consultas).
 

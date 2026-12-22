@@ -2115,10 +2115,6 @@ button.peek:hover,
   margin-left: 0;
   display: block;
 }
-#drawer .peek:not(.emptyPeek) small:before {
-  content: "· ";
-  color: var(--tinta-suave, var(--muted));
-}
 #drawer .record .peek small {
   font-size: 14px;
 }

@@ -442,14 +442,14 @@
             /\s+·\s+(?=[^·]+\/[a-z]{2}(?:\s|$))/i,
         );
         const format = (part) =>
-            esc(part).replace(
+            esc(part).replaceAll(" · ", ", ").replace(
                 /\b\d{5}-?\d{3}\b/g,
                 '<span class="cep">$&</span>',
             );
         return (
             format(pieces[0]) +
             (pieces.length > 1
-                ? `<span class="cityLine">${format(pieces.slice(1).join(" · "))}</span>`
+                ? `<span class="cityLine">${format(pieces.slice(1).join(", "))}</span>`
                 : "")
         );
     }
