@@ -436,6 +436,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 
 - 22/12/2026 | `EstudioLoteTest` verifica os três blocos adicionais, as respostas vazias, a soma dos valores e o isolamento por conta.
 
+- 22/12/2026 | [x] `estudio-casos.mjs` usa o status e o detalhe dos controllers para conferir as duas leituras do lote 991, no andamento e na conclusão, inclusive na segunda página da lista.
+
 - 22/12/2026 | `estudio-familias-telas.mjs` valida a emissão, o alerta, os links autenticados, o resultado vazio e doze certidões em dois tamanhos e temas.
 
 - 22/12/2026 | A suíte de telas confere o primeiro subtotal, a soma final, a proporção por credor, fontes sem débito e quinze dívidas com valor ausente em uma delas.

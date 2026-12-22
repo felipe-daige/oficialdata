@@ -427,6 +427,11 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
     $docs = certidoesDoEstudio();
     $debitos = dividasDoEstudio();
     $bens = bensDoEstudio();
+    // A pílula da lista de Casos recebe os protestos e a PGFN antes da CND.
+    $parcialCaso = array_intersect_key($debitos, array_flip(['protestos', 'pgfn_devedores']));
+    $resultadoCaso = $parcialCaso + ['cnd_federal' => $docs['cnd_federal']];
+    $cenario('casos', array_keys($resultadoCaso), $resultadoCaso, $parcialCaso, doc: '12345678909');
+
     // Só a origem externa de emolumentos é simulada. O catálogo, os selects,
     // a prévia e a cotação da conta passam pelos mesmos controllers do Escolher.
     config(['consulta_alvo.publico' => true]);
