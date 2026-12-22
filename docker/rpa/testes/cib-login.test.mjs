@@ -1,0 +1,120 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+
+const { JS, onde, entrarNoPortalUmaVez, criarLoginCib, URL_SERVICO } = await import('../ferramentas/cib-login.mjs');
+
+const PORTAL = 'https://servicos.receitafederal.gov.br/login/?redirect=x';
+const GOVBR = 'https://sso.acesso.gov.br/login?client_id=servicos.receitafederal.gov.br';
+const INICIO = 'https://servicos.receitafederal.gov.br/servico/consultar-gerir-imoveis/#/inicio';
+const SPA_LOGIN = 'https://servicos.receitafederal.gov.br/servico/consultar-gerir-imoveis/#/login';
+
+/**
+ * Página roteirizada: `estado.url` diz onde a aba está; cada clique chama `aoClicar`, que muda o estado.
+ * `avaliar` responde pelas expressões exportadas em `JS`, que é o que o login lê.
+ */
+const pagina = (estado, aoClicar = () => {}) => {
+  const p = {
+    cliques: 0,
+    gotos: [],
+    goto: async (u) => { p.gotos.push(u); estado.url = estado.aoAbrir ?? u; },
+    avaliar: async (e) => {
+      if (e === JS.url) return estado.url;
+      if (e === JS.tempoSessao) return estado.tempo ?? 0;
+      if (e === JS.botaoEntrar) return estado.botao === false ? null : { x: 10, y: 10 };
+      if (e === JS.desafio) return estado.desafio ? { x: 0, y: 0, w: 400, h: 600, src: 'https://hcaptcha/frame=challenge#id=a1' } : null;
+      throw new Error(`expressão inesperada: ${e.slice(0, 40)}`);
+    },
+    clicarPonto: async () => { p.cliques++; aoClicar(estado, p.cliques); },
+    foto: async () => '',
+    alvos: async () => [{ type: 'iframe', url: 'https://hcaptcha/frame=challenge#id=a1', targetId: 'f1' }],
+  };
+  return p;
+};
+const rapido = { dormir: async () => {}, esperaMs: 50, evidencia: join(tmpdir(), 'cib-login-teste') };
+
+test('onde a aba está', () => {
+  assert.equal(onde(PORTAL), 'login_portal');
+  assert.equal(onde(GOVBR), 'govbr');
+  assert.equal(onde(SPA_LOGIN), 'login_servico');
+  assert.equal(onde(INICIO), 'servico');
+  assert.equal(onde('about:blank'), 'outro');
+});
+
+test('portal com desafio em grade: duas rodadas, gov.br vivo, entra e confirma a sessão', async () => {
+  const estado = { url: 'about:blank', aoAbrir: PORTAL };
+  const p = pagina(estado, (s) => { if (s.url === PORTAL) s.desafio = true; });
+  let rodadas = 0;
+  const resolverRodada = async () => {
+    rodadas++;
+    if (rodadas === 2) Object.assign(estado, { desafio: false, url: INICIO, tempo: 3600 });
+    return {};
+  };
+  const r = await entrarNoPortalUmaVez({ page: p, chave2c: 'k', resolverRodada, ...rapido });
+  assert.deepEqual(p.gotos, [URL_SERVICO]);
+  assert.equal(r.ok, true, r.motivo);
+  assert.equal(r.rodadas, 2);
+  assert.equal(r.custoEstimadoBrl, 0.04);
+});
+
+test('seis rodadas sem sair do login do portal: motivo captcha', async () => {
+  const estado = { url: PORTAL, desafio: true };
+  const r = await entrarNoPortalUmaVez({ page: pagina(estado), chave2c: 'k', resolverRodada: async () => ({}), ...rapido });
+  assert.equal(r.ok, false);
+  assert.equal(r.motivo, 'captcha');
+  assert.equal(r.rodadas, 6);
+  assert.equal(r.custoEstimadoBrl, 0.12);
+});
+
+test('rodada que não avança encerra cedo, sem gastar as seis', async () => {
+  const estado = { url: PORTAL, desafio: true };
+  const r = await entrarNoPortalUmaVez({ page: pagina(estado), chave2c: 'k', resolverRodada: async () => ({ parado: 'rodada não avançou' }), ...rapido });
+  assert.equal(r.motivo, 'captcha');
+  assert.equal(r.rodadas, 1);
+});
+
+test('gov.br pede login e o certificado falha: motivo certificado, custo somado', async () => {
+  const estado = { url: PORTAL };
+  const p = pagina(estado, (s) => { s.url = GOVBR; });
+  const entrarGovbr = async () => ({ ok: false, rodadas: 1, custoEstimadoBrl: 0.02, motivo: 'gov.br não liberou' });
+  const r = await entrarNoPortalUmaVez({ page: p, chave2c: 'k', entrarGovbr, resolverRodada: async () => ({}), ...rapido });
+  assert.equal(r.ok, false);
+  assert.equal(r.motivo, 'certificado');
+  assert.equal(r.custoEstimadoBrl, 0.02);
+});
+
+test('serviço parado no login interno: clica "Entrar com gov.br" sem captcha', async () => {
+  const estado = { url: SPA_LOGIN, tempo: 1800 };
+  const p = pagina(estado, (s) => { s.url = INICIO; });
+  const r = await entrarNoPortalUmaVez({ page: p, chave2c: 'k', resolverRodada: async () => { throw new Error('não devia haver desafio'); }, ...rapido });
+  assert.equal(r.ok, true, r.motivo);
+  assert.equal(p.cliques, 1);
+  assert.equal(r.custoEstimadoBrl, 0);
+});
+
+test('livro próprio: o freio recusa sem tocar a página e grava em <dir>/relogin-livro.jsonl', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'cib-livro-'));
+  let agora = Date.parse('2026-12-22T15:00:00Z');
+  let chamadas = 0;
+  const entrar = async () => { chamadas++; return { ok: true, rodadas: 1, custoEstimadoBrl: 0.02, motivo: null }; };
+  const login = criarLoginCib({ dir, chave2c: 'k', porDia: 2, agora: () => agora, entrarUmaVez: entrar });
+  assert.equal((await login({}, {})).ok, true);
+  agora += 11 * 60000;
+  assert.equal((await login({}, {})).ok, true);
+  agora += 11 * 60000;
+  const r = await login({}, {});
+  assert.equal(r.ok, false);
+  assert.equal(r.motivo, 'freio');
+  assert.match(r.detalhe, /LIMITE_DIARIO/);
+  assert.equal(chamadas, 2);
+  const livro = (await readFile(join(dir, 'relogin-livro.jsonl'), 'utf8')).trim().split('\n').map((l) => JSON.parse(l));
+  assert.ok(livro.every((l) => l.grupo === 'cib'));
+});
+
+test('as expressões enviadas ao navegador compilam', () => {
+  for (const [nome, js] of Object.entries(JS)) {
+    assert.doesNotThrow(() => new Function(`return (${js});`), `${nome} não compila`);
+  }
+});

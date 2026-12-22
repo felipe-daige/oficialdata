@@ -139,6 +139,7 @@ recreate/rebuild apaga** login e confiança do 2FA. O volume `/estado` sobrevive
 | ONR / RI Digital | jar no `rpa-onr`, conta `pj-a1` · `cookie_http` | `rpa:sessao-manter` horário (janela de 4 h rolante) | `onr` VIVO | `rpa:sessao-importar` (humano) | as 3 de imóveis |
 | MTE eProcesso | aba no `:93` · `aba_fixa` + atendente | `mte-atendente` (renova a cada 600 s, batimento 30 s) | `mte` e `mte_atendente` VIVO | Permitir no VNC; gov.br caído → login pelo e-CNPJ | `mte_certidao_debitos` operacional |
 | Jus Postulandi (eproc SP 1º grau) | `:93` · `aba_fixa` | ninguém | sem sinal | — | radar (experimental) |
+| CIB do imóvel (Receita, Sinter), 22/12/2026 | Chrome próprio `:98` · `aba_fixa` + atendente | `cib-atendente` (batimento 30 s); login quando chega pedido, hCaptcha pelo 2Captcha | `cib_atendente` | religador; sessão expirada é o repouso | `cib_imovel` (fechada até a prova) |
 | JUCEES/JUCESE/JUCEMG, PDPJ processos/SEEU | Chrome + `govbr-manter` · `encadeado_govbr` | **parado desde 17/10 09:29** | silêncio (já `CAIU` desde 16/10 e 17/10 00:48) | relogin automático + encadear | nenhuma ligada ao breaker |
 | CCC (SVRS) | Chrome `:90` (fechado) + `ccc-atendente` parado | — | silêncio + `processo_parado` | encadear + atendente | `ccc_ie` FORA |
 | TJTO 1º/2º grau | atendente no `:92` | — | `processo_parado` desde 17/10 09:32 | religar + gov.br no `:92` | `tjto_eproc_primeiro_grau`/`segundo_grau` FORA |
