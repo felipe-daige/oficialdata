@@ -47,6 +47,17 @@
 .gaveta #direct [data-campos] label { margin-block: 12px 0; }
 .gaveta #direct [data-campos] :is(select, input) { display: block; margin-top: 6px; font-weight: 400; }
 
+/* No rodapé, cada informação ocupa uma linha. Na folha, duas colunas deixam
+   espaço para a seleção e o motivo mesmo quando há cota e valor a pagar. */
+.gaveta .resumoPedido, .gaveta .dadosPedido { display: grid; gap: 10px 14px; margin: 0; }
+.gaveta .dadosPedido { line-height: 1.45; }
+.gaveta .dadosPedido dt { color: var(--tinta-fraca, var(--sub)); font-size: 12.5px; font-weight: 500; }
+.gaveta .dadosPedido dd { margin: 2px 0 0; color: var(--tinta, var(--ink)); font-size: 14.5px; font-weight: 600; }
+@media (max-width: 760px) {
+  .gaveta .pe:has(.resumoPedido) { max-height: 40dvh; overflow-y: auto; }
+  .gaveta .dadosPedido { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 /* Opções por família no mesmo formulário do catálogo. */
 .gaveta .escolhaFamilia .op.recomendada { border-width: 2px; }
 .gaveta .recomenda {

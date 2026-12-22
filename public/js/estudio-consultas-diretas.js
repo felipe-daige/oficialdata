@@ -215,6 +215,12 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     };
   }
 
+  function dadosDoPedido(lista, dados) {
+    lista.hidden = !dados.length;
+    lista.replaceChildren(...dados.map(([rotulo, valor]) =>
+      node(`<div><dt>${esc(rotulo)}</dt><dd>${esc(valor)}</dd></div>`)));
+  }
+
   function escolher(contexto, data, i, inteiro, entrada) {
     const catalogo = i === null;
     const cartorio = i === 0;
@@ -255,8 +261,11 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         <p class="apoio" id="prazo" hidden></p>
       </form>`, `
       <div id="erroPedido" role="alert" hidden></div>
-      <div class="tot" aria-live="polite"><div class="apoio"><span id="marcadas"></span><span id="saldo" class="apoio"></span></div>
-        <b id="total"></b></div>
+      <div class="resumoPedido" aria-live="polite" aria-atomic="true">
+        <div class="tot"><div class="apoio"><span id="marcadas"></span><span id="usoCota" class="apoio"></span></div>
+          <b id="total"></b></div>
+        <dl id="saldo" class="dadosPedido" hidden></dl>
+      </div>
       <button type="submit" form="direct" id="sendOrder" class="bp grande" disabled>Consultar</button>`);
     const sp = $("sp"), hint = $("fieldHint"), botao = $("sendOrder"), erro = $("erroPedido");
     const botoes = [...f.querySelectorAll(".op")];
@@ -394,19 +403,28 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       const n = celulas.length;
       const valor = cotacao ? Number(cotacao.custo_total_reais) :
         cartorio || estimativa.aCotar || itens.some(x => x.minimo) ? null : estimativa.total / 100;
-      const saldo = Number(cotacao?.saldo_disponivel_reais ?? document.body.dataset.saldo);
+      const saldo = centavos(cotacao?.saldo_disponivel_reais ?? (document.body.dataset.saldo || null));
+      const custo = centavos(valor);
       const unidades = cotacao?.franquia_unidades ?? cotacao?.franquia_celulas_cobertas ??
         (nome && data.cotaNome && !data.cotaNome.cheia ? data.cotaNome.peso || 1 : estimativa.unidades);
-      const eixos = Object.keys(cotacao?.franquia_por_eixo || estimativa.porEixo);
-      const cota = cotacao?.cota || celulas.find(c => c.cota && (!eixos.length || c.cota.eixo === eixos[0]))?.cota;
-      const livre = cota?.restante;
-      const uso = unidades && valor === 0 ? "Usa " + unidades + " da sua cota" +
-        (livre != null && eixos.length <= 1
-          ? " (" + livre + (livre === 1 ? " livre)" : " livres)") : "") : "";
+      const porEixo = cotacao?.franquia_por_eixo ?? estimativa.porEixo;
+      const eixo = porEixo.consultas > 0 ? "consultas" : Object.keys(porEixo).find(k => porEixo[k] > 0);
+      const cota = cotacao?.cota ?? celulas.find(c => c.cota && (!eixo || c.cota.eixo === eixo))?.cota;
+      const dados = [];
+      let apoio = valor == null ? "O total depende dos dados" : "";
+      if (unidades > 0 && cota?.limite > 0 && Number.isInteger(cota.restante)) {
+        const periodo = cota.diaria ? "Cota de Hoje" : cota.trial ? "Cota do Teste" : "Cota do Mês";
+        dados.push([periodo, `${cota.restante} de ${cota.limite} ${cota.restante === 1 ? "livre" : "livres"}`]);
+        const outras = unidades - (porEixo[cota.eixo] ?? unidades);
+        if (outras > 0) apoio = `Usa ${outras} da sua cota`;
+      }
+      if (custo > 0) {
+        dados.push(["Sai do Saldo", money(valor)]);
+        if (Number.isFinite(saldo) && saldo >= custo) dados.push(["Saldo Depois", money((saldo - custo) / 100)]);
+      }
       $("marcadas").textContent = n + (n === 1 ? " consulta marcada" : " consultas marcadas");
-      $("saldo").textContent = uso || (valor != null && Number.isFinite(saldo)
-        ? saldo >= valor ? "Saldo depois " + money(saldo - valor) : "Faltam " + money(valor - saldo)
-        : "O total depende dos dados");
+      $("usoCota").textContent = apoio;
+      dadosDoPedido($("saldo"), dados);
       $("total").textContent = valor == null ? "A cotar" : money(valor);
       botao.textContent = valor == null ? "Consultar" : "Consultar, " + money(valor);
       $("prazo").textContent = cotacao?.prazo ? "Prazo de entrega, " + texto(cotacao.prazo) : "";

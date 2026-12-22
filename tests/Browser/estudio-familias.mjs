@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
 import { componentes, conferirCor } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
@@ -13,6 +13,78 @@ const marina = dados.busca.pessoas[0];
 const pj = dados.lista.pessoas.find(p => p.documento.length === 14);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 const erros = [];
+
+// ContadorCota::de. A franquia usada vem de calcular-custo, os limites do catálogo.
+const diaria = {
+    eixo: "consultas", restante: 105, cartorio: false, tamanho_bloco: 1, usado: 70, limite: 175,
+    diaria: true, trial: false, quando: "hoje", cheia: false, teto_trial: false, valor: 9.9,
+    por_bloco: false, peso: 1, volta_em: null, rotulo: "70/175 usadas hoje", curto: "70/175 usadas hoje",
+};
+const mensal = {
+    ...diaria, eixo: "especiais", diaria: false, quando: "no mês", volta_em: "05/01", valor: 19.9,
+    usado: 27, limite: 150, restante: 123, rotulo: "27/150 especiais usadas no mês", curto: "27/150 especiais/mês",
+};
+const privada = "investigativa_cpf";
+
+async function conferirEscolher({ p, width, height, sim, gaveta, motivo, sair, conferir, pedidos }) {
+    const enviados = pedidos.length;
+    const enviar = gaveta.locator("#sendOrder");
+    const abrir = async (fontes, familia = "localizar") => {
+        await p.evaluate(op => window.estudioAcervo.alvos.consultarPessoa(op), { pessoaId: marina.id, fontes, familia });
+        await gaveta.locator("#direct").waitFor();
+    };
+    const resumo = () => gaveta.locator("#saldo > div").evaluateAll(itens =>
+        itens.map(item => [...item.children].map(el => el.textContent.replace(/\s/g, " "))));
+    const registrar = async (tema, nome) => {
+        await p.evaluate(() => document.fonts.ready);
+        await conferir();
+        const pe = gaveta.locator(".pe");
+        assert.ok(await pe.evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1));
+        if (width === 390) assert.ok((await pe.boundingBox()).height <= height * .4);
+        if (!process.env.EVIDENCIAS_DIR) return;
+        const dir = `${process.env.EVIDENCIAS_DIR}/${width}x${height}-${tema}`;
+        mkdirSync(dir, { recursive: true });
+        await p.mouse.move(0, 0);
+        await p.screenshot({ path: dir + "/" + nome + ".png", animations: "disabled" });
+    };
+    // Na estimativa, o eixo de Consultas prevalece mesmo quando não é o primeiro.
+    sim.cotas = { [privada]: mensal, [quod]: diaria };
+    await abrir([privada, quod]);
+    assert.deepEqual(await resumo(), [["Cota de Hoje", "105 de 175 livres"]]);
+    assert.equal(await gaveta.locator("#usoCota").innerText(), "Usa 1 da sua cota");
+    await gaveta.locator(`[data-fonte="${quod}"]`).click();
+    assert.deepEqual(await resumo(), [["Cota do Mês", "123 de 150 livres"]]);
+    await sair();
+
+    // Mesma forma de ConsultaController::calcularCustoFontesComum, com uma fonte coberta.
+    const dupla = {
+        ...dados.precos[quod], preco_por_alvo_reais: 29.8, preco_bruto_por_alvo_reais: 29.8,
+        fontes_resumo: [quod, privada].map(chave => ({
+            chave, nome: dados.catalogoFicha.find(f => f.chave === chave).nome,
+            aplicaveis: 1, total: 1, motivos: [], detalhes: [],
+        })),
+    };
+    for (const tema of ["claro", "escuro"]) {
+        if (tema === "escuro") await p.click("#theme");
+        sim.cotas = { [quod]: diaria };
+        sim.cotacao = {
+            ...dupla, custo_total_reais: 19.9, saldo_disponivel_reais: 48.2, franquia_unidades: 1,
+            franquia_celulas_cobertas: 1, franquia_por_eixo: { consultas: 1 }, franquia_valor_coberto_reais: 9.9,
+            franquia_por_fonte: [{ chave: quod, alvos: 1, onr: false }],
+        };
+        await abrir([quod, privada]);
+        await motivo();
+        await gaveta.locator("#sendOrder:enabled").waitFor();
+        assert.deepEqual(await resumo(), [
+            ["Cota de Hoje", "105 de 175 livres"], ["Sai do Saldo", "R$ 19,90"], ["Saldo Depois", "R$ 28,30"],
+        ]);
+        assert.match(await enviar.innerText(), /^Consultar, R\$\s19,90$/);
+        assert.match(await gaveta.locator("#total").innerText(), /^R\$\s19,90$/);
+        await registrar(tema, "07-pe-cota");
+        await sair();
+    }
+    assert.equal(pedidos.length, enviados);
+}
 
 async function cenario(width) {
     const height = width === 390 ? 844 : 900;
@@ -47,6 +119,7 @@ async function cenario(width) {
         if (path.startsWith(base + "/catalogo/") || path === base + "/consultas") {
             const tipo = params.get("tipo_pessoa") || (id === pj.id ? "PJ" : "PF");
             const catalogo = id === marina.id ? dados.catalogoFicha : dados.catalogo[tipo];
+            if (sim.cotas) return json(catalogo.map(f => ({ ...f, cota: sim.cotas[f.chave] ?? f.cota })));
             return json(sim.nacional ? catalogo : catalogo.filter(f => f.chave !== nacional));
         }
         if (path.endsWith("/alvo/resolver-lote")) return json(body.documentos === marina.documento ? dados.alvos : dados.semAlvos);
@@ -54,7 +127,7 @@ async function cenario(width) {
         if (path.endsWith("/alvo/resolver")) return json(dados.resolver);
         if (path.endsWith("/fontes/calcular-custo")) {
             cotacoes.push(body);
-            const preco = dados.precos[body.fontes[0]];
+            const preco = sim.cotacao ?? dados.precos[body.fontes[0]];
             if (!preco) erros.push("Cotação sem amostra " + body.fontes);
             return json(preco, preco ? 200 : 422);
         }
@@ -417,6 +490,7 @@ async function cenario(width) {
     assert.equal(await gaveta.locator(".pe a").getAttribute("href"), dados.lotes.localizar.pagina);
     assert.match(await gaveta.innerText(), /8 resultados/);
     await sair();
+    await conferirEscolher({ p, width, height, sim, gaveta, motivo, sair, conferir, pedidos });
     assert.equal(calls.some(c => c.path.includes("identidade")), false);
     await p.close();
     console.log("Famílias do Início, documento novo, descoberta de estado e resultados do lote", width, "OK");
