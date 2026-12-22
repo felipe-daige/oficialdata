@@ -75,7 +75,8 @@ class ResumoOperacao
         // Recomendações do analista: só no diário, e um dia parado com recomendação ainda manda o aviso.
         $recomendacoes = $tipo === self::DIARIO ? (config('analista.aviso_ativo') ? app(AvisoAnalista::class)->paraOResumo() : collect()) : collect();
 
-        if ($tipo === self::DIARIO && ! $dados['movimento'] && $recomendacoes->isEmpty()) {
+        // "Atenção" pede ação mesmo num dia parado (pedido de cartório pendurado, e-CIB de volta).
+        if ($tipo === self::DIARIO && ! $dados['movimento'] && $recomendacoes->isEmpty() && $dados['atencao'] === []) {
             return null;
         }
         $this->citados = $recomendacoes;
@@ -282,10 +283,10 @@ class ResumoOperacao
 
         $recomendacoes = $this->citados ?? collect();
         if (! $semanal && ! $d['movimento']) {
-            // Só chega aqui com recomendação (o diário parado sem ela nem é montado): sem o corpo zerado.
+            // Só chega aqui com recomendação ou "Atenção" (o diário parado sem elas nem é montado): sem o corpo zerado.
             $l[] = 'Sem consultas nem movimento de saldo no dia.';
 
-            return implode("\n", [...$l, ...$this->blocoAnalista($recomendacoes)]);
+            return implode("\n", [...$l, ...$this->blocoAtencao($d['atencao']), ...$this->blocoAnalista($recomendacoes)]);
         }
 
         $internas = $d['consultas_internas'] === 1 ? '1 interna' : "{$d['consultas_internas']} internas";
@@ -325,13 +326,7 @@ class ResumoOperacao
             $l[] = '*Falhas estornadas:* '.implode(' · ', array_map(fn ($f, $n) => "{$f} {$n}", array_keys($d['falhas']), $d['falhas']));
         }
 
-        if ($d['atencao'] !== []) {
-            $l[] = '';
-            $l[] = '*Atenção*';
-            foreach ($d['atencao'] as $item) {
-                $l[] = "• {$item}";
-            }
-        }
+        $l = [...$l, ...$this->blocoAtencao($d['atencao'])];
 
         $novos = array_filter([
             $d['novos_cadastros'] > 0 ? "{$d['novos_cadastros']} ".($d['novos_cadastros'] === 1 ? 'cadastro' : 'cadastros') : null,
@@ -347,6 +342,12 @@ class ResumoOperacao
         $l = [...$l, ...$this->blocoAnalista($recomendacoes)];
 
         return implode("\n", $l);
+    }
+
+    /** @param list<string> $itens @return list<string> */
+    private function blocoAtencao(array $itens): array
+    {
+        return $itens === [] ? [] : ['', '*Atenção*', ...array_map(fn (string $item) => "• {$item}", $itens)];
     }
 
     /** @return list<string> */

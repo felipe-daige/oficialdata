@@ -140,4 +140,12 @@ it('avisa em Atenção quando a sonda do CIB achou o PDF oficial, e só nesse ca
         'ecib' => ['ts' => '2026-10-16T11:00:00Z', 'ok' => true, 'status' => 200, 'bytes' => 51234]]));
     expect($resumo())->toContain("*Atenção*\n• A Receita voltou a entregar o PDF oficial do CIB (e-CIB) em 16/10")
         ->not->toContain('—');
+
+    // Dia parado: o aviso ainda sai (antes o diário sem movimento nem era montado).
+    $parado = app(ResumoOperacao::class)->texto(ResumoOperacao::DIARIO, CarbonImmutable::parse('2026-10-20', 'America/Sao_Paulo'));
+    expect($parado)->toContain('Sem consultas nem movimento de saldo no dia.')
+        ->toContain("*Atenção*\n• A Receita voltou a entregar o PDF oficial do CIB (e-CIB)");
+
+    Storage::disk('local')->delete('rpa/cib/status.json');
+    expect(app(ResumoOperacao::class)->texto(ResumoOperacao::DIARIO, CarbonImmutable::parse('2026-10-20', 'America/Sao_Paulo')))->toBeNull();
 });

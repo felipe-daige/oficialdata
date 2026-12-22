@@ -326,7 +326,8 @@ definição técnica; as imagens não significam que estes recursos já estejam 
 ## Resumo da operação no WhatsApp — 16/10/2026
 
 `resumo:operacao` manda ao WhatsApp administrativo (`config/resumo.php`, o mesmo número dos avisos de
-trial) o **diário** às 8h (ontem; dia sem movimento não envia) e o **semanal** na segunda às 8h05 (semana
+trial) o **diário** às 8h (ontem; dia sem movimento só envia se houver recomendação do analista ou item em
+**Atenção**, desde 22/12/2026) e o **semanal** na segunda às 8h05 (semana
 passada, comparada com a anterior). Fonte única: `App\Services\Comercial\ResumoOperacao`.
 
 - **Consultas por origem:** tela de consulta, API, investigação, relatórios, renovação automática,
@@ -335,7 +336,8 @@ passada, comparada com a anterior). Fonte única: `App\Services\Comercial\Resumo
 - **Dinheiro só de clientes, real:** consumo, estorno, receita líquida (bônus/trial à parte), consumo por
   produto, custo de provedores (uso interno separado), margem e depósitos.
 - **Quem mais usou** (3 no diário, 5 no semanal + clientes ativos), **falhas estornadas por fonte**,
-  **Atenção** (emolumento pago e devolvido ao cliente; pedido de cartório ambíguo há mais de 30 min) e
+  **Atenção** (emolumento pago e devolvido ao cliente; pedido de cartório ambíguo há mais de 30 min; desde
+  22/12/2026, a Receita voltou a entregar o PDF oficial do CIB, lido de `ecib` em `rpa/cib/status.json`) e
   **novos** (cadastros, pedidos de trial, assinaturas com plano).
 - Janela no dia de São Paulo convertida para UTC (colunas sem fuso). Conferir sem enviar:
   `php artisan resumo:operacao diario --data=AAAA-MM-DD`. Testes: `tests/Feature/Comercial/ResumoOperacaoTest.php`.
