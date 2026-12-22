@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 22/12/2026 | Anotações e Próxima Ação usam Registrar, com a situação em botões e o salvamento no pé.
+
 - [x] 22/12/2026 | Itens do Quadro usa a gaveta menor, com busca e uma linha por resultado.
 
 - [x] 22/12/2026 | Em **Documentos**, envio e arquivos de uma consulta abrem em **Ver um Item**. O download fica no pé quando há um arquivo aberto. A assinatura do **Monitoramento** mantém a frequência, a estimativa e as ações de pausar ou retomar.
@@ -421,6 +423,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 </details>
 
 ### Log de progresso
+
+- 22/12/2026 | No resumo do Caso, Registrar conserva os limites de 10.000 e 140 caracteres, a revisão e o PUT do layout. Comparar Fontes, Emolumentos e Escolher Ficha Existente usavam a mesma janela do Acervo e passam pela gaveta compartilhada.
 
 - 22/12/2026 | No Quadro, a busca leva aos detalhes, ao histórico ou a Adicionar ao Caso. Voltar preserva a busca e Esc devolve o foco ao botão de origem.
 

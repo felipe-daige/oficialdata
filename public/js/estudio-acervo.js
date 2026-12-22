@@ -163,6 +163,11 @@ window.estudioAcervo = function ({
     const empty = (msg) => `<div class="blank sub">${esc(msg)}</div>`;
     const arrow = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>';
     const stages = ["Ficha", "Consulta", "Resultado"];
+    const gaveta = window.EstudioGaveta.criar();
+    gaveta.el.addEventListener("gaveta:fechada", () => {
+        clearTimeout(dialogState?.delay);
+        dialogState = null;
+    });
     let epoch = 0,
         synced = false,
         syncing = null,
@@ -202,7 +207,7 @@ window.estudioAcervo = function ({
     }
     function chrome() {
         return `<svg aria-hidden="true" style="position:absolute;width:0;height:0"><defs><linearGradient id="manila" x2="0%" y2="100%"><stop stop-color="#ffe198"/><stop offset="1" stop-color="#f4bb55"/></linearGradient></defs></svg>
- <div class="wrap page" id="workspace"></div><dialog class="drawer" aria-labelledby="drawerTitle"></dialog>`;
+ <div class="wrap page" id="workspace"></div>`;
     }
     function inicioInvestigacao(primeiroCaso = false) {
         const titulo = "Quem você quer investigar?";
@@ -450,6 +455,7 @@ window.estudioAcervo = function ({
             name === "resumo" && /^\d+$/.test(id) ? name : sections.includes(name) ? name : "inicio";
         root.hidden = false;
         root.innerHTML = chrome();
+        root.append(gaveta.el);
         const main = $("#workspace");
         window.scrollTo(0, 0);
         try {
@@ -562,37 +568,36 @@ window.estudioAcervo = function ({
         const c = caseData;
         $("#workspace").innerHTML =
             `<div class="flex caseTitle" data-caso-atual="${Number(c.id)}" data-caso-nome="${esc(c.nome)}">${folderArt}<h1 class="grow">${esc(tituloEstudio(c.nome))}</h1>${status(c.layout.situacao)}</div>
- <div class="worknext">${icon("flag")}<div class="grow stack"><b>${c.layout.situacao === "concluido" ? "Encerramento" : "Próxima ação"}</b>${esc(c.layout.tarefa || "Defina o próximo passo do caso.")}</div>${action("task", "Editar")}</div>
+ <div class="worknext">${icon("flag")}<div class="grow stack"><b>${c.layout.situacao === "concluido" ? "Encerramento" : "Próxima ação"}</b>${esc(c.layout.tarefa || "Defina o próximo passo do caso.")}</div>${action("task", "Editar", "link", 'aria-haspopup="dialog"')}</div>
  <div class="cols"><div>${heading("Pessoas e Empresas", action("addCaseTarget", icon("plus") + "Adicionar ao Caso", "primary", 'aria-haspopup="dialog"'))}<div class="box paths" id="casePeople" aria-live="polite">${members(c)}</div>
  ${action("attach", icon("busca") + "Escolher Ficha Existente")}
- <div class="notebook">${heading("Anotações", action("note", c.layout.nota ? "Editar" : "Anotar"))}<div class="note">${esc(c.layout.nota || "Registre aqui o que já foi verificado.")}</div></div></div>
+ <div class="notebook">${heading("Anotações", action("note", c.layout.nota ? "Editar" : "Anotar", "link", 'aria-haspopup="dialog"'))}<div class="note">${esc(c.layout.nota || "Registre aqui o que já foi verificado.")}</div></div></div>
  <div>${heading("Ligações no Caso")}<div class="box" id="caseLinks" aria-live="polite">${linksInCase(c)}</div></div></div>`;
     }
     function closePanel() {
-        const el = $("dialog");
-        if (el?.open) el.close();
-        dialogState = null;
+        gaveta.dispensar();
     }
     function openPanel(mode, extra = {}) {
-        closePanel();
-        const el = $("dialog"),
-            d = { el, mode, step: 0, query: "", type: "", page: 1, seq: 0, ...extra };
-        dialogState = d;
-        el.showModal();
-        el.oncancel = () => {
-            dialogState = null;
-        };
-        el.onclick = (e) => {
-            if (e.target === el && e.clientX < el.getBoundingClientRect().left) closePanel();
-        };
-        return d;
+        clearTimeout(dialogState?.delay);
+        dialogState = { el: gaveta.el, mode, step: 0, query: "", type: "", page: 1, seq: 0, ...extra };
+        return dialogState;
     }
     function panel(d, title, content, foot = "", intro = "", steps = false) {
-        const el = d.el;
-        el.innerHTML = `<div class="dtop"><div class="flex">${intro}<div class="grow"><h2 id="drawerTitle">${title}</h2></div>${action("close", "×", "round", 'aria-label="Fechar painel"')}</div>
- ${steps ? '<div class="dsteps">' + stages.map((v, i) => `<span class="${i === d.step ? "now" : i < d.step ? "done" : ""}" ${i === d.step ? 'aria-current="step"' : ""}><b>${i < d.step ? "✓" : i + 1}</b>${v}</span>`).join("<em></em>") + "</div>" : ""}</div>
- <div class="dbody">${content}</div><div role="alert" class="derr"></div><div class="dfoot">${foot}</div>`;
-        el.querySelector(".round").focus({ preventScroll: true });
+        const corpo = document.createElement("div");
+        corpo.innerHTML = (steps ? '<div class="dsteps">' + stages.map((v, i) =>
+            `<span class="${i === d.step ? "now" : i < d.step ? "done" : ""}" ${i === d.step ? 'aria-current="step"' : ""}><b>${i < d.step ? "✓" : i + 1}</b>${v}</span>`
+        ).join("<em></em>") + "</div>" : "") + content + '<div role="alert" class="derr"></div>';
+        const pe = document.createElement("div");
+        pe.className = "acoesAcervo";
+        pe.innerHTML = foot;
+        const selo = document.createElement("template");
+        selo.innerHTML = intro || icon(d.mode === "clue" ? "rede" : d.mode === "fees" ? "report" : "pessoa");
+        const voltar = d.step === 2 ? () => review(d) : d.step === 1 ? () => pickPerson(d) : d.voltar;
+        d.el.classList.add("drawer");
+        gaveta.abrir({
+            titulo: title, apoio: d.mode === "property" ? property[0][1] : "",
+            corpo, pe, selo: selo.content, tamanho: steps ? "largo" : "menor", voltar,
+        });
     }
     function newPerson() {
         const termo = peopleQuery.trim();
@@ -601,40 +606,54 @@ window.estudioAcervo = function ({
         window.EstudioAlvos.abrir({ valor, tipo: valor ? undefined : "cpf", focarNome: true });
     }
     function edit(mode) {
-        const d = openPanel(mode),
-            c = caseData,
-            note = mode === "note";
-        panel(
-            d,
-            note ? "Anotações" : "Próxima ação",
-            `<div class="editor"><h3>${esc(tituloEstudio(c.nome))}</h3><label>${note ? "O que você verificou?" : "O que falta fazer?"}<textarea id="memo" maxlength="${note ? 10000 : 140}">${esc(note ? c.layout.nota : c.layout.tarefa)}</textarea></label>
- ${
-     note
-         ? ""
-         : `<label>Situação<select id="stateCase">${Object.entries(states)
-               .map(
-                   ([key, v]) =>
-                       `<option value="${key}" ${key === (c.layout.situacao || "andamento") ? "selected" : ""}>${v}</option>`,
-               )
-               .join("")}</select></label>`
- }</div>`,
-            action("close", "Cancelar") + action("commit", "Salvar", "primary"),
-        );
-        $("#memo").focus();
+        const d = openPanel(mode), c = caseData, note = mode === "note";
+        const corpo = document.createElement("div");
+        corpo.className = "modoEstudio";
+        corpo.innerHTML = `${note ? "" : `<fieldset><legend>Situação</legend><div class="mt" id="stateCase">
+            ${Object.entries(states).map(([key, v]) =>
+                `<button type="button" data-state="${key}" aria-pressed="${key === (c.layout.situacao || "andamento")}">${v}</button>`
+            ).join("")}</div></fieldset>`}
+            <label>${note ? "Anotação" : "Próxima Ação"}<textarea id="memo" rows="4" maxlength="${note ? 10000 : 140}"
+                placeholder="${note ? "O que você verificou?" : "O que falta fazer?"}"></textarea></label>
+            <div role="alert" class="derr"></div>`;
+        const memo = corpo.querySelector("#memo");
+        memo.value = (note ? c.layout.nota : c.layout.tarefa) || "";
+        const botoes = corpo.querySelectorAll("[data-state]");
+        for (const botao of botoes) botao.onclick = () => {
+            for (const item of botoes) item.setAttribute("aria-pressed", String(item === botao));
+        };
+        corpo.append(estudioModos.contexto(tituloEstudio(c.nome)));
+        const salvar = estudioModos.botao("Salvar no Caso");
+        salvar.dataset.act = "commit";
+        d.el.classList.remove("drawer");
+        gaveta.abrir({
+            titulo: note ? "Anotações" : "Próxima Ação", apoio: "Registrar",
+            selo: estudioModos.selo(note ? "note" : "flag"), tamanho: "menor", corpo, pe: salvar,
+            origem: $(`[data-act="${mode}"]`),
+        });
+        memo.focus({ preventScroll: true });
     }
     async function commit(d) {
-        const c = caseData, layout = {};
-        if (d.mode === "note") layout.nota = $("#memo").value;
+        const c = caseData, layout = {}, memo = $("#memo");
+        if (d.mode === "note") layout.nota = memo.value;
         else {
-            layout.tarefa = $("#memo").value.trim();
-            layout.situacao = $("#stateCase").value;
+            layout.tarefa = memo.value.trim();
+            layout.situacao = $("#stateCase [aria-pressed=true]").dataset.state;
         }
-        const r = await api("/caso/" + c.id, { layout, revisao: c.revisao, resumo: true }, "PUT");
-        if (caseData !== c) return;
-        Object.assign(c.layout, layout);
-        c.revisao = r.revisao;
-        if (d === dialogState) closePanel();
-        renderCase();
+        const corpo = memo.closest(".modoEstudio");
+        corpo.inert = true;
+        try {
+            const r = await api("/caso/" + c.id, { layout, revisao: c.revisao, resumo: true }, "PUT");
+            if (caseData !== c) return;
+            Object.assign(c.layout, layout);
+            c.revisao = r.revisao;
+            const aberto = d === dialogState;
+            if (aberto) closePanel();
+            renderCase();
+            if (aberto) $(`[data-act="${d.mode}"]`).focus({ preventScroll: true });
+        } finally {
+            corpo.inert = false;
+        }
     }
     function compare(i) {
         const c = caseData,
@@ -643,11 +662,11 @@ window.estudioAcervo = function ({
         const entries = c.rede.arestas.filter((a) => a.para === p.meio && p.pessoas.includes(a.de));
         panel(
             openPanel("clue"),
-            "Comparar fontes",
+            "Comparar Fontes",
             `<h3>${esc(n?.sub || n?.rotulo)}</h3><p>Uma coincidência de contato é uma pista. Confira a origem antes de concluir que existe um vínculo.</p>
- ${entries.map((a) => link("#perfil/" + Number(c.pessoas[a.de]), pair(tituloEstudio(c.rede.nos.find((n) => n.id === a.de)?.rotulo), [(a.fontes || [a.fonte]).map(src).join(", "), a.visto_em].filter(Boolean).join(" · ")) + icon("arrow"), "line")).join("")}
+ ${entries.map((a) => link("#perfil/" + Number(c.pessoas[a.de]), pair(tituloEstudio(c.rede.nos.find((n) => n.id === a.de)?.rotulo), [(a.fontes || [a.fonte]).map(src).join(", "), a.visto_em].filter(Boolean).join(", ")) + icon("arrow"), "line")).join("")}
  ${(p.outros_casos || []).map((o) => link("#resumo/" + Number(o.id), pair(tituloEstudio(o.nome), "Outro caso com o mesmo contato") + icon("arrow"), "line")).join("")}`,
-            action("close", "Voltar") + link("#caso/" + Number(c.id), "Abrir quadro", "primary"),
+            action("close", "Voltar") + link("#caso/" + Number(c.id), "Abrir Quadro", "primary"),
         );
     }
     let fees;
@@ -694,7 +713,7 @@ window.estudioAcervo = function ({
                 (i === 3
                     ? ""
                     : i === 0
-                      ? action("property", "Escolher ficha", "primary")
+                      ? action("property", "Escolher Ficha", "primary")
                       : link(
                             "/app/consultas?fonte=" + property[i][2],
                             "Ir para consultas " + arrow,
@@ -704,18 +723,22 @@ window.estudioAcervo = function ({
         );
     }
     function choose(mode, g = null) {
+        const anterior = dialogState;
         const d = openPanel(mode, {
             g,
+            voltar: anterior?.mode === "fees" ? () => {
+                dialogState = anterior;
+                renderFees(anterior);
+            } : null,
             query: mode === "attach" ? "" : $("#target")?.value.trim() || "",
         });
         pickPerson(d);
     }
     function flowPanel(d, content, foot) {
-        const title = d.mode === "attach" ? "Adicionar ao caso" : property[0][0];
-        const sub = d.mode === "property" ? property[0][1] : "";
+        const title = d.mode === "attach" ? "Adicionar ao Caso" : property[0][0];
         panel(
             d,
-            title + (sub ? "<small>" + sub + "</small>" : ""),
+            title,
             content,
             foot,
             ink[d.g] || "",
@@ -726,11 +749,17 @@ window.estudioAcervo = function ({
         d.step = 0;
         flowPanel(
             d,
-            `<h3>Escolha uma pessoa ou empresa</h3>
+            `<h3>Escolha uma Pessoa ou Empresa</h3>
  ${field("Nome, CPF ou CNPJ", "findPerson")}${chips(types, d.type, "pickType")}<div id="pickList" aria-live="polite"></div>`,
             action("new", icon("plus") + "Novo Caso") + '<div class="dpages"></div>',
         );
         $("#findPerson").value = d.query;
+        $("#findPerson").onkeydown = e => {
+            if (e.key === "Escape" && !e.isComposing) {
+                e.preventDefault();
+                gaveta.fechar();
+            }
+        };
         if (window.innerWidth > 755) $("#findPerson").focus();
         loadChoices(d);
     }
@@ -819,7 +848,7 @@ window.estudioAcervo = function ({
             d,
             target(d) +
                 `<h3>O que você quer verificar?</h3>
- <label class="doption">${icon("folder")}${pair("Consultar o acervo", "Dados já disponíveis · sem cobrança")}<input type="radio" name="origin" value="" ${d.choice === "" ? "checked" : ""}></label>
+ <label class="doption">${icon("folder")}${pair("Consultar o acervo", "Dados já disponíveis sem cobrança")}<input type="radio" name="origin" value="" ${d.choice === "" ? "checked" : ""}></label>
  ${available ? "<p>Ou escolha uma fonte para revisar uma nova consulta.</p>" + available : empty("Nenhuma nova fonte disponível neste filtro.")}
  <p>Nada será cobrado nesta etapa.</p>`,
             action("swap", icon("back") + "Voltar") +
@@ -871,7 +900,7 @@ window.estudioAcervo = function ({
             flowPanel(
                 d,
                 target(d) +
-                    `<h3>${esc(tituloEstudio(c.nome))}</h3><p>${esc(tituloEstudio(c.grupo))} · ${esc(c.preco_label || "Preço sob consulta")}</p><p>Na próxima tela, confira os requisitos e o valor final antes de confirmar.</p>`,
+                    `<h3>${esc(tituloEstudio(c.nome))}</h3><p>${esc(tituloEstudio(c.grupo))}, ${esc(c.preco_label || "Preço sob consulta")}</p><p>Na próxima tela, confira os requisitos e o valor final antes de confirmar.</p>`,
                 back + link(c.url, "Ir para consulta " + arrow, "primary"),
             );
             return;
@@ -1015,7 +1044,7 @@ window.estudioAcervo = function ({
         if (acao === "highlight") return consultas.familias.destaque(Number(indice), $("#target").value.trim());
         const d = dialogState;
         if (d) d.el.querySelector(".derr").textContent = "";
-        btn.disabled = true;
+        if (d || !["task", "note", "fees", "new", "clue", "attach"].includes(acao)) btn.disabled = true;
         try {
             await dispatch(btn.dataset.act, d);
         } catch (err) {
