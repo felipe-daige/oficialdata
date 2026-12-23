@@ -103,7 +103,7 @@ class MatriculaLeituraController extends Controller
         // Pela fonte do resultado; sem resultado (acervo), pelo nome que o arquivador deu ao PDF.
         $documento = $leitura->resultado !== null ? LeituraMatriculaService::documentoDoResultado($leitura->resultado) : null;
         if ($documento !== null && $documento['path'] === $leitura->arquivo_path) {
-            return $documento['fonte'] === 'registradores_matricula';
+            return in_array($documento['fonte'], ['registradores_matricula', 'registradores_matricula_direta'], true);
         }
 
         return ! str_contains(mb_strtolower(pathinfo($leitura->arquivo_path, PATHINFO_FILENAME)), 'certidao');

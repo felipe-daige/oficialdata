@@ -8,6 +8,7 @@ window.estudioConsultas = function ({
   root,
   fmt, queryPeople, invalidar, novoCaso, objetivos, registrarNoCaso,
 }) {
+  paths.rural = "m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3Zm6-3v15m6-12v15";
   paths.car = "M3 17V9l3-5h12l3 5v8zM3 10h18M6 14h2m8 0h2M5 17v3m14-3v3";
   function icone(chave) {
     const modelo = document.createElement("template");
@@ -21,7 +22,7 @@ window.estudioConsultas = function ({
   });
   const proximoPasso = window.estudioProximoPasso({ familias, gaveta, icone, esc, precoMatricula, pedirMatriculas });
   const { acompanhar, verResultado, observarLotes } = window.estudioLotes(gaveta, icone, familias.reabrir,
-    invalidar, pedirMatriculas, { api: read, registrarNoCaso, proximoPasso });
+    invalidar, pedirMatriculas, { api: read, registrarNoCaso, request, proximoPasso, toast });
   // Mesma chave usada por consulta-especifica.js para recuperar um envio incerto.
   const pending =
     "consulta-alvos:" +
@@ -29,8 +30,9 @@ window.estudioConsultas = function ({
     ":" +
     document.body.dataset.account +
     ":pedido-especifico";
-  async function request(url, data) {
+  async function request(url, data, signal) {
     const r = await fetch(url, {
+      signal,
       method: data ? "POST" : "GET",
       cache: "no-store",
       headers: {
@@ -58,7 +60,7 @@ window.estudioConsultas = function ({
 
   // A leitura da rede nunca cadastra o contato. O clique usa a mesma rota do Escolher.
   gaveta.el.addEventListener("click", async e => {
-    const botao = e.target.closest(".resultadoVinculos button[data-abrir-ficha]");
+    const botao = e.target.closest(":is(.resultadoVinculos, .proximoPasso) button[data-abrir-ficha]");
     if (!botao || botao.disabled) return;
     const { abrirFicha: documento, nome } = botao.dataset;
     botao.disabled = true;
@@ -213,10 +215,10 @@ window.estudioConsultas = function ({
     return r.preco?.total;
   }
 
-  async function pedirMatriculas(origem, imoveis, indice = 0) {
+  async function pedirMatriculas(origem, imoveis, pessoaId, indice = 0) {
     const imovel = imoveis[indice];
     try {
-      await open(0, origem, { ...imovel.pedido, valor: String(imovel.matricula) });
+      await open(0, origem, { ...imovel.pedido, pessoaId, valor: String(imovel.matricula) });
     } catch (erro) {
       if (origem.isConnected) toast(erro.message);
       return;
@@ -242,7 +244,7 @@ window.estudioConsultas = function ({
       const aviso = document.createElement("small");
       aviso.className = "apoio";
       aviso.textContent = "Confira e confirme cada matrícula separadamente.";
-      seletor.onchange = () => pedirMatriculas(seletor, imoveis, Number(seletor.value));
+      seletor.onchange = () => pedirMatriculas(seletor, imoveis, pessoaId, Number(seletor.value));
       bloco.append(label, seletor, aviso);
       form.prepend(bloco);
     }

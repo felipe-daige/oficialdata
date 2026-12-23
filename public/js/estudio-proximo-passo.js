@@ -6,20 +6,39 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
   const local = x => [x.cidade && tituloEstudio(x.cidade), x.uf].filter(Boolean).join("/");
   const alternativa = (familia, simbolo, titulo, motivo) => ({ familia, simbolo, titulo, motivo });
 
-  function textoCobranca({ p, dados = {} }, processo) {
+  const normalizar = nome => nome?.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim().replace(/\s+/g, " ");
+
+  // A ficha define o tratamento. Sem o campo Sexo, usar o primeiro nome, sem deduzir pelo papel.
+  function tratamento(ficha) {
+    const { p, dados } = ficha;
+    if (p.documento.length === 14) return { sujeito: "A empresa", bens: "Bens da Empresa", cobranca: "é ré numa cobrança" };
+    const sexo = familias.sexoDaFicha(ficha);
+    if (sexo === "F") return { sujeito: "Ela", bens: "Bens em Nome Dela", cobranca: "é ré numa cobrança" };
+    if (sexo === "M") return { sujeito: "Ele", bens: "Bens em Nome Dele", cobranca: "é réu numa cobrança" };
+    const nome = [p.nome, dados?.resumo?.nome].find(n => /^\s*\p{L}/u.test(n || ""));
+    const primeiro = nome && tituloEstudio(nome.trim().split(/\s+/)[0]);
+    return { sujeito: primeiro || "A pessoa", bens: "Bens em Nome " + (primeiro ? "de " + primeiro : "da Pessoa"),
+      cobranca: "responde a uma cobrança" };
+  }
+
+  function textoCobranca(ficha, processo) {
     const valor = Number.isFinite(processo.valor) ? brl.format(processo.valor) : processo.valor;
-    const texto = (titulo, inicio) => ({ titulo, motivo: inicio + (valor ? " de " + valor : "") + "." });
-    if (p.documento.length === 14) return texto("Bens da Empresa", "A empresa é ré numa cobrança");
+    const { sujeito, bens, cobranca } = tratamento(ficha);
+    const inicio = sujeito + " " + cobranca;
+    return { titulo: bens, motivo: inicio + (valor ? " de " + valor : "") + "." };
+  }
 
-    // A ficha do Estúdio projeta sexo como um campo da identidade. Não deduzir pelo nome ou pelo papel.
-    const sexo = dados.identidade?.find(c => c.label === "Sexo")?.valor?.trim().toUpperCase();
-    if (sexo === "F" || sexo === "FEMININO") return texto("Bens em Nome Dela", "Ela é ré numa cobrança");
-    if (sexo === "M" || sexo === "MASCULINO") return texto("Bens em Nome Dele", "Ele é réu numa cobrança");
-
-    const nome = [p.nome, dados.resumo?.nome].find(n => /^\s*\p{L}/u.test(n || ""));
-    if (!nome) return texto("Bens em Nome da Pessoa", "A pessoa responde a uma cobrança");
-    const primeiro = tituloEstudio(nome.trim().split(/\s+/)[0]);
-    return texto("Bens em Nome de " + primeiro, primeiro + " responde a uma cobrança");
+  // O lote traz na mesma chave uma quantia em reais ou a faixa escrita pela fonte.
+  function rendaPresumida(renda) {
+    if (renda?.fonte !== "renda_presumida") return;
+    const { faixa } = renda;
+    if (typeof faixa === "number") return Number.isFinite(faixa) && faixa > 0 ? brl.format(faixa) : undefined;
+    if (typeof faixa !== "string") return;
+    const texto = normalizar(faixa).replace(/^r\$\s*/, "");
+    if (!/[\p{L}\d]/u.test(texto) || /^(?:sem renda|nao informad[ao]|zero(?: reais)?)\.?$/.test(texto)) return;
+    // Rejeitar zero mesmo com moeda e centavos, preservando faixas como “R$ 0 a R$ 500”.
+    if (texto.startsWith("-") || (/\d/.test(texto) && !/[1-9]/.test(texto))) return;
+    return faixa.trim();
   }
 
   const regras = {
@@ -75,11 +94,43 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
       },
       sem: alternativa("certidoes", "certificate", "Emitir Certidões", "Sem dívidas nas fontes consultadas. Confira a situação fiscal e trabalhista."),
     },
-    // Estas famílias não tinham tela no início do #731. As sugestões permanecem desligadas.
-    matricula: { ativa: false, quando: "Matrícula em nome de outra pessoa", titulo: nome => "Processos de " + nome },
-    rural: { ativa: false, quando: "Documento na fila do órgão", titulo: doc => `Avisar Quando o ${doc} Chegar`, gratis: true },
-    vinculos: { ativa: false, quando: "Pessoa em comum nos quadros societários", titulo: nome => "Abrir a Ficha de " + nome, gratis: true },
-    credito: { ativa: false, quando: "Renda estável", titulo: "Endereços e Telefones" },
+    matricula: {
+      propor({ matricula }) {
+        if (matricula?.status === "concluida" && matricula.donos.length)
+          return { familia: "processos", simbolo: "processo", titulares: matricula.donos };
+      },
+    },
+    rural: {
+      propor(d, fila) {
+        if (fila) return { familia: "aviso", simbolo: "clock", aviso: true,
+          titulo: `Avisar Quando o ${fila.nome} Chegar`, motivo: "O documento está na fila do órgão. O aviso no Estúdio é grátis." };
+      },
+    },
+    vinculos: {
+      propor({ vinculos }) {
+        for (const pista of vinculos.pistas) {
+          for (const nome of pista.socios) {
+            // A pista traz nomes. Não escolher entre homônimos nem completar documento mascarado.
+            const socios = vinculos.socios.filter(s => normalizar(s.nome) === normalizar(nome));
+            if (!nome || socios.length !== 1) continue;
+            const documento = (socios[0].documento || "").toUpperCase().replace(/[.\s/-]/g, "");
+            if (!/^(?:\d{11}|[A-Z0-9]{12}\d{2})$/.test(documento) || !FichaMascaras.documentoValido(documento)) continue;
+            const vinculo = { documento, nome };
+            const { sujeito } = tratamento({ p: vinculo });
+            return { familia: "ficha", simbolo: "pessoa", vinculo,
+              titulo: "Abrir a Ficha de " + tituloEstudio(nome),
+              motivo: sujeito + " também aparece no quadro de " + pista.empresa.replace(/\.$/, "") + "." };
+          }
+        }
+      },
+    },
+    credito: {
+      propor({ credito }) {
+        const renda = rendaPresumida(credito?.renda);
+        if (renda) return alternativa("localizar", "pin", "Endereços e Telefones",
+          "Tem renda presumida de " + renda + ". Confira os contatos.");
+      },
+    },
   };
 
   function propostas(resultados) {
@@ -94,10 +145,10 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
     const lista = [];
     for (const [origem, regra] of Object.entries(regras)) {
       const dados = porFamilia.get(origem);
-      if (!dados?.final || dados.erro || regra.ativa === false) continue;
+      if (!dados || dados.erro || (!dados.final && !dados.filaRural)) continue;
       const nada = dados.vazio || dados.fontes?.length && dados.fontes.every(f => f.texto === "Nada encontrado");
-      const item = (dados.detalhe && regra.propor(dados.detalhe)) || (nada && regra.sem);
-      if (item && !porFamilia.has(item.familia)) lista.push(item);
+      const item = ((dados.detalhe || dados.filaRural) && regra.propor(dados.detalhe, dados.filaRural)) || (nada && regra.sem);
+      if (item && (item.titulares || !porFamilia.has(item.familia))) lista.push(item);
     }
     // Uma avulsa fora do catálogo de famílias também pode confirmar ausência.
     if (porFamilia.get(undefined)?.vazio && !porFamilia.has("localizar"))
@@ -152,18 +203,33 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
     gaveta.abrir({ titulo: item.titulo, selo: icone(item.simbolo), corpo, voltar });
   }
 
+  function consultadas({ p, dados }) {
+    const { salvas, porFamilia } = familias.consultadas(dados?.historico, p.documento.length === 11 ? "PF" : "PJ");
+    if (salvas.has("registradores_matricula") || salvas.has("registradores_certidao")) porFamilia.set("matricula", true);
+    return porFamilia;
+  }
+
+  function outroTitular(titulares, { p, dados }) {
+    const nomes = [p.nome, dados?.resumo?.nome].map(normalizar).filter(n => /\p{L}/u.test(n || ""));
+    // Preferir a ficha identificada pelo documento. Um nome isolado só inicia a busca.
+    return titulares.find(t => t.pessoa_id && t.pessoa_id !== p.id)
+      || titulares.find(t => !t.pessoa_id && nomes.length && t.nome && !nomes.includes(normalizar(t.nome)));
+  }
+
   async function preparar(item, ficha, motivo) {
-    if (item.positiva || item.protesto) return { acao: "Abrir" };
+    if (item.aviso) return { acao: "Avisar Grátis" };
+    if (item.vinculo || item.positiva || item.protesto) return { acao: "Abrir" };
+    if (item.titular && !item.titular.pessoa_id) return { acao: "Escolher Pessoa" };
     if (item.pedidos) {
       const valor = await cotarMatriculas(item.pedidos).catch(() => null);
-      return { acao: valor == null ? "Conferir Cartório" : "Pedir, " + brl.format(valor) };
+      return { acao: valor == null ? "Conferir Cartório" : "Pedir, " + brl.format(valor), pessoaId: ficha.p.id };
     }
     const previa = await familias.prepararSugestao(ficha, { ...item, motivo });
     if (!previa) return;
     return { acao: previa.total == null ? "Conferir Dados" : "Consultar, " + brl.format(previa.total), ...previa };
   }
 
-  function cartao(item, previa, voltar, sair) {
+  function cartao(item, previa, voltar, sair, aviso) {
     const card = document.createElement("aside");
     card.className = "proximoPasso";
     card.innerHTML = `<span class="iconeProximo"></span><div><span class="rotuloProximo">Próximo Passo</span>
@@ -172,36 +238,67 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
     card.querySelector(".rotuloProximo").prepend(icone("back"));
     const botao = card.querySelector("button");
     botao.textContent = previa.acao;
+    if (item.vinculo) {
+      // A mesma abertura da lista de sócios. O cadastro só acontece no clique.
+      botao.dataset.abrirFicha = item.vinculo.documento;
+      botao.dataset.nome = item.vinculo.nome;
+      return card;
+    }
+    if (item.aviso) {
+      const apoio = card.querySelector(".apoio");
+      apoio.setAttribute("role", "status");
+      function mostrar(ativo) {
+        botao.textContent = ativo ? "Cancelar Aviso" : previa.acao;
+        apoio.textContent = ativo ? "Aviso ativo nesta aba. Pode fechar o painel." : item.motivo;
+      }
+      mostrar(aviso.ativo);
+      botao.onclick = () => mostrar(aviso.alternar());
+      return card;
+    }
     botao.onclick = async () => {
       botao.disabled = true;
       if (item.pedidos) {
-        await pedirMatriculas(botao, item.pedidos);
+        await pedirMatriculas(botao, item.pedidos, previa.pessoaId);
         if (botao.isConnected) botao.disabled = false;
         else sair();
         return;
       }
       sair();
       if (previa.selecionar) familias.consultarPessoa({ ...previa.selecionar, voltar });
+      else if (item.titular) familias.buscar(item.familia, item.titular.nome);
       else abrirDetalhe(item, voltar);
     };
     return card;
   }
 
-  return async function sugerir({ resultados, ficha, motivo, atual, acoes, voltar, sair }) {
+  return async function sugerir({ resultados, ficha, motivo, atual, acoes, voltar, sair, aviso }) {
     const candidatas = propostas(resultados);
     if (!candidatas.length) return;
     const pessoa = await ficha();
     if (!atual() || !pessoa) return;
-    const { salvas, porFamilia } = familias.consultadas(pessoa.dados?.historico, pessoa.p.documento.length === 11 ? "PF" : "PJ");
-    if (salvas.has("registradores_matricula") || salvas.has("registradores_certidao")) porFamilia.set("matricula", true);
+    const porFamilia = consultadas(pessoa);
     let n = 0;
     for (const item of candidatas) {
-      if (porFamilia.has(item.familia)) continue;
-      const previa = await preparar(item, pessoa, motivo).catch(() => null);
+      let alvo = pessoa;
+      if (item.titulares) {
+        const titular = outroTitular(item.titulares, pessoa);
+        if (!titular) continue;
+        if (titular.pessoa_id) {
+          alvo = await ficha(titular.pessoa_id);
+          if (!atual()) return;
+          if (!alvo || consultadas(alvo).has(item.familia)) continue;
+        }
+        item.titular = titular;
+        item.titulo = "Processos de " + tituloEstudio(titular.nome);
+        const { sujeito } = tratamento(titular.pessoa_id ? alvo : { p: { nome: titular.nome, documento: "" } });
+        item.motivo = sujeito + " consta na matrícula como titular do imóvel.";
+      } else if (porFamilia.has(item.familia)) continue;
+      // Outra pessoa exige confirmação própria, inclusive da finalidade.
+      const previa = await preparar(item, alvo, item.titular ? null : motivo).catch(() => null);
       if (!atual()) return;
       if (!previa) continue;
       const sugestao = item.cobranca ? { ...item, ...textoCobranca(pessoa, item.cobranca) } : item;
-      const card = cartao(sugestao, previa, voltar, sair);
+      const card = cartao(sugestao, previa, voltar, sair, aviso);
       if (!n) acoes.before(card);
       else gaveta.el.querySelector(".corpo").append(card);
       porFamilia.set(item.familia, true);

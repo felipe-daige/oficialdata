@@ -216,6 +216,8 @@ async function cenario(width, tema) {
     await p.waitForURL("**/estudio#resumo/1");
     await p.locator(".caseTitle").waitFor();
     const anexar = p.locator("[data-act=attach]");
+    // Até aqui a navegação usou o teclado. Fora do menu, o ponteiro não cobre o botão ao trocar de tela.
+    if (width > 760) await p.mouse.move(width - 2, 2);
     await anexar.click();
     await p.fill("#findPerson", "Marina");
     await p.click("dialog[open] [data-act=new]");
@@ -391,7 +393,7 @@ async function cenario(width, tema) {
     assert.equal(await p.innerText(".casosInicio h2"), "Quem você quer investigar?");
     assert.equal(await p.locator(".casosTabela, .casosVazio, #caseSearch:visible").count(), 0);
     const objetivos = () => p.locator(".goals [data-goal]").evaluateAll(els => els.map(el => el.dataset.goal));
-    assert.deepEqual(await objetivos(), familias);
+    assert.deepEqual(await objetivos(), [...familias, "rural"]);
     await print("vazia");
     await p.fill("#target", "529.982.24");
     await clicar(p.getByRole("button", { name: "Adicionar Alvo", exact: true }), "#alvoValor", "529.982.24");
@@ -414,7 +416,7 @@ async function cenario(width, tema) {
     assert.ok(Math.abs(reservado - carregado) <= 2, `Recentes: ${reservado} para ${carregado}`);
     assert.deepEqual(await p.locator("#recent .casoAvatar").evaluateAll(els => els.map(el => el.dataset.tipo)),
         ["PF", "PJ", "veiculo", "telefone"]);
-    assert.deepEqual(await objetivos(), familias);
+    assert.deepEqual(await objetivos(), [...familias, "rural"]);
     // Sem preço autorizado, tanto a dica quanto o próximo passo omitem o custo.
     sim.semOferta = true;
     catalogos.length = 0;

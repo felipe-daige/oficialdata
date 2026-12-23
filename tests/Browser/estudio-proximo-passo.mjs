@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes } from "./estudio-componentes.mjs";
+import { componentes, separadoresVisiveis } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 const d = amostras(), pf = d.busca.pessoas[0], base = "/app/investigacao/estudio";
@@ -14,6 +14,8 @@ const ordenar = xs => [...xs].sort().join(",");
 const nomes = {
     localizar: ["Onde Encontrar", "pin"], processos: ["Processos", "processo"], dividas: ["Dívidas e Protestos", "wallet"],
     certidoes: ["Certidões", "certificate"], bens: ["Bens", "home"],
+    matricula: ["Matrícula do Imóvel", "registro"], rural: ["Imóvel Rural", "rural"],
+    vinculos: ["Vínculos", "rede"], credito: ["Crédito e Renda", "report"],
 };
 const imoveis = ["pesquisa_previa_bens", "participacao_societaria"];
 const tribunais = ["tjsp_esaj_primeiro_grau", "tjsp_esaj_segundo_grau"];
@@ -21,17 +23,24 @@ const tribunais = ["tjsp_esaj_primeiro_grau", "tjsp_esaj_segundo_grau"];
 async function testar(width, sim, roteiro) {
     const height = width === 390 ? 844 : 900;
     const p = await browser.newPage({ viewport: { width, height }, hasTouch: width === 390, reducedMotion: "reduce" });
-    const erros = [], pedidos = [], cotacoes = [];
+    const erros = [], pedidos = [], cotacoes = [], cadastros = [];
     p.setDefaultTimeout(12000);
     p.on("pageerror", e => erros.push(e.message));
     const lote = sim.lote;
     const alvo = sim.ficha?.p || pf;
+    if (sim.familia === "vinculos") await p.addInitScript(() => {
+        addEventListener("hashchange", e => {
+            if (location.hash.startsWith("#perfil/")) e.stopImmediatePropagation();
+        }, true);
+    });
     if (lote) {
         const [titulo, simbolo] = nomes[sim.familia];
-        const info = { titulo, simbolo, id: lote.final.consulta_lote_id, pessoaId: alvo.id, fixa: true, familia: sim.familia,
+        const info = { titulo, simbolo, id: lote.final.consulta_lote_id, pessoaId: alvo.id, fixa: true,
+            familia: sim.familia, origemBens: sim.origemBens,
             fontes: lote.final.rede.alvos[0].fontes.map(f => f.nome) };
         await p.addInitScript(info => {
-            sessionStorage.setItem("estudio:lote:test:" + info.id, JSON.stringify({ ...info, inicio: Date.now() - 2500 }));
+            const chave = "estudio:lote:test:" + info.id;
+            if (!sessionStorage.getItem(chave)) sessionStorage.setItem(chave, JSON.stringify({ ...info, inicio: Date.now() - 2500 }));
         }, info);
     }
     await p.route("**/*", async r => {
@@ -45,6 +54,21 @@ async function testar(width, sim, roteiro) {
         if (/^\/(js|css|images|binary_files)\//.test(pathname)) return r.fulfill({ path: "public" + pathname });
         if (pathname === "/favicon.ico") return r.abort();
         const corpo = req.postDataJSON();
+        if (sim.familia === "matricula" && pathname === sim.detalhe.matricula.pdf && searchParams.has("miniatura"))
+            return r.fulfill({ contentType: "image/svg+xml", body: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 140">
+                <rect width="104" height="140" fill="#fffcf4"/><text x="8" y="18" font-size="9">Matrícula 45.210</text>
+                <path d="M8 32H96M8 42H96M8 52H96M8 62H96M8 72H96M8 82H96M8 92H96M8 102H96M8 112H73"
+                    stroke="#d5d0c1" stroke-width="4"/></svg>` });
+        if (sim.familia === "vinculos" && pathname === base + "/pessoas" && req.method() === "POST") {
+            cadastros.push(corpo);
+            if (d.vinculadas[corpo.documento]) return json(d.vinculadas[corpo.documento]);
+        }
+        if (sim.titular) {
+            const { id, documento } = sim.titular.p;
+            if (pathname === base + "/ficha/" + id) return json(sim.titular);
+            if (pathname === base + "/catalogo/" + id) return json(d.catalogo.PF);
+            if (pathname === "/app/consulta/nova/alvo/resolver-lote" && corpo.documentos === documento) return json(d.semAlvos);
+        }
         if (sim.pacote) {
             const pacote = d.lotes.pacote;
             if (pathname === base + "/perfil/" + pf.id && !corpo.somente_locais) {
@@ -94,8 +118,8 @@ async function testar(width, sim, roteiro) {
             if (pathname === d.lotes.bens.pagina + "/status") return json(d.lotes.bens.emCurso);
             if (pathname === base + "/consultas/lote/" + d.lotes.bens.final.consulta_lote_id) return json(d.lotes.bens.andamento);
         }
-        if (lote && pathname === lote.pagina + "/status") return json(lote.final);
-        if (lote && pathname === base + "/consultas/lote/" + lote.final.consulta_lote_id) return json(lote.resultado);
+        if (lote && pathname === lote.pagina + "/status") return json(sim.status || lote.final);
+        if (lote && pathname === base + "/consultas/lote/" + lote.final.consulta_lote_id) return json(sim.detalhe || lote.resultado);
         erros.push(req.method() + " " + pathname + " " + (corpo?.fontes || ""));
         return r.abort();
     });
@@ -107,7 +131,8 @@ async function testar(width, sim, roteiro) {
         await p.mouse.move(0, 0);
         await p.evaluate(() => document.fonts.ready);
         assert.equal(await p.locator("body.dark").count(), Number(tema === "escuro"));
-        assert.doesNotMatch(await g.innerText(), / — | · |undefined|null|NaN|\[object Object\]/);
+        assert.deepEqual(await separadoresVisiveis(p, cena), []);
+        assert.doesNotMatch(await g.innerText(), /undefined|null|NaN|\[object Object\]/);
         assert.ok(await g.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight + 1 &&
             document.documentElement.scrollWidth <= innerWidth &&
             [el, ...el.querySelectorAll(".corpo,.pe,.proximoPasso,b,dd,button")].every(e => e.scrollWidth <= e.clientWidth + 1)));
@@ -122,7 +147,7 @@ async function testar(width, sim, roteiro) {
             await p.locator(".pilulas .pil").click();
             await g.locator(".resultadoFamilia").waitFor();
         }
-        await roteiro({ p, g, cartao, pedidos, cotacoes, capturar });
+        await roteiro({ p, g, cartao, pedidos, cotacoes, cadastros, capturar });
         assert.deepEqual(erros, []);
         if (lote && !sim.encadear) assert.deepEqual(pedidos, []);
     } catch (e) {
@@ -260,7 +285,7 @@ async function regras() {
                 }
             });
     }
-    console.log("Cinco regras, Já Tem, Nada Encontrado, preço e seleção sem envio conferidos.");
+    console.log("Já Tem, Nada Encontrado, preço e seleção sem envio conferidos.");
 }
 
 async function pacote(width) {
@@ -396,7 +421,182 @@ async function pacote(width) {
     });
 }
 
+async function conferirSugestao({ cartao, capturar }, titulo, cena) {
+    await cartao.waitFor();
+    assert.equal(await cartao.locator("b").innerText(), titulo);
+    const botao = cartao.locator("button");
+    await botao.hover();
+    await botao.focus();
+    for (const tema of ["claro", "escuro"]) await capturar(cena, tema);
+    return botao;
+}
+
+async function semSugestao({ p, cartao, cotacoes, cadastros }) {
+    await p.waitForLoadState("networkidle");
+    assert.equal(await cartao.count(), 0);
+    assert.deepEqual(cotacoes, []);
+    assert.deepEqual(cadastros, []);
+}
+
+async function matricula(width) {
+    const { resultado, comFicha } = d.imoveis.matricula;
+    const pessoa = d.lista.pessoas.find(p => p.nome === "Pedro Lima");
+    const sim = { familia: "matricula", lote: d.lotes.matricula, detalhe: comFicha,
+        titular: fichaComSexo(pessoa, width === 1440 ? "M" : null) };
+    if (width === 390) {
+        // O atalho de Bens envia ao cartório a referência da empresa da conta.
+        sim.origemBens = true;
+        sim.status = structuredClone(sim.lote.final);
+        Object.assign(sim.status.rede.alvos[0], { nome: "Empresa Própria", documento: "19.131.243/0001-97" });
+    }
+    // Marina já tem processos. A sugestão e a cotação devem olhar a ficha do outro titular.
+    const historico = [{ ...d.jaTem.dados.historico[0], chave: "busca_processual_nacional", detalhes_url: d.lotes.avulsos.pagina }];
+    sim.ficha = structuredClone(d.ficha[pf.id]);
+    sim.ficha.dados.historico = historico;
+    await testar(width, sim, async ctx => {
+        const { g, cotacoes } = ctx;
+        const botao = await conferirSugestao(ctx, "Processos de Pedro Lima", "04-titular");
+        assert.equal(await g.locator(".kick").innerText(), "Para Marina Teles Andrade");
+        assert.match(await ctx.cartao.locator(".apoio").innerText(), width === 1440 ? /^Ele consta/ : /^Pedro consta/);
+        assert.equal(cotacoes[0].dados_pf[0].documento, pessoa.documento);
+        assert.deepEqual(cotacoes[0].fontes, ["busca_processual_nacional"]);
+        assert.match(await botao.innerText(), /^Consultar, R\$/);
+        await botao.click();
+        await g.locator("#direct").waitFor();
+        await g.getByText("Pedro Lima", { exact: true }).waitFor();
+        await g.getByText("CPF 123.456.789-09", { exact: true }).waitFor();
+        assert.equal(await g.locator("#sendOrder").isDisabled(), true);
+        await g.locator('[data-a="back"]').click();
+        await g.locator(".donosMatricula").waitFor();
+    });
+    if (width === 390) {
+        await testar(width, { ...sim, origemBens: false }, semSugestao);
+        const titular = structuredClone(sim.titular);
+        titular.dados.historico = historico;
+        await testar(width, { ...sim, titular, ficha: d.ficha[pf.id] }, semSugestao);
+        await testar(width, { ...sim, detalhe: resultado }, async ({ cartao, g, cotacoes }) => {
+            assert.equal(await cartao.locator("b").innerText(), "Processos de Helena Teles");
+            assert.match(await cartao.locator(".apoio").innerText(), /^Helena consta/);
+            await cartao.getByRole("button", { name: "Escolher Pessoa" }).click();
+            assert.equal(await g.locator("#findPerson").inputValue(), "Helena Teles");
+            assert.deepEqual(cotacoes, []);
+        });
+        const detalhe = structuredClone(resultado);
+        detalhe.matricula.donos = [{ nome: " MARINA  TELES ANDRADE " }];
+        await testar(width, { ...sim, detalhe }, semSugestao);
+    }
+    console.log("Matrícula identifica outro titular e respeita o histórico da ficha certa", width, "OK");
+}
+
+async function rural(width) {
+    const lote = d.imoveis.rural.fila;
+    const sim = { familia: "rural", lote, status: lote.parcial, detalhe: lote.andamento };
+    await testar(width, sim, async ctx => {
+        const { p, g, cartao, cotacoes } = ctx;
+        const botao = await conferirSugestao(ctx, "Avisar Quando o CCIR Chegar", "05-aviso");
+        assert.match(await botao.innerText(), /Grátis/);
+        await botao.click();
+        await cartao.getByText(/Aviso ativo nesta aba/).waitFor();
+        await cartao.getByRole("button", { name: "Cancelar Aviso" }).click();
+        await cartao.getByRole("button", { name: "Avisar Grátis" }).click();
+        await g.locator('[data-a="close"]').click();
+        await g.waitFor({ state: "detached" });
+        if (width === 390) {
+            await p.reload();
+            await p.locator(".pilulas .pil").click();
+            await cartao.getByRole("button", { name: "Cancelar Aviso" }).waitFor();
+            await g.locator('[data-a="close"]').click();
+            await g.waitFor({ state: "detached" });
+        }
+        sim.detalhe = lote.resultado;
+        sim.status = lote.final;
+        await p.locator("#toast", { hasText: "O CCIR chegou" }).waitFor();
+        await p.locator(".pilulas .pil").click();
+        await g.getByText("00000123").waitFor();
+        assert.equal(await cartao.count(), 0);
+        assert.deepEqual(cotacoes, []);
+    });
+    if (width === 390) {
+        const status = structuredClone(lote.final);
+        Object.assign(status.rede.alvos[0].fontes.find(f => f.chave === "car_demonstrativo"),
+            { estado: "aguardando_retorno", desfecho: null, veredito: null, disponivel: false });
+        await testar(width, { ...sim, status }, async ({ cartao, cotacoes }) => {
+            assert.equal(await cartao.locator("b").innerText(), "Avisar Quando o Demonstrativo do CAR Chegar");
+            assert.deepEqual(cotacoes, []);
+        });
+    }
+    console.log("Aviso grátis da fila rural acompanha o mesmo lote até a entrega", width, "OK");
+}
+
+async function vinculos(width) {
+    const empresa = d.lista.pessoas.find(p => p.documento.length === 14);
+    const sim = { familia: "vinculos", lote: d.lotes.vinculos, ficha: d.ficha[empresa.id] };
+    await testar(width, sim, async ctx => {
+        const { p, cartao, cotacoes, cadastros } = ctx;
+        // O primeiro nome da pista tem CPF mascarado. Só o segundo permite abrir a ficha.
+        const botao = await conferirSugestao(ctx, "Abrir a Ficha de Pedro Lima", "06-em-comum");
+        assert.match(await cartao.locator(".apoio").innerText(), /^Pedro também aparece no quadro de Ponte Projetos Ltda/);
+        assert.equal(await botao.innerText(), "Abrir");
+        assert.deepEqual(cadastros, []);
+        await botao.evaluate(b => { b.click(); b.click(); });
+        await p.waitForURL("**#perfil/" + d.vinculadas["12345678909"].id);
+        assert.deepEqual(cadastros, [{ documento: "12345678909", nome: "Pedro Lima" }]);
+        assert.deepEqual(cotacoes, []);
+    });
+    if (width === 390) {
+        const detalhe = structuredClone(sim.lote.resultado);
+        detalhe.vinculos.pistas = [];
+        await testar(width, { ...sim, detalhe }, semSugestao);
+        const ambigua = structuredClone(sim.lote.resultado);
+        ambigua.vinculos.socios.push({ nome: "PEDRO LIMA", documento: "11144477735", fonte: "cadastro" });
+        await testar(width, { ...sim, detalhe: ambigua }, semSugestao);
+    }
+    console.log("Vínculos só abre ficha por pista com identificação completa e sem ambiguidade", width, "OK");
+}
+
+async function credito(width) {
+    const sim = { familia: "credito", lote: d.lotes.credito };
+    await testar(width, sim, async ctx => {
+        const { g, cartao, cotacoes } = ctx;
+        const botao = await conferirSugestao(ctx, "Endereços e Telefones", "07-renda");
+        assert.match(await cartao.locator(".apoio").innerText(), /^Tem renda presumida de R\$\s7\.350,00/);
+        assert.doesNotMatch(await cartao.innerText(), /estável/i);
+        assert.deepEqual(cotacoes[0].fontes, ["cadastro_quod"]);
+        assert.equal(cotacoes[0].dados_pf[0].documento, pf.documento);
+        await botao.click();
+        await g.locator('#direct [data-fonte="cadastro_quod"][aria-pressed="true"]').waitFor();
+    });
+    if (width === 390) {
+        await testar(width, { ...sim, lote: d.lotes.creditoSoScore }, semSugestao);
+        const comRenda = (faixa, lote = sim.lote) => {
+            const detalhe = structuredClone(lote.resultado);
+            detalhe.credito.renda.faixa = faixa;
+            return { ...sim, lote, detalhe };
+        };
+        await testar(width, comRenda(null, d.lotes.creditoSoRenda), semSugestao);
+        // Manter score e classe para provar que nenhum deles ativa a sugestão.
+        for (const faixa of [null, 0, "0", "0,00", "R$ 0,00", "", "   ", "Sem renda", "Não informada", "  NÃO  INFORMADA  "])
+            await testar(width, comRenda(faixa), semSugestao);
+        for (const faixa of [7350, "R$ 0 a R$ 500", "R$ 6.800 a R$ 8.400", "dois a quatro salários mínimos"])
+            await testar(width, comRenda(faixa, d.lotes.creditoSoRenda), async ({ cartao, cotacoes }) => {
+                assert.equal(await cartao.locator("b").innerText(), "Endereços e Telefones");
+                const valor = typeof faixa === "number" ? moeda(faixa) : faixa;
+                const apoio = await cartao.locator(".apoio").innerText();
+                assert.ok(apoio.replace(/\s/g, " ").startsWith("Tem renda presumida de " + valor.replace(/\s/g, " ")));
+                assert.deepEqual(cotacoes[0].fontes, ["cadastro_quod"]);
+            });
+        await testar(width, { ...sim, ficha: d.jaTem }, semSugestao);
+    }
+    console.log("Renda presumida por valor ou faixa, zero, ausências, score e classe", width, "OK");
+}
+
 try {
+    for (const width of [1440, 390]) {
+        await matricula(width);
+        await rural(width);
+        await vinculos(width);
+        await credito(width);
+    }
     await textosCobranca();
     for (const width of [1440, 390]) await pacote(width);
     await regras();

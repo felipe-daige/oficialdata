@@ -4,14 +4,24 @@ use App\Models\CartorioServentia;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaPendencia;
 use App\Models\ConsultaResultado;
+use App\Models\MatriculaLeitura;
 use App\Models\Participante;
 use App\Models\User;
+use App\Services\Accounts\AccountService;
 use App\Services\Api\BuscaNacional\ResultadoBuscaNacional;
+use App\Services\Cartorio\LeituraMatriculaService;
 use App\Services\Consultas\Cartorio\CotacaoRiDigital;
+use App\Services\Consultas\Fontes\Advocacia\CafirImovelFonte;
+use App\Services\Consultas\Fontes\Advocacia\CarDemonstrativoFonte;
+use App\Services\Consultas\Fontes\Advocacia\CarImovelFonte;
 use App\Services\Consultas\Fontes\Advocacia\CreditoScorePfFonte;
 use App\Services\Consultas\Fontes\Advocacia\RendaPresumidaFonte;
+use App\Services\Consultas\Fontes\Advocacia\SigefDetalhesParcelaFonte;
+use App\Services\Consultas\Fontes\Advocacia\SigefParcelasFonte;
+use App\Services\Consultas\Fontes\Advocacia\SncrCcirFonte;
 use App\Services\Consultas\Fontes\CadastroFonte;
 use App\Services\Consultas\FranquiaCota;
+use App\Services\Investigacao\CadastroPessoaEstudio;
 use App\Support\Consultas\EscopoUfFonte;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -338,6 +348,122 @@ it('reabre o motivo, o score e a faixa de renda só do lote da conta', function 
         ->assertJsonPath('credito.score', null)->assertJsonPath('credito.renda', null);
 });
 
+function matriculaDoEstudio(User $user, string $fonte = 'registradores_matricula'): array
+{
+    $arquivo = "comprovantes/{$user->id}/matricula-45210.pdf";
+    Storage::disk('local')->put($arquivo, 'Documento fictício do Estúdio');
+
+    return [$fonte => [
+        'status_consulta' => 'SUCESSO', 'comprovante_arquivo' => $arquivo,
+        'identificadores' => ['matricula' => '45.210'],
+        'dados' => ['cartorio' => '1º RI de Campinas', 'municipio' => 'Campinas', 'uf' => 'SP', 'conteudo' => 'Texto privado'],
+    ]];
+}
+
+function leituraDoEstudio(User $user, string $arquivo): MatriculaLeitura
+{
+    return MatriculaLeitura::create([
+        'user_id' => $user->id, 'account_id' => app(AccountService::class)->ensureForOwner($user)->account_id,
+        'arquivo_path' => $arquivo, 'arquivo_sha256' => hash('sha256', Storage::disk('local')->get($arquivo)),
+        'status' => 'processando', 'valor_cobrado' => 0,
+    ]);
+}
+
+it('só oferece uma leitura do PDF final da própria conta, inclusive na chave direta', function () {
+    Storage::fake('local');
+    $fonte = 'registradores_matricula_direta';
+    $outro = User::factory()->create();
+    $alheio = matriculaDoEstudio($outro, $fonte);
+    leituraDoEstudio($outro, $alheio[$fonte]['comprovante_arquivo'])->update(['status' => 'concluida']);
+    $dados = matriculaDoEstudio($this->admin, $fonte);
+    $lote = loteDoEstudio($this->admin, $dados, [$fonte]);
+    $url = ESTUDIO_LOTE."/consultas/lote/{$lote->id}";
+    $linha = $lote->resultados()->firstOrFail();
+    config(['cartorio.leitura_matricula.preco' => 17.35]);
+    $this->getJson($url)->assertOk()->assertJsonPath('matricula.preco', 17.35)
+        ->assertJsonPath('matricula.leitura_id', null)
+        ->assertJsonPath('matricula.pdf', "/app/consulta/resultado/{$linha->id}/comprovante/$fonte");
+    expect(MatriculaLeitura::count())->toBe(1);
+    $this->postJson(ESTUDIO_LOTE.'/sincronizar', ['apos' => 0])->assertOk();
+    $this->getJson($url)->assertJsonPath('matricula.pessoa_id', fn ($id) => is_int($id) && $id > 0);
+
+    foreach ([$alheio[$fonte], ['status_consulta' => 'EM_EMISSAO'], ['comprovante_excluido_em' => now()], ['comprovante_arquivo' => '']] as $troca) {
+        $linha->update(['resultado_dados' => [$fonte => $troca + $dados[$fonte]]]);
+        $this->getJson($url)->assertOk()->assertJsonMissingPath('matricula');
+    }
+    $linha->update(['resultado_dados' => $dados]);
+    Storage::disk('local')->delete($dados[$fonte]['comprovante_arquivo']);
+    $this->getJson($url)->assertOk()->assertJsonMissingPath('matricula');
+});
+
+it('liga titulares apenas a fichas da conta pelo documento completo e não expõe os documentos', function () {
+    Storage::fake('local');
+    $cadastro = app(CadastroPessoaEstudio::class);
+    $cadastro->cadastrar(User::factory()->create()->id, '11144477735', 'Ana Lima');
+    $pedro = $cadastro->cadastrar($this->admin->id, '12345678909', 'Pedro Lima');
+    $dados = matriculaDoEstudio($this->admin);
+    $lote = loteDoEstudio($this->admin, $dados, ['registradores_matricula']);
+    leituraDoEstudio($this->admin, $dados['registradores_matricula']['comprovante_arquivo'])->update([
+        'status' => 'concluida',
+        'leitura' => ['proprietarios_atuais' => [
+            ['nome' => 'Ana Lima', 'documento' => '11144477735'],
+            ['nome' => 'Pedro Lima', 'documento' => '***.456.789-**'],
+            ['nome' => 'Pedro Lima', 'documento' => '123.456.789-09'],
+        ]],
+    ]);
+
+    $this->getJson(ESTUDIO_LOTE."/consultas/lote/{$lote->id}")->assertOk()
+        ->assertJsonPath('matricula.donos.0.pessoa_id', null)
+        ->assertJsonPath('matricula.donos.1.pessoa_id', null)
+        ->assertJsonPath('matricula.donos.2.pessoa_id', $pedro['id'])
+        ->assertDontSee('11144477735')->assertDontSee('456.789')->assertDontSee('12345678909');
+});
+
+function amostrasMatricula(User $user, Closure $get, Closure $cenario): array
+{
+    $fonte = 'registradores_matricula';
+    $dados = matriculaDoEstudio($user);
+    $lote = $cenario('matricula', [$fonte], $dados);
+    $url = ESTUDIO_LOTE."/consultas/lote/{$lote->id}";
+    $leitura = leituraDoEstudio($user, $dados[$fonte]['comprovante_arquivo']);
+    $ver = route('app.matricula.leituras.show', $leitura, false);
+    // O mesmo JSON que store devolve. A amostra nunca compra nem despacha uma leitura.
+    $pedido = $get($ver);
+    $andamento = $get($url);
+    $dados = [
+        'imovel' => ['matricula' => '45.210', 'area' => '72 m²'],
+        'proprietarios_atuais' => [
+            ['nome' => 'Marina Teles Andrade', 'estado_civil' => 'solteira', 'fracao' => '50%', 'documento' => '52998224725'],
+            ['nome' => 'Helena Teles', 'estado_civil' => 'casada', 'fracao' => '50%'],
+        ],
+        'onus_cancelados' => [['tipo' => 'penhora', 'ato' => 'R-1']],
+        'onus_vigentes' => [],
+    ];
+    $leitura->update(['status' => 'concluida', 'leitura' => $dados]);
+    $semOnus = $get($url);
+    $dados['onus_vigentes'][] = ['tipo' => 'hipoteca', 'ato' => 'R-3', 'valor' => 'R$ 180.000,00', 'data' => '12/06/2021', 'trecho' => 'Trecho privado'];
+    $leitura->update(['leitura' => $dados]);
+    $pronta = $get($ver);
+    $resultado = $get($url);
+    expect($resultado['matricula']['donas'])->toBeTrue()
+        ->and($resultado['matricula']['donos'][0]['pessoa_id'])->toBeInt()
+        ->and($resultado['matricula']['donos'][1]['pessoa_id'])->toBeNull()
+        ->and($resultado['matricula']['onus'])->toHaveCount(1)
+        ->and(json_encode($resultado))->not->toContain('privado', '52998224725', 'comprovantes', 'R-1');
+    $dados['proprietarios_atuais'][1] = ['nome' => 'Pedro Lima', 'documento' => '123.456.789-09', 'fracao' => '50%'];
+    $leitura->update(['leitura' => $dados]);
+    $comFicha = $get($url);
+    expect($comFicha['matricula']['donos'][1]['pessoa_id'])->toBeInt()
+        ->not->toBe($comFicha['matricula']['donos'][0]['pessoa_id'])
+        ->and(json_encode($comFicha))->not->toContain('12345678909', '123.456.789-09');
+    $leitura->update(['status' => 'ilegivel']);
+    $ilegivel = $get($url);
+    expect($ilegivel['matricula']['preco'])->toBe(LeituraMatriculaService::preco())
+        ->and($ilegivel['matricula']['donos'])->toBeEmpty();
+
+    return compact('pedido', 'andamento', 'semOnus', 'pronta', 'resultado', 'comFicha', 'ilegivel');
+}
+
 function pacotesDoEstudio(User $usuario, array $participante, callable $get, callable $post): array
 {
     // O navegador recebe as respostas inteiras do orçamento, inclusive o subtotal da Busca Nacional.
@@ -649,6 +775,8 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
         $resultado = $get($detalhe);
         $pagina = route('app.consulta.lote.show', $lote->id, false);
         $amostras['lotes'][$chave] = compact('emCurso', 'andamento', 'final', 'resultado', 'pagina');
+
+        return $lote;
     };
     $cenario('localizar', [$quod], [$quod => $positiva($registros)]);
     $amostras['sincronizar'] = $post("$base/sincronizar", ['apos' => 0]);
@@ -883,10 +1011,141 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
     ];
     $cenario('pacote', array_keys($pacote), $pacote, $bensPacote + ['protestos' => $dividasPacote['protestos']]);
     expect($amostras['lotes']['pacote']['resultado']['credito']['score']['valor'])->toBe(612);
+
+    $amostras['imoveis']['matricula'] = amostrasMatricula($this->admin, $get, $cenario);
+    $amostras['imoveis']['rural'] = amostrasRurais($this->admin, $amostras['alvos']['encontrados'][0],
+        $amostras['busca']['pessoas'][0]['id'], $get, $post, $cenario);
     if (getenv('ESTUDIO_EXEMPLOS')) {
         fwrite(STDOUT, "\nESTUDIO_JSON ".json_encode($amostras, JSON_THROW_ON_ERROR)."\n");
     }
 });
+
+it('usa somente geometrias do CAR e não deduz a ausência de sobreposição de dados incompletos', function () {
+    $anel = [[-47, -23], [-46, -23], [-46, -22], [-47, -23]];
+    $geo = ['type' => 'MultiPolygon', 'coordinates' => [[$anel], [$anel]]];
+    $dados = [
+        'car_imovel' => ['status_consulta' => 'SUCESSO', 'geometria' => $geo + ['privado' => 'ignorar']],
+        'car_demonstrativo' => ['dados' => ['sobreposicao_outros_imoveis' => 0]],
+    ];
+    $lote = loteDoEstudio($this->admin, $dados, array_keys($dados));
+    $url = ESTUDIO_LOTE."/consultas/lote/{$lote->id}";
+    $this->getJson($url)->assertOk()->assertJsonPath('rural.imoveis.0.geometria', $geo)
+        ->assertJsonPath('rural.imoveis.0.sem_sobreposicao', false)
+        ->assertJsonPath('rural.imoveis.0.titulares', []);
+    $dados['car_imovel']['geometria']['coordinates'][0][0][1] = ['texto', 5];
+    $dados['car_demonstrativo']['dados'] += [
+        'sobreposicao_unidade_conservacao' => 0, 'sobreposicao_assentamento' => 0, 'sobreposicao_terra_indigena' => 0.01,
+    ];
+    $lote->resultados()->first()->update(['resultado_dados' => $dados]);
+    $this->getJson($url)->assertJsonPath('rural.imoveis.0.geometria', null)
+        ->assertJsonPath('rural.imoveis.0.sem_sobreposicao', false);
+});
+
+it('não atribui titular ou sobreposições a outro imóvel da mesma ficha', function () {
+    $dados = [
+        'car_imovel' => ['identificadores' => ['car' => 'SP-123']],
+        'car_demonstrativo' => ['identificadores' => ['car' => 'SP-456']],
+        'sncr_ccir' => ['identificadores' => ['codigo_imovel' => '123.456.789012-3']],
+        'cafir_imovel' => ['identificadores' => ['codigo_imovel_rural' => '1234567890123']],
+    ];
+    $lote = loteDoEstudio($this->admin, $dados, array_keys($dados));
+    $url = ESTUDIO_LOTE."/consultas/lote/{$lote->id}";
+    $this->getJson($url)->assertOk()->assertJsonMissingPath('rural');
+    $dados['car_demonstrativo']['identificadores']['car'] = 'sp123';
+    $lote->resultados()->first()->update(['resultado_dados' => $dados]);
+    $this->getJson($url)->assertOk()->assertJsonCount(1, 'rural.imoveis');
+    $dados['cafir_imovel']['identificadores']['codigo_imovel_rural'] = '1234567890124';
+    $lote->resultados()->first()->update(['resultado_dados' => $dados]);
+    $this->getJson($url)->assertOk()->assertJsonMissingPath('rural');
+});
+
+function amostrasRurais(User $usuario, array $alvo, int $id, Closure $get, Closure $post, Closure $cenario): array
+{
+    // Só esta ficha precisa das permissões rurais. O login do Gov.br também
+    // habilita outros órgãos e alteraria os catálogos dos demais cenários.
+    $fontesRurais = ['sigef_parcelas', 'sigef_detalhes_parcela', 'car_imovel', 'car_demonstrativo', 'sncr_ccir', 'cafir_imovel'];
+    config([
+        'consultas.govbr.login_cpf' => '52998224725', 'consultas.govbr.login_senha' => 'teste',
+        'advocacia.fontes_publicas_liberadas' => [...config('advocacia.fontes_publicas_liberadas'), ...$fontesRurais],
+        'advocacia.fontes_pf_liberadas' => [...config('advocacia.fontes_pf_liberadas'), 'sncr_ccir'],
+    ]);
+    $catalogo = $get(ESTUDIO_LOTE."/catalogo/$id?familias=1");
+    expect(array_column($catalogo, 'chave'))->toContain(...$fontesRurais);
+
+    // Formatos dos seis normalizadores. Nenhum pedido vai ao executor.
+    $normalizar = fn ($fonte, $entrada) => [
+        $fonte->chave() => $fonte->normalizar(['code' => 200, 'data' => [$entrada]])[$fonte->chave()],
+    ];
+    $numero = 'SP-3523404-00000000000000000000000000000001';
+    $coordenadas = [[-46.82, -22.95], [-46.814, -22.948], [-46.807, -22.949], [-46.801, -22.948],
+        [-46.797, -22.952], [-46.799, -22.957], [-46.806, -22.959], [-46.813, -22.958],
+        [-46.818, -22.959], [-46.821, -22.956], [-46.82, -22.95]];
+    $car = $normalizar(new CarImovelFonte, [
+        'car' => $numero, 'municipio' => 'Itatiba', 'uf' => 'SP', 'area' => 24.3, 'status' => 'Ativo',
+        'geometria' => ['type' => 'Polygon', 'coordinates' => [$coordenadas]],
+    ]);
+    $demo = $normalizar(new CarDemonstrativoFonte, [
+        'car' => $numero, 'situacao' => 'Ativo', 'imovel' => ['area' => 24.3],
+        'sobreposicoes' => ['outros_imoveis' => 0, 'terra_indigena' => 0, 'unidade_conservacao' => 0, 'assentamento' => 0],
+    ]);
+    $codigo = '123.456.789012-3';
+    $ccir = $normalizar(new SncrCcirFonte, [
+        'dados_imovel_rural' => ['denominacao_imovel' => 'Sítio Boa Vista', 'codigo_imovel' => $codigo, 'area_total' => '24,3000',
+            'municipio_sede' => 'Itatiba', 'uf' => 'SP'],
+        'dados_titulares' => [['nome' => 'Marina Teles Andrade', 'cpf_cnpj' => '52998224725']],
+        'dados_controle' => ['numero_ccir' => '00000123'], 'situacao_ccir' => 'Emitido', 'situacao_pagamento' => 'Quitado',
+    ]);
+    $cafir = $normalizar(new CafirImovelFonte, [
+        'nome_imovel' => 'Sítio Boa Vista', 'area' => 24.3, 'codigo_imovel_rural' => $codigo,
+        'endereco_municipio' => 'Itatiba', 'endereco_uf' => 'SP', 'situacao_cadastral' => 'Ativo',
+        'titular' => ['nome' => 'Marina Teles Andrade', 'cpf_cnpj' => '52998224725'],
+    ]);
+    $uuid = '12345678-0000-0000-0000-000000000001';
+    $linhas = [
+        ['nome' => 'Sítio Boa Vista', 'area_ha' => 24.3, 'detentor' => ['nome' => 'Marina Teles Andrade', 'cpf_cnpj' => '52998224725'], 'codigo_parcela' => $uuid, 'pagina' => 1],
+        ['nome' => 'Fazenda do Lago', 'area_ha' => 78.5, 'detentor' => 'Marina Teles Andrade',
+            'codigo_parcela' => '12345678-0000-0000-0000-000000000002', 'pagina' => 1],
+    ];
+    $sigef = $normalizar(new SigefParcelasFonte, ['parcelas' => [$linhas[0]], 'resultados' => 1]);
+    $parcelas = $normalizar(new SigefParcelasFonte, ['parcelas' => $linhas, 'resultados' => 2]);
+    $detalhe = $normalizar(new SigefDetalhesParcelaFonte, [
+        'informacoes_parcela' => ['codigo' => $uuid, 'denominacao' => 'Sítio Boa Vista', 'situacao' => 'Certificada', 'area' => '24,3 ha'],
+        'identificacao_detentor' => [['nome' => 'Marina Teles Andrade', 'cpf_cnpj' => '52998224725']],
+        'registro' => ['municipio_uf' => 'Itatiba/SP', 'situacao' => 'Não confirmado'],
+        'vertices' => $coordenadas,
+    ]);
+    foreach (compact('car', 'demo', 'cafir', 'ccir', 'sigef', 'parcelas', 'detalhe') as $chave => $bloco) {
+        $cenario($chave, array_keys($bloco), $bloco);
+    }
+    $junto = $car + $demo + $ccir;
+    $cenario('rural', array_keys($junto), $junto, $car);
+    $fila = filaDoEstudio($usuario, $get, $junto);
+    $alvo = array_intersect_key($alvo, array_flip(['tipo', 'id', 'documento', 'tipo_pessoa']));
+    $entrada = ['car' => $numero, 'codigo_imovel' => $codigo, 'uf_sede' => 'SP', 'municipio_sede' => 'Itatiba',
+        'cib' => '12345678', 'parcela_codigo' => $uuid];
+    $cotacoes = $previas = [];
+    foreach ([$car, $demo, $cafir, $ccir, $sigef, $detalhe, $car + $demo, $junto] as $dados) {
+        $fontes = array_keys($dados);
+        if (count($fontes) === 1) {
+            $preview = $dados === $detalhe ? ['parcela_codigo' => $uuid] : [];
+            $previas[$fontes[0]] = $post('/app/consulta/nova/fontes/calcular-custo', [
+                'fontes' => $fontes, 'quantidade' => 1, 'tipos_pessoa' => ['PF'], 'dados_pf' => [$alvo + $preview],
+            ]);
+        }
+        $cotacoes[implode(',', $fontes)] = $post('/app/consulta/nova/fontes/calcular-custo', [
+            'fontes' => $fontes, 'quantidade' => 1, 'tipos_pessoa' => ['PF'],
+            'dados_pf' => [$alvo + $entrada], 'finalidade_sensivel' => 'Análise de Risco',
+        ]);
+    }
+
+    loteDoEstudio($usuario, ['investigativa_cpf' => ['status' => 'Positiva', 'nome' => 'Marina Teles Andrade', 'sexo' => 'Feminino']], ['investigativa_cpf']);
+    $ficha = $get(ESTUDIO_LOTE."/ficha/$id");
+
+    expect($fila['resultado']['rural']['imoveis'][0]['sem_sobreposicao'])->toBeTrue()
+        ->and(json_encode($fila['resultado']['rural']))->not->toContain('52998224725');
+
+    return compact('fila', 'cotacoes', 'previas', 'entrada', 'ficha', 'catalogo');
+}
 
 function filaDoEstudio(User $user, Closure $get, array $dados): array
 {
@@ -902,6 +1161,7 @@ function filaDoEstudio(User $user, Closure $get, array $dados): array
     $emCurso = $get("$pagina/status");
     $lote->update(['status' => 'concluido']);
     $parcial = $get("$pagina/status");
+    $andamento = $get(ESTUDIO_LOTE."/consultas/lote/{$lote->id}");
     $row->update(['resultado_dados' => $dados]);
     $pendencia->update(['status' => ConsultaPendencia::STATUS_ENTREGUE]);
     $final = $get("$pagina/status");
@@ -910,5 +1170,5 @@ function filaDoEstudio(User $user, Closure $get, array $dados): array
     expect($parcial['rede']['alvos'][0]['fontes'][2]['estado'])->toBe('aguardando_retorno')
         ->and($final['rede']['alvos'][0]['fontes'][2]['estado'])->toBe('recebida');
 
-    return compact('pagina', 'emCurso', 'parcial', 'final', 'resultado');
+    return compact('pagina', 'emCurso', 'parcial', 'andamento', 'final', 'resultado');
 }
