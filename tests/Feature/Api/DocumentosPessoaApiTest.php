@@ -1010,3 +1010,18 @@ it('distingue a lista de 30 da Ficha do total de processos confirmados no TRF1',
     expect($r['processos'])->toHaveCount(30)
         ->and($r['fontes'][0]['status_texto'])->toContain('parcial', '30 de 35');
 });
+
+it('andamentos pede a montagem local em lote e reconhece o PDF de pessoa pronto', function () {
+    [, $owner, $t] = contaPessoaDoc();
+    $lote = lotePessoaDoc($owner, 'processos', ['tjmg_eproc_primeiro_grau' => 3.9],
+        ['tjmg_eproc_primeiro_grau' => ['processos' => [], 'total' => 0]],
+        ['tjmg_eproc_primeiro_grau' => ['status' => 'sucesso']]);
+    \Illuminate\Support\Facades\Queue::fake();
+    $ler = fn () => $this->postJson('/v1/andamentos', ['documentos' => [$lote->id]], hPessoaDoc($t))->assertOk();
+    $ler()->assertJsonPath("data.0.documentos.{$lote->id}.status", 'processando');
+    \Illuminate\Support\Facades\Queue::assertPushed(App\Jobs\PrepararPdfPessoaParceiroJob::class, 1);
+    (new App\Jobs\PrepararPdfPessoaParceiroJob($lote->id))->handle(app(App\Services\Api\DocumentosPessoaApi::class));
+    $get = $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.status', 'pronto');
+    $ler()->assertJsonPath("data.0.documentos.{$lote->id}.status", $get->json('data.0.status'));
+    \Illuminate\Support\Facades\Queue::assertPushed(App\Jobs\PrepararPdfPessoaParceiroJob::class, 1);
+});

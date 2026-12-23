@@ -125,7 +125,11 @@ it('acompanha: processando no envio, monitorando com o protocolo e o período, c
     [$p, $protocolo] = monApiPedido($this, $t);
     $this->getJson("/v1/documentos/{$protocolo}", monApiH($t))->assertOk()->assertJsonPath('data.0.status', 'processando');
 
+    $this->travel(10)->seconds();
     app(M::class)->registrarProtocolo($p->fresh(), 'MR123456');
+    $this->postJson('/v1/andamentos', ['documentos' => [(int) $protocolo]], monApiH($t))->assertOk()
+        ->assertJsonPath("data.0.documentos.{$protocolo}.status", 'monitorando')
+        ->assertJsonPath("data.0.documentos.{$protocolo}.atualizado_em", $p->fresh()->updated_at->toIso8601String());
     $this->getJson("/v1/documentos/{$protocolo}", monApiH($t))->assertOk()
         ->assertJsonPath('data.0.status', 'monitorando')->assertJsonPath('data.0.monitor.protocolo_onr', 'MR123456')
         ->assertJsonPath('data.0.monitor.inicio', '09/12/2026')->assertJsonPath('data.0.monitor.termino', '08/01/2027')

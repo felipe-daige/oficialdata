@@ -686,3 +686,61 @@ it('Meu imóvel está regular? pela API: R$ 59 mais o cartório com o CIB; sem C
         ->assertSee('Informe o CIB ou a inscrição do IPTU do imóvel.');
     expect(RelatorioPedido::count())->toBe(0);
 });
+
+it('andamentos compara os GETs e mantém o mesmo número de consultas para um e muitos protocolos', function () {
+    [$conta, $owner, $t] = contaRelatorios();
+    $h = hRelatorios($t);
+    $relatorios = $documentos = [];
+    foreach (range(1, 3) as $i) {
+        $relatorios[] = (int) $this->postJson('/v1/relatorios/relatorio-imovel', corpoImovel(['referencia' => 'ficha-'.$i]), $h)
+            ->assertStatus(202)->json('data.0.protocolo');
+    }
+    $criar = fn ($user, $status) => App\Models\ConsultaLote::create(['user_id' => $user, 'origem' => App\Models\ConsultaLote::ORIGEM_PARCEIRO,
+        'total_participantes' => 1, 'creditos_cobrados' => 0, 'status' => $status, 'tab_id' => 'doc-'.uniqid(),
+        'resultado_resumo' => ['documento_parceiro' => ['chave' => 'registradores_matricula', 'referencia' => 'ficha-doc']]])->id;
+    $documentos[] = $criar($owner->id, 'processando');
+    $documentos[] = $criar($owner->id, 'concluido');
+    app('auth')->forgetGuards();
+    [, $outro, $token] = contaRelatorios();
+    $alheio = $criar($outro->id, 'processando');
+    $externo = $this->postJson('/v1/relatorios/relatorio-imovel', corpoImovel(), hRelatorios($token))->assertStatus(202)->json('data.0.protocolo');
+    app('auth')->forgetGuards();
+    config(['api.relatorios.isentas' => [$conta->id]]);
+    $ler = function ($rels, $docs) use ($h) {
+        \DB::flushQueryLog();
+        \DB::enableQueryLog();
+        $r = $this->postJson('/v1/andamentos', ['relatorios' => $rels, 'documentos' => $docs], $h);
+        $n = count(\DB::getQueryLog());
+        \DB::disableQueryLog();
+
+        return [$n, $r->assertOk()->assertJsonPath('header.billable', false)->json('data.0')];
+    };
+    $ler([$relatorios[0]], [$documentos[0]]);
+    [$um] = $ler([$relatorios[0]], [$documentos[1]]);
+    [$muitos, $dados] = $ler([...$relatorios, (int) $externo, 9999999], [...$documentos, $alheio, 9999999]);
+    expect($muitos)->toBe($um);
+    $extras = array_map(fn () => $criar($owner->id, 'concluido'), range(1, 195));
+    [$limite, $todos] = $ler($relatorios, [...$documentos, ...$extras]);
+    expect($limite)->toBe($um)->and($todos['documentos'])->toHaveCount(197);
+    foreach (compact('relatorios', 'documentos') as $tipo => $ids) {
+        expect($dados[$tipo])->toHaveCount(count($ids));
+        foreach ($ids as $id) {
+            $get = $this->getJson("/v1/{$tipo}/{$id}", $h)->assertOk()->json('data.0');
+            expect($dados[$tipo][$id]['status'])->toBe($get['status'])
+                ->and($dados[$tipo][$id]['espera'])->toBeNull()
+                ->and($dados[$tipo][$id]['atualizado_em'])->toBeString();
+        }
+    }
+    Http::assertNothingSent();
+});
+
+it('andamentos valida o total combinado e exige acesso aos relatórios', function () {
+    [, , $fora] = contaRelatorios(listada: false);
+    $this->postJson('/v1/andamentos', [], hRelatorios($fora))->assertForbidden();
+    app('auth')->forgetGuards();
+    [, , $t] = contaRelatorios();
+    $this->postJson('/v1/andamentos', ['relatorios' => range(1, 100), 'documentos' => range(1, 101)], hRelatorios($t))->assertStatus(422);
+    $this->postJson('/v1/andamentos', ['documentos' => range(1, 200)], hRelatorios($t))->assertOk();
+    $this->postJson('/v1/andamentos', ['relatorios' => ['abc']], hRelatorios($t))->assertStatus(422);
+    $this->postJson('/v1/andamentos', [], hRelatorios($t))->assertOk()->assertSee('"relatorios":{}', false)->assertSee('"documentos":{}', false);
+});
