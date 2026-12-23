@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 22/12/2026 | O [Monitoramento](../consulta-cnpj/README.md#monitoramento-no-estúdio) mostra o limite, a previsão mensal e as mudanças da carteira. Cada aviso tem leitura por usuário.
+
 - [x] 22/12/2026 | Após adicionar uma ficha, a gaveta pergunta **O que quer saber?**. Bens mostra **Participações Societárias**. Para imóveis de um único alvo, o CNPJ identifica a empresa e o CPF usa o campo Sexo apenas quando ficha e documento coincidem. Na ausência do campo, o título usa o primeiro nome disponível. Sem nome ou com vários alvos, usa **Imóveis Encontrados**.
 
 - [x] 22/12/2026 | No Estúdio, cada item ocupa uma linha. Quando dois dados precisam ficar juntos, a vírgula separa as informações. A regra vale também para os exemplos, rótulos acessíveis e títulos das abas. Os documentos mascarados preservam a grafia de origem.
@@ -487,6 +489,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 - 22/12/2026 | Ver Imóvel Rural ganhou cotação por fonte, parcelas do SIGEF, mapa do CAR e atualização do CCIR na gaveta.
 
 - 22/12/2026 | A matrícula passou a exibir o PDF e a leitura na gaveta. O teste cobre confirmação, clique duplo, retomada, estorno e isolamento entre contas.
+
+- 22/12/2026 | Monitoramento com indicadores, avisos por ocorrência, filtros e busca por nome, CPF ou CNPJ.
 
 - 22/12/2026 | Pessoas e Resumo exibem os alvos guardados com acesso à consulta e à ficha do dono confirmado.
 

@@ -72,7 +72,7 @@ it('mostra a carteira e permite controlar a assinatura do titular', function () 
     $participante = Participante::create(['cliente_id' => donoTeste($user->id), 'user_id' => $user->id, 'documento' => '11222333000181', 'razao_social' => 'Horizonte Logística Ltda', 'uf' => 'SP']);
     $assinatura = MonitoramentoAssinatura::create(['user_id' => $user->id, 'participante_id' => $participante->id, 'plano_id' => MonitoramentoPlano::porCodigo('licitacao')->id, 'status' => 'ativo', 'frequencia_dias' => 30]);
     $response = $this->get('/app/monitoramento?estudio=1');
-    $response->assertOk()->assertSee('Limpar filtros')->assertSee('data-icon="pause"', false)
+    $response->assertOk()->assertSee('Limpar Filtros')->assertSee('data-icon="pause"', false)
         ->assertSee('Horizonte Logística Ltda')->assertSee('Receita Federal do Brasil')->assertSee('Salvar Frequência')->assertSee('data-cost=', false)
         ->assertSee('Pausar Monitoramento')->assertSee('estudio-paineis.js');
     $this->postJson(route('app.monitoramento.assinatura.pausar', $assinatura->id))->assertOk();

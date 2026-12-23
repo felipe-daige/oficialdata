@@ -13,8 +13,11 @@ use App\Models\Participante;
 use App\Models\ParticipanteGrupo;
 use App\Models\User;
 use App\Services\Entitlements\EntitlementService;
+use App\Services\Monitoramento\MonitoramentoEstudio;
+use App\Services\Monitoramento\PrecoMonitoramento;
 use App\Services\PricingCatalogService;
 use App\Services\SaldoService;
+use App\Support\AccountContext;
 use App\Support\CertidaoBadge;
 use App\Support\CndFederal;
 use App\Support\Dinheiro;
@@ -202,9 +205,10 @@ class MonitoramentoController extends Controller
         $certidoes = app(RenovacaoCertidao::class)->daCarteira($user->id, $modelos);
         $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);
         $freqMinDias = $this->entitlements->frequenciaMinimaMonitoramento($user);
+        $estimativa = $estudio ? app(PrecoMonitoramento::class) : null;
         $precos = [];
         $assinaturas = $modelos
-            ->map(function (MonitoramentoAssinatura $a) use ($user, $fimCiclo, $capConsumo, $consumoCiclo, $precisaDeVoce, $ultimas, $certidoes, $catalogo, $freqMinDias, &$precos) {
+            ->map(function (MonitoramentoAssinatura $a) use ($user, $fimCiclo, $capConsumo, $consumoCiclo, $precisaDeVoce, $ultimas, $certidoes, $catalogo, $freqMinDias, $estimativa, &$precos) {
                 $ultima = $ultimas->get($a->id);
                 $alvo = $a->alvo();
                 $fontesSelecionadas = $a->usaAlaCarte()
@@ -274,7 +278,9 @@ class MonitoramentoController extends Controller
                         && $a->proxima_execucao_em->lt($fimCiclo),
                     'custo_ciclo' => $custoCiclo,
                     // Estimativa mensal: ciclos que cabem em 30 dias × custo do ciclo.
-                    'custo_mes' => round($custoCiclo * 30 / max(1, (int) $a->frequencia_dias), 2),
+                    'custo_mes' => round($custoCiclo * ($estimativa && ! $a->ehRenovacao()
+                        ? $estimativa->varredurasPorMes($a->frequencia_dias)
+                        : 30 / max(1, (int) $a->frequencia_dias)), 2),
                     'frequencia_dias' => max(1, (int) $a->frequencia_dias),
                     'ultima' => $ultima ? [
                         'executado_em' => $ultima->executado_em?->format('d/m/Y H:i'),
@@ -303,7 +309,10 @@ class MonitoramentoController extends Controller
         $fichas = $this->fichasDaCarteira($assinaturas);
 
         if ($estudio) {
-            $data = compact('assinaturas', 'fichas', 'precisaDeVoce');
+            $data = app(MonitoramentoEstudio::class)->painel(
+                $user->id, app(AccountContext::class)->actor()->id, $modelos, $fichas, $certidoes, $capConsumo,
+            ) + compact('assinaturas', 'precisaDeVoce', 'consumoCiclo');
+
             // Planos exibem atributos agrupados, enquanto o avulso já guarda chaves de fontes.
             $painel = app(EstudioController::class);
             $cadastro = app(\App\Services\Consultas\Fontes\CadastroFonte::class)->fornece();
@@ -1066,6 +1075,21 @@ class MonitoramentoController extends Controller
             'limite_consumo_automatico' => $subscription->limite_consumo_automatico,
             'cap_efetivo' => $this->entitlements->consumptionCap($user),
         ]);
+    }
+
+    /** A URL assinada identifica a ocorrência exibida, mesmo se um ciclo novo já terminou. */
+    public function marcarMudancaVista(EstudioController $estudio, AccountContext $contexto, int $id, string $mudanca)
+    {
+        $conta = $estudio->conta();
+        MonitoramentoAssinatura::where('user_id', $conta)->findOrFail($id);
+        DB::table('monitoramento_leituras')->insertOrIgnore([
+            'user_id' => $contexto->actor()->id,
+            'assinatura_id' => $id,
+            'mudanca' => $mudanca,
+            'visto_em' => now(),
+        ]);
+
+        return response()->json(['success' => true]);
     }
 
     /**
