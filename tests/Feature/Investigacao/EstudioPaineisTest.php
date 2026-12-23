@@ -73,10 +73,12 @@ it('mostra a carteira e permite controlar a assinatura do titular', function () 
     $assinatura = MonitoramentoAssinatura::create(['user_id' => $user->id, 'participante_id' => $participante->id, 'plano_id' => MonitoramentoPlano::porCodigo('licitacao')->id, 'status' => 'ativo', 'frequencia_dias' => 30]);
     $response = $this->get('/app/monitoramento?estudio=1');
     $response->assertOk()->assertSee('Limpar Filtros')->assertSee('data-icon="pause"', false)
-        ->assertSee('Horizonte Logística Ltda')->assertSee('Receita Federal do Brasil')->assertSee('Salvar Frequência')->assertSee('data-cost=', false)
-        ->assertSee('Pausar Monitoramento')->assertSee('estudio-paineis.js');
+        ->assertSee('Horizonte Logística Ltda')->assertSee('Cadastro da Receita Federal')->assertSee('O Que Verificamos')
+        ->assertSee('Mudar o Que Acompanhar')->assertSee('Pausar')->assertSee('estudio-paineis.js')
+        ->assertDontSee('Salvar Frequência')->assertDontSee('name="frequencia"', false)
+        ->assertSee(route('app.monitoramento.painel').'#freq-rotulo-'.$assinatura->id);
     $this->postJson(route('app.monitoramento.assinatura.pausar', $assinatura->id))->assertOk();
-    $this->get('/app/monitoramento?estudio=1')->assertOk()->assertSee('Retomar Monitoramento');
+    $this->get('/app/monitoramento?estudio=1')->assertOk()->assertSee('Retomar')->assertSee('Sem Custo');
 });
 
 it('distingue pessoa, empresa e grupo na lista e nos detalhes de Monitoramento', function () {

@@ -3,6 +3,7 @@
 use App\Actions\Monitoramento\AvaliarMudancaSituacao;
 use App\Models\AccountSubscription;
 use App\Models\Alerta;
+use App\Models\Certidao;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Models\MonitoramentoAssinatura;
@@ -75,6 +76,16 @@ it('calcula o mês só das ativas com quatro verificações semanais e controla 
     Http::assertNothingSent();
 });
 
+it('usa o dia de São Paulo para a agenda e a última verificação nas viradas de data UTC', function () {
+    $this->assinatura->update(['proxima_execucao_em' => '2026-12-29 01:30:00']);
+    ($this->ciclo)([], ['executado_em' => '2026-12-22 02:10:00']);
+
+    $ficha = $this->get($this->pagina)->assertOk()->assertSee('Próxima Verificação em 28/12/2026')
+        ->viewData('fichas')->sole();
+    expect($ficha['proxima'])->toBe('28/12/2026')
+        ->and($ficha['verificada'])->toBe('21/12/2026');
+});
+
 it('separa os títulos novos e a validade, sem trocar a data do protesto por outra data', function () {
     $antigo = ['data_protesto' => '19/12/2026', 'valor_protestado' => 500];
     ($this->ciclo)(['protestos' => ['status' => 'Positiva', 'registros' => [$antigo]]]);
@@ -105,7 +116,9 @@ it('separa os títulos novos e a validade, sem trocar a data do protesto por out
     foreach ($res->viewData('avisos') as $outro) {
         $this->postJson(URL::signedRoute('app.monitoramento.assinatura.visto', [$this->assinatura->id, $outro['id']], absolute: false))->assertOk();
     }
-    $this->get($this->pagina)->assertViewHas('comAviso', 0)->assertDontSee('data-visto=')->assertSee('Nada Novo por Enquanto');
+    $this->get($this->pagina)->assertViewHas('comAviso', 0)->assertDontSee('data-visto=')->assertSee('Nada Novo por Enquanto')
+        ->assertSee('Protestado em 18/12/2026')->assertSee('Data Não Informada pela Fonte')
+        ->assertSee('Vence em 5 Dias')->assertSee('Sem Mudança')->assertSee('Histórico');
     Http::assertNothingSent();
 });
 
@@ -187,4 +200,77 @@ it('compara com a última resposta válida, preserva títulos iguais e rejeita d
     expect($avisos)->toHaveCount(2)
         ->and($avisos->pluck('id')->unique())->toHaveCount(2)
         ->and($avisos->pluck('campos.Data do Protesto')->unique()->all())->toBe(['Data Não Informada pela Fonte']);
+});
+
+it('distingue a última verificação, a leitura de avisos e o ciclo em andamento na gaveta', function () {
+    ($this->ciclo)(['protestos' => ['status' => 'Negativa']]);
+    ($this->ciclo)(['protestos' => [
+        'status' => 'Positiva', 'registros' => [['data_protesto' => '2026-12-18', 'valor_protestado' => 4380]],
+    ], 'cndt' => ['status' => 'Negativa', 'data_validade' => '2026-12-23']]);
+    ($this->ciclo)([], ['status' => 'pendente', 'executado_em' => null]);
+    $res = $this->get($this->pagina)->assertOk()->assertSee('Verificando')->assertSee('Vence em 1 Dia')
+        ->assertSee('Protestado em 18/12/2026')->assertSee('Mudou')->assertSee('Última Verificação')
+        ->assertSee('Próxima Verificação')->assertSee('Mudar o Que Acompanhar')->assertDontSee('Salvar Frequência');
+    foreach ($res->viewData('avisos') as $aviso) {
+        $this->postJson(URL::signedRoute('app.monitoramento.assinatura.visto', [$this->assinatura->id, $aviso['id']], absolute: false))->assertOk();
+    }
+    $a = $this->get($this->pagina)->assertViewHas('comAviso', 0)->viewData('fichas')->sole();
+    expect($a['estado'])->toBe('verificando')
+        ->and($a['itens']['protestos']['selo'])->toBe('Mudou')
+        ->and($a['historico']->where('visto', true))->toHaveCount(2)
+        ->and($a['verificada'])->toBe('22/12/2026');
+    $this->travel(1)->day();
+    $this->get($this->pagina)->assertViewHas('comAviso', 0)->assertSee('Vence Hoje');
+    $this->travel(1)->day();
+    $this->get($this->pagina)->assertViewHas('comAviso', 0)->assertSee('Vencida');
+});
+
+it('reúne renovações por alvo e preserva as ações individuais por assinatura', function () {
+    $renovacoes = [];
+    foreach (['cnd_federal', 'cndt'] as $i => $chave) {
+        Certidao::create([
+            'user_id' => $this->admin->id, 'participante_id' => $this->alvo->id, 'alvo_tipo' => 'participante',
+            'alvo_documento' => $this->alvo->documento, 'tipo' => $chave, 'status' => 'Negativa',
+            'emitida_em' => now()->subWeek(), 'valida_ate' => now()->addDays(5 + $i),
+        ]);
+        $renovacoes[] = MonitoramentoAssinatura::create([
+            'user_id' => $this->admin->id, 'participante_id' => $this->alvo->id, 'fontes' => [$chave],
+            'modo' => 'vencimento', 'frequencia_dias' => 30, 'status' => $i ? 'pausado' : 'ativo',
+            'proxima_execucao_em' => now()->addDays(3),
+        ]);
+    }
+    $res = $this->get($this->pagina)->assertOk()->assertSee('data-renovacao', false)
+        ->assertSee(route('app.monitoramento.assinatura.pausar', $renovacoes[0]->id))
+        ->assertSee(route('app.monitoramento.assinatura.reativar', $renovacoes[1]->id))
+        ->assertSee('Vence em 5 Dias')->assertSee('Vence em 6 Dias');
+    expect($res->viewData('fichas'))->toHaveCount(2)
+        ->and($res->viewData('avisos'))->toHaveCount(2)
+        ->and($res->viewData('comAviso'))->toBe(1);
+    $this->postJson(route('app.monitoramento.assinatura.reativar', $renovacoes[1]->id))->assertOk();
+    $this->postJson(route('app.monitoramento.assinatura.pausar', $renovacoes[0]->id))->assertOk();
+    expect($renovacoes[0]->refresh()->status)->toBe('pausado')
+        ->and($renovacoes[1]->refresh()->status)->toBe('ativo');
+    Http::assertNothingSent();
+});
+
+it('mantém a leitura da certidão que iniciou a renovação mesmo sem um ciclo anterior', function () {
+    $certidao = Certidao::create([
+        'user_id' => $this->admin->id, 'participante_id' => $this->alvo->id, 'alvo_tipo' => 'participante',
+        'alvo_documento' => $this->alvo->documento, 'tipo' => 'cndt', 'status' => 'Negativa',
+        'emitida_em' => now()->subDays(25), 'valida_ate' => now()->addDays(5),
+    ]);
+    $assinatura = MonitoramentoAssinatura::create([
+        'user_id' => $this->admin->id, 'participante_id' => $this->alvo->id, 'fontes' => ['cndt'],
+        'modo' => 'vencimento', 'frequencia_dias' => 30, 'status' => 'ativo',
+    ]);
+    $aviso = $this->get($this->pagina)->assertOk()->viewData('avisos')->sole();
+    $this->postJson(URL::signedRoute('app.monitoramento.assinatura.visto', [$assinatura->id, $aviso['id']], absolute: false))->assertOk();
+    $certidao->update(['emitida_em' => now(), 'valida_ate' => now()->addDays(90), 'status' => 'Positiva']);
+    $res = $this->get($this->pagina)->assertOk()->assertViewHas('comAviso', 0);
+    $ficha = $res->viewData('fichas')->firstWhere('id', $assinatura->id);
+    expect($ficha['historico']->sole()['campos']['Validade'])->toBe('27/12/2026')
+        ->and($ficha['historico']->sole()['campos']['Situação'])->toBe('Negativa')
+        ->and($ficha['historico']->sole()['visto'])->toBeTrue()
+        ->and($ficha['itens']['cndt']['validade'])->toBe('22/03/2027');
+    Http::assertNothingSent();
 });

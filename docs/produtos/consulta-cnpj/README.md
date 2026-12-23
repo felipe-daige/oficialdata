@@ -18,13 +18,19 @@ tags: [produtos, consulta-cnpj]
 
 **O Que Mudou** reúne os alertas da Central pelo ciclo, o vencimento na janela de `AvaliarMudancaSituacao` e novos títulos em `protestos.registros`, inclusive com a situação ainda positiva. A primeira resposta serve de referência. Falhas não apagam a referência. A data é exclusivamente `data_protesto`. Quando ausente ou inválida, aparece **Data Não Informada pela Fonte**. O horário de detecção usa São Paulo.
 
-**Marcar como Visto** usa `POST /app/monitoramento/assinatura/{id}/visto/{mudanca}` com assinatura relativa, autorização da conta e registro idempotente em [`monitoramento_leituras`](../../plataforma/schema.md). A leitura pertence ao usuário e preserva a ocorrência no histórico. O estado da Central continua independente.
+**Marcar como Visto** usa `POST /app/monitoramento/assinatura/{id}/visto/{mudanca}` com assinatura relativa, autorização da conta e registro idempotente em [`monitoramento_leituras`](../../plataforma/schema.md). A leitura pertence ao usuário e preserva a ocorrência no histórico. Como a reemissão atualiza a mesma linha em `certidoes`, a leitura de um vencimento de renovação também guarda a fonte, a situação, a validade e o instante encontrados pelo servidor. O estado da Central continua independente.
+
+- [x] 22/12/2026 | A gaveta menor abre pela linha da carteira ou pelo cartão da ocorrência. O cabeçalho identifica o alvo. As duas colunas mostram situação, frequência, próxima e última verificação e custo mensal. As datas das verificações seguem o horário de São Paulo. **O Que Verificamos** usa a resposta disponível por fonte, distinguindo a primeira leitura, a falta de resposta e a validade da certidão. No **Histórico**, o aviso aberto fica destacado e a data do protesto acompanha o valor.
+- [x] **Pausar** e **Retomar** usam as rotas da assinatura. Para várias renovações no mesmo alvo, a escolha da certidão determina a assinatura. A gaveta bloqueia novo envio até a resposta, inclusive depois de fechar e reabrir.
+- [ ] A contratação e a edição na gaveta dependem da ponte de Pessoa e do rodapé de preço na `main`. Até a integração, **Mudar o Que Acompanhar** leva à frequência na carteira padrão ou às renovações quando o agendamento segue a validade. A gaveta de detalhes não altera a composição da assinatura.
 
 - [x] 20/12/2026 | A lista e o detalhe usam a [identificação de fichas](../../plataforma/design-system/README.md#identificação-de-fichas-no-estúdio) por CPF ou CNPJ. Grupos mantêm o símbolo coletivo. Somente CNPJs entram no custo do grupo.
 
 A carteira busca a última execução datada de cada assinatura em lote, inclusive erros. A fila de atenção original compara os dois ciclos de sucesso mais recentes e mantém a janela de 45 dias. Renovações usam alvo, produto e conta. [Medições dos seis painéis](../../plataforma/sidebar.md#desempenho-dos-painéis-do-estúdio).
 
 Log de 22/12/2026 | Carteira, prévia de carregamento, alteração do limite e baixa individual dos avisos em `EstudioMonitoramentoTest` e `estudio-monitoramento.mjs`.
+
+Log de 22/12/2026 | Detalhes com histórico por ocorrência, pausa e retomada em `estudio-monitoramento.mjs`. Controle de reenvio e erros em `estudio-paineis.mjs`.
 
 ## Atalhos de certidões do Estúdio
 

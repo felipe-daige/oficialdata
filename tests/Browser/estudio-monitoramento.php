@@ -31,7 +31,7 @@ DB::beginTransaction();
 try {
     app(SubscriptionPlanSeeder::class)->run();
     $admin = User::factory()->create(['is_admin' => true]);
-    $contrato = AccountSubscription::create([
+    AccountSubscription::create([
         'user_id' => $admin->id, 'subscription_plan_id' => SubscriptionPlan::where('codigo', 'essencial')->firstOrFail()->id,
         'status' => 'ativa', 'ciclo' => 'mensal', 'ultimo_grant_em' => now()->subDay(), 'limite_consumo_automatico' => 100,
     ]);
@@ -64,11 +64,14 @@ try {
             if ($i === 1) {
                 $resultado['situacao_cadastral'] = 'Ativa';
             }
-            MonitoramentoConsulta::create([
+            $ciclo = MonitoramentoConsulta::create([
                 'assinatura_id' => $assinatura->id, 'user_id' => $admin->id, 'cliente_id' => $cliente->id,
                 'tipo' => 'assinatura', 'status' => 'sucesso', 'resultado' => $resultado,
                 'executado_em' => now()->subDays($novo ? 0 : $dias)->setTime(10, 12 - $i),
             ]);
+        }
+        if ($i === 0) {
+            $ultimoDaAna = $ciclo;
         }
     }
 
@@ -76,8 +79,30 @@ try {
     while (($linha = fgets(STDIN)) !== false) {
         [$metodo, $url, $campos] = json_decode($linha, true, flags: JSON_THROW_ON_ERROR);
         if ($metodo === 'reiniciar') {
-            DB::table('monitoramento_leituras')->where('user_id', $admin->id)->delete();
-            $contrato->refresh()->update(['limite_consumo_automatico' => 100]);
+            // Cada combinação de tamanho e tema começa com a mesma carteira.
+            DB::rollBack(1);
+            DB::beginTransaction();
+            echo "{}\n";
+
+            continue;
+        }
+        if ($metodo === 'sem-data') {
+            $ciclo = $ultimoDaAna->replicate();
+            $dados = $ciclo->resultado;
+            $dados['protestos']['registros'][] = ['valor_protestado' => 860, 'data_vencimento' => '20/12/2026'];
+            $dados['protestos']['total_titulos'] = 2;
+            $ciclo->resultado = $dados;
+            $ciclo->executado_em = now();
+            $ciclo->save();
+            echo "{}\n";
+
+            continue;
+        }
+        if ($metodo === 'verificando') {
+            $ciclo = $ultimoDaAna->replicate(['resultado']);
+            $ciclo->status = 'processando';
+            $ciclo->executado_em = null;
+            $ciclo->save();
             echo "{}\n";
 
             continue;
@@ -100,5 +125,5 @@ try {
     }
     Http::assertNothingSent();
 } finally {
-    DB::rollBack();
+    DB::rollBack(0);
 }

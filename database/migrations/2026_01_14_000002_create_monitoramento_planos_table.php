@@ -148,6 +148,7 @@ return new class extends Migration
             $table->foreignId('assinatura_id')->constrained('monitoramento_assinaturas')->cascadeOnDelete();
             $table->string('mudanca', 64);
             $table->timestamp('visto_em');
+            $table->jsonb('vencimento')->nullable();
             $table->primary(['user_id', 'assinatura_id', 'mudanca']);
             $table->index('assinatura_id');
         });

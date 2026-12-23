@@ -1035,84 +1035,139 @@ iframe {
     }
 }
 @keyframes monGiro { to { transform: rotate(360deg); } }
+/* Ver um Item. O rodapé sai do corpo rolável quando a gaveta abre. */
 [data-painel="Monitoramento"] {
-    .painelItem section + section {
-        border-top: 1px solid var(--edge);
-        padding-top: 14px;
+    .gaveta:has(.monDados) .titulos { min-width: 0; }
+    .gaveta:has(.monDados) .gt h2,
+    .monLeitura b, .monHistorico b {
+        display: block;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
     }
-    .brands, .source {
+    .painelItem .monDados {
+        margin: 0;
+        padding: 12px 14px;
+        background: var(--bg);
+        border-radius: 12px;
+        gap: 10px;
+    }
+    .monDados dd { white-space: nowrap; }
+    .monDados [data-situacao] {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 5px;
+        color: var(--c);
     }
-    .brands {
-        margin-bottom: 5px;
-        gap: 4px;
+    .monDados [data-situacao] svg { color: inherit; }
+    .monNota { color: var(--amber); font-size: 14px; }
+    .monFonte, .monHistorico li {
+        display: grid;
+        grid-template-columns: 34px minmax(0, 1fr);
+        gap: 10px;
+        padding-block: 10px;
+        align-items: start;
     }
-    .mon :is(.brands, .source, h3) img {
-        width: 36px;
-        height: 36px;
-        flex: none;
-        border: 1px solid var(--edge);
-        border-radius: 8px;
-        object-fit: contain;
-        padding: 2px;
+    .monFonte + .monFonte { border-top: 1px solid var(--edge); }
+    .monFonte .ico, .monHistorico .ico {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: var(--icone-fundo);
+        color: var(--icone);
     }
-    .mon .brands img {
-        width: 32px;
-        height: 32px;
+    .monFonte .ico svg, .monHistorico .ico svg { width: 19px; height: 19px; }
+    .monLeitura {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 2px 6px;
     }
-    .painelItem summary {
-        color: var(--blue);
-        min-height: 44px;
-        font-size: 15px;
-        font-weight: 600;
-        margin-bottom: 8px;
-    }
-    .painelItem summary span:last-child {
-        margin-left: auto;
-    }
-    details[open] summary span:last-child {
-        transform: rotate(90deg);
-    }
-    .painelItem ul {
+    .monLeitura b, .monHistorico b { font-weight: 620; font-size: 15px; }
+    .monSelo {
+        padding: 2px 7px;
+        border-radius: 7px;
+        background: color-mix(in srgb, var(--c) 9%, var(--paper));
+        color: var(--c);
+        white-space: nowrap;
         font-size: 14px;
-        padding: 0;
+        font-weight: 550;
+        letter-spacing: -.02em;
     }
-    .painelItem li + li {
-        margin-top: 6px;
-    }
-    .painelItem h3, .painelItem label .line {
-        justify-content: start;
-    }
-    .painelItem h3, .painelItem section p {
-        margin-bottom: 14px;
-    }
-    .painelItem form {
-        margin: 10px 0 0;
-    }
-    .painelItem label {
-        margin: 0;
-    }
-    .painelItem select {
-        padding: 10px 12px;
-    }
-    .estimate {
-        margin: 12px 0;
+    .monResultado { grid-column: 1 / -1; }
+    .monResultado span, .monHistorico li > div > span, .monHistorico p, .monItens p {
+        display: block;
+        font-size: 14px;
         color: var(--sub);
+    }
+    .monResultado strong, .monHistorico strong { display: block; font-weight: 600; font-size: 15px; }
+    .monResultado > div + div { margin-top: 6px; }
+    .monItens .monLote { width: 100%; min-height: 44px; color: var(--blue); justify-content: start; }
+    .monLote [data-icon="arrow"] { margin-left: auto; }
+    .monHistorico { border-top: 1px solid var(--edge); padding-top: 12px; }
+    .monHistorico :is(p, ol) { margin: 8px 0 0; padding: 0; list-style: none; }
+    .monHistorico li { position: relative; padding-inline: 8px; }
+    .monHistorico li[aria-current] { background: var(--bg); border-radius: 10px; }
+    .monHistorico .ico {
+        background: color-mix(in srgb, var(--c) 11%, var(--paper));
+        color: var(--c);
+    }
+    .monHistorico li:not(:last-child)::after {
+        content: "";
+        position: absolute;
+        top: 48px;
+        bottom: -6px;
+        left: 24px;
+        width: 2px;
+        background: var(--edge);
+    }
+    .monMomento, .monMomento [data-lido]:not([hidden]) {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 3px;
         font-size: 14px;
+        color: var(--sub);
     }
-    output {
-        color: var(--ink);
-        font-weight: 650;
+    .monMomento svg { width: 16px; }
+    .monPe > div { display: flex; align-items: center; gap: 8px; }
+    .monPe form { margin: 0; flex: none; }
+    .monPe [role=alert] { color: var(--red); margin: 0 0 10px; font-size: 14px; }
+    .monPe [role=alert]:empty { display: none; }
+    .monPe .grande {
+        display: flex;
+        justify-content: center;
+        padding-inline: 12px;
+        font-size: 15px;
+        gap: 6px;
+        white-space: nowrap;
     }
-    .painelItem :is(.secondary, .primary, .link) {
-        width: 100%;
-        min-height: 44px;
-        margin: 0;
+    .monPe a[inert] { opacity: .6; }
+    .monPe button:hover:enabled { border-color: var(--blue); }
+    @media (max-width: 760px) {
+        .painelItem.mon {
+            padding-block: 4px 12px;
+            gap: 10px;
+            line-height: 1.32;
+        }
+        .painelItem .monDados { padding: 10px 12px; gap: 6px 10px; }
+        .monDados dd { margin-top: 1px; }
+        .monFonte { padding-block: 7px; }
+        .monHistorico { padding-top: 10px; }
+        .monHistorico li { padding-block: 7px; }
+        .monHistorico li:not(:last-child)::after { top: 45px; bottom: -3px; }
     }
-    .painelItem button:disabled {
-        cursor: not-allowed;
+    @media (max-width: 420px) {
+        .monDados dt, .monMomento { letter-spacing: -.02em; }
+        .monPe .grande { padding-inline: 8px; }
+        .monSelo { padding-inline: 5px; }
+    }
+    @media (max-width: 374px) {
+        .monPe .grande { font-size: 14px; padding-inline: 6px; }
+        .monPe button [data-icon] { display: none; }
+        .painelItem .monDados { padding-inline: 6px; }
+        .monLeitura { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+        .monLeitura b { max-width: 100%; }
     }
 }
 /* Relatórios */

@@ -4,6 +4,8 @@ namespace App\Services\Monitoramento;
 
 use App\Actions\Monitoramento\AvaliarMudancaSituacao;
 use App\Models\Alerta;
+use App\Models\Certidao;
+use App\Models\MonitoramentoAssinatura;
 use App\Models\MonitoramentoConsulta;
 use App\Services\AlertaCentralService;
 use App\Services\Consultas\ResultadoDetalhePresenter;
@@ -13,6 +15,7 @@ use App\Support\DataBr;
 use App\Support\Dinheiro;
 use App\Support\Monitoramento\RenovacaoCertidao;
 use App\Support\NomeFonte;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
@@ -26,7 +29,7 @@ class MudancasEstudio
         private LeitorResultados $leitor,
     ) {}
 
-    public function carteira(int $conta, array $fontes, array $certidoes): array
+    public function carteira(int $conta, array $fontes, array $certidoes, Collection $leituras): array
     {
         if (! $fontes) {
             return [];
@@ -66,6 +69,7 @@ class MudancasEstudio
             $eventos = $this->doCiclo($ciclo, $alertas->get($ciclo->id, collect()), $dados, $anteriores[$id] ?? null, $titulos);
             $carteira[$id]['eventos'] ??= [];
             $carteira[$id]['eventos'] += $eventos;
+            $carteira[$id]['mudaram'] = array_column($eventos, 'chave');
             $carteira[$id]['ultimo'] = $ciclo->id;
             if ($titulos !== null) {
                 $anteriores[$id] = $titulos;
@@ -91,17 +95,27 @@ class MudancasEstudio
             }
         }
 
-        // Renovação pode existir antes da primeira execução automática.
-        foreach ($certidoes as $id => $certidao) {
-            $chave = RenovacaoCertidao::chaveVendida($certidao->tipo);
-            $carteira[$id] ??= [];
-            $this->registrarItem($carteira[$id], $chave, [
-                'validade' => $certidao->valida_ate,
-                'resultado' => $certidao->status,
-                'quando' => $certidao->created_at,
-            ]);
-        }
         $hoje = today('America/Sao_Paulo')->shiftTimezone('UTC');
+        // A certidão usada para ligar a renovação pode anteceder o primeiro ciclo.
+        foreach ($certidoes as $id => $certidao) {
+            $carteira[$id] ??= [];
+            $chave = RenovacaoCertidao::chaveVendida($certidao->tipo);
+            $this->registrarItem($carteira[$id], $chave, $this->itemRenovacao($certidao));
+        }
+        foreach ($leituras as $id => $grupo) {
+            foreach ($grupo as $leitura) {
+                if (! $leitura->vencimento || isset($carteira[$id]['eventos'][$leitura->mudanca])) {
+                    continue;
+                }
+                $item = json_decode($leitura->vencimento, true, flags: JSON_THROW_ON_ERROR);
+                $item['validade'] = $this->data($item['validade']);
+                $item['quando'] = $item['quando'] ? CarbonImmutable::parse($item['quando']) : null;
+                $aviso = $this->vencimento($item['chave'], $item, $hoje);
+                if ($aviso && $aviso['id'] === $leitura->mudanca) {
+                    $carteira[$id]['eventos'][$aviso['id']] = $aviso;
+                }
+            }
+        }
         foreach ($carteira as $id => $linha) {
             foreach ($linha['itens'] ?? [] as $chave => $item) {
                 $aviso = $this->vencimento($chave, $item, $hoje);
@@ -114,10 +128,46 @@ class MudancasEstudio
         return $carteira;
     }
 
+    private function itemRenovacao(Certidao $certidao): array
+    {
+        return [
+            'validade' => $certidao->valida_ate,
+            'resultado' => $certidao->status,
+            'quando' => $certidao->updated_at,
+        ];
+    }
+
+    /** A renovação sobrescreve a certidão em mãos. Guarde só a ocorrência lida, sem documento ou PDF. */
+    public function vencimentoLido(MonitoramentoAssinatura $assinatura, string $mudanca): ?string
+    {
+        if (! $assinatura->ehRenovacao()) {
+            return null;
+        }
+        $certidao = app(RenovacaoCertidao::class)->certidaoDa($assinatura);
+        if (! $certidao) {
+            return null;
+        }
+        $chave = RenovacaoCertidao::chaveVendida($certidao->tipo);
+        $item = $this->itemRenovacao($certidao);
+        $aviso = $this->vencimento($chave, $item, today('America/Sao_Paulo')->shiftTimezone('UTC'));
+        if (($aviso['id'] ?? null) !== $mudanca) {
+            return null;
+        }
+
+        $item['validade'] = $item['validade']->toDateString();
+
+        return json_encode(['chave' => $chave] + $item, JSON_THROW_ON_ERROR);
+    }
+
     /** Uma renovação não apaga a ocorrência anterior nem cria aviso de um prazo substituído a tempo. */
     private function registrarItem(array &$linha, string $chave, array $item): void
     {
         $anterior = $linha['itens'][$chave] ?? null;
+        if (isset($item['ciclo'])) {
+            $item['comparado'] = $anterior !== null;
+        } elseif ($anterior) {
+            $item += $anterior;
+        }
         if (isset($anterior['validade'])) {
             if (isset($item['validade']) && $anterior['validade']->isSameDay($item['validade'])) {
                 $item['encontrado'] = $anterior['encontrado'] ?? $anterior['quando'];
@@ -191,7 +241,7 @@ class MudancasEstudio
         if ($chave === 'protestos') {
             $registros = array_filter((array) ($bloco['registros'] ?? []), 'is_array');
             if ($registros || $this->leitor->situacao(['protestos' => $bloco], 'protestos') === LeitorResultados::POSITIVA) {
-                $item['protesto'] = $this->protesto(reset($registros) ?: []);
+                $item['protestos'] = array_map($this->protesto(...), array_values($registros) ?: [[]]);
             }
         }
 

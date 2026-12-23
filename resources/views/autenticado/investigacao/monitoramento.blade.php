@@ -147,69 +147,7 @@
                 <div class="tag" style="--c:var(--{{ $cor }})"><span data-icon="{{ $icone }}"></span>{{ $estado }}</div>
                 <span class="end" data-icon="arrow"></span>
             </div>
-            <template data-monitoramento id="mon-{{ $a['id'] }}" data-selo="{{ $tipo }}"
-                data-titulo="{{ $a['alvo_nome'] }}" data-apoio="{{ $alvo }}">
-                @foreach($a['renovacoes'] ?? [$a] as $r)
-                    @php
-                        $ativo = $r['status']==='ativo';
-                        $opcoes = array_filter(App\Support\FrequenciaMonitoramento::DIAS,fn($dias)=>$dias >= $r['frequencia_min_dias']);
-                    @endphp
-                    <section>
-                        @if(!$r['renovacao'] && count($r['fontes']) > 1)
-                            <details>
-                                <summary><span data-icon="list"></span>{{ count($r['fontes']) }} verificações<span data-icon="arrow"></span></summary>
-                                <ul>
-                                    @foreach($r['fontes'] as $fonte)
-                                        <li class="source">
-                                            @include('autenticado.investigacao._marca-monitoramento', ['marca' => $marcasPorId[$r['id']][$loop->index] ?? null])
-                                            {{ $fonte }}
-                                        </li>
-                                    @endforeach
-                                </ul>
-                            </details>
-                        @else
-                            <h3 class="line">
-                                @include('autenticado.investigacao._marca-monitoramento', ['marca' => $marcasPorId[$r['id']][0] ?? null])
-                                {{ $r['renovacao']['fonte'] ?? (implode(', ',$r['fontes']) ?: $r['plano_nome']) }}
-                            </h3>
-                        @endif
-                        @if($r['renovacao'])
-                            <p>{{ $r['renovacao']['acao_label'] }}, {{ $r['renovacao']['situacao'] }}</p>
-                        @endif
-                        @if($r['fontes_pausadas'])<p>Fontes pausadas: {{ implode(', ',$r['fontes_pausadas']) }}</p>@endif
-                        @if($r['aguardando_ciclo'])<p>Aguardando o próximo ciclo de consumo.</p>@endif
-                        <dl class="modoDados">
-                            <div><dt class="line"><span data-icon="{{ $ativo?'check':'pause' }}"></span>Situação</dt><dd style="color:var(--{{ $ativo?'green':'sub' }})">{{ $ativo?'Ativo':'Pausado' }}</dd></div>
-                            <div><dt class="line"><span data-icon="wallet"></span>Por Verificação</dt><dd>{{ App\Support\Dinheiro::brl($r['custo_ciclo']) }}</dd></div>
-                            <div><dt class="line"><span data-icon="clock"></span>Última Verificação</dt><dd>{{ $r['ultima']['executado_em'] ?? 'Sem leitura' }}</dd></div>
-                            <div><dt class="line"><span data-icon="calendar"></span>Próxima</dt><dd>{{ $ativo?($r['proxima_em'] ?? 'Sem previsão'):'Pausado' }}</dd></div>
-                        </dl>
-                        @if(!empty($r['ultima']['lote_id']))
-                            <a class="link" href="{{ route('app.consulta.lote.show',$r['ultima']['lote_id']) }}"><span data-icon="doc"></span>Ver Último Resultado</a>
-                        @endif
-                        @if(!$r['renovacao'] && count($opcoes)>1)
-                            <form data-update action="{{ route('app.monitoramento.assinatura.frequencia',$r['id']) }}" method="post">
-                                @csrf
-                                @method('PATCH')
-                                <label><span class="line"><span data-icon="renovar"></span>Frequência</span>
-                                    <select name="frequencia">
-                                        @foreach($opcoes as $key=>$dias)
-                                            <option value="{{ $key }}" data-cost="{{ App\Support\Dinheiro::brl($r['custo_ciclo']*30/$dias) }}" @selected($key===$r['frequencia'])>{{ App\Support\FrequenciaMonitoramento::ROTULO_CADENCIA[$key] }}</option>
-                                        @endforeach
-                                    </select>
-                                </label>
-                                <div class="line estimate">Estimativa Mensal <output></output></div>
-                                <button class="primary" name="salvar" disabled><span data-icon="check"></span>Salvar Frequência</button>
-                            </form>
-                        @endif
-                        <form data-update action="{{ route('app.monitoramento.assinatura.'.($ativo?'pausar':'reativar'),$r['id']) }}" method="post">
-                            @csrf
-                            <button class="secondary"><span data-icon="{{ $ativo?'pause':'play' }}"></span>{{ $ativo?'Pausar':'Retomar' }} Monitoramento</button>
-                        </form>
-                    </section>
-                @endforeach
-                <p role="alert"></p>
-            </template>
+            @include('autenticado.investigacao._detalhes-monitoramento')
         @endforeach
         <div class="empty" @if($fichas->isNotEmpty()) hidden @endif>Nenhum monitoramento encontrado.</div>
     </div>

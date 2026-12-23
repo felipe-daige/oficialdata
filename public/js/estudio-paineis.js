@@ -94,7 +94,7 @@
             apoio, selo: estudioModos.selo(selo), corpo, origem,
         });
         if (modelo.hasAttribute("data-documentos")) documentos(corpo);
-        else if (monitor) prepareMonitor(corpo, modelo);
+        else if (monitor) prepareMonitor(corpo, modelo, origem);
         else if (modelo.hasAttribute("data-limite")) prepareLimit(corpo, modelo);
         else if (modelo.id === "enviar") {
             const files = corpo.querySelector('input[type="file"]');
@@ -144,11 +144,6 @@
         $('[data-filter="todos"]').click();
         q.focus();
     };
-    function updateEstimate(select) {
-        const form = select.form;
-        form.querySelector("output").textContent = select.selectedOptions[0].dataset.cost;
-        form.elements.salvar.disabled = select.selectedOptions[0].defaultSelected;
-    }
     q.oninput = filter;
     for (const b of all("[data-filter]"))
         b.onclick = () => {
@@ -209,6 +204,10 @@
             }
             const linha = $('.entry[data-id="' + id + '"]');
             const destino = (cartao.nextElementSibling || cartao.previousElementSibling)?.querySelector("[data-open]");
+            const mudanca = cartao.querySelector("[data-ocorrencia]").dataset.ocorrencia;
+            const detalhe = document.getElementById("mon-" + id).content;
+            const visto = detalhe.querySelector('[data-mudanca="' + mudanca + '"] [data-lido]');
+            if (visto) visto.hidden = false;
             cartao.remove();
             if (!$('.monAviso[data-ficha="' + id + '"]') && !linha.hasAttribute("data-aguardando")) {
                 linha.removeAttribute("data-aviso");
@@ -227,47 +226,63 @@
         };
     }
 
-    function prepareMonitor(corpo, modelo) {
-        const formularios = [...corpo.querySelectorAll("[data-update]")];
-        const controles = [...corpo.querySelectorAll("form button, form select")];
-        const erro = corpo.querySelector("[role=alert]");
-        function bloquear(ocupado) {
-            corpo.toggleAttribute("inert", ocupado);
-            if (ocupado) corpo.setAttribute("aria-busy", "true");
-            else corpo.removeAttribute("aria-busy");
-            for (const campo of controles) campo.disabled = ocupado;
-            if (!ocupado) corpo.querySelectorAll("select").forEach(updateEstimate);
+    function prepareMonitor(corpo, modelo, origem) {
+        const pe = corpo.querySelector(".monPe");
+        const formularios = [...pe.querySelectorAll("[data-update]")];
+        const selecao = corpo.querySelector("[data-renovacao]");
+        const erro = pe.querySelector("[role=alert]");
+        const situacao = corpo.querySelector("[data-situacao]");
+        const linha = modelo.previousElementSibling;
+        if (situacao && linha?.dataset.state === "ativo") {
+            // O último aviso pode ter sido lido desde que o servidor enviou o template.
+            situacao.style.setProperty("--c", "var(--green)");
+            situacao.innerHTML = iconeEstudio("check") + "Ativo";
         }
+        EstudioGaveta.pe(pe);
+        if (origem.dataset.ocorrencia) {
+            const item = corpo.querySelector('[data-mudanca="' + origem.dataset.ocorrencia + '"]');
+            item?.setAttribute("aria-current", "true");
+            // A leitura mais recente também está no topo. Localize no histórico apenas avisos anteriores.
+            if (item?.previousElementSibling) item.scrollIntoView({ block: "nearest" });
+        }
+        function selecionar() {
+            if (!selecao) return;
+            erro.textContent = "";
+            for (const form of formularios) form.hidden = form.dataset.update !== selecao.value;
+        }
+        if (selecao) selecao.onchange = selecionar;
+
+        function aguardar({ pedido, assinatura }) {
+            // Reabrir uma ficha agrupada deve manter a certidão que iniciou a requisição.
+            if (selecao) {
+                selecao.value = assinatura;
+                selecionar();
+                selecao.disabled = true;
+            }
+            erro.textContent = "";
+            corpo.setAttribute("aria-busy", "true");
+            pe.querySelector("a").inert = true;
+            for (const form of formularios) form.querySelector("button").disabled = true;
+            pedido.then(mensagem => {
+                if (!corpo.isConnected) return;
+                corpo.removeAttribute("aria-busy");
+                if (selecao) selecao.disabled = false;
+                pe.querySelector("a").inert = false;
+                for (const form of formularios) form.querySelector("button").disabled = false;
+                erro.textContent = mensagem || "";
+            });
+        }
+        if (ativos.has(modelo)) aguardar(ativos.get(modelo));
         for (const form of formularios) {
-            const select = form.querySelector("select");
-            if (select) select.onchange = () => updateEstimate(select);
             form.onsubmit = e => {
                 e.preventDefault();
-                if (ativos.has(modelo)) return;
-                erro.textContent = "";
-                const body = new FormData(form);
-                bloquear(true);
-                const pedido = save(form.action, body);
-                ativos.set(modelo, pedido);
-                pedido.then(mensagem => {
-                    ativos.delete(modelo);
-                    terminar(mensagem);
-                });
+                if (ativos.has(modelo) || form.hidden) return;
+                const pedido = save(form.action, new FormData(form)).finally(() => ativos.delete(modelo));
+                const operacao = { pedido, assinatura: form.dataset.update };
+                ativos.set(modelo, operacao);
+                aguardar(operacao);
             };
         }
-        function terminar(mensagem) {
-            if (!corpo.isConnected) return;
-            bloquear(false);
-            erro.textContent = mensagem;
-            erro.scrollIntoView({ block: "nearest" });
-        }
-        // Não separar uma ação da assinatura correspondente em uma ficha agrupada.
-        if (corpo.querySelectorAll("section").length === 1) {
-            const principal = corpo.querySelector("form .primary") || corpo.querySelector("form .secondary");
-            if (principal) fixarAcao(principal, modelo.id);
-        }
-        bloquear(ativos.has(modelo));
-        ativos.get(modelo)?.then(terminar);
     }
     async function save(url, body, reload = true) {
         try {
