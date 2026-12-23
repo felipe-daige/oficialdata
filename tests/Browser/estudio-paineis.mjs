@@ -34,6 +34,7 @@ const html = componentes(`<!doctype html>
 </template>
 <script src="/js/estudio-titulos.js"></script>
 <script src="/js/estudio-identidade.js"></script>
+<script src="/js/estudio-consumo.js"></script>
 <script src="/js/estudio-navegacao.js"></script>
 <script src="/js/estudio-gaveta.js"></script>
 <script src="/js/estudio-modos.js"></script>
