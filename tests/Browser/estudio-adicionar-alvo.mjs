@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
 import { componentes, conferirCor } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
-import { reconhecerLista } from "../../public/js/estudio-alvo.js";
+import { reconhecer, reconhecerLista } from "../../public/js/estudio-alvo.js";
 
 const dados = amostras();
 const base = "/app/investigacao/estudio";
@@ -27,7 +27,8 @@ async function cenario(width, tema) {
   page.on("pageerror", e => erros.push(e.message));
   const chamadas = [];
   const posts = rota => chamadas.filter(c => c.path === rota && c.method === "POST");
-  let existe = false, manutencao = false, mudou = false, preco = 7.5;
+  let existe = false, existeEmpresa = false, manutencao = false, mudou = false, preco = 7.5;
+  let identidade = { disponivel: true, conhecida: false, automatica: true, preco: 0, na_cota: true };
   let incluirExistente = false;
   const guardados = [];
   let ultimo = 0;
@@ -80,6 +81,30 @@ async function cenario(width, tema) {
     if (path === "/app/consultas/alvos/ja-consultados" && req.method() === "GET")
       return json({ grupos: [{ tipo: "email", identificador: params.get("termo"), lote_id: 30, consultado_em: "2026-12-01" }],
         encontrados: [{ tipo: "email", identificador: "outro@example.org", ver_url: "/app/consulta/lote/9" }] });
+    if (path === base + "/alvos/previa") {
+      const alvo = reconhecer(body.valor);
+      const tipo = alvo.ambiguo ? body.tipo || "cpf" : alvo.tipo;
+      const valor = (alvo.ambiguo ? alvo.candidatos.find(c => c.tipo === tipo) : alvo).valor;
+      if (["cpf", "cnpj"].includes(tipo) && (valor === cpf ? existe : valor === cnpj && existeEmpresa))
+        return json({ tipo, existente: { ...(valor === cpf ? marina : pj), documento: valor, casos: 2 } });
+      if (tipo === "cpf") return json({ tipo, existente: null, identidade: identidade });
+      if (tipo === "cnpj") return json({ tipo, existente: null,
+        empresa: { razao_social: "ATLAS COMERCIO LTDA", situacao_cadastral: "ATIVA", data_inicio_atividade: "2012-03-14" } });
+      if (tipo === "nome") return json({ tipo, busca: { disponivel: true, preco: 2.5, na_cota: false } });
+      return json({ tipo });
+    }
+    if (path === "/app/investigacao/identidade") {
+      if (body.preco_confirmado === 0 && !identidade.automatica)
+        return json({ message: "O preço mudou.", errors: { preco_confirmado: ["O preço mudou."] } }, 422);
+      return json({ success: true, preco: body.preco_confirmado, cpf: body.documento, nome: "MARINA TELES ANDRADE",
+        nascimento: "1988-07-22", mae: "ANA TELES", do_cache: false });
+    }
+    if (path === "/app/consultas/alvos/descobrir-nome") return json({ success: true, preco: 2.5, na_cota: false,
+      selecao_token: "t".repeat(48), candidatos: [
+        { documento: cpf, documento_formatado: "529.982.247-25", nome: "MARINA TELES ANDRADE", nascimento: "22/07/1988" },
+        { documento: "11144477735", documento_formatado: "111.444.777-35", nome: "MARINA TELES", nascimento: "03/02/1975" },
+      ] });
+    if (path === base + "/novo") return json({ ...dados.caso, id: 61, nome: body.nome_pessoa || "Caso", reaberto: false });
     if (path === base + "/alvos") {
       if (body.tipo === "processo") return json({
         tipo: "processo", valor: cnj, grupo: "buscar", preco, tribunal: "TJSP", custo_mensal_estimado: 2.3,
@@ -169,267 +194,102 @@ async function cenario(width, tema) {
       }
     }
   };
-  const tipo = async (titulo, selo) => {
-    assert.equal(await g.locator("h2").innerText(), titulo);
-    assert.equal(await g.locator("[data-selo]").innerText(), selo);
-  };
   await page.goto("http://localhost" + base + "#inicio");
   await page.waitForSelector(".goals");
   if (tema === "escuro") await page.click("#theme");
   await page.waitForFunction(() => window.EstudioAlvos !== undefined);
-  await abrir();
-  assert.equal(await g.locator(".alvoTipos button").count(), 8);
+  const pedidos = rota => posts(rota).map(c => c.body);
+
+  // Novo Caso: vazio, CPF que a cota cobre, ficha criada e caso aberto.
+  await page.evaluate(() => EstudioAlvos.abrir({ origem: "novo" }));
+  assert.equal(await g.locator("h2").innerText(), "Novo Caso");
+  assert.equal(await g.locator(".tipo").count(), 6);
   assert.equal(await g.getAttribute("data-tamanho"), "medio");
-  assert.ok(await g.locator(".etapas").isHidden());
-  const caixa = await g.boundingBox();
-  assert.equal(caixa.width, width === 390 ? width : 560);
-  assert.ok(caixa.height <= (width === 390 ? height * .92 : height - 24) + 1);
-  assert.equal(await g.locator(".alca").isVisible(), width === 390);
   assert.ok(await principal.isDisabled());
+  assert.equal(await principal.innerText(), "Digite ou Cole o Dado");
   await foto("01-vazio");
-  await campo.fill("529.982.24");
-  await foto("03-digitando");
-  assert.match(await g.innerText(), /Faltam 3 Números/);
+  await campo.pressSequentially("529982247", { delay: 5 });
+  assert.match(await g.locator(".rec").innerText(), /Faltam 2 Números para o CPF/);
   await campo.fill("529.982.247-26");
-  await foto("03-erro");
-  assert.match(await g.innerText(), /O dígito final do CPF não confere. Confira os dois últimos números/);
-  await campo.fill("21900000172");
-  await foto("03-duvida");
-  assert.equal(await g.locator(".alvoDuvida button").count(), 2);
-  await g.locator('[data-tipo="telefone"]:visible').click();
-  await tipo("Consultar Telefone", "Celular");
-  await abrir("21900000172");
-  await g.locator('[data-tipo="cpf"]:visible').click();
-  await tipo("Adicionar Pessoa", "CPF");
-  await abrir();
+  await g.locator(".rec.erro").waitFor();
   await campo.fill(cpf);
-  await tipo("Adicionar Pessoa", "CPF");
-  await g.locator("#alvoNome").fill("Marina Teles Andrade");
-  await botao("Adicionar Marina").waitFor();
-  assert.equal(await g.locator(".alvoAvatar").innerText(), "MT");
-  await conferirCor(g.locator(".alvoTag").last(), "var(--ok)");
-  await foto("01-pessoa");
-  const cartoes = g.locator(".alvoItens > div");
-  assert.deepEqual(await cartoes.locator("strong").allTextContents(), ["Endereços", "Telefones", "Bens"]);
-  assert.ok(await cartoes.evaluateAll(itens => itens.every(item =>
-    item.offsetTop === itens[0].offsetTop && [...item.querySelectorAll("strong, small")].every(texto =>
-      texto.scrollWidth <= texto.clientWidth + 1 && texto.offsetHeight <= parseFloat(getComputedStyle(texto).lineHeight) + 1
-    )
-  )), "Cartões em uma linha, com textos inteiros");
-  assert.equal(posts(base + "/alvos").length, 0);
+  await g.locator(".auto.ok").waitFor();
+  assert.deepEqual(pedidos("/app/investigacao/identidade").map(b => b.preco_confirmado), [0]);
+  assert.equal(pedidos("/app/investigacao/identidade")[0].finalidade.length >= 10, true);
+  assert.match(await g.innerText(), /Marina Teles Andrade[\s\S]*22\/07\/1988/);
+  assert.equal(await principal.innerText(), "Criar Ficha e Abrir Caso");
+  assert.match(await g.locator(".alvoCels").innerText(), /Pronta para Criar[\s\S]*R\$\s0,00/);
+  await foto("02-cpf-na-cota");
   await principal.click();
-  await botao("Desfazer").waitFor();
-  assert.deepEqual(posts(base + "/alvos")[0].body, { tipo: "cpf", valor: cpf, nome: marina.nome, caso_id: caso.id });
-  assert.equal(await g.locator("[data-objetivo]").count(), 6);
-  assert.equal(await g.locator(".gt h2").innerText(), "Ficha de Marina Adicionada");
-  assert.equal(await g.getByRole("heading", { name: "O que quer saber?", exact: true }).count(), 1);
-  await foto("06-pessoa");
-  await botao("Desfazer").click();
-  await botao("Fechar").waitFor();
-  assert.ok(chamadas.some(c => c.method === "DELETE" && c.body.desfazer.endsWith(".simulado")));
-  await foto("06-desfeito");
-  await abrir(cpf, { caso: null });
-  await botao("Escolher Caso").click();
-  await botao(caso.nome).click();
-  await botao("Adicionar Pessoa").click();
-  await botao("Localizar").click();
-  await g.locator("#direct").waitFor();
-  assert.equal(await g.locator("h2").innerText(), "Onde Encontrar");
+  await g.locator(".ondeAparece").waitFor();
+  // O nome segue como a fonte devolveu; a tela o mostra em Title Case.
+  assert.deepEqual(pedidos(base + "/novo").at(-1), { documento: cpf, nome_pessoa: "MARINA TELES ANDRADE",
+    finalidade: pedidos("/app/investigacao/identidade")[0].finalidade });
+  assert.equal(pedidos(base + "/alvos").at(-1).nome, "MARINA TELES ANDRADE");
+  assert.match(await g.locator(".ondeAparece").innerText(), /Pessoas[\s\S]*Busca do Início[\s\S]*Caso Novo, Já Aberto/);
+  assert.equal(await g.locator(".pe").innerText(), "Completar Ficha\nAbrir o Caso");
+  await foto("03-pronto");
   await fechar();
+
+  // Sem cota: o preço aparece no botão e nada sai sem clique.
+  identidade = { disponivel: true, conhecida: false, automatica: false, preco: 2.5, na_cota: false };
+  await abrir();
+  await campo.fill("111.444.777-35");
+  const descobrir = g.locator("[data-atalho]");
+  await descobrir.waitFor();
+  assert.match(await descobrir.innerText(), /Descobrir Nome e Nascimento[\s\S]*R\$\s2,50/);
+  assert.equal(pedidos("/app/investigacao/identidade").length, 1);
+  assert.equal(await principal.innerText(), "Criar Ficha no Caso");
+  await foto("04-cpf-com-preco");
+  await descobrir.click();
+  await g.locator(".auto.ok").waitFor();
+  assert.equal(pedidos("/app/investigacao/identidade").at(-1).preco_confirmado, 2.5);
+  assert.match(await g.locator(".alvoCels").innerText(), /R\$\s2,50/);
+  await fechar();
+
+  // Sem a ponte: nem busca, nem botão.
+  identidade = { disponivel: false };
+  await abrir("111.444.777-35");
+  await g.locator("[data-campo=nome]").waitFor();
+  assert.equal(await g.locator("[data-atalho]").count(), 0);
+  await fechar();
+
+  // Nome: homônimos, É Esta e o nome completo da busca.
+  await page.evaluate(() => EstudioAlvos.abrir({ origem: "alvo" }));
+  await campo.fill("Marina Teles");
+  await g.locator("[data-atalho]").click();
+  await g.locator(".cand").first().waitFor();
+  assert.equal(await g.locator(".cand").count(), 2);
+  assert.match(await g.locator(".rot.topo").first().innerText(), /2 Pessoas com Este Nome. Qual É\?/);
+  assert.ok(await principal.isDisabled());
+  await foto("05-homonimos");
+  await g.locator('[data-escolher="0"]').click();
+  assert.equal(await principal.innerText(), "Criar Ficha");
+  await principal.click();
+  await g.locator(".ondeAparece").waitFor();
+  assert.deepEqual(pedidos(base + "/alvos").at(-1), { valor: cpf, tipo: "cpf", nome: "MARINA TELES ANDRADE", selecao_token: "t".repeat(48) });
+  await fechar();
+
+  // Já cadastrado: nada é criado de novo.
   existe = true;
   await abrir(cpf);
-  await botao("Abrir a Ficha").waitFor();
-  await foto("03-existe");
-  await g.locator("[data-ligar]").click();
-  await g.getByText("Ficha ligada ao caso.").waitFor();
-  assert.deepEqual(posts(base + "/caso/48/pessoas")[0].body, { pessoa: marina.id });
-  existe = false;
-  await abrir(cnpj);
-  await tipo("Adicionar Empresa", "CNPJ");
-  await botao("Adicionar Empresa").waitFor();
-  await foto("01-empresa");
-  await principal.click();
-  await botao("Trazer os Sócios").waitFor();
-  await g.locator("[data-nome]").filter({ hasText: /Atlas Comércio/ }).waitFor();
-  assert.equal(await g.locator("[data-objetivo]").count(), 4);
-  assert.equal(await g.getByRole("heading", { name: "O que quer saber?", exact: true }).count(), 1);
-  assert.equal(await g.getByText("Em Parte", { exact: true }).count(), 2);
-  await foto("06-empresa");
-  const objetivos = await g.locator("[data-objetivo]").evaluateAll(itens =>
-    itens.map(b => [b.offsetTop, getComputedStyle(b).flexDirection]));
-  assert.equal(objetivos[0][0], objetivos[1][0]);
-  assert.equal(objetivos[2][0], objetivos[3][0]);
-  assert.ok(objetivos[0][0] < objetivos[2][0] && objetivos.every(o => o[1] === "row"));
-  assert.ok(await g.locator(".alvoSocio").evaluateAll(socios => socios.every(socio =>
-    [...socio.querySelectorAll("strong, small, .alvoTag")].every(el => {
-      const { top, bottom } = el.getBoundingClientRect();
-      const centro = socio.getBoundingClientRect().top + socio.offsetHeight / 2;
-      return top < centro && centro < bottom;
-    }))), "Nome, documento e selo ocupam a mesma linha");
-  assert.ok(await g.locator(".corpo").evaluate(el => el.scrollHeight <= el.clientHeight + 1));
-  await botao("Trazer os Sócios").click();
-  const resultadoSocios = g.locator("[data-empresa] .alvoAviso.sucesso");
-  assert.equal(await resultadoSocios.innerText(), "1 Ficha Nova de Empresa");
-  assert.deepEqual(posts(base + "/alvos/lote")[0].body, { texto: "00000000000191", caso_id: caso.id });
-  await foto("06-socios");
-  incluirExistente = true;
-  await abrir(cnpj);
-  await botao("Adicionar Empresa").click();
-  await botao("Trazer os Sócios").click();
-  assert.equal(await resultadoSocios.innerText(), "1 Ficha Nova de Empresa\n1 Ficha de Empresa Já Existia");
-  await abrir(cnj, { caso: null });
-  await tipo("Adicionar Processo", "CNJ");
-  await g.locator("[data-preco] input").waitFor();
-  assert.match(await principal.innerText(), /Adicionar Processo, R\$\s*7,50/);
-  assert.doesNotMatch(await g.innerText(), /Grátis/);
-  assert.equal(posts(pasta).length, 0);
-  assert.match(await g.locator(".pe .rodapePreco").innerText(), /Saldo Depois\s+R\$\s142,50/);
-  await foto("01-processo");
-  mudou = true;
-  await principal.click();
-  await g.getByText(/O preço mudou/).waitFor();
-  assert.equal(posts(pasta).length, 1);
-  assert.match(await principal.innerText(), /R\$\s*8,00/);
-  await foto("01-processo-preco-alterado");
-  await principal.click();
-  await botao("Abrir Pasta").waitFor();
-  assert.deepEqual(posts(pasta).map(x => x.body.preco_confirmado), [7.5, 8]);
-  assert.equal(posts(pasta)[0].body.texto, cnj);
-  assert.ok(posts(pasta)[0].body.pasta_nome);
-  await foto("06-processo");
-  const salvar = botao("Adicionar");
-  const gravar = base + "/alvos/guardados";
-  const email = "marina.teles@atlascomercio.com.br";
-  await abrir(email.toUpperCase(), { caso: null });
-  await tipo("Identificar E-mail", "E-mail");
-  assert.match(await g.innerText(), /Pode levar ao trabalho/);
-  assert.doesNotMatch(await g.innerText(), /ao trabalho dela|próxima entrega/);
-  assert.equal(await salvar.isDisabled(), true);
-  const motivos = g.locator(".alvoMotivo button");
-  assert.deepEqual(await motivos.allTextContents(), ["Cobrança de Dívida", "Localizar Parte de Processo", "Análise de Risco", "Outro"]);
-  await botao("Consultar E-mail").click();
-  const anteriores = g.locator(".alvoHistorico a");
-  await anteriores.first().waitFor();
-  assert.equal(await anteriores.count(), 1);
-  assert.equal(await anteriores.getAttribute("href"), "/app/consulta/lote/30");
-  await g.locator("[data-apelido]").fill("Contato Comercial");
-  await botao("Análise de Risco").click();
-  assert.equal(await salvar.isEnabled(), true);
-  assert.equal(posts(gravar).length, 0);
-  await foto("01-email");
-  await salvar.click();
-  await botao("Desfazer").waitFor();
-  assert.deepEqual(posts(gravar)[0].body, { tipo: "email", valor: email, apelido: "Contato Comercial", finalidade: "Análise de Risco" });
-  await foto("07-email-salvo");
-  await abrir(email, { caso: null });
-  await botao("Outro").click();
-  await salvar.click();
-  await g.getByText("Alvo Já Adicionado", { exact: true }).waitFor();
-  assert.equal(guardados.length, 1);
-  assert.match(await g.locator(".alvoSalvo").innerText(), /Contato Comercial/);
-  assert.equal(await botao("Desfazer").count(), 0);
-  await foto("07-duplicata");
-  await botao("Escolher Caso").click();
-  await g.locator('[data-caso="1"]').click();
-  await botao("Vincular ao Caso").click();
-  await g.getByText("Alvo vinculado ao caso.").waitFor();
-  assert.equal(guardados[0].caso_id, 48);
-  await botao("Trocar").click();
-  await g.locator('[data-caso="0"]').click();
-  await botao("Desvincular do Caso").click();
-  await g.getByText("Alvo desvinculado do caso.").waitFor();
-  assert.equal(guardados[0].caso_id, null);
-  await abrir("pessoa@example.org", { caso: { id: 49, nome: "Caso Antigo" } });
-  await salvar.click();
-  await g.getByText(/Este caso ainda não tem motivo/).waitFor();
-  assert.ok(await salvar.isDisabled());
-  await botao("Outro").click();
-  await salvar.click();
-  await botao("Desfazer").click();
-  await g.getByText("Cadastro Desfeito").waitFor();
-  assert.equal(guardados.length, 1);
-  manutencao = true;
-  await abrir("RIO2A18");
-  await g.getByText(/Dono do Veículo está em manutenção/).waitFor();
-  assert.ok(await salvar.isEnabled());
-  assert.equal(await g.getByRole("button", { name: /Consultar Veículo/ }).count(), 0);
-  assert.match(await g.innerText(), /RIO-2018/);
-  await foto("01-placa-manutencao");
-  manutencao = false;
-  for (const [chave, valor, titulo, selo, consulta, pronto] of [
-    ["placa", "RIO2A18", "Veículo", "Placa", "Veículo por Placa", "RIO2A18"],
-    ["telefone", "(11) 98765-4321", "Telefone", "Celular", "Titular do Telefone", "(11) 98765-4321"],
-    ["nome", "Paulo Andrade Rocha", "Nome", "Nome", "CPF pelo Nome", "Paulo Andrade Rocha"],
-    ["imovel", "", "Imóvel", "", "Matrícula de Imóvel", "45.210"],
-  ]) {
-    await abrir(valor, { caso: null, tipo: chave === "imovel" ? "imovel" : undefined });
-    const custo = chave === "imovel" ? "" : chave === "nome" ? ", R$ 2,50" : ", R$ 3,90";
-    const consultar = botao("Consultar " + titulo + custo);
-    await consultar.waitFor();
-    const pe = g.locator(".pe .rodapePreco");
-    assert.equal(await pe.locator("dd").first().innerText().then(t => t.replaceAll("\u00a0", " ")),
-      chave === "imovel" ? "Depende dos Dados" : chave === "nome" ? "R$ 147,50" : "R$ 146,10");
-    if (chave === "imovel") {
-      const campos = g.locator(".alvoImovel select");
-      await campos.nth(0).selectOption("SP");
-      await campos.nth(1).selectOption("Campinas");
-      await campos.nth(2).selectOption("1");
-      await g.locator(".alvoImovel input").fill("45.210");
-      assert.equal(await g.locator("h2").innerText(), "Consultar Imóvel");
-      assert.equal(await g.locator("[data-matricula]").innerText(), "Matrícula");
-      assert.equal(await g.locator(".alvoImovel label.completo").count(), 4);
-    } else await tipo("Consultar " + titulo, selo);
-    assert.doesNotMatch(await g.innerText(), /Grátis/);
-    await foto("01-" + chave);
-    assert.ok(await salvar.isDisabled());
-    assert.ok(await consultar.isEnabled());
-    await botao("Cobrança de Dívida").click();
-    await g.locator("[data-apelido]").fill("Referência do Contrato");
-    await foto("07-" + chave + "-motivo");
-    await salvar.click();
-    await botao("Desfazer").waitFor();
-    const esperado = chave === "imovel" ? { valor: "45.210", uf: "SP", municipio: "Campinas", cartorio: "1" } :
-      chave === "telefone" ? "11987654321" : valor;
-    assert.deepEqual(posts(gravar).at(-1).body, {
-      tipo: chave, valor: esperado, apelido: "Referência do Contrato", finalidade: "Cobrança de Dívida",
-    });
-    await consultar.waitFor();
-    await foto("07-" + chave + "-salvo");
-    await consultar.click();
-    await g.locator("#direct").waitFor();
-    assert.equal(await g.locator("h2").innerText(), consulta);
-    assert.equal(await g.locator("#sp").inputValue(), pronto);
-    assert.match(await g.innerText(), /Para que é esta consulta/);
-    assert.equal(await g.locator("#sendOrder").isDisabled(), true);
-    if (chave === "imovel") {
-      await page.waitForFunction(() => document.querySelector("#registry").value === "1");
-      assert.equal(await g.locator("#town").inputValue(), "Campinas");
-    }
-    await foto("01-" + chave + "-motivo");
-    await fechar();
-  }
-
-  await abrir("ABC-1234");
-  await botao("Consultar Veículo, R$ 3,90").waitFor();
-  assert.ok(await g.locator(".alvoMotivo").isHidden());
-  assert.ok(await salvar.isEnabled());
-  await foto("07-no-caso");
-  await salvar.click();
-  await botao("Desfazer").waitFor();
-  assert.deepEqual(posts(gravar).at(-1).body, { tipo: "placa", valor: "ABC1234", caso_id: 48 });
-  assert.equal(guardados.at(-1).caso_id, caso.id);
-  assert.match(await g.locator(".alvoSalvo").innerText(), /Cobrança Atlas/);
-  await foto("07-adicionado-ao-caso");
-  await botao("Desfazer").click();
-  await g.getByText("Cadastro Desfeito").waitFor();
-  assert.equal(guardados.some(a => a.valor === "ABC1234"), false);
-  assert.equal(guardados.length, 5);
-  assert.equal(chamadas.filter(c => c.path.startsWith(gravar + "/") && c.method === "DELETE").length, 2);
-  await foto("07-desfeito");
+  await g.locator(".para").waitFor();
+  assert.match(await g.locator(".rec").innerText(), /CPF que já está nas suas Pessoas/);
+  assert.match(await g.innerText(), /Em 2 Casos/);
+  assert.equal(await g.locator(".pe").innerText(), "Abrir Ficha\nPôr no Caso");
+  await foto("06-ja-cadastrado");
   await fechar();
+  existe = false;
 
-  await abrir("contato.muito.comprido.de.teste@empresa-de-dominio-longo.example.org", { caso: null });
-  assert.ok(await g.locator(".alvoEmail b").evaluateAll(itens => itens.every(el => el.scrollWidth <= el.clientWidth + 1)));
+  // Placa no caso: dados digitados viram o apelido do alvo guardado.
+  await abrir("abc1d23");
+  await g.locator("[data-campo=modelo]").fill("Onix Prata");
+  assert.equal(await principal.innerText(), "Guardar Veículo no Caso");
+  await principal.click();
+  await g.locator(".ondeAparece").waitFor();
+  assert.deepEqual(guardados.at(-1), { ...guardados.at(-1), tipo: "placa", apelido: "Onix Prata", caso_id: caso.id });
+  assert.equal(await principal.innerText(), "Ver o Veículo");
+  await foto("07-placa-no-caso");
   await fechar();
 
   const lote = base + "/alvos/lote", previa = lote + "/conferir";
@@ -491,7 +351,7 @@ async function cenario(width, tema) {
   await fechar();
   assert.deepEqual(erros, []);
   await page.close();
-  console.log("Adicionar Alvo", width, tema, "OK");
+  console.log("Gaveta única", width, tema, "OK");
 }
 
 try {
