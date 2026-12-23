@@ -4,8 +4,7 @@ namespace App\Services\Consultas\Fontes;
 
 use App\Services\Consultas\Contracts\Fonte;
 use App\Services\Consultas\Contracts\FonteDocumentoVigente;
-use App\Services\Rpa\RpaClient;
-use Illuminate\Support\Facades\Cache;
+use App\Services\Consultas\Rfb\CertidoesFila;
 
 /**
  * CND Federal (RFB/PGFN) emitida DIRETO na Receita, por robô próprio — R$ 0 de provedor.
@@ -57,11 +56,11 @@ class CndFederalDiretaFonte implements Fonte, FonteDocumentoVigente
         return (int) config('rpa.cnd_federal.teto_tentativas', 6);
     }
 
-    public function __construct(private ?RpaClient $rpa = null) {}
+    public function __construct(private ?CertidoesFila $fila = null) {}
 
-    private function rpa(): RpaClient
+    private function fila(): CertidoesFila
     {
-        return $this->rpa ??= app(RpaClient::class);
+        return $this->fila ??= app(CertidoesFila::class);
     }
 
     public function chave(): string
@@ -137,10 +136,11 @@ class CndFederalDiretaFonte implements Fonte, FonteDocumentoVigente
     }
 
     /**
-     * Dois gates, e os dois têm de estar de pé: a liberação de produto e o contêiner de RPA.
-     *
-     * Sem o RPA configurado a fonte não se anuncia pronta — assim o job jamais troca a
-     * `cnd_federal` do provedor por um caminho que não tem como executar.
+     * Dois gates: a liberação de produto e o atendente das certidões VIVO (batimento de até 90 s em
+     * `rpa/rfb-certidoes/status.json`, gravado pelo atendente do CIB, que roda esta fila desde
+     * 22/12/2026). Atendente parado: a fonte não se anuncia, o `CaminhoDiretoResolver` não troca a
+     * instância e a `CndFederalFonte` do provedor atende como sempre. Perde-se a economia, não a
+     * certidão.
      */
     public function pronta(): bool
     {
@@ -148,37 +148,7 @@ class CndFederalDiretaFonte implements Fonte, FonteDocumentoVigente
             $this->chave(),
             (array) config('advocacia.fontes_publicas_liberadas', []),
             true,
-        ) && $this->rpa()->configurado()
-          && $this->noRespondendo();
-    }
-
-    /**
-     * 🔴 O nó de RPA está VIVO? — e não apenas configurado.
-     *
-     * `configurado()` só olha se o token existe. Isso basta para os outros alvos, cujo nó é o
-     * contêiner local: se ele cair, a chamada falha em segundos. Aqui o nó é REMOTO, alcançado por
-     * túnel SSH, e o timeout da CND é de 540 s — se a instância cair, cada consulta ficaria 9
-     * minutos pendurada antes de desistir. Com 3 workers, uma fila de CNDs travaria a plataforma
-     * inteira por causa de uma máquina que nem é nossa.
-     *
-     * Cacheado por 60 s: a pergunta é feita a cada fonte de cada alvo de cada lote, e um `/saude`
-     * por consulta seria mais tráfego que a própria emissão. Um minuto de atraso para perceber a
-     * queda é irrelevante ao lado de 9 minutos pendurado.
-     *
-     * ⚠️ Nó fora do ar NÃO quebra o produto: a fonte deixa de se anunciar, o `CaminhoDiretoResolver`
-     * não troca a instância, e a `CndFederalFonte` do provedor atende como sempre atendeu. O
-     * cliente não percebe — perde-se a economia, não a certidão.
-     */
-    private function noRespondendo(): bool
-    {
-        return (bool) Cache::remember('cnd_federal_direta:no_vivo', 60, function () {
-            $saude = $this->rpa()->saude();
-
-            // `remember` NÃO guarda `null`/`false` de forma útil em todo driver — devolver int e
-            // comparar aqui evita a sondagem virar 1 chamada por consulta no dia em que o nó cair.
-            // Ver memory `feedback-cache-remember-nao-guarda-null`.
-            return ($saude['ok'] ?? false) ? 1 : 0;
-        });
+        ) && $this->fila()->atendenteVivo();
     }
 
     /** Federal: serve qualquer UF. Só precisa do documento — e do nascimento, quando PF. */
@@ -300,6 +270,12 @@ class CndFederalDiretaFonte implements Fonte, FonteDocumentoVigente
             || filled($raw['certidao_codigo'] ?? null);
 
         if (! $temDocumento) {
+            return 'INDETERMINADO';
+        }
+
+        // 🔴 PDF do robô sem tipo (nem a reconsulta nem o texto do PDF disseram): o documento vai anexo, mas
+        // o selo não adivinha. Chamar de "Negativa" esconderia uma "Positiva com efeitos de negativa".
+        if (filled($raw['pdf'] ?? null) && blank($raw['tipo'] ?? null) && blank($raw['certidao_codigo'] ?? null)) {
             return 'INDETERMINADO';
         }
 

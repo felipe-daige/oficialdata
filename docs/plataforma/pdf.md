@@ -1,0 +1,176 @@
+---
+status: em-andamento
+atualizado: 2026-12-22
+owner: felipe
+tags: [pdf, design-system, relatorios]
+---
+
+# PDFs da OficialData: estrutura canônica
+
+Desenho aprovado por partes em 22/12/2026 ([artifact "PDFs da OficialData"](https://claude.ai/artifact/4mXip9o5p8oomfXtw89NSe), 11 páginas). Cópia local sem rede em
+`/var/www/trabalho/_referencias/redesenho-pdfs/desenho/` (um `.html` por tipo, uma `.pg` por página, prints em `prints/`).
+Os PDFs novos moram em `resources/views/pdf/`. Nada é copiado de `resources/views/reports/`: cada tipo novo entra e apaga,
+no mesmo PR, os templates velhos que substitui. No fim, `reports/` fica só com os PDFs da Ficha.
+
+## Estado por tipo
+
+| Tipo | PR do plano | Estado |
+|---|---|---|
+| Comprovante | 2 | pendente |
+| Resultado | 3 | pendente |
+| Ficha | 4 | pendente |
+| Dossiê do Caso | 5 | pendente |
+| Peça Jurídica | 6 | pendente |
+| Exportação | 7 | pendente |
+
+- [x] PR 1. Base compartilhada e amostra local em `pdf.amostra`, sem rota pública.
+- [ ] PR 8. Retirar o layout antigo depois das seis migrações. Os PDFs da Ficha do Imóvel ficam fora do redesenho.
+
+## 1. Os seis tipos
+
+| Tipo | O que é | Quem recebe e para quê | Substitui |
+|---|---|---|---|
+| Comprovante | 1 fonte, 1 alvo: página nossa + documento do órgão intacto | O advogado anexa no processo; prova que consultou na fonte | `consulta-evidencia`, `pesquisa-previa-onr`, `participacao-societaria` |
+| Resultado | 1 consulta (1 alvo ou lote), várias fontes; página 1 resolve, comprovantes anexados | O cliente final lê | `consulta-lote`, `busca-nacional` |
+| Ficha | Pessoa ou empresa inteira: resumo, cruzamento, linha do tempo, mapas, comprovantes anexados | Cliente e advogado | `window.print()` do Estúdio |
+| Dossiê do Caso | O caso inteiro, recortado pelo motivo; IA só se o usuário pedir | Advogado e cliente | `dossie-investigacao`, `judicial/dossie`, R1/Bens/Inquilino viram recortes |
+| Peça Jurídica | Memória de cálculo (execução, cumprimento de sentença, atualização) e custo do processo | O advogado junta no processo | `autenticado/{atualizacao-judicial,custo-processo}/pdf/memoria` |
+| Exportação | Lista de auditoria ou de trabalho: trilha de atividade, consentimento LGPD, alertas, acervo, processos | Gestor, titular LGPD | `trilha-atividade`, `lgpd-trilha-consentimento`, `alertas`, `acervo/*`, `processo/*` |
+
+Fora: documento que o órgão entrega (vai intacto), requerimento ao TJSP, material comercial (só herda topo e fecho), PDFs da Ficha.
+
+## 2. Página
+
+- A4 retrato, desenhado em px CSS a 96 dpi: 794 × 1123. Margens: 56 nas laterais, 40 no topo, 32 na base. Conteúdo: 682 px.
+- **Topo da página 1:** à esquerda o título (22, peso 700) e embaixo o `Nº` (mono 13, cinza); à direita a logo com 44 de altura e `margin-top: -9px`, para o nome da logo ficar na linha de base do título. Linha de 1 px embaixo, 16 de respiro.
+- **Topo das páginas seguintes:** título 16 + `Nº` mono 12 numa linha, logo 32 à direita, e uma linha de lembrete de quem foi consultado e de qual fonte (ou conta e período, na Exportação).
+- **Rodapé:** "Emitido em dd/mm/aaaa às hh:mm" à esquerda e "Página N de M" à direita. M conta TUDO, inclusive os documentos anexados. Com logo da empresa, entra "Gerado por" + logo OficialData 24 no rodapé.
+- Nenhum conteúdo passa do topo do rodapé (1058 px a partir do alto da página). Medir em cada PR.
+
+## 3. Ordem dos blocos
+
+Topo > Quem ou o Quê (consultado e fonte, caso, processo ou recorte) > Resultado > Pedem Atenção > Lista ou Detalhe >
+Documento Anexado > Procedência e QR > Rodapé.
+
+Números, sempre nesta ordem: quantidade principal > outras quantidades > dinheiro > datas > identificadores.
+Colunas, sempre nesta ordem: ícone > identificador > descrição > papel (pílula) > estado (selo) > data ou valor.
+Aviso de um item: faixa âmbar logo abaixo dele, nunca um bloco de avisos solto.
+
+## 4. Blocos canônicos
+
+| Bloco | Regra |
+|---|---|
+| Identificação | Quem foi consultado (nome, documento, rótulo em cima do dado) e a fonte (logo do órgão 32, nome, órgão, selo Oficial ou Comercial) lado a lado |
+| Resultado | Selo de estado com ícone, fato curto ("214 Processos", "Há Dívida Ativa"), frase de uma linha do que significa e, à direita, até 4 linhas ícone + rótulo + valor numa coluna de 216 px. Abaixo de 560 px de largura as linhas descem. Estados: Consta, Nada Consta, Encontrado, Não Encontrado, Sem Emissão, Em Andamento, Fora do Ar. É o mesmo bloco do drawer e das telas |
+| Pedem Atenção | Só o que pesa, uma linha por item, com a página do comprovante ("Pág. 7") |
+| Lista Completa | Numerada, uma linha por item, cabeçalho repetido em cada página, agrupada (tribunal, cartório, dia) quando o volume pedir |
+| Ficha | Dado com rótulo em cima (12, cinza) e valor embaixo (14, peso 600). Grade de 2 a 4 colunas |
+| Linha do Tempo | Só a data do fato, nunca a da consulta. Rótulo só nos pontos graves |
+| Como Ler | Só os termos difíceis que aparecem naquele PDF (Positiva, Ajuizada, Penhora, Comercial) |
+| Ressalva | Faixa âmbar de uma linha logo abaixo do que ela afeta (índice não publicado, lista recortada) |
+| Procedência e QR | Caixa com rótulos (consultado em, resposta da fonte, endereço consultado, quem pediu quando couber, SHA-256 em 2 linhas de 32) e, à direita, coluna de 216 px com o QR 120, "Confira este Documento" e o link mono 12 sem quebra |
+| Documento Anexado | O PDF do órgão intacto, depois da página nossa, sem carimbo. Quem conta é a página nossa: "Anexo N de M do Nº ..." no rodapé dela e a página em que o documento começa no índice |
+
+## 5. Régua
+
+- Espaços: só 4, 8, 12, 16, 20, 24, 32 (e as margens 56/40/32).
+- Letras: só 24, 22, 20, 16, 14, 13, 12. **Mínimo 12**, em qualquer caso.
+- Fontes: Archivo (400, 600, 700; no máximo 3 pesos TTF no dompdf) e IBM Plex Mono 500/600 para número, documento, código, hora e link.
+- Selo e pílula: 20 px de altura, raio total, 12 px peso 600.
+- Ícones: traço 1.8, 16 px (14 em tabela), cinza `#7e8b9d`. Cor só no ícone de estado.
+- Sem flex/grid no dompdf de produção: tabela e posicionamento absoluto. CSS leve (ver memória do OOM do dompdf).
+
+## 6. Cores
+
+- Tinta `#0e1a2b`, texto de apoio `#45536a`, borda `#dce2ea`, fundo de faixa `#edf1f6`, ação/link `#1a4fd0`.
+- Estado (texto, fundo, borda): Restrição `#a8251b/#fce7e4/#f1bfb8`, Ok `#12663f/#e3f4ea/#b3dcc4`, Alerta `#8a5a00/#fff3d6/#efd08f`,
+  Info `#1a4fd0/#e8effd/#c4d3f6`, Neutro `#45536a/#edf1f6/#dce2ea`.
+- Cor só para estado. Tipo, categoria e fonte nunca ganham cor: ícone cinza.
+- Peça Jurídica: só preto e cinza (vai para o PJe); o âmbar só na ressalva.
+- Mapa: grade de quadrados por UF, rampa `#9cb4f0/#6f91e6/#416dda/#1a4fd0`; no comprovante só com 2+ UFs.
+- Sem capa escura e sem score de risco em PDF novo.
+
+## 7. Texto
+
+- Maiúscula em Cada Palavra nos rótulos e títulos. Um item por linha. Nunca " · " nem travessão.
+- Fato curto ("214 Processos", não "214 Processos Encontrados"). A frase do que significa vem do catálogo, por fonte e resultado.
+- **Protesto sempre com data** quando a fonte trouxer: "Protesto de R$ X, em dd/mm/aaaa"; no resumo, "o Mais Recente em dd/mm/aaaa".
+- Datas dd/mm/aaaa, valores `R$ 1.234,56`, CPF/CNPJ por `Documento::formatar`, sem quebra.
+- PDF de cartório nunca mostra o requerente.
+- Selos **Oficial** e **Comercial**. Comercial: nunca logo, foto ou nome do provedor; frase "Fonte comercial, sem fé pública. Serve para localizar, não para provar." Veículos vêm de agregador: Comercial, inclusive Renajud.
+
+## 8. Marca
+
+- OficialData por padrão. Com logo da empresa (`App\Support\Reports\MarcaCliente`, hoje usada pela Ficha), o topo leva a logo dela e o rodapé leva "Gerado por OficialData".
+- Peça Jurídica: o escritório por padrão (nome até 2 linhas, OAB embaixo, ou só a logo enviada).
+
+## 9. Procedência, QR e conferência
+
+- QR em pontos, gerado em SVG a partir de `App\Support\QrCode::matriz()`, nível M, sem logo no centro: módulo = bolinha de raio 0,46; os 3 olhos com anel e miolo de canto arredondado, raio no máximo 1 módulo; tudo `#0e1a2b`.
+- Link de conferência por `App\Support\Documento\Conferencia` (rota `/v/{codigo}`). Sem assinatura ICP-Brasil.
+
+## 10. Volume
+
+- O PDF leva tudo. A página 1 resolve; o resto vem em "Lista Completa".
+- Geração em partes (dompdf por bloco de páginas) e junção por `pdfunite`, como `AnexosPdf` já faz, para não estourar memória.
+- Resultado com mais de 10 documentos: PDF do lote + ZIP com o Resultado de cada documento.
+- Exportação: até 1.500 linhas no PDF, com faixa "Recortado" na página 1 e "Fim do Recorte" na última; a planilha leva até 50.000.
+
+## 11. Casos limite (valem para todo tipo)
+
+1. Nome, número, documento, e-mail e IP nunca são cortados nem quebram no meio. Nome longo ganha linhas.
+2. Descrição que passa de 2 linhas na coluna vira uma linha de detalhe embaixo, na largura toda (vale para IPv6 e para lançamento de cálculo).
+3. Coluna de número medida pelo maior valor da tabela (com sinal e negrito do total). Não coube: a data desce, o texto cede.
+4. Uma linha nunca quebra entre páginas; total nunca fica sozinho no alto de uma página; título de bloco nunca fica sozinho no pé.
+5. Nome que vem em MAIÚSCULAS da fonte é escrito normal; S.A., LTDA, EIRELI, ME e EPP ficam como são.
+6. Muitas partes: até 2 por polo no quadro; 3 ou mais viram a tabela Partes.
+7. Página 1 que não cabe perde primeiro o que se repete (parcelas do quadro do total), depois desce o que é de apoio (critérios); o que resolve fica (total, ressalva, resumo, QR).
+8. Zero itens: o PDF sai assim mesmo, com o recorte e "Nenhum ...", porque prova que não houve.
+
+## 12. Cada tipo, em uma linha
+
+- **Comprovante:** página nossa (identificação, resultado, detalhe, procedência e QR) + documento do órgão. Desenho: `desenho/comprovante.html`.
+- **Resultado:** página 1 com o resultado por fonte agrupado por veredito, Pedem Atenção e procedência compacta; da página 2 os comprovantes. Lote: barra de situação e grade empresa × fonte. `desenho/resultado.html`.
+- **Ficha:** P1 pessoa e resumo de 11 assuntos com faixa de conclusão montada por regra; P2 patrimônio, onde encontrar, família, empresas; P3 linha do tempo e 3 mapas; P4 fontes e procedência; depois os anexos. `desenho/ficha.html`, `desenho/empresa.html`.
+- **Dossiê do Caso:** P1 caso, "Respostas do Caso" por pergunta do motivo e "Neste Dossiê"; P2 pessoas e rede; P3 patrimônio e linha do tempo; lacunas, índice de anexos com SHA e procedência; IA só se pedida, revisada e com números conferidos. `desenho/dossie.html`.
+- **Peça Jurídica:** P1 é o modelo Simples inteiro (processo, partes, total com a frase e a soma, critérios do Art. 798 ou 524, demonstrativo, procedência); P2 rastreio (Completo); P3 bens à penhora quando o processo está num caso. `desenho/calculo.html`, `desenho/limite.html`.
+- **Exportação:** recorte, resumo por tipo, Pedem Atenção, lista agrupada por dia, procedência. `desenho/export.html`.
+
+## Como gerar
+
+`App\Support\Pdf\Documento::render` devolve os bytes do PDF. Por padrão gera uma página com a marca OficialData.
+Cada item de `paginas` fornece os dados de uma página própria. A view do tipo inclui `pdf._topo` com
+`titulo`, `numero` e o `lembrete` das continuações. `pdf._pagina` inclui o rodapé e fornece
+`paginaAtual`, `totalPaginas` e `emitidoEm` em São Paulo.
+
+```php
+use App\Support\Pdf\Documento;
+
+$pdf = Documento::render('pdf.amostra', [
+    'paginas' => [
+        ['secao' => 'Dados da Consulta'],
+        ['secao' => 'Detalhes', 'lembrete' => 'Conta e Período'],
+    ],
+], paginasPorParte: 1);
+```
+
+- Para usar uma marca já salva, passe `marca: new App\Support\Reports\MarcaCliente($marcaGuardada)`.
+  Se o arquivo da logo sumir, o nome ocupa o lugar dela. A edição de marca fica fora desta etapa.
+- `anexos` recebe caminhos locais absolutos, autorizados previamente pelo chamador com `AnexosPdf::caminho`.
+  A ordem da lista define a ordem de inclusão. A contagem passa por `AnexosPdf::paginas` antes da primeira parte.
+  O processo falha se um anexo for ilegível, a página prevista transbordar ou a junção falhar.
+- `paginasPorParte` limita quantas páginas próprias o dompdf abre de cada vez. O tipo distribui o conteúdo
+  pelas páginas, repetindo os cabeçalhos de tabela. `pdfunite` junta as partes e os anexos sem inserir carimbos.
+- Em `pdf._procedencia`, passe `consultadoEm`, `resposta` e o `sha256` hexadecimal da resposta.
+  `endereco` e `solicitante` são opcionais. Omita `solicitante` em cartório. Informe `tipo` e `hashDocumento`
+  para a conferência do documento. QR e link apontam para a URL completa de `Conferencia::url`.
+  O texto clicável exibe o domínio para caber em uma linha de 216 px, mesmo com o código assinado.
+- `pdf._selo` recebe o `estado` canônico. Para um rótulo específico, passe também `tom` (`restricao`, `ok`, `alerta`, `info` ou `neutro`). `pdf._pilula` identifica o papel, sempre sem cor de estado.
+- Os cinco TTF e as licenças OFL estão em `public/binary_files/fonts/`. As origens são
+  [Archivo](https://github.com/Omnibus-Type/Archivo/tree/master/fonts/ttf) e
+  [IBM Plex Mono](https://github.com/google/fonts/tree/main/ofl/ibmplexmono).
+  O cache do dompdf fica em `storage/fonts/pdf`.
+
+## Log de progresso
+
+- 22/12/2026 | Base A4 e QR em pontos cobertos por `tests/Feature/Pdf`. Retirados os PDFs de cadastro e o detalhamento de score da consulta. Os demais tipos continuam nos respectivos fluxos até a migração.

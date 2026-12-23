@@ -4,15 +4,21 @@ namespace App\Services\Consultas\Providers;
 
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
+use App\Services\Consultas\Rfb\CertidaoPdf;
+use App\Services\Consultas\Rfb\CertidoesFila;
 use App\Services\Rpa\EstadoLeitura;
-use App\Services\Rpa\RpaClient;
 use App\Support\Cno;
+use App\Support\PdfTexto;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Certidões da Receita Federal direto de `servicos.receitafederal.gov.br`, pelo contêiner de RPA —
- * no lugar da revenda InfoSimples.
+ * Certidões da Receita Federal direto de `servicos.receitafederal.gov.br` — no lugar da revenda InfoSimples.
+ *
+ * 🟢 **Transporte desde 22/12/2026: a fila do atendente do CIB** ({@see CertidoesFila}). A porta da tela
+ * recusa Chrome limpo com `023` (era o que derrubou o robô antigo do rpa-1) e abre sem desafio no Chrome do
+ * CIB, logado no portal com o e-CNPJ. O contrato de resposta é o mesmo do robô antigo, então as regras de
+ * desfecho abaixo não mudaram. Medição: docs/provedores/receita-federal/cnd-federal.md.
  *
  * 🟢 **Atende TRÊS alvos da mesma SPA** (`params['tipo']`), e é por isso que a classe se chama pelo
  * provedor e não pela certidão: `PJ` e `PF` são a CND Federal ({@see CndFederalDiretaFonte}); `OBRA`
@@ -84,7 +90,7 @@ class RfbCertidoesProvider implements ConsultaProvider
      *
      * ⚠️ Nenhum dos dois diz nada sobre débito da obra. Sem documento não há veredito.
      */
-    private const IDENTIFICADOR_RECUSADO = ['NaoCadastrado', 'AfericaoCancelada'];
+    private const IDENTIFICADOR_RECUSADO = ['NaoCadastrado', 'AfericaoCancelada', 'DataNascimentoDiferente'];
 
     /**
      * Códigos que precisam de MÃO HUMANA — viram `fatal`, que estorna e alerta.
@@ -95,7 +101,12 @@ class RfbCertidoesProvider implements ConsultaProvider
      */
     private const EXIGE_HUMANO = ['032', 'SELETOR_AUSENTE', 'FORMA_INESPERADA'];
 
-    public function __construct(private RpaClient $rpa = new RpaClient) {}
+    public function __construct(private ?CertidoesFila $fila = null) {}
+
+    private function fila(): CertidoesFila
+    {
+        return $this->fila ??= app(CertidoesFila::class);
+    }
 
     public function nome(): string
     {
@@ -165,11 +176,10 @@ class RfbCertidoesProvider implements ConsultaProvider
             return $this->naoConcluiu('COOLDOWN');
         }
 
-        $r = $this->rpa->cndFederalEmitir(
+        $r = $this->fila()->emitir(
             $documento,
             $tipo,
             $nascimento,
-            (int) ($params['teto'] ?? 40),
             $tipo === 'OBRA' ? Cno::afericao($params['afericao'] ?? null) : null,
         );
 
@@ -200,9 +210,11 @@ class RfbCertidoesProvider implements ConsultaProvider
         if (in_array($codigo, self::IDENTIFICADOR_RECUSADO, true)) {
             return new RespostaProvider('erro_participante', 200, [
                 '_codigo' => $codigo,
-                'mensagem' => (string) ($r['mensagem'] ?? ($codigo === 'NaoCadastrado'
-                    ? 'A Receita Federal não encontrou este CNO no cadastro de obras.'
-                    : 'A aferição informada para esta obra está cancelada.')),
+                'mensagem' => (string) (filled($r['mensagem'] ?? null) ? $r['mensagem'] : match ($codigo) {
+                    'NaoCadastrado' => 'A Receita Federal não encontrou este CNO no cadastro de obras.',
+                    'DataNascimentoDiferente' => 'A data de nascimento informada não confere com a do CPF na Receita Federal.',
+                    default => 'A aferição informada para esta obra está cancelada.',
+                }),
             ], null, billable: false, price: 0.0);
         }
 
@@ -260,6 +272,16 @@ class RfbCertidoesProvider implements ConsultaProvider
     {
         $certidao = (array) ($r['certidao'] ?? []);
 
+        // 🔴 A emissão nova devolve o PDF sem tipo (medido em 22/12/2026). O robô reconsulta; se a
+        // reconsulta falhou, o tipo sai do texto do próprio PDF. Sem nenhum dos dois, fica sem tipo, e a
+        // fonte diz INDETERMINADO: nunca "Negativa" por suposição.
+        if (blank($certidao['tipoCertidao'] ?? null)) {
+            $lido = $this->lerPdf((string) $r['pdf']);
+            $certidao['tipoCertidao'] = $lido['tipo'];
+            $certidao['numeroControle'] ??= $lido['codigo'];
+            $certidao['dataValidade'] ??= $lido['validade'];
+        }
+
         return new RespostaProvider('sucesso', 200, [
             // 🔴 A obra é identificada pelo par CNO + aferição, e ele é ECOADO da entrada porque a
             // origem não o repete na resposta. Sem isto o card da certidão sairia sem dizer DE QUAL
@@ -283,6 +305,16 @@ class RfbCertidoesProvider implements ConsultaProvider
             // Lido e APAGADO pelo job depois de arquivar o arquivo — nunca chega ao banco.
             'pdf' => $r['pdf'],
         ], null, billable: false, price: 0.0);
+    }
+
+    /** @return array{tipo: ?string, codigo: ?string, validade: ?string} */
+    private function lerPdf(string $base64): array
+    {
+        try {
+            return CertidaoPdf::ler(app(PdfTexto::class)->extrair((string) base64_decode($base64, true)));
+        } catch (\Throwable) {
+            return ['tipo' => null, 'codigo' => null, 'validade' => null];
+        }
     }
 
     /**

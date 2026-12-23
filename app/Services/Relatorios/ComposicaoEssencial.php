@@ -110,7 +110,7 @@ class ComposicaoEssencial
             if (! $this->naturezaSeAplica($natureza, $tipoPessoa)) {
                 continue;
             }
-            $saida[$natureza] = $this->filtrar((array) ($porNatureza[$natureza] ?? []), $tipoPessoa);
+            $saida[$natureza] = $this->filtrar($this->semAsSoPj((array) ($porNatureza[$natureza] ?? []), $tipoPessoa), $tipoPessoa);
         }
 
         return $saida;
@@ -128,7 +128,14 @@ class ComposicaoEssencial
         return $this->processosPorDocumento((array) config('relatorios.trf_processos.'.strtoupper($uf), []), $tipoPessoa);
     }
 
-    private function processosPorDocumento(array $chaves, string $tipoPessoa): array
+    /**
+     * Processos que descobrem a parte pelo CPF/CNPJ, já cortados pelo catálogo. Público para o mapa
+     * próprio do Vigia (`ComposicaoImovel::processosVigia`), que aplica o mesmo filtro.
+     *
+     * @param  list<string>  $chaves
+     * @return list<string>
+     */
+    public function processosPorDocumento(array $chaves, string $tipoPessoa): array
     {
         return array_values(array_filter($this->filtrar($chaves, $tipoPessoa), function (string $chave) {
             $fonte = $this->catalogo->fonteDe($chave);
@@ -225,7 +232,21 @@ class ComposicaoEssencial
             }
         }
 
-        return $saida;
+        return $this->semAsSoPj($saida, $tipoPessoa);
+    }
+
+    /**
+     * Certidão que a fonte já emite para CPF e os relatórios ainda pedem só para CNPJ
+     * (`relatorios.tj_certidoes_so_pj`). Sai antes do filtro: não é indisponível, não se aplica.
+     *
+     * @param  list<string>  $chaves
+     * @return list<string>
+     */
+    private function semAsSoPj(array $chaves, string $tipoPessoa): array
+    {
+        return $tipoPessoa === 'PF'
+            ? array_values(array_diff($chaves, (array) config('relatorios.tj_certidoes_so_pj', [])))
+            : $chaves;
     }
 
     /** §4.2: criminal só para pessoa; falência só para empresa. */

@@ -6,14 +6,9 @@ use App\Support\Reports\ReportTheme;
 use App\Support\Reports\XlsxReport;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
-/**
- * XLSX da carteira de clientes a partir do payload do `ClienteListagemBuilder` (mesma
- * fonte do PDF `reports/clientes-listagem`). Colunas idênticas ao PDF; valor movimentado
- * como número real (o contador soma/filtra/pivota), regularidade em célula colorida.
- */
+/** Planilha da seleção exibida na lista de clientes. */
 final class ClienteListagemXlsxBuilder
 {
-    /** Regularidade → hex (mesmo mapa do PDF de listagem). */
     private const REG_HEX = [
         'regular' => ReportTheme::OK,
         'irregular' => ReportTheme::IRREGULAR,

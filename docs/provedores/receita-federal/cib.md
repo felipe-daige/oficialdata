@@ -9,7 +9,7 @@ tags: [provedor, receita-federal, cib, sinter, rpa, imovel]
 
 [Visão geral](README.md) · [Smokes](smokes.md)
 
-O CIB é o "CPF do imóvel" da LC 214/2025, no formato `AAAAAAA-D`. Toda operação com imóvel urbano
+O CIB, Cadastro Imobiliário Brasileiro, é o código nacional do imóvel da LC 214/2025, no formato `AAAAAAA-D`. Toda operação com imóvel urbano
 passa a exigi-lo. Nas capitais vale desde 01/2026; nos demais municípios, a partir de 01/2027.
 
 ## Origem e acesso (medido em 22/12/2026, R$ 0)

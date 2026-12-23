@@ -786,69 +786,24 @@ $fontesPublicasValidadas = [
      | baixo, e a chave `consultas.cnd_federal_direta.fallback_pago` citada aqui não existe mais
      | (conferido 2026-09-10). O desfecho é honesto — sem certidão e sem cobrança.
      |
-     | ⚠️ Depende de **Google Chrome em amd64**: o Google não publica Chrome para Linux arm64, e com
-     | o chromium de lá o placar é 0/120. Isso exigiu um nó de RPA separado enquanto a VPS era
-     | `aarch64`; desde 2026-09-06 a produção é `x86_64` e o contêiner padrão já traz o binário.
-     | `CndFederalDiretaFonte::pronta()` também exige `RpaClient::configurado()`, então sem robô de
-     | pé a fonte não se anuncia — e, sem fallback, ela simplesmente não é oferecida.
+     | Desde 22/12/2026 o robô é o atendente do CIB no rpa-1 (`docker/rpa/ferramentas/rfb-certidoes.mjs`,
+     | fila `rpa/rfb-certidoes`), no Chrome logado no portal da Receita com o e-CNPJ.
+     | `CndFederalDiretaFonte::pronta()` exige o batimento dele (até 90 s): atendente parado, a fonte
+     | não se anuncia e a `cnd_federal` do provedor atende como sempre.
      |
      | Entra aqui, na lista VERSIONADA, e não no `ADVOCACIA_FONTES_PUBLICAS_LIBERADAS` do `.env`
      | como as outras diretas: a liberação nasceu de uma medição publicada
      | (`docs/provedores/receita-federal/cnd-federal.md`) e vale ser auditável no git, não estado de ambiente.
      */
-    // 🔴 DESLIGADA de novo em 2026-09-04 (2ª vez no mesmo dia), e desta vez por DOIS motivos que se
-    // somam. Ligar de volta é descomentar a linha — mas só depois de os dois caírem.
-    //
-    //  1. **A porta da Receita fechou.** O `023` voltou por volta das 05:47 UTC. Placar desde
-    //     então: 24/24 da sonda num nó amd64 novo e 10/10 do `rpa-cnd` em produção, todas
-    //     `400 "codigo":"023"`. Última entrega do robô foi 05:46 UTC (lote 554). Não é origem fora
-    //     do ar: a InfoSimples entregou o mesmo produto às 07:10, 08:34 e 08:46 — é recusa a NÓS.
-    //
-    //  2. **O fallback pago não existe mais.** Ele foi removido horas antes, por decisão de
-    //     produto (ver cabeçalho de `RfbCertidoesProvider`). Enquanto existia, robô barrado só
-    //     custava alguns segundos e a paga entregava. Sem ele, a troca de instância feita pelo
-    //     `CaminhoDiretoResolver` trocava uma fonte que ENTREGA em ~5 s por uma que entrega 0%.
-    //
-    // Sozinho, nenhum dos dois exigiria desligar. Juntos, significam que cada CND pedida sai sem
-    // certidão — e é a troca de instância, aqui, o único ponto que reverte isso sem tocar no
-    // provider. Fora da lista, `pronta()` devolve false, o resolver não troca nada e a
-    // `CndFederalFonte` do provedor volta a atender como sempre atendeu.
-    //
-    // ⚠️ Religar só faz sentido com o `023` reaberto E com um nó que caiba no orçamento de 20 s do
-    // cliente (`rpa.cnd_federal.timeout`): o free tier gasta 165–218 s por volta. Medições em
-    // docs/provedores/receita-federal/cnd-federal.md §"Medição 2026-09-04".
-    //
-    // Histórico do 1º desligamento (lote 555, o `retry` que fazia o motor retentar o robô em
-    // ciclos de ~10 min): docs/provedores/receita-federal/cnd-federal.md §"POR QUE FOI DESLIGADA".
-    // 🔴 DESLIGADA — mas por um motivo DIFERENTE do que se pensava, e a diferença importa para
-    // quem for religar.
-    //
-    // O `023` NÃO é (só) recusa permanente da Receita, e também NÃO é (só) máquina. Medido em
-    // 2026-09-04, receita de produção num nó E4.Flex (2 OCPU / 16 GB, sa-saopaulo-1):
-    //
-    //   20:24–20:26 → captcha passou em 4 de 4. Três PDFs pela 2ª via: 9,3 s · 10,9 s · 69,8 s.
-    //                 (a quarta deu `020` — a Receita recusando emitir para AQUELE CNPJ, não
-    //                 captcha.)
-    //   20:44–20:50 → 0 de 17, todas `023`.
-    //
-    // O mesmo padrão no nó free tier: entregou 04:00–05:46 e depois deu `023` o dia inteiro.
-    // Duas máquinas, dois IPs, a mesma forma — uma janela que funciona e depois horas fechada.
-    // A leitura que sobra é COTA POR IP: um punhado de voltas passa, o resto é recusado. No dia
-    // do teste foram ~49 voltas nesse IP; produção faz ~1 consulta por dia.
-    //
-    // ⚠️ Isso muda o que precisa ser medido antes de religar. Não é "a máquina aguenta?" — é
-    // "quantas voltas por dia esse IP tem, e em quanto tempo a cota volta?". Sem essa resposta,
-    // religar entrega nas primeiras consultas do dia e nada nas seguintes — o pior desfecho
-    // possível, porque parece funcionar.
-    //
-    // ⚠️ E religar exige revisar `rpa.cnd_federal.timeout` (hoje 45 s, casado com um nó sadio: no
-    // free tier a volta custa 165–218 s e nenhuma cabe).
-    //
-    // Correção de rota registrada: a sonda que mediu 24/24 `023` era instrumento ruim — replicava
-    // só o `validar-contribuinte`, não a receita inteira do `emissao.js`. Foi ela que produziu o
-    // diagnóstico errado de "parede permanente". Medir com o código de PRODUÇÃO é o que separou
-    // máquina, origem e cota.
-    // 'cnd_federal_direta',
+    // 🟢 RELIGADA em 22/12/2026, PF e PJ. Desligada desde 2026-09-04 porque a porta da tela
+    // (`validar-contribuinte`) recusava o Chrome limpo do rpa-1 com `023`, sem fallback pago por trás.
+    // Medido em 22/12: no Chrome do atendente do CIB, logado no portal com o e-CNPJ, a mesma porta abre
+    // sem desafio (R$ 0 de captcha). Provas: PJ 2ª via 13 s, PF 2ª via 15 s, PJ emissão nova 29 s, os
+    // três com PDF oficial. O robô do rpa-1 limpo ainda dá `023` (controle do mesmo dia).
+    // Obra (`cnd_obra`) segue fora: sem CNO próprio para provar.
+    // Histórico das duas quedas de 2026-09-04 e da cota por IP:
+    // docs/provedores/receita-federal/cnd-federal.md §"POR QUE FOI DESLIGADA" e §"Medição 2026-09-04".
+    'cnd_federal_direta',
 
     // Justiça Federal pelo robô próprio no portal do CJF (2026-09-27), caminho direto das
     // `certidao_trf` / `certidao_trf_criminal`. PROVADA em PJ (docs/provedores/cjf/cjf-certidao-unificada.md),
@@ -1362,6 +1317,10 @@ $fontesPfValidadas = [
     'certidao_tjrj_falencia',
     'certidao_tjrj_fazendaria',
 
+    // PF TJDFT, só a cível (NUCER): CPF do dono em 22/12/2026, nome conferido pelo tribunal, certidão
+    // NEGATIVA com selo `2026.CTD.B4Q0.CS37.J8NW.TUV3.31IH` e o CPF impresso. R$ 0 (API pública + ALTCHA).
+    'certidao_tjdft_civel',
+
     'certidao_tjsp_falencias_direta',
     'certidao_tjsp_inventarios_direta',
     'certidao_tjsp_civel_direta',
@@ -1819,6 +1778,10 @@ return [
         'certidao_tjba_interdicao' => ['nome', 'rg', 'orgao_expedidor', 'nacionalidade', 'estado_civil', 'nome_mae'],
         'certidao_tjba_eleitoral_2g' => ['nome', 'rg', 'orgao_expedidor', 'nacionalidade', 'estado_civil', 'nome_mae'],
         'certidao_tjba_juizado_criminal' => ['nome', 'rg', 'orgao_expedidor', 'nacionalidade', 'estado_civil', 'nome_mae'],
+        // TJDFT (NUCER, 20/12/2026): só a cível tem ramo PF. O tribunal confere o PRIMEIRO nome na Receita,
+        // então o nome é obrigatório; filiação só nas criminal e especial, que seguem só PJ. Provada em
+        // 22/12/2026 (`$fontesPfValidadas`).
+        'certidao_tjdft_civel' => ['nome'],
         // TJMT (SEC, 2026-10-15): CPF + data de nascimento; o nome vem do próprio cadastro do tribunal.
         'certidao_tjmt_civel' => ['birthdate'],
         'certidao_tjmt_criminal' => ['birthdate'],
@@ -4803,7 +4766,7 @@ return [
         'cib_imovel' => [
             'tipos_pessoa' => ['PF', 'PJ'],
             'documentos_label' => 'Cidade + inscrição do IPTU ou CIB',
-            'descricao' => 'Cadastro do imóvel no CIB, o CPF do imóvel: situação, áreas, tipo e endereço. Não mostra o dono.',
+            'descricao' => 'Cadastro do imóvel no Cadastro Imobiliário Brasileiro (CIB): situação, áreas, tipo e endereço. Não mostra o dono.',
             'especificidades' => [['rotulo' => 'Sem dono', 'texto' => 'O CIB não mostra o dono. Para saber quem é o dono, peça a matrícula.']],
         ],
         'nirf_imovel' => [
@@ -6110,8 +6073,9 @@ return [
             'descricao' => 'Certidão de Distribuição Cível do TJDFT ("Nada Consta"), emitida na hora pelo NUCER, '
                 .'cobrindo a 1ª e a 2ª instâncias de todo o Distrito Federal, com selo digital e validade de 30 dias.',
             'uf_escopo' => ['DF'],
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Distrito Federal, vale para empresa de qualquer estado.',
-            'tipos_pessoa' => ['PJ'],
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Distrito Federal, vale para pessoa ou empresa de qualquer estado.',
+            // PF provada em 22/12/2026 (`$fontesPfValidadas`): CPF com o nome, que o tribunal confere.
+            'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só o polo passivo',
                 'leitura' => 'Só o polo passivo: a certidão não mostra as ações em que a parte é autora.',
@@ -6132,6 +6096,10 @@ return [
                 'rotulo' => 'Pode ir para análise',
                 'peso' => 3,
                 'texto' => '⚠️ Quando o tribunal encontra partes que precisam de triagem humana, ele não emite na hora: encaminha o pedido ao NUCER, que responde por e-mail. Nesse caso a consulta volta INDISPONÍVEL e nada é cobrado, e isso NÃO é veredito, porque a triagem existe justamente para separar o consultado de homônimos.',
+            ], [
+                'rotulo' => 'CPF pede o nome',
+                'peso' => 2,
+                'texto' => 'Para pessoa física, o TJDFT confere o primeiro nome informado com o cadastro da Receita Federal antes de emitir. Se o nome não conferir, a consulta volta INDISPONÍVEL e nada é cobrado.',
             ]],
         ],
         'certidao_tjdft_falencia' => [
@@ -10086,7 +10054,7 @@ return [
                 // próprio para duas fontes cada seria fatiar a vitrine em baldes de um item.
                 'spu_dados_imoveis', 'spu_certidao_imoveis',
                 'pref_sp_valor_referencia',
-                // CPF do imóvel: cadastro da prefeitura no Sinter. Mesma razão das três acima.
+                // Cadastro Imobiliário Brasileiro (CIB): cadastro da prefeitura no Sinter. Mesma razão das três acima.
                 'cib_imovel',
                 // Certidão de débitos de IPTU do imóvel, pela inscrição, nas cidades da lista.
                 'cnd_imovel_municipal',

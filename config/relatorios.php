@@ -113,6 +113,43 @@ return [
             'folga_vespera_dias' => 3,
             'hora_vespera' => 7,
             'repeticoes_falha' => 2,
+            // Processos do Vigia ALÉM de `relatorios.tj.{UF}.processos` e `relatorios.trf_processos` (20/12/2026).
+            // 🔴 Mapa separado porque aqueles dois são escopo e preço de R1 a R4: acrescentar fonte lá mudaria os
+            // quatro sem ninguém pedir. Lido só por `ComposicaoImovel::processosVigia`, a mesma conta da execução,
+            // do orçamento, da cobertura prometida e do mapa da Ficha (`mapaVigia`).
+            // Regras: 1º e 2º grau sempre em consultas separadas; fonte própria do tribunal sem prova para o tipo
+            // de pessoa (`varredura_judicial.fontes.{chave}.pessoas`) fica fora para esse tipo; o PDPJ desta lista é
+            // reserva e entra só no grau que nenhuma fonte própria cobre (`advocacia.pdpj_ao_lado_da_propria` à
+            // parte: lá entra sempre). Ex.: TJRN para empresa pelo PJe, para CPF pelo PDPJ (o PJe mascara o CPF).
+            // Fora daqui, e por quê: `tjro_pje_primeiro_grau` e `trf5_pje_primeiro_grau` só abrem por número;
+            // `trf1_pje_segundo_grau` está em `advocacia.fontes_em_manutencao` (403 ao nosso servidor).
+            'processos' => [
+                'AL' => ['pdpj_processos_tjal_g1', 'pdpj_processos_tjal_g2'],
+                'AP' => ['tjap_pje_primeiro_grau', 'tjap_pje_segundo_grau'],
+                'ES' => ['pdpj_processos_tjes_g1', 'pdpj_processos_tjes_g2'],
+                'MA' => ['tjma_pje_primeiro_grau', 'tjma_pje_segundo_grau'],
+                // Por grau, como na tela e na API; a combinada `tjmt_processos` é só da busca nacional.
+                'MT' => ['tjmt_processos_primeiro_grau', 'tjmt_processos_segundo_grau'],
+                'PA' => ['tjpa_processos_primeiro_grau', 'pdpj_processos_tjpa_g1', 'pdpj_processos_tjpa_g2'],
+                'PB' => ['tjpb_pje_primeiro_grau', 'pdpj_processos_tjpb_g1', 'pdpj_processos_tjpb_g2'],
+                'PE' => ['tjpe_pje_primeiro_grau', 'tjpe_pje_segundo_grau'],
+                'PI' => ['pdpj_processos_tjpi_g1', 'pdpj_processos_tjpi_g2'],
+                'RN' => ['tjrn_pje_primeiro_grau', 'tjrn_pje_segundo_grau', 'pdpj_processos_tjrn_g1', 'pdpj_processos_tjrn_g2'],
+                'RO' => ['pdpj_processos_tjro_g1', 'tjro_pje_segundo_grau'],
+                'RR' => ['tjrr_projudi_primeiro_grau', 'pdpj_processos_tjrr_g1', 'pdpj_processos_tjrr_g2'],
+                'RS' => ['pdpj_processos_tjrs_g1', 'pdpj_processos_tjrs_g2'],
+            ],
+            // Justiça Federal da região onde `relatorios.trf_processos` não chega (lá: TRF4 no PR, SC e RS; TRF6 em MG).
+            'trf_processos' => array_merge(
+                array_fill_keys(['AC', 'AM', 'AP', 'BA', 'DF', 'GO', 'MA', 'MT', 'PA', 'PI', 'RO', 'RR', 'TO'],
+                    ['trf1_pje_primeiro_grau', 'pdpj_processos_trf1_g2']),
+                [
+                    'RJ' => ['trf2_eproc_rj_primeiro_grau', 'trf2_eproc_segundo_grau', 'pdpj_processos_trf2_g1', 'pdpj_processos_trf2_g2'],
+                    'ES' => ['trf2_eproc_es_primeiro_grau', 'trf2_eproc_segundo_grau', 'pdpj_processos_trf2_g1', 'pdpj_processos_trf2_g2'],
+                ],
+                array_fill_keys(['SP', 'MS'], ['trf3_pje_primeiro_grau', 'trf3_pje_segundo_grau', 'pdpj_processos_trf3_g1', 'pdpj_processos_trf3_g2']),
+                array_fill_keys(['AL', 'CE', 'PB', 'PE', 'RN', 'SE'], ['pdpj_processos_trf5_g1', 'trf5_pje_segundo_grau']),
+            ),
         ],
         // Kit da escritura: o inteiro teor leva ~4 h úteis no portal. Enquanto estiver em emissão, o
         // pedido espera até este teto antes de ir para a conferência.
@@ -122,6 +159,15 @@ return [
             // sem pagar, custo pago fora do teto da compensação e conferência). Sem esta chave, o kit
             // passaria a vender o ônus sozinho no dia em que o catálogo o liberasse.
             'onus' => false,
+            // Cíveis do TJ que só o Kit soma à de `tj.{UF}.certidoes.civel` (UF => chaves), declaradas à mão
+            // porque `tj.*` é a composição de R1, R3 e R4: entrar lá mudaria escopo e preço deles. Passam pelo
+            // catálogo e, no CPF, por `ComposicaoImovel::saiComNomeENascimento` (20/12/2026).
+            // MT: as duas do SEC (1º e 2º grau) pedem só CPF e nascimento. DF: a cível do NUCER, que no CPF
+            // pede o nome; acesa desde a prova real da PF (22/12/2026, `advocacia.fontes_pf_liberadas`).
+            'civel' => [
+                'MT' => ['certidao_tjmt_civel', 'certidao_tjmt_civel_2g'],
+                'DF' => ['certidao_tjdft_civel'],
+            ],
         ],
         'vendedores_extra_max' => 3,
         // Posso comprar? (14/12/2026, opção A do Felipe): co-dono e cônjuge que a matrícula mostra entram no
@@ -293,6 +339,14 @@ return [
             'processos' => ['tjgo_projudi_processos'],
         ],
     ],
+
+    /*
+     * Certidões de `tj.*.certidoes` que a fonte passou a emitir para CPF, mas que os relatórios (R1,
+     * Posso comprar?, R4 e a cível avulsa da pessoa na Ficha) seguem pedindo só para CNPJ: a PF mudaria
+     * o escopo deles sem ninguém ter pedido. O Kit da escritura as recebe por `imovel.escritura.civel`, e
+     * o dossiê e a avulsa pelo catálogo. Tirar a chave daqui leva a PF aos relatórios (20/12/2026).
+     */
+    'tj_certidoes_so_pj' => ['certidao_tjdft_civel'],
 
     /*
      * Certidões que o DOSSIÊ JUDICIAL oferece ALÉM das de `tj.{UF}.certidoes` — bloco próprio, lido

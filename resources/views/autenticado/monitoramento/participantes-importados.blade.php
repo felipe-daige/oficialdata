@@ -51,8 +51,6 @@
                 </div>
 
                 <div class="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
-                {{-- `w-full sm:w-72` e NÃO `flex-1`: com `flex-1` os três controles cabiam na
-                     mesma linha em 390px e a busca descia para ~110px, cortando o placeholder. --}}
                 <label class="relative block w-full min-w-0 sm:w-72">
                     <span class="sr-only">Buscar participante</span>
                     <svg class="pointer-events-none absolute left-3 top-1/2 w-4 h-4 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -78,15 +76,6 @@
                     <svg data-seta class="w-3 h-3 flex-shrink-0 text-gray-400 transition-transform {{ $filtrosPartAtivos > 0 ? 'rotate-180' : '' }}" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/>
                     </svg>
-                </button>
-                {{-- Vinha do `<nav>` de ações do cockpit, que morreu junto com ele. Fica aqui
-                     porque age sobre a lista, e não sobre a página. --}}
-                <button type="button" id="btn-dossie-lote-header" class="inline-flex min-h-[44px] min-w-0 flex-shrink-0 items-center justify-center gap-1.5 rounded border border-gray-300 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 sm:gap-2 sm:px-4">
-                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                    </svg>
-                    <span class="truncate sm:hidden">Dossiê</span>
-                    <span class="hidden sm:inline">Dossiê PDF</span>
                 </button>
                 </div>
             </div>{{-- /faixa de comando --}}
@@ -256,33 +245,21 @@
                 <div class="grid grid-cols-2 gap-2 sm:flex">
                     {{-- Botão único Exportar → modal de formato → overlay. Escopo = participantes
                          SELECIONADOS (POST ids[] via window.exportParticipantesIds). --}}
-                    <x-export-menu id="modal-exportar-participantes" titulo="Exportar participantes"
+                    <x-export-menu id="modal-exportar-participantes" class="max-sm:px-2!" titulo="Exportar participantes"
                                    descricao="O arquivo cobre os participantes selecionados na grade."
                                    overlay="download-overlay-participantes">
-                        <x-export-grupo label="Documento" />
-                        <x-export-option format="pdf" modal-id="modal-exportar-participantes"
-                                         overlay="download-overlay-participantes"
-                                         post-path="/app/participantes/exportar-pdf" ids-fn="exportParticipantesIds" senha
-                                         vazio-msg="Selecione ao menos um participante para exportar."
-                                         descricao="Panorama da listagem em uma folha." />
                         <x-export-grupo label="Planilhas" />
                         <x-export-option format="xlsx" modal-id="modal-exportar-participantes"
                                          overlay="download-overlay-participantes"
                                          post-path="/app/participantes/exportar-xlsx" ids-fn="exportParticipantesIds"
                                          vazio-msg="Selecione ao menos um participante para exportar."
-                                         descricao="Uma linha por participante: papel, notas, movimentado e regularidade." />
+                                         descricao="Uma linha por participante, com regularidade e última consulta." />
                         <x-export-option format="csv" modal-id="modal-exportar-participantes"
                                          overlay="download-overlay-participantes"
                                          post-path="/app/participantes/exportar-csv" ids-fn="exportParticipantesIds"
                                          vazio-msg="Selecione ao menos um participante para exportar."
                                          descricao="Mesmas colunas do XLSX, uma linha por participante." />
                     </x-export-menu>
-                    <button type="button" id="btn-dossie-lote" class="auth-control inline-flex items-center justify-center gap-2 rounded border border-gray-300 bg-white text-gray-700 transition hover:bg-gray-50">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                        </svg>
-                        Dossiê PDF
-                    </button>
                     <button type="button" id="btn-monitorar-selecionados" class="auth-control inline-flex items-center justify-center gap-2 rounded bg-gray-800 text-white transition hover:bg-gray-700">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
@@ -443,28 +420,8 @@
     </x-slot:rodape>
 </x-modal-painel>
 
-{{-- Modal de dossiê em lote (espelha o de /app/clientes) --}}
 {{-- Overlay do download (spinner) — usado pelo modal Exportar (POST ids[] via iframe) --}}
 <x-download-overlay id="download-overlay-participantes" texto="Gerando arquivo…" />
-
-<x-modal-painel id="modal-dossie-lote" titulo="Gerar dossiê (PDF)" largura="28rem"
-                subtitulo="Um PDF único por participante, ordenado por volume."
-                fechar-id="btn-cancelar-dossie-lote">
-    <p class="text-sm text-gray-500 mb-4 leading-relaxed">
-        Cadastro, movimentação EFD, certidões e score de cada participante, num arquivo só.
-    </p>
-    <label class="block text-sm text-gray-500 mb-1" for="dossie-lote-escopo">Participantes</label>
-    <select id="dossie-lote-escopo" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded">
-        <option value="selecionados" id="dossie-lote-opt-selecionados" class="hidden">Participantes selecionados</option>
-        <option value="">Todos os participantes (filtros atuais)</option>
-    </select>
-
-    <x-slot:rodape>
-        <x-acoes-modal fechar-id="btn-cancelar-dossie-lote-rodape">
-            <x-botao-modal id="btn-confirmar-dossie-lote">Gerar PDF</x-botao-modal>
-        </x-acoes-modal>
-    </x-slot:rodape>
-</x-modal-painel>
 
 <script>
 (function() {
@@ -735,7 +692,7 @@
             });
         }
 
-        // Escopo dos exports (PDF/XLSX/CSV): os participantes selecionados na grade. O componente
+        // Escopo dos exports (XLSX/CSV): os participantes selecionados na grade. O componente
         // export-option monta o POST ids[] num iframe oculto e cuida do overlay/cookie.
         window.exportParticipantesIds = function() {
             return getIdsSelecionados();
@@ -831,115 +788,6 @@
                 } finally {
                     btnConfirmarBulkDelete.disabled = false;
                     btnConfirmarBulkDelete.textContent = 'Excluir';
-                }
-            });
-        }
-
-        // === Dossiê em lote (espelha /app/clientes) ===
-        // Submit é form POST (não fetch) para o navegador tratar a resposta como
-        // download, mantendo a página atual intacta.
-        var modalDossieLote = document.getElementById('modal-dossie-lote');
-        var btnCancelarDossieLote = document.getElementById('btn-cancelar-dossie-lote');
-        var btnConfirmarDossieLote = document.getElementById('btn-confirmar-dossie-lote');
-        var selectDossieEscopo = document.getElementById('dossie-lote-escopo');
-
-        function abrirModalDossieLote() {
-            if (!modalDossieLote) return;
-            // Opção "Participantes selecionados" só existe quando há seleção — e vira o default.
-            var opt = document.getElementById('dossie-lote-opt-selecionados');
-            if (opt) {
-                var total = selectedIds.size;
-                opt.classList.toggle('hidden', total === 0);
-                opt.disabled = total === 0;
-                opt.textContent = 'Participantes selecionados (' + total + ')';
-                if (selectDossieEscopo) {
-                    selectDossieEscopo.value = total > 0 ? 'selecionados' : '';
-                }
-            }
-            window.modalPainel('modal-dossie-lote', true);
-        }
-
-        function fecharModalDossieLote() {
-            window.modalPainel('modal-dossie-lote', false);
-        }
-
-        ['btn-dossie-lote', 'btn-dossie-lote-header'].forEach(function(btnId) {
-            var btn = document.getElementById(btnId);
-            if (btn) btn.addEventListener('click', abrirModalDossieLote);
-        });
-        ['btn-cancelar-dossie-lote', 'btn-cancelar-dossie-lote-rodape'].forEach(function (id) {
-            var b = document.getElementById(id);
-            if (b) b.addEventListener('click', fecharModalDossieLote);
-        });
-
-        function submitDossieLote(ids) {
-            var tokenMeta = document.querySelector('meta[name="csrf-token"]');
-            var form = document.createElement('form');
-            form.method = 'POST';
-            form.action = '/app/participantes/dossie-lote';
-            form.style.display = 'none';
-
-            var token = document.createElement('input');
-            token.type = 'hidden';
-            token.name = '_token';
-            token.value = tokenMeta ? tokenMeta.content : '';
-            form.appendChild(token);
-
-            ids.forEach(function(id) {
-                var input = document.createElement('input');
-                input.type = 'hidden';
-                input.name = 'ids[]';
-                input.value = id;
-                form.appendChild(input);
-            });
-
-            document.body.appendChild(form);
-            window.Downloads.form(form);
-            document.body.removeChild(form);
-            fecharModalDossieLote();
-            if (window.showToast) window.showToast('Gerando dossiê... o download começa em instantes.', 'info');
-        }
-
-        if (btnConfirmarDossieLote) {
-            btnConfirmarDossieLote.addEventListener('click', async function() {
-                var escolha = selectDossieEscopo ? selectDossieEscopo.value : '';
-
-                if (escolha === 'selecionados') {
-                    if (selectedIds.size === 0) return;
-                    submitDossieLote(Array.from(selectedIds));
-                    return;
-                }
-
-                // Todos os participantes respeitando os filtros ativos da tela
-                // (mesma fonte do "Selecionar todos").
-                btnConfirmarDossieLote.disabled = true;
-                btnConfirmarDossieLote.textContent = 'Carregando...';
-                try {
-                    var params = new URLSearchParams();
-                    var formF = document.getElementById('form-filtros');
-                    if (formF) {
-                        ['importacao', 'cliente', 'origem', 'tipo_documento', 'busca', 'regime', 'situacao', 'uf', 'relacao', 'papel', 'status_consulta', 'regularidade', 'monitorado'].forEach(function(name) {
-                            var field = formF.querySelector('[name="' + name + '"]');
-                            if (field && field.value) params.set(name, field.value);
-                        });
-                    }
-                    var url = '/app/participantes/todos-ids' + (params.toString() ? '?' + params.toString() : '');
-                    var res = await fetch(url, {
-                        headers: {
-                            'X-Requested-With': 'XMLHttpRequest',
-                            'Accept': 'application/json',
-                        },
-                    });
-                    var data = await res.json();
-                    if (!data.success) throw new Error('Erro ao buscar participantes');
-                    if (!data.ids || data.ids.length === 0) throw new Error('Nenhum participante para gerar o dossiê');
-                    submitDossieLote(data.ids.slice(0, 500));
-                } catch (err) {
-                    console.error('[Participantes] Erro no dossiê em lote:', err);
-                    window.showToast && window.showToast(err.message || 'Erro ao gerar o dossiê em lote', 'error');
-                } finally {
-                    btnConfirmarDossieLote.disabled = false;
-                    btnConfirmarDossieLote.textContent = 'Gerar PDF';
                 }
             });
         }

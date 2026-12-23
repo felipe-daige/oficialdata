@@ -6,11 +6,6 @@ use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
 
-/**
- * As 6 telas de export trocaram os 3 botões inline por 1 botão "Exportar" que abre um
- * modal de formato. Estes testes renderizam as views por HTTP — compilar o Blade não basta:
- * componente não fechado gera PHP inválido que só estoura no render (bug de 2026-07-08).
- */
 beforeEach(function () {
     $this->user = User::factory()->create([
         'trial_used' => true,
@@ -35,12 +30,15 @@ it('renderiza o botão único Gerar relatório e o modal de formato', function (
     $resp->assertOk();
     $html = $resp->getContent();
 
-    // Botão único + modal de formato com as 3 opções.
     expect($html)->toContain('id="app" class="auth-ui flex-1"');
     expect($html)->toContain('data-export-menu="'.$modalId.'"');
     expect($html)->toContain('Gerar relatório');
     expect($html)->toContain('auth-control');
-    expect($html)->toContain('data-export-option="pdf"');
+    if ($url === '/app/alertas') {
+        expect($html)->toContain('data-export-option="pdf"', 'stroke="#b91c1c"');
+    } else {
+        expect($html)->not->toContain('data-export-option="pdf"', 'modal-dossie-lote', 'btn-dossie-lote');
+    }
     expect($html)->toContain('data-export-option="xlsx"');
     expect($html)->toContain('data-export-option="csv"');
 
@@ -51,10 +49,8 @@ it('renderiza o botão único Gerar relatório e o modal de formato', function (
     expect($html)->toContain('Planilha Excel (.xlsx)');
     expect($html)->toContain('Planilha CSV (.csv)');
     expect($html)->toContain('Planilhas');
-    expect($html)->toContain('Documento');
 
     // Ícone próprio por formato (tinta inline — nunca classe Tailwind de cor).
-    expect($html)->toContain('stroke="#b91c1c"');  // pdf
     expect($html)->toContain('stroke="#047857"');  // xlsx
     expect($html)->toContain('stroke="#1d4ed8"');  // csv
 })->with('telas de export');
@@ -92,12 +88,7 @@ it('POST de export anexa o cookie bi_download para o overlay fechar', function (
         ->assertCookie('bi_download', 'tok123');
 });
 
-/**
- * Detalhe de cliente e participante trocaram os botões/links de export bespoke pelo mesmo
- * botão único "Exportar" + modal de formato do design system (x-export-menu). Single-entity
- * só tem PDF + XLSX (não há rota CSV), então o modal traz 2 opções — não 3.
- */
-it('perfil do cliente usa o modal DS de export (PDF + XLSX) e não o bespoke antigo', function () {
+it('oferece o XLSX direto nas ações do cliente', function () {
     $cliente = \App\Models\Cliente::create([
         'user_id' => $this->user->id, 'documento' => '11222333000181',
         'tipo_pessoa' => 'PJ', 'razao_social' => 'ACME LTDA', 'ativo' => true,
@@ -105,7 +96,6 @@ it('perfil do cliente usa o modal DS de export (PDF + XLSX) e não o bespoke ant
 
     $html = $this->actingAs($this->user)->get('/app/cliente/'.$cliente->id)->assertOk()->getContent();
 
-    // Botão único + modal de formato do design system.
     expect($html)->toContain('data-proximos-passos');
     expect($html)->toContain('data-proximos-passos-acoes');
     expect($html)->toContain('data-proximos-passos-perigo');
@@ -114,24 +104,13 @@ it('perfil do cliente usa o modal DS de export (PDF + XLSX) e não o bespoke ant
     expect($html)->not->toContain('Visão Geral');
     expect($html)->not->toContain('Base vinculada ao cadastro');
     expect($html)->not->toContain('Notas unificadas EFD e XML');
-    expect($html)->toContain('data-export-menu="modal-exportar-cliente-show"');
-    expect($html)->toContain('data-export-option="pdf"');
-    expect($html)->toContain('data-export-option="xlsx"');
-    expect($html)->toContain('download-overlay-cliente-show');
-    expect($html)->toContain('/app/cliente/'.$cliente->id.'/dossie');
-    // Seletor de participantes (top N) preservado dentro do modal — só afeta o PDF.
-    expect($html)->toContain('id="dossie-show-top"');
-
-    // Single-entity não tem CSV: o modal traz só PDF + XLSX.
-    expect($html)->not->toContain('data-export-option="csv"');
-
-    // Sobrou nada do modal/botões bespoke antigos.
-    expect($html)->not->toContain('id="btn-dossie-cliente"');
-    expect($html)->not->toContain('id="btn-dossie-xlsx-show"');
-    expect($html)->not->toContain('id="modal-dossie-show"');
+    expect(substr_count($html, 'Gerar relatório (.xlsx)'))->toBe(1);
+    expect($html)->not->toContain('aria-controls="modal-exportar-');
+    expect($html)->toContain('data-download', '/app/cliente/'.$cliente->id.'/exportar-xlsx')
+        ->not->toContain('/app/cliente/'.$cliente->id.'/dossie');
 });
 
-it('perfil do participante usa o modal DS de export (PDF + XLSX) e não os links soltos', function () {
+it('oferece o XLSX direto nas ações do participante', function () {
     $participante = \App\Models\Participante::create([
         'cliente_id' => donoTeste($this->user->id),
         'user_id' => $this->user->id, 'documento' => '44555666000177',
@@ -144,19 +123,13 @@ it('perfil do participante usa o modal DS de export (PDF + XLSX) e não os links
     expect($html)->toContain('data-proximos-passos-acoes');
     expect($html)->toContain('Ações do participante');
     expect($html)->toContain('Nova consulta');
-    expect($html)->toContain('data-export-menu="modal-exportar-participante"');
-    expect($html)->toContain('data-export-option="pdf"');
-    expect($html)->toContain('data-export-option="xlsx"');
-    expect($html)->toContain('download-overlay-participante-show');
-    expect($html)->toContain('/app/participante/'.$participante->id.'/dossie');
-    expect($html)->not->toContain('data-export-option="csv"');
-
-    // Os dois <a> soltos ("Exportar PDF"/"Exportar XLSX", target=_blank) sumiram.
-    expect($html)->not->toContain('>Exportar PDF</a>');
-    expect($html)->not->toContain('>Exportar XLSX</a>');
+    expect(substr_count($html, 'Gerar relatório (.xlsx)'))->toBe(1);
+    expect($html)->not->toContain('aria-controls="modal-exportar-');
+    expect($html)->toContain('data-download', '/app/participante/'.$participante->id.'/exportar-xlsx')
+        ->not->toContain('/app/participante/'.$participante->id.'/dossie');
 });
 
-it('dossiê de entidade única anexa o cookie bi_download quando vem download_token', function () {
+it('planilha individual anexa o cookie bi_download quando vem download_token', function () {
     $cliente = \App\Models\Cliente::create([
         'user_id' => $this->user->id, 'documento' => '11222333000182',
         'tipo_pessoa' => 'PJ', 'razao_social' => 'ACME 2', 'ativo' => true,
@@ -168,12 +141,12 @@ it('dossiê de entidade única anexa o cookie bi_download quando vem download_to
     ]);
 
     $this->actingAs($this->user)
-        ->get('/app/cliente/'.$cliente->id.'/dossie?formato=xlsx&download_token=tokcli')
+        ->get('/app/cliente/'.$cliente->id.'/exportar-xlsx?download_token=tokcli')
         ->assertOk()
         ->assertCookie('bi_download', 'tokcli');
 
     $this->actingAs($this->user)
-        ->get('/app/participante/'.$participante->id.'/dossie?formato=xlsx&download_token=tokpar')
+        ->get('/app/participante/'.$participante->id.'/exportar-xlsx?download_token=tokpar')
         ->assertOk()
         ->assertCookie('bi_download', 'tokpar');
 });

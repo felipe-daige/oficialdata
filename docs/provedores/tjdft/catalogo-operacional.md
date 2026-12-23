@@ -16,7 +16,7 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 
 | Chave / implementação | Provider declarado | Natureza do caminho | `pronta()` | Selecionável PF / PJ | Caminho direto relacionado |
 |---|---|---|---|---|---|
-| [certidao_tjdft_civel](../../../app/Services/Consultas/Fontes/Advocacia/TjdftCivelFonte.php) | `tjdft_certidoes` | Próprio | sim | fora da vitrine / sim | — |
+| [certidao_tjdft_civel](../../../app/Services/Consultas/Fontes/Advocacia/TjdftCivelFonte.php) | `tjdft_certidoes` | Próprio | sim | sim, desde a prova de 22/12/2026 / sim | — |
 | [certidao_tjdft_falencia](../../../app/Services/Consultas/Fontes/Advocacia/TjdftFalenciaFonte.php) | `tjdft_certidoes` | Próprio | sim | fora da vitrine / sim | — |
 | [certidao_tjdft_criminal](../../../app/Services/Consultas/Fontes/Advocacia/TjdftCriminalFonte.php) | `tjdft_certidoes` | Próprio | sim | fora da vitrine / sim | — |
 | [certidao_tjdft_especial](../../../app/Services/Consultas/Fontes/Advocacia/TjdftEspecialFonte.php) | `tjdft_certidoes` | Próprio | sim | fora da vitrine / sim | — |

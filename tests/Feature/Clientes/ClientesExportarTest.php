@@ -16,22 +16,6 @@ beforeEach(function () {
     ]);
 });
 
-it('baixa o PDF de listagem dos clientes selecionados', function () {
-    $resp = $this->actingAs($this->user)->post('/app/clientes/exportar-pdf', ['ids' => [$this->clienteId]]);
-
-    $resp->assertOk();
-    expect($resp->headers->get('content-type'))->toContain('application/pdf');
-    expect(substr($resp->getContent(), 0, 4))->toBe('%PDF');
-});
-
-it('exige ids (validação falha sem seleção)', function () {
-    // POST web (form): validação falha redireciona de volta com erro de sessão.
-    $this->actingAs($this->user)->post('/app/clientes/exportar-pdf', [])
-        ->assertSessionHasErrors('ids');
-    $this->actingAs($this->user)->post('/app/clientes/exportar-pdf', ['ids' => []])
-        ->assertSessionHasErrors('ids');
-});
-
 it('ignora ids de outro usuário e redireciona quando nada é válido', function () {
     $outro = User::factory()->trialAtivo()->create();
     $alheio = DB::table('clientes')->insertGetId([
@@ -40,15 +24,9 @@ it('ignora ids de outro usuário e redireciona quando nada é válido', function
         'created_at' => now(), 'updated_at' => now(),
     ]);
 
-    $this->actingAs($this->user)->post('/app/clientes/exportar-pdf', ['ids' => [$alheio]])
+    $this->actingAs($this->user)->post('/app/clientes/exportar-xlsx', ['ids' => [$alheio]])
         ->assertRedirect(route('app.clientes'));
 });
-
-it('exige autenticação', function () {
-    $this->post('/app/clientes/exportar-pdf', ['ids' => [$this->clienteId]])->assertRedirect('/login');
-});
-
-// ── Planilhas (XLSX/CSV) — mesma seleção, mesmas colunas do PDF ──
 
 it('baixa o XLSX da carteira selecionada', function () {
     $resp = $this->actingAs($this->user)->post('/app/clientes/exportar-xlsx', ['ids' => [$this->clienteId]]);

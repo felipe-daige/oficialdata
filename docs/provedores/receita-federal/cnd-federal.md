@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-07
+atualizado: 2026-12-22
 owner: OficialData
 tags: [plataforma, rpa, cnd, receita-federal, pgfn, captcha, hcaptcha, serpro]
 ---
@@ -9,7 +9,70 @@ tags: [plataforma, rpa, cnd, receita-federal, pgfn, captcha, hcaptcha, serpro]
 
 ---
 
-# 🔴 ESTADO — DESLIGADO; a InfoSimples atende toda CND Federal (remedido 2026-09-29)
+# 🟢 ESTADO (22/12/2026): LIGADO para PF e PJ, pelo atendente do CIB
+
+**O que mudou.** A porta da tela de certidões (`api/consulta/validar-contribuinte`, hCaptcha
+`4a65992d-58fc-4812-8b87-789f7e7c4c4b`) recusa Chrome limpo com `023`, como desde 09/2026, e **abre sem
+desafio no Chrome do atendente do CIB** (rpa-1, `:98`, perfil `/estado/chromes/cib/perfil`), logado no
+portal da Receita com o e-CNPJ. Controle no mesmo dia: o robô antigo (`/app/src/cnd-federal/emissao.js`,
+Chrome novo) ainda deu `023`. A condição de reabertura de 07/11 ("a porta do certificado destravar") é
+esta. Não exige nó novo nem egresso novo: o atendente já existe e se reloga sozinho.
+
+**Caminho.** `CndFederalDiretaFonte` (gate `cnd_federal_direta` em `advocacia.fontes_publicas_liberadas`)
+→ `RfbCertidoesProvider` → `App\Services\Consultas\Rfb\CertidoesFila` (arquivo em
+`storage/app/private/rpa/rfb-certidoes/pedidos`, espera `rpa.rfb_certidoes.espera` = 170 s) →
+`docker/rpa/ferramentas/cib-atendente.mjs` (segunda fila, aba própria) → `rfb-certidoes.mjs`.
+`pronta()` = gate + batimento do atendente em `rpa/rfb-certidoes/status.json` com até 90 s. Atendente
+parado: a fonte some e a `cnd_federal` da InfoSimples atende. `cnd_obra` usa o mesmo transporte e segue
+com o gate fechado (sem CNO próprio para provar). ITR/CIB rural: contrato lido, sem fonte.
+
+**Contrato do portal novo** (`https://servicos.receitafederal.gov.br/servico/certidoes/`, lido do bundle):
+
+| Tipo | Rota da tela | `tipoContribuinteEnum` | Campos | Piso da consulta |
+|---|---|---|---|---|
+| PJ | `#/home/cnpj` | `CNPJ` | `niContribuinte` | 01/09/2005 |
+| PF | `#/home/cpf` | `CPF` | `niContribuinte`, `dataNascimento` (DD/MM/AAAA) | 01/09/2005 |
+| Obra | `#/home/cno` | `CNO` | `niContribuinte`, `afericao` (3 dígitos) | 01/06/2021 |
+| Imóvel rural | `#/home/cib` | `CIB` | `niContribuinte` (CIB, 8) | 22/01/2018 |
+
+1. **Consultar** (botão "Consultar Certidão"): `validar-contribuinte` com `X-Captcha-Token`, que a própria
+   tela resolve, devolve `idConsulta`. Depois `POST api/consulta` (`tipoPesquisa: DATA_EMISSAO`, período de
+   12 meses) lista as certidões e `GET api/consulta/seg-via/{idCertidao}` traz o PDF. Certidão Válida no
+   período = 2ª via, sem emitir.
+2. **Emitir** (botão "Emitir Certidão"): `POST api/Emissao/verificar`. `{"status":"Emitida"}` = já existe
+   válida (modal "Certidão Válida Encontrada"). Senão `POST api/Emissao` a cada 5 s enquanto
+   `EmProcessamento`. Sucesso traz só `pdf`; tipo, número e validade vêm da reconsulta, ou do texto do PDF
+   (`CertidaoPdf`) se a reconsulta falhar. Sem nenhum dos dois: INDETERMINADO, nunca "Negativa".
+3. `statusEmissao`: `SemDireitoCertidao` e `SituacaoCadastralImpeditiva` = INDETERMINADO;
+   `NaoCadastrado`, `AfericaoCancelada` e `DataNascimentoDiferente` = dado recusado (`erro_participante`).
+   `023`/`DESAFIO` = relogin forçado uma vez e nova volta. `105`, `FREIO`, `SEM_SESSAO`, `EMITIDA`,
+   `EXPIRADO`, `SEM_RESPOSTA_ATENDENTE` e `ATENDENTE_PARADO` = retry sem cobrança.
+
+**Armadilhas da tela (custaram corridas).** Máscara de CPF/CNPJ/data só aceita tecla real
+(`Input.dispatchKeyEvent`, `digitarTexto` do `cdp-browser-ws`); valor posto por script chega cru e a tela
+diz "CNPJ inválido". A aba precisa de `bringToFront` + foco. A página rola com animação: ler a posição do
+botão até estabilizar. O SPA chama `api/...` com URL RELATIVA: filtro do espião casa `(^|/)api/`.
+
+**Limites.** Freio de 30 emissões por hora no atendente (`CERTIDOES_HORA`). Um pedido por vez,
+dividindo o atendente com o CIB; pedido com mais de 160 s é descartado. O relogin com captcha (2Captcha,
+~R$ 0,04) é custo do atendente e não entra em `provedor_custos`. Ledger: o provider declara
+`price 0.0` e `billable false` em todo desfecho (teste em `RfbCertidoesProviderTest`); as 3 linhas de
+R$ 0,30 de 2026-09-04 (ids 866 a 868) vieram do código antigo.
+
+**InfoSimples morta, robô de pé (22/12/2026).** A InfoSimples devolve `603` (endpoint indisponível na
+conta) para a CND Federal desde 02/12/2026, e o breaker tirou a `cnd_federal` de toda venda: tela,
+relatórios, Ficha. Agora a `cnd_federal` é par INTEGRAL (`CaminhoDiretoResolver::diretaBastaSozinha`):
+com o robô pronto, sem bloqueio humano e com o breaker PRÓPRIO (`cnd_federal_direta`) fechado, o breaker
+da revenda não derruba a venda (`FonteRegistry::indisponivel`). Desligar o robô sem deploy, devolvendo
+o alvo à InfoSimples: `cnd_federal_direta` em `CONSULTAS_FONTES_PAUSADAS`, ou
+`CONSULTAS_PROVEDOR_RFB_CERTIDOES_ATIVO=false`, ou fechar a linha à mão no console. Vale para toda troca
+condicional do resolver (`ligada()`).
+
+**Provas (22/12/2026, R$ 0, sem solver):** ver [smokes](smokes.md#22122026--cnd-federal-pelo-atendente-do-cib).
+
+---
+
+# (Histórico) ESTADO até 21/12/2026: DESLIGADO; a InfoSimples atendia toda CND Federal (remedido 2026-09-29)
 
 > **Decisão reafirmada 2026-09-30 (Felipe):** fica na InfoSimples por ora, junto com `cadastro_pf` —
 > mesma raiz (a Receita recusa nosso egresso automatizado) e sem proxy `.gov`-capaz com boa reputação.
