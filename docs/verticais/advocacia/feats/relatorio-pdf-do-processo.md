@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-02
+atualizado: 2026-12-23
 owner: Felipe
 tags: [verticais, advocacia, feats, relatorio-pdf-do-processo]
 ---
@@ -8,6 +8,11 @@ tags: [verticais, advocacia, feats, relatorio-pdf-do-processo]
 # Relatório PDF do processo
 
 > **Status:** F1–F5 entregues (F1/F2/F4/F5 em 2026-08-01, F3 em 2026-08-02) — **fechada**
+> **23/12/2026:** individual e lote migrados para a Exportação de [`plataforma/pdf.md`](../../../plataforma/pdf.md#exportação).
+> O recorte é o processo (número, vara, classe), a lista são os eventos do recorte por dia (prazos em "Pedem Atenção")
+> e valores, onde tramita, partes e processos ligados vêm no fim. O lote acrescenta a coluna do número CNJ, a cobertura
+> e as respostas da busca. A ressalva e o aviso das 5 últimas movimentações ficam na nota final. Os templates
+> `reports/processo/*` saíram.
 > **Owner:** Felipe
 > **Índice:** [`README.md`](README.md)
 
@@ -42,7 +47,7 @@ resto dos PDFs do produto.
 
 - [x] **F1 — PDF do processo** (`GET /app/processos/{id}/relatorio.pdf`). Identificação, valor
       atualizado, onde tramita, partes, processos ligados e a linha do tempo. O corpo vive em
-      `reports/processo/_processo.blade.php`, **fonte única do individual e do lote** — dois
+      `ProcessosController::pdfDeProcessos`, **fonte única do individual e do lote** — dois
       markups para o mesmo documento divergiriam, e o que divergiria primeiro é a ressalva.
 - [x] **F2 — recorte por período e por tipo.** `?grupo=` e `?dias=` (30/90/180/365). Valor
       inventado cai em "trilha completa": o PDF nunca sai vazio por causa de query param forjado.
@@ -109,3 +114,5 @@ resto dos PDFs do produto.
   `reports/partials/_footer`. Validado em produção: processo 120 → **2 páginas / 129 KB**, ressalva
   em 2/2; lote do participante 1528 → **25 processos / 66 páginas / 789 KB**.
   12 testes em `tests/Feature/Monitoramento/RelatorioProcessoPdfTest.php`.
+- 2026-12-23 — Individual e lote no esqueleto da Exportação (`ProcessosController::pdfDeProcessos` → `Exportacao::pdf`), sem
+  `LimiteMemoria` de 1 GB: a lista sai em trechos com memória limitada. Testes reescritos para ler o texto do PDF.

@@ -103,15 +103,16 @@ O motor é Dompdf por `PdfReport`/`ParecerPdf`, salvo indicação explícita.
 | Evidência de consulta | `pdf/comprovante/index` | `ComprovanteArquivador::arquivarEvidenciaNadaConsta` |
 | Pesquisa prévia | `pdf/comprovante/index` | `ComprovanteArquivador` |
 | Participação societária | `reports/participacao-societaria` | `ComprovanteArquivador` |
-| Fiscal/BI | `reports/{bi-executivo,bi-cruzamentos,resumo-fiscal,notas-dashboard,catalogo,risk-score,alertas}` | Controllers respectivos; builders de export mantêm filtros e limites existentes |
+| Fiscal/BI | `reports/{bi-executivo,bi-cruzamentos,resumo-fiscal,notas-dashboard,catalogo,risk-score}` | Controllers respectivos; builders de export mantêm filtros e limites existentes |
+| Alertas | `pdf/exportacao` (desde 23/12/2026) | `DashboardController::alertasExportarPdf` |
 | Catálogo de itens | `autenticado/bi/catalogo-itens-pdf` | `BiCatalogoItensController` |
 | Clearance | `reports/{clearance-dashboard,clearance-busca-avulsa}`, `autenticado/clearance/pdf/relatorio` | `ClearanceController` |
-| Processo judicial | `reports/processo/{individual,lote}` | `ProcessosController`; corpo único `_processo` |
+| Processo judicial | `pdf/exportacao` (desde 23/12/2026) | `ProcessosController::pdfDeProcessos` |
 | Cálculos | `autenticado/{atualizacao-judicial,custo-processo}/pdf/memoria` | `AtualizacaoJudicialController`, `CustoProcessoController`; simples/completo no mesmo template |
 | Investigação | `pdf/dossie` desde 23/12/2026 ([Dossiê do Caso](../../plataforma/pdf.md#dossiê-do-caso)) | `GerarDossieInvestigacaoJob`, `DossieCaso`; a apresentação em paisagem foi apagada |
-| Acervo | `reports/acervo/{periodo,alvo}` | `BuscaBensController`, `RelatorioAcervo` |
+| Acervo | `pdf/exportacao` (desde 23/12/2026) | `BuscaBensController`, `RelatorioAcervo` |
 | Leitura da matrícula | `reports/matricula/leitura` | `MatriculaLeituraController` |
-| Auditoria da conta | `reports/trilha-atividade`, `reports/lgpd-trilha-consentimento` | `TrilhaExportBuilder`, `PrivacidadeController` |
+| Auditoria da conta | `pdf/exportacao` (desde 23/12/2026) | `TrilhaExportBuilder`, `PrivacidadeController` |
 | Requerimento | `requerimentos/tjsp-criminal-2g` | `RequerimentoTjspCriminal2g`; preservar formulário e campos exigidos |
 | Preços da API | `api_docs/precos-pdf` | `Api/DocsController` |
 | Catálogo comercial | `reports/catalogo-comercial` | `CatalogoPdfCommand` + `catalogo-comercial-imprimir.js`, **Chromium** |

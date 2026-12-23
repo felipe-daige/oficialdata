@@ -26,5 +26,11 @@
     </table>
 </div>
 @if ($continuacao && filled($lembrete ?? null))
-    <div class="lembrete apoio">{{ $lembrete }}</div>
+    <div class="lembrete apoio">
+        @if (is_array($lembrete))
+            @foreach ($lembrete as $rotuloLembrete => $valorLembrete)<span style="display: inline-block; margin-right: 24px">{{ $rotuloLembrete }}: <strong style="color: #0e1a2b">{{ $valorLembrete }}</strong></span>@endforeach
+        @else
+            {{ $lembrete }}
+        @endif
+    </div>
 @endif

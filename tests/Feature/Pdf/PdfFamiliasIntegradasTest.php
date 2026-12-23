@@ -7,7 +7,6 @@ use App\Models\ConsultaResultado;
 use App\Models\User;
 use App\Services\Investigacao\RelatorioAcervo;
 use App\Support\Bem;
-use App\Support\PdfReport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 
@@ -37,20 +36,16 @@ it('renderiza o acervo preservando achados e proveniência', function (string $c
         ]);
     }
     $acervo = app(RelatorioAcervo::class);
-    $entradas = [
-        'reports.acervo.periodo' => $acervo->porPeriodo($user, '2026-10-01', '2026-10-31'),
-        'reports.acervo.alvo' => $acervo->porAlvo($user, $cliente->documento, $cliente->nome),
-    ];
-    foreach ($entradas as $view => $dados) {
-        $html = view($view, $dados)->render();
-        expect($html)->toContain('não');
-        if ($view !== 'reports.acervo.periodo') {
-            expect($html)->toContain('529');
-        }
-        $bytes = PdfReport::render($view, $dados)->output();
+    $ultimo = 'DEMO-'.str_pad((string) $quantidade, 4, '0', STR_PAD_LEFT);
+    foreach (['periodo' => $acervo->pdf($user, '2026-10-01', '2026-10-31'), 'alvo' => $acervo->pdfDoAlvo($user, $cliente->documento, $cliente->nome)] as $tipo => $bytes) {
         expect($bytes)->toStartWith('%PDF');
-        if ($quantidade > 0 && ! ($view === 'reports.acervo.periodo' && $cenario === 'parcial')) {
-            expect($html)->toContain('DEMO-'.str_pad((string) $quantidade, 4, '0', STR_PAD_LEFT));
+        $texto = preg_replace('/\s+/u', ' ', (new Symfony\Component\Process\Process(['pdftotext', '-raw', '-', '-']))->setInput($bytes)->mustRun()->getOutput());
+        expect($texto)->toContain($quantidade === 0 ? 'Nenhum Registro' : 'Consultou');
+        if ($tipo === 'alvo') {
+            expect($texto)->toContain('529.982.247-25');
+        }
+        if ($quantidade > 0 && ! ($tipo === 'periodo' && $cenario === 'parcial')) {
+            expect($texto)->toContain($ultimo);
         }
     }
 })->with(['vazio' => ['vazio', 0], 'parcial' => ['parcial', 1], 'positivo' => ['positivo', 3], 'extenso' => ['extenso', 30]]);

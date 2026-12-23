@@ -2,13 +2,15 @@
 
 namespace App\Services\Accounts\Export;
 
+use App\Models\AccountActivityLog;
 use App\Support\CsvExport;
 use App\Support\HoraBr;
-use App\Support\PdfReport;
+use App\Support\Pdf\Exportacao;
 use App\Support\Reports\ReportTheme;
 use App\Support\Reports\XlsxReport;
 use App\Support\TrilhaConta;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -36,13 +38,14 @@ final class TrilhaExportBuilder
      */
     public const LIMITE_LINHAS = 50000;
 
-    /**
-     * Teto do PDF, muito abaixo do das planilhas. O PDF é o formato de ENTREGA (anexo de
-     * e-mail, peça de processo, resposta a titular), e um documento de milhares de páginas
-     * não é entregue nem lido — quem precisa da janela inteira leva a planilha, que é o
-     * formato de trabalho. Acima disso o arquivo diz, no corpo, que foi recortado.
-     */
-    public const LIMITE_LINHAS_PDF = 1500;
+    /** Ícone de cada grupo no PDF: cinza, nunca uma etiqueta colorida. */
+    private const ICONES = [
+        TrilhaConta::GRUPO_NAVEGACAO => 'olho',
+        TrilhaConta::GRUPO_ARQUIVOS => 'baixar',
+        TrilhaConta::GRUPO_CONSUMO => 'dinheiro',
+        TrilhaConta::GRUPO_DADOS => 'documento',
+        TrilhaConta::GRUPO_EQUIPE => 'pessoas',
+    ];
 
     /** @var list<string> */
     private const COLUNAS = [
@@ -105,54 +108,71 @@ final class TrilhaExportBuilder
     }
 
     /**
-     * PDF da trilha — MESMA query filtrada, colunas reduzidas.
+     * PDF da trilha: MESMA query filtrada, colunas reduzidas e no máximo `Exportacao::LIMITE` registros.
      *
-     * ⚠️ **O PDF leva MENOS colunas que CSV/XLSX, de propósito.** A4 retrato não comporta as 13
-     * colunas do arquivo de trabalho sem virar sopa de letras, então aqui ficam as sete que
-     * contam a história (quando, quem, tipo, ação, o quê, quanto, de onde) e o rodapé avisa
-     * onde estão método, rota, caminho, status e dispositivo. Um relatório ilegível não
-     * sustenta conclusão nenhuma — que é a mesma razão de o XLSX pintar só a coluna do tipo.
+     * ⚠️ **O PDF leva MENOS colunas que CSV/XLSX, de propósito.** A4 retrato não comporta as 13 colunas
+     * do arquivo de trabalho; ficam hora, pessoa, o que aconteceu, valor e origem, e a última página
+     * diz onde estão método, rota, caminho, status e dispositivo. O tipo é um ícone cinza; só o que foi
+     * barrado ganha cor, e os barrados abrem o documento em "Pedem Atenção".
      *
-     * @param  array{janela: int, membro: int|null, grupo: string|null}  $filtros
+     * @param  array{janela: int, membro: int|null, grupo: string|null, desde: \DateTimeInterface}  $filtros
      */
-    public function pdf(Builder $query, string $filename, string $conta, array $filtros, ?string $pessoa)
+    public function pdf(Builder $query, string $filename, string $conta, array $filtros, ?string $pessoa, string $geradoPor)
     {
-        $total = (clone $query)->count();
-
-        $linhas = [];
-        foreach ((clone $query)->with('ator')->orderByDesc('created_at')->limit(self::LIMITE_LINHAS_PDF)->cursor() as $log) {
-            $detalhes = is_array($log->detalhes) ? $log->detalhes : [];
-            $grupo = TrilhaConta::grupo($log->acao);
-
-            $linhas[] = [
-                'quando' => $log->created_at?->format('d/m/Y H:i') ?? '',
-                'pessoa' => trim(($log->ator?->name ?? 'Sistema').' '.($log->ator?->sobrenome ?? '')),
-                'tipo' => TrilhaConta::GRUPOS[$grupo]['label'] ?? '',
-                'hex' => TrilhaConta::GRUPOS[$grupo]['hex'] ?? ReportTheme::NEUTRO,
-                'acao' => TrilhaConta::verbo($log->acao),
-                // Só o que foi BARRADO puxa vermelho: pintar mais que isso transforma
-                // evidência em cartaz (mesma regra do XLSX).
-                'acao_hex' => in_array($log->acao, [TrilhaConta::NEGADO, TrilhaConta::COTA_ESTOUROU], true)
-                    ? ReportTheme::IRREGULAR
-                    : '#374151',
-                'descricao' => TrilhaConta::objeto($log),
-                'valor' => TrilhaConta::valor($log),
-                'ip' => (string) ($log->ip ?? ''),
-            ];
+        $porAcao = (clone $query)->selectRaw('acao, count(*) as total')->groupBy('acao')->pluck('total', 'acao');
+        $total = (int) $porAcao->sum();
+        $porGrupo = [];
+        foreach ($porAcao as $acao => $n) {
+            $porGrupo[TrilhaConta::grupo((string) $acao)] = ($porGrupo[TrilhaConta::grupo((string) $acao)] ?? 0) + (int) $n;
         }
+        arsort($porGrupo);
+        $barradas = [TrilhaConta::NEGADO, TrilhaConta::COTA_ESTOUROU];
+        $totalBarrados = (int) $porAcao->only($barradas)->sum();
+        $gasto = (float) (clone $query)->where('acao', TrilhaConta::CONSUMO)->sum(DB::raw("cast(detalhes->>'valor' as numeric)"));
+        $linha = function (AccountActivityLog $log) use ($barradas): array {
+            return Exportacao::quando($log->created_at) + [
+                'quem' => trim(($log->ator?->name ?? 'Sistema').' '.($log->ator?->sobrenome ?? '')),
+                'icone' => self::ICONES[TrilhaConta::grupo($log->acao)] ?? 'documento',
+                'acao' => TrilhaConta::verbo($log->acao),
+                'descricao' => TrilhaConta::objeto($log),
+                'valor' => ($valor = TrilhaConta::valor($log)) === null ? null : number_format($valor, 2, ',', '.'),
+                'origem' => (string) ($log->ip ?? ''),
+                'alerta' => in_array($log->acao, $barradas, true),
+            ];
+        };
+        $atencao = $totalBarrados === 0 ? [] : (clone $query)->whereIn('acao', $barradas)->with('ator')
+            ->latest('created_at')->limit(5)->get()
+            ->map(fn (AccountActivityLog $log) => ['quando' => HoraBr::de($log->created_at, 'd/m/Y H:i')] + $linha($log))->all();
+        $periodo = HoraBr::de($filtros['desde'], 'd/m/Y').' a '.HoraBr::agora('d/m/Y');
+        $tipos = $filtros['grupo'] === null ? 'Todos' : (TrilhaConta::GRUPOS[$filtros['grupo']]['label'] ?? $filtros['grupo']);
+        $pessoas = $pessoa ?? 'Toda a Equipe, '.(clone $query)->distinct()->count('actor_user_id');
+        $complemento = array_filter([
+            $totalBarrados > 0 ? number_format($totalBarrados, 0, ',', '.').($totalBarrados === 1 ? ' barrado' : ' barrados') : null,
+            $gasto > 0 ? 'R$ '.number_format($gasto, 2, ',', '.').' gastos' : null,
+        ]);
 
-        return PdfReport::render('reports.trilha-atividade', [
-            'conta' => $conta,
-            'pessoa' => $pessoa,
-            'janela' => $filtros['janela'],
-            'grupoLabel' => $filtros['grupo'] === null
-                ? 'Todos os tipos'
-                : (TrilhaConta::GRUPOS[$filtros['grupo']]['label'] ?? $filtros['grupo']),
-            'linhas' => $linhas,
-            'total' => $total,
-            'truncado' => $total > count($linhas),
-            'gerado_em' => HoraBr::agora(),
-        ])->download($filename);
+        $pdf = Exportacao::pdf([
+            'titulo' => 'Trilha de Atividade',
+            'prefixo' => 'TR',
+            'chave' => $conta.'|'.$filtros['janela'].'|'.$filtros['membro'].'|'.$filtros['grupo'],
+            'recorte' => ['Conta' => $conta, 'Pessoas' => $pessoas, 'Período' => $periodo, 'Tipos' => $tipos],
+            'lembrete' => ['Conta' => $conta, 'Período' => $periodo],
+            'unidade' => ['Registro', 'Registros'],
+            'colunas' => ['hora' => 'Hora', 'quem' => 'Pessoa', 'valor' => 'Valor em R$', 'origem' => 'Origem'],
+            'complemento' => implode(', ', $complemento),
+            'porTipo' => array_map(fn ($grupo, $n) => ['icone' => self::ICONES[$grupo], 'rotulo' => TrilhaConta::GRUPOS[$grupo]['label'], 'n' => $n],
+                array_keys($porGrupo), $porGrupo),
+            'atencao' => ['rotulo' => ['Barrado', 'Barrados'], 'total' => $totalBarrados, 'linhas' => $atencao],
+            'inicio' => HoraBr::de($filtros['desde'], 'Y-m-d'),
+            'restante' => 'estão na planilha desta tela',
+            'nota' => 'Ficam só na planilha, por não caberem em A4: método, rota, caminho, status HTTP e dispositivo.',
+            'procedencia' => ['Gerado por' => $geradoPor, 'Filtro' => ($pessoa ?? 'Toda a Equipe').', '.($filtros['grupo'] === null ? 'Todos os Tipos' : $tipos), 'Conta' => $conta],
+        ], (clone $query)->with('ator')->orderByDesc('created_at')->orderByDesc('id')->limit(Exportacao::LIMITE)->get()->map($linha), $total);
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+        ]);
     }
 
     /**
