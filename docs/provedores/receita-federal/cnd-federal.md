@@ -74,6 +74,13 @@ visível e em foco: o `execute()` do captcha não devolve. Máquina com carga 35
 sessões em 4 núcleos). Hipóteses em aberto: CPU (prova de trabalho do hCaptcha) ou reputação do IP depois
 de muitas tentativas na mesma noite. A conferência do ponteiro aceita rótulo sobre o campo (#757).
 
+**API pública `cnd-federal` (23/12/2026).** `POST /v1/consultas/cnd-federal` (escopo
+`consultas:cnd-federal`), spec `EspecificacaoCndFederal` sobre a chave `cnd_federal_direta`: só o robô,
+nunca a revenda. `cpf_cnpj` + `birthdate` (AAAA-MM-DD, obrigatória para CPF). Faixa própria
+(`rfb_certidoes` em `api.provedores_proprios`). PDF incluso: a fonte não é `FonteDocumentoOficialDaOrigem`,
+então `documento_url` sai sempre que há documento. Robô parado = `602` sem cobrar. Aberta com as duas provas
+R$ 0 de 23/12 no CNPJ da casa.
+
 **Limites.** Freio de 30 emissões por hora no atendente (`CERTIDOES_HORA`). Um pedido por vez,
 dividindo o atendente com o CIB; pedido com mais de 160 s é descartado. O relogin com captcha (2Captcha,
 ~R$ 0,04) é custo do atendente e não entra em `provedor_custos`. Ledger: o provider declara

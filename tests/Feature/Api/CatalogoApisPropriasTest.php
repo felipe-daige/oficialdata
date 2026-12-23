@@ -186,6 +186,8 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         'certidao-tjmg-criminal',
         // Aberta em 10/11: o doc dizia "aberta desde 16/10" e o código era `somenteAdmin()`.
         'cndt',
+        // Aberta em 23/12/2026: robô da Receita (atendente do CIB), 2 provas R$ 0 no CNPJ da casa.
+        'cnd-federal',
         // Cobertura de UM município (Piumhi/MG), derivada de `CndMunicipalDiretaFonte`: fora dela a
         // consulta é recusada na entrada, sem cobrar.
         'cnd-municipal-direta',
