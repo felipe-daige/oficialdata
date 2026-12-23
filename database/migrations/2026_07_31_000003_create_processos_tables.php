@@ -459,6 +459,7 @@ return new class extends Migration
                 rascunho jsonb,
                 chave_rascunho uuid,
                 revisao integer NOT NULL DEFAULT 0,
+                versao smallint NOT NULL DEFAULT 1,
                 CONSTRAINT calculos_honorario_cliente_id_foreign
                     FOREIGN KEY (cliente_id) REFERENCES clientes(id) ON DELETE SET NULL,
                 CONSTRAINT calculos_honorario_user_id_foreign
@@ -511,6 +512,8 @@ return new class extends Migration
             $table->jsonb('rascunho')->nullable();
             $table->uuid('chave_rascunho')->nullable();
             $table->integer('revisao')->default(0);
+            // Recalculou e salvou: Versão N+1 no PDF, com o mesmo Nº.
+            $table->smallInteger('versao')->default(1);
 
             $table->index(['user_id', 'cliente_id']);
             $table->index(['user_id', 'updated_at']);

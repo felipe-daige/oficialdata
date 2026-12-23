@@ -14,14 +14,24 @@
                     <div class="numero mono">Nº {{ $numero }}</div>
                 @endunless
             </td>
+            @if ($marcaCliente && ! $marcaCliente['logo'])
+                {{-- Sem logo, o nome (até 2 linhas) e o contato embaixo: na Peça Jurídica, a OAB. --}}
+                <td class="marca" style="width: {{ $continuacao ? 280 : 320 }}px">
+                    <div style="{{ $continuacao ? 'font-size: 13px; line-height: 16px; padding-right: 2px' : (mb_strlen($marcaCliente['nome']) > 24 ? 'font-size: 16px; line-height: 20px' : 'font-size: 20px; line-height: 24px; margin-top: -4px') }}">{{ $marcaCliente['nome'] }}</div>
+                    @if (! $continuacao && filled($marcaCliente['contato']))
+                        <div class="apoio" style="font-weight: 400">{{ $marcaCliente['contato'] }}</div>
+                    @endif
+                </td>
+            @else
             <td class="marca">
-                @if ($marcaCliente && ! $marcaCliente['logo'])
-                    {{ $marcaCliente['nome'] }}
-                @else
+                @if ($marcaCliente)
                     <img src="{{ $marcaCliente['logo'] ?? $logoOficial }}" alt="{{ $marcaCliente['nome'] ?? 'OficialData' }}"
                          style="height: {{ $altura }}px; max-width: 192px; margin-top: {{ $continuacao ? -6 : -9 }}px">
+                @else
+                    <img src="{{ $logoOficial }}" alt="OficialData" style="height: {{ $altura }}px; max-width: 192px; margin-top: {{ $continuacao ? -6 : -9 }}px">
                 @endif
             </td>
+            @endif
         </tr>
     </table>
 </div>

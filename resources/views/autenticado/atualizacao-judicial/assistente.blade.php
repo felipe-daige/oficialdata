@@ -491,6 +491,12 @@
                     <button type="button" data-acao="pdf" data-modelo-pdf="completo" title="Inclui lançamentos, índices e fatores de correção" class="auth-control px-4 bg-white border border-gray-300 text-gray-700 rounded text-sm hover:bg-gray-50 disabled:opacity-50">PDF completo</button>
                     <button type="button" data-acao="excel" class="auth-control px-4 bg-white border border-gray-300 text-gray-700 rounded text-sm hover:bg-gray-50 disabled:opacity-50">Planilha Excel</button>
                 </div>
+                @if(!empty($bensPenhora))
+                    <label class="flex items-center gap-3 text-sm mt-2" style="min-height:44px;color:var(--ui-text)">
+                        <input type="checkbox" data-incluir-bens checked style="accent-color:var(--ui-text)">
+                        <span>Incluir Bens à Penhora no PDF</span>
+                    </label>
+                @endif
             </div>
     </section>
 

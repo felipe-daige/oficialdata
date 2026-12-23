@@ -131,7 +131,7 @@ sumir — sem isso a soma do fluxo não bateria com o total. Cravado em teste.
 | Controller | `app/Http/Controllers/Dashboard/CustoProcessoController.php` |
 | Editor | `resources/views/autenticado/custo-processo/editor.blade.php` |
 | "Como funciona" | `resources/views/autenticado/custo-processo/partials/como-funciona.blade.php` |
-| PDF | `resources/views/autenticado/custo-processo/pdf/memoria.blade.php` |
+| PDF | `App\Support\Pdf\Calculo::custo` + `resources/views/pdf/calculo/custo.blade.php` (ver `docs/plataforma/pdf.md`, Peça Jurídica) |
 | Front | `public/js/custo-processo.js` |
 | Migration | `database/migrations/2026_07_31_000002_create_custo_processo_tables.php` |
 

@@ -20,12 +20,13 @@ no mesmo PR, os templates velhos que substitui. No fim, `reports/` fica só com 
 | Resultado | 3 | concluido |
 | Ficha | 4 | concluido |
 | Dossiê do Caso | 5 | concluido |
-| Peça Jurídica | 6 | pendente |
+| Peça Jurídica | 6 | concluido |
 | Exportação | 7 | concluido |
 
 - [x] PR 1. Base compartilhada e amostra local em `pdf.amostra`, sem rota pública.
 - [x] PR 2. Comprovante de consulta, anexos e tabelas em fluxo.
 - [x] PR 3. Resultado da consulta e do lote, Busca Nacional inclusa.
+- [x] PR 6. Peça Jurídica: memória de cálculo e custo do processo, com a versão do cálculo salvo.
 - [x] PR 7. Exportação: trilha, consentimento LGPD, alertas, acervo e processos num esqueleto só.
 - [ ] PR 8. Retirar o layout antigo depois das seis migrações. Os PDFs da Ficha do Imóvel ficam fora do redesenho.
 
@@ -37,7 +38,7 @@ no mesmo PR, os templates velhos que substitui. No fim, `reports/` fica só com 
 | Resultado | 1 consulta (1 alvo ou lote), várias fontes; página 1 resolve, comprovantes anexados | O cliente final lê | `consulta-lote`, `busca-nacional` |
 | Ficha | Pessoa ou empresa inteira: resumo, cruzamento, linha do tempo, mapas, comprovantes anexados | Cliente e advogado | `window.print()` do Estúdio |
 | Dossiê do Caso | O caso inteiro, recortado pelo motivo; IA só se o usuário pedir | Advogado e cliente | `dossie-investigacao`, `judicial/dossie`, R1/Bens/Inquilino viram recortes |
-| Peça Jurídica | Memória de cálculo (execução, cumprimento de sentença, atualização) e custo do processo | O advogado junta no processo | `autenticado/{atualizacao-judicial,custo-processo}/pdf/memoria` |
+| Peça Jurídica | Memória de cálculo (execução, cumprimento de sentença, atualização) e custo do processo | O advogado junta no processo | `autenticado/{atualizacao-judicial,custo-processo}/pdf/memoria` (apagados no PR 6) |
 | Exportação | Lista de auditoria ou de trabalho: trilha de atividade, consentimento LGPD, alertas, acervo, processos | Gestor, titular LGPD | `trilha-atividade`, `lgpd-trilha-consentimento`, `alertas`, `acervo/*`, `processo/*` |
 
 Fora: documento que o órgão entrega (vai intacto), requerimento ao TJSP, material comercial (só herda topo e fecho), PDFs da Ficha.
@@ -334,8 +335,46 @@ mesmo dompdf na mesma tela, com a contagem de páginas contínua. Só um trecho 
 
 Testes em `tests/Feature/Pdf/ExportacaoTest.php`, com a régua do rodapé conferida pelo Poppler em todas as páginas.
 
+## Peça Jurídica
+
+`App\Support\Pdf\Calculo` monta a memória de cálculo (`pdf.calculo.memoria`) e o custo do processo
+(`pdf.calculo.custo`) pela porta `Documento::render`. O motor de cálculo não muda: a classe só lê a saída de
+`MotorAtualizacaoJudicial` e `MotorCustoProcesso`.
+
+- **P1 = modelo Simples inteiro**, numa folha: processo e partes, total com a frase e a soma, ressalvas, critérios
+  do Art. 798 (execução) ou do Art. 524 (cumprimento), demonstrativo e procedência. Quando não cabe, sai a soma do
+  quadro do total e depois os critérios descem para a continuação; por último, os avisos do motor descem para a
+  seção Ressalvas da continuação (o recorte e o índice atrasado ficam na P1). Quem decide é a própria folha: cada
+  variante é impressa sozinha e a que não estoura vence. Mais de 8 lançamentos viram resumo por tipo, com a lista
+  completa depois, em blocos com "A Transportar para a Pág. N" e "Transportado da Pág. N-1", e as colunas com a
+  mesma largura em todas as páginas da lista.
+- **Espécie** pela classe do processo vinculado (execução; cumprimento de sentença também pelo fluxo do assistente);
+  sem processo, "Atualização de Valor". Três partes ou mais viram tabela abaixo da caixa; acima de 6, a lista
+  inteira vai para a continuação. Se a P1 não couber de jeito nenhum, a tabela desce inteira e a P1 diz a página.
+- **Completo:** linha dos índices (só com mais de uma regra ou índice ainda não publicado, com o mês sem índice em
+  âmbar), datas do processo no cumprimento (com o andamento lido do processo), a conta de cada lançamento, a regra de
+  cada coluna, a fonte de cada índice e a base legal.
+- **Bens à penhora:** quando o executado tem caso no Estúdio com bem levantado, entra a página de bens e as
+  certidões de matrícula vão anexadas sem o requerente (`DocumentoSemRequerente`). Veículo vem de base comercial,
+  sem certidão. A tela oferece a caixa "Incluir Bens à Penhora no PDF", marcada, só quando há dado.
+- **Marca:** o nome da Minha Empresa com a OAB de quem calculou; sem logo enviada, o nome vai no lugar da logo.
+- **Procedência compacta** (`compacta => true` no `_procedencia`): quem calculou e a versão numa linha, sem rótulo,
+  e o QR de 88 px ao lado do endereço completo. É o que deixa o modelo Simples caber na P1.
+- **Nº e versão:** cálculo salvo tem Nº estável (`hashDocumento('calculo'|'custo', user_id, id)`) e a coluna
+  `versao` sobe quando a conta de um cálculo já concluído muda, uma vez por sessão de edição (10 min sem salvar).
+  Título, partes e observações não mudam a versão. Cálculo não salvo leva Nº pelo conteúdo e não mostra versão.
+- **Custo:** caixa com pílula "Estimativa, Não É Cobrança", total com o líquido do reembolso, barras por categoria,
+  colunas por mês até 24 meses, por trimestre até 60 e por ano acima, premissas e a conta de cada linha. Se a P1
+  enche, as premissas descem para a página 2, e depois o gráfico.
+- **Recorte:** acima de 150 lançamentos ou linhas de custo, a P1 declara "Recortado" e a lista termina em
+  "Fim do Recorte, 150 de N". No Completo, a conta aberta de cada lançamento vai até o 60º (a mesma ressalva diz
+  isso). Os totais contam tudo. Sem o corte das contas, 300 lançamentos no Completo passavam de 128 MiB e 45 s de CPU.
+
+Testes com dados fictícios em `tests/Feature/Pdf/CalculoTest.php` (saídas do motor em `tests/Fixtures/pdf/calculo.php`).
+
 ## Log de progresso
 
+- 23/12/2026 | Peça Jurídica migrada para `pdf.calculo` (memória de cálculo e custo do processo), com versão do cálculo salvo e bens à penhora.
 - 23/12/2026 | Resultado da consulta e do lote em `pdf.resultado`, com comprovantes anexados, ZIP acima de 10 documentos e fila. Apagados `reports.busca-nacional`, as partes mortas de `reports.consulta-lote` e o PDF antigo da Busca Nacional.
 - 23/12/2026 | Exportação migrada para `pdf.exportacao`: trilha, consentimento LGPD, alertas sem texto fiscal, acervo e processos. Removidos `reports/trilha-atividade`, `lgpd-trilha-consentimento`, `alertas`, `acervo/*` e `processo/*`.
 - 23/12/2026 | Dossiê do Caso em `pdf.dossie` com tela própria, revisão da leitura com IA e ZIP com manifesto. Apagados o dossiê antigo (relatório, apresentação em paisagem, DOCX) e o Dossiê Judicial do admin.
