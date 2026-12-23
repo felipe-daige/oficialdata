@@ -154,6 +154,7 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
     const { sessionId } = await cmd('Target.attachToTarget', { targetId: alvo.targetId, flatten: true });
     let ultimaUrl = alvo.url ?? 'about:blank';
     let solta = false;
+    let mouse = null;
     const encerrarObservacao = async () => {
       navegacoes.delete(sessionId);
       const interceptacao = interceptacoes.get(sessionId);
@@ -274,6 +275,32 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
         await cmd('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 }, sessionId);
         await new Promise(r => setTimeout(r, 40 + Math.random() * 60));
         await cmd('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 }, sessionId);
+        mouse = { x, y };
+      },
+      /** Leva o ponteiro até o ponto como uma mão: curva com tremor, 15 a 30 passos, sem clicar.
+       *
+       * 🔴 O hCaptcha passivo da tela de certidões da Receita pontua o movimento. Com o ponteiro
+       * "teletransportado" (um `mouseMoved` só, já no destino, que é o que `clicarPonto` faz) a porta
+       * devolveu `023` seis vezes seguidas; uma pessoa no MESMO Chrome, rolando e levando o mouse ao
+       * botão, passou na hora (medido em 23/12/2026). Não muda `clicarPonto`, que outros robôs usam. */
+      async moverPara(x, y, { aleatorio = Math.random, dormir = (ms) => new Promise(r => setTimeout(r, ms)) } = {}) {
+        if (!Number.isFinite(x) || !Number.isFinite(y)) throw Error('PONTO_INVALIDO');
+        const de = mouse ?? { x: Math.max(0, x + (aleatorio() - 0.5) * 600), y: Math.max(0, y + 150 + aleatorio() * 200) };
+        const meio = { x: (de.x + x) / 2 + (aleatorio() - 0.5) * 160, y: (de.y + y) / 2 + (aleatorio() - 0.5) * 120 };
+        const passos = 15 + Math.floor(aleatorio() * 16);
+        for (let i = 1; i <= passos; i++) {
+          const t = i / passos, u = 1 - t, tremor = i < passos ? 3 : 0;
+          const px = u * u * de.x + 2 * u * t * meio.x + t * t * x + (aleatorio() - 0.5) * tremor;
+          const py = u * u * de.y + 2 * u * t * meio.y + t * t * y + (aleatorio() - 0.5) * tremor;
+          await cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: Math.max(0, px), y: Math.max(0, py) }, sessionId);
+          await dormir(12 + aleatorio() * 45);
+        }
+        mouse = { x, y };
+      },
+      /** Rodinha do mouse sobre o ponteiro (`dy` positivo desce a página). */
+      async rolar(dy) {
+        const { x, y } = mouse ?? { x: 400, y: 300 };
+        await cmd('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY: dy }, sessionId);
       },
       /** PNG em base64 da aba, ou do recorte `clip`. Recortar no próprio Chrome evita trafegar a
        *  tela inteira e evita processar imagem aqui: o recorte é o que vai ao classificador.
