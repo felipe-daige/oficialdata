@@ -131,7 +131,7 @@
                onchange="(function(){var c=document.getElementById('{{ $senhaId }}'),d=document.getElementById('{{ $senhaId }}-dica');if(!c||!d)return;d.className=c.checked?'px-4 pb-2 text-sm leading-snug':'hidden';})()">
         <span class="text-sm leading-snug text-gray-600">
             Proteger com senha
-            <span class="block text-sm text-gray-500">Abre com o CNPJ/CPF (só números) de quem o relatório cobre.</span>
+            <span class="block text-sm text-gray-500">Abre com o CNPJ/CPF da sua empresa, só números.</span>
         </span>
     </label>
     <p id="{{ $senhaId }}-dica" class="hidden">
