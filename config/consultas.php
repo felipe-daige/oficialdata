@@ -1187,6 +1187,7 @@ return [
          * (docs/provedores/trf4/consulta.md). O eproc da 4ª Região não busca por parte; este
          * portal busca por CPF/CNPJ, OAB e número, por origem (TRF, PR, RS, SC). Turnstile resolvido
          * sem proxy foi aceito do nosso IP; as fichas da mesma sessão abrem sem token novo.
+         * Desde 21/12/2026 os pedidos saem pela ISP BR (`proxy_isp`, ponto `trf4_consulta`).
          */
         /*
          * Índice da Lista de Distribuição pública do eproc do TJSP (2026-10-02): a lista do dia traz todo
@@ -1223,6 +1224,8 @@ return [
         'trf4_consulta' => [
             'habilitado' => (bool) env('TRF4_CONSULTA_HABILITADO', false),
             'url' => env('TRF4_CONSULTA_URL', 'https://consulta.trf4.jus.br/trf4'),
+            // Desde 21/12/2026 o IP da VPS leva `500` vazio; pela ISP BR responde. Desligado = direto.
+            'proxy_isp' => (bool) env('TRF4_CONSULTA_PROXY_ISP', true),
             'timeout' => (int) env('TRF4_CONSULTA_TIMEOUT', 40),
             // A relação vem numa página só e pode ser enorme (Caixa no RS: 8.391 processos, 3,1 MB, 63 s).
             'timeout_relacao' => (int) env('TRF4_CONSULTA_TIMEOUT_RELACAO', 150),

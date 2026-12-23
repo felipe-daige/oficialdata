@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-01
+atualizado: 2026-12-22
 owner: OficialData
 tags: [judicial, tribunal, trf4]
 ---
@@ -8,6 +8,18 @@ tags: [judicial, tribunal, trf4]
 > **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
 
 # TRF4 — memória de cobertura
+
+## Saída pela ISP BR — 22/12/2026
+
+Desde 21/12/2026 17:31 a Consulta Processual (`consulta.trf4.jus.br`) devolve `500` com corpo vazio
+a todo pedido do IP da VPS; pela ISP o formulário volta `200`. O canário caiu em `ERRO_REDE` e as
+duas fontes saíram da venda. Agora o provider e o canário saem pelo ponto de egresso
+`trf4_consulta` (ISP; sem ela, a fonte não fica pronta e a consulta recusa sem sair). O endereço
+segue em `consulta.`: o `www.trf4.jus.br` responde do nosso IP, mas manda o `valida_pesquisa` de
+volta a `consulta.`. Turnstile segue resolvido sem proxy; se a origem passar a recusar o token
+resolvido noutro IP, resolver com o proxy da saída.
+[Ledger](consulta-smokes.md#20261221-22--o-ip-da-vps-leva-500-vazio-pela-isp-responde) ·
+[egresso](../../plataforma/egresso-e-proxies.md).
 
 ## CPF liberado no 1º grau, em laço fechado — 02/11/2026
 
@@ -56,5 +68,6 @@ nova consulta externa; catálogo da conta decide disponibilidade.
 
 ## Log
 
+- 2026-12-22 — IP da VPS recusado com `500` vazio desde 21/12; provider e canário passam a sair pela ISP (ponto `trf4_consulta`).
 - 2026-11-01 — Descoberta documental de 1º grau marca alcance parcial, inclusive no vazio; modalidade preservada pelo provider e leitura por número protegida por regressão local.
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.

@@ -2,6 +2,9 @@
 
 namespace App\Services\Consultas\Fontes\Advocacia;
 
+use App\Services\Consultas\Providers\Trf4ConsultaProvider;
+use App\Support\Egresso\Egresso;
+
 /**
  * Justiça Federal da 4ª Região (PR, RS, SC) pela Consulta Processual Unificada do TRF4.
  *
@@ -57,6 +60,7 @@ abstract class Trf4ProcessosFonteBase extends EsajProcessosFonteBase
     public function pronta(): bool
     {
         return (bool) config('consultas.providers.trf4_consulta.habilitado', false)
+            && Egresso::pronto(Trf4ConsultaProvider::PONTO_EGRESSO)
             && in_array($this->chave(), (array) config('advocacia.fontes_publicas_liberadas', []), true);
     }
 

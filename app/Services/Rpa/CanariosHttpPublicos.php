@@ -156,8 +156,10 @@ class CanariosHttpPublicos
                 'query' => ['comarca' => 'Capital'], 'form_id' => 'myForm1', 'tipo' => 'formulario', 'campos' => ['TipoModelo'],
                 'regex' => '/^(?=.*value="CVCapital")(?=.*value="CRCapital")(?=.*value="AFCapital")(?=.*value="FCCapital")/s'],
             // Número zerado, nunca documento: a origem devolve o formulário do Turnstile, que não é resolvido.
+            // Pela mesma saída da fonte (ISP desde 21/12/2026: o IP da VPS leva `500` vazio).
             'http_trf4_consulta' => ['rotulo' => 'TRF4 · consulta processual (Turnstile)', 'provider' => 'trf4_consulta',
                 'config' => 'consultas.providers.trf4_consulta.url', 'caminho' => '/controlador.php',
+                'ponto_egresso' => 'trf4_consulta',
                 'habilitado_config' => 'consultas.providers.trf4_consulta.habilitado',
                 'query' => ['acao' => 'consulta_processual_valida_pesquisa', 'txtOrigemPesquisa' => 1, 'selOrigem' => 'TRF',
                     'selForma' => 'NU', 'txtValor' => '00000000000000000000', 'chkMostrarBaixados' => 'S', 'txtDataFase' => '01/01/1970'],
@@ -268,7 +270,7 @@ class CanariosHttpPublicos
      * A execução de revenda/desligada não mantém expectativa artificial de relato próprio.
      *
      * O veredito só vale para a saída usada pelo produto. Alvos sem ponto próprio medem pela
-     * saída direta. O PJe 2.x do TJBA permite também o ISP do produto. A saída residencial,
+     * saída direta. O PJe 2.x do TJBA e o TRF4 permitem também o ISP do produto. A saída residencial,
      * cobrada por GB, fica restrita à verificação manual.
      */
     public static function fontesPorAlvo(FonteRegistry $registry): array
