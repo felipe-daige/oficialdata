@@ -185,7 +185,7 @@
 
     @if ($atencaoLote)
         @include('pdf._secao', ['titulo' => 'Pedem Atenção', 'icone' => 'triangulo', 'notaSecao' => 'Mais Restrições Primeiro'])
-        <table class="tabela">
+        <table class="tabela atencao-lote">
             <thead>
                 <tr><th>Documento</th><th style="width: 300px">Restrições</th><th style="width: 52px; text-align: right">Total</th>@if ($atencaoLote[0]['ancora'] !== null)<th style="width: 64px"></th>@endif</tr>
             </thead>

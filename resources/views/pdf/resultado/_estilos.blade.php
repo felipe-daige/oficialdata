@@ -24,6 +24,8 @@
 .pagina { text-align: right; white-space: nowrap; color: #45536a; font: 500 12px/18px IBMPlexMono; }
 .tabela th { background-color: #edf1f6; color: #45536a; font-size: 12px; font-weight: 600; text-align: left; padding: 8px; }
 .tabela .numero-col { text-align: right; font-weight: 700; }
+/* Nome de fonte longo quebra dentro do selo, para a tabela não passar da margem. */
+.atencao-lote .selo { white-space: normal; height: auto; line-height: 16px; padding: 1px 8px; margin-bottom: 2px; }
 .compacta { margin-top: 16px; padding: 10px 16px; }
 .compacta td { vertical-align: middle; }
 .compacta .qr { width: 220px; padding-left: 20px; border-left: 1px solid #dce2ea; }

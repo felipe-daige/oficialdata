@@ -148,7 +148,9 @@ it('agrupa as 8 fontes pelo desfecho e cada linha aponta para a página do compr
 it('lote de 3: abertura com situação, por fonte e lista completa, e os 3 Resultados no mesmo PDF', function () {
     $user = User::factory()->create();
     $lote = loteResultado($user, [
-        '11222333000181' => ['razao_social' => 'ALFA LTDA', 'cndt' => ['status' => 'Positiva'], 'crf_fgts' => ['nada_consta' => true, 'status' => 'Negativa']],
+        // Nome de fonte longo na restrição: a tabela Pedem Atenção não pode passar da margem.
+        '11222333000181' => ['razao_social' => 'ALFA LTDA', 'cndt' => ['status' => 'Positiva'], 'crf_fgts' => ['nada_consta' => true, 'status' => 'Negativa'],
+            'protestos' => ['status' => 'Positiva', 'registros' => [['cidade' => 'Campinas', 'cartorio' => '2º Tabelionato', 'uf' => 'SP', 'valor_protestado' => '12.000,00', 'data_protesto' => '2026-10-08']]]],
         '22333444000172' => ['razao_social' => 'BETA LTDA', 'cndt' => ['nada_consta' => true, 'status' => 'Negativa'], 'crf_fgts' => ['nada_consta' => true, 'status' => 'Negativa']],
         '33444555000163' => ['razao_social' => 'GAMA LTDA', 'cndt' => ['nada_consta' => true, 'status' => 'Negativa'], '_fontes_erro' => ['crf_fgts' => ['mensagem' => 'Fora do ar']]],
     ]);
