@@ -19,7 +19,7 @@
     $sugestoes = $sugestoes ?? [];
     $precoPlanoLabel = function (array $dados): string {
         if (isset($dados['cota']['rotulo'])) {
-            return '<strong class="inv-uso-cota">'.e($dados['cota']['rotulo']).'</strong>';
+            return view('components.consultas.selo-cota', ['cota' => $dados['cota']])->render();
         }
         $preco = (float) ($dados['preco'] ?? 0);
         $cheio = (float) ($dados['preco_cheio'] ?? $preco);
@@ -1068,8 +1068,9 @@
 .invl-abrir .invl-comece .invl-porta-rotulo { font-size: 14px; font-weight: 650; white-space: nowrap; }
 .invl-abrir .invl-comece .invl-porta-preco { color: var(--ui-text-muted); font-size: 14px; white-space: nowrap; }
 .invl-abrir .invl-comece .invl-porta-preco .line-through { font-size: 14px; }
-.inv-uso-cota { white-space: normal; overflow-wrap: anywhere; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums; }
-.invl-abrir .invl-comece .invl-porta-preco:has(.inv-uso-cota) { white-space: normal; }
+.invl-preco-selo:has(.od-cota) { background: none; padding: 0; }
+.invl-descoberta button:has(.od-cota) { flex-wrap: wrap; }
+.invl-abrir .invl-comece .invl-porta-preco:has(.od-cota) { white-space: normal; margin-top: 3px; }
 .invl-abrir .invl-comece .invl-porta:hover { border-color: var(--ui-tint-action-text); }
 .invl-abrir .invl-comece .invl-porta[aria-checked="true"] {
     background: var(--ui-tint-action-bg); border-color: var(--ui-tint-action-text);

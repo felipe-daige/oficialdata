@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-02
+atualizado: 2026-12-22
 owner: OficialData
 tags: [judicial, tribunal, tjmt]
 ---
@@ -8,6 +8,8 @@ tags: [judicial, tribunal, tjmt]
 > **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
 
 # TJMT — memória de cobertura
+
+A [migration de processos](../../plataforma/schema.md#instalação-limpa) cria as [duas colunas de retomada](consulta-processual.md). A instalação padrão já inclui ambas desde 22/12/2026.
 
 ## Publicação do preset CPF — 02/11/2026
 

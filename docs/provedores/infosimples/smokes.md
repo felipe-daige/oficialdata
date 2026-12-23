@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-19
+atualizado: 2026-12-21
 owner: Claude
 tags: [infosimples, provedor, smoke, pago, ledger]
 ---
@@ -677,3 +677,11 @@ Releitura do resultado do lote 1014: `cnd_estadual`, `606/fatal`, `billable=true
 ## 19/12/2026 — Teste local de pausa
 
 A chave `CONSULTAS_PROVEDOR_INFOSIMPLES_ATIVO=false` bloqueia também o uso direto de `InfoSimplesProvider::consultar`. A habilitação preexistente `CONSULTAS_INFOSIMPLES_ATIVO` continua controlando a prontidão das fontes que a usam. Validação em `PausaProvedorTest` com HTTP simulado. Sem chamada externa, custo ou nova homologação.
+
+## 21/12/2026 — Diagnóstico pelos registros locais
+
+De 01 a 17/12 os logs da aplicação registraram 50 respostas `603` com mensagem explícita de conta sem saldo, inclusive em CND Federal, Cadastro PF e FGTS. O código isolado também pode ter outras causas. A última ocorrência encontrada foi em 17/12. O saldo calculado pela aplicação parte de uma anotação de 18/10 e não confirma o saldo atual no painel do fornecedor.
+
+Em 21/12 a pausa geral da InfoSimples estava ativa. Valor de Referência SP e Certidão de Imóveis da SPU dependem desse caminho, sem falha própria recente comprovada. Cadastro PF e CND Federal têm incidentes automáticos para revalidar. FGTS tem também uma manutenção manual. Nenhuma trava ou saldo foi alterado.
+
+A [retirada paulista](../cenprot/smokes.md) independe dessa pausa. O teste com HTTP simulado confirmou que o endereço antigo é recusado antes do envio mesmo com o provedor habilitado. Nenhuma emissão ou chamada faturável. Custo R$ 0,00.

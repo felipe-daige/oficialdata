@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { after, afterEach, before, test } from 'node:test';
-import { chromium } from '/var/www/html/oficialdata/video/node_modules/playwright/index.mjs';
+import { chromium } from '../Browser/Admin/playwright.mjs';
 
 // O campo de arquivo (Ficha e OficialData: "Já tenho a matrícula", e-Protocolo, anexos da usucapião): escolher ou soltar o arquivo, ver o
 // nome, trocar, e saber o que deu errado. O arquivo sobe na hora; o formulário leva só o código que volta.

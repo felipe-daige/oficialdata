@@ -43,6 +43,8 @@ ATENDENTES=(
   "eproc_relogin|/dados/app/private/rpa/eproc-relogin/status.json|900|/estado/chromes/govbr-recuperacao/perfil|docker/rpa/ferramentas/eproc-certidoes-relogar.sh"
   # Certidão do MTE pelo e-CNPJ no Chrome :93 (19/11/2026, modo perfil com clique automático).
   "mte|/dados/app/private/rpa/mte/status.json|120|/estado/chromes/ecnpj/perfil|docker/rpa/ferramentas/mte-atendente.sh"
+  # CIB do imóvel (Receita, Sinter) no Chrome próprio :98 (22/12/2026); reloga sozinho quando chega pedido.
+  "cib|/dados/app/private/rpa/cib/status.json|120|/estado/chromes/cib/perfil|docker/rpa/ferramentas/cib-atendente.sh"
 )
 
 # decidir <idade_s|ausente> <max_s> <chrome_vivo: 1|0|-> <segundos_desde_ultima_tentativa>

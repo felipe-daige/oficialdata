@@ -96,6 +96,49 @@ it('negativa sai com PDF, número, autenticação e validade lidos do próprio d
     });
 });
 
+function csfRsDeTexto(string $texto): array
+{
+    // Um stream de texto em memória reproduz a leitura dos acentos como '?' pelo extrator nativo.
+    $bytes = mb_convert_encoding(str_replace("\n", ' ', $texto), 'Windows-1252', 'UTF-8');
+    $pdf = "%PDF-1.4\n1 0 obj\n<<>>\nstream\nBT <".bin2hex($bytes)."> Tj ET\nendstream\nendobj\n%%EOF";
+    fakeSefazRs([Http::response($pdf, 200, ['Content-Type' => 'application/pdf'])]);
+
+    return (new SefazRsCsfProvider)->consultar('sefaz-rs/csf', ['documento' => '63112970000107'])->raw;
+}
+
+it('RS lê a negativa com Obs. no topo e normaliza o mês sem zero à esquerda', function () {
+    $raw = csfRsDeTexto(fixtureSefazRs('negativa-obs-no-topo.txt'));
+    $bloco = (new CndEstadualDiretaRsFonte)->normalizar($raw)['cnd_estadual'];
+
+    expect($bloco['status'])->toBe('Negativa')
+        ->and($bloco['data_validade'])->toBe('13/02/2027')
+        ->and($bloco['emissao_data'])->toBe('16/12/2026')
+        ->and($bloco['certidao_codigo'])->toBe('99990001')
+        ->and($bloco['autenticacao'])->toBe('99990002');
+});
+
+it('RS lê a situação completa sem confundir a menção a negativa no rodapé', function (string $situacao, string $status) {
+    $texto = str_replace('CERTIDAO NEGATIVA', $situacao, fixtureSefazRs('negativa-obs-no-topo.txt'));
+    $raw = csfRsDeTexto($texto);
+
+    expect((new CndEstadualDiretaRsFonte)->normalizar($raw)['cnd_estadual']['status'])->toBe($status);
+})->with([
+    ['CERTIDAO POSITIVA', 'Positiva'],
+    ['CERTIDÃO POSITIVA COM EFEITO DE NEGATIVA', 'Positiva com efeito de negativa'],
+    ['CERTIDAO POSITIVA COM EFEITOS DE NEGATIVA', 'Positiva com efeito de negativa'],
+    ['CERTIDAO EM ANÁLISE', 'INDETERMINADO'],
+]);
+
+it('RS normaliza dia e mês da validade sem inventar data', function (string $data, string $esperada) {
+    $texto = str_replace('13/2/2027', $data, fixtureSefazRs('negativa-obs-no-topo.txt'));
+
+    expect(csfRsDeTexto($texto)['data_validade'])->toBe($esperada);
+})->with([
+    ['3/2/2027', '03/02/2027'],
+    ['3/02/2027', '03/02/2027'],
+    ['31/02/2027', ''],
+]);
+
 it('restrita ao sujeito é resposta sobre o alvo, sem afirmar débito', function () {
     fakeSefazRs([htmlSefazRs('restrita-ao-sujeito.html')]);
 

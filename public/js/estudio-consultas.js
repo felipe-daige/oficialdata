@@ -4,36 +4,24 @@ window.estudioConsultas = function ({
   icon,
   paths,
   esc,
-  action,
-  link,
   toast,
-  pair,
-  openPanel,
-  closePanel,
-  panel,
   root,
+  fmt, queryPeople, invalidar, novoCaso, objetivos, registrarNoCaso,
 }) {
-  const $ = (id) => root.querySelector("#" + id);
-  const money = (v) => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-  // Ordem dos quatro atalhos. O inteiro teor abre na segunda opção de Matrícula.
-  const keys = [
-    "registradores_matricula",
-    "confirmacao_veicular",
-    "titular_telefone",
-    "busca_cpf_por_nome",
-    "registradores_certidao",
-  ];
-
-  const other = [
-    ["home", "Matrícula de imóvel"],
-    ["car", "Veículo por placa"],
-    ["telefone", "Titular do telefone"],
-    ["pessoa", "CPF pelo nome"],
-  ];
-  const ufs = "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split(" ");
   paths.car = "M3 17V9l3-5h12l3 5v8zM3 10h18M6 14h2m8 0h2M5 17v3m14-3v3";
-  const sign = (k) => '<span class="provider">' + icon(k) + "</span>";
-  const fact = (k, v) => '<div class="directFact"><span>' + k + "</span><b>" + esc(v) + "</b></div>";
+  function icone(chave) {
+    const modelo = document.createElement("template");
+    modelo.innerHTML = icon(chave);
+    return modelo.content.firstElementChild;
+  }
+  const gaveta = window.EstudioGaveta;
+  const familias = window.estudioFamilias({
+    api, request, contextoPedido, open, gaveta, icone, icon, esc, fmt, queryPeople, invalidar, novoCaso, objetivos,
+    verResultado: info => verResultado(info),
+  });
+  const proximoPasso = window.estudioProximoPasso({ familias, gaveta, icone, esc, precoMatricula, pedirMatriculas });
+  const { acompanhar, verResultado, observarLotes } = window.estudioLotes(gaveta, icone, familias.reabrir,
+    invalidar, pedirMatriculas, { api: read, registrarNoCaso, proximoPasso });
   // Mesma chave usada por consulta-especifica.js para recuperar um envio incerto.
   const pending =
     "consulta-alvos:" +
@@ -41,9 +29,6 @@ window.estudioConsultas = function ({
     ":" +
     document.body.dataset.account +
     ":pedido-especifico";
-  const base = "/app/consultas/alvos/";
-  const source = (data, k) => data.itens.find((x) => x.chave === keys[k]);
-  const steps = '<div class="steps"><span>1 · Dados</span><b>2 · Revisão</b></div>';
   async function request(url, data) {
     const r = await fetch(url, {
       method: data ? "POST" : "GET",
@@ -56,548 +41,251 @@ window.estudioConsultas = function ({
       body: data ? JSON.stringify(data) : undefined,
     });
     const json = await r.json();
-    if (json.pedido_recusado_sem_execucao) sessionStorage.removeItem(pending);
-    if (!r.ok || r.redirected || json.success === false)
-      throw Error(
+    if (json.pedido_recusado_sem_execucao && sessionStorage.getItem(pending) === data?.cotacao_token)
+      sessionStorage.removeItem(pending);
+    if (!r.ok || r.redirected || json.success === false) {
+      const erro = Error(
         Object.values(json.errors || {}).flat()[0] ||
           json.message ||
           json.error ||
           "Não foi possível concluir o pedido.",
       );
+      erro.validacao = r.status === 422;
+      throw erro;
+    }
     return json;
   }
-  async function show(main) {
-    const shadow = main.attachShadow({ mode: "open" });
-    const template = document.querySelector("#catalogTemplate");
-    shadow.append(template.content.cloneNode(true));
-    shadow.querySelector(".surface").classList.toggle("dark", document.body.classList.contains("dark"));
+
+  // A leitura da rede nunca cadastra o contato. O clique usa a mesma rota do Escolher.
+  gaveta.el.addEventListener("click", async e => {
+    const botao = e.target.closest(".resultadoVinculos button[data-abrir-ficha]");
+    if (!botao || botao.disabled) return;
+    const { abrirFicha: documento, nome } = botao.dataset;
+    botao.disabled = true;
     try {
-      const [data, fichas] = await Promise.all([api("/consultas"), api("/consultas/fichas")]);
-      if (main.isConnected)
-        window.estudioCatalogo({ shadow, data, fichas, api, request, open, toast });
-    } catch (e) {
-      shadow.querySelector("#list").textContent = e.message;
+      const ficha = await api("/pessoas", { documento, nome: nome && nome.length <= 120 ? nome : undefined });
+      invalidar();
+      if (!botao.isConnected || !gaveta.el.open || gaveta.el.classList.contains("sai")) return;
+      gaveta.fechar();
+      location.hash = "#perfil/" + ficha.id;
+    } catch (erro) {
+      if (botao.isConnected) toast(erro.message);
+    } finally {
+      botao.disabled = false;
     }
+  });
+
+  // Só as leituras desta tela compartilham requisições. Pedido e cotação usam request.
+  const reads = new Map();
+  // A tela pode ser desmontada no retorno pelo menu. Guarde só a estrutura das listas.
+  const formatos = {};
+  function read(path, params) {
+    const key = path + JSON.stringify(params || {});
+    if (!reads.has(key)) reads.set(key, api(path, params).finally(() => reads.delete(key)));
+    return reads.get(key);
   }
-  function valid(d) {
-    return d.el.open && d.el.contains(d.anchor);
-  }
-  function paint(d, title, body, foot, logo) {
-    const back =
-      '<button type="button" class="round" data-direct-back aria-label="Voltar">' +
-      icon("back") +
-      "</button>";
-    panel(d, esc(title), body, foot, back + logo);
-    d.el.querySelector("[data-direct-back]").onclick = () => {
-      const edit = d.el.querySelector("#revise");
-      if (edit) edit.click();
-      else closePanel();
-    };
-    d.anchor = d.el.querySelector(".dbody");
-    d.anchor.classList.add("directBody");
-    d.el.querySelector(".dfoot").classList.add("directFoot");
-  }
-  function error(d, e) {
-    if (valid(d)) d.el.querySelector(".derr").textContent = e.message || "Não foi possível concluir.";
-  }
-  async function open(k) {
-    const d = openPanel("direta");
-    paint(d, other[k === 4 ? 0 : k][1], "<p>Conferindo disponibilidade…</p>", "", "");
-    try {
-      const token = sessionStorage.getItem(pending);
-      if (token && k !== 3) {
-        recover(d, token);
-        return;
-      }
-      const data = await api("/consultas");
-      if (!valid(d)) return;
-      if (!source(data, k)?.disponivel && !(k === 0 && source(data, 4)?.disponivel)) {
-        paint(
-          d,
-          "Consulta indisponível",
-          "<p>Esta fonte não está habilitada ou está temporariamente indisponível para a conta.</p>",
-          action("close", "Voltar", "primary"),
-          "",
-        );
-        return;
-      }
-      specialForm(d, data, k === 4 ? 0 : k, k === 4 || (k === 0 && !source(data, 0)?.disponivel));
-    } catch (e) {
-      error(d, e);
+  // Um único formato de pedido para a carteira e para o Início. A cotação
+  // admite um documento sem alvo. Só Consultar completa o vínculo persistido.
+  function contextoPedido(fontes, encontrados) {
+    const alvos = encontrados.map(({ tipo, id, documento, tipo_pessoa }) => ({ tipo, id, documento, tipo_pessoa }));
+    const itens = fontes.map(f => ({
+      ...f, disponivel: f.estado !== "manutencao" && f.disponivel !== false,
+      campos: alvos.map(a => [...(f.requisitos || []), ...(a.tipo_pessoa === "PF" ? f.pf || [] : [])]),
+    }));
+    function identificadores() {
+      return {
+        cliente_ids: alvos.filter(a => a.tipo === "cliente").map(a => a.id),
+        participante_ids: alvos.filter(a => a.tipo === "participante").map(a => a.id),
+      };
     }
-  }
-  const ddds = new Set(
-    "11 12 13 14 15 16 17 18 19 21 22 24 27 28 31 32 33 34 35 37 38 41 42 43 44 45 46 47 48 49 51 53 54 55 61 62 63 64 65 66 67 68 69 71 73 74 75 77 79 81 82 83 84 85 86 87 88 89 91 92 93 94 95 96 97 98 99".split(
-      " ",
-    ),
-  );
-  const fieldsDirect = ["Matrícula ou CNM", "Placa do veículo", "Telefone com DDD", "Nome completo"];
-  const entryExamples = ["12.345", "ABC1D23", "(19) 98888-0142", "Marina Teles Andrade"];
-  const cleanSpaces = (v) => v.trim().replace(/\s+/gu, " ");
-  const digits = (v) => v.replace(/\D/g, "");
-  function telParts(v) {
-    const n = digits(v),
-      country = v.trim().startsWith("+") || (n.length > 11 && n.startsWith("55"));
-    return [country, n.slice(country ? 2 : 0)];
-  }
-  function maskDirect(i, v) {
-    if (i === 0)
-      return v
-        .trim()
-        .replace(/(\d)\s+(?=\d)/g, "$1")
-        .toUpperCase();
-    if (i === 1 && /^[a-z0-9\s-]*$/i.test(v)) return v.replace(/[-\s]/g, "").toUpperCase();
-    if (i === 2 && /^\s*(?:\+55)?[\d ().-]*$/.test(v)) {
-      const [country, n] = telParts(v),
-        subscriber = n.slice(2),
-        cut = n.length > 10 ? 5 : 4;
-      return (
-        (country ? "+55 " : "") +
-        (n ? "(" + n.slice(0, 2) : "") +
-        (subscriber
-          ? ") " + subscriber.slice(0, cut) + (subscriber.length > cut ? "-" + subscriber.slice(cut) : "")
-          : "")
-      );
-    }
-    if (i === 3) return v.replace(/’/g, "'").replace(/\s+/g, " ").trimStart();
-    return v;
-  }
-  function inputError(i, v, full) {
-    if (!v) return "Preencha este campo.";
-    if (i === 1)
-      return /^[A-Z]{3}\d[A-Z0-9]\d{2}$/.test(v) ? "" : "Use três letras e complete como ABC1234 ou ABC1D23.";
-    if (i === 2) {
-      if (!/^(?:\+55 )?\(\d{2}\) \d{4,5}-\d{4}$/.test(v))
-        return "Use DDD e número com 8 ou 9 dígitos. O código +55 é opcional.";
-      const n = telParts(v)[1];
-      if (!ddds.has(n.slice(0, 2))) return "Confira o DDD brasileiro de dois dígitos.";
-      if (n.length === 11 && n[2] !== "9") return "O celular com 9 dígitos começa com 9.";
-      if (n.length === 10 && !/[2-5]/.test(n[2]))
-        return "Confira o número fixo ou complete os 9 dígitos do celular.";
-      return "";
-    }
-    if (i === 3) {
-      if (v.length > 120) return "O limite é de 120 caracteres.";
-      if (!/^[\p{L}]+(?:[-'][\p{L}]+)*\.?(?: [\p{L}]+(?:[-'][\p{L}]+)*\.?)*$/u.test(v))
-        return "Use letras, acentos, espaços, hífen, ponto ou apóstrofo.";
-      return v.split(" ").filter((x) => !["da", "de", "do", "das", "dos", "e"].includes(x.toLowerCase()))
-        .length >= 2
-        ? ""
-        : "Inclua pelo menos um sobrenome.";
-    }
-    if (v.length > 40 || !/^([A-Za-z0-9]+[.\/-])*[A-Za-z0-9]+$/.test(v) || !/[1-9]/.test(v))
-      return "Confira a matrícula. Use letras, números e separadores como ponto, barra ou hífen.";
-    const n = digits(v);
-    if (!/[a-z]/i.test(v)) {
-      if (n.length === 16 && Number(n.slice(0, 6)) && Number(n.slice(7, 14))) {
-        if (BigInt(n) % 97n === 1n) return "";
-        if (!full && Number(n) > 9999999) return "Os dígitos verificadores do CNM não conferem.";
-      }
-      if (!full && n.replace(/^0+/, "").length > 7)
-        return "Para visualizar, use até 7 dígitos ou o CNM completo de 16 dígitos.";
-    }
-    return "";
-  }
-  function specialForm(d, data, i, full) {
-    const item = other[i],
-      logo = i ? sign(item[0]) : '<span class="provider"><img alt="ONR" src="/images/orgaos/onr.svg"></span>';
-    const explain = [
-      "Escolha o documento e indique onde o imóvel está registrado.",
-      "Confira o proprietário, a situação e as restrições do veículo.",
-      "Consulte o titular e o endereço cadastrado de um telefone brasileiro.",
-      "Localize possíveis CPFs pelo nome. Compare a data de nascimento para distinguir homônimos.",
-    ];
-    const form =
-      '<form id="direct" novalidate autocomplete="off"><div class="steps"><b>1 · Dados</b><span>2 · Revisão</span></div><p>' +
-      explain[i] +
-      "</p>" +
-      (!i
-        ? '<div id="options">' +
-          ["Visualizar matrícula", "Certidão de inteiro teor"]
-            .map(
-              (s, k) =>
-                '<label><input type="radio" name="service" value="' +
-                k +
-                '" ' +
-                (Number(full) === k ? "checked" : "") +
-                "><span>" +
-                s +
-                "<small>" +
-                ["Imagem do registro em PDF", "Documento assinado pelo cartório"][k] +
-                "</small></span></label>",
-            )
-            .join("") +
-          "</div>"
-        : '<div class="livecard kind' + i + '" aria-hidden="true" id="live"></div>') +
-      '<div class="between"><label for="sp">' +
-      fieldsDirect[i] +
-      "</label></div>" +
-      '<input id="sp" required spellcheck="false" aria-describedby="fieldHint" autocapitalize="' +
-      ["characters", "characters", "off", "words"][i] +
-      '" ' +
-      (i === 2 ? 'type="tel" inputmode="tel"' : 'type="text"') +
-      ' placeholder="Ex. ' +
-      entryExamples[i] +
-      '"><small id="fieldHint" aria-live="polite"></small>' +
-      (i
-        ? '<label for="why">Finalidade da consulta</label><textarea id="why" maxlength="2000" rows="2" placeholder="Descreva a finalidade desta busca" aria-describedby="whyHint" required></textarea><small id="whyHint">De ' +
-          data.minimo +
-          " a 2.000 caracteres.</small>"
-        : '<div class="cityRow"><div><label for="region">UF</label><select id="region" required><option value="">UF</option>' +
-          ufs.map((x) => "<option>" + x + "</option>").join("") +
-          '</select></div><div><label for="town">Município</label><select id="town" required disabled><option value="">Escolha a UF</option></select></div></div><label for="registry">Nº do Registro de Imóveis</label><select id="registry" disabled required><option value="">Escolha o município</option></select>') +
-      "</form>";
-    paint(
-      d,
-      item[1],
-      form,
-      '<div id="fee"></div><button type="submit" form="direct" id="advance" class="primary">Revisar consulta</button>',
-      logo,
-    );
-    if (!i)
-      for (const radio of $("direct").elements.service)
-        radio.disabled = !source(data, radio.value === "1" ? 4 : 0)?.disponivel;
-    const f = $("direct"),
-      sp = $("sp"),
-      hint = $("fieldHint");
-    const service = () => !i && f.elements.service.value === "1";
-    const tokenField = () => source(data, service() ? 4 : i);
-    let loading = 0;
-    async function loadPlaces(city) {
-      const seq = ++loading;
-      const town = $("town"),
-        registry = $("registry"),
-        region = $("region").value;
-      if (!city) {
-        town.disabled = true;
-        town.replaceChildren(new Option("Escolha a UF", ""));
-      }
-      registry.disabled = true;
-      registry.replaceChildren(new Option("Escolha o município", ""));
-      d.el.querySelector(".derr").textContent = "";
-      validate();
-      if (!region || (city && !town.value)) return;
-      const target = city ? registry : town;
-      target.replaceChildren(new Option("Carregando…", ""));
-      const query = new URLSearchParams({
-        uf: region,
-        fonte: tokenField().chave,
-      });
-      if (city) query.set("municipio", town.value);
-      try {
-        const r = await request(
-          "/app/consulta/nova/fontes/" + (city ? "cartorios" : "municipios") + "-cartorio?" + query,
-        );
-        if (!target.isConnected || seq !== loading) return;
-        const list = city ? r.cartorios : r.municipios;
-        if (!list?.length)
-          throw Error(
-            "Não há opções disponíveis para este serviço. Confira a localidade ou tente novamente.",
-          );
-        target.replaceChildren(
-          new Option(city ? "Escolha o cartório" : "Escolha o município", ""),
-          ...list.map((x) => (city ? new Option(x.rotulo, x.numero) : new Option(x, x))),
-        );
-        target.disabled = false;
-      } catch (e) {
-        if (seq === loading && target.isConnected) {
-          target.replaceChildren(new Option("Sem opções", ""));
-          error(d, e);
-        }
-      }
-    }
-    function validate(force = false) {
-      const v = cleanSpaces(sp.value.normalize("NFC")),
-        error = inputError(i, v, service());
-      const bad = error && (force || sp.dataset.seen || (v && i === 1 && v.length >= 7));
-      hint.textContent = bad
-        ? error
-        : !error
-          ? "Formato válido"
-          : [
-              "Use o número do registro ou o CNM de 16 dígitos.",
-              "Aceita placa antiga e Mercosul.",
-              "Fixo ou celular, com ou sem +55.",
-              "Mantenha os acentos e inclua o sobrenome.",
-            ][i];
-      hint.className = bad ? "warn" : !error ? "good" : "";
-      sp.setAttribute("aria-invalid", String(!!bad));
-      let problem = error ? sp : null;
-      if (i) {
-        const why = $("why"),
-          len = cleanSpaces(why.value).length;
-        const wrong = len < data.minimo || len > 2000 || !/[\p{L}]/u.test(why.value);
-        const show = wrong && (force || why.dataset.seen || len > 2000);
-        $("whyHint").textContent = show
-          ? "Explique a finalidade em " + data.minimo + " a 2.000 caracteres."
-          : len
-            ? len + " / 2.000 caracteres"
-            : "De " + data.minimo + " a 2.000 caracteres.";
-        $("whyHint").className = show ? "warn" : "";
-        why.setAttribute("aria-invalid", String(!!show));
-        if (wrong) problem ||= why;
-        const content = i === 1 ? v || "•••••••" : i === 2 ? v || "(••) •••••-••••" : v || "Nome e sobrenome";
-        $("live").innerHTML =
-          i === 1
-            ? '<div class="plate"><small>BRASIL</small>' + esc(content) + "</div>"
-            : sign(item[0]) +
-              '<div class="grow"><small>' +
-              esc(
-                i === 3
-                  ? "Pessoa física"
-                  : !error
-                    ? (telParts(v)[1].length === 11 ? "Celular" : "Fixo") +
-                      " · DDD " +
-                      telParts(v)[1].slice(0, 2)
-                    : "Telefone brasileiro",
-              ) +
-              "</small><b>" +
-              esc(content) +
-              "</b></div>";
-      } else {
-        if (!$("region").value) problem ||= $("region");
-        else if (!$("town").value) problem ||= $("town");
-        else if (!$("registry").value) problem ||= $("registry");
-      }
-      $("fee").textContent = i === 3 && data.precoNome != null
-        ? data.cotaNome?.rotulo || money(data.precoNome)
-        : tokenField().preco;
-      $("advance").disabled = !!problem;
-      return problem;
-    }
-    f.oninput = (e) => {
-      const el = e.target;
-      if (el === sp && !e.isComposing) {
-        const a = sp.value,
-          b = maskDirect(i, a),
-          end = sp.selectionStart;
-        if (a !== b) {
-          sp.value = b;
-          let pos = end === a.length ? b.length : maskDirect(i, a.slice(0, end)).length;
-          if (i === 2 && end < a.length) {
-            let count = digits(a.slice(0, end)).length;
-            pos = 0;
-            while (pos < b.length && count > 0) if (/\d/.test(b[pos++])) count--;
-          }
-          sp.setSelectionRange(pos, pos);
-        }
-      }
-      if (el.id === "region" || el.name === "service") loadPlaces(false);
-      if (el.id === "town") loadPlaces(true);
-      d.el.querySelector(".derr").textContent = "";
-      validate();
-    };
-    f.addEventListener("focusout", (e) => {
-      if (["sp", "why"].includes(e.target.id)) {
-        e.target.dataset.seen = "1";
-        validate();
-      }
-    });
-    f.onsubmit = async (e) => {
-      e.preventDefault();
-      if (f.inert || validate(true)) return;
-      const v = cleanSpaces(sp.value.normalize("NFC")),
-        reason = i ? cleanSpaces($("why").value) : null;
-      const key = tokenField().chave;
-      const dados =
-        i === 1
-          ? { placa: v }
-          : i === 2
-            ? { telefone: telParts(v)[1] }
-            : i === 0
-              ? {
-                  imovel_uf: $("region").value,
-                  imovel_municipio: $("town").value,
-                  imovel_cartorio: $("registry").value,
-                  imovel_matricula: v,
-                }
-              : null;
-      const extra = i
-        ? fact("Finalidade", reason)
-        : fact("Município", dados.imovel_municipio + " · " + dados.imovel_uf) +
-          fact("Registro", $("registry").selectedOptions[0].textContent);
-      const advance = $("advance");
-      f.inert = true;
-      advance.disabled = true;
-      advance.textContent = "Conferindo valor…";
-      d.el.querySelector(".derr").textContent = "";
-      try {
-        if (i !== 3 && sessionStorage.getItem(pending)) {
-          recover(d, sessionStorage.getItem(pending));
-          return;
-        }
-        const quote =
-          i === 3
-            ? { custo_total_reais: data.precoNome, cota: data.cotaNome,
-                franquia_celulas_cobertas: data.cotaNome && !data.cotaNome.cheia ? 1 : 0 }
-            : await request(base + "cotar", {
-                fonte: key,
-                alvo_ref: i === 2 ? null : data.referencia,
-                dados,
-                finalidade_sensivel: reason,
-              });
-        if (!valid(d)) return;
-        if (quote.saldo_suficiente === false)
-          throw Error("Saldo insuficiente. Adicione saldo e confira o valor novamente.");
-        if (quote.cap_gratuito?.bloqueado || quote.preco_estimado || (i !== 3 && !quote.cotacao_token))
-          throw Error("Não foi possível confirmar o valor. Confira os dados e os limites da conta.");
-        const total = Number(quote.custo_total_reais);
-        if (quote.custo_total_reais == null || !Number.isFinite(total) || total < 0)
-          throw Error("Preço indisponível.");
-        const namePayload =
-          i === 3
-            ? {
-                nome: v,
-                finalidade: reason,
-                preco_confirmado: total,
-                idempotencia: crypto.randomUUID(),
-              }
-            : null;
-        const notes = [
-          "O pedido fica associado à empresa da conta. O valor inclui emolumentos. Após o protocolo, o ato registral não permite estorno.",
-          "O pedido fica associado à empresa da conta. Isso não indica que a empresa seja proprietária.",
-          "O titular encontrado será cadastrado automaticamente como cliente.",
-          "Compare os dados antes de identificar uma pessoa pelo nome.",
-        ];
-        const nodes = [...d.el.childNodes],
-          y = d.anchor.scrollTop;
-        const review =
-          steps +
-          "<h3>" +
-          esc(tokenField().nome) +
-          "</h3>" +
-          fact(fieldsDirect[i], v) +
-          extra +
-          (quote.prazo ? fact("Prazo", quote.prazo) : "") +
-          fact("Total", money(total)) +
-          (quote.cota ? fact("Uso do plano", quote.cota.rotulo) : "") +
-          (quote.franquia_celulas_cobertas
-            ? "<p>" + (quote.cota?.cartorio ? "Sem taxa de serviço. O total inclui os emolumentos." : "Este pedido usa a cota do plano.") + "</p>"
-            : "") +
-          "<p>" +
-          notes[i] +
-          "</p>";
-        paint(
-          d,
-          "Revisar consulta",
-          review,
-          '<div class="flex space"><button id="revise" class="link">' +
-            icon("back") +
-            'Editar dados</button><button id="sendOrder" class="primary">' +
-            (total
-              ? "Confirmar por " + money(total)
-              : quote.franquia_celulas_cobertas
-                ? "Usar cota"
-                : "Confirmar sem custo") +
-            "</button></div>",
-          logo,
-        );
-        $("revise").onclick = () => {
-          d.el.replaceChildren(...nodes);
-          d.anchor = d.el.querySelector(".dbody");
-          d.anchor.scrollTop = y;
-          sp.focus({ preventScroll: true });
+    return {
+      itens, encontrados, alvos,
+      celulas: lista => alvos.flatMap((_, alvo) => lista.map(x => ({
+        alvo, chave: x.chave, valor: x.valor == null ? null : Math.round(x.valor * 100), cota: x.cota,
+      }))),
+      completar(lista) {
+        const query = new URLSearchParams({ fonte: lista.map(x => x.chave).join(",") });
+        if (alvos.every(x => x.id)) query.set("alvo", alvos.map(x => x.tipo + ":" + x.id).join(","));
+        else if (alvos.length === 1) query.set("documento", alvos[0].documento);
+        return "/app/consultas?" + query;
+      },
+      pedido(lista, finalidade_sensivel, complementos) {
+        const id = crypto.randomUUID();
+        const fontes = lista.map(x => x.chave);
+        // O executor nacional só é selecionado sem pedido_busca. Não permite
+        // repetir um envio incerto com segurança, ao contrário do lote comum.
+        const nacional = fontes.includes("busca_processual_nacional");
+        if (nacional && fontes.length !== 1 && !this.pacote) throw Error("Escolha a Busca Nacional ou os tribunais avulsos.");
+        const dados_pf = alvos.map((a, j) => ({ ...a, ...complementos[j] }));
+        // A CND estadual de uma única UF segue o mesmo escopo da entrada regional.
+        if (this.fixa && fontes.length === 1 && fontes[0] === "cnd_estadual" && dados_pf[0].uf)
+          dados_pf[0].cnd_estadual_ufs = [dados_pf[0].uf];
+        return {
+          fontes, ...identificadores(), dados_pf,
+          tipos_pessoa: [...new Set(alvos.map(a => a.tipo_pessoa))],
+          fluxo: "alvos", frequencia: "uma_vez", quantidade: alvos.length,
+          finalidade_sensivel, tab_id: id, ...(!nacional && { pedido_busca: id }),
         };
-        $("sendOrder").onclick = () => execute(d, quote.cotacao_token, namePayload);
-      } catch (e) {
-        error(d, e);
-      } finally {
-        f.inert = false;
-        advance.disabled = false;
-        advance.textContent = "Revisar consulta";
-      }
+      },
+      vincular(corpo, alvo) {
+        const { tipo, id } = alvo;
+        if (!["participante", "cliente"].includes(tipo) || !id) throw Error("Não foi possível identificar o alvo.");
+        Object.assign(alvos[0], { tipo, id });
+        Object.assign(corpo, identificadores());
+        Object.assign(corpo.dados_pf[0], { tipo, id });
+      },
     };
-    validate();
-    if (innerWidth > 820) sp.focus({ preventScroll: true });
   }
-  function recover(d, token) {
-    paint(
-      d,
-      "Pedido pendente",
-      "<p>O envio anterior ainda não foi confirmado. Recupere o mesmo pedido antes de iniciar outro.</p>" +
-        link("/app/consulta/historico", "Ver histórico"),
-      '<button type="button" class="primary" id="sendOrder">Recuperar pedido</button>',
-      sign("doc"),
-    );
-    $("sendOrder").onclick = () => execute(d, token, null);
+  async function show(main) {
+    await window.carregarModuloEstudio(document.getElementById("consultasAssets").dataset.catalogo);
+    if (!main.isConnected) return;
+    const shadow = main.attachShadow({ mode: "open" });
+    shadow.append(document.querySelector("#catalogTemplate").content.cloneNode(true));
+    const surface = shadow.querySelector(".surface");
+    surface.classList.toggle("dark", document.body.classList.contains("dark"));
+    const history = location.hash === "#consultas/historico";
+    const box = shadow.getElementById(history ? "archive" : "list");
+    shadow.getElementById("main").hidden = history;
+    box.hidden = false;
+    async function load() {
+      const desenhar = window.estudioCatalogo({ shadow, formatos, data: { itens: [] }, preparar: true, initial: history });
+      const firstPage = history ? null : read("/consultas/fichas").then(value => ({ value }), error => ({ error }));
+      const response = history ? read("/consultas/historico", { indice: true }) : read("/consultas?modo=lista");
+      await esqueletoEstudio.aguardar(box, response, {
+        nome: history ? "Histórico" : "Consultas", desenhar,
+        atual: () => main.isConnected && history === (location.hash === "#consultas/historico"),
+        pronto(result) {
+          const initial = history ? result : null;
+          const data = history ? { itens: [] } : result;
+          if (history) shadow.getElementById("main").hidden = false;
+          window.estudioCatalogo({ shadow, formatos, data, initial, firstPage, api: read, request, open, contextoPedido, toast });
+          if (!history) main.dataset.catalogoPronto = "1";
+        },
+        erro(e) {
+          if (e.name === "AbortError") return;
+          shadow.getElementById("people").replaceChildren();
+          shadow.querySelector("#filters .es-barra")?.remove();
+          box.innerHTML = '<div class="empty" role="alert"><p></p><button class="text">Tentar novamente</button></div>';
+          box.querySelector("p").textContent = e.message;
+          box.querySelector("button").onclick = load;
+        },
+      });
+    }
+    await load();
   }
-  async function execute(d, token, name) {
-    const button = $("sendOrder");
-    if (!button || button.disabled) return;
-    button.disabled = true;
-    button.textContent = "Aguarde…";
-    if ($("revise")) $("revise").disabled = true;
-    d.el.querySelector("[data-direct-back]").disabled = true;
-    d.el.querySelector(".derr").textContent = "";
-    try {
-      if (!name) {
-        const previous = sessionStorage.getItem(pending);
-        if (previous && previous !== token) {
-          recover(d, previous);
-          return;
-        }
-        sessionStorage.setItem(pending, token);
+  let direct, loading, openVersion = 0;
+  async function open(k, origem, entrada) {
+    const workspace = root.querySelector("#workspace");
+    const turn = ++openVersion;
+    if (!direct) {
+      const assets = document.getElementById("atalhosConsultas");
+      if (!loading) {
+        const styles = assets.content.querySelector("link").cloneNode();
+        const ready = new Promise((resolve, reject) => {
+          styles.onload = resolve;
+          styles.onerror = reject;
+        });
+        document.head.append(styles);
+        loading = Promise.all([window.carregarModuloEstudio(assets.dataset.script), ready]).then(([module]) =>
+          module.criarAtalhos({ api: read, icone, esc, toast, gaveta, acompanhar, root, pending, request, motivos: familias.motivos }),
+        ).catch((error) => {
+          styles.remove();
+          loading = null;
+          throw error;
+        });
       }
-      const r = await request(
-        base + (name ? "descobrir-nome" : "executar"),
-        name || { cotacao_token: token },
-      );
-      if (name && r.oferta?.cota) {
-        window.atualizarSaldoCota(r.oferta.cota);
-        // Atualizar também as outras fontes da mesma cota, preservando seleção, filtros e fichas.
-        const host = $("workspace");
-        if (host?.shadowRoot) api("/consultas").then((detail) => {
-          if (host.isConnected) host.dispatchEvent(new CustomEvent("estudio:cotas", { detail }));
-        }).catch(() => toast("Reabra Consultas para atualizar o consumo do plano."));
-      }
-      if (!name && r.success && r.redirect_url) {
-        sessionStorage.removeItem(pending);
-        if (valid(d)) location.assign(r.redirect_url);
+      try {
+        direct = await loading;
+      } catch {
+        if (origem) throw Error("Não foi possível abrir a consulta.");
+        if (workspace?.isConnected && turn === openVersion) toast("Não foi possível abrir a consulta. Tente novamente.");
         return;
       }
-      if (!valid(d)) return;
-      if (!name) throw Error("Confira o histórico antes de repetir a consulta.");
-      const results = r.candidatos || [];
-      paint(
-        d,
-        "Resultados pelo nome",
-        (r.oferta?.cota ? fact("Uso atualizado", r.oferta.cota.rotulo) : "") +
-        "<p>" +
-          esc(r.message || "Confira o documento e o nascimento. Pode haver homônimos.") +
-          "</p>" +
-          (results
-            .map(
-              (c) =>
-                '<div class="directPerson">' +
-                pair(
-                  c.nome,
-                  (/^(?:\d{11}|[A-Z0-9]{12}\d{2})$/.test(c.documento)
-                    ? FichaMascaras.formatar("documento", c.documento)
-                    : c.documento_formatado || c.documento || "Documento não informado") +
-                    " · " + (c.nascimento || "Data não informada"),
-                ) +
-                "</div>",
-            )
-            .join("") || "<p>Nenhum CPF encontrado.</p>") +
-          (r.total_origem > results.length
-            ? "<p>A origem informou mais resultados do que devolveu.</p>"
-            : ""),
-        action("close", "Concluir", "primary"),
-        sign("pessoa"),
-      );
-    } catch (e) {
-      if (!valid(d)) return;
-      error(d, e);
-      button.disabled = false;
-      button.textContent = name ? "Tentar novamente" : "Recuperar pedido";
-      if (!name && !sessionStorage.getItem(pending) && $("revise")) {
-        $("revise").disabled = false;
-        d.el.querySelector("[data-direct-back]").disabled = false;
-        button.textContent = "Revisar novamente";
-        button.onclick = () => $("revise").click();
-      }
     }
+    if (origem && (!origem.isConnected || !gaveta.el.open || gaveta.el.classList.contains("sai"))) return;
+    if ((origem || workspace?.isConnected) && turn === openVersion) return direct(k, entrada);
   }
+  // O atalho original cota e confirma uma matrícula por vez. A seleção
+  // só troca os dados no Escolher e não reutiliza motivo ou token de envio.
+  async function precoMatricula({ uf, municipio, cartorio }) {
+    const consulta = new URLSearchParams({ fonte: "registradores_matricula", uf, municipio, cartorio });
+    const r = await request("/app/consulta/nova/fontes/preco-cartorio?" + consulta);
+    return r.preco?.total;
+  }
+
+  async function pedirMatriculas(origem, imoveis, indice = 0) {
+    const imovel = imoveis[indice];
+    try {
+      await open(0, origem, { ...imovel.pedido, valor: String(imovel.matricula) });
+    } catch (erro) {
+      if (origem.isConnected) toast(erro.message);
+      return;
+    }
+    const form = gaveta.el.querySelector("form#direct");
+    const registro = form?.querySelector("#registry");
+    if (!registro || !gaveta.el.open || gaveta.el.classList.contains("sai")) return;
+    if (imoveis.length > 1) {
+      const bloco = document.createElement("div");
+      const label = document.createElement("label");
+      label.htmlFor = "matriculaLote";
+      label.textContent = "Matrícula do Resultado";
+      const seletor = document.createElement("select");
+      seletor.id = label.htmlFor;
+      imoveis.forEach((item, i) => {
+        const opcao = new Option("Matrícula " + item.matricula, String(i), false, i === indice);
+        if (!item.cartorio) return seletor.append(opcao);
+        const grupo = document.createElement("optgroup");
+        grupo.label = item.cartorio;
+        grupo.append(opcao);
+        seletor.append(grupo);
+      });
+      const aviso = document.createElement("small");
+      aviso.className = "apoio";
+      aviso.textContent = "Confira e confirme cada matrícula separadamente.";
+      seletor.onchange = () => pedirMatriculas(seletor, imoveis, Number(seletor.value));
+      bloco.append(label, seletor, aviso);
+      form.prepend(bloco);
+    }
+    const { uf, municipio, cartorio } = imovel.pedido || {};
+    if (!uf || !municipio || !cartorio) {
+      const aviso = document.createElement("p");
+      aviso.className = "apoio";
+      aviso.textContent = "Confira o município e o cartório antes de pedir a matrícula.";
+      registro.after(aviso);
+      return;
+    }
+    // Mostrar a prévia só depois de conferir as opções devolvidas pelo portal.
+    // A cotação do Escolher continua sendo a única a liberar o pedido.
+    const previa = document.createElement("p");
+    previa.className = "apoio previaMatricula";
+    previa.setAttribute("role", "status");
+    const fonte = "registradores_matricula";
+    const confere = () => form.isConnected && gaveta.el.open && form.querySelector("#region").value === uf &&
+      form.querySelector("#town").value === municipio && registro.value === String(cartorio) &&
+      form.querySelector(".op[aria-pressed=true]")?.dataset.fonte === fonte;
+    const carregando = new MutationObserver(() => queueMicrotask(conferir));
+    function descartar() {
+      carregando.disconnect();
+      previa.remove();
+    }
+    async function conferir() {
+      if (registro.disabled) return;
+      carregando.disconnect();
+      if (!confere()) return;
+      registro.after(previa);
+      previa.textContent = "Conferindo o preço da visualização…";
+      try {
+        const total = await precoMatricula({ uf, municipio, cartorio });
+        if (!confere() || !previa.isConnected || !Number.isFinite(total)) return previa.remove();
+        previa.textContent = "Preço da Visualização " + total.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      } catch { previa.remove(); }
+    }
+    form.addEventListener("input", descartar, { once: true });
+    form.addEventListener("click", e => { if (e.target.closest(".op, .mt button")) descartar(); });
+    carregando.observe(registro, { childList: true, attributes: true, attributeFilter: ["disabled"] });
+    conferir();
+  }
+
   // Buscas mistas aceitam nomes, números parciais e CNPJ alfanumérico.
   document.addEventListener(
     "input",
@@ -610,6 +298,12 @@ window.estudioConsultas = function ({
         )
       )
         return;
+      // Uma máscara prematura decidiria entre CPF e telefone antes de
+      // conhecer o número inteiro. A colagem com pontuação é preservada.
+      if (el.matches("#target,#search,#findPerson")) {
+        const tipo = window.EstudioAlvos?.reconhecer(el.value).tipo;
+        if (tipo !== "cpf" && tipo !== "cnpj") return;
+      }
       const v = el.value,
         raw = v.replace(/[.\s/-]/g, "");
       if (!/^\d{4,14}$/.test(raw) && !(/^[A-Za-z0-9]{12}\d{2}$/.test(raw) && !v.includes(" "))) return;
@@ -628,5 +322,5 @@ window.estudioConsultas = function ({
     },
     true,
   );
-  return { show, open };
+  return { show, open, familias, consultarPessoa: familias.consultarPessoa, observarLotes };
 };

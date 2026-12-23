@@ -7,6 +7,7 @@ use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Models\Participante;
 use App\Services\Consultas\Aplicabilidade\Matriz;
+use App\Support\Consultas\FontesRetiradas;
 use App\Support\DataInformada;
 use App\Support\Documento;
 use App\Support\EscopoConsulta;
@@ -70,7 +71,7 @@ class ReconsultaPelaTela
      */
     public function oferta(ConsultaLote $lote, int $userId): ?array
     {
-        $fontes = array_values(array_unique(array_merge(
+        $fontes = FontesRetiradas::filtrar(array_unique(array_merge(
             array_filter((array) $lote->fontes_selecionadas, 'is_string'),
             $this->fontesDescartadasQueVoltam($lote->id),
         )));

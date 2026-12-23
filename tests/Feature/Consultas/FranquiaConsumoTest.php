@@ -9,6 +9,7 @@ use App\Support\Consultas\EixoFranquia;
 use App\Support\Consultas\FranquiaConsumo;
 use App\Support\Consultas\PesoConsulta;
 use Database\Seeders\SubscriptionPlanSeeder;
+use Illuminate\Support\Facades\DB;
 
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
@@ -56,6 +57,42 @@ function criarProcessosMonitoradosFranquia(User $user, int $quantos): void
         ]);
     }
 }
+
+test('o medidor agrupa os seis eixos sem misturar conta, estorno, dia de São Paulo ou ciclo', function (string $plano) {
+    $this->travelTo(now()->setDate(2026, 12, 20)->setTime(14, 0));
+    $user = assinanteComContaFranquia($plano);
+    $user->subscription->update(['renova_em' => now()->addDays(20)]);
+    $user->refresh();
+    $conta = contaDaFranquia($user);
+    $outra = contaDaFranquia(assinanteComContaFranquia($plano));
+    $hoje = FranquiaCota::inicioDoDia();
+    $ciclo = FranquiaCota::inicioDoCiclo($user);
+    expect($ciclo->lt($hoje))->toBeTrue();
+    $cota = app(FranquiaCota::class);
+    $eixos = [EixoFranquia::CONSULTAS, EixoFranquia::CARTORIO, EixoFranquia::CERTIDOES,
+        EixoFranquia::PROTESTO_DIVIDA, EixoFranquia::LOCALIZACAO, EixoFranquia::CREDITO];
+    foreach ($eixos as $i => $eixo) {
+        $linha = ['eixo' => $eixo, 'fonte_chave' => 'sintetica', 'alvo_chave' => 'PJ:1'];
+        foreach ([$ciclo->copy()->subSecond(), $ciclo, $hoje->copy()->subSecond(), $hoje] as $quando) {
+            FranquiaConsumoRegistro::create($linha + ['account_id' => $conta, 'created_at' => $quando, 'unidades' => $i + 1]);
+        }
+        FranquiaConsumoRegistro::create($linha + ['account_id' => $outra, 'unidades' => 12]);
+        FranquiaConsumoRegistro::create($linha + ['account_id' => $conta, 'estornado_em' => now(), 'unidades' => 12]);
+    }
+
+    DB::enableQueryLog();
+    $medidor = FranquiaConsumo::paraUsuario($user->id);
+    $leituras = collect(DB::getQueryLog())->pluck('query')
+        ->filter(fn ($sql) => str_contains($sql, 'franquia_consumos'));
+    DB::disableQueryLog();
+    expect($leituras->count())->toBeLessThanOrEqual(2);
+    expect($leituras->filter(fn ($sql) => str_contains($sql, 'group by')))->toHaveCount(1);
+    foreach ($eixos as $i => $eixo) {
+        $diaria = $cota->janelaDiaria($user, $eixo);
+        expect($medidor[$eixo]['usado'])->toBe(($diaria ? 1 : 3) * ($i + 1))
+            ->toBe($cota->usado($conta, $eixo, $diaria ? $hoje : $ciclo));
+    }
+})->with(['essencial', 'enterprise']);
 
 test('o medidor soma as unidades de duas linhas do ledger, pelo eixo certo', function () {
     $user = assinanteComContaFranquia();

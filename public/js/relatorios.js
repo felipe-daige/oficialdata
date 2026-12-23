@@ -6,6 +6,7 @@ window.initRelatorios = function () {
     var raiz = document.getElementById('relatorios-container');
     if (!raiz || raiz._relatoriosLigado) return;
     raiz._relatoriosLigado = true;
+    var noEstudio = !!raiz.querySelector('[data-estudio-alvos]');
     window.initRelatorioImovel?.();
     var dadosIniciais = JSON.parse(raiz.querySelector('[data-relatorios-iniciais]')?.textContent || '{}');
     var porId = function (id) { return id ? raiz.querySelector('#' + CSS.escape(id)) : null; };
@@ -163,7 +164,12 @@ window.initRelatorios = function () {
         if (e.target.name === 'ufs[]' && ufsMarcadas().length) limparErroCampo('rel-ufs');
     });
     form.addEventListener('reset', function () { Object.keys(camposInvalidos).forEach(limparErroCampo); });
-    function digitos(v) { return (v || '').replace(/\D/g, ''); }
+    function cnpjEstudio(v) {
+        if (!noEstudio) return '';
+        var limpo = (v || '').toUpperCase().replace(/[.\s/-]/g, '');
+        return /^[A-Z0-9]{12}\d{2}$/.test(limpo) ? limpo : '';
+    }
+    function digitos(v) { return cnpjEstudio(v) || (v || '').replace(/\D/g, ''); }
     function ufsMarcadas() {
         return Array.prototype.map.call(raiz.querySelectorAll('#rel-ufs input:checked'), function (i) { return i.value; });
     }
@@ -414,12 +420,14 @@ window.initRelatorios = function () {
         var tipo = tipoDescoberta.value, opcao = opcoesDescoberta[tipo] || {};
         var valor = Number(opcao.preco || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
         mostrar(porId('rel-descoberta-finalidade-campo'), tipo === 'PF');
-        porId('rel-descoberta-info').textContent = tipo === 'PF'
-            ? (opcao.cota?.rotulo || 'Busca por nome completo · ' + valor) + '. '
+        var info = porId('rel-descoberta-info');
+        info.textContent = tipo === 'PF'
+            ? (opcao.cota ? '' : 'Busca por nome completo · ' + valor + '. ')
                 + (opcao.na_cota ? 'A busca usa a cota mesmo sem correspondências. Em caso de falha, a unidade volta para o plano.'
                     : 'A busca é cobrada mesmo sem correspondências. Em caso de falha, o valor é estornado.')
                 + ' Confira nascimento e sexo para distinguir homônimos.'
             : 'Busca gratuita por razão social exata na base RFB. A cobertura inclui empresas que são sócias de outras empresas; não encontrar um CNPJ não significa que a empresa não existe.';
+        if (tipo === 'PF' && opcao.cota) info.insertAdjacentHTML('afterbegin', window.seloCotaHtml(opcao.cota) + ' ');
         btnDescobrir.textContent = (tipo === 'PF' ? 'Buscar CPF · ' : 'Buscar CNPJ · ') + (opcao.na_cota ? 'Usar cota' : valor);
         btnDescobrir.disabled = !opcao.disponivel;
         if (!opcao.disponivel) statusDescoberta.textContent = 'Busca indisponível agora. Informe o CPF/CNPJ diretamente ou tente mais tarde.';
@@ -438,7 +446,7 @@ window.initRelatorios = function () {
     tipoDescoberta.addEventListener('change', function () { limparDescoberta(); pintarDescoberta(); });
     finalidadeDescoberta.addEventListener('input', function () { limparDescoberta(); });
     btnDescobrir.addEventListener('click', function () {
-        if (descobrindo) return;
+        if (descobrindo || noEstudio) return;
         var termo = doc.value.trim(), finalidade = finalidadeDescoberta.value.trim(), tipo = tipoDescoberta.value;
         if (termo.split(/\s+/).filter(Boolean).length < 2) { statusDescoberta.textContent = 'Informe o nome completo ou a razão social com pelo menos duas palavras.'; doc.focus(); return; }
         if (tipo === 'PF' && finalidade.length < minFinalidade) { statusDescoberta.textContent = 'Descreva a finalidade com pelo menos ' + minFinalidade + ' caracteres.'; finalidadeDescoberta.focus(); return; }
@@ -486,7 +494,7 @@ window.initRelatorios = function () {
 
     });
 
-    function temNome(v) { return /[a-zÀ-ÿ]/i.test(v || ''); }
+    function temNome(v) { return !cnpjEstudio(v) && /[a-zÀ-ÿ]/i.test(v || ''); }
     function normalizarTexto(v) { return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
     function statusBusca(msg) { buscaStatus.textContent = msg || ''; mostrar(buscaStatus, !!msg); }
     function fecharSugestoes() {
@@ -550,8 +558,8 @@ window.initRelatorios = function () {
             if (seq === buscaSeq) { fecharSugestoes(); conteudoSugestoes.innerHTML = ''; pintarAcaoNova(termo); mostrar(sugestoes, !acoesBusca.hidden); statusBusca('Não foi possível buscar no acervo. ' + e.message); }
         }).finally(function () { if (seq === buscaSeq) doc.removeAttribute('aria-busy'); });
     }
-    function escolherAlvo(indice) {
-        var h = hits[indice]; if (!h) return;
+    function escolherAlvo(h) {
+        if (!h) return;
         ufSugestaoBens = h.uf || null;
         buscaSeq++; clearTimeout(buscaTimer); doc.removeAttribute('aria-busy');
         doc.value = h.documento_formatado;
@@ -565,7 +573,7 @@ window.initRelatorios = function () {
         orcar(true);
     }
     sugestoes.addEventListener('pointerdown', function (e) { if (e.target.closest('[role="option"]')) e.preventDefault(); });
-    sugestoes.addEventListener('click', function (e) { var item = e.target.closest('[data-indice]'); if (item) escolherAlvo(Number(item.dataset.indice)); });
+    sugestoes.addEventListener('click', function (e) { var item = e.target.closest('[data-indice]'); if (item) escolherAlvo(hits[Number(item.dataset.indice)]); });
     sugestoes.addEventListener('mousemove', function (e) {
         var item = e.target.closest('[data-indice]'); if (item && ativo !== Number(item.dataset.indice)) marcarAtivo(Number(item.dataset.indice));
     });
@@ -573,9 +581,14 @@ window.initRelatorios = function () {
         var numero = digitos(termo), porNome = temNome(termo);
         var completo = !porNome && (numero.length === 11 || numero.length === 14);
         var existe = hits.some(function (h) { return h.documento === numero; });
-        mostrar(abrirDescoberta, porNome);
-        mostrar(adicionarNovo, completo && !existe);
+        mostrar(abrirDescoberta, !noEstudio && porNome);
+        mostrar(adicionarNovo, (completo && !existe) || (noEstudio && porNome));
         mostrar(acoesBusca, porNome || (completo && !existe));
+        if (noEstudio) {
+            adicionarNovo.setAttribute('aria-haspopup', 'dialog');
+            adicionarNovo.innerHTML = '<strong><span aria-hidden="true">+</span> Adicionar Alvo</strong>';
+            return;
+        }
         adicionarNovo.innerHTML = '<strong>+ Adicionar ' + esc(termo) + ' ao acervo</strong><span>Documento novo · guardar e usar no relatório</span>';
     }
     function selecionarGuardado(h) {
@@ -589,7 +602,22 @@ window.initRelatorios = function () {
     }
     function abrirNovoDocumento() {
         var numero = digitos(doc.value);
-        if (![11, 14].includes(numero.length) || guardandoNovo) return;
+        if (guardandoNovo) return;
+        if (noEstudio) {
+            if (!window.EstudioAlvos) return setErro('Não foi possível abrir Adicionar Alvo. Tente novamente.');
+            var termo = doc.value.trim(), porNome = temNome(termo);
+            buscaSeq++; clearTimeout(buscaTimer); doc.removeAttribute('aria-busy');
+            fecharSugestoes(); statusBusca('');
+            window.EstudioAlvos.abrir({
+                tipo: porNome ? undefined : numero.length === 11 ? 'cpf' : 'cnpj',
+                valor: porNome ? '' : termo, nome: porNome ? termo : '', origem: doc,
+                aoUsar: function (alvo) {
+                    if (!encerrado && raiz.isConnected) escolherAlvo(alvo);
+                },
+            });
+            return;
+        }
+        if (![11, 14].includes(numero.length)) return;
         var atual = doc.value, seq = ++buscaSeq;
         clearTimeout(buscaTimer); doc.removeAttribute('aria-busy');
         documentoNovo = numero; nomeNovo.value = ''; novoStatus.textContent = ''; finNovo.value = '';
@@ -630,12 +658,12 @@ window.initRelatorios = function () {
     });
 
     function identificarAlvo() {
-        if (temNome(doc.value)) { abrirBuscaExterna(); return; }
+        if (temNome(doc.value)) return noEstudio ? abrirNovoDocumento() : abrirBuscaExterna();
         var d = digitos(doc.value);
         if (d.length !== 11 && d.length !== 14) { setErro('Informe um CPF/CNPJ completo ou selecione um alvo encontrado no acervo.'); doc.focus(); return; }
+        var h = noEstudio && hits.find(function (h) { return h.documento === d; });
+        if (h) return escolherAlvo(h);
         buscaSeq++; clearTimeout(buscaTimer); doc.removeAttribute('aria-busy'); fecharSugestoes(); statusBusca('');
-        var h = hits.find(function (h) { return h.documento === d; });
-        if (h) { escolherAlvo(hits.indexOf(h)); return; }
         abrirNovoDocumento();
     }
     identificar.addEventListener('click', identificarAlvo);
@@ -655,6 +683,7 @@ window.initRelatorios = function () {
     });
     doc.addEventListener('compositionend', function () { doc.dispatchEvent(new Event('input', { bubbles: true })); });
     doc.addEventListener('focus', function () {
+        if (noEstudio && !selecionado.hidden) return;
         if (hits.length) { mostrar(sugestoes, true); doc.setAttribute('aria-expanded', 'true'); }
         else if (doc.value.trim().length >= 2 && !documentoOrcado) { clearTimeout(buscaTimer); buscaTimer = setTimeout(buscarAlvos, 250); }
     });
@@ -671,7 +700,7 @@ window.initRelatorios = function () {
         if (e.key === 'Escape') { e.preventDefault(); buscaSeq++; clearTimeout(buscaTimer); fecharSugestoes(); statusBusca(''); doc.removeAttribute('aria-busy'); return; }
         if (e.key === 'Enter') {
             e.preventDefault();
-            if (aberto && ativo >= 0) escolherAlvo(ativo);
+            if (aberto && ativo >= 0) escolherAlvo(hits[ativo]);
             else if (aberto) marcarAtivo(0);
             else identificarAlvo();
         }
@@ -1106,11 +1135,11 @@ window.initRelatorios = function () {
             var busca = estado.busca || {};
             chaveDescoberta = busca.chave || null; payloadDescoberta = busca.payload || null;
             candidatosExternos = busca.candidatos || [];
-            if (busca.descobertaAberta) {
+            if (!noEstudio && busca.descobertaAberta) {
                 mostrar(sugestoes, true); mostrar(painelDescoberta, true); mostrar(acoesBusca, false); conteudoSugestoes.innerHTML = '';
                 tipoDescoberta.disabled = false; finalidadeDescoberta.readOnly = false;
                 pintarDescoberta(); pintarCandidatos(); statusDescoberta.textContent = busca.mensagem || '';
-            } else if (busca.novoAberto && busca.novoDocumento === digitos(doc.value)) {
+            } else if (!noEstudio && busca.novoAberto && busca.novoDocumento === digitos(doc.value)) {
                 documentoNovo = busca.novoDocumento;
                 mostrar(sugestoes, true); mostrar(novoDocumento, true); mostrar(acoesBusca, false); conteudoSugestoes.innerHTML = '';
                 var pf = documentoNovo.length === 11;
@@ -1178,6 +1207,7 @@ window.initRelatorios = function () {
     window._cleanupFunctions = window._cleanupFunctions || {};
     window._cleanupFunctions.relatorios = function () {
         fecharPrevia();
+        if (noEstudio) window.EstudioGaveta?.dispensar();
         encerrado = true; transporte.abort();
         if (trilhaUi) { trilhaUi.destruir(); trilhaUi = null; }
         clearTimeout(timerStatus); clearTimeout(timerOrcamento); clearTimeout(buscaTimer); clearInterval(timerCobertura);

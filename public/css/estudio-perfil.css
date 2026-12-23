@@ -1,0 +1,1360 @@
+/* Ficha investigativa v4 */
+#pfV4 * {
+    box-sizing: border-box;
+}
+#pfV4 {
+    --bg: #f3f6fb;
+    --p: white;
+    --t: #122945;
+    --m: #526884;
+    --b: #dce5ef;
+    --a: #1558d4;
+    --soft: #edf4ff;
+    --green: #00765e;
+    --mint: #ddf7ef;
+    margin: 0;
+    background: var(--bg);
+    color: var(--t);
+    font:
+        16px/1.48 Inter,
+        sans-serif;
+    letter-spacing: -0.025em;
+}
+body.dark #pfV4 {
+    color-scheme: dark;
+    --bg: #0a1424;
+    --p: #122239;
+    --t: #eef5ff;
+    --m: #afc0da;
+    --b: #30445e;
+    --a: #93bdff;
+    --soft: #203958;
+    --green: #69e2be;
+    --mint: #133d39;
+}
+#pfV4 button,
+#pfV4 select,
+#pfV4 textarea,
+#pfV4 input {
+    font: inherit;
+    font-size: 14px;
+    color: inherit;
+    letter-spacing: -0.015em;
+    background: var(--p);
+    border: 1px solid var(--b);
+    border-radius: 9px;
+    padding: 9px 12px;
+}
+#pfV4 button,
+#pfV4 select {
+    cursor: pointer;
+    font-weight: 570;
+}
+#pfV4 button,
+#pfV4 .vFlex,
+#pfV4 nav,
+#pfV4 .pfLabel,
+#pfV4 .vTabs,
+#pfV4 .pfTools {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+#pfV4 button {
+    justify-content: center;
+    color: var(--a);
+    white-space: nowrap;
+}
+#pfV4 button:hover,
+#pfV4 select:hover {
+    background: var(--soft);
+    border-color: var(--a);
+}
+#pfV4 :focus-visible {
+    outline: 3px solid #41adf7;
+    outline-offset: 2px;
+}
+#pfV4 svg:where(:not([data-icone-ficha])) {
+    height: 19px;
+    width: 19px;
+    flex: none;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.75;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+#pfV4 small,
+#pfV4 .muted,
+#pfV4 summary {
+    color: var(--m);
+    font-size: 14px;
+    display: block;
+}
+#pfV4 small {
+    margin-top: 3px;
+    letter-spacing: -0.01em;
+}
+#pfV4 .vMain {
+    width: 92%;
+    max-width: 1280px;
+    margin: 26px auto 80px;
+}
+#pfV4 article,
+#pfV4 aside section {
+    background: var(--p);
+    border: 1px solid var(--b);
+    border-radius: 16px;
+    box-shadow: 0 3px 6px #12345e04;
+}
+#pfV4 .vHero {
+    padding: 24px 28px 0;
+}
+#pfV4 .vAvatar {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 18px;
+    background: var(--icone-bloco-fundo);
+    color: var(--icone-bloco);
+    font-size: 22px;
+    font-weight: 700;
+}
+#pfV4 .vAvatar svg {
+    width: 56%;
+    height: 56%;
+}
+#pfV4 .vDocument {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    font-size: 15px;
+    color: var(--tinta, var(--t));
+}
+#pfV4 .vDocument b {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    white-space: nowrap;
+}
+#pfV4 .vDocument small {
+    font-size: inherit;
+    margin: 0;
+}
+#pfV4 .vDocument button {
+    padding: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    color: var(--icone);
+}
+#pfV4 .vDocument svg {
+    width: 16px;
+    height: 16px;
+}
+#pfV4 .pfPill {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    max-width: 100%;
+    padding: 4px 12px;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.35;
+    background: var(--icone-fundo);
+    color: var(--tinta-suave, var(--m));
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border: 1px solid transparent;
+    border-radius: 99px;
+}
+#pfV4 .pfPill[data-tone="green"] {
+    color: var(--ok, var(--green));
+    background: var(--ok-fundo, var(--mint));
+}
+#pfV4 .pfPill[data-tone="orange"] {
+    color: var(--pingo-texto, var(--gold));
+    background: var(--pingo-fundo, var(--sand));
+}
+#pfV4 button.pfPill:is(:hover, :focus-visible) {
+    border-color: var(--link, var(--blue));
+}
+#pfV4 .pfMeter {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 18px;
+    font-size: 14px;
+    color: var(--tinta-suave, var(--m));
+}
+#pfV4 .pfMeter b {
+    color: var(--tinta, var(--t));
+}
+#pfV4 .pfMeter progress {
+    appearance: none;
+    width: 160px;
+    height: 6px;
+    border: 0;
+    border-radius: 9px;
+    overflow: hidden;
+    background: var(--icone-fundo);
+}
+#pfV4 .pfMeter progress::-webkit-progress-bar { background: var(--icone-fundo); }
+#pfV4 .pfMeter progress::-webkit-progress-value { background: var(--icone-bloco); }
+#pfV4 .pfMeter progress::-moz-progress-bar { background: var(--icone-bloco); }
+#pfV4 :is(.vHero, .pfSection, .pfOffers, aside section) {
+    border-radius: 18px;
+}
+#pfV4 .pfSection .vHeading h2 { font-weight: 700; }
+#pfV4 .symbol {
+    display: grid;
+    place-items: center;
+    color: var(--icone-bloco);
+    background: var(--icone-bloco-fundo);
+    font-size: 24px;
+    font-weight: 650;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+}
+#pfV4 h1,
+#pfV4 h2,
+#pfV4 h3,
+#pfV4 p {
+    margin: 0;
+}
+#pfV4 h1 {
+    font-size: 28px;
+    letter-spacing: -0.02em;
+    font-weight: 700;
+}
+#pfV4 h2 {
+    font-size: 20px;
+    letter-spacing: -0.7px;
+}
+#pfV4 h3 {
+    font-size: 17px;
+}
+#pfV4 b,
+#pfV4 strong {
+    font-weight: 630;
+}
+#pfV4 .vHero > .vFlex {
+    gap: 18px;
+}
+#pfV4 .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--mint);
+    color: var(--green);
+    padding: 4px 9px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 570;
+}
+#pfV4 .tag svg {
+    width: 16px;
+    height: 16px;
+}
+#pfV4 .warn {
+    background: var(--sand);
+    color: var(--gold);
+}
+#pfV4 .vTags {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+#pfV4 .vTabs {
+    gap: 6px;
+    margin-top: 10px;
+}
+#pfV4 .vTabs button {
+    gap: 8px;
+    min-height: 50px;
+    border: 0;
+    border-radius: 0;
+    border-bottom: 3px solid transparent;
+    padding: 0 14px;
+    color: var(--tinta-suave, var(--m));
+    font-size: 15px;
+    font-weight: 600;
+    background: none;
+}
+#pfV4 .vTabs svg,
+#pfV4 .vFind svg,
+#pfV4 .indexBtn svg,
+#pfV4 #pfAddressHistory svg {
+    color: var(--icone);
+}
+#pfV4 .vTabs .on {
+    border-bottom-color: var(--link, var(--blue));
+    color: var(--tinta, var(--t));
+}
+#pfV4 .vTabs .on svg {
+    color: var(--icone-bloco);
+}
+#pfV4 .vTabs button:is(:hover, :focus-visible) {
+    border-color: var(--link, var(--blue));
+    color: var(--link, var(--blue));
+}
+#pfV4 .vLayout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 24px;
+    align-items: start;
+}
+#pfV4 .vSheet {
+    padding: 0 26px 8px;
+}
+#pfV4 .vHeading {
+    padding: 23px 0 15px;
+    border-bottom: 1px solid var(--b);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+#pfV4 .pfRow {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    padding: 17px 0;
+}
+#pfV4 .pfRow + .pfRow {
+    border-top: 1px solid var(--b);
+}
+#pfV4 .pfLabel {
+    font-size: 15px;
+    gap: 10px;
+    font-weight: 600;
+    color: var(--tinta-suave, var(--m));
+}
+#pfV4 .pfData {
+    overflow-wrap: anywhere;
+}
+#pfV4 .pfData > b {
+    font-size: 16px;
+    font-weight: 610;
+}
+#pfV4 .empty {
+    color: var(--m);
+    font-size: 15px;
+}
+#pfV4 .primary {
+    background: var(--soft);
+    border-color: transparent;
+}
+#pfV4 .primary {
+    background: #1559da;
+    color: #fff;
+}
+#pfV4 .primary:hover {
+    background: #1047b2;
+}
+#pfV4 .plain,
+#pfV4 nav button {
+    border: 0;
+    background: none;
+    padding: 6px;
+}
+#pfV4 .plain:hover,
+#pfV4 nav button:hover {
+    background: var(--soft);
+    color: var(--a);
+}
+#pfV4 .strike {
+    text-decoration: line-through;
+    color: var(--m);
+}
+#pfV4 .vInline {
+    color: var(--a);
+    padding: 0;
+    border: 0;
+    background: none;
+    white-space: normal;
+    text-align: left;
+    justify-content: flex-start;
+    margin-top: 5px;
+    gap: 5px;
+}
+#pfV4 .vInline svg {
+    width: 16px;
+}
+#pfV4 .vInline:hover {
+    text-decoration: underline;
+}
+#pfV4 .vSheet + .vSheet,
+#pfV4 aside section + section {
+    margin-top: 18px;
+}
+#pfV4 .pfIndex {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+}
+#pfV4 .pfIndex button {
+    color: var(--tinta, var(--t));
+    justify-content: flex-start;
+    padding: 9px 8px;
+    gap: 10px;
+    font-size: 14.5px;
+    font-weight: 400;
+    line-height: 1.45;
+    border-radius: 10px;
+}
+#pfV4 .pfIndex svg {
+    color: var(--icone);
+    width: 17px;
+    height: 17px;
+}
+#pfV4 .pfIndex button[aria-current] {
+    background: var(--icone-bloco-fundo);
+    font-weight: 700;
+}
+#pfV4 .pfIndex button[aria-current] svg {
+    color: var(--icone-bloco);
+}
+#pfV4 .pfIndex button:is(:hover, :focus-visible) {
+    color: var(--link, var(--blue));
+}
+#pfV4 .pfIndex span {
+    margin-left: auto;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--tinta-suave, var(--m));
+    font-variant-numeric: tabular-nums;
+}
+#pfV4 .pfIndex .pfComplete {
+    color: var(--ok, var(--green));
+    font-weight: 700;
+}
+#pfV4 textarea {
+    width: 100%;
+    resize: vertical;
+    min-height: 90px;
+}
+#pfV4 .box {
+    padding: 17px;
+    background: var(--bg);
+    border-radius: 12px;
+}
+#pfV4 .box b {
+    display: block;
+    margin: 6px 0;
+}
+#pfV4 .box small {
+    margin-bottom: 8px;
+}
+#pfV4 .vGraph {
+    background-image: radial-gradient(var(--b) 1px, transparent 1px);
+    background-size: 18px 18px;
+    padding: 32px 6%;
+    text-align: center;
+    margin-top: 20px;
+}
+#pfV4 .vGraph .vNode {
+    margin: auto;
+    width: fit-content;
+    max-width: 100%;
+    background: var(--p);
+    padding: 18px;
+    border: 1px solid var(--b);
+    border-radius: 13px;
+    box-shadow: 0 5px 12px #1245890a;
+}
+#pfV4 .vGraph .center {
+    background: #1354c7;
+    color: white;
+}
+#pfV4 .stem {
+    height: 32px;
+    width: 2px;
+    background: var(--a);
+    margin: auto;
+}
+#pfV4 .branches {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    position: relative;
+}
+#pfV4 .branches:before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 16.66%;
+    right: 16.66%;
+    height: 2px;
+    background: var(--a);
+}
+#pfV4 .vGraph .symbol,
+#pfV4 .vGraph .nodeAvatar {
+    display: grid;
+    margin: 0 auto 9px;
+}
+#pfV4 .vGraph button {
+    margin: 12px auto 0;
+}
+#pfV4 .vGraph .warn {
+    margin-top: 22px;
+}
+@media (max-width: 1140px) {
+    #pfV4 .vLayout {
+        grid-template-columns: minmax(0, 1fr) 260px;
+        gap: 15px;
+    }
+    #pfV4 .pfRow {
+        grid-template-columns: 140px minmax(0, 1fr) auto;
+        gap: 10px;
+    }
+    #pfV4 .vSheet {
+        padding: 0 17px 6px;
+    }
+    #pfV4 .vHero > .vFlex {
+        flex-wrap: wrap;
+    }
+    #pfV4 .vTags {
+        margin-left: 0;
+    }
+    #pfV4 .crumb {
+        display: none;
+    }
+}
+@media (max-width: 960px) {
+    #pfV4 .branches {
+        display: block;
+    }
+    #pfV4 .branches:before {
+        display: none;
+    }
+}
+@media (max-width: 680px) {
+    #pfV4 .vMain {
+        width: 94%;
+        margin: 13px auto;
+    }
+    #pfV4 .vHero {
+        padding: 17px 14px 0;
+    }
+    #pfV4 .vHero > .vFlex {
+        gap: 10px;
+    }
+    #pfV4 .vAvatar {
+        align-self: flex-start;
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        font-size: 16px;
+    }
+    #pfV4 h1 {
+        font-size: 19px;
+        letter-spacing: -0.6px;
+    }
+    #pfV4 .tag {
+        padding: 3px 6px;
+    }
+    #pfV4 .vTabs {
+        gap: 17px;
+        margin-top: 8px;
+    }
+    #pfV4 .vTabs button {
+        font-size: 14px;
+        gap: 6px;
+        padding-inline: 3px;
+    }
+    #pfV4 .vTabs svg {
+        width: 16px;
+    }
+    #pfV4 .vLayout {
+        margin-top: 10px;
+        gap: 10px;
+    }
+    #pfV4 .vSheet {
+        padding: 0 14px 5px;
+    }
+    #pfV4 .pfRow {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 7px 6px;
+        padding: 14px 0;
+    }
+    #pfV4 .pfLabel {
+        grid-column: 1/-1;
+    }
+    #pfV4 .symbol {
+        height: 27px;
+        width: 27px;
+    }
+    #pfV4 .symbol svg {
+        width: 17px;
+    }
+    #pfV4 .vHeading {
+        padding: 16px 0 12px;
+    }
+    #pfV4 h2 {
+        font-size: 18px;
+    }
+    #pfV4 .vHeading button {
+        padding: 5px;
+    }
+    #pfV4 .pfData > b {
+        font-size: 16px;
+    }
+    #pfV4 .vGraph {
+        padding: 20px 10px;
+    }
+    #pfV4 .vTags {
+        gap: 6px;
+    }
+}
+#pfV4 button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+#pfV4 aside {
+    position: sticky;
+    top: 12px;
+}
+@media (max-width: 960px) {
+    #pfV4 aside {
+        position: static;
+    }
+}
+#pfV4 aside section {
+    padding: 18px 16px;
+}
+#pfV4 aside section + section {
+    margin-top: 12px;
+}
+#pfV4 aside h3 {
+    margin: 0;
+    padding: 0 6px;
+    gap: 10px;
+    font-weight: 700;
+}
+#pfV4 aside h3 svg {
+    color: var(--icone-bloco);
+}
+#pfV4 .notebook {
+    margin-top: 20px;
+    padding-bottom: 24px;
+}
+#pfV4 .notebook textarea {
+    min-height: 235px;
+    font-size: 16px;
+    background: var(--bg);
+    padding: 15px;
+}
+#pfV4 .notebook p,
+#pfV4 .notebook button {
+    margin-top: 16px;
+}
+#pfV4 .notebook p {
+    margin-bottom: 16px;
+}
+@media (min-width: 961px) and (max-height: 825px) {
+    #pfV4 aside section {
+        padding: 10px 12px;
+    }
+    #pfV4 .pfIndex button {
+        padding: 5px 8px;
+    }
+    #pfV4 aside nav {
+        gap: 2px;
+    }
+}
+
+@media (max-width: 960px), (max-height: 645px) {
+    #pfV4 aside {
+        display: none;
+    }
+    #pfV4 .vLayout {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+    }
+    #pfV4 .vSheet {
+        scroll-margin-top: 60px;
+    }
+}
+@media (max-width: 680px) {
+    #pfV4 .vTabs {
+        justify-content: space-between;
+        gap: 2px;
+    }
+    #pfV4 .vTabs button {
+        flex-direction: column;
+        gap: 4px;
+        padding: 9px 0;
+    }
+    #pfV4 .vTabs svg {
+        width: 19px;
+    }
+    #pfV4 .notebook {
+        padding-bottom: 15px;
+    }
+}
+@media (max-width: 355px) {
+    #pfV4 .vHero {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+    #pfV4 .vTabs button {
+        letter-spacing: -0.04em;
+    }
+}
+#pfV4 .boardBar,
+#pfV4 .boardBar a,
+#pfV4 .evidence {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+#pfV4 .boardBar,
+#pfV4 .evidence {
+    justify-content: space-between;
+}
+#pfV4 .boardBar {
+    margin: 22px 0 0;
+    flex-wrap: wrap;
+}
+#pfV4 .boardBar a {
+    font-size: 14px;
+    color: var(--a);
+}
+#pfV4 .more {
+    margin-top: 18px;
+}
+#pfV4 .evidence {
+    padding: 10px 0;
+}
+#pfV4 .evidence + .evidence {
+    border-top: 1px dashed var(--b);
+}
+#pfV4 .proofData {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+#pfV4 .proofData > small {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+@media (max-width: 680px) {
+    #pfV4 .boardBar {
+        justify-content: center;
+    }
+    #pfV4 .boardBar button {
+        width: 100%;
+    }
+    #pfV4 .boardBar h2 {
+        order: -1;
+    }
+}
+#pfV4 [hidden],
+#pfV4 .indexBtn {
+    display: none !important;
+}
+#pfV4 .vBar,
+#pfV4 .modes,
+#pfV4 .vFind {
+    display: flex;
+    align-items: center;
+}
+#pfV4 .vBar {
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 3;
+    padding: 16px 0;
+    gap: 12px;
+}
+#pfV4 .modes,
+#pfV4 .vFind {
+    background: var(--p);
+    border: 1px solid var(--b);
+    border-radius: 12px;
+    padding: 4px;
+    gap: 2px;
+}
+#pfV4 .modes button {
+    background: transparent;
+    color: var(--m);
+    border: 0;
+    padding: 0 14px;
+    min-height: 36px;
+    font-size: 14.5px;
+}
+#pfV4 .modes button[aria-pressed="true"] {
+    color: var(--tinta, var(--t));
+    background: var(--icone-fundo);
+}
+#pfV4 .modes button:hover {
+    color: var(--link, var(--blue));
+    background: var(--acao-suave, var(--soft));
+}
+#pfV4 .vFind {
+    margin-left: auto;
+    padding: 0 12px;
+    min-height: 44px;
+    color: var(--m);
+}
+#pfV4 .vFind input {
+    padding: 7px;
+    border: none;
+    width: 216px;
+    color: var(--t);
+}
+#pfV4 .vLayout {
+    margin-top: 0;
+}
+#pfV4 aside {
+    top: 80px;
+}
+#pfV4 .vSheet {
+    scroll-margin-top: 80px;
+}
+#pfV4 .tag.warn {
+    border: 1px solid transparent;
+}
+#pfV4 .tag.warn:hover {
+    background: var(--sand);
+    border-color: currentColor;
+}
+#pfV4 .o1 {
+    color: var(--green);
+}
+#pfV4 .vLog > div {
+    padding: 0 7px;
+    max-height: 31vh;
+    overflow: auto;
+}
+#pfV4 .vLog > .vInline {
+    padding: 8px;
+}
+#pfV4 .events {
+    margin-top: 12px;
+}
+@media (max-width: 960px), (max-height: 645px) {
+    #pfV4 .indexBtn {
+        display: flex !important;
+    }
+    #pfV4 .vFind {
+        flex: 1;
+        min-width: 0;
+    }
+    #pfV4 .vFind input {
+        min-width: 0;
+        width: 100%;
+    }
+}
+@media (max-width: 680px) {
+    #pfV4 .vBar {
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 8px 0;
+    }
+    #pfV4 .modes {
+        width: 100%;
+    }
+    #pfV4 .modes button {
+        flex: 1;
+        padding: 7px 5px;
+    }
+    #pfV4 .vFind input {
+        font-size: 16px;
+    }
+    #pfV4 .vSheet {
+        scroll-margin-top: 116px;
+    }
+    #pfV4 .vInline {
+        min-height: 35px;
+    }
+}
+@media (max-width: 680px) {
+    #pfV4 .pfRow:has(.pfTools) .pfLabel {
+        min-height: 36px;
+    }
+}
+@media (max-width: 355px) {
+    #pfV4 .pfLabel {
+        gap: 4px;
+        font-size: 14px;
+    }
+}
+
+@media screen {
+    body:has(#pfV4) #content {
+        background: #f3f6fb;
+    }
+    body.dark:has(#pfV4) #content {
+        background: #0a1424;
+    }
+}
+#pfV4 {
+    min-height: 100%;
+    --sub: var(--m);
+    --blue: var(--a);
+    --edge: var(--b);
+    --ink: var(--t);
+    --paper: var(--p);
+    --pale: var(--soft);
+}
+#pfV4 .vMain {
+    padding: 0;
+}
+#pfV4 .profile {
+    width: auto;
+    padding: 0;
+    max-width: none;
+}
+#pfV4 .pfPaper {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+}
+#pfV4 .pfSection {
+    margin-top: 0;
+    padding-inline: 0;
+    padding-bottom: 0;
+}
+#pfV4 .pfSection .vHeading {
+    padding: 20px 26px 16px;
+}
+#pfV4 .pfSection .pfRow {
+    padding-inline: 26px;
+}
+@media (max-width: 1140px) {
+    #pfV4 .pfSection :is(.pfRow, .vHeading) { padding-inline: 17px; }
+}
+@media (max-width: 680px) {
+    #pfV4 .pfSection :is(.pfRow, .vHeading) { padding-inline: 14px; }
+    #pfV4 .pfSection .vHeading { padding-block: 16px 12px; }
+}
+#pfV4 .pfRow {
+    border-bottom: 0;
+    position: relative;
+}
+#pfV4 .pfData {
+    grid-column: 2/-1;
+}
+/* Onde Encontrar. Os campos e as fontes pertencem ao mesmo contato. */
+#pfV4 .pfRow:has(.pfContact, [data-check="quod"]) {
+    padding-block: 18px;
+}
+#pfV4 .pfContact {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 16px;
+}
+#pfV4 .pfContactData {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+#pfV4 .pfFields {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: 8px 18px;
+    margin: 16px 0;
+}
+#pfV4 .pfFields > :only-child { grid-column: 1 / -1; }
+#pfV4 .pfFields dt {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--tinta-fraca, var(--m));
+}
+#pfV4 .pfFields dd {
+    margin: 1px 0 0;
+    font-size: 15px;
+    font-weight: 600;
+}
+#pfV4 .pfCredits,
+#pfV4 .pfOriginLine {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    min-width: 0;
+    color: var(--tinta-fraca, var(--m));
+    font-size: 13px;
+}
+#pfV4 .pfOriginLine .stamp {
+    width: 34px;
+    height: 24px;
+}
+#pfV4 .pfOriginLine .stamp svg {
+    width: 16px;
+    height: 16px;
+}
+#pfV4 .pfOriginLine .seenDate,
+#pfV4 [data-check="quod"] .quotaBadge[data-uso]:not(.fullQuota) {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 24px;
+    padding: 0 9px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--icone-fundo);
+    color: var(--tinta-fraca, var(--m));
+    box-shadow: none;
+}
+#pfV4 .pfOriginLine .seenDate svg {
+    width: 13px;
+    height: 13px;
+    color: var(--icone);
+}
+#pfV4 [data-check="quod"] .quotaBadge::before,
+#pfV4 .pfContact .pfState:empty { display: none; }
+#pfV4 .pfContactData > a {
+    max-width: 100%;
+    text-align: left;
+    align-self: flex-start;
+    padding: 0;
+    border: 0;
+}
+#pfV4 .pfHint {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 3px 10px;
+    border-radius: 8px;
+    background: var(--pingo-fundo, var(--sand));
+    color: var(--pingo-texto, var(--gold));
+    font-size: 13px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+#pfV4 .pfHint svg {
+    width: 15px;
+    height: 15px;
+}
+#pfV4 a:is(:hover, :focus-visible) .pfHint {
+    outline: 1px solid var(--pingo-borda, currentColor);
+}
+#pfV4 .pfRowActions .od-cota { margin-left: 12px; }
+#pfV4 .pfItem:has(.pfContact) + :is(.pfRowActions, .pfMore) {
+    margin-top: 10px;
+}
+#pfV4 .pfValue {
+    font-weight: 610;
+    font-size: 16px;
+}
+#pfV4 .pfContact .pfTools {
+    position: static;
+    align-items: flex-start;
+    gap: 8px;
+    width: auto;
+    margin: 0;
+    background: none;
+    border: 0;
+}
+#pfV4 .pfTools button {
+    flex: none;
+    gap: 7px;
+    padding: 0 12px;
+    min-height: 36px;
+    height: auto;
+    width: auto;
+    border: 1px solid var(--pauta, var(--b));
+    border-radius: 9px;
+    background: var(--folha, var(--p));
+    color: var(--tinta, var(--t));
+    font-size: 14px;
+    font-weight: 600;
+}
+#pfV4 .pfTools button svg { color: var(--icone); }
+#pfV4 .pfTools button[data-copy] {
+    min-height: 32px;
+    width: 32px;
+    padding: 0;
+    border-radius: 8px;
+}
+#pfV4 .pfTools [data-copy] span { display: none; }
+#pfV4 .pfTools [data-register] span { display: inline; }
+#pfV4 .pfTools button:is(:hover, :focus-visible),
+#pfV4 .vDocument button:is(:hover, :focus-visible) {
+    border-color: var(--link, var(--blue));
+    background: var(--acao-suave, var(--soft));
+    color: var(--link, var(--blue));
+}
+#pfV4 .pfTools button:is(:hover, :focus-visible) svg { color: inherit; }
+#pfV4 .vDocument button.copied,
+#pfV4 .pfTools button.copied svg {
+    color: var(--ok, var(--green));
+}
+#pfV4 #pfAddressHistory {
+    color: var(--tinta-suave, var(--m));
+    gap: 6px;
+    padding: 0;
+    font-weight: 600;
+}
+#pfV4 #pfAddressHistory:is(:hover, :focus-visible) { color: var(--link, var(--blue)); }
+#pfV4 .pfMore,
+#pfV4 .pfUndo {
+    border: none;
+    background: none;
+    padding: 0;
+    color: var(--link, var(--blue));
+    font-size: 14px;
+    font-weight: 600;
+}
+@container (max-width: 810px) {
+    #pfV4 .pfFields {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        margin: 4px 0;
+    }
+}
+@container (max-width: 680px) {
+    #pfV4 .pfRow:has(.pfContact, [data-check="quod"]) {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+        padding-block: 14px;
+    }
+    #pfV4 .pfRow:has(.pfContact, [data-check="quod"]) > * { grid-column: 1 / -1; }
+    #pfV4 .pfContact {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+    #pfV4 .pfContact .pfTools { justify-self: start; }
+    #pfV4 .pfRow .pfLabel { margin: 0; }
+}
+@container (min-width: 330px) and (max-width: 680px) {
+    #pfV4 .pfRow:has(.pfContact) .pfLabel {
+        min-height: 44px;
+        padding-right: 174px;
+    }
+    #pfV4 .pfItem:nth-child(1 of .pfItem:not([hidden])) .pfTools {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+    }
+}
+@media (max-width: 820px) {
+    #pfV4 .vDocument { gap: 4px 8px; }
+    #pfV4 .pfRowActions .od-cota { margin-left: 2px; }
+    #pfV4 .pfRow .pfMore { min-height: 44px; }
+    #pfV4 .vDocument button,
+    #pfV4 .pfContact .pfTools button {
+        min-height: 44px;
+        min-width: 44px;
+    }
+    #pfV4 button.pfPill { min-height: 40px; }
+    #pfV4 .pfFields dt,
+    #pfV4 .pfOriginLine .seenDate,
+    #pfV4 .pfOriginLine,
+    #pfV4 .pfHint { font-size: 14px; }
+    #pfV4 .pfFields dd { font-size: 16px; }
+    #pfV4 .pfMeter { flex-wrap: wrap; gap: 6px; }
+}
+#pfV4 .offerInfo {
+    font-size: 15px;
+    color: var(--m);
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+@media (max-width: 680px) {
+    /* No celular a marca e o nome da fonte chegam em uma linha própria. */
+    #pfV4 .offerLine .offerInfo { min-height: 2lh; }
+}
+#pfV4 .pfProgress {
+    padding: 6px 6px 10px;
+    margin: 0;
+    color: var(--tinta-suave, var(--m));
+    font-size: 13px;
+}
+#pfV4 .pfAvailability {
+    color: var(--m);
+    font-size: 14px;
+    line-height: 1.4;
+}
+#pfV4 {
+    --action-height: 40px;
+    --action-width: 206px;
+}
+@media (max-width: 820px) {
+    #pfV4 { --action-height: 44px; }
+}
+#pfV4 .offerPrice {
+    color: var(--a);
+    background: var(--soft);
+    width: var(--action-width);
+    min-height: var(--action-height);
+    border-radius: 9px;
+    padding: 7px 10px;
+    gap: 7px;
+    font-size: 14px;
+    font-weight: 570;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+#pfV4 .offerPrice:has(.od-cota) {
+    padding: 4px 6px;
+}
+#pfV4 .offerPrice:has(.quotaNote) > svg {
+    display: none;
+}
+#pfV4 .offerPrice .od-cota {
+    gap: 4px;
+    justify-content: center;
+}
+#pfV4 .offerPrice .quotaBadge {
+    padding-inline: 6px;
+    gap: 4px;
+}
+#pfV4 .offerPrice:enabled:is(:hover, :focus-visible) {
+    border-color: var(--a);
+}
+#pfV4 .offerPrice svg,
+#pfV4 .pfContact .pfTools button svg {
+    width: 18px;
+    height: 18px;
+}
+#pfV4 button.offerPrice:disabled {
+    color: color-mix(in srgb, var(--m) 85%, var(--t));
+    background: color-mix(in srgb, var(--b) 55%, var(--p));
+    border-color: transparent;
+    opacity: 0.9;
+}
+#pfV4 [data-completed] .pfItem {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+}
+#pfV4 .pfResult {
+    flex-wrap: nowrap;
+    gap: 8px;
+}
+#pfV4 .pfResult .grow {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    gap: 4px;
+}
+#pfV4 .pfResult small {
+    margin: 0;
+}
+#pfV4 .pfResult :is(.badge, .sourceStatus) {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+/* Marcas de fontes na ficha, inclusive as de formato horizontal. */
+#pfV4 {
+    --pf-mark-width: 40px;
+    --pf-mark-gap: 8px;
+}
+#pfV4 .stamp {
+    width: var(--pf-mark-width);
+    height: 32px;
+    border-radius: 8px;
+}
+#pfV4 .pfMarks {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: none;
+}
+#pfV4 :is(.pfResult, .pfOffer, .pfOrigin, .evidence) > :is(.stamp, .pfMarks) {
+    align-self: flex-start;
+}
+#pfV4 .pfResult > svg {
+    flex: none;
+}
+#pfV4 .pfRelation {
+    padding: 0;
+    min-height: 0;
+}
+#pfV4 .pfOffer {
+    padding: 10px;
+    display: flex;
+}
+#pfV4 .vOptions {
+    position: relative;
+    flex: none;
+}
+#pfV4 summary {
+    cursor: pointer;
+    list-style: none;
+}
+#pfV4 .vOptions summary {
+    display: flex;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    color: var(--icone);
+    border: 1px solid var(--b);
+    border-radius: 8px;
+}
+#pfV4 .vOptions summary:is(:hover, :focus-visible), #pfV4 .vOptions[open] summary {
+    background: var(--soft);
+    color: var(--link, var(--blue));
+    border-color: currentColor;
+}
+#pfV4 .vOptions > div {
+    width: max-content;
+    position: absolute;
+    right: 0;
+    z-index: 6;
+    background: var(--p);
+    padding: 12px;
+    border: 1px solid var(--b);
+    border-radius: 12px;
+    display: grid;
+    gap: 5px;
+}
+#pfV4 .vGraph .vNode {
+    position: static;
+    transform: none;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+#pfV4 .pfEntry {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--b);
+    overflow-wrap: anywhere;
+}
+
+/* A abertura usa a tipografia e a grade da própria ficha. */
+.es-abertura:not([data-esqueleto]) .es-ficha :is(.es-barra, .es-caixa) {
+    visibility: hidden;
+}
+#pfV4.es-ficha .vAvatar { background: none; }
+#pfV4.es-ficha .pfName h1 { max-width: 100%; }
+#pfV4.es-ficha .vDocument { min-height: 32px; }
+#pfV4.es-ficha .es-quod { margin-top: 10px; min-height: 24px; }
+#pfV4.es-ficha :is(button, input) { cursor: default; }
+#pfV4 .pfAvailability:is(:empty, [aria-busy]) {
+    display: grid;
+    align-items: center;
+    width: var(--action-width);
+    min-height: var(--action-height);
+    margin: 0;
+}
+#pfV4 .es-assunto {
+    min-height: 54px;
+    padding: 10px 12px;
+    border: 1px solid var(--b);
+    border-radius: 10px;
+}
+#pfV4 .es-assunto :last-child { margin-left: auto; }
+@media (max-width: 820px) {
+    #pfV4.es-ficha :is(.vDocument, .pfTools) .es-caixa { min-width: 44px; min-height: 44px; }
+    #pfV4.es-ficha .pfOverview .es-caixa { min-height: 40px; }
+    #pfV4.es-ficha .es-quod { min-height: 44px; display: flex; align-items: center; }
+}

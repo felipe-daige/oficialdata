@@ -2,16 +2,16 @@
 // HTML real renderizado no banco de teste (fixtures/vigilancia.php, transação revertida); toda
 // rota de escrita é interceptada — nenhuma assinatura, cobrança, cancelamento ou consulta real.
 // Uso: node tests/Frontend/vigilancia.test.mjs
-import {chromium} from '../../video/node_modules/playwright/index.mjs';
-import {readFileSync, mkdirSync, writeFileSync} from 'node:fs';
+import { evidencias, phpTeste, publico } from './support/caminhos.mjs';
+import {chromium} from '../Browser/Admin/playwright.mjs';
+import {readFileSync, writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 
 const fixture = JSON.parse(execFileSync('docker', ['exec', '-i', '-e', 'APP_ENV=testing', '-e', 'DB_DATABASE=oficialdata_test', '-e', 'CACHE_STORE=array',
-    '-e', 'QUEUE_CONNECTION=sync', '-e', 'SESSION_DRIVER=array', 'oficialdata-app-test-1', 'php'],
+    '-e', 'QUEUE_CONNECTION=sync', '-e', 'SESSION_DRIVER=array', ...phpTeste],
     {input: readFileSync(new URL('./fixtures/vigilancia.php', import.meta.url)), maxBuffer: 24 * 1024 * 1024}));
-const out = process.env.VIGILANCIA_CAPTURAS || '/var/www/html/oficialdata/assets-privados/vigilancia-revisao-final-20261016';
-mkdirSync(out, {recursive: true});
+const out = evidencias('vigilancia-revisao-final-20261016', process.env.VIGILANCIA_CAPTURAS);
 const tipos = {js: 'application/javascript', css: 'text/css', woff2: 'font/woff2', png: 'image/png', svg: 'image/svg+xml', jpg: 'image/jpeg', webp: 'image/webp'};
 
 // Revisão com todos os estados: a real do servidor + uma linha incluída e uma recusada (sintéticas).
@@ -36,7 +36,7 @@ try {
             const req = route.request(), u = new URL(req.url()), p = u.pathname;
             chamadas.push([req.method(), p]);
             if (/^\/(build|js|css|images|binary_files)\//.test(p)) {
-                try { return route.fulfill({body: readFileSync('/var/www/html/oficialdata/public' + p), contentType: tipos[p.split('.').pop()] || 'application/octet-stream'}); } catch { return route.fulfill({status: 404, body: ''}); }
+                try { return route.fulfill({body: publico(p), contentType: tipos[p.split('.').pop()] || 'application/octet-stream'}); } catch { return route.fulfill({status: 404, body: ''}); }
             }
             if (p === '/app/vigilancia' && req.method() === 'GET') {
                 return route.fulfill({contentType: 'text/html', body: req.headers()['x-requested-with'] ? fixture.fragmento : fixture[modo.cenario]});

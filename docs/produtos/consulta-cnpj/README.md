@@ -1,15 +1,29 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-22
 owner: OficialData
 tags: [produtos, consulta-cnpj]
 ---
 
 # Compliance / Consulta CNPJ
 
-- [x] 20/12/2026 — Os cartões mostram uso, limite e período da [cota da fonte](../../plataforma/camada-consultas/cota-diaria.md#consumo-nas-telas). A revisão separa as unidades previstas por cota e o valor a pagar. Para uma busca por nome, o retorno atualiza o uso antes de outra consulta.
+- [x] 22/12/2026 | O [histórico por identificador](historico-por-identificador.md) aceita o e-mail completo de Outros Alvos no Estúdio.
+
+- [x] 20/12/2026 — Os cartões e as buscas de identidade, inclusive ao associar um CPF novo, mostram uso, limite e período no selo de [cota da fonte](../../plataforma/camada-consultas/cota-diaria.md#consumo-nas-telas). A revisão separa as unidades previstas por cota e o valor a pagar. Para uma busca por nome, o retorno atualiza o uso antes de outra consulta.
 
 ## Monitoramento no Estúdio
+
+- [x] 20/12/2026 — A lista e o detalhe usam a mesma [identificação de fichas](../../plataforma/design-system/README.md#identificação-de-fichas-no-estúdio) para pessoas e empresas.
+
+Log 20/12/2026 — A classificação usa `Documento` para distinguir CPF de CNPJ, inclusive alfanumérico. Grupos mantêm o símbolo coletivo.
+
+- [x] 20/12/2026 — A carteira busca a última execução datada de cada assinatura em lote, inclusive erros. A fila de atenção compara separadamente os dois ciclos de sucesso mais recentes e mantém a janela de 45 dias. Renovações usam alvo, produto e conta. Somente CNPJs entram no custo do grupo.
+
+Log de 20/12/2026 — Filtros e edição de frequência conferidos nos dois temas. O teste com 240 assinaturas passou de 9.432 para 43 consultas SQL com cache quente e chegou a 38 com a soma agrupada dos consumos de cota. [Medições dos seis painéis](../../plataforma/sidebar.md#desempenho-dos-painéis-do-estúdio).
+
+- [x] 20/12/2026 — O titular segue o [padrão do Estúdio](../../plataforma/design-system/README.md#nomes-e-documentos-no-estúdio) em alertas, lista e detalhes do monitoramento.
+
+Log 20/12/2026 — Conferidos o filtro sem acentos e a identificação do diálogo pelo nome visível do titular.
 
 - [x] 20/12/2026 — **Novo monitoramento** fica no cabeçalho. A estimativa mensal aparece antes da busca e dos filtros da carteira.
 
@@ -93,6 +107,10 @@ nunca esteve errado: `calcularCustoFontes` já aplicava a cota com a MESMA leitu
 fontes foram cobertas — ela devolvia só `franquia_celulas_cobertas`, uma contagem, e o
 `consulta-fontes.js` a ignorava inteira (o próprio comentário admitia "sem consumidor na tela").
 
+- [x] Para um único alvo com cotação exata, `calcular-custo` inclui `precos_por_fonte_reais`.
+  O mapa reúne os valores finais por chave após cota e descontos. A Busca Nacional aparece
+  no mesmo mapa. No pedido misto, a soma corresponde a `custo_total_reais` e o lote comum
+  continua validando só `total_lote_reais`. A CND estadual em várias UFs conserva o resumo por UF.
 - [x] Resposta de `POST /app/consulta/nova/fontes/calcular-custo` ganha `franquia_por_fonte`
   (`chave`, `alvos`, `onr`) e `franquia_valor_coberto_reais`. O valor é **medido** (total antes ×
   depois da cota), nunca reconstruído de preço de tabela: cartório coberto segue pagando emolumento
@@ -1584,6 +1602,11 @@ confirmou essas falhas; mantidas fora do escopo.
 
 ### Log de progresso
 
+- 22/12/2026 | A busca exata por e-mail admite até 254 caracteres, sem consultar um endereço truncado.
+
+- 22/12/2026 | A cotação de uma ficha informa o preço por fonte para o pacote do Estúdio.
+
+- 20/12/2026 — O catálogo põe as indisponíveis no fim antes da paginação. A opção explícita de ver o que vem em breve mantém essas fontes no topo.
 - 20/12/2026 — Validadas a última unidade entre duas fichas, a soma por tipo de cota, a cobrança de emolumentos e a cotação de várias UFs. A simulação não reserva unidades.
 
 - 2026-12-15 · Janela de dados aberta pelo "Consultar agora" consulta no próprio botão final (motivo escrito, um clique só; lote 1567). Voltar desiste, valor alto ainda confirma. [Detalhe](fluxo-por-alvo.md#motivo-escrito-consulta-feita-um-clique-só-15122026).

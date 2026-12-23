@@ -190,6 +190,19 @@ class ProjecaoBuscaNacional
         }), fn (string $s) => $s !== ''));
     }
 
+    /** Tribunais avulsos do Estúdio. Mesma leitura dos registros, sem montar uma busca nem cotar. */
+    public function avulsas(array $fontes, array $dados): array
+    {
+        $linhas = [];
+        foreach (array_unique($fontes) as $chave) {
+            if ($this->segmentos($chave) !== [] && ! isset($dados['_fontes_excluidas'][$chave])) {
+                $linhas[] = $this->tribunal($chave, $dados, 0.0);
+            }
+        }
+
+        return $linhas;
+    }
+
     /** @param  array<string, mixed>  $dados */
     private function tribunal(string $fonte, array $dados, float $preco): array
     {

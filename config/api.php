@@ -231,6 +231,9 @@ return [
         'bombeiros_sp',
         // Situação fiscal do imóvel (07/12/2026): portal da prefeitura lido por HTTP nosso, R$ 0.
         'prefeitura_situacao',
+        // CIB do imóvel (22/12/2026): tela da Receita (Sinter) pelo atendente nosso no rpa-1; custo só
+        // do captcha do login, rateado (R$ 0,04). Sem revenda.
+        'receita_cib',
     ],
 
     /*
@@ -366,8 +369,7 @@ return [
     | Mesmo papel da faixa: vale para todo plano e vence inclusão/desconto de tier; a cota
     | ordinária continua sendo gasta antes, quando a fonte é ordinária. Nunca abaixo da faixa.
     |
-    | Protestos (2026-11-08): a Sollos nos cobra R$ 0,28 no resumo e R$ 1,80 na versão com data, e a
-    | Direct Data vende as equivalentes a R$ 2,95 e R$ 8,10 — estes preços ficam 2 a 3× abaixo dela.
+    | Protestos nacionais com data (#217) custam R$ 1,80 na Sollos.
     | CAR saiu daqui no mesmo dia: é caminho nosso (SICAR), então cai na faixa própria.
     */
     /*
@@ -414,7 +416,6 @@ return [
     ],
 
     'precos_por_fonte' => [
-        'protestos_resumo' => 1.49,
         'protestos' => 4.49,
         // Localizar pessoa (Felipe, 18/12/2026): o mesmo preço da tela, sem degrau de volume.
         'investigativa_cpf' => 19.90,
@@ -698,6 +699,8 @@ return [
         // Certidão de IPTU avulsa pela API de documentos (a Ficha do Imóvel), Felipe, 07/12/2026: R$ 7,90
         // fechado, sem desconto de plano. A prefeitura não cobra; o custo nosso é o captcha (até R$ 0,04).
         'preco_certidao_iptu' => 7.90,
+        // CIB do imóvel pela Receita (22/12/2026): preço fechado, sem cartório.
+        'preco_cib' => (float) env('API_RELATORIOS_PRECO_CIB', 4.90),
     ],
 
 ];

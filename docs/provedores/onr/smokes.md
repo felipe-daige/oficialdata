@@ -1753,3 +1753,11 @@ Nos 30 dias anteriores à revisão, o ledger registrou 14 custos de matrícula e
 ## 2026-12-20 — Verificação local do consumo exibido
 
 A prévia, o painel de Investigação e a revisão de Consultas foram verificados com dados sintéticos. A unidade cobre a taxa de serviço e mantém os emolumentos no total. Sem chamada à origem ou custo externo.
+
+## 2026-12-20 — Convite após o resultado imobiliário
+
+Verificação local em `tests/Feature/ConviteFichaTest.php` e no navegador com dados fictícios. Os convites mantêm os documentos na OficialData e indicam serviços da Ficha em outra aba. Sem chamada ao cartório, emissão ou custo externo.
+
+## 2026-12-20 — Reutilização do cadastro no catálogo do Estúdio
+
+Pest com dados sintéticos em banco de teste isolado. A verificação cobriu dois compradores no mesmo escopo de leitura, o cálculo das taxas de cada um e uma nova leitura após mudança de condição. Nenhuma consulta à origem, emissão ou despesa externa.

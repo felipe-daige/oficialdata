@@ -102,9 +102,7 @@ it('percebe sozinha a pergunta cuja unica fonte saiu do catalogo visivel', funct
 
 it('conta sem o primeiro deposito recebe a frase do deposito, nunca "nenhuma fonte disponivel"', function () {
     // O baseline da suíte desliga o gate comercial (`tests/Pest.php`); quem o testa o liga aqui.
-    // `cenprot_sp_protestos` fica FORA da lista de propósito: ela publica outro motivo, e o do
-    // depósito tem de vencer — foi o caso real do usuário 659 em produção.
-    config()->set('advocacia.fontes_exigem_deposito', ['protestos', 'protestos_resumo']);
+    config()->set('advocacia.fontes_exigem_deposito', ['protestos']);
     $this->seed(\Database\Seeders\ConsultaPerguntaSeeder::class);
     // Saldo sem nunca ter depositado (trial legado, bônus): desde o Pix da primeira consulta
     // (20/11/2026) a conta com saldo R$ 0 não trava, porque paga a consulta no próprio Pix.

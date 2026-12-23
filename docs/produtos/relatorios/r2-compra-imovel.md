@@ -138,7 +138,7 @@ como a criminal do TJ (`Semaforo::VERMELHO_SE_POSITIVA_CHAVES`).
 - Da `cadeia` da leitura, pegar as transmissões dos **últimos 5 anos** (config
   `imovel.donos_anteriores_anos`), mais recentes primeiro, **no máximo 2 pessoas** com CPF/CNPJ
   válido (DV conferido).
-- Para cada uma: processos (TJ da UF do imóvel + TRF) e `protestos_resumo`. Só isso: o objetivo é
+- Para cada uma: processos (TJ da UF do imóvel + TRF) e `protestos` com datas. Só isso: o objetivo é
   achar ação que já existia na data da transmissão.
 - Processo achado: marcar se a distribuição é **anterior** à data da transmissão (dado do processo
   × data do ato na leitura). Anterior = alerta amarelo "ação contra quem vendeu já existia quando o
@@ -278,6 +278,18 @@ Seguir o mapa `GerarRelatorioJob::ESTRATEGIAS` (já tem `bens` e `inquilino`): a
 
 ## Log
 
+- 22/12/2026: CIB do imóvel no R2 e modo `regular` ("Meu imóvel está regular?", R$ 59 + cartório,
+  vendido pela OficialData e pela Ficha). Campos opcionais `cib` (código) ou `cib_inscricao` (sem
+  ela, vale a inscrição do IPTU), na cidade da matrícula; no `regular`, um dos dois é obrigatório. O
+  `cib_imovel` roda em lote próprio (`composicao.cib_lotes`) em todos os modos menos o vigia, sem
+  mudar o preço. `ConferenciaCib` compara o cadastro da prefeitura com a matrícula lida: CIB ativo,
+  endereço, área construída (privativa em unidade, tolerância de 5 m² ou 5%) e tipo; cada diferença
+  vira gatilho amarelo com onde ir e o que levar, e matrícula só com terreno contra CIB com
+  construção vira "construção sem averbar". O `regular` não consulta certidão de pessoa: o dono só
+  é conferido com a matrícula. A leitura grava o esquema 3 (área do terreno, área construída
+  vigente e tipo); só o `regular` relê leitura antiga, os outros modos a usam como está.
+  `achados.cib` e `achados.conferencia_cib` saem na API. PDF com a seção "CIB do imóvel e
+  matrícula" nos dois canais.
 - 22/12/2026: prova real da cível do TJDFT para CPF aprovada (R$ 0); o **DF** acende no Kit da
   escritura. O TJDFT passou a exigir ALTCHA no passo 1, resolvido no provider
   (`docs/provedores/tjdft/smokes.md`).

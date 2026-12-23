@@ -664,15 +664,13 @@ Route::middleware([
     Route::get('/app/clientes', [DashboardController::class, 'clientes'])->name('app.clientes');
     Route::get('/app/clientes/todos-ids', [ClienteController::class, 'todosIds'])->name('app.clientes.todos-ids');
     Route::delete('/app/clientes/bulk-delete', [ClienteController::class, 'bulkDestroy'])->name('app.clientes.bulk-delete');
-    Route::post('/app/clientes/dossie-lote', [ClienteController::class, 'dossieLote'])->name('app.clientes.dossie-lote');
-    Route::post('/app/clientes/exportar-pdf', [ClienteController::class, 'exportarPdf'])->middleware(RequiresEntitlement::class.':export')->name('app.clientes.exportar-pdf');
     Route::post('/app/clientes/exportar-xlsx', [ClienteController::class, 'exportarXlsx'])->middleware(RequiresEntitlement::class.':export,excel')->name('app.clientes.exportar-xlsx');
     Route::post('/app/clientes/exportar-csv', [ClienteController::class, 'exportarCsv'])->middleware(RequiresEntitlement::class.':export,csv')->name('app.clientes.exportar-csv');
     Route::get('/app/cliente/{id}/editar', [ClienteController::class, 'edit'])->name('app.cliente.edit');
     Route::put('/app/cliente/{id}', [ClienteController::class, 'update'])->name('app.cliente.update');
     Route::delete('/app/cliente/{id}', [ClienteController::class, 'destroy'])->name('app.cliente.destroy');
     Route::get('/app/cliente/{id}/participantes', [DashboardController::class, 'clienteParticipantes'])->name('app.cliente.participantes');
-    Route::get('/app/cliente/{id}/dossie', [DashboardController::class, 'clienteDossiePdf'])->name('app.cliente.dossie');
+    Route::get('/app/cliente/{id}/exportar-xlsx', [DashboardController::class, 'clienteXlsx'])->name('app.cliente.exportar-xlsx');
     Route::get('/app/cliente/{id}', [DashboardController::class, 'clienteDetalhes'])->name('app.cliente.detalhes');
 
     // Participantes (rotas independentes)
@@ -681,8 +679,6 @@ Route::middleware([
         Route::get('/participantes', [ParticipanteController::class, 'index'])->name('participantes');
         Route::get('/participantes/todos-ids', [ParticipanteController::class, 'todosIds'])->name('participantes.todos-ids');
         Route::delete('/participantes/bulk-delete', [ParticipanteController::class, 'bulkExcluir'])->name('participantes.bulk-delete');
-        Route::post('/participantes/dossie-lote', [ParticipanteController::class, 'dossieLote'])->name('participantes.dossie-lote');
-        Route::post('/participantes/exportar-pdf', [ParticipanteController::class, 'exportarPdf'])->middleware(RequiresEntitlement::class.':export')->name('participantes.exportar-pdf');
         Route::post('/participantes/exportar-xlsx', [ParticipanteController::class, 'exportarXlsx'])->middleware(RequiresEntitlement::class.':export,excel')->name('participantes.exportar-xlsx');
         Route::post('/participantes/exportar-csv', [ParticipanteController::class, 'exportarCsv'])->middleware(RequiresEntitlement::class.':export,csv')->name('participantes.exportar-csv');
         Route::post('/participantes/associar-grupo', [ParticipanteGrupoController::class, 'associar'])->name('participantes.associar-grupo');
@@ -694,9 +690,9 @@ Route::middleware([
         Route::post('/participante/novo', [ParticipanteController::class, 'store'])->name('participante.novo.store');
 
         // Participante individual
-        Route::get('/participante/{id}/dossie', [ParticipanteController::class, 'dossiePdf'])
+        Route::get('/participante/{id}/exportar-xlsx', [ParticipanteController::class, 'perfilXlsx'])
             ->middleware(\App\Http\Middleware\RequiresEntitlement::class.':export')
-            ->name('participante.dossie');
+            ->name('participante.exportar-xlsx');
         Route::get('/participante/{id}', [ParticipanteController::class, 'show'])->name('participante');
         Route::get('/participante/{id}/editar', [ParticipanteController::class, 'edit'])->name('participante.editar');
         Route::put('/participante/{id}', [ParticipanteController::class, 'update'])->name('participante.update');
@@ -767,7 +763,18 @@ Route::middleware([
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)
         ->controller(\App\Http\Controllers\Dashboard\EstudioProcessosController::class)->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::get('resumo', 'resumo')->name('resumo');
+            Route::get('filtros', 'filtros')->name('filtros');
+            Route::get('fontes', 'fontes')->name('fontes');
+            Route::get('agenda', 'agenda')->name('agenda');
+            // A busca por nome ou documento viaja no corpo, fora da URL.
+            Route::post('carteira', 'carteira')->name('carteira');
+            Route::post('quadro', 'quadro')->name('quadro');
             Route::get('atos', 'atos')->name('atos');
+            Route::post('atos', 'atos')->name('atos.filtrar');
+            Route::get('{processo}/detalhes', 'detalhes')->whereNumber('processo')->name('detalhes');
+            Route::get('{processo}/compromissos/{id}', 'compromisso')
+                ->whereNumber('processo')->where('id', '[0-9]+|prazo-[0-9]+|audiencia-[0-9]+-[0-9]+')->name('compromisso');
             Route::post('busca', 'busca')->name('busca');
             Route::post('pastas', 'pasta')->name('pastas');
             Route::delete('pastas/{id}', 'excluirPasta')->whereNumber('id')->name('pastas.excluir');
@@ -1026,13 +1033,30 @@ Route::middleware([
                 Route::get('/', 'index')->name('index');
                 Route::get('lista', 'lista')->name('lista');
                 Route::post('pessoas', 'cadastrarPessoa')->name('pessoas.store');
+                Route::prefix('alvos')->name('alvos.')->controller(\App\Http\Controllers\Dashboard\EstudioAlvoController::class)
+                    ->group(function () {
+                        Route::post('reconhecer', 'reconhecer')->middleware('throttle:60,1,estudio-reconhecer')->name('reconhecer');
+                        Route::post('/', 'cadastrar')->middleware('throttle:30,1,estudio-alvo')->name('store');
+                        Route::prefix('guardados')->name('guardados.')->middleware('throttle:30,1,estudio-alvo')->group(function () {
+                            Route::get('/', 'guardados')->name('index');
+                            Route::post('/', 'guardar')->name('store');
+                            Route::patch('{alvo}/caso', 'ligar')->whereNumber('alvo')->name('caso');
+                            Route::delete('{alvo}', 'desfazerGuardado')->whereNumber('alvo')->name('desfazer');
+                        });
+                        Route::post('lote/conferir', 'conferir')->middleware('throttle:30,1,estudio-conferir')->name('lote.conferir');
+                        Route::post('lote', 'lote')->middleware('throttle:10,1,estudio-lote')->name('lote');
+                        Route::delete('{pessoa}', 'desfazer')->whereNumber('pessoa')->middleware('throttle:60,1,estudio-desfazer')->name('desfazer');
+                    });
                 Route::get('consultas', 'consultas')->name('consultas');
                 Route::post('consultas/historico', 'historicoConsultas')->name('consultas.historico');
                 Route::get('consultas/fichas', 'fichasConsulta')->name('consultas.fichas');
+                Route::get('consultas/lote/{id}', 'consultaLote')->whereNumber('id')->name('consultas.lote');
                 Route::get('emolumentos', 'emolumentos')->name('emolumentos');
                 Route::post('caso/{id}/pessoas', 'adicionar')->whereNumber('id')->name('adicionar');
                 Route::post('sincronizar', 'sincronizar')->name('sincronizar');
                 Route::post('novo', 'novo')->name('novo');
+                Route::get('resumo/{id}', 'resumo')->whereNumber('id')->name('resumo');
+                Route::post('resumo/{id}/ligacoes', 'ligacoes')->whereNumber('id')->name('resumo.ligacoes');
                 Route::post('caso/{id}', 'caso')->whereNumber('id')->name('caso');
                 Route::post('perfil/{id}', 'perfil')->whereNumber('id')->name('perfil');
                 Route::put('perfil/{id}', 'salvarPerfil')->whereNumber('id')->name('perfil.salvar');

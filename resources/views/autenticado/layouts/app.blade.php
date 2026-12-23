@@ -53,6 +53,7 @@
     <script>document.documentElement.classList.add('motion-js');</script>
 
     @vite(['resources/css/app.css', 'resources/js/spa.js'])
+    <link rel="stylesheet" href="{{ asset('css/consulta-cota.css') }}?v={{ filemtime(public_path('css/consulta-cota.css')) }}">
     @include('partials.layout-canonico')
     {{-- Swiper saiu daqui em 2026-10-27: o bundle do jsdelivr (~170 KB + CSS) era síncrono no head
          de TODA rota autenticada para um único `new Swiper` (`consulta-lote.js`, modal de planos)
@@ -86,6 +87,10 @@
     @endif
     {{-- Leitura da matrícula por IA: botão e polling do card. No LAYOUT pelo mesmo motivo do
          `monitorar-do-card.js` — o card chega por HTML via AJAX. docs/produtos/leitura-matricula.md --}}
+    @if (\App\Support\ConviteFicha::habilitado())
+        <link rel="stylesheet" href="{{ asset('css/convite-ficha.css') }}?v={{ filemtime(public_path('css/convite-ficha.css')) }}">
+        <script src="{{ asset('js/convite-ficha.js') }}?v={{ filemtime(public_path('js/convite-ficha.js')) }}" data-conta="{{ auth()->id() }}" defer></script>
+    @endif
     <script src="{{ asset('js/leitura-matricula.js') }}?v={{ filemtime(public_path('js/leitura-matricula.js')) }}"></script>
     {{-- Registro único dos parâmetros que uma fonte pode exigir (rótulo, tipo, máscara, janela
          das datas). Consumido pela etapa 2 de `/app/consultas` e pela fase 2 do drawer do canvas

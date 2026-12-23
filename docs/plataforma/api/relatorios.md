@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-21
 owner: Felipe
 tags: [plataforma, api, relatorios, ficha-do-imovel]
 ---
@@ -60,25 +60,44 @@ Retorna `401` sem token ou `403` para conta ou escopo sem acesso. A resposta tem
 `header.price: 0.0`, `data_count: 1` e `data` como objeto, conforme este contrato. O snapshot tem cache interno
 de 60 segundos. A leitura usa configuração e registros locais, sem abrir lote, emitir documento, chamar origem ou robô.
 
+O painel da Ficha espera até três segundos pela API e guarda a última leitura boa. Em 20/12,
+com o servidor sob carga, uma leitura sem cache levou 10,69 s. A etapa de estados da vitrine
+sozinha executou 58 consultas em outra medição. Para evitar esse trabalho, a API pede ao catálogo
+só a disponibilidade e o motivo das fontes dos produtos do parceiro. Usa o mesmo cálculo da
+vitrine para pausas, manutenção, liberação por conta e janela comercial. Dispensa os preços,
+cotas, logotipos e o autor da última edição. As fontes técnicas fora da vitrine e os dados das
+últimas 24 horas continuam fazendo parte da resposta.
+
 | Campo | Conteúdo |
 |---|---|
 | `data.gerado_em` | Data e hora da leitura em ISO 8601 UTC |
 | `data.produtos[]` | `chave`, `status`, `fora_para` (lista de `PF`/`PJ` para quem o produto não sai), lista de chaves `fontes`, subconjunto `essenciais` e `essenciais_por_pessoa` (`{PF: [...], PJ: [...]}`) |
+| `data.produtos[].fontes_cobertas` | Chaves de fontes indisponíveis que uma alternativa operacional cobre nessa composição. Lista vazia quando nenhuma se aplica. |
 | `data.fontes[]` | `chave`, `nome`, `status`, `mensagem`, `desde` em UTC e `previsao` como data `AAAA-MM-DD`. Mensagem, detecção e previsão podem ser nulas. Inclui `ultimas_24h` e `tempo_mediano_s`. |
+
+Para uma fonte `operacional` sob controle automático que ainda guarda uma mensagem de incidente,
+a resposta mantém `mensagem`, `desde` e `previsao` com valor `null`. Uma nota publicada manualmente
+e os dados de incidentes em curso continuam visíveis. Sem mensagem residual, a API conserva as
+datas existentes. A regra vale apenas para a resposta do parceiro. O histórico, os estados das
+fontes e dos produtos e as métricas permanecem intactos.
 
 A chave do produto é `relatorio-imovel:{modo}`, `relatorio-bens`, `relatorio-inquilino`, `documento:{doc}`
 ou `documento:certidao:{chave}` para certidões por tipo. `fontes` reúne as dependências da composição
 para PF, PJ e todas as UFs atendidas, incluindo candidatas de reserva e fontes temporariamente indisponíveis.
 O diagnóstico usa as chaves comerciais da OficialData.
 
+Para exibir os problemas de um produto, retire de sua lista de alertas as chaves em `fontes_cobertas` antes de limitar a quantidade exibida. A lista geral continua mostrando a situação de cada origem. Quando o mesmo item reúne mais de um produto da API, aplique o filtro separadamente antes de reunir as fontes. Leituras antigas podem omitir o campo. Nesse caso, considere a lista vazia.
+
 O status de cada fonte vem de `StatusIntegracoesService`, a mesma leitura de `/app/status`: `operacional`,
 `degradado`, `fora` ou `manutencao`. No produto, fonte essencial `fora` ou `manutencao` para PF e para PJ dá status `fora`; se ela só vale para um tipo (a CND federal do vendedor PJ no kit da escritura, o cadastro do CNPJ na busca de bens), o produto fica `degradado` e `fora_para` diz o tipo.
-Qualquer outra fonte fora do estado `operacional` degrada o produto, menos a reserva de uma cadeia
-(protestos: com datas, resumo nacional, CENPROT SP) em que outra fonte segue `operacional`: a
-composição pega a primeira disponível, então a reserva parada não muda a entrega (15/12/2026). Ela
-continua em `fontes[]` com o status real. Em `documento:processos` a fonte própria `fora` também não degrada quando o PDPJ de
+Qualquer outra dependência com falha degrada o produto, salvo quando uma reserva operacional cobre a consulta.
+Se a consulta nacional de protestos com datas ficar indisponível, R1 e R4 ficam degradados e
+a consulta avulsa de protestos fica fora. O parceiro não recebe a antiga chave paulista.
+Em `documento:processos` a fonte própria `fora` não degrada o produto quando o PDPJ de
 reserva assume o tribunal e o grau dela (16/12/2026, TRF1 2º grau). Vale a regra da composição: com outra fonte própria de
-pé no mesmo grau a reserva não entra, e aí degrada. Os relatórios não fazem essa troca. Fonte essencial já em `degradado`
+pé no mesmo grau a reserva não entra, e aí degrada. No TJPB de primeiro grau a cobertura
+também vale durante a degradação do PJe, desde que a combinada dos dois graus esteja operacional,
+elegível e com sonda recente aprovada. Os relatórios não fazem essa troca. Fonte essencial já em `degradado`
 também degrada o produto. As dependências essenciais seguem as travas de emissão e devolução do pedido.
 A certidão cível exigida no Kit e a busca estadual do Vigia dependem da UF. Elas ficam na lista de fontes.
 Para CNPJ, a CND Federal é obrigatória no Kit e o cadastro na Receita é obrigatório na busca de bens. Para o inquilino, a composição inclui
@@ -197,7 +216,8 @@ Pesquisa prévia, matrícula e inteiro teor avulsos, para a Ficha do Imóvel ven
 `{doc}`: `pesquisa-previa` (`documento`, `nome`, `uf`, `finalidade`), `matricula` e `inteiro-teor`
 (`imovel{matricula,cartorio,municipio,uf}`, `solicitante{documento,nome}`), e `certidao-iptu`
 (`imovel{prefeitura,inscricao}`, `proprietario{documento,nome?}`; `prefeitura` é um `valor` de `cidades_iptu`
-em `GET /v1/relatorios/opcoes`).
+em `GET /v1/relatorios/opcoes`), e `cib` (`imovel{cib}` ou `imovel{municipio,uf,inscricao}`,
+`solicitante{documento,nome?}`).
 
 - **Certidão de IPTU (07/12/2026):** é da prefeitura (`cnd_imovel_municipal`), não do cartório. Preço fechado de
   R$ 7,90 (`api.relatorios.preco_certidao_iptu`, Felipe), `emolumento` 0, sem desconto de plano
@@ -205,6 +225,21 @@ em `GET /v1/relatorios/opcoes`).
   imóvel pelo par inscrição + CPF ou CNPJ do dono. Vende quando a fonte está aberta e a inscrição serve para a
   cidade (`aplicavelPara`). Falhou, ou fechou sem o PDF da prefeitura: `devolvido = preco`, nunca em conferência
   (a prefeitura não cobra; o nosso custo é o captcha, até R$ 0,04). O PDF baixa como veio da prefeitura.
+
+- **CIB do imóvel (22/12/2026):** o Cadastro Imobiliário Brasileiro (CIB), da Receita (`cib_imovel`, atendente no rpa-1,
+  `docs/provedores/receita-federal/cib.md`), não do cartório. Preço fechado de R$ 4,90
+  (`api.relatorios.preco_cib`), `emolumento` 0, sem desconto de plano. Entra pelo CIB ou por cidade, UF e
+  inscrição do IPTU (exata, nunca prefixo); sem nenhum dos dois, 422 "Informe o CIB ou a cidade, a UF e a
+  inscrição do IPTU.". A pessoa do lote é quem pede (`solicitante`), obrigatório no pedido.
+  - `pronto` tanto com cadastro quanto sem CIB na origem: o comprovante é nosso, em ficha, e sai nos dois.
+    `resultado` traz `encontrado: true` com `cib`, `situacao`, `inscricao_imobiliaria`, `municipio`, `uf`,
+    `ibge`, `endereco`, `cep`, `tipo_imovel`, `tipologia`, `ano_construcao`, as áreas (`null` = não informada),
+    `origem_dados`, `aviso_dono` e `consultado_em`; ou `encontrado: false` com `mensagem` e `aviso_dono`.
+  - Fora do ar (atendente parado, sessão ou freio): `falhou`, `devolvido = preco`, nunca em conferência, motivo
+    "A Receita não respondeu à consulta do CIB.". Nunca vira "sem CIB".
+  - O CIB não mostra o dono: `aviso_dono` vem sempre, para a tela do parceiro repetir.
+  - A matriz aceita o OU dos campos pelo `advocacia.requisitos_alvo_alternativos`.
+  - Fechado até a prova real (a fonte não está em `fontes_publicas_liberadas`): até lá, `liberado: false`.
 
 - **Preço = o do Gratuito na tela da OficialData** (Felipe, 03/12/2026): `PrecoOnr::detalhar` com `user_id` 0,
   nunca pelo plano da conta parceira. Taxa 29,90 (prévia e matrícula) ou 39,90 (inteiro teor), mais o cartório.
@@ -362,6 +397,12 @@ Doze consultas de pessoa previstas para venda avulsa pela Ficha conforme a dispo
 | `debitos-federais` | `cnd_federal` (fora desde 02/12/2026: nasce indisponível) | a certidão |
 | `processos` | a busca nacional: as fontes de `EspecificacaoBuscaProcessualNacional::fontesPara` (sem estado; `uf` opcional e ignorado), R$ 4,90 fechado (`api.consultas_pessoa.preco_fixo`) rateado entre as fontes em partes iguais (o centavo que sobra vai de um em um). Inclui a Justiça do Trabalho (CEAT por região, `FonteForaDoCatalogo`) desde 15/12/2026; em `pessoas[]` toda fonte sai no tema `processos` | o PDF do lote |
 
+Em `documento:processos`, as reservas de [segundo grau do TRF1](../../provedores/trf1/README.md)
+e [dos dois graus do TJPB](../../provedores/tjpb/fontes.md) identificam o PDPJ do CNJ em `resultado.pessoas[].fontes[].rotulo` e `resultado.pessoas[].processos[].tribunal`.
+O cartão exibe até 30 processos por fonte. O campo `status_texto` avisa se a consulta ficou parcial
+ou se a lista exibe menos processos que o total confirmado. O laudo com a marca da Ficha também
+registra a origem e as limitações da cobertura.
+
 | Rota | O que faz | Cobra |
 |---|---|---|
 | `POST /v1/orcamento/documento/{doc}` | preço do Gratuito somado nas fontes (`total`), `emolumento` 0, `piso` = custo das fontes, `liberado` e `motivo` | não |
@@ -504,12 +545,21 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
 
 ## Log
 
+- 2026-12-22: `cib` nos documentos (CIB do imóvel, R$ 4,90), fechado até a prova real.
+- [x] 21/12/2026 — Protestos de cartório usam somente a nacional com datas. A cobertura por tribunal e grau continua em `fontes_cobertas`.
+
+- [x] 20/12/2026 — A saúde da Ficha omite avisos encerrados nas fontes operacionais em controle automático.
+- [x] 20/12/2026 — A leitura de saúde da Ficha usa os estados das dependências sem montar os cards da vitrine. Preço, autenticação, validade e formato da resposta seguem iguais.
+- [x] 20/12/2026 — A consulta da Paraíba pelo PDPJ reúne os dois graus em uma busca e mantém o preço fechado da Ficha. A saúde do produto acompanha a mesma condição de cobertura.
+- 20/12/2026 — A saúde informa `fontes_cobertas` por produto. A reserva do TRF1 na consulta nacional e a reserva de protestos dos relatórios só contam onde participam da composição.
 - 18/12/2026: novas consultas `contatos-enderecos`, `endereco-completo` e `cpf-pelo-nome`, só para conta liberada; preço de localizar pessoa passa a R$ 19,90, R$ 9,90 e R$ 24,90.
 - 18/12/2026: nova consulta avulsa `endereco-recente`, só com a Quod, com `finalidade` obrigatória no pedido.
 
 - 17/12/2026 — UF opcional para as avulsas nacionais de Protestos, Dívidas e Sanções.
 
 - 17/12/2026 — Incluídas `dividas` e `sancoes` em opções, orçamento, pedido, PDF e retorno da pessoa. O total soma as fontes elegíveis do catálogo e a devolução segue o valor de cada uma.
+
+- [x] 20/12/2026 — O resultado e o PDF da consulta nacional identificam o segundo grau do TRF1 pelo PDPJ e avisam quando a relação fica parcial.
 
 - 2026-12-16: `andamento` no GET aberto e os campos das telas de resultado (`laudo`, `conta`, `bens`, `fontes`, `tribunais`, `atos[]` com trecho sem documento).
 

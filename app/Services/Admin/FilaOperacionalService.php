@@ -128,7 +128,7 @@ class FilaOperacionalService
      */
     private function saudeDasIntegracoes(): array
     {
-        $linhas = IntegracaoStatus::aplicarPausaPorEnv(IntegracaoStatus::query()->get());
+        $linhas = IntegracaoStatus::aplicarPausaPorEnv(IntegracaoStatus::atuais()->get());
         $comProblema = $linhas->where('status', '!=', IntegracaoStatus::STATUS_OPERACIONAL);
 
         $doCatalogo = [];

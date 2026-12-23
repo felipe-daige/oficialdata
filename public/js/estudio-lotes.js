@@ -1,0 +1,873 @@
+"use strict";
+
+// Um acompanhamento por lote, independente da vida do catálogo e da gaveta.
+window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatriculas, { api, registrarNoCaso, proximoPasso } = {}) {
+  const prefixo = "estudio:lote:" + document.body.dataset.account + ":";
+  const resumos = "estudio:pacote:" + document.body.dataset.account + ":";
+  const lotes = new Map();
+  const pacote = window.estudioPacote({ resumo, lerStatus, lerDetalhe });
+  const avisos = new EventTarget();
+  // O quadro só acompanha os mesmos lotes da pílula. Não inicia outro polling
+  // nem grava o documento, as fontes recebidas ou o resultado no navegador.
+  function aviso(lote) {
+    const { id, pessoaId, familia, url, dados } = lote;
+    if (!pessoaId || !familia || lote.descobrir || lote.historico) return;
+    return { id, pessoaId, familia, url, final: dados.final, erro: dados.erro,
+      situacao: dados.situacao, quantidade: dados.quantidade, fontes: dados.fontes };
+  }
+  function estados(lote, progresso) {
+    // Casos mostra uma linha por pessoa. O quadro indexa cada família separadamente.
+    if (!lote.pacote || progresso) return [aviso(lote)].filter(Boolean);
+    return (lote.dados.grupos || []).map(g => aviso({
+      ...lote, ...g, id: g.id + ":" + g.familia,
+    })).filter(Boolean);
+  }
+  function publicar(lote, evento = "lote") {
+    const total = aviso(lote);
+    if (!total) return;
+    avisos.dispatchEvent(new CustomEvent("progresso", { detail: total }));
+    for (const estado of estados(lote, false)) {
+      if (lote.pacote && estado.final) {
+        lote.avisadas ??= new Set();
+        if (lote.avisadas.has(estado.id)) continue;
+        lote.avisadas.add(estado.id);
+        invalidar?.();
+      }
+      if (estado.final || evento === "lote") avisos.dispatchEvent(new CustomEvent("lote", { detail: estado }));
+    }
+  }
+  function observarLotes(receber, { progresso = false } = {}) {
+    const aoMudar = e => receber(e.detail);
+    const evento = progresso ? "progresso" : "lote";
+    avisos.addEventListener(evento, aoMudar);
+    for (const lote of lotes.values()) {
+      for (const estado of estados(lote, progresso)) if (!estado.final) receber(estado);
+    }
+    return () => avisos.removeEventListener(evento, aoMudar);
+  }
+  const esperas = [2000, 4000, 8000];
+  const porResposta = lote => ["certidoes", "dividas", "bens", "vinculos", "credito"].includes(lote.familia);
+  const temDetalhe = lote => porResposta(lote) || lote.familia === "localizar" || lote.familia === "processos";
+  const pilulas = document.createElement("div");
+  pilulas.className = "pilulas";
+  pilulas.setAttribute("aria-live", "polite");
+  document.body.append(pilulas);
+  let aberto, resultadoVisto;
+  const caminho = (id) => "/app/consulta/lote/" + id;
+  const texto = (s) => String(s || "").replace(/\s*(?:·|—)\s*/g, ", ");
+
+  // total_resultados conta fichas do lote. Só f.quantidade informa quantos itens a fonte achou.
+  function linha(nome, f) {
+    const estado = f.estado || f.status;
+    if (["erro", "falha", "timeout"].includes(estado) || f.desfecho === "erro")
+      return { nome, texto: "Falhou", tom: "aviso" };
+    if (["nao_aplicada", "aguardando_retorno", "em_emissao"].includes(estado) || f.desfecho === "indeterminado")
+      return { nome, texto: texto(f.label) || "Aguardando retorno", tom: "aviso" };
+    if (["processando", "consultando"].includes(estado))
+      return { nome, texto: "Consultando", tom: "andando", ativa: true };
+    if (["recebida", "concluido", "sucesso", "finalizado", "vazio"].includes(estado)) {
+      const n = f.quantidade;
+      if (estado === "vazio" || n === 0 || /^(NADA_ENCONTRADO|SEM_RESULTADOS|NAO_ENCONTRADO)$/i.test(f.veredito))
+        return { nome, texto: "Nada encontrado", tom: "ok", quantidade: n === 0 ? 0 : null };
+      if (Number.isInteger(n) && n > 0)
+        return { nome, texto: "Achou " + n, tom: "ok", quantidade: n };
+      return { nome, texto: "Resposta recebida", tom: "ok" };
+    }
+    return { nome, texto: "Na fila" };
+  }
+
+  function somarQuantidades(linhas) {
+    if (!linhas.length || !linhas.every(x => Number.isInteger(x.quantidade))) return null;
+    return linhas.reduce((soma, x) => soma + x.quantidade, 0);
+  }
+
+  // A mesma fonte em várias fichas ocupa uma linha. Só somamos contagens explícitas.
+  function porFonte(lista) {
+    const grupos = new Map();
+    for (const f of lista) {
+      const nome = f.chave === "investigativa_cpf" ? "Base Privada" : texto(tituloEstudio(f.nome || f.label || f.chave));
+      const chave = f.chave || nome;
+      if (!grupos.has(chave)) grupos.set(chave, []);
+      const respondida = ["recebida", "concluido", "sucesso", "finalizado", "vazio"].includes(f.estado || f.status);
+      grupos.get(chave).push({ ...linha(nome, f), chave, executada: f.executada, marca: f.marca,
+        estado: f.estado, sigla: f.sigla, veredito: f.veredito, respondida });
+    }
+    return [...grupos.values()].map(grupo => {
+      const [primeira] = grupo;
+      if (grupo.length === 1) return primeira;
+      const pendente = grupo.find(x => x.estado === "aguardando_retorno") ||
+        grupo.find(x => x.estado === "em_emissao") || grupo.find(x => x.ativa) || grupo.find(x => !x.tom);
+      if (pendente) return pendente;
+      const quantidade = somarQuantidades(grupo);
+      if (quantidade !== null) return { ...primeira, ...linha(primeira.nome, { estado: "recebida", quantidade }) };
+      const respondida = grupo.every(x => x.respondida);
+      if (grupo.every(x => x.texto === primeira.texto)) return { ...primeira, respondida, quantidade: null,
+        veredito: grupo.every(x => x.veredito === primeira.veredito) ? primeira.veredito : null };
+      const avisos = grupo.some(x => x.tom === "aviso");
+      return { nome: primeira.nome, respondida, texto: avisos ? "Com ressalvas" : "Resposta recebida", tom: avisos ? "aviso" : "ok" };
+    });
+  }
+
+  function ausencia(alvos, fim) {
+    // Conferir cada resposta antes de agrupar. Uma fonte sem quantidade, uma
+    // ressalva ou uma ficha sem resposta não permitem concluir que tudo veio vazio.
+    if (!alvos.length || !alvos.every(a => a.fontes?.length && a.fontes.every(f =>
+      f.estado === "recebida" && f.desfecho === "sucesso" &&
+      (f.quantidade === 0 || (f.quantidade == null && f.veredito === "NAO_ENCONTRADO"))))) return;
+    const comprovantes = [];
+    for (const alvo of alvos) {
+      for (const f of alvo.fontes) {
+        const id = f.resultado_id ?? alvo.resultado_id;
+        if (!f.documento || !/^[\w-]+$/.test(f.documento) || !Number.isSafeInteger(id) || id <= 0) continue;
+        comprovantes.push({
+          nome: tituloEstudio(f.nome),
+          url: "/app/consulta/resultado/" + id + "/comprovante/" + f.documento,
+        });
+      }
+    }
+    const [alvo] = alvos;
+    const pessoa = alvos.length === 1 && alvo.nome !== "Alvo da consulta" ? tituloEstudio(alvo.nome) : "";
+    return { pessoa, fim, comprovantes, documento: alvos.length === 1 ? alvo.documento : null };
+  }
+
+  function resumo(lote, r) {
+    // "concluido" no cache pode ser só o fim de uma etapa. A rede lê o lote no banco.
+    const status = r.status === "concluido" && r.rede?.status ? r.rede.status : r.status;
+    const erro = ["erro", "falha", "timeout"].includes(status);
+    const encerrado = erro || ["finalizado", "concluido"].includes(status);
+    if (!encerrado && !["pendente", "processando"].includes(status)) throw Error("Status inválido");
+    const alvos = r.rede?.alvos || [];
+    const rede = alvos.flatMap(a => a.fontes || []);
+    const trilha = Array.isArray(r.trilha_etapas) ? r.trilha_etapas.filter(f => f?.chave || f?.nome) : [];
+    const lista = rede.length ? rede : trilha;
+    const fontes = lista.length ? porFonte(lista)
+      : lote.fontes.map(nome => linha(nome, { status }));
+    // Uma pendência sobrevive ao fechamento do lote. Só a rede confirma o
+    // retorno da fonte. O resultado parcial continua no mesmo acompanhamento.
+    const fila = fontes.some(f => f.estado === "aguardando_retorno");
+    const emissao = fontes.some(f => f.estado === "em_emissao");
+    const tela = fila ? (encerrado ? "parcial" : "fila") : emissao ? "emissao" : null;
+    const final = encerrado && !tela;
+    if (erro) {
+      for (const fonte of fontes) {
+        if (!fonte.tom || fonte.ativa) Object.assign(fonte, { ativa: false, tom: "aviso", texto: "Falhou" });
+      }
+    }
+    const fim = r.rede?.encerrado_em || r.rede?.iniciado_em;
+    if (final && fim && Number.isFinite(Date.parse(fim))) {
+      for (const f of fontes) {
+        if (f.texto === "Nada encontrado") f.data = new Date(fim).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+      }
+    }
+    const avisos = fontes.some(f => f.tom === "aviso");
+    const total = final && !erro && !avisos ? somarQuantidades(fontes) : null;
+    // Um veredito explícito de ausência com data já está completo na rede.
+    // Quantidade zero sozinha não basta para dispensar o detalhe.
+    const semDividas = lote.familia === "dividas" && total === 0 && rede.length && rede.every(f =>
+      f.estado === "recebida" && f.desfecho === "sucesso" && f.veredito === "NAO_ENCONTRADO" && (f.em || fim));
+    const vazio = final && !erro && !temDetalhe(lote) &&
+      (!r.rede?.total_alvos || r.rede.total_alvos === alvos.length) && ausencia(alvos, fim);
+    return {
+      final, fontes, erro, tela: vazio ? "vazio" : tela, vazio,
+      ...(final && lote.familia === "bens" && alvos.length === 1 && !(r.rede.total_alvos > 1) &&
+        { titular: { nome: alvos[0].nome, documento: alvos[0].documento } }),
+      processos: lote.familia === "processos" || lote.simbolo === "processo",
+      nacional: lote.nacional, inicio: lote.inicio,
+      progresso: Number.isInteger(r.progresso) && r.progresso >= 0 && r.progresso <= 100 ? r.progresso : null,
+      ...(semDividas && { detalhe: { resumo: {}, dividas: rede.map(f => ({
+        fonte: f.chave, nome: f.nome, data: f.em || fim, nada: true,
+      })) } }),
+      situacao: erro ? "A Consulta Falhou" : avisos ? "Consulta com Ressalvas" : "Consulta Concluída",
+      tom: erro || avisos ? "aviso" : "ok",
+      quantidade: total === null ? "" : total === 0 ? "Nada encontrado" : total + (total === 1 ? " resultado" : " resultados"),
+      mensagem: erro ? texto(r.ui_error?.message || r.mensagem || "A fonte não concluiu a consulta.")
+        : final ? "" : texto(r.mensagem || "Você pode fechar este painel. A consulta continua."),
+      orientacao: erro || avisos ? "Abra o resultado completo e confira a situação de cada fonte antes de tentar novamente." : "",
+    };
+  }
+
+  // O alvo só vive em memória. Após recarregar, a rede pode identificar a ficha
+  // novamente sem guardar nome, telefone ou documento em sessionStorage.
+  function identificar(lote, rede) {
+    if (rede?.alvos?.length) {
+      lote.documento = rede.alvos.length === 1 && !(rede.total_alvos > 1) ? rede.alvos[0].documento : null;
+    }
+    if (lote.apoio || !rede?.alvos?.length) return;
+    const [alvo] = rede.alvos;
+    const n = rede.total_alvos || rede.alvos.length;
+    const nome = alvo.nome && alvo.nome !== "Alvo da consulta" ? tituloEstudio(alvo.nome) : alvo.documento;
+    if (n > 1) lote.apoio = "Para " + n + " fichas";
+    else if (nome) lote.apoio = "Para " + nome;
+    if (lote.apoio && aberto === lote && gaveta.el.open) gaveta.apoio(lote.apoio);
+  }
+
+  function salvar(lote) {
+    // Sem documentos, motivo, resposta da fonte ou chave de cobrança.
+    const { id, titulo, fontes, inicio, simbolo, familia, pessoaId, nacional, descobrir } = lote;
+    const extra = familia ? { familia, fixa: lote.fixa, nacional, descobrir, proximaLeitura: lote.proximaLeitura } : {};
+    if (lote.pacote) Object.assign(extra, { pacote: lote.pacote, nacionalId: lote.nacionalId });
+    sessionStorage.setItem(prefixo + id, JSON.stringify({ id, titulo, fontes, inicio, simbolo, pessoaId, ...extra }));
+  }
+  // O histórico abre o pacote também pelo lote nacional. Só reutilizamos a
+  // seleção da pílula na mesma sessão e ficha. As respostas vêm de nova leitura.
+  function lembrarPacote(lote) {
+    if (!lote.pacote || lote.historico) return;
+    try {
+      const info = sessionStorage.getItem(prefixo + lote.id);
+      if (info) for (const parte of lote.partes) sessionStorage.setItem(resumos + parte.id, info);
+    } catch { /* O resultado continua disponível na gaveta atual. */ }
+  }
+  function pacoteSalvo(id, pessoaId) {
+    try {
+      const info = JSON.parse(sessionStorage.getItem(resumos + id));
+      if (info?.pessoaId === pessoaId && info?.familia === "pacote" && info.pacote?.length &&
+          Number.isSafeInteger(info.id) && [info.id, info.nacionalId].includes(id)) return info;
+    } catch { /* Um registro local incompleto não impede abrir o lote sozinho. */ }
+  }
+  function parar(lote) {
+    clearTimeout(lote.timer);
+    if (lote.leitura && lote.dados.tela === "emissao") lote.relerDocumentos = 0;
+    lote.leitura?.abort();
+    lote.leitura = null;
+    lote.pedido?.abort();
+    lote.pedido = null;
+  }
+  function retirar(lote) {
+    parar(lote);
+    if (lote.historico) return;
+    lotes.delete(lote.id);
+    sessionStorage.removeItem(prefixo + lote.id);
+    pilula();
+  }
+
+  // A pílula e a lista são duas vistas dos mesmos acompanhamentos. O lote
+  // pronto continua acessível até a pessoa abrir e fechar o resultado.
+  const botao = document.createElement("button");
+  botao.type = "button";
+  botao.className = "pil";
+  const emSegundoPlano = () => [...lotes.values()].filter(l => l !== aberto)
+    .sort((a, b) => a.inicio - b.inicio || a.id - b.id);
+  const tituloLista = n => n + " Consultas em Andamento";
+  let lista;
+  function abrirLote(lote) {
+    try { exibir(lote, true); } catch { location.assign(lote.url); }
+  }
+  botao.onclick = () => {
+    const grupo = emSegundoPlano();
+    if (gaveta.el.open && gaveta.el.dataset.modo === "preso") gaveta.dispensar();
+    if (grupo.length === 1) return abrirLote(grupo[0]);
+    const itens = emSegundoPlano();
+    lista = EstudioTela.montar("andamento", { itens });
+    lista.el.onclick = e => {
+      const linha = e.target.closest("[data-lote]");
+      const lote = linha && lotes.get(Number(linha.dataset.lote));
+      if (lote) abrirLote(lote);
+    };
+    const todas = document.createElement("a");
+    todas.className = "grande";
+    todas.href = "#consultas";
+    todas.textContent = "Ver Todas em Consultas";
+    todas.onclick = gaveta.fechar;
+    gaveta.abrir({ tamanho: "menor", titulo: tituloLista(itens.length), selo: icone("clock"), corpo: lista.el, pe: todas });
+    botao.remove();
+  };
+
+  function pilula() {
+    const itens = emSegundoPlano();
+    if (lista) {
+      lista.recebe({ itens });
+      const titulo = gaveta.el.querySelector("h2");
+      if (titulo.textContent !== tituloLista(itens.length)) titulo.textContent = tituloLista(itens.length);
+      return;
+    }
+    if (!itens.length) return botao.remove();
+    const [lote] = itens;
+    const varias = itens.length > 1;
+    const final = itens.every(l => l.dados.final);
+    const titulo = varias ? tituloLista(itens.length) : lote.titulo;
+    const situacao = varias ? "" : final ? lote.dados.situacao : "Consultando";
+    const rotulo = situacao ? titulo + ", " + situacao.toLowerCase() : titulo;
+    if (botao.getAttribute("aria-label") !== rotulo || botao.dataset.final !== String(final)) {
+      botao.dataset.final = String(final);
+      botao.setAttribute("aria-label", rotulo);
+      botao.innerHTML = '<span class="texto"><b></b><span class="apoio"></span></span><span class="ver">Ver</span>';
+      botao.prepend(icone(varias ? "clock" : lote.simbolo));
+      botao.querySelector("b").textContent = titulo;
+      botao.querySelector(".apoio").textContent = situacao;
+      if (!final) botao.querySelector(".texto").insertAdjacentHTML("beforeend", '<span class="barq"><i></i></span>');
+    }
+    if (!botao.isConnected) pilulas.append(botao);
+  }
+  function voltar(lote, descoberta) {
+    aberto = null;
+    if (lote.dados.final) retirar(lote);
+    else {
+      lote.tela = null;
+      pilula();
+    }
+    reabrir(lote, descoberta);
+  }
+
+  // Use apenas a ficha do mesmo documento. Um lote coletivo conserva o título neutro.
+  async function tituloImoveis({ dados, pessoaId, tela }) {
+    const titulo = tela.el.querySelector("[data-titulo-imoveis]");
+    if (!titulo || !dados.titular) return;
+    const documento = String(dados.titular.documento || "").replace(/\W/g, "");
+    if (documento.length === 14) {
+      titulo.textContent = "Imóveis da Empresa";
+      return;
+    }
+    if (documento.length !== 11) return;
+    const ficha = api && pessoaId ? await api("/ficha/" + pessoaId).catch(() => null) : null;
+    if (!titulo.isConnected) return;
+    const mesma = ficha?.p?.id === pessoaId && ficha?.p?.documento === documento ? ficha : null;
+    const sexo = mesma?.dados?.identidade?.find(c => c.label === "Sexo")?.valor?.trim().toUpperCase();
+    if (sexo === "F" || sexo === "FEMININO") titulo.textContent = "Imóveis em Nome Dela";
+    else if (sexo === "M" || sexo === "MASCULINO") titulo.textContent = "Imóveis em Nome Dele";
+    else {
+      const nome = [mesma?.p.nome, mesma?.dados?.resumo?.nome, dados.titular.nome]
+        .find(n => n !== "Alvo da consulta" && /^\s*\p{L}/u.test(n || ""));
+      if (nome) titulo.textContent = "Imóveis em Nome de " + tituloEstudio(nome.trim().split(/\s+/)[0]);
+    }
+  }
+
+  function acoesResultado(lote) {
+    const acoes = document.createElement("div");
+    acoes.className = "acoesResultado";
+    const nova = document.createElement("button");
+    nova.type = "button";
+    nova.className = "grande";
+    nova.textContent = "Nova Consulta";
+    nova.onclick = () => voltar(lote);
+    const ficha = document.createElement("a");
+    ficha.href = "#perfil/" + lote.pessoaId;
+    ficha.className = "grande bp";
+    ficha.textContent = lote.familia === "vinculos" && lote.dados.detalhe?.vinculos?.tipo_pessoa === "PJ"
+      ? "Abrir Ficha da Empresa" : "Abrir na Ficha";
+    ficha.onclick = () => gaveta.fechar();
+    if (lote.dados.final && lote.familia === "bens" && lote.dados.detalhe?.bens) {
+      const imoveis = lote.dados.detalhe.bens.imoveis;
+      for (const botao of lote.tela.el.querySelectorAll("[data-pedir]")) {
+        botao.onclick = async () => {
+          await pedirMatriculas(botao, [imoveis[botao.dataset.pedir]]);
+          if (botao.isConnected || aberto !== lote) return;
+          aberto = null;
+          retirar(lote);
+        };
+      }
+    }
+    acoes.append(nova, ficha);
+    return acoes;
+  }
+  function acoesVazio(lote) {
+    const { pessoaId, tela, dados } = lote;
+    const { comprovantes } = dados.vazio;
+    const acoes = document.createElement("div");
+    acoes.className = "acoesResultado acoesVazio";
+    function escolher(itens, rotulo, acao) {
+      if (itens.length === 1) return acao(itens[0]);
+      const label = document.createElement("label");
+      label.className = "apoio";
+      label.textContent = rotulo;
+      const lista = document.createElement("select");
+      for (const item of itens) lista.add(new Option(item.nome));
+      lista.onchange = () => acao(itens[lista.selectedIndex]);
+      label.append(lista);
+      tela.el.append(label);
+      lista.onchange();
+    }
+    if (comprovantes.length) {
+      const baixar = document.createElement("a");
+      baixar.className = "grande";
+      baixar.download = "";
+      baixar.textContent = "Baixar Comprovante";
+      escolher(comprovantes, "Comprovante", item => { baixar.href = item.url; });
+      acoes.append(baixar);
+    }
+    if (api && Number.isSafeInteger(pessoaId) && pessoaId > 0 && dados.vazio.documento) {
+      api("/ficha/" + pessoaId).then(ficha => {
+        if (aberto !== lote || lote.tela !== tela || !tela.el.isConnected || ficha.p.id !== pessoaId) return;
+        if (dados.vazio.documento.replace(/\W/g, "") !== ficha.p.documento) return;
+        const casos = new Map();
+        for (const o of ficha.origens) {
+          if (o.tipo === "caso" && o.nome && Number.isSafeInteger(o.investigacao_id))
+            casos.set(o.investigacao_id, { id: o.investigacao_id, nome: tituloEstudio(o.nome) });
+        }
+        if (!casos.size) return;
+        const registrar = document.createElement("button");
+        registrar.className = "grande bp";
+        registrar.type = "button";
+        registrar.textContent = "Registrar no Caso";
+        escolher([...casos.values()], "Caso", caso => {
+          registrar.onclick = () => {
+            const texto = tela.el.querySelector(".nadaConsulta").innerText;
+            gaveta.dispensar();
+            registrarNoCaso(caso.id, pessoaId, texto);
+          };
+        });
+        tela.el.querySelector(".caixaEstado").textContent =
+          "Isso também é informação. Fica registrado no caso com a data da busca.";
+        acoes.append(registrar);
+        if (!acoes.isConnected) tela.el.append(acoes);
+      }).catch(() => { /* Sem confirmação da ficha, o registro não é oferecido. */ });
+    }
+    return acoes.childElementCount ? acoes : null;
+  }
+
+  function sugerir(lote, acoes) {
+    const { tela, pessoaId, dados } = lote;
+    const atual = () => aberto === lote && lote.tela === tela && acoes.isConnected &&
+      gaveta.el.open && !gaveta.el.classList.contains("sai");
+    const familia = lote.familia || (dados.processos ? "processos" : null);
+    proximoPasso({
+      resultados: dados.grupos || [{ familia, dados }], motivo: lote.motivo || dados.motivo, atual, acoes,
+      async ficha() {
+        const ficha = await api("/ficha/" + pessoaId);
+        if (ficha.p?.id !== pessoaId || !ficha.p.documento) return;
+        const documento = dados.vazio?.documento || lote.documento;
+        if (!documento || documento.replace(/\W/g, "") !== ficha.p.documento) return;
+        return ficha;
+      },
+      sair() {
+        if (aberto !== lote) return;
+        aberto = null;
+        retirar(lote);
+      },
+      voltar: () => exibir(lote, false, true),
+    }).catch(() => { /* Sem histórico confirmado, o resultado continua disponível sem sugestão. */ });
+  }
+
+  function abrirFamilia(lote, grupo) {
+    const rolagem = gaveta.el.querySelector(".corpo").scrollTop;
+    const voltar = () => {
+      exibir(lote, false, true);
+      gaveta.el.querySelector(".corpo").scrollTop = rolagem;
+      lote.tela.el.querySelector('[data-abrir-grupo="' + grupo.familia + '"]')?.focus({ preventScroll: true });
+    };
+    retirar(lote);
+    exibir({ ...grupo, voltar, historico: true, fixa: true, pessoaId: lote.pessoaId,
+      apoio: lote.apoio, documento: lote.documento, motivo: lote.motivo || lote.dados.motivo }, false, true);
+  }
+
+  function exibir(lote, pelaPilula = false, restaurar = false) {
+    if (lote.fallback) return location.assign(lote.url);
+    const daLista = !!lista;
+    lista = null;
+    if (lote.descobrir && lote.dados.final && lote.dados.detalhe && !lote.dados.erro) {
+      const locais = lote.dados.detalhe.contatos.filter(c => c.tipo === "endereco" && c.uf);
+      locais.sort((a, b) => (b.visto_em || "").localeCompare(a.visto_em || ""));
+      return voltar(lote, { uf: locais[0]?.uf });
+    }
+    aberto = lote;
+    const final = lote.dados.final;
+    const classe = final ? EstudioTela.Resultado : EstudioTela.Processando;
+    if (final && lote.pacote) lote.dados.pessoa = lote.apoio?.replace(/^Para /, "");
+    const propria = temDetalhe(lote) && !lote.descobrir &&
+      (final ? lote.dados.detalhe : lote.nacional || lote.familia === "localizar" || porResposta(lote));
+    const molde = lote.dados.tela || (final ? "resultado:" : "processando:") + (propria ? lote.familia : lote.simbolo);
+    lote.tela = EstudioTela.montar(molde, lote.dados, classe);
+    const link = document.createElement("a");
+    link.href = lote.url;
+    link.className = final ? "grande bp" : "grande";
+    link.textContent = final ? "Ver o Resultado Completo" : "Abrir em Tela Cheia";
+    if (lote.dados.tela === "fila") link.prepend(icone("expandir"));
+    const parcial = lote.dados.tela === "parcial";
+    const conteudo = { apoio: lote.apoio || "", etapa: final || parcial ? 2 : 1, corpo: lote.tela.el, pe: link };
+    if (lote.pacote && final && lote.tela.el.querySelector(".resumoPacote")) {
+      conteudo.pe = acoesResultado(lote);
+      for (const botao of lote.tela.el.querySelectorAll("[data-abrir-grupo]")) {
+        const grupo = lote.dados.grupos.find(g => g.familia === botao.dataset.abrirGrupo);
+        botao.onclick = () => abrirFamilia(lote, grupo);
+      }
+    } else if (lote.pacote && !final) {
+      const rodape = document.createDocumentFragment();
+      const nota = document.createElement("span");
+      nota.className = "apoio notaFecharPacote";
+      nota.textContent = lote.pacote.length === 1 ? "Pode Fechar: Avisamos Quando Terminar"
+        : "Pode Fechar: Avisamos Quando as " + lote.pacote.length + " Terminarem";
+      rodape.append(nota, link);
+      conteudo.pe = rodape;
+    } else if (lote.dados.vazio) {
+      const extras = acoesVazio(lote);
+      if (lote.pessoaId && lote.dados.vazio.documento) {
+        if (extras) lote.tela.el.append(extras);
+        conteudo.pe = acoesResultado(lote);
+      } else conteudo.pe = extras;
+    } else if (lote.dados.tela === "emissao") {
+      const fechar = document.createElement("button");
+      fechar.type = "button";
+      fechar.className = "grande";
+      fechar.textContent = "Fechar, a Espera Continua";
+      fechar.onclick = gaveta.fechar;
+      conteudo.pe = fechar;
+    } else if (parcial && lote.pessoaId && lote.familia && !lote.descobrir) {
+      conteudo.pe = acoesResultado(lote);
+    } else if (final && lote.tela.el.querySelector(".resultadoFamilia")) {
+      const corpo = document.createDocumentFragment();
+      link.className = "acaoFicha resultadoCompleto";
+      corpo.append(lote.tela.el, link);
+      conteudo.corpo = corpo;
+      conteudo.pe = acoesResultado(lote);
+    }
+    if (gaveta.el.open && !lote.descobrir && !daLista && !restaurar) gaveta.atualizar(conteudo);
+    else gaveta.abrir({ ...conteudo, titulo: lote.titulo, selo: icone(lote.simbolo), voltar: lote.voltar });
+    if (lote.voltar) gaveta.el.querySelector('[data-a="back"]').hidden = false;
+    lote.pelaPilula ||= pelaPilula;
+    lote.resultadoExibido = final;
+    if (final && lote.familia === "bens") tituloImoveis(lote);
+    if (final) resultadoVisto = lote.pessoaId;
+    if (final && lote.pessoaId && conteudo.pe?.classList.contains("acoesResultado")) sugerir(lote, conteudo.pe);
+    pilula();
+  }
+  gaveta.el.addEventListener("gaveta:fechada", () => {
+    const lote = aberto;
+    const devolverFoco = lista || lote?.pelaPilula;
+    aberto = null;
+    lista = null;
+    if (lote) lote.tela = null;
+    if (lote?.resultadoExibido) retirar(lote);
+    else if (lote || devolverFoco) pilula();
+    if (devolverFoco) botao.focus({ preventScroll: true });
+    if (resultadoVisto) {
+      gaveta.el.dispatchEvent(new CustomEvent("estudio:resultado-fechado", { detail: { pessoaId: resultadoVisto } }));
+      resultadoVisto = null;
+    }
+  });
+  function falhou(lote) {
+    const grupos = lote.dados.grupos?.map(g => ({ ...g, dados: { final: true, erro: true } }));
+    publicar({ ...lote, dados: { final: true, erro: true, grupos } });
+    const visivel = aberto === lote && gaveta.el.open && !gaveta.el.classList.contains("sai");
+    if (visivel) {
+      retirar(lote);
+      return location.assign(lote.url);
+    }
+    // Se o status cair em segundo plano, oferecer a página do lote na
+    // própria lista, sem repetir a leitura nem retomar o erro na recarga.
+    parar(lote);
+    sessionStorage.removeItem(prefixo + lote.id);
+    lote.fallback = true;
+    lote.dados = { final: true, situacao: "Abrir Resultado" };
+    pilula();
+  }
+  function atualizar(lote, dados) {
+    const mudou = lote.dados.fontes !== dados.fontes;
+    const trocouTela = lote.dados.tela !== dados.tela;
+    lote.dados = dados;
+    if (dados.final) {
+      lembrarPacote(lote);
+      publicar(lote);
+    } else if (mudou) publicar(lote, "progresso");
+    if (aberto !== lote) pilula();
+    else if (gaveta.el.classList.contains("sai") || !gaveta.el.open) return; // O fechamento já está em curso.
+    else if (dados.final || trocouTela) exibir(lote);
+    else lote.tela.recebe(dados);
+  }
+  function concluir(lote) {
+    if (temDetalhe(lote) && !lote.terminal.erro && !Object.hasOwn(lote.terminal, "detalhe")) {
+      if (lote.leitura) return;
+      // Mesmo no fechamento do lote não antecipamos a leitura seguinte nem
+      // usamos uma parcial como resultado definitivo.
+      const aguardar = lote.proximaLeitura - Date.now();
+      if (aguardar > 0) {
+        lote.timer = setTimeout(() => concluir(lote), aguardar);
+        return;
+      }
+      return detalhar(lote);
+    }
+    // O último status pode fechar o lote e entregar a última fonte de uma vez.
+    // Mostre o último carimbo ou a soma antes de trocar a cena pelo resultado.
+    if ((lote.pacote || (porResposta(lote) && !lote.dados.tela && lote.terminal.detalhe)) &&
+        aberto === lote && !lote.fimDaCena) {
+      lote.tela.recebe(lote.terminal);
+      lote.fimDaCena = Date.now() + 900;
+    }
+    const espera = Math.max(lote.inicio + 1200, lote.fimDaCena || 0) - Date.now();
+    if (espera > 0) {
+      lote.timer = setTimeout(() => concluir(lote), espera);
+      return;
+    }
+    try { atualizar(lote, lote.terminal); } catch { falhou(lote); }
+  }
+  function reconectar(lote) {
+    // Após a terceira falha, a última espera antecede a ida ao lote, sem quarto GET.
+    const espera = esperas[lote.falhas++];
+    lote.retomarEm = Date.now() + espera;
+    atualizar(lote, { ...lote.dados, mensagem: "Reconectando" });
+    lote.timer = setTimeout(() => consultar(lote), espera);
+  }
+
+  async function lerStatus(id, signal, parametros = "") {
+    // Só a rede e os erros do servidor permitem nova tentativa. Qualquer
+    // resposta inválida, inclusive JSON malformado, segue para a página do lote.
+    try {
+      const resposta = await fetch(caminho(id) + "/status" + parametros, {
+        headers: { Accept: "application/json" }, cache: "no-store", signal,
+      });
+      if (resposta.redirected) throw Error("Redirecionamento inesperado");
+      if (resposta.status >= 500) return;
+      if (!resposta.ok) throw Error("Status indisponível");
+      return await resposta.json();
+    } catch (erro) {
+      if (erro instanceof TypeError) return; // A conexão pode cair até durante a leitura do corpo.
+      throw erro;
+    }
+  }
+
+  // Um lote salvo já tem resultado. Não emitir um novo pedido nem criar uma
+  // pílula enquanto lemos o histórico. Só retomar o acompanhamento se ainda estiver em curso.
+  async function verResultado({ url, ...info }) {
+    const id = Number(url.pathname.match(/^\/app\/consulta\/lote\/(\d+)\/?$/)?.[1]);
+    const espera = document.createElement("div");
+    espera.className = "passo";
+    espera.setAttribute("role", "status");
+    espera.textContent = "Abrindo resultado…";
+    // O resultado salvo pode ter vindo de uma lista na própria gaveta.
+    const voltar = info.voltar && (() => {
+      if (aberto?.historico) {
+        retirar(aberto);
+        aberto = null;
+      }
+      info.voltar();
+    });
+    gaveta.abrir({ titulo: info.titulo, selo: icone(info.simbolo), etapa: 2, corpo: espera, voltar });
+    if (voltar) gaveta.el.querySelector('[data-a="back"]').hidden = false;
+    const atual = () => espera.isConnected && gaveta.el.open && !gaveta.el.classList.contains("sai");
+    const leitura = new AbortController();
+    const cancelar = () => leitura.abort();
+    gaveta.el.addEventListener("gaveta:fechada", cancelar, { once: true });
+    const limite = setTimeout(cancelar, 10000);
+    try {
+      if (!Number.isSafeInteger(id) || id <= 0) throw Error();
+      const ativo = lotes.get(id) || [...lotes.values()].find(l => l.nacionalId === id);
+      if (ativo) return exibir(ativo, false, !!ativo.pacote);
+      const salvo = pacoteSalvo(id, info.pessoaId);
+      if (salvo) {
+        const anterior = { ...salvo, historico: true, voltar, url: caminho(salvo.id) };
+        pacote.iniciar(anterior);
+        const resposta = await pacote.ler(anterior, leitura.signal);
+        if (!atual()) return;
+        if (!resposta) throw Error();
+        if (!resposta.dados.final) return iniciar(salvo, true);
+        anterior.dados = resposta.dados;
+        identificar(anterior, resposta.rede);
+        return exibir(anterior, false, true);
+      }
+      const lote = { ...info, id, url: caminho(id) + url.search, historico: true, fontes: [info.titulo] };
+      const r = await lerStatus(id, leitura.signal);
+      if (!atual()) return;
+      if (!r || r.success === false || (r.consulta_lote_id != null && Number(r.consulta_lote_id) !== id)) throw Error();
+      lote.dados = resumo(lote, r);
+      identificar(lote, r.rede);
+      if (!lote.dados.final) return iniciar({ ...info, id, fontes: lote.dados.fontes.map(f => f.nome), inicio: Date.now() }, true, lote.url);
+      if (temDetalhe(lote) && !lote.dados.erro) lote.dados.detalhe = await lerDetalhe(lote, leitura.signal);
+      if (atual()) {
+        exibir(lote);
+        if (voltar) gaveta.el.querySelector('[data-a="back"]').hidden = false;
+      }
+    } catch {
+      if (!atual()) return;
+      espera.textContent = "Não foi possível abrir o resultado desta consulta.";
+      const tentar = document.createElement("button");
+      tentar.className = "grande";
+      tentar.textContent = "Tentar Novamente";
+      tentar.onclick = () => verResultado({ ...info, url });
+      gaveta.pe(tentar);
+    } finally {
+      clearTimeout(limite);
+      gaveta.el.removeEventListener("gaveta:fechada", cancelar);
+    }
+  }
+
+  async function lerDetalhe(lote, signal) {
+    if (lote.dados.final && lote.dados.detalhe) return lote.dados.detalhe;
+    try {
+      const r = await fetch("/app/investigacao/estudio/consultas/lote/" + lote.id, {
+        headers: { Accept: "application/json" }, cache: "no-store", signal,
+      });
+      if (!r.ok || r.redirected) return;
+      const detalhe = await r.json();
+      const resumo = detalhe.resumo;
+      if (porResposta(lote)) {
+        if (!Array.isArray(resumo?.sem_resultados)) return;
+        // Um lote da ficha pode ter fontes de várias famílias.
+        resumo.sem_resultados = resumo.sem_resultados.filter(v => v.familia === lote.familia);
+        const bens = detalhe.bens;
+        if (lote.familia === "bens") {
+          if (![bens?.imoveis, bens?.empresas, bens?.veiculos].every(Array.isArray)) return;
+          if (lote.terminal || lote.dados.final) {
+            if (!bens.imoveis.length && !bens.empresas.length && !bens.veiculos.length && !resumo.sem_resultados.length) return;
+          }
+        } else if (lote.familia === "vinculos") {
+          const v = detalhe.vinculos;
+          if (![v?.socios, v?.empresas, v?.parentes, v?.pistas].every(Array.isArray) ||
+              !v.empresas.every(e => Array.isArray(e?.socios)) || !v.pistas.every(p => Array.isArray(p?.socios))) return;
+          if (!v.empresa && !v.socios.length && !v.empresas.length && !v.parentes.length && !resumo.sem_resultados.length) return;
+        } else if (lote.familia === "credito") {
+          const c = detalhe.credito;
+          const campos = ["score", "renda", "cpf_situacao", "obito"];
+          if (!campos.every(k => c?.[k] === null || (c?.[k] && typeof c[k] === "object" && !Array.isArray(c[k])))) return;
+          if (c.score && !Number.isFinite(c.score.valor)) return;
+          if (c.obito && typeof c.obito.consta !== "boolean") return;
+          if (!campos.some(k => c[k]) && !resumo.sem_resultados.length) return;
+        } else if (!Array.isArray(detalhe[lote.familia]) ||
+            (!detalhe[lote.familia].length && !resumo.sem_resultados.length)) return;
+      }
+      if (Array.isArray(detalhe.contatos) && Array.isArray(detalhe.processos) && resumo &&
+          ["previstas", "feitas", "processos", "tribunais_com_processo", "enderecos", "telefones", "emails"]
+            .every(k => Number.isInteger(resumo[k]) && resumo[k] >= 0) &&
+          ["tribunais", "falhas", "inconclusivos"].every(k => Array.isArray(resumo[k]))) return detalhe;
+    } catch { /* A tela genérica continua disponível pelo status. */ }
+  }
+
+  // A leitura mais pesada não segura o relógio do status. Ocultar a aba
+  // cancela ambas. Só o horário da próxima leitura sobrevive à recarga.
+  async function detalhar(lote) {
+    const leitura = lote.leitura = new AbortController();
+    if (lote.nacional) lote.proximaLeitura = Date.now() + 5000;
+    try { salvar(lote); } catch { /* O acompanhamento em memória continua. */ }
+    const limite = setTimeout(() => leitura.abort(), 8000);
+    const detalhe = await lerDetalhe(lote, leitura.signal);
+    clearTimeout(limite);
+    if (lote.leitura !== leitura) return;
+    lote.leitura = null;
+    if (lote.terminal) {
+      lote.terminal.detalhe = detalhe;
+      concluir(lote);
+    } else if (detalhe) atualizar(lote, { ...lote.dados, detalhe });
+    else lote.ultimaResposta = null;
+  }
+
+  // O prazo da cotação é uma duração em dias ou horas úteis. A previsão
+  // com expediente e feriados vem do pedido. A próxima conferência é outro horário.
+  async function lerDocumentos(lote) {
+    const leitura = lote.leitura = new AbortController();
+    const limite = setTimeout(() => leitura.abort(), 8000);
+    lote.relerDocumentos = Date.now() + 60000;
+    try {
+      const r = await lerStatus(lote.id, leitura.signal, "?espera_documentos=1");
+      if (lote.leitura !== leitura || !r?.success || !Array.isArray(r.espera_documentos?.itens)) return;
+      const documentos = r.espera_documentos.itens.filter(item => item.lote_id === lote.id);
+      atualizar(lote, { ...lote.dados, documentos });
+    } catch { /* O status continua acompanhando a emissão mesmo sem a previsão. */ }
+    finally {
+      clearTimeout(limite);
+      if (lote.leitura === leitura) lote.leitura = null;
+    }
+  }
+
+  async function consultar(lote) {
+    if (document.hidden || lote.dados.final || lote.pedido) return;
+    if (lote.terminal) return concluir(lote);
+    clearTimeout(lote.timer);
+    if (lote.retomarEm > Date.now()) {
+      lote.timer = setTimeout(() => consultar(lote), lote.retomarEm - Date.now());
+      return;
+    }
+    if (lote.falhas >= esperas.length) return falhou(lote);
+    const pedido = lote.pedido = new AbortController();
+    try {
+      const r = lote.pacote ? await pacote.ler(lote, pedido.signal) : await lerStatus(lote.id, pedido.signal);
+      if (lote.pedido !== pedido) return;
+      if (r === undefined) return reconectar(lote);
+      if (r.success === false || (r.consulta_lote_id != null && Number(r.consulta_lote_id) !== lote.id))
+        return falhou(lote);
+      const dados = lote.pacote ? r.dados : resumo(lote, r);
+      lote.falhas = 0;
+      lote.retomarEm = 0;
+      identificar(lote, r.rede);
+      if (dados.final) {
+        invalidar?.();
+        lote.leitura?.abort();
+        lote.leitura = null;
+        lote.terminal = dados;
+        concluir(lote);
+      } else {
+        if (dados.tela !== lote.dados.tela) {
+          // Descarte a leitura da etapa anterior ao entrar ou sair da espera.
+          lote.leitura?.abort();
+          lote.leitura = null;
+          lote.ultimaResposta = null;
+          lote.relerDocumentos = 0;
+        }
+        if (dados.tela === "emissao") {
+          dados.documentos = lote.dados.documentos;
+          if (!lote.leitura && Date.now() >= lote.relerDocumentos) lerDocumentos(lote);
+        } else if (!dados.tela && lote.nacional) {
+          dados.detalhe = lote.dados.detalhe;
+          if (!lote.leitura && lote.proximaLeitura <= Date.now()) detalhar(lote);
+        } else if (!dados.tela && porResposta(lote)) {
+          // A rede comanda a cena. Uma leitura por mudança de fontes recebidas,
+          // além da leitura definitiva. Nunca gravar o conteúdo no navegador.
+          dados.detalhe = lote.dados.detalhe;
+          const recebidas = dados.fontes.filter(f => f.respondida).map(f => f.executada || f.chave).sort().join("|");
+          // Bens traz também o estado de manutenção antes do primeiro achado.
+          if (!lote.leitura && (recebidas || lote.familia === "bens") && recebidas !== lote.ultimaResposta) {
+            lote.ultimaResposta = recebidas;
+            detalhar(lote);
+          }
+        }
+        atualizar(lote, dados);
+        const intervalo = Date.now() - lote.inicio >= 120000 ? 5000 : 1500;
+        lote.timer = setTimeout(() => consultar(lote), intervalo);
+      }
+    } catch {
+      if (!pedido.signal.aborted) falhou(lote);
+    } finally {
+      if (lote.pedido === pedido) lote.pedido = null;
+    }
+  }
+  function iniciar(info, mostrar, url = caminho(info.id)) {
+    const lote = { ...info, url, falhas: 0, retomarEm: 0 };
+    if (!Number.isSafeInteger(lote.pessoaId) || lote.pessoaId <= 0) {
+      delete lote.familia;
+      delete lote.pessoaId;
+    }
+    lote.proximaLeitura = Math.min(Number(lote.proximaLeitura) || 0, Date.now() + 5000);
+    const anterior = lotes.get(info.id);
+    if (anterior) {
+      if (mostrar) exibir(anterior);
+      return;
+    }
+    lote.dados = lote.pacote ? pacote.iniciar(lote) : resumo(lote, { status: "pendente" });
+    salvar(lote);
+    lotes.set(lote.id, lote);
+    if (mostrar) exibir(lote);
+    else pilula();
+    publicar(lote);
+    consultar(lote);
+  }
+  document.addEventListener("visibilitychange", () => {
+    for (const lote of lotes.values()) {
+      if (document.hidden) parar(lote);
+      else consultar(lote);
+    }
+  });
+  // O quadro desmonta sua coluna ao sair. Com a rede em memória, a nova
+  // gaveta de objetivo já pode estar aberta durante o mesmo hashchange.
+  window.addEventListener("hashchange", () => {
+    if (gaveta.el.dataset.modo !== "preso") gaveta.fechar();
+  });
+  try {
+    for (const chave of Object.keys(sessionStorage).filter(k => k.startsWith(prefixo))) {
+      try {
+        const info = JSON.parse(sessionStorage.getItem(chave));
+        if (Number.isSafeInteger(info.id) && info.id > 0 && chave === prefixo + info.id) iniciar(info, false);
+      } catch { sessionStorage.removeItem(chave); }
+    }
+  } catch { /* A indisponibilidade do armazenamento não impede a navegação. */ }
+
+  function acompanhar(r, contexto, mostrar) {
+    try {
+      const url = new URL(r.redirect_url, location.href);
+      const id = Number(url.pathname.match(/^\/app\/consulta\/lote\/(\d+)\/?$/)?.[1]);
+      const ids = new Set([id, ...(r.busca_nacional_lote_ids || []), ...(r.lote_ids || [])].map(Number));
+      const nacionalId = contexto.nacional ? Number(r.busca_nacional_lote_ids?.[0] || id) : null;
+      const misto = contexto.pacote?.length && nacionalId && nacionalId !== id && ids.has(nacionalId);
+      if ([...ids].some(n => !Number.isSafeInteger(n) || n <= 0) || ids.size !== (misto ? 2 : 1) ||
+          (r.consulta_lote_id && Number(r.consulta_lote_id) !== id)) return location.assign(r.redirect_url);
+      if (contexto.pacote?.length) contexto.nacionalId = nacionalId;
+      iniciar({ ...contexto, id, inicio: Date.now() }, mostrar, r.redirect_url);
+    } catch { location.assign(r.redirect_url); }
+  }
+  return { acompanhar, verResultado, observarLotes };
+};

@@ -30,6 +30,8 @@ class PrecoRelatorioImovel
             'vigia' => round((float) config('relatorios.imovel.precos.vigia', 49.00)
                 + (float) config('relatorios.imovel.precos.vigia_vendedor_extra', 19.00) * ($qtd - 1), 2),
             'anunciar' => round((float) config('relatorios.imovel.precos.anunciar', 59.00), 2),
+            // Meu imóvel está regular? (Felipe, 22/12/2026): R$ 59 + cartório, sem extra por dono.
+            'regular' => round((float) config('relatorios.imovel.precos.regular', 59.00), 2),
             // Kit da escritura (Felipe, 07/12/2026): R$ 99 + R$ 29 por vendedor extra, mais o cartório.
             'escritura' => round((float) config('relatorios.imovel.precos.escritura', 99.00) + $extras, 2),
             // Posso comprar? (Felipe, 14/12/2026): as pessoas a mais entram no preço, até o teto.

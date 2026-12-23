@@ -23,6 +23,8 @@ use Illuminate\Support\Facades\Storage;
  */
 class MontarRelatorioImovel
 {
+    public const PROCESSOS_POR_FONTE = 30;
+
     public const CHECKLIST = [
         // CC art. 1.345 e Lei 4.591/64, art. 4º: a dívida segue a unidade. Só existe em condomínio.
         ['Declaração de quitação do condomínio, assinada pelo síndico', 'Se o imóvel fica em condomínio. A dívida passa para quem compra; peça junto a ata que elegeu o síndico.'],
@@ -43,6 +45,12 @@ class MontarRelatorioImovel
         ['Certidão negativa de débitos de IPTU', 'O comprador vai pedir: a dívida de IPTU passa para quem compra.'],
         ['Habite-se e averbação da construção', 'Se a área construída for diferente da que está na matrícula. A prefeitura dá o habite-se, e o cartório de imóveis averba.'],
         ['Documentos do dono: RG, CPF e certidão de casamento ou nascimento', 'O comprador e o cartório vão pedir na escritura.'],
+    ];
+
+    /** Meu imóvel está regular? (22/12/2026): o que deixar em mãos para o imóvel ficar em ordem. */
+    public const CHECKLIST_REGULAR = [
+        ['Certidão negativa de débitos de IPTU', 'Mostra que o imóvel não deve IPTU. A dívida acompanha o imóvel em toda venda.'],
+        ['Habite-se e averbação da construção', 'Se a área construída for diferente da que está na matrícula. A prefeitura dá o habite-se, e o cartório de imóveis averba.'],
     ];
 
     public function __construct(
@@ -66,7 +74,13 @@ class MontarRelatorioImovel
         $tamanhos = array_map(fn ($d) => strlen((string) preg_replace('/[^A-Za-z0-9]/', '', (string) $d)), $documentos);
         $todos = fn (int $tamanho) => $tamanhos !== [] && array_unique($tamanhos) === [$tamanho];
 
-        return array_values(array_filter($modo === 'anunciar' ? self::CHECKLIST_ANUNCIAR : self::CHECKLIST, fn ($item) => ! (
+        $lista = match ($modo) {
+            'anunciar' => self::CHECKLIST_ANUNCIAR,
+            'regular' => self::CHECKLIST_REGULAR,
+            default => self::CHECKLIST,
+        };
+
+        return array_values(array_filter($lista, fn ($item) => ! (
             ($iptuNegativa && str_contains($item[0], 'IPTU'))
             || ($todos(11) && str_starts_with($item[0], 'Vendedor empresa'))
             || ($todos(14) && str_starts_with($item[0], 'Vendedor casado')))));
@@ -98,8 +112,10 @@ class MontarRelatorioImovel
             'semaforo' => $dados['semaforo']['cor'],
             'achados' => ['semaforo' => $dados['semaforo'], 'conferencia' => $dados['conferencia'], 'leitura_id' => $dados['leituraModel']?->id,
                 'iptu_negativa' => $dados['iptuNegativa'], 'pessoas' => $dados['pessoasAchados'],
+                // CIB × matrícula (22/12/2026), para a tela do parceiro.
+                'cib' => $dados['cib'], 'conferencia_cib' => $dados['conferenciaCib'],
                 // A primeira página do PDF em campos, para a tela do parceiro (16/12/2026).
-                'laudo' => \App\Support\Reports\LaudoImovel::tela($dados, data_get($pedido->composicao, 'opcoes.modo') === 'anunciar'),
+                'laudo' => \App\Support\Reports\LaudoImovel::tela($dados, in_array(data_get($pedido->composicao, 'opcoes.modo'), ['anunciar', 'regular'], true)),
                 'processos_onus' => array_map(fn ($p) => array_diff_key($p, ['motivo_texto' => true, 'tribunal_sigla' => true, 'numero_formatado' => true]), $dados['processosOnus'])],
             'leitura_ia' => $dados['leituraTexto']['texto'],
             'arquivo_path' => $path,
@@ -214,6 +230,25 @@ class MontarRelatorioImovel
             $iptuDocumento = $iptuPath !== '' ? ['path' => $iptuPath] : null;
         }
 
+        // CIB do imóvel (22/12/2026): o cadastro da prefeitura comparado com a matrícula lida.
+        [$cib, $conferenciaCib] = [null, null];
+        $cl = (array) ($comp['cib_lotes'] ?? []);
+        if (! empty($cl['lotes'])) {
+            $bloco = GerarRelatorioJob::dadosDosLotes((array) $cl['lotes'])[ComposicaoImovel::CIB] ?? null;
+            $estado = match (true) {
+                ! is_array($bloco) => ConferenciaCib::SEM_RESPOSTA,
+                ($bloco['status_consulta'] ?? null) === 'SUCESSO' && filled($bloco['cib'] ?? null) => ConferenciaCib::ACHADO,
+                ($bloco['status_consulta'] ?? null) === 'NAO_ENCONTRADO' => ConferenciaCib::NAO_ACHADO,
+                default => ConferenciaCib::SEM_RESPOSTA,
+            };
+            $cib = $estado === ConferenciaCib::ACHADO ? $bloco : null;
+            $conferenciaCib = app(ConferenciaCib::class)->conferir($cib, $estado, (array) ($lida['imovel'] ?? []),
+                (string) (data_get($opcoes, 'cib.municipio') ?: data_get($opcoes, 'imovel.municipio', '')));
+            if ($estado === ConferenciaCib::SEM_RESPOSTA) {
+                $semResposta[] = NomeFonte::de(ComposicaoImovel::CIB);
+            }
+        }
+
         $semaforo = $this->semaforo->avaliar([
             'modo' => (string) ($opcoes['modo'] ?? 'compra'),
             'leitura_status' => $leitura?->status ?? LeituraMatricula::STATUS_FALHOU,
@@ -227,10 +262,11 @@ class MontarRelatorioImovel
             'processos_onus' => (array) ($comp['processos_onus'] ?? []),
             'donos_acao_anterior' => array_values(array_map(fn ($d) => ['nome' => $d['nome'] ?: $d['documento']], array_filter($donos, fn ($d) => $d['acao_anterior'] !== []))),
             'prefeitura' => $prefeitura,
+            'cib' => (array) ($conferenciaCib['gatilhos'] ?? []),
             'sem_resposta' => array_values(array_unique($semResposta)),
         ]);
         $semaforo['hex'] = Semaforo::hex($semaforo['cor']);
-        $semaforo['rotulo'] = SemaforoImovel::rotulo($semaforo['cor']);
+        $semaforo['rotulo'] = SemaforoImovel::rotulo($semaforo['cor'], (string) ($opcoes['modo'] ?? 'compra'));
 
         $imovel = (array) ($opcoes['imovel'] ?? []);
         // O bloco de São Paulo (GeoSampa e valor de referência) NÃO emite IPTU: até 28/11/2026 ele
@@ -259,6 +295,8 @@ class MontarRelatorioImovel
             'donosSemDocumento' => (array) ($comp['donos_sem_documento'] ?? []),
             'prefeitura' => $prefeitura,
             'iptu_documento' => $iptuDocumento,
+            'cib' => $cib,
+            'conferenciaCib' => $conferenciaCib,
             'prefeituraSolicitada' => ! empty($opcoes['prefeitura']) || ! empty($opcoes['iptu']),
             'municipioImovel' => $imovel['municipio'] ?? '',
             'checklist' => self::checklist($modo, $iptuNegativa, self::documentosDeQuemVende((array) ($comp['conferencia'] ?? []))),
@@ -334,7 +372,7 @@ class MontarRelatorioImovel
             if ($l['grupo'] !== 'processos') {
                 continue;
             }
-            foreach (array_slice($this->leitor->registros($resultados, $l['chave']), 0, 30) as $r) {
+            foreach (array_slice($this->leitor->registros($resultados, $l['chave']), 0, self::PROCESSOS_POR_FONTE) as $r) {
                 $r = (array) $r;
                 $distribuicao = preg_replace('/\s+às.*$/u', '', (string) ($r['distribuicao'] ?? $r['data_distribuicao'] ?? $r['data_autuacao'] ?? ''));
                 $data = LeituraMatricula::data(mb_substr(trim((string) $distribuicao), 0, 10));

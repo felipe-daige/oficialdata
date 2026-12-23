@@ -1,0 +1,695 @@
+/* Carteira, descoberta e inscrições */
+.portfolioTools .qbox {
+    flex: 1 1 310px;
+    min-width: 180px;
+}
+.collection {
+    overflow: hidden;
+}
+.portfolioRow {
+    display: grid;
+    grid-template-columns: minmax(230px, 1.2fr) minmax(180px, 0.92fr) minmax(138px, 0.68fr) auto;
+    gap: 16px;
+    align-items: center;
+    border-top: 1px solid var(--edge);
+    padding: 18px var(--pad);
+    transition: background 0.15s;
+}
+.portfolioRow:not(.colnames):hover,
+.searchResult:hover {
+    background: var(--quiet);
+}
+.portfolioRow small,
+.searchResult small {
+    margin-top: 3px;
+}
+.portfolioRow .who,
+.caseTools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.portfolioRow .who {
+    margin-left: -9px;
+}
+.portfolioRow .who .headlineBtn {
+    font-size: 15px;
+}
+.portfolioRow .caseCurrent b {
+    font-size: 14px;
+    font-weight: 570;
+}
+.portfolioRow .caseCurrent small {
+    font-variant-numeric: tabular-nums;
+}
+.caseTrace small {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+.portfolioRow .caseTools {
+    gap: 4px;
+}
+.caseTools .secondary {
+    color: var(--blue);
+    font-size: 13px;
+    padding: 8px 11px;
+}
+.portfolioRow.colnames {
+    background: var(--quiet);
+    padding-block: 12px;
+    font-size: 12px;
+    letter-spacing: 0.015em;
+    font-weight: 600;
+    color: var(--sub);
+    border-top: 0;
+}
+.colnames span:last-child {
+    width: 206px;
+}
+.clientLine {
+    background: var(--quiet);
+    padding: 12px 22px;
+    border-top: 1px solid var(--edge);
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    font-weight: 650;
+}
+.quietFoot {
+    text-align: center;
+    color: var(--sub);
+}
+.originRow {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+.originRow .chip {
+    font-size: 11.5px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* Adaptação ao espaço disponível. */
+@media (max-width: 1280px) {
+    .portfolioRow {
+        gap: 12px;
+        padding-inline: 16px;
+    }
+}
+@media (max-width: 1170px) {
+    .portfolioRow {
+        grid-template-columns: minmax(200px, 1.15fr) minmax(158px, 0.9fr) 128px auto;
+    }
+    .portfolioRow .who small {
+        font-size: 11.5px;
+    }
+    .portfolioRow .caseTools .secondary svg {
+        display: none;
+    }
+    .colnames span:last-child {
+        width: 180px;
+    }
+    .caseTools .ib {
+        width: 30px;
+        padding: 5px;
+    }
+}
+@media (max-width: 1060px) {
+    .portfolioRow {
+        grid-template-columns: minmax(225px, 1.3fr) minmax(145px, 1fr) auto;
+    }
+    .colnames span:nth-child(3) {
+        display: none;
+    }
+    .caseTrace {
+        grid-row: 2;
+        grid-column: 1;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding-left: 31px;
+    }
+    .portfolioRow .who .headlineBtn {
+        font-size: 14.5px;
+    }
+    .caseTools {
+        grid-row: 1/3;
+        grid-column: 3;
+    }
+    .portfolioRow {
+        row-gap: 4px;
+    }
+    .caseTrace .chip {
+        font-size: 11px;
+    }
+    .caseTrace small {
+        margin: 0;
+    }
+    .portfolioTools .qbox {
+        flex-basis: 190px;
+    }
+}
+@media (max-width: 820px) {
+    .portfolioRow {
+        gap: 6px;
+    }
+    .portfolioTools {
+        gap: 8px;
+    }
+    .portfolioTools button {
+        padding-inline: 10px;
+    }
+}
+@media (max-width: 680px) {
+    .portfolioTools .qbox {
+        flex-basis: 100%;
+    }
+    .portfolioTools .secondary {
+        font-size: 12.5px;
+        padding-inline: 9px;
+        gap: 5px;
+    }
+    .portfolioTools select {
+        font-size: 12px;
+        padding-left: 7px;
+        min-width: 0;
+        flex: 1;
+    }
+    .collection {
+        border-radius: 12px;
+    }
+    .portfolioRow.colnames {
+        display: none;
+    }
+    .portfolioRow {
+        grid-template-columns: 100%;
+        gap: 12px;
+        padding: 16px;
+    }
+    .portfolioRow:nth-child(2) {
+        border-top: none;
+    }
+    .portfolioRow .who {
+        margin-left: 0;
+        justify-content: space-between;
+        flex-direction: row-reverse;
+    }
+    .portfolioRow .who .headlineBtn {
+        font-size: 16px;
+    }
+    .portfolioRow .who small {
+        font-size: 12.5px;
+    }
+    .caseTrace {
+        grid-row: 2;
+    }
+    .caseTools {
+        justify-content: space-between;
+    }
+    .caseTools .secondary {
+        margin-right: auto;
+    }
+    .portfolioRow .caseTools .secondary svg {
+        display: inline;
+    }
+    .caseTools .ib {
+        width: 38px;
+    }
+}
+@media (max-width: 374px) {
+    .portfolioTools {
+        gap: 4px;
+    }
+    .portfolioTools button:not(.ib) svg {
+        display: none;
+    }
+}
+.portfolio {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+.libraryBody {
+    display: grid;
+    grid-template-columns: clamp(185px, 17vw, 235px) minmax(0, 1fr);
+    gap: 16px;
+    min-height: 0;
+    flex: 1;
+}
+.libraryMain {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    min-height: 0;
+}
+.libraryMain .portfolioTools {
+    gap: 8px;
+    flex-wrap: nowrap;
+}
+.libraryMain .qbox {
+    min-width: 0;
+    flex: 1;
+}
+.libraryMain .qbox input {
+    min-width: 0;
+}
+.folderPane {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 10px;
+    gap: 3px;
+    align-self: stretch;
+}
+.folderLink,
+.folderRow {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    align-items: center;
+    gap: 8px;
+}
+.folderLink {
+    padding: 10px;
+    justify-content: start;
+    font-size: 13px;
+}
+.folderLink small {
+    font-size: 12px;
+}
+.folderRow {
+    gap: 0;
+}
+.folderRow .folderLink {
+    flex: 1;
+}
+.folderRow .ib {
+    width: 28px;
+    color: var(--sub);
+}
+.folderLink.current,
+.folderLink.dropHere {
+    color: var(--blue);
+    background: var(--pale);
+}
+.folderLink.current small {
+    color: inherit;
+}
+.folderLink.dropHere {
+    outline: 2px dashed var(--blue);
+}
+.folderList {
+    overflow: auto;
+    min-height: 0;
+}
+.fhead {
+    color: var(--sub);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 10px 2px 4px 10px;
+    margin-top: 7px;
+    border-top: 1px solid var(--edge);
+}
+.folderSymbol {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.folderSymbol svg {
+    fill: color-mix(in srgb, currentColor 15%, transparent);
+}
+.folderPane .newF {
+    justify-content: start;
+    margin: 4px 10px;
+}
+.folderTip {
+    padding: 12px 8px 6px;
+    border-top: 1px solid var(--edge);
+    margin-top: auto;
+    font-size: 12px;
+}
+.libraryMain .collection {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+.casePages {
+    flex: 1;
+    min-height: 0;
+}
+.libraryMain .portfolioRow {
+    grid-template-columns: minmax(252px, 1.6fr) minmax(88px, 0.66fr) minmax(150px, 1fr) minmax(
+            124px,
+            0.95fr
+        ) 164px;
+    gap: 10px;
+    padding: 0 14px;
+    height: clamp(62px, 8.6vh, 80px);
+    border-top: 0;
+    border-bottom: 1px solid var(--edge);
+}
+.libraryMain .colnames {
+    height: 39px;
+    flex: none;
+}
+.libraryMain .colnames span {
+    width: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.libraryMain .who {
+    margin: 0;
+    gap: 8px;
+    min-width: 0;
+}
+.libraryMain .who small {
+    font-size: 11.5px;
+    letter-spacing: -0.02em;
+}
+.libraryMain .who .headlineBtn {
+    font-size: 14px;
+}
+.libraryMain .caseTrace,
+.libraryMain .caseTools,
+.libraryMain .dirColumn,
+.libraryMain .latestEvent {
+    grid-area: auto;
+    min-width: 0;
+    display: block;
+    margin: 0;
+    padding: 0;
+}
+.libraryMain .caseTools {
+    display: flex;
+    justify-content: end;
+    gap: 0;
+}
+.caseTools .ib {
+    width: 30px;
+    height: 34px;
+}
+.trailBtn {
+    color: var(--blue);
+    font-weight: 600;
+    white-space: nowrap;
+    padding: 7px 8px;
+    font-size: 13px;
+}
+.latestEvent b {
+    font-weight: 550;
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+    white-space: nowrap;
+}
+.latestEvent small,
+.caseTrace .watchText {
+    font-size: 11.5px;
+    margin: 3px 0 0;
+}
+.watchText:before {
+    content: "";
+    display: inline-block;
+    height: 6px;
+    width: 6px;
+    background: var(--line);
+    border-radius: 50%;
+    margin-right: 6px;
+}
+.watchText.live:before {
+    background: var(--teal);
+}
+.portfolioFooter {
+    padding: 6px 13px;
+    min-height: 49px;
+    flex: none;
+    border-top: 1px solid var(--edge);
+    gap: 4px;
+}
+.portfolioFooter select {
+    padding-block: 6px;
+    font-size: 12px;
+}
+.portfolioFooter button.primary {
+    padding: 6px 10px;
+}
+@media (min-width: 821px) and (max-height: 779px) {
+    .portfolio {
+        gap: 10px;
+    }
+    .portfolio .pageTitle > div:first-child {
+        display: flex;
+        align-items: baseline;
+        gap: 16px;
+    }
+    .libraryMain {
+        gap: 9px;
+    }
+}
+
+@media (min-width: 821px) {
+    .screen-portfolio { container: carteira / inline-size; }
+}
+@container carteira (max-width: 1186px) {
+    .libraryBody {
+        grid-template-columns: 183px minmax(0, 1fr);
+        gap: 11px;
+    }
+    .libraryMain .portfolioRow {
+        grid-template-columns: minmax(242px, 1.6fr) minmax(78px, 0.7fr) minmax(132px, 1.1fr) minmax(
+                110px,
+                1fr
+            ) 126px;
+        padding-inline: 9px;
+        gap: 6px;
+    }
+    .libraryMain .caseTools .ib[title="Ver no quadro"] {
+        display: none;
+    }
+    .libraryMain .who .courtMark {
+        width: 28px;
+        height: 28px;
+    }
+    .libraryMain .who small {
+        font-size: 11px;
+    }
+    .portfolio .who .headlineBtn {
+        font-size: 13px;
+    }
+    .portfolio .who {
+        gap: 6px;
+    }
+    .libraryMain .portfolioRow .caseOrigins {
+        font-size: 11px;
+    }
+    .libraryMain .folderMarker {
+        font-size: 11.5px;
+    }
+    .libraryMain .colnames span {
+        font-size: 11px;
+    }
+}
+@container carteira (max-width: 996px) {
+    .libraryBody {
+        grid-template-columns: 160px minmax(0, 1fr);
+    }
+    .folderPane {
+        padding: 6px;
+    }
+    .folderLink {
+        padding: 8px 4px;
+        gap: 6px;
+        font-size: 12px;
+    }
+    .libraryMain .portfolioRow {
+        grid-template-columns: minmax(222px, 1.4fr) minmax(64px, 0.64fr) minmax(100px, 1fr) 103px;
+    }
+    .libraryMain .latestEvent,
+    .libraryMain .colnames span:nth-child(4) {
+        display: none;
+    }
+    .libraryMain .caseTools button {
+        padding: 4px;
+        font-size: 12px;
+    }
+    .libraryMain .caseTools .ib {
+        width: 24px;
+    }
+    .libraryMain .who small {
+        font-size: 10px;
+    }
+    .libraryMain .who .headlineBtn {
+        font-size: 12px;
+    }
+    .libraryMain .folderMarker svg {
+        display: none;
+    }
+    .libraryMain .portfolioTools .qbox {
+        min-width: 0;
+    }
+}
+@media (max-width: 820px) {
+    .libraryBody {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+    .folderPane {
+        flex-direction: row;
+        align-items: center;
+        overflow-x: auto;
+        padding: 6px;
+    }
+    .folderPane .folderList {
+        display: contents;
+    }
+    .folderPane .folderRow {
+        width: auto;
+        flex: none;
+    }
+    .folderPane .folderLink {
+        flex-shrink: 0;
+        width: auto;
+        white-space: nowrap;
+    }
+    .folderPane .folderTip,
+    .folderPane .fhead {
+        display: none;
+    }
+    .folderPane .newF {
+        order: -1;
+        flex: none;
+    }
+    .portfolio .portfolioTools {
+        flex-wrap: wrap;
+    }
+    .portfolio .portfolioTools .qbox {
+        flex-basis: 100%;
+    }
+    .libraryMain .portfolioRow {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 8px;
+        height: auto;
+        padding: 13px;
+    }
+    .libraryMain .portfolioRow.colnames {
+        display: none;
+    }
+    .libraryMain .who {
+        grid-column: 1/-1;
+        flex-direction: row;
+    }
+    .libraryMain .dirColumn {
+        grid-row: 2;
+        grid-column: 1;
+    }
+    .libraryMain .caseTrace {
+        grid-row: 2;
+        grid-column: 2;
+        max-width: 160px;
+    }
+    .libraryMain .latestEvent {
+        grid-column: 1/-1;
+    }
+    .libraryMain .caseTools {
+        grid-column: 1/-1;
+        justify-content: start;
+        gap: 10px;
+    }
+    .libraryMain .caseTools .trailBtn {
+        padding-left: 0;
+        margin-right: auto;
+    }
+    .libraryMain .caseTools .ib {
+        width: 37px;
+    }
+    .portfolioFooter {
+        padding: 7px;
+        gap: 3px;
+    }
+    .portfolioFooter select {
+        padding-left: 4px;
+        font-size: 11px;
+    }
+    .portfolioFooter .pageControls small {
+        font-size: 11px;
+    }
+}
+
+.folderCompact {
+    display: none;
+}
+@media (min-width: 821px) {
+    .libraryMain .latestEvent b {
+        line-height: 1.24;
+        white-space: normal;
+        font-size: 12.5px;
+    }
+    .libraryMain .casePages .portfolioRow:last-child {
+        border-bottom: none;
+    }
+}
+@media (max-width: 820px) {
+    .folderPane .folderCompact {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        min-width: 0;
+    }
+    .folderCompact select {
+        width: 100%;
+        border: none;
+    }
+    .folderPane .folderLink,
+    .folderPane .folderList,
+    .folderPane .folderRow {
+        display: none;
+    }
+    .folderPane .newF {
+        order: 1;
+    }
+    .libraryMain .latestEvent b {
+        white-space: normal;
+    }
+    .libraryMain .agendaListRow b {
+        white-space: normal;
+    }
+}
+@media (min-width: 821px) {
+    .libraryMain .latestEvent b {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        max-height: 32px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .libraryMain .caseOrigins {
+        max-height: 33px;
+        overflow: hidden;
+        line-height: 1.35;
+    }
+    .libraryMain .casePages .who > div {
+        overflow: hidden;
+    }
+    .casePages .watchText {
+        white-space: nowrap;
+    }
+}
+
+.libraryMain .es-processo .caseTools { gap: 8px; }
+@media (min-width: 821px) {
+    .casePages:has(.es-processo) { overflow: hidden; }
+}
+@media (max-width: 820px) {
+    /* Espaço para duas linhas de partes e de origens, sem cortar campos maiores. */
+    .libraryMain .casePages .portfolioRow { min-height: 250px; }
+    .es-processo .caseTools .es-barra { margin-right: auto; }
+}

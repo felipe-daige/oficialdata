@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Support\Consultas\FontesRetiradas;
+
 /**
  * Nome humano de uma fonte de consulta. Fonte única de `consultas.fonte_nome`, com uma garantia
  * que o `config(..., $chave)` espalhado pelo código não dava: **a chave crua nunca chega ao
@@ -33,6 +35,11 @@ final class NomeFonte
         $chave = trim((string) $chave);
         if ($chave === '') {
             return 'Consulta';
+        }
+
+        $historico = FontesRetiradas::nomeHistorico($chave);
+        if ($historico !== null) {
+            return $historico;
         }
 
         $rotulo = config("consultas.fonte_nome.{$chave}");

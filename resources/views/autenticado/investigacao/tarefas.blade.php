@@ -34,7 +34,7 @@
             <article>
                 <div>
                     <b>{{ $tarefa->titulo }}</b>
-                    <small>{{ $tarefa->responsavel?->name ?? 'Pessoa removida' }}</small>
+                    <small @if($tarefa->responsavel) data-titulo-estudio @endif>{{ $tarefa->responsavel?->name ?? 'Pessoa removida' }}</small>
                 </div>
                 <div>
                     {{ \App\Models\ColaboracaoAssunto::STATUS[$tarefa->status] }}

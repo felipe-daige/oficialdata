@@ -27,8 +27,16 @@
         function socioAtual() { return socios.find(function (s) { return s.chave === escolha.value; }); }
         function atualizarBusca() {
             var s = socioAtual(), publicado = s && s.cpf_publicado;
-            $('preco-busca').textContent = !s ? '' : publicado ? 'CPF já disponível no cadastro. Identificação sem custo.'
-                : opcao.disponivel ? 'Busca de CPF por nome · ' + (opcao.cota?.rotulo || moeda(opcao.preco)) + '. O anexo é contratado depois.' : 'Busca por nome indisponível no momento.';
+            var info = $('preco-busca');
+            if (!s) info.textContent = '';
+            else if (publicado) info.textContent = 'CPF já disponível no cadastro. Identificação sem custo.';
+            else if (!opcao.disponivel) info.textContent = 'Busca por nome indisponível no momento.';
+            else {
+                info.textContent = 'Busca de CPF por nome · ';
+                if (opcao.cota) info.insertAdjacentHTML('beforeend', window.seloCotaHtml(opcao.cota));
+                else info.append(moeda(opcao.preco));
+                info.append('. O anexo é contratado depois.');
+            }
             identificar.textContent = publicado ? 'Conferir CPF do cadastro' : opcao.na_cota ? 'Usar cota e buscar CPF' : 'Pagar e buscar CPF';
             identificar.disabled = busy || !s || (!publicado && !opcao.disponivel);
         }

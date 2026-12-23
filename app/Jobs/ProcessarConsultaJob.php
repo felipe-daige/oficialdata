@@ -8,6 +8,7 @@ use App\Services\Consultas\Contracts\Fonte;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\Dto\ResultadoFonte;
 use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte;
 use App\Services\Consultas\Fontes\Advocacia\PrefSpCcmFonte;
 use App\Services\Consultas\Fontes\CndFederalFonte;
 use App\Services\Consultas\Fontes\CndMunicipalFonte;
@@ -461,7 +462,15 @@ class ProcessarConsultaJob implements ShouldQueue
         $forasDoAr = array_values(array_filter($forasDoAr, fn ($f) => $f->provider() !== 'derivado'));
         // Busca nacional: `consultasIncluidas` é a UNIÃO das fatias. A fatia 0 não pode carimbar
         // INDISPONÍVEL num tribunal da fatia 3 — ele pode voltar antes de a fatia dele rodar.
+        $pdpjEmOutrasFatias = [];
         if ($this->fatiaDoJob() !== null && $this->somenteFontes !== null) {
+            // Na busca nacional de um alvo, a combinada (ex. TJCE) roda na fatia do PDPJ.
+            // Conta como cobertura para a reserva, mas continua executando só na sua fatia.
+            // Em lote multi-alvo a união pode incluir chaves compradas para outra pessoa.
+            if ($this->totalAlvos === 1) {
+                $pdpjEmOutrasFatias = array_filter($fontes, fn ($f) => $f instanceof PdpjProcessosFonte
+                    && ! in_array($f->chave(), $this->somenteFontes, true));
+            }
             $forasDoAr = array_values(array_filter($forasDoAr, fn ($f) => in_array($f->chave(), $this->somenteFontes, true)));
             $semFonte = array_values(array_intersect($semFonte, $this->somenteFontes));
         }
@@ -508,7 +517,7 @@ class ProcessarConsultaJob implements ShouldQueue
         // de INDISPONÍVEL e estorno. Sem reserva pronta, nada muda. Ver `App\Services\Consultas\Pdpj\ReservaPdpj`.
         $reservaPdpj = app(\App\Services\Consultas\Pdpj\ReservaPdpj::class);
         foreach ($forasDoAr as $i => $fora) {
-            $substituta = $reservaPdpj->para($fora, $alvo, $fontes);
+            $substituta = $reservaPdpj->para($fora, $alvo, [...$fontes, ...$pdpjEmOutrasFatias]);
             if ($substituta !== null) {
                 $fontes[] = $substituta;
                 unset($forasDoAr[$i]);

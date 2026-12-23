@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-08-27
+atualizado: 2026-12-21
 owner: Claude
 tags: [provedor, directdata, contrato, openapi]
 ---
@@ -386,9 +386,8 @@ vazia de novo, a fonte cara não tem produto e a barata cobre o caso inteiro.
 
 ### `GET /api/ProtestosOnline` — `CPF` | `CNPJ` — R$ 3,50 — ✅ fecha · **IMPLEMENTADA 2026-08-27**
 
-Protestos de cartório em base **nacional** do IEPTB. Slug irmão: `/api/ProtestosSP` (só São Paulo,
-schema `ProtestosIEPTBRetorno`) — **não usamos**, porque `cenprot_sp_protestos` (InfoSimples) já
-entrega SP com o detalhe do cartório (endereço, telefone, comarca) que este não traz.
+Protestos de cartório em base **nacional** do IEPTB. A OficialData não usa o serviço
+estadual `/api/ProtestosSP`. A consulta comercial é a [nacional com datas](../cenprot/README.md).
 
 ```
 documentoConsultado · constamProtestos · numeroTotalProtestos · valorTotalProtestos · observacoes

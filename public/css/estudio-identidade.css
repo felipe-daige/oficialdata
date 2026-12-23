@@ -1,0 +1,41 @@
+/* Compartilhado pela página, pelos painéis e pelo Shadow DOM de Consultas. */
+:where(.odAvatar) {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+}
+
+.odAvatar[data-avatar="PF"] {
+    border-radius: 50%;
+    color: #1858cf;
+    background: #eaf2ff;
+}
+
+.odAvatar[data-avatar="PJ"] {
+    border-radius: 30%;
+    color: #076c5a;
+    background: #e0f4ef;
+}
+
+.dark .odAvatar[data-avatar="PF"] {
+    color: #9ac2ff;
+    background: #203b60;
+}
+
+.dark .odAvatar[data-avatar="PJ"] {
+    color: #72dfc4;
+    background: #153d3b;
+}
+
+.odAvatar[data-avatar] > svg[data-icone-ficha] {
+    width: 56%;
+    height: 56%;
+    color: inherit;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    fill: none;
+}

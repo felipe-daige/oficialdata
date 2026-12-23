@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Services\Monitoramento\Estudio\CarteiraEstudio;
+
 /**
  * Abas das duas famílias de tela da conta: "Minha conta" e "Assinatura e saldo".
  *
@@ -36,7 +38,7 @@ class AbasConta
         };
     }
 
-    /** @return list<array{id: string, label: string, href: string}> */
+    /** @return list<array{id: string, label: string, href: string, spa?: bool}> */
     public static function para(string $familia): array
     {
         return match ($familia) {
@@ -130,10 +132,21 @@ class AbasConta
             ],
         };
 
-        return array_values(array_map(
+        $visiveis = array_values(array_map(
             fn ($aba) => ['id' => $aba[0], 'label' => $aba[1], 'href' => $aba[2]],
             array_filter($abas, fn ($aba) => self::permiteDestino($aba[2]))
         ));
+
+        if ($familia === 'processos' && CarteiraEstudio::permitido()) {
+            $visiveis[] = [
+                'id' => 'alertas',
+                'label' => 'OAB e alertas',
+                'href' => route('app.processos.studio.index', absolute: false).'#alertas',
+                'spa' => false,
+            ];
+        }
+
+        return $visiveis;
     }
 
     private static function permiteDestino(string $href): bool

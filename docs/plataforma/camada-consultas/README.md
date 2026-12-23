@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-19
+atualizado: 2026-12-21
 owner: Felipe / Claude
 tags: [consultas, motor, fonte, provider, estorno, breaker]
 ---
@@ -19,7 +19,7 @@ A regra é `CONSULTAS_PROVEDOR_<NOME>_ATIVO`, com o nome de execução em maiús
 
 O catálogo preserva caminhos próprios mapeados. A matriz verifica o provedor efetivo por alvo antes de cotar. O job reavalia a pausa e usa o fluxo de devolução do adiantamento. `ProviderObservado::consultar` recusa a chamada antes de registrar custo ou voto de saúde. A InfoSimples também verifica a pausa na classe concreta porque existem comandos que a recebem diretamente. A regra geral cobre chamadas pelo resolver. Integrações externas ao motor e chamadas a classes concretas fora dele precisam de verificação própria. Uma chamada já enviada não pode ser cancelada pela chave.
 
-Teste de referência em `tests/Feature/Consultas/PausaProvedorTest.php`.
+Teste de referência em `tests/Feature/Consultas/PausaProvedorTest.php`. Os perfis `phpunit.xml` e `phpunit-api.xml` isolam a pausa operacional da InfoSimples para permitir a simulação das fontes. A integração real continua desabilitada no ambiente de teste.
 
 ## Cota diária de consultas — 08/12/2026
 
@@ -123,7 +123,7 @@ Log: 18/10/2026 — Espera compartilhada para emissão e proteção contra execu
 - [x] 16/12/2026: dispensa da conta 194 (trial do Escritório com saldo zero) para as 8 fontes de bens da vitrine que exigem depósito; nenhuma gasta cota, ele paga cada uma pelo Pix. Saíram as contas 123 (já depositou) e 88 (saldo zero já libera, sem uso desde 16/10).
 Log 16/10/2026 — Dispensa do histórico de depósito por conta/fonte para liberação assistida, sem criar compra, saldo ou contrato comercial fictício.
 
-- [x] `protestos`, `pesquisa_previa_bens`, `registradores_matricula` e `registradores_certidao` só abrem com **compra confirmada** do dono da conta (`credit_transactions.type = purchase`), **assinatura paga vigente** ou **acordo personalizado vigente** — no Cenprot, o `cenprot_liberado` do acordo decide nos dois sentidos. Trial, `trial_bonus` e `manual_add` não liberam; membros herdam o depósito do dono. Cenprot SP é outra fonte e não muda.
+- [x] `protestos`, `pesquisa_previa_bens`, `registradores_matricula` e `registradores_certidao` só abrem com **compra confirmada** do dono da conta (`credit_transactions.type = purchase`), **assinatura paga vigente** ou **acordo personalizado vigente** — no Cenprot, o `cenprot_liberado` do acordo decide nos dois sentidos. Trial, `trial_bonus` e `manual_add` não liberam; membros herdam o depósito do dono.
 - Lista em `config('advocacia.fontes_exigem_deposito')`, regra única em `App\Support\Consultas\ExigeDeposito`, lida pela vitrine (motivo + fora da seleção), por `precificar()` (recusa inclusive no canal API), pelo `aplicavelPara()` das 4 fontes (o job não executa) e pelo `RetryConsultaService` (não oferece reconsulta cobrada). Substituiu o bloqueio só-no-trial de 2026-09-09, que deixava o Gratuito sem depósito comprar.
 - 🔴 `tests/Pest.php` zera a lista em toda a suíte (usuário de factory nunca depositou). Quem testa o gate liga a lista no corpo; `ExigeDepositoTest` confere também que a chave mora no nível raiz do config.
 - Testes: `ExigeDepositoTest`, `RetryAlaCarteTest`, `AcordoComercialTest`.
@@ -289,6 +289,10 @@ Registro/configuração não comprovam saúde externa ou homologação.
 - Nunca versionar exemplo com CPF/CNPJ, credencial ou dado processual real sem sanitizar.
 
 ## Log
+
+- [x] 21/12/2026 — A pergunta de protestos oferece apenas a nacional com datas, sem seleção automática. O kit Complemento São Paulo mantém TJSP e-SAJ dos dois graus, PGE e CADIN. A [consulta paulista](../../provedores/cenprot/README.md) só aparece em resultados antigos.
+
+- [x] 20/12/2026 — [Protestos nacionais sem datas](../../provedores/sollos/README.md) retirados da venda. A reconsulta preserva a escolha das demais fontes e o titular continua com acesso ao resultado e ao comprovante original.
 
 - 2026-11-02 — Corrigidas perda de estorno na retomada e duplicação por job tardio; execução e fechamento testados em processos/PG separados, com fontes sintéticas e sem alterar gates ou preços.
 - 2026-11-02 — Correção carregada nos quatro workers por recarga graciosa, PIDs renovados e cache de configuração idêntico. 50 testes/266 asserções aprovados; 12 falhas antigas de preço na suíte ampliada reproduzidas com as classes anteriores, sem ajustar tarifas.

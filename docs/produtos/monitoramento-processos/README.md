@@ -1,11 +1,45 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-22
 owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
 
 ## Estúdio de Processos
+
+- [x] 22/12/2026 | A carteira mostra tribunal e número separados por vírgula. As inscrições da movimentação ficam em linhas próprias. A agenda identifica compromissos sem hora marcada.
+
+Log 22/12/2026 | A revisão dos separadores inclui a visão geral, a carteira, as movimentações, os prazos, os alertas, a trilha e o quadro, nos dois temas.
+
+- [x] 22/12/2026 | O Quadro abre a gaveta larga ao lado do mapa. No celular ela sobe pela base da tela. Trilha, Docs, Notas, Prazos e Ficha ficam em uma linha, com acesso à página completa no rodapé.
+
+Log 22/12/2026 — Ao ler um ato ou abrir um formulário, o painel dá lugar à gaveta menor. Fechar restaura a aba e a posição no processo. Esc no painel devolve o foco ao cartão e retira o número do processo do endereço.
+
+- [x] 22/12/2026 | Ver um Item reúne detalhes e seletores. Registrar atende aos formulários, filtros e confirmações. Começar abre uma pasta nova ou uma inscrição da OAB.
+
+Log 22/12/2026 — Processos usa os selos e os botões dos modos do Estúdio. O teste cobre concluir um compromisso, salvar uma anotação, cancelar a exclusão e criar uma pasta.
+
+- [x] 22/12/2026 | As janelas de Processos usam a gaveta menor do Estúdio. O corpo rola e o botão de envio permanece no rodapé, ligado ao formulário. Erros do servidor aparecem junto aos campos.
+
+Log 22/12/2026 — A escolha de quadros usa lista e prévia em sequência. Voltar mantém a busca. A navegação pelo teclado, o foco nos formulários e os filtros usam o mesmo componente da ficha.
+
+- [x] 21/12/2026 | **Adicionar por CNJ** e **Verificar cobertura e preço** da busca sem resultado abrem [Adicionar Alvo](../investigacao/README.md#adicionar-alvo) no tipo Processo. A prévia explica o número. Só a confirmação com nome da pasta e valor chama [lote-cnj](colar-varios-cnj.md). Se a cópia automática falhar, a gaveta mantém o número selecionado para copiar.
+
+- [x] 20/12/2026 — Alertas, responsáveis e quadros seguem a [identificação de fichas do Estúdio](../../plataforma/design-system/README.md#identificação-de-fichas-no-estúdio) em celular e desktop. A inscrição da OAB identifica uma pessoa mesmo quando o nome do titular está ausente.
+
+Log 20/12/2026 — Os grupos do quadro só recebem o tipo do cadastro vinculado quando o nome corresponde e o tipo é consistente. Outros polos e homônimos ambíguos conservam o marcador de quadro. Alertas continua exibindo apenas o final do documento.
+
+- [x] 20/12/2026 — **OAB e Alertas**, carteira, quadros e fichas seguem o [padrão de nomes e documentos](../../plataforma/design-system/README.md#nomes-e-documentos-no-estúdio) para titulares, partes, clientes e responsáveis.
+
+Log 20/12/2026 — Duas vigilâncias com o mesmo nome exibido e finais de CPF diferentes mantêm seus filtros separados. O número da inscrição, o texto dos atos e as chaves de agrupamento são preservados.
+
+- [x] 20/12/2026 — Em **OAB e alertas**, a tabela vira cartões quando a área útil tem até 700 px. Cada grupo mostra quantos acompanhamentos estão ativos, pausados ou encerrados. **Configurar avisos** abre as preferências gerais. O cadastro de OAB continua no Estúdio e os links de gestão abrem **Minhas OABs** ou **Vigilância de partes**.
+
+Log 20/12/2026 — A lista mostra os estados escolhidos para a OAB ou o tribunal e o grau da vigilância, com apenas o final do CPF ou CNPJ. O total abre a carteira pelo vínculo da inscrição ou da vigilância e distingue partes homônimas no mesmo tribunal e grau.
+
+- [x] 20/12/2026 — **OAB e alertas** fica junto de **Quadro** em todas as telas do Estúdio de Processos. O sino e o texto permanecem visíveis enquanto as demais abas rolam. Até 374 px o rótulo é **Alertas**. No painel e no Acervo, quem tem acesso ao Estúdio pode abrir `/app/processos/studio#alertas` direto pela barra de abas.
+
+Log 20/12/2026 — Conferidos o acesso por teclado e toque, a volta para Prazos e os temas claro e escuro. O link do painel e do Acervo abre a página completa. As demais abas preservam a navegação SPA.
 
 - [x] 20/12/2026 — O topo de Processos indica a seção à esquerda, como em **Início › Processos › Prazos**, e mantém **Buscar processos** e o tema à direita. A busca e a trilha oferecem retorno à tela anterior. As abas rolam na horizontal em telas estreitas e **OAB e alertas** fica acessível ao lado delas.
 
@@ -30,7 +64,7 @@ Log 20/12/2026 — Validados o total de páginas da caixa, a troca de página no
 Log de 20/12/2026 — Regressão do Estúdio de Processos em seis tamanhos nos temas claro e escuro.
 
 - [x] 20/12/2026 — A rota `/app/processos/studio` abre o piloto para o titular administrador com acesso a Processos. O menu do Estúdio, a barra lateral administrativa, o topo de Processos e o Ctrl+K abrem a tela. O painel atual permanece acessível.
-- [x] 20/12/2026 — Quadros da carteira permite escolher a parte, conferir os processos e abrir o painel no quadro ou a trilha completa. O botão OAB e alertas fica no topo de Processos e mantém o endereço `#alertas`.
+- [x] 20/12/2026 — Quadros da carteira permite escolher a parte, conferir os processos e abrir o painel no quadro ou a trilha completa. A aba OAB e alertas fica no topo de Processos e mantém o endereço `#alertas`.
 - [x] 20/12/2026 — O Estúdio mantém a sigla junto à marca do tribunal e identifica as origens por texto e ícone. Os cartões do quadro destacam a primeira parte do polo oposto quando o polo do nome central é conhecido. O painel lateral preserva a identificação dos dois polos.
 
 A carteira envia apenas as marcas dos tribunais presentes, com o recorte de `LogoTribunal` e as imagens locais de `LogoMiniatura`. Uma marca ausente ou indisponível dá lugar ao ícone de tribunal. A [marca oficial da OAB](https://www.oab.org.br/institucionalinstituicao/marcaoficial) usa o [arquivo da OAB Nacional](https://s.oab.org.br/imagens/marcas-oab/oab/positiva/2x/oab-nc.png) salvo em `public/images/orgaos/oab-nacional.png`. Ela identifica a inscrição. O canal de publicação continua identificado como DJEN.
@@ -43,17 +77,127 @@ A Visão geral mostra a agenda, a próxima providência e até cinco atos para l
 
 A carteira mantém os vínculos de `processo_pasta_itens`. Mover a partir de uma pasta solta só esse vínculo. Em Todos, quem está em uma pasta troca de pasta e quem já está em várias recebe mais uma. Avulsos remove os vínculos das pastas da conta. Excluir uma pasta preserva processos, prazos e monitoramentos. A ficha de origens distingue OAB, descoberta por vigilância, vigilância vinculada à parte no mesmo tribunal e grau, correspondência por nome e identificação por documento ou CNJ. As tabelas da descoberta são opcionais.
 
-A caixa unifica as publicações do DJEN e movimentações visíveis do tribunal. Publicações repetidas em duas OABs têm uma entrada por processo e ID nacional. A trilha também exibe o histórico e os atos internos. A leitura explícita prevalece sobre a visita ao processo e não altera o envio de avisos. `AtosEstudio` aplica a mesma trava comercial de `LinhaDoTempoProcesso` ao resumo, ao detalhe e à associação de um ato com uma nota ou compromisso. A página de atos tem cem itens. O texto integral é carregado quando aberto. Busca e filtros de texto na caixa e na trilha atuam sobre a página exibida. O seletor acessa as demais páginas. A ficha atual continua disponível para os demais serviços e marcos do processo.
+A caixa unifica as publicações do DJEN e movimentações visíveis do tribunal. Publicações repetidas em duas OABs têm uma entrada por processo e ID nacional. A trilha também exibe o histórico e os atos internos. A leitura explícita prevalece sobre a visita ao processo e não altera o envio de avisos. `AtosEstudio` aplica a mesma trava comercial de `LinhaDoTempoProcesso` ao resumo, ao detalhe e à associação de um ato com uma nota ou compromisso. A página de atos tem cem itens. O texto integral é carregado quando aberto. Busca e filtros da caixa e da trilha atuam antes da paginação, sobre todas as prévias visíveis. A trilha também pesquisa o texto das anotações vinculadas. A ficha atual continua disponível para os demais serviços e marcos do processo.
 
 A agenda separa as datas de `AgendaPrazos` dos compromissos manuais. O início de prazo e a audiência informados pelo tribunal são de leitura. A equipe pode criar compromissos, remarcar por arraste com confirmação, concluir e desfazer. Datas e horas manuais usam São Paulo e ficam no Estúdio. A agenda externa `.ics` e o cálculo dos prazos oficiais não mudaram.
 
 A busca local usa apenas o acervo. Nome ou documento seguem pelo formulário existente de seleção de fontes e cotação, com preenchimento de uso único na sessão. O CNJ passa por `verificar-cobertura` e confirmação antes de `monitorar`. OAB usa o cadastro existente e seus limites. Alterações de cobertura, vigilância e canais de aviso usam as telas de gestão atuais. Abrir o Estúdio não agenda consulta nem faz cobrança.
 
+### Leitura paginada de Processos
+
+- [x] 20/12/2026 — A abertura transfere a equipe elegível, os indicadores, o destaque, até cinco atos, as contagens da semana, a página do dia e a próxima providência. Só seguem os cabeçalhos dos processos que aparecem nesses itens. O código da trilha, da carteira, da caixa, da agenda e do quadro é carregado por seção.
+
+A entrada e as leituras a seguir exigem o titular administrador da conta com a permissão de Processos. As respostas são privadas e não usam o cache HTTP. Os caminhos abaixo são relativos a `/app/processos/studio`. As consultas POST enviam filtros e identificadores no corpo. Elas fazem somente leituras locais.
+
+| Leitura | Conteúdo |
+|---|---|
+| `GET /resumo` | Atualiza os indicadores e o recorte inicial depois de uma alteração. |
+| `POST /carteira` | Processos e últimas movimentações da página, totais, pastas e tipos de origem. Para distinguir CPF de CNPJ no filtro de origem, basta o comprimento do documento. As páginas seguintes dispensam os totais globais e o seletor de processo dispensa os atos. |
+| `GET /filtros` e `GET /fontes` | Opções disponíveis na conta e acompanhamentos em páginas de 25, com contagens sobre todos os vínculos. O ID positivo identifica a OAB e o negativo identifica a vigilância. A vigilância exibe apenas o fim do documento. Cada página de OAB obtém os totais de vínculos visíveis em uma agregação. Cada página de partes reúne as descobertas com os vínculos por cadastro, tribunal e grau sem contar duas vezes o mesmo processo. |
+| `GET /atos` e `POST /atos` | Consulta de ato, caixa ou trilha. O contexto traz os vínculos dos atos exibidos. A deduplicação do DJEN e a trava comercial valem antes da busca e da paginação. |
+| `GET /{processo}/detalhes` | Anotações e compromissos em páginas independentes de 20. Com `ato`, a resposta contém o documento escolhido, o ato anterior visível e os vínculos daquela movimentação. |
+| `GET /agenda` e `GET /{processo}/compromissos/{id}` | Resumo, calendário, semana de até 70 itens por página e lista do mês. A observação é lida na abertura do compromisso. Datas do tribunal conservam os identificadores da agenda. |
+| `POST /quadro` | Seis processos por página do quadro. Os grupos e a lista de processos paginam separadamente. Abrir uma seleção pelo ID localiza a página mesmo quando o cartão ainda não chegou ao navegador. |
+
+O navegador identifica processos pelo ID persistido, inclusive na seleção entre páginas e ao voltar de um link direto. A referência de uma movimentação inclui o processo. Cada leitura pode ser reutilizada em até 20 segundos, com limite de 12 respostas. Alterações invalidam essas páginas. Ao trocar de seção, a resposta antiga perde o direito de substituir o conteúdo. A falha de uma leitura oferece uma nova tentativa na seção afetada.
+
+### Medição da abertura
+
+Amostras sintéticas em banco isolado com 4, 100 e 1.000 processos. Cada processo recebeu quatro movimentações, uma anotação e um compromisso. O conjunto inclui pastas, favoritos, OAB e atos históricos. As duas versões usam a interface de OAB e alertas do #649. Cada célula é a mediana de sete rodadas com o cache da aplicação limpo ou em repetição imediata.
+
+O tempo de PHP inclui SQL. O pico é o aumento de memória durante a requisição. Os tamanhos são anteriores à compressão. O Chromium local reproduziu as respostas com a duração medida no Laravel. A cada rodada alternou-se a versão inicial, limpando o cache HTTP e os dados locais antes da abertura fria. As colunas JS e Uso medem o tempo de script e a estimativa de tempo até a primeira providência ou movimentação visível em 1.440 px.
+
+
+| Tela | Porte | Cache | SQL | PHP (ms) | Pico (KiB) | Resposta (KiB) | JS (ms) | Uso (ms) |
+|---|---:|---|---:|---:|---:|---:|---:|---:|
+| Processos | 4 | frio | 42 → 39 | 41,5 → 40,1 | 461 → 444 | 22,7 → 9,0 | 82,5 → 53,5 | 706,0 → 704,7 |
+| Processos | 4 | quente | 39 → 31 | 35,5 → 27,4 | 461 → 418 | 22,7 → 9,0 | 18,9 → 18,1 | 308,9 → 420,1 |
+| Processos | 100 | frio | 42 → 39 | 105,9 → 71,4 | 1688 → 451 | 294,0 → 10,5 | 49,8 → 34,1 | 907,3 → 706,2 |
+| Processos | 100 | quente | 39 → 31 | 74,0 → 49,6 | 1688 → 425 | 294,0 → 10,5 | 83,3 → 42,1 | 504,1 → 419,5 |
+| Processos | 1000 | frio | 42 → 39 | 319,9 → 67,1 | 14311 → 464 | 2277,7 → 13,4 | 150,7 → 30,4 | 1516,6 → 927,1 |
+| Processos | 1000 | quente | 39 → 31 | 293,7 → 51,8 | 14311 → 438 | 2277,7 → 13,4 | 88,1 → 19,2 | 952,5 → 538,7 |
+
+Leituras das seções na primeira versão paginada. As medições seguintes de Carteira e Fontes ficam na seção sobre o filtro de origem. Atos e Trilha conservam o GET legado de 100 itens. As outras leituras foram criadas nesta etapa e os pares mostram cache frio / quente. A primeira página da carteira inclui totais e pastas. A próxima solicita só os processos. A amostra com quatro processos repete a primeira página sem os totais.
+
+| Leitura | Porte | Cache | SQL | PHP (ms) | Pico (KiB) | Resposta (KiB) |
+|---|---:|---|---:|---:|---:|---:|
+| Atos | 4 | frio | 9 | 12,8 → 14,2 | 138 → 145 | 8,4 → 6,9 |
+| Atos | 4 | quente | 9 | 11,2 → 12,0 | 138 → 145 | 8,4 → 6,9 |
+| Atos | 100 | frio | 9 | 24,8 → 25,6 | 362 → 371 | 69,4 → 57,6 |
+| Atos | 100 | quente | 9 | 22,4 → 20,3 | 362 → 371 | 69,4 → 57,6 |
+| Atos | 1000 | frio | 9 | 33,4 → 33,6 | 368 → 377 | 69,7 → 58,0 |
+| Atos | 1000 | quente | 9 | 30,9 → 31,8 | 369 → 377 | 69,7 → 58,0 |
+| Trilha | 4 | frio | 10 | 15,6 → 14,1 | 134 → 138 | 2,8 → 2,3 |
+| Trilha | 4 | quente | 10 | 15,3 → 12,1 | 134 → 138 | 2,8 → 2,3 |
+| Trilha | 100 | frio | 10 | 23,6 → 24,2 | 134 → 138 | 2,8 → 2,3 |
+| Trilha | 100 | quente | 10 | 22,6 → 16,8 | 134 → 138 | 2,8 → 2,3 |
+| Trilha | 1000 | frio | 10 | 15,4 → 19,6 | 134 → 138 | 2,8 → 2,4 |
+| Trilha | 1000 | quente | 10 | 13,6 → 15,1 | 134 → 138 | 2,8 → 2,4 |
+| Carteira | 4 | frio / quente | 30 | 35,4 / 29,1 | 248 | 5,2 |
+| Carteira | 100 | frio / quente | 30 | 57,0 / 53,0 | 566 | 24,7 |
+| Carteira | 1000 | frio / quente | 32 | 83,4 / 83,9 | 3529 | 24,8 |
+| Carteira sem totais | 4 | frio / quente | 20 | 23,8 / 22,9 | 222 | 5,1 |
+| Carteira sem totais | 100 | frio / quente | 20 | 27,6 / 23,4 | 396 | 24,6 |
+| Carteira sem totais | 1000 | frio / quente | 20 | 41,4 / 35,3 | 442 | 24,7 |
+| Detalhes | 4 | frio / quente | 24 | 27,2 / 26,2 | 185 | 2,2 |
+| Detalhes | 100 | frio / quente | 24 | 24,1 / 21,1 | 185 | 2,2 |
+| Detalhes | 1000 | frio / quente | 24 | 28,3 / 22,8 | 185 | 2,2 |
+| Caixa com contexto | 4 | frio / quente | 21 | 55,2 / 37,2 | 217 | 9,7 |
+| Caixa com contexto | 100 | frio / quente | 21 | 37,2 / 35,8 | 708 | 83,0 |
+| Caixa com contexto | 1000 | frio / quente | 21 | 59,5 / 59,8 | 1280 | 111,4 |
+| Agenda mensal | 4 | frio / quente | 11 | 37,9 / 48,4 | 154 | 1,9 |
+| Agenda mensal | 100 | frio / quente | 11 | 16,3 / 15,9 | 343 | 13,6 |
+| Agenda mensal | 1000 | frio / quente | 11 | 25,6 / 23,8 | 461 | 21,0 |
+| Fontes | 4 | frio / quente | 15 | 20,5 / 18,4 | 151 / 152 | 0,2 |
+| Fontes | 100 | frio / quente | 15 | 18,8 / 19,0 | 555 | 0,2 |
+| Fontes | 1000 | frio / quente | 17 | 54,6 / 50,5 | 3519 | 0,2 |
+| Quadro de Processos | 4 | frio / quente | 19 | 24,3 / 21,8 | 203 | 1,8 |
+| Quadro de Processos | 100 | frio / quente | 19 | 31,1 / 29,1 | 604 | 3,0 |
+| Quadro de Processos | 1000 | frio / quente | 23 | 124,2 / 140,9 | 2522 | 7,9 |
+
+Com 1.000 processos, o HTML inicial encolheu de 2.332.409 para 13.679 bytes (−99,4%). O pico adicional com cache quente caiu de 14.311 para 438 KiB (−96,9%) e o tempo do servidor passou de 293,7 para 51,8 ms (−82,4%). Na primeira visita, o JS e o CSS somaram 218.276 bytes em vez de 351.648. As leituras de detalhe reservam o teor dos atos e as observações da agenda para quando a pessoa os abre.
+
+O tempo até uso variou bastante no servidor compartilhado. A tabela principal usa a segunda série. A tabela abaixo preserva as medianas de duas séries completas, com sete pares por cenário. A primeira série antecede a divisão final dos estilos. A segunda já tem os estilos por seção. No porte pequeno, houve alta de 88,1% a frio na primeira série e de 36,0% a quente na segunda. No médio, as duas séries melhoraram e ficaram abaixo da meta de 40%. No grande, a redução foi de 67,3% e 62,4% na primeira e de 38,9% e 43,4% na segunda, a frio e a quente.
+
+| Processos | Cache | Uso na 1ª série (ms) | Uso na 2ª série (ms) |
+|---:|---|---:|---:|
+| 4 | frio | 239,5 → 450,5 | 706,0 → 704,7 |
+| 4 | quente | 265,6 → 185,8 | 308,9 → 420,1 |
+| 100 | frio | 345,9 → 240,2 | 907,3 → 706,2 |
+| 100 | quente | 212,9 → 189,2 | 504,1 → 419,5 |
+| 1000 | frio | 754,7 → 246,6 | 1516,6 → 927,1 |
+| 1000 | quente | 648,4 → 244,0 | 952,5 → 538,7 |
+
+Uma tentativa adicional foi interrompida com carga do host acima de 70 em quatro CPUs. As amostras desse conjunto incompleto ficaram separadas das séries completas.
+
+#### Nova leitura de Fontes e do filtro de origem
+
+A primeira implementação paginada ainda carregava os cadastros para descobrir os tipos de origem. A atual consulta as chaves das partes vinculadas à conta e o comprimento do documento, com precedência do participante. O filtro completo continua usando os nomes de exibição. A página de OAB carrega somente as inscrições daquela página e conta os processos visíveis em lote.
+
+Os tempos da tabela abaixo registram a primeira implementação e uma medição posterior com carga média de um minuto entre 60 e 88 no host de quatro CPUs. O segundo teste rodou com prioridade reduzida. Cada par de tempos mostra o cache frio e o quente. As condições de CPU diferentes impedem atribuir a variação desses tempos à mudança de código.
+
+| Leitura | Porte | 1ª implementação (ms) | Sob carga alta (ms) | SQL | Pico quente (KiB) |
+|---|---:|---:|---:|---:|---:|
+| Fontes | 4 | 20,5 / 18,4 | 192,7 / 210,4 | 15 → 11 | 152 → 133 |
+| Carteira | 4 | 35,4 / 29,1 | 878,2 / 682,8 | 30 → 30 | 248 → 238 |
+| Fontes | 100 | 18,8 / 19,0 | 92,9 / 188,8 | 15 → 11 | 555 → 133 |
+| Carteira | 100 | 57,0 / 53,0 | 700,1 / 818,7 | 30 → 30 | 566 → 410 |
+| Fontes | 1000 | 54,6 / 50,5 | 292,9 / 197,8 | 17 → 11 | 3519 → 133 |
+| Carteira | 1000 | 83,4 / 83,9 | 1409,2 / 1208,1 | 32 → 32 | 3529 → 614 |
+
+Com 1.000 processos, o pico adicional diminuiu 82,6% na primeira página da carteira e 96,2% nas inscrições. Os tamanhos de resposta dos dois recortes permaneceram iguais.
+
+Para validar as leituras, a suíte do Estúdio de Processos usa dados sintéticos no PostgreSQL da worktree com HTTP externo bloqueado. Os cenários cobrem autorização, filtros, seleção entre páginas, isolamento por titular, segunda página das fontes, vínculos por parte, DJEN, datas e edição. O Playwright usa respostas sintéticas locais e verifica a navegação, o retorno, os temas claro e escuro, o compartilhamento das requisições em curso e a recuperação de falhas.
+
 ### Atualização do banco do Estúdio
 
-Antes da publicação autorizada em base existente, aplicar **somente** o método idempotente `prepararEstudioProcessos()` da migration `database/migrations/2026_07_31_000003_create_processos_tables.php` da revisão nova. Ele acrescenta `processo_pastas.cor` e as três tabelas descritas no [mapa do banco](../../plataforma/schema.md#monitoramento-processual). A instalação limpa já executa o método em `up()`. Não executar `up()` ou `down()` da migration completa na base existente.
+- [x] A instalação padrão inclui pastas, marcas, anotações, compromissos e avisos por canal. Também cria os campos de retomada do TJMT, de certidão e de cobrança por verificação.
 
-A suíte `tests/Feature/Processos/EstudioProcessosTest.php` verifica isolamento, cobertura, paginação, origens, deduplicação, pastas, notas, agenda, busca e reaplicação do delta.
+Log 22/12/2026 | Os instaladores antigos foram retirados. A descoberta TJSP mantém sua instalação opcional.
+
+A migration `2026_07_31_000003_create_processos_tables.php` cria `processo_pastas.cor` com a pasta. Ela também cria as três tabelas do [Estúdio](../../plataforma/schema.md#monitoramento-processual). As quatro tabelas de descoberta TJSP são opcionais e ficam no comando `tjsp:estrutura-vigilancia`. Em base já migrada, preserve o histórico e evite reexecutar `up()` ou `down()` da migration completa.
+
+A suíte `tests/Feature/Processos/EstudioProcessosTest.php` verifica isolamento, cobertura, paginação, origens, deduplicação, pastas, notas, agenda, busca e acesso conforme a conta.
 
 ## Preço único da busca processual — 11/11/2026
 
@@ -153,9 +297,7 @@ nenhuma), `MonitorarDoCardTest > TCU` (`support.whatsapp_url` vazio), `FreioCons
   pelo normalizador existente (até 500 números na direta); isto não prova cobertura integral.
 - [x] UF e município em SP continuam obrigatórios antes da assinatura, reserva ou débito;
   regional contratado é explícito e não é substituído pelo regional da sede. Homônimos são excluídos.
-- [x] Delta aditivo INSTALADO em produção em 28/10/2026 por `vigilancia:preparar-certidao --aplicar`:
-  `vigilancias_parte.certidao_estado` `jsonb` nullable, conferido no `information_schema`, as 10
-  linhas existentes preservadas. `config:cache` nos seis containers e `queue:restart` com a troca de
+- [x] Em 28/10/2026, a instalação de `vigilancias_parte.certidao_estado` em produção preservou as 10 linhas existentes. O `information_schema` confirmou o tipo `jsonb` anulável. `config:cache` nos seis containers e `queue:restart` com a troca de
   PID conferida no `docker top` — o sinal sozinho já falhou em silêncio antes. Verificado em produção:
   `TRT2` e `TRT15` devolvem `cobreDestinoPorDocumento = true` e custo de R$ 0,015 por varredura.
 - [x] Cadência de **15 dias** no ar em 28/10/2026: `precos[15] = 1.50` e
@@ -280,7 +422,7 @@ Log 25/10/2026 — Lateral compactada em `show.blade.php` e `processo-ficha.css`
 - [x] Pasta aberta é o chip ativo da fileira de pastas (27/10/2026; antes, faixa própria com quatro botões): **⋯** guarda **Ver última busca**, **Renomear** (no lugar do nome) e **Excluir pasta**, com aviso de preservação dos processos; **×** sai da pasta e remove só o recorte. Menu fecha por Esc/clique externo e devolve o foco ao ⋯; no celular abre sob a fileira.
 - [x] Acervo com **Por pasta**, **Por cliente** e **Por processo**. Pastas têm contagem, abertura e retorno; “Sem pasta” conserva o acesso aos processos ainda não organizados. Filtros, seleção, vínculos e isolamento por conta preservados.
 - [x] Nomenclatura migrada em telas, formulários, colagem/acompanhamento, classes, relações, rotas, scripts, testes e contratos vivos: `ProcessoPasta`, `processo_pastas`, `processo_pasta_itens`, `pasta_id`/`pasta_nome`, `?pasta=` e `/app/processos/pastas/{id}`.
-- [x] Delta na migration existente, aplicado com `processos:migrar-pastas --aplicar`: renomeia em transação sem recriar tabelas. Conferência real antes/depois: **1 pasta, 41 vínculos e 1 colagem**. Links/payloads anteriores têm aliases de compatibilidade; os nomes antigos ficam somente nessa transição e nos testes da migração.
+- [x] A renomeação em produção preservou **1 pasta, 41 vínculos e 1 colagem**. A instalação limpa já cria as tabelas e colunas com o nome atual. Links e pedidos anteriores continuam compatíveis.
 
 Log 25/10/2026 — “Gaveta” substituída por “pasta” no acervo, incluindo estrutura do banco; três visões entregues. Validação e limites no [contrato do acervo](acervo-por-cliente.md#pastas-e-visões--25102026).
 
@@ -292,6 +434,7 @@ Log 25/10/2026 — Ações da pasta separadas dos atalhos; 20 testes/106 asserç
 
 ## Acompanhamento canônico — 25/10/2026
 
+- [x] Se a leitura do andamento da busca por documento recebe HTTP 401, o aviso para entrar de novo continua visível até em 320 px. Os demais textos de apoio mantêm a apresentação compacta no celular.
 - [x] Rede Oficial aprovada aplicada a documento/parte, CNJ, lista colada, OAB e primeira busca da vigilância: um `<x-processos.acompanhamento>`, um renderer `ProcessosAcompanhamento` e um molde para criação após a confirmação. Transportes, cobrança e listas específicas preservados.
 - [x] Centro identifica documento/processo/pasta/OAB/partes; fontes por chave (incluindo graus), logos institucionais, seis cartões por página, inspeção por teclado, progresso medido e desfechos distinguem resposta, vazio, parcial e ausência de resposta. Quando o contrato só informa contagem agregada (OAB/vigilância), a etapa permanece neutra: término não prova resposta de cada tribunal.
 - [x] Polling para no desfecho; retorno pelo histórico religa a busca e descarta o renderer antigo. Falhas de sessão/conexão na OAB têm saída explícita; interrupção da vigilância não anuncia conclusão.
@@ -398,8 +541,7 @@ Log 20/10/2026 — Exclusão de processo pelo usuário; 8 testes/34 asserções,
   os preços. Combinações semanais incluídas mantêm a franquia; saldo insuficiente pausa a leitura.
   Uma reserva sob lock exclui a cobrança concorrente de job/scheduler. Continuação da mesma
   execução TJSP/documento não abre outra cobrança. Índice complementar não duplica o preço.
-- [x] Delta mínimo na migration existente: `vigilancia:preparar-cobranca` faz prévia;
-  `--aplicar` adiciona somente o boolean, sem instalar o motor TJSP ou alterar contratos antigos.
+- [x] A migration cria `cobranca_por_verificacao` com valor inicial `false`. A contratação determina o modo de cobrança. A descoberta TJSP permanece independente.
 - [x] Ativado em produção em18/10: coluna adicionada pelo delta mínimo, novas contratações
   por uso confirmadas. Hash dos dez contratos anteriores idêntico antes/depois; todos false.
   Workers recarregados por `queue:restart`, sem interromper jobs ou reiniciar o RPA.
@@ -807,7 +949,13 @@ paginação, leitura segura e limites conferidos, sem mistura com timeline ou al
 
 - [x] 2026-10-04 — O card compacto “Seu plano” mostra vagas disponíveis de monitoramento sem deslocar o painel.
 
-## Bahia — carteira OAB por Militância em 2026-10-04
+## Bahia — carteira OAB pela Militância e pelo PJe
+
+- [x] 20/12/2026 — A OAB do Jurídico e o monitoramento compartilham a [busca no PJe do TJBA](../../provedores/tjba/sistemas.md#carteira-oab-no-pje-2x). O PJe só acrescenta processos cuja ficha confirme a inscrição.
+
+Log 20/12/2026 — A fila retoma a Militância por lotes e o progresso distingue os dois graus do PJe. Uma leitura parcial identifica os graus pendentes e preserva os vínculos confirmados.
+
+Log 20/12/2026 — A paginação e a navegação pelo teclado no celular mantêm a ordem da carteira quando o PJe entra na busca. Cada sistema e grau do TJBA tem uma chave própria.
 
 - 2026-10-04 — Busca de outras vias públicas: pautas eproc por OAB/vara e sessões acessíveis, apenas vazios nos recortes testados; SAIPRO403/404. Sem fonte adicional homologada, investigação não comprova carteira integral.
 
@@ -2045,6 +2193,10 @@ Teste da conta u583 (19/10): 11 de 24 processos terminaram em "o tribunal não r
 
 ## Log de progresso
 
+- 21/12/2026 | Sessão expirada na busca por documento. O teste de navegador confere o texto inteiro e a largura da página em 1440, 1024, 390 e 320 px nos dois temas.
+- 21/12/2026 | A carteira usa a gaveta compartilhada para incluir por CNJ, com preço e estimativa mensal separados.
+
+- 2026-12-20 — A abertura do Estúdio traz só o recorte da Visão geral. Carteira, agenda, fontes, caixa, trilha e quadro têm leituras por ID e por página. A seleção de processos e as contagens atravessam as páginas.
 - 2026-12-20 — Marcas e ícones de origem no Estúdio de Processos. Cobertura de imagens ausentes, isolamento entre contas, temas claro e escuro e telas de celular e computador.
 - 2026-12-20 — Estúdio de Processos integrado à carteira, DJEN, agenda e quadro no piloto administrativo. Delta validado na base isolada.
 

@@ -2,8 +2,10 @@
 
 use App\Models\Account;
 use App\Models\ConsultaLote;
+use App\Services\Investigacao\DispararBuscaNacionalWeb;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
@@ -71,17 +73,34 @@ test('preview com cota sobrando mostra total R$ 0 e libera o Executar, mesmo com
 test('a busca nacional no mesmo pedido conserva a cota diária e confirma só a parte do lote', function () {
     config(['api.busca_nacional.preco_avulso' => 4.50, 'api.busca_nacional.cortesia' => '']);
     [$user, $pid] = assinanteComCotaSemSaldo(consultasInclusas: 1);
-    $user->forceFill(['is_admin' => true])->save();
+    $user->forceFill(['is_admin' => true, 'credits' => 10])->save();
 
-    $this->actingAs($user)->postJson('/app/consulta/nova/fontes/calcular-custo', [
+    $pedido = [
         'fontes' => ['certidao_stj', 'busca_processual_nacional'],
-        'quantidade' => 1, 'tipos_pessoa' => ['PJ'],
+        'quantidade' => 1, 'tipos_pessoa' => ['PJ'], 'participante_ids' => [$pid],
         'dados_pf' => [['tipo' => 'participante', 'id' => $pid]],
-    ])->assertOk()
+        'fluxo' => 'alvos', 'frequencia' => 'uma_vez', 'tab_id' => (string) Str::uuid(),
+        'finalidade_sensivel' => 'Análise de Risco',
+    ];
+    $previa = $this->actingAs($user)->postJson('/app/consulta/nova/fontes/calcular-custo', $pedido)->assertOk()
         ->assertJsonPath('total_lote_reais', 0)
+        ->assertJsonPath('precos_por_fonte_reais.certidao_stj', 0)
+        ->assertJsonPath('precos_por_fonte_reais.busca_processual_nacional', 4.5)
         ->assertJsonPath('custo_total_reais', 4.5)
         ->assertJsonPath('franquia_por_eixo', ['consultas' => 1])
         ->assertJsonPath('franquia_por_fonte.0.chave', 'certidao_stj');
+
+    Bus::fake();
+    $nacional = ConsultaLote::create(['user_id' => $user->id, 'status' => 'processando', 'total_participantes' => 1]);
+    $this->mock(DispararBuscaNacionalWeb::class)->shouldReceive('disparar')->once()
+        ->with(Mockery::any(), Mockery::any(), '19131243000197', 'PJ', null, $pedido['finalidade_sensivel'], 'consultas')
+        ->andReturn($nacional);
+    $envio = $this->postJson('/app/consulta/nova/fontes/executar', $pedido + [
+        'total_confirmado' => $previa->json('total_lote_reais'),
+    ])->assertOk()->assertJsonPath('busca_nacional_lote_ids', [$nacional->id]);
+    $comum = ConsultaLote::findOrFail($envio->json('consulta_lote_id'));
+    expect($comum->fontes_selecionadas)->toBe(['certidao_stj'])
+        ->and((float) $comum->creditos_cobrados)->toBe(0.0);
 });
 
 test('o preview casa com o débito real: cota cobrindo também não debita nada no executar', function () {

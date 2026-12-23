@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-01
+atualizado: 2026-12-20
 owner: OficialData
 tags: [provedor, evidencias, tjms]
 ---
@@ -221,3 +221,22 @@ As chaves comerciais seguem as mesmas (`certidao_tjms`/`_direta`, `_falencia`, `
 Pelo `consulta:smoke-fonte --registrar-pedido`, etapa 2 colhida pelo sweep em cerca de 1 minuto, R$ 0, todas **Negativas** com o PDF aberto (documento, natureza e ausência da frase de filiação conferidos): cível 156 (PJ) e 157 (PF) em 23/11; falência 158 (PJ) e 159 (PF) e inventários 160 (PJ) e 161 (PF) em 24/11.
 
 Em 24/11 as três saíram de `CONSULTAS_FONTES_PAUSADAS`; falência e inventários saíram da janela de admin e abriram na API (`certidao-tjms-falencia`, `certidao-tjms-inventarios`). A do cível segue fechada na API. O PDF de falência não fala em concordata e cobre todas as comarcas: o card foi corrigido.
+
+## 2026-12-20 Relogin no eproc do TJMS
+
+Entre 17h58 e 18h05 (Brasília), o `eproc-relogin` usou o Chrome `:90` já aberto no
+`oficialdata-rpa-1`. O SHA-256 de `cdp-browser-ws.mjs` coincidiu com o módulo da
+[imagem delta](../../plataforma/rpa/rebuild-rpa-1.md#4-o-build)
+(`c51a607258ec1ec3799b4e3517169bdd14c641f98fa6c7f3865265175ec77081`).
+A prova ocorreu no contêiner em execução. A nova imagem ficou reservada para a próxima recriação.
+
+1. Na primeira execução de `--uma tjms`, os dois recortes mostraram a grade completa de
+   380 × 380 px, com divisórias de 10 px nas posições 120 a 129 e 250 a 259 em ambos os eixos.
+   O Login Único aceitou o desafio após duas rodadas de R$ 0,02. No retorno ao TJMS, o portal
+   pediu a habilitação de cookies e o tempo de espera se esgotou.
+2. A segunda execução de `--uma tjms`, com o serviço de captcha desligado, aproveitou o SSO
+   existente. A autenticação e a importação da sessão levaram 17,26 s e terminaram às 18h05min21s,
+   com validade indicada até 20h05min21s (Brasília).
+
+**Custo registrado de R$ 0,04** na primeira execução e R$ 0,00 na segunda. Nenhuma certidão
+foi emitida. A prova se limita à recuperação da sessão e preserva a cobertura publicada.

@@ -1,5 +1,4 @@
-{{-- Contador da cota no lugar do preço (Felipe, 16/12/2026). Dados: `App\Support\Consultas\ContadorCota`.
-     Gêmeo no chat: `linhaFonte` em public/js/assistente.js. Mudou o texto aqui, mude lá. --}}
+{{-- Dica detalhada do catálogo para o selo de ContadorCota. --}}
 @props(['cota'])
 @php
     $valor = \App\Support\Dinheiro::brl((float) $cota['valor']);
@@ -30,20 +29,7 @@
         ($cota['peso'] ?? 1) > 1 ? 'Esta consulta exige '.$cota['peso'].' unidades por alvo.' : null,
     ]);
 @endphp
-<span class="fonte-opt-contador cursor-default" style="display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;white-space:nowrap"
+<span class="fonte-opt-contador cursor-default"
       data-tip-titulo="{{ $titulo }}" data-tip="{{ trim($texto.' '.implode(' ', $extras)) }}">
-    @if($cota['teto_trial'] ?? false)
-        <span class="text-sm font-semibold text-gray-500">Limite do teste</span>
-        <span class="text-sm text-gray-500" aria-hidden="true">•</span>
-        <strong class="text-[15px] font-bold text-gray-900">{{ $valor }}</strong>
-        <span class="sr-only">por consulta: as especiais do teste acabaram</span>
-    @elseif($cota['cheia'])
-        <span class="text-[15px] font-semibold text-gray-500" style="white-space:normal">{{ $cota['usado'] }}/{{ $cota['limite'] }} {{ $especial ? 'especiais' : 'usadas' }}@if($insuficiente) · exige {{ $cota['peso'] }}@endif</span>
-        <span class="text-sm text-gray-500" aria-hidden="true">•</span>
-        <strong class="text-[15px] font-bold text-gray-900">{{ $valor }}</strong>
-        <span class="sr-only">{{ $insuficiente ? 'por consulta, cota insuficiente para esta fonte' : 'por consulta, a '.mb_strtolower($nomeCota).' acabou' }}</span>
-    @else
-        <strong class="text-[15px] font-bold" style="color:var(--ui-tint-green-text)">{{ $cota['usado'] }}/{{ $cota['limite'] }}</strong>
-        <span class="text-sm text-gray-500" style="white-space:normal">{{ $especial ? 'especiais usadas' : 'usadas' }} {{ $cota['quando'] ?? ($diaria ? 'hoje' : 'no mês') }}</span>
-    @endif
+    <x-consultas.selo-cota :cota="$cota" :titulo="false" />
 </span>

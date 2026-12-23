@@ -13,7 +13,7 @@ it('tem a ficha do fechamento da home e dos quatro públicos', function () {
         expect($ficha['linhas'])->toHaveCount(8)
             ->and(count($ficha['atencao']))->toBeIn([1, 2])
             ->and(array_unique(array_column($ficha['linhas'], 'rotulo')))->toHaveCount(8)
-            ->and($ficha['destaque'])->toBe($chave === 'home' ? 'Alfa Logística?' : 'investigue.')
+            ->and($ficha['destaque'])->toBe($chave === 'home' ? 'Maria revela?' : 'investigue.')
             ->and(json_encode($ficha, JSON_UNESCAPED_UNICODE))->not->toContain('—', 'Banco Central', 'Valores a receber', 'R$ 312,00');
 
         foreach ($ficha['linhas'] as $linha) {

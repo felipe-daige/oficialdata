@@ -125,8 +125,12 @@ class AndamentoApi
         $bens = [];
         $ufs = [];
         $iptu = null;
+        $cib = null;
         foreach (ConsultaResultado::with(['cliente', 'participante'])->whereIn('consulta_lote_id', $ids)->get() as $r) {
             $dados = (array) $r->resultado_dados;
+            if (is_array($dados['cib_imovel'] ?? null)) {
+                $cib = self::cib($dados['cib_imovel']);
+            }
             if (is_array($dados['cnd_imovel_municipal'] ?? null)) {
                 $iptu = $this->leitor->situacao($dados, 'cnd_imovel_municipal');
             }
@@ -143,7 +147,30 @@ class AndamentoApi
             }
         }
 
+        if ($cib !== null) {
+            return $cib;
+        }
+
         return $ufs !== [] ? ['bens' => array_slice($bens, 0, 200), 'ufs' => $ufs] : ($iptu !== null ? ['situacao' => $iptu] : null);
+    }
+
+    /**
+     * O cadastro do CIB como o parceiro mostra: os campos do bloco da fonte, ou `encontrado: false` com a frase.
+     * Área ausente é "não informada" (a prefeitura manda 0 para apartamento) e sai `null`, nunca 0.
+     *
+     * @return array<string, mixed>
+     */
+    public static function cib(array $bloco): array
+    {
+        $aviso = \App\Services\Consultas\Fontes\Advocacia\CibImovelFonte::AVISO_DONO;
+        if (($bloco['status_consulta'] ?? null) !== 'SUCESSO') {
+            return ['encontrado' => false, 'mensagem' => (string) ($bloco['mensagem'] ?? 'Nenhum CIB foi localizado para este imóvel.'), 'aviso_dono' => $aviso];
+        }
+        $campos = ['cib', 'situacao', 'inscricao_imobiliaria', 'municipio', 'uf', 'ibge', 'endereco', 'cep', 'tipo_imovel', 'tipologia',
+            'ano_construcao', 'area_terreno', 'area_construida', 'area_privativa', 'area_comum', 'fracao_ideal', 'origem_dados'];
+
+        return ['encontrado' => true] + array_combine($campos, array_map(fn ($c) => $bloco[$c] ?? null, $campos))
+            + ['aviso_dono' => $aviso, 'consultado_em' => $bloco['consultado_em'] ?? null];
     }
 
     /** A consulta avulsa não grava o plano da busca nacional: monta em memória, sem salvar. */

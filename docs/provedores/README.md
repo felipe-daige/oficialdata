@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-09
+atualizado: 2026-12-20
 owner: Claude
 tags: [provedor, integracao, pago, contrato]
 ---
@@ -67,7 +67,7 @@ Estado **medido no código em 2026-08-26**, não declarado.
 | **DirectData** | [`directdata/`](directdata/README.md) | 2º provedor. Base agregada de **descoberta** (revendida, sem comprovante oficial) — acha, não prova | **Implementado e commitado, gate DESLIGADO.** Token no `.env`; `CONSULTAS_DIRECTDATA_ATIVO=false` até o 1º smoke pago. Ver bloco abaixo |
 | **Asaas** | [`asaas/`](asaas/README.md) | Gateway de pagamento (receber + **pagar** guia de junta por QR Pix) | **Sandbox provado ponta a ponta 2026-09-25** (guia autorizada → `DONE`; pagamento fora do serviço → `REFUSED`). Produção CONFIGURADA 2026-09-25 (chave, whitelist, webhook com token próprio); `ASAAS_AMBIENTE` segue `sandbox` até o 1º pedido real. Conta bancária da PJ `PENDING` no Asaas |
 | **Skynet** | [`skynet/`](skynet/README.md) | Agregador privado de descoberta via bot Telegram; nome e ficha investigativa PF | **Em produção na investigação.** `/nome` (R$ 9,90) e `/cpf3` (R$ 19,90) ligados; preços de 18/12/2026 |
-| **Sollos Consultas** | [`sollos/`](sollos/README.md) | Bureau de crédito, protesto nacional, cadastral licenciado (Quod), veículos e processos agregados; substitui a Consultei (2026-10-07) | **No ar desde 2026-10-07:** `protestos` (com datas, #217) e `protestos_resumo` (sem datas, #39/#40). Conta pós-paga, token fixo no `.env` |
+| **Sollos Consultas** | [`sollos/`](sollos/README.md) | Bureau de crédito, protesto nacional, cadastral licenciado (Quod), veículos e processos agregados; substitui a Consultei (2026-10-07) | Protestos nacionais com datas via `protestos` (#217). Conta pós-paga, token fixo no `.env` |
 | **Consultei** | [`consultei/`](consultei/README.md) | Bureau revendedor (painel white-label Credintegra): veicular, CRLV-e, cadastral, crédito e jurídico; 65 consultas | **Não contratado (Felipe, 2026-12-09): caro demais.** Avaliada pela busca de veículos por CPF/CNPJ (código 1027, R$ 25,20, contra R$ 1,80 da Direct Data). Catálogo, contrato (`POST /json/service.aspx`, chave no corpo) e respostas das 65 consultas levantados sem gastar (homologação grátis); doc não publica preço, só o painel; conta pré-paga com saldo R$ 0 |
 | **MinhaReceita** | *(sem dir)* | Cadastral gratuito (`minhareceita.org`) | **Em produção** via `MinhaReceitaProvider`. Sem contrato pago a documentar — se um dia cobrar, ganha dir |
 | **CNPJ.ws (API pública)** | *(sem dir — origem pública e gratuita)* | **Reserva** do cadastral quando a minhareceita cai (5xx/sem conexão) — mesmo dump da RFB, outro formato | **Em produção desde 2026-09-30** (queda da minhareceita, lote #815). Tradução para o shape da minhareceita em `CnpjWsCadastro`, chamada de dentro do `MinhaReceitaProvider::consultar()`. 🔴 Plano público = **3 req/min por IP** (`x-ratelimit-limit`), por isso só reserva e desligada na página pública de CNPJ (`reserva => false`). Não traz o histórico de forma de tributação: regime sai estimado. 429/queda da reserva mantém o `retry` original. Desligar: `CNPJWS_RESERVA_CADASTRO=false` |

@@ -61,8 +61,18 @@ class FichaPessoa
         $fontes = [];
         $historico = [];
         $evidencias = [];
+        $empresa = null;
         foreach ($resultados as $resultado) {
             $dados = (array) ($resultado->resultado_dados ?? []);
+            // A prévia do Estúdio precisa do cadastro local mais recente sem abrir o grafo.
+            // O cadastro de CNPJ fica na raiz do resultado, não no bloco cadastro_pf.
+            if ($comIndicadores && strlen($documento) === 14 && $empresa === null && $resultado->isSucesso()
+                && (array_key_exists('razao_social', $dados) || array_key_exists('qsa', $dados))) {
+                $empresa = [
+                    'nome' => $this->texto($dados['razao_social'] ?? null),
+                    'situacao' => $this->texto($dados['situacao_cadastral'] ?? null),
+                ];
+            }
             $chaves = array_unique(array_merge(
                 (array) ($resultado->lote?->fontes_selecionadas ?? []),
                 array_keys((array) ($dados['_fontes_meta'] ?? [])),
@@ -195,7 +205,8 @@ class FichaPessoa
 
         return [
             'documento' => Documento::formatar($documento),
-            'resumo' => ['nome' => $nome, 'idade' => $idade, 'idade_origem' => $fonteNascimento['origem'] ?? null,
+            'situacao' => strlen($documento) === 14 ? ($empresa['situacao'] ?? null) : $cpf['situacao'],
+            'resumo' => ['nome' => $empresa['nome'] ?? $nome, 'idade' => $idade, 'idade_origem' => $fonteNascimento['origem'] ?? null,
                 'idade_consultado_em' => $fonteNascimento['consultado_em'] ?? null,
                 'origem' => $identificacao['origem'] ?? null,
                 'consultado_em' => $identificacao['consultado_em'] ?? null],
@@ -268,22 +279,85 @@ class FichaPessoa
         return $localidades;
     }
 
+    /**
+     * Projeção das duas listas do Estúdio (consulta_resultados as r). O subselect correlacionado
+     * é avaliado só na página pedida. Telefones, endereços e títulos ficam no banco.
+     * Até um bloco sem status pode ser válido. Distinguir o bloco sem campos de interesse do vazio.
+     */
+    private const CAMPOS_PREVIA = <<<'SQL'
+        (select jsonb_object_agg(chave, jsonb_build_object(
+            'status', bloco->'status', 'status_consulta', bloco->'status_consulta',
+            'situacao_cadastral', case when chave = 'cadastro_pf' then bloco->'situacao_cadastral' end,
+            'renda_presumida', case when chave = 'renda_presumida' then bloco->'renda_presumida' end,
+            '_status_fonte', r.resultado_dados->'_fontes_meta'->chave->'status',
+            '_protestos', case when chave = 'protestos' then
+                case jsonb_typeof(bloco->'protestos')
+                    when 'array' then jsonb_array_length(bloco->'protestos')
+                    when 'object' then (select count(*) from jsonb_object_keys(bloco->'protestos'))
+                    else 0 end end,
+            '_contatos', case when chave = 'cadastro_quod' then (
+                select jsonb_object_agg(tipo, total) from (
+                    select lower(item->>'tipo') tipo, count(*) total
+                    from jsonb_array_elements(case jsonb_typeof(bloco->'registros')
+                        when 'array' then bloco->'registros'
+                        when 'object' then jsonb_path_query_array(bloco->'registros', '$.*')
+                        else '[]'::jsonb end) item
+                    where lower(item->>'tipo') in ('endereço', 'endereco', 'telefone')
+                    group by 1
+                ) contagens
+            ) end
+        SQL;
+
+    private const FIM_PREVIA = <<<'SQL'
+        ))
+        from jsonb_each(case when jsonb_typeof(r.resultado_dados) = 'object'
+            then r.resultado_dados else '{}'::jsonb end) fonte(chave, bloco)
+        where left(chave, 1) <> '_' and jsonb_typeof(bloco) in ('object', 'array')
+            and bloco not in ('{}'::jsonb, '[]'::jsonb)) as previas_estudio
+        SQL;
+
+    public const PREVIAS_ESTUDIO = self::CAMPOS_PREVIA.<<<'SQL'
+        , 'comprovante', bloco->'comprovante', 'comprovante_arquivo', bloco->'comprovante_arquivo',
+          'comprovante_excluido_em', bloco->'comprovante_excluido_em'
+        SQL.self::FIM_PREVIA;
+
+    // A mesma projeção, com o início da lista de cada fonte. Só a Quod precisa
+    // comparar datas de todos os contatos para escolher o endereço mais recente.
+    public const PREVIAS_CASOS = self::CAMPOS_PREVIA.<<<'SQL'
+        , 'nada_consta', bloco->'nada_consta', 'provisorio', bloco->'provisorio',
+          'total', coalesce(bloco->'total_registros', bloco->'total_processos', bloco->'total_encontrado',
+              case when jsonb_typeof(bloco->'registros') = 'array' then to_jsonb(jsonb_array_length(bloco->'registros')) end),
+          'validade', coalesce(bloco->'data_validade', bloco->'validade', bloco->'validade_data'),
+          'linha', coalesce(case when chave = 'qsa' then bloco->0 end,
+              bloco->'registros'->0, bloco->'participacoes'->0, bloco->'encerradas'->0,
+              bloco->'protestos'->0, bloco->'imoveis'->0, bloco->'processos'->0),
+          'registros', case when chave = 'cadastro_quod' then bloco->'registros' end,
+          'enderecos', bloco->'enderecos'->0, 'telefone', bloco->'telefones'->0, 'email', bloco->'emails'->0,
+          'parente', bloco->'parentes'->0, 'nome', coalesce(bloco->'nome', bloco->'titular_nome'),
+          'situacao', bloco->'situacao', 'valor_total', coalesce(bloco->'valor_total', bloco->'total_divida'),
+          'em', r.resultado_dados->'_fontes_meta'->chave->'em'
+        SQL.self::FIM_PREVIA;
+
     /** O chamador delimita os lotes visíveis da conta antes de montar a lista. */
-    public function previasConsulta(int $userId, ConsultaResultado $resultado): array
+    public function previasConsulta(int $userId, ConsultaResultado $resultado, bool $paraCasos = false): array
     {
-        $dados = (array) $resultado->resultado_dados;
+        $projetado = array_key_exists('previas_estudio', $resultado->getAttributes());
+        $dados = $projetado
+            ? json_decode($resultado->previas_estudio ?? '{}', true, flags: JSON_THROW_ON_ERROR)
+            : (array) $resultado->resultado_dados;
         $previas = [];
         foreach ($dados as $chave => $bloco) {
             if (! is_string($chave) || str_starts_with($chave, '_') || ! is_array($bloco) || ! $bloco) {
                 continue;
             }
-            $meta = (array) ($dados['_fontes_meta'][$chave] ?? []);
+            $meta = $projetado ? ['status' => $bloco['_status_fonte']] : (array) ($dados['_fontes_meta'][$chave] ?? []);
             if ($this->estado($resultado, $bloco, $meta) !== 'Consultado') {
                 continue;
             }
             $resumo = $this->resultadoRotulo($chave, $bloco);
             if ($chave === 'cadastro_quod') {
-                $contatos = collect($bloco['registros'] ?? [])->countBy(fn ($linha) => mb_strtolower($linha['tipo'] ?? ''));
+                $contatos = $projetado ? ($bloco['_contatos'] ?? [])
+                    : collect($bloco['registros'] ?? [])->countBy(fn ($linha) => mb_strtolower($linha['tipo'] ?? ''));
                 $enderecos = $contatos['endereço'] ?? $contatos['endereco'] ?? 0;
                 $telefones = $contatos['telefone'] ?? 0;
                 if ($enderecos || $telefones) {
@@ -293,11 +367,17 @@ class FichaPessoa
                     ]));
                 }
             }
-            $alerta = false;
-            if ($chave === 'protestos' && is_array($bloco['protestos'] ?? null) && count($bloco['protestos']) > 0) {
-                $alerta = true;
-                $total = count($bloco['protestos']);
+            $total = $projetado ? ($bloco['_protestos'] ?? 0) : (is_array($bloco['protestos'] ?? null) ? count($bloco['protestos']) : 0);
+            $alerta = $chave === 'protestos' && $total > 0;
+            if ($alerta) {
                 $resumo = $total.($total === 1 ? ' protesto encontrado' : ' protestos encontrados');
+            }
+            if ($paraCasos) {
+                // Só para leitura interna. A lista escolhe uma resposta por fonte
+                // antes de formatar o achado e dispensa URLs e acesso a arquivos.
+                $previas[] = compact('chave', 'bloco', 'resumo');
+
+                continue;
             }
             $previas[] = [
                 'alerta' => $alerta,

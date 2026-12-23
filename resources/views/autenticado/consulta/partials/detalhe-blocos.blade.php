@@ -1246,6 +1246,10 @@ window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (f
                                         ])
                                     @endif
 
+                                    @if ($origemFicha = \App\Support\ConviteFicha::origemResultado($bloco))
+                                        <x-convite-ficha :origem="$origemFicha" />
+                                    @endif
+
                                     @if(!empty($bloco['expansao_paginas']))
                                         @if(!empty($bloco['comprovante_url']) && (($ocultarComprovantes ?? false) || $mesaEditorial))
                                             @include('autenticado.consulta.partials._comprovante-acoes', [

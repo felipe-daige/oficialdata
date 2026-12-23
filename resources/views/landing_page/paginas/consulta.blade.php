@@ -30,21 +30,27 @@
     $motivo = trim((string) ($dados['motivo_situacao_cadastral'] ?? ''));
     $motivoRelevante = $motivo !== '' && ! in_array(mb_strtoupper($motivo), ['SEM MOTIVO', 'NAO INFORMADO', 'NÃO INFORMADO'], true);
 
-    $logradouro = trim(implode(' ', array_filter([
-        $endereco['tipo_logradouro'] ?? null,
-        $endereco['logradouro'] ?? null,
-    ])));
-    $enderecoCompleto = trim($logradouro.', '.(($endereco['numero'] ?? '') ?: 's/n'));
+    $camposEndereco = $camposEndereco ?? [];
+    $logradouro = implode(' ', array_filter([$camposEndereco['tipo'] ?? null, $camposEndereco['logradouro'] ?? null], 'filled'));
+    $enderecoCompleto = implode(', ', array_filter([$logradouro, $camposEndereco['numero'] ?? null], 'filled'));
+    $cidadeUf = implode('/', array_filter([$camposEndereco['municipio'] ?? null, $camposEndereco['uf'] ?? null]));
+    $linhasEndereco = array_filter([
+        $enderecoCompleto,
+        $camposEndereco['complemento'] ?? null,
+        implode(' · ', array_filter([$camposEndereco['bairro'] ?? null, $cidadeUf], 'filled')),
+        isset($camposEndereco['cep']) ? 'CEP '.$camposEndereco['cep'] : null,
+    ], 'filled');
 
-    $telefones = array_filter([$dados['telefone_1'] ?? null, $dados['telefone_2'] ?? null]);
+    $telefones = $telefones ?? [];
 
     $secoes = array_values(array_filter([
+        ['id' => 'contato', 'rotulo' => 'Contato'],
+        ['id' => 'localizacao', 'rotulo' => 'Localização'],
         ['id' => 'cadastro', 'rotulo' => 'Cadastro'],
         ['id' => 'situacao', 'rotulo' => 'Situação'],
         $cnaes->isNotEmpty() ? ['id' => 'atividades', 'rotulo' => 'Atividades'] : null,
         ['id' => 'tributacao', 'rotulo' => 'Tributação'],
         ['id' => 'socios', 'rotulo' => 'Sócios'],
-        ['id' => 'localizacao', 'rotulo' => 'Localização'],
         ['id' => 'origem', 'rotulo' => 'Origem do dado'],
     ]));
 
@@ -66,10 +72,10 @@
             'q' => 'Qual a atividade principal deste CNPJ?',
             'a' => 'CNAE '.$cnaePrincipal['codigo'].' - '.$cnaePrincipal['descricao'].($cnaesSecundarios->isNotEmpty() ? ', além de '.$cnaesSecundarios->count().' atividade(s) secundária(s).' : '.'),
         ] : null,
-        [
+        $linhasEndereco ? [
             'q' => 'Onde fica a sede?',
-            'a' => trim($enderecoCompleto.' - '.($endereco['bairro'] ?? '').', '.($endereco['municipio'] ?? '').'/'.($endereco['uf'] ?? '').(($endereco['cep'] ?? null) ? ', CEP '.$endereco['cep'] : '')),
-        ],
+            'a' => str_replace("\n", ', ', implode(', ', $linhasEndereco)),
+        ] : null,
         [
             'q' => 'Esta consulta serve como certidão negativa?',
             'a' => 'Não. É o cadastro público da Receita Federal. Não substitui CND federal, estadual, municipal, CRF do FGTS nem CNDT, essas são emitidas pelos respectivos órgãos.',
@@ -110,19 +116,20 @@
 {!! json_encode(array_filter([
     '@@context' => 'https://schema.org',
     '@type' => 'Organization',
+    'mainEntityOfPage' => $seo['canonical'],
     'name' => $dados['razao_social'] ?? null,
     'alternateName' => $dados['nome_fantasia'] ?: null,
     'taxID' => $dados['cnpj_formatado'] ?? null,
     'foundingDate' => $dados['data_inicio_atividade'] ?? null,
-    'telephone' => $telefones ? '+55'.reset($telefones) : null,
-    'address' => array_filter([
+    'telephone' => array_key_first($telefones),
+    'address' => $linhasEndereco ? array_filter([
         '@type' => 'PostalAddress',
         'streetAddress' => $enderecoCompleto,
-        'addressLocality' => $endereco['municipio'] ?? null,
-        'addressRegion' => $endereco['uf'] ?? null,
+        'addressLocality' => $camposEndereco['municipio'] ?? null,
+        'addressRegion' => $camposEndereco['uf'] ?? null,
         'postalCode' => $endereco['cep'] ?? null,
         'addressCountry' => 'BR',
-    ]),
+    ]) : null,
 ]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}
 </script>
 <script type="application/ld+json">
@@ -188,6 +195,28 @@
                 <p style="font-size:.9rem;color:rgba(255,255,255,.65);">Nome fantasia: {{ $dados['nome_fantasia'] }}</p>
             @endif
 
+            <svg width="0" height="0" aria-hidden="true" style="position:absolute;">
+                <symbol id="od-telefone-empresa" viewBox="0 0 24 24">
+                    <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M5 3h3l2 5-2.5 2.5a15 15 0 0 0 6 6L16 14l5 2v3a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2Z"/>
+                </symbol>
+            </svg>
+            <div class="od-consulta-contato">
+                @if($telefones)
+                    <div class="od-consulta-contato__numeros">
+                        <strong>{{ count($telefones) === 1 ? 'Telefone no cadastro da empresa' : 'Telefones no cadastro da empresa' }}</strong>
+                        @foreach($telefones as $numero => $formatado)
+                            <a href="tel:{{ $numero }}" aria-label="Ligar para {{ $formatado }}">
+                                <svg width="18" height="18" aria-hidden="true"><use href="#od-telefone-empresa"/></svg>
+                                {{ $formatado }}
+                            </a>
+                        @endforeach
+                    </div>
+                @else
+                    <strong>Telefone indisponível no cadastro deste CNPJ.</strong> Procure o site oficial da empresa.
+                @endif
+                <p>A OficialData exibe dados públicos e não atende em nome de outras empresas.</p>
+            </div>
+
             {{-- O download também aparece na coluna lateral. Aqui em cima porque é a ação que traz
                  a pessoa à página, e no mobile a coluna lateral fica depois de todo o dossiê. --}}
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-top:1.1rem;">
@@ -227,7 +256,7 @@
                 value="{{ $dados ? '' : $cnpjInformado }}"
                 placeholder="{{ $dados ? 'Consultar outro CNPJ' : '00.000.000/0000-00' }}"
                 required
-                style="flex:1 1 260px;min-height:48px;padding:.75rem 1rem;font-size:1rem;border:1px solid rgba(255,255,255,.25);border-radius:8px;background:#fff;color:#111827;"
+                style="flex:1 1 260px;min-width:0;min-height:48px;padding:.75rem 1rem;font-size:1rem;border:1px solid rgba(255,255,255,.45);border-radius:8px;background:var(--ui-surface);color:var(--ui-text);caret-color:currentColor;"
             >
             <button type="submit" class="btn-cta">Consultar grátis</button>
         </form>
@@ -255,7 +284,12 @@
 <nav aria-label="Seções do dossiê" data-dossie-nav style="background:#f8fbff;border-bottom:1px solid #e5e7eb;">
     <div class="od-secoes">
         @foreach($secoes as $secao)
-            <a href="#{{ $secao['id'] }}">{{ $secao['rotulo'] }}</a>
+            <a href="#{{ $secao['id'] }}">
+                @if($secao['id'] === 'contato')
+                    <svg width="17" height="17" aria-hidden="true"><use href="#od-telefone-empresa"/></svg>
+                @endif
+                {{ $secao['rotulo'] }}
+            </a>
         @endforeach
     </div>
 </nav>
@@ -264,6 +298,78 @@
     {{-- `grid-template-columns` mora no <style> abaixo, não aqui: declaração inline vence media
          query, e a coluna lateral nunca subiria para o lado no desktop. --}}
     <div style="max-width:72rem;margin:0 auto;padding:2rem 1rem;display:grid;gap:1.5rem;" data-dossie-grid>
+
+        <article id="contato" class="od-empresa" aria-labelledby="titulo-contato" tabindex="-1">
+            <div class="od-empresa__grade">
+                <div class="od-empresa__canais">
+                    <h2 id="titulo-contato">Endereço e contato da empresa</h2>
+                    <div class="od-empresa__item">
+                        <svg class="od-empresa__icone" aria-hidden="true"><use href="#od-telefone-empresa"/></svg>
+                        <div class="od-empresa__telefone">
+                            <h3>{{ count($telefones) > 1 ? 'Telefones' : 'Telefone' }}</h3>
+                            @if($telefones)
+                                <div class="od-empresa__numeros">
+                                    @foreach($telefones as $numero => $formatado)
+                                        <a href="tel:{{ $numero }}" aria-label="Ligar para {{ $formatado }}">{{ $formatado }}</a>
+                                    @endforeach
+                                </div>
+                            @else
+                                <p>Telefone indisponível no cadastro deste CNPJ. Procure o site oficial da empresa.</p>
+                            @endif
+                        </div>
+                    </div>
+                    <div class="od-empresa__item">
+                        <svg class="od-empresa__icone" viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>
+                        </svg>
+                        <p>A consulta pública não exibe o e-mail da empresa.</p>
+                    </div>
+                </div>
+                <div id="localizacao" class="od-endereco" tabindex="-1">
+                    <div class="od-endereco__topo">
+                        <svg class="od-empresa__icone" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M20 10c0 5.5-8 12-8 12S4 15.5 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/>
+                        </svg>
+                        <h3 id="titulo-endereco">Endereço</h3>
+                        @if($camposEndereco)
+                            <button type="button" class="od-endereco__copiar" hidden
+                                    data-copiar-endereco="{{ implode("\n", $linhasEndereco) }}" aria-label="Copiar endereço">
+                                <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
+                                    <rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/>
+                                </svg>
+                                Copiar
+                            </button>
+                        @endif
+                    </div>
+                    @if($camposEndereco)
+                        <address aria-labelledby="titulo-endereco">
+                            <dl>
+                                @foreach([
+                                    'tipo' => 'Tipo', 'logradouro' => 'Logradouro', 'numero' => 'Número',
+                                    'complemento' => 'Complemento', 'bairro' => 'Bairro', 'municipio' => 'Município',
+                                    'uf' => 'UF', 'cep' => 'CEP',
+                                ] as $campo => $rotulo)
+                                    @isset($camposEndereco[$campo])
+                                        <div class="od-endereco__{{ $campo }}">
+                                            <dt>{{ $rotulo }}</dt>
+                                            <dd>{{ $camposEndereco[$campo] }}</dd>
+                                        </div>
+                                    @endisset
+                                @endforeach
+                            </dl>
+                        </address>
+                        <p class="od-empresa__aviso">
+                            <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
+                                <circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/>
+                            </svg>
+                            O endereço do cadastro federal não comprova funcionamento no local.
+                        </p>
+                    @else
+                        <p>Endereço indisponível no cadastro deste CNPJ.</p>
+                    @endif
+                </div>
+            </div>
+        </article>
 
         {{-- ───────── COLUNA PRINCIPAL ───────── --}}
         <div style="display:flex;flex-direction:column;gap:1.25rem;min-width:0;">
@@ -510,22 +616,6 @@
                 @endif
             </article>
 
-            <article id="localizacao" style="border:1px solid #e5e7eb;border-radius:12px;background:#fff;padding:1.5rem;">
-                <h2 style="font-size:1rem;font-weight:700;color:#111827;">Localização e contato</h2>
-                <address style="margin-top:.9rem;font-style:normal;font-size:.875rem;color:#111827;line-height:1.7;">
-                    {{ $enderecoCompleto }}<br>
-                    @if($endereco['complemento'] ?? null)<span style="color:#6b7280;">{{ $endereco['complemento'] }}</span><br>@endif
-                    <span style="color:#6b7280;">{{ $endereco['bairro'] ?? '' }}{{ ($endereco['bairro'] ?? '') ? ' · ' : '' }}{{ $endereco['municipio'] ?? '' }}/{{ $endereco['uf'] ?? '' }}</span><br>
-                    @if($endereco['cep'] ?? null)<span style="color:#6b7280;">CEP {{ $endereco['cep'] }}</span>@endif
-                </address>
-                @if($telefones)
-                    <p style="margin-top:.9rem;font-size:.875rem;color:#374151;">Telefone: {{ implode(' · ', $telefones) }}</p>
-                @endif
-                <p style="margin-top:.9rem;font-size: 0.875rem;color:#6b7280;">
-                    Endereço do cadastro federal deste estabelecimento. Não é prova de funcionamento no local.
-                </p>
-            </article>
-
             <article id="origem" style="border:1px solid #e5e7eb;border-radius:12px;background:#f9fafb;padding:1.5rem;">
                 <h2 style="font-size:1rem;font-weight:700;color:#111827;">De onde vem e o que não cobre</h2>
                 <p style="margin-top:.6rem;font-size:.875rem;color:#374151;">
@@ -574,7 +664,7 @@
                         'Idade' => $dados['idade_anos'] !== null ? $dados['idade_anos'].' ano(s)' : null,
                         'Porte' => $dados['porte'],
                         'Capital social' => $dados['capital_social'] !== null ? \App\Support\Dinheiro::brl((float) $dados['capital_social']) : null,
-                        'Município' => ($endereco['municipio'] ?? null) ? $endereco['municipio'].'/'.($endereco['uf'] ?? '') : null,
+                        'Município' => isset($camposEndereco['municipio']) ? $cidadeUf : null,
                         'Sócios' => (string) $qsa->count(),
                         'CNAEs' => (string) $cnaes->count(),
                         'Regime' => $dados['regime_tributario'],
@@ -624,6 +714,33 @@
 @endif
 
 <script>
+    (function () {
+        const botao = document.querySelector('[data-copiar-endereco]');
+        if (!botao || !navigator.clipboard?.writeText) return;
+
+        botao.hidden = false;
+        botao.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(botao.dataset.copiarEndereco);
+            } catch {
+                window.showToast?.('Não foi possível copiar. Selecione o endereço e copie manualmente.', 'error');
+                return;
+            }
+            window.showToast?.('Endereço copiado.', 'success', 2400);
+        });
+    })();
+
+    // A barra pode ocupar mais linhas após a troca de fonte, zoom ou rotação do aparelho.
+    // Os links continuam sendo âncoras nativas, inclusive quando o JavaScript está desativado.
+    (function () {
+        const barra = document.querySelector('[data-dossie-nav]');
+        if (!barra || !window.ResizeObserver) return;
+
+        new ResizeObserver(() => {
+            barra.parentElement.style.setProperty('--od-nav-h', barra.offsetHeight + 'px');
+        }).observe(barra);
+    })();
+
     // Corte da lista de sócios no celular. O botão nasce visível só abaixo de 768px (CSS), e o
     // corte é feito por `:nth-child` — sem JS a lista aparece inteira, que é o pior caso aceitável.
     (function () {
@@ -640,16 +757,30 @@
 </script>
 
 <style>
+    .od-consulta-contato {
+        width: fit-content; margin-top: 1rem; padding: .75rem 1rem;
+        background: #153456; border-left: 3px solid #93c5fd; border-radius: 0 10px 10px 0;
+        font-size: 1rem; line-height: 1.5; color: #fff;
+    }
+    .od-consulta-contato p { font-size: .875rem; color: #dbeafe; margin-top: .25rem; }
+    .od-consulta-contato__numeros { display: flex; align-items: center; flex-wrap: wrap; column-gap: 1.25rem; }
+    .od-consulta-contato a {
+        display: inline-flex; gap: .4rem; align-items: center; min-height: 44px; font-weight: 700;
+        color: #fff; white-space: nowrap; text-decoration: underline; text-underline-offset: .25em;
+    }
+    .od-consulta-contato a:hover { color: #fde68a; }
+    .od-consulta-contato a:focus-visible { outline: 2px solid #facc15; outline-offset: 3px; border-radius: 4px; }
 
-    /* Altura do header do site (`.lp-header`). Tudo que gruda nesta página parte daqui — com um
-       número solto em cada regra, mexer no header deixa a barra de seções sobreposta e a âncora
-       parando debaixo dela. */
-    [data-dossie-grid], [data-dossie-nav] { --od-header-h: 72px; --od-nav-h: 47px; }
+    /* Até 1023px o cabeçalho público já reserva sua altura no scroll-padding de html. */
+    [data-dossie-escopo] {
+        --od-header-h: var(--altura-cabecalho, 72px);
+        --od-nav-h: 3.375rem;
+        --od-margem: calc(var(--od-header-h) - var(--altura-cabecalho, 0px) + var(--od-nav-h) + 1rem);
+    }
 
     [data-dossie-nav] { position: sticky; top: var(--od-header-h); z-index: 20; }
 
-    /* A âncora precisa limpar as DUAS barras, não só o header. */
-    [data-dossie-grid] article { scroll-margin-top: calc(var(--od-header-h) + var(--od-nav-h) + 1rem); }
+    [data-dossie-grid] article, .od-empresa #localizacao { scroll-margin-top: var(--od-margem); }
 
     [data-dossie-grid] { grid-template-columns: minmax(0, 1fr); }
 
@@ -674,10 +805,99 @@
 
     /* ─────────── Barra de seções ─────────── */
     .od-secoes {
-        max-width: 72rem; margin: 0 auto; padding: .75rem 1rem;
-        display: flex; gap: 1.5rem; overflow-x: auto;
+        max-width: 72rem; margin: 0 auto; padding: .25rem 1rem;
+        display: flex; flex-wrap: wrap; gap: 0 clamp(.75rem, 1.8vw, 1.5rem);
     }
-    .od-secoes a { white-space: nowrap; font-size: 0.875rem; font-weight: 600; color: #374151; }
+    .od-secoes a {
+        display: inline-flex; align-items: center; gap: .375rem; min-height: 44px;
+        font-size: .875rem; line-height: 1.35; font-weight: 600; color: var(--ui-text-soft);
+        white-space: nowrap; border-radius: .5rem;
+    }
+    .od-secoes a[href="#contato"] {
+        padding: 0 .75rem; color: var(--ui-tint-action-text); background: var(--ui-tint-action-bg);
+        box-shadow: inset 0 0 0 1px var(--ui-tint-action-border); font-weight: 700;
+    }
+    .od-secoes a:hover, .od-empresa__numeros a:hover {
+        color: var(--ui-action); text-decoration: underline; text-underline-offset: .2em;
+    }
+    .od-secoes a:focus-visible, .od-empresa:focus-visible, .od-empresa :focus-visible {
+        outline: 2px solid var(--ui-action); outline-offset: 2px;
+    }
+
+    /* ─────────── Contato e localização ─────────── */
+    .od-empresa {
+        grid-column: 1 / -1; min-width: 0; padding: .875rem 1.25rem;
+        background: var(--ui-surface); color: var(--ui-text);
+        border: 1px solid var(--ui-border-soft); border-radius: 12px; line-height: 1.35;
+    }
+    .od-empresa h2 { font-weight: 700; font-size: 1.125rem; }
+    .od-empresa h3 { font-weight: 700; font-size: 1rem; }
+    .od-empresa__grade {
+        display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1rem;
+    }
+    .od-empresa__canais { display: grid; align-content: start; gap: .5rem; }
+    .od-empresa__item { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .5rem; }
+    .od-empresa__telefone { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem .75rem; }
+    .od-empresa svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+    .od-empresa__icone {
+        width: 1.875rem; height: 1.875rem; padding: .375rem; border-radius: .5rem;
+        background: var(--ui-tint-action-bg); color: var(--ui-action);
+    }
+    .od-empresa p { font-size: .875rem; color: var(--ui-text-soft); }
+    .od-empresa__numeros { display: flex; flex-wrap: wrap; gap: 0 .875rem; }
+    .od-empresa__numeros a {
+        display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap;
+        font-size: 1rem; font-weight: 700; color: var(--ui-tint-action-text);
+        text-decoration: underline; text-underline-offset: .2em;
+    }
+    .od-empresa #localizacao { border-left: 1px solid var(--ui-border-soft); padding-left: 1rem; }
+    .od-endereco { container-type: inline-size; min-width: 0; }
+    .od-endereco__topo { display: flex; align-items: center; gap: .625rem; }
+    .od-endereco__copiar:not([hidden]) {
+        display: inline-flex; align-items: center; justify-content: center; gap: .375rem;
+        margin-left: auto; min-height: 44px; padding: 0 .625rem; border-radius: .5rem;
+        color: var(--ui-action); font-weight: 600; font-size: .875rem; cursor: pointer;
+    }
+    .od-endereco__copiar:hover { background: var(--ui-tint-action-bg); }
+    .od-endereco address { font-style: normal; margin-top: .25rem; }
+    .od-endereco dl {
+        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense;
+        gap: .5rem .75rem; overflow-wrap: anywhere;
+    }
+    .od-endereco dt { font-size: .875rem; font-weight: 500; color: var(--ui-text-muted); }
+    .od-endereco dd { font-size: 1rem; font-weight: 600; margin: 0; }
+    .od-endereco__logradouro:where(:not(:first-child), :not(:has(+ .od-endereco__numero))),
+    .od-endereco__complemento { grid-column: 1 / -1; }
+    .od-endereco__complemento dd { white-space: pre-line; font-weight: 500; color: var(--ui-text-soft); }
+    .od-endereco__cep dd { font-variant-numeric: tabular-nums; }
+    @container (width < 31rem) {
+        .od-endereco dl { display: flex; flex-direction: column; gap: .375rem; }
+        .od-endereco dl > div { display: grid; grid-template-columns: 6.25rem minmax(0, 1fr); gap: .5rem; align-items: baseline; }
+    }
+    @container (width < 20rem) {
+        .od-endereco dl > .od-endereco__complemento { display: block; }
+    }
+    @container (min-width: 31rem) {
+        .od-endereco dl { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+        .od-endereco__tipo { grid-column: span 2; }
+        .od-endereco__logradouro { grid-column: span 7; }
+        .od-endereco__logradouro:first-child { grid-column: span 9; }
+        .od-endereco__numero, .od-endereco__cep { grid-column: span 3; }
+        .od-endereco__bairro, .od-endereco__municipio { grid-column: span 4; }
+        .od-endereco__complemento { grid-column: span 5; grid-row: span 2; }
+        .od-endereco__complemento ~ .od-endereco__municipio { grid-column: span 3; }
+        .od-endereco__complemento ~ .od-endereco__uf { grid-column: span 4; }
+    }
+    .od-empresa .od-empresa__aviso {
+        display: flex; align-items: flex-start; gap: .5rem; margin-top: .5rem;
+        padding-top: .5rem; border-top: 1px solid var(--ui-border-soft);
+    }
+    .od-empresa__aviso svg { flex: none; margin-top: .125rem; color: var(--ui-action); }
+    .od-empresa:target, .od-empresa:has(#localizacao:target) { border-color: var(--ui-tint-action-border); }
+    @media (min-width: 768px) {
+        /* Quando os dois lados estão alinhados, o título também fica visível em #localizacao. */
+        .od-empresa #localizacao { scroll-margin-top: calc(var(--od-margem) + 1rem); }
+    }
 
     /* ─────────── Tabelas do dossiê ─────────── */
     .od-tabela { width: 100%; border-collapse: collapse; font-size: .875rem; }
@@ -702,26 +922,19 @@
     .od-tabela__acoes .od-tabela__btn + .od-tabela__btn { margin-left: .35rem; }
 
     @media (max-width: 767px) {
-        /* Abaixo de 768px o header vira `position: fixed` e ganha a safe area do iOS.
-           `--od-nav-h` sobe junto porque aqui a barra quebra em duas linhas. */
-        [data-dossie-grid], [data-dossie-nav] {
-            --od-header-h: calc(72px + env(safe-area-inset-top));
-            --od-nav-h: 58px;
-        }
+        [data-dossie-escopo] { --od-nav-h: 5rem; }
+        .od-secoes { gap: 0 .625rem; padding-inline: .75rem; }
+        .od-secoes a { min-height: 36px; }
+        .od-secoes a[href="#contato"] { padding-inline: .5rem; }
 
-        /* As sete seções medem 627px: em 390px de tela viravam rolagem lateral e as últimas
-           ("Localização", "Origem do dado") ficavam escondidas fora da borda. Quebrando em duas
-           linhas todas aparecem sem arrastar nada. A altura resultante mora em `--od-nav-h`. */
-        .od-secoes {
-            flex-wrap: wrap; overflow-x: visible;
-            gap: .4rem .9rem; padding: .55rem 1rem;
+        /* O contato precede também o Resumo, que sobe no celular. */
+        .od-empresa { order: -2; padding: .75rem .875rem; }
+        .od-empresa h2 { font-size: 1rem; }
+        .od-empresa__grade { grid-template-columns: minmax(0, 1fr); gap: .625rem; }
+        .od-empresa__canais { gap: .25rem; }
+        .od-empresa #localizacao {
+            padding: .125rem 0 0; border-left: 0; border-top: 1px solid var(--ui-border-soft);
         }
-        .od-secoes a { font-size: 0.875rem; line-height: 1.35; }
-
-        /* O header mobile já declara `html { scroll-padding-top }`, e scroll-padding SOMA com
-           scroll-margin — com os dois cheios a âncora parava ~90px abaixo das barras. Aqui a
-           margem cobre só a barra de seções; o header fica por conta do scroll-padding. */
-        [data-dossie-grid] article { scroll-margin-top: calc(var(--od-nav-h) + 1rem); }
 
         /* Quadro societário: 4 colunas não cabem em 390px e viravam rolagem lateral dentro do
            cartão. Cada linha vira um cartão empilhado, com o cabeçalho da coluna virando rótulo. */
@@ -758,6 +971,11 @@
            <aside> para que os três cartões virem itens da grade e possam ser ordenados. */
         [data-dossie-aside] { display: contents; }
         [data-dossie-aside] > :first-child { order: -1; }
+    }
+
+    /* Sem medição por JavaScript, reserve a terceira linha nos celulares mais estreitos. */
+    @media (max-width: 359px) {
+        [data-dossie-escopo] { --od-nav-h: 7.375rem; }
     }
 
     @media (min-width: 1024px) {
@@ -799,6 +1017,8 @@
 @endif
 
 <style>
+    .od-consulta #cnpj::placeholder { color: var(--ui-text-muted); opacity: 1; }
+
     /* ─────────── Tema escuro ───────────
        As cores desta página são `style=` inline, e inline só perde para `!important`. Em vez de
        reescrever cada atributo, estas regras casam pelo VALOR inline e o trocam pelo token do tema
@@ -837,7 +1057,6 @@
     }
 
     /* Classes do <style> do dossiê: sem inline, basta especificidade maior. */
-    [data-theme="dark"] .od-consulta .od-secoes a { color: var(--ui-text-soft); }
     [data-theme="dark"] .od-consulta .od-tabela thead tr,
     [data-theme="dark"] .od-consulta .od-tabela tbody tr { border-color: var(--ui-border-soft); }
     [data-theme="dark"] .od-consulta .od-tabela th { color: var(--ui-text-muted); }

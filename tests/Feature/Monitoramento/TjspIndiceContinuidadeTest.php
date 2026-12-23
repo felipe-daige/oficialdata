@@ -17,6 +17,7 @@ uses(DatabaseTransactions::class);
 
 beforeEach(function () {
     expect(DB::selectOne('select current_database() as db')->db)->toStartWith('oficialdata_test');
+    $this->artisan('tjsp:estrutura-vigilancia', ['--aplicar' => true])->assertSuccessful();
     Http::preventStrayRequests();
     Bus::fake();
     Notification::fake();

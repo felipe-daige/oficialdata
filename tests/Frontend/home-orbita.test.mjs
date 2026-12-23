@@ -1,8 +1,8 @@
-import {chromium} from '../../video/node_modules/playwright/index.mjs';
+import { evidencias } from './support/caminhos.mjs';
+import {chromium} from '../Browser/Admin/playwright.mjs';
 import assert from 'node:assert/strict';
-import {mkdirSync,writeFileSync} from 'node:fs';
-const out=new URL('../../assets-privados/criativos/landing-home-2026-10/orbita-qa/',import.meta.url).pathname;
-mkdirSync(out,{recursive:true});
+import {writeFileSync} from 'node:fs';
+const out=evidencias('criativos/landing-home-2026-10/orbita-qa') + '/';
 const browser=await chromium.launch({args:['--no-sandbox']});const report=[];
 const positions=p=>p.locator('.od-orbita .cartao:visible').evaluateAll(es=>es.map(e=>e.style.transform));
 try{

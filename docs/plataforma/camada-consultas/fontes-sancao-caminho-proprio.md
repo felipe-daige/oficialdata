@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-29
+atualizado: 2026-12-21
 owner: OficialData
 tags: [plataforma, camada-consultas, sancao, integridade, tcu, cgu, portal-transparencia, ibama, pgfn]
 ---
@@ -84,7 +84,6 @@ o resto = **zero**.
 |---|---|---|
 | `tcu_cnp` | ✅ **Implementada 2026-09-29** — `POST certidoes.apps.tcu.gov.br/api/publico/certidoes/processos/{pessoa-juridica\|pessoa-fisica}` + Altcha, R$ 0 | Ver Log de 2026-09-29 |
 | `pgfn_devedores` | **Recon feito em 2026-09-25 — ver §8.** Portal ao vivo tem hCaptcha validado no servidor; **dados abertos trimestrais da PGFN** entregam a base inteira de graça (CNPJ completo, CPF mascarado) | Decidir entre ingestão trimestral (§8, recomendada) e robô com hCaptcha |
-| `cenprot_sp_protestos` | `protestosp.com.br/consulta-gratuita-de-protesto`, público, sem captcha aparente | Confirmar se o payload grátis tem a mesma profundidade (endereço/telefone/cartório) que a InfoSimples paga |
 | `sefaz_mg_protesto` | ✅ **NO AR 2026-10-01** pelo SIARE (`siare_mg`), sem captcha: [`rpa/siare-mg-protesto.md`](../../provedores/sefaz-mg/siare-mg-protesto.md) | O alerta de `CAPTCHA=1` era da tela irmã (NCM). A do protesto vem com o bloco de captcha vazio |
 | `ibama_debitos` (SICAFI) | Sem reCAPTCHA nas páginas estáticas checadas | Confirmar no POST real — checagem estática não roda JS |
 | `ibama_regularidade` (CTF) | Idem | Idem |
@@ -106,7 +105,7 @@ o resto = **zero**.
 | Slug | Por quê |
 |---|---|
 | `cgu_cnc` / `cgu_cnc_agente_publico` | A Certidão Consolidada da CGU tem 5 bases; 3 (CEIS/CNEP/CEPIM) já são fonte própria, mas ePAD e CGU-PJ/Banco de Sanções são **acesso restrito por norma** (Portaria CGU 75/2023, dado correicional de agente público) — não dá pra montar "consolidado" sem elas sem vender documento incompleto como completo |
-| `protestos` (nacional) | Protesto é serviço notarial delegado por ESTADO no Brasil — não existe base gratuita unificada. `cenprot_sp_protestos` (só SP) é viável isoladamente, mas não escala pro nacional sem replicar por estado |
+| `protestos` (nacional) | Protesto é serviço notarial delegado por ESTADO no Brasil — não existe base gratuita unificada. A consulta nacional usa a Sollos #217 |
 
 ## 4. Prioridade de implementação
 

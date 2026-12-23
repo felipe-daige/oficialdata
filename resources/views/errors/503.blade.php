@@ -4,8 +4,8 @@
      *
      * 🔴 Vale a MESMA regra dura do 500: esta view roda quando o app pode estar no meio de um
      * deploy. Nada de `auth()`/`session()` (SESSION_DRIVER=database), query, model,
-     * `AccountContext`, `route()` por nome, `extends` de layout, componente ou bundle do Vite. Só `config()`,
-     * `asset()` e caminho literal — daí o CSS do design system vir inline.
+     * `AccountContext`, `route()` por nome, `extends` de layout, componente ou bundle do Vite.
+     * A verificação de contato lê só o caminho da requisição e pode falhar sem derrubar a tela.
      *
      * `php artisan down --retry=N` publica o `Retry-After`; quando existe, a tela diz o número
      * em vez de mandar o usuário adivinhar.
@@ -182,7 +182,9 @@
                         <a class="btn btn-secundario" href="/app/dashboard">Voltar ao início</a>
                     </div>
 
-                    <p class="nota">Precisa de ajuda? <a href="{{ config('support.comercial_whatsapp_url') }}" target="_blank" rel="noopener">{{ config('support.comercial_label') }}</a>.</p>
+                    @unless(rescue(fn () => \App\Support\Landing\NavegacaoPublica::emConsultaCnpj(), true, false))
+                        <p class="nota">Precisa de ajuda? <a href="{{ config('support.comercial_whatsapp_url') }}" target="_blank" rel="noopener">{{ config('support.comercial_label') }}</a>.</p>
+                    @endunless
                 </div>
             </main>
 

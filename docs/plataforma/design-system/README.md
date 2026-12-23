@@ -1,9 +1,48 @@
 ---
 status: em-andamento
-atualizado: 2026-12-15
+atualizado: 2026-12-21
 owner: OficialData
 tags: [plataforma, design-system]
 ---
+
+## Identificação de fichas no Estúdio
+
+- [x] 21/12/2026 | As miniaturas de pessoa física usam a silhueta em círculo e as de empresa usam o prédio em quadrado arredondado. As duas usam o mesmo azul suave.
+
+No topo da ficha, um quadrado arredondado usa as iniciais do nome da pessoa ou o prédio da empresa. Se faltam letras para identificar a pessoa, a silhueta continua disponível. O CPF ou CNPJ permanece em texto, com um botão de cópia identificado para leitores de tela.
+
+`estudio-base.css` fornece `--icone-bloco` e `--icone-bloco-fundo` para avatares, categorias e seções. `--icone` e `--icone-fundo` destacam menos os detalhes das linhas, fontes, chips e botões secundários. Ações, foco e seleção conservam o azul forte. Verde, âmbar e vermelho indicam estados. Ilustrações e selos das gavetas conservam suas cores.
+
+Use `identidadeEstudio.tipo(tipo, documento)` e `identidadeEstudio.avatar(tipo)` de `public/js/estudio-identidade.js`. O documento da ficha tem prioridade sobre o tipo de um nó provisório. A identificação aceita CPF e CNPJ, inclusive alfanumérico, sem gravar o documento no ícone. Nomes e sufixos isolados não determinam o tipo. Um grupo conserva o símbolo coletivo e uma busca sem identificação conserva o marcador de busca.
+
+O CSS de `public/css/estudio-identidade.css` é compartilhado com a árvore isolada de Consultas. Cada tela define as dimensões da miniatura e mantém nome e documento em texto ao lado dela. Ícones decorativos ficam ocultos para leitores de tela. Marcas de fontes, tribunais, arquivos e pastas mantêm o significado original.
+
+Log 20/12/2026 — Os testes de `tests/Frontend/estudio-identidade.test.mjs` e `tests/Browser/estudio*.mjs` cobrem os dois símbolos, nomes ausentes, homônimos e fichas carregadas sob demanda.
+
+## Nomes e documentos no Estúdio
+
+- [x] 20/12/2026 — Nos Estúdios de Investigação e Processos, nomes de pessoas e empresas,
+  títulos de casos e documentos e rótulos seguem a mesma grafia. Exemplos incluem **Marina
+  da Costa Prado**, **Horizonte Logística LTDA**, **Pessoa ou Empresa** e **Tipo de Documento**.
+  Conectivos internos ficam em minúsculas.
+
+Use `tituloEstudio(valor)` de `public/js/estudio-titulos.js` antes do escape de HTML.
+Nos painéis Blade, marque com `data-titulo-estudio`
+apenas elementos de texto simples. O painel aplica a regra também ao abrir cartões de
+documentos carregados sob demanda. Preserve a grafia de siglas, identificadores, arquivos
+enviados, mensagens e conteúdo oficial. Campos de entrada, busca, agrupamento, gravação e
+exportação continuam usando os valores originais.
+
+Log 20/12/2026 — A regra fica restrita aos scripts e painéis do Estúdio. Testes de grafia
+em `tests/Frontend/estudio-titulos.test.mjs` e de navegação em `tests/Browser/estudio*.mjs`.
+
+## Selo de cota por fonte
+
+- [x] O selo mostra **uso/limite** e o período. Um anel indica o uso da conta. Quando a consulta exige pagamento, o selo fica âmbar e exibe o preço ao lado. A descrição acessível mantém o tipo de cota e as condições completas.
+
+Use `<x-consultas.selo-cota :cota="$cota" />` no Blade e `window.seloCotaHtml(cota)` ao montar uma oferta em JavaScript. O catálogo geral usa `<x-consultas.contador-cota>` para incluir também a dica com renovação e regras de consumo. A folha `public/css/consulta-cota.css` atende o layout autenticado, o Estúdio e a árvore isolada do catálogo. Nos botões estreitos do Estúdio, use `{ compacto: true }`. Se o botão ao lado já informa o preço da busca por CPF, passe `{ precoNoBotao: valor }` para evitar a repetição. Condições especiais e valores diferentes continuam visíveis.
+
+Para decidir quando exibir preço, emolumentos ou limite do teste, siga o [consumo nas telas](../camada-consultas/cota-diaria.md#consumo-nas-telas). O resumo do pedido usa o valor da cotação.
 
 ## Campo "Motivo da consulta" (finalidade LGPD): 26/11/2026, atalhos em 15/12/2026
 
@@ -1161,6 +1200,8 @@ Não há uma frente ampla de conversão aberta. A dívida visual autenticada foi
 2026-04-15; novas entradas aqui exigem regressão específica reproduzida, não uma varredura genérica.
 
 ## Log de progresso
+
+- 20/12/2026 — Compartilhado o selo de cota nas listas e ofertas de consulta, com leitura em claro e escuro.
 
 - 2026-12-15: campo de arquivo único (`x-campo-arquivo`) na OficialData (e-Protocolo, usucapião) e na Ficha; folha `baixar` na janela de download e `enviar` em Meus Arquivos.
 - 2026-12-15: `<x-arquivo-andamento>`, a folha animada de envio e leitura de arquivo. Conferida em claro e escuro, 1100 e 390 px.

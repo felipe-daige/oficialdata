@@ -21,6 +21,16 @@
      data-descoberta='@json($descoberta ?? [])'
      data-finalidade-min="{{ $finalidadeMin }}"
      data-inquilino-finalidade="{{ $inquilinoFinalidade ?? '' }}">
+    @if($liberado && request()->query('estudio') === '1' && $atorRelatorios?->is_admin && $atorRelatorios->id === auth()->id()
+        && (!isset($accountContext) || ($accountContext->isOwner() && $accountContext->permits('consultas'))))
+        <link rel="stylesheet" href="/css/estudio-gaveta.css?v={{ filemtime(public_path('css/estudio-gaveta.css')) }}">
+        <link rel="stylesheet" data-estudio-alvos href="/css/estudio-adicionar-alvo.css?v={{ filemtime(public_path('css/estudio-adicionar-alvo.css')) }}">
+        <script src="/js/estudio-titulos.js?v={{ filemtime(public_path('js/estudio-titulos.js')) }}" defer></script>
+        <script src="/js/estudio-identidade.js?v={{ filemtime(public_path('js/estudio-identidade.js')) }}" defer></script>
+        <script src="/js/estudio-navegacao.js?v={{ filemtime(public_path('js/estudio-navegacao.js')) }}" defer></script>
+        <script src="/js/estudio-gaveta.js?v={{ filemtime(public_path('js/estudio-gaveta.js')) }}" defer></script>
+        <script type="module" src="/js/estudio-adicionar-alvo.js?v={{ filemtime(public_path('js/estudio-adicionar-alvo.js')) }}"></script>
+    @endif
     <script type="application/json" data-relatorios-iniciais>@json(['historico' => $historico, 'pedidoSelecionado' => $pedidoSelecionado ?? null])</script>
     <div class="rel-wrap">
         <header class="rel-hero" data-rel-inicial>

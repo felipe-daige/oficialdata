@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-21
 owner: Felipe
 tags: [provedor, sollos, contrato, credito, protesto]
 ---
@@ -126,10 +126,10 @@ erro simétrico e também caro. Casando, a resposta vira `fatal` → estorna no 
 (`ResultadoFonte::ehFalhaEstornavel`) **e abre o breaker**, que tira a fonte da venda enquanto o id
 seguir desligado no painel.
 
-🔴 **A #39 (PF) segue desativada na nossa conta.** A **#40 (PJ)** respondeu `200` em 08/10 e não foi
-retestada desde. Enquanto a #39 não for religada no painel da Sollos, a primeira chamada PF de
-`protestos_resumo` estorna e fecha o breaker da fonte (que é por fonte, não por tipo de pessoa — o
-PJ cai junto até o breaker reabrir). **Pendência: religar ou medir o motivo com a Sollos.**
+As consultas #39 (PF) e #40 (PJ) foram desativadas pela origem em novembro e retiradas
+definitivamente da OficialData em 20/12/2026. O provedor recusa os dois IDs localmente, com
+`fatal` e `billable=false`, inclusive se a conta da origem mudar. A [medição de novembro](smokes.md)
+continua válida para a classificação de outros erros de conta.
 
 ## 6. A confirmar (ordem de trabalho)
 
@@ -146,7 +146,7 @@ PJ cai junto até o breaker reabrir). **Pendência: religar ou medir o motivo co
 
 Sem SLA publicado. Atendimento comercial em horário comercial, seg–sex.
 
-## 7. Fontes no ar (2026-10-07)
+## 7. Fontes no ar (2026-12-20)
 
 Gate `CONSULTAS_SOLLOS_ATIVO=true`, provider `App\Services\Consultas\Providers\SollosProvider`,
 base `App\Services\Consultas\Fontes\FonteSollosBase`. `sollos` está em
@@ -156,7 +156,6 @@ do que a Sollos cobra.
 | Chave | Consulta Sollos | Custo | Preço Gratuito | O que entrega |
 |---|---|---:|---:|---|
 | `protestos` | #217 (`cpfCnpj`) | R$ 1,80 | R$ 9,90 | **COM a data de cada protesto**, valor, cartório (nome, endereço, telefone) |
-| `protestos_resumo` | #39 (`cpf`) / #40 (`cnpj`) | R$ 0,28 | R$ 2,99 | quantidade, valor total e cartórios — **SEM datas** |
 | `cadin_nacional` | #52 (`cpf`) / #59 (`cnpj`) | R$ 0,19 | R$ 2,99 | dívida ativa da União (SIDA/PGFN), FGTS, Previdência, BB, Bacen e ANM: total, por origem e uma linha por inscrição (nº, situação, estado — ex. parcelada no SISPAR —, em juízo, UF, data, valor). **Só a dívida é gravada**; o cadastro que vem junto é descartado |
 | `credito_score_pf` | #49 (`cpf`) | R$ 0,89 | R$ 9,90 | score (estimativa da origem) + faixa e as negativações SCPC (informante, data do débito, data de inclusão, praça, UF, valor). Só PF |
 | `credito_score_pj` | #88 (`cnpj`) | R$ 1,29 | R$ 9,90 | o mesmo para CNPJ (score sem faixa). **Não traz protesto** — a `NET-146` veio vazia num CNPJ com 7 protestos. Só PJ |
@@ -178,18 +177,25 @@ documentos (`endereco-recente`, [contrato](../../plataforma/api/relatorios.md#co
 fonte dela: a data por endereço só existe na Quod. 🔴 **Pendente:** a Sollos confirmar por escrito que o contrato permite
 revender a Quod ao cliente final da Ficha. Até lá, portão `FICHA_ENDERECO_RECENTE=admin`.
 
-A diferença vendida é a data, e está no nome dos cards ("— com a data de cada protesto" ×
-"— resumo, sem datas"). Nenhuma das duas informa o credor. `protestos` trocou de provedor mantendo a
-chave (era Direct Data, R$ 3,50, marcada "fora" à mão em 06/10 e reaberta na troca). As duas exigem
-o 1º depósito (`ExigeDeposito`).
+### Protestos nacionais com data
 
-**No relatório R1/R4 (atualizado em 11/11/2026):** roda `protestos` (com datas) DIRETO, em CPF e
-CNPJ. Até 10/11 rodava `protestos_resumo` sempre e aprofundava só no positivo — nada consta é
-cobrado, então a de datas em todo alvo era R$ 1,52 desperdiçado; com as consultas de resumo fora do
-nosso contrato a cascata perdeu o primeiro degrau e o laudo deixava de verificar protesto sem cobrar
-e sem declarar. `relatorios.composicao.protestos` é a cadeia de reserva
-(`protestos` → `protestos_resumo` → `cenprot_sp_protestos`), a primeira disponível entra, e a
-cascata de `GerarRelatorioJob` volta a valer sozinha se a Sollos religar #39/#40.
+- [x] 20/12/2026 — A [saúde da Ficha](../../plataforma/api/relatorios.md#saúde-das-fontes) omite o [aviso encerrado](smokes.md) de novembro quando a fonte está operacional em controle automático.
+- [x] A consulta `protestos` usa o ID 217 para CPF e CNPJ. A API custa R$ 4,49. A tela mantém a
+  regra de primeiro depósito. O resultado traz data e cartório de cada título, sem credor.
+- R1 e R4 usam exclusivamente `protestos`. Se a nacional estiver indisponível, o tema fica
+  sem cobertura. A consulta avulsa da Ficha exige a mesma nacional com datas, conforme o
+  [contrato](../../plataforma/api/relatorios.md).
+- A chave antiga `protestos_resumo` e o slug `protestos-resumo` ficam fora de compras, preços,
+  escopos, cotas e reconsultas. A cesta de planos antigos conserva apenas o CADIN Nacional.
+  Histórico, comprovante, status manual e estornos são preservados.
+- A pergunta `protestos` fica sem marcação automática. O seeder preserva edições do painel.
+  Em bancos existentes, remover as chaves retiradas das listas `fontes` e `padrao` da
+  pergunta sem marcar a consulta paga. A leitura filtra essas chaves antes da atualização.
+
+Log 21/12/2026 — A nacional é a única fonte de protestos de cartório. [Validação](smokes.md).
+
+Log 20/12/2026 — Retiradas as duas consultas sem data. [Validação local e custos](smokes.md).
+
 `cadin_nacional` roda sempre, ao lado de `pgfn_devedores` (dívidas, grupo `divida`, +R$ 0,19 por
 relatório); quando a PGFN dá Negativa e o CADIN traz SIDA, o PDF avisa a divergência (dados abertos
 não publicam dívida negociada). Spec: [`novas-fontes.md`](novas-fontes.md).

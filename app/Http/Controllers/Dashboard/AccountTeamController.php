@@ -88,8 +88,16 @@ class AccountTeamController extends Controller
         abort_unless($context->canManageTeam(), 403);
 
         $account = $context->account();
-        $members = $account->members()->with('user')->orderBy('id')->get();
+        $estudio = $request->boolean('estudio');
+        if ($estudio) {
+            app(EstudioController::class)->conta();
+        }
+        $members = $account->members()
+            ->when($estudio, fn ($q) => $q->select(['id', 'user_id', 'papel']))
+            ->with($estudio ? 'user:id,name,sobrenome,email' : 'user')
+            ->orderBy('id')->get();
         $invitations = $account->invitations()
+            ->when($estudio, fn ($q) => $q->select(['email', 'papel', 'expira_em']))
             ->whereNull('aceito_em')
             ->whereNull('revogado_em')
             ->where('expira_em', '>', now())
@@ -97,9 +105,7 @@ class AccountTeamController extends Controller
             ->get();
 
         $roles = $this->availableRoles($context);
-        if ($request->boolean('estudio')) {
-            app(EstudioController::class)->conta();
-
+        if ($estudio) {
             return response()->view('autenticado.investigacao.equipe', [
                 'members' => $members,
                 'invitations' => $invitations,

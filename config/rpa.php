@@ -58,6 +58,15 @@ return [
      *
      * No dia em que a VPS for amd64: apagar a variável do `.env` e este bloco.
      */
+    /*
+     * Certidões da Receita (CND Federal PJ/PF, obra) pela fila do atendente do CIB, desde 22/12/2026
+     * (`App\Services\Consultas\Rfb\CertidoesFila`). `espera`: quanto o job aguarda a resposta. Cabe um
+     * login com captcha (~2 min) e a emissão (~30 s); o atendente descarta pedido com mais de 160 s.
+     */
+    'rfb_certidoes' => [
+        'espera' => (int) env('RPA_RFB_CERTIDOES_ESPERA', 170),
+    ],
+
     'cnd_federal' => [
         'base_url' => env('RPA_CND_FEDERAL_BASE_URL', ''),
 
@@ -867,7 +876,8 @@ return [
     // DF: serviço isolado no nó CJF; vazio não envia ao nó genérico.
     'sefaz_df' => [
         'base_url' => env('RPA_SEFAZ_DF_BASE_URL', ''),
-        'timeout' => (int) env('RPA_SEFAZ_DF_TIMEOUT', 120),
+        // 20 s nativos + até 60 s do Turnstile pago + emissão.
+        'timeout' => (int) env('RPA_SEFAZ_DF_TIMEOUT', 200),
     ],
 
     // PB: atendente exclusivo 3019; URL explícita, sem cair no nó genérico ou nos perfis humanos.

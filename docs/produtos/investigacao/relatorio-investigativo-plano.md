@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-08-28
+atualizado: 2026-12-22
 owner: OficialData
 tags: [produtos, investigacao, dossie, export, relatorio, ia]
 ---
@@ -25,12 +25,11 @@ SHA-256 — e existe um relatório do acervo por período que não depende de in
 que a próxima rodada não comece do zero. **Não tratar as decisões abaixo como definitivas** — o que
 está fechado é o esqueleto, não o acabamento.
 
-### 0.1 Como ver funcionando
+### 0.1 Geração pela tela
+
+O comando de medição foi retirado em 22/12/2026 na [limpeza dos PDFs](../../plataforma/pdf.md). A geração de dossiês de investigação segue pela aplicação.
 
 ```bash
-# dossiê completo de uma investigação, com pacote e leitura por IA
-docker exec oficialdata-app-1 php artisan dossie:spike 20 --zip --leitura
-
 # pela tela: /app/investigacao/20 → botão "Gerar dossiê" (ao lado do "Exportar PNG")
 # o .zip cai em Meus Arquivos (arquivos/{user}/) e pode ser rebaixado sem regerar
 

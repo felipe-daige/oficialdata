@@ -6,6 +6,7 @@ use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\Contracts\FonteProcessual;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte;
+use App\Services\Consultas\Pdpj\ReservaTjpb;
 use InvalidArgumentException;
 
 /** Seleção inicial do kit. Orçamento e execução permanecem no fluxo de consultas por fontes. */
@@ -78,6 +79,13 @@ class ComposicaoVarreduraJudicial
                 'reserva' => $fonte instanceof PdpjProcessosFonte && $fonte->reserva(),
                 'fonte_reserva' => $fonte instanceof PdpjProcessosFonte ? $fonte : null,
             ];
+        }
+
+        // Se o PJe da PB degrada, retire a própria antes de calcular os graus. Assim a
+        // regra normal seleciona a combinada uma só vez, inclusive no orçamento da Ficha.
+        if ($tipoPessoa === 'PJ' && ! $todasReservas
+            && ReservaTjpb::cobre(array_values(array_diff(array_column($incluidas, 'chave'), $fora)))) {
+            $incluidas = array_filter($incluidas, fn (array $l) => $l['chave'] !== ReservaTjpb::DIRETA);
         }
 
         // PDPJ de reserva (18/11/2026, decisão do Felipe): só onde nenhuma fonte própria incluída —

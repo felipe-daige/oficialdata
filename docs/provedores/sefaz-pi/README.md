@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-15
+atualizado: 2026-12-21
 owner: OficialData
 tags: [provedor, sefaz-pi, cnd-estadual, caminho-proprio]
 ---
@@ -41,6 +41,11 @@ O teto padrão é US$ 3 (`RPA_SEFAZ_PI_TETO_USD_MES`). A chave do 2Captcha chega
 contêiner como `RPA_SEFAZ_PI_CAPTCHA_CHAVE` via arquivo de ambiente do atendente.
 
 ## Estado e log
+
+- [x] 21/12/2026. O livro `autonomo-livro.jsonl` passou a conciliar o custo real: a reserva de
+  US$ 0,06 por pedido (três tokens) é feita antes do primeiro token, e no fim do atendimento uma linha
+  `ajuste_usd` (sempre negativa ou ausente) devolve a sobra pelo `custo_usd` medido. Com o real de
+  US$ 0,031 por pedido, o teto de US$ 3/mês passa de ~50 para ~96 pedidos, sem mexer no teto.
 
 - [x] 10 e 15/12/2026. Solicitação pública e PDF original medidos no CNPJ da casa.
 - [x] 15/12/2026. Caminho próprio implementado para o nó CJF, porta 3032, com fixture real. Smoke confirmou o conflito da vigente; seleção sem ID coberta em teste.

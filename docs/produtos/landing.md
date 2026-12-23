@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-21
 owner: OficialData
 tags: [landing, investigacao, banners, capturas, home]
 ---
@@ -14,11 +14,33 @@ Aqui fica só o que continua verdadeiro e o que custa caro reaprender.
 
 A home (`resources/views/landing_page/paginas/inicio.blade.php`) usa o exemplo fictício de Maria A. Souza para explicar como seguir um vínculo do CPF ao CNPJ.
 
+- [x] Os canais comerciais permanecem na home. Na [consulta pública de CNPJ](consulta-publica/README.md#contato-da-empresa-consultada), o menu e o rodapé omitem a agenda e os contatos da OficialData.
+
+- [x] 20/12/2026 — O menu Plataforma abre a ficha, os assuntos, os produtos processuais e a vitrine de imóveis. Para quem usa os quatro perfis de `PaginasPublico`. `NavegacaoPublica` define os destinos para os dois tamanhos de tela e o rodapé. A documentação da API usa o mesmo cabeçalho com links técnicos e entrada própria.
+- [x] 20/12/2026 — Em “O que você descobre”, o botão de grade e lupa abre o catálogo em “Todas”. Os botões brancos de cada assunto mantêm o filtro específico. O convite final combina a pasta da OficialData com cadastro e contato.
+- [x] 20/12/2026 · A ficha de Maria fica no topo. Depois da faixa de fontes oficiais vêm “Como funciona”, “O que você descobre”, públicos, produtos processuais, API, planos, dúvidas e convite para investigar.
 - [x] 20/12/2026 — “Quem você quer investigar?” abre a home. “Iniciar investigação” leva ao cadastro gratuito e preserva o perfil nas páginas por público. O visitante também pode consultar um CNPJ sem cadastro, falar com um especialista ou abrir a ficha com PDF.
-- A pasta 3D conecta quatro resultados em HTML. Cada cartão abre o assunto correspondente em “O que você descobre”. A página mantém os exemplos e as âncoras disponíveis sem JavaScript. A pasta tem prioridade de carregamento e as três imagens de “Como funciona” carregam sob demanda.
-- O topo, os exemplos de Maria e o fechamento compartilham `FichaFechamento::para('home')`. Ao mudar uma ficha, confira também o PDF de exemplo da página. A home e as quatro páginas por público usam `ResumoFontesPublicas::catalogoComDestaques()` nas contagens e no modal. Valores a receber fica fora desse recorte. O catálogo de preços mantém a consulta.
+- [x] 20/12/2026 · A ficha reúne Empresas, Imóveis, Processos, Protestos e Nada consta. Cada botão abre quatro campos em duas colunas e fecha o painel anterior. Clicar de novo recolhe o detalhe. A seta indica o estado de `aria-expanded` e respeita a preferência por movimento reduzido. Sem JavaScript, o resumo e o PDF continuam acessíveis.
+- [x] 20/12/2026 — “O que você descobre” mostra seis resultados fictícios em cada um dos seis assuntos, inclusive no celular. Os exemplos e as três telas de “Como funciona” usam a marca OficialData. As marcas das fontes vêm de `PaginasPublico::logos()` quando disponíveis. Em Veículos, o exemplo de confirmação por placa indica a liberação por conta. Os campos seguem `ConfirmacaoVeicularFonte` e não anunciam a consulta à FIPE, que está fora da oferta pública.
+- [x] 20/12/2026 · As três telas de “Como funciona” mostram o CPF de Maria, as consultas e os resultados com origem. O link “Explorar a ficha de Maria”, o menu e o rodapé levam a `#topo`. As quatro páginas por público mantêm o fechamento próprio em `#fechamento`.
+- [x] 20/12/2026 — “Produtos processuais” fica entre a faixa de públicos e a API. O seletor da home mostra busca por documento, acompanhamento de processo conhecido, vigilância de partes, publicações do DJEN por OAB e agenda de prazos. Cada opção abre uma ficha fictícia com três registros. O exemplo de agenda diferencia início e vencimento do prazo. Os controles nativos de `partials/home/processos.blade.php` usam `public/css/home-processos.css` e funcionam sem JavaScript. Uma sombra fixa substitui a camada azul que cobria a ficha durante a troca de opção. A demonstração não chama provedores. O link aponta para `/advocacia`.
+- “Como funciona” retoma “Do documento ao comprovante.” com três telas em HTML. Elas mostram a entrada do documento, a seleção de consultas e a origem do resultado. O exemplo lembra que o preço aparece antes da confirmação, pois varia conforme a consulta e o plano. Sem JavaScript, as etapas aparecem em sequência e os links para os exemplos continuam acessíveis.
+- O componente `x-landing-contato` usa `support.comercial_whatsapp_url` para o link “Falar com especialista” e o atalho compacto da barra móvel. O botão azul continua reservado para o cadastro.
+- `FichaFechamento::para('home')` fornece os cinco `achados` da ficha e preserva os campos usados pelo PDF e pelas três telas de “Como funciona”. O cabeçalho e os cinco comprovantes abrem o mesmo PDF fictício da home. A home e as quatro páginas por público usam `ResumoFontesPublicas::catalogoComDestaques()` nas contagens e no modal. Valores a receber fica fora desse recorte. O catálogo de preços mantém a consulta.
+
+## Indicação da Ficha do Imóvel
+
+- [x] 20/12/2026 · Na home, o convite com a origem `caso` aparece apenas ao abrir o detalhe de Imóveis na ficha do topo. Em `/imobiliarias` aparece depois das opções de cartório e em `/solucoes/imoveis` depois das buscas por imóvel. As ações da OficialData permanecem disponíveis.
+- Na conta, imóveis com matrícula no acervo e resultados com matrícula levam ao relatório de compra. A leitura concluída sugere o Kit da escritura. Durante o processamento ou após falha da leitura o convite não aparece. Dispensar vale para os convites da conta neste navegador, inclusive nas telas carregadas pelo SPA.
+- `App\Support\ConviteFicha` permite apenas destinos da Ficha e parâmetros fixos de campanha. Não inclui nome, CPF, CNPJ, matrícula, protocolo ou endereço de origem. O link externo abre em outra aba, sem `data-link`. Saldos e assinaturas continuam independentes.
+- `FICHA_INDICACAO=servicos` é o padrão de lançamento. `desligada` ou qualquer valor desconhecido oculta os convites de saída. Só usar `teste` depois de confirmar as adesões abertas na Ficha em `/experimentar?origem=oficialdata`. Para encerrar, voltar a `servicos` antes de fechar as novas adesões na Ficha e renovar os caches pelo fluxo de deploy.
+- No sentido inverso, a Ficha envia o interessado para `/app/ganhe-saldo` com a origem da indicação. O login e o cadastro da OficialData preservam o acesso ao [pedido de teste sujeito à aprovação](bonus-qualificacao.md). O cadastro não concede saldo ou benefícios.
 
 ## Histórico das seções
+
+- [x] 20/12/2026 — O catálogo geral ganhou botão com foco visível e o convite final ficou mais compacto, com a pasta ilustrada ao lado do título no celular e no computador.
+
+- [x] 20/12/2026 — A home aproxima os logos do CTA e antecipa a ficha. As seis dúvidas usam ícones, exemplos e controles nativos, com a primeira aberta. O convite final compartilha as ações da ficha e oculta a barra móvel enquanto está visível.
 
 - [x] 10/12/2026 — PDF de exemplo no fechamento: um por página (home e os 4 públicos), gerado da mesma `FichaFechamento::para()` que desenha a ficha, uma página A4 com marca d'água "EXEMPLO" e dados fictícios, em `public/binary_files/exemplos/relatorio-exemplo-{chave}.pdf` (bind-mount; `public/exemplos` não chegaria à produção). O link "Ver exemplo do PDF" acende sozinho quando o arquivo existe. Corrigido o espaço dobrado em "Origem oficial em cada achado" no computador.
 - [x] 10/12/2026 — Revisão do PR #356: a API usava `repeat()` no atalho `grid-template` com áreas, que o navegador descarta inteiro, e entre 700 e 1099 px os blocos se sobrepunham; agora é uma coluna até 1099 px e duas a partir de 1100, com teste que barra `repeat()` nesse atalho. No celular: até 6 etiquetas e 3 linhas no exemplo de cada assunto, API sem etiquetas, ficha do fechamento mais compacta, sombra que não escurece os botões, linhas da ficha fora do Tab, ícones certos nas garantias. Alturas a 390 px: descobre 1.375, como funciona 742, planos 947, API 1.035, fechamento 1.267 (o QA do celular trava esses tetos e mede também 768 e 1024).
@@ -89,6 +111,17 @@ usuário 1.
 
 ## Log
 
+- 21/12/2026 — Navegação e rodapé distinguem a consulta de CNPJ das páginas institucionais.
+
+- 20/12/2026 · A ficha no topo substitui a seção “Exemplo interativo” e reúne os cinco resultados, o PDF de exemplo e a indicação da Ficha do Imóvel.
+- 20/12/2026 — Indicação da Ficha na seleção de imóveis, nas vitrines e no resultado. Retorno da Ficha ao pedido de teste da OficialData depois de login ou cadastro.
+
+- 20/12/2026 — Cabeçalho público com menus ilustrados e rodapé por grupos, recolhíveis no celular. Os links permanecem disponíveis sem JavaScript no rodapé.
+- 20/12/2026 — Seção de Processos na home com cinco opções, navegação por teclado e exemplos nos dois temas.
+- 20/12/2026 — Versão B de “Como funciona”, desenho vetorial com três balões, faixa de verificações sem ocorrência e correção da sobreposição azul ao alternar entre produtos processuais.
+- 20/12/2026 — Marca oficial nos exemplos, seis resultados por assunto e ficha de Maria mais compacta com nova maquete e fontes por campo.
+- 20/12/2026 — Opção A com gravura sem retrato, maquete de vínculos e ficha de exemplo com fontes por toque ou teclado.
+- 20/12/2026 — Ficha ilustrada, seis ícones por assunto, contato por WhatsApp em formato de link e retorno das três telas de “Como funciona”.
 - 20/12/2026 — Abertura investigativa, cartões com links para exemplos, três passos ilustrados e PDFs de home, advocacia e crédito revisados. A antiga seção “Além da consulta” saiu da home.
 
 - 10/12/2026 — Bloco "Imóveis" do catálogo em Imobiliárias sem os 14 chips de pedidos (repetiam "Pedidos ao cartório"): no lugar, parede com 6 órgãos (ONR, Prefeitura de SP, SPU, Incra, Bombeiros SP, Receita), numa fileira só.

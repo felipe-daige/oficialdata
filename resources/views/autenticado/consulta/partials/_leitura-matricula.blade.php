@@ -207,4 +207,7 @@
             <p class="mt-3 text-sm" style="color: var(--ui-text-muted)">{{ $leitura->recusados }} {{ $leitura->recusados === 1 ? 'campo ficou' : 'campos ficaram' }} em branco porque o número não pôde ser conferido no trecho do documento.</p>
         @endif
     @endif
+    @if (! $leitura || $leitura->concluida())
+        <x-convite-ficha :origem="$leitura ? 'leitura' : 'matricula'" />
+    @endif
 </div>

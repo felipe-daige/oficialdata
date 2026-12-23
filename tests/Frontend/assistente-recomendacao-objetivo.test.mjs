@@ -1,5 +1,6 @@
-import {chromium} from '../../video/node_modules/playwright/index.mjs';
-import {readFileSync, mkdirSync} from 'node:fs';
+import { caminhoPublico, evidencias, phpTeste, publico } from './support/caminhos.mjs';
+import {chromium} from '../Browser/Admin/playwright.mjs';
+import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 
@@ -8,14 +9,12 @@ import assert from 'node:assert/strict';
 // citado sai da lista e uma linha de rodapé diz que ela existe; o cartão com cesta fica com um aviso só.
 // Rede simulada. `JS_DIR` troca a pasta do JS (para ver o teste falhar contra a versão anterior).
 const tela = execFileSync('docker', ['exec', '-e', 'SESSION_DRIVER=array', '-e', 'CACHE_STORE=array',
-    'oficialdata-app-test-1', 'php', 'tests/Frontend/fixtures/assistente-gaveta.php'], {encoding: 'utf8', maxBuffer: 16 * 1024 * 1024});
-const css = JSON.parse(readFileSync('/var/www/html/oficialdata/public/build/manifest.json', 'utf8'))['resources/css/app.css'].file;
+    ...phpTeste, 'tests/Frontend/fixtures/assistente-gaveta.php'], {encoding: 'utf8', maxBuffer: 16 * 1024 * 1024});
+const css = JSON.parse(publico('/build/manifest.json', 'utf8'))['resources/css/app.css'].file;
 const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="csrf-token" content="t">
 <link rel="stylesheet" href="/build/${css}"></head><body>${tela}</body></html>`;
-const publico = '/var/www/html/oficialdata/public';
-const pastaJs = process.env.JS_DIR || publico + '/js';
-const out = '/var/www/html/oficialdata/storage/app/evidencias-frontend/assistente-recomendacao-objetivo-20261120';
-mkdirSync(out, {recursive: true});
+const pastaJs = process.env.JS_DIR;
+const out = evidencias('assistente-recomendacao-objetivo-20261120');
 
 const NAO_COBRADO = 'Nada foi consultado nem cobrado.';
 const catalogo = {tipo: 'catalogo_fontes', tipo_pessoa: 'PF', grupo: 'patrimonio', label: 'Patrimônio e ativos', fontes_no_grupo: 2,
@@ -44,7 +43,7 @@ try {
             const req = route.request();
             const path = new URL(req.url()).pathname;
             if (/^\/(build|js|css|images|binary_files)\//.test(path)) {
-                const arquivo = path.startsWith('/js/') ? pastaJs + path.slice(3) : publico + path;
+                const arquivo = pastaJs && path.startsWith('/js/') ? pastaJs + path.slice(3) : caminhoPublico(path);
                 try {
                     return route.fulfill({body: readFileSync(arquivo), contentType: path.endsWith('.js') ? 'application/javascript' : path.endsWith('.css') ? 'text/css' : 'application/octet-stream'});
                 } catch { return route.fulfill({status: 404, body: ''}); }

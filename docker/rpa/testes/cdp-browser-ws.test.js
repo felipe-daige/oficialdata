@@ -50,6 +50,26 @@ test('clique CDP exige alvo visível e envia mouse somente na aba própria', asy
   } finally { await rm(perfil,{recursive:true,force:true}); }
 });
 
+test('digitarTexto manda keyDown e keyUp por caractere, só na aba própria e só letra ou número', async () => {
+  const perfil = await mkdtemp(join(tmpdir(), 'cdp-teclas-test-'));
+  try {
+    await writeFile(join(perfil,'DevToolsActivePort'),'9222\n/devtools/browser/teste\n');
+    SocketSimulado.conexoes = [];
+    const browser = await conectarPorPerfil({perfil,WebSocketImpl:SocketSimulado});
+    const page = await browser.newPage();
+    await page.digitarTexto('6a1');
+    const socket = SocketSimulado.conexoes.at(-1);
+    const teclas = socket.enviados.filter(m=>m.method==='Input.dispatchKeyEvent');
+    assert.deepEqual(teclas.map(m=>`${m.params.type}:${m.params.key}`),['keyDown:6','keyUp:6','keyDown:a','keyUp:a','keyDown:1','keyUp:1']);
+    assert.deepEqual(teclas.filter(m=>m.params.type==='keyDown').map(m=>[m.params.code,m.params.windowsVirtualKeyCode]),[['Digit6',54],['KeyA',65],['Digit1',49]]);
+    assert.ok(teclas.every(m=>m.sessionId==='sessao-nova'));
+    await assert.rejects(page.digitarTexto('63.112'),/TEXTO_INVALIDO/);
+    const [humana] = await browser.pages();
+    await assert.rejects(humana.digitarTexto('1'),/ABA_ALHEIA/);
+    await browser.disconnect();
+  } finally { await rm(perfil,{recursive:true,force:true}); }
+});
+
 test('erro de navegação não é aceito como página carregada e não vaza URL', async () => {
   const perfil = await mkdtemp(join(tmpdir(), 'cdp-navigation-test-'));
   class SocketFalha extends SocketSimulado {
@@ -314,4 +334,149 @@ test('foto(clip) soma a rolagem da página: o recorte é da janela, o clip do Ch
     assert.equal(fotos()[1].params.clip, undefined);
     await browser.disconnect();
   } finally { await rm(perfil, { recursive: true, force: true }); }
+});
+
+const hostTJSP = 'certidoes.tjsp.jus.br';
+const abrirAbaDeTeste = async (t, WebSocketImpl = SocketSimulado) => {
+  const nav = await conectarPorPerfil({
+    endpoint: { porta: 9222, caminho: '/devtools/browser/teste' }, WebSocketImpl, consentir: null,
+  });
+  t.after(() => nav.disconnect());
+  const page = await nav.newPage();
+  const socket = SocketSimulado.conexoes.at(-1);
+  const pausar = (requestId, url, sessionId = 'sessao-nova') => {
+    const request = { url, headers: { 'user-AGENT': 'Chrome', 'sec-ch-ua': '"Chromium"', Accept: 'text/html' } };
+    socket.onmessage({ data: JSON.stringify({ method: 'Fetch.requestPaused', sessionId, params: { requestId, request } }) });
+  };
+  return { nav, page, socket, pausar };
+};
+
+test('agente por host só na sessão da aba própria, inclusive na volta do gov.br', async (t) => {
+  const { nav, page, socket, pausar } = await abrirAbaDeTeste(t);
+  const [humana] = await nav.pages();
+  await assert.rejects(humana.usarAgenteNoHost(hostTJSP, 'GuzzleHttp/7'), /ABA_ALHEIA/);
+  await page.usarAgenteNoHost(hostTJSP, 'GuzzleHttp/7');
+
+  pausar('alheia', 'https://certidoes.tjsp.jus.br/', 'sessao-humana');
+  pausar('ida', 'https://certidoes.tjsp.jus.br/identificarSolicitante');
+  pausar('login', 'https://sso.acesso.gov.br/login?state=privado');
+  pausar('desafio', 'https://newassets.hcaptcha.com/x');
+  pausar('outro', 'https://certidoes.tjsp.jus.br.exemplo.test/');
+  pausar('volta', 'https://certidoes.tjsp.jus.br/callback?code=privado');
+  await page.close();
+
+  const comandos = socket.enviados.filter(m => m.method.startsWith('Fetch.'));
+  assert.ok(comandos.every(m => m.sessionId === 'sessao-nova'));
+  assert.deepEqual(comandos[0].params.patterns, [
+    { urlPattern: 'https://certidoes.tjsp.jus.br/*', requestStage: 'Request' },
+  ]);
+  const headers = [
+    { name: 'sec-ch-ua', value: '"Chromium"' }, { name: 'Accept', value: 'text/html' },
+    { name: 'User-Agent', value: 'GuzzleHttp/7' },
+  ];
+  assert.deepEqual(comandos.filter(m => m.method === 'Fetch.continueRequest').map(m => m.params), [
+    { requestId: 'ida', headers }, { requestId: 'login' }, { requestId: 'desafio' },
+    { requestId: 'outro' }, { requestId: 'volta', headers },
+  ]);
+  assert.equal(comandos.at(-1).method, 'Fetch.disable');
+  assert.equal(socket.enviados.at(-1).method, 'Target.closeTarget');
+  assert.ok(!socket.enviados.some(m => m.method.endsWith('setUserAgentOverride')));
+});
+
+test('erro ao trocar o agente libera o pedido original antes de fechar e sinaliza a falha sem URL', async (t) => {
+  class RecusaCabecalhos extends SocketSimulado {
+    send(json) {
+      const m = JSON.parse(json);
+      if (m.method !== 'Fetch.continueRequest' || !m.params.headers) return super.send(json);
+      this.enviados.push(m);
+      setImmediate(() => this.onmessage({ data: JSON.stringify({ id: m.id, error: { message: 'erro?state=privado' } }) }));
+    }
+  }
+  const { page, socket, pausar } = await abrirAbaDeTeste(t, RecusaCabecalhos);
+  const sinal = await page.usarAgenteNoHost(hostTJSP, 'GuzzleHttp/7');
+  pausar('pendente', 'https://certidoes.tjsp.jus.br/volta?state=privado');
+  await page.close();
+  assert.equal(sinal.reason.code, 'CDP_INTERCEPCAO');
+  assert.match(sinal.reason.message, /Fetch\.continueRequest/);
+  assert.doesNotMatch(sinal.reason.message, /privado/);
+  assert.deepEqual(socket.enviados.slice(-3).map(m => m.method), ['Fetch.continueRequest', 'Fetch.disable', 'Target.closeTarget']);
+  assert.deepEqual(socket.enviados.at(-3).params, { requestId: 'pendente' });
+});
+
+test('se o Chrome recusar as duas continuações, aborta o pedido e desativa Fetch ao soltar a sessão', async (t) => {
+  class RecusaContinuar extends SocketSimulado {
+    send(json) {
+      const m = JSON.parse(json);
+      if (m.method !== 'Fetch.continueRequest') return super.send(json);
+      queueMicrotask(() => this.onmessage({ data: JSON.stringify({ id: m.id, error: { message: 'erro' } }) }));
+    }
+  }
+  const { page, socket, pausar } = await abrirAbaDeTeste(t, RecusaContinuar);
+  await page.usarAgenteNoHost(hostTJSP, 'GuzzleHttp/7');
+  pausar('p', 'https://certidoes.tjsp.jus.br/');
+  await page.soltar();
+  assert.deepEqual(socket.enviados.slice(-3).map(m => m.method), ['Fetch.failRequest', 'Fetch.disable', 'Target.detachFromTarget']);
+  assert.deepEqual(socket.enviados.at(-3).params, { requestId: 'p', errorReason: 'Aborted' });
+});
+
+test('Fetch.enable recusado encerra a tentativa com erro identificável sem dados do protocolo', async (t) => {
+  class RecusaFetch extends SocketSimulado {
+    send(json) {
+      const m = JSON.parse(json);
+      if (m.method !== 'Fetch.enable') return super.send(json);
+      queueMicrotask(() => this.onmessage({ data: JSON.stringify({ id: m.id, error: { message: 'URL?nonce=privado' } }) }));
+    }
+  }
+  const { page } = await abrirAbaDeTeste(t, RecusaFetch);
+  await assert.rejects(page.usarAgenteNoHost(hostTJSP, 'GuzzleHttp/7'), e =>
+    e.code === 'CDP_INTERCEPCAO' && e.message.includes('Fetch.enable') && !e.message.includes('privado'));
+});
+
+test('navegação expõe o código net::ERR do Chrome sem copiar a URL de erro', async (t) => {
+  class ConexaoCortada extends SocketSimulado {
+    send(json) {
+      const m = JSON.parse(json);
+      if (m.method !== 'Page.navigate') return super.send(json);
+      const result = { errorText: 'net::ERR_EMPTY_RESPONSE at https://portal.test/?state=privado&nonce=secreto' };
+      queueMicrotask(() => this.onmessage({ data: JSON.stringify({ id: m.id, result }) }));
+    }
+  }
+  const { page } = await abrirAbaDeTeste(t, ConexaoCortada);
+  await assert.rejects(page.goto('https://portal.test/?state=privado'), e =>
+    e.code === 'CDP_NAVEGACAO' && e.erroChrome === 'net::ERR_EMPTY_RESPONSE'
+    && !/portal\.test|privado|secreto/.test(e.message + JSON.stringify(e)));
+});
+
+test('observa só o documento principal da aba própria e distingue redirecionamento de corte na volta', async (t) => {
+  const { nav, page, socket } = await abrirAbaDeTeste(t);
+  const [humana] = await nav.pages();
+  const vistos = [];
+  await assert.rejects(humana.observarNavegacao(() => {}), /ABA_ALHEIA/);
+  await page.observarNavegacao((host, erro) => vistos.push([host, erro]));
+  const enviar = (metodo, dados, sessionId = 'sessao-nova') => socket.onmessage({
+    data: JSON.stringify({ sessionId, method: 'Network.' + metodo, params: {
+      type: 'Document', frameId: 'nova', requestId: 'nav', ...dados,
+    } }),
+  });
+  const request = { url: 'https://sso.acesso.gov.br/authorize?state=privado' };
+  enviar('requestWillBeSent', { request });
+  enviar('requestWillBeSent', { request: { url: 'https://certidoes.tjsp.jus.br/volta?nonce=privado' }, redirectResponse: { status: 302 } });
+  enviar('requestWillBeSent', { frameId: 'iframe', requestId: 'outro', request });
+  enviar('responseReceived', { requestId: 'outro' });
+  enviar('loadingFailed', { errorText: 'net::ERR_ABORTED', canceled: true });
+  enviar('loadingFailed', { errorText: 'net::ERR_INVALID_URL' }, 'sessao-humana');
+  enviar('loadingFailed', { errorText: 'net::ERR_EMPTY_RESPONSE?state=privado' });
+  await page.close();
+  enviar('loadingFailed', { errorText: 'net::ERR_ABORTED' });
+  assert.deepEqual(vistos, [['sso.acesso.gov.br', undefined], [hostTJSP, 'net::ERR_EMPTY_RESPONSE']]);
+  assert.ok(!socket.enviados.some(m => m.method.startsWith('Fetch.')));
+});
+
+test('perda da conexão sinaliza o fim da interceptação mesmo sem comando pendente', async (t) => {
+  const { page, socket } = await abrirAbaDeTeste(t);
+  const sinal = await page.usarAgenteNoHost(hostTJSP, 'GuzzleHttp/7');
+  socket.close();
+  assert.equal(sinal.aborted, true);
+  assert.equal(sinal.reason.code, 'CDP_INTERCEPCAO');
+  assert.match(sinal.reason.message, /conexão CDP encerrada/);
 });

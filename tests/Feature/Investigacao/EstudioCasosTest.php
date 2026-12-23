@@ -1,0 +1,357 @@
+<?php
+
+use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
+use App\Models\Participante;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+const CASOS_ESTUDIO = '/app/investigacao/estudio';
+const LISTA_CASOS = CASOS_ESTUDIO.'/lista?modo=casos&page=';
+
+beforeEach(function () {
+    Http::preventStrayRequests();
+    config(['mapas.ativo' => false, 'rfb.enriquecimento_max' => 0]);
+    $this->freezeSecond();
+    $this->admin = User::factory()->create(['is_admin' => true]);
+    $this->actingAs($this->admin);
+});
+
+afterEach(fn () => Http::assertNothingSent());
+
+function casoEstudio(int $u, string $doc, string $nome, int $dias = 0, array $layout = []): int
+{
+    DB::table('pessoas')->insertOrIgnore(['user_id' => $u, 'documento' => $doc, 'nome' => "Ficha $nome"]);
+    $id = DB::table('investigacoes')->insertGetId([
+        'user_id' => $u, 'alvo_documento' => $doc, 'alvo_tipo' => 'documento', 'nome' => $nome,
+        'updated_at' => now()->subDays($dias),
+    ]);
+    if ($layout) {
+        DB::table('investigacao_painel')->insert(['user_id' => $u, 'investigacao_id' => $id, 'layout' => json_encode($layout)]);
+    }
+
+    return $id;
+}
+
+function resultadoCasoEstudio(int $u, string $doc, array $dados, int $dias = 0, array $previstas = [], ?int $participante = null): ConsultaResultado
+{
+    $lote = ConsultaLote::create(['user_id' => $u, 'status' => $previstas ? 'processando' : 'concluido',
+        'total_participantes' => 1, 'fontes_selecionadas' => $previstas ?: array_keys($dados)]);
+
+    return ConsultaResultado::create([
+        'consulta_lote_id' => $lote->id, 'alvo_documento' => $doc, 'participante_id' => $participante,
+        'status' => $previstas ? 'pendente' : 'sucesso', 'consultado_em' => now()->subDays($dias), 'resultado_dados' => $dados,
+    ]);
+}
+
+it('lê a finalidade do caso da ficha sem confundir casos do mesmo documento nem contas', function () {
+    $u = $this->admin->id;
+    $doc = '52998224725';
+    $anterior = casoEstudio($u, $doc, 'Contrato', 3);
+    $recente = casoEstudio($u, $doc, 'Cobrança');
+    $outro = casoEstudio($u, '11144477735', 'Outro');
+    $alheio = casoEstudio(User::factory()->create()->id, $doc, 'Alheio');
+    foreach ([$anterior => 'Risco na assinatura do contrato', $recente => 'Cobrança de Dívida',
+        $outro => 'Análise de Risco', $alheio => 'Finalidade de outra conta'] as $caso => $motivo) {
+        DB::table('investigacoes')->where('id', $caso)->update(['finalidade_lgpd' => $motivo]);
+    }
+    $id = DB::table('pessoas')->where(['user_id' => $u, 'documento' => $doc])->value('id');
+    $url = CASOS_ESTUDIO."/perfil/$id";
+    $antes = DB::table('investigacoes')->orderBy('id')->get();
+    $this->postJson($url)->assertOk()->assertJsonPath('caso', $recente)
+        ->assertJsonPath('finalidade_lgpd', 'Cobrança de Dívida');
+    $perfil = $this->postJson($url, ['caso' => $anterior])->assertOk()->assertJsonPath('caso', $anterior)
+        ->assertJsonPath('finalidade_lgpd', 'Risco na assinatura do contrato');
+    expect($perfil->headers->get('Cache-Control'))->toContain('no-store');
+    foreach ([$outro, $alheio] as $caso) {
+        $this->postJson($url, compact('caso'))->assertOk()->assertJsonPath('caso', null)
+            ->assertJsonPath('finalidade_lgpd', null);
+    }
+    app(\App\Services\Investigacao\AcervoInvestigativo::class)
+        ->registrar($u, $doc, null, 'caso', (string) $outro, 'Quadro', 'Descoberta', $outro);
+    $this->postJson($url, ['caso' => $outro])->assertOk()->assertJsonPath('caso', $outro)
+        ->assertJsonPath('finalidade_lgpd', 'Análise de Risco');
+    $this->postJson($url, ['caso' => $outro, 'somente_locais' => true])->assertOk()->assertJsonMissingPath('finalidade_lgpd');
+    $this->getJson(CASOS_ESTUDIO."/ficha/$id")->assertOk()->assertJsonMissingPath('finalidade_lgpd')
+        ->assertJsonMissingPath('origens.0.finalidade_lgpd');
+    expect(DB::table('investigacoes')->orderBy('id')->get())->toEqual($antes);
+});
+
+it('prioriza conclusão, consulta, novidade e sete dias de inatividade e conta todos os filtros dentro da busca', function () {
+    $u = $this->admin->id;
+    $doc = '52998224725';
+    $outro = '11144477735';
+    casoEstudio($u, $doc, 'Norte encerrado', 20, ['situacao' => 'concluido']);
+    casoEstudio($u, $doc, 'Norte em consulta', 20);
+    resultadoCasoEstudio($u, $doc, ['cadastro_pf' => ['situacao_cadastral' => 'Regular']], 10);
+    resultadoCasoEstudio($u, $doc, ['_fontes_meta' => ['protestos' => ['status' => 'SUCESSO']],
+        'protestos' => ['nada_consta' => true]], 0, ['protestos', 'cndt']);
+    casoEstudio($u, $outro, 'Norte sem abrir', 20);
+    casoEstudio($u, $outro, 'Sul aberto antes', 12, ['visto_em' => now()->subDays(11)->toISOString()]);
+    casoEstudio($u, $outro, 'Sul visto', 7, ['visto_em' => now()->toISOString()]);
+    casoEstudio($u, $outro, 'Sul atualizado', 6, ['visto_em' => now()->toISOString()]);
+    resultadoCasoEstudio($u, $outro, ['protestos' => ['status' => 'Negativa']], 10);
+    DB::table('pessoas')->where('user_id', $u)->update(['nome' => 'Nome comum']);
+    $url = LISTA_CASOS.'1';
+    $resp = $this->getJson($url)->assertOk()->assertJsonPath('contagens', [
+        'todos' => 6, 'novidade' => 2, 'consultando' => 1, 'parado' => 1, 'concluido' => 1,
+    ])->assertJsonPath('casos.0.ultimo_achado', null)->assertJsonPath('casos.2.dias_parado', 7)
+        ->assertJsonPath('casos.3.andamento.feitas', 1)->assertJsonPath('casos.3.andamento.total', 2)
+        ->assertJsonPath('casos.3.andamento.faltam.0', App\Support\NomeFonte::de('cndt'))
+        ->assertJsonPath('casos.5.andamento', null);
+    expect(array_column($resp->json('casos'), 'situacao'))->toBe(['novidade', 'novidade', 'parado', 'consultando', 'andamento', 'concluido']);
+    foreach (['todos' => 3, 'novidade' => 1, 'consultando' => 1, 'parado' => 0, 'concluido' => 1] as $filtro => $total) {
+        $this->getJson($url.'&q=norte&situacao='.$filtro)->assertOk()->assertJsonPath('total', $total)
+            ->assertJsonCount($total, 'casos')->assertJsonPath('contagens', [
+                'todos' => 3, 'novidade' => 1, 'consultando' => 1, 'parado' => 0, 'concluido' => 1,
+            ]);
+    }
+});
+
+it('ordena antes de paginar, pelo resultado novo ou pela última atividade, em 25 casos', function () {
+    $u = $this->admin->id;
+    $ids = [];
+    foreach (range(1, 25) as $n) {
+        $doc = sprintf('%011d', $n);
+        $ids[$n] = casoEstudio($u, $doc, 'Grupo '.$n, $n);
+        if ($n >= 22) {
+            resultadoCasoEstudio($u, $doc, ['cadastro_pf' => ['situacao_cadastral' => 'Regular']], 34 - $n);
+        }
+    }
+    $ler = function ($ordem) {
+        $paginas = [];
+        foreach ([1 => 20, 2 => 5] as $pag => $quantidade) {
+            $resposta = $this->getJson(LISTA_CASOS.$pag.$ordem)->assertOk()->assertJsonCount($quantidade, 'casos')
+                ->assertJsonPath('paginas', 2)->assertJsonPath('contagens.todos', 25)
+                ->assertJsonPath('contagens.novidade', 4)->assertJsonPath('contagens.parado', 15);
+            array_push($paginas, ...array_column($resposta->json('casos'), 'id'));
+        }
+
+        return $paginas;
+    };
+    $acao = array_merge(range(25, 22), range(21, 7), range(1, 6));
+    $recentes = array_merge(range(1, 8), [25, 9, 24, 10, 23, 11, 22, 12], range(13, 21));
+    $porNumero = fn ($n) => $ids[$n];
+    expect($ler(''))->toBe(array_map($porNumero, $acao))
+        ->and($ler('&ordem=acao'))->toBe(array_map($porNumero, $acao))
+        ->and($ler('&ordem=recentes'))->toBe(array_map($porNumero, $recentes));
+    $this->getJson(LISTA_CASOS.'1&situacao=parado')->assertJsonCount(15, 'casos')->assertJsonPath('contagens.todos', 25);
+});
+
+it('registra visto_em em ambas as aberturas sem mudar a revisão nem permitir sua substituição pelo cliente', function (string $tela) {
+    $doc = '52998224725';
+    $id = casoEstudio($this->admin->id, $doc, 'Exemplo', 9);
+    $url = CASOS_ESTUDIO.'/caso/'.$id;
+    $abrir = fn () => $tela === 'resumo' ? $this->getJson(CASOS_ESTUDIO.'/resumo/'.$id.'?leitura=1') : $this->postJson($url);
+    $leitura = fn () => DB::table('investigacao_painel')->where('investigacao_id', $id)->value('layout->visto_em');
+    resultadoCasoEstudio($this->admin->id, $doc, ['cadastro_pf' => ['situacao_cadastral' => 'Regular']], 1);
+    $this->getJson(LISTA_CASOS.'1')->assertJsonPath('casos.0.situacao', 'novidade');
+    $this->assertDatabaseCount('investigacao_painel', 0);
+    $abrir()->assertOk()->assertJsonPath('revisao', 0)->assertJsonMissingPath('layout.visto_em');
+    expect($leitura())->toBe(now()->toISOString());
+    $this->getJson(LISTA_CASOS.'1')->assertJsonPath('casos.0.situacao', 'andamento');
+    $this->travel(2)->minutes();
+    resultadoCasoEstudio($this->admin->id, $doc, ['protestos' => ['nada_consta' => true]]);
+    $this->getJson(LISTA_CASOS.'1')->assertJsonPath('casos.0.situacao', 'novidade');
+    $abrir()->assertOk()->assertJsonPath('revisao', 0);
+    $visto = now()->toISOString();
+    $this->travel(1)->minute();
+    $this->putJson($url, ['layout' => ['visto_em' => now()->toISOString()], 'revisao' => 0])->assertUnprocessable();
+    $this->putJson($url, ['layout' => ['nota' => 'Nova nota'], 'revisao' => 0])->assertOk()->assertJsonPath('revisao', 1);
+    expect($leitura())->toBe($visto);
+    $this->getJson(LISTA_CASOS.'1')->assertJsonPath('casos.0.situacao', 'andamento')->assertJsonPath('casos.0.revisao', 1);
+})->with(['resumo', 'quadro']);
+
+it('não marca a leitura quando o resumo é pedido só pelo nome do caso', function () {
+    $doc = '52998224725';
+    $id = casoEstudio($this->admin->id, $doc, 'Exemplo', 9);
+    resultadoCasoEstudio($this->admin->id, $doc, ['cadastro_pf' => ['situacao_cadastral' => 'Regular']], 1);
+    $this->getJson(CASOS_ESTUDIO.'/resumo/'.$id)->assertOk()->assertJsonPath('nome', 'Exemplo');
+    $this->assertDatabaseCount('investigacao_painel', 0);
+    $this->getJson(LISTA_CASOS.'1')->assertJsonPath('casos.0.situacao', 'novidade');
+});
+
+it('conclui e reabre pela revisão da lista, protege o quadro e recusa a edição concorrente', function () {
+    $layout = ['tarefa' => 'Conferir', 'nota' => 'Anotação', 'posicoes' => ['raiz' => ['x' => 3, 'y' => 8]], 'visto_em' => now()->toISOString()];
+    $id = casoEstudio($this->admin->id, '52998224725', 'Revisão', 0, $layout);
+    $url = CASOS_ESTUDIO.'/caso/'.$id;
+    $revisao = $this->getJson(LISTA_CASOS.'1')->assertJsonMissingPath('casos.0.layout')->json('casos.0.revisao');
+    $this->putJson($url, ['revisao' => $revisao, 'resumo' => true, 'layout' => ['situacao' => 'concluido']])
+        ->assertOk()->assertJsonPath('revisao', 1);
+    $abrir = ['resumo' => true, 'layout' => ['situacao' => 'andamento']];
+    $this->putJson($url, $abrir + ['revisao' => $revisao])->assertConflict();
+    $this->getJson(LISTA_CASOS.'1')->assertJsonPath('casos.0.situacao', 'concluido')->assertJsonPath('casos.0.revisao', 1);
+    $this->putJson($url, $abrir + ['revisao' => 1])->assertOk()->assertJsonPath('revisao', 2);
+    $this->getJson(LISTA_CASOS.'1')->assertJsonPath('casos.0.situacao', 'andamento');
+    expect(json_decode(DB::table('investigacao_painel')->where('investigacao_id', $id)->value('layout'), true))
+        ->toMatchArray($layout + ['situacao' => 'andamento']);
+});
+
+it('não mistura pessoa, lote, resultado, participante ou consulta fora do histórico com o mesmo documento', function () {
+    $u = $this->admin->id;
+    $outra = User::factory()->create()->id;
+    $doc = '52998224725';
+    casoEstudio($outra, $doc, 'Alheio');
+    casoEstudio($u, $doc, 'Meu caso');
+    $dados = ['investigativa_cpf' => ['enderecos' => ['Rua de outra conta, 200, Santos/SP']]];
+    resultadoCasoEstudio($outra, $doc, $dados);
+    resultadoCasoEstudio($outra, $doc, [], 0, ['protestos']);
+    $p = Participante::create(['user_id' => $outra, 'cliente_id' => donoTeste($outra), 'documento' => $doc, 'razao_social' => 'Outro']);
+    resultadoCasoEstudio($u, $doc, $dados, 0, [], $p->id);
+    resultadoCasoEstudio($u, $doc, $dados)->lote->update(['fontes_selecionadas' => null]);
+    $this->getJson(LISTA_CASOS.'1')->assertOk()->assertJsonCount(1, 'casos')->assertJsonPath('casos.0.nome_ficha', 'Ficha Meu caso')
+        ->assertJsonPath('casos.0.situacao', 'andamento')->assertJsonPath('casos.0.andamento', null)
+        ->assertJsonPath('casos.0.fontes', [])->assertJsonPath('casos.0.ultimo_achado', null);
+    DB::table('pessoas')->where('user_id', $u)->delete();
+    $this->getJson(LISTA_CASOS.'1')->assertOk()->assertJsonPath('casos.0.ficha_id', null)->assertJsonPath('casos.0.nome_ficha', null);
+});
+
+it('reconhece o participante do lote antes da primeira resposta', function () {
+    $u = $this->admin->id;
+    $doc = '52998224725';
+    casoEstudio($u, $doc, 'Fila');
+    $p = Participante::create(['user_id' => $u, 'cliente_id' => donoTeste($u), 'documento' => $doc, 'razao_social' => 'Teste']);
+    $lote = ConsultaLote::create(['user_id' => $u, 'status' => 'pendente', 'total_participantes' => 1, 'fontes_selecionadas' => ['cadastro_quod']]);
+    $lote->participantes()->attach($p->id);
+    $this->getJson(LISTA_CASOS.'1')->assertOk()->assertJsonPath('casos.0.situacao', 'consultando')
+        ->assertJsonPath('casos.0.andamento.feitas', 0)->assertJsonPath('casos.0.andamento.total', 1);
+});
+
+it('mantém o achado anterior durante a reconsulta sem contar a fonte ativa como encerrada', function () {
+    $u = $this->admin->id;
+    $doc = '52998224725';
+    casoEstudio($u, $doc, 'Reconsulta');
+    $tab = (string) Illuminate\Support\Str::uuid();
+    $resultado = resultadoCasoEstudio($u, $doc, [
+        '_rede_execucao' => [
+            'tab_id' => $tab, 'ativas' => ['cadastro_pf'], 'ativa_em' => now()->toIso8601String(),
+            'fontes' => [['chave' => 'cadastro_pf'], ['chave' => 'cnd_federal']],
+        ],
+        '_fontes_meta' => [
+            'cadastro_pf' => ['status' => 'SUCESSO', 'em' => now()->subDays(2)->toIso8601String()],
+            'cnd_federal_direta' => ['status' => 'SUCESSO', 'em' => now()->subMinute()->toIso8601String()],
+        ],
+        'cadastro_pf' => ['situacao_cadastral' => 'Regular'],
+        'cnd_federal_direta' => ['status' => 'Negativa'],
+    ], 0, ['cadastro_pf', 'cnd_federal', 'protestos']);
+    $lote = ConsultaLote::findOrFail($resultado->consulta_lote_id);
+    $lote->update(['tab_id' => $tab]);
+    $this->getJson(LISTA_CASOS.'1')->assertOk()->assertJsonPath('casos.0.situacao', 'consultando')
+        ->assertJsonPath('casos.0.andamento', ['feitas' => 1, 'total' => 2, 'faltam' => [App\Support\NomeFonte::de('cadastro_pf')]])
+        ->assertJsonPath('casos.0.fontes.1.resumo', 'CPF regular');
+    // A execução anterior deixa de valer quando muda a aba do lote.
+    $lote->update(['tab_id' => (string) Illuminate\Support\Str::uuid()]);
+    $this->getJson(LISTA_CASOS.'1')->assertOk()->assertJsonPath('casos.0.andamento', [
+        'feitas' => 2, 'total' => 3, 'faltam' => [App\Support\NomeFonte::de('protestos')],
+    ]);
+});
+
+it('conta as fontes de um lote por plano antes de haver resultado', function () {
+    $u = $this->admin->id;
+    $doc = '52998224725';
+    casoEstudio($u, $doc, 'Fila por plano');
+    $p = Participante::create(['user_id' => $u, 'cliente_id' => donoTeste($u), 'documento' => $doc, 'razao_social' => 'Teste']);
+    $plano = DB::table('monitoramento_planos')->insertGetId(['codigo' => 'exemplo_casos', 'nome' => 'Exemplo',
+        'descricao' => '', 'custo_creditos' => 0, 'consultas_incluidas' => json_encode(['cnd_federal', 'cndt'])]);
+    $lote = ConsultaLote::create(['user_id' => $u, 'status' => 'pendente', 'total_participantes' => 1, 'plano_id' => $plano]);
+    $lote->participantes()->attach($p->id);
+    $this->getJson(LISTA_CASOS.'1')->assertOk()->assertJsonPath('casos.0.andamento.feitas', 0)
+        ->assertJsonPath('casos.0.andamento.total', 2)->assertJsonCount(2, 'casos.0.andamento.faltam');
+});
+
+it('faz uma leitura de resultados em lote com o mesmo número de queries para cinco e vinte raízes', function () {
+    $u = $this->admin->id;
+    foreach (range(1, 20) as $i) {
+        $doc = sprintf('%011d', $i);
+        casoEstudio($u, $doc, $i <= 5 ? "Cinco $i" : "Grupo $i");
+        resultadoCasoEstudio($u, $doc, ['protestos' => ['registros' => [['cartorio' => "Cartório $i", 'valor_protestado' => 120]]]]);
+    }
+    $medir = function (string $q, int $linhas) {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $r = $this->getJson(LISTA_CASOS.'1'.$q)->assertOk()->assertJsonCount($linhas, 'casos');
+        $consultas = collect(DB::getQueryLog())->pluck('query');
+        DB::disableQueryLog();
+        expect($consultas->filter(fn ($sql) => str_contains($sql, 'as previas_estudio')))->toHaveCount(1);
+        foreach ($r->json('casos') as $caso) {
+            expect($caso['ultimo_achado']['valor'])->toBe('Cartório '.(int) $caso['alvo_documento'].', R$ 120,00');
+        }
+
+        return $consultas->count();
+    };
+    // A primeira passagem carrega as permissões e o plano da conta no middleware.
+    $this->getJson(LISTA_CASOS.'1')->assertOk();
+    expect($medir('&q=Cinco', 5))->toBe($medir('', 20));
+});
+
+it('mostra o primeiro dado útil da ficha e mantém a resposta concluída se a reconsulta falhar', function () {
+    $u = $this->admin->id;
+    $doc = '52998224725';
+    casoEstudio($u, $doc, 'Diligência');
+    resultadoCasoEstudio($u, $doc, ['cadastro_quod' => ['registros' => [
+        ['tipo' => 'Endereço', 'contato' => 'Rua Antiga, 123, Centro, Santos/SP', 'visto_em' => '01/10/2020'],
+        ['tipo' => 'Endereço', 'contato' => 'Rua das Acácias, 210, Campinas/SP', 'visto_em' => '10/12/2026'],
+    ], 'comprovante' => 'https://example.org/privado.pdf']], 6);
+    resultadoCasoEstudio($u, $doc, ['cadastro_quod' => ['status' => 'ERRO']], 5);
+    $r = $this->getJson(LISTA_CASOS.'1')->assertOk()->assertJsonCount(1, 'casos.0.fontes')
+        ->assertJsonPath('casos.0.ultimo_achado.rotulo', 'Endereço Mais Recente')
+        ->assertJsonPath('casos.0.ultimo_achado.valor', 'Rua das Acácias, 210, Campinas/SP')
+        ->assertJsonPath('casos.0.fontes.0.achou', true)->assertJsonPath('casos.0.fontes.0.chave', 'cadastro_quod')
+        ->assertJsonPath('casos.0.fontes.0.data', now()->subDays(6)->toIso8601String());
+    expect($r->getContent())->not->toContain('privado.pdf', 'Rua Antiga', 'resultado_dados');
+    resultadoCasoEstudio($u, $doc, ['tjmg_eproc_primeiro_grau' => ['status' => 'Positiva', 'total_registros' => 2,
+        'registros' => [['classe' => 'Execução Fiscal', 'valor_causa' => 84300], ['classe' => 'Outra classe']]]], 3);
+    $this->getJson(LISTA_CASOS.'1')->assertOk()->assertJsonPath('casos.0.ultimo_achado.rotulo', 'Processo')
+        ->assertJsonPath('casos.0.ultimo_achado.valor', 'Execução Fiscal, TJMG 1º Grau, R$ 84.300,00');
+    resultadoCasoEstudio($u, $doc, ['cnd_federal' => ['status' => 'Negativa', 'data_validade' => '18/06/2027']], 1);
+    resultadoCasoEstudio($u, $doc, ['protestos' => ['total_registros' => 0]]);
+    $this->getJson(LISTA_CASOS.'1')->assertOk()->assertJsonPath('casos.0.ultimo_achado.rotulo', 'Certidão')
+        ->assertJsonPath('casos.0.ultimo_achado.valor', 'CND Federal negativa, válida até 18/06/2027')
+        ->assertJsonPath('casos.0.fontes.0.achou', false)->assertJsonCount(4, 'casos.0.fontes');
+});
+
+it('usa uma linha da fonte antes do total e reconhece o quadro societário da empresa', function () {
+    $u = $this->admin->id;
+    $doc = '00000000E08G12';
+    casoEstudio($u, $doc, 'Empresa');
+    resultadoCasoEstudio($u, $doc, ['qsa' => [['nome' => 'Sócia Exemplo', 'qualificacao' => 'Administradora']]], 5);
+    $this->getJson(LISTA_CASOS.'1')->assertOk()->assertJsonPath('casos.0.fontes.0.chave', 'cadastro')
+        ->assertJsonPath('casos.0.ultimo_achado.valor', 'Sócia Exemplo, Administradora');
+    resultadoCasoEstudio($u, $doc, ['pesquisa_previa_bens' => ['total_registros' => 4, 'imoveis' => [
+        ['matricula' => '311', 'cartorio' => '1º RI', 'uf' => 'SP'],
+    ]]], 3);
+    $this->getJson(LISTA_CASOS.'1')->assertOk()->assertJsonPath('casos.0.ultimo_achado.valor', 'Matrícula 311, 1º RI, SP');
+    resultadoCasoEstudio($u, $doc, ['tjmg_eproc_primeiro_grau' => ['status' => 'Positiva', 'total_processos' => 5]], 1);
+    $this->getJson(LISTA_CASOS.'1')->assertOk()->assertJsonPath('casos.0.ultimo_achado.valor', '5 registros');
+});
+
+it('não anuncia uma negativa provisória de imóveis como consulta concluída', function () {
+    $u = $this->admin->id;
+    $doc = '52998224725';
+    casoEstudio($u, $doc, 'Imóvel');
+    resultadoCasoEstudio($u, $doc, ['pesquisa_previa_bens' => [
+        'status' => 'Negativa', 'status_consulta' => 'NAO_ENCONTRADO',
+        'total_registros' => 0, 'nada_consta' => false, 'provisorio' => true,
+    ]]);
+    $this->getJson(LISTA_CASOS.'1')->assertOk()->assertJsonPath('casos.0.fontes', [])
+        ->assertJsonPath('casos.0.situacao', 'andamento')->assertJsonPath('casos.0.ultimo_achado', null);
+});
+
+it('mostra o valor da dívida mesmo sem detalhamento e distingue uma CDA do total', function () {
+    $u = $this->admin->id;
+    $doc = '52998224725';
+    casoEstudio($u, $doc, 'Dívidas');
+    resultadoCasoEstudio($u, $doc, ['pgfn_devedores' => [
+        'status' => 'Positiva', 'nada_consta' => false, 'total_registros' => 0, 'registros' => [], 'total_divida' => 1475.90,
+    ]], 1);
+    $this->getJson(LISTA_CASOS.'1')->assertOk()->assertJsonPath('casos.0.fontes.0.achou', true)
+        ->assertJsonPath('casos.0.ultimo_achado.valor', 'R$ 1.475,90');
+    resultadoCasoEstudio($u, $doc, ['pge_sp_divida_ativa' => [
+        'status' => 'Positiva', 'total_registros' => 2, 'valor_total' => 1800,
+        'registros' => [['origem' => 'ICMS', 'normalizad_valor_atualizado' => 1200], ['origem' => 'IPVA', 'valor_atualizado' => 600]],
+    ]]);
+    $this->getJson(LISTA_CASOS.'1')->assertOk()->assertJsonPath('casos.0.ultimo_achado.valor', 'ICMS, R$ 1.200,00');
+});

@@ -1,16 +1,16 @@
+import { evidencias, phpTeste, publico } from './support/caminhos.mjs';
 import { chromium } from '../Browser/Admin/playwright.mjs';
-import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 
-// Blade/layout e grafos reais, somente leitura. Todo transporte do navegador é interceptado.
-const evidence = '/var/www/html/oficialdata/assets-privados/investigacao-canvas-validacao';
-mkdirSync(evidence, { recursive: true });
+// As investigações 20 e 4 são lidas no ambiente de teste. Toda a rede do navegador é interceptada.
+const evidence = evidencias('investigacao-canvas-validacao');
 const browser = await chromium.launch({ headless: true, executablePath: '/root/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome', args: ['--no-sandbox'] });
 const results = [];
 try {
     for (const id of [20, 4]) {
-        const fixture = JSON.parse(execFileSync('docker', ['exec', '-i', '-e', `INV_CANVAS_ID=${id}`, 'oficialdata-app-1', 'php'], {
+        const fixture = JSON.parse(execFileSync('docker', ['exec', '-i', '-e', `INV_CANVAS_ID=${id}`, ...phpTeste], {
             input: readFileSync(new URL('./fixtures/investigacao-canvas.php', import.meta.url)), maxBuffer: 20 * 1024 * 1024,
         }));
         // Câmera sem posição salva para que as capturas mostrem o alvo. Não grava o quadro.
@@ -59,7 +59,7 @@ try {
                 }
                 if (path === `/app/investigacao/${id}`) return route.fulfill({ body: availableTools ? fixture.htmlDossie : fixture.html, contentType: 'text/html' });
                 if (/^\/(build|css|js|images|binary_files)\//.test(path)) {
-                    try { return route.fulfill({ body: readFileSync('/var/www/html/oficialdata/public' + path), contentType:
+                    try { return route.fulfill({ body: publico(path), contentType:
                         path.endsWith('.js') ? 'application/javascript' : path.endsWith('.css') ? 'text/css' : path.endsWith('.woff2') ? 'font/woff2' : path.endsWith('.svg') ? 'image/svg+xml' : 'application/octet-stream' }); }
                     catch { return route.fulfill({ status: 404, body: '' }); }
                 }

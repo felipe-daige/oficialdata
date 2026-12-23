@@ -1,55 +1,113 @@
-window.iniciarPainelEstudio = (icon) => {
+(() => {
+    "use strict";
+    if (document.body.hasAttribute("data-painel-ativo")) return;
+    document.body.setAttribute("data-painel-ativo", "");
     const $ = (s) => document.querySelector(s);
     const all = (s) => [...document.querySelectorAll(s)];
-    for (const el of all("[data-icon]")) el.innerHTML = icon(el.dataset.icon);
-    for (const el of all("[data-close]")) {
-        el.innerHTML = icon("cross");
-        el.onclick = () => el.closest("dialog").close();
-    }
+    if (!$("#bar")) return;
     // Uma consulta pode ter muitos arquivos. Só buscar a prévia expandida.
     function preview(card) {
-        const template = card.querySelector("template");
-        if (!template) return;
-        const loading = card.querySelector(".pdf-loading");
-        if (loading) {
-            const frame = template.content.querySelector("iframe");
-            // Alguns visualizadores não sinalizam o fim da carga. Não cobrir o PDF indefinidamente.
-            const timeout = setTimeout(() => loading.remove(), 20000);
-            const finish = () => {
-                clearTimeout(timeout);
-                loading.remove();
-            };
-            frame.addEventListener("load", finish, { once: true });
-            frame.addEventListener("error", finish, { once: true });
-        }
-        template.replaceWith(template.content);
+        const alvo = card.querySelector(".file-preview");
+        const template = alvo?.querySelector("template");
+        if (!template || alvo.hasAttribute("aria-busy")) return;
+        const frame = template.content.querySelector("iframe").cloneNode();
+        const { aguardar, barra, caixa, repetir } = esqueletoEstudio;
+        const arquivo = new Promise((resolve, reject) => {
+            // Alguns visualizadores não emitem load. Libere a visualização como antes.
+            const timeout = setTimeout(resolve, 20000);
+            frame.addEventListener("load", () => { clearTimeout(timeout); resolve(); }, { once: true });
+            frame.addEventListener("error", () => { clearTimeout(timeout); reject(); }, { once: true });
+        });
+        alvo.replaceChildren(template, frame);
+        aguardar(alvo, arquivo, {
+            nome: "Prévia do " + alvo.dataset.previa,
+            atual: () => frame.isConnected,
+            desenhar() {
+                const pagina = `<div class="es-documento" aria-hidden="true">${barra("45%", 19)}
+                    ${repetir(3, () => `<div class="es-texto">${barra("99%")}${barra("94%")}${barra("71%")}</div>`)}
+                    ${caixa(104, 36)}</div>`;
+                alvo.insertAdjacentHTML("beforeend", pagina);
+            },
+            pronto() {
+                template.remove();
+                alvo.querySelector(".es-documento")?.remove();
+            },
+            erro() {
+                frame.remove();
+                alvo.querySelector(".es-documento")?.remove();
+                alvo.insertAdjacentHTML("beforeend", '<div role="alert">Não foi possível abrir a prévia. <button type="button" class="secondary">Tentar novamente</button></div>');
+                alvo.querySelector("button").onclick = () => preview(card);
+            },
+        });
     }
-    document.addEventListener("toggle", (e) => {
-        if (e.target.matches(".file-card[open]") && e.target.closest("dialog[open]"))
-            preview(e.target);
-    }, true);
-    document.addEventListener("click", (e) => {
-        if (e.target.closest("a")) return;
-        const trigger =
-            e.target.closest("[data-open]") ||
-            e.target.closest(".entry")?.querySelector("[data-open]");
-        if (!trigger) return;
-        const d = document.getElementById(trigger.dataset.open);
-        d.querySelectorAll(".file-card[open]").forEach(preview);
-        d.showModal();
-        d.scrollTop = 0;
+    // O arquivo aberto é o único que pode emprestar seu download ao rodapé.
+    // Havendo mais de um, cada ação continua no cartão do próprio arquivo.
+    function documentos(corpo) {
+        const acoes = [...corpo.querySelectorAll(".file-card")].map(card => ({
+            card, caixa: card.querySelector(".file-actions"), baixar: card.querySelector(".file-actions a.primary"),
+        }));
+        function atualizar() {
+            if (!corpo.isConnected) return;
+            const abertos = acoes.filter(item => item.card.open);
+            let pe;
+            for (const { card, caixa, baixar } of acoes) {
+                if (card.open) preview(card);
+                if (!baixar) continue;
+                const unico = abertos.length === 1 && card.open;
+                baixar.className = unico ? "grande bp" : "primary";
+                if (unico) pe = baixar;
+                else if (baixar.parentElement !== caixa) caixa.prepend(baixar);
+            }
+            EstudioGaveta.pe(pe);
+        }
+        corpo.addEventListener("toggle", e => {
+            if (e.target.matches(".file-card")) atualizar();
+        }, true);
+        atualizar();
+    }
+
+    // O botão continua submetendo o formulário original, inclusive validação e CSRF.
+    function fixarAcao(botao, id) {
+        const form = botao.form;
+        form.id = "acao-" + id;
+        botao.setAttribute("form", form.id);
+        botao.className = "grande bp";
+        EstudioGaveta.pe(botao);
+    }
+
+    const ativos = new WeakMap();
+    document.addEventListener("click", e => {
+        if (e.target.closest("a, dialog")) return;
+        const origem = e.target.closest("[data-open]") || e.target.closest(".entry")?.querySelector("[data-open]");
+        if (!origem) return;
+        const modelo = document.getElementById(origem.dataset.open);
+        if (!(modelo instanceof HTMLTemplateElement)) return;
+        const { titulo, apoio, selo } = modelo.dataset;
+        const monitor = modelo.hasAttribute("data-monitoramento");
+        const corpo = document.createElement("div");
+        corpo.className = "modoEstudio painelItem" + (monitor ? " mon" : "");
+        corpo.style.setProperty("--c", modelo.style.getPropertyValue("--c"));
+        corpo.append(modelo.content.cloneNode(true));
+        window.prepararPainelEstudio(corpo);
+        EstudioGaveta.abrir({
+            tamanho: "menor", titulo: monitor ? tituloEstudio(titulo) : titulo,
+            apoio, selo: estudioModos.selo(selo), corpo, origem,
+        });
+        if (modelo.hasAttribute("data-documentos")) documentos(corpo);
+        else if (monitor) prepareMonitor(corpo, modelo);
+        else if (modelo.id === "enviar") {
+            const files = corpo.querySelector('input[type="file"]');
+            const send = corpo.querySelector('button[type="submit"]');
+            fixarAcao(send, modelo.id);
+            files.onchange = () => {
+                send.disabled = !files.files.length;
+                corpo.querySelector("[data-selecao]").textContent = Array.from(files.files, f => f.name).join(", ");
+            };
+            send.disabled = true;
+        }
     });
-    if (!$("#bar")) return;
     const q = $("#q");
     if ($("#bar").tagName === "FORM") {
-        const files = $('#enviar input[type="file"]');
-        const send = $('#enviar button[type="submit"]');
-        const updateSend = () => {
-            send.disabled = !files.files.length;
-        };
-        files.addEventListener("change", updateSend);
-        updateSend();
-
         for (const button of all("[data-origin]"))
             button.onclick = () => {
                 $("#bar").elements.origem.value = button.dataset.origin;
@@ -65,15 +123,16 @@ window.iniciarPainelEstudio = (icon) => {
             .toLowerCase()
             .normalize("NFD")
             .replace(/[\u0300-\u036f.\/-]/g, "");
-    const entries = all(".entry");
+    const entries = all(".entry").map(el => [el, normalize(el.textContent)]);
     function filter() {
         const group = $("[data-filter][aria-pressed=true]").dataset.filter;
         const term = normalize(q.value.trim());
-        for (const el of entries)
-            el.hidden =
-                (group !== "todos" && group !== el.dataset.state) ||
-                !normalize(el.textContent).includes(term);
-        const count = entries.filter((el) => !el.hidden).length;
+        let count = 0;
+        for (const [el, name] of entries) {
+            const hidden = (group !== "todos" && group !== el.dataset.state) || !name.includes(term);
+            if (el.hidden !== hidden) el.hidden = hidden;
+            if (!hidden) count++;
+        }
         $(".empty").hidden = count > 0;
         $("#matches").textContent = count + (count === 1 ? " monitoramento" : " monitoramentos");
         $("#clearFilters").hidden = group === "todos" && !q.value;
@@ -86,20 +145,7 @@ window.iniciarPainelEstudio = (icon) => {
     function updateEstimate(select) {
         const form = select.form;
         form.querySelector("output").textContent = select.selectedOptions[0].dataset.cost;
-        form.querySelector("button").disabled = select.selectedOptions[0].defaultSelected;
-    }
-    for (const drawer of all(".mon dialog")) {
-        drawer.onclose = () => {
-            drawer.querySelector("[role=alert]").textContent = "";
-            for (const select of drawer.querySelectorAll("select:enabled")) {
-                select.form.reset();
-                updateEstimate(select);
-            }
-        };
-    }
-    for (const select of all(".mon select")) {
-        select.onchange = () => updateEstimate(select);
-        updateEstimate(select);
+        form.elements.salvar.disabled = select.selectedOptions[0].defaultSelected;
     }
     q.oninput = filter;
     for (const b of all("[data-filter]"))
@@ -108,34 +154,63 @@ window.iniciarPainelEstudio = (icon) => {
                 other.setAttribute("aria-pressed", String(other === b));
             filter();
         };
-    for (const form of all("[data-update]"))
-        form.onsubmit = async (e) => {
-            e.preventDefault();
-            const dialog = form.closest("dialog");
-            const error = dialog.querySelector("[role=alert]");
-            const body = new FormData(form);
-            const enabled = dialog.querySelectorAll("form button:enabled, form select:enabled");
-            enabled.forEach((b) => (b.disabled = true));
-            error.textContent = "";
-            try {
-                const res = await fetch(form.action, {
-                    method: "POST",
-                    body,
-                    headers: { Accept: "application/json" },
+    function prepareMonitor(corpo, modelo) {
+        const formularios = [...corpo.querySelectorAll("[data-update]")];
+        const controles = [...corpo.querySelectorAll("form button, form select")];
+        const erro = corpo.querySelector("[role=alert]");
+        function bloquear(ocupado) {
+            corpo.toggleAttribute("inert", ocupado);
+            if (ocupado) corpo.setAttribute("aria-busy", "true");
+            else corpo.removeAttribute("aria-busy");
+            for (const campo of controles) campo.disabled = ocupado;
+            if (!ocupado) corpo.querySelectorAll("select").forEach(updateEstimate);
+        }
+        for (const form of formularios) {
+            const select = form.querySelector("select");
+            if (select) select.onchange = () => updateEstimate(select);
+            form.onsubmit = e => {
+                e.preventDefault();
+                if (ativos.has(modelo)) return;
+                erro.textContent = "";
+                const body = new FormData(form);
+                bloquear(true);
+                const pedido = save(form.action, body);
+                ativos.set(modelo, pedido);
+                pedido.then(mensagem => {
+                    ativos.delete(modelo);
+                    terminar(mensagem);
                 });
-                const data = await res.json();
-                if (res.ok && data.success) {
-                    location.reload();
-                    return;
-                }
-                error.textContent =
-                    data.error || data.message || "Não foi possível salvar.";
-            } catch {
-                error.textContent =
-                    "Não foi possível confirmar a alteração. Recarregue a página.";
+            };
+        }
+        function terminar(mensagem) {
+            if (!corpo.isConnected) return;
+            bloquear(false);
+            erro.textContent = mensagem;
+            erro.scrollIntoView({ block: "nearest" });
+        }
+        // Não separar uma ação da assinatura correspondente em uma ficha agrupada.
+        if (corpo.querySelectorAll("section").length === 1) {
+            const principal = corpo.querySelector("form .primary") || corpo.querySelector("form .secondary");
+            if (principal) fixarAcao(principal, modelo.id);
+        }
+        bloquear(ativos.has(modelo));
+        ativos.get(modelo)?.then(terminar);
+    }
+    async function save(url, body) {
+        try {
+            const res = await fetch(url, {
+                method: "POST",
+                body,
+                headers: { Accept: "application/json" },
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                location.reload();
+                return;
             }
-            enabled.forEach((b) => (b.disabled = false));
-            dialog.querySelectorAll("select").forEach(updateEstimate);
-            error.scrollIntoView({ block: "nearest" });
-        };
-};
+            return data.error || data.message || "Não foi possível salvar.";
+        } catch {
+            return "Não foi possível confirmar a alteração. Recarregue a página.";
+        }
+    }
+})();

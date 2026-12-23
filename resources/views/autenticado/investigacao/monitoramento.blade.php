@@ -1,4 +1,4 @@
-@extends('autenticado.investigacao._painel-estudio', ['titulo'=>'Monitoramento'])
+@extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Monitoramento', 'comPainelLateral' => true])
 
 @section('acao')
     <a class="primary" id="add" href="{{ route('app.monitoramento.nova') }}" aria-label="Novo monitoramento"><span data-icon="plus"></span>Novo<span class="studioWide">monitoramento</span></a>
@@ -25,7 +25,7 @@
                     <span class="ico" style="--c:var(--{{ isset($alerta['fontes'])?'red':'amber' }})" data-icon="{{ isset($alerta['fontes'])?'bell':'calendar' }}"></span>
                     <span>
                         <b>{{ isset($alerta['fontes'])?'Piora em '.implode(', ',$alerta['fontes']):'Certidão '.$alerta['rotulo'] }}</b>
-                        <small>{{ $alerta['alvo_nome'] }} {{ $alerta['data'] ?? $alerta['quando'] ?? '' }}</small>
+                        <small><span data-titulo-estudio>{{ $alerta['alvo_nome'] }}</span> {{ $alerta['data'] ?? $alerta['quando'] ?? '' }}</small>
                     </span>
                     <span class="end" data-icon="arrow"></span>
                 </button>
@@ -56,9 +56,13 @@
                     default=>$a['urgencia']===0?['red','Mudança']:['amber',$a['urgencia']===1?'Validade':'Aguarda ciclo'],
                 };
                 $fontes = $a['fontes'];
-                $alvo = $a['alvo_doc'] ?? $a['membros'].' participantes';
-                $empresa = str_contains($alvo,'/');
-                $tipo = $empresa ? 'empresa' : ($a['membros'] !== null ? 'users' : 'pessoa');
+                $alvo = $a['alvo_doc'] ?? ($a['membros'] === 1 ? '1 participante' : $a['membros'].' participantes');
+                $tipo = match (true) {
+                    $a['membros'] !== null => 'users',
+                    \App\Support\Documento::ehCnpj($a['alvo_doc']) => 'empresa',
+                    \App\Support\Documento::ehCpf($a['alvo_doc']) => 'pessoa',
+                    default => 'identidade',
+                };
                 $marcas = collect($a['renovacoes'] ?? [$a])
                     ->flatMap(fn($linha) => $marcasPorId[$linha['id']])
                     ->whereNotNull('logo')->unique('logo')->take(3);
@@ -70,8 +74,8 @@
             @endphp
             <div class="entry" data-state="{{ $grupo($a) }}">
                 <button class="open" aria-haspopup="dialog" data-open="mon-{{ $a['id'] }}">
-                    <span class="ico" style="--c:var(--{{ $empresa?'green':'blue' }})" data-icon="{{ $tipo }}"></span>
-                    <span><b>{{ $a['alvo_nome'] }}</b><small>{{ $alvo }}</small></span>
+                    <span class="ico" data-icon="{{ $tipo }}"></span>
+                    <span><b data-titulo-estudio>{{ $a['alvo_nome'] }}</b><small>{{ $alvo }}</small></span>
                 </button>
                 <div class="context">
                     <div class="brands">
@@ -90,12 +94,8 @@
                 <div class="tag" style="--c:var(--{{ $color }})"><span data-icon="{{ $iconeEstado }}"></span>{{ $estado }}</div>
                 <span class="end" data-icon="arrow"></span>
             </div>
-            <dialog id="mon-{{ $a['id'] }}" aria-label="{{ $a['alvo_nome'] }}">
-                <div class="line drawer-head">
-                    <span class="ico" style="--c:var(--{{ $empresa?'green':'blue' }})" data-icon="{{ $tipo }}"></span>
-                    <div><h2>{{ $a['alvo_nome'] }}</h2><small>{{ $alvo }}</small></div>
-                    <button data-close aria-label="Fechar"></button>
-                </div>
+            <template data-monitoramento id="mon-{{ $a['id'] }}" data-selo="{{ $tipo }}"
+                data-titulo="{{ $a['alvo_nome'] }}" data-apoio="{{ $alvo }}">
                 @foreach($a['renovacoes'] ?? [$a] as $r)
                     @php
                         $ativo = $r['status']==='ativo';
@@ -121,16 +121,18 @@
                             </h3>
                         @endif
                         @if($r['renovacao'])
-                            <p>{{ $r['renovacao']['acao_label'] }} · {{ $r['renovacao']['situacao'] }}</p>
+                            <p>{{ $r['renovacao']['acao_label'] }}, {{ $r['renovacao']['situacao'] }}</p>
                         @endif
                         @if($r['fontes_pausadas'])<p>Fontes pausadas: {{ implode(', ',$r['fontes_pausadas']) }}</p>@endif
                         @if($r['aguardando_ciclo'])<p>Aguardando o próximo ciclo de consumo.</p>@endif
-                        <div class="pair line"><span class="line"><span data-icon="{{ $ativo?'check':'pause' }}"></span>Situação</span><b style="color:var(--{{ $ativo?'green':'sub' }})">{{ $ativo?'Ativo':'Pausado' }}</b></div>
-                        <div class="pair line"><span class="line"><span data-icon="wallet"></span>Por verificação</span><b>{{ App\Support\Dinheiro::brl($r['custo_ciclo']) }}</b></div>
-                        <div class="pair line"><span class="line"><span data-icon="clock"></span>Última verificação</span><b>{{ $r['ultima']['executado_em'] ?? 'Sem leitura' }}</b></div>
-                        <div class="pair line"><span class="line"><span data-icon="calendar"></span>Próxima</span><b>{{ $ativo?($r['proxima_em'] ?? 'Sem previsão'):'Pausado' }}</b></div>
+                        <dl class="modoDados">
+                            <div><dt class="line"><span data-icon="{{ $ativo?'check':'pause' }}"></span>Situação</dt><dd style="color:var(--{{ $ativo?'green':'sub' }})">{{ $ativo?'Ativo':'Pausado' }}</dd></div>
+                            <div><dt class="line"><span data-icon="wallet"></span>Por Verificação</dt><dd>{{ App\Support\Dinheiro::brl($r['custo_ciclo']) }}</dd></div>
+                            <div><dt class="line"><span data-icon="clock"></span>Última Verificação</dt><dd>{{ $r['ultima']['executado_em'] ?? 'Sem leitura' }}</dd></div>
+                            <div><dt class="line"><span data-icon="calendar"></span>Próxima</dt><dd>{{ $ativo?($r['proxima_em'] ?? 'Sem previsão'):'Pausado' }}</dd></div>
+                        </dl>
                         @if(!empty($r['ultima']['lote_id']))
-                            <a class="link" href="{{ route('app.consulta.lote.show',$r['ultima']['lote_id']) }}"><span data-icon="doc"></span>Ver último resultado</a>
+                            <a class="link" href="{{ route('app.consulta.lote.show',$r['ultima']['lote_id']) }}"><span data-icon="doc"></span>Ver Último Resultado</a>
                         @endif
                         @if(!$r['renovacao'] && count($opcoes)>1)
                             <form data-update action="{{ route('app.monitoramento.assinatura.frequencia',$r['id']) }}" method="post">
@@ -143,18 +145,18 @@
                                         @endforeach
                                     </select>
                                 </label>
-                                <div class="line estimate">Estimativa mensal <output></output></div>
-                                <button class="primary" disabled><span data-icon="check"></span>Salvar frequência</button>
+                                <div class="line estimate">Estimativa Mensal <output></output></div>
+                                <button class="primary" name="salvar" disabled><span data-icon="check"></span>Salvar Frequência</button>
                             </form>
                         @endif
                         <form data-update action="{{ route('app.monitoramento.assinatura.'.($ativo?'pausar':'reativar'),$r['id']) }}" method="post">
                             @csrf
-                            <button class="secondary"><span data-icon="{{ $ativo?'pause':'play' }}"></span>{{ $ativo?'Pausar':'Retomar' }} monitoramento</button>
+                            <button class="secondary"><span data-icon="{{ $ativo?'pause':'play' }}"></span>{{ $ativo?'Pausar':'Retomar' }} Monitoramento</button>
                         </form>
                     </section>
                 @endforeach
                 <p role="alert"></p>
-            </dialog>
+            </template>
         @endforeach
         <div class="empty" @if($fichas->isNotEmpty()) hidden @endif>Nenhum monitoramento encontrado.</div>
     </div>

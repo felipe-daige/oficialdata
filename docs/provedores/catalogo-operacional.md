@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-17
+atualizado: 2026-12-21
 owner: OficialData
 tags: [provedor, catalogo, inventario]
 ---
@@ -27,7 +27,6 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `cade_processos` | [cade](cade/catalogo-operacional.md) | `infosimples` | fora da vitrine |
 | `crf_fgts` | [caixa](caixa/catalogo-operacional.md) | `rpa_crf_fgts` | PF, PJ |
 | `carf_processo` | [carf](carf/catalogo-operacional.md) | `infosimples` | PF, PJ |
-| `cenprot_sp_protestos` | [cenprot](cenprot/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `protestos` | [cenprot](cenprot/catalogo-operacional.md) | `sollos` | PF, PJ |
 | `cetesb_areas_contaminadas` | [cetesb](cetesb/catalogo-operacional.md) | `datageo` | PF, PJ |
 | `cetesb_cnd` | [cetesb](cetesb/catalogo-operacional.md) | `assistido` | PF, PJ |
@@ -122,6 +121,8 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `cadastro` | [receita-federal](receita-federal/catalogo-operacional.md) | `minhareceita` | PJ |
 | `cadastro_pf` | [receita-federal](receita-federal/catalogo-operacional.md) | `infosimples` | PF |
 | `cafir_imovel` | [receita-federal](receita-federal/catalogo-operacional.md) | `infosimples` | PF, PJ |
+| `cib_imovel` | [receita-federal](receita-federal/cib.md) | `receita_cib` | fechada até a prova real |
+| `rfb_representacao_penal` | [receita-federal](receita-federal/rffp.md) | `rfb_rffp` | aberta (22/12/2026) |
 | `cnd_federal` | [receita-federal](receita-federal/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `cnd_federal_direta` | [receita-federal](receita-federal/catalogo-operacional.md) | `rfb_certidoes` | fora da vitrine |
 | `cnd_obra` | [receita-federal](receita-federal/catalogo-operacional.md) | `rfb_certidoes` | PF, PJ |

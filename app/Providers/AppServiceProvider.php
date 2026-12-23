@@ -167,7 +167,6 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoMpfDiretaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoTcuFonte,
             new \App\Services\Consultas\Fontes\Advocacia\ProtestosFonte,
-            new \App\Services\Consultas\Fontes\Advocacia\ProtestosResumoFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CadinNacionalFonte,
             // Bureau de crédito pela Sollos (2026-10-07): score PF #49, score PJ #88, cadastro Quod #118/#119.
             new \App\Services\Consultas\Fontes\Advocacia\CreditoScorePfFonte,
@@ -188,7 +187,6 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Veicular\LeilaoScoreFonte,
             new \App\Services\Consultas\Fontes\Credito\SerasaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\RendaPresumidaFonte,
-            new \App\Services\Consultas\Fontes\Advocacia\CenprotSpProtestosFonte,
             new \App\Services\Consultas\Fontes\Advocacia\FalenciasFonte,
             new \App\Services\Consultas\Fontes\Advocacia\ImprobidadeFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CeisFonte,
@@ -315,6 +313,10 @@ class AppServiceProvider extends ServiceProvider
                 'O protocolo eletrônico é pedido pela tela própria, com a prenotação antes da cobrança.'),
             new \App\Services\Consultas\Fontes\Advocacia\SpuDadosImoveisFonte,
             new \App\Services\Consultas\Fontes\Advocacia\SpuCertidaoImoveisFonte,
+            // Cadastro Imobiliário Brasileiro (CIB), fechado até a prova real.
+            new \App\Services\Consultas\Fontes\Advocacia\CibImovelFonte,
+            // Representações fiscais para fins penais (RFFP) da Receita, portal público sem captcha.
+            new \App\Services\Consultas\Fontes\Advocacia\RffpRepresentacaoPenalFonte,
             // Pessoa física: cadastro/situação cadastral + quitação eleitoral. As duas fontes
             // sensíveis ficam registradas, mas `pronta()` exige flag LGPD explícita.
             new \App\Services\Consultas\Fontes\Advocacia\CadastroPfFonte,

@@ -90,7 +90,7 @@
                 @endif
 
                 @if (isset($oferta['cota']['rotulo']))
-                    <span class="text-sm font-semibold tabular-nums" style="color:var(--ui-text);white-space:normal">{{ $oferta['cota']['rotulo'] }}</span>
+                    <x-consultas.selo-cota :cota="$oferta['cota']" />
                 @else
                     <span class="shrink-0 text-sm tabular-nums" style="color: var(--ui-text-soft)">@if($oferta['preco_variavel'])<span class="text-sm" style="color: var(--ui-text-muted)">a partir de </span>@endif<span class="font-semibold" style="color: var(--ui-text)">{{ Dinheiro::brl($oferta['preco']) }}</span></span>
                 @endif

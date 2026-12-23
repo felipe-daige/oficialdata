@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-26
+atualizado: 2026-12-22
 owner: Felipe
 tags: [produtos, processos, eproc, tjsp, distribuicao, radar, captacao, admin]
 ---
@@ -39,7 +39,7 @@ processos no 1º grau e **315.018** no 2º desde 2025; 112 classes, 775 assuntos
 
 | peça | onde |
 |---|---|
-| tabelas | `radares_distribuicao`, `radar_distribuicao_achados` — método `prepararRadarDistribuicao()` da migration `2026_07_31_000003_create_processos_tables.php`; aplicado em prod à mão em 19/10/2026 (tinker chamando o método, guardado por `hasTable`) |
+| tabelas | `radares_distribuicao` e `radar_distribuicao_achados` na migration `2026_07_31_000003_create_processos_tables.php`. Instalação original em 19/10/2026 |
 | models | `App\Models\RadarDistribuicao` (`filtros()`), `App\Models\RadarDistribuicaoAchado`; `EprocDistribuicao::numeroFormatado()` |
 | serviço | `App\Services\Monitoramento\RadarDistribuicaoService` — `liberadoPara()`, `consulta()`, `consultaPrevia()`, `previa()`, `aplicarBusca()`, `varrer()`, `opcoes()`, `linha()`; constantes `COBERTURAS` (só `SP` → `8.26`), `ROTULO_COBERTURA`, `EXPLICACAO_COBERTURA`, `SEM_LOCALIDADE` |
 | gatilho | fim de `eproc:distribuicao-coletar` (`EprocDistribuicaoColetarCommand`), depois de `VigilanciaPartes::varrerIndiceDistribuicao()`, em `try/catch` — falha do radar não derruba a coleta |

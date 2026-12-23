@@ -826,9 +826,10 @@
                         // Exceção: no modo roadmap (`?roadmap=1`) quem pediu quer ver justamente o que
                         // vem por aí, então as `em_breve` sobem para o TOPO. Fora dele elas nem chegam
                         // aqui (o controller filtra) ou, se chegarem, ficam no fim com a manutenção.
-                        $ordemEstado = ($mostrarRoadmap ?? false)
-                            ? ['em_breve' => -1, 'disponivel' => 0, 'indisponivel' => 1, 'manutencao' => 2]
-                            : ['disponivel' => 0, 'indisponivel' => 1, 'manutencao' => 2, 'em_breve' => 2];
+                        $ordemEstado = [
+                            'disponivel' => 0, 'orcamento' => 1, 'manutencao' => 2,
+                            'em_breve' => ($mostrarRoadmap ?? false) ? -1 : 2, 'indisponivel' => 3,
+                        ];
                         $fontesOrdenadas = collect($gruposFontes)
                             ->flatMap(fn (array $g, string $chave) => collect($g['fontes'])
                                 ->map(fn (array $f) => $f + ['_grupo' => $chave, '_grupo_label' => $g['label']]))
@@ -1261,9 +1262,7 @@
                                                             <strong>Sob consulta</strong>
                                                         @endif
                                                     @elseif(! empty($fonte['cota_cartorio']) && ! ($modoMonitoramento ?? false))
-                                                        <strong class="text-sm" style="white-space:normal;line-height:1.45;color:{{ $fonte['cota_cartorio']['cheia'] ? 'var(--ui-text)' : 'var(--ui-tint-green-text)' }}">
-                                                            {{ $fonte['cota_cartorio']['rotulo'] }}
-                                                        </strong>
+                                                        <x-consultas.selo-cota :cota="$fonte['cota_cartorio']" />
                                                     @elseif(! empty($fonte['cota']))
                                                         <x-consultas.contador-cota :cota="$fonte['cota']" />
                                                     @else

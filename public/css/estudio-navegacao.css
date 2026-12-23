@@ -179,12 +179,38 @@ body > #menu:hover, #studioHeader #theme:hover { background: var(--pale); color:
 }
 #rail form { margin: 0; }
 body:not(.expanded) #rail :is(span, strong) { display: none; }
+#rail footer :is(.studioProfile, button) { min-height: 44px; }
+#rail .studioProfile { color: #ffffffe6; font-weight: 550; }
+#rail .studioProfile svg {
+    width: 28px;
+    height: 28px;
+    padding: 5px;
+    border-radius: 50%;
+    background: #ffffff17;
+    color: white;
+}
+#rail footer button { color: #ffffffb8; }
+#rail footer :is(a, button):is(:hover, :focus-visible) {
+    color: white;
+    background: #ffffff0d;
+    outline-color: white;
+}
+#rail footer :is(a, button):active { background: #ffffff1a; }
 .expanded #rail footer {
-    grid-template-columns: auto auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 7px;
     font-size: 14px;
     padding-top: 0;
 }
-.expanded #rail footer :is(button,a) { gap: 7px; padding-inline: 9px; }
+.expanded #rail footer :is(button, a) { gap: 8px; padding-inline: 12px; }
+.expanded #rail footer form { display: flex; align-items: center; gap: 7px; }
+.expanded #rail footer form::before {
+    content: "";
+    flex: none;
+    width: 1px;
+    height: 18px;
+    background: #ffffff26;
+}
 .expanded #rail .studioMeter { display: none; }
 .expanded #rail footer .studioPlan {
     grid-column: 1 / -1;
@@ -192,14 +218,10 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: baseline;
     gap: 5px 8px;
-    padding: 12px 12px 8px;
+    padding-block: 12px 8px;
     white-space: normal;
     font-weight: 400;
     color: #ffffffcf;
-}
-#rail .studioPlan:is(:hover, :focus-visible) {
-    background: #ffffff0d;
-    outline-color: white;
 }
 .studioPlanName, .studioAvailable { margin-bottom: 3px; }
 .studioPlanName {
@@ -335,7 +357,5 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
 }
 
 @media (min-width: 821px) {
-    .expanded #rail footer :is(button,a) { padding-inline: 5px; gap: 4px; }
-    .expanded #rail footer .studioPlan { padding-inline: 7px; }
-    .expanded #rail footer svg { width: 17px; }
+    .expanded #rail footer :is(button, a) { padding-inline: 7px; }
 }

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-13
+atualizado: 2026-12-20
 owner: OficialData
 tags: [api, integracao, catalogo, produto, indice]
 ---
@@ -827,6 +827,11 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
 
 ## Log
 
+- 2026-12-20 — [x] A [saúde da Ficha](relatorios.md#saúde-das-fontes) consulta os estados das fontes do parceiro sem montar os preços e os cards do catálogo completo.
+- 2026-12-20 — [x] A [consulta nacional de protestos](precos-por-faixa-e-protestos.md) inclui a data de cada título. A modalidade sem datas saiu do catálogo, das rotas de orçamento e execução e dos escopos de token.
+- 2026-12-20 — [x] A [saúde dos relatórios](relatorios.md#saúde-das-fontes) identifica por produto as fontes cobertas por reserva e preserva o estado de cada origem.
+- 2026-12-20 — [x] O cabeçalho da documentação pública carrega a Inter, o módulo de movimento e os controles pelo próprio host da API. A instância local do Vite preserva a configuração do site e do painel.
+- 2026-12-20 — [x] A documentação usa o cabeçalho compartilhado da [landing](../../produtos/landing.md), com rotas do portal. Nos cartões estreitos, os endereços longos mantêm o fim visível em uma linha e o caminho completo na dica. O selo de procedência dos dois catálogos abre a dica para dentro do cartão.
 - 2026-12-09 — [x] Destaque da documentação em subgrupos, no caminho de uso (Felipe): *Encontre os imóveis de uma pessoa* (prévia, nacional, qualificada), *Leia e certifique a matrícula* (visualização, inteiro teor, cadeia), *Acompanhe e registre* (monitor, e-Protocolo), *IPTU e processos* e *Mais certidões do registro de imóveis* (`CategoriaApi::SUBGRUPOS_DESTAQUE`, `SUBGRUPO_RESTO`). IPTU e busca nacional deixaram de abrir o destaque (decisão de 02/12); voltar é mover a linha. Texto de abertura novo; o filtro esconde o subgrupo sem card. Conferido no Chrome sem tela, claro e escuro, 1366 e 390 px.
 - 2026-12-07 — [x] `documento_oficial` publicado em toda API cuja fonte entrega documento da origem (IPTU geral + 42 cidades, CNDT, CND estadual unificada, CND municipal, TJMG ×2, TRF6 ×3; antes só as 27 da CND estadual por UF), e `documento_url` nos campos de resposta delas. Helpers `comDocumentoOficial`/`comDocumentoUrl` na `EspecificacaoApiBase`, decididos pela fonte, e guarda em `DocumentoOficialTest` que varre o catálogo. Motivo: cliente de IPTU (conta 165) fez 7 consultas, 7 certidões emitidas, nenhum PDF, porque a doc não citava o parâmetro.
 - 2026-12-07 — [x] `certidao-iptu` devolve `status_consulta` (`SUCESSO`, `NAO_ENCONTRADO`, `INDISPONIVEL`) como matrícula, inteiro teor e AVCB. O app do mesmo cliente lê esse campo e mostrava as certidões emitidas como "A OficialData não concluiu a solicitação". ⚠️ CNDT, CND estadual/municipal, TJMG e TRF6 também não trazem o campo; fica para outra tarefa.

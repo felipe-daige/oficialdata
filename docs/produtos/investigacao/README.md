@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-22
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
@@ -9,23 +9,99 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
-- [x] 20/12/2026 — No celular, **Nova ficha** acompanha a área visível quando o teclado abre. Os campos ficam lado a lado se o painel estiver largo e baixo. Em alturas mínimas, o painel prioriza os campos, **Cancelar** e **Salvar ficha**. Os filtros de Pessoas e Casos usam o seletor nativo com texto de 16 px. Ao girar o celular, a dica de busca se adapta à largura e conserva o texto digitado e o filtro escolhido.
+- [x] 22/12/2026 | Após adicionar uma ficha, a gaveta pergunta **O que quer saber?**. Bens mostra **Participações Societárias**. Para imóveis de um único alvo, o CNPJ identifica a empresa e o CPF usa o campo Sexo apenas quando ficha e documento coincidem. Na ausência do campo, o título usa o primeiro nome disponível. Sem nome ou com vários alvos, usa **Imóveis Encontrados**.
+
+- [x] 22/12/2026 | No Estúdio, cada item ocupa uma linha. Quando dois dados precisam ficar juntos, a vírgula separa as informações. A regra vale também para os exemplos, rótulos acessíveis e títulos das abas. Os documentos mascarados preservam a grafia de origem.
+
+- [x] 22/12/2026 | Se a tabela de Emolumentos falhar, **Tentar novamente** recarrega os valores na própria gaveta. Ao trocar de página em **Escolher Ficha Existente**, a lista volta ao topo.
+
+- [x] 22/12/2026 | Nova Investigação usa Começar. A busca aceita nome, CPF ou CNPJ e apresenta a ficha disponível na conta e os casos daquele documento.
+
+- [x] 22/12/2026 | Anotações e Próxima Ação usam Registrar, com a situação em botões e o salvamento no pé.
+
+- [x] 22/12/2026 | Itens do Quadro usa a gaveta menor, com busca e uma linha por resultado.
+
+- [x] 22/12/2026 | Em **Documentos**, envio e arquivos de uma consulta abrem em **Ver um Item**. O download fica no pé quando há um arquivo aberto. A assinatura do **Monitoramento** mantém a frequência, a estimativa e as ações de pausar ou retomar.
+
+- [x] 22/12/2026 | Na ficha, **Nesta Ficha** usa o índice fixo quando há espaço. Em telas compactas, abre a lista de seções em **Ver um Item**. **Fontes do Nome** mostra nome, documento, origens e datas. **Registrar Tentativa** apresenta os três resultados e a anotação da ficha antes de confirmar.
+
+- [x] 22/12/2026 | [Casos](#lista-de-casos) reúne as fontes consultadas, o último achado e a situação da pessoa raiz. O titular pode ver o que chegou desde a última abertura e concluir ou reabrir o caso pela lista.
+
+- [x] 21/12/2026 | [Esqueletos do Estúdio](#abertura-do-acervo) em Pessoas, Ficha, Consultas, Processos, Emolumentos e nas seis páginas do menu, com prévia de arquivo em Documentos.
+
+- [x] 21/12/2026 | Até 760 px o quadro vira uma coluna rolável. As pistas ficam junto aos contatos e as opções de consulta vêm no fim. A folha com alça ocupa metade da tela e mantém o quadro interativo. Acima de 760 px voltam a disposição salva e o zoom do quadro.
+
+- [x] 21/12/2026 | **Falta Consultar** combina o histórico da ficha e o catálogo autorizado de Processos, Dívidas e Protestos, Certidões e Crédito e Renda. O atalho seleciona a opção de menor valor estimado para um alvo. A etapa Escolher mantém a cotação e a confirmação de sempre.
+
+- [x] 21/12/2026 | No quadro, a gaveta reserva espaço ao lado dos cartões. A pessoa abre os assuntos, o catálogo e os comprovantes. Cada item mostra suas fontes e ações. O Caderno mantém notas, histórico e vínculos manuais. Confirmar ou descartar uma pista grava `layout.marcas` pela chave do contato compartilhado. As marcas de item continuam separadas pela chave da evidência.
+
+- [x] 21/12/2026 | O quadro de `#caso/{id}` agrupa as evidências da pessoa aberta por assunto. Contatos repetidos contam uma vez, com a data mais recente primeiro. A posição de cada cartão é salva por pessoa e assunto em `layout.posicoes`.
+
+- [x] 21/12/2026 | No quadro, **Consultas** usa a ficha do nó selecionado. O painel separa CPF e idade, usa a mesma capitalização dos selos da ficha e destaca os contatos em comum em âmbar.
+
+- [x] 21/12/2026 | A [gaveta de Consultas](#gaveta-de-consultas) pode começar com uma ficha escolhida e reabrir o resultado de um lote salvo.
+
+- [x] 21/12/2026 | A ficha traz iniciais para pessoas, prédio para empresas e botão de cópia ao lado do CPF ou CNPJ. **Nesta Ficha** destaca a seção em leitura e marca em verde os grupos com todas as consultas concluídas.
+
+Em **Onde Encontrar**, `AcervoInvestigativo::perfil` expõe as partes reconhecidas por `EnderecoTexto::partes`. Cada endereço mostra os campos disponíveis ou o texto integral quando a separação falha. Para a gaveta, `somente_locais` continua a devolver apenas identificadores, tipo de informação, UF e data da ligação. A ficha classifica números completos como celular ou fixo quando o formato permite e identifica a fonte e a data de cada contato. O texto de cota usa o consumo e o limite que a ficha já recebeu.
+
+O compartilhamento de um contato gera uma pista. A ficha só chama a outra pessoa de mãe ou pai se houver uma ligação de filiação informada, sem hipótese, da pessoa atual para ela. Nos demais casos, mostra apenas o nome.
+
+- [x] 21/12/2026 | O Estúdio usa azul suave em avatares e seções e cinza nos detalhes. As cores seguem a [regra dos ícones](../../plataforma/design-system/README.md#identificação-de-fichas-no-estúdio).
+
+- [x] 21/12/2026 | Onde Encontrar e Processos têm andamento e resultado próprios na [gaveta de Consultas](#gaveta-de-consultas).
+
+- [x] 21/12/2026 | Os seis objetivos e os quatro destaques do Início usam a gaveta por família. A pesquisa de fichas usa a versão menor.
+
+- [x] 21/12/2026 | A gaveta recebe quantidades por fonte, catálogo por tipo de pessoa e os contatos e processos do lote autorizado.
+
+- [x] 21/12/2026 | A [gaveta de Consultas](#gaveta-de-consultas) reúne alvo, dados, motivo e valor cotado. Acompanha o lote com reconexão, permite voltar pela pílula e mostra o veredito de cada fonte.
+
+- [x] 21/12/2026 — O histórico de Consultas localiza os resultados antigos da CENPROT-SP e do resumo nacional pelo nome. O catálogo oferece apenas protestos nacionais com datas.
+
+Log 21/12/2026 — A busca preserva a conta, o nome e os links originais. A entrada direta no histórico e a navegação pela vitrine foram conferidas em celular e desktop, nos temas claro e escuro.
+
+- [x] 20/12/2026 — Em **Nesta ficha**, **Cadastro da Empresa** usa o prédio e **Identidade e Dados Pessoais** usa a silhueta.
+
+Log 20/12/2026 — O índice lateral e o menu do celular seguem o tipo do cabeçalho da ficha, mesmo quando o documento e o nó inicial da rede indicam tipos diferentes.
+
+- [x] 20/12/2026 — Pessoas, Consultas, resumo, ficha e quadro seguem a [identificação de fichas do Estúdio](../../plataforma/design-system/README.md#identificação-de-fichas-no-estúdio). Nas miniaturas, a silhueta identifica uma pessoa e o prédio identifica uma empresa.
+
+Log 20/12/2026 — A ficha lateral mantém o tipo ao carregar o nome. A seleção de várias fichas em Consultas usa o ícone de grupo. Placas, telefones e outros itens do quadro mantêm os marcadores próprios.
+
+- [x] 20/12/2026 — [Abertura do acervo](#abertura-do-acervo) com busca em todos os casos, leitura do resumo sem grafo e módulos de quadro e perfil sob demanda. Apenas o administrador titular com acesso a Consultas pode usar as rotas.
+
+- [x] 20/12/2026 — **Pessoas** e o seletor mostram as fichas salvas durante a sincronização. Com o acervo vazio, o primeiro lote pode aparecer antes de terminar a importação. Falhas preservam a lista e oferecem nova tentativa. O catálogo carrega ao abrir Consultas. Os exemplos ficam para a primeira prévia.
+
+  `GET estudio/lista` aceita `modo=lista` (40 fichas), `seletor` (5 fichas), `recentes` (4 casos) e `casos` (20 por página com `page`, até 100 na leitura anterior sem página). Sem modo, mantém a resposta conjunta. `POST estudio/sincronizar` informa `apos`, `mais` e `alterado`. Processa um bloco de até 100 resultados na abertura e até cinco blocos por continuação. O cache por conta guarda por 24 h a assinatura das versões de cada bloco no PostgreSQL. Mudanças em resultados antigos, participantes e clientes invalidam a assinatura. A gravação em lote preserva os nomes preenchidos e a identidade de cada origem.
+
+- [x] 20/12/2026 — Início, Casos, Pessoas, Consultas, resumo, ficha e quadro seguem o [padrão de nomes e documentos](../../plataforma/design-system/README.md#nomes-e-documentos-no-estúdio). As listas dão espaço ao CPF e ao CNPJ no celular.
+
+Log 20/12/2026 — **Nome ou Razão Social**, **Pessoa Física** e **Tipo de Documento** usam a mesma grafia nas listas e nos diálogos. A pesquisa e o cadastro conservam o valor digitado.
+
+- [x] 21/12/2026 | No celular, **Adicionar Alvo** acompanha a área visível quando o teclado abre. Os campos de CPF e nome ficam lado a lado em modo horizontal. Só o corpo da gaveta rola. O filtro de Pessoas usa o seletor nativo com texto de 16 px. Em Casos os filtros rolam na horizontal. Ao girar o celular, a dica de busca se adapta à largura e conserva o texto digitado e o filtro escolhido.
 
 Log 20/12/2026 — Validados em Chromium, WebKit e Firefox a busca do Início e o filtro **Pessoas físicas** em 320 px, o retorno à lista e a rotação. A simulação do teclado alterou a altura e o deslocamento de `visualViewport` e conferiu o campo em foco, as duas ações e o reenvio após erro.
 
-- [x] 20/12/2026 — O catálogo, a ficha, as sugestões e o painel de Investigação exibem o [consumo da conta](../../plataforma/camada-consultas/cota-diaria.md#consumo-nas-telas). Os botões compactos mantêm o detalhe no nome acessível. Na revisão do Raio-X, alterar as fontes pede uma nova cotação antes de habilitar a confirmação.
+- [x] 20/12/2026 — O catálogo, as consultas diretas, a ficha, as sugestões e o painel de Investigação compartilham o selo de [consumo da conta](../../plataforma/camada-consultas/cota-diaria.md#consumo-nas-telas). Os botões compactos mantêm o detalhe no nome acessível. Na revisão do Raio-X, alterar as fontes pede uma nova cotação antes de habilitar a confirmação.
 
-- [x] 20/12/2026 — **Início** é a única indicação de página na entrada. Em **Início › Pessoas**, o botão **Nova pessoa ou empresa** (**Nova ficha** no celular) abre o cadastro por CPF ou CNPJ, com nome ou razão social opcional. A lista vazia oferece a mesma ação e aproveita um documento válido digitado na busca. A ficha abre sem criar caso ou executar consulta. O link **Pessoas** no cabeçalho da ficha retorna à lista com os filtros preservados.
+Log 20/12/2026 — O seletor de fontes do quadro mostra as disponíveis primeiro em cada categoria. Os atalhos fixos da ficha mantêm sua posição e a revisão do Raio-X indica os excedentes da seleção.
+
+- [x] 21/12/2026 | Em **Início › Pessoas**, **Adicionar Alvo** abre o tipo Pessoa. A lista vazia oferece a mesma ação e aproveita o documento da busca. O nome é opcional no CPF. No CNPJ, o cadastro busca a razão social na Receita. A ficha pode ser salva sem caso e sem pedir uma consulta paga. O link **Pessoas** no cabeçalho da ficha retorna à lista com os filtros preservados.
 
 Log 20/12/2026 — `POST /app/investigacao/estudio/pessoas` registra a origem **Cadastro manual** na conta titular e devolve 201. Um documento repetido na conta abre a ficha existente com 200 e preserva nome, anotações e origens. Validação comum ao novo caso, inclusive para CNPJ alfanumérico.
 
 - [x] 20/12/2026 — O [menu do Estúdio](../../plataforma/sidebar.md#navegação-do-estúdio) mostra as cotas do plano em uma linha por categoria. A coluna **Livres** separa o saldo das especiais do mês dos saldos de consultas e atos de cartório do dia. Nos planos Investigação, o menu mostra **Localizações hoje** e **Crédito no ciclo**.
 
+- [x] 20/12/2026 — O rodapé compartilhado entre o Estúdio, Processos e os painéis separa **Meu perfil** à esquerda de **Sair** à direita.
+
 - [x] 20/12/2026 — Início e Casos oferecem **Novo caso** no topo. O resumo volta para Casos e abre o quadro. O quadro volta ao resumo, a ficha dá acesso a Consultar e às demais ações. Em Consultas, **Histórico** abre os resultados salvos e o caminho de volta mantém a seleção e a rolagem do catálogo.
 
 Log 20/12/2026 — Chromium em 320, 390, 820 e 1.440 px nos dois temas. Conferidos foco do novo caso, retorno do histórico sem recriar o pedido e navegação entre resumo, quadro e ficha.
 
-- [x] 20/12/2026 — Consultas abre em **Todas**. Os seis destaques disponíveis no catálogo da conta vêm primeiro e as demais fontes seguem em ordem alfabética pelo nome exibido. **Destaques** permite isolar o primeiro grupo.
+- [x] 20/12/2026 — Em **Consultas**, o selo mostra o uso da conta, o limite e o período. O preço do excedente, os emolumentos ou o consumo de várias unidades por alvo acompanham o selo quando aplicáveis. A **Prévia** e o nome acessível da ação mantêm a descrição completa.
+
+- [x] 20/12/2026 — **Todas** abre com as fontes disponíveis, primeiro os destaques e depois as demais em ordem alfabética. Seguem as fontes sob orçamento, em manutenção ou em breve. As indisponíveis ficam por último, inclusive em **Destaques**, buscas e filtros.
 
 Log 20/12/2026 — A partir de 921 px, a lista de consultas rola independentemente das fichas. Busca, filtros e revisão permanecem visíveis. No celular a página rola com a barra de pedido fixa. Testadas a rolagem até a última fonte e a preservação da posição ao marcar fonte e ficha.
 
@@ -43,19 +119,19 @@ Log 20/12/2026 — Chromium com 12 fichas de teste exibiu 4, 5, 6 e 8 linhas nas
 
 Log 20/12/2026 — Quatro fichas, total e revisão visíveis em 1.280 × 720. A rede continua usando a área disponível.
 
-- [x] 20/12/2026 — Na lista de Casos, nomes longos ficam em uma linha com reticências conforme a largura disponível. A busca, o leitor de tela e a dica ao passar o mouse preservam o nome completo.
+- [x] 20/12/2026 — Na lista de Casos, nomes longos ficam em até duas linhas com reticências conforme a largura disponível. A busca, o leitor de tela e a dica ao passar o mouse preservam o nome completo.
 
 - [x] 20/12/2026 — Títulos e margens do Estúdio usam as variáveis de `estudio.css`. Casos e Pessoas dispensam as instruções fixas.
 
 Log de 20/12/2026 — Em notebook e desktop, margens fluidas compartilhadas. A partir de 921 px o catálogo e a seleção de fichas terminam juntos. Busca, filtros e listas extensas mantêm rolagem.
 
-- [x] 20/12/2026 — A lista de Casos mantém três colunas de ações com ícones. “Sem ficha” ocupa a coluna central quando não há perfil do alvo. No celular os rótulos são Caso, Ficha e Quadro.
+- [x] 22/12/2026 | Cada linha da [lista de Casos](#lista-de-casos) oferece um próximo passo e um menu com acesso ao quadro, à ficha disponível e à conclusão ou reabertura do caso.
 
 - [x] 20/12/2026 — [Navegação compartilhada](../../plataforma/sidebar.md#navegação-do-estúdio) e salto de página em Pessoas, seleção de fichas e histórico. A lista usa 40 pessoas e o seletor usa 5 por página.
 
 Log 20/12/2026 — Testados o seletor no painel e na lista e a troca de tema nos dois tamanhos de dispositivo.
 
-- [x] 20/12/2026 — Em Casos, o título e **Abrir caso** levam ao resumo. **Abrir quadro** abre a rede do Estúdio inclusive por nome, razão social, CPF parcial, placa, telefone ou e-mail. **Abrir ficha** aparece quando a conta já tem a ficha do documento do alvo. A identificação de um alvo provisório continua disponível por link explícito no painel da rede.
+- [x] 20/12/2026 — Em Casos, o nome do alvo e **Abrir Caso** levam ao resumo. **Abrir quadro** abre a rede do Estúdio inclusive por nome, razão social, CPF parcial, placa, telefone ou e-mail. **Abrir ficha** aparece quando a conta já tem a ficha do documento do alvo. A identificação de um alvo provisório continua disponível por link explícito no painel da rede.
 
 - [x] 20/12/2026 — [Documentos](../arquivos/README.md#documentos-no-estúdio) mantém as versões de um serviço sob o mesmo título e identifica cada arquivo pela marca da fonte.
 
@@ -88,7 +164,7 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - [x] 20/12/2026 — O atalho Complementar dados pessoais sugere fontes conforme os campos ausentes e mostra os resultados anteriores, a disponibilidade e o preço, sem execução automática. A ação da Quod fica na própria linha de Endereços ou Sede, mesmo sem contatos registrados. Os atalhos complementares não somam ao progresso.
 - [x] 20/12/2026 — Processos no menu do Estúdio abre a [carteira processual](../monitoramento-processos/README.md#estúdio-de-processos). Links de processo na ficha e no quadro abrem a trilha por ID em `/app/processos/studio#trilha/{id}`.
 
-- [x] 20/12/2026 — **Nova consulta** abre o catálogo na barra fixa da aba Ficha, à direita da busca e do índice quando disponível. Em Quadro, Origens e Anotações, **Consultar** fica no cabeçalho do Estúdio. Só uma dessas ações aparece por vez.
+- [x] 21/12/2026 | **Consultar** no cabeçalho de Quadro, Origens e Anotações abre os seis objetivos com a pessoa escolhida. **Catálogo Completo** conserva a lista pesquisável. Cada fonte da lista, das ofertas e de **Explorar por Assunto** abre a seleção na gaveta.
 
 - [x] 20/12/2026 — A situação do CPF ou CNPJ e o óbito (só PF) abrem atalhos com ícones. A ficha usa os resultados anteriores e o catálogo selecionável da conta. O preço aparece antes da revisão. Uma tentativa em andamento ou fonte fora da vitrine mantém a ação desabilitada. A indicação de ano de óbito na Receita é identificada separadamente da busca do registro.
 - [x] 20/12/2026 — Explorar por assunto reúne fontes disponíveis sem histórico e fora dos atalhos fixos. A busca filtra grupos, fontes e órgãos. Cada grupo mostra cinco itens antes da expansão e tem contagem própria, fora do progresso da ficha. As exclusões da ficha continuam acessíveis pelo catálogo completo conforme disponibilidade.
@@ -117,11 +193,12 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
   | Integridade e sanções | `improbidade`, `ceis`, `cnep`, `tcu_contas_irregulares` |
   | Outras consultas | Histórico adicional, sem presets |
 
-- [x] 20/12/2026 — O cabeçalho mostra apenas fontes cuja última tentativa está concluída e classificada como irregular. PGFN e CADIN têm prioridade de exibição. Até três selos abrem o detalhe da consulta e os demais aparecem ao expandir a lista. O progresso considera 22 fontes para PF e 20 para PJ. Os filtros judiciais por finalidade e as sugestões de CND por endereço direto abrem o catálogo ou a revisão sem somar novas fontes ao total. As sugestões dependem da cobertura e do catálogo da conta.
+- [x] 20/12/2026 — O cabeçalho mostra apenas fontes cuja última tentativa está concluída e classificada como irregular. PGFN e CADIN têm prioridade de exibição. Até três selos abrem o detalhe da consulta e os demais aparecem ao expandir a lista. O progresso considera 22 fontes para PF e 20 para PJ. Os filtros judiciais por finalidade marcam as fontes correspondentes em Processos. As sugestões de CND por endereço abrem Certidões com a UF e, se houver, o município da linha. Esses atalhos não somam novas fontes ao total. As sugestões dependem da cobertura e do catálogo da conta.
 
 
 - [x] 20/12/2026 — Documentos completos da conta aparecem com pontuação na ficha, catálogo, revisão, histórico e nós do canvas. Na ficha, tocar no documento copia o valor sem pontuação. Documentos parciais na origem continuam parciais, sem inferir dígitos.
 
+- [x] 20/12/2026 — [Consultas e histórico](#abertura-de-consultas-e-histórico) carregam só os dados visíveis na entrada. A pesquisa, os atalhos, os exemplos e o detalhe pedem os complementos quando usados.
 - [x] 20/12/2026 — `#consultas/historico` preserva a seleção do catálogo. O histórico usa `POST estudio/consultas/historico` (somente leitura, busca fora da URL), com 25 resultados por página antes do filtro final de fontes. Respeita conta, retenção de lotes visíveis e catálogo. Mostra as execuções concluídas por data de Brasília e alvo, inclusive repetições, com três fontes expostas e as demais expansíveis. Busca por nome, CPF/CNPJ ou fonte, filtros de período e comprovantes. Pedidos pendentes e demais estados continuam no histórico geral.
 
 - [x] 20/12/2026 — A seleção de fontes atualiza os botões alterados, avisos e totais sem recriar o catálogo ou os filtros.
@@ -129,9 +206,9 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 
 - [x] 20/12/2026 — Em Pessoas, nomes e origens longos usam reticências e a pasta acompanha a contagem na mesma linha.
 - [x] 20/12/2026 — Em Pessoas, cada ficha mostra nome e CPF ou razão social e CNPJ, inclusive quando descoberta por telefone ou placa. Casos e Casos recentes destacam a placa ou o telefone de origem mesmo depois da identificação. Nas buscas por nome, o documento aparece abaixo do nome ou como CPF/CNPJ a identificar. A tarefa fica em outra linha.
-- [x] 20/12/2026 — Em `#consultas`, catálogo e seleção de fichas lado a lado, com barra de pedido no celular. O painel Prévia contém apenas exemplos identificados. A seleção lê `GET estudio/consultas/fichas` em páginas de 30 documentos da conta e mostra as fontes dos últimos 100 resultados visíveis da página, sem enviar o conteúdo bruto ao navegador. Histórico completo, resultados e comprovantes abrem as telas do produto. Combinações e seleção em lote usam a carteira existente e seguem para a confirmação de Consultas sem nova cobrança no Estúdio.
+- [x] 20/12/2026 — Em `#consultas`, catálogo e seleção de fichas lado a lado, com barra de pedido no celular. O painel Prévia contém apenas exemplos identificados. A seleção lê `GET estudio/consultas/fichas` em páginas de 30 documentos da conta e mostra as fontes dos últimos 100 resultados visíveis da página, sem enviar o conteúdo bruto ao navegador. Histórico completo, resultados e comprovantes abrem as telas do produto. Combinações e seleção em lote usam a carteira existente. A gaveta encaminha pedidos que precisam do formulário completo para Consultas.
 
-- [x] 20/12/2026 — Consultas em `#consultas` para o administrador titular. O catálogo de `GET estudio/consultas` lê disponibilidade e preços da conta. Matrícula, placa e telefone levam à cotação e confirmação pelos endpoints de [consulta por alvo](../consulta-cnpj/fluxo-por-alvo.md). Nome usa a oferta e a descoberta com preço confirmado e identificador de repetição. Para os demais itens, a escolha abre o fluxo atual com a fonte preenchida. Os municípios e cartórios dependem do serviço da ONR. O Estúdio usa máscaras de documento nas buscas e no novo caso, valida o formato das entradas diretas e mantém o texto livre das notas.
+- [x] 20/12/2026 — Consultas em `#consultas` para o administrador titular. O catálogo de `GET estudio/consultas` lê disponibilidade e preços da conta. Matrícula, placa e telefone levam à cotação e confirmação pelos endpoints de [consulta por alvo](../consulta-cnpj/fluxo-por-alvo.md). Nome usa a oferta e a descoberta com preço confirmado e identificador de repetição. Os demais itens da carteira usam o motor de Fontes. Os municípios e cartórios dependem do serviço da ONR. O Estúdio usa máscaras de documento nas buscas e no novo caso, valida o formato das entradas diretas e mantém o texto livre das notas.
 
 - [x] 19/12/2026 — Cabeçalho sem as abas duplicadas de Início, Casos e Pessoas. A navegação fica na barra lateral.
 
@@ -161,7 +238,373 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - [x] 19/12/2026 — Redesenhar o início do piloto e a ficha para grandes listas. Cobertura em `tests/Browser/estudio.mjs`.
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
+### Lista de Casos
+
+`GET estudio/lista?modo=casos&page=1` pesquisa os casos da conta. `ListaCasosEstudio` lê em lote as raízes com ficha e usa o mesmo recorte de `HistoricoPorIdentificador` e a mesma projeção de `FichaPessoa::previasConsulta` das listas de Consultas. Uma falha de reconsulta preserva a resposta concluída anterior. A lista recebe por fonte a chave, o indicador de achado, o resumo e a data. `AchadoEstudio` escolhe uma linha do resultado para exibição, inclusive o endereço com a data mais recente disponível. Uma certidão negativa emitida é um documento encontrado. Placas, telefones e nomes sem ficha ficam sem resultados atribuídos.
+
+A situação obedece à ordem abaixo. As contagens incluem toda a busca, antes do filtro de situação e do recorte de 20 casos por página.
+
+1. **Concluído** quando `layout.situacao` vale `concluido`.
+2. **Consultando** durante um lote aberto da raiz. A resposta indica quantas fontes terminaram e quais faltam.
+3. **Resultado Novo** quando há resultado da raiz posterior a `visto_em` ou já existe resultado em um caso nunca aberto.
+4. **Parado** após sete dias sem resultado ou edição do caso. O corte fica em `ListaCasosEstudio::DIAS_PARADO`.
+5. **Em Andamento** nos demais casos.
+
+`ordem=acao` prioriza novidades recentes, depois parados mais antigos, consultas em curso, casos em andamento e concluídos. `ordem=recentes` considera a maior data entre o último resultado e `investigacoes.updated_at`. O ID desempata.
+
+Abrir o resumo (`GET estudio/resumo/{id}?leitura=1`) ou o quadro grava `investigacao_painel.layout.visto_em` em UTC e cria o painel se necessário. Sem `leitura=1`, o resumo só devolve os dados: Adicionar Alvo lê o nome do caso sem apagar o Resultado Novo. A leitura preserva a revisão e a data de edição do caso. Só o servidor escreve o marcador. `PUT estudio/caso/{id}` preserva a leitura mesmo ao salvar o quadro inteiro. O menu da lista envia só `situacao` com `resumo=true` e a revisão atual. A resposta 409 indica que outra aba editou o caso.
+
+`estudio-casos.js` apresenta uma tabela a partir de 761 px e um cartão por caso em telas menores. Os seis objetivos usam `familiaDaFonte` em `estudio-familias.js`. Uma família com achado ou resposta negativa abre a ficha. A primeira família sem consulta sugere o próximo passo na gaveta. A lista consulta o catálogo uma vez por tipo de pessoa a cada visita e exibe a cota ou o menor preço disponível. Sem oferta, omite o custo. Placas e telefones abrem a identificação com o dado preenchido. Os casos concluídos com documento levam ao resumo.
+
+A pílula de lotes atualiza o andamento na própria linha. **Mostrar** busca a lista de novo após a conclusão, mantendo filtro e página. `/` seleciona a busca, as setas percorrem os casos, Enter abre o resumo e `N` inicia um caso. O primeiro caso usa **Adicionar Alvo** e os seis objetivos do Início. Um filtro vazio oferece **Limpar Filtros**. A prévia reserva 20 linhas ou a quantidade da última resposta. No Início, `modo=recentes` mantém quatro casos e o avatar do tipo de alvo.
+
+### Adicionar Alvo
+
+- [x] 22/12/2026 | **Outros Alvos** em Pessoas e os alvos do caso junto às fichas no Resumo.
+- [x] 22/12/2026 | Adicionar placa, telefone, e-mail, imóvel ou nome, escolher o motivo e desfazer na própria gaveta.
+- [x] 22/12/2026 | Guardar e desfazer alvos sem documento, listar por conta e vincular ou desvincular um caso.
+- [x] 22/12/2026 | Gaveta média de 560 px, sem etapas e com altura pelo conteúdo. Só o corpo rola. Até 760 px, a folha respeita o teclado e o limite de 92dvh.
+- [x] 22/12/2026 | Desfazer o cadastro feito no próprio caso enquanto a ficha ainda não foi usada.
+- [x] 21/12/2026 | Enviar pessoa, empresa e matrícula para o formulário de Relatórios do Estúdio.
+- [x] 21/12/2026 | Adicionar ao Caso no quadro, na busca sem resultados e no Resumo.
+- [x] 21/12/2026 | Notificar cadastros, vínculos e exclusões confirmados e aceitar `aoUsar` para devolver a seleção.
+- [x] 21/12/2026 | Reconhecedor e cinco rotas do piloto.
+- [x] 21/12/2026 | Distinguir CPF e celular pela pontuação e manter os CPFs ambíguos no lote com aviso.
+- [x] 21/12/2026 | Gaveta para os oito tipos, cadastro, vínculo opcional e objetivos após a inclusão de uma ficha.
+- [x] 21/12/2026 | Colar Vários com texto, CSV ou TXT e conferência antes de gravar.
+- [x] 21/12/2026 | Abertura no Início, em Pessoas, no seletor de Consultas, em Processos e em resultados.
+- [x] 21/12/2026 | Busca nas Pessoas no cabeçalho de todo o Estúdio, com recentes e atalhos de teclado.
+
+**Pessoas** apresenta Outros Alvos abaixo das fichas em Todos. A busca inclui o valor, o apelido, o caso e o nome do dono. O Resumo mostra os alvos daquele caso junto às pessoas e empresas. A linha reabre a gaveta de consulta com o dado preenchido. Quando o dono foi identificado, o link **Dono** abre a ficha dele.
+
+**Adicionar** guarda o dado e o apelido opcional. A seleção entre os quatro motivos vale só para guardar. A consulta direta tem confirmação própria. Se a fonte estiver em manutenção, o cadastro continua disponível. Em um alvo repetido, a gaveta abre o registro existente e permite confirmar uma troca de caso. Só a primeira inclusão oferece **Desfazer**.
+
+**Caso.** O quadro e o Resumo passam a identificação e o nome do caso para a gaveta. A busca sem resultados reconhece o valor e aceita Enter. Um vínculo confirmado atualiza só o caso correspondente. Após o 204 de **Desfazer**, o quadro volta a ler as fichas do caso e retira a pessoa sem recarregar a página. Se a ficha já tiver uso, o servidor responde 409 e a gaveta informa que o cadastro foi mantido.
+
+**Busca do topo.** `Ctrl K` ou `Cmd K` abre a busca por nome ou documento. As setas percorrem as opções e `Esc` fecha. Para CPF ou CNPJ novo, `Enter` abre a gaveta preenchida. Escolher **Consultar Direto** cadastra a ficha e abre os objetivos. A consulta paga ainda exige motivo e confirmação.
+
+**Início** abre a gaveta ao lado de “Quem você quer investigar?” e oferece a inclusão se a busca não encontrar ficha. Em **Para quem?**, a pessoa pode cadastrar o alvo agora ou manter o orçamento por documento. **Adicionar Como Alvo** identifica a origem em candidatos, parentes e empresas com documento válido. Um telefone encontrado em **Onde Encontrar** abre a consulta de titular. A [carteira](../monitoramento-processos/README.md#estúdio-de-processos) abre com Processo escolhido.
+
+**Colar Vários de Uma Vez** aceita texto, inclusive ao colar várias linhas no campo único. O navegador lê o arquivo localmente. Em CSV, identifica a coluna de CPF ou CNPJ por cabeçalho ou conteúdo. O campo mostra os valores antes da conferência. A prévia do servidor agrupa novos, existentes, problemas com motivo e itens sem cadastro. O número que também vale como celular entra como CPF com aviso. **Corrigir Lista** retorna à entrada e seleciona o primeiro erro. Só a confirmação grava os documentos e pode ligar fichas existentes ao caso escolhido.
+
+A gaveta de `estudio-adicionar-alvo.js` usa o reconhecedor local e confere fichas pelo seletor de Pessoas. Só o clique cadastra. Em empresa nova, a tela lê a razão social na ficha após o cadastro. **Trazer os Sócios** envia ao lote apenas os CNPJs completos da resposta. Os CPFs parciais ficam na lista. **Desfazer** só aparece na confirmação aberta e até o vencimento da assinatura.
+
+O CNJ tem conferência sem cobrança. O botão com o valor confirma o nome da pasta e o `preco_confirmado` na carteira de Processos. Uma alteração de preço exige novo clique. Veículo, telefone, matrícula e nome abrem o atalho de consulta com os campos preenchidos. O próprio atalho pede o motivo e confirma o pedido. Em e-mail, **Consultar E-mail** procura o endereço nas consultas já feitas e nos contatos encontrados. A tela distingue a pesquisa por endereço de uma ocorrência em outro resultado.
+
+O módulo `public/js/estudio-alvo.js` exporta `reconhecer(texto)` e `reconhecerLista(texto)`. O servidor sempre repete o reconhecimento com `ReconhecerAlvo`. Cada acerto contém `tipo` e `valor` canônico. Um erro traz `valor` e `erro` com a correção sugerida. A lista aceita quebras de linha, ponto e vírgula, vírgula e tabulação. Mantém a primeira ocorrência, inclusive entre placas equivalentes.
+
+| Tipo | Dados para a tela |
+|---|---|
+| `cpf`, `cnpj` | Preservar zeros e letras do CNPJ. O CPF mascarado precisa dos 11 números antes do cadastro. |
+| `processo` | CNJ de 20 dígitos conferido pelo módulo 97. `tribunal` traz a sigla ou o segmento quando não há sigla no catálogo. |
+| `placa` | `formato` antigo (`antiga`) ou `mercosul`. A troca na quinta posição usa 0 a 9 e A a J. Para K a Z, `equivalente` é nulo. |
+| `telefone` | DDD brasileiro e `subtipo` igual a `celular` ou `fixo`. `TelefoneBr` remove o código do país e atualiza o celular de oito dígitos. |
+| `email`, `nome` | E-mail em minúsculas. Nome com pelo menos duas palavras, apenas letras e espaços. |
+
+A pontuação define o tipo antes do cadastro. `219.000.001-72` é CPF. Parênteses no DDD, `+55` ou o traço antes dos quatro últimos dígitos indicam telefone, como em `(21) 90000-0172` e `2190000-0172`. O agrupamento por espaços também distingue `219 000 001 72` de `21 9 0000 0172`. O servidor valida os dígitos do CPF ou o DDD e o número do telefone.
+
+Só 11 dígitos sem pontuação que passam nas duas validações, como `21900000172`, geram `ambiguo: true`, `valor` e dois `candidatos`. O reconhecimento simples preserva a escolha. O cadastro avulso exige `tipo` igual a `cpf` ou `telefone`. Sem escolha, devolve 422 com `codigo=tipo_ambiguo`.
+
+Na conferência e na gravação do lote, o mesmo número entra como `cpf` em `novos` ou `existentes`, com `aviso` igual a “Também vale como celular”. A tela pode antecipar essa regra com `reconhecerLista(texto, { lote: true })`. A lista preserva o aviso e a posição da primeira ocorrência se o CPF aparecer com e sem máscara. Um telefone explícito com os mesmos dígitos fica em `sem_cadastro`.
+
+**Contrato HTTP** sob `/app/investigacao/estudio`. Acesso pelo titular administrador com permissão de Consultas. As nove rotas são gratuitas. A conta vem da sessão. Um caso ou ficha de outra conta recebe 404. O limite de 500 linhas e 500 itens vale antes de retirar repetições.
+
+| Rota | Entrada | Resposta | Pedidos por minuto |
+|---|---|---|---:|
+| `POST alvos/reconhecer` | `texto` | `itens` na ordem de entrada, sem gravar | 60 |
+| `POST alvos` | `valor`, opcionais `tipo`, `nome` para CPF e `caso_id` | CPF/CNPJ devolve `id`, `criada` e `tipo`. 201 com `desfazer` para ficha nova ou 200 para existente | 30 |
+| `POST alvos/guardados` | `tipo`, `valor`, `apelido` opcional, `caso_id` ou `finalidade` | 201 com `criado` e `desfazer` para alvo novo. 200 com o original para repetição | 30 |
+| `GET alvos/guardados` | `caso_id`, `q` e `antes` opcionais | Até 40 `itens` em ordem decrescente de ID e `mais`. Passe o último ID em `antes` | 30 |
+| `PATCH alvos/guardados/{alvo}/caso` | `caso_id` obrigatório, nulo para desligar | Alvo com o vínculo atual | 30 |
+| `DELETE alvos/guardados/{alvo}` | `desfazer` no corpo | 204 após desfazer, 422 se o código não conferir ou expirar, 409 se o caso mudou | 30 |
+| `POST alvos/lote/conferir` | `texto` | `novos`, `existentes` com ID, `invalidos` com motivo e `sem_cadastro`, sem gravar | 30 |
+| `POST alvos/lote` | `texto` e `caso_id` opcional | Mesmos grupos, com IDs e `desfazer` por ficha criada. Apenas CPF e CNPJ entram no acervo | 10 |
+| `DELETE alvos/{pessoa}` | `desfazer` no corpo | 204 após excluir a ficha, suas origens e o eventual vínculo de cadastro. 422 para código incorreto ou vencido. 409 para ficha em uso | 60 |
+
+- **Cadastro avulso.** O nome de CPF vem apenas do campo opcional. Para um CNPJ novo, a [MinhaReceita](../../provedores/minhareceita/README.md#cadastro-individual-no-estúdio) preenche a razão social e devolve `socios` com `nome`, `documento_ou_mascara`, `tipo` e `qualificacao`. Nenhum sócio vira ficha. Falha mantém a ficha sem nome e retorna `aviso`. As fichas anteriores conservam o nome e as origens.
+- **Processo avulso.** A resposta traz `tribunal`, `preco`, `custo_mensal_estimado`, `grupo` e `motivo` da conferência de `LoteColadoCnj`. Nenhum processo ou pasta é criado. Só [a confirmação existente](../monitoramento-processos/colar-varios-cnj.md) em `POST /app/processos/lote-cnj` com `preco_confirmado` pode cobrar.
+- **Outros Alvos** ficam em `alvos`. Placa, telefone, e-mail e nome usam o reconhecedor comum. Para imóvel, `valor` reúne `uf`, `municipio`, `cartorio` e `valor` da matrícula nessa ordem. A gravação preserva o número do registro como texto. Repetir tipo e valor na conta preserva apelido, caso e motivo. O código de **Desfazer** vale 15 minutos e só o cadastro original o recebe.
+- **Motivo** vem de `investigacoes.finalidade_lgpd`. Sem caso ou com um caso antigo sem finalidade, escolha Cobrança de Dívida, Localizar Parte de Processo, Análise de Risco ou Outro. Mudar o vínculo adota o motivo do novo caso quando existir. Desligar preserva o motivo.
+- **Dono** vem de consulta bem-sucedida da mesma conta. O acervo usa o documento do titular da linha ou do proprietário do veículo. Um possuidor, homônimo ou contato compartilhado não comprova propriedade. Remover o alvo preserva a ficha. A lista de Pessoas com `modo=lista&outros_alvos=1` e o Resumo do caso trazem a primeira página em `outros_alvos`. O seletor e os filtros de fichas mantêm a consulta simples.
+- **Compatibilidade** com `POST alvos` para fichas e CNJ. Placa, telefone, e-mail e nome nessa rota devolvem 422 com `codigo=tipo_sem_cadastro` e `mensagem`. No lote, esses tipos e os processos ficam em `sem_cadastro`.
+- **Reenvio e caso.** `CadastroPessoaEstudio` atende também `POST pessoas` e `POST caso/{id}/pessoas`, preservando as respostas antigas. O lote grava em uma transação, sem chamadas externas. A trava por conta e documento segue ordem fixa. O caderno recebe fichas novas e existentes uma única vez, sem criar relações no grafo.
+- **Desfazer** expira ao completar 15 minutos. A assinatura identifica conta, ficha, documento, criação e, quando informado no cadastro, o caso original. A ficha avulsa deve permanecer sem caso. No cadastro dentro de um caso, só pode existir a participação nesse caso, com a origem manual de cadastro e no máximo uma origem do mesmo caso. Ser alvo principal, ter perfil editado, outra origem ou consulta, inclusive em andamento, impede a exclusão.
+- **Trabalho no caso** também impede a exclusão. O servidor confere as posições do nó, dos cartões e das pessoas laterais em `investigacao_painel.layout.posicoes`. Em `marcas`, identifica a evidência pela chave da aresta e associa o contato marcado às pessoas por `investigacao_relacoes`. Essa tabela também guarda os vínculos manuais do Caderno, conferidos nas duas pontas. As chaves de pessoa são `ficha_<id>` no caderno e `pf_<CPF>` ou `pj_<CNPJ>` na rede.
+- **Exclusão** bloqueia o caso e a ficha na ordem do cadastro. Na mesma transação, remove a participação, exclui a ficha e atualiza `updated_at` do caso. As origens saem pela chave estrangeira. A entrada de uma ficha no Caderno não gera evento no histórico de relações encerradas. A saída segue a mesma regra.
+
+**Testes.** `ReconhecerAlvoTest.php` e `estudio-alvo.test.mjs` leem [a mesma tabela](../../../tests/fixtures/reconhecer-alvo.json). `EstudioAlvoTest.php` e `EstudioAlvosSemDocumentoTest.php` cobrem o contrato HTTP. `EstudioAlvoConcorrenciaTest.php` espera dois processos PHP na mesma trava do PostgreSQL antes de liberar os envios.
+
+### Gaveta de Consultas
+
+- [x] **Resultado do pacote.** Uma vez concluídos os lotes, o resumo separa os achados por família. Dívidas destaca o valor em aberto. Score não comprova renda. O resumo distingue a renda presumida disponível da fonte que não foi contratada. **Abrir Cada Resultado** usa os dados do próprio lote, mantém a volta ao resumo e preserva o link para a página completa. O histórico da mesma ficha e sessão recupera o pacote por qualquer um dos IDs e lê novamente as respostas. A retomada dispensa novo pedido. Vínculos e Crédito e Renda abrem as telas próprias do Estúdio com os dados do lote.
+
+- [x] **Consultando o pacote.** A gaveta agrupa as respostas pelas chaves selecionadas de cada família e pelo lote da Busca Nacional. Aguardando retorno e emissão sobrevivem ao fim de uma etapa. O quadro recebe cada família quando pronta e Casos acompanha o pedido inteiro. Uma única pílula retoma os lotes. O navegador preserva IDs e opções, sem gravar motivo, documento ou resultados. O motivo vem do lote autorizado. Score e renda aparecem apenas quando informados pelas respectivas fontes.
+
+- [x] **Próximo Passo.** A tabela de `estudio-proximo-passo.js` usa apenas achados do lote, confere o documento da ficha e exclui o que já consta em **Já Tem**. O pé traz a primeira sugestão e o corpo recebe até duas outras. Uma ausência confirmada pode orientar outra busca. Falhas e pendências não comprovam ausência. O atalho avulso de fonte única da ficha mantém a oferta e usa a família reconhecida para abrir o mesmo resultado na pílula e no histórico.
+- **Critérios.** Onde Encontrar usa um endereço com UF visto nos 90 dias anteriores à consulta. Processos exige cobrança e polo passivo explícito. No detalhe, o papel é Polo Passivo ou Polo Ativo. Na sugestão, o CNPJ identifica a empresa. Para CPF, o campo Sexo de identidade da ficha define o pronome. Sem essa informação, o cartão usa o primeiro nome ou “a pessoa” se também faltar o nome. A certidão positiva abre os dados que identificam o processo e o comprovante disponível. Protestos mostra onde pedir a certidão e alerta sobre o custo no cartório. Bens soma as prévias dos cartórios conhecidos apenas se todas estiverem disponíveis. A confirmação de matrícula continua individual.
+- **Confirmação.** Consultar abre Escolher com as fontes marcadas. Uma única opção disponível pode seguir pelo envio do próprio Escolher se o botão já informou o preço, houver finalidade e a nova cotação confirmar os mesmos dados e valor. Alterar a seleção ou o valor exige outro clique. A suíte `estudio-proximo-passo.mjs` usa respostas locais sem execução paga.
+
+- [x] **Motivo primeiro.** Na barra fixa da ficha, **Nova Consulta** pergunta para que é a investigação. Os quatro cartões usam os mesmos motivos de Escolher. **Outro** abre a lista de famílias avulsas. A abertura preserva a pessoa e não cota nem envia o pedido.
+- [x] **Pacote.** A fileira de motivos refaz a seleção e a cotação. O mapa `motivos` de `estudio-familias.js` usa as fontes iniciais de cada família, limitadas pelo catálogo, documento e UF. **Já Tem** deixa a família com resultado consultado fora do valor e do envio. **Pode Somar** oferece as opcionais. Em **Outro**, **Escolher Várias Famílias** começa sem seleção e pede o motivo por escrito.
+- **Valor do pacote.** O contador indica famílias marcadas. A cota e o preço consideram as fontes de cada uma, sem repetir chaves compartilhadas. Mudar a UF de Bens recalcula a pesquisa de imóveis e ajusta Dívidas e Protestos. A cotação de um alvo traz `precos_por_fonte_reais` com a parcela final de cada fonte. Os avisos de cota, saldo e dados usam o formulário de Escolher. Tirar uma família exige nova cotação.
+- **Envio único.** O pedido leva `finalidade_sensivel` e todas as fontes selecionadas. Com Busca Nacional e fontes comuns, a tela exibe `custo_total_reais`, confirma `total_lote_reais` no executor e omite `pedido_busca`. A gaveta acompanha os IDs do lote comum e da Busca Nacional no mesmo pedido. Se só o lote comum iniciar, a gaveta mostra o aviso da Busca Nacional e acompanha apenas o lote aberto. Testes em `estudio-motivo-primeiro.mjs` com respostas integrais de `EstudioLoteTest.php`.
+- [x] **Motivo do Caso.** A ficha consulta `POST perfil/{id}` com o ID do caso selecionado. O servidor confere a conta e o vínculo pelo documento do alvo ou por `pessoa_origens` e retorna `caso` e `finalidade_lgpd` juntos. Sem seleção explícita, vale o caso mais recente do documento. A leitura `somente_locais` continua restrita aos endereços.
+- **Nova Consulta** abre diretamente o pacote quando há finalidade. Um texto livre seleciona **Outro**, aparece no campo de motivo e deixa as famílias desmarcadas. As linhas da ficha mostram a finalidade com **Trocar**. A troca invalida a cotação anterior e só vale para o pedido aberto. Não há gravação no caso. Sem finalidade, a ficha mantém os quatro cartões e as linhas mantêm os atalhos de motivo.
+
+- **Começar** mostra a prévia com `GET lista` e `GET ficha/{id}`. O seletor oferece casos cujo alvo é o documento informado. Sem nome, `POST novo` retoma o último caso ou cria o primeiro. Para criar outro do mesmo documento, escolha **Novo Caso** e dê um nome. Escolher um caso anterior usa `POST caso/{id}`. O Início e a lista de Casos abrem a ficha correspondente, com o resumo como alternativa se a ficha não vier na resposta. A entrada pelo Quadro e os atalhos com objetivo preservam a navegação para o quadro.
+- **Registrar** mantém os dados de contato na ficha e as anotações e tarefas no caso. **Ver um Item** abre sem etapas. A busca do Quadro preserva o filtro ao voltar de um resultado ou de Adicionar ao Caso. Os testes de navegador ficam em `estudio.mjs`, `estudio-paineis.mjs`, `estudio-gaveta-ficha.mjs`, `estudio-quadro.mjs`, `estudio-alvo-caso.mjs` e `estudio-casos.mjs`.
+
+`EstudioGaveta` serve o catálogo e o pedido. No modo flutuante o título recebe foco, Esc fecha e o foco volta ao gatilho. Até 760 px a folha tem alça e pé fixo. O modo preso reserva uma coluna sem bloquear o conteúdo ao lado. No quadro do caso, a pessoa abre **Já no Quadro** e **Falta Consultar**. O detalhe do assunto mostra a fonte e a data de cada registro. **Catálogo Completo** e **Fontes e Comprovantes** ficam na gaveta da pessoa. A seleção usa a ficha em foco e abre **Escolher** na mesma gaveta.
+
+- **Quadro do caso** agrupa os nós ligados à pessoa por assunto e mantém todas as evidências de cada nó. A família depende de um vínculo do grafo. Uma hipótese ou o vínculo no sentido inverso não autoriza afirmar maternidade ou paternidade. O CNJ, a classe, os dados do processo e o acesso à trilha ficam no detalhe de Processos.
+- **Telefones** mostra o tipo da linha no cartão e na lista da gaveta. O selo cinza respeita `meta.tipo` quando indica celular, móvel ou fixo. A Quod traz o número em `sub`. Na base privada, proprietário, comercial e referencial descrevem o vínculo. Nesses casos, com DDD, 11 dígitos com 9 na terceira posição indicam celular e 10 indicam fixo. Sem dados suficientes, o número fica sem selo de tipo. “Em Comum” mantém a cor da pista. Se houver dois selos no desktop, a data fica ao lado do número para preservar a altura do cartão.
+- **Pistas** mostram o contato compartilhado e a procedência de cada lado. A marca em `layout.marcas[meio]` admite `confirmado` e `descartado`. Desfazer remove a chave. Uma pista descartada aparece em cinza só no filtro Pistas. O registro de um item usa o ID da evidência, independente da pista.
+- **Posições** em `layout.posicoes` usam o ID do nó central, `<pessoa>:<assunto>` nos cartões e `<pessoa>:pessoa:<outra>` nas pessoas laterais. Em coluna, o navegador controla rolagem e pinça sem regravar as coordenadas.
+- **Falta Consultar** lê `catalogo/{id}?familias=1` e o histórico da ficha. O menor preço estimado considera as fontes disponíveis para a pessoa. A pílula informa o início e o fim do lote ao quadro sem abrir outra leitura de status. Ao terminar, o quadro atualiza a rede e preserva a posição, as notas e as marcas locais.
+
+- **Pessoa escolhida** entra por `consultarPessoa` em `estudio-familias.js`. Sem fonte nem a opção `nova`, a gaveta oferece os seis objetivos do Início. Uma fonte abre a família que a contém ou uma seleção avulsa com nome, esfera, requisitos e valor do catálogo. Fontes pedidas ficam visíveis e marcadas mesmo na reconsulta. Fontes em andamento, indisponíveis e em manutenção ficam desmarcadas e desabilitadas. A região escolhida nas CND tem prioridade sobre o cadastro. O pedido usa a cotação comum e depende da confirmação com o motivo.
+- **Na ficha**, os atalhos de cadastro, óbito, Quod, parentes e complemento mostram as fontes da ação em uma seleção avulsa. O botão **Todas as Fontes** abre a etapa Escolher, com a mesma lista pesquisável do quadro. Ao escolher uma fonte, o pedido ocupa a mesma gaveta. Voltar conserva a busca e os filtros. O registro usa `PUT estudio/perfil/{id}` com a anotação, a revisão, as marcas e a tentativa da ficha. O caso aparece como contexto quando há vínculo. Fechar a gaveta após o resultado atualiza seções, índice e contadores, preservando aba, busca, rolagem e rascunho. Fechar durante a execução deixa a pílula de acompanhamento.
+- **Ver Resultado** lê o status do lote e, para contatos e processos, o detalhe autorizado. Um lote concluído abre diretamente no Resultado, sem envio ou pílula nova. A falha de leitura permite tentar novamente na própria gaveta.
+- **Certidões, Dívidas e Protestos, Bens, Vínculos e Crédito e Renda** também leem o detalhe autorizado ao reabrir um resultado. Durante a consulta, a rede informa quais fontes responderam. A gaveta lê o detalhe quando muda esse conjunto e ao concluir o lote. Bens também lê o estado de manutenção no início.
+- **Início** usa `estudio-familias.js` para ordenar opções do catálogo por objetivo e destacar uma única fonte nos atalhos. A busca de fichas abre a gaveta menor de 420 px, sem etapas. Em telas de até 760 px ocupa a largura da folha e até 92dvh. A seleção por família usa a gaveta larga e troca o conteúdo no mesmo diálogo.
+- **Para quem?** pesquisa o acervo local sem sincronizar cadastros ao digitar. Na ficha escolhida, o histórico oferece a consulta salva com data e link gratuito. A atualização exige marcar a fonte outra vez. A carteira e o Início usam `contextoPedido` para os requisitos, a cotação e o envio.
+- **Documento novo** admite orçamento com tipo e documento antes de existir o alvo. O nome pode vir de `resolver-lote`. Quando o cadastro exige um nome e a conta ainda não o conhece, o formulário pede esse dado. Apenas Consultar cria a ficha e resolve o alvo próprio com a finalidade informada. A recuperação de um envio comum reaproveita os identificadores e o mesmo pedido.
+- **Processos** oferece a Busca Nacional quando autorizada. Na escolha de tribunais, selecioná-la desmarca os avulsos e vice-versa. O pacote pode combinar a Busca Nacional com outras famílias. Os graus seguem a cobertura por UF, a partir do endereço mais recente da ficha. Sem UF, é possível selecionar tribunais manualmente ou confirmar a consulta separada da Quod com o motivo escolhido. A descoberta devolve o controle à pessoa antes de qualquer pedido judicial. O executor nacional exige a ausência de `pedido_busca`. Se o envio for incerto, o próximo passo é conferir o histórico.
+- [x] **Avisos em Escolher.** Se faltar um requisito, a própria gaveta pede os dados da fonte e indica com **Da Ficha** os valores que vieram preenchidos. Só promete guardar campos de identidade que o servidor grava. O envio depende dos campos válidos, do motivo e da cotação atual. Se faltar saldo, a gaveta mostra a diferença, oferece Pix e, quando a estimativa permitir, sugere retirar a fonte mais cara que resolve. Retirar refaz a cotação e exige confirmação. Com a cota cheia e saldo suficiente, a consulta segue pelo saldo e há um link para os planos.
+- [x] **Rodapé de Escolher.** A seleção mostra vagas livres antes do pedido sobre o limite do dia, do mês ou do teste. Se consumir vários eixos, Consultas tem prioridade e as outras unidades aparecem à parte. Havendo cobrança, **Sai do Saldo** indica o débito e **Saldo Depois** só aparece se o valor disponível bastar. A cotação substitui a estimativa. Na folha, os dados ficam em duas colunas e o rodapé ocupa até 40% da altura.
+- **Escolher** usa `estimarCotaConsultas` para a estimativa. O servidor decide o total e a franquia. Placa, matrícula e telefone só enviam o `cotacao_token` de `/app/consultas/alvos/cotar`. A chave de recuperação permanece em `sessionStorage` até sucesso ou recusa explícita sem execução. CPF pelo nome usa a descoberta idempotente e devolve os candidatos diretamente.
+- **Carteira** resolve os documentos em `/app/consulta/nova/alvo/resolver-lote`. O catálogo lê máscaras e validações de `CamposConsulta` sob demanda. A seleção usa `/app/consulta/nova/fontes/calcular-custo` e `executar` com o total confirmado e o mesmo identificador nas novas tentativas. Cadastro pendente, seleção parcialmente compatível, busca nacional e requisitos sem controle disponível conservam o fluxo completo de Consultas.
+- **Consultando** aparece por pelo menos 1,2 s. `estudio-lotes.js` lê `GET /app/consulta/lote/{id}/status` a cada 1,5 s. Após dois minutos, o intervalo sobe para 5 s. A leitura pausa na aba oculta e retoma ao voltar. Fechar mantém o lote na pílula da aba. O subtítulo identifica a pessoa, o documento, o telefone ou o número de fichas. A retomada guarda identificadores do lote e da ficha, título, ícone, fontes, início, família e modalidade por conta e aba. Nomes de pessoas, documentos, finalidades e resultados ficam fora dessa gravação. Quando disponível, a rede devolve o alvo na recarga. O token de envio fica separado.
+- [x] **Várias em Andamento.** Uma única pílula reúne os lotes em segundo plano, inclusive resultados ainda por abrir. De duas consultas em diante ela abre a gaveta menor. Cada linha retoma o lote certo e acompanha o progresso informado, a fila, o prazo ou a conclusão pelas leituras existentes. **Ver Todas em Consultas** leva a `#consultas`.
+- [x] **Fonte Fora do Ar e Resposta Parcial.** `aguardando_retorno` mostra **Na Fila** durante a execução. Se o lote fechar, o Resultado informa quantas fontes responderam. O status só informa que a tentativa é automática. O acompanhamento prossegue após fechar a gaveta e, com a resposta, a família recebe o detalhe definitivo.
+- [x] **Espera Longa.** Com `em_emissao`, a linha do tempo permanece ativa até a entrega. A leitura complementar de `status?espera_documentos=1` fornece o início do pedido e, quando disponível, `previsao_iso` no calendário da origem. O prazo da cotação é uma duração e só se aplica a certidões. Sem previsão, a gaveta omite a contagem. Fechar mantém o acompanhamento.
+- **Reconectando** indica erro de rede ou HTTP 5xx. Só a leitura do status se repete, depois de 2 s e 4 s. Na terceira falha seguida, a gaveta aguarda 8 s e abre a página original. Em segundo plano, a pílula oferece esse destino. Uma resposta válida zera a contagem. HTTP 4xx, lote divergente e status inválido acionam o destino original imediatamente.
+- [x] **Nada Encontrado.** Nas famílias sem resultado próprio, cada fonte de cada ficha precisa ter respondido com sucesso e zero achados ou `NAO_ENCONTRADO`. A gaveta usa a data da rede e oferece o comprovante arquivado indicado por `documento`. Com uma ficha vinculada a um caso, **Registrar no Caso** abre o editor de anotações do resumo. A pessoa revisa e salva o texto com a data. O editor confere a presença da ficha e preserva a nota e a revisão existentes.
+- **Resultado** mostra a situação, o veredito por fonte e o link do lote. Em `ConsultaController::statusLote`, `total_resultados` conta as fichas do lote. A gaveta ignora esse campo. Um veredito negativo como `NAO_ENCONTRADO` exibe “Nada encontrado”. Uma resposta de sucesso sem quantidade exibe “Resposta recebida”.
+- `RedeOficialPresenter` calcula `rede.alvos[].fontes[].quantidade` só com os blocos já lidos. A base privada soma endereços, telefones, e-mails e parentes. As demais priorizam o total inteiro, o tamanho da lista e a negativa explícita, nessa ordem. Falha, resposta indeterminada e quantidade desconhecida devolvem `null`. A gaveta agrupa a mesma fonte entre fichas e só soma quantidades inteiras explícitas. O topo mostra a soma apenas quando a consulta termina sem falha e todas as fontes têm quantidade. Se a soma for zero, a tela simples apresenta a ausência confirmada com a identificação da pessoa quando disponível. Em caso de falha, omite a contagem e orienta a conferir o pedido. Múltiplos lotes ou falha ao abrir o acompanhamento usam o destino original.
+- `GET catalogo/{id}` inclui requisitos, preço, tipos, graus e UFs disponíveis. A Busca Nacional respeita `podeBuscaNacional()`. O modo `familias=1` mantém Veículos em manutenção como opção desabilitada quando constar no catálogo. Antes do cadastro, `GET consultas?modo=familias&tipo_pessoa=PF` ou `PJ` lê as mesmas ofertas sem identificar o documento.
+- O recorte `POST perfil/{id}` com `somente_locais: true` devolve os nós de localização ligados à raiz e as datas vistas nas arestas. Dispensa o registro de pessoas vinculadas que a abertura da ficha completa faz.
+- `GET consultas/lote/{id}` exige o titular administrador, filtra por conta e envia `private, no-store`. Lê os contatos com o extrator do grafo. A Pesquisa Prévia informa matrícula e cartório, sem endereço do imóvel. O andamento e a consolidação compartilham as leituras da Busca Nacional, inclusive a deduplicação por CNJ e os processos apenas contados pela origem. Os avulsos usam a mesma projeção. A leitura dispensa acesso externo e cobrança.
+- [x] `FamiliasLoteEstudio` acrescenta `certidoes`, `dividas`, `bens` e contagens ao mesmo lote. A ficha fornece a prévia e a rota autenticada do comprovante. O presenter classifica a certidão. `resumo.total_aberto` soma em centavos só os valores lidos, sem repetir subtotais. Fica nulo quando nenhum valor foi informado. Negativas provisórias da pesquisa registral não comprovam ausência. O CNS pode preencher o pedido pelo catálogo local de serventias sem atribuir uma cidade ao imóvel.
+- [x] **Vínculos** lê o cadastro do CNPJ, as participações e a rede do próprio lote. Os parentes vêm apenas da Base Privada. Uma pista exige dois sócios do alvo no quadro da mesma outra empresa. Para CPF parcial, o cruzamento exige a mesma máscara e o nome completo normalizado. O nível do grafo sozinho não identifica o sócio. O resumo preserva `empresas` de Bens e conta `empresas_vinculos` separadamente. Só o clique em um documento completo abre a ficha vinculada.
+- [x] **Crédito e Renda** lê o score separado do veredito das negativações. Escala, faixa, classe e valor presumido dependem da resposta original. A situação do CPF e o registro de óbito exigem as respectivas fontes no lote. A leitura de Vínculos e Crédito é individual para não misturar pessoas.
+- `estudio-resultados.js` registra os moldes locais de `Processando` e `Resultado` com `EstudioTela.definir`. As interpolações são texto. Falha na leitura do detalhe ou molde ausente preserva o resultado genérico. Quando disponível, **Nova Consulta** atualiza o histórico da mesma pessoa e volta ao Escolher. **Abrir na Ficha** leva a `#perfil/{id}`. O corpo mantém o link para o lote completo. A entrada e a contagem acontecem uma vez e respeitam movimento reduzido.
+- **Onde Encontrar** usa um radar neutro até o fim da consulta. A cronologia exige mais de uma cidade com data. “Visto em” informa a observação da fonte. Os contatos sem data vêm por último. São três por tipo, com cópia individual e expansão na gaveta. Uma negativa identifica a fonte e a data da consulta.
+- [x] **Certidões** carimba cada folha quando a rede confirma a resposta e o detalhe traz o veredito. A tela destaca as positivas e separa negativas de indeterminadas. Validade, motivo e PDF só aparecem se a origem os fornecer. O pé oferece Nova Consulta e Abrir na Ficha. O comprovante é individual.
+- [x] **Dívidas e Protestos** imprime uma linha por fonte respondida. O tempo mede a consulta na gaveta. Só o fim das respostas libera a soma. No resultado, a barra agrupa valores por credor e os cartões preservam cada ocorrência, inclusive as que não informam valor. Uma ausência explícita e datada na rede já permite exibir o resultado vazio.
+- [x] **Bens** acende no mapa apenas as UFs com imóveis na resposta. A pesquisa prévia indica o vínculo do documento com a matrícula e exige conferir a titularidade atual. **Pedir** abre o Escolher de Ver Matrícula. Havendo várias, o seletor troca a matrícula e o cartório no formulário. A prévia de preço vem do servidor depois de validar o cartório. A cotação e a confirmação são individuais. Se o CNS não identificar a serventia, a pessoa completa os campos. Veículos em manutenção recebem um aviso.
+- **Busca Nacional** mostra o progresso real, os tribunais com achados e a distribuição por ano informado, com papel e valor apenas quando explícitos e sem conflito no mesmo CNJ de um único alvo. A leitura de `consultas/lote/{id}` independe do status e respeita pelo menos cinco segundos entre inícios, incluindo a recarga e a última leitura. Os avulsos mantêm uma linha por fonte e grau durante a busca. Falhas e respostas inconclusivas ficam à parte. O total consolidado inclui processos contados sem detalhes. Só há cartões para processos listados, com os três primeiros na prévia.
+- [x] O teste de Famílias só recarrega o Estúdio depois de esvaziar a gaveta. Nesse momento o resultado já visto saiu da sessão, enquanto a consulta em andamento pode ser retomada pela pílula. O intervalo entre leituras do detalhe é medido no navegador.
+- **Testes de navegador** usam `tests/Feature/Investigacao/EstudioLoteTest.php` para obter os exemplos dos controllers com dados fictícios. `tests/Browser/estudio-amostras.mjs` gera os exemplos na worktree ou lê o JSON informado em `ESTUDIO_AMOSTRAS`. O navegador intercepta o envio antes do executor e acompanha os lotes de teste.
+
+### Abertura de Consultas e histórico
+
+A URL `#consultas/historico` pede a primeira página e as marcas que ela usa. `POST /app/investigacao/estudio/consultas/historico` inclui `indice` só quando solicitado. A pesquisa textual por fonte carrega o índice completo de nomes, grupos, tipos e marcas sob demanda, sem calcular ofertas. O mesmo conjunto de fontes visíveis alimenta a vitrine e o filtro. Ao alternar as abas de uma consulta em edição, a seleção fica preservada.
+
+`GET /app/investigacao/estudio/consultas` mantém o contrato anterior sem parâmetros. `modo=lista` entrega a oferta e os requisitos necessários aos cartões, `modo=atalhos` calcula apenas as cinco fontes dos atalhos e `modo=indice` atende à pesquisa do histórico. O módulo dos atalhos e seus estilos chegam ao abrir a ação. Os exemplos esperam a primeira prévia. Depois que o módulo do catálogo chega, o Estúdio solicita em paralelo os estilos, as ofertas e a lista de fichas. Requisições de leitura iguais em andamento compartilham a resposta, inclusive ao sair e voltar antes do término. A tentativa seguinte a uma falha de importação usa uma nova URL para baixar o módulo. O aviso e o botão de nova tentativa ficam no centro da área de trabalho. A edição atualiza a cotação. O botão de confirmação executa somente a versão correspondente aos dados visíveis.
+
+Na lista, o PostgreSQL projeta os campos de prévia, quantidades e indicações de comprovante. A classificação de cada fonte continua em `FichaPessoa`. O detalhe segue com a autorização da conta e o resultado completo. A vitrine usa o escopo `LeituraProcessos::durante` para reutilizar cadastros pelo ID do comprador. A cota visível vem da oferta da conta e cada orçamento continua sendo decidido pelo executor. A seleção por chave é compartilhada com a leitura de saúde dos relatórios. Os atalhos mantêm preço, marca e cota do comprador. Somente a saúde usa a projeção de disponibilidade e motivo. Não há cache persistente de preços.
+
+<details>
+<summary>Medições locais de Consultas e histórico em 20/12/2026</summary>
+
+Sete execuções por combinação, em banco de teste da worktree, com 4, 40 e 100 casos e respectivamente 4, 120 e 500 resultados sintéticos. Medianas com cache da aplicação limpo e na repetição imediata. O tempo de PHP inclui SQL e o pico é o aumento de memória da requisição. Tamanhos sem compressão. As colunas de servidor comparam a leitura principal de cada tela, inclusive o índice de marcas na entrada direta do histórico. A primeira abertura também usa o HTML inicial e, em Consultas, a lista de fichas.
+
+O Chromium reproduziu as respostas do Laravel em 1.440 px com a duração medida em cada rodada. A primeira interação foi estimada pela primeira pintura de um cartão de consulta ou de uma entrada do histórico. A coluna JS representa o tempo de script até esse ponto. Foram alternadas as versões, com limpeza de cache HTTP e armazenamento do navegador antes da abertura fria. As três escalas de dados compartilham a mesma quantidade de fontes disponíveis.
+
+| Tela | Porte | Cache | SQL | PHP (ms) | Pico (KiB) | Resposta (KiB) | JS (ms) | Uso (ms) |
+|---|---:|---|---:|---:|---:|---:|---:|---:|
+| Consultas | 4 | frio | 166 → 36 | 388,6 → 221,8 | 2210 → 2151 | 191,2 → 146,5 | 31,7 → 16,3 | 1133,3 → 933,0 |
+| Consultas | 4 | quente | 162 → 32 | 317,9 → 219,7 | 2208 → 2148 | 191,2 → 146,5 | 26,2 → 20,4 | 831,0 → 640,0 |
+| Consultas | 40 | frio | 166 → 36 | 260,8 → 216,5 | 2210 → 2151 | 191,2 → 146,5 | 32,6 → 19,3 | 1249,7 → 1215,3 |
+| Consultas | 40 | quente | 162 → 32 | 273,7 → 202,6 | 2208 → 2148 | 191,2 → 146,5 | 27,4 → 24,1 | 922,8 → 949,0 |
+| Consultas | 100 | frio | 166 → 36 | 665,4 → 455,3 | 2210 → 2151 | 191,2 → 146,5 | 46,1 → 40,0 | 1644,4 → 1383,5 |
+| Consultas | 100 | quente | 162 → 32 | 438,7 → 406,7 | 2208 → 2148 | 191,2 → 146,5 | 42,1 → 31,9 | 1639,4 → 1090,3 |
+| Histórico | 4 | frio | 82 → 15 | 345,7 → 41,1 | 1615 → 174 | 2,6 → 3,1 | 110,0 → 32,3 | 2271,7 → 620,6 |
+| Histórico | 4 | quente | 78 → 15 | 366,0 → 35,7 | 1613 → 174 | 2,6 → 3,1 | 89,8 → 6,6 | 1786,5 → 448,7 |
+| Histórico | 40 | frio | 82 → 15 | 232,9 → 52,1 | 1615 → 299 | 15,1 → 15,5 | 92,7 → 26,1 | 1463,9 → 692,8 |
+| Histórico | 40 | quente | 78 → 15 | 217,4 → 42,5 | 1613 → 299 | 15,1 → 15,5 | 27,7 → 16,2 | 1216,0 → 344,9 |
+| Histórico | 100 | frio | 82 → 15 | 526,0 → 88,5 | 1615 → 299 | 15,2 → 15,7 | 162,3 → 75,1 | 4812,5 → 1978,0 |
+| Histórico | 100 | quente | 78 → 15 | 342,6 → 83,8 | 1613 → 299 | 15,2 → 15,7 | 144,4 → 59,5 | 3860,6 → 1390,6 |
+
+Leituras complementares. A visualização dos atalhos usava a vitrine completa. As marcas da página e o índice para pesquisa textual eram baixados junto com a vitrine.
+
+| Leitura | Porte | Cache | SQL | PHP (ms) | Pico (KiB) | Resposta (KiB) |
+|---|---:|---|---:|---:|---:|---:|
+| HTML inicial | 4 | frio | 153 → 39 | 197,1 → 55,2 | 782 → 372 | 7,2 → 7,4 |
+| HTML inicial | 4 | quente | 134 → 20 | 143,2 → 29,2 | 782 → 372 | 7,2 → 7,4 |
+| HTML inicial | 40 | frio | 153 → 39 | 105,2 → 51,4 | 782 → 372 | 7,2 → 7,4 |
+| HTML inicial | 40 | quente | 134 → 20 | 87,6 → 20,7 | 782 → 372 | 7,2 → 7,4 |
+| HTML inicial | 100 | frio | 153 → 39 | 101,6 → 35,5 | 782 → 372 | 7,2 → 7,4 |
+| HTML inicial | 100 | quente | 134 → 20 | 82,1 → 24,2 | 782 → 372 | 7,2 → 7,4 |
+| Fichas | 4 | frio | 15 → 14 | 60,5 → 40,4 | 277 → 166 | 2,1 |
+| Fichas | 4 | quente | 15 → 14 | 38,3 → 39,1 | 277 → 166 | 2,1 |
+| Fichas | 40 | frio | 15 → 14 | 43,6 → 38,9 | 1141 → 293 | 14,4 |
+| Fichas | 40 | quente | 15 → 14 | 38,5 → 32,1 | 1141 → 293 | 14,4 |
+| Fichas | 100 | frio | 15 → 14 | 89,1 → 117,2 | 1136 → 292 | 14,2 |
+| Fichas | 100 | quente | 15 → 14 | 86,1 → 79,6 | 1136 → 292 | 14,2 |
+| Histórico com vitrine aberta | 4 | frio | 82 → 15 | 345,7 → 21,9 | 1615 → 175 | 2,6 |
+| Histórico com vitrine aberta | 4 | quente | 78 → 15 | 366,0 → 20,2 | 1613 → 175 | 2,6 |
+| Histórico com vitrine aberta | 40 | frio | 82 → 15 | 232,9 → 74,2 | 1615 → 299 | 15,1 |
+| Histórico com vitrine aberta | 40 | quente | 78 → 15 | 217,4 → 64,3 | 1613 → 299 | 15,1 |
+| Histórico com vitrine aberta | 100 | frio | 82 → 15 | 526,0 → 63,9 | 1615 → 299 | 15,2 |
+| Histórico com vitrine aberta | 100 | quente | 78 → 15 | 342,6 → 61,9 | 1613 → 299 | 15,2 |
+| Filtro por fonte | 4 | frio | 82 → 15 | 303,2 → 52,9 | 1615 → 180 | 1,6 |
+| Filtro por fonte | 4 | quente | 78 → 15 | 258,1 → 37,3 | 1613 → 180 | 1,6 |
+| Filtro por fonte | 40 | frio | 82 → 15 | 306,6 → 77,8 | 1615 → 288 | 9,8 |
+| Filtro por fonte | 40 | quente | 78 → 15 | 237,0 → 58,0 | 1613 → 288 | 9,8 |
+| Filtro por fonte | 100 | frio | 82 → 15 | 444,7 → 114,5 | 1615 → 288 | 10,0 |
+| Filtro por fonte | 100 | quente | 78 → 15 | 418,9 → 97,6 | 1613 → 288 | 10,0 |
+| Atalhos | 4 | frio | 166 → 29 | 388,6 → 35,4 | 2210 → 224 | 191,2 → 3,0 |
+| Atalhos | 4 | quente | 162 → 29 | 317,9 → 32,2 | 2208 → 224 | 191,2 → 3,0 |
+| Atalhos | 40 | frio | 166 → 29 | 260,8 → 53,6 | 2210 → 224 | 191,2 → 3,0 |
+| Atalhos | 40 | quente | 162 → 29 | 273,7 → 51,3 | 2208 → 224 | 191,2 → 3,0 |
+| Atalhos | 100 | frio | 166 → 29 | 665,4 → 59,5 | 2210 → 224 | 191,2 → 3,0 |
+| Atalhos | 100 | quente | 162 → 29 | 438,7 → 52,3 | 2208 → 224 | 191,2 → 3,0 |
+| Índice da busca | 4 | frio | — → 7 | — → 20,6 | — → 562 | — → 86,4 |
+| Índice da busca | 4 | quente | — → 7 | — → 16,5 | — → 562 | — → 86,4 |
+| Índice da busca | 40 | frio | — → 7 | — → 33,5 | — → 562 | — → 86,4 |
+| Índice da busca | 40 | quente | — → 7 | — → 31,4 | — → 562 | — → 86,4 |
+| Índice da busca | 100 | frio | — → 7 | — → 36,0 | — → 562 | — → 86,4 |
+| Índice da busca | 100 | quente | — → 7 | — → 30,9 | — → 562 | — → 86,4 |
+
+Na entrada direta do histórico, a estimativa até a primeira interação caiu entre 53% e 75%. No porte maior, o pico adicional da leitura caiu de 1.613 para 299 KiB com cache quente. O resumo das marcas acrescenta cerca de 0,5 KiB à primeira página e evita requisitar toda a oferta. O contrato de detalhe continua trazendo o resultado completo quando o usuário o abre.
+
+Em Consultas, cinco dos seis cenários melhoraram. Com 40 casos e cache quente a mediana aumentou 2,8%, dentro do limite de 5% da tela. A leitura auxiliar de fichas com 100 casos a frio passou de 89,1 para 117,2 ms. Ela ocorre em paralelo à oferta de 455,3 ms. Os quatro cenários menores dessa leitura ficaram entre 32,1 e 40,4 ms.
+
+As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitamento dos cadastros de preço, uma rodada de Consultas a frio havia registrado 1.041,3 → 1.248,1 ms com 40 casos e 1.057,1 → 1.457,7 ms com 100. Na série da tabela, o navegador excedeu 60 segundos em uma abertura do histórico da versão anterior com 100 casos. O par interrompido foi repetido. As medições completas continuam com sete observações por versão e cenário. Nenhuma chamada ao provedor foi necessária.
+
+</details>
+
 ### Log de progresso
+
+- 22/12/2026 | Pessoas e Resumo exibem os alvos guardados com acesso à consulta e à ficha do dono confirmado.
+
+- 22/12/2026 | A gaveta oferece Adicionar junto à consulta e reabre a matrícula com o município e o cartório originais.
+
+- 22/12/2026 | O Estúdio registra cinco tipos de alvo sem documento por conta e aproveita a identificação do dono nas consultas do acervo.
+
+- 22/12/2026 | O título de imóveis distingue mulher, homem, empresa e ficha sem sexo informado. A confirmação de inclusão identifica a ficha pelo primeiro nome.
+
+- 22/12/2026 | `estudio-componentes.mjs` verifica textos visíveis no Início, Pessoas, Ficha, Quadro, Processos, OAB e Alertas, Consultas e na gaveta de resultado.
+
+- 22/12/2026 | O resumo do pacote abre Vínculos e Crédito e Renda com os detalhes por fonte integrados no #729.
+
+- 22/12/2026 | Próximo Passo em cobrança distingue mulher, homem, empresa e ficha sem sexo informado. Os quatro cenários usam o documento da ficha e o valor do processo.
+
+- 22/12/2026 | Resumo do pacote reúne os achados, a abertura de cada resultado e as sugestões de Próximo Passo na mesma gaveta.
+
+- 22/12/2026 | Consultando acompanha as famílias do pacote na mesma gaveta, inclusive quando a Busca Nacional recebe outro ID.
+
+- 22/12/2026 | Próximo Passo usa o histórico e a cotação de Escolher nos resultados de Onde Encontrar, Processos, Certidões, Dívidas e Protestos e Bens.
+
+- 22/12/2026 | O detalhe autorizado do lote ganhou Vínculos e Crédito e Renda com dados por fonte, sem nova consulta ou cobrança.
+
+- 22/12/2026 | A ficha usa o motivo do caso escolhido no pacote e nas linhas. Trocar altera apenas a consulta em edição.
+
+- 22/12/2026 | A gaveta monta o pacote, exclui famílias já consultadas e confirma o valor da seleção em um pedido.
+
+- 22/12/2026 | A ficha abre Nova Consulta com quatro cartões de motivo e mantém as consultas avulsas em Outro.
+
+- 22/12/2026 | O Acervo usa o corpo da gaveta aberta para carregar Emolumentos e rolar a lista de fichas. O teste de navegador simula uma resposta 503 e confere o valor da certidão após a nova tentativa.
+
+- 22/12/2026 | Começar mantém os campos de criação e a finalidade exigida para CPF novo. O CNPJ usa a razão social e a situação já salvas no cadastro da própria conta. A prévia não registra vínculos nem executa consultas.
+
+- 22/12/2026 | No resumo do Caso, Registrar conserva os limites de 10.000 e 140 caracteres, a revisão e o PUT do layout. Comparar Fontes, Emolumentos e Escolher Ficha Existente usavam a mesma janela do Acervo e passam pela gaveta compartilhada.
+
+- 22/12/2026 | No Quadro, a busca leva aos detalhes, ao histórico ou a Adicionar ao Caso. Voltar preserva a busca e Esc devolve o foco ao botão de origem.
+
+- 22/12/2026 | Documentos e Monitoramento com conteúdo sob demanda na gaveta menor. Testes com upload, download de dois arquivos, envio único, validação e recuperação após erro.
+
+- 22/12/2026 | Ficha com índice, fontes do nome e registro na gaveta menor. O catálogo preserva os filtros ao voltar de uma fonte. O teste de navegador verifica foco, confirmação e desfazer.
+
+- 22/12/2026 | A pílula reúne as consultas na gaveta menor e mantém o foco durante atualizações. A suíte `estudio-consultando-estados` cobre os cinco estados e o retorno ao resultado completo.
+
+- 22/12/2026 | A tela simples de resultado vazio diferencia resposta sem dados e quantidade desconhecida. A suíte verifica comprovante, vínculo e edição da nota no caso.
+
+- 22/12/2026 | A gaveta acompanha a emissão de cartório. Os exemplos verificam uma certidão com previsão e uma visualização de matrícula sem prazo.
+
+- 22/12/2026 | O Estúdio mantém a consulta parcial em acompanhamento. Os testes reproduzem o reteste com uma pendência do banco de exemplos em Processos e Certidões.
+
+- 22/12/2026 | Escolher trata cota esgotada, saldo insuficiente e dados faltantes na própria gaveta. A suíte de Famílias cobre Pix, retirada de fonte, campos trazidos da ficha e bloqueio de envio enquanto faltam dados.
+
+- 22/12/2026 | O rodapé de Escolher separa cota e saldo. Testes cobrem seleção mista, mais de um eixo, preço confirmado, ausência de cota e limite de altura da folha.
+
+- 22/12/2026 | Adicionar Alvo usa o tamanho `medio`. A ficha mantém três cartões por linha e a empresa mostra quatro consultas em duas colunas. Trazer os Sócios separa as fichas novas das existentes e omite os grupos vazios.
+
+- 22/12/2026 | [Lista de Casos](#lista-de-casos) com achados, situação e próximo passo. `EstudioCasosTest` cobre isolamento, consultas em lote, leitura e revisão. `estudio-casos.mjs` verifica os destinos, o teclado, a atualização por lote, os vazios e a altura da prévia nos dois temas.
+
+- 21/12/2026 | [x] O quadro identifica celular e fixo no cartão e na gaveta de Telefones. O teste cobre também números incompletos, a prioridade da fonte e as cores nos dois temas.
+
+- 22/12/2026 | `EstudioLoteTest` verifica os três blocos adicionais, as respostas vazias, a soma dos valores e o isolamento por conta.
+
+- 22/12/2026 | [x] `estudio-gaveta-ficha.mjs` confere o lote de protestos reaberto pelo histórico, a fonte e a data da resposta vazia após nova tentativa, o rodapé de Dívidas e uma única gaveta aberta.
+
+- 22/12/2026 | [x] `estudio-casos.mjs` usa o status e o detalhe dos controllers para conferir as duas leituras do lote 991, no andamento e na conclusão, inclusive na segunda página da lista.
+
+- 22/12/2026 | `estudio-familias-telas.mjs` valida a emissão, o alerta, os links autenticados, o resultado vazio e doze certidões em dois tamanhos e temas.
+
+- 22/12/2026 | A suíte de telas confere o primeiro subtotal, a soma final, a proporção por credor, fontes sem débito e quinze dívidas com valor ausente em uma delas.
+
+- 22/12/2026 | Bens recebeu mapa, empresas, histórico veicular e abertura do Escolher. A suíte confere vinte imóveis, a troca de cartório, a cotação individual e a ausência de execução ao pedir.
+
+- 21/12/2026 | Famílias aguarda o fechamento completo antes de retomar outro lote e exige uma única pílula no estado esperado. Rotas de status e de detalhe precisam corresponder ao lote em teste.
+
+- 21/12/2026 | `estudio-esqueleto.test.mjs` verifica os tempos, erros e descartes. `tests/Browser/estudio-esqueleto.mjs` compara a altura dos blocos em 1440 e 390 px nos dois temas, com dados fictícios e respostas retidas. Confere também a abertura de Consultas em 820 px, a altura de dois resultados em 390 e 820 px e os textos visíveis das seis prévias contra as páginas renderizadas pelo Blade.
+
+- 21/12/2026 | [Adicionar Alvo](#adicionar-alvo) ganhou a busca do topo, com recentes, abertura pelo teclado e acesso direto aos objetivos. Testes de navegador com rotas simuladas em dois temas e dois tamanhos de tela.
+
+- 22/12/2026 | [Adicionar Alvo](#adicionar-alvo) permite desfazer no caso original. `EstudioAlvoTest` cobre as proteções e `estudio-alvo-caso.mjs` envia o cadastro e a exclusão ao Laravel da worktree.
+
+- 21/12/2026 | [Adicionar Alvo](#adicionar-alvo) passou a preencher [Relatórios](../relatorios/README.md#relatórios-no-estúdio) com a ficha escolhida ou com os dados do cartório. O teste de navegador compara o acesso pelo Estúdio com a tela comum.
+
+- 21/12/2026 | [Adicionar Alvo](#adicionar-alvo) atualiza o caso aberto. As fichas do caderno ficam selecionáveis sem criar relações na rede. A tela só retira uma ficha se o servidor confirmar a exclusão.
+
+- 21/12/2026 | [Adicionar Alvo](#adicionar-alvo) emite `estudio:alvo-adicionado` e `estudio:alvo-desfeito` após a confirmação do servidor. Com `aoUsar`, devolve uma pessoa, empresa ou matrícula sem abrir consultas.
+
+- 21/12/2026 | [Adicionar Alvo](#adicionar-alvo) passou a aproveitar o texto das buscas e os documentos dos resultados. A ficha parcial fica sem botão de inclusão.
+
+- 21/12/2026 | [Colar Vários](#adicionar-alvo) na gaveta com até 500 entradas antes de retirar repetições e revisão dos quatro grupos.
+
+- 21/12/2026 | [Adicionar Alvo](#adicionar-alvo) ganhou a gaveta com oito tipos. O navegador simula o cadastro, o preço do CNJ, os atalhos com motivo e o desfazer.
+
+- 21/12/2026 | Chromium em 320, 390, 820 e 1440 px nos dois temas. O teste do quadro cobre a transição entre 760 e 761 px, pinça nativa, fechamento pela alça, troca de pessoa, filiação sem CPF e a trilha de um processo.
+
+- 21/12/2026 | Quadro com lote fictício em segundo plano. A pílula e o cartão recebem o mesmo estado, com uma atualização do caso no fim. Movimento reduzido desativa o pulso, o traçado animado e a barra.
+
+- 21/12/2026 | Gaveta do quadro verificada com duas pessoas, troca de assunto durante a leitura da ficha, marcas persistentes e retorno ao resumo. A busca do quadro inclui CPF, CNPJ, contatos, fontes e resultados.
+
+- 21/12/2026 | `tests/Browser/estudio-quadro.mjs` verifica 17 endereços em um cartão, fontes repetidas, parentesco, matrícula e posição após recarregar.
+
+- 21/12/2026 | Quadro testado com uma PF e uma PJ no mesmo caso. O navegador confere o documento escolhido, o histórico e a pista nos temas claro e escuro, em desktop e celular.
+
+- 21/12/2026 | A ficha usa a gaveta para consultar e ler lotes. `tests/Browser/estudio-gaveta-ficha.mjs` cobre PF e PJ, seleção regional, preço, confirmação, pílula e atualização da ficha com respostas simuladas.
+
+- 21/12/2026 | Entrada por pessoa e leitura do lote salvo. Suítes de famílias e gaveta conferidas no Chromium com dados fictícios e envio simulado.
+
+- 21/12/2026 | Ficha com contatos por campo, data por fonte e pistas de compartilhamento. O Pest cobre a resposta de endereços e o navegador verifica as duas identidades, a filiação e as cores nos dois temas.
+
+- 21/12/2026 | Ícones do acervo, quadro, catálogo, gavetas, Processos e painéis usam os quatro tokens de tema. Os testes comparam cores calculadas no navegador.
+
+- 21/12/2026 | [Adicionar Alvo](#adicionar-alvo) respeita a pontuação de CPF e telefone, salva CPFs ambíguos no lote com aviso e permite desfazer por 15 minutos.
+
+- 21/12/2026 | [Adicionar Alvo](#adicionar-alvo) com paridade PHP e JS, lote de 500 documentos, conferência gratuita de CNJ e desfazer condicionado ao uso da ficha. Concorrência comprovada no cadastro avulso e em lote.
+
+- 21/12/2026 | Contatos e Processos na gaveta. Cobertos retorno pela pílula, 40 endereços, 60 processos, negativas, falhas parciais e indisponibilidade do detalhe com dados fictícios em 1440 e 390 px.
+
+- 21/12/2026 | Início por família e pesquisa menor. Testados os dez pontos de entrada, a ficha nova, a recuperação do envio, a seleção exclusiva de tribunais e o retorno da Quod com e sem estado.
+
+- 21/12/2026 | Servidor da gaveta por família com testes de quantidade, catálogo, isolamento por conta, andamento e paridade com o total da Busca Nacional.
+
+- 21/12/2026 | PR #673 revisado com os tokens do design system e a reconexão. A suíte da gaveta reproduz o formato atual de `/status` sem confundir fichas com achados e cobre as quantidades previstas para o PR 2. Resultado e Falha conferidos em 1440 × 900 e 390 × 844 nos dois temas, com execução e status simulados.
+
+- 20/12/2026 — Validados resumo, atualização de ligações, edições concorrentes, paginação e movimentação do quadro. Com 95 fichas, a abertura do quadro usou 37 consultas SQL e a leitura do resumo usou 8. [Medições e limites](#abertura-do-acervo).
+
+- 20/12/2026 — Em `tests/Browser/estudio-selecao.mjs`, conferidos os selos nos dois temas, a cobrança após o limite e a reordenação de um destaque que ficou indisponível com a lista aberta.
+
+- 20/12/2026 — Carga de Pessoas verificada em `EstudioTest.php` e `tests/Browser/estudio-pessoas.mjs`. Com 500 resultados e 100 casos sintéticos, a primeira página passou de 29.480 para 6.398 bytes de JSON e a segunda sincronização de 6 para 1 requisição. No Chromium, em sete aberturas alternadas por versão com respostas simuladas de 120 ms por lote e 35 ms pela lista, a mediana até a primeira ficha passou de 1.246 para 405 ms em 390 px e de 1.108 para 393 ms em 1.440 px.
+
+- 20/12/2026 — Validada a ordem do foco do plano para o perfil e a saída. No celular, Tab após **Sair** volta ao início do menu.
 
 - 20/12/2026 — O resumo do plano usa números alinhados e tons neutros. Em uma busca por nome simulada, só o saldo de especiais mudou, de 123 para 122. O link para o saldo funcionou por toque e teclado.
 
@@ -210,6 +653,7 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - 20/12/2026 — Ajustada a lista de Pessoas com cobertura de navegador para textos longos e o alinhamento de “0 casos”.
 - 20/12/2026 — Retirada a ocultação visual de CPF/CNPJ no Estúdio administrativo. Cobertura de navegador para o quadro e a cópia na ficha.
 
+- 20/12/2026 — A prévia do histórico é projetada no PostgreSQL. A vitrine reutiliza as leituras da conta durante o cálculo das ofertas.
 - 20/12/2026 — Histórico de consultas independente das fichas carregadas, com links por fonte e navegação móvel.
 
 - 20/12/2026 — Seleção incremental em Consultas. Teste de foco e posição em `tests/Browser/estudio-selecao.mjs`.
@@ -248,6 +692,103 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 19/12/2026 — A entrada permite retomar os 100 casos mais recentes por nome, documento, número e tipo. A data é a atualização do caso. O total de fichas reflete as pessoas já associadas no piloto. Outros tipos de busca continuam na entrada anterior. Em Contatos, dois telefones, um e-mail e um endereço aparecem primeiro, priorizando datas conhecidas dentro de cada grupo. A busca inclui linhas recolhidas. Vínculos separa família e empresas e destaca o papel. Bens agrupa por tipo. Justiça mostra assunto e valor quando disponíveis. Resultados com comprovante têm atalho para o arquivo. Sem dados filtra categorias vazias, sem inferir resultado negativo.
 
 19/12/2026 — A aba Análise liga casos pelo contato compartilhado e indica quando a observação foi registrada. O quadro persiste posições, marcas, notas e relações manuais. A sincronização usa dados da conta. Uma consulta nova continua no fluxo de confirmação existente. A incorporação da Quod no grafo compartilhado também afeta o quadro anterior.
+
+### Abertura do acervo
+
+Cada tela do Estúdio mantém os títulos e controles e desenha os dados pendentes com `barra`, `caixa`, `linha` e `repetir` de `public/js/estudio-esqueleto.js`. `esqueletoEstudio.aguardar(bloco, promessa, { nome, desenhar, pronto, erro, atual })` anuncia a espera, chama `desenhar` aos 180 ms e mantém o desenho por pelo menos 320 ms. `atual` confere a tela e o filtro também depois do tempo mínimo. `public/css/estudio-esqueleto.css` usa as superfícies do tema e respeita a preferência de movimento reduzido, inclusive na árvore isolada de Consultas. Até 920 px, `#list` reserva sete linhas só durante a espera. No celular, as descrições fixas dos destaques determinam as quebras de linha das barras. Depois da busca, só os resultados e as bordas ocupam espaço.
+
+`estudio-esqueleto-paineis.js` usa as grades de `estudio-paineis.css` em uma árvore isolada. O clique simples em Relatórios, Documentos, Monitoramento, Tarefas, Equipe ou Planos mostra o destino imediatamente e mantém a navegação do navegador. `pageshow` restaura o cabeçalho, os controles e o menu. Só as quantidades ficam na sessão da aba. A primeira abertura estima o número de linhas pela página ou, em listas sem paginação, por uma amostra. A altura pode variar com a quantidade real, quebras de linha e ofertas disponíveis.
+
+O quadro de Investigação e o de Processos usam a mesma geometria em `estudio.css`. A busca de nós do quadro investigativo e o motor gráfico carregam ao abrir o caso no quadro. O teste de Processos confere o posicionamento dos nós, da área de navegação e das ligações em desktop e celular. Quando a importação de um módulo falha, a ação de tentar novamente pede outra URL. A mesma página compartilha as importações em curso e as que já deram certo. A ação de retomar a abertura do catálogo continua visível com o menu lateral expandido.
+
+`GET estudio/lista?modo=recentes` traz só a identificação dos quatro casos mais recentes. A leitura de Pessoas e a sincronização em blocos seguem o contrato do PR #643.
+
+`GET estudio/resumo/{id}` lê nome, revisão, tarefa, situação, nota e fichas vinculadas. A pessoa já pode editar a nota ou entrar no quadro. `PUT estudio/caso/{id}` com `resumo=true` aceita só tarefa, situação e nota, conserva as posições e marcas gravadas e recusa revisões antigas com 409. A primeira gravação também funciona se o painel ainda não existe.
+
+Ao exibir o resumo sem uma rede recente, `POST estudio/resumo/{id}/ligacoes` atualiza a seção de ligações e a lista de fichas. Essa etapa ainda deriva a rede local para reconciliar origens, descobertas, relações encerradas e vínculos manuais. A resposta traz as pistas e seus apoios, até cinco relações diretas e as fichas atuais. O histórico e as coordenadas ficam no quadro. A falha oferece nova tentativa na seção afetada.
+
+O navegador mantém até 16 respostas do acervo em memória por 20 s. Descarta as cópias ao gravar, detectar mudança na sincronização, ocultar ou sair da página. Mudanças em outra janela podem demorar até a próxima leitura. As ofertas, a lista de Casos e as aberturas do resumo e do quadro ficam fora desse cache. Uma leitura já em curso atende aos pedidos idênticos. Na troca de tela, o navegador cancela os GETs antigos e ignora respostas tardias. Gravações iniciadas podem terminar. O quadro e a ficha importam o respectivo JS e CSS ao abrir. No arraste, o quadro redesenha apenas o nó e os traços ligados a ele, uma vez por quadro de animação.
+
+<details>
+<summary>Teste local com dados sintéticos em 20/12/2026</summary>
+
+Medianas de sete execuções por combinação, antes (`54dc507a9`, Pessoas do PR #643) → depois. Valores iguais aparecem uma vez. O porte indica 4, 40 ou 100 casos, com 4, 120 ou 500 resultados, 3, 30 ou 95 fichas no caso e 4, 53 ou 183 nós. Administrador em trial, PostgreSQL de teste, sem chamadas externas. O acervo já estava sincronizado.
+
+SQL, tempo PHP, pico adicional de memória e bytes sem compressão medem a requisição da tela. Em Perfil, a linha mede o enriquecimento. Antes, o resumo usava a leitura do quadro. O cache frio limpa o cache Laravel em memória e os recursos do navegador, mantendo o banco e o processo ativos. O quente repete a navegação. O Chromium em 1.440 px abriu HTML e JSON locais dessas requisições com o tempo individual de servidor reproduzido em cada rodada, alternando a ordem das versões. JS mede execução de scripts. Uso mede a navegação até o primeiro quadro com registros, título e botão de edição do resumo, nó raiz ou busca da ficha. A duração inclui o HTML inicial. As leituras posteriores e a conclusão da sincronização ficam fora desse indicador. O teste de Pessoas reproduziu uma sincronização sem alterações. A carga do host compartilhado afeta os tempos.
+
+Com 100 casos e cache quente, a tela utilizável passou de 671 para 138 ms no resumo e de 720 para 191 ms no quadro. A redução superou 40% nas duas telas em cada porte e cache. O custo da atualização local de ligações continua relevante e está discriminado abaixo. O pico da rede completa permanece próximo do anterior. A paginação de Casos acrescenta uma contagem para alcançar o acervo completo.
+
+| Tela | Porte | Cache | SQL | PHP (ms) | Pico (KiB) | Resposta (KiB) | JS (ms) | Uso (ms) |
+|---|---:|---|---:|---:|---:|---:|---:|---:|
+| Casos | 4 | frio | 7 → 8 | 12,8 → 10,4 | 120 | 1,0 | 5,9 → 6,5 | 296,7 → 183,2 |
+| Casos | 4 | quente | 7 → 8 | 13,8 → 10,1 | 120 | 1,0 | 5,9 → 5,1 | 218,3 → 122,7 |
+| Casos | 40 | frio | 7 → 8 | 12,8 → 12,9 | 212 → 149 | 10,1 → 4,9 | 5,9 → 6,3 | 304,7 → 178,6 |
+| Casos | 40 | quente | 7 → 8 | 12,8 → 10,7 | 212 → 149 | 10,1 → 4,9 | 5,1 → 6,0 | 253,8 → 127,2 |
+| Casos | 100 | frio | 7 → 8 | 19,5 → 10,2 | 404 → 149 | 25,5 → 4,9 | 5,6 → 9,6 | 362,3 → 200,7 |
+| Casos | 100 | quente | 7 → 8 | 20,3 → 10,7 | 404 → 149 | 25,5 → 4,9 | 5,1 → 4,8 | 275,0 → 105,5 |
+| Início | 4 | frio | 7 | 10,8 → 8,5 | 120 | 1,0 → 0,7 | 6,4 → 7,0 | 337,9 → 193,3 |
+| Início | 4 | quente | 7 | 14,0 → 9,0 | 120 | 1,0 → 0,7 | 6,9 → 5,2 | 231,9 → 103,1 |
+| Início | 40 | frio | 7 | 10,6 → 9,2 | 120 | 1,0 → 0,7 | 6,6 → 7,6 | 304,8 → 196,4 |
+| Início | 40 | quente | 7 | 10,6 → 9,6 | 120 | 1,0 → 0,7 | 5,4 → 6,4 | 230,2 → 147,1 |
+| Início | 100 | frio | 7 | 10,5 → 10,4 | 120 | 1,0 → 0,7 | 20,9 → 8,5 | 372,7 → 231,7 |
+| Início | 100 | quente | 7 | 11,2 → 11,3 | 120 | 1,0 → 0,7 | 6,5 → 5,2 | 224,2 → 138,7 |
+| Perfil | 4 | frio | 34 → 29 | 31,4 → 21,3 | 163 | 5,3 | 8,9 → 7,3 | 402,0 → 242,6 |
+| Perfil | 4 | quente | 34 → 29 | 34,5 → 21,4 | 163 | 5,3 | 7,4 → 9,5 | 266,1 → 160,6 |
+| Perfil | 40 | frio | 142 → 29 | 119,0 → 49,2 | 935 | 60,9 | 10,2 → 9,4 | 435,1 → 270,1 |
+| Perfil | 40 | quente | 142 → 29 | 110,8 → 40,8 | 935 | 60,9 | 8,2 → 10,6 | 391,7 → 203,1 |
+| Perfil | 100 | frio | 402 → 29 | 262,7 → 58,6 | 2823 | 198,3 | 20,9 → 31,8 | 776,8 → 390,7 |
+| Perfil | 100 | quente | 402 → 29 | 279,9 → 58,8 | 2823 | 198,3 | 16,4 → 16,1 | 618,9 → 286,8 |
+| Pessoas | 4 | frio | 7 | 10,0 → 8,4 | 120 | 0,7 | 7,5 → 9,6 | 283,1 → 187,6 |
+| Pessoas | 4 | quente | 7 | 9,4 → 8,6 | 120 | 0,7 | 7,8 → 5,9 | 225,2 → 100,3 |
+| Pessoas | 40 | frio | 7 | 9,0 → 10,6 | 132 | 6,3 | 10,2 → 8,9 | 306,8 → 188,8 |
+| Pessoas | 40 | quente | 7 | 9,1 → 9,6 | 132 | 6,3 | 5,2 → 6,2 | 230,6 → 116,8 |
+| Pessoas | 100 | frio | 7 | 13,6 → 10,6 | 132 | 6,4 | 10,6 → 6,2 | 280,4 → 166,5 |
+| Pessoas | 100 | quente | 7 | 14,3 → 11,2 | 132 | 6,4 | 5,2 → 6,8 | 216,7 → 95,6 |
+| Quadro | 4 | frio | 53 → 37 | 47,8 → 25,4 | 168 → 178 | 6,0 | 6,6 → 4,4 | 281,7 → 154,4 |
+| Quadro | 4 | quente | 53 → 37 | 52,5 → 25,2 | 168 → 178 | 6,0 | 6,0 → 4,1 | 252,1 → 101,9 |
+| Quadro | 40 | frio | 269 → 37 | 182,9 → 51,1 | 939 | 66,4 | 8,9 → 7,0 | 419,2 → 179,2 |
+| Quadro | 40 | quente | 269 → 37 | 190,2 → 45,8 | 939 | 66,4 | 4,0 → 4,6 | 392,7 → 131,0 |
+| Quadro | 100 | frio | 789 → 37 | 532,9 → 63,6 | 2827 | 215,9 | 15,1 → 7,3 | 810,2 → 242,4 |
+| Quadro | 100 | quente | 789 → 37 | 518,9 → 66,1 | 2827 | 215,9 | 10,8 → 5,7 | 720,4 → 190,6 |
+| Resumo | 4 | frio | 53 → 8 | 47,8 → 9,3 | 168 → 120 | 6,0 → 0,3 | 7,4 → 5,7 | 425,1 → 199,3 |
+| Resumo | 4 | quente | 53 → 8 | 52,5 → 8,5 | 168 → 120 | 6,0 → 0,3 | 5,2 → 9,8 | 251,5 → 142,3 |
+| Resumo | 40 | frio | 269 → 8 | 182,9 → 11,2 | 939 → 120 | 66,4 → 2,2 | 5,2 → 6,2 | 453,2 → 186,6 |
+| Resumo | 40 | quente | 269 → 8 | 190,2 → 9,1 | 939 → 120 | 66,4 → 2,2 | 6,1 → 4,2 | 413,6 → 100,6 |
+| Resumo | 100 | frio | 789 → 8 | 532,9 → 12,7 | 2827 → 141 | 215,9 → 6,7 | 11,0 → 4,5 | 824,7 → 230,7 |
+| Resumo | 100 | quente | 789 → 8 | 518,9 → 15,3 | 2827 → 141 | 215,9 → 6,7 | 8,2 → 5,2 | 671,3 → 138,1 |
+
+Abertura comum, ficha básica e sincronizações, medidas separadamente da rota principal. A atualização de ligações só existe na nova versão.
+
+| Leitura | Porte | Cache | SQL | PHP (ms) | Pico (KiB) | Resposta (KiB) |
+|---|---:|---|---:|---:|---:|---:|
+| HTML inicial | 4 | frio | 153 → 39 | 146,5 → 30,4 | 777 → 372 | 6,8 → 7,1 |
+| HTML inicial | 4 | quente | 134 → 20 | 129,8 → 17,0 | 777 → 372 | 6,8 → 7,1 |
+| HTML inicial | 40 | frio | 153 → 39 | 151,2 → 32,2 | 777 → 372 | 6,8 → 7,1 |
+| HTML inicial | 40 | quente | 134 → 20 | 137,2 → 20,8 | 777 → 372 | 6,8 → 7,1 |
+| HTML inicial | 100 | frio | 153 → 39 | 124,2 → 45,9 | 777 → 372 | 6,8 → 7,1 |
+| HTML inicial | 100 | quente | 134 → 20 | 106,3 → 27,5 | 777 → 372 | 6,8 → 7,1 |
+| Ficha básica | 4 | frio | 11 | 23,6 → 12,1 | 171 | 1,5 |
+| Ficha básica | 4 | quente | 11 | 19,8 → 11,9 | 171 | 1,5 |
+| Ficha básica | 40 | frio | 11 | 18,5 → 19,0 | 228 | 1,5 |
+| Ficha básica | 40 | quente | 11 | 19,6 → 15,9 | 228 | 1,5 |
+| Ficha básica | 100 | frio | 11 | 22,4 → 22,1 | 410 | 1,6 |
+| Ficha básica | 100 | quente | 11 | 23,7 → 20,7 | 410 | 1,6 |
+| Sincronização de Pessoas | 4 | frio | 12 | 16,9 → 12,0 | 129 | 0,0 |
+| Sincronização de Pessoas | 4 | quente | 8 | 13,0 → 9,7 | 124 | 0,0 |
+| Sincronização de Pessoas | 40 | frio | 12 | 26,8 → 25,4 | 838 | 0,0 |
+| Sincronização de Pessoas | 40 | quente | 12 | 22,4 → 18,8 | 271 | 0,0 |
+| Sincronização de Pessoas | 100 | frio | 12 | 51,4 → 59,1 | 1273 | 0,0 |
+| Sincronização de Pessoas | 100 | quente | 12 | 48,6 → 55,5 | 867 | 0,0 |
+| Atualizar ligações | 4 | frio | — → 35 | — → 29,5 | — → 172 | — → 1,6 |
+| Atualizar ligações | 4 | quente | — → 35 | — → 32,4 | — → 172 | — → 1,6 |
+| Atualizar ligações | 40 | frio | — → 35 | — → 42,9 | — → 939 | — → 5,3 |
+| Atualizar ligações | 40 | quente | — → 35 | — → 44,4 | — → 939 | — → 5,3 |
+| Atualizar ligações | 100 | frio | — → 35 | — → 61,6 | — → 2827 | — → 9,9 |
+| Atualizar ligações | 100 | quente | — → 35 | — → 65,0 | — → 2827 | — → 9,9 |
+
+Cobertura em `tests/Feature/Investigacao` e nos roteiros Playwright `estudio.mjs`, `estudio-investigacao.mjs`, `estudio-pessoas.mjs` e `estudio-selecao.mjs`. Verificados temas claro e escuro em desktop e celular, navegação rápida, falhas, nova tentativa, edição, foco e seleção de fichas.
+
+</details>
 
 ## Contatos Quod no quadro — 19/12/2026
 

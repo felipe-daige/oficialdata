@@ -6,28 +6,58 @@
     <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#102642">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script defer src="/js/estudio-titulos.js?v={{ filemtime(public_path('js/estudio-titulos.js')) }}"></script>
+    <script defer src="/js/estudio-identidade.js?v={{ filemtime(public_path('js/estudio-identidade.js')) }}"></script>
     <script defer src="/js/estudio-paginacao.js?v={{ filemtime(public_path('js/estudio-paginacao.js')) }}"></script>
+    <script defer src="/js/estudio-esqueleto.js?v={{ filemtime(public_path('js/estudio-esqueleto.js')) }}"></script>
     <script defer src="/js/estudio-navegacao.js?v={{ filemtime(public_path('js/estudio-navegacao.js')) }}"></script>
-    <title>Processos · Estúdio OficialData</title>
+    <script defer data-estilo="/css/estudio-paineis.css?v={{ filemtime(public_path('css/estudio-paineis.css')) }}" src="/js/estudio-esqueleto-paineis.js?v={{ filemtime(public_path('js/estudio-esqueleto-paineis.js')) }}"></script>
+    <title>Processos, Estúdio OficialData</title>
+    <link rel="stylesheet" href="/css/estudio-base.css?v={{ filemtime(public_path('css/estudio-base.css')) }}">
     <link rel="stylesheet" href="/css/estudio.css?v={{ filemtime(public_path('css/estudio.css')) }}">
     <link rel="stylesheet" href="/css/estudio-processos.css?v={{ filemtime(public_path('css/estudio-processos.css')) }}">
+    <link id="ajustesProcessos" rel="stylesheet" href="/css/estudio-processos-ajustes.css?v={{ filemtime(public_path('css/estudio-processos-ajustes.css')) }}">
     <script id="dados-estudio" type="application/json">{!! Illuminate\Support\Js::encode($dados) !!}</script>
-    <script src="/js/estudio-processos.js?v={{ filemtime(public_path('js/estudio-processos.js')) }}" defer></script>
     <link rel="stylesheet" href="/css/estudio-navegacao.css?v={{ filemtime(public_path('css/estudio-navegacao.css')) }}">
+    <link rel="stylesheet" href="/css/estudio-identidade.css?v={{ filemtime(public_path('css/estudio-identidade.css')) }}">
+    <link rel="stylesheet" href="/css/estudio-esqueleto.css?v={{ filemtime(public_path('css/estudio-esqueleto.css')) }}">
+    <link rel="stylesheet" href="/css/estudio-gaveta.css?v={{ filemtime(public_path('css/estudio-gaveta.css')) }}">
+    <link rel="stylesheet" href="/css/estudio-modos.css?v={{ filemtime(public_path('css/estudio-modos.css')) }}">
+    <script src="/js/estudio-gaveta.js?v={{ filemtime(public_path('js/estudio-gaveta.js')) }}" defer></script>
+    <script src="/js/estudio-modos.js?v={{ filemtime(public_path('js/estudio-modos.js')) }}" defer></script>
+    <link rel="stylesheet" href="/css/estudio-adicionar-alvo.css?v={{ filemtime(public_path('css/estudio-adicionar-alvo.css')) }}">
+    <script type="module" src="/js/estudio-adicionar-alvo.js?v={{ filemtime(public_path('js/estudio-adicionar-alvo.js')) }}"></script>
+    <script src="/js/estudio-processos.js?v={{ filemtime(public_path('js/estudio-processos.js')) }}" defer></script>
 </head>
 <body>
     <x-estudio.sidebar />
     <x-estudio.header />
     <main>
-        <div id="appbar">
-            <nav class="sectionNav" aria-label="Processos"></nav>
-            <div class="flex quick"></div>
-        </div>
+        <nav id="appbar" aria-label="Processos">
+            <div class="sectionNav"></div>
+            <a href="#alertas" class="prefs" aria-label="OAB e Alertas" title="OAB e Alertas">
+                <span>OAB e Alertas</span><span class="tiny">Alertas</span>
+            </a>
+        </nav>
         <section id="content" aria-label="Área de trabalho">
             <noscript>Ative o JavaScript ou <a href="{{ route('app.processos.index') }}">abra a versão atual de Processos</a>.</noscript>
         </section>
     </main>
-    <dialog id="modal" aria-labelledby="modalTitle"></dialog>
+    <div id="sectionState" role="status" hidden></div>
     <div id="toast" role="status" hidden></div>
+    <template id="recursos-processos">
+        <link data-section="caixa" rel="stylesheet" href="/css/estudio-processos-caixa.css?v={{ filemtime(public_path('css/estudio-processos-caixa.css')) }}">
+        <span data-section="caixa" data-src="/js/estudio-processos-caixa.js?v={{ filemtime(public_path('js/estudio-processos-caixa.js')) }}"></span>
+        <link data-section="carteira" rel="stylesheet" href="/css/estudio-processos-carteira.css?v={{ filemtime(public_path('css/estudio-processos-carteira.css')) }}">
+        <span data-section="carteira" data-src="/js/estudio-processos-carteira.js?v={{ filemtime(public_path('js/estudio-processos-carteira.js')) }}"></span>
+        <link data-section="busca" rel="stylesheet" href="/css/estudio-processos-busca.css?v={{ filemtime(public_path('css/estudio-processos-busca.css')) }}">
+        <link data-section="fontes" rel="stylesheet" href="/css/estudio-processos-fontes.css?v={{ filemtime(public_path('css/estudio-processos-fontes.css')) }}">
+        <link data-section="detalhes" rel="stylesheet" href="/css/estudio-processos-detalhes.css?v={{ filemtime(public_path('css/estudio-processos-detalhes.css')) }}">
+        <span data-section="detalhes" data-src="/js/estudio-processos-detalhes.js?v={{ filemtime(public_path('js/estudio-processos-detalhes.js')) }}"></span>
+        <link data-section="quadro" rel="stylesheet" href="/css/estudio-processos-quadro.css?v={{ filemtime(public_path('css/estudio-processos-quadro.css')) }}">
+        <span data-section="quadro" data-src="/js/estudio-processos-quadro.js?v={{ filemtime(public_path('js/estudio-processos-quadro.js')) }}"></span>
+        <link data-section="agenda" rel="stylesheet" href="/css/estudio-processos-agenda.css?v={{ filemtime(public_path('css/estudio-processos-agenda.css')) }}">
+        <span data-section="agenda" data-src="/js/estudio-processos-agenda.js?v={{ filemtime(public_path('js/estudio-processos-agenda.js')) }}"></span>
+    </template>
 </body>
 </html>

@@ -1,3 +1,4 @@
+import { evidencias, evidenciasAdmin } from '../../Frontend/support/caminhos.mjs';
 import {chromium} from './playwright.mjs';
 import {login} from './auth.mjs';
 import {readFile, writeFile, mkdir} from 'node:fs/promises';
@@ -5,10 +6,10 @@ import assert from 'node:assert/strict';
 
 const base = process.env.ADMIN_E2E_URL;
 if (!/^http:\/\/(127\.0\.0\.1|172\.\d+\.\d+\.\d+):8918$/.test(base || '')) throw Error('Ambiente isolado obrigatório');
-const source = 'assets-privados/admin-redesign-validacao/20261018';
+const source = evidenciasAdmin();
 const credentials = JSON.parse(await readFile(source + '/credentials.json', 'utf8'));
 const fixture = JSON.parse(await readFile(source + '/fixture-manifest.json', 'utf8'));
-const out = 'assets-privados/admin-spa-trilha-20261019';
+const out = evidencias('admin-spa-trilha-20261019');
 await mkdir(out, {recursive: true});
 const browser = await chromium.launch({headless: true, args: ['--no-sandbox']});
 const results = [];

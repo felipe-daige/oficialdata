@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-12-20
 owner: OficialData
 tags: [provedor, catalogo, trf1]
 ---
@@ -9,16 +9,15 @@ tags: [provedor, catalogo, trf1]
 
 [Visão geral](README.md) · [Todas as origens](../origens.md)
 
-Fotografia do registry em **16/10/2026**, sem usuário, sem consulta à origem e sem cobrança.
-“Selecionável” não garante sucesso nem dispensa requisitos do alvo, saldo ou acordo. `pronta()`
-sozinha não determina venda.
+Situação em **20/12/2026**. A disponibilidade exige conferir o canal, a manutenção,
+a sessão e a saúde da fonte. O registro de uma chave não garante venda.
 
-| Chave / implementação | Provider declarado | Natureza do caminho | `pronta()` | Selecionável PF / PJ | Caminho direto relacionado |
-|---|---|---|---|---|---|
-| [trf1_pje_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/Trf1PjePrimeiroGrauFonte.php) | `trf1_pje` | Próprio (PJe 1.x, HTTP, sem captcha) | sim | sim / sim (Consulta Processual) | — |
-| [trf1_pje_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/Trf1PjeSegundoGrauFonte.php) | `trf1_pje` | Próprio (PJe 1.x, HTTP, sem captcha) | sim | sim / sim (Consulta Processual) | — |
+| Chave e implementação | Provider | Canal | Situação |
+|---|---|---|---|
+| [trf1_pje_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/Trf1PjePrimeiroGrauFonte.php) | `trf1_pje` | PJe 2.x, consulta própria | Independente do segundo grau |
+| [trf1_pje_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/Trf1PjeSegundoGrauFonte.php) | `trf1_pje` | PJe 2.x, consulta própria | Em manutenção, HTTP 403 |
+| [pdpj_processos_trf1_g2](../../../app/Services/Consultas/Fontes/Advocacia/PdpjProcessosFonte.php) | `pdpj` | Busca nacional por documento, quando falta só o segundo grau | [Amostra parcial confirmada](smokes.md#2026-12-20--segundo-grau-na-busca-nacional) |
 
-## Evidência e regras compartilhadas
-
-- [Resolver de providers](../../../app/Services/Consultas/ProviderResolver.php): execução concreta e envelope observado.
-- [Núcleo RichFaces](../../../app/Services/Consultas/PjeLegado/RichFacesPje.php): mesmo parsing do PJe 1.x do TJBA.
+A composição escolhe a reserva do [PDPJ](../cnj/README.md). Não há troca por
+`CaminhoDiretoResolver`, nem consulta avulsa adicional. O [provider do TRF1](../../../app/Services/Consultas/Providers/Trf1PjeProvider.php)
+e o [provider do PDPJ](../../../app/Services/Consultas/Providers/PdpjProvider.php) usam contratos independentes.

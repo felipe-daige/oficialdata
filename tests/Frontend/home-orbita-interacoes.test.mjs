@@ -1,4 +1,5 @@
-import {chromium} from '../../video/node_modules/playwright/index.mjs';
+import { evidencias } from './support/caminhos.mjs';
+import {chromium} from '../Browser/Admin/playwright.mjs';
 import assert from 'node:assert/strict';import {writeFileSync} from 'node:fs';
 const browser=await chromium.launch({args:['--no-sandbox']});const report=[];
 const positions=p=>p.locator('.od-orbita .cartao:visible').evaluateAll(es=>es.map(e=>e.style.transform));
@@ -24,4 +25,4 @@ try{for(const width of [390,1440]){
  await p.evaluate(()=>window.scrollTo(0,0));if(width===390)await p.locator('#mobile-menu-btn').click();const theme=await p.locator('html').getAttribute('data-theme');await p.locator('[data-theme-toggle]:visible').click();assert.notEqual(await p.locator('html').getAttribute('data-theme'),theme);if(width===390)await p.locator('#mobile-menu-btn').click();
  await p.locator('.od-orbita #cta').click();await p.waitForURL('**/cadastro');assert.equal((await p.locator('#signup-form').count()),1);
  assert.deepEqual(errors,[]);report.push({width,reducedMotion:true,keyboard:true,drag:true,touch:width===390,offscreen:true,hiddenDocument:'simulated visibilitychange',theme:true,signup:true,errors});console.log('Interactions OK',width);await ctx.close();
-}}finally{await browser.close();writeFileSync(new URL('../../assets-privados/criativos/landing-home-2026-10/orbita-qa/interactions.json',import.meta.url),JSON.stringify(report,null,2));}
+}}finally{await browser.close();writeFileSync(evidencias('criativos/landing-home-2026-10/orbita-qa') + '/interactions.json',JSON.stringify(report,null,2));}

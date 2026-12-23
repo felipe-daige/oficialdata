@@ -1,6 +1,6 @@
 ---
-status: concluido
-atualizado: 2026-12-09
+status: em-andamento
+atualizado: 2026-12-21
 owner: OficialData
 tags: [provedor, sefaz-al, cnd-estadual, robo-proprio]
 ---
@@ -28,14 +28,62 @@ tags: [provedor, sefaz-al, cnd-estadual, robo-proprio]
 - O portal devolve a certidão **vigente** enquanto vale: o CNPJ da casa recebeu o mesmo PDF de 03/11.
 - Provas pelo `RpaClient` em 09/12: CNPJ da casa (56AC-A0C2-B761-49C4, vigente) e CPF do dono
   (A0FD-F261-94FD-465C, válida até 07/02/2027), conferidas pelo provider. Ledger em [smokes](smokes.md).
+- [x] 21/12/2026 · Na [prova única da revisão 66c4caff](smokes.md#21122026--prova-única-no-cjf),
+  as três grades de rodas com exemplo chegaram à classificação. As duas sessões terminaram
+  sem solução. Não houve POST emissor, certidão ou cobrança ao cliente.
 
-As seções abaixo são o histórico do piloto (03 a 05/11).
+## Recusas sem tarefa paga
+
+- [x] 21/12/2026 · Conferidos os [17 encerramentos de 09 e 10/12](smokes.md). Registro
+  cifrado e relatório local publicados no CJF em `66c4caff-07ef12f60c34`.
+  [Partida conferida sem emissão](smokes.md#21122026--publicação-do-pr-680-no-cjf).
+- [x] 21/12/2026 · A cópia do journal de 09/12 cobre três sessões, com 24 leituras.
+  Testados os quatro textos registrados. As outras 14 sessões seguem sem texto recuperado.
+- [x] 21/12/2026 · Confirmada a classificação de grades genéricas com os testes de
+  barco e motos. O mesmo enunciado de barco em canvas é recusado sem custo.
+- [x] 21/12/2026 · [Conferência offline](smokes.md#21122026--referência-das-três-grades-de-rodas)
+  das três tarefas com “Selecione os veículos”. A revisão publicada já inclui o
+  exemplo em `imgInstructions`. A recarga gratuita por falta de exemplo está ativa no
+  CJF em `4f468a61-5122bb4edb2c`. [Publicação do PR #687](smokes.md#21122026--publicação-do-pr-687-no-cjf)
+  conferida sem emissão.
+
+Só o canvas exige que o enunciado conste nas regras conhecidas. A grade aceita
+instruções de seleção genéricas. Em “desporto e jogos”, só se aplica uma resposta com
+um item. Para “mesmo número de rodas que o exemplo”, as três variantes conhecidas
+começam com “Toque nos itens”, “Encontre todos os objetos” e “Selecione os veículos”.
+Cada uma exige o recorte de referência em Base64, até 100 kB antes da codificação.
+Se faltar, estiver mal codificado ou exceder o limite, a grade é recarregada antes de
+qualquer reserva. As recusas de grade e de canvas compartilham oito recargas por rodada.
+Sem recarga possível, a tentativa termina sem pagar pela grade recusada. Se o exemplo
+mudar durante a classificação, a resposta é descartada. Uma tarefa já iniciada continua
+contabilizada. Os dois pedidos de arraste continuam sem tarefa paga.
+
+Quando a sessão termina em `ENUNCIADO_NAO_TRATAVEL`, o resumo privado
+`CLASSIFICACAO_SESSAO` guarda a sequência final em `enunciados_recusados`, na ordem das
+leituras. Cada item contém apenas a forma observada e o texto curto do enunciado.
+Texto vazio, longo ou potencialmente sensível fica nulo. O registro não inclui imagem
+ou dados do formulário e não sai na resposta ao cliente. Antes de reservar uma tarefa,
+o robô reconfere a instrução da imagem atual. Arraste, texto ilegível e canvas fora das
+regras conhecidas não geram essa despesa. Os limites de sessões, giros e tarefas continuam.
+
+Na raiz da release que contém a ferramenta, com o usuário do serviço e a chave já no
+ambiente, execute `node ferramentas/sefaz-al-enunciados.mjs 2026-12-09 2026-12-10`.
+Os dias são inclusivos, conforme o horário de gravação do resumo em São Paulo. O padrão
+começa em 09/12/2026, data da abertura. A ferramenta lê apenas os resumos cifrados.
+Um arquivo ilegível no intervalo impede que um relatório parcial pareça completo.
+
+O relatório separa leituras, sessões distintas e vezes em que a instrução foi a última
+da sessão. `sessoes_sem_registro` conta os resumos antigos. `leituras_sem_texto` conta
+itens sem texto aproveitável. A forma física `canvas` só recebe o rótulo de área ou
+arraste quando o enunciado o indica. A classificação do relatório não autoriza pagamento.
 
 ## Documentos neste diretório
 
 - Este README: contrato nativo, provas e limites de integração.
 - [Catálogo operacional](catalogo-operacional.md): chave e executores.
 - [Smokes](smokes.md): ledger de atos, solver, custos observados e recuperação.
+
+As seções seguintes registram o histórico do piloto de 03 a 05/11.
 
 ## Contrato medido em Chromium
 

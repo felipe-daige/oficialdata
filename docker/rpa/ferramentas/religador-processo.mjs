@@ -18,6 +18,7 @@ export const ATENDENTES = {
   // Vigia do relogin das certidões eproc TJSP/TJSC (19/11/2026): sem fila de pedidos (`semFila`).
   // Certidão do MTE (19/11/2026): e-CNPJ no Chrome :93, modo perfil.
   mte: { script: '/estado/mte-atendente/atendente.mjs', status: '/dados/app/private/rpa/mte/status.json', max: 120 },
+  cib: { script: '/estado/cib-atendente/atendente.mjs', status: '/dados/app/private/rpa/cib/status.json', max: 120 },
   eproc_relogin: { script: '/estado/eproc-relogin/eproc-certidoes-relogar.mjs', argv: ['--vigiar'], status: '/dados/app/private/rpa/eproc-relogin/status.json', max: 900, semFila: true },
 };
 

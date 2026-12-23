@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-12-21
 owner: OficialData
 tags: [provedor, sefaz-rs, cnd-estadual, csf, altcha, caminho-proprio]
 ---
@@ -42,7 +42,12 @@ monta o POST acima num formulário "fantasma").
 |---|---|---|
 | `CERTIDÃO EM PROCESSAMENTO. Consulte novamente em alguns minutos. No período noturno o processamento poderá demorar algumas horas.` | Pedido aceito, ainda sem resultado | Repetir o mesmo POST mais tarde (o pedido seguinte devolve o desfecho). Não é erro nem veredito |
 | `Certidões positivas ou positivas com efeito de negativa disponíveis apenas para o sujeito da certidão. Para obtê-la, acesse: …` (links do e-CAC) | **Não é Negativa.** O PDF só sai para o próprio contribuinte, logado | Veredito "não negativa, restrita ao contribuinte". Não dá para separar Positiva de Positiva com efeito de negativa sem o acesso do contribuinte |
-| Resposta `application/pdf` (sem HTML) | **Certidão emitida na hora.** O PDF traz `CERTIDAO NEGATIVA`, "Esta certidão é válida até dd/mm/aaaa", `Certidão nº` e `Autenticação` | Veredito Negativa com o PDF da própria SEFAZ como comprovante. Validade medida: 59 dias. Vale para o CNPJ base inteiro (8 dígitos), todas as filiais |
+| Resposta `application/pdf` (sem HTML) | **Certidão emitida na hora.** O PDF traz `CERTIDAO NEGATIVA`, "Esta certidão é válida até d/m/aaaa" (zeros à esquerda opcionais), `Certidão nº` e `Autenticação` | Veredito Negativa com o PDF da própria SEFAZ como comprovante. Validade medida: 59 dias. Vale para o CNPJ base inteiro (8 dígitos), todas as filiais |
+
+O leitor usa o trecho logo depois de “seguinte situação” para distinguir negativa, positiva
+e positiva com efeito ou efeitos de negativa. “Obs.” pode vir no topo e o rodapé pode citar
+“Certidão Negativa” em uma explicação. Uma situação desconhecida continua indeterminada.
+A validade vem do documento. O leitor confere o calendário e formata a data em `dd/mm/aaaa`.
 
 Conferência pública da autenticidade: `https://www.sefaz.rs.gov.br/SAT/CertidaoSitFiscalConsulta.aspx`
 (número da certidão + autenticação).
