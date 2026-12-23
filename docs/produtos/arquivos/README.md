@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-20
+atualizado: 2026-12-22
 owner: Codex
 tags: [produtos, arquivos]
 ---
@@ -10,6 +10,8 @@ tags: [produtos, arquivos]
 ## Documentos no Estúdio
 
 - [x] 20/12/2026 — Uploads dispensam a busca de origem. O agrupamento por lote usa só os metadados de pedidos com PDF ou lotes e mantém a contagem física para a cota.
+
+- [x] 22/12/2026 | A central vincula à consulta tanto o original (`comprovante_arquivo`) quanto a cópia com abertura e anexo (`comprovante_consulta_arquivo`). Os dois entram na ocupação. Excluir a cópia preserva o original para download e para a API.
 
 Log de 20/12/2026 — Cabeçalho e cartões do painel lateral são ativados juntos na primeira abertura. Prévia, reabertura e envio conferidos com arquivos sintéticos.
 

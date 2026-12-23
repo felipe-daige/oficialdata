@@ -171,12 +171,12 @@ it('preserva a imagem da tela e omite requisições técnicas no comprovante', f
 
     $textoPdf = new \Symfony\Component\Process\Process(['pdftotext', Storage::disk('local')->path($pdf['path']), '-']);
     $textoPdf->mustRun();
-    expect($textoPdf->getOutput())->not->toContain('https://siam.test/siam/processo/index.jsp')
+    expect($textoPdf->getOutput())->toContain('siam.test/siam/processo/index.jsp', str_repeat('a', 32), 'Tela da Fonte')
         ->not->toContain('cpf_cnpj=')->not->toContain('HTTP 200')
         ->not->toContain(str_repeat('a', 64));
 
     $conteudo = Storage::disk('local')->get($pdf['path']);
-    // Imagem embutida faz o PDF crescer e nasce uma 2ª página (a tela abre em folha nova).
+    // A imagem fica logo antes da procedência e pode caber na mesma folha.
     expect($conteudo)->toStartWith('%PDF')
         ->and(substr_count($conteudo, '/Type /Page'))->toBeGreaterThan(1);
 });
@@ -349,8 +349,9 @@ it('o código de conferência muda quando os bytes da origem mudam', function ()
     );
 
     $codigo = function (?array $arquivo): string {
-        // O código impresso no rodapé: 12 hex maiúsculos, gerados pelo `hashDocumento`.
-        preg_match('/Doc([0-9A-F]{12})/', tudoQueOPdfDiz($arquivo['path'] ?? ''), $m);
+        // O endereço impresso sob o QR inclui o hash de 12 dígitos.
+        $texto = (new \Symfony\Component\Process\Process(['pdftotext', '-raw', Storage::disk('local')->path($arquivo['path']), '-']))->mustRun()->getOutput();
+        preg_match('/doc-([0-9A-F]{12})-/', $texto, $m);
 
         return $m[1] ?? '';
     };
@@ -406,33 +407,6 @@ it('o comando ignora o comprovante que já tem imagem', function () {
 
     Illuminate\Support\Facades\Queue::assertNothingPushed();
 });
-
-/**
- * Texto impresso no PDF, sem depender de ferramenta externa (o container de teste não tem
- * `pdftotext`).
- *
- * Os fluxos de conteúdo vêm comprimidos, e o dompdf embute a fonte com codificação de 2 bytes por
- * caractere (`Identity-H`) — cada letra do texto vira `\x00` + o byte ASCII. Por isso o NUL e o
- * espaço saem no fim: o que sai daqui serve para PROCURAR uma sequência, nunca para conferir
- * espaçamento.
- */
-function tudoQueOPdfDiz(string $path): string
-{
-    $bruto = $path === '' ? '' : Storage::disk('local')->get($path);
-    $texto = '';
-
-    if (preg_match_all('/stream\r?\n(.*?)endstream/s', (string) $bruto, $m)) {
-        foreach ($m[1] as $fluxo) {
-            $texto .= (string) @gzuncompress($fluxo);
-        }
-    }
-
-    preg_match_all('/\((?:\\.|[^\\()])*\)/', $texto, $literais);
-
-    $junto = implode('', array_map(fn (string $l) => substr($l, 1, -1), $literais[0]));
-
-    return preg_replace('/[\s\x00]+/', '', str_replace(['\\(', '\\)'], ['(', ')'], $junto)) ?? '';
-}
 
 /**
  * 🔴 Lote 814 (2026-09-30): a SPU devolveu 5 imóveis do BB, o 1º PDF saiu com a ficha, e o PDF

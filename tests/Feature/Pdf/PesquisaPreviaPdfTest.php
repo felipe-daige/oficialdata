@@ -1,6 +1,6 @@
 <?php
 
-use App\Support\PdfReport;
+use App\Support\Pdf\Comprovante;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\Process\Process;
 
@@ -9,7 +9,7 @@ function textoPesquisaPreviaPdf(array $dados): string
     Http::preventStrayRequests();
     $tmp = tempnam(sys_get_temp_dir(), 'previa-pdf-teste-');
     try {
-        file_put_contents($tmp, PdfReport::render('reports.pesquisa-previa-onr', $dados)->output());
+        file_put_contents($tmp, app(Comprovante::class)->gerar(1, 'pesquisa_previa_bens', $dados));
         $p = new Process(['pdftotext', '-layout', $tmp, '-']);
         $p->mustRun();
 
@@ -24,7 +24,8 @@ it('coloca matrícula e ressalva na primeira página sem perder documento, cober
     $texto = textoPesquisaPreviaPdf($fixture());
     $primeiraPagina = preg_replace('/\s+/', ' ', explode("\f", $texto)[0]);
     expect($primeiraPagina)->toContain('MAT-DEMO-0001', '529.982.247-25', 'não confirma propriedade atual')
-        ->and(preg_replace('/\s+/', ' ', $texto))->toContain('PB-DEMONSTRACAO-001', '330', 'RECIBO-DEMO-001', '7,62', 'CPF/CNPJ', 'Não é certidão nem matrícula');
+        ->and(preg_replace('/\s+/', ' ', $texto))->toContain('PB-DEMONSTRACAO-001', '330', 'RECIBO-DEMO-001', '7,62', 'CPF/CNPJ', 'Não é certidão nem matrícula')
+        ->not->toContain('OficialData — demonstração', 'Solicitante', 'Requerente');
 });
 
 it('mantém todas as matrículas, inclusive a última, com cabeçalho repetido no cenário extenso', function () {
@@ -48,7 +49,7 @@ it('não transforma ausência ou leitura parcial em prova de que a pessoa não t
     }
 })->with([false, true]);
 
-it('limita a tabela do PDF e avisa o total quando a busca traz milhares de matrículas', function () {
+it('preserva todas as 1.810 matrículas do caso de estouro de memória, inclusive a última', function () {
     // Lote 1174 (2026-11-24): 1.810 matrículas da SABESP levaram o dompdf a estourar 256 MB. O OOM é
     // fatal, o worker morria e a entrega tardia nunca chegava ao card.
     Http::preventStrayRequests();
@@ -79,6 +80,7 @@ it('limita a tabela do PDF e avisa o total quando a busca traz milhares de matr�
     $p->mustRun();
     $texto = preg_replace('/\s+/', ' ', $p->getOutput());
 
-    expect($texto)->toContain('MAT-300 ', 'primeiras 300 de 1.810 matrículas', 'lista completa está na planilha')
-        ->and($texto)->not->toContain('MAT-1810');
+    preg_match_all('/\bMAT-(\d+)\b/', $texto, $matriculas);
+    expect(array_map('intval', $matriculas[1]))->toBe(range(1, 1810))
+        ->and($texto)->toContain('Lista Completa', 'MAT-1810')->not->toContain('primeiras 300');
 });

@@ -48,10 +48,18 @@ class FonteQueLeComprovante extends TjalEsajSegundoGrauFonte implements FonteLeC
     }
 }
 
-it('o job passa o caminho do comprovante arquivado para a fonte completar o bloco', function () {
+it('o job preserva o resultado e o original se a composição falhar', function (bool $falhar) {
     Storage::fake('local');
     Cache::flush();
-    Http::fake(['comprovante.test/*' => Http::response('%PDF-1.4 certidao', 200, ['Content-Type' => 'application/pdf'])]);
+    Http::preventStrayRequests();
+    $dom = new \Dompdf\Dompdf;
+    $dom->loadHtml('Documento da origem');
+    $dom->render();
+    $original = $dom->output();
+    Http::fake(['comprovante.test/*' => Http::response($original, 200, ['Content-Type' => 'application/pdf'])]);
+    if ($falhar) {
+        $this->mock(\App\Support\Pdf\Comprovante::class)->shouldReceive('gerar')->once()->andThrow(new RuntimeException('Falha de teste'));
+    }
 
     app()->bind(EsajProvider::class, fn () => new EsajProviderComComprovante);
     app()->singleton(FonteRegistry::class, fn () => new FonteRegistry([new FonteQueLeComprovante]));
@@ -72,5 +80,16 @@ it('o job passa o caminho do comprovante arquivado para a fonte completar o bloc
     $bloco = ConsultaResultado::where('consulta_lote_id', $loteId)->first()->resultado_dados['tjal_esaj_segundo_grau'] ?? [];
 
     expect($bloco['comprovante_arquivo'] ?? null)->not->toBeNull()
-        ->and($bloco['lido_de'] ?? null)->toBe('arquivo');
-});
+        ->and($bloco['lido_de'] ?? null)->toBe('arquivo')
+        ->and(Storage::disk('local')->get($bloco['comprovante_arquivo']))->toBe($original)
+        ->and($bloco['status'])->toBe('Positiva');
+    Http::assertSentCount(1);
+
+    if ($falhar) {
+        expect($bloco)->not->toHaveKey('comprovante_consulta_arquivo');
+        expect(Storage::disk('local')->allFiles())->toHaveCount(1);
+    } else {
+        $pdf = Storage::disk('local')->get($bloco['comprovante_consulta_arquivo']);
+        expect(\App\Support\Reports\AnexosPdf::contar($pdf))->toBe(2);
+    }
+})->with([false, true]);

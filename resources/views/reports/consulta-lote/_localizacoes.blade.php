@@ -34,30 +34,3 @@
             </div>
         @endif
     @endforeach
-
-    @foreach($capturas as $captura)
-        @php $imagens = collect($captura['imagens'] ?? []); @endphp
-        @if($imagens->isNotEmpty())
-            
-            <div class="secao" @if(! $loop->first) style="page-break-before:always;" @endif>
-                <div class="secao-header">
-                    Imagem da tela da origem
-                    @if(trim((string) ($captura['titulo'] ?? '')) !== '')
-                        <div class="evidencia-subtitulo">{{ $captura['titulo'] }}</div>
-                    @endif
-                </div>
-                <div class="secao-body">
-                    @foreach($imagens as $imagem)
-                        <img src="{{ $imagem }}" class="evidencia-captura">
-                    @endforeach
-                    @if(!empty($captura['cortado']))
-                        <p class="muted" style="font-size:9pt;">
-                            A tela da origem é mais longa que o espaço reproduzido aqui. A relação completa
-                            do que ela devolveu está na tabela de registros deste comprovante.
-                        </p>
-                    @endif
-                </div>
-            </div>
-        @endif
-    @endforeach
-

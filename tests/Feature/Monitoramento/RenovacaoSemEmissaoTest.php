@@ -116,10 +116,10 @@ it('INDETERMINADO gera o NOSSO comprovante no lugar do arquivo sintetizado do pr
     expect(Storage::disk('local')->allFiles())->toBe([$bloco['comprovante_arquivo']]);
 
     $texto = (string) shell_exec('pdftotext -layout '.escapeshellarg(Storage::disk('local')->path($bloco['comprovante_arquivo'])).' -');
-    expect($texto)->toContain('Sem emissão')
+    expect($texto)->toContain('Sem Emissão')
         ->toContain('insuficientes para emitir')
         ->toContain('cav.receita.fazenda.gov.br')
-        ->toContain('14/10/2026 10:00')
+        ->toContain('14/10/2026 às 10:00')
         ->not->toContain('Não informada no registro')
         ->not->toContain('sintetizado');
 });
@@ -213,7 +213,7 @@ it('backfill troca o sintetizado antigo, gera onde não havia arquivo e guarda a
         ->and($real->fresh()->resultado_dados['cnd_federal']['comprovante_arquivo'])->toBe($tela);
 
     $texto = (string) shell_exec('pdftotext -layout '.escapeshellarg(Storage::disk('local')->path($a['comprovante_arquivo'])).' -');
-    expect($texto)->toContain('Sem emissão')->toContain('ACME LTDA');
+    expect($texto)->toContain('Sem Emissão')->toContain('Acme LTDA');
 
     // Idempotente: rodar de novo não gera outro.
     $this->artisan('comprovantes:sem-emissao', ['--force' => true])->assertSuccessful();
@@ -287,7 +287,7 @@ it('a evidência sem emissão diz o que fazer, e não "nada consta"', function (
     ]);
 
     $texto = (string) shell_exec('pdftotext -layout '.escapeshellarg(Storage::disk('local')->path($arquivo['path'])).' -');
-    expect($texto)->toContain('Sem emissão')->toContain('a própria SEFAZ recusou')->not->toContain('Nada consta');
+    expect($texto)->toContain('Sem Emissão')->toContain('a própria SEFAZ recusou')->not->toContain('Nada Consta');
 });
 
 // ── Botão no card ───────────────────────────────────────────────────────────────────────────

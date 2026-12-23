@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-21
+atualizado: 2026-12-22
 owner: Claude
 tags: [infosimples, provedor, smoke, pago, ledger]
 ---
@@ -685,3 +685,7 @@ De 01 a 17/12 os logs da aplicação registraram 50 respostas `603` com mensagem
 Em 21/12 a pausa geral da InfoSimples estava ativa. Valor de Referência SP e Certidão de Imóveis da SPU dependem desse caminho, sem falha própria recente comprovada. Cadastro PF e CND Federal têm incidentes automáticos para revalidar. FGTS tem também uma manutenção manual. Nenhuma trava ou saldo foi alterado.
 
 A [retirada paulista](../cenprot/smokes.md) independe dessa pausa. O teste com HTTP simulado confirmou que o endereço antigo é recusado antes do envio mesmo com o provedor habilitado. Nenhuma emissão ou chamada faturável. Custo R$ 0,00.
+
+## 22/12/2026 | Verificação local do comprovante
+
+Os comprovantes próprios de consulta usam `pdf.comprovante.index`. Em `BcbValoresReceberComprovanteTest`, a resposta simulada mantém o desfecho mesmo com exceção forçada no gerador. Teste com dados fictícios, sem acesso ao provedor, execução de robô ou cobrança. O contrato externo permanece igual.

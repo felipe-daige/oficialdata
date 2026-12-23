@@ -33,15 +33,9 @@ return [
         // system do gov.br: o recibo do SIGEF `612` (33 KB) passava de 256 MB e 2 min com ela, e
         // sai em 1,9 s e 18 MB sem ela (medido em 2026-09-30, lotes 756 e 807).
         'css_bloqueado' => ['dsgov'],
-        // Teto de LINHAS impressas na evidência sintética das origens que não emitem documento
-        // (CETESB, SIAM/MG). O corte é declarado no rodapé da tabela — comprovante que trunca
-        // calado vira prova de um universo menor do que o real.
-        'max_registros' => (int) env('CONSULTAS_COMPROVANTE_MAX_REGISTROS', 400),
 
-        // Teto de ENDEREÇOS que ganham satélite + fachada no comprovante.
-        //
-        // A ficha investigativa de CPF é exceção desde 16/10/2026: todos os endereços distintos
-        // ganham seção, sem corte numérico, respeitando os gates e o orçamento de mapas.
+        // Imagens de localização nas fontes oficiais elegíveis. O comprovante comercial
+        // usa somente texto, inclusive para a ficha investigativa de CPF.
         'max_localizacoes' => (int) env('CONSULTAS_COMPROVANTE_MAX_LOCALIZACOES', 2),
 
         // Origem que responde uma TELA e mais nada (CETESB, SIAM/MG): a página que ela devolveu é
