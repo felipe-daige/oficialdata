@@ -477,7 +477,7 @@ class EstudioController
         $doc = CadastroPessoaEstudio::documento($dados['documento']);
         $motivo = trim($dados['finalidade'] ?? '');
         $nome = trim($dados['nome'] ?? '');
-        $id = DB::transaction(function () use ($u, $doc, $motivo, $nome, $dados) {
+        $id = DB::transaction(function () use ($u, $doc, $motivo, $nome, $dados, $acervo) {
             DB::select('select pg_advisory_xact_lock(hashtext(?))', ["estudio:$u"]);
             $anterior = Investigacao::where(['user_id' => $u, 'alvo_tipo' => 'documento', 'alvo_documento' => $doc])->latest('id')->first();
             if ($anterior && $nome === '') {
@@ -491,7 +491,10 @@ class EstudioController
                 throw ValidationException::withMessages(['finalidade' => "Descreva a finalidade em pelo menos $min caracteres."]);
             }
 
-            $novo = Investigacao::create(['user_id' => $u, 'nome' => $nome ?: Documento::formatar($doc), 'alvo_tipo' => 'documento', 'alvo_documento' => $doc, 'finalidade_lgpd' => $motivo ?: null])->id;
+            $caso = Investigacao::create(['user_id' => $u, 'nome' => $nome ?: Documento::formatar($doc), 'alvo_tipo' => 'documento', 'alvo_documento' => $doc, 'finalidade_lgpd' => $motivo ?: null]);
+            // O nome digitado aqui é o do caso, não o da pessoa.
+            $acervo->ligarAlvo($caso);
+            $novo = $caso->id;
             if (! empty($dados['tarefa'])) {
                 DB::table('investigacao_painel')->insert([
                     'user_id' => $u, 'investigacao_id' => $novo,

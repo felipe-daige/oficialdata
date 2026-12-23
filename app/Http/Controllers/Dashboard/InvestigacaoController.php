@@ -311,6 +311,7 @@ class InvestigacaoController extends Controller
         private ResolverAlvoPorSemente $resolverSemente,
         private \App\Services\Investigacao\VeiculoDaSemente $veiculoDaSemente,
         private \App\Services\Investigacao\NovidadesDosCasos $novidades,
+        private \App\Services\Investigacao\AcervoInvestigativo $acervo,
     ) {}
 
     /**
@@ -1513,12 +1514,9 @@ class InvestigacaoController extends Controller
             ]);
         }
 
-        $guarda = $this->guardarRaiz->execute(
-            $user,
-            $investigacao,
-            trim($nomeAlvo) ?: ($nomeDoAcervo ?: (string) $nomeAutomatico),
-            $validated['nascimento'] ?? null,
-        );
+        $nomeRaiz = trim($nomeAlvo) ?: ($nomeDoAcervo ?: (string) $nomeAutomatico);
+        $this->acervo->ligarAlvo($investigacao, $nomeRaiz);
+        $guarda = $this->guardarRaiz->execute($user, $investigacao, $nomeRaiz, $validated['nascimento'] ?? null);
 
         return response()->json([
             'success' => true,
@@ -2199,6 +2197,7 @@ class InvestigacaoController extends Controller
                 : $investigacao->nome,
         ])->save();
 
+        $this->acervo->ligarAlvo($investigacao, $nome);
         $guarda = $this->guardarRaiz->execute($user, $investigacao, $nome, $nascimento);
 
         // O carro que a placa revelou entra no acervo do dono escolhido — sem isto a busca paga

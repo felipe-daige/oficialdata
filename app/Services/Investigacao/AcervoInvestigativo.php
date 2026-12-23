@@ -181,6 +181,45 @@ final class AcervoInvestigativo
         return compact('rede', 'pessoas') + ['caso' => $caso?->id, 'finalidade_lgpd' => $caso?->finalidade_lgpd];
     }
 
+    /**
+     * A ficha do alvo entra no caso na criação, por qualquer tela. Antes só a abertura no Estúdio
+     * gravava o vínculo, e o caso criado em Investigação ficava sem a pessoa até ser aberto lá.
+     */
+    public function ligarAlvo(Investigacao $caso, ?string $nome = null): void
+    {
+        $doc = Documento::normalizar((string) $caso->alvo_documento);
+        if (! $caso->alvoTemDocumento() || ! Documento::valido($doc)) {
+            return;
+        }
+        DB::transaction(function () use ($caso, $doc, $nome) {
+            [$ids] = $this->registrarLote($caso->user_id, [$this->noCaso($caso->id, $doc, $nome, true)], $caso->id);
+            $this->ligar($caso->user_id, $caso->id, [['pessoa_id' => $ids[$doc], 'raiz' => true]]);
+        });
+    }
+
+    /** O mesmo evento na criação e no quadro: reabrir não duplica a origem do alvo. */
+    private function noCaso(int $id, string $doc, ?string $nome, bool $raiz): array
+    {
+        return [
+            'documento' => $doc, 'nome' => $nome, 'tipo' => 'caso', 'ref' => (string) $id,
+            'fonte' => $raiz ? 'Busca direta' : 'Quadro', 'papel' => $raiz ? 'Alvo' : 'Descoberta',
+        ];
+    }
+
+    /** @param  array<array{pessoa_id:int,raiz:bool}>  $membros */
+    private function ligar(int $conta, int $id, array $membros): void
+    {
+        if (! $membros) {
+            return;
+        }
+        DB::statement('
+            insert into investigacao_pessoa (user_id, investigacao_id, pessoa_id, raiz)
+            select ?, ?, pessoa_id, raiz from jsonb_to_recordset(?::jsonb) as f(pessoa_id bigint, raiz boolean)
+            on conflict (user_id, investigacao_id, pessoa_id) do update set raiz = excluded.raiz
+            where investigacao_pessoa.raiz <> excluded.raiz
+        ', [$conta, $id, json_encode(array_values($membros), JSON_THROW_ON_ERROR)]);
+    }
+
     public function abrir(int $conta, int $id): array
     {
         return $this->atualizar($conta, $id, false);
@@ -212,27 +251,15 @@ final class AcervoInvestigativo
                 if (! Documento::valido($d) || ! in_array($no['tipo_pessoa'] ?? null, ['PF', 'PJ'], true)) {
                     continue;
                 }
-                $raiz = $no['id'] === $rede['raiz'];
                 $documentos[$no['id']] = Documento::normalizar($d);
-                $registros[] = [
-                    'documento' => $documentos[$no['id']], 'nome' => $no['rotulo'] ?? null,
-                    'tipo' => 'caso', 'ref' => (string) $id, 'fonte' => $raiz ? 'Busca direta' : 'Quadro',
-                    'papel' => $raiz ? 'Alvo' : 'Descoberta',
-                ];
+                $registros[] = $this->noCaso($id, $documentos[$no['id']], $no['rotulo'] ?? null, $no['id'] === $rede['raiz']);
             }
             [$ids] = $this->registrarLote($conta, $registros, $id);
             foreach ($documentos as $noId => $documento) {
                 $pessoaId = $pessoas[$noId] = $ids[$documento];
                 $membros[$pessoaId] = ['pessoa_id' => $pessoaId, 'raiz' => $noId === $rede['raiz']];
             }
-            if ($membros) {
-                DB::statement('
-                    insert into investigacao_pessoa (user_id, investigacao_id, pessoa_id, raiz)
-                    select ?, ?, pessoa_id, raiz from jsonb_to_recordset(?::jsonb) as f(pessoa_id bigint, raiz boolean)
-                    on conflict (user_id, investigacao_id, pessoa_id) do update set raiz = excluded.raiz
-                    where investigacao_pessoa.raiz <> excluded.raiz
-                ', [$conta, $id, json_encode(array_values($membros), JSON_THROW_ON_ERROR)]);
-            }
+            $this->ligar($conta, $id, $membros);
             if (app(\App\Support\AccountContext::class)->permits('processos')) {
                 $this->processos($conta, $rede);
             }

@@ -455,6 +455,69 @@ it('reabre a mesma ficha em dois casos e protege edição concorrente', function
     $this->getJson(ESTUDIO.'/ficha/'.$id)->assertNotFound();
     Http::assertNothingSent();
 });
+it('liga a ficha do alvo ao caso já na abertura, por qualquer tela', function () {
+    // Casos 155 e 156 (23/12/2026) nasceram em POST /app/investigacao e só ganhariam a ficha se
+    // alguém os abrisse no Estúdio. Até lá, a pessoa não aparecia no caso nem contava casos.
+    app()->instance(\App\Services\Investigacao\FichaCadastralPublica::class, new class extends \App\Services\Investigacao\FichaCadastralPublica
+    {
+        public function __construct() {}
+
+        public function consultar(string $cnpj): array
+        {
+            return ['status' => 'indisponivel', 'cnpj' => $cnpj, 'dados' => [], 'consultado_em' => null, 'do_cache' => false];
+        }
+
+        public function emCache(string $cnpj): bool
+        {
+            return false;
+        }
+    });
+    $casos = [
+        '52998224725' => $this->postJson('/app/investigacao', ['documento' => '529.982.247-25'])->assertOk()->json('id'),
+        '11222333000181' => $this->postJson('/app/investigacao', ['documento' => '11.222.333/0001-81'])->assertOk()->json('id'),
+        '19131243000197' => $this->postJson(ESTUDIO.'/novo', ['documento' => '19131243000197'])->assertOk()->json('id'),
+    ];
+    $porNome = \App\Models\Investigacao::create(['user_id' => $this->admin->id, 'nome' => 'Fulano de Tal',
+        'alvo_tipo' => \App\Models\Investigacao::ALVO_NOME, 'alvo_nome' => 'Fulano de Tal']);
+    $this->postJson("/app/investigacao/$porNome->id/alvo/definir", ['documento' => '11144477735'])->assertOk();
+    $casos['11144477735'] = $porNome->id;
+
+    foreach ($casos as $doc => $caso) {
+        $this->getJson(ESTUDIO.'/resumo/'.$caso)->assertOk()->assertJsonCount(1, 'fichas')
+            ->assertJsonPath('fichas.0.documento', (string) $doc)->assertJsonPath('fichas.0.raiz', true);
+        $this->getJson(ESTUDIO.'/lista?modo=lista&q='.$doc)->assertOk()->assertJsonCount(1, 'pessoas')
+            ->assertJsonPath('pessoas.0.casos', 1);
+    }
+    $this->postJson('/app/investigacao', ['documento' => '52998224725'])->assertOk()->assertJsonPath('id', $casos['52998224725']);
+    $this->postJson(ESTUDIO.'/caso/'.$casos['52998224725'])->assertOk();
+    $this->assertDatabaseCount('pessoas', 4);
+    expect(DB::table('investigacao_pessoa')->where('raiz', true)->count())->toBe(4)
+        ->and(DB::table('pessoa_origens')->where(['tipo' => 'caso', 'papel' => 'Alvo'])->count())->toBe(4);
+    Http::assertNothingSent();
+});
+it('só pede a cotação do cartório depois que a abertura do caso grava', function () {
+    // Caso 6 (22/12/2026): a trava do job único mora no cache do Postgres. Pedida dentro da
+    // transação da abertura com a trava já tomada, o insert abortava a transação (25P02) e o
+    // caso respondia 500 sem ligar a ficha.
+    \Illuminate\Support\Facades\Queue::fake();
+    $cpf = '08403652178';
+    $participante = Participante::create(['user_id' => $this->admin->id, 'cliente_id' => donoTeste($this->admin->id), 'documento' => $cpf, 'razao_social' => 'FULANO DE TAL']);
+    \App\Models\BemEncontrado::create([
+        'user_id' => $this->admin->id, 'participante_id' => $participante->id, 'alvo_tipo' => \App\Models\BemEncontrado::ALVO_PARTICIPANTE,
+        'alvo_documento' => $cpf, 'tipo' => \App\Support\Bem::TIPO_IMOVEL_RURAL, 'identificador' => '8f2c-441a',
+        'vinculo' => \App\Support\Bem::VINCULO_DETENTOR, 'confianca' => \App\Support\Bem::CONFIANCA_REGISTRO_OFICIAL,
+        'descricao' => 'Fazenda Santa Rita', 'uf' => 'MS', 'municipio' => 'CAMPO GRANDE', 'fonte' => 'sigef_detalhes_parcela',
+        'consultado_em' => now(), 'detalhes' => ['cartorio' => '1º Registro de Imóveis de Campo Grande', 'matricula' => '45281'],
+    ]);
+    $caso = \App\Models\Investigacao::create(['user_id' => $this->admin->id, 'nome' => 'Fulano', 'alvo_tipo' => 'documento', 'alvo_documento' => $cpf]);
+
+    DB::transaction(function () use ($caso) {
+        $this->postJson(ESTUDIO.'/caso/'.$caso->id)->assertOk()->assertJsonPath('fichas.0.raiz', true);
+        \Illuminate\Support\Facades\Queue::assertNotPushed(\App\Jobs\CotarCartoriosRiJob::class);
+    });
+    \Illuminate\Support\Facades\Queue::assertPushed(\App\Jobs\CotarCartoriosRiJob::class);
+    expect(DB::table('investigacao_pessoa')->where(['investigacao_id' => $caso->id, 'raiz' => true])->count())->toBe(1);
+});
 it('guarda a origem e o cruzamento sem duplicar ao reabrir', function () {
     $cpf = '52998224725';
     $irmao = '11144477735';
