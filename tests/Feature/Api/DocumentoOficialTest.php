@@ -90,6 +90,7 @@ it('descarta o documento ja arquivado quando ele nao foi comprado', function () 
     $bloco = [
         'status' => 'Negativa',
         'comprovante_arquivo' => 'comprovantes/7/cndt-123.pdf',
+        'comprovante_consulta_arquivo' => 'comprovantes/7/cndt-com-abertura.pdf',
         'comprovante_arquivado_em' => '2026-11-09T10:00:00-03:00',
         'arquivo_path' => 'comprovantes/7/cndt-123.pdf',
         'arquivo_rpa' => 'rpa/cndt/123.pdf',
@@ -105,7 +106,7 @@ it('descarta o documento ja arquivado quando ele nao foi comprado', function () 
     expect($limpo)->toBe(['status' => 'Negativa', 'arquivo_rpa' => 'rpa/cndt/123.pdf'])
         // O arquivo já gravado tem de SAIR DO DISCO: a conta não paga armazenamento por documento
         // que ninguém comprou.
-        ->and($arquivos)->toBe(['comprovantes/7/cndt-123.pdf']);
+        ->and($arquivos)->toBe(['comprovantes/7/cndt-123.pdf', 'comprovantes/7/cndt-com-abertura.pdf']);
 });
 
 it('nao mexe no bloco quando o documento foi comprado', function () {

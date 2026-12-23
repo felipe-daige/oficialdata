@@ -18,6 +18,7 @@ use App\Services\Consultas\Persistencia\PersistenciaCnpj;
 use App\Services\Consultas\ThrottleProvider;
 use App\Support\Consultas\MetadadosFonte;
 use App\Support\Documento;
+use App\Support\Pdf\OrigemComprovante;
 use Illuminate\Bus\Batchable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -364,6 +365,11 @@ class ProcessarConsultaJob implements ShouldQueue
             ?->accountOwner()
             ->ownedAccount
             ?->id;
+    }
+
+    private function loteDaApi(): bool
+    {
+        return \App\Models\ConsultaLote::whereKey($this->loteId)->value('origem') === 'api';
     }
 
     public function handle(
@@ -1244,7 +1250,7 @@ class ProcessarConsultaJob implements ShouldQueue
                         // números da origem — o alcance da busca é o que dá valor a "nada consta",
                         // e contá-lo por conta própria era pedir para o cliente confiar em nós.
                         $arquivo = $comprovanteArquivador->arquivarPesquisaPrevia(
-                            $this->userId, $rotulo, $bloco + ['origem' => $origem],
+                            $this->userId, $rotulo, $bloco + ['origem' => $origem, 'consultado_em' => $bloco['data_pesquisa'] ?? now()->toIso8601String()],
                         );
 
                         if ($arquivo !== null) {
@@ -1279,6 +1285,7 @@ class ProcessarConsultaJob implements ShouldQueue
                         $rotulo,
                         $bloco,
                         [
+                            'consultado_em' => $bloco['consultado_em'] ?? now()->toIso8601String(),
                             'documento' => $documento,
                             'alvo_nome' => (string) ($alvo['nome'] ?? $alvo['razao_social'] ?? ''),
                         ],
@@ -1321,12 +1328,14 @@ class ProcessarConsultaJob implements ShouldQueue
                         $dados[$fonte->chave()]['origem_paginas'] = $procedencia;
                     }
 
-                    $localizacoes = $this->localizacoesDoComprovante($fonte, $bloco);
+                    $comercial = OrigemComprovante::comercial($fonte->chave(), $bloco);
+                    $localizacoes = $comercial ? [] : $this->localizacoesDoComprovante($fonte, $bloco);
                     $arquivo = $comprovanteArquivador->arquivarEvidenciaNadaConsta(
                         $this->userId,
                         $fonte->chave(),
                         $rotulo,
                         [
+                            'bloco' => $bloco,
                             'documento' => $documento,
                             'alvo_nome' => (string) ($alvo['nome'] ?? $alvo['razao_social'] ?? ''),
                             'mensagem' => (string) ($bloco['mensagem'] ?? ''),
@@ -1362,17 +1371,16 @@ class ProcessarConsultaJob implements ShouldQueue
                             ));
                         }
 
-                        // O print da tela vai POR FORA, como o comprovante oficial do ONR: subir o
-                        // chromium leva segundos e prenderia o worker com o cliente parado na tela.
-                        // O PDF já saiu completo sem a imagem; ela troca o arquivo no mesmo card
-                        // depois. Falhar aqui não tira nada de quem pagou.
-                        $this->despacharCapturaDeTela(
-                            $procedencia,
-                            $fonte->chave(),
-                            $rotulo,
-                            $documento,
-                            (string) ($alvo['nome'] ?? $alvo['razao_social'] ?? ''),
-                        );
+                        // A tela da origem oficial é acrescentada fora do caminho crítico.
+                        if (! $comercial) {
+                            $this->despacharCapturaDeTela(
+                                $procedencia,
+                                $fonte->chave(),
+                                $rotulo,
+                                $documento,
+                                (string) ($alvo['nome'] ?? $alvo['razao_social'] ?? ''),
+                            );
+                        }
                     }
                 }
 
@@ -1390,10 +1398,11 @@ class ProcessarConsultaJob implements ShouldQueue
                         $fonte->chave(),
                         $rotulo,
                         [
+                            'bloco' => $bloco,
                             'documento' => $documento,
                             'alvo_nome' => (string) ($alvo['nome'] ?? $alvo['razao_social'] ?? ''),
                             'mensagem' => (string) ($bloco['mensagem'] ?? ''),
-                            'consultado_em' => $bloco['consultado_em'] ?? null,
+                            'consultado_em' => $bloco['consultado_em'] ?? now()->toIso8601String(),
                             'codigo' => $resp->httpCode ?: null,
                         ],
                     );
@@ -1759,6 +1768,18 @@ class ProcessarConsultaJob implements ShouldQueue
                         // Arquivo órfão é melhor que consulta derrubada: o veredito já está pronto.
                         report($e);
                     }
+                }
+            } elseif ($statusFonte === 'sucesso' && empty($bloco['comprovante_arquivo'])
+                && ! empty($dados[$fonte->chave()]['comprovante_arquivo']) && empty($dados[$fonte->chave()]['comprovante_sintetico'])
+                && ! $this->loteDaApi()) {
+                // Só depois da decisão de entrega da API e da leitura do original pela fonte.
+                // A cópia composta é da tela: a API entrega o original e ninguém abriria a cópia,
+                // que ainda contaria no armazenamento do cliente.
+                $comprovante = $comprovanteArquivador->arquivarComDocumento(
+                    $this->userId, $fonte->chave(), $dados[$fonte->chave()], $alvo,
+                );
+                if ($comprovante !== null) {
+                    $dados[$fonte->chave()]['comprovante_consulta_arquivo'] = $comprovante;
                 }
             }
 

@@ -18,6 +18,7 @@
         body { margin: 0; font: 400 14px/20px Archivo; color: #0e1a2b; }
         table { width: 100%; border-collapse: collapse; }
         td, th { padding: 0; vertical-align: top; }
+        thead { display: table-header-group; }
         tr, .inteiro { page-break-inside: avoid; }
         a { color: #1a4fd0; text-decoration: none; }
         .folha { position: relative; width: 682px; }
@@ -48,15 +49,22 @@
         .sha { font-size: 12px; line-height: 14px; margin-top: 4px; }
         .conferencia { width: 216px; padding-left: 24px; text-align: center; vertical-align: middle; font-size: 12px; line-height: 16px; border-left: 1px solid #dce2ea; }
         .conferencia a { white-space: nowrap; }
+        @isset($estilos)
+            @include($estilos)
+        @endisset
     </style>
 </head>
 <body>
 @foreach ($paginas as $pagina)
     @php($paginaAtual = $primeira + $loop->index)
+    @if ($fluxo)
+        @include($conteudo, $pagina)
+    @else
     <div class="folha{{ $loop->first ? '' : ' seguinte' }}">
         @include($conteudo, $pagina)
         @include('pdf._rodape')
     </div>
+    @endif
 @endforeach
 </body>
 </html>

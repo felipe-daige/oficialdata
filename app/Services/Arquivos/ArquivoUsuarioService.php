@@ -417,6 +417,11 @@ class ArquivoUsuarioService
                     $alterado = true;
                 }
 
+                if (($bloco['comprovante_consulta_arquivo'] ?? null) === $path) {
+                    unset($dados[$chave]['comprovante_consulta_arquivo']);
+                    $alterado = true;
+                }
+
                 if (($bloco['comprovante_arquivo'] ?? null) !== $path) {
                     continue;
                 }
@@ -460,16 +465,18 @@ class ArquivoUsuarioService
                 CASE WHEN jsonb_typeof(r.resultado_dados) = 'object'
                      THEN r.resultado_dados ELSE '{}'::jsonb END
             ) AS f(chave, bloco)"))
-            ->whereRaw("jsonb_exists_any(f.bloco, ARRAY['comprovante_arquivo', 'comprovantes_anteriores', 'origem_paginas'])")
+            ->whereRaw("jsonb_exists_any(f.bloco, ARRAY['comprovante_arquivo', 'comprovante_consulta_arquivo', 'comprovantes_anteriores', 'origem_paginas'])")
             ->when($apenas !== null, fn ($q) => $q->whereRaw("(
                 f.bloco->>'comprovante_arquivo' = ?
+                OR f.bloco->>'comprovante_consulta_arquivo' = ?
                 OR jsonb_exists(f.bloco->'comprovantes_anteriores', ?)
                 OR f.bloco->'origem_paginas' @> ?::jsonb
-            )", [$apenas, $apenas, json_encode([['arquivo' => $apenas]], JSON_THROW_ON_ERROR)]))
+            )", [$apenas, $apenas, $apenas, json_encode([['arquivo' => $apenas]], JSON_THROW_ON_ERROR)]))
             ->selectRaw("l.id as lote_id, f.chave,
                 coalesce(p.documento, c.documento) as documento,
                 coalesce(p.razao_social, c.razao_social, c.nome) as nome,
                 f.bloco->>'comprovante_arquivo' as arquivo,
+                f.bloco->>'comprovante_consulta_arquivo' as comprovante,
                 f.bloco->'comprovantes_anteriores' as anteriores,
                 f.bloco->'origem_paginas' as paginas")
             ->cursor();
@@ -508,6 +515,14 @@ class ArquivoUsuarioService
                         'entrega' => false,
                     ];
                 }
+            }
+
+            if (! empty($fonte->comprovante)) {
+                $mapa[$fonte->comprovante] = $origem + [
+                    'tipo_comprovante' => 'Comprovante de Consulta',
+                    'ref' => $ref,
+                    'entrega' => false,
+                ];
             }
 
             if (! empty($fonte->arquivo)) {

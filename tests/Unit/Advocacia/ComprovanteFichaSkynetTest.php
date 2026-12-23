@@ -4,7 +4,9 @@ use App\Services\Consultas\Contracts\FonteComprovanteFicha;
 use App\Services\Consultas\Contracts\FonteComprovanteLocalizavel;
 use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
 use App\Services\Consultas\FonteRegistry;
+use App\Support\Pdf\Comprovante;
 use App\Support\Telegram\RespostaSkynet;
+use Symfony\Component\Process\Process;
 
 /**
  * O comprovante das fontes da ponte Telegram.
@@ -123,12 +125,9 @@ it('imprime todos os números de telefone no PDF do comprovante investigativo', 
     $telefones = array_map(fn ($i) => ['numero' => '673253'.str_pad((string) $i, 4, '0', STR_PAD_LEFT)], range(1, 35));
     $telefones[] = ['numero' => '+55 (67) 8162-5058'];
     $fichas = $fonte->fichasComprovante(['nome' => 'Pessoa de exemplo', 'telefones' => $telefones]);
-    $pdf = App\Support\PdfReport::render('reports.consulta-evidencia', [
-        'fonteLabel' => 'Contatos, endereços e parentes pelo CPF',
-        'chaveFonte' => 'investigativa_cpf', 'alvoNome' => 'Pessoa de exemplo',
-        'documento' => '52998224725', 'emitidoEm' => '16/10/2026',
-        'hashDoc' => 'teste-telefones', 'mensagemOrigem' => '', 'fichas' => $fichas,
-    ])->output();
+    $pdf = app(Comprovante::class)->gerar(1, 'investigativa_cpf', [
+        'alvo_nome' => 'Pessoa de exemplo', 'documento' => '52998224725', 'fichas' => $fichas,
+    ]);
     $arquivo = tempnam(sys_get_temp_dir(), 'comprovante-telefones-');
     try {
         file_put_contents($arquivo, $pdf);
@@ -208,24 +207,23 @@ it('a ficha do veículo abre por restrição e proprietário, não por marca e c
 // documento e endereço abria com "NADA CONSTA" em verde — a primeira linha contradizendo o corpo,
 // numa peça que vai para dentro de um processo.
 it('o comprovante não diz "nada consta" quando a ficha tem conteúdo', function () {
-    $html = view('reports.consulta-evidencia', [
-        'hashDoc' => 'ABC123', 'fonteLabel' => 'Fonte demonstrativa',
-        'emitidoEm' => '23/09/2026 12:00', 'consultadoEm' => '22/09/2026 10:00',
-        'alvoNome' => 'Alvo demonstrativo', 'documento' => '000.000.000-00',
-        'mensagemOrigem' => '',
+    $pdf = app(Comprovante::class)->gerar(1, 'fonte_demonstrativa', [
+        'emitido_em' => \Carbon\CarbonImmutable::parse('2026-09-23T12:00:00-03:00'),
+        'consultado_em' => '2026-09-22T10:00:00-03:00',
+        'alvo_nome' => 'Alvo demonstrativo', 'documento' => '000.000.000-00',
         'fichas' => [['titulo' => 'Identificação', 'itens' => [
             ['rotulo' => 'Quantidade', 'valor' => '0', 'nota' => 'Ressalva preservada.'],
             ['rotulo' => 'Campo ausente', 'valor' => ''],
         ]]],
         'localizacoes' => [['endereco' => 'Endereço demonstrativo', 'imagens' => [
-            ['titulo' => 'Fachada', 'dados' => 'data:image/png;base64,demo'],
+            ['titulo' => 'Fachada', 'dados' => 'data:image/png;base64,'.base64_encode(file_get_contents(public_path('binary_files/logo/oficialdata-icon-256.png')))],
         ]]],
-    ])->render();
-
-    expect($html)->toContain('Dados obtidos', '>0</div>', 'Ressalva preservada.')
-        ->toContain('22/09/2026 10:00', '23/09/2026 12:00')
-        ->not->toContain('Nada consta', 'Campo ausente')
-        ->toContain('Localização do endereço informado', 'não comprovam residência, posse nem');
+    ]);
+    $texto = (new Process(['pdftotext', '-raw', '-', '-']))->setInput($pdf)->mustRun()->getOutput();
+    expect($texto)->toContain('Encontrado', 'Quantidade', 'Ressalva preservada.')->toMatch('/\b0\b/')
+        ->toContain('22/09/2026 às 10:00', '23/09/2026 às 12:00')
+        ->not->toContain('Nada Consta', 'Campo ausente')
+        ->toContain('Localização do Endereço Informado', 'não comprovam residência, posse nem');
 });
 
 /**
@@ -272,15 +270,10 @@ it('preserva registros largos, valores zero e aviso de corte no comprovante', fu
         $registro['campo'.$i] = $i === 1 ? '0' : 'Conteúdo '.$i;
     }
     $registro['campo2'] = '<script>origem</script>';
-    $html = view('reports.consulta-evidencia._registros', [
-        'registros' => collect([$registro]), 'colunasUsadas' => $colunas, 'totalRegistros' => 10,
-    ])->render();
-
-    expect($html)->toContain('Exibindo 1 de 10 registros', 'Coluna '.$quantidadeColunas, 'Conteúdo '.$quantidadeColunas)
-        ->toContain('&lt;script&gt;origem&lt;/script&gt;')->not->toContain('<script>origem</script>');
-    if ($quantidadeColunas > 5) {
-        expect($html)->toContain('Registro 1', '>0</div>')->not->toContain('<thead>');
-    } else {
-        expect($html)->toContain('<thead>', '<td>0</td>');
-    }
+    $pdf = app(Comprovante::class)->gerar(1, 'fonte_demonstrativa', [
+        'registros' => [$registro], 'colunas' => $colunas, 'total_registros' => 10,
+    ]);
+    $texto = (new Process(['pdftotext', '-raw', '-', '-']))->setInput($pdf)->mustRun()->getOutput();
+    expect(preg_replace('/\s+/', ' ', $texto))->toContain('Exibindo 1 de 10 registros', 'Coluna '.$quantidadeColunas, 'Conteúdo '.$quantidadeColunas)
+        ->toContain('<script>origem</script>')->toMatch('/\b0\b/');
 })->with([5, 6]);
