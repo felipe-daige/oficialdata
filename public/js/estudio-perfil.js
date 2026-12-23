@@ -1063,10 +1063,26 @@ export function createProfile({
             (b) => (b.onclick = () => copyContact(b)),
         );
         profileLimits();
-        $("#pfPrint").onclick = () => {
+        // O PDF nasce no servidor, com os comprovantes anexados.
+        $("#pfPrint").onclick = async ({ currentTarget: botao }) => {
             options.open = false;
-            view(0);
-            window.print();
+            if (botao.disabled) return;
+            botao.disabled = true;
+            toast("Gerando o PDF da ficha.");
+            try {
+                const r = await fetch("/app/investigacao/estudio/ficha/" + p.id + "/pdf", { cache: "no-store" });
+                if (!r.ok || !(r.headers.get("Content-Type") || "").includes("application/pdf")) throw Error();
+                const a = Object.assign(document.createElement("a"), {
+                    href: URL.createObjectURL(await r.blob()),
+                    download: (r.headers.get("Content-Disposition") || "").match(/filename="([^"]+)"/)?.[1] || "ficha.pdf",
+                });
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            } catch {
+                toast("Não foi possível gerar o PDF. Tente novamente.");
+            } finally {
+                botao.disabled = false;
+            }
         };
         $("#toBoard").onclick = () => {
             if (caso) location.hash = "caso/" + caso;

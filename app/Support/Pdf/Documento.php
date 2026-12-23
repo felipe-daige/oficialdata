@@ -61,7 +61,13 @@ final class Documento
         $dados['anexas'] = $paginasAnexas;
         $unicaParte = count($blocos) === 1;
         $proprias = 0;
+        // Página em que começa cada parte marcada com 'parte' => nome, e a dos anexos: o índice e as
+        // remissões ("Pág. 6") de uma folha anterior leem daqui.
+        $dados['paginaDe'] = [];
         foreach ($blocos as $bloco) {
+            if (isset($bloco[0]['parte'])) {
+                $dados['paginaDe'][$bloco[0]['parte']] = $proprias + 1;
+            }
             if (! $unicaParte && ! empty($bloco[0]['fluxo'])) {
                 [, $n] = self::parte($dados, $bloco, $proprias + 1, 0, medir: true);
                 $proprias += $n;
@@ -71,6 +77,7 @@ final class Documento
             }
         }
         $total = $proprias + $paginasAnexas;
+        $dados['paginaDe']['anexos'] = $proprias + 1;
 
         if ($unicaParte && $anexos === []) {
             return self::parte($dados, $blocos[0], 1, $total, unicaParte: true)[0];

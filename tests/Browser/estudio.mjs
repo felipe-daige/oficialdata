@@ -1449,6 +1449,15 @@ try {
         assert.ok(await p.isVisible(".vOptions #pfPrint"));
         await p.keyboard.press("Escape");
         assert.ok(await p.isVisible(".vOptions summary:focus"));
+        // O PDF vem do servidor, com os comprovantes; a tela não imprime mais a si mesma.
+        await p.route("**/estudio/ficha/1/pdf", (r) => r.fulfill({ body: "%PDF-1.4 teste", headers: {
+            "Content-Type": "application/pdf", "Content-Disposition": 'attachment; filename="ficha-pessoa-52998224725.pdf"',
+        } }), { times: 1 });
+        await p.click(".vOptions summary");
+        const [baixado] = await Promise.all([p.waitForEvent("download"), p.click(".vOptions #pfPrint")]);
+        assert.equal(baixado.suggestedFilename(), "ficha-pessoa-52998224725.pdf");
+        assert.equal(await p.evaluate(() => document.querySelector(".vOptions").open), false);
+        assert.equal(await p.isDisabled(".vOptions #pfPrint"), false);
         await p.click("#pfConsult");
         await p.waitForSelector(".gaveta .objetivos");
         await fecharGaveta();
