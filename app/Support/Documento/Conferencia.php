@@ -38,7 +38,8 @@ final class Conferencia
     /** Tipos aceitos → rótulo mostrado na página pública. Slug curto porque entra no QR. */
     public const TIPOS = [
         'bi' => 'BI Fiscal: Relatório Executivo',
-        'lote' => 'Consulta de CNPJs em lote',
+        'lote' => 'Resultado da consulta em lote',
+        'res' => 'Resultado da consulta',
         'part' => 'Dossiê do participante',
         'cli' => 'Dossiê do cliente',
         'clr' => 'Clearance de documentos fiscais',

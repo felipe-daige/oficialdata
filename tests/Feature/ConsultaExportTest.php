@@ -64,18 +64,28 @@ it('baixa PDF de lote com resultados', function () {
     expect($resp->headers->get('content-disposition'))->toContain('attachment');
 });
 
-it('download usa a visão ativa mesmo quando a URL pede outro modelo', function (string $visao) {
-    $user = User::factory()->create(['persona' => 'contador', 'dashboard_prefs' => ['visao' => $visao]]);
+it('lote grande vai para a fila com aviso, não agenda de novo enquanto monta e entrega o arquivo pronto', function () {
+    \Illuminate\Support\Facades\Bus::fake();
+    \Illuminate\Support\Facades\Storage::fake('local');
+    $user = User::factory()->create();
     $lote = exportLote($user);
-    exportResultadoParticipante($lote, $user);
-    $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadHTML('<p>Relatório</p>');
-    $this->mock(\App\Services\ConsultaReportService::class, function ($mock) use ($lote, $visao, $pdf) {
-        $mock->shouldReceive('gerarPdf')->once()
-            ->withArgs(fn ($recebido, $preset) => $recebido->id === $lote->id && $preset === $visao)
-            ->andReturn($pdf);
-    });
-    actingAs($user)->get("/app/consulta/lote/{$lote->id}/baixar?formato=pdf&preset=invalido")->assertOk();
-})->with(['contador', 'advogado', 'imobiliaria']);
+    foreach (range(1, 11) as $i) {
+        ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'status' => ConsultaResultado::STATUS_SUCESSO,
+            'alvo_documento' => sprintf('%08d000191', $i), 'resultado_dados' => ['razao_social' => "EMPRESA {$i}"], 'consultado_em' => now()]);
+    }
+    $url = "/app/consulta/lote/{$lote->id}/baixar?formato=pdf";
+
+    actingAs($user)->get($url)->assertStatus(202)->assertSee('data-aviso-download', false)->assertSee('Meus Arquivos');
+    \Illuminate\Support\Facades\Bus::assertChained([\Illuminate\Queue\CallQueuedClosure::class, \Illuminate\Queue\CallQueuedClosure::class]);
+    expect($lote->fresh()->resultado_resumo['relatorio']['status'])->toBe('gerando');
+
+    actingAs($user)->get($url)->assertStatus(202);
+    \Illuminate\Support\Facades\Bus::assertDispatchedTimes(\Illuminate\Queue\CallQueuedClosure::class, 1);
+
+    \Illuminate\Support\Facades\Storage::disk('local')->put($caminho = "arquivos/{$user->id}/resultado-lote-{$lote->id}.zip", 'PK');
+    $lote->update(['resultado_resumo' => ['relatorio' => ['status' => 'pronto', 'caminho' => $caminho, 'versao' => \App\Support\Pdf\Resultado::versao($lote)]]]);
+    expect(actingAs($user)->get($url)->assertOk()->headers->get('content-disposition'))->toContain('resultado-lote-');
+});
 
 it('nao retorna pagina de erro ao baixar lote finalizado sem resultados', function () {
     $user = User::factory()->create();

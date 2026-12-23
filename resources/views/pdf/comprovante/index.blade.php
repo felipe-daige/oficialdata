@@ -1,8 +1,8 @@
 <div class="cabecalho-repetido">
     @include('pdf._topo', ['paginaAtual' => max(2, $paginaAtual)])
 </div>
-@if ($paginaAtual === 1)
-    <div class="primeiro-topo">@include('pdf._topo')</div>
+@if ($abertura)
+    <div class="primeiro-topo">@include('pdf._topo', ['paginaAtual' => 1])</div>
 @endif
 @if ($abertura)
     @include('pdf.comprovante._abertura')

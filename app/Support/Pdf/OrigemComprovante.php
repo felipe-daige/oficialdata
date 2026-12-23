@@ -3,6 +3,7 @@
 namespace App\Support\Pdf;
 
 use App\Support\Consultas\MetadadosFonte;
+use App\Support\LogoPdf;
 use App\Support\LogoTribunal;
 use App\Support\NomeFonte;
 use App\Support\RegistroImoveisApresentacao;
@@ -64,11 +65,17 @@ final class OrigemComprovante
         ];
     }
 
-    /** Nenhum recurso vindo da resposta remota pode virar imagem de marca. */
+    /**
+     * Nenhum recurso vindo da resposta remota pode virar imagem de marca. A miniatura JPEG de 128 px vem
+     * antes: um PNG transparente custa ao dompdf um laço por pixel (o do TJPR tem 4583 × 2550).
+     */
     private static function logo(?string $logo): ?string
     {
         if (! $logo || ! is_file($arquivo = public_path($logo))) {
             return null;
+        }
+        if ($miniatura = LogoPdf::doArquivo($logo)) {
+            return $miniatura;
         }
         $mime = match (strtolower(pathinfo($arquivo, PATHINFO_EXTENSION))) {
             'svg' => 'image/svg+xml',

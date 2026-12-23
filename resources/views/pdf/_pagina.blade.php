@@ -49,19 +49,19 @@
         .sha { font-size: 12px; line-height: 14px; margin-top: 4px; }
         .conferencia { width: 216px; padding-left: 24px; text-align: center; vertical-align: middle; font-size: 12px; line-height: 16px; border-left: 1px solid #dce2ea; }
         .conferencia a { white-space: nowrap; }
-        @isset($estilos)
-            @include($estilos)
-        @endisset
+        @if ($paginas[0]['estilos'] ?? $estilos ?? null)
+            @include($paginas[0]['estilos'] ?? $estilos, $paginas[0])
+        @endif
     </style>
 </head>
 <body>
 @foreach ($paginas as $pagina)
     @php($paginaAtual = $primeira + $loop->index)
     @if ($fluxo)
-        @include($conteudo, $pagina)
+        @include($pagina['vista'] ?? $conteudo, $pagina)
     @else
     <div class="folha{{ $loop->first ? '' : ' seguinte' }}">
-        @include($conteudo, $pagina)
+        @include($pagina['vista'] ?? $conteudo, $pagina)
         @include('pdf._rodape')
     </div>
     @endif
