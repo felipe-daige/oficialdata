@@ -102,6 +102,9 @@ export const JS_ORIGEM_VIEWPORT = '(()=>{const b=Math.max(0,(window.outerWidth-w
 /** O ponteiro da TELA está mesmo sobre o ponto (x,y) da página? `:hover` só acompanha o mouse de verdade. */
 export const jsSobPonteiro = (x, y) => `(()=>{const e=document.elementFromPoint(${Number(x)},${Number(y)});const h=[...document.querySelectorAll(":hover")].pop();return!!(e&&h&&(e===h||e.contains(h)||h.contains(e)))})()`;
 
+/** Diagnóstico quando o `:hover` não confere: o que está no ponto e o que a página acha que está sob o ponteiro (sem dado do contribuinte). */
+export const jsDiagnosticoPonteiro = (x, y) => `(()=>{const d=e=>e?(e.tagName+(e.id?"#"+e.id:"")+(typeof e.className==="string"&&e.className?"."+e.className.trim().split(/\\s+/).slice(0,2).join("."):"")).slice(0,60):"-";const h=[...document.querySelectorAll(":hover")];return "ponto="+d(document.elementFromPoint(${Number(x)},${Number(y)}))+" hover="+d(h[h.length-1])+" n="+h.length+" vp="+innerWidth+"x"+innerHeight+" scr="+screenX+","+screenY+" out="+outerWidth+"x"+outerHeight})()`;
+
 /** Trajeto de mão até `para`: curva com tremor, 15 a 30 pontos inteiros, o último exatamente no destino. Puro. */
 export const trajeto = (de, para, aleatorio = Math.random) => {
   const meio = { x: (de.x + para.x) / 2 + (aleatorio() - 0.5) * 160, y: (de.y + para.y) / 2 + (aleatorio() - 0.5) * 120 };
@@ -244,7 +247,8 @@ export const emitirCertidao = async ({ page, pedido, dormir = (ms) => new Promis
     await levar(alvo);
     await dormir(150 + Math.random() * 250);
     if (!await ler(jsSobPonteiro(x, y)).catch(() => false)) {
-      registro(`certidões: ponteiro da tela fora do ponto (${alvo.x},${alvo.y}); clique pelo Chrome`);
+      const diag = await ler(jsDiagnosticoPonteiro(x, y)).catch(() => '');
+      registro(`certidões: ponteiro da tela fora do ponto (${alvo.x},${alvo.y}) [${String(diag).slice(0, 220)}]; clique pelo Chrome`);
       return false;
     }
     await tela.clicar(alvo.x, alvo.y);
