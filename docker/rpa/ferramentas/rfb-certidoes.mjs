@@ -85,16 +85,15 @@ export const nascimentoParaTeclas = (iso) => {
 };
 
 /**
- * Espião instalado em todo documento novo da aba (antes dos scripts da tela): guarda em `window.__rfbCert` as
- * respostas das duas portas com captcha (`validar-contribuinte`, `Emissao/verificar`) e da emissão (`Emissao`).
- * A tela usa `fetch` com URL RELATIVA (`api/consulta/...`, medido em 22/12/2026); o XHR fica coberto para o dia em que trocar.
+ * As respostas das duas portas com captcha (`validar-contribuinte`, `Emissao/verificar`) e da emissão (`Emissao`),
+ * lidas pelo lado do Chrome (`observarRespostas`, domínio Network). Até 23/12/2026 era um espião injetado antes dos
+ * scripts da tela, que reescrevia `fetch` e `XMLHttpRequest`: medido na aba travada, as duas funções apareciam NÃO
+ * nativas (o zone.js do Angular disfarça as que ele mesmo reescreve, não as nossas) e as globais `__rfbCert*`
+ * ficavam à vista do hCaptcha. A tela usa `fetch` com URL relativa (`api/consulta/...`, medido em 22/12/2026).
  */
-export const JS_ESPIAO = `(()=>{if(window.__rfbCertEspiao)return;window.__rfbCertEspiao=1;window.__rfbCert=[];const alvo=u=>/(^|\\/)api\\/(consulta\\/validar-contribuinte|Emissao)(\\/verificar)?([?#]|$)/i.test(String(u));const guardar=o=>{try{window.__rfbCert.push(Object.assign({ts:Date.now()},o))}catch(e){}};const f=window.fetch;if(f)window.fetch=function(i,init){const u=String((i&&i.url)||i);return f.apply(this,arguments).then(r=>{if(alvo(u))r.clone().text().then(t=>guardar({u,s:r.status,t})).catch(()=>guardar({u,s:r.status,t:""}));return r})};const O=XMLHttpRequest.prototype.open,S=XMLHttpRequest.prototype.send;XMLHttpRequest.prototype.open=function(m,u){this.__rfbU=String(u);return O.apply(this,arguments)};XMLHttpRequest.prototype.send=function(){if(alvo(this.__rfbU)){const x=this;x.addEventListener("loadend",()=>{let t="";try{t=typeof x.response==="string"?x.response:JSON.stringify(x.response)}catch(e){}guardar({u:x.__rfbU,s:x.status,t:String(t||"")})})}return S.apply(this,arguments)}})()`;
-
-/** Resumo do que o espião viu, sem o corpo (o PDF da emissão pesa ~100 KB). */
-export const JS_RESUMO_ESPIAO = '(window.__rfbCert||[]).map((r,i)=>({i,u:String(r.u).replace(/^(.*\\/)?api\\//,""),s:r.s,n:String(r.t||"").length}))';
-export const jsCorpoEspiao = (i) => `String(((window.__rfbCert||[])[${Number(i)}]||{}).t||"")`;
-export const JS_LIMPAR_ESPIAO = 'window.__rfbCert=[]';
+export const PADRAO_PORTAS = /(^|\/)api\/(consulta\/validar-contribuinte|Emissao)(\/verificar)?([?#]|$)/i;
+/** Caminho depois de `api/` (`consulta/validar-contribuinte`, `Emissao/verificar`, `Emissao`). */
+export const relativoDaApi = (u) => String(u).replace(/^(.*\/)?api\//, '');
 
 /** O desafio de imagem do hCaptcha está VISÍVEL? O iframe existe escondido desde o início; só conta aberto. */
 /**
@@ -305,15 +304,30 @@ export const emitirCertidao = async ({ page, pedido, dormir = (ms) => new Promis
     await dormir(400 + Math.random() * 400);
   };
 
+  /**
+   * Teclado da TELA (23/12/2026): como o mouse, as teclas saem pelo X11 (XTEST), Ctrl+A antes para tomar o lugar
+   * do que houver. Se o valor não conferir, ou o X11 falhar, o campo é limpo e digitado pelo Chrome, como antes.
+   */
   const preencher = async (nome, teclas) => {
     const p = await parado(jsCampo(nome));
     if (!p) return false;
     await mao(p.x, p.y);
     await dormir(300);
+    const confere = async () => String(await ler(jsValorCampo(nome)).catch(() => '')).toUpperCase().replace(/[^A-Z0-9]/g, '') === teclas.toUpperCase();
+    if (tela?.digitar) {
+      try {
+        await tela.digitar(teclas, { substituir: true });
+        await dormir(400);
+        if (await confere()) return true;
+        registro(`certidões: teclado da tela não preencheu ${nome}; teclado pelo Chrome`);
+      } catch (e) {
+        registro(`certidões: teclado da tela falhou (${String(e?.message ?? e).slice(0, 80)}); teclado pelo Chrome`);
+      }
+    }
     await ler(jsFocarELimpar(nome)).catch(() => false);
     await page.digitarTexto(teclas);
     await dormir(400);
-    return String(await ler(jsValorCampo(nome)).catch(() => '')).toUpperCase().replace(/[^A-Z0-9]/g, '') === teclas.toUpperCase();
+    return confere();
   };
 
   /** Documento novo (o espião só entra em documento novo) e o formulário do tipo preenchido. */
@@ -329,7 +343,7 @@ export const emitirCertidao = async ({ page, pedido, dormir = (ms) => new Promis
     await dormir(1500 + Math.random() * 1000);
     await page.bringToFront?.().catch(() => undefined);
     await passear();
-    await ler(JS_LIMPAR_ESPIAO).catch(() => undefined);
+    page.limparRespostas();
     if (!await preencher('niContribuinte', pedido.ni)) return falha('FORMA_INESPERADA', 'o campo do documento não aceitou o valor');
     if (pedido.tipo === 'PF' && !await preencher('dataNascimento', nascimentoParaTeclas(pedido.nascimento))) {
       return falha('FORMA_INESPERADA', 'o campo de nascimento não aceitou o valor');
@@ -346,14 +360,13 @@ export const emitirCertidao = async ({ page, pedido, dormir = (ms) => new Promis
     return true;
   };
 
-  /** Espera no espião uma resposta cujo caminho casa `padrao`. Desafio aberto encerra (sem solver aqui). */
+  /** Espera, nas respostas vistas pelo Chrome, uma cujo caminho casa `padrao`. Desafio aberto encerra (sem solver aqui). */
   const esperarResposta = async (padrao, ms, { aceitar = () => true } = {}) => {
     const limite = Date.now() + ms;
     while (Date.now() < limite) {
-      const resumo = await ler(JS_RESUMO_ESPIAO).catch(() => []);
-      const achada = [...(Array.isArray(resumo) ? resumo : [])].reverse().find((r) => padrao.test(r.u));
+      const achada = page.respostas().reverse().find((r) => padrao.test(relativoDaApi(r.u)));
       if (achada) {
-        const r = { s: achada.s, t: await ler(jsCorpoEspiao(achada.i)).catch(() => '') };
+        const r = { s: achada.s, t: achada.t };
         if (aceitar(r)) return r;
       }
       if (await ler(JS_DESAFIO_VISIVEL).catch(() => false)) {
@@ -365,11 +378,13 @@ export const emitirCertidao = async ({ page, pedido, dormir = (ms) => new Promis
     return null;
   };
 
-  // 1. A porta, pelo botão da tela.
+  // 1. A porta, pelo botão da tela. 75 s: com a máquina sem CPU (limite da Hostinger, 23/12/2026) o hCaptcha
+  // levou 43 s entre `checksiteconfig` e `getcaptcha`; os 30 s de antes desistiam com a conta ainda correndo.
+  await page.observarRespostas(PADRAO_PORTAS);
   const f1 = await abrirFormulario();
   if (f1) return f1;
   if (!await clicarBotao('Consultar Certidão')) return falha('SELETOR_AUSENTE', 'o botão Consultar Certidão não está na tela');
-  const porta = await esperarResposta(/^consulta\/validar-contribuinte/, 30_000);
+  const porta = await esperarResposta(/^consulta\/validar-contribuinte/, 75_000);
   if (porta?.desafio) return falha('DESAFIO', 'a Receita abriu desafio de imagem na consulta');
   if (!porta) {
     registro(`certidões: porta sem resposta [${String(await ler(JS_ESTADO_CAPTCHA).catch(() => '')).slice(0, 400)}]`);
@@ -392,7 +407,7 @@ export const emitirCertidao = async ({ page, pedido, dormir = (ms) => new Promis
   const f2 = await abrirFormulario();
   if (f2) return { ...f2, via: 'emissao' };
   if (!await clicarBotao('Emitir Certidão')) return falha('SELETOR_AUSENTE', 'o botão Emitir Certidão não está na tela', { via: 'emissao' });
-  const verif = await esperarResposta(/^Emissao\/verificar/, 30_000);
+  const verif = await esperarResposta(/^Emissao\/verificar/, 60_000);
   if (verif?.desafio) return falha('DESAFIO', 'a Receita abriu desafio de imagem na emissão', { via: 'emissao' });
   if (!verif) return falha('SEM_RESPOSTA', 'a tela não chamou a verificação da emissão', { via: 'emissao' });
   // `verificar` 200 sem código segue para a emissão. `{"status":"Emitida"}` (medido em 22/12/2026) é a tela

@@ -100,11 +100,13 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
   const pendentes = new Map();
   const interceptacoes = new Map();
   const navegacoes = new Map();
+  const respostasDaAba = new Map();
   const falhar = () => {
     fechada = true;
     for (const interceptacao of interceptacoes.values()) interceptacao.interromper();
     interceptacoes.clear();
     navegacoes.clear();
+    respostasDaAba.clear();
     for (const p of pendentes.values()) { clearTimeout(p.timer); p.reject(new Error('Conexão CDP encerrada.')); }
     pendentes.clear();
   };
@@ -120,7 +122,7 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
     try { m = JSON.parse(evento.data); } catch { return; }
     if (m.method) {
       if (m.method === 'Fetch.requestPaused') interceptacoes.get(m.sessionId)?.pausar(m.params);
-      else navegacoes.get(m.sessionId)?.(m);
+      else { navegacoes.get(m.sessionId)?.(m); respostasDaAba.get(m.sessionId)?.(m); }
       return;
     }
     const p = pendentes.get(m.id);
@@ -157,6 +159,7 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
     let mouse = null;
     const encerrarObservacao = async () => {
       navegacoes.delete(sessionId);
+      respostasDaAba.delete(sessionId);
       const interceptacao = interceptacoes.get(sessionId);
       if (!interceptacao) return;
       await interceptacao.encerrar();
@@ -212,6 +215,42 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
         navegacoes.set(sessionId, observarDocumento(alvo.targetId, registrar));
         await cmd('Network.enable', {}, sessionId);
       },
+      /**
+       * Respostas XHR/fetch DESTA aba cujo endereço casa `padrao`, lidas pelo lado do Chrome (domínio
+       * Network): a página não ganha função reescrita nem variável global. Substitui o espião injetado da
+       * CND Federal (23/12/2026), que deixava `fetch` e `XMLHttpRequest` visivelmente não nativos para o
+       * hCaptcha. Chamar de novo só troca o padrão. `respostas()` devolve `{u, s, t}` na ordem de chegada.
+       */
+      async observarRespostas(padrao) {
+        if (!propria) throw Error('ABA_ALHEIA');
+        if (solta) throw Error('SESSAO_INDISPONIVEL');
+        if (!(padrao instanceof RegExp)) throw Error('PADRAO_INVALIDO');
+        if (respostasDaAba.has(sessionId)) { respostasDaAba.get(sessionId).padrao = padrao; return; }
+        const emCurso = new Map();
+        const tratar = (m) => {
+          const p = m.params ?? {};
+          if (m.method === 'Network.responseReceived') {
+            if (['XHR', 'Fetch'].includes(p.type) && tratar.padrao.test(String(p.response?.url ?? ''))) {
+              emCurso.set(p.requestId, { u: String(p.response.url), s: Number(p.response.status) || 0 });
+            }
+          } else if (m.method === 'Network.loadingFinished' && emCurso.has(p.requestId)) {
+            const r = emCurso.get(p.requestId);
+            emCurso.delete(p.requestId);
+            cmd('Network.getResponseBody', { requestId: p.requestId }, sessionId)
+              .then((b) => tratar.lista.push({ ...r, t: b?.base64Encoded ? Buffer.from(String(b.body ?? ''), 'base64').toString('utf8') : String(b?.body ?? '') }))
+              .catch(() => tratar.lista.push({ ...r, t: '' }));
+          } else if (m.method === 'Network.loadingFailed' && emCurso.has(p.requestId)) {
+            tratar.lista.push({ ...emCurso.get(p.requestId), t: '' });
+            emCurso.delete(p.requestId);
+          }
+        };
+        tratar.padrao = padrao;
+        tratar.lista = [];
+        respostasDaAba.set(sessionId, tratar);
+        await cmd('Network.enable', {}, sessionId);
+      },
+      respostas() { return [...(respostasDaAba.get(sessionId)?.lista ?? [])]; },
+      limparRespostas() { const o = respostasDaAba.get(sessionId); if (o) o.lista.length = 0; },
       /** Intercepta só HTTPS no host exato desta aba. O sinal informa falhas após a ativação. */
       async usarAgenteNoHost(host, agente) {
         if (!propria) throw Error('ABA_ALHEIA');

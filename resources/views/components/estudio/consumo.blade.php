@@ -1,0 +1,76 @@
+@props(['eixos', 'plano', 'saldo'])
+
+@php
+    $numero = static fn ($n) => number_format($n, 0, ',', '.');
+    $reais = 'R$ '.number_format($saldo, 2, ',', '.');
+    $linhas = collect($eixos)->map(static function ($e) {
+        // No teste o teto de custo pode esgotar as especiais antes do limite de unidades.
+        $livres = $e['livres'] ?? max(0, $e['limite'] - $e['usado']);
+
+        return $e + [
+            'livres' => $livres,
+            'baixa' => $livres * 5 <= $e['limite'],
+            'percentual' => $e['limite'] ? min(100, 100 * $livres / $e['limite']) : 0,
+        ];
+    });
+    $limite = $linhas->sum('limite');
+    $total = $linhas->sum('livres');
+    $baixas = $linhas->where('baixa', true)->count();
+    $consulta = $linhas->firstWhere('chave', 'consultas');
+    $periodo = ($consulta['diaria'] ?? false) ? 'de Hoje' : 'do Ciclo';
+    $descricao = 'Plano '.$plano.', '.($limite ? $numero($total).' de '.$numero($limite).' livres no plano, ' : '')
+        .'saldo '.$reais.($baixas ? ', '.$baixas.' no fim' : '');
+@endphp
+
+<section @class(['studioPlan', 'studioPlanLow' => $baixas]) data-saldo="{{ $saldo }}"
+         data-consumo="/app/investigacao/estudio/consultas?modo=consumo" aria-label="Consumo do Plano">
+    <a class="studioPlanLink" href="/app/saldo" aria-label="{{ $descricao }}">
+        @if ($limite)
+            <svg class="studioRing" viewBox="0 0 44 44" aria-hidden="true">
+                <circle cx="22" cy="22" r="19" />
+                <circle class="studioRingValue" cx="22" cy="22" r="19" pathLength="100"
+                        stroke-dasharray="{{ min(100, 100 * $total / $limite) }} 100" transform="rotate(-90 22 22)" />
+                <text x="22" y="22" text-anchor="middle" dominant-baseline="central">{{ $numero($total) }}</text>
+            </svg>
+        @else
+            <svg class="studioWallet" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6m18 6h-4a2 2 0 0 0 0 4h4"/></svg>
+        @endif
+        <span class="studioPlanName">Plano {{ $plano }}</span>
+        <svg class="studioPlanArrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+    </a>
+    <div class="studioSummary">
+        @if ($limite)
+            <span class="studioAvailable">Livres no Plano</span>
+            <div class="studioTotal"><b>{{ $numero($total) }}</b> de <span>{{ $numero($limite) }}</span></div>
+            <div class="studioTrack" aria-hidden="true"><i style="width: {{ min(100, 100 * $total / $limite) }}%"></i></div>
+            @if ($consulta)
+                <div class="studioLimit" role="status" @if (!$consulta['baixa']) hidden @endif>
+                    <span>Consultas {{ $periodo }} {{ $consulta['livres'] ? 'no Fim' : 'Acabaram' }}</span>
+                </div>
+            @endif
+        @endif
+        <div class="studioBalance">Saldo <b>{{ $reais }}</b></div>
+    </div>
+    @if ($limite)
+        <button type="button" id="studioTypes" aria-expanded="false" aria-controls="studioDetails">
+            <span>Ver por Tipo{{ $baixas ? ', '.$baixas.' no Fim' : '' }}</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
+        </button>
+        <section id="studioDetails" aria-label="Cotas por Tipo" hidden>
+            @foreach ($linhas as $e)
+                <div @class(['studioQuota', 'studioQuotaLow' => $e['baixa']]) data-franquia="{{ $e['chave'] }}"
+                     data-livres="{{ $e['livres'] }}" data-limite="{{ $e['limite'] }}" @if ($e['sufixo'] === 'hoje') data-diaria @endif>
+                    <span class="studioQuotaLabel">{{ $e['rotulo_estudio'] }}</span>
+                    <span class="studioAmount"><b>{{ $numero($e['livres']) }}</b> de <span>{{ $numero($e['limite']) }}</span></span>
+                    <div class="studioTrack" aria-hidden="true"><i style="width: {{ $e['percentual'] }}%"></i></div>
+                    @if ($e['sufixo'] === 'no teste')
+                        <span class="studioHint" @if ($e['livres'] > 0) hidden @endif>Limite do Teste Atingido</span>
+                    @endif
+                </div>
+            @endforeach
+            <a href="/app/saldo">Ver Plano e Saldo
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
+            </a>
+        </section>
+    @endif
+</section>

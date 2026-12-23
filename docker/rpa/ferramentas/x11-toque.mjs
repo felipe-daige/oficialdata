@@ -25,6 +25,25 @@ import { writeFile } from 'node:fs/promises';
 
 const pad4 = (n) => (n + 3) & ~3;
 
+/** Teclas de controle (keysym) que o teclado da tela usa além de letras e dígitos. */
+export const TECLAS = Object.freeze({ shift: 0xffe1, ctrl: 0xffe3, backspace: 0xff08 });
+
+/**
+ * Keysym → `{codigo, shift}` a partir da resposta de GetKeyboardMapping (`r[1]` keysyms por keycode,
+ * lista a partir do byte 32). Coluna 0 = sem Shift, coluna 1 = com Shift; vale o primeiro keycode achado.
+ */
+export const mapaDeTeclas = (r, primeiro, quantos) => {
+  const porCodigo = r[1];
+  const mapa = new Map();
+  for (let i = 0; i < quantos; i++) {
+    for (let k = 0; k < Math.min(porCodigo, 2); k++) {
+      const ks = r.readUInt32LE(32 + (i * porCodigo + k) * 4);
+      if (ks && !mapa.has(ks)) mapa.set(ks, { codigo: primeiro + i, shift: k === 1 });
+    }
+  }
+  return mapa;
+};
+
 export const conectarX11 = async (display, { tetoMs = 10000 } = {}) => {
   const numero = Number(String(display).replace(/^:/, '').split('.')[0]);
   if (!Number.isInteger(numero) || numero < 0 || numero > 999) throw new Error('DISPLAY inválido');
@@ -59,6 +78,7 @@ export const conectarX11 = async (display, { tetoMs = 10000 } = {}) => {
   const vendedor = corpo.readUInt16LE(16);
   const formatos = corpo[21];
   const tela = 32 + pad4(vendedor) + formatos * 8;
+  const [menorTecla, maiorTecla] = [corpo[26], corpo[27]];
   const raiz = corpo.readUInt32LE(tela);
   const largura = corpo.readUInt16LE(tela + 20);
   const altura = corpo.readUInt16LE(tela + 22);
@@ -90,6 +110,28 @@ export const conectarX11 = async (display, { tetoMs = 10000 } = {}) => {
     return r[8] ? r[9] : null;
   };
   let xtest;
+  let teclado = null;
+  const prontoXtest = async () => {
+    xtest ??= await extensao('XTEST');
+    if (!xtest) throw new Error('Xvfb sem XTEST');
+  };
+  /** KeyPress (2) ou KeyRelease (3) real, pelo XTEST. */
+  const tecla = async (tipo, codigo) => {
+    const c = Buffer.alloc(32);
+    c[0] = tipo; c[1] = codigo;
+    pedido(xtest, 2, c);
+    await sincronizar();
+  };
+  const codigoDe = async (keysym) => {
+    if (!teclado) {
+      pedido(101, 0, Buffer.from([menorTecla, maiorTecla - menorTecla + 1, 0, 0])); // GetKeyboardMapping
+      teclado = mapaDeTeclas(await resposta(), menorTecla, maiorTecla - menorTecla + 1);
+    }
+    const t = teclado.get(keysym);
+    if (!t) throw new Error('TECLA_AUSENTE');
+    return t;
+  };
+  const pausa = (a, b) => new Promise((r) => setTimeout(r, a + Math.random() * (b - a)));
 
   const x = {
     raiz, largura, altura,
@@ -164,6 +206,32 @@ export const conectarX11 = async (display, { tetoMs = 10000 } = {}) => {
           await sincronizar();
           await new Promise((r) => setTimeout(r, tipo === 4 ? 30 + Math.random() * 40 : 80 + Math.random() * 120));
         }
+      }
+    },
+    /**
+     * Digita letras e dígitos pelo teclado da máquina (XTEST, o caminho do x11vnc), no campo com foco.
+     * `substituir` dá Ctrl+A antes, e o texto toma o lugar do que houver. Ritmo de gente entre as teclas.
+     */
+    async digitar(texto, { substituir = false } = {}) {
+      const s = String(texto ?? '');
+      if (!/^[A-Za-z0-9]*$/.test(s)) throw new Error('TEXTO_INVALIDO');
+      await prontoXtest();
+      if (substituir) {
+        const ctrl = await codigoDe(TECLAS.ctrl);
+        const a = await codigoDe(0x61);
+        await tecla(2, ctrl.codigo); await pausa(60, 120);
+        await tecla(2, a.codigo); await pausa(40, 90);
+        await tecla(3, a.codigo); await pausa(30, 70);
+        await tecla(3, ctrl.codigo); await pausa(150, 300);
+      }
+      for (const c of s) {
+        const t = await codigoDe(c.charCodeAt(0)); // letras e dígitos ASCII: keysym = código do caractere
+        const shift = t.shift ? await codigoDe(TECLAS.shift) : null;
+        if (shift) { await tecla(2, shift.codigo); await pausa(40, 80); }
+        await tecla(2, t.codigo); await pausa(30, 70);
+        await tecla(3, t.codigo);
+        if (shift) { await pausa(20, 50); await tecla(3, shift.codigo); }
+        await pausa(80, 200);
       }
     },
     async fechar() { soquete.destroy(); },

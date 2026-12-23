@@ -492,6 +492,48 @@ test('observa só o documento principal da aba própria e distingue redirecionam
   assert.ok(!socket.enviados.some(m => m.method.startsWith('Fetch.')));
 });
 
+test('respostas da aba pelo Chrome: só XHR/fetch do padrão e da aba própria, corpo pelo Network, nada injetado na página', async (t) => {
+  class SocketCorpo extends SocketSimulado {
+    send(json) {
+      const m = JSON.parse(json);
+      if (m.method !== 'Network.getResponseBody') return super.send(json);
+      this.enviados.push(m);
+      const result = m.params.requestId === 'b64'
+        ? { body: Buffer.from('{"pdf":"x"}').toString('base64'), base64Encoded: true }
+        : { body: '{"status":"Sucesso"}', base64Encoded: false };
+      queueMicrotask(() => this.onmessage?.({ data: JSON.stringify({ id: m.id, result }) }));
+    }
+  }
+  const { nav, page, socket } = await abrirAbaDeTeste(t, SocketCorpo);
+  const [humana] = await nav.pages();
+  await assert.rejects(humana.observarRespostas(/api/), /ABA_ALHEIA/);
+  await assert.rejects(page.observarRespostas('api'), /PADRAO_INVALIDO/);
+  await page.observarRespostas(/api\/(consulta\/validar-contribuinte|Emissao)/);
+  await page.observarRespostas(/api\/(consulta\/validar-contribuinte|Emissao)/);
+  const base = 'https://servicos.receitafederal.gov.br/servico/certidoes/api/';
+  const ev = (metodo, params, sessionId = 'sessao-nova') => socket.onmessage({ data: JSON.stringify({ sessionId, method: 'Network.' + metodo, params }) });
+  ev('responseReceived', { requestId: 'p', type: 'Fetch', response: { url: base + 'consulta/validar-contribuinte', status: 200 } });
+  ev('responseReceived', { requestId: 'doc', type: 'Document', response: { url: base + 'Emissao', status: 200 } });
+  ev('responseReceived', { requestId: 'env', type: 'XHR', response: { url: base + 'env', status: 200 } });
+  ev('responseReceived', { requestId: 'b64', type: 'XHR', response: { url: base + 'Emissao', status: 200 } });
+  ev('responseReceived', { requestId: 'f', type: 'XHR', response: { url: base + 'Emissao/verificar', status: 500 } });
+  ev('responseReceived', { requestId: 'a', type: 'Fetch', response: { url: base + 'Emissao', status: 200 } }, 'sessao-humana');
+  for (const requestId of ['p', 'doc', 'env', 'b64']) ev('loadingFinished', { requestId });
+  ev('loadingFinished', { requestId: 'a' }, 'sessao-humana');
+  ev('loadingFailed', { requestId: 'f' });
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(page.respostas().map((r) => [r.u.slice(base.length), r.s, r.t]).sort(),
+    [['Emissao', 200, '{"pdf":"x"}'], ['Emissao/verificar', 500, ''], ['consulta/validar-contribuinte', 200, '{"status":"Sucesso"}']]);
+  assert.equal(socket.enviados.filter((m) => m.method === 'Network.enable' && m.sessionId === 'sessao-nova').length, 1, 'um Network.enable só');
+  assert.ok(!socket.enviados.some((m) => /addScriptToEvaluateOnNewDocument|Runtime\.enable/.test(m.method)), 'nada injetado na página');
+  page.limparRespostas();
+  assert.deepEqual(page.respostas(), []);
+  await page.close();
+  ev('responseReceived', { requestId: 'z', type: 'XHR', response: { url: base + 'Emissao', status: 200 } });
+  ev('loadingFinished', { requestId: 'z' });
+  assert.deepEqual(page.respostas(), [], 'aba fechada não observa mais');
+});
+
 test('perda da conexão sinaliza o fim da interceptação mesmo sem comando pendente', async (t) => {
   const { page, socket } = await abrirAbaDeTeste(t);
   const sinal = await page.usarAgenteNoHost(hostTJSP, 'GuzzleHttp/7');

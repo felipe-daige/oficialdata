@@ -101,8 +101,8 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
 .alvoTela small, .alvoBusca small { display: block; color: var(--sub); font-size: 12.5px; font-weight: 400; }
 .alvoTela :is(strong,b) { font-weight: 650; }
 .alvoTela :is(label, .alvoDica) { margin: 0; font-size: 13px; font-weight: 600; }
-.alvoTela :is(label, .alvoDica, .alvoCusto) { display: block; }
-.alvoTela :is(.alvoIntro label, .alvoDica, .alvoCusto) { color: var(--sub); }
+.alvoTela :is(label, .alvoDica) { display: block; }
+.alvoTela :is(.alvoIntro label, .alvoDica) { color: var(--sub); }
 .alvoTela svg:not(.alvoArte) { width: 16px; height: 16px; }
 .alvoCampos, .alvoIntro, .alvoDetalhes, .alvoOpcoes,
 .alvoTela [data-preco], .alvoTela [data-empresa] { display: flex; flex-direction: column; gap: 10px; }
@@ -319,8 +319,6 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
 .alvoPrecisao > div { display: flex; gap: 4px; margin: 8px 0; }
 .alvoPrecisao i { flex: 1; height: 8px; border-radius: 99px; background: var(--edge); }
 .alvoPrecisao .cheio { background: var(--ok); }
-.alvoCusto { font-size: 13px; }
-.alvoCusto strong { display: block; color: var(--ink); font-size: 14px; }
 .alvoImovel { padding-left: 22px; counter-reset: passo; }
 .alvoTela .alvoImovel label { position: relative; padding-left: 24px; margin: 12px 0; }
 .alvoImovel .alvoCampo { margin-top: 4px; }

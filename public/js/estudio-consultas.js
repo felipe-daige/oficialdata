@@ -241,7 +241,7 @@ window.estudioConsultas = function ({
   async function pedirMatriculas(origem, imoveis, pessoaId, indice = 0) {
     const imovel = imoveis[indice];
     try {
-      await open(0, origem, { ...imovel.pedido, pessoaId, valor: String(imovel.matricula) });
+      await open(0, origem, { ...imovel.pedido, pessoaId, valor: String(imovel.matricula), precoMatricula });
     } catch (erro) {
       if (origem.isConnected) toast(erro.message);
       return;
@@ -279,36 +279,6 @@ window.estudioConsultas = function ({
       registro.after(aviso);
       return;
     }
-    // Mostrar a prévia só depois de conferir as opções devolvidas pelo portal.
-    // A cotação do Escolher continua sendo a única a liberar o pedido.
-    const previa = document.createElement("p");
-    previa.className = "apoio previaMatricula";
-    previa.setAttribute("role", "status");
-    const fonte = "registradores_matricula";
-    const confere = () => form.isConnected && gaveta.el.open && form.querySelector("#region").value === uf &&
-      form.querySelector("#town").value === municipio && registro.value === String(cartorio) &&
-      form.querySelector(".op[aria-pressed=true]")?.dataset.fonte === fonte;
-    const carregando = new MutationObserver(() => queueMicrotask(conferir));
-    function descartar() {
-      carregando.disconnect();
-      previa.remove();
-    }
-    async function conferir() {
-      if (registro.disabled) return;
-      carregando.disconnect();
-      if (!confere()) return;
-      registro.after(previa);
-      previa.textContent = "Conferindo o preço da visualização…";
-      try {
-        const total = await precoMatricula({ uf, municipio, cartorio });
-        if (!confere() || !previa.isConnected || !Number.isFinite(total)) return previa.remove();
-        previa.textContent = "Preço da Visualização " + total.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-      } catch { previa.remove(); }
-    }
-    form.addEventListener("input", descartar, { once: true });
-    form.addEventListener("click", e => { if (e.target.closest(".op, .mt button")) descartar(); });
-    carregando.observe(registro, { childList: true, attributes: true, attributeFilter: ["disabled"] });
-    conferir();
   }
 
   // Buscas mistas aceitam nomes, números parciais e CNPJ alfanumérico.

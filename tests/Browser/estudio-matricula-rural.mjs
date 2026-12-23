@@ -144,8 +144,13 @@ async function testarMatricula(opcoes) {
         assert.equal(await g.getByText("Abrir na Ficha").getAttribute("href"), "#perfil/" + pessoaId);
         await conferir("matricula-chegou");
         await pedir.click();
-        await g.getByText("Cancelar").click();
+        await g.locator(".pe .precoAlternativa[data-cancelar]").click();
+        assert.equal(await g.locator(".pe .rodapePreco").count(), 0);
         await pedir.click();
+        const pe = g.locator(".pe .rodapePreco");
+        assert.equal((await pe.locator(".precoPrincipal").innerText()).replace(/\s/g, ""), "Confirmar," + preco.replace(/\s/g, ""));
+        assert.deepEqual(await pe.locator("dt").allInnerTexts(), ["Saldo Depois", "Prazo"]);
+        assert.doesNotMatch(await g.locator(".confirmarLeitura").innerText(), /R\$/);
         await conferir("matricula-confirmar");
         assert.equal(mock.pedidos.length, 0);
         mock.semSaldo = opcoes.reduzir;
@@ -221,15 +226,17 @@ async function testarRural(opcoes) {
         await sigef.getByText("Pelo CPF da Dona").waitFor();
         await g.getByText("Análise de Risco", { exact: true }).click();
         await enviar.waitFor();
-        assert.equal(await sigef.locator(".pr").innerText(), "Grátis");
-        assert.equal(await enviar.innerText(), "Consultar Grátis");
+        assert.ok(await sigef.locator(".pr").isHidden());
+        assert.equal(await enviar.innerText(), "Consultar pela Cota");
+        assert.equal(await g.locator(".pe .precoIncluido").innerText(), "Na Cota");
         assert.deepEqual(mock.cotacoes.at(-1).fontes, ["sigef_parcelas"]);
         await conferir("rural-escolher");
         await g.getByText("Pelo Código do Imóvel").click();
         assert.equal(await sigef.getAttribute("aria-pressed"), "false");
         await campo("car").fill(entrada.car);
         await enviar.waitFor();
-        assert.match(await fonte("car_imovel").locator(".pr").innerText(), /0,50/);
+        assert.ok(await fonte("car_imovel").locator(".pr").isHidden());
+        assert.match(await enviar.innerText(), /0,50/);
         assert.deepEqual(mock.cotacoes.at(-1).fontes, ["car_imovel"]);
         await fonte("car_demonstrativo").click();
         await enviar.waitFor();
@@ -242,8 +249,16 @@ async function testarRural(opcoes) {
         await campo("municipio_sede").fill(entrada.municipio_sede);
         await enviar.waitFor();
         assert.equal(mock.pedidos.length, 0);
-        assert.match(await g.locator("#saldo").innerText(), /Sai do Saldo.*Saldo Depois/s);
-        assert.equal(await g.locator("#porCodigo .pr").innerText(), await g.locator("#total").innerText());
+        // Os dois CAR excedem a cota diária. O CCIR ainda usa uma especial.
+        const cotacao = rural.cotacoes[mock.cotacoes.at(-1).fontes.join(",")];
+        assert.deepEqual(cotacao.franquia_por_eixo, { especiais: 1 });
+        assert.equal(await g.locator(".pe .precoAviso strong").innerText(), "A cota de hoje acabou");
+        assert.equal(await g.locator(".pe .precoDados").count(), 0);
+        assert.match(await g.locator(".pe od-relogio-cota").innerText(), opcoes.reduzir
+            ? /^Volta em \d+ h \d+ min \(00:00\)$/ : /^Volta em \d\d:\d\d:\d\d \(00:00\)$/);
+        const reais = cotacao.custo_total_reais.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        assert.equal((await enviar.innerText()).replace(/\s/g, ""), "Consultaras3peloSaldo," + reais.replace(/\s/g, ""));
+        assert.ok(await g.locator("#porCodigo .pr").isHidden());
         await g.locator("#porCodigo").evaluate(el => el.scrollIntoView({ block: "start", behavior: "instant" }));
         await conferir("rural-codigo");
         assert.ok(mock.ponte.length > 0 && mock.ponte.every(r => r.previa));

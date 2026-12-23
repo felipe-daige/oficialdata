@@ -369,25 +369,25 @@ export const executar = async (argv) => {
 
   const { conectar } = await import('./cdp-cru.mjs');
   const { criarLoginCib, entrarNoServico, onde, JS } = await import('./cib-login.mjs');
-  const { validarPedidoCertidao, emitirCertidao, atenderCertidao, JS_ESPIAO: JS_ESPIAO_CERT } = await import('./rfb-certidoes.mjs');
+  const { validarPedidoCertidao, emitirCertidao, atenderCertidao } = await import('./rfb-certidoes.mjs');
   const login = criarLoginCib({ dir: dirEstado, chave2c, porDia: Number(process.env.CIB_LOGINS_DIA) || 12, tetoBrl: Number(process.env.CIB_RELOGIN_TETO_BRL) || 20 });
 
   // Uma conexão, uma aba própria registrada em arquivo (nunca adotar aba alheia por URL), espião instalado uma vez.
-  let browser = null, page = null, espiao = false, pageCert = null, espiaoCert = false;
+  let browser = null, page = null, espiao = false, pageCert = null;
   const pagina = async () => {
-    if (browser?.isConnected && !browser.isConnected()) { browser = null; page = null; espiao = false; pageCert = null; espiaoCert = false; }
+    if (browser?.isConnected && !browser.isConnected()) { browser = null; page = null; espiao = false; pageCert = null; }
     // 60 s: acima da espera do fetch da API (45 s), que na primeira chamada depois de parado levou 22 s.
     if (!browser) { browser = await conectar({ browserWsPerfil: perfil, tetoMs: 60000 }); if (sessao === 'SEM_CONEXAO') sessao = 'EXPIRADA'; }
     if (!page) { page = await browser.ownedPage(join(dirEstado, 'aba-propria.json')); espiao = false; }
     if (!espiao) { await page.aoAbrirDocumento(JS_ESPIAO); espiao = true; }
     return page;
   };
-  const soltar = async () => { try { await browser?.disconnect?.(); } catch {} browser = null; page = null; espiao = false; pageCert = null; espiaoCert = false; };
+  const soltar = async () => { try { await browser?.disconnect?.(); } catch {} browser = null; page = null; espiao = false; pageCert = null; };
   /** A aba das certidões: outra aba própria, na mesma conexão; nunca a do CIB (o espião e o Bearer dela ficam intactos). */
   const paginaCert = async () => {
     await pagina();
-    if (!pageCert) { pageCert = await browser.ownedPage(join(dirEstado, 'aba-certidoes.json')); espiaoCert = false; }
-    if (!espiaoCert) { await pageCert.aoAbrirDocumento(JS_ESPIAO_CERT); espiaoCert = true; }
+    // Sem espião injetado (23/12/2026): as respostas da Receita são lidas pelo Chrome (`observarRespostas`).
+    if (!pageCert) pageCert = await browser.ownedPage(join(dirEstado, 'aba-certidoes.json'));
     return pageCert;
   };
   /** Mouse da TELA do Chrome do CIB (XTEST, o caminho do x11vnc), aberto por pedido de certidão; ver `rfb-certidoes.mjs`. */
@@ -544,7 +544,12 @@ export const executar = async (argv) => {
             emitir: async (p) => {
               const tela = await abrirTela();
               try { return await emitirCertidao({ page: await paginaCert(), pedido: p, registro, evidencia: guardarEvidencia, tela }); }
-              finally { try { await tela?.fechar(); } catch {} }
+              finally {
+                try { await tela?.fechar(); } catch {}
+                // Aba parada em "Carregando" gira a animação sem parar, e o Chrome desenha por software
+                // (SwiftShader): CPU gasta à toa, que faltou ao captcha em 23/12/2026. Estaciona em branco.
+                await pageCert?.goto('about:blank').catch(() => undefined);
+              }
             },
           }), 200_000, { estado: 'FALHA', codigo: 'TIMEOUT', mensagem: 'a certidão travou' });
           if (resultado.estado === 'SUCESSO') { ultimaSessaoOk = Date.now(); sessao = 'ATIVA'; }

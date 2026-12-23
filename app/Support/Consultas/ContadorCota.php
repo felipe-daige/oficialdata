@@ -5,6 +5,8 @@ namespace App\Support\Consultas;
 use App\Models\User;
 use App\Services\Consultas\FranquiaCota;
 use App\Support\Dinheiro;
+use App\Support\TrialOferta;
+use Carbon\CarbonInterface;
 
 /**
  * O contador que o card mostra no lugar do preço quando a fonte entra numa cota do plano (Felipe,
@@ -37,12 +39,8 @@ final class ContadorCota
         // Teto de custo das especiais no trial (16/12/2026): trava antes da quantidade, e o card diz
         // "Limite do teste" no lugar do contador, que ainda teria vaga.
         $tetoTrial = $eixo === EixoFranquia::ESPECIAIS && $franquia->tetoDoTrialAtingido($usuario);
-        $trial = ! $diaria && $dono->hasActiveTrial() && \App\Support\TrialOferta::ehManual($dono->trial_source);
-        $volta = match (true) {
-            $diaria => null,
-            $trial => $dono->trial_expires_at?->copy(),
-            default => FranquiaCota::inicioDoCiclo($dono)->addMonthNoOverflow(),
-        };
+        $trial = ! $diaria && self::emTeste($dono);
+        $volta = $diaria ? null : self::fimDoCiclo($dono, $trial);
 
         $cota = [
             'eixo' => $eixo,
@@ -65,6 +63,33 @@ final class ContadorCota
         ];
 
         return $cota + ['rotulo' => self::rotulo($cota), 'curto' => self::curto($cota)];
+    }
+
+    /** Referência única por página, em segundos Unix. A data curta do card não tem ano nem hora. */
+    public static function relogioEstudio(User $usuario): array
+    {
+        $dono = $usuario->accountOwner();
+        $agora = now('America/Sao_Paulo');
+        $trial = self::emTeste($dono);
+
+        return [
+            'agora' => $agora->getTimestamp(),
+            'diaria' => $agora->copy()->addDay()->startOfDay()->getTimestamp(),
+            'ciclo' => self::fimDoCiclo($dono, $trial)->getTimestamp(),
+            'trial' => $trial,
+        ];
+    }
+
+    private static function emTeste(User $dono): bool
+    {
+        return $dono->hasActiveTrial() && TrialOferta::ehManual($dono->trial_source);
+    }
+
+    private static function fimDoCiclo(User $dono, bool $trial): CarbonInterface
+    {
+        return $trial
+            ? $dono->trial_expires_at->copy()
+            : FranquiaCota::inicioDoCiclo($dono)->addMonthNoOverflow();
     }
 
     /** Botões de largura fixa da ficha. O texto completo permanece no nome acessível. */

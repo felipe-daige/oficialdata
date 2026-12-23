@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-20
+atualizado: 2026-12-22
 owner: Felipe / Claude
 tags: [plataforma, sidebar]
 ---
@@ -8,6 +8,12 @@ tags: [plataforma, sidebar]
 ## Navegação do produto
 
 ### Navegação do Estúdio
+
+- [x] 22/12/2026 | **Livres no Plano** soma as unidades disponíveis e os limites dos tipos da variante `estudio` de `x-franquia-consumo`. O resumo e o anel do menu recolhido a 64 px usam a mesma soma. **Plano** abre `/app/saldo`. O saldo em reais vem de `SaldoService` e só aparece para o titular. Sem tipos disponíveis, ficam o link do plano e o saldo.
+- [x] **Ver por Tipo** abre as barras individuais sobre os links do menu. Esc e clique fora fecham o painel e devolvem o foco. Com 20% ou menos de um tipo, o anel, a linha e o botão ficam em âmbar. Consultas também avisa no resumo. Quando a cota acaba, o resumo usa o [relógio do servidor](camada-consultas/cota-diaria.md#consumo-nas-telas).
+- [x] Depois de uma consulta, `atualizarSaldoCota` atualiza o tipo informado em `data-franquia`. `estudio-consumo.js` lê `GET /app/investigacao/estudio/consultas?modo=consumo` para atualizar todos os tipos, o horário de referência e o saldo. O mesmo acesso do Estúdio protege a resposta privada. A leitura dispensa a montagem do catálogo e não reserva unidades.
+
+Log de 22/12/2026 | `estudio-consumo.mjs` cobre o total, o painel, o anel, os alertas, o foco e a atualização depois de uma consulta simulada nos dois temas.
 
 - [x] 20/12/2026 — Os seis painéis usam `estudio-base.css`, `estudio-navegacao.js` e os estilos do painel. Paginação só entra com mais de uma página. Documentos e Monitoramento ativam as gavetas na primeira abertura. Planos dispensa a assinatura adicional. O menu reutiliza conta, plano e cota dentro do GET do painel.
 
@@ -21,7 +27,7 @@ Log 20/12/2026 — O símbolo da OficialData usa a largura útil do botão recol
 
 - [x] 20/12/2026 — O menu do Estúdio e o resumo do cabeçalho mostram unidades **disponíveis**. Os cartões de consulta mostram as **usadas** no período. Com 12 de 175 usadas hoje, o saldo do dia é 163.
 
-- [x] 20/12/2026 — **Especiais no mês** mostra o saldo do ciclo mensal da assinatura. No teste manual, o rótulo muda para **Especiais no teste** e o aviso **Limite do teste atingido** aparece quando o saldo disponível chega a zero.
+- [x] **Especiais Livres no Mês** mostra o saldo do ciclo mensal da assinatura. No teste manual, o rótulo muda para **Especiais Livres no Teste** e o aviso **Limite do Teste Atingido** aparece quando o saldo disponível chega a zero.
 
 Log 20/12/2026 — O Estúdio pede o saldo a `FranquiaConsumo::especiais()`, que lê o limite e as unidades livres em `FranquiaCota`. A linha só aparece em planos com essa [cota](camada-consultas/cota-diaria.md#contrato).
 
@@ -30,8 +36,6 @@ Log 20/12/2026 — O Estúdio pede o saldo a `FranquiaConsumo::especiais()`, que
 Log 20/12/2026 — A área de navegação marca a página atual com `aria-current`. A largura disponível determina quando ocultar o primeiro nível ou reduzir a volta a uma seta com nome acessível.
 
 Log 20/12/2026 — Os painéis preenchem os slots de `x-estudio.header`. Acervo e Processos chamam `setHeader` de `estudio-navegacao.js` ao navegar. Estilos em `estudio-navegacao.css`. Conferidos os dois temas em seis painéis, de 320 a 1.920 px.
-
-- [x] 20/12/2026 — O rodapé do menu mostra o plano e a coluna **Livres**. Cada linha traz a cota, o período e o saldo sobre o limite, como **Consultas hoje 163/175**. O saldo ganha mais peso a partir de 80% de uso. Ao passar o mouse, a linha informa a renovação. O resumo inteiro abre **Saldo**. O menu recolhido usa um ícone monocromático.
 
 Log 20/12/2026 — Pest cobriu os saldos do Comercial, planos mensais e a ausência de cotas. Conferidos no Chromium o acesso ao saldo, o foco e a abertura por toque nos dois temas.
 

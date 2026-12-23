@@ -37,9 +37,9 @@ async function conferirEscolher({ p, width, height, sim, gaveta, motivo, sair, c
         await p.evaluate(op => window.estudioAcervo.alvos.consultarPessoa(op), { pessoaId: marina.id, fontes, familia });
         await gaveta.locator("#direct").waitFor();
     };
-    const situacao = gaveta.locator("#situacaoPedido");
-    const resumo = (seletor = "#saldo") => gaveta.locator(seletor + " > div").evaluateAll(itens =>
-        itens.map(item => [...item.children].map(el => el.textContent.replace(/\s/g, " "))));
+    const situacao = gaveta.locator(".rodapePreco");
+    const resumo = () => situacao.locator(".precoDados > div").evaluateAll(itens =>
+        itens.map(item => [...item.querySelectorAll("dt, dd")].map(el => el.textContent.replace(/\s/g, " "))));
     const registrar = async (tema, nome) => {
         await p.evaluate(() => document.fonts.ready);
         await conferir();
@@ -55,10 +55,10 @@ async function conferirEscolher({ p, width, height, sim, gaveta, motivo, sair, c
     // Na estimativa, o eixo de Consultas prevalece mesmo quando não é o primeiro.
     sim.cotas = { [privada]: mensal, [quod]: diaria };
     await abrir([privada, quod]);
-    assert.deepEqual(await resumo(), [["Cota de Hoje", "105 de 175 livres"]]);
-    assert.equal(await gaveta.locator("#usoCota").innerText(), "Usa 1 da sua cota");
+    assert.deepEqual(await resumo(), [["Cota de Hoje", "105 de 175 livres"], ["Valor", "Na Cota"]]);
+    assert.equal(await situacao.locator(".precoBarra").getAttribute("aria-label"), "Este pedido usa 1 de 105 disponíveis");
     await gaveta.locator(`[data-fonte="${quod}"]`).click();
-    assert.deepEqual(await resumo(), [["Cota do Mês", "123 de 150 livres"]]);
+    assert.deepEqual(await resumo(), [["Cota do Mês", "123 de 150 livres"], ["Valor", "Na Cota"]]);
     await sair();
 
     // Mesma forma de ConsultaController::calcularCustoFontesComum, com uma fonte coberta.
@@ -81,10 +81,10 @@ async function conferirEscolher({ p, width, height, sim, gaveta, motivo, sair, c
         await motivo();
         await gaveta.locator("#sendOrder:enabled").waitFor();
         assert.deepEqual(await resumo(), [
-            ["Cota de Hoje", "105 de 175 livres"], ["Sai do Saldo", "R$ 19,90"], ["Saldo Depois", "R$ 28,30"],
+            ["Cota de Hoje", "105 de 175 livres"], ["Saldo Depois", "R$ 28,30"],
         ]);
-        assert.match(await enviar.innerText(), /^Consultar, R\$\s19,90$/);
-        assert.match(await gaveta.locator("#total").innerText(), /^R\$\s19,90$/);
+        assert.match(await enviar.innerText(), /^Consultar as 2, R\$\s19,90$/);
+        assert.equal((await situacao.innerText()).match(/R\$\s19,90/g).length, 1);
         await registrar(tema, "07-pe-cota");
         await sair();
 
@@ -97,10 +97,8 @@ async function conferirEscolher({ p, width, height, sim, gaveta, motivo, sair, c
         assert.ok(await enviar.isDisabled(), "A cota cheia não dispensa o motivo");
         await motivo();
         await gaveta.locator("#sendOrder:enabled").waitFor();
-        assert.equal(await situacao.locator(".ambar").innerText(), "Sua cota de hoje acabou. Você usou 175 de 175.");
-        assert.deepEqual(await resumo("#situacaoPedido dl"), [
-            ["Cota Volta", "Amanhã, 00:00"], ["Sai do Saldo", "R$ 3,90"], ["Saldo Depois", "R$ 44,30"], ["Plano", "Comercial"],
-        ]);
+        assert.equal(await situacao.locator(".precoAviso strong").innerText(), "A cota de hoje acabou");
+        assert.equal(await situacao.locator(".precoDados").count(), 0);
         assert.equal(await situacao.getByRole("link", { name: "Ver Planos com Cota Maior" }).getAttribute("href"),
             "/app/planos?estudio=1");
         assert.match(await enviar.innerText(), /^Consultar pelo Saldo, R\$\s3,90$/);
@@ -112,11 +110,10 @@ async function conferirEscolher({ p, width, height, sim, gaveta, motivo, sair, c
         sim.cotacao = { ...dupla, custo_total_reais: 29.8, saldo_suficiente: false, saldo_disponivel_reais: 15.2 };
         await abrir([quod, privada]);
         await motivo();
-        const pix = gaveta.getByRole("link", { name: "Pôr Saldo com Pix" });
+        const pix = gaveta.getByRole("link", { name: /Pagar R\$\s14,60 com Pix/ });
         await pix.waitFor();
         assert.equal(await pix.getAttribute("href"), "/app/saldo");
-        assert.equal((await situacao.locator(".ambar").innerText()).replace(/\s/g, " "),
-            "Faltam R$ 14,60. Seu saldo é R$ 15,20 e o total dá R$ 29,80.");
+        assert.match(await situacao.locator(".precoAviso").innerText(), /^Faltam R\$\s14,60\s+Seu saldo é R\$\s15,20$/);
         assert.doesNotMatch(await gaveta.innerText(), /Saldo Depois|Conferir Valor Novamente/);
         assert.ok(await enviar.isDisabled());
         await gaveta.locator("#direct").evaluate(form => form.requestSubmit());
@@ -127,7 +124,7 @@ async function conferirEscolher({ p, width, height, sim, gaveta, motivo, sair, c
         await tirar.click();
         await gaveta.locator("#sendOrder:enabled").waitFor();
         assert.deepEqual(cotacoes.at(-1).fontes, [quod]);
-        assert.deepEqual(await resumo(), [["Sai do Saldo", "R$ 9,90"], ["Saldo Depois", "R$ 5,30"]]);
+        assert.deepEqual(await resumo(), [["Saldo Depois", "R$ 5,30"], ["Prazo", "A Confirmar"]]);
         assert.ok(await pix.isHidden());
         await sair();
 
@@ -176,8 +173,8 @@ async function conferirEscolher({ p, width, height, sim, gaveta, motivo, sair, c
         await abrir([quod, privada]);
         await motivo();
         await gaveta.locator("#pixPedido").waitFor();
-        const sugestao = situacao.getByRole("button");
-        if (saldo === 21) assert.match(await sugestao.innerText(), /Tirar E-mails e Parentes e Consultar por R\$\s9,90/);
+        const sugestao = situacao.getByRole("button", { name: /^Tirar/ });
+        if (saldo === 21) assert.match(await sugestao.getAttribute("aria-label") || await sugestao.innerText(), /Tirar E-mails e Parentes e Consultar por R\$\s9,90/);
         else assert.equal(await sugestao.count(), 0);
         await sair();
     }
@@ -429,8 +426,16 @@ async function cenario(width) {
     for (const lote of ["zero", "localizar"]) {
         await selecionar("goal:4");
         assert.ok(await gaveta.locator("#descobrir").isDisabled());
-        assert.match(await gaveta.locator("#descobrir").innerText(), /9,90/);
+        assert.match(await gaveta.locator("#rodapeDescoberta .rodapePreco #descobrir").innerText(), /9,90/);
         await motivo();
+        if (lote === "zero") {
+            const antes = pedidos.length;
+            sim.cotacao = { ...dados.precos[quod], custo_total_reais: 8.9 };
+            await gaveta.locator("#descobrir").click();
+            await gaveta.getByText(/O preço mudou/).waitFor();
+            assert.match(await gaveta.locator("#descobrir").innerText(), /8,90/);
+            assert.equal(pedidos.length, antes);
+        }
         sim.lote = lote;
         await gaveta.locator("#descobrir").click();
         if (lote === "zero") {
@@ -443,6 +448,8 @@ async function cenario(width) {
             assert.ok(await opcao(tribunal).isVisible());
         }
         assert.deepEqual(pedidos.at(-1).fontes, [quod]);
+        if (lote === "zero") assert.equal(pedidos.at(-1).total_confirmado, 8.9);
+        delete sim.cotacao;
         assert.equal(pedidos.at(-1).finalidade_sensivel, "Cobrança de Dívida");
         assert.equal(await gaveta.locator(".mt [aria-pressed=true]").count(), 1);
         await conferir();

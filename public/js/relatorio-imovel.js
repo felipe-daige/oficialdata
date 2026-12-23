@@ -10,7 +10,7 @@ window.initRelatorioImovel = function () {
     var raiz = form.closest('#relatorios-container');
     var transporte = new AbortController();
     var encerrado = false;
-    var orcamentoImovel = null;
+    var orcamentoImovel = null, versao = 0;
     var painel = document.getElementById('rel-imovel-pedido');
     var lista = document.getElementById('rel-imovel-vendedores');
     var tpl = document.getElementById('rel-imovel-vendedor-tpl');
@@ -19,7 +19,18 @@ window.initRelatorioImovel = function () {
     var acervo = $('rel-imovel-acervo');
 
     function csrf() { var m = document.querySelector('meta[name="csrf-token"]'); return m ? m.getAttribute('content') : ''; }
-    function invalidar() { orcamentoImovel = null; $('rel-imovel-pagar').disabled = true; $('rel-imovel-preco').textContent = '-'; $('rel-imovel-preco-det').textContent = ''; }
+    var noEstudio = !!raiz.querySelector('[data-estudio-alvos]');
+    function atualizarRodape() {
+        var botao = $('rel-imovel-pagar');
+        botao.disabled = !orcamentoImovel;
+        if (noEstudio) window.rodapeRelatorioEstudio(botao, 'Gerar Relatório', orcamentoImovel?.total);
+    }
+    function invalidar() {
+        versao++;
+        orcamentoImovel = null;
+        atualizarRodape();
+        $('rel-imovel-preco').textContent = '-'; $('rel-imovel-preco-det').textContent = '';
+    }
     function addVendedor() {
         if (lista.children.length >= maxVend) return;
         var no = tpl.content.firstElementChild.cloneNode(true);
@@ -88,32 +99,41 @@ window.initRelatorioImovel = function () {
     if ($('rel-imovel-iptu-cidade')) $('rel-imovel-iptu-cidade').addEventListener('change', sincronizar);
 
     $('rel-imovel-cotar').addEventListener('click', function () {
-        erro(''); var b = this; b.disabled = true; b.textContent = 'Cotando…';
+        erro(''); var b = this, atual = versao; b.disabled = true; b.textContent = 'Cotando…';
         enviar(form.dataset.orcamentoUrl, payload()).then(function (r) {
             b.disabled = false; b.textContent = 'Calcular preço';
+            if (noEstudio && atual !== versao) return;
             if (!r.ok) { erro(mensagemDe(r.j)); return; }
             $('rel-imovel-preco').textContent = r.j.preco_label;
             $('rel-imovel-preco-det').textContent = 'Relatório ' + r.j.nosso_label + (r.j.emolumento_label ? ' + emolumento do cartório ' + r.j.emolumento_label + ' (repasse)' : ' · matrícula do acervo, sem emolumento') + (r.j.prefeitura ? ' · prefeitura de São Paulo inclusa' : '');
             $('rel-imovel-preco-det').textContent += ' · Blocos previstos: ' + ((r.j.cobertura_prometida || {}).blocos || []).map(function (bloco) { return bloco.rotulo; }).join(' · ');
-            $('rel-imovel-pagar').disabled = false;
+            if (noEstudio) {
+                var descricao = $('rel-imovel-preco-det');
+                var detalhes = descricao.textContent.replaceAll(' · ', ', ');
+                if (!r.j.emolumento_label) detalhes = detalhes.replace('Relatório ' + r.j.nosso_label + ', matrícula', 'Matrícula');
+                descricao.textContent = detalhes;
+            }
             orcamentoImovel = { preco: $('rel-imovel-preco').textContent, detalhes: $('rel-imovel-preco-det').textContent };
+            if (noEstudio) orcamentoImovel.total = r.j.preco?.total;
+            atualizarRodape();
             raiz.dispatchEvent(new Event('relatorios:estado'));
         }).catch(function () { if (!encerrado) { b.disabled = false; b.textContent = 'Calcular preço'; erro('Falha de conexão. Tente de novo.'); } });
     });
 
     form.addEventListener('submit', function (e) {
         e.preventDefault(); erro('');
+        if (noEstudio && (!orcamentoImovel || $('rel-imovel-pagar').disabled || $('rel-imovel-pagar').hidden)) return;
         if (!$('rel-imovel-aceite').checked) { erro('Confirme o legítimo interesse na compra deste imóvel.'); return; }
-        var b = $('rel-imovel-pagar'); b.disabled = true; b.textContent = 'Gerando…';
+        var b = $('rel-imovel-pagar'), rotulo = b.textContent; b.disabled = true; b.textContent = 'Gerando…';
         enviar(form.dataset.storeUrl, payload()).then(function (r) {
-            b.textContent = 'Pagar e gerar relatório';
+            b.textContent = rotulo;
             if (!r.ok) { b.disabled = false; erro(mensagemDe(r.j)); return; }
             var ok = $('rel-imovel-ok'); ok.hidden = false;
             ok.textContent = 'Pedido #' + r.j.pedido.id + ' recebido. A matrícula costuma chegar em minutos; o relatório aparece em "Seus relatórios" e em Meus Arquivos.';
             var url = '/app/relatorios?pedido=' + Number(r.j.pedido.id);
             if (window.navigateTo) window.navigateTo(url);
             else window.location.assign(url);
-        }).catch(function () { if (!encerrado) { b.disabled = false; b.textContent = 'Pagar e gerar relatório'; erro('Falha de conexão. Tente de novo.'); } });
+        }).catch(function () { if (!encerrado) { b.disabled = false; b.textContent = rotulo; erro('Falha de conexão. Tente de novo.'); } });
     });
 
     function abrir(restaurar) {
@@ -164,7 +184,7 @@ window.initRelatorioImovel = function () {
                 orcamentoImovel = estado.orcamento;
                 $('rel-imovel-preco').textContent = orcamentoImovel.preco;
                 $('rel-imovel-preco-det').textContent = orcamentoImovel.detalhes;
-                $('rel-imovel-pagar').disabled = false;
+                atualizarRodape();
             }
         },
         encerrar: function () { encerrado = true; transporte.abort(); },

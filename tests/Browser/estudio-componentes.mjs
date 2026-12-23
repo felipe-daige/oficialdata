@@ -22,27 +22,43 @@ export async function conferirCor(elemento, referencia, propriedade = "color") {
 }
 
 // Fixtures sem sessão. O Pest valida permissões, cotas reais, rotas e CSRF.
-export function componentes(html) {
+export function componentes(html, consumo) {
     const view = (name) => readFileSync("resources/views/components/estudio/" + name + ".blade.php", "utf8");
     const sidebar = view("sidebar")
         .replace(/@if .*|@endif|@csrf/g, "")
-        .replace(/{{ .*NomePlano.* }}/, "Comercial")
-        .replace(/<x-franquia-consumo .*\/>/, `
-            <svg class="studioMeter" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 15v-3m4 3V8m4 7v-5"/></svg>
-            <span class="studioAvailable">Livres</span>
-            <span class="studioQuota" data-franquia="consultas">
-                <span>Consultas <span class="studioPeriod">hoje</span></span>
-                <span class="studioAmount"><b>105</b><span class="studioOf"> de </span>175</span>
-            </span>
-            <span class="studioQuota" data-franquia="cartorio">
-                <span>Cartório sem taxa <span class="studioPeriod">hoje</span></span>
-                <span class="studioAmount"><b>3</b><span class="studioOf"> de </span>8</span>
-            </span>
-            <span class="studioQuota" data-franquia="especiais">
-                <span>Especiais <span class="studioPeriod">no mês</span></span>
-                <span class="studioAmount"><b>120</b><span class="studioOf"> de </span>150</span>
-            </span>`);
+        .replace(/<x-franquia-consumo .*\/>/, consumo ?? `
+            <section class="studioPlan" data-saldo="150">
+                <a class="studioPlanLink" href="/app/saldo">
+                    <svg class="studioRing" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/>
+                        <circle class="studioRingValue" cx="22" cy="22" r="19" pathLength="100" transform="rotate(-90 22 22)"/>
+                        <text x="22" y="22" text-anchor="middle" dominant-baseline="central"></text></svg>
+                    <span class="studioPlanName">Plano Comercial</span><svg class="studioPlanArrow"></svg>
+                </a>
+                <div class="studioSummary">
+                    <span class="studioAvailable">Livres no Plano</span>
+                    <div class="studioTotal"><b></b> de <span></span></div><div class="studioTrack"><i></i></div>
+                    <div class="studioLimit" hidden><span></span></div><div class="studioBalance">Saldo <b>R$ 150,00</b></div>
+                </div>
+                <button id="studioTypes" aria-expanded="false" aria-controls="studioDetails"><span>Ver por Tipo</span><svg></svg></button>
+                <section id="studioDetails" hidden>
+                    ${[["consultas", "Consultas Livres Hoje", 105, 175], ["cartorio", "Cartório Sem Taxa Hoje", 3, 8],
+                        ["especiais", "Especiais Livres no Mês", 120, 150]].map(([eixo, rotulo, livres, limite]) =>
+                        `<div class="studioQuota" data-franquia="${eixo}" data-livres="${livres}" data-limite="${limite}" ${eixo === "especiais" ? "" : "data-diaria"}>
+                            <span class="studioQuotaLabel">${rotulo}</span>
+                            <span class="studioAmount"><b>${livres}</b> de <span>${limite}</span></span>
+                            <div class="studioTrack"><i style="width: ${100 * livres / limite}%"></i></div>
+                        </div>`).join("")}
+                    <a href="/app/saldo">Ver Plano e Saldo</a>
+                </section>
+            </section>`);
+    const relogio = {
+        agora: Date.parse("2026-12-22T19:47:39-03:00") / 1000,
+        diaria: Date.parse("2026-12-23T00:00:00-03:00") / 1000,
+        ciclo: Date.parse("2027-01-01T00:00:00-03:00") / 1000,
+        trial: false,
+    };
     return html.replace("<x-estudio.sidebar />", sidebar)
+        .replace(/data-relogio-cota="{{.*?}}"/, `data-relogio-cota='${JSON.stringify(relogio)}'`)
         .replace("<x-estudio.header />", view("header").replace(/{{ .*? }}/g, ""));
 }
 

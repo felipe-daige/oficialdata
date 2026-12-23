@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-22
+atualizado: 2026-12-23
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
@@ -9,6 +9,7 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 23/12/2026 | **PDF**, no menu da ficha, baixa a Ficha da Pessoa ou da Empresa gerada no servidor, com resumo, patrimônio, linha do tempo, fontes e os comprovantes anexados ([estrutura](../../plataforma/pdf.md#ficha-da-pessoa-e-da-empresa)). A impressão da própria tela saiu.
 - [x] 22/12/2026 | O [Monitoramento](../consulta-cnpj/README.md#monitoramento-no-estúdio) mostra o limite, a previsão mensal e as mudanças da carteira. Cada aviso tem leitura por usuário.
 
 - [x] 22/12/2026 | Após adicionar uma ficha, a gaveta pergunta **O que quer saber?**. Bens mostra **Participações Societárias**. Para imóveis de um único alvo, o CNPJ identifica a empresa e o CPF usa o campo Sexo apenas quando ficha e documento coincidem. Na ausência do campo, o título usa o primeiro nome disponível. Sem nome ou com vários alvos, usa **Imóveis Encontrados**.
@@ -93,7 +94,7 @@ Log 20/12/2026 — O seletor de fontes do quadro mostra as disponíveis primeiro
 
 Log 20/12/2026 — `POST /app/investigacao/estudio/pessoas` registra a origem **Cadastro manual** na conta titular e devolve 201. Um documento repetido na conta abre a ficha existente com 200 e preserva nome, anotações e origens. Validação comum ao novo caso, inclusive para CNPJ alfanumérico.
 
-- [x] 20/12/2026 — O [menu do Estúdio](../../plataforma/sidebar.md#navegação-do-estúdio) mostra as cotas do plano em uma linha por categoria. A coluna **Livres** separa o saldo das especiais do mês dos saldos de consultas e atos de cartório do dia. Nos planos Investigação, o menu mostra **Localizações hoje** e **Crédito no ciclo**.
+- [x] 22/12/2026 | O [menu do Estúdio](../../plataforma/sidebar.md#navegação-do-estúdio) resume as unidades livres e o saldo do titular. **Ver por Tipo** abre as cotas por período. O anel e o resumo sinalizam os tipos com até 20% disponíveis.
 
 - [x] 20/12/2026 — O rodapé compartilhado entre o Estúdio, Processos e os painéis separa **Meu perfil** à esquerda de **Sair** à direita.
 
@@ -384,7 +385,8 @@ Na conferência e na gravação do lote, o mesmo número entra como `cpf` em `no
 - **Documento novo** admite orçamento com tipo e documento antes de existir o alvo. O nome pode vir da prévia da ponte. Quando o cadastro exige um nome e a conta ainda não o conhece, o formulário pede esse dado. Apenas Consultar cria a ficha e confirma o vínculo com a finalidade informada. A recuperação de um envio comum reaproveita os identificadores e o mesmo pedido.
 - **Processos** oferece a Busca Nacional quando autorizada. Na escolha de tribunais, selecioná-la desmarca os avulsos e vice-versa. O pacote pode combinar a Busca Nacional com outras famílias. Os graus seguem a cobertura por UF, a partir do endereço mais recente da ficha. Sem UF, é possível selecionar tribunais manualmente ou confirmar a consulta separada da Quod com o motivo escolhido. A descoberta devolve o controle à pessoa antes de qualquer pedido judicial. O executor nacional exige a ausência de `pedido_busca`. Se o envio for incerto, o próximo passo é conferir o histórico.
 - [x] **Avisos em Escolher.** Se faltar um requisito, a própria gaveta pede os dados da fonte e indica com **Da Ficha** os valores que vieram preenchidos. Só promete guardar campos de identidade que o servidor grava. O envio depende dos campos válidos, do motivo e da cotação atual. Se faltar saldo, a gaveta mostra a diferença, oferece Pix e, quando a estimativa permitir, sugere retirar a fonte mais cara que resolve. Retirar refaz a cotação e exige confirmação. Com a cota cheia e saldo suficiente, a consulta segue pelo saldo e há um link para os planos.
-- [x] **Rodapé de Escolher.** A seleção mostra vagas livres antes do pedido sobre o limite do dia, do mês ou do teste. Se consumir vários eixos, Consultas tem prioridade e as outras unidades aparecem à parte. Havendo cobrança, **Sai do Saldo** indica o débito e **Saldo Depois** só aparece se o valor disponível bastar. A cotação substitui a estimativa. Na folha, os dados ficam em duas colunas e o rodapé ocupa até 40% da altura.
+- [x] **Cota esgotada.** O aviso mostra a [contagem até a renovação](../../plataforma/camada-consultas/cota-diaria.md) ou o fim do teste. Fechar ou substituir a gaveta libera o temporizador.
+- [x] **[Rodapé de preço](../../plataforma/design-system/README.md#rodapé-de-preço-do-estúdio).** Consultar, atalhos de Cartório, veículo, telefone e nome, famílias, Pacote, Combinações, Imóvel Rural e a confirmação da leitura de Matrícula usam a mesma faixa. O catálogo, a descoberta de estado, Adicionar Alvo, o pedido de relatório e Próximo Passo também usam o componente. Escolher uma combinação abre **Consultas Escolhidas** com a estimativa do conjunto. A pessoa pode retirar itens e conferir o pedido antes de executar. Quando há mais de um eixo, a faixa prioriza Consultas. A barra mostra o saldo de unidades antes do pedido e destaca a parte a usar. O total do pedido fica na ação. Enquanto o valor depende do preenchimento, a faixa indica **Depende dos Dados**. Quando não há prazo informado, exibe **A Confirmar**.
 - **Escolher** usa `estimarCotaConsultas` para a estimativa. O servidor decide o total e a franquia. Placa, matrícula e telefone só enviam o `cotacao_token` de `/app/consultas/alvos/cotar`. A chave de recuperação permanece em `sessionStorage` até sucesso ou recusa explícita sem execução. CPF pelo nome usa a descoberta idempotente e devolve os candidatos diretamente.
 - **Carteira** resolve as fichas e os documentos colados em `/app/investigacao/estudio/consultas/alvos`. O catálogo lê máscaras e validações de `CamposConsulta` sob demanda. A seleção usa `/app/consulta/nova/fontes/calcular-custo` e `executar` com o total confirmado e o mesmo identificador nas novas tentativas. Seleção parcialmente compatível, busca nacional e requisitos sem controle disponível conservam o fluxo completo de Consultas.
 - **Consultando** aparece por pelo menos 1,2 s. `estudio-lotes.js` lê `GET /app/consulta/lote/{id}/status` a cada 1,5 s. Após dois minutos, o intervalo sobe para 5 s. A leitura pausa na aba oculta e retoma ao voltar. Fechar mantém o lote na pílula da aba. O subtítulo identifica a pessoa, o documento, o telefone ou o número de fichas. A retomada guarda identificadores do lote, da ficha e do caso, título, ícone, fontes, início, família e modalidade por conta e aba. Nomes de pessoas, documentos, finalidades e resultados ficam fora dessa gravação. Quando disponível, a rede devolve o alvo na recarga. O token de envio fica separado.
@@ -496,6 +498,11 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 - 22/12/2026 | Consultas, Próximo Passo e Relatórios do Estúdio usam a ponte para confirmar o vínculo com a pessoa. A sugestão, a retomada do pacote e a reabertura de uma parcela do SIGEF mantêm o caso. Outro titular da matrícula exige confirmação própria e não herda o caso da pessoa de origem.
 
 - 22/12/2026 | A ponte guarda o cadastro da consulta na pessoa e acompanha a consolidação pelo gatilho de identidade.
+
+- 22/12/2026 | O Estúdio atualiza o consumo por tipo e o saldo do menu após a consulta. O painel usa o mesmo relógio da gaveta.
+- 22/12/2026 | Relógio de cota nas confirmações do Estúdio com horário informado pelo servidor.
+
+- 22/12/2026 | Rodapé de preço compartilhado. `estudio-rodape-preco.mjs` cobre as oito apresentações e a nova cotação após retirar uma fonte.
 
 - 22/12/2026 | Próximo Passo ganhou sugestões para titulares da matrícula, documentos rurais na fila, sócios em comum e renda presumida.
 

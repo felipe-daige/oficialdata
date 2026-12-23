@@ -21,12 +21,16 @@ use App\Services\Investigacao\ListaCasosEstudio;
 use App\Services\Investigacao\LoteEstudio;
 use App\Services\Investigacao\PontePessoaEstudio;
 use App\Services\Investigacao\SincronizarAcervo;
+use App\Services\SaldoService;
 use App\Support\AccountContext;
+use App\Support\Consultas\ContadorCota;
 use App\Support\Consultas\EscopoUfFonte;
 use App\Support\Consultas\FontesRetiradas;
+use App\Support\Consultas\FranquiaConsumo;
 use App\Support\Documento;
 use App\Support\FonteSensivel;
 use App\Support\LogoMiniatura;
+use App\Support\Pdf\Ficha;
 use App\Support\Uf;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
@@ -178,7 +182,28 @@ class EstudioController
     public function consultas(Request $request, CatalogoFontesAvulsas $catalogo, \App\Services\Relatorios\DescobrirAlvoRelatorio $descoberta)
     {
         $conta = $this->conta();
-        $modo = $request->validate(['modo' => 'sometimes|in:lista,atalhos,indice,familias'])['modo'] ?? null;
+        $modo = $request->validate(['modo' => 'sometimes|in:lista,atalhos,indice,familias,consumo'])['modo'] ?? null;
+        if ($modo === 'consumo') {
+            // Mesmo acesso da página. Uma leitura após o pedido, sem montar o catálogo ou reservar cota.
+            $cotas = [];
+            foreach (FranquiaConsumo::paraUsuario($conta) as $eixo => $dados) {
+                if (! is_array($dados) || ! isset($dados['limite'])) {
+                    continue;
+                }
+                $cotas[] = [
+                    'eixo' => $eixo,
+                    'limite' => $dados['limite'],
+                    'restante' => $dados['livres'] ?? max(0, $dados['limite'] - $dados['usado']),
+                ];
+            }
+
+            return response()->json([
+                'cotas' => $cotas,
+                'relogio' => ContadorCota::relogioEstudio($request->user()),
+                'saldo' => app(SaldoService::class)->getBalance($request->user()),
+            ])->header('Cache-Control', 'private, no-store');
+        }
+
         // Documento novo ainda não tem ficha. O tipo basta, sem pôr o documento na URL.
         if ($modo === 'familias') {
             $tipo = $request->validate(['tipo_pessoa' => 'required|in:PF,PJ'])['tipo_pessoa'];
@@ -648,10 +673,7 @@ class EstudioController
             ->leftJoin('pessoas as p', 'o.partida', '=', 'p.id')->where(['o.user_id' => $u, 'o.pessoa_id' => $id])->latest('o.id')
             ->get(['l.id as lote', 'o.fonte', 'o.tipo', 'o.papel', 'o.created_at', 'i.nome', 'o.investigacao_id', 'p.nome as partida', 'p.documento as partida_doc']);
         $f = $fichas->paraDocumento($u, $p->documento, comIndicadores: true);
-        $dados = ['resumo' => $f['resumo'], 'renda' => ($f['renda']['estado'] === 'Consultado' ? ($f['renda']['dados']['renda_presumida'] ?? null) : null), 'situacao' => $f['situacao'],
-            'obito' => $f['obitos'] !== [] ? 'Óbito registrado' : (($f['cpf']['dados']['consta_obito'] ?? null) === false ? 'Sem registro de óbito' : null),
-            'identidade' => strlen($p->documento) === 11 ? $f['campos_estudio']
-                : collect($f['identidade'])->pluck('itens')->collapse()->uniqueStrict()->values(),
+        $dados = $this->resumoFicha($f, $p->documento) + [
             'historico' => collect($f['historico'])->map(fn ($h) => array_intersect_key($h, array_flip(['chave', 'origem', 'estado', 'resultado_rotulo', 'indicador', 'consultado_em', 'detalhes_url', 'comprovante_url', 'comprovante_estado'])))];
 
         $marcas = collect($dados['historico'])->pluck('chave')->merge($origens->pluck('fonte'))
@@ -659,6 +681,33 @@ class EstudioController
             ->unique()->mapWithKeys(fn ($chave) => [$chave => $this->marcaFonte($catalogo, $chave)]);
 
         return response()->json(compact('p', 'origens', 'dados', 'marcas'))->header('Cache-Control', 'private, no-store');
+    }
+
+    /** A ficha em PDF: o mesmo perfil e o mesmo histórico da tela, com os comprovantes anexados. */
+    public function fichaPdf(int $id, AcervoInvestigativo $acervo, FichaPessoa $fichas, Ficha $pdf)
+    {
+        $u = $this->conta();
+        // Medida com 40 imóveis, 12 veículos e 10 comprovantes: 14 s de CPU. O teto segura o pior caso na requisição.
+        set_time_limit(120);
+        $pessoa = DB::table('pessoas')->where(['user_id' => $u, 'id' => $id])->firstOrFail();
+        $f = $fichas->paraDocumento($u, $pessoa->documento, comIndicadores: true, comBlocos: true);
+        $conteudo = $pdf->gerar($u, $pessoa, $acervo->perfil($u, $pessoa), $this->resumoFicha($f, $pessoa->documento) + ['historico' => $f['historico']]);
+        $nome = (strlen(Documento::normalizar($pessoa->documento)) === 11 ? 'ficha-pessoa-' : 'ficha-empresa-').Documento::normalizar($pessoa->documento).'.pdf';
+
+        return response($conteudo, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$nome.'"',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    /** Topo da ficha, igual na tela e no PDF. */
+    private function resumoFicha(array $f, string $documento): array
+    {
+        return ['resumo' => $f['resumo'], 'renda' => ($f['renda']['estado'] === 'Consultado' ? ($f['renda']['dados']['renda_presumida'] ?? null) : null), 'situacao' => $f['situacao'],
+            'obito' => $f['obitos'] !== [] ? 'Óbito registrado' : (($f['cpf']['dados']['consta_obito'] ?? null) === false ? 'Sem registro de óbito' : null),
+            'identidade' => strlen($documento) === 11 ? $f['campos_estudio']
+                : collect($f['identidade'])->pluck('itens')->collapse()->uniqueStrict()->values()];
     }
 
     public function marcaFonte(CatalogoFontesAvulsas $catalogo, string $chave): array
