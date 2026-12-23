@@ -5,7 +5,6 @@ owner: OficialData
 tags: [backlog]
 ---
 
-- [x] 23/12/2026 | [Fila de parceiros](plataforma/api/relatorios.md#fila-e-requisições-por-conta) com sonda, limite por conta e CIB sem solicitante que aguarda o atendente.
 - [x] 23/12/2026 | [Ficha do alvo ligada na criação do caso](produtos/investigacao/README.md#piloto-administrativo): Investigação, Estúdio e promoção de alvo por nome gravam a raiz em `investigacao_pessoa`; a cotação do cartório sai depois do commit. Backfill de 120 casos no PR.
 - [x] 23/12/2026 | [Gaveta de tamanho único no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas): as versões menor e média tinham a altura do conteúdo e abriam como cartão curto; agora toda gaveta tem 560 px e a altura da tela, como a da Ficha.
 - [x] 23/12/2026 | [Completar Ficha no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas): o botão da ficha marca tudo que falta, com atalhos de marcação, cartório à parte e Próximo Passo das matrículas.
@@ -14,6 +13,7 @@ tags: [backlog]
 - [x] 23/12/2026 | [Peça Jurídica](plataforma/pdf.md#peça-jurídica): memória de cálculo e custo do processo no desenho novo, com versão do cálculo salvo e bens à penhora do caso.
 - [x] 23/12/2026 | [Resultado da Consulta](plataforma/pdf.md#resultado-da-consulta) no botão Baixar do lote e da Busca Nacional: resultado por fonte com comprovantes anexados, grade do lote e ZIP com fila acima de 10 documentos.
 - [x] 23/12/2026 | [Exportação em PDF](plataforma/pdf.md#exportação): trilha, consentimento LGPD, alertas (sem texto fiscal), acervo e processos num esqueleto só, 1.500 linhas em até 60 s de CPU. CSV e XLSX preservados.
+- [x] 23/12/2026 | [Fila de parceiros](plataforma/api/relatorios.md#fila-e-requisições-por-conta) com sonda, limite por conta e CIB sem solicitante que aguarda o atendente.
 - [x] 23/12/2026 | [API `cnd-federal`](provedores/receita-federal/cnd-federal.md): endpoint público da CND Federal pelo robô da Receita, sem revenda, PDF incluso.
 - [x] 22/12/2026 | [Preço nas gavetas do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) com o total na ação, avisos, relógio de renovação e [consumo no menu](plataforma/sidebar.md#navegação-do-estúdio).
 - [x] 23/12/2026 | [CND Federal: mouse da tela](provedores/receita-federal/cnd-federal.md): trajeto, rodinha e clique da porta saem pelo X11 (como o clique humano), com volta ao clique do Chrome se o ponteiro não estiver no ponto.
