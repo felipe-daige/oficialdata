@@ -60,6 +60,8 @@ async function cenario(width) {
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: width === 390, reducedMotion: "reduce" });
     page.setDefaultTimeout(9000);
     const erros = [], pedidos = [], cotacoes = [], detalhes = [], leituras = [];
+    // Leituras da gaveta com latência simulada: quando cada uma chegou e quando respondeu.
+    const chegadas = [], respondidas = [];
     const ponte = [];
     const previas = [];
     const sim = { historico: [], pendente: false };
@@ -78,6 +80,15 @@ async function cenario(width) {
         const body = req.postDataJSON();
         const id = Number(pathname.split("/").at(-1));
         const p = id === pf.id ? pf : pj;
+        const gaveta = pathname.match(/^\/app\/investigacao\/estudio\/(ficha|catalogo)\/\d+$/)?.[1] ||
+            (body?.somente_locais && "locais") || (pathname === base + "/consultas/alvos" && body.previa && "alvos");
+        if (sim.atraso && gaveta) {
+            chegadas.push({ leitura: gaveta, t: Date.now() });
+            await new Promise(pronto => setTimeout(pronto, sim.atraso));
+            respondidas.push({ leitura: gaveta, t: Date.now() });
+        }
+        if (sim.atrasoCotacao && pathname === "/app/consulta/nova/fontes/calcular-custo")
+            await new Promise(pronto => setTimeout(pronto, sim.atrasoCotacao));
         if (pathname === base + "/caso/42") return json(quadro());
         if (pathname === base + "/ficha/" + p.id) {
             const f = structuredClone(dados.ficha[id]);
@@ -95,7 +106,9 @@ async function cenario(width) {
             return json(sim.completo ? dados.catalogo[tipo(p)].filter(f => f.estado === "disponivel") : catalogo(p));
         if (pathname === base + "/consultas/alvos") {
             ponte.push(body);
-            const alvo = [pf, pj].find(p => p.documento === body.pessoas[0].documento);
+            // A prévia da gaveta vai só com o id da ficha. A confirmação leva o documento.
+            const [pedida] = body.pessoas;
+            const alvo = [pf, pj].find(p => pedida.documento ? p.documento === pedida.documento : p.id === pedida.id);
             return json({ encontrados: [{ ...dados.alvos.encontrados[0], documento: alvo.documento, pessoa_id: alvo.id,
                 nome: alvo.nome, tipo_pessoa: tipo(alvo), uf: "SP", municipio: "Campinas",
                 dados_pf: { uf: "SP", municipio: "Campinas" } }] });
@@ -293,6 +306,9 @@ async function cenario(width) {
     // No catálogo completo, todas as opções estaduais ficam à vista, mesmo além da sexta.
     sim.completo = true;
     sim.historico = [{ chave: "protestos", origem: "Protestos", estado: "Consultado", detalhes_url: protestos(dividas) }];
+    // A gaveta guarda a ficha e o catálogo da pessoa por 2 minutos. O catálogo trocado
+    // aqui, sem envio nem fim de lote, só chega a uma página nova.
+    await page.reload();
     await abrir(pf);
     const estaduais = dados.catalogo.PF.filter(f => f.estado === "disponivel" &&
         /^(tj|certidao_tj|pdpj_processos_tj)/.test(f.chave)).map(f => f.chave);
@@ -479,8 +495,73 @@ async function cenario(width) {
     assert.equal(cotacoes.length, 3);
     assert.equal(pedidos.length, 1);
     assert.deepEqual(erros, []);
-    await page.close();
     console.log("Quadro, pista, histórico e seleção de outra pessoa no mesmo caso", width, "OK");
+
+    // A gaveta abre no clique com o esqueleto da categoria. Ficha, catálogo e cadastro
+    // saem juntos, a lista chega com eles e o preço por último, sem liberar o envio antes.
+    const voltarDeOutraAba = () => page.evaluate(() => {
+        for (const oculta of [true, false]) {
+            Object.defineProperty(document, "hidden", { configurable: true, get: () => oculta });
+            document.dispatchEvent(new Event("visibilitychange"));
+        }
+        delete document.hidden;
+    });
+    const marcarClique = () => page.evaluate(() => {
+        const t = window.tempos = {};
+        addEventListener("click", () => { t.clique = performance.now(); }, { capture: true, once: true });
+        new MutationObserver((_, vigia) => {
+            if (!document.querySelector("dialog.gaveta[open] .esqueletoGaveta .esOpcao")) return;
+            vigia.disconnect();
+            requestAnimationFrame(() => { t.esqueleto = performance.now(); });
+        }).observe(document.body, { childList: true, subtree: true });
+    });
+    await abrir(pf);
+    for (const tema of ["claro", "escuro"]) {
+        if (await page.locator("body.dark").count() !== Number(tema === "escuro")) await page.click("#theme");
+        Object.assign(sim, { atraso: 700, atrasoCotacao: 900 });
+        // Na volta de outra aba o acervo descarta o que guardou. A ficha sai da rede.
+        await voltarDeOutraAba();
+        chegadas.length = respondidas.length = 0;
+        await marcarClique();
+        await oferta("protestos").click();
+        const esqueleto = g.locator(".esqueletoGaveta");
+        await esqueleto.locator(".esOpcao").first().waitFor();
+        assert.deepEqual(respondidas, [], "O esqueleto aparece antes de qualquer resposta");
+        await page.waitForFunction(() => window.tempos.esqueleto);
+        const { clique, esqueleto: pintado } = await page.evaluate(() => window.tempos);
+        assert.ok(pintado - clique < 150, "Esqueleto pintado em " + Math.round(pintado - clique) + " ms");
+        assert.equal(await g.locator("h2").innerText(), "Dívidas e Protestos");
+        assert.equal(await esqueleto.getAttribute("aria-busy"), "true");
+        assert.ok(await g.locator(".pe .esqueletoPreco .precoPrincipal").isDisabled());
+        await captura("07-abrindo", tema);
+        await conferir(pf, ["protestos"], "Dívidas e Protestos");
+        assert.deepEqual(chegadas.map(c => c.leitura).sort(), ["alvos", "catalogo", "ficha"]);
+        assert.ok(Math.max(...chegadas.map(c => c.t)) < Math.min(...respondidas.map(r => r.t)),
+            "Uma leitura esperou outra " + JSON.stringify({ chegadas, respondidas }));
+        await g.getByRole("button", { name: "Análise de Risco" }).click();
+        await g.locator(".pe .precoDados dd[data-conferindo]").first().waitFor();
+        assert.ok(await g.locator("#sendOrder").isDisabled());
+        assert.equal(await g.locator("#sendOrder").innerText(), "Conferindo Valor…");
+        assert.equal(await g.locator(".pe .precoFaixa").getAttribute("aria-busy"), "true");
+        assert.equal(await g.locator('.op[aria-pressed="true"] .pr[data-conferindo]').count(), 1);
+        await captura("08-preco-chegando", tema);
+        await g.locator("#sendOrder:enabled").waitFor();
+        assert.equal(await g.locator("[data-conferindo]").count(), 0);
+        assert.match(await g.locator("#sendOrder").innerText(), /^Consultar, R\$\s7,25$/);
+        await captura("09-pronta", tema);
+        await fechar();
+        // A segunda categoria da mesma pessoa abre sem ler de novo a ficha, o catálogo ou o cadastro.
+        const lidas = chegadas.length;
+        await page.click('[data-judicial="0"]');
+        await conferir(pf, tjsp, "Processos");
+        assert.deepEqual(chegadas.slice(lidas), []);
+        await fechar();
+    }
+    Object.assign(sim, { atraso: 0, atrasoCotacao: 0 });
+    assert.equal(pedidos.length, 1);
+    assert.deepEqual(erros, []);
+    await page.close();
+    console.log("Gaveta na hora, leituras juntas e guardadas, preço por último", width, "OK");
 }
 
 try {

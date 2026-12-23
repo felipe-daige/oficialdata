@@ -208,6 +208,24 @@ it('cadastra uma ficha independente, com origem manual, sem caso ou consulta', f
     ['00.000.000/e08g-12', '00000000E08G12', 'PJ', null],
 ]);
 
+it('mede em Server-Timing só a duração das leituras da gaveta e da cotação', function () {
+    $id = $this->postJson(ESTUDIO.'/pessoas', ['documento' => '52998224725', 'nome' => 'Ana Souza'])->assertCreated()->json('id');
+    $respostas = [
+        $this->getJson(ESTUDIO.'/ficha/'.$id)->assertOk(),
+        $this->getJson(ESTUDIO.'/catalogo/'.$id.'?familias=1')->assertOk(),
+        $this->postJson(ESTUDIO.'/perfil/'.$id, ['somente_locais' => true])->assertOk(),
+        // A gaveta da ficha cota o cadastro só pelo id, antes de a ficha chegar.
+        $this->postJson(ESTUDIO.'/consultas/alvos', ['previa' => true, 'pessoas' => [['id' => $id]]])->assertOk()
+            ->assertJsonPath('nao_encontrados.0.documento', '52998224725'),
+        $this->postJson('/app/consulta/nova/fontes/calcular-custo', ['fontes' => []])->assertUnprocessable(),
+    ];
+    foreach ($respostas as $resposta) {
+        expect($resposta->headers->get('Server-Timing'))->toMatch('/^app;dur=\d+\.\d, db;dur=\d+\.\d$/');
+    }
+    expect($this->getJson(ESTUDIO.'/lista')->assertOk()->headers->has('Server-Timing'))->toBeFalse();
+    Http::assertNothingSent();
+});
+
 it('reabre o documento da conta sem sobrescrever o nome, a nota ou a origem', function () {
     $id = $this->postJson(ESTUDIO.'/pessoas', ['documento' => '52998224725', 'nome' => 'Nome original'])->assertCreated()->json('id');
     DB::table('pessoas')->where('id', $id)->update(['perfil' => json_encode(['nota' => 'Anotação original'])]);

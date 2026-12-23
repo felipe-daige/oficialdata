@@ -9,6 +9,7 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 23/12/2026 | **A gaveta abre na hora.** O clique numa categoria da ficha mostra a gaveta com o esqueleto da família e o rodapé de preço em barras. Ficha, catálogo, endereços e cadastro saem juntos, a lista chega com eles e o preço por último, sob brilho, com Consultar desabilitado até a cotação. As leituras ficam guardadas por pessoa por 2 minutos ([abertura](#abertura-do-acervo)).
 - [x] 23/12/2026 | **PDF**, no menu da ficha, baixa a Ficha da Pessoa ou da Empresa gerada no servidor, com resumo, patrimônio, linha do tempo, fontes e os comprovantes anexados ([estrutura](../../plataforma/pdf.md#ficha-da-pessoa-e-da-empresa)). A impressão da própria tela saiu.
 - [x] 22/12/2026 | O [Monitoramento](../consulta-cnpj/README.md#monitoramento-no-estúdio) mostra o limite, a previsão mensal e as mudanças da carteira. Cada aviso tem leitura por usuário.
 
@@ -495,6 +496,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 
 ### Log de progresso
 
+- 23/12/2026 | Gaveta na hora: esqueleto no clique, leituras juntas e guardadas por pessoa, preço por último e `Server-Timing` nas leituras da gaveta e na cotação. Com 400 ms por leitura e o motivo do caso escolhido, a lista passou de 0,93 s para 0,52 s, o preço de 1,66 s para 0,96 s e o preço da segunda categoria da mesma pessoa de 1,20 s para 0,48 s, sem ler de novo a ficha, o catálogo nem o cadastro (`tests/Browser/estudio-gaveta-ficha.mjs`).
+
 - 22/12/2026 | Consultas, Próximo Passo e Relatórios do Estúdio usam a ponte para confirmar o vínculo com a pessoa. A sugestão, a retomada do pacote e a reabertura de uma parcela do SIGEF mantêm o caso. Outro titular da matrícula exige confirmação própria e não herda o caso da pessoa de origem.
 
 - 22/12/2026 | A ponte guarda o cadastro da consulta na pessoa e acompanha a consolidação pelo gatilho de identidade.
@@ -732,6 +735,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 ### Abertura do acervo
 
 Cada tela do Estúdio mantém os títulos e controles e desenha os dados pendentes com `barra`, `caixa`, `linha` e `repetir` de `public/js/estudio-esqueleto.js`. `esqueletoEstudio.aguardar(bloco, promessa, { nome, desenhar, pronto, erro, atual })` anuncia a espera, chama `desenhar` aos 180 ms e mantém o desenho por pelo menos 320 ms. `atual` confere a tela e o filtro também depois do tempo mínimo. `public/css/estudio-esqueleto.css` usa as superfícies do tema e respeita a preferência de movimento reduzido, inclusive na árvore isolada de Consultas. Até 920 px, `#list` reserva sete linhas só durante a espera. No celular, as descrições fixas dos destaques determinam as quebras de linha das barras. Depois da busca, só os resultados e as bordas ocupam espaço.
+
+A gaveta de uma categoria (`escolher` em `estudio-familias.js`) abre no clique com o título, o ícone, linhas em barras no formato das opções e o rodapé de preço em barras. Ficha, catálogo, endereços (só Processos, Dívidas, Certidões e pacotes) e a prévia do cadastro saem juntos. A prévia vai só com o id da ficha, e o servidor tira o documento da própria conta. O módulo do pedido carrega no mesmo clique. As leituras ficam guardadas por pessoa por 2 minutos, como promessa, para dois cliques seguidos dividirem a requisição. Um envio, o fim de um lote, a aba oculta e toda invalidação do acervo descartam o que estava guardado (`api.revisao` em `estudio.js`). No formulário, a primeira cotação sai sem a espera de digitação. Enquanto ela não responde, os valores marcados e o rodapé ficam sob o brilho de `data-conferindo` e Consultar mostra **Conferindo Valor…** desabilitado. No Imóvel Rural, os preços de cada opção chegam com a gaveta aberta e a cotação da seleção espera por eles. A ficha, o catálogo, o perfil, a prévia do cadastro e `fontes/calcular-custo` respondem com `Server-Timing` (`app`, `db` e, no servidor, `total`, em ms) pelo `TempoNoServidor`, só com durações.
 
 `estudio-esqueleto-paineis.js` usa as grades de `estudio-paineis.css` em uma árvore isolada. O clique simples em Relatórios, Documentos, Monitoramento, Tarefas, Equipe ou Planos mostra o destino imediatamente e mantém a navegação do navegador. `pageshow` restaura o cabeçalho, os controles e o menu. Só as quantidades ficam na sessão da aba. A primeira abertura estima o número de linhas pela página ou, em listas sem paginação, por uma amostra. A altura pode variar com a quantidade real, quebras de linha e ofertas disponíveis.
 
