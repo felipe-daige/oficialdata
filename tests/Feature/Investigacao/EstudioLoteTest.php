@@ -526,6 +526,12 @@ function pacotesDoEstudio(User $usuario, array $participante, callable $get, cal
     $catalogosPacote['plano'] = $catalogo();
     $pacotes['plano'] = $cotar($faltantes, $cobranca);
     expect($pacotes['plano']['franquia_por_eixo']['consultas'])->toBeGreaterThan(0);
+    // Completar Ficha com a Quod já consultada: o que falta, só a cota e com o cartório de SP.
+    $completar = ['participacao_societaria', $nacional, ...$dividas, $credito];
+    $pacotes['completar'] = $cotar($completar, $cobranca);
+    $pacotes['completarCota'] = $cotar(array_values(array_diff($completar, [$nacional])), $cobranca);
+    $pacotes['completarCartorio'] = $cotar([...$completar, 'pesquisa_previa_bens'], $cobranca);
+    expect($pacotes['completarCota']['custo_total_reais'])->toEqual(0);
 
     // Preencher só a cota diária do banco de exemplos. As especiais continuam disponíveis.
     $cota = app(FranquiaCota::class);
@@ -829,6 +835,7 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
     }
     expect($disponiveis)->toContain('protestos', 'cadastro_quod', 'cnd_federal', 'cndt', 'participacao_societaria', 'busca_processual_nacional')
         ->and($amostras['comEndereco']['rede']['nos'][0]['uf'])->toBe('SP')
+        ->and($amostras['comEndereco']['rede']['nos'][0]['cidade'])->toBe('Campinas')
         ->and($amostras['comEndereco']['rede']['arestas'][0]['visto_em'])->toBe('18/12/2026')
         ->and($amostras['lotes']['muitos']['resultado']['resumo']['enderecos'])->toBe(40)
         ->and($amostras['lotes']['processos']['resultado']['resumo']['processos'])->toBe(60);

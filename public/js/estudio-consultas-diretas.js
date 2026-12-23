@@ -147,12 +147,25 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     const { chave, arte, nome, disponivel, marcada, salva } = grupo;
     const data = salva?.data ? "Consultado em " + salva.data + ". " : "";
     const descricao = salva ? data + "Não cobra de novo." : grupo.descricao;
-    return `${primeiraOpcional ? "<h3>Pode Somar</h3>" : ""}
-      <button type="button" class="op${salva ? " consultada" : ""}" data-familia="${esc(chave)}"
+    const classe = salva ? " consultada" : grupo.falta === false ? " recente" : "";
+    return `${grupo.antes || (primeiraOpcional ? "<h3>Pode Somar</h3>" : "")}
+      <button type="button" class="op${classe}" data-familia="${esc(chave)}"
         aria-pressed="${marcada}" ${disponivel ? "" : "disabled"}>
         <span class="marca">${arte}</span><span><b>${esc(nome)}</b><span class="apoio">${esc(descricao)}</span></span>
         <span class="pr">${salva ? "Já Tem" : ""}</span><span class="ck" aria-hidden="true">✓</span>
       </button>`;
+  }
+
+  // O acompanhamento tem uma linha por família. Veículos e o cartório entram juntos em Bens.
+  function familiasDoEnvio(grupos) {
+    const porFamilia = new Map();
+    for (const g of grupos) {
+      const familia = g.familia || g.chave, fontes = g.fontes.map(x => x.chave);
+      const atual = porFamilia.get(familia);
+      if (!atual) porFamilia.set(familia, { familia, titulo: g.nome, simbolo: g.simbolo, fontes });
+      else Object.assign(atual, { titulo: "Bens", simbolo: "home", fontes: [...new Set([...atual.fontes, ...fontes])] });
+    }
+    return [...porFamilia.values()];
   }
 
   // Os mesmos requisitos, máscaras e opções da tela de Consultas. Campos desmarcados
@@ -232,7 +245,9 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       grupos.forEach(({ campos, titulo, nota, ficha }, pos) => {
         const fontes = itens.filter(x => x.campos[pos].length);
         const chaves = new Set(fontes.flatMap(x => x.campos[pos]));
-        const visiveis = campos.filter(c => chaves.has(c.chave));
+        // Um campo preenchido pela própria escolha segue no pedido sem aparecer.
+        const ocultos = contexto.camposOcultos || new Set();
+        const visiveis = campos.filter(c => chaves.has(c.chave) && !ocultos.has(c.chave));
         const n = visiveis.length;
         titulo.hidden = !n;
         if (n) {
@@ -246,8 +261,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         nota.hidden = ficha.tipo_pessoa !== "PF" || !visiveis.some(c => !c.inicial) ||
           !visiveis.every(c => persistidos.has(c.chave));
         for (const { chave, campo, label, ajuda, selo, inicial } of campos) {
-          label.hidden = !chaves.has(chave);
-          if (label.hidden) continue;
+          label.hidden = !chaves.has(chave) || ocultos.has(chave);
+          if (!chaves.has(chave)) continue;
           const valor = campo.value.trim();
           selo.hidden = !inicial || valor !== inicial;
           const erro = campo.type === "date" && valor && !CamposConsulta.dataCivilValida(valor)
@@ -275,6 +290,9 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       "Compare as datas de nascimento para distinguir pessoas com o mesmo nome.",
     ];
     const pacote = contexto.pacote;
+    // Completar Ficha pede o motivo como as fontes avulsas.
+    const completarFicha = !!contexto.completarFicha;
+    const pedirMotivo = !pacote || completarFicha;
     const rural = contexto.familia === "rural";
     const opcoes = catalogo ? pacote || contexto.itens : cartorio ? [source(data, 0), source(data, 4)] : [];
     const campo = catalogo ? "" : `
@@ -289,14 +307,14 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         <div><label for="registry">Nº do Registro de Imóveis</label>
           <select id="registry" disabled required><option value="">Escolha o município</option></select></div>` : ""}`;
     const f = abrir(contexto, `
-      <form class="passo${contexto.familia ? " escolhaFamilia" : ""}${pacote ? " motivoPrimeiro" : ""}" id="direct" novalidate autocomplete="off">
+      <form class="passo${contexto.familia ? " escolhaFamilia" : ""}${pacote ? " motivoPrimeiro" : ""}${completarFicha ? " completarFicha" : ""}" id="direct" novalidate autocomplete="off">
         ${catalogo ? contexto.alvosHtml : ""}
         ${opcoes.length ? `<h3>${cartorio ? "Qual documento você quer?" : esc(contexto.pergunta || "O que você quer consultar?")}</h3>
           <div id="options">${pacote ? pacote.map((g, j) => linhaPacote(g, g.opcional && !pacote[j - 1]?.opcional)).join("")
             : opcoes.map((x, j) => x ? opcao(x, catalogo ? (x.marcada ?? true) : +inteiro === j,
               cartorio ? ["Imagem do registro em PDF", "Documento assinado pelo cartório"][j] : x.descricao) : "").join("")}</div>` : ""}
         ${campo}${contexto.extra || ""}
-        ${pacote ? "" : `<h3 id="pergunta">Para que é esta consulta?</h3>
+        ${!pedirMotivo ? "" : `<h3 id="pergunta">Para que é esta consulta?</h3>
         <div class="mt" role="group" aria-labelledby="pergunta">
           ${motivos.map(m => '<button type="button" aria-pressed="false">' + m + '</button>').join("")}
         </div>`}
@@ -327,7 +345,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     }
     const motivo = () => {
       if (motivoCaso && !motivoCaso.hidden) return contexto.motivoCaso;
-      const escolha = pacote ? contexto.motivoInicial : f.querySelector('.mt [aria-pressed="true"]')?.textContent;
+      const escolha = !pedirMotivo ? contexto.motivoInicial : f.querySelector('.mt [aria-pressed="true"]')?.textContent;
       return escolha === "Outro" ? cleanSpaces($("why").value) : escolha || "";
     };
     let versao = 0, timer, confirmado;
@@ -433,6 +451,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     // Cada preço pertence a uma fonte. Na seleção manual uma fonte compartilhada
     // só soma na primeira família marcada, assim como no pedido.
     function precoFamilia(grupo, selecionadas, cotacao) {
+      // Os cartórios do Completar Ficha são alternativas. Cada UF mostra o próprio preço.
+      if (grupo.cartorio) selecionadas = selecionadas.filter(s => s === grupo || !s.cartorio);
       if (grupo.salva) return "Já Tem";
       if (!grupo.disponivel) return grupo.pendente ? "Em andamento" : "Indisponível";
       const pos = selecionadas.indexOf(grupo);
@@ -495,7 +515,9 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       const selecao = selecionadas();
       if (pacote) {
         pacote.forEach((g, j) => {
-          botoes[j].querySelector(".pr").textContent = precoFamilia(g, selecao, cotacao);
+          const preco = botoes[j].querySelector(".pr");
+          preco.textContent = precoFamilia(g, selecao, cotacao);
+          preco.toggleAttribute("data-cota", preco.textContent === "Na Cota");
         });
       } else if (catalogo) {
         const cobertas = new Map();
@@ -545,10 +567,15 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         impedimento = "Preencha o Nome para Continuar";
       } else if (motivoCaso && !motivoCaso.hidden && !motivoValido()) {
         impedimento = "Troque o Motivo para Continuar";
+      } else if (completarFicha && !motivoValido()) {
+        impedimento = $("outro").hidden ? "Escolha o Motivo" : "Escreva o Motivo";
       }
+      if (completarFicha && !itens.length) impedimento = "Marque o que Consultar";
+      // No Completar Ficha o botão conta as fontes, não as famílias.
+      const acao = completarFicha ? "Consultar " + itens.length + (itens.length === 1 ? " Fonte" : " Fontes") : undefined;
       const uso = unidades > 0 && !cota?.cheia ? porEixo[cota?.eixo] ?? unidades : 0;
       const pe = rodapePedidoEstudio({
-        botao, quantidade: n, custo, saldo, cota, uso, prazo: texto(cotacao?.prazo),
+        botao, acao, quantidade: completarFicha ? Math.min(n, 1) : n, custo, saldo, cota, uso, prazo: texto(cotacao?.prazo),
         impedimento: falhou ? "Conferir Valor Novamente" : impedimento,
         alternativa: () => sugerirRetirada(selecao, saldo, cotacao),
       });
@@ -560,7 +587,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       // Preserve os valores individuais ao comparar opções ou explicar o Pix.
       for (const opcao of botoes) {
         const preco = opcao.querySelector(".pr");
-        preco.hidden = selecao.length === 1 && opcao.ariaPressed === "true" && !impedimento && !pix && !falhou
+        preco.hidden = !completarFicha && selecao.length === 1 && opcao.ariaPressed === "true" && !impedimento && !pix && !falhou
           && (custo != null || preco.textContent === "Na Cota");
       }
       if (rural && $("porCodigo")) {
@@ -587,9 +614,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           pessoaId: contexto.pessoaId, familia: contexto.familia, nacional: itens.some(x => x.chave === "busca_processual_nacional"),
           descobrir: estado, motivo: motivo(),
           origemBens: cartorio && !!contexto.pessoaId,
-          pacote: pacote ? selecionadas().map(g => ({
-            familia: g.chave, titulo: g.nome, simbolo: g.simbolo, fontes: g.fontes.map(x => x.chave),
-          })) : undefined,
+          pacote: pacote ? familiasDoEnvio(selecionadas()) : undefined, completar: completarFicha || undefined,
           motivoCaso: rural && motivoCaso && !motivoCaso.hidden ? contexto.motivoCaso : undefined,
         },
       };
@@ -773,7 +798,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       precos = null;
       if (vigente(f)) totais();
     });
-    if (pacote) {
+    if (!pedirMotivo) {
       if (contexto.motivoInicial === "Outro") {
         f.querySelector(".motivos").after($("outro"));
         $("outro").hidden = false;

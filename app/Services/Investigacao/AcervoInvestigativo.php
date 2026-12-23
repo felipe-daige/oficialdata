@@ -123,6 +123,7 @@ final class AcervoInvestigativo
         unset($no);
         if ($somenteLocais) {
             // Escolher não abre a ficha e não registra os vínculos encontrados no grafo.
+            // A cidade só nomeia o endereço na linha do cartório do Completar Ficha.
             $locais = collect($rede['nos'])->where('tipo_informacao', 'localizacao')->keyBy('id');
             $arestas = collect($rede['arestas'])->filter(fn ($a) => ($a['de'] === $rede['raiz'] && $locais->has($a['para']))
                 || ($a['para'] === $rede['raiz'] && $locais->has($a['de'])));
@@ -130,7 +131,7 @@ final class AcervoInvestigativo
 
             return ['rede' => [
                 'raiz' => $rede['raiz'],
-                'nos' => $locais->only($ligados)->values()->map(fn ($n) => \Illuminate\Support\Arr::only($n, ['id', 'tipo_informacao', 'uf'])),
+                'nos' => $locais->only($ligados)->values()->map(fn ($n) => \Illuminate\Support\Arr::only($n, ['id', 'tipo_informacao', 'uf', 'cidade'])),
                 'arestas' => $arestas->values()->map(fn ($a) => \Illuminate\Support\Arr::only($a, ['de', 'para', 'visto_em'])),
             ]];
         }

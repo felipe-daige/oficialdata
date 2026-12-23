@@ -238,7 +238,8 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   }
 
   // A UF está no nó. A data em que aquele endereço foi visto está na aresta da raiz.
-  function estados(rede) {
+  // Um endereço por UF, o mais recente primeiro.
+  function enderecos(rede) {
     if (!rede) return [];
     const vistos = new Map();
     for (const a of rede.arestas) {
@@ -249,8 +250,11 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     }
     const locais = rede.nos.filter(n => n.tipo_informacao === "localizacao" && n.uf && vistos.has(n.id));
     locais.sort((a, b) => vistos.get(b.id).localeCompare(vistos.get(a.id)));
-    return [...new Set(locais.map(n => n.uf))];
+    const porUf = new Map();
+    for (const n of locais) if (!porUf.has(n.uf)) porUf.set(n.uf, { uf: n.uf, cidade: n.cidade });
+    return [...porUf.values()];
   }
+  const estados = rede => enderecos(rede).map(e => e.uf);
 
   // Na ficha, uma fonte pedida explicitamente também pode ser de outra UF.
   // Reutilize a lista da família sem o recorte do endereço mais recente.
@@ -276,7 +280,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   }
 
   function consultarPessoa({ pessoaId, casoId, familia, fonte, fontes, uf, municipio, titulo, rotulos, resultado, nova, motivo, motivoCaso,
-    listaFontes, origem, voltar, confirmarSugestao }) {
+    listaFontes, origem, voltar, confirmarSugestao, completar }) {
     if (listaFontes) {
       return gaveta.abrir({ titulo, selo: icone("list"), etapa: 0, corpo: listaFontes, origem });
     }
@@ -292,7 +296,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     }
     return escolher({
       p: { id: pessoaId, casoId }, chave: familia, fixa: true, uf, municipio, titulo, rotulos, voltar, nova, motivo, motivoCaso, recorte: !!fontes,
-      pedidas: new Set(fontes || (fonte ? [fonte] : [])), confirmarSugestao,
+      pedidas: new Set(fontes || (fonte ? [fonte] : [])), confirmarSugestao, completar,
     });
   }
 
@@ -448,20 +452,21 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     const textoCaso = entrada.nova && entrada.motivoCaso?.replace(/\s+/g, " ");
     const pacote = entrada.pacote || (textoCaso ? motivos.find(m =>
       !m.nome.localeCompare(textoCaso, "pt-BR", { sensitivity: "base" })) || motivos.at(-1) : null);
-    const lista = !!(chave || pedidas?.size || pacote);
+    const { completar } = entrada;
+    const lista = !!(chave || pedidas?.size || pacote || completar);
     // A família também lista as próprias opções ao lado das fontes pedidas.
-    const linhas = pacote ? pacote.familias.length + (pacote.opcionais?.length || 0) || 7 :
+    const linhas = completar ? 7 : pacote ? pacote.familias.length + (pacote.opcionais?.length || 0) || 7 :
       Math.max(pedidas?.size || 0, inicial ? Math.max(2, inicial.opcoes({ catalogo: [] }).length) : 0) || 3;
     const { corpo, pe } = esqueleto({ def: !pacote && inicial, linhas: Math.min(7, linhas), preco: lista });
     const espera = corpo.firstElementChild;
     if (entrada.nova || pacote || entrada.motivoCaso) espera.classList.add("motivoPrimeiro");
     const voltar = entrada.voltar || (fixa ? () => mostrarObjetivos(p, null, entrada.motivoCaso) : () => buscar(chave, q, destaque));
-    gaveta.abrir({ titulo: inicial?.titulo || entrada.titulo || "Nova Consulta", apoio: inicial?.rotulo,
-      etapa: 0, selo: icone(inicial?.simbolo || "busca"), corpo, pe, voltar: entrada.voltar });
+    gaveta.abrir({ titulo: completar ? "Completar Ficha" : inicial?.titulo || entrada.titulo || "Nova Consulta", apoio: inicial?.rotulo,
+      etapa: 0, selo: icone(completar ? "brilho" : inicial?.simbolo || "busca"), corpo, pe, voltar: entrada.voltar });
     try {
       // Ficha, catálogo, endereços e cadastro saem juntos. A prévia do cadastro
       // aceita só o id da ficha, e o documento vem da própria conta.
-      const locais = p.id && !pedidas?.size && (pacote || ["processos", "dividas", "certidoes"].includes(chave));
+      const locais = p.id && !pedidas?.size && (pacote || completar || ["processos", "dividas", "certidoes"].includes(chave));
       const ler = (leitura, fn) => p.id ? daPessoa(p.id, leitura, fn) : fn();
       const assets = document.getElementById("consultasAssets").dataset;
       if (lista) precarregar?.();
@@ -495,6 +500,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
         await montarPacote(comuns, espera);
         return;
       }
+      if (completar) return montarCompletar({ ...comuns, enderecos: enderecos(perfil?.rede) }, espera);
       const fonte = pedidas?.size === 1 && catalogo.find(f => pedidas.has(f.chave));
       chave ||= familiaDaFonte(fonte, tipo) || "avulsa";
       const def = familias[chave] || {
@@ -698,6 +704,128 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
             if (b.disabled) b.ariaPressed = "false";
           });
         });
+      },
+    }), origem);
+  }
+
+  // Completar Ficha: o mesmo pacote com todas as famílias. Já vem marcado o que
+  // falta. O que foi consultado há pouco fica desmarcado e pode ser atualizado.
+  // O cartório fica à parte, desmarcado, uma UF por pedido.
+  const RECENTE = 30 * 86400000;
+  const nomesCompletar = {
+    [quod]: "Cadastro Quod", [privada]: "Base Privada", [socios]: "Empresas", cadastro: "Sócios",
+    [nacional]: "Busca Nacional de Processos", protestos: "Protestos", pgfn_devedores: "PGFN",
+    pge_sp_divida_ativa: "PGE-SP", cnd_federal: "CND Federal", cndt: "CNDT",
+    credito_score_pf: "Score de Crédito", credito_score_pj: "Score de Crédito", historico_veicular: "Histórico de Veículos",
+  };
+  function montarCompletar(info, origem) {
+    const { p, historico, tipo, alvo, enderecos: locais } = info;
+    const salvas = anteriores(historico, null, true);
+    const idade = data => {
+      const [d, m, a] = data?.split("/").map(Number) || [];
+      return a ? Date.now() - new Date(a, m - 1, d) : Infinity;
+    };
+    const linhas = [
+      ...["localizar", "vinculos", "processos", "dividas", "certidoes", "credito"].map(chave => ({ chave, def: familias[chave] })),
+      { chave: "veiculos", familia: "bens", nome: "Veículos", simbolo: "car", def: familias.bens, so: "historico_veicular" },
+    ];
+    const grupos = [];
+    for (const linha of linhas) {
+      const { chave, def } = linha;
+      const itens = itensDaFamilia({ ...info, chave, def, manual: chave === "dividas" })
+        .filter(f => linha.so ? f.chave === linha.so : def.iniciais.includes(f.chave));
+      const prontas = itens.filter(f => f.disponivel);
+      const pendente = itens.some(f => f.pendente);
+      if (!prontas.length && !pendente) continue;
+      const faltam = prontas.filter(f => !(idade(salvas.get(f.chave)?.data) <= RECENTE));
+      const datas = prontas.map(f => salvas.get(f.chave)?.data).filter(Boolean);
+      const recente = prontas.length && !faltam.length && datas.sort((a, b) => idade(a) - idade(b))[0];
+      grupos.push({
+        chave, familia: linha.familia, nome: linha.nome || def.titulo, simbolo: linha.simbolo || def.simbolo, pendente,
+        consultado: recente ? "Consultado em " + recente : "", falta: !recente, iniciais: recente ? prontas : faltam,
+      });
+    }
+    // Pesquisa de matrículas por estado. Sem endereço na ficha, a UF é escolhida no formulário.
+    const pesquisa = itensDaFamilia({ ...info, chave: "bens", def: familias.bens }).find(f => f.chave === imoveis);
+    if (pesquisa?.disponivel) {
+      const ufs = locais.length ? locais : alvo.uf ? [{ uf: alvo.uf }] : [{}];
+      ufs.forEach(({ uf, cidade }, i) => grupos.push({
+        chave: "imoveis" + (uf || ""), familia: "bens", nome: uf ? "Imóveis em " + uf : "Imóveis", simbolo: "home",
+        cartorio: true, uf, iniciais: [pesquisa],
+        consultado: !uf ? "Escolha o estado ao marcar" : cidade ? "Pelo endereço de " + tituloEstudio(cidade) : "Pelo endereço da ficha",
+        antes: i ? "" : `<div class="noCartorio"><h3>No Cartório</h3>
+          <p class="apoio">Emolumento cobrado à parte. Chega em minutos.</p></div>`,
+      }));
+    }
+    const unicas = new Map(grupos.flatMap(g => g.iniciais).map(f => [f.chave, f]));
+    const contexto = pedidoDaPessoa(info, [...unicas.values()]);
+    const porChave = new Map(contexto.itens.map(f => [f.chave, f]));
+    const lista = new Intl.ListFormat("pt-BR");
+    const padrao = info.uf || alvo.uf;
+    function aplicarUf(uf) {
+      for (const g of grupos) {
+        g.fontes = g.iniciais.filter(f => !f.ufs?.length || f.ufs.includes(uf)).map(f => porChave.get(f.chave));
+        g.descricao = g.consultado || lista.format(g.fontes.map(f => nomesCompletar[f.chave] || texto(tituloEstudio(f.nome))));
+        g.disponivel = g.fontes.length > 0;
+      }
+    }
+    aplicarUf(padrao);
+    // Só na Cota olha cada família sozinha. A cotação da seleção confirma o valor.
+    const gratis = g => {
+      const previa = window.estimarCotaConsultas(contexto.celulas(g.fontes));
+      return !previa.aCotar && previa.total === 0;
+    };
+    const atalhos = [["Tudo que Falta", g => g.falta], ["Só na Cota", g => g.falta && gratis(g)], ["Nenhum", () => false]];
+    for (const g of grupos) Object.assign(g, { marcada: g.disponivel && !g.cartorio && g.falta, arte: icon(g.simbolo) });
+    const motivoCaso = info.motivoCaso;
+    let form, botoes, atualizar;
+    function sincronizar() {
+      const cartorio = grupos.find((g, i) => g.cartorio && botoes[i].ariaPressed === "true");
+      const estado = form.querySelector("#alvo-0-uf");
+      // A UF do cartório vale para todo o pedido. Sem cartório, vale o endereço mais recente.
+      contexto.camposOcultos = new Set(cartorio?.uf ? ["uf"] : []);
+      if (estado && cartorio?.uf) estado.value = cartorio.uf;
+      aplicarUf(cartorio ? cartorio.uf || estado?.value : padrao);
+      grupos.forEach((g, i) => {
+        const b = botoes[i];
+        b.querySelector(".apoio").textContent = g.descricao;
+        b.disabled = !g.disponivel;
+        if (b.disabled) b.ariaPressed = "false";
+      });
+      // Tudo que Falta ignora o cartório. Os outros atalhos também o desmarcam.
+      const escolhidos = grupos.map((g, i) => botoes[i].ariaPressed === "true");
+      const atual = atalhos.findIndex(([, regra], j) => grupos.every((g, i) =>
+        botoes[i].disabled || (g.cartorio && !j) || escolhidos[i] === (!g.cartorio && regra(g))));
+      form.querySelectorAll(".atalhosCompletar button").forEach((b, j) => b.ariaPressed = String(j === atual));
+    }
+    return open(Object.assign(contexto, {
+      titulo: "Completar Ficha", simbolo: "brilho", familia: "pacote", completarFicha: true,
+      apoio: "Para " + (nome(p) || documento(p)), pacote: grupos, pergunta: "Já Marcado", motivoCaso,
+      alvosHtml: `<div class="atalhosCompletar" role="group" aria-label="Marcar Rápido">
+        ${atalhos.map(([rotulo], j) => `<button type="button" aria-pressed="${!j}">${rotulo}</button>`).join("")}</div>`,
+      extra: contexto.extra + (motivoCaso ? `<div class="motivoCaso" id="motivoCaso">
+        ${icon("doc")}<span class="pessoaDados"><span class="apoio">Motivo do Caso</span><b>${esc(motivoCaso)}</b></span>
+        <button type="button" class="acaoFicha" id="trocarMotivo">Trocar</button></div>` : ""),
+      configurar(f, b, _, refazer) {
+        [form, botoes, atualizar] = [f, b, refazer];
+        form.querySelectorAll(".atalhosCompletar button").forEach((botao, j) => botao.onclick = () => {
+          // O atalho nunca marca o cartório. Só na Cota e Nenhum também o desmarcam.
+          grupos.forEach((g, i) => {
+            if (!botoes[i].disabled && (!g.cartorio || j)) botoes[i].ariaPressed = String(!g.cartorio && atalhos[j][1](g));
+          });
+          sincronizar();
+          atualizar();
+        });
+        form.querySelector("#alvo-0-uf")?.addEventListener("input", () => {
+          if (!contexto.camposOcultos?.size) sincronizar();
+        });
+        sincronizar();
+      },
+      aoMarcar(botao) {
+        const g = grupos[botoes.indexOf(botao)];
+        if (g.cartorio && botao.ariaPressed === "true")
+          grupos.forEach((outro, i) => { if (outro.cartorio && outro !== g) botoes[i].ariaPressed = "false"; });
+        sincronizar();
       },
     }), origem);
   }

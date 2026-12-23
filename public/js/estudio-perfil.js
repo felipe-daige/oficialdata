@@ -84,6 +84,7 @@ export function createProfile({
                     <div class="vDocument">${barra(148)}${caixa(32)}<small>${barra(53)}</small></div>
                 </div>
                 <div class="pfOverview"><div class="vTags">${caixa(106, 32, 18)}${caixa(166, 32, 18)}</div></div>
+                <span class="pfCompletar" aria-hidden="true">${caixa("100%", 40, 9)}</span>
                 <div class="vOptions">${caixa(44)}</div>
             </div>
             <div class="pfMeter"><span>${barra(50)} consultas previstas concluídas</span><progress value="0" aria-hidden="true"></progress></div>
@@ -747,6 +748,7 @@ export function createProfile({
         <div class="pfOverview">
             <div class="vTags">${tags.join("")}</div>
         </div>
+        <button type="button" id="pfCompletar" class="pfCompletar" aria-haspopup="dialog">${icon("brilho")}Completar Ficha</button>
         <details class="vOptions"><summary aria-label="Mais Ações">${icon("more")}</summary><div>
         <a href="${monitor}">${icon("bell")}Acompanhar</a>
         <button id="pfPrint">${icon("download")}PDF</button>
@@ -1297,6 +1299,7 @@ export function createProfile({
         for (const button of el.querySelectorAll(".pfFilters [data-mode], [data-index]"))
             button.addEventListener("click", requestCatalog, { once: true });
         $("#pfSummaryConsult").onclick = () => consultarPessoa({ nova: true });
+        $("#pfCompletar").onclick = () => consultarPessoa({ completar: true });
         $("#allSources").onclick = async (evento) => {
             options.open = false;
             const origem = evento.currentTarget;

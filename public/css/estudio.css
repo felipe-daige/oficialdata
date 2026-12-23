@@ -1882,14 +1882,14 @@ body.dark .odAvatar[data-avatar] {
 }
 #pfV4 .pfKicker { color: var(--tinta-suave, var(--m)); font-weight: 500; margin: 0; }
 #pfV4 .pfOverview,
-#pfV4 .pfLinks, #pfV4 .pfLinks > *, #pfV4 #pfSummaryConsult {
+#pfV4 .pfLinks, #pfV4 .pfLinks > *, #pfV4 :is(#pfSummaryConsult, #pfCompletar) {
     display: flex;
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
 }
 #pfV4 .pfOverview { justify-content: flex-end; max-width: 45%; }
-#pfV4 #pfSummaryConsult {
+#pfV4 :is(#pfSummaryConsult, #pfCompletar) {
     flex: none;
     flex-wrap: nowrap;
     white-space: nowrap;
@@ -1901,7 +1901,11 @@ body.dark .odAvatar[data-avatar] {
     font-weight: 600;
     justify-content: center;
 }
-#pfV4 #pfSummaryConsult:hover { background: #1249ad; }
+#pfV4 :is(#pfSummaryConsult, #pfCompletar):hover { background: #1249ad; }
+/* Completar Ficha: ação principal da ficha. No celular ocupa a própria linha. */
+#pfV4 .pfCompletar { flex: none; }
+#pfV4 span.pfCompletar { width: 168px; }
+#pfV4 #pfCompletar svg { width: 18px; height: 18px; }
 #pfV4 .pfSignals {
     display: flex;
     flex-wrap: wrap;
@@ -1953,8 +1957,9 @@ body.dark .odAvatar[data-avatar] {
 }
 @media (max-width: 820px) {
     #pfV4 .pfSignals :is(.pfSignal, summary) { min-height: 40px; }
-    #pfV4 .pfLinks > *, #pfV4 #pfSummaryConsult { min-height: 44px; }
+    #pfV4 .pfLinks > *, #pfV4 :is(#pfSummaryConsult, #pfCompletar) { min-height: 44px; }
     #pfV4 #pfSummaryConsult { padding-inline: 12px; gap: 6px; }
+    #pfV4 span.pfCompletar .es-caixa { min-height: 44px; }
     #pfV4 #pfNav .indexBtn { width: 44px; min-height: 44px; justify-content: center; }
     #pfV4 #pfNav .vFind { min-height: 44px; }
 }
@@ -1965,6 +1970,7 @@ body.dark .odAvatar[data-avatar] {
     #pfV4 #pfNav input::-webkit-search-cancel-button { margin-left: 0; }
 }
 @media (max-width: 680px) {
+    #pfV4 :is(#pfCompletar, span.pfCompletar) { order: 2; flex: 1 0 100%; }
     #pfV4 .pfLinks { grid-column: 1/-1; }
     #pfV4 .pfMeter progress { flex: 1; min-width: 60px; max-width: 160px; }
 }

@@ -1,0 +1,289 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { chromium } from "./Admin/playwright.mjs";
+import { componentes, separadoresVisiveis } from "./estudio-componentes.mjs";
+import { amostras } from "./estudio-amostras.mjs";
+
+// Completar Ficha: o botão da ficha, os atalhos de marcação, o cartório à parte,
+// um único pedido e o Próximo Passo quando o cartório responde por último.
+const d = amostras();
+const pf = d.busca.pessoas[0];
+const base = "/app/investigacao/estudio";
+const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
+    .replace(/{{.*?}}/g, "test").replace('data-saldo="test"', 'data-saldo="150"');
+const nacional = "busca_processual_nacional", imoveis = "pesquisa_previa_bens";
+const chaves = fontes => [...fontes].sort().join(",");
+const { completar, completarCota, completarCartorio } = d.pacotes;
+const fontesDe = cotacao => Object.keys(cotacao.precos_por_fonte_reais);
+const lote = d.lotes.pacote, processos = d.lotes.processos;
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+
+// O cartório ainda consulta quando as outras fontes do lote comum já responderam.
+function cartorioNaFila() {
+    const status = structuredClone(lote.final);
+    status.status = status.rede.status = "processando";
+    status.rede.encerrado_em = null;
+    Object.assign(status.rede.alvos[0].fontes.find(f => f.chave === imoveis), {
+        estado: "espera", desfecho: null, veredito: null, label: "Aguardando execução", disponivel: false,
+    });
+    return status;
+}
+
+async function cenario(width) {
+    const height = width === 390 ? 844 : 900;
+    const page = await browser.newPage({ viewport: { width, height }, hasTouch: width === 390, reducedMotion: "reduce" });
+    page.setDefaultTimeout(20000);
+    // A Quod da ficha foi consultada em 21/12/2026. Conta como recente.
+    await page.clock.install({ time: new Date("2026-12-23T15:00:00Z") });
+    const erros = [], pedidos = [], cotacoes = [];
+    const sim = { status: cartorioNaFila(), detalhe: lote.andamento, caso: null };
+    page.on("pageerror", e => erros.push(e.message));
+    await page.route("**/*", async route => {
+        const req = route.request();
+        const { pathname, hostname, searchParams } = new URL(req.url());
+        const json = obj => route.fulfill({ json: obj });
+        if (hostname !== "localhost") {
+            erros.push("Acesso externo " + hostname);
+            return route.abort();
+        }
+        if (pathname === base) return route.fulfill({ contentType: "text/html", body: html });
+        if (/^\/(js|css|images|binary_files)\//.test(pathname)) return route.fulfill({ path: "public" + pathname });
+        if (pathname === "/favicon.ico") return route.abort();
+        const body = req.postDataJSON();
+        if (pathname === base + "/ficha/" + pf.id) {
+            const ficha = structuredClone(d.ficha[pf.id]);
+            ficha.dados.historico = d.jaTem.dados.historico;
+            return json(ficha);
+        }
+        if (pathname === base + "/perfil/" + pf.id && req.method() === "POST") {
+            if (body.somente_locais) return json(d.comEndereco);
+            const raiz = { id: "alvo", rotulo: pf.nome, documento: pf.documento, tipo_pessoa: "PF", estado: "raiz", nivel: 0 };
+            if ((body.caso ?? null) !== sim.caso) erros.push("Caso incorreto na leitura do perfil");
+            return json({ rede: { raiz: raiz.id, nos: [raiz], arestas: [] }, pessoas: { alvo: pf.id }, estado: {}, revisao: 0,
+                caso: sim.caso, finalidade_lgpd: sim.caso ? "Cobrança de Dívida" : null });
+        }
+        if (pathname === base + "/catalogo/" + pf.id) return json(d.catalogosPacote.plano);
+        if (pathname === base + "/consultas/alvos") return json(body.previa ? d.alvos : d.confirmada);
+        if (pathname === "/app/consulta/nova/fontes/calcular-custo") {
+            cotacoes.push(body);
+            const cotacao = [completar, completarCota, completarCartorio]
+                .find(c => chaves(fontesDe(c)) === chaves(body.fontes));
+            if (cotacao) return json(cotacao);
+            erros.push("Sem amostra para " + body.fontes);
+            return route.abort();
+        }
+        if (pathname === "/app/consulta/nova/fontes/executar") {
+            pedidos.push(body);
+            return json({ success: true, consulta_lote_id: lote.final.consulta_lote_id, redirect_url: lote.pagina,
+                busca_nacional_lote_ids: [processos.final.consulta_lote_id] });
+        }
+        if (pathname === lote.pagina + "/status") return json(sim.status);
+        if (pathname === base + "/consultas/lote/" + lote.final.consulta_lote_id) return json(sim.detalhe);
+        if (pathname === processos.pagina + "/status") return json(processos.final);
+        if (pathname === base + "/consultas/lote/" + processos.final.consulta_lote_id) return json(processos.resultado);
+        if (pathname === "/app/consulta/nova/fontes/preco-cartorio" && searchParams.get("fonte") === "registradores_matricula") {
+            const uf = searchParams.get("uf");
+            if (searchParams.get("cartorio") === (uf === "SP" ? "2" : "1")) return json(d.onr[uf].preco);
+        }
+        erros.push(req.method() + " " + pathname);
+        return route.abort();
+    });
+    const g = page.locator("dialog.gaveta[open]");
+    const linha = k => g.locator('.op[data-familia="' + k + '"]');
+    const atalho = nome => g.locator(".atalhosCompletar button", { hasText: nome });
+    const enviar = g.locator("#sendOrder");
+    const marcadas = async (...esperadas) => {
+        assert.deepEqual(await g.locator('.op[aria-pressed="true"]').evaluateAll(bs => bs.map(b => b.dataset.familia)), esperadas);
+    };
+    const pressionado = async nome => {
+        assert.deepEqual(await g.locator('.atalhosCompletar [aria-pressed="true"]').allInnerTexts(), nome ? [nome] : []);
+    };
+    const cotado = async (cotacao, rotulo) => {
+        await g.locator("#sendOrder:enabled").waitFor();
+        assert.deepEqual(erros, []);
+        assert.equal(chaves(cotacoes.at(-1).fontes), chaves(fontesDe(cotacao)));
+        assert.equal(cotacoes.at(-1).finalidade_sensivel, "Cobrança de Dívida");
+        assert.match(await enviar.innerText(), rotulo);
+    };
+    const tema = () => page.evaluate(() => document.body.classList.contains("dark") ? "escuro" : "claro");
+    // Cada tela nos dois temas: sem estouro, sem separadores e dentro da tela.
+    const capturar = async nome => {
+        for (let i = 0; i < 2; i++) {
+            await page.mouse.move(width / 2, 4);
+            await page.evaluate(() => document.fonts.ready);
+            assert.deepEqual(await separadoresVisiveis(page, nome), []);
+            const dentro = await page.evaluate(() => {
+                const gaveta = document.querySelector("dialog.gaveta[open]");
+                const caixas = gaveta ? [gaveta, ...gaveta.querySelectorAll(".corpo, .pe, .op, .op b, .op .apoio, .atalhosCompletar button, .familiasPacote li, .proximoPasso")]
+                    : [...document.querySelectorAll("#pfV4 .vHero, #pfCompletar, #pfV4 .pfName")];
+                const largo = caixas.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.className || e.id);
+                // Título, fontes e preço de cada linha numa linha só.
+                const linhas = [...(gaveta?.querySelectorAll(".op[data-familia] :is(b, .apoio, .pr)") || [])]
+                    .filter(e => e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).fontSize) * 2)
+                    .map(e => e.textContent);
+                largo.push(...linhas);
+                return { largo, pagina: document.documentElement.scrollWidth <= innerWidth,
+                    baixo: !gaveta || gaveta.getBoundingClientRect().bottom <= innerHeight + 1 };
+            });
+            assert.deepEqual(dentro, { largo: [], pagina: true, baixo: true }, nome);
+            if (process.env.ESTUDIO_CAPTURAS) await page.screenshot({
+                path: `${process.env.ESTUDIO_CAPTURAS}/${nome}-${width}x${height}-${await tema()}.png`, animations: "disabled",
+            });
+            await page.evaluate(() => document.getElementById("theme").click());
+        }
+    };
+    try {
+        await page.goto("http://localhost" + base + "#perfil/" + pf.id);
+        await page.locator(".pfOffers[data-loaded]").waitFor({ state: "attached" });
+        const botao = page.locator("#pfCompletar");
+        assert.equal(await botao.innerText(), "Completar Ficha");
+        assert.equal(await botao.locator("svg").count(), 1);
+        if (width === 390) {
+            // No celular o botão ocupa a própria linha, abaixo do nome.
+            const [caixa, nome] = await Promise.all([botao.boundingBox(), page.locator("#pfV4 .pfName").boundingBox()]);
+            assert.ok(caixa.y > nome.y + nome.height && caixa.width > 300);
+        }
+        await capturar("01-ficha");
+
+        await botao.click();
+        await g.locator(".atalhosCompletar").waitFor();
+        await g.locator("#direct").waitFor();
+        assert.equal(await g.locator(".gt h2").innerText(), "Completar Ficha");
+        assert.match(await g.locator(".gt").innerText(), /Para Marina Teles Andrade/);
+        assert.deepEqual(await g.locator(".op").evaluateAll(bs => bs.map(b => b.dataset.familia)),
+            ["localizar", "vinculos", "processos", "dividas", "credito", "imoveisSP", "imoveisPR"]);
+        // A Quod de 21/12 fica desmarcada e pode ser atualizada. O cartório começa desmarcado.
+        await marcadas("vinculos", "processos", "dividas", "credito");
+        await pressionado("Tudo que Falta");
+        assert.equal(await linha("localizar").locator(".apoio").innerText(), "Consultado em 21/12/2026");
+        assert.ok(await linha("localizar").isEnabled());
+        assert.equal(await linha("dividas").locator(".apoio").innerText(), "Protestos, PGFN e PGE-SP");
+        assert.equal(await g.locator("#direct > h3").first().innerText(), "Já Marcado");
+        assert.match(await g.locator(".noCartorio").innerText(), /No Cartório\s+Emolumento cobrado à parte\. Chega em minutos\./);
+        assert.equal(await linha("imoveisSP").locator("b").innerText(), "Imóveis em SP");
+        assert.equal(await linha("imoveisSP").locator(".apoio").innerText(), "Pelo endereço de Campinas");
+        assert.equal(await linha("imoveisPR").locator(".apoio").innerText(), "Pelo endereço de Curitiba");
+        // O motivo vem antes do preço. Sem ele não há cotação.
+        assert.equal(await enviar.innerText(), "Escolha o Motivo");
+        assert.ok(await enviar.isDisabled());
+        assert.equal(cotacoes.length, 0);
+        await g.locator(".mt button", { hasText: "Cobrança de Dívida" }).click();
+        await cotado(completar, /^Consultar 6 Fontes, R\$\s3,90$/);
+        assert.match(await g.locator(".precoDados").innerText(), /Cota de Hoje\s+25 de 25 livres/);
+        assert.match(await linha("processos").locator(".pr").innerText(), /R\$\s3,90/);
+        assert.equal(await linha("dividas").locator(".pr").innerText(), "Na Cota");
+        assert.equal(await linha("dividas").locator(".pr[data-cota]").count(), 1);
+        assert.match(await linha("imoveisSP").locator(".pr").innerText(), /^≥ R\$\s11,62$/);
+        await g.locator(".corpo").evaluate(c => { c.scrollTop = 0; });
+        await capturar("02-aberta");
+
+        await atalho("Só na Cota").click();
+        await marcadas("vinculos", "dividas", "credito");
+        await pressionado("Só na Cota");
+        await cotado(completarCota, /^Consultar 5 Fontes pela Cota$/);
+        await capturar("03-so-na-cota");
+
+        await atalho("Nenhum").click();
+        await marcadas();
+        await pressionado("Nenhum");
+        assert.equal(await enviar.innerText(), "Marque o que Consultar");
+        assert.ok(await enviar.isDisabled());
+
+        // Marcar a pessoa recente à mão não aciona nenhum atalho.
+        await linha("localizar").click();
+        await pressionado(null);
+        await linha("localizar").click();
+        await atalho("Tudo que Falta").click();
+        await marcadas("vinculos", "processos", "dividas", "credito");
+        await pressionado("Tudo que Falta");
+        await cotado(completar, /^Consultar 6 Fontes, R\$\s3,90$/);
+
+        // Uma UF de cartório por pedido. A UF escolhida vale para o pedido inteiro.
+        await linha("imoveisSP").click();
+        await cotado(completarCartorio, /^Consultar 7 Fontes, R\$\s15,52$/);
+        assert.equal(cotacoes.at(-1).dados_pf[0].uf, "SP");
+        assert.ok(await g.locator('label[for="alvo-0-uf"]').isHidden());
+        // A outra UF continua com o próprio preço. Ela troca o cartório, não soma.
+        assert.match(await linha("imoveisSP").locator(".pr").innerText(), /^R\$\s11,62$/);
+        assert.match(await linha("imoveisPR").locator(".pr").innerText(), /^≥ R\$\s11,62$/);
+        const parana = await g.evaluate(el => {
+            const botao = k => el.querySelector('.op[data-familia="' + k + '"]');
+            botao("imoveisPR").click();
+            const estado = [botao("imoveisSP").ariaPressed, botao("dividas").querySelector(".apoio").textContent];
+            botao("imoveisSP").click();
+            return estado;
+        });
+        assert.deepEqual(parana, ["false", "Protestos e PGFN"]);
+        await marcadas("vinculos", "processos", "dividas", "credito", "imoveisSP");
+        await pressionado("Tudo que Falta");
+        await atalho("Tudo que Falta").click();
+        await marcadas("vinculos", "processos", "dividas", "credito", "imoveisSP");
+        await cotado(completarCartorio, /^Consultar 7 Fontes, R\$\s15,52$/);
+        assert.equal(await linha("dividas").locator(".apoio").innerText(), "Protestos, PGFN e PGE-SP");
+        await capturar("04-com-cartorio");
+
+        assert.equal(pedidos.length, 0);
+        await enviar.evaluate(b => { b.click(); b.click(); });
+        await g.locator('[aria-current="step"]', { hasText: "Consultando" }).waitFor();
+        assert.equal(pedidos.length, 1);
+        assert.deepEqual(pedidos[0], { ...cotacoes.at(-1), total_confirmado: completarCartorio.total_lote_reais });
+        assert.equal(chaves(pedidos[0].fontes), chaves(fontesDe(completarCartorio)));
+        assert.equal(pedidos[0].dados_pf[0].uf, "SP");
+        await g.locator(".topoPacote h3", { hasText: "Completando a Ficha" }).waitFor();
+        const grupo = k => g.locator('.familiasPacote [data-grupo="' + k + '"]');
+        assert.deepEqual(await g.locator(".familiasPacote li").evaluateAll(ls => ls.map(l => l.dataset.grupo)),
+            ["vinculos", "processos", "dividas", "credito", "bens"]);
+        assert.equal(await grupo("bens").locator("b").innerText(), "Imóveis em SP");
+        await grupo("dividas").locator(".seloPacote", { hasText: /R\$/ }).waitFor();
+        assert.equal(await grupo("bens").locator(".seloPacote").innerText(), "Na Fila");
+        assert.equal(await g.locator(".pe .proximoPasso").count(), 0);
+        await capturar("05-consultando");
+
+        // O cartório responde por último. O Próximo Passo pede as matrículas encontradas.
+        sim.detalhe = lote.resultado;
+        sim.status = lote.final;
+        await g.locator(".resumoPacote").waitFor();
+        assert.equal(await g.locator(".resumoPacote .topoPacote h3").innerText(), "Resumo da Ficha");
+        const cartao = g.locator(".pe .proximoPasso");
+        await cartao.waitFor();
+        assert.equal(await cartao.locator("b").innerText(), "Pedir as 2 Matrículas");
+        const valor = d.onr.SP.preco.preco.total + d.onr.PR.preco.preco.total;
+        await cartao.locator("button", { hasText: /R\$/ }).waitFor();
+        assert.equal((await cartao.locator("button").innerText()).replace(/\s/g, ""),
+            "Pediras2," + valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }).replace(/\s/g, ""));
+        await capturar("06-proximo-passo");
+        assert.equal(pedidos.length, 1);
+
+        // Com o motivo do caso, a gaveta cota sem pedir o motivo. Trocar volta aos atalhos.
+        await g.locator('[data-a="close"]').click();
+        await g.waitFor({ state: "detached" });
+        sim.caso = 7;
+        await page.evaluate(caso => history.replaceState({ caso }, ""), sim.caso);
+        await page.reload();
+        await page.locator(".pfOffers[data-loaded]").waitFor({ state: "attached" });
+        await page.click("#pfCompletar");
+        await cotado(completar, /^Consultar 6 Fontes, R\$\s3,90$/);
+        assert.equal(await g.locator("#motivoCaso b").innerText(), "Cobrança de Dívida");
+        assert.ok(await g.locator(".mt").isHidden());
+        await g.locator("#trocarMotivo").click();
+        assert.equal(await enviar.innerText(), "Escolha o Motivo");
+        assert.ok(await enviar.isDisabled());
+        await g.locator(".mt button", { hasText: "Outro" }).click();
+        assert.equal(await enviar.innerText(), "Escreva o Motivo");
+        await g.locator('[data-a="close"]').click();
+        assert.equal(pedidos.length, 1);
+        assert.deepEqual(erros, []);
+        console.log("Completar Ficha: atalhos, cartório, envio único e Próximo Passo", width, "OK");
+    } catch (e) {
+        console.error(erros, await g.count() ? await g.innerText() : await page.title(), cotacoes.at(-1));
+        throw e;
+    } finally {
+        await page.close();
+    }
+}
+
+try {
+    for (const width of [1440, 390]) await cenario(width);
+} finally {
+    await browser.close();
+}
