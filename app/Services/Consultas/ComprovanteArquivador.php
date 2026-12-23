@@ -652,8 +652,31 @@ class ComprovanteArquivador
         }
 
         try {
-            $documento = (string) ($bloco['pesquisado_documento'] ?? '');
+            // A lista inteira segue para a composição em partes. Um DOM único com centenas de
+            // matrículas esgotaria o worker antes que este catch pudesse preservar o resultado.
+            $pdf = app(Comprovante::class)->gerar($userId, 'pesquisa_previa_bens', $this->contexto($userId, 'pesquisa_previa_bens', $bloco));
 
+            return $this->guardar($pdf, $userId, 'pdf', $rotulo);
+        } catch (\Throwable $e) {
+            $this->avisar('falha ao gerar comprovante da Pesquisa Prévia', $userId, [
+                'protocolo' => $bloco['protocolo'] ?? null,
+                'erro' => $e->getMessage(),
+            ]);
+
+            return null;
+        }
+    }
+
+    /**
+     * O contexto do comprovante de uma fonte a partir do bloco guardado. Serve ao arquivamento e ao
+     * Resultado, que recompõe o comprovante de cada fonte sem tocar no arquivo arquivado.
+     *
+     * @param  array{documento?: string, nome?: string, consultado_em?: mixed}  $alvo
+     */
+    public function contexto(int $userId, string $chave, array $bloco, array $alvo = []): array
+    {
+        $documento = (string) ($alvo['documento'] ?? $bloco['pesquisado_documento'] ?? '');
+        if ($chave === 'pesquisa_previa_bens') {
             // 🔴 QUANDO A ORIGEM INFORMA O ALCANCE, É ELA QUE MANDA.
             //
             // Este PDF é o único documento da busca NEGATIVA — o ONR só emite relatório quando há
@@ -679,9 +702,7 @@ class ComprovanteArquivador
                 $cobertura['numeros_da_origem'] = true;
             }
 
-            // A lista inteira segue para a composição em partes. Um DOM único com centenas de
-            // matrículas esgotaria o worker antes que este catch pudesse preservar o resultado.
-            $pdf = app(Comprovante::class)->gerar($userId, 'pesquisa_previa_bens', [
+            return [
                 'bloco' => $bloco,
                 'documento' => $documento,
                 'cobertura' => $cobertura,
@@ -690,17 +711,51 @@ class ComprovanteArquivador
                 'hash_documento' => PdfReport::hashDocumento(
                     $userId, 'pesquisa-previa', (string) ($bloco['protocolo'] ?? ''), $documento,
                 ),
-            ]);
-
-            return $this->guardar($pdf, $userId, 'pdf', $rotulo);
-        } catch (\Throwable $e) {
-            $this->avisar('falha ao gerar comprovante da Pesquisa Prévia', $userId, [
-                'protocolo' => $bloco['protocolo'] ?? null,
-                'erro' => $e->getMessage(),
-            ]);
-
-            return null;
+            ];
         }
+        if ($chave === 'participacao_societaria') {
+            $registros = [];
+            foreach (['Participações Atuais' => $bloco['participacoes'] ?? [], 'Participações Encerradas' => $bloco['encerradas'] ?? []] as $grupo => $participacoes) {
+                foreach (array_values((array) $participacoes) as $participacao) {
+                    $registros[] = $this->linhaParticipacaoPdf((array) $participacao) + ['grupo' => $grupo];
+                }
+            }
+
+            return [
+                'bloco' => $bloco,
+                'documento' => $documento,
+                'alvo_nome' => $alvo['nome'] ?? '',
+                'consultado_em' => $alvo['consultado_em'] ?? $bloco['consultado_em'] ?? null,
+                'registros' => $registros,
+                'competencia_br' => $this->competenciaBr($bloco['competencia'] ?? null),
+                'confianca' => ($bloco['confianca'] ?? 'INDICIO') === 'INDICIO'
+                    ? 'Indício, não é prova de titularidade'
+                    : (string) $bloco['confianca'],
+                'criterio' => Documento::ehCnpj($documento)
+                    ? 'CNPJ do sócio publicado sem máscara pela Receita'
+                    : 'Seis dígitos centrais do CPF e nome completo',
+                'hash_documento' => PdfReport::hashDocumento(
+                    $userId, 'participacao-societaria', (string) ($bloco['competencia'] ?? ''), $documento,
+                ),
+            ];
+        }
+        $fonte = app(FonteRegistry::class)->get($chave);
+        $procedencia = (array) ($bloco['origem_paginas'] ?? []);
+        $assinatura = self::assinaturaDaOrigem($procedencia);
+
+        return array_filter([
+            'bloco' => $bloco,
+            'documento' => $documento,
+            'alvo_nome' => (string) ($alvo['nome'] ?? ''),
+            'mensagem' => (string) ($bloco['mensagem'] ?? ''),
+            'consultado_em' => $bloco['consultado_em'] ?? $alvo['consultado_em'] ?? null,
+            'busca' => \App\Support\Consultas\BuscaReversa::de([$chave], [$chave => $bloco, '_alvo_contexto' => $alvo]),
+            'colunas' => $fonte instanceof Contracts\FonteSemComprovanteDaOrigem ? $fonte->colunasComprovante() : [],
+            'fichas' => $fonte instanceof Contracts\FonteComprovanteFicha ? $fonte->fichasComprovante($bloco) : [],
+            'procedencia' => $procedencia,
+            'hash_documento' => $assinatura !== ''
+                ? PdfReport::hashDocumento($userId, 'evidencia', $chave, $documento, $assinatura) : null,
+        ], static fn ($valor) => $valor !== null && $valor !== [] && $valor !== '');
     }
 
     /**
@@ -737,32 +792,11 @@ class ComprovanteArquivador
         }
 
         try {
-            $documento = (string) ($contexto['documento'] ?? '');
-            $ativas = array_values((array) ($bloco['participacoes'] ?? []));
-            $encerradas = array_values((array) ($bloco['encerradas'] ?? []));
-            $registros = [];
-            foreach (['Participações Atuais' => $ativas, 'Participações Encerradas' => $encerradas] as $grupo => $participacoes) {
-                foreach ($participacoes as $participacao) {
-                    $registros[] = $this->linhaParticipacaoPdf((array) $participacao) + ['grupo' => $grupo];
-                }
-            }
-            $pdf = app(Comprovante::class)->gerar($userId, 'participacao_societaria', [
-                'bloco' => $bloco,
-                'documento' => $documento,
-                'alvo_nome' => $contexto['alvo_nome'] ?? '',
-                'consultado_em' => $contexto['consultado_em'] ?? $bloco['consultado_em'] ?? null,
-                'registros' => $registros,
-                'competencia_br' => $this->competenciaBr($bloco['competencia'] ?? null),
-                'confianca' => ($bloco['confianca'] ?? 'INDICIO') === 'INDICIO'
-                    ? 'Indício, não é prova de titularidade'
-                    : (string) $bloco['confianca'],
-                'criterio' => Documento::ehCnpj($documento)
-                    ? 'CNPJ do sócio publicado sem máscara pela Receita'
-                    : 'Seis dígitos centrais do CPF e nome completo',
-                'hash_documento' => PdfReport::hashDocumento(
-                    $userId, 'participacao-societaria', (string) ($bloco['competencia'] ?? ''), $documento,
-                ),
-            ]);
+            $pdf = app(Comprovante::class)->gerar($userId, 'participacao_societaria', $this->contexto($userId, 'participacao_societaria', $bloco, [
+                'documento' => (string) ($contexto['documento'] ?? ''),
+                'nome' => $contexto['alvo_nome'] ?? '',
+                'consultado_em' => $contexto['consultado_em'] ?? null,
+            ]));
 
             return $this->guardar($pdf, $userId, 'pdf', $rotulo);
         } catch (\Throwable $e) {

@@ -22,6 +22,10 @@ final class Documento
      * As folhas fixas têm uma página cada. Uma folha com fluxo=true ocupa uma parte própria
      * e pode crescer. Só ela precisa ser medida antes de imprimir as outras partes.
      *
+     * Uma folha pode trazer a própria `vista` e os próprios `estilos` (um documento dentro de outro),
+     * `anexos` que entram logo depois da parte dela, `rodape` no lugar de "Emitido em" e `parte`: a
+     * página em que a folha começa chega às views em `$paginaDe[nome]`, já na medição final.
+     *
      * @param  list<string>  $anexos  Caminhos absolutos autorizados pelo chamador (AnexosPdf::caminho).
      * @param  ?string  $senha  Senha de abertura. Só para documento de uma parte e sem anexos: a junção não preserva a cifra.
      * @return string Bytes do PDF, com os anexos originais ao final, na ordem dada.
@@ -42,51 +46,54 @@ final class Documento
             throw new InvalidArgumentException('Informe pelo menos uma página por documento e por parte.');
         }
 
-        $paginasAnexas = 0;
-        foreach ($anexos as $arquivo) {
+        $contagem = [];
+        foreach ([...$anexos, ...array_merge(...array_map(static fn (array $p) => $p['anexos'] ?? [], $paginas))] as $arquivo) {
             if (! str_starts_with($arquivo, '/') || ! is_file($arquivo)) {
                 throw new InvalidArgumentException('O anexo precisa ser um arquivo local com caminho absoluto.');
             }
-            $contagem = AnexosPdf::paginas($arquivo);
-            if (! $contagem) {
-                throw new RuntimeException('Não foi possível contar as páginas de um anexo.');
-            }
-            $paginasAnexas += $contagem;
+            $contagem[$arquivo] ??= AnexosPdf::paginas($arquivo)
+                ?: throw new RuntimeException('Não foi possível contar as páginas de um anexo.');
         }
+        $depois = static fn (array $bloco) => array_merge(...array_map(static fn (array $p) => $p['anexos'] ?? [], $bloco));
+        $somar = static fn (array $arquivos) => array_sum(array_map(static fn (string $a) => $contagem[$a], $arquivos));
+        $paginasAnexas = $somar($anexos) + $somar($depois($paginas));
 
         $dados = [
             'conteudo' => $view,
             'emitidoEm' => CarbonImmutable::instance($dados['emitidoEm'] ?? now())->setTimezone(HoraBr::FUSO),
             'marcaCliente' => $marca?->cabecalho,
-            'logoOficial' => 'data:image/png;base64,'.base64_encode(File::get(public_path('binary_files/logo/oficialdata-pdf.png'))),
+            'logoOficial' => self::logoOficial(),
         ] + $dados;
 
         $blocos = self::blocos($paginas, $paginasPorParte);
         $dados['anexas'] = $paginasAnexas;
         $unicaParte = count($blocos) === 1;
-        if ($senha !== null && (! $unicaParte || $anexos !== [])) {
+        if ($senha !== null && (! $unicaParte || $paginasAnexas !== 0)) {
             throw new InvalidArgumentException('A senha de abertura exige um documento de uma parte, sem anexos.');
         }
-        $proprias = 0;
-        // Página em que começa cada parte marcada com 'parte' => nome, e a dos anexos: o índice e as
+        // Página em que começa cada folha marcada com 'parte' => nome, e a dos anexos do fim: o índice e as
         // remissões ("Pág. 6") de uma folha anterior leem daqui.
         $dados['paginaDe'] = [];
+        $inicio = 1;
         foreach ($blocos as $bloco) {
-            if (isset($bloco[0]['parte'])) {
-                $dados['paginaDe'][$bloco[0]['parte']] = $proprias + 1;
+            foreach ($bloco as $j => $pagina) {
+                if (isset($pagina['parte'])) {
+                    $dados['paginaDe'][$pagina['parte']] = $inicio + $j;
+                }
             }
             if (! $unicaParte && ! empty($bloco[0]['fluxo'])) {
-                [, $n] = self::parte($dados, $bloco, $proprias + 1, 0, medir: true);
-                $proprias += $n;
+                [, $n] = self::parte($dados, $bloco, $inicio, 0, medir: true);
+                $inicio += $n;
                 gc_collect_cycles();
             } else {
-                $proprias += count($bloco);
+                $inicio += count($bloco);
             }
+            $inicio += $somar($depois($bloco));
         }
-        $total = $proprias + $paginasAnexas;
-        $dados['paginaDe']['anexos'] = $proprias + 1;
+        $total = $inicio - 1 + $somar($anexos);
+        $dados['paginaDe']['anexos'] = $inicio;
 
-        if ($unicaParte && $anexos === []) {
+        if ($unicaParte && $paginasAnexas === 0) {
             return self::parte($dados, $blocos[0], 1, $total, unicaParte: true, senha: $senha)[0];
         }
 
@@ -98,17 +105,17 @@ final class Documento
             foreach ($blocos as $i => $bloco) {
                 $arquivo = $dir.'/parte-'.$i.'.pdf';
                 [$pdf, $n] = self::parte($dados, $bloco, $primeira, $total, unicaParte: $unicaParte);
-                $primeira += $n;
+                $primeira += $n + $somar($depois($bloco));
                 if (File::put($arquivo, $pdf) !== strlen($pdf)) {
                     throw new RuntimeException('Falha ao gravar uma parte do PDF.');
                 }
-                $partes[] = $arquivo;
+                array_push($partes, $arquivo, ...$depois($bloco));
                 unset($pdf);
                 gc_collect_cycles();
             }
 
             if ($unicaParte) {
-                $total = $primeira - 1 + $paginasAnexas;
+                $total = $primeira - 1 + $somar($anexos);
             }
 
             // Uma falha de junção não pode entregar um documento incompleto com total incorreto.
@@ -126,12 +133,33 @@ final class Documento
         }
     }
 
+    /**
+     * A logo sem transparência, sobre o branco da página. O PNG com canal alfa custava ao dompdf um laço por
+     * pixel em cada parte: 0,7 s de CPU por documento, mais que o resto de um comprovante de uma página.
+     */
+    private static function logoOficial(): string
+    {
+        static $uri;
+        if ($uri === null) {
+            $origem = imagecreatefromstring(File::get(public_path('binary_files/logo/oficialdata-pdf.png')));
+            $plana = imagecreatetruecolor(imagesx($origem), imagesy($origem));
+            imagefill($plana, 0, 0, imagecolorallocate($plana, 255, 255, 255));
+            imagecopy($plana, $origem, 0, 0, 0, 0, imagesx($origem), imagesy($origem));
+            ob_start();
+            imagepng($plana, null, 9);
+            $uri = 'data:image/png;base64,'.base64_encode((string) ob_get_clean());
+        }
+
+        return $uri;
+    }
+
     private static function blocos(array $paginas, int $limite): array
     {
         $blocos = [];
         $fixas = [];
         foreach ($paginas as $pagina) {
-            if ($fixas && (! empty($pagina['fluxo']) || count($fixas) === $limite)) {
+            $outra = $fixas && ($pagina['vista'] ?? null) !== ($fixas[0]['vista'] ?? null);
+            if ($fixas && (! empty($pagina['fluxo']) || count($fixas) === $limite || $outra)) {
                 $blocos[] = $fixas;
                 $fixas = [];
             }
@@ -201,7 +229,7 @@ final class Documento
             if ($fluxo) {
                 // Uma parte isolada já conhece a contagem real sem uma segunda renderização.
                 $total = $unicaParte ? $quantidade + $dados['anexas'] : $totalPaginas;
-                self::rodape($canvas, $dados, $primeira, $total);
+                self::rodape($canvas, $dados, $primeira, $total, $paginas[0]['rodape'] ?? null);
             } elseif ($quantidade !== count($paginas)) {
                 throw new RuntimeException("Conteúdo excedeu a área útil do PDF na parte iniciada na página {$primeira}.");
             }
@@ -272,9 +300,9 @@ final class Documento
     }
 
     /** A régua é em px a 96 dpi e o canvas usa pontos. O original do órgão nunca entra no canvas. */
-    private static function rodape(Canvas $canvas, array $dados, int $primeira, int $total): void
+    private static function rodape(Canvas $canvas, array $dados, int $primeira, int $total, ?string $texto): void
     {
-        $emissao = 'Emitido em '.$dados['emitidoEm']->format('d/m/Y \à\s H:i');
+        $emissao = $texto ?? 'Emitido em '.$dados['emitidoEm']->format('d/m/Y \à\s H:i');
         $comMarca = $dados['marcaCliente'] !== null;
         $canvas->page_script(static function (int $n, int $paginas, Canvas $pagina, FontMetrics $fontes) use ($primeira, $total, $emissao, $comMarca) {
             $fonte = $fontes->getFont('Archivo', 'normal');

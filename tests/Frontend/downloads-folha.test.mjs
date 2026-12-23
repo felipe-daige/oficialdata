@@ -13,6 +13,10 @@ ${comModelo ? '<template data-arquivo-andamento-modelo><span class="arquivo-anda
 let servidor, navegador, base, comModelo = true;
 before(async () => {
     servidor = createServer((req, res) => {
+        if (req.url.startsWith('/fila')) {
+            res.writeHead(202, { 'Content-Type': 'text/html; charset=utf-8' });
+            return res.end('<p data-aviso-download>O PDF deste lote está sendo montado.</p>');
+        }
         const js = req.url.startsWith('/downloads.js');
         res.writeHead(200, { 'Content-Type': js ? 'application/javascript' : 'text/html; charset=utf-8' });
         res.end(js ? readFileSync(new URL('../../resources/js/downloads.js', import.meta.url)) : pagina(comModelo));
@@ -45,5 +49,19 @@ test('sem o modelo na página, a roda de sempre', async () => {
     await p.goto(base);
     await p.evaluate(() => window.Downloads.begin(null));
     assert.equal(await p.locator('dialog.download-progress .download-progress-spinner').count(), 1);
+    await p.close();
+});
+
+test('arquivo que foi para a fila fecha a espera com aviso, não com erro', async () => {
+    const p = await navegador.newPage();
+    await p.goto(base);
+    await p.evaluate(() => {
+        window.toasts = [];
+        window.showToast = (texto, tipo) => window.toasts.push([texto, tipo]);
+        window.Downloads.download('/fila');
+    });
+    await p.waitForFunction(() => window.toasts.length > 0);
+    assert.deepEqual(await p.evaluate(() => window.toasts), [['O PDF deste lote está sendo montado.', 'info']]);
+    assert.equal(await p.locator('dialog.download-progress').count(), 0);
     await p.close();
 });

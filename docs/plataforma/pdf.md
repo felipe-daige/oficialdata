@@ -17,7 +17,7 @@ no mesmo PR, os templates velhos que substitui. No fim, `reports/` fica só com 
 | Tipo | PR do plano | Estado |
 |---|---|---|
 | Comprovante | 2 | concluido |
-| Resultado | 3 | pendente |
+| Resultado | 3 | concluido |
 | Ficha | 4 | concluido |
 | Dossiê do Caso | 5 | concluido |
 | Peça Jurídica | 6 | pendente |
@@ -25,6 +25,7 @@ no mesmo PR, os templates velhos que substitui. No fim, `reports/` fica só com 
 
 - [x] PR 1. Base compartilhada e amostra local em `pdf.amostra`, sem rota pública.
 - [x] PR 2. Comprovante de consulta, anexos e tabelas em fluxo.
+- [x] PR 3. Resultado da consulta e do lote, Busca Nacional inclusa.
 - [x] PR 7. Exportação: trilha, consentimento LGPD, alertas, acervo e processos num esqueleto só.
 - [ ] PR 8. Retirar o layout antigo depois das seis migrações. Os PDFs da Ficha do Imóvel ficam fora do redesenho.
 
@@ -116,7 +117,7 @@ Aviso de um item: faixa âmbar logo abaixo dele, nunca um bloco de avisos solto.
 - A página 1 resolve; o resto vem em "Lista Completa".
 - Comprovante: a lista impressa vai até `consultas.comprovantes.max_registros` (500; env `CONSULTAS_COMPROVANTE_MAX_REGISTROS`). Resultado, resumo e destaques contam a lista inteira. Com corte, a página 1 leva o aviso "Recortado" ("Exibindo 500 de 20.608. A lista inteira fica na consulta, na plataforma.") e a lista termina em "Fim do Recorte, 500 de 20.608". Motivo: o comprovante nasce dentro do job da consulta (600 s); 1.500 linhas custaram 131 s de CPU, e em 90 dias até 22/12/2026 houve listas de 20.608, 7.851 e 2.000 itens.
 - Geração em partes (dompdf por bloco de páginas) e junção por `pdfunite`, como `AnexosPdf` já faz, para não estourar memória.
-- Resultado com mais de 10 documentos: PDF do lote + ZIP com o Resultado de cada documento.
+- Resultado com mais de 10 documentos: PDF do lote + ZIP com o Resultado de cada documento. Dentro do Resultado, cada fonte imprime até 84 linhas (`Resultado::LINHAS_POR_FONTE`), com o recorte do comprovante; a grade do lote vai em partes de 120 documentos × 12 fontes.
 - Exportação: até 1.500 linhas no PDF, com faixa "Recortado" na página 1 e "Fim do Recorte" na última; a planilha leva até 50.000.
   O PDF nasce na requisição. Medido em 23/12/2026 com 8.214 registros (1.500 impressos, 106 páginas): 51,9 s de CPU e
   82 MB de pico, em trechos de 250 linhas (ver "Exportação" abaixo).
@@ -212,6 +213,37 @@ devolve `null`. A consulta conserva o desfecho da fonte.
 Testes locais com dados fictícios em `tests/Feature/Pdf/ComprovanteTest.php` e `tests/Feature/Pdf/DocumentoTest.php`.
 O Poppler confere as coordenadas do texto e a numeração de todas as páginas próprias, a URL assinada e os anexos.
 
+## Resultado da Consulta
+
+`App\Support\Pdf\Resultado` monta o PDF do botão "Baixar" do lote (`ConsultaController::baixarLote`), inclusive a
+Busca Nacional, a partir de `consulta_resultados`. Não há tela nova nem coluna nova.
+
+- Um documento: página 1 com quem foi consultado, "Resultado por Fonte" agrupado pelo desfecho (uma frase por grupo,
+  "Pág. N" em cada fonte), "Pedem Atenção" e a procedência compacta (QR 88, SHA do resultado e quem pediu). Depois, o
+  comprovante de cada fonte, refeito do resultado gravado por `Comprovante::paginas` com o contexto de
+  `ComprovanteArquivador::contexto`, com o rodapé "Anexo N de M do Resultado Nº ...", e o PDF do órgão intacto logo
+  atrás (cartório sai pela cópia sem requerente). O arquivo arquivado nunca é alterado.
+- Busca Nacional é um documento só: as fontes de todas as linhas do lote viram um Resultado com o mapa das UFs na
+  página 1. A planilha segue em `RelatorioBuscaNacional::planilha`.
+- Lote: página 1 com a barra de situação (com restrição, não confirmadas, sem restrição), "Pedem Atenção" pela
+  quantidade de restrições e a tabela "Por Fonte"; depois "Lista Completa", a grade documento × fonte por situação e
+  ordem alfabética, com as fontes numeradas na legenda. Até 10 documentos, os Resultados de cada um vêm no mesmo PDF.
+- `Resultado::plano` decide: mais de 10 documentos (ou mais de 60 partes) sai em ZIP, com `000-lote-{id}.pdf` e um
+  Resultado por documento; mais de 16 partes, ou ZIP, vai para a fila. `Resultado::agendar` encadeia um job por fatia
+  de até 60 partes, grava em Meus Arquivos (`arquivos/{user}/resultado-lote-*`) e marca
+  `consulta_lote.resultado_resumo.relatorio` (`gerando`, `pronto`, `erro`, com a versão dos resultados). O mesmo
+  botão entrega o arquivo pronto; enquanto monta, responde 202 com `data-aviso-download`, que o `downloads.js`
+  mostra como aviso.
+- A opção de senha saiu da exportação do lote: o PDF juntado pelo `pdfunite` não é cifrado pelo `SenhaPdf`.
+- `Documento::render` aceita, por folha, `vista`, `estilos`, `anexos` (juntados logo após a parte), `rodape` e
+  `parte` em qualquer folha (a página dela chega em `paginaDe`). A contagem de páginas inclui os anexos do meio.
+- Os logos de órgão entram como o JPEG pequeno de `LogoPdf::doArquivo`, e o da OficialData é achatado em fundo branco
+  uma vez por processo: o PNG com transparência custava ao dompdf um laço por pixel.
+
+Testes com dados fictícios em `tests/Feature/Pdf/ResultadoTest.php` (8 fontes, lotes de 3, 11 e 200) e o caminho da
+fila em `tests/Feature/ConsultaExportTest.php`. O PDF da consulta com a marca da Ficha, entregue pela API
+(`reports.consulta-lote`), segue fora do redesenho.
+
 ## Ficha da Pessoa e da Empresa
 
 O botão PDF da ficha do Estúdio chama `GET /app/investigacao/estudio/ficha/{id}/pdf` (`EstudioController::fichaPdf`,
@@ -304,8 +336,8 @@ Testes em `tests/Feature/Pdf/ExportacaoTest.php`, com a régua do rodapé confer
 
 ## Log de progresso
 
+- 23/12/2026 | Resultado da consulta e do lote em `pdf.resultado`, com comprovantes anexados, ZIP acima de 10 documentos e fila. Apagados `reports.busca-nacional`, as partes mortas de `reports.consulta-lote` e o PDF antigo da Busca Nacional.
 - 23/12/2026 | Exportação migrada para `pdf.exportacao`: trilha, consentimento LGPD, alertas sem texto fiscal, acervo e processos. Removidos `reports/trilha-atividade`, `lgpd-trilha-consentimento`, `alertas`, `acervo/*` e `processo/*`.
-
 - 23/12/2026 | Dossiê do Caso em `pdf.dossie` com tela própria, revisão da leitura com IA e ZIP com manifesto. Apagados o dossiê antigo (relatório, apresentação em paisagem, DOCX) e o Dossiê Judicial do admin.
 - 23/12/2026 | Ficha da Pessoa e da Empresa em PDF gerado no servidor, com os comprovantes anexados. Sai o `window.print()` da ficha do Estúdio e o CSS de impressão dela.
 

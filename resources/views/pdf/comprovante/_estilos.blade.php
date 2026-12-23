@@ -1,6 +1,6 @@
 /* As continuações deixam o topo livre também quando o dompdf quebra uma tabela. */
 @page { margin-top: 140px; margin-bottom: 69px; }
-@if ($primeira === 1)
+@if ($abertura)
     @page :first { margin-top: 0; }
     .primeiro-topo { padding-top: 40px; }
 @endif
@@ -51,7 +51,7 @@
 .junto { white-space: nowrap; }
 
 .lista thead, .lista thead tr { page-break-after: avoid; }
-@if ($primeira === 1 && ($longo || $fichas || $enderecos || $total > 2))
+@if ($abertura && ($longo || $fichas || $enderecos || $total > 2))
     .identificacao { margin-top: 16px; }
     .identificacao .quadro { padding: 16px 20px; min-height: 88px; }
     .identificacao .nome, .identificacao .origem { margin-top: 8px; }
@@ -67,6 +67,6 @@
         .secao { margin: 16px 0 8px; }
         .procedencia { margin-top: 16px; }
     @endif
-@elseif ($primeira > 1)
+@elseif (! $abertura)
     .secao { margin-top: 0; }
 @endif

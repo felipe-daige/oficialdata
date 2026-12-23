@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-22
+atualizado: 2026-12-23
 owner: OficialData
 tags: [plataforma, design-system]
 ---
@@ -110,7 +110,7 @@ Ficha renderizados da branch, 1440/390, claro/escuro.
   catálogo de consultas, cards de CND por UF e índice da documentação da API. Página de contrato e
   PDF seguem com o original.
 - Medido: 134 logos de 31,6 MB → 1,4 MB; imagens do `/documentacao` 11,1 MB → 382 KB.
-- **Logo em PDF (25/11/2026):** `App\Support\LogoPdf::dataUri($sigla)` + `reports.partials._logo-tribunal`. Usa
+- **Logo em PDF (25/11/2026):** `App\Support\LogoPdf::doArquivo` (o `dataUri($sigla)` e o `_logo-tribunal` saíram com o PDF antigo da busca nacional em 23/12/2026). Usa
   `public/images/orgaos/pdf/<arquivo>.jpg` (128 px, fundo da marca achatado, mesmo recorte do `simbolo_largura`),
   porque o GD da imagem não lê WEBP. Gerar com Pillow no host; SVG passa antes pelo `chromium --headless` do host.
   Sem arquivo, a seção sai sem logo; `LogoTribunalNoPdfTest` acusa tribunal da busca nacional que ficou sem.

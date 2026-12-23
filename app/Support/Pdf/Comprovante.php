@@ -5,6 +5,7 @@ namespace App\Support\Pdf;
 use App\Support\Documento as Identificador;
 use App\Support\HoraBr;
 use App\Support\PdfReport;
+use App\Support\Reports\AnexosPdf;
 use App\Support\Uf;
 use Carbon\CarbonImmutable;
 
@@ -15,6 +16,17 @@ class Comprovante
 
     /** O eventual anexo já passou pela autorização de AnexosPdf::caminho. */
     public function gerar(int $userId, string $chave, array $contexto, ?string $anexo = null): string
+    {
+        $paginas = $this->paginas($userId, $chave, $contexto, $anexo);
+
+        return Documento::render('pdf.comprovante.index', ['paginas' => $paginas, 'emitidoEm' => $paginas[0]['emitidoEm']]);
+    }
+
+    /**
+     * As folhas do comprovante, cada uma com os dados que a view lê. O Resultado junta as de várias fontes
+     * num documento só, com um teto de linhas menor. O original do órgão vai na última folha.
+     */
+    public function paginas(int $userId, string $chave, array $contexto, ?string $anexo = null, ?int $teto = null): array
     {
         $bloco = (array) ($contexto['bloco'] ?? []);
         unset($contexto['bloco']);
@@ -39,7 +51,7 @@ class Comprovante
         $fichas = FichasComprovante::de($chave, $dados, $anexo !== null);
         $resultado = ResultadoFonte::de($chave, ['registros' => $registros, 'fichas' => $fichas] + $dados);
         $lista = ListaComprovante::de($chave, $registros, (array) ($dados['colunas'] ?? []),
-            max(1, (int) config('consultas.comprovantes.max_registros', 500)));
+            max(1, $teto ?? (int) config('consultas.comprovantes.max_registros', 500)));
         $tipo = $lista['tipo'] ?? '';
         $total = count($registros);
         $anunciado = (int) ($dados['total_registros'] ?? 0);
@@ -96,13 +108,16 @@ class Comprovante
         if (mb_strlen($lembrete) > 100 && $alvo['identificador']) {
             $lembrete = $alvo['identificador'].', '.$fonte['nome'];
         }
-        $estilos = 'pdf.comprovante._estilos';
+        $comum = compact('titulo', 'numero', 'lembrete', 'emitidoEm', 'alvo', 'fonte', 'resultado', 'comercial', 'lista', 'tipo',
+            'total', 'fichas', 'mapa', 'longo', 'resumo', 'alertas', 'avisos', 'capturas', 'mensagem', 'nota', 'prova', 'enderecos',
+            'totalAlertas', 'recorte') + ['vista' => 'pdf.comprovante.index', 'estilos' => 'pdf.comprovante._estilos',
+                'anexas' => $anexo ? (int) AnexosPdf::paginas($anexo) : 0];
+        $paginas = array_map(static fn (array $pagina) => $pagina + $comum, $paginas);
+        if ($anexo) {
+            $paginas[array_key_last($paginas)]['anexos'] = [$anexo];
+        }
 
-        return Documento::render('pdf.comprovante.index', compact(
-            'paginas', 'estilos', 'titulo', 'numero', 'lembrete', 'emitidoEm', 'alvo', 'fonte', 'resultado', 'comercial',
-            'lista', 'tipo', 'total', 'fichas', 'mapa', 'longo', 'resumo', 'alertas', 'avisos', 'capturas', 'mensagem',
-            'nota', 'prova', 'enderecos', 'totalAlertas', 'recorte',
-        ), anexos: $anexo ? [$anexo] : []);
+        return $paginas;
     }
 
     private static function alvo(array $dados, string $documento): array

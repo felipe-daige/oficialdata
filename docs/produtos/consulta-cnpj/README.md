@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-22
+atualizado: 2026-12-23
 owner: OficialData
 tags: [produtos, consulta-cnpj]
 ---
@@ -910,9 +910,9 @@ Regularidade fiscal de pessoa jurídica. Estado medido em **2026-08-15**.
 
 - [x] 2026-09-28 — Tipo de entrada substitui o campo principal; associação CPF/CNPJ fica recolhida nos modos imóvel, telefone e placa.
 
-A exportação PDF inclui documentos da origem e, desde 16/10/2026, o comprovante privado da
-`investigativa_cpf`, com identificação explícita da OficialData e natureza de descoberta.
-Os demais comprovantes sintéticos continuam fora dos anexos; documentos excluídos não voltam.
+Desde 23/12/2026 a exportação do lote é o [Resultado da Consulta](../../plataforma/pdf.md#resultado-da-consulta):
+página 1 com o resultado por fonte e, atrás, o comprovante de cada fonte seguido do documento do órgão. Lote com
+mais de 10 documentos sai em ZIP pela fila, em Meus Arquivos. A opção de senha saiu.
 
 ## Resultado da consulta — interface (2026-09-07)
 
@@ -1602,6 +1602,8 @@ Rodada ampliada identificou 13 falhas anteriores à integração: 12 expectativa
 confirmou essas falhas; mantidas fora do escopo.
 
 ### Log de progresso
+
+- 23/12/2026 | Baixar do lote entrega o Resultado da Consulta com comprovantes anexados; acima de 10 documentos, ZIP pela fila.
 
 - 22/12/2026 | O Estúdio resolve uma ou várias pessoas e preserva a identidade do pedido ao repetir o envio.
 

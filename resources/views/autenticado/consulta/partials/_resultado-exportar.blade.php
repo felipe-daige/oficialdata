@@ -15,7 +15,6 @@
                                 path="/app/consulta/lote/{{ $lote->id }}/baixar" query="formato=pdf"
                                 modalId="modal-export-lote"
                                 overlay="download-overlay-lote"
-                                senha
-                                descricao="Relatório do lote com o parecer por CNPJ, pronto para enviar." />
+                                descricao="Resultado por fonte e o comprovante de cada uma. Lote grande sai em ZIP, em Meus Arquivos." />
                         </x-export-menu>
 @endif

@@ -16,7 +16,6 @@ use App\Models\Participante;
 use App\Models\ParticipanteGrupo;
 use App\Models\ParticipanteScore;
 use App\Models\SaldoTransacao;
-use App\Services\ConsultaReportService;
 use App\Services\Consultas\CadastroAlvoConsulta;
 use App\Services\Consultas\DesfechoLoteResolver;
 use App\Services\Consultas\DocumentosNomeados;
@@ -35,8 +34,7 @@ use App\Support\DataBr;
 use App\Support\Dinheiro;
 use App\Support\Documento;
 use App\Support\PapelParticipante;
-use App\Support\Reports\RelatorioPresetRegistry;
-use App\Support\Reports\SenhaPdf;
+use App\Support\Pdf\Resultado;
 use App\Support\Uf;
 use App\Support\VinculoParticipante;
 use Carbon\Carbon;
@@ -47,6 +45,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
 class ConsultaController extends Controller
@@ -131,7 +130,6 @@ class ConsultaController extends Controller
 
     public function __construct(
         protected SaldoService $saldoService,
-        protected ConsultaReportService $reportService,
         protected PricingCatalogService $pricingCatalogService,
         protected \App\Services\Entitlements\EntitlementService $entitlements,
         protected RiskScoreService $riskScore,
@@ -4750,10 +4748,8 @@ class ConsultaController extends Controller
     }
 
     /**
-     * Download do relatório de um lote — só PDF. Planilha (CSV/XLSX) saiu em 2026-09-29:
-     * ninguém além do contador usava, e mesmo ele pouco.
-     *
-     * Gera o relatório on-demand a partir dos dados em consulta_resultados.
+     * O Resultado do lote em PDF ({@see Resultado}), montado a partir de consulta_resultados. O que passa
+     * do tempo da requisição vai para a fila e para Meus Arquivos; o mesmo botão entrega o arquivo pronto.
      *
      * @return \Symfony\Component\HttpFoundation\Response
      */
@@ -4763,12 +4759,7 @@ class ConsultaController extends Controller
             return redirect()->route('login');
         }
 
-        $user = Auth::user();
-
-        $lote = ConsultaLote::where('id', $id)
-            ->where('user_id', $user->id)
-            ->with(['plano', 'resultados.participante'])
-            ->first();
+        $lote = ConsultaLote::where('id', $id)->where('user_id', Auth::id())->first();
 
         if (! $lote) {
             abort(404, 'Lote não encontrado.');
@@ -4787,19 +4778,27 @@ class ConsultaController extends Controller
                 ->with('export_erro', 'Este lote não possui resultados para exportar.');
         }
 
-        // A busca nacional tem relatório próprio: o genérico dava 309 páginas e estourava a memória (lote 1170).
-        if (\App\Services\Api\BuscaNacional\PainelBuscaNacional::ehBuscaNacional($lote)) {
-            $pdf = SenhaPdf::aplicar(app(\App\Services\Api\BuscaNacional\RelatorioBuscaNacional::class)->pdf($lote), $request);
-
-            return $this->comTokenDownload($pdf->download("busca_nacional_{$lote->id}.pdf"), $request);
+        $plano = Resultado::plano($lote);
+        if (! $plano['fila']) {
+            return $this->comTokenDownload(response(app(Resultado::class)->pdf($lote, $plano), 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'attachment; filename="resultado_lote_'.$lote->id.'.pdf"',
+            ]), $request);
         }
 
-        // O relatório acompanha o perfil ativo, sem perguntar nem aceitar override pela URL.
-        $presetSlug = RelatorioPresetRegistry::padraoParaUsuario($user);
+        $relatorio = (array) ($lote->resultado_resumo['relatorio'] ?? []);
+        $mesmaVersao = ($relatorio['versao'] ?? null) === Resultado::versao($lote);
+        if ($mesmaVersao && ($relatorio['status'] ?? null) === 'pronto' && Storage::disk('local')->exists((string) ($relatorio['caminho'] ?? ''))) {
+            return $this->comTokenDownload(Storage::disk('local')->download($relatorio['caminho']), $request);
+        }
+        $montando = $mesmaVersao && ($relatorio['status'] ?? null) === 'gerando'
+            && Carbon::parse($relatorio['pedido_em'] ?? '2000-01-01')->gt(now()->subMinutes(30));
+        if (! $montando) {
+            Resultado::agendar($lote, $plano);
+        }
 
-        $pdf = SenhaPdf::aplicar($this->reportService->gerarPdf($lote, $presetSlug), $request);
-
-        return $this->comTokenDownload($pdf->download("consulta_lote_{$lote->id}.pdf"), $request);
+        // O downloads.js lê o aviso no lugar do erro; aberto direto, o texto basta.
+        return response('<p data-aviso-download>'.e('O PDF deste lote está sendo montado. Ele fica em Meus Arquivos em alguns minutos, e este botão também o entrega quando estiver pronto.').'</p>', 202);
     }
 
     /**

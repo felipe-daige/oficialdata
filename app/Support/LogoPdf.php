@@ -15,12 +15,6 @@ final class LogoPdf
     /** @var array<string, ?string> */
     private static array $memo = [];
 
-    /** Logo do tribunal pela sigla (mesma regra do `x-logo-tribunal`). */
-    public static function dataUri(?string $sigla): ?string
-    {
-        return self::doArquivo(LogoTribunal::para($sigla)['logo'] ?? null);
-    }
-
     /**
      * Logo de qualquer marca pelo caminho do original (`images/orgaos/...`), como `config/orgaos.php`
      * e `EspecificacaoApi::orgao()` o publicam. A versão de PDF tem o mesmo nome, em `orgaos/pdf/`.

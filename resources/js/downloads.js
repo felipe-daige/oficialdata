@@ -48,7 +48,7 @@ if (!window.Downloads) {
         const frame = document.createElement('iframe');
         frame.name = token; frame.hidden = true;
         let poll, timeout, finished = false;
-        const finish = (error) => {
+        const finish = (error, aviso) => {
             if (finished) return;
             finished = true;
             clearInterval(poll); clearTimeout(timeout);
@@ -56,15 +56,18 @@ if (!window.Downloads) {
             done();
             // A resposta pode ainda estar sendo transferida para o disco.
             setTimeout(() => frame.remove(), 60000);
-            if (error) {
-                if (window.showToast) window.showToast(error, 'error');
-                else window.alert(error);
+            if (error || aviso) {
+                if (window.showToast) window.showToast(error || aviso, error ? 'error' : 'info');
+                else window.alert(error || aviso);
             } else onDone?.();
         };
         frame.addEventListener('load', () => {
             try {
                 const doc = frame.contentDocument;
-                if (doc?.location.href !== 'about:blank' && doc?.body?.textContent.trim()) {
+                // Arquivo grande vai para a fila: a resposta avisa onde ele vai estar.
+                const aviso = doc?.querySelector('[data-aviso-download]')?.textContent.trim();
+                if (aviso) finish(null, aviso);
+                else if (doc?.location.href !== 'about:blank' && doc?.body?.textContent.trim()) {
                     finish('Não foi possível baixar o arquivo. Confira sua sessão e tente novamente.');
                 }
             } catch { finish('Não foi possível baixar o arquivo. Tente novamente.'); }
