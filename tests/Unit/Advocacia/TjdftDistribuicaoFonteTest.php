@@ -100,12 +100,69 @@ it('roda para empresa de qualquer UF — o processo pode estar no DF', function 
 it('não vende pessoa física enquanto o ramo não for exercido', function () {
     // A origem atende CPF (com primeiro nome conferido na Receita, e filiação nas certidões
     // criminal e especial). A recusa é NOSSA — [[feedback-aceitapessoa-mais-estreito-que-a-origem]].
+    // A cível tem o ramo PF pronto (20/12/2026), mas sem a prova (`fontes_pf_liberadas`) segue só PJ.
+    config()->set('advocacia.fontes_pf_liberadas', []);
     expect((new TjdftCivelFonte)->aceitaPessoa())->toBe(['PJ']);
 
-    $pf = ['documento' => '08403652178', 'cpf' => '08403652178', 'tipo_pessoa' => 'PF'];
+    $pf = ['documento' => '08403652178', 'cpf' => '08403652178', 'tipo_pessoa' => 'PF', 'nome' => 'FELIPE DE TAL'];
 
     expect((new TjdftCivelFonte)->aplicavelPara($pf))->toBeFalse()
         ->and((new TjdftCivelFonte)->foraDeCobertura($pf))->toContain('pessoa física');
+});
+
+function alvoTjdftPf(array $extra = []): array
+{
+    return $extra + ['documento' => '08403652178', 'cpf' => '08403652178', 'tipo_pessoa' => 'PF', 'nome' => 'Felipe  de Tal', 'uf' => 'SP'];
+}
+
+it('cível com a prova na lista atende CPF e exige o nome, que a origem confere', function () {
+    config()->set('advocacia.fontes_pf_liberadas', ['certidao_tjdft_civel']);
+    $fonte = new TjdftCivelFonte;
+
+    expect($fonte->aceitaPessoa())->toBe(['PF', 'PJ'])
+        ->and($fonte->aplicavelPara(alvoTjdftPf()))->toBeTrue()
+        ->and($fonte->foraDeCobertura(alvoTjdftPf()))->toBeNull()
+        // Sem nome não roda, e o motivo aponta o campo.
+        ->and($fonte->aplicavelPara(alvoTjdftPf(['nome' => '  '])))->toBeFalse()
+        ->and($fonte->motivoIndisponivel(alvoTjdftPf(['nome' => ''])))->toContain('nome')
+        // 🔴 O orçamento não carrega `nome`: julgar o nome aqui apagaria todo orçamento de CPF. A porta
+        // dele é o requisito do catálogo.
+        ->and($fonte->foraDeCobertura(['documento' => '08403652178', 'tipo_pessoa' => 'PF']))->toBeNull()
+        ->and(config('advocacia.requisitos_pf.certidao_tjdft_civel'))->toBe(['nome'])
+        ->and(App\Services\Relatorios\ComposicaoImovel::saiComNomeENascimento('certidao_tjdft_civel'))->toBeTrue();
+});
+
+it('params do CPF levam o nome; os do CNPJ seguem só com o documento', function () {
+    config()->set('advocacia.fontes_pf_liberadas', ['certidao_tjdft_civel']);
+
+    expect((new TjdftCivelFonte)->params(alvoTjdftPf()))
+        ->toBe(['tipo_certidao' => 'CIVEL', 'documento' => '08403652178', 'nome' => 'Felipe de Tal'])
+        ->and((new TjdftCivelFonte)->params(alvoTjdft()))
+        ->toBe(['tipo_certidao' => 'CIVEL', 'documento' => '63112970000107']);
+});
+
+it('criminal, especial e falência seguem só PJ mesmo com a chave na lista de provadas', function () {
+    // Criminal e especial pedem filiação; falência é de empresa. O ramo PF é só da cível.
+    config()->set('advocacia.fontes_pf_liberadas', [
+        'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial',
+    ]);
+
+    foreach ([new TjdftFalenciaFonte, new TjdftCriminalFonte, new TjdftEspecialFonte] as $fonte) {
+        expect($fonte->aceitaPessoa())->toBe(['PJ'], $fonte->chave())
+            ->and($fonte->aplicavelPara(alvoTjdftPf()))->toBeFalse()
+            ->and($fonte->foraDeCobertura(alvoTjdftPf()))->toContain('pessoa física');
+    }
+});
+
+it('certidão PF em nome de outro CPF não vira veredito', function () {
+    $bloco = (new TjdftCivelFonte)->normalizar(['data' => [dadosTjdft([
+        'documento_certidao' => '11144477735',
+        'documento_consultado' => '08403652178',
+    ])]])['certidao_tjdft_civel'];
+
+    expect($bloco['status'])->toBe('INDETERMINADO')
+        ->and($bloco['mensagem'])->toContain('outro documento')
+        ->and($bloco['nada_consta'] ?? null)->toBeNull();
 });
 
 it('lê a certidão negativa e soma a validade do documento', function () {
@@ -333,7 +390,8 @@ it('está registrada, precificada, com marca — e À VENDA', function () {
             ->and($catalogo->precoDe($chave))->toBe(4.90)
             ->and(config("advocacia.custo_provedor_ciclo.{$chave}"))->toBe(0.00)
             ->and(config("advocacia.catalogo_fontes.{$chave}.uf_escopo"))->toBe(['DF'])
-            ->and(config("advocacia.catalogo_fontes.{$chave}.tipos_pessoa"))->toBe(['PJ'])
+            // A cível planeja CPF (ramo pronto, venda com a prova); as outras três, só CNPJ.
+            ->and(config("advocacia.catalogo_fontes.{$chave}.tipos_pessoa"))->toBe($chave === 'certidao_tjdft_civel' ? ['PF', 'PJ'] : ['PJ'])
             ->and(config("orgaos.por_fonte.{$chave}"))->toBe('tjdft')
             ->and(config("advocacia.esferas.{$chave}"))->toBe('estadual')
             ->and(App\Support\NomeFonte::de($chave))->not->toBe($chave);

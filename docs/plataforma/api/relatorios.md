@@ -126,7 +126,9 @@ Composição única em `ComposicaoImovel` (`vendedorEscritura`, `imovelEscritura
   disponíveis hoje; acende sozinha quando a cobertura chega. É de onde a Ficha desenha o mapa.
   A cível do TJ só conta se sair com nome, CPF e nascimento do vendedor (`DADOS_VENDEDOR_KIT`): a do
   TJSP exige gênero e RG ou CIN, e AL, RS, BA e GO pedem outros dados, então esses estados ficam
-  apagados até o pedido levar esses campos.
+  apagados até o pedido levar esses campos. Além da cível de `relatorios.tj`, o Kit soma as de
+  `relatorios.imovel.escritura.civel` (MT com as duas do SEC, 20/12/2026; DF com a do NUCER, acesa
+  desde a prova da PF em 22/12/2026).
 - UF apagada: `422` "Ainda não emitimos o kit da escritura neste estado.". Vendedor CNPJ, enquanto a CND
   federal não estiver disponível: `422` "Vendedor empresa ainda não entra no kit da escritura.".
 - Duplicata e caixa do ONR são as da certidão de inteiro teor (`motivoVendaBloqueada` da

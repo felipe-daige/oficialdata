@@ -225,17 +225,21 @@ class ComposicaoImovel
         return $saida;
     }
 
-    /** @return list<string> */
     /**
      * Certidões cíveis do TJ da UF que saem com o que o kit pede do vendedor (nome, CPF e nascimento).
      * A do TJSP, por exemplo, exige gênero e RG ou CIN: sem esses campos no pedido a origem recusa, e
      * a recusa é cobrada. Fica fora, e o estado só acende quando o formulário pedir esses dados.
+     * Soma as cíveis só do Kit (`relatorios.imovel.escritura.civel`), que não mexem em R1, R3 e R4.
      *
      * @return list<string>
      */
     private function civelEscritura(string $uf, string $tipoPessoa): array
     {
-        $civel = $this->essencial->certidoesTj($uf, $tipoPessoa)['civel'] ?? [];
+        $uf = strtoupper($uf);
+        $civel = array_values(array_unique(array_merge(
+            $this->essencial->certidoesTj($uf, $tipoPessoa)['civel'] ?? [],
+            $this->filtrar((array) config("relatorios.imovel.escritura.civel.{$uf}", []), $tipoPessoa),
+        )));
         if ($tipoPessoa !== 'PF') {
             return $civel;
         }
