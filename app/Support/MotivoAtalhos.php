@@ -17,6 +17,8 @@ use Throwable;
  * - `atalhos`: `advocacia.sensivel.atalhos` (área logada) ou `atalhos_ficha` (marca de imóveis).
  * - `ultimo`: o último motivo que esta pessoa gravou numa consulta, quando não é um dos atalhos
  *   e passa do mínimo. Só na área logada: a Ficha tem banco próprio e cliente de outro público.
+ * - `usado`: o mesmo último motivo, mesmo quando é o texto de um atalho. A gaveta de Adicionar do
+ *   Estúdio já abre com ele preenchido (23/12/2026).
  */
 class MotivoAtalhos
 {
@@ -24,15 +26,17 @@ class MotivoAtalhos
 
     public const PUBLICO_FICHA = 'ficha';
 
-    /** @return array{atalhos: list<array{rotulo: string, texto: string}>, ultimo: ?string, min: int} */
+    /** @return array{atalhos: list<array{rotulo: string, texto: string}>, ultimo: ?string, usado: ?string, min: int} */
     public static function dados(?User $user, string $publico = self::PUBLICO_APP): array
     {
         $min = (int) config('advocacia.sensivel.finalidade_min', 10);
         $atalhos = self::atalhos($publico);
+        $usado = $publico === self::PUBLICO_APP ? self::usado($user, $min) : null;
 
         return [
             'atalhos' => $atalhos,
-            'ultimo' => $publico === self::PUBLICO_APP ? self::ultimo($user, $atalhos, $min) : null,
+            'ultimo' => self::foraDosAtalhos($usado, $atalhos),
+            'usado' => $usado,
             'min' => $min,
         ];
     }
@@ -48,8 +52,7 @@ class MotivoAtalhos
         ), fn ($a) => $a && $a['rotulo'] !== '' && trim($a['texto']) !== ''));
     }
 
-    /** @param list<array{rotulo: string, texto: string}> $atalhos */
-    private static function ultimo(?User $user, array $atalhos, int $min): ?string
+    private static function usado(?User $user, int $min): ?string
     {
         if (! $user) {
             return null;
@@ -67,7 +70,14 @@ class MotivoAtalhos
         }
 
         $texto = trim((string) $texto);
-        if (mb_strlen($texto) < $min) {
+
+        return mb_strlen($texto) < $min ? null : mb_substr($texto, 0, 2000);
+    }
+
+    /** @param list<array{rotulo: string, texto: string}> $atalhos */
+    private static function foraDosAtalhos(?string $texto, array $atalhos): ?string
+    {
+        if ($texto === null) {
             return null;
         }
 
@@ -78,6 +88,6 @@ class MotivoAtalhos
             }
         }
 
-        return mb_substr($texto, 0, 2000);
+        return $texto;
     }
 }

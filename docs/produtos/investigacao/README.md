@@ -265,6 +265,7 @@ A pílula de lotes atualiza o andamento na própria linha. **Mostrar** busca a l
 
 ### Adicionar Alvo
 
+- [x] 23/12/2026 | **Gaveta única.** Novo Caso, Buscar, Adicionar Alvo e Adicionar ao Caso abrem a mesma gaveta (desenho V3). Um campo reconhece CPF, CNPJ, nome, placa, telefone e e-mail; a grade de tipos e Colar Vários ficam embaixo quando ele está vazio.
 - [x] 22/12/2026 | **Outros Alvos** em Pessoas e os alvos do caso junto às fichas no Resumo.
 - [x] 22/12/2026 | Adicionar placa, telefone, e-mail, imóvel ou nome, escolher o motivo e desfazer na própria gaveta.
 - [x] 22/12/2026 | Guardar e desfazer alvos sem documento, listar por conta e vincular ou desvincular um caso.
@@ -282,11 +283,15 @@ A pílula de lotes atualiza o andamento na própria linha. **Mostrar** busca a l
 
 **Pessoas** apresenta Outros Alvos abaixo das fichas em Todos. A busca inclui o valor, o apelido, o caso e o nome do dono. O Resumo mostra os alvos daquele caso junto às pessoas e empresas. A linha reabre a gaveta de consulta com o dado preenchido. Quando o dono foi identificado, o link **Dono** abre a ficha dele.
 
-**Adicionar** guarda o dado e o apelido opcional. A seleção entre os quatro motivos vale só para guardar. A consulta direta tem confirmação própria. Se a fonte estiver em manutenção, o cadastro continua disponível. Em um alvo repetido, a gaveta abre o registro existente e permite confirmar uma troca de caso. Só a primeira inclusão oferece **Desfazer**.
+**Dados básicos.** A prévia (`POST estudio/alvos/previa`, sem custo) diz se o CPF ou CNPJ já está nas Pessoas, a oferta da busca de identidade e da busca de CPF pelo nome, e a razão social da Receita para o CNPJ. Decisão do Felipe (23/12/2026): o CPF inteiro busca nome e nascimento sozinho só se a identidade já é conhecida ou a cota do dia cobre. A gaveta chama `POST /app/investigacao/identidade` com `preco_confirmado: 0`, e o servidor recusa com 422 se a cota não cobrir. Fora disso aparece **Descobrir Nome e Nascimento** com o preço, e nada desconta sem o clique. Sem a ponte ou sem Busca de Bens liberada, não há busca nem botão. O motivo vem preenchido com o último usado (`MotivoAtalhos::dados()['usado']`) e pode ser trocado com os atalhos de sempre. Por nome, **Descobrir CPF pelo Nome** usa a busca paga existente; os homônimos aparecem com iniciais, CPF e idade, e **É Esta** grava a ficha com o nome completo da busca, conferido no servidor pela seleção guardada (`selecao_token`). O nascimento digitado filtra os homônimos e só preenche o perfil que ainda não tem data.
+
+**Novo Caso** nasce com o nome da pessoa (`nome_pessoa`) ou do alvo, sem perguntar nome de caso nem tarefa. O mesmo documento, placa, telefone, e-mail ou nome reabre o caso mais recente em vez de duplicar. Placa, telefone, e-mail e nome sem documento abrem o caso pela semente e ficam em Outros Alvos ligados a ele, na mesma transação. Depois de criar, a gaveta mostra **Já Aparece Em** com os lugares reais, **Adicionar Outro**, **Completar Ficha** e **Abrir o Caso** ou **Abrir a Ficha**. Com `window.EstudioParticulas` presente, o topo da gaveta ganha o desenho de partículas, que recebe um sinal a cada estado.
+
+**Adicionar** guarda o dado e o apelido opcional, montado com o que a pessoa digitar em Modelo, Dono ou Titular. Placa e telefone oferecem a consulta direta com o preço dela. Se a fonte estiver em manutenção, o cadastro continua disponível. Em um alvo repetido, a gaveta abre o registro existente e permite confirmar uma troca de caso. Só a primeira inclusão oferece **Desfazer**.
 
 **Caso.** O quadro e o Resumo passam a identificação e o nome do caso para a gaveta. A busca sem resultados reconhece o valor e aceita Enter. Um vínculo confirmado atualiza só o caso correspondente. Após o 204 de **Desfazer**, o quadro volta a ler as fichas do caso e retira a pessoa sem recarregar a página. Se a ficha já tiver uso, o servidor responde 409 e a gaveta informa que o cadastro foi mantido.
 
-**Busca do topo.** `Ctrl K` ou `Cmd K` abre a busca por nome ou documento. As setas percorrem as opções e `Esc` fecha. Para CPF ou CNPJ novo, `Enter` abre a gaveta preenchida. Escolher **Consultar Direto** cadastra a ficha e abre os objetivos. A consulta paga ainda exige motivo e confirmação.
+**Busca do topo.** `Ctrl K` ou `Cmd K` abre a busca por nome ou documento. As setas percorrem as opções e `Esc` fecha. Para CPF ou CNPJ novo, `Enter` abre a gaveta preenchida, já com o caso aberto na tela escolhido. Os objetivos ficam em **Completar Ficha**, depois de criar.
 
 **Início** abre a gaveta ao lado de “Quem você quer investigar?” e oferece a inclusão se a busca não encontrar ficha. Em **Para quem?**, a pessoa pode cadastrar o alvo agora ou manter o orçamento por documento. **Adicionar Como Alvo** identifica a origem em candidatos, parentes e empresas com documento válido. Um telefone encontrado em **Onde Encontrar** abre a consulta de titular. A [carteira](../monitoramento-processos/README.md#estúdio-de-processos) abre com Processo escolhido.
 
@@ -498,6 +503,7 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 
 ### Log de progresso
 
+- 23/12/2026 | Gaveta única de Adicionar para Novo Caso, Buscar, Adicionar Alvo e No Caso. Saem o formulário antigo de Novo Caso, os chips de motivo do cadastro avulso e o Consultar Direto da busca. Testes em `EstudioGavetaUnicaTest.php`; capturas reais em 1440 e 390 px nos dois temas com a busca paga simulada no navegador.
 - 23/12/2026 | Partículas da gaveta de Adicionar em `public/js/estudio-particulas.js`: `EstudioParticulas.montar(canvas)` devolve `sinal({modo, tipo, texto, nome, idades})` e `parar()`. É o porte da animação aprovada, com as cores dos tokens do Estúdio, pausa fora da tela e com a aba escondida, dpr até 2 e cena parada com movimento reduzido. Por ora só é carregado no Estúdio; a gaveta liga no PR seguinte.
 - 23/12/2026 | A ficha do alvo entra no caso na criação, também pela Investigação (`POST /app/investigacao`) e pela promoção de um alvo por nome. Antes só a abertura no Estúdio gravava `investigacao_pessoa`, e 120 dos 126 casos por documento ficaram sem a pessoa. A cotação do cartório pedida pelo quadro sai depois do commit: a trava do job único no cache do Postgres abortava a abertura com 500 (caso 6, 22/12). Testes em `EstudioTest.php`.
 - 23/12/2026 | Gaveta de tamanho único: as versões "menor" (420 px) e "média" tinham a altura do conteúdo e abriam como um cartão curto no alto da tela, além de mudar de tamanho entre um passo e outro. Agora todas têm 560 px e a altura da tela, como a gaveta da Ficha (`conferirGaveta` mede largura e altura em todas as suítes).

@@ -105,7 +105,7 @@ async function cenario(browser, width, tema) {
     const { hostname, pathname: path, searchParams: params } = new URL(req.url());
     const json = obj => route.fulfill({ json: obj });
     if (hostname !== "localhost") {
-      erros.push("Acesso externo " + hostname);
+      erros.push("Acesso externo " + hostname + path);
       return route.abort();
     }
     if (path === "/favicon.ico") return route.abort();
@@ -197,6 +197,12 @@ async function cenario(browser, width, tema) {
       if (path === base + "/ficha/" + f.id) return json({ p: f, dados: { historico: [] }, origens: [] });
       if (path === base + "/catalogo/" + f.id) return json(f === marina ? dados.catalogo.PF : []);
     }
+    // A prévia da gaveta única: a ficha que já existe e nenhuma busca paga disponível.
+    if (path === base + "/alvos/previa" && method === "POST") {
+      const f = fichas.find(x => x.documento === String(body.valor).replace(/\W/g, "").toUpperCase());
+      return json({ existente: f ? { ...f, casos: 1 } : null, identidade: { disponivel: false }, busca: { disponivel: false },
+        empresa: body.valor.length === 14 ? { razao_social: "Atlas Comércio LTDA" } : null });
+    }
     if (path === base + "/alvos" && method === "POST") {
       if (body.tipo === "processo") return json({ valor: body.valor, grupo: "buscar", preco: 7.5, custo_mensal_estimado: 2.3 });
       if (testarDesfazer && body.caso_id === caso.id) {
@@ -251,13 +257,10 @@ async function cenario(browser, width, tema) {
     assert.equal(await p.locator(".qPerson").count(), 1);
     await foto("quadro");
     await adicionar.click();
-    assert.equal(await g.locator(".kick").innerText(), "Caso Cobrança Atlas");
+    assert.equal(await g.locator(".kick").innerText(), "Cobrança Atlas");
     await campo.fill(cpf);
-    await g.locator("#alvoNome").fill("Laura Martins");
-    await g.getByText("Adicionar Laura", { exact: true }).waitFor();
-    assert.match(await g.locator(".alvoCaso").innerText(), /Entra no Caso Cobrança Atlas/);
-    assert.ok(await g.locator(".alvoCaso").evaluate(el =>
-      el.getBoundingClientRect().bottom <= el.closest(".corpo").getBoundingClientRect().bottom));
+    await g.locator('[data-campo="nome"]').fill("Laura Martins");
+    assert.equal(await principal.innerText(), "Criar Ficha no Caso");
     await foto("caso");
     await principal.click();
     const nova = p.locator(".qPerson").filter({ hasText: "Laura Martins" });
@@ -307,7 +310,7 @@ async function cenario(browser, width, tema) {
     await foto("busca");
     await busca.press("Enter");
     assert.equal(await campo.inputValue(), cpf);
-    await g.locator("#alvoNome").fill("Laura Martins");
+    await g.locator('[data-campo="nome"]').fill("Laura Martins");
     await principal.click();
     await nova.waitFor();
     // Outra janela moveu a segunda ficha enquanto a gaveta estava aberta.
@@ -333,30 +336,20 @@ async function cenario(browser, width, tema) {
     await fechar();
     await adicionar.click();
     await campo.fill(helena.documento);
-    await g.getByRole("button", { name: /Ligar ao Caso Cobrança Atlas/ }).click();
+    await g.getByRole("button", { name: "Pôr no Caso", exact: true }).click();
     await p.locator(".qPerson").filter({ hasText: helena.nome }).waitFor();
     assert.deepEqual(await p.evaluate(() => window.eventos.at(-1)), { tipo: "estudio:alvo-adicionado",
       pessoa: helena, caso, criada: false, ligada: true });
     await fechar();
-    const antesTroca = leituras;
-    await adicionar.click();
-    await campo.fill("98765432100");
-    await g.getByRole("button", { name: "Trocar" }).click();
-    await g.getByRole("button", { name: "Outro Caso" }).click();
-    await principal.click();
-    await g.locator("[data-desfazer]").waitFor();
-    assert.equal(chamadas.at(-1).body.caso_id, 9);
-    await fechar();
-    assert.equal(leituras, antesTroca);
     assert.equal(paginas, 1);
     await p.click("#summaryCase");
     await p.locator("#casePeople").getByText(helena.nome).waitFor();
     await foto("resumo");
     await adicionar.click();
     await campo.fill("abc-1234");
-    await g.getByRole("button", { name: "Consultar Veículo" }).waitFor();
-    await g.locator("[data-apelido]").fill("Veículo de Entrega");
-    await g.getByRole("button", { name: "Adicionar", exact: true }).click();
+    await g.locator("[data-atalho]").filter({ hasText: "Descobrir Dono e Modelo" }).waitFor();
+    await g.locator('[data-campo="modelo"]').fill("Veículo de Entrega");
+    await g.getByRole("button", { name: "Guardar Veículo no Caso", exact: true }).click();
     const linhaAlvo = p.locator("#casePeople [data-alvo]").filter({ hasText: "ABC-1234" });
     await linhaAlvo.waitFor();
     assert.match(await linhaAlvo.innerText(), /Veículo de Entrega/);
@@ -365,8 +358,8 @@ async function cenario(browser, width, tema) {
     await fechar();
     await adicionar.click();
     await campo.fill("ABC1234");
-    await g.locator("[data-apelido]").fill("Veículo de Entrega");
-    await g.getByRole("button", { name: "Adicionar", exact: true }).click();
+    await g.locator('[data-campo="modelo"]').fill("Veículo de Entrega");
+    await g.getByRole("button", { name: "Guardar Veículo no Caso", exact: true }).click();
     await linhaAlvo.waitFor();
     await fechar();
     await linhaAlvo.scrollIntoViewIfNeeded();
@@ -377,8 +370,7 @@ async function cenario(browser, width, tema) {
     await fechar();
     await adicionar.click();
     await campo.fill("11144477735");
-    assert.match(await g.locator(".alvoCaso").innerText(), /Entra no Caso Cobrança Atlas/);
-    await g.locator("#alvoNome").fill("Caio Prado");
+    await g.locator('[data-campo="nome"]').fill("Caio Prado");
     await principal.click();
     await p.locator("#casePeople").getByText("Caio Prado").waitFor();
     assert.equal(await linhaAlvo.count(), 1, "O alvo permanece junto às pessoas ao atualizar as ligações");
@@ -407,18 +399,14 @@ async function cenario(browser, width, tema) {
       await novo.click();
       assert.equal(await campo.inputValue(), valor);
       assert.equal(await g.locator("[data-caso-alvo]").count(), 0);
-      if (valor === cpf) {
-        await g.getByText("Já Está nas Suas Pessoas").waitFor();
-      } else {
-        await principal.click();
-        await g.locator("[data-desfazer]").waitFor();
-        assert.equal(chamadas.at(-1).body.caso_id, undefined);
-      }
+      if (valor === cpf) await g.getByText("Já Está nas Suas Pessoas", { exact: true }).waitFor();
+      // A ficha nova vai direto para o relatório: sem caso, sem objetivos e sem a etapa de Desfazer.
       await usar.waitFor();
-      assert.equal(await g.locator("[data-objetivo], [data-ligar], [data-socios]").count(), 0);
+      assert.equal(await g.locator("[data-objetivo], [data-ligar], [data-socios], #casoDestino").count(), 0);
       if (valor === cnpj) await foto("empresa");
       const antes = orcamentos().length;
       await usar.click();
+      if (valor !== cpf) assert.equal(chamadas.filter(c => c.path === base + "/alvos").at(-1).body.caso_id, undefined);
       await p.locator("#rel-continuar:enabled").waitFor();
       assert.equal(await g.count(), 0);
       assert.equal(await doc.inputValue(), valor);
@@ -437,13 +425,9 @@ async function cenario(browser, width, tema) {
     await novo.waitFor();
     assert.ok(await p.locator("#rel-abrir-descoberta").isHidden());
     await novo.click();
-    assert.equal(await g.locator("[data-tipo]").count(), 2);
-    await g.locator('[data-tipo="cpf"]').click();
-    await campo.fill("390.533.447-05");
-    assert.equal(await g.locator("#alvoNome").inputValue(), "Lucas Alves");
-    await principal.click();
-    await g.locator("[data-desfazer]").waitFor();
-    await usar.waitFor();
+    assert.equal(await campo.inputValue(), "Lucas Alves");
+    assert.equal(await principal.innerText(), "Descubra ou Digite o CPF");
+    await g.locator('[data-campo="cpf"]').fill("390.533.447-05");
     assert.equal(await g.locator("[data-objetivo]").count(), 0);
     await usar.click();
     await p.locator("#rel-continuar:enabled").waitFor();

@@ -44,6 +44,33 @@ class DescobrirIdentidadePorCpf
         private readonly \App\Services\Consultas\CotaNaInvestigacao $cota,
     ) {}
 
+    /** A ponte do bot e o comando `/cpf3` ligados. Desligada, nenhuma tela oferece a busca. */
+    public static function ligada(): bool
+    {
+        return (bool) config('telegram.ponte.ativa') && (bool) config('telegram.skynet.comandos.cpf');
+    }
+
+    /**
+     * Prévia sem efeito, para a tela decidir ANTES de buscar: não reserva cota, não debita e não
+     * chama a origem. `automatica` diz que a busca sai sem tocar o saldo (identidade já conhecida,
+     * plano que inclui a fonte ou cota do dia). Fora disso a tela mostra o preço e espera o clique.
+     *
+     * @return array{conhecida: bool, automatica: bool, preco: float, na_cota: bool}
+     */
+    public function previa(User $user, string $cpf): array
+    {
+        $cpf = Cpf::digitos($cpf);
+        if (Cpf::valido($cpf) && $this->resultadoConhecido($cpf) !== null) {
+            return ['conhecida' => true, 'automatica' => true, 'preco' => 0.0, 'na_cota' => false];
+        }
+
+        $dono = $user->accountOwner();
+        $oferta = $this->cota->oferta($dono, 'investigativa_cpf', round($this->catalogo->precoDe('investigativa_cpf', [], $dono->id), 2));
+        $preco = round((float) $oferta['preco'], 2);
+
+        return ['conhecida' => false, 'automatica' => $preco <= 0, 'preco' => $preco, 'na_cota' => (bool) $oferta['na_cota']];
+    }
+
     /**
      * @return array{preco: float, cpf: string, nome: ?string, nascimento: ?string, sexo: ?string,
      *               mae: ?string, pai?: ?string, do_cache: bool, preconsulta_token?: string}

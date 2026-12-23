@@ -53,13 +53,17 @@ final class AlvosSemDocumento
         if ($doCaso !== '') {
             return $doCaso;
         }
-        if (! in_array($motivo, self::MOTIVOS, true)) {
+        // Os quatro motivos curtos das gavetas antigas continuam valendo. O texto livre segue o
+        // mínimo do campo canônico de motivo, o mesmo das buscas sensíveis.
+        $motivo = trim((string) $motivo);
+        if (! in_array($motivo, self::MOTIVOS, true)
+            && mb_strlen($motivo) < (int) config('advocacia.sensivel.finalidade_min', 10)) {
             throw ValidationException::withMessages(['finalidade' => $caso
                 ? 'Este caso ainda não tem motivo. Escolha o motivo do alvo.'
                 : 'Escolha o motivo para adicionar o alvo.']);
         }
 
-        return $motivo;
+        return mb_substr($motivo, 0, 2000);
     }
 
     public function guardar(int $conta, array $dados): array

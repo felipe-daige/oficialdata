@@ -973,8 +973,7 @@ class InvestigacaoController extends Controller
     /** Irmão do gate acima, para o comando `/cpf3`: ponte de pé E caminho de busca ligado. */
     private function descobertaPorCpfLigada(): bool
     {
-        return (bool) config('telegram.ponte.ativa')
-            && (bool) config('telegram.skynet.comandos.cpf');
+        return DescobrirIdentidadePorCpf::ligada();
     }
 
     /** Para uma ação individual, destacar o consumo em vez do preço avulso da fonte coberta. */

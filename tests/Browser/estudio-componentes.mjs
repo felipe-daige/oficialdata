@@ -57,7 +57,12 @@ export function componentes(html, consumo) {
         ciclo: Date.parse("2027-01-01T00:00:00-03:00") / 1000,
         trial: false,
     };
+    // Os atalhos de motivo e o último motivo usado, como o partial do Blade os entrega.
+    const motivos = { min: 10, ultimo: null, usado: "Cobrança extrajudicial do contrato de locação",
+        atalhos: [{ rotulo: "Citação", texto: "Localização da parte para citação no processo nº " }] };
     return html.replace("<x-estudio.sidebar />", sidebar)
+        .replace("@include('partials.motivo-atalhos')",
+            `<script type="application/json" id="motivo-atalhos-dados">${JSON.stringify(motivos)}</script>`)
         .replace(/data-relogio-cota="{{.*?}}"/, `data-relogio-cota='${JSON.stringify(relogio)}'`)
         .replace("<x-estudio.header />", view("header").replace(/{{ .*? }}/g, ""));
 }

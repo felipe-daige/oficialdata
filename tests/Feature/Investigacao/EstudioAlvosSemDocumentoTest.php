@@ -89,11 +89,16 @@ it('recusa formato, finalidade ou atribuição de dono inválidos', function () 
         ['tipo' => 'nome', 'valor' => '123 Silva'], ['tipo' => 'telefone', 'valor' => '33334444'],
         ['tipo' => 'imovel', 'valor' => ['uf' => 'XX'] + IMOVEL_ESTUDIO],
         ['tipo' => 'imovel', 'valor' => ['valor' => '45.210']],
-        ['finalidade' => null], ['finalidade' => 'Curiosidade'], ['pessoa_id' => 1],
+        ['finalidade' => null], ['finalidade' => 'Curioso'], ['finalidade' => '   Outro   x'], ['pessoa_id' => 1],
     ] as $invalido) {
         $this->postJson(GUARDADOS, $invalido + $this->alvo)->assertUnprocessable();
     }
     $this->assertDatabaseCount('alvos', 0);
+});
+
+it('aceita o motivo livre do campo canônico a partir do mínimo, como as buscas sensíveis', function () {
+    $this->postJson(GUARDADOS, ['finalidade' => '  Conferir a garantia do contrato  '] + $this->alvo)->assertCreated();
+    $this->assertDatabaseHas('alvos', ['tipo' => 'placa', 'finalidade' => 'Conferir a garantia do contrato']);
 });
 
 it('isola a lista, o vínculo, a gravação e o desfazer por conta', function () {

@@ -71,6 +71,9 @@ async function cenario(width, tema) {
     if (path === base + "/perfil/" + marina.id) return json(perfil);
     if (path === base + "/ficha/" + marina.id) return json(dados.ficha[marina.id]);
     if (path === base + "/catalogo/" + marina.id) return json(dados.catalogoFicha);
+    // A prévia da gaveta única: ninguém cadastrado e nenhuma busca paga disponível.
+    if (path === base + "/alvos/previa")
+      return json({ existente: null, identidade: { disponivel: false }, busca: { disponivel: false }, empresa: null });
     if (path === base + "/alvos") {
       chamadas.push(body);
       if (body.tipo === "cpf" && body.valor === "11144477735")
@@ -125,11 +128,11 @@ async function cenario(width, tema) {
   await busca.fill("11144477735");
   await selecionado.filter({ hasText: "Adicionar CPF 111.444.777-35" }).waitFor();
   await capturar("04-busca");
-  await busca.press("ArrowDown");
-  assert.match(await selecionado.innerText(), /Consultar Direto/);
-  await busca.press("ArrowUp");
+  // Consultar Direto saiu: Completar Ficha, depois de criar, faz o mesmo papel.
+  assert.equal(await p.locator('[role="option"]').filter({ hasText: "Consultar Direto" }).count(), 0);
   await busca.press("Enter");
   assert.equal(await campo.inputValue(), "111.444.777-35");
+  assert.equal(await g.locator("h2").innerText(), "Buscar");
   assert.equal(chamadas.length, 0);
   await fechar();
   await p.keyboard.press("Meta+k");
@@ -140,10 +143,10 @@ async function cenario(width, tema) {
   await fechar();
   await p.click("#buscarNoEstudio");
   await busca.fill("11144477735");
-  await p.locator('[role="option"]').filter({ hasText: "Consultar Direto" }).click();
-  await g.locator(".alvoSalvo").waitFor();
-  assert.equal(await g.locator("[data-objetivo]").count(), 6);
-  assert.deepEqual(chamadas.splice(0), [{ valor: "11144477735", tipo: "cpf" }]);
+  await p.locator('[role="option"]').filter({ hasText: "Adicionar CPF" }).click();
+  await g.locator('[data-campo="nome"]').waitFor();
+  assert.equal(await g.locator(".pe .alvoPrincipal").innerText(), "Criar Ficha");
+  assert.equal(chamadas.length, 0);
   await capturar("04-direto");
   await fechar();
   await p.click(".alvoInicio");
@@ -152,7 +155,7 @@ async function cenario(width, tema) {
   await p.fill("#target", "21900000172");
   await p.click("#quick button");
   await g.locator(".novaFicha .adicionarAlvo").click();
-  assert.equal(await g.locator(".alvoDuvida button").count(), 2);
+  assert.equal(await g.locator(".tipos3.dois [data-tipo]").count(), 2);
   await fechar();
   await p.fill("#target", empresa);
   await p.click("#quick button");
@@ -171,7 +174,7 @@ async function cenario(width, tema) {
   await p.waitForSelector("#results [data-row]");
   await capturar("04-pessoas");
   await p.click("#studioActions [data-act=newPerson]");
-  assert.equal(await g.locator("h2").innerText(), "Adicionar Pessoa");
+  assert.equal(await g.locator("h2").innerText(), "Adicionar Alvo");
   await fechar();
   await p.fill("#search", "11144477735");
   await p.click("#results [data-act=newPerson]");
@@ -181,14 +184,14 @@ async function cenario(width, tema) {
   await p.waitForSelector("#pfV4 [data-achado]");
   assert.equal(await p.locator("#pfV4 [data-achado]").count(), 2);
   await p.locator('#pfV4 [data-valor="111.444.777-35"]').click();
-  assert.equal(await g.locator("#alvoNome").inputValue(), "Helena Teles");
-  assert.match(await g.locator(".alvoOrigem").innerText(), /Achado em.*Parentes/s);
+  assert.equal(await g.locator('[data-campo="nome"]').inputValue(), "Helena Teles");
+  assert.match(await g.locator(".kick").innerText(), /Achado em.*Parentes/s);
   await g.locator(".alvoPrincipal:enabled").waitFor();
   await capturar("02-parente");
   await fechar();
   await p.locator(`#pfV4 [data-valor="${empresa}"]`).click();
   assert.equal(await campo.inputValue(), empresa);
-  assert.match(await g.locator(".alvoOrigem").innerText(), /Empresas/);
+  assert.match(await g.locator(".kick").innerText(), /Empresas/);
   await g.locator(".alvoPrincipal:enabled").waitFor();
   await capturar("02-empresa");
   await fechar();
@@ -203,7 +206,7 @@ async function cenario(width, tema) {
   await p.click('.pil[data-final="true"]');
   await g.locator("[data-consultar-telefone]").first().click();
   await g.locator(".alvoPrincipal:enabled").waitFor();
-  assert.match(await g.locator(".alvoOrigem").innerText(), /Onde Encontrar/);
+  assert.match(await g.locator(".kick").innerText(), /Onde Encontrar/);
   await capturar("02-telefone");
   await fechar();
   await p.goto("http://localhost" + processos + "#processos");

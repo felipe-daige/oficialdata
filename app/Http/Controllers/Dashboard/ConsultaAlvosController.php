@@ -87,12 +87,7 @@ class ConsultaAlvosController extends Controller
 
     private function ofertaBuscaNome(): array
     {
-        $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);
-        $oferta = app(\App\Services\Relatorios\DescobrirAlvoRelatorio::class)->opcoes(Auth::user()->accountOwner())['PF'];
-        $oferta['disponivel'] = $oferta['disponivel']
-            && in_array('busca_cpf_por_nome', $catalogo->chavesDisponiveis(userId: Auth::id()), true);
-
-        return $oferta;
+        return app(\App\Services\Relatorios\DescobrirAlvoRelatorio::class)->ofertaNome(Auth::user()->accountOwner(), (int) Auth::id());
     }
 
     /** Descoberta paga no modal da etapa 1; não cria cliente nem lote de fontes. */

@@ -42,6 +42,9 @@
   const CENAS = [["123.456.789-09", "i-user"], ["04.252.011/0001-10", "i-building"], ["ABC1D23", "i-car"], ["(11) 98765-4321", "i-phone"], ["rafael@exemplo.com", "i-mail"]];
   const MODOS = ["idle", "digitando", "tipo", "busca", "achou", "cand", "ja", "pronto"];
   const SEGUIDOS = ["tipo", "busca", "achou", "cand", "ja"];
+  // Homônimos: 2 ou 3 figuras, conforme os resultados (sem idades, 3).
+  const quantas = (idades) => Math.max(2, Math.min(3, idades?.length || 3));
+  const colunas = (W, n) => (n === 2 ? [W * 0.33, W * 0.67] : [W * 0.2, W * 0.5, W * 0.8]);
   const ESPERA = { tipo: 1050, busca: 1000, digitando: 500 };
   const FONTE = "Inter, system-ui, sans-serif";
   const ESCURO = '.dark, [data-theme="dark"], [data-tema="escuro"]';
@@ -283,7 +286,7 @@
       if (m === "digitando") info.txt = String(s.texto || "").trim();
       if (m === "achou") info.nome = String(s.nome || "").trim();
       if (m === "cand") info.idades = Array.isArray(s.idades) ? s.idades : [];
-      const chave = [m, t, info.txt || "", info.nome || ""].join("|");
+      const chave = [m, t, info.txt || "", info.nome || "", m === "cand" ? quantas(info.idades) : ""].join("|");
       if (chave === A.chave) {
         if (m === "cand") A.idades = info.idades;
         return;
@@ -453,11 +456,11 @@
       if (m === "cand") {
         const s = Math.min(2.6, (H - 50) / 24);
         const rel = this.pts((c) => desenharIcone(c, "i-user", W / 2, H / 2, s, 3.2)).map(([x, y]) => [x - W / 2, y - H / 2]);
-        const cx = [W * 0.2, W * 0.5, W * 0.8];
-        // Três pessoas: cada uma fica com um terço das partículas, em ordem.
+        const cx = colunas(W, quantas(info.idades)), n = cx.length;
+        // Uma pessoa por resultado (2 ou 3): cada uma fica com a sua parte das partículas, em ordem.
         this.ir(A.ps.map((p, i) => {
-          const q = rel[Math.floor(i / 3) % rel.length];
-          return [cx[i % 3] + q[0], H / 2 - 12 + q[1]];
+          const q = rel[Math.floor(i / n) % rel.length];
+          return [cx[i % n] + q[0], H / 2 - 12 + q[1]];
         }), 900, 240, 40, now);
         A.idades = info.idades;
         return;
@@ -771,7 +774,7 @@
       g.font = "600 " + fz + "px " + FONTE;
       g.textBaseline = "middle";
       if (A.modo === "cand" && A.idades) {
-        [W * 0.2, W * 0.5, W * 0.8].forEach((x, i) => {
+        colunas(W, quantas(A.idades)).forEach((x, i) => {
           const tx = A.idades[i] || "";
           if (!tx) return;
           g.textAlign = "center";

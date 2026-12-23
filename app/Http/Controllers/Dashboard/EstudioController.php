@@ -20,7 +20,9 @@ use App\Services\Investigacao\FontesInvestigacaoCompleta;
 use App\Services\Investigacao\ListaCasosEstudio;
 use App\Services\Investigacao\LoteEstudio;
 use App\Services\Investigacao\PontePessoaEstudio;
+use App\Services\Investigacao\ResolverAlvoPorSemente;
 use App\Services\Investigacao\SincronizarAcervo;
+use App\Services\Rfb\NomeCanonico;
 use App\Services\SaldoService;
 use App\Support\AccountContext;
 use App\Support\Consultas\ContadorCota;
@@ -470,42 +472,97 @@ class EstudioController
             ->header('Cache-Control', 'private, no-store');
     }
 
-    public function novo(Request $request, AcervoInvestigativo $acervo)
+    /**
+     * Novo Caso. Pela gaveta única (23/12/2026) o caso nasce com o nome da pessoa (`nome_pessoa`) ou do
+     * alvo, sem perguntar nome de caso nem tarefa. Sem `nome` (título do caso), o mesmo alvo reabre o caso
+     * mais recente dele em vez de duplicar. Placa, telefone, e-mail e nome sem documento abrem o caso pela
+     * semente e ficam guardados em Outros Alvos, ligados a ele, na mesma transação.
+     */
+    public function novo(Request $request, AcervoInvestigativo $acervo, AlvosSemDocumento $alvos)
     {
         $u = $this->conta();
-        $dados = $request->validate(['documento' => 'required|string|max:20', 'nome' => 'nullable|string|max:120', 'tarefa' => 'nullable|string|max:140', 'finalidade' => 'nullable|string|max:2000']);
-        $doc = CadastroPessoaEstudio::documento($dados['documento']);
+        $dados = $request->validate([
+            'documento' => 'required_without:valor|nullable|string|max:20',
+            'tipo' => 'required_without:documento|nullable|string|in:nome,placa,telefone,email',
+            'valor' => 'required_without:documento|nullable|string|max:255',
+            'nome' => 'nullable|string|max:120',
+            'nome_pessoa' => 'nullable|string|max:120',
+            'tarefa' => 'nullable|string|max:140',
+            'apelido' => 'nullable|string|max:120',
+            'finalidade' => 'nullable|string|max:2000',
+        ]);
         $motivo = trim($dados['finalidade'] ?? '');
         $nome = trim($dados['nome'] ?? '');
-        $id = DB::transaction(function () use ($u, $doc, $motivo, $nome, $dados, $acervo) {
+        $min = (int) config('advocacia.sensivel.finalidade_min', 10);
+        $doc = empty($dados['documento']) ? null : CadastroPessoaEstudio::documento($dados['documento']);
+        [$id, $reaberto] = DB::transaction(function () use ($u, $doc, $motivo, $nome, $min, $dados, $acervo, $alvos) {
             DB::select('select pg_advisory_xact_lock(hashtext(?))', ["estudio:$u"]);
-            $anterior = Investigacao::where(['user_id' => $u, 'alvo_tipo' => 'documento', 'alvo_documento' => $doc])->latest('id')->first();
-            if ($anterior && $nome === '') {
-                return $anterior->id;
+            [$alvo, $rotulo, $anterior] = $doc ? [[], '', Investigacao::where(['user_id' => $u, 'alvo_tipo' => 'documento', 'alvo_documento' => $doc])]
+                : $this->alvoDoCaso($u, $dados['tipo'], (string) $dados['valor']);
+            if ($nome === '' && $anterior = $anterior->latest('id')->first()) {
+                return [$anterior->id, true];
             }
             if (Investigacao::where('user_id', $u)->count() >= 100) {
                 throw ValidationException::withMessages(['nome' => 'Limite de 100 casos. Retome um caso existente.']);
             }
-            $min = (int) config('advocacia.sensivel.finalidade_min', 10);
-            if (strlen($doc) === 11 && mb_strlen($motivo) < $min) {
+            // CPF e alvo sem documento levam a buscas de dado pessoal: o motivo vem já na abertura.
+            if ((! $doc || strlen($doc) === 11) && mb_strlen($motivo) < $min) {
                 throw ValidationException::withMessages(['finalidade' => "Descreva a finalidade em pelo menos $min caracteres."]);
             }
 
-            $caso = Investigacao::create(['user_id' => $u, 'nome' => $nome ?: Documento::formatar($doc), 'alvo_tipo' => 'documento', 'alvo_documento' => $doc, 'finalidade_lgpd' => $motivo ?: null]);
-            // O nome digitado aqui é o do caso, não o da pessoa.
-            $acervo->ligarAlvo($caso);
-            $novo = $caso->id;
+            if ($doc) {
+                // `nome` é o título do caso; o nome da pessoa vem à parte e vale também para a ficha.
+                $informado = $acervo->nomeInformado($doc, $dados['nome_pessoa'] ?? null);
+                $titulo = $nome ?: ($informado ?? (trim((string) DB::table('pessoas')->where(['user_id' => $u, 'documento' => $doc])->value('nome')) ?: Documento::formatar($doc)));
+                $caso = Investigacao::create(['user_id' => $u, 'nome' => mb_substr($titulo, 0, 120), 'alvo_tipo' => 'documento', 'alvo_documento' => $doc, 'finalidade_lgpd' => $motivo ?: null]);
+                $acervo->ligarAlvo($caso, $informado);
+            } else {
+                $caso = Investigacao::create($alvo + ['user_id' => $u, 'nome' => mb_substr($nome ?: $rotulo, 0, 120),
+                    'alvo_documento' => null, 'finalidade_lgpd' => $motivo, 'grafo' => null]);
+                $alvos->guardar($u, ['tipo' => $dados['tipo'], 'valor' => $dados['valor'], 'caso_id' => $caso->id,
+                    'apelido' => trim($dados['apelido'] ?? '') ?: null]);
+            }
             if (! empty($dados['tarefa'])) {
                 DB::table('investigacao_painel')->insert([
-                    'user_id' => $u, 'investigacao_id' => $novo,
+                    'user_id' => $u, 'investigacao_id' => $caso->id,
                     'layout' => json_encode(['tarefa' => $dados['tarefa']], JSON_THROW_ON_ERROR),
                 ]);
             }
 
-            return $novo;
+            return [$caso->id, false];
         });
 
-        return $this->caso($acervo, $id);
+        $resposta = $this->caso($acervo, $id);
+
+        return $resposta->setData($resposta->getData(true) + ['reaberto' => $reaberto]);
+    }
+
+    /** As colunas do caso que começa por um alvo sem documento, o nome dele e a consulta que acha o caso anterior. */
+    private function alvoDoCaso(int $u, string $tipo, string $valor): array
+    {
+        if ($tipo === Investigacao::ALVO_NOME) {
+            $nome = preg_replace('/\s+/u', ' ', trim($valor));
+            $canonico = NomeCanonico::normalizar($nome);
+            if (count(array_filter(explode(' ', $canonico))) < 2) {
+                throw ValidationException::withMessages(['valor' => 'Informe o nome completo: pelo menos duas palavras.']);
+            }
+
+            return [['alvo_tipo' => $tipo, 'alvo_nome' => $nome, 'alvo_nome_canonico' => $canonico], $nome,
+                Investigacao::where(['user_id' => $u, 'alvo_tipo' => $tipo, 'alvo_nome_canonico' => $canonico])];
+        }
+        $comando = app(ResolverAlvoPorSemente::class)->comandoDe($tipo);
+        $semente = $comando->normalizar($valor);
+        if ($semente === null) {
+            throw ValidationException::withMessages(['valor' => $comando->rotulo().': '.$comando->exigencia()]);
+        }
+        $formatada = match ($tipo) {
+            Investigacao::ALVO_TELEFONE => preg_replace('/^(\d{2})(\d{4,5})(\d{4})$/', '($1) $2-$3', $semente),
+            default => $semente,
+        };
+
+        return [['alvo_tipo' => $tipo, 'alvo_semente' => $semente, 'alvo_nome' => null, 'alvo_nome_canonico' => null],
+            ['placa' => 'Veículo', 'telefone' => 'Telefone', 'email' => 'E-mail'][$tipo].' '.$formatada,
+            Investigacao::where(['user_id' => $u, 'alvo_tipo' => $tipo, 'alvo_semente' => $semente])];
     }
 
     /** A abertura altera só o marcador de leitura, sem invalidar edições em outras abas. */

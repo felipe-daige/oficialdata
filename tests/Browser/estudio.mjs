@@ -317,6 +317,9 @@ try {
                 return route.fulfill({ json: { pessoas: [], paginas: 1 } });
             if (path.endsWith("/lista") && searchParams.get("modo") === "seletor" && searchParams.get("q") === root.documento)
                 return route.fulfill({ json: { pessoas: [], paginas: 1 } });
+            // Prévia da gaveta única sem busca paga disponível: o nome fica para digitar.
+            if (path === "/app/investigacao/estudio/alvos/previa")
+                return route.fulfill({ json: { existente: null, identidade: { disponivel: false }, empresa: null, busca: { disponivel: false } } });
             if (path === "/app/investigacao/estudio/alvos" && route.request().method() === "POST") {
                 const data = route.request().postDataJSON();
                 registrations.push(data);
@@ -568,24 +571,20 @@ try {
             assert.equal(await p.innerText("#studioHeading h1"), "Casos");
             const newCase = p.locator("#studioActions [data-act=new]");
             await newCase.click();
-            await p.waitForSelector("#create [name=documento]:focus");
-            const inicio = await conferirGaveta(p, "Nova Investigação", "Criar e Abrir a Ficha");
-            const buscaInicial = inicio.locator("[name=documento]");
+            // No celular o teclado só abre quando a pessoa toca no campo.
+            if (width > 760) await p.waitForSelector(".gaveta #alvoValor:focus");
+            const inicio = await conferirGaveta(p, "Novo Caso", "Digite ou Cole o Dado", "medio");
+            const buscaInicial = inicio.locator("#alvoValor");
             assert.equal(await inicio.locator("input:visible").count(), 1);
             await buscaInicial.fill("111.111.111-11");
             assert.ok(await inicio.locator(".pe button").isDisabled());
-            assert.match(await inicio.locator("#invalid").innerText(), /válido/);
-            await buscaInicial.fill("Marina");
-            await inicio.locator("#previaCaso button").first().click();
-            await inicio.locator(".identificacao").waitFor();
-            assert.equal(await buscaInicial.inputValue(), "529.982.247-25");
-            assert.match(await inicio.locator("#previaCaso").innerText(), /Marina Teles Andrade[\s\S]*CPF Regular/);
-            assert.equal(await inicio.locator("#casoDestino").inputValue(), "1");
-            assert.ok(await inicio.locator("[name=nome]").isHidden());
-            await inicio.locator("#casoDestino").selectOption("");
-            assert.ok(await inicio.locator("[name=nome]").isVisible());
-            assert.ok(await inicio.locator("[name=finalidade]").evaluate(el => el.required && el.minLength === 10));
-            await conferirGaveta(p, "Nova Investigação", "Criar e Abrir a Ficha");
+            assert.match(await inicio.locator(".rec").innerText(), /dígito final do CPF/);
+            await buscaInicial.fill("Marina Teles");
+            await inicio.locator(".motivo").waitFor();
+            // O caso nasce com o nome do alvo: sem nome de caso, tarefa nem seletor de caso.
+            assert.equal(await inicio.locator("#casoDestino, [name=nome], [name=tarefa]").count(), 0);
+            assert.equal(await inicio.locator(".pe .alvoPrincipal").innerText(), "Guardar Só o Nome e Abrir Caso");
+            await conferirGaveta(p, "Novo Caso", null, "medio");
             await escaparGaveta(p, newCase);
             await newCase.blur();
             await p.mouse.move(width - 1, 140);
@@ -802,7 +801,7 @@ try {
             const beforeRegistration = registrations.length;
             await createPerson.click();
             const doc = p.locator(".gaveta #alvoValor");
-            const name = p.locator(".gaveta #alvoNome");
+            const name = p.locator('.gaveta [data-campo="nome"]');
             const add = p.locator(".gaveta .alvoPrincipal");
             assert.ok(await doc.evaluate(el => document.activeElement === el));
             await p.locator(".gaveta[open]").evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
@@ -833,11 +832,7 @@ try {
                     }
                 }));
                 await p.setViewportSize({ width: 667, height: 320 });
-                await p.waitForFunction(() => {
-                    const fields = document.querySelectorAll(".alvoCampo input");
-                    return fields[0].getBoundingClientRect().right < fields[1].getBoundingClientRect().left
-                        && document.querySelector(".alvoPrincipal").getBoundingClientRect().bottom <= innerHeight;
-                });
+                await p.waitForFunction(() => document.querySelector(".alvoPrincipal").getBoundingClientRect().bottom <= innerHeight);
                 await capture("nova-pessoa-horizontal-" + theme);
                 await p.setViewportSize({ width, height: 844 });
                 await p.waitForFunction(() => document.querySelector(".gaveta[open]").getBoundingClientRect().bottom === innerHeight);
@@ -909,11 +904,11 @@ try {
             await p.fill("#search", root.documento);
             await p.click("#results [data-act=newPerson]");
             assert.equal(await doc.inputValue(), "529.982.247-25");
-            assert.ok(await name.evaluate(el => document.activeElement === el));
+            await p.waitForSelector('.gaveta [data-campo="nome"]:focus');
             await p.click('.gaveta [data-a="close"]');
             await p.waitForSelector("#results [data-act=newPerson]:focus");
             await p.keyboard.press("Enter");
-            await p.waitForSelector(".gaveta #alvoNome:focus");
+            await p.waitForSelector('.gaveta [data-campo="nome"]:focus');
             await name.fill(root.rotulo);
             await p.waitForSelector(".alvoPrincipal:enabled");
             await name.press("Enter");
@@ -1009,37 +1004,33 @@ try {
         await p.click("#quick button");
         const termoOriginal = await p.inputValue("#findPerson");
         await p.click("#novoCaso");
-        const comecar = await conferirGaveta(p, "Nova Investigação", "Criar e Abrir a Ficha");
+        const comecar = await conferirGaveta(p, "Novo Caso", null, "medio");
         await comecar.locator('[data-a="back"]').click();
         assert.equal(await p.inputValue("#findPerson"), termoOriginal);
         await p.click("#novoCaso");
-        assert.equal(
-            await p.inputValue("#create [name=documento]"),
-            "04.252.011/0001-10",
-        );
+        assert.equal(await p.inputValue(".gaveta #alvoValor"), "04.252.011/0001-10");
         const novos = [];
         await p.route("**/estudio/novo", route => {
             assert.equal(route.request().method(), "POST");
             novos.push(route.request().postDataJSON());
             return route.fulfill({ json: responses.caso });
         }, { times: 2 });
-        // Um caso sem ficha correspondente no retorno conserva o resumo.
-        await comecar.locator(".pe button").click();
-        assert.deepEqual(novos[0], { documento: "04.252.011/0001-10", nome: "", tarefa: "", finalidade: "" });
-        await p.waitForSelector(".caseTitle");
-        assert.ok(p.url().endsWith("#resumo/1"));
+        // A gaveta cria a ficha, abre o caso e, em Abrir o Caso, mostra o caso que nasceu.
+        const motivo = "Cobrança extrajudicial do contrato de locação";
+        await comecar.locator(".pe .alvoPrincipal:enabled").click();
+        await comecar.locator(".ondeAparece").waitFor();
+        assert.deepEqual(novos[0], { documento: "04252011000110", finalidade: motivo });
+        await comecar.getByRole("button", { name: "Abrir o Caso", exact: true }).click();
+        await p.waitForFunction(() => /^#caso\/1(\/|$)/.test(location.hash));
         await p.goBack();
         await p.waitForSelector(".goals");
         await p.click("#studioActions [data-act=new]");
-        await p.fill("#create [name=documento]", root.documento);
-        await p.locator("#create .identificacao").waitFor();
-        await p.locator("#casoDestino").selectOption("");
-        const campos = { nome: "Novo Caso", tarefa: "Conferir as fontes", finalidade: "Confirmar o endereço do contrato" };
-        for (const [chave, valor] of Object.entries(campos)) await p.fill(`#create [name=${chave}]`, valor);
-        await comecar.locator(".pe button").click();
-        await p.waitForSelector("#pfV4");
-        assert.ok(p.url().endsWith("#perfil/1"));
-        assert.deepEqual(novos[1], { documento: "529.982.247-25", ...campos });
+        await p.fill(".gaveta #alvoValor", root.documento);
+        await p.fill('.gaveta [data-campo="nome"]', "Marina Teles Andrade");
+        await comecar.locator(".pe .alvoPrincipal:enabled").click();
+        await comecar.getByRole("button", { name: "Abrir o Caso", exact: true }).click();
+        await p.waitForFunction(() => /^#caso\/1(\/|$)/.test(location.hash));
+        assert.deepEqual(novos[1], { documento: "52998224725", nome_pessoa: "Marina Teles Andrade", finalidade: motivo });
         await p.goBack();
         await p.waitForSelector(".goals");
         await navigateRail("casos");
