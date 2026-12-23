@@ -1,9 +1,11 @@
 <?php
 
+use App\Models\AccountMember;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Models\Participante;
 use App\Models\User;
+use App\Services\Accounts\AccountService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
@@ -18,7 +20,7 @@ beforeEach(function () {
 it('mostra o mesmo uso da conta em Consultas, na ficha e no drawer sem reservar no GET', function () {
     config(['rpa.ativo' => true, 'rpa.token' => 'teste']);
     $user = usuarioNoPlano('corporativo');
-    $user->forceFill(['is_admin' => true])->save();
+    $user->forceFill(['is_admin' => true, 'credits' => 128.70])->save();
     $conta = \App\Models\Account::firstOrCreate(['owner_user_id' => $user->id], ['nome' => 'Comercial']);
     $this->actingAs($user->fresh());
     $id = DB::table('pessoas')->insertGetId(['user_id' => $user->id, 'documento' => '52998224725', 'nome' => 'Ana Teste']);
@@ -26,11 +28,17 @@ it('mostra o mesmo uso da conta em Consultas, na ficha e no drawer sem reservar 
         \App\Models\FranquiaConsumoRegistro::create(['account_id' => $conta->id, 'eixo' => $eixo,
             'unidades' => $n, 'fonte_chave' => $chave, 'alvo_chave' => 'teste', 'created_at' => now()]);
     }
+    $consumo = $this->getJson(ESTUDIO.'/consultas?modo=consumo')->assertOk()->assertJsonPath('saldo', 128.7)
+        ->assertJsonStructure(['relogio' => ['agora', 'diaria', 'ciclo', 'trial']])
+        ->assertJsonMissingPath('itens');
+    expect($consumo->headers->get('Cache-Control'))->toContain('private', 'no-store');
+    $livres = collect($consumo->json('cotas'))->keyBy('eixo');
     $itens = collect($this->getJson(ESTUDIO.'/consultas')->assertOk()->json('itens'))->keyBy('chave');
     $ficha = collect($this->getJson(ESTUDIO.'/catalogo/'.$id)->assertOk()->json())->keyBy('chave');
     foreach (['especiais' => [27, 150], 'consultas' => [12, 175], 'cartorio' => [3, 8]] as $eixo => [$usado, $limite]) {
         $oferta = $itens->first(fn ($i) => ($i['cota']['eixo'] ?? null) === $eixo && $ficha->has($i['chave']));
         expect($oferta)->not->toBeNull($itens['pesquisa_previa_bens']['estado']." · $eixo");
+        expect($livres[$eixo])->toBe(['eixo' => $eixo, 'limite' => $limite, 'restante' => $limite - $usado]);
         $outra = $ficha[$oferta['chave']];
         expect($oferta['cota'])->toMatchArray(['usado' => $usado, 'restante' => $limite - $usado, 'cheia' => false])
             ->and($oferta['preco'])->toContain("$usado/$limite")->not->toContain('Fora da cota')
@@ -42,6 +50,16 @@ it('mostra o mesmo uso da conta em Consultas, na ficha e no drawer sem reservar 
     }
     expect($itens['cadastro']['cota'])->toBeNull()
         ->and(\App\Models\FranquiaConsumoRegistro::count())->toBe(3);
+});
+
+it('reserva o consumo e o saldo do Estúdio ao titular mesmo se o membro for admin', function () {
+    $membro = User::factory()->create(['is_admin' => true]);
+    $conta = app(AccountService::class)->ensureForOwner($this->admin)->account_id;
+    AccountMember::create(['user_id' => $membro->id, 'account_id' => $conta, 'papel' => AccountMember::PAPEL_ADMIN]);
+
+    $this->actingAs($membro)->getJson(ESTUDIO.'/consultas?modo=consumo')->assertForbidden();
+    $this->blade('<x-estudio.sidebar />')->assertDontSee('studioPlan', false)->assertDontSee('data-saldo', false);
+    Http::assertNothingSent();
 });
 
 it('restringe o piloto ao admin titular', function () {
@@ -534,6 +552,7 @@ it('protege a tela e os novos recursos com o mesmo acesso administrativo', funct
     $this->getJson(ESTUDIO)->assertForbidden();
     $this->getJson(ESTUDIO.'/emolumentos')->assertForbidden();
     $this->getJson(ESTUDIO.'/consultas/fichas')->assertForbidden();
+    $this->getJson(ESTUDIO.'/consultas?modo=consumo')->assertForbidden();
     $this->postJson(ESTUDIO.'/caso/1/pessoas', ['pessoa' => 1])->assertForbidden();
 });
 
@@ -706,8 +725,9 @@ it('separa o tema do cabeçalho e os acessos de conta e cotas da barra lateral',
     $this->seed(Database\Seeders\SubscriptionPlanSeeder::class);
     $pagina = $this->get(ESTUDIO)->assertOk()
         ->assertSeeInOrder(['id="rail"', 'href="/app/tarefas?estudio=1"', 'href="/app/perfil/equipe?estudio=1"', 'href="/app/planos?estudio=1"',
-            'studioMeter', 'href="/app/perfil"', 'aria-label="Meu perfil"', '<span>Meu perfil</span>',
+            'studioPlanLink', 'class="studioBalance"', 'href="/app/perfil"', 'aria-label="Meu perfil"', '<span>Meu perfil</span>',
             'method="POST"', 'action="'.route('logout').'"', 'name="_token"', 'type="submit"', 'id="studioLogout"',
             'aria-label="Sair da conta"', '<span>Sair</span>', '</aside>', 'id="studioHeader"', 'id="theme"'], false);
-    expect(str($pagina->getContent())->between('<aside id="rail"', '</aside>')->toString())->not->toContain('Alternar tema');
+    $pagina->assertSee('data-relogio-cota=', false)->assertSee('estudio-consumo.js');
+    expect(str($pagina->getContent())->between('<aside id="rail"', '</aside>')->toString())->not->toContain('Alternar tema', 'studioMeter');
 });

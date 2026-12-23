@@ -105,17 +105,19 @@ test('a barra do Estúdio mostra o que resta de cada cota diária do Comercial',
         }
     }
 
+    $user->forceFill(['credits' => 128.70])->save();
     $sidebar = $this->actingAs($user)->blade('<x-estudio.sidebar />');
+    $livres = max(0, 175 - $consultas) + max(0, 8 - $atos) + 150;
     $sidebar->assertSeeTextInOrder([
-        'Plano Comercial', 'Livres',
-        'Consultas hoje', max(0, 175 - $consultas).' de 175',
-        'Cartório sem taxa hoje', max(0, 8 - $atos).' de 8',
-        'Especiais no mês', '150 de 150',
-    ])->assertSeeInOrder(['href="/app/saldo"', 'data-franquia="consultas"', 'data-franquia="cartorio"', 'data-franquia="especiais"'], false)
-        ->assertDontSee('studioTrack', false)
-        ->assertDontSeeText('meia-noite');
+        'Plano Comercial', 'Livres no Plano', $livres.' de 333', 'Saldo', 'R$ 128,70',
+        'Ver por Tipo'.($alertas ? ', '.$alertas.' no Fim' : ''),
+        'Consultas Livres Hoje', max(0, 175 - $consultas).' de 175',
+        'Cartório Sem Taxa Hoje', max(0, 8 - $atos).' de 8',
+        'Especiais Livres no Mês', '150 de 150', 'Ver Plano e Saldo',
+    ])->assertSeeInOrder(['class="studioRing"', 'aria-expanded="false"', 'id="studioDetails"', 'data-franquia="consultas"', 'data-franquia="cartorio"', 'data-franquia="especiais"'], false)
+        ->assertDontSee('studioMeter', false);
 
-    expect(substr_count((string) $sidebar, 'Renovação à meia-noite'))->toBe(2)
+    expect(substr_count((string) $sidebar, 'studioTrack'))->toBe(4)
         ->and(substr_count((string) $sidebar, 'studioQuotaLow'))->toBe($alertas);
 })->with([
     'sem consumo' => [0, 0, 0],
@@ -142,9 +144,8 @@ test('as especiais do Estúdio consideram o ciclo da conta e os estornos, sem af
 
     $sidebar = $this->actingAs($user)->blade('<x-estudio.sidebar />');
     $sidebar->assertSeeTextInOrder([
-        '175 de 175', '8 de 8', 'Especiais no mês', $livres.' de 150',
-    ])->assertSee('Consultas especiais no mês · Renovação mensal')
-        ->assertDontSeeText('R$');
+        ($livres + 183).' de 333', '175 de 175', '8 de 8', 'Especiais Livres no Mês', $livres.' de 150',
+    ])->assertSee('studioBalance', false);
 
     $this->blade('<x-franquia-consumo variante="header" contexto="consultas" />')
         ->assertSeeTextInOrder([$livres.'/150', 'especiais livres no mês']);
@@ -159,18 +160,36 @@ test('as especiais do Estúdio consideram o ciclo da conta e os estornos, sem af
 
 test('a barra do Estúdio mantém o período do plano e omite cotas não contratadas', function ($plano, $linhas, $cotas) {
     $sidebar = $this->actingAs(assinanteNaTela($plano))->blade('<x-estudio.sidebar />');
-    $sidebar->assertSeeTextInOrder($linhas)->assertDontSeeText('Cartório sem taxa');
+    $sidebar->assertSeeTextInOrder($linhas)->assertDontSeeText('Cartório Sem Taxa');
 
     expect(substr_count((string) $sidebar, 'data-franquia='))->toBe($cotas);
     if ($cotas === 0) {
-        $sidebar->assertDontSeeText('Livres');
+        $sidebar->assertDontSeeText('Livres')->assertDontSeeText('Ver por Tipo')->assertDontSee('studioRing', false);
     }
 })->with([
-    'consultas diárias e especiais mensais' => ['essencial', ['Livres', 'Consultas hoje', '10 de 10', 'Especiais no mês', '10 de 10'], 2],
-    'consultas mensais e vagas para processos' => ['enterprise', ['Livres', 'Consultas no ciclo', '3.000 de 3.000', 'Vagas para processos', '100 de 100'], 2],
-    'localização diária e crédito mensal' => ['investigacao_ilimitado', ['Plano Investigação 50', 'Livres', 'Localizações hoje', '50 de 50', 'Crédito no ciclo', '60 de 60'], 2],
-    'sem franquia' => ['free', ['Ver saldo e condições'], 0],
+    'consultas diárias e especiais mensais' => ['essencial', ['Livres no Plano', '20 de 20', 'Consultas Livres Hoje', '10 de 10', 'Especiais Livres no Mês', '10 de 10'], 2],
+    'consultas mensais e vagas para processos' => ['enterprise', ['Livres no Plano', '3.100 de 3.100', 'Consultas Livres no Ciclo', '3.000 de 3.000', 'Vagas Livres para Processos', '100 de 100'], 2],
+    'localização diária e crédito mensal' => ['investigacao_ilimitado', ['Plano Investigação 50', 'Livres no Plano', '110 de 110', 'Localizações Livres Hoje', '50 de 50', 'Crédito Livre no Ciclo', '60 de 60'], 2],
+    'sem franquia' => ['free', ['Plano Gratuito', 'Saldo', 'R$'], 0],
 ]);
+
+test('exemplo do painel de consumo no Estúdio com tipos de períodos diferentes', function () {
+    // Números de demonstração para exercício visual, sem depender dos limites comerciais.
+    $eixos = collect([
+        ['consultas', 'Consultas Livres Hoje', 'hoje', 8, 8],
+        ['cartorio', 'Cartório Sem Taxa Hoje', 'hoje', 8, 8],
+        ['localizacao', 'Localizações Livres Hoje', 'hoje', 8, 8],
+        ['credito', 'Crédito Livre no Ciclo', 'no ciclo', 5, 6],
+        ['especiais', 'Especiais Livres no Mês', 'no mês', 9, 10],
+    ])->map(fn ($linha) => array_combine(['chave', 'rotulo_estudio', 'sufixo', 'livres', 'limite'], $linha)
+        + ['diaria' => $linha[2] === 'hoje'])->all();
+    $painel = $this->blade('<x-estudio.consumo :eixos="$eixos" plano="Escritório" :saldo="128.70" />', compact('eixos'));
+    $painel->assertSeeTextInOrder(['Plano Escritório', 'Livres no Plano', '38 de 40', 'Saldo R$ 128,70', 'Ver por Tipo'])
+        ->assertSee('aria-label="Plano Escritório, 38 de 40 livres no plano, saldo R$ 128,70"', false);
+    if (getenv('ESTUDIO_CONSUMO')) {
+        echo "\nESTUDIO_CONSUMO ".json_encode((string) $painel)."\n";
+    }
+});
 
 test('fonte de peso 1 nao polui o card com rotulo de peso', function () {
     // 🔴 Base R$ 0,10 (2026-09-30): `crf_fgts` (R$ 0,26) deixou de ser peso 1 — virou peso 3, como

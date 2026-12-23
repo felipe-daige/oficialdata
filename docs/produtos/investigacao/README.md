@@ -91,7 +91,7 @@ Log 20/12/2026 — O seletor de fontes do quadro mostra as disponíveis primeiro
 
 Log 20/12/2026 — `POST /app/investigacao/estudio/pessoas` registra a origem **Cadastro manual** na conta titular e devolve 201. Um documento repetido na conta abre a ficha existente com 200 e preserva nome, anotações e origens. Validação comum ao novo caso, inclusive para CNPJ alfanumérico.
 
-- [x] 20/12/2026 — O [menu do Estúdio](../../plataforma/sidebar.md#navegação-do-estúdio) mostra as cotas do plano em uma linha por categoria. A coluna **Livres** separa o saldo das especiais do mês dos saldos de consultas e atos de cartório do dia. Nos planos Investigação, o menu mostra **Localizações hoje** e **Crédito no ciclo**.
+- [x] 22/12/2026 | O [menu do Estúdio](../../plataforma/sidebar.md#navegação-do-estúdio) resume as unidades livres e o saldo do titular. **Ver por Tipo** abre as cotas por período. O anel e o resumo sinalizam os tipos com até 20% disponíveis.
 
 - [x] 20/12/2026 — O rodapé compartilhado entre o Estúdio, Processos e os painéis separa **Meu perfil** à esquerda de **Sair** à direita.
 
@@ -483,6 +483,7 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 
 ### Log de progresso
 
+- 22/12/2026 | O Estúdio atualiza o consumo por tipo e o saldo do menu após a consulta. O painel usa o mesmo relógio da gaveta.
 - 22/12/2026 | Relógio de cota nas confirmações do Estúdio com horário informado pelo servidor.
 
 - 22/12/2026 | Rodapé de preço compartilhado. `estudio-rodape-preco.mjs` cobre as oito apresentações e a nova cotação após retirar uma fonte.

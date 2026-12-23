@@ -810,6 +810,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
 
   function atualizarConsumo(r) {
     if (r.novo_saldo_reais != null) document.body.dataset.saldo = r.novo_saldo_reais;
+    window.consumoEstudio?.atualizar({ saldo: r.novo_saldo_reais });
+    window.consumoEstudio?.recarregar();
     if (r.oferta?.cota) window.atualizarSaldoCota(r.oferta.cota);
     const host = root.querySelector("#workspace");
     if (host?.shadowRoot) api("/consultas?modo=lista").then(detail => {

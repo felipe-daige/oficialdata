@@ -11,39 +11,39 @@
     $especiais = $franquia['especiais'];
     $eixos = array_values(array_filter([
         $franquia['consultas']['limite'] !== null ? $franquia['consultas'] + ['chave' => 'consultas'] + ($diaria ? [
-            'rotulo' => 'consultas hoje (inclui certidões)', 'sufixo' => 'hoje', 'rotulo_estudio' => 'Consultas',
+            'rotulo' => 'consultas hoje (inclui certidões)', 'sufixo' => 'hoje', 'rotulo_estudio' => 'Consultas Livres Hoje',
             'cabecalho' => ['consultas livres hoje', 'livres hoje'],
         ] : [
-            'rotulo' => $ordinarias ? 'consultas ordinárias (inclui certidões)' : 'consultas', 'sufixo' => 'no ciclo', 'rotulo_estudio' => 'Consultas',
+            'rotulo' => $ordinarias ? 'consultas ordinárias (inclui certidões)' : 'consultas', 'sufixo' => 'no ciclo', 'rotulo_estudio' => 'Consultas Livres no Ciclo',
             'cabecalho' => $ordinarias ? ['consultas ordinárias livres', 'ordinárias livres'] : null,
         ]) : null,
         ($franquia['cartorio']['limite'] ?? null) !== null ? $franquia['cartorio'] + [
             'chave' => 'cartorio',
-            'rotulo' => 'atos de cartório sem taxa hoje', 'sufixo' => 'hoje', 'rotulo_estudio' => 'Cartório sem taxa',
+            'rotulo' => 'atos de cartório sem taxa hoje', 'sufixo' => 'hoje', 'rotulo_estudio' => 'Cartório Sem Taxa Hoje',
         ] : null,
         $franquia['localizacao']['limite'] !== null ? $franquia['localizacao'] + [
-            'chave' => 'localizacao', 'rotulo_estudio' => 'Localizações',
+            'chave' => 'localizacao', 'rotulo_estudio' => (($franquia['localizacao']['diaria'] ?? false) ? 'Localizações Livres Hoje' : 'Localizações Livres no Ciclo'),
             'rotulo' => app(\App\Services\Entitlements\EntitlementService::class)->localizacaoIlimitada($usuarioCota) ? 'localizações hoje (uso justo)' : (($franquia['localizacao']['diaria'] ?? false) ? 'localizações hoje' : 'localizações'),
             'sufixo' => ($franquia['localizacao']['diaria'] ?? false) ? 'hoje' : 'no ciclo',
         ] : null,
         $franquia['credito']['limite'] !== null ? $franquia['credito'] + [
-            'chave' => 'credito', 'rotulo_estudio' => 'Crédito',
+            'chave' => 'credito', 'rotulo_estudio' => 'Crédito Livre no Ciclo',
             'rotulo' => 'consultas de crédito', 'sufixo' => 'no ciclo',
         ] : null,
         ! $ordinarias && $franquia['certidoes']['limite'] !== null ? $franquia['certidoes'] + [
-            'chave' => 'certidoes', 'rotulo_estudio' => 'Certidões',
+            'chave' => 'certidoes', 'rotulo_estudio' => 'Certidões Livres no Ciclo',
             'rotulo' => 'certidões de tribunais', 'sufixo' => 'no ciclo',
         ] : null,
         ! $ordinarias && $franquia['protesto_divida']['limite'] !== null ? $franquia['protesto_divida'] + [
-            'chave' => 'protesto_divida', 'rotulo_estudio' => 'CADIN Nacional',
+            'chave' => 'protesto_divida', 'rotulo_estudio' => 'CADIN Nacional Livre no Ciclo',
             'rotulo' => 'pesquisas no CADIN Nacional', 'sufixo' => 'no ciclo',
         ] : null,
         ! $ordinarias && $franquia['processos']['limite'] !== null ? $franquia['processos'] + [
-            'chave' => 'processos', 'rotulo_estudio' => 'Vagas',
+            'chave' => 'processos', 'rotulo_estudio' => 'Vagas Livres para Processos',
             'rotulo' => 'vagas para processos', 'sufixo' => 'para processos',
         ] : null,
         $especiais !== null ? $especiais + [
-            'chave' => 'especiais', 'rotulo_estudio' => 'Especiais',
+            'chave' => 'especiais', 'rotulo_estudio' => ($especiais['teste'] ? 'Especiais Livres no Teste' : 'Especiais Livres no Mês'),
             'rotulo' => $especiais['teste'] ? 'consultas especiais no teste' : 'consultas especiais no mês',
             'sufixo' => $especiais['teste'] ? 'no teste' : 'no mês',
             'cabecalho' => $especiais['teste'] ? ['especiais livres no teste', 'especiais no teste'] : ['especiais livres no mês', 'especiais no mês'],
@@ -59,36 +59,11 @@
 
 @if ($eixos !== [] || in_array($variante, ['resumo', 'header', 'estudio']))
     @if ($variante === 'estudio')
-        @php
-            $numero = static fn ($n) => number_format($n, 0, ',', '.');
-        @endphp
-        <svg class="studioMeter" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M8 15v-3m4 3V8m4 7v-5" />
-        </svg>
-        @if ($eixosResumo !== [])
-            <span class="studioAvailable">Livres</span>
+        @if ($usuarioCota->is(auth()->user()) && $usuarioCota->is($usuarioCota->accountOwner()))
+            <x-estudio.consumo :eixos="$eixosResumo"
+                :plano="\App\Support\Planos\NomePlano::de($usuarioCota)"
+                :saldo="app(\App\Services\SaldoService::class)->getBalance($usuarioCota)" />
         @endif
-        @forelse ($eixosResumo as $e)
-            @php
-                $livres = $e['livres'] ?? max(0, $e['limite'] - $e['usado']);
-                $detalhe = match ($e['sufixo']) {
-                    'hoje' => ' · Renovação à meia-noite',
-                    'no ciclo' => ' · Disponíveis neste ciclo',
-                    'no mês' => ' · Renovação mensal',
-                    default => '',
-                };
-            @endphp
-            <span data-franquia="{{ $e['chave'] }}" @class(['studioQuota', 'studioQuotaLow' => $livres <= $e['limite'] * 0.2]) title="{{ ucfirst($e['rotulo']).$detalhe }}">
-                <span>{{ $e['rotulo_estudio'] }} <span class="studioPeriod">{{ $e['sufixo'] }}</span></span>
-                <span class="studioAmount"><b>{{ $numero($livres) }}</b><span class="studioOf"> de </span>{{ $numero($e['limite']) }}</span>
-                @if ($e['sufixo'] === 'no teste')
-                    <span class="studioHint" @if ($livres > 0) hidden @endif>Limite do teste atingido</span>
-                @endif
-            </span>
-        @empty
-            <span class="studioHint">Ver saldo e condições</span>
-        @endforelse
     @elseif ($variante === 'header')
         <div class="topbar__plano-cotas">
             @forelse ($eixosResumo as $e)

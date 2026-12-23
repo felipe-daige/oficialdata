@@ -156,6 +156,8 @@ window.navegacaoEstudio ??= (onThemeChange) => {
     $("#menu").innerHTML = icon("menu");
     const rail = $("#rail"),
         wide = matchMedia("(min-width:821px)");
+    const consumo = window.iniciarConsumoEstudio(rail, $("#menu"));
+    window.consumoEstudio = consumo;
     const pin = $("#railPin");
     const canPin = matchMedia("(min-width:1200px)");
     const desktop = matchMedia("(min-width:1600px)");
@@ -182,6 +184,7 @@ window.navegacaoEstudio ??= (onThemeChange) => {
     pin.onclick = togglePin;
     function railOpen(open) {
         open = pinned || open;
+        consumo?.visibilidade(open);
         const mobileOpen = open && !wide.matches;
         if (mobileOpen && !document.body.classList.contains("expanded")) {
             menuOrigin = document.activeElement?.shadowRoot?.activeElement || document.activeElement;
@@ -205,17 +208,22 @@ window.navegacaoEstudio ??= (onThemeChange) => {
         if (wide.matches && e.pointerType === "mouse") railOpen(true);
     };
     rail.onpointerleave = (e) => {
-        if (wide.matches && e.pointerType === "mouse") railOpen(false);
+        if (wide.matches && e.pointerType === "mouse" && !consumo?.aberto()) railOpen(false);
     };
     rail.onfocusin = (e) => {
         if (wide.matches && e.target.matches(":focus-visible")) railOpen(true);
     };
     rail.onfocusout = (e) => {
-        if (wide.matches && !rail.contains(e.relatedTarget)) railOpen(false);
+        if (wide.matches && !consumo?.aberto() && !rail.contains(e.relatedTarget)) railOpen(false);
     };
     $("#brand").onclick = $("#menu").onclick = () =>
         pinned ? togglePin() : railOpen(!document.body.classList.contains("expanded"));
     document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && consumo?.aberto()) {
+            e.stopImmediatePropagation();
+            consumo.fechar();
+            return;
+        }
         if (e.key === "Tab" && !wide.matches && document.body.classList.contains("expanded")) {
             const edge = e.shiftKey ? $("#brand") : $("#studioLogout");
             if (!rail.contains(document.activeElement) || document.activeElement === edge) {
@@ -232,6 +240,10 @@ window.navegacaoEstudio ??= (onThemeChange) => {
         }
     });
     document.addEventListener("click", (e) => {
+        if (consumo?.aberto() && !e.target.closest("#studioTypes,#studioDetails")) {
+            consumo.fechar();
+            return;
+        }
         if (!e.target.closest("#rail,#menu")) railOpen(false);
     });
     // O navegador direciona o clique no fundo ao próprio dialog, inclusive nos painéis.

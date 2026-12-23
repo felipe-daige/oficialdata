@@ -413,6 +413,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
         const { leitura } = await request("/app/matricula/leituras", { consulta_resultado_id: m.resultado_id });
         if (!ativa()) return;
         if (!Number.isSafeInteger(leitura?.id)) throw Error("Confira o andamento da leitura na página da consulta.");
+        window.consumoEstudio?.recarregar();
         // Um pedido em outra aba pode ter concluído entre a abertura e o clique.
         if (!leitura.em_andamento) return conferir(true);
         m.status = leitura.status;

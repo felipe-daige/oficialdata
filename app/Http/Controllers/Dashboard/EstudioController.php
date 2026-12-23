@@ -20,9 +20,12 @@ use App\Services\Investigacao\FontesInvestigacaoCompleta;
 use App\Services\Investigacao\ListaCasosEstudio;
 use App\Services\Investigacao\LoteEstudio;
 use App\Services\Investigacao\SincronizarAcervo;
+use App\Services\SaldoService;
 use App\Support\AccountContext;
+use App\Support\Consultas\ContadorCota;
 use App\Support\Consultas\EscopoUfFonte;
 use App\Support\Consultas\FontesRetiradas;
+use App\Support\Consultas\FranquiaConsumo;
 use App\Support\Documento;
 use App\Support\FonteSensivel;
 use App\Support\LogoMiniatura;
@@ -177,7 +180,28 @@ class EstudioController
     public function consultas(Request $request, CatalogoFontesAvulsas $catalogo, \App\Services\Relatorios\DescobrirAlvoRelatorio $descoberta)
     {
         $conta = $this->conta();
-        $modo = $request->validate(['modo' => 'sometimes|in:lista,atalhos,indice,familias'])['modo'] ?? null;
+        $modo = $request->validate(['modo' => 'sometimes|in:lista,atalhos,indice,familias,consumo'])['modo'] ?? null;
+        if ($modo === 'consumo') {
+            // Mesmo acesso da página. Uma leitura após o pedido, sem montar o catálogo ou reservar cota.
+            $cotas = [];
+            foreach (FranquiaConsumo::paraUsuario($conta) as $eixo => $dados) {
+                if (! is_array($dados) || ! isset($dados['limite'])) {
+                    continue;
+                }
+                $cotas[] = [
+                    'eixo' => $eixo,
+                    'limite' => $dados['limite'],
+                    'restante' => $dados['livres'] ?? max(0, $dados['limite'] - $dados['usado']),
+                ];
+            }
+
+            return response()->json([
+                'cotas' => $cotas,
+                'relogio' => ContadorCota::relogioEstudio($request->user()),
+                'saldo' => app(SaldoService::class)->getBalance($request->user()),
+            ])->header('Cache-Control', 'private, no-store');
+        }
+
         // Documento novo ainda não tem ficha. O tipo basta, sem pôr o documento na URL.
         if ($modo === 'familias') {
             $tipo = $request->validate(['tipo_pessoa' => 'required|in:PF,PJ'])['tipo_pessoa'];

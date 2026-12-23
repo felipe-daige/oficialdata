@@ -62,6 +62,7 @@ export function processo(ui, alvo, destino, vigente) {
         throw e;
       }
       if (!vigente()) return;
+      window.consumoEstudio?.recarregar();
       const ok = resposta.processo_ids?.length !== 0;
       const fim = montar({ titulo: ok ? "Processo Adicionado" : "Confira o Processo", arte: "processo" });
       fim.corpo.innerHTML = aviso(ok ? "Na pasta " + pasta + "." : "Não foi possível incluir o processo.", ok ? "sucesso" : "atencao")
