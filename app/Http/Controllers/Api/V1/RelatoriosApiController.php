@@ -177,6 +177,7 @@ class RelatoriosApiController extends Controller
         return [
             'protocolo' => (string) $p->id,
             'referencia' => data_get($p->composicao, 'referencia_parceiro'),
+            'espera' => isset($p->composicao['espera_teto']) ? 'cartorio' : null,
             'status' => $p->status,
             'etapa' => $p->etapa,
             // Aberto: cada consulta com o estado dela, para o parceiro mostrar ao vivo. Problema aqui não derruba o acompanhamento.

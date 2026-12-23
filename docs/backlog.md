@@ -9,6 +9,7 @@ tags: [backlog]
 - [x] 23/12/2026 | [Gaveta de tamanho único no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas): as versões menor e média tinham a altura do conteúdo e abriam como cartão curto; agora toda gaveta tem 560 px e a altura da tela, como a da Ficha.
 - [x] 23/12/2026 | [Completar Ficha no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas): o botão da ficha marca tudo que falta, com atalhos de marcação, cartório à parte e Próximo Passo das matrículas.
 - [x] 23/12/2026 | [Gaveta na hora no Estúdio](produtos/investigacao/README.md#abertura-do-acervo): esqueleto no clique, leituras juntas e guardadas por pessoa, preço por último e `Server-Timing` nas leituras da gaveta e na cotação.
+- [x] 23/12/2026 | [Teto de cartório do parceiro](plataforma/api/relatorios.md#teto-de-cartório) com espera, liberação diária e avisos.
 - [x] 23/12/2026 | [PDFs, limpeza final](plataforma/pdf.md#o-que-ficou-em-reports): apagado o que perdeu chamador, capa do pacote de certidões na base nova; troca de topo e fecho do material comercial adiada.
 - [x] 23/12/2026 | [Peça Jurídica](plataforma/pdf.md#peça-jurídica): memória de cálculo e custo do processo no desenho novo, com versão do cálculo salvo e bens à penhora do caso.
 - [x] 23/12/2026 | [Resultado da Consulta](plataforma/pdf.md#resultado-da-consulta) no botão Baixar do lote e da Busca Nacional: resultado por fonte com comprovantes anexados, grade do lote e ZIP com fila acima de 10 documentos.

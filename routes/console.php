@@ -410,6 +410,23 @@ Schedule::command('assinatura:encerrar-canceladas')->everyFiveMinutes()->without
 // Sonda da fila `api` (§9.5 do padrão da API, 2026-10-14). Com worker próprio, o modo de falha da
 // API é parar em silêncio: o cliente faz polling num protocolo que ninguém processa. Avisa admin por
 // e-mail + Telegram quando um job passa de `api.sonda.idade_maxima_minutos` esperando; 1 aviso/hora.
+Artisan::command('parceiro:retomar-teto', function (\App\Services\Api\TetoCartorioParceiro $teto) {
+    foreach (\App\Models\Account::whereIn('id', config('api.relatorios.isentas', []))->get() as $conta) {
+        $teto->retomar($conta);
+    }
+});
+Artisan::command('parceiro:liberar-teto {valor}', function (\App\Services\Api\TetoCartorioParceiro $teto) {
+    $valor = str_replace(',', '.', $this->argument('valor'));
+    if (! preg_match('/^\d{1,9}(?:\.\d{1,2})?$/D', $valor) || (float) $valor <= 0) {
+        $this->error('Informe um valor positivo em reais.');
+
+        return 1;
+    }
+    $teto->adicionar((float) $valor);
+
+    return $this->call('parceiro:retomar-teto');
+});
+Schedule::command('parceiro:retomar-teto')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('api:sonda-fila')->everyFiveMinutes()->withoutOverlapping(10);
 // Cota diária (08/12/2026): fim do dia de São Paulo, quando o uso do dia já está fechado. Só avisa.
 Schedule::command('planos:vigiar-cota-diaria')->dailyAt('23:50')->timezone('America/Sao_Paulo')->withoutOverlapping();

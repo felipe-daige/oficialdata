@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-22
+atualizado: 2026-12-23
 owner: OficialData
 tags: [provedor, evidencias, onr]
 ---
@@ -1765,3 +1765,7 @@ Pest com dados sintéticos em banco de teste isolado. A verificação cobriu doi
 ## 22/12/2026 | Verificação local do comprovante
 
 O PDF gerado aqui para a Pesquisa Prévia lista as matrículas em partes. Conferência de 1.810 linhas fictícias, do resultado vazio e do provisório em `PesquisaPreviaPdfTest`. O PDF do órgão continua no fluxo próprio. Teste com dados fictícios, sem acesso ao provedor, execução de robô ou cobrança. O contrato externo permanece igual.
+
+### 23/12/2026 | Espera do teto do parceiro
+
+Testes locais com fila simulada para aprovação da cadeia e pesquisa qualificada. Sem chamada ao ONR ou gasto real. A prova cobre o despacho da aplicação.

@@ -517,6 +517,7 @@ class DocumentosApiController extends Controller
         return [
             'protocolo' => (string) $lote->id,
             'referencia' => data_get($lote->resultado_resumo, 'documento_parceiro.referencia'),
+            'espera' => isset($lote->resultado_resumo['espera_teto']) ? 'cartorio' : null,
             'status' => $s['status'],
             'motivo' => $s['motivo'],
             // Sem débito do lado de cá: é quanto o parceiro devolve ao cliente dele.

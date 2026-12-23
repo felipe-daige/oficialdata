@@ -71,7 +71,7 @@ class GerarRelatorioJob implements ShouldQueue
 
             return;
         }
-        if ($pedido === null || ! in_array($pedido->status, [RelatorioPedido::STATUS_FILA, RelatorioPedido::STATUS_PROCESSANDO, RelatorioPedido::STATUS_VIGIANDO], true)) {
+        if ($pedido === null || isset($pedido->composicao['espera_teto']) || ! in_array($pedido->status, [RelatorioPedido::STATUS_FILA, RelatorioPedido::STATUS_PROCESSANDO, RelatorioPedido::STATUS_VIGIANDO], true)) {
             return;
         }
 

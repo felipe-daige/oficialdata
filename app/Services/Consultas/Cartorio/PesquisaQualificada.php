@@ -270,6 +270,9 @@ class PesquisaQualificada
             $c['qualif_fase'] = 'preparacao';
             $c['parceiro']['referencia'] = $referencia;
             $p->update(['estado' => self::ENVIANDO, 'consulta_lote_id' => $lote->id, 'correlacao' => $c]);
+            if (app(\App\Services\Api\TetoCartorioParceiro::class)->cartorio($conta, $p, $emolumento, \App\Jobs\AndarPesquisaQualificadaJob::class)) {
+                return $p;
+            }
             DB::afterCommit(fn () => \App\Jobs\AndarPesquisaQualificadaJob::dispatch($p->id, 'enviar')->onQueue(config('api.relatorios.fila')));
 
             return $p;

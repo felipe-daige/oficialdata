@@ -167,9 +167,13 @@ it('a conta isenta tem teto diário de cartório, no orçamento e no pedido', fu
     [, , $t] = contaRelatorios();
     $this->postJson('/v1/relatorios/relatorio-imovel', corpoImovel(), hRelatorios($t))->assertStatus(202);
 
-    $this->postJson('/v1/orcamento/relatorio-imovel', corpoImovel(['referencia' => 'ficha-2']), hRelatorios($t))->assertJsonPath('data.0.liberado', false);
-    $this->postJson('/v1/relatorios/relatorio-imovel', corpoImovel(['referencia' => 'ficha-2']), hRelatorios($t))->assertStatus(422);
-    expect(RelatorioPedido::count())->toBe(1);
+    $this->postJson('/v1/orcamento/relatorio-imovel', corpoImovel(['referencia' => 'ficha-2']), hRelatorios($t))->assertJsonPath('data.0.liberado', true);
+    $id = $this->postJson('/v1/relatorios/relatorio-imovel', corpoImovel(['referencia' => 'ficha-2']), hRelatorios($t))->assertStatus(202)->json('data.0.protocolo');
+    $this->getJson("/v1/relatorios/{$id}", hRelatorios($t))->assertJsonPath('data.0.espera', 'cartorio');
+    Bus::assertDispatchedTimes(GerarRelatorioJob::class, 1);
+    $this->artisan('parceiro:liberar-teto 200')->assertSuccessful();
+    Bus::assertDispatchedTimes(GerarRelatorioJob::class, 2);
+    Bus::assertDispatched(GerarRelatorioJob::class, fn ($job) => $job->pedidoId === (int) $id && $job->queue === 'parceiro');
 });
 
 it('acompanha, mostra o que voltou e entrega o PDF só para a própria conta', function () {

@@ -109,6 +109,22 @@ class LoteRelatorio
             $alvo['referencia_id'] = $lote->id;
         }
 
+        if (isset($resumo['espera_teto'])) {
+            $resumo['espera_teto']['dados'] = encrypt([$alvo, $tipoPessoa]);
+            $lote->update(['resultado_resumo' => $resumo, 'status' => ConsultaLote::STATUS_PENDENTE]);
+
+            return $lote;
+        }
+
+        return $this->despacharLote($lote, $alvo, $tipoPessoa, $nomeBatch, $log, $fatiado, $fila);
+    }
+
+    public function despacharLote(ConsultaLote $lote, array $alvo, string $tipoPessoa, ?string $nomeBatch = null, array $log = [], bool $fatiado = false, ?string $fila = null): ConsultaLote
+    {
+        $userId = $lote->user_id;
+        $tabId = $lote->tab_id;
+        $origem = $lote->origem;
+        $aplicaveis = $lote->fontes_selecionadas;
         $job = new ProcessarConsultaJob(
             loteId: $lote->id,
             alvoTipo: (string) $alvo['tipo'],

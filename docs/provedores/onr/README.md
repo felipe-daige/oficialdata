@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-22
+atualizado: 2026-12-23
 owner: OficialData
 tags: [provedor, origem, onr]
 ---
@@ -646,6 +646,8 @@ têm a mesma proteção.
 - [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.
 
 ## Log
+
+- [x] 23/12/2026 | [Teto da conta isenta](../../plataforma/api/relatorios.md#teto-de-cartório) segura envio e quitação antes do robô. A espera independe do caixa ONR.
 
 - 2026-12-06 — [x] O lote dos produtos das telas próprias (11 certidões por tipo, quesitos, penhor, usucapião, pesquisa qualificada, nacional, monitor, e-Protocolo) abria VAZIO: o pedido grava o bloco sob a própria chave e ela não estava na `ResultadoDetalhePresenter::ORDEM`. Agora têm card (mesmo da cadeia dominial, protocolo do pedido, matrícula e cartório do monitor) e sigla neutra na fita. Nenhum pedido pago tinha passado por elas. Guarda: `TodaFonteRenderizavelTest`.
 
