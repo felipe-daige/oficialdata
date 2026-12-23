@@ -5,6 +5,7 @@ import vm from 'node:vm';
 const {
   validarPedidoCertidao, nascimentoParaTeclas, periodoConsulta, interpretarPorta, interpretarEmissao, semCertidaoNoPeriodo,
   emitirCertidao, atenderCertidao, freioCertidoes, jsConsultar, JS_ESPIAO, JS_RESUMO_ESPIAO, JS_DESAFIO_VISIVEL, jsBotao, jsCampo,
+  JS_ORIGEM_VIEWPORT, jsSobPonteiro, trajeto,
 } = await import('../ferramentas/rfb-certidoes.mjs');
 
 test('pedido: cada tipo com o seu documento, PF exige nascimento válido, obra completa a aferição', () => {
@@ -43,7 +44,7 @@ test('emissão: PDF, processando, estado definitivo e erro são quatro desfechos
 });
 
 test('as expressões que vão ao navegador compilam', () => {
-  for (const js of [JS_ESPIAO, `(${JS_RESUMO_ESPIAO})`, `(${JS_DESAFIO_VISIVEL})`, jsBotao('Emitir Certidão'), jsCampo('niContribuinte'),
+  for (const js of [JS_ESPIAO, `(${JS_RESUMO_ESPIAO})`, `(${JS_DESAFIO_VISIVEL})`, jsBotao('Emitir Certidão'), jsCampo('niContribuinte'), JS_ORIGEM_VIEWPORT, jsSobPonteiro(12, 34),
     jsConsultar({ pedido: { tipo: 'OBRA', ni: '900012345678', afericao: '000' }, idConsulta: 'x', hoje: new Date('2026-12-22T12:00:00Z') })]) {
     assert.doesNotThrow(() => new Function(`return ${js}`));
   }
@@ -103,6 +104,8 @@ const abaFalsa = ({ porta = { s: 200, t: '{"status":"Sucesso","idConsulta":"id-1
       if (expr.startsWith('(window.__rfbCert||[]).map')) return estado.espiao.map((r, i) => ({ i, u: r.u.replace(/^(.*\/)?api\//, ''), s: r.s, n: r.t.length }));
       if (expr.startsWith('String(((window.__rfbCert||[])[')) return estado.espiao[Number(expr.match(/\[(\d+)\]/)[1])].t;
       if (expr.includes('frame=challenge')) return desafio;
+      if (expr.includes('outerHeight')) return { x: 10, y: 153, r: 1 };
+      if (expr.includes(':hover')) return estado.alinhado ?? true;
       if (expr.includes('api/consulta') && expr.includes('seg-via')) return estado.consultas.shift() ?? { http: 200, status: null, mensagem: 'Não existe certidão emitida', certidoes: [] };
       throw new Error(`expressão inesperada: ${expr.slice(0, 60)}`);
     },
@@ -137,6 +140,53 @@ test('mão de gente: a página rola antes do formulário e o mouse anda até cad
   for (const [[, x, y], i] of cliques) assert.deepEqual(trilha[i - 1], ['mover', x, y], 'o mouse chegou ao ponto antes do clique');
   const primeiroClique = cliques[0][1];
   assert.ok(trilha.slice(0, primeiroClique).some((e) => e[0] === 'rolar' && e[1] > 0), 'rolou para baixo antes de preencher');
+});
+
+const valida = () => ({ consultas: [{ http: 200, status: 'Sucesso', nome: 'X', certidoes: [{}],
+  escolhida: { tipoCertidao: 'Negativa', numeroControle: 'A', dataValidade: '2027-02-28', situacao: 'Válida' }, pdf: 'JVBERi0x' }] });
+/** Mouse da tela falso: grava o que a máquina faria e entrega o clique à aba no ponto da PÁGINA (origem 10,153). */
+const telaFalsa = (page, { quebrar = false } = {}) => {
+  const clicarNaAba = page.clicarPonto;
+  const tela = { trilha: [], diretos: 0 };
+  page.clicarPonto = async (x, y) => { tela.diretos += 1; return clicarNaAba(x, y); };
+  tela.mover = async (x, y) => { if (quebrar) throw new Error('X11 sem resposta'); tela.trilha.push(['mover', x, y]); };
+  tela.rolar = async (n) => { tela.trilha.push(['rolar', n]); };
+  tela.clicar = async (x, y) => { tela.trilha.push(['clicar', x, y]); return clicarNaAba(x - 10, y - 153); };
+  return tela;
+};
+
+test('trajeto: 15 a 30 pontos inteiros, o último exatamente no destino', () => {
+  for (let i = 0; i < 50; i++) {
+    const pts = trajeto({ x: 900, y: 700 }, { x: 60, y: 213 });
+    assert.ok(pts.length >= 15 && pts.length <= 30);
+    assert.ok(pts.every((p) => Number.isInteger(p.x) && Number.isInteger(p.y) && p.x >= 0 && p.y >= 0));
+    assert.deepEqual(pts.at(-1), { x: 60, y: 213 });
+  }
+});
+
+test('mouse da tela: rola pela rodinha real e cada clique sai pelo X11, no ponto da página somado à origem, depois do trajeto', async () => {
+  const page = abaFalsa(valida());
+  const tela = telaFalsa(page);
+  const r = await emitirCertidao({ page, pedido: { tipo: 'PJ', ni: '63112970000107' }, ...rapido, tela });
+  assert.equal(r.estado, 'SUCESSO');
+  assert.equal(tela.diretos, 0, 'nenhum clique pelo Chrome');
+  const cliques = tela.trilha.map((e, i) => [e, i]).filter(([e]) => e[0] === 'clicar');
+  assert.deepEqual(cliques.map(([e]) => [e[1], e[2]]), [[20, 173], [60, 213]], 'campo (10,20) e botão (50,60) na tela');
+  for (const [[, x, y], i] of cliques) assert.deepEqual(tela.trilha[i - 1], ['mover', x, y], 'o ponteiro chegou ao ponto antes do clique');
+  assert.ok(tela.trilha.slice(0, cliques[0][1]).some((e) => e[0] === 'rolar' && e[1] > 0), 'rolou para baixo antes de preencher');
+});
+
+test('mouse da tela fora do ponto, ou X11 mudo: o clique volta a ser o do Chrome e o motivo vai ao registro', async () => {
+  for (const [nome, prep] of [['desalinhado', (page) => { page.estado.alinhado = false; return telaFalsa(page); }], ['quebrado', (page) => telaFalsa(page, { quebrar: true })]]) {
+    const page = abaFalsa(valida());
+    const tela = prep(page);
+    const linhas = [];
+    const r = await emitirCertidao({ page, pedido: { tipo: 'PJ', ni: '63112970000107' }, ...rapido, tela, registro: (m) => linhas.push(m) });
+    assert.equal(r.estado, 'SUCESSO', nome);
+    assert.equal(tela.trilha.some((e) => e[0] === 'clicar'), false, `${nome}: nada clicado pela tela`);
+    assert.ok(tela.diretos >= 2, `${nome}: campo e botão pelo Chrome`);
+    assert.ok(linhas.some((m) => /clique pelo Chrome/.test(m)), `${nome}: registro diz por quê`);
+  }
 });
 
 test('PF: digita nascimento e, sem certidão no período, emite pelo botão e reconsulta o tipo', async () => {

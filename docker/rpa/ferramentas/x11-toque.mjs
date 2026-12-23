@@ -150,6 +150,22 @@ export const conectarX11 = async (display, { tetoMs = 10000 } = {}) => {
       pedido(xtest, 2, c);
       await sincronizar();
     },
+    /** Rodinha real (XTEST): botão 5 desce, 4 sobe, um evento por "dente", com pausa entre eles. */
+    async rolar(cliques) {
+      if (!Number.isInteger(cliques) || cliques === 0 || Math.abs(cliques) > 20) throw new Error('ROLAGEM_INVALIDA');
+      xtest ??= await extensao('XTEST');
+      if (!xtest) throw new Error('Xvfb sem XTEST');
+      const botao = cliques > 0 ? 5 : 4;
+      for (let i = 0; i < Math.abs(cliques); i++) {
+        for (const tipo of [4, 5]) { // ButtonPress, ButtonRelease
+          const c = Buffer.alloc(32);
+          c[0] = tipo; c[1] = botao;
+          pedido(xtest, 2, c);
+          await sincronizar();
+          await new Promise((r) => setTimeout(r, tipo === 4 ? 30 + Math.random() * 40 : 80 + Math.random() * 120));
+        }
+      }
+    },
     async fechar() { soquete.destroy(); },
   };
   return x;
