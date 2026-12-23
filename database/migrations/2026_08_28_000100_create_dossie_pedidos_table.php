@@ -120,6 +120,38 @@ return new class extends Migration
                 CONSTRAINT pessoas_user_id_id_key UNIQUE (user_id, id),
                 CONSTRAINT pessoas_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
             );
+
+            CREATE UNIQUE INDEX clientes_conta_id ON clientes (user_id, id);
+            CREATE UNIQUE INDEX participantes_conta_id ON participantes (user_id, id);
+
+            ALTER TABLE pessoas
+                ADD COLUMN cliente_id bigint,
+                ADD COLUMN participante_id bigint,
+                ADD CONSTRAINT pessoas_alvo_unico CHECK (num_nonnulls(cliente_id, participante_id) <= 1),
+                ADD CONSTRAINT pessoas_conta_cliente_fk FOREIGN KEY (user_id, cliente_id)
+                    REFERENCES clientes (user_id, id) ON DELETE SET NULL (cliente_id),
+                ADD CONSTRAINT pessoas_conta_participante_fk FOREIGN KEY (user_id, participante_id)
+                    REFERENCES participantes (user_id, id) ON DELETE SET NULL (participante_id);
+
+            CREATE INDEX pessoas_cliente ON pessoas (user_id, cliente_id) WHERE cliente_id IS NOT NULL;
+            CREATE INDEX pessoas_participante ON pessoas (user_id, participante_id) WHERE participante_id IS NOT NULL;
+
+            -- Ao consolidar, a exclusão do participante limpa só a FK. O cliente já existe.
+            CREATE OR REPLACE FUNCTION oficialdata_religar_pessoa() RETURNS trigger
+            LANGUAGE plpgsql AS $$
+            BEGIN
+                SELECT id INTO NEW.cliente_id
+                  FROM clientes
+                 WHERE user_id = NEW.user_id AND documento = NEW.documento;
+                RETURN NEW;
+            END
+            $$;
+
+            CREATE TRIGGER pessoas_religar_cliente
+            BEFORE UPDATE OF participante_id ON pessoas
+            FOR EACH ROW WHEN (OLD.participante_id IS NOT NULL
+                AND NEW.participante_id IS NULL AND NEW.cliente_id IS NULL)
+            EXECUTE FUNCTION oficialdata_religar_pessoa();
             SQL);
 
         Schema::create('pessoa_origens', function (Blueprint $table) {
@@ -320,6 +352,8 @@ return new class extends Migration
         Schema::dropIfExists('alvos');
         Schema::dropIfExists('pessoa_origens');
         Schema::dropIfExists('pessoas');
+        DB::statement('DROP FUNCTION IF EXISTS oficialdata_religar_pessoa()');
+        DB::statement('DROP INDEX IF EXISTS participantes_conta_id, clientes_conta_id');
         Schema::dropIfExists('dossie_pedidos');
         Schema::dropIfExists('bens_encontrados');
         Schema::dropIfExists('identidades_declaradas');

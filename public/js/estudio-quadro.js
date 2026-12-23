@@ -5,12 +5,15 @@ export function createBoard({
     $, all, setHeader, api, toast, esc, escapeHtml, displayText, fmt, icon, start, src, normalizeText,
     kind, label, nodeDocument, nodeDocumentLine, nodeIcon, contactActions, copyContact, catalogSheet, abrirResultado,
     mark, dateKey, familyEdge, identityFields, identityValue, identityBadges, badge, resultBadge, shortDate, shortSource,
-    render, goalFor, heading, tabsFor, setMode, consultarPessoa, ofertasQuadro, observarLotes,
+    render, goalFor, heading, tabsFor, setMode, consultarPessoa: abrirConsulta, ofertasQuadro, observarLotes,
 }) {
     let active, focusId, zoom, x, y, filter, coords = {}, saveChain = Promise.resolve();
     const compact = v => normalizeText(v).replace(/[\s().,/-]/g, "");
     const nodes = new Map(), byNode = new Map(), paths = new Map(), cards = new Map();
     const topics = new Map(), sizes = new Map(), connections = new Map();
+    const consultarPessoa = opcoes => abrirConsulta({
+        pessoaId: active.pessoas[focusId], casoId: active.id, ...opcoes,
+    });
     const nodeBy = (id) => nodes.get(id);
     const edges = (id) => byNode.get(id) || [];
     const other = (a, id) => nodeBy(a.de === id ? a.para : a.de);
@@ -309,16 +312,15 @@ export function createBoard({
         const o = familyCards().find(o => o.chave === key);
         if (!o) return;
         if (drawer.el.open && !drawer.el.querySelector(".qDetails")) drawer.dispensar();
-        const pessoaId = active.pessoas[focusId];
         if (o.job || o.resultados.length === 1) {
             const h = o.resultados[0];
-            return consultarPessoa({ pessoaId, familia: key, resultado: o.job?.url || h.detalhes_url, fonte: h?.chave });
+            return consultarPessoa({ familia: key, resultado: o.job?.url || h.detalhes_url, fonte: h?.chave });
         }
         if (o.done) return panel({
             title: o.titulo, subtitle: valueOf(nodeBy(focusId)), glyph: o.simbolo, card: topicId(key),
             body: o.resultados.map(h => outcome(h, {})).join(""),
         });
-        consultarPessoa({ pessoaId, familia: key, fonte: o.menor.fonte });
+        consultarPessoa({ familia: key, fonte: o.menor.fonte });
     }
     function board(goal) {
         filter = "tudo";
@@ -450,7 +452,7 @@ export function createBoard({
             }
         }
         results.onclick = e => {
-            if (e.target.closest("a")) return abrirResultado(e, active.pessoas[focusId], mostrarBusca);
+            if (e.target.closest("a")) return abrirResultado(e, consultarPessoa, mostrarBusca);
             const b = e.target.closest("button");
             if (!b) return;
             if (b.hasAttribute("data-add-target")) return addTarget(b.dataset.addTarget, mostrarBusca);
@@ -599,7 +601,7 @@ export function createBoard({
         if (offer) return openOffer(offer);
         if (family) {
             if (drawer.el.open && !drawer.el.querySelector(".qDetails")) drawer.dispensar();
-            return consultarPessoa({ pessoaId: active.pessoas[focusId], familia: family });
+            return consultarPessoa({ familia: family });
         }
         if (clue) {
             reveal(button.closest("#world .qHint"));
@@ -1162,7 +1164,7 @@ export function createBoard({
         try {
             const [f, cat] = await Promise.all([readPerson(id), catalog ? api("/catalogo/" + active.pessoas[id]) : null]);
             if (!sheet.isConnected || !f) return;
-            if (catalog) catalogSheet(sheet, cat, "", f, edges(id), goal);
+            if (catalog) catalogSheet(sheet, cat, "", f, edges(id), goal, consultarPessoa);
             else sourceTrail(sheet, f, (f.dados.historico || []).map(h => outcome(h, f)), active.id);
         } catch (error) {
             failure(sheet, error, () => sources(catalog, goal));
@@ -1294,7 +1296,7 @@ export function createBoard({
     }
     function handlePanel(e) {
         const b = e.target.closest("button");
-        if (!b) return abrirResultado(e, active.pessoas[focusId]);
+        if (!b) return abrirResultado(e, consultarPessoa);
         const data = b.dataset;
         if ("register" in data) {
             const register = b.closest(".qActions").querySelector(".qRegister");

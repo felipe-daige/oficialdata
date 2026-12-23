@@ -69,6 +69,11 @@ window.initRelatorios = function () {
     var passoAtual = 1;
     var relatorioEscolhido = false;
     var continuar = porId('rel-continuar');
+    function separarItensDoEstudio(el) {
+        if (!noEstudio || !el) return;
+        el.style.whiteSpace = 'pre-line';
+        el.textContent = el.textContent.replace(/\s*·\s*/g, '\n');
+    }
     function atualizarNavegacao() {
         raiz.dataset.passoAtual = String(passoAtual);
         porId('rel-etapa-contagem').textContent = 'Etapa ' + passoAtual + ' de 5';
@@ -89,6 +94,7 @@ window.initRelatorios = function () {
             : relatorioEscolhido
             ? titulo + (nome.value ? ' · ' + nome.value : '')
             : 'Escolha o relatório para começar.';
+        separarItensDoEstudio(porId('rel-resumo-escolhas'));
         salvarEstado();
     }
     function irParaPasso(passo, focar) {
@@ -269,7 +275,7 @@ window.initRelatorios = function () {
     function mostrarAprofundamento() {
         mostrar(porId('rel-aprofundamento'), ['essencial', 'completo'].indexOf(relTipo.value) !== -1);
     }
-    function aplicarOrcamento(r, marcarUfs) {
+    function configurarCamposDoRelatorio(r) {
         ultimoOrcamento = r;
         var camposTjms = r.campos_tjms || [];
         mostrar(porId('rel-dados-tjms'), camposTjms.length > 0);
@@ -294,13 +300,26 @@ window.initRelatorios = function () {
             var vistos = {}; (r.base_propria || []).forEach(function (b) { if (b.uf) vistos[b.uf] = b.consultado_em; });
             porId('rel-acervo-bens').textContent = Object.keys(vistos).length ? 'Base própria: ' + Object.keys(vistos).map(function (uf) { return uf + ' · já visto aqui em ' + (vistos[uf] ? new Date(vistos[uf]).toLocaleDateString('pt-BR') : 'data não informada'); }).join('; ') : 'A base própria não tem imóvel anterior para este documento.';
         }
+    }
+    function linhasDeIdentificacao(r) {
         var id = r.identificacao || {};
         if (bensAtivo() && id.uf) ufSugestaoBens = id.uf;
         var nomeAlvo = id.nome || nome.value;
         var linhas = nomeAlvo ? ['<strong>' + esc(nomeAlvo) + '</strong>'] : [];
+        if (noEstudio) {
+            linhas.push('<strong>' + (tipoAtual === 'PF' ? 'CPF' : 'CNPJ') + '</strong><br>' + esc(r.documento));
+            if (id.situacao) linhas.push('<strong>Situação</strong><br>' + esc(id.situacao));
+            if (id.uf) linhas.push('<strong>Sede</strong><br>' + esc(id.municipio || '') + '/' + esc(id.uf));
+            return linhas;
+        }
         linhas.push(esc(r.documento) + ' · ' + (tipoAtual === 'PF' ? 'Pessoa física' : 'Empresa') + (id.situacao ? ' · ' + esc(id.situacao) : ''));
         if (origemAlvo) linhas.push(esc(origemAlvo));
         if (id.uf) linhas.push('Sede: ' + esc(id.municipio || '') + '/' + esc(id.uf));
+        return linhas;
+    }
+    function aplicarOrcamento(r, marcarUfs) {
+        configurarCamposDoRelatorio(r);
+        var linhas = linhasDeIdentificacao(r);
         if (tipoAtual === 'PF' && inquilinoAtivo()) linhas.push('Nome e data de nascimento vêm do cadastro em bureau de crédito e são conferidos na Receita Federal.');
         else if (tipoAtual === 'PF' && !bensAtivo()) linhas.push('O nome e a data de nascimento são localizados na base privada e conferidos na Receita Federal. Sem UF marcada, usamos a do endereço encontrado.');
         selecionado.innerHTML = linhas.join('<br>');
@@ -389,6 +408,8 @@ window.initRelatorios = function () {
     var ativo = -1;
     var nomeAutomatico = null;
     var origemAlvo = null;
+    var pessoaEstudio = null;
+    var enviandoEstudio = false;
     var orcamentoSeq = 0;
     var documentoOrcado = null;
 
@@ -544,13 +565,22 @@ window.initRelatorios = function () {
                 + '<div role="listbox" id="rel-sugestoes-lista" aria-label="Pessoas e empresas do seu acervo">'
                 + hits.map(function (h, i) {
                     var iniciais = (h.nome || '').split(/\s+/).filter(Boolean).slice(0, 2).map(function (v) { return v[0]; }).join('');
-                    return '<div class="rel-sug-item" role="option" id="rel-sug-' + i + '" aria-selected="false" data-indice="' + i + '">'
+                    var inicio = '<div class="rel-sug-item" role="option" id="rel-sug-' + i + '" aria-selected="false" data-indice="' + i + '">'
                         + '<span class="rel-sug-avatar" aria-hidden="true">' + esc(iniciais.toUpperCase()) + '</span>'
-                        + '<div class="rel-sug-id"><strong>' + destacar(h.nome, termo, false) + '</strong><span>' + destacar(h.documento_formatado, numero ? termo : '', numero)
+                        + '<div class="rel-sug-id"><strong>' + destacar(h.nome, termo, false) + '</strong><span>' + destacar(h.documento_formatado, numero ? termo : '', numero);
+                    var acao = '<span class="rel-sug-acao" aria-hidden="true">Selecionar</span></div>';
+                    if (noEstudio) {
+                        var local = [h.municipio, h.uf].filter(Boolean).join('/');
+                        return inicio + (local ? '<br>' + esc(local) : '') + '</span>'
+                            + '<span class="rel-sug-origem">' + (h.tipo_pessoa === 'PF' ? 'Pessoa Física' : 'Empresa') + '</span></div>'
+                            + acao;
+                    }
+                    return inicio
                         + (h.municipio || h.uf ? ' · ' + esc([h.municipio, h.uf].filter(Boolean).join('/')) : '') + '</span>'
                         + '<span class="rel-sug-origem">' + esc(h.origem) + ' · ' + (h.tipo_pessoa === 'PF' ? 'Pessoa física' : 'Empresa') + '</span></div>'
-                        + '<span class="rel-sug-acao" aria-hidden="true">Selecionar</span></div>';
+                        + acao;
                 }).join('') + '</div><div class="rel-sug-rod">↑ ↓ para escolher · Enter para selecionar · Esc para fechar</div>';
+            separarItensDoEstudio(conteudoSugestoes.querySelector('.rel-sug-rod'));
             pintarAcaoNova(termo);
             mostrar(sugestoes, true); doc.setAttribute('aria-expanded', 'true');
             if (hits.length === 1) marcarAtivo(0);
@@ -558,14 +588,23 @@ window.initRelatorios = function () {
             if (seq === buscaSeq) { fecharSugestoes(); conteudoSugestoes.innerHTML = ''; pintarAcaoNova(termo); mostrar(sugestoes, !acoesBusca.hidden); statusBusca('Não foi possível buscar no acervo. ' + e.message); }
         }).finally(function () { if (seq === buscaSeq) doc.removeAttribute('aria-busy'); });
     }
-    function escolherAlvo(h) {
-        if (!h) return;
+    function preencherPessoaSelecionada(h, pessoaId) {
         ufSugestaoBens = h.uf || null;
         buscaSeq++; clearTimeout(buscaTimer); doc.removeAttribute('aria-busy');
         doc.value = h.documento_formatado;
         nome.value = h.nome; nomeAutomatico = h.nome;
+        pessoaEstudio = pessoaId || null;
+        if (noEstudio) {
+            origemAlvo = null;
+            selecionado.innerHTML = '<strong>' + esc(h.nome) + '</strong><br>' + esc(h.documento_formatado);
+            return;
+        }
         origemAlvo = h.origem + ' do seu acervo';
         selecionado.innerHTML = '<strong>' + esc(h.nome) + '</strong><br>' + esc(h.documento_formatado) + ' · ' + esc(h.origem) + ' do seu acervo';
+    }
+    function escolherAlvo(h, pessoaId) {
+        if (!h) return;
+        preencherPessoaSelecionada(h, pessoaId);
         mostrar(selecionado, true); fecharSugestoes(); statusBusca(''); mostrar(painelDescoberta, false); mostrar(abrirDescoberta, false);
         mostrar(identificar, false); identificar.textContent = 'Identificar e calcular preço';
         doc.focus({ preventScroll: true });
@@ -612,7 +651,7 @@ window.initRelatorios = function () {
                 tipo: porNome ? undefined : numero.length === 11 ? 'cpf' : 'cnpj',
                 valor: porNome ? '' : termo, nome: porNome ? termo : '', origem: doc,
                 aoUsar: function (alvo) {
-                    if (!encerrado && raiz.isConnected) escolherAlvo(alvo);
+                    if (!encerrado && raiz.isConnected) escolherAlvo(alvo, alvo.id);
                 },
             });
             return;
@@ -642,7 +681,7 @@ window.initRelatorios = function () {
     }
     adicionarNovo.addEventListener('click', abrirNovoDocumento);
     guardarNovo.addEventListener('click', function () {
-        if (guardandoNovo || documentoNovo !== digitos(doc.value)) return;
+        if (noEstudio || guardandoNovo || documentoNovo !== digitos(doc.value)) return;
         var nomeInformado = nomeNovo.value.trim(), finalidade = finNovo.value.trim(), numero = documentoNovo, seq = buscaSeq;
         if (!nomeInformado || finalidade.length < minFinalidade) { novoStatus.textContent = 'Informe o nome completo e a finalidade com pelo menos ' + minFinalidade + ' caracteres.'; return; }
         guardandoNovo = true; guardarNovo.disabled = true; doc.readOnly = true;
@@ -676,7 +715,7 @@ window.initRelatorios = function () {
         if (nomeAutomatico !== null && nome.value === nomeAutomatico) nome.value = '';
         raiz.querySelectorAll('[data-tjms-campo] input, [data-tjms-campo] select').forEach(function (el) { el.value = ''; });
         nomeAutomatico = null; ufSugestaoBens = null;
-        origemAlvo = null;
+        origemAlvo = null; pessoaEstudio = null;
         atualizarEntradaExterna(); atualizarNavegacao();
         identificar.textContent = temNome(doc.value) ? 'Buscar CPF/CNPJ fora do acervo' : 'Identificar e calcular preço';
         if (!e.isComposing) buscaTimer = setTimeout(buscarAlvos, 250);
@@ -792,6 +831,7 @@ window.initRelatorios = function () {
 
     form.addEventListener('submit', function (ev) {
         ev.preventDefault();
+        if (noEstudio && enviandoEstudio) return;
         if (passoAtual !== 3) { if (!continuar.disabled) irParaPasso(3); else identificarAlvo(); return; }
         if (!sugestoes.hidden && !novoDocumento.hidden) { guardarNovo.click(); return; }
         if (etapa2.hidden || !documentoOrcado || documentoOrcado !== digitos(doc.value)) { identificarAlvo(); return; }
@@ -815,11 +855,29 @@ window.initRelatorios = function () {
             return;
         }
         pagar.disabled = true; pagar.textContent = 'Gerando…';
-        http('POST', '/app/relatorios', { tipo: relTipo.value, aprofundar_empresas: quantidadeEmpresas(), empresas_extras: bensAtivo() ? Number(extrasBens.value || 0) : 0, documento: digitos(doc.value), nome: nome.value.trim() || null, dados_tjms: Object.fromEntries(((ultimoOrcamento || {}).campos_tjms || []).map(function (campo) { return [campo, porId('rel-tjms-' + campo).value.trim() || null]; })), ufs: ufsMarcadas(), finalidade: fin, aluguel: inquilinoAtivo() ? valorAluguel() : null, aceite: inquilinoAtivo() && porId('rel-aceite').checked, fiador: inquilinoAtivo() ? fiadorDados() : null })
+        var pedido = { tipo: relTipo.value, aprofundar_empresas: quantidadeEmpresas(), empresas_extras: bensAtivo() ? Number(extrasBens.value || 0) : 0, documento: digitos(doc.value), nome: nome.value.trim() || null, dados_tjms: Object.fromEntries(((ultimoOrcamento || {}).campos_tjms || []).map(function (campo) { return [campo, porId('rel-tjms-' + campo).value.trim() || null]; })), ufs: ufsMarcadas(), finalidade: fin, aluguel: inquilinoAtivo() ? valorAluguel() : null, aceite: inquilinoAtivo() && porId('rel-aceite').checked, fiador: inquilinoAtivo() ? fiadorDados() : null };
+        function gerar() { return http('POST', '/app/relatorios', pedido); }
+        // Só Adicionar Alvo fornece um id de pessoa. A busca compartilhada identifica pelo documento.
+        function prepararPessoa() {
+            enviandoEstudio = true;
+            return http('POST', '/app/investigacao/estudio/consultas/alvos', {
+                previa: false, finalidade: fin,
+                pessoas: [{
+                    id: pessoaEstudio || undefined, documento: pedido.documento,
+                    nome: pedido.nome && pedido.nome.length <= 120 ? pedido.nome : undefined,
+                }],
+            }).then(function (r) {
+                var alvo = r.encontrados && r.encontrados[0];
+                if (!alvo || !alvo.pessoa_id || alvo.documento !== pedido.documento)
+                    throw new Error('Confira o documento da pessoa antes de gerar o relatório.');
+                return gerar();
+            });
+        }
+        (noEstudio ? prepararPessoa() : gerar())
             .then(function (r) {
                 form.reset(); fiadorOrcado = 'null'; statusFiador(''); if (blocoFiador) blocoFiador.open = false; mostrar(porId('rel-preco-fiador'), false);
                 mostrar(porId('rel-opcoes-inquilino'), inquilinoAtivo()); atualizarEntradaExterna(); mostrar(etapa2, false); mostrar(selecionado, false); fecharSugestoes(); statusBusca('');
-                buscaSeq++; clearTimeout(buscaTimer); orcamentoSeq++; documentoOrcado = null; tipoAtual = null; nomeAutomatico = null; origemAlvo = null;
+                buscaSeq++; clearTimeout(buscaTimer); orcamentoSeq++; documentoOrcado = null; tipoAtual = null; nomeAutomatico = null; origemAlvo = null; pessoaEstudio = null;
                 relatorioEscolhido = false;
                 acompanhar(r.pedido);
             })
@@ -840,7 +898,7 @@ window.initRelatorios = function () {
                     erro.appendChild(a);
                 }
             })
-            .finally(function () { pagar.disabled = false; pagar.textContent = 'Pagar e gerar relatório'; });
+            .finally(function () { enviandoEstudio = false; pagar.disabled = false; pagar.textContent = 'Pagar e gerar relatório'; });
     });
 
     var painel = porId('rel-andamento');
@@ -1024,7 +1082,7 @@ window.initRelatorios = function () {
     porId('rel-gerar-outro').addEventListener('click', function () {
         pedidoAtual = null;
         form.reset(); formDados.reset(); documentoOrcado = null; ultimoOrcamento = null; tipoAtual = null;
-        nomeAutomatico = null; origemAlvo = null; relatorioEscolhido = false;
+        nomeAutomatico = null; origemAlvo = null; pessoaEstudio = null; relatorioEscolhido = false;
         mostrar(selecionado, false); atualizarEntradaExterna(); fecharSugestoes();
         trocarRelatorio();
         irParaPasso(1);
