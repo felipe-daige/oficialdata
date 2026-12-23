@@ -5,7 +5,6 @@ use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Models\MonitoramentoPlano;
 use App\Models\User;
-use App\Services\Clientes\DossieClienteBuilder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -13,7 +12,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     $this->user = User::factory()->create();
     $this->c = Cliente::create([
-        'user_id' => $this->user->id, 'razao_social' => 'CLI DOSSIE PDF', 'documento' => '33333333000133',
+        'user_id' => $this->user->id, 'razao_social' => 'CLIENTE TESTE', 'documento' => '33333333000133',
         'tipo_pessoa' => 'PJ', 'is_empresa_propria' => false, 'uf' => 'SP',
     ]);
     $plano = MonitoramentoPlano::ativos()->first() ?? MonitoramentoPlano::create([
@@ -30,34 +29,13 @@ beforeEach(function () {
     ]);
 });
 
-it('baixa o dossie do cliente em pdf (dono)', function () {
-    $resp = $this->actingAs($this->user)->get("/app/cliente/{$this->c->id}/dossie");
-    $resp->assertOk();
-    $resp->assertHeader('content-type', 'application/pdf');
-});
-
-it('baixa o dossie do cliente em xlsx com ?formato=xlsx', function () {
-    if (! \App\Support\Reports\XlsxReport::disponivel()) {
-        $this->markTestSkipped('openspout indisponível neste ambiente');
-    }
-    $resp = $this->actingAs($this->user)->get("/app/cliente/{$this->c->id}/dossie?formato=xlsx");
+it('baixa a planilha do perfil com dados da consulta', function () {
+    $resp = $this->actingAs($this->user)->get("/app/cliente/{$this->c->id}/exportar-xlsx");
     $resp->assertOk();
     expect($resp->headers->get('content-type'))->toContain('spreadsheetml.sheet');
 });
 
-it('bloqueia dossie de cliente de outro usuario', function () {
+it('bloqueia a planilha de cliente de outro usuário', function () {
     $outro = User::factory()->create();
-    $this->actingAs($outro)->get("/app/cliente/{$this->c->id}/dossie")->assertNotFound();
-});
-
-it('a view do dossie do cliente renderiza secoes e detalhamento do score', function () {
-    $dados = app(DossieClienteBuilder::class)->montar($this->c);
-    $html = view('reports.dossie.cliente', $dados)->render();
-    expect($html)->toContain('CLI DOSSIE PDF')
-        ->and($html)->not->toContain('Movimentações')
-        ->and($html)->toContain('Score de Risco')
-        ->and($html)->toContain('ATIVA')
-        ->and($html)->toContain('Simples Nacional')
-        ->and($html)->toContain('Detalhamento')
-        ->and($html)->toContain('Eixo'); // tabela do score por eixo
+    $this->actingAs($outro)->get("/app/cliente/{$this->c->id}/exportar-xlsx")->assertNotFound();
 });

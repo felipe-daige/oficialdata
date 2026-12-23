@@ -16,21 +16,6 @@ beforeEach(function () {
     ]);
 });
 
-it('baixa o PDF de listagem dos participantes selecionados', function () {
-    $resp = $this->actingAs($this->user)->post('/app/participantes/exportar-pdf', ['ids' => [$this->participanteId]]);
-
-    $resp->assertOk();
-    expect($resp->headers->get('content-type'))->toContain('application/pdf');
-    expect(substr($resp->getContent(), 0, 4))->toBe('%PDF');
-});
-
-it('exige ids (validação falha sem seleção)', function () {
-    $this->actingAs($this->user)->post('/app/participantes/exportar-pdf', [])
-        ->assertSessionHasErrors('ids');
-    $this->actingAs($this->user)->post('/app/participantes/exportar-pdf', ['ids' => []])
-        ->assertSessionHasErrors('ids');
-});
-
 it('ignora ids de outro usuário e redireciona quando nada é válido', function () {
     $outro = User::factory()->trialAtivo()->create();
     $alheio = DB::table('participantes')->insertGetId([
@@ -39,26 +24,9 @@ it('ignora ids de outro usuário e redireciona quando nada é válido', function
         'created_at' => now(), 'updated_at' => now(),
     ]);
 
-    $this->actingAs($this->user)->post('/app/participantes/exportar-pdf', ['ids' => [$alheio]])
+    $this->actingAs($this->user)->post('/app/participantes/exportar-xlsx', ['ids' => [$alheio]])
         ->assertRedirect(route('app.participantes'));
 });
-
-it('exige autenticação', function () {
-    $this->post('/app/participantes/exportar-pdf', ['ids' => [$this->participanteId]])->assertRedirect('/login');
-});
-
-it('renderiza a view de listagem sem colunas fiscais', function () {
-    $dados = app(\App\Services\Participantes\ParticipanteListagemBuilder::class)
-        ->montar($this->user->id, [$this->participanteId]);
-
-    $html = view('reports.participantes-listagem', $dados)->render();
-
-    expect($html)->toContain('ACME PARTICIPANTE LTDA')
-        ->not->toContain('movimentado')
-        ->not->toContain('Relação fiscal');
-});
-
-// ── Planilhas (XLSX/CSV) — mesma seleção, mesmas colunas do PDF ──
 
 it('baixa o XLSX dos participantes selecionados', function () {
     $resp = $this->actingAs($this->user)->post('/app/participantes/exportar-xlsx', ['ids' => [$this->participanteId]]);

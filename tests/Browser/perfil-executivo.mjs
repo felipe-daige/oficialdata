@@ -19,6 +19,16 @@ try {
             const req = route.request();
             const url = new URL(req.url());
             requests.push([req.method(), url.pathname]);
+            if (url.pathname.endsWith('/exportar-xlsx')) {
+                const token = url.searchParams.get('download_token');
+                return route.fulfill({
+                    body: 'Planilha simulada',
+                    headers: {
+                        'Content-Disposition': 'attachment; filename="perfil.xlsx"',
+                        'Set-Cookie': 'od_download_' + token + '=1; Path=/',
+                    },
+                });
+            }
             if (/^\/(build|js|css|images|binary_files)\//.test(url.pathname)) {
                 try {
                     const body = publico(url.pathname);
@@ -89,12 +99,22 @@ try {
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'tabela acessível do gráfico');
             await valores.locator('summary').click();
         }
-        await page.locator('.pe-gerar-relatorio').click();
-        const modal = page.locator(dono.startsWith('participante') ? '#modal-exportar-participante' : '#modal-exportar-cliente-show');
-        assert.equal(await modal.isVisible(), true, 'modal do relatório');
-        await page.keyboard.press('Escape');
-        await modal.waitFor({state:'hidden'});
-        assert.equal(await modal.isVisible(), false, 'fechar relatório com Escape');
+        async function conferirPlanilha(teclado) {
+            const planilha = page.getByRole('link', {name: 'Gerar relatório (.xlsx)'});
+            assert.equal(await planilha.getAttribute('href'), fixture[dono + '_base'] + '/exportar-xlsx');
+            if (teclado) {
+                await page.locator('.pe-cabecalho-acoes .pe-mais').focus();
+                await page.keyboard.press('Shift+Tab');
+                assert.ok(await planilha.evaluate(e => e.matches(':focus-visible') && getComputedStyle(e).outlineStyle !== 'none'));
+            }
+            const [download] = await Promise.all([
+                page.waitForEvent('download'),
+                teclado ? page.keyboard.press('Enter') : planilha.click(),
+            ]);
+            assert.equal(download.suggestedFilename(), 'perfil.xlsx');
+            await page.locator('dialog.download-progress').waitFor({state: 'hidden'});
+        }
+        await conferirPlanilha(true);
         if (secao === 'resumo' && ['cliente', 'participante'].includes(dono)) {
             await page.getByRole('link', {name: 'Ver todas as consultas', exact: true}).click();
             await page.waitForURL(url => url.searchParams.get('secao') === 'consultas');
@@ -106,10 +126,7 @@ try {
             await page.locator('[data-secao="consultas"]').waitFor();
             await page.goForward();
             await page.locator('[data-secao="resumo"]').waitFor();
-            await page.locator('.pe-gerar-relatorio').click();
-            assert.equal(await modal.isVisible(), true, 'relatório após voltar pelo SPA');
-            await page.keyboard.press('Escape');
-            await modal.waitFor({state:'hidden'});
+            await conferirPlanilha(false);
         }
         // Contraste de textos e fundos compostos na interface nova.
         const contrastes = await page.locator('.perfil-executivo').evaluate(root => {
@@ -124,8 +141,6 @@ try {
         });
         const baixos=contrastes.filter(c=>c.contrast<4.48);
         assert.deepEqual(baixos, [], `contraste ${caso} ${width} ${theme}`);
-        await page.locator('.pe-gerar-relatorio').focus();
-        assert.ok(await page.locator('.pe-gerar-relatorio').evaluate(e=>getComputedStyle(e).outlineStyle!=='none'));
         const anterior = await page.locator('.perfil-executivo').evaluate(e => getComputedStyle(e).backgroundColor);
         const toggle = page.locator('[data-theme-toggle]:visible').first();
         if(await toggle.count()) {
@@ -134,7 +149,7 @@ try {
         }
         assert.equal(requests.some(([method])=>method!=='GET'), false);
         assert.deepEqual(errors, []);
-        report.push({caso,width,theme,contrasteMinimo:Math.min(...contrastes.map(c=>c.contrast)),checks:'sem overflow, Inter >=14px, relatório, foco, tema, nenhum POST'});
+        report.push({caso,width,theme,contrasteMinimo:Math.min(...contrastes.map(c=>c.contrast)),checks:'sem overflow, Inter >=14px, planilha, foco, tema, nenhum POST'});
         await page.close();
     }
 } finally {

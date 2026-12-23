@@ -134,7 +134,7 @@
         /* Card padrão: hairline + faixa-topo slate (sem caixa pesada) */
         .card-slate { border:1px solid #e2e6ec; border-top:2px solid #061122; padding:8px 10px; page-break-inside:avoid; }
         /* Ficha de identificação PADRÃO (todos os PDFs): rótulo em cima do valor,
-           sem gap horizontal — formal. Ver reports/dossie/_resumo e consulta-lote/_cnpj. */
+           sem gap horizontal — formal. Ver consulta-lote/_cnpj. */
         .ident { width:100%; border-collapse:separate; border-spacing:0; }
         .ident td { width:50%; vertical-align:top; padding:3px 10px 5px 0; }
         .ident-k { font-size:9pt; color:#475569; text-transform:none; letter-spacing:0; margin-bottom:1px; }
