@@ -286,6 +286,9 @@ class TrilhaRelatorio
             }
             $chaves = array_merge($chaves, (array) ($tj['processos'] ?? []));
         }
+        foreach ((array) config('relatorios.imovel.escritura.civel', []) as $lista) {
+            $chaves = array_merge($chaves, (array) $lista);
+        }
         foreach ((array) config('relatorios.trf_processos', []) as $lista) {
             $chaves = array_merge($chaves, (array) $lista);
         }

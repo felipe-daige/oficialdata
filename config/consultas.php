@@ -964,6 +964,9 @@ return [
             // São 3 requisições por emissão (identificar, pedir, baixar). A origem é gratuita e
             // não declara limite; a pausa é educação com serviço público, como no TJRS.
             'pausa_ms' => (int) env('TJDFT_CERTIDOES_PAUSA_MS', 400),
+            // Teto para resolver o ALTCHA do passo 1 (prova de trabalho, 22/12/2026). O desafio vale
+            // 5 min; o provider para antes da validade, e o que passar vira retry.
+            'captcha_segundos' => (int) env('TJDFT_CERTIDOES_CAPTCHA_SEGUNDOS', 200),
         ],
 
         // STJ — certidão de distribuição pelo formulário público (caminho direto da `certidao_stj`).

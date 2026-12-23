@@ -301,6 +301,17 @@ Seguir o mapa `GerarRelatorioJob::ESTRATEGIAS` (já tem `bens` e `inquilino`): a
   vigente e tipo); só o `regular` relê leitura antiga, os outros modos a usam como está.
   `achados.cib` e `achados.conferencia_cib` saem na API. PDF com a seção "CIB do imóvel e
   matrícula" nos dois canais.
+- 22/12/2026: prova real da cível do TJDFT para CPF aprovada (R$ 0); o **DF** acende no Kit da
+  escritura. O TJDFT passou a exigir ALTCHA no passo 1, resolvido no provider
+  (`docs/provedores/tjdft/smokes.md`).
+- 20/12/2026: Kit da escritura acende **MT** com as cíveis de 1º e 2º grau do SEC do TJMT (CPF e
+  nascimento, R$ 0,01 de captcha cada) e deixa o **DF** pronto com a cível do NUCER para CPF (nome
+  conferido pelo tribunal, R$ 0): o DF acende quando a PF entrar em `advocacia.fontes_pf_liberadas`,
+  depois da prova real (`docs/provedores/tjdft/smokes.md`). Mapa próprio do Kit em
+  `relatorios.imovel.escritura.civel`, somado em `ComposicaoImovel::civelEscritura`; `relatorios.tj.*`
+  não muda, e `relatorios.tj_certidoes_so_pj` mantém a cível do TJDFT só para CNPJ no R1, no Posso
+  comprar?, no R4 e na cível avulsa de pessoa. O TJMT que não emite a negativa online (constam
+  processos) entra na pasta como não emitida, com onde pedir, e o bloco é compensado.
 - 15/12/2026: o PDF vendido pela Ficha virou laudo (`_laudo-imovel`, `LaudoImovel`, `LaudoMatricula`), e a lista `CHECKLIST` foi corrigida conforme a lei, nos dois canais. `processos[]` ganha `valor` (só para o PDF; a API não muda). Detalhe no Log de `docs/produtos/ficha-do-imovel.md`.
 - 14/12/2026: Posso comprar? consulta o co-dono e o cônjuge que a leitura acha na matrícula (até 3 pessoas a mais, incluídas no R$ 129; o R$ 29 por vendedor extra saiu do modo `compra` e ficou no kit) e lê o processo de cada ônus judicial pelo número, sem monitorar. Leitura do acervo do esquema antigo é relida sem cobrar.
 - 08/12/2026: modo `vigia` (Vigia até a escritura, vendido pela Ficha): R$ 49 + R$ 19 por vendedor extra + a matrícula do início e a da véspera; base no pipeline do R2, rodadas semanais de processos e protestos, véspera com matrícula comparada pelos atos e PDF final. Contrato em `docs/plataforma/api/relatorios.md`.

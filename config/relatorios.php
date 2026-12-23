@@ -159,6 +159,15 @@ return [
             // sem pagar, custo pago fora do teto da compensação e conferência). Sem esta chave, o kit
             // passaria a vender o ônus sozinho no dia em que o catálogo o liberasse.
             'onus' => false,
+            // Cíveis do TJ que só o Kit soma à de `tj.{UF}.certidoes.civel` (UF => chaves), declaradas à mão
+            // porque `tj.*` é a composição de R1, R3 e R4: entrar lá mudaria escopo e preço deles. Passam pelo
+            // catálogo e, no CPF, por `ComposicaoImovel::saiComNomeENascimento` (20/12/2026).
+            // MT: as duas do SEC (1º e 2º grau) pedem só CPF e nascimento. DF: a cível do NUCER, que no CPF
+            // pede o nome; acesa desde a prova real da PF (22/12/2026, `advocacia.fontes_pf_liberadas`).
+            'civel' => [
+                'MT' => ['certidao_tjmt_civel', 'certidao_tjmt_civel_2g'],
+                'DF' => ['certidao_tjdft_civel'],
+            ],
         ],
         'vendedores_extra_max' => 3,
         // Posso comprar? (14/12/2026, opção A do Felipe): co-dono e cônjuge que a matrícula mostra entram no
@@ -330,6 +339,14 @@ return [
             'processos' => ['tjgo_projudi_processos'],
         ],
     ],
+
+    /*
+     * Certidões de `tj.*.certidoes` que a fonte passou a emitir para CPF, mas que os relatórios (R1,
+     * Posso comprar?, R4 e a cível avulsa da pessoa na Ficha) seguem pedindo só para CNPJ: a PF mudaria
+     * o escopo deles sem ninguém ter pedido. O Kit da escritura as recebe por `imovel.escritura.civel`, e
+     * o dossiê e a avulsa pelo catálogo. Tirar a chave daqui leva a PF aos relatórios (20/12/2026).
+     */
+    'tj_certidoes_so_pj' => ['certidao_tjdft_civel'],
 
     /*
      * Certidões que o DOSSIÊ JUDICIAL oferece ALÉM das de `tj.{UF}.certidoes` — bloco próprio, lido

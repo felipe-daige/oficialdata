@@ -66,10 +66,13 @@ function cpfComposicoes(): array
             'Outros donos e o cônjuge que a matrícula mostrar, até 3' => fn ($t, $uf) => $plano($imovel->pessoa('compra', $t, $uf)),
             'Donos dos últimos 5 anos, até 2' => fn ($t, $uf) => $imovel->donoAnterior($t, $uf),
         ]],
-        'kit-da-escritura' => ['ufs' => array_values(array_filter($todos, fn ($uf) => $imovel->escrituraAcesa($uf))), 'grupos' => [
-            'Cada vendedor' => fn ($t, $uf) => $plano($imovel->pessoa('escritura', $t, $uf)),
-            'Outros donos e o cônjuge que a matrícula mostrar, até 3' => fn ($t, $uf) => $plano($imovel->pessoa('escritura', $t, $uf)),
-        ]],
+        // Vendedor empresa só onde o kit o vende (`PedidoRelatorioImovel` recusa os outros): o SEC do TJMT
+        // é só pessoa física, e MT não acende para CNPJ (20/12/2026).
+        'kit-da-escritura' => ['ufs' => array_values(array_filter($todos, fn ($uf) => $imovel->escrituraAcesa($uf))),
+            'ufs_pj' => array_values(array_filter($todos, fn ($uf) => $imovel->escrituraAcesa($uf, 'PJ'))), 'grupos' => [
+                'Cada vendedor' => fn ($t, $uf) => $plano($imovel->pessoa('escritura', $t, $uf)),
+                'Outros donos e o cônjuge que a matrícula mostrar, até 3' => fn ($t, $uf) => $plano($imovel->pessoa('escritura', $t, $uf)),
+            ]],
         'posso-alugar' => ['ufs' => $todos, 'grupos' => [
             'O inquilino' => $locacao,
             'O fiador, se houver' => fn ($t, $uf) => [...$locacao($t, $uf), 'registradores_matricula'],
@@ -96,7 +99,9 @@ function cpfTem(string|array $elemento, array $chaves, string $uf): bool
         $doEstado = match ($f) {
             // Com o mapa próprio do Vigia (20/12/2026), que só ele lê.
             'tj_processos' => [...(array) data_get(config('relatorios.tj'), "$uf.processos", []), ...(array) config("relatorios.imovel.vigia.processos.$uf", [])],
-            'tj_certidao_civel' => (array) data_get(config('relatorios.tj'), "$uf.certidoes.civel", []),
+            // A cível do TJ da UF: a dos relatórios mais a que só o Kit da escritura soma (MT e DF, 20/12/2026).
+            'tj_certidao_civel' => array_merge((array) data_get(config('relatorios.tj'), "$uf.certidoes.civel", []),
+                (array) config("relatorios.imovel.escritura.civel.$uf", [])),
             'trf_processos' => [...(array) config("relatorios.trf_processos.$uf", []), ...(array) config("relatorios.imovel.vigia.trf_processos.$uf", [])],
             default => [$f],
         };
@@ -114,13 +119,14 @@ it('toda ficha do catálogo declara o que confere no CPF/CNPJ, e nenhuma a mais'
 
 it('cada item é o que a composição real consulta, e avisa quando não vale para todo tipo de pessoa ou estado', function () {
     $erros = [];
-    foreach (cpfComposicoes() as $slug => ['ufs' => $ufs, 'grupos' => $grupos]) {
+    foreach (cpfComposicoes() as $slug => $composicao) {
+        ['ufs' => $ufs, 'grupos' => $grupos] = $composicao;
         $declarados = ConsultasPessoaFicha::de($slug);
         expect(array_column($declarados, 'quem'))->toBe(array_keys($grupos), "{$slug}: as pessoas da lista não são as da composição");
         foreach ($declarados as $g) {
             $consulta = [];
             foreach (['PF', 'PJ'] as $t) {
-                foreach ($ufs as $uf) {
+                foreach ($t === 'PJ' ? ($composicao['ufs_pj'] ?? $ufs) : $ufs as $uf) {
                     $consulta[$t][$uf] = $grupos[$g['quem']]($t, $uf);
                 }
             }

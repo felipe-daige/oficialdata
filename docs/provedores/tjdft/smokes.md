@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-13
+atualizado: 2026-12-22
 owner: OficialData
 tags: [provedor, evidencias, tjdft]
 ---
@@ -97,3 +97,55 @@ Emissão real no CNPJ da casa pelo `consulta:smoke-fonte --com-cadastro` (espelh
 | `certidao_tjdft_falencia` | negativa, `2026.CTD.RO09.9N2Q.ZTWI.EECL.EBV6` |
 
 R$ 0 de origem (API pública do NUCER); o civil reaproveitou documento vigente emitido em 21/11.
+
+## 2026-12-20 · cível para CPF: código pronto, prova real pendente
+
+Sem chamada à origem, sem custo. `certidao_tjdft_civel` ganhou o ramo PF para o Kit da escritura no
+DF; testes com rede simulada (`TjdftCertidoesProviderTest`, `TjdftDistribuicaoFonteTest`). O contrato
+de 15/09 (`GET /api/ext/pessoas/{doc}?nome=`, recon em
+`storage/app/arquivo-assets-20261015/.../recon-certidoes-27-ufs/DF.md`) diz que a PF confere o
+primeiro nome na Receita, mas o campo não foi exercido com CPF. Implementado assim:
+
+- passo 1: o nome vai em `?nome=`, em maiúsculas e sem acento (`nomeParaConferencia`); CNPJ segue com
+  `?nome=` vazio;
+- passo 2: `nome` = `nome_receita` do passo 1; vazio ou mascarado (`*`), vai o nome conferido;
+- recusa nomeada da origem no passo 1 para CPF (4xx, ou 500 com `erro` diferente de
+  `ErroNaConsultaReceita`) fecha `fatal` sem cobrar, pedindo para conferir o nome; o código vai ao log
+  (`tjdft: CPF recusado na identificação`).
+
+A prova real (CPF próprio, R$ 0) precisa confirmar e registrar aqui: (1) se `?nome=` é o campo e se a
+origem aceita o nome em maiúsculas sem acento; (2) o que o passo 1 devolve para CPF (`nome_receita`
+inteiro, mascarado ou ausente); (3) o código HTTP e o `erro` de primeiro nome que não confere; (4) se o
+PDF da PF imprime o CPF inteiro (a guarda de "outro documento" só age quando o CPF sai no texto); (5)
+título `AÇÕES CÍVEIS` e veredito lidos pelo `CertidaoTjdftDocumento`. Aprovada, acrescentar a chave em
+`$fontesPfValidadas` (`config/advocacia.php`) com o selo da certidão ao lado.
+
+## 2026-12-22 · cível para CPF: prova real aprovada (ALTCHA novo no passo 1)
+
+Operação: `TjdftCivelFonte::params` + `TjdftCertidoesProvider::consultar` chamados direto no tinker da
+worktree `claude/kit-mt-df`, CPF do dono com nome e nascimento, sem lote. Duas chamadas. Custo R$ 0
+(API pública, sem solver pago). Evidência privada (JSON das respostas e PDF) fora do git, na pasta
+`.trabalho/` da worktree; PDF com SHA-256 `da0d2682…cc85d6a`.
+
+1. **1ª chamada: `400 {"erro":"CaptchaInvalido"}` no passo 1.** A origem passou a exigir ALTCHA (prova
+   de trabalho) em `GET /api/ext/pessoas/*` e `GET /api/ext/certidoes_cpfcnpj`: `GET
+   /api/ext/captcha/desafio` devolve `{parameters: {algorithm: "PBKDF2/SHA-256", cost: 5000,
+   expiresAt (+5 min), keyLength: 32, keyPrefix, nonce, salt}, signature}`, e a SPA manda
+   `X-Altcha: base64(JSON {challenge, solution: {counter, derivedKey}})`. Senha = nonce + contador
+   uint32 big-endian; a solução é o primeiro contador cuja chave começa por `keyPrefix`. Vale para
+   PJ também: as quatro certidões NUCER estavam caindo em retry no passo 1. O código lia a recusa
+   como "nome não confere"; agora `CaptchaInvalido` é retry.
+2. **2ª chamada (com o ALTCHA no provider): sucesso.** Desafio resolvido em ~20 s de CPU
+   (`openssl_pbkdf2`, 2,8 ms por tentativa); 4 requisições no total. Resultado:
+   - `?nome=` é o campo, e o nome em maiúsculas sem acento foi aceito;
+   - o passo 1 devolveu `nome_receita` **inteiro, sem máscara**, diferente do informado depois do
+     primeiro nome, e a origem aceitou: só o primeiro nome é conferido. No pedido vai o da Receita;
+   - certidão **NEGATIVA**, `AÇÕES CÍVEIS`, 1ª e 2ª instâncias, emitida na hora (não reaproveitada),
+     selo `2026.CTD.B4Q0.CS37.J8NW.TUV3.31IH`, validade 30 dias;
+   - o PDF imprime o CPF inteiro, e `documento_certidao` confere com o consultado: a guarda de "outro
+     documento" vale para PF.
+
+Não exercido: o erro de primeiro nome que não confere (a SPA o trata como
+`PrimeiroNomeDiferenteNaReceitaError`; o provider fecha qualquer recusa nomeada de CPF sem cobrar).
+Aprovada: `certidao_tjdft_civel` entrou em `$fontesPfValidadas` (`config/advocacia.php`), e o DF
+acende no Kit da escritura.

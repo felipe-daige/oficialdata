@@ -188,6 +188,13 @@ class LeitorResultados
             }
         }
 
+        // Cíveis só do Kit da escritura (fora de `tj.*` para não mexer em R1, R3 e R4).
+        foreach ((array) config('relatorios.imovel.escritura.civel', []) as $lista) {
+            if (in_array($chave, (array) $lista, true)) {
+                return 'tj_civel';
+            }
+        }
+
         foreach ((array) config('relatorios.trf_processos', []) as $lista) {
             if (in_array($chave, (array) $lista, true)) {
                 return 'processos';
