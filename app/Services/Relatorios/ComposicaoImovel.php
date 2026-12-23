@@ -4,6 +4,8 @@ namespace App\Services\Relatorios;
 
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Cartorio\LeituraMatricula;
+use App\Services\Consultas\Contracts\FonteProcessual;
+use App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte;
 use Carbon\CarbonImmutable;
 
 /**
@@ -143,8 +145,8 @@ class ComposicaoImovel
         $uf = strtoupper($ufImovel);
 
         return array_filter([$uf => $this->filtrar(array_merge(
-            $this->essencial->processosDaUf($uf, $tipoPessoa),
-            $this->essencial->processosFederais($uf, $tipoPessoa),
+            $this->processosVigia($uf, $tipoPessoa),
+            $this->processosVigia($uf, $tipoPessoa, federal: true),
             [self::PROTESTOS_VIGIA],
         ), $tipoPessoa)]);
     }
@@ -155,8 +157,79 @@ class ComposicaoImovel
         $uf = strtoupper($uf);
 
         return $this->filtrar([self::MATRICULA], 'PJ', aceitarQualquerTipo: true) !== []
-            && $this->filtrar($this->essencial->processosDaUf($uf, 'PF'), 'PF') !== []
+            && $this->filtrar($this->processosVigia($uf, 'PF'), 'PF') !== []
             && $this->filtrar([self::PROTESTOS_VIGIA], 'PF') !== [];
+    }
+
+    /**
+     * Processos do vigia na UF, do TJ ou (`$federal`) da Justiça Federal: o mapa compartilhado com R1 a R4 mais o
+     * próprio do vigia (`relatorios.imovel.vigia.processos` e `trf_processos`). No próprio, fonte sem prova para o
+     * tipo de pessoa fica fora, e o PDPJ entra só no grau que nenhuma fonte própria cobre (regra da busca nacional,
+     * {@see \App\Services\Monitoramento\ComposicaoVarreduraJudicial}). O compartilhado segue como R1 a R4 o leem.
+     *
+     * @return list<string>
+     */
+    public function processosVigia(string $uf, string $tipoPessoa, bool $federal = false): array
+    {
+        $uf = strtoupper($uf);
+        $compartilhado = $federal ? $this->essencial->processosFederais($uf, $tipoPessoa) : $this->essencial->processosDaUf($uf, $tipoPessoa);
+        $proprio = $this->essencial->processosPorDocumento(array_values(array_filter(
+            (array) config('relatorios.imovel.vigia.'.($federal ? 'trf_processos' : 'processos').'.'.$uf, []),
+            fn (string $chave) => self::provadaPara($chave, $tipoPessoa),
+        )), $tipoPessoa);
+        $todas = array_values(array_unique(array_merge($compartilhado, $proprio)));
+
+        // PDPJ do mapa próprio que é reserva: fora dos tribunais em que ele corre ao lado da fonte própria.
+        $aoLado = array_map(fn (string $s) => PdpjProcessosFonte::TRIBUNAIS[$s][0] ?? '', (array) config('advocacia.pdpj_ao_lado_da_propria', []));
+        $reservas = [];
+        foreach ($proprio as $chave) {
+            $fonte = $this->catalogo->fonteDe($chave);
+            if ($fonte instanceof PdpjProcessosFonte && ! in_array($fonte->segmento(), $aoLado, true)) {
+                $reservas[$chave] = $fonte;
+            }
+        }
+        if ($reservas === []) {
+            return $todas;
+        }
+
+        $grausProprios = [];
+        foreach ($todas as $chave) {
+            $fonte = $this->catalogo->fonteDe($chave);
+            if ($fonte instanceof FonteProcessual && ! $fonte instanceof PdpjProcessosFonte) {
+                foreach ($fonte->tribunaisAtendidos() as $segmento) {
+                    $grausProprios[$segmento] = array_merge($grausProprios[$segmento] ?? [], array_map('intval', $fonte->grausAtendidos()));
+                }
+            }
+        }
+
+        return array_values(array_filter($todas, fn (string $chave) => ! isset($reservas[$chave])
+            || array_diff($reservas[$chave]->grausAtendidos(), $grausProprios[$reservas[$chave]->segmento()] ?? []) !== []));
+    }
+
+    /** A busca nacional tem prova desta fonte para o tipo de pessoa? Sem registro de prova, decide o catálogo. */
+    private static function provadaPara(string $chave, string $tipoPessoa): bool
+    {
+        $prova = config("varredura_judicial.fontes.{$chave}");
+
+        return ! is_array($prova) || in_array(strtoupper($tipoPessoa), (array) ($prova['pessoas'] ?? []), true);
+    }
+
+    /**
+     * Toda chave do mapa próprio do vigia, para quem classifica fonte por grupo e UF (`LeitorResultados::grupoDe`,
+     * `TrilhaRelatorio`): ali elas são processos, como as do mapa compartilhado.
+     *
+     * @return list<string>
+     */
+    public static function chavesProcessosVigia(): array
+    {
+        $chaves = [];
+        foreach (['processos', 'trf_processos'] as $mapa) {
+            foreach ((array) config("relatorios.imovel.vigia.{$mapa}", []) as $lista) {
+                array_push($chaves, ...array_map('strval', (array) $lista));
+            }
+        }
+
+        return array_values(array_unique($chaves));
     }
 
     /** @return array<string, array{acesa: bool}> */

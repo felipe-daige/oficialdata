@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-21
+atualizado: 2026-12-22
 owner: Felipe
 tags: [plataforma, api, relatorios, ficha-do-imovel]
 ---
@@ -172,7 +172,9 @@ cotada duas vezes (início e véspera), só o cartório. Desenho: `ComposicaoImo
 - Pedido: `escritura_em` (AAAA-MM-DD, obrigatório no vigia; de hoje + 3 a hoje + 60 dias em São Paulo,
   senão `422` "A data da escritura precisa estar entre ...") e `aviso.telefone` opcional (WhatsApp do
   número da OficialData; inválido vira nulo). UF apagada: `422` "Ainda não vigiamos imóveis neste estado.".
-  `vigia_ufs` em `opcoes`: por UF, `acesa` (matrícula, processos do TJ por documento e protestos).
+  `vigia_ufs` em `opcoes`: por UF, `acesa` (matrícula, processos do TJ por documento e protestos). Desde
+  22/12/2026 as 27 UFs acendem: o Vigia soma ao mapa compartilhado com R1 a R4 um mapa próprio de processos
+  do TJ e da Justiça Federal (`relatorios.imovel.vigia`), e o formato da resposta não muda.
 - Início: matrícula lida pela IA e a primeira consulta do vendedor (processos do TJ da UF do imóvel e da
   Justiça Federal da região, protestos) viram a base; o pedido fica `status: vigiando`, etapa `vigia`.
 - Rodada semanal (`relatorios:vigiar`, de hora em hora): processo (número CNJ) ou protesto que não estava

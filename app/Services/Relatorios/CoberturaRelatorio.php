@@ -6,6 +6,7 @@ use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Models\ProvedorCusto;
 use App\Models\RelatorioPedido;
+use App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte;
 use App\Support\Documento;
 use Illuminate\Support\Facades\DB;
 
@@ -50,7 +51,7 @@ class CoberturaRelatorio
                     if (str_starts_with($fonte, 'credito_') || in_array($fonte, ['renda_presumida', 'cheque_sem_fundo', 'restricoes_socios_pj', 'cadastro_quod'], true)) {
                         $grupo = 'credito';
                     }
-                    if ($grupo === 'processos' && str_starts_with($fonte, 'trf')) {
+                    if ($grupo === 'processos' && self::federal($fonte)) {
                         $grupo = 'judicial_federal';
                     } elseif (str_starts_with($grupo, 'tj_') || $grupo === 'processos') {
                         $grupo = 'judicial_estadual';
@@ -149,6 +150,12 @@ class CoberturaRelatorio
                 'concluida_em' => now()->toIso8601String()];
             $linha->update(['composicao' => $comp]);
         });
+    }
+
+    /** Processo da Justiça Federal: a fonte do TRF ou o PDPJ filtrado por um TRF (`pdpj_processos_trf1_g2`). */
+    private static function federal(string $fonte): bool
+    {
+        return str_starts_with($fonte, 'trf') || str_starts_with($fonte, PdpjProcessosFonte::PREFIXO.'trf');
     }
 
     private function mesclar(array $a, array $b): array

@@ -94,9 +94,10 @@ function cpfTem(string|array $elemento, array $chaves, string $uf): bool
 {
     foreach ((array) $elemento as $f) {
         $doEstado = match ($f) {
-            'tj_processos' => (array) data_get(config('relatorios.tj'), "$uf.processos", []),
+            // Com o mapa próprio do Vigia (20/12/2026), que só ele lê.
+            'tj_processos' => [...(array) data_get(config('relatorios.tj'), "$uf.processos", []), ...(array) config("relatorios.imovel.vigia.processos.$uf", [])],
             'tj_certidao_civel' => (array) data_get(config('relatorios.tj'), "$uf.certidoes.civel", []),
-            'trf_processos' => (array) config("relatorios.trf_processos.$uf", []),
+            'trf_processos' => [...(array) config("relatorios.trf_processos.$uf", []), ...(array) config("relatorios.imovel.vigia.trf_processos.$uf", [])],
             default => [$f],
         };
         if (array_intersect($doEstado, $chaves) !== []) {
