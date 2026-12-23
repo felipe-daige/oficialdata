@@ -447,7 +447,9 @@ dialog.alvoBusca::backdrop { background: rgb(8 18 32 / 26%); }
 .alvoIlus { position: relative; height: 150px; margin-bottom: 14px; border-radius: 18px; background: var(--pale); overflow: hidden; transition: height .35s cubic-bezier(.2,.8,.2,1); }
 .alvoIlus.compacta { height: 112px; }
 :is(.dark, [data-theme="dark"]) .alvoIlus { background: #0a1628; }
-.alvoIlus canvas { display: block; width: 100%; height: 100%; }
+/* Altura fixa por estado: a caixa anima, o canvas não, para a cena não se refazer a cada quadro. */
+.alvoIlus canvas { display: block; width: 100%; height: 150px; touch-action: pan-y; }
+.alvoIlus.compacta canvas { height: 112px; }
 .alvoUnica { display: flex; flex-direction: column; }
 .alvoUnica small, .alvoUnica em { display: block; font-size: 14px; font-style: normal; color: var(--sub); }
 .alvoUnica em { color: var(--faint); }
@@ -553,8 +555,8 @@ dialog.alvoBusca::backdrop { background: rgb(8 18 32 / 26%); }
   .alvoUnica .onde { opacity: 1; }
 }
 @media (max-width: 760px) {
-  .alvoIlus { height: 128px; }
-  .alvoIlus.compacta { height: 96px; }
+  .alvoIlus, .alvoIlus canvas { height: 128px; }
+  .alvoIlus.compacta, .alvoIlus.compacta canvas { height: 96px; }
   .alvoUnica .campo input, .alvoTela .alvoUnica .inp, .alvoUnica .sel { font-size: 16px; }
   .gaveta:has(.alvoUnica) .alvoAcoes button { font-size: 15px; padding-inline: 6px; }
 }

@@ -711,19 +711,3 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
 #relatorios-container .rel-preco:has(.rodapePreco) > div:first-child > :is(.rel-ajuda, .rel-preco__valor) { display: none; }
 #relatorios-container .rodapePreco { --ink: var(--ui-text); --sub: var(--ui-text-muted); }
 
-/* Partículas da gaveta de Adicionar (estudio-particulas.js): 150 px vazia, 112 px com valor. */
-.gaveta .ilus {
-  position: relative;
-  height: 150px;
-  border-radius: 18px;
-  background: var(--pale, #eaf2ff);
-  overflow: hidden;
-  transition: height .45s cubic-bezier(.2, .8, .2, 1);
-}
-.gaveta .ilus.compacta { height: 112px; }
-.gaveta .ilus canvas { display: block; width: 100%; height: 150px; touch-action: pan-y; }
-.gaveta .ilus.compacta canvas { height: 112px; }
-:is(.dark, [data-theme="dark"]) .gaveta .ilus { background: #0a1628; }
-@media (prefers-reduced-motion: reduce) {
-  .gaveta .ilus { transition: none; }
-}
