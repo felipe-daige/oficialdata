@@ -4,6 +4,7 @@ namespace App\Services\Consultas\Aplicabilidade;
 
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\PausaProvedor;
+use App\Support\Consultas\FontesRetiradas;
 use App\Support\Documento;
 
 /**
@@ -27,7 +28,8 @@ class AplicabilidadeMatriz
      */
     public function montar(array $fontes, iterable $alvos, Modo $modo = Modo::EXECUCAO, array $conferidas = []): Matriz
     {
-        $fontes = array_values(array_unique(array_map('strval', $fontes)));
+        // Até a lista de fontes já conferidas pode vir de um pedido salvo antes da retirada.
+        $fontes = FontesRetiradas::filtrar(array_unique(array_map('strval', $fontes)));
         $disponiveis = array_values(array_unique([...$this->catalogo->chavesDisponiveis(), ...$conferidas]));
 
         $linhas = [];
@@ -295,7 +297,11 @@ class AplicabilidadeMatriz
      */
     private function camposFaltantes(string $chave, array $alvo, string $tipoPessoa): array
     {
-        $requisitos = $this->catalogo->requisitosAlvoDe($chave);
+        // Bem endereçado por outro caminho completo (`requisitos_alvo_alternativos`): a lista normal fica satisfeita.
+        $alternativos = (array) config("advocacia.requisitos_alvo_alternativos.{$chave}", []);
+        $grupoCompleto = array_filter($alternativos, fn ($grupo) => array_filter((array) $grupo,
+            fn (string $campo) => trim((string) ($alvo[$campo] ?? '')) === '') === []);
+        $requisitos = $grupoCompleto !== [] ? [] : $this->catalogo->requisitosAlvoDe($chave);
         if ($tipoPessoa === 'PF') {
             $requisitos = array_merge($requisitos, $this->catalogo->requisitosPfDe($chave));
         }

@@ -1,0 +1,669 @@
+/* Quadro */
+/* Escolha do quadro e lista de processos compartilham a mesma prévia. */
+.boardPicker .corpo,
+.boardPicker .modoEstudio,
+.boardNames,
+#boardPreview {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+}
+.boardPicker .modoEstudio {
+    container: painelQuadros / inline-size;
+    padding: 0;
+    gap: 0;
+}
+.boardPicker .qbox {
+    margin: 4px 16px 14px;
+    flex: none;
+    background: var(--quiet);
+}
+.boardPicker #boardQuery {
+    padding: 10px 0;
+    border: 0;
+    background: transparent;
+    outline: none;
+}
+.boardCount,
+#boardHeading,
+.boardRef,
+.boardFoot,
+.boardHint,
+.boardEvent {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+.boardPanels {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+}
+.boardNames {
+    background: var(--quiet);
+}
+.boardPicker:not(.boardDetail, .boardOnly) #boardPreview,
+.boardDetail .boardNames {
+    display: none;
+}
+.boardCount {
+    justify-content: space-between;
+    padding: 18px 22px 10px;
+    color: var(--sub);
+}
+#boardTotal,
+.boardCopy,
+.boardEvent time {
+    font-variant-numeric: tabular-nums;
+}
+#boardGroups,
+#boardGroup {
+    overflow: auto;
+    overscroll-behavior: contain;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+#boardGroups {
+    padding: 0 10px 12px;
+}
+.boardChoice {
+    width: 100%;
+    gap: 12px;
+    padding: 13px 11px;
+    font-size: 15px;
+    color: var(--ink);
+    text-align: left;
+}
+.boardChoice[aria-pressed="true"] {
+    color: var(--blue);
+    background: var(--pale);
+    border-color: color-mix(in srgb, var(--blue) 24%, var(--pale));
+}
+.boardChoice .person,
+.boardChoice .ico {
+    width: 36px;
+    height: 36px;
+}
+.boardChoice > span:nth-child(2),
+.boardWho {
+    flex: 1;
+    min-width: 0;
+}
+.boardPicker small {
+    font-size: 14px;
+    margin-top: 2px;
+}
+.boardChoice > svg {
+    width: 15px;
+    color: var(--sub);
+}
+.boardChoice[aria-pressed="true"] > .ico,
+.boardChoice[aria-pressed="true"] > svg {
+    color: var(--link, var(--blue));
+}
+#boardHeading {
+    padding: 18px 25px;
+    flex: none;
+    max-height: 40%;
+    overflow: auto;
+    align-items: safe center;
+    border-bottom: 1px solid var(--edge);
+}
+#boardHeading:empty {
+    display: none;
+}
+.boardWho h3 {
+    font-size: 21px;
+    letter-spacing: -0.035em;
+}
+#boardGo {
+    font-size: 14px;
+    white-space: nowrap;
+}
+.boardEntry {
+    position: relative;
+    padding: 12px 25px;
+    border-bottom: 1px solid var(--edge);
+}
+.boardEntry:hover {
+    background: var(--quiet);
+}
+.boardEntry.boardFocused {
+    box-shadow: inset 3px 0 var(--blue);
+    background: color-mix(in srgb, var(--pale) 42%, var(--paper));
+}
+.boardRef {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+}
+.boardRef b {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--blue);
+    font-weight: 580;
+}
+.boardCopy {
+    padding: 3px;
+    margin: 0 -3px;
+    color: var(--sub);
+    font-size: 14px;
+    font-weight: 480;
+    border-radius: 5px;
+}
+.boardCopy svg,
+.boardFoot svg {
+    width: 15px;
+    height: 15px;
+}
+.boardState {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    font-weight: 500;
+}
+.boardState:not(.teal, .amber) {
+    color: var(--sub);
+}
+.boardState::before,
+.boardEvent.hasNews::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    flex: none;
+    border-radius: 50%;
+    background: currentColor;
+}
+.boardOpen {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    margin: 5px 0 2px;
+    text-align: left;
+    font-size: 16px;
+    line-height: 1.4;
+    letter-spacing: -0.025em;
+    font-weight: 640;
+    overflow-wrap: anywhere;
+}
+.boardOpen:hover {
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.boardMeta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    line-height: 1.5;
+    color: var(--sub);
+}
+.boardFoot {
+    margin-top: 6px;
+    justify-content: space-between;
+    gap: 14px;
+}
+.boardFoot .textBtn {
+    flex: none;
+    font-size: 14px;
+}
+.boardEvent {
+    color: var(--sub);
+    gap: 7px;
+}
+.boardEvent.hasNews::before {
+    background: var(--blue);
+}
+.boardEvent time {
+    flex: none;
+    font-weight: 550;
+}
+.boardEvent span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.boardHint {
+    color: var(--sub);
+    padding: 13px 24px;
+    background: var(--quiet);
+    border-top: 1px solid var(--edge);
+}
+.boardHint svg {
+    width: 17px;
+    height: 17px;
+}
+#boardMessage:not(:empty) {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 90%;
+    background: var(--deep);
+    color: var(--paper);
+    border-radius: 8px;
+    padding: 8px 14px;
+}
+.boardMore {
+    display: flex;
+    margin: 14px auto;
+    font-size: 14px;
+}
+.boardEmpty {
+    display: grid;
+    flex: 1;
+    place-items: center;
+    align-content: center;
+    gap: 9px;
+    color: var(--sub);
+    text-align: center;
+    padding: 20px;
+    overflow: auto;
+}
+.boardEmpty b {
+    font-size: 17px;
+    color: var(--ink);
+}
+.boardEmpty svg {
+    width: 28px;
+    height: 28px;
+}
+.boardEmpty button {
+    margin-top: 8px;
+}
+.boardToggle {
+    color: var(--sub);
+    font-size: 14px;
+    padding: 5px;
+    gap: 4px;
+    margin-left: auto;
+    flex: none;
+}
+.boardToggle[aria-expanded="true"] {
+    color: var(--blue);
+}
+.boardToggle[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+}
+.boardFacts {
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--edge);
+    margin-top: 10px;
+    background: var(--quiet);
+}
+.boardFacts dl {
+    margin: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 20px;
+}
+.boardFacts dt {
+    color: var(--sub);
+}
+.boardFacts dt:last-of-type:has(+ dd .oabMark) {
+    padding-top: 6px;
+}
+.boardFacts dd {
+    margin: 0;
+    font-weight: 510;
+}
+.boardFacts button {
+    margin-top: 12px;
+    color: var(--blue);
+    font-size: 14px;
+}
+@container painelQuadros (max-width: 440px) {
+    .boardPicker .boardReturn {
+        display: inline-flex;
+        margin-left: -6px;
+    }
+    #boardHeading {
+        padding: 12px 16px;
+        gap: 7px;
+    }
+    .boardWho h3 {
+        font-size: 17px;
+    }
+    #boardGo {
+        padding: 9px;
+    }
+    .boardEntry {
+        padding: 14px 16px;
+    }
+    .boardRef {
+        gap: 3px 10px;
+    }
+    .boardRef b {
+        order: -2;
+    }
+    .boardState {
+        order: -1;
+    }
+    .boardCopy {
+        flex-basis: 100%;
+        justify-content: flex-start;
+    }
+    .boardFoot {
+        flex-wrap: wrap;
+        gap: 5px;
+    }
+    .boardEvent {
+        width: 100%;
+        align-items: baseline;
+    }
+    .boardEvent span {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .boardFoot .textBtn,
+    .boardToggle {
+        min-height: 40px;
+    }
+    .boardToggle {
+        margin-left: -5px;
+    }
+    .boardFoot .textBtn {
+        margin-left: auto;
+    }
+    .boardFacts dl {
+        gap: 7px 12px;
+    }
+    .boardHint {
+        padding: 11px 16px;
+    }
+}
+@container painelQuadros (max-width: 360px) {
+    #boardGo {
+        padding: 8px 9px;
+    }
+    #boardGo svg {
+        display: none;
+    }
+    #boardHeading {
+        padding-block: 10px;
+        padding-inline: 11px;
+    }
+}
+@media (max-width: 360px), (max-height: 620px) {
+    .boardPicker .boardHint > :not(#boardMessage) {
+        display: none;
+    }
+    .boardPicker .boardHint {
+        padding: 0;
+    }
+}
+@media (max-height: 520px) {
+    #boardHeading {
+        padding-block: 7px;
+    }
+}
+
+.screen-board .board .node {
+    justify-content: center;
+}
+.node.processo b {
+    font-size: 15px;
+}
+.boardName {
+    font-weight: 620;
+}
+.boardName svg:last-child {
+    height: 15px;
+}
+#scale {
+    font-size: 13px;
+    color: var(--sub);
+    min-width: 49px;
+    text-align: center;
+}
+/* O mapa e a folha dividem o espaço pela grade da EstudioGaveta. */
+.board.comGaveta {
+    display: grid;
+}
+.board.comGaveta .space {
+    container: mapa / size;
+}
+.board .painelQuadro .gt {
+    padding: 14px 12px 12px 16px;
+    gap: 10px;
+}
+.board .painelQuadro .selo {
+    width: 40px;
+    height: 40px;
+}
+.board .painelQuadro .gt h2 {
+    font-size: 18px;
+    line-height: 1.25;
+}
+.painelQuadro .corpo {
+    display: flex;
+    flex-direction: column;
+}
+.abasProcesso {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    flex: none;
+    gap: 2px;
+    margin: 0 14px;
+    padding: 3px;
+    background: var(--quiet);
+    border: 1px solid var(--edge);
+    border-radius: 12px;
+}
+.abasProcesso button {
+    min-width: 0;
+    min-height: 38px;
+    padding: 0;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--sub);
+    border: 1px solid transparent;
+    border-radius: 9px;
+}
+.abasProcesso button:hover {
+    color: var(--blue);
+}
+.abasProcesso [aria-pressed="true"] {
+    background: var(--paper);
+    color: var(--blue);
+    border-color: var(--edge);
+    box-shadow: var(--shadow);
+}
+.painelQuadro :is(button, a):focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 1px;
+}
+.painelQuadro #sheet {
+    min-height: 0;
+    padding: 14px 16px 24px;
+    overscroll-behavior: contain;
+}
+.painelQuadro #sheet h3 {
+    margin: 0;
+}
+.painelQuadro .tags {
+    margin: 0 0 16px;
+}
+.painelQuadro .tags .chip {
+    font-size: 14px;
+    white-space: normal;
+}
+.board .painelQuadro .pe {
+    padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+}
+.board .painelQuadro .fullTrail {
+    min-height: 44px;
+}
+@media (max-width: 760px) {
+    .board.comGaveta {
+        grid-template-rows: minmax(0, 1fr) clamp(50%, 400px, 56%);
+    }
+    .board .painelQuadro .gt {
+        padding-block: 0 10px;
+    }
+    .board .painelQuadro .gt h2 {
+        font-size: 16px;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+    }
+    .abasProcesso {
+        margin-inline: 8px;
+    }
+    .painelQuadro #sheet {
+        padding: 10px 12px 18px;
+    }
+    .painelQuadro .tags {
+        margin-bottom: 10px;
+    }
+    .board .painelQuadro .pe {
+        padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+    }
+}
+.shortTrail .eventItem {
+    padding-left: 36px;
+    padding-bottom: 18px;
+}
+.shortTrail .markerIcon .square {
+    width: 27px;
+    height: 27px;
+    border-radius: 7px;
+}
+.shortTrail .eventItem:before {
+    left: 13px;
+    top: 27px;
+}
+.shortTrail .eventBox .headlineBtn {
+    font-size: 16px;
+}
+.shortTrail .eventBox p {
+    font-size: 14px;
+    line-height: 1.52;
+}
+.shortTrail .trailActions {
+    gap: 5px;
+}
+.shortTrail .trailActions button {
+    font-size: 12.5px;
+    padding: 7px;
+}
+.shortTrail .trailActions button.textBtn {
+    padding-left: 0;
+}
+.shortTrail .when {
+    gap: 7px;
+}
+.shortTrail .when small,
+.shortTrail .when .chip {
+    font-size: 11.5px;
+}
+.shortTrail .eventBox {
+    gap: 7px;
+    padding-bottom: 13px;
+}
+.tools.bottom .ib {
+    width: 38px;
+    height: 37px;
+}
+.tools.legend {
+    font-size: 12px;
+}
+
+/* Adaptação ao espaço disponível. */
+@media (max-width: 1170px) {
+    .board .legend {
+        display: none;
+    }
+}
+@media (max-width: 1060px) {
+    .board .tools.top {
+        gap: 0;
+    }
+}
+@media (max-width: 820px) {
+    .board .tools.top {
+        overflow: auto;
+        max-width: calc(100% - 16px);
+    }
+}
+.boardName span {
+    max-width: min(32vw, 340px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.space .graphPager {
+    left: 16px;
+    top: 80px;
+    max-width: calc(100% - 32px);
+    font-size: 12px;
+    gap: 6px;
+    padding: 3px;
+}
+@media (max-width: 820px) {
+    .space .graphPager {
+        top: 64px;
+        left: 10px;
+    }
+}
+
+/* Com a folha aberta, a paginação divide a primeira linha com os comandos
+   do mapa. A área livre entre as barras continua disponível para os cartões. */
+@container mapa (max-height: 420px) {
+    .board .tools.top {
+        top: 6px;
+        left: 6px;
+        gap: 0;
+        padding: 2px;
+    }
+    .board .tools.top button {
+        padding-inline: 0;
+        min-width: 0;
+        width: clamp(32px, 10cqw, 44px);
+    }
+    .board .tools.top span,
+    .boardName svg:last-child {
+        display: none;
+    }
+    .board .space .graphPager {
+        inset: 6px 6px auto auto;
+        max-width: calc(100% - 30cqw - 24px);
+    }
+    .board .tools.bottom {
+        bottom: 6px;
+        padding: 2px;
+    }
+}
+@media (max-width: 760px) and (max-height: 520px) {
+    .board.comGaveta {
+        grid-template-rows: 0 1fr;
+        gap: 0;
+    }
+    .board.comGaveta .space {
+        visibility: hidden;
+    }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+    .board .painelQuadro .gt h2 {
+        -webkit-line-clamp: 1;
+    }
+}
+.es-mapa {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(40%, 190px), 1fr));
+    align-content: center;
+    gap: 36px;
+    height: 100%;
+    max-width: 820px;
+    margin: auto;
+    padding: 24px;
+}

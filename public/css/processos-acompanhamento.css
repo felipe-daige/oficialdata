@@ -68,6 +68,9 @@
  .processos-acompanhamento[data-acomp-fontes="1"] .rede-nodes{grid-template-columns:1fr}
  .processos-acompanhamento[data-acomp-fontes="1"] .rede-node{min-height:78px}
 }
+@media(max-width:520px){
+ .processos-acompanhamento[data-sessao-expirada] .rede-head [data-acomp-detalhe]{display:block}
+}
 @media(prefers-reduced-motion:reduce){.processos-acompanhamento *{animation:none!important;transition:none!important}}
 /* Mesmo encaixe de 320 px já usado pela Rede Oficial de Consultas, restrito a este acompanhamento. */
 @media(max-width:340px){

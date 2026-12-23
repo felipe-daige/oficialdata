@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-03
+atualizado: 2026-12-20
 owner: OficialData
 tags: [provedor, origem, cnj]
 ---
@@ -325,12 +325,23 @@ Smoke R$ 0 em produção, código atual (a varredura por grau já existia): [led
   `PdpjProcessosFonte::porGrau()`; presenter por `ordem()`/`siglas()`). Entra quando a fonte própria cobre o
   tribunal num grau só. O PDPJ não filtra grau: o provider varre até `pagina_maxima` páginas, guarda as
   linhas com tramitação no grau, detalha 100 e marca `relacao_parcial` acima do teto.
+- [x] 20/12/2026 — No [TRF1 em segundo grau](../trf1/README.md), `ConferenciaPorGrau` exige tribunal
+  e grau na tramitação. Confere total, paginação, duplicatas e limites. Sem positivo confirmado,
+  uma lacuna gera `retry` sem débito. Com positivos, preserva a lista parcial e identifica a origem.
 - [x] **Reserva na EXECUÇÃO** (18/11/2026): fonte processual própria fora do ar quando o job roda (breaker
   ou `fontes_pausadas`) não vira INDISPONÍVEL se o PDPJ cobre o mesmo tribunal e grau —
   `App\Services\Consultas\Pdpj\ReservaPdpj` escolhe a reserva (inteira para própria de 1º+2º, `_gN` para
   própria de um grau) e o `ProcessarConsultaJob` a roda sob a chave vendida (`PdpjProcessosFonte::substituindo`),
   sem estorno. Sem sessão PDPJ, o caminho antigo (INDISPONÍVEL + estorno) segue. Teste:
   `tests/Feature/Consultas/ReservaPdpjNaExecucaoTest.php`.
+- [x] 20/12/2026 — Se a fonte própria cair entre a compra e a execução, a reserva PDPJ do
+  outro grau pode continuar no plano. Uma reserva do mesmo grau ou a combinada já cobre a consulta
+  e impede repetição, inclusive quando está em outra fatia da busca nacional de um único alvo.
+  Em lote com vários alvos, a união de fontes não comprova a compra por uma pessoa específica.
+  A substituição exige sessão válida e tipo de pessoa aceito pelo catálogo,
+  pela fonte vendida e pelo PDPJ. A chave e o preço originais são preservados. A origem efetiva
+  do grau aparece em `origem_por_grau` no bloco, usado pela API e pelo laudo da Ficha.
+  Uma leitura parcial vazia da substituta por grau não confirma ausência de processos.
 - [x] **Vigia** (18/11/2026): `pdpj_atendente` no painel de sessões e no aviso de queda.
 - [x] Segunda sessão PDPJ (outro Chrome/conta) para não depender só do `govbr-recuperacao`.
   19/11/2026: NO AR. Login humano no VNC (2FA lembrado no navegador), failover provado (principal
@@ -348,6 +359,7 @@ Smoke R$ 0 em produção, código atual (a varredura por grau já existia): [led
 
 Log 18/11/2026: fonte PDPJ por tribunal no ar para ES, PI e RS. [Ledger](smokes.md#2026-11-18--pdpj-por-tribunal-pelo-laravel-de-produção).
 Log 18/11/2026: TJAM e TJPR entram pelo mesmo caminho; STJ/STF/TRF1 recusados pela guarda (misturam tribunais), JT `404`. [Ledger](smokes.md#2026-11-18--pdpj-tjam-e-tjpr-pelo-laravel-de-produção).
+Log 20/12/2026 — [Prova simulada](smokes.md#2026-12-20--reserva-na-execução-por-grau) da troca após a compra no TJPB e no TRF1.
 Log 18/11/2026: reserva na execução (fonte própria fora do ar → PDPJ sob a chave vendida) e `pdpj_atendente` no vigia.
 Log 18/11/2026: reserva por grau (CNPJ 6 variantes, CPF 4). [Ledger](smokes.md#2026-11-18--pdpj-de-reserva-por-grau).
 Log 18/11/2026: reserva para 22 TJs + TRF1–6 (CPF 87/87), só onde falta fonte própria. [Ledger](smokes.md#2026-11-18--pdpj-de-reserva-22-tjs-e-trf1trf6-provados-antes-de-ligar).

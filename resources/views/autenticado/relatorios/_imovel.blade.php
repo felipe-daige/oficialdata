@@ -28,6 +28,9 @@
     <div class="rel-secao-topo"><div><h2 id="rel-imovel-pedido-titulo">Novo relatório Compra de imóvel</h2><p>Informe a matrícula e quem está vendendo. O preço aparece antes de pagar.</p></div></div>
     <form id="rel-imovel-form" class="rel-col" novalidate data-max-vendedores="{{ 1 + (int) config('relatorios.imovel.vendedores_extra_max', 3) }}" data-orcamento-url="{{ route('app.relatorios.imovel.orcamento') }}" data-store-url="{{ route('app.relatorios.imovel.store') }}">
         <div class="rel-passo"><div><h3>Matrícula</h3><p>Município e UF são os do <strong>cartório</strong>, que pode não ser o do imóvel.</p></div></div>
+        <div id="rel-imovel-alvo" hidden>
+            <button type="button" class="rel-btn rel-btn--secundario" id="rel-imovel-adicionar" aria-haspopup="dialog"><span aria-hidden="true">+</span> Adicionar Alvo</button>
+        </div>
         @if($acervoImovel !== [])
             <div class="rel-campo">
                 <label for="rel-imovel-acervo">Usar matrícula que já comprei</label>

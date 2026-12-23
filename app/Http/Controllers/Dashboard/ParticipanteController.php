@@ -21,8 +21,6 @@ use App\Services\Perfis\PerfilExecutivoService;
 use App\Services\SaldoService;
 use App\Support\BuscaAlvos;
 use App\Support\Documento;
-use App\Support\HoraBr;
-use App\Support\LimiteMemoria;
 use App\Support\ParticipanteOrigem;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -1099,35 +1097,14 @@ class ParticipanteController extends Controller
         ]);
     }
 
-    /**
-     * Gera e baixa o dossiê completo do participante em PDF.
-     */
-    public function dossiePdf(\Illuminate\Http\Request $request, $id)
+    public function perfilXlsx(Request $request, int $id)
     {
-        if (! \Illuminate\Support\Facades\Auth::check()) {
-            return $this->redirectToLogin($request);
-        }
-
-        $participante = \App\Models\Participante::where('id', $id)
-            ->where('user_id', (int) \Illuminate\Support\Facades\Auth::id())
-            ->firstOrFail();
-
+        $participante = Participante::where('user_id', Auth::id())->findOrFail($id);
         $dados = app(\App\Services\Participantes\DossieParticipanteBuilder::class)->montar($participante);
-
-        $arquivo = 'dossie_'.Documento::normalizar((string) $participante->documento);
-
-        // ?formato=xlsx → planilha no modelo de design aprovado (mesma fonte do PDF)
-        if ($request->query('formato') === 'xlsx') {
-            return $this->comTokenDownload(
-                app(\App\Services\Dossie\DossieXlsxBuilder::class)
-                    ->download($dados, $participante, $arquivo.'.xlsx'),
-                $request
-            );
-        }
+        $arquivo = 'dossie_'.Documento::normalizar((string) $participante->documento).'.xlsx';
 
         return $this->comTokenDownload(
-            \App\Support\PdfReport::render('reports.dossie.participante', $dados, 'portrait')
-                ->download($arquivo.'.pdf'),
+            app(\App\Services\Dossie\DossieXlsxBuilder::class)->download($dados, $participante, $arquivo),
             $request
         );
     }
@@ -1164,58 +1141,8 @@ class ParticipanteController extends Controller
     }
 
     /**
-     * Gera um PDF único com o dossiê de cada participante selecionado.
-     * Espelha ClienteController::dossieLote (mesmo teto, mesmo racional de render síncrono).
-     */
-    public function dossieLote(Request $request)
-    {
-        $user = Auth::user();
-        if (! $user) {
-            return redirect('/login');
-        }
-
-        $validated = $request->validate([
-            'ids' => 'required|array|min:1|max:500',
-            'ids.*' => 'integer',
-        ]);
-
-        $teto = \App\Services\Clientes\DossieLoteBuilder::TETO_ITENS;
-
-        // Ordem alfabética decide quem entra quando a seleção passa do teto.
-        $participantes = Participante::where('user_id', (int) $user->id)
-            ->whereIn('id', $validated['ids'])
-            ->orderByRaw("COALESCE(razao_social, nome_fantasia, documento, '') asc")
-            ->limit($teto + 1)
-            ->get();
-
-        if ($participantes->isEmpty()) {
-            return redirect()
-                ->route('app.participantes')
-                ->with('export_erro', 'Nenhum participante válido na seleção para gerar o dossiê.');
-        }
-
-        $truncado = $participantes->count() > $teto;
-        $builder = app(\App\Services\Participantes\DossieParticipanteBuilder::class);
-        $dossies = $participantes->take($teto)
-            ->map(fn (Participante $p) => $builder->montar($p))
-            ->values()
-            ->all();
-
-        // Dossiê multiplica páginas/tabelas no dompdf e o render é síncrono — mesmos
-        // limites do dossiê em lote de clientes.
-        LimiteMemoria::garantir('1024M');
-        set_time_limit(240);
-
-        return \App\Support\PdfReport::render('reports.dossie.participantes-lote', [
-            'dossies' => $dossies,
-            'truncado' => $truncado,
-            'gerado_em' => HoraBr::agora(),
-        ], 'portrait')->download('dossies_participantes_'.now()->format('Ymd_Hi').'.pdf');
-    }
-
-    /**
      * Payload da listagem dos participantes selecionados (escopo `user_id`). Base comum de
-     * PDF/XLSX/CSV. Devolve `null` quando a seleção não tem nenhum participante válido.
+     * XLSX/CSV. Devolve `null` quando a seleção não tem nenhum participante válido.
      */
     private function listagemSelecionada(Request $request, \App\Services\Participantes\ParticipanteListagemBuilder $builder): ?array
     {
@@ -1234,32 +1161,6 @@ class ParticipanteController extends Controller
             ->with('export_erro', 'Nenhum participante válido na seleção para exportar.');
     }
 
-    /**
-     * PDF de listagem ("de uma folha") dos participantes selecionados. Panorama tabular
-     * (cadastral + papel + volume movimentado + regularidade), complementar ao dossiê.
-     */
-    public function exportarPdf(Request $request, \App\Services\Participantes\ParticipanteListagemBuilder $builder)
-    {
-        if (! Auth::user()) {
-            return redirect('/login');
-        }
-
-        $dados = $this->listagemSelecionada($request, $builder);
-
-        if ($dados === null) {
-            return $this->listagemVaziaRedirect();
-        }
-
-        return $this->comTokenDownload(
-            \App\Support\Reports\SenhaPdf::aplicar(
-                \App\Support\PdfReport::render('reports.participantes-listagem', $dados),
-                $request,
-            )->download('participantes_'.now()->format('Ymd_Hi').'.pdf'),
-            $request
-        );
-    }
-
-    /** XLSX da listagem selecionada (mesmas colunas do PDF; movimentado/notas numéricos). */
     public function exportarXlsx(Request $request, \App\Services\Participantes\ParticipanteListagemBuilder $builder)
     {
         if (! Auth::user()) {

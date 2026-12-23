@@ -109,6 +109,19 @@ class RelatorioPedido extends Model
         'tipo' => 'essencial',
     ];
 
+    /** Projeção de leitura usada por Relatórios e Documentos. Só os ramos usados pelos rótulos. */
+    public function scopeParaListagem(\Illuminate\Database\Eloquent\Builder $query): void
+    {
+        $query->select(['id', 'tipo', 'documento', 'nome_informado', 'status', 'etapa', 'arquivo_path'])
+            ->selectRaw("jsonb_build_object('nome', dados_identificacao->'nome') as dados_identificacao,
+                jsonb_build_object(
+                    'opcoes', jsonb_build_object('modo', composicao #> '{opcoes,modo}'),
+                    'socio_anexo', jsonb_build_object('pedido_origem_id', composicao #> '{socio_anexo,pedido_origem_id}'),
+                    'cobertura_entregue', jsonb_build_object('parcial', composicao #> '{cobertura_entregue,parcial}'),
+                    'retencao', jsonb_build_object('excluido_em', composicao #> '{retencao,excluido_em}')
+                ) as composicao");
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

@@ -1,0 +1,957 @@
+@media (min-width: 1600px) {
+    .workspaceContent {
+        max-width: 1440px;
+    }
+    .homeGrid {
+        grid-template-columns: 1.8fr 1fr;
+    }
+    .newsRow {
+        padding-block: 19px;
+    }
+    .dayPeek {
+        gap: 18px;
+    }
+    .dayTask.compact {
+        padding-block: 14px;
+    }
+    .focusTask {
+        min-height: 240px;
+    }
+}
+@media (max-width: 1280px) {
+    .workspaceContent {
+        padding: 24px 28px 48px;
+    }
+}
+@media (max-width: 1170px) {
+    :root {
+        --pad: 18px;
+    }
+    .homeGrid {
+        grid-template-columns: minmax(0, 1fr) 335px;
+        gap: 15px;
+    }
+    .dayPeek {
+        gap: 10px;
+    }
+    .stack.roomy {
+        gap: 19px;
+    }
+    .newsRow {
+        padding-block: 15px;
+    }
+    .focusTask .stack {
+        width: 80%;
+    }
+}
+@media (max-width: 1060px) {
+    .workspaceContent {
+        padding-inline: 21px;
+    }
+    .caseCurrent {
+        grid-row: 1/3;
+        grid-column: 2;
+    }
+    .focusTask .stack {
+        width: 90%;
+    }
+    .focusTask h2 {
+        max-width: 85%;
+    }
+    .agendaArt {
+        width: 31%;
+        right: -5%;
+    }
+    .homeGrid {
+        grid-template-columns: minmax(0, 1fr) 310px;
+    }
+    .newsRow {
+        gap: 10px;
+    }
+}
+@media (min-width: 821px) and (max-width: 960px) {
+    .focusTask .agendaArt {
+        opacity: 0.62;
+        width: 28%;
+        right: -1%;
+    }
+    .focusTask .stack {
+        width: 98%;
+    }
+    .focusTask h2 {
+        max-width: 74%;
+    }
+    .focusTask p {
+        max-width: 76%;
+    }
+    .homeGrid {
+        grid-template-columns: minmax(0, 1fr) 293px;
+        gap: 14px;
+    }
+    .greeting p {
+        font-size: 14px;
+    }
+    .dayTask.compact {
+        gap: 7px;
+    }
+    .dayTask .taskName b {
+        font-size: 13px;
+    }
+}
+@media (max-width: 820px) {
+    :root {
+        --pad: 17px;
+    }
+    .desktopOnly {
+        display: none !important;
+    }
+    #appbar {
+        padding-inline: 14px;
+    }
+    .sectionNav .num {
+        padding: 1px 5px;
+    }
+    .workspaceContent {
+        padding: 20px 17px 50px;
+    }
+    body {
+        font-size: 14px;
+    }
+    .pageTitle p {
+        font-size: 13px;
+    }
+    button,
+    a {
+        font-size: 13px;
+    }
+    .homeGrid {
+        grid-template-columns: minmax(0, 1.28fr) minmax(282px, 1fr);
+        gap: 12px;
+    }
+    .dayPeek {
+        padding: 14px;
+    }
+    .dayTask.compact {
+        gap: 7px;
+    }
+    .taskName b {
+        font-size: 13px;
+    }
+    .agendaArt {
+        width: 32%;
+    }
+    .focusTask .stack {
+        width: 100%;
+    }
+    .focusTask h2,
+    .focusTask p {
+        max-width: 74%;
+    }
+    .greeting p {
+        font-size: 14px;
+    }
+    .greeting .secondary {
+        display: none;
+    }
+    .newsRow {
+        padding-inline: 13px;
+    }
+    .newsRow b {
+        font-size: 14px;
+    }
+    .detailGrid,
+    .agendaGrid {
+        grid-template-columns: 100%;
+    }
+}
+@media (max-width: 680px) {
+    .homeGrid {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+    .homeGrid .diarySlot {
+        order: 1;
+    }
+    .homeGrid .oabSlot {
+        order: 2;
+    }
+    .focusTask {
+        min-height: 190px;
+        padding: 20px;
+    }
+    .focusTask .stack {
+        gap: 16px;
+    }
+    .focusTask h2 {
+        font-size: 22px;
+    }
+    .agendaArt {
+        width: 34%;
+        right: -1%;
+    }
+    .focusTask p {
+        font-size: 13px;
+    }
+    .briefing .insetHead {
+        padding: 12px 16px 7px;
+    }
+    .newsRow {
+        padding: 13px 16px;
+    }
+    .oabSlot p {
+        font-size: 14px;
+    }
+    .dayPeek {
+        padding: var(--pad);
+        gap: 13px;
+    }
+    .dayTask.compact {
+        gap: 12px;
+    }
+    .caseTrace,
+    .caseTools,
+    .caseCurrent {
+        grid-area: auto;
+        padding: 0;
+    }
+    .eventBox .when {
+        gap: 6px;
+    }
+    .taskTime {
+        font-size: 13px;
+    }
+}
+@media (max-width: 520px) {
+    .workspaceContent {
+        padding: 19px 14px 40px;
+    }
+    .stack.roomy {
+        gap: 17px;
+    }
+    .focusTask {
+        border-radius: 13px;
+        padding: 19px 16px;
+    }
+    .focusTask h2 {
+        max-width: 75%;
+        font-size: 21px;
+    }
+    .focusTask p {
+        max-width: 100%;
+        font-size: 12px;
+    }
+    .agendaArt {
+        top: -9%;
+        right: -4%;
+        width: 38%;
+    }
+    .priority {
+        font-size: 12px;
+    }
+    .focusTask .flex {
+        gap: 2px;
+    }
+    .focusTask .flex button {
+        font-size: 12.5px;
+        padding: 8px 11px;
+    }
+    .newsRow {
+        gap: 10px;
+        padding-inline: 14px;
+    }
+    .newsRow > svg {
+        display: none;
+    }
+    .newsRow .square {
+        width: 34px;
+        height: 34px;
+    }
+    .newsRow small {
+        font-size: 12px;
+    }
+    .newsRow b {
+        font-size: 13.5px;
+    }
+    .briefTime {
+        font-size: 12px;
+    }
+    .between.pageTitle {
+        gap: 14px;
+    }
+    .pageTitle p {
+        font-size: 13px;
+    }
+    #toast {
+        bottom: 12px;
+        font-size: 13px;
+        padding: 11px 14px;
+    }
+}
+@media (max-width: 374px) {
+    #appbar .prefs span {
+        display: none;
+    }
+    #appbar .prefs .tiny {
+        display: inline;
+    }
+    .focusTask .agendaArt {
+        opacity: 0.48;
+    }
+    .focusTask h2 {
+        max-width: 95%;
+    }
+}
+
+/* Ajustes de navegação e agenda */
+.agendaArt {
+    right: 0;
+}
+.complete.ib:after {
+    inset: -6px;
+}
+button.complete.ib {
+    margin-inline: 7px;
+}
+@media (max-width: 550px) {
+    .sectionNav .num {
+        display: none;
+    }
+    .homeGrid .focusTask .agendaArt {
+        right: -1px;
+    }
+}
+
+#toast {
+    pointer-events: none;
+}
+#toast .undo {
+    pointer-events: auto;
+}
+@media (max-width: 820px) {
+    #toast {
+        bottom: auto;
+        top: 7px;
+        padding: 9px 15px;
+        max-width: 95vw;
+        border-radius: 11px;
+        box-shadow: 0 6px 24px #071b3650;
+    }
+    #toast .undo {
+        padding: 0 6px;
+    }
+    .focusTask .stack {
+        width: 100%;
+    }
+    .focusTask h2 {
+        max-width: 71%;
+    }
+
+    .agendaArt {
+        right: 0;
+    }
+}
+@media (max-width: 470px) {
+    .focusTask .agendaArt {
+        width: 33%;
+        top: -6%;
+        right: 0;
+        opacity: 1;
+    }
+    .focusTask h2 {
+        font-size: 20px;
+        max-width: 71%;
+    }
+    .focusTask p {
+        max-width: 78%;
+    }
+    .priority {
+        max-width: 74%;
+    }
+}
+@media (max-width: 374px) {
+    .focusTask p {
+        max-width: 81%;
+    }
+}
+
+/* Altura disponível, depois da barra do Estúdio */
+.pageControls {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+}
+.pageControls .ib {
+    height: 28px;
+    width: 28px;
+}
+.pageControls small {
+    font-variant-numeric: tabular-nums;
+}
+.pageControls:empty {
+    display: none;
+}
+.folderLink .grow,
+.folderMarker span:last-child {
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+}
+.f0 {
+    color: var(--blue);
+}
+.f1 {
+    color: var(--purple);
+}
+.f2 {
+    color: var(--teal);
+}
+.f3 {
+    color: var(--orange);
+}
+.f4 {
+    color: var(--sub);
+}
+.folderColors label {
+    cursor: pointer;
+}
+.folderColors .folderSymbol svg {
+    height: 23px;
+    width: 23px;
+}
+.folderColors {
+    margin-top: 8px;
+}
+.folderColors label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--quiet);
+    padding: 7px;
+    border-radius: 7px;
+}
+.folderMarker,
+.latestEvent,
+.caseOrigins {
+    padding: 0;
+    max-width: 100%;
+    justify-content: start;
+    text-align: left;
+    font-size: 12.5px;
+    gap: 5px;
+    line-height: 1.4;
+}
+.caseOrigins {
+    gap: 0 10px;
+    flex-wrap: wrap;
+    font-size: 11.5px;
+    color: var(--deep);
+    font-weight: 600;
+}
+.caseOrigins svg {
+    color: var(--icone);
+}
+@media (min-width: 821px) {
+    :is(.screen-home, .screen-schedule, .screen-portfolio) .workspaceContent {
+        height: 100%;
+    }
+    :is(.screen-home, .screen-schedule, .screen-portfolio, .screen-sources) .workspaceContent {
+        max-width: 1580px;
+        padding: var(--studio-y) var(--studio-x);
+    }
+    .overview,
+    .calendarPage,
+    .portfolio {
+        height: 100%;
+        min-height: 0;
+    }
+    .overview.stack,
+    .calendarPage.stack {
+        display: flex;
+        flex-direction: column;
+        gap: var(--studio-gap);
+    }
+    .overview .greeting {
+        flex-wrap: nowrap;
+        align-items: center;
+    }
+    .overview .greeting p {
+        font-size: 14px;
+    }
+    .homeGrid {
+        flex: 1;
+        min-height: 0;
+        grid-template-columns: minmax(0, 1.72fr) minmax(315px, 1fr);
+        gap: clamp(10px, 1.8vh, 20px);
+        grid-template-rows: minmax(0, 32%) minmax(0, 1fr) auto;
+    }
+    .homeGrid > div {
+        min-height: 0;
+    }
+    .overview .focusTask,
+    .overview .briefing,
+    .overview .dayPeek {
+        height: 100%;
+        min-height: 0;
+    }
+    .overview .focusTask {
+        padding: 0 4%;
+        min-height: 0;
+    }
+    .overview .focusTask .stack {
+        gap: clamp(6px, 1.55vh, 18px);
+    }
+    .overview .focusTask h2 {
+        font-size: clamp(19px, 3.1vh, 29px);
+        text-wrap: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .overview .focusTask p {
+        margin-top: 2px;
+    }
+    .overview .agendaArt {
+        right: 0;
+    }
+    .overview .briefing {
+        display: flex;
+        flex-direction: column;
+    }
+    .overview .insetHead {
+        padding: clamp(5px, 1.1vh, 14px) 18px 3px;
+    }
+    .overview .newsRow {
+        padding: 0 18px;
+        min-height: 0;
+        flex: 1;
+    }
+    .overview .dayPeek {
+        display: flex;
+        flex-direction: column;
+        gap: clamp(4px, 1.2vh, 12px);
+        padding: clamp(12px, 1.85vh, 20px);
+    }
+    .dayPeek .dailyList {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+    .overview .dailyList .dayTask {
+        flex: 1;
+        min-height: 0;
+        padding-block: 0;
+        max-height: 88px;
+    }
+    .overview .taskName b,
+    .scheduleItems .taskName b,
+    .scheduleList .taskName b {
+        display: block;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+    .overview .oabSlot .stack {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        padding: 14px 18px;
+        gap: 6px 15px;
+    }
+    .oabSlot .stack > .between {
+        grid-column: 1/-1;
+    }
+    .oabSlot .stack .oabMark {
+        display: none;
+    }
+    .oabSlot .stack .flex {
+        grid-column: 2;
+        grid-row: 2;
+        gap: 5px;
+    }
+    .oabSlot .stack p {
+        font-size: 12px;
+        grid-column: 1/-1;
+    }
+    .oabSlot .stack h2 {
+        font-size: 15px;
+        color: var(--sub);
+    }
+    .oabSlot .stack h3 {
+        font-size: 15px;
+    }
+    .overview .dayPeek .wide {
+        padding: 6px 0 0;
+    }
+    .overview .dailyList .empt {
+        padding: 4px;
+        gap: 2px;
+        margin: auto;
+    }
+    .overview .briefing .empt {
+        margin: auto;
+    }
+    .screen-schedule .pageTitle,
+    .screen-portfolio .pageTitle {
+        align-items: center;
+    }
+    :is(.screen-schedule, .screen-portfolio) .pageTitle h1 {
+        font-size: 26px;
+    }
+    :is(.screen-schedule, .screen-portfolio) .pageTitle p {
+        margin-top: 2px;
+        font-size: 13px;
+    }
+    .denseCells .appointment ~ .appointment,
+    .dotCells .appointment {
+        display: none;
+    }
+    .denseCells:not(.dotCells) .plusTasks {
+        display: block;
+        font-size: 0;
+    }
+    .denseCells .plusTasks:after {
+        content: attr(data-plus);
+        font-size: 11px;
+    }
+    .dotCells .dots {
+        display: flex;
+        justify-content: center;
+        width: 100%;
+    }
+    .dotCells .plusTasks {
+        display: none;
+    }
+}
+@media (min-width: 821px) and (max-height: 779px) {
+    .overview .weekStrip button {
+        gap: 0;
+        padding: 3px 0;
+    }
+    .dayPeek .between .ib {
+        width: 26px;
+        height: 26px;
+    }
+    .overview .oabSlot .empt {
+        padding-block: 6px;
+        grid-column: 1/-1;
+    }
+    .overview .oabSlot .stack {
+        padding: 9px 14px;
+        gap: 4px 10px;
+    }
+    .overview .dayPeek {
+        padding: 10px 14px;
+        gap: 6px;
+    }
+    .overview .focusTask .stack {
+        gap: 8px;
+    }
+    .overview .focusTask button {
+        padding: 7px 11px;
+    }
+    .overview .focusTask p {
+        font-size: 13px;
+    }
+    .portfolio .pageTitle p {
+        margin: 0;
+    }
+}
+@media (min-width: 821px) and (max-height: 679px) {
+    .overview .oabSlot .stack p,
+    .overview .focusTask p,
+    .overview .dailyList .taskName small,
+    .overview .dailyList .empt > svg,
+    .upcomingDays .dayTask:nth-child(3),
+    .calendarPage .weekHint,
+    .calendarPage .calendarLegend,
+    .calendarPage .calendarLegend + small {
+        display: none;
+    }
+    .overview .oabSlot .stack {
+        gap: 1px 6px;
+    }
+    .overview .greeting p {
+        font-size: 13px;
+    }
+    .overview .dayPeek {
+        gap: 3px;
+        padding: 9px 12px;
+    }
+    .overview .newsRow .square {
+        height: 31px;
+        width: 31px;
+    }
+    .overview .newsRow b {
+        font-size: 13px;
+    }
+    .overview .newsRow small {
+        font-size: 11.5px;
+    }
+    .overview .newsRow {
+        gap: 9px;
+    }
+    .overview .focusTask .stack {
+        gap: 6px;
+    }
+    .overview .focusTask button {
+        font-size: 12px;
+        padding: 6px 9px;
+    }
+    .overview .dayPeek .wide {
+        padding-top: 3px;
+    }
+    .calendarPage,
+    .portfolio {
+        gap: 8px !important;
+    }
+    .homeGrid {
+        gap: 9px;
+    }
+}
+@media (min-width: 821px) and (max-width: 1250px) {
+    .oabSlot button.textBtn {
+        font-size: 12px;
+    }
+    .oabSlot .flex .textBtn svg {
+        display: none;
+    }
+    .oabSlot .stack .flex {
+        gap: 4px;
+    }
+    .oabSlot .secondary {
+        padding: 6px 7px;
+        font-size: 12px;
+    }
+}
+@media (min-width: 821px) and (max-width: 1060px) {
+    .overview .oabSlot .stack {
+        padding-inline: 10px;
+        gap: 3px;
+    }
+    .overview .oabSlot .stack h3 {
+        font-size: 13px;
+    }
+    .overview .oabSlot .stack small {
+        font-size: 11px;
+    }
+    .overview .weekStrip button {
+        padding-inline: 0;
+    }
+    .overview .dayPeek {
+        padding-inline: 10px;
+    }
+    .overview .focusTask .stack {
+        width: 100%;
+    }
+}
+@media (max-width: 820px) {
+    .pageControls {
+        gap: 3px;
+    }
+}
+@media (min-width: 821px) and (max-height: 559px) {
+    .overview .oabSlot .stack > .between,
+    .overview .dayPeek .between:nth-child(3) > b,
+    .overview .greeting p,
+    .overview .greeting > .secondary,
+    .overview .focusTask .priority svg,
+    .overview .newsRow small,
+    .overview .insetHead .num,
+    .upcomingDays,
+    .overview .dayPeek .weekStrip .dots {
+        display: none;
+    }
+    .overview .dayPeek .between:nth-child(3) {
+        position: absolute;
+        right: 56px;
+        top: 9px;
+    }
+    .dayPeek {
+        position: relative;
+    }
+    .overview .newsRow .square {
+        width: 24px;
+        height: 24px;
+    }
+    .overview .focusTask h2 {
+        font-size: 17px;
+    }
+    .overview .focusTask .stack {
+        gap: 3px;
+    }
+    .overview .weekStrip button {
+        flex-direction: row;
+        gap: 4px;
+    }
+    .overview .weekStrip button > span:first-child {
+        display: none;
+    }
+    .overview .focusTask .priority {
+        font-size: 11px;
+    }
+    .overview .focusTask button {
+        padding-block: 4px;
+    }
+}
+.overview .taskName small,
+.sideDay .taskName small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+@media (min-width: 821px) and (min-height: 590px) and (max-height: 679px) {
+    .overview .focusTask p,
+    .overview .dailyList .taskName small {
+        display: block;
+    }
+    .overview .focusTask p {
+        font-size: 12px;
+    }
+    .overview .focusTask .stack {
+        gap: 5px;
+    }
+}
+@media (min-width: 821px) {
+    .dayPeek .dailyList .taskName small,
+    .dayPeek .dailyList .taskName b {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+    .overview .oabSlot .stack .summaryLink:not(:nth-child(2)) {
+        display: none;
+    }
+    .overview .oabSlot .stack .summaryLink {
+        grid-column: 1/-1;
+        min-height: 32px;
+    }
+    .overview .oabSlot .stack:has(.summaryLink) {
+        display: grid;
+        grid-template-columns: 1fr;
+    }
+    .overview .oabSlot .stack:has(.summaryLink) > .between {
+        display: flex;
+    }
+}
+@media (min-width: 821px) {
+    .screen-home .dayPeek > .between:nth-child(3) {
+        min-height: 28px;
+    }
+    .screen-home .dayPeek .dailyList .dayTask {
+        max-height: 76px;
+    }
+    .screen-home .focusTask .stack {
+        width: 78%;
+    }
+    .screen-home .focusTask p {
+        max-width: 100%;
+    }
+}
+@media (min-width: 821px) and (max-height: 559px) {
+    .screen-home .dayPeek > .between:nth-child(3) {
+        min-height: 0;
+    }
+}
+@media (max-width: 820px) {
+    .dayTask .taskName b {
+        white-space: normal;
+    }
+}
+
+.sideDay .taskName b {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.screen-inbox .extract .pre,
+.docSheet .pre {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+.errorBox {
+    color: var(--red, #b83243);
+}
+
+/* As fontes não impõem limite curto aos nomes das partes nem aos títulos dos atos. */
+@media (min-width: 821px) {
+    .overview .focusTask p,
+    .overview .newsRow b,
+    .overview .newsRow small,
+    .overview .oabSlot h3,
+    .overview .oabSlot small,
+    .overview .oabSlot .summaryLink,
+    .overview .dailyList .taskName small,
+    .screen-schedule .sideDay .taskName small,
+    .libraryMain .who .headlineBtn,
+    .libraryMain .who small,
+    .libraryMain .latestEvent small {
+        display: block;
+        max-width: 100%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .overview .greeting > div,
+    .overview .oabSlot .stack > div,
+    .overview .dayPeek .taskName,
+    .calendarPage .taskName {
+        min-width: 0;
+    }
+    .overview .oabSlot .stack .summaryLink {
+        white-space: nowrap;
+        min-width: 0;
+    }
+}
+.reader h1,
+.reader .metaRow b,
+.eventItem .headlineBtn,
+.caseTop h1,
+.pageTitle h1,
+.noteBlock p,
+.dayTask .taskName,
+.caseNext,
+.documentLink,
+.searchResult,
+.focusTask p,
+.dayPeek,
+.calendarPage .weekItem,
+.newsRow,
+.oabSlot,
+.boardName,
+.msg .msgMain b,
+.casePane .fieldPair,
+.greeting,
+.caseTop p,
+.portfolioRow .headlineBtn {
+    overflow-wrap: anywhere;
+}
+@media (max-width: 820px) {
+    .newsRow .grow,
+    .libraryMain .who .grow,
+    .overview .focusTask .stack,
+    .greeting > div {
+        min-width: 0;
+    }
+    .historyTools input,
+    .trailTools select,
+    .calendarPage .agendaTools select,
+    .screen-inbox .qbox input {
+        min-width: 0;
+    }
+}
+@media (min-width: 821px) and (max-height: 559px) {
+    .screen-home .dailyList .taskName small,
+    .screen-home .newsRow small {
+        display: none;
+    }
+}
+
+@media (min-width: 821px) and (min-height: 705px) {
+    :is(.screen-schedule, .screen-portfolio) .pageTitle h1 {
+        font: var(--studio-title);
+        letter-spacing: -0.04em;
+        margin: 0;
+    }
+}

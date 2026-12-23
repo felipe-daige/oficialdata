@@ -1,0 +1,8 @@
+# A base de novembro conserva as 22 camadas do rpa-1 (rpa-20260923-a-amostra-amd64)
+# e acrescenta só src/proxy-local.js, já instalado no contêiner em execução.
+# O Dockerfile principal perderia src/pje/consulta.js dessa imagem.
+#
+# Build a partir da raiz, com a base local do Dockerfile.proxy-local
+#   docker build -f docker/rpa/Dockerfile.delta-foto-clip -t felipedaige/oficialdata:rpa-20261218-foto-clip-amd64 docker/rpa
+FROM felipedaige/oficialdata:rpa-20261105-proxylocal-amd64
+COPY ferramentas/cdp-browser-ws.mjs /app/cdp-browser-ws.mjs

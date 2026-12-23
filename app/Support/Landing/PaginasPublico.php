@@ -101,6 +101,8 @@ final class PaginasPublico
             'advocacia' => [
                 'slug' => 'advocacia',
                 'nav' => 'Advocacia',
+                'nav_icone' => 'juridico',
+                'nav_descricao' => 'Localize bens e vínculos',
                 'persona' => 'advogado',
                 'icone' => 'M12 3v17M5 21h14M3 7h18M6 8l-4 8h8L6 8Zm12 0-4 8h8l-4-8Z',
                 'seo_title' => 'Localizar bens e processos da parte contrária | OficialData para advocacia',
@@ -146,6 +148,8 @@ final class PaginasPublico
             'imobiliarias' => [
                 'slug' => 'imobiliarias',
                 'nav' => 'Imobiliárias',
+                'nav_icone' => 'imoveis',
+                'nav_descricao' => 'Confira imóveis e vendedores',
                 'persona' => 'imobiliaria',
                 'icone' => 'm2 11 10-8 10 8M5 10v11h14V10M10 21v-7h4v7',
                 'seo_title' => 'Matrícula, ônus e situação do vendedor antes da escritura | OficialData para imobiliárias',
@@ -199,6 +203,8 @@ final class PaginasPublico
             'credito-e-cobranca' => [
                 'slug' => 'credito-e-cobranca',
                 'nav' => 'Crédito e cobrança',
+                'nav_icone' => 'dividas',
+                'nav_descricao' => 'Identifique dívidas e protestos',
                 'persona' => null,
                 'icone' => 'M3 7h18v10H3ZM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM6 10v4M18 10v4',
                 'seo_title' => 'Localizar devedor, bens e dívidas por CPF e CNPJ | OficialData para crédito e cobrança',
@@ -244,6 +250,8 @@ final class PaginasPublico
             'empresas' => [
                 'slug' => 'empresas',
                 'nav' => 'Empresas e consultorias',
+                'nav_icone' => 'empresas',
+                'nav_descricao' => 'Verifique sócios e parceiros',
                 'persona' => null,
                 'icone' => 'M3 21h18M5 21V3h11v18m0-14h4v14M8 7h1m3 0h1m-5 4h1m3 0h1m-5 4h1m3 0h1',
                 'seo_title' => 'Due diligence de fornecedores, clientes e parceiros por CNPJ | OficialData para empresas',

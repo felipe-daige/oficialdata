@@ -1,9 +1,9 @@
+import { evidencias, pastaFixtures, publico } from './support/caminhos.mjs';
 import assert from 'node:assert/strict';
-import {readFileSync, mkdirSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import {chromium} from '../Browser/Admin/playwright.mjs';
-const html = readFileSync('/tmp/avisos-processuais.html', 'utf8');
-const out = '/var/www/html/oficialdata/assets-privados/avisos-processuais-20261117';
-mkdirSync(out, {recursive: true});
+const html = readFileSync(pastaFixtures + '/avisos-processuais.html', 'utf8');
+const out = evidencias('avisos-processuais-20261117');
 const browser = await chromium.launch({args: ['--no-sandbox']});
 try {
   for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
@@ -18,7 +18,7 @@ try {
         return route.fulfill({body:html,contentType:'text/html'});
       }
       if (/^\/(build|css|js|images|binary_files)\//.test(path)) {
-        try { return await route.fulfill({body: readFileSync('/var/www/html/oficialdata/public' + path), contentType: ({css:'text/css',js:'application/javascript',woff2:'font/woff2',svg:'image/svg+xml'})[path.split('.').pop()] || 'image/png'}); }
+        try { return await route.fulfill({body: publico(path), contentType: ({css:'text/css',js:'application/javascript',woff2:'font/woff2',svg:'image/svg+xml'})[path.split('.').pop()] || 'image/png'}); }
         catch { return route.fulfill({status:404,body:''}); }
       }
       if (route.request().resourceType() === 'document') return route.fulfill({body:html,contentType:'text/html'});

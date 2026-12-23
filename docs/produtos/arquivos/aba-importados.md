@@ -1,14 +1,13 @@
 ---
-status: concluido
-atualizado: 2026-08-15
+status: congelado
+atualizado: 2026-12-20
 owner: OficialData
 tags: [produtos, arquivos, aba-importados]
 ---
 
 # /app/arquivos — aba Importados + peso de importações na quota
 
-**Status:** ✅ entregue. Reconferido em 2026-08-15: `ArquivoUsuarioService::itensImportacao` (`:111`) e `garantirEspaco` (`:237`) existem, `tests/Feature/Arquivos/ArquivosImportadosTest.php` existe, e a feature está em produção desde 2026-07-13. A caixa "validação manual browser" nunca foi marcada, mas o fluxo está no ar há um mês.
-**Decisões do usuário:** XML listado sem download (original não retido); quota cheia BLOQUEIA importação nova (EFD e XML), igual upload manual.
+> Registro histórico. A [retirada da área fiscal](../../plataforma/schema.md#área-fiscal-apagada-em-10122026) desativou a aba, os itens virtuais e seus testes. A [central atual](README.md#listagem-e-medição) mede o espaço dos arquivos no disco privado.
 
 ## Contexto
 - EFD: SPED bruto vive em `efd_importacoes.arquivo_base64` (banco, não disco). 36 imports / ~10 MB em prod.

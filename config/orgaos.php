@@ -159,8 +159,7 @@ return [
             'site' => 'https://www.pesquisaprotesto.com.br/',
             // Símbolo do Protesto (o "V" de visto). Trocado em 2026-08-27 pelo arquivo de 240×240
             // fornecido pelo Felipe: o anterior tinha 522 bytes e chegava borrado no slot de 44px,
-            // que é o tamanho em que a marca de fato aparece no card. Serve as DUAS fontes de
-            // protesto (`protestos` nacional e `cenprot_sp_protestos`), que apontam para cá.
+            // que é o tamanho em que a marca aparece no cartão da consulta nacional.
             'logo' => 'images/orgaos/cenprot.png',
             'referencia_url' => 'https://www.pesquisaprotesto.com.br/',
         ],
@@ -935,6 +934,8 @@ return [
         'spu_dados_imoveis' => 'spu',
         'spu_certidao_imoveis' => 'spu',
         'cafir_imovel' => 'receita_federal',
+        'cib_imovel' => 'receita_federal',
+        'rfb_representacao_penal' => 'receita_federal',
         'nirf_imovel' => 'receita_federal',
         'sncr_ccir' => 'incra',
         'onr_mapa_registro' => 'onr',
@@ -987,10 +988,7 @@ return [
         'cnj_seeu_processos' => 'cnj',
 
         'pgfn_devedores' => 'pgfn',
-        'cenprot_sp_protestos' => 'cenprot',
-        // Base nacional do IEPTB, servida pelo mesmo CENPROT da consulta de SP.
         'protestos' => 'cenprot',
-        'protestos_resumo' => 'cenprot',
         // Base agregada pela Sollos; a maior parte do que ela traz é dívida ativa da União (SIDA).
         'cadin_nacional' => 'pgfn',
         // Banco Nacional de Falências e Recuperações: a origem é o TST (`tribunal/tst/

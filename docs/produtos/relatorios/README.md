@@ -1,13 +1,33 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-21
 owner: Felipe
 tags: [produtos, relatorios, dossie, due-diligence, comercial]
 ---
 
 ## Relatórios no Estúdio
 
-- [x] 20/12/2026 — Ao localizar um CPF pelo nome, o formulário e o aprofundamento de sócios mostram o uso da cota aplicável. Essa consulta tem orçamento próprio, separado da emissão do relatório.
+- [x] 21/12/2026 — **Adicionar Alvo** no formulário do administrador titular que entra pelo Estúdio com `?estudio=1`. O acesso comum mantém a inclusão no próprio campo.
+
+**Usar no Relatório** envia a pessoa ou empresa pelo mesmo caminho das sugestões do acervo. A busca por nome permite informar o documento sem iniciar uma busca paga. Só o cadastro confirmado grava uma nova ficha e a confirmação mantém Desfazer durante o prazo autorizado. Em **Compra de imóvel**, a gaveta usa a matrícula digitada e devolve número, ofício, município e UF. Uma troca invalida o orçamento anterior. A contratação depende do botão **Pagar e gerar relatório**.
+
+Log 21/12/2026 — [Adicionar Alvo](../investigacao/README.md#adicionar-alvo) testado nos modos claro e escuro, com CPF, CNPJ numérico e alfanumérico, matrícula e acesso fora do Estúdio. As rotas de pagamento e execução ficaram bloqueadas no teste.
+
+- [x] R1 e R4 consultam protestos de cartório apenas pela nacional com datas. Se ela estiver indisponível, o relatório indica a lacuna.
+
+Log 21/12/2026 — [CENPROT-SP](../../provedores/cenprot/README.md) retirada da composição e da saúde. Pedidos antigos conservam os dados originais.
+
+Log 20/12/2026 — Retirada definitiva da [consulta nacional sem data](../../provedores/sollos/README.md).
+
+- [x] 20/12/2026 — A página de pedidos lê os campos visíveis, inclusive retenção, tipo de anexo e entrega parcial. Achados, composição integral e certidões detalhadas ficam para a abertura do pedido.
+
+Log de 20/12/2026 — A listagem paginada compartilha o resumo com o detalhe e dispensa a leitura de certidões por pedido.
+
+- [x] 20/12/2026 — O nome do titular e o tipo do relatório seguem o [padrão do Estúdio](../../plataforma/design-system/README.md#nomes-e-documentos-no-estúdio) nas ofertas, nos filtros e em **Meus Pedidos**.
+
+Log 20/12/2026 — Conferidos o rótulo **Tipo de Relatório**, o nome exibido e a preservação dos valores do filtro e do pedido.
+
+- [x] 20/12/2026 — Ao localizar um CPF pelo nome, o formulário e o aprofundamento de sócios mostram o [selo da cota aplicável](../../plataforma/design-system/README.md#selo-de-cota-por-fonte). Essa consulta tem orçamento próprio, separado da emissão do relatório.
 
 - [x] 20/12/2026 — O Estúdio abre com a escolha do relatório, respeitando as liberações da conta. A escolha explícita do tipo tem prioridade sobre o rascunho. A confirmação e a cobrança continuam no fluxo de pedidos.
 
@@ -641,6 +661,7 @@ Contrato vigente do R1 e decisões de implementação: [`r1-pessoa-empresa.md`](
 
 ## Log
 
+- 20/12/2026 — O preço da busca por CPF aparece junto ao selo quando a cota acaba. A identificação por CPF já publicado continua sem custo.
 - 20/12/2026 — A descoberta por nome usa a cota da conta, devolve a unidade em falha e informa o uso atualizado no reenvio do mesmo pedido.
 
 - 2026-10-13 — Trilha de processamento no ar para admin: mapa por UF, origens por etapa, motivo de processos, achados e últimas respostas; Pest e testes de tela em claro/escuro, sem chamada paga ([`trilha-processamento.md`](trilha-processamento.md)).

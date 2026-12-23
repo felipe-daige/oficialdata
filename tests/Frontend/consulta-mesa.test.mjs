@@ -1,14 +1,15 @@
-import {chromium} from '../../video-demo/node_modules/playwright/index.mjs';
-import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
+import { evidencias, phpTeste, publico } from './support/caminhos.mjs';
+import {chromium} from '../Browser/Admin/playwright.mjs';
+import {existsSync,readFileSync,writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 // Banco isolado e transação revertida; a fixture recusa execução em produção.
-const fixture=JSON.parse(execFileSync('docker',['exec','-i','-e','APP_ENV=testing','-e','DB_DATABASE=oficialdata_test','-e','CACHE_STORE=array','-e','QUEUE_CONNECTION=sync','-e','SESSION_DRIVER=array','oficialdata-app-test-1','php'],{input:readFileSync(new URL('./fixtures/consulta-mesa.php',import.meta.url)),maxBuffer:16*1024*1024}));
+const fixture=JSON.parse(execFileSync('docker',['exec','-i','-e','APP_ENV=testing','-e','DB_DATABASE=oficialdata_test','-e','CACHE_STORE=array','-e','QUEUE_CONNECTION=sync','-e','SESSION_DRIVER=array',...phpTeste],{input:readFileSync(new URL('./fixtures/consulta-mesa.php',import.meta.url)),maxBuffer:16*1024*1024}));
 const signalsOnly=process.env.MESA_SOMENTE_SINALIZACOES==='1';
 const actionsOnly=process.env.MESA_SOMENTE_ACOES==='1';
 const previewsOnly=process.env.MESA_SOMENTE_PREVIAS==='1';
 const menusOnly=process.env.MESA_SOMENTE_MENUS==='1';
-const root='/var/www/html/oficialdata/public';const out=previewsOnly||menusOnly?'/var/www/html/oficialdata/storage/app/evidencias-frontend/consulta-previas-relatorios-20261014':actionsOnly?'/var/www/html/oficialdata/storage/app/evidencias-frontend/consulta-barra-agrupada-20261014':signalsOnly?'/var/www/html/oficialdata/storage/app/evidencias-frontend/consulta-sinalizacoes-toggle-20261014':'/var/www/html/oficialdata/storage/app/evidencias-frontend/consulta-status-revisao-20261014';mkdirSync(out,{recursive:true});
+const out=evidencias(previewsOnly||menusOnly?'consulta-previas-relatorios-20261014':actionsOnly?'consulta-barra-agrupada-20261014':signalsOnly?'consulta-sinalizacoes-toggle-20261014':'consulta-status-revisao-20261014');
 const browser=await chromium.launch({args:['--no-sandbox']});
 const report=[];
 const focused=process.env.MESA_FOCO_DESKTOP==='1';
@@ -18,7 +19,7 @@ async function open(width,theme,key='editorial',query='') {
  await page.addInitScript(theme=>localStorage.setItem('oficialdata-theme',theme),theme);
  await page.route('**/*',route=>{const url=new URL(route.request().url());const path=url.pathname;calls.push([route.request().method(),path,url.search]);
  if(url.searchParams.has('miniatura'))return route.fulfill(path.includes('/99003/')?{status:404,body:''}:{body:Buffer.from(fixture.miniatura,'base64'),contentType:'image/jpeg'});
- if(/^\/(build|js|css|images|binary_files)\//.test(path)){try {return route.fulfill({body:readFileSync(root+path),contentType:path.endsWith('.js')?'application/javascript':path.endsWith('.css')?'text/css':path.endsWith('.woff2')?'font/woff2':path.endsWith('.png')?'image/png':path.endsWith('.webp')?'image/webp':path.endsWith('.jpg')?'image/jpeg':'image/svg+xml'});}catch{return route.fulfill({status:404,body:''});}}
+ if(/^\/(build|js|css|images|binary_files)\//.test(path)){try {return route.fulfill({body:publico(path),contentType:path.endsWith('.js')?'application/javascript':path.endsWith('.css')?'text/css':path.endsWith('.woff2')?'font/woff2':path.endsWith('.png')?'image/png':path.endsWith('.webp')?'image/webp':path.endsWith('.jpg')?'image/jpeg':'image/svg+xml'});}catch{return route.fulfill({status:404,body:''});}}
  if(path==='/app/consulta/lote/1')return route.fulfill({body:fixture[key],contentType:'text/html'});
  return route.fulfill({body:'{}',contentType:'application/json'});
  });
@@ -120,7 +121,8 @@ for(const width of (historyOnly || signalsOnly || actionsOnly || previewsOnly ||
  await page.evaluate(()=>scrollTo(0,0));await page.mouse.move(width-50,150);await page.waitForTimeout(250);await page.screenshot({path:`${out}/${width}-${theme}-panorama.png`,fullPage:true});
  await mesa.locator('[data-fonte-chave=cnd_federal] > div > button').click();assert.equal(await mesa.getAttribute('data-selected'),'cnd_federal');
  await mesa.locator('[data-mode=panorama]').click();await mesa.locator('[data-mode=analise]').click();assert.equal(await mesa.getAttribute('data-selected'),'cnd_federal');
- await mesa.locator('input').fill('nada123');assert.equal(await mesa.locator('[role=status]').isVisible(),true);await mesa.locator('input').fill('');
+ const busca = mesa.getByRole('searchbox', {name:/Buscar fonte/});
+ await busca.fill('nada123');assert.equal(await mesa.locator('[role=status]').isVisible(),true);await busca.fill('');
  if(width>767){await mesa.locator('nav button').first().focus();await page.keyboard.press('ArrowDown');assert.equal(await mesa.locator('nav button').nth(1).getAttribute('aria-current'),'true');}
  else {await mesa.locator('select').selectOption('5');assert.equal(await mesa.getAttribute('data-selected'),'cnd_municipal');}
  // O cabeçalho da fonte não recolhe a resposta dentro da mesa.
@@ -167,7 +169,7 @@ for(const key of (historyOnly || actionsOnly || previewsOnly || menusOnly ? [] :
  if(width===390){
  const evidence=await page.locator('.consulta-mesa__evidence:visible').boundingBox();const reading=await page.locator('.consulta-mesa__reading:visible').boundingBox();assert.ok(evidence.y<reading.y);
  assert.equal(await page.locator('.mobile-auth-topbar').evaluate(e=>getComputedStyle(e).position),'relative');
- await page.locator('.consulta-mesa input').fill('CND Federal');assert.equal(await page.locator('.consulta-mesa__index button:visible').count(),1);
+ await page.locator('.consulta-mesa').getByRole('searchbox', {name:/Buscar fonte/}).fill('CND Federal');assert.equal(await page.locator('.consulta-mesa__index button:visible').count(),1);
  await page.locator('.consulta-mesa__index button:visible').click();assert.equal(await page.locator('.consulta-mesa').getAttribute('data-selected'),'cnd_federal');
  await page.locator('.consulta-mesa select').selectOption('4');
  }
@@ -215,7 +217,11 @@ for(const width of (signalsOnly || actionsOnly || previewsOnly || menusOnly?[]:[
 if(!signalsOnly && !actionsOnly && !previewsOnly && !menusOnly){
 const {page}=await open(1440,'light','editorial','?fonte=cnd_municipal');assert.equal(await page.locator('.consulta-mesa').first().getAttribute('data-selected'),'cnd_municipal');await page.close();
 const comparison = await browser.newPage({viewport:{width:2100,height:1100}});
-await comparison.setContent(`<html><head><style>body{margin:0;padding:24px;background:#eef2f7;font-family:Arial,sans-serif;color:#0f172a}main{display:grid;grid-template-columns:1fr 1fr;gap:24px}h2{font-size:24px;margin:0 0 18px}img{display:block;width:100%;height:auto;border:1px solid #cbd5e1}</style></head><body><main><section><h2>Referência aprovada · Mesa Editorial</h2><img src="data:image/png;base64,${readFileSync('/var/www/html/oficialdata/assets-privados/consulta-redesign-conceitos/01-mesa-editorial.png').toString('base64')}"></section><section><h2>Implementação · print da página inteira</h2><img src="data:image/png;base64,${readFileSync(out+'/1440-light-mesa.png').toString('base64')}"></section></main></body></html>`);
+// A referência externa é opcional. Sem ela, compare os dois temas da mesma rodada.
+const referencia = process.env.MESA_REFERENCIA || new URL('./fixtures/01-mesa-editorial.png', import.meta.url);
+const usarReferencia = Boolean(process.env.MESA_REFERENCIA) || existsSync(referencia);
+const esquerda = usarReferencia ? referencia : out+'/1440-dark-mesa.png';
+await comparison.setContent(`<html><head><style>body{margin:0;padding:24px;background:#eef2f7;font-family:Arial,sans-serif;color:#0f172a}main{display:grid;grid-template-columns:1fr 1fr;gap:24px}h2{font-size:24px;margin:0 0 18px}img{display:block;width:100%;height:auto;border:1px solid #cbd5e1}</style></head><body><main><section><h2>${usarReferencia ? 'Referência aprovada · Mesa Editorial' : 'Implementação · tema escuro'}</h2><img src="data:image/png;base64,${readFileSync(esquerda).toString('base64')}"></section><section><h2>Implementação · tema claro</h2><img src="data:image/png;base64,${readFileSync(out+'/1440-light-mesa.png').toString('base64')}"></section></main></body></html>`);
 await comparison.screenshot({path:out+'/comparacao-desktop.png',fullPage:true});await comparison.close();
 }
 writeFileSync(out+(historyOnly?'/validacao-historico.json':menusOnly?'/validacao-menus.json':'/validacao.json'),JSON.stringify(report,null,2));

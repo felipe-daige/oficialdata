@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="212" height="90" viewBox="0 0 212 90" fill="none" stroke="#437bcb" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <pattern id="telha" width="6" height="7" patternUnits="userSpaceOnUse" patternTransform="skewX(37)">
+      <path d="M0 0h6M3 0v7"/>
+    </pattern>
+  </defs>
+  <path d="M0 56h212M35 0v90M171 0v90M0 75h212M0 20h212M108 0v90" stroke-dasharray="4 4" opacity=".7"/>
+  <path d="M51 87V57l39-38 39 38v30m-86-28 47-46 47 46m-85-9v-9h9m16 46V56h26v31m-20-1V63h14v23M62 66v-8h8v8zm49 0v-8h8v8zm-42 20h45M40 90h104"/>
+  <path d="m90 13 65 5 39 38-57 3Z" fill="url(#telha)"/>
+  <path d="M128 86h58V57m-41 29V65h30v21m-17 0V65m-13 9h30M128 64l58-2M161 25V12h10v22M68 35l20-21M40 58h151M16 87h196M89 44a5 5 0 1 0 0-10 5 5 0 0 0 0 10z"/>
+  <path d="M36 87v-9m0 1c-13 0-12-9-7-18l7-13 7 13c6 10 6 18-7 18Zm165 8v-9m0 0c-12 0-10-11-5-18l5-9 5 9c4 7 7 18-5 18Z"/>
+</svg>

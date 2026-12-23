@@ -52,6 +52,7 @@ class JuntasSessaoVigia
         'solver_2captcha' => '2Captcha · saldo para o relogin gov.br',
         'ccc_atendente' => 'CCC · processo atendente',
         'mte_atendente' => 'MTE · processo atendente',
+        'cib_atendente' => 'CIB do imóvel · processo atendente',
         'sigef_atendente' => 'SIGEF · processo atendente',
         'eproc_transporte' => 'eproc · processo de transporte',
         'tjto_atendente' => 'TJTO · processo atendente',
@@ -118,6 +119,8 @@ class JuntasSessaoVigia
         // a cada 10 min, `--renovar-s`), e o `manter` antigo não fala com o Chrome logado (aberto
         // sem porta de automação). A `sessao` que o atendente CONFERIU é o sinal da sessão.
         'mte' => ['arquivo' => 'rpa/mte/status.json', 'segundos' => 90, 'sessao' => true],
+        // CIB (22/12/2026): só o batimento. Sessão EXPIRADA é o estado de repouso, porque o atendente reloga quando chega pedido.
+        'cib_atendente' => ['arquivo' => 'rpa/cib/status.json', 'segundos' => 90],
         'sigef_atendente' => ['arquivo' => 'rpa/sigef/fila/status.json', 'segundos' => 45, 'raiz_app' => true],
         'eproc_transporte' => ['arquivo' => 'rpa/eproc-transporte/status.json', 'segundos' => 180],
         'tjto_atendente' => ['arquivo' => 'rpa/tjto/status.json', 'segundos' => 360],
@@ -479,6 +482,9 @@ class JuntasSessaoVigia
         $mapa = [];
         if (in_array('mte_certidao_debitos_direta', $liberadas, true)) {
             $mapa['mte_certidao_debitos'] = ['mte', 'mte_atendente'];
+        }
+        if (in_array('cib_imovel', $liberadas, true)) {
+            $mapa['cib_imovel'] = ['cib_atendente'];
         }
         // CCC não tem revenda nem caminho condicionado pela lista de fontes públicas. Só o atendente (06/12/2026): o
         // sinal `ccc` do keep-alive não existe mais e, mudo, deixava a fonte fora com o atendente funcionando.

@@ -34,8 +34,8 @@ try {
     $g2 = App\Models\ProcessoPasta::create(['user_id' => $user->id, 'nome' => 'Carteira Aurora', 'criado_por' => $user->id]);
     $g1->processos()->attach([$p->id, $p2->id]);
     $g2->processos()->attach([$p->id]);
-    // Pasta que veio de uma colagem: o cabeçalho ganha "Ver a busca desta lista" (24/10/2026).
-    App\Models\ProcessoColagem::create(['user_id' => $user->id, 'pasta_id' => $g1->id, 'pasta_nome' => $g1->nome, 'itens' => [], 'cobrado' => 0, 'confirmada_em' => now()]);
+    // Acompanhamento da mesma conta, onde "Colar outra lista" permite retomar o rascunho.
+    $colagem = App\Models\ProcessoColagem::create(['user_id' => $user->id, 'pasta_id' => $g1->id, 'pasta_nome' => $g1->nome, 'itens' => [], 'cobrado' => 0, 'confirmada_em' => now()]);
     $controller = app(App\Http\Controllers\Dashboard\ProcessosController::class);
     $render = function ($path, $method) use ($app, $controller) {
         $req = Illuminate\Http\Request::create('https://processos.test'.$path);
@@ -49,6 +49,11 @@ try {
     $out['home'] = $render('/app/processos', 'index');
     $out['acervo'] = $render('/app/processos/acervo', 'acervo');
     $out['pasta'] = $render('/app/processos/acervo?pasta='.$g1->id.'&modo=lista', 'acervo');
+    $out['lista'] = '/app/processos/listas/'.$colagem->id;
+    $req = Illuminate\Http\Request::create('https://processos.test'.$out['lista']);
+    $req->setLaravelSession(app('session')->driver());
+    $app->instance('request', $req);
+    $out['colagem'] = app(App\Http\Controllers\Dashboard\ProcessoColagensController::class)->show($req, $colagem->id)->render();
     echo json_encode($out, JSON_THROW_ON_ERROR);
 } finally {
     Illuminate\Support\Facades\DB::rollBack();

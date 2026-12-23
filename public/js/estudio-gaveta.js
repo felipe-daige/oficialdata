@@ -1,0 +1,177 @@
+"use strict";
+
+// O catálogo vive numa árvore isolada. O pedido fica fora dela para continuar entre abas.
+(() => {
+  const passos = ["Escolher", "Consultando", "Resultado"];
+  const folha = matchMedia("(max-width: 760px)");
+  const calmo = matchMedia("(prefers-reduced-motion: reduce)");
+  let sequencia = 0;
+
+  function criar(el = document.createElement("dialog")) {
+    el.classList.add("gaveta");
+    const tituloId = el.getAttribute("aria-labelledby") || "tituloGaveta" + ++sequencia;
+    el.setAttribute("aria-labelledby", tituloId);
+    const buscar = (seletor) => el.querySelector(seletor);
+    let devolverFoco, destino, coluna, saida, arrasto, iniciouFora;
+    function origemAtual() {
+      let gatilho = el.getRootNode().activeElement || document.activeElement;
+      while (gatilho?.shadowRoot?.activeElement) gatilho = gatilho.shadowRoot.activeElement;
+      // A atualização da cota pode ter recriado o botão do catálogo.
+      const raiz = gatilho?.getRootNode();
+      const acao = gatilho?.dataset?.a;
+      const grupo = gatilho?.closest("#cart, #bottom")?.id;
+      return () => gatilho?.isConnected || !acao ? gatilho :
+        raiz.querySelector((grupo ? "#" + grupo + " " : "") + `[data-a="${CSS.escape(acao)}"]`);
+    }
+    function etapa(n) {
+      if (el.dataset.tamanho !== "largo") n = null;
+      const lista = buscar(".etapas");
+      lista.hidden = !passos[n];
+      [...lista.children].forEach((item, i) => {
+        item.classList.toggle("feito", i < n || n === 2);
+        if (i === n) item.setAttribute("aria-current", "step");
+        else item.removeAttribute("aria-current");
+      });
+      buscar(".gavetaAviso").textContent = passos[n] ? `Etapa ${n + 1} de 3, ${passos[n]}` : "";
+    }
+    function corpo(node) {
+      const caixa = buscar(".corpo");
+      caixa.replaceChildren(node);
+      caixa.scrollTop = 0;
+    }
+    function pe(node) {
+      const rodape = buscar(".pe");
+      rodape.replaceChildren(...(node ? [node] : []));
+      rodape.hidden = !rodape.hasChildNodes();
+    }
+    function apoio(texto) {
+      buscar(".kick").textContent = texto || "";
+    }
+    function atualizar({ etapa: n, apoio: subtitulo, corpo: conteudo, pe: rodape }) {
+      if (subtitulo !== undefined) apoio(subtitulo);
+      corpo(conteudo);
+      pe(rodape);
+      etapa(n);
+      if (n > 0) buscar('[data-a="back"]').hidden = true;
+      buscar("h2").focus({ preventScroll: true });
+    }
+    function abrir({ titulo, apoio, selo, etapa: n = null, corpo: conteudo, pe: rodape, voltar,
+      tamanho = "largo", aoLado = destino, modo = aoLado ? "preso" : "flutuante", origem }) {
+      clearTimeout(saida);
+      saida = null;
+      el.classList.remove("sai");
+      el.style.removeProperty("--arrasto");
+      el.dataset.tamanho = ["menor", "medio"].includes(tamanho) ? tamanho : "largo";
+      if (!el.open) {
+        devolverFoco = origem ? () => origem : origemAtual();
+        if (modo === "preso") {
+          coluna = aoLado || document.querySelector("body > main");
+          coluna.classList.add("comGaveta");
+          coluna.append(el);
+        } else if (!el.isConnected) document.body.append(el);
+        el.dataset.modo = modo;
+      }
+      el.innerHTML = `
+        <div class="alca" aria-hidden="true"></div>
+        <div class="gt dtop">
+          <button type="button" class="round" aria-label="Voltar" data-a="back">←</button>
+          <div class="selo" aria-hidden="true"></div>
+          <div class="titulos"><div class="kick"></div><h2 tabindex="-1" autofocus></h2></div>
+          <button type="button" class="round" aria-label="Fechar Painel" data-a="close">×</button>
+        </div>
+        <ol class="etapas" aria-label="Etapas da Consulta">
+          ${passos.map(p => '<li><span class="tr"><i></i></span>' + p + '</li>').join("")}
+        </ol>
+        <span class="gavetaAviso" aria-live="polite" aria-atomic="true"></span>
+        <div class="corpo dbody"></div><div class="pe dfoot"></div>`;
+      const cabecalho = buscar("h2");
+      cabecalho.id = tituloId;
+      cabecalho.textContent = titulo;
+      if (selo) buscar(".selo").append(selo);
+      const anterior = buscar('[data-a="back"]');
+      anterior.hidden = !voltar;
+      anterior.onclick = (e) => { e.stopPropagation(); voltar?.(); };
+      buscar('[data-a="close"]').onclick = (e) => { e.stopPropagation(); fechar(); };
+      if (!el.open) {
+        if (coluna) el.show();
+        else el.showModal();
+      }
+      atualizar({ etapa: n, apoio: apoio || "", corpo: conteudo || "", pe: rodape });
+      return painel;
+    }
+    // A mesma gaveta recebe a consulta e os detalhes da tela. Na troca
+    // imediata, o lote anterior precisa voltar à pílula antes de abrir o próximo.
+    function dispensar() {
+      if (!el.open) return;
+      el.close();
+      limpar();
+    }
+    function fixar(host) {
+      if (destino === host) return;
+      dispensar();
+      destino = host;
+    }
+    function limpar() {
+      if (!el.firstChild) return;
+      clearTimeout(saida);
+      saida = arrasto = null;
+      coluna?.classList.remove("comGaveta");
+      const preso = !!coluna;
+      coluna = null;
+      el.classList.remove("sai");
+      el.replaceChildren();
+      devolverFoco?.()?.focus({ preventScroll: true });
+      devolverFoco = null;
+      el.dispatchEvent(new CustomEvent("gaveta:fechada", { bubbles: true, composed: true }));
+      if (preso && !el.open) el.remove();
+    }
+    function fechar() {
+      if (!el.open || saida) return;
+      if (calmo.matches) return el.close();
+      el.classList.add("sai");
+      saida = setTimeout(() => el.close(), 220);
+    }
+    el.addEventListener("close", () => { if (!el.open) limpar(); });
+    el.addEventListener("cancel", (e) => { e.preventDefault(); fechar(); });
+    el.addEventListener("keydown", (e) => {
+      if (coluna && e.key === "Escape") fechar();
+    });
+    function fora(e) {
+      if (e.target !== el || coluna) return false;
+      const r = el.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX >= r.right || e.clientY < r.top || e.clientY >= r.bottom;
+    }
+    el.addEventListener("click", (e) => {
+      if (iniciouFora && fora(e)) fechar();
+      iniciouFora = false;
+    });
+    el.addEventListener("pointerdown", (e) => {
+      iniciouFora = fora(e);
+      if (!folha.matches || !e.isPrimary || e.button || !e.target.closest(".alca")) return;
+      arrasto = { inicio: e.clientY, y: e.clientY, t: e.timeStamp, id: e.pointerId };
+      el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (arrasto?.id !== e.pointerId) return;
+      arrasto.dy = Math.max(0, e.clientY - arrasto.inicio);
+      arrasto.velocidade = (e.clientY - arrasto.y) / Math.max(1, e.timeStamp - arrasto.t);
+      arrasto.y = e.clientY;
+      arrasto.t = e.timeStamp;
+      if (!calmo.matches) el.style.setProperty("--arrasto", arrasto.dy + "px");
+    });
+    el.addEventListener("lostpointercapture", (e) => {
+      if (arrasto?.id !== e.pointerId) return;
+      const { dy, velocidade } = arrasto;
+      arrasto = null;
+      if (dy > 90 || (dy > 30 && velocidade > 0.5)) fechar();
+      else el.style.removeProperty("--arrasto");
+    });
+    el.addEventListener("pointercancel", () => {
+      arrasto = null;
+      el.style.removeProperty("--arrasto");
+    });
+    const painel = { el, abrir, atualizar, apoio, etapa, corpo, pe, fechar, fixar, dispensar };
+    return painel;
+  }
+  window.EstudioGaveta = { criar, ...criar() };
+})();

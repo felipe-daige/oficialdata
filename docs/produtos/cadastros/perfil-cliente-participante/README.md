@@ -1,11 +1,20 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-12-22
 owner: OficialData
 tags: [produtos, cadastros, perfil-cliente-participante]
 ---
 
 # Enriquecimento dos perfis Cliente / Participante — sessão 2026-06-25→29
+
+## Exportação do perfil
+
+- [x] “Gerar relatório (.xlsx)” baixa a planilha pelo cabeçalho compartilhado, inclusive após navegar pelo histórico. As rotas GET `/app/cliente/{id}/exportar-xlsx` e `/app/participante/{id}/exportar-xlsx` mantêm a verificação de titularidade. As [listas](../participantes-lista.md) oferecem XLSX e CSV.
+- [x] Os perfis deixam de gerar PDFs de cadastro. A conferência de documentos emitidos anteriormente continua disponível.
+
+**Log de progresso**
+
+- 22/12/2026 | Separado o XLSX individual das antigas rotas de dossiê, removidas na [primeira etapa do redesenho dos PDFs](../../../plataforma/pdf.md).
 
 ## Retorno às fichas pelo SPA — 19/10/2026
 
@@ -51,7 +60,7 @@ Estado vigente das fichas de **cliente e participante**, após aprovação das d
 - [x] Gráfico usa os 12 meses encerrados no último mês **do acervo**, com período explícito e tabela acessível; cliente reutiliza a união EFD/XML deduplicada, participante reutiliza o predicado de dedup do BI. Sem números ou retornos ilustrativos em produção.
 - [x] Origem de importação, colaboração, manutenção e assinatura do participante conservadas após o conteúdo principal. Corrigida a contagem de participantes no JSON de cliente, que referenciava variável não definida.
 
-Artefatos: `resources/views/components/perfil/`, `resources/views/autenticado/perfis/_executivo*.blade.php`, `public/css/perfil-executivo.css` e `app/Services/Perfis/PerfilExecutivoService.php`. Controllers de cliente/participante fornecem o mesmo contrato; relatório continua no modal e nas rotas anteriores.
+Artefatos: `resources/views/components/perfil/`, `resources/views/autenticado/perfis/_executivo*.blade.php`, `public/css/perfil-executivo.css` e `app/Services/Perfis/PerfilExecutivoService.php`. Os dois controllers fornecem o mesmo contrato. A [exportação do perfil](#exportação-do-perfil) passou a ser direta.
 
 Validação: **36 testes / 241 asserções**, incluindo CPF, espelho, propriedade, histórico, origem, fonte por UF, cadastro reaproveitado e fuso de São Paulo sem alterar UTC persistido. **56 cenários Chromium**: 48 em 1440/390/320 px e oito em 1024/768 px, nos dois temas, com contraste amostrado ≥4,79:1, fonte ≥14 px, relatório/Escape, tabela acessível do gráfico, navegação e retorno por SPA; mais oito capturas do conteúdo real do cliente 520 em leitura. Em 320 px e tablet, controles do cabeçalho fazem reflow com CSS restrito à presença do perfil, preservando as áreas de toque. Build, Pint e compilação Blade aprovados.
 
@@ -63,22 +72,7 @@ Log: 2026-10-18 — Visão geral e tela de consultas implementadas conforme imag
 
 Log: 2026-10-18 — Por preferência do usuário, navegação das seções unificada no topo; removido o índice lateral local da tela de consultas. Validados 30 cenários Chromium (1440/1024/768/390/320 px, claro/escuro): abas visíveis, seleção ativa, navegação SPA, contraste, foco, relatório e ausência de overflow. Blade compilado; evidências em `assets-privados/perfil-executivo-20261018/navegacao-superior/`.
 
-## Leitura dos PDFs — 14/10/2026
-
-- [x] Dossiê segue a visão ativa: advogado/imobiliária sem EFD; contador só mostra movimentações/infográficos/impostos quando há notas. Certidões e detalhamento preservados; botão compartilhado “Gerar relatório”.
-
-Log: 14/10/2026 — Condição validada no bloco compartilhado e nos PDFs de cliente/participante; botão/modal revistos em desktop/celular claro/escuro. [Evidências e limites](../../consulta-cnpj/resultado-mesa-editorial.md#prévia-do-documento-e-perfil-automático--14102026).
-
-- [x] Dossiês e listas PDF: classificação/volume primeiro, fonte/data próximas do retorno e índices com CPF/CNPJ sem quebra. [Inventário, evidências e limites](../../relatorios-pdf/pdf-executivo-redesign.md#revisão-integral-de-leitura--14102026).
-
-Log: 14/10/2026 — Revisão PDF validada com exemplos renderizados locais; sem chamadas pagas ou substituição de documentos arquivados.
-
-
 > Histórico do cockpit anterior: [`cockpit-vertical-consistente.md`](cockpit-vertical-consistente.md). Para cliente/participante, prevalece a seção de 18/10/2026 acima.
-
-> **Doc local, fora do git.** Registro completo da sessão para retomar após `/clear`.
-> **TUDO no working tree, NÃO commitado** (decisão "opção A": push/commit é do usuário).
-> Branch: `feat/pdf-padrao-danfe`. Host = PRODUÇÃO (edições refletem ao vivo).
 
 ## Documentos neste diretório
 

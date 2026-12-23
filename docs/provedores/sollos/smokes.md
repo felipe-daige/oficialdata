@@ -1,6 +1,6 @@
 ---
-status: pendente
-atualizado: 2026-10-14
+status: em-andamento
+atualizado: 2026-12-21
 owner: Felipe
 tags: [provedor, sollos, smoke, ledger]
 ---
@@ -299,3 +299,23 @@ Regressão local em `EstudioTest` com lote sintético sem lista de fontes e com 
 ## 2026-12-20 — Situação do CPF
 
 Teste local com dados sintéticos em `CardInvestigativaCpfTest` e `FichaPessoaTest`. A consulta privada não classifica o CPF. Sem chamada externa ou cobrança.
+
+## 20/12/2026 — Retirada definitiva dos IDs 39 e 40
+
+Validação **local**, com HTTP simulado e banco de teste. Os dois IDs e os slugs antigos
+foram recusados sem envio nem cobrança. A consulta #217 preservou `cpfCnpj`, datas, valor e
+cartório na resposta de teste. Pedidos R1 e R4 com resumo positivo gravado não abriram outra
+consulta. O titular manteve acesso ao comprovante do lote histórico e outra conta recebeu 404.
+Nenhuma consulta real, custo R$ 0,00. Esta verificação não mede disponibilidade da origem.
+
+## 20/12/2026 — Leitura de saúde dos protestos nacionais com data
+
+O GET gratuito de saúde da Ficha mostrou `protestos` operacional sob controle automático, com
+aviso de erro HTTP 500 de 11/11 e `desde` de 12/11. Os registros existentes indicavam retorno de
+manutenção para operacional em 07/12 e sucesso em 18/12. O [contrato de saúde](../../plataforma/api/relatorios.md#saúde-das-fontes)
+passa a omitir os campos do incidente encerrado. A verificação usou a leitura já disponível
+e testes locais. Nenhuma nova chamada à Sollos ou emissão. Custo adicional de R$ 0,00.
+
+## 21/12/2026 — Nacional com datas como única opção
+
+Testes locais de composição, saúde da API e históricos confirmaram que R1 e R4 dependem da #217 para protestos e não recorrem à [consulta paulista](../cenprot/smokes.md). Nenhuma chamada ao fornecedor ou emissão. Custo R$ 0,00.

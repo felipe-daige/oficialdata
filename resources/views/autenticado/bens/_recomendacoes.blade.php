@@ -81,155 +81,161 @@
         </summary>
 
         <div class="divide-y divide-gray-200">
-            @foreach($recFontes as $fonte)
-                @php
-                    // Fonte em manutenção continua na lista, sem checkbox: sumir com ela faria o
-                    // usuário concluir que o produto não alcança aquela base — e ela volta a vender
-                    // em dias. O motivo vem do catálogo, não de texto escrito aqui.
-                    $recLigavel = $fonte['selecionavel'];
-                    $recGratis = $fonte['incluso_no_plano'] || $fonte['preco'] <= 0 || ! ($fonte['cota']['cheia'] ?? true);
-                @endphp
-                <label class="flex items-start gap-2.5 px-4 py-2.5 {{ $recLigavel ? 'cursor-pointer hover:bg-gray-50' : '' }}">
-                    <input type="checkbox"
-                           class="bens-rec-fonte mt-0.5 h-4 w-4 rounded border-gray-300 shrink-0 {{ $recLigavel ? 'cursor-pointer' : '' }}"
-                           value="{{ $fonte['chave'] }}"
-                           data-preco="{{ number_format((float) $fonte['preco'], 2, '.', '') }}"
-                           @isset($fonte['cota']) data-cota="{{ json_encode($fonte['cota']) }}" @endisset
-                           onchange="bensRecalcular()"
-                           @checked($fonte['recomendada'])
-                           @disabled(! $recLigavel)>
-                    <div class="min-w-0 flex-1">
-                        <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                            <span class="text-base font-semibold text-gray-900">{{ $fonte['nome'] }}</span>
+            {{-- Primeiro as selecionáveis. A linha por estado só entra nesse grupo se houver UF disponível. --}}
+            @foreach(collect($recFontes)->partition('selecionavel') as $grupoFontes)
+                @foreach($grupoFontes as $fonte)
+                    @php
+                        // Fonte em manutenção continua na lista com a caixa desativada: sumir com ela faria o
+                        // usuário concluir que o produto não alcança aquela base — e ela volta a vender
+                        // em dias. O motivo vem do catálogo, não de texto escrito aqui.
+                        $recLigavel = $fonte['selecionavel'];
+                        $recGratis = $fonte['incluso_no_plano'] || $fonte['preco'] <= 0;
+                    @endphp
+                    <label class="flex items-start gap-2.5 px-4 py-2.5 {{ $recLigavel ? 'cursor-pointer hover:bg-gray-50' : '' }}">
+                        <input type="checkbox"
+                               class="bens-rec-fonte mt-0.5 h-4 w-4 rounded border-gray-300 shrink-0 {{ $recLigavel ? 'cursor-pointer' : '' }}"
+                               value="{{ $fonte['chave'] }}"
+                               data-preco="{{ number_format((float) $fonte['preco'], 2, '.', '') }}"
+                               @isset($fonte['cota']) data-cota="{{ json_encode($fonte['cota']) }}" @endisset
+                               onchange="bensRecalcular()"
+                               @checked($fonte['recomendada'])
+                               @disabled(! $recLigavel)>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                                <span class="text-base font-semibold text-gray-900">{{ $fonte['nome'] }}</span>
+                                @isset($fonte['cota'])
+                                    <x-consultas.selo-cota :cota="$fonte['cota']" />
+                                @endisset
 
-                            @if($fonte['ja_consultada'])
-                                {{-- Já paga: fica desmarcada e DIZ quando rodou. Refazer é decisão do
-                                     usuário (a base da Receita é mensal, o INPI muda), mas cobra de
-                                     novo — marcar por padrão o que já foi pago é vender duas vezes. --}}
-                                <span class="px-1.5 py-0.5 rounded text-sm font-semibold"
-                                      style="background-color: var(--ui-tint-green-bg); border: 1px solid var(--ui-tint-green-border); color: var(--ui-tint-green-text)">
-                                    Já consultada{{ $fonte['consultado_em'] ? ' · '.$fonte['consultado_em']->format('d/m/Y') : '' }}
-                                </span>
+                                @if($fonte['ja_consultada'])
+                                    {{-- Já paga: fica desmarcada e DIZ quando rodou. Refazer é decisão do
+                                         usuário (a base da Receita é mensal, o INPI muda), mas cobra de
+                                         novo — marcar por padrão o que já foi pago é vender duas vezes. --}}
+                                    <span class="px-1.5 py-0.5 rounded text-sm font-semibold"
+                                          style="background-color: var(--ui-tint-green-bg); border: 1px solid var(--ui-tint-green-border); color: var(--ui-tint-green-text)">
+                                        Já consultada{{ $fonte['consultado_em'] ? ' · '.$fonte['consultado_em']->format('d/m/Y') : '' }}
+                                    </span>
+                                @endif
+
+                                @unless($recLigavel)
+                                    <span class="px-1.5 py-0.5 rounded text-sm font-semibold"
+                                          style="background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)">
+                                        {{ $fonte['estado_label'] }}
+                                    </span>
+                                @endunless
+
+                                @if($fonte['sensivel'])
+                                    <span class="px-1.5 py-0.5 rounded text-sm font-semibold"
+                                          style="background-color: var(--ui-canvas); border: 1px solid var(--ui-border-soft); color: var(--ui-text-soft)"
+                                          title="Fonte sensível: o painel pede a finalidade declarada antes de executar.">
+                                        Exige finalidade
+                                    </span>
+                                @endif
+                            </div>
+
+                            @if($fonte['descricao'])
+                                <p class="text-sm text-gray-500 leading-relaxed mt-0.5">{{ $fonte['descricao'] }}</p>
                             @endif
 
                             @unless($recLigavel)
-                                <span class="px-1.5 py-0.5 rounded text-sm font-semibold"
-                                      style="background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)">
-                                    {{ $fonte['estado_label'] }}
-                                </span>
-                            @endunless
-
-                            @if($fonte['sensivel'])
-                                <span class="px-1.5 py-0.5 rounded text-sm font-semibold"
-                                      style="background-color: var(--ui-canvas); border: 1px solid var(--ui-border-soft); color: var(--ui-text-soft)"
-                                      title="Fonte sensível: o painel pede a finalidade declarada antes de executar.">
-                                    Exige finalidade
-                                </span>
-                            @endif
-                        </div>
-
-                        @if($fonte['descricao'])
-                            <p class="text-sm text-gray-500 leading-relaxed mt-0.5">{{ $fonte['descricao'] }}</p>
-                        @endif
-
-                        @unless($recLigavel)
-                            @if($fonte['motivo_manutencao'])
-                                <p class="text-sm leading-relaxed mt-0.5" style="color: var(--ui-tint-amber-text)">{{ $fonte['motivo_manutencao'] }}</p>
-                            @endif
-                        @endunless
-                    </div>
-
-                    <span class="text-sm font-semibold text-right {{ $recGratis ? 'text-green-700' : 'text-gray-700' }}" style="max-width:38%">
-                        @if(isset($fonte['cota']))
-                            {{ $fonte['cota']['rotulo'] }}
-                        @elseif($fonte['incluso_no_plano'])
-                            Incluída no plano
-                        @elseif($fonte['preco'] <= 0)
-                            Grátis
-                        @else
-                            {{ $fonte['preco_a_partir_de'] ? 'a partir de ' : '' }}{{ $recBrl($fonte['preco']) }}
-                        @endif
-                    </span>
-                </label>
-            @endforeach
-
-            {{-- ONR: linha própria porque o preço só existe depois de escolhido o estado. --}}
-            @if($recPrevia !== null)
-                <div class="px-4 py-2.5">
-                    <div class="flex items-start gap-2.5">
-                        <input type="checkbox" id="bensPreviaCheck"
-                               class="mt-0.5 h-4 w-4 rounded border-gray-300 shrink-0"
-                               onchange="bensRecalcular()"
-                               @disabled(true)>
-                        <div class="min-w-0 flex-1">
-                            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                                {{-- `<label for>` em vez de embrulhar a linha inteira: aqui dentro
-                                     mora um `<select>`, e um label envolvendo-o faria cada clique no
-                                     seletor de estado alternar o checkbox. --}}
-                                <label for="bensPreviaCheck" class="text-base font-semibold text-gray-900 cursor-pointer">{{ $recPrevia['nome'] }}</label>
-                                @isset($recPrevia['cota'])
-                                    <span class="text-sm font-semibold text-gray-700">{{ $recPrevia['cota']['rotulo'] }}</span>
-                                @endisset
-                                @if($recPreviaHistorico === [])
-                                    <span class="px-1.5 py-0.5 rounded text-sm font-semibold"
-                                          style="background-color: var(--ui-tint-action-bg); border: 1px solid var(--ui-tint-action-border); color: var(--ui-tint-action-text)">
-                                        Nunca feita para este documento
-                                    </span>
+                                @if($fonte['motivo_manutencao'])
+                                    <p class="text-sm leading-relaxed mt-0.5" style="color: var(--ui-tint-amber-text)">{{ $fonte['motivo_manutencao'] }}</p>
                                 @endif
-                                @unless($recPrevia['selecionavel'])
-                                    <span class="px-1.5 py-0.5 rounded text-sm font-semibold"
-                                          style="background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)">
-                                        {{ $recPrevia['estado_label'] }}
-                                    </span>
-                                @endunless
-                            </div>
+                            @endunless
+                        </div>
 
-                            <p class="text-sm text-gray-500 leading-relaxed mt-0.5">
-                                É a única porta que acha imóvel com matrícula, urbano ou rural, a
-                                partir do CPF/CNPJ. Roda por
-                                <strong>estado</strong>: cada UF é um pedido e uma cobrança, e o
-                                emolumento varia 16x entre elas.
-                                <button type="button" onclick="window.abrirCoberturaPrevia && window.abrirCoberturaPrevia()"
-                                        class="font-semibold text-blue-700 hover:underline cursor-pointer">Ver a cobertura por estado</button>
-                            </p>
+                        @unless(isset($fonte['cota']))
+                            <span class="text-sm font-semibold text-right {{ $recGratis ? 'text-green-700' : 'text-gray-700' }}" style="max-width:38%">
+                                @if($fonte['incluso_no_plano'])
+                                    Incluída no plano
+                                @elseif($fonte['preco'] <= 0)
+                                    Grátis
+                                @else
+                                    {{ $fonte['preco_a_partir_de'] ? 'a partir de ' : '' }}{{ $recBrl($fonte['preco']) }}
+                                @endif
+                            </span>
+                        @endunless
+                    </label>
+                @endforeach
 
-                            {{-- 🔴 O que já foi pesquisado, com o estado NOMEADO. "Já feita" sem dizer
-                                 onde transformaria uma busca no MS em resposta sobre São Paulo. --}}
-                            @if($recPreviaHistorico !== [])
-                                <p class="text-sm leading-relaxed mt-1" style="color: var(--ui-tint-green-text)">
-                                    <span class="font-semibold">Já pesquisado:</span>
-                                    @foreach($recPreviaHistorico as $i => $feita)
-                                        {{ $i > 0 ? ' · ' : '' }}{{ $feita['nome'] }}@if($feita['consultado_em']) ({{ $feita['consultado_em']->format('d/m/Y') }})@endif
-                                    @endforeach
-                                </p>
-                            @endif
-
-                            @if($recPreviaVendavel)
-                                <div class="mt-1.5 flex flex-wrap items-center gap-2">
-                                    <select id="bensPreviaUf" onchange="bensRecalcular()"
-                                            class="min-w-0 max-w-full rounded border border-gray-300 px-2 py-2 text-sm text-gray-800 cursor-pointer">
-                                        <option value="" data-preco="0">Escolha o estado…</option>
-                                        @foreach($recPreviaUfs as $ufOpcao)
-                                            <option value="{{ $ufOpcao['uf'] }}" data-preco="{{ number_format((float) $ufOpcao['preco'], 2, '.', '') }}">
-                                                {{ $ufOpcao['nome'] }}: {{ $recBrl($ufOpcao['preco']) }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                    <span id="bensPreviaAviso" class="text-sm text-gray-500 leading-relaxed">
-                                        O estado não vem escolhido de propósito: o imóvel pode estar
-                                        fora do estado onde a pessoa mora.
-                                    </span>
+                {{-- ONR: linha própria porque o preço só existe depois de escolhido o estado. --}}
+                @if($recPrevia !== null && $recPreviaVendavel === $loop->first)
+                    <div class="px-4 py-2.5">
+                        <div class="flex items-start gap-2.5">
+                            <input type="checkbox" id="bensPreviaCheck"
+                                   class="mt-0.5 h-4 w-4 rounded border-gray-300 shrink-0"
+                                   onchange="bensRecalcular()"
+                                   @disabled(true)>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                                    {{-- `<label for>` em vez de embrulhar a linha inteira: aqui dentro
+                                         mora um `<select>`, e um label envolvendo-o faria cada clique no
+                                         seletor de estado alternar o checkbox. --}}
+                                    <label for="bensPreviaCheck" class="text-base font-semibold text-gray-900 cursor-pointer">{{ $recPrevia['nome'] }}</label>
+                                    @isset($recPrevia['cota'])
+                                        <x-consultas.selo-cota :cota="$recPrevia['cota']" />
+                                    @endisset
+                                    @if($recPreviaHistorico === [])
+                                        <span class="px-1.5 py-0.5 rounded text-sm font-semibold"
+                                              style="background-color: var(--ui-tint-action-bg); border: 1px solid var(--ui-tint-action-border); color: var(--ui-tint-action-text)">
+                                            Nunca feita para este documento
+                                        </span>
+                                    @endif
+                                    @unless($recPrevia['selecionavel'])
+                                        <span class="px-1.5 py-0.5 rounded text-sm font-semibold"
+                                              style="background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)">
+                                            {{ $recPrevia['estado_label'] }}
+                                        </span>
+                                    @endunless
                                 </div>
-                            @elseif($recPrevia['selecionavel'])
-                                <p class="text-sm leading-relaxed mt-1" style="color: var(--ui-tint-amber-text)">
-                                    Todos os estados com emolumento medido já foram pesquisados para
-                                    este documento.
+
+                                <p class="text-sm text-gray-500 leading-relaxed mt-0.5">
+                                    É a única porta que acha imóvel com matrícula, urbano ou rural, a
+                                    partir do CPF/CNPJ. Roda por
+                                    <strong>estado</strong>: cada UF é um pedido e uma cobrança, e o
+                                    emolumento varia 16x entre elas.
+                                    <button type="button" onclick="window.abrirCoberturaPrevia && window.abrirCoberturaPrevia()"
+                                            class="font-semibold text-blue-700 hover:underline cursor-pointer">Ver a cobertura por estado</button>
                                 </p>
-                            @endif
+
+                                {{-- 🔴 O que já foi pesquisado, com o estado NOMEADO. "Já feita" sem dizer
+                                     onde transformaria uma busca no MS em resposta sobre São Paulo. --}}
+                                @if($recPreviaHistorico !== [])
+                                    <p class="text-sm leading-relaxed mt-1" style="color: var(--ui-tint-green-text)">
+                                        <span class="font-semibold">Já pesquisado:</span>
+                                        @foreach($recPreviaHistorico as $i => $feita)
+                                            {{ $i > 0 ? ' · ' : '' }}{{ $feita['nome'] }}@if($feita['consultado_em']) ({{ $feita['consultado_em']->format('d/m/Y') }})@endif
+                                        @endforeach
+                                    </p>
+                                @endif
+
+                                @if($recPreviaVendavel)
+                                    <div class="mt-1.5 flex flex-wrap items-center gap-2">
+                                        <select id="bensPreviaUf" onchange="bensRecalcular()"
+                                                class="min-w-0 max-w-full rounded border border-gray-300 px-2 py-2 text-sm text-gray-800 cursor-pointer">
+                                            <option value="" data-preco="0">Escolha o estado…</option>
+                                            @foreach($recPreviaUfs as $ufOpcao)
+                                                <option value="{{ $ufOpcao['uf'] }}" data-preco="{{ number_format((float) $ufOpcao['preco'], 2, '.', '') }}">
+                                                    {{ $ufOpcao['nome'] }}: {{ $recBrl($ufOpcao['preco']) }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                        <span id="bensPreviaAviso" class="text-sm text-gray-500 leading-relaxed">
+                                            O estado não vem escolhido de propósito: o imóvel pode estar
+                                            fora do estado onde a pessoa mora.
+                                        </span>
+                                    </div>
+                                @elseif($recPrevia['selecionavel'])
+                                    <p class="text-sm leading-relaxed mt-1" style="color: var(--ui-tint-amber-text)">
+                                        Todos os estados com emolumento medido já foram pesquisados para
+                                        este documento.
+                                    </p>
+                                @endif
+                            </div>
                         </div>
                     </div>
-                </div>
-            @endif
+                @endif
+            @endforeach
         </div>
 
         {{-- Rodapé: o total e o único botão que sai desta tela. Preço some quando nada está

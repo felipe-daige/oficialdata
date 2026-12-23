@@ -1,13 +1,13 @@
 ---
 status: concluido
-atualizado: 2026-09-10
+atualizado: 2026-12-21
 owner: felipe
 tags: [contato, suporte, comercial, landing, lgpd]
 ---
 
 # Canais de contato
 
-São **dois números**, e a diferença é o telefone que toca.
+A configuração separa dois canais. Os números de destino podem coincidir.
 
 | Chave | Quem atende | O que chega |
 |---|---|---|
@@ -23,13 +23,21 @@ pessoal. Era esse o sintoma que originou a separação.
 
 ## Mapa
 
+### Consulta pública de CNPJ
+
+- [x] A [consulta pública](../produtos/consulta-publica/README.md#contato-da-empresa-consultada)
+  mostra somente telefones do cadastro consultado. `NavegacaoPublica::emConsultaCnpj()` verifica
+  o caminho mesmo em um erro de rota. O cabeçalho e o rodapé omitem o agendamento, o rodapé
+  dispensa os contatos institucionais e o layout não injeta o WhatsApp nem o JSON-LD institucional.
+  A regra também cobre a remoção de dados e os erros nesses caminhos.
+
 ### Empresa — `comercial_*`
 
 | Superfície | Arquivo |
 |---|---|
-| Rodapé da landing | `landing_page/layouts/public.blade.php` |
+| Rodapé da landing fora da consulta de CNPJ | `landing_page/partials/rodape-home.blade.php` |
 | Termos e Privacidade (público) | `legal/conteudo/{termos,privacidade}.blade.php` |
-| `llms.txt` e o `contactPoint` do JSON-LD | `landing_page/llms.blade.php` · `landing_page/paginas/inicio.blade.php` |
+| `llms.txt` e o `contactPoint` do JSON-LD institucional | `landing_page/llms.blade.php` · `landing_page/partials/identidade-schema.blade.php` |
 | `/agendar` (contato comercial) | `landing_page/auth/agendar.blade.php` + `AuthController::showAgendar`/`agendar` |
 | ~~Fechamento de plano anual acima do teto do MP~~ | Removido em 2026-10-20: sem teto no Asaas, o anual se assina pela fatura. Sobra o "Fale conosco" de plano sem preço em `autenticado/planos/_cta.blade.php` |
 | Conta suspensa no login | `landing_page/auth/login.blade.php` · `AuthController::login` (`support_url`) · `public/js/login.js` |
@@ -80,3 +88,7 @@ em **app, worker e scheduler** — o worker também, porque `EmissaoRepresadaNot
 `tests/Feature/CanaisDeContatoTest.php` guarda a fronteira com um número de sentinela em cada canal.
 O assert que importa é o de **ausência**: trocar o link de volta não quebra nada, a página continua
 respondendo 200 com o número errado.
+
+## Log de progresso
+
+- 2026-12-21 — Consulta pública de CNPJ sem canais da plataforma. O site institucional preserva os canais comerciais.

@@ -141,17 +141,14 @@ class ArquivoController extends Controller
             $pagina,
             ['path' => $request->url(), 'query' => $request->query()],
         );
-        $plano = $this->entitlements->planFor($user);
         $data = [
             'arquivos' => $paginados,
             'resumoArquivos' => $resumo,
             'buscaArquivos' => $busca,
             'origemArquivos' => $origem,
-            'planoArquivos' => $plano,
             'uploadMaximoMb' => (int) config('arquivos.upload_maximo_mb', 50),
             'uploadMaximoPorLote' => (int) config('arquivos.upload_maximo_por_lote', 10),
             'extensoesArquivos' => (array) config('arquivos.extensoes_permitidas', []),
-            'espacoAddon' => $this->espacoAddonInfo($user),
         ];
 
         if ($estudio) {
@@ -176,15 +173,23 @@ class ArquivoController extends Controller
             $data['contagens'] = $agrupados->countBy('origem');
             // Um relatório pode conter comprovantes e aparecer nos dois filtros.
             foreach ($agrupados as $arquivo) {
-                foreach (collect($arquivo['relatorio']['filhos'] ?? [])->pluck('origem')->unique() as $tipo) {
+                if (empty($arquivo['relatorio']['filhos'])) {
+                    continue;
+                }
+                foreach (array_unique(array_column($arquivo['relatorio']['filhos'], 'origem')) as $tipo) {
                     if ($tipo !== $arquivo['origem']) {
                         $data['contagens']->put($tipo, $data['contagens']->get($tipo, 0) + 1);
                     }
                 }
             }
 
-            return response()->view('autenticado.investigacao.documentos', $data)->header('Cache-Control', 'private, no-store');
+            return response()->view('autenticado.investigacao.documentos', $data)
+                ->header('Cache-Control', 'private, no-store');
         }
+
+        $paginados->through($this->arquivos->comTipoMime(...));
+        $data['planoArquivos'] = $this->entitlements->planFor($user);
+        $data['espacoAddon'] = $this->espacoAddonInfo($user);
 
         if ($this->isAjaxRequest($request)) {
             return response(view(self::VIEW, $data)->render())->header('Content-Type', 'text/html');

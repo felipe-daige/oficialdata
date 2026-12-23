@@ -544,7 +544,7 @@ class DocumentosApiController extends Controller
                 'endereco' => $s['resultado']['endereco'] ?? null, 'candidatos' => $s['resultado']['candidatos'] ?? null,
                 'empresas' => $s['resultado']['empresas'] ?? null,
                 'tribunais' => isset($s['resultado']['empresas']) || isset($s['resultado']['endereco']) || isset($s['resultado']['candidatos']) ? null : rescue(fn () => app(\App\Services\Api\AndamentoApi::class)->tribunais($lote), null, report: true)], fn ($v) => $v !== null)
-                // Pesquisa prévia: o que apareceu. Certidão de IPTU: se consta débito.
+                // Pesquisa prévia: o que apareceu. Certidão de IPTU: se consta débito. CIB: o cadastro do imóvel.
                 : ($s['status'] === 'pronto' ? rescue(fn () => app(\App\Services\Api\AndamentoApi::class)->resultado($lote), null, report: true) : null),
         ];
     }
@@ -594,6 +594,25 @@ class DocumentosApiController extends Controller
                 // Dado pessoal: o motivo de quem pede vai gravado no lote.
                 'finalidade' => [$pedido ? 'required' : 'nullable', 'string', 'min:'.(int) config('advocacia.sensivel.finalidade_min', 10), 'max:500'],
             ] : []));
+        }
+        if ($doc === 'cib') {
+            // O CIB sozinho basta; sem ele, cidade, UF e inscrição do IPTU. Quem pede entra no pedido, como na matrícula.
+            $dados = $request->validate($comum + [
+                'imovel' => ['nullable', 'array'],
+                'imovel.cib' => ['nullable', 'string', 'max:12'],
+                'imovel.municipio' => ['nullable', 'string', 'max:80'],
+                'imovel.uf' => ['nullable', Rule::in(ComposicaoEssencial::UFS)],
+                'imovel.inscricao' => ['nullable', 'string', 'max:40'],
+                'solicitante.documento' => [$pedido ? 'required' : 'nullable', 'string', 'max:20'],
+                'solicitante.nome' => ['nullable', 'string', 'max:200'],
+            ]);
+            $cib = strlen((string) preg_replace('/[^0-9A-Za-z]/', '', (string) data_get($dados, 'imovel.cib', ''))) === 8;
+            $iptu = filled(data_get($dados, 'imovel.municipio')) && filled(data_get($dados, 'imovel.uf')) && filled(data_get($dados, 'imovel.inscricao'));
+            if (! $cib && ! $iptu) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['imovel' => 'Informe o CIB ou a cidade, a UF e a inscrição do IPTU.']);
+            }
+
+            return $dados;
         }
         if ($doc === 'certidao-iptu') {
             // A cidade é uma da lista de `/v1/relatorios/opcoes` (`cidades_iptu`); o proprietário vai junto porque

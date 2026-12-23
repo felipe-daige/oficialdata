@@ -79,7 +79,7 @@ if (! function_exists('todasAsChavesDoR1')) {
         $chaves = array_merge(
             $c['identificacao']['PJ'], $c['identificacao']['PF'], $c['confirmacao_pf'],
             $c['federais']['PJ'], $c['federais']['PF'], $c['estaduais']['PJ'], $c['dividas']['PJ'],
-            $c['sancoes']['PJ'], $c['sancoes']['PF'], ['protestos_resumo', 'protestos', 'cenprot_sp_protestos'],
+            $c['sancoes']['PJ'], $c['sancoes']['PF'], $c['protestos'],
         );
         foreach (config('relatorios.tj') as $uf) {
             foreach ((array) ($uf['certidoes'] ?? []) as $lista) {
@@ -302,27 +302,22 @@ it('aguarda o reteste diferido e aceita a falha terminal sem esperar para sempre
     expect(relJobRodar($pedido)->etapa)->toBe('processos');
 });
 
-// Protesto: o resumo sem datas (R$ 0,28) roda sempre; a consulta com datas (R$ 1,80) só quando ele
-// dá positivo — nada consta é cobrado pela Sollos (2026-10-07).
-it('busca as datas do protesto só quando o resumo deu positivo', function (string $status, bool $busca) {
+it('não abre consulta paga a partir de protestos retirados de pedidos antigos', function (string $status, string $chave) {
     $pedido = relJobPedido([
         'etapa' => 'processos',
-        'composicao' => ['principal' => ['SP' => ['protestos_resumo', 'certidao_tjsp_civel']]],
+        'composicao' => ['principal' => ['SP' => [$chave, 'certidao_tjsp_civel']]],
         'dados_identificacao' => ['uf' => 'SP'],
     ]);
     relJobLote($pedido, 'principal', [
-        'protestos_resumo' => ['status' => $status, 'nada_consta' => $status === 'Negativa', 'total_titulos' => $status === 'Positiva' ? 7 : 0],
+        $chave => ['status' => $status, 'nada_consta' => $status === 'Negativa', 'total_titulos' => $status === 'Positiva' ? 7 : 0],
         'certidao_tjsp_civel' => ['status' => 'Negativa'],
     ]);
 
     $pedido = relJobRodar($pedido);
     $pedidas = array_merge(...array_values($pedido->composicao['processos'] ?: [[]]));
 
-    expect(in_array('protestos', $pedidas, true))->toBe($busca);
-})->with([
-    'positivo busca as datas' => ['Positiva', true],
-    'nada consta não busca' => ['Negativa', false],
-]);
+    expect(array_intersect($pedidas, ['protestos', 'protestos_resumo', 'cenprot_sp_protestos']))->toBe([]);
+})->with(['Positiva', 'Negativa'])->with(['protestos_resumo', 'cenprot_sp_protestos']);
 
 // Trilha do passo 4: o motivo de cada abertura é gravado junto do mapa de processos.
 it('grava por que a etapa de processos abriu cada UF', function () {
@@ -350,8 +345,7 @@ it('grava por que a etapa de processos abriu cada UF', function () {
         ->toContain(['uf' => 'SP', 'tipo' => 'certidao', 'fontes' => ['certidao_tjsp_civel'], 'situacoes' => ['positiva']])
         ->toContain(['uf' => 'PR', 'tipo' => 'sem_certidao'])
         ->toContain(['uf' => null, 'tipo' => 'federal', 'fontes' => ['certidao_trf'], 'situacoes' => ['positiva']])
-        ->toContain(['uf' => 'SP', 'tipo' => 'protestos', 'fontes' => ['protestos_resumo'], 'situacoes' => ['positiva']])
-        ->toHaveCount(4);
+        ->toHaveCount(3);
 });
 
 it('grava motivo vazio quando todas as certidões saem negativas', function () {

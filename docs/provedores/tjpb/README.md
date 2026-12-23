@@ -1,6 +1,6 @@
 ---
-status: pendente
-atualizado: 2026-12-16
+status: em-andamento
+atualizado: 2026-12-20
 owner: OficialData
 tags: [judicial, tribunal, tjpb]
 ---
@@ -13,12 +13,16 @@ Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trab
 
 ## Onde retomar
 
-**PJe 1º grau NO AR para CNPJ — 16/11/2026** (Felipe autorizou resolver o desafio do Cloudflare):
-`tjpb_pje_primeiro_grau` pela ponte do navegador; o desafio volta ao Laravel e se resolve no 2Captcha (~US$ 0,0075).
-BB 30 com corte; vazio legível. Só CNPJ (a ficha imprime CPF só de advogado). 2º grau (`consultapublica-pjesg/pje2g`)
-não respondeu à pesquisa — fora até medir de novo. [Ledger](smokes.md).
+**PJe de 1º grau por CNPJ e número CNJ.** A fonte `tjpb_pje_primeiro_grau` usa o
+formulário público pela ponte do navegador. A prova de novembro fechou um positivo com
+corte em 30 linhas e um vazio declarado. Em 16/12 a fonte degradou durante a navegação.
+Em 20/12 a ponte carregou o formulário, mas o PJe devolveu HTTP 403 ao receber o CNPJ.
+A [prova real](smokes.md) custou R$ 0,00. A busca nacional por CNPJ usa a consulta
+combinada do PDPJ enquanto o PJe estiver degradado e a reserva estiver operacional
+com sonda válida. O estado do PJe continua visível na lista de fontes.
 
-Nenhuma fonte específica deste tribunal foi identificada no recorte do registry inspecionado. Isso não prova ausência de software, acervo ou acesso público. Próximo passo: Fase 1, identificar sistemas e certidões antes de implementar.
+A ficha expõe CPF de advogado, sem confirmar o documento da parte. O PJe próprio de 2º grau permanece
+fora da oferta por falta de resposta consistente. A varredura estadual própria da PB vale só para PJ.
 
 ## Documentos neste diretório
 
@@ -28,10 +32,14 @@ Nenhuma fonte específica deste tribunal foi identificada no recorte do registry
 
 ## Contratos, provas e contexto
 
-- Contrato específico ainda precisa ser consolidado; não criar parâmetros ou prometer cobertura com base apenas no nome do tribunal.
+- [Contrato da pesquisa e atualização da ponte](fontes.md#consulta-do-pje-de-1º-grau).
 - [Inventário documental completo](../tribunais/referencias.md): specs, produto, sistemas e memórias anteriores.
 
 ## Critério para encerrar a frente
+
+- [x] Testar a leitura do formulário já carregado e os limites de tempo e custo com respostas simuladas.
+- [x] Conferir as tramitações do TJPB pelo PDPJ e identificar a origem e os cortes na Ficha.
+- [ ] Confirmar uma pesquisa completa por CNPJ no PJe próprio de 1º grau quando ele aceitar o envio.
 
 - [ ] Conferir todos os sistemas e graus relevantes, inclusive legado e migrações.
 - [ ] Homologar as buscas necessárias (número, CPF, CNPJ, OAB/nome), com limites e identidade.
@@ -40,6 +48,7 @@ Nenhuma fonte específica deste tribunal foi identificada no recorte do registry
 
 ## Log
 
+- 2026-12-20 — A ponte aproveita a página autorizada da sessão do 1º grau. O PJe recusou o envio. A busca nacional usa o PDPJ para os dois graus em uma só consulta quando a reserva atende ao [contrato](fontes.md).
 - 2026-12-16: 1º grau `degradado`, desafio passa mas a página estoura 45 s ([smokes](smokes.md)).
 - 2026-11-16 — 2º grau remedido (125 s num vazio, fora); custo do desafio passa a ir para `provedor_custos`.
 - 2026-11-16 — Desafio do Cloudflare resolvido na aba (autorizado); 1º grau por CNPJ no ar ([smokes](smokes.md)).

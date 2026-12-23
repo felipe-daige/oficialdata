@@ -1,6 +1,6 @@
 ---
 status: pendente
-atualizado: 2026-11-03
+atualizado: 2026-12-20
 owner: OficialData
 tags: [rpa, deploy, sessoes, runbook]
 ---
@@ -120,24 +120,26 @@ de garantia. A cópia que vale é a do passo 5.2, com o Chrome encerrado.
 
 ## 4. O build
 
-`COPY src ./src` no `docker/rpa/Dockerfile` já pega os arquivos novos
-(`src/hcaptcha-canvas.js`, `src/tjpa/certidao.js`): **o Dockerfile não precisa de mudança.**
+A imagem `felipedaige/oficialdata:rpa-20261218-foto-clip-amd64` está no Docker Hub com digest
+`sha256:4324948242d17d4dfb7e1a987504eff8be8c6e1aad1b1995d907a6dab34635b8`. A próxima
+recriação depende da autorização do Felipe. Antes dela, refaça o inventário dos perfis e
+dos arquivos de `/app` copiados em execução. Os demais passos deste guia registram 03/11.
 
-🔴 **O `docker-compose.yml` precisa de UMA linha, e ela não pode ser reconstruída por cima da
-tag atual** — a regra está escrita no próprio compose, e já custou um diagnóstico inteiro em
-2026-09-03, quando uma tag reconstruída fez o histórico de imagens mentir sobre a ordem.
+A imagem em uso em 20/12, `rpa-20260923-a-amostra-amd64`, contém `src/pje/consulta.js`.
+O delta local `rpa-20261105-proxylocal-amd64` herda as 22 camadas dela e soma apenas
+`src/proxy-local.js`. O novo delta acrescenta `/app/cdp-browser-ws.mjs`, ausente em ambas
+as imagens e já corrigido no contêiner. Os lançadores do TJTO e do PDPJ continuam copiando
+`x11-toque.mjs` para o consentimento automático.
 
-```diff
--    image: felipedaige/oficialdata:rpa-20260923-a-amostra-amd64
-+    image: felipedaige/oficialdata:rpa-20261103-tjpa-canvas-amd64
+Para reproduzir na raiz do repositório, use a base de setembro do host. Se faltar a camada
+de novembro, o primeiro comando a recompõe. Use outra tag para testes.
+
+```sh
+docker image inspect felipedaige/oficialdata:rpa-20261105-proxylocal-amd64 >/dev/null 2>&1 ||
+  docker build -f docker/rpa/Dockerfile.proxy-local -t felipedaige/oficialdata:rpa-20261105-proxylocal-amd64 docker/rpa
+docker build -f docker/rpa/Dockerfile.delta-foto-clip -t rpa-foto-clip:teste docker/rpa
+docker run --rm --network none rpa-foto-clip:teste grep -n pageX /app/cdp-browser-ws.mjs
 ```
-
-⚠️ `docker-compose.yml` está na lista de **edição coordenada** de
-[`infraestrutura-chromes.md`](infraestrutura-chromes.md) ("sem escritor simultâneo"). O hunk acima
-está proposto, **não aplicado** — integrar com quem detém a reserva.
-
-Rollback: voltar a linha para `rpa-20260923-a-amostra-amd64`, que continua no host, e
-`docker compose up -d --force-recreate rpa`.
 
 ## 5. Sequência do dia
 
@@ -172,16 +174,21 @@ docker exec oficialdata-rpa-1 sh -c '
 🟢 **Depois disso os dois perfis passam a morar no volume** e deixam de estar em risco em todo
 rebuild futuro. É o ganho permanente desta operação, e vale mais que o próprio build.
 
-### 5.3 Construir e trocar
+### 5.3 Conferir a imagem publicada
 
-```bash
-docker compose build rpa          # com a linha de `image:` já subida (§4)
-docker compose up -d --force-recreate rpa
-docker exec oficialdata-rpa-1 sh -c 'node -e "import(\"/app/src/hcaptcha-canvas.js\").then(()=>console.log(\"canvas ok\"))"'
+Antes da janela autorizada, confira o digest do §4. Reconstruir sobre a mesma tag perde
+a referência da imagem testada. Em caso de recuo para `rpa-20261105-proxylocal-amd64`,
+a cópia corrigida de `/app/cdp-browser-ws.mjs` volta a depender dos lançadores.
+
+```sh
+docker buildx imagetools inspect felipedaige/oficialdata:rpa-20261218-foto-clip-amd64
 docker inspect oficialdata-rpa-1 --format '{{.Config.Image}} | {{.Created}}'
 ```
 
-### 5.4 Religar, na ordem
+### 5.4 Ordem de religação proposta em 03/11
+
+Antes de seguir o roteiro histórico, confira [as sessões atuais](sessoes-logadas.md) e
+preserve as pausas deliberadas, inclusive a do CCC.
 
 | # | O quê | Como |
 |---|---|---|
@@ -212,6 +219,8 @@ mentir** e o runbook do painel manda para um caminho que não existe mais. Atual
 mudança — é o tipo de divergência doc × código que o `CLAUDE.md` manda corrigir por quem a descobre.
 
 ## Log
+
+- [x] 20/12/2026 • Publicado o delta de `foto(clip)` com 12 testes aprovados na imagem. O contêiner em produção permaneceu em execução.
 
 - 2026-11-03 (2ª parte) — **Onda A executada**: os dois perfis de `/tmp` e os 26 `.mjs` de `/app`
   copiados a quente para `/estado/resgate-20261103/`, com os `Cookies` conferidos nos dois perfis.

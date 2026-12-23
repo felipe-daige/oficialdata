@@ -14,14 +14,7 @@ uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
  * As fontes de robô/integração própria publicadas como API nossa — sem as três de repasse e sem as
  * de PREÇO DECIDIDO.
  *
- * 🔴 A exclusão do preço próprio entrou em 09/11/2026, quando o conserto da `cnd_estadual`
- * desmascarou a falha seguinte: `protestos_resumo` custa R$ 0,28 e o Corporativo paga R$ 0,40 (o
- * piso de tier), então "paga o custo do provedor" é falso para ela — e sempre foi. Não é perda:
- * R$ 0,40 está ACIMA do custo. É que protestos tem preço decidido pelo Felipe (R$ 2,99 e R$ 9,90 na
- * tela, R$ 1,49 e R$ 4,49 na API), e preço decidido não se compara com custo, pelo mesmo motivo que
- * `FontePrecoDinamico` já ficava de fora.
- *
- * A falha estava ESCONDIDA atrás da `cnd_estadual`: o `foreach` para na primeira divergência.
+ * As fontes de preço próprio, como protestos, têm regras de venda específicas do canal.
  */
 function chavesProprias(): array
 {

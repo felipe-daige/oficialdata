@@ -82,7 +82,7 @@
         <summary class="cursor-pointer text-sm font-semibold text-gray-900">Cotas negociadas</summary>
         <p class="mt-2 text-sm text-gray-500">Vazio herda o Comercial. Zero desabilita a cota; um número define o limite deste acordo.</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
-            @foreach(['consultas_inclusas_mes' => 'Consultas por mês', 'certidoes_inclusas_mes' => 'Certidões por mês', 'protesto_divida_inclusas_mes' => 'Protesto e dívida ativa por mês', 'oabs_monitoradas' => 'OABs monitoradas', 'processos_monitorados_inclusos' => 'Processos de terceiros (legado)', 'partes_inclusas' => 'Combinações de partes semanais', 'relatorios_essencial_inclusos_mes' => 'Relatórios Essencial por mês', 'relatorios_completo_inclusos_mes' => 'Relatórios Completo por mês'] as $chave => $rotulo)
+            @foreach(['consultas_inclusas_mes' => 'Consultas por mês', 'certidoes_inclusas_mes' => 'Certidões por mês', 'protesto_divida_inclusas_mes' => 'CADIN Nacional por mês', 'oabs_monitoradas' => 'OABs monitoradas', 'processos_monitorados_inclusos' => 'Processos de terceiros (legado)', 'partes_inclusas' => 'Combinações de partes semanais', 'relatorios_essencial_inclusos_mes' => 'Relatórios Essencial por mês', 'relatorios_completo_inclusos_mes' => 'Relatórios Completo por mês'] as $chave => $rotulo)
                 <label class="block text-sm text-gray-600">{{ $rotulo }}
                     <input type="number" min="0" max="1000000" name="condicoes[cotas][{{ $chave }}]" value="{{ old('condicoes.cotas.'.$chave, $acordo['cotas'][$chave] ?? '') }}" placeholder="Herdar Comercial" class="mt-1 w-full text-sm py-2.5 px-3 border border-gray-300 rounded">
                 </label>

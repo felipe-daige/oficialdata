@@ -947,3 +947,66 @@ it('empresas do sócio cobra sem vínculo e devolve com base indisponível', fun
         $r->assertJsonPath('data.0.status', 'falhou');
     }
 })->with([['Negativa', 0.0], ['INDISPONIVEL', 2.9]]);
+
+it('entrega à Ficha o segundo grau do TRF1 pelo PDPJ com a ressalva da relação no resultado e no PDF', function (bool $parcial) {
+    [, $owner, $t] = contaPessoaDoc();
+    $chave = 'pdpj_processos_trf1_g2';
+    $bloco = app(FonteRegistry::class)->get($chave)->normalizar(['data' => [[
+        'processos' => [['processo' => '5000001-11.2026.4.01.3400', 'grau' => 2, 'graus' => [2], 'sistema_origem' => 'PDPJ']],
+        'total_encontrado' => 1, 'relacao_parcial' => $parcial,
+    ]]]);
+    $lote = lotePessoaDoc($owner, 'processos', [$chave => 0.10], $bloco, [$chave => ['status' => 'sucesso']]);
+    $lote->update(['resultado_resumo' => array_replace_recursive((array) $lote->resultado_resumo, ['documento_parceiro' => ['marca' => 'ficha']])]);
+
+    $r = $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.devolvido', 0.0)
+        ->assertJsonPath('data.0.resultado.tribunais.0.sigla', 'TRF1')
+        ->assertJsonPath('data.0.resultado.tribunais.0.grau', 2)
+        ->assertJsonPath('data.0.resultado.tribunais.0.n', 1)
+        ->json('data.0.resultado.pessoas.0');
+    expect($r['fontes'][0]['rotulo'])->toContain('TRF1', 'PDPJ', '2º grau')
+        ->and($r['processos'][0]['tribunal'])->toBe($r['fontes'][0]['rotulo'])
+        ->and(str_contains($r['fontes'][0]['status_texto'], 'parcial'))->toBe($parcial);
+
+    $pdf = $this->get('/v1/documentos/'.$lote->id.'/arquivo', hPessoaDoc($t))->assertOk()->streamedContent();
+    $arquivo = tempnam(sys_get_temp_dir(), 'trf1-teste-');
+    try {
+        file_put_contents($arquivo, $pdf);
+        $texto = preg_replace('/\s+/u', ' ', (string) shell_exec('pdftotext '.escapeshellarg($arquivo).' - 2>/dev/null'));
+        expect($texto)->toContain('TRF1', 'PDPJ', '2º grau')
+            ->and(str_contains($texto, 'parcial'))->toBe($parcial);
+    } finally {
+        unlink($arquivo);
+    }
+})->with(['parcial' => true, 'sem corte' => false]);
+
+it('devolve apenas a parcela da reserva do TRF1 sem resposta e mantém o primeiro grau da Ficha', function () {
+    [, $owner, $t] = contaPessoaDoc();
+    $g1 = 'trf1_pje_primeiro_grau';
+    $g2 = 'pdpj_processos_trf1_g2';
+    $lote = lotePessoaDoc($owner, 'processos', [$g1 => 0.10, $g2 => 0.10],
+        [$g1 => ['status' => 'Negativa', 'nada_consta' => true, 'registros' => []]],
+        [$g1 => ['status' => 'nao_encontrado'], $g2 => ['status' => 'retry', 'billable' => false]]);
+
+    $dados = $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.devolvido', 0.1)
+        ->json('data.0.resultado.tribunais');
+    expect(array_column($dados, 'estado', 'grau'))->toMatchArray([1 => 'nada', 2 => 'falhou']);
+});
+
+it('distingue a lista de 30 da Ficha do total de processos confirmados no TRF1', function () {
+    [, $owner, $t] = contaPessoaDoc();
+    $chave = 'pdpj_processos_trf1_g2';
+    $itens = array_map(fn (int $i) => ['processo' => sprintf('5%06d-11.2026.4.01.3400', $i), 'grau' => 2], range(1, 35));
+    $bloco = app(FonteRegistry::class)->get($chave)->normalizar(['data' => [[
+        'processos' => $itens, 'total_encontrado' => 35, 'relacao_parcial' => true,
+    ]]]);
+    $lote = lotePessoaDoc($owner, 'processos', [$chave => 0.10], $bloco, [$chave => ['status' => 'sucesso']]);
+    $lote->update(['resultado_resumo' => array_replace_recursive((array) $lote->resultado_resumo, ['documento_parceiro' => ['marca' => 'ficha']])]);
+
+    $r = $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()
+        ->assertJsonPath('data.0.resultado.tribunais.0.n', 35)
+        ->json('data.0.resultado.pessoas.0');
+    expect($r['processos'])->toHaveCount(30)
+        ->and($r['fontes'][0]['status_texto'])->toContain('parcial', '30 de 35');
+});

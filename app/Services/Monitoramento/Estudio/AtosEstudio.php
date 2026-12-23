@@ -18,10 +18,11 @@ class AtosEstudio
 {
     private const TAMANHO = 100;
 
-    private function base(int $conta, ?int $processo = null, bool $integra = false): Builder
+    private function base(int $conta, ?int $processo = null, bool $integra = false, ?array $ids = null): Builder
     {
         $processos = Processo::where('user_id', $conta)->whereNull('excluido_em')
             ->when($processo, fn ($q) => $q->whereKey($processo))
+            ->when($ids !== null, fn ($q) => $q->whereIntegerInRaw('id', $ids))
             ->select(['id', 'tribunal', 'visto_em', 'monitorado', 'primeira_vez_em', 'monitorado_ate']);
 
         $mov = ProcessoMovimentacao::query()
@@ -63,9 +64,9 @@ class AtosEstudio
     }
 
     /** Último ato por processo, inclusive o histórico. A lista de processos não depende da página da caixa. */
-    public function ultimos(int $conta): Collection
+    public function ultimos(int $conta, ?array $ids = null): Collection
     {
-        $q = $this->base($conta)->distinct('ato.processo_id')->orderBy('ato.processo_id');
+        $q = $this->base($conta, ids: $ids)->distinct('ato.processo_id')->orderBy('ato.processo_id');
 
         return $this->campos($q)
             ->selectRaw('count(*) filter (where caixa and not coalesce(marca.lido, ato.visto)) over (partition by ato.processo_id) as pendentes')
@@ -73,19 +74,94 @@ class AtosEstudio
             ->map(fn ($linha) => $this->formatar($linha) + ['unread' => (int) $linha->pendentes]);
     }
 
-    public function pagina(int $conta, ?int $processo = null, int $pagina = 1, string $filtro = 'todas'): array
+    /** O filtro ou a página da caixa não deve alterar o total do processo. */
+    public function pendentes(int $conta, array $ids): array
     {
-        $q = $this->campos($this->base($conta, $processo))
-            ->when(! $processo, fn ($q) => $q->where('caixa', true))
-            ->when($filtro === 'pendentes', fn ($q) => $q->whereRaw('NOT coalesce(marca.lido, ato.visto)'))
-            ->when($filtro === 'favoritos', fn ($q) => $q->where('marca.favorito', true))
-            ->orderByDesc('data')->orderByDesc('ordem')->orderByDesc('ref')->orderByDesc('ato.processo_id')
-            ->paginate(self::TAMANHO, ['*'], 'pagina', $pagina);
+        if (! $ids) {
+            return [];
+        }
+
+        return $this->base($conta, ids: $ids)->where('caixa', true)
+            ->whereRaw('not coalesce(marca.lido, ato.visto)')
+            ->selectRaw('ato.processo_id, count(*) as quantidade')->groupBy('ato.processo_id')
+            ->pluck('quantidade', 'processo_id')->all();
+    }
+
+    /** A visão geral usa somente os cinco primeiros pendentes ou, na falta deles, os cinco mais recentes. */
+    public function resumo(int $conta): array
+    {
+        $linhas = $this->ordenar($this->campos($this->base($conta))
+            ->where('caixa', true)
+            ->selectRaw('count(*) filter (where not coalesce(marca.lido, ato.visto)) over () as pendentes')
+            ->orderBy('lido'))->limit(5)->get();
+        $pendentes = (int) ($linhas->first()->pendentes ?? 0);
 
         return [
-            'items' => $q->getCollection()->map($this->formatar(...)),
-            'more' => $q->hasMorePages(),
-            'pages' => $q->lastPage(),
+            'unread' => $pendentes,
+            'items' => $linhas->take($pendentes ?: 5)->map(fn ($row) => array_intersect_key(
+                $this->formatar($row), array_flip(['process', 'ref', 'date', 'source', 'title', 'feed', 'read', 'star'])
+            )),
+        ];
+    }
+
+    /** Datas visíveis para a ordenação global. Não expõe texto nem antecipa a leitura dos cartões. */
+    public function datas(int $conta): Builder
+    {
+        return $this->base($conta)->selectRaw('ato.processo_id, max(ato.data) as data')->groupBy('ato.processo_id');
+    }
+
+    private function ordenar(Builder $q, bool $antigos = false): Builder
+    {
+        $ordem = $antigos ? 'asc' : 'desc';
+
+        return $q->orderBy('data', $ordem)->orderBy('ordem', $ordem)->orderBy('ref', $ordem)->orderBy('ato.processo_id', $ordem);
+    }
+
+    public function pagina(int $conta, ?int $processo = null, int $pagina = 1, string $filtro = 'todas', array $opcoes = []): array
+    {
+        $q = $this->ordenar($this->campos($this->base($conta, $processo, ids: $opcoes['ids'] ?? null))
+            ->when(! $processo, fn ($q) => $q->where('caixa', true))
+            ->when($filtro === 'pendentes', fn ($q) => $q->whereRaw('NOT coalesce(marca.lido, ato.visto)'))
+            ->when($filtro === 'notas', fn ($q) => $q->whereExists(DB::table('processo_estudio_anotacoes as n')
+                ->whereColumn('n.processo_id', 'ato.processo_id')->whereColumn('n.ato', 'ato.ref')))
+            ->when($filtro === 'favoritos', fn ($q) => $q->where('marca.favorito', true))
+            ->when(isset($opcoes['dias']), fn ($q) => $q->where('data', '>=', now(CarteiraEstudio::FUSO)->subDays($opcoes['dias'])->toDateString()))
+            ->when($opcoes['canal'] ?? null, fn ($q, $canal) => $canal === 'DJEN'
+                ? $q->where('fonte', 'DJEN')
+                : $q->where(fn ($b) => $b->whereNull('fonte')->orWhere('fonte', '!=', 'DJEN'))), $opcoes['antigos'] ?? false);
+        $termo = $opcoes['termo'] ?? '';
+        if ($termo !== '') {
+            // O filtro precisa ver o mesmo texto sem HTML e as mesmas siglas da tela.
+            // Percorre só as prévias permitidas e retém no máximo uma página.
+            $notas = $processo ? DB::table('processo_estudio_anotacoes')
+                ->where('processo_id', $processo)->whereNotNull('ato')
+                ->selectRaw("ato, string_agg(texto, ' ' order by id) as texto")->groupBy('ato')->pluck('texto', 'ato') : [];
+            $items = [];
+            $total = 0;
+            $inicio = ($pagina - 1) * self::TAMANHO;
+            foreach ($q->cursor() as $linha) {
+                $ato = $this->formatar($linha);
+                $texto = $ato['title'].$ato['summary'].($opcoes['nomes'][$ato['process']] ?? '').$ato['source']
+                    .($opcoes['origens'][$ato['process']] ?? '').($notas[$ato['ref']] ?? '');
+                if (! str_contains(CarteiraEstudio::normalizar($texto), $termo)) {
+                    continue;
+                }
+                if ($total++ >= $inicio && count($items) < self::TAMANHO) {
+                    $items[] = $ato;
+                }
+            }
+
+            return ['items' => collect($items), 'total' => $total, 'pages' => max(1, (int) ceil($total / self::TAMANHO)),
+                'more' => $total > $inicio + self::TAMANHO];
+        }
+
+        $lista = $q->paginate(self::TAMANHO, ['*'], 'pagina', $pagina);
+
+        return [
+            'items' => $lista->getCollection()->map($this->formatar(...)),
+            'more' => $lista->hasMorePages(),
+            'pages' => $lista->lastPage(),
+            'total' => $lista->total(),
         ];
     }
 
@@ -95,6 +171,15 @@ class AtosEstudio
         abort_unless($ato, 404);
 
         return $this->formatar($ato);
+    }
+
+    /** O ato anterior pode estar fora da página da caixa ou da própria caixa. */
+    public function anterior(int $conta, int $processo, string $dia): ?array
+    {
+        $anterior = $this->ordenar($this->campos($this->base($conta, $processo))
+            ->where('data', '<', $dia))->first();
+
+        return $anterior ? $this->formatar($anterior) : null;
     }
 
     private function texto(?string $valor): string

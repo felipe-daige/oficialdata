@@ -13,6 +13,15 @@ use RuntimeException;
  */
 final class MarcaCliente
 {
+    /** @var array{nome: string, contato: ?string, logo: ?string, largura: int, altura: int}|null */
+    public readonly ?array $cabecalho;
+
+    /** @param  array{nome: string, contato?: ?string, logo?: ?string}  $dados  Marca já guardada por guardar(). */
+    public function __construct(array $dados = [])
+    {
+        $this->cabecalho = self::paraPdf($dados);
+    }
+
     /** O maior tamanho guardado, em pixels. A logo cabe nisto sem deformar. */
     public const LARGURA_MAX = 600;
 
@@ -90,7 +99,7 @@ final class MarcaCliente
     }
 
     /**
-     * A marca pronta para o PDF, ou null fora da Ficha. A logo vira data URI no tamanho da caixa do cabeçalho.
+     * A marca pronta para o PDF, ou null quando não houver nome. A logo vira data URI no tamanho da caixa do cabeçalho.
      *
      * @return array{nome: string, contato: ?string, logo: ?string, largura: int, altura: int}|null
      */

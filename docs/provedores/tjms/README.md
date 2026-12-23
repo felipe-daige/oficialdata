@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-09
+atualizado: 2026-12-20
 owner: OficialData
 tags: [judicial, tribunal, tjms]
 ---
@@ -24,6 +24,8 @@ Teto de 50 pedidos por dia ao portal (tela e API somadas, dia de São Paulo,
 O PDF imprime "Solicitado por" com o nome e o CPF mascarado do dono da conta gov.br: aceito pelo Felipe em
 24/11/2026, com aviso no card ("Solicitante no PDF") e na doc da API; o documento segue sem edição.
 O documento cobre EPROC e SAJ. Provas e formato do PDF no [ledger](smokes.md#2026-11-23-cível-falência-e-inventários-pelo-portal-eproc-pj-e-pf-ok-do-felipe).
+
+- [x] 20/12/2026 • [Relogin no eproc do TJMS](smokes.md#2026-12-20-relogin-no-eproc-do-tjms) com o Chrome preservado e a sessão importada no serviço de certidões, sem emissão.
 
 ## CPF no e-SAJ: 2º grau liberado, 1º grau só PF — 02/11/2026
 
@@ -136,6 +138,7 @@ e executar regressões; gates permanecem fechados. Provas e custos no ledger.
 
 ## Log
 
+- 20/12/2026 • O Login Único aceitou duas rodadas de captcha por R$ 0,04 no total. A segunda passagem pelo SSO importou a sessão sem custo adicional.
 - 2026-12-09: certidão cível voltou à cota diária. Sem revenda por baixo desde 23/11, a base eproc do TJMS passou a declarar `protocoloDiretoConfigurado()`; antes, `CustoFonte` lia a linha antiga de `custo_provedor_ciclo.certidao_tjms` (R$ 0,44) e o assinante via "À parte" e pagava R$ 4,90, enquanto falências e inventários ficavam na cota.
 - 2026-11-24 — API `certidao-tjms-civel` aberta; teto diário de 50 pedidos ao portal eproc; aviso do solicitante no card e na API (decisões do Felipe). A linha usa a chave do caminho próprio (`certidao_tjms_direta`), que a matriz recusava como "indisponível": corrigido para as 10 linhas nessa situação ([API](../../plataforma/api/README.md)).
 - 2026-10-12 — Certidões eproc: login gov.br do portal TJMS falha na origem (`/login` → "Erro na autenticação", sem redirect ao gov.br), em HTTP e no Chrome confiável. Fonte bloqueada até a origem autenticar.

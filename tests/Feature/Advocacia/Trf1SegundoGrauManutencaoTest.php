@@ -50,3 +50,18 @@ it('na API o 2º grau do TRF1 é recusado sem abrir consulta nem cobrar', functi
         ->and(App\Models\ConsultaLote::count())->toBe(0)
         ->and(app(App\Services\SaldoService::class)->getBalance($owner->fresh()))->toBe($saldo);
 });
+
+it('o orçamento da Ficha escolhe uma vez o primeiro grau próprio e uma vez o segundo pelo PDPJ', function (string $tipo) {
+    Illuminate\Support\Facades\Http::preventStrayRequests();
+    $fontes = app(App\Services\Api\DocumentosPessoaApi::class)->chaves('processos', $tipo, '');
+
+    expect(array_values(preg_grep('/trf1/', $fontes)))->toEqualCanonicalizing(['trf1_pje_primeiro_grau', 'pdpj_processos_trf1_g2']);
+})->with(['PF', 'PJ']);
+
+it('não compõe a reserva do TRF1 no orçamento da Ficha sem a sessão do PDPJ', function () {
+    Illuminate\Support\Facades\Http::preventStrayRequests();
+    app()->instance(PdpjTransporte::class, Mockery::mock(PdpjTransporte::class, ['sessaoValida' => false, 'disponivel' => false]));
+    $fontes = app(App\Services\Api\DocumentosPessoaApi::class)->chaves('processos', 'PJ', '');
+
+    expect(array_values(preg_grep('/trf1/', $fontes)))->toBe(['trf1_pje_primeiro_grau']);
+});

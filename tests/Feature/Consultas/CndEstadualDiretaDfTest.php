@@ -30,8 +30,52 @@ it('DF confere original identidade datas explícitas finalidade e dívida ativa'
         ->and($r->raw['data_emissao'])->toBe('2026-11-03')
         ->and($r->raw['data_validade'])->toBe('2027-02-01')
         ->and($r->raw['validade_calculada'])->toBeFalse()
+        ->and($r->raw['sem_inscricao_ativa'])->toBeTrue()
+        ->and($r->raw['observacao_origem'])->toContain('CNPJ não cadastrado no Distrito Federal')
         ->and($r->raw['escopo'])->toContain('inclusive_divida_ativa');
     Http::assertSentCount(1);
+});
+
+it('DF aceita negativa sem ressalva cadastral mesmo com NAO CADASTRADO em outros campos', function () {
+    $texto = file_get_contents(base_path('tests/Fixtures/SefazDf/negativa-com-inscricao.txt'));
+    $dados = CertidaoDfDocumento::deTexto($texto, '63112970000107');
+
+    expect($dados)->not->toBeNull()
+        ->and($dados['sem_inscricao_ativa'])->toBeFalse()
+        ->and($dados['certidao_codigo'])->toBe('999999999992026')
+        ->and($dados['data_emissao'])->toBe('2026-12-16')
+        ->and($dados['data_validade'])->toBe('2027-03-16')
+        ->and($dados['observacao_origem'])->not->toContain('não cadastrado');
+
+    $bloco = (new CndEstadualDiretaDfFonte)->normalizar($dados)['cnd_estadual'];
+    expect($bloco['status'])->toBe('Negativa')
+        ->and($bloco['mensagem'])->toContain('Junto ao GDF', 'ressalva de cobrança futura')
+        ->and($bloco['mensagem'])->not->toContain('não cadastrado');
+});
+
+it('DF aceita contribuinte cadastrado com a cidade entre o CNPJ e os rótulos', function () {
+    $texto = file_get_contents(base_path('tests/Fixtures/SefazDf/negativa-contribuinte-cidade.txt'));
+    $dados = CertidaoDfDocumento::deTexto($texto, '63112970000107');
+
+    expect($dados)->not->toBeNull()
+        ->and($dados['situacao'])->toBe('NEGATIVA')
+        ->and($dados['sem_inscricao_ativa'])->toBeFalse()
+        ->and($dados['data_validade'])->toBe('2027-03-16');
+
+    // A cidade não pode virar curinga: CNPJ com rótulo, dígitos ou outro CNPJ continuam recusados.
+    foreach ([str_replace('PLANO PILOTO', 'CNPJ: 12', $texto), str_replace('PLANO PILOTO', '44.230.464/0001-60', $texto),
+        str_replace('63.112.970/0001-07', '44.230.464/0001-60', $texto)] as $invalido) {
+        expect(CertidaoDfDocumento::deTexto($invalido, '63112970000107'))->toBeNull();
+    }
+});
+
+it('DF sem ressalva cadastral ainda exige o CNPJ na coluna, número e negativa inequívoca', function () {
+    $texto = file_get_contents(base_path('tests/Fixtures/SefazDf/negativa-com-inscricao.txt'));
+
+    foreach ([str_replace('63.112.970/0001-07', '', $texto).' 63.112.970/0001-07',
+        str_replace('999999999992026', '', $texto), $texto.' POSITIVA'] as $invalido) {
+        expect(CertidaoDfDocumento::deTexto($invalido, '63112970000107'))->toBeNull();
+    }
 });
 
 it('DF recusa outro alvo órgão escopo finalidade situação e data inválida', function () {
@@ -45,13 +89,36 @@ it('DF recusa outro alvo órgão escopo finalidade situação e data inválida',
     }
 });
 
+it('DF libera nova tentativa só com confirmação explícita de zero envios', function (array $envelope, bool $podeTentar) {
+    Http::fake(['rpa-df.test/sefaz-df/certidao' => Http::response($envelope)]);
+
+    $r = app(SefazDfCertidaoProvider::class)->consultar('', ['documento' => '63112970000107',
+        'pedido_id' => '886313e1-3b8a-5372-9b90-0c9aee199e5d']);
+
+    expect($r->status)->toBe('retry')
+        ->and($r->billable)->toBeFalse()
+        ->and($r->price)->toBe(0.0)
+        ->and($r->semRetentativa)->toBe(! $podeTentar)
+        ->and($r->mensagem)->toContain($podeTentar ? 'Nenhum pedido foi enviado' : 'confira a operação');
+    Http::assertSentCount(1);
+})->with([
+    'sem envio' => [['estado' => 'FALHA', 'codigo' => 'DF_NADA_ENVIADO', 'posts' => 0], true],
+    'recusa da origem' => [['estado' => 'FALHA', 'codigo' => 'ORIGEM_DF_RECUSOU_PEDIDO', 'posts' => 1], false],
+    'código divergente' => [['estado' => 'FALHA', 'codigo' => 'DF_NADA_ENVIADO', 'posts' => 1], false],
+    'contagem ausente' => [['estado' => 'FALHA', 'codigo' => 'DF_NADA_ENVIADO'], false],
+    'contagem textual' => [['estado' => 'FALHA', 'codigo' => 'DF_NADA_ENVIADO', 'posts' => '0'], false],
+    'reserva preservada' => [['estado' => 'FALHA', 'codigo' => 'ATO_DF_NAO_CONFERIDO_SEM_REPETICAO', 'posts' => 0], false],
+    'versão anterior' => [['estado' => 'FALHA', 'codigo' => 'VERIFICACAO_NATIVA_NAO_CONCLUIDA'], false],
+]);
+
 it('DF não aceita HTML hash divergente nem contagem adicional e não repete transporte', function () {
     $pdf = file_get_contents(base_path('tests/Fixtures/SefazDf/negativa-original.pdf'));
     foreach ([envelopeDfLocal('<html>erro</html>'), [...envelopeDfLocal($pdf), 'sha256' => 'errado'],
         [...envelopeDfLocal($pdf), 'posts' => 2], [...envelopeDfLocal($pdf), 'relatorios' => 2],
         ['estado' => 'FALHA', 'codigo' => 'VERIFICACAO_NATIVA_NAO_CONCLUIDA']] as $envelope) {
         Http::fake(['rpa-df.test/sefaz-df/certidao' => Http::response($envelope)]);
-        expect(app(SefazDfCertidaoProvider::class)->consultar('', ['documento' => '63112970000107'])->status)->toBe('retry');
+        $resposta = app(SefazDfCertidaoProvider::class)->consultar('', ['documento' => '63112970000107']);
+        expect($resposta->status)->toBe('retry')->and($resposta->semRetentativa)->toBeTrue();
         Http::assertSentCount(1);
     }
 });

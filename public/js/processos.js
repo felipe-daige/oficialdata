@@ -1650,6 +1650,7 @@
                 var mensagem = e.status === 401 ? 'Sua sessão expirou. Entre novamente para retomar esta busca.'
                     : [403, 404].includes(e.status) ? 'Esta busca não está disponível para sua conta.'
                         : 'Sem conexão com o andamento. Seus resultados permanecem salvos. Recarregue a página para retomar.';
+                card.toggleAttribute('data-sessao-expirada', e.status === 401);
                 window.ProcessosAcompanhamento.ligar(card).falhar({ estado: 'Sem atualização', detalhe: mensagem });
                 if ([401, 403, 404].includes(e.status) || falhas >= 5) return;
             }

@@ -5,19 +5,29 @@ import assert from "node:assert/strict";
 
 const template = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
     .match(/<template id="catalogTemplate">[\s\S]*?<\/template>/)[0]
-    .replace(/<link[^>]+>/, "<style>" + readFileSync("public/css/estudio-catalogo.css", "utf8") + "</style>");
+    .replace(/<link[^>]+href="\/css\/([\w-]+\.css)[^>]*>/g, (_, file) =>
+        "<style>" + readFileSync("public/css/" + file, "utf8") + "</style>");
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 try {
     for (const width of [320, 390, 1366, 1920]) {
         const page = await browser.newPage({ viewport: { width, height: width === 1920 ? 1080 : 740 } });
         await page.route("http://localhost/images/**", route => route.fulfill({ path: "public" + new URL(route.request().url()).pathname }));
+        await page.route("http://localhost/css/fonts/**", route => route.fulfill({
+            path: "public" + new URL(route.request().url()).pathname, headers: { "Access-Control-Allow-Origin": "*" },
+        }));
         await page.setContent('<base href="http://localhost/">' + componentes("<x-estudio.header />") + template + '<div id="workspace"></div>');
+        await page.addStyleTag({ path: "public/css/estudio-base.css" });
         await page.addStyleTag({ path: "public/css/estudio.css" });
         await page.addStyleTag({ path: "public/css/estudio-navegacao.css" });
 
         await page.addScriptTag({ path: "public/js/ficha-mascaras.js" });
+        await page.addScriptTag({ path: "public/js/estudio-titulos.js" });
+        await page.addScriptTag({ path: "public/js/estudio-identidade.js" });
         await page.addScriptTag({ path: "public/js/estudio-paginacao.js" });
         await page.addScriptTag({ path: "public/js/consulta-cota.js" });
+        await page.addScriptTag({ path: "public/js/estudio-exemplos.js" });
+        await page.addScriptTag({ path: "public/js/estudio-gaveta.js" });
+        await page.addScriptTag({ path: "public/js/estudio-esqueleto.js" });
         await page.addScriptTag({ path: "public/js/estudio-catalogo.js" });
         await page.evaluate(() => {
             const shadow = document.querySelector("#workspace").attachShadow({ mode: "open" });
@@ -29,26 +39,38 @@ try {
             }));
             const outros = ["Zona eleitoral", "Bens", "Água", ...Array.from({ length: 20 }, (_, i) => "Fonte " + (20 - i))];
             outros.forEach((nome, i) => itens.push({
-                ...itens[0], nome, chave: "extra_" + i, grupo: "Extras", valor: i === 1 ? 0 : 2,
+                ...itens[0], nome, chave: "extra_" + i, grupo: "Consultas de teste", valor: i === 1 ? 0 : 2,
             }));
-            itens[0].cota = { eixo: "especiais", usado: 27, limite: 150, restante: 123, rotulo: "27/150 especiais usadas no mês" };
-            itens[1].cota = { eixo: "cartorio", cartorio: true, restante: 5, rotulo: "3/8 atos usados hoje · só emolumentos" };
-            itens[5].cota = { eixo: "consultas", diaria: true, restante: 1, rotulo: "174/175 usadas hoje" };
+            for (const estado of ["indisponivel", "manutencao", "em_breve", "orcamento"]) {
+                itens.push({ ...itens[0], grupo: "Consultas de teste", nome: "Aviso " + estado.replaceAll("_", " "), chave: estado, estado });
+            }
+            itens[6].descricao = "Aviso eleitoral";
+            itens[0].cota = { eixo: "especiais", usado: 27, limite: 150, restante: 123, quando: "no mês", rotulo: "27/150 especiais usadas no mês" };
+            itens[1].cota = { eixo: "cartorio", cartorio: true, usado: 3, limite: 8, restante: 5, quando: "hoje", rotulo: "3/8 atos usados hoje · só emolumentos" };
+            itens[5].cota = { eixo: "consultas", diaria: true, usado: 174, limite: 175, restante: 1, quando: "hoje", rotulo: "174/175 usadas hoje" };
             const pessoas = Array.from({ length: 12 }, (_, i) => ({
                 id: i + 1, nome: "Ficha " + i, documento: String(52998224720 + i), historico: [],
             }));
+            pessoas[1].documento = "12ABC34501DE35";
             window.estudioCatalogo({ shadow, data: { itens }, fichas: { pessoas } });
         });
         const list = page.locator("#list");
         const names = list.locator(".service .name b");
         const titles = await names.allTextContents();
-        assert.equal(titles.length, 29);
+        assert.equal(titles.length, 33);
         assert.equal(new Set(titles).size, titles.length);
-        assert.deepEqual(titles.slice(5, 10), ["Certidão trabalhista", "Água", "Bens", "Fonte 1", "Fonte 2"]);
-        assert.equal(titles.at(-1), "Zona eleitoral");
+        assert.deepEqual(titles.slice(5, 10), ["Certidão Trabalhista", "Água", "Bens", "Fonte 1", "Fonte 2"]);
+        assert.deepEqual(titles.slice(-5), ["Zona Eleitoral", "Aviso Orcamento", "Aviso em Breve", "Aviso Manutencao", "Aviso Indisponivel"]);
         assert.equal(await page.getByText("Ver todas as consultas").count(), 0);
         const quota = list.locator('[data-a="s:5"]');
-        assert.match(await quota.innerText(), /174\/175 usadas hoje/);
+        assert.equal(await quota.locator(".quotaBadge").textContent(), "174/175 hoje");
+        assert.match(await quota.getAttribute("aria-label"), /174\/175 usadas hoje/);
+        assert.equal(await list.locator(".quotaBadge").first().textContent(), "27/150 no mês");
+        assert.equal(await list.locator(".quotaNote").textContent(), "Só emolumentos");
+        await list.locator('[data-a="info:0"]').click();
+        assert.match(await page.locator("#drawer").innerText(), /Tipo de Documento/);
+        assert.equal(await page.locator("#drawer .planUsage").textContent(), "27/150 especiais usadas no mês");
+        await page.locator('#drawer .dtop [data-a="close"]').click();
         await quota.click();
         assert.match(await page.locator("#cart").textContent(), /Na cota/);
         if (width > 920) {
@@ -69,8 +91,8 @@ try {
         await page.evaluate(() => window.scrollTo(0, 0));
         for (const theme of ["dark", "light"]) {
             await page.locator(".surface").evaluate((el, theme) => el.classList.toggle("dark", theme === "dark"), theme);
-            assert.ok(await list.locator(".planUsage").evaluateAll(items =>
-                items.every(el => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().right <= innerWidth + 1)));
+            assert.ok(await list.locator(".quotaBadge").evaluateAll(items => items.length === 3 && items.every(el =>
+                el.clientHeight < 32 && el.getBoundingClientRect().right < el.closest("button").querySelector(".add").getBoundingClientRect().left)));
             if (process.env.ESTUDIO_CAPTURAS) {
                 await page.mouse.move(1, 1);
                 await page.screenshot({ animations: "disabled", path: `${process.env.ESTUDIO_CAPTURAS}/cotas-${width}-${theme}.png` });
@@ -92,7 +114,7 @@ try {
             await page.mouse.wheel(0, 700);
             await page.waitForFunction(() => document.querySelector("#workspace").shadowRoot.getElementById("list").scrollTop > 0);
             assert.deepEqual(await fixed(), initial);
-            const last = list.locator(".service").last();
+            const last = list.locator(".service:not(.unavailable)").last();
             await last.scrollIntoViewIfNeeded();
             const position = await list.evaluate(el => el.scrollTop);
             await last.click();
@@ -109,10 +131,53 @@ try {
             assert.deepEqual(await names.allTextContents(), ["Bens"]);
             await page.click('[data-a="group:1"]');
             await page.fill("#search", "eleitoral");
-            assert.deepEqual(await names.allTextContents(), ["Zona eleitoral"]);
+            assert.deepEqual(await names.allTextContents(), ["Zona Eleitoral"]);
             await page.fill("#search", "");
             assert.deepEqual(await names.allTextContents(), titles);
         }
+        await page.fill("#search", "aviso");
+        assert.deepEqual(await names.allTextContents(), titles.slice(-5));
+        await page.fill("#search", "");
+        await page.selectOption("#byGroup", { label: "Consultas de Teste" });
+        assert.deepEqual((await names.allTextContents()).slice(-5), titles.slice(-5));
+        await page.click('[data-a="group:0"]');
+        // Uma atualização de saldo também pode alterar preços e disponibilidade.
+        await page.locator("#workspace").evaluate(host => {
+            const itens = [
+                { chave: "cadastro_quod", estado: "indisponivel" },
+                { chave: "pesquisa_previa_bens", estado: "disponivel", valor: 9.52, cota: {
+                    eixo: "cartorio", cartorio: true, usado: 8, limite: 8, quando: "hoje", cheia: true,
+                    valor: 9.52, restante: 0, rotulo: "8/8 atos usados hoje · a partir de R$ 9,52",
+                } },
+                { chave: "participacao_societaria", estado: "disponivel", valor: 2, cota: {
+                    eixo: "especiais", usado: 4, limite: 20, quando: "no teste", peso: 2,
+                    restante: 16, rotulo: "4/20 especiais usadas no teste · exige 2 por alvo",
+                } },
+                { chave: "cndt", estado: "disponivel", valor: 2, cota: {
+                    eixo: "consultas", diaria: true, usado: 175, limite: 175, quando: "hoje", cheia: true,
+                    valor: 2, restante: 0, rotulo: "175/175 usadas hoje · R$ 2,00",
+                } },
+                { chave: "protestos", estado: "disponivel", valor: 4, cota: {
+                    eixo: "especiais", teto_trial: true, cheia: true, usado: 10, limite: 150,
+                    valor: 4, restante: 0, rotulo: "Limite do teste · R$ 4,00",
+                } },
+            ];
+            host.dispatchEvent(new CustomEvent("estudio:cotas", { detail: { itens } }));
+        });
+        assert.equal(await names.last().textContent(), "Endereços e Telefones");
+        assert.equal(await list.locator(".state").textContent(), "Indisponível");
+        assert.match(await list.locator(".unavailable").getAttribute("aria-label"), /Indisponível/);
+        assert.match(await registry.locator(".quotaNote").textContent(), /A partir de R\$\s9,52/);
+        assert.equal(await list.locator('[data-a="s:2"] .quotaBadge').textContent(), "4/20 no teste");
+        assert.equal(await list.locator('[data-a="s:2"] .quotaNote').textContent(), "2 por alvo");
+        assert.equal(await quota.locator(".quotaBadge").textContent(), "175/175 hoje");
+        assert.match(await quota.locator(".quotaNote").textContent(), /R\$\s2,00/);
+        assert.match(await list.locator('[data-a="s:3"] .od-cota').textContent(), /Limite do teste.*R\$\s4,00/);
+        await page.click('[data-a="group:1"]');
+        assert.equal(await names.first().textContent(), "Imóveis por CPF ou CNPJ");
+        assert.equal(await list.locator(".service.unavailable").count(), 5);
+        assert.equal((await names.allTextContents()).at(-6), "Zona Eleitoral");
+        assert.equal((await names.allTextContents()).at(-2), "Endereços e Telefones");
         const row = page.locator('[data-a="s:4"]');
         await row.evaluate(el => el.scrollIntoView({ block: "center" }));
         const original = await row.elementHandle();
@@ -149,6 +214,28 @@ try {
                 assert.ok(box.y + box.height <= height);
                 assert.equal(await last.getAttribute("aria-pressed"), "true");
             }
+        }
+        const target = page.locator("#target .target");
+        if (width <= 920) await target.click();
+        const cards = page.locator(width <= 920 ? "#matches .person" : "#people .person");
+        for (const [index, type] of ["PF", "PJ"].entries()) {
+            const avatar = cards.nth(index).locator(".avatar");
+            assert.equal(await avatar.getAttribute("aria-hidden"), "true");
+            assert.equal(await avatar.textContent(), "");
+            assert.ok(await avatar.locator('svg[data-icone-ficha="' + type + '"]').isVisible());
+        }
+        if (width <= 920) {
+            await cards.nth(1).click();
+            await page.click("#apply");
+            assert.ok(await target.locator('[data-avatar="PJ"]').isVisible());
+            assert.equal(await target.locator("small").textContent(), "12.ABC.345/01DE-35");
+            assert.ok(await target.locator("small").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+            await target.click();
+            await page.click('#matches [data-a="draft:0"]');
+            await page.click("#apply");
+            assert.equal(await target.locator("b").textContent(), "2 fichas selecionadas");
+            assert.ok(await target.locator(".sign svg").isVisible());
+            assert.equal(await target.locator("[data-avatar]").count(), 0);
         }
         await page.close();
     }

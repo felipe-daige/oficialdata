@@ -6,16 +6,21 @@ use App\Models\OabMonitorada;
 use App\Models\Processo;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\EsajProcessosFonteBase;
+use App\Services\Consultas\Fontes\Advocacia\TjbaPjeFonteBase;
 use App\Services\Consultas\ProviderResolver;
 use App\Services\Consultas\Tjmt\ColetaPaginada;
 use App\Services\Monitoramento\ParteDoProcesso;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /** Carteira da OAB pela busca do PRÓPRIO tribunal, nos estados marcados — só onde foi medida. */
 class CarteiraTribunalOab
 {
     private const MAX_PAGINAS = 40; // 25 × 40 = teto de 1.000 do portal
 
-    public function __construct(private FonteRegistry $registry, private ProviderResolver $providers, private ProgressoOab $progresso, private TjbaMilitanciaCarteira $militancia, private ParteDoProcesso $partes) {}
+    private const RETOMADA_BA = 'tjba_militancia:';
+
+    public function __construct(private FonteRegistry $registry, private ProviderResolver $providers, private ProgressoOab $progresso, private ImportarMilitanciaTjba $militancia, private ParteDoProcesso $partes) {}
 
     /** @return list<EsajProcessosFonteBase> */
     private function fontesDe(array $ufs, ?OabMonitorada $oab = null): array
@@ -37,55 +42,97 @@ class CarteiraTribunalOab
             ? 'parcial' : (in_array($uf, $comBusca, true) ? 'completa' : 'intimacoes')])->all();
     }
 
-    /** @return array{fontes: int, processos: int} */
-    public function buscar(OabMonitorada $oab, array $fontesPendentes = []): array
+    /** @return array{fontes: int, processos: int, parcial?: bool, continuar?: bool, fontes_pendentes?: list<string>} */
+    public function buscar(OabMonitorada $oab, array $fontesPendentes = [], ?string $idEntrega = null): array
     {
-        $fontes = $this->fontesDe($oab->estados ?? [$oab->uf], $oab);
-        if ($fontesPendentes !== []) {
+        $inicio = microtime(true);
+        $marcador = $fontesPendentes[0] ?? '';
+        $retomar = str_starts_with($marcador, self::RETOMADA_BA) ? substr($marcador, strlen(self::RETOMADA_BA)) : null;
+        $rodadaBa = $fontesPendentes === [] || $retomar !== null;
+        $grausParciais = $rodadaBa ? [] : $this->progresso->grausParciaisTjba($oab);
+        $ufs = $oab->estados ?? [$oab->uf];
+        $fontes = $this->fontesDe($ufs, $oab);
+        if (! $rodadaBa) {
             $fontes = array_values(array_filter($fontes, fn ($f) => in_array($f->chave(), $fontesPendentes, true)));
         }
         $total = 0;
-        $unidades = array_map(fn ($f) => ['sigla' => $f->siglaCurta(), 'nome' => $this->nomeDe($f)], $fontes);
-        $militancia = $fontesPendentes === [] && ($oab->complemento ?? '') === '' && config('monitoramento_oab.tjba_militancia') && in_array('BA', $oab->estados ?? [$oab->uf], true);
+        $pendentes = [];
+        $unidades = array_map($this->unidadeDe(...), $fontes);
+        $militancia = $rodadaBa && ($oab->complemento ?? '') === '' && config('monitoramento_oab.tjba_militancia') && in_array('BA', $ufs, true);
+        // Se o worker cair antes de enfileirar as demais fontes, a mesma entrega
+        // recupera o resultado já pago. Uma busca nova recebe outro UUID.
+        $chaveEntrega = $militancia && $idEntrega !== null ? 'oab:'.$oab->id.':tjba:entrega:'.$idEntrega : null;
+        if ($chaveEntrega !== null && ($resultado = Cache::get($chaveEntrega)) !== null) {
+            return $resultado;
+        }
+        if ($retomar !== null && ! $militancia) {
+            return ['fontes' => 0, 'processos' => 0];
+        }
         if ($militancia) {
             array_unshift($unidades, ['sigla' => 'TJBA', 'nome' => 'TJBA: Militância']);
         }
-        $this->progresso->carteiraInicio($oab, $unidades);
+        if ($retomar === null) {
+            $this->progresso->carteiraInicio($oab, $unidades, $grausParciais);
+        }
 
         if ($militancia) {
-            // Coleção validada antes de qualquer gravação; falha sobe ao job para retry.
-            $relacao = $this->militancia->consultar($oab->uf.$oab->numero, '01/01/1900', now('America/Sao_Paulo')->format('d/m/Y'));
-            $total += \Illuminate\Support\Facades\DB::transaction(function () use ($oab, $relacao) {
-                $novos = 0;
-                foreach ($relacao['processos'] as $item) {
-                    $p = Processo::withoutGlobalScopes()->firstOrCreate(
-                        ['user_id' => $oab->user_id, 'numero_cnj' => $item['processo']],
-                        ['tribunal' => '8.05', 'monitorado' => false, 'primeira_vez_em' => now(), 'ultima_vez_visto_em' => now()],
-                    );
-                    $this->partes->herdarNaCarteiraOab($p);
-                    $extras = $p->extras ?? [];
-                    $extras['tjba_militancia'][$oab->uf.$oab->numero] = ['inicio' => $relacao['inicio'], 'fim' => $relacao['fim'], 'atuacoes' => $item['atuacoes']];
-                    $p->update(['extras' => $extras]);
-                    $novo = ! \Illuminate\Support\Facades\DB::table('oab_processos')->where('oab_monitorada_id', $oab->id)->where('processo_id', $p->id)->exists();
-                    $oab->vincular($p->id, 'tribunal');
-                    $novos += $novo ? 1 : 0;
-                }
+            $carga = $this->militancia->executar($oab, $retomar, $inicio);
+            if ($carga === null) {
+                return ['fontes' => 0, 'processos' => 0];
+            }
+            $total += $carga['novos'];
+            if ($carga['continuar']) {
+                $this->progresso->carteiraFonte($oab, 0, $carga['andamento'], $unidades);
 
-                return $novos;
-            });
-            $this->progresso->carteiraFonte($oab, 1, $unidades[1]['nome'] ?? null);
+                $resultado = ['fontes' => count($unidades), 'processos' => $total, 'continuar' => true,
+                    'fontes_pendentes' => [self::RETOMADA_BA.$carga['geracao']]];
+                $this->registrarEntrega($chaveEntrega, $resultado);
+
+                return $resultado;
+            }
+
+            // Somente o nome completo da Militância validada habilita o PJe na carteira.
+            $pje = [];
+            if (preg_match('/^\S+\s+\S+/u', $carga['nome'])) {
+                foreach (['tjba_pje_primeiro_grau', 'tjba_pje_segundo_grau'] as $chave) {
+                    $fonte = $this->registry->get($chave);
+                    if ($fonte instanceof TjbaPjeFonteBase && $fonte->pronta()) {
+                        $pje[] = $fonte;
+                    }
+                }
+            }
+            if ($pje !== []) {
+                // Um job de 540 s comporta os dois graus. As demais fontes seguem em outra
+                // passagem, sem consumir o tempo do PJe nem repeti-lo em caso de falha.
+                $pendentes = array_map(fn ($f) => $f->chave(), $fontes);
+                $fontes = $pje;
+                array_splice($unidades, 1, 0, array_map($this->unidadeDe(...), $pje));
+            }
+            $this->progresso->carteiraFonte($oab, 1, $unidades[1]['nome'] ?? null, $unidades);
         }
 
         $falhaTjba = null;
-        $continuar = false;
-        $pendentes = [];
+        $continuar = $pendentes !== [];
         foreach ($fontes as $i => $fonte) {
             try {
-                $total += $this->daFonte($oab, $fonte);
+                if ($fonte instanceof TjbaPjeFonteBase) {
+                    // Reserve um minuto para os vínculos e a finalização do job.
+                    $tempo = (int) (($inicio + 480 - microtime(true)) / (count($fontes) - $i));
+                    [$novos, $parcial] = $this->militancia->consultarGrau($oab, $carga['geracao'],
+                        $fonte->grausAtendidos()[0], fn () => $this->daFonteTjbaPje($oab, $fonte, $carga['nome'], min(210, $tempo)));
+                    $total += $novos;
+                    if ($parcial) {
+                        $grausParciais[] = $fonte->grausAtendidos()[0];
+                    }
+                } else {
+                    $total += $this->daFonte($oab, $fonte);
+                }
             } catch (\Throwable $e) {
                 // Um portal que cai não pode levar os outros junto: a busca semanal tenta de novo.
                 report($e);
-                if (array_intersect(['8.05', '8.09', '8.11'], $fonte->tribunaisAtendidos())) {
+                if ($fonte instanceof TjbaPjeFonteBase) {
+                    $grausParciais[] = $fonte->grausAtendidos()[0];
+                } elseif (array_intersect(['8.05', '8.09', '8.11'], $fonte->tribunaisAtendidos())) {
                     $falhaTjba = $e;
                 }
             }
@@ -108,18 +155,61 @@ class CarteiraTribunalOab
         if ($falhaTjba !== null) {
             throw new \RuntimeException('A busca da carteira no tribunal não foi concluída; os vínculos já encontrados foram preservados.', 0, $falhaTjba);
         }
-        if ($continuar) {
-            return ['fontes' => count($unidades), 'processos' => $total, 'continuar' => true, 'fontes_pendentes' => $pendentes];
+        $resultado = ['fontes' => count($unidades), 'processos' => $total];
+        if ($militancia && ! $this->militancia->vigente($oab)) {
+            return $resultado;
         }
-        $oab->update(['carteira_buscada_em' => now()]);
-        $this->progresso->carteiraFim($oab);
+        if ($grausParciais !== []) {
+            // As retomadas de MT/GO não devem repetir o PJe nem apagar suas pendências.
+            $this->progresso->carteiraParcialTjba($oab, $grausParciais, $continuar);
+        }
+        if ($continuar) {
+            $resultado += ['continuar' => true, 'fontes_pendentes' => $pendentes];
+        } elseif ($grausParciais !== []) {
+            $resultado['parcial'] = true;
+        } else {
+            $oab->update(['carteira_buscada_em' => now()]);
+            $this->progresso->carteiraFim($oab);
+        }
+        if ($militancia) {
+            $this->registrarEntrega($chaveEntrega, $resultado);
+            $this->militancia->encerrar($oab, $carga['geracao']);
+        }
 
-        return ['fontes' => count($unidades), 'processos' => $total];
+        return $resultado;
     }
 
-    /** `TJSP-1` → `TJSP 1º grau`: o que a frase do cartão diz que está rodando. */
+    private function registrarEntrega(?string $chave, array $resultado): void
+    {
+        if ($chave !== null && ! Cache::put($chave, $resultado, 4 * 3600)) {
+            throw new \RuntimeException('Não foi possível registrar a entrega da carteira do TJBA.');
+        }
+    }
+
+    /** O cartão pagina por chave ou sigla. No TJBA, uma mesma sigla identifica vários sistemas. */
+    private function unidadeDe(EsajProcessosFonteBase $fonte): array
+    {
+        $unidade = ['sigla' => $fonte->siglaCurta(), 'nome' => $this->nomeDe($fonte)];
+        if (str_starts_with($fonte->chave(), 'tjba_')) {
+            $unidade['chave'] = $fonte->chave();
+        }
+
+        return $unidade;
+    }
+
     private function nomeDe(EsajProcessosFonteBase $fonte): string
     {
+        $sistema = match ($fonte->chave()) {
+            'tjba_pje_primeiro_grau', 'tjba_pje_segundo_grau' => 'PJe',
+            'tjba_eproc_primeiro_grau' => 'eproc',
+            'tjba_saj_primeiro_grau', 'tjba_saj_segundo_grau' => 'SAJ',
+            'tjba_projudi_primeiro_grau' => 'Projudi',
+            default => null,
+        };
+        if ($sistema !== null) {
+            return 'TJBA '.$sistema.' '.$fonte->grausAtendidos()[0].'º grau';
+        }
+
         if ($fonte->chave() === 'tjgo_projudi_processos') {
             return 'TJGO: Projudi público, 1º e 2º grau';
         }
@@ -129,6 +219,43 @@ class CarteiraTribunalOab
         }
 
         return explode('-', $fonte->siglaCurta())[0].' '.($fonte->grausAtendidos()[0] ?? 1).'º grau';
+    }
+
+    /** @return array{int, bool} Quantidade nova e indicação de leitura parcial. */
+    private function daFonteTjbaPje(OabMonitorada $oab, TjbaPjeFonteBase $fonte, string $nome, int $tempo): array
+    {
+        if ($tempo <= 30 || $this->registry->indisponivel($fonte->chave())) {
+            return [0, true];
+        }
+        $r = $this->providers->resolver($fonte->provider())->consultar($fonte->slug(), [
+            'carteira_oab' => true, 'nome_advogado' => $nome, 'oab' => $oab->oab()->paraDjen(),
+            // Uma janela inicial e até duas subdivisões (1 + 2 + 4). O teto do portal ainda se aplica.
+            'max_buscas' => 7, 'tempo_max_s' => $tempo,
+        ]);
+        $dados = $r->raw['data'][0] ?? [];
+        $parcial = ! empty($dados['relacao_truncada']) || ! empty($dados['periodos_pendentes']) || ! empty($dados['fichas_truncadas']);
+        if ($r->status === 'nao_encontrado') {
+            return [0, $parcial];
+        }
+        $itens = $dados['processos'] ?? null;
+        if ($r->status !== 'sucesso' || ! is_array($itens)) {
+            return [0, true];
+        }
+
+        return DB::transaction(function () use ($oab, $fonte, $itens, $parcial) {
+            if (! $this->militancia->vigente($oab, bloquear: true)) {
+                return [0, true];
+            }
+            $novos = 0;
+            foreach ($itens as $item) {
+                if (($item['identidade_confirmada'] ?? false) === true && ($item['oab_na_ficha'] ?? false) === true
+                    && preg_match('/^\d{13}805\d{4}$/D', preg_replace('/\D/', '', (string) ($item['processo'] ?? '')))) {
+                    $novos += $this->entrar($oab, $item['processo'], $fonte, $item) ? 1 : 0;
+                }
+            }
+
+            return [$novos, $parcial];
+        });
     }
 
     private function daFonte(OabMonitorada $oab, EsajProcessosFonteBase $fonte): int
@@ -197,7 +324,7 @@ class CarteiraTribunalOab
             $dados = $r->raw['data'][0] ?? [];
             $anterior = $oab->carteira_tjmt;
             $estado = ColetaPaginada::avancar($estado, $dados, $fonte->paginaMaximaConsultavel());
-            $total += \Illuminate\Support\Facades\DB::transaction(function () use ($dados, $oab, $fonte, $estado, $anterior) {
+            $total += DB::transaction(function () use ($dados, $oab, $fonte, $estado, $anterior) {
                 $atual = OabMonitorada::lockForUpdate()->find($oab->id);
                 if (! $atual || $atual->status !== 'ativa' || $atual->oab()->paraDjen() !== $oab->oab()->paraDjen()
                     || $atual->estados !== $oab->estados || $atual->carteira_tjmt != $anterior) {
@@ -256,7 +383,7 @@ class CarteiraTribunalOab
                 'proxima_pagina' => $pagina + 1, 'restritos' => ($estado['restritos'] ?? 0) + $dados['resultados_restritos'],
                 'concluida' => $pagina >= $dados['paginas'],
                 'limitada' => false]);
-            $total += \Illuminate\Support\Facades\DB::transaction(function () use ($itens, $oab, $fonte, $estado) {
+            $total += DB::transaction(function () use ($itens, $oab, $fonte, $estado) {
                 $novos = 0;
                 foreach ($itens as $item) {
                     $novos += $this->entrar($oab, $item['processo'], $fonte, $item) ? 1 : 0;
@@ -323,7 +450,7 @@ class CarteiraTribunalOab
                 $estado['recorte'] = 'padrao';
                 $estado['proxima_pagina'] = 1;
             }
-            $total += \Illuminate\Support\Facades\DB::transaction(function () use ($itens, $oab, $fonte, $estado) {
+            $total += DB::transaction(function () use ($itens, $oab, $fonte, $estado) {
                 $novos = 0;
                 foreach ($itens as $item) {
                     $novos += $this->entrar($oab, $item['processo'], $fonte, $item) ? 1 : 0;
@@ -357,7 +484,7 @@ class CarteiraTribunalOab
         );
 
         $this->partes->herdarNaCarteiraOab($p);
-        $novo = ! \Illuminate\Support\Facades\DB::table('oab_processos')->where('oab_monitorada_id', $oab->id)->where('processo_id', $p->id)->exists();
+        $novo = ! DB::table('oab_processos')->where('oab_monitorada_id', $oab->id)->where('processo_id', $p->id)->exists();
         $oab->vincular($p->id, 'tribunal');
 
         return $novo;

@@ -145,6 +145,50 @@ it('publica todas as dependências e agrega as últimas 24 h sem abrir, enfileir
     Http::assertNothingSent();
 });
 
+it('omite um incidente encerrado em fonte automática sem apagar notas ou datas válidas', function () {
+    $token = tokenSaudeRelatorios();
+    config(['advocacia.grupos' => []]);
+    $recuperadas = ['protestos', 'sigef_parcelas', 'sigef_detalhes_parcela'];
+    $chaves = [...$recuperadas, 'cndt', 'cnd_federal', 'crf_fgts', 'certidao_trf'];
+    $this->mock(App\Services\Api\FontesRelatoriosParceiro::class, function ($mock) use ($chaves) {
+        $mock->shouldReceive('produtos')->once()->andReturn(['relatorio-inquilino' => [
+            'fontes' => $chaves, 'essenciais' => [], 'essenciais_por_pessoa' => ['PF' => [], 'PJ' => []],
+        ]]);
+    });
+    $incidente = [
+        'origem' => IntegracaoStatus::ORIGEM_AUTO, 'mensagem' => 'Indisponibilidade temporária.',
+        'detectado_em' => now()->subHours(3), 'previsao_disponibilidade_em' => '2026-12-16',
+    ];
+    foreach ($recuperadas as $chave) {
+        fonteSaudeRelatorios($chave, IntegracaoStatus::STATUS_OPERACIONAL, $incidente);
+    }
+    fonteSaudeRelatorios('cndt', IntegracaoStatus::STATUS_OPERACIONAL, [
+        'origem' => IntegracaoStatus::ORIGEM_MANUAL, 'mensagem' => 'Atendimento em horário especial.',
+    ] + $incidente);
+    fonteSaudeRelatorios('cnd_federal', IntegracaoStatus::STATUS_FORA, $incidente);
+    fonteSaudeRelatorios('crf_fgts', IntegracaoStatus::STATUS_DEGRADADO, $incidente);
+    fonteSaudeRelatorios('certidao_trf', IntegracaoStatus::STATUS_OPERACIONAL, ['mensagem' => null] + $incidente);
+
+    $dados = $this->withToken($token)->getJson($this->rota)->assertOk()->json('data');
+    $fontes = array_column($dados['fontes'], null, 'chave');
+    foreach ($recuperadas as $chave) {
+        expect($fontes[$chave])->toHaveKeys(['mensagem', 'desde', 'previsao'])->toMatchArray([
+            'status' => 'operacional', 'mensagem' => null, 'desde' => null, 'previsao' => null,
+        ]);
+    }
+    $datas = ['desde' => '2026-12-14T14:02:00Z', 'previsao' => '2026-12-16'];
+    expect($fontes['cndt'])->toMatchArray(['status' => 'operacional', 'mensagem' => 'Atendimento em horário especial.'] + $datas)
+        ->and($fontes['cnd_federal'])->toMatchArray(['status' => 'fora', 'mensagem' => $incidente['mensagem']] + $datas)
+        ->and($fontes['crf_fgts'])->toMatchArray(['status' => 'degradado', 'mensagem' => $incidente['mensagem']] + $datas)
+        ->and($fontes['certidao_trf'])->toMatchArray(['status' => 'operacional', 'mensagem' => null] + $datas)
+        ->and($dados['produtos'][0]['status'])->toBe('degradado');
+
+    // Só a resposta da API muda. O histórico e o painel de operação mantêm os registros.
+    expect(IntegracaoStatus::whereIn('chave', $recuperadas)->where('mensagem', $incidente['mensagem'])
+        ->whereNotNull('detectado_em')->whereNotNull('previsao_disponibilidade_em')->count())->toBe(3);
+    Http::assertNothingSent();
+});
+
 it('aplica o mesmo status publicado e mantém a foto por 60 segundos', function () {
     $token = tokenSaudeRelatorios();
     $fonte = fonteSaudeRelatorios('cndt', IntegracaoStatus::STATUS_DEGRADADO);
@@ -213,32 +257,77 @@ it('fonte essencial de um tipo de pessoa só derruba o produto para esse tipo', 
     expect($kit['status'])->toBe('fora')->and($kit['fora_para'])->toBe(['PF', 'PJ']);
 });
 
-it('reserva caída não degrada o produto enquanto outra fonte da mesma cadeia está operacional', function () {
-    // 15/12/2026: o resumo nacional (Sollos desligou) e o CENPROT SP (API pausada) degradavam o
-    // Posso comprar? e o Posso alugar? com a consulta de protestos com datas respondendo. A
-    // composição pega a primeira candidata disponível; reserva parada não muda a entrega.
+it('publica só a nacional de protestos mesmo quando o antigo registro estadual parece operacional', function () {
+    ligarBasesDePessoa();
+    $estadual = fonteSaudeRelatorios('cenprot_sp_protestos', IntegracaoStatus::STATUS_OPERACIONAL);
+    fonteSaudeRelatorios('protestos', IntegracaoStatus::STATUS_FORA);
+    $dados = $this->withToken(tokenSaudeRelatorios())->getJson($this->rota)->assertOk()->json('data');
+    $produtos = collect($dados['produtos'])->keyBy('chave');
+
+    expect(collect($dados['fontes'])->pluck('chave'))->not->toContain('cenprot_sp_protestos', 'protestos_resumo')
+        ->and($estadual->fresh()->status)->toBe(IntegracaoStatus::STATUS_OPERACIONAL);
+    foreach ($produtos as $produto) {
+        expect($produto['fontes'])->not->toContain('cenprot_sp_protestos', 'protestos_resumo')
+            ->and($produto['fontes_cobertas'])->not->toContain('cenprot_sp_protestos', 'protestos');
+    }
+    foreach (['relatorio-imovel:compra', 'relatorio-inquilino', 'documento:protestos'] as $chave) {
+        expect($produtos[$chave]['fontes'])->toContain('protestos')
+            ->and($produtos[$chave]['status'])->not->toBe('operacional');
+    }
+    expect($produtos['documento:protestos']['status'])->toBe('fora');
+    Http::assertNothingSent();
+});
+
+it('informa em qual produto a reserva cobre a falha e preserva as falhas das origens', function () {
     config(['advocacia.grupos' => []]);
-    $cadeia = ['protestos', 'protestos_resumo', 'cenprot_sp_protestos'];
-    $this->mock(App\Services\Api\FontesRelatoriosParceiro::class, function ($mock) use ($cadeia) {
-        $mock->shouldReceive('produtos')->andReturn(['relatorio-inquilino' => [
-            'fontes' => ['registradores_matricula', ...$cadeia], 'essenciais' => [],
-            'essenciais_por_pessoa' => ['PF' => [], 'PJ' => []],
-        ]]);
-        $mock->shouldReceive('cadeiasDeReserva')->andReturn([$cadeia]);
+    $direta = 'trf1_pje_segundo_grau';
+    $reserva = 'pdpj_processos_trf1_g2';
+    $degradada = 'tjpb_pje_primeiro_grau';
+    $fontes = [$direta, $reserva, $degradada];
+    $this->mock(App\Services\Api\FontesRelatoriosParceiro::class, function ($mock) use ($direta, $fontes) {
+        $comum = ['essenciais' => [], 'essenciais_por_pessoa' => ['PF' => [], 'PJ' => []]];
+        $mock->shouldReceive('produtos')->andReturn([
+            'documento:processos' => ['fontes' => $fontes] + $comum,
+            'relatorio-inquilino' => ['fontes' => [$direta]] + $comum,
+        ]);
+        $mock->shouldReceive('cobertasNaBuscaNacional')->once()->with($fontes, Mockery::type('array'))->andReturn([$direta => true]);
     });
-    fonteSaudeRelatorios('registradores_matricula', IntegracaoStatus::STATUS_OPERACIONAL);
-    $principal = fonteSaudeRelatorios('protestos', IntegracaoStatus::STATUS_OPERACIONAL);
-    fonteSaudeRelatorios('protestos_resumo', IntegracaoStatus::STATUS_MANUTENCAO);
+    fonteSaudeRelatorios($direta, IntegracaoStatus::STATUS_FORA);
+    fonteSaudeRelatorios($reserva, IntegracaoStatus::STATUS_OPERACIONAL);
+    fonteSaudeRelatorios($degradada, IntegracaoStatus::STATUS_DEGRADADO);
+
+    $data = $this->withToken(tokenSaudeRelatorios())->getJson($this->rota)->assertOk()->json('data');
+    $produtos = collect($data['produtos'])->keyBy('chave');
+    expect($produtos['documento:processos'])->toMatchArray([
+        'fontes' => $fontes, 'fontes_cobertas' => [$direta], 'status' => 'degradado',
+    ])->and($produtos['relatorio-inquilino'])->toMatchArray(['fontes_cobertas' => [], 'status' => 'degradado'])
+        ->and(collect($data['fontes'])->firstWhere('chave', $direta)['status'])->toBe('fora');
+});
+
+it('a queda da nacional degrada os relatórios e interrompe o documento avulso de protestos', function () {
+    config(['advocacia.grupos' => []]);
+    $this->mock(App\Services\Api\FontesRelatoriosParceiro::class, function ($mock) {
+        $relatorio = ['fontes' => ['protestos'], 'essenciais' => [], 'essenciais_por_pessoa' => ['PF' => [], 'PJ' => []]];
+        $mock->shouldReceive('produtos')->andReturn([
+            'relatorio-inquilino' => $relatorio,
+            'relatorio-imovel:compra' => $relatorio,
+            'documento:protestos' => [
+                'fontes' => ['protestos'], 'essenciais' => ['protestos'],
+                'essenciais_por_pessoa' => ['PF' => ['protestos'], 'PJ' => ['protestos']],
+            ],
+        ]);
+    });
+    $nacional = fonteSaudeRelatorios('protestos', IntegracaoStatus::STATUS_OPERACIONAL);
     fonteSaudeRelatorios('cenprot_sp_protestos', IntegracaoStatus::STATUS_FORA);
-    $status = fn () => collect(app(App\Services\Api\SaudeRelatoriosApi::class)->ler()['produtos'])
-        ->firstWhere('chave', 'relatorio-inquilino')['status'];
+    $ler = fn () => collect(app(App\Services\Api\SaudeRelatoriosApi::class)->ler()['produtos'])->keyBy('chave');
+    expect($ler()->pluck('status')->unique()->all())->toBe(['operacional']);
 
-    expect($status())->toBe('operacional');
-
-    // A cadeia inteira parada: aí o protesto deixa de sair e o produto degrada.
-    $principal->update(['status' => IntegracaoStatus::STATUS_FORA]);
+    $nacional->update(['status' => IntegracaoStatus::STATUS_FORA]);
     $this->travel(61)->seconds();
-    expect($status())->toBe('degradado');
+    $produtos = $ler();
+    expect($produtos['documento:protestos'])->toMatchArray(['fontes_cobertas' => [], 'status' => 'fora'])
+        ->and($produtos['relatorio-inquilino'])->toMatchArray(['fontes_cobertas' => [], 'status' => 'degradado'])
+        ->and($produtos['relatorio-imovel:compra'])->toMatchArray(['fontes_cobertas' => [], 'status' => 'degradado']);
 });
 
 it('na busca nacional a reserva do PDPJ cobre a fonte própria fora, e só onde ela de fato assume', function (array $estados, array $cobertas) {
@@ -287,4 +376,37 @@ it('as duas bases juntas ficam fora quando só uma delas cai, e a outra consulta
     expect($produtos['documento:endereco-completo']['status'])->toBe('fora')
         ->and($produtos['documento:contatos-enderecos']['status'])->toBe('fora')
         ->and($produtos['documento:endereco-recente']['status'])->toBe('operacional');
+});
+
+it('lê só as dependências da Ficha com os mesmos estados e motivos do catálogo completo', function () {
+    ligarBasesDePessoa();
+    fonteSaudeRelatorios('cndt', 'degradado', ['mensagem' => 'Intermitência']);
+    fonteSaudeRelatorios('cnd_federal', 'fora');
+    fonteSaudeRelatorios('nao_pertence_ao_produto', 'operacional');
+    config(['consultas.fontes_pausadas' => ['crf_fgts']]);
+    $composicao = app(\App\Services\Api\FontesRelatoriosParceiro::class)->produtos();
+    $chaves = array_values(array_unique(array_merge(...array_column($composicao, 'fontes'))));
+    $resumir = fn ($linhas) => $linhas->keyBy('chave')->sortKeys()
+        ->map(fn ($linha) => $linha->only(['nome', 'status', 'mensagem', 'motivo_auto', 'detectado_em', 'previsao_disponibilidade_em']))->all();
+    $status = app(StatusIntegracoesService::class);
+    $completa = $resumir($status->listar($chaves)->whereIn('chave', $chaves));
+    $apenas = $status->listarDependencias($chaves);
+
+    expect($resumir($apenas))->toEqual($completa)
+        ->and($apenas->pluck('chave')->all())->not->toContain('nao_pertence_ao_produto')
+        ->and($apenas->firstWhere('chave', 'cndt')->relationLoaded('atualizadoPor'))->toBeFalse()
+        ->and($status->listarDependencias([]))->toBeEmpty();
+});
+
+it('produz os sinais do catálogo da Ficha sem montar preço, cota ou logotipo', function () {
+    $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);
+    $chaves = ['cndt', 'crf_fgts', 'cadastro_pf', 'cnd_federal', 'tjpb_pje_primeiro_grau'];
+    $campos = ['chave', 'nome', 'estado', 'so_falta_liberar_conta', 'motivo_manutencao'];
+    $itens = fn ($grupos) => collect($grupos)->pluck('fontes')->flatten(1)->keyBy('chave')->sortKeys();
+    $completo = $itens($catalogo->grupos())->only($chaves)->map(fn ($item) => array_intersect_key($item, array_flip($campos)));
+    $apenas = $itens($catalogo->gruposParaStatus($chaves));
+
+    expect($apenas->has('cndt'))->toBeTrue()
+        ->and($apenas->all())->toEqual($completo->all())
+        ->and($catalogo->gruposParaStatus([]))->toBe([]);
 });

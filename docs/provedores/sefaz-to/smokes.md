@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-14
+atualizado: 2026-12-21
 owner: OficialData
 tags: [provedor, sefaz-to, cnd-estadual]
 ---
@@ -43,3 +43,26 @@ Release `d9c1b248-d042db642ad6` (PR #405, sessão CDP aberta antes de navegar), 
 16h56m24s, validade até 13/01/2027, identidade do PDF conferida, arquivada em `comprovantes/1/2026/12/`.
 76 s de ponta a ponta, um token de US$ 0,0155, R$ 0 de cobrança (chamada fora de lote). Em seguida o
 `RPA_SEFAZ_TO_BASE_URL` entrou no `.env` e o resolver passou a escolher a fonte própria para alvo de TO.
+
+## 21/12/2026 · Diagnóstico dos pedidos de 16/12
+
+Na release `d9c1b248-d042db642ad6`, o pedido `6ba736dd` gravou o original às 20h05min21s
+de São Paulo. O pedido seguinte, `aeb1ab01`, de outro alvo, registrou o envio às 20h06min19s
+e a recusa às 20h07min10s. A recusa informa `IMPRIMIR`, clique e zero bytes. O journal
+registrou só início e fim. Não há status, erro de leitura ou destino da impressão nesse ato.
+
+A sonda preservada de 10/12 observava novas abas. Registrou POST em `hecwbimp` e GET em
+`arecrpcnd`, ambos HTTP 200, PDF na página original e nenhuma nova aba. O
+[script de impressão](https://www.sefaz.to.gov.br/cnd/static/hecwbimp.js) delega `IMPCND`
+ao servidor. A [biblioteca GeneXus](https://www.sefaz.to.gov.br/cnd/static/gxgral.js) admite
+redirecionamento e popup. Não há prova de qual comando ou status voltou em 16/12.
+Conferência de arquivos, journal e scripts públicos, sem Chrome, emissão ou gasto adicional.
+
+## 21/12/2026 · Publicação do registro de falhas
+
+No CJF, `oficialdata-sefaz-to` passou de `d9c1b248-d042db642ad6` para
+`90e7e043-d7759f755325` (PR #677). Manifesto de 410 arquivos conferido e 17 testes
+locais aprovados. GET autenticado de `/estado` na porta 3030 devolveu HTTP 200 e a
+nova revisão. PID renovado, início confirmado no journal sem erro ou reinício automático.
+Quatro pastas de atos antes e depois. Sem abrir navegador ou emitir. A verificação
+comprova a partida do serviço e não esclarece a impressão de 16/12.

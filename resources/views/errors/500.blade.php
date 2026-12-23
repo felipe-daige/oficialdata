@@ -12,8 +12,8 @@
      *   - qualquer query, model, `AccountContext`, `route()` por nome, `extends` de layout, componente
      *     Blade ou bundle do Vite (manifest ausente é, ele próprio, causa de 500).
      *
-     * Permitido: `config()` (array já em memória/cache), `asset()` (só monta URL) e caminhos
-     * literais. Recarregar é `location.reload()` no cliente, sem PHP. É por isso que o visual do
+     * A verificação de contato lê só o caminho da requisição. Se ela falhar, a tela continua
+     * sem o atalho. Recarregar é `location.reload()` no cliente, sem PHP. É por isso que o visual do
      * design system entra como CSS inline em vez de bundle — e por isso o botão de tela inicial
      * aponta para `/app/dashboard` fixo: a página não tem como saber se há sessão.
      */
@@ -161,10 +161,12 @@
                         <a class="btn btn-secundario" href="/app/dashboard">Voltar ao início</a>
                     </div>
 
-                    <p class="nota">
-                        Precisa de ajuda?
-                        <a href="{{ config('support.whatsapp_url') }}" target="_blank" rel="noopener">{{ config('support.contact_label') }}</a>.
-                    </p>
+                    @unless(rescue(fn () => \App\Support\Landing\NavegacaoPublica::emConsultaCnpj(), true, false))
+                        <p class="nota">
+                            Precisa de ajuda?
+                            <a href="{{ config('support.whatsapp_url') }}" target="_blank" rel="noopener">{{ config('support.contact_label') }}</a>.
+                        </p>
+                    @endunless
                 </div>
             </main>
 

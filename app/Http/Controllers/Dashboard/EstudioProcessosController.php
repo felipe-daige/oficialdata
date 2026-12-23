@@ -4,8 +4,11 @@ namespace App\Http\Controllers\Dashboard;
 
 use App\Models\Processo;
 use App\Models\ProcessoPasta;
+use App\Services\Monitoramento\Estudio\AgendaEstudio;
 use App\Services\Monitoramento\Estudio\AtosEstudio;
 use App\Services\Monitoramento\Estudio\CarteiraEstudio;
+use App\Services\Monitoramento\Estudio\ListasEstudio;
+use App\Services\Monitoramento\Estudio\QuadroEstudio;
 use App\Support\AccountContext;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
@@ -49,9 +52,11 @@ class EstudioProcessosController
 
     public function index()
     {
-        return response()->view('autenticado.processos.estudio', [
-            'dados' => $this->carteira->montar($this->contexto()),
-        ])->header('Cache-Control', 'private, no-store');
+        $ctx = $this->contexto();
+
+        return \App\Support\Monitoramento\LeituraProcessos::durante(fn () => response()->view('autenticado.processos.estudio', [
+            'dados' => $this->carteira->montar($ctx),
+        ])->header('Cache-Control', 'private, no-store'));
     }
 
     // Preenchimento único. Cotação e confirmação continuam no fluxo de busca por parte.
@@ -63,23 +68,160 @@ class EstudioProcessosController
         return redirect()->route('app.processos.index')->with('estudio_busca_'.$conta, $dados['termo']);
     }
 
-    public function atos(Request $request)
+    private function resposta(array $dados)
+    {
+        return response()->json($dados, options: JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function resumo()
+    {
+        return $this->resposta($this->carteira->montar($this->contexto()));
+    }
+
+    private const PAGINA = ['integer', 'min:1', 'max:100000'];
+
+    private const FILTROS = [
+        'q' => ['nullable', 'string', 'max:200'],
+        'origin' => ['nullable', 'string', 'max:600'],
+        'court' => ['nullable', 'string', 'max:120'],
+        'lawyer' => ['nullable', 'string', 'max:300'],
+        'client' => ['nullable', 'string', 'max:600'],
+    ];
+
+    public function carteira(Request $request, ListasEstudio $listas)
+    {
+        $ctx = $this->contexto();
+        $dados = $request->validate([
+            ...self::FILTROS, 'pagina' => self::PAGINA, 'tamanho' => ['integer', 'between:1,100'],
+            'pasta' => ['integer', 'min:-1'], 'fora' => ['integer', 'min:1'],
+            'status' => ['in:Monitorado,Na carteira,Pausado'], 'ordem' => ['in:latest,client'],
+            'tipoBusca' => ['in:Parte,OAB,CPF ou CNPJ,CNJ'], 'origem' => ['in:OAB,CPF,CNPJ,Nome,CNJ'],
+            'favoritos' => ['boolean'], 'meta' => ['boolean'], 'seletor' => ['boolean'],
+        ]);
+
+        return $this->resposta($listas->carteira($ctx, $dados));
+    }
+
+    public function filtros(ListasEstudio $listas)
+    {
+        $filtros = $listas->opcoes($this->conta());
+        $filtros['sources'] = $filtros['sources']->where('total', '>', 0)
+            ->map(fn ($f) => array_intersect_key($f, array_flip(['key', 'name', 'type', 'docSuffix', 'coverage'])))->values();
+
+        return $this->resposta($filtros);
+    }
+
+    public function fontes(Request $request, ListasEstudio $listas)
     {
         $conta = $this->conta();
-        $v = $request->validate([
-            'processo' => ['nullable', 'required_with:ato', 'integer', 'min:1'],
-            'ato' => self::ATO, 'pagina' => ['integer', 'min:1', 'max:100000'],
-            'filtro' => ['in:todas,pendentes,favoritos'],
+        $dados = $request->validate(['tipo' => ['in:oab,people'], 'pagina' => self::PAGINA]);
+
+        return $this->resposta($listas->fontes($conta, $dados['tipo'] ?? 'oab', $dados['pagina'] ?? 1));
+    }
+
+    public function quadro(Request $request, QuadroEstudio $quadro)
+    {
+        $conta = $this->conta();
+        $dados = $request->validate([
+            'centro' => ['nullable', 'string', 'max:2000'], 'grupo' => ['nullable', 'string', 'max:2000'],
+            'q' => ['nullable', 'string', 'max:200'], 'processo' => ['integer', 'min:1'],
+            'grupos' => self::PAGINA, 'pagina' => self::PAGINA, 'lista' => ['boolean'], 'seletor' => ['boolean'],
         ]);
-        $processo = $v['processo'] ?? null;
+
+        return $this->resposta($quadro->pagina($conta, $dados));
+    }
+
+    public function agenda(Request $request, AgendaEstudio $agenda)
+    {
+        $conta = $this->conta();
+        $dados = $request->validate([
+            'dia' => self::DATA, 'modo' => ['in:resumo,month,week,list'],
+            'tipo' => ['integer', 'between:0,3'], 'responsavel' => ['integer', 'min:1'],
+            'situacao' => ['in:open,done'], 'pagina' => self::PAGINA, 'semana' => self::PAGINA,
+            'tamanho' => ['integer', 'between:1,100'],
+        ]);
+        $lista = $agenda->pagina($conta, $dados);
+
+        return $this->resposta($lista + ['cases' => $this->carteira->cabecalhos($conta, collect($lista['tasks'])->pluck('process')->all())]);
+    }
+
+    public function compromisso(int $processo, string $id, AgendaEstudio $agenda)
+    {
+        return $this->resposta($agenda->obter($this->processo($processo), $processo, $id));
+    }
+
+    public function detalhes(Request $request, int $processo, AgendaEstudio $agenda, ListasEstudio $listas)
+    {
+        $conta = $this->processo($processo);
+        $v = $request->validate(['notas' => self::PAGINA, 'tarefas' => self::PAGINA, 'ato' => self::ATO]);
+        $ato = $v['ato'] ?? null;
+        $selecionado = $ato ? $this->atos->obter($conta, $processo, $ato) : null;
+        $notas = DB::table('processo_estudio_anotacoes')->where('processo_id', $processo)
+            ->when($ato, fn ($q) => $q->where('ato', $ato))
+            ->orderByDesc('fixada')->orderByDesc('id')
+            ->paginate(20, ['id', 'processo_id', 'ato', 'texto', 'fixada', 'updated_at'], 'notas', $v['notas'] ?? 1);
+        $dados = [
+            'notes' => $notas->getCollection()->map($this->nota(...)),
+            'notePages' => $notas->lastPage(), 'noteTotal' => $notas->total(),
+        ] + $agenda->doProcesso($conta, $processo, $v['tarefas'] ?? 1, $ato);
+        if ($selecionado) {
+            $dados['event'] = $selecionado;
+            $dados['previous'] = $this->atos->anterior($conta, $processo, $selecionado['date']);
+        } else {
+            $dados += $this->carteira->pagina($conta, [$processo]) + ['folders' => $listas->pastas($conta)];
+        }
+
+        return $this->resposta($dados);
+    }
+
+    private function nota(object $n): array
+    {
+        return [
+            'id' => $n->id, 'process' => $n->processo_id, 'ref' => $n->ato, 'text' => $n->texto,
+            'pinned' => $n->fixada, 'date' => \Carbon\Carbon::parse($n->updated_at)->tz(CarteiraEstudio::FUSO)->toDateString(),
+        ];
+    }
+
+    public function atos(Request $request, ListasEstudio $listas, AgendaEstudio $agenda)
+    {
+        $ctx = $this->contexto();
+        $conta = $ctx->owner()->id;
+        $v = $request->validate([
+            ...self::FILTROS,
+            'processo' => ['nullable', 'required_with:ato', 'integer', 'min:1'],
+            'ato' => self::ATO, 'pagina' => self::PAGINA,
+            'filtro' => ['in:todas,pendentes,favoritos,notas'], 'channel' => ['in:DJEN,Tribunais'],
+            'range' => ['in:Hoje,Últimos 7 dias,Últimos 30 dias'], 'antigos' => ['boolean'], 'contexto' => ['boolean'],
+        ]);
+        $processo = isset($v['processo']) ? (int) $v['processo'] : null;
         if ($processo) {
             $this->processo($processo);
         }
-        $dados = isset($v['ato'])
-            ? $this->atos->obter($conta, $processo, $v['ato'])
-            : $this->atos->pagina($conta, $processo, $v['pagina'] ?? 1, $v['filtro'] ?? 'todas');
+        if (isset($v['ato'])) {
+            return $this->resposta($this->atos->obter($conta, $processo, $v['ato']));
+        }
+        $opcoes = $processo ? [
+            'termo' => CarteiraEstudio::normalizar($v['q'] ?? ''), 'canal' => $v['channel'] ?? null,
+            'antigos' => $v['antigos'] ?? false,
+        ] : $listas->filtrosAtos($ctx, $v);
+        $dados = $this->atos->pagina($conta, $processo, $v['pagina'] ?? 1, $v['filtro'] ?? 'todas', $opcoes);
+        if ($request->boolean('contexto')) {
+            $dados['tasks'] = $agenda->dosAtos($dados['items']);
+            if ($processo) {
+                $refs = $dados['items']->pluck('ref');
+                $notas = DB::table('processo_estudio_anotacoes')->where('processo_id', $processo)
+                    ->whereIn('ato', $refs)->select('id', 'processo_id', 'ato', 'texto', 'fixada', 'updated_at')
+                    ->selectRaw('row_number() over (partition by ato order by fixada desc, id desc) as ordem');
+                $dados['notes'] = DB::query()->fromSub($notas, 'n')->where('ordem', '<=', 3)
+                    ->orderBy('ordem')->get()->map($this->nota(...));
+            } else {
+                $ids = $dados['items']->pluck('process')->unique()->all();
+                $dados += $this->carteira->pagina($conta, $ids, false, $this->atos->pendentes($conta, $ids));
+            }
+        }
 
-        return response()->json($dados)->header('Cache-Control', 'private, no-store');
+        return $this->resposta($dados);
     }
 
     public function marcar(Request $request, int $processo)

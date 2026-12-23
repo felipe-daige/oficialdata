@@ -1,18 +1,15 @@
-import {chromium} from '/var/www/html/oficialdata/video/node_modules/playwright/index.mjs';
-import {readFileSync, mkdirSync} from 'node:fs';
+import { evidencias, phpTeste, publico } from './support/caminhos.mjs';
+import {chromium} from '../Browser/Admin/playwright.mjs';
 import {execFileSync} from 'node:child_process';
-import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 
 // Conversa 51 (27/11/2026, Felipe): quem queria achar o CPF e mandou o CPF inteiro recebe o cartão "Conferir o
 // CPF pelo nome"; o resultado diz se confere. Depois do objetivo, o roteiro oferece o KIT da intenção ao lado do
 // relatório, cada um no seu painel, com preço e botão. Rede simulada; CPF sintético.
 const tela = execFileSync('docker', ['exec', '-e', 'SESSION_DRIVER=array', '-e', 'CACHE_STORE=array',
-    'oficialdata-app-test-1', 'php', 'tests/Frontend/fixtures/assistente-gaveta.php'], {encoding: 'utf8', maxBuffer: 16 * 1024 * 1024});
-const css = JSON.parse(readFileSync('/var/www/html/oficialdata/public/build/manifest.json', 'utf8'))['resources/css/app.css'].file;
-const publico = fileURLToPath(new URL('../../public', import.meta.url));
-const out = '/var/www/html/oficialdata/storage/app/evidencias-frontend/assistente-conferir-cpf-e-kit-20261127';
-mkdirSync(out, {recursive: true});
+    ...phpTeste, 'tests/Frontend/fixtures/assistente-gaveta.php'], {encoding: 'utf8', maxBuffer: 16 * 1024 * 1024});
+const css = JSON.parse(publico('/build/manifest.json', 'utf8'))['resources/css/app.css'].file;
+const out = evidencias('assistente-conferir-cpf-e-kit-20261127');
 
 const TOKEN = 'k'.repeat(48);
 const NOME = 'NOEMIA DE ARAUJO SILVA';
@@ -50,9 +47,8 @@ async function abrir(browser, width, theme) {
         const req = route.request();
         const path = new URL(req.url()).pathname;
         if (/^\/(build|js|css|images|binary_files)\//.test(path)) {
-            const raiz = path.startsWith('/build/') ? '/var/www/html/oficialdata/public' : publico;
             try {
-                return route.fulfill({body: readFileSync(raiz + path), contentType: path.endsWith('.js') ? 'application/javascript' : path.endsWith('.css') ? 'text/css' : 'application/octet-stream'});
+                return route.fulfill({body: publico(path), contentType: path.endsWith('.js') ? 'application/javascript' : path.endsWith('.css') ? 'text/css' : 'application/octet-stream'});
             } catch { return route.fulfill({status: 404, body: ''}); }
         }
         if (path === '/app/assistente') return route.fulfill({body: pagina([]), contentType: 'text/html'});

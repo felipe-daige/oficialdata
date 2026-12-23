@@ -1,11 +1,11 @@
-import { chromium } from '../../video/node_modules/playwright/index.mjs';
-import { readFileSync, mkdirSync } from 'node:fs';
+import { evidencias, pastaFixtures, publico } from './support/caminhos.mjs';
+import { chromium } from '../Browser/Admin/playwright.mjs';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 // Geradas por FiltrosAutomaticosTest com FILTROS_FIXTURE; nenhum transporte externo.
-const fixtures = JSON.parse(readFileSync(process.env.FILTROS_FIXTURE || '/tmp/filtros-fixtures.json'));
-const evidence = '/var/www/html/oficialdata/assets-privados/filtros-auto-20261114';
-mkdirSync(evidence, { recursive: true });
+const fixtures = JSON.parse(readFileSync(process.env.FILTROS_FIXTURE || pastaFixtures + '/filtros-fixtures.json'));
+const evidence = evidencias('filtros-auto-20261114');
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || '/root/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome', args: ['--no-sandbox'] });
 
 function resposta(html, url) {
@@ -29,14 +29,14 @@ function resposta(html, url) {
 try {
     for (const [path, fixture] of Object.entries(fixtures)) for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
         if (process.env.FILTROS_ROTA && !path.includes(process.env.FILTROS_ROTA)) continue;
-        const page = await browser.newPage({ viewport: { width, height: 1000 }, locale: 'pt-BR' });
+        const page = await browser.newPage({ viewport: { width, height: 1000 }, locale: 'pt-BR', reducedMotion: 'reduce' });
         page.setDefaultTimeout(15000);
         const requests = [];
         await page.addInitScript(t => localStorage.setItem('oficialdata-theme', t), theme);
         await page.route('**/*', async route => {
             const req = route.request(), url = new URL(req.url()), p = url.pathname;
             if (/^\/(build|css|js|images|binary_files)\//.test(p)) {
-                try { return route.fulfill({ body: readFileSync('/var/www/html/oficialdata/public' + p), contentType: p.endsWith('.js') ? 'application/javascript' : p.endsWith('.css') ? 'text/css' : p.endsWith('.svg') ? 'image/svg+xml' : 'application/octet-stream' }); }
+                try { return route.fulfill({ body: publico(p), contentType: p.endsWith('.js') ? 'application/javascript' : p.endsWith('.css') ? 'text/css' : p.endsWith('.svg') ? 'image/svg+xml' : 'application/octet-stream' }); }
                 catch { return route.fulfill({ status: 404, body: '' }); }
             }
             if (fixtures[p]) {
@@ -53,11 +53,16 @@ try {
         await page.goto('https://oficialdata.com.br' + path);
         const campo = page.locator('form[data-filtros-auto] input[name="busca"], form[data-filtros-auto] input[name="q"]');
         await campo.waitFor({ state: 'visible' });
+        // A segunda busca precisa interromper uma requisição já iniciada.
+        const primeira = page.waitForRequest(req => {
+            const url = new URL(req.url());
+            return url.pathname === path && (url.searchParams.get('busca') || url.searchParams.get('q')) === 'lucia';
+        });
         await campo.fill('lucia');
-        await page.waitForTimeout(450);
+        const anterior = await primeira;
         await campo.fill('helena');
         await page.waitForFunction(() => document.querySelector('#prova-filtro')?.textContent === 'helena');
-        await page.waitForTimeout(500);
+        await anterior.response();
         assert.equal(await campo.inputValue(), 'helena');
         assert.equal(await campo.evaluate(el => document.activeElement === el), true);
         assert.equal(await page.locator('#prova-filtro').textContent(), 'helena');
@@ -68,8 +73,13 @@ try {
             await campo.fill('falha');
             await page.waitForFunction(() => document.querySelector('[data-filtros-aviso]')?.textContent.includes('Não foi possível'));
             assert.equal(await page.locator('#prova-filtro').textContent(), 'helena');
-            await page.getByRole('link', { name: 'Limpar', exact: true }).click();
-            await page.waitForFunction(() => !location.search);
+            const form = page.locator('form[data-filtros-auto]:not([aria-busy])');
+            const limpar = form.getByRole('link', { name: 'Limpar', exact: true });
+            assert.equal(await limpar.getAttribute('href'), path);
+            await limpar.scrollIntoViewIfNeeded();
+            await limpar.click();
+            await page.waitForFunction(() => !location.search && document.querySelector('#prova-filtro')?.textContent === '');
+            assert.equal(new URL(page.url()).pathname, path);
             assert.equal(await campo.inputValue(), '');
             assert.equal(await page.locator('select[name="status"]').inputValue(), '');
         }

@@ -1,19 +1,74 @@
-window.navegacaoEstudio = (onThemeChange) => {
-    const icons = {
-        home: "M3 11l9-8 9 8v10h-7v-7h-4v7H3Z",
-        folder: "M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2ZM2 10h20",
-        users: "M15 21v-2a6 5 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17 4q6 3 0 7m1 4q4 1 4 6",
+(() => {
+    "use strict";
+    const paths = {
+        pause: "M8 5h2v14H8zM14 5h2v14h-2z",
+        play: "M7 4v16l13-8Z",
+        upload: "M12 16V3m-5 5 5-5 5 5M4 16v4h16v-4",
+        folder:'M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2ZM2 10h20',
+        users:'M15 21v-2a6 5 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17 4q6 3 0 7m1 4q4 1 4 6',
+        moon:'M21 13A9 9 0 0 1 11 3a9.1 9.1 0 1 0 10 10Z',
+        flag:'M5 22V4q4-2 8 0t7 0v10q-3 2-7 0t-8 0',
+        note: "M13 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M9 15l4-1L22 5l-3-3-9 9-1 4Z",
+        pin: "M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+        wallet: "M4 7l14-4v4M4 7h16v13H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2ZM20 11h-5a2.5 2.5 0 1 0 0 5h5",
+        certificate:
+            "M13 21H4V3h14v7M8 8h6M8 12h3M21 15a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM15 19l-1 3 3-1 3 1-1-3",
+        calendar:
+            "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2M3 10h18M8 3v4m8-4v4M8 14h2m4 0h2m-8 3h2",
         list: "M8 6h13M8 12h13M8 18h13M3 6h1m-1 6h1m-1 6h1",
-        processo: "M12 3v17m-6 0h12M3 6h18M6 6l-4 8q4 4 8 0L6 6m12 0-4 8q4 4 8 0Z",
-        report: "M9 17v-2m3 2v-4m3 4v-6M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 3v5h5",
-        doc: "M5 3h10l4 4v14H5zM9 11h6M9 15h5",
-        link: "M9 14l6-6M9 8l3-3a5 5 0 0 1 7 7l-3 3m-1 1-3 3a5 5 0 0 1-7-7l3-3",
-        back: "M20 12H4m7-7-7 7 7 7",
+
+        check: "m4 12 5 5L20 6",
+        cross: "m6 6 12 12M6 18 18 6",
+        identidade: "M3 4h18v16H3zM13 9h5m-5 5h5M10 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0M5 16a3 3 0 0 1 6 0",
+        registro: "M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M7 3v18M10 8h6m-6 4h5",
+        renovar: "M3 12a9 9 0 1 0 2.6-6.4L3 8m0-5v5h5",
+        indisponivel: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M5.64 5.64l12.72 12.72",
+        bell: "M18 9a6 6 0 0 0-12 0c0 6-3 7-3 7h18s-3-1-3-7M10 20q2 2 4 0",
+        download: "M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4",
+
+        star: "m12 3 2.8 5.8 6.4.9-4.6 4.5 1.1 6.3-5.7-3-5.7 3 1.1-6.3-4.6-4.5 6.4-.9Z",
+        filter: "M3 7h4m4 0h10M3 17h10m4 0h4M9 5v4M15 15v4",
+        clock: "M21 12A9 9 0 1 1 3 12a9 9 0 1 1 18 0M12 7v5l3 2",
+
+        more: "M5 12h.1M12 12h.1M19 12h.1",
         menu: "M3 6h18M3 12h18M3 18h18",
+        plus: "M12 5v14M5 12h14",
+        minus: "M5 12h14",
+        home: "M3 11l9-8 9 8v10h-7v-7h-4v7H3Z",
+        arrow: "m9 6 6 6-6 6",
+        back: "M20 12H4m7-7-7 7 7 7",
         sun: "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2M12 20v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1",
-        moon: "M21 13A9 9 0 0 1 11 3a9.1 9.1 0 1 0 10 10Z",
+        rede: "M3 3h6v6H3zM15 3h6v6h-6zM9 15h6v6H9zM6 9v3h12V9m-6 3v3",
+        doc: "M5 3h10l4 4v14H5zM9 11h6M9 15h5",
+        busca: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6",
+        telefone: "M4 3h4l2 5-3 2q2 5 7 7l2-3 5 2v4q-1 2-5 1Q3 17 3 5Z",
+        email: "M3 5h18v14H3zM3 6l9 7 9-7",
+        processo:
+            "M12 3v17m-6 0h12M3 6h18M6 6l-4 8q4 4 8 0L6 6m12 0-4 8q4 4 8 0Z",
+        copiar: "M8 8h12v13H8zM4 16V3h11",
+        organizar: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+        expandir: "M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6",
+        report: "M9 17v-2m3 2v-4m3 4v-6M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 3v5h5",
+        link: "M9 14l6-6M9 8l3-3a5 5 0 0 1 7 7l-3 3m-1 1-3 3a5 5 0 0 1-7-7l3-3",
     };
-    const icon = (key) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[key]}"/></svg>`;
+    window.iconeEstudio = (k, extras) =>
+        k === "pessoa" || k === "empresa"
+            ? identidadeEstudio.icone(k)
+            : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${extras?.[k] || paths[k] || paths.doc}"/></svg>`;
+    window.iconeEstudio.paths = paths;
+    window.iconeEstudio.aplicar = (root) => {
+        for (const el of root.querySelectorAll("[data-icon]")) {
+            const chave = el.dataset.icon;
+            if (el.matches(".ico") && (chave === "pessoa" || chave === "empresa"))
+                el.outerHTML = identidadeEstudio.avatar(chave, "ico");
+            else el.innerHTML = window.iconeEstudio(chave);
+        }
+    };
+})();
+
+window.navegacaoEstudio ??= (onThemeChange) => {
+    if (window.navegacaoEstudio.ativa) return window.navegacaoEstudio.ativa;
+    const icon = window.iconeEstudio;
     const $ = (selector) => document.querySelector(selector);
     const all = (selector) => document.querySelectorAll(selector);
     const base = location.pathname === "/app/investigacao/estudio" ? "" : "/app/investigacao/estudio";
@@ -179,5 +234,39 @@ window.navegacaoEstudio = (onThemeChange) => {
     document.addEventListener("click", (e) => {
         if (!e.target.closest("#rail,#menu")) railOpen(false);
     });
-    return { railOpen, wide, setHeader };
+    // O navegador direciona o clique no fundo ao próprio dialog, inclusive nos painéis.
+    function outsideDialog(e) {
+        if (!(e.target instanceof HTMLDialogElement) || e.target.classList.contains("gaveta")) return null;
+        const rect = e.target.getBoundingClientRect();
+        return e.clientX < rect.left || e.clientX >= rect.right ||
+            e.clientY < rect.top || e.clientY >= rect.bottom ? e.target : null;
+    }
+    let backdrop;
+    document.addEventListener("pointerdown", (event) => {
+        backdrop = outsideDialog(event);
+    }, true);
+    document.addEventListener("click", (event) => {
+        if (backdrop && backdrop === outsideDialog(event)) backdrop.close();
+        backdrop = null;
+    }, true);
+    window.navegacaoEstudio.ativa = { railOpen, wide, setHeader };
+    return window.navegacaoEstudio.ativa;
 };
+
+// Os painéis Blade não dependem da inicialização do acervo nem da carteira processual.
+if (document.body.dataset.painel && !window.navegacaoEstudio.ativa) {
+    window.navegacaoEstudio();
+    for (const link of document.querySelectorAll("#rail nav a")) {
+        if (link.title === document.body.dataset.painel) {
+            link.classList.add("selected");
+            link.setAttribute("aria-current", "page");
+        }
+    }
+    // Os cartões de Documentos e Monitoramento saem do template na primeira abertura.
+    window.prepararPainelEstudio = (root) => {
+        window.iconeEstudio.aplicar(root);
+        for (const el of root.querySelectorAll("[data-titulo-estudio]"))
+            el.textContent = tituloEstudio(el.textContent);
+    };
+    window.prepararPainelEstudio(document);
+}

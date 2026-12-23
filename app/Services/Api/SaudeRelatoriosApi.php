@@ -19,7 +19,7 @@ class SaudeRelatoriosApi
 
     public function ler(): array
     {
-        return Cache::remember('api:relatorios:saude:v1', 60, $this->montar(...));
+        return Cache::remember('api:relatorios:saude:v3', 60, $this->montar(...));
     }
 
     private function montar(): array
@@ -27,26 +27,35 @@ class SaudeRelatoriosApi
         $agora = CarbonImmutable::now('UTC');
         $composicao = $this->composicao->produtos();
         $chaves = array_values(array_unique(array_merge(...array_column($composicao, 'fontes'))));
-        $integracoes = $this->integracoes->listar($chaves)->whereIn('chave', $chaves)->keyBy('chave');
+        $integracoes = $this->integracoes->listarDependencias($chaves)->keyBy('chave');
         $estados = $integracoes->pluck('status', 'chave')->all();
         $medidas = $this->tempos->ultimas24h($chaves, $agora);
-        $cobertas = $this->cobertasPorReserva($this->composicao->cadeiasDeReserva(), $estados);
         $produtos = [];
         foreach ($composicao as $chave => $produto) {
-            $doProduto = $chave === 'documento:'.DocumentosPessoaApi::NACIONAL
-                ? $cobertas + $this->composicao->cobertasNaBuscaNacional($produto['fontes'], $estados) : $cobertas;
-            $produtos[] = ['chave' => $chave] + $this->situacao($produto, $estados, $doProduto) + $produto;
+            $cobertas = $chave === 'documento:'.DocumentosPessoaApi::NACIONAL
+                ? $this->composicao->cobertasNaBuscaNacional($produto['fontes'], $estados)
+                : [];
+            $cobertas = array_diff_key($cobertas, array_flip($produto['essenciais']));
+            $produtos[] = [
+                'chave' => $chave,
+                'fontes_cobertas' => array_keys($cobertas),
+            ] + $this->situacao($produto, $estados, $cobertas) + $produto;
         }
         $fontes = $integracoes->sortKeys()->map(function (IntegracaoStatus $linha) use ($medidas) {
             $medida = $medidas[$linha->chave] ?? ['total' => 0, 'ok' => 0, 'falhas' => 0, 'tempo_mediano_s' => null];
+            // A recuperação automática pode deixar a mensagem de uma intervenção anterior.
+            // Sem essa mensagem, as datas ainda podem descrever o estado atual.
+            $incidenteEncerrado = $linha->status === IntegracaoStatus::STATUS_OPERACIONAL
+                && $linha->origem === IntegracaoStatus::ORIGEM_AUTO
+                && filled($linha->mensagem);
 
             return [
                 'chave' => $linha->chave,
                 'nome' => $this->texto($linha->nome),
                 'status' => $linha->status,
-                'mensagem' => $this->texto($linha->mensagem),
-                'desde' => $linha->detectado_em?->toIso8601ZuluString(),
-                'previsao' => $linha->previsao_disponibilidade_em?->toDateString(),
+                'mensagem' => $incidenteEncerrado ? null : $this->texto($linha->mensagem),
+                'desde' => $incidenteEncerrado ? null : $linha->detectado_em?->toIso8601ZuluString(),
+                'previsao' => $incidenteEncerrado ? null : $linha->previsao_disponibilidade_em?->toDateString(),
                 'ultimas_24h' => $medidas === null ? null : array_intersect_key($medida, array_flip(['total', 'ok', 'falhas'])),
                 'tempo_mediano_s' => $medida['tempo_mediano_s'],
             ];
@@ -81,25 +90,5 @@ class SaudeRelatoriosApi
         }
 
         return ['status' => IntegracaoStatus::STATUS_OPERACIONAL, 'fora_para' => $foraPara];
-    }
-
-    /**
-     * Reserva parada com outra fonte da mesma cadeia operacional não degrada o produto: a composição
-     * pega a primeira disponível. A fonte continua listada em `fontes[]` com o status real.
-     *
-     * @param  list<list<string>>  $cadeias
-     * @return array<string, true>
-     */
-    private function cobertasPorReserva(array $cadeias, array $estados): array
-    {
-        $cobertas = [];
-        foreach ($cadeias as $cadeia) {
-            $operacionais = array_filter($cadeia, fn (string $chave) => ($estados[$chave] ?? null) === IntegracaoStatus::STATUS_OPERACIONAL);
-            if ($operacionais !== []) {
-                $cobertas += array_fill_keys(array_diff($cadeia, $operacionais), true);
-            }
-        }
-
-        return $cobertas;
     }
 }

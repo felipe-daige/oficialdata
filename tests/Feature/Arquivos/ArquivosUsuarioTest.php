@@ -32,6 +32,58 @@ it('lista apenas uploads e comprovantes do usuário autenticado', function () {
         ->assertSee('2 resultado(s)');
 });
 
+it('identifica o conteúdo só dos itens visíveis da central clássica', function () {
+    $user = User::factory()->create();
+    $real = Storage::disk('local');
+    foreach (range(1, 21) as $i) {
+        $real->put("arquivos/{$user->id}/contrato-$i.txt", 'Teste de conteúdo');
+    }
+    $disco = Mockery::mock($real);
+    $disco->shouldReceive('mimeType')->once()->andReturn('text/plain');
+    Storage::shouldReceive('disk')->with('local')->andReturn($disco);
+
+    $this->actingAs($user)->get('/app/arquivos?page=2')->assertOk()->assertSee('text/plain');
+});
+
+it('localiza o arquivo diretamente sem listar os vizinhos', function () {
+    $user = User::factory()->create();
+    $path = "arquivos/{$user->id}/contrato.pdf";
+    $real = Storage::disk('local');
+    $real->put($path, '%PDF-1.7');
+    $disco = Mockery::mock($real);
+    $disco->shouldNotReceive('allFiles');
+    $disco->shouldNotReceive('listContents');
+    Storage::shouldReceive('disk')->with('local')->andReturn($disco);
+
+    $id = app(ArquivoUsuarioService::class)->identificador($path);
+    $this->actingAs($user)->get(route('app.arquivos.preview', $id))->assertOk();
+    $this->get(route('app.arquivos.download', $id))->assertDownload('contrato.pdf');
+});
+
+it('recusa caminhos alternativos e links para anexos privados mesmo dentro da conta', function () {
+    $user = User::factory()->create();
+    $raiz = "arquivos/{$user->id}";
+    $disco = Storage::disk('local');
+    $disco->put("$raiz/mensagens-privadas/reservado.pdf", '%PDF');
+    $disco->put("$raiz/arquivo.pdf", '%PDF');
+    $this->actingAs($user);
+    $servico = app(ArquivoUsuarioService::class);
+    foreach ([
+        "$raiz/./mensagens-privadas/reservado.pdf",
+        "$raiz//mensagens-privadas/reservado.pdf",
+        "$raiz/./arquivo.pdf",
+        "$raiz/mensagens-privadas",
+        "$raiz/arquivo.pdf\0",
+    ] as $path) {
+        expect($servico->localizar($user, $servico->identificador($path)))->toBeNull();
+    }
+
+    symlink($disco->path("$raiz/mensagens-privadas"), $disco->path("$raiz/atalho"));
+    $id = $servico->identificador("$raiz/atalho/reservado.pdf");
+    $this->get(route('app.arquivos.preview', $id))->assertNotFound();
+    $this->get(route('app.arquivos.download', $id))->assertNotFound();
+});
+
 it('aceita upload privado e permite download pelo dono', function () {
     $user = User::factory()->create();
 
@@ -437,6 +489,43 @@ it('mostra como versão anterior o comprovante que outro fluxo substituiu', func
         ->and(Storage::disk('local')->exists($sintetico))->toBeFalse();
 });
 
+it('mantém a origem na leitura direta de uma versão antiga ou página sem PDF atual', function () {
+    $user = User::factory()->create();
+    $lote = \App\Models\ConsultaLote::create([
+        'user_id' => $user->id,
+        'status' => \App\Models\ConsultaLote::STATUS_FINALIZADO,
+        'total_participantes' => 1,
+        'creditos_cobrados' => 0,
+        'tab_id' => 'tab-anexos',
+    ]);
+    $anterior = "comprovantes/{$user->id}/2026/12/Recibo__01TESTE.pdf";
+    $pagina = "comprovantes/{$user->id}/2026/12/Origem__02TESTE.html";
+    Storage::disk('local')->put($anterior, '%PDF');
+    Storage::disk('local')->put($pagina, '<html></html>');
+
+    foreach ([
+        null, [], ['meta' => 'sem arquivo'],
+        ['cnd_federal' => ['origem_paginas' => [[], ['arquivo' => $pagina]]]],
+        ['registradores_matricula' => ['comprovantes_anteriores' => [$anterior]]],
+    ] as $dados) {
+        \App\Models\ConsultaResultado::create([
+            'consulta_lote_id' => $lote->id,
+            'resultado_dados' => $dados,
+        ]);
+    }
+
+    $servico = app(ArquivoUsuarioService::class);
+    $itens = $servico->listar($user)->keyBy('path');
+    foreach ([$anterior => 'Versão anterior', $pagina => 'Página da origem 2'] as $path => $tipo) {
+        $direto = $servico->localizar($user, $servico->identificador($path));
+        expect($direto)->toEqual($itens[$path])
+            ->and($direto['origem_lote_id'])->toBe($lote->id)
+            ->and($direto['tipo_comprovante'])->toBe($tipo)
+            ->and($direto['entrega'])->toBeFalse();
+    }
+    expect($itens[$anterior]['fonte'])->toBe('registradores_matricula');
+});
+
 it('usa o pedido de certidão como origem quando o card do lote ainda não tem o ponteiro', function () {
     $user = User::factory()->create();
 
@@ -464,9 +553,11 @@ it('usa o pedido de certidão como origem quando o card do lote ainda não tem o
         'consulta_lote_id' => $lote->id,
     ]);
 
-    $arquivo = app(ArquivoUsuarioService::class)->listar($user)->firstWhere('path', $path);
+    $servico = app(ArquivoUsuarioService::class);
+    $arquivo = $servico->listar($user)->firstWhere('path', $path);
 
-    expect($arquivo['historico_url'])->toBe(route('app.consulta.lote.show', $lote->id).'?fonte=cndt')
+    expect($servico->localizar($user, $arquivo['id']))->toEqual($arquivo)
+        ->and($arquivo['historico_url'])->toBe(route('app.consulta.lote.show', $lote->id).'?fonte=cndt')
         ->and($arquivo['origem_ref'])->toContain('Consulta #'.$lote->id)
         ->and($arquivo['dono_documento'])->toBe('04.252.011/0001-10');
 });
@@ -507,16 +598,16 @@ it('mantém a central aberta quando uma origem falha ao listar', function () {
     $user = User::factory()->create();
     Storage::disk('local')->put("arquivos/{$user->id}/2026/07/01ABC/relatorio.pdf", '%PDF-user');
 
-    // Reproduz o 500 de 2026-08-01: `allFiles` da raiz de comprovantes estourando por falha
+    // Reproduz o 500 de 2026-08-01: `listContents` da raiz de comprovantes estourando por falha
     // transitória de I/O. A raiz de uploads continua íntegra e precisa aparecer assim mesmo.
     $real = Storage::disk('local');
     $disco = Mockery::mock($real);
-    $disco->shouldReceive('allFiles')
-        ->with("comprovantes/{$user->id}")
+    $disco->shouldReceive('listContents')
+        ->with("comprovantes/{$user->id}", true)
         ->andThrow(new RuntimeException("Unable to list contents for 'comprovantes/{$user->id}', deep listing"));
-    $disco->shouldReceive('allFiles')
-        ->with("arquivos/{$user->id}")
-        ->andReturn($real->allFiles("arquivos/{$user->id}"));
+    $disco->shouldReceive('listContents')
+        ->with("arquivos/{$user->id}", true)
+        ->andReturn($real->listContents("arquivos/{$user->id}", true));
     Storage::shouldReceive('disk')->with('local')->andReturn($disco);
 
     Log::spy();

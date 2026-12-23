@@ -99,6 +99,8 @@ return [
             // do início e a da véspera, só o cartório.
             'vigia' => (float) env('RELATORIOS_IMOVEL_VIGIA_PRECO', 49.00),
             'vigia_vendedor_extra' => (float) env('RELATORIOS_IMOVEL_VIGIA_VENDEDOR_EXTRA', 19.00),
+            // Meu imóvel está regular? (Felipe, 22/12/2026): R$ 59 + a matrícula, só o cartório.
+            'regular' => (float) env('RELATORIOS_IMOVEL_REGULAR_PRECO', 59.00),
         ],
         // Vigia: data da escritura de hoje + `dias_min` a hoje + `dias_max` (São Paulo); rodada a cada
         // `intervalo_dias`, pulada se cair a menos de `folga_vespera_dias` da véspera (que já faz a final);
@@ -176,6 +178,8 @@ return [
         'finalidade_anunciar' => 'Análise para anunciar imóvel à venda',
         'finalidade_escritura' => 'Documentos para a escritura de compra e venda de imóvel',
         'finalidade_vigia' => 'Acompanhamento do vendedor até a escritura de compra e venda de imóvel',
+        // Modo `regular`: quem pede é o dono (ou autorizado) conferindo o próprio imóvel.
+        'finalidade_regular' => 'Conferência da regularidade cadastral e registral do imóvel',
         // Certidões que a escritura e o banco pedem do vendedor e que a composição do R1 Essencial
         // só traz para PJ: estadual (dívida ativa do estado alcança a venda, CTN art. 185),
         // criminal federal e CEAT do TRT da UF do imóvel. Rodam no lote da UF do imóvel.
@@ -246,18 +250,8 @@ return [
             'PJ' => ['cnd_estadual', 'cnd_municipal'],
             'PF' => [],
         ],
-        // Protesto nacional pela Sollos. 🔴 **A consulta COM datas (R$ 1,80) entra DIRETO desde
-        // 2026-11-11** (decisão do Felipe). Até ali rodava o RESUMO sem datas (R$ 0,28) e só se ele
-        // desse positivo vinha a de datas (`protestos_datas`) na etapa de processos — economia de
-        // R$ 1,52 por alvo limpo. A Sollos tirou as duas consultas de resumo do nosso contrato
-        // (#39 PF e #40 PJ: `400 "Esta consulta está desativada."`, lote #1110), e com o resumo
-        // fora a cascata não acionava nada: o laudo deixava de verificar protesto sem cobrar e sem
-        // declarar. Caro é melhor que cego, e o laudo ganha a data de cada título.
-        //
-        // A lista é CADEIA DE RESERVA, e a primeira disponível entra: datas → resumo nacional
-        // (se a Sollos religar) → a de SP, que é só São Paulo e fica por último de propósito.
-        'protestos' => ['protestos', 'protestos_resumo', 'cenprot_sp_protestos'],
-        'protestos_datas' => 'protestos',
+        // Os relatórios usam somente a consulta nacional com datas.
+        'protestos' => ['protestos'],
         // CADIN Nacional (Sollos, R$ 0,19) ao lado da lista da PGFN: os dados abertos não publicam
         // dívida negociada, o CADIN publica (Fase A, 2026-10-07 — docs/provedores/sollos/novas-fontes.md).
         'dividas' => [

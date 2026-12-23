@@ -4,6 +4,76 @@
 import { readFile, writeFile, rename } from 'node:fs/promises';
 import { join } from 'node:path';
 
+export const codigoChrome = texto => String(texto ?? '').match(/\bnet::ERR_[A-Z0-9_]+\b/)?.[0];
+
+// Um 302 pode passar por vários hosts entre duas leituras de location.href.
+// Acompanha só o documento da aba, sem guardar URL, cabeçalhos ou dados de iframe.
+const observarDocumento = (targetId, registrar) => {
+  let principal;
+  return ({ method, params: p }) => {
+    if (p?.type !== 'Document') return;
+    if (method === 'Network.requestWillBeSent' && p.frameId === targetId) {
+      if (p.redirectResponse && principal?.id === p.requestId) registrar(principal.host);
+      principal = { id: p.requestId, host: URL.canParse(p.request.url) ? new URL(p.request.url).hostname : '' };
+    } else if (principal && principal.id === p.requestId) {
+      if (method === 'Network.responseReceived') registrar(principal.host);
+      if (method === 'Network.loadingFailed' && !p.canceled) {
+        const erro = codigoChrome(p.errorText);
+        if (erro) registrar(principal.host, erro);
+      }
+    }
+  };
+};
+
+// O Fetch pertence à sessão CDP de uma aba. A troca vale para um pedido, por isso a
+// volta de outro site para o host também passa pelo mesmo filtro.
+const agentePorHost = (host, agente, enviar) => {
+  const controle = new AbortController();
+  const pendentes = new Set();
+  const falhar = operacao => controle.abort(Object.assign(
+    Error(`Falha de interceptação CDP (${operacao})`), { code: 'CDP_INTERCEPCAO' },
+  ));
+  const continuar = async ({ requestId, request }) => {
+    try {
+      const params = { requestId };
+      if (!controle.signal.aborted && new URL(request.url).origin === `https://${host}`) {
+        params.headers = Object.entries(request.headers)
+          .filter(([nome]) => nome.toLowerCase() !== 'user-agent')
+          .map(([name, value]) => ({ name, value }));
+        params.headers.push({ name: 'User-Agent', value: agente });
+      }
+      await enviar('Fetch.continueRequest', params);
+    } catch {
+      falhar('Fetch.continueRequest');
+      // Mesmo se a alteração foi recusada, o Chrome ainda pode estar esperando a liberação.
+      await enviar('Fetch.continueRequest', { requestId }).catch(() =>
+        enviar('Fetch.failRequest', { requestId, errorReason: 'Aborted' }).catch(() => undefined));
+    }
+  };
+  return {
+    async ativar() {
+      try {
+        await enviar('Fetch.enable', { patterns: [{ urlPattern: `https://${host}/*`, requestStage: 'Request' }] });
+      } catch {
+        falhar('Fetch.enable');
+        throw controle.signal.reason;
+      }
+      return controle.signal;
+    },
+    interromper() { falhar('conexão CDP encerrada'); },
+    pausar(params) {
+      const tarefa = continuar(params).finally(() => pendentes.delete(tarefa));
+      pendentes.add(tarefa);
+    },
+    async encerrar() {
+      await Promise.all(pendentes);
+      await enviar('Fetch.disable').catch(() => falhar('Fetch.disable'));
+      // Ainda tratamos pedidos que chegaram enquanto o Chrome desativava o Fetch.
+      await Promise.all(pendentes);
+    },
+  };
+};
+
 /** Clique da máquina em "Permitir", só enquanto ESTA conexão espera o consentimento.
  * Ligado por `RPA_CONSENTIMENTO_AUTOMATICO=1` no processo (decisão do Felipe em 17/11/2026: sessão
  * sem intervenção). Qualquer falha aqui é engolida: sem o clique, a conexão só volta ao que era
@@ -28,8 +98,13 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
   let id = 0;
   let fechada = false;
   const pendentes = new Map();
+  const interceptacoes = new Map();
+  const navegacoes = new Map();
   const falhar = () => {
     fechada = true;
+    for (const interceptacao of interceptacoes.values()) interceptacao.interromper();
+    interceptacoes.clear();
+    navegacoes.clear();
     for (const p of pendentes.values()) { clearTimeout(p.timer); p.reject(new Error('Conexão CDP encerrada.')); }
     pendentes.clear();
   };
@@ -43,6 +118,11 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
   ws.onmessage = (evento) => {
     let m;
     try { m = JSON.parse(evento.data); } catch { return; }
+    if (m.method) {
+      if (m.method === 'Fetch.requestPaused') interceptacoes.get(m.sessionId)?.pausar(m.params);
+      else navegacoes.get(m.sessionId)?.(m);
+      return;
+    }
     const p = pendentes.get(m.id);
     if (!p) return;
     pendentes.delete(m.id); clearTimeout(p.timer);
@@ -74,6 +154,13 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
     const { sessionId } = await cmd('Target.attachToTarget', { targetId: alvo.targetId, flatten: true });
     let ultimaUrl = alvo.url ?? 'about:blank';
     let solta = false;
+    const encerrarObservacao = async () => {
+      navegacoes.delete(sessionId);
+      const interceptacao = interceptacoes.get(sessionId);
+      if (!interceptacao) return;
+      await interceptacao.encerrar();
+      interceptacoes.delete(sessionId);
+    };
     const page = {
       targetId: alvo.targetId,
       async existe() {
@@ -90,7 +177,11 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
       async content() { const html = await page.avaliar('document.documentElement?.outerHTML ?? ""'); await page.lerUrl(); return String(html); },
       async goto(url, { timeout = 45000 } = {}) {
         const navegacao = await cmd('Page.navigate', { url }, sessionId);
-        if (navegacao.errorText) throw Object.assign(new Error('Falha de navegação CDP'), { code: 'CDP_NAVEGACAO' });
+        if (navegacao.errorText) {
+          // O texto livre do Chrome pode trazer a URL com os parâmetros de autenticação.
+          const erroChrome = codigoChrome(navegacao.errorText);
+          throw Object.assign(new Error('Falha de navegação CDP'), { code: 'CDP_NAVEGACAO', erroChrome });
+        }
         const limite = Date.now() + Math.min(timeout, 15000);
         do {
           await new Promise(r => setTimeout(r, 500));
@@ -113,6 +204,22 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
         await cmd('Page.enable', {}, sessionId);
         await cmd('Page.addScriptToEvaluateOnNewDocument', { source }, sessionId);
       },
+      /** Observação passiva das respostas e falhas da navegação principal. */
+      async observarNavegacao(registrar) {
+        if (!propria) throw Error('ABA_ALHEIA');
+        if (solta) throw Error('SESSAO_INDISPONIVEL');
+        navegacoes.set(sessionId, observarDocumento(alvo.targetId, registrar));
+        await cmd('Network.enable', {}, sessionId);
+      },
+      /** Intercepta só HTTPS no host exato desta aba. O sinal informa falhas após a ativação. */
+      async usarAgenteNoHost(host, agente) {
+        if (!propria) throw Error('ABA_ALHEIA');
+        if (!/^[a-z0-9.-]+$/.test(host) || !agente || /[\r\n]/.test(agente)) throw Error('AGENTE_OU_HOST_INVALIDO');
+        if (solta || interceptacoes.has(sessionId)) throw Error('SESSAO_INDISPONIVEL');
+        const interceptacao = agentePorHost(host, agente, (metodo, params) => cmd(metodo, params, sessionId));
+        interceptacoes.set(sessionId, interceptacao);
+        return interceptacao.ativar();
+      },
       /** Bloqueio de rede limitado à aba própria, inclusive durante redirecionamentos. */
       async bloquearUrls(urls) {
         if (!propria) throw Error('ABA_ALHEIA');
@@ -133,6 +240,25 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
         if (!ponto || !Number.isFinite(ponto.x) || !Number.isFinite(ponto.y)) throw Error('ELEMENTO_NAO_INTERAGIVEL');
         await cmd('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount: 1, ...ponto }, sessionId);
         await cmd('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, ...ponto }, sessionId);
+      },
+      /** Teclas de verdade, uma a uma, no campo que já tem o foco (só aba própria).
+       *
+       * Existe para a tela de certidões da Receita (22/12/2026): o campo do CNPJ tem máscara que só
+       * reage a `keydown`. Valor posto por script ou `Input.insertText` chega cru, a tela acusa "CNPJ
+       * inválido" e o botão não chama a origem. Só letra e número: é o que os campos de documento aceitam. */
+      async digitarTexto(texto) {
+        if (!propria) throw Error('ABA_ALHEIA');
+        const s = String(texto ?? '');
+        if (!/^[A-Za-z0-9]*$/.test(s)) throw Error('TEXTO_INVALIDO');
+        for (const c of s) {
+          const digito = /\d/.test(c);
+          const vk = digito ? 48 + Number(c) : c.toUpperCase().charCodeAt(0);
+          const code = digito ? `Digit${c}` : `Key${c.toUpperCase()}`;
+          await cmd('Input.dispatchKeyEvent', { type: 'keyDown', key: c, code, text: c, unmodifiedText: c, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk }, sessionId);
+          await new Promise(r => setTimeout(r, 20 + Math.random() * 30));
+          await cmd('Input.dispatchKeyEvent', { type: 'keyUp', key: c, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk }, sessionId);
+          await new Promise(r => setTimeout(r, 70 + Math.random() * 90));
+        }
       },
       /** Clique por COORDENADA, com a pausa humana entre pressionar e soltar.
        *
@@ -176,12 +302,17 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
           }
         }
         solta = true;
+        await encerrarObservacao();
         if (propria) await cmd('Target.closeTarget', { targetId: alvo.targetId });
         else await cmd('Target.detachFromTarget', { sessionId });
         paginas.delete(page);
       },
       async soltar() {
-        if (!solta) { solta = true; await cmd('Target.detachFromTarget', { sessionId }).catch(() => undefined); }
+        if (!solta) {
+          solta = true;
+          await encerrarObservacao();
+          await cmd('Target.detachFromTarget', { sessionId }).catch(() => undefined);
+        }
         paginas.delete(page);
       },
     };

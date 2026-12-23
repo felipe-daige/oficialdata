@@ -627,3 +627,118 @@ it('IPTU pronto baixa o PDF da prefeitura como veio', function () {
     $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()->assertJsonPath('data.0.status', 'pronto');
     expect($this->get('/v1/documentos/'.$lote->id.'/arquivo', hDocumentos($t))->assertOk()->streamedContent())->toBe('%PDF-1.4 iptu');
 });
+
+/* CIB do imóvel (22/12/2026): Receita, não cartório. Preço fechado de R$ 4,90, sem emolumento. */
+
+function cibDoc(bool $liberada = true): void
+{
+    if ($liberada) {
+        config(['advocacia.fontes_publicas_liberadas' => [...(array) config('advocacia.fontes_publicas_liberadas'), 'cib_imovel']]);
+    }
+    $registry = app(FonteRegistry::class);
+    $real = new App\Services\Consultas\Fontes\Advocacia\CibImovelFonte;
+    $outro = Mockery::mock(FonteRegistry::class)->makePartial();
+    $outro->shouldReceive('get')->andReturnUsing(fn (string $chave) => $chave === 'cib_imovel' ? $real : $registry->get($chave));
+    app()->instance(FonteRegistry::class, $outro);
+    $cat = Mockery::mock(CatalogoFontesAvulsas::class, [app(FonteRegistry::class)])->makePartial();
+    $cat->shouldReceive('chavesDisponiveis')->andReturn($liberada ? ['cib_imovel'] : []);
+    app()->instance(CatalogoFontesAvulsas::class, $cat);
+}
+
+function corpoCibDoc(array $imovel = ['cib' => 'vq9gcfq-1'], array $s = []): array
+{
+    return array_replace(['imovel' => $imovel, 'solicitante' => ['documento' => '11144477735', 'nome' => 'MARIA DA SILVA']], $s);
+}
+
+it('orça o CIB a R$ 4,90 fechado, sem cartório e sem desconto', function () {
+    cibDoc();
+    [, , $t] = contaDocumentos();
+    $this->postJson('/v1/orcamento/documento/cib', corpoCibDoc(), hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.taxa', 4.9)->assertJsonPath('data.0.emolumento', 0.0)->assertJsonPath('data.0.total', 4.9)
+        ->assertJsonPath('data.0.desconto_sobre', 0.0)->assertJsonPath('data.0.liberado', true);
+    expect(ConsultaLote::count())->toBe(0);
+});
+
+it('CIB sem código e sem inscrição completa é recusado com a frase', function (array $imovel) {
+    cibDoc();
+    [, , $t] = contaDocumentos();
+    $this->postJson('/v1/orcamento/documento/cib', corpoCibDoc($imovel), hDocumentos($t))->assertStatus(422)
+        ->assertJsonFragment(['Informe o CIB ou a cidade, a UF e a inscrição do IPTU.']);
+})->with([
+    'vazio' => [[]],
+    'CIB curto' => [['cib' => '123']],
+    'sem UF' => [['municipio' => 'Dourados', 'inscricao' => '1000']],
+]);
+
+it('com a fonte fechada o CIB não está à venda', function () {
+    cibDoc(liberada: false);
+    [, , $t] = contaDocumentos();
+    $this->postJson('/v1/orcamento/documento/cib', corpoCibDoc(), hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.liberado', false)->assertJsonPath('data.0.motivo', 'Este documento não está à venda agora.');
+});
+
+it('pede o CIB pela inscrição: lote a R$ 0 com quem pede, e a fonte recebe cidade, UF e inscrição', function () {
+    Bus::fake();
+    cibDoc();
+    [, $owner, $t] = contaDocumentos();
+    $corpo = corpoCibDoc(['municipio' => ' Dourados ', 'uf' => 'MS', 'inscricao' => '01.02.003'], ['referencia' => 'ficha-cib-1', 'emolumento_max' => 0]);
+    $protocolo = $this->postJson('/v1/documentos/cib', $corpo, hDocumentos($t))->assertStatus(202)->json('data.0.protocolo');
+    $outra = $this->postJson('/v1/documentos/cib', $corpo, hDocumentos($t))->assertStatus(202)->json('data.0.protocolo');
+
+    $lote = ConsultaLote::findOrFail((int) $protocolo);
+    expect($outra)->toBe($protocolo)->and(ConsultaLote::count())->toBe(1)
+        ->and($lote->fontes_selecionadas)->toBe(['cib_imovel'])->and((float) $lote->creditos_cobrados)->toBe(0.0)
+        ->and((float) data_get($lote->resultado_resumo, 'documento_parceiro.preco.total'))->toBe(4.9)
+        ->and(app(SaldoService::class)->getBalance($owner->fresh()))->toEqual(0.0);
+    $alvo = Bus::batched(fn () => true)[0]->jobs->first()->alvo ?? null;
+    expect($alvo)->not->toBeNull()
+        ->and((new App\Services\Consultas\Fontes\Advocacia\CibImovelFonte)->params($alvo))->toBe(['municipio' => 'Dourados', 'uf' => 'MS', 'inscricao' => '01.02.003'])
+        ->and($alvo['documento'])->toBe('11144477735');
+});
+
+it('pedido do CIB sem quem pede é recusado', function () {
+    cibDoc();
+    [, , $t] = contaDocumentos();
+    $this->postJson('/v1/documentos/cib', ['imovel' => ['cib' => 'VQ9GCFQ1'], 'referencia' => 'ficha-cib-2', 'emolumento_max' => 0], hDocumentos($t))->assertStatus(422);
+    expect(ConsultaLote::count())->toBe(0);
+});
+
+it('CIB sem cadastro na origem fica pronto com o comprovante, sem devolver, e diz que não achou', function () {
+    cibDoc();
+    [, $owner, $t] = contaDocumentos();
+    $caminho = "comprovantes/{$owner->id}/cib.pdf";
+    Storage::disk('local')->put($caminho, '%PDF-1.4 cib');
+    $lote = loteDocumento($owner, 'cib_imovel', ['status_consulta' => 'NAO_ENCONTRADO', 'mensagem' => 'A prefeitura ainda não enviou este imóvel ao CIB.',
+        'comprovante_arquivo' => $caminho], ['billable' => false, 'status' => 'nao_encontrado']);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.devolvido', 0.0)
+        ->assertJsonPath('data.0.resultado.encontrado', false)
+        ->assertJsonPath('data.0.resultado.mensagem', 'A prefeitura ainda não enviou este imóvel ao CIB.')
+        ->assertJsonPath('data.0.resultado.aviso_dono', 'O CIB não mostra o dono. Para saber quem é o dono, peça a matrícula.');
+});
+
+it('CIB pronto devolve o cadastro com área não informada nula', function () {
+    cibDoc();
+    [, $owner, $t] = contaDocumentos();
+    $caminho = "comprovantes/{$owner->id}/cib-ok.pdf";
+    Storage::disk('local')->put($caminho, '%PDF-1.4 cib');
+    $lote = loteDocumento($owner, 'cib_imovel', ['status_consulta' => 'SUCESSO', 'cib' => 'VQ9GCFQ-1', 'situacao' => 'Ativa', 'area_construida' => 100.0,
+        'comprovante_arquivo' => $caminho], ['billable' => false, 'status' => 'sucesso']);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.resultado.encontrado', true)
+        ->assertJsonPath('data.0.resultado.cib', 'VQ9GCFQ-1')->assertJsonPath('data.0.resultado.situacao', 'Ativa')
+        ->assertJsonPath('data.0.resultado.area_construida', 100)->assertJsonPath('data.0.resultado.area_terreno', null)
+        ->assertJsonPath('data.0.documento_url', "/v1/documentos/{$lote->id}/arquivo");
+});
+
+it('CIB que falhou sem arquivo devolve tudo, sem conferência', function () {
+    cibDoc();
+    [, $owner, $t] = contaDocumentos();
+    $lote = loteDocumento($owner, 'cib_imovel', [], ['billable' => false, 'status' => 'fatal']);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'falhou')->assertJsonPath('data.0.em_conferencia', false)
+        ->assertJsonPath('data.0.devolvido', 74.48)->assertJsonPath('data.0.motivo', 'A Receita não respondeu à consulta do CIB.');
+});

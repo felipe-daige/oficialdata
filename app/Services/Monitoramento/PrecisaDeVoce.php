@@ -72,6 +72,11 @@ class PrecisaDeVoce
 
         $ciclos = $this->ultimosCiclosSucesso($assinaturas->pluck('id')->all());
 
+        $pares = $ciclos->filter(fn ($par) => $par->count() === 2
+            && $par->first()->consulta_lote_id && $par->last()->consulta_lote_id
+            && (! $par->first()->executado_em || $par->first()->executado_em->greaterThanOrEqualTo($limitePiora)));
+        $mudancas = $this->diffPorFonte->entrePares($pares);
+
         $pioras = [];
         $vencendo = [];
         $pausadas = [];
@@ -96,12 +101,9 @@ class PrecisaDeVoce
                 continue;
             }
 
-            $anterior = $doAlvo->skip(1)->first();
-            $recente = $atual->executado_em === null || $atual->executado_em->greaterThanOrEqualTo($limitePiora);
-
-            if ($anterior instanceof MonitoramentoConsulta && $recente) {
+            if (isset($mudancas[$assinatura->id])) {
                 $fontes = array_values(array_filter(
-                    $this->diffPorFonte->entre($anterior, $atual),
+                    $mudancas[$assinatura->id],
                     fn (array $mudanca) => $mudanca['piorou'] === true,
                 ));
 
@@ -199,7 +201,7 @@ class PrecisaDeVoce
         }
 
         $sub = MonitoramentoConsulta::query()
-            ->select('monitoramento_consultas.*')
+            ->select(['id', 'assinatura_id', 'consulta_lote_id', 'executado_em', 'proxima_validade'])
             ->selectRaw('row_number() over (partition by assinatura_id order by id desc) as rn')
             ->whereIn('assinatura_id', $assinaturaIds)
             ->where('status', 'sucesso');

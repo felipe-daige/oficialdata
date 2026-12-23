@@ -12,8 +12,8 @@ use Database\Seeders\SubscriptionPlanSeeder;
 
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
-// Repasse da escada 2026-10 (Felipe, 2026-10-08): cotas menores, terceira cesta "Protesto e dívida
-// ativa" (Sollos resumo + CADIN) e desconto acima da cota 10/20/40/80%.
+// Repasse da escada 2026-10 (Felipe, 2026-10-08): cotas menores, cesta antiga
+// (agora só CADIN) e desconto acima da cota 10/20/40/80%.
 
 beforeEach(fn () => (new SubscriptionPlanSeeder)->run());
 
@@ -41,9 +41,8 @@ test('as cotas e o desconto de cada plano seguem o repasse', function () {
         ->map(fn ($p) => $p->capabilities['oabs_monitoradas'])->all())->toBe([1, 3, 5, 10]);
 });
 
-test('protesto resumo e CADIN caem na cesta própria, contando 1; protesto com datas e crédito não', function () {
-    expect(EixoFranquia::de('protestos_resumo'))->toBe(EixoFranquia::PROTESTO_DIVIDA)
-        ->and(EixoFranquia::unidades('protestos_resumo'))->toBe(1)
+test('só CADIN permanece na cesta antiga e protestos com data conserva sua regra', function () {
+    expect(config('advocacia.cesta_protesto_divida'))->toBe(['cadin_nacional'])
         ->and(EixoFranquia::de('cadin_nacional'))->toBe(EixoFranquia::PROTESTO_DIVIDA)
         ->and(EixoFranquia::unidades('cadin_nacional'))->toBe(1)
         ->and(EixoFranquia::de('protestos'))->toBe(EixoFranquia::CONSULTAS)
@@ -58,14 +57,14 @@ test('a cesta cobre até o limite do plano sem gastar a cota de consultas', func
 
     $celulas = [];
     for ($i = 1; $i <= 11; $i++) {
-        $celulas[] = ['alvo' => "a{$i}", 'fonte' => $i % 2 ? 'protestos_resumo' : 'cadin_nacional'];
+        $celulas[] = ['alvo' => "a{$i}", 'fonte' => 'cadin_nacional'];
     }
     $celulas[] = ['alvo' => 'a1', 'fonte' => 'sintegra'];
 
     $cobertas = app(FranquiaCota::class)->alocar($user, $celulas);
 
     expect(collect($cobertas)->filter()->count())->toBe(11)
-        ->and($cobertas['a11|protestos_resumo'])->toBeFalse()
+        ->and($cobertas['a11|cadin_nacional'])->toBeFalse()
         ->and($cobertas['a1|sintegra'])->toBeTrue();
 
     app(FranquiaCota::class)->reservar($user, 0, array_values(array_filter($celulas, fn ($c) => $cobertas[$c['alvo'].'|'.$c['fonte']])));

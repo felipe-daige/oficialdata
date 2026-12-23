@@ -50,6 +50,119 @@ it('restringe o piloto ao admin titular', function () {
     $this->assertDatabaseCount('pessoas', 0);
 });
 
+it('pagina as fichas uma vez e só consulta os casos quando a tela pede', function () {
+    $conta = $this->admin->id;
+    $agora = now();
+    foreach (range(1, 6) as $i) {
+        $caso = DB::table('investigacoes')->insertGetId(['user_id' => $conta, 'nome' => 'Dossiê '.$i, 'updated_at' => $agora]);
+    }
+    foreach (range(1, 41) as $i) {
+        $id = DB::table('pessoas')->insertGetId(['user_id' => $conta, 'nome' => "Pessoa $i", 'documento' => sprintf('%011d', $i)]);
+        DB::table('pessoa_origens')->insert([
+            'user_id' => $conta, 'pessoa_id' => $id, 'tipo' => 'manual', 'referencia' => 'cadastro',
+            'papel' => 'Pessoa física', 'fonte' => 'Cadastro manual', 'evento' => hash('sha256', $i), 'created_at' => $agora,
+        ]);
+    }
+    $acervo = app(\App\Services\Investigacao\AcervoInvestigativo::class);
+    $empresa = $acervo->registrar($conta, '00000000E08G12', 'Companhia', 'vinculo', '1', 'Fonte antiga', 'Sócia', $caso);
+    $acervo->registrar($conta, '00000000E08G12', null, 'resultado', '2', 'Fonte nova', 'Consultado');
+    DB::table('pessoa_origens')->where('pessoa_id', $empresa)->update(['created_at' => $agora->copy()->addMinute()]);
+    DB::table('investigacao_pessoa')->insert(['user_id' => $conta, 'pessoa_id' => $empresa, 'investigacao_id' => $caso]);
+    $acervo->registrar(User::factory()->create()->id, '00000000E08G12', 'Outra conta', 'manual', '1', 'Outra', 'Empresa');
+
+    DB::enableQueryLog();
+    $lista = $this->getJson(ESTUDIO.'/lista?modo=lista')->assertOk()->assertJsonMissingPath('casos')
+        ->assertJsonCount(40, 'pessoas')->assertJsonPath('paginas', 2)->assertJsonPath('mais', true)
+        ->assertJsonPath('pessoas.0.id', $empresa)->assertJsonPath('pessoas.0.origens', 2)
+        ->assertJsonPath('pessoas.0.fonte', 'Fonte nova')->assertJsonPath('pessoas.0.casos', 1)
+        ->assertJsonPath('pessoas.1.id', $id)->assertJsonMissingPath('pessoas.0.total');
+    $sql = collect(DB::getQueryLog())->pluck('query');
+    DB::disableQueryLog();
+    expect($lista->headers->get('Cache-Control'))->toContain('private', 'no-store')
+        ->and($sql->filter(fn ($q) => str_contains($q, '"pessoa_origens"')))->toHaveCount(1)
+        ->and($sql->implode(' '))->not->toContain('"investigacoes"');
+
+    $this->getJson(ESTUDIO.'/lista?modo=lista&page=2')->assertOk()->assertJsonCount(2, 'pessoas')->assertJsonPath('mais', false);
+    $this->getJson(ESTUDIO.'/lista?modo=lista&page=3')->assertOk()->assertJsonCount(0, 'pessoas')->assertJsonPath('paginas', 2);
+    $this->getJson(ESTUDIO.'/lista?modo=lista&tipo=PF')->assertOk()->assertJsonPath('pessoas.0.id', $id);
+    $this->getJson(ESTUDIO.'/lista?modo=lista&tipo=rede')->assertOk()->assertJsonCount(1, 'pessoas')
+        ->assertJsonPath('pessoas.0.origens', 1)->assertJsonPath('pessoas.0.papel', 'Sócia');
+    foreach (['Dossiê 6', 'Fonte antiga', 'Sócia'] as $busca) {
+        $this->getJson(ESTUDIO.'/lista?modo=lista&q='.urlencode($busca))->assertOk()->assertJsonCount(1, 'pessoas')
+            ->assertJsonPath('pessoas.0.fonte', 'Fonte antiga');
+    }
+    $this->getJson(ESTUDIO.'/lista?modo=seletor')->assertOk()->assertJsonCount(5, 'pessoas')->assertJsonPath('paginas', 9)
+        ->assertJsonMissingPath('casos')->assertJsonMissingPath('pessoas.0.casos');
+    $this->getJson(ESTUDIO.'/lista?modo=seletor&tipo=PJ&q=00.000.000%2Fe08g-12')->assertOk()->assertExactJson([
+        'pessoas' => [['id' => $empresa, 'nome' => 'Companhia', 'documento' => '00000000E08G12']], 'paginas' => 1, 'mais' => false,
+    ]);
+    $this->getJson(ESTUDIO.'/lista?modo=casos')->assertOk()->assertJsonCount(6, 'casos')->assertJsonMissingPath('pessoas');
+    $this->getJson(ESTUDIO.'/lista?modo=recentes')->assertOk()->assertJsonCount(4, 'casos')
+        ->assertJsonPath('casos.0.id', $caso)->assertJsonMissingPath('pessoas');
+});
+
+it('sincroniza por bloco, pula o histórico inalterado e detecta conclusões e correções antigas', function () {
+    $conta = $this->admin->id;
+    $doc = '52998224725';
+    $pessoa = $this->postJson(ESTUDIO.'/pessoas', ['documento' => $doc, 'nome' => 'Nome manual'])->assertCreated()->json('id');
+    $lote = ConsultaLote::create(['user_id' => $conta, 'status' => 'concluido', 'total_participantes' => 102]);
+    $pendente = ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'alvo_documento' => '00000000E08G12', 'status' => 'pendente']);
+    $entrada = ['consulta_lote_id' => $lote->id, 'alvo_documento' => $doc, 'status' => 'sucesso',
+        'resultado_dados' => json_encode(['cadastro_pf' => ['cpf' => $doc, 'nome_civil' => 'Nome diferente']])];
+    DB::table('consulta_resultados')->insert(array_fill(0, 100, $entrada));
+    $ultimo = DB::table('consulta_resultados')->max('id');
+    $fim = DB::table('consulta_resultados')->insertGetId($entrada);
+    $url = ESTUDIO.'/sincronizar';
+    DB::enableQueryLog();
+    $this->postJson($url, ['apos' => 0])->assertOk()->assertExactJson(['apos' => $ultimo, 'mais' => true, 'alterado' => true]);
+    $gravacoes = collect(DB::getQueryLog())->filter(fn ($q) => str_contains($q['query'], 'insert into "pessoa_origens"'));
+    DB::disableQueryLog();
+    expect($gravacoes)->toHaveCount(1);
+    $this->postJson($url, ['apos' => $ultimo])->assertOk()->assertExactJson(['apos' => $fim, 'mais' => false, 'alterado' => true]);
+    $this->assertDatabaseCount('pessoa_origens', 102);
+    $this->assertDatabaseHas('pessoas', ['id' => $pessoa, 'nome' => 'Nome manual']);
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $this->postJson($url, ['apos' => 0])->assertOk()->assertExactJson(['apos' => $fim, 'mais' => false, 'alterado' => false]);
+    $sql = collect(DB::getQueryLog())->pluck('query')->implode(' ');
+    DB::disableQueryLog();
+    expect($sql)->not->toContain('resultado_dados', 'pessoa_origens', 'insert into pessoas');
+
+    DB::table('consulta_resultados')->where('id', $fim)->update(['resultado_dados' => json_encode([
+        'investigativa_cpf' => ['parentes' => [['cpf' => '111.444.777-35', 'nome' => 'Parente']]],
+    ])]);
+    $this->postJson($url, ['apos' => 0])->assertOk()->assertExactJson(['apos' => $fim, 'mais' => false, 'alterado' => true]);
+    $this->assertDatabaseHas('pessoa_origens', ['partida' => $pessoa, 'tipo' => 'vinculo', 'referencia' => (string) $fim]);
+    $pendente->update(['status' => 'sucesso', 'resultado_dados' => ['razao_social' => 'Empresa']]);
+    $cursor = $this->postJson($url, ['apos' => 0])->assertOk()->assertJsonPath('alterado', true)->json('apos');
+    $this->postJson($url, ['apos' => $cursor])->assertOk()->assertJsonPath('mais', false);
+    $this->assertDatabaseHas('pessoas', ['user_id' => $conta, 'documento' => '00000000E08G12', 'nome' => 'Empresa']);
+    $this->assertDatabaseCount('pessoa_origens', 104);
+    $this->actingAs(User::factory()->create(['is_admin' => true]))->postJson($url, ['apos' => 0])
+        ->assertOk()->assertExactJson(['apos' => 0, 'mais' => false, 'alterado' => false]);
+    $this->actingAs(User::factory()->create())->postJson($url, ['apos' => 0])->assertForbidden();
+    Http::assertNothingSent();
+});
+
+it('entrega o primeiro bloco cedo e consolida a continuação sem pular a última página', function () {
+    $lote = ConsultaLote::create(['user_id' => $this->admin->id, 'status' => 'concluido', 'total_participantes' => 601]);
+    DB::table('consulta_resultados')->insert(array_fill(0, 601, [
+        'consulta_lote_id' => $lote->id, 'alvo_documento' => '52998224725', 'status' => 'sucesso',
+    ]));
+    $ids = DB::table('consulta_resultados')->orderBy('id')->pluck('id');
+    $url = ESTUDIO.'/sincronizar';
+    $this->postJson($url, ['apos' => 0])->assertOk()->assertExactJson(['apos' => $ids[99], 'mais' => true, 'alterado' => true]);
+    $this->assertDatabaseCount('pessoa_origens', 100);
+    $this->postJson($url, ['apos' => $ids[99]])->assertOk()->assertExactJson(['apos' => $ids[599], 'mais' => true, 'alterado' => true]);
+    $this->assertDatabaseCount('pessoa_origens', 600);
+    $this->postJson($url, ['apos' => $ids[599]])->assertOk()->assertExactJson(['apos' => $ids[600], 'mais' => false, 'alterado' => true]);
+    $this->assertDatabaseCount('pessoa_origens', 601);
+    $this->assertDatabaseCount('pessoas', 1);
+    $this->postJson($url, ['apos' => 0])->assertOk()->assertExactJson(['apos' => $ids[600], 'mais' => false, 'alterado' => false]);
+    Http::assertNothingSent();
+});
+
 it('cadastra uma ficha independente, com origem manual, sem caso ou consulta', function ($entrada, $documento, $tipo, $nome) {
     $resposta = $this->postJson(ESTUDIO.'/pessoas', ['documento' => $entrada, 'nome' => $nome])->assertCreated()
         ->assertJsonPath('criada', true);
@@ -107,6 +220,59 @@ it('recusa documento incompleto, inválido ou ambíguo e nome grande demais', fu
     Http::assertNothingSent();
 });
 
+it('entrega as partes do endereço na ficha e preserva o texto que não pôde separar', function () {
+    $cpf = '52998224725';
+    $id = $this->postJson(ESTUDIO.'/pessoas', ['documento' => $cpf])->assertCreated()->json('id');
+    $participante = Participante::create([
+        'user_id' => $this->admin->id, 'cliente_id' => donoTeste($this->admin->id),
+        'documento' => $cpf, 'tipo_documento' => 'PF', 'razao_social' => 'Marina',
+    ]);
+    $lote = ConsultaLote::create(['user_id' => $this->admin->id, 'status' => 'concluido', 'total_participantes' => 1]);
+    ConsultaResultado::create([
+        'consulta_lote_id' => $lote->id, 'participante_id' => $participante->id,
+        'status' => ConsultaResultado::STATUS_SUCESSO, 'consultado_em' => now(),
+        'resultado_dados' => ['investigativa_cpf' => ['status' => 'Positiva', 'enderecos' => [
+            'RUA DAS FLORES, 17 - Apto. 104 - JARDIM DAS PALMEIRAS, CAMPINAS-SP 13000000',
+            'Estrada do Lago, km 15',
+        ]]],
+    ]);
+    $url = ESTUDIO.'/perfil/'.$id;
+    $locais = collect($this->postJson($url)->assertOk()->json('rede.nos'))->where('tipo_informacao', 'localizacao');
+    expect($locais)->toHaveCount(2)
+        ->and($locais->firstWhere('uf', 'SP'))->toMatchArray([
+            'logradouro' => 'Rua das Flores', 'numero' => '17', 'complemento' => 'Apto. 104',
+            'bairro' => 'Jardim das Palmeiras', 'cidade' => 'Campinas', 'cep' => '13000000',
+        ])
+        ->and($locais->firstWhere('sub', 'Estrada do Lago, km 15'))->toMatchArray([
+            'logradouro' => null, 'cidade' => null, 'uf' => null, 'cep' => null,
+        ]);
+    $this->postJson($url, ['somente_locais' => true])->assertOk()
+        ->assertJsonCount(2, 'rede.nos')->assertJsonMissingPath('rede.nos.0.logradouro')
+        ->assertJsonMissingPath('rede.nos.0.cep');
+    Http::assertNothingSent();
+});
+
+it('mostra a situação do CNPJ na prévia sem abrir o grafo ou usar o cadastro de outra conta', function () {
+    $doc = '04252011000110';
+    $id = $this->postJson(ESTUDIO.'/pessoas', ['documento' => $doc])->assertCreated()->json('id');
+    $outra = User::factory()->create();
+    foreach ([[$this->admin, 'Baixada'], [$this->admin, 'Ativa'], [$outra, 'Suspensa']] as [$usuario, $situacao]) {
+        $lote = ConsultaLote::create(['user_id' => $usuario->id, 'status' => 'concluido', 'total_participantes' => 1]);
+        ConsultaResultado::create([
+            'consulta_lote_id' => $lote->id, 'alvo_documento' => $doc,
+            'status' => ConsultaResultado::STATUS_SUCESSO, 'consultado_em' => now(),
+            'resultado_dados' => ['razao_social' => 'Empresa Exemplo', 'situacao_cadastral' => $situacao],
+        ]);
+    }
+
+    $this->getJson(ESTUDIO.'/ficha/'.$id)->assertOk()
+        ->assertJsonPath('dados.resumo.nome', 'Empresa Exemplo')
+        ->assertJsonPath('dados.situacao', 'Ativa');
+    $this->assertDatabaseCount('pessoa_origens', 1);
+    $this->assertDatabaseCount('investigacoes', 0);
+    Http::assertNothingSent();
+});
+
 it('reúne campos idênticos da Receita e da ficha investigativa sem apagar divergências', function () {
     $cpf = '52998224725';
     $this->postJson(ESTUDIO.'/novo', ['documento' => $cpf, 'finalidade' => 'Conferência de dados cadastrais'])->assertOk();
@@ -137,6 +303,90 @@ it('reúne campos idênticos da Receita e da ficha investigativa sem apagar dive
     Http::assertNothingSent();
     expect(collect($campos)->where('label', 'Mãe')->pluck('valor')->all())->toBe(['Nome Teste'])
         ->and(collect($campos)->where('label', 'Nascimento')->pluck('valor')->all())->toBe(['01/01/1980', '02/01/1980']);
+});
+
+it('página inicial lê só os quatro alvos e os filtros de Casos alcançam outras páginas', function () {
+    $u = $this->admin->id;
+    $agora = now();
+    foreach (range(1, 42) as $i) {
+        $id = DB::table('investigacoes')->insertGetId(['user_id' => $u, 'nome' => $i === 1 ? 'Ação 100%' : 'Caso '.$i,
+            'alvo_tipo' => 'documento', 'alvo_documento' => $i === 1 ? '52998224725' : null,
+            'alvo_semente' => match ($i) {
+                1 => 'ABC1D23',
+                2 => '11987654321',
+                3 => 'oculto@example.org',
+                default => null,
+            }, 'updated_at' => $agora]);
+        if ($i === 1) {
+            $primeiro = $id;
+            DB::table('investigacao_painel')->insert(['user_id' => $u, 'investigacao_id' => $id,
+                'layout' => json_encode(['tarefa' => 'Apurar quitação', 'situacao' => 'revisar', 'nota' => 'privado'])]);
+        }
+    }
+    DB::table('investigacoes')->insert(['user_id' => User::factory()->create()->id, 'nome' => 'Ação 100% alheia']);
+    DB::enableQueryLog();
+    $this->getJson(ESTUDIO.'/lista?modo=recentes')->assertOk()->assertJsonCount(4, 'casos')
+        ->assertJsonMissingPath('casos.0.tarefa')->assertJsonMissingPath('casos.0.ficha_id');
+    expect(collect(DB::getQueryLog())->pluck('query')->implode(' '))->not->toContain(
+        'investigacao_painel', 'investigacao_pessoa', 'pessoa_origens', 'consulta_resultados'
+    );
+    DB::disableQueryLog();
+
+    $url = ESTUDIO.'/lista?modo=casos&page=';
+    $this->getJson($url.'1')->assertJsonCount(20, 'casos')->assertJsonPath('total', 42)->assertJsonPath('paginas', 3)
+        ->assertJsonMissingPath('casos.0.fichas')->assertJsonMissingPath('casos.0.alvo_semente');
+    $this->getJson($url.'3')->assertJsonCount(2, 'casos')->assertJsonPath('casos.1.id', $primeiro)
+        ->assertJsonPath('casos.1.placa', 'ABC1D23')->assertJsonMissingPath('casos.1.nota');
+    foreach (['acao', '%', 'ABC-1D23', '529.982.247-25', '#'.$primeiro, 'quitacao', '(11) 98765-4321'] as $q) {
+        $this->getJson($url.'1&q='.urlencode($q))->assertOk()->assertJsonPath('total', 1);
+    }
+    $this->getJson($url.'1&q=oculto')->assertOk()->assertJsonPath('total', 0);
+    $this->getJson($url.'1&q='.urlencode('📁'))->assertOk()->assertJsonPath('total', 0);
+    // A situação "revisar" antiga não esconde o caso nem cria um filtro na lista nova.
+    $this->getJson($url.'1&situacao=todos')->assertOk()->assertJsonPath('contagens.todos', 42);
+    $this->getJson($url.'1&q=quitacao')->assertJsonPath('casos.0.situacao', 'andamento')
+        ->assertJsonMissingPath('casos.0.tarefa');
+});
+
+it('lê o resumo sem materializar a rede e edita notas sem perder o quadro', function () {
+    $u = $this->admin->id;
+    $id = DB::table('investigacoes')->insertGetId(['user_id' => $u, 'nome' => 'Caso de teste',
+        'alvo_tipo' => 'documento', 'alvo_documento' => '52998224725']);
+    $url = ESTUDIO.'/resumo/'.$id;
+    $quadro = ESTUDIO.'/caso/'.$id;
+    DB::enableQueryLog();
+    // A tela do caso pede a leitura. A marca cria o painel sem mudar a revisão.
+    $response = $this->getJson($url.'?leitura=1')->assertOk()->assertJsonPath('revisao', 0)
+        ->assertJsonMissingPath('rede')->assertJsonMissingPath('historico')->assertJsonCount(0, 'fichas');
+    expect($response->headers->get('Cache-Control'))->toContain('private', 'no-store')
+        ->and(collect(DB::getQueryLog())->pluck('query')->implode(' '))->not->toContain(
+            'for update', 'pessoa_origens', 'investigacao_relacoes', 'consulta_resultados', 'bens_encontrados'
+        );
+    DB::disableQueryLog();
+    $this->assertDatabaseCount('investigacao_painel', 1);
+    $this->assertDatabaseHas('investigacao_painel', ['investigacao_id' => $id, 'user_id' => $u, 'revisao' => 0]);
+    $this->putJson($quadro, ['resumo' => true, 'layout' => ['tarefa' => 'Ligar'], 'revisao' => 0])->assertOk();
+    $this->postJson($url.'/ligacoes')->assertOk()->assertJsonCount(1, 'fichas')
+        ->assertJsonMissingPath('layout')->assertJsonMissingPath('historico');
+    $layout = ['tarefa' => 'Ligar', 'posicoes' => ['alvo' => ['x' => 12, 'y' => -10]], 'marcas' => ['a' => 'confirmado']];
+    $this->putJson($quadro, ['layout' => $layout, 'revisao' => 1])->assertOk();
+    $this->getJson($url)->assertOk()->assertJsonPath('layout.tarefa', 'Ligar')
+        ->assertJsonMissingPath('layout.posicoes')->assertJsonMissingPath('layout.marcas');
+    $this->putJson($quadro, ['resumo' => true, 'layout' => $layout, 'revisao' => 2])->assertUnprocessable();
+    $nota = ['resumo' => true, 'layout' => ['nota' => 'Conferir contrato'], 'revisao' => 2];
+    $this->putJson($quadro, $nota)->assertOk();
+    $this->putJson($quadro, $nota)->assertConflict();
+    $this->postJson($quadro)->assertOk()->assertJsonPath('layout.nota', 'Conferir contrato')
+        ->assertJsonPath('layout.tarefa', 'Ligar')->assertJsonPath('layout.posicoes.alvo.y', -10)
+        ->assertJsonPath('layout.marcas.a', 'confirmado');
+    $this->actingAs(User::factory()->create(['is_admin' => true]));
+    $this->getJson($url)->assertNotFound();
+    $this->postJson($url.'/ligacoes')->assertNotFound();
+    $this->putJson($quadro, $nota)->assertNotFound();
+    $this->actingAs(User::factory()->create());
+    $this->getJson($url)->assertForbidden();
+    $this->postJson($url.'/ligacoes')->assertForbidden();
+    Http::assertNothingSent();
 });
 
 it('reabre a mesma ficha em dois casos e protege edição concorrente', function () {
@@ -193,7 +443,14 @@ it('guarda a origem e o cruzamento sem duplicar ao reabrir', function () {
     $this->assertDatabaseCount('pessoa_origens', 3);
     $res = $this->postJson(ESTUDIO.'/novo', ['documento' => $cpf, 'finalidade' => 'Teste de origem e vínculo'])->assertOk()->json();
     $url = ESTUDIO.'/caso/'.$res['id'];
+    DB::flushQueryLog();
+    DB::enableQueryLog();
     $this->postJson($url)->assertOk()->assertJsonCount(1, 'pistas')->assertJsonPath('rede.raiz', 'pf_'.$cpf);
+    $sql = collect(DB::getQueryLog())->pluck('query');
+    DB::disableQueryLog();
+    expect($sql->filter(fn ($q) => str_contains($q, 'insert into pessoas (')))->toHaveCount(1)
+        ->and($sql->filter(fn ($q) => str_contains($q, 'insert into investigacao_pessoa (')))->toHaveCount(1)
+        ->and($sql->filter(fn ($q) => str_contains($q, 'insert into "pessoa_origens"')))->toHaveCount(2);
     $this->getJson(ESTUDIO.'/ficha/'.$res['pessoas']['pf_'.$cpf])->assertOk()->assertJsonPath('p.documento', $cpf)->assertJsonPath('marcas.cadastro_quod.logo', '/images/orgaos/quod-estudio.png');
     $perfil = ESTUDIO.'/perfil/'.$res['pessoas']['pf_'.$cpf];
     $this->postJson($perfil)->assertOk()->assertJsonPath('marcas.cadastro_quod.logo', '/images/orgaos/quod-estudio.png')->assertJsonPath('caso', $res['id'])->assertJsonPath('pessoas.pf_'.$irmao, $res['pessoas']['pf_'.$irmao]);
@@ -207,14 +464,18 @@ it('guarda a origem e o cruzamento sem duplicar ao reabrir', function () {
     expect(DB::table('investigacao_relacoes')->where('natureza', 'manual')->count())->toBe(1);
     $this->assertDatabaseCount('pessoas', 2);
     expect(DB::table('investigacao_relacoes')->where('natureza', 'cruzamento')->count())->toBe(2);
+    $ligacoes = ESTUDIO.'/resumo/'.$res['id'].'/ligacoes';
+    $this->postJson($ligacoes)->assertOk()->assertJsonCount(1, 'pistas')->assertJsonCount(2, 'fichas')
+        ->assertJsonMissingPath('rede.nos.0.meta')->assertJsonMissingPath('historico')
+        ->assertJsonFragment(['rotulo' => 'Participação a conferir']);
     $cr->update(['resultado_dados' => ['cadastro_quod' => ['status' => 'Negativa', 'registros' => []]]]);
+    $this->postJson($ligacoes)->assertOk()->assertJsonCount(0, 'pistas');
     $this->postJson($url)->assertOk()->assertJsonCount(0, 'pistas');
     expect(DB::table('investigacao_relacoes')->where('natureza', 'cruzamento')->whereNotNull('encerrada_em')->count())->toBe(2);
     Http::assertNothingSent();
 });
 
-it('reaplica o delta e cruza casos diferentes sem ligar o mesmo documento a si próprio', function () {
-    DB::unprepared(file_get_contents(database_path('sql/pessoas_investigacao.sql')));
+it('cruza casos diferentes sem ligar o mesmo documento a si próprio no esquema inicial', function () {
     $casos = [];
     foreach (['52998224725', '11144477735'] as $doc) {
         $l = ConsultaLote::create(['user_id' => $this->admin->id, 'status' => 'concluido', 'total_participantes' => 1]);
@@ -445,6 +706,8 @@ it('separa o tema do cabeçalho e os acessos de conta e cotas da barra lateral',
     $this->seed(Database\Seeders\SubscriptionPlanSeeder::class);
     $pagina = $this->get(ESTUDIO)->assertOk()
         ->assertSeeInOrder(['id="rail"', 'href="/app/tarefas?estudio=1"', 'href="/app/perfil/equipe?estudio=1"', 'href="/app/planos?estudio=1"',
-            'studioMeter', 'href="/app/perfil"', 'action="'.route('logout').'"', 'name="_token"', '</aside>', 'id="studioHeader"', 'id="theme"'], false);
+            'studioMeter', 'href="/app/perfil"', 'aria-label="Meu perfil"', '<span>Meu perfil</span>',
+            'method="POST"', 'action="'.route('logout').'"', 'name="_token"', 'type="submit"', 'id="studioLogout"',
+            'aria-label="Sair da conta"', '<span>Sair</span>', '</aside>', 'id="studioHeader"', 'id="theme"'], false);
     expect(str($pagina->getContent())->between('<aside id="rail"', '</aside>')->toString())->not->toContain('Alternar tema');
 });

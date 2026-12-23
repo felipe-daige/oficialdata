@@ -4,6 +4,7 @@ namespace App\Support\Consultas;
 
 use App\Models\User;
 use App\Services\Consultas\ConsumoInclusoService;
+use App\Services\Consultas\FranquiaCota;
 use App\Services\Entitlements\EntitlementService;
 use Carbon\CarbonInterface;
 
@@ -80,46 +81,31 @@ final class FranquiaConsumo
         // Cota DIÁRIA (08/12/2026): o medidor conta o dia de São Paulo, o mesmo da cobrança
         // ({@see \App\Services\Consultas\FranquiaCota::janelaDiaria}).
         $porDia = $ent->consultasInclusasDia($user);
-        $cota = app(\App\Services\Consultas\FranquiaCota::class);
+        $ilimitada = $ent->localizacaoIlimitada($user);
+        $localizacaoDia = $ilimitada ? $ent->localizacaoTetoDia($user) : $ent->localizacaoInclusasDia($user);
+        $localizacaoDiaria = $ilimitada || $localizacaoDia !== null;
+        $hoje = FranquiaCota::inicioDoDia();
+        // Uma soma por eixo na mesma leitura. A cota especial tem teto próprio no trial.
+        $usos = $conta === null ? [] : app(FranquiaCota::class)->usadosPorEixo($conta->id, [
+            EixoFranquia::CONSULTAS => $porDia !== null ? $hoje : $inicio,
+            EixoFranquia::CARTORIO => $hoje,
+            EixoFranquia::CERTIDOES => $inicio,
+            EixoFranquia::PROTESTO_DIVIDA => $inicio,
+            EixoFranquia::LOCALIZACAO => $localizacaoDiaria ? $hoje : $inicio,
+            EixoFranquia::CREDITO => $inicio,
+        ]);
 
         return [
-            'consultas' => ($porDia !== null
-                ? self::eixo($conta === null ? 0 : $cota->usado($conta->id, \App\Support\Consultas\EixoFranquia::CONSULTAS, \App\Services\Consultas\FranquiaCota::inicioDoDia()), $porDia)
-                : self::eixo(
-                    // Sem conta não há ledger para somar — e o limite continua valendo, então o eixo
-                    // aparece zerado em vez de sumir da tela.
-                    $conta === null ? 0 : $servico->consultasUsadas($conta->id, $inicio),
-                    $ent->consultasInclusasMes($user),
-                )) + ['diaria' => $porDia !== null],
+            'consultas' => self::eixo($usos[EixoFranquia::CONSULTAS] ?? 0, $porDia ?? $ent->consultasInclusasMes($user))
+                + ['diaria' => $porDia !== null],
             'especiais' => self::especiais($user),
-            'cartorio' => self::eixo(
-                $conta === null ? 0 : $cota->usado($conta->id, \App\Support\Consultas\EixoFranquia::CARTORIO, \App\Services\Consultas\FranquiaCota::inicioDoDia()),
-                $ent->cartorioInclusoDia($user) ?: null,
-            ),
-            'certidoes' => self::eixo(
-                $conta === null ? 0 : app(\App\Services\Consultas\FranquiaCota::class)->usado($conta->id, \App\Support\Consultas\EixoFranquia::CERTIDOES, $inicio),
-                $ent->certidoesInclusasMes($user),
-            ),
-            // Cesta "Protesto e dívida ativa" (repasse de 2026-10-08).
-            'protesto_divida' => self::eixo(
-                $conta === null ? 0 : app(\App\Services\Consultas\FranquiaCota::class)->usado($conta->id, \App\Support\Consultas\EixoFranquia::PROTESTO_DIVIDA, $inicio),
-                $ent->protestoDividaInclusoMes($user),
-            ),
-            // Planos investigativos (2026-10-14). No Ilimitado e nos de cota diária (08/12/2026) o
-            // medidor é o DIA de São Paulo.
-            'localizacao' => $ent->localizacaoIlimitada($user) || $ent->localizacaoInclusasDia($user) !== null
-                ? self::eixo(
-                    $conta === null ? 0 : app(\App\Services\Consultas\FranquiaCota::class)->usado($conta->id, \App\Support\Consultas\EixoFranquia::LOCALIZACAO, \App\Services\Consultas\FranquiaCota::inicioDoDia()),
-                    $ent->localizacaoIlimitada($user) ? $ent->localizacaoTetoDia($user) : $ent->localizacaoInclusasDia($user),
-                ) + ['diaria' => true]
-                : self::eixo(
-                    $conta === null ? 0 : app(\App\Services\Consultas\FranquiaCota::class)->usado($conta->id, \App\Support\Consultas\EixoFranquia::LOCALIZACAO, $inicio),
-                    $ent->localizacaoInclusasMes($user),
-                ),
-            'credito' => self::eixo(
-                $conta === null ? 0 : app(\App\Services\Consultas\FranquiaCota::class)->usado($conta->id, \App\Support\Consultas\EixoFranquia::CREDITO, $inicio),
-                $ent->creditoInclusasMes($user),
-            ),
+            'cartorio' => self::eixo($usos[EixoFranquia::CARTORIO] ?? 0, $ent->cartorioInclusoDia($user) ?: null),
+            'certidoes' => self::eixo($usos[EixoFranquia::CERTIDOES] ?? 0, $ent->certidoesInclusasMes($user)),
+            'protesto_divida' => self::eixo($usos[EixoFranquia::PROTESTO_DIVIDA] ?? 0, $ent->protestoDividaInclusoMes($user)),
+            'localizacao' => self::eixo($usos[EixoFranquia::LOCALIZACAO] ?? 0,
+                $localizacaoDiaria ? $localizacaoDia : $ent->localizacaoInclusasMes($user))
+                + ($localizacaoDiaria ? ['diaria' => true] : []),
+            'credito' => self::eixo($usos[EixoFranquia::CREDITO] ?? 0, $ent->creditoInclusasMes($user)),
             'processos' => self::eixo(
                 $servico->processosMonitorados($dono->id),
                 $ent->processosMonitoradosInclusos($user),

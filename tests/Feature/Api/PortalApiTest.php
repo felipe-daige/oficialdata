@@ -36,6 +36,11 @@ it('a raiz pública apresenta a documentação e reserva o login ao painel', fun
         ->assertSee('API OficialData')
         ->assertSee('class="lp-header"', false)->assertSee('data-public-header="api"', false)
         ->assertDontSee('class="docs-top"', false)
+        ->assertSee('href="/css/tipografia.css?v=', false)
+        ->assertSee('href="/css/navegacao-publica.css?v=', false)
+        ->assertSee('src="/js/layout.js?v=', false)
+        ->assertSee('src="/build/assets/motion-', false)
+        ->assertDontSee('https://oficialdata.com.br/build/assets/motion-', false)
         ->assertSee('href="https://api.oficialdata.com.br/entrar"', false)
         ->assertSee('href="https://oficialdata.com.br/cadastro"', false)
         ->assertSee('Entrar')->assertSee('Criar conta grátis');

@@ -536,9 +536,8 @@ class EntitlementService
     }
 
     /**
-     * Quantas pesquisas da cesta "Protesto e dívida ativa" o plano inclui por ciclo, ou `null` sem
-     * cesta (repasse de 2026-10-08). Cota própria: protesto resumo e CADIN contam 1 cada e não
-     * gastam as consultas. Lê o plano CONTRATADO, como as outras cotas.
+     * Quantas pesquisas de CADIN Nacional o plano inclui por ciclo, ou `null` sem
+     * cesta. A pesquisa consome uma unidade na cota própria do plano contratado.
      */
     public function protestoDividaInclusoMes(User $user): ?int
     {

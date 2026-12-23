@@ -89,11 +89,12 @@ it('oferece uma chave independente para cada provedor registrado', function () {
 
 it('lê a chave individual do ambiente sem pausar outro provedor', function () {
     $chave = 'CONSULTAS_PROVEDOR_INFOSIMPLES_ATIVO';
-    $anterior = $_ENV[$chave] ?? null;
+    // O phpunit.xml injeta esta chave em SERVER, que tem precedência sobre ENV.
+    $anterior = $_SERVER[$chave] ?? null;
     try {
-        $_ENV[$chave] = 'false';
+        $_SERVER[$chave] = 'false';
         $desligado = require config_path('consultas.php');
-        $_ENV[$chave] = 'true';
+        $_SERVER[$chave] = 'true';
         $ligado = require config_path('consultas.php');
         expect($desligado['provedores_ativos']['infosimples'])->toBeFalse()
             ->and($ligado['provedores_ativos']['infosimples'])->toBeTrue()
@@ -101,9 +102,9 @@ it('lê a chave individual do ambiente sem pausar outro provedor', function () {
             ->toBe(['infosimples' => false]);
     } finally {
         if ($anterior === null) {
-            unset($_ENV[$chave]);
+            unset($_SERVER[$chave]);
         } else {
-            $_ENV[$chave] = $anterior;
+            $_SERVER[$chave] = $anterior;
         }
     }
 });

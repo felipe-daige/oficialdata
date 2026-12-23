@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-17
+atualizado: 2026-12-21
 owner: OficialData
 tags: [provedor, origem, sefaz-pe, cnd-estadual, govbr]
 ---
@@ -56,9 +56,9 @@ O histórico abaixo trata da negativa GPF/Portal e da ponte humana na porta 3018
 
 ### Operação
 
-O atendente estadual no container `oficialdata-rpa-1` mantém SP, AP e a
-ponte legada do PE na porta 3018. A CRF escuta na porta **3033** do mesmo
-processo. Ela usa o CDP local :9346 e o perfil já provisionado de SP em
+O atendente estadual no container `oficialdata-rpa-1` mantém SP e AP na porta 3018. Desde
+21/12/2026, com `RPA_SEFAZ_PE_REGULARIDADE=1`, a ponte legada do PE não sobe mais na 3018
+(`ufsDoAtendentePrincipal`). A CRF escuta na porta **3033** do mesmo processo. Ela usa o CDP local :9346 e o perfil já provisionado de SP em
 `/estado/chromes/sefaz-sp-isolado-20261102/perfil`. A conexão CDP do PE
 fecha suas próprias abas e preserva a última aba do navegador.
 

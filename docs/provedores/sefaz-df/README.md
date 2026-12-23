@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-08
+atualizado: 2026-12-21
 owner: OficialData
 tags: [provedor, sefaz-df, cnd-estadual, descoberta]
 ---
@@ -9,10 +9,28 @@ tags: [provedor, sefaz-df, cnd-estadual, descoberta]
 
 > **08/12/2026: gate ABERTO por ordem do Felipe** (tela e `cnd-estadual-df`), com a InfoSimples
 > sem saldo desde 02/12. A trava dos dois CNPJs do piloto saiu das três camadas (fonte, provider e
-> robô); qualquer CNPJ numérico segue para o atendente `rpa-cjf:3020`. O parser só aceita negativa do
-> PRÓPRIO alvo: positiva, contribuinte cadastrado na UF ou formulário novo viram `retry`, sem
-> veredito e com estorno. Os outros desfechos e a capacidade sustentada seguem sem medição.
-> Implantação depois do merge: release nova, restart só da unit da UF, `.env` e `config:cache`.
+> robô). Qualquer CNPJ numérico segue para o atendente `rpa-cjf:3020`. O leitor exige negativa
+> do próprio alvo, com ou sem a ressalva de CNPJ não cadastrado. Positiva ou documento
+> que não confere geram `retry`, sem veredito e com estorno. Volume sustentado segue sem medição.
+
+- [x] 21/12/2026 · O aviso de CNPJ não cadastrado acompanha apenas a negativa que traz essa
+  ressalva. [Contrato](certidao-debitos.md) e [conferência local](smokes.md).
+- [x] 21/12/2026 · Registro de etapa, código e contagens em `SEFAZ_DF_FALHA` publicado no
+  CJF na revisão `90e7e043-d7759f755325`. [Diagnóstico e partida sem emissão](smokes.md).
+- [x] 21/12/2026 · Revisão `66c4caff-07ef12f60c34` publicada no CJF com o `ExecStop` do
+  modelo versionado. [Partida conferida sem emissão](smokes.md#21122026--publicação-do-pr-680-no-cjf).
+- [x] 21/12/2026 · [Teste local](smokes.md#21122026--reserva-e-recusa-http-em-testes-locais)
+  de nova tentativa com zero envios confirmados e de recusa HTTP após o POST.
+  [Contrato](certidao-debitos.md#diagnóstico-de-falhas) ativo no CJF em `58380bf6-e692b997f086`.
+  [Partida do PR #686](smokes.md#21122026--publicação-do-pr-686-no-cjf) conferida sem emissão.
+- [x] 21/12/2026 · [Prova única no CJF](smokes.md#21122026--prova-única-sem-envio)
+  confirmou `DF_NADA_ENVIADO` e liberação da reserva após falha na verificação nativa.
+  Nenhum POST emissor, relatório, certidão, custo ou repetição.
+- [x] 21/12/2026 · [Sondagem do Turnstile](smokes.md#21122026--turnstile-no-cjf-sem-emissão)
+  com erro `600010` e sem token em 90 s. [Diagnóstico no journal](certidao-debitos.md#diagnóstico-de-falhas)
+  testado offline. A espera do robô continua em 20 s.
+- [x] 21/12/2026 · [Publicação do PR #689 no CJF](smokes.md#21122026--publicação-do-pr-689-no-cjf)
+  em `ce8fa0e7-69e11f3e4d7a`. Partida e revisão conferidas sem emissão.
 
 [Origens](../origens.md) · [Frente estadual](../sefaz-estaduais/caminho-proprio.md)
 

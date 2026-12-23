@@ -1,0 +1,191 @@
+<?php
+
+namespace App\Services\Investigacao;
+
+use App\Models\ConsultaLote;
+use App\Services\Api\BuscaNacional\PainelBuscaNacional;
+use App\Services\Api\BuscaNacional\ProjecaoBuscaNacional;
+use App\Services\Api\BuscaNacional\ResultadoBuscaNacional;
+use App\Services\Investigacao\Cruzamento\EnderecoMaisProvavel;
+use App\Services\Investigacao\Cruzamento\ExtratorAtomos;
+use App\Support\Api\ChavesDaFonte;
+use App\Support\Dinheiro;
+use App\Support\Mapas\EnderecoTexto;
+use App\Support\TelefoneBr;
+use Illuminate\Support\Arr;
+
+/** Recorte do lote autorizado. Não consulta o histórico da pessoa nem devolve blocos brutos. */
+final class LoteEstudio
+{
+    public function __construct(
+        private readonly ExtratorAtomos $extrator,
+        private readonly ProjecaoBuscaNacional $projecao,
+        private readonly PainelBuscaNacional $painel,
+        private readonly ResultadoBuscaNacional $resultado,
+        private readonly FamiliasLoteEstudio $familias,
+    ) {}
+
+    public function ler(ConsultaLote $lote): array
+    {
+        $dados = $contatos = $tribunais = [];
+        $data = null;
+        $nacional = PainelBuscaNacional::ehBuscaNacional($lote);
+        $resultados = $lote->resultados()->get([
+            'id', 'consulta_lote_id', 'status', 'resultado_dados', 'consultado_em',
+            'alvo_documento', 'participante_id', 'cliente_id',
+        ]);
+        foreach ($resultados as $linha) {
+            $blocos = (array) $linha->resultado_dados;
+            $dados += $blocos;
+            $data ??= $linha->consultado_em;
+            if (! $nacional) {
+                array_push($contatos, ...$this->contatos($blocos));
+                $fontes = $lote->fontes_selecionadas ?? array_keys($blocos);
+                array_push($tribunais, ...$this->projecao->avulsas($fontes, $blocos));
+            }
+        }
+        if ($nacional) {
+            $projetados = $this->projecao->projetar($lote, $dados, $data)['tribunais'];
+            $tribunais = array_filter($projetados, fn ($t) => $t['estado'] !== 'nao_executado');
+        }
+        $andamento = $this->painel->andamento($lote, $dados, $tribunais);
+        $resultado = $this->resultado->consolidar($tribunais, $dados);
+        $porFonte = array_column($andamento, null, 'fonte');
+        $partes = $resultados->count() === 1 && $lote->total_participantes === 1
+            ? $this->partesConsultadas($tribunais, $dados) : [];
+        $processos = [];
+        foreach ($resultado['processos'] as $processo) {
+            $origens = array_map(fn ($fonte) => $porFonte[$fonte], $processo['fontes']);
+            // O CNJ pode vir de dois graus ou até de outro tribunal. Nunca atribuir um grau por inferência.
+            $graus = array_unique(array_column(array_filter($origens, fn ($o) => $o['sigla'] === $processo['sigla']), 'grau'));
+            $processos[] = Arr::only($processo, ['numero', 'ano', 'classe', 'assunto', 'orgao', 'distribuicao']) + [
+                'tribunal' => $processo['sigla'], 'grau' => count($graus) === 1 ? reset($graus) : null,
+                'fonte' => $processo['fontes'][0] ?? ($processo['bndt'] ? 'bndt' : null),
+            ] + ($partes[preg_replace('/\D/', '', $processo['numero'] ?? '')] ?? []);
+        }
+
+        $tipos = array_count_values(array_column($contatos, 'tipo'));
+        $falhas = $inconclusivos = [];
+        $feitas = 0;
+        foreach ($andamento as $pesquisa) {
+            if (! in_array($pesquisa['estado'], ['fila', 'pesquisando'], true)) {
+                $feitas++;
+            }
+            if ($pesquisa['estado'] === 'falhou') {
+                $falhas[] = Arr::only($pesquisa, ['fonte', 'sigla', 'grau']);
+            } elseif ($pesquisa['estado'] === 'inconclusivo') {
+                $inconclusivos[] = Arr::only($pesquisa, ['fonte', 'sigla', 'grau']);
+            }
+        }
+        $resumo = [
+            'consultado_em' => ($data ?? $lote->created_at)?->toIso8601String(),
+            'enderecos' => $tipos['endereco'] ?? 0, 'telefones' => $tipos['telefone'] ?? 0, 'emails' => $tipos['email'] ?? 0,
+            'processos' => $resultado['total'], 'previstas' => count($andamento), 'feitas' => $feitas,
+            'tribunais_com_processo' => count($resultado['tribunais']),
+            'tribunais' => array_map(fn ($t) => Arr::only($t, ['sigla', 'n']), $resultado['tribunais']),
+            'falhas' => $falhas, 'inconclusivos' => $inconclusivos,
+        ];
+
+        // Não cruzar quadros societários nem combinar score e renda de pessoas diferentes.
+        $individual = $lote->total_participantes <= 1 && $resultados->count() === 1;
+        $familias = $this->familias->ler($lote->user_id, $resultados, $individual);
+        $resumo += $familias['resumo'];
+
+        $motivo = $lote->sensivel_finalidade;
+
+        return compact('contatos', 'processos', 'resumo', 'motivo') + $familias;
+    }
+
+    /** O consolidado não expõe as partes. Só ligar o papel explícito do alvo ao mesmo CNJ, sem nomes. */
+    private function partesConsultadas(array $tribunais, array $dados): array
+    {
+        $partes = [];
+        foreach ($tribunais as $tribunal) {
+            if ($tribunal['estado'] !== 'positiva') {
+                continue;
+            }
+            foreach (ChavesDaFonte::de($tribunal['fonte']) as $chave) {
+                foreach ((array) ($dados[$chave]['registros'] ?? []) as $r) {
+                    if (! is_array($r)) {
+                        continue;
+                    }
+                    $numero = $r['processo'] ?? $r['numero'] ?? $r['numero_processo'] ?? $r['numero_cnj'] ?? null;
+                    $cnj = is_string($numero) ? preg_replace('/\D/', '', $numero) : '';
+                    if (strlen($cnj) !== 20) {
+                        continue;
+                    }
+                    foreach (['parte_consultada_polo', 'parte_consultada'] as $campo) {
+                        $polo = is_string($r[$campo] ?? null) ? trim(explode(':', $r[$campo], 2)[0]) : '';
+                        if ($polo !== '') {
+                            $papel = match (mb_strtolower($polo)) {
+                                // O papel identifica a posição no processo. A ficha orienta o texto do cartão.
+                                'ré', 'réu', 'reu', 'requerido', 'requerida', 'passivo', 'polo passivo' => 'Polo Passivo',
+                                'autor', 'autora', 'requerente', 'ativo', 'polo ativo' => 'Polo Ativo',
+                                default => null,
+                            };
+                            if ($papel) {
+                                $partes[$cnj]['papeis'][$papel] = true;
+                            }
+                        }
+                    }
+                    $valor = $r['normalizado_valor_acao'] ?? $r['valor_acao'] ?? $r['valor_causa'] ?? $r['valor_da_causa'] ?? null;
+                    if (is_string($valor) && preg_match('/^(?:R\$\s*)?(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2}$/u', trim($valor))) {
+                        $valor = Dinheiro::deBrl($valor);
+                    }
+                    if (is_numeric($valor) && is_finite((float) $valor) && $valor > 0) {
+                        $partes[$cnj]['valores'][Dinheiro::brl((float) $valor)] = true;
+                    }
+                }
+            }
+        }
+
+        return array_map(static function (array $parte) {
+            $papeis = $parte['papeis'] ?? [];
+            $valores = $parte['valores'] ?? [];
+
+            return array_filter([
+                'papel' => count($papeis) === 1 ? array_key_first($papeis) : null,
+                'valor' => count($valores) === 1 ? array_key_first($valores) : null,
+            ]);
+        }, $partes);
+    }
+
+    private function contatos(array $dados): array
+    {
+        $contatos = [];
+        foreach (['cadastro_quod', 'investigativa_cpf'] as $fonte) {
+            $bloco = $dados[$fonte] ?? null;
+            if (! is_array($bloco) || ! empty($bloco['nada_consta']) || isset($dados['_fontes_erro'][$fonte])) {
+                continue;
+            }
+            foreach ($this->extrator->extrair($fonte, $bloco) as $atomo) {
+                $tipo = $atomo->tipo;
+                $valor = $atomo->valor;
+                $partes = null;
+                if ($tipo === 'endereco') {
+                    $partes = $fonte === 'cadastro_quod'
+                        ? EnderecoMaisProvavel::campos(mb_strtoupper($valor))
+                        : EnderecoTexto::partes($valor) ?? EnderecoMaisProvavel::campos(mb_strtoupper($valor));
+                } elseif ($tipo === 'telefone') {
+                    $valor = TelefoneBr::formatar($valor);
+                } else {
+                    continue;
+                }
+                $contatos[] = compact('tipo', 'valor', 'fonte') + [
+                    'cidade' => $partes['cidade'] ?? $partes['municipio'] ?? null, 'uf' => $partes['uf'] ?? null,
+                    'visto_em' => $atomo->dados['visto_em'] ?? null,
+                ];
+            }
+            if ($fonte === 'investigativa_cpf') {
+                foreach ((array) ($bloco['emails'] ?? []) as $email) {
+                    if (is_string($email) && trim($email) !== '') {
+                        $contatos[] = ['tipo' => 'email', 'valor' => trim($email), 'fonte' => $fonte,
+                            'cidade' => null, 'uf' => null, 'visto_em' => null];
+                    }
+                }
+            }
+        }
+
+        return $contatos;
+    }
+}

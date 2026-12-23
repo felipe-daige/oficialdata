@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { criarAtendimentoAl, criarAutorizacaoAutonomaAl } from '../src/sefaz-al/certidao.mjs';
 import { EMISSAO_AL, VALIDACAO_AL, planoAl, conferirPedidoAl, mensagemRecusaAl } from '../src/sefaz-al/medicao.mjs';
 import { conferirIntencaoAl, documentoValidoAl } from '../src/sefaz-al/entrega.mjs';
-import { diretorioAl } from '../src/sefaz-al/arquivos.mjs';
+import { diretorioAl, lerResumosAl } from '../src/sefaz-al/arquivos.mjs';
 import { criarClassificadorAl } from '../src/sefaz-al/classificador.mjs';
 import { resolverCaptchaAl } from '../src/sefaz-al/captcha.mjs';
 const pdf = await readFile(new URL('../../../tests/Fixtures/SefazAl/negativa-original.pdf', import.meta.url));
@@ -103,12 +103,36 @@ test('AL canvas com enunciado fora do censo depois dos giros não paga', async (
   assert.equal(r.estado, 'ENUNCIADO_NAO_TRATAVEL');assert.equal(r.tarefas, 0);assert.equal(recargas, 8);
 });
 
+test('AL mantém o texto recusado apenas no resumo privado, sem vazamento na resposta ou no replay', async t => {
+  const f = await fixture(t, CPF, [{}]);
+  const texto = 'Arraste o objeto até o destino';
+  f.opts.maxSessoes = 1;
+  f.opts.resolver = (page, opcoes) => resolverCaptchaAl(page, { ...opcoes, driver: {
+    estadoToken: async () => ({ estado: 'pendente' }), armarCaixa: async () => {}, quadroDesafio: () => ({}),
+    formaDoDesafio: async () => 'canvas', recarregarDesafio: async () => false, enunciadoDe: async () => texto,
+  } });
+  const resposta = await f.a().consultar(f.p);
+  assert.equal(resposta.codigo, 'AL_CAPTCHA_NAO_CONCLUIDO_SEM_EMISSAO');
+  assert.equal(resposta.tarefas, 0);
+  assert.equal(resposta.custo_parcial_usd, 0);
+  assert.ok(!JSON.stringify(resposta).includes(texto));
+  const resumos = await lerResumosAl(f.opts.base, token, { inicio: 0, fim: Infinity });
+  assert.equal(resumos.length, 1);
+  assert.deepEqual(resumos[0].enunciados_recusados, [{ forma: 'canvas', texto }]);
+  assert.ok(!JSON.stringify(resumos).includes(CPF));
+  for (const arquivo of await readdir(f.dir)) {
+    assert.ok(!(await readFile(f.dir + '/' + arquivo, 'utf8')).includes(texto));
+  }
+  assert.equal((await f.a().consultar(f.p)).estado, 'FALHA');
+  assert.deepEqual(f.contagens(), { sessoes: 1, posts: 0 });
+});
+
 test('AL giro que cai na grade para de girar e paga a grade (medido em 09/12: canvas e grade se alternam)', async () => {
   let recargas = 0;const formas = ['canvas', 'canvas', 'grade'];
   const driver = { ENUNCIADOS_TRATAVEIS: [{ re: /la[çc]os fechados/i }], estadoToken: async () => ({ estado: 'pendente' }), armarCaixa: async () => {}, quadroDesafio: () => ({}),
     formaDoDesafio: async () => formas[Math.min(recargas, 2)], recarregarDesafio: async () => { recargas++;return true; },
     enunciadoDe: async () => recargas < 2 ? 'Por favor, arraste a nave espacial até à estrela' : 'Toque nos itens com o mesmo número de rodas que o exemplo',
-    lerRodada: async () => ({ forma: 'grade', imagem: 'aW1hZ2Vt', assinatura: 'g' }), responderDesafio: async () => ({ estado: 'TOKEN' }) };
+    lerRodada: async () => ({ forma: 'grade', imagem: 'aW1hZ2Vt', referencia: 'ZXhlbXBsbw==', assinatura: 'g' }), responderDesafio: async () => ({ estado: 'TOKEN' }) };
   const r = await resolverCaptchaAl({}, { driver, limite: 1, registrar: async () => {}, classificar: async p => { assert.equal(p.tipo, 'GridTask');return { resposta: [1, 5], custo_usd: '0.006' }; } });
   assert.equal(r.estado, 'TOKEN_NATIVO');assert.equal(recargas, 2);assert.equal(r.tarefas, 1);
 });
@@ -141,14 +165,14 @@ test('AL recusa da origem ao POST emissor vira AL_NAO_EMITIU com a mensagem, gra
 test('AL autorização autônoma reserva o pior caso no livro do mês e para no teto', async () => {
   let livro = '';const ler = async () => livro, anexar = async (_f, l) => { livro += l; };
   const agora = () => Date.parse('2026-12-09T15:00:00Z');
-  const aut = criarAutorizacaoAutonomaAl({ livro: '/x', tetoUsd: 0.05, agora, ler, anexar });
+  const aut = criarAutorizacaoAutonomaAl({ livro: '/x', tetoUsd: 0.08, agora, ler, anexar });
   const p = { documento: CPF, pedido_id: uuid, responsavel_id: '1' };
   const a1 = await aut(p), a2 = await aut({ ...p, pedido_id: 'ef180093-3f79-4042-9e14-c15736816d23' });
-  assert.equal(a1.maximo_tarefas, 4);assert.equal(a1.documento, CPF);assert.ok(a2);
+  assert.equal(a1.maximo_tarefas, 6);assert.equal(a1.documento, CPF);assert.ok(a2);
   assert.equal(await aut({ ...p, pedido_id: 'ef180093-3f79-4042-9e14-c15736816d24' }), null);
   assert.equal(livro.trim().split('\n').length, 2);assert.equal(JSON.parse(livro.split('\n')[0]).mes, '2026-12');
   // Mês novo (horário de São Paulo) zera a conta.
-  const jan = criarAutorizacaoAutonomaAl({ livro: '/x', tetoUsd: 0.05, agora: () => Date.parse('2027-01-01T03:30:00Z'), ler, anexar });
+  const jan = criarAutorizacaoAutonomaAl({ livro: '/x', tetoUsd: 0.08, agora: () => Date.parse('2027-01-01T03:30:00Z'), ler, anexar });
   assert.ok(await jan({ ...p, pedido_id: 'ef180093-3f79-4042-9e14-c15736816d25' }));
 });
 
@@ -175,6 +199,7 @@ test('AL classificador tolera consulta ilegível no meio da espera sem criar out
 test('AL gira de graça antes de pagar e, após resposta recusada, recarrega e segue no orçamento', async () => {
   const ordem = [];let rodada = 0;
   const driver = { estadoToken: async () => ({ estado: 'pendente' }), armarCaixa: async () => {}, quadroDesafio: () => ({}),
+    ENUNCIADOS_TRATAVEIS: [{ re: /laços fechados/i }],
     formaDoDesafio: async () => 'canvas', recarregarDesafio: async () => { ordem.push('recarga');return true; },
     lerRodada: async () => ({ forma: 'canvas', imagem: 'aW1hZ2Vt', assinatura: 'a' + rodada }), enunciadoDe: async () => 'Clique nos laços fechados',
     responderDesafio: async () => ({ estado: ++rodada === 1 ? 'RECUSADO' : 'TOKEN' }) };
@@ -182,14 +207,14 @@ test('AL gira de graça antes de pagar e, após resposta recusada, recarrega e s
     classificar: async () => { ordem.push('paga');return { resposta: [{ x: 1, y: 1 }], custo_usd: '0.006' }; } });
   assert.equal(r.estado, 'TOKEN_NATIVO');assert.equal(r.tarefas, 2);
   assert.deepEqual(ordem, ['paga', 'recarga', 'paga']);
-  await assert.rejects(resolverCaptchaAl({}, { driver, limite: 5, registrar: async () => {}, classificar: async () => ({}) }));
+  await assert.rejects(resolverCaptchaAl({}, { driver, limite: 7, registrar: async () => {}, classificar: async () => ({}) }));
 });
 
 test('AL grade lida como animada na troca de rodada é relida; canvas animado segue recusado', async () => {
   let leituras = 0, giros = 0;
   const driver = { estadoToken: async () => ({ estado: 'pendente' }), armarCaixa: async () => {}, quadroDesafio: () => ({}),
     formaDoDesafio: async () => 'grade', recarregarDesafio: async () => { giros++;return true; },
-    lerRodada: async () => ({ forma: 'grade', imagem: 'aW1hZ2Vt', assinatura: 'g', animado: ++leituras === 1 }),
+    lerRodada: async () => ({ forma: 'grade', imagem: 'aW1hZ2Vt', referencia: 'ZXhlbXBsbw==', assinatura: 'g', animado: ++leituras === 1 }),
     enunciadoDe: async () => 'Toque nos itens com o mesmo número de rodas que o exemplo', responderDesafio: async () => ({ estado: 'TOKEN' }) };
   const r = await resolverCaptchaAl({}, { driver, limite: 1, registrar: async () => {}, classificar: async p => { assert.equal(p.tipo, 'GridTask');return { resposta: [2, 4, 9], custo_usd: '0.006' }; } });
   assert.equal(r.estado, 'TOKEN_NATIVO');assert.equal(giros, 0);assert.ok(leituras >= 3);

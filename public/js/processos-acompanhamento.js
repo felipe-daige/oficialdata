@@ -136,7 +136,8 @@
                 var small = b.querySelector('small'); if (small.textContent !== f.detalhe) small.textContent = f.detalhe;
                 b.setAttribute('aria-pressed', String(f.chave === selecionada)); b.setAttribute('aria-label', f.nome + ': ' + f.detalhe);
                 var p = POSICOES[pg.visiveis.length][i]; b.style.left = p[0] + '%'; b.style.top = p[1] + '%';
-                if (b.parentNode !== nos) nos.appendChild(b);
+                // Fontes podem entrar no meio da busca. A ordem do DOM guia o teclado e a grade no celular.
+                if (nos.children[i] !== b) nos.insertBefore(b, nos.children[i] || null);
             });
             antigos.forEach(function (b, key) { if (!visiveis.has(key)) b.remove(); });
             exibir('.rede-map-nav', pg.paginas > 1);

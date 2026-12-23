@@ -180,10 +180,12 @@
                         @endif
                     </div>
 
-                    <p class="nota">
-                        Acha que o endereço deveria funcionar?
-                        <a href="{{ config('support.comercial_whatsapp_url') }}" target="_blank" rel="noopener">{{ config('support.comercial_label') }}</a>.
-                    </p>
+                    @unless(\App\Support\Landing\NavegacaoPublica::emConsultaCnpj())
+                        <p class="nota">
+                            Acha que o endereço deveria funcionar?
+                            <a href="{{ config('support.comercial_whatsapp_url') }}" target="_blank" rel="noopener">{{ config('support.comercial_label') }}</a>.
+                        </p>
+                    @endunless
                 </div>
             </main>
 

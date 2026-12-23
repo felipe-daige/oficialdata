@@ -28,8 +28,14 @@ class AgrupadorRelatorios
      */
     public function agrupar(int $userId, Collection $arquivos): Collection
     {
-        $pedidoPorLote = $this->relatorios->pedidoPorLote($userId);
-        $pedidoPorPdf = $this->relatorios->pedidosDe($userId)
+        if ($arquivos->isEmpty()) {
+            return $arquivos;
+        }
+        $pedidos = RelatorioPedido::where('user_id', $userId)->paraListagem()
+            ->where(fn ($q) => $q->whereNotNull('arquivo_path')->orWhereRaw("lotes NOT IN ('{}'::jsonb, '[]'::jsonb)"))
+            ->addSelect('lotes')->orderBy('id')->get()->keyBy('id');
+        $pedidoPorLote = $this->relatorios->indexarPorLote($pedidos);
+        $pedidoPorPdf = $pedidos
             ->filter(fn (RelatorioPedido $p) => filled($p->arquivo_path))
             ->keyBy('arquivo_path');
 
@@ -51,7 +57,6 @@ class AgrupadorRelatorios
             }
         }
 
-        $pedidos = $this->relatorios->pedidosDe($userId)->keyBy('id');
         $ator = app()->bound(\App\Support\AccountContext::class)
             ? app(\App\Support\AccountContext::class)->actor() : auth()->user();
         foreach (array_unique(array_merge(array_keys($pdfs), array_keys($filhos))) as $pedidoId) {

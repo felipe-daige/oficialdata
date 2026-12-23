@@ -1,16 +1,17 @@
-import { chromium } from '../../video/node_modules/playwright/index.mjs';
-import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { evidencias, pastaFixtures, publico } from './support/caminhos.mjs';
+import { alternarTema } from './support/tema.mjs';
+import { chromium } from '../Browser/Admin/playwright.mjs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
-const fixture = JSON.parse(readFileSync(process.env.VARREDURA_FIXTURE || '/tmp/varredura-visual.json'));
+const fixture = JSON.parse(readFileSync(process.env.VARREDURA_FIXTURE || pastaFixtures + '/varredura-visual.json'));
 const pessoa = fixture.pessoa || 'PJ';
-const out = '/var/www/html/oficialdata/assets-privados/varredura-judicial-visual' + (pessoa === 'PF' ? '/cpf' : '');
-mkdirSync(out, { recursive: true });
+const out = evidencias('varredura-judicial-visual' + (pessoa === 'PF' ? '/cpf' : ''));
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
 const results = [];
 try {
     for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
-        const page = await browser.newPage({ viewport: { width, height: 900 } });
+        const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
         const errors = [], calls = [];
         page.on('pageerror', e => errors.push(e.message));
         await page.addInitScript(t => localStorage.setItem('oficialdata-theme', t), theme);
@@ -19,7 +20,7 @@ try {
             calls.push(p);
             if (/^\/(build|js|css|images)\//.test(p)) {
                 const mime = p.endsWith('.js') ? 'application/javascript' : p.endsWith('.css') ? 'text/css' : p.endsWith('.woff2') ? 'font/woff2' : p.endsWith('.svg') ? 'image/svg+xml' : 'image/png';
-                try { return route.fulfill({ body: readFileSync('/var/www/html/oficialdata/public' + p), contentType: mime }); }
+                try { return route.fulfill({ body: publico(p), contentType: mime }); }
                 catch { return route.fulfill({ status: 404, body: '' }); }
             }
             if (p.endsWith('/fontes/calcular-custo')) return route.fulfill({ json: { success: true, custo_total_reais: 1, preco_estimado: false, franquia_celulas_cobertas: 0 } });
@@ -34,7 +35,7 @@ try {
         const kit = page.locator('#selecionar-kit-judicial');
         await kit.scrollIntoViewIfNeeded();
         await kit.click();
-        await page.waitForTimeout(250);
+        await page.locator('#estado-kit-judicial').filter({ hasText: /fontes? selecionadas?/ }).waitFor();
         const esperadas = await page.locator('[data-fonte-linha]').evaluateAll((rows, tipo) => rows
             .filter(r => r.dataset.kitPessoas.split(',').includes(tipo) && !r.classList.contains('hidden'))
             .map(r => r.dataset.fonteLinha).sort(), pessoa);
@@ -85,10 +86,8 @@ try {
         await complemento.hover();
         await page.screenshot({ path: `${out}/complementos-${width}-${theme}.png` });
         const toggle = page.locator('[data-theme-toggle]:visible').first();
-        await toggle.click();
-        assert.equal(await page.locator('html').getAttribute('data-theme'), theme === 'dark' ? 'light' : 'dark');
-        await toggle.click();
-        assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
+        const outro = await alternarTema(page, toggle, theme);
+        await alternarTema(page, toggle, outro);
         assert.deepEqual(errors, []);
         results.push({ pessoa, width, theme, selected: esperadas.length, noExecution: true, coverage: true, themeToggle: true });
         await page.close();

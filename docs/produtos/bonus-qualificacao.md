@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-16
+atualizado: 2026-12-20
 owner: OficialData
 tags: [comercial, planos, trial, brasil-salomao]
 ---
@@ -8,6 +8,8 @@ tags: [comercial, planos, trial, brasil-salomao]
 # Trial manual por aprovação administrativa
 
 ## Estado atual
+
+- [x] O [convite da Ficha](landing.md#indicação-da-ficha-do-imóvel) informa que a conta é independente. A entrada pelo login e o cadastro levam ao formulário de solicitação. Uma consulta informada pelo próprio visitante mantém a prioridade.
 
 - [x] Cadastro e confirmação de e-mail mantêm Gratuito, R$ 0, sem trial automático.
 - [x] Formulário completo registra um pedido; somente admin aprova três dias do **Escritório** (eram sete até 16/12/2026) (desde 09/12/2026; de 13/10 a 09/12/2026 o Comercial; até 12/10 o Empresarial), sem saldo. A aprovação começa o prazo; nenhuma reunião é obrigatória para aprovar.
@@ -34,6 +36,8 @@ Saldos e trials anteriores já concedidos permanecem com vencimento original. Pe
 `tests/Feature/Planos/EscadaOrdinarias20261009Test.php`, `tests/Feature/Cadastro/OfertaTrialPublicaTest.php`, `tests/Feature/Cadastro/TrialAposVerificacaoTest.php`: 112 testes/417 asserções. WhatsApp simulado; sem mensagem real de teste. Formulário e admin revisados em Chromium em1440/390px, claro/escuro.
 
 ## Log
+
+- 20/12/2026 — Retorno da Ficha ao formulário da OficialData, sem alterar a aprovação, o saldo ou o plano do usuário.
 - 2026-12-16 — **Trial manual cai de 7 para 3 dias** (Felipe: "tá bom demais nosso trial"; ele citou 1 a 3 dias). Três é o mínimo para um advogado testar de verdade: o inteiro teor sai em horas úteis. Só `trial.validade_dias` muda; telas e botão do admin leem o config. Trials já aprovados guardam a data de fim e não mudam.
 - 2026-12-09 — **Trial manual passa a ser o Escritório** (Felipe): o Comercial no topo não converteu nenhum dos 15 trials manuais concedidos, e o Escritório (75 consultas e 3 atos de cartório por dia) basta para testar e deixa o Comercial como degrau seguinte. Só `trial.plano_manual_codigo` muda; prazo segue 7 dias. O trial de integrador não é concedido desde 07/12/2026, quando o plano saiu da venda (`TrialOferta::concessiveis()`). Testes do trial (escada, cota diária, topbar, portal da API, margem, bônus, cadastro) atualizados.
 - 2026-11-11 — **Dois tipos de trial manual.** Além do Comercial de 7 dias (`trial_empresarial_admin`, padrão), nasce o **trial de integrador** (`trial_integrador_admin`): plano Integrador por 15 dias, sem saldo. Vale como o plano em todo lugar que pergunta "qual plano": taxa de cartório 2,90/3,90/4,90, preço de assinante por requisição e porta da API aberta pelo plano. Fonte única `App\Support\TrialOferta::manuais()`; os pontos que comparavam a string do Comercial passaram a `TrialOferta::ehManual()`. `EscadaPlanos::codigo()` dá o código do plano que vale (no trial, o contratado é Gratuito). Tela `/app/admin/qualificacoes` ganhou um botão por tipo. Código novo de trial exige reinício dos workers ANTES da primeira aprovação: worker antigo lê a origem desconhecida como trial legado (`enterprise`). Primeira concessão: pedido #4 (conta 123), até 26/11. Teste: `tests/Feature/BonusQualificacao/TrialIntegradorTest.php`. Não validado no navegador: os dois botões do admin e o banner do cliente em trial de integrador.

@@ -1,7 +1,9 @@
 <?php
 
 use App\Models\User;
+use App\Support\Marca;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
@@ -37,6 +39,19 @@ it('superfície pública só mostra o canal comercial', function (string $rota) 
     expect($html)->toContain('5500000000002')
         ->and($html)->not->toContain('5500000000001');
 })->with(['/', '/termos', '/privacidade', '/agendar', '/precos']);
+
+it('mantém os canais comerciais no rodapé e nos dados institucionais da OficialData', function () {
+    get('/sobre')->assertOk()->assertSee([
+        'mailto:'.Marca::emailContato(), 'https://wa.me/5500000000002', '(00) 00000-0002',
+        'systemSupportConfig', '"contactPoint"', '/llms.txt', route('agendar'),
+    ], false);
+});
+
+it('não oferece o WhatsApp do plantão em falha interna na consulta pública', function () {
+    app()->instance('request', Request::create('/consulta/11222333000181'));
+
+    expect(view('errors.500')->render())->not->toContain('wa.me');
+});
 
 it('a tela de suporte da área logada é o canal técnico', function () {
     actingAs(User::factory()->create());

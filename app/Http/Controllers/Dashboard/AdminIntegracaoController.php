@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Dashboard;
 use App\Http\Controllers\Controller;
 use App\Models\IntegracaoStatus;
 use App\Services\Admin\IntegracaoStatusEditor;
+use App\Support\Consultas\FontesRetiradas;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -36,6 +37,7 @@ class AdminIntegracaoController extends Controller
 
     public function update(Request $request, IntegracaoStatus $integracao)
     {
+        abort_if(FontesRetiradas::contem($integracao->chave), 404);
         $data = $request->validate([
             'status' => ['required', Rule::in(IntegracaoStatus::statusesValidos())],
             'mensagem' => 'nullable|string|max:500',
@@ -56,6 +58,7 @@ class AdminIntegracaoController extends Controller
 
     public function automatizar(Request $request, IntegracaoStatus $integracao)
     {
+        abort_if(FontesRetiradas::contem($integracao->chave), 404);
         $this->editor->automatizar($integracao, (int) $request->user()->id);
 
         return redirect()->route('app.admin.fontes.index')
@@ -64,6 +67,7 @@ class AdminIntegracaoController extends Controller
 
     public function limiares(Request $request, IntegracaoStatus $integracao)
     {
+        abort_if(FontesRetiradas::contem($integracao->chave), 404);
         $regras = [];
         foreach (IntegracaoStatus::LIMIARES_EDITAVEIS as $chave) {
             $regras[$chave] = 'nullable|integer|min:0|max:86400';

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-17
+atualizado: 2026-12-21
 owner: OficialData
 tags: [provedor, catalogo, cenprot]
 ---
@@ -17,7 +17,6 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 | Chave / implementação | Provider declarado | Natureza do caminho | `pronta()` | Selecionável PF / PJ | Caminho direto relacionado |
 |---|---|---|---|---|---|
 | [protestos](../../../app/Services/Consultas/Fontes/Advocacia/ProtestosFonte.php) | `sollos` #217 (17/12/2026) | Terceiro | não reavaliada | depende do alvo e da conta | — |
-| [cenprot_sp_protestos](../../../app/Services/Consultas/Fontes/Advocacia/CenprotSpProtestosFonte.php) | `infosimples` | Terceiro | sim | não / não | — |
 
 ## Evidência e regras compartilhadas
 
@@ -25,4 +24,3 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 - [Resolver de providers](../../../app/Services/Consultas/ProviderResolver.php): execução concreta e envelope observado.
 - [Catálogo comercial](../../../app/Services/Advocacia/CatalogoFontesAvulsas.php): seleção/preço/acordo; não copiar valores para outra autoridade.
 - [Contrato comercial das fontes](../../plataforma/rpa/contrato-fonte-comercial.md): disponibilidade, autenticação, custo, duração e falhas.
-- [InfoSimples — contrato](../infosimples/README.md) e [ledger](../infosimples/smokes.md): conferir slug, parâmetros e provas; não gastar para descobrir contrato.

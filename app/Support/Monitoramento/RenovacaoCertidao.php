@@ -196,6 +196,57 @@ class RenovacaoCertidao
             ->first();
     }
 
+    /**
+     * Mesmo produto e desempate de certidaoDa(), em lote. Nunca agrupar titular e participante pelo ID sozinho.
+     *
+     * @return array<int, Certidao> por assinatura
+     */
+    public function daCarteira(int $userId, iterable $assinaturas): array
+    {
+        $indice = $tipos = $clientes = $participantes = [];
+        foreach ($assinaturas as $a) {
+            if (! $a->ehRenovacao() || (int) $a->user_id !== $userId) {
+                continue;
+            }
+            $tipo = $a->fontesSelecionadas()[0] ?? null;
+            if ($tipo === null) {
+                continue;
+            }
+            if ($a->cliente_id) {
+                $clientes[] = $a->cliente_id;
+                $alvo = 'cliente:'.$a->cliente_id;
+            } elseif ($a->participante_id) {
+                $participantes[] = $a->participante_id;
+                $alvo = 'participante:'.$a->participante_id;
+            } else {
+                continue;
+            }
+            foreach (self::chavesDoProduto($tipo) as $chave) {
+                $tipos[$chave] = true;
+                $indice[$alvo][$chave][] = $a->id;
+            }
+        }
+        if ($indice === []) {
+            return [];
+        }
+
+        $certidoes = Certidao::where('user_id', $userId)->whereIn('tipo', array_keys($tipos))
+            ->where(fn ($q) => $q
+                ->where(fn ($q) => $q->where('alvo_tipo', 'cliente')->whereIntegerInRaw('cliente_id', $clientes))
+                ->orWhere(fn ($q) => $q->where('alvo_tipo', 'participante')->whereIntegerInRaw('participante_id', $participantes)))
+            ->orderByRaw('emitida_em DESC NULLS LAST, valida_ate DESC NULLS LAST, id DESC')
+            ->get(['id', 'tipo', 'status', 'valida_ate', 'alvo_tipo', 'cliente_id', 'participante_id']);
+        $porAssinatura = [];
+        foreach ($certidoes as $c) {
+            $alvo = $this->refDe($c);
+            foreach ($indice[$alvo][$c->tipo] ?? [] as $id) {
+                $porAssinatura[$id] ??= $c;
+            }
+        }
+
+        return $porAssinatura;
+    }
+
     /** Mesmo critério do {@see certidaoDa()}, em memória: a emitida por último, depois a de validade maior. */
     private static function maisAtual(Certidao $a, Certidao $b): Certidao
     {

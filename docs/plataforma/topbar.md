@@ -1,11 +1,15 @@
 ---
 status: concluido
-atualizado: 2026-12-09
+atualizado: 2026-12-20
 owner: Felipe / Claude
 tags: [plataforma, topbar, navegacao, novidades]
 ---
 
 # Topbar da área logada
+
+## Faixa móvel em Consultas
+
+- [x] Com o tour ativo e as sete ações presentes, a faixa de ações pode ocupar a segunda linha. De 320 a 355 px, as margens laterais de 6 px deixam espaço para sete botões de 44 px, sem rolagem horizontal.
 
 ## Faixa móvel em uma linha — 26/10/2026
 
@@ -181,6 +185,7 @@ por assunto".
 
 ## Log
 
+- **2026-12-20** — Conferidos a etapa de alvos e o catálogo em 320 px nos dois temas, com tour e acesso ao espaço API.
 - **2026-12-09** — Ctrl+K ganha as seis telas do registro de imóveis (certidões do imóvel, monitor registral, pesquisa no Brasil inteiro, qualificada, protocolo eletrônico, cadeia dominial), cada uma com a trava da sua tela (`onr_*` em `PaletteRegistry::build`). A trilha do topo dessas telas passa a nomeá-las.
 
 - **2026-10-19** — Troca Plataforma ↔ API no header mobile e remoção do WhatsApp administrativo. Chromium em 1440/390/320 px, claro/escuro, com Blade real e ator sintético: foco, hover, alternância de tema, largura e POST/CSRF nos dois sentidos; casca administrativa também exercitada. Capturas em `/tmp/topbar-troca-mobile-20261019/`; transporte interceptado, sem sessão real de produção. TopbarTest: 25 aprovados, uma divergência de rota da trilha (`/consultas` × `/app/consultas`), fora dos arquivos alterados.

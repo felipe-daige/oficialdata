@@ -13,7 +13,7 @@ if (! function_exists('relInqCatalogo')) {
     function relInqCatalogo(?array $disponiveis = null): App\Services\Advocacia\CatalogoFontesAvulsas
     {
         $disponiveis ??= ['cadastro', 'cadastro_pf', 'cadastro_quod', 'credito_score_pf', 'credito_score_pj', 'renda_presumida',
-            'protestos_resumo', 'protestos', 'cadin_nacional', 'pgfn_devedores', 'cndt', 'investigativa_cpf', 'participacao_societaria',
+            'protestos', 'cadin_nacional', 'pgfn_devedores', 'cndt', 'investigativa_cpf', 'participacao_societaria',
             'certidao_tjsp_civel', 'certidao_tjsp_falencias', 'tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau',
             'certidao_tjms_falencia', 'tjms_esaj_primeiro_grau', 'tjms_esaj_segundo_grau'];
         $soPf = ['cadastro_pf', 'credito_score_pf', 'renda_presumida', 'investigativa_cpf'];
@@ -36,14 +36,23 @@ it('R4 compõe crédito, renda e TJ cível para CPF e corta o que está fora do 
     expect($c->identificacao('PF'))->toBe(['cadastro_quod']);
     $mapa = $c->principal('PF', ['SP', 'MS']);
     expect(array_keys($mapa))->toBe(['SP'])
-        // Protesto COM datas direto desde 2026-11-11 (a Sollos desligou o resumo) — a cadeia de
-        // reserva está em `relatorios.composicao.protestos` e vale para o R1 e para o R4.
         ->and($mapa['SP'])->toContain('credito_score_pf', 'renda_presumida', 'protestos', 'cadin_nacional', 'pgfn_devedores', 'certidao_tjsp_civel')
         ->and($mapa['SP'])->not->toContain('cndt', 'credito_score_pj', 'certidao_tjsp_falencias', 'certidao_tjsp_criminal', 'investigativa_cpf')
         ->and($c->indisponiveis())->toContain('cheque_sem_fundo')
         ->and($c->indisponiveis())->not->toContain('restricoes_socios_pj')
         ->and($c->processos('PF', ['SP', 'MS']))->toBe(['SP' => ['tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau'], 'MS' => ['tjms_esaj_primeiro_grau', 'tjms_esaj_segundo_grau']]);
 });
+
+it('R4 sinaliza a falta de protestos nacionais sem substituir pela paulista', function (string $tipo) {
+    config(['relatorios.composicao.protestos' => ['protestos_resumo', 'protestos', 'cenprot_sp_protestos']]);
+    relInqCatalogo(['cenprot_sp_protestos', 'protestos_resumo', 'cadin_nacional']);
+    $composicao = app(ComposicaoInquilino::class);
+    $mapa = $composicao->principal($tipo, ['SP']);
+
+    expect($mapa['SP'])->toBe(['cadin_nacional'])
+        ->and($composicao->indisponiveis())->toContain('protestos')
+        ->not->toContain('cenprot_sp_protestos', 'protestos_resumo');
+})->with(['PF', 'PJ']);
 
 it('R4 para CNPJ leva score PJ, CNDT e falência, sem renda', function () {
     relInqCatalogo();
@@ -279,7 +288,7 @@ it('R4 abre o lote de crédito mesmo quando a UF do imóvel não tem certidão c
         ->and($pedido->fresh()->composicao['indisponiveis'])->toContain('cheque_sem_fundo');
 });
 
-it('R4 pede processos mesmo com certidão negativa e o protesto com datas só se o resumo deu positivo', function () {
+it('R4 pede processos mesmo com certidão negativa, sem aprofundar um resumo antigo', function () {
     Illuminate\Support\Facades\Bus::fake();
     relInqCatalogo();
     $abertos = relInqLotesFalsos();
@@ -294,10 +303,9 @@ it('R4 pede processos mesmo com certidão negativa e o protesto com datas só se
     app()->call([new App\Jobs\Relatorios\GerarRelatorioJob($pedido->id), 'handle']);
 
     expect($abertos)->toHaveCount(1)
-        ->and($abertos[0]['fontes'])->toBe(['tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau', 'protestos']);
+        ->and($abertos[0]['fontes'])->toBe(['tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau']);
     expect($pedido->fresh()->composicao['processos_motivo'])->toBe([
         ['uf' => 'SP', 'tipo' => 'sempre'],
-        ['uf' => 'SP', 'tipo' => 'protestos', 'fontes' => ['protestos_resumo'], 'situacoes' => ['positiva']],
     ]);
 });
 

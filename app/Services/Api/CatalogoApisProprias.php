@@ -109,6 +109,8 @@ class CatalogoApisProprias
         EspecificacaoAvcbImovel::class,
         // Situação fiscal do imóvel (07/12/2026): fechada até a prova real.
         EspecificacaoSituacaoFiscalImovel::class,
+        // CIB do imóvel (22/12/2026): aberta depois da prova real do atendente.
+        EspecificacaoCibImovel::class,
         EspecificacaoSiamProcessos::class,
 
         // Rural: SICAR lido por nós (2026-10-20). `integravel()` de cada uma segue o provider da
@@ -136,10 +138,6 @@ class CatalogoApisProprias
         EspecificacaoProcessosTrf6PrimeiroGrau::class,
         EspecificacaoBuscaProcessualNacional::class,
 
-        // Protestos: as duas são irmãs e respondem o mesmo conjunto de títulos — a diferença que se
-        // vende é a DATA. A cascata (chamar a de resumo e só aprofundar no positivo) é do CLIENTE:
-        // encadear no servidor gastaria dinheiro que ele não pediu. Ver `EspecificacaoProtestosResumo`.
-        EspecificacaoProtestosResumo::class,
         EspecificacaoProtestos::class,
 
         // Base nossa, sem origem externa no caminho da chamada: as duas respondem de dado que já

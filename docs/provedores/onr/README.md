@@ -7,6 +7,8 @@ tags: [provedor, origem, onr]
 
 # ONR — fontes e integrações
 
+- [x] 20/12/2026 — [Indicação da Ficha](../../produtos/landing.md#indicação-da-ficha-do-imóvel) apenas na interface, após a pesquisa com matrículas, documento disponível ou leitura concluída. Nenhuma emissão é acionada pelo convite.
+
 ## Emissão própria de matrícula e inteiro teor · 20/12/2026
 
 - [x] Na tela e na API, `PrecoOnr::condicao` absorve a execução quando o protocolo próprio do documento está habilitado. Os seletores de matrícula e certidão são independentes. O emolumento e a taxa do plano continuam separados. Condições já gravadas mantêm o preço aceito.
@@ -15,6 +17,8 @@ tags: [provedor, origem, onr]
 ## Exibição da cota por ato
 
 - [x] 20/12/2026 — A [cota da conta](../../plataforma/camada-consultas/cota-diaria.md#consumo-nas-telas) identifica no catálogo, na ficha e nos painéis os atos com dispensa da taxa. A prévia por estado leva `_cota_onr` ao cálculo dos emolumentos quando há cobertura.
+
+- [x] 20/12/2026 — O catálogo do Estúdio usa `LeituraProcessos::durante`. Dentro desse escopo, `PrecoOnr` reutiliza o cadastro do comprador e a consulta da conta por ID. A próxima leitura resolve esses dados novamente. A composição da taxa, os emolumentos e o cálculo da cota continuam no fluxo de orçamento.
 
 ## Taxas dos planos Investigação — 17/12/2026
 

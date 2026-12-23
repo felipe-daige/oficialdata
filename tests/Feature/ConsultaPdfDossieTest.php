@@ -80,7 +80,7 @@ function pdfDetLoteSemAcervo(User $user): ConsultaLote
     return $lote;
 }
 
-it('lote PDF: getDetalhes traz score_detalhamento por CNPJ e _cnpj renderiza categorias', function () {
+it('preserva o score nos dados da consulta e omite os eixos no PDF do lote', function () {
     $user = User::factory()->create();
     [$lote] = dossieLoteComAcervo($user);
 
@@ -91,7 +91,7 @@ it('lote PDF: getDetalhes traz score_detalhamento por CNPJ e _cnpj renderiza cat
     expect(array_keys($linha['score_detalhamento']))->toEqualCanonicalizing(\App\Services\Risco\Eixo::TODOS);
 
     $html = view('reports.consulta-lote', $svc->dadosRelatorio($lote))->render();
-    expect($html)->toContain('Score de risco')->and($html)->toContain('Eixo')->and($html)->not->toContain('Subscore');
+    expect($html)->not->toContain('Score de risco', 'Eixo', 'Subscore');
 });
 
 it('PDF do dossiê: CNPJ sem acervo omite seções fiscais vazias', function () {
@@ -293,8 +293,7 @@ it('lote à la carte (advocacia): "não consultada" só pra fonte que o cliente 
         ->not->toContain('CRF FGTS')
         ->not->toContain('CNDT')
         ->not->toContain('SINTEGRA')
-        // Score de Risco por eixos (13/11/2026) aparece para advogado também; o resumo fiscal não
-        ->toContain('Score de risco')
+        ->not->toContain('Score de risco')
         // Identificação preservada; análise agregada removida da abertura
         ->not->toContain('Regularidade das consultas')
         ->toContain('Situação cadastral');

@@ -13,6 +13,7 @@ use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte;
 use App\Services\Consultas\Fontes\Advocacia\PesquisaPreviaBensFonte;
 use App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte;
+use App\Services\Consultas\Pdpj\ReservaTjpb;
 use App\Services\Monitoramento\ComposicaoVarreduraJudicial;
 use App\Services\Monitoramento\ElegibilidadeVarreduraJudicial;
 use App\Services\Relatorios\AlvoRelatorio;
@@ -34,20 +35,10 @@ class FontesRelatoriosParceiro
     ) {}
 
     /**
-     * Cadeias de reserva: a composição pega a primeira candidata disponível, então uma reserva parada
-     * não muda a entrega enquanto outra da mesma cadeia responde (`SaudeRelatoriosApi::situacao`).
-     *
-     * @return list<list<string>>
-     */
-    public function cadeiasDeReserva(): array
-    {
-        return [array_values((array) config('relatorios.composicao.protestos', []))];
-    }
-
-    /**
      * Fontes próprias fora que o PDPJ cobre na busca nacional, pela regra da composição
      * ({@see \App\Services\Monitoramento\ComposicaoVarreduraJudicial}): a reserva só assume o grau que nenhuma
-     * outra fonte própria de pé cobre. Os relatórios não fazem essa troca, então vale só para `NACIONAL`.
+     * outra fonte própria de pé cobre. No TJPB, a combinada pode cobrir o primeiro grau já na
+     * degradação. Os relatórios não fazem essa troca, então vale só para `NACIONAL`.
      *
      * @param  list<string>  $chaves
      * @param  array<string, string>  $estados
@@ -68,7 +59,7 @@ class FontesRelatoriosParceiro
             }
         }
 
-        $cobertas = [];
+        $cobertas = ReservaTjpb::cobre($chaves, $estados) ? [ReservaTjpb::DIRETA => true] : [];
         foreach ($proprias as $segmento => $grupo) {
             $dePe = array_values(array_unique(array_merge(...array_values($grupo['de_pe'] ?? []))));
             $graus = array_merge([], ...array_map(fn (PdpjProcessosFonte $r) => $r->grausAtendidos(),
@@ -91,7 +82,8 @@ class FontesRelatoriosParceiro
         $imovel = new ComposicaoImovel($essencial, $catalogo);
         $bens = new ComposicaoBens($catalogo, app(PesquisaPreviaBensFonte::class));
         $inquilino = new ComposicaoInquilino($catalogo, $essencial);
-        $reservasProtestos = (array) config('relatorios.composicao.protestos', []);
+        // Manter a dependência explícita mesmo se a consulta nacional estiver indisponível.
+        $protestos = ComposicaoEssencial::fontesProtestos();
 
         $produtos = [];
         foreach (ComposicaoImovel::MODOS as $modo) {
@@ -112,9 +104,11 @@ class FontesRelatoriosParceiro
                 }
             }
             $fontes = match ($modo) {
-                'compra' => [...$fontes, ComposicaoImovel::IPTU, ...$reservasProtestos, ...(array) config('relatorios.imovel.prefeitura_sp', [])],
-                'anunciar' => [...$fontes, ComposicaoImovel::IPTU, ...(array) config('relatorios.imovel.prefeitura_sp', [])],
-                'escritura' => [...$fontes, ComposicaoImovel::IPTU, ...$imovel->imovelEscritura()],
+                'compra' => [...$fontes, ComposicaoImovel::IPTU, ComposicaoImovel::CIB, ...$protestos, ...(array) config('relatorios.imovel.prefeitura_sp', [])],
+                'anunciar' => [...$fontes, ComposicaoImovel::IPTU, ComposicaoImovel::CIB, ...(array) config('relatorios.imovel.prefeitura_sp', [])],
+                'escritura' => [...$fontes, ComposicaoImovel::IPTU, ComposicaoImovel::CIB, ...$imovel->imovelEscritura()],
+                // Meu imóvel está regular? (22/12/2026): matrícula, IPTU e CIB; o CIB fora do ar não trava o relatório.
+                'regular' => [...$fontes, ComposicaoImovel::IPTU, ComposicaoImovel::CIB],
                 default => $fontes,
             };
             $produtos['relatorio-imovel:'.$modo] = $this->produto($fontes, $essenciais, $porPessoa);
@@ -122,7 +116,7 @@ class FontesRelatoriosParceiro
 
         $identificacaoPf = array_filter([...$essencial->identificacao('PF'), ...$essencial->confirmacaoPf(), $essencial->buscaPorNome()]);
         $fontesBens = [...$identificacaoPf, ...$bens->empresas(), ...$bens->detalhesSigef()];
-        $fontesInquilino = [...$identificacaoPf, ...$reservasProtestos, ComposicaoImovel::MATRICULA];
+        $fontesInquilino = [...$identificacaoPf, ...$protestos, ComposicaoImovel::MATRICULA];
         foreach (self::TIPOS as $tipo) {
             array_push($fontesBens, ...$essencial->identificacao($tipo), ...array_merge(...array_values($bens->patrimonio($tipo, ComposicaoEssencial::UFS))));
             array_push($fontesInquilino, ...$inquilino->todasDoPedido($tipo, ComposicaoEssencial::UFS));
