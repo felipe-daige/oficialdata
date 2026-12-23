@@ -1962,6 +1962,7 @@ Route::middleware([
 
         // Download de lote
         Route::get('/lote/{id}/baixar', [ConsultaController::class, 'baixarLote'])->name('lote.baixar');
+        Route::get('/lote/{id}/baixar/situacao', [ConsultaController::class, 'situacaoLote'])->name('lote.baixar.situacao');
 
         // Status do lote (polling fallback para SSE)
         Route::get('/lote/{id}/status', [ConsultaController::class, 'statusLote'])->name('lote.status');

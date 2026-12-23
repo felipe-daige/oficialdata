@@ -59,7 +59,7 @@ if(previewsOnly){
  await page.locator('.consulta-mesa [data-mode=panorama]').click();await page.locator('[data-fonte-chave=cndt] > div > button').click();
  const fallback=page.locator('[data-fonte-chave=cndt] .consulta-mesa__preview-open');await fallback.scrollIntoViewIfNeeded();await fallback.getByText('Prévia indisponível. Abra o documento.').waitFor();assert.equal(thumbnails().length,3);assert.equal(await page.locator('[data-fonte-chave=cndt] .consulta-mesa__evidence [data-preview-url]').count(),1);
  const generate=page.getByRole('button',{name:'Gerar relatório',exact:true});await generate.click();const modal=page.locator('#modal-export-lote');assert.equal(await modal.isVisible(),true);assert.equal(await modal.locator('select').count(),0);await page.screenshot({path:`${out}/relatorio-${width}-${theme}.png`,fullPage:true});
- await page.evaluate(()=>{window.Downloads.download=url=>{window.__download=url;};});await modal.locator('[data-export-option=pdf]').click();assert.ok(!(await page.evaluate(()=>window.__download)).includes('preset='));
+ await page.evaluate(()=>{window.Downloads.download=url=>{window.__download=url;return true;};});await modal.locator('[data-xm-principal]').click();assert.ok(!(await page.evaluate(()=>window.__download)).includes('preset='));
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);const color=await mesa.evaluate(e=>getComputedStyle(e).color);await page.locator('[data-theme-toggle]:visible').first().click();await page.waitForFunction(old=>getComputedStyle(document.querySelector('.consulta-mesa')).color!==old,color);assert.notEqual(await mesa.evaluate(e=>getComputedStyle(e).color),color);
  assert.deepEqual(errors,[]);assert.equal(calls.filter(([method])=>method!=='GET').length,0);report.push({width,theme,checks:'prévia real 1ª página, carga sob seleção/visibilidade, cache, SPA, falha com abertura preservada, relatório automático, temas, sem overflow/POST'});await page.close();
  }
@@ -94,11 +94,11 @@ if(actionsOnly){
  await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:`${out}/equipe-${key}-${width}-${theme}.png`,fullPage:true});
  await organize.locator('summary').click();assert.equal(await organize.getAttribute('open'),null);
  }
- await generate.click();const modal=page.locator('#modal-export-lote');assert.equal(await modal.isVisible(),true);assert.equal(await modal.getByText('Gerar relatório da consulta',{exact:true}).isVisible(),true);
+ await generate.click();const modal=page.locator('#modal-export-lote');assert.equal(await modal.isVisible(),true);assert.equal(await modal.getByText('Resultado da consulta',{exact:true}).isVisible(),true);
  assert.equal(await modal.locator('select').count(),0);
- const checkbox=modal.locator('input[type=checkbox]');if(await checkbox.count())await checkbox.check();
+ const checkbox=modal.locator('[role=switch]');if(await checkbox.count())await checkbox.click();
  await page.screenshot({path:`${out}/relatorio-${key}-${width}-${theme}.png`,fullPage:true});
- await page.evaluate(()=>{window.Downloads.download=url=>{window.__download=url;};});await modal.locator('[data-export-option=pdf]').click();
+ await page.evaluate(()=>{window.Downloads.download=(url,o)=>{window.__download=url;o?.onDone?.();return true;};});await modal.locator('[data-xm-principal]').click();
  const url=await page.evaluate(()=>window.__download);assert.ok(url.includes('/baixar?'));assert.ok(url.includes('formato=pdf'));assert.ok(!url.includes('preset='));if(await checkbox.count())assert.ok(url.includes('senha=1'));await modal.waitFor({state:'hidden'});assert.equal(await modal.isVisible(),false);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  await page.evaluate(()=>scrollTo(0,0));await page.mouse.move(width-50,150);await page.waitForTimeout(250);await page.screenshot({path:`${out}/${key}-${width}-${theme}.png`,fullPage:true});

@@ -238,15 +238,17 @@ final class Resultado
         $versao = self::versao($lote, $plano['senha'] ?? null);
         $senha = $plano['senha'] ?? null;
         $pasta = Storage::disk('local')->path('tmp/resultado-lote/'.$id.'-'.Str::lower(Str::random(8)));
-        self::marcar($id, ['status' => 'gerando', 'versao' => $versao, 'pedido_em' => now()->toIso8601String()]);
+        self::marcar($id, ['status' => 'gerando', 'versao' => $versao, 'pedido_em' => now()->toIso8601String(),
+            'feitos' => 0, 'total' => $plano['zip'] ? count($plano['documentos']) : 0]);
         $tarefas = [];
         if ($plano['zip']) {
             foreach (self::fatias($plano['documentos']) as $fatia) {
-                $tarefas[] = static function () use ($id, $fatia, $pasta, $senha) {
+                $tarefas[] = static function () use ($id, $fatia, $pasta, $senha, $versao) {
                     is_dir($pasta) || mkdir($pasta, 0700, true);
                     $lote = ConsultaLote::findOrFail($id);
                     foreach ($fatia as $i => $documento) {
                         app(self::class)->gravarDocumento($lote, $documento, $i, $pasta, $senha);
+                        self::avancar($id, $versao, count(glob($pasta.'/*.pdf') ?: []));
                     }
                 };
             }
@@ -277,6 +279,13 @@ final class Resultado
     public static function versao(ConsultaLote $lote, ?string $senha = null): string
     {
         return ConsultaResultado::where('consulta_lote_id', $lote->id)->max('updated_at').($senha !== null ? ':senha' : '');
+    }
+
+    /** Quantos PDFs do ZIP já estão prontos, para o botão da tela contar. Só vale para o pedido em curso. */
+    private static function avancar(int $id, string $versao, int $feitos): void
+    {
+        DB::update("update consulta_lotes set resultado_resumo = jsonb_set(resultado_resumo, '{relatorio,feitos}', to_jsonb(?::int))
+            where id = ? and resultado_resumo->'relatorio'->>'versao' = ?", [$feitos, $id, $versao]);
     }
 
     /** Só a chave `relatorio`: o resto do resumo tem outros escritores. */

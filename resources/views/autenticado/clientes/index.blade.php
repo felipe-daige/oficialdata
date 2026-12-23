@@ -217,22 +217,15 @@
                         <span class="text-sm font-medium text-gray-900"><span id="clientes-selecionados-label">clientes selecionados</span></span>
                     </div>
                     <div class="grid grid-cols-2 gap-2 sm:flex">
-                        {{-- Botão único Exportar → modal de formato → overlay. Escopo = clientes
-                             SELECIONADOS (POST ids[] via window.exportClientesIds). --}}
-                        <x-export-menu id="modal-exportar-clientes" class="max-sm:px-2!" titulo="Exportar clientes"
-                                       descricao="O arquivo cobre os clientes selecionados na grade."
-                                       overlay="download-overlay-clientes">
-                            <x-export-grupo label="Planilhas" />
-                            <x-export-option format="xlsx" modal-id="modal-exportar-clientes"
-                                             overlay="download-overlay-clientes"
-                                             post-path="/app/clientes/exportar-xlsx" ids-fn="exportClientesIds"
+                        {{-- Gerar relatório dos clientes SELECIONADOS (POST ids[] via window.exportClientesIds). --}}
+                        <x-export-menu id="modal-exportar-clientes" class="max-sm:px-2!" titulo="Clientes"
+                                       descricao="Clientes selecionados na grade">
+                            <x-export-option format="xlsx" post-path="/app/clientes/exportar-xlsx" ids-fn="exportClientesIds"
                                              vazio-msg="Selecione ao menos um cliente para exportar."
-                                             descricao="Uma linha por cliente, com regularidade e última consulta." />
-                            <x-export-option format="csv" modal-id="modal-exportar-clientes"
-                                             overlay="download-overlay-clientes"
-                                             post-path="/app/clientes/exportar-csv" ids-fn="exportClientesIds"
+                                             descricao="Uma linha por cliente" />
+                            <x-export-option format="csv" post-path="/app/clientes/exportar-csv" ids-fn="exportClientesIds"
                                              vazio-msg="Selecione ao menos um cliente para exportar."
-                                             descricao="Mesmas colunas do XLSX, uma linha por cliente." />
+                                             descricao="Mesmas colunas, texto puro" />
                         </x-export-menu>
                         <button type="button" id="btn-consultar-selecionados" class="auth-control inline-flex items-center justify-center gap-2 rounded bg-gray-800 text-white transition hover:bg-gray-700">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -375,7 +368,6 @@
 </x-modal-painel>
 
 {{-- Overlay do download (spinner) — usado pelo modal Exportar (POST ids[] via iframe) --}}
-<x-download-overlay id="download-overlay-clientes" texto="Gerando arquivo…" />
 
 <script>
 (function() {

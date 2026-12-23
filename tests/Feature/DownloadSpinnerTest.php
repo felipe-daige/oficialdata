@@ -24,7 +24,7 @@ it('componentes preservam filtros, senha, seleção e callback usando o gerencia
     $button = Blade::render('<x-download-button path="/app/test.pdf" filename="teste.pdf" query="formato=pdf" extra-on-done="window.concluido=true;">Baixar</x-download-button>');
     expect($button)->toContain('window.Downloads.download', 'formato=pdf', 'window.concluido=true;');
     $option = Blade::render('<x-export-option format="xlsx" post-path="/app/clientes/exportar-xlsx" ids-fn="idsSelecionados" />');
-    expect($option)->toContain('window.Downloads.form', 'idsSelecionados', 'ids[]');
+    expect($option)->toContain('window.ExportMenu.disparar', '{form:fm}', 'idsSelecionados', 'ids[]');
     $catalogo = Blade::render('<x-catalogo-export-option path="/app/catalogo/exportar-pdf" />');
     expect($catalogo)->toContain('window.Downloads.download', 'URLSearchParams(window.location.search)');
 });

@@ -18,12 +18,10 @@
     (feedback-spa-datalink-download). O componente baixa por iframe oculto + cookie, que é
     navegação de verdade.
 
-    Variáveis: $filtros, $context, $overlay (id do x-download-overlay da tela),
-               $membroUserId (opcional — fixa o export numa pessoa)
+    Variáveis: $filtros, $context, $membroUserId (opcional — fixa o export numa pessoa)
 --}}
 @php
     $membroUserId = $membroUserId ?? $filtros['membro'];
-    $overlay = $overlay ?? 'download-overlay-trilha';
 
     // Na Atividade da conta o seletor de pessoa existe na tela e é lido AO VIVO, junto de
     // janela e grupo. Na ficha da pessoa ele não existe — ali o membro entra fixo na query,
@@ -47,56 +45,11 @@
     $modalId = 'modal-exportar-trilha';
 @endphp
 
-<x-export-menu :id="$modalId" titulo="Exportar trilha"
-               descricao="O arquivo segue exatamente os filtros aplicados nesta tela: pessoa, período e tipo de evento."
-               :overlay="$overlay">
-    <x-export-grupo label="Documento" />
+<x-export-menu :id="$modalId" titulo="Trilha" descricao="Segue os filtros da tela">
     <x-export-option format="pdf" path="{{ route('app.equipe.atividade.exportar-pdf', [], false) }}"
-        :query="$queryFixa" :extras="$extras" :modal-id="$modalId" :overlay="$overlay"
-        descricao="Quem fez o quê, quando e de qual IP: pronto para anexar num processo ou responder a um titular." />
-
-    <x-export-grupo label="Planilhas" />
-    @if($podeExcel)
-        <x-export-option format="xlsx" path="{{ route('app.equipe.atividade.exportar-xlsx', [], false) }}"
-            :query="$queryFixa" :extras="$extras" :modal-id="$modalId" :overlay="$overlay"
-            descricao="Leva também método, rota, caminho, status HTTP e dispositivo: o dado técnico que sustenta a evidência." />
-    @else
-        {{-- Não some da tela: o gate aqui é de PLANO, não de permissão. Item que desaparece
-             ensina que o recurso não existe; item que explica vira caminho de upgrade. --}}
-        <a href="{{ route('app.planos') }}" data-link
-           onclick="document.getElementById('{{ $modalId }}').classList.add('hidden')"
-           class="flex w-full items-start gap-3 rounded border border-dashed border-gray-300 px-4 py-3 text-left transition-colors hover:bg-gray-50">
-            <span class="mt-0.5 shrink-0">
-                <svg class="w-5 h-5" fill="none" stroke="#9ca3af" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V5z"/>
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 9h16M4 15h16M10 3v18"/>
-                </svg>
-            </span>
-            <span class="min-w-0">
-                <span class="block text-sm font-semibold text-gray-500">Planilha Excel (.xlsx): depende do plano</span>
-                <span class="block text-sm text-gray-500">Ver planos. O PDF acima sai em qualquer plano e cobre quem fez o quê, quando e de onde.</span>
-            </span>
-        </a>
-    @endif
-
-    @if($podeCsv)
-        <x-export-option format="csv" path="{{ route('app.equipe.atividade.exportar-csv', [], false) }}"
-            :query="$queryFixa" :extras="$extras" :modal-id="$modalId" :overlay="$overlay"
-            descricao="Mesmas colunas do XLSX, em texto puro, para abrir em qualquer ferramenta." />
-    @else
-        <a href="{{ route('app.planos') }}" data-link
-           onclick="document.getElementById('{{ $modalId }}').classList.add('hidden')"
-           class="flex w-full items-start gap-3 rounded border border-dashed border-gray-300 px-4 py-3 text-left transition-colors hover:bg-gray-50">
-            <span class="mt-0.5 shrink-0">
-                <svg class="w-5 h-5" fill="none" stroke="#9ca3af" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V5z"/>
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 13h6M9 17h6"/>
-                </svg>
-            </span>
-            <span class="min-w-0">
-                <span class="block text-sm font-semibold text-gray-500">Texto separado por ponto e vírgula (.csv): depende do plano</span>
-                <span class="block text-sm text-gray-500">Ver planos. O PDF acima sai em qualquer plano.</span>
-            </span>
-        </a>
-    @endif
+        :query="$queryFixa" :extras="$extras" descricao="Quem fez o quê, quando e de onde" />
+    <x-export-option format="xlsx" path="{{ route('app.equipe.atividade.exportar-xlsx', [], false) }}"
+        :query="$queryFixa" :extras="$extras" :bloqueado="! $podeExcel" descricao="Com rota, status e dispositivo" />
+    <x-export-option format="csv" path="{{ route('app.equipe.atividade.exportar-csv', [], false) }}"
+        :query="$queryFixa" :extras="$extras" :bloqueado="! $podeCsv" descricao="Mesmas colunas, texto puro" />
 </x-export-menu>

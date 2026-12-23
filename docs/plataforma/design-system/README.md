@@ -1112,52 +1112,48 @@ variantes foram medidas no mesmo dia e esticavam os chips curtos de estado (`EFD
 | Link de navegação | `text-gray-600 hover:text-gray-900 hover:underline` |
 | Expand button | `text-gray-400 hover:text-gray-700 transition-colors` |
 
-## Exportação — botão único "Exportar" + modal de formato
+## Gerar relatório: botão único + modal canônico
 
-**Padrão canônico (desde 2026-07-08).** Toda tela com export usa **um** botão `Exportar` que abre um
-**modal de formato**; nunca 3 botões inline soltos. Substituiu o antigo `<x-export-btn>` (removido) e os
-pares "PDF + Planilha". Spec: `docs/superpowers/specs/2026-07-08-exportar-botao-unico-modal-design.md`.
+**Padrão canônico (desde 2026-07-08; modal novo em 2026-12-23).** Toda tela com export usa **um** botão
+`Gerar relatório` que abre um `x-modal-painel` (faixa azul, folha de baixo no celular). Nunca botões de
+formato soltos. Telas: resultado do lote, Alertas, trilha da Equipe (atividade e membro), Clientes,
+Participantes e Privacidade.
 
-**Fluxo:** `Exportar` → modal lista os formatos → ao escolher: (a) se o formato precisa de opções, abre um
-**2º modal** encadeado; (b) senão baixa direto → em ambos, mostra o **overlay de carregamento** até o
-arquivo chegar.
+**Fluxo:** o modal mostra a miniatura do arquivo (capa do relatório ou planilha) com um selo do que sai
+("1 PDF", "ZIP com 11 PDFs", "Planilha Excel"), os formatos como cartões de escolha e, quando vale, o
+interruptor **Proteger com senha**. Quem baixa é o botão do rodapé. Os estados moram no próprio modal:
+`escolha` → `gerando` (download direto) → `pronto` (fecha sozinho) · `fila` (resposta 202, arquivo grande)
+→ `pronto em Meus Arquivos` · `erro` (com "Tentar de novo"). Animações param com `prefers-reduced-motion`.
 
 ### Componentes
 
 | Componente | Papel |
 |---|---|
-| `<x-export-menu id titulo descricao overlay>` | Botão único + `<x-modal>` de formato. Usa sempre o tamanho canônico `.auth-control`. |
-| `<x-export-grupo label>` | Legenda de grupo dentro do modal: **`Documento`** (PDF) e **`Planilhas`** (XLSX/CSV). |
-| `<x-export-option format …>` | Uma linha do modal. `format` = `pdf`\|`xlsx`\|`csv`. Três modos (abaixo). |
-| `<x-download-overlay id texto>` | Spinner de carregamento (fullscreen), togglado pelo option. |
+| `<x-export-menu id titulo descricao senha>` | Botão `.auth-control` + `x-modal-painel`. `titulo` é o objeto ("Clientes"), `descricao` vira o subtítulo curto. `senha` liga o interruptor (some se o cartão marcado não aceita senha). Estado em `window.ExportMenu` (script inline, `@once`). |
+| `<x-export-option format …>` | Um cartão. `format` = `pdf`\|`xlsx`\|`csv`\|`json`. `descricao` = uma frase curta do que vem dentro. `chip`, `acao`, `acao-pronta` trocam os rótulos padrão; `senha` aceita a senha do modal; `bloqueado` mostra o cartão tracejado que leva a Planos (formato fora do plano: item que explica vira caminho de upgrade); `situacao` = URL JSON do arquivo montado na fila. |
 
-### Três modos do `<x-export-option>` (mutuamente exclusivos)
+Com um cartão só (lote), a lista some e fica a ilustração.
+
+### Dois modos de download do `<x-export-option>`
 
 | Modo | Props | Quando |
 |---|---|---|
-| **GET** (iframe) | `path`, `query`, `extras`, `cliente-select` | Escopo vem de filtros na URL/selects (BI, Catálogo, Resumo, Alertas). |
+| **GET** (iframe) | `path`, `query`, `extras`, `cliente-select` | Escopo vem dos filtros da tela (Alertas, trilha, lote, Privacidade). |
 | **POST `ids[]`** | `post-path`, `ids-fn`, `vazio-msg` | Escopo é a **seleção** da grade. `ids-fn` = nome de `window.<fn>()` que devolve os ids. |
-| **Encadeia 2º modal** | `opens-modal` | O formato precisa de opções extras (ex.: PDF do BI → escopo + dossiês). |
 
-- Todos os modos: limpam o cookie `bi_download`, mostram o overlay e fazem **poll da PRESENÇA** do cookie
-  (o valor é criptografado pelo Laravel) para fechá-lo. O controller anexa o cookie via
-  `SetsDownloadToken::comTokenDownload($resp, $request)` quando recebe `download_token`.
-- **POST com overlay:** o form vai num `<iframe name>` (`fm.target`) — a página não navega e o cookie
-  chega igual ao GET. É assim que Clientes/Participantes (POST `ids[]`) ganham o spinner.
-- Cache-robusto: **onclick inline, sem JS-file** (imune ao cache de 1h dos `public/js/*`). Mesmo racional
-  do `<x-modal>`/`<x-download-overlay>`.
-
-### Copy e ícones (obrigatório)
-
-- **XLSX e CSV são planilhas** — rótulos **"Planilha Excel (.xlsx)"** e **"Planilha CSV (.csv)"**, sob a
-  legenda `Planilhas`; o PDF fica sob `Documento`.
-- Cada option tem **2 linhas**: `descricao` = o que vem **dentro** do arquivo (específico da tela, ex.
-  "uma linha por cliente…"); `diferenca` = o que o **formato** é (default no componente, sobrescrevível).
-  Diferença padrão: PDF = documento pronto p/ ler/imprimir; XLSX = formatado, abas, números (soma/pivota);
-  CSV = texto puro, 1 tabela, universal. **Exceção:** onde o CSV é ZIP multi-seção (BI), sobrescrever a
-  `diferenca` (a frase "uma tabela só" seria falsa).
-- **Ícone e tinta por formato** (hex inline — regra de badges vale aqui): PDF folha `#b91c1c` · XLSX grade
-  `#047857` · CSV linhas `#1d4ed8`. Nunca o mesmo ícone genérico para os três.
+- Os dois passam por `window.Downloads` (`resources/js/downloads.js`) com `janela: false`: a trava e o
+  cookie `od_download_<token>` (middleware `SinalizarDownload`) continuam, e o andamento aparece no modal
+  em vez da janela global. `onAviso` recebe a resposta da fila e `onErro` o motivo, no lugar do toast.
+- **Senha:** o interruptor lembra a escolha (`localStorage['od-export-senha']`), mostra o documento da
+  empresa própria (`SenhaPdf::documento()`) com "Copiar", e sem CNPJ fica desligado com o aviso "Sem CNPJ
+  da empresa, sai sem senha." e o atalho "Cadastrar".
+- **ZIP do lote:** `Resultado::agendar` grava `relatorio.feitos/total` a cada PDF; a rota
+  `GET /app/consulta/lote/{id}/baixar/situacao` devolve `{status, feitos, total, senha}`. O modal e o
+  botão da tela contam "Gerando 4 de 11" e viram "Baixar ZIP" quando fica pronto, inclusive depois de
+  navegar e voltar.
+- Interação por onclick inline e `window.ExportMenu` inline: imune ao cache de 1 h dos `public/js/*`.
+- **Ícone e tinta por formato** (hex inline): PDF folha `#b91c1c`, XLSX grade `#047857`, CSV linhas
+  `#1d4ed8`, JSON chaves `#6d28d9`. Rótulos curtos: PDF, Excel, CSV, JSON.
 
 > **Armadilha Blade (design system de componentes):** nunca escrever uma tag `<x-algo>` **literal** em
 > comentário (`//`, `{{-- --}}`, dentro de `@php`/`<script>`) — o Blade a compila como componente real e

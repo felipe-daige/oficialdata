@@ -62,11 +62,6 @@
             </div>
         </div>
 
-        @if($statusLote === 'finalizado')
-            {{-- Overlay de download (spinner) — compartilhado pelas opções do export --}}
-            <x-download-overlay id="download-overlay-lote" texto="Gerando relatório…" />
-        @endif
-
         @if($temEsperaDocumental)
             <div id="espera-documentos" class="espera-documentos"
                  data-url="{{ route('app.consulta.lote.status', ['id' => $lote->id]) }}"

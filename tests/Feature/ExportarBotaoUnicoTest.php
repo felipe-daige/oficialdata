@@ -45,35 +45,52 @@ it('renderiza o botão único Gerar relatório e o modal de formato', function (
     // Não sobrou nenhum botão inline do componente antigo.
     expect($html)->not->toContain('title="Em breve"');
 
-    // XLSX e CSV precisam se apresentar como PLANILHAS, agrupadas sob a legenda.
-    expect($html)->toContain('Planilha Excel (.xlsx)');
-    expect($html)->toContain('Planilha CSV (.csv)');
-    expect($html)->toContain('Planilhas');
+    // Modal canônico (faixa azul) com os formatos como cartões; quem baixa é o botão do rodapé.
+    expect($html)->toContain('data-mp-corpo', 'data-xm-opcao', 'data-xm-principal', 'window.ExportMenu');
+    expect($html)->toContain('data-chip="Planilha Excel"', 'data-chip="Planilha CSV"');
+    expect($html)->not->toContain('Planilhas</p>', 'download-overlay');
 
     // Ícone próprio por formato (tinta inline — nunca classe Tailwind de cor).
     expect($html)->toContain('stroke="#047857"');  // xlsx
     expect($html)->toContain('stroke="#1d4ed8"');  // csv
 })->with('telas de export');
 
-it('explica a diferença entre XLSX e CSV', function () {
-    $html = $this->actingAs($this->user)->get('/app/clientes')->getContent();
+it('a senha é um interruptor do modal, com o documento da empresa e só no PDF', function () {
+    $html = $this->actingAs($this->user)->get('/app/alertas')->getContent();
 
-    expect($html)->toContain('Abre no Excel/Google Sheets já formatado');
-    expect($html)->toContain('somar, filtrar e pivotar');
-    expect($html)->toContain('Texto puro, uma tabela só');
-    expect($html)->toContain('abre em qualquer sistema');
+    expect($html)->toContain('id="modal-exportar-alertas-senha" class="xm-switch" role="switch" aria-checked="false"');
+    expect($html)->toContain('data-senha-documento="00000000000100"', 'Copiar', 'od-export-senha');
+    expect($html)->toMatch('/data-export-option="pdf"[^>]*data-senha="1"/');
+    expect($html)->toMatch('/data-export-option="xlsx"[^>]*data-senha="0"/');
+    expect($html)->not->toContain('exp-senha-', 'Sem CNPJ da empresa');
 });
 
-it('clientes e participantes expõem a função de ids da seleção e o overlay', function () {
+it('sem documento da empresa o interruptor fica desligado e aponta o cadastro', function () {
+    DB::table('clientes')->where('user_id', $this->user->id)->update(['documento' => '']);
+
+    $html = $this->actingAs($this->user)->get('/app/alertas')->getContent();
+
+    expect($html)->toMatch('/id="modal-exportar-alertas-senha"[^>]*disabled/');
+    expect($html)->toContain('Sem CNPJ da empresa, sai sem senha.', 'href="/app/minha-empresa"');
+    expect($html)->not->toContain('data-senha-documento=');
+});
+
+it('clientes e participantes expõem a função de ids da seleção', function () {
     $clientes = $this->actingAs($this->user)->get('/app/clientes')->getContent();
     expect($clientes)->toContain('window.exportClientesIds');
-    expect($clientes)->toContain('download-overlay-clientes');
     expect($clientes)->toContain('/app/clientes/exportar-xlsx');
 
     $participantes = $this->actingAs($this->user)->get('/app/participantes')->getContent();
     expect($participantes)->toContain('window.exportParticipantesIds');
-    expect($participantes)->toContain('download-overlay-participantes');
     expect($participantes)->toContain('/app/participantes/exportar-csv');
+});
+
+it('privacidade usa o mesmo modal, com PDF, JSON e CSV', function () {
+    $html = $this->actingAs($this->user)->get('/app/perfil/privacidade')->getContent();
+
+    expect($html)->toContain('data-export-menu="modal-exportar-privacidade"');
+    expect($html)->toContain('data-export-option="pdf"', 'data-export-option="json"', 'data-export-option="csv"');
+    expect($html)->toContain('/app/privacidade/exportar');
 });
 
 it('POST de export anexa o cookie bi_download para o overlay fechar', function () {
@@ -149,4 +166,39 @@ it('planilha individual anexa o cookie bi_download quando vem download_token', f
         ->get('/app/participante/'.$participante->id.'/exportar-xlsx?download_token=tokpar')
         ->assertOk()
         ->assertCookie('bi_download', 'tokpar');
+});
+
+it('a situação do ZIP do lote conta o andamento e só para o dono', function () {
+    $loteId = DB::table('consulta_lotes')->insertGetId([
+        'user_id' => $this->user->id, 'status' => 'concluido', 'total_participantes' => 11,
+        'resultado_resumo' => json_encode(['relatorio' => [
+            'status' => 'gerando', 'versao' => '2026-12-23 10:00:00:senha', 'pedido_em' => now()->toIso8601String(), 'feitos' => 4, 'total' => 11,
+        ]]),
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    $this->actingAs($this->user)->getJson("/app/consulta/lote/{$loteId}/baixar/situacao")
+        ->assertOk()->assertExactJson(['status' => 'gerando', 'feitos' => 4, 'total' => 11, 'senha' => true]);
+
+    DB::table('consulta_lotes')->where('id', $loteId)->update(['resultado_resumo' => json_encode(['relatorio' => [
+        'status' => 'gerando', 'versao' => 'v', 'pedido_em' => now()->subHour()->toIso8601String(),
+    ]])]);
+    $this->actingAs($this->user)->getJson("/app/consulta/lote/{$loteId}/baixar/situacao")->assertJsonPath('status', null);
+
+    $this->actingAs(User::factory()->create())->getJson("/app/consulta/lote/{$loteId}/baixar/situacao")->assertNotFound();
+});
+
+it('o ZIP marca cada PDF gravado no pedido em curso', function () {
+    $loteId = DB::table('consulta_lotes')->insertGetId([
+        'user_id' => $this->user->id, 'status' => 'concluido', 'total_participantes' => 3,
+        'resultado_resumo' => json_encode(['outro' => 1, 'relatorio' => ['status' => 'gerando', 'versao' => 'atual', 'feitos' => 0, 'total' => 3]]),
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $avancar = new ReflectionMethod(\App\Support\Pdf\Resultado::class, 'avancar');
+
+    $avancar->invoke(null, $loteId, 'atual', 2);
+    $avancar->invoke(null, $loteId, 'antiga', 3);
+
+    $resumo = json_decode(DB::table('consulta_lotes')->where('id', $loteId)->value('resultado_resumo'), true);
+    expect($resumo['relatorio']['feitos'])->toBe(2)->and($resumo['outro'])->toBe(1);
 });

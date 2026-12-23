@@ -36,11 +36,10 @@ for (const key of ['estados','multiplos','editorial']) for (const width of [1440
  await mesa.getByRole('tab',{name:'Mesa de análise',exact:true}).click();
  assert.equal(await mesa.locator('[data-fonte-chave]:visible').count(),1);
  }
- // O checkbox de senha não pode alterar o filtro nem receber o listener da busca.
+ // O interruptor de senha não pode alterar o filtro nem receber o listener da busca.
  await page.getByRole('button',{name:'Gerar relatório',exact:true}).click();
- await page.locator('#modal-export-lote input[type=checkbox]').check();
- await page.locator('#modal-export-lote input[type=checkbox]').dispatchEvent('input');
- await page.locator('#modal-export-lote').evaluate(e=>e.classList.add('hidden'));
+ await page.locator('#modal-export-lote [role=switch]').click();
+ await page.evaluate(()=>window.modalPainel('modal-export-lote',false));
  const first=page.locator('.consulta-mesa').first();
  await first.getByRole('tab',{name:'Panorama',exact:true}).click();
  assert.equal(await first.locator('[data-fonte-chave]:visible').count(),await first.locator('[data-fonte-chave]').count());
