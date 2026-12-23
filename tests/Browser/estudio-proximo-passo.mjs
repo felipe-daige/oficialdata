@@ -63,11 +63,14 @@ async function testar(width, sim, roteiro) {
             cadastros.push(corpo);
             if (d.vinculadas[corpo.documento]) return json(d.vinculadas[corpo.documento]);
         }
+        // A prévia da gaveta vai só com o id da ficha. A confirmação leva o documento.
+        const pedida = pathname === base + "/consultas/alvos" && corpo.pessoas[0];
+        const mesma = p => pedida && (pedida.documento ? pedida.documento === p.documento : pedida.id === p.id);
         if (sim.titular) {
-            const { id, documento } = sim.titular.p;
+            const { id } = sim.titular.p;
             if (pathname === base + "/ficha/" + id) return json(sim.titular);
             if (pathname === base + "/catalogo/" + id) return json(d.catalogo.PF);
-            if (pathname === base + "/consultas/alvos" && corpo.pessoas[0].documento === documento) {
+            if (mesma(sim.titular.p)) {
                 ponte.push(corpo);
                 assert.equal(corpo.pessoas[0].id, id);
                 assert.equal(corpo.previa, true);
@@ -95,7 +98,7 @@ async function testar(width, sim, roteiro) {
         const empresa = alvo.documento.length === 14;
         if (pathname === base + "/catalogo/" + alvo.id) return json(sim.catalogo || d.catalogo[empresa ? "PJ" : "PF"]);
         if (pathname === base + "/perfil/" + alvo.id && corpo.somente_locais) return json(d.comEndereco);
-        if (pathname === base + "/consultas/alvos" && corpo.pessoas[0].documento === alvo.documento) {
+        if (mesma(alvo)) {
             ponte.push(corpo);
             if (!corpo.previa) return json(empresa ? d.confirmadaEmpresa : d.confirmada);
             return json(empresa ? d.alvosEmpresa : alvo.id === pf.id ? d.alvos : d.semAlvos);

@@ -331,6 +331,18 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       return escolha === "Outro" ? cleanSpaces($("why").value) : escolha || "";
     };
     let versao = 0, timer, confirmado;
+    // Os preços por opção e a cotação da seleção chegam com a gaveta aberta.
+    // Até a resposta, o valor estimado fica sob o brilho do esqueleto.
+    let precos = contexto.precos, pendente = false;
+    function brilho() {
+      botoes.forEach((b, j) => b.querySelector(".pr")?.toggleAttribute("data-conferindo",
+        !!(precos && opcoes[j]?.disponivel) || (pendente && b.ariaPressed === "true")));
+      $("porCodigo")?.querySelector(".pr").toggleAttribute("data-conferindo", !!precos);
+      const faixa = destino.querySelector(".precoFaixa");
+      if (!faixa) return;
+      faixa.setAttribute("aria-busy", String(pendente));
+      for (const valor of faixa.querySelectorAll("dd, .precoAviso > *")) valor.toggleAttribute("data-conferindo", pendente);
+    }
     function aviso(mensagem = "") {
       erro.textContent = texto(mensagem);
       erro.hidden = !mensagem;
@@ -543,6 +555,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       destino.replaceChildren(pe);
       const pix = pe.querySelector(".pixPedido");
       if (pix) pix.id = "pixPedido";
+      if (pendente && !impedimento && !botao.hidden && n) botao.textContent = "Conferindo Valor…";
       // Com uma única escolha o preço do botão já é o da própria opção.
       // Preserve os valores individuais ao comparar opções ou explicar o Pix.
       for (const opcao of botoes) {
@@ -561,6 +574,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       if (estado) f.dataset.estado = estado;
       else delete f.dataset.estado;
       if (pessoa && contexto.fixa) gaveta.apoio(estado ? "Para " + pessoa : contexto.apoio);
+      brilho();
       return estado;
     }
 
@@ -583,6 +597,11 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
 
     async function cotar(atual) {
       if (atual !== versao || !vigente(f)) return;
+      // A seleção do Imóvel Rural espera os preços avulsos de cada opção.
+      if (precos) {
+        await precos;
+        if (atual !== versao || !vigente(f)) return;
+      }
       const itens = marcadas();
       const reason = motivo();
       botao.textContent = "Conferindo Valor…";
@@ -604,6 +623,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           });
         }
         if (atual !== versao || !vigente(f)) return;
+        pendente = false;
         const total = Number(cotacao.custo_total_reais);
         if (cotacao.custo_total_reais == null || !Number.isFinite(total) || total < 0 || cotacao.preco_estimado)
           throw Error("Preço indisponível. Confira os dados e tente novamente.");
@@ -623,6 +643,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         if (atual === 1 && contexto.confirmarSugestao?.(pedido, total)) botao.click();
       } catch (e) {
         if (atual !== versao || !vigente(f)) return;
+        pendente = false;
         aviso(e.message);
         // A estimativa pode ter mostrado o Pix antes de a cotação falhar.
         totais(null, true);
@@ -636,6 +657,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       botao.disabled = true;
       aviso();
       const valido = validar();
+      pendente = valido;
       totais();
       const outro = !$("outro").hidden;
       if (outro) {
@@ -644,7 +666,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         $("whyHint").classList.toggle("aviso", n > 0 && n < data.minimo);
       }
       if (descobrir) descobrir.disabled = descobrir.hidden || !nomeValido() || !motivoValido();
-      if (valido) timer = setTimeout(() => cotar(atual), 300);
+      // Só a edição espera a digitação parar. A primeira cotação sai na hora.
+      if (valido) timer = setTimeout(() => cotar(atual), atual === 1 ? 0 : 300);
     }
     botoes.forEach((btn, j) => {
       btn.onclick = () => {
@@ -719,6 +742,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         if (!motivoValido() || !nomeValido() || enviando || descobrir.disabled) return;
         clearTimeout(timer);
         const atual = ++versao;
+        pendente = false;
+        brilho();
         descobrir.disabled = botao.disabled = true;
         const corpo = contexto.pedido([item], motivo(), complementos(true));
         try {
@@ -744,6 +769,10 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       };
     }
     contexto.configurar?.(f, botoes, motivo, atualizar);
+    precos?.then(() => {
+      precos = null;
+      if (vigente(f)) totais();
+    });
     if (pacote) {
       if (contexto.motivoInicial === "Outro") {
         f.querySelector(".motivos").after($("outro"));

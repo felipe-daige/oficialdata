@@ -18,7 +18,7 @@ window.estudioConsultas = function ({
   const gaveta = window.EstudioGaveta;
   const familias = window.estudioFamilias({
     api, request, resolverPessoas, contextoPedido, open, gaveta, icone, icon, esc, fmt, queryPeople, invalidar, novoCaso, objetivos,
-    verResultado: info => verResultado(info),
+    verResultado: info => verResultado(info), precarregar: () => carregarAtalhos().catch(() => {}),
   });
   const proximoPasso = window.estudioProximoPasso({ familias, gaveta, icone, esc, precoMatricula, pedirMatriculas });
   const { acompanhar, verResultado, observarLotes } = window.estudioLotes(gaveta, icone, familias.reabrir,
@@ -199,28 +199,36 @@ window.estudioConsultas = function ({
     await load();
   }
   let direct, loading, openVersion = 0;
+  // A gaveta da ficha pede o módulo no clique, junto com as leituras da pessoa.
+  async function carregarAtalhos() {
+    if (loading) return loading;
+    const assets = document.getElementById("atalhosConsultas");
+    const styles = assets.content.querySelector("link").cloneNode();
+    const ready = new Promise((resolve, reject) => {
+      styles.onload = resolve;
+      styles.onerror = reject;
+    });
+    document.head.append(styles);
+    // Um envio muda o histórico e a cota. A próxima gaveta lê a pessoa de novo.
+    const enviado = (r, contexto, mostrar) => {
+      familias.esquecer();
+      return acompanhar(r, contexto, mostrar);
+    };
+    loading = Promise.all([window.carregarModuloEstudio(assets.dataset.script), ready]).then(([module]) =>
+      module.criarAtalhos({ api: read, icone, esc, toast, gaveta, acompanhar: enviado, root, pending, request, motivos: familias.motivos }),
+    ).catch((error) => {
+      styles.remove();
+      loading = null;
+      throw error;
+    });
+    return loading;
+  }
   async function open(k, origem, entrada) {
     const workspace = root.querySelector("#workspace");
     const turn = ++openVersion;
     if (!direct) {
-      const assets = document.getElementById("atalhosConsultas");
-      if (!loading) {
-        const styles = assets.content.querySelector("link").cloneNode();
-        const ready = new Promise((resolve, reject) => {
-          styles.onload = resolve;
-          styles.onerror = reject;
-        });
-        document.head.append(styles);
-        loading = Promise.all([window.carregarModuloEstudio(assets.dataset.script), ready]).then(([module]) =>
-          module.criarAtalhos({ api: read, icone, esc, toast, gaveta, acompanhar, root, pending, request, motivos: familias.motivos }),
-        ).catch((error) => {
-          styles.remove();
-          loading = null;
-          throw error;
-        });
-      }
       try {
-        direct = await loading;
+        direct = await carregarAtalhos();
       } catch {
         if (origem) throw Error("Não foi possível abrir a consulta.");
         if (workspace?.isConnected && turn === openVersion) toast("Não foi possível abrir a consulta. Tente novamente.");

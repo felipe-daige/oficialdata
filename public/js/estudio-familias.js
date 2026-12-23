@@ -1,7 +1,7 @@
 "use strict";
 // As famílias só organizam o que a conta pode consultar. A oferta, o preço,
 // os requisitos e a cobertura de cada chave continuam no catálogo.
-window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedido, open, gaveta, icone, icon, esc, fmt, queryPeople, invalidar, novoCaso, objetivos, verResultado }) {
+window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedido, open, gaveta, icone, icon, esc, fmt, queryPeople, invalidar, novoCaso, objetivos, verResultado, precarregar }) {
   const nacional = "busca_processual_nacional", quod = "cadastro_quod";
   const socios = "participacao_societaria", privada = "investigativa_cpf", imoveis = "pesquisa_previa_bens";
   const empresa = [socios, "Participações Societárias", "Receita Federal"];
@@ -103,6 +103,51 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   const texto = t => String(t || "").replace(/\s*(?:·|—)\s*/g, ", ");
   const pessoa = (p, escolhida = false) => `${avatar(p)}<span class="pessoaDados">
     ${escolhida ? '<span class="apoio">Para</span>' : ""}<b>${esc(nome(p) || documento(p))}</b>${nome(p) ? `<span class="apoio">${esc(documento(p))}</span>` : ""}</span>`;
+
+  // Leituras da gaveta por pessoa, por 2 minutos. A promessa fica guardada,
+  // então dois cliques seguidos dividem a mesma requisição. Um envio e toda
+  // invalidação do Estúdio (fim de lote, aba oculta, gravação) descartam tudo.
+  const VALIDADE = 120000;
+  const guardadas = new Map();
+  let revisao;
+  function esquecer() {
+    guardadas.clear();
+  }
+  function daPessoa(id, leitura, ler) {
+    if (api.revisao?.() !== revisao) {
+      guardadas.clear();
+      revisao = api.revisao?.();
+    }
+    const chave = Number(id) + " " + leitura;
+    let item = guardadas.get(chave);
+    if (!item || item.ate <= Date.now()) {
+      item = { ate: Date.now() + VALIDADE, promessa: ler() };
+      guardadas.set(chave, item);
+      // Uma falha não fica guardada. Tentar Novamente lê de novo.
+      item.promessa.catch(() => { if (guardadas.get(chave) === item) guardadas.delete(chave); });
+    }
+    // Cada gaveta recebe a sua cópia.
+    return item.promessa.then(valor => structuredClone(valor));
+  }
+
+  // As mesmas linhas da escolha, em barras, enquanto a ficha e o catálogo chegam.
+  function esqueleto({ def, linhas, preco }) {
+    const { barra, caixa, repetir } = esqueletoEstudio;
+    const larguras = [[148, 212], [176, 168], [132, 196], [164, 150], [120, 184], [156, 140]];
+    const corpo = fragmento(`<div class="passo esqueletoGaveta" role="status" aria-busy="true">
+      <span class="es-leitor">Conferindo a ficha e as consultas…</span>
+      <div class="esPessoa" aria-hidden="true">${caixa(40, 40, "50%")}<span class="es-texto">${barra(168, 15)}${barra(132, 12)}</span></div>
+      <h3 aria-hidden="true">${def?.pergunta ? esc(def.pergunta) : barra(190, 17)}</h3>
+      <div class="esOpcoes" aria-hidden="true">${repetir(linhas, i => `<div class="esOpcao">${caixa(40, 30, 8)}
+        <span class="es-texto">${barra(larguras[i % 6][0], 15)}${barra(larguras[i % 6][1], 12)}</span>
+        ${barra(64, 15)}<span class="esMarca"></span></div>`)}</div></div>`);
+    const pe = preco ? fragmento(`<div class="rodapePreco esqueletoPreco">
+      <div class="precoFaixa" aria-hidden="true"><dl class="precoDados">
+        <div><dt>${barra(86)}</dt><dd>${barra(104, 16)}</dd></div>
+        <div><dt>${barra(64)}</dt><dd>${barra(82, 16)}</dd></div></dl></div>
+      <button type="button" class="precoPrincipal" disabled>Consultar</button></div>`) : undefined;
+    return { corpo, pe };
+  }
 
   function buscar(chave, termo = "", destaque = null) {
     const objetivo = familias[chave];
@@ -396,35 +441,47 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
 
   async function escolher(entrada) {
     let { chave, p, q = "", destaque, descoberta, motivo, fixa, pedidas } = entrada;
-    const inicial = familias[chave];
-    const bloco = fragmento('<div class="passo" role="status">Conferindo a ficha e as consultas…</div>');
-    const espera = bloco.firstElementChild;
-    if (entrada.nova || entrada.pacote || entrada.motivoCaso) espera.classList.add("motivoPrimeiro");
+    // Uma fonte pedida sem família já mostra a categoria provável. A lista confirma.
+    const provavel = !chave && pedidas?.size === 1 ? familiaDaFonte({ chave: [...pedidas][0] }) : null;
+    const inicial = familias[chave] || familias[provavel];
+    // O motivo do caso já escolhe o pacote. Só a tela de motivos espera as ilustrações.
+    const textoCaso = entrada.nova && entrada.motivoCaso?.replace(/\s+/g, " ");
+    const pacote = entrada.pacote || (textoCaso ? motivos.find(m =>
+      !m.nome.localeCompare(textoCaso, "pt-BR", { sensitivity: "base" })) || motivos.at(-1) : null);
+    const lista = !!(chave || pedidas?.size || pacote);
+    // A família também lista as próprias opções ao lado das fontes pedidas.
+    const linhas = pacote ? pacote.familias.length + (pacote.opcionais?.length || 0) || 7 :
+      Math.max(pedidas?.size || 0, inicial ? Math.max(2, inicial.opcoes({ catalogo: [] }).length) : 0) || 3;
+    const { corpo, pe } = esqueleto({ def: !pacote && inicial, linhas: Math.min(7, linhas), preco: lista });
+    const espera = corpo.firstElementChild;
+    if (entrada.nova || pacote || entrada.motivoCaso) espera.classList.add("motivoPrimeiro");
     const voltar = entrada.voltar || (fixa ? () => mostrarObjetivos(p, null, entrada.motivoCaso) : () => buscar(chave, q, destaque));
     gaveta.abrir({ titulo: inicial?.titulo || entrada.titulo || "Nova Consulta", apoio: inicial?.rotulo,
-      etapa: 0, selo: icone(inicial?.simbolo || "busca"), corpo: bloco, voltar: entrada.voltar });
+      etapa: 0, selo: icone(inicial?.simbolo || "busca"), corpo, pe, voltar: entrada.voltar });
     try {
-      const ficha = p.id ? await api("/ficha/" + p.id) : null;
+      // Ficha, catálogo, endereços e cadastro saem juntos. A prévia do cadastro
+      // aceita só o id da ficha, e o documento vem da própria conta.
+      const locais = p.id && !pedidas?.size && (pacote || ["processos", "dividas", "certidoes"].includes(chave));
+      const ler = (leitura, fn) => p.id ? daPessoa(p.id, leitura, fn) : fn();
+      const assets = document.getElementById("consultasAssets").dataset;
+      if (lista) precarregar?.();
+      const [ficha, catalogo, perfil, resolucao, artes] = await Promise.all([
+        p.id && daPessoa(p.id, "ficha", () => api("/ficha/" + p.id)),
+        lista && ler("catalogo", () => api(p.id ? "/catalogo/" + p.id + "?familias=1" :
+          "/consultas?modo=familias&tipo_pessoa=" + (p.documento.length === 11 ? "PF" : "PJ"))),
+        lista && locais && daPessoa(p.id, "locais", () => api("/perfil/" + p.id, { somente_locais: true })),
+        lista && ler("alvo " + (p.casoId || ""), () => resolverPessoas([p], { casoId: p.casoId })),
+        entrada.nova && window.carregarModuloEstudio(assets.ilustracoes).then(m => m.ilustracoes),
+        lista && window.carregarModuloEstudio(assets.campos),
+      ]);
       if (!ativo(espera)) return;
       p = { ...p, ...ficha?.p };
       if (entrada.nova) {
-        const { ilustracoes } = await window.carregarModuloEstudio(document.getElementById("consultasAssets").dataset.ilustracoes);
-        if (!ativo(espera)) return;
-        if (!entrada.motivoCaso) return mostrarMotivos(p, ilustracoes);
-        const textoCaso = entrada.motivoCaso.replace(/\s+/g, " ");
-        const pacote = motivos.find(m => !m.nome.localeCompare(textoCaso, "pt-BR", { sensitivity: "base" })) || motivos.at(-1);
-        entrada = { ...entrada, pacote, artes: ilustracoes };
+        if (!entrada.motivoCaso) return mostrarMotivos(p, artes);
+        entrada = { ...entrada, pacote, artes };
       }
-      if (!chave && !pedidas?.size && !entrada.pacote) return mostrarObjetivos(p, null, entrada.motivoCaso);
+      if (!lista) return mostrarObjetivos(p, null, entrada.motivoCaso);
       const tipo = p.documento.length === 11 ? "PF" : "PJ";
-      const locais = p.id && !pedidas?.size && (entrada.pacote || ["processos", "dividas", "certidoes"].includes(chave));
-      const [catalogo, perfil, resolucao] = await Promise.all([
-        api(p.id ? "/catalogo/" + p.id + "?familias=1" : "/consultas?modo=familias&tipo_pessoa=" + tipo),
-        locais && api("/perfil/" + p.id, { somente_locais: true }),
-        resolverPessoas([p], { casoId: p.casoId }),
-        window.carregarModuloEstudio(document.getElementById("consultasAssets").dataset.campos),
-      ]);
-      if (!ativo(espera)) return;
       const alvo = resolucao.encontrados.find(a => a.documento === p.documento) || { documento: p.documento, tipo_pessoa: tipo };
       if (!nome(p) && alvo.nome) p.nome = alvo.nome;
       const ufs = estados(perfil?.rede);
@@ -455,6 +512,8 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       await montar(info, espera);
     } catch (erro) {
       if (!ativo(espera)) return;
+      espera.classList.remove("esqueletoGaveta");
+      espera.removeAttribute("aria-busy");
       espera.textContent = erro.message;
       const tentar = document.createElement("button");
       tentar.className = "grande";
@@ -574,6 +633,8 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
         <span class="apoio">Necessário para o cadastro ao consultar.</span></label>` : ""}
       <div data-campos="0"></div>`,
       async preparar(corpo, acompanhamento) {
+        // O envio muda o histórico e a cota. A próxima gaveta lê tudo de novo.
+        esquecer();
         await preparar(corpo, acompanhamento);
         p.id = acompanhamento.pessoaId;
         p.nome ||= corpo.dados_pf[0].nome;
@@ -697,10 +758,8 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     }
     const limite = Math.max(6, info.pedidas?.size || 0);
     const contexto = pedidoDaPessoa(info, itens);
-    if (chave === "rural") {
-      await precosRurais(contexto, info.parcela);
-      if (!ativo(origem)) return;
-    }
+    // Os preços avulsos do Imóvel Rural chegam com a gaveta já aberta.
+    if (chave === "rural") contexto.precos = precosRurais(contexto, info.parcela);
     const processos = chave === "processos";
     const mostrarEstados = processos && !manual && uf;
     const semEstado = processos && !uf && !manual;
@@ -789,6 +848,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   }
   return {
     buscar, consultarPessoa, consultadas, prepararSugestao, sexoDaFicha, ofertasQuadro, familiaDaFonte, custosCasos, motivos: motivos.map(m => m.nome),
+    esquecer,
     rotulo: chave => familias[chave].rotulo,
     destaque(i, termo) { buscar(destaques[i][0], termo, destaques[i][1]); },
     reabrir,

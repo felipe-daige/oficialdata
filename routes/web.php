@@ -1042,7 +1042,9 @@ Route::middleware([
                         Route::delete('{pessoa}', 'desfazer')->whereNumber('pessoa')->middleware('throttle:60,1,estudio-desfazer')->name('desfazer');
                     });
                 Route::get('consultas', 'consultas')->name('consultas');
-                Route::post('consultas/alvos', 'alvosConsulta')->name('consultas.alvos');
+                // A gaveta da ficha lê estas quatro juntas. Server-Timing mede cada uma.
+                $tempo = \App\Http\Middleware\TempoNoServidor::class;
+                Route::post('consultas/alvos', 'alvosConsulta')->middleware($tempo)->name('consultas.alvos');
                 Route::post('consultas/historico', 'historicoConsultas')->name('consultas.historico');
                 Route::get('consultas/fichas', 'fichasConsulta')->name('consultas.fichas');
                 Route::get('consultas/lote/{id}', 'consultaLote')->whereNumber('id')->name('consultas.lote');
@@ -1053,11 +1055,11 @@ Route::middleware([
                 Route::get('resumo/{id}', 'resumo')->whereNumber('id')->name('resumo');
                 Route::post('resumo/{id}/ligacoes', 'ligacoes')->whereNumber('id')->name('resumo.ligacoes');
                 Route::post('caso/{id}', 'caso')->whereNumber('id')->name('caso');
-                Route::post('perfil/{id}', 'perfil')->whereNumber('id')->name('perfil');
+                Route::post('perfil/{id}', 'perfil')->whereNumber('id')->middleware($tempo)->name('perfil');
                 Route::put('perfil/{id}', 'salvarPerfil')->whereNumber('id')->name('perfil.salvar');
-                Route::get('ficha/{id}', 'ficha')->whereNumber('id')->name('ficha');
+                Route::get('ficha/{id}', 'ficha')->whereNumber('id')->middleware($tempo)->name('ficha');
                 Route::get('ficha/{id}/pdf', 'fichaPdf')->whereNumber('id')->middleware('throttle:10,1,estudio-ficha-pdf')->name('ficha.pdf');
-                Route::get('catalogo/{id}', 'catalogo')->whereNumber('id')->name('catalogo');
+                Route::get('catalogo/{id}', 'catalogo')->whereNumber('id')->middleware($tempo)->name('catalogo');
                 Route::post('caso/{id}/vinculo', 'vinculo')->whereNumber('id')->name('vinculo');
                 Route::put('caso/{id}', 'salvar')->whereNumber('id')->name('salvar');
             });
@@ -1852,7 +1854,7 @@ Route::middleware([
         // Preview de preço dispara a cada checkbox marcado e pode cotar por alvo — mesmo teto dos
         // GETs de cartório, pelo mesmo motivo (cada miss é raspagem no portal do ONR).
         Route::post('/nova/fontes/calcular-custo', [ConsultaController::class, 'calcularCustoFontes'])
-            ->middleware('throttle:60,1,fontes-custo')->name('nova.fontes.calcular-custo');
+            ->middleware([\App\Http\Middleware\TempoNoServidor::class, 'throttle:60,1,fontes-custo'])->name('nova.fontes.calcular-custo');
         Route::post('/nova/fontes/executar', [ConsultaController::class, 'executarFontes'])->name('nova.fontes.executar');
         // Busca Processual Nacional avulsa (produto próprio, gated admin/user 1). Desacoplada do
         // `fontes[]` (é orquestração multi-tribunal, preço único); reusa `DispararBuscaNacionalWeb`.

@@ -245,6 +245,8 @@
         pending.set(key, item);
         return item.promise;
     }
+    // A gaveta guarda leituras por pessoa e as descarta quando o acervo muda.
+    api.revisao = () => revision;
     async function send(path, data, method, signal) {
         const r = await fetch(base + path, {
             signal,

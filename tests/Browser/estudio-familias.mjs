@@ -34,7 +34,12 @@ async function conferirEscolher({ p, width, height, sim, gaveta, motivo, sair, c
     const enviados = pedidos.length;
     const enviar = gaveta.locator("#sendOrder");
     const abrir = async (fontes, familia = "localizar") => {
-        await p.evaluate(op => window.estudioAcervo.alvos.consultarPessoa(op), { pessoaId: marina.id, fontes, familia });
+        // Cada abertura troca a cota simulada. A gaveta guarda o catálogo da pessoa,
+        // então o acervo avisa a mudança, como faz depois de uma consulta.
+        await p.evaluate(op => {
+            window.estudioAcervo.alvos.alterou();
+            window.estudioAcervo.alvos.consultarPessoa(op);
+        }, { pessoaId: marina.id, fontes, familia });
         await gaveta.locator("#direct").waitFor();
     };
     const situacao = gaveta.locator(".rodapePreco");
@@ -225,7 +230,10 @@ async function cenario(width) {
             return json(sim.nacional ? catalogo : catalogo.filter(f => f.chave !== nacional));
         }
         if (path === base + "/consultas/alvos") {
-            const [{ documento }] = body.pessoas;
+            // A prévia da gaveta vai só com o id da ficha. A confirmação leva o documento.
+            const [pedida] = body.pessoas;
+            const documento = pedida.documento ??
+                [...dados.busca.pessoas, ...dados.lista.pessoas].find(p => p.id === pedida.id)?.documento;
             if (!body.previa) {
                 if (documento === dados.resolver.documento) return json(dados.confirmadaNova);
                 return json(documento === pj.documento ? dados.confirmadaEmpresa : dados.confirmada);
@@ -267,6 +275,9 @@ async function cenario(width) {
         else await p.goto("http://localhost" + base + "#inicio");
         await p.waitForSelector(".goals");
     };
+    // A gaveta guarda a ficha e o catálogo da pessoa por 2 minutos. Quando a amostra
+    // muda sem envio nem fim de lote, o acervo avisa a mudança.
+    const mudou = () => p.evaluate(() => window.estudioAcervo.alvos.alterou());
     const gaveta = p.locator("dialog.gaveta[open]");
     const opcao = chave => gaveta.locator(`[data-fonte="${chave}"]`);
     const selecionadas = () => gaveta.locator('.op[aria-pressed="true"]').evaluateAll(ls => ls.map(b => b.dataset.fonte));
@@ -374,11 +385,13 @@ async function cenario(width) {
     await sair();
     sim.historico = false;
     sim.nacional = false;
+    await mudou();
     await selecionar("goal:4");
     assert.equal(await opcao(nacional).count(), 0);
     assert.deepEqual(await selecionadas(), []);
     await sair();
     sim.nacional = true;
+    await mudou();
     assert.equal(cotacoes.length, 0);
     assert.equal(pedidos.length, 0);
     const gravacoes = () => calls.filter(c => c.path === base + "/pessoas" || (c.path === base + "/consultas/alvos" && !c.body.previa));

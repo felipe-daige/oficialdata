@@ -59,7 +59,9 @@ async function cenario(width, falhaNacional = false) {
         }
         if (pathname === base + "/catalogo/" + p.id) return json(dados.catalogosPacote[sim.perfil] || dados.catalogo[tipo(p)]);
         if (pathname === base + "/consultas/alvos") {
-            const empresa = body.pessoas[0].documento === pj.documento;
+            // A prévia da gaveta vai só com o id da ficha. A confirmação leva o documento.
+            const [pedida] = body.pessoas;
+            const empresa = pedida.documento ? pedida.documento === pj.documento : pedida.id === pj.id;
             assert.equal(body.pessoas[0].id, empresa ? pj.id : pf.id);
             assert.equal(body.caso_id ?? null, empresa ? 10 : sim.caso ?? null);
             if (body.previa) return json(empresa ? dados.alvosEmpresa : dados.alvos);
@@ -96,6 +98,9 @@ async function cenario(width, falhaNacional = false) {
     const motivo = i => g.locator('[data-motivo="' + i + '"]');
     const familia = k => g.locator('[data-familia="' + k + '"]');
     const enviar = g.locator("#sendOrder");
+    // A gaveta guarda o catálogo da pessoa por 2 minutos. Quando a amostra muda
+    // sem envio nem fim de lote, o acervo avisa a mudança.
+    const mudou = () => page.evaluate(() => window.estudioAcervo.alvos.alterou());
     const abrir = async () => {
         await page.click("#pfSummaryConsult");
         await g.getByText("Para que é esta investigação?").waitFor();
@@ -155,6 +160,7 @@ async function cenario(width, falhaNacional = false) {
             if (tema === "escuro") await page.click("#theme");
             assert.equal(await page.locator("body").evaluate(b => b.classList.contains("dark")), tema === "escuro");
             sim.perfil = "plano";
+            await mudou();
             const antes = cotacoes.length;
             await abrir();
             assert.deepEqual(await g.locator(".motivos b").allTextContents(), motivos);
@@ -182,6 +188,7 @@ async function cenario(width, falhaNacional = false) {
             await fechar();
 
             sim.perfil = "esgotada";
+            await mudou();
             await abrir();
             await motivo(0).click();
             await conferir(0, pacote);
@@ -191,6 +198,7 @@ async function cenario(width, falhaNacional = false) {
             await fechar();
 
             sim.perfil = "saldo";
+            await mudou();
             await abrir();
             await motivo(0).click();
             await g.locator('#direct[data-estado="saldo"]').waitFor();

@@ -65,7 +65,12 @@ async function conferir(width, height) {
   const enviar = pe.locator("#sendOrder");
   const abrir = async (familia, fontes, resposta = {}, opcoes = {}) => {
     sim = { fontes, ...resposta };
-    await page.evaluate(op => window.estudioAcervo.alvos.consultarPessoa(op), {
+    // Cada abertura troca o catálogo simulado. A gaveta guarda o catálogo da pessoa,
+    // então o acervo avisa a mudança, como faz depois de uma consulta.
+    await page.evaluate(op => {
+      window.estudioAcervo.alvos.alterou();
+      window.estudioAcervo.alvos.consultarPessoa(op);
+    }, {
       pessoaId: pessoa.id, familia, fontes: Object.keys(fontes), uf: "SP",
       motivo: "Análise de Risco", ...opcoes,
     });

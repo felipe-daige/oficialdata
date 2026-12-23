@@ -660,6 +660,55 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
   .rodapePreco .precoDados dd, .rodapePreco .precoPrincipal { font-size: 14px; }
 }
 
+/* A gaveta abre no clique. As linhas da escolha esperam a ficha e o catálogo em barras. */
+.gaveta .esqueletoGaveta .esPessoa {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--fundo, var(--bg));
+}
+.gaveta .esqueletoGaveta .esOpcoes { display: grid; gap: 12px; }
+.gaveta .esqueletoGaveta .es-texto { grid-template-columns: minmax(0, 1fr); }
+.gaveta .esqueletoGaveta .esOpcao {
+  display: grid;
+  grid-template-columns: 40px minmax(0,1fr) auto 28px;
+  align-items: center;
+  gap: 14px;
+  min-height: 66px;
+  padding: 10px 14px 10px 16px;
+  border: 1.5px solid var(--pauta, var(--edge));
+  border-radius: 14px;
+  background: var(--folha, var(--paper));
+}
+.gaveta .esqueletoGaveta .esMarca {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--pauta-forte, var(--line));
+}
+@media (max-width: 760px) {
+  .gaveta .esqueletoGaveta .esOpcoes { gap: 10px; }
+  .gaveta .esqueletoGaveta .esOpcao { grid-template-columns: 40px minmax(0,1fr) auto 24px; gap: 10px; min-height: 58px; padding: 8px 12px; }
+  .gaveta .esqueletoGaveta .esMarca { width: 24px; height: 24px; }
+}
+@media (max-width: 370px) {
+  .gaveta .esqueletoGaveta .esOpcao { grid-template-columns: minmax(0,1fr) auto 24px; }
+  .gaveta .esqueletoGaveta .esOpcao > :first-child { display: none; }
+}
+/* O preço chega por último. Até a cotação responder, o valor estimado fica sob o brilho. */
+.gaveta [data-conferindo] {
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 4px;
+  background-color: color-mix(in srgb, var(--edge) 85%, var(--icone));
+}
+.gaveta [data-conferindo], .gaveta [data-conferindo] * { color: transparent !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .gaveta [data-conferindo] { animation: es-pulsar 1.5s ease-in-out infinite; }
+}
+
 /* A confirmação de Relatórios também usa o preço do Estúdio na entrada ?estudio=1. */
 #relatorios-container .rel-preco:has(.rodapePreco),
 #relatorios-container .rel-navegacao-acoes:has(.rodapePreco) {
