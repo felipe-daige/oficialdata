@@ -111,6 +111,8 @@
         function fechar() { modal.close(); }
         function restaurar() {
             controller.abort(); document.body.style.overflow = overflow;
+            // O diálogo permanece no DOM entre aberturas. Desconecte o relógio ao fechar.
+            if (noEstudio) identificar.closest('.rodapePreco')?.replaceWith(identificar);
             if (trigger && trigger.isConnected) trigger.focus({ preventScroll: true });
             modal.removeEventListener('close', restaurar);
         }

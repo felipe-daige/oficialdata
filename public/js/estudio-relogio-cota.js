@@ -3,7 +3,8 @@
 // O servidor informa instantes Unix. Medir apenas o tempo decorrido no navegador
 // mantém a contagem independente de ajustes no relógio ou no fuso da pessoa.
 (() => {
-  const dados = document.currentScript?.dataset.relogioCota;
+  // Na SPA a referência fica na view, pois o carregador recria o script sem atributos.
+  const dados = document.querySelector("[data-relogio-cota]")?.dataset.relogioCota;
   if (!dados) return;
   if (window.relogioCotaEstudio) {
     window.relogioCotaEstudio.sincronizar(JSON.parse(dados));
@@ -72,6 +73,8 @@
   };
   // Uma nova leitura do servidor pode atravessar a meia-noite ou mudar o ciclo.
   window.relogioCotaEstudio.sincronizar = referencia => {
+    // Voltar pelo histórico pode reapresentar a mesma hora ou uma leitura anterior.
+    if (referencia.agora <= agora) return;
     inicio = performance.now();
     ({ agora, diaria, ciclo, trial } = referencia);
     document.querySelectorAll("od-relogio-cota").forEach(relogio => relogio.atualizar());

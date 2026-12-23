@@ -36,6 +36,11 @@ async function conferir(trial) {
   await abrir(false);
   assert.equal(await detalhe(), trial ? "Fim do Teste em 2 Dias (25/12)" : "Volta em 9 Dias (01/01)");
   await pagina.clock.fastForward(3000);
+  // A SPA pode restaurar a mesma página ou um snapshot de navegação mais antigo.
+  await pagina.evaluate(ref => {
+    relogioCotaEstudio.sincronizar(ref);
+    relogioCotaEstudio.sincronizar({ ...ref, agora: ref.agora - 100 });
+  }, relogio);
   assert.equal(await detalhe(), trial ? "Fim do Teste em 2 Dias (25/12)" : "Volta em 9 Dias (01/01)");
   if (!trial) {
     await abrir(true);

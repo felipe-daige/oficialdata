@@ -6,7 +6,9 @@ window.initRelatorios = function () {
     var raiz = document.getElementById('relatorios-container');
     if (!raiz || raiz._relatoriosLigado) return;
     raiz._relatoriosLigado = true;
-    var noEstudio = !!raiz.querySelector('[data-estudio-alvos]');
+    var estudio = raiz.querySelector('[data-estudio-alvos]');
+    var noEstudio = !!estudio;
+    if (estudio?.dataset.relogioCota) window.relogioCotaEstudio?.sincronizar(JSON.parse(estudio.dataset.relogioCota));
     window.initRelatorioImovel?.();
     var dadosIniciais = JSON.parse(raiz.querySelector('[data-relatorios-iniciais]')?.textContent || '{}');
     var porId = function (id) { return id ? raiz.querySelector('#' + CSS.escape(id)) : null; };

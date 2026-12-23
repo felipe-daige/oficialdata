@@ -32,6 +32,7 @@ function relatorios(estudio, admin = true) {
   ], { input: exemplo, maxBuffer: 8 * 1024 * 1024 });
   const tela = JSON.parse(entrada).relatorios;
   assert.equal(tela.includes("data-estudio-alvos"), estudio && admin);
+  assert.equal(/<link[^>]+data-relogio-cota=/.test(tela), estudio && admin);
   return tela.replaceAll("https://oficialdata.com.br/", "/");
 }
 
@@ -89,6 +90,7 @@ async function cenario(browser, width, tema) {
   const fichas = [marina, helena];
   const servidor = servidorDoCaso();
   let leituras = 0, paginas = 0, testarDesfazer = true;
+  let cotaCheia = false;
   p.on("pageerror", e => erros.push(e.message));
   await p.addInitScript(() => {
     window.eventos = [];
@@ -129,7 +131,8 @@ async function cenario(browser, width, tema) {
     }
     if (path === "/app/relatorios/42/socios" && method === "GET") return json({
       socios: [{ chave: "ana", nome: "Ana Teste" }, { chave: "jose", nome: "José Teste", cpf_publicado: cpf }],
-      busca: { disponivel: true, na_cota: true, preco: 0, cota: { limite: 8, restante: 2, diaria: true } }, anexos: [],
+      busca: { disponivel: true, na_cota: !cotaCheia, preco: cotaCheia ? 4.90 : 0,
+        cota: { limite: 8, restante: cotaCheia ? 0 : 2, cheia: cotaCheia, diaria: true } }, anexos: [],
     });
     if (path === "/app/relatorios/42/socios/buscar" && method === "POST") return json({
       token_selecao: "a".repeat(64), candidatos: [{ documento: "31800455666", documento_formatado: cpf, nome: "Ana Teste" }],
@@ -521,6 +524,14 @@ async function cenario(browser, width, tema) {
     assert.match(await socios.locator("#rel-socios-orcamento .precoPrincipal").innerText(), /Gerar Anexo, R\$\s29,00/);
     assert.match(await socios.locator("#rel-socios-orcamento").innerText(), /Saldo Depois\s+R\$\s99,70/);
     await socios.locator("[data-socios-fechar]").click();
+    cotaCheia = true;
+    await p.evaluate(() => document.querySelector("[data-rel-socios]").click());
+    await socio.selectOption("ana");
+    assert.match(await socios.locator("#rel-socios-identificar").innerText(), /Buscar CPF pelo Saldo, R\$\s4,90/);
+    const relogio = socios.locator("od-relogio-cota");
+    assert.match(await relogio.innerText(), /^Volta em (?:\d+ h \d+|menos de 1) min \(00:00\)$/);
+    await p.keyboard.press("Escape");
+    await relogio.waitFor({ state: "detached" });
     assert.ok(!chamadas.some(c => ["/app/relatorios/imovel", "/app/relatorios/42/socios"].includes(c.path)));
     for (const modo of ["", "?estudio=1&cliente=1"]) {
       const recursos = [];
