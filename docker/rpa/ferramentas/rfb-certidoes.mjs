@@ -97,6 +97,13 @@ export const jsCorpoEspiao = (i) => `String(((window.__rfbCert||[])[${Number(i)}
 export const JS_LIMPAR_ESPIAO = 'window.__rfbCert=[]';
 
 /** O desafio de imagem do hCaptcha está VISÍVEL? O iframe existe escondido desde o início; só conta aberto. */
+/**
+ * Estado do captcha quando a tela fica em "Carregando" sem chamar a porta (23/12/2026: travou de vez,
+ * 35 min, com os dois cliques pela tela). Frames do hCaptcha com posição, tamanho e visibilidade,
+ * foco e visibilidade da aba. Nenhum dado do contribuinte.
+ */
+export const JS_ESTADO_CAPTCHA = `(()=>{const fr=[...document.querySelectorAll("iframe")].filter(f=>/hcaptcha/.test(f.src||"")).map(f=>{const r=f.getBoundingClientRect();const c=getComputedStyle(f);const p=f.parentElement?getComputedStyle(f.parentElement):null;return((f.src.match(/frame=(\\w+)/)||[])[1]||"?")+"@"+Math.round(r.x)+","+Math.round(r.y)+"/"+Math.round(r.width)+"x"+Math.round(r.height)+"/"+c.visibility+(p?"/"+p.visibility+"/"+p.opacity+"/"+p.display:"")});return "frames="+(fr.join(" ")||"nenhum")+" hcaptcha="+(typeof window.hcaptcha)+" vis="+document.visibilityState+" foco="+document.hasFocus()+" carregando="+!!document.body.innerText.match(/Carregando/)})()`;
+
 /** Onde a área da página começa na TELA (X11): posição da janela mais as barras do Chrome. */
 export const JS_ORIGEM_VIEWPORT = '(()=>{const b=Math.max(0,(window.outerWidth-window.innerWidth)/2);return{x:window.screenX+b,y:window.screenY+window.outerHeight-window.innerHeight-b,r:window.devicePixelRatio||1}})()';
 /** O ponteiro da TELA está mesmo sobre o ponto (x,y) da página? `:hover` só acompanha o mouse de verdade. */
@@ -360,6 +367,7 @@ export const emitirCertidao = async ({ page, pedido, dormir = (ms) => new Promis
   const porta = await esperarResposta(/^consulta\/validar-contribuinte/, 30_000);
   if (porta?.desafio) return falha('DESAFIO', 'a Receita abriu desafio de imagem na consulta');
   if (!porta) {
+    registro(`certidões: porta sem resposta [${String(await ler(JS_ESTADO_CAPTCHA).catch(() => '')).slice(0, 400)}]`);
     await evidencia('sem-resposta', await foto());
     return falha('SEM_RESPOSTA', 'a tela não chamou a Receita');
   }

@@ -5,7 +5,7 @@ import vm from 'node:vm';
 const {
   validarPedidoCertidao, nascimentoParaTeclas, periodoConsulta, interpretarPorta, interpretarEmissao, semCertidaoNoPeriodo,
   emitirCertidao, atenderCertidao, freioCertidoes, jsConsultar, JS_ESPIAO, JS_RESUMO_ESPIAO, JS_DESAFIO_VISIVEL, jsBotao, jsCampo,
-  JS_ORIGEM_VIEWPORT, jsSobPonteiro, trajeto, jsDiagnosticoPonteiro,
+  JS_ORIGEM_VIEWPORT, jsSobPonteiro, trajeto, jsDiagnosticoPonteiro, JS_ESTADO_CAPTCHA,
 } = await import('../ferramentas/rfb-certidoes.mjs');
 
 test('pedido: cada tipo com o seu documento, PF exige nascimento válido, obra completa a aferição', () => {
@@ -44,7 +44,7 @@ test('emissão: PDF, processando, estado definitivo e erro são quatro desfechos
 });
 
 test('as expressões que vão ao navegador compilam', () => {
-  for (const js of [JS_ESPIAO, `(${JS_RESUMO_ESPIAO})`, `(${JS_DESAFIO_VISIVEL})`, jsBotao('Emitir Certidão'), jsCampo('niContribuinte'), JS_ORIGEM_VIEWPORT, jsSobPonteiro(12, 34), jsDiagnosticoPonteiro(12, 34),
+  for (const js of [JS_ESPIAO, `(${JS_RESUMO_ESPIAO})`, `(${JS_DESAFIO_VISIVEL})`, jsBotao('Emitir Certidão'), jsCampo('niContribuinte'), JS_ORIGEM_VIEWPORT, jsSobPonteiro(12, 34), jsDiagnosticoPonteiro(12, 34), JS_ESTADO_CAPTCHA,
     jsConsultar({ pedido: { tipo: 'OBRA', ni: '900012345678', afericao: '000' }, idConsulta: 'x', hoje: new Date('2026-12-22T12:00:00Z') })]) {
     assert.doesNotThrow(() => new Function(`return ${js}`));
   }
