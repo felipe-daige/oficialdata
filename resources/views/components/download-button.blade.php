@@ -63,7 +63,7 @@
         <input type="checkbox" id="{{ $senhaId }}" class="mt-0.5 cursor-pointer" onchange="{{ $senhaJs }}">
         <span class="text-sm text-gray-600 leading-snug">
             Proteger com senha
-            <span class="block text-sm text-gray-500">Abre com o CNPJ/CPF (só números) de quem o relatório cobre.</span>
+            <span class="block text-sm text-gray-500">Abre com o CNPJ/CPF da sua empresa, só números.</span>
         </span>
     </label>
     <p id="{{ $senhaId }}-dica" class="hidden" data-doc-padrao="{{ $senhaDocumento }}"></p>
