@@ -17,29 +17,25 @@ use App\Services\Consultas\Rfb\CertidoesFila;
  * O hCaptcha da origem decide por pontuação de risco. O robô retenta; retentar é grátis; e depois
  * da porta não há mais captcha — listagem, 2ª via e emissão saem só com o cookie.
  *
- * 🔴 **O nó de RPA precisa de Google Chrome em amd64.** Não é preferência: com o chromium do Debian
- * em arm64 o placar medido é **0/120**; com o `.deb` oficial do Google em amd64, **8/10**. Caíram,
- * uma a uma, todas as outras hipóteses (perfil, egresso, marca, GPU, histórico de perfil e o próprio
- * disfarce) — sobrou o binário, e o Google não publica Chrome para Linux arm64. Em contêiner arm64
- * esta fonte não entrega, e é por isso que `pronta()` exige liberação explícita.
- * ✅ **Satisfeito desde 2026-09-06**: a produção é `x86_64` e o `oficialdata-rpa-1` traz
- * `google-chrome` 153 amd64 no próprio contêiner (conferido 2026-09-10) — o nó separado por túnel
- * SSH deixou de ser necessário. Medições: `docs/provedores/receita-federal/cnd-federal.md`.
+ * 🔴 **Desde 22/12/2026 quem emite é o atendente do CIB** (rpa-1, Chrome `:98`, logado no portal
+ * novo com o e-CNPJ), pela fila de arquivos `Rfb\CertidoesFila`. A porta abre sem desafio nesse
+ * Chrome e recusa Chrome limpo com `023`. A história do Chrome amd64 e do navegador honesto é do
+ * robô antigo (`/app/src/cnd-federal`, fora de uso): `docs/provedores/receita-federal/cnd-federal.md`.
  *
  * 🔴 **A ordem é CONSULTAR primeiro, emitir só se não houver certidão válida no período.** A
  * emissão nova pode devolver `SemDireitoCertidao` num alvo que TEM certidão publicada e legível
  * pela 2ª via — medido em 2026-09-03. Emitir primeiro perderia o documento que já existe.
  *
- * 🔴 **`pronta()` é conservadora de propósito: esta fonte NÃO substitui a paga por padrão.** A
- * `CndFederalFonte` do provedor entrega hoje, em segundos, por R$ 0,30. Esta entrega de graça, em
- * dezenas de minutos, e às vezes não entrega. Trocar sem gate seria piorar a experiência para
- * economizar centavos — a troca só faz sentido onde o volume justifica, e essa é decisão de
- * produto, não do código. Gate: `advocacia.fontes_publicas_liberadas`.
+ * 🔴 **`pronta()` = gate (`advocacia.fontes_publicas_liberadas`) + batimento do atendente.** Com
+ * o atendente parado, desligado no `.env` ou fechado à mão, o `CaminhoDiretoResolver` não troca e a
+ * vendida segue pela revenda (hoje morta: InfoSimples `603` desde 02/12/2026). Com o robô de pé, a
+ * `cnd_federal` é par integral: o breaker da revenda não a tira da venda (`FonteRegistry::indisponivel`).
  *
  * 🔴 **Falha de captcha NUNCA vira veredito nem cobrança.** `023` significa "não consegui entrar",
- * e não "o contribuinte tem débito". Por isso `normalizar()` devolve `INDETERMINADO` e o job
- * retenta pela fonte paga — a mesma semântica que o `611` já tem na fonte do provedor
- * (regra dura registrada no CLAUDE.md).
+ * e não "o contribuinte tem débito". Por isso `normalizar()` devolve `INDETERMINADO` com status
+ * `retry` (estornado) e SEM fallback pago (decisão de 2026-09-04, no `RfbCertidoesProvider`). Já a
+ * recusa da Receita por "informações insuficientes" (`SemDireitoCertidao`, o `611` da revenda) é
+ * resposta dela sobre o alvo: INDETERMINADO cobrado, jamais irregular.
  *
  * ⚠️ **CONSULTAR É EMITIR.** Cada execução bem-sucedida gera uma certidão real na Receita, com
  * código de autenticidade e 180 dias de validade. Não existe dry-run neste caminho.
