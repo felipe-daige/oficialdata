@@ -41,7 +41,7 @@ export function processo(ui, alvo, destino, vigente) {
         "Frequência automática. Estimativa mensal de " + reais(r.custo_mensal_estimado) + "."}</p></div></div>
       <label>Nome da Pasta<input class="alvoInput" maxlength="120" autocomplete="off" value="${esc(pasta)}" required></label>`;
     const campo = preco.querySelector("input");
-    const botao = ui.pe("Adicionar Processo, " + reais(r.preco), async () => {
+    const botao = ui.pe("Adicionar Processo", async () => {
       pasta = campo.value.trim();
       if (!pasta) throw Error("Informe o nome da pasta.");
       let resposta;
@@ -72,7 +72,8 @@ export function processo(ui, alvo, destino, vigente) {
         fim.pe(resposta.acompanhamento_url ? "Ver Acompanhamento" : "Abrir Pasta", () => { location.href = url; });
       else fim.pe("Fechar", fim.g.fechar);
     });
-    campo.oninput = () => { botao.disabled = !campo.value.trim(); };
+    ui.g.pe(rodapePedidoEstudio({ botao, acao: "Adicionar Processo", custo: Math.round(r.preco * 100) }));
+    campo.oninput = () => { botao.disabled = botao.hidden || !campo.value.trim(); };
   }
   return conferir;
 }
@@ -263,10 +264,12 @@ export function consultar(ui, alvo, destino, vigente, cadastro) {
       btn = ui.pe("Consultar " + tipos[tipo][0], () => abrirConsulta(indice, destino, entrada), adicionar);
       const valor = tipo === "nome" ? dados.precoNome : fonte.valor;
       const cota = tipo === "nome" ? dados.cotaNome : fonte.cota;
-      const preco = cota && !cota.cheia ? "Consulta na Cota" : valor == null ? "Valor a Conferir" :
-        (fonte.minimo ? "Consulta a Partir de " : "Consulta por ") + reais(valor);
-      oferta.innerHTML = `<p class="alvoCusto"><strong>${preco}</strong>
-        Confira o preço e o motivo antes de confirmar a consulta.</p>`;
+      const uso = cota && !cota.cheia ? cota.peso || 1 : 0;
+      const custo = tipo === "imovel" || fonte.minimo || valor == null ? null : uso ? 0 : Math.round(valor * 100);
+      ui.g.pe(rodapePedidoEstudio({
+        botao: btn, acao: btn.textContent, previa: true, custo, cota, uso, secundaria: adicionar,
+      }));
+      oferta.innerHTML = '<p class="alvoDica">Confira o preço e o motivo antes de confirmar a consulta.</p>';
     }
     if (tipo === "imovel" && cadastro) {
       imovel(ui, destino.querySelector("[data-registro]"), fonte?.chave || chave, entrada, pronto => {

@@ -41,7 +41,11 @@ window.initRelatorios = function () {
         var n = parseFloat(t);
         return isFinite(n) && n > 0 ? n : null;
     }
-    function dinheiro(valor) { return Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+    var separador = noEstudio ? ', ' : ' · ';
+    function dinheiro(valor) {
+        if (noEstudio && valor != null && Number(valor) === 0) return 'Na Cota';
+        return Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
     /* R4 com fiador (r4-inquilino.md, "Fiador"): o bloco só existe para quem o portão libera. */
     var blocoFiador = porId('rel-fiador');
     var fiadorObrigatorios = { documento: 'Informe o CPF ou CNPJ do fiador.', nome: 'Informe o nome do fiador.', matricula: 'Informe o número da matrícula do imóvel do fiador.', cartorio: 'Informe o número do cartório do imóvel do fiador.', municipio: 'Informe o município do imóvel do fiador.', uf: 'Informe a UF do imóvel do fiador.' };
@@ -85,9 +89,9 @@ window.initRelatorios = function () {
         });
         var titulo = relTipo.options[relTipo.selectedIndex].text;
         porId('rel-resumo-escolhas').textContent = passoAtual >= 4 && pedidoAtual
-            ? pedidoAtual.tipo_rotulo + ' · ' + (pedidoAtual.nome || pedidoAtual.documento)
+            ? pedidoAtual.tipo_rotulo + separador + (pedidoAtual.nome || pedidoAtual.documento)
             : relatorioEscolhido
-            ? titulo + (nome.value ? ' · ' + nome.value : '')
+            ? titulo + (nome.value ? separador + nome.value : '')
             : 'Escolha o relatório para começar.';
         salvarEstado();
     }
@@ -205,19 +209,19 @@ window.initRelatorios = function () {
             var disponiveis = [], indisponiveis = [];
             raiz.querySelectorAll('.rel-uf').forEach(function (el) {
                 var preco = precosBens[el.dataset.uf];
-                var texto = preco == null ? 'Pesquisa indisponível' : 'Pesquisa disponível · ' + dinheiro(preco);
+                var texto = preco == null ? 'Pesquisa indisponível' : 'Pesquisa disponível' + separador + dinheiro(preco);
                 (preco == null ? indisponiveis : disponiveis).push(el.dataset.uf);
                 el.querySelector('input').disabled = preco == null;
                 if (preco == null) el.querySelector('input').checked = false;
                 el.querySelector('[data-cobertura-uf]').textContent = texto;
                 var estado = raiz.querySelector('[data-mapa-uf="' + el.dataset.uf + '"]');
                 estado.dataset.cobertura = texto; estado.dataset.categoria = preco == null ? 'sem' : 'completo';
-                estado.setAttribute('aria-label', el.dataset.uf + ' · ' + texto);
-                estado.querySelector('title').textContent = el.dataset.uf + ' · ' + texto;
+                estado.setAttribute('aria-label', el.dataset.uf + separador + texto);
+                estado.querySelector('title').textContent = el.dataset.uf + separador + texto;
                 raiz.querySelector('[data-mapa-rotulo="' + el.dataset.uf + '"]').dataset.categoria = estado.dataset.categoria;
             });
-            legendaBens.querySelector('[data-bens-legenda="disponivel"]').textContent = disponiveis.join(' · ') || 'Nenhum estado';
-            legendaBens.querySelector('[data-bens-legenda="indisponivel"]').textContent = indisponiveis.join(' · ') || 'Nenhum estado';
+            legendaBens.querySelector('[data-bens-legenda="disponivel"]').textContent = disponiveis.join(separador) || 'Nenhum estado';
+            legendaBens.querySelector('[data-bens-legenda="indisponivel"]').textContent = indisponiveis.join(separador) || 'Nenhum estado';
             return;
         }
         raiz.querySelector('.rel-mapa-legenda').hidden = false;
@@ -235,12 +239,12 @@ window.initRelatorios = function () {
             estado.dataset.categoria = categoria;
             var rotulo = raiz.querySelector('[data-mapa-rotulo="' + el.dataset.uf + '"]');
             rotulo.dataset.categoria = categoria;
-            estado.setAttribute('aria-label', el.dataset.uf + ' · ' + texto);
-            estado.querySelector('title').textContent = el.dataset.uf + ' · ' + texto;
+            estado.setAttribute('aria-label', el.dataset.uf + separador + texto);
+            estado.querySelector('title').textContent = el.dataset.uf + separador + texto;
             estado.classList.toggle('rel-mapa__estado--sem', !c.certidoes && !c.processos);
         });
         Object.keys(grupos).forEach(function (categoria) {
-            raiz.querySelector('[data-legenda-cobertura="' + categoria + '"] [data-legenda-ufs]').textContent = grupos[categoria].join(' · ') || 'Nenhum estado';
+            raiz.querySelector('[data-legenda-cobertura="' + categoria + '"] [data-legenda-ufs]').textContent = grupos[categoria].join(separador) || 'Nenhum estado';
         });
     }
 
@@ -277,7 +281,7 @@ window.initRelatorios = function () {
         if (camposTjms.length && !porId('rel-tjms-nome').value) porId('rel-tjms-nome').value = nome.value;
 
         if (r.cobertura) cobertura = r.cobertura;
-        porId('rel-cobertura-prometida').textContent = 'Blocos previstos: ' + ((r.cobertura_prometida || {}).blocos || []).map(function (b) { return b.rotulo; }).join(' · ');
+        porId('rel-cobertura-prometida').textContent = 'Blocos previstos: ' + ((r.cobertura_prometida || {}).blocos || []).map(function (b) { return b.rotulo; }).join(separador);
         mostrarAprofundamento();
         tipoAtual = r.tipo_pessoa;
         etapa2.classList.toggle('rel-configuracao--bens', bensAtivo());
@@ -290,15 +294,15 @@ window.initRelatorios = function () {
         if (inquilinoAtivo()) porId('rel-ufs-ajuda').textContent = 'Marque a UF do imóvel; ela está inclusa no preço. Outras UFs, onde o pretendente morou ou trabalhou, custam à parte. Tab e Espaço ou Enter para selecionar.';
         else porId('rel-ufs-ajuda').textContent = bensAtivo() ? 'Escolha onde pesquisar imóveis do alvo.' : 'Selecione os estados. A primeira UF está inclusa no preço.';
         if (bensAtivo()) {
-            porId('rel-nacional-preco').textContent = 'Pesquisa nacional: ' + Object.keys(precosBens).length + ' UFs · ' + dinheiro(r.preco.nacional_total) + ' de pesquisa, além do valor do relatório. MA sem preço disponível.';
+            porId('rel-nacional-preco').textContent = 'Pesquisa nacional: ' + Object.keys(precosBens).length + ' UFs' + separador + dinheiro(r.preco.nacional_total) + ' de pesquisa, além do valor do relatório. MA sem preço disponível.';
             var vistos = {}; (r.base_propria || []).forEach(function (b) { if (b.uf) vistos[b.uf] = b.consultado_em; });
-            porId('rel-acervo-bens').textContent = Object.keys(vistos).length ? 'Base própria: ' + Object.keys(vistos).map(function (uf) { return uf + ' · já visto aqui em ' + (vistos[uf] ? new Date(vistos[uf]).toLocaleDateString('pt-BR') : 'data não informada'); }).join('; ') : 'A base própria não tem imóvel anterior para este documento.';
+            porId('rel-acervo-bens').textContent = Object.keys(vistos).length ? 'Base própria: ' + Object.keys(vistos).map(function (uf) { return uf + separador + 'já visto aqui em ' + (vistos[uf] ? new Date(vistos[uf]).toLocaleDateString('pt-BR') : 'data não informada'); }).join('; ') : 'A base própria não tem imóvel anterior para este documento.';
         }
         var id = r.identificacao || {};
         if (bensAtivo() && id.uf) ufSugestaoBens = id.uf;
         var nomeAlvo = id.nome || nome.value;
         var linhas = nomeAlvo ? ['<strong>' + esc(nomeAlvo) + '</strong>'] : [];
-        linhas.push(esc(r.documento) + ' · ' + (tipoAtual === 'PF' ? 'Pessoa física' : 'Empresa') + (id.situacao ? ' · ' + esc(id.situacao) : ''));
+        linhas.push(esc(r.documento) + separador + (tipoAtual === 'PF' ? 'Pessoa física' : 'Empresa') + (id.situacao ? separador + esc(id.situacao) : ''));
         if (origemAlvo) linhas.push(esc(origemAlvo));
         if (id.uf) linhas.push('Sede: ' + esc(id.municipio || '') + '/' + esc(id.uf));
         if (tipoAtual === 'PF' && inquilinoAtivo()) linhas.push('Nome e data de nascimento vêm do cadastro em bureau de crédito e são conferidos na Receita Federal.');
@@ -316,41 +320,49 @@ window.initRelatorios = function () {
         porId('rel-preco').textContent = r.preco_label;
         var p = r.preco || {};
         var comFiador = inquilinoAtivo() && Number(p.fiador_bruto || 0) > 0;
-        mostrar(porId('rel-preco-fiador'), comFiador);
+        mostrar(porId('rel-preco-fiador'), comFiador && (!noEstudio || Number(p.nosso) !== Number(p.total)));
         if (comFiador) {
             porId('rel-preco-fiador-nosso').textContent = dinheiro(p.nosso);
             porId('rel-preco-fiador-cartorio').textContent = r.emolumento_label || dinheiro(p.emolumentos || 0);
         }
         if (blocoFiador) statusFiador(comFiador ? 'Fiador incluído no preço.' : (fiadorPreenchido() ? 'Preencha CPF ou CNPJ, nome, matrícula, cartório, município e UF para incluir o fiador no preço.' : ''));
         var det = (bensAtivo() ? p.ufs : (p.ufs || 1)) + (p.ufs > 1 ? ' UFs' : ' UF');
-        if (p.desconto_pct) det += ' · ' + r.bruto_label + ' com ' + String(p.desconto_pct).replace('.', ',') + '% de desconto do plano';
-        else if (p.regra === 'custo') det += ' · preço de custo do seu plano';
-        mostrar(porId('rel-preco-bens'), bensAtivo());
+        if (p.desconto_pct) det += separador + r.bruto_label + ' com ' + String(p.desconto_pct).replace('.', ',') + '% de desconto do plano';
+        else if (p.regra === 'custo') det += separador + 'preço de custo do seu plano';
+        // Sem pesquisa em cartório a base é o total, já mostrado no botão.
+        mostrar(porId('rel-preco-bens'), bensAtivo() && (!noEstudio || Number(p.base_total) !== Number(p.total)));
         if (bensAtivo()) {
-            det = 'Até ' + p.empresas + ' empresas' + (p.desconto_pct ? ' · ' + p.desconto_pct + '% de desconto aplicado' : '');
+            det = 'Até ' + p.empresas + ' empresas' + (p.desconto_pct ? separador + p.desconto_pct + '% de desconto aplicado' : '');
             porId('rel-empresas-quantidade').textContent = 'Até ' + p.empresas + ' empresas';
             porId('rel-empresas-inclusao').textContent = Number(extrasBens.value) > 0
                 ? (p.empresas - Number(extrasBens.value)) + ' incluídas + ' + Number(extrasBens.value) + ' adicionais'
                 : 'Incluídas automaticamente';
             porId('rel-escopo-cartorios').textContent = !incluirCartorios.checked ? 'Sem pesquisa em cartório' : 'Cartórios nos estados escolhidos';
-            porId('rel-ampliar-empresas-rotulo').textContent = 'Pesquisar mais empresas' + (Number(extrasBens.value) > 0 ? ' · até ' + p.empresas + ' empresas' : '');
+            porId('rel-ampliar-empresas-rotulo').textContent = 'Pesquisar mais empresas' + (Number(extrasBens.value) > 0 ? separador + 'até ' + p.empresas + ' empresas' : '');
             porId('rel-preco-base-bens').textContent = dinheiro(p.base_total);
             porId('rel-preco-emolumentos').textContent = dinheiro(p.emolumentos);
             porId('rel-preco-taxas').textContent = dinheiro(p.taxas_pesquisa);
             porId('rel-cartorios-status').textContent = p.ufs
-                ? 'Cartórios: ' + p.ufs + (p.ufs === 1 ? ' estado' : ' estados') + ' · ' + dinheiro(p.imoveis_total)
-                : (incluirCartorios.checked ? 'Escolha os estados para incluir cartórios.' : 'Sem cartórios · R$ 0,00');
+                ? 'Cartórios: ' + p.ufs + (p.ufs === 1 ? ' estado' : ' estados') + separador + dinheiro(p.imoveis_total)
+                : (incluirCartorios.checked ? 'Escolha os estados para incluir cartórios.' : noEstudio ? 'Sem pesquisa em cartório' : 'Sem cartórios · R$ 0,00');
         }
-        if (p.aprofundamento) det += ' · até ' + p.aprofundamento.quantidade + ' empresas: ' + dinheiro(p.aprofundamento.total) + ' (incluído no total)';
+        if (p.aprofundamento) det += separador + 'até ' + p.aprofundamento.quantidade + ' empresas: ' + dinheiro(p.aprofundamento.total) + ' (incluído no total)';
         porId('rel-preco-det').textContent = det;
+        pagar.disabled = false;
+        if (noEstudio) window.rodapeRelatorioEstudio(pagar, 'Gerar Relatório', p.total);
         mostrar(etapa2, passoAtual === 3);
+    }
+
+    function invalidarPreco() {
+        pagar.disabled = true;
+        if (noEstudio && pagar.closest('.rodapePreco')) window.rodapeRelatorioEstudio(pagar, 'Gerar Relatório');
     }
 
     function orcar(marcarUfs) {
         setErro('');
         var documento = digitos(doc.value);
         var seq = ++orcamentoSeq;
-        documentoOrcado = null; pagar.disabled = true; identificar.disabled = true; atualizarNavegacao();
+        documentoOrcado = null; invalidarPreco(); identificar.disabled = true; atualizarNavegacao();
         identificar.textContent = 'Calculando preço…';
         var corpo = { documento: documento, tipo: relTipo.value, aprofundar_empresas: quantidadeEmpresas(), empresas_extras: bensAtivo() ? Number(extrasBens.value || 0) : 0 };
         if (bensAtivo()) {
@@ -362,7 +374,7 @@ window.initRelatorios = function () {
         if (fiadorCorpo) corpo.fiador = fiadorCorpo;
         return http('POST', '/app/relatorios/orcamento', corpo).then(function (r) {
             if (seq !== orcamentoSeq || !document.body.contains(raiz)) return;
-            aplicarOrcamento(r, marcarUfs); documentoOrcado = documento; fiadorOrcado = JSON.stringify(fiadorCorpo); pagar.disabled = false; atualizarNavegacao();
+            aplicarOrcamento(r, marcarUfs); documentoOrcado = documento; fiadorOrcado = JSON.stringify(fiadorCorpo); atualizarNavegacao();
         }).catch(function (e) { if (seq === orcamentoSeq) setErro(e.message); })
             .finally(function () {
                 if (seq === orcamentoSeq) { identificar.disabled = false; atualizarEntradaExterna();
@@ -728,13 +740,13 @@ window.initRelatorios = function () {
     porId('rel-ufs').addEventListener('change', function () {
         if (bensAtivo() && ufsMarcadas().length) incluirCartorios.checked = true;
         atualizarMapa();
-        orcamentoSeq++; documentoOrcado = null; pagar.disabled = true;
+        orcamentoSeq++; documentoOrcado = null; invalidarPreco();
         clearTimeout(timerOrcamento);
         timerOrcamento = setTimeout(function () { orcar(false); }, 250);
     });
 
     function trocarRelatorio() {
-        orcamentoSeq++; documentoOrcado = null; pagar.disabled = true;
+        orcamentoSeq++; documentoOrcado = null; invalidarPreco();
         porId('rel-pedido-titulo').textContent = bensAtivo() ? 'Nova busca de bens' : (inquilinoAtivo() ? 'Novo relatório do inquilino' : (relTipo.value === 'completo' ? 'Novo relatório Completo' : 'Novo relatório Essencial'));
         mostrar(porId('rel-opcoes-bens'), bensAtivo());
         mostrarAprofundamento();
@@ -770,12 +782,12 @@ window.initRelatorios = function () {
     // Mexer no fiador muda o preço: o pagamento fica travado até o orçamento novo voltar.
     if (blocoFiador) blocoFiador.addEventListener('input', function (ev) {
         if (ev.target && ev.target.id) limparErroCampo(ev.target.id);
-        orcamentoSeq++; pagar.disabled = true; clearTimeout(timerOrcamento);
+        orcamentoSeq++; invalidarPreco(); clearTimeout(timerOrcamento);
         // `tipoAtual` (e não `documentoOrcado`): um orçamento recusado zera o segundo, e corrigir o
         // fiador tem de refazer o preço sem obrigar a identificar o alvo de novo.
         timerOrcamento = setTimeout(function () { if (tipoAtual) orcar(false); }, 400);
     });
-    extrasBens.addEventListener('input', function () { orcamentoSeq++; documentoOrcado = null; pagar.disabled = true; clearTimeout(timerOrcamento); timerOrcamento = setTimeout(function () { if (tipoAtual) orcar(false); }, 250); });
+    extrasBens.addEventListener('input', function () { orcamentoSeq++; documentoOrcado = null; invalidarPreco(); clearTimeout(timerOrcamento); timerOrcamento = setTimeout(function () { if (tipoAtual) orcar(false); }, 250); });
     function selecionarBens(todas) {
         limparErroCampo('rel-ufs');
         incluirCartorios.checked = todas;
@@ -793,6 +805,7 @@ window.initRelatorios = function () {
     form.addEventListener('submit', function (ev) {
         ev.preventDefault();
         if (passoAtual !== 3) { if (!continuar.disabled) irParaPasso(3); else identificarAlvo(); return; }
+        if (noEstudio && (pagar.disabled || pagar.hidden)) return;
         if (!sugestoes.hidden && !novoDocumento.hidden) { guardarNovo.click(); return; }
         if (etapa2.hidden || !documentoOrcado || documentoOrcado !== digitos(doc.value)) { identificarAlvo(); return; }
         if (inquilinoAtivo() && JSON.stringify(fiadorParaOrcamento()) !== fiadorOrcado) { orcar(false); return; }
@@ -814,6 +827,7 @@ window.initRelatorios = function () {
             setErro('Preencha os campos destacados para gerar o relatório.');
             return;
         }
+        var rotuloPagar = pagar.textContent;
         pagar.disabled = true; pagar.textContent = 'Gerando…';
         http('POST', '/app/relatorios', { tipo: relTipo.value, aprofundar_empresas: quantidadeEmpresas(), empresas_extras: bensAtivo() ? Number(extrasBens.value || 0) : 0, documento: digitos(doc.value), nome: nome.value.trim() || null, dados_tjms: Object.fromEntries(((ultimoOrcamento || {}).campos_tjms || []).map(function (campo) { return [campo, porId('rel-tjms-' + campo).value.trim() || null]; })), ufs: ufsMarcadas(), finalidade: fin, aluguel: inquilinoAtivo() ? valorAluguel() : null, aceite: inquilinoAtivo() && porId('rel-aceite').checked, fiador: inquilinoAtivo() ? fiadorDados() : null })
             .then(function (r) {
@@ -840,7 +854,7 @@ window.initRelatorios = function () {
                     erro.appendChild(a);
                 }
             })
-            .finally(function () { pagar.disabled = false; pagar.textContent = 'Pagar e gerar relatório'; });
+            .finally(function () { pagar.disabled = false; pagar.textContent = rotuloPagar; });
     });
 
     var painel = porId('rel-andamento');
@@ -1118,7 +1132,6 @@ window.initRelatorios = function () {
         if (estado.orcamento && estado.documentoOrcado === digitos(doc.value)) {
             aplicarOrcamento(estado.orcamento, false);
             documentoOrcado = estado.documentoOrcado;
-            pagar.disabled = false;
         }
         if (origemAlvo && nome.value) {
             selecionado.innerHTML = '<strong>' + esc(nome.value) + '</strong><br>' + esc(doc.value) + ' · ' + esc(origemAlvo);

@@ -200,9 +200,9 @@ try {
     assert.equal(cotacoes.at(-1).finalidade_sensivel, "Conferir contrato em aberto");
     assert.deepEqual(cotacoes.at(-1).dados, { telefone: "11987654321" });
     assert.match(await enviar.innerText(), /Consultar, R\$\s7,00/);
-    assert.deepEqual(await painel.locator("#saldo dt").allTextContents(), ["Sai do Saldo", "Saldo Depois"]);
-    assert.deepEqual((await painel.locator("#saldo dd").allTextContents()).map(t => t.replace(/\s/g, " ")),
-        ["R$ 7,00", "R$ 93,00"]);
+    assert.deepEqual(await painel.locator(".precoDados dt").allTextContents(), ["Saldo Depois", "Prazo"]);
+    assert.deepEqual((await painel.locator(".precoDados dd").allTextContents()).map(t => t.replace(/\s/g, " ")),
+        ["R$ 93,00", "A Confirmar"]);
 
     // Um envio incerto sobrevive à recarga. A recuperação aceita o retorno só com URL.
     executar = (json, route) => route.abort();
@@ -260,10 +260,10 @@ try {
     await p.fill("#alvo-0-birthdate", "1985-10-10");
     await p.selectOption("#alvo-0-genero", "FEMININO");
     await p.waitForSelector("#sendOrder:enabled");
-    assert.equal(await p.innerText("#marcadas"), "2 consultas marcadas");
-    assert.deepEqual(await painel.locator("#saldo dt").allTextContents(), ["Cota de Hoje"]);
-    assert.deepEqual(await painel.locator("#saldo dd").allTextContents(), ["3 de 20 livres"]);
-    assert.match(await enviar.innerText(), /Consultar, R\$\s0,00/);
+    assert.equal(await painel.locator("#marcadas").count(), 0);
+    assert.deepEqual(await painel.locator(".precoDados dt").allTextContents(), ["Cota de Hoje", "Valor"]);
+    assert.deepEqual(await painel.locator(".precoDados dd").allTextContents(), ["3 de 20 livres", "Na Cota"]);
+    assert.equal(await enviar.innerText(), "Consultar as 2 pela Cota");
     executar = json => json(lote(43));
     const graus = estado => ficha(
         fonte(fontes[3], estado, estado === "recebida" ? "SUCESSO" : null),

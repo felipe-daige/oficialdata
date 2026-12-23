@@ -154,7 +154,7 @@ async function cenario(width, falhaNacional = false) {
             await abrir();
             assert.deepEqual(await g.locator(".motivos b").allTextContents(), motivos);
             assert.equal(await g.locator(".motivos svg").count(), 4);
-            assert.match(await g.locator(".pe").innerText(), /Nada marcado ainda\s+R\$\s0,00/);
+            assert.equal(await g.locator(".pe").innerText(), "Escolha o Motivo");
             assert.ok(await g.getByRole("button", { name: "Escolha o Motivo" }).isDisabled());
             await captura("01-motivo", tema);
             assert.equal(cotacoes.length, antes);
@@ -167,10 +167,10 @@ async function cenario(width, falhaNacional = false) {
             assert.ok(await salva.isDisabled());
             assert.match(await salva.innerText(), /Consultado em 21\/12\/2026\. Não cobra de novo\.\s+Já Tem/);
             assert.equal(await familia("processos").getAttribute("aria-pressed"), "false");
-            assert.equal(await g.locator("#marcadas").innerText(), "3 consultas marcadas");
+            assert.equal(await g.locator("#marcadas, #total").count(), 0);
             assert.match(await enviar.innerText(), /^Consultar as 3, R\$\s11,62$/);
-            assert.match(await g.locator("#saldo").innerText(), /Cota de Hoje\s+25 de 25 livres/);
-            assert.match(await g.locator("#saldo").innerText(), /Sai do Saldo\s+R\$\s11,62\s+Saldo Depois\s+R\$\s138,38/);
+            assert.match(await g.locator(".precoDados").innerText(), /Cota de Hoje\s+25 de 25 livres/);
+            assert.match(await g.locator(".precoDados").innerText(), /Saldo Depois\s+R\$\s138,38/);
             assert.match(await familia("bens").locator(".pr").innerText(), /R\$\s11,62/);
             assert.equal(await familia("dividas").locator(".pr").innerText(), "Na Cota");
             await captura("02-pacote", tema);
@@ -181,8 +181,8 @@ async function cenario(width, falhaNacional = false) {
             await motivo(0).click();
             await conferir(0, pacote);
             assert.equal(await g.locator("#direct").getAttribute("data-estado"), "cota");
-            assert.match(await g.locator("#situacaoPedido").innerText(), /Sua cota de hoje acabou/);
-            assert.match(await enviar.innerText(), /^Consultar pelo Saldo, R\$\s12,12$/);
+            assert.match(await g.locator(".precoAviso").innerText(), /A cota de hoje acabou/);
+            assert.match(await enviar.innerText(), /^Consultar as 3 pelo Saldo, R\$\s12,12$/);
             await fechar();
 
             sim.perfil = "saldo";
@@ -191,10 +191,10 @@ async function cenario(width, falhaNacional = false) {
             await g.locator('#direct[data-estado="saldo"]').waitFor();
             await g.locator("#pixPedido").waitFor();
             assert.ok(await enviar.isHidden());
-            assert.match(await g.locator("#situacaoPedido").innerText(), /Faltam R\$\s33,30/);
+            assert.match(await g.locator(".precoAviso").innerText(), /Faltam R\$\s33,30/);
             await captura("03-saldo", tema);
-            assert.ok(await g.evaluate(el => el.querySelector("#situacaoPedido").getBoundingClientRect().bottom
-                <= el.querySelector(".corpo").getBoundingClientRect().bottom));
+            assert.ok(await g.evaluate(el => el.querySelector(".precoAviso").getBoundingClientRect().top
+                >= el.querySelector(".corpo").getBoundingClientRect().bottom));
             await g.getByRole("button", { name: /^Tirar Bens/ }).click();
             await marcadas("dividas", "credito");
             await conferir(0, [...dividas, credito]);

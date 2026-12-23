@@ -1372,7 +1372,7 @@ try {
         assert.equal(await atalho.textContent(), "27 de 150 no mês");
         assert.ok(await atalho.evaluate(el => el.getBoundingClientRect().right <= innerWidth));
         await p.click("[data-check=quod]");
-        assert.equal(await p.locator('.gaveta .op[data-fonte=cadastro_quod] .pr').innerText(), "Na cota");
+        assert.equal(await p.locator('.gaveta .op[data-fonte=cadastro_quod] .pr').innerText(), "Na Cota");
         await fecharGaveta();
         await p.waitForSelector('.offerLine button[data-consultar=protestos]');
         assert.equal(await p.locator('.offerLine button[data-consultar=protestos] .quotaNote').textContent(), "2 por alvo");
@@ -1615,7 +1615,7 @@ try {
         await p.locator(".gaveta [data-resultado=investigativa_cpf]").waitFor();
         const consultarDeNovo = p.locator(".gaveta .op[data-fonte=investigativa_cpf]");
         assert.equal(await consultarDeNovo.getAttribute("aria-pressed"), "true");
-        assert.equal(await consultarDeNovo.locator(".pr").innerText(), "Na cota");
+        assert.equal(await consultarDeNovo.locator(".pr").innerText(), "Na Cota");
         await fecharGaveta();
         assert.equal(await p.locator('.pfRow[data-kind=home] [data-preset=cadastro_quod]').count(), 1);
         await p.click('[data-check=quod]');

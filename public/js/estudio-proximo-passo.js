@@ -222,11 +222,11 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
     if (item.titular && !item.titular.pessoa_id) return { acao: "Escolher Pessoa" };
     if (item.pedidos) {
       const valor = await cotarMatriculas(item.pedidos).catch(() => null);
-      return { acao: valor == null ? "Conferir Cartório" : "Pedir, " + brl.format(valor), pessoaId: ficha.p.id };
+      return { acao: valor == null ? "Conferir Cartório" : "Pedir", total: valor, pessoaId: ficha.p.id };
     }
     const previa = await familias.prepararSugestao(ficha, { ...item, motivo });
     if (!previa) return;
-    return { acao: previa.total == null ? "Conferir Dados" : "Consultar, " + brl.format(previa.total), ...previa };
+    return { acao: previa.total == null ? "Conferir Dados" : "Consultar", ...previa };
   }
 
   function cartao(item, previa, voltar, sair, aviso) {
@@ -254,6 +254,18 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
       mostrar(aviso.ativo);
       botao.onclick = () => mostrar(aviso.alternar());
       return card;
+    }
+    if (previa.selecionar || item.pedidos) {
+      const { orcamento, cota, total } = previa;
+      const saldo = orcamento?.saldo_disponivel_reais;
+      card.append(rodapePedidoEstudio({
+        botao, acao: previa.acao, previa: !previa.selecionar?.confirmarSugestao,
+        quantidade: item.pedidos?.length || previa.selecionar?.fontes.length || 1,
+        custo: total == null ? null : Math.round(total * 100),
+        saldo: saldo == null ? null : Math.round(saldo * 100), cota,
+        uso: orcamento?.franquia_por_eixo?.[cota?.eixo] ?? orcamento?.franquia_unidades,
+        prazo: orcamento?.prazo,
+      }));
     }
     botao.onclick = async () => {
       botao.disabled = true;

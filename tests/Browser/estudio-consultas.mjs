@@ -100,11 +100,16 @@ try {
         assert.match(await row.innerText(), /Página 1/);
         await page.click('[data-a="older"]');
         await row.filter({ hasText: "Página 2" }).waitFor();
-        await Promise.all([
-            page.waitForRequest((r) => r.url().endsWith("/historico") && r.postDataJSON()?.q === "lenta"),
-            page.fill("#findOld", "lenta"),
-        ]);
-        assert.match(await row.innerText(), /Página 2/);
+        // Depois de 180 ms o esqueleto pode ocupar a lista enquanto a resposta
+        // está retida. Confira a página anterior no próprio evento de digitação.
+        const lenta = page.waitForRequest(r => r.url().endsWith("/historico") && r.postDataJSON()?.q === "lenta");
+        const anteriorVisivel = await page.locator("#findOld").evaluate(input => {
+            input.value = "lenta";
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+            return input.getRootNode().querySelector("article.historyEntry")?.innerText;
+        });
+        assert.match(anteriorVisivel, /Página 2/);
+        await lenta;
         await page.fill("#findOld", "Quod");
         await row.locator(".archiveIdentity b").filter({ hasText: "Quod" }).waitFor();
         assert.deepEqual(requests.at(-1).fontes, ["cadastro_quod"]);

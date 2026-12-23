@@ -25,6 +25,8 @@
 </template>
 <script src="/js/ficha-mascaras.js?v={{ filemtime(public_path('js/ficha-mascaras.js')) }}" defer></script>
 <script src="/js/consulta-cota.js?v={{ filemtime(public_path('js/consulta-cota.js')) }}" defer></script>
+<script src="/js/estudio-rodape-preco.js?v={{ filemtime(public_path('js/estudio-rodape-preco.js')) }}" defer></script>
+<script src="/js/estudio-pedido.js?v={{ filemtime(public_path('js/estudio-pedido.js')) }}" defer></script>
 <script src="/js/estudio-gaveta.js?v={{ filemtime(public_path('js/estudio-gaveta.js')) }}" defer></script>
 <link rel="stylesheet" href="/css/estudio-modos.css?v={{ filemtime(public_path('css/estudio-modos.css')) }}">
 <script src="/js/estudio-modos.js?v={{ filemtime(public_path('js/estudio-modos.js')) }}" defer></script>

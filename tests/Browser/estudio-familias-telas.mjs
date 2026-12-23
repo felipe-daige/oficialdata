@@ -210,23 +210,31 @@ async function testar(width, tema, familia, variante) {
             assert.deepEqual(await g.evaluate(d => d.getAnimations({ subtree: true }).map(a => a.animationName)), []);
             await p.emulateMedia({ reducedMotion: "no-preference" });
             final = true;
+            // A cena com os últimos dados dura 900 ms. Leia o quadro inteiro
+            // no navegador antes de a transição substituí-lo pelo resultado.
             if (familia === "credito") {
-                await g.locator(".buscaScore b", { hasText: "637" }).waitFor();
-                await g.locator(".buscaRenda .selecionada").waitFor();
-                assert.equal(await g.locator(".buscaCredito .buscando").count(), 0);
-                assert.equal(await g.locator(".buscaRenda .selecionada").innerText(), "B");
+                const quadro = await g.locator(".buscaCredito:has(.buscaScore b) .buscaRenda .selecionada").evaluate(e => {
+                    const d = e.closest("dialog");
+                    return [d.querySelector(".buscaScore b")?.innerText, e.innerText, d.querySelectorAll(".buscaCredito .buscando").length];
+                });
+                assert.deepEqual(quadro, ["637", "B", 0]);
             }
             if (familia === "vinculos") {
-                await g.locator(".noTeia.comum").waitFor();
-                assert.equal(await g.locator(".empresaTeia").count(), 3);
-                assert.equal(await g.locator(".fioTeia.comum").count(), 2);
-                assert.match(await g.locator(".pistaVinculos").innerText(), /1 Pista/);
+                const quadro = await g.locator(".noTeia.comum").evaluate(e => {
+                    const d = e.closest("dialog");
+                    return [d.querySelectorAll(".empresaTeia").length, d.querySelectorAll(".fioTeia.comum").length, d.querySelector(".pistaVinculos")?.innerText];
+                });
+                assert.deepEqual(quadro.slice(0, 2), [3, 2]);
+                assert.match(quadro[2], /1 Pista/);
             }
             if (familia === "dividas") {
-                await g.locator(".totalCupom").waitFor();
-                assert.equal(await g.locator(".itemCupom").count(), 3);
-                assert.match(await g.locator(".totalCupom").innerText(), /2\.492,86/);
-                assert.match(await g.locator(".rolo").innerText(), /PGFN\s*Nada/);
+                const quadro = await g.locator(".totalCupom").evaluate(e => {
+                    const d = e.closest(".rolo");
+                    return [d.querySelectorAll(".itemCupom").length, e.innerText, d.innerText];
+                });
+                assert.equal(quadro[0], 3);
+                assert.match(quadro[1], /2\.492,86/);
+                assert.match(quadro[2], /PGFN\s*Nada/);
             }
         } else liberar();
         await resultado.waitFor();
@@ -405,16 +413,17 @@ async function testar(width, tema, familia, variante) {
             await botao.click();
             const preco = valor => valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }).replace(/\s/g, "");
             const conferirEscolha = async (uf, cidade, registro, matricula) => {
-                await g.locator(".previaMatricula", { hasText: "Preço da Visualização" }).waitFor();
+                await g.locator("#sendOrder", { hasText: /R\$/ }).waitFor();
                 assert.equal(await g.locator('[aria-current="step"]').innerText(), "Escolher");
                 for (const [campo, valor] of Object.entries({ sp: matricula, region: uf, town: cidade, registry: registro })) {
                     assert.equal(await g.locator("#" + campo).inputValue(), valor);
                 }
-                assert.ok((await g.locator(".previaMatricula").innerText()).replace(/\s/g, "").endsWith(preco(dados.onr[uf].preco.preco.total)));
+                assert.equal(await g.locator(".previaMatricula").count(), 0);
+                assert.ok((await g.locator("#sendOrder").innerText()).replace(/\s/g, "").endsWith(preco(dados.onr[uf].preco.preco.total)));
                 assert.equal(await g.locator("#sendOrder").isDisabled(), true);
                 await g.getByRole("button", { name: "Análise de Risco" }).click();
                 await g.locator("#sendOrder:enabled").waitFor();
-                assert.equal((await g.locator("#total").innerText()).replace(/\s/g, ""), preco(dados.onr[uf].cotacao.custo_total_reais));
+                assert.equal((await g.locator("#sendOrder").innerText()).replace(/\s/g, ""), "Consultar," + preco(dados.onr[uf].cotacao.custo_total_reais));
             };
             await conferirEscolha("SP", "CAMPINAS", "2", "002548");
             assert.equal(await g.locator("#matriculaLote option").count(), todas ? 2 : 0);

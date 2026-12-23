@@ -103,18 +103,6 @@
   letter-spacing: -.015em;
   text-wrap: pretty;
 }
-.gaveta #situacaoPedido { display: grid; gap: 10px; }
-.gaveta #situacaoPedido .dadosPedido { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-block: 16px; }
-.gaveta .acaoPedido {
-  justify-self: start;
-  padding: 0;
-  min-height: 32px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--tinta, var(--ink));
-  text-align: left;
-}
-.gaveta .acaoPedido:hover { color: var(--link, var(--blue)); background: none; text-decoration: underline; }
 .gaveta #direct[data-estado] .pessoaEscolhida:not(:has(#trocarPessoa)) { display: none; }
 .gaveta #direct[data-estado].escolhaFamilia #nota { display: none; }
 .gaveta #direct[data-estado] #options { gap: 0; }
@@ -130,22 +118,12 @@
 }
 .gaveta #direct[data-estado] .op :is(.marca, .recomenda, .apoio) { display: none; }
 .gaveta #direct[data-estado] .op b { font-size: 14px; }
-.gaveta #direct[data-estado] .op .pr { font-size: 13px; }
+.gaveta #direct[data-estado] .op .pr { font-size: 14px; }
+.gaveta #direct .op .pr[hidden] + .ck { grid-column: -2; }
 .gaveta #direct[data-estado] .op .ck { width: 24px; height: 24px; }
 .gaveta #direct[data-estado] .op:enabled:hover { color: var(--link, var(--blue)); }
 @media (max-width: 760px) {
   .gaveta #direct .entradaPedido :is(select, input) { font-size: 16px; }
-}
-
-/* No rodapé, cada informação ocupa uma linha. Na folha, duas colunas deixam
-   espaço para a seleção e o motivo mesmo quando há cota e valor a pagar. */
-.gaveta .resumoPedido, .gaveta .dadosPedido { display: grid; gap: 10px 14px; margin: 0; }
-.gaveta .dadosPedido { line-height: 1.45; }
-.gaveta .dadosPedido dt { color: var(--tinta-fraca, var(--sub)); font-size: 12.5px; font-weight: 500; }
-.gaveta .dadosPedido dd { margin: 2px 0 0; color: var(--tinta, var(--ink)); font-size: 14.5px; font-weight: 600; }
-@media (max-width: 760px) {
-  .gaveta .pe:has(.resumoPedido) { max-height: 40dvh; overflow-y: auto; }
-  .gaveta .dadosPedido { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* Opções por família no mesmo formulário do catálogo. */
@@ -188,15 +166,9 @@
   border: 1.5px dashed var(--pingo-borda, var(--hint));
   border-radius: 14px;
 }
-.gaveta #descobrir {
-  color: var(--link, var(--blue));
-  background: var(--folha, var(--paper));
-  border-color: var(--link, var(--blue));
-}
-.gaveta #descobrir:hover:enabled { background: var(--acao-suave, var(--pale)); }
-.gaveta #descobrir:disabled { cursor: default; opacity: 1; color: var(--tinta-suave, var(--sub)); border-color: var(--pauta-forte, var(--line)); }
-.gaveta #descobrir:enabled + .apoio { display: none; }
+.gaveta .descobrir:has(#descobrir:enabled) > .apoio { display: none; }
 @media (max-width: 760px) {
+  .gaveta:has(#direct.escolhaFamilia) .etapas { margin: 6px 0 0; }
   .gaveta .escolhaFamilia #options { gap: 10px; }
   .gaveta .escolhaFamilia .op { grid-template-columns: 40px minmax(0,1fr) auto 24px; padding: 8px 12px; }
   .gaveta .escolhaFamilia .op .marca { display: grid; }
@@ -233,10 +205,7 @@
 }
 .gaveta #direct.motivoPrimeiro[data-estado] #options { gap: 0; }
 .gaveta #direct.motivoPrimeiro[data-estado] .op .pr,
-.gaveta:has(.motivoPrimeiro) .dadosPedido dt,
 .gaveta #direct.motivoPrimeiro [data-campos] label { font-size: 14px; }
-.gaveta #direct.motivoPrimeiro .acaoPedido { font-size: 14px; min-height: 40px; }
-.gaveta:has(.motivoPrimeiro) #saldo { grid-template-columns: repeat(auto-fit, minmax(102px, 1fr)); }
 .gaveta:has(#direct.motivoPrimeiro) .etapas { margin-bottom: 0; }
 @media (max-width: 760px) {
   .gaveta:has(#direct.motivoPrimeiro) .etapas { margin-top: 4px; }

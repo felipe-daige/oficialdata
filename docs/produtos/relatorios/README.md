@@ -1,15 +1,17 @@
 ---
 status: em-andamento
-atualizado: 2026-12-21
+atualizado: 2026-12-22
 owner: Felipe
 tags: [produtos, relatorios, dossie, due-diligence, comercial]
 ---
 
 ## Relatórios no Estúdio
 
+- [x] 22/12/2026 | A etapa de confirmação de Relatório, Compra de Imóvel e anexo do sócio usa o [rodapé de preço](../../plataforma/design-system/README.md#rodapé-de-preço-do-estúdio). A entrada autorizada por `?estudio=1` mostra o total no botão e o saldo projetado na faixa. Ao mudar a cobertura, a ação anterior perde a validade.
+
 - [x] 21/12/2026 — **Adicionar Alvo** no formulário do administrador titular que entra pelo Estúdio com `?estudio=1`. O acesso comum mantém a inclusão no próprio campo.
 
-**Usar no Relatório** envia a pessoa ou empresa pelo mesmo caminho das sugestões do acervo. A busca por nome permite informar o documento sem iniciar uma busca paga. Só o cadastro confirmado grava uma nova ficha e a confirmação mantém Desfazer durante o prazo autorizado. Em **Compra de imóvel**, a gaveta usa a matrícula digitada e devolve número, ofício, município e UF. Uma troca invalida o orçamento anterior. A contratação depende do botão **Pagar e gerar relatório**.
+**Usar no Relatório** envia a pessoa ou empresa pelo mesmo caminho das sugestões do acervo. A busca por nome permite informar o documento sem iniciar uma busca paga. Só o cadastro confirmado grava uma nova ficha e a confirmação mantém Desfazer durante o prazo autorizado. Em **Compra de imóvel**, a gaveta usa a matrícula digitada e devolve número, ofício, município e UF. Uma troca invalida o orçamento anterior. A contratação depende do botão **Gerar Relatório** no Estúdio.
 
 Log 21/12/2026 — [Adicionar Alvo](../investigacao/README.md#adicionar-alvo) testado nos modos claro e escuro, com CPF, CNPJ numérico e alfanumérico, matrícula e acesso fora do Estúdio. As rotas de pagamento e execução ficaram bloqueadas no teste.
 
@@ -660,6 +662,8 @@ formato de entrega · prazo · preço por plano · custo · o que já existe e o
 Contrato vigente do R1 e decisões de implementação: [`r1-pessoa-empresa.md`](r1-pessoa-empresa.md) §3 e §14.
 
 ## Log
+
+- 22/12/2026 | Confirmação com o total do orçamento no Estúdio e controles próprios preservados no acesso comum.
 
 - 20/12/2026 — O preço da busca por CPF aparece junto ao selo quando a cota acaba. A identificação por CPF já publicado continua sem custo.
 - 20/12/2026 — A descoberta por nome usa a cota da conta, devolve a unidade em falha e informa o uso atualizado no reenvio do mesmo pedido.

@@ -24,10 +24,11 @@ function relatorios(estudio, admin = true) {
   assert.match(banco, /^oficialdata_test_wt_[a-z0-9_]+$/);
   let exemplo = readFileSync("tests/Frontend/fixtures/consultas-relatorios.php", "utf8")
     .replace("'oficialdata_test'", `'${banco}'`);
+  exemplo = exemplo.replace("$user->id = 999001;", "$user->id = 999001; $user->credits = 128.70;");
   if (!admin) exemplo = exemplo.replace("'is_admin' => true", "'is_admin' => false");
   const url = "http://localhost" + (estudio ? "?estudio=1" : "");
   const entrada = execFileSync("scripts/agente/container", [
-    "env", "LOG_CHANNEL=stderr", "APP_URL=" + url, "php", "/dev/stdin",
+    "env", "LOG_CHANNEL=stderr", "RELATORIOS_TESTAR_CARTORIOS=1", "APP_URL=" + url, "php", "/dev/stdin",
   ], { input: exemplo, maxBuffer: 8 * 1024 * 1024 });
   const tela = JSON.parse(entrada).relatorios;
   assert.equal(tela.includes("data-estudio-alvos"), estudio && admin);
@@ -121,10 +122,32 @@ async function cenario(browser, width, tema) {
     }
     if (path === "/app/relatorios/cobertura" && method === "GET") return json({ success: true });
     if (path === "/app/relatorios/alvos" && method === "GET") return json({ success: true, data: [] });
+    if (path === "/app/relatorios/imovel/orcamento" && method === "POST") {
+      const caro = body.imovel.matricula === "045210";
+      return json({ success: true, preco: { total: caro ? 139 : 89 }, preco_label: caro ? "R$ 139,00" : "R$ 89,00",
+        nosso_label: caro ? "R$ 139,00" : "R$ 89,00", acervo: true, cobertura_prometida: { blocos: [] } });
+    }
+    if (path === "/app/relatorios/42/socios" && method === "GET") return json({
+      socios: [{ chave: "ana", nome: "Ana Teste" }, { chave: "jose", nome: "José Teste", cpf_publicado: cpf }],
+      busca: { disponivel: true, na_cota: true, preco: 0, cota: { limite: 8, restante: 2, diaria: true } }, anexos: [],
+    });
+    if (path === "/app/relatorios/42/socios/buscar" && method === "POST") return json({
+      token_selecao: "a".repeat(64), candidatos: [{ documento: "31800455666", documento_formatado: cpf, nome: "Ana Teste" }],
+    });
+    if (path === "/app/relatorios/42/socios/orcamento" && method === "POST") return json({ preco: { total: 29 }, preco_label: "R$ 29,00" });
     if (path === "/app/relatorios/orcamento" && method === "POST") {
+      if (body.tipo === "bens") {
+        const comCartorio = body.ufs?.length !== 0;
+        const ufs = comCartorio ? ["SP"] : [];
+        return json({ success: true, tipo_pessoa: "PF", documento: cpf, identificacao: {}, ufs,
+          preco: { ufs: ufs.length, empresas: 3, base_total: 49, nacional_total: 45.62,
+            emolumentos: comCartorio ? 20 : 0, taxas_pesquisa: comCartorio ? 2.62 : 0,
+            imoveis_total: comCartorio ? 22.62 : 0, total: comCartorio ? 71.62 : 49 },
+          preco_label: comCartorio ? "R$ 71,62" : "R$ 49,00" });
+      }
       const pj = body.documento.length === 14;
       return json({ success: true, tipo_pessoa: pj ? "PJ" : "PF", documento: pj ? cnpj : cpf,
-        ufs: ["SP"], identificacao: {}, preco: { ufs: 1 }, preco_label: "R$ 39,00" });
+        ufs: ["SP"], identificacao: {}, preco: { ufs: 1, total: 39 }, preco_label: "R$ 39,00" });
     }
     if (path === "/app/consulta/nova/fontes/municipios-cartorio" && method === "GET" && params.get("uf") === "SP")
       return json({ municipios: ["Campinas"] });
@@ -389,6 +412,10 @@ async function cenario(browser, width, tema) {
       assert.equal(orcamentos().length, antes + 1);
       assert.equal(orcamentos().at(-1).body.documento, valor.replace(/[./-]/g, ""));
       assert.equal(await p.locator("#rel-sugestoes").isVisible(), false);
+      const pe = p.locator(".rel-preco .rodapePreco");
+      assert.equal((await pe.locator("#rel-pagar").textContent()).replace(/\s/g, " "), "Gerar Relatório, R$ 39,00");
+      assert.ok(await p.locator("#rel-preco").isHidden());
+      assert.match(await pe.textContent(), /Saldo DepoisR\$\s89,70/);
       if (valor === cpf) await foto("preenchido");
     }
     // CPF novo, inclusive na confirmação com Desfazer.
@@ -408,6 +435,21 @@ async function cenario(browser, width, tema) {
     await p.locator("#rel-continuar:enabled").waitFor();
     assert.equal(await p.inputValue("#rel-nome"), "Lucas Alves");
     assert.equal(orcamentos().at(-1).body.documento, "39053344705");
+    await p.click('[data-rel-voltar="1"]');
+    await p.click("#rel-novo-bens");
+    await p.click("#rel-continuar:enabled");
+    const totalBens = p.locator("#rel-etapa2 .rel-preco");
+    await totalBens.locator("#rel-pagar:enabled").waitFor();
+    assert.match(await totalBens.innerText(), /Gerar Relatório, R\$\s71,62/);
+    assert.match(await totalBens.locator("#rel-preco-bens").innerText(), /R\$\s20,00/);
+    assert.equal((await totalBens.innerText()).match(/71,62/g)?.length, 1);
+    await p.click("#rel-limpar-bens");
+    await totalBens.locator("#rel-pagar:enabled").waitFor();
+    assert.equal(await p.locator("#rel-cartorios-status").innerText(), "Sem pesquisa em cartório");
+    assert.ok(await totalBens.locator("#rel-preco-bens").isHidden());
+    assert.equal((await totalBens.innerText()).match(/49,00/g)?.length, 1);
+    assert.doesNotMatch(await totalBens.innerText(), /[·—•]|R\$\s0,00/);
+    await p.click('[data-rel-voltar="2"]');
     await p.click('[data-rel-voltar="1"]');
     await p.click("#rel-novo-imovel");
     await p.fill("#rel-imovel-matricula", "045210");
@@ -442,6 +484,44 @@ async function cenario(browser, width, tema) {
     assert.ok(await p.locator("#rel-imovel-sql-campo").isVisible());
     assert.equal(chamadas.length, antesImovel);
     await foto("matricula");
+    const peImovel = p.locator("#rel-imovel-form .rodapePreco");
+    await p.click("#rel-imovel-cotar");
+    await peImovel.locator(".pixPedido").waitFor();
+    assert.match(await peImovel.innerText(), /Pagar R\$\s10,30 com Pix/);
+    assert.ok(await p.locator("#rel-imovel-pagar").isHidden());
+    await p.fill("#rel-imovel-matricula", "045211");
+    assert.equal(await peImovel.locator(".pixPedido").count(), 0);
+    assert.ok(await p.locator("#rel-imovel-pagar").isDisabled());
+    await p.click("#rel-imovel-cotar");
+    await p.locator("#rel-imovel-pagar:enabled").waitFor();
+    assert.match(await peImovel.innerText(), /Gerar Relatório, R\$\s89,00/);
+    assert.match(await peImovel.innerText(), /Saldo Depois\s+R\$\s39,70/);
+    assert.ok(await p.locator("#rel-imovel-preco").isHidden());
+    assert.doesNotMatch(await p.locator("#rel-imovel-preco-det").innerText(), /89,00|[·—•]/);
+    // O histórico vazio do fixture não traz o atalho do pedido. Use o contrato do botão real.
+    await p.evaluate(() => {
+      const abrir = document.createElement("button");
+      abrir.dataset.relSocios = "/app/relatorios/42/socios";
+      document.body.append(abrir);
+      abrir.click();
+    });
+    const socios = p.locator("#rel-socios-modal");
+    const socio = socios.locator("#rel-socios-escolha");
+    await socio.selectOption("ana");
+    assert.equal(await socios.locator(".precoPrincipal").innerText(), "Buscar CPF pela Cota");
+    await socio.selectOption("jose");
+    assert.equal(await socios.locator(".rodapePreco").count(), 0);
+    await socio.selectOption("ana");
+    await socios.locator("#rel-socios-finalidade").fill("Conferir a identidade do sócio para a análise simulada");
+    await socios.locator("#rel-socios-identificar").click();
+    await socios.locator('input[name="socio-cpf"]').check();
+    await socios.locator("#rel-socios-confirmacao").check();
+    await socios.locator("#rel-socios-orcar").click();
+    await socios.locator("#rel-socios-gerar:enabled").waitFor();
+    assert.match(await socios.locator("#rel-socios-orcamento .precoPrincipal").innerText(), /Gerar Anexo, R\$\s29,00/);
+    assert.match(await socios.locator("#rel-socios-orcamento").innerText(), /Saldo Depois\s+R\$\s99,70/);
+    await socios.locator("[data-socios-fechar]").click();
+    assert.ok(!chamadas.some(c => ["/app/relatorios/imovel", "/app/relatorios/42/socios"].includes(c.path)));
     for (const modo of ["", "?estudio=1&cliente=1"]) {
       const recursos = [];
       const registrar = req => recursos.push(new URL(req.url()).pathname);

@@ -285,8 +285,9 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     ligarMotivos(bloco, p, artes);
     gaveta.abrir({
       titulo: "Nova Consulta", apoio: "Para " + (nome(p) || documento(p)), selo: fragmento(artes.cpf), etapa: 0, corpo: bloco,
-      pe: fragmento(`<div class="tot apoio"><span>Nada marcado ainda</span><b>R$ 0,00</b></div>
-        <button type="button" class="bp grande" disabled>Escolha o Motivo</button>`),
+      pe: rodapePrecoEstudio({
+        principal: Object.assign(document.createElement("button"), { type: "button", disabled: true, textContent: "Escolha o Motivo" }),
+      }),
     });
   }
 
@@ -387,7 +388,9 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
           novo.fontes.length === 1 && novo.fontes[0] === pedido.fontes[0] &&
           JSON.stringify(novo.dados_pf) === JSON.stringify(pedido.dados_pf);
       }
-      return { selecionar, total };
+      const eixo = Object.keys(orcamento.franquia_por_eixo || {}).find(k => orcamento.franquia_por_eixo[k] > 0);
+      const cota = orcamento.cota || itens.find(f => f.cota && (!eixo || f.cota.eixo === eixo))?.cota;
+      return { selecionar, total, cota, orcamento };
     } catch { return { selecionar }; }
   }
 
@@ -499,7 +502,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     const opcoes = fontes.map(f => {
       const valor = f.valor == null ? null : Math.round(f.valor * 100);
       const [{ preco, coberta }] = window.estimarCotaConsultas([{ alvo: 0, valor, cota: f.cota }]).linhas;
-      const rotulo = preco == null ? "A Cotar" : coberta ? "Na Cota" :
+      const rotulo = preco == null ? "A Cotar" : coberta || preco === 0 ? "Na Cota" :
         (f.minimo ? "≥ " : "") + (preco / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
       return { fonte: f.chave, preco, rotulo };
     });
@@ -728,7 +731,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     const extra = `${semEstado ? `<div class="descobrir">
         <b>${descoberta ? "A Quod não trouxe um endereço com estado." : "A ficha ainda não tem endereço."}</b>
         ${oferta ? `<p>Consulte a Quod para escolher os tribunais pelo endereço mais recente.</p>
-          <button type="button" class="grande" id="descobrir" disabled>Descobrir o Estado, ${esc(texto(oferta.preco_label))}</button>
+          <div id="rodapeDescoberta"><button type="button" id="descobrir" disabled>Descobrir o Estado</button></div>
           ${motivoCaso ? "" : '<span class="apoio">Escolha o motivo abaixo para consultar.</span>'}` : ""}
         <button type="button" class="acaoFicha" id="manual">Escolher os Tribunais Um por Um</button></div>` : ""}
       ${vazio || (mostrarEstados && avulsos < 0) ? `<p class="apoio">Nenhuma opção disponível para este documento${mostrarEstados ? " no estado selecionado" : ""}.</p>` : ""}

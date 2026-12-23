@@ -203,7 +203,7 @@ async function regras() {
             assert.equal(await cartao.locator("b").innerText(), "Bens em Nome Dela");
             assert.match(await cartao.innerText(), /Ela é ré numa cobrança de R\$\s18\.400,00/);
             const botao = cartao.locator("button");
-            assert.equal((await botao.innerText()).replace(/\s/g, ""), "Consultar," + preco(d.pacotes.bens.custo_total_reais));
+            assert.equal((await botao.innerText()).replace(/\s/g, ""), "Consultaras" + imoveis.length + "," + preco(d.pacotes.bens.custo_total_reais));
             assert.equal(cotacoes[0].dados_pf[0].uf, "SP");
             const y = (await cartao.boundingBox()).y;
             await g.locator(".corpo").evaluate(e => { e.scrollTop = e.scrollHeight; });
@@ -247,7 +247,7 @@ async function regras() {
     await testar(390, { familia: "bens", lote: d.lotes.bens }, async ({ cartao }) => {
         const valor = d.onr.SP.preco.preco.total + d.onr.PR.preco.preco.total;
         assert.equal(await cartao.locator("b").innerText(), "Pedir as 2 Matrículas");
-        assert.equal((await cartao.locator("button").innerText()).replace(/\s/g, ""), "Pedir," + preco(valor));
+        assert.equal((await cartao.locator("button").innerText()).replace(/\s/g, ""), "Pediras2," + preco(valor));
     });
     await testar(390, { familia: "processos", lote: d.lotes.zeroProcessos }, async ({ cartao }) => {
         assert.equal(await cartao.locator("b").innerText(), "Endereços e Telefones");
@@ -269,7 +269,9 @@ async function regras() {
                 await cartao.getByText("Bens em Nome de Marina").waitFor();
                 assert.equal(pedidos.length, 1);
                 const consultar = cartao.locator("button");
-                assert.match(await consultar.innerText(), /^Consultar, R\$/);
+                const valor = d.precos[imoveis[1]].custo_total_reais;
+                assert.equal((await consultar.innerText()).replace(/\s/g, ""),
+                    valor === 0 ? "ConsultarpelaCota" : "Consultar," + preco(valor));
                 await consultar.evaluate(b => { b.click(); b.click(); });
                 if (mudou) {
                     await g.locator("#sendOrder:enabled").waitFor();

@@ -283,6 +283,7 @@ async function cenario(width, tema) {
   assert.match(await principal.innerText(), /Adicionar Processo, R\$\s*7,50/);
   assert.doesNotMatch(await g.innerText(), /Grátis/);
   assert.equal(posts(pasta).length, 0);
+  assert.match(await g.locator(".pe .rodapePreco").innerText(), /Saldo Depois\s+R\$\s142,50/);
   await foto("01-processo");
   mudou = true;
   await principal.click();
@@ -351,7 +352,7 @@ async function cenario(width, tema) {
   await abrir("RIO2A18");
   await g.getByText(/Dono do Veículo está em manutenção/).waitFor();
   assert.ok(await salvar.isEnabled());
-  assert.equal(await botao("Consultar Veículo").count(), 0);
+  assert.equal(await g.getByRole("button", { name: /Consultar Veículo/ }).count(), 0);
   assert.match(await g.innerText(), /RIO-2018/);
   await foto("01-placa-manutencao");
   manutencao = false;
@@ -362,7 +363,12 @@ async function cenario(width, tema) {
     ["imovel", "", "Imóvel", "", "Matrícula de Imóvel", "45.210"],
   ]) {
     await abrir(valor, { caso: null, tipo: chave === "imovel" ? "imovel" : undefined });
-    await botao("Consultar " + titulo).waitFor();
+    const custo = chave === "imovel" ? "" : chave === "nome" ? ", R$ 2,50" : ", R$ 3,90";
+    const consultar = botao("Consultar " + titulo + custo);
+    await consultar.waitFor();
+    const pe = g.locator(".pe .rodapePreco");
+    assert.equal(await pe.locator("dd").first().innerText().then(t => t.replaceAll("\u00a0", " ")),
+      chave === "imovel" ? "Depende dos Dados" : chave === "nome" ? "R$ 147,50" : "R$ 146,10");
     if (chave === "imovel") {
       const campos = g.locator(".alvoImovel select");
       await campos.nth(0).selectOption("SP");
@@ -376,7 +382,7 @@ async function cenario(width, tema) {
     assert.doesNotMatch(await g.innerText(), /Grátis/);
     await foto("01-" + chave);
     assert.ok(await salvar.isDisabled());
-    assert.ok(await botao("Consultar " + titulo).isEnabled());
+    assert.ok(await consultar.isEnabled());
     await botao("Cobrança de Dívida").click();
     await g.locator("[data-apelido]").fill("Referência do Contrato");
     await foto("07-" + chave + "-motivo");
@@ -387,9 +393,9 @@ async function cenario(width, tema) {
     assert.deepEqual(posts(gravar).at(-1).body, {
       tipo: chave, valor: esperado, apelido: "Referência do Contrato", finalidade: "Cobrança de Dívida",
     });
-    await botao("Consultar " + titulo).waitFor();
+    await consultar.waitFor();
     await foto("07-" + chave + "-salvo");
-    await botao("Consultar " + titulo).click();
+    await consultar.click();
     await g.locator("#direct").waitFor();
     assert.equal(await g.locator("h2").innerText(), consulta);
     assert.equal(await g.locator("#sp").inputValue(), pronto);
@@ -404,7 +410,7 @@ async function cenario(width, tema) {
   }
 
   await abrir("ABC-1234");
-  await botao("Consultar Veículo").waitFor();
+  await botao("Consultar Veículo, R$ 3,90").waitFor();
   assert.ok(await g.locator(".alvoMotivo").isHidden());
   assert.ok(await salvar.isEnabled());
   await foto("07-no-caso");

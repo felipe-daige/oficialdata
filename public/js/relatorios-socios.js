@@ -17,6 +17,8 @@
         var busca = $('busca'), selecao = $('selecao'), orcamento = $('orcamento');
         var escolha = $('escolha'), finalidade = $('finalidade'), mensagem = $('mensagem');
         var identificar = $('identificar'), confirmar = $('confirmacao'), orcar = $('orcar'), gerar = $('gerar');
+        var noEstudio = !!modal.closest('#relatorios-container')?.querySelector('[data-estudio-alvos]');
+        var separador = noEstudio ? ', ' : ' · ';
         var socios = [], opcao = {}, resultado = null, preco = null, busy = false;
         var ativo = function () { return modal.open && modal.isConnected && !controller.signal.aborted; };
         var moeda = function (n) { return Number(n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); };
@@ -31,6 +33,7 @@
             if (!s) info.textContent = '';
             else if (publicado) info.textContent = 'CPF já disponível no cadastro. Identificação sem custo.';
             else if (!opcao.disponivel) info.textContent = 'Busca por nome indisponível no momento.';
+            else if (noEstudio) info.textContent = 'O anexo é contratado depois.';
             else {
                 info.textContent = 'Busca de CPF por nome · ';
                 if (opcao.cota) info.insertAdjacentHTML('beforeend', window.seloCotaHtml(opcao.cota));
@@ -39,6 +42,14 @@
             }
             identificar.textContent = publicado ? 'Conferir CPF do cadastro' : opcao.na_cota ? 'Usar cota e buscar CPF' : 'Pagar e buscar CPF';
             identificar.disabled = busy || !s || (!publicado && !opcao.disponivel);
+            if (noEstudio) {
+                if (s && !publicado && opcao.disponivel) {
+                    window.rodapeRelatorioEstudio(identificar, 'Buscar CPF', opcao.na_cota ? 0 : opcao.preco, opcao.cota);
+                } else {
+                    identificar.closest('.rodapePreco')?.replaceWith(identificar);
+                    identificar.hidden = false;
+                }
+            }
         }
         async function http(method, suffix, dados) {
             var response = await fetch(base + suffix, { method: method, credentials: 'same-origin', signal: controller.signal,
@@ -61,7 +72,7 @@
                 if (ativo()) {
                     escolha.disabled = false; finalidade.disabled = false; confirmar.disabled = false;
                     modal.querySelectorAll('input[name="socio-cpf"]').forEach(function (el) { el.disabled = false; });
-                    atualizarBusca(); atualizarConfirmacao(); gerar.disabled = !preco;
+                    atualizarBusca(); atualizarConfirmacao(); gerar.disabled = !preco || (noEstudio && (preco.total == null || gerar.hidden));
                 }
             }
         }
@@ -77,7 +88,7 @@
             r.candidatos.forEach(function (c) {
                 var label = document.createElement('label'); label.className = 'rel-socios-candidato';
                 var radio = document.createElement('input'); radio.type = 'radio'; radio.name = 'socio-cpf'; radio.value = c.documento; radio.required = true;
-                var texto = document.createElement('span'); texto.textContent = c.nome + ' · ' + c.documento_formatado;
+                var texto = document.createElement('span'); texto.textContent = c.nome + separador + c.documento_formatado;
                 if (c.nascimento) { var nascimento = document.createElement('small'); nascimento.textContent = 'Nascimento: ' + c.nascimento; texto.appendChild(nascimento); }
                 label.append(radio, texto); $('candidatos').appendChild(label);
             });
@@ -90,7 +101,7 @@
             var h = document.createElement('h3'); h.textContent = 'Anexos desta empresa'; container.appendChild(h);
             pedidos.forEach(function (p) {
                 var linha = document.createElement('div'); linha.className = 'rel-socios-anexo';
-                var texto = document.createElement('span'); texto.textContent = (p.nome || p.documento) + ' · ' + p.rotulo;
+                var texto = document.createElement('span'); texto.textContent = (p.nome || p.documento) + separador + p.rotulo;
                 var link = document.createElement('a'); link.className = 'rel-btn rel-btn--secundario';
                 link.href = p.download_url || '/app/relatorios?pedido=' + Number(p.id); link.textContent = p.download_url ? 'Baixar anexo' : 'Ver pedido';
                 if (p.download_url) { link.target = '_blank'; link.rel = 'noopener'; } else { link.setAttribute('data-link', ''); }
@@ -135,12 +146,14 @@
             executar(async function () {
                 var r = await http('POST', '/orcamento', dadosSelecao());
                 if (!ativo()) return;
-                preco = r.preco; $('preco-anexo').textContent = 'Anexo patrimonial do sócio: ' + r.preco_label;
+                preco = r.preco;
+                $('preco-anexo').textContent = noEstudio ? 'Anexo Patrimonial do Sócio' : 'Anexo patrimonial do sócio: ' + r.preco_label;
+                if (noEstudio) window.rodapeRelatorioEstudio(gerar, 'Gerar Anexo', preco.total);
                 orcamento.hidden = false; mensagem.textContent = ''; orcamento.scrollIntoView({ block: 'nearest' });
             });
         };
         gerar.onclick = function () {
-            if (!preco || !confirmar.checked) return;
+            if (!preco || !confirmar.checked || (noEstudio && (gerar.disabled || gerar.hidden))) return;
             executar(async function () {
                 var r = await http('POST', '', Object.assign(dadosSelecao(), { preco_confirmado: preco.total }));
                 if (!ativo()) return;
@@ -157,7 +170,7 @@
             var r = await http('GET', '');
             if (!ativo()) return;
             socios = r.socios; opcao = r.busca; anexos(r.anexos);
-            socios.forEach(function (s) { escolha.appendChild(new Option(s.nome + (s.mascara ? ' · ' + s.mascara : ''), s.chave)); });
+            socios.forEach(function (s) { escolha.appendChild(new Option(s.nome + (s.mascara ? separador + s.mascara : ''), s.chave)); });
             busca.hidden = !socios.length;
             mensagem.textContent = socios.length ? '' : 'Nenhum sócio pessoa física identificado no cadastro deste relatório.';
         });

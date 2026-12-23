@@ -340,7 +340,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
 
   // O único POST da leitura nasce do botão de confirmação. Para acompanhar
   // a fila só fazemos GET. Ao sair da gaveta, a próxima abertura retoma pelo lote.
-  function prepararLeitura(lote) {
+  function prepararLeitura(lote, acoes) {
     const { tela, dados } = lote;
     const m = dados.detalhe.matricula;
     const buscar = seletor => tela.el.querySelector(seletor);
@@ -395,6 +395,12 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       painel.hidden = !aberta;
       pedir.hidden = aberta;
       pedir.setAttribute("aria-expanded", String(aberta));
+      if (aberta) {
+        confirmar.disabled = false;
+        gaveta.pe(rodapePedidoEstudio({
+          botao: confirmar, acao: "Confirmar", custo: Math.round(m.preco * 100), secundaria: cancelar,
+        }));
+      } else gaveta.pe(acoes);
       (aberta ? cancelar : pedir).focus();
     }
     pedir.onclick = () => confirmarLeitura(true);
@@ -656,9 +662,9 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     } else if (parcial && lote.pessoaId && lote.familia && !lote.descobrir) {
       conteudo.pe = acoesResultado(lote);
     } else if (final && lote.familia === "matricula" && lote.dados.detalhe?.matricula) {
-      prepararLeitura(lote);
       conteudo.etapa = lote.tela.el.querySelector(".lendoMatricula") ? 1 : 2;
       conteudo.pe = acoesResultado(lote);
+      prepararLeitura(lote, conteudo.pe);
     } else if (final && lote.tela.el.querySelector(".resultadoFamilia")) {
       const corpo = document.createDocumentFragment();
       link.className = "acaoFicha resultadoCompleto";

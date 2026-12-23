@@ -129,7 +129,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
   function precoOpcao(f, coberta = f.cota && !f.cota.cheia) {
     if (f.pendente) return "Em andamento";
     if (!f.disponivel) return f.estado === "manutencao" ? "Em manutenção" : "Indisponível";
-    if (coberta) return f.cota?.cartorio ? "Emolumentos" : "Na cota";
+    if (coberta || f.valor === 0) return f.cota?.cartorio ? "Emolumentos" : "Na Cota";
     return f.valor == null ? "A cotar" : (f.minimo ? "≥ " : "") + money(f.valor);
   }
   function opcao(f, selecionada, subtitulo) {
@@ -264,12 +264,6 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     };
   }
 
-  function dadosDoPedido(lista, dados) {
-    lista.hidden = !dados.length;
-    lista.replaceChildren(...dados.map(([rotulo, valor]) =>
-      node(`<div><dt>${esc(rotulo)}</dt><dd>${esc(valor)}</dd></div>`)));
-  }
-
   function escolher(contexto, data, i, inteiro, entrada) {
     const catalogo = i === null;
     const cartorio = i === 0;
@@ -302,7 +296,6 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
             : opcoes.map((x, j) => x ? opcao(x, catalogo ? (x.marcada ?? true) : +inteiro === j,
               cartorio ? ["Imagem do registro em PDF", "Documento assinado pelo cartório"][j] : x.descricao) : "").join("")}</div>` : ""}
         ${campo}${contexto.extra || ""}
-        <section id="situacaoPedido" aria-live="polite" hidden></section>
         ${pacote ? "" : `<h3 id="pergunta">Para que é esta consulta?</h3>
         <div class="mt" role="group" aria-labelledby="pergunta">
           ${motivos.map(m => '<button type="button" aria-pressed="false">' + m + '</button>').join("")}
@@ -311,22 +304,12 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           <textarea id="why" maxlength="2000" rows="2" aria-describedby="whyHint" placeholder="Explique por que precisa destes dados"></textarea>
           <small id="whyHint" class="apoio"></small></div>
         ${pacote ? "" : `<p class="apoio" id="nota">${catalogo ? contexto.nota : notas[i]}</p>`}
-        <p class="apoio" id="prazo" hidden></p>
       </form>`, `
       <div id="erroPedido" role="alert" hidden></div>
-      <div class="resumoPedido" aria-live="polite" aria-atomic="true">
-        <div class="tot"><div class="apoio"><span id="marcadas"></span><span id="usoCota" class="apoio"></span></div>
-          <b id="total"></b></div>
-        <dl id="saldo" class="dadosPedido" hidden></dl>
-      </div>
-      <button type="submit" form="direct" id="sendOrder" class="bp grande" disabled>Consultar</button>
-      <a href="/app/saldo" id="pixPedido" class="bp grande" hidden>Pôr Saldo com Pix</a>`);
+      <div id="rodapePedido"><button type="submit" form="direct" id="sendOrder" disabled>Consultar</button></div>`);
     const sp = $("sp"), hint = $("fieldHint"), botao = $("sendOrder"), erro = $("erroPedido");
     const botoes = [...f.querySelectorAll(".op")];
-    const situacao = $("situacaoPedido");
-    const motivoCaso = $("motivoCaso");
-    // Na folha do celular, o aviso precisa aparecer antes da lista de famílias.
-    if (pacote) $("options").before(situacao);
+    const destino = $("rodapePedido"), motivoCaso = $("motivoCaso");
     const pessoa = f.querySelector(".pessoaEscolhida .pessoaDados b")?.textContent;
     const cadastrar = $("nomeCadastro"), descobrir = $("descobrir");
     if (contexto.familia && !pacote) botoes.forEach((b, j) => {
@@ -435,23 +418,6 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       return motivoValido();
     }
 
-    function cotaCheia(cota, valores) {
-      // Uma fonte de peso maior pode exceder a franquia ainda com unidades livres.
-      const periodo = cota.diaria ? "de hoje" : cota.trial ? "do teste" : "do mês";
-      const fim = cota.restante > 0 && !cota.teto_trial ? "não cobre esta consulta" : "acabou";
-      const plano = document.querySelector(".studioPlanName")?.textContent.trim().replace(/^Plano\s+/i, "");
-      const dados = [];
-      if (cota.diaria) dados.push(["Cota Volta", "Amanhã, 00:00"]);
-      else if (cota.volta_em) dados.push([cota.trial ? "Fim do Teste" : "Cota Volta", cota.volta_em]);
-      dados.push(...valores);
-      if (plano) dados.push(["Plano", texto(plano)]);
-      situacao.replaceChildren(node(`
-        <p class="caixaPedido ambar"><strong>Sua cota ${periodo} ${fim}.</strong> Você usou ${esc(cota.usado)} de ${esc(cota.limite)}.</p>
-        <dl class="dadosPedido"></dl>
-        <a class="acaoPedido" href="/app/planos?estudio=1">Ver Planos com Cota Maior</a>`));
-      dadosDoPedido(situacao.querySelector("dl"), dados);
-    }
-
     // Cada preço pertence a uma fonte. Na seleção manual uma fonte compartilhada
     // só soma na primeira família marcada, assim como no pedido.
     function precoFamilia(grupo, selecionadas, cotacao) {
@@ -464,19 +430,17 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       const precos = pos < 0 ? null : cotacao?.precos_por_fonte_reais;
       if (precos && novas.every(fonte => Number.isFinite(precos[fonte.chave]))) {
         const total = novas.reduce((s, fonte) => s + centavos(precos[fonte.chave]), 0);
-        if (!total && novas.some(fonte => cotacao.franquia_por_fonte?.some(c => c.chave === fonte.chave))) return "Na Cota";
+        if (!total) return "Na Cota";
         return money(total / 100);
       }
       const linhas = window.estimarCotaConsultas(contexto.celulas([...anteriores, ...novas])).linhas.slice(anteriores.length);
       if (linhas.some(l => l.preco == null)) return "A cotar";
       const total = linhas.reduce((s, linha) => s + linha.preco, 0);
-      if (!total && linhas.some(l => l.coberta)) return "Na Cota";
+      if (!total) return "Na Cota";
       return (novas.some(fonte => fonte.minimo) ? "≥ " : "") + money(total / 100);
     }
 
-    function saldoInsuficiente(itens, saldo, custo, cotacao) {
-      situacao.replaceChildren(node(`
-        <p class="caixaPedido ambar"><strong>Faltam ${money((custo - saldo) / 100)}.</strong> Seu saldo é ${money(saldo / 100)} e o total dá ${money(custo / 100)}.</p>`));
+    function sugerirRetirada(itens, saldo, cotacao) {
       if (!catalogo || itens.length < 2) return;
       // Reaplicar a franquia à seleção menor. Tirar uma fonte pode liberar uma
       // unidade para outra ou mudar o bloco de tribunais do mesmo documento.
@@ -488,20 +452,26 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         if (previa.aCotar || restantes.some(x => x.minimo) || previa.total > saldo) continue;
         const tirar = document.createElement("button");
         tirar.type = "button";
-        tirar.className = "acaoPedido";
         const opcao = botoes[opcoes.indexOf(item)];
-        tirar.textContent = `Tirar ${opcao.querySelector("b").textContent} e Consultar por ${money(previa.total / 100)}`;
+        const nome = opcao.querySelector("b").textContent;
+        const por = previa.total ? "por " + money(previa.total / 100) : "pela Cota";
+        const rotulo = `Tirar ${nome} e Consultar ${por}`;
+        tirar.textContent = rotulo;
+        if (rotulo.length > 44) {
+          tirar.title = rotulo;
+          tirar.setAttribute("aria-label", rotulo);
+          tirar.textContent = `Tirar ${nome}, ${previa.total ? money(previa.total / 100) : "Na Cota"}`;
+        }
         // O clique refaz a cotação. Só o botão de confirmar pode executar.
         tirar.onclick = () => {
           opcao.click();
           opcao.focus();
         };
-        situacao.append(tirar);
-        break;
+        return tirar;
       }
     }
 
-    function totais(cotacao) {
+    function totais(cotacao, falhou = false) {
       const itens = marcadas();
       const celulas = catalogo ? contexto.celulas(itens) : itens.map(x => ({
         alvo: 0,
@@ -532,7 +502,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           const preco = botoes[j].ariaPressed === "true" ? precoOpcao(item, n > 0) : precoOpcao(item);
           const valor = cotacao?.precos_por_fonte_reais?.[item.chave] ?? item.valor;
           botoes[j].querySelector(".pr").textContent = rural && item.disponivel && Number.isFinite(valor)
-            ? valor === 0 ? "Grátis" : money(valor)
+            ? valor === 0 ? "Na Cota" : money(valor)
             : parcial ? "Cota parcial" : preco;
         });
       }
@@ -545,57 +515,52 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         (nome && data.cotaNome && !data.cotaNome.cheia ? data.cotaNome.peso || 1 : estimativa.unidades);
       const porEixo = cotacao?.franquia_por_eixo ?? estimativa.porEixo;
       const eixo = porEixo.consultas > 0 ? "consultas" : Object.keys(porEixo).find(k => porEixo[k] > 0);
-      const cota = cotacao?.cota ?? celulas.find(c => c.cota && (!eixo || c.cota.eixo === eixo))?.cota;
-      const dados = [], valores = [];
-      let apoio = valor == null ? "O total depende dos dados" : "";
-      if (unidades > 0 && cota?.limite > 0 && Number.isInteger(cota.restante)) {
-        const periodo = cota.diaria ? "Cota de Hoje" : cota.trial ? "Cota do Teste" : "Cota do Mês";
-        dados.push([periodo, `${cota.restante} de ${cota.limite} ${cota.restante === 1 ? "livre" : "livres"}`]);
-        const outras = unidades - (porEixo[cota.eixo] ?? unidades);
-        if (outras > 0) apoio = `Usa ${outras} da sua cota`;
-      }
+      // A cota esgotada de um eixo continua explicando o excedente mesmo
+      // quando outros tipos do pacote ainda têm unidades disponíveis.
+      const cheia = celulas.find(c => c.cota?.cheia && !porEixo[c.cota.eixo])?.cota;
+      const cota = cotacao?.cota ?? cheia ?? celulas.find(c => c.cota && (!eixo || c.cota.eixo === eixo))?.cota;
       const falta = f.querySelector("[data-campos] label:not([hidden]) [aria-invalid=true]");
-      const insuficiente = custo > 0 && Number.isFinite(saldo) && saldo < custo;
-      const cheia = cotacao?.cota ?? celulas.find(c => c.cota?.cheia)?.cota;
-      const excedente = cheia?.cheia && cheia.limite > 0 && Number.isInteger(cheia.usado) && custo !== 0;
-      const estado = falta ? "dados" : insuficiente ? "saldo" : excedente ? "cota" : "";
-      if (custo > 0) {
-        valores.push(["Sai do Saldo", money(valor)]);
-        if (Number.isFinite(saldo) && !insuficiente) valores.push(["Saldo Depois", money((saldo - custo) / 100)]);
-      }
-      if (estado) f.dataset.estado = estado;
-      else delete f.dataset.estado;
-      if (pessoa && contexto.fixa) gaveta.apoio(estado ? "Para " + pessoa : contexto.apoio);
-      situacao.hidden = estado !== "cota" && estado !== "saldo";
-      if (estado === "cota") cotaCheia(cheia, valores);
-      else if (estado === "saldo") saldoInsuficiente(selecao, saldo, custo, cotacao);
-      else situacao.replaceChildren();
-      $("marcadas").textContent = n + (n === 1 ? " consulta marcada" : " consultas marcadas");
-      $("usoCota").textContent = apoio;
-      dadosDoPedido($("saldo"), [...dados, ...valores]);
-      const gratis = rural && n > 0 && valor === 0;
-      if (rural && unidades && !dados.length) $("usoCota").textContent = "Usa " + unidades + " da sua cota";
-      $("total").textContent = valor == null ? "A cotar" : gratis ? "Grátis" : money(valor);
-      if (rural && $("porCodigo")) {
-        // Ao escolher mais de uma base, a cota pode mudar o valor do conjunto.
-        const grupo = $("porCodigo");
-        const padrao = botoes.find(b => b.dataset.fonte !== "sigef_parcelas" && !b.disabled);
-        grupo.querySelector(".pr").textContent = grupo.ariaPressed === "true" && n
-          ? $("total").textContent : padrao?.querySelector(".pr").textContent || "";
-      }
-      el.querySelector(".resumoPedido").hidden = !!estado;
-      botao.hidden = estado === "saldo";
-      $("pixPedido").hidden = !botao.hidden;
-      const acao = estado === "cota" ? "Consultar pelo Saldo" : pacote && n > 1 ? "Consultar as " + n : "Consultar";
-      botao.textContent = valor == null ? acao : gratis ? "Consultar Grátis" : acao + ", " + money(valor);
-      if (motivoCaso && !motivoCaso.hidden && !motivoValido()) botao.textContent = "Troque o Motivo para Continuar";
+      let impedimento = "";
       if (falta) {
         const campo = falta.dataset.rotulo;
         const artigo = /^(Data|UF|Cidade|Placa|Razão)\b/.test(campo) ? "a" : "o";
-        botao.textContent = `Preencha ${artigo} ${campo} para Continuar`;
+        impedimento = `Preencha ${artigo} ${campo} para Continuar`;
+      } else if (sp && inputError(i, cleanSpaces(sp.value.normalize("NFC")), inteiro)) {
+        impedimento = "Preencha " + ["a Matrícula", "a Placa", "o Telefone", "o Nome"][i] + " para Continuar";
+      } else if (cartorio && !$("registry").value) {
+        impedimento = "Preencha o Cartório para Continuar";
+      } else if (!nomeValido()) {
+        impedimento = "Preencha o Nome para Continuar";
+      } else if (motivoCaso && !motivoCaso.hidden && !motivoValido()) {
+        impedimento = "Troque o Motivo para Continuar";
       }
-      $("prazo").textContent = cotacao?.prazo ? "Prazo de entrega, " + texto(cotacao.prazo) : "";
-      $("prazo").hidden = !cotacao?.prazo;
+      const uso = unidades > 0 && !cota?.cheia ? porEixo[cota?.eixo] ?? unidades : 0;
+      const pe = rodapePedidoEstudio({
+        botao, quantidade: n, custo, saldo, cota, uso, prazo: texto(cotacao?.prazo),
+        impedimento: falhou ? "Conferir Valor Novamente" : impedimento,
+        alternativa: () => sugerirRetirada(selecao, saldo, cotacao),
+      });
+      destino.replaceChildren(pe);
+      const pix = pe.querySelector(".pixPedido");
+      if (pix) pix.id = "pixPedido";
+      // Com uma única escolha o preço do botão já é o da própria opção.
+      // Preserve os valores individuais ao comparar opções ou explicar o Pix.
+      for (const opcao of botoes) {
+        const preco = opcao.querySelector(".pr");
+        preco.hidden = selecao.length === 1 && opcao.ariaPressed === "true" && !impedimento && !pix && !falhou
+          && (custo != null || preco.textContent === "Na Cota");
+      }
+      if (rural && $("porCodigo")) {
+        const grupo = $("porCodigo");
+        const padrao = botoes.find(b => b.dataset.fonte !== "sigef_parcelas" && !b.disabled);
+        const preco = grupo.querySelector(".pr");
+        preco.hidden = grupo.ariaPressed === "true" || !padrao;
+        preco.textContent = padrao?.querySelector(".pr").textContent || "";
+      }
+      const estado = falta ? "dados" : pix ? "saldo" : pe.querySelector(".precoAviso") ? "cota" : "";
+      if (estado) f.dataset.estado = estado;
+      else delete f.dataset.estado;
+      if (pessoa && contexto.fixa) gaveta.apoio(estado ? "Para " + pessoa : contexto.apoio);
       return estado;
     }
 
@@ -660,9 +625,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         if (atual !== versao || !vigente(f)) return;
         aviso(e.message);
         // A estimativa pode ter mostrado o Pix antes de a cotação falhar.
-        $("pixPedido").hidden = true;
-        botao.hidden = false;
-        botao.textContent = "Conferir Valor Novamente";
+        totais(null, true);
         botao.disabled = false;
       }
     }
@@ -680,7 +643,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         $("whyHint").textContent = n + " de 2.000 caracteres. Mínimo de " + data.minimo + ".";
         $("whyHint").classList.toggle("aviso", n > 0 && n < data.minimo);
       }
-      if (descobrir) descobrir.disabled = !nomeValido() || !motivoValido();
+      if (descobrir) descobrir.disabled = descobrir.hidden || !nomeValido() || !motivoValido();
       if (valido) timer = setTimeout(() => cotar(atual), 300);
     }
     botoes.forEach((btn, j) => {
@@ -743,6 +706,15 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     if (descobrir) {
       const item = contexto.oferta;
       let aceito = item.cota && !item.cota.cheia ? 0 : item.valor;
+      function mostrarDescoberta(cotacao = {}) {
+        const cota = cotacao.cota ?? item.cota;
+        $("rodapeDescoberta").replaceChildren(rodapePedidoEstudio({
+          botao: descobrir, acao: "Descobrir o Estado", custo: centavos(aceito),
+          saldo: centavos(cotacao.saldo_disponivel_reais), prazo: texto(cotacao.prazo),
+          cota, uso: cotacao.franquia_unidades ?? (cota && !cota.cheia ? cota.peso || 1 : 0),
+        }));
+      }
+      mostrarDescoberta();
       descobrir.onclick = async () => {
         if (!motivoValido() || !nomeValido() || enviando || descobrir.disabled) return;
         clearTimeout(timer);
@@ -755,12 +727,12 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           const total = r.custo_total_reais;
           if (!Number.isFinite(total) || total < 0 || r.preco_estimado || r.alvos_sem_fonte || r.cap_gratuito?.bloqueado)
             throw Error("Não foi possível confirmar a consulta da Quod.");
+          const mudou = centavos(total) !== centavos(aceito);
+          aceito = total;
+          mostrarDescoberta(r);
+          if (descobrir.hidden) return atualizar();
           if (r.saldo_suficiente === false) throw Error("Saldo insuficiente para consultar a Quod.");
-          if (centavos(total) !== centavos(aceito)) {
-            aceito = total;
-            descobrir.textContent = "Descobrir o Estado, " + money(total);
-            throw Error("O preço mudou. Confira antes de confirmar a descoberta.");
-          }
+          if (mudou) throw Error("O preço mudou. Confira antes de confirmar a descoberta.");
           botao.disabled = false;
           executar(envio([item], { ...corpo, total_confirmado: total }, atual, true), f, recusar);
         } catch (e) {
@@ -814,6 +786,14 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           if (!await loadPlaces(true) || !vigente(f)) return;
           $("registry").value = entrada.cartorio;
           atualizar();
+          // A prévia do resultado não autoriza o envio. Se o pedido mudar
+          // antes da resposta, só a nova cotação pode atualizar o rodapé.
+          if (!inteiro && $("registry").value && entrada.precoMatricula && !motivoValido()) {
+            const anterior = versao;
+            const total = await entrada.precoMatricula(entrada).catch(() => null);
+            if (anterior === versao && vigente(f) && Number.isFinite(total) && total >= 0)
+              totais({ custo_total_reais: total });
+          }
         });
       }
     } else atualizar();

@@ -971,11 +971,9 @@
           <button class="grande pedirLeitura" type="button" aria-expanded="false">Ler a Matrícula, {{custo}}</button>
           <section class="notaResultado confirmarLeitura" hidden>
             <h4>Confirmar Leitura</h4>
-            <p>Vamos descontar {{custo}} do saldo para ler esta matrícula com IA. Se a leitura falhar, o valor volta ao saldo.</p>
-            <div class="acoesResultado">
-              <button class="grande" type="button" data-cancelar>Cancelar</button>
-              <button class="grande bp" type="button" data-confirmar>Confirmar, {{custo}}</button>
-            </div>
+            <p>A leitura usa IA. Se falhar, o valor volta ao saldo.</p>
+            <button type="button" data-cancelar>Cancelar</button>
+            <button type="button" data-confirmar>Confirmar</button>
           </section>
         </sc-if>
       </div></sc-if>
@@ -991,7 +989,7 @@
       }));
       return {
         ...m, titulo: "Matrícula Chegou", apoio: [m.cartorio, m.data].filter(Boolean).join(", "), sucesso: true,
-        entregue: !lendo, lendo, pronta: m.status === "concluida", custo: dinheiro(m.preco),
+        entregue: !lendo, lendo, pronta: m.status === "concluida", custo: m.preco === 0 ? "Na Cota" : dinheiro(m.preco),
         falhou: ["falhou", "ilegivel"].includes(m.status), donos, titulares: m.donas ? "Donas" : "Donos", onus,
       };
     }
