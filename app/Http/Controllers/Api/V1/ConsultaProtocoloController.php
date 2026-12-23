@@ -176,6 +176,10 @@ class ConsultaProtocoloController extends Controller
             ], $request);
         }
 
+        if ($spec instanceof \App\Services\Api\EspecificacaoKycEmpresa) {
+            return $this->responderKyc($request, $lote, $spec);
+        }
+
         $projecao = app(\App\Services\Api\BuscaNacional\ProjecaoBuscaNacional::class);
         $linhas = ConsultaResultado::where('consulta_lote_id', $lote->id)->get(['resultado_dados', 'consultado_em']);
         $dados = [];
@@ -225,6 +229,60 @@ class ConsultaProtocoloController extends Controller
             codeMessage: 'OK',
             data: [$projecao->projetar($lote, $dados, $linhas->first()?->consultado_em)],
             billable: $preco > 0 || $cotaGasta,
+            price: $preco,
+            request: $request,
+        ), $request);
+    }
+
+    /** KYC de empresa: `202` enquanto roda, `200` com veredito e blocos. Não cobra nem fala com origem. */
+    private function responderKyc(Request $request, ConsultaLote $lote, \App\Services\Api\EspecificacaoKycEmpresa $spec): JsonResponse
+    {
+        $cobrado = (float) ($lote->creditos_cobrados ?? 0);
+
+        if (in_array($lote->status, [ConsultaLote::STATUS_PENDENTE, ConsultaLote::STATUS_PROCESSANDO], true)) {
+            return RespostaApi::json(202, RespostaApi::envelope(
+                code: 202,
+                codeMessage: 'KYC em execução.',
+                data: [[
+                    'protocolo' => (string) $lote->id,
+                    'estado' => 'processando',
+                    'iniciada_em' => $lote->created_at?->toIso8601String(),
+                    'intervalo_consulta_segundos' => $spec->limites()['intervalo_consulta_segundos'],
+                ]],
+                billable: true,
+                price: $cobrado,
+                request: $request,
+            ), $request);
+        }
+
+        $linha = ConsultaResultado::where('consulta_lote_id', $lote->id)->first();
+        if ($lote->status === ConsultaLote::STATUS_ERRO && $linha === null) {
+            return RespostaApi::resultado6xx(601, 'O KYC falhou ao iniciar.', [
+                (string) ($lote->error_message ?: 'Falha interna ao iniciar o KYC.'),
+                'O valor foi devolvido ao seu saldo.',
+            ], $request);
+        }
+
+        $devolvido = round((float) SaldoTransacao::where('type', 'consulta_refund')
+            ->where('source_type', ConsultaLote::class)
+            ->where('source_id', $lote->id)
+            ->sum('amount'), 2);
+        $preco = max(0.0, round($cobrado - $devolvido, 2));
+        $partes = (array) ($lote->resultado_resumo['kyc']['partes'] ?? []);
+        $documento = (string) ($lote->participantes()->value('documento')
+            ?? \App\Models\Cliente::whereKey($linha?->cliente_id)->value('documento'));
+
+        return RespostaApi::json(200, RespostaApi::envelope(
+            code: 200,
+            codeMessage: 'OK',
+            data: [[
+                'protocolo' => (string) $lote->id,
+                'documento' => $documento === '' ? null : '***'.substr($documento, -4),
+                'consultado_em' => $linha?->consultado_em?->toIso8601String(),
+                'partes' => $partes,
+                'devolvido' => $devolvido,
+            ] + $spec->projetarResposta((array) $linha?->resultado_dados, $partes)],
+            billable: $preco > 0,
             price: $preco,
             request: $request,
         ), $request);

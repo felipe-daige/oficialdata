@@ -23,7 +23,7 @@ it('registra a fonte interna com gate de depósito e sem venda avulsa', function
         ->and($this->fonte->custoCreditos())->toBe(0.89)
         // tests/Pest.php zera a lista no beforeEach: aqui vale a config versionada.
         ->and((require config_path('advocacia.php'))['fontes_exigem_deposito'])->toContain('quod_restritivo_acoes')
-        ->and(config('advocacia.fontes_publicas_liberadas'))->not->toContain('quod_restritivo_acoes');
+        ->and((require config_path('advocacia.php'))['fontes_publicas_liberadas'])->toContain('quod_restritivo_acoes');
 });
 
 it('usa o id, o documento e o custo do tipo de pessoa', function ($tipo, $doc, $campo, $id, $custo) {

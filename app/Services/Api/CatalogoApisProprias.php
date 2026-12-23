@@ -115,6 +115,9 @@ class CatalogoApisProprias
         EspecificacaoCibImovel::class,
         EspecificacaoSiamProcessos::class,
 
+        // KYC de empresa (23/12/2026): multi-fonte, só admin até o smoke pago.
+        EspecificacaoKycEmpresa::class,
+
         // Rural: SICAR lido por nós (2026-10-20). `integravel()` de cada uma segue o provider da
         // fonte — voltar à revenda fecha a porta.
         EspecificacaoCarImovel::class,

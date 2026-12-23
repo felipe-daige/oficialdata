@@ -92,6 +92,17 @@ Route::prefix('v1')
                 ->name("consultas.{$slugBusca}");
         }
 
+        $kyc = $catalogoRotas->porSlug(\App\Services\Api\EspecificacaoKycEmpresa::SLUG);
+        if ($kyc !== null && $catalogoRotas->roteavel($kyc)) {
+            $slugKyc = $kyc->slug();
+            Route::post("/orcamento/{$slugKyc}", [\App\Http\Controllers\Api\V1\KycEmpresaController::class, 'orcamento'])
+                ->middleware("api.escopo:{$slugKyc}")
+                ->name("orcamento.{$slugKyc}");
+            Route::post("/consultas/{$slugKyc}", \App\Http\Controllers\Api\V1\KycEmpresaController::class)
+                ->middleware(["api.escopo:{$slugKyc}", 'api.idempotencia'])
+                ->name("consultas.{$slugKyc}");
+        }
+
         // Cadeia dominial (BETA): pedido grátis, orçamento do cartório e aprovação. Controllers próprios.
         $cadeia = $catalogoRotas->porSlug(\App\Services\Api\EspecificacaoRegistradoresCadeiaDominial::SLUG);
         if ($cadeia !== null && $catalogoRotas->roteavel($cadeia)) {

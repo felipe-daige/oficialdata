@@ -41,6 +41,8 @@ $fontesPublicasValidadas = [
     'cadastro_quod',
     // Renda presumida (#83): entrou depois de 3 smokes — a base cobre parte dos CPFs (1 de 3 com dado).
     'renda_presumida',
+    // Cobranças no Quod (#32/#34), do KYC de empresa. Sem card: quem a pede é a composição do KYC.
+    'quod_restritivo_acoes',
     // TCU — contas julgadas irregulares (PF/PJ) e o recorte eleitoral (só CPF), fontes NOVAS sem
     // par na revenda. Portal público do TCU, R$ 0 de provedor, medido ao vivo em 2026-09-29
     // (negativas no nosso CNPJ/CPF, positiva na SISTAL, que consta da lista pública).
