@@ -142,6 +142,17 @@ return new class extends Migration
             $table->index('tem_pendencias');
         });
 
+        // Uma leitura por pessoa e ocorrência, inclusive para vencimentos sem alerta na Central.
+        Schema::create('monitoramento_leituras', function (Blueprint $table) {
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->foreignId('assinatura_id')->constrained('monitoramento_assinaturas')->cascadeOnDelete();
+            $table->string('mudanca', 64);
+            $table->timestamp('visto_em');
+            $table->jsonb('vencimento')->nullable();
+            $table->primary(['user_id', 'assinatura_id', 'mudanca']);
+            $table->index('assinatura_id');
+        });
+
         // Alertas e histórico das execuções.
         Schema::create('alertas', function (Blueprint $table) {
             $table->id();
@@ -232,6 +243,7 @@ return new class extends Migration
         Schema::dropIfExists('monitoramento_execucoes');
         Schema::dropIfExists('alerta_auditorias');
         Schema::dropIfExists('alertas');
+        Schema::dropIfExists('monitoramento_leituras');
         Schema::dropIfExists('monitoramento_consultas');
         Schema::dropIfExists('consulta_lote_participantes');
         Schema::dropIfExists('consulta_lotes');

@@ -13,25 +13,24 @@ tags: [produtos, consulta-cnpj]
 
 ## Monitoramento no Estúdio
 
-- [x] 20/12/2026 — A lista e o detalhe usam a mesma [identificação de fichas](../../plataforma/design-system/README.md#identificação-de-fichas-no-estúdio) para pessoas e empresas.
+- [x] 22/12/2026 | Em `/app/monitoramento?estudio=1`, o titular administrador vê a carteira, os avisos por ocorrência e o limite editável. Acompanhando conta as fichas ativas e pausadas. Por Mês soma as ativas com 30, 4, 2 ou 1 verificações para a cadência diária, semanal, quinzenal ou mensal. A renovação segue a validade. O saldo previsto é a diferença para o limite. O freio de consumo continua considerando o gasto efetivo do ciclo.
+- [x] A lista usa ícones com o nome de cada fonte, busca por nome ou documento, inclusive CNPJ alfanumérico, e filtros com contagem. Pausados ficam sem custo e sem próxima data. A ação **Acompanhar Pessoa ou Empresa** ainda abre a contratação existente e fica fixa embaixo no celular.
 
-Log 20/12/2026 — A classificação usa `Documento` para distinguir CPF de CNPJ, inclusive alfanumérico. Grupos mantêm o símbolo coletivo.
+**O Que Mudou** reúne os alertas da Central pelo ciclo, o vencimento na janela de `AvaliarMudancaSituacao` e novos títulos em `protestos.registros`, inclusive com a situação ainda positiva. A primeira resposta serve de referência. Falhas não apagam a referência. A data é exclusivamente `data_protesto`. Quando ausente ou inválida, aparece **Data Não Informada pela Fonte**. O horário de detecção usa São Paulo.
 
-- [x] 20/12/2026 — A carteira busca a última execução datada de cada assinatura em lote, inclusive erros. A fila de atenção compara separadamente os dois ciclos de sucesso mais recentes e mantém a janela de 45 dias. Renovações usam alvo, produto e conta. Somente CNPJs entram no custo do grupo.
+**Marcar como Visto** usa `POST /app/monitoramento/assinatura/{id}/visto/{mudanca}` com assinatura relativa, autorização da conta e registro idempotente em [`monitoramento_leituras`](../../plataforma/schema.md). A leitura pertence ao usuário e preserva a ocorrência no histórico. Como a reemissão atualiza a mesma linha em `certidoes`, a leitura de um vencimento de renovação também guarda a fonte, a situação, a validade e o instante encontrados pelo servidor. O estado da Central continua independente.
 
-Log de 20/12/2026 — Filtros e edição de frequência conferidos nos dois temas. O teste com 240 assinaturas passou de 9.432 para 43 consultas SQL com cache quente e chegou a 38 com a soma agrupada dos consumos de cota. [Medições dos seis painéis](../../plataforma/sidebar.md#desempenho-dos-painéis-do-estúdio).
+- [x] 22/12/2026 | A gaveta menor abre pela linha da carteira ou pelo cartão da ocorrência. O cabeçalho identifica o alvo. As duas colunas mostram situação, frequência, próxima e última verificação e custo mensal. As datas das verificações seguem o horário de São Paulo. **O Que Verificamos** usa a resposta disponível por fonte, distinguindo a primeira leitura, a falta de resposta e a validade da certidão. No **Histórico**, o aviso aberto fica destacado e a data do protesto acompanha o valor.
+- [x] **Pausar** e **Retomar** usam as rotas da assinatura. Para várias renovações no mesmo alvo, a escolha da certidão determina a assinatura. A gaveta bloqueia novo envio até a resposta, inclusive depois de fechar e reabrir.
+- [ ] A contratação e a edição na gaveta dependem da ponte de Pessoa e do rodapé de preço na `main`. Até a integração, **Mudar o Que Acompanhar** leva à frequência na carteira padrão ou às renovações quando o agendamento segue a validade. A gaveta de detalhes não altera a composição da assinatura.
 
-- [x] 20/12/2026 — O titular segue o [padrão do Estúdio](../../plataforma/design-system/README.md#nomes-e-documentos-no-estúdio) em alertas, lista e detalhes do monitoramento.
+- [x] 20/12/2026 | A lista e o detalhe usam a [identificação de fichas](../../plataforma/design-system/README.md#identificação-de-fichas-no-estúdio) por CPF ou CNPJ. Grupos mantêm o símbolo coletivo. Somente CNPJs entram no custo do grupo.
 
-Log 20/12/2026 — Conferidos o filtro sem acentos e a identificação do diálogo pelo nome visível do titular.
+A carteira busca a última execução datada de cada assinatura em lote, inclusive erros. A fila de atenção original compara os dois ciclos de sucesso mais recentes e mantém a janela de 45 dias. Renovações usam alvo, produto e conta. [Medições dos seis painéis](../../plataforma/sidebar.md#desempenho-dos-painéis-do-estúdio).
 
-- [x] 20/12/2026 — **Novo monitoramento** fica no cabeçalho. A estimativa mensal aparece antes da busca e dos filtros da carteira.
+Log de 22/12/2026 | Carteira, prévia de carregamento, alteração do limite e baixa individual dos avisos em `EstudioMonitoramentoTest` e `estudio-monitoramento.mjs`.
 
-Log de 20/12/2026 — Conferidos acesso à contratação e cabeçalho nos dois temas, inclusive em 320 px.
-
-- [x] Em `/app/monitoramento?estudio=1`, a carteira mostra a quantidade de itens filtrados. No painel de cada assinatura, o seletor exibe a estimativa mensal da opção selecionada. A lista identifica até três marcas distintas do catálogo por linha. O painel detalha as verificações com a marca de cada fonte ou um ícone quando não há logo. A alteração só é enviada ao salvar. Pausa e retomada continuam independentes da frequência.
-
-Log de 20/12/2026 — Revisão da carteira e dos controles do painel sem mudanças nas regras de cobrança ou de cadência.
+Log de 22/12/2026 | Detalhes com histórico por ocorrência, pausa e retomada em `estudio-monitoramento.mjs`. Controle de reenvio e erros em `estudio-paineis.mjs`.
 
 ## Atalhos de certidões do Estúdio
 

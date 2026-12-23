@@ -235,7 +235,7 @@ class RenovacaoCertidao
                 ->where(fn ($q) => $q->where('alvo_tipo', 'cliente')->whereIntegerInRaw('cliente_id', $clientes))
                 ->orWhere(fn ($q) => $q->where('alvo_tipo', 'participante')->whereIntegerInRaw('participante_id', $participantes)))
             ->orderByRaw('emitida_em DESC NULLS LAST, valida_ate DESC NULLS LAST, id DESC')
-            ->get(['id', 'tipo', 'status', 'valida_ate', 'alvo_tipo', 'cliente_id', 'participante_id']);
+            ->get(['id', 'tipo', 'status', 'valida_ate', 'alvo_tipo', 'cliente_id', 'participante_id', 'updated_at']);
         $porAssinatura = [];
         foreach ($certidoes as $c) {
             $alvo = $this->refDe($c);

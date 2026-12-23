@@ -736,6 +736,8 @@ Route::middleware([
 
         // Assinaturas
         Route::post('/assinatura', [MonitoramentoController::class, 'criarAssinatura'])->name('assinatura.criar');
+        Route::post('/assinatura/{id}/visto/{mudanca}', [MonitoramentoController::class, 'marcarMudancaVista'])
+            ->whereNumber('id')->where('mudanca', '[a-f0-9]{64}')->middleware('signed:relative')->name('assinatura.visto');
         Route::post('/assinatura/{id}/pausar', [MonitoramentoController::class, 'pausarAssinatura'])->name('assinatura.pausar');
         Route::post('/assinatura/{id}/reativar', [MonitoramentoController::class, 'reativarAssinatura'])->name('assinatura.reativar');
         // Trocar a cadência de um monitoramento já contratado. Ação própria em vez de

@@ -19,21 +19,22 @@ const html = componentes(`<!doctype html>
 <div class="entry"><button data-open="assinatura">São Paulo</button></div>
 <div class="empty" hidden>Sem resultados</div>
 <template data-monitoramento id="assinatura" data-titulo="Marina da Costa" data-selo="pessoa" data-apoio="529.982.247-25">
-    <section>
-    <form data-update action="/frequencia">
-        <input type="hidden" name="_method" value="PATCH">
-        <select name="dias">
-            <option value="30" data-cost="Mensal" selected>30 dias</option>
-            <option value="7" data-cost="Semanal">7 dias</option>
-        </select>
-        <output></output><button class="primary" name="salvar">Salvar Frequência</button>
-    </form>
-    <form data-update action="/pausar"><button class="secondary">Pausar Monitoramento</button></form>
-    </section>
-    <div role="alert"></div>
+    <div class="monDados"><span data-situacao>Ativo</span></div>
+    <label>Certidão para Pausar ou Retomar
+        <select data-renovacao><option value="1">Federal</option><option value="2">Trabalhista</option></select>
+    </label>
+    <div class="monPe">
+        <p role="alert"></p>
+        <div>
+            <form data-update="1" action="/pausar"><input type="hidden" name="_token" value="teste"><button class="grande">Pausar</button></form>
+            <form data-update="2" action="/retomar" hidden><button class="grande">Retomar</button></form>
+            <a href="/carteira" class="grande bp">Mudar o Que Acompanhar</a>
+        </div>
+    </div>
 </template>
 <script src="/js/estudio-titulos.js"></script>
 <script src="/js/estudio-identidade.js"></script>
+<script src="/js/estudio-consumo.js"></script>
 <script src="/js/estudio-navegacao.js"></script>
 <script src="/js/estudio-gaveta.js"></script>
 <script src="/js/estudio-modos.js"></script>
@@ -69,7 +70,7 @@ async function testar(width, tema) {
         if (pathname === "/arquivos" && request.method() === "POST") return route.fulfill({ status: 204 });
         if (pathname === "/pausar" && request.method() === "POST")
             return route.fulfill({ status: 409, json: { message: "Pausa indisponível." } });
-        if (pathname === "/frequencia" && request.method() === "POST") {
+        if (pathname === "/retomar" && request.method() === "POST") {
             changes++;
             await release.promise;
             return route.fulfill({ status: 422, json: { message: "Tente novamente." } });
@@ -84,21 +85,25 @@ async function testar(width, tema) {
     assert.equal(await page.locator(".entry").isVisible(), false);
     await page.fill("#q", "sao");
     await page.click("[data-open]");
-    const dialog = await conferirGaveta(page, "Marina da Costa", "Salvar Frequência");
-    const save = dialog.locator(".pe button");
-    assert.ok(await save.isDisabled());
-    await dialog.locator("select").selectOption("7");
-    assert.equal(await dialog.locator("output").textContent(), "Semanal");
-    // O servidor permanece bloqueado até a segunda tentativa, inclusive em hosts lentos.
-    const sent = page.waitForRequest((request) => request.method() === "POST");
+    const dialog = await conferirGaveta(page, "Marina da Costa");
+    const save = dialog.locator(".pe button:visible");
+    const selecao = dialog.locator("[data-renovacao]");
+    assert.equal(await save.innerText(), "Pausar");
+    await selecao.selectOption("2");
+    assert.equal(await save.innerText(), "Retomar");
+    const sent = page.waitForRequest(request => request.method() === "POST");
     try {
         await save.click();
-        const corpo = (await sent).postData();
-        assert.match(corpo, /name="dias"\s+7/);
-        assert.match(corpo, /name="_method"\s+PATCH/);
+        assert.ok((await sent).url().endsWith("/retomar"));
         assert.ok(await save.isDisabled());
-        await dialog.locator("form").first().evaluate((form) => form.requestSubmit());
+        assert.ok(await selecao.isDisabled());
+        assert.ok(await dialog.locator(".pe a").evaluate(el => el.inert));
+        await dialog.locator("form:visible").evaluate(form => form.requestSubmit());
         assert.equal(await dialog.locator(".painelItem").getAttribute("aria-busy"), "true");
+        await escaparGaveta(page, page.locator("[data-open]"));
+        await page.click("[data-open]");
+        assert.ok(await save.isDisabled());
+        assert.equal(await selecao.inputValue(), "2");
     } finally {
         release.resolve();
     }
@@ -107,9 +112,8 @@ async function testar(width, tema) {
     assert.ok(await save.isEnabled());
     await escaparGaveta(page, page.locator("[data-open]"));
     await page.click("[data-open]");
-    assert.equal(await dialog.locator("select").inputValue(), "30");
-    assert.ok(await save.isDisabled());
-    await dialog.getByText("Pausar Monitoramento").click();
+    assert.equal(await selecao.inputValue(), "1");
+    await save.click();
     await dialog.getByText("Pausa indisponível.").waitFor();
     await escaparGaveta(page, page.locator("[data-open]"));
 

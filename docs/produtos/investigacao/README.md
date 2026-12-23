@@ -10,6 +10,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 ## Piloto administrativo
 
 - [x] 23/12/2026 | **PDF**, no menu da ficha, baixa a Ficha da Pessoa ou da Empresa gerada no servidor, com resumo, patrimônio, linha do tempo, fontes e os comprovantes anexados ([estrutura](../../plataforma/pdf.md#ficha-da-pessoa-e-da-empresa)). A impressão da própria tela saiu.
+- [x] 22/12/2026 | O [Monitoramento](../consulta-cnpj/README.md#monitoramento-no-estúdio) mostra o limite, a previsão mensal e as mudanças da carteira. Cada aviso tem leitura por usuário.
+
 - [x] 22/12/2026 | Após adicionar uma ficha, a gaveta pergunta **O que quer saber?**. Bens mostra **Participações Societárias**. Para imóveis de um único alvo, o CNPJ identifica a empresa e o CPF usa o campo Sexo apenas quando ficha e documento coincidem. Na ausência do campo, o título usa o primeiro nome disponível. Sem nome ou com vários alvos, usa **Imóveis Encontrados**.
 
 - [x] 22/12/2026 | No Estúdio, cada item ocupa uma linha. Quando dois dados precisam ficar juntos, a vírgula separa as informações. A regra vale também para os exemplos, rótulos acessíveis e títulos das abas. Os documentos mascarados preservam a grafia de origem.
@@ -22,7 +24,7 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 - [x] 22/12/2026 | Itens do Quadro usa a gaveta menor, com busca e uma linha por resultado.
 
-- [x] 22/12/2026 | Em **Documentos**, envio e arquivos de uma consulta abrem em **Ver um Item**. O download fica no pé quando há um arquivo aberto. A assinatura do **Monitoramento** mantém a frequência, a estimativa e as ações de pausar ou retomar.
+- [x] 22/12/2026 | Em **Documentos**, envio e arquivos de uma consulta abrem em **Ver um Item**. O download fica no pé quando há um arquivo aberto. No **Monitoramento**, a gaveta menor mostra os resultados por fonte e o histórico. Pausar ou retomar fica no pé, ao lado de **Mudar o Que Acompanhar**.
 
 - [x] 22/12/2026 | Na ficha, **Nesta Ficha** usa o índice fixo quando há espaço. Em telas compactas, abre a lista de seções em **Ver um Item**. **Fontes do Nome** mostra nome, documento, origens e datas. **Registrar Tentativa** apresenta os três resultados e a anotação da ficha antes de confirmar.
 
@@ -146,9 +148,9 @@ Log de 20/12/2026 — Marca resolvida uma vez por fonte da página atual, sem co
 
 Log de 20/12/2026 — Revisão em Chromium com dados fictícios, em desktop e celular, nos dois temas.
 
-- [x] 20/12/2026 — [Monitoramento](../consulta-cnpj/README.md#monitoramento-no-estúdio) permite limpar busca e situação de uma vez e consultar a estimativa mensal da frequência escolhida antes de salvar.
+- [x] 20/12/2026 — [Monitoramento](../consulta-cnpj/README.md#monitoramento-no-estúdio) permite limpar busca e situação de uma vez. A estimativa mensal fica na carteira e no detalhe.
 
-Log de 20/12/2026 — Lista e painel lateral de Monitoramento com marcas institucionais do catálogo, ícones, contagem de resultados e cabeçalho fixo no painel.
+Log de 20/12/2026 | Contagem de resultados e cabeçalho fixo no painel do Monitoramento.
 
 - [x] 20/12/2026 — [Documentos](../arquivos/README.md#documentos-no-estúdio) organiza a lista em colunas no desktop e mantém o download junto ao nome no celular.
 
@@ -174,7 +176,7 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 
 - [x] 20/12/2026 — Situação do CPF precede Dados pessoais. Ficha e painel combinam a identidade com os dados do quadro, preservam divergências, omitem “SEM DESCRIÇÃO.” e mostram a filiação em Parentes quando já existe o vínculo direto com o mesmo nome. O botão Indisponível mantém o formato da consulta com ícone de bloqueio e sem ação.
 
-- [x] 20/12/2026 — Documentos e Monitoramento usam as rotas de arquivos e da carteira com `?estudio=1`, a mesma checagem de titular administrador e respostas privadas. Sem o parâmetro, as telas existentes continuam disponíveis. Upload, visualização, exclusão, pausa, retomada e frequência passam pelos controles originais. A contratação abre o fluxo de Consultas e os ajustes de armazenamento, grupos e limites permanecem nos painéis completos.
+- [x] 20/12/2026 — Documentos e Monitoramento usam as rotas de arquivos e da carteira com `?estudio=1`, a mesma checagem de titular administrador e respostas privadas. Sem o parâmetro, as telas existentes continuam disponíveis. O envio, a visualização e a exclusão de arquivos continuam nos controles originais. O Monitoramento usa as rotas de limite, pausa e retomada da carteira.
 
 - [x] 20/12/2026 — A ficha mantém os presets por documento, mesmo sem oferta no catálogo. Apenas `cadastro_pf` informa a situação do CPF. Empresas usa `participacao_societaria` (base nacional da Receita). As fontes retiradas dos atalhos continuam no catálogo completo conforme a disponibilidade da conta e os resultados anteriores seguem no histórico.
 
@@ -507,6 +509,10 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 - 22/12/2026 | Ver Imóvel Rural ganhou cotação por fonte, parcelas do SIGEF, mapa do CAR e atualização do CCIR na gaveta.
 
 - 22/12/2026 | A matrícula passou a exibir o PDF e a leitura na gaveta. O teste cobre confirmação, clique duplo, retomada, estorno e isolamento entre contas.
+
+- 22/12/2026 | Detalhes de Monitoramento com as ocorrências vistas e as ações da assinatura. A edição continua na carteira padrão até a ligação à nova contratação.
+
+- 22/12/2026 | Monitoramento com indicadores, avisos por ocorrência, filtros e busca por nome, CPF ou CNPJ.
 
 - 22/12/2026 | Pessoas e Resumo exibem os alvos guardados com acesso à consulta e à ficha do dono confirmado.
 

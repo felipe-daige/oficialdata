@@ -19,7 +19,7 @@
         const quantidades = {
             itens: document.querySelector(".reportList")?.querySelectorAll("article").length ?? contar("#list .entry"),
             convites: contar(".reportList + h2 + .reportList article"),
-            alertas: contar("#alerts > button"),
+            alertas: contar("#avisos > article"),
             ofertas: contar(".reportOffers article, .studioPlans article"),
             paginacao: contar(".pagination"),
         };
@@ -89,22 +89,34 @@
         };
     }
     function monitoramento(n) {
+        const botao = '<a class="primary acompanhar">' + icone("plus") + 'Acompanhar Pessoa ou Empresa</a>';
+        const indicadores = ["Acompanhando", "Por Mês", "Limite do Mês"].map((texto, i) => {
+            const tag = i === 2 ? "button" : "div";
+            return `<${tag}><span class="ico" data-icon="${["users", "wallet", "calendar"][i]}"></span>
+                <span>${texto}</span><strong>${barra(89, 16)}</strong><span>${barra(96)}</span></${tag}>`;
+        }).join("");
+        const avisos = n("alertas");
+        const novidades = avisos ? `<div id="avisos">${repetir(avisos, () => `<article class="panel monAviso">
+            <div class="monChamada">${caixa(42)}<div><h3>${barra(148, 14)}</h3><b>${barra(184)}</b><small>${barra(157)}</small></div></div>
+            <dl>${repetir(2, () => `<div><dt>${barra(84)}</dt><dd>${barra(91)}</dd></div>`)}</dl>
+            <div class="monAcoes"><button>${barra(104)}</button><button>${barra(121)}</button></div></article>`)}</div>`
+            : `<div class="panel monVazio">${caixa(42)}<div><b>${barra(171, 14)}</b><small>${barra(199)}</small></div></div>`;
+        const colunas = ["Monitorado", "Itens", "Frequência", "Próxima", "Por Mês", "Situação"];
         const itens = linhas(n("itens", 7), j => `<div class="entry">
             <button class="open">${caixa(42)}<span><b>${nome(j)}</b><small>${barra(143)}</small></span></button>
-            <div class="context"><div class="brands">${caixa(32)}${caixa(32)}${caixa(32)}</div>
-            ${barra(108)}<small>${barra(86)}</small></div>
-            <div class="date">${barra(103)}<small>${barra(95)}</small></div>
-            <div class="tag"><span>${barra(70)}</span></div><span class="end">${caixa(17)}</span></div>`);
+            <div class="monIcones">${repetir(3, () => caixa(30))}</div>
+            ${colunas.slice(2, 5).map(rotulo => `<div class="monDado"><small>${rotulo}</small>${barra(74)}</div>`).join("")}
+            <div class="tag">${barra(73)}</div><span class="end">${caixa(17)}</span></div>`);
         return {
-            actions: acao("plus", "Novo", "monitoramento"),
-            intro: resumo(`${icone("wallet")} Estimativa mensal <b>${barra(91)}</b>`),
-            conteudo: `<div id="alerts">${repetir(n("alertas"), () => `<button>${caixa(42)}${barra("56%")}</button>`)}</div>
-                <div class="flex" id="bar"><div class="search">${icone("busca")}<input type="search" id="q" placeholder="Nome, CPF ou CNPJ"></div>
-                ${filtros([["list", "Todos"], ["bell", "Atenção"], ["check", "Sem alerta"], ["pause", "Pausados"]])}</div>
-                <div class="line results">${barra(148)}</div>
-                <div id="list" class="panel mon"><div class="columns"><span>Monitorado</span><span>Fontes e frequência</span><span>Verificações</span><span>Situação</span></div>
-                ${itens}</div><div class="bottom"><a>${icone("clock")}Histórico</a>
-                <a>${icone("users")}Gerenciar grupos e limites</a></div>`,
+            actions: botao, intro: "",
+            conteudo: `<section class="monResumo">${indicadores}</section>
+                <section class="monMudancas"><h2>O Que Mudou</h2>${novidades}</section>
+                <div class="flex" id="bar"><div class="flex" id="chips">${["Todos", "Com Aviso", "Pausados"].map((texto, i) =>
+                    `<button aria-pressed="${i === 0}">${texto} <span>${barra(13)}</span></button>`).join("")}</div>
+                <div class="search">${icone("busca")}<input type="search" placeholder="Nome, CPF ou CNPJ"></div></div>
+                <div class="line results">${barra(140)}</div>
+                <div id="list" class="panel mon"><div class="columns">${colunas.map(c => `<span>${c}</span>`).join("")}</div>
+                ${itens}</div><div class="bottom"><a>${icone("clock")}Histórico</a><a>${icone("users")}Gerenciar Grupos e Limites</a></div>`,
         };
     }
     function tarefas(n) {
