@@ -58,6 +58,8 @@ class CatalogoApisProprias
         EspecificacaoCertidaoTjmgCivel::class,
         EspecificacaoCertidaoTjmgCriminal::class,
         EspecificacaoCndt::class,
+        // CND Federal pelo robô da Receita (23/12/2026), nunca pela revenda.
+        EspecificacaoCndFederal::class,
         EspecificacaoCndMunicipalDireta::class,
         // Certidão de IPTU do imóvel (28/11/2026): a GERAL, canônica da chave. Os endpoints por
         // cidade saem do mapa de cidades em `especificacoes()`.
