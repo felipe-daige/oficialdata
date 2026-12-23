@@ -106,8 +106,13 @@ export const JS_ESTADO_CAPTCHA = `(()=>{const fr=[...document.querySelectorAll("
 
 /** Onde a área da página começa na TELA (X11): posição da janela mais as barras do Chrome. */
 export const JS_ORIGEM_VIEWPORT = '(()=>{const b=Math.max(0,(window.outerWidth-window.innerWidth)/2);return{x:window.screenX+b,y:window.screenY+window.outerHeight-window.innerHeight-b,r:window.devicePixelRatio||1}})()';
-/** O ponteiro da TELA está mesmo sobre o ponto (x,y) da página? `:hover` só acompanha o mouse de verdade. */
-export const jsSobPonteiro = (x, y) => `(()=>{const e=document.elementFromPoint(${Number(x)},${Number(y)});const h=[...document.querySelectorAll(":hover")].pop();return!!(e&&h&&(e===h||e.contains(h)||h.contains(e)))})()`;
+/**
+ * O ponteiro da TELA está mesmo sobre o ponto (x,y) da página? `:hover` só acompanha o mouse de verdade.
+ * O elemento do ponto tem de estar ENTRE os `:hover`, não ser o último deles: sobre um `<label>` o
+ * navegador também marca o campo do rótulo, que vem depois no documento (medido em 23/12/2026:
+ * ponto=LABEL, último hover=INPUT, ponteiro certo e conferência recusando).
+ */
+export const jsSobPonteiro = (x, y) => `(()=>{const e=document.elementFromPoint(${Number(x)},${Number(y)});return!!e&&[...document.querySelectorAll(":hover")].includes(e)})()`;
 
 /** Diagnóstico quando o `:hover` não confere: o que está no ponto e o que a página acha que está sob o ponteiro (sem dado do contribuinte). */
 export const jsDiagnosticoPonteiro = (x, y) => `(()=>{const d=e=>e?(e.tagName+(e.id?"#"+e.id:"")+(typeof e.className==="string"&&e.className?"."+e.className.trim().split(/\\s+/).slice(0,2).join("."):"")).slice(0,60):"-";const h=[...document.querySelectorAll(":hover")];return "ponto="+d(document.elementFromPoint(${Number(x)},${Number(y)}))+" hover="+d(h[h.length-1])+" n="+h.length+" vp="+innerWidth+"x"+innerHeight+" scr="+screenX+","+screenY+" out="+outerWidth+"x"+outerHeight})()`;
