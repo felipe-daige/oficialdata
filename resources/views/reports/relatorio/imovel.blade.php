@@ -10,9 +10,10 @@
     };
     $confRotulo = ['confere' => 'Confere', 'nao_confere' => 'Não confere', 'nao_verificavel' => 'Não verificável'];
     // Ficha do Imóvel: quem comprou lá não tem saldo, plataforma nem o suporte da OficialData.
-    $anunciar = ($modo ?? 'compra') === 'anunciar';
+    $modo ??= 'compra';
+    $anunciar = $modo === 'anunciar';
     // Meu imóvel está regular? (22/12/2026): quem pede é o dono, sem certidão de pessoa.
-    $regular = ($modo ?? 'compra') === 'regular';
+    $regular = $modo === 'regular';
     $papel = ($anunciar || $regular) ? 'Dono' : 'Vendedor';
     $cib ??= null;
     $conferenciaCib ??= null;
