@@ -5,7 +5,7 @@ import vm from 'node:vm';
 const {
   validarPedidoCertidao, nascimentoParaTeclas, periodoConsulta, interpretarPorta, interpretarEmissao, semCertidaoNoPeriodo,
   emitirCertidao, atenderCertidao, freioCertidoes, jsConsultar, JS_ESPIAO, JS_RESUMO_ESPIAO, JS_DESAFIO_VISIVEL, jsBotao, jsCampo,
-  JS_ORIGEM_VIEWPORT, jsSobPonteiro, trajeto,
+  JS_ORIGEM_VIEWPORT, jsSobPonteiro, trajeto, jsDiagnosticoPonteiro,
 } = await import('../ferramentas/rfb-certidoes.mjs');
 
 test('pedido: cada tipo com o seu documento, PF exige nascimento válido, obra completa a aferição', () => {
@@ -44,7 +44,7 @@ test('emissão: PDF, processando, estado definitivo e erro são quatro desfechos
 });
 
 test('as expressões que vão ao navegador compilam', () => {
-  for (const js of [JS_ESPIAO, `(${JS_RESUMO_ESPIAO})`, `(${JS_DESAFIO_VISIVEL})`, jsBotao('Emitir Certidão'), jsCampo('niContribuinte'), JS_ORIGEM_VIEWPORT, jsSobPonteiro(12, 34),
+  for (const js of [JS_ESPIAO, `(${JS_RESUMO_ESPIAO})`, `(${JS_DESAFIO_VISIVEL})`, jsBotao('Emitir Certidão'), jsCampo('niContribuinte'), JS_ORIGEM_VIEWPORT, jsSobPonteiro(12, 34), jsDiagnosticoPonteiro(12, 34),
     jsConsultar({ pedido: { tipo: 'OBRA', ni: '900012345678', afericao: '000' }, idConsulta: 'x', hoje: new Date('2026-12-22T12:00:00Z') })]) {
     assert.doesNotThrow(() => new Function(`return ${js}`));
   }
@@ -104,6 +104,7 @@ const abaFalsa = ({ porta = { s: 200, t: '{"status":"Sucesso","idConsulta":"id-1
       if (expr.startsWith('(window.__rfbCert||[]).map')) return estado.espiao.map((r, i) => ({ i, u: r.u.replace(/^(.*\/)?api\//, ''), s: r.s, n: r.t.length }));
       if (expr.startsWith('String(((window.__rfbCert||[])[')) return estado.espiao[Number(expr.match(/\[(\d+)\]/)[1])].t;
       if (expr.includes('frame=challenge')) return desafio;
+      if (expr.includes('"ponto="')) return 'ponto=INPUT hover=DIV n=9';
       if (expr.includes('outerHeight')) return { x: 10, y: 153, r: 1 };
       if (expr.includes(':hover')) return estado.alinhado ?? true;
       if (expr.includes('api/consulta') && expr.includes('seg-via')) return estado.consultas.shift() ?? { http: 200, status: null, mensagem: 'Não existe certidão emitida', certidoes: [] };
@@ -186,6 +187,7 @@ test('mouse da tela fora do ponto, ou X11 mudo: o clique volta a ser o do Chrome
     assert.equal(tela.trilha.some((e) => e[0] === 'clicar'), false, `${nome}: nada clicado pela tela`);
     assert.ok(tela.diretos >= 2, `${nome}: campo e botão pelo Chrome`);
     assert.ok(linhas.some((m) => /clique pelo Chrome/.test(m)), `${nome}: registro diz por quê`);
+    if (nome === 'desalinhado') assert.ok(linhas.some((m) => /\[ponto=INPUT hover=DIV n=9\]/.test(m)), 'registro traz o que está sob o ponteiro');
   }
 });
 
