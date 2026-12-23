@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-21
+atualizado: 2026-12-22
 owner: Felipe / Claude
 tags: [consultas, motor, fonte, provider, estorno, breaker]
 ---
@@ -260,16 +260,16 @@ Registro/configuração não comprovam saúde externa ou homologação.
     "cor" com o mesmo peso de "alienação fiduciária", e é a restrição que decide a penhora.
     Auditoria de 2026-08-27 (4.000 resultados): só `cnd_municipal` e as 5 do bot entregavam sem
     papel; as 5 foram corrigidas, a CND municipal segue pendente.
-12. **Endereço no resultado vira satélite + fachada no comprovante** (`FonteComprovanteLocalizavel`).
-    Não é ilustração: é filtro de diligência — satélite de terreno baldio diz que o endereço
-    envelheceu ANTES de o escritório pagar um oficial de justiça, e a fachada diz se é casa, prédio
-    ou galpão, o que muda quem recebe a citação. A legenda é obrigatória e limita o que a imagem
-    afirma (como É o imóvel na data da captura, nunca que o alvo mora ali). Teto configurado de 2
-    endereços, com exceção aprovada em 16/10/2026: `investigativa_cpf` inclui todos os endereços
-    distintos no comprovante e o relatório complementa imagens ausentes nos arquivos antigos.
-    Orçamento e precisão continuam em `ConsumoMapasService`/`PreviaLocalizacao`; imagem indisponível
-    não remove o endereço nem impede o comprovante. A cobertura registrada no resultado só evita
-    nova busca quando o arquivo correspondente foi efetivamente incorporado ao PDF.
+
+    A geração passa por [Comprovante de Consulta](../pdf.md#comprovante-de-consulta). Para certidão com
+    PDF original, o arquivo da API e dos anexos permanece em `comprovante_arquivo`. Quando a composição é possível,
+    o download da consulta usa `comprovante_consulta_arquivo` com a abertura e o anexo. A decisão de entregar
+    o documento pelo canal da API vem antes da composição.
+12. **Endereços e imagens.** A evidência comercial, inclusive a investigativa de CPF e a consulta veicular,
+    apresenta os endereços por escrito, sem marca do fornecedor, fotos de imóveis ou capturas.
+    As fontes oficiais elegíveis continuam usando `CapturarTelaOrigemJob` e `FonteComprovanteLocalizavel`.
+    O relatório de lote mantém sua própria apresentação das imagens e pode completar as antigas conforme
+    a cobertura registrada em `comprovante_enderecos_ilustrados`, o orçamento e a precisão disponíveis.
 13. **Lote que não entrega NADA devolve tudo, seja qual for o motivo** (`FecharLoteService`). O
     estorno preciso por fonte só cobre a fonte que rodou e falhou — ele soma o que os JOBS gravaram
     no cache, e job que morre antes da primeira fonte não grava nada. A rede de segurança pergunta
@@ -285,6 +285,7 @@ Registro/configuração não comprovam saúde externa ou homologação.
 
 ## Pendências
 
+- [x] 22/12/2026 | Comprovante por fonte com lista em partes, anexo autorizado e tratamento de fontes comerciais.
 - Concluir a migração de comportamento antigo para este hub sem perder histórico.
 - Nunca versionar exemplo com CPF/CNPJ, credencial ou dado processual real sem sanitizar.
 

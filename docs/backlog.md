@@ -5,13 +5,16 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 23/12/2026 | [API `cnd-federal`](provedores/receita-federal/cnd-federal.md): endpoint público da CND Federal pelo robô da Receita, sem revenda, PDF incluso.
 - [x] 22/12/2026 | [Preço nas gavetas do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) com o total na ação, avisos, relógio de renovação e [consumo no menu](plataforma/sidebar.md#navegação-do-estúdio).
 - [x] 23/12/2026 | [CND Federal: mouse da tela](provedores/receita-federal/cnd-federal.md): trajeto, rodinha e clique da porta saem pelo X11 (como o clique humano), com volta ao clique do Chrome se o ponteiro não estiver no ponto.
 - [x] 23/12/2026 | [CND Federal: mouse de gente na porta](provedores/receita-federal/cnd-federal.md): o robô levava `023` por saltar o ponteiro direto ao botão; agora anda em curva e rola a página antes.
 - [x] 22/12/2026 | [CIB com o nome oficial](provedores/receita-federal/cib.md): telas, relatório e API dizem "Cadastro Imobiliário Brasileiro (CIB)", não mais "CPF do imóvel" (a busca ainda acha pelo apelido).
 - [x] 22/12/2026 | [CND Federal de volta à venda](provedores/receita-federal/cnd-federal.md): InfoSimples com `603` desde 02/12 não derruba mais a venda com o robô de pé; todo caminho próprio condicional se desliga por `.env` e devolve o alvo à vendida.
 - [x] 22/12/2026 | [CND Federal direta religada](provedores/receita-federal/cnd-federal.md) para PF e PJ pelo atendente do CIB (portal novo, porta aberta na sessão do e-CNPJ, R$ 0 de captcha); PDF sem tipo vira indeterminado.
+- [x] 22/12/2026 | [Ponte de Pessoas no Estúdio](produtos/investigacao/README.md#pessoa-e-registro-da-consulta) liga Consultas e Relatórios à ficha e preserva os resultados no caso.
 - [x] 22/12/2026 | [Textos do Estúdio](produtos/investigacao/README.md#piloto-administrativo) e [Processos](produtos/monitoramento-processos/README.md#estúdio-de-processos) usam linhas ou vírgulas, com máscaras preservadas. O título de imóveis acompanha a ficha. A [instalação limpa](plataforma/schema.md#instalação-limpa) dispensa seis comandos antigos.
+- [x] 22/12/2026 | [Comprovante de Consulta](plataforma/pdf.md#comprovante-de-consulta) unifica evidência, imóveis e participações, com resultado por fonte, lista completa em partes e anexo do órgão.
 - [x] 22/12/2026 | [PDFs, base nova e limpeza](plataforma/pdf.md) com A4, QR em pontos, marca, anexos e geração em partes. Removidos os PDFs dos cadastros, o detalhamento de score no lote e o comando de medição. CSV e XLSX preservados.
 - [x] 22/12/2026 | [Próximo Passo na gaveta](produtos/investigacao/README.md#gaveta-de-consultas) sugere processos de outro titular, aviso de documento rural, ficha de sócio em comum e contatos a partir da renda informada.
 - [x] 22/12/2026 | [Imóveis na gaveta do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) com PDF da matrícula, leitura confirmada, titulares e ônus vigentes e consulta rural com parcelas do SIGEF, mapa do CAR e acompanhamento do CCIR.

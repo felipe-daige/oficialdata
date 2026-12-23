@@ -17,7 +17,7 @@ window.estudioConsultas = function ({
   }
   const gaveta = window.EstudioGaveta;
   const familias = window.estudioFamilias({
-    api, request, contextoPedido, open, gaveta, icone, icon, esc, fmt, queryPeople, invalidar, novoCaso, objetivos,
+    api, request, resolverPessoas, contextoPedido, open, gaveta, icone, icon, esc, fmt, queryPeople, invalidar, novoCaso, objetivos,
     verResultado: info => verResultado(info),
   });
   const proximoPasso = window.estudioProximoPasso({ familias, gaveta, icone, esc, precoMatricula, pedirMatriculas });
@@ -88,7 +88,17 @@ window.estudioConsultas = function ({
   }
   // Um único formato de pedido para a carteira e para o Início. A cotação
   // admite um documento sem alvo. Só Consultar completa o vínculo persistido.
-  function contextoPedido(fontes, encontrados) {
+  function resolverPessoas(pessoas, { previa = true, casoId, finalidade } = {}) {
+    return request("/app/investigacao/estudio/consultas/alvos", {
+      previa, caso_id: casoId || undefined, finalidade,
+      pessoas: pessoas.map(({ id, documento, nome }) => ({
+        id: id || undefined, documento, nome: nome && nome.length <= 120 ? nome : undefined,
+      })),
+    });
+  }
+
+  function contextoPedido(fontes, encontrados, casoId) {
+    const preparados = new WeakSet();
     const alvos = encontrados.map(({ tipo, id, documento, tipo_pessoa }) => ({ tipo, id, documento, tipo_pessoa }));
     const itens = fontes.map(f => ({
       ...f, disponivel: f.estado !== "manutencao" && f.disponivel !== false,
@@ -129,12 +139,25 @@ window.estudioConsultas = function ({
           finalidade_sensivel, tab_id: id, ...(!nacional && { pedido_busca: id }),
         };
       },
-      vincular(corpo, alvo) {
-        const { tipo, id } = alvo;
-        if (!["participante", "cliente"].includes(tipo) || !id) throw Error("Não foi possível identificar o alvo.");
-        Object.assign(alvos[0], { tipo, id });
+      async preparar(corpo, acompanhamento) {
+        if (preparados.has(corpo)) return;
+        const pessoas = encontrados.map((a, j) => ({
+          id: a.pessoa_id, documento: a.documento, nome: corpo.dados_pf[j].nome || a.nome,
+        }));
+        const resposta = await resolverPessoas(pessoas, { previa: false, casoId, finalidade: corpo.finalidade_sensivel });
+        const porDocumento = new Map(resposta.encontrados.map(a => [a.documento, a]));
+        const resolvidos = alvos.map(a => porDocumento.get(a.documento));
+        if (resolvidos.some(a => !a?.id || !a.pessoa_id || !["participante", "cliente"].includes(a.tipo)))
+          throw Error("Não foi possível identificar a pessoa.");
+        resolvidos.forEach(({ tipo, id, pessoa_id }, j) => {
+          Object.assign(alvos[j], { tipo, id });
+          Object.assign(corpo.dados_pf[j], { tipo, id });
+          encontrados[j].pessoa_id = pessoa_id;
+        });
         Object.assign(corpo, identificadores());
-        Object.assign(corpo.dados_pf[0], { tipo, id });
+        if (resolvidos.length === 1) acompanhamento.pessoaId = resolvidos[0].pessoa_id;
+        if (casoId) acompanhamento.casoId = casoId;
+        preparados.add(corpo);
       },
     };
   }
@@ -160,7 +183,7 @@ window.estudioConsultas = function ({
           const initial = history ? result : null;
           const data = history ? { itens: [] } : result;
           if (history) shadow.getElementById("main").hidden = false;
-          window.estudioCatalogo({ shadow, formatos, data, initial, firstPage, api: read, request, open, contextoPedido, toast });
+          window.estudioCatalogo({ shadow, formatos, data, initial, firstPage, api: read, resolverPessoas, open, contextoPedido, toast });
           if (!history) main.dataset.catalogoPronto = "1";
         },
         erro(e) {

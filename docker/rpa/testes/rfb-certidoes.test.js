@@ -5,7 +5,7 @@ import vm from 'node:vm';
 const {
   validarPedidoCertidao, nascimentoParaTeclas, periodoConsulta, interpretarPorta, interpretarEmissao, semCertidaoNoPeriodo,
   emitirCertidao, atenderCertidao, freioCertidoes, jsConsultar, JS_ESPIAO, JS_RESUMO_ESPIAO, JS_DESAFIO_VISIVEL, jsBotao, jsCampo,
-  JS_ORIGEM_VIEWPORT, jsSobPonteiro, trajeto,
+  JS_ORIGEM_VIEWPORT, jsSobPonteiro, trajeto, jsDiagnosticoPonteiro, JS_ESTADO_CAPTCHA,
 } = await import('../ferramentas/rfb-certidoes.mjs');
 
 test('pedido: cada tipo com o seu documento, PF exige nascimento válido, obra completa a aferição', () => {
@@ -44,7 +44,7 @@ test('emissão: PDF, processando, estado definitivo e erro são quatro desfechos
 });
 
 test('as expressões que vão ao navegador compilam', () => {
-  for (const js of [JS_ESPIAO, `(${JS_RESUMO_ESPIAO})`, `(${JS_DESAFIO_VISIVEL})`, jsBotao('Emitir Certidão'), jsCampo('niContribuinte'), JS_ORIGEM_VIEWPORT, jsSobPonteiro(12, 34),
+  for (const js of [JS_ESPIAO, `(${JS_RESUMO_ESPIAO})`, `(${JS_DESAFIO_VISIVEL})`, jsBotao('Emitir Certidão'), jsCampo('niContribuinte'), JS_ORIGEM_VIEWPORT, jsSobPonteiro(12, 34), jsDiagnosticoPonteiro(12, 34), JS_ESTADO_CAPTCHA,
     jsConsultar({ pedido: { tipo: 'OBRA', ni: '900012345678', afericao: '000' }, idConsulta: 'x', hoje: new Date('2026-12-22T12:00:00Z') })]) {
     assert.doesNotThrow(() => new Function(`return ${js}`));
   }
@@ -104,6 +104,7 @@ const abaFalsa = ({ porta = { s: 200, t: '{"status":"Sucesso","idConsulta":"id-1
       if (expr.startsWith('(window.__rfbCert||[]).map')) return estado.espiao.map((r, i) => ({ i, u: r.u.replace(/^(.*\/)?api\//, ''), s: r.s, n: r.t.length }));
       if (expr.startsWith('String(((window.__rfbCert||[])[')) return estado.espiao[Number(expr.match(/\[(\d+)\]/)[1])].t;
       if (expr.includes('frame=challenge')) return desafio;
+      if (expr.includes('"ponto="')) return 'ponto=INPUT hover=DIV n=9';
       if (expr.includes('outerHeight')) return { x: 10, y: 153, r: 1 };
       if (expr.includes(':hover')) return estado.alinhado ?? true;
       if (expr.includes('api/consulta') && expr.includes('seg-via')) return estado.consultas.shift() ?? { http: 200, status: null, mensagem: 'Não existe certidão emitida', certidoes: [] };
@@ -155,6 +156,17 @@ const telaFalsa = (page, { quebrar = false } = {}) => {
   return tela;
 };
 
+test('conferência do ponteiro: vale o elemento do ponto estar entre os :hover (rótulo sobre o campo), e recusa ponteiro em outro lugar', () => {
+  const label = { tag: 'LABEL' }, input = { tag: 'INPUT' }, titulo = { tag: 'DIV' }, html = { tag: 'HTML' };
+  const rodar = (noPonto, hover) => vm.runInNewContext(jsSobPonteiro(304, 378), {
+    document: { elementFromPoint: () => noPonto, querySelectorAll: () => hover },
+  });
+  assert.equal(rodar(label, [html, label, input]), true, 'sobre o rótulo, o campo também fica em hover e vem depois');
+  assert.equal(rodar(input, [html, input]), true);
+  assert.equal(rodar(input, [html, titulo]), false, 'ponteiro no título');
+  assert.equal(rodar(null, [html]), false);
+});
+
 test('trajeto: 15 a 30 pontos inteiros, o último exatamente no destino', () => {
   for (let i = 0; i < 50; i++) {
     const pts = trajeto({ x: 900, y: 700 }, { x: 60, y: 213 });
@@ -176,6 +188,24 @@ test('mouse da tela: rola pela rodinha real e cada clique sai pelo X11, no ponto
   assert.ok(tela.trilha.slice(0, cliques[0][1]).some((e) => e[0] === 'rolar' && e[1] > 0), 'rolou para baixo antes de preencher');
 });
 
+test('mouse da tela: :hover atrasado é esperado com micro-movimento, e o clique sai pela tela quando confere', async () => {
+  const page = abaFalsa(valida());
+  const tela = telaFalsa(page);
+  let perguntas = 0;
+  const avaliar = page.avaliar;
+  page.avaliar = async (expr) => {
+    if (expr.includes(':hover') && !expr.includes('"ponto="')) { perguntas += 1; return perguntas % 3 === 0; }
+    return avaliar(expr);
+  };
+  const r = await emitirCertidao({ page, pedido: { tipo: 'PJ', ni: '63112970000107' }, ...rapido, tela });
+  assert.equal(r.estado, 'SUCESSO');
+  assert.equal(tela.diretos, 0, 'nenhum clique pelo Chrome');
+  const cliques = tela.trilha.map((e, i) => [e, i]).filter(([e]) => e[0] === 'clicar');
+  assert.equal(cliques.length, 2);
+  for (const [[, x, y], i] of cliques) assert.deepEqual(tela.trilha[i - 1], ['mover', x, y], 'volta ao ponto exato antes do clique');
+  assert.ok(tela.trilha.some((e, i) => e[0] === 'mover' && i < cliques[0][1] && Math.abs(e[1] - 20) === 1 && e[2] === 173), 'micro-movimento de 1 px');
+});
+
 test('mouse da tela fora do ponto, ou X11 mudo: o clique volta a ser o do Chrome e o motivo vai ao registro', async () => {
   for (const [nome, prep] of [['desalinhado', (page) => { page.estado.alinhado = false; return telaFalsa(page); }], ['quebrado', (page) => telaFalsa(page, { quebrar: true })]]) {
     const page = abaFalsa(valida());
@@ -186,6 +216,7 @@ test('mouse da tela fora do ponto, ou X11 mudo: o clique volta a ser o do Chrome
     assert.equal(tela.trilha.some((e) => e[0] === 'clicar'), false, `${nome}: nada clicado pela tela`);
     assert.ok(tela.diretos >= 2, `${nome}: campo e botão pelo Chrome`);
     assert.ok(linhas.some((m) => /clique pelo Chrome/.test(m)), `${nome}: registro diz por quê`);
+    if (nome === 'desalinhado') assert.ok(linhas.some((m) => /\[ponto=INPUT hover=DIV n=9\]/.test(m)), 'registro traz o que está sob o ponteiro');
   }
 });
 

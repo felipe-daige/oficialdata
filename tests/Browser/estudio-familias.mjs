@@ -224,14 +224,18 @@ async function cenario(width) {
             if (sim.cotas) return json(catalogo.map(f => ({ ...f, cota: sim.cotas[f.chave] ?? f.cota })));
             return json(sim.nacional ? catalogo : catalogo.filter(f => f.chave !== nacional));
         }
-        if (path.endsWith("/alvo/resolver-lote")) {
+        if (path === base + "/consultas/alvos") {
+            const [{ documento }] = body.pessoas;
+            if (!body.previa) {
+                if (documento === dados.resolver.documento) return json(dados.confirmadaNova);
+                return json(documento === pj.documento ? dados.confirmadaEmpresa : dados.confirmada);
+            }
             if (sim.identidade) return json({
                 ...dados.alvos, encontrados: [{ ...dados.alvos.encontrados[0], dados_pf: sim.identidade }],
             });
-            return json(body.documentos === marina.documento ? dados.alvos : dados.semAlvos);
+            return json(documento === marina.documento ? dados.alvos : documento === dados.resolver.documento ? dados.previaNova : dados.semAlvos);
         }
         if (path === base + "/pessoas") return json(dados.novo, 201);
-        if (path.endsWith("/alvo/resolver")) return json(dados.resolver);
         if (path.endsWith("/fontes/calcular-custo")) {
             cotacoes.push(body);
             const preco = sim.cotacao ?? dados.precos[body.fontes[0]];
@@ -377,7 +381,7 @@ async function cenario(width) {
     sim.nacional = true;
     assert.equal(cotacoes.length, 0);
     assert.equal(pedidos.length, 0);
-    const gravacoes = () => calls.filter(c => c.path === base + "/pessoas" || c.path.endsWith("/alvo/resolver"));
+    const gravacoes = () => calls.filter(c => c.path === base + "/pessoas" || (c.path === base + "/consultas/alvos" && !c.body.previa));
     await p.click('[data-goal="processos"]');
     await gaveta.locator("#findPerson").fill(dados.resolver.documento);
     await gaveta.getByText("Usar Este CPF").click();
@@ -412,9 +416,9 @@ async function cenario(width) {
     assert.deepEqual(pedidos[1].participante_ids, [dados.resolver.id]);
     assert.equal(pedidos[1].dados_pf[0].id, dados.resolver.id);
     assert.equal(pedidos[1].dados_pf[0].tipo, "participante");
-    assert.equal(gravacoes().length, 2);
-    assert.equal(gravacoes()[1].body.associacao, "propria");
-    assert.equal(gravacoes()[1].body.finalidade, "Cobrança de Dívida");
+    assert.deepEqual(gravacoes().map(c => c.body), [{
+        previa: false, pessoas: [{ documento: dados.resolver.documento, nome: "Ana Lima" }], finalidade: "Cobrança de Dívida",
+    }]);
     await sair();
 
     sim.uf = false;

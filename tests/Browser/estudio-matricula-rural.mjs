@@ -30,7 +30,7 @@ async function testar({ width, tema, reduzir }, lote, info, executar) {
     const erros = [];
     p.on("pageerror", e => erros.push(e.message));
     const id = lote.final.consulta_lote_id;
-    const mock = { status: lote.final, detalhe: lote.resultado, pedidos: [], cotacoes: [], leituras: 0 };
+    const mock = { status: lote.final, detalhe: lote.resultado, pedidos: [], cotacoes: [], ponte: [], leituras: 0 };
     if (info) await p.addInitScript(l => sessionStorage.setItem("estudio:lote:test:" + l.id,
         JSON.stringify({ ...l, inicio: Date.now() - 5000 })), {
         ...info, id, pessoaId, fixa: true, fontes: lote.final.rede.alvos[0].fontes.map(f => f.nome),
@@ -46,7 +46,12 @@ async function testar({ width, tema, reduzir }, lote, info, executar) {
             searchParams.get("modo") === "seletor" ? dados.busca : dados.lista);
         if (pathname === base + "/ficha/" + pessoaId) return json(rural.ficha);
         if (pathname === base + "/catalogo/" + pessoaId) return json(rural.catalogo);
-        if (pathname.endsWith("/alvo/resolver-lote")) return json(dados.alvos);
+        if (pathname === base + "/consultas/alvos") {
+            const corpo = req.postDataJSON();
+            mock.ponte.push(corpo);
+            assert.equal(corpo.pessoas[0].id, pessoaId);
+            return json(corpo.previa ? dados.alvos : dados.confirmada);
+        }
         if (pathname.endsWith("/fontes/calcular-custo")) {
             const corpo = req.postDataJSON();
             const chave = corpo.fontes.join(",");
@@ -256,11 +261,13 @@ async function testarRural(opcoes) {
         assert.ok(await g.locator("#porCodigo .pr").isHidden());
         await g.locator("#porCodigo").evaluate(el => el.scrollIntoView({ block: "start", behavior: "instant" }));
         await conferir("rural-codigo");
+        assert.ok(mock.ponte.length > 0 && mock.ponte.every(r => r.previa));
         await enviar.click();
         await g.getByText("CCIR Na Fila").waitFor();
         await g.locator(".selosRurais .ok").nth(1).waitFor();
         const [pedido] = mock.pedidos;
         assert.equal(mock.pedidos.length, 1);
+        assert.equal(mock.ponte.filter(r => !r.previa).length, 1);
         assert.deepEqual(pedido.fontes, ["car_imovel", "car_demonstrativo", "sncr_ccir"]);
         assert.equal(pedido.total_confirmado, rural.cotacoes[pedido.fontes.join(",")].custo_total_reais);
         assert.equal(pedido.finalidade_sensivel, "Análise de Risco");
@@ -293,7 +300,8 @@ async function testarRural(opcoes) {
 }
 
 async function testarParcelas(opcoes) {
-    await testar(opcoes, dados.lotes.parcelas, tituloRural, async ({ g, pilula, conferir, mock }) => {
+    const casoId = 42;
+    await testar(opcoes, dados.lotes.parcelas, { ...tituloRural, casoId }, async ({ g, pilula, conferir, mock }) => {
         await pilula.click();
         const linhas = g.locator("[data-parcela]");
         await linhas.first().waitFor();
@@ -314,6 +322,7 @@ async function testarParcelas(opcoes) {
         await g.getByText("Análise de Risco", { exact: true }).click();
         await g.locator("#sendOrder:enabled").waitFor();
         assert.deepEqual(mock.cotacoes.at(-1).fontes, ["sigef_detalhes_parcela"]);
+        assert.ok(mock.ponte.length > 0 && mock.ponte.every(r => r.previa && r.caso_id === casoId));
         assert.equal(mock.pedidos.length, 0);
     });
 }

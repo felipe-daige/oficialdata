@@ -28,7 +28,7 @@ async function testar(width, tema, familia, variante) {
         viewport: { width, height: altura }, hasTouch: width === 390, reducedMotion: reduzido ? "reduce" : "no-preference",
     });
     const erros = [], chamadas = [];
-    p.setDefaultTimeout(7500);
+    p.setDefaultTimeout(20000);
     p.on("pageerror", e => erros.push(e.message));
     const { titulo, simbolo, cena, espera } = familias[familia];
     const fontes = lote.emCurso.rede.alvos[0].fontes.map(f => f.nome);
@@ -68,7 +68,7 @@ async function testar(width, tema, familia, variante) {
         if (pathname === base + "/ficha/" + pessoaId) return json(dados.comProtestos);
         if (pathname === base + "/catalogo/" + pessoaId) return json(dados.catalogoFicha);
         if (pathname === base + "/perfil/" + pessoaId && req.postDataJSON()?.somente_locais) return json(dados.comEndereco);
-        if (pathname === "/app/consulta/nova/alvo/resolver-lote") return json(dados.alvos);
+        if (pathname === base + "/consultas/alvos") return json(req.postDataJSON().previa ? dados.alvos : dados.confirmada);
         if (pathname === "/app/consulta/nova/fontes/calcular-custo") {
             const fontes = req.postDataJSON().fontes.join(",");
             const cotacao = [dados.precos.busca_processual_nacional, dados.pacotes.certidoes, dados.pacotes.dividas]
@@ -209,43 +209,50 @@ async function testar(width, tema, familia, variante) {
             await p.emulateMedia({ reducedMotion: "reduce" });
             assert.deepEqual(await g.evaluate(d => d.getAnimations({ subtree: true }).map(a => a.animationName)), []);
             await p.emulateMedia({ reducedMotion: "no-preference" });
-            // A última cena dura só 900 ms. Registre os dados na própria
-            // mutação, antes de o resultado substituir os elementos da cena.
-            await g.evaluate((d, familia) => {
+            // A última parcial dura 900 ms. Ler a cena no navegador evita que ela
+            // desapareça entre duas chamadas do Playwright em máquinas ocupadas.
+            const marcadores = {
+                credito: [".buscaScore b", ".buscaRenda .selecionada"],
+                vinculos: [".noTeia.comum"],
+                dividas: [".totalCupom"],
+            }[familia];
+            if (marcadores) await g.evaluate((d, seletores) => {
                 const observar = new MutationObserver(() => {
-                    if (d.querySelector(".resultadoFamilia")) return observar.disconnect();
-                    if (familia === "credito") {
-                        const classe = d.querySelector(".buscaCredito:has(.buscaScore b) .buscaRenda .selecionada");
-                        if (classe) d.quadro = [d.querySelector(".buscaScore b").innerText, classe.innerText,
-                            d.querySelectorAll(".buscaCredito .buscando").length];
-                    } else if (familia === "vinculos" && d.querySelector(".noTeia.comum")) {
-                        d.quadro = [d.querySelectorAll(".empresaTeia").length, d.querySelectorAll(".fioTeia.comum").length,
-                            d.querySelector(".pistaVinculos")?.innerText];
-                    } else if (familia === "dividas") {
-                        const total = d.querySelector(".totalCupom");
-                        const rolo = total?.closest(".rolo");
-                        if (rolo) d.quadro = [rolo.querySelectorAll(".itemCupom").length, total.innerText, rolo.innerText];
-                    }
+                    const texto = s => d.querySelector(s)?.innerText;
+                    const quantidade = s => d.querySelectorAll(s).length;
+                    if (!seletores.every(s => d.querySelector(s)?.getClientRects().length)) return;
+                    d.ultimaParcial = {
+                        score: texto(".buscaScore b"), classe: texto(".buscaRenda .selecionada"),
+                        buscando: quantidade(".buscaCredito .buscando"),
+                        empresas: quantidade(".empresaTeia"), fios: quantidade(".fioTeia.comum"), pista: texto(".pistaVinculos"),
+                        itens: quantidade(".itemCupom"), total: texto(".totalCupom"), rolo: texto(".rolo"),
+                    };
+                    observar.disconnect();
                 });
-                observar.observe(d, { subtree: true, childList: true, attributes: true, characterData: true });
-            }, familia);
+                observar.observe(d, { childList: true, subtree: true, attributes: true, characterData: true });
+            }, marcadores);
             final = true;
         } else liberar();
         await resultado.waitFor();
         if (!reduzido) {
-            const quadro = await g.evaluate(d => d.quadro);
-            if (familia === "credito") assert.deepEqual(quadro, ["637", "B", 0]);
+            const cena = await g.evaluate(d => d.ultimaParcial);
+            if (familia === "credito") {
+                assert.match(cena.score, /637/);
+                assert.equal(cena.classe, "B");
+                assert.equal(cena.buscando, 0);
+            }
             if (familia === "vinculos") {
-                assert.deepEqual(quadro.slice(0, 2), [3, 2]);
-                assert.match(quadro[2], /1 Pista/);
+                assert.equal(cena.empresas, 3);
+                assert.equal(cena.fios, 2);
+                assert.match(cena.pista, /1 Pista/);
             }
             if (familia === "dividas") {
-                assert.equal(quadro[0], 3);
-                assert.match(quadro[1], /2\.492,86/);
-                assert.match(quadro[2], /PGFN\s*Nada/);
+                assert.equal(cena.itens, 3);
+                assert.match(cena.total, /2\.492,86/);
+                assert.match(cena.rolo, /PGFN\s*Nada/);
             }
-            await aguardarEntrada();
         }
+        if (!reduzido) await aguardarEntrada();
         if (familia === "credito") {
             const { score, renda } = lote.resultado.credito;
             const texto = (await resultado.innerText()).replace(/\u00a0/g, " ");

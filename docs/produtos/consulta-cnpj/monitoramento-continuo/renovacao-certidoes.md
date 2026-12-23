@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-17
+atualizado: 2026-12-22
 owner: Felipe
 tags: [produtos, consulta-cnpj, monitoramento-continuo, certidoes, vencimento]
 ---
@@ -176,7 +176,7 @@ o tribunal não concluiu, já estornado: motivo `pedido`).
   consulta sintetizado", "API: Receita Federal / PGFN"), que expunha o provedor e parecia erro
   nosso. O `arquivar(recusarSintetizado: true)` descarta esse arquivo sem gravar
   (`ComprovanteArquivador::MARCA_SINTETIZADO`), e o `arquivarSemEmissao()` gera
-  `reports.consulta-evidencia` com veredito **"Sem emissão"**, a mensagem literal da origem e o
+  `pdf.comprovante.index` com veredito **"Sem Emissão"**, a mensagem literal da origem e o
   "O que fazer" do card (`ResultadoDetalhePresenter::notaSemEmissao`). 🔴 **Documento da origem
   FICA:** dos 47 INDETERMINADO medidos em 2026-10-15, 14 tinham a tela do órgão ou a certidão do
   robô (TJSP, TRF, MPSP, PGE-SP, Caixa, CGU). A 1ª versão trocava tudo pelo nosso e foi corrigida

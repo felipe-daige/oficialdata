@@ -23,7 +23,7 @@ use Throwable;
  * FILTRAR DILIGÊNCIA: satélite de terreno baldio diz que o endereço envelheceu antes de o
  * escritório pagar um oficial de justiça para ir até lá, e a fachada diz se é casa, prédio ou
  * galpão — o que muda quem pode receber a citação. A legenda do comprovante afirma exatamente
- * isso e nada além; ver `reports/consulta-evidencia`.
+ * isso no relatório de lote em `reports/consulta-lote/_localizacoes`. Comprovantes comerciais omitem fotos.
  *
  * ⚠️ **Nunca derruba o comprovante.** Toda falha — teto de gasto batido, endereço que não
  * geocodifica, Google fora do ar, timeout — devolve `null` e o PDF sai sem a seção. Comprovante sem

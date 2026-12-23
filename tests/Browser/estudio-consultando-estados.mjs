@@ -52,7 +52,7 @@ async function testar({ width, tema, reduzir = false }, lotes, executar) {
                 if (pathname === base + "/ficha/" + l.info.pessoaId)
                     return json(dados.ficha[l.info.pessoaId] || { p: dados.novo, dados: { historico: [] } });
                 if (pathname === base + "/catalogo/" + l.info.pessoaId) return json([]);
-                if (pathname === "/app/consulta/nova/alvo/resolver-lote") return json(dados.semAlvos);
+                if (pathname === base + "/consultas/alvos" && req.postDataJSON().previa) return json(dados.semAlvos);
             }
             if (l.ficha) {
                 const { resumo, ligacoes, salvo } = l.amostra;

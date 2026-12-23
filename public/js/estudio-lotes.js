@@ -231,12 +231,12 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
 
   function salvar(lote) {
     // Sem documentos, motivo, resposta da fonte ou chave de cobrança.
-    const { id, titulo, fontes, inicio, simbolo, familia, pessoaId, nacional, descobrir } = lote;
+    const { id, titulo, fontes, inicio, simbolo, familia, pessoaId, casoId, nacional, descobrir } = lote;
     const extra = familia ? { familia, fixa: lote.fixa, nacional, descobrir, proximaLeitura: lote.proximaLeitura } : {};
     if (lote.pacote) Object.assign(extra, { pacote: lote.pacote, nacionalId: lote.nacionalId });
     if (lote.origemBens) extra.origemBens = true;
     if (lote.avisoRural) extra.avisoRural = lote.avisoRural;
-    sessionStorage.setItem(prefixo + id, JSON.stringify({ id, titulo, fontes, inicio, simbolo, pessoaId, ...extra }));
+    sessionStorage.setItem(prefixo + id, JSON.stringify({ id, titulo, fontes, inicio, simbolo, pessoaId, casoId, ...extra }));
   }
   // O histórico abre o pacote também pelo lote nacional. Só reutilizamos a
   // seleção da pílula na mesma sessão e ficha. As respostas vêm de nova leitura.
@@ -571,10 +571,13 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
         if (ficha.p?.id !== id || !ficha.p.documento) return;
         // No atalho de Bens, o cartório usa a empresa da conta como referência de execução.
         // A ficha de origem vem de Bens e as demais vêm dos documentos conferidos na leitura.
-        if (matricula && (id !== pessoaId || lote.origemBens || matricula.pessoa_id === id)) return ficha;
-        const documento = dados.vazio?.documento || lote.documento;
-        if (!documento || documento.replace(/\W/g, "") !== ficha.p.documento) return;
-        return ficha;
+        // Outro titular não herda o caso da pessoa de origem.
+        if (matricula && id !== pessoaId) return ficha;
+        if (!matricula || (!lote.origemBens && matricula.pessoa_id !== id)) {
+          const documento = dados.vazio?.documento || lote.documento;
+          if (!documento || documento.replace(/\W/g, "") !== ficha.p.documento) return;
+        }
+        return { ...ficha, p: { ...ficha.p, casoId: lote.casoId } };
       },
       aviso: dados.filaRural && {
         ativo: lote.avisoRural === dados.filaRural.chave,
@@ -602,7 +605,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       lote.tela.el.querySelector('[data-abrir-grupo="' + grupo.familia + '"]')?.focus({ preventScroll: true });
     };
     retirar(lote);
-    exibir({ ...grupo, voltar, historico: true, fixa: true, pessoaId: lote.pessoaId,
+    exibir({ ...grupo, voltar, historico: true, fixa: true, pessoaId: lote.pessoaId, casoId: lote.casoId,
       apoio: lote.apoio, documento: lote.documento, motivo: lote.motivo || lote.dados.motivo }, false, true);
   }
 
@@ -1000,6 +1003,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   }
   function iniciar(info, mostrar, url = caminho(info.id)) {
     const lote = { ...info, url, falhas: 0, retomarEm: 0 };
+    if (!Number.isSafeInteger(lote.casoId) || lote.casoId <= 0) delete lote.casoId;
     if (!Number.isSafeInteger(lote.pessoaId) || lote.pessoaId <= 0) {
       delete lote.familia;
       delete lote.pessoaId;

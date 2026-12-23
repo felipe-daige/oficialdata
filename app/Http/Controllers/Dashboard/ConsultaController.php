@@ -17,6 +17,7 @@ use App\Models\ParticipanteGrupo;
 use App\Models\ParticipanteScore;
 use App\Models\SaldoTransacao;
 use App\Services\ConsultaReportService;
+use App\Services\Consultas\CadastroAlvoConsulta;
 use App\Services\Consultas\DesfechoLoteResolver;
 use App\Services\Consultas\DocumentosNomeados;
 use App\Services\Consultas\HistoricoConsultaPresenter;
@@ -28,6 +29,7 @@ use App\Support\BuscaAlvos;
 use App\Support\CertidaoBadge;
 use App\Support\CndFederal;
 use App\Support\Cnpj;
+use App\Support\Consultas\FichaAlvoDescoberto;
 use App\Support\Cpf;
 use App\Support\DataBr;
 use App\Support\Dinheiro;
@@ -137,6 +139,7 @@ class ConsultaController extends Controller
         protected DesfechoLoteResolver $desfechoLote,
         protected AtualizarNomeAlvoPf $atualizarNomeAlvoPf,
         protected CorrigirDocumentoAlvoPf $corrigirDocumentoAlvoPf,
+        private readonly CadastroAlvoConsulta $cadastroAlvo,
     ) {}
 
     private function getViewPrefix(): string
@@ -1530,7 +1533,7 @@ class ConsultaController extends Controller
         ]);
 
         ['documento' => $documento, 'tipo_pessoa' => $tipoPessoa, 'motivo' => $motivoInvalido]
-            = $this->classificarDocumentoAlvo($validated['cpf_cnpj']);
+            = $this->cadastroAlvo->classificar($validated['cpf_cnpj']);
 
         if ($motivoInvalido !== null) {
             return response()->json(['success' => false, 'error' => 'Informe um CPF ou CNPJ válido.'], Response::HTTP_UNPROCESSABLE_ENTITY);
@@ -2455,7 +2458,7 @@ class ConsultaController extends Controller
         ]);
 
         ['documento' => $documento, 'tipo_pessoa' => $tipoPessoa, 'motivo' => $motivo]
-            = $this->classificarDocumentoAlvo($validated['documento']);
+            = $this->cadastroAlvo->classificar($validated['documento']);
 
         if ($motivo !== null) {
             return response()->json([
@@ -2668,7 +2671,7 @@ class ConsultaController extends Controller
         ]);
 
         ['documento' => $documento, 'tipo_pessoa' => $tipoPessoa, 'motivo' => $motivoInvalido]
-            = $this->classificarDocumentoAlvo($validated['documento']);
+            = $this->cadastroAlvo->classificar($validated['documento']);
 
         if ($motivoInvalido !== null) {
             // CNPJ mascarado (prefixo 00000 + DV inválido, contraparte sem certificado) nunca vira
@@ -2697,55 +2700,21 @@ class ConsultaController extends Controller
             }
         }
 
-        $ehAlvoPrincipal = false;
-        $clienteRaizInvestigacao = null;
-
-        if ($investigacao) {
-            $documentoRaiz = $investigacao->alvoEhCpfMascarado()
-                ? ''
-                : (Documento::normalizar((string) $investigacao->alvo_documento) ?? '');
-            $ehAlvoPrincipal = $documentoRaiz !== '' && $documento === $documentoRaiz;
-
-            $clienteRaizInvestigacao = $investigacao->alvo_cliente_id
-                ? Cliente::where('user_id', $user->id)->whereKey($investigacao->alvo_cliente_id)->first()
-                : null;
-
-            // Compatibilidade com investigação criada antes da FK: se a raiz já era Cliente da
-            // conta, ligar é idempotente e não cria/reclassifica entidade nenhuma.
-            if (! $clienteRaizInvestigacao && $documentoRaiz !== '') {
-                $clienteRaizInvestigacao = Cliente::where('user_id', $user->id)
-                    ->where('documento', $documentoRaiz)
-                    ->first();
-
-                if ($clienteRaizInvestigacao) {
-                    $investigacao->forceFill(['alvo_cliente_id' => $clienteRaizInvestigacao->id])->save();
-                }
-            }
-        }
-
-        // Fluxo B — já existe (invariante: no mesmo usuário 1 documento é participante OU cliente).
-        $associacao = $investigacao
-            ? ($ehAlvoPrincipal ? VinculoParticipante::NOVO_CLIENTE : VinculoParticipante::CLIENTE)
-            : ($validated['associacao'] ?? null);
+        [$existente, $associacao, $clienteRaizInvestigacao] = $this->cadastroAlvo->identificar(
+            $user, $documento, $investigacao, $validated['associacao'] ?? null,
+        );
         // F5 — LGPD: criar cadastro de PF (dado pessoal) exige declaração de finalidade.
         // Vinda do canvas, ela é a da DILIGÊNCIA e é lida do banco, nunca do payload: o texto que
         // vai para a trilha tem de ser o mesmo que o usuário declarou ao abrir a investigação.
         $finalidade = $investigacao
             ? (string) $investigacao->finalidadeDeclarada()
             : trim((string) ($validated['finalidade'] ?? ''));
-        $participante = Participante::where('user_id', $user->id)->where('documento', $documento)->first();
-        $cliente = Cliente::where('user_id', $user->id)->where('documento', $documento)->first();
-
-        // Já é cliente: consultável como está — "tornar cliente" seria no-op.
-        if ($cliente) {
-            if ($investigacao && $ehAlvoPrincipal && $investigacao->alvo_cliente_id !== $cliente->id) {
-                $investigacao->forceFill(['alvo_cliente_id' => $cliente->id])->save();
-            }
-
-            return $this->respostaAlvoExistente($cliente, 'cliente', $documento, $tipoPessoa);
+        if ($existente instanceof Cliente) {
+            return $this->respostaAlvoExistente($existente, 'cliente', $documento, $tipoPessoa);
         }
 
-        if ($participante) {
+        if ($existente instanceof Participante) {
+            $participante = $existente;
             // F4 — promover participante existente a Cliente (só sob pedido explícito). A invariante
             // roda nos triggers ao inserir o cliente e consolida o participante no cliente.
             // docs/plataforma/camada-consultas/criar-alvo-avulso.md F4.
@@ -2754,7 +2723,7 @@ class ConsultaController extends Controller
                 // (a PF entrou pelo fluxo de criação, que já exigiu finalidade) — não re-pede finalidade.
                 $nome = trim((string) ($validated['nome'] ?? '')) ?: (trim((string) $participante->razao_social) ?: null);
 
-                $novoCliente = $this->criarClienteAlvo($user, $tipoPessoa, $documento, $nome, $finalidade, $investigacao);
+                $novoCliente = $this->cadastroAlvo->criarCliente($user, $tipoPessoa, $documento, $nome, $finalidade, $investigacao);
 
                 return response()->json([
                     'success' => true,
@@ -2790,7 +2759,7 @@ class ConsultaController extends Controller
             return $this->respostaAlvoExistente($participante, 'participante', $documento, $tipoPessoa);
         }
 
-        if ($investigacao && ! $ehAlvoPrincipal && ! $clienteRaizInvestigacao) {
+        if ($investigacao && $associacao !== VinculoParticipante::NOVO_CLIENTE && ! $clienteRaizInvestigacao) {
             return response()->json([
                 'success' => false,
                 'error' => 'Guarde primeiro o alvo principal como Cliente antes de salvar entidades relacionadas.',
@@ -2850,7 +2819,7 @@ class ConsultaController extends Controller
 
         // (c) Tornar Cliente (empresa/pessoa gerida na carteira). Vale PF e PJ.
         if ($associacao === VinculoParticipante::NOVO_CLIENTE) {
-            $novoCliente = $this->criarClienteAlvo($user, $tipoPessoa, $documento, $nome, $finalidade, $investigacao);
+            $novoCliente = $this->cadastroAlvo->criarCliente($user, $tipoPessoa, $documento, $nome, $finalidade, $investigacao);
 
             return response()->json([
                 'success' => true,
@@ -2882,7 +2851,7 @@ class ConsultaController extends Controller
             }
         }
 
-        $novoParticipante = $this->criarParticipanteAlvo(
+        $novoParticipante = FichaAlvoDescoberto::criarParticipante(
             $user,
             $tipoPessoa,
             $documento,
@@ -2947,7 +2916,7 @@ class ConsultaController extends Controller
             }
             $vistos[$token] = true;
 
-            $motivo = $this->classificarDocumentoAlvo($token)['motivo'];
+            $motivo = $this->cadastroAlvo->classificar($token)['motivo'];
             if ($motivo !== null) {
                 $invalidos[] = ['documento' => $token, 'motivo' => $motivo];
 
@@ -2964,104 +2933,7 @@ class ConsultaController extends Controller
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        // Match em batch (2 queries de alvos + 1 de perfis PF), não N. Cliente vence participante.
-        $clientes = $docsValidos === [] ? collect() : Cliente::where('user_id', $user->id)
-            ->whereIn('documento', $docsValidos)->get()->keyBy('documento');
-        $participantes = $docsValidos === [] ? collect() : Participante::where('user_id', $user->id)
-            ->whereIn('documento', $docsValidos)->get()->keyBy('documento');
-        $perfisPf = app(\App\Services\PrivCpfDataService::class)->identidadesConhecidas(
-            array_values(array_filter($docsValidos, fn (string $doc) => strlen($doc) === 11)),
-        );
-
-        $encontrados = [];
-        $naoEncontrados = [];
-
-        foreach ($docsValidos as $doc) {
-            $tipoPessoa = strlen($doc) === 11 ? 'PF' : 'PJ';
-            $perfilPf = $perfisPf[$doc] ?? [];
-
-            if ($cliente = $clientes->get($doc)) {
-                $encontrados[] = $this->itemAlvoLote($cliente, 'cliente', $doc, $tipoPessoa, $perfilPf);
-            } elseif ($participante = $participantes->get($doc)) {
-                $encontrados[] = $this->itemAlvoLote($participante, 'participante', $doc, $tipoPessoa, $perfilPf);
-            } else {
-                $naoEncontrados[] = ['documento' => $doc, 'tipo_pessoa' => $tipoPessoa];
-            }
-        }
-
-        return response()->json([
-            'success' => true,
-            'encontrados' => $encontrados,
-            'nao_encontrados' => $naoEncontrados,
-            'invalidos' => $invalidos,
-            'resumo' => [
-                'encontrados' => count($encontrados),
-                'nao_encontrados' => count($naoEncontrados),
-                'invalidos' => count($invalidos),
-            ],
-        ]);
-    }
-
-    /** Item de alvo casado no lote — mesmo shape do "add chip" do front (espelha respostaAlvoExistente). */
-    private function itemAlvoLote(
-        \Illuminate\Database\Eloquent\Model $alvo,
-        string $tipo,
-        string $documento,
-        string $tipoPessoa,
-        array $perfilPf = [],
-    ): array {
-        $nome = trim((string) ($alvo->razao_social ?? '')) ?: (trim((string) ($alvo->nome ?? '')) ?: null);
-
-        $item = [
-            'tipo' => $tipo,
-            'id' => $alvo->id,
-            'documento' => $documento,
-            'tipo_pessoa' => $tipoPessoa,
-            'nome' => $nome,
-            // Escopo territorial do cadastro — o default de "onde consultar" no card do alvo.
-            'uf' => trim((string) ($alvo->uf ?? '')) ?: null,
-            'municipio' => trim((string) ($alvo->municipio ?? '')) ?: null,
-            'is_empresa_propria' => $tipo === 'cliente' ? (bool) ($alvo->is_empresa_propria ?? false) : false,
-        ];
-
-        if ($tipoPessoa === 'PF') {
-            $item['dados_pf'] = (object) ($perfilPf['dados_pf'] ?? []);
-            $item['nome_oficial_conhecido'] = (bool) ($perfilPf['nome_oficial_conhecido'] ?? false);
-        }
-
-        return $item;
-    }
-
-    /**
-     * Classifica um documento digitado como alvo: normaliza dígitos, deriva o tipo e valida DV +
-     * máscara. A MÁSCARA é checada ANTES do DV — a contraparte mascarada (prefixo 00000) tem DV
-     * inválido de propósito, então `Cnpj::valido` a rejeitaria como "inválido" e o motivo real se
-     * perderia. Fonte única de `resolverAlvo` (1-a-1) e `resolverAlvosEmLote` (massa).
-     *
-     * @return array{documento: ?string, tipo_pessoa: ?string, motivo: ?string}
-     */
-    private function classificarDocumentoAlvo(string $bruto): array
-    {
-        $doc = Documento::normalizar($bruto);
-        $len = strlen($doc);
-
-        if ($len === 11) {
-            return Cpf::valido($doc)
-                ? ['documento' => $doc, 'tipo_pessoa' => 'PF', 'motivo' => null]
-                : ['documento' => null, 'tipo_pessoa' => null, 'motivo' => 'CPF inválido'];
-        }
-
-        if ($len === 14) {
-            if (app(\App\Services\Clearance\CnpjMascaradoResolver::class)->estaMascarado($doc)) {
-                return ['documento' => null, 'tipo_pessoa' => null, 'motivo' => 'Documento mascarado'];
-            }
-
-            return Cnpj::valido($doc)
-                ? ['documento' => $doc, 'tipo_pessoa' => 'PJ', 'motivo' => null]
-                : ['documento' => null, 'tipo_pessoa' => null, 'motivo' => 'CNPJ inválido'];
-        }
-
-        return ['documento' => null, 'tipo_pessoa' => null, 'motivo' => 'Nem CPF (11) nem CNPJ (14 dígitos)'];
+        return response()->json($this->cadastroAlvo->localizarLote($user, $docsValidos, $invalidos));
     }
 
     /** Resposta padrão para alvo que já existe (participante ou cliente) — Fluxo B. */
@@ -3092,16 +2964,10 @@ class ConsultaController extends Controller
      */
     private function guardFinalidadePf(string $tipoPessoa, string $finalidade): ?JsonResponse
     {
-        if ($tipoPessoa !== 'PF') {
-            return null;
-        }
-
-        $min = (int) config('advocacia.sensivel.finalidade_min', 10);
-        if (mb_strlen($finalidade) < $min) {
+        if ($erro = $this->cadastroAlvo->erroFinalidade($tipoPessoa, $finalidade)) {
             return response()->json([
                 'success' => false,
-                'error' => "Cadastrar uma pessoa física exige declaração de finalidade (mínimo {$min} caracteres), "
-                    .'base legal LGPD para o tratamento do dado pessoal.',
+                'error' => $erro,
                 'requer_finalidade_pf' => true,
                 'base_legal' => config('advocacia.sensivel.base_legal'),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
@@ -3193,7 +3059,7 @@ class ConsultaController extends Controller
         }
 
         ['documento' => $documento, 'tipo_pessoa' => $tipoPessoa, 'motivo' => $motivoInvalido]
-            = $this->classificarDocumentoAlvo($validated['documento']);
+            = $this->cadastroAlvo->classificar($validated['documento']);
 
         if ($motivoInvalido !== null) {
             return response()->json([
@@ -3236,7 +3102,7 @@ class ConsultaController extends Controller
         }
 
         if ($validated['associacao'] === VinculoParticipante::NOVO_CLIENTE) {
-            $novoCliente = $this->criarClienteAlvo($user, $tipoPessoa, $documento, $nome, $finalidade);
+            $novoCliente = $this->cadastroAlvo->criarCliente($user, $tipoPessoa, $documento, $nome, $finalidade);
             $this->aplicarFichaDescoberta($novoCliente, (array) $linha->resultado_dados, $documento, (int) $linha->id);
 
             return response()->json([
@@ -3266,7 +3132,7 @@ class ConsultaController extends Controller
             }
         }
 
-        $novoParticipante = $this->criarParticipanteAlvo(
+        $novoParticipante = FichaAlvoDescoberto::criarParticipante(
             $user,
             $tipoPessoa,
             $documento,
@@ -3300,77 +3166,7 @@ class ConsultaController extends Controller
      */
     private function aplicarFichaDescoberta(Cliente|Participante $ficha, array $dados, string $documento, int $resultadoId): void
     {
-        \App\Support\Consultas\FichaAlvoDescoberto::aplicarFicha($ficha, $dados, $documento, $resultadoId);
-    }
-
-    /**
-     * Cria o Cliente de um alvo — a ÚNICA porta de criação de cliente por decisão do usuário.
-     *
-     * 🔴 Existe como peça única porque três chamadores (promover participante existente, documento
-     * novo no picker, CPF descoberto numa consulta) precisam do MESMO conjunto: `origem_ref` com a
-     * trilha LGPD, `razao_social` só em PJ e o religamento da raiz da investigação. Cada cópia era
-     * uma chance de um cadastro nascer sem a finalidade declarada — que é justamente o campo que
-     * torna o tratamento do dado pessoal defensável.
-     */
-    private function criarClienteAlvo(
-        \App\Models\User $user,
-        string $tipoPessoa,
-        string $documento,
-        ?string $nome,
-        string $finalidade,
-        ?Investigacao $investigacao = null,
-    ): Cliente {
-        return \Illuminate\Support\Facades\DB::transaction(function () use (
-            $user,
-            $tipoPessoa,
-            $documento,
-            $nome,
-            $finalidade,
-            $investigacao,
-        ) {
-            $clienteCriado = Cliente::create([
-                'user_id' => $user->id,
-                'tipo_pessoa' => $tipoPessoa,
-                'documento' => $documento,
-                'nome' => $nome,
-                'razao_social' => $tipoPessoa === 'PJ' ? $nome : null,
-                'origem_tipo' => $investigacao ? 'INVESTIGACAO' : 'MANUAL',
-                'origem_ref' => $this->origemRefAlvo($tipoPessoa, $finalidade, $investigacao),
-                'ativo' => true,
-            ]);
-
-            if ($investigacao) {
-                $investigacao->forceFill(['alvo_cliente_id' => $clienteCriado->id])->save();
-            }
-
-            return $clienteCriado;
-        });
-    }
-
-    /**
-     * Cria o Participante de um alvo. Gêmeo de {@see criarClienteAlvo()}, e pelo mesmo motivo.
-     *
-     * PF guarda o nome civil em `razao_social`; PJ guarda a razão social digitada, que o
-     * `CadastroFonte` enriquece de graça na primeira consulta.
-     */
-    private function criarParticipanteAlvo(
-        \App\Models\User $user,
-        string $tipoPessoa,
-        string $documento,
-        ?string $nome,
-        int $clienteId,
-        string $finalidade,
-        string $papel,
-        ?Investigacao $investigacao = null,
-    ): Participante {
-        // Porta única: o titular automático do job cria pelo mesmo caminho.
-        return \App\Support\Consultas\FichaAlvoDescoberto::criarParticipante($user, $tipoPessoa, $documento, $nome, $clienteId, $finalidade, $papel, $investigacao);
-    }
-
-    /** origem_ref do alvo criado; em PF grava a trilha LGPD (finalidade declarada + base legal). */
-    private function origemRefAlvo(string $tipoPessoa, string $finalidade, ?Investigacao $investigacao = null): array
-    {
-        return \App\Support\Consultas\FichaAlvoDescoberto::origemRef($tipoPessoa, $finalidade, $investigacao);
+        FichaAlvoDescoberto::aplicarFicha($ficha, $dados, $documento, $resultadoId);
     }
 
     /**
@@ -3658,7 +3454,7 @@ class ConsultaController extends Controller
         $falhas = [];
         foreach ($alvos as $alvo) {
             ['documento' => $documento, 'tipo_pessoa' => $tipoPessoa, 'motivo' => $motivo]
-                = $this->classificarDocumentoAlvo($alvo['documento']);
+                = $this->cadastroAlvo->classificar($alvo['documento']);
             if ($motivo !== null) {
                 $falhas[] = 'documento inválido';
 

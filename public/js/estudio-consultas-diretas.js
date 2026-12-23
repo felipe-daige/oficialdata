@@ -271,7 +271,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     const notas = [
       "O pedido fica associado à empresa da conta. O valor inclui emolumentos. Após o protocolo, o ato registral não permite estorno.",
       "O pedido fica associado à empresa da conta. Isso não indica que a empresa seja proprietária.",
-      "O titular encontrado será cadastrado automaticamente como cliente.",
+      "O titular encontrado entra em Pessoas.",
       "Compare as datas de nascimento para distinguir pessoas com o mesmo nome.",
     ];
     const pacote = contexto.pacote;

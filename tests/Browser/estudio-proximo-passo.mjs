@@ -23,7 +23,7 @@ const tribunais = ["tjsp_esaj_primeiro_grau", "tjsp_esaj_segundo_grau"];
 async function testar(width, sim, roteiro) {
     const height = width === 390 ? 844 : 900;
     const p = await browser.newPage({ viewport: { width, height }, hasTouch: width === 390, reducedMotion: "reduce" });
-    const erros = [], pedidos = [], cotacoes = [], cadastros = [];
+    const erros = [], pedidos = [], cotacoes = [], cadastros = [], ponte = [];
     p.setDefaultTimeout(12000);
     p.on("pageerror", e => erros.push(e.message));
     const lote = sim.lote;
@@ -35,7 +35,7 @@ async function testar(width, sim, roteiro) {
     });
     if (lote) {
         const [titulo, simbolo] = nomes[sim.familia];
-        const info = { titulo, simbolo, id: lote.final.consulta_lote_id, pessoaId: alvo.id, fixa: true,
+        const info = { titulo, simbolo, id: lote.final.consulta_lote_id, pessoaId: alvo.id, casoId: sim.casoId, fixa: true,
             familia: sim.familia, origemBens: sim.origemBens,
             fontes: lote.final.rede.alvos[0].fontes.map(f => f.nome) };
         await p.addInitScript(info => {
@@ -67,14 +67,19 @@ async function testar(width, sim, roteiro) {
             const { id, documento } = sim.titular.p;
             if (pathname === base + "/ficha/" + id) return json(sim.titular);
             if (pathname === base + "/catalogo/" + id) return json(d.catalogo.PF);
-            if (pathname === "/app/consulta/nova/alvo/resolver-lote" && corpo.documentos === documento) return json(d.semAlvos);
+            if (pathname === base + "/consultas/alvos" && corpo.pessoas[0].documento === documento) {
+                ponte.push(corpo);
+                assert.equal(corpo.pessoas[0].id, id);
+                assert.equal(corpo.previa, true);
+                return json(d.semAlvos);
+            }
         }
         if (sim.pacote) {
             const pacote = d.lotes.pacote;
             if (pathname === base + "/perfil/" + pf.id && !corpo.somente_locais) {
                 const raiz = { id: "alvo", rotulo: pf.nome, documento: pf.documento, tipo_pessoa: "PF", estado: "raiz", nivel: 0 };
                 return json({ rede: { raiz: raiz.id, nos: [raiz], arestas: [] }, pessoas: { alvo: pf.id },
-                    estado: {}, revisao: 0, caso: null, finalidade_lgpd: null });
+                    estado: {}, revisao: 0, caso: sim.casoId, finalidade_lgpd: null });
             }
             if (pathname === "/app/consulta/nova/fontes/executar") {
                 pedidos.push(corpo);
@@ -90,8 +95,11 @@ async function testar(width, sim, roteiro) {
         const empresa = alvo.documento.length === 14;
         if (pathname === base + "/catalogo/" + alvo.id) return json(sim.catalogo || d.catalogo[empresa ? "PJ" : "PF"]);
         if (pathname === base + "/perfil/" + alvo.id && corpo.somente_locais) return json(d.comEndereco);
-        if (pathname === "/app/consulta/nova/alvo/resolver-lote" && corpo.documentos === alvo.documento)
+        if (pathname === base + "/consultas/alvos" && corpo.pessoas[0].documento === alvo.documento) {
+            ponte.push(corpo);
+            if (!corpo.previa) return json(empresa ? d.confirmadaEmpresa : d.confirmada);
             return json(empresa ? d.alvosEmpresa : alvo.id === pf.id ? d.alvos : d.semAlvos);
+        }
         if (pathname === "/app/consulta/nova/fontes/calcular-custo") {
             cotacoes.push(corpo);
             const c = [...Object.values(d.pacotes), ...Object.values(d.precos)]
@@ -150,6 +158,14 @@ async function testar(width, sim, roteiro) {
         await roteiro({ p, g, cartao, pedidos, cotacoes, cadastros, capturar });
         assert.deepEqual(erros, []);
         if (lote && !sim.encadear) assert.deepEqual(pedidos, []);
+        if (sim.casoId) {
+            assert.ok(ponte.some(r => r.previa));
+            assert.equal(ponte.filter(r => !r.previa).length, pedidos.length);
+            for (const r of ponte) {
+                assert.equal(r.caso_id, sim.titular ? undefined : sim.casoId);
+                assert.equal(r.pessoas[0].id, sim.titular?.p.id ?? alvo.id);
+            }
+        }
     } catch (e) {
         console.error(sim.familia, width, erros, (await g.allInnerTexts()).join("").slice(-820));
         throw e;
@@ -261,7 +277,7 @@ async function regras() {
     });
     for (const mudou of [true, false]) {
         const catalogo = d.catalogo.PF.filter(f => [...tribunais, imoveis[1]].includes(f.chave));
-        await testar(1440, { familia: "localizar", lote: d.lotes.localizar, encadear: cobranca(), catalogo, mudou },
+        await testar(1440, { familia: "localizar", lote: d.lotes.localizar, casoId: 42, encadear: cobranca(), catalogo, mudou },
             async ({ cartao, g, pedidos, p }) => {
                 await cartao.locator("button").click();
                 await g.getByRole("button", { name: "Cobrança de Dívida" }).click();
@@ -292,7 +308,7 @@ async function regras() {
 
 async function pacote(width) {
     const lote = d.lotes.pacote;
-    const sim = { pacote: true, ficha: d.jaTem, status: structuredClone(lote.emCurso), detalhe: lote.andamento };
+    const sim = { pacote: true, casoId: 42, ficha: d.jaTem, status: structuredClone(lote.emCurso), detalhe: lote.andamento };
     const fonte = (r, chave) => r.rede.alvos[0].fontes.find(f => f.chave === chave);
     const credito = "credito_score_pf";
     Object.assign(fonte(sim.status, credito), { estado: "aguardando_retorno", label: "Nova tentativa automática" });
@@ -331,6 +347,7 @@ async function pacote(width) {
         await g.waitFor({ state: "detached" });
         const guardado = await p.evaluate(() => Object.entries(sessionStorage).filter(([k]) => k.startsWith("estudio:lote:")));
         assert.equal(guardado.length, 1);
+        assert.equal(JSON.parse(guardado[0][1]).casoId, sim.casoId);
         assert.doesNotMatch(guardado[0][1], /Cobrança|Marina|52998224725|matricula|total_confirmado|pedido_busca/i);
         sim.status = structuredClone(lote.final);
         sim.detalhe = lote.resultado;
@@ -466,7 +483,7 @@ async function matricula(width) {
     const historico = [{ ...d.jaTem.dados.historico[0], chave: "busca_processual_nacional", detalhes_url: d.lotes.avulsos.pagina }];
     sim.ficha = structuredClone(d.ficha[pf.id]);
     sim.ficha.dados.historico = historico;
-    await testar(width, sim, async ctx => {
+    await testar(width, { ...sim, casoId: 42 }, async ctx => {
         const { g, cotacoes } = ctx;
         const botao = await conferirSugestao(ctx, "Processos de Pedro Lima", "04-titular");
         assert.equal(await g.locator(".kick").innerText(), "Para Marina Teles Andrade");

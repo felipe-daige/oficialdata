@@ -450,7 +450,7 @@ class ConsultaProtocoloController extends Controller
         }
 
         $temArquivo = ! empty($dados['comprovante_arquivo']) || ! empty($dados['comprovante']);
-        unset($dados['comprovante_arquivo'], $dados['arquivo_path'], $dados['arquivo_rpa']);
+        unset($dados['comprovante_arquivo'], $dados['comprovante_consulta_arquivo'], $dados['arquivo_path'], $dados['arquivo_rpa']);
 
         if (is_string($dados['mensagem'] ?? null)) {
             $dados['mensagem'] = \App\Support\MensagemPublica::neutralizar($dados['mensagem']);

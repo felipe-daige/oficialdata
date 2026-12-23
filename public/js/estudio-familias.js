@@ -1,7 +1,7 @@
 "use strict";
 // As famílias só organizam o que a conta pode consultar. A oferta, o preço,
 // os requisitos e a cobertura de cada chave continuam no catálogo.
-window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta, icone, icon, esc, fmt, queryPeople, invalidar, novoCaso, objetivos, verResultado }) {
+window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedido, open, gaveta, icone, icon, esc, fmt, queryPeople, invalidar, novoCaso, objetivos, verResultado }) {
   const nacional = "busca_processual_nacional", quod = "cadastro_quod";
   const socios = "participacao_societaria", privada = "investigativa_cpf", imoveis = "pesquisa_previa_bens";
   const empresa = [socios, "Participações Societárias", "Receita Federal"];
@@ -230,7 +230,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     return Object.keys(familias).find(k => familias[k].opcoes(info).some(([chave]) => chave === fonte.chave));
   }
 
-  function consultarPessoa({ pessoaId, familia, fonte, fontes, uf, municipio, titulo, rotulos, resultado, nova, motivo, motivoCaso,
+  function consultarPessoa({ pessoaId, casoId, familia, fonte, fontes, uf, municipio, titulo, rotulos, resultado, nova, motivo, motivoCaso,
     listaFontes, origem, voltar, confirmarSugestao }) {
     if (listaFontes) {
       return gaveta.abrir({ titulo, selo: icone("list"), etapa: 0, corpo: listaFontes, origem });
@@ -241,12 +241,12 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
       const grupo = familia || familiaDaFonte({ chave });
       const def = familias[grupo];
       return verResultado({
-        pessoaId, url, voltar, familia: grupo, fixa: true, simbolo: def?.simbolo || "doc",
+        pessoaId, casoId, url, voltar, familia: grupo, fixa: true, simbolo: def?.simbolo || "doc",
         titulo: def?.titulo || titulo || "Resultado da Consulta", nacional: chave === nacional,
       });
     }
     return escolher({
-      p: { id: pessoaId }, chave: familia, fixa: true, uf, municipio, titulo, rotulos, voltar, nova, motivo, motivoCaso, recorte: !!fontes,
+      p: { id: pessoaId, casoId }, chave: familia, fixa: true, uf, municipio, titulo, rotulos, voltar, nova, motivo, motivoCaso, recorte: !!fontes,
       pedidas: new Set(fontes || (fonte ? [fonte] : [])), confirmarSugestao,
     });
   }
@@ -302,7 +302,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     bloco.querySelector(".objetivos").onclick = e => {
       const botao = e.target.closest("[data-goal]");
       if (botao) consultarPessoa({
-        pessoaId: p.id, familia: botao.dataset.goal, motivoCaso,
+        pessoaId: p.id, casoId: p.casoId, familia: botao.dataset.goal, motivoCaso,
         voltar: () => mostrarObjetivos(p, outro, motivoCaso),
       });
     };
@@ -356,7 +356,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     const [catalogo, perfil, resolucao] = await Promise.all([
       api("/catalogo/" + p.id + "?familias=1"),
       !uf && ["bens", "dividas"].includes(familia) && api("/perfil/" + p.id, { somente_locais: true }),
-      request("/app/consulta/nova/alvo/resolver-lote", { documentos: p.documento }),
+      resolverPessoas([p], { casoId: p.casoId }),
     ]);
     const alvo = resolucao.encontrados.find(a => a.documento === p.documento) || { documento: p.documento, tipo_pessoa: tipo };
     const ufs = estados(perfil?.rede);
@@ -368,7 +368,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     const itens = disponiveis.filter(f => !salvas.has(f.chave) &&
       (tribunais ? f.graus && f.ufs?.includes(uf) : def.iniciais.includes(f.chave)));
     if (!itens.length) return;
-    const selecionar = { pessoaId: p.id, familia, fontes: itens.map(f => f.chave), uf, motivo,
+    const selecionar = { pessoaId: p.id, casoId: p.casoId, familia, fontes: itens.map(f => f.chave), uf, motivo,
       titulo: tribunais ? "Tribunais de " + uf : undefined };
     const contexto = pedidoDaPessoa(info, itens);
     const complemento = {};
@@ -421,7 +421,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
       const [catalogo, perfil, resolucao] = await Promise.all([
         api(p.id ? "/catalogo/" + p.id + "?familias=1" : "/consultas?modo=familias&tipo_pessoa=" + tipo),
         locais && api("/perfil/" + p.id, { somente_locais: true }),
-        request("/app/consulta/nova/alvo/resolver-lote", { documentos: p.documento }),
+        resolverPessoas([p], { casoId: p.casoId }),
         window.carregarModuloEstudio(document.getElementById("consultasAssets").dataset.campos),
       ]);
       if (!ativo(espera)) return;
@@ -559,7 +559,8 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
     const { p, alvo, uf, ufs, tipo } = info;
     const dados_pf = { ...alvo.dados_pf };
     if (info.municipio) dados_pf.municipio = info.municipio;
-    const contexto = contextoPedido(itens, [{ ...alvo, nome: nome(p), uf: uf || alvo.uf, dados_pf }]);
+    const contexto = contextoPedido(itens, [{ ...alvo, pessoa_id: p.id, nome: nome(p), uf: uf || alvo.uf, dados_pf }], p.casoId);
+    const preparar = contexto.preparar;
     const pedirNome = !alvo.id && !nome(p);
     if (pedirNome) {
       for (const f of contexto.itens) f.campos[0] = f.campos[0].filter(k => k !== "nome");
@@ -573,20 +574,9 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
         <span class="apoio">Necessário para o cadastro ao consultar.</span></label>` : ""}
       <div data-campos="0"></div>`,
       async preparar(corpo, acompanhamento) {
-        const nomeAlvo = corpo.dados_pf[0].nome || nome(p);
-        if (!p.id) {
-          const ficha = await api("/pessoas", { documento: p.documento, nome: nomeAlvo });
-          p.id = ficha.id;
-          p.nome = nomeAlvo;
-        }
-        if (!alvo.id) {
-          const salvo = await request("/app/consulta/nova/alvo/resolver", {
-            documento: p.documento, nome: nomeAlvo, associacao: "propria", finalidade: corpo.finalidade_sensivel,
-          });
-          contexto.vincular(corpo, salvo);
-          Object.assign(alvo, salvo);
-        }
-        acompanhamento.pessoaId = p.id;
+        await preparar(corpo, acompanhamento);
+        p.id = acompanhamento.pessoaId;
+        p.nome ||= corpo.dados_pf[0].nome;
         if (info.fixa) acompanhamento.fixa = true;
         acompanhamento.apoio = "Para " + (nome(p) || documento(p));
       },
@@ -759,7 +749,7 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
         if (!info.fixa) obter("trocarPessoa").onclick = info.voltar;
         for (const botao of form.querySelectorAll("[data-resultado]")) {
           const fonte = botao.dataset.resultado;
-          botao.onclick = () => consultarPessoa({ pessoaId: p.id, fonte, resultado: salvas.get(fonte).url });
+          botao.onclick = () => consultarPessoa({ pessoaId: p.id, casoId: p.casoId, fonte, resultado: salvas.get(fonte).url });
         }
         if (cabecalho) {
           const ref = botoes[avulsos] || obter("pergunta");
@@ -793,8 +783,8 @@ window.estudioFamilias = function ({ api, request, contextoPedido, open, gaveta,
 
   function reabrir(lote, descoberta, parcela) {
     invalidar();
-    if (!lote.familia || lote.familia === "pacote" || lote.familia === "avulsa") return consultarPessoa({ pessoaId: lote.pessoaId, nova: true });
-    return escolher({ chave: lote.familia, p: { id: lote.pessoaId }, fixa: lote.fixa, descoberta, motivo: descoberta && lote.motivo,
+    if (!lote.familia || lote.familia === "pacote" || lote.familia === "avulsa") return consultarPessoa({ pessoaId: lote.pessoaId, casoId: lote.casoId, nova: true });
+    return escolher({ chave: lote.familia, p: { id: lote.pessoaId, casoId: lote.casoId }, fixa: lote.fixa, descoberta, motivo: descoberta && lote.motivo,
       motivoCaso: lote.motivoCaso, parcela, destaque: parcela && "sigef_detalhes_parcela" });
   }
   return {

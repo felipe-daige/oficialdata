@@ -317,14 +317,17 @@ try {
                 return route.fulfill({ json: { pessoas: [], paginas: 1 } });
             if (path.endsWith("/lista") && searchParams.get("modo") === "seletor" && searchParams.get("q") === root.documento)
                 return route.fulfill({ json: { pessoas: [], paginas: 1 } });
-            if (path.endsWith("/alvos") && route.request().method() === "POST") {
+            if (path === "/app/investigacao/estudio/alvos" && route.request().method() === "POST") {
                 const data = route.request().postDataJSON();
                 registrations.push(data);
                 if (data.nome === "Inválido")
                     return route.fulfill({ status: 422, json: { errors: { documento: ["Confira o documento."] } } });
                 return route.fulfill({ status: 201, json: { id: 1, criada: true } });
             }
-            if (path.endsWith("/alvo/resolver-lote")) return route.fulfill({ json: exemplos.alvos });
+            if (path === "/app/investigacao/estudio/consultas/alvos" && route.request().method() === "POST") {
+                const { previa } = route.request().postDataJSON();
+                return route.fulfill({ json: previa ? exemplos.alvos : exemplos.confirmada });
+            }
             if (path.endsWith("/catalogo/1") && searchParams.has("familias"))
                 return route.fulfill({ json: p.url().includes("#perfil/") ? responses.catalogo : exemplos.catalogoFicha });
             if (path.endsWith("/consultas") && searchParams.get("modo") === "familias")

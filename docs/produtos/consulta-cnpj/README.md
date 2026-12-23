@@ -35,6 +35,8 @@ Log de 20/12/2026 — Revisão da carteira e dos controles do painel sem mudanç
 
 ## Atalhos de certidões do Estúdio
 
+- [x] 22/12/2026 | A [ponte do Estúdio](../investigacao/README.md#pessoa-e-registro-da-consulta) usa a mesma regra de identidade da consulta avulsa e liga as fichas só ao confirmar o pedido.
+
 - [x] 20/12/2026 — Para um alvo e uma CND, a seleção explícita do [Estúdio](../investigacao/README.md) preenche a UF da estadual ou UF e município da municipal na revisão. O usuário pode alterar a escolha antes de executar.
 
 ## Ordem da consulta avulsa
@@ -1601,6 +1603,8 @@ Rodada ampliada identificou 13 falhas anteriores à integração: 12 expectativa
 confirmou essas falhas; mantidas fora do escopo.
 
 ### Log de progresso
+
+- 22/12/2026 | O Estúdio resolve uma ou várias pessoas e preserva a identidade do pedido ao repetir o envio.
 
 - 22/12/2026 | A busca exata por e-mail admite até 254 caracteres, sem consultar um endereço truncado.
 

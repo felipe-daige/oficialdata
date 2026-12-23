@@ -1048,6 +1048,7 @@ Route::middleware([
                         Route::delete('{pessoa}', 'desfazer')->whereNumber('pessoa')->middleware('throttle:60,1,estudio-desfazer')->name('desfazer');
                     });
                 Route::get('consultas', 'consultas')->name('consultas');
+                Route::post('consultas/alvos', 'alvosConsulta')->name('consultas.alvos');
                 Route::post('consultas/historico', 'historicoConsultas')->name('consultas.historico');
                 Route::get('consultas/fichas', 'fichasConsulta')->name('consultas.fichas');
                 Route::get('consultas/lote/{id}', 'consultaLote')->whereNumber('id')->name('consultas.lote');

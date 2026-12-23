@@ -5,6 +5,10 @@ namespace App\Services\Consultas;
 use App\Services\Consultas\Contracts\FonteDocumentoEntrega;
 use App\Services\Consultas\Contracts\FonteDuasEtapas;
 use App\Support\Documento;
+use App\Support\Pdf\Comprovante;
+use App\Support\Pdf\TextoComprovante;
+use App\Support\PdfReport;
+use App\Support\Reports\AnexosPdf;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -35,9 +39,6 @@ class ComprovanteArquivador
      * matrícula com muitos atos é PDF de imagem multiplicado por dezenas de páginas.
      */
     private const TAMANHO_MAXIMO_DOCUMENTO_BYTES = 64 * 1024 * 1024;
-
-    /** Matrículas listadas no PDF da Pesquisa Prévia; acima disso o dompdf estoura 256 MB. */
-    public const PESQUISA_PREVIA_LINHAS_PDF = 300;
 
     /**
      * Preserva o ponteiro do comprovante que está sendo SUBSTITUÍDO, em `comprovantes_anteriores`.
@@ -81,6 +82,13 @@ class ComprovanteArquivador
         // Página de origem que o jogo novo NÃO reaproveitou vira versão anterior pelo mesmo
         // caminho do comprovante — o que o bloco novo endereça segue endereçado por ele.
         $vigentes = self::paginasDeOrigem($blocoNovo);
+        $resumo = $blocoAntigo['comprovante_consulta_arquivo'] ?? null;
+        if (is_string($resumo) && $resumo !== ($blocoNovo['comprovante_consulta_arquivo'] ?? null)) {
+            $anteriores[] = $resumo;
+        }
+        if (! empty($blocoNovo['comprovante_consulta_arquivo'])) {
+            $vigentes[] = $blocoNovo['comprovante_consulta_arquivo'];
+        }
 
         foreach (self::paginasDeOrigem($blocoAntigo) as $pagina) {
             if (! in_array($pagina, $vigentes, true)) {
@@ -495,7 +503,7 @@ class ComprovanteArquivador
      * Não é a certidão oficial do órgão (a fonte não a emitiu): é comprovante de que a consulta foi
      * feita, com data, fonte, alvo, resultado e a mensagem original da origem — carimbado OficialData.
      *
-     * @param  array{documento?:string,alvo_nome?:string,mensagem?:string,codigo?:int,consultado_em?:string,registros?:array,colunas?:array,total_registros?:int,procedencia?:array,capturas?:array,fichas?:array,localizacoes?:array,sem_emissao?:bool,nota?:string}  $contexto
+     * @param  array<string,mixed>  $contexto  Bloco normalizado, alvo, ficha, colunas e provas da origem.
      * @return array{path: string, arquivado_em: string}|null
      */
     public function arquivarEvidenciaNadaConsta(
@@ -509,66 +517,14 @@ class ComprovanteArquivador
         }
 
         try {
-            // Teto de linhas impressas. O corte é declarado no rodapé da tabela (a blade avisa
-            // "exibindo N de M") — comprovante que trunca calado vira prova de um universo menor.
-            $limite = max(1, (int) config('consultas.comprovantes.max_registros', 400));
-            $registros = array_values(array_filter(
-                (array) ($contexto['registros'] ?? []),
-                fn ($r) => is_array($r) && $r !== [],
-            ));
-
-            $procedencia = array_values((array) ($contexto['procedencia'] ?? []));
-
-            $pdf = \App\Support\PdfReport::render('reports.consulta-evidencia', [
-                'fonteLabel' => $rotulo,
-                'chaveFonte' => $chaveFonte,
-                'documento' => (string) ($contexto['documento'] ?? ''),
-                // Busca por telefone, placa, e-mail ou nome: o comprovante abre pelo termo
-                // pesquisado e por quem a origem revelou, não por quem pediu.
-                'busca' => is_array($contexto['busca'] ?? null) ? $contexto['busca'] : null,
-                'alvoNome' => (string) ($contexto['alvo_nome'] ?? ''),
-                'mensagemOrigem' => (string) ($contexto['mensagem'] ?? ''),
-                'codigo' => $contexto['codigo'] ?? null,
-                // A origem respondeu mas NÃO EMITIU (INDETERMINADO): o veredito é "Sem emissão",
-                // nunca "Nada consta", e a nota diz onde o contribuinte vê o motivo.
-                'semEmissao' => (bool) ($contexto['sem_emissao'] ?? false),
-                'notaSemEmissao' => (string) ($contexto['nota'] ?? ''),
-                'emitidoEm' => \App\Support\HoraBr::agora(),
-                // A peça pode ser emitida DEPOIS da consulta (backfill de resultado já pago, como o
-                // lote 628). Sem isto a linha "Data/hora da consulta" imprimia a hora da emissão e
-                // o documento datava a consulta na hora errada.
-                'consultadoEm' => \App\Support\HoraBr::de($contexto['consultado_em'] ?? null),
-                // Origem que não emite documento (CETESB, SIAM): a tabela do que ela devolveu É o
-                // comprovante. Ausente nas fontes de "nada consta", onde não há o que tabelar.
-                'registros' => array_slice($registros, 0, $limite),
-                'colunas' => (array) ($contexto['colunas'] ?? []),
-                // A segunda forma do comprovante: seções de rótulo/valor, para o dado que não é
-                // uma tabela de N linhas iguais. Ver o comentário no topo da blade.
-                'fichas' => array_values((array) ($contexto['fichas'] ?? [])),
-                // Satélite e fachada do endereço que a origem informou — leitura NOSSA, feita
-                // depois, e por isso separada de `capturas` (que é a tela da origem).
-                'localizacoes' => array_values((array) ($contexto['localizacoes'] ?? [])),
-                'totalRegistros' => (int) ($contexto['total_registros'] ?? count($registros)),
-                // De ONDE o dado veio: URL, método, params, HTTP, tamanho e SHA-256 de cada página.
-                // É o que distingue "a OficialData afirma" de "este endereço devolveu isto às 14h".
-                'procedencia' => $procedencia,
-                // A tela da origem como ela aparece, renderizada dos MESMOS bytes cujo hash está
-                // acima. Chega depois, pelo job de captura — o PDF sai antes, sem ela.
-                'capturas' => array_values((array) ($contexto['capturas'] ?? [])),
-                // 🔴 O SHA-256 da página entra no código de conferência DE PROPÓSITO. Sem ele o
-                // código deriva só de identificadores (usuário, fonte, documento) e sai IGUAL em
-                // duas consultas do mesmo alvo no mesmo dia — a conferência provaria "este código
-                // saiu da OficialData", nunca "este comprovante é aquela consulta". Com ele, o
-                // código muda quando os bytes da origem mudam, e a peça passa a se amarrar à
-                // evidência que ela mesma imprime.
-                'hashDoc' => \App\Support\PdfReport::hashDocumento(
-                    $userId,
-                    'evidencia',
-                    $chaveFonte,
-                    (string) ($contexto['documento'] ?? ''),
-                    self::assinaturaDaOrigem($procedencia),
-                ),
-            ])->output();
+            // As capturas chegam depois. O código continua ligado às mesmas páginas de origem.
+            $assinatura = self::assinaturaDaOrigem((array) ($contexto['procedencia'] ?? []));
+            if ($assinatura !== '') {
+                $contexto['hash_documento'] = PdfReport::hashDocumento(
+                    $userId, 'evidencia', $chaveFonte, (string) ($contexto['documento'] ?? ''), $assinatura,
+                );
+            }
+            $pdf = app(Comprovante::class)->gerar($userId, $chaveFonte, $contexto);
 
             return $this->guardar($pdf, $userId, 'pdf', $rotulo);
         } catch (\Throwable $e) {
@@ -582,19 +538,41 @@ class ComprovanteArquivador
     }
 
     /**
-     * Comprovante da Pesquisa Prévia do ONR.
-     *
-     * A origem **não emite documento**: o PNB devolve JSON e nada mais — não há `site_receipt` como
-     * na InfoSimples, nem PDF como no RI Digital. Sem isto, o cliente paga o emolumento e fica sem
-     * nada para arquivar, anexar a um processo ou mostrar a quem contratou a diligência.
-     *
-     * 🔴 Gerado nos DOIS desfechos, não só no "nada consta" como a evidência genérica. Numa busca
-     * de bens o resultado positivo é o mais caro e o mais citável — é a peça que aponta a matrícula
-     * a penhorar —, e um achado sem documento de arquivo é o mesmo problema com o sinal trocado.
-     *
-     * @param  array<string,mixed>  $bloco  bloco normalizado da fonte
-     * @return array{path: string, arquivado_em: string}|null
+     * Só para o PDF recém-arquivado. O ponteiro do original continua servindo à certidão,
+     * à API e aos relatórios que incorporam a prova do órgão, inclusive quando a composição falha.
+     * Matrícula, inteiro teor e demais documentos comprados têm entrega própria.
      */
+    public function arquivarComDocumento(int $userId, string $chave, array $bloco, array $alvo): ?string
+    {
+        try {
+            if (! config('consultas.comprovantes.arquivar', true) || ! AnexosPdf::daOrigem($bloco)
+                || self::ehDocumentoEntrega($chave) || ! empty($bloco['comprovante_consulta_arquivo'])
+                || ($bloco['documento_formato_original'] ?? 'pdf') !== 'pdf' || ($bloco['status_consulta'] ?? '') === 'EM_EMISSAO') {
+                return null;
+            }
+            $anexo = AnexosPdf::caminho($bloco['comprovante_arquivo'] ?? null, $userId);
+            if ($anexo === null || file_get_contents($anexo, false, null, 0, 5) !== '%PDF-') {
+                return null;
+            }
+            $documento = (string) ($alvo['documento'] ?? $alvo['cpf'] ?? $alvo['cnpj'] ?? '');
+            $fonte = app(FonteRegistry::class)->get($chave);
+            $pdf = app(Comprovante::class)->gerar($userId, $chave, [
+                'bloco' => $bloco,
+                'documento' => $documento,
+                'alvo_nome' => (string) ($alvo['nome'] ?? $alvo['razao_social'] ?? ''),
+                'consultado_em' => $bloco['consultado_em'] ?? now(),
+                'colunas' => $fonte instanceof Contracts\FonteSemComprovanteDaOrigem ? $fonte->colunasComprovante() : [],
+                'fichas' => $fonte instanceof Contracts\FonteComprovanteFicha ? $fonte->fichasComprovante($bloco) : [],
+            ], $anexo);
+
+            return $this->guardar($pdf, $userId, 'pdf', 'Comprovante '.self::rotuloFonte($chave, $documento))['path'] ?? null;
+        } catch (\Throwable $e) {
+            $this->avisar('falha ao compor comprovante com anexo', $userId, ['fonte' => $chave, 'erro' => $e->getMessage()]);
+
+            return null;
+        }
+    }
+
     /**
      * Comprovante OFICIAL da Pesquisa Prévia: a tela do relatório do ONR, impressa pelo RPA.
      *
@@ -666,6 +644,7 @@ class ComprovanteArquivador
         }
     }
 
+    /** Pesquisa positiva ou negativa, inclusive quando a origem só forneceu os dados estruturados. */
     public function arquivarPesquisaPrevia(int $userId, string $rotulo, array $bloco): ?array
     {
         if (! config('consultas.comprovantes.arquivar', true)) {
@@ -700,53 +679,18 @@ class ComprovanteArquivador
                 $cobertura['numeros_da_origem'] = true;
             }
 
-            // 🔴 TETO DE LINHAS NO PDF (2026-11-24, lote 1174). O dompdf cresce mais que linear com a
-            // tabela: 200 linhas = 64 MB, 400 = 110 MB, 800 estoura os 256 MB. OOM é FATAL, o catch
-            // abaixo não pega, o worker morre e a entrega tardia nunca grava o card (a SABESP trouxe
-            // 1.810 matrículas e matou worker 9 vezes). A lista completa fica no card.
-            $imoveisTodos = array_values((array) ($bloco['imoveis'] ?? []));
-            $imoveisNoPdf = array_slice($imoveisTodos, 0, self::PESQUISA_PREVIA_LINHAS_PDF);
-
-            $pdf = \App\Support\PdfReport::render('reports.pesquisa-previa-onr', [
-                'imoveisTotal' => count($imoveisTodos),
-                'ocorrencia' => (bool) ($bloco['ocorrencia'] ?? false),
-                'totalRegistros' => (int) ($bloco['total_registros'] ?? 0),
-                'mensagem' => (string) ($bloco['mensagem'] ?? ''),
-                'pesquisadoNome' => (string) ($bloco['pesquisado_nome'] ?? ''),
-                'pesquisadoDocumento' => $documento,
-                'solicitante' => (string) ($bloco['solicitante'] ?? ''),
-                'uf' => (string) ($bloco['uf'] ?? ''),
-                'protocolo' => (string) ($bloco['protocolo'] ?? ''),
-                'dataPesquisa' => (string) ($bloco['data_pesquisa'] ?? ''),
-                'imoveis' => array_map(fn ($i) => [
-                    'matricula' => (string) (((array) $i)['matricula'] ?? ''),
-                    'cartorio' => (string) (((array) $i)['cartorio'] ?? ''),
-                    'cns' => (string) (((array) $i)['cns'] ?? ''),
-                    'uf' => (string) (((array) $i)['uf'] ?? ''),
-                    'acervo_incompleto' => (bool) (((array) $i)['acervo_incompleto'] ?? false),
-                    'indisponivel' => (bool) (((array) $i)['indisponivel'] ?? false),
-                ], $imoveisNoPdf),
+            // A lista inteira segue para a composição em partes. Um DOM único com centenas de
+            // matrículas esgotaria o worker antes que este catch pudesse preservar o resultado.
+            $pdf = app(Comprovante::class)->gerar($userId, 'pesquisa_previa_bens', [
+                'bloco' => $bloco,
+                'documento' => $documento,
                 'cobertura' => $cobertura,
-                // Recibo do emolumento: prova de que o ato foi pago, com a data que o ONR registrou.
-                // A InfoSimples não entrega isto em fonte nenhuma — aqui dá, então vai.
-                'recibo' => [
-                    'valor' => (string) ($recibo['valor'] ?? ''),
-                    'data_efetivacao' => (string) ($recibo['data_efetivacao'] ?? ''),
-                    'protocolo' => (string) ($recibo['protocolo'] ?? ''),
-                ],
-                'finalidade' => (string) ($estatisticas['finalidade'] ?? ''),
-                // Proveniência do nome e situação na origem: numa peça de auditoria, "quem afirmou
-                // isto" vale tanto quanto o dado.
-                'nomeDigitadoManualmente' => (bool) ($bloco['nome_digitado_manualmente'] ?? false),
-                'statusOrigem' => (string) ($bloco['status_origem'] ?? ''),
-                'provisorio' => (bool) ($bloco['provisorio'] ?? false),
-                'emitidoEm' => \App\Support\HoraBr::agora(),
-                // Hash pelo PROTOCOLO, não pela data: o mesmo pedido do ONR gera sempre o mesmo
-                // código de verificação, mesmo se o PDF for reemitido.
-                'hashDoc' => \App\Support\PdfReport::hashDocumento(
+                'recibo' => $recibo,
+                'finalidade' => $estatisticas['finalidade'] ?? null,
+                'hash_documento' => PdfReport::hashDocumento(
                     $userId, 'pesquisa-previa', (string) ($bloco['protocolo'] ?? ''), $documento,
                 ),
-            ])->output();
+            ]);
 
             return $this->guardar($pdf, $userId, 'pdf', $rotulo);
         } catch (\Throwable $e) {
@@ -796,37 +740,29 @@ class ComprovanteArquivador
             $documento = (string) ($contexto['documento'] ?? '');
             $ativas = array_values((array) ($bloco['participacoes'] ?? []));
             $encerradas = array_values((array) ($bloco['encerradas'] ?? []));
-            $total = count($ativas) + count($encerradas);
-            $detalhadas = (int) ($bloco['detalhadas'] ?? 0);
-
-            $pdf = \App\Support\PdfReport::render('reports.participacao-societaria', [
-                'totalRegistros' => $total,
-                'mensagem' => (string) ($bloco['mensagem'] ?? ''),
-                'alvoNome' => (string) ($contexto['alvo_nome'] ?? ''),
-                // Documento pontuado: é o que se confere contra a petição, e 11 dígitos corridos
-                // se lê errado.
-                'documento' => $this->documentoFormatado($documento),
-                'competencia' => $this->competenciaBr($bloco['competencia'] ?? null),
+            $registros = [];
+            foreach (['Participações Atuais' => $ativas, 'Participações Encerradas' => $encerradas] as $grupo => $participacoes) {
+                foreach ($participacoes as $participacao) {
+                    $registros[] = $this->linhaParticipacaoPdf((array) $participacao) + ['grupo' => $grupo];
+                }
+            }
+            $pdf = app(Comprovante::class)->gerar($userId, 'participacao_societaria', [
+                'bloco' => $bloco,
+                'documento' => $documento,
+                'alvo_nome' => $contexto['alvo_nome'] ?? '',
+                'consultado_em' => $contexto['consultado_em'] ?? $bloco['consultado_em'] ?? null,
+                'registros' => $registros,
+                'competencia_br' => $this->competenciaBr($bloco['competencia'] ?? null),
                 'confianca' => ($bloco['confianca'] ?? 'INDICIO') === 'INDICIO'
                     ? 'Indício, não é prova de titularidade'
                     : (string) $bloco['confianca'],
-                // O critério muda com o tipo de documento, e é ele que explica por que o resultado
-                // é indício: CNPJ de sócio a Receita publica inteiro, CPF ela mascara.
-                'criterio' => strlen(Documento::normalizar($documento) ?? '') === 14
-                    ? 'CNPJ do sócio, publicado sem máscara pela Receita: chave exata'
-                    : 'Máscara do CPF publicada pela Receita (6 dígitos do meio) somada ao nome completo',
-                'ativas' => array_map(fn ($p) => $this->linhaParticipacaoPdf((array) $p), $ativas),
-                'encerradas' => array_map(fn ($p) => $this->linhaParticipacaoPdf((array) $p), $encerradas),
-                // Só imprime o corte quando ele existe: "1 de 1" em toda consulta é ruído, e omitir
-                // um corte real faria a empresa sem ficha parecer empresa sem dados na origem.
-                'detalhadas' => $total > 0 && $detalhadas < $total ? $detalhadas : null,
-                'emitidoEm' => \App\Support\HoraBr::agora(),
-                // Hash pela COMPETÊNCIA, não pela data de emissão: reemitir o comprovante da mesma
-                // consulta sobre a mesma carga mensal devolve o mesmo código de verificação.
-                'hashDoc' => \App\Support\PdfReport::hashDocumento(
+                'criterio' => Documento::ehCnpj($documento)
+                    ? 'CNPJ do sócio publicado sem máscara pela Receita'
+                    : 'Seis dígitos centrais do CPF e nome completo',
+                'hash_documento' => PdfReport::hashDocumento(
                     $userId, 'participacao-societaria', (string) ($bloco['competencia'] ?? ''), $documento,
                 ),
-            ])->output();
+            ]);
 
             return $this->guardar($pdf, $userId, 'pdf', $rotulo);
         } catch (\Throwable $e) {
@@ -856,7 +792,7 @@ class ComprovanteArquivador
         }
 
         // Linha de ficha: o que a empresa É, em uma frase. Fica sob a razão social na tabela.
-        $ficha = implode(' · ', array_filter([
+        $ficha = implode(', ', array_filter([
             ucfirst(trim((string) ($p['matriz_filial'] ?? ''))),
             trim((string) ($p['porte'] ?? '')),
             trim((string) ($p['natureza_juridica'] ?? '')),
@@ -873,7 +809,7 @@ class ComprovanteArquivador
 
         $socios = array_filter(array_map(static function ($socio): ?string {
             $s = (array) $socio;
-            $nome = trim((string) ($s['nome'] ?? ''));
+            $nome = TextoComprovante::nome((string) ($s['nome'] ?? ''));
             $qualif = trim((string) ($s['qualificacao'] ?? ''));
 
             return $nome === '' ? null : ($qualif !== '' ? "{$nome} ({$qualif})" : $nome);
@@ -882,10 +818,8 @@ class ComprovanteArquivador
         $totalSocios = (int) ($p['total_socios'] ?? count($socios));
         $restantes = max(0, $totalSocios - count($socios));
 
-        $cnpj = \App\Support\Cnpj::digitos((string) ($p['cnpj'] ?? ''));
-
         return [
-            'cnpj' => $cnpj !== '' ? \App\Support\Cnpj::formatar($cnpj) : '',
+            'cnpj' => Documento::formatar((string) ($p['cnpj'] ?? '')) ?? '',
             'razao_social' => trim((string) ($p['razao_social'] ?? '')),
             'nome_fantasia' => trim((string) ($p['nome_fantasia'] ?? '')),
             'ficha' => $ficha,
@@ -901,17 +835,6 @@ class ComprovanteArquivador
     }
 
     /** CPF/CNPJ pontuado — é o que se confere contra a petição; 11 dígitos corridos se lê errado. */
-    private function documentoFormatado(string $documento): string
-    {
-        $digitos = Documento::normalizar($documento) ?? '';
-
-        return match (strlen($digitos)) {
-            11 => \App\Support\Cpf::formatar($digitos),
-            14 => \App\Support\Cnpj::formatar($digitos),
-            default => $documento,
-        };
-    }
-
     /** "2026-07" da carga mensal da RFB vira "07/2026"; qualquer outra coisa passa como veio. */
     private function competenciaBr(mixed $valor): ?string
     {

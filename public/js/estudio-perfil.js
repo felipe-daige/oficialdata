@@ -303,7 +303,7 @@ export function createProfile({
             estado = data.estado || {},
             { p, dados: d } = f;
         const consultarPessoa = opcoes => abrirConsulta({
-            pessoaId: p.id, motivoCaso: caso ? data.finalidade_lgpd?.trim() : null, ...opcoes,
+            pessoaId: p.id, casoId: caso, motivoCaso: caso ? data.finalidade_lgpd?.trim() : null, ...opcoes,
         });
         const nodes = new Map(rede.nos.map((n) => [n.id, n]));
         const root = nodes.get(rede.raiz) || {};
@@ -829,7 +829,7 @@ export function createProfile({
                 const { consultar: fonte, uf, municipio } = button.dataset;
                 return consultarPessoa({ fonte, uf, municipio, familia: uf ? "certidoes" : undefined });
             }
-            abrirResultado(event, p.id);
+            abrirResultado(event, consultarPessoa);
         });
         function view(index) {
             profileHeader(index);
@@ -1129,7 +1129,7 @@ export function createProfile({
             for (const link of lista.querySelectorAll("a")) {
                 if (!link.querySelector(".stamp")) link.prepend(estudioModos.selo("doc"));
             }
-            lista.onclick = event => abrirResultado(event, p.id, fontesDoNome);
+            lista.onclick = event => abrirResultado(event, consultarPessoa, fontesDoNome);
             EstudioGaveta.abrir({
                 tamanho: "menor", titulo: "Fontes do Nome", selo: estudioModos.selo("identidade"),
                 corpo, origem: nomeBotao,
@@ -1298,7 +1298,7 @@ export function createProfile({
                     mostrar();
                     sheet.querySelector("#find").focus({ preventScroll: true });
                 };
-                catalogSheet(sheet, cat, "", f, linksByNode.get(rede.raiz) || [], null, voltar, consultarPessoa);
+                catalogSheet(sheet, cat, "", f, linksByNode.get(rede.raiz) || [], null, consultarPessoa, voltar);
                 sheet.querySelector("#find").focus({ preventScroll: true });
             } catch (e) {
                 if (sheet.isConnected && e.name !== "AbortError") sheet.textContent = e.message;
