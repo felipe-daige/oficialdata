@@ -246,7 +246,18 @@ export const emitirCertidao = async ({ page, pedido, dormir = (ms) => new Promis
     const alvo = { x: Math.round((o.x + x) * o.r), y: Math.round((o.y + y) * o.r) };
     await levar(alvo);
     await dormir(150 + Math.random() * 250);
-    if (!await ler(jsSobPonteiro(x, y)).catch(() => false)) {
+    // A página pode ainda não ter processado o último movimento (renderer atrasado com a máquina
+    // carregada: o log de 23/12 mostrou o :hover no título enquanto o ponto era o campo). Insiste até
+    // ~2 s, com um micro-movimento de 1 px a cada volta para gerar evento novo, e volta ao ponto exato.
+    let sob = await ler(jsSobPonteiro(x, y)).catch(() => false);
+    for (let i = 0; i < 6 && !sob; i++) {
+      await tela.mover(alvo.x + (i % 2 ? -1 : 1), alvo.y);
+      await dormir(60);
+      await tela.mover(alvo.x, alvo.y);
+      await dormir(250);
+      sob = await ler(jsSobPonteiro(x, y)).catch(() => false);
+    }
+    if (!sob) {
       const diag = await ler(jsDiagnosticoPonteiro(x, y)).catch(() => '');
       registro(`certidões: ponteiro da tela fora do ponto (${alvo.x},${alvo.y}) [${String(diag).slice(0, 220)}]; clique pelo Chrome`);
       return false;

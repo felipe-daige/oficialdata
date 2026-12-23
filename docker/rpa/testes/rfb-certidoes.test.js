@@ -177,6 +177,24 @@ test('mouse da tela: rola pela rodinha real e cada clique sai pelo X11, no ponto
   assert.ok(tela.trilha.slice(0, cliques[0][1]).some((e) => e[0] === 'rolar' && e[1] > 0), 'rolou para baixo antes de preencher');
 });
 
+test('mouse da tela: :hover atrasado é esperado com micro-movimento, e o clique sai pela tela quando confere', async () => {
+  const page = abaFalsa(valida());
+  const tela = telaFalsa(page);
+  let perguntas = 0;
+  const avaliar = page.avaliar;
+  page.avaliar = async (expr) => {
+    if (expr.includes(':hover') && !expr.includes('"ponto="')) { perguntas += 1; return perguntas % 3 === 0; }
+    return avaliar(expr);
+  };
+  const r = await emitirCertidao({ page, pedido: { tipo: 'PJ', ni: '63112970000107' }, ...rapido, tela });
+  assert.equal(r.estado, 'SUCESSO');
+  assert.equal(tela.diretos, 0, 'nenhum clique pelo Chrome');
+  const cliques = tela.trilha.map((e, i) => [e, i]).filter(([e]) => e[0] === 'clicar');
+  assert.equal(cliques.length, 2);
+  for (const [[, x, y], i] of cliques) assert.deepEqual(tela.trilha[i - 1], ['mover', x, y], 'volta ao ponto exato antes do clique');
+  assert.ok(tela.trilha.some((e, i) => e[0] === 'mover' && i < cliques[0][1] && Math.abs(e[1] - 20) === 1 && e[2] === 173), 'micro-movimento de 1 px');
+});
+
 test('mouse da tela fora do ponto, ou X11 mudo: o clique volta a ser o do Chrome e o motivo vai ao registro', async () => {
   for (const [nome, prep] of [['desalinhado', (page) => { page.estado.alinhado = false; return telaFalsa(page); }], ['quebrado', (page) => telaFalsa(page, { quebrar: true })]]) {
     const page = abaFalsa(valida());
