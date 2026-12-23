@@ -1646,6 +1646,7 @@ return [
         'credito_score_pf' => true,
         'credito_score_pj' => true,
         'cadastro_quod' => true,
+        'quod_restritivo_acoes' => true,
         'renda_presumida' => true,
         'serasa' => true,
         // Placa: revela proprietário. Fora de `fontes_publicas_liberadas` (preço pendente).
@@ -2637,6 +2638,7 @@ return [
         'credito_score_pf' => 'privada',
         'credito_score_pj' => 'privada',
         'cadastro_quod' => 'privada',
+        'quod_restritivo_acoes' => 'privada',
         'renda_presumida' => 'privada',
         // Marcada "Base Federal" no catálogo Direct Data. Não é o RENAVAM ao vivo (é base
         // revendida), mas o ALCANCE declarado é nacional — e é o alcance que a esfera diz.
@@ -2774,7 +2776,7 @@ return [
      */
     // Bureau de crédito (2026-10-07): mesmo critério do protesto — dinheiro de terceiro sai da nossa
     // conta e o dado é sensível.
-    'fontes_exigem_deposito' => ['protestos', 'credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'serasa', 'renda_presumida', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao', 'registradores_cadeia_dominial', 'registradores_pesquisa_qualificada',
+    'fontes_exigem_deposito' => ['protestos', 'credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'quod_restritivo_acoes', 'serasa', 'renda_presumida', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao', 'registradores_cadeia_dominial', 'registradores_pesquisa_qualificada',
         // Certidões por tipo do RI Digital (01/12/2026): emolumento da nossa conta PJ, como as irmãs.
         'registradores_certidao_onus', 'registradores_certidao_vintenaria', 'registradores_certidao_transcricao', 'registradores_documento_arquivado',
         'registradores_certidao_propriedade', 'registradores_certidao_pacto', 'registradores_certidao_condominio', 'registradores_certidao_livro3_garantias',

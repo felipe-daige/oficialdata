@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-21
+atualizado: 2026-12-23
 owner: Felipe
 tags: [provedor, sollos, smoke, ledger]
 ---
@@ -319,3 +319,15 @@ e testes locais. Nenhuma nova chamada à Sollos ou emissão. Custo adicional de 
 ## 21/12/2026 — Nacional com datas como única opção
 
 Testes locais de composição, saúde da API e históricos confirmaram que R1 e R4 dependem da #217 para protestos e não recorrem à [consulta paulista](../cenprot/smokes.md). Nenhuma chamada ao fornecedor ou emissão. Custo R$ 0,00.
+
+## 23/12/2026: processos PF (#19) e Quod Restritivo + Ações PJ (#34)
+
+Chamadas autorizadas pelo Felipe, para o KYC de empresa. Custo total R$ 5,09.
+
+| Data | Consulta (#/id) | Alvo | HTTP / status | Tempo | Custo | Fato observado | Dump |
+|---|---|---|---|---|---|---|---|
+| 2026-12-23 | #19 Processos Judiciais Completo PF | CPF com 1 processo no TJCE | 200 / success | 1,3 s | R$ 1,40 | resposta com totais e listas de processos ativos e passivos | `assets-privados/sollos-processos-pf-20261223/` |
+| 2026-12-23 | #19 Processos Judiciais Completo PF | CPF com 2 processos no TJSP | 200 / success | 0,8 s | R$ 1,40 | **a Sollos não trouxe os 2 processos conhecidos** | `assets-privados/sollos-processos-pf-20261223/` |
+| 2026-12-23 | #19 Processos Judiciais Completo PF | CPF do dono | 200 / success | 0,7 s | R$ 1,40 | resposta no mesmo formato | `assets-privados/sollos-processos-pf-20261223/` |
+| 2026-12-23 | #34 Quod Restritivo + Ações PJ | CNPJ do Banco do Brasil | 200 / success | 24,3 s | R$ 0,89 | 970 ações, 3 falências, 9 negativações (R$ 558 mil) e bloco CCF (nada consta); 520 KB | `assets-privados/sollos-processos-pf-20261223/` |
+

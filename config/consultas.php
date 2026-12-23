@@ -2787,11 +2787,14 @@ return [
                 'credito_score_pj' => '88',
                 'cadastro_quod_pf' => '118',
                 'cadastro_quod_pj' => '119',
+                'quod_restritivo_acoes_pf' => '32',
+                'quod_restritivo_acoes_pj' => '34',
                 'renda_presumida' => '83',
             ],
             // Preço de tabela da conta por id (R$), para o ledger de custo do provedor.
             'precos' => ['217' => 1.80, '52' => 0.19, '59' => 0.19,
-                '49' => 0.89, '88' => 1.29, '118' => 0.59, '119' => 0.79, '83' => 0.12],
+                '49' => 0.89, '88' => 1.29, '118' => 0.59, '119' => 0.79, '83' => 0.12,
+                '32' => 0.69, '34' => 0.89],
 
             /*
              * 🔴 O `400` que é falha NOSSA, não do alvo — assinaturas no corpo da resposta.
@@ -3662,6 +3665,7 @@ return [
         'credito_score_pf' => 'credito',
         'credito_score_pj' => 'credito',
         'cadastro_quod' => 'credito',
+        'quod_restritivo_acoes' => 'credito',
         'renda_presumida' => 'credito',
         'falencias' => 'passivo',
         'cadastro_pf' => 'cadastrais',
@@ -4014,6 +4018,7 @@ return [
         'credito_score_pf' => 'Score de crédito e negativações: CPF',
         'credito_score_pj' => 'Score de crédito e risco: CNPJ',
         'cadastro_quod' => 'Cadastro em bureau de crédito (Quod)',
+        'quod_restritivo_acoes' => 'Cobranças, negativações, falências e cheques sem fundo',
         'renda_presumida' => 'Renda presumida e classe econômica',
         // AppConsultaAi (21/11/2026), fora de venda: nome dado em 06/12/2026 para a tela nunca
         // mostrar a chave nem o fornecedor quando abrirem.
@@ -5223,6 +5228,7 @@ return [
         'credito_score_pf' => (float) env('CONSULTA_CREDITOS_CREDITO_SCORE_PF', 0.89),
         'credito_score_pj' => (float) env('CONSULTA_CREDITOS_CREDITO_SCORE_PJ', 1.29),
         'cadastro_quod' => (float) env('CONSULTA_CREDITOS_CADASTRO_QUOD', 0.79),
+        'quod_restritivo_acoes' => 0.89,
         // Consulta Veicular Nacional pela AppConsultaAi (placa). Fora de venda: sem preço comercial ainda.
         'veicular_base_nacional' => 1.70,
         'veicular_buskar_total' => 25.00,

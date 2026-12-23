@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-21
+atualizado: 2026-12-23
 owner: Felipe
 tags: [provedor, sollos, contrato, credito, protesto]
 ---
@@ -205,6 +205,29 @@ não publicam dívida negociada). Spec: [`novas-fontes.md`](novas-fontes.md).
 renda PF e Quod já comprovados. CCF, restrições dos sócios, SCR, PEP e veículos não fazem parte
 desta versão. Completo implementado e liberado comercialmente em 13/10/2026; usa as fontes existentes, com crédito separado da diligência oficial. Validação local em `tests/Feature/Relatorios/RelatorioCompletoTest.php`; não representa nova homologação paga.
 
+### Quod Restritivo + Ações (#32 CPF / #34 CNPJ), fonte `quod_restritivo_acoes`
+
+Uso interno no KYC, fora da venda avulsa (não está em `fontes_publicas_liberadas`), com o mesmo
+gate de 1º depósito do `cadastro_quod`. Parâmetro `cpf` (#32, R$ 0,69) ou `cnpj` (#34, R$ 0,89).
+
+Envelope PJ medido: `resultados.quodVerifiqPJ.VerifiQPJResponseEx.Response`, com `Header.Status`
+(0 = respondeu) e `Records.QdpjVerifiQPJOutput[0].Restrictive.Negative`:
+
+| Bloco | Contagem | Valor | Detalhe |
+|---|---|---|---|
+| `Apontamentos.Apontamento[]` | `CountApontamento` | `AmountTotal` | negativações (credor, natureza, valor, data) |
+| `LawSuitLevelsApontamentos.LawSuitLevelsApontamento[]` | `CountLawsuits` | `AmountLawsuitTotal` | ações de cobrança, sem situação |
+| `LawSuitBankruptApontamentos.LawSuitBankruptApontamento[]` | `CountLawsuits` | `AmountLawsuitTotal` | falências, com `CurrentStatus` |
+| `CCFApontamentos.CCFApontamento[]` | `CountBounceTotal` | não há | cheques sem fundo |
+
+Guardamos até 200 ações e falências (mais recentes primeiro) e 100 negativações; as contagens e os
+totais são os do bureau. `Inquiries` e `Protests` vêm no mesmo envelope e são descartados.
+Relação ausente ou `Header.Status` diferente de 0 = `INDETERMINADO`, nunca "nada consta".
+A resposta do Banco do Brasil teve 520 KB e levou 24,3 s.
+
+⚠️ **PF (#32) sem smoke:** o envelope é suposto análogo (nomes com `PF`). O normalizer não fixa
+esses nomes, mas o contrato PF só vale depois de uma chamada real no [ledger](smokes.md).
+
 ## 8. Pagamento — conta pós-paga, fecha todo dia 1 (2026-10-07)
 
 Sem data combinada com a Sollos; regra nossa (Felipe): competência = mês civil em São Paulo, fecha
@@ -227,3 +250,5 @@ Código: `App\Services\Provedores\PosPagoProvedorService`, `App\Notifications\Fe
 - 2026-10-08 — R1 Completo reutiliza score PF/PJ, Quod e renda PF já publicados; recorte do PDF/IA sem contatos nem cadastro de terceiros. Score zero preservado no normalizer e validado por fixture; nenhuma nova homologação/pesquisa paga. Ver [R1 §4.4](../../produtos/relatorios/r1-pessoa-empresa.md).
 
 - 2026-10-14 — R1/tela destacam CADIN positivo com valor total, inscrição/situação/data e procedência privada; registros completos preservados no miolo. Divergência com a lista PGFN descreve cobertura/atualização, sem inferir parcelamento quando a resposta informa “Em cobrança”. Transporte, normalização, régua e cobrança preservados; leitura de respostas existentes, sem novo smoke pago.
+
+Log 23/12/2026: fonte `quod_restritivo_acoes` (#32/#34) para o KYC. [Smoke #34](smokes.md).

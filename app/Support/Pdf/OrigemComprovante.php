@@ -16,7 +16,7 @@ final class OrigemComprovante
 
     private const PRIVADAS = [
         'investigativa_cpf', 'titular_telefone', 'titular_email', 'busca_cpf_por_nome',
-        'credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'renda_presumida',
+        'credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'renda_presumida', 'quod_restritivo_acoes',
         'vinculos_societarios', 'obito_parentescos', 'enderecos', 'cadastro_quod_pf', 'cadastro_quod_pj',
     ];
 
