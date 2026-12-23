@@ -308,10 +308,10 @@ async function cenario(width) {
     assert.equal(await gaveta.getAttribute("data-tamanho"), "menor");
     assert.equal(await gaveta.locator(".etapas").isVisible(), false);
     const r = await gaveta.boundingBox();
-    assert.equal(r.width, width === 390 ? 390 : 420);
-    assert.ok(r.height < height * 0.92);
-    if (width === 390) assert.equal(r.y + r.height, height);
-    else assert.deepEqual([r.x, r.y], [width - 432, 12]);
+    // Mesmo tamanho da gaveta com etapas: a próxima tela não a faz crescer nem encolher.
+    assert.equal(r.width, width === 390 ? 390 : 560);
+    if (width === 390) assert.deepEqual([r.y + r.height, Math.round(r.height)], [height, Math.round(height * .92)]);
+    else assert.deepEqual([r.x, r.y, r.height], [width - 572, 12, height - 24]);
     await conferir();
     await p.evaluate(() => EstudioGaveta.abrir({ titulo: "Outro Pedido", etapa: 0, corpo: "Outra consulta" }));
     assert.equal(await gaveta.getAttribute("data-tamanho"), "largo");
