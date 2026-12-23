@@ -173,7 +173,10 @@ class CanariosHttpPublicos
                 'regex' => '/^(?=.*id="tokenProcedimento" name="[0-9a-f]{32}")(?=.*data-sitekey="'.MptCertidoesProvider::SITEKEY.'")/s'],
             // O município entra na sessão pelo `codAux` (302) e a tela vem depois. Ids do JSF mudam a cada
             // deploy: o contrato é o que o provider lê (classe `cpfOuCnpj`, ViewState, botão, sitekey).
-            'http_webcidadao' => ['rotulo' => 'WebCidadão · certidão de débitos (Piumhi)', 'provider' => 'webcidadao',
+            // Desde 17/12/2026 a CND municipal direta fala com `prefeitura_municipal`, que escolhe WebCidadão ou o
+            // DUC de São Paulo por município; o slug separa a porta do WebCidadão.
+            'http_webcidadao' => ['rotulo' => 'WebCidadão · certidão de débitos (Piumhi)', 'provider' => 'prefeitura_municipal',
+                'slugs' => ['webcidadao/certidao-debitos'],
                 'config' => 'consultas.providers.webcidadao.base_url', 'preparar_http' => [302],
                 'preparar_caminho' => '/login?'.http_build_query(['pagina' => 'CERTIDAO_DEBITO',
                     'codAux' => config('consultas.cnd_municipal_direta.municipios.mg:piumhi.cod_aux', '9CHJUT')]),
