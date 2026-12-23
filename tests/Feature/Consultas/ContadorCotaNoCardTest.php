@@ -5,6 +5,10 @@ use App\Models\FranquiaConsumoRegistro;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Consultas\FranquiaCota;
+use App\Support\Consultas\ContadorCota;
+use App\Support\TrialOferta;
+use Illuminate\Support\Carbon;
 
 /*
  * Card do catálogo com cota: contador no lugar do preço, e o valor só quando a cota acaba
@@ -88,6 +92,36 @@ test('sem usuário (vitrine pública) não há contador', function () {
     expect($card['cota'])->toBeNull();
 });
 
+test('o relógio do Estúdio usa a meia-noite de São Paulo mesmo depois da virada em UTC', function () {
+    $this->travelTo(Carbon::parse('2026-12-23 02:59:39', 'UTC'));
+    $dono = contaDoContador();
+
+    $relogio = ContadorCota::relogioEstudio($dono);
+    expect($relogio['agora'])->toBe(now()->getTimestamp())
+        ->and($relogio['diaria'] - $relogio['agora'])->toBe(21)
+        ->and($relogio['trial'])->toBeFalse();
+
+    $this->travel(21)->seconds();
+    $relogio = ContadorCota::relogioEstudio($dono);
+    expect($relogio['diaria'] - $relogio['agora'])->toBe(86400);
+});
+
+test('o relógio respeita a hora exata do fim do teste e a data local do contador', function () {
+    $this->travelTo(Carbon::parse('2026-12-23 15:00:00', 'UTC'));
+    $dono = contaDoContador('free');
+    $fim = Carbon::parse('2026-12-26 01:32:45', 'UTC');
+    $dono->forceFill([
+        'trial_used' => true, 'trial_started_at' => now()->subDay(), 'trial_expires_at' => $fim,
+        'trial_source' => TrialOferta::MANUAL_COMERCIAL,
+    ])->save();
+    $dono = $dono->fresh();
+
+    $relogio = ContadorCota::relogioEstudio($dono);
+    expect($relogio['trial'])->toBeTrue()
+        ->and($relogio['ciclo'])->toBe($fim->getTimestamp())
+        ->and(ContadorCota::de($dono, 'especiais', 1, 3.90))->toMatchArray(['trial' => true, 'volta_em' => '25/12']);
+});
+
 test('acordo de cota mensal conta o ciclo e diz quando volta', function () {
     $user = contaDoContador('free');
     (new \Database\Seeders\PlanoPersonalizadoSeeder)->run();
@@ -101,6 +135,9 @@ test('acordo de cota mensal conta o ciclo e diz quando volta', function () {
     $cota = cardDoContador($user, 'certidao_trf')['cota'];
     expect($cota)->toMatchArray(['usado' => 5, 'limite' => 480, 'diaria' => false, 'cheia' => false])
         ->and($cota['volta_em'])->toMatch('/^\d{2}\/\d{2}$/');
+    $relogio = ContadorCota::relogioEstudio($user);
+    expect($relogio['ciclo'])->toBe(FranquiaCota::inicioDoCiclo($user)->addMonthNoOverflow()->getTimestamp())
+        ->and(Carbon::createFromTimestamp($relogio['ciclo'], 'America/Sao_Paulo')->format('d/m'))->toBe($cota['volta_em']);
 });
 
 test('uma unidade livre não cobre uma fonte que exige duas e não esgota a cota das demais', function () {

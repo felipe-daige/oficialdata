@@ -25,6 +25,7 @@
 </template>
 <script src="/js/ficha-mascaras.js?v={{ filemtime(public_path('js/ficha-mascaras.js')) }}" defer></script>
 <script src="/js/consulta-cota.js?v={{ filemtime(public_path('js/consulta-cota.js')) }}" defer></script>
+<script data-relogio-cota="{{ json_encode(\App\Support\Consultas\ContadorCota::relogioEstudio(auth()->user())) }}" src="/js/estudio-relogio-cota.js?v={{ filemtime(public_path('js/estudio-relogio-cota.js')) }}" defer></script>
 <script src="/js/estudio-rodape-preco.js?v={{ filemtime(public_path('js/estudio-rodape-preco.js')) }}" defer></script>
 <script src="/js/estudio-pedido.js?v={{ filemtime(public_path('js/estudio-pedido.js')) }}" defer></script>
 <script src="/js/estudio-gaveta.js?v={{ filemtime(public_path('js/estudio-gaveta.js')) }}" defer></script>

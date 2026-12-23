@@ -32,7 +32,7 @@ window.rodapePedidoEstudio = function ({
     const parcial = cota.restante > 0 && !cota.teto_trial;
     aviso = {
       titulo: "A cota " + periodo.toLowerCase() + (parcial ? " não cobre esta consulta" : " acabou"),
-      detalhe: cota.diaria ? "Volta à meia-noite" : (cota.trial ? "Fim do Teste" : "Renovação") + (cota.volta_em ? " em " + cota.volta_em : ""),
+      detalhe: relogioCotaEstudio(cota),
     };
     rotulo += " pelo Saldo";
     secundaria = link("/app/planos?estudio=1", "Ver Planos com Cota Maior");

@@ -28,6 +28,7 @@
         <script src="/js/estudio-titulos.js?v={{ filemtime(public_path('js/estudio-titulos.js')) }}" defer></script>
         <script src="/js/estudio-identidade.js?v={{ filemtime(public_path('js/estudio-identidade.js')) }}" defer></script>
         <script src="/js/estudio-navegacao.js?v={{ filemtime(public_path('js/estudio-navegacao.js')) }}" defer></script>
+        <script data-relogio-cota="{{ json_encode(\App\Support\Consultas\ContadorCota::relogioEstudio(auth()->user())) }}" src="/js/estudio-relogio-cota.js?v={{ filemtime(public_path('js/estudio-relogio-cota.js')) }}"></script>
         <script src="/js/estudio-rodape-preco.js?v={{ filemtime(public_path('js/estudio-rodape-preco.js')) }}"></script>
         <script src="/js/estudio-pedido.js?v={{ filemtime(public_path('js/estudio-pedido.js')) }}"></script>
         <script src="/js/estudio-gaveta.js?v={{ filemtime(public_path('js/estudio-gaveta.js')) }}" defer></script>

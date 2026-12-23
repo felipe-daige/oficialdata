@@ -42,7 +42,14 @@ export function componentes(html) {
                 <span>Especiais <span class="studioPeriod">no mês</span></span>
                 <span class="studioAmount"><b>120</b><span class="studioOf"> de </span>150</span>
             </span>`);
+    const relogio = {
+        agora: Date.parse("2026-12-22T19:47:39-03:00") / 1000,
+        diaria: Date.parse("2026-12-23T00:00:00-03:00") / 1000,
+        ciclo: Date.parse("2027-01-01T00:00:00-03:00") / 1000,
+        trial: false,
+    };
     return html.replace("<x-estudio.sidebar />", sidebar)
+        .replace(/data-relogio-cota="{{.*?}}"/, `data-relogio-cota='${JSON.stringify(relogio)}'`)
         .replace("<x-estudio.header />", view("header").replace(/{{ .*? }}/g, ""));
 }
 
