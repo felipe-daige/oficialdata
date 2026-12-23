@@ -112,7 +112,7 @@ escrita é atômica: grava um `.tmp` e depois faz `rename`.
   - `indisponivel`: sem sessão, freio do login ou freio por hora; não cobra;
   - `erro`: 5xx repetido ou pedido expirado; o Laravel tenta de novo.
 - [x] O `ProcessarConsultaJob` deriva o UUID de lote, tipo e ID do alvo. O primeiro pedido espera
-  até 150 s. Sem resposta, preserva o arquivo e libera o worker por `consultas.cib.release_segundos`
+  até 20 s (`consultas.cib.espera_inicial_segundos`). Sem resposta, preserva o arquivo e libera o worker por `consultas.cib.release_segundos`
   (30 s). Nas voltas procura a resposta antes de verificar o batimento ou escrever. O arquivo
   `.json.atendendo` também indica um pedido em curso. A espera não alimenta o disjuntor.
 - O prazo de `consultas.cib.espera_total_minutos` (30 min) começa na primeira passagem. O atendente

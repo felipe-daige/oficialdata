@@ -54,6 +54,9 @@ class CibConsultaService
 
             return $agora + $total;
         }) : $agora + $total;
+        if ($emFila) {
+            $esperaSegundos = min($esperaSegundos, max(0, (int) config('consultas.cib.espera_inicial_segundos', 20)));
+        }
         $limite = now()->addSeconds($esperaSegundos);
 
         // O relógio começa na primeira passagem, inclusive se o atendente estiver parado.

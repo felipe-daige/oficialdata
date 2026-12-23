@@ -28,7 +28,7 @@ beforeEach(function () {
         protected function aguardar(): void
         {
             $this->esperas++;
-            Carbon::setTestNow(now()->addSeconds(150));
+            Carbon::setTestNow(now()->addSecond());
         }
     });
     $owner = User::factory()->create(['cpf' => null, 'cnpj' => null]);
@@ -47,6 +47,30 @@ function executarCibParceiro(): void
         ->and($job->payload()['retryUntil'])->toBeGreaterThan(now()->getTimestamp());
     $job->fire();
 }
+
+it('libera o job após a espera inicial e mantém o pedido sem resposta no diretório', function (?int $segundos) {
+    if ($segundos !== null) {
+        config(['consultas.cib.espera_inicial_segundos' => $segundos]);
+    }
+    ($this->bater)();
+    $inicio = now()->timestamp;
+    executarCibParceiro();
+
+    expect(now()->timestamp - $inicio)->toBe($segundos ?? 20)
+        ->and($this->disco->files('rpa/cib/pedidos'))->toHaveCount(1)
+        ->and($this->lote->fresh()->status)->toBe(ConsultaLote::STATUS_PROCESSANDO)
+        ->and(DB::table('jobs')->where('queue', 'parceiro')->sole()->available_at)->toBe(now()->addSeconds(30)->timestamp);
+})->with([null, 7]);
+
+it('mantém os 150 segundos da chamada avulsa sem pedido_id', function () {
+    ($this->bater)();
+    $inicio = now()->timestamp;
+    $resultado = app(CibConsultaService::class)->consultar(['cib' => 'VQ9GCFQ1']);
+
+    expect(now()->timestamp - $inicio)->toBe(150)
+        ->and($resultado['status'])->toBe('erro')
+        ->and($this->disco->files('rpa/cib/pedidos'))->toBe([]);
+});
 
 it('preserva o pedido do CIB e consome a resposta atrasada sem consultar de novo', function () {
     ($this->bater)();
@@ -73,7 +97,7 @@ it('preserva o pedido do CIB e consome a resposta atrasada sem consultar de novo
     executarCibParceiro();
     $this->disco->assertMissing($resposta);
     expect($this->disco->files('rpa/cib/pedidos'))->toBe([])
-        ->and(app(CibConsultaService::class)->esperas)->toBe(1)
+        ->and(app(CibConsultaService::class)->esperas)->toBe(20)
         ->and($this->api->situacao($this->lote->fresh())['status'])->toBe('pronto')
         ->and(DB::table('jobs')->where('queue', 'parceiro')->count())->toBe(0);
 });
@@ -84,7 +108,7 @@ it('conta 30 minutos desde o pedido ao atendente e devolve tudo sem criar um nov
     executarCibParceiro();
     [$arquivo] = $this->disco->files('rpa/cib/pedidos');
     $primeiro = $this->disco->get($arquivo);
-    $this->travel(27)->minutes();
+    $this->travel(29 * 60 + 10)->seconds();
     ($this->bater)();
     executarCibParceiro();
     expect(app(DesfechoLoteResolver::class)->expirado($this->lote->fresh()))->toBeFalse()

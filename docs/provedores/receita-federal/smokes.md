@@ -82,3 +82,5 @@ não clica "Emitir Nova Certidão": certidão válida existente sai pela 2ª via
 
 Teste local com fila `database` isolada e arquivos simulados. Resposta tardia consumida após mais
 de três reservas, parada de 10 min e expiração de 30 min com devolução. Nenhuma chamada à Receita ou ao robô. Custo R$ 0.
+
+- 23/12/2026 | Fila simulada sem resposta. O job liberou o worker após 20 s no padrão e 7 s na configuração de teste, com o arquivo preservado e nova tentativa em 30 s. A chamada avulsa esperou 150 s e removeu o arquivo. Sem chamada externa ou custo.

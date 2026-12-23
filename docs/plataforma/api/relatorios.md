@@ -27,6 +27,7 @@ liberada e token `consultas:todas`. Outra conta recebe `403`. Listas vazias = fe
 - [x] Os documentos e relatórios da API usam `api.relatorios.fila` (`API_RELATORIOS_FILA`, padrão `parceiro`).
   O `worker-parceiro` tem duas réplicas. A sonda `api:sonda-fila` avisa aos 10 minutos do job disponível
   mais antigo (`api.relatorios.sonda_idade_maxima_minutos`). Ao renomear a fila, ajuste também o comando do worker.
+- O [CIB](../../provedores/receita-federal/cib.md) em fila aguarda até 20 s na primeira passagem. Sem resposta, preserva o pedido e libera o worker. A próxima tentativa ocorre após 30 s.
 - A origem fica em `documento_parceiro` ou em `composicao.referencia_parceiro`, replicada como indicador
   `resultado_resumo.relatorio_parceiro` nos lotes de relatório. Ela acompanha as etapas, a leitura, as
   retomadas do ONR, o reteste de pendências e a expansão de páginas. O relatório da tela continua na

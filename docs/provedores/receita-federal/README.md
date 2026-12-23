@@ -56,7 +56,7 @@ Providers declarados no registry: `infosimples`, `minhareceita`, `rfb_certidoes`
 
 ## Log
 
-- [x] 23/12/2026 | O [CIB](cib.md) aguarda a vez por até 30 min. [Teste com atendente simulado](smokes.md).
+- [x] 23/12/2026 | O [CIB](cib.md) aguarda a vez por até 30 min e ocupa o worker por até 20 s na primeira espera. [Teste com atendente simulado](smokes.md).
 
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.
 
