@@ -43,6 +43,6 @@ it('layout inclui a marca dagua diagonal unica', function () {
 });
 
 it('layout renderiza em PDF via PdfReport', function () {
-    $pdf = \App\Support\PdfReport::render('reports.layout', [], 'portrait');
+    $pdf = \App\Support\PdfReport::render('reports.layout');
     expect(substr($pdf->output(), 0, 4))->toBe('%PDF');
 });

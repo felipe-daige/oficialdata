@@ -1,4 +1,4 @@
-{{-- Uma página de CNPJ (ou CPF) no dossiê. Espera $d (item de getDetalhes) e $comFiscal (preset). --}}
+{{-- Uma página de CNPJ (ou CPF) no relatório da consulta. Espera $d (item de getDetalhes) e $comFiscal (preset). --}}
 @php
     $comFiscal = $comFiscal ?? true;
     $ehCpf = $d['is_cpf'] ?? false;

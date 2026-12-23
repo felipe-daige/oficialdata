@@ -163,7 +163,7 @@ class ConsultaReportService
             )];
         });
 
-        return \App\Support\PdfReport::render('reports.consulta-lote', $dados, 'portrait');
+        return \App\Support\PdfReport::render('reports.consulta-lote', $dados);
     }
 
     /**

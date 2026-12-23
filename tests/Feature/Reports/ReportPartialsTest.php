@@ -1,11 +1,5 @@
 <?php
 
-it('renderiza badge com cor inline', function () {
-    $html = view('reports.partials._badge', ['label' => 'REGULAR', 'hex' => '#047857'])->render();
-    expect($html)->toContain('background-color:#047857')
-        ->and($html)->toContain('REGULAR');
-});
-
 it('renderiza faixa de KPIs', function () {
     $html = view('reports.partials._kpi-strip', ['itens' => [
         ['label' => 'Total', 'valor' => 12],

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-23
 owner: OficialData
 tags: [api, integracao, catalogo, produto, indice]
 ---
@@ -195,6 +195,8 @@ de impressão claro alterado; sem tela web, mudança de preço ou consulta exter
   processuais usam `reports.partials._lista-orgaos`: mesma marca, nome, recortes e referência
   à direita. Logos locais como data URI, fallback institucional de `config/orgaos.php`, sem
   imagens remotas. A lista comercial de APIs em desenvolvimento preserva a seleção aprovada.
+  Desde o Guia das APIs (28/11/2026) a lista é `api_docs.partials.guia._orgao-linha`; o partial antigo
+  foi apagado em 23/12/2026.
 - [x] Catálogo completo da plataforma nos grupos `judicial` e `processual` de
   `CatalogoFontesAvulsas::grupos()`: 97 fontes de certidões e 55 de processos na leitura local,
   sem filtro pelo nome conter “cível/criminal”. Cada fonte aparece uma vez; nomes, PF/PJ,

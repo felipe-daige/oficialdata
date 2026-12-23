@@ -150,6 +150,8 @@ Ficha renderizados da branch, 1440/390, claro/escuro.
 
 Log 31/10/2026 — Lista única extraída para reutilização, preservando o padrão visual aprovado;
 catálogo completo e evidências registrados na [API](../api/README.md#proposta-consultei-e-taxas-avulsas--31102026).
+Log 23/12/2026 | O partial ficou sem chamador desde o Guia das APIs (28/11), que lista os órgãos com
+`api_docs.partials.guia._orgao-linha`, e foi apagado na limpeza dos PDFs ([pdf.md](../pdf.md#o-que-ficou-em-reports)).
 
 ## Acompanhamento processual canônico — 25/10/2026
 

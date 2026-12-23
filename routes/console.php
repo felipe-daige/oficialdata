@@ -44,7 +44,13 @@ Schedule::command('alertas:recalcular')->dailyAt('06:00');
 // CND estadual SP pelo SIDEB próprio (09/12/2026): atendente fora do ar ou travado avisa o admin. Só lê o estado.
 Schedule::command('sefaz-sp:vigiar')->hourlyAt(7)->between('07:00', '21:00')->timezone('America/Sao_Paulo')->withoutOverlapping(10);
 // Ledger opt-in: somente intenções individuais já vencidas; não consulta origem.
-Schedule::command('processos:despachar-avisos')->everyMinute()->withoutOverlapping(2);
+// O `when` roda dentro do próprio tick: sem entrega a fazer, nenhum processo PHP novo sobe (a
+// Hostinger apontou este comando como o maior consumo de CPU por minuto em 23/12/2026).
+Schedule::command('processos:despachar-avisos')->everyMinute()->withoutOverlapping(2)
+    // Erro na pergunta (banco fora) não pode derrubar o resto do tick: na dúvida, roda como antes.
+    ->when(fn () => rescue(fn () => \App\Models\ProcessoAvisoEntrega::query()
+        ->where(fn ($q) => $q->where('estado', 'pendente')->where('disponivel_em', '<=', now()))
+        ->orWhereIn('estado', ['enfileirado', 'processando'])->exists(), true, false));
 Schedule::command('ficha:conferir-pedidos')->everyMinute()->withoutOverlapping(5);
 Schedule::command('ficha:apagar-dados-vencidos')->dailyAt('03:40')->timezone('America/Sao_Paulo')->withoutOverlapping(30);
 // PDFs que o cliente enviou (LGPD, 15/12/2026): o original em 30 dias, a matrícula lida e a explicação em 6 meses.
@@ -76,7 +82,8 @@ Schedule::command('onr:vigiar-caixa')->everyTenMinutes()->withoutOverlapping();
 Schedule::command('provedores:verificar-mensalidades')->dailyAt('09:05');
 // Captcha do bot do Skynet: com trava, lê o chat (grátis, não envia nada) e libera quando o desafio
 // some, que é o sinal de resolvido. Sem trava, sai sem tocar na ponte.
-Schedule::command('skynet:verificacao vigiar')->everyMinute()->withoutOverlapping(2);
+Schedule::command('skynet:verificacao vigiar')->everyMinute()->withoutOverlapping(2)
+    ->when(fn () => rescue(fn () => app(\App\Services\Telegram\VerificacaoSkynet::class)->pendente(), true, false));
 // Provedor PÓS-PAGO (Sollos): fecha no dia 1 (`provedores.pos_pago.*.dia_fechamento`). Roda todo dia
 // e avisa UMA vez por competência — se a Sollos estiver fora no dia 1, o aviso sai no dia seguinte.
 Schedule::command('provedores:fechar-pos-pago')->dailyAt('09:10')->timezone('America/Sao_Paulo');
@@ -104,7 +111,8 @@ Schedule::command('integracoes:sincronizar')->everyFiveMinutes()->withoutOverlap
 // A chamada externa só acontece pros pedidos realmente vencidos (claim atômico); as outras
 // fontes preservam suas agendas em minutos/expediente. withoutOverlapping
 // evita dois sweeps concorrentes empilhando dispatches.
-Schedule::command('certidoes:verificar-pedidos')->everyThirtySeconds()->withoutOverlapping(10);
+// Tick de 1 min desde 23/12/2026 (era 30 s): a certidão leva horas, e cada tick liga o Laravel inteiro.
+Schedule::command('certidoes:verificar-pedidos')->everyMinute()->withoutOverlapping(10);
 // Cadeia dominial (BETA): pedido R$ 0, orçamento do cartório, prazo e quitação reagendada. Inerte com o portão fechado.
 Schedule::command('onr:conferir-orcamentos')->everyFifteenMinutes()->withoutOverlapping(10);
 // Pedido de cartório pago esperando crédito nosso no ONR: retoma, devolve no prazo e avisa o admin (EsperaCaixaOnr).
@@ -386,10 +394,11 @@ Schedule::command('rpa:reconciliar --listagem --aplicar')->dailyAt('06:40')->wit
 Schedule::command('rpa:pesquisa-previa-entregar')->everyMinute()->withoutOverlapping(30)->runInBackground();
 // Rede de segurança da fila por conta: pedido ENFILEIRADO cujo job foi descartado na trava e não foi
 // chamado pelo anterior. Ver `RpaPesquisaPreviaDespacharCommand`.
-Schedule::command('rpa:pesquisa-previa-despachar')->everyMinute()->withoutOverlapping(5);
+Schedule::command('rpa:pesquisa-previa-despachar')->everyTwoMinutes()->withoutOverlapping(5);
 
-// Concessões administrativas: o entitlement já respeita o instante exato de término.
-Schedule::command('assinatura:expirar-personalizados')->everyMinute()->withoutOverlapping();
+// Concessões administrativas: o entitlement já respeita o instante exato de término, então isto
+// só arruma o registro e não precisa rodar todo minuto.
+Schedule::command('assinatura:expirar-personalizados')->everyFifteenMinutes()->withoutOverlapping();
 
 // Cancelada pelo cliente: o plano vale até o fim do período pago (Termos de Uso, 2026-10-16).
 Schedule::command('assinatura:encerrar-canceladas')->everyFiveMinutes()->withoutOverlapping();
