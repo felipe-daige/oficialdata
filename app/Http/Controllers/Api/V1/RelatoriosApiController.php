@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Account;
 use App\Models\RelatorioPedido;
+use App\Services\Api\AndamentosParceiro;
 use App\Services\Api\RelatoriosApi;
 use App\Services\Api\SaudeRelatoriosApi;
 use App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte;
@@ -81,6 +82,26 @@ class RelatoriosApiController extends Controller
 
         return RespostaApi::json(202, RespostaApi::envelope(code: 202, codeMessage: 'Pedido aceito.', data: [self::projetar($p)],
             billable: $cobrou, price: $cobrou ? (float) $p->preco_cobrado : 0.0, request: $request), $request);
+    }
+
+    public function andamentos(Request $request, AndamentosParceiro $andamentos): JsonResponse
+    {
+        if ($erro = $this->porta($request)) {
+            return $erro;
+        }
+        $listas = $request->validate([
+            'relatorios' => ['sometimes', 'array', 'list', 'max:200'],
+            'documentos' => ['sometimes', 'array', 'list', 'max:200'],
+        ]);
+        if (count($listas['relatorios'] ?? []) + count($listas['documentos'] ?? []) > 200) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['documentos' => 'Informe até 200 IDs no total.']);
+        }
+        $request->validate([
+            'relatorios.*' => ['required', 'integer', 'min:1'],
+            'documentos.*' => ['required', 'integer', 'min:1'],
+        ]);
+
+        return RespostaApi::sucessoSemCobranca([$andamentos->consultar($this->conta(), $listas['relatorios'] ?? [], $listas['documentos'] ?? [])], $request);
     }
 
     public function acompanhar(Request $request, string $protocolo): JsonResponse
@@ -178,7 +199,7 @@ class RelatoriosApiController extends Controller
             'protocolo' => (string) $p->id,
             'referencia' => data_get($p->composicao, 'referencia_parceiro'),
             'espera' => isset($p->composicao['espera_teto']) ? 'cartorio' : null,
-            'status' => $p->status,
+            'status' => AndamentosParceiro::statusRelatorio($p),
             'etapa' => $p->etapa,
             // Aberto: cada consulta com o estado dela, para o parceiro mostrar ao vivo. Problema aqui não derruba o acompanhamento.
             'andamento' => rescue(fn () => app(\App\Services\Api\AndamentoApi::class)->relatorio($p), null, report: true),

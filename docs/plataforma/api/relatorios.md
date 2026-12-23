@@ -49,6 +49,7 @@ liberada e token `consultas:todas`. Outra conta recebe `403`. Listas vazias = fe
 
 | Rota | O que faz | Cobra |
 |---|---|---|
+| `POST /v1/andamentos` | [Andamentos em lote](#andamentos-em-lote) de até 200 relatórios e documentos | não |
 | `GET /v1/relatorios/saude` | Saúde das fontes dos relatórios e documentos do parceiro | não |
 | `GET /v1/relatorios/opcoes` | cidades com IPTU, preço por estado da busca de bens e `escritura_ufs` (mapa do kit da escritura) | não |
 | `POST /v1/orcamento/relatorio-imovel` · `relatorio-bens` · `relatorio-inquilino` | `nosso`, `emolumento`, `total`, `desconto_sobre`, `piso`, `liberado`, `motivo` | não |
@@ -75,6 +76,35 @@ O desconto do plano do parceiro vale só sobre `desconto_sobre` e nunca abaixo d
 
 Erros: `402` sem saldo, `403` conta fora da lista, `404` protocolo de outra conta ou sem PDF, `422`
 dado inválido ou venda travada.
+
+## Andamentos em lote
+
+`POST /v1/andamentos` usa a autorização dos relatórios e consome uma requisição. As listas são opcionais. Envie até 200 IDs inteiros positivos no total, incluindo repetições. Acima disso a API responde `422`. Exemplo de corpo com dados de teste.
+
+```json
+{"relatorios":[1,2,3],"documentos":[1,2]}
+```
+
+Trecho `data[0]` da resposta sem cobrança.
+
+```json
+{
+  "relatorios": {
+    "1": {"status":"fila","atualizado_em":"2026-12-23T20:15:52+00:00","espera":null},
+    "2": {"status":"fila","atualizado_em":"2026-12-23T20:15:52+00:00","espera":null},
+    "3": {"status":"fila","atualizado_em":"2026-12-23T20:15:52+00:00","espera":null}
+  },
+  "documentos": {
+    "2": {"status":"falhou","atualizado_em":"2026-12-23T20:15:52+00:00","espera":null},
+    "1": {"status":"processando","atualizado_em":"2026-12-23T20:15:52+00:00","espera":null}
+  }
+}
+```
+
+Cada mapa contém somente protocolos da API da própria conta. IDs ausentes, da tela ou de outras contas são omitidos. Mapa vazio sai como `{}`.
+O status segue a leitura individual. `espera` vale `cartorio` quando há `espera_teto` e `null` nos demais casos.
+`atualizado_em` usa o maior horário de atualização entre o pedido, os lotes e suas peças, inclusive as UFs da pesquisa nacional. Compare os três campos para decidir quando buscar o GET detalhado.
+A leitura agrupa os registros por tabela e não chama provedores. Quando o PDF de pessoa ainda precisa de montagem local, o lote enfileira essa montagem e mostra `processando` até o arquivo ficar pronto. O GET individual pode concluir a montagem na própria chamada.
 
 ## Saúde das fontes
 
@@ -579,6 +609,7 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
 
 - 2026-12-22: `cib` nos documentos (CIB do imóvel, R$ 4,90), fechado até a prova real.
 - [x] 21/12/2026 — Protestos de cartório usam somente a nacional com datas. A cobertura por tribunal e grau continua em `fontes_cobertas`.
+- [x] 23/12/2026 | Andamentos em lote com status, atualização das peças e espera por protocolo.
 
 - [x] 20/12/2026 — A saúde da Ficha omite avisos encerrados nas fontes operacionais em controle automático.
 - [x] 20/12/2026 — A leitura de saúde da Ficha usa os estados das dependências sem montar os cards da vitrine. Preço, autenticação, validade e formato da resposta seguem iguais.

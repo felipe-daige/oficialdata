@@ -115,6 +115,9 @@ it('pede: um protocolo só, um lote de prévia por estado, a R$ 0; a mesma refer
         // O teto do dia conta o cartório uma vez: os estados, não o protocolo que os junta.
         ->and(app(CartorioIsentoHoje::class)->valor($conta))->toBe(24.52);
     Bus::assertBatchCount(2);
+    $this->postJson('/v1/andamentos', ['documentos' => [$protocolo]], nacH($t))->assertOk()
+        ->assertJsonPath("data.0.documentos.{$protocolo}.status", 'processando')
+        ->assertJsonCount(1, 'data.0.documentos');
 });
 
 it('recusa se o cartório subiu depois do Pix, sem abrir nada', function () {

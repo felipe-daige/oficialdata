@@ -248,7 +248,7 @@ class DocumentosPessoaApi
      *
      * @return array{status: string, motivo: ?string, em_conferencia: bool, devolvido: float, preco: float, prazo: ?string, arquivo: ?string, fonte: ?string, orcamento: null}
      */
-    public function situacao(ConsultaLote $lote): array
+    public function situacao(ConsultaLote $lote, ?AndamentosParceiro $grupo = null): array
     {
         $dp = (array) data_get($lote->resultado_resumo, 'documento_parceiro', []);
         $porChave = array_map('floatval', (array) data_get($dp, 'preco.por_chave', []));
@@ -256,23 +256,28 @@ class DocumentosPessoaApi
         $saida = ['status' => 'processando', 'motivo' => null, 'em_conferencia' => false, 'devolvido' => 0.0, 'preco' => $preco,
             'prazo' => null, 'arquivo' => null, 'fonte' => null, 'orcamento' => null];
         $fechado = in_array($lote->status, [ConsultaLote::STATUS_CONCLUIDO, ConsultaLote::STATUS_ERRO, ConsultaLote::STATUS_FINALIZADO], true)
-            && $this->lotes->fechados([$lote->id]);
+            && ($grupo?->fechado($lote->id) ?? $this->lotes->fechados([$lote->id]));
         if (! $fechado) {
             return $saida;
         }
-        $dados = (array) (ConsultaResultado::where('consulta_lote_id', $lote->id)->value('resultado_dados') ?? []);
-        $falhas = CertidaoPedido::where('consulta_lote_id', $lote->id)->where('estado', CertidaoPedido::FALHOU)->pluck('tipo')->all();
+        $dados = $grupo?->dados($lote->id) ?? (array) (ConsultaResultado::where('consulta_lote_id', $lote->id)->value('resultado_dados') ?? []);
+        $falhas = ($grupo?->certidoes($lote->id) ?? CertidaoPedido::where('consulta_lote_id', $lote->id)->get())
+            ->where('estado', CertidaoPedido::FALHOU)->pluck('tipo')->all();
         $entregues = array_values(array_filter(array_keys($porChave), fn (string $c) => $this->entregue($dados, $c, $falhas)));
         if ($entregues === []) {
             return array_merge($saida, ['status' => 'falhou', 'devolvido' => $preco, 'motivo' => 'As fontes não responderam. O valor volta inteiro.']);
         }
         $devolvido = round(array_sum(array_diff_key($porChave, array_flip($entregues))) + (float) data_get($dp, 'preco.sem_fonte', 0), 2);
-        [$arquivo, $tentativasEsgotadas] = $this->arquivo($lote, $dp, $dados, $entregues);
+        [$arquivo, $tentativasEsgotadas] = $this->arquivo($lote, $dp, $dados, $entregues, $grupo);
         if ($tentativasEsgotadas) {
             return array_merge($saida, ['status' => 'falhou', 'devolvido' => $preco, 'motivo' => 'Não conseguimos montar o PDF. O valor volta inteiro.']);
         }
         if ($arquivo === null) {
             return $saida;
+        }
+
+        if ($grupo) {
+            return array_merge($saida, ['status' => 'pronto', 'arquivo' => $arquivo]);
         }
 
         return array_merge($saida, ['status' => 'pronto', 'devolvido' => $devolvido, 'arquivo' => $arquivo,
@@ -519,7 +524,7 @@ class DocumentosPessoaApi
      * @param  list<string>  $entregues
      * @return array{0: ?string, 1: bool} Caminho do arquivo e se as tentativas acabaram.
      */
-    private function arquivo(ConsultaLote $lote, array $dp, array $dados, array $entregues): array
+    private function arquivo(ConsultaLote $lote, array $dp, array $dados, array $entregues, ?AndamentosParceiro $grupo): array
     {
         $disco = Storage::disk('local');
         $caminho = "comprovantes/{$lote->user_id}/consulta-pessoa-{$lote->id}.pdf";
@@ -536,6 +541,17 @@ class DocumentosPessoaApi
                 && str_starts_with((string) $disco->get($origem), '%PDF-')) {
                 return [$origem, false];
             }
+        }
+
+        // A montagem sob demanda consulta os detalhes de cada PDF. O polling em lote
+        // só lê arquivos existentes e reúne os que ainda precisam de montagem local.
+        if ($grupo) {
+            $esgotadas = (int) ($dp['pdf_tentativas'] ?? 0) >= self::TENTATIVAS_PDF;
+            if (! $esgotadas) {
+                $grupo->prepararPdf($lote);
+            }
+
+            return [null, $esgotadas];
         }
 
         return Cache::lock('consulta-pessoa-pdf:'.$lote->id, 300)->get(function () use ($lote, $caminho, $disco, $dados, $laudo, $entregues) {
