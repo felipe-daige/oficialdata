@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-13
+atualizado: 2026-12-23
 owner: OficialData
 tags: [produtos, calculos]
 ---
@@ -308,7 +308,7 @@ porque é ele que define o formato da memória.
    `/app/calculos?tipo=<slug>`.
 7. **Editor Blade** + partial `partials/como-funciona.blade.php`.
 8. **Bundle JS** em `public/js/`, com bloco de boot, registrado no mapa do `spa.js`.
-9. **Export** XLSX (`XlsxReport`) e PDF (view em `pdf/memoria.blade.php`, layout `reports.layout`).
+9. **Export** XLSX (`XlsxReport`) e PDF (`App\Support\Pdf\Calculo`, views em `pdf/calculo/`, ver `docs/plataforma/pdf.md`).
 10. **Registrar o tipo** em `CalculosController::TIPOS` (label, título, URL, cor) e ensinar a view
     da listagem a montar a segunda linha do novo tipo.
 11. **Card no modal** `partials/modal-novo-calculo.blade.php`.
@@ -412,6 +412,8 @@ O banco isolado `oficialdata_test_calculos` recebeu as colunas de autosave e a t
 - Validação: 37 testes/123 asserções em `DownloadSpinnerTest` + `AtualizacaoJudicialControllerTest`, regressão `tests/Frontend/downloads.test.mjs` e PDF fictício renderizado/rasterizado com débitos, crédito e custas; revisão do modal em desktop/celular claro/escuro.
 
 ## Log de progresso
+
+- 2026-12-23 — PDFs da memória de cálculo e do custo do processo no desenho novo (Peça Jurídica, `docs/plataforma/pdf.md`): P1 Simples numa folha, critérios do Art. 798/524, versão do cálculo salvo e bens à penhora do caso.
 
 - 2026-10-09 — Identificação ampliada e separada da memória de cálculo, com menos repetição e autenticação compacta para manter os exemplos curtos em uma página.
 

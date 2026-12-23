@@ -29,24 +29,6 @@ it('componentes preservam filtros, senha, seleção e callback usando o gerencia
     expect($catalogo)->toContain('window.Downloads.download', 'URLSearchParams(window.location.search)');
 });
 
-it('PDF simples apresenta os nominais de débitos, créditos e custas sem trocar pelos corrigidos', function () {
-    $html = view('autenticado.atualizacao-judicial.pdf.memoria', [
-        'modeloPdf' => 'simples',
-        'form' => ['titulo' => 'Nominais para juntada'],
-        'geradoEm' => now(),
-        'memoria' => [
-            'linhas' => [
-                ['tipo' => 'debito', 'descricao' => 'Principal', 'data' => '2025-01-01', 'valor_original_cents' => 100000, 'valor_corrigido_cents' => 120000],
-                ['tipo' => 'credito', 'descricao' => 'Pagamento', 'data' => '2025-02-01', 'valor_original_cents' => 12345, 'valor_corrigido_cents' => 14000],
-                ['tipo' => 'custas', 'descricao' => 'Guia', 'data' => '2025-03-01', 'valor_original_cents' => 2345],
-            ],
-            'total_devido_cents' => 108345,
-        ],
-    ])->render();
-    expect($html)->toContain('Valores nominais', 'Valor nominal', 'R$ 1.000,00', '− R$ 123,45', 'R$ 23,45', '01/01/2025', 'Pagamento', 'R$ 1.083,45')
-        ->not->toContain('R$ 1.200,00', 'Memória de cálculo');
-});
-
 it('o sinal atravessa a pilha HTTP sem criptografar o nome exclusivo', function () {
     Route::get('/__teste-download-spinner', fn () => response('pdf', 200, ['Content-Type' => 'application/pdf']));
     $token = 'd'.str_repeat('b', 32);

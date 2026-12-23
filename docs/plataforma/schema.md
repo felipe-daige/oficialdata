@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-22
+atualizado: 2026-12-23
 owner: Claude
 tags: [plataforma, schema, banco, referencia]
 ---
@@ -214,9 +214,9 @@ A descoberta TJSP usa quatro datas opcionais em `vigilancias_parte`, `inicio_vig
 | Tabela | Linhas | Model | Nota |
 |---|---:|---|---|
 | `indices_economicos_cache` | 1.192 | `IndiceEconomicoCache` | Índices de correção. É cache persistido, não dado do usuário |
-| `calculos_atualizacao` | 0 | `CalculoAtualizacao` | Atualização de débito judicial. `respostas_assistente` (jsonb, 2026-09-24) = cálculo nascido no assistente em etapas; null reabre no modo avançado. `pct_cumprimento` = honorários do art. 523. Autosave (2026-10-02): `rascunho` jsonb `{editor, etapa, dados}` nullable; `chave_rascunho` UUID unique por usuário; `revisao` integer. Rascunho tem precedência na reabertura; null = concluído. Delta aditivo aplicado em prod |
+| `calculos_atualizacao` | 0 | `CalculoAtualizacao` | Atualização de débito judicial. `respostas_assistente` (jsonb, 2026-09-24) = cálculo nascido no assistente em etapas; null reabre no modo avançado. `pct_cumprimento` = honorários do art. 523. Autosave (2026-10-02): `rascunho` jsonb `{editor, etapa, dados}` nullable; `chave_rascunho` UUID unique por usuário; `revisao` integer. Rascunho tem precedência na reabertura; null = concluído. Delta aditivo aplicado em prod. `versao` smallint default 1 (23/12/2026): sobe quando a conta de um cálculo concluído muda, uma vez por sessão de edição; o PDF mostra "Versão N" com o mesmo Nº. Delta: `ALTER TABLE calculos_atualizacao ADD COLUMN IF NOT EXISTS versao SMALLINT NOT NULL DEFAULT 1` |
 | `lancamentos_atualizacao` | 0 | `LancamentoAtualizacao` | Lançamentos do cálculo acima |
-| `calculos_custo_processo` | 0 | `CalculoCustoProcesso` | Custo de processo. Autosave (2026-10-02): `rascunho` jsonb nullable, `chave_rascunho` UUID unique por usuário, `revisao` integer; mesma convenção da atualização. Totais anteriores não são apresentados enquanto houver rascunho. Delta aditivo aplicado em prod |
+| `calculos_custo_processo` | 0 | `CalculoCustoProcesso` | Custo de processo. Autosave (2026-10-02): `rascunho` jsonb nullable, `chave_rascunho` UUID unique por usuário, `revisao` integer; mesma convenção da atualização. Totais anteriores não são apresentados enquanto houver rascunho. Delta aditivo aplicado em prod. `versao` smallint default 1 (23/12/2026), mesma regra da atualização. Delta: `ALTER TABLE calculos_custo_processo ADD COLUMN IF NOT EXISTS versao SMALLINT NOT NULL DEFAULT 1` |
 | `itens_custo_processo` | 0 | `ItemCustoProcesso` | Itens do custo acima |
 
 ## Cadastros e identidade

@@ -41,6 +41,8 @@ class CalculoAtualizacao extends Model
     protected $casts = [
         'rascunho' => 'array',
         'revisao' => 'integer',
+        // Fora do fillable: sobe sozinha quando um cálculo já concluído muda de conta (PDF "Versão N").
+        'versao' => 'integer',
         'data_base' => 'date',
         'data_correcao' => 'date',
         'valor_causa_base_cents' => 'integer',

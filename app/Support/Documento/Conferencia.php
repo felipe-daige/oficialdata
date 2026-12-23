@@ -48,6 +48,8 @@ final class Conferencia
         'doc' => 'Relatório',
         'rel' => 'Relatório de pessoa ou empresa',
         'caso' => 'Dossiê do Caso',
+        'calc' => 'Memória de cálculo',
+        'custo' => 'Custo do processo',
     ];
 
     /** Monta o código assinado de um documento. */

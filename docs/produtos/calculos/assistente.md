@@ -334,7 +334,7 @@ linha "Total devido". Rotas, controller, `previa`, exports e rascunho: inalterad
 | Regra | `app/Services/Correcao/AssistenteSentenca.php` (novo) · `TaxaLegalMensal.php` (novo) · `PresetSentenca.php` · `MotorAtualizacaoJudicial.php` · `Regime/RegimePersonalizado.php` · `Regime/RegimeTaxaLegal.php` |
 | HTTP | `AtualizacaoJudicialController.php` · `SalvarCalculoAtualizacaoRequest.php` · model `CalculoAtualizacao` (cast) |
 | Banco | migration existente de `calculos_atualizacao` + ALTER manual em prod · `docs/plataforma/schema.md` |
-| Tela | `resources/views/autenticado/atualizacao-judicial/assistente.blade.php` (novo) · `editor.blade.php` · `partials/modal-novo-calculo.blade.php` · `pdf/memoria.blade.php` · Excel builder |
+| Tela | `resources/views/autenticado/atualizacao-judicial/assistente.blade.php` (novo) · `editor.blade.php` · `partials/modal-novo-calculo.blade.php` · PDF em `App\Support\Pdf\Calculo::memoria` (`pdf/calculo/memoria.blade.php`) · Excel builder |
 | JS | `public/js/calculo-assistente.js` (novo, `window.initCalculoAssistente`, trava de idempotência, bloco de boot, registrado no `spa.js`) · `public/js/atualizacao-judicial.js` |
 | Rotas | `/app/atualizacao-judicial/novo?fluxo=sentenca\|atualizacao` (literal antes de `/{calculo}`); `route:cache` em app-1 |
 | Atalho | `app/Support/PaletteRegistry.php` |

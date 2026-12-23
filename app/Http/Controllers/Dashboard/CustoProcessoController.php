@@ -13,7 +13,7 @@ use App\Services\Calculos\RascunhoCalculo;
 use App\Services\CustoProcesso\CatalogoCustoProcesso;
 use App\Services\CustoProcesso\Export\CustoProcessoXlsxBuilder;
 use App\Services\CustoProcesso\MotorCustoProcesso;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\Pdf\Calculo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -131,6 +131,8 @@ class CustoProcessoController extends Controller
 
         $modelo = DB::transaction(function () use ($request, $modelo) {
             $modelo = CalculoCustoProcesso::doUsuario($request->user()->id)->lockForUpdate()->findOrFail($modelo->id);
+            // Mesma regra da memória de cálculo: conta concluída que mudou, uma versão por sessão de edição.
+            $antes = $modelo->rascunho === null && $modelo->updated_at?->lt(now()->subMinutes(10)) ? $this->impressao($modelo) : null;
             if ($request->boolean('automatico')) {
                 RascunhoCalculo::conferirRevisao($modelo, $request);
                 $memoria = $this->motor->calcular($request->all());
@@ -145,6 +147,9 @@ class CustoProcessoController extends Controller
             $modelo->itens()->delete();
             $this->sincronizarItens($modelo, $request);
             $this->gravarTotais($modelo, $request);
+            if ($antes !== null && $antes !== $this->impressao($modelo->fresh())) {
+                $modelo->increment('versao');
+            }
 
             return $modelo;
         });
@@ -169,19 +174,27 @@ class CustoProcessoController extends Controller
 
     public function exportarPdf(SalvarCalculoCustoProcessoRequest $request)
     {
+        $request->validate(['calculo_id' => ['nullable', 'integer']]);
         $memoria = $this->motor->calcular($request->all());
 
         if (($erro = $this->recusarExportVazio($memoria)) !== null) {
             return $erro;
         }
 
-        return Pdf::loadView('autenticado.custo-processo.pdf.memoria', [
-            'memoria' => $memoria,
-            'form' => $request->all(),
-            'geradoEm' => now(),
-        ])
-            ->setPaper('a4', 'portrait')
-            ->download('custo-processo.pdf');
+        $salvo = $request->filled('calculo_id') ? CalculoCustoProcesso::doUsuario($request->user()->id)->find($request->integer('calculo_id')) : null;
+
+        return response(Calculo::custo($request->all(), $memoria, $request->user(), $salvo), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="custo-processo.pdf"',
+        ]);
+    }
+
+    /** O que muda a conta: período, premissas e os números de cada linha. */
+    private function impressao(CalculoCustoProcesso $c): string
+    {
+        return md5(json_encode([$c->duracao_meses, $c->dias_uteis_mes, (float) $c->semanas_mes, $c->itens()->orderBy('ordem')->get([
+            'categoria', 'tipo', 'quantidade', 'horas', 'frequencia', 'valor_unit_cents', 'mes_inicio', 'meses', 'alocacao_pct', 'reembolsavel',
+        ])->toArray()]));
     }
 
     public function exportarExcel(SalvarCalculoCustoProcessoRequest $request, CustoProcessoXlsxBuilder $builder)

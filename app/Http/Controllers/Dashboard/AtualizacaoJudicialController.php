@@ -15,7 +15,7 @@ use App\Services\Correcao\Export\AtualizacaoJudicialXlsxBuilder;
 use App\Services\Correcao\MemoriaAtualizacao;
 use App\Services\Correcao\PresetSentenca;
 use App\Services\Monitoramento\PolosProcesso;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\Pdf\Calculo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -133,6 +133,9 @@ class AtualizacaoJudicialController extends Controller
 
         $modelo = DB::transaction(function () use ($request, $modelo) {
             $modelo = CalculoAtualizacao::doUsuario($request->user()->id)->lockForUpdate()->findOrFail($modelo->id);
+            // Versão nova só para conta concluída que mudou, e uma por sessão de edição: o salvamento
+            // automático grava a cada pausa, e cada pausa não é uma versão do documento.
+            $antes = $modelo->rascunho === null && $modelo->updated_at?->lt(now()->subMinutes(10)) ? $this->impressao($modelo) : null;
             if ($request->boolean('automatico')) {
                 RascunhoCalculo::conferirRevisao($modelo, $request);
                 $memoria = $this->montarMemoria($request->all());
@@ -148,6 +151,9 @@ class AtualizacaoJudicialController extends Controller
             // completa, e casar linha a linha só criaria caminho para órfão.
             $modelo->lancamentos()->delete();
             $this->sincronizarLancamentos($modelo, $request);
+            if ($antes !== null && $antes !== $this->impressao($modelo->fresh('lancamentos'))) {
+                $modelo->increment('versao');
+            }
 
             return $modelo;
         });
@@ -193,6 +199,8 @@ class AtualizacaoJudicialController extends Controller
                 // antigo de outro navegador (ou abandonado) mostraria número que não é o salvo.
                 'atualizado_em' => $modelo->updated_at?->getTimestampMs(),
             ],
+            // A caixa "Incluir Bens à Penhora" só aparece quando o executado tem caso no Estúdio com algo levantado.
+            'bensPenhora' => Calculo::bens($request->user()->id, $processo) !== null,
             // Só SUGESTÕES: o valor da causa não é a condenação, e a tela diz de onde veio.
             'sugestoes' => $processo === null ? null : $this->resumoParaAssistente($processo, $polos),
             'clientes' => $this->clientesDoUsuario($request),
@@ -273,7 +281,11 @@ class AtualizacaoJudicialController extends Controller
 
     public function exportarPdf(SalvarCalculoAtualizacaoRequest $request)
     {
-        $request->validate(['modelo_pdf' => ['sometimes', 'required', 'in:simples,completo']]);
+        $request->validate([
+            'modelo_pdf' => ['sometimes', 'required', 'in:simples,completo'],
+            'calculo_id' => ['nullable', 'integer'],
+            'incluir_bens' => ['nullable', 'boolean'],
+        ]);
         $modeloPdf = $request->input('modelo_pdf', 'completo');
 
         $memoria = $this->montarMemoria($request->all());
@@ -282,14 +294,15 @@ class AtualizacaoJudicialController extends Controller
             return $erro;
         }
 
-        return Pdf::loadView('autenticado.atualizacao-judicial.pdf.memoria', [
-            'modeloPdf' => $modeloPdf,
-            'memoria' => $memoria,
-            'form' => $request->all(),
-            'geradoEm' => now(),
-        ])
-            ->setPaper('a4', 'portrait')
-            ->download('atualizacao-judicial-'.$modeloPdf.'.pdf');
+        // O cálculo salvo dá o Nº estável e a versão; o processo vinculado dá vara, partes e andamentos.
+        $salvo = $request->filled('calculo_id') ? CalculoAtualizacao::doUsuario($request->user()->id)->find($request->integer('calculo_id')) : null;
+        $processo = $this->processoDoUsuario($request, (int) data_get($request->input('respostas_assistente'), 'respostas.processo_id') ?: null)
+            ?? $this->processoPeloNumero($request, $request->input('numero_processo'));
+
+        return response(Calculo::memoria($request->all(), $memoria, $modeloPdf, $request->user(), $salvo, $processo, $request->boolean('incluir_bens', true)), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="atualizacao-judicial-'.$modeloPdf.'.pdf"',
+        ]);
     }
 
     public function exportarExcel(SalvarCalculoAtualizacaoRequest $request, AtualizacaoJudicialXlsxBuilder $builder)
@@ -403,6 +416,12 @@ class AtualizacaoJudicialController extends Controller
             $lancamento->user_id = $calculo->user_id;
             $calculo->lancamentos()->save($lancamento);
         }
+    }
+
+    /** O que muda a conta. Título, partes e observações não mudam a versão. */
+    private function impressao(CalculoAtualizacao $c): string
+    {
+        return md5(json_encode(array_diff_key($this->memoria->entradaDoModelo($c), ['titulo' => true])));
     }
 
     /**

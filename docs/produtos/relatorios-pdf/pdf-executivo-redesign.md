@@ -108,7 +108,7 @@ O motor é Dompdf por `PdfReport`/`ParecerPdf`, salvo indicação explícita.
 | Catálogo de itens | `autenticado/bi/catalogo-itens-pdf` | `BiCatalogoItensController` |
 | Clearance | `reports/{clearance-dashboard,clearance-busca-avulsa}`, `autenticado/clearance/pdf/relatorio` | `ClearanceController` |
 | Processo judicial | `pdf/exportacao` (desde 23/12/2026) | `ProcessosController::pdfDeProcessos` |
-| Cálculos | `autenticado/{atualizacao-judicial,custo-processo}/pdf/memoria` | `AtualizacaoJudicialController`, `CustoProcessoController`; simples/completo no mesmo template |
+| Cálculos | `pdf/calculo/{memoria,custo}` (desde 23/12/2026, `App\Support\Pdf\Calculo`) | `AtualizacaoJudicialController`, `CustoProcessoController`; simples/completo no mesmo template |
 | Investigação | `pdf/dossie` desde 23/12/2026 ([Dossiê do Caso](../../plataforma/pdf.md#dossiê-do-caso)) | `GerarDossieInvestigacaoJob`, `DossieCaso`; a apresentação em paisagem foi apagada |
 | Acervo | `pdf/exportacao` (desde 23/12/2026) | `BuscaBensController`, `RelatorioAcervo` |
 | Leitura da matrícula | `reports/matricula/leitura` | `MatriculaLeituraController` |
