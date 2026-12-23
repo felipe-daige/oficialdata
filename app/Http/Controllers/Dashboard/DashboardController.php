@@ -17,6 +17,9 @@ use App\Services\PricingCatalogService;
 use App\Support\AccountContext;
 use App\Support\BuscaAlvos;
 use App\Support\Documento;
+use App\Support\HoraBr;
+use App\Support\Pdf\Exportacao;
+use App\Support\Reports\SenhaPdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -798,35 +801,49 @@ class DashboardController extends Controller
             return redirect('/login');
         }
 
-        $clienteParam = $request->query('cliente_id');
-        $clienteId = ($clienteParam !== null && ctype_digit((string) $clienteParam)) ? (int) $clienteParam : null;
+        $grupos = $this->alertasGruposParaExport($request);
+        $clienteId = ctype_digit((string) $request->query('cliente_id')) ? (int) $request->query('cliente_id') : null;
+        $alertas = collect($grupos)->flatMap(fn ($g) => $g['alertas']->map(fn ($a) => [$g, $a]))
+            ->sortByDesc(fn ($par) => $par[1]->created_at?->getTimestamp() ?? 0)->values();
 
-        $grupos = $this->alertaCentralService->alertasAtivosAgrupados(Auth::id(), null, $clienteId);
+        $icones = ['processos' => 'balanca', 'monitoramento' => 'olho', 'compliance' => 'escudo', 'fornecedores' => 'predio',
+            'conta' => 'dinheiro', 'rede' => 'pessoas'];
+        $severidades = ['alta' => 'Severidade Alta', 'media' => 'Severidade Média', 'baixa' => 'Severidade Baixa'];
+        $linha = fn (array $par) => Exportacao::quando($par[1]->created_at) + [
+            'quem' => $par[1]->cliente?->razao_social ?? $par[1]->participante?->razao_social ?? '-',
+            'icone' => $icones[$par[0]['key']] ?? 'alerta',
+            'acao' => (string) $par[1]->titulo,
+            'descricao' => implode('. ', array_filter([trim((string) $par[1]->descricao, ' .'),
+                $severidades[$par[1]->severidade] ?? null, $par[1]->total_afetados ? number_format((int) $par[1]->total_afetados, 0, ',', '.').' afetados' : null])),
+            'origem' => $par[1]->vence_em?->format('d/m/Y') ?? '-',
+        ];
+        $altas = $alertas->filter(fn ($par) => $par[1]->severidade === 'alta');
+        $escopo = $clienteId === null ? 'Toda a Carteira'
+            : (string) (Cliente::where('user_id', Auth::id())->whereKey($clienteId)->value('razao_social') ?? 'Cliente #'.$clienteId);
+        $total = $alertas->count();
 
-        $total = array_sum(array_map(fn ($g) => $g['alertas']->count(), $grupos));
-
-        abort_if($total === 0, 404, 'Nenhum alerta ativo para exportar.');
-
-        // Materialidade do recorte exportado (soma o valor em risco dos alertas incluídos).
-        $valorRiscoTotal = array_sum(array_map(
-            fn ($g) => (float) $g['alertas']->sum('valor_risco'),
-            $grupos
-        ));
-
-        $arquivo = 'alertas-'.now()->format('Y-m-d').'.pdf';
-
-        $pdf = \App\Support\PdfReport::render('reports.alertas', [
-            'grupos' => $grupos,
-            'total' => $total,
-            'valorRiscoTotal' => round($valorRiscoTotal, 2),
-            'geradoEm' => now(),
-            'hashDoc' => \App\Support\PdfReport::hashDocumento(Auth::id(), 'alertas', $total),
-        ], 'portrait');
-
-        $pdf = \App\Support\Reports\SenhaPdf::aplicar($pdf, $request);
+        $pdf = Exportacao::pdf([
+            'titulo' => 'Alertas Ativos',
+            'prefixo' => 'AL',
+            'chave' => 'alertas|'.Auth::id().'|'.$clienteId,
+            'recorte' => ['Escopo' => $escopo, 'Situação' => 'Ativos', 'Classes' => count($grupos) === 1 ? $grupos[0]['label'] : count($grupos).' Classes'],
+            'lembrete' => ['Escopo' => $escopo, 'Emitido' => HoraBr::agora('d/m/Y')],
+            'unidade' => ['Alerta', 'Alertas'],
+            'rotuloTotal' => 'Alertas Ativos',
+            'complemento' => $altas->isEmpty() ? '' : number_format($altas->count(), 0, ',', '.').' de severidade alta',
+            'colunas' => ['hora' => 'Hora', 'quem' => 'Cliente', 'acao' => 'Alerta', 'origem' => 'Vence em'],
+            'porTipo' => array_map(fn ($g) => ['icone' => $icones[$g['key']] ?? 'alerta', 'rotulo' => $g['label'], 'n' => $g['alertas']->count()], $grupos),
+            'atencao' => ['rotulo' => ['Alerta de Severidade Alta', 'Alertas de Severidade Alta'], 'total' => $altas->count(),
+                'linhas' => $altas->take(5)->map(fn ($par) => ['quando' => HoraBr::de($par[1]->created_at, 'd/m/Y H:i') ?? '-'] + $linha($par))->all()],
+            'restante' => 'estão na planilha desta tela',
+            'procedencia' => ['Gerado por' => trim(Auth::user()->name.' '.Auth::user()->sobrenome), 'Escopo' => $escopo],
+        ], $alertas->map($linha), $total, senha: $request->boolean('senha') ? SenhaPdf::documento() : null);
 
         // Cookie de download p/ o spinner do <x-download-button> saber que o arquivo chegou.
-        return $this->comTokenDownload($pdf->download($arquivo), $request);
+        return $this->comTokenDownload(response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="alertas-'.now()->format('Y-m-d').'.pdf"',
+        ]), $request);
     }
 
     /**

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-12-23
 owner: OficialData
 tags: [plataforma, lgpd]
 ---
@@ -124,21 +124,18 @@ empilhava tudo numa coluna só) mais duas lacunas funcionais que o layout escond
 
 **Comprovante PDF** (`GET /app/privacidade/exportar-pdf` → `exportarPdfTrilha`):
 
-`resources/views/reports/lgpd-trilha-consentimento.blade.php` no padrão compartilhado
-(`reports.layout`): identificação do titular · situação vigente dos 4 consentimentos · trilha
-completa (sem o teto de 50 da tela) · volume administrado · hash de integridade no rodapé
-(`PdfReport::hashDocumento`, sobre identificadores e não sobre a hora de emissão — reemitir dá o
-mesmo hash).
+Desde 23/12/2026 usa a Exportação de [`plataforma/pdf.md`](../pdf.md#exportação): titular, e-mail, conta e
+cadastro no recorte; cada aceite, revogação, pedido e cancelamento numa linha, com a versão do termo
+("Sem versão registrada" quando faltar), dispositivo e IP; revogações e pedidos em "Pedem Atenção";
+"Situação Vigente" e "Dados de Terceiros na Conta" no fim; e a procedência com o SHA-256 dos eventos
+e o QR de conferência.
 
 - Divisão de papéis das três exportações: **PDF** = documento que o titular arquiva/apresenta;
   **JSON** = portabilidade legível por máquina (art. 18, V); **CSV** = a mesma trilha em planilha,
   rebaixado a link de texto no card (não sumiu — rota e teste seguem vivos).
 - `pdfExecutivo => false`: comprovante de um direito do titular não leva selo de entregável
   comercial.
-- ⚠️ **A marca d'água do plano Free continua valendo neste PDF** — a regra é global no
-  `AppServiceProvider` (`View::composer('reports.layout')`) e diz explicitamente que controller
-  nenhum a remove. Decisão comercial em aberto: um comprovante de direito LGPD sair estampado com
-  "assine para remover" é discutível; mudar isso exige exceção no composer, não no controller.
+- O PDF novo não leva marca d'água de plano (o composer de `reports.layout` não o alcança).
 - `App\Support\UserAgentResumo::curto()` resume o UA para a coluna Dispositivo (o UA cru rendia 5
   linhas por registro). O valor cru continua íntegro no `consent_logs`, no CSV e no JSON — o resumo
   é só apresentação.
@@ -205,6 +202,8 @@ Total Fase 1: 9 testes verdes (52 assertions).
 - [x] Situação com três painéis responsivos e exportação em botão único com modal na rota `/app/perfil/privacidade`.
 
 ## Log de progresso
+
+- 2026-12-23 — Comprovante de consentimento no esqueleto da Exportação, com versão por evento, revogações em destaque e sem marca d'água.
 
 - 2026-10-16 — **Termos v1.2** (vigente 16/10, re-aceite de todos): empresa responsável, preços com aviso de 30 dias, planos e assinaturas, saldo pré-pago, recarga automática, cancelamento no fim do período pago, arrependimento de 7 dias, nota fiscal e foro. Motivo imediato: análise da tokenização no Asaas. A versão entrou no config em cache trocando só as chaves `legal.*` em `app-1` (outras sessões tinham config pela metade); o próximo `config:cache` lê a mesma fonte. Interstitial e textos conferidos claro/escuro, 1280/390.
 

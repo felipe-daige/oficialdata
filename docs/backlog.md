@@ -1,10 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-12-22
+atualizado: 2026-12-23
 owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 23/12/2026 | [Exportação em PDF](plataforma/pdf.md#exportação): trilha, consentimento LGPD, alertas (sem texto fiscal), acervo e processos num esqueleto só, 1.500 linhas em até 60 s de CPU. CSV e XLSX preservados.
 - [x] 23/12/2026 | [API `cnd-federal`](provedores/receita-federal/cnd-federal.md): endpoint público da CND Federal pelo robô da Receita, sem revenda, PDF incluso.
 - [x] 22/12/2026 | [Preço nas gavetas do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) com o total na ação, avisos, relógio de renovação e [consumo no menu](plataforma/sidebar.md#navegação-do-estúdio).
 - [x] 23/12/2026 | [CND Federal: mouse da tela](provedores/receita-federal/cnd-federal.md): trajeto, rodinha e clique da porta saem pelo X11 (como o clique humano), com volta ao clique do Chrome se o ponteiro não estiver no ponto.

@@ -12,8 +12,8 @@ use App\Models\SaldoTransacao;
 use App\Models\User;
 use App\Services\Lgpd\ConsentLogService;
 use App\Support\CsvExport;
-use App\Support\PdfReport;
-use App\Support\Reports\ReportTheme;
+use App\Support\HoraBr;
+use App\Support\Pdf\Exportacao;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -235,97 +235,111 @@ class PrivacidadeController extends Controller
         /** @var User $user */
         $user = Auth::user();
 
-        $trilha = ConsentLog::where('user_id', $user->id)->orderByDesc('created_at')->get();
-        $conta = $this->contextoDeConta($user);
+        $trilha = ConsentLog::where('user_id', $user->id)->orderByDesc('created_at')->orderByDesc('id')->get();
+        $conta = $this->contextoDeConta($user)['conta'] ?? '-';
         $titularidade = $this->titularidade($this->escopoDeDados($user));
-
-        $dados = [
-            'titular' => [
-                'nome' => trim($user->name.' '.($user->sobrenome ?? '')) ?: $user->name,
-                'email' => $user->email,
-                'empresa' => $user->empresa,
-                'cnpj' => $user->cnpj,
-                'criado_em' => $user->created_at,
-                'conta' => $conta['conta'] ?? null,
-            ],
-            'situacao' => $this->situacaoVigente($user),
-            'trilha' => $trilha,
-            'tipoLabels' => [
-                ConsentLog::TIPO_TERMOS => 'Termos de Uso',
-                ConsentLog::TIPO_PRIVACIDADE => 'Política de Privacidade',
-                ConsentLog::TIPO_MARKETING => 'Marketing',
-                ConsentLog::TIPO_EXCLUSAO => 'Exclusão de conta',
-            ],
-            'acaoLabels' => [
-                ConsentLog::ACAO_ACEITE => 'Aceite',
-                ConsentLog::ACAO_REVOGACAO => 'Revogação',
-                ConsentLog::ACAO_SOLICITACAO => 'Solicitação',
-                ConsentLog::ACAO_CANCELAMENTO => 'Cancelamento',
-            ],
-            'kpis' => [
-                ['label' => 'Clientes', 'valor' => number_format($titularidade['clientes'], 0, ',', '.')],
-                ['label' => 'Participantes', 'valor' => number_format($titularidade['participantes'], 0, ',', '.')],
-                ['label' => 'Consultas', 'valor' => number_format($titularidade['consultas_lotes'], 0, ',', '.')],
-            ],
-            // Sobre os identificadores do documento, não sobre a hora de emissão: reemitir o
-            // mesmo comprovante tem que dar o mesmo hash.
-            'hashDoc' => PdfReport::hashDocumento('lgpd-trilha', $user->id, $trilha->count(), optional($trilha->first())->id),
-            // Comprovante de um direito do titular não é entregável comercial: sem o selo
-            // "Relatório Executivo", que aqui só confundiria o destinatário do documento.
-            'pdfExecutivo' => false,
+        $nome = trim($user->name.' '.($user->sobrenome ?? '')) ?: $user->name;
+        $objetos = [
+            ConsentLog::TIPO_TERMOS => ['Termos de Uso', 'documento'],
+            ConsentLog::TIPO_PRIVACIDADE => ['Política de Privacidade', 'escudo'],
+            ConsentLog::TIPO_MARKETING => ['Comunicações de Marketing', 'enviar'],
+            ConsentLog::TIPO_EXCLUSAO => ['Exclusão de Conta', 'cadeado'],
         ];
+        $atos = [
+            ConsentLog::ACAO_ACEITE => 'Aceite',
+            ConsentLog::ACAO_REVOGACAO => 'Revogação',
+            ConsentLog::ACAO_SOLICITACAO => 'Pedido',
+            ConsentLog::ACAO_CANCELAMENTO => 'Cancelamento',
+        ];
+        $pedeAtencao = [ConsentLog::ACAO_REVOGACAO, ConsentLog::ACAO_SOLICITACAO];
+        $linha = fn (ConsentLog $log) => Exportacao::quando($log->created_at) + [
+            'icone' => $objetos[$log->tipo][1] ?? 'documento',
+            'acao' => ($atos[$log->acao] ?? ucfirst((string) $log->acao)).', '.($objetos[$log->tipo][0] ?? ucfirst((string) $log->tipo)),
+            'descricao' => implode(', ', array_filter([
+                $log->versao ? 'Versão '.$log->versao : 'Sem versão registrada',
+                $log->user_agent ? \App\Support\UserAgentResumo::curto($log->user_agent) : null,
+            ])),
+            'origem' => (string) ($log->ip ?? ''),
+            'alerta' => in_array($log->acao, $pedeAtencao, true),
+        ];
+        $atencao = $trilha->whereIn('acao', $pedeAtencao);
 
-        return PdfReport::render('reports.lgpd-trilha-consentimento', $dados)
-            ->download('oficialdata-comprovante-consentimento-'.now()->format('Ymd-His').'.pdf');
+        $pdf = Exportacao::pdf([
+            'titulo' => 'Comprovante de Consentimento',
+            'prefixo' => 'CS',
+            'chave' => 'lgpd|'.$user->id,
+            'recorte' => ['Titular' => $nome, 'E-mail' => $user->email, 'Conta' => $conta, 'Cadastro' => HoraBr::de($user->created_at, 'd/m/Y') ?? '-'],
+            'lembrete' => ['Titular' => $nome, 'E-mail' => $user->email],
+            'unidade' => ['Evento', 'Eventos'],
+            'rotuloTotal' => 'Eventos de Consentimento',
+            'colunas' => ['hora' => 'Hora', 'origem' => 'Origem'],
+            'porTipo' => $trilha->countBy('tipo')->sortDesc()
+                ->map(fn ($n, $tipo) => ['icone' => $objetos[$tipo][1] ?? 'documento', 'rotulo' => $objetos[$tipo][0] ?? ucfirst((string) $tipo), 'n' => $n])
+                ->values()->all(),
+            'atencao' => ['rotulo' => ['Revogação ou Pedido', 'Revogações e Pedidos'], 'total' => $atencao->count(),
+                'linhas' => $atencao->take(5)->map(fn (ConsentLog $log) => ['quando' => HoraBr::de($log->created_at, 'd/m/Y H:i')] + $linha($log))->all()],
+            'restante' => 'estão na plataforma, em Privacidade',
+            'vazio' => 'Nenhum Evento Registrado',
+            'nota' => 'A trilha só recebe acréscimos: nenhum registro é editado ou removido depois de gravado. Contas criadas antes dela não têm registro retroativo, e a ausência de linhas não significa ausência de aceite.',
+            'secoes' => [
+                ['titulo' => 'Situação Vigente', 'icone' => 'escudo', 'nota' => 'em '.HoraBr::agora(),
+                    'itens' => array_map(fn ($item) => ['rotulo' => $item['objeto'].': '.$item['estado'], 'texto' => $item['detalhe']], $this->situacaoVigente($user))],
+                ['titulo' => 'Dados de Terceiros na Conta', 'icone' => 'pessoas', 'nota' => 'Só a contagem, sem conteúdo',
+                    'itens' => [
+                        ['rotulo' => 'Clientes', 'texto' => number_format($titularidade['clientes'], 0, ',', '.')],
+                        ['rotulo' => 'Participantes', 'texto' => number_format($titularidade['participantes'], 0, ',', '.')],
+                        ['rotulo' => 'Consultas', 'texto' => number_format($titularidade['consultas_lotes'], 0, ',', '.')],
+                    ]],
+            ],
+            'procedencia' => ['Gerado por' => $nome.', o Titular', 'Conta' => $conta],
+        ], $trilha->map($linha), $trilha->count());
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="oficialdata-comprovante-consentimento-'.now()->format('Ymd-His').'.pdf"',
+        ]);
     }
 
     /**
-     * Estado atual de cada consentimento — o que o PDF mostra antes da trilha bruta.
+     * Estado atual de cada consentimento, que o PDF mostra depois da trilha.
      *
-     * @return list<array{objeto: string, estado: string, versao: ?string, detalhe: string, hex: string}>
+     * @return list<array{objeto: string, estado: string, detalhe: string}>
      */
     private function situacaoVigente(User $user): array
     {
-        $fmt = fn ($d) => $d ? $d->format('d/m/Y H:i') : null;
+        $fmt = fn ($d) => $d ? HoraBr::de($d) : null;
         $aceiteEm = $fmt($user->terms_accepted_at);
 
         $documento = function (string $objeto, ?string $versaoAceita, string $versaoVigente) use ($aceiteEm): array {
             if ($aceiteEm === null) {
-                return ['objeto' => $objeto, 'estado' => 'Sem registro', 'versao' => $versaoAceita,
-                    'detalhe' => 'Conta anterior à trilha de consentimento; não há data de aceite gravada.',
-                    'hex' => ReportTheme::NEUTRO];
+                return ['objeto' => $objeto, 'estado' => 'Sem Registro',
+                    'detalhe' => 'Conta anterior à trilha de consentimento; não há data de aceite gravada.'];
             }
 
             if ($versaoAceita !== $versaoVigente) {
-                return ['objeto' => $objeto, 'estado' => 'Desatualizado', 'versao' => $versaoAceita,
-                    'detalhe' => 'Aceito em '.$aceiteEm.'. A versão vigente passou a ser a v'.$versaoVigente.'.',
-                    'hex' => ReportTheme::ALERTA];
+                return ['objeto' => $objeto, 'estado' => 'Desatualizado',
+                    'detalhe' => 'Aceito em '.$aceiteEm.' na versão '.$versaoAceita.'. A versão vigente passou a ser a '.$versaoVigente.'.'];
             }
 
-            return ['objeto' => $objeto, 'estado' => 'Aceito', 'versao' => $versaoAceita,
-                'detalhe' => 'Aceito em '.$aceiteEm.' na versão vigente.', 'hex' => ReportTheme::OK];
+            return ['objeto' => $objeto, 'estado' => 'Aceito', 'detalhe' => 'Aceito em '.$aceiteEm.' na versão vigente, '.$versaoAceita.'.'];
         };
 
         return [
             $documento('Termos de Uso', $user->terms_version, config('legal.terms_version')),
             $documento('Política de Privacidade', $user->privacy_version, config('legal.privacy_version')),
             [
-                'objeto' => 'Comunicações de marketing',
-                'estado' => $user->marketing_opt_in ? 'Autorizado' : 'Não autorizado',
-                'versao' => null,
+                'objeto' => 'Comunicações de Marketing',
+                'estado' => $user->marketing_opt_in ? 'Autorizado' : 'Não Autorizado',
                 'detalhe' => $user->marketing_opt_in
                     ? 'Consentimento concedido'.($fmt($user->marketing_opt_in_at) ? ' em '.$fmt($user->marketing_opt_in_at) : '').'.'
                     : 'Sem consentimento ativo'.($fmt($user->marketing_opt_in_at) ? ' desde '.$fmt($user->marketing_opt_in_at) : '').'. E-mails de serviço não dependem deste consentimento.',
-                'hex' => $user->marketing_opt_in ? ReportTheme::OK : ReportTheme::NEUTRO,
             ],
             [
-                'objeto' => 'Exclusão de conta',
-                'estado' => $user->deletion_requested_at ? 'Solicitada' : 'Não solicitada',
-                'versao' => null,
+                'objeto' => 'Exclusão de Conta',
+                'estado' => $user->deletion_requested_at ? 'Solicitada' : 'Não Solicitada',
                 'detalhe' => $user->deletion_requested_at
-                    ? 'Pedido registrado em '.$fmt($user->deletion_requested_at).', pendente de processamento (retenção fiscal de SPED/XML preservada).'
+                    ? 'Pedido registrado em '.$fmt($user->deletion_requested_at).', pendente de processamento.'
                     : 'Nenhum pedido de exclusão pendente nesta conta.',
-                'hex' => $user->deletion_requested_at ? ReportTheme::IRREGULAR : ReportTheme::OK,
             ],
         ];
     }

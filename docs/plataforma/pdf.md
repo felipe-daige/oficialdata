@@ -21,10 +21,11 @@ no mesmo PR, os templates velhos que substitui. No fim, `reports/` fica só com 
 | Ficha | 4 | concluido |
 | Dossiê do Caso | 5 | concluido |
 | Peça Jurídica | 6 | pendente |
-| Exportação | 7 | pendente |
+| Exportação | 7 | concluido |
 
 - [x] PR 1. Base compartilhada e amostra local em `pdf.amostra`, sem rota pública.
 - [x] PR 2. Comprovante de consulta, anexos e tabelas em fluxo.
+- [x] PR 7. Exportação: trilha, consentimento LGPD, alertas, acervo e processos num esqueleto só.
 - [ ] PR 8. Retirar o layout antigo depois das seis migrações. Os PDFs da Ficha do Imóvel ficam fora do redesenho.
 
 ## 1. Os seis tipos
@@ -117,6 +118,8 @@ Aviso de um item: faixa âmbar logo abaixo dele, nunca um bloco de avisos solto.
 - Geração em partes (dompdf por bloco de páginas) e junção por `pdfunite`, como `AnexosPdf` já faz, para não estourar memória.
 - Resultado com mais de 10 documentos: PDF do lote + ZIP com o Resultado de cada documento.
 - Exportação: até 1.500 linhas no PDF, com faixa "Recortado" na página 1 e "Fim do Recorte" na última; a planilha leva até 50.000.
+  O PDF nasce na requisição. Medido em 23/12/2026 com 8.214 registros (1.500 impressos, 106 páginas): 51,9 s de CPU e
+  82 MB de pico, em trechos de 250 linhas (ver "Exportação" abaixo).
 
 ## 11. Casos limite (valem para todo tipo)
 
@@ -263,7 +266,45 @@ origem. `montar()` entrega os dados das folhas, os anexos e os `fatos` que a IA 
 Testes com dados fictícios e IA falsa (`Http::fake`) em `tests/Feature/Pdf/DossieCasoTest.php` e
 `tests/Feature/Investigacao/DossiePedidoTest.php`; fixture em `tests/Fixtures/pdf/dossie.php`.
 
+## Exportação
+
+`App\Support\Pdf\Exportacao::pdf($doc, $linhas, $total, $senha)` monta a lista de trabalho ou de auditoria na view
+`pdf.exportacao.index`. Usam o esqueleto a trilha da equipe (`TrilhaExportBuilder::pdf`), o consentimento LGPD
+(`PrivacidadeController::exportarPdfTrilha`), os alertas ativos (`DashboardController::alertasExportarPdf`), o acervo por
+período e por alvo (`RelatorioAcervo::pdf` e `pdfDoAlvo`) e os processos, individual e em lote
+(`ProcessosController::relatorioPdf` e `relatorioLotePdf`). CSV e XLSX seguem nos mesmos fluxos, sem mudança.
+
+- Página 1: quadro do recorte, resumo com o total, o complemento e as barras "Por Tipo" de ícone cinza; faixa âmbar
+  "Recortado" quando o total passa de `Exportacao::LIMITE` (1.500); "Pedem Atenção" com até 5 itens, data e hora
+  completas; e "Registros", do mais recente ao mais antigo, agrupados por dia.
+- A faixa do dia traz a data por extenso e a contagem, e repete com ", Continuação" na página seguinte. As linhas
+  mostram só a hora. Colunas na ordem Hora, Pessoa, O Que Aconteceu (ação em negrito e descrição), Valor em R$, Origem;
+  cada documento escolhe as suas. Âmbar só na linha barrada.
+- Identificador (e-mail, CPF, CNPJ, número CNJ, IPv4) nunca quebra. Origem com mais de 15 caracteres, como o IPv6,
+  e descrição com mais de duas linhas descem para linhas de detalhe na largura toda.
+- Última página: faixa "Fim do Recorte" com o que ficou de fora e onde está, nota das colunas que ficam só na planilha,
+  seções de apoio do documento (situação vigente na LGPD, valores, onde tramita e partes no processo, cobertura e
+  respostas da busca no lote) e a procedência com "Registros Neste PDF 1.500 de 8.214", o SHA-256 das linhas
+  impressas e o QR.
+- Zero registros também gera o PDF, com "Nenhum Registro no Período" (ou o texto que o documento passar).
+- `acaoLiteral` preserva o texto de terceiro (movimentação do tribunal) sem Maiúscula em Cada Palavra.
+- `senha` protege o PDF de uma parte só (alertas com `?senha=1`), como `PdfReport::protegerComSenha`.
+
+Para caber nos 60 s da requisição, a folha em fluxo aceita `trechos`: cada trecho é um DOM próprio, renderizado pelo
+mesmo dompdf na mesma tela, com a contagem de páginas contínua. Só um trecho fica na memória por vez. A tabela usa
+`table-layout: fixed`, com larguras em porcentagem na primeira linha, e cada linha leva as células já prontas.
+
+| Medição (dados fictícios, contêiner de teste) | Páginas | CPU | Pico de memória |
+|---|---|---|---|
+| 1.500 linhas num DOM só, antes da otimização | 131 | 176,6 s | 308 MB |
+| 200 linhas | 18 | 7,1 a 8,4 s | 64 MB |
+| 8.214 registros, 1.500 impressos, trechos de 250 | 106 | 51,9 s | 82 MB |
+
+Testes em `tests/Feature/Pdf/ExportacaoTest.php`, com a régua do rodapé conferida pelo Poppler em todas as páginas.
+
 ## Log de progresso
+
+- 23/12/2026 | Exportação migrada para `pdf.exportacao`: trilha, consentimento LGPD, alertas sem texto fiscal, acervo e processos. Removidos `reports/trilha-atividade`, `lgpd-trilha-consentimento`, `alertas`, `acervo/*` e `processo/*`.
 
 - 23/12/2026 | Dossiê do Caso em `pdf.dossie` com tela própria, revisão da leitura com IA e ZIP com manifesto. Apagados o dossiê antigo (relatório, apresentação em paisagem, DOCX) e o Dossiê Judicial do admin.
 - 23/12/2026 | Ficha da Pessoa e da Empresa em PDF gerado no servidor, com os comprovantes anexados. Sai o `window.print()` da ficha do Estúdio e o CSS de impressão dela.

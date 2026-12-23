@@ -7,8 +7,10 @@ use App\Support\Reports\AnexosPdf;
 use App\Support\Reports\MarcaCliente;
 use Carbon\CarbonImmutable;
 use Dompdf\Canvas;
+use Dompdf\Css\Stylesheet;
 use Dompdf\Dompdf;
 use Dompdf\FontMetrics;
+use Dompdf\Frame;
 use Illuminate\Support\Facades\File;
 use InvalidArgumentException;
 use RuntimeException;
@@ -21,6 +23,7 @@ final class Documento
      * e pode crescer. Só ela precisa ser medida antes de imprimir as outras partes.
      *
      * @param  list<string>  $anexos  Caminhos absolutos autorizados pelo chamador (AnexosPdf::caminho).
+     * @param  ?string  $senha  Senha de abertura. Só para documento de uma parte e sem anexos: a junção não preserva a cifra.
      * @return string Bytes do PDF, com os anexos originais ao final, na ordem dada.
      */
     public static function render(
@@ -29,6 +32,7 @@ final class Documento
         ?MarcaCliente $marca = null,
         array $anexos = [],
         ?int $paginasPorParte = null,
+        ?string $senha = null,
     ): string {
         $paginas = $dados['paginas'] ?? [[]];
         unset($dados['paginas']);
@@ -60,6 +64,9 @@ final class Documento
         $blocos = self::blocos($paginas, $paginasPorParte);
         $dados['anexas'] = $paginasAnexas;
         $unicaParte = count($blocos) === 1;
+        if ($senha !== null && (! $unicaParte || $anexos !== [])) {
+            throw new InvalidArgumentException('A senha de abertura exige um documento de uma parte, sem anexos.');
+        }
         $proprias = 0;
         // Página em que começa cada parte marcada com 'parte' => nome, e a dos anexos: o índice e as
         // remissões ("Pág. 6") de uma folha anterior leem daqui.
@@ -80,7 +87,7 @@ final class Documento
         $dados['paginaDe']['anexos'] = $proprias + 1;
 
         if ($unicaParte && $anexos === []) {
-            return self::parte($dados, $blocos[0], 1, $total, unicaParte: true)[0];
+            return self::parte($dados, $blocos[0], 1, $total, unicaParte: true, senha: $senha)[0];
         }
 
         $dir = sys_get_temp_dir().'/documento-'.bin2hex(random_bytes(12));
@@ -149,6 +156,7 @@ final class Documento
         int $totalPaginas,
         bool $medir = false,
         bool $unicaParte = false,
+        ?string $senha = null,
     ): array {
         $fluxo = ! empty($paginas[0]['fluxo']);
         // Cache próprio para que o registro das cinco fontes não altere o dos relatórios anteriores.
@@ -167,8 +175,24 @@ final class Documento
                 'isRemoteEnabled' => false,
                 'isPhpEnabled' => false,
             ]);
-            $dom->loadHtml(view('pdf._pagina', compact('paginas', 'primeira', 'totalPaginas', 'fluxo') + $dados)->render(), 'UTF-8');
-            $dom->render();
+            if ($fluxo) {
+                $dom->setCallbacks(self::callbacks());
+            }
+            // Uma folha em fluxo pode vir em trechos: cada um é um DOM próprio, desenhado no mesmo canvas a partir de
+            // uma página nova. Só o trecho da vez fica na memória, e o documento sai numa passada só.
+            foreach ($fluxo ? ($paginas[0]['trechos'] ?? [$paginas[0]]) : [null] as $i => $trecho) {
+                if ($i > 0) {
+                    $inicio = $primeira + $dom->getCanvas()->get_page_count();
+                    $dom->getCanvas()->new_page();
+                    $dom->setCss(new Stylesheet($dom));
+                    gc_collect_cycles();
+                }
+                $dom->loadHtml(view('pdf._pagina', [
+                    'paginas' => $trecho === null ? $paginas : [$trecho],
+                    'primeira' => $inicio ?? $primeira,
+                ] + compact('totalPaginas', 'fluxo') + $dados)->render(), 'UTF-8');
+                $dom->render();
+            }
             $canvas = $dom->getCanvas();
             $quantidade = $canvas->get_page_count();
             if ($medir) {
@@ -182,10 +206,69 @@ final class Documento
                 throw new RuntimeException("Conteúdo excedeu a área útil do PDF na parte iniciada na página {$primeira}.");
             }
 
+            if ($senha !== null) {
+                // A senha de dono é aleatória e descartada: quem recebe abre e imprime, sem tirar a proteção.
+                $canvas->get_cpdf()->setEncryption($senha, 'dono-'.bin2hex(random_bytes(16)), ['print']);
+            }
+
             return [$dom->output(), $quantidade];
         } finally {
             ConfiguracaoDompdf::restaurar();
         }
+    }
+
+    /**
+     * Listas em fluxo:
+     * - a faixa de grupo (`data-continua`) que o dompdf repete no alto da página seguinte, junto do `thead`,
+     *   ganha ", Continuação" logo depois do texto. As páginas são desenhadas em ordem, então a primeira faixa
+     *   de cada chave é a original e as seguintes são as cópias;
+     * - o cabeçalho fixo da lista (`data-cabecalho-lista`) só aparece nas páginas que têm a lista (`data-lista`).
+     *
+     * @return list<array{event: string, f: \Closure}>
+     */
+    private static function callbacks(): array
+    {
+        $vistas = [];
+        $comLista = false;
+        $marcado = static fn (Frame $frame, string $atributo) => ($no = $frame->get_node()) instanceof \DOMElement && $no->hasAttribute($atributo);
+
+        return [
+            ['event' => 'begin_page_render', 'f' => static function (Frame $pagina) use (&$comLista, $marcado) {
+                $pilha = [$pagina];
+                $comLista = false;
+                while (! $comLista && $pilha) {
+                    $frame = array_pop($pilha);
+                    $comLista = $marcado($frame, 'data-lista');
+                    array_push($pilha, ...iterator_to_array($frame->get_children(), false));
+                }
+            }],
+            ['event' => 'begin_frame', 'f' => static function (Frame $frame) use (&$comLista, $marcado) {
+                if (! $comLista && $marcado($frame, 'data-cabecalho-lista')) {
+                    $frame->get_style()->visibility = 'hidden';
+                }
+            }],
+            ['event' => 'end_frame', 'f' => static function (Frame $frame, Canvas $canvas, FontMetrics $fontes) use (&$vistas, $marcado) {
+                if (! $marcado($frame, 'data-continua')) {
+                    return;
+                }
+                $chave = $frame->get_node()->getAttribute('data-continua');
+                if (! isset($vistas[$chave])) {
+                    $vistas[$chave] = true;
+
+                    return;
+                }
+                $texto = $frame->get_first_child();
+                while ($texto && ! $texto->is_text_node()) {
+                    $texto = $texto->get_next_sibling();
+                }
+                if ($texto) {
+                    $estilo = $texto->get_style();
+                    [$x, $y] = $texto->get_position();
+                    $x += $fontes->getTextWidth($texto->get_text(), $estilo->font_family, $estilo->font_size);
+                    $canvas->text($x, $y, ', Continuação', $estilo->font_family, $estilo->font_size, $estilo->color);
+                }
+            }],
+        ];
     }
 
     /** A régua é em px a 96 dpi e o canvas usa pontos. O original do órgão nunca entra no canvas. */

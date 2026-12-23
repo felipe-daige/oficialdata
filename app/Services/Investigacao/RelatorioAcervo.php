@@ -4,14 +4,20 @@ namespace App\Services\Investigacao;
 
 use App\Models\BemEncontrado;
 use App\Models\Certidao;
+use App\Models\Cliente;
+use App\Models\Participante;
 use App\Models\Processo;
 use App\Models\User;
-use App\Providers\AppServiceProvider;
-use App\Services\Entitlements\EntitlementService;
+use App\Support\Bem;
 use App\Support\CsvExport;
+use App\Support\Dinheiro;
 use App\Support\Documento;
-use App\Support\PdfReport;
+use App\Support\HoraBr;
+use App\Support\NomeFonte;
+use App\Support\Pdf\Exportacao;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
  * O relatório do ACERVO — o que esta conta já encontrou e consultou, fora de qualquer investigação.
@@ -33,110 +39,60 @@ use Carbon\CarbonImmutable;
  */
 final class RelatorioAcervo
 {
-    public function __construct(
-        private DossieDoNo $dossie,
-        private GrafoService $grafo,
-    ) {}
+    public function __construct(private GrafoService $grafo) {}
 
-    /**
-     * O recorte por PERÍODO.
-     *
-     * @return array<string,mixed>
-     */
-    public function porPeriodo(User $user, ?string $de = null, ?string $ate = null): array
+    /** O recorte por PERÍODO: o que a conta encontrou e executou numa janela (padrão: 90 dias). */
+    public function pdf(User $user, ?string $de = null, ?string $ate = null): string
     {
-        // Janela padrão: 90 dias. Um relatório de acervo sem recorte traria a conta inteira e a
-        // primeira página já seria ilegível numa conta com meses de uso.
-        $inicio = $this->data($de) ?? CarbonImmutable::now()->subDays(90)->startOfDay();
-        $fim = ($this->data($ate) ?? CarbonImmutable::now())->endOfDay();
+        [$inicio, $fim] = $this->janela($de, $ate);
+        $periodo = $inicio->format('d/m/Y').' a '.$fim->format('d/m/Y');
+        $bens = BemEncontrado::doUsuario($user->id)->whereBetween('consultado_em', [$inicio, $fim])->get();
 
-        $bens = BemEncontrado::doUsuario($user->id)
-            ->whereBetween('consultado_em', [$inicio, $fim])
-            ->orderByDesc('consultado_em')
-            ->get();
-
-        $certidoes = Certidao::where('user_id', $user->id)
-            ->whereBetween('created_at', [$inicio, $fim])
-            ->orderByDesc('emitida_em')
-            ->get();
-
-        $processos = Processo::where('user_id', $user->id)
-            ->whereBetween('created_at', [$inicio, $fim])
-            ->orderByDesc('distribuicao_em')
-            ->get();
-
-        // A proveniência do período é a mesma folha do dossiê, só que por CONTA: toda execução de
-        // consulta, com fonte, protocolo e custo rateado.
-        $execucoes = $this->grafo->provenienciaDaConta($user->id, $inicio, $fim);
-
-        return [
-            'user' => $user,
-            'periodo' => ['de' => $inicio->format('d/m/Y'), 'ate' => $fim->format('d/m/Y')],
-            'bens' => $this->bensPorAlvo($bens),
-            'certidoes' => $certidoes,
-            'processos' => $processos,
-            'execucoes' => $execucoes,
-            'totais' => [
-                'bens' => $bens->count(),
-                'alvos' => $bens->pluck('alvo_documento')->unique()->count(),
-                'certidoes' => $certidoes->count(),
-                'processos' => $processos->count(),
-                'execucoes' => count($execucoes),
-                'gasto' => round(array_sum(array_column($execucoes, 'custo')), 2),
-            ],
-            'marcaDagua' => $this->marcaDagua($user),
-            'emitidoEm' => now()->setTimezone('America/Sao_Paulo')->format('d/m/Y H:i'),
-            'hashDoc' => PdfReport::hashDocumento('acervo', $user->id, $inicio->format('Ymd').$fim->format('Ymd')),
-        ];
+        return $this->documento($user, [
+            'titulo' => 'Relatório do Acervo',
+            'chave' => 'acervo|'.$user->id.'|'.$inicio->format('Ymd').$fim->format('Ymd'),
+            'recorte' => ['Conta' => $this->nome($user), 'Período' => $periodo, 'Alvos' => number_format($bens->pluck('alvo_documento')->unique()->count(), 0, ',', '.')],
+            'lembrete' => ['Conta' => $this->nome($user), 'Período' => $periodo],
+            'inicio' => $inicio->format('Y-m-d'),
+        ], $bens,
+            Certidao::where('user_id', $user->id)->whereBetween('created_at', [$inicio, $fim])->get(),
+            Processo::where('user_id', $user->id)->whereBetween('created_at', [$inicio, $fim])->get(),
+            $this->grafo->provenienciaDaConta($user->id, $inicio, $fim),
+        );
     }
 
-    /**
-     * O recorte por ALVO — a ficha do Caderno B, sozinha.
-     *
-     * 🔴 Reusa `DossieDoNo` com `comTetos: false`, a mesma montagem do drawer do canvas. Escrever
-     * uma segunda montagem daria duas verdades sobre o mesmo documento, e a que ninguém olha é a
-     * que fica errada.
-     *
-     * @return array<string,mixed>
-     */
-    public function porAlvo(User $user, string $documento, string $nome): array
+    /** O recorte por ALVO: tudo o que a conta guardou sobre um CPF ou CNPJ, sem precisar montar caso. */
+    public function pdfDoAlvo(User $user, string $documento, string $nome): string
     {
         $documento = Documento::normalizar($documento) ?? '';
+        $chave = fn (string $coluna) => Documento::sqlChave($coluna).' = ?';
+        $clientes = Cliente::where('user_id', $user->id)->whereRaw($chave('documento'), [$documento])->pluck('id')->all();
+        $participantes = Participante::where('user_id', $user->id)->whereRaw($chave('documento'), [$documento])->pluck('id')->all();
+        $formatado = $this->grafo->documentoFormatado($documento);
 
-        $ficha = $this->dossie->paraDocumento($user->id, $documento, comTetos: false);
-        $ficha['documento'] = $documento;
-        $ficha['rotulo'] = $nome;
-        $ficha['numero'] = 1;
-        $ficha['raiz'] = true;
-        $ficha['peso'] = 'completa';
-        $ficha['imagens'] = [];
-        $ficha['ramo'] = null;
-        $ficha['proveniencia'] = $this->grafo->provenienciaDoDocumento($user->id, $documento);
-
-        return [
-            'user' => $user,
-            'ficha' => $ficha,
-            'marcaDagua' => $this->marcaDagua($user),
-            'emitidoEm' => now()->setTimezone('America/Sao_Paulo')->format('d/m/Y H:i'),
-            'hashDoc' => PdfReport::hashDocumento('acervo-alvo', $user->id, $documento),
-        ];
+        return $this->documento($user, [
+            'titulo' => 'Ficha do Alvo',
+            'chave' => 'acervo-alvo|'.$user->id.'|'.$documento,
+            'recorte' => ['Alvo' => $nome, 'Documento' => $formatado, 'Período' => 'Todo o Acervo'],
+            'lembrete' => ['Alvo' => $nome, 'Documento' => $formatado],
+        ], BemEncontrado::doUsuario($user->id)->where('alvo_documento', $documento)->get(),
+            Certidao::where('user_id', $user->id)->whereRaw($chave('alvo_documento'), [$documento])->get(),
+            $clientes === [] && $participantes === [] ? collect() : Processo::where('user_id', $user->id)
+                ->where(fn ($q) => $q->whereIn('cliente_id', $clientes)->orWhereIn('participante_id', $participantes))->get(),
+            $this->grafo->provenienciaDoDocumento($user->id, $documento),
+        );
     }
 
-    /**
-     * O mesmo período em CSV — porque prestação de contas costuma virar planilha.
-     *
-     * @param  array<string,mixed>  $dados  saída de `porPeriodo()`
-     */
-    public function csv(array $dados): string
+    /** As execuções do período em CSV: prestação de contas costuma virar planilha. */
+    public function csv(User $user, ?string $de = null, ?string $ate = null): string
     {
         $linhas = [];
-
-        foreach ($dados['execucoes'] as $execucao) {
+        foreach ($this->grafo->provenienciaDaConta($user->id, ...$this->janela($de, $ate)) as $execucao) {
             $linhas[] = [
                 $execucao['consultado_em'],
                 $execucao['protocolo'],
                 $execucao['alvo'] ?? '',
-                implode(' · ', $execucao['fontes']),
+                implode(', ', $execucao['fontes']),
                 $execucao['status'],
                 number_format($execucao['custo'], 2, ',', '.'),
                 $execucao['rateado'] ? 'sim' : 'nao',
@@ -150,15 +106,77 @@ final class RelatorioAcervo
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int,BemEncontrado>  $bens
-     * @return array<string,mixed>
+     * Uma linha do tempo só, do mais recente ao mais antigo: consultas executadas, bens localizados, certidões e
+     * processos que entraram no acervo. O gasto é o rateio do pedido entre os alvos; a execução com erro foi tentada
+     * e não respondida, e abre o documento em "Pedem Atenção".
+     *
+     * @param  array<string, mixed>  $doc
+     * @param  list<array<string, mixed>>  $execucoes
      */
-    private function bensPorAlvo($bens): array
+    private function documento(User $user, array $doc, Collection $bens, Collection $certidoes, Collection $processos, array $execucoes): string
     {
-        return $bens->groupBy('alvo_documento')->map(fn ($doDoAlvo) => [
-            'documento' => $this->grafo->documentoFormatado((string) $doDoAlvo->first()->alvo_documento),
-            'itens' => $doDoAlvo,
-        ])->all();
+        $data = fn (?string $data) => $data ? CarbonImmutable::parse($data, 'UTC') : null;
+        $linhas = collect($execucoes)->map(fn (array $e) => ['instante' => $data($e['consultado_em'])] + Exportacao::quando($data($e['consultado_em'])) + [
+            'icone' => 'lupa',
+            'acao' => count($e['fontes']) === 1 ? 'Consultou '.$e['fontes'][0] : 'Consultou '.count($e['fontes']).' Fontes',
+            'descricao' => implode(', ', array_filter([$e['alvo'] ?? null, 'Protocolo '.$e['protocolo'],
+                count($e['fontes']) > 1 ? implode(', ', $e['fontes']) : null,
+                $e['erro'] ? 'Tentada e não respondida: '.Str::limit((string) $e['erro'], 120) : null])),
+            'valor' => number_format($e['custo'], 2, ',', '.').($e['rateado'] ? '*' : ''),
+            'alerta' => (bool) $e['erro'],
+        ])->concat($bens->map(fn (BemEncontrado $bem) => ['instante' => $bem->consultado_em] + Exportacao::quando($bem->consultado_em) + [
+            'icone' => in_array($bem->tipo, [Bem::TIPO_EMPRESA, Bem::TIPO_POSTO], true) ? 'predio' : ($bem->tipo === Bem::TIPO_VEICULO ? 'chave' : 'casa'),
+            'acao' => 'Localizou '.Bem::rotuloTipo($bem->tipo),
+            'descricao' => implode(', ', array_filter([$bem->identificador ?: $bem->descricao,
+                'Titular '.$this->grafo->documentoFormatado((string) $bem->alvo_documento),
+                'Confiança '.Bem::rotuloConfianca($bem->confianca), NomeFonte::de((string) $bem->fonte) ?? $bem->fonte])),
+        ]))->concat($certidoes->map(fn (Certidao $certidao) => ['instante' => $certidao->created_at] + Exportacao::quando($certidao->created_at) + [
+            'icone' => 'certificado',
+            'acao' => 'Certidão '.($certidao->orgao ?: $certidao->tipo),
+            'descricao' => implode(', ', array_filter([$this->grafo->documentoFormatado((string) $certidao->alvo_documento),
+                $certidao->emitida_em ? 'emitida em '.$certidao->emitida_em->format('d/m/Y') : null,
+                $certidao->valida_ate ? 'válida até '.$certidao->valida_ate->format('d/m/Y') : null,
+                $certidao->certidao_codigo ? 'código '.$certidao->certidao_codigo : null])),
+        ]))->concat($processos->map(fn (Processo $processo) => ['instante' => $processo->created_at] + Exportacao::quando($processo->created_at) + [
+            'icone' => 'balanca',
+            'acao' => 'Processo no Acervo',
+            'descricao' => implode(', ', array_filter([$processo->numero_formatado ?: $processo->numero_cnj, $processo->tribunal, $processo->classe,
+                $processo->distribuicao_em ? 'distribuído em '.$processo->distribuicao_em->format('d/m/Y') : null,
+                $processo->valor_acao > 0 ? 'valor da causa '.Dinheiro::brl((float) $processo->valor_acao) : null])),
+        ]))->sortByDesc(fn (array $linha) => $linha['instante']?->getTimestamp() ?? 0)->values();
+        $erros = $linhas->where('alerta', true);
+        $gasto = round(array_sum(array_column($execucoes, 'custo')), 2);
+
+        return Exportacao::pdf($doc + [
+            'prefixo' => 'AC',
+            'unidade' => ['Registro', 'Registros'],
+            'colunas' => ['hora' => 'Hora', 'valor' => 'Valor em R$'],
+            'complemento' => Dinheiro::brl($gasto).' gastos em '.number_format(count($execucoes), 0, ',', '.')
+                .(count($execucoes) === 1 ? ' consulta' : ' consultas'),
+            'porTipo' => array_values(array_filter([
+                ['icone' => 'lupa', 'rotulo' => 'Consultas', 'n' => count($execucoes)],
+                ['icone' => 'casa', 'rotulo' => 'Bens Localizados', 'n' => $bens->count()],
+                ['icone' => 'certificado', 'rotulo' => 'Certidões', 'n' => $certidoes->count()],
+                ['icone' => 'balanca', 'rotulo' => 'Processos', 'n' => $processos->count()],
+            ], fn (array $tipo) => $tipo['n'] > 0)),
+            'atencao' => ['rotulo' => ['Consulta Não Respondida', 'Consultas Não Respondidas'], 'total' => $erros->count(),
+                'linhas' => $erros->take(5)->map(fn (array $linha) => ['quando' => HoraBr::de($linha['instante'], 'd/m/Y H:i')] + $linha)->all()],
+            'restante' => 'ficam no acervo, na plataforma',
+            'nota' => 'Não é certidão e não prova titularidade: bem localizado por busca de titular é apontamento da origem, não ato registral. '
+                .'Valor com * é o rateio de um pedido que cobriu mais de um alvo. Consulta com erro foi tentada e não respondida, e não é resultado negativo.',
+            'procedencia' => ['Gerado por' => $this->nome($user), 'Conta' => $this->nome($user)],
+        ], $linhas, $linhas->count());
+    }
+
+    /** @return array{CarbonImmutable, CarbonImmutable} */
+    private function janela(?string $de, ?string $ate): array
+    {
+        return [$this->data($de) ?? CarbonImmutable::now()->subDays(90)->startOfDay(), ($this->data($ate) ?? CarbonImmutable::now())->endOfDay()];
+    }
+
+    private function nome(User $user): string
+    {
+        return trim($user->name.' '.($user->sobrenome ?? ''));
     }
 
     private function data(?string $valor): ?CarbonImmutable
@@ -172,15 +190,5 @@ final class RelatorioAcervo
         } catch (\Throwable) {
             return null;
         }
-    }
-
-    /** A mesma regra global do dossiê — e pelo mesmo motivo: aqui também pode não haver sessão. */
-    private function marcaDagua(User $user): bool
-    {
-        return in_array(
-            app(EntitlementService::class)->planFor($user)->codigo,
-            AppServiceProvider::TIERS_COM_MARCA_DAGUA,
-            true,
-        ) && ! $user->hasActiveTrial();
     }
 }

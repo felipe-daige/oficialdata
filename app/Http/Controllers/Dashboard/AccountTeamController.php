@@ -441,7 +441,8 @@ class AccountTeamController extends Controller
 
         $resposta = match ($formato) {
             'csv' => $builder->csv($query, $base.'.csv'),
-            'pdf' => $builder->pdf($query, $base.'.pdf', $account->nome, $filtros, $pessoa),
+            'pdf' => $builder->pdf($query, $base.'.pdf', $account->nome, $filtros, $pessoa,
+                trim($context->actor()->name.' '.$context->actor()->sobrenome)),
             default => $builder->xlsx($query, $base.'.xlsx', $account->nome, $filtros, $pessoa),
         };
 

@@ -8,8 +8,17 @@ use App\Models\User;
 use App\Services\Monitoramento\ResultadoBuscaProcessos;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Symfony\Component\Process\Process;
 
 uses(RefreshDatabase::class);
+
+/** Texto do PDF baixado, com os espaços e quebras de linha reduzidos a um espaço. */
+function textoPdfRedesign($resposta): string
+{
+    $resposta->assertOk();
+
+    return (string) preg_replace('/\s+/u', ' ', (new Process(['pdftotext', '-raw', '-', '-']))->setInput($resposta->getContent())->mustRun()->getOutput());
+}
 
 beforeEach(function () {
     Http::preventStrayRequests();
@@ -154,17 +163,10 @@ test('PDF da busca preserva cobertura e exclui processos de outras buscas e cont
     $dados = respostaRedesign($numero);
     $dados['tjsp_segundo_grau']['mensagem'] = 'Recorte da origem para o relatório.';
     $this->row->update(['resultado_dados' => $dados]);
-    $capturado = null;
-    \Illuminate\Support\Facades\View::composer('reports.processo.lote', function ($view) use (&$capturado) {
-        $capturado = $view->getData();
-    });
     $url = '/app/processos/relatorio-lote.pdf?alvo=cliente:'.$this->cliente->id.'&busca='.$this->lote->id;
-    $pdf = $this->actingAs($this->user)->get($url)->assertOk();
-    expect($pdf->headers->get('content-type'))->toContain('application/pdf')
-        ->and(strlen($pdf->getContent()))->toBeGreaterThan(1000)
-        ->and($capturado['total'])->toBe(1)
-        ->and($capturado['processos']->first()['processo']->numero_cnj)->toBe($numero)
-        ->and($capturado['buscaRelatorio']['fontes'][0]['ressalvas'])->toBe(['Recorte da origem para o relatório.']);
+    $texto = textoPdfRedesign($this->actingAs($this->user)->get($url));
+    expect($texto)->toContain('Cobertura da Busca '.$this->lote->id, Processo::formatarNumero($numero), 'Recorte da origem para o relatório.')
+        ->and($texto)->not->toContain(Processo::formatarNumero('10036434720248260344'));
     $outraParte = Cliente::create(['user_id' => $this->user->id, 'nome' => 'Outra', 'documento' => '00360305000104', 'tipo_pessoa' => 'PJ']);
     $this->get('/app/processos/relatorio-lote.pdf?alvo=cliente:'.$outraParte->id.'&busca='.$this->lote->id)->assertNotFound();
     $this->actingAs(User::factory()->create())->get($url)->assertNotFound();
@@ -188,16 +190,8 @@ test('fonte unificada preserva as instancias do mesmo CNJ sem atribuir seus dois
         ->and($snapshot['ocorrencias'][$numero])->toHaveCount(3)
         ->and(array_column($snapshot['ocorrencias'][$numero], 'instancia_informada'))->toBe(['1º grau — Apolo', '2º grau — PJe', null])
         ->and(array_column($snapshot['ocorrencias'][$numero], 'grau_informado'))->toBe([null, null, null]);
-    $capturado = null;
-    \Illuminate\Support\Facades\View::composer('reports.processo.lote', function ($view) use (&$capturado) {
-        $capturado = $view->getData();
-    });
-    $pdf = $this->actingAs($this->user)->get('/app/processos/relatorio-lote.pdf?alvo=cliente:'.$this->cliente->id.'&busca='.$this->lote->id)->assertOk();
-    if (getenv('VARREDURA_PDF_VISUAL') === '1') {
-        file_put_contents('/tmp/varredura-instancias.pdf', $pdf->getContent());
-    }
-    $html = view('reports.processo.lote', $capturado)->render();
-    expect($html)->toContain('1º grau — Apolo', '2º grau — PJe', 'não informada nesta resposta', 'acervo da fonte: grau(s) 1, 2');
+    $texto = textoPdfRedesign($this->actingAs($this->user)->get('/app/processos/relatorio-lote.pdf?alvo=cliente:'.$this->cliente->id.'&busca='.$this->lote->id));
+    expect($texto)->toContain('Respostas Desta Busca', '1º grau — Apolo', '2º grau — PJe', 'não informada nesta resposta', 'Acervo da fonte: grau(s) 1, 2');
     Http::assertNothingSent();
 });
 
@@ -212,21 +206,10 @@ test('PDF da busca oferece todos os volumes sem repetir os primeiros quarenta', 
     $dados['tjsp_segundo_grau']['registros'] = array_map(fn ($n) => ['processo' => $n], $numeros);
     $dados['tjsp_segundo_grau']['total_registros'] = 41;
     $this->row->update(['resultado_dados' => $dados]);
-    $capturado = null;
-    \Illuminate\Support\Facades\View::composer('reports.processo.lote', function ($view) use (&$capturado) {
-        $capturado = $view->getData();
-    });
     $url = '/app/processos/relatorio-lote.pdf?alvo=cliente:'.$this->cliente->id.'&busca='.$this->lote->id;
-    $pdf = $this->actingAs($this->user)->get($url.'&volume=2')->assertOk();
-    if (getenv('VARREDURA_PDF_VISUAL') === '1') {
-        file_put_contents('/tmp/varredura-volume-2.pdf', $pdf->getContent());
-    }
-    expect($capturado['total'])->toBe(41)
-        ->and($capturado['processos'])->toHaveCount(1)
-        ->and($capturado['processos']->first()['processo']->numero_cnj)->toBe($numeros[40])
-        ->and($capturado['volumesRelatorio']['total'])->toBe(2)
-        ->and($capturado['volumesRelatorio']['anterior'])->toContain('volume=1')
-        ->and($capturado['volumesRelatorio']['proximo'])->toBeNull();
+    $texto = textoPdfRedesign($this->actingAs($this->user)->get($url.'&volume=2'));
+    expect($texto)->toContain('1 de 41, Volume 2', 'Volume 2 de 2', '41. '.Processo::formatarNumero($numeros[40]))
+        ->and($texto)->not->toContain(Processo::formatarNumero($numeros[0]));
     $this->get($url.'&volume=3')->assertNotFound();
     Http::assertNothingSent();
 });
@@ -250,19 +233,16 @@ test('PDF conserva todas as fontes e limites de uma cobertura extensa', function
     $this->lote->update(['fontes_selecionadas' => $chaves, 'status' => 'concluido',
         'resultado_resumo' => ['pedido_busca' => ['cobertura' => $cobertura]]]);
     $this->row->update(['resultado_dados' => $dados, 'status' => 'concluido']);
-    $capturado = null;
-    \Illuminate\Support\Facades\View::composer('reports.processo.lote', function ($view) use (&$capturado) {
-        $capturado = $view->getData();
-    });
-    $pdf = $this->actingAs($this->user)->get('/app/processos/relatorio-lote.pdf?alvo=cliente:'.$this->cliente->id.'&busca='.$this->lote->id)->assertOk();
-    if (getenv('VARREDURA_PDF_VISUAL') === '1') {
-        file_put_contents('/tmp/varredura-cobertura-completa.pdf', $pdf->getContent());
+    $snapshot = app(ResultadoBuscaProcessos::class)->snapshot($this->lote->fresh());
+    $texto = textoPdfRedesign($this->actingAs($this->user)->get('/app/processos/relatorio-lote.pdf?alvo=cliente:'.$this->cliente->id.'&busca='.$this->lote->id));
+    expect(array_column($snapshot['fontes'], 'chave'))->toBe($chaves)
+        ->and(array_column($snapshot['fontes'], 'limite_contratado'))->toBe(array_column($provas, 'limite'))
+        ->and($snapshot['ocorrencias'][$numero])->toHaveCount(count($chaves));
+    // O texto longo quebra linha no hífen ("e-SAJ"); compara sem os espaços. Emoji não vai ao PDF.
+    $semEspaco = fn (string $texto) => preg_replace(['/\s+/u', '/[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\x{FE0F}]/u'], '', $texto);
+    foreach ($snapshot['fontes'] as $fonte) {
+        expect($semEspaco($texto))->toContain($semEspaco($fonte['nome'].': '.$fonte['rotulo']), $semEspaco('Escopo contratado: '.$fonte['limite_contratado']));
     }
-    expect(array_column($capturado['buscaRelatorio']['fontes'], 'chave'))->toBe($chaves)
-        ->and(array_column($capturado['buscaRelatorio']['fontes'], 'limite_contratado'))->toBe(array_column($provas, 'limite'))
-        ->and($capturado['buscaRelatorio']['ocorrencias'][$numero])->toHaveCount(count($chaves))
-        ->and($capturado['total'])->toBe(1)
-        ->and(strlen($pdf->getContent()))->toBeGreaterThan(1000);
     Http::assertNothingSent();
 });
 

@@ -46,7 +46,7 @@ O comando de medição foi retirado em 22/12/2026 na [limpeza dos PDFs](../../pl
 **Novos:** `app/Jobs/GerarDossieInvestigacaoJob.php` · `app/Models/DossiePedido.php` ·
 `app/Services/Investigacao/{DossieDados,DossieDocx,DossiePacote,DossiePedidoService,LeituraAssistida,RelatorioAcervo}.php` ·
 `database/migrations/2026_08_28_000100_create_dossie_pedidos_table.php` ·
-`resources/views/reports/acervo/{periodo,alvo}.blade.php` ·
+`resources/views/reports/acervo/{periodo,alvo}.blade.php` (trocados em 23/12/2026 pela Exportação de `plataforma/pdf.md`) ·
 `resources/views/reports/dossie-investigacao/apresentacao.blade.php` ·
 `tests/Feature/Investigacao/{DossieFormatos,DossiePacote,DossiePedido,LeituraAssistida,RelatorioAcervo}Test.php`.
 

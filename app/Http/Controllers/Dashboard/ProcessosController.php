@@ -16,7 +16,6 @@ use App\Services\Monitoramento\ParteDoProcesso;
 use App\Services\Monitoramento\PrecoMonitoramento;
 use App\Services\Monitoramento\TribunalRouter;
 use App\Services\SaldoService;
-use App\Support\LimiteMemoria;
 use App\Support\Monitoramento\RecenciaMovimentacao;
 use App\Support\Monitoramento\TribunalCnj;
 use Illuminate\Http\Request;
@@ -1581,15 +1580,58 @@ class ProcessosController extends Controller
             ->findOrFail($id);
 
         $recorte = $this->recorteDoRelatorio($request);
+        $numero = $processo->numero_formatado ?: $processo->numero_cnj;
+        $vara = $processo->vara ?: ($processo->foro ?: '-');
+        $calculo = $this->calculoSalvoDoProcesso($processo);
+        $previa = $this->previaValor->calcular($processo);
+        $brl = fn ($cents) => 'R$ '.number_format(((int) $cents) / 100, 2, ',', '.');
+        $memoria = $calculo['memoria'] ?? null;
+        $honorarios = $memoria ? (int) $memoria['sucumbenciais_cents'] + (int) $memoria['contratados_cents'] : 0;
+        $valores = array_values(array_filter([
+            $processo->valor_acao ? ['rotulo' => 'Valor da Causa', 'texto' => 'R$ '.number_format((float) $processo->valor_acao, 2, ',', '.').', declarado na distribuição'] : null,
+            $previa ? ['rotulo' => 'Corrigido pelo '.$previa['indice_label'].': '.$brl($previa['total_cents']),
+                'texto' => 'Só correção monetária desde '.$previa['data_base']->format('d/m/Y').(empty($previa['corrigido_ate']) ? '' : ', índice disponível até '.$previa['corrigido_ate'])
+                    .'. Não inclui juros, multa, custas nem honorários.'] : null,
+            $memoria ? ['rotulo' => 'Débito Atualizado: '.$brl($memoria['total_geral_cents']).($calculo['calculo']->titulo ? ', '.$calculo['calculo']->titulo : ''),
+                'texto' => implode(', ', array_filter(['principal '.$brl($memoria['principal_atualizado_cents']), 'juros '.$brl($memoria['juros_total_cents']),
+                    'multa '.$brl($memoria['multa_cents']), $memoria['regime_label'] ?? null, $memoria['base_legal'] ?? null,
+                    $calculo['calculo']->data_correcao ? 'atualizado até '.$calculo['calculo']->data_correcao->format('d/m/Y') : null]))
+                    .'. Parâmetros do cálculo salvo do escritório'.(empty($memoria['defasado']) ? '' : '; índice ainda não publicado para todo o período').'.'] : null,
+            $honorarios > 0 ? ['rotulo' => 'Honorários, fora do Débito', 'texto' => 'sucumbenciais '.$brl($memoria['sucumbenciais_cents']).', contratados '.$brl($memoria['contratados_cents'])] : null,
+        ]));
+        $polos = array_filter($processo->polos ?? [], fn ($v) => trim((string) $v) !== '');
 
-        return \App\Support\PdfReport::render('reports.processo.individual', [
-            'processo' => $processo,
-            'eventos' => $this->eventosDoRelatorio($processo, $recorte),
-            'recorte' => $recorte,
-            'previaValor' => $this->previaValor->calcular($processo),
-            'calculoSalvo' => $this->calculoSalvoDoProcesso($processo),
-            'geradoEm' => now(),
-        ])->download('processo_'.$processo->numero_cnj.'.pdf');
+        return $this->pdfDeProcessos(collect([$processo]), $recorte, [
+            'titulo' => 'Relatório do Processo',
+            'chave' => 'processo|'.$processo->id.'|'.$recorte['rotulo'],
+            'recorte' => ['Processo' => $numero, 'Vara' => $vara, 'Classe' => $processo->classe ?: '-', 'Recorte' => $recorte['rotulo']],
+            'lembrete' => ['Processo' => $numero, 'Vara' => $vara],
+            'avisos' => $processo->possivel_lacuna ? [['texto' => 'Há possível lacuna no histórico: confira o recorte e a origem antes de concluir.']] : [],
+            'complemento' => implode(', ', array_filter([
+                $processo->valor_acao ? 'Valor da Causa R$ '.number_format((float) $processo->valor_acao, 2, ',', '.') : null,
+                $memoria ? 'Débito Atualizado '.$brl($memoria['total_geral_cents']) : null,
+            ])),
+            'secoes' => array_values(array_filter([
+                $valores ? ['titulo' => 'Valores', 'icone' => 'dinheiro', 'itens' => $valores] : null,
+                ['titulo' => 'Onde Tramita', 'icone' => 'predio', 'itens' => array_values(array_filter([
+                    ['rotulo' => 'Tribunal', 'texto' => trim(($processo->tribunal ?: '-').($processo->grau ? ', '.$processo->grau.'º grau' : ''))],
+                    ['rotulo' => 'Foro', 'texto' => $processo->foro ?: '-'],
+                    ['rotulo' => 'Vara', 'texto' => $processo->vara ?: '-'],
+                    $processo->juiz ? ['rotulo' => 'Juiz', 'texto' => $processo->juiz] : null,
+                    ! empty($processo->extras['controle']) ? ['rotulo' => 'Controle', 'texto' => (string) $processo->extras['controle']] : null,
+                    ! empty($processo->numeros_alternativos) ? ['rotulo' => 'Outros Números', 'texto' => collect($processo->numerosAlternativosDetalhados())
+                        ->map(fn ($alt) => $alt['numero'].($alt['outro_tribunal'] ? ' ('.$alt['sigla'].')' : ''))->implode(', ')] : null,
+                    ['rotulo' => 'Assunto', 'texto' => $processo->assunto ?: '-'],
+                    ['rotulo' => 'Distribuição', 'texto' => $processo->distribuicao_em?->format('d/m/Y') ?: '-'],
+                ]))],
+                $polos ? ['titulo' => 'Partes', 'icone' => 'pessoas', 'itens' => array_map(fn ($polo, $parte) => ['rotulo' => (string) $polo, 'texto' => (string) $parte], array_keys($polos), $polos)] : null,
+                $processo->vinculos->isNotEmpty() ? ['titulo' => 'Processos Ligados', 'icone' => 'balanca', 'itens' => $processo->vinculos->map(fn ($v) => [
+                    'rotulo' => $v->numeroFormatado(), 'texto' => implode(', ', array_filter([$v->rotulo(), $v->classe, $v->motivo, $v->vinculado_em ? 'desde '.$v->vinculado_em->format('d/m/Y') : null])),
+                ])->all()] : null,
+            ])),
+            'procedencia' => ['Fonte' => \App\Support\NomeFonte::de((string) $processo->fonte_chave) ?: ($processo->tribunal ?: '-'),
+                'Última Verificação' => \App\Support\HoraBr::de($processo->ultima_verificacao_em ?? $processo->ultima_vez_visto_em) ?? '-'],
+        ], 'processo_'.$processo->numero_cnj.'.pdf');
     }
 
     /**
@@ -1643,39 +1685,131 @@ class ProcessosController extends Controller
             $paginaRelatorio = $request->integer('volume', 1);
             $totalVolumes = max(1, (int) ceil($total / self::LOTE_PDF_MAX));
             abort_if($paginaRelatorio > $totalVolumes, 404);
-            $urlVolume = fn ($n) => route('app.processos.relatorio-lote', ['alvo' => $alvo['chave'],
-                'busca' => $loteBusca->id, 'volume' => $n]);
-            $volumesRelatorio = ['atual' => $paginaRelatorio, 'total' => $totalVolumes,
-                'inicio' => ($paginaRelatorio - 1) * self::LOTE_PDF_MAX,
-                'anterior' => $paginaRelatorio > 1 ? $urlVolume($paginaRelatorio - 1) : null,
-                'proximo' => $paginaRelatorio < $totalVolumes ? $urlVolume($paginaRelatorio + 1) : null];
+            $volumesRelatorio = ['atual' => $paginaRelatorio, 'total' => $totalVolumes, 'inicio' => ($paginaRelatorio - 1) * self::LOTE_PDF_MAX];
         }
         $processos = $query->offset(($paginaRelatorio - 1) * self::LOTE_PDF_MAX)->limit(self::LOTE_PDF_MAX)->get();
         $recorte = $this->recorteDoRelatorio($request);
 
-        // Um lote de 40 processos com trilha cheia é o pior caso medido do dompdf neste repo.
-        LimiteMemoria::garantir('1024M');
-        set_time_limit(240);
-
-        // Uma query para os 40, fora do `map`: por processo seriam 40 varreduras sequenciais de
-        // `calculos_atualizacao` (o `regexp_replace` do casamento por dígitos não usa índice).
+        $nomeParte = $alvo['nome'] ?: ($alvo['documento'] ?: 'Parte');
         $calculos = $this->calculosSalvosDe($processos);
+        $avisos = [];
+        $secoes = [['titulo' => 'Processos', 'icone' => 'balanca', 'itens' => $processos->values()->map(fn (Processo $p, int $i) => [
+            'rotulo' => ($volumesRelatorio['inicio'] ?? 0) + $i + 1 .'. '.($p->numero_formatado ?: $p->numero_cnj),
+            'texto' => implode(', ', array_filter([$p->classe, $p->area, $p->tribunal, $p->monitorado ? 'monitorado' : null,
+                $p->valor_acao ? 'valor da causa R$ '.number_format((float) $p->valor_acao, 2, ',', '.') : null,
+                isset($calculos[$p->numero_cnj]) ? 'débito atualizado R$ '.number_format($calculos[$p->numero_cnj]['memoria']['total_geral_cents'] / 100, 2, ',', '.') : null,
+            ])),
+        ])->all()]];
+        if ($total > $processos->count()) {
+            $avisos[] = ['rotuloRessalva' => $volumesRelatorio ? 'Volume '.$volumesRelatorio['atual'].' de '.$volumesRelatorio['total'] : 'Recortado',
+                'texto' => $volumesRelatorio
+                    ? 'Até 40 processos por arquivo, em ordem de número. Os demais volumes saem da mesma tela.'
+                    : 'Aqui vão os '.$processos->count().' processos mais recentes de '.number_format($total, 0, ',', '.').'. Gere um recorte menor para o restante.'];
+        }
+        if ($buscaRelatorio !== null) {
+            $avisos[] = ['texto' => 'Resultado restrito aos acervos consultados: resposta vazia não comprova ausência de processos em outros sistemas, e somar as fontes de um tribunal não equivale à cobertura integral dele. Processo criminal não equivale a condenação; valor da causa não equivale a dívida.'];
+            $secoes[] = ['titulo' => 'Cobertura da Busca '.$buscaRelatorio['lote_id'], 'icone' => 'lupa',
+                'nota' => $buscaRelatorio['vinculo_exato'] ? null : 'Relação reconstruída pela janela da consulta',
+                'itens' => array_map(fn ($f) => ['rotulo' => $f['nome'].': '.$f['rotulo'], 'texto' => implode(' ', array_filter([
+                    ($f['limite_contratado'] ?? null) ? 'Escopo contratado: '.rtrim($f['limite_contratado'], '.').'.' : null,
+                    $f['consultado_em'] ? 'Data informada: '.(\App\Support\HoraBr::de($f['consultado_em']) ?? $f['consultado_em']).'.'
+                        : (($f['registrado_em'] ?? null) ? 'Atualização registrada pelo sistema: '.(\App\Support\HoraBr::de($f['registrado_em']) ?? $f['registrado_em']).'.' : 'Data não informada pela fonte.'),
+                    ...$f['ressalvas'],
+                ]))], $buscaRelatorio['fontes'])];
+            $secoes[] = ['titulo' => 'Respostas Desta Busca', 'icone' => 'documento', 'itens' => $processos->flatMap(fn (Processo $p) => array_map(
+                fn ($o) => ['rotulo' => ($p->numero_formatado ?: $p->numero_cnj).($o ? ', '.$o['nome'] : ''), 'texto' => $o === null
+                    ? 'Sem relação individual guardada para comprovar origem, participação e situação nesta busca.'
+                    : implode(' ', array_filter([$o['graus'] ? 'Acervo da fonte: grau(s) '.implode(', ', $o['graus']).'.' : null,
+                        'Instância informada: '.($o['instancia_informada'] ?? (isset($o['grau_informado']) ? $o['grau_informado'].'º grau' : 'não informada nesta resposta')).'.',
+                        'Participação informada: '.($o['participacao'] ?: 'não informada pela fonte').'.',
+                        'Situação informada: '.($o['situacao'] ?: 'não informada pela fonte').'.']))],
+                $buscaRelatorio['ocorrencias'][$p->numero_cnj] ?? [null]))->all()];
+        }
 
-        return \App\Support\PdfReport::render('reports.processo.lote', [
-            'buscaRelatorio' => $buscaRelatorio,
-            'volumesRelatorio' => $volumesRelatorio,
-            'parte' => $alvo,
-            'processos' => $processos->map(fn (Processo $p) => [
-                'processo' => $p,
-                'eventos' => $this->eventosDoRelatorio($p, $recorte),
-                'previaValor' => $this->previaValor->calcular($p),
-                'calculoSalvo' => $calculos[$p->numero_cnj] ?? null,
-            ]),
-            'recorte' => $recorte,
-            'total' => $total,
-            'geradoEm' => now(),
-        ])->download('processos_'.\Illuminate\Support\Str::slug($alvo['nome'] ?: 'parte')
+        return $this->pdfDeProcessos($processos, $recorte, [
+            'titulo' => 'Relatório de Processos',
+            'chave' => 'processos-lote|'.$alvo['chave'].'|'.($buscaRelatorio['lote_id'] ?? '').'|'.$paginaRelatorio.'|'.$recorte['rotulo'],
+            'recorte' => array_filter(['Parte' => $nomeParte, 'Documento' => $alvo['documento'] ? \App\Support\Documento::formatar($alvo['documento']) : null,
+                'Processos' => $volumesRelatorio ? $processos->count().' de '.number_format($total, 0, ',', '.').', Volume '.$volumesRelatorio['atual']
+                    : number_format($total, 0, ',', '.'), 'Recorte' => $recorte['rotulo']]),
+            'lembrete' => ['Parte' => \Illuminate\Support\Str::limit($nomeParte, 48), 'Recorte' => $recorte['rotulo']],
+            'colunas' => ['quem' => 'Processo'],
+            'avisos' => $avisos,
+            'secoes' => $secoes,
+            'vazio' => $buscaRelatorio !== null ? 'Nenhum Processo no Recorte desta Busca' : 'Nenhum Evento no Recorte',
+            'procedencia' => ['Parte' => $nomeParte, 'Processos Neste PDF' => (string) $processos->count()],
+        ], 'processos_'.\Illuminate\Support\Str::slug($alvo['nome'] ?: 'parte')
             .($buscaRelatorio !== null ? '_busca_'.$loteBusca->id.'_volume_'.$paginaRelatorio : '').'.pdf');
+    }
+
+    /**
+     * O PDF de um ou mais processos: a linha do tempo do recorte, do evento mais recente ao mais antigo, agrupada
+     * por dia. No lote, cada linha diz de que processo é. O que tem prazo abre o documento em "Pedem Atenção".
+     *
+     * @param  \Illuminate\Support\Collection<int, Processo>  $processos
+     * @param  array<string, mixed>  $doc
+     */
+    private function pdfDeProcessos(\Illuminate\Support\Collection $processos, array $recorte, array $doc, string $arquivo)
+    {
+        $icones = ['prazo' => 'relogio', 'andamento' => 'documento', 'alteracao' => 'historico', 'audiencia' => 'pessoas',
+            'peticao' => 'enviar', 'interno' => 'alfinete', 'marco' => 'alvo'];
+        $linhas = $processos->flatMap(fn (Processo $p) => $this->eventosDoRelatorio($p, $recorte)
+            ->filter(fn (array $e) => $e['data'] !== null)
+            ->map(fn (array $e) => ['instante' => $e['data']] + \App\Support\Pdf\Exportacao::quando($e['data'], comHora: false) + [
+                'quem' => $p->numero_formatado ?: $p->numero_cnj,
+                'icone' => $icones[$e['grupo'] ?? ''] ?? 'documento',
+                'grupo' => $e['grupo'] ?? 'andamento',
+                'acao' => (string) $e['titulo'],
+                'descricao' => implode('. ', array_filter([
+                    ($e['tipo'] ?? null) === 'alteracao'
+                        ? 'De '.(($e['de'] ?? '') ?: '-').' para '.(($e['para'] ?? '') ?: '-').', detectado nesta data (o tribunal não informa quando mudou)'
+                        : $this->restoDoTeor((string) $e['titulo'], (string) ($e['texto'] ?? '')),
+                    ! empty($e['prazo_em']) ? 'Prazo a partir de '.$e['prazo_em']->format('d/m/Y') : null,
+                ])),
+                'alerta' => ! empty($e['prazo_em']),
+            ]))
+            ->sortByDesc(fn (array $l) => $l['instante']->getTimestamp())->values();
+        $prazos = $linhas->where('alerta', true);
+        $inicio = $processos->min(fn (Processo $p) => $p->primeira_vez_em);
+        $doc['procedencia'] = ['Gerado por' => trim(Auth::user()->name.' '.Auth::user()->sobrenome)] + $doc['procedencia'];
+
+        $pdf = \App\Support\Pdf\Exportacao::pdf($doc + [
+            'prefixo' => 'PR',
+            'acaoLiteral' => true,
+            'tipo' => 'proc',
+            'unidade' => ['Evento', 'Eventos'],
+            'rotuloTotal' => 'Eventos no Recorte',
+            'colunas' => [],
+            'larguras' => ['quem' => 196],
+            'quemMono' => true,
+            'porTipo' => $linhas->countBy('grupo')->sortDesc()->map(fn ($n, $grupo) => ['icone' => $icones[$grupo] ?? 'documento',
+                'rotulo' => LinhaDoTempoProcesso::GRUPOS[$grupo]['label'] ?? 'Outros', 'n' => $n])->values()->all(),
+            'atencao' => ['rotulo' => ['Prazo', 'Prazos'], 'total' => $prazos->count(), 'linhas' => $prazos->take(5)
+                ->map(fn (array $l) => ['quando' => $l['instante']->format('d/m/Y')] + $l)->all()],
+            'restante' => 'ficam na tela de cada processo, na plataforma',
+            'vazio' => 'Nenhum Evento no Recorte',
+            'nota' => 'Serviço auxiliar de acompanhamento processual: não substitui a consulta ao Diário de Justiça nem ao sistema do tribunal, e não constitui aviso oficial de prazo. '
+                .'O tribunal devolve só as 5 últimas movimentações por consulta, então a trilha de andamentos começa '
+                .($inicio ? 'em '.$inicio->format('d/m/Y').', ' : '').'quando o acompanhamento começou.',
+        ], $linhas, $linhas->count());
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$arquivo.'"',
+        ]);
+    }
+
+    /** O teor da movimentação sem o trecho que já saiu como título. */
+    private function restoDoTeor(string $titulo, string $texto): string
+    {
+        $texto = trim((string) preg_replace('/\s+/u', ' ', $texto));
+        $base = rtrim($titulo, '…');
+        if ($base === '' || ! str_starts_with($texto, $base)) {
+            return $texto === $titulo ? '' : $texto;
+        }
+        $resto = trim(mb_substr($texto, mb_strlen($base)));
+
+        return $resto !== '' && str_ends_with($titulo, '…') ? '…'.$resto : $resto;
     }
 
     /** Teto de processos por PDF em lote. */
@@ -1697,13 +1831,13 @@ class ProcessosController extends Controller
 
         $partes = array_filter([
             $grupo !== null ? LinhaDoTempoProcesso::GRUPOS[$grupo]['label'] : null,
-            $dias !== null ? "últimos {$dias} dias" : null,
+            $dias !== null ? "Últimos {$dias} Dias" : null,
         ]);
 
         return [
             'grupo' => $grupo,
             'dias' => $dias,
-            'rotulo' => $partes === [] ? 'Trilha completa' : implode(' · ', $partes),
+            'rotulo' => $partes === [] ? 'Trilha Completa' : implode(', ', $partes),
         ];
     }
 
