@@ -15,6 +15,7 @@
                                 path="/app/consulta/lote/{{ $lote->id }}/baixar" query="formato=pdf"
                                 modalId="modal-export-lote"
                                 overlay="download-overlay-lote"
+                                senha
                                 descricao="Resultado por fonte e o comprovante de cada uma. Lote grande sai em ZIP, em Meus Arquivos." />
                         </x-export-menu>
 @endif

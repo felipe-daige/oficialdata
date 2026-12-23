@@ -244,7 +244,8 @@ Busca Nacional, a partir de `consulta_resultados`. Não há tela nova nem coluna
   `consulta_lote.resultado_resumo.relatorio` (`gerando`, `pronto`, `erro`, com a versão dos resultados). O mesmo
   botão entrega o arquivo pronto; enquanto monta, responde 202 com `data-aviso-download`, que o `downloads.js`
   mostra como aviso.
-- A opção de senha saiu da exportação do lote: o PDF juntado pelo `pdfunite` não é cifrado pelo `SenhaPdf`.
+- "Proteger com senha" no lote (`?senha=1`): a senha é o documento da empresa própria (`SenhaPdf::documento`); cada PDF
+  sai cifrado, inclusive os do ZIP. O arquivo pronto da fila guarda a versão com ou sem senha (`Resultado::versao`).
 - `Documento::render` aceita, por folha, `vista`, `estilos`, `anexos` (juntados logo após a parte), `rodape` e
   `parte` em qualquer folha (a página dela chega em `paginaDe`). A contagem de páginas inclui os anexos do meio.
 - Os logos de órgão entram como o JPEG pequeno de `LogoPdf::doArquivo`, e o da OficialData é achatado em fundo branco
@@ -330,7 +331,9 @@ período e por alvo (`RelatorioAcervo::pdf` e `pdfDoAlvo`) e os processos, indiv
   impressas e o QR.
 - Zero registros também gera o PDF, com "Nenhum Registro no Período" (ou o texto que o documento passar).
 - `acaoLiteral` preserva o texto de terceiro (movimentação do tribunal) sem Maiúscula em Cada Palavra.
-- `senha` protege o PDF de uma parte só (alertas com `?senha=1`); a senha de dono é aleatória e descartada.
+- `senha` protege o PDF (alertas e lote com `?senha=1`): a parte única sai cifrada pelo dompdf; o documento juntado,
+  pelo `qpdf` (AES-256) depois do `pdfunite`, que não preserva a cifra. Quem recebe abre e imprime; a senha de dono é
+  aleatória e descartada. O `qpdf` está nas imagens do app e do teste desde 23/12/2026.
 
 Para caber nos 60 s da requisição, a folha em fluxo aceita `trechos`: cada trecho é um DOM próprio, renderizado pelo
 mesmo dompdf na mesma tela, com a contagem de páginas contínua. Só um trecho fica na memória por vez. A tabela usa
@@ -403,6 +406,7 @@ nenhuma das duas cabe numa limpeza sem conferência visual. O `reports.layout` f
 
 ## Log de progresso
 
+- 23/12/2026 | Senha de volta no PDF do lote, agora cifrada pelo `qpdf` depois da junção (AES-256), inclusive nos PDFs do ZIP.
 - 23/12/2026 | Limpeza final (PR 8): apagados `reports/partials/_badge` e `_lista-orgaos` (sem chamador; o guia usa `api_docs.partials.guia._orgao-linha`), `PdfReport::protegerComSenha`, `SenhaPdf::aplicar`, o parâmetro de orientação do `PdfReport::render`, `ReportTheme::logoBase64` e `NAO_ENCONTRADA`, e o CSS sem uso do `reports.layout`. A capa do pacote de certidões saiu de `reports/` para `pdf.comprovante.pacote`.
 - 23/12/2026 | Peça Jurídica migrada para `pdf.calculo` (memória de cálculo e custo do processo), com versão do cálculo salvo e bens à penhora.
 - 23/12/2026 | Resultado da consulta e do lote em `pdf.resultado`, com comprovantes anexados, ZIP acima de 10 documentos e fila. Apagados `reports.busca-nacional`, as partes mortas de `reports.consulta-lote` e o PDF antigo da Busca Nacional.

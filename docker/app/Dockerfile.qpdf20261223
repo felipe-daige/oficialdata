@@ -1,0 +1,20 @@
+# Imagem de produção do app = `app-20261123-nginx-amd64` + `qpdf` (23/12/2026).
+#
+# Por que existe: o PDF do lote junta partes e comprovantes com o `pdfunite`, que não preserva a cifra
+# do dompdf. O `qpdf` cifra o arquivo juntado (AES-256) com a senha do download
+# (`App\Support\Pdf\Documento::render`). Nada muda além do pacote do Debian: nem PHP, nem vendor, nem código.
+#
+# Build (contexto vazio basta, tudo vem de imagem):
+#   docker build -f docker/app/Dockerfile.qpdf20261223 -t felipedaige/oficialdata:app-20261223-qpdf-amd64 docker/app
+#
+# Os contêineres vivos receberam o mesmo pacote no lugar (`apt-get install qpdf`), como o nginx em 23/11;
+# a próxima recriação de rotina já pega esta imagem pelas linhas `image:` do docker-compose.yml.
+# Rollback: voltar aquelas linhas para `app-20261123-nginx-amd64` e recriar.
+FROM felipedaige/oficialdata:app-20261123-nginx-amd64
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends qpdf \
+    && rm -rf /var/lib/apt/lists/*
+
+# Falha o BUILD se o binário não entrar.
+RUN qpdf --version
