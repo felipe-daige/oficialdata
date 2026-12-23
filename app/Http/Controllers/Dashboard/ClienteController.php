@@ -12,8 +12,6 @@ use App\Models\User;
 use App\Services\Entitlements\EntitlementService;
 use App\Support\BuscaAlvos;
 use App\Support\Documento;
-use App\Support\HoraBr;
-use App\Support\LimiteMemoria;
 use App\Support\VinculoParticipante;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -664,47 +662,8 @@ class ClienteController extends Controller
     }
 
     /**
-     * Dossiê em lote (PDF): um documento com o dossiê completo de cada cliente
-     * selecionado seguido dos dossiês dos seus participantes. POST (form submit)
-     * porque a lista de ids pode ser longa; a resposta é o download direto.
-     */
-    public function dossieLote(Request $request)
-    {
-        $user = Auth::user();
-        if (! $user) {
-            return redirect('/login');
-        }
-
-        $validated = $request->validate([
-            'ids' => 'required|array|min:1|max:500',
-            'ids.*' => 'integer',
-            'top' => 'nullable|in:10,20,50',
-        ]);
-
-        $dados = app(\App\Services\Clientes\DossieLoteBuilder::class)
-            ->montar((int) $user->id, $validated['ids'], (int) ($validated['top'] ?? 10));
-
-        if ($dados === null) {
-            return redirect()
-                ->route('app.clientes')
-                ->with('export_erro', 'Nenhum cliente válido na seleção para gerar o dossiê.');
-        }
-
-        $dados['gerado_em'] = HoraBr::agora();
-
-        // Mesmo racional do BI com dossiês anexos (BiController::exportarPdf): dossiê
-        // multiplica páginas/tabelas no dompdf (~6MB/dossiê de pico) e o render é
-        // síncrono. Teto de 50 itens no builder mantém o pior caso sob esses limites.
-        LimiteMemoria::garantir('1024M');
-        set_time_limit(240);
-
-        return \App\Support\PdfReport::render('reports.dossie.lote', $dados, 'portrait')
-            ->download('dossies_clientes_'.now()->format('Ymd_Hi').'.pdf');
-    }
-
-    /**
      * Payload da listagem dos clientes selecionados (escopo `user_id`). Base comum de
-     * PDF/XLSX/CSV. Devolve `null` quando a seleção não tem nenhum cliente válido.
+     * XLSX/CSV. Devolve `null` quando a seleção não tem nenhum cliente válido.
      */
     private function listagemSelecionada(Request $request, \App\Services\Clientes\ClienteListagemBuilder $builder): ?array
     {
@@ -723,32 +682,6 @@ class ClienteController extends Controller
             ->with('export_erro', 'Nenhum cliente válido na seleção para exportar.');
     }
 
-    /**
-     * PDF de listagem/carteira ("de uma folha") dos clientes selecionados. Panorama tabular
-     * (cadastral + volume movimentado + regularidade), complementar ao dossiê profundo.
-     */
-    public function exportarPdf(Request $request, \App\Services\Clientes\ClienteListagemBuilder $builder)
-    {
-        if (! Auth::user()) {
-            return redirect('/login');
-        }
-
-        $dados = $this->listagemSelecionada($request, $builder);
-
-        if ($dados === null) {
-            return $this->listagemVaziaRedirect();
-        }
-
-        return $this->comTokenDownload(
-            \App\Support\Reports\SenhaPdf::aplicar(
-                \App\Support\PdfReport::render('reports.clientes-listagem', $dados),
-                $request,
-            )->download('clientes_'.now()->format('Ymd_Hi').'.pdf'),
-            $request
-        );
-    }
-
-    /** XLSX da carteira selecionada (mesmas colunas do PDF; movimentado numérico). */
     public function exportarXlsx(Request $request, \App\Services\Clientes\ClienteListagemBuilder $builder)
     {
         if (! Auth::user()) {

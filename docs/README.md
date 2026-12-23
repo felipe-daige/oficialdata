@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-19
+atualizado: 2026-12-22
 owner: Claude
 tags: [documentacao, convencao, indice]
 ---
@@ -187,6 +187,7 @@ dentro.
 | [`plataforma/pagamento-de-custas.md`](plataforma/pagamento-de-custas.md) | ⏳ **Pagar a ORIGEM** quando o pedido só existe depois da guia compensada (PR, BA, CE). Contrato único com `assistido` e `btg`; o Mercado Pago só recebe, não paga |
 | [`plataforma/egresso-e-proxies.md`](plataforma/egresso-e-proxies.md) | **De qual IP cada fonte é falada.** Os dois proxies (navegador × residencial), quem precisa de cada um — 9 TRTs e a CNDT recusam o datacenter — e o método para refazer a medição ao trocar de servidor |
 | [`plataforma/dump-rfb.md`](provedores/receita-federal/dump-rfb.md) | **Dump da RFB** — quadro societário nacional carregado aqui dentro (banco `rfb`, carga mensal, `rfb:socios-sync`) |
+| [`plataforma/pdf.md`](plataforma/pdf.md) | PDFs da OficialData, componentes, geração em partes e estado dos seis tipos |
 | [`plataforma/design-system/`](plataforma/design-system/README.md) | DANFE Modernizado — regra visual de toda view autenticada |
 | [`plataforma/canais-de-contato.md`](plataforma/canais-de-contato.md) | **Dois WhatsApp e qual toca.** Suporte técnico × número da empresa: a pergunta que decide, o mapa de cada superfície e por que nenhum número volta a ser cravado em blade |
 | [`plataforma/telas-de-erro.md`](plataforma/telas-de-erro.md) | As 7 telas de erro (401→503) no DANFE Modernizado. Favicon explícito, por que o 500 não pode tocar em sessão nem em banco, e por que `@vite` em comentário mata a view |

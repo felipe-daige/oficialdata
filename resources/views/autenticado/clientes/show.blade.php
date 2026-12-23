@@ -16,7 +16,6 @@
     :executivo="$executivo"
     :perfil="$perfilCnpj"
     :entidade="$cliente"
-    export-id="modal-exportar-cliente-show"
 >
     <x-slot:badges>
         <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $tipoPessoaBadge['hex'] }}">{{ $tipoPessoaBadge['label'] }}</span>
@@ -25,7 +24,6 @@
             <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $empresaBadge['hex'] }}">{{ $empresaBadge['label'] }}</span>
         @endif
     </x-slot:badges>
-
 
     <x-aviso-nome-oficial :ficha="$cliente" :pf="$cliente->tipo_pessoa === 'PF'" />
 
@@ -65,33 +63,6 @@
             </button>
         @endif
 
-        {{-- Botão único Exportar → modal de formato (design system). PDF inclui os
-             top N participantes escolhidos; XLSX traz só o cliente. --}}
-        <x-export-menu id="modal-exportar-cliente-show" label="Exportar"
-                       titulo="Exportar dossiê" class="w-full whitespace-nowrap xl:w-auto"
-                       descricao="Dossiê de {{ $clienteNome }}. Escolha o formato.">
-            <div>
-                <label class="block text-sm text-gray-500 mb-1" for="dossie-show-top">Participantes no dossiê (só PDF)</label>
-                <select id="dossie-show-top" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded">
-                    <option value="0">Nenhum: somente o cliente</option>
-                    <option value="10" selected>Top 10 por volume EFD</option>
-                    <option value="20">Top 20 por volume EFD</option>
-                    <option value="50">Top 50 por volume EFD</option>
-                </select>
-            </div>
-            <x-export-grupo label="Documento" />
-            <x-export-option format="pdf" modal-id="modal-exportar-cliente-show"
-                             overlay="download-overlay-cliente-show"
-                             path="/app/cliente/{{ $cliente->id }}/dossie"
-                             :extras="['dossie-show-top' => 'top']"
-                             descricao="Dossiê do cliente; inclui os participantes escolhidos acima." />
-            <x-export-grupo label="Planilha" />
-            <x-export-option format="xlsx" modal-id="modal-exportar-cliente-show"
-                             overlay="download-overlay-cliente-show"
-                             path="/app/cliente/{{ $cliente->id }}/dossie" query="formato=xlsx"
-                             descricao="Dados do cliente em planilha. Não inclui participantes." />
-        </x-export-menu>
-
         <a href="/app/clientes" data-link
            class="auth-control inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded border border-gray-300 bg-white font-medium text-gray-700 transition-colors hover:bg-gray-50 xl:w-auto">
             <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -112,9 +83,6 @@
             </x-slot:perigo>
         @endif
     </x-proximos-passos>
-
-        {{-- Overlay do download (spinner) — usado pelo modal Exportar dossiê (GET via iframe). --}}
-        <x-download-overlay id="download-overlay-cliente-show" texto="Gerando arquivo…" />
 
         @if(!$cliente->is_empresa_propria)
             <x-modal-painel id="modal-excluir-show" titulo="Excluir cliente?" largura="28rem"

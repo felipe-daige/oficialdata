@@ -17,8 +17,6 @@ use App\Services\PricingCatalogService;
 use App\Support\AccountContext;
 use App\Support\BuscaAlvos;
 use App\Support\Documento;
-use App\Support\HoraBr;
-use App\Support\LimiteMemoria;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -317,17 +315,8 @@ class DashboardController extends Controller
             ->orderBy('uf')
             ->pluck('uf');
 
-        // Dropdown do modal de dossiê em lote: lista leve, mesmo shape do filtro do BI.
-        $clientesDossie = Cliente::where('user_id', $userId)
-            ->where('ativo', true)
-            ->select('id', 'nome', 'documento', 'is_empresa_propria')
-            ->orderByDesc('is_empresa_propria')
-            ->orderBy('nome')
-            ->get();
-
         $data = [
             'clientes' => $clientes,
-            'clientesDossie' => $clientesDossie,
             'totalAtivos' => $totalAtivos,
             'totalInativos' => $totalInativos,
             'totalPJ' => $totalPJ,
@@ -532,54 +521,14 @@ class DashboardController extends Controller
         ], $viewData));
     }
 
-    /**
-     * Gera e baixa o dossiê completo do cliente em PDF.
-     */
-    public function clienteDossiePdf(Request $request, int $id)
+    public function clienteXlsx(Request $request, int $id)
     {
-        if (! Auth::check()) {
-            return redirect('/login');
-        }
-
-        $cliente = Cliente::where('id', $id)
-            ->where('user_id', Auth::id())
-            ->firstOrFail();
-
-        $arquivo = 'dossie_'.Documento::normalizar((string) $cliente->documento).'.pdf';
-
-        // ?top=10|20|50 → inclui os top N participantes por volume EFD junto no PDF
-        // (via pipeline do dossiê em lote com 1 cliente). Sem/0 → só o cliente.
-        $top = (int) $request->query('top', 0);
-        if (in_array($top, \App\Services\Clientes\DossieLoteBuilder::TOPS_VALIDOS, true)) {
-            $dados = app(\App\Services\Clientes\DossieLoteBuilder::class)
-                ->montar((int) Auth::id(), [$cliente->id], $top);
-            $dados['gerado_em'] = HoraBr::agora();
-
-            // Dossiês multiplicam páginas/tabelas no dompdf — mesmos tetos do lote/BI.
-            LimiteMemoria::garantir('1024M');
-            set_time_limit(240);
-
-            return $this->comTokenDownload(
-                \App\Support\PdfReport::render('reports.dossie.lote', $dados, 'portrait')
-                    ->download($arquivo),
-                $request
-            );
-        }
-
+        $cliente = Cliente::where('user_id', Auth::id())->findOrFail($id);
         $dados = app(\App\Services\Clientes\DossieClienteBuilder::class)->montar($cliente);
-
-        // ?formato=xlsx → planilha no modelo de design aprovado (mesma fonte do PDF)
-        if ($request->query('formato') === 'xlsx') {
-            return $this->comTokenDownload(
-                app(\App\Services\Dossie\DossieXlsxBuilder::class)
-                    ->download($dados, $cliente, str_replace('.pdf', '.xlsx', $arquivo)),
-                $request
-            );
-        }
+        $arquivo = 'dossie_'.Documento::normalizar((string) $cliente->documento).'.xlsx';
 
         return $this->comTokenDownload(
-            \App\Support\PdfReport::render('reports.dossie.cliente', $dados, 'portrait')
-                ->download($arquivo),
+            app(\App\Services\Dossie\DossieXlsxBuilder::class)->download($dados, $cliente, $arquivo),
             $request
         );
     }

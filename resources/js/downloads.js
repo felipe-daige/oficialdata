@@ -104,7 +104,7 @@ if (!window.Downloads) {
     }, true);
     document.addEventListener('submit', event => {
         const form = event.target;
-        if (!/(?:pdf|dossie-lote)(?:$|\?)/i.test(form.action)) return;
+        if (!/pdf(?:$|\?)/i.test(form.action)) return;
         event.preventDefault();
         window.Downloads.form(form, { button: event.submitter });
     }, true);

@@ -87,8 +87,9 @@ try {
                 await page.keyboard.press('Escape');
                 await page.locator('#modal-criar-assinatura').waitFor({state: 'hidden'});
             }
-            await page.locator('.pe-gerar-relatorio').click();
-            await page.keyboard.press('Escape');
+            const planilha = page.getByRole('link', {name: 'Gerar relatório (.xlsx)'});
+            assert.equal(await planilha.getAttribute('href'), fixture[dono + '_base'] + '/exportar-xlsx');
+            assert.equal(await planilha.getAttribute('data-download'), '');
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
             await page.screenshot({path: `${out}/${dono}-${width}-${theme}.png`, fullPage: true});
         }
