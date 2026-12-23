@@ -696,6 +696,19 @@ return [
     ],
 
     /*
+    | KYC de empresa: um por CNPJ, fora da cota do plano. `preco` é o pacote (as quatro partes pagas);
+    | `faixas` = [pacotes já feitos no mês, preço do pacote dali em diante], em ordem crescente.
+    | Seleção parcial soma `partes`. Contagem e piso: `App\Support\Kyc\PrecoKyc`.
+    */
+    'kyc_empresa' => [
+        'preco' => 2.90,
+        'faixas' => [[100, 2.40], [500, 1.90]],
+        'partes' => ['processos' => 1.90, 'cobrancas' => 1.50, 'trabalhista' => 0.50, 'dividas' => 0.30, 'cadastro' => 0.0],
+        'prazo_segundos' => 300,
+        'fila' => 'api',
+    ],
+
+    /*
     | Relatórios pela API (docs/plataforma/api/relatorios.md). Listas de `account_id`, vazias = fechado.
     | `isentas`: não pagam nada, nem o cartório (Felipe, 03/12/2026, só para a Ficha do Imóvel). O
     | cartório sai do nosso caixa, então `isentas_teto_dia` limita o emolumento por dia de São Paulo.
