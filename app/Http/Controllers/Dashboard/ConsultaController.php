@@ -4804,6 +4804,28 @@ class ConsultaController extends Controller
     }
 
     /**
+     * Em que pé está o arquivo do lote montado na fila: o modal "Gerar relatório" e o botão da tela contam
+     * "Gerando 4 de 11" por aqui. Pedido parado há mais de 30 minutos não conta como em curso (o baixarLote
+     * o pede de novo).
+     */
+    public function situacaoLote(int $id): JsonResponse
+    {
+        $lote = ConsultaLote::where('id', $id)->where('user_id', Auth::id())->firstOrFail();
+        $relatorio = (array) ($lote->resultado_resumo['relatorio'] ?? []);
+        $status = $relatorio['status'] ?? null;
+        if ($status === 'gerando' && Carbon::parse($relatorio['pedido_em'] ?? '2000-01-01')->lte(now()->subMinutes(30))) {
+            $status = null;
+        }
+
+        return response()->json([
+            'status' => $status,
+            'feitos' => (int) ($relatorio['feitos'] ?? 0),
+            'total' => (int) ($relatorio['total'] ?? 0),
+            'senha' => str_ends_with((string) ($relatorio['versao'] ?? ''), ':senha'),
+        ]);
+    }
+
+    /**
      * Anexa cookie `bi_download=<token>` à resposta de download quando o request traz
      * `download_token`. O frontend (<x-download-button>: iframe nativo + poll do cookie)
      * usa isso para saber que o arquivo chegou e esconder o spinner. httpOnly=false:

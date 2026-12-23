@@ -243,22 +243,15 @@
                     <span class="text-sm font-medium text-gray-900"><span id="participantes-selecionados-label">participantes selecionados</span></span>
                 </div>
                 <div class="grid grid-cols-2 gap-2 sm:flex">
-                    {{-- Botão único Exportar → modal de formato → overlay. Escopo = participantes
-                         SELECIONADOS (POST ids[] via window.exportParticipantesIds). --}}
-                    <x-export-menu id="modal-exportar-participantes" class="max-sm:px-2!" titulo="Exportar participantes"
-                                   descricao="O arquivo cobre os participantes selecionados na grade."
-                                   overlay="download-overlay-participantes">
-                        <x-export-grupo label="Planilhas" />
-                        <x-export-option format="xlsx" modal-id="modal-exportar-participantes"
-                                         overlay="download-overlay-participantes"
-                                         post-path="/app/participantes/exportar-xlsx" ids-fn="exportParticipantesIds"
+                    {{-- Gerar relatório dos participantes SELECIONADOS (POST ids[] via window.exportParticipantesIds). --}}
+                    <x-export-menu id="modal-exportar-participantes" class="max-sm:px-2!" titulo="Participantes"
+                                   descricao="Participantes selecionados na grade">
+                        <x-export-option format="xlsx" post-path="/app/participantes/exportar-xlsx" ids-fn="exportParticipantesIds"
                                          vazio-msg="Selecione ao menos um participante para exportar."
-                                         descricao="Uma linha por participante, com regularidade e última consulta." />
-                        <x-export-option format="csv" modal-id="modal-exportar-participantes"
-                                         overlay="download-overlay-participantes"
-                                         post-path="/app/participantes/exportar-csv" ids-fn="exportParticipantesIds"
+                                         descricao="Uma linha por participante" />
+                        <x-export-option format="csv" post-path="/app/participantes/exportar-csv" ids-fn="exportParticipantesIds"
                                          vazio-msg="Selecione ao menos um participante para exportar."
-                                         descricao="Mesmas colunas do XLSX, uma linha por participante." />
+                                         descricao="Mesmas colunas, texto puro" />
                     </x-export-menu>
                     <button type="button" id="btn-monitorar-selecionados" class="auth-control inline-flex items-center justify-center gap-2 rounded bg-gray-800 text-white transition hover:bg-gray-700">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -421,7 +414,6 @@
 </x-modal-painel>
 
 {{-- Overlay do download (spinner) — usado pelo modal Exportar (POST ids[] via iframe) --}}
-<x-download-overlay id="download-overlay-participantes" texto="Gerando arquivo…" />
 
 <script>
 (function() {

@@ -150,7 +150,6 @@
                                 'filtros' => $filtros,
                                 'context' => $context,
                                 'membroUserId' => $membership->user_id,
-                                'overlay' => 'download-overlay-trilha',
                             ])
                             <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded tabular-nums">{{ $eventos->total() }}</span>
                         </div>
@@ -171,7 +170,6 @@
     </div>
 </div>
 
-<x-download-overlay id="download-overlay-trilha" texto="Gerando arquivo…" />
 
 <script type="application/json" id="team-role-presets">@json($rolePresets)</script>
 <script src="{{ asset('js/equipe.js') }}?v={{ is_file(public_path('js/equipe.js')) ? filemtime(public_path('js/equipe.js')) : 1 }}"></script>

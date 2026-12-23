@@ -282,22 +282,15 @@
                         </svg>
                         Histórico
                     </a>
-                    {{-- Botão único Exportar → modal de formato → overlay. Respeita o filtro de
-                         cliente da página (clienteSelect=alerta-filtro-cliente). --}}
-                    <x-export-menu id="modal-exportar-alertas" titulo="Exportar alertas" class="alertas-header-action"
-                                   descricao="O arquivo cobre os alertas ativos do cliente filtrado."
-                                   overlay="download-overlay-alertas">
-                        <x-export-grupo label="Documento" />
-                        <x-export-option format="pdf" modal-id="modal-exportar-alertas" overlay="download-overlay-alertas"
-                                         path="/app/alertas/exportar-pdf" cliente-select="alerta-filtro-cliente" senha
-                                         descricao="Materialidade (valor em risco) por classe e por alerta." />
-                        <x-export-grupo label="Planilhas" />
-                        <x-export-option format="xlsx" modal-id="modal-exportar-alertas" overlay="download-overlay-alertas"
-                                         path="/app/alertas/exportar-xlsx" cliente-select="alerta-filtro-cliente"
-                                         descricao="Duas abas: Resumo por classe e um alerta por linha." />
-                        <x-export-option format="csv" modal-id="modal-exportar-alertas" overlay="download-overlay-alertas"
-                                         path="/app/alertas/exportar-csv" cliente-select="alerta-filtro-cliente"
-                                         descricao="Um alerta por linha (sem a aba de resumo)." />
+                    {{-- Gerar relatório: respeita o filtro de cliente da página (cliente-select). --}}
+                    <x-export-menu id="modal-exportar-alertas" titulo="Alertas" class="alertas-header-action"
+                                   descricao="Alertas ativos do cliente filtrado" senha>
+                        <x-export-option format="pdf" path="/app/alertas/exportar-pdf" cliente-select="alerta-filtro-cliente" senha
+                                         descricao="Valor em risco por classe e por alerta" />
+                        <x-export-option format="xlsx" path="/app/alertas/exportar-xlsx" cliente-select="alerta-filtro-cliente"
+                                         descricao="Resumo e um alerta por linha" />
+                        <x-export-option format="csv" path="/app/alertas/exportar-csv" cliente-select="alerta-filtro-cliente"
+                                         descricao="Um alerta por linha, texto puro" />
                     </x-export-menu>
                     <button id="btn-recalcular" class="alertas-header-action inline-flex items-center justify-center gap-2 px-4 py-2 bg-gray-800 text-white hover:bg-gray-700 rounded text-sm font-medium transition-colors">
                         <svg id="recalcular-icon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -550,7 +543,6 @@
 </div>
 
 {{-- Overlay "baixando documento" dos exports inline (PDF · XLSX · CSV no header) --}}
-<x-download-overlay id="download-overlay-alertas" texto="Gerando relatório…" />
 
 @include('partials.apexcharts-adiado')
 <script>
