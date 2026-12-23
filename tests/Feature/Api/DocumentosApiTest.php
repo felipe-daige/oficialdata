@@ -199,7 +199,8 @@ it('o teto do dia soma relatórios e documentos', function () {
         'origem' => ConsultaLote::ORIGEM_PARCEIRO, 'tab_id' => 'doc-ficha-0', 'resultado_resumo' => ['documento_parceiro' => ['preco' => ['emolumento' => 60.0]]]]);
 
     $this->postJson('/v1/documentos/matricula', corpoMatriculaDoc(['referencia' => 'ficha-1', 'emolumento_max' => 44.10]), hDocumentos($t))
-        ->assertStatus(422)->assertJsonPath('errors.0', 'O limite diário de cartório desta conta foi atingido.');
+        ->assertStatus(202)->assertJsonPath('data.0.espera', 'cartorio');
+    Bus::assertNothingBatched();
     expect(app(App\Services\Api\CartorioIsentoHoje::class)->valor(App\Models\Account::where('owner_user_id', $owner->id)->firstOrFail()))->toBe(60.0);
 });
 
@@ -767,4 +768,44 @@ it('CIB que falhou sem arquivo devolve tudo, sem conferência', function () {
     $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()
         ->assertJsonPath('data.0.status', 'falhou')->assertJsonPath('data.0.em_conferencia', false)
         ->assertJsonPath('data.0.devolvido', 74.48)->assertJsonPath('data.0.motivo', 'A Receita não respondeu à consulta do CIB.');
+});
+
+it('o teto libera na ordem no dia de SP e avisa por janela', function () {
+    Bus::fake();
+    \Illuminate\Support\Facades\Notification::fake();
+    $admin = User::factory()->create(['is_admin' => true]);
+    [$conta, , $t] = contaDocumentos();
+    $this->travelTo(now('America/Sao_Paulo')->setTime(19, 30)->utc());
+    config(['api.relatorios.isentas_teto_dia' => 50, 'api.relatorios.fila' => 'parceiro']);
+    $teto = app(App\Services\Api\TetoCartorioParceiro::class);
+    foreach ([1, 2, 3] as $i) {
+        $id = $this->postJson('/v1/documentos/matricula', corpoMatriculaDoc(['referencia' => 'fila-'.$i, 'emolumento_max' => 44.10]), hDocumentos($t))
+            ->assertStatus(202)->json('data.0.protocolo');
+        $this->getJson("/v1/documentos/{$id}", hDocumentos($t))->assertJsonPath('data.0.espera', $i === 1 ? null : 'cartorio');
+        $this->travel(1)->seconds();
+    }
+    Bus::assertBatchCount(1);
+    $avisos = fn () => \Illuminate\Support\Facades\Notification::sent($admin, App\Notifications\TetoParceiroAdmin::class)->pluck('tipo')->all();
+    expect($avisos())->toBe(['consumo', 'fila']);
+    $this->travel(121)->minutes();
+    $this->artisan('parceiro:retomar-teto')->assertSuccessful();
+    $this->artisan('parceiro:retomar-teto')->assertSuccessful();
+    expect($avisos())->toBe(['consumo', 'fila', 'demora']);
+    $this->travel(61)->minutes();
+    $this->artisan('parceiro:retomar-teto')->assertSuccessful();
+    expect($avisos())->toBe(['consumo', 'fila', 'demora', 'demora']);
+    $this->travel(2)->hours();
+    $this->artisan('parceiro:retomar-teto')->assertSuccessful();
+    Bus::assertBatchCount(2);
+    expect($teto->liberadoHoje($conta))->toBe(44.1)
+        ->and(ConsultaLote::where('tab_id', 'doc-fila-2')->first()->resultado_resumo)->not->toHaveKey('espera_teto')
+        ->and(ConsultaLote::where('tab_id', 'doc-fila-3')->first()->resultado_resumo)->toHaveKey('espera_teto');
+    $this->artisan('parceiro:liberar-teto 200')->assertSuccessful();
+    $this->artisan('parceiro:retomar-teto')->assertSuccessful();
+    Bus::assertBatchCount(3);
+    $liberado = ConsultaLote::where('tab_id', 'doc-fila-3')->firstOrFail();
+    Bus::assertBatched(fn ($batch) => $batch->jobs->first()->loteId === $liberado->id && $batch->queue() === 'parceiro');
+    expect($teto->liberadoHoje($conta))->toBe(88.2);
+    $this->travel(1)->day();
+    expect($teto->cabe($conta, 100))->toBeFalse();
 });

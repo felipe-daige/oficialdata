@@ -214,6 +214,9 @@ class OrcamentoCadeiaDominial
             $c['aprovado_por'] = (int) $conta->owner_user_id;
             $p->update(['estado' => self::QUITANDO, 'correlacao' => $c, 'alvo_contexto' => $ctx]);
             $this->atualizarCard($p, 'EM_EMISSAO', 'Orçamento aprovado. Estamos pagando o emolumento ao cartório.');
+            if (app(\App\Services\Api\TetoCartorioParceiro::class)->cartorio($conta, $p, $emolumento, \App\Jobs\QuitarCadeiaDominialJob::class)) {
+                return $p;
+            }
             DB::afterCommit(fn () => \App\Jobs\QuitarCadeiaDominialJob::dispatch($p->id)->onQueue(config('api.relatorios.fila')));
 
             return $p;
@@ -254,6 +257,7 @@ class OrcamentoCadeiaDominial
             if ($parceiro) {
                 $lote = ConsultaLote::find($p->consulta_lote_id);
                 $resumo = (array) $lote?->resultado_resumo;
+                $resumo['documento_parceiro']['aguarda_aprovacao'] = true;
                 $resumo['documento_parceiro']['preco'] = ['taxa' => round((float) $preco['taxa_servico'], 2), 'execucao' => round((float) $preco['custo_api'], 2),
                     'emolumento' => round($emolumento, 2), 'total' => round((float) $preco['total'], 2)];
                 $lote?->update(['resultado_resumo' => $resumo]);

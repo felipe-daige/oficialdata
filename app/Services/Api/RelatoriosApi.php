@@ -74,13 +74,21 @@ class RelatoriosApi
                 throw new RuntimeException($motivo);
             }
 
-            return DB::transaction(function () use ($conta, $owner, $tipo, $dados, $referencia, $marca, $marcaCliente) {
+            return DB::transaction(function () use ($conta, $owner, $tipo, $dados, $referencia, $marca, $marcaCliente, $emolumento) {
                 $isenta = $this->isenta($conta);
+                $teto = app(TetoCartorioParceiro::class);
+                $reserva = $isenta ? $teto->reservar($conta, $emolumento) : [];
                 $pedido = match ($tipo) {
-                    'bens' => $this->bens->abrir($owner, $owner, $this->dadosBens($dados), $isenta, $referencia),
-                    'inquilino' => $this->bens->abrir($owner, $owner, $this->dadosInquilino($dados), $isenta, $referencia),
-                    default => $this->imovel->abrir($owner, $owner, $dados, $isenta, $referencia),
+                    'bens' => $this->bens->abrir($owner, $owner, $this->dadosBens($dados), $isenta, $referencia, segurar: $reserva !== []),
+                    'inquilino' => $this->bens->abrir($owner, $owner, $this->dadosInquilino($dados), $isenta, $referencia, segurar: $reserva !== []),
+                    default => $this->imovel->abrir($owner, $owner, $dados, $isenta, $referencia, segurar: $reserva !== []),
                 };
+                if ($reserva) {
+                    $pedido->update(['composicao' => $reserva + $pedido->composicao]);
+                }
+                if ($isenta && $emolumento > 0) {
+                    $teto->avisar($conta);
+                }
                 if ($marca === MarcaPdf::FICHA) {
                     $pedido->update(['composicao' => ['marca' => MarcaPdf::FICHA,
                         'ficha_pedido' => (int) preg_replace('/\D/', '', $referencia)] + array_filter(['marca_cliente' => $marcaCliente]) + (array) $pedido->composicao]);
@@ -125,9 +133,6 @@ class RelatoriosApi
     /** Por que não vende agora. Antes de o cliente do parceiro pagar: depois, o cartório não devolve. */
     private function bloqueio(Account $conta, string $tipo, array $dados, float $emolumento): ?string
     {
-        if ($this->isenta($conta) && round($this->cartorioHoje($conta) + $emolumento, 2) > (float) config('api.relatorios.isentas_teto_dia')) {
-            return 'O limite diário de cartório desta conta foi atingido.';
-        }
         if ($tipo === 'bens') {
             return config('relatorios.bens.liberado_para') !== 'todos' || config('relatorios.liberado_para') !== 'todos'
                 || ! in_array('pesquisa_previa_bens', $this->catalogo->chavesDisponiveis(), true) || ! $this->onr->comporta($emolumento)
@@ -154,13 +159,6 @@ class RelatoriosApi
         }
 
         return $fonte->motivoVendaBloqueada($this->imovel->alvoImovel((array) $dados['imovel']) + ['user_id' => (int) $conta->owner_user_id]);
-    }
-
-    private function cartorioHoje(Account $conta): float
-    {
-        return (float) RelatorioPedido::where('user_id', $conta->owner_user_id)->where('composicao->isento', true)
-            ->where('created_at', '>=', now('America/Sao_Paulo')->startOfDay()->utc())->get(['id', 'composicao'])
-            ->sum(fn (RelatorioPedido $p) => (float) (data_get($p->composicao, 'preco.emolumentos') ?? data_get($p->composicao, 'preco.emolumento') ?? 0));
     }
 
     /**

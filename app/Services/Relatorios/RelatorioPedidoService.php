@@ -234,7 +234,7 @@ class RelatorioPedidoService
     }
 
     /** `$isento` e `$referencia`: ver {@see PedidoRelatorioImovel::abrir()}. */
-    public function abrir(User $owner, User $ator, array $dados, bool $isento = false, ?string $referencia = null): RelatorioPedido
+    public function abrir(User $owner, User $ator, array $dados, bool $isento = false, ?string $referencia = null, bool $segurar = false): RelatorioPedido
     {
         $tipo = (string) ($dados['tipo'] ?? 'essencial');
         if (! array_key_exists($tipo, RelatorioPedido::TIPOS) || ($tipo === 'bens' && ! self::bensLiberado($ator))
@@ -370,7 +370,7 @@ class RelatorioPedidoService
             return $pedido;
         });
 
-        if ($pedido->wasRecentlyCreated) {
+        if (! $segurar && $pedido->wasRecentlyCreated) {
             GerarRelatorioJob::despachar($pedido)->afterCommit();
         }
 

@@ -229,6 +229,9 @@ class CertidaoRiTipoPedido
             $c['ctipo_fase'] = 'preparacao';
             $c['parceiro']['referencia'] = $referencia;
             $p->update(['estado' => self::ENVIANDO, 'consulta_lote_id' => $lote->id, 'correlacao' => $c]);
+            if (app(\App\Services\Api\TetoCartorioParceiro::class)->cartorio($conta, $p, $emolumento, \App\Jobs\AndarCertidaoRiTipoJob::class)) {
+                return $p;
+            }
             DB::afterCommit(fn () => \App\Jobs\AndarCertidaoRiTipoJob::dispatch($p->id, 'enviar')->onQueue(config('api.relatorios.fila')));
 
             return $p;

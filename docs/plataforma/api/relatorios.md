@@ -36,6 +36,15 @@ liberada e token `consultas:todas`. Outra conta recebe `403`. Listas vazias = fe
   A conta 12 do exemplo pode fazer até 600 no conjunto de tokens, com o mesmo limite em cada token.
   Fora do mapa valem os limites gerais de 60 por token e 120 por conta. A restrição de origens continua independente.
 
+## Teto de cartório
+
+- [x] A conta isenta pode continuar orçando e pedindo ao atingir o teto. O pedido mantém o protocolo e o status habitual. Os GETs `/v1/documentos/{protocolo}` e `/v1/relatorios/{id}` retornam `espera: "cartorio"` durante a espera e `null` nos demais casos. O preço máximo autorizado continua obrigatório onde já era exigido.
+- `TetoCartorioParceiro` soma emolumentos de relatórios e documentos liberados no dia de São Paulo sob a mesma trava por conta. A aprovação da cadeia entra na liberação do pagamento. A pesquisa nacional espera pela soma das UFs. O relatório espera inteiro. Itens gratuitos seguem sem consumir teto.
+- `espera_teto` fica no resumo do lote, também na correlação de pedidos ONR e na composição de relatórios. Os dados para retomar consultas ficam cifrados e saem na liberação. Não há devolução por tempo de fila.
+- `php artisan parceiro:retomar-teto` roda a cada cinco minutos sem sobreposição, por ordem de chegada. Um pedido maior que o teto pode sair sozinho como primeiro do dia seguinte, com aviso ao administrador.
+- `php artisan parceiro:liberar-teto 200` acrescenta R$ 200 ao teto das contas isentas até a meia-noite de São Paulo e roda a retomada imediatamente. A chave é `api:teto-extra:{Y-m-d}`.
+- E-mail e Telegram avisam por conta ao atingir 80% e na primeira espera do dia. Depois de duas horas de espera há no máximo um lembrete por hora.
+
 ## Rotas
 
 | Rota | O que faz | Cobra |
@@ -65,7 +74,7 @@ O desconto do plano do parceiro vale só sobre `desconto_sobre` e nunca abaixo d
 `max(desconto_sobre × (1 − desconto), piso) + (nosso − desconto_sobre) + emolumento`.
 
 Erros: `402` sem saldo, `403` conta fora da lista, `404` protocolo de outra conta ou sem PDF, `422`
-dado inválido, venda travada ou teto do dia.
+dado inválido ou venda travada.
 
 ## Saúde das fontes
 
@@ -268,7 +277,7 @@ em `GET /v1/relatorios/opcoes`), e `cib` (`imovel{cib}` ou `imovel{municipio,uf,
 - O lote é o do relatório sem o relatório (`LoteRelatorio::abrirLote`): `origem = parceiro`, sem débito e
   com preço de venda zero, então o estorno por fonte também é zero. `tab_id = doc-{referencia}` é a
   idempotência; `resultado_resumo.documento_parceiro` guarda referência e preço e sobrevive ao fechamento.
-- O teto do dia é um só para relatórios e documentos (`CartorioIsentoHoje`), com o mesmo lock.
+- O [teto de cartório](#teto-de-cartório) é compartilhado entre documentos e relatórios.
 - `falhou` sem prova de que o cartório cobrou: `devolvido = preco`. Com sinal de cobrança (custo de
   provedor, número de pedido, protocolo de documento), `em_conferencia = true` e `devolvido = 0`.
 - O comprovante da prévia é impresso depois do fechamento: entregue sem arquivo ainda é `processando`.
@@ -387,8 +396,8 @@ Corpo: `documento`, `nome` opcional, `finalidade` e `ufs[]` (só estados com val
 junto com a pesquisa nacional da tela (`PesquisaNacional::habilitadaPara`).
 
 - O protocolo é um lote a R$ 0 que junta um lote de prévia por estado, cada um aberto pela mesma porta da prévia de um
-  estado (`DocumentosApi::pedir`, referência `{referencia}-{UF}`). O teto do dia conta o cartório nos estados, não no
-  protocolo (`CartorioIsentoHoje` ignora o lote com `documento_parceiro.nacional`).
+  estado (`DocumentosApi::abrirEstados`, referência `{referencia}-{UF}`). O teto do dia conta o cartório nos estados, não no
+  protocolo (`TetoCartorioParceiro` ignora o lote com `documento_parceiro.nacional`).
 - Situação: `processando` até o último estado; `pronto` quando algum saiu, com um PDF só (`pdfunite`, guardado em
   `comprovantes/{user}/nacional-{id}.pdf`) e `devolvido` = o cartório dos estados que não saíram; `falhou` quando nenhum
   saiu (tudo de volta, a taxa junto). Estado em conferência não volta. `devolvido_cartorio` diz quanto do devolvido é
@@ -566,6 +575,7 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
 ## Log
 
 - 23/12/2026 | Fila própria para a emissão e as retomadas, CIB com solicitante opcional e limite configurável por conta.
+- 23/12/2026 | Teto diário com espera, retomada e avisos operacionais.
 
 - 2026-12-22: `cib` nos documentos (CIB do imóvel, R$ 4,90), fechado até a prova real.
 - [x] 21/12/2026 — Protestos de cartório usam somente a nacional com datas. A cobertura por tribunal e grau continua em `fontes_cobertas`.

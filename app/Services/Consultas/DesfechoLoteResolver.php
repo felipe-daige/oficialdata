@@ -74,8 +74,13 @@ class DesfechoLoteResolver
             return false;
         }
 
-        return $lote->created_at !== null
-            && $lote->created_at->lt(now()->subMinutes($this->janelaMinutosDe($lote)));
+        if (isset($lote->resultado_resumo['espera_teto'])) {
+            return false;
+        }
+        $liberado = data_get($lote->resultado_resumo, 'documento_parceiro.liberado_em');
+        $inicio = $liberado ? \Illuminate\Support\Carbon::parse($liberado) : $lote->created_at;
+
+        return $inicio !== null && $inicio->lt(now()->subMinutes($this->janelaMinutosDe($lote)));
     }
 
     /**

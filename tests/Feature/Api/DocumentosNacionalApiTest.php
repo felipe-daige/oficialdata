@@ -184,3 +184,16 @@ it('fechada a pesquisa nacional, o parceiro também não pede', function () {
     $this->postJson('/v1/documentos/pesquisa-nacional', nacCorpo(['referencia' => 'ficha-9', 'emolumento_max' => 24.52]), nacH($t))->assertStatus(422);
     expect(ConsultaLote::count())->toBe(0);
 });
+
+it('o teto segura a pesquisa nacional inteira e retoma as UFs uma vez', function () {
+    [$conta, , $t] = nacContaParceira();
+    config(['api.relatorios.isentas_teto_dia' => 20]);
+    $corpo = nacCorpo(['referencia' => 'ficha-9', 'emolumento_max' => 24.52]);
+    $this->postJson('/v1/documentos/pesquisa-nacional', $corpo, nacH($t))->assertStatus(202)
+        ->assertJsonPath('data.0.espera', 'cartorio');
+    Bus::assertNothingBatched();
+    $this->artisan('parceiro:liberar-teto 10')->assertSuccessful();
+    $this->artisan('parceiro:retomar-teto')->assertSuccessful();
+    Bus::assertBatchCount(2);
+    expect(app(CartorioIsentoHoje::class)->valor($conta))->toBe(24.52);
+});

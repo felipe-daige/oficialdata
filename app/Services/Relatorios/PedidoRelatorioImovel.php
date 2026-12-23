@@ -195,7 +195,7 @@ class PedidoRelatorioImovel
      * de pedido aberto passa a ser a referência, não o imóvel: senão um cliente receberia o relatório
      * que outro abriu.
      */
-    public function abrir(User $owner, User $ator, array $dados, bool $isento = false, ?string $referencia = null): RelatorioPedido
+    public function abrir(User $owner, User $ator, array $dados, bool $isento = false, ?string $referencia = null, bool $segurar = false): RelatorioPedido
     {
         abort_unless(self::liberadoPara($ator), 403);
         $orc = $this->orcar($owner, $dados);
@@ -291,6 +291,10 @@ class PedidoRelatorioImovel
 
             return $pedido;
         });
+
+        if ($segurar) {
+            return $pedido;
+        }
 
         GerarRelatorioJob::despachar($pedido);
 
