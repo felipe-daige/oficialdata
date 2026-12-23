@@ -330,7 +330,7 @@ function abrir({
 
   function linhaDado(k, rotulo, dica, simbolo) {
     const v = atual.d[k];
-    const conteudo = v ? `<b class="num sobe">${esc(k === "nome" || k === "razao" ? nome(v) : v)}</b><em class="sobe">${esc(atual.orig[k] || "")}, agora</em>` :
+    const conteudo = v ? `<b class="num sobe">${esc(["nome", "razao", "mae"].includes(k) ? nome(v) : v)}</b><em class="sobe">${esc(atual.orig[k] || "")}, agora</em>` :
       ocupado(k) ? '<span class="sk" role="img" aria-label="Buscando"></span>' :
         atual.tipo === "cnpj" ? '<b class="falta">A Receita completa ao criar</b>' :
           `<input class="inp" data-campo="${k}" aria-label="${esc(rotulo)}" placeholder="${esc(dica)}" autocomplete="off"
@@ -687,7 +687,18 @@ function abrir({
   }
 
   // Digitar no valor reconhece de novo. Digitar num dado só conta o que falta.
-  entrada.oninput = e => { if (!e.isComposing) pintar(); };
+  entrada.oninput = e => {
+    if (e.isComposing) return;
+    pintar();
+    // O que foi colado ganha a máscara na hora. Digitado, só o CNPJ completo: 10 ou 11 números ainda
+    // podem virar telefone, CPF ou o começo de um CNPJ, e o resto ganha a máscara ao sair do campo.
+    const colado = e.inputType === "insertFromPaste" && ["cpf", "cnpj", "telefone"].includes(atual.tipo);
+    const fim = entrada.selectionStart === entrada.value.length;
+    if (fim && (colado || (atual.tipo === "cnpj" && e.inputType?.startsWith("insert")))) {
+      const formatado = formatar(atual.alvo);
+      if (formatado !== entrada.value) entrada.value = formatado;
+    }
+  };
   entrada.oncompositionend = pintar;
   entrada.onblur = () => {
     if (atual.tipo && !["nome", "processo"].includes(atual.tipo)) entrada.value = formatar(atual.alvo);

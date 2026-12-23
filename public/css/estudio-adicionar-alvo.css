@@ -83,7 +83,7 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
 .gaveta:has(.alvoTela, .motivoPrimeiro) .gt h2 { font-size: 18px; }
 .gaveta:has(.alvoTela, .motivoPrimeiro) .gt .round { width: 36px; min-height: 36px; font-size: 21px; }
 .gaveta:has(.alvoTela, .motivoPrimeiro) .gt .round:hover { color: var(--blue); }
-.gaveta:has(.alvoTela) .kick { color: var(--sub); font-size: 13px; }
+.gaveta:has(.alvoTela) .kick { color: var(--sub); font-size: 14px; }
 .gaveta:has(.alvoTela, .motivoPrimeiro) .selo {
   width: 46px;
   height: 46px;
@@ -530,7 +530,7 @@ dialog.alvoBusca::backdrop { background: rgb(8 18 32 / 26%); }
 .alvoUnica .sel { width: 100%; min-height: 46px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--ink); font: 500 15.5px/1.3 Inter, sans-serif; }
 .alvoUnica .centro { text-align: center; padding-top: 4px; }
 .alvoTela .alvoUnica .centro h3 { margin-top: 0; font-size: 20px; }
-.alvoTela .alvoUnica .nomeP { margin: 4px 0 0; font-size: 17px; font-weight: 600; }
+.alvoTela .alvoUnica .nomeP { margin: 4px 0 0; color: var(--ink); font-size: 17px; font-weight: 600; }
 .alvoUnica .ondeAparece { border: 1px solid var(--edge); border-radius: 14px; }
 .alvoUnica .onde { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 14px; border-top: 1px solid var(--edge); opacity: 0; animation: alvoAparece .4s forwards; }
 .alvoUnica .onde:first-child { border-top: 0; }
@@ -557,6 +557,12 @@ dialog.alvoBusca::backdrop { background: rgb(8 18 32 / 26%); }
   .alvoIlus.compacta { height: 96px; }
   .alvoUnica .campo input, .alvoTela .alvoUnica .inp, .alvoUnica .sel { font-size: 16px; }
   .gaveta:has(.alvoUnica) .alvoAcoes button { font-size: 15px; padding-inline: 6px; }
+}
+@media (max-width: 440px) {
+  /* O preço desce para a linha de baixo: o título do atalho cabe inteiro numa linha. */
+  .alvoUnica .atalho { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 2px; }
+  .alvoUnica .atalho .ic { grid-row: span 2; }
+  .alvoUnica .atalho .preco { grid-column: 2; }
 }
 @media (max-width: 360px) {
   .alvoUnica .tipo { white-space: normal; }

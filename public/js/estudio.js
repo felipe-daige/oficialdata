@@ -339,20 +339,8 @@
     // Novo Caso abre a gaveta única de Adicionar: o caso nasce com o nome da pessoa ou do alvo.
     function start(termo = "", goal = null, voltar, gaveta = window.EstudioGaveta) {
         if (gaveta.el.open && !voltar) gaveta.dispensar();
-        window.EstudioAlvos?.abrir({
-            valor: termo, origem: "novo", gaveta, voltar,
-            abrirCaso(data, documento) {
-                if (goal || $("#odstudio").hidden) return showCase(data, goal);
-                const raiz = data.rede?.nos?.find(n => n.id === data.rede.raiz);
-                const ficha = documento && data.fichas?.find(f => f.documento === documento);
-                const id = ficha?.id || (documento && raiz?.documento === documento && data.pessoas?.[raiz.id]);
-                if (!id) {
-                    location.hash = "#resumo/" + data.id;
-                    return;
-                }
-                abrirFicha(id, data.id);
-            },
-        });
+        // O botão diz "Abrir o Caso": abre o caso que acabou de nascer, já com os dados da resposta.
+        window.EstudioAlvos?.abrir({ valor: termo, origem: "novo", gaveta, voltar, abrirCaso: data => showCase(data, goal) });
     }
     function abrirFicha(id, caso) {
         history.pushState({ caso: Number(caso) }, "", "#perfil/" + Number(id));
