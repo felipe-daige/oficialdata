@@ -83,6 +83,17 @@ class CertidaoPedido extends Model
         return in_array($this->estado, self::ABERTOS, true);
     }
 
+    public function lote(): BelongsTo
+    {
+        return $this->belongsTo(ConsultaLote::class, 'consulta_lote_id');
+    }
+
+    public function filaParceiro(): ?string
+    {
+        // Cotações de cartório já têm correlação antes de ganhar um lote.
+        return isset($this->correlacao['parceiro']) ? config('api.relatorios.fila') : $this->lote?->filaParceiro();
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

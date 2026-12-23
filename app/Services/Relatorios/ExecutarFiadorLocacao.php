@@ -207,7 +207,7 @@ class ExecutarFiadorLocacao
         $pessoas = $this->abrirPessoasDaMatricula($pedido, (array) $leitura->leitura);
         $this->gravar($pedido->refresh(), ['estado' => self::ESTADO_PRONTO, 'leitura_id' => $leitura->id] + $pessoas);
         if ($pessoas['processos_onus_status'] === 'pendente') {
-            ConsultarProcessosOnusJob::dispatch($pedido->id, self::CAMINHO_PROCESSOS);
+            ConsultarProcessosOnusJob::dispatch($pedido->id, self::CAMINHO_PROCESSOS)->onQueue($pedido->filaParceiro());
         }
     }
 

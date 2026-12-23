@@ -305,6 +305,7 @@ it('pronto com leitura: o PDF sai na hora, a leitura é pedida uma vez só, a R$
             ->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.leitura.estado', 'lendo');
     }
 
+    Queue::assertPushedOn('parceiro', App\Jobs\LerMatriculaJob::class);
     Queue::assertPushed(App\Jobs\LerMatriculaJob::class, 1);
     $linha = App\Models\MatriculaLeitura::sole();
     expect($linha->origem)->toBe('documento')->and((float) $linha->valor_cobrado)->toBe(0.0)->and((float) $owner->fresh()->credits)->toBe(0.0);
@@ -369,6 +370,7 @@ it('documento ilegível ou leitura que falhou: indisponível, sem pedir de novo,
 
     $r = $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.leitura', ['estado' => 'indisponivel']);
     expect($r->getContent())->not->toContain('detalhe técnico');
+    Queue::assertPushedOn('parceiro', App\Jobs\LerMatriculaJob::class);
     Queue::assertPushed(App\Jobs\LerMatriculaJob::class, 1);
 })->with(['ilegivel', 'falhou']);
 
@@ -404,6 +406,7 @@ it('pede a leitura do PDF enviado: uma leitura a R$ 0, e o mesmo pedido devolve 
     $linha = App\Models\MatriculaLeitura::sole();
     expect($a)->toBe($b)->and($a)->toBe((string) $linha->id)->and($linha->origem)->toBe('documento')->and((float) $linha->valor_cobrado)->toBe(0.0)
         ->and($linha->arquivo_path)->toStartWith("comprovantes/{$owner->id}/");
+    Queue::assertPushedOn('parceiro', App\Jobs\LerMatriculaJob::class);
     Queue::assertPushed(App\Jobs\LerMatriculaJob::class, 1);
 });
 
@@ -696,10 +699,33 @@ it('pede o CIB pela inscrição: lote a R$ 0 com quem pede, e a fonte recebe cid
         ->and($alvo['documento'])->toBe('11144477735');
 });
 
-it('pedido do CIB sem quem pede é recusado', function () {
+it('CIB sem solicitante válido usa a pessoa da conta ou o documento padrão, na fila parceira', function (?string $cpf, ?string $cnpj, string $esperado) {
+    Bus::fake();
     cibDoc();
-    [, , $t] = contaDocumentos();
-    $this->postJson('/v1/documentos/cib', ['imovel' => ['cib' => 'VQ9GCFQ1'], 'referencia' => 'ficha-cib-2', 'emolumento_max' => 0], hDocumentos($t))->assertStatus(422);
+    [, $owner, $t] = contaDocumentos();
+    $owner->update(compact('cpf', 'cnpj'));
+    config(['api.relatorios.cib_documento_padrao' => '00000000000191']);
+
+    $corpo = ['imovel' => ['cib' => 'VQ9GCFQ1'], 'referencia' => 'ficha-cib-2', 'emolumento_max' => 0];
+    if ($cnpj !== null) {
+        $corpo['solicitante'] = ['documento' => 'invalido', 'nome' => 'Outro nome'];
+    }
+    $this->postJson('/v1/documentos/cib', $corpo, hDocumentos($t))->assertStatus(202);
+
+    Bus::assertBatched(fn ($batch) => $batch->queue() === 'parceiro' && $batch->jobs->first()->alvo['documento'] === $esperado);
+})->with([
+    ['52998224725', null, '52998224725'],
+    [null, '11222333000181', '11222333000181'],
+    [null, null, '00000000000191'],
+]);
+
+it('matrícula continua exigindo quem pede mesmo com CPF na conta', function () {
+    Bus::fake();
+    [, $owner, $t] = contaDocumentos();
+    $owner->update(['cpf' => '52998224725']);
+    $corpo = corpoMatriculaDoc(['referencia' => 'ficha-mat', 'emolumento_max' => 50]);
+    unset($corpo['solicitante']);
+    $this->postJson('/v1/documentos/matricula', $corpo, hDocumentos($t))->assertStatus(422);
     expect(ConsultaLote::count())->toBe(0);
 });
 

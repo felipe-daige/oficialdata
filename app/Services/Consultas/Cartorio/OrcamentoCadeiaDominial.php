@@ -183,7 +183,7 @@ class OrcamentoCadeiaDominial
                 ],
                 'solicitado_em' => now(),
             ]);
-            DB::afterCommit(fn () => \App\Jobs\AndarCadeiaDominialJob::dispatch($novo->id, 'pedir'));
+            DB::afterCommit(fn () => \App\Jobs\AndarCadeiaDominialJob::dispatch($novo->id, 'pedir')->onQueue(config('api.relatorios.fila')));
 
             return $novo;
         });
@@ -214,7 +214,7 @@ class OrcamentoCadeiaDominial
             $c['aprovado_por'] = (int) $conta->owner_user_id;
             $p->update(['estado' => self::QUITANDO, 'correlacao' => $c, 'alvo_contexto' => $ctx]);
             $this->atualizarCard($p, 'EM_EMISSAO', 'Orçamento aprovado. Estamos pagando o emolumento ao cartório.');
-            DB::afterCommit(fn () => \App\Jobs\QuitarCadeiaDominialJob::dispatch($p->id));
+            DB::afterCommit(fn () => \App\Jobs\QuitarCadeiaDominialJob::dispatch($p->id)->onQueue(config('api.relatorios.fila')));
 
             return $p;
         });

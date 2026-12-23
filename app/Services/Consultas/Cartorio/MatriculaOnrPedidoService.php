@@ -149,7 +149,7 @@ class MatriculaOnrPedidoService
             }
             $pedido->update(['correlacao' => $c]); // durável ANTES do único HTTP que pode debitar
             if ($tentativa === 1) {
-                AcompanharMatriculaOnrJob::dispatch($pedido->id)->delay(now()->addMinutes(2));
+                AcompanharMatriculaOnrJob::dispatch($pedido->id)->onQueue($pedido->filaParceiro())->delay(now()->addMinutes(2));
             }
             $r = $this->rpa->riVmPedido($imovel + ['chave_idempotencia' => $c['chave_idempotencia'],
                 'emolumento' => $emolumento, 'captcha_token' => $token]);

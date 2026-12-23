@@ -124,6 +124,12 @@ class RelatorioPedido extends Model
         return $this->belongsTo(User::class);
     }
 
+    /** A mesma conta pode pedir pela tela. Só a API grava a referência idempotente. */
+    public function filaParceiro(): ?string
+    {
+        return isset($this->composicao['referencia_parceiro']) ? config('api.relatorios.fila') : null;
+    }
+
     public function aberto(): bool
     {
         return in_array($this->status, self::ABERTOS, true);

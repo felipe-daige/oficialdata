@@ -153,7 +153,7 @@ class CertidaoPedidoService
         }
 
         if ($agenda instanceof FonteConferenciaEmSegundos) {
-            VerificarCertidaoPedidoJob::dispatch($pedido->id)->delay($prox);
+            VerificarCertidaoPedidoJob::dispatch($pedido->id)->onQueue($pedido->filaParceiro())->delay($prox);
         }
 
         // O sweep recupera delays perdidos; o claim atômico impede conferências duplicadas.
@@ -1121,7 +1121,7 @@ class CertidaoPedidoService
         $prox = $this->agendar($fonte, $fonte->intervaloVerificacaoMinutos($pedido->tentativas));
         $pedido->update(['proxima_verificacao_em' => $prox, 'erro' => $erro]);
         if ($fonte instanceof FonteConferenciaEmSegundos) {
-            VerificarCertidaoPedidoJob::dispatch($pedido->id)->delay($prox);
+            VerificarCertidaoPedidoJob::dispatch($pedido->id)->onQueue($pedido->filaParceiro())->delay($prox);
         }
 
         if ($fonte instanceof FonteAvisaProximaConferencia) {
@@ -1246,7 +1246,7 @@ class CertidaoPedidoService
 
         $pedido->update(['proxima_verificacao_em' => $prox]);
         if ($fonte instanceof FonteConferenciaEmSegundos) {
-            VerificarCertidaoPedidoJob::dispatch($pedido->id)->delay($prox);
+            VerificarCertidaoPedidoJob::dispatch($pedido->id)->onQueue($pedido->filaParceiro())->delay($prox);
         }
     }
 

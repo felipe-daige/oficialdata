@@ -219,7 +219,7 @@ class ExecutarRelatorioImovel
 
         // Depois da última gravação da composição aqui: o job grava nela também.
         if (($comp['processos_onus_status'] ?? null) === 'pendente') {
-            ConsultarProcessosOnusJob::dispatch($pedido->id);
+            ConsultarProcessosOnusJob::dispatch($pedido->id)->onQueue($pedido->filaParceiro());
         }
 
         $this->avancar($pedido, RelatorioPedido::ETAPA_PROCESSOS);
@@ -383,12 +383,12 @@ class ExecutarRelatorioImovel
 
     private function esperar(RelatorioPedido $pedido, ?int $segundos = null): void
     {
-        GerarRelatorioJob::dispatch($pedido->id)->delay(now()->addSeconds($segundos ?? max(1, (int) config('relatorios.espera_segundos', 15))));
+        GerarRelatorioJob::despachar($pedido)->delay(now()->addSeconds($segundos ?? max(1, (int) config('relatorios.espera_segundos', 15))));
     }
 
     private function avancar(RelatorioPedido $pedido, string $etapa): void
     {
         $pedido->update(['etapa' => $etapa, 'etapa_iniciada_em' => now(), 'erro' => null]);
-        GerarRelatorioJob::dispatch($pedido->id);
+        GerarRelatorioJob::despachar($pedido);
     }
 }

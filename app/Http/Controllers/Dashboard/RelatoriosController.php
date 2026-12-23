@@ -530,7 +530,7 @@ class RelatoriosController extends Controller
             'etapa_iniciada_em' => now(),
             'erro' => null,
         ]);
-        GerarRelatorioJob::dispatch($pedido->id);
+        GerarRelatorioJob::despachar($pedido);
 
         return response()->json(['success' => true, 'pedido' => $this->pedidos->paraTela($pedido->fresh())]);
     }

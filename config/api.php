@@ -1,5 +1,13 @@
 <?php
 
+// Exceções por conta nos dois limites de requisições. Pares inválidos conservam os limites gerais.
+$limitesPorConta = [];
+foreach (explode(',', (string) env('API_RATE_LIMIT_CONTAS', '')) as $par) {
+    if (preg_match('/^\s*([1-9]\d*)\s*:\s*([1-9]\d*)\s*$/D', $par, $valores)) {
+        $limitesPorConta[(int) $valores[1]] = (int) $valores[2];
+    }
+}
+
 // Desconto por VOLUME nas demais APIs (Felipe, 07/12/2026), no lugar do degrau "assinante" do
 // Integrador: preço por chamada, marginal, pela posição no mês da conta (só canal API, mês de São
 // Paulo). Padrão 1 a 500, Volume 501 a 2.000, Atacado 2.001 em diante: as três primeiras divisas da
@@ -480,6 +488,7 @@ return [
     'dispensa_cadastro' => ['registradores_matricula', 'registradores_certidao'],
 
     'rate_limit' => [
+        'contas' => $limitesPorConta,
         'por_minuto' => (int) env('API_RATE_LIMIT_POR_MINUTO', 60),
 
         // §9.4: o balde de cima, da CONTA. Sem ele, 20 tokens × 60/min = 1.200 req/min por conta,
@@ -692,6 +701,9 @@ return [
     | cartório sai do nosso caixa, então `isentas_teto_dia` limita o emolumento por dia de São Paulo.
     */
     'relatorios' => [
+        'fila' => env('API_RELATORIOS_FILA', 'parceiro'),
+        'sonda_idade_maxima_minutos' => 10,
+        'cib_documento_padrao' => env('API_CIB_DOCUMENTO_PADRAO', '63112970000107'),
         'contas' => array_values(array_filter(array_map('intval', explode(',', (string) env('API_RELATORIOS_CONTAS', ''))))),
         'isentas' => array_values(array_filter(array_map('intval', explode(',', (string) env('API_RELATORIOS_ISENTAS', ''))))),
         'marca_ficha' => array_values(array_filter(array_map('intval', explode(',', (string) env('API_RELATORIOS_MARCA_FICHA', ''))))),

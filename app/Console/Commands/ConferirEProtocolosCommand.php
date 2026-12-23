@@ -36,7 +36,7 @@ class ConferirEProtocolosCommand extends Command
                     // Reagenda já ao despachar: com a fila cheia, a mesma leitura não sai duas vezes.
                     if (! ($c['ep_final'] ?? false) && ($p->proxima_verificacao_em === null || $p->proxima_verificacao_em->isPast())) {
                         $p->update(['proxima_verificacao_em' => now()->addMinutes(30)]);
-                        AndarEProtocoloJob::dispatch($p->id, 'acompanhar');
+                        AndarEProtocoloJob::dispatch($p->id, 'acompanhar')->onQueue($p->filaParceiro() ?? 'rpa');
                     }
 
                     return;
@@ -48,7 +48,7 @@ class ConferirEProtocolosCommand extends Command
                 $quando = $c['reconciliar_em'] ?? $c['confirmado_em'] ?? null;
                 if (! ($c['ep_conferencia_humana'] ?? false) && $quando !== null
                     && Carbon::parse($quando)->addMinutes(($c['ep_fase'] ?? '') === 'preparacao' ? 30 : 0)->isPast()) {
-                    AndarEProtocoloJob::dispatch($p->id, 'reconciliar');
+                    AndarEProtocoloJob::dispatch($p->id, 'reconciliar')->onQueue($p->filaParceiro() ?? 'rpa');
                 }
             });
 

@@ -40,7 +40,7 @@ class ConferirOrcamentosCadeiaCommand extends Command
                     if ($acao === 'pedir' && (int) ($c['pedido_tentativas'] ?? 0) >= CadeiaDominialRobo::MAX_TENTATIVAS_PEDIDO) {
                         return;
                     }
-                    $this->despachar($p, $acao, fn () => AndarCadeiaDominialJob::dispatch($p->id, $acao));
+                    $this->despachar($p, $acao, fn () => AndarCadeiaDominialJob::dispatch($p->id, $acao)->onQueue($p->filaParceiro() ?? 'rpa'));
 
                     return;
                 }
@@ -61,7 +61,7 @@ class ConferirOrcamentosCadeiaCommand extends Command
                 $proxima = $c['quitar_proxima_em'] ?? null;
                 $perdido = (int) ($c['quitar_tentativas'] ?? 0) === 0 && now()->gte(Carbon::parse($c['aprovado_em'])->addMinutes(30));
                 if (($proxima !== null && now()->gte(Carbon::parse($proxima))) || $perdido) {
-                    $this->despachar($p, 'quitar', fn () => QuitarCadeiaDominialJob::dispatch($p->id));
+                    $this->despachar($p, 'quitar', fn () => QuitarCadeiaDominialJob::dispatch($p->id)->onQueue($p->filaParceiro() ?? 'rpa'));
                 }
             });
 

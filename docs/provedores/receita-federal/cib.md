@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-22
+atualizado: 2026-12-23
 owner: OficialData
 tags: [provedor, receita-federal, cib, sinter, rpa, imovel]
 ---
@@ -101,7 +101,7 @@ escrita é atômica: grava um `.tmp` e depois faz `rename`.
 
 | Arquivo | Conteúdo |
 |---|---|
-| `pedidos/<id>.json` | `{id, cib}` ou `{id, municipio, uf, inscricao}`, mais `criado_em` |
+| `pedidos/<id>.json` | `{id, cib}` ou `{id, municipio, uf, inscricao}`, mais `criado_em` e, para jobs, `expira_em` |
 | `respostas/<id>.json` | `{id, status, imovel?, municipio_ibge?, mensagem, consultado_em}` |
 | `status.json` | batimento a cada 30 s: `{ts, sessao, atendidos, logins_hoje, consultas_hora}` |
 
@@ -111,9 +111,18 @@ escrita é atômica: grava um `.tmp` e depois faz `rename`.
   - `cidade_sem_cib`: a cidade ainda não está na lista do Sinter;
   - `indisponivel`: sem sessão, freio do login ou freio por hora; não cobra;
   - `erro`: 5xx repetido ou pedido expirado; o Laravel tenta de novo.
-- O Laravel (`App\Services\Consultas\Cib\CibConsultaService`) espera 150 s, tempo que cabe um
-  login com captcha, e apaga o pedido ao desistir. O atendente descarta pedido com mais de 145 s e
-  apaga resposta não lida em 10 min.
+- [x] O `ProcessarConsultaJob` deriva o UUID de lote, tipo e ID do alvo. O primeiro pedido espera
+  até 150 s. Sem resposta, preserva o arquivo e libera o worker por `consultas.cib.release_segundos`
+  (30 s). Nas voltas procura a resposta antes de verificar o batimento ou escrever. O arquivo
+  `.json.atendendo` também indica um pedido em curso. A espera não alimenta o disjuntor.
+- O prazo de `consultas.cib.espera_total_minutos` (30 min) começa na primeira passagem. O atendente
+  usa `expira_em` e preserva respostas do CIB por uma hora. A chamada síncrona sem esse campo
+  mantém o descarte após 145 s e espera de até 150 s. A CND Federal mantém seus próprios prazos.
+- Sem batimento, o job aguarda o religador por `consultas.cib.atendente_parado_minutos` (10 min).
+  Esgotado o prazo de parada (`indisponivel`) ou o total (`expirado`), remove o pedido e encerra
+  como falha. No [documento de parceiro](../../plataforma/api/relatorios.md) volta o valor integral.
+- Ao publicar, atualizar também o processo do atendente. O lançador `cib-atendente.sh` copia os
+  arquivos na partida e não substitui o processo ativo.
 - O batimento sai por timer, independente do laço, com `ocupado` durante o atendimento. Assim um
   login de minutos não parece atendente morto ao religador.
 
@@ -134,10 +143,11 @@ escrita é atômica: grava um `.tmp` e depois faz `rename`.
 - Comprovante nosso em ficha (imóvel, endereço, áreas e o aviso do dono).
 - Preço na tela: `CONSULTA_CREDITOS_CIB_IMOVEL` (R$ 1,00). Custo do provedor: R$ 0,04 (captcha
   rateado).
-- Fechada: a chave fica comentada em `advocacia.fontes_publicas_liberadas`, e a API `cib-imovel`
-  tem `integravel()` falso. Abrir só depois da prova real.
+- Fonte pública e API `cib-imovel` liberadas após as [provas de 22/12/2026](smokes.md).
 
 ## Log
+
+- 23/12/2026 | Fila por lote e alvo com retomada tardia, prazo total e espera do religador validados com o atendente simulado.
 
 - 22/12/2026: o CIB entra nos relatórios do imóvel (Posso comprar?, Pronto para anunciar, Kit da
   escritura) quando o pedido traz o código ou a inscrição, e no relatório novo "Meu imóvel está

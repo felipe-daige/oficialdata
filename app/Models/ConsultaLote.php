@@ -154,9 +154,19 @@ class ConsultaLote extends Model
                     ->where('creditos_cobrados', '<=', 0)));
     }
 
-    /**
-     * Usuário dono do lote.
-     */
+    /** Retomadas seguem a origem do lote, inclusive após o fechamento. */
+    public function filaParceiro(): ?string
+    {
+        if ($this->origem === self::ORIGEM_PARCEIRO) {
+            return data_get($this->resultado_resumo, 'documento_parceiro.doc') === \App\Services\Api\DocumentosPessoaApi::NACIONAL
+                ? config('api.busca_nacional.fila')
+                : config('api.relatorios.fila');
+        }
+
+        return $this->origem === self::ORIGEM_RELATORIO && ($this->resultado_resumo['relatorio_parceiro'] ?? false)
+            ? config('api.relatorios.fila') : null;
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

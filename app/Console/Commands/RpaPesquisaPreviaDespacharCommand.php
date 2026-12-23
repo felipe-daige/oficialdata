@@ -35,11 +35,11 @@ class RpaPesquisaPreviaDespacharCommand extends Command
             ->where('enfileirado_em', '<', now()->subSeconds(self::ESQUECIDO_APOS_SEGUNDOS))
             ->orderBy('enfileirado_em')
             ->orderBy('id')
-            ->get(['id', 'conta'])
+            ->get(['id', 'conta', 'referencia_tipo', 'referencia_id', 'consulta_lote_id'])
             ->unique('conta');
 
         foreach ($pedidos as $pedido) {
-            ProcessarPesquisaPreviaRpaJob::dispatch($pedido->id)->onQueue('rpa');
+            ProcessarPesquisaPreviaRpaJob::dispatch($pedido->id)->onQueue($pedido->fila());
         }
 
         if ($pedidos->isNotEmpty()) {

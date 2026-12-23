@@ -19,7 +19,7 @@ class PesquisaPreviaPedido extends Model
 {
     use HasFactory;
 
-    /** Aceito por nós e na fila serial da conta — nada aconteceu no portal ainda. */
+    /** Aceito por nós e na fila serial da conta. */
     public const ENFILEIRADO = 'enfileirado';
 
     public const CRIADO = 'criado';
@@ -57,6 +57,17 @@ class PesquisaPreviaPedido extends Model
         'respondido_em' => 'datetime',
         'conferido_em' => 'datetime',
     ];
+
+    /** A próxima prévia da conta ONR pode ser de outro canal. */
+    public function fila(): string
+    {
+        $id = $this->consulta_lote_id ?? ($this->referencia_tipo === 'consulta_lote' ? $this->referencia_id : null);
+        if ($id !== null) {
+            return ConsultaLote::find($id, ['id', 'origem', 'resultado_resumo'])?->filaParceiro() ?? 'rpa';
+        }
+
+        return 'rpa';
+    }
 
     public function user(): BelongsTo
     {

@@ -195,7 +195,7 @@ class LeituraMatriculaService
             return $leitura->refresh();
         }
 
-        LerMatriculaJob::dispatch($leitura->id);
+        LerMatriculaJob::dispatch($leitura->id)->onQueue($origem === 'documento' ? config('api.relatorios.fila') : null);
 
         return $leitura;
     }

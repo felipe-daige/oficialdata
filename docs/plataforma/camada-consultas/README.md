@@ -1,9 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-12-22
+atualizado: 2026-12-23
 owner: Felipe / Claude
 tags: [consultas, motor, fonte, provider, estorno, breaker]
 ---
+
+## Filas do parceiro
+
+- [x] 23/12/2026 | [Documentos e relatórios](../api/relatorios.md#fila-e-requisições-por-conta) seguem a fila de origem. `ReprocessarPendenciasParceiroJob` agrupa o reteste por lote com a decisão de entrega, reagendamento ou estorno. A espera do [CIB](../../provedores/receita-federal/cib.md) amplia a janela do lote para o vigia.
 
 ## Controle por provedor
 

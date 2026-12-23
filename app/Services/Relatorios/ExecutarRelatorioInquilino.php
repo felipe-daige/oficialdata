@@ -113,12 +113,12 @@ class ExecutarRelatorioInquilino
 
     private function esperar(RelatorioPedido $pedido): void
     {
-        GerarRelatorioJob::dispatch($pedido->id)->delay(now()->addSeconds(max(1, (int) config('relatorios.espera_segundos', 15))));
+        GerarRelatorioJob::despachar($pedido)->delay(now()->addSeconds(max(1, (int) config('relatorios.espera_segundos', 15))));
     }
 
     private function avancar(RelatorioPedido $pedido, string $etapa): void
     {
         $pedido->update(['etapa' => $etapa, 'etapa_iniciada_em' => now(), 'erro' => null]);
-        GerarRelatorioJob::dispatch($pedido->id);
+        GerarRelatorioJob::despachar($pedido);
     }
 }

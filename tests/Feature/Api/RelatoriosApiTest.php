@@ -144,6 +144,7 @@ it('conta isenta abre sem saldo, com a marca da Ficha; a mesma referência não 
     expect($p->isento())->toBeTrue()->and(data_get($p->composicao, 'marca'))->toBe('ficha')->and(data_get($p->composicao, 'ficha_pedido'))->toBe(1)
         ->and(app(SaldoService::class)->getBalance($owner->fresh()))->toEqual(0.0);
     Bus::assertDispatchedTimes(GerarRelatorioJob::class, 2);
+    Bus::assertDispatched(GerarRelatorioJob::class, fn ($job) => $job->pedidoId === $p->id && $job->queue === 'parceiro');
 
     $this->postJson('/v1/relatorios/relatorio-bens', corpoBens(['marca' => 'ficha']), hRelatorios($t))->assertStatus(202);
 });
