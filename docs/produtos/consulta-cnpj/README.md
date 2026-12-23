@@ -912,7 +912,8 @@ Regularidade fiscal de pessoa jurídica. Estado medido em **2026-08-15**.
 
 Desde 23/12/2026 a exportação do lote é o [Resultado da Consulta](../../plataforma/pdf.md#resultado-da-consulta):
 página 1 com o resultado por fonte e, atrás, o comprovante de cada fonte seguido do documento do órgão. Lote com
-mais de 10 documentos sai em ZIP pela fila, em Meus Arquivos. A opção de senha saiu.
+mais de 10 documentos sai em ZIP pela fila, em Meus Arquivos. "Proteger com senha" cifra cada PDF com o documento
+da empresa própria.
 
 ## Resultado da consulta — interface (2026-09-07)
 
@@ -1604,6 +1605,7 @@ confirmou essas falhas; mantidas fora do escopo.
 ### Log de progresso
 
 - 23/12/2026 | Baixar do lote entrega o Resultado da Consulta com comprovantes anexados; acima de 10 documentos, ZIP pela fila.
+- 23/12/2026 | Senha de volta no Baixar do lote (cifra pelo `qpdf` depois da junção, inclusive nos PDFs do ZIP).
 
 - 22/12/2026 | O Estúdio resolve uma ou várias pessoas e preserva a identidade do pedido ao repetir o envio.
 

@@ -35,6 +35,7 @@ use App\Support\Dinheiro;
 use App\Support\Documento;
 use App\Support\PapelParticipante;
 use App\Support\Pdf\Resultado;
+use App\Support\Reports\SenhaPdf;
 use App\Support\Uf;
 use App\Support\VinculoParticipante;
 use Carbon\Carbon;
@@ -4778,7 +4779,8 @@ class ConsultaController extends Controller
                 ->with('export_erro', 'Este lote não possui resultados para exportar.');
         }
 
-        $plano = Resultado::plano($lote);
+        // Senha de abertura: o documento da empresa própria, anunciado na tela antes do download (SenhaPdf).
+        $plano = Resultado::plano($lote, $request->boolean('senha') ? SenhaPdf::documento() : null);
         if (! $plano['fila']) {
             return $this->comTokenDownload(response(app(Resultado::class)->pdf($lote, $plano), 200, [
                 'Content-Type' => 'application/pdf',
@@ -4787,7 +4789,7 @@ class ConsultaController extends Controller
         }
 
         $relatorio = (array) ($lote->resultado_resumo['relatorio'] ?? []);
-        $mesmaVersao = ($relatorio['versao'] ?? null) === Resultado::versao($lote);
+        $mesmaVersao = ($relatorio['versao'] ?? null) === Resultado::versao($lote, $plano['senha']);
         if ($mesmaVersao && ($relatorio['status'] ?? null) === 'pronto' && Storage::disk('local')->exists((string) ($relatorio['caminho'] ?? ''))) {
             return $this->comTokenDownload(Storage::disk('local')->download($relatorio['caminho']), $request);
         }

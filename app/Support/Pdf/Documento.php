@@ -27,7 +27,8 @@ final class Documento
      * página em que a folha começa chega às views em `$paginaDe[nome]`, já na medição final.
      *
      * @param  list<string>  $anexos  Caminhos absolutos autorizados pelo chamador (AnexosPdf::caminho).
-     * @param  ?string  $senha  Senha de abertura. Só para documento de uma parte e sem anexos: a junção não preserva a cifra.
+     * @param  ?string  $senha  Senha de abertura. A parte única sai cifrada pelo dompdf; o documento juntado, pelo qpdf
+     *                          depois da junção, que não preserva a cifra das partes.
      * @return string Bytes do PDF, com os anexos originais ao final, na ordem dada.
      */
     public static function render(
@@ -68,9 +69,6 @@ final class Documento
         $blocos = self::blocos($paginas, $paginasPorParte);
         $dados['anexas'] = $paginasAnexas;
         $unicaParte = count($blocos) === 1;
-        if ($senha !== null && (! $unicaParte || $paginasAnexas !== 0)) {
-            throw new InvalidArgumentException('A senha de abertura exige um documento de uma parte, sem anexos.');
-        }
         // Página em que começa cada folha marcada com 'parte' => nome, e a dos anexos do fim: o índice e as
         // remissões ("Pág. 6") de uma folha anterior leem daqui.
         $dados['paginaDe'] = [];
@@ -125,6 +123,14 @@ final class Documento
             $info = (new Process(['pdfinfo', $saida]))->setTimeout(30)->mustRun();
             if (! preg_match('/^Pages:\s+(\d+)/m', $info->getOutput(), $m) || (int) $m[1] !== $total) {
                 throw new RuntimeException('A quantidade de páginas mudou ao juntar as partes do PDF.');
+            }
+            if ($senha !== null) {
+                // Mesma regra da parte única: quem recebe abre e imprime; a senha de dono é aleatória e descartada.
+                // O pdfunite deixa o /Size do trailer fora de conta: o qpdf avisa (saída 3) e grava certo.
+                $cifrado = $dir.'/cifrado.pdf';
+                (new Process(['qpdf', '--warning-exit-0', '--encrypt', '--user-password='.$senha, '--owner-password=dono-'.bin2hex(random_bytes(16)),
+                    '--bits=256', '--print=full', '--modify=none', '--extract=n', '--', $saida, $cifrado]))->setTimeout(120)->mustRun();
+                $saida = $cifrado;
             }
 
             return File::get($saida);

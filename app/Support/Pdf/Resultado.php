@@ -69,11 +69,12 @@ final class Resultado
     public function __construct(private Comprovante $comprovante, private ComprovanteArquivador $arquivador) {}
 
     /**
-     * O que o lote pede: os documentos, quantas partes do dompdf, se vira ZIP e se cabe na requisição.
+     * O que o lote pede: os documentos, quantas partes do dompdf, se vira ZIP, se cabe na requisição e a senha
+     * de abertura de cada PDF, quando o download pediu.
      *
-     * @return array{documentos: list<array>, partes: int, zip: bool, fila: bool}
+     * @return array{documentos: list<array>, partes: int, zip: bool, fila: bool, senha: ?string}
      */
-    public static function plano(ConsultaLote $lote): array
+    public static function plano(ConsultaLote $lote, ?string $senha = null): array
     {
         $documentos = self::documentos($lote);
         $partes = array_sum(array_column($documentos, 'partes'));
@@ -82,7 +83,7 @@ final class Resultado
         }
         $zip = count($documentos) > self::DOCUMENTOS_NO_PDF || (count($documentos) > 1 && $partes > self::PARTES_POR_TAREFA);
 
-        return compact('documentos', 'partes', 'zip') + ['fila' => $zip || $partes > self::PARTES_NA_REQUISICAO];
+        return compact('documentos', 'partes', 'zip', 'senha') + ['fila' => $zip || $partes > self::PARTES_NA_REQUISICAO];
     }
 
     /**
@@ -148,7 +149,7 @@ final class Resultado
                 }
             }
 
-            return Documento::render('pdf.resultado.index', ['paginas' => $paginas, 'emitidoEm' => $paginas[0]['emitidoEm']]);
+            return Documento::render('pdf.resultado.index', ['paginas' => $paginas, 'emitidoEm' => $paginas[0]['emitidoEm']], senha: $plano['senha'] ?? null);
         } finally {
             foreach ($copias as $original => $copia) {
                 DocumentoSemRequerente::descartar($copia, $original);
@@ -157,9 +158,9 @@ final class Resultado
     }
 
     /** O Resultado de um documento do lote, sozinho. */
-    public function pdfDoDocumento(ConsultaLote $lote, array $documento): string
+    public function pdfDoDocumento(ConsultaLote $lote, array $documento, ?string $senha = null): string
     {
-        return $this->pdf($lote, ['documentos' => [$documento], 'zip' => false]);
+        return $this->pdf($lote, ['documentos' => [$documento], 'zip' => false, 'senha' => $senha]);
     }
 
     /** Lote acima de 10 documentos: o PDF do lote e o Resultado de cada documento num ZIP. */
@@ -172,7 +173,7 @@ final class Resultado
         }
         try {
             foreach ($plano['documentos'] as $i => $documento) {
-                $this->gravarDocumento($lote, $documento, $i, $pasta);
+                $this->gravarDocumento($lote, $documento, $i, $pasta, $plano['senha'] ?? null);
             }
             $this->fecharZip($lote, $plano, $pasta, $destino);
         } finally {
@@ -182,10 +183,10 @@ final class Resultado
     }
 
     /** Grava o Resultado de um documento na pasta do ZIP, com o número dele no lote. */
-    public function gravarDocumento(ConsultaLote $lote, array $documento, int $posicao, string $pasta): void
+    public function gravarDocumento(ConsultaLote $lote, array $documento, int $posicao, string $pasta, ?string $senha = null): void
     {
         $nome = sprintf('%03d-%s.pdf', $posicao + 1, Str::slug($documento['nome'] ?: 'documento').($documento['documento'] ? '-'.$documento['documento'] : ''));
-        if (file_put_contents($pasta.'/'.$nome, $this->pdfDoDocumento($lote, $documento)) === false) {
+        if (file_put_contents($pasta.'/'.$nome, $this->pdfDoDocumento($lote, $documento, $senha)) === false) {
             throw new RuntimeException('Não foi possível gravar o Resultado de um documento.');
         }
         gc_collect_cycles();
@@ -234,17 +235,18 @@ final class Resultado
     public static function agendar(ConsultaLote $lote, array $plano): void
     {
         $id = $lote->id;
-        $versao = self::versao($lote);
+        $versao = self::versao($lote, $plano['senha'] ?? null);
+        $senha = $plano['senha'] ?? null;
         $pasta = Storage::disk('local')->path('tmp/resultado-lote/'.$id.'-'.Str::lower(Str::random(8)));
         self::marcar($id, ['status' => 'gerando', 'versao' => $versao, 'pedido_em' => now()->toIso8601String()]);
         $tarefas = [];
         if ($plano['zip']) {
             foreach (self::fatias($plano['documentos']) as $fatia) {
-                $tarefas[] = static function () use ($id, $fatia, $pasta) {
+                $tarefas[] = static function () use ($id, $fatia, $pasta, $senha) {
                     is_dir($pasta) || mkdir($pasta, 0700, true);
                     $lote = ConsultaLote::findOrFail($id);
                     foreach ($fatia as $i => $documento) {
-                        app(self::class)->gravarDocumento($lote, $documento, $i, $pasta);
+                        app(self::class)->gravarDocumento($lote, $documento, $i, $pasta, $senha);
                     }
                 };
             }
@@ -271,10 +273,10 @@ final class Resultado
         })->dispatch();
     }
 
-    /** Muda o resultado do lote, muda o arquivo: o pronto só vale para a versão que o gerou. */
-    public static function versao(ConsultaLote $lote): string
+    /** Muda o resultado do lote ou a senha, muda o arquivo: o pronto só vale para a versão que o gerou. */
+    public static function versao(ConsultaLote $lote, ?string $senha = null): string
     {
-        return (string) ConsultaResultado::where('consulta_lote_id', $lote->id)->max('updated_at');
+        return ConsultaResultado::where('consulta_lote_id', $lote->id)->max('updated_at').($senha !== null ? ':senha' : '');
     }
 
     /** Só a chave `relatorio`: o resto do resumo tem outros escritores. */

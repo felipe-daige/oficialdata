@@ -2,7 +2,7 @@ name: oficialdata
 
 services:
   app:
-    image: felipedaige/oficialdata:app-20261123-nginx-amd64  # app-20261023-php8336 (PHP 8.3.36, PHP2Shell) + nginx 1.26.3-3+deb13u11 (nginx2root, CVE-2026-123007); receita docker/app/Dockerfile.nginx20261123 (2026-11-23)
+    image: felipedaige/oficialdata:app-20261223-qpdf-amd64  # app-20261123-nginx (PHP 8.3.36 + nginx deb13u11) + qpdf; receita docker/app/Dockerfile.qpdf20261223 (2026-12-23)
     restart: unless-stopped
     networks:
       - traefik-public
@@ -192,7 +192,7 @@ services:
   # Nunca subir junto com o projeto fichadoimovel. O entrypoint antigo executa migrations.
   app-ficha:
     profiles: [ficha-legado]
-    image: felipedaige/oficialdata:app-20261123-nginx-amd64
+    image: felipedaige/oficialdata:app-20261223-qpdf-amd64
     restart: unless-stopped
     networks:
       - traefik-public
@@ -252,7 +252,7 @@ services:
   # com o perfil: `docker compose --profile ficha-legado up -d worker-ficha scheduler-ficha`. Montam `.env.ficha`
   # direto, de propósito: subir um destes com a configuração da OficialData poria a fila dela para rodar.
   worker-ficha:
-    image: felipedaige/oficialdata:app-20261123-nginx-amd64
+    image: felipedaige/oficialdata:app-20261223-qpdf-amd64
     restart: unless-stopped
     user: "www-data"
     profiles: [ficha-legado]
@@ -277,7 +277,7 @@ services:
       FICHA_URL: https://fichadoimovel.com.br
 
   scheduler-ficha:
-    image: felipedaige/oficialdata:app-20261123-nginx-amd64
+    image: felipedaige/oficialdata:app-20261223-qpdf-amd64
     restart: unless-stopped
     profiles: [ficha-legado]
     command: php artisan schedule:work
@@ -301,7 +301,7 @@ services:
       FICHA_URL: https://fichadoimovel.com.br
 
   scheduler:
-    image: felipedaige/oficialdata:app-20261123-nginx-amd64  # app-20261023-php8336 (PHP 8.3.36, PHP2Shell) + nginx 1.26.3-3+deb13u11 (nginx2root, CVE-2026-123007); receita docker/app/Dockerfile.nginx20261123 (2026-11-23)
+    image: felipedaige/oficialdata:app-20261223-qpdf-amd64  # app-20261123-nginx (PHP 8.3.36 + nginx deb13u11) + qpdf; receita docker/app/Dockerfile.qpdf20261223 (2026-12-23)
     restart: unless-stopped
     # 🔴 Corrida de recuperação ANTES do `schedule:work`, medida 2026-09-22: a janela de 1h da
     # sessão eproc (tjsp-eproc:sessao-manter, */20) não sobrevive a QUALQUER restart deste
@@ -375,7 +375,7 @@ services:
       - app
 
   worker:
-    image: felipedaige/oficialdata:app-20261123-nginx-amd64  # app-20261023-php8336 (PHP 8.3.36, PHP2Shell) + nginx 1.26.3-3+deb13u11 (nginx2root, CVE-2026-123007); receita docker/app/Dockerfile.nginx20261123 (2026-11-23)
+    image: felipedaige/oficialdata:app-20261223-qpdf-amd64  # app-20261123-nginx (PHP 8.3.36 + nginx deb13u11) + qpdf; receita docker/app/Dockerfile.qpdf20261223 (2026-12-23)
     restart: unless-stopped
     # O app serve os comprovantes como www-data; o worker precisa gravá-los com o mesmo usuário.
     # Em root, a primeira gravação do mês cria a pasta sem leitura para o app e o download vira 404.
@@ -521,6 +521,7 @@ services:
   # não exista na máquina; `restart: unless-stopped` garante que, uma vez criado, ele volte sozinho
   # depois de reboot. Criar/recriar:  docker compose --profile test up -d app-test
   app-test:
+    # `qpdf` entrou na mesma tag em 2026-12-23 (cifra do PDF juntado); a anterior ficou em `-poppler-antes-qpdf`.
     # 🔴 `-poppler` desde 2026-11-11: a imagem de prod traz `poppler-utils` e `python3-fitz`
     # (`Dockerfile`, stage 3) e a de teste não trazia. Nove testes falhavam só por isso, e nenhum era
     # regressão — `pdftotext`/`pdftoppm` ausentes viram `errno=32 Broken pipe` e saem como `500`,

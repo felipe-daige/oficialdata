@@ -12,6 +12,8 @@
 #   * `AprofundamentoEmpresasTest` e `RelatorioBensTest` — leem o PDF gerado com `pdftotext` para
 #     conferir o texto da página. Sem o binário, `shell_exec` devolve `null`.
 #
+# `qpdf` (23/12/2026) cifra com a senha o PDF juntado pelo `pdfunite` (`App\Support\Pdf\Documento`).
+#
 # `python3-fitz` (PyMuPDF) entra pelo mesmo motivo: `DocumentoSemRequerente` chama
 # `ocultar_requerente.py`, que faz `import fitz`.
 #
@@ -32,9 +34,9 @@ FROM ${BASE}
 # `--no-install-recommends` pelo mesmo motivo da receita de prod: poppler arrasta um mundo de
 # recomendados que não servem a um runner de teste.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends poppler-utils python3-fitz \
+    && apt-get install -y --no-install-recommends poppler-utils python3-fitz qpdf \
     && rm -rf /var/lib/apt/lists/*
 
 # Falha o BUILD se algum binário não entrar: imagem de teste que mente sobre o que tem devolve
 # vermelho falso, que é exatamente o problema que esta receita existe para apagar.
-RUN pdftotext -v && pdftoppm -v && pdfinfo -v && python3 -c "import fitz; print('fitz', fitz.__doc__)"
+RUN pdftotext -v && pdftoppm -v && pdfinfo -v && qpdf --version && python3 -c "import fitz; print('fitz', fitz.__doc__)"

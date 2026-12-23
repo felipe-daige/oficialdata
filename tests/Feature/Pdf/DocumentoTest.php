@@ -102,6 +102,27 @@ it('conta 3 e 2 páginas de anexos sem carimbar nem alterar os PDFs de origem', 
     expect(array_map($hash, $anexos))->toBe($antes);
 });
 
+it('cifra com a senha o documento de uma parte e o juntado com anexo; quem tem a senha abre e imprime', function () {
+    $dom = new Dompdf;
+    $dom->loadHtml('Original folha 1');
+    $dom->render();
+    file_put_contents($anexo = $this->dirPdf.'/original.pdf', $dom->output());
+
+    foreach (['unica' => [], 'juntado' => [$anexo]] as $caso => $anexos) {
+        file_put_contents($this->arquivo, Documento::render('pdf.amostra', anexos: $anexos, senha: '11222333000181'));
+
+        $semSenha = new Process(['pdfinfo', $this->arquivo]);
+        expect($semSenha->run())->not->toBe(0, $caso);
+        $info = popplerBasePdf('pdfinfo', '-upw', '11222333000181', $this->arquivo);
+        expect($info)->toMatch('/^Encrypted:\s+yes \(print:yes copy:no change:no/m')
+            ->toMatch('/^Pages:\s+'.(1 + count($anexos)).'$/m');
+        if ($caso === 'juntado') {
+            expect($info)->toContain('algorithm:AES-256');
+            expect(popplerBasePdf('pdftotext', '-upw', '11222333000181', $this->arquivo, '-'))->toContain('Página 1 de 2', 'Original folha 1');
+        }
+    }
+});
+
 it('une três partes, preserva a ordem, a marca e a numeração global inclusive na última parte incompleta', function () {
     Storage::fake('local');
     $marca = new MarcaCliente(MarcaCliente::guardar([
