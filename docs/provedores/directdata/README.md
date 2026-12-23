@@ -239,6 +239,10 @@ de data nem de status. Sem isso `Bem.vinculo` não tem como ser resolvido e tudo
 
 **Pendência de smoke:** periodicidade da base. A irmã `Frotas` admite ser **anual**.
 
+### ConsultaVeicular — nacional por PLACA
+
+OpenAPI verificado em 18/12/2026. O [teste por placa](smokes.md#2026-12-18--consultas-por-placa) falhou também na estadual e na FIPE. Não interpretar falha como ausência de registro.
+
 ### `GET /api/ConsultaVeicularEstadual` — `PLACA` — R$ 1,90 — ✅ fecha
 
 ```

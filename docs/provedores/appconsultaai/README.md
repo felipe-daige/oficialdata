@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-16
+atualizado: 2026-12-18
 owner: Felipe
 tags: [provedor, appconsultaai, contrato, veicular, credito]
 ---
@@ -22,8 +22,9 @@ tags: [provedor, appconsultaai, contrato, veicular, credito]
 
 Corpo JSON: `{"documento": "...", "include_pdf": false}`.
 
-Resposta: `{query_id, cost_cents, pdf_base64, data}`. Sucesso = HTTP 200 com `data` presente; `cost_cents` é o valor efetivamente cobrado (centavos). Falha não é cobrada.
+Resposta: `{query_id, cost_cents, pdf_base64, data}`. Sucesso = HTTP 200 com `data` presente; `cost_cents` é o valor efetivamente cobrado (centavos). Em falha, conferir o extrato antes de concluir se houve débito.
 
+**Buskar Cadastral (18/12/2026)** — O GET de acompanhamento também devolve HTTP 200 com `pending` minúsculo. O provider compara somente com `PENDING` e pode encerrar antes do resultado. Ver [teste real](smokes.md#2026-12-18--buskar-cadastral).
 **202 (assíncrono):** o provider faz polling em `GET {base}/queries/{query_id}` até a conclusão (resolvido dentro do `AppConsultaAiProvider`, o chamador não vê o 202). Mapa de status do provider: 200+`data` = `sucesso` (billable); 408/429/5xx (e 202 sem conclusão no prazo) = `retry`; 400/422 = `erro_participante` (não billable); demais (401/403/404) = `fatal`.
 
 ## Gratuitos

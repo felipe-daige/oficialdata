@@ -277,6 +277,11 @@ tags: [backlog]
 - [ ] 18/12/2026: Ficha, Endereço mais recente: 1º pedido pago e confirmação da Sollos sobre a revenda da Quod, depois `FICHA_ENDERECO_RECENTE=todos` ([detalhe](produtos/ficha-do-imovel.md)).
 - [ ] 18/12/2026: Ficha, localizar pessoa: no ar, fontes liberadas na conta 161 e tela de fontes com o estado real; falta o 1º pedido pago ([detalhe](produtos/ficha-do-imovel.md)).
 - [x] 18/12/2026: localizar pessoa mais cara (R$ 19,90, R$ 9,90 e R$ 24,90) e três consultas novas na Ficha para conta liberada.
+- [x] 18/12/2026: Skynet respondeu à consulta por placa sem registro, conforme ledger do provedor.
+- [x] 18/12/2026: AppConsultaAi confirmou indisponibilidade das três bases veiculares por ID de consulta.
+- [ ] 18/12/2026: AppConsultaAi precisa reconhecer HTTP 200 com status pending minúsculo e distinguir NO_RECORD de falha técnica.
+- [x] 18/12/2026: [AppConsultaAi](provedores/appconsultaai/smokes.md) devolveu HTTP 502 na Base Nacional após recarga.
+- [x] 18/12/2026: Testadas três consultas por placa na Direct Data, sem retorno veicular. Ver [smokes](provedores/directdata/smokes.md).
 - [x] 18/12/2026: Ficha ganha a consulta avulsa Endereço mais recente, só com a Quod, atrás do portão.
 - [x] 18/12/2026 — Ficha apresenta a certidão unificada da Justiça Federal como nacional, sem seletor de UF.
 - [x] 18/12/2026 — Animações de Posso comprar e Pronto para anunciar na Ficha.
