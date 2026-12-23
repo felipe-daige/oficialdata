@@ -2743,3 +2743,4 @@ tags: [backlog]
 - [x] 22/12/2026. Recon grátis dos serviços públicos da Receita (Imóveis e Certidões e Validações): CND do portal novo com obra e ITR, RFFP sem captcha. [Registro](provedores/receita-federal/README.md#portal-de-serviços-o-que-serve-para-consultar-terceiros-recon-de-22122026-r-0).
 - [x] 22/12/2026. Representações fiscais para fins penais da Receita (`rfb_representacao_penal`), fonte grátis sem captcha, com o PDF da Receita no achado. [Registro](provedores/receita-federal/rffp.md).
 - [x] 23/12/2026. PDF da Ficha da Pessoa e da Empresa no Estúdio, com comprovantes anexados, no lugar da impressão da tela. [Registro](plataforma/pdf.md#ficha-da-pessoa-e-da-empresa).
+- [x] 23/12/2026. PDFs, PR 5: Dossiê do Caso com revisão da leitura com IA e ZIP com manifesto; saíram o dossiê antigo e o Dossiê Judicial. [Registro](plataforma/pdf.md#dossiê-do-caso).

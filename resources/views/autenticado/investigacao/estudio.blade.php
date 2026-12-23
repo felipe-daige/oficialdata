@@ -59,7 +59,7 @@
 <link rel="stylesheet" href="/css/estudio-esqueleto.css?v={{ filemtime(public_path('css/estudio-esqueleto.css')) }}">
 <link rel="stylesheet" href="/css/estudio-adicionar-alvo.css?v={{ filemtime(public_path('css/estudio-adicionar-alvo.css')) }}">
 </head>
-<body data-account="{{ $conta }}" data-saldo="{{ app(\App\Services\SaldoService::class)->getBalance(auth()->user()) }}"
+<body data-account="{{ $conta }}" data-dossie="{{ \App\Support\BuscaBens::dossieLiberado() ? 1 : 0 }}" data-saldo="{{ app(\App\Services\SaldoService::class)->getBalance(auth()->user()) }}"
       data-minimo="{{ (int) config('advocacia.sensivel.finalidade_min', 10) }}">
 <template id="catalogTemplate">
 <link rel="stylesheet" href="/css/consulta-cota.css?v={{ filemtime(public_path('css/consulta-cota.css')) }}">

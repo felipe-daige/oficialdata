@@ -293,7 +293,7 @@ class MontarRelatorio
     /**
      * A regra global de marca d'água (`AppServiceProvider::TIERS_COM_MARCA_DAGUA` + isenção do
      * trial), lida do DONO do pedido: o PDF nasce no worker, onde não há sessão, e o composer do
-     * `reports.layout` não alcança esta view. Mesmo critério do `DossieExport::marcaDagua`.
+     * `reports.layout` não alcança esta view. Mesmo critério do `RelatorioAcervo::marcaDagua`.
      */
     private function marcaDagua(RelatorioPedido $pedido): bool
     {

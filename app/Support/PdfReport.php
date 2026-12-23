@@ -24,26 +24,6 @@ final class PdfReport
     }
 
     /**
-     * A exceção da regra acima: A4 DEITADO.
-     *
-     * Existe para a apresentação do dossiê, que é a única peça do sistema feita para ser projetada
-     * e não lida na mão — slide em retrato desperdiça metade da tela e obriga a diminuir o corpo
-     * exatamente onde ele precisa ser grande. Relatório continua retrato; quem quiser deitar um
-     * relatório está resolvendo o problema errado.
-     */
-    public static function renderPaisagem(string $view, array $dados = []): DomPDF
-    {
-        return self::comFontes(Pdf::loadView($view, $dados)
-            ->setPaper('a4', 'landscape')
-            ->setOptions([
-                'isPhpEnabled' => true,
-                'isHtml5ParserEnabled' => true,
-                'isRemoteEnabled' => false,
-                'defaultFont' => 'DejaVu Sans',
-            ]));
-    }
-
-    /**
      * Libera a Inter (`public/binary_files/fonts/`, declarada por `ParecerPdf::fontesCss()`).
      *
      * 🔴 O `setOptions` acima SUBSTITUI as opções do config, não mescla: o chroot vira

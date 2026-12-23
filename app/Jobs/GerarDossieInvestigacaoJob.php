@@ -3,10 +3,8 @@
 namespace App\Jobs;
 
 use App\Models\DossiePedido;
-use App\Services\Investigacao\DossieExport;
-use App\Services\Investigacao\DossiePacote;
-use App\Support\LimiteMemoria;
-use App\Support\PdfReport;
+use App\Services\Investigacao\DossieCaso;
+use App\Services\Investigacao\LeituraAssistida;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -17,21 +15,15 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Monta o dossiê fora da requisição.
+ * Monta o Dossiê do Caso fora da requisição, em uma ou duas passagens.
  *
- * 🔴 **Por que fila.** Medido no caso 20: 9 s sem imagens, e o mesmo dossiê com fachadas levou
- * 10 s só baixando foto (§6.1 da prospecção). Requisição HTTP não renderiza 39 páginas — e o
- * usuário fica olhando um spinner que o proxy pode cortar antes do fim.
+ * Sem leitura com IA: monta, renderiza e grava o pacote. Com ela, a primeira passagem só pede o
+ * texto à IA e para em `revisao`; a revisão devolve o pedido à fila e a segunda passagem
+ * renderiza com o texto revisado. A IA que falha não derruba o pedido: ele segue sem a folha 4.
  *
- * 🔴 **`tries = 1`.** Este job COBRA. Retry automático de trabalho pago é bug de dinheiro: a
- * cobrança acontece no controller, antes do despacho, e uma segunda execução entregaria o mesmo
- * arquivo já pago ou, pior, cobraria de novo se a lógica mudasse de lugar. Falhou, o pedido conta
- * o motivo e o usuário decide se pede outro.
- *
- * ⚠️ **O `memory_limit` é subido AQUI, e é metade da razão de a fila existir.** O pico medido é de
- * 130 MB sem imagens; com fachadas embutidas passa de 200 MB. Afrouxar o limite do container
- * inteiro para atender ao dossiê deixaria qualquer vazamento de qualquer outro caminho crescer
- * junto — o teto largo tem de valer só para este trabalho.
+ * 🔴 `tries = 1`: a cobrança é feita antes do despacho, e retry de trabalho pago é bug de
+ * dinheiro. `timeout = 540`, abaixo dos 600 s do worker: duas tentativas de 180 s da IA e a
+ * montagem cabem. O pior caso medido está em docs/plataforma/pdf.md ("Dossiê do Caso").
  */
 class GerarDossieInvestigacaoJob implements ShouldQueue
 {
@@ -39,77 +31,68 @@ class GerarDossieInvestigacaoJob implements ShouldQueue
 
     public int $tries = 1;
 
-    public int $timeout = 900;
+    public int $timeout = 540;
 
     public function __construct(public int $pedidoId) {}
 
-    public function handle(DossieExport $export, DossiePacote $pacote): void
+    public function handle(DossieCaso $dossie, LeituraAssistida $leitura): void
     {
-        $pedido = DossiePedido::with(['investigacao', 'user'])->find($this->pedidoId);
-
-        if ($pedido === null || ! $pedido->aberto()) {
+        $pedido = DossiePedido::with('investigacao')->find($this->pedidoId);
+        if ($pedido === null || $pedido->status !== DossiePedido::STATUS_FILA || $pedido->investigacao === null) {
             return;
         }
-
-        LimiteMemoria::garantir('768M');
-
-        $pedido->update(['status' => DossiePedido::STATUS_PROCESSANDO, 'iniciado_em' => now()]);
-
+        $pedido->update(['status' => DossiePedido::STATUS_PROCESSANDO, 'iniciado_em' => $pedido->iniciado_em ?? now()]);
+        $opcoes = $pedido->opcoes ?? [];
+        $dados = null;
         try {
-            $opcoes = $pedido->opcoes ?? [];
+            if (($opcoes['leitura'] ?? false) && ! array_key_exists('ia', $opcoes)) {
+                $dados = $dossie->montar($pedido->investigacao);
+                $texto = $leitura->ler($dados['fatos']);
+                DossieCaso::limpar($dados);
+                if ($texto !== null) {
+                    $pedido->update(['status' => DossiePedido::STATUS_REVISAO, 'opcoes' => ['ia' => $texto, 'fatos' => $dados['fatos']] + $opcoes]);
 
-            $dados = $export->montar(
-                $pedido->investigacao,
-                comImagens: (bool) ($opcoes['imagens'] ?? false),
-                comLeitura: (bool) ($opcoes['leitura'] ?? false),
-            );
-
-            $pdf = PdfReport::render('reports.dossie-investigacao.relatorio', $dados)->output();
-
-            // 🔴 O arquivo mora na raiz de Meus Arquivos do usuário: é de lá que a central lista,
-            // conta cota e permite excluir. Um diretório próprio exigiria ensinar as três coisas
-            // ao `ArquivoUsuarioService` para ganhar só um rótulo diferente.
-            $nome = Str::slug('dossie-'.($pedido->investigacao->nome ?: $pedido->investigacao->alvo_documento).'-'.$pedido->investigacao->id)
-                .'-'.now()->format('Ymd-His');
-
-            $path = "arquivos/{$pedido->user_id}/{$nome}.".(($opcoes['zip'] ?? true) ? 'zip' : 'pdf');
-
-            if ($opcoes['zip'] ?? true) {
-                $temporario = $pacote->gerar($dados, $pdf, storage_path('app/temp/'.$nome.'.zip'));
-                Storage::disk('local')->put($path, (string) file_get_contents($temporario));
-                @unlink($temporario);
-            } else {
-                Storage::disk('local')->put($path, $pdf);
+                    return;
+                }
+                $opcoes['ia'] = null;
+                $pedido->update(['opcoes' => $opcoes]);
             }
-
+            $dados = $dossie->montar($pedido->investigacao, $opcoes['ia'] ?? null);
+            $pdf = $dossie->pdf($dados);
+            $nome = Str::slug('dossie-'.($pedido->investigacao->nome ?: $pedido->investigacao->alvo_documento).'-'.$pedido->investigacao->id).'-'.now()->format('Ymd-His');
+            // Na raiz de Meus Arquivos do usuário: é de lá que a central lista, conta a cota e exclui.
+            $path = "arquivos/{$pedido->user_id}/{$nome}.zip";
+            $zip = tempnam(sys_get_temp_dir(), 'dossie-');
+            try {
+                $dossie->zip($dados, $pdf, $zip);
+                $fluxo = fopen($zip, 'rb');
+                Storage::disk('local')->put($path, $fluxo);
+                is_resource($fluxo) && fclose($fluxo);
+            } finally {
+                @unlink($zip);
+            }
             $pedido->update([
                 'status' => DossiePedido::STATUS_PRONTO,
                 'arquivo_path' => $path,
-                'hash_doc' => $dados['hashDoc'] ?? null,
-                'paginas' => preg_match_all('#/Type\s*/Page[^s]#', $pdf) ?: null,
+                'hash_doc' => $dados['hashDoc'],
+                'paginas' => count($dados['paginas']) + array_sum(array_column($dados['arquivos'], 'paginas')),
                 'bytes' => (int) Storage::disk('local')->size($path),
                 'concluido_em' => now(),
             ]);
         } catch (\Throwable $e) {
-            Log::error('Falha ao gerar dossiê de investigação', [
-                'pedido' => $pedido->id,
-                'investigacao' => $pedido->investigacao_id,
-                'erro' => $e->getMessage(),
-            ]);
-
+            Log::error('Falha ao gerar o Dossiê do Caso', ['pedido' => $pedido->id, 'investigacao' => $pedido->investigacao_id, 'erro' => $e->getMessage()]);
             $this->marcarErro($pedido, $e->getMessage());
+        } finally {
+            if ($dados !== null) {
+                DossieCaso::limpar($dados);
+            }
         }
     }
 
-    /**
-     * ⚠️ Memória exaurida é erro FATAL e não passa pelo `catch` acima — o worker morre e o pedido
-     * ficaria "processando" para sempre, com o usuário esperando uma tela que nunca muda. Este
-     * gancho é o que fecha a linha quando o processo cai por qualquer motivo.
-     */
+    /** Erro fatal (memória, tempo) não passa pelo `catch`: sem isto o pedido ficaria aberto para sempre. */
     public function failed(\Throwable $e): void
     {
         $pedido = DossiePedido::find($this->pedidoId);
-
         if ($pedido !== null && $pedido->aberto()) {
             $this->marcarErro($pedido, $e->getMessage());
         }
@@ -117,12 +100,7 @@ class GerarDossieInvestigacaoJob implements ShouldQueue
 
     private function marcarErro(DossiePedido $pedido, string $erro): void
     {
-        $pedido->update([
-            'status' => DossiePedido::STATUS_ERRO,
-            // A mensagem crua pode carregar caminho de servidor; o usuário lê um resumo e o log
-            // guarda o resto.
-            'erro' => Str::limit($erro, 300),
-            'concluido_em' => now(),
-        ]);
+        // A mensagem crua pode trazer caminho do servidor; o usuário lê um resumo e o log guarda o resto.
+        $pedido->update(['status' => DossiePedido::STATUS_ERRO, 'erro' => Str::limit($erro, 300), 'concluido_em' => now()]);
     }
 }

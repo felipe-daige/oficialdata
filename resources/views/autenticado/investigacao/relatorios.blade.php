@@ -28,17 +28,6 @@
                 </a>
             </article>
         @endforeach
-        @if($precoJudicial !== null)
-            <article>
-                <h2>Judicial</h2>
-                <p>Certidões e processos de um CPF ou CNPJ. As fontes são cobradas conforme o orçamento.</p>
-                <div class="offerPrice">
-                    Serviço a partir de
-                    <strong>R$ {{ number_format($precoJudicial, 2, ',', '.') }}</strong>
-                </div>
-                <a class="primary" href="{{ route('app.relatorios.judicial') }}">Escolher Judicial</a>
-            </article>
-        @endif
     </section>
     <h2 id="pedidos">Meus Pedidos</h2>
     <form class="reportFilters" method="get" action="{{ route('app.relatorios.historico') }}#pedidos">

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-22
+atualizado: 2026-12-23
 owner: Felipe
 tags: [produtos, relatorios, dossie, due-diligence, comercial]
 ---
@@ -166,6 +166,8 @@ gov.br, e só voltam depois de uma emissão real conferida.
 Log: 02/11/2026 — Continuação a partir das três modalidades existentes, mantendo acesso somente admin. Três regressões reproduzidas antes da correção; validação final: **57 testes/366 asserções** e Pint em cinco arquivos. Banco exclusivo, HTTP bloqueado e disco de teste. Chromium com Blade real: admin/equipe em 1440/390 px, claro/escuro, alternância de tema, arquivo comum preservado e grupo judicial oculto para equipe; oito cenários sem erros JS/overflow. Revisão visual da peça isolada; casca da fixture conserva sobreposição preexistente da sidebar no desktop e rótulos comprimidos no resumo mobile. Evidências em `assets-privados/dossie-judicial-continuacao-20261102/`. Celular emulado. Sem nova consulta paga ou alteração de pedidos/PDFs de clientes; esta rodada não homologa execução paga nas origens.
 
 ## Dossiê Judicial com três modalidades e mapa — 02/11/2026
+
+> 🔴 **Removido em 23/12/2026** com o redesenho dos PDFs ([Dossiê do Caso](../../plataforma/pdf.md#dossiê-do-caso)): tela, rotas, job, serviços, PDF e testes do Dossiê Judicial saíram. Os pedidos `judicial_*` antigos continuam em `relatorio_pedidos`, sem tela própria. O que segue é história.
 
 - [x] Um configurador administrativo em `/app/relatorios/judicial`: **Certidões R$ 9,90**, **Varredura processual R$ 19,90** e **Dossiê aprofundado R$ 29,90**, valores do serviço **mais as fontes aplicáveis**. Autoridade dos valores e escopos: `DossieJudicial::CLASSES`. A opção aprofundada reúne certidões e descoberta independentes, com detalhamento já disponível no acervo; não promete consulta nova por CNJ, páginas adicionais ou monitoramento.
 - [x] Seleção das 27 UFs pelo SVG canônico `_mapa-ufs`, teclado e botões equivalentes; filtros Estadual, Federal, Trabalhista e Tribunais superiores. Cor representa alguma fonte estadual/regional candidata ao documento/modalidade/esfera; contorno representa a seleção. Fonte de escopo próprio fica separada e não pinta os 27 estados. “Selecionar todas” seleciona UFs, sem prometer cobertura nacional integral. Certidão CJF conserva as regiões efetivamente emitidas; CNDT é BNDT, não carteira processual trabalhista.

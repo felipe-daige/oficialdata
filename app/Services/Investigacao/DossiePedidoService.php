@@ -8,9 +8,11 @@ use App\Models\Investigacao;
 use App\Models\User;
 use App\Services\Entitlements\EntitlementService;
 use App\Services\SaldoService;
+use App\Support\HoraBr;
 
 /**
- * Quem pode pedir um dossiê, quanto custa, e o que impede um segundo pedido igual.
+ * Quem pode pedir o Dossiê do Caso, quanto custa, e o que impede um segundo pedido igual.
+ * A única opção é a leitura com IA, desmarcada por padrão.
  *
  * 🔴 **Custo marginal de gerar é ZERO** — é `select` no acervo mais render. O preço existe porque
  * este é o momento de maior disposição a pagar do produto: o dossiê é o que o cliente mostra ao
@@ -55,21 +57,12 @@ final class DossiePedidoService
             ->first();
     }
 
-    public function ultimoPronto(Investigacao $investigacao): ?DossiePedido
-    {
-        return DossiePedido::where('investigacao_id', $investigacao->id)
-            ->where('status', DossiePedido::STATUS_PRONTO)
-            ->latest('id')
-            ->first();
-    }
-
     /**
      * Abre o pedido, cobra e despacha.
      *
-     * @param  array<string,bool>  $opcoes
      * @return array{pedido:?DossiePedido,erro:?string}
      */
-    public function abrir(User $user, Investigacao $investigacao, array $opcoes): array
+    public function abrir(User $user, Investigacao $investigacao, bool $comLeitura): array
     {
         // 🔴 Um pedido em aberto por investigação. Dois cliques no botão gerariam dois arquivos
         // idênticos e DUAS cobranças — e a segunda seria indefensável, porque o usuário não pediu
@@ -84,11 +77,7 @@ final class DossiePedidoService
             'user_id' => $user->id,
             'investigacao_id' => $investigacao->id,
             'status' => DossiePedido::STATUS_FILA,
-            'opcoes' => [
-                'imagens' => (bool) ($opcoes['imagens'] ?? false),
-                'leitura' => (bool) ($opcoes['leitura'] ?? false),
-                'zip' => (bool) ($opcoes['zip'] ?? true),
-            ],
+            'opcoes' => ['leitura' => $comLeitura],
             'custo_reais' => $preco,
         ]);
 
@@ -99,7 +88,7 @@ final class DossiePedidoService
             $user,
             $preco,
             self::TIPO_LANCAMENTO,
-            'Dossiê da investigação '.($investigacao->nome ?: $investigacao->alvo_documento),
+            'Dossiê do Caso '.($investigacao->nome ?: $investigacao->alvo_documento),
             $pedido,
         )) {
             $pedido->update([
@@ -117,30 +106,38 @@ final class DossiePedidoService
     }
 
     /**
-     * O que a tela mostra sobre um pedido — sem expor caminho de arquivo.
+     * Grava a revisão do texto da IA e devolve o pedido à fila. Número que não está nos fatos
+     * volta como erro para quem revisa, em vez de sumir em silêncio.
      *
-     * @return array<string,mixed>
+     * @param  array{sintese?:array, hipoteses?:array, passos?:array}  $texto
+     * @return list<string> números recusados; vazio quando o pedido seguiu para a fila
      */
-    public function paraTela(?DossiePedido $pedido): ?array
+    public function revisar(DossiePedido $pedido, User $revisor, array $texto, bool $revisado): array
     {
-        if ($pedido === null) {
-            return null;
+        $opcoes = $pedido->opcoes ?? [];
+        $ia = $opcoes['ia'] ?? [];
+        $fatos = $opcoes['fatos'] ?? [];
+        $estranhos = [];
+        foreach (['sintese' => ['texto'], 'hipoteses' => ['hipotese', 'base', 'nao_afirma'], 'passos' => ['passo', 'motivo']] as $campo => $partes) {
+            $itens = [];
+            foreach ($ia[$campo] ?? [] as $i => $item) {
+                $novo = array_map(fn ($p) => LeituraAssistida::limpar((string) ($texto[$campo][$i][$p] ?? $item[$p])), array_combine($partes, $partes));
+                if (in_array('', $novo, true)) {
+                    continue;
+                }
+                array_push($estranhos, ...LeituraAssistida::estranhos(implode(' ', $novo), $fatos));
+                $itens[] = $novo + ['refs' => $item['refs'] ?? []];
+            }
+            $ia[$campo] = $itens;
         }
+        if ($estranhos !== []) {
+            return array_values(array_unique($estranhos));
+        }
+        $ia['conferidos'] = LeituraAssistida::contar($ia['sintese']);
+        $ia['revisada'] = $revisado ? ['por' => trim($revisor->name.' '.$revisor->sobrenome), 'em' => now(HoraBr::FUSO)->format('d/m/Y')] : null;
+        $pedido->update(['status' => DossiePedido::STATUS_FILA, 'opcoes' => ['ia' => $ia] + $opcoes]);
+        GerarDossieInvestigacaoJob::dispatch($pedido->id);
 
-        return [
-            'id' => $pedido->id,
-            'status' => $pedido->status,
-            'rotulo' => $pedido->rotuloStatus(),
-            'pronto' => $pedido->pronto(),
-            'aberto' => $pedido->aberto(),
-            'paginas' => $pedido->paginas,
-            'bytes' => $pedido->bytes,
-            'hash' => $pedido->hash_doc,
-            'custo' => (float) $pedido->custo_reais,
-            'erro' => $pedido->erro,
-            'opcoes' => $pedido->opcoes,
-            'pedido_em' => $pedido->created_at?->format('d/m/Y H:i'),
-            'concluido_em' => $pedido->concluido_em?->format('d/m/Y H:i'),
-        ];
+        return [];
     }
 }

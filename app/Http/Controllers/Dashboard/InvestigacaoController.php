@@ -314,114 +314,86 @@ class InvestigacaoController extends Controller
     ) {}
 
     /**
-     * Abre o pedido de dossiê: cobra e manda para a fila.
+     * A tela do Dossiê do Caso: pedir (com ou sem leitura por IA), revisar o texto da IA e baixar.
      *
-     * 🔴 Não gera nada aqui. Medido no caso 20: 9 s de montagem e render sem imagens, mais o
-     * pacote — e com fachadas embutidas passa de 200 MB de memória. Requisição HTTP não é lugar
-     * para isso, e a fila é o que permite subir o `memory_limit` só deste trabalho.
+     * 🔴 Gate PRÓPRIO, além do gate do módulo: esta tela COBRA. `dossie_publico` decide quem vê;
+     * admin sempre vê. A rota de download também recusa: esconder o botão e deixar a URL viva
+     * seria gate de fachada.
      */
-    public function dossie(Request $request, int $id): JsonResponse
+    public function dossieTela(int $id)
     {
-        if (! Auth::check()) {
-            return response()->json(['success' => false, 'error' => 'Não autenticado.'], 401);
-        }
+        $caso = $this->casoDoDossie($id);
+        $pedidos = DossiePedido::where(['user_id' => $caso->user_id, 'investigacao_id' => $caso->id])->latest('id')->limit(5)->get();
 
-        // 🔴 Gate PRÓPRIO do dossiê, além do gate do módulo. O canvas abriu ao público em
-        // 2026-08-30; o dossiê não. São coisas de prontidão diferente: esta rota COBRA, despacha
-        // para a fila e monta 39 páginas com imagens. Um gate só para as duas abriria a mais cara
-        // junto com a mais barata, sem ninguém decidir isso.
-        if (! BuscaBens::liberada() || ! BuscaBens::dossieLiberado()) {
-            return response()->json(['success' => false, 'error' => 'O dossiê ainda não está liberado.'], 403);
-        }
-
-        $user = Auth::user();
-        $investigacao = Investigacao::doUsuario($user->id)->whereKey($id)->first();
-
-        if ($investigacao === null) {
-            return response()->json(['success' => false, 'error' => 'Investigação não encontrada.'], 404);
-        }
-
-        $resultado = $this->dossiePedidos->abrir($user, $investigacao, [
-            'imagens' => $request->boolean('imagens'),
-            'leitura' => $request->boolean('leitura'),
-            'zip' => $request->boolean('zip', true),
-        ]);
-
-        if ($resultado['erro'] === 'sem_saldo') {
-            return response()->json([
-                'success' => false,
-                'error' => 'Saldo insuficiente para gerar o dossiê.',
-                'preco' => $this->dossiePedidos->precoPara($user),
-            ], 402);
-        }
-
-        return response()->json([
-            'success' => true,
-            'pedido' => $this->dossiePedidos->paraTela($resultado['pedido']),
-        ]);
+        return response()->view('autenticado.investigacao.dossie', [
+            'caso' => $caso,
+            'preco' => $this->dossiePedidos->precoPara(Auth::user()),
+            'aberto' => $pedidos->first(fn (DossiePedido $p) => $p->aberto()),
+            'prontos' => $pedidos->filter(fn (DossiePedido $p) => $p->pronto())->values(),
+            'falhou' => $pedidos->first()?->status === DossiePedido::STATUS_ERRO ? $pedidos->first() : null,
+        ])->header('Cache-Control', 'private, no-store');
     }
 
-    /** O polling da tela enquanto a fila trabalha. Leitura pura, não cobra. */
-    public function dossieStatus(int $id, int $pedido): JsonResponse
+    /** Abre o pedido: cobra antes de despachar e nunca abre um segundo enquanto houver um aberto. */
+    public function dossie(Request $request, int $id)
     {
-        if (! Auth::check()) {
-            return response()->json(['success' => false, 'error' => 'Não autenticado.'], 401);
-        }
+        $caso = $this->casoDoDossie($id);
+        $resultado = $this->dossiePedidos->abrir(Auth::user(), $caso, $request->boolean('leitura'));
+        $voltar = redirect()->route('app.investigacao.dossie.tela', ['id' => $caso->id]);
 
-        if (! BuscaBens::dossieLiberado()) {
-            return response()->json(['success' => false, 'error' => 'O dossiê ainda não está liberado.'], 403);
-        }
+        return $resultado['erro'] === 'sem_saldo'
+            ? $voltar->with('error', 'Saldo insuficiente para gerar o dossiê.')
+            : $voltar->with('success', 'Pedido recebido. Esta tela avisa quando o dossiê ficar pronto.');
+    }
 
-        $user = Auth::user();
-        $registro = DossiePedido::where('user_id', $user->id)
-            ->where('investigacao_id', $id)
-            ->whereKey($pedido)
-            ->first();
-
-        if ($registro === null) {
-            return response()->json(['success' => false, 'error' => 'Pedido não encontrado.'], 404);
-        }
-
-        return response()->json([
-            'success' => true,
-            'pedido' => $this->dossiePedidos->paraTela($registro),
-            'url' => $registro->pronto()
-                ? route('app.investigacao.dossie.baixar', ['id' => $id, 'pedido' => $registro->id])
-                : null,
+    /** Grava a revisão da leitura com IA (ou a dispensa) e devolve o pedido à fila. */
+    public function dossieRevisar(Request $request, int $id, int $pedido)
+    {
+        $caso = $this->casoDoDossie($id);
+        $registro = DossiePedido::where(['user_id' => $caso->user_id, 'investigacao_id' => $caso->id, 'status' => DossiePedido::STATUS_REVISAO])
+            ->whereKey($pedido)->firstOrFail();
+        $texto = $request->validate([
+            'sintese' => ['array', 'max:5'], 'sintese.*.texto' => ['nullable', 'string', 'max:400'],
+            'hipoteses' => ['array', 'max:3'], 'hipoteses.*.*' => ['nullable', 'string', 'max:400'],
+            'passos' => ['array', 'max:4'], 'passos.*.*' => ['nullable', 'string', 'max:200'],
         ]);
+        $estranhos = $this->dossiePedidos->revisar($registro, Auth::user(), $texto, $request->input('acao') === 'revisei');
+        $voltar = redirect()->route('app.investigacao.dossie.tela', ['id' => $caso->id]);
+
+        return $estranhos === []
+            ? $voltar->with('success', 'Revisão gravada. O dossiê está sendo montado.')
+            : $voltar->withInput()->withErrors(['revisao' => 'Estes números não estão no dossiê: '.implode(', ', $estranhos).'. Corrija ou apague a frase.']);
     }
 
     /**
-     * Entrega o arquivo.
-     *
-     * ⚠️ O escopo é (usuário, investigação, pedido) — nunca o caminho vindo do navegador. O
-     * arquivo mora na raiz de Meus Arquivos do próprio usuário, e é de lá que ele pode baixar de
-     * novo depois sem regerar (e sem pagar de novo).
+     * Entrega o pacote, ou só o PDF de dentro dele. O escopo é (usuário, caso, pedido), nunca um
+     * caminho vindo do navegador.
      */
-    public function dossieBaixar(int $id, int $pedido)
+    public function dossieBaixar(Request $request, int $id, int $pedido)
     {
-        if (! Auth::check()) {
-            abort(401);
-        }
-
-        // 🔴 A rota de DOWNLOAD também recusa. Esconder o botão e deixar a URL viva é gate de
-        // fachada — quem já tiver um pedido antigo, ou adivinhar `{id}/dossie/{pedido}/baixar`,
-        // passaria direto.
-        if (! BuscaBens::dossieLiberado()) {
-            abort(403);
-        }
-
-        $user = Auth::user();
-        $registro = DossiePedido::where('user_id', $user->id)
-            ->where('investigacao_id', $id)
-            ->whereKey($pedido)
-            ->first();
-
+        $caso = $this->casoDoDossie($id);
+        $registro = DossiePedido::where(['user_id' => $caso->user_id, 'investigacao_id' => $caso->id])->whereKey($pedido)->first();
         if ($registro === null || ! $registro->pronto() || ! Storage::disk('local')->exists($registro->arquivo_path)) {
             abort(404);
         }
+        if ($request->query('formato') !== 'pdf') {
+            return Storage::disk('local')->download($registro->arquivo_path, basename($registro->arquivo_path));
+        }
+        $zip = new \ZipArchive;
+        abort_unless($zip->open(Storage::disk('local')->path($registro->arquivo_path)) === true, 404);
+        $nome = collect(range(0, $zip->numFiles - 1))->map(fn ($i) => $zip->getNameIndex($i))->first(fn ($n) => ! str_contains($n, '/') && str_ends_with($n, '.pdf'));
+        $pdf = $nome ? $zip->getFromName($nome) : false;
+        $zip->close();
+        abort_if($pdf === false, 404);
 
-        return Storage::disk('local')->download($registro->arquivo_path, basename($registro->arquivo_path));
+        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="'.$nome.'"']);
+    }
+
+    private function casoDoDossie(int $id): Investigacao
+    {
+        abort_unless(BuscaBens::liberada() && BuscaBens::dossieLiberado(), 403, 'O dossiê ainda não está liberado.');
+
+        return Investigacao::doUsuario(Auth::id())->whereKey($id)->firstOrFail();
     }
 
     public function index(Request $request)
@@ -2352,14 +2324,6 @@ class InvestigacaoController extends Controller
                 'hipotese_confirmada_em' => $investigacao->alvo_confirmado_em,
             ],
             'legenda' => $this->legenda(),
-            // Preço do dossiê no rótulo do botão: este é o único botão pago da barra, e barra de
-            // ferramentas que cobra sem dizer quanto é armadilha.
-            'dossiePreco' => $this->dossiePedidos->precoPara(Auth::user()),
-            // Pedido que já está na fila (recarregar a página não pode perder o acompanhamento) e
-            // o último pronto, para reoferecer o download sem regerar — regerar cobra de novo.
-            'dossiePedido' => $this->dossiePedidos->paraTela(
-                $this->dossiePedidos->emAberto($investigacao) ?? $this->dossiePedidos->ultimoPronto($investigacao)
-            ),
         ];
 
         if ($this->isAjaxRequest($request)) {

@@ -36,7 +36,6 @@ class ArquivoUsuarioService
         $disk = Storage::disk(self::DISK);
         $arquivos = collect();
         $origens = null;
-        $judiciaisRestritos = array_flip($this->judiciaisRestritos($user));
 
         foreach ($this->raizesDoUsuario($user) as $origem => $raiz) {
             // O disco local já devolve tamanho e data na varredura. allFiles() descartava
@@ -59,7 +58,7 @@ class ArquivoUsuarioService
 
             foreach ($itens as $item) {
                 $path = $item->path();
-                if (isset($judiciaisRestritos[$path]) || ! $this->pathPermitido($path, $user)) {
+                if (! $this->pathPermitido($path, $user)) {
                     continue;
                 }
 
@@ -185,12 +184,6 @@ class ArquivoUsuarioService
     {
         $arquivos ??= $this->listar($user);
         $usado = (int) $arquivos->sum('tamanho_bytes');
-        // O gate administrativo restringe leitura, sem liberar artificialmente espaço da conta.
-        foreach ($this->judiciaisRestritos($user) as $path) {
-            if (Storage::disk(self::DISK)->exists($path)) {
-                $usado += max(0, (int) Storage::disk(self::DISK)->size($path));
-            }
-        }
         // Anexos individuais contam na quota, mas não aparecem na central compartilhada.
         $privados = Storage::disk(self::DISK)->listContents('arquivos/'.$user->id.'/mensagens-privadas', true);
         foreach ($privados as $item) {
@@ -296,7 +289,7 @@ class ArquivoUsuarioService
     public function localizar(User $user, string $id): ?array
     {
         $path = $this->pathDoIdentificador($id);
-        if ($path === null || ! $this->pathPermitido($path, $user) || in_array($path, $this->judiciaisRestritos($user), true)) {
+        if ($path === null || ! $this->pathPermitido($path, $user)) {
             return null;
         }
 
@@ -749,23 +742,6 @@ class ArquivoUsuarioService
         }
 
         return number_format($valor, 2, ',', '.').' TB';
-    }
-
-    /** @return list<string> */
-    private function judiciaisRestritos(User $user): array
-    {
-        $ator = app()->bound(\App\Support\AccountContext::class)
-            ? app(\App\Support\AccountContext::class)->actor() : (auth()->user() ?? $user);
-        if ($ator?->is_admin) {
-            return [];
-        }
-
-        return \App\Models\RelatorioPedido::where('user_id', $user->id)
-            ->whereIn('tipo', array_map(\App\Services\Relatorios\DossieJudicial::tipo(...), array_keys(\App\Services\Relatorios\DossieJudicial::CLASSES)))
-            ->get(['id', 'arquivo_path'])
-            // Inclui o caminho de trabalho, mesmo se a transação de conclusão sofreu rollback.
-            ->flatMap(fn ($pedido) => [$pedido->arquivo_path, 'arquivos/'.$user->id.'/dossie-judicial-'.$pedido->id.'.pdf'])
-            ->filter()->unique()->values()->all();
     }
 
     /** @return array<string, string> */

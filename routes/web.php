@@ -972,14 +972,6 @@ Route::middleware([
 
         Route::get('/', [$ctrl, 'index'])->name('index');
         Route::get('/historico', [$ctrl, 'historico'])->name('historico');
-        Route::get('/judicial', \App\Http\Controllers\Dashboard\RelatorioJudicialController::class)
-            ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('judicial');
-        Route::post('/judicial/orcamento', [\App\Http\Controllers\Dashboard\RelatorioJudicialController::class, 'orcamento'])
-            ->middleware([\App\Http\Middleware\EnsureAdmin::class, 'throttle:30,1'])->name('judicial.orcamento');
-        Route::post('/judicial', [\App\Http\Controllers\Dashboard\RelatorioJudicialController::class, 'store'])
-            ->middleware([\App\Http\Middleware\EnsureAdmin::class, 'throttle:10,1'])->name('judicial.store');
-        Route::get('/judicial/pedidos/{id}', [\App\Http\Controllers\Dashboard\RelatorioJudicialController::class, 'show'])
-            ->middleware(\App\Http\Middleware\EnsureAdmin::class)->whereNumber('id')->name('judicial.show');
         Route::get('/cobertura', [$ctrl, 'cobertura'])->middleware('throttle:30,1')->name('cobertura');
         Route::get('/alvos', [$ctrl, 'alvos'])->middleware('throttle:60,1,relatorios-alvos')->name('alvos');
         Route::post('/descobrir-alvo', [$ctrl, 'descobrirAlvo'])->middleware('throttle:5,1,relatorios-descoberta')->name('descobrir-alvo');
@@ -1110,12 +1102,13 @@ Route::middleware([
         // Leitura pura do acervo: devolve o mesmo painel de acompanhamento do card de
         // `/app/consultas`, para o drawer não deixar o nó parecendo que nada aconteceu.
         Route::get('/{id}/pedidos', [$ctrl, 'pedidos'])->whereNumber('id')->name('pedidos');
-        // 🔴 O DOSSIÊ. `dossie` COBRA (grátis só no plano de topo) e despacha para a fila — 39
-        // páginas e o pacote não cabem numa requisição. `dossieStatus` é o polling da tela e
-        // `dossieBaixar` entrega o arquivo, que também fica em Meus Arquivos.
+        // 🔴 O Dossiê do Caso. `dossie` COBRA (grátis só no plano de topo) e despacha para a
+        // fila; `dossieRevisar` devolve à fila o pedido com a leitura por IA revisada; o pacote
+        // também fica em Meus Arquivos.
+        Route::get('/{id}/dossie', [$ctrl, 'dossieTela'])->whereNumber('id')->name('dossie.tela');
         Route::post('/{id}/dossie', [$ctrl, 'dossie'])->whereNumber('id')->name('dossie');
-        Route::get('/{id}/dossie/{pedido}', [$ctrl, 'dossieStatus'])
-            ->whereNumber('id')->whereNumber('pedido')->name('dossie.status');
+        Route::post('/{id}/dossie/{pedido}/revisar', [$ctrl, 'dossieRevisar'])
+            ->whereNumber('id')->whereNumber('pedido')->name('dossie.revisar');
         Route::get('/{id}/dossie/{pedido}/baixar', [$ctrl, 'dossieBaixar'])
             ->whereNumber('id')->whereNumber('pedido')->name('dossie.baixar');
         // Catálogo completo dentro do canvas: ler o que existe e ligar no painel do nó o que este

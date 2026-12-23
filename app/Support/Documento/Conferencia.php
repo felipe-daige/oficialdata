@@ -46,6 +46,7 @@ final class Conferencia
         'proc' => 'Relatório processual',
         'doc' => 'Relatório',
         'rel' => 'Relatório de pessoa ou empresa',
+        'caso' => 'Dossiê do Caso',
     ];
 
     /** Monta o código assinado de um documento. */

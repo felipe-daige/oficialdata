@@ -94,8 +94,7 @@ it('abre o histórico no Estúdio apenas para o titular administrador e preserva
     $pagina = $this->actingAs($admin)->get($url)->assertOk();
     $pagina->assertSeeInOrder(['id="studioHeader"', '<h1>Relatórios</h1>', 'href="#pedidos"', '</header>', 'Escolher Essencial', 'id="pedidos"', 'class="reportFilters"'], false)
         ->assertSee(route('app.relatorios.index', ['tipo' => 'essencial']), false)
-        ->assertSee(route('app.relatorios.judicial'), false)
-        ->assertSee('Escolher Judicial');
+        ->assertDontSee('Escolher Judicial');
     $this->get($url.'&status=fila')->assertOk()
         ->assertViewIs('autenticado.investigacao.relatorios')
         ->assertSee('id="rail"', false)->assertSee('od-paginacao')
