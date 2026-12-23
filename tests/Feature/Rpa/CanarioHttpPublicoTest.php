@@ -190,7 +190,7 @@ it('cadência do canário é 10min com trava curta, independente do vigia', func
     $eventos = array_values(array_filter(app(\Illuminate\Console\Scheduling\Schedule::class)->events(),
         fn ($e) => str_contains($e->command ?? '', 'rpa:canario-publico')));
     expect($eventos)->toHaveCount(1)
-        ->and($eventos[0]->expression)->toBe('*/10 * * * *')
+        ->and($eventos[0]->expression)->toBe('5-59/10 * * * *')
         ->and($eventos[0]->expiresAt)->toBe(8);
 });
 

@@ -78,3 +78,27 @@ it('com o banco fora, o filtro deixa o despachar-avisos rodar e o tick segue', f
 
     expect($evento->filtersPass(app()))->toBeTrue();
 });
+
+it('nenhum minuto do dia liga mais de 15 comandos: cadência curta não empilha no :00', function () {
+    // 23/12/2026: tudo que roda de 5, 10, 15 ou 30 min e de hora em hora caía no :00 (41 processos PHP
+    // num minuto, 11 no seguinte). Comando novo de cadência curta escolhe o minuto menos cheio.
+    $eventos = app(Schedule::class)->events();
+    $porMinuto = [];
+    $inicio = \Illuminate\Support\Carbon::parse('2026-12-22 00:00', 'America/Sao_Paulo')->utc(); // terça-feira
+    for ($i = 0; $i < 1440; $i++) {
+        $this->travelTo($inicio->copy()->addMinutes($i));
+        $porMinuto[now()->setTimezone('America/Sao_Paulo')->format('H:i')] = count(array_filter($eventos, fn ($e) => $e->isDue(app())));
+    }
+    arsort($porMinuto);
+    $cheios = array_filter($porMinuto, fn ($n) => $n > 15);
+
+    expect($cheios)->toBe([], 'Minutos com mais de 15 comandos: '.json_encode(array_slice($porMinuto, 0, 8, true)));
+});
+
+it('vigia da caixa do ONR roda em segundo plano e não prende a rodada do minuto', function () {
+    // Medido 23/12/2026: uma passada levou 3 min e as 11 tarefas de 5 em 5 min da rodada esperaram.
+    $evento = eventoAgendado('onr:vigiar-caixa');
+
+    expect($evento->runInBackground)->toBeTrue()
+        ->and($evento->expiresAt)->toBe(15);
+});
