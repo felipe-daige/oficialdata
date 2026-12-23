@@ -84,7 +84,8 @@ export function paginaCasos(casos, parametros) {
     };
 }
 
-// As três telas curtas não têm etapas. Em todas, o pé fica fora da área rolável.
+// As telas curtas não têm etapas. Todas têm o mesmo tamanho, para a gaveta não
+// encolher entre um passo e outro, e o pé fica fora da área rolável.
 export async function conferirGaveta(page, titulo, acao, tamanho = "menor") {
     const painel = page.locator("dialog.gaveta[open]");
     await painel.locator("h2").first().waitFor();
@@ -99,7 +100,7 @@ export async function conferirGaveta(page, titulo, acao, tamanho = "menor") {
         const corpo = el.querySelector(".corpo"), pe = el.querySelector(".pe");
         const rect = el.getBoundingClientRect();
         return {
-            largura: Math.round(rect.width), fim: Math.round(rect.bottom),
+            largura: Math.round(rect.width), altura: Math.round(rect.height), fim: Math.round(rect.bottom),
             excesso: corpo.scrollWidth - corpo.clientWidth,
             fixo: pe.hidden || Math.abs(pe.getBoundingClientRect().bottom - rect.bottom) <= 2,
         };
@@ -109,9 +110,11 @@ export async function conferirGaveta(page, titulo, acao, tamanho = "menor") {
     if (width <= 760) {
         assert.equal(medidas.fim, height);
         assert.equal(medidas.largura, width);
+        assert.equal(medidas.altura, Math.round(height * .92), JSON.stringify({ titulo, medidas }));
         assert.ok(await painel.locator(".alca").isVisible());
     } else if (await painel.getAttribute("data-modo") === "flutuante") {
-        assert.equal(medidas.largura, tamanho === "menor" ? 420 : 560);
+        assert.equal(medidas.largura, Math.min(560, width - 24), JSON.stringify({ titulo, medidas }));
+        assert.equal(medidas.altura, height - 24, JSON.stringify({ titulo, medidas }));
     }
     return painel;
 }
