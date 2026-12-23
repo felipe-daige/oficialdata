@@ -292,6 +292,8 @@ class TrilhaRelatorio
         foreach ((array) config('relatorios.trf_processos', []) as $lista) {
             $chaves = array_merge($chaves, (array) $lista);
         }
+        // Processos do mapa próprio do Vigia: também tomam a UF do lote.
+        $chaves = array_merge($chaves, ComposicaoImovel::chavesProcessosVigia());
 
         return $this->estaduais = array_fill_keys($chaves, true);
     }

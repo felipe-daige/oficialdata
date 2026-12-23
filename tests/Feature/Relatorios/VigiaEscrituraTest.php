@@ -180,6 +180,149 @@ it('mapa do vigia acende só onde há matrícula, processos do TJ e protestos', 
     expect(app(ComposicaoImovel::class)->vigiaAcesa('MG'))->toBeFalse();
 });
 
+if (! function_exists('vigiaCatalogoReal')) {
+    /**
+     * Catálogo com as fontes REAIS do registro (tribunal, grau, busca por documento, tipo de pessoa) e a lista de
+     * disponíveis fixa. Sem `$disponiveis`: matrícula, protestos e todo processo dos mapas do vigia, compartilhado e próprio.
+     */
+    function vigiaCatalogoReal(?array $disponiveis = null): void
+    {
+        $disponiveis ??= array_values(array_unique(array_merge(
+            ['registradores_matricula', 'protestos'],
+            ...array_values(array_map(fn ($tj) => (array) ($tj['processos'] ?? []), (array) config('relatorios.tj'))),
+            ...array_values((array) config('relatorios.trf_processos')),
+            ...[ComposicaoImovel::chavesProcessosVigia()],
+        )));
+        app()->instance(App\Services\Advocacia\CatalogoFontesAvulsas::class, new class(app(FonteRegistry::class), $disponiveis) extends App\Services\Advocacia\CatalogoFontesAvulsas
+        {
+            public function __construct(FonteRegistry $registry, private array $todas)
+            {
+                parent::__construct($registry);
+            }
+
+            public function chavesDisponiveis(?string $tipoPessoa = null, ?int $userId = null): array
+            {
+                return $this->todas;
+            }
+        });
+    }
+}
+
+it('mapa próprio do vigia acende os 27 estados; sem ele, os estados novos apagam', function () {
+    vigiaCatalogoReal();
+    $acesas = array_keys(array_filter(app(ComposicaoImovel::class)->mapaVigia(), fn ($u) => $u['acesa']));
+    expect($acesas)->toBe(App\Services\Relatorios\ComposicaoEssencial::UFS);
+
+    // Só o mapa compartilhado com R1 a R4: os estados que dependem do mapa próprio ficam apagados.
+    vigiaCatalogoReal(array_values(array_diff(array_merge(['registradores_matricula', 'protestos'], ...array_values(array_map(
+        fn ($tj) => (array) ($tj['processos'] ?? []), (array) config('relatorios.tj')))), ComposicaoImovel::chavesProcessosVigia())));
+    $c = app(ComposicaoImovel::class);
+    foreach (['AP', 'ES', 'MA', 'MT', 'PA', 'PB', 'PE', 'PI', 'RN', 'RO', 'RR', 'RS'] as $uf) {
+        expect($c->vigiaAcesa($uf))->toBeFalse("{$uf} não devia acender sem o mapa próprio");
+    }
+    expect($c->vigiaAcesa('SP'))->toBeTrue();
+});
+
+it('vigia em estado novo: TJ e Justiça Federal da região, PDPJ só onde a fonte própria não cobre o grau para o tipo', function () {
+    vigiaCatalogoReal();
+    $c = app(ComposicaoImovel::class);
+
+    expect($c->pessoa('vigia', 'PF', 'PE'))->toBe(['PE' => ['tjpe_pje_primeiro_grau', 'tjpe_pje_segundo_grau', 'pdpj_processos_trf5_g1', 'trf5_pje_segundo_grau', 'protestos']])
+        ->and($c->pessoa('vigia', 'PJ', 'PE'))->toBe(['PE' => ['tjpe_pje_primeiro_grau', 'tjpe_pje_segundo_grau', 'pdpj_processos_trf5_g1', 'trf5_pje_segundo_grau', 'protestos']])
+        ->and($c->pessoa('vigia', 'PF', 'RS'))->toBe(['RS' => ['pdpj_processos_tjrs_g1', 'pdpj_processos_tjrs_g2', 'trf4_processos_primeiro_grau', 'trf4_processos_segundo_grau', 'protestos']])
+        ->and($c->pessoa('vigia', 'PF', 'MT'))->toBe(['MT' => ['tjmt_processos_primeiro_grau', 'tjmt_processos_segundo_grau', 'trf1_pje_primeiro_grau', 'pdpj_processos_trf1_g2', 'protestos']]);
+
+    // TJRN: o PJe tem prova só para CNPJ (mascara o CPF). Empresa vai pelo PJe; pessoa física, pelo PDPJ.
+    expect($c->pessoa('vigia', 'PJ', 'RN')['RN'])->toBe(['tjrn_pje_primeiro_grau', 'tjrn_pje_segundo_grau', 'pdpj_processos_trf5_g1', 'trf5_pje_segundo_grau', 'protestos'])
+        ->and($c->pessoa('vigia', 'PF', 'RN')['RN'])->toBe(['pdpj_processos_tjrn_g1', 'pdpj_processos_tjrn_g2', 'pdpj_processos_trf5_g1', 'trf5_pje_segundo_grau', 'protestos'])
+        // TJPB: o PDPJ do 1º grau fica de reserva para empresa; o do 2º grau entra sempre (não há PJe de 2º grau por documento).
+        ->and($c->processosVigia('PB', 'PJ'))->toBe(['tjpb_pje_primeiro_grau', 'pdpj_processos_tjpb_g2'])
+        ->and($c->processosVigia('PB', 'PF'))->toBe(['pdpj_processos_tjpb_g1', 'pdpj_processos_tjpb_g2']);
+
+    // Fonte própria fora do catálogo: o PDPJ assume o grau dela.
+    vigiaCatalogoReal(['registradores_matricula', 'protestos', 'tjrn_pje_segundo_grau', 'pdpj_processos_tjrn_g1', 'pdpj_processos_tjrn_g2']);
+    expect(app(ComposicaoImovel::class)->processosVigia('RN', 'PJ'))->toBe(['tjrn_pje_segundo_grau', 'pdpj_processos_tjrn_g1']);
+});
+
+it('estado antigo só ganha a Justiça Federal da região; R1 e Posso comprar? não mudam', function () {
+    vigiaCatalogoReal();
+    $c = app(ComposicaoImovel::class);
+    $essencial = app(App\Services\Relatorios\ComposicaoEssencial::class);
+
+    // SP: o TJ de antes e o TRF3 (CNPJ pelo PJe; CPF, sem prova no PJe, pelo PDPJ).
+    expect($c->pessoa('vigia', 'PJ', 'SP')['SP'])->toBe([...$essencial->processosDaUf('SP', 'PJ'), 'trf3_pje_primeiro_grau', 'trf3_pje_segundo_grau', 'protestos'])
+        ->and($c->pessoa('vigia', 'PF', 'SP')['SP'])->toBe([...$essencial->processosDaUf('SP', 'PF'), 'pdpj_processos_trf3_g1', 'pdpj_processos_trf3_g2', 'protestos'])
+        ->and($c->pessoa('vigia', 'PF', 'MG')['MG'])->toBe(['tjmg_eproc_primeiro_grau', 'tjmg_eproc_segundo_grau', 'trf6_eproc_processos', 'trf6_eproc_segundo_grau', 'protestos']);
+
+    // O mapa próprio do vigia não entra no mapa compartilhado: R1 a R4 seguem com o escopo e o preço de antes.
+    $proprias = ComposicaoImovel::chavesProcessosVigia();
+    foreach (['SP', 'PE', 'RS', 'RN'] as $uf) {
+        foreach (['PF', 'PJ'] as $tipo) {
+            $r2 = array_merge(...array_values($c->vendedor($tipo, $uf)));
+            $r1 = array_merge(...array_values($essencial->principal($tipo, $uf, [$uf])));
+            expect(array_intersect($r2, $proprias))->toBe([])
+                ->and(array_intersect($r1, $proprias))->toBe([])
+                ->and(array_intersect($essencial->processosDaUf($uf, $tipo), $proprias))->toBe([])
+                ->and(array_intersect($essencial->processosFederais($uf, $tipo), $proprias))->toBe([]);
+        }
+    }
+});
+
+it('nenhuma fonte do vigia nos 27 estados fica sem custo conhecido, e a rodada custa o protesto', function () {
+    vigiaCatalogoReal();
+    $c = app(ComposicaoImovel::class);
+    $precos = app(App\Services\Relatorios\PrecoRelatorioImovel::class);
+    $essencial = app(App\Services\Relatorios\ComposicaoEssencial::class);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 0]);
+    foreach (App\Services\Relatorios\ComposicaoEssencial::UFS as $uf) {
+        foreach (['PF', 'PJ'] as $tipo) {
+            // Sem custo conhecido, o orçamento recusaria ("custo da fonte não definido").
+            $preco = $precos->precificar($dono, [['tipo_pessoa' => $tipo]], $uf, false, 30.0, 'vigia', 9);
+            $rodada = App\Services\Relatorios\CustoRelatorio::somar(array_merge(...array_values($c->pessoa('vigia', $tipo, $uf))));
+            $antes = App\Services\Relatorios\CustoRelatorio::somar([...$essencial->processosDaUf($uf, $tipo), ...$essencial->processosFederais($uf, $tipo), 'protestos']);
+            // O mapa próprio é de fontes a R$ 0, menos o captcha do TJPA (R$ 0,02) e do TJRR (R$ 0,04), só para empresa.
+            expect(round($rodada - $antes, 2))->toBe(match (true) {
+                $uf === 'PA' && $tipo === 'PJ' => 0.02,
+                $uf === 'RR' && $tipo === 'PJ' => 0.04,
+                default => 0.0,
+            }, "{$tipo} {$uf}")->and($preco['nosso'])->toBeGreaterThanOrEqual($preco['custo_estimado']);
+        }
+    }
+});
+
+it('processo das fontes novas entra pelo número e o PDPJ de TRF é Justiça Federal na cobertura', function () {
+    $registry = app(FonteRegistry::class);
+    $dados = [];
+    $fontes = ['pdpj_processos_tjrs_g1', 'pdpj_processos_trf1_g2', 'tjpe_pje_primeiro_grau', 'tjap_pje_segundo_grau', 'tjmt_processos_primeiro_grau',
+        'tjpa_processos_primeiro_grau', 'tjrr_projudi_primeiro_grau', 'tjrn_pje_primeiro_grau', 'tjro_pje_segundo_grau', 'trf1_pje_primeiro_grau',
+        'trf2_eproc_rj_primeiro_grau', 'trf3_pje_segundo_grau', 'trf5_pje_segundo_grau'];
+    foreach ($fontes as $i => $chave) {
+        $numero = sprintf('08%05d-11.2026.8.17.0001', $i);
+        $dados += $registry->get($chave)->normalizar(['data' => [['processos' => [['processo' => $numero, 'classe' => 'Execução Fiscal']], 'total_encontrado' => 1]]]);
+    }
+    $r = app(App\Services\Relatorios\ChavesVigia::class)->processos($dados, [...$fontes, 'protestos']);
+    expect($r['nao_responderam'])->toBe([])
+        ->and(array_column($r['chaves'], 'fonte'))->toBe($fontes);
+
+    $leitor = app(App\Services\Relatorios\LeitorResultados::class);
+    expect($leitor->grupoDe('tjpe_pje_primeiro_grau'))->toBe('processos')->and($leitor->grupoDe('pdpj_processos_trf3_g1'))->toBe('processos');
+
+    // PDF e alerta: toda fonte do mapa próprio tem nome legível (o "não conferida" do PDF) e órgão (a marca).
+    foreach (ComposicaoImovel::chavesProcessosVigia() as $chave) {
+        expect(config("consultas.fonte_nome.{$chave}"))->toBeString()->not->toBeEmpty()
+            ->and(config("orgaos.por_fonte.{$chave}"))->toBeString()->not->toBeEmpty();
+    }
+
+    vigiaCatalogoReal();
+    $plano = app(App\Services\Relatorios\CoberturaRelatorio::class)->planejar('imovel', 'PF', ['PE'], 'PE', R2_CPF, ['modo' => 'vigia',
+        'imovel' => ['uf' => 'PE'], 'vendedores' => [['documento' => R2_CPF, 'tipo_pessoa' => 'PF']]]);
+    expect(array_column($plano['blocos'], 'fontes', 'rotulo'))->toBe([
+        'Vendedor 1 Justiça estadual PE' => ['tjpe_pje_primeiro_grau', 'tjpe_pje_segundo_grau'],
+        'Vendedor 1 Justiça federal' => ['pdpj_processos_trf5_g1', 'trf5_pje_segundo_grau'],
+        'Vendedor 1 Protestos' => ['protestos'],
+    ]);
+});
+
 it('orça o vigia: 49 + 19 por vendedor extra + as duas matrículas', function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-08 13:00'));
     r2Catalogo(VIGIA_FONTES_MG);

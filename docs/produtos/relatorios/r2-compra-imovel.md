@@ -278,6 +278,17 @@ Seguir o mapa `GerarRelatorioJob::ESTRATEGIAS` (já tem `bens` e `inquilino`): a
 
 ## Log
 
+- 22/12/2026: Vigia até a escritura nos 27 estados (eram 14). Mapa próprio em `relatorios.imovel.vigia`
+  (`processos` para o TJ, `trf_processos` para a Justiça Federal), lido só por
+  `ComposicaoImovel::processosVigia`: execução, orçamento, cobertura e `vigia_ufs` usam a mesma conta.
+  `relatorios.tj.*` e `relatorios.trf_processos` não mudam, então R1 a R4 seguem com o escopo e o preço de
+  antes. TJ novo em AL, ES, PI e RS pelo PDPJ e em AP, MA, MT (consultas por grau), PA, PB, PE, RN, RO e RR
+  pela fonte do tribunal, com o PDPJ só no grau que ela não cobre; 1º e 2º grau sempre separados. Justiça
+  Federal onde o mapa compartilhado não chegava: TRF1, TRF2, TRF3 e TRF5 (SP ganha só o TRF3). Fonte do
+  tribunal sem prova para CPF (`varredura_judicial.fontes.{chave}.pessoas`) sai do vendedor pessoa física e
+  o PDPJ assume. A cobertura classifica o PDPJ de TRF como Justiça Federal. Custo por rodada: igual ao de
+  antes nas UFs que já estavam acesas, mais R$ 0,02 (TJPA) e R$ 0,04 (TJRR) de captcha só para vendedor
+  empresa; o protesto segue R$ 1,80. Desenho em `docs/superpowers/specs/2026-12-08-vigia-escritura-design.md`.
 - 22/12/2026: CIB do imóvel no R2 e modo `regular` ("Meu imóvel está regular?", R$ 59 + cartório,
   vendido pela OficialData e pela Ficha). Campos opcionais `cib` (código) ou `cib_inscricao` (sem
   ela, vale a inscrição do IPTU), na cidade da matrícula; no `regular`, um dos dois é obrigatório. O

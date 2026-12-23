@@ -97,11 +97,12 @@ function cpfTem(string|array $elemento, array $chaves, string $uf): bool
 {
     foreach ((array) $elemento as $f) {
         $doEstado = match ($f) {
-            'tj_processos' => (array) data_get(config('relatorios.tj'), "$uf.processos", []),
+            // Com o mapa próprio do Vigia (20/12/2026), que só ele lê.
+            'tj_processos' => [...(array) data_get(config('relatorios.tj'), "$uf.processos", []), ...(array) config("relatorios.imovel.vigia.processos.$uf", [])],
             // A cível do TJ da UF: a dos relatórios mais a que só o Kit da escritura soma (MT e DF, 20/12/2026).
             'tj_certidao_civel' => array_merge((array) data_get(config('relatorios.tj'), "$uf.certidoes.civel", []),
                 (array) config("relatorios.imovel.escritura.civel.$uf", [])),
-            'trf_processos' => (array) config("relatorios.trf_processos.$uf", []),
+            'trf_processos' => [...(array) config("relatorios.trf_processos.$uf", []), ...(array) config("relatorios.imovel.vigia.trf_processos.$uf", [])],
             default => [$f],
         };
         if (array_intersect($doEstado, $chaves) !== []) {
