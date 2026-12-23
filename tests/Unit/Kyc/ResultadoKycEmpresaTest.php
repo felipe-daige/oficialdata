@@ -31,13 +31,13 @@ function dadosKyc(array $sobrepor = [], array $remover = []): array
     return array_diff_key(array_merge($dados, $sobrepor), array_flip($remover));
 }
 
-function processosKyc(int $total): array
+function processosKyc(int $total, string $tribunal = '06'): array
 {
     return [
         'status' => 'Positiva',
         'nada_consta' => false,
         'total_registros' => $total,
-        'registros' => array_map(fn (int $i) => ['processo' => "000000{$i}-00.2026.8.06.0001"], range(1, $total)),
+        'registros' => array_map(fn (int $i) => ['processo' => "000000{$i}-00.2026.8.{$tribunal}.0001"], range(1, $total)),
     ];
 }
 
@@ -75,7 +75,7 @@ it('soma e pluraliza o que consta em cada bloco', function () {
 
     $kyc = ResultadoKycEmpresa::projetar(dadosKyc([
         'pdpj_processos_tjce' => processosKyc(1),
-        'pdpj_processos_tjsp' => processosKyc(1),
+        'pdpj_processos_tjsp' => processosKyc(1, '26'),
         'quod_restritivo_acoes' => $quod,
         'pgfn_devedores' => ['status' => 'Positiva', 'total_registros' => 1, 'registros' => [['descricao' => 'Tributária']], 'total_divida' => '1.000,00'],
         'cndt' => ['status' => 'Positiva'],
@@ -165,4 +165,31 @@ it('omite o bloco que o cliente não comprou', function () {
     expect(array_keys($kyc['blocos']))->toBe(['cadastro', 'processos'])
         ->and($kyc['veredito'])->toBe('sem_apontamentos')
         ->and($kyc['resumo'])->toBe('sem processos');
+});
+
+it('diz as inscrições parceladas ou suspensas sem transformá-las em apontamento', function (int $quantas, string $frase) {
+    $outras = array_fill(0, $quantas, ['inscricao' => '80224165738', 'tipo_situacao' => 'Benefício Fiscal', 'valor_divida' => 100.0]);
+
+    $kyc = ResultadoKycEmpresa::projetar(dadosKyc([
+        'pgfn_devedores' => ['status' => 'Negativa', 'total_registros' => 0, 'registros' => [], 'outras_inscricoes' => $outras],
+    ]));
+
+    expect($kyc['veredito'])->toBe('sem_apontamentos')
+        ->and($kyc['blocos']['dividas']['outras_inscricoes'])->toBe($outras)
+        ->and($kyc['resumo'])->toContain("sem dívida ativa em cobrança, {$frase}");
+})->with([
+    'uma' => [1, '1 inscrição parcelada, garantida ou suspensa'],
+    'duas' => [2, '2 inscrições parceladas, garantidas ou suspensas'],
+]);
+
+it('conta uma vez o mesmo processo visto em dois tribunais, mais o que a origem não listou', function () {
+    $stj = processosKyc(1);
+    $stj['total_registros'] = 4;
+
+    $kyc = ResultadoKycEmpresa::projetar(dadosKyc(['pdpj_processos_tjsp' => processosKyc(2), 'pdpj_processos_stj' => $stj]));
+
+    // TJSP lista os processos 1 e 2; o STJ repete o 1 e declara mais 3 além dele.
+    expect($kyc['blocos']['processos']['quantidade'])->toBe(5)
+        ->and($kyc['blocos']['processos']['itens'])->toHaveCount(3)
+        ->and($kyc['resumo'])->toStartWith('5 processos, ');
 });

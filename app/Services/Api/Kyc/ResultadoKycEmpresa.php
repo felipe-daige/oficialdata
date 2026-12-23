@@ -104,6 +104,8 @@ final class ResultadoKycEmpresa
             'quantidade' => (int) ($bloco['total_registros'] ?? 0),
             'valor_total' => $bloco['total_divida'] ?? null,
             'itens' => $bloco['registros'] ?? [],
+            // Parceladas, garantidas ou suspensas: não são apontamento, mas a dívida existe.
+            'outras_inscricoes' => $bloco['outras_inscricoes'] ?? [],
             // Só a base local traz: a data do retrato trimestral.
             'posicao' => $bloco['posicao'] ?? null,
         ];
@@ -139,7 +141,7 @@ final class ResultadoKycEmpresa
     /** @param list<string> $chaves */
     private static function processos(array $dados, array $chaves): array
     {
-        $consultados = $faltam = $itens = [];
+        $consultados = $faltam = $itens = $numeros = [];
         $quantidade = 0;
         $apontamento = $parcial = false;
         foreach ($chaves as $chave) {
@@ -156,9 +158,15 @@ final class ResultadoKycEmpresa
             $parcial = $parcial || ! empty($bloco['relacao_parcial']);
             $registros = $bloco['registros'] ?? [];
             // O total declarado pela origem pode passar do que coube na relação.
-            $quantidade += max((int) ($bloco['total_registros'] ?? 0), count($registros));
+            $quantidade += max(0, (int) ($bloco['total_registros'] ?? 0) - count($registros));
             foreach ($registros as $registro) {
                 $itens[] = ['tribunal' => $sigla] + $registro;
+                // STJ e TSE filtram pela tramitação: o mesmo processo volta com o número da origem.
+                $numero = preg_replace('/\D/', '', (string) ($registro['processo'] ?? ''));
+                if ($numero === '' || ! isset($numeros[$numero])) {
+                    $quantidade++;
+                    $numeros[$numero] = true;
+                }
             }
         }
 
@@ -215,7 +223,7 @@ final class ResultadoKycEmpresa
                 'cadastro' => $bloco['apontamento'] ? [self::fraseCadastro($bloco)] : [],
                 'processos' => [self::fraseProcessos($bloco)],
                 'cobrancas' => self::frasesCobrancas($bloco),
-                'dividas' => [$bloco['apontamento'] ? 'com dívida ativa' : 'sem dívida ativa'],
+                'dividas' => self::frasesDividas($bloco),
                 'trabalhista' => [match (true) {
                     $bloco['apontamento'] => 'com débitos trabalhistas',
                     str_contains(mb_strtolower($bloco['certidao']), 'positiva') => 'certidão trabalhista positiva com efeitos de negativa',
@@ -247,6 +255,21 @@ final class ResultadoKycEmpresa
 
         return self::contar($bloco['quantidade'], 'processo', 'processos')
             .($bloco['parcial'] ? ' (consulta parcial)' : '');
+    }
+
+    /** @return list<string> */
+    private static function frasesDividas(array $bloco): array
+    {
+        $outras = count($bloco['outras_inscricoes']);
+        $frase = $bloco['apontamento'] ? 'com dívida ativa' : 'sem dívida ativa';
+        if ($outras === 0) {
+            return [$frase];
+        }
+
+        return [
+            $bloco['apontamento'] ? $frase : "{$frase} em cobrança",
+            self::contar($outras, 'inscrição parcelada, garantida ou suspensa', 'inscrições parceladas, garantidas ou suspensas'),
+        ];
     }
 
     /** @return list<string> */
