@@ -1,11 +1,13 @@
 ---
-status: em-andamento
-atualizado: 2026-12-22
+status: congelado
+atualizado: 2026-12-23
 owner: OficialData
 tags: [produtos, investigacao, dossie, export, relatorio, ia]
 ---
 
 # Relatório investigativo — plano de execução
+
+> 🔴 **Substituído em 23/12/2026.** O dossiê exportável foi refeito como **Dossiê do Caso** ([contrato](../../plataforma/pdf.md#dossiê-do-caso)). `DossieExport`, `DossiePacote`, `DossieDados`, `DossieDocx`, `GrafoImagem`, a apresentação em paisagem, os CSV e o DOCX foram apagados. O que segue é história do plano anterior.
 
 > Companheiro de [`dossie-exportavel-prospeccao.md`](./dossie-exportavel-prospeccao.md), que é a
 > prospecção e declara não ser plano. **Este é o plano.** O leitor final não mudou: investigador

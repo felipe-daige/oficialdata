@@ -88,10 +88,10 @@ it('a compensação por bloco ausente também não credita a conta isenta', func
     expect(app(SaldoService::class)->getBalance($dono->fresh()))->toEqual(0.0);
 
     // Ponto único: quem credita relatório por fora dele volta a pagar a conta isenta. Fora da regra: a
-    // busca de CPF da tela (devolve o débito dela) e o dossiê judicial; a API não vende nenhum dos dois.
+    // busca de CPF da tela (devolve o débito dela), que a API não vende.
     $porFora = collect(glob(app_path('Services/Relatorios/*.php')))
         ->filter(fn ($f) => preg_match('/(saldo|SaldoService::class\))->add\(/', file_get_contents($f)) === 1)->map(fn ($f) => basename($f))->values()->all();
-    expect($porFora)->toBe(['DescobrirAlvoRelatorio.php', 'MontarDossieJudicial.php', 'RelatorioPedidoService.php']);
+    expect($porFora)->toBe(['DescobrirAlvoRelatorio.php', 'RelatorioPedidoService.php']);
 });
 
 it('com referência, dois pedidos do mesmo imóvel na conta parceira são dois relatórios; a mesma referência é o mesmo', function () {

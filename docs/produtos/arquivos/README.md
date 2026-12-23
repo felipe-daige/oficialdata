@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-22
+atualizado: 2026-12-23
 owner: Codex
 tags: [produtos, arquivos]
 ---
@@ -58,6 +58,8 @@ Log de 20/12/2026 — Revisão no Chromium com arquivos fictícios em celular e 
 Log 14/11/2026 — Regressões de arquivos/importações e busca com acento aprovadas; revisão desktop/celular claro/escuro com fixtures. [Contrato e evidências](../../plataforma/spa.md#filtros-automáticos-de-listagens--14112026).
 
 ## Dossiê Judicial administrativo — 02/11/2026
+
+> 🔴 **Removido em 23/12/2026**: o Dossiê Judicial saiu da plataforma, e com ele o gate administrativo da central (`judiciaisRestritos`). O que segue é história.
 
 - [x] PDF consolidado judicial restrito ao ator administrador, inclusive nas rotas diretas de download/prévia/exclusão. Agrupamento judicial oculto para equipe comum mesmo com dono admin. Arquivos restritos permanecem na quota; arquivos comuns e comprovantes originais conservam as regras existentes.
 

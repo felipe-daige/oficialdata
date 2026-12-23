@@ -19,7 +19,7 @@ no mesmo PR, os templates velhos que substitui. No fim, `reports/` fica só com 
 | Comprovante | 2 | concluido |
 | Resultado | 3 | pendente |
 | Ficha | 4 | concluido |
-| Dossiê do Caso | 5 | pendente |
+| Dossiê do Caso | 5 | concluido |
 | Peça Jurídica | 6 | pendente |
 | Exportação | 7 | pendente |
 
@@ -229,8 +229,43 @@ consultar nada. `App\Support\Pdf\Ficha` monta tudo e as views ficam em `resource
 
 Testes em `tests/Feature/Pdf/FichaTest.php` e o download no `tests/Browser/estudio.mjs`.
 
+## Dossiê do Caso
+
+`App\Services\Investigacao\DossieCaso` lê o caso do Estúdio (motivo em `finalidade_lgpd`, pessoas de
+`investigacao_pessoa`, papéis de `pessoa_origens` e `investigacao_relacoes`) e as consultas da conta, sem consultar
+origem. `montar()` entrega os dados das folhas, os anexos e os `fatos` que a IA pode citar; `pdf()` usa
+`Documento::render('pdf.dossie.index', ...)`; `zip()` grava o PDF, os originais e `manifesto.txt` no formato do
+`sha256sum -c`. O pedido roda em `GerarDossieInvestigacaoJob` (fila `default`, `timeout` 540, `tries` 1); a tela é
+`/app/investigacao/{id}/dossie`, com o botão do quadro e o link "Dossiê do Caso" no Resumo do Estúdio.
+
+- Folhas fixas: 1 caso, "Respostas do Caso" por família do motivo e "Neste Dossiê"; 2 "Quem Está no Caso" e a rede;
+  3 patrimônio, bens do devedor e linha do tempo (só data de fato, com "N Dias Depois da Execução" quando um
+  imóvel sai do nome dele depois da ação); 4 a leitura com IA, só quando pedida; a última traz o que o dossiê não
+  cobre, a tabela de anexos com o início do SHA-256 e a procedência com QR (`Conferencia` tipo `caso`).
+  Depois vêm os comprovantes das consultas (a cópia composta quando existe; cartório passa pelo
+  `DocumentoSemRequerente`), e o rodapé conta todas as páginas.
+- A única data de saída de bem com fé pública é a cadeia da leitura de matrícula (`matricula_leituras`), quando um
+  transmitente é o devedor. Veículo não entra: o CRV é reemitido por outros motivos.
+- Tetos: 12 pessoas lidas, 40 comprovantes anexados (o excesso vira "Recortado" na folha 1, "Fim do Recorte, N de M"
+  depois da tabela e uma lacuna), 6 respostas, 3 linhas de atenção, 6 pessoas na tabela (3 com a síntese da IA),
+  5 bens, 5 eventos (execução e transferência sempre entram), 4 lacunas e 3 pessoas nomeadas na tabela de anexos
+  mais "Demais Comprovantes".
+- "Valor Cobrado" do desenho virou "Última Consulta": o caso não guarda o valor da dívida.
+- Leitura com IA (`LeituraAssistida`): desmarcada por padrão. A IA recebe só os `fatos`, com referência de folha ou
+  comprovante, e devolve síntese, hipóteses (com "Não Afirma") e passos. Frase com número fora dos fatos cai; o
+  dossiê nunca. O pedido para em `revisao`; a revisão confere de novo os números (erro volta para quem revisa) e
+  grava quem revisou. "Gerar sem Revisar" imprime "Não Revisada". A IA que falha gera o dossiê sem a folha 4.
+- Pior caso medido em 23/12/2026 (3 pessoas, 12 consultas, 10 comprovantes, rede e transferência), com a máquina
+  carregada: 14 páginas sem IA e 15 com IA, pico de 17 MB acima da base (38 MB no processo), 4 s de CPU do PHP e 18 s
+  de relógio, ZIP de 175 KB. Com 42 comprovantes (teto de 40): 45 páginas, 38 MB, 43 s. Folga grande para os 540 s
+  do job.
+
+Testes com dados fictícios e IA falsa (`Http::fake`) em `tests/Feature/Pdf/DossieCasoTest.php` e
+`tests/Feature/Investigacao/DossiePedidoTest.php`; fixture em `tests/Fixtures/pdf/dossie.php`.
+
 ## Log de progresso
 
+- 23/12/2026 | Dossiê do Caso em `pdf.dossie` com tela própria, revisão da leitura com IA e ZIP com manifesto. Apagados o dossiê antigo (relatório, apresentação em paisagem, DOCX) e o Dossiê Judicial do admin.
 - 23/12/2026 | Ficha da Pessoa e da Empresa em PDF gerado no servidor, com os comprovantes anexados. Sai o `window.print()` da ficha do Estúdio e o CSS de impressão dela.
 
 - 22/12/2026 | Comprovante migrado para `pdf.comprovante` com lista em partes, resultado por fonte, anexo e URL completa no papel.

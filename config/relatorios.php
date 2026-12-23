@@ -344,76 +344,9 @@ return [
      * Certidões de `tj.*.certidoes` que a fonte passou a emitir para CPF, mas que os relatórios (R1,
      * Posso comprar?, R4 e a cível avulsa da pessoa na Ficha) seguem pedindo só para CNPJ: a PF mudaria
      * o escopo deles sem ninguém ter pedido. O Kit da escritura as recebe por `imovel.escritura.civel`, e
-     * o dossiê e a avulsa pelo catálogo. Tirar a chave daqui leva a PF aos relatórios (20/12/2026).
+     * a avulsa pelo catálogo. Tirar a chave daqui leva a PF aos relatórios (20/12/2026).
      */
     'tj_certidoes_so_pj' => ['certidao_tjdft_civel'],
-
-    /*
-     * Certidões que o DOSSIÊ JUDICIAL oferece ALÉM das de `tj.{UF}.certidoes` — bloco próprio, lido
-     * só por `DossieJudicial`.
-     *
-     * 🔴 Por que não entram em `tj.*.certidoes`: aquela lista é a composição dos CINCO relatórios
-     * (`ComposicaoEssencial` lê a mesma chave). Acrescentar fonte lá mudaria escopo e PREÇO de R1,
-     * R3 e R4 sem ninguém ter pedido. O dossiê lê os dois blocos; os cinco relatórios, só o primeiro.
-     *
-     * A UF é declarada à MÃO, porque quem emite é o tribunal daquele estado — nunca derivada do nome
-     * da chave. Quem atende CPF ou CNPJ continua sendo decisão do catálogo (`chavesDisponiveis`),
-     * não desta lista: aqui não há natureza, e marcar a chave aqui não libera tipo de pessoa.
-     *
-     * Ficam DE FORA por não serem certidão judicial, mesmo disponíveis no catálogo:
-     * `certidao_florestal_mg` (ambiental, IEF-MG), `certidao_obito` (cartório de registro civil) e
-     * `certidao_tcu` (controle externo: inidôneos e inabilitados, não acervo de tribunal).
-     */
-    /*
-     * Limite por CHAVE, consultado antes do limite por UF. Existe porque `certidoes_dossie` passou a
-     * carregar fonte que NÃO é certidão de tribunal (relação do Ministério Público estadual), e o
-     * texto genérico por UF — "Certidão do tribunal estadual, modelo e prazo próprios" — seria falso
-     * ali. Quem entra aqui declara o próprio alcance.
-     */
-    'limites_dossie_por_chave' => [
-        'mp_sp_inquerito_civil' => 'Relação de inquéritos civis do Ministério Público do ESTADO de São Paulo, '
-            .'não é certidão de tribunal. Não alcança MP de outro estado, MPF nem MPT, e procedimento '
-            .'sigiloso não aparece.',
-    ],
-
-    'certidoes_dossie' => [
-        // ES — as três do TJES (2026-11-05). A de 1ª instância cobre cinco naturezas numa emissão;
-        // o 2º grau são duas certidões, porque o portal não tem "todas" lá.
-        'ES' => ['certidao_tjes', 'certidao_tjes_civel_2g', 'certidao_tjes_criminal_2g'],
-        'SP' => ['certidao_tjsp', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_tjsp_execucao_penal',
-            'certidao_tjsp_inventarios', 'certidao_mpsp_civel', 'certidao_mpsp_criminal',
-            // Não é certidão de tribunal: é a relação de inquéritos civis do MP estadual, vendida na
-            // avulsa para PF e PJ e invisível no dossiê até 02/11/2026. Limite próprio abaixo, porque
-            // o texto genérico de certidão estadual seria falso aqui.
-            'mp_sp_inquerito_civil'],
-        'RS' => ['certidao_tjrs_familia', 'certidao_tjrs_orfanologica', 'certidao_tjrs_insolvencia', 'certidao_tjrs_execucao_patrimonial',
-            'certidao_tjrs_execucao_fiscal', 'certidao_tjrs_folha_corrida', 'certidao_tjrs_inelegibilidade_civel',
-            'certidao_tjrs_inelegibilidade_criminal'],
-        'BA' => ['certidao_tjba_criminal_2g', 'certidao_tjba_juizado_civel', 'certidao_tjba_juizado_criminal',
-            'certidao_tjba_inventario', 'certidao_tjba_interdicao', 'certidao_tjba_eleitoral_2g'],
-        // Seis certidões online do SEC homologadas na frente MT (S2a). As de custas continuam fora.
-        'MT' => ['certidao_tjmt_civel', 'certidao_tjmt_criminal', 'certidao_tjmt_civel_2g', 'certidao_tjmt_criminal_2g',
-            'certidao_tjmt_eleitoral_1g', 'certidao_tjmt_eleitoral_2g'],
-        'MS' => ['certidao_tjms_crime_militar', 'certidao_tjms_inventarios'],
-        'RJ' => ['certidao_tjrj_fazendaria'],
-        'DF' => ['certidao_tjdft_especial'],
-        // A criminal PJ de 2º grau existe na avulsa e ficou fora do R1 de propósito (ver `observacoes_tj.GO`).
-        'GO' => ['certidao_tjgo_criminal_2g_pj'],
-    ],
-
-    /*
-     * Certidão da Justiça Federal cuja emissão cobre uma REGIÃO: uma chamada vale para todas as UFs
-     * da lista, nunca uma por estado. `DossieJudicial::compor()` já cobra a chave uma vez só; o que
-     * esta lista faz é pintar o mapa nas UFs certas e declarar a esfera.
-     */
-    'certidoes_dossie_regionais' => [
-        'certidao_trf3' => ['ufs' => ['SP', 'MS'], 'esfera' => 'federal'],
-        'certidao_trf3_criminal' => ['ufs' => ['SP', 'MS'], 'esfera' => 'federal'],
-        'certidao_trf3_eleitoral' => ['ufs' => ['SP', 'MS'], 'esfera' => 'federal'],
-        'certidao_trf6_civel' => ['ufs' => ['MG'], 'esfera' => 'federal'],
-        'certidao_trf6_criminal' => ['ufs' => ['MG'], 'esfera' => 'federal'],
-        'certidao_trf6_eleitoral' => ['ufs' => ['MG'], 'esfera' => 'federal'],
-    ],
 
     'observacoes_tj' => [
         'ES' => 'ES · TJES: o tribunal só emite a NEGATIVA, e recusa a emissão em caso de homonímia, recusa não é positiva. A de 1ª instância (Fóruns) sai numa emissão cobrindo cível, criminal, auditoria militar, execuções fiscais e recuperação judicial, sobre E-Jud, SIEP, PROJUDI e PJe-1G; o Tribunal (2ª instância) tem certidões próprias, cível e criminal. Execução penal (SEEU) e família ficam fora. Validade de 30 dias. A consulta processual pública do ES não é do tribunal: ela foi transferida para a base nacional do CNJ (PDPJ/JUSBR), com login gov.br.',

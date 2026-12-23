@@ -1873,49 +1873,13 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
                 <button type="button" id="inv-exportar" class="inv-tool" data-label="Baixar imagem PNG" aria-label="Gerar relatório do quadro como PNG">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 18v2h14v-2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
-                {{-- 🔴 O PNG ao lado exporta o QUADRO; este exporta o CASO. São coisas diferentes e
-                     ficam juntas de propósito: quem termina de arrumar a rede é quem quer o
-                     relatório. O preço vai no rótulo porque este é o único botão pago da barra. --}}
-                @php
-                    // 🔴 O dossiê tem gate PRÓPRIO: o canvas abriu ao público em 2026-08-30 e ele
-                    // não. A barra mostra somente ferramentas disponíveis; o anúncio de "breve"
-                    // permanece nas superfícies existentes. Gates e fluxo do dossiê preservados.
-                    // Pode CLICAR (o admin pode, mesmo com a janela fechada).
-                    $dossieAberto = \App\Support\BuscaBens::dossieLiberado();
-                    // A JANELA está aberta para a base? É o que o selo anuncia — ele descreve o
-                    // estado do produto, não o privilégio de quem olha, então o admin também o vê.
-                    $dossieJanelaAberta = \App\Support\BuscaBens::janelaDossiePublica();
-                @endphp
-                @if($dossieJanelaAberta && $dossieAberto)
-                <button type="button" id="inv-dossie" class="inv-tool @unless($dossieAberto) is-breve @endunless"
-                        data-label="{{ $dossieAberto
-                            ? ($dossiePreco > 0 ? 'Gerar dossiê ('.\App\Support\Dinheiro::brl($dossiePreco).')' : 'Gerar dossiê (incluso no plano)')
-                            : 'Gerar dossiê, em breve' }}"
-                        @if($dossieAberto)
-                        data-preco="{{ $dossiePreco }}"
-                        data-url="{{ route('app.investigacao.dossie', ['id' => $investigacao['id']]) }}"
-                        data-status-url="{{ route('app.investigacao.dossie.status', ['id' => $investigacao['id'], 'pedido' => 0]) }}"
-                        @if(!empty($dossiePedido)) data-pedido="{{ json_encode($dossiePedido) }}" @endif
-                        aria-label="Gerar o dossiê completo desta investigação"
-                        @else
-                        {{-- `aria-disabled` e não `disabled`: o botão precisa continuar focável para
-                             o leitor de tela anunciar POR QUE ele não age. `disabled` o tira da
-                             ordem de tabulação e o silencia. Mesmo padrão do tour da topbar. --}}
-                        aria-disabled="true"
-                        aria-label="Gerar o dossiê completo desta investigação, em breve"
-                        @endif
-                        >
+                {{-- O PNG ao lado exporta o QUADRO; este abre a tela do Dossiê do Caso, onde se escolhe a
+                     leitura com IA e se confere o preço antes de pedir. Gate próprio do dossiê. --}}
+                @if(\App\Support\BuscaBens::janelaDossiePublica() && \App\Support\BuscaBens::dossieLiberado())
+                <a id="inv-dossie" class="inv-tool" href="{{ route('app.investigacao.dossie.tela', ['id' => $investigacao['id']]) }}"
+                   data-label="Dossiê do Caso" aria-label="Abrir o Dossiê do Caso">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" stroke-width="1.7" stroke-linecap="round"/></svg>
-                    @if($dossieAberto)
-                        <span id="inv-dossie-badge" class="inv-tool-badge" style="background-color:#0f766e" hidden></span>
-                    @endif
-                    @unless($dossieJanelaAberta)
-                        {{-- Convive com o badge de status acima quando o admin tem um pedido em
-                             curso: são coisas diferentes — um é o andamento, o outro é o estado do
-                             produto para a base. --}}
-                        <span class="inv-tool-badge" style="background-color:#b45309">breve</span>
-                    @endunless
-                </button>
+                </a>
                 @endif
                 </div>
             </nav>

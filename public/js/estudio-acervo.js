@@ -487,7 +487,9 @@ window.estudioAcervo = function ({
                 caseData = data;
                 setHeader("Resumo", {
                     back, pageTitle: false,
-                    actions: link("#caso/" + Number(data.id), icon("rede") + '<span class="studioWide">Abrir quadro</span><span class="studioShort">Quadro</span>', "primary", 'aria-label="Abrir quadro"'),
+                    actions: (document.body.dataset.dossie === "1"
+                        ? link("/app/investigacao/" + Number(data.id) + "/dossie", icon("report") + '<span class="studioWide">Dossiê do Caso</span><span class="studioShort">Dossiê</span>', "secondary", 'aria-label="Dossiê do Caso"')
+                        : "") + link("#caso/" + Number(data.id), icon("rede") + '<span class="studioWide">Abrir quadro</span><span class="studioShort">Quadro</span>', "primary", 'aria-label="Abrir quadro"'),
                 });
                 renderCase();
                 if (anotacao?.id === data.id) anotarConsulta(anotacao.pessoaId, anotacao.texto);

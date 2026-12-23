@@ -4489,8 +4489,7 @@ class GrafoService
      * TODA consulta que sustenta o dossiê deste documento — uma linha por execução.
      *
      * 🔴 **Sem teto, de propósito.** `DossieDoNo::consultas()` corta nas 8 últimas porque desenha
-     * um drawer; folha de proveniência com corte não é proveniência, é amostra. É a mesma correção
-     * que as movimentações já receberam (`DossieExport::movimentacoesDoDossie()`).
+     * um drawer; folha de proveniência com corte não é proveniência, é amostra.
      *
      * ⚠️ O custo continua sendo **rateio do lote**, pelo motivo escrito em `gastoPorDocumento()`:
      * não existe custo por fonte no banco. `rateado` é o que autoriza a folha a escrever "aprox.".

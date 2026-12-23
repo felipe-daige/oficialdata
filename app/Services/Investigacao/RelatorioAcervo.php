@@ -93,7 +93,7 @@ final class RelatorioAcervo
     /**
      * O recorte por ALVO — a ficha do Caderno B, sozinha.
      *
-     * 🔴 Reusa `DossieDoNo` com `comTetos: false` e o mesmo parcial `_ficha` do dossiê. Escrever
+     * 🔴 Reusa `DossieDoNo` com `comTetos: false`, a mesma montagem do drawer do canvas. Escrever
      * uma segunda montagem daria duas verdades sobre o mesmo documento, e a que ninguém olha é a
      * que fica errada.
      *

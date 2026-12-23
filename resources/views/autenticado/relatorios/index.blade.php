@@ -118,7 +118,6 @@
 @include('autenticado.relatorios._conteudo-card', ['tipoConteudo' => 'inquilino'])
 </section>
 
-                @include('autenticado.relatorios._judicial-card')
                 @include('autenticado.relatorios._imovel', ['parte' => 'card'])
             </div>
 

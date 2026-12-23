@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-22
+atualizado: 2026-12-23
 owner: OficialData
 tags: [produtos, relatorios-pdf, pdf-executivo-redesign]
 ---
@@ -108,7 +108,7 @@ O motor é Dompdf por `PdfReport`/`ParecerPdf`, salvo indicação explícita.
 | Clearance | `reports/{clearance-dashboard,clearance-busca-avulsa}`, `autenticado/clearance/pdf/relatorio` | `ClearanceController` |
 | Processo judicial | `reports/processo/{individual,lote}` | `ProcessosController`; corpo único `_processo` |
 | Cálculos | `autenticado/{atualizacao-judicial,custo-processo}/pdf/memoria` | `AtualizacaoJudicialController`, `CustoProcessoController`; simples/completo no mesmo template |
-| Investigação | `reports/dossie-investigacao/{relatorio,apresentacao}` | `GerarDossieInvestigacaoJob`, `DossiePacote`; apresentação A4 paisagem permanece exceção |
+| Investigação | `pdf/dossie` desde 23/12/2026 ([Dossiê do Caso](../../plataforma/pdf.md#dossiê-do-caso)) | `GerarDossieInvestigacaoJob`, `DossieCaso`; a apresentação em paisagem foi apagada |
 | Acervo | `reports/acervo/{periodo,alvo}` | `BuscaBensController`, `RelatorioAcervo` |
 | Leitura da matrícula | `reports/matricula/leitura` | `MatriculaLeituraController` |
 | Auditoria da conta | `reports/trilha-atividade`, `reports/lgpd-trilha-consentimento` | `TrilhaExportBuilder`, `PrivacidadeController` |
