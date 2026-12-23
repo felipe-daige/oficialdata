@@ -27,13 +27,6 @@ it('render devolve PDF A4 retrato e gera bytes %PDF', function () {
     expect($largura)->toBeLessThan($altura);
 });
 
-it('ignora orientacao legada e mantem A4 retrato', function () {
-    $bytes = PdfReport::render('reports.layout', [], 'landscape')->output();
-    [$largura, $altura] = pdfReportMediaBox($bytes);
-
-    expect($largura)->toBeLessThan($altura);
-});
-
 it('hashDocumento e deterministico e curto por identificadores', function () {
     $a = PdfReport::hashDocumento('lote', 13, 1700000000);
     $b = PdfReport::hashDocumento('lote', 13, 1700000000);

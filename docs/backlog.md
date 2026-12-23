@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 23/12/2026 | [PDFs, limpeza final](plataforma/pdf.md#o-que-ficou-em-reports): apagado o que perdeu chamador, capa do pacote de certidões na base nova; troca de topo e fecho do material comercial adiada.
 - [x] 23/12/2026 | [Peça Jurídica](plataforma/pdf.md#peça-jurídica): memória de cálculo e custo do processo no desenho novo, com versão do cálculo salvo e bens à penhora do caso.
 - [x] 23/12/2026 | [Resultado da Consulta](plataforma/pdf.md#resultado-da-consulta) no botão Baixar do lote e da Busca Nacional: resultado por fonte com comprovantes anexados, grade do lote e ZIP com fila acima de 10 documentos.
 - [x] 23/12/2026 | [Exportação em PDF](plataforma/pdf.md#exportação): trilha, consentimento LGPD, alertas (sem texto fiscal), acervo e processos num esqueleto só, 1.500 linhas em até 60 s de CPU. CSV e XLSX preservados.

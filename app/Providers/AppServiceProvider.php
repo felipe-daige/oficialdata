@@ -1046,9 +1046,10 @@ class AppServiceProvider extends ServiceProvider
             TopbarComposer::class
         );
 
-        // Todos os PDFs gerados pela OficialData estendem reports.layout. A marca d'água depende
-        // exclusivamente do tier: os de ENTRADA sempre recebem; trial e assinaturas de Pro para
-        // cima recebem o documento limpo. O header executivo segue a capability.
+        // O layout antigo dos PDFs (`reports.layout`), que só o material comercial e o PDF da consulta
+        // entregue pela API ainda estendem; os novos saem por `App\Support\Pdf\Documento`. A marca
+        // d'água depende exclusivamente do tier: os de ENTRADA sempre recebem; trial e assinaturas
+        // de Pro para cima recebem o documento limpo. O header executivo segue a capability.
         View::composer('reports.layout', function ($view) {
             $user = auth()->user();
             $ent = app(\App\Services\Entitlements\EntitlementService::class);

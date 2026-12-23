@@ -2,8 +2,8 @@
 
 namespace App\Support\Monitoramento;
 
+use App\Support\Pdf\Documento;
 use App\Support\Reports\AnexosPdf;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -68,17 +68,16 @@ class AnexosCertidoes
             $hash = hash('sha256', json_encode($validos, JSON_THROW_ON_ERROR));
             $path = "comprovantes/{$userId}/resumos/{$hash}.pdf";
 
-            return Cache::lock('certidoes:anexo:'.$hash, 180)->block(10, function () use ($disk, $validos, $path) {
+            return Cache::lock('certidoes:anexo:'.$hash, 180)->block(10, function () use ($disk, $validos, $path, $hash) {
                 if (! $disk->exists($path)) {
-                    $capa = Pdf::loadView('reports.certidoes-acompanhamento-anexos', ['documentos' => array_values($validos)])
-                        ->setPaper('a4')->output();
-                    $pdf = AnexosPdf::juntar($capa, array_column($validos, 'absoluto'));
-                    $esperadas = AnexosPdf::contar($capa) + array_sum(array_column($validos, 'paginas'));
-                    // O helper degrada para capa quando a junção falha: não anunciar anexo incompleto.
-                    if (strlen($pdf) > self::MAX_BYTES || AnexosPdf::contar($pdf) !== $esperadas) {
-                        return null;
-                    }
-                    if (! $disk->put($path, $pdf)) {
+                    // A junção que falha ou muda a contagem de páginas lança: nunca se anuncia anexo incompleto.
+                    $pdf = Documento::render('pdf.comprovante.pacote', [
+                        'paginas' => [['fluxo' => true]],
+                        'titulo' => 'Comprovantes de Certidões',
+                        'numero' => strtoupper(substr($hash, 0, 12)),
+                        'documentos' => array_values($validos),
+                    ], anexos: array_column($validos, 'absoluto'));
+                    if (strlen($pdf) > self::MAX_BYTES || ! $disk->put($path, $pdf)) {
                         return null;
                     }
                 }
