@@ -87,7 +87,7 @@
         @endif
 
         @if(!empty($d['localizacoes_investigativas']))
-            @include('reports.consulta-evidencia._imagens', ['localizacoes' => $d['localizacoes_investigativas'], 'capturas' => []])
+            @include('reports.consulta-lote._localizacoes', ['localizacoes' => $d['localizacoes_investigativas']])
         @endif
     @endif
 </div>

@@ -98,8 +98,8 @@ async function cenario(browser, width, tema) {
             if (pathname === base + "/catalogo/" + p.id) return json(p === pf ? catalogo : []);
             if (pathname === base + "/perfil/" + p.id && req.postDataJSON().somente_locais) return json(dados.comEndereco);
         }
-        if (pathname === "/app/consulta/nova/alvo/resolver-lote") return json({ encontrados: [{
-            ...dados.alvos.encontrados[0], documento: pf.documento, nome: pf.nome, tipo_pessoa: "PF", uf: "SP",
+        if (pathname === base + "/consultas/alvos") return json({ encontrados: [{
+            ...dados.alvos.encontrados[0], pessoa_id: pf.id, documento: pf.documento, nome: pf.nome, tipo_pessoa: "PF", uf: "SP",
         }] });
         if (pathname === "/app/consulta/nova/fontes/calcular-custo")
             return json({ custo_total_reais: 9.90, saldo_suficiente: true, saldo_disponivel_reais: 150 });

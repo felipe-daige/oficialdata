@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-16
+atualizado: 2026-12-22
 owner: OficialData
 tags: [origem-gratuita, mg, ambiental, semad, ief, feam, siam]
 ---
@@ -168,15 +168,14 @@ prioridade, o teto entra como o `max_empreendedores` de hoje.
 
 O SIAM responde uma tela e nada mais — não há certidão, `site_receipt` nem protocolo. A fonte
 implementa `FonteSemComprovanteDaOrigem` e o `ProcessarConsultaJob` emite a **evidência sintética
-com a TABELA dos registros** (`reports.consulta-evidencia`), nos dois desfechos.
+com a TABELA dos registros** (`pdf.comprovante.index`), nos dois desfechos.
 
 🔴 Sem isso o sinal ficava invertido, e foi o que o lote 372 mostrou: uma consulta que respondeu 54
 processos saía sem papel nenhum, enquanto um "nada consta" de outra fonte saía com PDF — quanto
-mais a consulta entregava, menos havia para arquivar. Teto de linhas impressas em
-`consultas.comprovantes.max_registros` (400), com o corte declarado no rodapé da tabela.
+mais a consulta entregava, menos havia para arquivar. Desde 22/12/2026, a lista leva todos os registros
+recebidos e o [motor de PDF](../../plataforma/pdf.md#comprovante-de-consulta) divide o trabalho em partes.
 
-**Não é certidão** e o documento diz isso: é evidência reproduzível de que a consulta aconteceu na
-data, com código de verificação no rodapé.
+O comprovante documenta a consulta na data indicada. A procedência traz QR e endereço de conferência.
 
 ### E ele carrega a PÁGINA e a TELA da origem (2026-08-25)
 

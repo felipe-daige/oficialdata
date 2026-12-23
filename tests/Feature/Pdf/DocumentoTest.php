@@ -47,6 +47,13 @@ it('imprime uma folha A4 com as cinco fontes embutidas, a conferência e o rodap
         ->not->toContain($sha, 'Gerado por');
     $url = Conferencia::url('doc', substr($sha, 0, 12), $this->emissao->setTimezone(HoraBr::FUSO));
     expect(popplerBasePdf('pdfinfo', '-url', $this->arquivo))->toContain($url);
+    $linhas = explode("\n", popplerBasePdf('pdftotext', '-raw', $this->arquivo, '-'));
+    $i = array_search('Confira este Documento', $linhas, true);
+    expect($i)->toBeInt();
+    $link = array_slice($linhas, $i + 1, 3);
+    expect($link[0])->toEndWith('/v/');
+    expect($link[1])->toMatch('/^doc-[A-F0-9]{12}-$/');
+    expect(implode('', $link))->toBe($url);
 
     $folha = imagecreatefromstring(popplerBasePdf('pdftoppm', '-singlefile', '-r', '96', '-png', $this->arquivo));
     expect([imagesx($folha), imagesy($folha)])->toBe([794, 1123]);
@@ -201,3 +208,52 @@ it('pinta no dompdf exatamente os centros da matriz de nível M, incluindo os tr
         expect($centros)->toBe(array_merge(array_fill(0, 4, false), $esperado, array_fill(0, 4, false)));
     }
 })->with(['OD', 'https://oficialdata.com.br/v/doc-BA2000DFDED2-20261222-c22c069292', str_repeat('a', 213)]);
+
+it('mede só o fluxo, repete o cabeçalho e numera folhas fixas, partes variáveis e o anexo', function () {
+    view()->addNamespace('prova', $this->dirPdf);
+    file_put_contents($this->dirPdf.'/lista.blade.php', <<<'BLADE'
+        @if (isset($linhas))
+            <table>
+                <thead><tr><th>Cabeçalho Repetido</th></tr></thead>
+                <tbody>
+                @foreach ($linhas as $n)
+                    <tr><td style="padding: 12px">
+                        Início {{ $n }}<br>
+                        @if ($n % 2 === 0) Texto de apoio<br> @endif
+                        Fim {{ $n }}
+                    </td></tr>
+                @endforeach
+                </tbody>
+            </table>
+        @else
+            {{ $secao }}
+        @endif
+        BLADE);
+
+    $anexo = $this->dirPdf.'/anexo.pdf';
+    file_put_contents($anexo, Documento::render('prova::lista', ['secao' => 'Anexo Original']));
+    $pdf = Documento::render('prova::lista', ['paginas' => [
+        ['secao' => 'Primeira Folha'],
+        ['fluxo' => true, 'linhas' => range(1, 32)],
+        ['fluxo' => true, 'linhas' => range(33, 61)],
+        ['secao' => 'Última Folha'],
+    ]], new MarcaCliente(['nome' => 'Empresa Exemplo']), [$anexo]);
+    file_put_contents($this->arquivo, $pdf);
+
+    $paginas = explode("\f", trim(popplerBasePdf('pdftotext', '-layout', $this->arquivo, '-'), "\f"));
+    $total = count($paginas);
+    expect($total)->toBeGreaterThanOrEqual(7);
+    expect(array_pop($paginas))->toContain('Anexo Original', 'Página 1 de 1')->not->toContain('Gerado por');
+    $itens = [];
+    foreach ($paginas as $i => $texto) {
+        expect($texto)->toContain('Página '.($i + 1).' de '.$total, 'Gerado por');
+        if ($i > 0 && $i < $total - 2) {
+            expect($texto)->toContain('Cabeçalho Repetido', 'Início');
+            preg_match_all('/Início (\d+)/u', $texto, $inicio);
+            preg_match_all('/Fim (\d+)/u', $texto, $fim);
+            expect($inicio[1])->toBe($fim[1]);
+            array_push($itens, ...$inicio[1]);
+        }
+    }
+    expect($itens)->toBe(array_map('strval', range(1, 61)));
+});

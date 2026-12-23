@@ -53,12 +53,14 @@ A migration de dossiês cria o modelo de pessoas usado por `AcervoInvestigativo`
 
 | Tabela | Escopo |
 |---|---|
-| `pessoas` | Documento único por conta, `perfil` JSONB para nota e marcas de contatos e `perfil_revisao` inteiro para concorrência |
+| `pessoas` | Documento único por conta, `perfil` JSONB para nota e marcas de contatos e `perfil_revisao` inteiro para concorrência. `cliente_id` e `participante_id` são opcionais, mutuamente exclusivos e têm FK com `user_id` |
 | `pessoa_origens` | Evento por conta, partida, papel, fonte, referência e caso opcional |
 | `alvos` | [Alvos sem documento](../produtos/investigacao/README.md#adicionar-alvo) únicos por conta, tipo e valor. Motivo obrigatório, apelido, dono e caso opcionais. As chaves compostas preservam a conta ao retirar um vínculo. |
 | `investigacao_pessoa` | Participação no caso e indicador de raiz |
 | `investigacao_relacoes` | Origem, cruzamento ou vínculo manual com evidência JSONB e encerramento histórico |
 | `investigacao_painel` | Layout, notas e marcações com revisão para controlar gravações concorrentes |
+
+- [x] 22/12/2026 | A [ponte do Estúdio](../produtos/investigacao/README.md#pessoa-e-registro-da-consulta) usa os índices únicos `clientes_conta_id` e `participantes_conta_id` para as FKs compostas. Em uma exclusão, o PostgreSQL limpa apenas a coluna do vínculo. Se o gatilho de identidade consolidou o participante, `pessoas_religar_cliente` encontra o cliente pelo mesmo documento e conta na própria transação.
 
 ## Como usar o mapa por domínio
 

@@ -28,7 +28,7 @@ class ConsultaComprovanteController extends Controller
         $bloco = data_get($resultado->resultado_dados, $fonte);
         abort_unless(is_array($bloco), 404, 'Comprovante não encontrado para esta fonte.');
 
-        // Lista completa da Pesquisa Prévia: a tela e o PDF mostram só as primeiras matrículas.
+        // A planilha continua disponível também para buscas cujo PDF antigo limitava as matrículas.
         if ($request->boolean('planilha')) {
             abort_unless($fonte === 'pesquisa_previa_bens' && ! empty($bloco['imoveis']), 404);
 
@@ -44,6 +44,12 @@ class ConsultaComprovanteController extends Controller
             'O documento final precisa estar disponível para gerar a cópia de leitura.');
 
         $path = $bloco['comprovante_arquivo'] ?? null;
+        $comAnexo = $bloco['comprovante_consulta_arquivo'] ?? null;
+        if (! $copiaLeitura && empty($bloco['comprovante_excluido_em'])
+            && $this->pathDoUsuario($path) && $this->pathDoUsuario($comAnexo)
+            && Storage::disk('local')->exists($comAnexo)) {
+            $path = $comAnexo;
+        }
         if ($request->boolean('miniatura')) {
             // Comprovante NOSSO (nada consta, sem emissão) também tem prévia: é o mesmo papel que o
             // botão ao lado abre, e ele próprio diz que não é a certidão do órgão. Restringir à

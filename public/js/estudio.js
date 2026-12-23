@@ -538,13 +538,13 @@
             b.setAttribute("aria-pressed", String(b === button));
         return button.dataset.mode;
     }
-    function abrirResultado(event, pessoaId, voltar) {
+    function abrirResultado(event, consultar, voltar) {
         const link = event.target.closest("a[href]");
         if (!link || !/^\/app\/consulta\/lote\/\d+\/?$/.test(link.pathname)) return;
         event.preventDefault();
-        workspace.consultarPessoa({ pessoaId, voltar, resultado: link.href, fonte: link.dataset.fonte || link.dataset.source });
+        consultar({ voltar, resultado: link.href, fonte: link.dataset.fonte || link.dataset.source });
     }
-    function catalogSheet(sheet, cat, query, f, links, goal, voltar, consultar = workspace.consultarPessoa) {
+    function catalogSheet(sheet, cat, query, f, links, goal, consultar, voltar) {
         const storageKey =
             "od-estudio-favoritas-" + document.body.dataset.account;
         const favorites = new Set();
@@ -656,7 +656,7 @@
             if (source) {
                 const fonte = source.dataset.fonte;
                 const resultado = mode === "past" ? past.get(fonte)?.detalhes_url : null;
-                return consultar({ pessoaId: f.p.id, fonte, resultado, voltar });
+                return consultar({ fonte, resultado, voltar });
             }
             const b = e.target.closest("[data-star]");
             if (!b) return;

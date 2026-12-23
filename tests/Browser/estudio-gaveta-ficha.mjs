@@ -35,7 +35,7 @@ function perfil(p) {
     }));
     arestas.push({ id: "comum", de: "vinculo", para: "fone", fonte: "investigativa_cpf", rotulo: "Telefone" });
     return {
-        rede: { raiz: raiz.id, nos, arestas }, pessoas: { alvo: p.id }, estado: {}, revisao: 0, caso: p.id,
+        rede: { raiz: raiz.id, nos, arestas }, pessoas: { alvo: p.id }, estado: {}, revisao: 0, caso: 42,
         locais: [{ chave: regional[0], uf: "RJ" }, { chave: regional[1], uf: "RJ", municipio: "Rio de Janeiro" }],
     };
 }
@@ -60,6 +60,7 @@ async function cenario(width) {
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: width === 390, reducedMotion: "reduce" });
     page.setDefaultTimeout(9000);
     const erros = [], pedidos = [], cotacoes = [], detalhes = [], leituras = [];
+    const ponte = [];
     const previas = [];
     const sim = { historico: [], pendente: false };
     page.on("pageerror", e => erros.push(e.message));
@@ -92,9 +93,10 @@ async function cenario(width) {
         }
         if (pathname === base + "/catalogo/" + p.id)
             return json(sim.completo ? dados.catalogo[tipo(p)].filter(f => f.estado === "disponivel") : catalogo(p));
-        if (pathname === "/app/consulta/nova/alvo/resolver-lote") {
-            const alvo = [pf, pj].find(p => p.documento === body.documentos);
-            return json({ encontrados: [{ ...dados.alvos.encontrados[0], documento: alvo.documento,
+        if (pathname === base + "/consultas/alvos") {
+            ponte.push(body);
+            const alvo = [pf, pj].find(p => p.documento === body.pessoas[0].documento);
+            return json({ encontrados: [{ ...dados.alvos.encontrados[0], documento: alvo.documento, pessoa_id: alvo.id,
                 nome: alvo.nome, tipo_pessoa: tipo(alvo), uf: "SP", municipio: "Campinas",
                 dados_pf: { uf: "SP", municipio: "Campinas" } }] });
         }
@@ -366,6 +368,11 @@ async function cenario(width) {
     await g.locator('[aria-current="step"]', { hasText: "Consultando" }).waitFor();
     assert.equal(await g.locator('[data-a="back"]').isVisible(), false);
     assert.deepEqual(pedidos, [{ ...pedido, total_confirmado: sim.valor }]);
+    const confirmados = ponte.filter(r => !r.previa);
+    assert.equal(confirmados.length, 1);
+    assert.equal(confirmados[0].caso_id, 42);
+    assert.equal(confirmados[0].pessoas[0].id, pf.id);
+    assert.equal(confirmados[0].finalidade, pedido.finalidade_sensivel);
     await fechar();
     await page.locator(".pil[data-final=false]").waitFor();
     await oferta(cadin).scrollIntoViewIfNeeded();
@@ -458,6 +465,10 @@ async function cenario(width) {
     await consultas();
     await painel.locator(".sourceOpen[data-fonte=credito_score_pj]").click();
     await conferir(pj, ["credito_score_pj"], "Crédito e Renda", caso);
+    assert.equal(ponte.at(-1).previa, true);
+    assert.equal(ponte.at(-1).caso_id, 42);
+    assert.equal(ponte.at(-1).pessoas[0].id, pj.id);
+    assert.equal(ponte.filter(r => !r.previa).length, 1);
     await fechar();
     assert.equal(previas.length, 4);
     for (const previa of previas) {

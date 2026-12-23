@@ -560,6 +560,36 @@ it('o acompanhamento troca o path interno do arquivo por uma URL que não expira
     expect($r->json('site_receipts'))->toBe(['https://origem/expira-em-7-dias.pdf']);
 });
 
+it('entrega os mesmos bytes do comprovante arquivado sem regerar nem acessar a origem', function () {
+    \Illuminate\Support\Facades\Http::preventStrayRequests();
+    $disco = \Illuminate\Support\Facades\Storage::fake('local');
+    [, $owner, $token] = contaApi();
+    $lote = ConsultaLote::create([
+        'user_id' => $owner->id, 'status' => ConsultaLote::STATUS_CONCLUIDO,
+        'fontes_selecionadas' => ['pesquisa_previa_bens'], 'total_participantes' => 1, 'creditos_cobrados' => 0,
+    ]);
+    $arquivo = app(\App\Services\Consultas\ComprovanteArquivador::class)->arquivarPesquisaPrevia(
+        $owner->id, 'Pesquisa Prévia', ['pesquisado_documento' => '12345678909', 'protocolo' => 'PP-TESTE',
+            'ocorrencia' => false, 'imoveis' => [], 'uf' => 'SP'],
+    );
+    expect($arquivo)->not->toBeNull();
+    $pdf = $disco->get($arquivo['path']);
+    ConsultaResultado::create([
+        'consulta_lote_id' => $lote->id,
+        'participante_id' => participanteDeTeste($owner)->id,
+        'status' => 'sucesso',
+        'resultado_dados' => ['pesquisa_previa_bens' => ['comprovante_arquivo' => $arquivo['path'], 'comprovante_sintetico' => true]],
+        'consultado_em' => now(),
+    ]);
+    $this->mock(\App\Support\Pdf\Comprovante::class)->shouldNotReceive('gerar');
+
+    Auth::forgetGuards();
+    $download = $this->withHeader('Authorization', "Bearer {$token}")->get("/v1/consultas/{$lote->id}/documento");
+    $download->assertOk()->assertDownload()->assertHeader('Content-Type', 'application/pdf');
+    expect(hash('sha256', $download->streamedContent()))->toBe(hash('sha256', $pdf));
+    \Illuminate\Support\Facades\Http::assertNothingSent();
+});
+
 it('o download do documento exige o escopo da fonte daquele protocolo', function () {
     [$conta, $owner, $texto] = contaRiDigital();
 

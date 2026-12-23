@@ -53,6 +53,34 @@ com o gate fechado (sem CNO próprio para provar). ITR/CIB rural: contrato lido,
 diz "CNPJ inválido". A aba precisa de `bringToFront` + foco. A página rola com animação: ler a posição do
 botão até estabilizar. O SPA chama `api/...` com URL RELATIVA: filtro do espião casa `(^|/)api/`.
 
+**Mouse de gente (23/12/2026).** De 00:25 a 00:46 UTC a porta devolveu `023` seis vezes seguidas ao
+robô (inclusive no nosso CNPJ, Negativa às 22:41), enquanto o Felipe, no MESMO Chrome por VNC, rolando a
+página e levando o mouse ao botão, passou na primeira. O hCaptcha passivo pontua o movimento, e o robô
+"teletransportava" o ponteiro (`clicarPonto`: um `mouseMoved` só, no destino). Agora cada clique da tela
+vem depois de um trajeto em curva (`cdp-browser-ws` `moverPara`) e o formulário é rolado (`rolar`) antes
+de preenchido. `clicarPonto` não mudou para os outros robôs.
+
+**Mouse da tela (23/12/2026, mesma noite).** Só o trajeto pelo Chrome não bastou: a tela passou a ficar em
+"Carregando" sem chamar a porta. O clique da pessoa entrou pelo X11 (XTEST, o caminho do x11vnc), e o do
+robô, pelo CDP. Agora o atendente abre o X11 do perfil a cada pedido (`x11-toque`: `mover`, `clicar`,
+`rolar`) e trajeto, rodinha e clique saem pela tela. Antes de clicar, o `:hover` da página confirma que o
+ponteiro está no ponto; se não estiver, ou se o X11 não responder, o clique volta a ser o do Chrome e o
+motivo vai ao log do atendente. 🔴 x11vnc aberto no `:98` deixa o X11 mudo: fechar antes de reiniciar.
+
+**Travamento em "Carregando" (23/12/2026, madrugada).** Depois de 2 sucessos (02:03 e 02:05 UTC), três
+falhas `SEM_RESPOSTA` (03:52, 04:29, 04:39) com os cliques já pela tela, uma delas com a aba parada 35 min.
+O log da falha (#756) mostrou o hCaptcha SEM desafio aberto (`challenge` escondido em `y=-10152`), aba
+visível e em foco: o `execute()` do captcha não devolve. Máquina com carga 35 a 65 (testes de várias
+sessões em 4 núcleos). Hipóteses em aberto: CPU (prova de trabalho do hCaptcha) ou reputação do IP depois
+de muitas tentativas na mesma noite. A conferência do ponteiro aceita rótulo sobre o campo (#757).
+
+**API pública `cnd-federal` (23/12/2026).** `POST /v1/consultas/cnd-federal` (escopo
+`consultas:cnd-federal`), spec `EspecificacaoCndFederal` sobre a chave `cnd_federal_direta`: só o robô,
+nunca a revenda. `cpf_cnpj` + `birthdate` (AAAA-MM-DD, obrigatória para CPF). Faixa própria
+(`rfb_certidoes` em `api.provedores_proprios`). PDF incluso: a fonte não é `FonteDocumentoOficialDaOrigem`,
+então `documento_url` sai sempre que há documento. Robô parado = `602` sem cobrar. Aberta com as duas provas
+R$ 0 de 23/12 no CNPJ da casa.
+
 **Limites.** Freio de 30 emissões por hora no atendente (`CERTIDOES_HORA`). Um pedido por vez,
 dividindo o atendente com o CIB; pedido com mais de 160 s é descartado. O relogin com captcha (2Captcha,
 ~R$ 0,04) é custo do atendente e não entra em `provedor_custos`. Ledger: o provider declara

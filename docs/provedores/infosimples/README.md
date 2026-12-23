@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-21
+atualizado: 2026-12-22
 owner: Claude
 tags: [provedor, infosimples, contrato, pago]
 ---
@@ -260,7 +260,7 @@ valores de identificação e não pode mais ser consultado com os parâmetros in
   vêm preenchidas.
 - **Evidência sintética (2026-07-24):** quando a fonte respondeu billable mas não devolveu
   comprovante — típico de `612` em CEIS/CNEP/PGFN devedores/INPI/mandado — o motor gera PDF próprio
-  (`reports.consulta-evidencia`, via `arquivarEvidenciaNadaConsta`) com fonte, alvo, data, veredito
+  (`pdf.comprovante.index`, via `arquivarEvidenciaNadaConsta`) com fonte, alvo, data, veredito
   e mensagem original, marcado `comprovante_sintetico=true`. **Não é a certidão oficial** — é
   comprovante de que a consulta foi feita.
 

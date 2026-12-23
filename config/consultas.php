@@ -33,15 +33,14 @@ return [
         // system do gov.br: o recibo do SIGEF `612` (33 KB) passava de 256 MB e 2 min com ela, e
         // sai em 1,9 s e 18 MB sem ela (medido em 2026-09-30, lotes 756 e 807).
         'css_bloqueado' => ['dsgov'],
-        // Teto de LINHAS impressas na evidência sintética das origens que não emitem documento
-        // (CETESB, SIAM/MG). O corte é declarado no rodapé da tabela — comprovante que trunca
-        // calado vira prova de um universo menor do que o real.
-        'max_registros' => (int) env('CONSULTAS_COMPROVANTE_MAX_REGISTROS', 400),
+        // Teto de LINHAS da "Lista Completa" no comprovante. O comprovante nasce dentro do job da
+        // consulta (timeout 600 s): 1.500 linhas custaram 131 s de CPU, e em 90 dias houve listas
+        // de 20.608 (pesquisa prévia), 7.851 e 2.000. Resultado, resumo e destaques contam a lista
+        // inteira; só a lista impressa é cortada, com o corte declarado na página 1 e no fim.
+        'max_registros' => (int) env('CONSULTAS_COMPROVANTE_MAX_REGISTROS', 500),
 
-        // Teto de ENDEREÇOS que ganham satélite + fachada no comprovante.
-        //
-        // A ficha investigativa de CPF é exceção desde 16/10/2026: todos os endereços distintos
-        // ganham seção, sem corte numérico, respeitando os gates e o orçamento de mapas.
+        // Imagens de localização nas fontes oficiais elegíveis. O comprovante comercial
+        // usa somente texto, inclusive para a ficha investigativa de CPF.
         'max_localizacoes' => (int) env('CONSULTAS_COMPROVANTE_MAX_LOCALIZACOES', 2),
 
         // Origem que responde uma TELA e mais nada (CETESB, SIAM/MG): a página que ela devolveu é
@@ -1187,6 +1186,7 @@ return [
          * (docs/provedores/trf4/consulta.md). O eproc da 4ª Região não busca por parte; este
          * portal busca por CPF/CNPJ, OAB e número, por origem (TRF, PR, RS, SC). Turnstile resolvido
          * sem proxy foi aceito do nosso IP; as fichas da mesma sessão abrem sem token novo.
+         * Desde 21/12/2026 os pedidos saem pela ISP BR (`proxy_isp`, ponto `trf4_consulta`).
          */
         /*
          * Índice da Lista de Distribuição pública do eproc do TJSP (2026-10-02): a lista do dia traz todo
@@ -1223,6 +1223,8 @@ return [
         'trf4_consulta' => [
             'habilitado' => (bool) env('TRF4_CONSULTA_HABILITADO', false),
             'url' => env('TRF4_CONSULTA_URL', 'https://consulta.trf4.jus.br/trf4'),
+            // Desde 21/12/2026 o IP da VPS leva `500` vazio; pela ISP BR responde. Desligado = direto.
+            'proxy_isp' => (bool) env('TRF4_CONSULTA_PROXY_ISP', true),
             'timeout' => (int) env('TRF4_CONSULTA_TIMEOUT', 40),
             // A relação vem numa página só e pode ser enorme (Caixa no RS: 8.391 processos, 3,1 MB, 63 s).
             'timeout_relacao' => (int) env('TRF4_CONSULTA_TIMEOUT_RELACAO', 150),

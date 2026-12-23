@@ -337,6 +337,7 @@ final class FaixaPrecoApi
 
         $arquivos = array_values(array_unique(array_filter([
             (string) ($bloco['comprovante_arquivo'] ?? ''),
+            (string) ($bloco['comprovante_consulta_arquivo'] ?? ''),
             (string) ($bloco['arquivo_path'] ?? ''),
         ], fn (string $path) => $path !== '')));
 
@@ -351,6 +352,7 @@ final class FaixaPrecoApi
             $bloco['comprovante_bytes_base64'],
             $bloco['comprovante_sha256'],
             $bloco['comprovante_arquivo'],
+            $bloco['comprovante_consulta_arquivo'],
             $bloco['comprovante_arquivado_em'],
             $bloco['comprovante_sintetico'],
             $bloco['arquivo_path'],

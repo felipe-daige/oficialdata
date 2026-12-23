@@ -495,7 +495,7 @@ function pacotesDoEstudio(User $usuario, array $participante, callable $get, cal
     $faltantes = [...$imoveis, ...$dividas, $credito];
     $cobranca = 'Cobrança de Dívida';
     $empresa = ['documento' => '19131243000197', 'tipo_pessoa' => 'PJ'];
-    $alvosEmpresa = $post('/app/consulta/nova/alvo/resolver-lote', ['documentos' => $empresa['documento']]);
+    $alvosEmpresa = $post(ESTUDIO_LOTE.'/consultas/alvos', ['previa' => true, 'pessoas' => [['documento' => $empresa['documento']]]]);
     $pacotes = [
         'cobranca' => $cotar([$quod, ...$faltantes], $cobranca),
         'bens' => $cotar($imoveis, $cobranca),
@@ -740,13 +740,13 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
     $amostras['lista'] = $get("$base/lista?modo=seletor");
     $amostras['recentes'] = $get("$base/lista?modo=recentes");
     $amostras['busca'] = $get("$base/lista?modo=seletor&q=Marina");
-    $amostras['novo'] = $post("$base/pessoas", ['documento' => $novo, 'nome' => 'Ana Lima']);
-    $amostras['semNome'] = $this->postJson('/app/consulta/nova/alvo/resolver', [
-        'documento' => $novo, 'associacao' => 'propria', 'finalidade' => 'Cobrança de Dívida',
-    ])->assertUnprocessable()->assertJsonPath('campo', 'nome')->json();
-    $amostras['resolver'] = $post('/app/consulta/nova/alvo/resolver', [
-        'documento' => $novo, 'nome' => 'Ana Lima', 'associacao' => 'propria', 'finalidade' => 'Cobrança de Dívida',
+    $alvos = fn (string $doc, bool $previa = true, ?string $nome = null) => $post("$base/consultas/alvos", [
+        'previa' => $previa, 'pessoas' => [['documento' => $doc, 'nome' => $nome]], 'finalidade' => $previa ? null : 'Cobrança de Dívida',
     ]);
+    $amostras['previaNova'] = $alvos($novo);
+    $amostras['confirmadaNova'] = $alvos($novo, false, 'Ana Lima');
+    $amostras['resolver'] = $amostras['confirmadaNova']['encontrados'][0];
+    $amostras['novo'] = ['id' => $amostras['resolver']['pessoa_id'], 'criada' => true];
     $quod = 'cadastro_quod';
     $registros = [
         ['tipo' => 'Endereço', 'contato' => 'Rua das Acácias, 174 - Cambuí - Campinas/SP - 13025-040', 'visto_em' => '18/12/2026'],
@@ -783,9 +783,9 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
     $amostras['jaTem'] = $get("$base/ficha/$id");
     $amostras['comEndereco'] = $post("$base/perfil/$id", ['somente_locais' => true]);
     $amostras['catalogoFicha'] = $get("$base/catalogo/$id?familias=1");
-    $amostras['alvos'] = $post('/app/consulta/nova/alvo/resolver-lote', ['documentos' => $cpf]);
-
-    $amostras['semAlvos'] = $post('/app/consulta/nova/alvo/resolver-lote', ['documentos' => '12345678909']);
+    $amostras['alvos'] = $alvos($cpf);
+    $amostras['confirmada'] = $alvos($cpf, false);
+    $amostras['semAlvos'] = $alvos('12345678909');
     $cenario('zero', [$quod], [$quod => $negativa]);
     $cenario('novo', [$quod], [$quod => $negativa], doc: $novo);
     $cenario('falha', [$quod], ['_fontes_erro' => [$quod => ['status' => 'fatal']]], status: 'erro');
@@ -1002,6 +1002,7 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
     $amostras['estados']['progresso'] = compact('pagina', 'emCurso', 'final', 'resultado');
 
     $amostras += pacotesDoEstudio($this->admin, $amostras['alvos']['encontrados'][0], $get, $post);
+    $amostras['confirmadaEmpresa'] = $alvos('19131243000197', false);
     $dividasPacote = dividasDoEstudio();
     $dividasPacote['protestos']['registros'][0]['valor_protestado'] = 8300;
     $dividasPacote['protestos']['registros'][1]['valor_protestado'] = 4180;

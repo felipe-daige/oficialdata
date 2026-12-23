@@ -1,15 +1,19 @@
 ---
 status: em-andamento
-atualizado: 2026-12-21
+atualizado: 2026-12-22
 owner: Felipe
 tags: [produtos, relatorios, dossie, due-diligence, comercial]
 ---
 
 ## Relatórios no Estúdio
 
+- [x] 22/12/2026 | **Pagar e gerar relatório** confirma a pessoa na [ponte do Estúdio](../investigacao/README.md#pessoa-e-registro-da-consulta) antes de enviar o pedido. A ponte recebe o documento e, se a escolha veio de Adicionar Alvo, o identificador da ficha. A busca e o orçamento continuam sem cobrança.
+
 - [x] 21/12/2026 — **Adicionar Alvo** no formulário do administrador titular que entra pelo Estúdio com `?estudio=1`. O acesso comum mantém a inclusão no próprio campo.
 
 **Usar no Relatório** envia a pessoa ou empresa pelo mesmo caminho das sugestões do acervo. A busca por nome permite informar o documento sem iniciar uma busca paga. Só o cadastro confirmado grava uma nova ficha e a confirmação mantém Desfazer durante o prazo autorizado. Em **Compra de imóvel**, a gaveta usa a matrícula digitada e devolve número, ofício, município e UF. Uma troca invalida o orçamento anterior. A contratação depende do botão **Pagar e gerar relatório**.
+
+Log 22/12/2026 | O formulário mantém o fluxo externo e bloqueia o envio no Estúdio se a confirmação da pessoa falhar.
 
 Log 21/12/2026 — [Adicionar Alvo](../investigacao/README.md#adicionar-alvo) testado nos modos claro e escuro, com CPF, CNPJ numérico e alfanumérico, matrícula e acesso fora do Estúdio. As rotas de pagamento e execução ficaram bloqueadas no teste.
 

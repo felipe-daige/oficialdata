@@ -16,7 +16,7 @@ no mesmo PR, os templates velhos que substitui. No fim, `reports/` fica só com 
 
 | Tipo | PR do plano | Estado |
 |---|---|---|
-| Comprovante | 2 | pendente |
+| Comprovante | 2 | concluido |
 | Resultado | 3 | pendente |
 | Ficha | 4 | pendente |
 | Dossiê do Caso | 5 | pendente |
@@ -24,6 +24,7 @@ no mesmo PR, os templates velhos que substitui. No fim, `reports/` fica só com 
 | Exportação | 7 | pendente |
 
 - [x] PR 1. Base compartilhada e amostra local em `pdf.amostra`, sem rota pública.
+- [x] PR 2. Comprovante de consulta, anexos e tabelas em fluxo.
 - [ ] PR 8. Retirar o layout antigo depois das seis migrações. Os PDFs da Ficha do Imóvel ficam fora do redesenho.
 
 ## 1. Os seis tipos
@@ -68,7 +69,7 @@ Aviso de um item: faixa âmbar logo abaixo dele, nunca um bloco de avisos solto.
 | Linha do Tempo | Só a data do fato, nunca a da consulta. Rótulo só nos pontos graves |
 | Como Ler | Só os termos difíceis que aparecem naquele PDF (Positiva, Ajuizada, Penhora, Comercial) |
 | Ressalva | Faixa âmbar de uma linha logo abaixo do que ela afeta (índice não publicado, lista recortada) |
-| Procedência e QR | Caixa com rótulos (consultado em, resposta da fonte, endereço consultado, quem pediu quando couber, SHA-256 em 2 linhas de 32) e, à direita, coluna de 216 px com o QR 120, "Confira este Documento" e o link mono 12 sem quebra |
+| Procedência e QR | Caixa com rótulos (consultado em, resposta da fonte, endereço consultado, quem pediu quando couber, SHA-256 em 2 linhas de 32) e, à direita, coluna de 216 px com o QR 120, "Confira este Documento" e o link completo em mono 12, com o código dividido só em hífens |
 | Documento Anexado | O PDF do órgão intacto, depois da página nossa, sem carimbo. Quem conta é a página nossa: "Anexo N de M do Nº ..." no rodapé dela e a página em que o documento começa no índice |
 
 ## 5. Régua
@@ -111,7 +112,8 @@ Aviso de um item: faixa âmbar logo abaixo dele, nunca um bloco de avisos solto.
 
 ## 10. Volume
 
-- O PDF leva tudo. A página 1 resolve; o resto vem em "Lista Completa".
+- A página 1 resolve; o resto vem em "Lista Completa".
+- Comprovante: a lista impressa vai até `consultas.comprovantes.max_registros` (500; env `CONSULTAS_COMPROVANTE_MAX_REGISTROS`). Resultado, resumo e destaques contam a lista inteira. Com corte, a página 1 leva o aviso "Recortado" ("Exibindo 500 de 20.608. A lista inteira fica na consulta, na plataforma.") e a lista termina em "Fim do Recorte, 500 de 20.608". Motivo: o comprovante nasce dentro do job da consulta (600 s); 1.500 linhas custaram 131 s de CPU, e em 90 dias até 22/12/2026 houve listas de 20.608, 7.851 e 2.000 itens.
 - Geração em partes (dompdf por bloco de páginas) e junção por `pdfunite`, como `AnexosPdf` já faz, para não estourar memória.
 - Resultado com mais de 10 documentos: PDF do lote + ZIP com o Resultado de cada documento.
 - Exportação: até 1.500 linhas no PDF, com faixa "Recortado" na página 1 e "Fim do Recorte" na última; a planilha leva até 50.000.
@@ -139,7 +141,7 @@ Aviso de um item: faixa âmbar logo abaixo dele, nunca um bloco de avisos solto.
 ## Como gerar
 
 `App\Support\Pdf\Documento::render` devolve os bytes do PDF. Por padrão gera uma página com a marca OficialData.
-Cada item de `paginas` fornece os dados de uma página própria. A view do tipo inclui `pdf._topo` com
+Cada item de `paginas` descreve uma folha fixa ou um trecho em fluxo. A view do tipo inclui `pdf._topo` com
 `titulo`, `numero` e o `lembrete` das continuações. `pdf._pagina` inclui o rodapé e fornece
 `paginaAtual`, `totalPaginas` e `emitidoEm` em São Paulo.
 
@@ -158,19 +160,52 @@ $pdf = Documento::render('pdf.amostra', [
   Se o arquivo da logo sumir, o nome ocupa o lugar dela. A edição de marca fica fora desta etapa.
 - `anexos` recebe caminhos locais absolutos, autorizados previamente pelo chamador com `AnexosPdf::caminho`.
   A ordem da lista define a ordem de inclusão. A contagem passa por `AnexosPdf::paginas` antes da primeira parte.
-  O processo falha se um anexo for ilegível, a página prevista transbordar ou a junção falhar.
-- `paginasPorParte` limita quantas páginas próprias o dompdf abre de cada vez. O tipo distribui o conteúdo
-  pelas páginas, repetindo os cabeçalhos de tabela. `pdfunite` junta as partes e os anexos sem inserir carimbos.
+  Um anexo ilegível ou uma falha na junção impedem a entrega de um documento incompleto.
+- Folha fixa ocupa uma página. O motor rejeita transbordamento e agrupa até `paginasPorParte` folhas no mesmo DOM.
+- Uma folha com `'fluxo' => true` ocupa uma parte própria. O dompdf repete o `thead` e mantém cada linha inteira.
+  Para várias partes, o motor mede antes apenas as folhas em fluxo. Com uma parte, a contagem sai da própria renderização.
+  O `page_script` desenha o rodapé das páginas em fluxo com o deslocamento e o total, inclusive os anexos.
+  O `pdfunite` junta os arquivos e o `pdfinfo` confere o total. As páginas do órgão seguem sem carimbos.
 - Em `pdf._procedencia`, passe `consultadoEm`, `resposta` e o `sha256` hexadecimal da resposta.
   `endereco` e `solicitante` são opcionais. Omita `solicitante` em cartório. Informe `tipo` e `hashDocumento`
   para a conferência do documento. QR e link apontam para a URL completa de `Conferencia::url`.
-  O texto clicável exibe o domínio para caber em uma linha de 216 px, mesmo com o código assinado.
+  O papel traz a URL inteira em três linhas. A primeira inclui o protocolo, o domínio e o caminho até `/v/`.
+  As duas seguintes separam o código em um hífen. Cada linha é um link para a mesma URL do QR.
 - `pdf._selo` recebe o `estado` canônico. Para um rótulo específico, passe também `tom` (`restricao`, `ok`, `alerta`, `info` ou `neutro`). `pdf._pilula` identifica o papel, sempre sem cor de estado.
 - Os cinco TTF e as licenças OFL estão em `public/binary_files/fonts/`. As origens são
   [Archivo](https://github.com/Omnibus-Type/Archivo/tree/master/fonts/ttf) e
   [IBM Plex Mono](https://github.com/google/fonts/tree/main/ofl/ibmplexmono).
   O cache do dompdf fica em `storage/fonts/pdf`.
 
+## Comprovante de Consulta
+
+O `ComprovanteArquivador` chama `App\Support\Pdf\Comprovante::gerar` para evidência, Pesquisa Prévia e
+participação societária. A view `pdf.comprovante.index` combina identificação e procedência com listas, fichas,
+endereços, cobertura por UF, capturas ou motivo da falta de emissão. O arquivo nasce no fechamento da fonte.
+Abrir um comprovante arquivado apenas lê o arquivo. Se a composição falhar, o arquivador registra o problema e
+devolve `null`. A consulta conserva o desfecho da fonte.
+
+- `ResultadoFonte::de($chave, $bloco)` entrega estado, tom, fato, frase e até quatro métricas sem depender de Blade.
+  `FrasesResultado` concentra os textos específicos e o texto padrão por estado. A seleção inicial usa os 20 maiores
+  volumes de alvos consultados nos 90 dias encerrados em 22/12/2026, com as CNDs estaduais agrupadas e o cadastro
+  contado uma vez por resultado.
+- `ListaComprovante` mede todas as colunas antes de distribuir as linhas em partes de até 84 registros.
+  A numeração segue entre partes. O limite protege a memória e preserva todas as linhas recebidas.
+  Se a resposta informar mais itens que o detalhamento disponível, o comprovante identifica os dois totais.
+- `OrigemComprovante` separa o órgão do fornecedor. O PDF comercial omite marca, fotos e identidade do fornecedor.
+  Isso inclui veículos e Renajud. O comprovante de cartório omite a identidade do requerente.
+- A procedência usa o SHA-256 do PDF original, da página recebida ou, na ausência dos bytes, da resposta
+  normalizada identificada como tal. O portal do órgão tem rótulo próprio quando falta a URL consultada.
+- Para um PDF de órgão elegível, o original em `comprovante_arquivo` continua disponível à API e aos relatórios.
+  A área de consultas prefere `comprovante_consulta_arquivo`, a cópia com a abertura e o anexo, enquanto existir.
+  Os dois arquivos ocupam espaço e têm controle de acesso. Uma falha na composição preserva o original.
+  Matrícula, inteiro teor e relatório oficial da Pesquisa Prévia mantêm a entrega própria.
+
+Testes locais com dados fictícios em `tests/Feature/Pdf/ComprovanteTest.php` e `tests/Feature/Pdf/DocumentoTest.php`.
+O Poppler confere as coordenadas do texto e a numeração de todas as páginas próprias, a URL assinada e os anexos.
+
 ## Log de progresso
+
+- 22/12/2026 | Comprovante migrado para `pdf.comprovante` com lista em partes, resultado por fonte, anexo e URL completa no papel.
 
 - 22/12/2026 | Base A4 e QR em pontos cobertos por `tests/Feature/Pdf`. Retirados os PDFs de cadastro e o detalhamento de score da consulta. Os demais tipos continuam nos respectivos fluxos até a migração.

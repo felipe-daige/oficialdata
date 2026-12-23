@@ -2,6 +2,7 @@
 
 use App\Jobs\ProcessarConsultaJob;
 use App\Models\ConsultaResultado;
+use App\Support\Pdf\Comprovante;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -116,27 +117,36 @@ it('BCB sem valores continua arquivando o recibo da origem, não o nosso', funct
  * em que ela aconteceu, não pela hora em que o papel foi impresso.
  */
 it('o comprovante emitido depois data a consulta pela hora real dela', function () {
-    $html = view('reports.consulta-evidencia', [
-        'fonteLabel' => 'Banco Central — Valores a Receber',
-        'chaveFonte' => 'bcb_valores_receber',
+    $pdf = app(Comprovante::class)->gerar(1, 'bcb_valores_receber', [
         'documento' => '52998224725',
-        'alvoNome' => 'Titular de Teste',
-        'mensagemOrigem' => 'O CPF pesquisado tem valores a receber.',
-        'codigo' => null,
-        'emitidoEm' => '13/09/2026 17:30',
-        'consultadoEm' => \App\Support\HoraBr::de('2026-09-13T19:46:13+00:00'),
-        'registros' => [],
-        'colunas' => [],
+        'alvo_nome' => 'Titular de Teste',
+        'mensagem' => 'O CPF pesquisado tem valores a receber.',
+        'emitido_em' => \Carbon\CarbonImmutable::parse('2026-09-13T17:30:00-03:00'),
+        'consultado_em' => '2026-09-13T19:46:13+00:00',
         'fichas' => (new \App\Services\Consultas\Fontes\Advocacia\BcbValoresReceberFonte)
             ->fichasComprovante(['possui_valores_receber' => true]),
-        'localizacoes' => [],
-        'totalRegistros' => 0,
-        'procedencia' => [],
-        'capturas' => [],
-        'hashDoc' => 'teste',
-    ])->render();
+    ]);
+    $texto = (new \Symfony\Component\Process\Process(['pdftotext', '-raw', '-', '-']))->setInput($pdf)->mustRun()->getOutput();
 
-    expect($html)->toContain('<td class="k">Consulta</td><td class="v">13/09/2026 16:46</td>')
-        ->and($html)->toContain('<td class="k">Emissão</td><td class="v">13/09/2026 17:30</td>')
-        ->and($html)->toContain('Possui valores a receber');
+    expect($texto)->toContain('13/09/2026 às 16:46', 'Emitido em 13/09/2026 às 17:30', 'Possui valores a receber');
+});
+
+it('mantém o resultado faturável e os dados do BCB se o gerador de comprovante lançar', function () {
+    Http::preventStrayRequests();
+    $this->mock(Comprovante::class)->shouldReceive('gerar')->once()->andThrow(new RuntimeException('Falha simulada no PDF'));
+
+    [, $bloco] = rodarBcbPf([
+        'code' => 200,
+        'errors' => [],
+        'header' => ['billable' => true, 'price' => '0.2'],
+        'data_count' => 1,
+        'data' => [['possui_valores_receber' => true, 'site_receipt' => null]],
+        'site_receipts' => [],
+    ]);
+
+    expect($bloco)->toMatchArray(['status' => 'Positiva', 'possui_valores_receber' => true])
+        ->not->toHaveKeys(['comprovante_arquivo', 'comprovante_sintetico']);
+    expect(ConsultaResultado::sole()->status)->toBe(ConsultaResultado::STATUS_SUCESSO);
+    expect(Storage::disk('local')->allFiles())->toBe([]);
+    Http::assertSentCount(1);
 });

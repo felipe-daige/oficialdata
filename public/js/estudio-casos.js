@@ -406,6 +406,7 @@ window.estudioCasos = function ({
                 campo.focus();
             } else if (botao.dataset.filtro) filtrar(botao.dataset.filtro);
             else if (botao.dataset.consultar) consultas.consultarPessoa({
+                casoId: Number(botao.closest("[data-caso]").dataset.caso),
                 pessoaId: Number(botao.closest("[data-caso]").dataset.ficha), familia: botao.dataset.consultar,
             });
             else if (botao.dataset.atalho) consultas.open(Number(botao.dataset.atalho), null, { valor: botao.dataset.valor });

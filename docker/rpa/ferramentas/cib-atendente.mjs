@@ -390,6 +390,14 @@ export const executar = async (argv) => {
     if (!espiaoCert) { await pageCert.aoAbrirDocumento(JS_ESPIAO_CERT); espiaoCert = true; }
     return pageCert;
   };
+  /** Mouse da TELA do Chrome do CIB (XTEST, o caminho do x11vnc), aberto por pedido de certidão; ver `rfb-certidoes.mjs`. */
+  const abrirTela = async () => {
+    try {
+      const { conectarX11, displayDoPerfil } = await import('./x11-toque.mjs');
+      const d = await displayDoPerfil(perfil);
+      return d ? await conectarX11(d) : null;
+    } catch (e) { registro(`certidões: sem mouse da tela (${String(e?.message ?? e).slice(0, 80)})`); return null; }
+  };
   const guardarEvidencia = async (nome, b64) => {
     if (b64) await writeFile(join(dirEstado, 'evidencia', `certidoes-${nome}-${Date.now()}.png`), Buffer.from(b64, 'base64'), { mode: 0o640 }).catch(() => undefined);
   };
@@ -533,7 +541,11 @@ export const executar = async (argv) => {
         try {
           resultado = await comTeto(atenderCertidao({
             pedido, livro: livroCert, porHora: certPorHora, garantir,
-            emitir: async (p) => emitirCertidao({ page: await paginaCert(), pedido: p, registro, evidencia: guardarEvidencia }),
+            emitir: async (p) => {
+              const tela = await abrirTela();
+              try { return await emitirCertidao({ page: await paginaCert(), pedido: p, registro, evidencia: guardarEvidencia, tela }); }
+              finally { try { await tela?.fechar(); } catch {} }
+            },
           }), 200_000, { estado: 'FALHA', codigo: 'TIMEOUT', mensagem: 'a certidão travou' });
           if (resultado.estado === 'SUCESSO') { ultimaSessaoOk = Date.now(); sessao = 'ATIVA'; }
         } catch (e) {

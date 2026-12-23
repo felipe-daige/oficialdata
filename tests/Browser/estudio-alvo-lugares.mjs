@@ -80,8 +80,8 @@ async function cenario(width, tema) {
     if (path === base + "/consultas" && params.get("modo") === "atalhos")
       return json({ itens: [{ chave: "titular_telefone", disponivel: true, valor: 3.9 }] });
     // O Próximo Passo cota a sugestão com duas leituras. Nenhuma das duas grava ou cobra.
-    if (path === "/app/consulta/nova/alvo/resolver-lote")
-      return json({ success: true, encontrados: [], nao_encontrados: [{ documento: body.documentos }], invalidos: [] });
+    if (path === base + "/consultas/alvos" && body.previa)
+      return json({ success: true, encontrados: [], nao_encontrados: [{ documento: body.pessoas[0].documento }], invalidos: [] });
     if (path === "/app/consulta/nova/fontes/calcular-custo") return json({ success: true, custo_total_reais: null });
     if (path === lote.pagina + "/status") return json(lote.final);
     if (path.startsWith(base + "/consultas/lote/")) return json(lote.resultado);
