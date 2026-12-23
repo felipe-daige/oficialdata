@@ -67,6 +67,13 @@ robô, pelo CDP. Agora o atendente abre o X11 do perfil a cada pedido (`x11-toqu
 ponteiro está no ponto; se não estiver, ou se o X11 não responder, o clique volta a ser o do Chrome e o
 motivo vai ao log do atendente. 🔴 x11vnc aberto no `:98` deixa o X11 mudo: fechar antes de reiniciar.
 
+**Travamento em "Carregando" (23/12/2026, madrugada).** Depois de 2 sucessos (02:03 e 02:05 UTC), três
+falhas `SEM_RESPOSTA` (03:52, 04:29, 04:39) com os cliques já pela tela, uma delas com a aba parada 35 min.
+O log da falha (#756) mostrou o hCaptcha SEM desafio aberto (`challenge` escondido em `y=-10152`), aba
+visível e em foco: o `execute()` do captcha não devolve. Máquina com carga 35 a 65 (testes de várias
+sessões em 4 núcleos). Hipóteses em aberto: CPU (prova de trabalho do hCaptcha) ou reputação do IP depois
+de muitas tentativas na mesma noite. A conferência do ponteiro aceita rótulo sobre o campo (#757).
+
 **Limites.** Freio de 30 emissões por hora no atendente (`CERTIDOES_HORA`). Um pedido por vez,
 dividindo o atendente com o CIB; pedido com mais de 160 s é descartado. O relogin com captcha (2Captcha,
 ~R$ 0,04) é custo do atendente e não entra em `provedor_custos`. Ledger: o provider declara

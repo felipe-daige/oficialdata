@@ -156,6 +156,17 @@ const telaFalsa = (page, { quebrar = false } = {}) => {
   return tela;
 };
 
+test('conferência do ponteiro: vale o elemento do ponto estar entre os :hover (rótulo sobre o campo), e recusa ponteiro em outro lugar', () => {
+  const label = { tag: 'LABEL' }, input = { tag: 'INPUT' }, titulo = { tag: 'DIV' }, html = { tag: 'HTML' };
+  const rodar = (noPonto, hover) => vm.runInNewContext(jsSobPonteiro(304, 378), {
+    document: { elementFromPoint: () => noPonto, querySelectorAll: () => hover },
+  });
+  assert.equal(rodar(label, [html, label, input]), true, 'sobre o rótulo, o campo também fica em hover e vem depois');
+  assert.equal(rodar(input, [html, input]), true);
+  assert.equal(rodar(input, [html, titulo]), false, 'ponteiro no título');
+  assert.equal(rodar(null, [html]), false);
+});
+
 test('trajeto: 15 a 30 pontos inteiros, o último exatamente no destino', () => {
   for (let i = 0; i < 50; i++) {
     const pts = trajeto({ x: 900, y: 700 }, { x: 60, y: 213 });
