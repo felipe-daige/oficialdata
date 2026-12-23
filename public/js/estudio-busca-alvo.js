@@ -60,9 +60,9 @@ export function instalarBusca(abrir) {
     const simbolo = chave => `<span class="alvoIcone">${icone(chave)}</span>`;
     if (faltou) {
       const descricao = doc ? tipos[alvo.tipo][3] + " " + formatar(alvo) : "Alvo";
-      const abrirCom = direto => abrir({ valor: doc ? formatar(alvo) : q, direto, origem: gatilho });
-      opcoes.push(opcao(simbolo("plus"), "Adicionar " + descricao, "Abrir com o dado informado", () => abrirCom(false)));
-      if (doc) opcoes.push(opcao(simbolo("busca"), "Consultar Direto", "Adiciona e abre os objetivos", () => abrirCom(true)));
+      // A ficha criada já oferece Completar Ficha: um atalho de consulta aqui repetiria o mesmo caminho.
+      opcoes.push(opcao(simbolo("plus"), "Adicionar " + descricao, "Abrir com o dado informado",
+        () => abrir({ valor: doc ? formatar(alvo) : q, origem: "buscar", foco: gatilho })));
     }
     if (existe) opcoes.push(ficha(existe));
     for (const p of itens) if (p !== existe) opcoes.push(ficha(p));

@@ -48,7 +48,6 @@
 <script src="/js/estudio-acervo.js?v={{ filemtime(public_path('js/estudio-acervo.js')) }}" defer></script>
 <script src="/js/estudio-casos.js?v={{ filemtime(public_path('js/estudio-casos.js')) }}" defer></script>
 <script type="module" src="/js/estudio-adicionar-alvo.js?v={{ filemtime(public_path('js/estudio-adicionar-alvo.js')) }}"></script>
-<script src="/js/estudio-comecar.js?v={{ filemtime(public_path('js/estudio-comecar.js')) }}" defer></script>
 <script id="investigacaoAssets" src="/js/estudio.js?v={{ filemtime(public_path('js/estudio.js')) }}" defer
     data-quadro="/js/estudio-quadro.js?v={{ filemtime(public_path('js/estudio-quadro.js')) }}"
     data-quadro-css="/css/estudio-quadro.css?v={{ filemtime(public_path('css/estudio-quadro.css')) }}"
@@ -58,6 +57,10 @@
 <link rel="stylesheet" href="/css/estudio-identidade.css?v={{ filemtime(public_path('css/estudio-identidade.css')) }}">
 <link rel="stylesheet" href="/css/estudio-esqueleto.css?v={{ filemtime(public_path('css/estudio-esqueleto.css')) }}">
 <link rel="stylesheet" href="/css/estudio-adicionar-alvo.css?v={{ filemtime(public_path('css/estudio-adicionar-alvo.css')) }}">
+<meta name="finalidade-min" content="{{ (int) config('advocacia.sensivel.finalidade_min', 10) }}">
+@include('partials.motivo-atalhos')
+<link rel="stylesheet" href="/css/finalidade-contador.css?v={{ filemtime(public_path('css/finalidade-contador.css')) }}">
+<script src="/js/finalidade-contador.js?v={{ filemtime(public_path('js/finalidade-contador.js')) }}" defer></script>
 </head>
 <body data-account="{{ $conta }}" data-dossie="{{ \App\Support\BuscaBens::dossieLiberado() ? 1 : 0 }}" data-saldo="{{ app(\App\Services\SaldoService::class)->getBalance(auth()->user()) }}"
       data-minimo="{{ (int) config('advocacia.sensivel.finalidade_min', 10) }}">
@@ -82,31 +85,6 @@
 <main>
 <section id="content"></section>
 </main>
-<template id="newCase">
-    <form id="create" class="modoEstudio">
-        <label>CPF, CNPJ ou Nome
-            <input name="documento" required autocomplete="off" maxlength="100" spellcheck="false"
-                   placeholder="Digite um documento ou nome" aria-describedby="invalid">
-        </label>
-        <div id="previaCaso" aria-live="polite"></div>
-        <div id="escolhaCaso" hidden>
-            <label>Caso<select id="casoDestino"></select></label>
-            <div id="dadosCaso">
-                <label><span>Nome do Caso <small>Opcional</small></span>
-                    <input name="nome" maxlength="120" placeholder="Em branco para retomar o último caso">
-                </label>
-                <label id="reason"><span>Finalidade da Investigação <small>Opcional</small></span>
-                    <input name="finalidade" maxlength="2000" placeholder="Descreva o motivo da busca">
-                </label>
-                <label><span>Próxima Ação <small>Opcional</small></span>
-                    <input name="tarefa" maxlength="140" placeholder="Ex. Confirmar endereço">
-                </label>
-            </div>
-        </div>
-        <p role="alert" id="invalid"></p>
-        <a href="/app/investigacao">Outros Tipos de Busca</a>
-    </form>
-</template>
 <div role="status" id="toast" hidden></div>
 </body>
 </html>

@@ -21,6 +21,10 @@
   --ambg: #fdf0cf;
   --r: #a3271f;
   --rbg: #fde7e4;
+  --gray: #eef2f7;
+  --faint: #5d708c;
+  --line: #b8c8de;
+  --btn: var(--acao);
   color: var(--ink);
   font: 400 14px/1.45 Inter, sans-serif;
   letter-spacing: -.015em;
@@ -47,6 +51,9 @@
   --ambg: #3a2d10;
   --r: #ffaaa0;
   --rbg: #43211e;
+  --gray: #1b2638;
+  --faint: #9aa9bd;
+  --line: #3a4b66;
 }
 dialog.gaveta:has(.alvoTela) {
   background: var(--paper);
@@ -97,16 +104,16 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
 .alvoTela :is(h3,h4,p) { margin: 0; }
 .alvoTela h3 { font-weight: 700; font-size: 15px; letter-spacing: -.02em; }
 .alvoTela h4 { font-size: 16px; letter-spacing: -.02em; }
-.alvoTela :is(h3,h4) + p, .alvoBloco p, .alvoPrevia p { margin-top: 3px; color: var(--sub); }
+.alvoTela :is(h3,h4) + p, .alvoBloco p { margin-top: 3px; color: var(--sub); }
 .alvoTela small, .alvoBusca small { display: block; color: var(--sub); font-size: 12.5px; font-weight: 400; }
 .alvoTela :is(strong,b) { font-weight: 650; }
 .alvoTela :is(label, .alvoDica) { margin: 0; font-size: 13px; font-weight: 600; }
 .alvoTela :is(label, .alvoDica) { display: block; }
-.alvoTela :is(.alvoIntro label, .alvoDica) { color: var(--sub); }
+.alvoTela .alvoDica { color: var(--sub); }
 .alvoTela svg:not(.alvoArte) { width: 16px; height: 16px; }
-.alvoCampos, .alvoIntro, .alvoDetalhes, .alvoOpcoes,
-.alvoTela [data-preco], .alvoTela [data-empresa] { display: flex; flex-direction: column; gap: 10px; }
-.alvoTela :is(.alvoContexto,.alvoDetalhes,.alvoErros):empty { display: none; }
+.alvoCampos, .alvoDetalhes, .alvoOpcoes,
+.alvoTela [data-preco] { display: flex; flex-direction: column; gap: 10px; }
+.alvoTela :is(.alvoDetalhes,.alvoErros):empty { display: none; }
 .alvoErros { margin-top: 10px; }
 .gaveta .alvoPrincipal, .alvoTela .alvoSecundario {
   width: 100%;
@@ -124,40 +131,31 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
 .gaveta .alvoAcoes .alvoSecundario { border: 1.5px solid var(--dot); color: var(--blue); }
 .gaveta .alvoAcoes .alvoSecundario:hover:enabled { background: var(--pale); border-color: var(--acc); }
 .gaveta .alvoAcoes .alvoSecundario:disabled { cursor: default; color: var(--sub); background: var(--bg); }
-.alvoTela :is(.alvoRegistro, .alvoMotivo, .alvoHistorico) { display: grid; gap: 10px; }
-.alvoTela .alvoRegistro { border-top: 1px solid var(--edge); padding-top: 12px; margin-top: 2px; }
-.alvoTela .alvoRegistro label { font-size: 14px; }
-.alvoTela .alvoRegistro label span { color: var(--sub); font-weight: 400; }
-.alvoTela .alvoMotivo button { min-height: 40px; }
-.alvoTela .alvoMotivo [aria-pressed="true"] { background: var(--acao); border-color: var(--acao); color: #fff; }
-.alvoTela .alvoMotivo[hidden], .alvoTela .alvoHistorico:empty, .alvoTela [data-oferta]:empty { display: none; }
+.alvoTela .alvoHistorico { display: grid; gap: 10px; }
+.alvoTela .alvoHistorico:empty, .alvoTela [data-oferta]:empty { display: none; }
 .alvoTela .alvoHistorico a { color: var(--blue); text-decoration: underline; font-weight: 600; }
-.alvoTela .alvoSalvo h4 { overflow-wrap: anywhere; }
 .alvoTela .alvoInfoGuardado { display: grid; gap: 3px; overflow-wrap: anywhere; min-width: 0; }
 .alvoTela .alvoInfoGuardado small { color: var(--sub); }
 .gaveta button[aria-busy=true] { cursor: wait; opacity: .65; }
 .alvoTela .alvoLink, .alvoBusca .alvoLink { color: var(--blue); font-weight: 650; padding: 0; border: none; }
 .alvoTela .alvoLink:hover, .alvoBusca .alvoLink:hover { text-decoration: underline; background: none; }
-.alvoTipos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.alvoTipos button, .alvoObjetivos button, .alvoTela :is(.alvoVarios,.alvoSecundario), .alvoOrigem {
+.alvoTela :is(.alvoVarios,.alvoSecundario) {
   min-width: 0;
   border: 1.5px solid var(--edge);
   border-radius: 12px;
 }
-.alvoTipos button, .alvoTela .alvoVarios, .alvoOrigem {
+.alvoTela .alvoVarios {
   justify-content: flex-start;
   gap: 10px;
   padding: 9px 10px;
 }
-.alvoTela :is(.alvoTipos button,.alvoVarios,.alvoSecundario,.alvoObjetivos button):hover:enabled {
+.alvoTela :is(.alvoVarios,.alvoSecundario):hover:enabled {
   background: var(--pale);
   color: var(--ink);
   border-color: var(--acc);
 }
-.alvoTipos button > span:last-child, .alvoVarios > span:nth-child(2) { flex: 1; min-width: 0; }
-.alvoTipos small { font-size: 12px; margin-top: 1px; }
-.alvoTipos strong { font-size: 13.5px; }
-.alvoIcone, .alvoMini, .alvoAvatar {
+.alvoVarios > span:nth-child(2) { flex: 1; min-width: 0; }
+.alvoIcone, .alvoMini {
   display: grid;
   place-items: center;
   flex: none;
@@ -170,11 +168,6 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
 .alvoTela .alvoVarios { padding: 10px 12px; align-items: center; }
 .alvoVarios .alvoIcone, .alvoMini { color: var(--icone); background: var(--icone-fundo); }
 .alvoMini { font-size: 11.5px; font-weight: 700; border-radius: 50%; }
-.alvoDuvida button { flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px; }
-.alvoDuvida strong { font-size: 16px; }
-.alvoDuvida button > span:last-child { color: var(--sub); }
-.alvoOrigem { display: flex; align-items: center; gap: 10px; }
-.alvoOrigem > svg { color: var(--icone); }
 .alvoCampo, .alvoTela .alvoInput {
   color: var(--ink);
   min-width: 0;
@@ -226,19 +219,17 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
 }
 .alvoTela .alvoTag svg { width: 12px; height: 12px; }
 .alvoTag.neutra { background: var(--pale); color: var(--sub); }
-.alvoAviso, .alvoSalvo, .alvoLinha, .alvoSocio, .alvoCaso, .alvoGratis, .alvoParcial {
+.alvoAviso, .alvoLinha, .alvoCaso, .alvoGratis {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-.alvoAviso, .alvoSalvo, .alvoCaso, .alvoOpcoes { padding: 12px; border-radius: 12px; }
+.alvoAviso, .alvoCaso, .alvoOpcoes { padding: 12px; border-radius: 12px; }
 .alvoAviso { align-items: flex-start; }
 .alvoAviso svg { margin-top: 2px; }
 .alvoTag.invalida, .alvoAviso.problema { background: var(--rbg); color: var(--r); }
 .alvoAviso.atencao { background: var(--ambg); color: var(--amb); }
-.alvoAviso.sucesso, .alvoSalvo { background: var(--okbg); color: var(--ok); }
-.alvoSalvo > div { color: var(--ink); flex: 1; min-width: 0; }
-.alvoTela .alvoSalvo > svg { width: 23px; height: 23px; }
+.alvoAviso.sucesso { background: var(--okbg); color: var(--ok); }
 .alvoCaso, .alvoOpcoes { background: var(--bg); }
 .alvoCaso { gap: 8px; padding: 10px 12px; font-size: 13.5px; }
 .alvoCaso span { flex: 1; }
@@ -247,78 +238,11 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
 .alvoLista button { justify-content: flex-start; }
 .alvoGratis { font-size: 12.5px; color: var(--sub); gap: 6px; align-items: flex-start; }
 .alvoTela .alvoGratis svg { color: var(--ok); width: 14px; height: 14px; margin-top: 2px; }
-.alvoPrevia { padding: 14px; border: 1.5px solid var(--edge); border-radius: 16px; box-shadow: var(--sh); }
-.alvoPrevia h4 { font-size: 17px; }
-.alvoPrevia .alvoTag { margin-top: 3px; }
-.alvoAvatar { width: 52px; height: 52px; border-radius: 14px; background: var(--ink); color: var(--paper); font-size: 18px; font-weight: 700; }
-.alvoTela .alvoAvatar svg { width: 26px; height: 26px; }
-.alvoItens, .alvoObjetivos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.alvoItens { margin-top: 12px; }
-.alvoItens div, .alvoObjetivos button { display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; }
-.alvoItens div { padding: 10px 4px; border: 1.5px dashed var(--dot); border-radius: 12px; font-size: 13px; }
-.alvoItens svg { color: var(--icone); }
-.alvoItens small { font-size: 11.5px; }
-.alvoItens :is(strong, small) { white-space: nowrap; }
-.alvoObjetivos.pj { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.alvoObjetivos button { gap: 6px; padding: 12px 6px; font-size: 13.5px; font-weight: 650; }
 .alvoBloco { padding: 14px; border-radius: 16px; background: var(--bg); }
-.alvoSocios { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--edge); }
-.alvoSocio { gap: 8px; }
-.alvoSocio > div {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  column-gap: 6px;
-}
-.alvoSocio small { white-space: nowrap; }
-.alvoTela [data-empresa] .alvoAviso.sucesso span { white-space: pre-line; }
-@media (max-width: 499px) {
-  .alvoBloco:has(.alvoSocios) { padding: 10px; }
-  .alvoSocio .alvoMini { display: none; }
-  .alvoSocio small span { position: absolute; clip-path: inset(50%); }
-  .alvoSocio .alvoTag { padding-inline: 5px; }
-  .alvoObjetivos.pj button { min-height: 44px; padding-block: 6px; }
-}
-@media (min-width: 356px) {
-  .alvoObjetivos.pj button { flex-direction: row; justify-content: center; gap: 10px; }
-}
-.alvoPontos { display: flex; flex-wrap: wrap; gap: 3px; flex: none; width: 108px; }
-.alvoPontos i { width: 7px; height: 7px; border-radius: 50%; background: var(--edge); }
-.alvoPontos .cheio { background: var(--blue); }
-
-.alvoPlaca { padding: 18px 14px; text-align: center; }
-.alvoPlaca > div {
-  width: min(250px, 100%);
-  margin: 0 auto 10px;
-  border: 3px solid #1d2b3a;
-  border-radius: 12px;
-  background: #fff;
-  overflow: hidden;
-  box-shadow: 0 6px 18px rgb(10 30 60 / 18%);
-  padding-bottom: 6px;
-  color: #101820;
-  font-size: min(50px, 12vw);
-  font-weight: 700;
-  letter-spacing: .06em;
-  line-height: 1.1;
-}
-.alvoPlaca span { display: block; position: relative; padding: 5px 8px; margin-bottom: 4px; background: #1f4fb4; color: white; font-size: 11px; letter-spacing: .3em; }
-.alvoPlaca span::before { content: "BR"; position: absolute; left: 8px; top: 4px; border-radius: 2px; padding: 3px 5px; background: white; color: #1f4fb4; font-size: 8px; letter-spacing: 0; }
 .alvoPartes { display: flex; justify-content: center; align-items: start; gap: 6px; }
 .alvoPartes > div { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; text-align: center; }
 .alvoPartes strong, .alvoPartes small { font-size: 11.5px; }
 .alvoPartes b { display: block; max-width: 100%; border: 1px solid var(--edge); border-radius: 9px; padding: 6px; background: var(--paper); white-space: nowrap; }
-.alvoTel { justify-content: space-evenly; }
-.alvoTel b { font-size: 20px; padding: 6px 8px; }
-.alvoEmail b { white-space: normal; overflow-wrap: anywhere; }
-.alvoEmail span { align-self: center; color: var(--sub); font-size: 16px; font-weight: 700; }
-.alvoPrecisao b { float: right; font-size: 16px; color: var(--ok); }
-.alvoPrecisao > div { display: flex; gap: 4px; margin: 8px 0; }
-.alvoPrecisao i { flex: 1; height: 8px; border-radius: 99px; background: var(--edge); }
-.alvoPrecisao .cheio { background: var(--ok); }
 .alvoImovel { padding-left: 22px; counter-reset: passo; }
 .alvoTela .alvoImovel label { position: relative; padding-left: 24px; margin: 12px 0; }
 .alvoImovel .alvoCampo { margin-top: 4px; }
@@ -349,23 +273,11 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
   .gaveta:has(.alvoTela) .gt { padding-block: 2px 8px; gap: 8px; }
   .gaveta:has(.alvoTela) .pe { padding-bottom: max(14px,env(safe-area-inset-bottom)); }
   .alvoCampo input, .alvoTela .alvoInput { font-size: 16px; }
-  .alvoTipos button { padding: 9px 7px; gap: 6px; }
-  .alvoTipos small { font-size: 11.5px; }
 }
 @media (max-width: 425px) {
   .alvoCNJ { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); }
-  .alvoTel { padding-inline: 6px; gap: 3px; }
-  .alvoTel b { font-size: 17px; padding-inline: 5px; }
-  .alvoTipos small { overflow-wrap: anywhere; }
   .alvoTela .alvoVarios { gap: 6px; }
   .alvoImovel { padding-left: 12px; }
-}
-@media (max-width: 355px) {
-  .alvoTipos:not(.alvoDuvida) { grid-template-columns: 1fr; }
-  .alvoItens, .alvoObjetivos { gap: 4px; }
-  .alvoItens div { padding-inline: 0; }
-  .alvoTela .alvoAvatar { width: 40px; height: 40px; }
-  .alvoSocio, .alvoSalvo { flex-wrap: wrap; }
 }
 
 /* Colar Vários */
@@ -421,18 +333,6 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
   .gaveta.alvoCompacto:has(.alvoTela) .gt { padding-block: 0 2px; }
   .gaveta.alvoCompacto:has(.alvoTela) .pe { padding-block: 5px; }
   .gaveta.alvoCompacto .alvoTela { padding-block: 5px; }
-}
-@media (min-width: 500px) and (max-width: 760px) and (max-height: 440px) {
-  .alvoCampos:has(#alvoNome):has(.alvoContexto:empty) {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px 12px;
-    align-items: end;
-  }
-  .alvoCampos:has(#alvoNome):has(.alvoContexto:empty)::before { content: "CPF"; font-weight: 600; }
-  .alvoCampos:has(#alvoNome):has(.alvoContexto:empty) > .alvoCampo { grid-area: 2 / 1; }
-  .alvoCampos:has(.alvoContexto:empty) .alvoDetalhes:has(#alvoNome) { display: contents; }
-  .alvoCampos:has(.alvoContexto:empty) .alvoDetalhes:has(#alvoNome) > :not(label,.alvoCampo) { grid-column: 1 / -1; }
 }
 @media (max-width: 365px) {
   #studioActions [data-act=newPerson] svg { display: block; }
@@ -540,4 +440,125 @@ dialog.alvoBusca::backdrop { background: rgb(8 18 32 / 26%); }
 @media (max-width: 430px) {
   .alvoBusca [role=option] kbd { display: none; }
   .alvoBusca [role=option][aria-selected=true] > svg { display: block; }
+}
+
+/* Gaveta única de Adicionar (V3, 23/12/2026). */
+.alvoTela:has(.alvoUnica) { padding-top: 12px; }
+.alvoIlus { position: relative; height: 150px; margin-bottom: 14px; border-radius: 18px; background: var(--pale); overflow: hidden; transition: height .35s cubic-bezier(.2,.8,.2,1); }
+.alvoIlus.compacta { height: 112px; }
+:is(.dark, [data-theme="dark"]) .alvoIlus { background: #0a1628; }
+.alvoIlus canvas { display: block; width: 100%; height: 100%; }
+.alvoUnica { display: flex; flex-direction: column; }
+.alvoUnica small, .alvoUnica em { display: block; font-size: 14px; font-style: normal; color: var(--sub); }
+.alvoUnica em { color: var(--faint); }
+.alvoUnica b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.alvoTela .alvoUnica .rot { display: block; margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--sub); }
+.alvoUnica .rot.topo { margin-top: 18px; }
+.alvoUnica .campo { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 8px 0 14px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--paper); color: var(--sub); }
+.alvoUnica .campo:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px var(--pale); }
+.alvoUnica .campo input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: var(--ink); font: 500 17px/1.3 Inter, sans-serif; letter-spacing: -.01em; }
+.alvoUnica .campo input::placeholder { color: var(--faint); font-weight: 400; }
+.alvoUnica .campo input:not(:focus) { text-overflow: ellipsis; }
+.alvoUnica .tico { display: grid; place-items: center; flex: none; width: 36px; height: 36px; margin-left: -6px; border-radius: 10px; color: var(--sub); }
+.alvoUnica .tico.on { background: var(--pale); color: var(--blue); animation: alvoPop .35s cubic-bezier(.2,1.4,.4,1); }
+.alvoTela .alvoUnica .tico svg { width: 19px; height: 19px; }
+.alvoUnica .colar { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--btn); color: #fff; font-size: 14px; font-weight: 700; }
+.alvoUnica .colar:hover { background: var(--acao-h); }
+.alvoUnica .limpar { display: grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--sub); }
+.alvoUnica .limpar:hover { background: var(--gray); color: var(--ink); }
+.alvoUnica :is(.colar, .limpar)[hidden] { display: none; }
+.alvoTela .alvoUnica .rec { display: flex; align-items: center; gap: 8px; min-height: 28px; margin: 8px 0 0; font-size: 14px; color: var(--sub); }
+.alvoUnica .rec.ok { color: var(--ok); font-weight: 600; }
+.alvoUnica .rec.erro { color: var(--r); }
+.alvoUnica .rec svg { flex: none; }
+.alvoUnica .tipos3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.alvoUnica .tipos3.dois { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.alvoUnica .tipo { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 12px 4px; border: 1px solid var(--edge); border-radius: 12px; background: var(--paper); color: var(--ink); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.alvoUnica .tipo:hover, .alvoUnica .tipo[aria-pressed="true"] { border-color: var(--blue); background: var(--pale); }
+.alvoUnica .tq { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--pale); color: var(--blue); }
+.alvoUnica .tipo:hover .tq, .alvoUnica .tipo[aria-pressed="true"] .tq { background: var(--paper); }
+.alvoUnica .ic { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 11px; background: var(--pale); color: var(--blue); }
+.alvoUnica .ic.cinza { background: var(--gray); color: var(--sub); }
+.alvoUnica .ic.ok { background: var(--okbg); color: var(--ok); }
+.alvoTela .alvoUnica .ic svg { width: 18px; height: 18px; }
+.alvoUnica .tx { flex: 1; min-width: 0; }
+.alvoUnica .linha { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 12px; padding: 12px 14px; border: 1px solid var(--edge); border-radius: 14px; background: var(--paper); color: var(--ink); text-align: left; }
+.alvoUnica .linha:hover { border-color: var(--blue); background: var(--pale); }
+.alvoUnica .linha b { font-size: 15.5px; }
+.alvoUnica .linha > svg:last-child { flex: none; color: var(--sub); }
+.alvoUnica .para { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--gray); }
+.alvoUnica .para b { font-size: 17px; font-weight: 700; }
+.alvoUnica .motivo { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 14px; }
+.alvoUnica .motivo.vazio { border-color: var(--dot); border-style: dashed; }
+.alvoUnica .motivo b { font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.alvoUnica .lnk { flex: none; min-height: 40px; padding: 8px 4px; border: 0; border-radius: 8px; background: none; color: var(--blue); font-size: 15px; font-weight: 600; }
+.alvoUnica .lnk:hover { text-decoration: underline; }
+.alvoUnica .motivoCampo { margin-top: 10px; }
+.alvoUnica .motivoCampo[hidden] { display: none; }
+.alvoUnica .motivoCampo textarea { min-height: 72px; padding: 10px 12px; resize: vertical; line-height: 1.45; }
+.alvoTela .alvoUnica h3 { margin: 20px 0 2px; font-size: 17px; font-weight: 700; }
+.alvoTela .alvoUnica .apoio { margin: 0; font-size: 14px; color: var(--sub); }
+.alvoUnica .apoio.dica { margin-top: 8px; }
+.alvoUnica .apoio.nota { margin-top: 12px; }
+.alvoTela .alvoUnica .auto { display: flex; align-items: center; gap: 8px; margin: 2px 0 0; font-size: 14px; color: var(--sub); }
+.alvoUnica .auto.ok { color: var(--ok); font-weight: 600; }
+.alvoUnica .gira { display: block; width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: alvoGira .8s linear infinite; }
+.alvoUnica .atalho { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 12px; padding: 12px 14px; border: 1.5px solid transparent; border-radius: 14px; background: var(--pale); color: var(--ink); text-align: left; }
+.alvoUnica .atalho:hover:enabled { border-color: var(--blue); }
+.alvoUnica .atalho:disabled { opacity: .7; cursor: default; }
+.alvoUnica .atalho .ic { background: var(--btn); color: #fff; }
+.alvoUnica .atalho b { font-size: 15.5px; font-weight: 700; }
+.alvoUnica .preco { flex: none; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.alvoUnica .preco.cota { color: var(--ok); }
+.alvoUnica .alvoAviso { margin-top: 12px; }
+.alvoUnica .dados { margin-top: 10px; border: 1px solid var(--edge); border-radius: 14px; }
+.alvoUnica .dado, .alvoUnica .cand { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--edge); }
+.alvoUnica .dado { min-height: 64px; }
+.alvoUnica :is(.dado, .cand):first-child { border-top: 0; }
+.alvoUnica .dado b { font-size: 16px; }
+.alvoUnica .dado b.falta { color: var(--faint); font-weight: 500; }
+.alvoTela .alvoUnica .inp { display: block; width: 100%; min-height: 44px; margin: 6px 0 0; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: 400 15.5px/1.3 Inter, sans-serif; outline: 0; }
+.alvoTela .alvoUnica textarea.inp { padding-block: 10px; }
+.alvoUnica .inp:focus { border-color: var(--blue); box-shadow: 0 0 0 3px var(--pale); }
+.alvoUnica .inp::placeholder { color: var(--faint); }
+.alvoUnica .sk { display: block; width: 62%; height: 18px; margin-top: 6px; border-radius: 6px; background: linear-gradient(90deg, var(--gray) 25%, var(--pale) 50%, var(--gray) 75%); background-size: 200% 100%; animation: alvoBrilho 1.1s linear infinite; }
+.alvoUnica .sobe { animation: alvoSobe .45s cubic-bezier(.2,.8,.2,1); }
+.alvoUnica .ini { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--gray); color: var(--sub); font-size: 14px; font-weight: 700; }
+.alvoUnica .cand b { font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.alvoUnica .bs { flex: none; min-height: 40px; padding: 0 14px; border: 1.5px solid var(--blue); border-radius: 10px; background: none; color: var(--blue); font-size: 14.5px; font-weight: 700; white-space: nowrap; }
+.alvoUnica .bs:hover { background: var(--pale); }
+.alvoUnica .sel { width: 100%; min-height: 46px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--ink); font: 500 15.5px/1.3 Inter, sans-serif; }
+.alvoUnica .centro { text-align: center; padding-top: 4px; }
+.alvoTela .alvoUnica .centro h3 { margin-top: 0; font-size: 20px; }
+.alvoTela .alvoUnica .nomeP { margin: 4px 0 0; font-size: 17px; font-weight: 600; }
+.alvoUnica .ondeAparece { border: 1px solid var(--edge); border-radius: 14px; }
+.alvoUnica .onde { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 14px; border-top: 1px solid var(--edge); opacity: 0; animation: alvoAparece .4s forwards; }
+.alvoUnica .onde:first-child { border-top: 0; }
+.alvoUnica .onde .tx { font-size: 15.5px; font-weight: 600; }
+.alvoUnica .onde .ok { display: flex; color: var(--ok); }
+.alvoUnica .depois { display: flex; justify-content: center; gap: 16px; margin-top: 12px; }
+.gaveta .alvoRodape { display: flex; flex-direction: column; gap: 10px; }
+.gaveta .alvoCels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.gaveta .alvoCels > div + div { padding-left: 12px; border-left: 1px solid var(--edge); }
+.gaveta .alvoCels small { display: block; color: var(--sub); font-size: 14px; }
+.gaveta .alvoCels b { display: block; font-size: 15.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gaveta:has(.alvoUnica) .alvoPrincipal, .gaveta:has(.alvoUnica) .alvoAcoes button { min-height: 52px; font-size: 16px; border-radius: 12px; }
+@keyframes alvoPop { from { transform: scale(.4); opacity: 0; } }
+@keyframes alvoGira { to { transform: rotate(360deg); } }
+@keyframes alvoBrilho { to { background-position: -200% 0; } }
+@keyframes alvoSobe { from { opacity: 0; transform: translateY(5px); } }
+@keyframes alvoAparece { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .alvoIlus, .alvoUnica, .alvoUnica * { animation: none !important; transition: none !important; }
+  .alvoUnica .onde { opacity: 1; }
+}
+@media (max-width: 760px) {
+  .alvoIlus { height: 128px; }
+  .alvoIlus.compacta { height: 96px; }
+  .alvoUnica .campo input, .alvoTela .alvoUnica .inp, .alvoUnica .sel { font-size: 16px; }
+  .gaveta:has(.alvoUnica) .alvoAcoes button { font-size: 15px; padding-inline: 6px; }
+}
+@media (max-width: 360px) {
+  .alvoUnica .tipo { white-space: normal; }
+  .alvoUnica .bs { padding-inline: 10px; }
 }

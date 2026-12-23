@@ -79,47 +79,6 @@ export function processo(ui, alvo, destino, vigente) {
   return conferir;
 }
 
-function veiculo(alvo) {
-  const antiga = alvo.formato === "antiga";
-  const outra = alvo.equivalente && formatar({ tipo: "placa", valor: alvo.equivalente });
-  const mercosul = antiga ? outra : alvo.valor;
-  return `<div class="alvoBloco alvoPlaca"><div><span>BRASIL</span>${esc(mercosul)}</div>
-      <p>Placa Mercosul. ${outra ? `Na placa antiga, era <strong>${esc(antiga ? formatar(alvo) : outra)}</strong>.` :
-        "Esta sequência não tem equivalente no padrão antigo."}</p></div>
-      <p>${outra ? "Antiga ou Mercosul, as duas identificam o mesmo veículo." :
-        "Use a sequência de letras e números que aparece na placa."}</p>`;
-}
-
-function telefone({ valor, subtipo }) {
-  const celular = subtipo === "celular";
-  const lista = [["DDD", "(" + valor.slice(0, 2) + ")", "Área de origem"]];
-  if (celular) lista.push(["Começa com 9", "9", "Celular"]);
-  lista.push(["Número", valor.slice(-8, -4) + "-" + valor.slice(-4), celular ? "" : "Fixo"]);
-  return `<div class="alvoBloco alvoPartes alvoTel">${partes(lista)}</div>
-    <p>O DDD indica a região de origem do telefone. <strong>Titular do Telefone</strong> procura o dono nas bases disponíveis.</p>`;
-}
-
-function email(valor) {
-  const [quem, onde] = valor.split("@");
-  const pessoal = /^(?:gmail|hotmail|outlook|yahoo|icloud|live|uol|bol|terra|protonmail)\.(?:com|com\.br|br)$/i.test(onde);
-  return `<div class="alvoBloco alvoPartes alvoEmail">${partes([["Quem", quem]])}
-      <span>@</span>${partes([["Onde", onde]])}</div>
-    <div class="alvoBloco alvoLinha"><span class="alvoIcone">${icone(pessoal ? "pessoa" : "empresa")}</span>
-      <div><small>${pessoal ? "Domínio de uso pessoal" : "Possível domínio de empresa"}</small>
-      <h4>${pessoal ? "O endereço identifica a conta" : "Pode levar ao trabalho"}</h4>
-      <p>${pessoal ? "O domínio é do provedor de e-mail." : "O domínio pode indicar a empresa. Confira antes de atribuir um vínculo."}</p></div></div>`;
-}
-
-function precisao(valor) {
-  const palavras = valor.split(" ").filter(p => !/^(d[ao]s?|de|e)$/i.test(p)).length;
-  const nivel = Math.min(3, Math.max(1, palavras));
-  return `<div class="alvoBloco alvoPrecisao"><strong>Precisão do Nome</strong>
-      <b>${["", "Baixa", "Média", "Boa"][nivel]}</b>
-      <div aria-hidden="true">${[1, 2, 3, 4].map(i => `<i class="${i <= nivel ? "cheio" : ""}"></i>`).join("")}</div>
-      <p>Quanto mais completo o nome, menor a chance de confundir pessoas.</p></div>
-    <p>Um nome pode ter vários CPFs possíveis. Confira o ano de nascimento dos candidatos quando disponível.</p>`;
-}
-
 // A pesquisa de municípios e cartórios usa exatamente a fonte que o atalho
 // de matrícula selecionará. Nenhuma cotação ou execução acontece aqui.
 function imovel(ui, destino, fonte, entrada, aoValidar, vigente) {
@@ -211,7 +170,7 @@ async function historicoEmail(valor, destino, vigente) {
   destino.scrollIntoView({ block: "nearest" });
 }
 
-function abrirConsulta(indice, destino, entrada) {
+export function abrirConsulta(indice, destino, entrada) {
   const acoes = window.estudioAcervo?.alvos;
   if (acoes) return acoes.direta(indice, destino, entrada);
   // Processos e os painéis não carregam o catálogo. A entrada é consumida
@@ -220,26 +179,21 @@ function abrirConsulta(indice, destino, entrada) {
   location.reload();
 }
 
-// A indisponibilidade de uma consulta nunca impede guardar o dado.
-export function consultar(ui, alvo, destino, vigente, cadastro) {
+// A ficha guardada abre a consulta direta do catálogo, com o preço dela.
+export function consultar(ui, alvo, destino, vigente) {
   const { tipo, valor } = alvo;
-  const entrada = tipo === "imovel" ? (cadastro ? { valor: "" } : valor) : { valor };
-  if (cadastro) {
-    destino.innerHTML = tipo === "email" ? email(valor) : tipo === "placa" ? veiculo(alvo) :
-      tipo === "telefone" ? telefone(alvo) : tipo === "nome" ? precisao(valor) : '<div data-registro></div>';
-  }
+  const entrada = tipo === "imovel" ? valor : { valor };
   const oferta = document.createElement("div");
   oferta.dataset.oferta = "";
   destino.append(oferta);
-  const { adicionar, validar } = cadastro?.(entrada) || {};
   if (tipo === "email") {
     oferta.innerHTML = `<p class="alvoCusto">A busca por e-mail usa apenas as consultas que você já fez.</p>
       <div class="alvoHistorico" role="status"></div>`;
     const lista = oferta.querySelector(".alvoHistorico");
-    ui.pe("Consultar E-mail", () => historicoEmail(valor, lista, vigente), adicionar);
+    ui.pe("Consultar E-mail", () => historicoEmail(valor, lista, vigente));
     return;
   }
-  if (!adicionar) ui.pe("Conferindo disponibilidade…");
+  ui.pe("Conferindo disponibilidade…");
   return async () => {
     const [indice, chave] = atalhos[tipo];
     let dados;
@@ -252,7 +206,6 @@ export function consultar(ui, alvo, destino, vigente, cadastro) {
     if (!vigente()) return;
     const encontrar = k => dados?.itens.find(item => item.chave === k && item.disponivel && item.estado !== "manutencao");
     const fonte = encontrar(chave) || (tipo === "imovel" && encontrar("registradores_certidao"));
-    let btn;
     if (!fonte) {
       if (dados) {
         const manutencao = dados.itens.some(f => f.chave === chave && f.estado === "manutencao");
@@ -260,23 +213,15 @@ export function consultar(ui, alvo, destino, vigente, cadastro) {
           "Esta consulta está indisponível para a conta no momento.";
         oferta.innerHTML = aviso(mensagem, "atencao");
       }
-      if (!adicionar) ui.pe("Fechar", ui.g.fechar);
-    } else {
-      btn = ui.pe("Consultar " + tipos[tipo][0], () => abrirConsulta(indice, destino, entrada), adicionar);
-      const valor = tipo === "nome" ? dados.precoNome : fonte.valor;
-      const cota = tipo === "nome" ? dados.cotaNome : fonte.cota;
-      const uso = cota && !cota.cheia ? cota.peso || 1 : 0;
-      const custo = tipo === "imovel" || fonte.minimo || valor == null ? null : uso ? 0 : Math.round(valor * 100);
-      ui.g.pe(rodapePedidoEstudio({
-        botao: btn, acao: btn.textContent, previa: true, custo, cota, uso, secundaria: adicionar,
-      }));
-      oferta.innerHTML = '<p class="alvoDica">Confira o preço e o motivo antes de confirmar a consulta.</p>';
+      ui.pe("Fechar", ui.g.fechar);
+      return;
     }
-    if (tipo === "imovel" && cadastro) {
-      imovel(ui, destino.querySelector("[data-registro]"), fonte?.chave || chave, entrada, pronto => {
-        if (btn) btn.disabled = !pronto;
-        validar(pronto);
-      }, vigente);
-    }
+    const btn = ui.pe("Consultar " + tipos[tipo][0], () => abrirConsulta(indice, destino, entrada));
+    const valorFonte = tipo === "nome" ? dados.precoNome : fonte.valor;
+    const cota = tipo === "nome" ? dados.cotaNome : fonte.cota;
+    const uso = cota && !cota.cheia ? cota.peso || 1 : 0;
+    const custo = tipo === "imovel" || fonte.minimo || valorFonte == null ? null : uso ? 0 : Math.round(valorFonte * 100);
+    ui.g.pe(rodapePedidoEstudio({ botao: btn, acao: btn.textContent, previa: true, custo, cota, uso }));
+    oferta.innerHTML = '<p class="alvoDica">Confira o preço e o motivo antes de confirmar a consulta.</p>';
   };
 }
