@@ -42,7 +42,8 @@ async function conferir(width, height) {
     if (pathname === base + "/catalogo/" + pessoa.id) return json(dados.catalogoFicha.map(f => ({
       ...f, ...sim.fontes[f.chave],
     })));
-    if (pathname === "/app/consulta/nova/alvo/resolver-lote") return json(dados.alvos);
+    // A ponte só faz a prévia aqui. Uma confirmação seria pedido e cai na asserção final.
+    if (pathname === base + "/consultas/alvos" && req.postDataJSON()?.previa) return json(dados.alvos);
     if (pathname === "/app/consulta/nova/fontes/calcular-custo") {
       const { fontes } = req.postDataJSON();
       cotacoes.push(fontes);
