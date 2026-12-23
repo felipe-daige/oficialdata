@@ -234,15 +234,24 @@ class LoteRelatorio
 
         // Também cobre o intervalo entre gravar a resposta de protocolo e registrar o acompanhamento.
         foreach (ConsultaResultado::whereIn('consulta_lote_id', $ids)->get(['resultado_dados']) as $resultado) {
-            foreach ((array) $resultado->resultado_dados as $chave => $bloco) {
-                if (! str_starts_with((string) $chave, '_') && is_array($bloco)
-                    && (($bloco['status_consulta'] ?? null) === 'EM_EMISSAO' || ! empty($bloco['comprovante_pendente']))) {
-                    return false;
-                }
+            if (self::aguardaComprovante((array) $resultado->resultado_dados)) {
+                return false;
             }
         }
 
         return true;
+    }
+
+    public static function aguardaComprovante(array $dados): bool
+    {
+        foreach ($dados as $chave => $bloco) {
+            if (! str_starts_with((string) $chave, '_') && is_array($bloco)
+                && (($bloco['status_consulta'] ?? null) === 'EM_EMISSAO' || ! empty($bloco['comprovante_pendente']))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function registrar(RelatorioPedido $pedido, string $etapa, int $loteId): void

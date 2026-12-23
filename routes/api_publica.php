@@ -243,6 +243,7 @@ Route::prefix('v1')
         */
         Route::controller(\App\Http\Controllers\Api\V1\RelatoriosApiController::class)->name('relatorios.')->group(function () {
             Route::post('/orcamento/relatorio-{tipo}', 'orcar')->where('tipo', 'imovel|bens|inquilino')->name('orcar');
+            Route::post('/andamentos', 'andamentos')->name('andamentos');
             Route::get('/relatorios/opcoes', 'opcoes')->name('opcoes');
             Route::get('/relatorios/saude', 'saude')->name('saude');
             Route::post('/relatorios/relatorio-{tipo}', 'pedir')->where('tipo', 'imovel|bens|inquilino')->name('pedir');

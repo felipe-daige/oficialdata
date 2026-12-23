@@ -731,7 +731,7 @@ class DocumentosApi
      * @param  array<string, mixed>  $saida
      * @return array<string, mixed>
      */
-    private function situacaoNacional(ConsultaLote $mae, array $saida): array
+    private function situacaoNacional(ConsultaLote $mae, array $saida, ?AndamentosParceiro $grupo): array
     {
         $n = (array) data_get($mae->resultado_resumo, 'documento_parceiro.nacional');
         $prontos = [];
@@ -740,7 +740,7 @@ class DocumentosApi
         $pendente = false;
         foreach ((array) $n['ufs'] as $uf => $emolumento) {
             $id = $n['lotes'][$uf] ?? null;
-            $filho = $id === null ? null : ConsultaLote::find((int) $id);
+            $filho = $id === null ? null : ($grupo ? $grupo->filho((int) $id) : ConsultaLote::find((int) $id));
             if ($filho === null) {
                 if (isset($n['falhas'][$uf]) || $mae->created_at->lte(now()->subMinutes(self::NACIONAL_SEM_LOTE_MINUTOS))) {
                     $devolver += (float) $emolumento;
@@ -750,7 +750,7 @@ class DocumentosApi
 
                 continue;
             }
-            $s = $this->situacao($filho);
+            $s = $this->situacao($filho, $grupo);
             match ($s['status']) {
                 'pronto' => $prontos[$uf] = (string) $s['arquivo'],
                 'falhou' => $s['em_conferencia'] ? $conferencia = true : $devolver += (float) $emolumento,
@@ -818,16 +818,16 @@ class DocumentosApi
      *
      * @return array{status: string, motivo: ?string, em_conferencia: bool, devolvido: float, preco: float, prazo: ?string, arquivo: ?string, fonte: ?string}
      */
-    public function situacao(ConsultaLote $lote): array
+    public function situacao(ConsultaLote $lote, ?AndamentosParceiro $grupo = null): array
     {
         // Consulta avulsa de pessoa: várias fontes num lote, com devolução por fonte.
         if (data_get($lote->resultado_resumo, 'documento_parceiro.pessoa') === true) {
-            return $this->pessoa->situacao($lote);
+            return $this->pessoa->situacao($lote, $grupo);
         }
         $chave = (string) (data_get($lote->resultado_resumo, 'documento_parceiro.chave') ?? ((array) $lote->fontes_selecionadas)[0] ?? '');
         $preco = round((float) data_get($lote->resultado_resumo, 'documento_parceiro.preco.total', 0), 2);
         $chaves = $chave === '' ? [] : ChavesDaFonte::de($chave);
-        $dados = (array) (ConsultaResultado::where('consulta_lote_id', $lote->id)->value('resultado_dados') ?? []);
+        $dados = $grupo?->dados($lote->id) ?? (array) (ConsultaResultado::where('consulta_lote_id', $lote->id)->value('resultado_dados') ?? []);
         [$fonte, $bloco] = [null, []];
         foreach ($chaves as $c) {
             if (is_array($dados[$c] ?? null) && $dados[$c] !== []) {
@@ -846,28 +846,30 @@ class DocumentosApi
 
         // Brasil inteiro: o protocolo junta os estados (cada um é um lote de prévia).
         if (data_get($lote->resultado_resumo, 'documento_parceiro.nacional') !== null) {
-            return $this->situacaoNacional($lote, $saida);
+            return $this->situacaoNacional($lote, $saida, $grupo);
         }
 
         $arquivo = $bloco['comprovante_arquivo'] ?? null;
         if (is_string($arquivo) && str_starts_with($arquivo, "comprovantes/{$lote->user_id}/") && ! str_contains($arquivo, '..')
             && Storage::disk('local')->exists($arquivo)) {
             // Leitura inclusa: o documento não espera por ela, e problema nela não tira o PDF do cliente.
-            $leitura = data_get($lote->resultado_resumo, 'documento_parceiro.leitura') === true
+            $leitura = ! $grupo && data_get($lote->resultado_resumo, 'documento_parceiro.leitura') === true
                 ? rescue(fn () => app(LeituraDocumentoApi::class)->de($lote->user, $arquivo), ['estado' => 'indisponivel'], report: true) : null;
 
             return array_merge($saida, ['status' => 'pronto', 'prazo' => null, 'arquivo' => $arquivo, 'leitura' => $leitura]);
         }
 
+        $pedidos = $grupo?->certidoes($lote->id) ?? CertidaoPedido::where('consulta_lote_id', $lote->id)->get();
+
         // Cadeia dominial: orçamento do cartório antes de qualquer pagamento.
-        $cadeia = CertidaoPedido::where('consulta_lote_id', $lote->id)->where('tipo', \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte::CHAVE)->first();
+        $cadeia = $pedidos->where('tipo', \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte::CHAVE)->first();
         if ($cadeia !== null) {
             return $this->situacaoCadeia($saida, $cadeia, $preco, (array) data_get($lote->resultado_resumo, 'documento_parceiro.preco', []));
         }
 
         // Monitor registral: o lote nasce concluído e quem diz o andamento é o pedido. Não há arquivo: `monitorando`
         // durante o período e `concluido` no fim, com o motivo (mudança na matrícula ou fim do prazo).
-        $mon = CertidaoPedido::where('consulta_lote_id', $lote->id)->where('tipo', MonitorRegistral::TIPO)->first();
+        $mon = $pedidos->where('tipo', MonitorRegistral::TIPO)->first();
         if ($mon !== null) {
             $c = (array) $mon->correlacao;
             $cot = (array) (((array) $mon->alvo_contexto)['cotacao'] ?? []);
@@ -888,7 +890,7 @@ class DocumentosApi
 
         // e-Protocolo: o lote nasce concluído e quem diz o andamento é o pedido. Sem arquivo: `protocolado` com a situação no
         // cartório e `concluido` no registro ou no cancelamento da prenotação.
-        $ep = CertidaoPedido::where('consulta_lote_id', $lote->id)->where('tipo', EProtocolo::TIPO)->first();
+        $ep = $pedidos->where('tipo', EProtocolo::TIPO)->first();
         if ($ep !== null) {
             $c = (array) $ep->correlacao;
             $situacao = EProtocolo::situacao($c['status_onr'] ?? null);
@@ -908,7 +910,7 @@ class DocumentosApi
 
         // Pesquisa qualificada: o lote nasce concluído e quem diz o andamento é o pedido. A resposta dos cartórios
         // ainda não é lida pelo sistema (Felipe, 04/12/2026: decide-se no 1º pedido real); até lá, processando.
-        $qual = CertidaoPedido::where('consulta_lote_id', $lote->id)->where('tipo', PesquisaQualificada::TIPO)->first();
+        $qual = $pedidos->where('tipo', PesquisaQualificada::TIPO)->first();
         if ($qual !== null) {
             if (! in_array($qual->estado, [CertidaoPedido::FALHOU, PesquisaQualificada::CANCELADA], true)) {
                 return array_merge($saida, ['prazo' => 'Os cartórios respondem em até '.PesquisaQualificada::PRAZO_DIAS_UTEIS.' dias úteis.']);
@@ -920,7 +922,7 @@ class DocumentosApi
         }
 
         // Certidão por tipo: o lote nasce concluído e quem diz o andamento é o pedido da certidão.
-        $cert = CertidaoPedido::where('consulta_lote_id', $lote->id)->whereIn('tipo', CertidaoRiTipoPedido::tipos())->first();
+        $cert = $pedidos->whereIn('tipo', CertidaoRiTipoPedido::tipos())->first();
         if ($cert !== null) {
             $prazo = ucfirst(CertidaoRiTipoPedido::prazoTexto((string) (((array) $cert->alvo_contexto)['cotacao']['prazo'] ?? ''))).', conforme o cartório.';
             if (! in_array($cert->estado, [CertidaoPedido::FALHOU, CertidaoRiTipoPedido::CANCELADA], true)) {
@@ -933,7 +935,7 @@ class DocumentosApi
         }
 
         $fechado = in_array($lote->status, [ConsultaLote::STATUS_CONCLUIDO, ConsultaLote::STATUS_ERRO, ConsultaLote::STATUS_FINALIZADO], true)
-            && $this->lotes->fechados([$lote->id]);
+            && ($grupo?->fechado($lote->id) ?? $this->lotes->fechados([$lote->id]));
         // O comprovante da prévia é impresso depois do fechamento: entregue sem arquivo ainda é caminho. O PDF da
         // prefeitura (e o comprovante nosso do CIB) é arquivado no próprio job: fechado sem arquivo não saiu.
         $semCartorio = in_array($chave, self::SEM_CARTORIO, true);
@@ -944,7 +946,7 @@ class DocumentosApi
         }
 
         // Prefeitura e Receita não cobram: documento sem cartório que não saiu volta inteiro, sem conferência.
-        $conferir = ! $semCartorio && $this->cartorioPodeTerCobrado($lote, $chaves, $bloco, $meta);
+        $conferir = ! $grupo && ! $semCartorio && $this->cartorioPodeTerCobrado($lote, $chaves, $bloco, $meta);
         $motivo = trim((string) ($bloco['mensagem'] ?? ''));
 
         return array_merge($saida, ['status' => 'falhou', 'prazo' => null, 'em_conferencia' => $conferir, 'devolvido' => $conferir ? 0.0 : $preco,

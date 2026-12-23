@@ -26,6 +26,8 @@ class PesquisaPreviaPedido extends Model
 
     public const PAGO = 'pago';
 
+    public const ABERTOS = [self::ENFILEIRADO, self::CRIADO, self::PAGO];
+
     public const RESPONDIDO = 'respondido';
 
     public const VAZIO = 'vazio';
@@ -83,7 +85,7 @@ class PesquisaPreviaPedido extends Model
     /** Pago e sem resposta ainda — o poll pode ter estourado, a origem continua trabalhando. */
     public function scopeEmAberto(Builder $q): Builder
     {
-        return $q->whereIn('estado', [self::ENFILEIRADO, self::CRIADO, self::PAGO]);
+        return $q->whereIn('estado', self::ABERTOS);
     }
 
     /**
