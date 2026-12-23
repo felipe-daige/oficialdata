@@ -44,6 +44,16 @@ class DescobrirAlvoRelatorio
         ];
     }
 
+    /** A oferta da busca de CPF pelo nome, já com o catálogo liberado para a conta. */
+    public function ofertaNome(User $owner, int $userId): array
+    {
+        $oferta = $this->opcoes($owner)['PF'];
+        $oferta['disponivel'] = $oferta['disponivel']
+            && in_array('busca_cpf_por_nome', $this->catalogo->chavesDisponiveis(userId: $userId), true);
+
+        return $oferta;
+    }
+
     public function executar(User $owner, User $ator, array $dados, string $contexto = 'relatorios'): array
     {
         $nome = NomeCanonico::normalizar($dados['nome']);

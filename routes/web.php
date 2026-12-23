@@ -1031,6 +1031,7 @@ Route::middleware([
                     ->group(function () {
                         Route::post('reconhecer', 'reconhecer')->middleware('throttle:60,1,estudio-reconhecer')->name('reconhecer');
                         Route::post('/', 'cadastrar')->middleware('throttle:30,1,estudio-alvo')->name('store');
+                        Route::post('previa', 'previa')->middleware('throttle:60,1,estudio-previa')->name('previa');
                         Route::prefix('guardados')->name('guardados.')->middleware('throttle:30,1,estudio-alvo')->group(function () {
                             Route::get('/', 'guardados')->name('index');
                             Route::post('/', 'guardar')->name('store');

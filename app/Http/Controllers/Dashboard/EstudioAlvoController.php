@@ -6,12 +6,21 @@ use App\Models\Investigacao;
 use App\Services\Investigacao\AlvosSemDocumento;
 use App\Services\Investigacao\CadastroPessoaEstudio;
 use App\Services\Investigacao\ComplementarCnpjEstudio;
+use App\Services\Investigacao\DescobrirIdentidadePorCpf;
 use App\Services\Investigacao\DesfazerAlvo;
+use App\Services\Investigacao\FichaCadastralPublica;
 use App\Services\Monitoramento\LoteColadoCnj;
+use App\Services\PrivCpfDataService;
+use App\Services\Relatorios\DescobrirAlvoRelatorio;
+use App\Support\BuscaBens;
+use App\Support\ConsultaPorAlvo;
+use App\Support\DataInformada;
 use App\Support\Investigacao\ReconhecerAlvo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class EstudioAlvoController
@@ -43,6 +52,48 @@ final class EstudioAlvoController
         return $this->json(['itens' => $this->itens($request)]);
     }
 
+    /**
+     * O que a gaveta única mostra enquanto a pessoa digita, sem gravar, cobrar ou chamar fonte paga:
+     * a ficha que já existe na conta, a prévia da busca de identidade do CPF, a ficha pública do
+     * CNPJ (MinhaReceita, grátis e em cache) e a oferta da busca de CPF pelo nome.
+     */
+    public function previa(Request $request, DescobrirIdentidadePorCpf $identidade, FichaCadastralPublica $publica,
+        DescobrirAlvoRelatorio $descoberta): JsonResponse
+    {
+        $conta = $this->estudio->conta();
+        $dados = $request->validate(['valor' => 'required|string|max:255', 'tipo' => 'nullable|string|in:cpf,telefone']);
+        $alvo = ReconhecerAlvo::reconhecer($dados['valor']);
+        if (isset($alvo['ambiguo'])) {
+            $alvo = array_column($alvo['candidatos'], null, 'tipo')[$dados['tipo'] ?? 'cpf'] ?? [];
+        }
+        $tipo = $alvo['tipo'] ?? null;
+        $resposta = ['tipo' => $tipo];
+
+        if (in_array($tipo, ['cpf', 'cnpj'], true)) {
+            $pessoa = DB::table('pessoas')->where(['user_id' => $conta, 'documento' => $alvo['valor']])->first(['id', 'nome', 'documento']);
+            if ($pessoa) {
+                $casos = DB::table('investigacao_pessoa')->where(['user_id' => $conta, 'pessoa_id' => $pessoa->id])->count();
+
+                return $this->json($resposta + ['existente' => (array) $pessoa + ['casos' => $casos]]);
+            }
+        }
+        if ($tipo === 'cpf') {
+            $resposta['identidade'] = BuscaBens::liberada() && DescobrirIdentidadePorCpf::ligada()
+                ? ['disponivel' => true] + $identidade->previa($request->user(), $alvo['valor'])
+                : ['disponivel' => false];
+        } elseif ($tipo === 'cnpj') {
+            $ficha = $publica->consultar($alvo['valor']);
+            $empresa = ($ficha['status'] ?? '') === 'sucesso' && is_array($ficha['dados'] ?? null) ? $publica->paraGrafo($ficha['dados']) : [];
+            $resposta['empresa'] = $empresa ? array_intersect_key($empresa, array_flip(['razao_social', 'situacao_cadastral', 'data_inicio_atividade'])) : null;
+        } elseif ($tipo === 'nome') {
+            $resposta['busca'] = ConsultaPorAlvo::liberada()
+                ? $descoberta->ofertaNome($request->user()->accountOwner(), (int) $request->user()->id)
+                : ['disponivel' => false];
+        }
+
+        return $this->json($resposta);
+    }
+
     public function cadastrar(Request $request): JsonResponse
     {
         $conta = $this->estudio->conta();
@@ -51,6 +102,8 @@ final class EstudioAlvoController
             'valor' => 'required|string|max:255',
             'tipo' => 'nullable|string|max:20',
             'nome' => 'nullable|string|max:120',
+            'nascimento' => 'nullable|string|max:10',
+            'selecao_token' => 'nullable|string|size:48|alpha_num',
         ]);
         $alvo = ReconhecerAlvo::reconhecer($dados['valor']);
         if (isset($alvo['erro'])) {
@@ -86,12 +139,52 @@ final class EstudioAlvoController
         }
 
         $nome = $tipo === 'cpf' ? ($dados['nome'] ?? null) : null;
+        $identidade = $tipo === 'cpf' ? $this->identidade($request, $conta, $alvo['valor'], $dados) : [];
+        $nome = $identidade['nome'] ?? $nome;
         $ficha = $this->cadastro->cadastrar($conta, $alvo['valor'], $nome, $caso);
+        if ($identidade) {
+            app(PrivCpfDataService::class)->lembrarIdentidade($alvo['valor'], $identidade);
+        }
         if ($ficha['criada'] && $tipo === 'cnpj') {
             $ficha += $this->empresa->executar($conta, $ficha['id'], $alvo['valor']);
         }
 
         return $this->json($ficha + ['tipo' => $tipo], $ficha['criada'] ? 201 : 200);
+    }
+
+    /**
+     * O homônimo escolhido na busca de CPF pelo nome entra com o NOME COMPLETO e o nascimento que a
+     * busca devolveu, lidos do servidor pelo `selecao_token` (nunca do navegador). Sem a busca, o
+     * nascimento digitado só preenche o perfil PF que ainda não tem data: nunca troca uma data
+     * que veio de fonte.
+     *
+     * @return array{nome?: string, birthdate?: string, sexo?: string}
+     */
+    private function identidade(Request $request, int $conta, string $cpf, array $dados): array
+    {
+        if (! empty($dados['selecao_token'])) {
+            $selecao = Cache::get('consultas:descoberta:selecao:'.$dados['selecao_token']);
+            $candidato = is_array($selecao) && (int) $selecao['owner_id'] === $conta && (int) $selecao['ator_id'] === (int) $request->user()->id
+                ? collect($selecao['candidatos'])->firstWhere('documento', $cpf) : null;
+            if (! $candidato) {
+                throw ValidationException::withMessages(['selecao_token' => 'A busca expirou ou não devolveu este CPF. Busque de novo.']);
+            }
+
+            return array_filter([
+                'nome' => trim((string) $candidato['nome']),
+                'birthdate' => DataInformada::normalizar($candidato['nascimento'] ?? null),
+                'sexo' => $candidato['sexo'] ?? null,
+            ]);
+        }
+        if (empty($dados['nascimento'])) {
+            return [];
+        }
+        $data = DataInformada::normalizar($dados['nascimento']);
+        if ($data === null) {
+            throw ValidationException::withMessages(['nascimento' => 'Confira a data de nascimento, no formato dd/mm/aaaa.']);
+        }
+
+        return empty(app(PrivCpfDataService::class)->identidadeConhecida($cpf)['birthdate']) ? ['birthdate' => $data] : [];
     }
 
     public function guardar(Request $request, AlvosSemDocumento $alvos): JsonResponse

@@ -51,6 +51,17 @@ it('motivo curto demais ou igual a um atalho não vira "último"', function (str
     'atalho em minúsculas' => 'compliance de cliente ou fornecedor antes de contratar',
 ]);
 
+it('o "usado" é o último motivo mesmo quando é o texto de um atalho, e some abaixo do mínimo', function () {
+    $user = User::factory()->create();
+    $atalho = config('advocacia.sensivel.atalhos')[0]['texto'];
+    motivoLote($user, '  '.$atalho.'  ');
+
+    expect(MotivoAtalhos::dados($user))->toMatchArray(['ultimo' => null, 'usado' => trim($atalho)]);
+    motivoLote($user, 'curto');
+    expect(MotivoAtalhos::dados($user)['usado'])->toBeNull()
+        ->and(MotivoAtalhos::dados($user, MotivoAtalhos::PUBLICO_FICHA)['usado'])->toBeNull();
+});
+
 it('todo atalho tem rótulo curto e passa do mínimo sozinho, sem travessão', function (string $publico) {
     $atalhos = MotivoAtalhos::atalhos($publico);
 
