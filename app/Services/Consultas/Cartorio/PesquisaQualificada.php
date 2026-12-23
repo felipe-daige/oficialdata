@@ -216,7 +216,7 @@ class PesquisaQualificada
                     'parceiro' => ['conta' => (int) $conta->id, 'referencia' => $referencia, 'isento' => true]],
                 'solicitado_em' => now(),
             ]);
-            DB::afterCommit(fn () => \App\Jobs\AndarPesquisaQualificadaJob::dispatch($novo->id, 'cotar'));
+            DB::afterCommit(fn () => \App\Jobs\AndarPesquisaQualificadaJob::dispatch($novo->id, 'cotar')->onQueue(config('api.relatorios.fila')));
 
             return $novo;
         });
@@ -270,7 +270,7 @@ class PesquisaQualificada
             $c['qualif_fase'] = 'preparacao';
             $c['parceiro']['referencia'] = $referencia;
             $p->update(['estado' => self::ENVIANDO, 'consulta_lote_id' => $lote->id, 'correlacao' => $c]);
-            DB::afterCommit(fn () => \App\Jobs\AndarPesquisaQualificadaJob::dispatch($p->id, 'enviar'));
+            DB::afterCommit(fn () => \App\Jobs\AndarPesquisaQualificadaJob::dispatch($p->id, 'enviar')->onQueue(config('api.relatorios.fila')));
 
             return $p;
         });

@@ -3,6 +3,7 @@
 namespace App\Services\Consultas\Cib;
 
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -25,45 +26,111 @@ class CibConsultaService
     private const BATIMENTO_MAX_SEGUNDOS = 90;
 
     /**
-     * @param  array{cib?: ?string, municipio?: ?string, uf?: ?string, inscricao?: ?string}  $alvo
-     * @return array{status: string, imovel?: array<string, mixed>, municipio_ibge?: ?int, mensagem: ?string}
-     *                                                                                                        `status`: sucesso · nao_encontrado · cidade_sem_cib · indisponivel · erro
+     * O identificador vem do job. Chamadas avulsas sem fila conservam o contrato síncrono.
+     * O atendente renomeia o pedido para .atendendo e só apaga esse arquivo DEPOIS de responder.
      */
     public function consultar(array $alvo, int $esperaSegundos = 150): array
     {
-        if (! $this->atendenteVivo()) {
-            return ['status' => 'indisponivel', 'mensagem' => 'O atendente do CIB está parado.'];
+        $emFila = isset($alvo['pedido_id']);
+        $id = $emFila ? (string) $alvo['pedido_id'] : (string) Str::uuid();
+        if (! Str::isUuid($id)) {
+            throw new \InvalidArgumentException('Identificador inválido para o pedido do CIB.');
         }
 
         $disco = Storage::disk('local');
-        $id = (string) Str::uuid();
         $pedido = self::RAIZ."/pedidos/{$id}.json";
         $resposta = self::RAIZ."/respostas/{$id}.json";
+        $agora = now()->getTimestamp();
+        $total = max(1, (int) config('consultas.cib.espera_total_minutos', 30)) * 60;
+        $prazo = "cib:{$id}:prazo";
+        $parado = "cib:{$id}:parado";
+        $vence = $emFila ? Cache::remember($prazo, $total + 86400, function () use ($disco, $pedido, $agora, $total) {
+            // Um cache limpo não prorroga o prazo já entregue ao atendente.
+            foreach ([$pedido, $pedido.'.atendendo'] as $arquivo) {
+                if ($disco->exists($arquivo) && ($fim = $disco->json($arquivo)['expira_em'] ?? null)) {
+                    return Carbon::parse($fim)->getTimestamp();
+                }
+            }
 
-        // Escrita atômica: o atendente só enxerga `*.json`, então o `.tmp` nunca é lido pela metade.
-        $disco->put("{$pedido}.tmp", json_encode($this->pedidoPara($id, $alvo)));
-        $disco->move("{$pedido}.tmp", $pedido);
+            return $agora + $total;
+        }) : $agora + $total;
+        if ($emFila) {
+            $esperaSegundos = min($esperaSegundos, max(0, (int) config('consultas.cib.espera_inicial_segundos', 20)));
+        }
+        $limite = now()->addSeconds($esperaSegundos);
 
-        $limite = microtime(true) + $esperaSegundos;
-        while (microtime(true) < $limite) {
-            if ($disco->exists($resposta)) {
-                $dados = (array) json_decode((string) $disco->get($resposta), true);
-                $disco->delete($resposta);
+        // O relógio começa na primeira passagem, inclusive se o atendente estiver parado.
+        // Uma resposta já entregue tem precedência sobre um batimento que ficou velho.
+        if (! $disco->exists($resposta)) {
+            $vivo = $this->atendenteVivo();
+            if ($emFila && $agora >= $vence) {
+                $disco->delete([$pedido, $pedido.'.atendendo']);
+                Cache::forget($parado);
 
-                return [
-                    'status' => (string) ($dados['status'] ?? 'erro'),
-                    'imovel' => is_array($dados['imovel'] ?? null) ? $dados['imovel'] : null,
-                    'municipio_ibge' => isset($dados['municipio_ibge']) ? (int) $dados['municipio_ibge'] : null,
-                    'mensagem' => isset($dados['mensagem']) ? (string) $dados['mensagem'] : null,
-                ];
+                return ['status' => 'expirado', 'mensagem' => 'A Receita não respondeu a tempo.'];
+            }
+
+            if (! $vivo) {
+                if ($emFila) {
+                    $parouEm = Cache::remember($parado, $total, fn () => $agora);
+                    if ($agora - $parouEm < (int) config('consultas.cib.atendente_parado_minutos', 10) * 60) {
+                        return ['status' => 'aguardando'];
+                    }
+                    $disco->delete([$pedido, $pedido.'.atendendo']);
+                }
+
+                return ['status' => 'indisponivel', 'mensagem' => 'O atendente do CIB está parado.'];
+            }
+            if ($emFila) {
+                Cache::forget($parado);
+            }
+
+            // Em reentregas só lemos a fila. Regravar perderia a vez e duplicaria o trabalho
+            // enquanto o atendente está com o arquivo aberto.
+            if ($disco->exists($pedido) || $disco->exists($pedido.'.atendendo')) {
+                return ['status' => 'aguardando'];
+            }
+            if (! $disco->exists($resposta)) {
+                $dados = $this->pedidoPara($id, $alvo);
+                if ($emFila) {
+                    $dados['expira_em'] = Carbon::createFromTimestampUTC($vence)->toIso8601String();
+                }
+                $disco->put("{$pedido}.tmp", json_encode($dados, JSON_THROW_ON_ERROR));
+                $disco->move("{$pedido}.tmp", $pedido);
+            }
+        }
+
+        while (! $disco->exists($resposta)) {
+            if (now()->gte($limite) || now()->getTimestamp() >= $vence) {
+                if ($emFila && now()->getTimestamp() < $vence) {
+                    return ['status' => 'aguardando'];
+                }
+                $disco->delete([$pedido, $pedido.'.atendendo']);
+
+                return ['status' => $emFila ? 'expirado' : 'erro', 'mensagem' => 'A Receita não respondeu a tempo.'];
             }
             $this->aguardar();
         }
 
-        // Desistiu: tira o pedido da fila para o atendente não consultar por ninguém.
-        $disco->delete($pedido);
+        $dados = (array) json_decode((string) $disco->get($resposta), true);
+        $disco->delete([$resposta, $pedido]);
+        if ($emFila) {
+            Cache::forget($parado);
+            // O worker pode reler depois do prazo uma resposta que chegou a tempo.
+            if (isset($dados['consultado_em']) && Carbon::parse($dados['consultado_em'])->getTimestamp() > $vence) {
+                return ['status' => 'expirado', 'mensagem' => 'A Receita não respondeu a tempo.'];
+            }
+            if (($dados['status'] ?? 'erro') !== 'erro') {
+                Cache::forget($prazo);
+            }
+        }
 
-        return ['status' => 'erro', 'mensagem' => 'A Receita não respondeu a tempo.'];
+        return [
+            'status' => (string) ($dados['status'] ?? 'erro'),
+            'imovel' => is_array($dados['imovel'] ?? null) ? $dados['imovel'] : null,
+            'municipio_ibge' => isset($dados['municipio_ibge']) ? (int) $dados['municipio_ibge'] : null,
+            'mensagem' => isset($dados['mensagem']) ? (string) $dados['mensagem'] : null,
+        ];
     }
 
     /**

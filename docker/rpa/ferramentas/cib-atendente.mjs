@@ -66,6 +66,12 @@ export const normalizarInscricao = (s) => String(s ?? '').toUpperCase().replace(
 
 const semAcento = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
+// O job informa o prazo absoluto da fila. Chamadas síncronas antigas continuam esperando 150 s.
+export const pedidoCibExpirado = (pedido, modificado, agora = Date.now()) => {
+  const prazo = Date.parse(pedido?.expira_em);
+  return Number.isFinite(prazo) ? agora >= prazo : agora - modificado > 145_000;
+};
+
 /** Pedido que não passa daqui nunca chega à origem. Devolve o pedido normalizado ou `{erro}`. */
 export const validarPedido = (p) => {
   const id = String(p?.id ?? '');
@@ -426,11 +432,11 @@ export const executar = async (argv) => {
     // Cópia na fila: é por ela que o Laravel sabe se há atendente vivo antes de deixar pedido.
     await gravarAtomico(join(fila, 'status.json'), batimento).catch(() => undefined);
     await gravarAtomico(join(filaCert, 'status.json'), batimento).catch(() => undefined);
-    // Resposta que o Laravel não leu em 10 min é de pedido abandonado (a de certidão leva o PDF: não pode ficar).
+    // O job do CIB pode estar esperando a vez de voltar ao worker. A certidão com PDF continua em 10 min.
     for (const dir of [respostas, respostasCert]) {
       for (const n of await readdir(dir).catch(() => [])) {
         const f = join(dir, n);
-        if (Date.now() - ((await stat(f).catch(() => null))?.mtimeMs ?? Date.now()) > 600_000) await rm(f, { force: true });
+        if (Date.now() - ((await stat(f).catch(() => null))?.mtimeMs ?? Date.now()) > (dir === respostas ? 3_600_000 : 600_000)) await rm(f, { force: true });
       }
     }
   };
@@ -492,13 +498,12 @@ export const executar = async (argv) => {
       try { bruto = JSON.parse(await readFile(emAtendimento, 'utf8')); } catch { /* pedido ilegível */ }
       const pedido = validarPedido(bruto);
       const id = pedido.id ?? String(bruto?.id ?? nome.replace(/\.json$/, '')).replace(/[^A-Za-z0-9-]/g, '');
-      // O Laravel espera 150 s (cabe um login com captcha) e apaga o pedido ao desistir; mais velho que isso ninguém lê.
-      const idade = Date.now() - ((await stat(emAtendimento).catch(() => null))?.mtimeMs ?? Date.now());
+      const modificado = (await stat(emAtendimento).catch(() => null))?.mtimeMs ?? Date.now();
       let resultado;
       if (pedido.erro) {
         resultado = { status: 'erro', mensagem: pedido.erro };
-      } else if (idade > 145_000) {
-        resultado = { status: 'erro', mensagem: 'pedido expirado antes do atendimento' };
+      } else if (pedidoCibExpirado(bruto, modificado)) {
+        resultado = { status: bruto?.expira_em ? 'expirado' : 'erro', mensagem: 'pedido expirado antes do atendimento' };
       } else {
         ocupado = true;
         try {

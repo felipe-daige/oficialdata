@@ -1020,17 +1020,18 @@ class AppServiceProvider extends ServiceProvider
                 $headers,
             );
 
+            $contaId = $token?->tokenable_id;
+            $porConta = config('api.rate_limit.contas', [])[$contaId] ?? null;
             $limites = [
-                Limit::perMinute((int) config('api.rate_limit.por_minuto', 60))
+                Limit::perMinute($porConta ?? (int) config('api.rate_limit.por_minuto', 60))
                     ->by($token?->id ? 'api-token:'.$token->id : 'api-ip:'.$request->ip())
                     ->response($recusa),
             ];
 
             // §9.4: o balde da CONTA, por cima do do token. O tokenable é a `Account`, então o id
             // dela é a chave — 20 tokens da mesma conta dividem este balde, e não somam 20 baldes.
-            $contaId = $token?->tokenable_id;
             if ($contaId !== null) {
-                $limites[] = Limit::perMinute((int) config('api.rate_limit.por_conta_minuto', 120))
+                $limites[] = Limit::perMinute($porConta ?? (int) config('api.rate_limit.por_conta_minuto', 120))
                     ->by('api-conta:'.$contaId)
                     ->response($recusa);
             }

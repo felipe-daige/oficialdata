@@ -22,10 +22,10 @@ class VerificarCertidaoPedidos extends Command
 
     public function handle(): int
     {
-        $pedidos = CertidaoPedido::vencidos()->limit(200)->get();
+        $pedidos = CertidaoPedido::vencidos()->with('lote:id,origem,resultado_resumo')->limit(200)->get();
 
         foreach ($pedidos as $pedido) {
-            VerificarCertidaoPedidoJob::dispatch($pedido->id);
+            VerificarCertidaoPedidoJob::dispatch($pedido->id)->onQueue($pedido->filaParceiro());
         }
 
         // A intenção sem protocolo ainda não entra em ABERTOS. A agenda persistida recupera
@@ -34,9 +34,9 @@ class VerificarCertidaoPedidos extends Command
             ->whereNotNull('correlacao->certidao_escopo')
             ->whereNotNull('correlacao->certidao_reconciliar_em')
             ->where('correlacao->certidao_reconciliar_em', '<=', now()->toIso8601String())
-            ->limit(200)->get();
+            ->with('lote:id,origem,resultado_resumo')->limit(200)->get();
         foreach ($intencoes as $intencao) {
-            AcompanharCertidaoOnrJob::dispatch($intencao->id);
+            AcompanharCertidaoOnrJob::dispatch($intencao->id)->onQueue($intencao->filaParceiro());
         }
 
         $this->info("Pedidos de certidão reenfileirados: {$pedidos->count()}");

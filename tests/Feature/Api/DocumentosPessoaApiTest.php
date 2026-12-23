@@ -188,7 +188,7 @@ it('pede: lote a R$ 0, sem débito, com as chaves, o nascimento e o preço por c
         ->and((float) data_get($lote->resultado_resumo, 'documento_parceiro.preco.total'))->toBe(4.9)
         ->and((float) data_get($lote->resultado_resumo, 'documento_parceiro.preco.por_chave.cndt'))->toBe(4.9)
         ->and(app(App\Services\SaldoService::class)->getBalance($owner->fresh()))->toEqual(0.0);
-    Bus::assertBatched(fn ($batch) => data_get($batch->jobs->first(), 'alvo.birthdate') === '1980-05-10'
+    Bus::assertBatched(fn ($batch) => $batch->queue() === 'parceiro' && data_get($batch->jobs->first(), 'alvo.birthdate') === '1980-05-10'
         && data_get($batch->jobs->first(), 'alvo.uf') === 'SP' && data_get($batch->jobs->first(), 'alvo.cpf') === '11144477735');
 });
 

@@ -3,8 +3,16 @@ import { test } from 'node:test';
 
 const {
   normalizarCib, formatarCib, normalizarInscricao, validarPedido, escolherMunicipio, escolherInscricao,
-  interpretarImovel, freioConsultas,
+  interpretarImovel, freioConsultas, pedidoCibExpirado,
 } = await import('../ferramentas/cib-atendente.mjs');
+
+test('a fila respeita o prazo do Laravel e mantém o limite dos pedidos síncronos', () => {
+  const inicio = Date.parse('2026-12-23T10:00:00Z');
+  const pedido = { expira_em: '2026-12-23T10:30:00Z' };
+  assert.equal(pedidoCibExpirado(pedido, inicio, inicio + 151_000), false);
+  assert.equal(pedidoCibExpirado(pedido, inicio, inicio + 1_800_000), true);
+  assert.equal(pedidoCibExpirado({}, inicio, inicio + 151_000), true);
+});
 
 test('CIB com hífen, minúscula e espaço normaliza', () => {
   assert.equal(normalizarCib(' vq9gcfq-1 '), 'VQ9GCFQ1');

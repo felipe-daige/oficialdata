@@ -26,7 +26,7 @@ class VigiarRelatoriosCommand extends Command
                 $v = (array) data_get($p->composicao, 'vigia', []);
                 $vence = fn (?string $quando) => filled($quando) && CarbonImmutable::parse($quando)->lte($agora);
                 if (! empty($v['aberta']) || $vence($v['proxima_rodada'] ?? null) || $vence($v['vespera_em'] ?? null)) {
-                    GerarRelatorioJob::dispatch($p->id);
+                    GerarRelatorioJob::despachar($p);
                     $acordados++;
                 }
             });

@@ -50,7 +50,7 @@ class ConferirCertidoesTipoCommand extends Command
                 if (! ($c['ctipo_conferencia_humana'] ?? false) && isset($c['reconciliar_em'])
                     && now()->gte(Carbon::parse($c['reconciliar_em']))
                     && Cache::add(CertidaoRiTipoRobo::chaveVarredura($p->id), 1, now()->addMinutes(10))) {
-                    AndarCertidaoRiTipoJob::dispatch($p->id, 'reconciliar');
+                    AndarCertidaoRiTipoJob::dispatch($p->id, 'reconciliar')->onQueue($p->filaParceiro() ?? 'rpa');
                 }
             });
 

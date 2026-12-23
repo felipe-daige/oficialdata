@@ -43,9 +43,11 @@ class LoteRelatorio
     public function abrir(RelatorioPedido $pedido, array $alvo, array $fontes, string $etapa): ConsultaLote
     {
         return $this->abrirLote((int) $pedido->user_id, (string) ($alvo['tipo_pessoa'] ?? $pedido->tipo_pessoa), $pedido->finalidade, $alvo, $fontes,
-            'relatorio-'.$pedido->id.'-'.$etapa, ConsultaLote::ORIGEM_RELATORIO, [], $pedido->tipo === 'bens',
+            'relatorio-'.$pedido->id.'-'.$etapa, ConsultaLote::ORIGEM_RELATORIO,
+            $pedido->filaParceiro() ? ['relatorio_parceiro' => true] : [], $pedido->tipo === 'bens',
             antesDoJob: fn (ConsultaLote $lote) => $this->registrar($pedido, $etapa, $lote->id),
-            nomeBatch: "relatorio-{$pedido->id}-{$etapa}", log: ['pedido' => $pedido->id, 'etapa' => $etapa]);
+            nomeBatch: "relatorio-{$pedido->id}-{$etapa}", log: ['pedido' => $pedido->id, 'etapa' => $etapa],
+            fila: $pedido->filaParceiro());
     }
 
     /**
@@ -175,6 +177,7 @@ class LoteRelatorio
                 'paginas_concluidas' => 0,
                 'preco_pagina' => 0,
                 'relatorio_pedido_id' => $pedido->id,
+                'relatorio_parceiro' => $pedido->filaParceiro() !== null,
             ],
         ]);
 
@@ -187,7 +190,7 @@ class LoteRelatorio
             paginas: $paginas,
             userId: (int) $pedido->user_id,
             precoPagina: 0.0,
-        );
+        )->onQueue($pedido->filaParceiro() ?? 'expansao');
 
         return $lote;
     }

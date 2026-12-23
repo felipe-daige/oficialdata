@@ -461,6 +461,16 @@ services:
     profiles:
       - worker
 
+  # Documentos e relatórios da API. A tela continua nos workers da fila default.
+  worker-parceiro:
+    extends:
+      service: worker
+    command: php artisan queue:work --queue=parceiro --verbose --tries=3 --timeout=600
+    deploy:
+      replicas: 2
+    profiles:
+      - worker
+
   # Busca processual nacional da API (11/11/2026) na fila própria `api-busca`: uma busca roda uma
   # cadeia de jobs de 6–15 min e não pode segurar as chamadas de um tribunal da fila `api`.
   # 2 processos desde 12/11/2026: atendem 2 buscas ao mesmo tempo (~150 MB cada, medido). Uma

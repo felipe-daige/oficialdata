@@ -9,6 +9,13 @@ foreach (array_keys(\App\Services\Consultas\ProviderResolver::PROVEDORES) as $no
 
 return [
 
+    'cib' => [
+        'espera_inicial_segundos' => 20,
+        'espera_total_minutos' => 30,
+        'release_segundos' => 30,
+        'atendente_parado_minutos' => 10,
+    ],
+
     /*
     | Teto anti-abuso de chamadas por minuto, por CONTA.
     |

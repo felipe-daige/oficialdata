@@ -5,9 +5,11 @@ namespace App\Jobs;
 use App\Services\Consultas\ComprovanteArquivador;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Contracts\Fonte;
+use App\Services\Consultas\DesfechoLoteResolver;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\Dto\ResultadoFonte;
 use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\Fontes\Advocacia\CibImovelFonte;
 use App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte;
 use App\Services\Consultas\Fontes\Advocacia\PrefSpCcmFonte;
 use App\Services\Consultas\Fontes\CndFederalFonte;
@@ -41,6 +43,8 @@ class ProcessarConsultaJob implements ShouldQueue
     private ?\DateTimeInterface $filaSigefAte = null;
 
     private ?int $tentativaSigef = null;
+
+    private ?int $tentativaAposCib = null;
 
     /**
      * Orçamento de tempo DESTE job, calculado no construtor a partir das fontes pedidas.
@@ -147,6 +151,9 @@ class ProcessarConsultaJob implements ShouldQueue
         public ?int $fatia = null,
     ) {
         $this->timeout = $this->orcamentoSegundos();
+        if ($this->usaCib()) {
+            $this->maxExceptions = 3;
+        }
         if ($this->usaSigefProprio()) {
             // Esperar o lock não é uma tentativa na origem. Prazo fixo no payload,
             // sem renovar a janela a cada release, e teto de exceções preservado.
@@ -155,8 +162,34 @@ class ProcessarConsultaJob implements ShouldQueue
         }
     }
 
+    private function usaCib(): bool
+    {
+        // O reteste de pendência é síncrono e já tem sua própria escada de tentativas.
+        return ! $this->retesteDePendencia && in_array('cib_imovel',
+            $this->somenteFontes ?? array_merge(array_keys($this->consultasIncluidas), array_values($this->consultasIncluidas)), true);
+    }
+
+    /** Erro explícito do atendente segue o teto do auto-retry, usando o mesmo ID e prazo. */
+    private function retentarCib(string $id): bool
+    {
+        $max = (int) config('consultas.retry.auto.por_fonte.cib_imovel', config('consultas.retry.auto.max_tentativas', 1));
+        $chave = 'cib:'.$id.':erros';
+        Cache::add($chave, 0, 21600);
+
+        return Cache::increment($chave) <= $max;
+    }
+
     public function retryUntil(): ?\DateTimeInterface
     {
+        if ($this->usaCib()) {
+            // Laravel grava esta data no payload original. Cada release preserva o limite de
+            // exceções, sem gastar as três tentativas só de esperar a vez do atendente.
+            $janela = $this->esperaVagaApi ? DesfechoLoteResolver::janelaEsperaApi($this->posicaoEsperaApi)
+                : max(1, (int) config('consultas.lote.stale_minutos', 20));
+
+            return now()->addMinutes($janela + DesfechoLoteResolver::folgaCib())->toImmutable();
+        }
+
         if ($this->filaSigefAte !== null) {
             return $this->filaSigefAte;
         }
@@ -194,7 +227,7 @@ class ProcessarConsultaJob implements ShouldQueue
 
     public function attempts()
     {
-        return $this->tentativaSigef ?? $this->tentativasDaFila();
+        return $this->tentativaAposCib ?? $this->tentativaSigef ?? $this->tentativasDaFila();
     }
 
     private function usaSigefProprio(): bool
@@ -540,6 +573,33 @@ class ProcessarConsultaJob implements ShouldQueue
         $persistencia->comPrecosVenda($this->precosVenda);
         $jaPersistidas = $persistencia->chavesPersistidas($this->loteId, $this->alvoTipo, $this->alvoId);
 
+        // Antes de qualquer outra fonte: voltar à fila não pode repetir um ato nem descartar
+        // estornos acumulados. Só a resposta terminal passa pela normalização e pelo comprovante.
+        $respostaCib = null;
+        if ($this->usaCib() && ! in_array('cib_imovel', $jaPersistidas, true)) {
+            foreach ($fontes as $fonte) {
+                if (! $fonte instanceof CibImovelFonte || ! $fonte->aplicavelPara($alvo) || PausaProvedor::ativa($fonte->provider())) {
+                    continue;
+                }
+
+                $idCib = $fonte->pedidoId($this->loteId, $this->alvoTipo, $this->alvoId);
+                $respostaCib = $this->consultarProvider($fonte, $alvo, $this->resolverProvider($fonte->provider()), $throttle, $idCib);
+                if ($respostaCib->status === 'aguardando' || ($respostaCib->status === 'retry' && $this->retentarCib($idCib))) {
+                    $this->release(max(1, (int) config('consultas.cib.release_segundos', 30)));
+
+                    return;
+                }
+
+                // A proteção dos atos não idempotentes distingue espera de reexecução real.
+                if ($uuid = $this->job?->uuid()) {
+                    $marca = 'consulta:cib:execucoes:'.$uuid;
+                    Cache::add($marca, 0, 21600);
+                    $this->tentativaAposCib = (int) Cache::increment($marca);
+                }
+                break;
+            }
+        }
+
         $totalFontes = count($fontes);
         // Quem decide entre o provedor e o caminho DIRETO (municipal, estadual MG, federal) —
         // um gate por fonte, cada um com razão econômica própria, documentados na classe.
@@ -837,7 +897,8 @@ class ProcessarConsultaJob implements ShouldQueue
             // Relógio da fonte: o `gravar` desta chamada fecha a marca em `_fontes_meta.<chave>`
             // (`inicio` + `duracao_ms`, com throttle e retry dentro).
             $persistencia->iniciarFonte($this->loteId, $this->alvoTipo, $this->alvoId, $fonte->chave());
-            $resultado = $this->consultarFonte($fonte, $alvo, $throttle, $persistencia, $comprovanteArquivador);
+            $resultado = $this->consultarFonte($fonte, $alvo, $throttle, $persistencia, $comprovanteArquivador,
+                $fonte instanceof CibImovelFonte ? $respostaCib : null);
 
             // 🔴 `null` = exceção NOSSA no processamento (já marcada `interno`). Defeito nosso é
             // `fatal` e estorna: sem isto a fonte paga que estoura não entrava em estorno nenhum, e
@@ -907,6 +968,7 @@ class ProcessarConsultaJob implements ShouldQueue
             // saldo do portal estava R$ 0,12 abaixo do preço e nenhuma tentativa protocolou.
             // Reteste de pedido de cartório é decisão humana: a origem cobra por tentativa, não
             // devolve, e sem rota de listagem (`certid/lista` não existe) ninguém reconcilia.
+            // O CIB antecipado já repetiu na fila, com o mesmo identificador do pedido.
             if ($resultado?->status === 'retry' && $resultado->retestavel && $fonte->chave() !== 'cadastro') {
                 $retentaveis[] = ['fonte' => $fonte, 'falhouEm' => microtime(true)];
             }
@@ -1095,6 +1157,7 @@ class ProcessarConsultaJob implements ShouldQueue
         ThrottleProvider $throttle,
         PersistenciaCnpj $persistencia,
         ComprovanteArquivador $comprovanteArquivador,
+        ?RespostaProvider $antecipada = null,
     ): ?ResultadoFonte {
         try {
             // 🔴 REEXECUÇÃO DO JOB não pode reprotocolar ato de cartório.
@@ -1116,7 +1179,7 @@ class ProcessarConsultaJob implements ShouldQueue
             }
 
             $provider = $this->resolverProvider($fonte->provider());
-            $resp = $this->consultarProvider($fonte, $alvo, $provider, $throttle);
+            $resp = $antecipada ?? $this->consultarProvider($fonte, $alvo, $provider, $throttle);
             $resp = $this->aguardarEsperaCurta($fonte, $provider, $resp);
 
             $dados = $fonte->normalizar($resp->raw, $resp->status);
@@ -1809,7 +1872,8 @@ class ProcessarConsultaJob implements ShouldQueue
                 // `billable` + código decidem se a falha é pendurada (retém e retesta) ou estornada
                 // na hora — ver ResultadoFonte::ehPenduravel().
                 $resp->billable, $resp->httpCode,
-                retestavel: ! $naoIdempotente && ! $resp->semRetentativa,
+                // O CIB antecipado já esgotou as tentativas dentro do prazo do pedido.
+                retestavel: ! $naoIdempotente && ! $resp->semRetentativa && $antecipada === null,
             );
             $persistencia->gravar($this->loteId, $this->alvoTipo, $this->alvoId, $resultado);
 
@@ -2356,7 +2420,7 @@ class ProcessarConsultaJob implements ShouldQueue
             && ! \App\Models\ConsultaResultado::where('consulta_lote_id', $this->loteId)->exists();
     }
 
-    private function consultarProvider(Fonte $fonte, array $alvo, ConsultaProvider $provider, ThrottleProvider $throttle): RespostaProvider
+    private function consultarProvider(Fonte $fonte, array $alvo, ConsultaProvider $provider, ThrottleProvider $throttle, ?string $pedidoCib = null): RespostaProvider
     {
         $this->replayDeTentativaAnterior = false;
 
@@ -2384,6 +2448,9 @@ class ProcessarConsultaJob implements ShouldQueue
 
         $slug = $fonte->slugPara($alvo);
         $params = $fonte->params($alvo);
+        if ($pedidoCib !== null) {
+            $params['pedido_id'] = $pedidoCib;
+        }
         // Mesma intenção de negócio conserva UUID entre entregas duplicadas do job/cache perdido.
         // O documento fica fora do UUID: mudar o alvo no mesmo pedido deve conflitar no RPA.
         if ($fonte instanceof \App\Services\Consultas\Fontes\CndEstadualApiFonte

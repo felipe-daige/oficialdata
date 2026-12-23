@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-22
+atualizado: 2026-12-23
 owner: Felipe
 tags: [plataforma, api, relatorios, ficha-do-imovel]
 ---
@@ -21,6 +21,20 @@ liberada e token `consultas:todas`. Outra conta recebe `403`. Listas vazias = fe
 - `API_RELATORIOS_ISENTAS_TETO_DIA` (padrão 500): reais de cartório por dia de São Paulo, por conta
   isenta. Sem débito não há saldo que limite um token vazado; este é o limite. Pedido que falhou conta.
 - `API_RELATORIOS_MARCA_FICHA`: contas que podem pedir PDFs de relatórios e consultas avulsas de pessoa com `marca: ficha`.
+
+## Fila e requisições por conta
+
+- [x] Os documentos e relatórios da API usam `api.relatorios.fila` (`API_RELATORIOS_FILA`, padrão `parceiro`).
+  O `worker-parceiro` tem duas réplicas. A sonda `api:sonda-fila` avisa aos 10 minutos do job disponível
+  mais antigo (`api.relatorios.sonda_idade_maxima_minutos`). Ao renomear a fila, ajuste também o comando do worker.
+- O [CIB](../../provedores/receita-federal/cib.md) em fila aguarda até 20 s na primeira passagem. Sem resposta, preserva o pedido e libera o worker. A próxima tentativa ocorre após 30 s.
+- A origem fica em `documento_parceiro` ou em `composicao.referencia_parceiro`, replicada como indicador
+  `resultado_resumo.relatorio_parceiro` nos lotes de relatório. Ela acompanha as etapas, a leitura, as
+  retomadas do ONR, o reteste de pendências e a expansão de páginas. O relatório da tela continua na
+  `default` mesmo na mesma conta. A busca processual nacional segue na `api-busca`.
+- `API_RATE_LIMIT_CONTAS="12:600,40:300"` define requisições por minuto por ID de conta.
+  A conta 12 do exemplo pode fazer até 600 no conjunto de tokens, com o mesmo limite em cada token.
+  Fora do mapa valem os limites gerais de 60 por token e 120 por conta. A restrição de origens continua independente.
 
 ## Rotas
 
@@ -219,7 +233,7 @@ Pesquisa prévia, matrícula e inteiro teor avulsos, para a Ficha do Imóvel ven
 (`imovel{matricula,cartorio,municipio,uf}`, `solicitante{documento,nome}`), e `certidao-iptu`
 (`imovel{prefeitura,inscricao}`, `proprietario{documento,nome?}`; `prefeitura` é um `valor` de `cidades_iptu`
 em `GET /v1/relatorios/opcoes`), e `cib` (`imovel{cib}` ou `imovel{municipio,uf,inscricao}`,
-`solicitante{documento,nome?}`).
+`solicitante?{documento?,nome?}`).
 
 - **Certidão de IPTU (07/12/2026):** é da prefeitura (`cnd_imovel_municipal`), não do cartório. Preço fechado de
   R$ 7,90 (`api.relatorios.preco_certidao_iptu`, Felipe), `emolumento` 0, sem desconto de plano
@@ -232,7 +246,9 @@ em `GET /v1/relatorios/opcoes`), e `cib` (`imovel{cib}` ou `imovel{municipio,uf,
   `docs/provedores/receita-federal/cib.md`), não do cartório. Preço fechado de R$ 4,90
   (`api.relatorios.preco_cib`), `emolumento` 0, sem desconto de plano. Entra pelo CIB ou por cidade, UF e
   inscrição do IPTU (exata, nunca prefixo); sem nenhum dos dois, 422 "Informe o CIB ou a cidade, a UF e a
-  inscrição do IPTU.". A pessoa do lote é quem pede (`solicitante`), obrigatório no pedido.
+  inscrição do IPTU.". Só no CIB o solicitante é opcional também no pedido.
+  Sem documento válido, o lote usa o CPF ou CNPJ do titular da conta e, na falta dos dois, o
+  `API_CIB_DOCUMENTO_PADRAO` (padrão `63112970000107`). A Receita recebe apenas os dados do imóvel.
   - `pronto` tanto com cadastro quanto sem CIB na origem: o comprovante é nosso, em ficha, e sai nos dois.
     `resultado` traz `encontrado: true` com `cib`, `situacao`, `inscricao_imobiliaria`, `municipio`, `uf`,
     `ibge`, `endereco`, `cep`, `tipo_imovel`, `tipologia`, `ano_construcao`, as áreas (`null` = não informada),
@@ -241,7 +257,9 @@ em `GET /v1/relatorios/opcoes`), e `cib` (`imovel{cib}` ou `imovel{municipio,uf,
     "A Receita não respondeu à consulta do CIB.". Nunca vira "sem CIB".
   - O CIB não mostra o dono: `aviso_dono` vem sempre, para a tela do parceiro repetir.
   - A matriz aceita o OU dos campos pelo `advocacia.requisitos_alvo_alternativos`.
-  - Fechado até a prova real (a fonte não está em `fontes_publicas_liberadas`): até lá, `liberado: false`.
+  - A [prova de 22/12](../../provedores/receita-federal/smokes.md) liberou o CIB.
+    Enquanto aguarda o atendente, o documento segue `processando` por até 30 min, ou 10 min de parada.
+    O [contrato do CIB](../../provedores/receita-federal/cib.md) explica a retomada e a devolução.
 
 - **Preço = o do Gratuito na tela da OficialData** (Felipe, 03/12/2026): `PrecoOnr::detalhar` com `user_id` 0,
   nunca pelo plano da conta parceira. Taxa 29,90 (prévia e matrícula) ou 39,90 (inteiro teor), mais o cartório.
@@ -546,6 +564,8 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
 - `pessoas[].processos[]` ganhou `valor` e `uf`.
 
 ## Log
+
+- 23/12/2026 | Fila própria para a emissão e as retomadas, CIB com solicitante opcional e limite configurável por conta.
 
 - 2026-12-22: `cib` nos documentos (CIB do imóvel, R$ 4,90), fechado até a prova real.
 - [x] 21/12/2026 — Protestos de cartório usam somente a nacional com datas. A cobertura por tribunal e grau continua em `fontes_cobertas`.

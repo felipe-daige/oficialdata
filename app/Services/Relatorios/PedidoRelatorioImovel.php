@@ -292,7 +292,7 @@ class PedidoRelatorioImovel
             return $pedido;
         });
 
-        GerarRelatorioJob::dispatch($pedido->id);
+        GerarRelatorioJob::despachar($pedido);
 
         return $pedido;
     }

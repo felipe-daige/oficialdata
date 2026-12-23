@@ -34,6 +34,13 @@ class CibImovelProvider implements ConsultaProvider
         $status = (string) ($r['status'] ?? 'erro');
         $agora = now()->toIso8601String();
 
+        if ($status === 'aguardando') {
+            return new RespostaProvider('aguardando', 202, [], billable: false, price: 0.0);
+        }
+        if ($status === 'expirado') {
+            return $this->falha('fatal', 'A Receita não respondeu a tempo.');
+        }
+
         if ($status === 'sucesso' && is_array($r['imovel'] ?? null)) {
             return new RespostaProvider('sucesso', 200, [
                 'header' => ['requested_at' => $agora],

@@ -66,6 +66,12 @@ class CibImovelFonte extends FonteDadosInfoSimples implements FonteComprovanteFi
         return strlen($cib) === 8 ? $cib : null;
     }
 
+    /** A mesma intenção em todas as entregas do job, sem expor o imóvel no nome do arquivo. */
+    public function pedidoId(int $lote, string $tipo, int $id): string
+    {
+        return (string) \Ramsey\Uuid\Uuid::uuid5(\Ramsey\Uuid\Uuid::NAMESPACE_URL, "oficialdata:cib:{$lote}:{$tipo}:{$id}");
+    }
+
     public function params(array $alvo): array
     {
         if (($cib = self::cibDe($alvo)) !== null) {

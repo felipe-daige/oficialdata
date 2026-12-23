@@ -105,7 +105,7 @@ it('pede com a cotação mostrada: lote a R$ 0, sem débito, e a mesma referênc
         ->and((float) $lote->creditos_cobrados)->toBe(0.0)->and(data_get($lote->resultado_resumo, 'documento_parceiro.preco.total'))->toEqual(110.3)
         ->and(app(App\Services\SaldoService::class)->getBalance($owner->fresh()))->toEqual(0.0)
         ->and(ConsultaLote::count())->toBe(1);
-    Queue::assertPushed(AndarMonitorRegistralJob::class, fn ($j) => $j->passo === 'enviar' && $j->pedidoId === $p->id);
+    Queue::assertPushed(AndarMonitorRegistralJob::class, fn ($j) => $j->passo === 'enviar' && $j->pedidoId === $p->id && $j->queue === 'parceiro');
 });
 
 it('cartório subiu depois do Pix, ou fora da lista: recusa sem abrir nada', function () {

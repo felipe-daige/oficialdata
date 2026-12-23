@@ -545,10 +545,13 @@ class RetryConsultaService
 
             // `finally` (não `then`): roda no sucesso E na falha → o lote nunca fica preso em
             // `processando` e o settlement (estorno se zero-sucesso) sempre acontece.
-            Bus::batch($jobs)
+            $batch = Bus::batch($jobs)
                 ->name("consulta-retry-{$lote->id}")
-                ->finally(fn () => app(FecharRetryService::class)->fechar($lote->id, $alvosFontes))
-                ->dispatch();
+                ->finally(fn () => app(FecharRetryService::class)->fechar($lote->id, $alvosFontes));
+            if (($fila = $lote->filaParceiro()) !== null) {
+                $batch->onQueue($fila);
+            }
+            $batch->dispatch();
         } catch (\Throwable $e) {
             // Nenhum job foi enfileirado → estorna o débito e restaura o terminal (não fica preso).
             $this->credits->add(

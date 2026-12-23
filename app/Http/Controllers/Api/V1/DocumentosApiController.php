@@ -603,7 +603,7 @@ class DocumentosApiController extends Controller
                 'imovel.municipio' => ['nullable', 'string', 'max:80'],
                 'imovel.uf' => ['nullable', Rule::in(ComposicaoEssencial::UFS)],
                 'imovel.inscricao' => ['nullable', 'string', 'max:40'],
-                'solicitante.documento' => [$pedido ? 'required' : 'nullable', 'string', 'max:20'],
+                'solicitante.documento' => ['nullable', 'string', 'max:20'],
                 'solicitante.nome' => ['nullable', 'string', 'max:200'],
             ]);
             $cib = strlen((string) preg_replace('/[^0-9A-Za-z]/', '', (string) data_get($dados, 'imovel.cib', ''))) === 8;

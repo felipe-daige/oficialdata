@@ -371,7 +371,7 @@ class RelatorioPedidoService
         });
 
         if ($pedido->wasRecentlyCreated) {
-            GerarRelatorioJob::dispatch($pedido->id)->afterCommit();
+            GerarRelatorioJob::despachar($pedido)->afterCommit();
         }
 
         return $pedido;

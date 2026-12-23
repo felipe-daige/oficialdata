@@ -52,6 +52,11 @@ class GerarRelatorioJob implements ShouldQueue
 
     public function __construct(public int $pedidoId) {}
 
+    public static function despachar(RelatorioPedido $pedido): \Illuminate\Foundation\Bus\PendingDispatch
+    {
+        return self::dispatch($pedido->id)->onQueue($pedido->filaParceiro());
+    }
+
     public function handle(
         LoteRelatorio $lotes,
         ComposicaoEssencial $composicao,
@@ -579,12 +584,12 @@ class GerarRelatorioJob implements ShouldQueue
     private function avancar(RelatorioPedido $pedido, string $etapa, array $extra = []): void
     {
         $pedido->update(array_merge($extra, ['etapa' => $etapa, 'etapa_iniciada_em' => now(), 'erro' => null]));
-        self::dispatch($pedido->id);
+        self::despachar($pedido);
     }
 
     private function esperar(?int $segundos = null): void
     {
-        self::dispatch($this->pedidoId)->delay(now()->addSeconds($segundos ?? max(1, (int) config('relatorios.espera_segundos', 15))));
+        self::dispatch($this->pedidoId)->onQueue($this->queue)->delay(now()->addSeconds($segundos ?? max(1, (int) config('relatorios.espera_segundos', 15))));
     }
 
     private function falhar(RelatorioPedido $pedido, RelatorioPedidoService $pedidos, string $mensagem): void

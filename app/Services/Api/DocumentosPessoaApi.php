@@ -237,7 +237,7 @@ class DocumentosPessoaApi
                     + [
                         'preco' => array_intersect_key($preco, array_flip(['taxa', 'execucao', 'emolumento', 'total', 'por_chave'])) + ['sem_fonte' => $semFonte]]],
                 log: ['documento' => $doc, 'referencia' => $referencia],
-                fatiado: $nacional, fila: $nacional ? (string) config('api.busca_nacional.fila', 'api-busca') : null,
+                fatiado: $nacional, fila: $nacional ? (string) config('api.busca_nacional.fila', 'api-busca') : config('api.relatorios.fila'),
                 conferidas: self::exigeLiberacao($doc) ? $chaves : []);
         });
     }

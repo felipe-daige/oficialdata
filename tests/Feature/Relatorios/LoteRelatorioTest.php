@@ -61,3 +61,17 @@ it('no relatório de bens o job leva a referência do lote', function () {
     Bus::assertBatched(fn ($batch) => data_get($batch->jobs->first(), 'alvo.referencia_tipo') === 'consulta_lote'
         && data_get($batch->jobs->first(), 'alvo.referencia_id') === $lote->id);
 });
+
+it('a origem de cada pedido decide a fila do lote mesmo para a mesma conta', function () {
+    [$pedido, $alvo] = loteRelPedido();
+    $servico = app(LoteRelatorio::class);
+    $tela = $servico->abrir($pedido, $alvo, ['registradores_matricula'], 'tela');
+    $pedido->update(['composicao' => ['referencia_parceiro' => 'ficha-1']]);
+    $api = $servico->abrir($pedido, $alvo, ['registradores_matricula'], 'api');
+
+    Bus::assertBatched(fn ($batch) => $batch->jobs->first()->loteId === $tela->id && ($batch->queue() ?? 'default') === 'default');
+    Bus::assertBatched(fn ($batch) => $batch->jobs->first()->loteId === $api->id && $batch->queue() === 'parceiro');
+    expect($tela->filaParceiro())->toBeNull()->and($api->filaParceiro())->toBe('parceiro');
+    app(App\Services\Consultas\FecharLoteService::class)->fechar($api->id);
+    expect($api->fresh()->filaParceiro())->toBe('parceiro');
+});

@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * Sonda das filas `api` (§9.5 do padrão da API) e `assistente`: a idade do job DISPONÍVEL mais velho.
+ * Sonda das filas da API, do parceiro e do assistente: a idade do job DISPONÍVEL mais velho.
  *
  * Com worker próprio, o modo de falha da API mudou de "atrasa a tela" para "para sozinha em
  * silêncio": `worker-api` morto não gera erro, só protocolos que nunca fecham. Job agendado para o
@@ -27,11 +27,11 @@ class ApiSondaFilaCommand extends Command
 
     public function handle(): int
     {
-        // `api` e `assistente` têm worker próprio: ambos param em silêncio quando o worker morre.
         $falhou = false;
         $padrao = (int) config('api.sonda.idade_maxima_minutos', 10);
         $filas = [
             (string) config('api.fila', 'api') => $padrao,
+            (string) config('api.relatorios.fila', 'parceiro') => (int) config('api.relatorios.sonda_idade_maxima_minutos', 10),
             (string) config('assistente.fila', 'assistente') => $padrao,
             // A busca nacional enfileira todas as fatias de uma vez e o único processo as consome em
             // série: a última espera a busca inteira. Limite próprio, senão toda busca avisaria.

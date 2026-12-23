@@ -23,7 +23,7 @@ class RetomarEsperaCaixaOnrCommand extends Command
 
     public function handle(EsperaCaixaOnr $espera): int
     {
-        $espera->pendentes()->each(function (CertidaoPedido $p) use ($espera) {
+        $espera->pendentes()->load('lote:id,origem,resultado_resumo')->each(function (CertidaoPedido $p) use ($espera) {
             if (RetomarPedidoOnrJob::servico($p) === null && EsperaCaixaOnr::enviavel($p) === null) {
                 return;
             }
@@ -31,7 +31,7 @@ class RetomarEsperaCaixaOnrCommand extends Command
             $proxima = $p->correlacao[EsperaCaixaOnr::CHAVE]['proxima_em'] ?? null;
             $vencida = now()->gte(EsperaCaixaOnr::venceEm($p));
             if ($vencida || $proxima === null || now()->gte(Carbon::parse($proxima))) {
-                RetomarPedidoOnrJob::dispatch($p->id);
+                RetomarPedidoOnrJob::dispatch($p->id)->onQueue($p->filaParceiro());
             }
         });
         // Pesquisas prévias esperando crédito: o job delas se reagenda sozinho, mas é descartado quando
@@ -45,7 +45,7 @@ class RetomarEsperaCaixaOnrCommand extends Command
                 return;
             }
             if ($p->updated_at === null || $p->updated_at->lte(now()->subMinutes(EsperaCaixaOnr::RETENTAR_MINUTOS + 5))) {
-                ProcessarPesquisaPreviaRpaJob::dispatch($p->id)->onQueue('rpa');
+                ProcessarPesquisaPreviaRpaJob::dispatch($p->id)->onQueue($p->fila());
             }
         });
         $espera->lembrarPeriodico();

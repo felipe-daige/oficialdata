@@ -96,7 +96,7 @@ class PesquisaPreviaService
             'consulta_lote_id' => $consultaLoteId,
         ]);
 
-        ProcessarPesquisaPreviaRpaJob::dispatch($pedido->id)->onQueue('rpa');
+        ProcessarPesquisaPreviaRpaJob::dispatch($pedido->id)->onQueue($pedido->fila());
 
         return $pedido;
     }

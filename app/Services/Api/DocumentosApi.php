@@ -581,6 +581,17 @@ class DocumentosApi
             $iptu = $chave === self::IPTU;
             $pessoa = $previa ? ['documento' => $alvo['documento'], 'nome' => $alvo['nome']] : (array) ($dados[$iptu ? 'proprietario' : 'solicitante'] ?? []);
             $documento = Documento::normalizar((string) ($pessoa['documento'] ?? ''));
+            // A Receita recebe apenas o imóvel. Sem solicitante, vincula o lote à conta sem
+            // atribuir a ela o nome (eventualmente avulso) que veio no pedido.
+            if ($chave === self::CIB && ! Documento::valido($documento)) {
+                $pessoa = [];
+                foreach ([$conta->owner->cpf, $conta->owner->cnpj, config('api.relatorios.cib_documento_padrao')] as $candidato) {
+                    $documento = Documento::normalizar((string) $candidato);
+                    if (Documento::valido($documento)) {
+                        break;
+                    }
+                }
+            }
             if (! Documento::valido($documento)) {
                 throw new RuntimeException($iptu ? 'Confira o CPF ou CNPJ do proprietário do imóvel.' : 'Confira o CPF ou CNPJ de quem pede o documento.');
             }
@@ -596,7 +607,8 @@ class DocumentosApi
                 ['documento_parceiro' => ['referencia' => $referencia, 'doc' => $doc, 'chave' => $chave,
                     'preco' => array_intersect_key($preco, array_flip(['taxa', 'execucao', 'emolumento', 'total']))]
                     + (($dados['leitura'] ?? false) && in_array($doc, LeituraDocumentoApi::DOCS, true) ? ['leitura' => true] : [])],
-                referenciaNoAlvo: $previa, log: ['documento' => $doc, 'referencia' => $referencia]);
+                referenciaNoAlvo: $previa, log: ['documento' => $doc, 'referencia' => $referencia],
+                fila: config('api.relatorios.fila'));
         });
     }
 
