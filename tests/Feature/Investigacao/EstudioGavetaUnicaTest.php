@@ -136,6 +136,16 @@ it('reconhece a ficha que já está na conta, sem olhar a conta dos outros', fun
     $this->postJson(GAVETA_PREVIA, ['valor' => '11144477735'])->assertOk()->assertJsonPath('existente', null);
 });
 
+it('a tela do Estúdio traz o último motivo e o contador, sem o formulário antigo de Novo Caso', function () {
+    $html = $this->actingAs(gavetaAdmin())->get('/app/investigacao/estudio')->assertOk()->getContent();
+
+    expect($html)->toContain('id="motivo-atalhos-dados"')
+        ->toContain('js/finalidade-contador.js')
+        ->toContain('<meta name="finalidade-min"')
+        ->not->toContain('estudio-comecar.js')
+        ->not->toContain('id="newCase"');
+});
+
 it('protege a prévia como o resto do Estúdio', function () {
     $this->actingAs(User::factory()->create())->postJson(GAVETA_PREVIA, ['valor' => '52998224725'])->assertForbidden();
 });
@@ -179,11 +189,11 @@ it('o nascimento digitado só preenche o perfil que ainda não tem data', functi
 it('o Novo Caso nasce com o nome da pessoa e reabre o mesmo caso em vez de duplicar', function () {
     $user = gavetaAdmin();
     $this->actingAs($user);
-    $this->postJson(GAVETA_NOVO, ['documento' => '52998224725', 'nome' => 'Marina Teles'])
+    $this->postJson(GAVETA_NOVO, ['documento' => '52998224725', 'nome_pessoa' => 'Marina Teles'])
         ->assertUnprocessable()->assertJsonValidationErrors('finalidade');
 
     $ficha = $this->postJson(GAVETA_ALVOS, ['valor' => '52998224725', 'nome' => 'Marina Teles'])->assertCreated()->json('id');
-    $caso = $this->postJson(GAVETA_NOVO, ['documento' => '529.982.247-25', 'nome' => 'Marina Teles', 'finalidade' => GAVETA_MOTIVO])
+    $caso = $this->postJson(GAVETA_NOVO, ['documento' => '529.982.247-25', 'nome_pessoa' => 'Marina Teles', 'finalidade' => GAVETA_MOTIVO])
         ->assertOk()->assertJsonPath('reaberto', false)->json('id');
     $this->assertDatabaseHas('investigacoes', ['id' => $caso, 'nome' => 'Marina Teles', 'alvo_documento' => '52998224725']);
     $this->assertDatabaseHas('investigacao_pessoa', ['investigacao_id' => $caso, 'pessoa_id' => $ficha, 'raiz' => true]);
@@ -202,10 +212,11 @@ it('abre o caso por placa, telefone, e-mail ou nome e guarda o alvo ligado a ele
     $this->actingAs($user);
     $this->postJson(GAVETA_NOVO, ['tipo' => $tipo, 'valor' => $valor])->assertUnprocessable()->assertJsonValidationErrors('finalidade');
 
-    $caso = $this->postJson(GAVETA_NOVO, ['tipo' => $tipo, 'valor' => $valor, 'finalidade' => GAVETA_MOTIVO])
+    $caso = $this->postJson(GAVETA_NOVO, ['tipo' => $tipo, 'valor' => $valor, 'finalidade' => GAVETA_MOTIVO, 'apelido' => 'Do contrato'])
         ->assertOk()->assertJsonPath('reaberto', false)->json('id');
     $this->assertDatabaseHas('investigacoes', ['id' => $caso, 'nome' => $nome, 'alvo_tipo' => $tipo, 'alvo_documento' => null] + $coluna);
-    $this->assertDatabaseHas('alvos', ['user_id' => $user->id, 'tipo' => $tipo, 'investigacao_id' => $caso, 'finalidade' => GAVETA_MOTIVO]);
+    $this->assertDatabaseHas('alvos', ['user_id' => $user->id, 'tipo' => $tipo, 'investigacao_id' => $caso,
+        'finalidade' => GAVETA_MOTIVO, 'apelido' => 'Do contrato']);
     $this->postJson(GAVETA_NOVO, ['tipo' => $tipo, 'valor' => $valor, 'finalidade' => GAVETA_MOTIVO])
         ->assertOk()->assertJsonPath('id', $caso)->assertJsonPath('reaberto', true);
     expect(DB::table('alvos')->count())->toBe(1)->and(SaldoTransacao::count())->toBe(0);

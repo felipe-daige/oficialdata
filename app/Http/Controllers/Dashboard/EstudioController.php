@@ -473,10 +473,10 @@ class EstudioController
     }
 
     /**
-     * Novo Caso pela gaveta única (23/12/2026): o caso nasce com o nome da pessoa ou do alvo, sem
-     * perguntar nome de caso nem tarefa. O mesmo documento reabre o caso mais recente dele, em vez
-     * de duplicar. Placa, telefone, e-mail e nome sem documento abrem o caso pela semente e ficam
-     * guardados em Outros Alvos, ligados a ele, na mesma transação.
+     * Novo Caso. Pela gaveta única (23/12/2026) o caso nasce com o nome da pessoa (`nome_pessoa`) ou do
+     * alvo, sem perguntar nome de caso nem tarefa. Sem `nome` (título do caso), o mesmo alvo reabre o caso
+     * mais recente dele em vez de duplicar. Placa, telefone, e-mail e nome sem documento abrem o caso pela
+     * semente e ficam guardados em Outros Alvos, ligados a ele, na mesma transação.
      */
     public function novo(Request $request, AcervoInvestigativo $acervo, AlvosSemDocumento $alvos)
     {
@@ -486,6 +486,9 @@ class EstudioController
             'tipo' => 'required_without:documento|nullable|string|in:nome,placa,telefone,email',
             'valor' => 'required_without:documento|nullable|string|max:255',
             'nome' => 'nullable|string|max:120',
+            'nome_pessoa' => 'nullable|string|max:120',
+            'tarefa' => 'nullable|string|max:140',
+            'apelido' => 'nullable|string|max:120',
             'finalidade' => 'nullable|string|max:2000',
         ]);
         $motivo = trim($dados['finalidade'] ?? '');
@@ -496,7 +499,7 @@ class EstudioController
             DB::select('select pg_advisory_xact_lock(hashtext(?))', ["estudio:$u"]);
             [$alvo, $rotulo, $anterior] = $doc ? [[], '', Investigacao::where(['user_id' => $u, 'alvo_tipo' => 'documento', 'alvo_documento' => $doc])]
                 : $this->alvoDoCaso($u, $dados['tipo'], (string) $dados['valor']);
-            if ($anterior = $anterior->latest('id')->first()) {
+            if ($nome === '' && $anterior = $anterior->latest('id')->first()) {
                 return [$anterior->id, true];
             }
             if (Investigacao::where('user_id', $u)->count() >= 100) {
@@ -508,18 +511,23 @@ class EstudioController
             }
 
             if ($doc) {
-                $informado = $acervo->nomeInformado($doc, $nome);
-                $titulo = $informado ?? (trim((string) DB::table('pessoas')->where(['user_id' => $u, 'documento' => $doc])->value('nome')) ?: Documento::formatar($doc));
+                // `nome` é o título do caso; o nome da pessoa vem à parte e vale também para a ficha.
+                $informado = $acervo->nomeInformado($doc, $dados['nome_pessoa'] ?? null);
+                $titulo = $nome ?: ($informado ?? (trim((string) DB::table('pessoas')->where(['user_id' => $u, 'documento' => $doc])->value('nome')) ?: Documento::formatar($doc)));
                 $caso = Investigacao::create(['user_id' => $u, 'nome' => mb_substr($titulo, 0, 120), 'alvo_tipo' => 'documento', 'alvo_documento' => $doc, 'finalidade_lgpd' => $motivo ?: null]);
                 $acervo->ligarAlvo($caso, $informado);
-
-                return [$caso->id, false];
+            } else {
+                $caso = Investigacao::create($alvo + ['user_id' => $u, 'nome' => mb_substr($nome ?: $rotulo, 0, 120),
+                    'alvo_documento' => null, 'finalidade_lgpd' => $motivo, 'grafo' => null]);
+                $alvos->guardar($u, ['tipo' => $dados['tipo'], 'valor' => $dados['valor'], 'caso_id' => $caso->id,
+                    'apelido' => trim($dados['apelido'] ?? '') ?: null]);
             }
-
-            $caso = Investigacao::create($alvo + ['user_id' => $u, 'nome' => mb_substr($nome ?: $rotulo, 0, 120),
-                'alvo_documento' => null, 'finalidade_lgpd' => $motivo, 'grafo' => null]);
-            $alvos->guardar($u, ['tipo' => $dados['tipo'], 'valor' => $dados['valor'], 'caso_id' => $caso->id,
-                'apelido' => $nome !== '' && $dados['tipo'] !== 'nome' ? $nome : null]);
+            if (! empty($dados['tarefa'])) {
+                DB::table('investigacao_painel')->insert([
+                    'user_id' => $u, 'investigacao_id' => $caso->id,
+                    'layout' => json_encode(['tarefa' => $dados['tarefa']], JSON_THROW_ON_ERROR),
+                ]);
+            }
 
             return [$caso->id, false];
         });
