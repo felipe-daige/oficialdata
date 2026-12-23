@@ -23,7 +23,7 @@ beforeEach(function () {
 
 afterEach(fn () => Carbon::setTestNow());
 
-function lotesKyc(User $dono, int $quantidade, ?array $partes = null, ?string $criadoEm = null): void
+function lotesKyc(User $dono, int $quantidade, ?array $partes = null, ?string $criadoEm = null, int $cnpjs = 1): void
 {
     $resumo = json_encode(['kyc' => ['partes' => $partes ?? ['processos', 'cobrancas', 'trabalhista', 'dividas']]]);
     $criadoEm ??= now()->toDateTimeString();
@@ -31,7 +31,7 @@ function lotesKyc(User $dono, int $quantidade, ?array $partes = null, ?string $c
     DB::table((new ConsultaLote)->getTable())->insert(array_fill(0, $quantidade, [
         'user_id' => $dono->id,
         'status' => ConsultaLote::STATUS_CONCLUIDO,
-        'total_participantes' => 1,
+        'total_participantes' => $cnpjs,
         'resultado_resumo' => $resumo,
         'created_at' => $criadoEm,
         'updated_at' => $criadoEm,
@@ -75,15 +75,46 @@ it('soma as partes na seleção parcial, sem faixa', function () {
     lotesKyc($this->dono, 500);
 
     expect(app(PrecoKyc::class)->cotar($this->conta, ['processos']))->toBe(1.90)
-        ->and(app(PrecoKyc::class)->cotar($this->conta, ['processos', 'cobrancas']))->toBe(3.40);
+        ->and(app(PrecoKyc::class)->cotar($this->conta, ['trabalhista', 'dividas']))->toBe(0.80);
+});
+
+it('não cobra da seleção parcial mais que o pacote da faixa', function (int $feitos, float $preco) {
+    if ($feitos > 0) {
+        lotesKyc($this->dono, $feitos);
+    }
+    $partes = ['processos', 'cobrancas', 'trabalhista'];
+    $precos = app(PrecoKyc::class)->precosPorFonte($this->conta, $partes);
+
+    expect(app(PrecoKyc::class)->cotar($this->conta, $partes))->toBe($preco)
+        ->and(round(array_sum($precos), 4))->toBe($preco)
+        ->and(app(PrecoKyc::class)->cotarQuantidade($this->conta, $partes, 3))->toBe([$preco, $preco, $preco]);
+})->with([[0, 2.90], [100, 2.40]]);
+
+it('avança a faixa dentro do próprio lote', function () {
+    lotesKyc($this->dono, 95);
+
+    expect(app(PrecoKyc::class)->cotarQuantidade($this->conta, [], 10))
+        ->toBe([...array_fill(0, 5, 2.90), ...array_fill(0, 5, 2.40)]);
+});
+
+it('passa pelas três faixas num lote grande', function () {
+    expect(app(PrecoKyc::class)->cotarQuantidade($this->conta, [], 600))
+        ->toBe([...array_fill(0, 100, 2.90), ...array_fill(0, 400, 2.40), ...array_fill(0, 100, 1.90)]);
+});
+
+it('conta os CNPJs do lote, não o lote', function () {
+    lotesKyc($this->dono, 1, cnpjs: 500);
+
+    expect(app(PrecoKyc::class)->cotar($this->conta))->toBe(1.90);
 });
 
 it('devolve o preço por fonte: cada parte fecha no próprio preço', function () {
-    $precos = app(PrecoKyc::class)->precosPorFonte($this->conta, ['processos', 'cobrancas']);
+    $partes = ['processos', 'trabalhista'];
+    $precos = app(PrecoKyc::class)->precosPorFonte($this->conta, $partes);
     $pdpj = array_filter($precos, fn (string $c) => ComposicaoKycEmpresa::blocoDe($c) === 'processos', ARRAY_FILTER_USE_KEY);
 
-    expect(array_keys($precos))->toBe(ComposicaoKycEmpresa::fontes(['processos', 'cobrancas']))
-        ->and($precos['quod_restritivo_acoes'])->toBe(1.50)
+    expect(array_keys($precos))->toBe(ComposicaoKycEmpresa::fontes($partes))
+        ->and($precos['cndt'])->toBe(0.50)
         ->and($precos['cadastro'])->toBe(0.0)
         ->and(round(array_sum($pdpj), 4))->toBe(1.90);
 });
