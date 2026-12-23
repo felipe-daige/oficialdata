@@ -61,6 +61,7 @@ const minimo = () => Number(document.body.dataset.minimo || motivos().min ||
 
 function abrir({
   valor = "", tipo, caso = casoAtual(), achado, nome: sugestao = "", origem, foco, aoUsar, voltar, gaveta, abrirCaso, copiar = false,
+  focarNome = false,
 } = {}) {
   if (aoUsar && tipo === "imovel") {
     const ui = montar({ titulo: "Adicionar Imóvel", arte: "imovel", origem: foco || origem, gaveta });
@@ -186,6 +187,12 @@ function abrir({
     }
     pintar();
     automatica();
+    // Nova Pessoa já vem com o CPF: o cursor vai para o nome, se ninguém o pôs em outro lugar.
+    const campoNome = $('[data-campo="nome"]');
+    if (focarNome && campoNome && !atual.focou && !document.activeElement?.matches?.("[data-campo]")) {
+      atual.focou = true;
+      campoNome.focus();
+    }
   }
 
   // Decisão do Felipe: sozinho só quando não toca o saldo.
@@ -298,6 +305,7 @@ function abrir({
       texto = estado.escolhido === "nome" ? "Digite o nome e o sobrenome." :
         (estado.escolhido === "placa" ? "Digite a " : "Digite o ") + tipos[estado.escolhido][3] + ".";
     r.className = "rec " + classe;
+    entrada.setAttribute("aria-invalid", classe === "erro" ? "true" : "false");
     r.innerHTML = (classe === "ok" ? icone("check") : "") + `<span>${esc(texto)}</span>`;
   }
 
@@ -656,7 +664,7 @@ function abrir({
       <div class="ondeAparece">${lugares.map(([i, t], n) => `<div class="onde" style="animation-delay:${250 + n * 180}ms">
         <span class="ic cinza">${icone(i)}</span><span class="tx">${esc(t)}</span><span class="ok">${icone("check")}</span></div>`).join("")}</div>
       <div class="depois"><button type="button" class="lnk" data-outro>Adicionar Outro</button>
-        ${r.desfazer && !r.dadosCaso ? '<button type="button" class="lnk" data-desfazer>Desfazer</button>' : ""}</div>`;
+        ${(r.desfazer || r.salvo?.desfazer) && !r.dadosCaso ? '<button type="button" class="lnk" data-desfazer>Desfazer</button>' : ""}</div>`;
     topo(tituloTopo(), r.tipo, apoioTopo());
     sinal("pronto", { nome: principalNome });
     $("[data-outro]").onclick = () => abrir({ caso, origem: modo, gaveta, abrirCaso, voltar });
@@ -667,6 +675,11 @@ function abrir({
           detail: { pessoa: { id: r.id, documento: r.documento, nome: r.nome }, caso: r.caso },
         }));
       }, "A ficha foi retirada das suas Pessoas.");
+    } else if (r.salvo?.desfazer && !r.dadosCaso) {
+      permitirDesfazer(ui, r.salvo, "/alvos/guardados", () => {
+        alterou();
+        document.dispatchEvent(new CustomEvent("estudio:outros-alvos", { detail: { casos: [r.caso?.id].filter(Boolean) } }));
+      }, "O alvo foi retirado de Outros Alvos.");
     }
     const principal = r.dadosCaso && modo !== "caso" ? ui.pe("Abrir o Caso", () => irParaCaso(r.dadosCaso, r.documento)) :
       r.semDocumento ? ui.pe(r.tipo === "nome" ? "Ver o Nome Guardado" : d.ver, () => abrirGuardado(r.salvo, { caso: r.caso })) :
@@ -758,6 +771,12 @@ function abrir({
       else abrirConsulta(def().consulta[0], botao, { valor: atual.alvo.valor });
     }
   };
+  resto.onkeydown = e => {
+    if (e.key !== "Enter" || e.isComposing || !e.target.dataset.campo) return;
+    e.preventDefault();
+    const botao = g.el.querySelector(".pe .alvoPrincipal");
+    if (botao && !botao.disabled) botao.click();
+  };
   resto.oninput = e => {
     const campo = e.target;
     if (campo.id === "motivoGaveta") {
@@ -791,6 +810,8 @@ function abrir({
     if (atual.tipo === "cpf" && atual.previa) automatica();
   };
   pintar();
+  // O valor que chega pronto já aparece com a máscara.
+  if (atual.tipo && !["nome", "processo"].includes(atual.tipo)) entrada.value = formatar(atual.alvo);
   if (copiar) {
     entrada.focus();
     entrada.select();
