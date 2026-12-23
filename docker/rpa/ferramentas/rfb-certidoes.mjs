@@ -97,6 +97,27 @@ export const jsCorpoEspiao = (i) => `String(((window.__rfbCert||[])[${Number(i)}
 export const JS_LIMPAR_ESPIAO = 'window.__rfbCert=[]';
 
 /** O desafio de imagem do hCaptcha está VISÍVEL? O iframe existe escondido desde o início; só conta aberto. */
+/** Onde a área da página começa na TELA (X11): posição da janela mais as barras do Chrome. */
+export const JS_ORIGEM_VIEWPORT = '(()=>{const b=Math.max(0,(window.outerWidth-window.innerWidth)/2);return{x:window.screenX+b,y:window.screenY+window.outerHeight-window.innerHeight-b,r:window.devicePixelRatio||1}})()';
+/** O ponteiro da TELA está mesmo sobre o ponto (x,y) da página? `:hover` só acompanha o mouse de verdade. */
+export const jsSobPonteiro = (x, y) => `(()=>{const e=document.elementFromPoint(${Number(x)},${Number(y)});const h=[...document.querySelectorAll(":hover")].pop();return!!(e&&h&&(e===h||e.contains(h)||h.contains(e)))})()`;
+
+/** Trajeto de mão até `para`: curva com tremor, 15 a 30 pontos inteiros, o último exatamente no destino. Puro. */
+export const trajeto = (de, para, aleatorio = Math.random) => {
+  const meio = { x: (de.x + para.x) / 2 + (aleatorio() - 0.5) * 160, y: (de.y + para.y) / 2 + (aleatorio() - 0.5) * 120 };
+  const passos = 15 + Math.floor(aleatorio() * 16);
+  const pontos = [];
+  for (let i = 1; i <= passos; i++) {
+    const s = i / passos, u = 1 - s, tremor = i < passos ? 3 : 0;
+    pontos.push({
+      x: Math.max(0, Math.round(u * u * de.x + 2 * u * s * meio.x + s * s * para.x + (aleatorio() - 0.5) * tremor)),
+      y: Math.max(0, Math.round(u * u * de.y + 2 * u * s * meio.y + s * s * para.y + (aleatorio() - 0.5) * tremor)),
+    });
+  }
+  pontos[pontos.length - 1] = { x: para.x, y: para.y };
+  return pontos;
+};
+
 export const JS_DESAFIO_VISIVEL = '[...document.querySelectorAll("iframe")].some(f=>{if(!/hcaptcha/.test(f.src||"")||!/frame=challenge/.test(f.src))return false;const r=f.getBoundingClientRect();const cs=getComputedStyle(f.closest("div")||f);return r.width>100&&r.height>100&&cs.visibility!=="hidden"&&cs.opacity!=="0"})';
 
 /** Centro do campo pelo `name`, depois de rolar sem animação; `null` quando não há. */
@@ -173,8 +194,9 @@ const falha = (codigo, mensagem, extra = {}) => ({ estado: 'FALHA', pdf: null, c
  * `codigo` é o da origem (`023`, `105`, `032`...), um `statusEmissao` definitivo, ou um nosso:
  * `DESAFIO` (desafio de imagem aberto), `SEM_RESPOSTA`, `SELETOR_AUSENTE`, `FORMA_INESPERADA`.
  * `emitirSempre` é só da ferramenta de prova (emite mesmo com certidão válida, no alvo da casa); o atendente nunca liga.
+ * `tela` (x11-toque: mover, clicar, rolar, em coordenada da TELA) põe o mouse da máquina no lugar do clique do Chrome.
  */
-export const emitirCertidao = async ({ page, pedido, dormir = (ms) => new Promise((r) => setTimeout(r, ms)), esperaMs = 500, hoje = () => new Date(), evidencia = async () => {}, registro = () => {}, emitirSempre = false }) => {
+export const emitirCertidao = async ({ page, pedido, dormir = (ms) => new Promise((r) => setTimeout(r, ms)), esperaMs = 500, hoje = () => new Date(), evidencia = async () => {}, registro = () => {}, emitirSempre = false, tela = null }) => {
   const t = TIPOS[pedido.tipo];
   const ler = (expr) => page.avaliar(expr);
   const foto = async () => { try { return page.foto ? await page.foto(null) : null; } catch { return null; } };
@@ -197,11 +219,57 @@ export const emitirCertidao = async ({ page, pedido, dormir = (ms) => new Promis
    * rolando a página e levando o mouse ao botão, passou na hora. Por isso cada clique é precedido do trajeto
    * (`moverPara`) e o formulário é rolado antes de preenchido. Aba sem esses métodos clica como antes.
    */
+  /**
+   * Mouse da TELA (23/12/2026). Só o trajeto pelo Chrome não bastou: a tela ficou em "Carregando" sem chamar a
+   * porta. O clique da pessoa entrou pelo X11 (XTEST, o caminho do x11vnc), e o do robô, pelo CDP, que o captcha
+   * distingue. Com `tela`, trajeto, rodinha e clique saem pelo X11. Antes de clicar, o `:hover` da página confirma
+   * que o ponteiro está no ponto; se não estiver, ou se o X11 falhar, o clique volta a ser o do Chrome.
+   */
+  let ponteiro = null;
+  const levar = async (alvo) => {
+    for (const p of trajeto(ponteiro ?? { x: alvo.x + Math.round((Math.random() - 0.5) * 600), y: alvo.y + 150 + Math.round(Math.random() * 200) }, alvo)) {
+      await tela.mover(p.x, p.y);
+      await dormir(10 + Math.random() * 35);
+    }
+    ponteiro = alvo;
+  };
+  const origem = async () => {
+    const o = await ler(JS_ORIGEM_VIEWPORT);
+    if (!o || !Number.isFinite(o.x) || !Number.isFinite(o.y)) throw new Error('origem da página ilegível');
+    return { x: o.x, y: o.y, r: Number(o.r) || 1 };
+  };
+  const naTela = async (x, y) => {
+    const o = await origem();
+    const alvo = { x: Math.round((o.x + x) * o.r), y: Math.round((o.y + y) * o.r) };
+    await levar(alvo);
+    await dormir(150 + Math.random() * 250);
+    if (!await ler(jsSobPonteiro(x, y)).catch(() => false)) {
+      registro(`certidões: ponteiro da tela fora do ponto (${alvo.x},${alvo.y}); clique pelo Chrome`);
+      return false;
+    }
+    await tela.clicar(alvo.x, alvo.y);
+    return true;
+  };
   const mao = async (x, y) => {
+    if (tela) {
+      try { if (await naTela(x, y)) return; } catch (e) { registro(`certidões: mouse da tela falhou (${String(e?.message ?? e).slice(0, 80)}); clique pelo Chrome`); }
+    }
     if (page.moverPara) { await page.moverPara(x, y); await dormir(150 + Math.random() * 250); }
     await page.clicarPonto(x, y);
   };
   const passear = async () => {
+    if (tela) {
+      try {
+        const o = await origem();
+        const ponto = () => ({ x: Math.round((o.x + 300 + Math.random() * 700) * o.r), y: Math.round((o.y + 150 + Math.random() * 400) * o.r) });
+        await levar(ponto());
+        for (let i = 0; i < 3; i++) { await tela.rolar(1); await dormir(150 + Math.random() * 250); }
+        await levar(ponto());
+        await tela.rolar(-2);
+        await dormir(400 + Math.random() * 400);
+        return;
+      } catch (e) { registro(`certidões: rolagem pela tela falhou (${String(e?.message ?? e).slice(0, 80)})`); }
+    }
     if (!page.moverPara || !page.rolar) return;
     await page.moverPara(300 + Math.random() * 700, 200 + Math.random() * 400);
     for (let i = 0; i < 3; i++) { await page.rolar(80 + Math.random() * 120); await dormir(150 + Math.random() * 250); }
