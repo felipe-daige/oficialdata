@@ -112,6 +112,8 @@ class RpaClient
         'SESSAO_OCUPADA',
         'VISAO_SC_OCUPADA',
         'OPERACAO_AL_OCUPADA',
+        // SEFAZ-PE (23/12/2026): um atendimento por vez no Chrome do SP; o segundo pedido espera a vez.
+        'ATENDIMENTO_PE_OCUPADO',
     ];
 
     /**
