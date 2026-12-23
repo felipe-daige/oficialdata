@@ -1317,6 +1317,10 @@ $fontesPfValidadas = [
     'certidao_tjrj_falencia',
     'certidao_tjrj_fazendaria',
 
+    // PF TJDFT, só a cível (NUCER): CPF do dono em 22/12/2026, nome conferido pelo tribunal, certidão
+    // NEGATIVA com selo `2026.CTD.B4Q0.CS37.J8NW.TUV3.31IH` e o CPF impresso. R$ 0 (API pública + ALTCHA).
+    'certidao_tjdft_civel',
+
     'certidao_tjsp_falencias_direta',
     'certidao_tjsp_inventarios_direta',
     'certidao_tjsp_civel_direta',
@@ -1774,6 +1778,10 @@ return [
         'certidao_tjba_interdicao' => ['nome', 'rg', 'orgao_expedidor', 'nacionalidade', 'estado_civil', 'nome_mae'],
         'certidao_tjba_eleitoral_2g' => ['nome', 'rg', 'orgao_expedidor', 'nacionalidade', 'estado_civil', 'nome_mae'],
         'certidao_tjba_juizado_criminal' => ['nome', 'rg', 'orgao_expedidor', 'nacionalidade', 'estado_civil', 'nome_mae'],
+        // TJDFT (NUCER, 20/12/2026): só a cível tem ramo PF. O tribunal confere o PRIMEIRO nome na Receita,
+        // então o nome é obrigatório; filiação só nas criminal e especial, que seguem só PJ. Provada em
+        // 22/12/2026 (`$fontesPfValidadas`).
+        'certidao_tjdft_civel' => ['nome'],
         // TJMT (SEC, 2026-10-15): CPF + data de nascimento; o nome vem do próprio cadastro do tribunal.
         'certidao_tjmt_civel' => ['birthdate'],
         'certidao_tjmt_criminal' => ['birthdate'],
@@ -6065,8 +6073,9 @@ return [
             'descricao' => 'Certidão de Distribuição Cível do TJDFT ("Nada Consta"), emitida na hora pelo NUCER, '
                 .'cobrindo a 1ª e a 2ª instâncias de todo o Distrito Federal, com selo digital e validade de 30 dias.',
             'uf_escopo' => ['DF'],
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Distrito Federal, vale para empresa de qualquer estado.',
-            'tipos_pessoa' => ['PJ'],
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Distrito Federal, vale para pessoa ou empresa de qualquer estado.',
+            // PF provada em 22/12/2026 (`$fontesPfValidadas`): CPF com o nome, que o tribunal confere.
+            'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só o polo passivo',
                 'leitura' => 'Só o polo passivo: a certidão não mostra as ações em que a parte é autora.',
@@ -6087,6 +6096,10 @@ return [
                 'rotulo' => 'Pode ir para análise',
                 'peso' => 3,
                 'texto' => '⚠️ Quando o tribunal encontra partes que precisam de triagem humana, ele não emite na hora: encaminha o pedido ao NUCER, que responde por e-mail. Nesse caso a consulta volta INDISPONÍVEL e nada é cobrado, e isso NÃO é veredito, porque a triagem existe justamente para separar o consultado de homônimos.',
+            ], [
+                'rotulo' => 'CPF pede o nome',
+                'peso' => 2,
+                'texto' => 'Para pessoa física, o TJDFT confere o primeiro nome informado com o cadastro da Receita Federal antes de emitir. Se o nome não conferir, a consulta volta INDISPONÍVEL e nada é cobrado.',
             ]],
         ],
         'certidao_tjdft_falencia' => [

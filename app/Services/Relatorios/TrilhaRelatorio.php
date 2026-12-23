@@ -286,9 +286,14 @@ class TrilhaRelatorio
             }
             $chaves = array_merge($chaves, (array) ($tj['processos'] ?? []));
         }
+        foreach ((array) config('relatorios.imovel.escritura.civel', []) as $lista) {
+            $chaves = array_merge($chaves, (array) $lista);
+        }
         foreach ((array) config('relatorios.trf_processos', []) as $lista) {
             $chaves = array_merge($chaves, (array) $lista);
         }
+        // Processos do mapa próprio do Vigia: também tomam a UF do lote.
+        $chaves = array_merge($chaves, ComposicaoImovel::chavesProcessosVigia());
 
         return $this->estaduais = array_fill_keys($chaves, true);
     }

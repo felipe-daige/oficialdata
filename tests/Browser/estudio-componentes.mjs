@@ -110,7 +110,7 @@ export async function escaparGaveta(page, origem) {
 
 // Consultas monta a lista em uma shadow root. O innerText do body não cobre essa árvore
 // nem os separadores que o CSS insere antes ou depois de uma informação.
-async function separadoresVisiveis(page, tela) {
+export async function separadoresVisiveis(page, tela) {
     const trechos = await page.locator("body, body *").evaluateAll(elementos => {
         const achados = new Set();
         const conferir = texto => {

@@ -12,7 +12,7 @@
         "CPF", "CNPJ", "PF", "PJ", "RG", "CIN", "CNH", "CTPS", "PIS", "PASEP", "NIT",
         "CEP", "UF", "OAB", "CNJ", "DJEN", "DJE", "ONR", "CNDT", "CND", "CRF", "PDF",
         "FGTS", "INSS", "ICMS", "ISS", "RFB", "PGFN", "SEFAZ", "TCU", "CGU", "MPF",
-        "CNS", "CNM", "CNAE", "NIRE", "PGR", "CENPROT", "CADIN", "SIGEF", "CAR", "CCIR",
+        "CNS", "CNM", "CNAE", "NIRE", "PGR", "CENPROT", "CADIN", "SIGEF", "CAR", "CCIR", "CIB", "SNCR", "CAFIR",
         "CEIS", "CNEP", "IBGE", "IBAMA", "INPI", "BNDES", "ANVISA", "SICAF",
         "IRPF", "IRPJ", "ITR", "IPTU", "ITBI", "ISSQN", "SPED", "XML", "IPVA",
         "CRLV", "RENAVAM", "DETRAN", "DPVAT", "DDD", "SAJ", "CAC", "CDA", "DOU",

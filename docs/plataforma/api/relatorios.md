@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-21
+atualizado: 2026-12-22
 owner: Felipe
 tags: [plataforma, api, relatorios, ficha-do-imovel]
 ---
@@ -145,7 +145,9 @@ Composição única em `ComposicaoImovel` (`vendedorEscritura`, `imovelEscritura
   disponíveis hoje; acende sozinha quando a cobertura chega. É de onde a Ficha desenha o mapa.
   A cível do TJ só conta se sair com nome, CPF e nascimento do vendedor (`DADOS_VENDEDOR_KIT`): a do
   TJSP exige gênero e RG ou CIN, e AL, RS, BA e GO pedem outros dados, então esses estados ficam
-  apagados até o pedido levar esses campos.
+  apagados até o pedido levar esses campos. Além da cível de `relatorios.tj`, o Kit soma as de
+  `relatorios.imovel.escritura.civel` (MT com as duas do SEC, 20/12/2026; DF com a do NUCER, acesa
+  desde a prova da PF em 22/12/2026).
 - UF apagada: `422` "Ainda não emitimos o kit da escritura neste estado.". Vendedor CNPJ, enquanto a CND
   federal não estiver disponível: `422` "Vendedor empresa ainda não entra no kit da escritura.".
 - Duplicata e caixa do ONR são as da certidão de inteiro teor (`motivoVendaBloqueada` da
@@ -172,7 +174,9 @@ cotada duas vezes (início e véspera), só o cartório. Desenho: `ComposicaoImo
 - Pedido: `escritura_em` (AAAA-MM-DD, obrigatório no vigia; de hoje + 3 a hoje + 60 dias em São Paulo,
   senão `422` "A data da escritura precisa estar entre ...") e `aviso.telefone` opcional (WhatsApp do
   número da OficialData; inválido vira nulo). UF apagada: `422` "Ainda não vigiamos imóveis neste estado.".
-  `vigia_ufs` em `opcoes`: por UF, `acesa` (matrícula, processos do TJ por documento e protestos).
+  `vigia_ufs` em `opcoes`: por UF, `acesa` (matrícula, processos do TJ por documento e protestos). Desde
+  22/12/2026 as 27 UFs acendem: o Vigia soma ao mapa compartilhado com R1 a R4 um mapa próprio de processos
+  do TJ e da Justiça Federal (`relatorios.imovel.vigia`), e o formato da resposta não muda.
 - Início: matrícula lida pela IA e a primeira consulta do vendedor (processos do TJ da UF do imóvel e da
   Justiça Federal da região, protestos) viram a base; o pedido fica `status: vigiando`, etapa `vigia`.
 - Rodada semanal (`relatorios:vigiar`, de hora em hora): processo (número CNJ) ou protesto que não estava

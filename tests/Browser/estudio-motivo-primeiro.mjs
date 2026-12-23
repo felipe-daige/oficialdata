@@ -257,6 +257,7 @@ async function cenario(width, falhaNacional = false) {
         await g.getByRole("button", { name: "Voltar", exact: true }).click();
         await g.getByRole("button", { name: "Escolher Várias Famílias" }).click();
         await marcadas();
+        assert.equal(await familia("rural").count(), 0);
         assert.equal(await g.locator("#why").inputValue(), livre);
         // Bens e Vínculos incluem participação societária. A fonte só entra uma vez.
         await g.locator("#options").evaluate(el => {
@@ -304,9 +305,11 @@ async function cenario(width, falhaNacional = false) {
         await conferir(2, ["cnd_federal", "cndt", nacional, ...dividas, credito]);
         await motivo(3).click();
         await g.locator(".objetivos").waitFor();
-        assert.equal(await g.locator("[data-goal]").count(), 6);
+        assert.equal(await g.locator("[data-goal]").count(), 7);
+        await g.locator("[data-goal=rural]").waitFor();
         await g.getByRole("button", { name: "Escolher Várias Famílias" }).click();
         await marcadas();
+        assert.equal(await familia("rural").count(), 0);
         assert.ok(await enviar.isDisabled());
         await familia("localizar").click();
         await g.locator("#why").fill("Localização para citação");

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-22
 owner: Felipe
 tags: [produtos, cartorio, matricula, ia, relatorios]
 ---
@@ -12,7 +12,9 @@ Log: 14/12/2026: smoke do esquema 2 no gabarito (1696, 1716, 1750), com o códig
 
 Log: 11/10/2026 — Tarifa específica corrigida e amostra histórica separada de estimativa corrente; sem alterar custo financeiro já registrado.
 
-# Leitura da matrícula por IA (spec para execução)
+# Leitura da matrícula por IA
+
+- [x] A [gaveta do Estúdio](investigacao/README.md#gaveta-de-consultas) usa o documento definitivo, inclusive quando a visualização está na chave direta. A leitura só é pedida após confirmar o preço. Uma leitura já disponível para o mesmo arquivo na conta abre sem nova compra.
 
 - [x] Na interface web, o [convite da Ficha](landing.md#indicação-da-ficha-do-imóvel) sugere o Kit da escritura depois de concluída a leitura. Fica oculto durante o processamento ou em caso de falha.
 
@@ -224,6 +226,8 @@ Pedido junto com a matrícula (§3, checkbox): grava a intenção em
 - Versão 2: comparar duas leituras da mesma matrícula no tempo (o que mudou desde a última).
 
 ## Log
+
+- 22/12/2026 | A gaveta acompanha o pedido pela leitura autenticada e atualiza os campos pelo lote. A cobrança e o estorno seguem no serviço de leitura.
 
 - 20/12/2026 — O convite acompanha o resultado retornado na tela e no polling. Sem alteração do PDF, dos pedidos ou da cobrança.
 
