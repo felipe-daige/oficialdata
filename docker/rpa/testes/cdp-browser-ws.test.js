@@ -50,6 +50,26 @@ test('clique CDP exige alvo visível e envia mouse somente na aba própria', asy
   } finally { await rm(perfil,{recursive:true,force:true}); }
 });
 
+test('moverPara leva o ponteiro em vários passos até o ponto exato, sem clicar, e rolar usa a rodinha', async () => {
+  const perfil = await mkdtemp(join(tmpdir(), 'cdp-mover-test-'));
+  try {
+    await writeFile(join(perfil, 'DevToolsActivePort'), '9222\n/devtools/browser/teste\n');
+    const browser = await conectarPorPerfil({ perfil, WebSocketImpl: SocketSimulado });
+    const page = await browser.newPage();
+    await page.moverPara(300, 200, { dormir: async () => {} });
+    await page.rolar(120);
+    const socket = SocketSimulado.conexoes.at(-1);
+    const eventos = socket.enviados.filter((m) => m.method === 'Input.dispatchMouseEvent');
+    const movimentos = eventos.filter((m) => m.params.type === 'mouseMoved');
+    assert.ok(movimentos.length >= 15, 'trajeto, não salto');
+    assert.deepEqual([movimentos.at(-1).params.x, movimentos.at(-1).params.y], [300, 200]);
+    assert.equal(eventos.some((m) => m.params.type === 'mousePressed'), false, 'mover não clica');
+    assert.deepEqual(eventos.at(-1).params, { type: 'mouseWheel', x: 300, y: 200, deltaX: 0, deltaY: 120 });
+    assert.ok(eventos.every((m) => m.sessionId === 'sessao-nova'));
+    await browser.disconnect();
+  } finally { await rm(perfil, { recursive: true, force: true }); }
+});
+
 test('digitarTexto manda keyDown e keyUp por caractere, só na aba própria e só letra ou número', async () => {
   const perfil = await mkdtemp(join(tmpdir(), 'cdp-teclas-test-'));
   try {
