@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-22
+atualizado: 2026-12-23
 owner: felipe
 tags: [pdf, design-system, relatorios]
 ---
@@ -18,7 +18,7 @@ no mesmo PR, os templates velhos que substitui. No fim, `reports/` fica só com 
 |---|---|---|
 | Comprovante | 2 | concluido |
 | Resultado | 3 | pendente |
-| Ficha | 4 | pendente |
+| Ficha | 4 | concluido |
 | Dossiê do Caso | 5 | pendente |
 | Peça Jurídica | 6 | pendente |
 | Exportação | 7 | pendente |
@@ -171,6 +171,11 @@ $pdf = Documento::render('pdf.amostra', [
   para a conferência do documento. QR e link apontam para a URL completa de `Conferencia::url`.
   O papel traz a URL inteira em três linhas. A primeira inclui o protocolo, o domínio e o caminho até `/v/`.
   As duas seguintes separam o código em um hífen. Cada linha é um link para a mesma URL do QR.
+- Cada item de `paginas` pode levar `'parte' => nome`. As views recebem `paginaDe[nome]`, a página em que a parte
+  começa, e `paginaDe['anexos']`, a primeira página anexada. É o que dá o "Pág. 7" de uma folha anterior. Na medição,
+  a parte ainda sem página vale zero e ocupa o mesmo espaço.
+- `pdf._secao` aceita `notaSecao`, o texto curto ao lado do título. `pdf._procedencia` aceita `camposProcedencia`
+  (rótulo => valor, em pares) no lugar de Consultado em e Resposta da Fonte, e `rotuloSha` para a impressão digital.
 - `pdf._selo` recebe o `estado` canônico. Para um rótulo específico, passe também `tom` (`restricao`, `ok`, `alerta`, `info` ou `neutro`). `pdf._pilula` identifica o papel, sempre sem cor de estado.
 - Os cinco TTF e as licenças OFL estão em `public/binary_files/fonts/`. As origens são
   [Archivo](https://github.com/Omnibus-Type/Archivo/tree/master/fonts/ttf) e
@@ -204,7 +209,29 @@ devolve `null`. A consulta conserva o desfecho da fonte.
 Testes locais com dados fictícios em `tests/Feature/Pdf/ComprovanteTest.php` e `tests/Feature/Pdf/DocumentoTest.php`.
 O Poppler confere as coordenadas do texto e a numeração de todas as páginas próprias, a URL assinada e os anexos.
 
+## Ficha da Pessoa e da Empresa
+
+O botão PDF da ficha do Estúdio chama `GET /app/investigacao/estudio/ficha/{id}/pdf` (`EstudioController::fichaPdf`,
+mesmo gate da ficha, 10 por minuto). A rota lê o mesmo histórico da tela (`FichaPessoa::paraDocumento` com
+`comBlocos`, que devolve a resposta guardada de cada fonte) e o mesmo perfil (`AcervoInvestigativo::perfil`), sem
+consultar nada. `App\Support\Pdf\Ficha` monta tudo e as views ficam em `resources/views/pdf/ficha/`.
+
+- Cada parte é uma folha em fluxo: resumo, patrimônio, sócios (só empresa), linha do tempo e fontes. Uma lista
+  longa segue na folha seguinte com o topo repetido. A ficha sem nenhuma resposta sai em duas folhas, resumo e
+  fontes, com "Nenhuma Fonte Consultada" e o que falta.
+- O resumo segue a ordem dos 11 assuntos da ficha do Estúdio. A faixa de conclusão sai por regra dos estados do
+  resumo (onde está, o que pesa e o que está limpo), nunca de texto livre.
+- Cada linha do resumo e de Pedem Atenção remete à página do comprovante anexado da fonte mais grave do assunto,
+  ou à parte da ficha que detalha o assunto. As fontes comerciais viram uma linha só, "Sem Anexo".
+- O anexo é o comprovante já arquivado (`comprovante_consulta_arquivo`, senão o original), validado por
+  `AnexosPdf::caminho` na conta. Cartório passa por `DocumentoSemRequerente`. Até 30 comprovantes por ficha; o resto
+  fica na plataforma, com o aviso de recorte. Listas de contatos, sócios, veículos e empresas param em 60 linhas.
+
+Testes em `tests/Feature/Pdf/FichaTest.php` e o download no `tests/Browser/estudio.mjs`.
+
 ## Log de progresso
+
+- 23/12/2026 | Ficha da Pessoa e da Empresa em PDF gerado no servidor, com os comprovantes anexados. Sai o `window.print()` da ficha do Estúdio e o CSS de impressão dela.
 
 - 22/12/2026 | Comprovante migrado para `pdf.comprovante` com lista em partes, resultado por fonte, anexo e URL completa no papel.
 

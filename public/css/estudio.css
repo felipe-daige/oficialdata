@@ -1117,53 +1117,6 @@ body.dark .odAvatar[data-avatar] {
         white-space: nowrap;
     }
 }
-@media print {
-    body:has(.profile) {
-        --ink: #13283b;
-        --paper: #fff;
-        --edge: #cbd7e3;
-        --bg: #fff;
-        --sub: #49596a;
-        --blue: #174476;
-        color-scheme: light;
-    }
-    body:has(.profile)
-        :is(
-            #rail,
-            header,
-            .pfActions,
-            .pfTools,
-            .pfMore,
-            .pfOffers,
-            .pfSide section:has(#pfNote),
-            .pfOrigin .link,
-            #toast
-        ) {
-        display: none !important;
-    }
-    body:has(.profile) :is(main, #content, .profile, .pfSide) {
-        display: block;
-        margin: 0;
-        padding: 0;
-        height: auto;
-        overflow: visible;
-    }
-    .profile .pfItem[hidden] {
-        display: block !important;
-    }
-    .pfItem,
-    .pfSide section,
-    .pfSection h2 {
-        break-inside: avoid;
-    }
-    .profile .recent {
-        color: #087263;
-    }
-    .pfPaper,
-    .pfSide section {
-        border: 0;
-    }
-}
 
 #drawer .profileLink {
     gap: 5px;
@@ -1657,25 +1610,6 @@ body.dark .odAvatar[data-avatar] {
         flex: 1;
     }
 }
-@media print {
-    #pfV4
-        :is(
-            .vOptions,
-            .vTabs,
-            .vBar,
-            aside,
-            .pfOffers,
-            .offerLine,
-            .pfTools,
-            .pfUndo,
-            .pfMore
-        ) {
-        display: none !important;
-    }
-    #pfV4 .vLayout {
-        display: block;
-    }
-}
 #pfV4 .vFind,
 #pfV4 .vFind input {
     margin: 0;
@@ -1929,9 +1863,6 @@ body.dark .odAvatar[data-avatar] {
         height: 34px;
     }
     #pfV4 .vAvatar + :is(.pfIdentity, .es-identidade) :is(.pfKicker, .pfName) { padding-left: 42px; }
-}
-@media print {
-    #pfV4 .vDocument button { display: none; }
 }
 
 /* Identidade, resultados por fonte e cobertura da ficha. */

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-22
+atualizado: 2026-12-23
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
@@ -9,6 +9,7 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 23/12/2026 | **PDF**, no menu da ficha, baixa a Ficha da Pessoa ou da Empresa gerada no servidor, com resumo, patrimônio, linha do tempo, fontes e os comprovantes anexados ([estrutura](../../plataforma/pdf.md#ficha-da-pessoa-e-da-empresa)). A impressão da própria tela saiu.
 - [x] 22/12/2026 | Após adicionar uma ficha, a gaveta pergunta **O que quer saber?**. Bens mostra **Participações Societárias**. Para imóveis de um único alvo, o CNPJ identifica a empresa e o CPF usa o campo Sexo apenas quando ficha e documento coincidem. Na ausência do campo, o título usa o primeiro nome disponível. Sem nome ou com vários alvos, usa **Imóveis Encontrados**.
 
 - [x] 22/12/2026 | No Estúdio, cada item ocupa uma linha. Quando dois dados precisam ficar juntos, a vírgula separa as informações. A regra vale também para os exemplos, rótulos acessíveis e títulos das abas. Os documentos mascarados preservam a grafia de origem.

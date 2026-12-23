@@ -42,7 +42,8 @@ class FichaPessoa
         'renda_presumida' => ['profissao' => 'Profissão', 'fonte_renda' => 'Fonte de renda'],
     ];
 
-    public function paraDocumento(int $userId, string $documento, bool $comIndicadores = false): array
+    /** Com $comBlocos, cada item do histórico leva a resposta guardada: só o PDF da ficha lê isso. */
+    public function paraDocumento(int $userId, string $documento, bool $comIndicadores = false, bool $comBlocos = false): array
     {
         $documento = Documento::normalizar($documento) ?? '';
         $resultados = ConsultaResultado::with('lote:id,user_id,fontes_selecionadas')
@@ -129,7 +130,9 @@ class FichaPessoa
                     }
                     $resposta['indicador'] = $indicador;
                 }
-                $historico[] = $resposta;
+                // O cadastro do CNPJ fica na raiz do resultado, junto dos blocos das outras fontes.
+                $historico[] = $comBlocos ? $resposta + ['bloco' => $bloco ?: ($chave === 'cadastro' ? $dados : []),
+                    'resultado_id' => $resultado->id] : $resposta;
                 // Preserva a última resposta concluída em caso de falha na reconsulta.
                 if ($comIndicadores && strlen($documento) === 11 && $estado === 'Consultado'
                     && isset(self::CAMPOS_ESTUDIO[$chave]) && ! isset($evidencias[$chave])) {
