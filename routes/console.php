@@ -74,7 +74,8 @@ Schedule::command('indices:atualizar')->twiceDaily(7, 13)->withoutOverlapping(30
 Schedule::command('provedores:verificar-saldo')->twiceDaily(9, 16);
 // Gasto no ONR que não passou pelo sistema (20/10/2026: a suíte de testes pagou 3 pedidos que
 // nenhuma tela mostrava). Lê o saldo no portal — grátis, ~6 s de robô — e compara com o ledger.
-Schedule::command('onr:vigiar-caixa')->everyTenMinutes()->withoutOverlapping();
+// Em segundo plano (23/12/2026): uma passada levou 3 min e prendeu a rodada do minuto inteira.
+Schedule::command('onr:vigiar-caixa')->cron('7-59/10 * * * *')->withoutOverlapping(15)->runInBackground();
 // Assinatura de provedor (bot do Telegram): UMA vez por dia, de manhã. O corte é por DATA e
 // alcança todas as fontes do provedor de uma vez — mas o aviso começa dias antes, e repetir de
 // hora em hora só produziria o mesmo lembrete engolido pela trava diária. Quem trava a venda é a
@@ -98,15 +99,18 @@ Schedule::command('resumo:operacao semanal --enviar')->weeklyOn(1, '08:05')->tim
 // pendência de uma cliente vencida às 17:56 sem uma única tentativa e o valor retido parado.
 // Por isso todo comando de cadência curta declara o TTL: alguns múltiplos da própria duração,
 // o bastante para não cortar uma passada legítima e pouco para se curar sozinho.
+// E fora do :00 (23/12/2026): tudo de 5, 10, 15 e 30 min e de hora em hora caía no mesmo minuto, 41
+// processos PHP de uma vez. Comando novo de cadência curta ganha o minuto menos cheio; o
+// SchedulerBatimentoTest acusa minuto com mais de 15 comandos.
 // Gêmeo do acima para o lote de CONSULTA. O lote só fecha pelo `finally` do `Bus::batch`: worker
 // reciclado no meio, job sem tentativa ou exceção fora do try derrubam o callback e o lote fica
 // ABERTO para sempre — cobrado, sem estorno e exibindo "Aguardando resultados" indefinidamente.
 // A cada 5 min basta: a janela é de 20 (`consultas.lote.stale_minutos`) e o fechamento mexe em
 // saldo. withoutOverlapping porque a passada estorna.
-Schedule::command('consultas:expirar-travados')->everyFiveMinutes()->withoutOverlapping(15);
+Schedule::command('consultas:expirar-travados')->cron('1-59/5 * * * *')->withoutOverlapping(15);
 // Fonte registrada sem linha em `integracao_statuses` é invisível ao breaker; salvar o arquivo já
 // publica a fonte, então quem semeia é o agendador (não há passo de deploy para isso).
-Schedule::command('integracoes:sincronizar')->everyFiveMinutes()->withoutOverlapping(10);
+Schedule::command('integracoes:sincronizar')->cron('1-59/5 * * * *')->withoutOverlapping(10);
 // Sweep de recuperação do follow-up: tick de 30 s para a conferência própria do inteiro teor.
 // A chamada externa só acontece pros pedidos realmente vencidos (claim atômico); as outras
 // fontes preservam suas agendas em minutos/expediente. withoutOverlapping
@@ -114,20 +118,20 @@ Schedule::command('integracoes:sincronizar')->everyFiveMinutes()->withoutOverlap
 // Tick de 1 min desde 23/12/2026 (era 30 s): a certidão leva horas, e cada tick liga o Laravel inteiro.
 Schedule::command('certidoes:verificar-pedidos')->everyMinute()->withoutOverlapping(10);
 // Cadeia dominial (BETA): pedido R$ 0, orçamento do cartório, prazo e quitação reagendada. Inerte com o portão fechado.
-Schedule::command('onr:conferir-orcamentos')->everyFifteenMinutes()->withoutOverlapping(10);
+Schedule::command('onr:conferir-orcamentos')->cron('7-59/15 * * * *')->withoutOverlapping(10);
 // Pedido de cartório pago esperando crédito nosso no ONR: retoma, devolve no prazo e avisa o admin (EsperaCaixaOnr).
-Schedule::command('onr:retomar-espera-caixa')->everyFiveMinutes()->withoutOverlapping(10);
+Schedule::command('onr:retomar-espera-caixa')->cron('2-59/5 * * * *')->withoutOverlapping(10);
 // Pesquisa qualificada: retoma envio em dúvida, devolve envio que não começou. Roda com o portão fechado também.
 Schedule::command('onr:conferir-qualificadas')->everyTwoMinutes()->withoutOverlapping(10);
 // Certidões por tipo: mesma rede de segurança (envio em dúvida, envio que não começou, cotação sem resposta).
-Schedule::command('onr:conferir-certidoes-tipo')->everyTwoMinutes()->withoutOverlapping(10);
-Schedule::command('onr:conferir-nacionais')->everyFiveMinutes()->withoutOverlapping(15);
-Schedule::command('onr:conferir-monitores')->everyFiveMinutes()->withoutOverlapping(30);
-Schedule::command('onr:conferir-eprotocolos')->everyFiveMinutes()->withoutOverlapping(30);
-Schedule::command('relatorios:reconciliar-cartorio')->everyFiveMinutes()->withoutOverlapping(10);
-Schedule::command('relatorios:compensar-cobertura')->everyFiveMinutes()->withoutOverlapping(10);
+Schedule::command('onr:conferir-certidoes-tipo')->cron('1-59/2 * * * *')->withoutOverlapping(10);
+Schedule::command('onr:conferir-nacionais')->cron('2-59/5 * * * *')->withoutOverlapping(15);
+Schedule::command('onr:conferir-monitores')->cron('3-59/5 * * * *')->withoutOverlapping(30);
+Schedule::command('onr:conferir-eprotocolos')->cron('3-59/5 * * * *')->withoutOverlapping(30);
+Schedule::command('relatorios:reconciliar-cartorio')->cron('4-59/5 * * * *')->withoutOverlapping(10);
+Schedule::command('relatorios:compensar-cobertura')->cron('4-59/5 * * * *')->withoutOverlapping(10);
 // Vigia até a escritura: rodadas semanais, véspera e relatório final (o job faz; isto só acorda).
-Schedule::command('relatorios:vigiar')->hourly()->withoutOverlapping(30);
+Schedule::command('relatorios:vigiar')->hourlyAt(23)->withoutOverlapping(30);
 Schedule::command('relatorios:retencao --registrar --excluir-vencidos')->dailyAt('03:30')->timezone('America/Sao_Paulo')->withoutOverlapping(30);
 
 // Reteste das consultas penduradas por indisponibilidade da origem (docs/plataforma/camada-consultas/saude-fontes.md).
@@ -145,7 +149,7 @@ Schedule::command('consultas:reprocessar-pendencias')->everyMinute()->withoutOve
 // 🔴 Custo zero no dia normal: sem dúvida na fila o comando sai antes de tocar na origem. Quando há,
 // UMA chamada (~R$ 0,20) confere a fila inteira — o `matric/lista` é da conta, não do imóvel. E o
 // teto de tentativas impede que uma dúvida insolúvel fique cobrando R$ 0,20 para sempre.
-Schedule::command('consulta:reconciliar-cartorio')->everyThirtyMinutes()->withoutOverlapping(60);
+Schedule::command('consulta:reconciliar-cartorio')->cron('17,47 * * * *')->withoutOverlapping(60);
 
 // Trilha de atividade das contas: ganha 1 linha por página aberta desde que a auditoria de
 // equipe passou a cobrir navegação. Duas réguas dentro do comando (navegação curta, equipe e
@@ -161,11 +165,11 @@ Schedule::command('saude:podar-eventos')->dailyAt('02:40');
 // existente anda em `consulta_pendencias` — fonte derrubada sem pendência nunca mais volta
 // (`cadastro`, 31 h a partir de 2026-09-14 04:00). De 15 em 15 min basta: o prazo é de 120 min, e
 // a precisão do minuto não muda nada para quem já esperou 2 h.
-Schedule::command('saude:expirar-evidencia')->everyFifteenMinutes()->withoutOverlapping(10);
+Schedule::command('saude:expirar-evidencia')->cron('9-59/15 * * * *')->withoutOverlapping(10);
 // Trilha e-mail das certidões de 2 etapas: lê a caixa de sistema (IMAP) e ingere os PDFs. No-op
 // enquanto o reader não estiver disponível (sem ext-imap ou sem creds) — barato. everyFiveMinutes
 // basta (o tribunal entrega em ~6h). docs/verticais/advocacia/certidoes.md.
-Schedule::command('certidoes:ler-inbox')->everyFiveMinutes()->withoutOverlapping(15);
+Schedule::command('certidoes:ler-inbox')->cron('1-59/5 * * * *')->withoutOverlapping(15);
 // Antes da concessão: renovação paga no Asaas cujo webhook se perdeu entra aqui.
 Schedule::command('asaas:conciliar-assinaturas')->dailyAt('03:15')->withoutOverlapping(30);
 Schedule::command('assinatura:conceder-saldo')->dailyAt('03:30');
@@ -181,12 +185,12 @@ Schedule::command('monitoramento:executar-pendentes --modo=vencimento')
 // só pega o que venceu e dá margem de recuperação se o worker cair — sem a rodada perder o dia.
 // Cadência diária é requisito de CORREÇÃO: a fonte devolve só as 5 últimas movimentações, e em 11%
 // dos processos essa janela cobre menos de 7 dias (medido). docs/produtos/monitoramento-processos/README.md
-Schedule::command('monitoramento:varrer-processos')->hourly()->withoutOverlapping(90);
+Schedule::command('monitoramento:varrer-processos')->hourlyAt(33)->withoutOverlapping(90);
 
 // Passaporte do Anubis (TRT23): a cada 10 min decide; renova só quando falta/vence (madrugada,
 // ou < 12 h a qualquer hora). Em background: a prova come ~5 min de CPU e não pode segurar a
 // agenda. Trava de 30 min — nunca `withoutOverlapping()` sem argumento (trava 1440 min).
-Schedule::command('pje:anubis-renovar')->everyTenMinutes()->withoutOverlapping(30)->runInBackground();
+Schedule::command('pje:anubis-renovar')->cron('3-59/10 * * * *')->withoutOverlapping(30)->runInBackground();
 // Digest do monitoramento: 18h, depois da varredura das 6h e do dia inteiro de recuperação dos
 // ticks horários. Carrega o que NÃO é urgente (movimentação relevante e mudança cadastral de
 // severidade baixa); prazo e decisão saem na hora e nunca esperam aqui. Fim de tarde e não manhã
@@ -199,7 +203,7 @@ Schedule::command('monitoramento:renovacoes-previstas')->dailyAt('17:50')->timez
 // Vigilância da parte (processo NOVO contra o cliente). Hourly pelo mesmo motivo da varredura de
 // processos: cada vigilância é agendada para o dia dela, então o tick só pega o que venceu. O
 // comando sai cedo quando a feature está desligada — docs/verticais/advocacia/feats/vigilancia-da-parte.md
-Schedule::command('monitoramento:varrer-vigilancias')->hourly()->withoutOverlapping(90);
+Schedule::command('monitoramento:varrer-vigilancias')->hourlyAt(44)->withoutOverlapping(90);
 // Monitoramento por OAB (DJEN) — docs/produtos/monitoramento-processos/djen-monitoramento-por-oab.md §F3.
 // 🔴 Horas em São Paulo (2026-10-01): sem `timezone()` o cron era lido em UTC e rodava de 04:15 a 18:15,
 // perdendo o fim da tarde. Vale para o digest e os resumos abaixo — tests/Feature/Monitoramento/AgendaHorarioSaoPauloTest.php.
@@ -274,7 +278,7 @@ foreach (['09:20', '11:20', '13:20'] as $repescagem) {
 // (`GET /api/captcha`, leve) continua de 10 em 10 min e é ela que pega a origem caindo; a FORMA
 // (as duas páginas) é conferida 1×/h, pelo marcador `rpa:canario:forma-hora:`. Mexer na cadência
 // daqui sem olhar `CndtOrigem::canario($conferirForma)` volta a gastar o que não precisa.
-Schedule::command('rpa:canario --alvo=cndt')->everyTenMinutes()->withoutOverlapping();
+Schedule::command('rpa:canario --alvo=cndt')->cron('9-59/10 * * * *')->withoutOverlapping(8);
 
 // 🔴 Canário de TRIBUNAL. Em 2026-09-12 o TJSP ficou dois dias sem entregar e nada soube — a última
 // consulta de cliente era de 10/09. A corrida é a busca que o cliente faria, R$ 0, e tira da venda o
@@ -283,14 +287,14 @@ Schedule::command('rpa:canario --alvo=cndt')->everyTenMinutes()->withoutOverlapp
 // A cadência é pela EXPOSIÇÃO, não uniforme (decisão do Felipe, 2026-09-12): o TJSP carrega 14 dos 15
 // sucessos de produção e é o único que entrega a cliente real, então fica de hora em hora. Os outros 11
 // portais a cada 6 h — são públicos e gratuitos, e rajada é como tribunal ganha WAF.
-Schedule::command('consulta:canario-tribunal --tribunal=tjsp')->hourly()->withoutOverlapping();
-Schedule::command('consulta:canario-tribunal --exceto=tjsp')->everySixHours()->withoutOverlapping();
+Schedule::command('consulta:canario-tribunal --tribunal=tjsp')->hourlyAt(27)->withoutOverlapping(50);
+Schedule::command('consulta:canario-tribunal --exceto=tjsp')->cron('44 */6 * * *')->withoutOverlapping(300);
 
 // Canário do TJPR/Projudi (2026-09-21): religa a fonte sozinha quando o pool BR do reCAPTCHA
 // por score recupera, e a tira quando queima. A cada 6h e SÓ sonda quando está down (economia
 // de IP: fonte no ar é vigiada pelo tráfego real + breaker). Ver
 // ConsultaCanarioProjudiCommand.
-Schedule::command('consulta:canario-projudi')->everySixHours()->withoutOverlapping();
+Schedule::command('consulta:canario-projudi')->cron('47 */6 * * *')->withoutOverlapping(300);
 
 // Quadro societário da RFB (dados abertos do CNPJ). Mensal, dia 15: a RFB publica entre os dias 9 e
 // 12, e a carga inteira leva ~10 min. 03:00 porque o snapshot novo convive com o atual até a troca
@@ -339,7 +343,7 @@ Schedule::command('rpa:auditar-frota --avisar')->dailyAt('04:40')->timezone('Ame
 // seguro — que relogar, já que o login é onde o captcha aparece. De hora em hora dá 4 chances de
 // acertar dentro de cada janela: sobrevive a container reiniciado, fila travada e portal fora do ar
 // por um tempo. É no-op barato quando não há sessão importada.
-Schedule::command('rpa:sessao-manter')->hourly()->withoutOverlapping(90);
+Schedule::command('rpa:sessao-manter')->hourlyAt(37)->withoutOverlapping(90);
 
 // eproc: janela TJSP de 1 h, rolante. Não herdar o intervalo/lock longo do ONR.
 //
@@ -363,11 +367,11 @@ Schedule::command('eproc:distribuicao-coletar --dias=2')->dailyAt('06:30')->time
 Schedule::command('eproc:distribuicao-coletar --hoje')->cron('0 11,15,19 * * 1-5')->timezone('America/Sao_Paulo')->withoutOverlapping(60)->runInBackground();
 // Keep-alive das juntas (govbr-manter.mjs no rpa-1) relata a cada 5 min; restart do rpa-1 mata o
 // processo sem deixar ninguém relatar, então o SILÊNCIO é o sinal. Aviso 1× por episódio.
-Schedule::command('rpa:juntas-vigiar')->everyTenMinutes()->withoutOverlapping(5);
+Schedule::command('rpa:juntas-vigiar')->cron('3-59/10 * * * *')->withoutOverlapping(5);
 // Saldo do 2Captcha (20/11/2026): todo relogin gov.br depende dele; o vigia acima acusa abaixo de R$ 5.
-Schedule::command('rpa:saldo-solver')->hourly()->withoutOverlapping(5);
+Schedule::command('rpa:saldo-solver')->hourlyAt(53)->withoutOverlapping(5);
 // Entradas públicas: 6h quando aprovadas; reteste de falha em10min. GET/schema, sem emissão/solver.
-Schedule::command('rpa:canario-publico')->everyTenMinutes()->withoutOverlapping(8);
+Schedule::command('rpa:canario-publico')->cron('5-59/10 * * * *')->withoutOverlapping(8);
 
 // Reconciliação da Pesquisa Prévia: confere na origem o que as nossas linhas dizem. Só LÊ — nunca
 // paga. Duas vezes ao dia porque o pendente do portal vence em 5 dias e o caso ruim (dinheiro fora
@@ -394,26 +398,26 @@ Schedule::command('rpa:reconciliar --listagem --aplicar')->dailyAt('06:40')->wit
 Schedule::command('rpa:pesquisa-previa-entregar')->everyMinute()->withoutOverlapping(30)->runInBackground();
 // Rede de segurança da fila por conta: pedido ENFILEIRADO cujo job foi descartado na trava e não foi
 // chamado pelo anterior. Ver `RpaPesquisaPreviaDespacharCommand`.
-Schedule::command('rpa:pesquisa-previa-despachar')->everyTwoMinutes()->withoutOverlapping(5);
+Schedule::command('rpa:pesquisa-previa-despachar')->cron('1-59/2 * * * *')->withoutOverlapping(5);
 
 // Concessões administrativas: o entitlement já respeita o instante exato de término, então isto
 // só arruma o registro e não precisa rodar todo minuto.
-Schedule::command('assinatura:expirar-personalizados')->everyFifteenMinutes()->withoutOverlapping();
+Schedule::command('assinatura:expirar-personalizados')->cron('13-59/15 * * * *')->withoutOverlapping(10);
 
 // Cancelada pelo cliente: o plano vale até o fim do período pago (Termos de Uso, 2026-10-16).
-Schedule::command('assinatura:encerrar-canceladas')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('assinatura:encerrar-canceladas')->everyFiveMinutes()->withoutOverlapping(10);
 
 // Sonda da fila `api` (§9.5 do padrão da API, 2026-10-14). Com worker próprio, o modo de falha da
 // API é parar em silêncio: o cliente faz polling num protocolo que ninguém processa. Avisa admin por
 // e-mail + Telegram quando um job passa de `api.sonda.idade_maxima_minutos` esperando; 1 aviso/hora.
-Schedule::command('api:sonda-fila')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('api:sonda-fila')->everyFiveMinutes()->withoutOverlapping(10);
 // Cota diária (08/12/2026): fim do dia de São Paulo, quando o uso do dia já está fechado. Só avisa.
 Schedule::command('planos:vigiar-cota-diaria')->dailyAt('23:50')->timezone('America/Sao_Paulo')->withoutOverlapping();
 // Vigia do gasto do assistente (tetos por faixa, dia comercial em SP): acusa conta acima do teto.
-Schedule::command('assistente:vigiar-gasto')->everyFifteenMinutes()->withoutOverlapping();
-Schedule::command('pdpj:vigiar-recusa')->everyFifteenMinutes()->withoutOverlapping(5);
-Schedule::command('analista:derivar-desistencias')->everyTenMinutes()->withoutOverlapping();
-Schedule::command('analista:classificar')->hourlyAt(5)->withoutOverlapping();
+Schedule::command('assistente:vigiar-gasto')->cron('14-59/15 * * * *')->withoutOverlapping(10);
+Schedule::command('pdpj:vigiar-recusa')->cron('11-59/15 * * * *')->withoutOverlapping(5);
+Schedule::command('analista:derivar-desistencias')->cron('1-59/10 * * * *')->withoutOverlapping(10);
+Schedule::command('analista:classificar')->hourlyAt(8)->withoutOverlapping();
 // Poda do rastro de uso (retencao em `analista.eventos_retencao_dias`, 180 dias). O volume e o
 // unico risco real de infraestrutura desta feature, e navegacao de pessoa nomeada guardada alem da
 // utilidade e passivo. Madrugada, fora da janela em que alguem olha a tela.
@@ -433,5 +437,5 @@ Schedule::command('analista:parecer --limite=10')->dailyAt('07:30')->timezone('A
 Schedule::command('analista:medir')->dailyAt('07:40')->timezone('America/Sao_Paulo')->withoutOverlapping();
 // Aviso imediato do analista ao WhatsApp do dono: só classe quente, 1 por hora, dentro do teto do dia.
 // Depois da classificação (hh:05) para ver o estado do momento.
-Schedule::command('analista:avisar --enviar')->hourlyAt(20)->timezone('America/Sao_Paulo')->withoutOverlapping(30)
+Schedule::command('analista:avisar --enviar')->hourlyAt(19)->timezone('America/Sao_Paulo')->withoutOverlapping(30)
     ->when(fn () => (bool) config('analista.aviso_ativo'));
