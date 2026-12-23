@@ -426,7 +426,7 @@ it('lê o resumo sem materializar a rede e edita notas sem perder o quadro', fun
 });
 
 it('reabre a mesma ficha em dois casos e protege edição concorrente', function () {
-    $this->get(ESTUDIO)->assertOk()->assertSee('estudio.js');
+    $this->get(ESTUDIO)->assertOk()->assertSee('estudio.js')->assertSee('estudio-particulas.js');
     $this->postJson(ESTUDIO.'/novo', ['documento' => '***982247**'])->assertUnprocessable();
     $this->postJson(ESTUDIO.'/novo', ['documento' => '52998224725'])->assertUnprocessable();
     $dados = ['documento' => '529.982.247-25', 'finalidade' => 'Teste de acesso do titular'];
