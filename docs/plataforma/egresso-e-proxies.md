@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-06
+atualizado: 2026-12-22
 owner: OficialData
 tags: [plataforma, rede, proxy, rpa, consultas, migracao]
 ---
@@ -201,9 +201,9 @@ Regere e cole no MESMO commit. Sobrepor sem deploy: `EGRESSO_SOBREPOR` (§5.2).
 <!-- egresso:tabela -->
 | Saída efetiva | Pontos |
 |---|---|
-| **isp** | `crf_fgts` (compose) |
+| **isp** | `crf_fgts` (compose) · `tjba_pje_segundo_grau` · `trf4_consulta` |
 | **oracle** | `portal_transparencia_waf` |
-| **residencial** | `cndt` · `seeu_publico` · `tjal_eproc_primeiro_grau` · `tjal_eproc_segundo_grau` · `tjba_pje_segundo_grau` · `tjba_projudi_primeiro_grau` · `tjgo_certidoes` · `tjgo_projudi_processos` · `tjgo_projudi_processos_primeiro_grau` · `tjgo_projudi_processos_segundo_grau` · `tjms_eproc_primeiro_grau` · `tjms_eproc_segundo_grau` · `tjpe_pje_primeiro_grau` · `tjpe_pje_segundo_grau` · `tjpr_projudi_primeiro_grau` · `tjpr_projudi_segundo_grau` · `tjrj_eproc_segundo_grau` · `tjrr_projudi_primeiro_grau` · `tjse_eproc_primeiro_grau` · `tjsp_esaj_porta_eproc` · `trt12_pje_certidoes` · `trt12_pje_consulta_api_primeiro_grau` · `trt12_pje_consulta_api_segundo_grau` · `trt13_pje_certidoes` · `trt13_pje_consulta_api_primeiro_grau` · `trt13_pje_consulta_api_segundo_grau` · `trt14_pje_certidoes` · `trt14_pje_consulta_api_primeiro_grau` · `trt14_pje_consulta_api_segundo_grau` · `trt15_ceat_fisico` · `trt15_pje_certidoes` · `trt15_pje_consulta_api_primeiro_grau` · `trt15_pje_consulta_api_segundo_grau` · `trt17_pje_certidoes` · `trt17_pje_consulta_api_primeiro_grau` · `trt17_pje_consulta_api_segundo_grau` · `trt19_pje_certidoes` · `trt19_pje_consulta_api_primeiro_grau` · `trt19_pje_consulta_api_segundo_grau` · `trt1_ceat_legado` · `trt1_pje_certidoes` · `trt1_pje_consulta_api_primeiro_grau` · `trt1_pje_consulta_api_segundo_grau` · `trt21_ceat` · `trt21_pje_certidoes` · `trt21_pje_consulta_api_primeiro_grau` · `trt21_pje_consulta_api_segundo_grau` · `trt22_pje_certidoes` · `trt22_pje_consulta_api_primeiro_grau` · `trt22_pje_consulta_api_segundo_grau` · `trt2_pje_certidoes` · `trt2_pje_consulta_api_primeiro_grau` · `trt2_pje_consulta_api_segundo_grau` · `trt4_pje_certidoes` · `trt4_pje_consulta_api_primeiro_grau` · `trt4_pje_consulta_api_segundo_grau` · `trt5_pje_certidoes` · `trt5_pje_consulta_api_primeiro_grau` · `trt5_pje_consulta_api_segundo_grau` · `trt7_pje_certidoes` · `trt7_pje_consulta_api_primeiro_grau` · `trt7_pje_consulta_api_segundo_grau` |
+| **residencial** | `cndt` · `seeu_publico` · `tjal_eproc_primeiro_grau` · `tjal_eproc_segundo_grau` · `tjba_projudi_primeiro_grau` · `tjgo_certidoes` · `tjgo_projudi_processos` · `tjgo_projudi_processos_primeiro_grau` · `tjgo_projudi_processos_segundo_grau` · `tjms_eproc_primeiro_grau` · `tjms_eproc_segundo_grau` · `tjpe_pje_primeiro_grau` · `tjpe_pje_segundo_grau` · `tjpr_projudi_primeiro_grau` · `tjpr_projudi_segundo_grau` · `tjrj_eproc_segundo_grau` · `tjrr_projudi_primeiro_grau` · `tjse_eproc_primeiro_grau` · `tjsp_esaj_porta_eproc` · `trt12_pje_certidoes` · `trt12_pje_consulta_api_primeiro_grau` · `trt12_pje_consulta_api_segundo_grau` · `trt13_pje_certidoes` · `trt13_pje_consulta_api_primeiro_grau` · `trt13_pje_consulta_api_segundo_grau` · `trt14_pje_certidoes` · `trt14_pje_consulta_api_primeiro_grau` · `trt14_pje_consulta_api_segundo_grau` · `trt15_ceat_fisico` · `trt15_pje_certidoes` · `trt15_pje_consulta_api_primeiro_grau` · `trt15_pje_consulta_api_segundo_grau` · `trt17_pje_certidoes` · `trt17_pje_consulta_api_primeiro_grau` · `trt17_pje_consulta_api_segundo_grau` · `trt19_pje_certidoes` · `trt19_pje_consulta_api_primeiro_grau` · `trt19_pje_consulta_api_segundo_grau` · `trt1_ceat_legado` · `trt1_pje_certidoes` · `trt1_pje_consulta_api_primeiro_grau` · `trt1_pje_consulta_api_segundo_grau` · `trt21_ceat` · `trt21_pje_certidoes` · `trt21_pje_consulta_api_primeiro_grau` · `trt21_pje_consulta_api_segundo_grau` · `trt22_pje_certidoes` · `trt22_pje_consulta_api_primeiro_grau` · `trt22_pje_consulta_api_segundo_grau` · `trt2_pje_certidoes` · `trt2_pje_consulta_api_primeiro_grau` · `trt2_pje_consulta_api_segundo_grau` · `trt4_pje_certidoes` · `trt4_pje_consulta_api_primeiro_grau` · `trt4_pje_consulta_api_segundo_grau` · `trt5_pje_certidoes` · `trt5_pje_consulta_api_primeiro_grau` · `trt5_pje_consulta_api_segundo_grau` · `trt7_pje_certidoes` · `trt7_pje_consulta_api_primeiro_grau` · `trt7_pje_consulta_api_segundo_grau` |
 | **direto** | todo o resto |
 <!-- /egresso:tabela -->
 
@@ -504,6 +504,8 @@ próprio: `dependentesDe('residencial')` passa a incluir Projudi e a porta do ep
 conjunto por falta de saldo (furo 2 da §1.1) — o egresso deles não muda.
 
 ## 6. Log
+
+- **2026-12-22** — TRF4 (`Trf4ConsultaProvider`) passa pelo `Egresso`: ponto `trf4_consulta` (grupo `trf4`, um para os dois graus), ISP e, sem ela, recusa; `pronta()` exige a ISP ativa. Desde 21/12/2026 17:31 o IP da VPS leva `500` com corpo vazio em todo pedido a `consulta.trf4.jus.br` (até `acao=principal`), e pela ISP o `valida_pesquisa` volta `200` com o formulário. Flag `consultas.providers.trf4_consulta.proxy_isp` (`TRF4_CONSULTA_PROXY_ISP`, padrão ligado); desligada, sai direto. O canário `http_trf4_consulta` mede pelo mesmo ponto. Tabela da §1.1 regenerada (inclui o `tjba_pje_segundo_grau` em ISP desde 15/12, que não tinha entrado aqui). [TRF4](../provedores/trf4/README.md).
 
 - **2026-12-06** — SEFA-PR (`SefazPrCndProvider`) passa pelo `Egresso`: ponto `sefaz_pr_cnd` no `Catalogo`, direto por padrão (o residencial não tunela `.gov.br`, medido em 31/10/2026); com `consultas.providers.sefaz_pr.exige_residencial` o token e o pedido saem pela MESMA sessão residencial e o ponto recusa sem ela. Era o último consumidor de `ProxyResidencial::url/campos` fora da peça (`ArquiteturaEgressoTest`).
 

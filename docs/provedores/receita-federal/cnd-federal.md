@@ -53,6 +53,13 @@ com o gate fechado (sem CNO próprio para provar). ITR/CIB rural: contrato lido,
 diz "CNPJ inválido". A aba precisa de `bringToFront` + foco. A página rola com animação: ler a posição do
 botão até estabilizar. O SPA chama `api/...` com URL RELATIVA: filtro do espião casa `(^|/)api/`.
 
+**Mouse de gente (23/12/2026).** De 00:25 a 00:46 UTC a porta devolveu `023` seis vezes seguidas ao
+robô (inclusive no nosso CNPJ, Negativa às 22:41), enquanto o Felipe, no MESMO Chrome por VNC, rolando a
+página e levando o mouse ao botão, passou na primeira. O hCaptcha passivo pontua o movimento, e o robô
+"teletransportava" o ponteiro (`clicarPonto`: um `mouseMoved` só, no destino). Agora cada clique da tela
+vem depois de um trajeto em curva (`cdp-browser-ws` `moverPara`) e o formulário é rolado (`rolar`) antes
+de preenchido. `clicarPonto` não mudou para os outros robôs.
+
 **Limites.** Freio de 30 emissões por hora no atendente (`CERTIDOES_HORA`). Um pedido por vez,
 dividindo o atendente com o CIB; pedido com mais de 160 s é descartado. O relogin com captcha (2Captcha,
 ~R$ 0,04) é custo do atendente e não entra em `provedor_custos`. Ledger: o provider declara

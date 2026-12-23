@@ -17,6 +17,9 @@ final class Catalogo
 
         $pontos[] = 'onr_mapa';
 
+        // TRF4: um ponto para o provider inteiro (os dois graus falam com o mesmo host).
+        $pontos[] = 'trf4_consulta';
+
         // CEAT Digital pelo app de certidões do PJe: um ponto por TRT, porque a borda decide por
         // tribunal (ver `PjeCertidoesProvider::ponto`).
         foreach ((array) config('consultas.providers.pje_certidoes.trts', []) as $trt) {
@@ -56,6 +59,15 @@ final class Catalogo
     {
         if ($ponto === 'onr_mapa') {
             return new Declaracao('onr_mapa', []);
+        }
+
+        // Consulta Processual do TRF4, 21/12/2026: o IP da VPS leva `500` com corpo vazio em todo
+        // pedido (até `acao=principal`); pela ISP BR o mesmo pedido volta `200` com o formulário.
+        // Busca, Turnstile aceito e fichas saem pela mesma saída. Sem ela, recusa.
+        if ($ponto === 'trf4_consulta') {
+            return config('consultas.providers.trf4_consulta.proxy_isp', true)
+                ? new Declaracao('trf4', ['isp'], 'recusa', prontaExige: 'isp')
+                : new Declaracao('trf4');
         }
 
         if ($ponto === 'cndt') {

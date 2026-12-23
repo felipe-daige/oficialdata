@@ -191,10 +191,29 @@ export const emitirCertidao = async ({ page, pedido, dormir = (ms) => new Promis
     return antes;
   };
 
+  /**
+   * Mão de gente (23/12/2026): o hCaptcha passivo da porta pontua o movimento do mouse. Com o ponteiro
+   * saltando direto para o botão a Receita devolveu `023` seis vezes seguidas; uma pessoa no mesmo Chrome,
+   * rolando a página e levando o mouse ao botão, passou na hora. Por isso cada clique é precedido do trajeto
+   * (`moverPara`) e o formulário é rolado antes de preenchido. Aba sem esses métodos clica como antes.
+   */
+  const mao = async (x, y) => {
+    if (page.moverPara) { await page.moverPara(x, y); await dormir(150 + Math.random() * 250); }
+    await page.clicarPonto(x, y);
+  };
+  const passear = async () => {
+    if (!page.moverPara || !page.rolar) return;
+    await page.moverPara(300 + Math.random() * 700, 200 + Math.random() * 400);
+    for (let i = 0; i < 3; i++) { await page.rolar(80 + Math.random() * 120); await dormir(150 + Math.random() * 250); }
+    await page.moverPara(300 + Math.random() * 700, 150 + Math.random() * 400);
+    await page.rolar(-(150 + Math.random() * 150));
+    await dormir(400 + Math.random() * 400);
+  };
+
   const preencher = async (nome, teclas) => {
     const p = await parado(jsCampo(nome));
     if (!p) return false;
-    await page.clicarPonto(p.x, p.y);
+    await mao(p.x, p.y);
     await dormir(300);
     await ler(jsFocarELimpar(nome)).catch(() => false);
     await page.digitarTexto(teclas);
@@ -214,6 +233,7 @@ export const emitirCertidao = async ({ page, pedido, dormir = (ms) => new Promis
     if (!pronto) return falha('SELETOR_AUSENTE', 'o formulário da Receita não apareceu');
     await dormir(1500 + Math.random() * 1000);
     await page.bringToFront?.().catch(() => undefined);
+    await passear();
     await ler(JS_LIMPAR_ESPIAO).catch(() => undefined);
     if (!await preencher('niContribuinte', pedido.ni)) return falha('FORMA_INESPERADA', 'o campo do documento não aceitou o valor');
     if (pedido.tipo === 'PF' && !await preencher('dataNascimento', nascimentoParaTeclas(pedido.nascimento))) {
@@ -227,7 +247,7 @@ export const emitirCertidao = async ({ page, pedido, dormir = (ms) => new Promis
   const clicarBotao = async (rotulo) => {
     const b = await parado(jsBotao(rotulo));
     if (!b) return false;
-    await page.clicarPonto(b.x, b.y);
+    await mao(b.x, b.y);
     return true;
   };
 

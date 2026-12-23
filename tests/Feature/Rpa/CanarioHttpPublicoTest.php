@@ -755,6 +755,31 @@ it('canário do PJe TJBA 2º grau mede apenas a configuração do captcha pelo I
     Http::assertSentCount(1);
 });
 
+it('canário do TRF4 mede pela mesma saída ISP da fonte e, sem ela, não sai', function () {
+    Http::preventStrayRequests();
+    config(['consultas.providers.trf4_consulta.habilitado' => true, 'consultas.providers.trf4_consulta.proxy_isp' => true,
+        'consultas.providers.trf4_consulta.url' => 'https://consulta.trf4.test/trf4', 'egresso.sobrepor' => '',
+        'rpa.proxy_isp' => ['ativo' => true, 'host' => 'isp.example', 'porta' => 8080]]);
+    $spec = CanariosHttpPublicos::catalogo()['http_trf4_consulta'];
+    Http::fake(function ($request, $options) {
+        expect($request->url())->toStartWith('https://consulta.trf4.test/trf4/controlador.php?acao=consulta_processual_valida_pesquisa')
+            ->and($options['proxy'])->toBe('http://isp.example:8080');
+
+        return Http::response(formularioDePorta('frmValidaPesquisa', ['selForma', 'selOrigem', 'txtValor', 'hdnInfraCaptcha', 'sbmContinuar'],
+            '<div class="cf-turnstile" data-sitekey="0x4AAA"></div>'));
+    });
+
+    expect($spec['ponto_egresso'])->toBe('trf4_consulta')
+        ->and(app(CanariosHttpPublicos::class)->medir($spec)['estado'])->toBe('VIVO')
+        ->and(CanariosHttpPublicos::fontesPorAlvo(app(FonteRegistry::class))['http_trf4_consulta'])
+        ->toEqualCanonicalizing(['trf4_processos_primeiro_grau', 'trf4_processos_segundo_grau']);
+    Http::assertSentCount(1);
+
+    config(['rpa.proxy_isp.host' => '']);
+    expect(app(CanariosHttpPublicos::class)->medir($spec)['estado'])->toBe('CONFIGURACAO_INVALIDA');
+    Http::assertSentCount(1);
+});
+
 it('TJMT processos pergunta só pelo número zerado, sem documento', function () {
     config(['consultas.providers.tjmt_consulta.url' => 'https://tjmt.example/consultaprocessual']);
     Http::fake(['*' => Http::response(['pagina' => 0, 'totalPaginas' => 0, 'totalRegistros' => 0, 'itens' => null])]);

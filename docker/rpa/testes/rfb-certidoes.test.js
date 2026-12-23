@@ -122,6 +122,23 @@ test('certidão válida no período: 2ª via, sem emitir nada', async () => {
   assert.deepEqual(page.estado.teclas, ['63112970000107']);
 });
 
+test('mão de gente: a página rola antes do formulário e o mouse anda até cada ponto antes do clique', async () => {
+  const page = abaFalsa({ consultas: [{ http: 200, status: 'Sucesso', nome: 'X', certidoes: [{}],
+    escolhida: { tipoCertidao: 'Negativa', numeroControle: 'A', dataValidade: '2027-02-28', situacao: 'Válida' }, pdf: 'JVBERi0x' }] });
+  const trilha = [];
+  page.moverPara = async (x, y) => { trilha.push(['mover', Math.round(x), Math.round(y)]); };
+  page.rolar = async (dy) => { trilha.push(['rolar', Math.sign(dy)]); };
+  const clicar = page.clicarPonto;
+  page.clicarPonto = async (x, y) => { trilha.push(['clicar', x, y]); return clicar(x, y); };
+  const r = await emitirCertidao({ page, pedido: { tipo: 'PJ', ni: '63112970000107' }, ...rapido });
+  assert.equal(r.estado, 'SUCESSO');
+  const cliques = trilha.map((e, i) => [e, i]).filter(([e]) => e[0] === 'clicar');
+  assert.ok(cliques.length >= 2, 'clicou no campo e no botão');
+  for (const [[, x, y], i] of cliques) assert.deepEqual(trilha[i - 1], ['mover', x, y], 'o mouse chegou ao ponto antes do clique');
+  const primeiroClique = cliques[0][1];
+  assert.ok(trilha.slice(0, primeiroClique).some((e) => e[0] === 'rolar' && e[1] > 0), 'rolou para baixo antes de preencher');
+});
+
 test('PF: digita nascimento e, sem certidão no período, emite pelo botão e reconsulta o tipo', async () => {
   const page = abaFalsa({
     consultas: [
