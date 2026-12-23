@@ -498,6 +498,7 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 
 ### Log de progresso
 
+- 23/12/2026 | Partículas da gaveta de Adicionar em `public/js/estudio-particulas.js`: `EstudioParticulas.montar(canvas)` devolve `sinal({modo, tipo, texto, nome, idades})` e `parar()`. É o porte da animação aprovada, com as cores dos tokens do Estúdio, pausa fora da tela e com a aba escondida, dpr até 2 e cena parada com movimento reduzido. Por ora só é carregado no Estúdio; a gaveta liga no PR seguinte.
 - 23/12/2026 | A ficha do alvo entra no caso na criação, também pela Investigação (`POST /app/investigacao`) e pela promoção de um alvo por nome. Antes só a abertura no Estúdio gravava `investigacao_pessoa`, e 120 dos 126 casos por documento ficaram sem a pessoa. A cotação do cartório pedida pelo quadro sai depois do commit: a trava do job único no cache do Postgres abortava a abertura com 500 (caso 6, 22/12). Testes em `EstudioTest.php`.
 - 23/12/2026 | Gaveta de tamanho único: as versões "menor" (420 px) e "média" tinham a altura do conteúdo e abriam como um cartão curto no alto da tela, além de mudar de tamanho entre um passo e outro. Agora todas têm 560 px e a altura da tela, como a gaveta da Ficha (`conferirGaveta` mede largura e altura em todas as suítes).
 - 23/12/2026 | Completar Ficha na ficha da pessoa: botão no topo, atalhos Tudo que Falta, Só na Cota e Nenhum, bloco No Cartório desmarcado com uma UF por pedido, envio único e Próximo Passo das matrículas quando o cartório responde por último (`tests/Browser/estudio-completar-ficha.mjs`).
