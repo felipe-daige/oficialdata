@@ -172,10 +172,7 @@ body > #menu:hover, #studioHeader #theme:hover { background: var(--pale); color:
     display: grid;
     grid-auto-rows: max-content;
     gap: 2px;
-    /* Em paisagem, o aviso de limite precisa caber entre o plano e os links da conta. */
-    max-height: clamp(45%, 180px, 60%);
-    overflow: auto;
-    scrollbar-width: thin;
+    flex: none;
 }
 #rail form { margin: 0; }
 body:not(.expanded) #rail :is(span, strong) { display: none; }
@@ -211,67 +208,154 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
     height: 18px;
     background: #ffffff26;
 }
-.expanded #rail .studioMeter { display: none; }
-.expanded #rail footer .studioPlan {
+/* O plano sempre usa o fundo marinho do menu, nos dois temas. */
+.studioPlan {
+    --barra: #89bdf9;
+    --alerta: #ffd080;
+    position: relative;
     grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: baseline;
-    gap: 5px 8px;
-    padding-block: 12px 8px;
-    white-space: normal;
-    font-weight: 400;
-    color: #ffffffcf;
+    min-width: 0;
+    color: #e1edff;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
 }
-.studioPlanName, .studioAvailable { margin-bottom: 3px; }
-.studioPlanName {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    color: white;
+#rail .studioPlanLink {
+    min-height: 48px;
+    color: #fff;
     font-weight: 650;
-    overflow-wrap: anywhere;
 }
-.studioPlanName::after {
-    content: "";
-    flex: none;
-    width: 6px;
+#rail .studioPlanLink .studioPlanArrow,
+#rail .studioSummary,
+#rail #studioTypes { display: none; }
+#rail .studioRing, body > #menu .studioRing {
+    width: 42px;
+    height: 42px;
+    stroke-width: 3;
+    stroke-linecap: butt;
+    stroke: #ffffff30;
+}
+.studioRingValue { stroke: var(--barra); }
+.studioPlanLow .studioRingValue { stroke: var(--alerta); }
+.studioRing text {
+    font: 700 15px Inter, sans-serif;
+    stroke: none;
+    fill: currentColor;
+    font-variant-numeric: tabular-nums;
+}
+.studioPlanLow .studioRing text { fill: var(--alerta); }
+.expanded #rail :is(.studioRing, .studioWallet) { display: none; }
+.expanded #rail .studioPlanLink {
+    min-height: 36px;
+    justify-content: space-between;
+    white-space: normal;
+}
+.studioPlanName { overflow-wrap: anywhere; }
+.expanded #rail .studioPlanLink .studioPlanArrow {
+    display: block;
+    height: 17px;
+    width: 17px;
+}
+.expanded #rail .studioSummary {
+    display: grid;
+    margin: 0 12px 8px;
+    color: #c3d6ef;
+}
+.studioTotal { line-height: 1.1; }
+.studioTotal b { font-size: 30px; font-weight: 700; letter-spacing: -.035em; color: #fff; }
+.studioTrack {
     height: 6px;
-    border: solid #ffffffad;
-    border-width: 1.5px 1.5px 0 0;
-    transform: rotate(45deg);
+    background: #ffffff25;
+    border-radius: 20px;
+    margin-top: 6px;
+    overflow: hidden;
+}
+.studioTrack i { display: block; height: 100%; background: var(--barra); border-radius: inherit; }
+.studioBalance { margin-top: 8px; }
+.studioBalance b { color: #fff; margin-left: 3px; font-weight: 650; }
+.studioLimit { color: var(--alerta); margin-top: 6px; }
+.studioLimit > span, .studioQuotaLow .studioQuotaLabel { font-weight: 650; }
+.studioPlan od-relogio-cota { display: block; white-space: nowrap; }
+.expanded #rail #studioTypes {
+    display: flex;
+    justify-content: space-between;
+    color: #e3f0ff;
+    background: #ffffff10;
+    font-weight: 600;
+    min-height: 36px;
+    margin-bottom: 4px;
+}
+.expanded #rail .studioPlanLow #studioTypes { color: var(--alerta); }
+#rail #studioTypes:is(:hover, :focus-visible), #rail #studioDetails a:is(:hover, :focus-visible) { background: #ffffff21; }
+#rail #studioTypes svg { width: 17px; height: 17px; }
+#rail #studioTypes[aria-expanded="true"] svg { transform: rotate(180deg); }
+#studioDetails {
+    position: absolute;
+    z-index: 1;
+    inset: auto 0 calc(100% + 4px);
+    padding: 4px 11px;
+    border: 1px solid #486584;
+    border-radius: 14px;
+    background: #193555;
+    box-shadow: 0 10px 30px #02112c61;
+    max-height: var(--espaco, 60dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #6583a6 transparent;
 }
 .studioQuota {
-    grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: baseline;
-    gap: 4px;
+    gap: 2px;
+    padding: 9px 0 10px;
+    color: #d9e9fc;
 }
-.studioAvailable, .studioPeriod, .studioAmount, .studioHint { color: #ffffffb3; }
-.studioAmount { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.studioAmount b { color: white; font-weight: 600; }
-.studioQuotaLow b { font-weight: 750; }
-.studioAmount b::after {
-    content: "/";
-    content: "/" / "";
-    margin-inline: 1.5px;
-    color: #ffffffb3;
-    font-weight: 400;
+.studioQuota + .studioQuota { border-top: 1px solid #ffffff1f; }
+.studioAmount { color: #c6d9f1; }
+.studioAmount b { color: #fff; font-size: 16px; font-weight: 700; }
+.studioQuota .studioTrack { height: 4px; margin: 1px 0; }
+.studioQuota od-relogio-cota { margin-top: 2px; color: #c6d9f1; }
+.studioQuotaLow { --barra: var(--alerta); }
+.studioQuotaLow, .studioQuotaLow :is(.studioAmount, b, od-relogio-cota) { color: var(--alerta); }
+#rail #studioDetails a {
+    min-height: 42px;
+    justify-content: space-between;
+    padding-inline: 6px;
+    color: #fff;
+    font-weight: 600;
 }
-.studioOf {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+#rail #studioDetails svg { width: 16px; height: 16px; }
+@media (max-width: 820px), (pointer: coarse) {
+    .expanded #rail :is(.studioPlanLink, #studioTypes, #studioDetails a) { min-height: 44px; }
 }
-.studioHint { grid-column: 1 / -1; }
+@media (max-width: 820px) {
+    /* A barra móvel fica oculta. O anel envolve o ícone do mesmo botão de menu. */
+    body > #menu .studioRing {
+        grid-area: 1/1;
+        stroke: var(--edge);
+        --barra: light-dark(#507eb9, #94c8ff);
+        --alerta: light-dark(#995900, #ffd080);
+    }
+    body > #menu .studioRing text { transform: translateY(5px); font-size: 14px; }
+    body > #menu:has(.studioRing) > svg:first-child {
+        grid-area: 1/1;
+        width: 14px;
+        height: 14px;
+        align-self: start;
+        margin-top: 6px;
+        stroke-width: 2.4;
+    }
+}
+@media (max-height: 580px) {
+    .expanded #rail .studioSummary { margin-bottom: 4px; }
+    .expanded #rail .studioTotal b { font-size: 20px; }
+    .expanded #rail .studioBalance, .expanded #rail .studioTrack { margin-top: 3px; }
+    .expanded #rail .studioPlan:has(#studioTypes[aria-expanded="true"]) > :is(.studioPlanLink, .studioSummary) { display: none; }
+    .expanded #rail .studioPlan:has(#studioTypes[aria-expanded="true"]) #studioDetails { inset-inline: 0; }
+}
 @media (max-height: 895px) {
     #rail #brand { margin-bottom: 4px; }
     #rail nav { gap: 0; }
     #rail .accountLinks { margin-top: 5px; padding-top: 5px; }
-    .expanded #rail footer .studioPlan { row-gap: 4px; padding-block: 8px; }
 }
 @media (min-width: 821px) and (max-height: 820px) {
     #rail :is(a, button) { min-height: 36px; }

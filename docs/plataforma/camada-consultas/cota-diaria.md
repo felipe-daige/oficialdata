@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-20
+atualizado: 2026-12-22
 owner: Felipe / Claude
 tags: [consultas, planos, cota, franquia, preco, cartorio]
 ---
@@ -8,6 +8,8 @@ tags: [consultas, planos, cota, franquia, preco, cartorio]
 # Cota diária de consultas
 
 ## Consumo nas telas
+
+- [x] No Estúdio, `ContadorCota::relogioEstudio` fornece três instantes Unix em segundos. O servidor informa a hora atual, a próxima meia-noite de São Paulo e o fim do ciclo ou teste usado por `volta_em`. `estudio-relogio-cota.js` desconta o tempo decorrido com `performance.now()`. O horário do computador não entra no cálculo. A contagem diária muda a cada segundo, ou a cada minuto com movimento reduzido. Mês e teste mostram os dias restantes e a data em São Paulo. Retirar o elemento da gaveta cancela a atualização.
 
 - [x] O [selo por fonte](../design-system/README.md#selo-de-cota-por-fonte) usa os dados de `ContadorCota`. Com vaga, preserva o peso por alvo e a indicação **Só emolumentos** para o ato sem taxa. Se a cota for insuficiente para a fonte, o preço fica visível. Ao atingir o teto financeiro das especiais, **Limite do teste** substitui o contador.
 
@@ -194,6 +196,8 @@ nenhum: só o Escritório da conta 542 e o Comercial da conta 1, os dois fora do
       Felipe).
 
 ## Log
+
+- 22/12/2026 | Relógio do Estúdio com testes da meia-noite local, ciclo, teste e mudança do relógio do navegador.
 
 - [x] 20/12/2026 — Conferidos os totais agrupados de `FranquiaCota::usadosPorEixo` para contas distintas, ciclos, janelas diárias e estornos. As reservas e a autorização continuam nas rotinas de cobrança.
 

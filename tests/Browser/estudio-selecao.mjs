@@ -26,6 +26,8 @@ try {
         await page.addScriptTag({ path: "public/js/estudio-paginacao.js" });
         await page.addScriptTag({ path: "public/js/consulta-cota.js" });
         await page.addScriptTag({ path: "public/js/estudio-exemplos.js" });
+        await page.addScriptTag({ path: "public/js/estudio-rodape-preco.js" });
+        await page.addScriptTag({ path: "public/js/estudio-pedido.js" });
         await page.addScriptTag({ path: "public/js/estudio-gaveta.js" });
         await page.addScriptTag({ path: "public/js/estudio-esqueleto.js" });
         await page.addScriptTag({ path: "public/js/estudio-catalogo.js" });
@@ -69,10 +71,17 @@ try {
         assert.equal(await list.locator(".quotaNote").textContent(), "Só emolumentos");
         await list.locator('[data-a="info:0"]').click();
         assert.match(await page.locator("#drawer").innerText(), /Tipo de Documento/);
-        assert.equal(await page.locator("#drawer .planUsage").textContent(), "27/150 especiais usadas no mês");
+        const rodape = page.locator("#drawer .pe .rodapePreco");
+        assert.deepEqual(await rodape.locator("dt, dd").allTextContents(), ["Cota do Mês", "123 de 150 livres", "Valor", "Na Cota"]);
+        assert.equal(await rodape.locator(".precoPrincipal").innerText(), "Adicionar ao Pedido pela Cota");
         await page.locator('#drawer .dtop [data-a="close"]').click();
         await quota.click();
-        assert.match(await page.locator("#cart").textContent(), /Na cota/);
+        assert.match(await page.locator("#cart").textContent(), /Na Cota/);
+        await page.locator('[data-a="chosen"]:visible').first().click();
+        assert.equal(await rodape.locator(".precoPrincipal").innerText(), "Escolher Ficha pela Cota");
+        assert.equal(await rodape.locator(".precoBarra").getAttribute("aria-label"), "Este pedido usa 1 de 1 disponíveis");
+        await rodape.locator(".precoAlternativa").click();
+        await page.locator("#drawer").waitFor({ state: "hidden" });
         if (width > 920) {
             const people = page.locator("#people .person");
             await people.nth(0).click();
@@ -87,6 +96,19 @@ try {
         await registry.click();
         assert.match(await page.locator("#cart").textContent(), /Emolumentos/);
         await registry.click();
+        await page.locator('[data-a="kits"]').click();
+        await page.locator('[data-a="kit:1"]').click();
+        assert.equal(await page.locator("#drawer h2").innerText(), "Consultas Escolhidas");
+        assert.match(await rodape.innerText(), /Depende dos Dados/);
+        assert.equal(await page.locator('#drawer [data-a^="remove:"]').count(), 2);
+        await page.locator('#drawer [data-a="remove:1"]').click();
+        assert.match(await rodape.locator(".precoPrincipal").innerText(), /Escolher Ficha, R\$\s2,00/);
+        assert.equal(await page.locator("#drawer .dbody").getByText(/2,00/).count(), 0);
+        if (process.env.ESTUDIO_CAPTURAS) await page.screenshot({
+            animations: "disabled", path: `${process.env.ESTUDIO_CAPTURAS}/pedido-${width}.png`,
+        });
+        await page.locator('#drawer [data-a="clear"]').click();
+        await page.locator("#drawer").waitFor({ state: "hidden" });
         await list.evaluate(el => { el.scrollTop = 0; });
         await page.evaluate(() => window.scrollTo(0, 0));
         for (const theme of ["dark", "light"]) {
@@ -189,7 +211,7 @@ try {
             assert.equal(await row.getAttribute("aria-pressed"), String(selected));
             assert.equal(await page.evaluate(() => window.scrollY), scroll);
             assert.deepEqual(await row.boundingBox(), position);
-            assert.match(await page.locator("#cart").textContent(), selected ? /2,00/ : /0,00/);
+            assert.match(await page.locator("#cart").textContent(), selected ? /2,00/ : /A Confirmar/);
         }
         if (width === 1920) {
             const list = page.locator("#people");

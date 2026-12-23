@@ -123,9 +123,13 @@ try {
     await page.hover("#brand");
     await page.waitForSelector("#railPin");
     const cotas = page.locator(".studioPlan .studioQuota");
-    assert.ok(await cotas.filter({ hasText: "Consultas hoje" }).isVisible());
-    assert.ok(await cotas.filter({ hasText: "Cartório sem taxa hoje" }).isVisible());
-    assert.ok(await cotas.filter({ hasText: "Especiais no mês" }).isVisible());
+    assert.equal(await page.locator(".studioTotal").innerText(), "228 de 333");
+    await click("#studioTypes");
+    assert.ok(await cotas.filter({ hasText: "Consultas Livres Hoje" }).isVisible());
+    assert.ok(await cotas.filter({ hasText: "Cartório Sem Taxa Hoje" }).isVisible());
+    assert.ok(await cotas.filter({ hasText: "Especiais Livres no Mês" }).isVisible());
+    await page.keyboard.press("Escape");
+    assert.ok(await page.locator("#studioDetails").isHidden());
     assert.equal(await offset(), 64);
     await click("#railPin");
     await page.mouse.move(700, 300);

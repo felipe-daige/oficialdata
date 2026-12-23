@@ -1,0 +1,82 @@
+"use strict";
+
+// Adapta o orçamento já calculado à faixa de confirmação. Valores em centavos.
+// A prévia de uma ação de navegação nunca impede passar à revisão do pedido.
+window.rodapePedidoEstudio = function ({
+  botao, acao = "Consultar", quantidade = 1, custo, saldo, prazo, cota, uso = 0,
+  impedimento, previa = false, alternativa, secundaria,
+}) {
+  const reais = n => (n / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const link = (href, texto) => Object.assign(document.createElement("a"), { href, textContent: texto });
+  const campos = [];
+  const cotado = Number.isFinite(custo);
+  const incluido = custo === 0;
+  const temCota = cota?.limite > 0 && Number.isInteger(cota.restante);
+  const periodo = cota?.diaria ? "de Hoje" : cota?.trial ? "do Teste" : "do Mês";
+  const saldoAtual = saldo ?? (document.body.dataset.saldo ? Math.round(Number(document.body.dataset.saldo) * 100) : null);
+  const insuficiente = custo > 0 && Number.isFinite(saldoAtual) && custo > saldoAtual;
+  const excedente = temCota && cota.cheia && custo > 0 && !uso;
+  const plural = quantidade > 1 ? " as " + quantidade : "";
+  let principal = botao, aviso;
+  let rotulo = acao + plural;
+
+  if (!quantidade) {
+    rotulo = impedimento || "Escolha uma Consulta";
+  } else if (!previa && !impedimento && insuficiente) {
+    const falta = reais(custo - saldoAtual);
+    aviso = { titulo: "Faltam " + falta, detalhe: "Seu saldo é " + reais(saldoAtual) };
+    principal = link("/app/saldo", "Pagar " + falta + " com Pix");
+    principal.classList.add("pixPedido");
+    secundaria = alternativa?.() || secundaria;
+  } else if (!previa && !impedimento && excedente) {
+    const parcial = cota.restante > 0 && !cota.teto_trial;
+    aviso = {
+      titulo: "A cota " + periodo.toLowerCase() + (parcial ? " não cobre esta consulta" : " acabou"),
+      detalhe: relogioCotaEstudio(cota),
+    };
+    rotulo += " pelo Saldo";
+    secundaria = link("/app/planos?estudio=1", "Ver Planos com Cota Maior");
+  } else {
+    if (temCota && (uso > 0 || !cotado || incluido)) {
+      const { restante: livres, limite } = cota;
+      campos.push({ rotulo: "Cota " + periodo, valor: livres + " de " + limite + " livres",
+        cota: { livres, limite, uso } });
+    }
+    if (incluido || !cotado) {
+      campos.push({ rotulo: "Valor", valor: incluido ? "Na Cota" : "Depende dos Dados", incluido });
+      if (incluido) rotulo += " pela Cota";
+    } else {
+      campos.push({ rotulo: "Saldo Depois", valor: Number.isFinite(saldoAtual) && !insuficiente
+        ? reais(saldoAtual - custo) : "A Confirmar" });
+    }
+    if (campos.length < 2) campos.push({ rotulo: "Prazo", valor: prazo || "A Confirmar" });
+  }
+  botao.hidden = principal !== botao;
+  if (botao.hidden || impedimento || !quantidade) botao.disabled = true;
+  botao.textContent = impedimento || rotulo + (custo > 0 && quantidade ? ", " + reais(custo) : "");
+  const pe = rodapePrecoEstudio({ campos, aviso, principal, secundaria });
+  if (botao.hidden) {
+    botao.classList.remove("precoPrincipal");
+    pe.append(botao);
+  }
+  return pe;
+};
+
+// No Estúdio, a etapa final de Relatórios é um formulário da SPA. Preserva os
+// botões originais (listeners e validações) até ao restaurar um orçamento.
+window.rodapeRelatorioEstudio = function (botao, acao, total, cota) {
+  const conta = botao.closest("#relatorios-container")?.querySelector("[data-estudio-saldo]");
+  if (!conta) return;
+  if (total == null || !Number.isFinite(Number(total))) botao.disabled = true;
+  const anterior = botao.closest(".rodapePreco");
+  const lugar = anterior || botao;
+  const destino = lugar.parentNode;
+  const proximo = lugar.nextSibling;
+  const pe = rodapePedidoEstudio({
+    botao, acao, custo: total == null ? null : Math.round(total * 100),
+    saldo: Math.round(Number(conta.dataset.estudioSaldo) * 100), cota,
+    uso: cota && !cota.cheia ? cota.peso || 1 : 0,
+  });
+  anterior?.remove();
+  destino.insertBefore(pe, proximo);
+};

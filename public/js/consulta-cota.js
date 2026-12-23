@@ -63,12 +63,9 @@ window.atualizarSaldoCota = function (cota) {
     const pct = Math.min(100, 100 * cota.restante / cota.limite);
     document.querySelectorAll("[data-franquia]").forEach((el) => {
         if (el.dataset.franquia !== cota.eixo) return;
-        const numero = el.querySelector(".studioAmount b");
-        if (numero) {
-            numero.textContent = cota.restante.toLocaleString("pt-BR");
-            el.classList.toggle("studioQuotaLow", pct <= 20);
-            const avisoTeste = el.querySelector(".studioHint");
-            if (avisoTeste) avisoTeste.hidden = cota.restante > 0;
+        if (el.classList.contains("studioQuota")) {
+            window.consumoEstudio?.atualizar({ cotas: [cota] });
+            return;
         }
         const valor = el.querySelector("strong");
         if (valor) {

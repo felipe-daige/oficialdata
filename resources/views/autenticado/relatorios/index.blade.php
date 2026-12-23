@@ -24,10 +24,16 @@
     @if($liberado && request()->query('estudio') === '1' && $atorRelatorios?->is_admin && $atorRelatorios->id === auth()->id()
         && (!isset($accountContext) || ($accountContext->isOwner() && $accountContext->permits('consultas'))))
         <link rel="stylesheet" href="/css/estudio-gaveta.css?v={{ filemtime(public_path('css/estudio-gaveta.css')) }}">
-        <link rel="stylesheet" data-estudio-alvos href="/css/estudio-adicionar-alvo.css?v={{ filemtime(public_path('css/estudio-adicionar-alvo.css')) }}">
+        <link rel="stylesheet" data-estudio-alvos
+              data-estudio-saldo="{{ app(\App\Services\SaldoService::class)->getBalance($atorRelatorios) }}"
+              data-relogio-cota="{{ json_encode(\App\Support\Consultas\ContadorCota::relogioEstudio(auth()->user())) }}"
+              href="/css/estudio-adicionar-alvo.css?v={{ filemtime(public_path('css/estudio-adicionar-alvo.css')) }}">
         <script src="/js/estudio-titulos.js?v={{ filemtime(public_path('js/estudio-titulos.js')) }}" defer></script>
         <script src="/js/estudio-identidade.js?v={{ filemtime(public_path('js/estudio-identidade.js')) }}" defer></script>
         <script src="/js/estudio-navegacao.js?v={{ filemtime(public_path('js/estudio-navegacao.js')) }}" defer></script>
+        <script src="/js/estudio-relogio-cota.js?v={{ filemtime(public_path('js/estudio-relogio-cota.js')) }}"></script>
+        <script src="/js/estudio-rodape-preco.js?v={{ filemtime(public_path('js/estudio-rodape-preco.js')) }}"></script>
+        <script src="/js/estudio-pedido.js?v={{ filemtime(public_path('js/estudio-pedido.js')) }}"></script>
         <script src="/js/estudio-gaveta.js?v={{ filemtime(public_path('js/estudio-gaveta.js')) }}" defer></script>
         <script type="module" src="/js/estudio-adicionar-alvo.js?v={{ filemtime(public_path('js/estudio-adicionar-alvo.js')) }}"></script>
     @endif

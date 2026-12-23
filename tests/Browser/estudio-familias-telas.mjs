@@ -427,16 +427,17 @@ async function testar(width, tema, familia, variante) {
             await botao.click();
             const preco = valor => valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }).replace(/\s/g, "");
             const conferirEscolha = async (uf, cidade, registro, matricula) => {
-                await g.locator(".previaMatricula", { hasText: "Preço da Visualização" }).waitFor();
+                await g.locator("#sendOrder", { hasText: /R\$/ }).waitFor();
                 assert.equal(await g.locator('[aria-current="step"]').innerText(), "Escolher");
                 for (const [campo, valor] of Object.entries({ sp: matricula, region: uf, town: cidade, registry: registro })) {
                     assert.equal(await g.locator("#" + campo).inputValue(), valor);
                 }
-                assert.ok((await g.locator(".previaMatricula").innerText()).replace(/\s/g, "").endsWith(preco(dados.onr[uf].preco.preco.total)));
+                assert.equal(await g.locator(".previaMatricula").count(), 0);
+                assert.ok((await g.locator("#sendOrder").innerText()).replace(/\s/g, "").endsWith(preco(dados.onr[uf].preco.preco.total)));
                 assert.equal(await g.locator("#sendOrder").isDisabled(), true);
                 await g.getByRole("button", { name: "Análise de Risco" }).click();
                 await g.locator("#sendOrder:enabled").waitFor();
-                assert.equal((await g.locator("#total").innerText()).replace(/\s/g, ""), preco(dados.onr[uf].cotacao.custo_total_reais));
+                assert.equal((await g.locator("#sendOrder").innerText()).replace(/\s/g, ""), "Consultar," + preco(dados.onr[uf].cotacao.custo_total_reais));
             };
             await conferirEscolha("SP", "CAMPINAS", "2", "002548");
             assert.equal(await g.locator("#matriculaLote option").count(), todas ? 2 : 0);

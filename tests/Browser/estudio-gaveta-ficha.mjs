@@ -241,7 +241,8 @@ async function cenario(width) {
     await conferir(pf, [cadin]);
     assert.match(await g.locator("h2").innerText(), /CADIN/);
     assert.equal(await g.locator(".kick").innerText(), catalogo(pf).find(f => f.chave === cadin).esfera);
-    assert.match(await g.locator(".op .pr").innerText(), /2,99/);
+    assert.ok(await g.locator(".op .pr").isHidden());
+    assert.match(await g.locator("#sendOrder").innerText(), /Consultar, R\$\s2,99/);
     await g.locator('[data-a="back"]').click();
     await conferirGaveta(page, "Todas as Fontes", null, "largo");
     assert.equal(await g.locator("#find").inputValue(), "CADIN");

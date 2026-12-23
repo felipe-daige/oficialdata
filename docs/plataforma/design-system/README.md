@@ -1,9 +1,27 @@
 ---
 status: em-andamento
-atualizado: 2026-12-21
+atualizado: 2026-12-22
 owner: OficialData
 tags: [plataforma, design-system]
 ---
+
+## Rodapé de preço do Estúdio
+
+- [x] O total aparece na ação. A faixa acima dela aceita até dois campos ou um aviso âmbar. O valor zero aparece como **Na Cota**. O Estúdio conserva o botão original e seus eventos.
+
+Carregue `public/js/estudio-rodape-preco.js` e `public/css/estudio-gaveta.css` também no catálogo isolado. `window.rodapePrecoEstudio(estado)` devolve o elemento pronto para `gaveta.pe`. Quem chama calcula o preço, define textos, valida a ação e trata os cliques. Exemplo para Acompanhar com os valores já formatados pelo chamador.
+
+```js
+gaveta.pe(rodapePrecoEstudio({
+  campos: [{ rotulo: "Saldo Depois", valor: saldoDepois }, { rotulo: "Prazo", valor: prazo }],
+  principal: confirmar,
+  secundaria: cancelar,
+}));
+```
+
+`principal` e `secundaria` recebem botões ou links. O segundo é opcional. Um campo pode trazer `incluido: true` para o estado verde e `cota: { livres, limite, uso }` para a barra. `uso` conta as unidades deste pedido. Com movimento reduzido, a marca fica estática. `aviso: { titulo, detalhe }` substitui os campos e aceita texto ou nó no detalhe. Passe textos simples, sem HTML.
+
+`public/js/estudio-pedido.js` adapta os orçamentos de consulta à apresentação. `custo` e `saldo` são centavos. Omitir o custo indica que a cotação ainda depende de dados. `previa` identifica ações de navegação que ainda levam à revisão. O servidor sempre decide se o envio pode prosseguir.
 
 ## Identificação de fichas no Estúdio
 
@@ -1200,6 +1218,8 @@ Não há uma frente ampla de conversão aberta. A dívida visual autenticada foi
 2026-04-15; novas entradas aqui exigem regressão específica reproduzida, não uma varredura genérica.
 
 ## Log de progresso
+
+- 22/12/2026 | Componente de preço compartilhado nas gavetas, com botões, aviso e barra da cota.
 
 - 20/12/2026 — Compartilhado o selo de cota nas listas e ofertas de consulta, com leitura em claro e escuro.
 

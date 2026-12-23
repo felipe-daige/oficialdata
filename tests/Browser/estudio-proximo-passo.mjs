@@ -219,7 +219,7 @@ async function regras() {
             assert.equal(await cartao.locator("b").innerText(), "Bens em Nome Dela");
             assert.match(await cartao.innerText(), /Ela é ré numa cobrança de R\$\s18\.400,00/);
             const botao = cartao.locator("button");
-            assert.equal((await botao.innerText()).replace(/\s/g, ""), "Consultar," + preco(d.pacotes.bens.custo_total_reais));
+            assert.equal((await botao.innerText()).replace(/\s/g, ""), "Consultaras" + imoveis.length + "," + preco(d.pacotes.bens.custo_total_reais));
             assert.equal(cotacoes[0].dados_pf[0].uf, "SP");
             const y = (await cartao.boundingBox()).y;
             await g.locator(".corpo").evaluate(e => { e.scrollTop = e.scrollHeight; });
@@ -263,7 +263,7 @@ async function regras() {
     await testar(390, { familia: "bens", lote: d.lotes.bens }, async ({ cartao }) => {
         const valor = d.onr.SP.preco.preco.total + d.onr.PR.preco.preco.total;
         assert.equal(await cartao.locator("b").innerText(), "Pedir as 2 Matrículas");
-        assert.equal((await cartao.locator("button").innerText()).replace(/\s/g, ""), "Pedir," + preco(valor));
+        assert.equal((await cartao.locator("button").innerText()).replace(/\s/g, ""), "Pediras2," + preco(valor));
     });
     await testar(390, { familia: "processos", lote: d.lotes.zeroProcessos }, async ({ cartao }) => {
         assert.equal(await cartao.locator("b").innerText(), "Endereços e Telefones");
@@ -285,7 +285,9 @@ async function regras() {
                 await cartao.getByText("Bens em Nome de Marina").waitFor();
                 assert.equal(pedidos.length, 1);
                 const consultar = cartao.locator("button");
-                assert.match(await consultar.innerText(), /^Consultar, R\$/);
+                const valor = d.precos[imoveis[1]].custo_total_reais;
+                assert.equal((await consultar.innerText()).replace(/\s/g, ""),
+                    valor === 0 ? "ConsultarpelaCota" : "Consultar," + preco(valor));
                 await consultar.evaluate(b => { b.click(); b.click(); });
                 if (mudou) {
                     await g.locator("#sendOrder:enabled").waitFor();
@@ -360,15 +362,26 @@ async function pacote(width) {
         assert.doesNotMatch(await g.innerText(), /Score 612/);
         fonte(sim.status, credito).estado = "em_emissao";
         await grupo("credito").getByText("Espera Longa").waitFor();
+        // Leia o selo e o cabeçalho na mesma atualização. A gaveta substitui
+        // o quadro por um resumo com outro título depois de 900 ms.
+        await g.evaluate(d => {
+            const observar = new MutationObserver(() => {
+                const score = d.querySelector('[data-grupo="credito"] .seloPacote')?.innerText;
+                if (score === "Score 612") {
+                    d.quadro = [score, d.querySelector(".topoPacote .apoio").innerText];
+                    observar.disconnect();
+                } else if (d.querySelector(".resumoPacote")) observar.disconnect();
+            });
+            observar.observe(d, { subtree: true, childList: true, characterData: true });
+        });
         sim.status = lote.final;
-        await grupo("credito").getByText("Score 612").waitFor();
-        assert.equal(await g.locator(".topoPacote .apoio").innerText(), "As 3 Prontas");
-        assert.equal(pedidos.length, 1);
-        console.log("Pacote, fila, retomada e três respostas em momentos diferentes", width, "OK");
         const resumo = g.locator(".resumoPacote");
         const bloco = familia => resumo.locator('[data-resumo="' + familia + '"]');
         const linhas = resumo.locator("[data-abrir-grupo]");
         await resumo.waitFor();
+        assert.deepEqual(await g.evaluate(d => d.quadro), ["Score 612", "As 3 Prontas"]);
+        assert.equal(pedidos.length, 1);
+        console.log("Pacote, fila, retomada e três respostas em momentos diferentes", width, "OK");
         await cartao.waitFor();
         assert.equal(await resumo.locator("h3").innerText(), "Resumo para Cobrança de Dívida");
         assert.match(await resumo.locator(".topoPacote .apoio").innerText(), /Bens, Dívidas e Crédito de Marina Teles Andrade/);

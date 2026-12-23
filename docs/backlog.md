@@ -6,6 +6,7 @@ tags: [backlog]
 ---
 
 - [x] 23/12/2026 | [API `cnd-federal`](provedores/receita-federal/cnd-federal.md): endpoint público da CND Federal pelo robô da Receita, sem revenda, PDF incluso.
+- [x] 22/12/2026 | [Preço nas gavetas do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas) com o total na ação, avisos, relógio de renovação e [consumo no menu](plataforma/sidebar.md#navegação-do-estúdio).
 - [x] 23/12/2026 | [CND Federal: mouse da tela](provedores/receita-federal/cnd-federal.md): trajeto, rodinha e clique da porta saem pelo X11 (como o clique humano), com volta ao clique do Chrome se o ponteiro não estiver no ponto.
 - [x] 23/12/2026 | [CND Federal: mouse de gente na porta](provedores/receita-federal/cnd-federal.md): o robô levava `023` por saltar o ponteiro direto ao botão; agora anda em curva e rola a página antes.
 - [x] 22/12/2026 | [CIB com o nome oficial](provedores/receita-federal/cib.md): telas, relatório e API dizem "Cadastro Imobiliário Brasileiro (CIB)", não mais "CPF do imóvel" (a busca ainda acha pelo apelido).
