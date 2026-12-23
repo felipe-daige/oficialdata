@@ -367,6 +367,11 @@ class ProcessarConsultaJob implements ShouldQueue
             ?->id;
     }
 
+    private function loteDaApi(): bool
+    {
+        return \App\Models\ConsultaLote::whereKey($this->loteId)->value('origem') === 'api';
+    }
+
     public function handle(
         FonteRegistry $registry,
         ThrottleProvider $throttle,
@@ -1765,8 +1770,11 @@ class ProcessarConsultaJob implements ShouldQueue
                     }
                 }
             } elseif ($statusFonte === 'sucesso' && empty($bloco['comprovante_arquivo'])
-                && ! empty($dados[$fonte->chave()]['comprovante_arquivo']) && empty($dados[$fonte->chave()]['comprovante_sintetico'])) {
+                && ! empty($dados[$fonte->chave()]['comprovante_arquivo']) && empty($dados[$fonte->chave()]['comprovante_sintetico'])
+                && ! $this->loteDaApi()) {
                 // Só depois da decisão de entrega da API e da leitura do original pela fonte.
+                // A cópia composta é da tela: a API entrega o original e ninguém abriria a cópia,
+                // que ainda contaria no armazenamento do cliente.
                 $comprovante = $comprovanteArquivador->arquivarComDocumento(
                     $this->userId, $fonte->chave(), $dados[$fonte->chave()], $alvo,
                 );

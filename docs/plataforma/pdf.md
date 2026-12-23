@@ -112,7 +112,8 @@ Aviso de um item: faixa âmbar logo abaixo dele, nunca um bloco de avisos solto.
 
 ## 10. Volume
 
-- O PDF leva tudo. A página 1 resolve; o resto vem em "Lista Completa".
+- A página 1 resolve; o resto vem em "Lista Completa".
+- Comprovante: a lista impressa vai até `consultas.comprovantes.max_registros` (500; env `CONSULTAS_COMPROVANTE_MAX_REGISTROS`). Resultado, resumo e destaques contam a lista inteira. Com corte, a página 1 leva o aviso "Recortado" ("Exibindo 500 de 20.608. A lista inteira fica na consulta, na plataforma.") e a lista termina em "Fim do Recorte, 500 de 20.608". Motivo: o comprovante nasce dentro do job da consulta (600 s); 1.500 linhas custaram 131 s de CPU, e em 90 dias até 22/12/2026 houve listas de 20.608, 7.851 e 2.000 itens.
 - Geração em partes (dompdf por bloco de páginas) e junção por `pdfunite`, como `AnexosPdf` já faz, para não estourar memória.
 - Resultado com mais de 10 documentos: PDF do lote + ZIP com o Resultado de cada documento.
 - Exportação: até 1.500 linhas no PDF, com faixa "Recortado" na página 1 e "Fim do Recorte" na última; a planilha leva até 50.000.

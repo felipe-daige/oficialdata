@@ -48,7 +48,7 @@ class FonteQueLeComprovante extends TjalEsajSegundoGrauFonte implements FonteLeC
     }
 }
 
-it('o job preserva o resultado e o original se a composição falhar', function (bool $falhar) {
+it('o job preserva o resultado e o original se a composição falhar ou o lote for da API', function (string $caso) {
     Storage::fake('local');
     Cache::flush();
     Http::preventStrayRequests();
@@ -57,7 +57,7 @@ it('o job preserva o resultado e o original se a composição falhar', function 
     $dom->render();
     $original = $dom->output();
     Http::fake(['comprovante.test/*' => Http::response($original, 200, ['Content-Type' => 'application/pdf'])]);
-    if ($falhar) {
+    if ($caso === 'falha') {
         $this->mock(\App\Support\Pdf\Comprovante::class)->shouldReceive('gerar')->once()->andThrow(new RuntimeException('Falha de teste'));
     }
 
@@ -65,6 +65,9 @@ it('o job preserva o resultado e o original se a composição falhar', function 
     app()->singleton(FonteRegistry::class, fn () => new FonteRegistry([new FonteQueLeComprovante]));
 
     [$loteId, $participanteId, $userId] = montarLoteParticipante();
+    if ($caso === 'api') {
+        \App\Models\ConsultaLote::whereKey($loteId)->update(['origem' => 'api']);
+    }
 
     ProcessarConsultaJob::dispatchSync(
         loteId: $loteId,
@@ -85,11 +88,12 @@ it('o job preserva o resultado e o original se a composição falhar', function 
         ->and($bloco['status'])->toBe('Positiva');
     Http::assertSentCount(1);
 
-    if ($falhar) {
+    if ($caso !== 'compõe') {
+        // Na API, a cópia composta não teria leitor e só ocuparia o armazenamento do cliente.
         expect($bloco)->not->toHaveKey('comprovante_consulta_arquivo');
         expect(Storage::disk('local')->allFiles())->toHaveCount(1);
     } else {
         $pdf = Storage::disk('local')->get($bloco['comprovante_consulta_arquivo']);
         expect(\App\Support\Reports\AnexosPdf::contar($pdf))->toBe(2);
     }
-})->with([false, true]);
+})->with(['compõe', 'falha', 'api']);

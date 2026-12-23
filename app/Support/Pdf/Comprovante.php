@@ -38,7 +38,8 @@ class Comprovante
         }
         $fichas = FichasComprovante::de($chave, $dados, $anexo !== null);
         $resultado = ResultadoFonte::de($chave, ['registros' => $registros, 'fichas' => $fichas] + $dados);
-        $lista = ListaComprovante::de($chave, $registros, (array) ($dados['colunas'] ?? []));
+        $lista = ListaComprovante::de($chave, $registros, (array) ($dados['colunas'] ?? []),
+            max(1, (int) config('consultas.comprovantes.max_registros', 500)));
         $tipo = $lista['tipo'] ?? '';
         $total = count($registros);
         $anunciado = (int) ($dados['total_registros'] ?? 0);
@@ -55,6 +56,13 @@ class Comprovante
                 $avisos[] = 'Resultado provisório ou incompleto. Consulte a cobertura da pesquisa.';
             }
         }
+        $exibidos = count($lista['linhas'] ?? []);
+        $recorte = $exibidos < $total ? ['exibidos' => $exibidos, 'total' => $total] : null;
+        if ($recorte) {
+            // Vem antes dos outros avisos: muda a leitura da lista inteira.
+            array_unshift($avisos, ['rotuloRessalva' => 'Recortado', 'texto' => 'Exibindo '.number_format($exibidos, 0, ',', '.')
+                .' de '.number_format($total, 0, ',', '.').'. A lista inteira fica na consulta, na plataforma.']);
+        }
         if ($anunciado > $total) {
             $avisos[] = "Exibindo {$total} de {$anunciado} registros. A fonte não detalhou os demais nesta resposta.";
         }
@@ -64,8 +72,8 @@ class Comprovante
         $paginas = [['fluxo' => true, 'abertura' => true, 'grupos' => []]];
         $linhas = $lista['linhas'] ?? [];
         // Distribuir por igual evita uma última parte com um único registro.
-        $partes = max(1, (int) ceil($total / self::LINHAS_POR_PARTE));
-        foreach (array_chunk($linhas, max(1, (int) ceil($total / $partes))) as $parte) {
+        $partes = max(1, (int) ceil($exibidos / self::LINHAS_POR_PARTE));
+        foreach (array_chunk($linhas, max(1, (int) ceil($exibidos / $partes))) as $parte) {
             $grupos = [];
             foreach ($parte as $linha) {
                 $grupos[$linha['grupo']][] = $linha;
@@ -76,6 +84,7 @@ class Comprovante
                 $paginas[0]['grupos'] = $grupos;
             }
         }
+        $paginas[array_key_last($paginas)]['fimDaLista'] = true;
         unset($linhas, $atencao, $lista['linhas'], $lista['atencao']);
         $capturas = self::imagens($dados);
         $mensagem = trim((string) ($dados['mensagem'] ?? ''));
@@ -92,7 +101,7 @@ class Comprovante
         return Documento::render('pdf.comprovante.index', compact(
             'paginas', 'estilos', 'titulo', 'numero', 'lembrete', 'emitidoEm', 'alvo', 'fonte', 'resultado', 'comercial',
             'lista', 'tipo', 'total', 'fichas', 'mapa', 'longo', 'resumo', 'alertas', 'avisos', 'capturas', 'mensagem',
-            'nota', 'prova', 'enderecos', 'totalAlertas',
+            'nota', 'prova', 'enderecos', 'totalAlertas', 'recorte',
         ), anexos: $anexo ? [$anexo] : []);
     }
 

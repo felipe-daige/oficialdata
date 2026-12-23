@@ -49,7 +49,7 @@ it('não transforma ausência ou leitura parcial em prova de que a pessoa não t
     }
 })->with([false, true]);
 
-it('preserva todas as 1.810 matrículas do caso de estouro de memória, inclusive a última', function () {
+it('conta as 1.810 matrículas do caso de estouro de memória e imprime até o teto, com o recorte declarado', function () {
     // Lote 1174 (2026-11-24): 1.810 matrículas da SABESP levaram o dompdf a estourar 256 MB. O OOM é
     // fatal, o worker morria e a entrega tardia nunca chegava ao card.
     Http::preventStrayRequests();
@@ -81,6 +81,8 @@ it('preserva todas as 1.810 matrículas do caso de estouro de memória, inclusiv
     $texto = preg_replace('/\s+/', ' ', $p->getOutput());
 
     preg_match_all('/\bMAT-(\d+)\b/', $texto, $matriculas);
-    expect(array_map('intval', $matriculas[1]))->toBe(range(1, 1810))
-        ->and($texto)->toContain('Lista Completa', 'MAT-1810')->not->toContain('primeiras 300');
+    // O teto do comprovante (500) mantém a geração dentro do job; a lista inteira fica no card.
+    expect(array_map('intval', $matriculas[1]))->toBe(range(1, 500))
+        ->and($texto)->toContain('1.810 Imóveis', 'Recortado', 'Exibindo 500 de 1.810.', 'Fim do Recorte, 500 de 1.810.')
+        ->not->toContain('MAT-501');
 });

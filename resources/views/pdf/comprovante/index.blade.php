@@ -19,15 +19,22 @@
     @if ($longo)
         <div class="apoio" style="margin-top: 8px">
             @if ($totalAlertas > count($alertas))
-                {{ count($alertas) }} de {{ $totalAlertas }} ocorrências em destaque.
+                {{ count($alertas) }} de {{ number_format($totalAlertas, 0, ',', '.') }} ocorrências em destaque.
             @endif
-            A Lista Completa contém {{ number_format($total, 0, ',', '.') }} registros.
+            @if ($recorte)
+                A Lista Completa mostra {{ number_format($recorte['exibidos'], 0, ',', '.') }} de {{ number_format($recorte['total'], 0, ',', '.') }} registros.
+            @else
+                A Lista Completa contém {{ number_format($total, 0, ',', '.') }} registros.
+            @endif
         </div>
         @include('pdf._procedencia', $prova)
     @endif
 @endif
 @if ($grupos)
     @include('pdf.comprovante._lista')
+    @if ($recorte && ($fimDaLista ?? false))
+        <div class="apoio inteiro" style="margin-top: 8px"><strong>Fim do Recorte, {{ number_format($recorte['exibidos'], 0, ',', '.') }} de {{ number_format($recorte['total'], 0, ',', '.') }}.</strong> A lista inteira fica na consulta, na plataforma.</div>
+    @endif
 @endif
 @if ($abertura)
     @if ($mapa)

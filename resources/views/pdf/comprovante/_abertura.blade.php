@@ -81,7 +81,7 @@
     <div class="aviso-comercial">{{ \App\Support\Pdf\OrigemComprovante::AVISO }}</div>
 @endif
 @foreach ($avisos as $aviso)
-    @include('pdf._ressalva', ['texto' => $aviso])
+    @include('pdf._ressalva', is_array($aviso) ? $aviso : ['texto' => $aviso])
 @endforeach
 @if (filled($alvo['achado'] ?? null))
     <div class="subtitulo">Vínculo Informado pela Fonte</div>

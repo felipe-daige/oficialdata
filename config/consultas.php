@@ -33,6 +33,11 @@ return [
         // system do gov.br: o recibo do SIGEF `612` (33 KB) passava de 256 MB e 2 min com ela, e
         // sai em 1,9 s e 18 MB sem ela (medido em 2026-09-30, lotes 756 e 807).
         'css_bloqueado' => ['dsgov'],
+        // Teto de LINHAS da "Lista Completa" no comprovante. O comprovante nasce dentro do job da
+        // consulta (timeout 600 s): 1.500 linhas custaram 131 s de CPU, e em 90 dias houve listas
+        // de 20.608 (pesquisa prévia), 7.851 e 2.000. Resultado, resumo e destaques contam a lista
+        // inteira; só a lista impressa é cortada, com o corte declarado na página 1 e no fim.
+        'max_registros' => (int) env('CONSULTAS_COMPROVANTE_MAX_REGISTROS', 500),
 
         // Imagens de localização nas fontes oficiais elegíveis. O comprovante comercial
         // usa somente texto, inclusive para a ficha investigativa de CPF.

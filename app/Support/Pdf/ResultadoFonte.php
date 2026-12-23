@@ -31,6 +31,7 @@ final readonly class ResultadoFonte
             $itens[] = $bloco;
         }
         $total = max(count($itens), (int) ($bloco['total_registros'] ?? 0));
+        $qtd = number_format($total, 0, ',', '.');
         $processual = self::processual($chave, $itens[0] ?? []);
         $protesto = str_contains($chave, 'protesto') || isset($itens[0]['data_protesto']);
         $estado = self::estado($chave, $bloco, $total, $processual, $protesto);
@@ -46,7 +47,7 @@ final readonly class ResultadoFonte
         $linhas = [];
         $linha = static function (string $icone, string $rotulo, mixed $valor) use (&$linhas) {
             if (filled($valor) && is_scalar($valor) && count($linhas) < 4) {
-                $valor = (string) $valor;
+                $valor = is_int($valor) ? number_format($valor, 0, ',', '.') : (string) $valor;
                 $linhas[] = compact('icone', 'rotulo', 'valor');
             }
         };
@@ -58,12 +59,12 @@ final readonly class ResultadoFonte
             $data = TextoComprovante::data($ultimo['data_protesto'] ?? $ultimo['data'] ?? $bloco['data_protesto'] ?? null);
             $valor = TextoComprovante::reais($ultimo['valor_protestado'] ?? $ultimo['valor'] ?? $bloco['valor_protestado'] ?? null);
             $fato = 'Protesto'.($valor ? " de {$valor}" : '').($data ? ", em {$data}" : '');
-            $frase = $total.($total === 1 ? ' protesto' : ' protestos').($data ? ", o Mais Recente em {$data}" : '').'.';
+            $frase = $qtd.($total === 1 ? ' protesto' : ' protestos').($data ? ", o Mais Recente em {$data}" : '').'.';
             $linha('lista', 'Protestos', $total);
             $linha('predio', 'Cartórios', self::distintos($itens, 'cartorio'));
             $linha('dinheiro', 'Valor Somado', TextoComprovante::reais($bloco['valor_total'] ?? null));
         } elseif ($processual && $total) {
-            $fato = $total.($total === 1 ? ' Processo' : ' Processos');
+            $fato = $qtd.($total === 1 ? ' Processo' : ' Processos');
             $ativos = array_filter($itens, self::ativo(...));
             $reus = array_filter($itens, self::reu(...));
             $ultimo = self::maisRecente($itens, ['distribuicao', 'data_distribuicao', 'data']);
@@ -83,13 +84,13 @@ final readonly class ResultadoFonte
             $datas = array_filter(array_map(static fn ($i) => TextoComprovante::ordemData($i['inscrita_em'] ?? $i['data_inscricao'] ?? null), $itens));
             $linha('relogio', 'Mais Antiga', $datas ? date_create_from_format('Ymd', min($datas))->format('d/m/Y') : null);
         } elseif ($chave === 'pesquisa_previa_bens') {
-            $fato = $total ? $total.($total === 1 ? ' Imóvel' : ' Imóveis') : 'Nenhuma matrícula localizada';
+            $fato = $total ? $qtd.($total === 1 ? ' Imóvel' : ' Imóveis') : 'Nenhuma matrícula localizada';
             $linha('casa', 'Matrículas', $total);
             $linha('predio', 'Cartórios Consultados', $bloco['cobertura']['cartorios_consultados'] ?? self::distintos($itens, 'cartorio'));
             $linha('mapa', 'Cidades Consultadas', $bloco['cobertura']['cidades_consultadas'] ?? self::distintos($itens, 'cidade'));
             $linha('alfinete', 'Estados Pesquisados', count((array) ($bloco['ufs_pesquisadas'] ?? [])) ?: null);
         } elseif ($chave === 'participacao_societaria' && $total) {
-            $fato = $total.($total === 1 ? ' Participação' : ' Participações');
+            $fato = $qtd.($total === 1 ? ' Participação' : ' Participações');
             $linha('predio', 'Atuais', count($bloco['participacoes'] ?? []));
             $linha('historico', 'Encerradas', count($bloco['encerradas'] ?? []));
             $linha('relogio', 'Competência', $bloco['competencia_br'] ?? null);
@@ -101,14 +102,14 @@ final readonly class ResultadoFonte
             $linha('pessoas', 'Sócios', isset($bloco['qsa']) ? count((array) $bloco['qsa']) : null);
             $linha('relogio', 'Abertura', TextoComprovante::data($bloco['data_inicio_atividade'] ?? $bloco['abertura'] ?? null));
         } elseif (self::veicular($chave) && $total) {
-            $fato = $total.($total === 1 ? ' Veículo' : ' Veículos');
+            $fato = $qtd.($total === 1 ? ' Veículo' : ' Veículos');
             if (array_column($itens, 'restricoes') || array_column($itens, 'renajud')) {
                 $linha('lista', 'Com Restrição', count(array_filter($itens, static fn ($i) => self::restricoes($i) !== '')));
             }
             $valores = array_map(static fn ($i) => TextoComprovante::centavos($i['valor_fipe'] ?? $i['fipe'] ?? null), $itens);
             $linha('dinheiro', 'FIPE Total', TextoComprovante::reais($bloco['valor_fipe_total'] ?? self::soma($valores, $total)));
         } elseif ($total) {
-            $fato = $total.($total === 1 ? ' Registro' : ' Registros');
+            $fato = $qtd.($total === 1 ? ' Registro' : ' Registros');
         } else {
             $tipo = $bloco['tipo_certidao'] ?? null;
             if (is_string($tipo) && mb_strlen($tipo) <= 19) {

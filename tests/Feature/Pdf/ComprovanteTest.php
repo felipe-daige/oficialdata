@@ -97,6 +97,24 @@ it('mantém os 214 processos em partes, com grupo e cabeçalho repetidos, abaixo
     expect(substr_count(implode('', $paginas), 'Confira o nome da parte'))->toBe(12);
 });
 
+it('corta a lista impressa no teto, declara o recorte e conta a lista inteira', function () {
+    config(['consultas.comprovantes.max_registros' => 20]);
+    [$chave, $dados] = ($this->amostra)('processos', 60);
+    $paginas = conferirReguaComprovante(app(Comprovante::class)->gerar(7, $chave, $dados));
+
+    expect($paginas[0])->toContain('60 Processos', 'Recortado', 'Exibindo 20 de 60.', 'A Lista Completa mostra 20 de 60 registros.');
+    expect(end($paginas))->toContain('Fim do Recorte, 20 de 60.');
+    preg_match_all('/\b(\d{7}-01\.2026\.8\.26\.0100)\b/', implode("\n", array_slice($paginas, 1)), $m);
+    expect(array_unique($m[1]))->toHaveCount(20);
+});
+
+it('não declara recorte quando a lista cabe no teto', function () {
+    [$chave, $dados] = ($this->amostra)('processos', 7);
+    $texto = implode("\n", conferirReguaComprovante(app(Comprovante::class)->gerar(7, $chave, $dados)));
+
+    expect($texto)->not->toContain('Recortado', 'Fim do Recorte');
+});
+
 it('compõe a ficha cadastral e o quadro societário sem perder o nome ou os zeros do CNPJ', function () {
     [$chave, $dados] = ($this->amostra)('ficha');
     $dados['documento'] = '00ABCDEF000195';

@@ -20,13 +20,13 @@
     </table>
 @endif
 @if ($alertas)
-    @include('pdf._secao', ['icone' => 'triangulo', 'titulo' => 'Pedem Atenção'])
+    @include('pdf._secao', ['icone' => 'triangulo', 'titulo' => $tipo === 'processo' ? 'Pedem Atenção: Ativos Como Parte Ré' : 'Pedem Atenção'])
     <table class="lista">
         <thead>
             <tr>
                 <th style="width: 28px">Nº</th>
                 <th style="width: 188px">{{ match ($tipo) { 'processo' => 'Processo', 'imovel' => 'Matrícula', default => 'Placa' } }}</th>
-                <th>{{ $tipo === 'processo' ? 'Processos Ativos Como Parte Ré' : 'Detalhe' }}</th>
+                <th>{{ $tipo === 'processo' ? 'Tribunal, Vara e Classe' : 'Detalhe' }}</th>
                 <th style="width: 142px">{{ $tipo === 'processo' ? 'Valor da Causa' : 'Ocorrência' }}</th>
             </tr>
         </thead>

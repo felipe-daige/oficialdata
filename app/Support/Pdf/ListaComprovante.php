@@ -17,7 +17,8 @@ final class ListaComprovante
 
     private const DIVIDA = ['inscricao' => 'Inscrição', 'natureza' => 'Natureza', 'situacao' => 'Situação', 'inscrita_em' => 'Inscrita em', 'valor' => 'Valor'];
 
-    public static function de(string $chave, array $registros, array $colunas): array
+    /** Com $limite, numera e destaca a lista inteira, mas só monta as linhas impressas. */
+    public static function de(string $chave, array $registros, array $colunas, ?int $limite = null): array
     {
         if (! $registros) {
             return [];
@@ -112,6 +113,12 @@ final class ListaComprovante
             }
             foreach ($registrosGrupo as $r) {
                 $n++;
+                if ($r['peso']) {
+                    $atencao[] = $r['peso'] + ['n' => $n];
+                }
+                if ($limite !== null && $n > $limite) {
+                    continue;
+                }
                 $celulas = $extra = [];
                 foreach ($colunas as $campo => $coluna) {
                     $valor = $r['valores'][$campo] ?? '';
@@ -130,9 +137,6 @@ final class ListaComprovante
                     'n' => $n, 'grupo' => $grupo, 'celulas' => $celulas, 'extra' => $extra,
                     'aviso' => $r['aviso'], 'partes' => $r['partes'],
                 ];
-                if ($r['peso']) {
-                    $atencao[] = $r['peso'] + ['n' => $n];
-                }
             }
         }
         usort($atencao, fn ($a, $b) => $b['valor'] <=> $a['valor']);
