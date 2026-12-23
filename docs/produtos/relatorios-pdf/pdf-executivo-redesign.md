@@ -13,6 +13,7 @@ tags: [produtos, relatorios-pdf, pdf-executivo-redesign]
 
 **Log de progresso**
 
+- 23/12/2026 | Limpeza final do redesenho: `PdfReport::protegerComSenha`, `SenhaPdf::aplicar` e as parciais sem chamador saíram. O que ficou no layout anterior, e por quê, está no [guia dos novos PDFs](../../plataforma/pdf.md#o-que-ficou-em-reports).
 - 22/12/2026 | Saíram os dossiês e as listas em PDF de clientes e participantes, além do bloco de detalhamento de score no lote. Continuam disponíveis a conferência de documentos emitidos e as planilhas dos cadastros.
 
 ## Relatório de consulta por quadro de fontes — 13/11/2026

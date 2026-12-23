@@ -4,8 +4,6 @@ namespace App\Support\Reports;
 
 use App\Models\Cliente;
 use App\Support\Documento;
-use Barryvdh\DomPDF\PDF as DomPDF;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 /**
@@ -17,7 +15,7 @@ use Illuminate\Support\Facades\Auth;
  * o CNPJ/CPF do cliente que o relatório cobre, ou o da empresa própria quando o relatório é da
  * carteira inteira. Isso vale para toda tela de export, e é por isso que mora aqui em vez de
  * repetido em cada controller: a tela precisa ANUNCIAR a senha antes do download
- * (`x-download-button`) e o controller precisa APLICAR a mesma senha depois — divergir os dois
+ * (`x-download-button`) e o controller passa a mesma senha a `Pdf\Documento::render` — divergir os dois
  * lados produziria um PDF que ninguém abre, e o usuário só descobriria ao tentar.
  *
  * ## Quando não há senha
@@ -48,22 +46,5 @@ final class SenhaPdf
         $documento = Documento::normalizar((string) ($cliente->documento ?? ''));
 
         return ($documento ?? '') === '' ? null : $documento;
-    }
-
-    /**
-     * Aplica a senha ao PDF quando a requisição pediu (`senha=1`) e há documento para usar.
-     *
-     * Devolve o mesmo PDF em qualquer caso, para o controller poder encadear `->download()` sem
-     * ramificar.
-     */
-    public static function aplicar(DomPDF $pdf, Request $request, ?int $clienteId = null): DomPDF
-    {
-        if (! $request->boolean('senha')) {
-            return $pdf;
-        }
-
-        $senha = self::documento($clienteId);
-
-        return $senha === null ? $pdf : \App\Support\PdfReport::protegerComSenha($pdf, $senha);
     }
 }

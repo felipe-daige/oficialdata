@@ -1,5 +1,5 @@
 ---
-status: em-andamento
+status: concluido
 atualizado: 2026-12-23
 owner: felipe
 tags: [pdf, design-system, relatorios]
@@ -9,8 +9,8 @@ tags: [pdf, design-system, relatorios]
 
 Desenho aprovado por partes em 22/12/2026 ([artifact "PDFs da OficialData"](https://claude.ai/artifact/4mXip9o5p8oomfXtw89NSe), 11 páginas). Cópia local sem rede em
 `/var/www/trabalho/_referencias/redesenho-pdfs/desenho/` (um `.html` por tipo, uma `.pg` por página, prints em `prints/`).
-Os PDFs novos moram em `resources/views/pdf/`. Nada é copiado de `resources/views/reports/`: cada tipo novo entra e apaga,
-no mesmo PR, os templates velhos que substitui. No fim, `reports/` fica só com os PDFs da Ficha.
+Os PDFs novos moram em `resources/views/pdf/`. Nada é copiado de `resources/views/reports/`: cada tipo novo entrou e apagou,
+no mesmo PR, os templates velhos que substituiu. O que sobrou em `reports/` está em [O que ficou em `reports/`](#o-que-ficou-em-reports).
 
 ## Estado por tipo
 
@@ -26,9 +26,11 @@ no mesmo PR, os templates velhos que substitui. No fim, `reports/` fica só com 
 - [x] PR 1. Base compartilhada e amostra local em `pdf.amostra`, sem rota pública.
 - [x] PR 2. Comprovante de consulta, anexos e tabelas em fluxo.
 - [x] PR 3. Resultado da consulta e do lote, Busca Nacional inclusa.
+- [x] PR 4. Ficha da Pessoa e da Empresa gerada no servidor, com os comprovantes anexados.
+- [x] PR 5. Dossiê do Caso, leitura com IA só quando pedida e revisada.
 - [x] PR 6. Peça Jurídica: memória de cálculo e custo do processo, com a versão do cálculo salvo.
 - [x] PR 7. Exportação: trilha, consentimento LGPD, alertas, acervo e processos num esqueleto só.
-- [ ] PR 8. Retirar o layout antigo depois das seis migrações. Os PDFs da Ficha do Imóvel ficam fora do redesenho.
+- [x] PR 8. Limpeza final: apagado o que perdeu chamador, a capa do pacote de certidões migrada; o resto de `reports/` tem dono e motivo abaixo.
 
 ## 1. Os seis tipos
 
@@ -211,7 +213,14 @@ devolve `null`. A consulta conserva o desfecho da fonte.
   Os dois arquivos ocupam espaço e têm controle de acesso. Uma falha na composição preserva o original.
   Matrícula, inteiro teor e relatório oficial da Pesquisa Prévia mantêm a entrega própria.
 
-Testes locais com dados fictícios em `tests/Feature/Pdf/ComprovanteTest.php` e `tests/Feature/Pdf/DocumentoTest.php`.
+O aviso de certidões do monitoramento (`AnexosCertidoes`) junta dois ou mais comprovantes do evento num pacote: a capa
+`pdf.comprovante.pacote` (folha em fluxo, topo repetido nas continuações, até 40 documentos em 3 páginas) e os originais
+intactos, na ordem da lista. O rodapé da capa conta as páginas deles. Junção que falha ou muda a contagem lança, e o aviso
+segue só com os links. Medido em 23/12/2026 com 40 documentos e nomes longos: 43 páginas, 1,9 s de CPU do PHP, 34 MB de pico
+(12 MB acima da base); o relógio (13 a 19 s com o teto de CPU) é quase todo a contagem de páginas de cada anexo pelo Poppler.
+
+Testes locais com dados fictícios em `tests/Feature/Pdf/ComprovanteTest.php` e `tests/Feature/Pdf/DocumentoTest.php`; o pacote
+em `tests/Feature/Monitoramento/RenovacaoAnexosTest.php`.
 O Poppler confere as coordenadas do texto e a numeração de todas as páginas próprias, a URL assinada e os anexos.
 
 ## Resultado da Consulta
@@ -321,7 +330,7 @@ período e por alvo (`RelatorioAcervo::pdf` e `pdfDoAlvo`) e os processos, indiv
   impressas e o QR.
 - Zero registros também gera o PDF, com "Nenhum Registro no Período" (ou o texto que o documento passar).
 - `acaoLiteral` preserva o texto de terceiro (movimentação do tribunal) sem Maiúscula em Cada Palavra.
-- `senha` protege o PDF de uma parte só (alertas com `?senha=1`), como `PdfReport::protegerComSenha`.
+- `senha` protege o PDF de uma parte só (alertas com `?senha=1`); a senha de dono é aleatória e descartada.
 
 Para caber nos 60 s da requisição, a folha em fluxo aceita `trechos`: cada trecho é um DOM próprio, renderizado pelo
 mesmo dompdf na mesma tela, com a contagem de páginas contínua. Só um trecho fica na memória por vez. A tabela usa
@@ -372,8 +381,29 @@ Testes em `tests/Feature/Pdf/ExportacaoTest.php`, com a régua do rodapé confer
 
 Testes com dados fictícios em `tests/Feature/Pdf/CalculoTest.php` (saídas do motor em `tests/Fixtures/pdf/calculo.php`).
 
+## O que ficou em `reports/`
+
+Conferido em 23/12/2026 com busca de chamadores em `app/`, `resources/`, `routes/`, `config/` e `tests/`. Nada aqui é morto:
+cada linha tem quem chama e o motivo de não ter ido para a base nova.
+
+| Views | Quem chama | Por que ficou |
+|---|---|---|
+| `reports/relatorio/*` e `relatorio/layout` (com `ParecerPdf`, `MarcaPdf`, `Laudo*`) | `MontarRelatorio*`, `LaudoPessoaPdf`, `RelatoriosRerenderizarCommand`, API de relatórios | PDFs da Ficha do Imóvel (imóvel, escritura, vigia, pessoa, laudos) e o R1, Bens e Inquilino do mesmo motor. A vez da Ficha vem depois |
+| `reports/matricula/*` | `MatriculaLeituraController` (leitura avulsa) e `relatorio/imovel` (R2) | Leitura da matrícula, compartilhada com o laudo da Ficha |
+| `reports/consulta-lote` e `consulta-lote/*` | `ConsultaReportService::gerarPdf`, só por `DocumentosPessoaApi` | PDF da consulta de pessoa entregue pela API, com a marca da Ficha ou a da OficialData para o parceiro. Fora do redesenho |
+| `reports/layout` e `partials/_header`, `_footer`, `_fecho`, `_marca-dagua`, `_capa-parecer` (capa escura), `_marca-cabecalho`, `_marca-cliente-fecho`, `_conferido-pela`, `_procedencia`, `_sintese`, `_kpi-strip` | As views acima e o material comercial | Base de quem ficou. A capa escura só existe na consulta da API sem a marca da Ficha e no material comercial |
+| `reports/proposta-comercial*`, `catalogo-fontes-integracao`, `catalogo-comercial*` (Chrome) e `consulta-cnpj-publica`, mais `api_docs/guia-apis-pdf` e `api_docs/precos-pdf` | `PropostaComercialPdf`, `CatalogoFontesPdf`, `catalogo:pdf`, `GuiaApisPdf`, `DocsController`, `ConsultaCnpjPublicaController` | Material comercial: só topo e fecho iriam para a base nova, o miolo fica. Adiado, ver abaixo |
+
+**Por que a troca do material comercial ficou para depois.** São três motores: o catálogo de consultas sai pelo Chrome do
+contêiner de RPA, a tabela de preços da API é uma página dompdf solta em DejaVu, e o guia, a proposta, o catálogo de fontes e
+a consulta CNPJ pública estendem `reports.layout` com a capa escura e o sumário medido em duas passadas sobre o objeto do
+dompdf. O topo e o rodapé novos vêm com `Pdf\Documento` (Archivo, folhas estritas, devolve bytes), e o miolo dessas peças
+depende do CSS e da Inter do layout antigo. Trocar só as pontas exige um terceiro layout híbrido ou reescrever o miolo, e
+nenhuma das duas cabe numa limpeza sem conferência visual. O `reports.layout` fica de qualquer jeito, pela consulta da API.
+
 ## Log de progresso
 
+- 23/12/2026 | Limpeza final (PR 8): apagados `reports/partials/_badge` e `_lista-orgaos` (sem chamador; o guia usa `api_docs.partials.guia._orgao-linha`), `PdfReport::protegerComSenha`, `SenhaPdf::aplicar`, o parâmetro de orientação do `PdfReport::render`, `ReportTheme::logoBase64` e `NAO_ENCONTRADA`, e o CSS sem uso do `reports.layout`. A capa do pacote de certidões saiu de `reports/` para `pdf.comprovante.pacote`.
 - 23/12/2026 | Peça Jurídica migrada para `pdf.calculo` (memória de cálculo e custo do processo), com versão do cálculo salvo e bens à penhora.
 - 23/12/2026 | Resultado da consulta e do lote em `pdf.resultado`, com comprovantes anexados, ZIP acima de 10 documentos e fila. Apagados `reports.busca-nacional`, as partes mortas de `reports.consulta-lote` e o PDF antigo da Busca Nacional.
 - 23/12/2026 | Exportação migrada para `pdf.exportacao`: trilha, consentimento LGPD, alertas sem texto fiscal, acervo e processos. Removidos `reports/trilha-atividade`, `lgpd-trilha-consentimento`, `alertas`, `acervo/*` e `processo/*`.
