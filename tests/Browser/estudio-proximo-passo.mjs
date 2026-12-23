@@ -345,15 +345,26 @@ async function pacote(width) {
         assert.doesNotMatch(await g.innerText(), /Score 612/);
         fonte(sim.status, credito).estado = "em_emissao";
         await grupo("credito").getByText("Espera Longa").waitFor();
+        // Leia o selo e o cabeçalho na mesma atualização. A gaveta substitui
+        // o quadro por um resumo com outro título depois de 900 ms.
+        await g.evaluate(d => {
+            const observar = new MutationObserver(() => {
+                const score = d.querySelector('[data-grupo="credito"] .seloPacote')?.innerText;
+                if (score === "Score 612") {
+                    d.quadro = [score, d.querySelector(".topoPacote .apoio").innerText];
+                    observar.disconnect();
+                } else if (d.querySelector(".resumoPacote")) observar.disconnect();
+            });
+            observar.observe(d, { subtree: true, childList: true, characterData: true });
+        });
         sim.status = lote.final;
-        await grupo("credito").getByText("Score 612").waitFor();
-        assert.equal(await g.locator(".topoPacote .apoio").innerText(), "As 3 Prontas");
-        assert.equal(pedidos.length, 1);
-        console.log("Pacote, fila, retomada e três respostas em momentos diferentes", width, "OK");
         const resumo = g.locator(".resumoPacote");
         const bloco = familia => resumo.locator('[data-resumo="' + familia + '"]');
         const linhas = resumo.locator("[data-abrir-grupo]");
         await resumo.waitFor();
+        assert.deepEqual(await g.evaluate(d => d.quadro), ["Score 612", "As 3 Prontas"]);
+        assert.equal(pedidos.length, 1);
+        console.log("Pacote, fila, retomada e três respostas em momentos diferentes", width, "OK");
         await cartao.waitFor();
         assert.equal(await resumo.locator("h3").innerText(), "Resumo para Cobrança de Dívida");
         assert.match(await resumo.locator(".topoPacote .apoio").innerText(), /Bens, Dívidas e Crédito de Marina Teles Andrade/);

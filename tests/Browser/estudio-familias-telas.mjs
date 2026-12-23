@@ -209,36 +209,43 @@ async function testar(width, tema, familia, variante) {
             await p.emulateMedia({ reducedMotion: "reduce" });
             assert.deepEqual(await g.evaluate(d => d.getAnimations({ subtree: true }).map(a => a.animationName)), []);
             await p.emulateMedia({ reducedMotion: "no-preference" });
+            // A última cena dura só 900 ms. Registre os dados na própria
+            // mutação, antes de o resultado substituir os elementos da cena.
+            await g.evaluate((d, familia) => {
+                const observar = new MutationObserver(() => {
+                    if (d.querySelector(".resultadoFamilia")) return observar.disconnect();
+                    if (familia === "credito") {
+                        const classe = d.querySelector(".buscaCredito:has(.buscaScore b) .buscaRenda .selecionada");
+                        if (classe) d.quadro = [d.querySelector(".buscaScore b").innerText, classe.innerText,
+                            d.querySelectorAll(".buscaCredito .buscando").length];
+                    } else if (familia === "vinculos" && d.querySelector(".noTeia.comum")) {
+                        d.quadro = [d.querySelectorAll(".empresaTeia").length, d.querySelectorAll(".fioTeia.comum").length,
+                            d.querySelector(".pistaVinculos")?.innerText];
+                    } else if (familia === "dividas") {
+                        const total = d.querySelector(".totalCupom");
+                        const rolo = total?.closest(".rolo");
+                        if (rolo) d.quadro = [rolo.querySelectorAll(".itemCupom").length, total.innerText, rolo.innerText];
+                    }
+                });
+                observar.observe(d, { subtree: true, childList: true, attributes: true, characterData: true });
+            }, familia);
             final = true;
-            // A cena com os últimos dados dura 900 ms. Leia o quadro inteiro
-            // no navegador antes de a transição substituí-lo pelo resultado.
-            if (familia === "credito") {
-                const quadro = await g.locator(".buscaCredito:has(.buscaScore b) .buscaRenda .selecionada").evaluate(e => {
-                    const d = e.closest("dialog");
-                    return [d.querySelector(".buscaScore b")?.innerText, e.innerText, d.querySelectorAll(".buscaCredito .buscando").length];
-                });
-                assert.deepEqual(quadro, ["637", "B", 0]);
-            }
+        } else liberar();
+        await resultado.waitFor();
+        if (!reduzido) {
+            const quadro = await g.evaluate(d => d.quadro);
+            if (familia === "credito") assert.deepEqual(quadro, ["637", "B", 0]);
             if (familia === "vinculos") {
-                const quadro = await g.locator(".noTeia.comum").evaluate(e => {
-                    const d = e.closest("dialog");
-                    return [d.querySelectorAll(".empresaTeia").length, d.querySelectorAll(".fioTeia.comum").length, d.querySelector(".pistaVinculos")?.innerText];
-                });
                 assert.deepEqual(quadro.slice(0, 2), [3, 2]);
                 assert.match(quadro[2], /1 Pista/);
             }
             if (familia === "dividas") {
-                const quadro = await g.locator(".totalCupom").evaluate(e => {
-                    const d = e.closest(".rolo");
-                    return [d.querySelectorAll(".itemCupom").length, e.innerText, d.innerText];
-                });
                 assert.equal(quadro[0], 3);
                 assert.match(quadro[1], /2\.492,86/);
                 assert.match(quadro[2], /PGFN\s*Nada/);
             }
-        } else liberar();
-        await resultado.waitFor();
-        if (!reduzido) await aguardarEntrada();
+            await aguardarEntrada();
+        }
         if (familia === "credito") {
             const { score, renda } = lote.resultado.credito;
             const texto = (await resultado.innerText()).replace(/\u00a0/g, " ");

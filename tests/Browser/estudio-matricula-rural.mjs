@@ -244,10 +244,15 @@ async function testarRural(opcoes) {
         await campo("municipio_sede").fill(entrada.municipio_sede);
         await enviar.waitFor();
         assert.equal(mock.pedidos.length, 0);
-        assert.match(await g.locator(".pe .precoDados").innerText(), /Saldo Depois/);
-        const total = rural.cotacoes[mock.cotacoes.at(-1).fontes.join(",")].custo_total_reais;
-        const reais = total.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-        assert.equal((await enviar.innerText()).replace(/\s/g, ""), "Consultaras3," + reais.replace(/\s/g, ""));
+        // Os dois CAR excedem a cota diária. O CCIR ainda usa uma especial.
+        const cotacao = rural.cotacoes[mock.cotacoes.at(-1).fontes.join(",")];
+        assert.deepEqual(cotacao.franquia_por_eixo, { especiais: 1 });
+        assert.equal(await g.locator(".pe .precoAviso strong").innerText(), "A cota de hoje acabou");
+        assert.equal(await g.locator(".pe .precoDados").count(), 0);
+        assert.match(await g.locator(".pe od-relogio-cota").innerText(), opcoes.reduzir
+            ? /^Volta em \d+ h \d+ min \(00:00\)$/ : /^Volta em \d\d:\d\d:\d\d \(00:00\)$/);
+        const reais = cotacao.custo_total_reais.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        assert.equal((await enviar.innerText()).replace(/\s/g, ""), "Consultaras3peloSaldo," + reais.replace(/\s/g, ""));
         assert.ok(await g.locator("#porCodigo .pr").isHidden());
         await g.locator("#porCodigo").evaluate(el => el.scrollIntoView({ block: "start", behavior: "instant" }));
         await conferir("rural-codigo");
