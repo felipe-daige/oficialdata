@@ -83,7 +83,7 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
     const prontas = grupos.filter(g => g.dados.final).length;
     const motivo = lote.motivo || lote.partes.find(p => p.detalhe?.motivo)?.detalhe.motivo;
     return {
-      grupos, final, fontes, erro, motivo: motivo?.replace(/\s*(?:·|—)\s*/g, ", "), prontas, inicio: lote.inicio,
+      grupos, final, fontes, erro, completar: !!lote.completar, motivo: motivo?.replace(/\s*(?:·|—)\s*/g, ", "), prontas, inicio: lote.inicio,
       tela: final ? "resultado:pacote" : "processando:pacote",
       situacao: erro ? "A Consulta Falhou" : final ? "Consulta Concluída" : "Consultando",
       tom: erro ? "aviso" : "ok", quantidade: `${prontas} de ${grupos.length} Prontas`,
@@ -187,13 +187,13 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
       ilustrar(this.el);
     }
     valores() {
-      const { grupos, motivo, prontas, mensagem } = this.dados;
+      const { grupos, motivo, prontas, mensagem, completar } = this.dados;
       const n = grupos.length;
       const contagem = prontas === n ? (n === 1 ? "Consulta Pronta" : `As ${n} Prontas`)
         : `${prontas} de ${n} Prontas`;
       return {
-        titulo: motivo ? "Pacote para " + motivo : "Pacote de Consultas",
-        arte: motivos[motivo] || "cpf", grupos: grupos.map(apresentar),
+        titulo: completar ? "Completando a Ficha" : motivo ? "Pacote para " + motivo : "Pacote de Consultas",
+        arte: !completar && motivos[motivo] || "cpf", grupos: grupos.map(apresentar),
         apoio: mensagem === "Reconectando" ? "Reconectando" : contagem,
       };
     }
@@ -292,10 +292,10 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
       el.querySelector(".topoPacote").prepend(marca);
     }
     valores() {
-      const { grupos, motivo, pessoa } = this.dados;
+      const { grupos, motivo, pessoa, completar } = this.dados;
       const nomes = lista.format(grupos.map(g => g.familia === "credito" ? "Crédito" : titulo(g)));
-      return { titulo: motivo ? "Resumo para " + motivo : "Resumo do Pacote",
-        apoio: nomes + (pessoa ? " de " + pessoa : ""), arte: motivos[motivo] || "cpf", grupos: grupos.map(bloco) };
+      return { titulo: completar ? "Resumo da Ficha" : motivo ? "Resumo para " + motivo : "Resumo do Pacote",
+        apoio: nomes + (pessoa ? " de " + pessoa : ""), arte: !completar && motivos[motivo] || "cpf", grupos: grupos.map(bloco) };
     }
   }
 

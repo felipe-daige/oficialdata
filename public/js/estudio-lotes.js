@@ -233,7 +233,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     // Sem documentos, motivo, resposta da fonte ou chave de cobrança.
     const { id, titulo, fontes, inicio, simbolo, familia, pessoaId, casoId, nacional, descobrir } = lote;
     const extra = familia ? { familia, fixa: lote.fixa, nacional, descobrir, proximaLeitura: lote.proximaLeitura } : {};
-    if (lote.pacote) Object.assign(extra, { pacote: lote.pacote, nacionalId: lote.nacionalId });
+    if (lote.pacote) Object.assign(extra, { pacote: lote.pacote, nacionalId: lote.nacionalId, completar: lote.completar });
     if (lote.origemBens) extra.origemBens = true;
     if (lote.avisoRural) extra.avisoRural = lote.avisoRural;
     sessionStorage.setItem(prefixo + id, JSON.stringify({ id, titulo, fontes, inicio, simbolo, pessoaId, casoId, ...extra }));

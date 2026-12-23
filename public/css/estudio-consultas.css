@@ -232,3 +232,82 @@
 .gaveta #direct:has(.motivoCaso) h3 { font-size: 16px; }
 .gaveta #direct:has(.motivoCaso):not([data-estado]) .op { gap: 10px; padding: 8px 12px; }
 .gaveta #direct:has(.motivoCaso) .op b { font-size: 15px; }
+
+/* Completar Ficha: atalhos de marcação, lista corrida com a caixa à esquerda
+   e o cartório num bloco à parte. */
+.gaveta .atalhosCompletar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--bg);
+}
+.gaveta .atalhosCompletar button {
+  min-height: 40px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--sub);
+  font-size: 14px;
+  font-weight: 600;
+}
+.gaveta .atalhosCompletar button:hover { color: var(--blue); }
+.gaveta .atalhosCompletar button[aria-pressed="true"] {
+  color: var(--blue);
+  background: var(--paper);
+  box-shadow: 0 1px 2px #0f1f3814, 0 0 0 1px var(--edge);
+}
+.gaveta #direct.completarFicha > h3 { margin: 4px 0 -4px; font-size: 14px; font-weight: 600; color: var(--sub); }
+.gaveta #direct.completarFicha > h3:not(#pergunta) { padding-inline: 10px; }
+.gaveta #direct.completarFicha #options { display: grid; gap: 2px; }
+.gaveta #direct.completarFicha .op[data-familia] {
+  grid-template-columns: 22px 40px minmax(0, 1fr) auto;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+}
+.gaveta #direct.completarFicha .op[data-familia]:hover:enabled { background: var(--bg); }
+.gaveta #direct.completarFicha .op[data-familia]:disabled { background: transparent; }
+.gaveta #direct.completarFicha .op[data-familia] .ck {
+  order: -1;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.gaveta #direct.completarFicha .op[data-familia] .marca {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  color: var(--blue);
+  background: var(--pale);
+}
+.gaveta #direct.completarFicha .op[data-familia] .marca svg { width: 20px; height: 20px; color: inherit; }
+.gaveta #direct.completarFicha .op:is(.recente, :disabled) .marca { color: var(--sub); background: var(--bg); }
+.gaveta #direct.completarFicha .op[data-familia] b { font-size: 15px; line-height: 1.3; }
+.gaveta #direct.completarFicha .op[data-familia] .apoio { display: block; font-size: 14px; line-height: 1.35; color: var(--sub); }
+.gaveta #direct.completarFicha .op[data-familia] .pr { font-size: 15px; font-weight: 600; color: var(--ink); }
+.gaveta #direct.completarFicha .op[data-familia] .pr[data-cota] { color: var(--ok); }
+.gaveta #direct.completarFicha .op[data-familia]:disabled .pr { color: var(--sub); font-weight: 500; }
+.gaveta #direct.completarFicha .noCartorio { margin-top: 8px; padding: 14px 10px 4px; border-top: 1px solid var(--edge); }
+.gaveta #direct.completarFicha .noCartorio h3 { margin: 0 0 2px; font-size: 14px; font-weight: 600; color: var(--sub); }
+.gaveta #direct.completarFicha .noCartorio .apoio { font-size: 14px; }
+@media (max-width: 760px) {
+  .gaveta #direct.completarFicha .op[data-familia] {
+    grid-template-columns: 22px 36px minmax(0, 1fr) auto;
+    gap: 10px;
+    min-height: 52px;
+    padding: 6px 4px;
+  }
+  .gaveta #direct.completarFicha .op[data-familia] .marca { width: 36px; height: 36px; }
+  .gaveta #direct.completarFicha .noCartorio,
+  .gaveta #direct.completarFicha > h3:not(#pergunta) { padding-inline: 4px; }
+}
