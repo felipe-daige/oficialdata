@@ -74,6 +74,22 @@ visível e em foco: o `execute()` do captcha não devolve. Máquina com carga 35
 sessões em 4 núcleos). Hipóteses em aberto: CPU (prova de trabalho do hCaptcha) ou reputação do IP depois
 de muitas tentativas na mesma noite. A conferência do ponteiro aceita rótulo sobre o campo (#757).
 
+**Medido na aba travada (23/12/2026, ~06h UTC), sem chamar a Receita.** Linha do tempo da falha das 04:49:
+quadros do hCaptcha 10,6 s para carregar, `checksiteconfig` 04:49:01 e `getcaptcha` só 04:49:44 (43 s de
+prova de trabalho; normal 1 a 2 s), robô já desistido. Steal de 71% na VPS (limite de CPU da Hostinger de
+volta) e o Chrome do `:98` 10 a 14 vezes mais lento que o normal. Sinais de robô à vista da página: o espião
+injetado deixava `fetch` e `XMLHttpRequest` NÃO nativos (o zone.js do Angular disfarça só as funções que
+ele mesmo reescreve) e as globais `__rfbCert*`; o teclado era o do CDP; WebGL "SwiftShader" (o humano
+passou com ele também). `navigator.webdriver` falso, fuso de São Paulo, pt-BR.
+
+**Correção (23/12/2026).** Sem espião: as respostas das portas são lidas pelo Chrome
+(`cdp-browser-ws` `observarRespostas`, domínio Network; a página não ganha função nem global). Teclado
+pela tela (`x11-toque` `digitar`, XTEST com Ctrl+A antes; valor que não confere ou X11 mudo volta ao
+teclado do Chrome, com o motivo no log). Espera da porta 30 → 75 s e do `verificar` 30 → 60 s, para
+caber a conta lenta. A aba de certidões é estacionada em `about:blank` depois de cada pedido (o
+"Carregando" girando custa CPU de renderização por software). Fora do código: `rpa-1` com
+`--cpu-shares 4096` ao vivo (OK do Felipe), que não está no compose.
+
 **API pública `cnd-federal` (23/12/2026).** `POST /v1/consultas/cnd-federal` (escopo
 `consultas:cnd-federal`), spec `EspecificacaoCndFederal` sobre a chave `cnd_federal_direta`: só o robô,
 nunca a revenda. `cpf_cnpj` + `birthdate` (AAAA-MM-DD, obrigatória para CPF). Faixa própria

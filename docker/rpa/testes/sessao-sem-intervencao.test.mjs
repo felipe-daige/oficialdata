@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { acharBotaoPermitir, paraPng } from '../ferramentas/x11-toque.mjs';
+import { acharBotaoPermitir, paraPng, mapaDeTeclas, TECLAS } from '../ferramentas/x11-toque.mjs';
 import { freioRelogin, criarReloginComFreio, entrarPeloCertificado } from '../ferramentas/govbr-relogar-certificado.mjs';
 import { conectarPorPerfil } from '../ferramentas/cdp-browser-ws.mjs';
 import { proximoPasso } from '../ferramentas/govbr-manter.mjs';
@@ -33,6 +33,20 @@ test('na dúvida não clica: uma pílula só, três, fora da caixa branca ou tel
   assert.equal(acharBotaoPermitir(tela({ cantoBranco: true })), null);
   assert.equal(acharBotaoPermitir(tela({ pilulas: [[120, 100, 70, 34], [308, 200, 70, 34]] })), null);
   assert.equal(acharBotaoPermitir(tela({ pilulas: [] })), null);
+});
+
+test('mapa do teclado: keysym sem Shift na coluna 0, com Shift na coluna 1, primeiro keycode vence', () => {
+  // GetKeyboardMapping de 4 keycodes a partir do 10, 3 keysyms por keycode (o terceiro é ignorado).
+  const porCodigo = 3, linhas = [[0x31, 0x21, 0], [0x61, 0x41, 0], [TECLAS.ctrl, 0, 0], [0x31, 0, 0]];
+  const r = Buffer.alloc(32 + linhas.length * porCodigo * 4);
+  r[0] = 1; r[1] = porCodigo;
+  linhas.flat().forEach((ks, i) => r.writeUInt32LE(ks, 32 + i * 4));
+  const m = mapaDeTeclas(r, 10, linhas.length);
+  assert.deepEqual(m.get(0x31), { codigo: 10, shift: false }, '"1" no keycode 10, não no 13');
+  assert.deepEqual(m.get(0x61), { codigo: 11, shift: false });
+  assert.deepEqual(m.get(0x41), { codigo: 11, shift: true }, '"A" é Shift + a');
+  assert.deepEqual(m.get(TECLAS.ctrl), { codigo: 12, shift: false });
+  assert.equal(m.has(0), false);
 });
 
 test('PNG sai com assinatura e dimensões certas', () => {
