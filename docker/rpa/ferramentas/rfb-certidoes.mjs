@@ -97,10 +97,25 @@ export const jsCorpoEspiao = (i) => `String(((window.__rfbCert||[])[${Number(i)}
 export const JS_LIMPAR_ESPIAO = 'window.__rfbCert=[]';
 
 /** O desafio de imagem do hCaptcha está VISÍVEL? O iframe existe escondido desde o início; só conta aberto. */
+/**
+ * Estado do captcha quando a tela fica em "Carregando" sem chamar a porta (23/12/2026: travou de vez,
+ * 35 min, com os dois cliques pela tela). Frames do hCaptcha com posição, tamanho e visibilidade,
+ * foco e visibilidade da aba. Nenhum dado do contribuinte.
+ */
+export const JS_ESTADO_CAPTCHA = `(()=>{const fr=[...document.querySelectorAll("iframe")].filter(f=>/hcaptcha/.test(f.src||"")).map(f=>{const r=f.getBoundingClientRect();const c=getComputedStyle(f);const p=f.parentElement?getComputedStyle(f.parentElement):null;return((f.src.match(/frame=(\\w+)/)||[])[1]||"?")+"@"+Math.round(r.x)+","+Math.round(r.y)+"/"+Math.round(r.width)+"x"+Math.round(r.height)+"/"+c.visibility+(p?"/"+p.visibility+"/"+p.opacity+"/"+p.display:"")});return "frames="+(fr.join(" ")||"nenhum")+" hcaptcha="+(typeof window.hcaptcha)+" vis="+document.visibilityState+" foco="+document.hasFocus()+" carregando="+!!document.body.innerText.match(/Carregando/)})()`;
+
 /** Onde a área da página começa na TELA (X11): posição da janela mais as barras do Chrome. */
 export const JS_ORIGEM_VIEWPORT = '(()=>{const b=Math.max(0,(window.outerWidth-window.innerWidth)/2);return{x:window.screenX+b,y:window.screenY+window.outerHeight-window.innerHeight-b,r:window.devicePixelRatio||1}})()';
-/** O ponteiro da TELA está mesmo sobre o ponto (x,y) da página? `:hover` só acompanha o mouse de verdade. */
-export const jsSobPonteiro = (x, y) => `(()=>{const e=document.elementFromPoint(${Number(x)},${Number(y)});const h=[...document.querySelectorAll(":hover")].pop();return!!(e&&h&&(e===h||e.contains(h)||h.contains(e)))})()`;
+/**
+ * O ponteiro da TELA está mesmo sobre o ponto (x,y) da página? `:hover` só acompanha o mouse de verdade.
+ * O elemento do ponto tem de estar ENTRE os `:hover`, não ser o último deles: sobre um `<label>` o
+ * navegador também marca o campo do rótulo, que vem depois no documento (medido em 23/12/2026:
+ * ponto=LABEL, último hover=INPUT, ponteiro certo e conferência recusando).
+ */
+export const jsSobPonteiro = (x, y) => `(()=>{const e=document.elementFromPoint(${Number(x)},${Number(y)});return!!e&&[...document.querySelectorAll(":hover")].includes(e)})()`;
+
+/** Diagnóstico quando o `:hover` não confere: o que está no ponto e o que a página acha que está sob o ponteiro (sem dado do contribuinte). */
+export const jsDiagnosticoPonteiro = (x, y) => `(()=>{const d=e=>e?(e.tagName+(e.id?"#"+e.id:"")+(typeof e.className==="string"&&e.className?"."+e.className.trim().split(/\\s+/).slice(0,2).join("."):"")).slice(0,60):"-";const h=[...document.querySelectorAll(":hover")];return "ponto="+d(document.elementFromPoint(${Number(x)},${Number(y)}))+" hover="+d(h[h.length-1])+" n="+h.length+" vp="+innerWidth+"x"+innerHeight+" scr="+screenX+","+screenY+" out="+outerWidth+"x"+outerHeight})()`;
 
 /** Trajeto de mão até `para`: curva com tremor, 15 a 30 pontos inteiros, o último exatamente no destino. Puro. */
 export const trajeto = (de, para, aleatorio = Math.random) => {
@@ -243,8 +258,20 @@ export const emitirCertidao = async ({ page, pedido, dormir = (ms) => new Promis
     const alvo = { x: Math.round((o.x + x) * o.r), y: Math.round((o.y + y) * o.r) };
     await levar(alvo);
     await dormir(150 + Math.random() * 250);
-    if (!await ler(jsSobPonteiro(x, y)).catch(() => false)) {
-      registro(`certidões: ponteiro da tela fora do ponto (${alvo.x},${alvo.y}); clique pelo Chrome`);
+    // A página pode ainda não ter processado o último movimento (renderer atrasado com a máquina
+    // carregada: o log de 23/12 mostrou o :hover no título enquanto o ponto era o campo). Insiste até
+    // ~2 s, com um micro-movimento de 1 px a cada volta para gerar evento novo, e volta ao ponto exato.
+    let sob = await ler(jsSobPonteiro(x, y)).catch(() => false);
+    for (let i = 0; i < 6 && !sob; i++) {
+      await tela.mover(alvo.x + (i % 2 ? -1 : 1), alvo.y);
+      await dormir(60);
+      await tela.mover(alvo.x, alvo.y);
+      await dormir(250);
+      sob = await ler(jsSobPonteiro(x, y)).catch(() => false);
+    }
+    if (!sob) {
+      const diag = await ler(jsDiagnosticoPonteiro(x, y)).catch(() => '');
+      registro(`certidões: ponteiro da tela fora do ponto (${alvo.x},${alvo.y}) [${String(diag).slice(0, 220)}]; clique pelo Chrome`);
       return false;
     }
     await tela.clicar(alvo.x, alvo.y);
@@ -345,6 +372,7 @@ export const emitirCertidao = async ({ page, pedido, dormir = (ms) => new Promis
   const porta = await esperarResposta(/^consulta\/validar-contribuinte/, 30_000);
   if (porta?.desafio) return falha('DESAFIO', 'a Receita abriu desafio de imagem na consulta');
   if (!porta) {
+    registro(`certidões: porta sem resposta [${String(await ler(JS_ESTADO_CAPTCHA).catch(() => '')).slice(0, 400)}]`);
     await evidencia('sem-resposta', await foto());
     return falha('SEM_RESPOSTA', 'a tela não chamou a Receita');
   }

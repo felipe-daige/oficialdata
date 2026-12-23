@@ -8,7 +8,7 @@ window.estudioCatalogo = function ({
   firstPage,
   preparar,
   api,
-  request,
+  resolverPessoas,
   contextoPedido,
   open,
   toast,
@@ -1136,9 +1136,13 @@ window.estudioCatalogo = function ({
         }
       }
       const docs = fichas.map(j => people[j][3]);
-      const { encontrados } = await resolve(docs);
+      const previa = await resolve(docs);
       if (!vigente()) return;
-      if (encontrados.length !== docs.length) return requisitos();
+      const alvos = [...previa.encontrados, ...previa.nao_encontrados];
+      const encontrados = fichas.map(j => ({
+        ...alvos.find(a => a.documento === people[j][3]), pessoa_id: people[j][4],
+      }));
+      if (encontrados.some(a => !a.documento)) throw Error("Confira os documentos selecionados.");
       const processos = fontes.every(i => /process|judicia/i.test(db[i].g + " " + db[i].n));
       const contexto = contextoPedido(fontes.map(i => ({
         chave: db[i].k, nome: processos ? db[i].n : services[i][0], descricao: db[i].org, marca: { logo: db[i].l },
@@ -1169,7 +1173,7 @@ window.estudioCatalogo = function ({
     }
   }
 
-  // Listas especiais, cadastros pendentes e seleção parcial conservam o formulário completo.
+  // Listas especiais e seleção parcial conservam o formulário completo.
   function requisitos() {
     const { rows, skip, cost, lines, unidades, porEixo } = calc();
     let body =
@@ -1341,8 +1345,10 @@ window.estudioCatalogo = function ({
               .join(""),
     );
   }
-  async function resolve(docs) {
-    return request("/app/consulta/nova/alvo/resolver-lote", { documentos: docs.join("\n") });
+  function resolve(docs) {
+    return resolverPessoas(docs.map(documento => ({
+      documento, id: people.find(p => p[3] === documento)?.[4],
+    })));
   }
   async function parse() {
     const docs = [
