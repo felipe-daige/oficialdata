@@ -190,6 +190,7 @@ it('respeita os tetos e mantém poucas leituras numa conta cheia', function () {
 });
 
 it('início mostra o bem ligado só pela pessoa e não o de pessoa de outra conta', function () {
+    // O filtro por pessoa é defesa em profundidade: a FK composta impede montar um bem com pessoa de outra conta.
     $pessoa = alvoRede($this->admin, '52998224725', 'Marina Prado');
     $dados = ['historico_veicular' => ['status' => 'Positiva', 'registros' => [['placa' => 'ABC1D23']]]];
     $resultado = resultadoRede($this->admin, '52998224725', $dados);

@@ -200,3 +200,27 @@ it('fichas da consulta vêm das pessoas, sem a empresa própria, a com consulta 
         ->and(array_column($lista[0]['historico'], 'chave'))->toBe(['protestos'])
         ->and($lista[1]['historico'])->toBe([]);
 });
+
+it('renomear o cliente muda o nome e a busca da ficha', function () {
+    $cliente = Cliente::create(['user_id' => $this->titular->id, 'tipo_pessoa' => 'PF',
+        'documento' => '52998224725', 'nome' => 'Marina Antiga']);
+    $cliente->update(['nome' => 'Helena Nova']);
+    $fichas = fn (string $busca) => $this->getJson(VITRINE_ESTUDIO.'/fichas?q='.urlencode($busca))->assertOk()->json('pessoas');
+
+    expect(array_column($fichas('Helena'), 'nome'))->toBe(['Helena Nova'])
+        ->and($fichas('Marina'))->toBe([]);
+});
+
+it('resultado sem cliente, participante nem pessoa entra na ficha pelo documento consultado', function () {
+    $u = $this->titular->id;
+    DB::table('pessoas')->insert(['user_id' => $u, 'documento' => '52998224725', 'nome' => 'Exemplo']);
+    $lote = ConsultaLote::create(['user_id' => $u, 'status' => 'concluido', 'total_participantes' => 1,
+        'fontes_selecionadas' => ['protestos']]);
+    $resultado = ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'alvo_documento' => '529.982.247-25',
+        'status' => 'sucesso', 'consultado_em' => now(),
+        'resultado_dados' => ['protestos' => ['protestos' => [['cartorio' => 'A']]]]]);
+
+    expect($resultado->fresh()->pessoa_id)->toBeNull();
+    $lista = $this->getJson(VITRINE_ESTUDIO.'/fichas')->assertOk()->json('pessoas');
+    expect(array_column($lista[0]['historico'], 'chave'))->toBe(['protestos']);
+});
