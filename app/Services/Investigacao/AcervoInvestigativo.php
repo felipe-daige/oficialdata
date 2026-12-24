@@ -2,7 +2,12 @@
 
 namespace App\Services\Investigacao;
 
+use App\Models\Cliente;
 use App\Models\Investigacao;
+use App\Models\Participante;
+use App\Models\Processo;
+use App\Services\Monitoramento\Estudio\CarteiraEstudio;
+use App\Services\Monitoramento\PolosProcesso;
 use App\Support\Documento;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -53,6 +58,63 @@ final class AcervoInvestigativo
     public function registrarResultados(int $conta, array $registros): bool
     {
         return $this->registrarLote($conta, $registros)[1];
+    }
+
+    /**
+     * A ficha de quem a carteira de processos liga ao processo: o participante ou, sem ele, o
+     * cliente, como no grupo por pessoa da carteira (`ListasEstudio`). Grava só o que a conta já
+     * tem, sem consulta. Documento inválido ou ausente não cria ficha: a pessoa fica no grupo.
+     */
+    public function registrarParteDoProcesso(Processo $processo): int
+    {
+        return $this->registrarProcessos((int) $processo->user_id, [$processo]);
+    }
+
+    /**
+     * As fichas dos processos que a carteira já tinha antes de a ficha nascer com o vínculo.
+     * Idempotente: ficha e origem são únicas, e o nome só preenche ficha sem nome.
+     */
+    public function preencherFichasDaCarteira(int $conta): int
+    {
+        $registrados = 0;
+        app(CarteiraEstudio::class)->visiveis($conta)
+            ->where(fn ($q) => $q->whereNotNull('participante_id')->orWhereNotNull('cliente_id'))
+            ->select(['id', 'user_id', 'participante_id', 'cliente_id', 'fonte_chave', 'polos'])
+            ->chunkById(500, function ($processos) use ($conta, &$registrados) {
+                $registrados += $this->registrarProcessos($conta, $processos->all());
+            });
+
+        return $registrados;
+    }
+
+    /** @param  list<Processo>  $processos */
+    private function registrarProcessos(int $conta, array $processos): int
+    {
+        $ids = fn (string $campo) => array_values(array_unique(array_filter(array_map(fn ($p) => $p->{$campo}, $processos))));
+        // Cadastro de outra conta não conta, como no agrupamento da carteira.
+        $participantes = Participante::where('user_id', $conta)->whereKey($ids('participante_id'))
+            ->get(['id', 'documento', 'razao_social'])->keyBy('id');
+        $clientes = Cliente::where('user_id', $conta)->whereKey($ids('cliente_id'))
+            ->get(['id', 'documento', 'tipo_pessoa', 'nome', 'razao_social', 'nome_fantasia'])->keyBy('id');
+        $polos = app(PolosProcesso::class);
+        $registros = [];
+        foreach ($processos as $processo) {
+            $parte = $participantes->get($processo->participante_id) ?? $clientes->get($processo->cliente_id);
+            $doc = Documento::normalizar((string) $parte?->documento);
+            if (! $parte || ! Documento::valido($doc)) {
+                continue;
+            }
+            $nome = trim((string) ($parte instanceof Cliente ? $parte->nomeExibicao() : $parte->razao_social));
+            $registros[] = [
+                'documento' => $doc, 'nome' => $nome, 'tipo' => 'processo', 'ref' => (string) $processo->id,
+                'fonte' => (string) ($processo->fonte_chave ?: 'processo'),
+                // O polo em que o nome aparece. Sem casamento seguro, "parte", sem chutar o lado.
+                'papel' => ($nome !== '' ? $polos->ladoDoCliente($processo, $nome)['papel'] ?? null : null) ?? 'parte',
+            ];
+        }
+        $this->registrarLote($conta, $registros);
+
+        return count($registros);
     }
 
     /** Documentos do bloco ou da rede. Na ficha, a partida já pertence ao acervo. */

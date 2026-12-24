@@ -4,7 +4,8 @@ import { chromium } from "./Admin/playwright.mjs";
 import { componentes, conferirGaveta, escaparGaveta, separadoresVisiveis } from "./estudio-componentes.mjs";
 import { caminhoPublico, evidencias } from "../Frontend/support/caminhos.mjs";
 
-// O Início: a faixa da busca, os doze atalhos e o que retomar. A 1440x900 tudo cabe sem rolar.
+// O Início: a faixa da busca com partículas, os doze atalhos e o que retomar. A 1440x900 tudo cabe sem rolar.
+// Enquanto se digita, a busca reconhece o tipo, acende os atalhos que servem e apaga os outros.
 const base = "/app/investigacao/estudio";
 const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
     .replace(/{{.*?}}/g, "test").replace('data-saldo="test"', 'data-saldo="150"');
@@ -149,8 +150,67 @@ try {
             }
             assert.equal(await p.locator(".inicioMudou .inicioLinha").first().getAttribute("href"), "/app/monitoramento?estudio=1#mudanca/a1");
             assert.match(await p.locator(".inicioMudou .inicioLinha").first().innerText(), /Marina Teles Andrade[\s\S]*Protesto Novo[\s\S]*Hoje/);
+            // As partículas: um canvas com medida real, à direita da faixa ou entre o título e a busca.
+            const palco = await p.locator(".inicioPalco canvas").evaluate(cv => {
+                const r = cv.getBoundingClientRect(), faixa = cv.closest(".inicioFaixa").getBoundingClientRect();
+                return { w: r.width, h: r.height, px: cv.width, direita: Math.round(faixa.right - r.right), escuro: !!cv.closest('[data-tema="escuro"]') };
+            });
+            assert.ok(palco.w > 0 && palco.h > 0 && palco.px > 0, "O canvas das partículas tem tamanho");
+            assert.ok(palco.escuro, "A faixa é azul-marinho: o motor desenha no modo escuro");
+            if (celular) assert.equal(palco.h, 112);
+            else assert.ok(palco.w === 600 && palco.direita === 0, "600 px colados à direita da faixa");
+            const dicas = () => p.locator(".inicioDica").allInnerTexts();
+            if (!celular) assert.deepEqual((await dicas()).slice(0, 4), ["Endereços e Telefones", "Imóveis e Veículos", "Protestos e PGFN", "Sócios e Parentes"]);
+            else assert.equal(await visiveis(".inicioDica"), 0, "No celular os atalhos não têm dica");
             await conferirTela("inicio");
             await foto("1-inicio");
+
+            // CPF: acendem os dez atalhos que servem para pessoa, a Matrícula e a Checagem apagam.
+            const botaoBusca = p.locator("#quick .primary");
+            const acesos = () => p.locator(".inicioAtalho.inicioAceso").evaluateAll(els => els.map(el => el.dataset.atalho));
+            const apagados = () => p.locator(".inicioAtalho.inicioApagado").evaluateAll(els => els.map(el => el.dataset.atalho));
+            await p.fill("#target", "123.456.789-09");
+            assert.equal((await acesos()).length, 10);
+            assert.deepEqual(await apagados(), ["matricula", "checagem"]);
+            assert.equal(await p.innerText(".inicioChip"), "CPF Válido");
+            assert.equal(await botaoBusca.innerText(), celular ? "Investigar" : "Investigar Pessoa");
+            assert.equal(await p.locator(".inicioVoltar").isVisible(), false);
+            if (!celular) {
+                assert.equal(await p.innerText(".inicioConta"), "10 Atalhos Servem para Pessoa");
+                assert.equal(await atalho("vinculos").locator(".inicioDica").innerText(), "Empresas e Parentes");
+                assert.equal(await atalho("matricula").evaluate(el => getComputedStyle(el).opacity), "0.32");
+            }
+            await conferirTela("cpf");
+            await foto("5-cpf");
+
+            // CNPJ de um caso da conta: acende a Checagem e diz em que caso já está.
+            await p.fill("#target", "11.222.333/0001-81");
+            assert.ok((await acesos()).includes("checagem"), "CNPJ acende a Checagem");
+            assert.match(await p.innerText(".inicioChip"), /Horizonte Engenharia/);
+            assert.equal(await botaoBusca.innerText(), celular ? "Investigar" : "Investigar Empresa");
+            if (!celular) assert.match(await p.innerText(".inicioConta"), /^Já Está no Seu Caso Horizonte Engenharia/);
+            await conferirTela("cnpj");
+            await foto("6-cnpj");
+
+            // Matrícula e nome também são reconhecidos; algo incompleto só pede para continuar.
+            await p.fill("#target", "Matrícula 13851, Curitiba");
+            assert.equal(await p.innerText(".inicioChip"), "Matrícula Reconhecida");
+            assert.deepEqual(await acesos(), ["rural", "matricula", "acompanhar", "novo"]);
+            await p.fill("#target", "Marina Prado");
+            assert.equal(await p.innerText(".inicioChip"), "Busca por Nome");
+            assert.equal(await botaoBusca.innerText(), celular ? "Investigar" : "Achar Esta Pessoa");
+            await p.fill("#target", "5299");
+            assert.equal(await p.innerText(".inicioChip"), "Continue Digitando");
+            assert.deepEqual([await acesos(), await apagados()], [[], []]);
+
+            // Limpar volta ao normal.
+            await p.fill("#target", "");
+            assert.deepEqual([await acesos(), await apagados()], [[], []]);
+            assert.equal(await p.locator(".inicioLeitura").isVisible(), false);
+            assert.equal(await p.locator(".inicioVoltar").isVisible(), true);
+            assert.equal(await botaoBusca.innerText(), "Investigar");
+            if (!celular) assert.equal((await dicas())[3], "Sócios e Parentes");
+            await conferirTela("limpo");
 
             // Ver Mais abre os outros quatro no mesmo lugar.
             if (celular) {
@@ -192,12 +252,13 @@ try {
             // Investigar abre a gaveta de Adicionar com o termo, como antes.
             await abrir();
             await p.fill("#target", "Marina");
-            await p.getByRole("button", { name: "Investigar", exact: true }).click();
+            await p.click("#quick .primary");
             assert.equal(await p.locator("dialog.gaveta[open] #findPerson").inputValue(), "Marina");
             await p.keyboard.press("Escape");
             await p.locator("dialog[open]").waitFor({ state: "detached" });
 
-            // Voltar a e Continuar abrem o caso.
+            // Voltar a e Continuar abrem o caso. Com algo digitado, Voltar a dá lugar à leitura da busca.
+            await p.fill("#target", "");
             await p.locator(".inicioPilula").first().click();
             await p.waitForURL(u => u.hash === "#resumo/11");
             if (!celular) {
