@@ -163,7 +163,7 @@ class FecharLoteService
             // Marca da API e plano da busca nacional sobrevivem ao fechamento: o acompanhamento,
             // o consumo e o webhook leem `api_slug` depois daqui.
             // `documento_parceiro`: referência e preço do documento do parceiro isento (`DocumentosApi`).
-            foreach (['api_slug', 'busca_nacional', 'reaproveitado_de', 'documento_parceiro', 'relatorio_parceiro'] as $chavePreservada) {
+            foreach (['api_slug', 'busca_nacional', 'reaproveitado_de', 'documento_parceiro', 'relatorio_parceiro', 'kyc'] as $chavePreservada) {
                 if (isset($lote->resultado_resumo[$chavePreservada])) {
                     $resumo[$chavePreservada] = $lote->resultado_resumo[$chavePreservada];
                 }

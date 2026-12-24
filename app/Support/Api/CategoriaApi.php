@@ -77,6 +77,7 @@ class CategoriaApi
      */
     private const SEM_CHAVE = [
         'busca-processual-nacional' => 'processual',
+        'kyc-empresa' => 'fiscal',
     ];
 
     public static function chaveGrupoDe(EspecificacaoApi $spec): string

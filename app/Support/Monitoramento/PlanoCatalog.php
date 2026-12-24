@@ -2,6 +2,8 @@
 
 namespace App\Support\Monitoramento;
 
+use App\Support\Kyc\ComposicaoKycEmpresa;
+
 final class PlanoCatalog
 {
     /**
@@ -176,6 +178,27 @@ final class PlanoCatalog
                 'is_gratuito' => false,
                 'is_active' => false,
                 'ordem' => 99,
+            ],
+            // KYC de empresa: só a entrada de catálogo (nome, descrição). 🔴 `is_active` false PARA SEMPRE:
+            // ligado, entra nas listas de plano e nos aceites antigos, que cobram `custo_creditos` fixo e
+            // rodam tudo sem prazo. Quem vende é a tela própria e a API, pelo `PrecoKyc`; quem abre é a
+            // spec (`EspecificacaoKycEmpresa`).
+            [
+                'codigo' => 'kyc_empresa',
+                'nome' => 'KYC de empresa',
+                'descricao' => 'Processos, cobranças, dívidas e débito trabalhista do CNPJ, com 5 minutos por CNPJ a partir do início do processamento dele',
+                'consultas_incluidas' => ComposicaoKycEmpresa::fontes(),
+                'etapas' => [
+                    ['numero' => 1, 'chave' => 'inicializacao', 'label' => 'Preparando consulta'],
+                    ['numero' => 2, 'chave' => 'cadastrais', 'label' => 'Dados cadastrais'],
+                    ['numero' => 3, 'chave' => 'dividas_cobrancas', 'label' => 'Dívidas e cobranças'],
+                    ['numero' => 4, 'chave' => 'processos', 'label' => 'Processos'],
+                    ['numero' => 0, 'chave' => 'finalizacao', 'label' => 'Salvando resultados'],
+                ],
+                'custo_creditos' => 2.90,
+                'is_gratuito' => false,
+                'is_active' => false,
+                'ordem' => 6,
             ],
         ];
     }

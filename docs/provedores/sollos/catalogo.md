@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-21
+atualizado: 2026-12-23
 owner: Felipe
 tags: [provedor, sollos, catalogo, preco]
 ---
@@ -57,7 +57,7 @@ cadastral licenciado e veículos para os relatórios. A proposta da Consultei fi
 | 41 | SCPC Básico PF (SCPC Net) | R$ 0,20 |
 | 39 | Protesto Nacional Provedor 01 PF | R$ 0,28 |
 | 142 | Protesto Nacional New PF | R$ 0,49 |
-| 32 | Consulta Quod PF | R$ 0,69 |
+| 32 | Consulta Quod PF (Restritivo + Ações; fonte interna `quod_restritivo_acoes`) | R$ 0,69 |
 | 53 | Protesto Nacional + Informações PF | R$ 0,79 |
 | 35 | Protesto Nacional Provedor 02 PF | R$ 0,79 |
 | 49 | SCPC Net + Protesto + Score PF — **no ar como `credito_score_pf`** | R$ 0,89 |
@@ -83,7 +83,7 @@ cadastral licenciado e veículos para os relatórios. A proposta da Consultei fi
 | 60 | Protesto Nacional + Informações PJ | R$ 0,79 |
 | 143 | Protesto Nacional New PJ | R$ 0,79 |
 | 36 | Protesto Nacional Provedor 02 PJ | R$ 0,79 |
-| 34 | Quod Restritivo PJ | R$ 0,89 |
+| 34 | Quod Restritivo PJ (Restritivo + Ações; fonte interna `quod_restritivo_acoes`) | R$ 0,89 |
 | 58 | SCPC Net + Protesto PJ | R$ 0,89 |
 | 88 | Define Risco Positivo + Score PJ — **no ar como `credito_score_pj`** | R$ 1,29 |
 | 78 | Boa Vista + Quod + Ações PJ — **INATIVA** na tabela | R$ 1,75 |

@@ -172,6 +172,7 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\CreditoScorePfFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CreditoScorePjFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CadastroQuodFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\QuodRestritivoAcoesFonte,
             new \App\Services\Consultas\Fontes\Veicular\ConsultaVeicularNacionalFonte,
             new \App\Services\Consultas\Fontes\Veicular\BuskarTotalFonte,
             new \App\Services\Consultas\Fontes\Veicular\RecallFonte,

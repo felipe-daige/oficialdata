@@ -19,6 +19,7 @@ use App\Services\Consultas\PausaProvedor;
 use App\Services\Consultas\Persistencia\PersistenciaCnpj;
 use App\Services\Consultas\ThrottleProvider;
 use App\Support\Consultas\MetadadosFonte;
+use App\Support\Consultas\PrazoDoAlvo;
 use App\Support\Documento;
 use App\Support\Pdf\OrigemComprovante;
 use Illuminate\Bus\Batchable;
@@ -82,6 +83,9 @@ class ProcessarConsultaJob implements ShouldQueue
     public bool $esperaVagaApi = false;
 
     public int $posicaoEsperaApi = 0;
+
+    /** Prazo deste alvo (`resultado_resumo.prazo_segundos` do lote); só existe durante o `handle()`. */
+    private ?PrazoDoAlvo $prazo = null;
 
     public function __construct(
         public int $loteId,
@@ -610,6 +614,11 @@ class ProcessarConsultaJob implements ShouldQueue
         $caminhoDireto = app(\App\Services\Consultas\CaminhoDiretoResolver::class);
 
         $loteRede = \App\Models\ConsultaLote::find($this->loteId);
+        // Reteste de pendência fica de fora: quem é dona do valor retido é a pendência.
+        $prazoSegundos = (int) ($loteRede?->resultado_resumo['prazo_segundos'] ?? 0);
+        $this->prazo = $prazoSegundos > 0 && ! $this->retesteDePendencia ? PrazoDoAlvo::iniciar($prazoSegundos) : null;
+        $kycLote = isset($loteRede?->resultado_resumo['kyc']) && ! $this->retesteDePendencia && $this->precosVenda !== null;
+
         $redeExecucao = [
             'tab_id' => $this->tabId,
             'iniciado_em' => $loteRede?->updated_at?->toIso8601String(),
@@ -825,6 +834,19 @@ class ProcessarConsultaJob implements ShouldQueue
                 continue;
             }
 
+            // Prazo do alvo estourado: a fonte nem começa e o que foi cobrado por ela volta.
+            if ($this->prazo?->estourou()) {
+                $persistencia->marcarErroFonte(
+                    $this->loteId, $this->alvoTipo, $this->alvoId, $fonte->chave(), 'integracao', 'nao_consultado',
+                    mensagem: 'Não consultado dentro do prazo de '.intdiv($prazoSegundos, 60)
+                        .' minutos. O valor desta parte foi devolvido.',
+                );
+                $creditosFalhos += $this->valorEstornavel($fonte->chave(), 0.0);
+                $fontesFalhas[$this->chaveVendida($fonte->chave())] = true;
+
+                continue;
+            }
+
             // CND Municipal: injeta a inscrição municipal (IM) no alvo ANTES do aplicavelPara.
             // Prefeituras que exigem IM (ex.: Ribeirão Preto/SP) só consultam com esse número; o
             // aplicavelPara abaixo usa a IM já resolvida pra decidir se pula (sem IM → INDISPONIVEL,
@@ -1014,6 +1036,16 @@ class ProcessarConsultaJob implements ShouldQueue
         // O que não conseguir ser pendurado volta pro estorno, para o cliente nunca ficar sem o
         // dado E sem o dinheiro.
         $creditosFalhos += $this->pendurarFontes($penduraveis, $alvo, $fontesFalhas);
+
+        // KYC de empresa: a parte que a resposta mostra como `nao_consultado` (INDETERMINADO, bloco sem
+        // "consta" nem "nada consta") volta ao saldo como a que falhou, que é o que o contrato publica. O
+        // alvo nunca recebe mais do que pagou. Lote sem `kyc` não passa aqui.
+        if ($kycLote) {
+            $creditosFalhos = min(
+                $creditosFalhos + $this->estornoKycSemResposta($fontesFalhas),
+                round(array_sum($this->precosVenda), 2),
+            );
+        }
 
         // Estorno preciso: total por participante (overwrite = idempotente em retry do job).
         // Somado por FecharLoteService ao fechar o lote. Ver project_camada_consultas_laravel.
@@ -2624,6 +2656,12 @@ class ProcessarConsultaJob implements ShouldQueue
                 // Backoff crescente: a espera-alvo cresce com o nº da tentativa (15s, 30s, ...);
                 // desconta o tempo já decorrido desde a falha (fontes seguintes já "gastaram" parte).
                 $espera = ($cooldown * $t) - (microtime(true) - $r['falhouEm']);
+                // Nova tentativa que não cabe no prazo do alvo não começa.
+                if ($this->prazo && ($this->prazo->estourou() || $this->prazo->restante() < max($cooldown, $espera))) {
+                    $aindaFalhando[] = $r;
+
+                    continue;
+                }
                 if ($espera > 0) {
                     usleep((int) ($espera * 1_000_000));
                 }
@@ -2702,7 +2740,8 @@ class ProcessarConsultaJob implements ShouldQueue
         // `estornado: true` com o valor RETIDO, e o resultado mudava depois do `200` quando a
         // pendência entregava (amostra #1128, Felipe 11/11/2026: "corrija o tribunal que fica
         // esperando nova tentativa"). Quem quer o tribunal de novo repete a busca.
-        if ($this->fatiaDoJob() !== null) {
+        // Alvo com prazo, a mesma conduta: quem prometeu resposta em minutos devolve na hora.
+        if ($this->fatiaDoJob() !== null || $this->prazo !== null) {
             $valor = 0.0;
             foreach ($penduraveis as $chave => $item) {
                 $valor += $item['valor'];
@@ -2757,6 +2796,31 @@ class ProcessarConsultaJob implements ShouldQueue
             ->whereIn('tipo', array_unique([$chaveFonte, $this->chaveVendida($chaveFonte)]))
             ->where($this->alvoTipo === 'cliente' ? 'cliente_id' : 'participante_id', $this->alvoId)
             ->exists();
+    }
+
+    /**
+     * Parte paga do KYC que respondeu sem veredito ({@see \App\Services\Api\Kyc\ResultadoKycEmpresa::semResposta()}):
+     * devolve o preço dela, como a fonte que falhou. A que já entrou no estorno fica de fora.
+     *
+     * @param  array<string, true>  $fontesFalhas
+     */
+    private function estornoKycSemResposta(array &$fontesFalhas): float
+    {
+        $escopo = $this->alvoTipo === 'cliente' ? 'cliente_id' : 'participante_id';
+        $dados = (array) (\App\Models\ConsultaResultado::where('consulta_lote_id', $this->loteId)
+            ->where($escopo, $this->alvoId)->first(['resultado_dados'])?->resultado_dados ?? []);
+
+        $valor = 0.0;
+        foreach ((array) $this->precosVenda as $chave => $preco) {
+            if ((float) $preco <= 0 || isset($fontesFalhas[$chave])
+                || ! \App\Services\Api\Kyc\ResultadoKycEmpresa::semResposta($dados, (string) $chave)) {
+                continue;
+            }
+            $valor += (float) $preco;
+            $fontesFalhas[$chave] = true;
+        }
+
+        return $valor;
     }
 
     /** @return array{float, array<string, true>} */

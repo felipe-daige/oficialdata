@@ -17,6 +17,7 @@ use App\Services\PricingCatalogService;
 use App\Services\SaldoService;
 use App\Support\Consultas\EixoFranquia;
 use App\Support\Consultas\MargemOnrResolver;
+use App\Support\Kyc\PrecoKyc;
 use App\Support\Planos\EscadaPlanos;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Log;
@@ -66,7 +67,7 @@ class ExecutarLoteAvulsoService
         // Busca processual nacional (API, 11/11/2026) também trava: a cotação decide se a busca sai
         // pela cota (R$ 0 + 1 unidade), e entre ela e a reserva outro lote não pode levar a unidade.
         if (\App\Support\Planos\EscadaPlanos::ativa($user) || \App\Support\Planos\EscadaPlanos::investigativo($user)
-            || ! empty($opcoes['busca_nacional'])) {
+            || ! empty($opcoes['busca_nacional']) || ! empty($opcoes['kyc'])) {
             return \Illuminate\Support\Facades\DB::transaction(function () use ($user, $matriz, $opcoes) {
                 $conta = $user->accountOwner()->ownedAccount;
                 if ($conta) {
@@ -106,8 +107,28 @@ class ExecutarLoteAvulsoService
         $precosPorAlvo = [];
         $buscaNacional = ! empty($opcoes['busca_nacional']);
         $cotacoesBusca = [];
+        // KYC de empresa: preço por CNPJ (`PrecoKyc`, a faixa avança dentro do lote), fora da cota e do
+        // volume. Cotado aqui, sob a trava da conta, para dois pedidos não pegarem a mesma faixa. Fonte
+        // fora do ar não entra na linha do CNPJ nem é cobrada; as que ficam somam o total do CNPJ.
+        $kyc = $opcoes['kyc'] ?? null;
+        if ($kyc !== null) {
+            $precosKyc = app(PrecoKyc::class)->precificar(
+                $user->accountOwner()->ownedAccount,
+                $kyc['partes'],
+                $alvos->map(fn (array $alvo) => $matriz->fontesDe($alvo))->values()->all(),
+            );
+        }
+        // Os dois têm preço próprio do pedido: não disputam cota célula a célula nem contam volume.
+        $precoFechado = $buscaNacional || $kyc !== null;
         foreach ($alvos as $alvo) {
             $chaveAlvo = Matriz::chaveDe($alvo);
+            if ($kyc !== null) {
+                ['precos' => $porFonte, 'total' => $total] = $precosKyc[count($precosPorAlvo)];
+                $precosPorAlvo[$chaveAlvo] = ['precos' => $porFonte, 'total' => $total, 'bruto' => $total,
+                    'desconto_reais' => 0.0, 'kit' => null];
+
+                continue;
+            }
             if ($buscaNacional) {
                 // 🔴 Preço por BUSCA, não por tribunal ({@see \App\Support\Api\PrecoBuscaNacional}):
                 // o total rateado vira o `precosVenda` do job, e o estorno por fonte que já existe
@@ -147,14 +168,14 @@ class ExecutarLoteAvulsoService
         // A busca nacional não disputa a cota célula a célula: ela é UMA unidade, já decidida na
         // cotação acima e reservada depois de o lote nascer (`reservarBusca`).
         ['precos_por_alvo' => $precosPorAlvo, 'cobertas' => $celulasCobertas, 'cota_onr' => $cotaOnr, 'cota_onr_taxa' => $cotaOnrTaxa] =
-            $buscaNacional
+            $precoFechado
                 ? ['precos_por_alvo' => $precosPorAlvo, 'cobertas' => [], 'cota_onr' => [], 'cota_onr_taxa' => []]
                 : $this->aplicarFranquia($user, $precosPorAlvo, $semCota, $alvosPorChave);
 
         // Desconto por VOLUME no mês (07/12/2026): cada célula paga ganha a posição dela no mês da
         // conta e é repreçada nessa faixa. A posição viaja no alvo do job e vira linha no ledger.
         ['precos_por_alvo' => $precosPorAlvo, 'posicoes' => $posicoesVolume, 'registros' => $registrosVolume] =
-            $buscaNacional
+            $precoFechado
                 ? ['precos_por_alvo' => $precosPorAlvo, 'posicoes' => [], 'registros' => []]
                 : $this->aplicarVolume($user, $precosPorAlvo, $celulasCobertas, $alvosPorChave);
 
@@ -231,7 +252,14 @@ class ExecutarLoteAvulsoService
                 'total_participantes' => $totalAlvos,
                 'creditos_cobrados' => $custoTotal,
                 'tab_id' => $tabId,
-                'resultado_resumo' => isset($opcoes['api_slug'])
+                'resultado_resumo' => $kyc !== null
+                    ? array_filter(['api_slug' => $opcoes['api_slug'] ?? null]) + [
+                        // Só CNPJ que levou o pacote inteiro conta no volume do mês (`PrecoKyc`).
+                        'kyc' => ['partes' => $kyc['partes'], 'pacotes' => count(array_filter(array_column($precosKyc, 'pacote')))],
+                        // Lido pelo job (`PrazoDoAlvo`), por isso nasce com o lote, antes do dispatch.
+                        'prazo_segundos' => (int) config('api.kyc_empresa.prazo_segundos'),
+                    ]
+                    : (isset($opcoes['api_slug'])
                     // Marca de QUAL API criou o lote (busca nacional, 11/11/2026): o lote multi-fonte
                     // não se deixa deduzir pela fonte, e o acompanhamento, o consumo e o webhook
                     // leem esta chave antes da dedução. Ver `App\Support\Api\ApiDoLote`.
@@ -257,7 +285,7 @@ class ExecutarLoteAvulsoService
                         ], fn ($v) => $v !== null) : null,
                     ], fn ($v) => $v !== null)
                     : (isset($opcoes['cnd_multiuf']) ? ['cnd_multiuf' => $opcoes['cnd_multiuf']]
-                    : (! empty($opcoes['telefone_direto']) ? ['telefone_direto' => true] : null)),
+                    : (! empty($opcoes['telefone_direto']) ? ['telefone_direto' => true] : null))),
                 // QUEM criou este lote. Até 2026-08-31 o `$modo` só ia para o log, e o fechamento
                 // não tinha como saber se devia chamar o webhook do cliente — a mesma fonte é
                 // vendida na tela, então inferir pela fonte faria o ERP dele reagir a um clique

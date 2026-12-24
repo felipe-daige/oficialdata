@@ -75,7 +75,7 @@ class ResolvedorAlvoApi
      *
      * @return array{tipo: string, id: int, nome: ?string}
      */
-    public function resolverAlvo(User $user, string $documento, string $tipoPessoa, ?string $nome, ?int $clienteId): array
+    public function resolverAlvo(User $user, string $documento, string $tipoPessoa, ?string $nome, ?int $clienteId, string $fonte = 'api_publica'): array
     {
         $existente = $this->alvoExistente($user, $documento);
         if ($existente !== null) {
@@ -88,7 +88,7 @@ class ResolvedorAlvoApi
         // declaração para guardar. `origem_tipo = MANUAL` + `origem_ref.fonte = api_publica` é o
         // que sobra para dizer de onde o alvo veio. Alvo criado pela TELA continua gravando o
         // bloco — lá a declaração existe.
-        $ref = ['fonte' => 'api_publica', 'criado_em' => now()->toIso8601String()];
+        $ref = ['fonte' => $fonte, 'criado_em' => now()->toIso8601String()];
 
         $participante = Participante::create([
             'user_id' => $user->id,

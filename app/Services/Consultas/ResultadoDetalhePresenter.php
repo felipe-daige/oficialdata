@@ -260,6 +260,7 @@ class ResultadoDetalhePresenter
         'credito_score_pf',
         'credito_score_pj',
         'cadastro_quod',
+        'quod_restritivo_acoes',
         'renda_presumida',
         // Serasa (AppConsultaAi, 21/11/2026), fora de venda: card genérico da família, ver
         // `blocoAppConsultaAi()`.
@@ -945,6 +946,7 @@ class ResultadoDetalhePresenter
         'credito_score_pf' => 'SCORE-PF',
         'credito_score_pj' => 'SCORE-PJ',
         'cadastro_quod' => 'QUOD',
+        'quod_restritivo_acoes' => 'COBR',
         'renda_presumida' => 'RENDA',
         'ibama_embargos' => 'IBAMA-EMB',
         'ibama_debitos' => 'IBAMA-DEB',
@@ -1369,6 +1371,7 @@ class ResultadoDetalhePresenter
         'credito_score_pf' => 'O bureau de crédito (base privada)',
         'credito_score_pj' => 'O bureau de crédito (base privada)',
         'cadastro_quod' => 'O bureau de crédito Quod (base privada)',
+        'quod_restritivo_acoes' => 'O bureau de crédito Quod (base privada)',
         'renda_presumida' => 'O bureau de crédito (base privada)',
         'ibama_embargos' => 'O Instituto Brasileiro do Meio Ambiente (IBAMA)',
         'ibama_debitos' => 'O Instituto Brasileiro do Meio Ambiente (IBAMA)',
@@ -1615,7 +1618,7 @@ class ResultadoDetalhePresenter
     private const SEM_VEREDITO = FonteSemVeredito::CHAVES;
 
     /** Fontes de bureau de crédito (Sollos, 2026-10-07): o card diz o fato, não o código Positiva/Negativa. */
-    private const CREDITO_BUREAU = ['credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'renda_presumida'];
+    private const CREDITO_BUREAU = ['credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'quod_restritivo_acoes', 'renda_presumida'];
 
     /**
      * Chave VENDIDA → chave do caminho de execução DIRETO (portal do órgão, sem provedor).
@@ -2377,6 +2380,7 @@ class ResultadoDetalhePresenter
                 'credito_score_pf',
                 'credito_score_pj',
                 'cadastro_quod',
+                'quod_restritivo_acoes',
                 'renda_presumida',
                 'tjmg_processos',
                 'sefaz_mg_cadin',
@@ -5353,6 +5357,9 @@ class ResultadoDetalhePresenter
             'praca' => 'Base',
             'contato' => 'Contato',
             'visto_em' => 'Visto pela base em',
+            // Cobranças no Quod: uma linha por relação (negativações, ações, falências, cheques).
+            'relacao' => 'Relação',
+            'ocorrencias' => 'Ocorrências',
             // Histórico Veicular (Direct Data): a linha é o VEÍCULO. Sem estes rótulos o presenter
             // descartava os quatro campos e imprimia "Registro retornado pela fonte." três vezes —
             // o cliente pagou, a origem devolveu placa e chassi, e a tela não mostrou nenhum dos

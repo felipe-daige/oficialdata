@@ -44,7 +44,11 @@
     </header>
 
     <section class="ca-console" aria-label="Adicionar alvo">
-        <div class="ca-busca-intro"><p class="ca-sobretitulo">Seleção de alvos</p><h1>Quem você vai consultar?</h1><p>Adicione pessoas e empresas ou escolha na sua carteira.</p></div>
+        <div class="ca-busca-intro"><p class="ca-sobretitulo">Seleção de alvos</p><h1>Quem você vai consultar?</h1><p>Adicione pessoas e empresas ou escolha na sua carteira.</p>
+            @if($kycLiberado ?? false)
+                <p><a href="{{ route('app.consulta.kyc') }}" class="ca-link" data-link>KYC de empresa: cole uma lista de CNPJ</a></p>
+            @endif
+        </div>
         <div class="ca-entradas">
             <div class="ca-entradas-cabecalho">
                 <p class="ca-rotulo">Outras formas de consultar</p>

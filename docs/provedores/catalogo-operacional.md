@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-21
+atualizado: 2026-12-23
 owner: OficialData
 tags: [provedor, catalogo, inventario]
 ---
@@ -366,4 +366,5 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `credito_score_pf` | [sollos](sollos/README.md) (bureau de crédito, base privada) | `sollos` | PF |
 | `credito_score_pj` | [sollos](sollos/README.md) (bureau de crédito, base privada) | `sollos` | PJ |
 | `cadastro_quod` | [sollos](sollos/README.md) (bureau Quod, base privada) | `sollos` | PF, PJ |
+| `quod_restritivo_acoes` | [sollos](sollos/README.md) (bureau Quod, base privada) | `sollos` | PF, PJ |
 | `renda_presumida` | [sollos](sollos/README.md) (bureau de crédito, base privada) | `sollos` | PF |
