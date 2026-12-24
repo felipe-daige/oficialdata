@@ -142,7 +142,7 @@ function weekView(day, espera) {
                  .join("")}</div>`,
      )
      .join("")}</div>
- <div class="weekPhone">${weekStrip(day, "changeDay")}${agendaDay(day, espera)}</div></section><div class="between"><div class="flex calendarLegend">${categories.map((s, k) => `<span class="cat${k}">${s}</span>`).join("")}</div><small class="weekHint">Ao arrastar para outro dia, o horário é mantido.</small></div>`;
+ <div class="weekPhone">${weekStrip(day, "changeDay", espera)}${agendaDay(day, espera)}</div></section><div class="between"><div class="flex calendarLegend">${categories.map((s, k) => `<span class="cat${k}">${s}</span>`).join("")}</div><small class="weekHint">Ao arrastar para outro dia, o horário é mantido.</small></div>`;
 }
 
 function calendarList(day, list, espera) {
