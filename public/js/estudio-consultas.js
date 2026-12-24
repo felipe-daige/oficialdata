@@ -168,6 +168,17 @@ window.estudioConsultas = function ({
     shadow.append(document.querySelector("#catalogTemplate").content.cloneNode(true));
     const surface = shadow.querySelector(".surface");
     surface.classList.toggle("dark", document.body.classList.contains("dark"));
+    // Folha dentro do Shadow DOM não segura a pintura: sem esperar, o primeiro quadro
+    // mostrava ícones e botões crus. A busca dos dados começa ao mesmo tempo.
+    const folhas = [...shadow.querySelectorAll('link[rel="stylesheet"]')].filter(link => !link.sheet)
+      .map(link => new Promise(resolve => {
+        link.addEventListener("load", resolve, { once: true });
+        link.addEventListener("error", resolve, { once: true });
+      }));
+    if (folhas.length) {
+      surface.style.visibility = "hidden";
+      Promise.all(folhas).then(() => surface.style.removeProperty("visibility"));
+    }
     const history = location.hash === "#consultas/historico";
     const box = shadow.getElementById(history ? "archive" : "list");
     shadow.getElementById("main").hidden = history;
