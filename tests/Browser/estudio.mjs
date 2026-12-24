@@ -359,8 +359,10 @@ try {
                 return route.fulfill({ json: { id: 1, nome: caso.nome, layout: {}, revisao: 0, fichas: [responses.ficha.p] } });
             if (path.endsWith("/resumo/1/ligacoes"))
                 return route.fulfill({ json: { ...responses.caso, fichas: [responses.ficha.p] } });
-            if (path.endsWith("/estudio/rede"))
-                return route.fulfill({ json: { alvos: [], descobertas: [], cursor: "0.", recente: null, visiveis: null } });
+            if (path.endsWith("/estudio/inicio")) {
+                const recentes = responses.lista.casos.slice(0, 3).map(c => ({ ...c, estado: "Em Andamento" }));
+                return route.fulfill({ json: { casos: recentes, voltar: recentes, mudancas: [], atalhos: {} } });
+            }
             const data = responses[path.split("/")[4]];
             return data ? route.fulfill({ json: data }) : route.abort();
         });
@@ -375,7 +377,7 @@ try {
         );
         await p.goto("http://localhost/app/investigacao/estudio");
         await p.waitForSelector(".goals");
-        // No celular o Início mostra a rede e os atalhos, sem Casos Recentes, Registro de Imóveis e Consultas em Destaque.
+        // No celular o Início mostra a busca, os atalhos e o que mudou, sem Continuar de Onde Parou.
         const resumos = width > 760;
         const recentes = () => p.locator("#recent a").first().waitFor({ state: resumos ? "visible" : "attached" });
         const plan = p.locator("#rail .studioPlan");
@@ -492,11 +494,13 @@ try {
             assert.ok(await p.isVisible("#studioHeader #theme"));
             const oneLine = (el) => el.scrollWidth <= el.clientWidth + 1 &&
                 el.getBoundingClientRect().height < parseFloat(getComputedStyle(el).fontSize) * 2;
-            if (resumos) assert.ok(await p.locator("#recent .stack .sub").last().evaluate(oneLine));
-            else assert.equal(await p.locator(".inicioRedeResumo").isVisible(), false);
-            await conferirCor(p.locator("#odstudio .inicioRedeIcone svg").first(), "var(--icone-bloco)");
+            if (resumos) assert.ok(await p.locator("#recent .inicioTexto span").last().evaluate(oneLine));
+            else assert.equal(await p.locator(".inicioContinuar").isVisible(), false);
+            await conferirCor(p.locator("#odstudio .inicioIcone svg").first(), "var(--icone-bloco)");
             await capture("inicio-" + theme);
             await act("goal:1");
+            // A 820 px a gaveta abre sobre o atalho clicado: o ponteiro ficaria sobre a 1ª linha.
+            await p.mouse.move(0, 0);
             await p.waitForSelector("#pickList button");
             await avatar('#pickList .linhaFicha:nth-child(1)', "PF");
             await avatar('#pickList .linhaFicha:nth-child(2)', "PJ");
@@ -516,21 +520,17 @@ try {
             await p.waitForSelector("#pickList button");
             await fecharGaveta();
             if (resumos) {
-                await act("fees:3");
+                await act("fees:0");
                 if (theme === "light") {
-                    const painel = await conferirGaveta(p, "Emolumentos");
+                    const painel = await conferirGaveta(p, "Pesquisa Prévia");
                     const tentar = painel.getByRole("button", { name: "Tentar novamente", exact: true });
                     await tentar.waitFor();
                     assert.ok(await painel.getByRole("alert").isVisible());
                     await tentar.click();
                 }
-                await p.waitForSelector("#city");
-                const taxas = await conferirGaveta(p, "Emolumentos");
-                assert.match(await taxas.locator(".fees").innerText(), /78,01/);
-                await escaparGaveta(p, p.locator('[data-act="fees:3"]'));
-                await act("fees:0");
                 await p.waitForSelector("#uf");
-                await conferirGaveta(p, "Pesquisa Prévia");
+                const taxas = await conferirGaveta(p, "Pesquisa Prévia");
+                assert.match(await taxas.locator(".fees").innerText(), /7,62/);
                 await act("property");
                 await p.waitForSelector("#pickList [data-pick-id]");
                 assert.equal(await p.locator("dialog[open]").count(), 1);
@@ -982,12 +982,6 @@ try {
                 );
             });
         }
-        if (resumos) {
-            await act("highlight:0");
-            await p.click('#pickList [data-pick-id="1"]');
-            assert.equal(await p.getAttribute('.op[data-fonte="cadastro_quod"]', "aria-pressed"), "true");
-            await fecharGaveta();
-        }
         for (const [key, kind] of [
             ["localizar", "telefone"],
             ["dividas", "processo"],
@@ -1052,7 +1046,9 @@ try {
         await p.waitForFunction(() => /^#caso\/1(\/|$)/.test(location.hash));
         await p.goBack();
         await p.waitForSelector(".goals");
-        await p.click("#studioActions [data-act=new]");
+        // O Novo Caso do Início é um atalho. No celular ele está nos quatro de Ver Mais.
+        if (width <= 760) await p.click("[data-mais]");
+        await p.click('.inicioAtalho[data-act="new"]');
         await p.fill(".gaveta #alvoValor", root.documento);
         await p.fill('.gaveta [data-campo="nome"]', "Marina Teles Andrade");
         await comecar.locator(".pe .alvoPrincipal:enabled").click();

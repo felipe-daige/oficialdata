@@ -83,7 +83,6 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
         ["renda_presumida", "Renda Presumida", "Estimativa de renda"]],
     },
   };
-  const destaques = [["localizar", quod], ["vinculos", socios], ["credito", score], ["dividas", "protestos"]];
   // A mesma ordem e os mesmos nomes alimentam os atalhos de finalidade do Escolher.
   const motivos = [
     { nome: "Cobrança de Dívida", arte: "dividas", familias: ["localizar", "bens", "dividas", "credito"], opcionais: ["processos"] },
@@ -978,7 +977,6 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     buscar, consultarPessoa, consultadas, prepararSugestao, sexoDaFicha, ofertasQuadro, familiaDaFonte, motivos: motivos.map(m => m.nome),
     esquecer,
     titulo: chave => familias[chave].titulo,
-    destaque(i, termo) { buscar(destaques[i][0], termo, destaques[i][1]); },
     reabrir,
   };
 };

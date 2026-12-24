@@ -22,9 +22,9 @@ use App\Services\Investigacao\FontesInvestigacaoCompleta;
 use App\Services\Investigacao\ListaCasosEstudio;
 use App\Services\Investigacao\LoteEstudio;
 use App\Services\Investigacao\PontePessoaEstudio;
-use App\Services\Investigacao\RedeInicioEstudio;
 use App\Services\Investigacao\ResolverAlvoPorSemente;
 use App\Services\Investigacao\SincronizarAcervo;
+use App\Services\Monitoramento\MonitoramentoEstudio;
 use App\Services\Rfb\NomeCanonico;
 use App\Services\SaldoService;
 use App\Support\AccountContext;
@@ -34,6 +34,7 @@ use App\Support\Consultas\FontesRetiradas;
 use App\Support\Consultas\FranquiaConsumo;
 use App\Support\Documento;
 use App\Support\FonteSensivel;
+use App\Support\Kyc\PrecoKyc;
 use App\Support\LogoMiniatura;
 use App\Support\Pdf\Ficha;
 use App\Support\Uf;
@@ -44,6 +45,13 @@ use Illuminate\Validation\ValidationException;
 
 class EstudioController
 {
+    /** A fonte que a gaveta de cada atalho marca primeiro dá o consumo do atalho. */
+    private const FONTES_DOS_ATALHOS = [
+        'localizar' => 'cadastro_quod', 'bens' => 'pesquisa_previa_bens', 'dividas' => 'protestos',
+        'vinculos' => 'participacao_societaria', 'certidoes' => 'cnd_federal', 'rural' => 'sigef_parcelas',
+        'previa' => 'pesquisa_previa_bens', 'matricula' => 'registradores_matricula',
+    ];
+
     public function conta(): int
     {
         $ctx = app(AccountContext::class);
@@ -73,15 +81,56 @@ class EstudioController
             ->view('autenticado.investigacao.estudio', ['conta' => $conta])->header('Cache-Control', 'private, no-store'));
     }
 
-    public function redeInicio(Request $request, RedeInicioEstudio $rede)
+    /** O Início: o consumo de cada atalho, os casos para retomar e o que mudou. Leitura pura, sem cobrança. */
+    public function inicio(Request $request, CatalogoFontesAvulsas $catalogo, MonitoramentoEstudio $monitoramento)
     {
-        $this->conta();
-        $desde = $request->validate(['desde' => [
-            'sometimes', 'required', 'string', 'max:'.RedeInicioEstudio::MAX_CURSOR, 'regex:/^\d+\.(?:[a-f0-9]{16})*$/D',
-        ]])['desde'] ?? null;
+        $u = $this->conta();
+        // A mesma leitura da lista de Casos, pela atividade mais recente.
+        $request->merge(['modo' => 'casos', 'page' => 1, 'ordem' => 'recentes']);
+        $casos = collect($this->listarCasos($request, $u)['casos'])->map(fn (Investigacao $caso) => [
+            ...$caso->only(['id', 'nome', 'alvo_tipo', 'alvo_documento', 'alvo_nome', 'nome_ficha', 'placa', 'telefone', 'ficha_id', 'situacao']),
+            'estado' => match ($caso->situacao) {
+                'novidade' => 'Resultado Novo',
+                'consultando' => ($caso->andamento['total'] ?? 0) > 0
+                    ? "Consultando {$caso->andamento['feitas']} de {$caso->andamento['total']}" : 'Consultando',
+                'parado' => "Parado Há {$caso->dias_parado} Dias",
+                'concluido' => 'Concluído',
+                default => 'Em Andamento',
+            },
+        ]);
 
-        return response()->json($rede->ler($request->user(), $desde))
-            ->header('Cache-Control', 'private, no-store');
+        return response()->json([
+            'casos' => $casos->take(3)->values(),
+            'voltar' => $casos->where('situacao', '!=', 'concluido')->take(3)->values(),
+            'mudancas' => $monitoramento->naoVistas($u, 3),
+            'atalhos' => $this->consumoDosAtalhos($catalogo, $u),
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    private function consumoDosAtalhos(CatalogoFontesAvulsas $catalogo, int $conta): array
+    {
+        $consumo = fn (array $f) => [
+            'valor' => $f['preco_sob_consulta'] ? null : ($f['preco'] ?? null),
+            'minimo' => (bool) $f['preco_a_partir_de'], 'cota' => $f['cota'] ?? $f['cota_cartorio'] ?? null,
+        ];
+        $fontes = [];
+        foreach ($catalogo->gruposPorChave($conta, array_values(array_unique(self::FONTES_DOS_ATALHOS))) as $grupo) {
+            foreach ($grupo['fontes'] as $f) {
+                if ($f['selecionavel'] && FonteSensivel::liberada($f['chave'])) {
+                    $fontes[$f['chave']] = $consumo($f);
+                }
+            }
+        }
+        $atalhos = array_map(fn (string $chave) => $fontes[$chave] ?? null, self::FONTES_DOS_ATALHOS);
+        $ator = auth()->user();
+        $dono = $ator->accountOwner();
+        $atalhos['processos'] = $ator->podeBuscaNacional() ? $consumo(app(FontesInvestigacaoCompleta::class)->itemBuscaNacional($dono)
+            + ['preco_sob_consulta' => false, 'preco_a_partir_de' => false]) : null;
+        // Sem a Checagem liberada, o atalho não aparece.
+        $atalhos['checagem'] = $dono->ownedAccount !== null && ConsultaKycEmpresaController::liberada($ator)
+            ? ['valor' => app(PrecoKyc::class)->cotar($dono->ownedAccount), 'minimo' => false, 'cota' => null] : null;
+
+        return $atalhos;
     }
 
     public function lista(Request $request)

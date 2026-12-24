@@ -326,7 +326,7 @@ class FichaPessoa
 
     // A mesma projeção, com o início da lista de cada fonte. Só a Quod precisa
     // comparar datas de todos os contatos para escolher o endereço mais recente.
-    private const CAMPOS_CASOS = <<<'SQL'
+    public const PREVIAS_CASOS = self::CAMPOS_PREVIA.<<<'SQL'
         , 'nada_consta', bloco->'nada_consta', 'provisorio', bloco->'provisorio',
           'total', coalesce(bloco->'total_registros', bloco->'total_processos', bloco->'total_encontrado',
               case when jsonb_typeof(bloco->'registros') = 'array' then to_jsonb(jsonb_array_length(bloco->'registros')) end),
@@ -339,14 +339,6 @@ class FichaPessoa
           'parente', bloco->'parentes'->0, 'nome', coalesce(bloco->'nome', bloco->'titular_nome'),
           'situacao', bloco->'situacao', 'valor_total', coalesce(bloco->'valor_total', bloco->'total_divida'),
           'em', r.resultado_dados->'_fontes_meta'->chave->'em'
-        SQL;
-
-    public const PREVIAS_CASOS = self::CAMPOS_PREVIA.self::CAMPOS_CASOS.self::FIM_PREVIA;
-
-    public const PREVIAS_REDE = self::CAMPOS_PREVIA.self::CAMPOS_CASOS.<<<'SQL'
-        , 'locais', case when chave = 'investigativa_cpf' then bloco->'enderecos' end,
-          'socios', case when chave = 'qsa' then bloco end,
-          'emitida', case when jsonb_exists(bloco, 'comprovante') or jsonb_exists(bloco, 'comprovante_arquivo') then true end
         SQL.self::FIM_PREVIA;
 
     /** O chamador delimita os lotes visíveis da conta antes de montar a lista. */
