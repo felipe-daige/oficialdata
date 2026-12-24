@@ -922,7 +922,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         ${window.EstudioAlvos?.botaoAchado(doc, c.nome, contexto.titulo) || ""}</div></li>`;
     }).join("");
     abrir(contexto, `<div class="passo">
-      <div class="resumo"><h3>${lista.length ? lista.length + (lista.length === 1 ? " resultado" : " resultados") : "Nenhum CPF encontrado"}</h3>
+      <div class="resumo"><h3>${lista.length ? lista.length + (lista.length === 1 ? " Resultado" : " Resultados") : "Nenhum CPF Encontrado"}</h3>
       <p>${esc(texto(r.message || "Confira o documento e o nascimento. Pode haver homônimos."))}</p></div>
       ${r.oferta?.cota ? '<p class="apoio">' + esc(texto(r.oferta.cota.rotulo)) + '</p>' : ""}
       <ul class="fontes">${linhas}</ul>

@@ -14,6 +14,8 @@
         "FGTS", "INSS", "ICMS", "ISS", "RFB", "PGFN", "SEFAZ", "TCU", "CGU", "MPF",
         "CNS", "CNM", "CNAE", "NIRE", "PGR", "CENPROT", "CADIN", "SIGEF", "CAR", "CCIR", "CIB", "SNCR", "CAFIR",
         "CEIS", "CNEP", "IBGE", "IBAMA", "INPI", "BNDES", "ANVISA", "SICAF",
+        "RI", "RIP", "IE", "MPT", "OFAC", "ONU", "ICIJ", "JUCESP", "AVCB", "CEAT", "PEP", "SCPC",
+        "CONPRESP", "CONDEPHAAT", "IPHAN", "CETESB", "SPU", "BCB",
         "IRPF", "IRPJ", "ITR", "IPTU", "ITBI", "ISSQN", "SPED", "XML", "IPVA",
         "CRLV", "RENAVAM", "DETRAN", "DPVAT", "DDD", "SAJ", "CAC", "CDA", "DOU",
         "STF", "STJ", "TST", "TSE", "TRF", "TRT", "TJ", "TRE", "MP", "AGU", "INCRA",
@@ -30,7 +32,14 @@
         // Preserva identificadores inteiros (inclusive CNPJ alfanumérico) e a pontuação
         // de iniciais, nomes compostos, D'Ávila e S.A.
         return texto.replace(/[\p{L}\p{M}\d./_-]+/gu, (parte, inicio) => {
-            if (/\d/.test(parte)) return parte;
+            if (/\d/.test(parte)) {
+                // Sigla com número de região (TRF3, TRT2) sobe inteira; identificador fica como veio.
+                const regiao = parte.match(/^(\p{L}+)(\d{1,2})$/u);
+                return regiao && siglas.has(regiao[1].toUpperCase()) ? parte.toUpperCase() : parte;
+            }
+            // e-mail vira E-mail; e-SAJ, com sigla, fica como está.
+            const composto = parte.match(/^[eE]-(\p{Ll}+)$/u);
+            if (composto) return "E-" + composto[1];
             return parte.replace(/[\p{L}\p{M}]+/gu, (palavra, pos) => {
                 const i = inicio + pos;
                 const minuscula = palavra.toLowerCase();
@@ -40,6 +49,8 @@
                 if (palavra === "e" && texto[i + 1] === "-") return palavra;
                 if (i && !inicial && ligacoes.has(minuscula) && !/[×·:|]\s*$/u.test(texto.slice(0, i)))
                     return minuscula;
+                // Plural de sigla já escrito assim (PDFs, CPFs, UFs) fica como está.
+                if (/^\p{Lu}{2,}s$/u.test(palavra) && siglas.has(palavra.slice(0, -1))) return palavra;
                 if (siglas.has(maiuscula) || /^(?:TJ[A-Z]{2}|X{0,2}(?:IV|IX|V?I{0,3}))$/.test(maiuscula)) return maiuscula;
                 // Grafias deliberadamente mistas, como OficialData e eSocial.
                 if (/^\p{Lu}?\p{Ll}+\p{Lu}\p{Ll}+$/u.test(palavra)) return palavra;
