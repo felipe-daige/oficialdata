@@ -37,6 +37,16 @@ import { join } from 'node:path';
 
 const URL_SERVICO_ATENDENTE = 'https://servicos.receitafederal.gov.br/servico/consultar-gerir-imoveis/';
 const BASE_API = `${URL_SERVICO_ATENDENTE}api/`;
+/** Sair do portal: a sessão cai (tempoSessaoRestante 0) e o próximo login é o pago, com captcha (medido em 23/12/2026). */
+const URL_SAIR_PORTAL = 'https://servicos.receitafederal.gov.br/login/logout';
+/**
+ * Portal vivo e a tela sem token por mais que isto: sai e entra de novo. Em 22/12/2026 a tela ficou sem token uma vez e
+ * voltou sozinha no ciclo seguinte; em 23/12/2026 o Sinter passou a dar 403 com o portal vivo e só voltou com saída e
+ * login pago (R$ 0,06). Cinco minutos separam um caso do outro sem gastar login à toa.
+ */
+export const PRESO_RELOGAR_MS = 5 * 60_000;
+/** Preso desde `presoDesde` há tempo bastante para sair e entrar de novo. */
+export const deveRelogar = (presoDesde, agora) => presoDesde !== null && agora - presoDesde >= PRESO_RELOGAR_MS;
 /** Rota protegida que faz a tela chamar a própria API com o token (a `#/meus-imoveis` não existe e voltava ao login). */
 const ROTA_TOKEN = '#/gerenciar-credenciais';
 
@@ -300,8 +310,11 @@ const registro = (m) => console.log(`[cib] ${new Date().toISOString()} ${m}`);
  * login interno `#/login`; prova real de 22/12/2026) e entra pelo login interno, de graça, sempre que a sessão do
  * portal estiver viva. Só cai no `login` pago (captcha) quando o portal pede. `onde`, `JS` e `entrarNoServico`
  * vêm do `cib-login.mjs`, injetados (o módulo é carregado sob demanda).
+ *
+ * Portal vivo e a tela sem token: devolve `preso`. Com `relogar` (preso há `PRESO_RELOGAR_MS`), sai do portal e faz
+ * o login pago: foi o que tirou o Sinter do 403 em 23/12/2026, quando reiniciar o atendente não bastava.
  */
-export const prepararSessao = async ({ page: p, forcar, tem, login, onde, JS, entrarNoServico, dormir = dormirReal, esperaMs = 1000, registro = () => {} }) => {
+export const prepararSessao = async ({ page: p, forcar, tem, login, onde, JS, entrarNoServico, relogar = false, dormir = dormirReal, esperaMs = 1000, registro = () => {} }) => {
   const url = async () => String(await p.avaliar(JS.url).catch(() => ''));
   const esperarCabecalhos = async (vezes) => {
     for (let i = 0; i < vezes; i++) { if (await tem(p)) return true; await dormir(esperaMs); }
@@ -346,8 +359,16 @@ export const prepararSessao = async ({ page: p, forcar, tem, login, onde, JS, en
     lugar = await completar(await assentar(15));
   }
   if (lugar !== 'servico' || !await tem(p)) {
-    // Com o portal vivo o login pago não ajuda (entra sem captcha e cai na mesma tela) e gasta o freio do dia.
-    if (await portalVivo()) return { ok: false, mensagem: 'a tela do serviço não entregou o token com o portal vivo' };
+    // Com o portal vivo o login pago não ajuda (entra sem captcha e cai na mesma tela) e gasta o freio do dia. Preso
+    // há tempo (`relogar`), sai do portal primeiro: aí o login pago entra de verdade.
+    if (await portalVivo()) {
+      if (!relogar) return { ok: false, preso: true, mensagem: 'a tela do serviço não entregou o token com o portal vivo' };
+      registro('sessão: portal vivo sem token há mais de 5 min, saindo do portal para entrar de novo');
+      await p.goto(URL_SAIR_PORTAL).catch(() => undefined);
+      let vivo = true;
+      for (let i = 0; i < 10 && vivo; i++) { vivo = await portalVivo(); if (vivo) await dormir(esperaMs); }
+      if (vivo) return { ok: false, preso: true, mensagem: 'a saída do portal não confirmou' };
+    }
     const r = await login(p);
     registro(`login ${JSON.stringify({ ok: r.ok, motivo: r.motivo, detalhe: r.detalhe, rodadas: r.rodadas, custo: r.custoEstimadoBrl })}`);
     if (!r.ok) return { ok: false, loginFalhou: true, mensagem: r.motivo === 'freio' ? `freio do login (${r.detalhe})` : `login: ${r.motivo}` };
@@ -444,9 +465,14 @@ export const executar = async (argv) => {
   setInterval(() => { bater().catch(() => undefined); }, 30_000);
 
   /** Sessão pronta para chamar a API: cabeçalhos na aba; senão documento novo (espião) e, se preciso, login. */
+  // Desde quando o portal está vivo e a tela sem token; preso por `PRESO_RELOGAR_MS`, a próxima garantia sai e entra.
+  let presoDesde = null;
   const garantir = async (forcar) => {
     const p = await pagina();
-    const r = await prepararSessao({ page: p, forcar, tem, login: (pg) => login(pg, browser), onde, JS, entrarNoServico, registro });
+    const r = await prepararSessao({ page: p, forcar, tem, login: (pg) => login(pg, browser), onde, JS, entrarNoServico, registro,
+      relogar: deveRelogar(presoDesde, Date.now()) });
+    if (r.preso) presoDesde ??= Date.now();
+    else if (r.ok) presoDesde = null;
     if (r.loginFalhou) sessao = 'EXPIRADA';
     return { ok: r.ok, ...(r.mensagem ? { mensagem: r.mensagem } : {}) };
   };
