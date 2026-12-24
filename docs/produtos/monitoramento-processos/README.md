@@ -2195,6 +2195,7 @@ Teste da conta u583 (19/10): 11 de 24 processos terminaram em "o tribunal não r
 
 ## Log de progresso
 
+- 24/12/2026 | Carteira, quadro, pastas e mudanças leem também `pessoa_id`: processo sem cliente nem participante mostra nome e PF/PJ da ficha e entra na pessoa pelo cadastro dela (ficha sem cadastro segue em Sem Pessoa). Com cadastro, a regra de hoje não muda.
 - 24/12/2026 | Carteira por pessoa: grupos e filtro por pessoa, contadores Todos/Seguindo/Sem Pasta/Sem Pessoa, ficha criada com o vínculo do processo e preenchimento dos processos antigos. Esqueleto da seção Pessoas e do topo filtrado sem salto em 1440 e 390 px nos dois temas.
 - 24/12/2026 | Esqueleto no Início do Estúdio (volta de outra aba, outro dia, entrada pelo menu) e nas gavetas de Compromisso, formulário, Documento, Ato de Origem e Cobertura. A gaveta abre com o título real e troca só o corpo; erro fica dentro dela com Tentar novamente.
 - 21/12/2026 | Sessão expirada na busca por documento. O teste de navegador confere o texto inteiro e a largura da página em 1440, 1024, 390 e 320 px nos dois temas.

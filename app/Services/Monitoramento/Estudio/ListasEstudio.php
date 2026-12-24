@@ -39,8 +39,10 @@ class ListasEstudio
     /**
      * A pessoa de cada processo visível, na regra do acervo por cliente (`AcervoAgrupado`): o
      * participante vence o cliente, e o vínculo com cadastro de outra conta não conta. O documento
-     * válido une o cliente e o participante numa pessoa só. Sem vínculo a chave é vazia, o grupo
-     * "Sem Pessoa". Grupos, filtro e totais leem esta mesma consulta.
+     * válido une o cliente e o participante numa pessoa só. Processo ligado só pela ficha
+     * (`pessoa_id`) entra pelo cadastro dela. Sem vínculo, ou com ficha sem cadastro (que ainda não
+     * tem chave de filtro), a chave é vazia, o grupo "Sem Pessoa". Grupos, filtro e totais leem esta
+     * mesma consulta.
      */
     private function pessoasDosProcessos(int $conta): \Illuminate\Database\Query\Builder
     {
@@ -50,13 +52,17 @@ class ListasEstudio
         return $this->carteira->visiveis($conta)
             ->leftJoin('participantes as p', fn ($j) => $j->on('p.id', 'processos.participante_id')->on('p.user_id', 'processos.user_id'))
             ->leftJoin('clientes as c', fn ($j) => $j->on('c.id', 'processos.cliente_id')->on('c.user_id', 'processos.user_id'))
+            ->leftJoin('pessoas as pe', fn ($j) => $j->on('pe.id', 'processos.pessoa_id')->on('pe.user_id', 'processos.user_id'))
             ->toBase()->select(['processos.id', 'processos.monitorado'])
-            ->selectRaw("case when p.id is not null then 'participante:' || p.id when c.id is not null then 'cliente:' || c.id end as parte")
+            ->selectRaw("case when p.id is not null then 'participante:' || p.id when c.id is not null then 'cliente:' || c.id
+                when pe.cliente_id is not null then 'cliente:' || pe.cliente_id
+                when pe.participante_id is not null then 'participante:' || pe.participante_id end as parte")
             ->selectRaw("case
                 when p.id is not null and length({$docP}) in (11, 14) then 'doc:' || {$docP}
                 when p.id is not null then 'participante:' || p.id
                 when c.id is not null and length({$docC}) in (11, 14) then 'doc:' || {$docC}
                 when c.id is not null then 'cliente:' || c.id
+                when pe.cliente_id is not null or pe.participante_id is not null then 'doc:' || pe.documento
                 else '' end as pessoa");
     }
 
@@ -197,6 +203,7 @@ class ListasEstudio
         return $this->carteira->visiveis($conta)
             ->leftJoin('clientes as c', fn ($j) => $j->on('c.id', 'processos.cliente_id')->on('c.user_id', 'processos.user_id'))
             ->leftJoin('participantes as p', fn ($j) => $j->on('p.id', 'processos.participante_id')->on('p.user_id', 'processos.user_id'))
+            ->leftJoin('pessoas as pe', fn ($j) => $j->on('pe.id', 'processos.pessoa_id')->on('pe.user_id', 'processos.user_id'))
             ->select(['processos.id', 'processos.tribunal', 'processos.numero_cnj', 'processos.grau', 'c.id as cliente_id', 'p.id as participante_id'])
             ->toBase();
     }
@@ -208,7 +215,8 @@ class ListasEstudio
         $tipos = [];
         $linhas = $this->referencias($conta)
             ->selectRaw("processos.extras->>'correspondencia' as correspondencia")
-            ->selectRaw('octet_length(case when p.id is null then c.documento else p.documento end) as tamanho_documento')
+            ->selectRaw('octet_length(case when p.id is not null then p.documento
+                when c.id is not null then c.documento else pe.documento end) as tamanho_documento')
             ->orderByDesc('processos.ultima_vez_visto_em')->orderByDesc('processos.id')->lazy(400);
         foreach ($linhas as $p) {
             [$chaves] = $this->carteira->fontesDoProcesso($p, $origens, (int) $p->tamanho_documento);
@@ -226,11 +234,11 @@ class ListasEstudio
         $origens = $this->carteira->origens($conta);
         $tipos = $porFonte = $tribunais = $clientes = $nomes = [];
         $linhas = $this->carteira->comPartes($conta)
-            ->select(['processos.id', 'tribunal', 'numero_cnj', 'grau', 'cliente_id', 'participante_id'])
+            ->select(['processos.id', 'tribunal', 'numero_cnj', 'grau', 'cliente_id', 'participante_id', 'pessoa_id'])
             ->selectRaw("extras->>'correspondencia' as correspondencia")->orderByDesc('ultima_vez_visto_em')
             ->orderByDesc('processos.id')->lazy(400);
         foreach ($linhas as $p) {
-            $doc = ($p->participante ?? $p->cliente)?->documento;
+            $doc = $p->documentoDaParte();
             [$chaves] = $this->carteira->fontesDoProcesso($p, $origens, strlen($doc ?? ''));
             foreach ($chaves as $chave) {
                 $fonte = $origens['fontes'][$chave] ?? null;

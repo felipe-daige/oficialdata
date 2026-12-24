@@ -12,6 +12,7 @@ use App\Models\MonitoramentoPlano;
 use App\Models\Participante;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
+use App\Services\Monitoramento\MudancasEstudio;
 use App\Support\Dinheiro;
 use Database\Seeders\SubscriptionPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -363,4 +364,34 @@ it('recusa fonte indisponível, seleção só gratuita e orçamento acima do lim
     $this->get($this->pagina)->assertOk()->assertSee('data-state="ativo" data-id="'.$this->assinatura->id.'"', false);
     Http::assertNothingSent();
     Bus::assertNothingDispatched();
+});
+
+it('mudanças comparam o ciclo com o resultado da mesma pessoa', function () {
+    $conta = $this->admin->id;
+    [$outra, $marina] = array_map(fn (string $doc) => DB::table('pessoas')->insertGetId([
+        'user_id' => $conta, 'documento' => $doc, 'nome' => 'Pessoa '.$doc,
+    ]), ['11144477735', '52998224725']);
+    // Assinatura e ciclo ligados só pela pessoa.
+    $assinatura = DB::table('monitoramento_assinaturas')->insertGetId([
+        'user_id' => $conta, 'pessoa_id' => $marina, 'fontes' => json_encode(['protestos']),
+        'frequencia_dias' => 7, 'status' => 'ativo', 'proxima_execucao_em' => now()->addWeek(),
+    ]);
+    $lote = ConsultaLote::create([
+        'user_id' => $conta, 'status' => ConsultaLote::STATUS_CONCLUIDO,
+        'total_participantes' => 2, 'creditos_cobrados' => 0, 'tab_id' => 'exemplo-pessoa',
+    ]);
+    foreach ([$outra => 'Positiva', $marina => 'Negativa'] as $pessoa => $status) {
+        DB::table('consulta_resultados')->insert([
+            'consulta_lote_id' => $lote->id, 'pessoa_id' => $pessoa, 'status' => ConsultaResultado::STATUS_SUCESSO,
+            'resultado_dados' => json_encode(['protestos' => ['status' => $status]]),
+        ]);
+    }
+    DB::table('monitoramento_consultas')->insert([
+        'user_id' => $conta, 'pessoa_id' => $marina, 'assinatura_id' => $assinatura, 'consulta_lote_id' => $lote->id,
+        'tipo' => 'assinatura', 'status' => 'sucesso', 'executado_em' => '2026-12-22 10:12:00',
+    ]);
+
+    $carteira = app(MudancasEstudio::class)->carteira($conta, [$assinatura => ['protestos']], [], collect());
+
+    expect($carteira[$assinatura]['itens']['protestos']['resultado'])->toBe('Negativa');
 });

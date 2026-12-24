@@ -29,7 +29,7 @@ class QuadroEstudio
         $atual = $f['centro'] ?? null;
         $alvo = isset($f['processo']) ? (int) $f['processo'] : null;
         $indice = $this->carteira->comPartes($conta)
-            ->select(['id', 'cliente_id', 'participante_id', 'numero_cnj', 'numero_formatado', 'tribunal', 'grau', 'classe',
+            ->select(['id', 'cliente_id', 'participante_id', 'pessoa_id', 'numero_cnj', 'numero_formatado', 'tribunal', 'grau', 'classe',
                 'assunto', 'foro', 'vara', 'polos', 'monitorado', 'monitoramento_pausado_motivo']);
         if ($alvo && $atual === null) {
             $atual = $this->carteira->identificar((clone $indice)->findOrFail($alvo))['hub'];
@@ -43,7 +43,7 @@ class QuadroEstudio
         foreach ($processos as $p) {
             $c = $this->carteira->identificar($p);
             $atual ??= $c['hub'];
-            $doc = ($p->participante ?? $p->cliente)?->documento;
+            $doc = $p->documentoDaParte();
             $tipo = match (true) {
                 ! $doc, CarteiraEstudio::normalizar($c['client']) !== CarteiraEstudio::normalizar($c['hub']) => null,
                 Documento::ehCpf($doc) => 'PF',

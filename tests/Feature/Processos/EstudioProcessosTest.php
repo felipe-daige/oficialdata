@@ -5,6 +5,9 @@ use App\Models\OabMonitorada;
 use App\Models\Processo;
 use App\Models\ProcessoPasta;
 use App\Models\User;
+use App\Services\Monitoramento\Estudio\CarteiraEstudio;
+use App\Services\Monitoramento\Estudio\ListasEstudio;
+use App\Services\Monitoramento\Estudio\QuadroEstudio;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -597,4 +600,61 @@ it('encontra atos e anotações além da primeira página e protege os detalhes 
         $this->postJson(ESTUDIO_PROCESSOS.$caminho)->assertForbidden();
     }
     Http::assertNothingSent();
+});
+
+/** Processo sem cliente nem participante: a parte vem só de `pessoa_id`. */
+function processoSoDaPessoa(int $conta, string $numero, string $documento = '52998224725', array $dados = []): Processo
+{
+    $pessoa = DB::table('pessoas')->where(['user_id' => $conta, 'documento' => $documento])->value('id')
+        ?? DB::table('pessoas')->insertGetId(['user_id' => $conta, 'documento' => $documento, 'nome' => 'Marina Costa']);
+    $id = DB::table('processos')->insertGetId($dados + [
+        'user_id' => $conta, 'pessoa_id' => $pessoa, 'numero_cnj' => $numero,
+        'polos' => json_encode(['autor' => 'Marina Costa', 'reu' => 'Outra parte']),
+    ]);
+
+    return Processo::findOrFail($id);
+}
+
+it('carteira mostra a parte de um processo ligado só pela pessoa', function () {
+    $processo = processoSoDaPessoa($this->admin->id, '00000018920268260001');
+
+    expect($processo->nomeDaParte())->toBe('Marina Costa')
+        ->and(app(CarteiraEstudio::class)->identificar($processo)['hub'])->toBe('Marina Costa');
+    $carteira = app(CarteiraEstudio::class)->pagina($this->admin->id, [$processo->id]);
+    expect($carteira['cases'][0]['client'])->toBe('Marina Costa')
+        ->and($carteira['cases'][0]['origins'])->toBe(['CPF']);
+});
+
+it('quadro e pastas classificam como PF o processo ligado só pela pessoa', function () {
+    $conta = $this->admin->id;
+    $processo = processoSoDaPessoa($conta, '00000018920268260001');
+    $pasta = ProcessoPasta::create(['user_id' => $conta, 'nome' => 'Pasta']);
+    $pasta->processos()->attach($processo);
+
+    $grupos = collect(app(QuadroEstudio::class)->pagina($conta, ['seletor' => true])['groups']);
+    expect($grupos->firstWhere('name', 'Marina Costa')['personType'])->toBe('PF');
+    $listas = app(ListasEstudio::class);
+    expect($listas->pastas($conta)->sole()->total)->toBe(1)
+        ->and($listas->opcoes($conta)['types'])->toContain('CPF')
+        ->and($listas->opcoes($conta)['client'])->toContain('Marina Costa');
+    $this->postJson(ESTUDIO_PROCESSOS.'/carteira', ['pasta' => $pasta->id])->assertOk()
+        ->assertJsonPath('total', 1)->assertJsonPath('types', ['CPF', 'CNJ']);
+});
+
+it('carteira por pessoa conta o processo ligado só pela pessoa no cadastro da ficha', function () {
+    $conta = $this->admin->id;
+    $cliente = App\Models\Cliente::create(['user_id' => $conta, 'tipo_pessoa' => 'PF', 'nome' => 'Marina Costa', 'documento' => '52998224725']);
+    $processo = processoSoDaPessoa($conta, '00000018920268260001');
+    // Outra conta com o mesmo documento não entra.
+    processoSoDaPessoa(User::factory()->create()->id, '00000028920268260001');
+    // Ficha sem cadastro antigo não tem chave de filtro nesta etapa: segue em Sem Pessoa.
+    processoSoDaPessoa($conta, '00000038920268260001', '11144477735');
+
+    $dados = $this->postJson(ESTUDIO_PROCESSOS.'/carteira')->assertOk()->json();
+    expect($dados['people'])->toHaveCount(1)
+        ->and($dados['people'][0]['key'])->toBe('cliente:'.$cliente->id)
+        ->and($dados['people'][0]['total'])->toBe(1)
+        ->and($dados['portfolio']['unlinked'])->toBe(2);
+    $this->postJson(ESTUDIO_PROCESSOS.'/carteira', ['pessoa' => 'cliente:'.$cliente->id, 'meta' => false])->assertOk()
+        ->assertJsonPath('total', 1)->assertJsonPath('cases.0.key', $processo->id);
 });

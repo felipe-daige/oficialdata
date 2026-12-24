@@ -481,6 +481,9 @@ class Processo extends Model
      * ver `AgendaPrazos::comParte`.)
      *
      * Método no modelo porque três telas já resolviam isto inline com o mesmo `instanceof`.
+     *
+     * A ficha (`pessoa`) só responde quando não há cadastro: o banco a resolve pelo cliente
+     * primeiro, e trocar a ordem aqui mostraria outra parte em processo com os dois.
      */
     public function nomeDaParte(): string
     {
@@ -488,7 +491,15 @@ class Processo extends Model
 
         return $parte instanceof Cliente
             ? $parte->nomeExibicao()
-            : trim((string) ($parte?->razao_social ?? ''));
+            : trim((string) ($parte ? $parte->razao_social : $this->pessoa?->nome));
+    }
+
+    /** CPF ou CNPJ de quem `nomeDaParte()` nomeia. */
+    public function documentoDaParte(): ?string
+    {
+        $parte = $this->participante ?? $this->cliente;
+
+        return $parte ? $parte->documento : $this->pessoa?->documento;
     }
 
     public function user(): BelongsTo
