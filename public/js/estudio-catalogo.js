@@ -763,6 +763,8 @@ window.estudioCatalogo = function ({
     renderTarget();
     renderPeople();
     renderTotals();
+    // A faixa do consumo vem da barra lateral, que já está na página: desenha antes da lista.
+    faixaCatalogo();
     $("list").replaceChildren();
     $("people").replaceChildren();
     const total = $("filters").querySelector("span");
@@ -776,7 +778,7 @@ window.estudioCatalogo = function ({
         const titulo = barra([185, 164, 143, 94, 177, 146, 158][i], 13);
         return linha(
           caixa(40) + `<span class="es-texto" data-dica="${esc(dica)}">${titulo}${barra(125 + i % 3 * 34)}</span>` +
-          `<span class="es-preco">${barra(76)}</span>` + caixa(32, 32, "50%") + caixa(56, 14), "es-servico");
+          `<span class="es-preco">${caixa(100, 32, "999px")}</span>` + caixa(32, 32, "50%") + caixa(56, 14), "es-servico");
       });
     };
   }

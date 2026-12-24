@@ -307,19 +307,20 @@
 .gaveta #direct.passo.completarFicha .op[data-familia]:has(.pr:not([hidden]) :is(.seloLongo, .seloPar, .seloAcabou)) > .pr { grid-column: 3 / -1; }
 .gaveta #direct.passo.completarFicha .op[data-familia]:has(.pr:not([hidden]) :is(.seloLongo, .seloPar, .seloAcabou)) > .ck { grid-column: 1; }
 /* Na linha marcada (fundo claro), o selo fica sobre o papel para não sumir. */
-.gaveta #direct .op[aria-pressed="true"] .pr .seloConsumo:not(.seloPago, .seloFim, .seloAcabou) { background: var(--paper); }
+.gaveta #direct:not(.completarFicha) .op[aria-pressed="true"] .pr .seloConsumo:not(.seloPago, .seloFim, .seloAcabou) { background: var(--paper); }
 .gaveta #direct.completarFicha .op[data-familia]:disabled .pr { color: var(--sub); font-weight: 500; }
 .gaveta #direct.completarFicha .noCartorio { margin-top: 8px; padding: 14px 10px 4px; border-top: 1px solid var(--edge); }
 .gaveta #direct.completarFicha .noCartorio h3 { margin: 0 0 2px; font-size: 14px; font-weight: 600; color: var(--sub); }
 .gaveta #direct.completarFicha .noCartorio .apoio { font-size: 14px; }
 @media (max-width: 760px) {
   .gaveta #direct.completarFicha .op[data-familia] {
-    grid-template-columns: 22px 36px minmax(0, 1fr) auto;
-    gap: 10px;
+    grid-template-columns: 22px 28px minmax(0, 1fr) auto;
+    gap: 7px;
     min-height: 52px;
     padding: 6px 4px;
   }
-  .gaveta #direct.completarFicha .op[data-familia] .marca { width: 36px; height: 36px; }
+  .gaveta #direct.completarFicha .op[data-familia] .marca { width: 28px; height: 28px; }
+  .gaveta #direct .op .pr .seloConsumo { gap: 4px; padding-inline: 5px 8px; }
   .gaveta #direct.completarFicha .noCartorio,
   .gaveta #direct.completarFicha > h3:not(#pergunta) { padding-inline: 4px; }
 }
