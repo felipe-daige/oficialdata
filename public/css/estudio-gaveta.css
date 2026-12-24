@@ -568,7 +568,28 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
   text-overflow: ellipsis;
 }
 .rodapePreco .precoIncluido { color: var(--blue, light-dark(#1858cf, #90baff)); }
-/* A linha do consumo, embaixo do Gasto Agora: "Sobram 10 de 15 Grátis Hoje". */
+/* Barra fina da cota da escolha, em cima dos campos (24/12/2026): "Consultas Depois Desta" e
+   "19 de 75 Usadas". Azul até 79%, âmbar a partir de 80%, como o selo de consumo. */
+.precoConsumo { display: grid; gap: 6px; margin-bottom: 4px; min-width: 0; }
+.precoConsumoTopo {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font: 500 14px/17px Inter, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.precoConsumoTopo span {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--tinta-fraca, var(--sub, light-dark(#516784, #b3c4dc)));
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.precoConsumoTopo b { flex-shrink: 0; color: var(--tinta, var(--ink, light-dark(#102746, #edf4ff))); font-weight: 600; white-space: nowrap; }
+.precoConsumoBarra { display: block; height: 6px; border-radius: 3px; overflow: hidden; background: light-dark(#eef1f5, #243041); }
+.precoConsumoBarra i { display: block; height: 100%; border-radius: 3px; background: light-dark(#1858cf, #a9c9ff); }
+.precoConsumoFim .precoConsumoBarra i { background: light-dark(#c27a0e, #ffd28a); }
+/* O aviso do cartório, embaixo do Gasto Agora. */
 .rodapePreco .precoNota {
   margin: -3px 0 0;
   overflow: hidden;

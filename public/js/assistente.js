@@ -494,15 +494,15 @@ window.initAssistente = () => {
         const cheio = Number(f.preco_cheio) > Number(f.preco) ? Number(f.preco_cheio) : 0;
         const preco = el('span', null, 'assistente__fonte-preco');
         if (f.cota_cartorio) {
-            preco.innerHTML = window.seloCotaHtml(f.cota_cartorio);
+            preco.innerHTML = window.seloCota(f.cota_cartorio);
         } else if (f.preco === 'sob consulta') {
             preco.textContent = 'Sob consulta';
         } else if (f.cota) {
-            preco.innerHTML = window.seloCotaHtml(f.cota);
+            preco.innerHTML = window.seloCota(f.cota);
         } else if (f.incluso_na_cota && Number(f.preco) > 0) {
+            // Cartão antigo, sem os números da cota: o selo sem contador.
             preco.append(el('s', brl(cheio || f.preco), 'assistente__fonte-preco-riscado'));
-            preco.append(el('strong', brl(0), 'assistente__fonte-preco-cota'));
-            preco.append(el('span', 'na cota', 'assistente__fonte-preco-nota'));
+            preco.insertAdjacentHTML('beforeend', window.seloConsumo({ tipo: 'cota' }));
             // A cota e por ALVO e acaba: a tela reconfere antes de cobrar, e o cartao do chat
             // nao pode prometer gratuidade sem esse limite escrito.
             preco.title = 'Incluso na cota do seu plano enquanto houver cota. Fora dela, '
@@ -589,13 +589,13 @@ window.initAssistente = () => {
                 };
             }));
             const naCota = estimativa.unidades;
-            const alvo = alvoEscolhido ? ` · alvo ${alvoEscolhido.nome}` : '';
+            const alvo = alvoEscolhido ? `, alvo ${alvoEscolhido.nome}` : '';
             // Ato de cartorio marcado sem preco fechado: o total e piso, e o rotulo diz isso.
             rotuloTotal.textContent = !estimativa.aCotar && selecao.some(f => f.a_partir_de) ? 'Total das marcadas, a partir de' : 'Total das marcadas';
             valor.textContent = !marcadas.length ? '-' : estimativa.aCotar ? 'Sob consulta' : brl(estimativa.total / 100);
             resumo.textContent = marcadas.length
                 ? `${plural(marcadas.length, 'fonte marcada', 'fontes marcadas')} de ${caixas.length}`
-                    + (naCota ? ` · ${naCota} na cota do plano` : '') + alvo
+                    + (naCota ? `, ${naCota} na cota do plano` : '') + alvo
                 : 'Marque as fontes que quer consultar';
             cta.textContent = marcadas.length ? `Consultar ${plural(marcadas.length, 'fonte', 'fontes')}` : 'Consultar selecionadas';
             rodape.classList.toggle('assistente__cesta--vazia', !marcadas.length);
@@ -980,7 +980,7 @@ window.initAssistente = () => {
             return;
         }
         const preco = el('p', null, 'assistente__cesta-preco');
-        if (data.cota) preco.innerHTML = window.seloCotaHtml(data.cota);
+        if (data.cota) preco.innerHTML = window.seloCota(data.cota);
         else preco.textContent = `Preço desta conta: ${brl(data.preco)}`;
         box.append(preco);
         const finalidade = campo(box, 'Motivo da consulta', 'textarea'); finalidade.rows = 2;
@@ -1125,10 +1125,10 @@ window.initAssistente = () => {
             totalConfirmado = c.preco_estimado ? null : c.custo_total_reais;
             const partes = [`${c.preco_estimado ? 'A partir de' : 'Total'}: ${brl(c.custo_total_reais)}`];
             const cotas = Object.entries(c.franquia_por_eixo || {}).map(([eixo, n]) => window.unidadesCotaTexto(eixo, n));
-            if (cotas.length) partes.push(cotas.join(' · ') + ' na cota do plano');
+            if (cotas.length) partes.push(cotas.join(', ') + ' na cota do plano');
             else if (c.na_cota) partes.push(`${plural(c.na_cota, 'consulta', 'consultas')} na cota do plano`);
             partes.push(`saldo ${brl(c.saldo_disponivel_reais)}`);
-            preco.textContent = partes.join(' · ');
+            preco.textContent = partes.join(', ');
             (c.fontes || []).filter(f => !f.roda && f.detalhe).forEach(f => box.insertBefore(el('p', f.detalhe, 'assistente__nota'), rodape));
             if (!saldoOk) aviso.textContent = 'Saldo insuficiente para este pedido. Recarregue e peça de novo.';
             pintar();

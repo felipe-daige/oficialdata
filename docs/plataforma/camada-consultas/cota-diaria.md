@@ -38,28 +38,30 @@ compra) saiu, e a linha `TRIAL_LIMITE_GRATUITO` do `.env` fica sem uso.
   (já com o que está escolhido) e `ilimitado`. O Estúdio lê o mesmo número na barra lateral
   (`data-gratis-livres` e `data-gratis-limite` em `.studioPlan`, renovado por `?modo=consumo`).
 
-## Selo de consumo do Estúdio (24/12/2026)
+## Selo de consumo com contador (24/12/2026)
 
-Uma só pílula para tudo o que a conta gasta: `window.seloConsumoEstudio` em `estudio-consumo.js` e o
-bloco `.seloConsumo` em `consulta-cota.css` (carregado na página e no catálogo em Shadow DOM). Fundo
-`--pale`, texto `--blue`, apoio `--sub`, 32 px, ícone de 18 px. O verde saiu do consumo.
+O [selo de consumo](../design-system/README.md#selo-de-cota-por-fonte) é o mesmo em toda tela
+(`<x-selo-consumo>` e `window.seloConsumo`). Cada linha leva a cota do próprio eixo: usadas sobre o total.
 
 | Estado | Selo |
 | --- | --- |
-| Grátis com limite (Gratuito) | anel, Grátis, 12 de 15 Hoje |
+| Grátis com limite (Gratuito) | anel, Grátis, 3/15 |
 | Grátis ilimitado (assinante) | infinito, Grátis, Ilimitado |
-| Na Cota | anel, Na Cota, 57 de 75 Hoje (ou no Ciclo) |
-| Cota no fim (até 20%) | o mesmo, em âmbar |
-| Acabou | relógio, Grátis Volta Amanhã, com Assinar para Ilimitado |
+| Na Cota | anel, Na Cota, 18/75 |
+| Cartório na cota (Escritório, Comercial) | anel, Cartório, 1/3, ao lado do preço quando a cotação é exata |
+| A partir de 80% usado | o mesmo, em âmbar |
+| Acabou | cinza com relógio, Cota do Dia Acabou ou Grátis Volta Amanhã, e o preço ao lado |
 | Fora da cota ou pago | contorno, moeda, preço (A Partir de R$ X antes de saber o cartório) |
 
-Nas linhas (catálogo, gaveta de consultas, Completar Ficha, atalhos do Adicionar) só a forma curta:
-ícone e palavra (`seloFonteEstudio`). O número aparece na faixa do topo (`faixaConsumoEstudio`) e no
-rodapé, embaixo do Gasto Agora (`notaConsumoEstudio`: "Sobram 10 de 15 Grátis Hoje" ou "Sobram 54 de 75
-na Cota Hoje"), com o número que o servidor devolveu na cotação. Cartório escolhido: o rodapé diz
-"O Valor Inclui o que o Cartório Cobra" e a linha mostra só o preço total. No Escritório e no Comercial
-o ato na cota leva "Na Cota" ao lado do preço do cartório, e a faixa mostra "Cartório na Cota, 2 de 3
-Hoje". A palavra taxa não aparece nessas telas.
+Nas gavetas do Estúdio a faixa do topo saiu. No rodapé, acima de Consultas e Gasto Agora, uma barra
+fina mostra a cota principal da escolha depois do pedido: "Consultas Depois Desta, 19 de 75 Usadas"
+(no Gratuito, "Grátis Depois Desta, 4 de 15 Usadas"), âmbar a partir de 80% (`consumoDepoisEstudio` e
+`barraConsumoEstudio`). A cota é a da cotação do servidor; sem ela, a de Consultas da barra lateral.
+Cartório escolhido: o rodapé mantém "O Valor Inclui o que o Cartório Cobra". A palavra taxa não aparece.
+
+Linha compacta no desktop e no celular: caixa de marcar, nome e subtítulo, selo à direita, sem o
+quadrado do ícone. No celular o subtítulo encurta (duas primeiras fontes, "Cartório de Campinas"),
+o selo par mostra só o preço e o nome longo leva o selo para a linha de baixo.
 
 ## Consumo nas telas
 
@@ -67,7 +69,7 @@ Hoje". A palavra taxa não aparece nessas telas.
 
 - [x] O [selo por fonte](../design-system/README.md#selo-de-cota-por-fonte) usa os dados de `ContadorCota`. Com vaga, preserva o peso por alvo e a indicação **Só emolumentos** para o ato sem taxa. Se a cota for insuficiente para a fonte, o preço fica visível. Ao atingir o teto financeiro das especiais, **Limite do teste** substitui o contador.
 
-- [x] Os cartões de Consultas, do Estúdio e de Investigação mostram as unidades **usadas** pela conta titular, o limite e o período. O cabeçalho e o menu mostram as **disponíveis**. Exemplo do Comercial após 12 consultas, 3 atos e 27 especiais no ciclo em curso.
+- [x] Os cartões de Consultas, do Estúdio e de Investigação mostram as unidades **usadas** pela conta titular, o limite e o período. O Topo e as linhas da barra do Estúdio também mostram usadas sobre o total desde 24/12/2026; só o resumo da barra (anel e Livres no Plano) mostra as **disponíveis**. Exemplo do Comercial após 12 consultas, 3 atos e 27 especiais no ciclo em curso.
 
 | Cota | Usadas | Disponíveis | Renovação |
 | --- | --- | --- | --- |
@@ -251,6 +253,7 @@ nenhum: só o Escritório da conta 542 e o Comercial da conta 1, os dois fora do
 
 ## Log
 
+- 24/12/2026 | Selo de consumo com contador usadas/total em toda a plataforma, barra da cota no rodapé das gavetas e linha compacta no Estúdio.
 - 24/12/2026 | Grátis com limite de 15 por dia para quem não assina, contando a prévia do CNPJ no Estúdio, e selo de consumo canônico no Estúdio.
 - 22/12/2026 | Relógio do Estúdio com testes da meia-noite local, ciclo, teste e mudança do relógio do navegador.
 

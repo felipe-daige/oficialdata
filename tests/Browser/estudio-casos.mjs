@@ -98,10 +98,6 @@ async function cenario(width, tema) {
         }
         const path = pathname.slice(base.length);
         if (path === "/lista") {
-            if (q.get("modo") === "recentes") {
-                await sim.recentes?.promise;
-                return json({ casos: sim.casos.slice(0, 4) });
-            }
             if (q.get("modo") !== "casos") return json(dados.lista);
             listas.push(Object.fromEntries(q));
             await sim.espera?.promise;
@@ -118,7 +114,11 @@ async function cenario(width, tema) {
         }
         const id = Number(path.split("/").at(-1));
         if (path === "/sincronizar") return json({ mais: false, apos: 0, alterado: false });
-        if (path === "/rede") return json({ alvos: [], descobertas: [], cursor: "0.", recente: null, visiveis: null });
+        if (path === "/inicio") {
+            await sim.recentes?.promise;
+            const casos = sim.casos.slice(0, 3).map(c => ({ ...c, estado: "Em Andamento" }));
+            return json({ casos, voltar: casos, mudancas: [], atalhos: {} });
+        }
         if (path === "/resumo/1") return json({ id: 1, nome: "Cobrança", layout: {}, revisao: 4, fichas: [], ...sim.resumo });
         // Arquivar, Desarquivar e Definir Responsável, como EstudioController::gerir.
         if (/^\/caso\/\d+$/.test(path) && req.method() === "PATCH") {
@@ -812,20 +812,20 @@ async function cenario(width, tema) {
     }];
     sim.recentes = Promise.withResolvers();
     await ir("inicio");
-    // No celular o Início não mostra Casos Recentes: a lista existe, mas fica fora da tela.
-    const recentesEspera = p.locator("#recent[data-esqueleto] .es-linha");
+    // No celular o Início não mostra Continuar de Onde Parou: a lista existe, mas fica fora da tela.
+    const recentesEspera = p.locator(".inicioCorpo[data-esqueleto] #recent .es-linha");
     const estado = width > 760 ? "visible" : "attached";
     await recentesEspera.first().waitFor({ state: estado });
-    assert.equal(await recentesEspera.count(), 4);
+    assert.equal(await recentesEspera.count(), 3);
     const reservado = (await p.locator("#recent").boundingBox())?.height;
     sim.recentes.resolve();
-    await p.locator("#recent:not([aria-busy]) a").first().waitFor({ state: estado });
+    await p.locator(".inicioCorpo:not([aria-busy]) #recent a").first().waitFor({ state: estado });
     const carregado = (await p.locator("#recent").boundingBox())?.height;
     if (width > 760) assert.ok(Math.abs(reservado - carregado) <= 2, `Recentes: ${reservado} para ${carregado}`);
     else assert.equal(await p.locator("#recent").isVisible(), false);
-    // Casos Recentes, no Início, fica como estava: o ícone do tipo de alvo.
+    // Continuar de Onde Parou, no Início, mostra só o ícone do tipo de alvo.
     assert.deepEqual(await p.locator("#recent .casoAvatar").evaluateAll(els => els.map(el => el.dataset.tipo)),
-        ["PF", "PJ", "veiculo", "telefone"]);
+        ["PF", "PJ", "veiculo"]);
     assert.equal(await p.locator("#recent .casoAvatar[data-iniciais], #recent .casoNovo").count(), 0);
     assert.deepEqual(await objetivos(), [...familias, "rural"]);
     // Um caso anterior do mesmo documento é reaberto pelo ID, sem criar outro: a gaveta única

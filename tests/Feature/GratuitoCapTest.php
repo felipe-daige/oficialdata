@@ -172,7 +172,9 @@ it('mostra as grátis do dia nos cards do catálogo de Consultas', function () {
             ->toMatchArray(['usados' => 2, 'limite' => 15, 'restantes' => 13]);
     }
     expect($fontes->firstWhere('chave', 'cnd_federal')['cap_gratuito'])->toBeNull();
-    $this->actingAs($user)->get('/app/consultas')->assertOk()->assertSee('Grátis, 13 de 15 Hoje');
+    // Selo de consumo (24/12/2026): as usadas sobre o total, com o texto inteiro na dica.
+    $this->actingAs($user)->get('/app/consultas')->assertOk()->assertSee('<span class="seloApoio">2/15</span>', false)
+        ->assertSee('title="2 de 15 Usadas Hoje"', false);
 
     gratisLote($user, 13);
     $this->get('/app/consultas')->assertOk()->assertSee('Grátis Volta Amanhã');

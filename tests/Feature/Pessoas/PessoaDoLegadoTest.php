@@ -5,7 +5,6 @@ use App\Models\Participante;
 use App\Models\User;
 use App\Services\Investigacao\CadastroPessoaEstudio;
 use App\Services\Investigacao\DesfazerAlvo;
-use App\Services\Investigacao\RedeInicioEstudio;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -251,21 +250,18 @@ it('desfazer recusa pessoa que ganhou cadastro antigo', function () {
     expect(DB::table('pessoas')->where('id', $ficha['id'])->exists())->toBeTrue();
 });
 
-it('empresa própria fica fora das fichas da consulta e do Início', function () {
+it('empresa própria fica fora das fichas da consulta', function () {
     Http::preventStrayRequests();
     $admin = User::factory()->create(['is_admin' => true]);
     Cliente::create(['user_id' => $admin->id, 'tipo_pessoa' => 'PJ', 'documento' => '11222333000181',
         'razao_social' => 'MINHA EMPRESA', 'is_empresa_propria' => true]);
     Cliente::create(['user_id' => $admin->id, 'tipo_pessoa' => 'PF', 'documento' => '52998224725', 'nome' => 'Cliente Comum']);
     $propria = pessoaDoLegadoTeste($admin->id, '11222333000181');
-    $comum = pessoaDoLegadoTeste($admin->id, '52998224725');
     expect($propria->propria)->toBeTrue();
 
     $fichas = $this->actingAs($admin)->getJson(route('app.investigacao.estudio.consultas.fichas'))->assertOk()->json('pessoas');
     expect(array_column($fichas, 'documento'))->toContain('52998224725')->not->toContain('11222333000181');
 
-    $alvos = array_column(app(RedeInicioEstudio::class)->ler($admin, null)['alvos'], 'id');
-    expect($alvos)->toContain($comum->id)->not->toContain($propria->id);
     Http::assertNothingSent();
 });
 

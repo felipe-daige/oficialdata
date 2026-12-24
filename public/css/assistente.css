@@ -480,9 +480,9 @@
 .assistente__fonte-nome{font-size:15px;font-weight:600;line-height:1.35}
 .assistente__fonte-preco{font-size:14px;font-weight:600;white-space:nowrap;color:var(--ui-text-soft,#374151);display:inline-flex;align-items:baseline;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 /* A nota pode mudar de linha sem quebrar o contador. */
-.assistente__fonte-preco>:not(.od-cota){white-space:nowrap}
-.assistente__fonte-topo:has(.od-cota){flex-wrap:wrap;row-gap:5px}
-.assistente__fonte-preco:has(.od-cota){max-width:100%}
+.assistente__fonte-preco>:not(.seloConsumo,.seloPar){white-space:nowrap}
+.assistente__fonte-topo:has(.seloConsumo){flex-wrap:wrap;row-gap:5px}
+.assistente__fonte-preco:has(.seloConsumo){max-width:100%}
 .assistente__fonte-preco-riscado{font-weight:500;color:var(--ui-text-muted,#6b7280)}
 .assistente__fonte-preco-cota{font-weight:700;color:var(--ui-tint-green-text,#15803d)}
 .assistente__fonte-preco-nota{font-size:13px;font-weight:600;color:var(--ui-text-soft,#374151)}

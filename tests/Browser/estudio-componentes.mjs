@@ -41,12 +41,11 @@ export function componentes(html, consumo) {
                 </div>
                 <button id="studioTypes" aria-expanded="false" aria-controls="studioDetails"><span>Ver por Tipo</span><svg></svg></button>
                 <section id="studioDetails" hidden>
-                    ${[["consultas", "Consultas Livres Hoje", 105, 175], ["cartorio", "Cartório na Cota Hoje", 3, 8],
-                        ["especiais", "Especiais Livres no Mês", 120, 150]].map(([eixo, rotulo, livres, limite]) =>
+                    ${[["consultas", "Consultas Hoje", 105, 175], ["cartorio", "Cartório Hoje", 3, 8],
+                        ["especiais", "Especiais no Mês", 120, 150]].map(([eixo, rotulo, livres, limite]) =>
                         `<div class="studioQuota" data-franquia="${eixo}" data-livres="${livres}" data-limite="${limite}" ${eixo === "especiais" ? "" : "data-diaria"}>
                             <span class="studioQuotaLabel">${rotulo}</span>
-                            <span class="studioAmount"><b>${livres}</b> de <span>${limite}</span></span>
-                            <div class="studioTrack"><i style="width: ${100 * livres / limite}%"></i></div>
+                            <span class="seloConsumo"><span class="seloPalavra">Na Cota</span><span class="seloDivisor"></span><span class="seloApoio">${limite - livres}/${limite}</span></span>
                         </div>`).join("")}
                     <a href="/app/saldo">Ver Plano e Saldo</a>
                 </section>
@@ -187,7 +186,7 @@ async function testarTextos() {
     };
     const respostas = {
         "/lista": dados.lista, "/sincronizar": dados.sincronizar, "/caso/1": caso,
-        "/rede": { alvos: [], descobertas: [], cursor: "0.", recente: null, visiveis: null },
+        "/inicio": { casos: [], voltar: [], mudancas: [], atalhos: {} },
         ["/ficha/" + pessoa.id]: dados.ficha[pessoa.id], ["/catalogo/" + pessoa.id]: dados.catalogoFicha,
         ["/perfil/" + pessoa.id]: caso, "/consultas": { itens: dados.catalogo.PF, minimo: 10 },
         "/consultas/fichas": { pessoas: [{ ...pessoa, historico: [] }], paginas: 1 },

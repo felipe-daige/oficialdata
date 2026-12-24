@@ -33,7 +33,8 @@
     $ufsSegmento = $ufsSegmento ?? [];
     // Nome curto da cadência no cartão da etapa 2; o rótulo completo fica no `title`.
     $nomeCadencia = fn (array $c) => match ((int) $c['dias']) { 1 => 'Todo dia útil', 7 => 'Semanal', 30 => 'Mensal', default => ucfirst($c['rotulo']) };
-    $contadorSemanal = $cotaPartes['disponiveis'].' de '.$cotaPartes['limite'].' vagas disponíveis';
+    // Usadas sobre o total, como o selo de consumo em toda a plataforma (Felipe, 24/12/2026).
+    $contadorSemanal = $cotaPartes['usadas'].' de '.$cotaPartes['limite'].' Usadas';
     $rotuloPorDias = array_column($cadencias, 'rotulo', 'dias');
     // Assinatura numa cadência que saiu da tabela continua legível — "a cada N dias" nunca mente.
     $rotuloCadencia = fn ($dias) => $rotuloPorDias[(int) $dias] ?? 'a cada '.(int) $dias.' dias';
