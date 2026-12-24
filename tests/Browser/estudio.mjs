@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { amostras } from "./estudio-amostras.mjs";
 
 const exemplos = amostras();
+const agora = new Date(process.env.ESTUDIO_AGORA ?? "2026-12-22T14:00:00-03:00");
 const root = {
     id: "pf_demo",
     documento: "52998224725",
@@ -241,6 +242,11 @@ responses.lista.pessoas = [
     { id: 3, documento: "11144477735", nome: "Bia Teste", papel: "Proprietário", fonte: "confirmacao_veicular" },
     { id: 4, documento: "12345678909", nome: "Caio Teste", papel: "Titular indicado", fonte: "titular_telefone" },
 ];
+// Alinha o catálogo do Pest à conta simulada no menu e no catálogo do perfil.
+const { cota: cotaQuod, preco_label: precoQuod } = responses.catalogo.find(fonte => fonte.chave === "cadastro_quod");
+const catalogoFicha = exemplos.catalogoFicha.map(fonte => fonte.chave === "cadastro_quod"
+    ? { ...fonte, cota: cotaQuod, preco_label: precoQuod }
+    : fonte);
 responses.sincronizar = { mais: false };
 responses.perfil = {
     marcas: {
@@ -269,7 +275,9 @@ try {
         const p = await browser.newPage({
             viewport: { width, height: width === 320 ? 690 : width === 390 ? 844 : 900 },
             hasTouch: width <= 820,
+            timezoneId: "America/Sao_Paulo",
         });
+        await p.clock.setFixedTime(agora);
         p.setDefaultTimeout(12000);
         const errors = [];
         p.on("pageerror", (err) => errors.push(err.message));
@@ -332,7 +340,7 @@ try {
                 return route.fulfill({ json: previa ? exemplos.alvos : exemplos.confirmada });
             }
             if (path.endsWith("/catalogo/1") && searchParams.has("familias"))
-                return route.fulfill({ json: p.url().includes("#perfil/") ? responses.catalogo : exemplos.catalogoFicha });
+                return route.fulfill({ json: p.url().includes("#perfil/") ? responses.catalogo : catalogoFicha });
             if (path.endsWith("/consultas") && searchParams.get("modo") === "familias")
                 return route.fulfill({ json: exemplos.catalogo[searchParams.get("tipo_pessoa")] });
             if (path.endsWith("/consultas"))
@@ -365,6 +373,8 @@ try {
         );
         await p.goto("http://localhost/app/investigacao/estudio");
         await p.waitForSelector(".goals");
+        const plan = p.locator("#rail .studioPlan");
+        assert.equal(await plan.locator(".studioTotal").textContent(), "228 de 333");
         const act = (key) => p.click('[data-act="' + key + '"]');
         const linhasCasos = p.locator("tr[data-caso]");
         const buscarCaso = async q => {
@@ -498,6 +508,7 @@ try {
             assert.ok(await p.locator('.dpages [aria-label="Próxima página"]').isDisabled());
             await p.click('#pickList [data-pick-id="1"]');
             await p.waitForSelector(".pessoaEscolhida");
+            assert.equal(await plan.locator(".studioTotal").textContent(), "231 de 333", `${width}px, ${theme}`);
             await avatar(".pessoaEscolhida", "PF");
             await capture("consulta-" + theme);
             await p.click("#trocarPessoa");
@@ -668,10 +679,11 @@ try {
             else await p.hover("#rail #brand");
             await p.waitForSelector("#routes .selected");
             assert.equal(await p.getAttribute("#routes .selected", "href"), "#casos");
-            const plan = p.locator("#rail .studioPlan");
             assert.equal(await plan.locator(".studioPlanLink").getAttribute("href"), "/app/saldo");
             assert.equal(await plan.locator(".studioAvailable").innerText(), "Livres no Plano");
-            assert.equal(await plan.locator(".studioTotal").innerText(), "228 de 333");
+            // A gaveta de consulta já leu o catálogo, que informa 123 especiais livres.
+            assert.deepEqual(await plan.locator(".studioAmount b").allTextContents(), ["105", "3", "123"], `${width}px, ${theme}`);
+            assert.equal(await plan.locator(".studioTotal").innerText(), "231 de 333");
             assert.ok(await plan.locator(".studioPlanName").evaluate((title) => {
                 const name = title.textContent;
                 title.textContent = "Plano Investigação 50";
@@ -691,11 +703,22 @@ try {
             await p.evaluate(() => window.atualizarSaldoCota({ eixo: "especiais", restante: 30, limite: 150 }));
             assert.deepEqual(await plan.locator(".studioAmount b").allTextContents(), ["105", "3", "30"]);
             assert.equal(await plan.locator(".studioQuotaLow").getAttribute("data-franquia"), "especiais");
-            await p.evaluate(() => window.atualizarSaldoCota({ eixo: "especiais", restante: 120, limite: 150 }));
+            // Repõe o valor do catálogo para a próxima jornada, que pode reutilizar a leitura.
+            await p.evaluate(() => window.atualizarSaldoCota({ eixo: "especiais", restante: 123, limite: 150 }));
             assert.equal(await plan.locator(".studioQuotaLow").count(), 0);
+            assert.equal(await plan.locator(".studioTotal").innerText(), "231 de 333");
             if (width === 390 || width === 1440) {
-                if (width === 1440) await p.setViewportSize({ width: 1280, height: 720 });
-                assert.ok(await p.locator("#rail .studioLinks").evaluate(el => el.scrollHeight <= el.clientHeight));
+                if (width === 1440) {
+                    // O ponteiro ficou em Ver por Tipo, no rodapé. A 720 px ele sairia do trilho e o fecharia.
+                    await p.hover("#rail #brand");
+                    await p.setViewportSize({ width: 1280, height: 720 });
+                }
+                assert.ok(await p.evaluate(() => document.body.classList.contains("expanded")), `${width}px, ${theme}`);
+                const links = p.locator("#rail .studioLinks");
+                assert.ok(await links.evaluate(el => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth));
+                if (width === 390) {
+                    assert.ok(await links.locator("a").evaluateAll(itens => itens.every(a => a.clientHeight >= 44)));
+                }
                 assert.ok(await p.locator("#rail footer").evaluate(el => el.scrollHeight <= el.clientHeight));
                 if (width === 1440) await p.setViewportSize({ width, height: 900 });
             }
@@ -1531,6 +1554,9 @@ try {
             },
         } }));
         await p.goto("http://localhost/app/investigacao/estudio#perfil/1");
+        // A próxima massa tem histórico próprio. O hash só navega dentro do documento
+        // atual e a gaveta pode reaproveitar as leituras anteriores por dois minutos.
+        await p.reload();
         const company = p.locator('.offerLine[data-kind="empresa"]');
         // O catálogo só é solicitado quando as ofertas se aproximam da área visível.
         await company.first().scrollIntoViewIfNeeded();
@@ -1700,7 +1726,8 @@ try {
         assert.equal(await p.locator(".gaveta [data-motivo]").count(), 4);
         await p.locator(".gaveta").getByRole("button", { name: /^Outro/ }).click();
         await p.locator(".gaveta .objetivos").waitFor();
-        assert.equal(await p.locator(".gaveta [data-goal]").count(), 6);
+        assert.deepEqual(await p.locator(".gaveta [data-goal]").evaluateAll(botoes => botoes.map(b => b.dataset.goal)),
+            ["localizar", "bens", "dividas", "vinculos", "processos", "certidoes", "rural"]);
         await fecharGaveta();
         await p.click("#allSources");
         await p.locator(".sourceOpen[data-fonte=jucesp_nire_socio]").waitFor();
