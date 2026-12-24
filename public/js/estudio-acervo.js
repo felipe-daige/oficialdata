@@ -16,6 +16,9 @@ window.estudioAcervo = function ({
     setHeader,
     invalidar,
 }) {
+    // Pessoa e empresa saíram do mapa de ícones (20/12) e ficam na identidade. Sem esta troca a arte
+    // gerava <path d="undefined">. O documento genérico segura qualquer outra chave ausente.
+    const traco = (k) => paths[k] || identidadeEstudio.desenho(k) || paths.doc;
     const art =
         '<svg class="art" viewBox="0 0 360 240" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"><g fill="none" stroke="currentColor" opacity=".24"><circle cx="235" cy="121" r="76" stroke-dasharray="3 5"/><circle cx="235" cy="121" r="120"/><circle cx="235" cy="121" r="156" stroke-dasharray="2 6"/><path d="M0 0 131 61 235 121 186 202 64 149 131 61 195 -20M131 61 287 43 348 165 186 202 248 263M287 43 382 65M235 121 395 233M186 202 80 263M287 43 260 -10"/></g><path d="M131 61 235 121 287 43M235 121 186 202M235 121 348 165" stroke="currentColor" fill="none" stroke-width="1.7"/>' +
         [
@@ -44,7 +47,7 @@ window.estudioAcervo = function ({
                           ') translate(-12 -12)" stroke="' +
                           (j === 6 ? "white" : "currentColor") +
                           '" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="' +
-                          paths[["empresa", "pin", "telefone", "pessoa"][j - 3]] +
+                          traco(["empresa", "pin", "telefone", "pessoa"][j - 3]) +
                           '"/></g>'
                         : "") +
                     "</g>",
@@ -94,7 +97,7 @@ window.estudioAcervo = function ({
                             '"/><g transform="translate(-12 -12)" stroke="' +
                             (i === 2 ? "white" : "currentColor") +
                             '" stroke-width="1.8"><path d="' +
-                            paths[i === 1 ? "empresa" : "pessoa"] +
+                            traco(i === 1 ? "empresa" : "pessoa") +
                             '"/></g></g>',
                     )
                     .join("") +

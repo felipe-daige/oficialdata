@@ -338,6 +338,8 @@ final class AcervoInvestigativo
                 DB::table('investigacao_relacoes')->insert($lote);
             }
             DB::table('investigacao_painel')->insertOrIgnore($chave);
+            // Depois das relações: o rótulo novo não muda a evidência já gravada nem o evento dela.
+            $this->nomesDasFichas($conta, $rede, $pessoas);
             $rede = $this->grafo->mesclar($rede, $caso);
             if ($resumo) {
                 return $this->paraResumo($rede, $pessoas, $pistas);
@@ -347,6 +349,31 @@ final class AcervoInvestigativo
 
             return ['id' => $id, 'nome' => $caso->nome, 'rede' => $rede, 'pessoas' => $pessoas, 'pistas' => $pistas, 'historico' => $historico, 'layout' => json_decode($painel->layout), 'revisao' => $painel->revisao];
         });
+    }
+
+    /**
+     * O grafo só acha o nome no cadastro da conta (cliente ou participante) e na Receita. O nome
+     * informado na gaveta ou no cadastro avulso mora só na ficha (`pessoas.nome`), e sem esta
+     * leitura o quadro mostrava o CPF no lugar do nome. O nome do grafo continua valendo; o
+     * documento segue em `sub`.
+     *
+     * @param  array<string, int>  $pessoas  nó do quadro => ficha da conta
+     */
+    private function nomesDasFichas(int $conta, array &$rede, array $pessoas): void
+    {
+        $semNome = array_filter($rede['nos'], fn ($no) => isset($pessoas[$no['id']])
+            && $this->nomeInformado((string) $no['documento'], $no['rotulo'] ?? null) === null);
+        if (! $semNome) {
+            return;
+        }
+        $nomes = DB::table('pessoas')->where('user_id', $conta)->whereNotNull('nome')
+            ->whereIn('id', array_map(fn ($no) => $pessoas[$no['id']], $semNome))->pluck('nome', 'id');
+        foreach (array_keys($semNome) as $i) {
+            $nome = trim((string) ($nomes[$pessoas[$rede['nos'][$i]['id']]] ?? ''));
+            if ($nome !== '') {
+                $rede['nos'][$i]['rotulo'] = $nome;
+            }
+        }
     }
 
     private function paraResumo(array $rede, array $pessoas, array $pistas): array

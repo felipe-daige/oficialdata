@@ -16,6 +16,8 @@ async function scenario(width, initial, run) {
     page.setDefaultTimeout(7000);
     const errors = [], scripts = [], calls = [], updates = [];
     page.on("pageerror", (err) => errors.push(err.message));
+    // Erro de console também conta: a arte do Início já desenhou <path d="undefined"> sem pageerror.
+    page.on("console", (m) => m.type() === "error" && !/Failed to load resource/.test(m.text()) && errors.push(m.text()));
     const state = {
         page, calls, updates, scripts,
         list: () => list(person(1, "Ficha local")),

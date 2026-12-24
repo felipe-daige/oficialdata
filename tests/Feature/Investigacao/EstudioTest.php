@@ -742,6 +742,27 @@ it('retorna o nome da ficha da conta sem substituir o título nem a tarefa', fun
         ->assertJsonPath('casos.0.nome', 'Cobrança')->assertJsonPath('casos.0.tarefa', 'Verificar contrato');
 });
 
+it('mostra no nó principal o nome da ficha da conta, com o documento embaixo', function () {
+    // Caso novo pela gaveta: o nome da pessoa vai na abertura e fica só na ficha (`pessoas`).
+    $novo = $this->postJson(ESTUDIO.'/novo', ['documento' => '52998224725', 'nome_pessoa' => 'Marina Teles', 'finalidade' => 'Teste do nome no quadro'])
+        ->assertOk()->json();
+    $raiz = collect($novo['rede']['nos'])->firstWhere('id', 'pf_52998224725');
+    expect($raiz['rotulo'])->toBe('Marina Teles')->and($raiz['sub'])->toBe('529.982.247-25');
+
+    // Caso antigo: a ficha ligada já tem o nome, sem migração nenhuma. A ficha de outra conta não vaza.
+    $antigo = App\Models\Investigacao::create(['user_id' => $this->admin->id, 'nome' => '111.444.777-35', 'alvo_tipo' => 'documento', 'alvo_documento' => '11144477735']);
+    DB::table('pessoas')->insert(['user_id' => User::factory()->create()->id, 'documento' => '11144477735', 'nome' => 'Outra conta']);
+    DB::table('pessoas')->insert(['user_id' => $this->admin->id, 'documento' => '11144477735', 'nome' => 'Ana Souza']);
+    $raiz = collect($this->postJson(ESTUDIO.'/caso/'.$antigo->id)->assertOk()->json('rede.nos'))->firstWhere('id', 'pf_11144477735');
+    expect($raiz['rotulo'])->toBe('Ana Souza')->and($raiz['sub'])->toBe('111.444.777-35');
+
+    // O nome do cadastro da conta continua valendo sobre o da ficha.
+    Participante::create(['user_id' => $this->admin->id, 'cliente_id' => donoTeste($this->admin->id), 'documento' => '11144477735', 'razao_social' => 'ANA SOUZA LIMA']);
+    $raiz = collect($this->postJson(ESTUDIO.'/caso/'.$antigo->id)->assertOk()->json('rede.nos'))->firstWhere('id', 'pf_11144477735');
+    expect($raiz['rotulo'])->toBe('ANA SOUZA LIMA');
+    Http::assertNothingSent();
+});
+
 it('preserva repetições no histórico, filtra comprovantes e restringe a conta', function () {
     $url = ESTUDIO.'/consultas/historico';
     foreach ([1, 9] as $dias) {
