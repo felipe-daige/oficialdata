@@ -142,7 +142,7 @@ function readDoc(id) {
 }
 
 const inFolder = (c, id) => id === -1 || (!id ? !c.folders.length : c.folders.includes(id));
-const folderNames = (c) => c.folders.map(folderTitle).join(", ") || "Avulsos";
+const folderNames = (c) => c.folders.map(folderTitle).join(", ") || "Sem Pasta";
 const folderFrom = () => (view.key === "portfolio" && view.folder > 0 ? view.folder : null);
 function folderMarker(c) {
     const first = c.folders.includes(folderFrom()) ? folderFrom() : c.folders[0];
@@ -187,8 +187,8 @@ async function moveCases(ids, id, confirmed = false) {
     if (!ids.length || (id && !folderBy(id))) return;
     if (!id && !confirmed && ids.some((k) => cases[k].folders.length > 1)) {
         pop(
-            "Mover para Avulsos?",
-            `<p>Esta ação remove os processos selecionados de todas as pastas. Acompanhamentos e anotações permanecem.</p>${confirmarAcao("Mover para Avulsos", `moveCases([${ids}],0,true)`)}`,
+            "Deixar Sem Pasta?",
+            `<p>Esta ação remove os processos selecionados de todas as pastas. Acompanhamentos e anotações permanecem.</p>${confirmarAcao("Deixar Sem Pasta", `moveCases([${ids}],0,true)`)}`,
             "registrar",
         );
         return;
@@ -330,7 +330,7 @@ function ownerDialog(id) {
 }
 
 const folderBy = (id) => directories.find((f) => f.id === id);
-const folderTitle = (id) => folderBy(id)?.name || "Avulsos";
+const folderTitle = (id) => folderBy(id)?.name || "Sem Pasta";
 const fIcon = (f) => `<span class="folderSymbol f${f?.color ?? 4}">${i(f ? "folder" : "doc")}</span>`;
 function folderForm(id = 0, ids = []) {
     const f = folderBy(id);
@@ -348,12 +348,12 @@ function folderForm(id = 0, ids = []) {
 function confirmFolder(id) {
     pop(
         "Excluir Pasta?",
-        `<p>Os processos de <b>${esc(folderTitle(id))}</b> mantêm seus outros vínculos, monitoramentos, prazos e anotações. Quem ficar sem pasta irá para Avulsos.</p>${confirmarAcao("Excluir Pasta", `removeFolder(${id})`, true)}`,
+        `<p>Os processos de <b>${esc(folderTitle(id))}</b> mantêm seus outros vínculos, monitoramentos, prazos e anotações. Quem ficar sem pasta aparece em Sem Pasta.</p>${confirmarAcao("Excluir Pasta", `removeFolder(${id})`, true)}`,
         "registrar",
     );
 }
 function moveDialog(ids) {
-    const dest = [{ id: 0, name: "Avulsos" }, ...directories];
+    const dest = [{ id: 0, name: "Sem Pasta" }, ...directories];
     pop(
         ids.length === 1 ? "Mover Processo" : "Mover Processos",
         `<p>${ids.length === 1 ? esc(cases[ids[0]].caption) : count(ids.length, "selecionado", "selecionados")}</p>
@@ -362,9 +362,12 @@ function moveDialog(ids) {
         "registrar",
     );
 }
-function selectFolder(folder) {
+// Pasta e pessoa são um recorte só da carteira. A troca limpa a busca e os filtros, e a espera
+// desenha a carteira inteira com o recorte novo marcado, não só as linhas.
+function selectGroup(folder, person) {
     Object.assign(view, {
         folder,
+        person,
         selection: [],
         pageCases: 0,
         filter: {},
@@ -372,8 +375,22 @@ function selectFolder(folder) {
         fav: false,
         sourceKind: "",
     });
+    trocaDeGrupo = true;
     refresh(true);
 }
+const selectFolder = (folder) => selectGroup(folder, "");
+const selectPerson = (person) => selectGroup(-1, person);
+// No celular, o seletor único guarda pastas, pessoas e o atalho para a lista completa.
+function pickGroup(el) {
+    const value = el.value;
+    if (value === "todas") {
+        el.value = groupValue();
+        return peopleUI();
+    }
+    if (value.startsWith("p:")) selectPerson(value.slice(2));
+    else selectFolder(+value);
+}
+const groupValue = () => (view.person ? "p:" + view.person : String(view.folder ?? -1));
 function dragCase(ev, id) {
     const selected = view.selection || [];
     ev.dataTransfer.setData("application/x-case-list", (selected.includes(id) ? selected : [id]).join(","));
@@ -403,15 +420,111 @@ function pickAll(on) {
         : (view.selection || []).filter((k) => !ids.includes(k));
     refresh();
 }
+// Quantas pastas e pessoas a carteira mostrou por último. A primeira espera da próxima
+// abertura reserva as mesmas linhas, e o seletor não salta quando a meta chega.
+const formaCarteira = (() => {
+    try { return JSON.parse(sessionStorage.getItem("od-estudio-carteira:" + location.pathname)) || {}; } catch { return {}; }
+})();
+function guardarCarteira(set) {
+    Object.assign(formaCarteira, {
+        pastas: directories.length,
+        pessoas: Math.min(set.people.length, PESSOAS_VISIVEIS),
+        todas: set.people.length > PESSOAS_VISIVEIS,
+    });
+    try { sessionStorage.setItem("od-estudio-carteira:" + location.pathname, JSON.stringify(formaCarteira)); } catch {}
+}
+const PESSOAS_VISIVEIS = 8;
+// Sem documento não há como dizer se é pessoa ou empresa: a marca fica neutra.
+const personMark = (p) => identidadeEstudio.avatar(p.type || "", "personMark") || `<span class="folderSymbol">${i("identidade")}</span>`;
+const personTitle = (p) => (p.key === "nenhuma" ? "Sem Pessoa" : tituloEstudio(p.name));
+// Toda pessoa ocupa duas linhas, com ou sem documento: a lista e a espera têm a mesma altura.
+function personLink(p) {
+    const doc = `<small>${esc(p.doc || "Sem documento")}</small>`;
+    return `<button class="folderLink personLink ${view.person === p.key ? "current" : ""}" onclick="selectPerson('${esc(p.key)}')" title="${esc([personTitle(p), p.doc, count(p.total, "processo", "processos")].filter(Boolean).join(", "))}">
+        ${personMark(p)}<span class="grow folderName"><span>${esc(personTitle(p))}</span>${doc}</span><small>${p.total}</small></button>`;
+}
+// Uma linha de pessoa na espera: marca, nome, documento e contagem. É o mesmo botão da lista,
+// inerte, e cada barra leva um espaço sem largura para ocupar a altura da linha de texto.
+const textoPendente = (largura) => `${esProcessos.barra(largura)}&#8203;`;
+const personPending = () => `<button type="button" class="folderLink personLink" aria-hidden="true" tabindex="-1" inert>${esProcessos.caixa(24, 24, 7)}<span class="grow folderName"><span>${textoPendente("78%")}</span><small>${textoPendente("58%")}</small></span><small>${textoPendente(14)}</small></button>`;
+function peopleSection(set) {
+    if (!set.people) {
+        const n = formaCarteira.pessoas || 0;
+        return `<div class="peoplePane"><div class="between fhead"><b>Pessoas</b></div>
+            <div class="peopleList">${esProcessos.repetir(n, personPending)}</div>
+            ${formaCarteira.todas ? `<button type="button" class="textBtn morePeople" aria-hidden="true" tabindex="-1" inert>${i("users")}<span>${textoPendente(86)}</span></button>` : ""}
+            <button type="button" class="folderLink personLink" aria-hidden="true" tabindex="-1" inert><span class="folderSymbol">${i("users")}</span><span class="grow">Sem Pessoa</span><small>${textoPendente(14)}</small></button></div>`;
+    }
+    const visiveis = set.people.slice(0, PESSOAS_VISIVEIS);
+    // A pessoa escolhida pela lista completa continua à vista, marcada.
+    const escolhida = set.people.find((p) => p.key === view.person);
+    if (escolhida && !visiveis.includes(escolhida)) visiveis.push(escolhida);
+    const sem = { key: "nenhuma", name: "Sem Pessoa", total: set.unlinked };
+    return `<div class="peoplePane"><div class="between fhead"><b>Pessoas</b></div>
+        <div class="peopleList">${visiveis.map(personLink).join("")}</div>
+        ${set.people.length > PESSOAS_VISIVEIS ? btn("Ver Todas (" + set.people.length + ")", "peopleUI()", "textBtn morePeople", "users") : ""}
+        <button class="folderLink personLink ${view.person === "nenhuma" ? "current" : ""}" onclick="selectPerson('nenhuma')" title="Sem Pessoa, ${esc(count(sem.total, "processo sem cliente ou participante", "processos sem cliente ou participante"))}">
+            <span class="folderSymbol">${i("users")}</span><span class="grow">Sem Pessoa</span><small>${sem.total}</small></button></div>`;
+}
+function groupSelect(set) {
+    const opcao = (value, text) => `<option value="${esc(value)}" ${groupValue() === String(value) ? "selected" : ""}>${esc(text)}</option>`;
+    const seguindo = set.tracked == null ? "" : ", " + set.tracked + " Seguindo";
+    const pastas = [opcao(-1, "Todos, " + set.total + seguindo), opcao(0, "Sem Pasta, " + (set.loose ?? "")),
+        ...directories.map((f) => opcao(f.id, f.name + ", " + f.total))];
+    let pessoas = "";
+    if (set.people) {
+        const visiveis = set.people.slice(0, PESSOAS_VISIVEIS);
+        const escolhida = set.people.find((p) => p.key === view.person);
+        if (escolhida && !visiveis.includes(escolhida)) visiveis.push(escolhida);
+        pessoas = `<optgroup label="Pessoas">${[
+            ...visiveis.map((p) => opcao("p:" + p.key, [personTitle(p), p.doc, p.total].filter((v) => v != null).join(", "))),
+            set.people.length > PESSOAS_VISIVEIS ? opcao("todas", "Ver Todas, " + set.people.length) : "",
+            opcao("p:nenhuma", "Sem Pessoa, " + set.unlinked),
+        ].join("")}</optgroup>`;
+    }
+    return `<select name="dir" aria-label="Pasta ou Pessoa" onchange="pickGroup(this)">${pastas.join("")}${pessoas}</select>`;
+}
+// A lista completa das pessoas da carteira, com filtro local. Os dados já vieram na meta.
+function peopleUI() {
+    const lista = portfolioMeta?.people || [];
+    const el = pop(
+        "Pessoas da Carteira",
+        `<form class="stack" onsubmit="event.preventDefault()">
+            ${label("Filtrar Pessoas", `<input type="search" name="people" maxlength="120" autofocus placeholder="Nome ou documento" oninput="filterPeople(this)">`)}
+            <div class="modoLista peopleChoices">${lista.map((p) => btn(
+                personMark(p) + `<span class="grow wraptext"><span>${esc(personTitle(p))}</span>${p.doc ? `<small>${esc(p.doc)}</small>` : ""}</span><small>${count(p.total, "processo", "processos")}</small>` + (view.person === p.key ? i("check") : ""),
+                `closePop();selectPerson('${esc(p.key)}')`, "summaryLink",
+            )).join("")}</div>
+            <p class="empt" hidden>${i("users")}<span>Nenhuma pessoa encontrada.</span></p>
+        </form>`,
+        "registrar",
+    );
+    el.querySelectorAll(".peopleChoices button").forEach((b, j) => (b.dataset.busca = norm(personTitle(lista[j]) + (lista[j].doc || ""))));
+}
+function filterPeople(input) {
+    const termo = norm(input.value);
+    const botoes = all(".peopleChoices button");
+    botoes.forEach((b) => (b.hidden = !!termo && !b.dataset.busca.includes(termo)));
+    input.form.querySelector(".empt").hidden = botoes.some((b) => !b.hidden);
+}
 function folderSidebar(set) {
-    const link = (id, title, glyph, amount) =>
-        `<button class="folderLink ${view.folder === id ? "current" : ""}" onclick="selectFolder(${id})" title="${esc(title)}" ${id >= 0 ? `ondragover="event.preventDefault();this.classList.add('dropHere')" ondragleave="this.classList.remove('dropHere')" ondrop="dropCases(event,${id})"` : ""}>${glyph}<span class="grow">${esc(title)}</span><small>${amount}</small></button>`;
+    const grupo = !view.person;
+    const link = (id, title, glyph, amount, sub = "", tip = title) =>
+        `<button class="folderLink ${grupo && view.folder === id ? "current" : ""}" onclick="selectFolder(${id})" title="${esc(tip)}" ${id >= 0 ? `ondragover="event.preventDefault();this.classList.add('dropHere')" ondragleave="this.classList.remove('dropHere')" ondrop="dropCases(event,${id})"` : ""}>${glyph}<span class="grow${sub ? " folderName" : ""}">${sub ? `<span>${esc(title)}</span>${sub}` : esc(title)}</span><small>${amount}</small></button>`;
+    const conhecida = set.tracked != null;
+    const seguindo = conhecida ? `<small>${set.tracked} Seguindo</small>` : `<small>${esProcessos.barra("64%", ".6em")}</small>`;
+    const pastasPendentes = !directories.length && !set.people && formaCarteira.pastas
+        ? esProcessos.repetir(formaCarteira.pastas, () => `<div class="folderRow" aria-hidden="true"><button type="button" class="folderLink" tabindex="-1" inert>${esProcessos.caixa(20, 20, 5)}<span class="grow">${textoPendente("70%")}</span><small>${textoPendente(14)}</small></button></div>`)
+        : "";
     return `<aside class="surface folderPane">
- <div class="folderCompact">${select("dir", [[-1, "Todos, " + set.total], [0, "Avulsos, " + set.loose], ...directories.map((f) => [f.id, f.name + ", " + f.total])], view.folder, "selectFolder(+this.value)", "Pasta")}${view.folder > 0 ? ib("more", "Editar pasta", `folderForm(${view.folder})`) : ""}</div>
- ${link(-1, "Todos", i("layers"), set.total)}${link(0, "Avulsos", fIcon(), set.loose)}
+ <div class="folderCompact">${groupSelect(set)}${view.folder > 0 && grupo ? ib("more", "Editar pasta", `folderForm(${view.folder})`) : ""}</div>
+ ${link(-1, "Todos", i("layers"), set.total, seguindo, conhecida ? `Todos, ${count(set.total, "processo", "processos")}, ${set.tracked} Seguindo` : "Todos")}${link(0, "Sem Pasta", fIcon(), set.loose ?? esProcessos.barra(14))}
+ <div class="folderScroll">
  <div class="between fhead"><b>Pastas</b>${ib("plus", "Criar pasta", "folderForm()")}</div>
- <div class="folderList">${directories.map((f) => `<div class="folderRow">${link(f.id, f.name, fIcon(f), f.total)}${ib("more", "Editar pasta " + f.name, `folderForm(${f.id})`)}</div>`).join("")}</div>
+ <div class="folderList">${pastasPendentes}${directories.map((f) => `<div class="folderRow">${link(f.id, f.name, fIcon(f), f.total)}${ib("more", "Editar pasta " + f.name, `folderForm(${f.id})`)}</div>`).join("")}</div>
  ${btn("Nova pasta", "folderForm()", "textBtn newF", "plus")}
+ ${peopleSection(set)}
+ </div>
  <small class="folderTip">Arraste os processos para uma pasta ou use as caixas de seleção.</small></aside>`;
 }
 const typesFor = (c) => unique(c.origins.map(originType));
