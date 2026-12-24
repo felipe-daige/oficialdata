@@ -241,3 +241,21 @@ it('orçamento cota o mesmo valor do aceite, sem lote nem débito, e `cnpj` vale
         ->and(debitadoKyc($owner))->toBe(0.0)
         ->and(ConsultaLote::count())->toBe(0);
 });
+
+it('orçamento sem o primeiro depósito tira cobranças do preço e diz o motivo, como o aceite', function () {
+    config(['advocacia.fontes_exigem_deposito' => ['quod_restritivo_acoes']]);
+    [$owner, $texto] = contaKyc(tipoSaldo: 'manual_add');
+    $orcar = fn (array $corpo) => test()->withHeaders(['Authorization' => "Bearer {$texto}"])
+        ->postJson('/v1/orcamento/kyc-empresa', ['cpf_cnpj' => CNPJ_KYC] + $corpo)->assertOk();
+
+    $pacote = $orcar([]);
+    $soCobrancas = $orcar(['blocos' => ['cobrancas']]);
+    postarKyc($texto, ['blocos' => $pacote->json('data.0.partes')])->assertStatus(202);
+
+    expect($pacote->json('data.0.partes'))->toBe(['dividas', 'trabalhista', 'processos'])
+        ->and($pacote->json('data.0.indisponiveis'))->toBe([['parte' => 'cobrancas', 'motivo' => 'Disponível depois do primeiro depósito de saldo na conta.']])
+        ->and((float) $pacote->json('data.0.preco.total'))->toBe(2.70)
+        ->and(debitadoKyc($owner))->toBe(2.70)
+        ->and($soCobrancas->json('data.0.disponivel'))->toBeFalse()
+        ->and($soCobrancas->json('data.0.preco.total'))->toBeNull();
+});

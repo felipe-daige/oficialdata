@@ -145,13 +145,14 @@ class ConsultaKycEmpresaController extends Controller
         ['cnpjs' => $cnpjs, 'partes' => $partes] = $this->pedido($request);
         $extra = $request->validate(['tab_id' => 'required|uuid', 'total_confirmado' => 'required|numeric|min:0']);
         $user = Auth::user();
-        $this->conta();
+        $conta = $this->conta();
 
         try {
             // A transação desfaz também os alvos criados quando o lote não nasce, e a trava da conta
-            // faz o segundo envio do mesmo pedido achar o lote do primeiro.
-            $loteId = DB::transaction(function () use ($request, $user, $cnpjs, $partes, $extra) {
-                User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            // faz o segundo envio do mesmo pedido achar o lote do primeiro. Conta antes do usuário,
+            // na mesma ordem da API e do executor (o débito trava o dono depois): sem deadlock.
+            $loteId = DB::transaction(function () use ($request, $user, $conta, $cnpjs, $partes, $extra) {
+                Account::whereKey($conta->id)->lockForUpdate()->firstOrFail();
                 $existente = ConsultaLote::where('user_id', $user->id)->where('tab_id', $extra['tab_id'])->value('id');
                 if ($existente !== null) {
                     return (int) $existente;

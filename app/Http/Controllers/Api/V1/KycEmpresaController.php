@@ -144,7 +144,9 @@ class KycEmpresaController extends Controller
     }
 
     /**
-     * `POST /v1/orcamento/kyc-empresa`: o mesmo preço e a mesma matriz do aceite, sem executar.
+     * `POST /v1/orcamento/kyc-empresa`: o mesmo preço e a mesma matriz do aceite, sem executar. Parte que o
+     * aceite recusaria (`cobrancas` sem o primeiro depósito, `402`) sai do preço e vem em `indisponiveis`,
+     * com o motivo: o total é o que o aceite cobra pedindo sem ela.
      */
     public function orcamento(Request $request): JsonResponse
     {
@@ -164,15 +166,22 @@ class KycEmpresaController extends Controller
         }
         ['documento' => $documento, 'partes' => $partes] = $pedido;
 
+        $indisponiveis = [];
+        if (in_array('cobrancas', $partes, true) && ExigeDeposito::bloqueada('quod_restritivo_acoes', (int) $conta->owner_user_id)) {
+            $partes = array_values(array_diff($partes, ['cobrancas']));
+            $indisponiveis[] = ['parte' => 'cobrancas', 'motivo' => ExigeDeposito::MOTIVO];
+        }
+
         $alvo = ['tipo' => 'orcamento', 'id' => 0, 'documento' => $documento, 'tipo_pessoa' => 'PJ',
             'user_id' => (int) $conta->owner_user_id, 'canal' => MargemOnrResolver::CANAL_API];
-        $fontes = MatrizKycEmpresa::montar($partes, [$alvo])->fontesDe($alvo);
+        $fontes = $partes === [] ? [] : MatrizKycEmpresa::montar($partes, [$alvo])->fontesDe($alvo);
         $disponivel = array_diff($fontes, ['cadastro']) !== [];
 
         return RespostaApi::sucessoSemCobranca([[
             'alvo' => ['documento' => '***'.substr($documento, -4), 'tipo_pessoa' => 'PJ'],
             'partes' => $partes,
             'disponivel' => $disponivel,
+            'indisponiveis' => $indisponiveis,
             'preco' => [
                 'total' => $disponivel ? $this->preco->precificar($conta, $partes, [$fontes])[0]['total'] : null,
                 'moeda' => 'BRL',
