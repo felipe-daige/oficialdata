@@ -813,7 +813,11 @@ try {
             const add = p.locator(".gaveta .alvoPrincipal");
             assert.ok(await doc.evaluate(el => document.activeElement === el));
             await p.locator(".gaveta[open]").evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+            // O CPF dispara a prévia, que redesenha os campos. O nome é medido depois dela.
+            const previa = p.waitForResponse(r => new URL(r.url()).pathname === "/app/investigacao/estudio/alvos/previa");
             await doc.fill(root.documento);
+            await previa;
+            await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
             await name.focus();
             await capture("nova-pessoa-" + theme);
             if (width === 390) {
