@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\ConsultaResultado;
+use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\QuodRestritivoAcoesFonte;
@@ -19,11 +20,28 @@ beforeEach(function () {
 });
 
 it('registra a fonte interna com gate de depósito e sem venda avulsa', function () {
+    // tests/Pest.php mexe nas listas no beforeEach: aqui vale a config versionada.
+    $versionada = require config_path('advocacia.php');
+
     expect(app(FonteRegistry::class)->get($this->fonte->chave()))->toBeInstanceOf(QuodRestritivoAcoesFonte::class)
         ->and($this->fonte->custoCreditos())->toBe(0.89)
-        // tests/Pest.php zera a lista no beforeEach: aqui vale a config versionada.
-        ->and((require config_path('advocacia.php'))['fontes_exigem_deposito'])->toContain('quod_restritivo_acoes')
-        ->and((require config_path('advocacia.php'))['fontes_publicas_liberadas'])->toContain('quod_restritivo_acoes');
+        ->and($versionada['fontes_exigem_deposito'])->toContain('quod_restritivo_acoes')
+        // Liberada só para o `pronta()` responder dentro do KYC.
+        ->and($versionada['fontes_publicas_liberadas'])->toContain('quod_restritivo_acoes');
+
+    // Sem card: fora de todo grupo do catálogo e do metadado de card, e nunca selecionável, nem no ar.
+    config([
+        'consultas.sollos_ativo' => true,
+        'consultas.providers.sollos.token' => 'teste',
+        'advocacia.fontes_publicas_liberadas' => $versionada['fontes_publicas_liberadas'],
+    ]);
+    expect($this->fonte->pronta())->toBeTrue();
+    foreach ($versionada['grupos'] as $nome => $grupo) {
+        expect((array) ($grupo['fontes'] ?? []))->not->toContain('quod_restritivo_acoes', "grupo {$nome}");
+    }
+    expect($versionada['catalogo_fontes'])->not->toHaveKey('quod_restritivo_acoes')
+        ->and(app(CatalogoFontesAvulsas::class)->chavesDisponiveis())->not->toContain('quod_restritivo_acoes')
+        ->and(app(CatalogoFontesAvulsas::class)->chavesDisponiveis('PJ'))->not->toContain('quod_restritivo_acoes');
 });
 
 it('usa o id, o documento e o custo do tipo de pessoa', function ($tipo, $doc, $campo, $id, $custo) {
