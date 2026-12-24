@@ -4,6 +4,7 @@
 // validados em smoke real. São públicas por padrão; o admin ainda pode ocultá-las em
 // `fonte_precos.ativo=false`, e o gate global InfoSimples continua obrigatório.
 $fontesPublicasValidadas = [
+    // 'ambiental_documento', // fechada até a prova real
     'certidao_tjgo_civel_1g_pf',
     'certidao_tjgo_criminal_1g_pf',
 
@@ -2565,6 +2566,7 @@ return [
         'icij_offshore_leaks' => 'internacional',
 
         // Ambiental — IBAMA é autarquia federal.
+        'ambiental_documento' => 'federal',
         'ibama_embargos' => 'federal',
         'ibama_debitos' => 'federal',
         'ibama_regularidade' => 'federal',
@@ -4369,6 +4371,7 @@ return [
         // F9 — dados societários da JUCESP: somente catálogo até confirmar contrato/login.
 
         // Ambiental.
+        'ambiental_documento' => ['tipos_pessoa' => ['PF', 'PJ'], 'descricao' => 'Embargos e autos de infração nas bases abertas do Ibama e do ICMBio.'],
         'ibama_embargos' => [
             'tipos_pessoa' => ['PF', 'PJ'],
             'descricao' => 'Certidão de nada consta de embargos ambientais aplicados pelo IBAMA.',
@@ -7587,6 +7590,7 @@ return [
         'cvm_processo_administrativo' => 0.20, // 4 chamada(s) paga(s)
         'ibama_autuacoes' => 0.26, // 4 chamada(s) paga(s)
         'ibama_debitos' => 0.28, // 4 chamada(s) paga(s)
+        'ambiental_documento' => 0.0,
         'ibama_embargos' => 0.26, // 5 chamada(s) paga(s)
         'ibama_regularidade' => 0.20, // 4 chamada(s) paga(s)
         'icij_offshore_leaks' => 0.24, // 2 chamada(s) paga(s)
@@ -9665,6 +9669,7 @@ return [
         'certidao_mpsp_criminal' => 'certidao criminal ministerio publico sao paulo noticia de fato procedimento investigatorio mpsp caocrim',
         'certidao_tjsp_criminal_2grau' => 'certidao criminal segundo grau segunda instancia distribuicao tribunal de justica sao paulo tjsp depro recursal antecedentes',
         'certidao_tjsp_criminal_eproc' => 'certidao criminal primeiro grau distribuicao eproc tribunal de justica sao paulo tjsp comarcas turmas recursais antecedentes acoes criminais',
+        'ambiental_documento' => 'meio ambiente embargo ambiental multa ambiental auto infracao ibama icmbio desmatamento',
         'ibama_embargos' => 'meio ambiente embargo area embargada multa ambiental desmatamento',
         'ibama_debitos' => 'meio ambiente multa ambiental debito ambiental',
         'ibama_regularidade' => 'meio ambiente ctf cadastro tecnico federal regularidade ambiental',
@@ -9996,7 +10001,7 @@ return [
                 // requerente tem de ser PESSOA FÍSICA, o que descarta conta de sistema PJ por
                 // construção. É a única CERTIDÃO da CETESB — as duas abaixo são fonte de DADO.
                 'cetesb_cnd',
-                'ibama_embargos', 'ibama_debitos', 'ibama_regularidade', 'ibama_autuacoes',
+                'ambiental_documento', 'ibama_embargos', 'ibama_debitos', 'ibama_regularidade', 'ibama_autuacoes',
                 // Os dois ESTADUAIS do grupo, um por estado: SP (CETESB) e MG (SIAM). O resto é
                 // federal — deixar isso implícito faria o grupo parecer cobertura nacional.
                 'cetesb_licenciamento', 'cetesb_areas_contaminadas', 'siam_processos',

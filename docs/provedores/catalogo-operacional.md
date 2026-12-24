@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-23
+atualizado: 2026-12-24
 owner: OficialData
 tags: [provedor, catalogo, inventario]
 ---
@@ -52,6 +52,7 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `obito` | [directdata](directdata/catalogo-operacional.md) | `directdata` | fora da vitrine |
 | `obito_parentescos` | [directdata](directdata/catalogo-operacional.md) | `directdata` | fora da vitrine |
 | `vinculos_societarios` | [directdata](directdata/catalogo-operacional.md) | `directdata` | fora da vitrine |
+| `ambiental_documento` | [Ibama e ICMBio](geo-publico/catalogo.md) | `geo_publico` | PF, PJ (fechada) |
 | `ibama_autuacoes` | [ibama](ibama/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `ibama_debitos` | [ibama](ibama/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `ibama_embargos` | [ibama](ibama/catalogo-operacional.md) | `infosimples` | PF, PJ |

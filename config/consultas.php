@@ -8,6 +8,7 @@ foreach (array_keys(\App\Services\Consultas\ProviderResolver::PROVEDORES) as $no
 }
 
 return [
+    'camadas_geo' => require __DIR__.'/../app/Services/Consultas/Geo/camadas.php',
 
     'cib' => [
         'espera_inicial_segundos' => 20,
@@ -133,7 +134,7 @@ return [
     // lado. Faltando aqui, `consulta:smoke-fonte` anunciava "1 consulta PAGA ao InfoSimples"
     // antes de auditar um TJMG ou um TRF1 — e ainda exigia o documento na allowlist de teste
     // do InfoSimples para deixar rodar o que não custa nada.
-    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'receita_cib', 'rfb_rffp', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'sefaz_rs_csf', 'sefaz_go_certidao', 'sefaz_ba_dscre', 'sefaz_ms_pndfis', 'sefaz_mt_cnd', 'sefaz_ma_cnd', 'sefaz_pr_cnd', 'sefaz_ap_certidao', 'sefaz_pe_regularidade', 'sefaz_sp_certidao', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjba_saj', 'tjto_sproc', 'tjto_certidoes', 'tjgo_certidoes', 'seeu_publico', 'requerimento_email', 'sicar_wfs'],
+    'providers_gratuitos' => ['geo_publico', 'minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'receita_cib', 'rfb_rffp', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'sefaz_rs_csf', 'sefaz_go_certidao', 'sefaz_ba_dscre', 'sefaz_ms_pndfis', 'sefaz_mt_cnd', 'sefaz_ma_cnd', 'sefaz_pr_cnd', 'sefaz_ap_certidao', 'sefaz_pe_regularidade', 'sefaz_sp_certidao', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjba_saj', 'tjto_sproc', 'tjto_certidoes', 'tjgo_certidoes', 'seeu_publico', 'requerimento_email', 'sicar_wfs'],
 
     // Caminho público medido por CNJ; documento continua no contrato da revenda.
     'cnj_seeu_provider' => env('CONSULTAS_CNJ_SEEU_PROVIDER', 'infosimples'),
@@ -2500,6 +2501,7 @@ return [
         // SICAR — WFS público do GeoServer, caminho próprio da `car_imovel` (`SicarWfsProvider`).
         // Sem login, sem captcha; responde direto da VPS de SP (medido 2026-10-20).
         // `max_vertices`: acima disso a geometria não é guardada no resultado, só a contagem.
+        'geo_publico' => ['timeout' => (int) env('CONSULTAS_GEO_PUBLICO_TIMEOUT', 20)],
         'sicar_wfs' => [
             'base_url' => env('SICAR_WFS_BASE_URL', 'https://geoserver.car.gov.br/geoserver/sicar/wfs'),
             'timeout' => (int) env('SICAR_WFS_TIMEOUT', 30),
@@ -3700,6 +3702,7 @@ return [
         'tcu_contas_irregulares_eleitoral' => 'integridade',
         'bcb_valores_receber' => 'patrimonio',
         'inpi_marcas_titular' => 'patrimonio',
+        'ambiental_documento' => 'ambiental',
         'ibama_embargos' => 'ambiental',
         'ibama_debitos' => 'ambiental',
         'ibama_regularidade' => 'ambiental',
@@ -4084,6 +4087,7 @@ return [
         'tcu_contas_irregulares_eleitoral' => 'TCU: Contas Irregulares (fins eleitorais)',
         'bcb_valores_receber' => 'Banco Central: Valores a Receber',
         'inpi_marcas_titular' => 'INPI: Marcas por titular',
+        'ambiental_documento' => 'Embargos e autuações ambientais (Ibama e ICMBio)',
         'ibama_embargos' => 'IBAMA: Certidão de Embargos',
         'ibama_debitos' => 'IBAMA: Certidão de Débitos',
         'ibama_regularidade' => 'IBAMA: Certificado de Regularidade',
@@ -5324,6 +5328,7 @@ return [
         'tcu_contas_irregulares_eleitoral' => (float) env('CONSULTA_CREDITOS_TCU_CONTAS_IRREGULARES_ELEITORAL', 1.00),
         'bcb_valores_receber' => (float) env('CONSULTA_CREDITOS_BCB_VALORES_RECEBER', 1.00),
         'inpi_marcas_titular' => (float) env('CONSULTA_CREDITOS_INPI_MARCAS_TITULAR', 1.00),
+        'ambiental_documento' => (float) env('CONSULTA_CREDITOS_AMBIENTAL_DOCUMENTO', 1.00),
         'ibama_embargos' => (float) env('CONSULTA_CREDITOS_IBAMA_EMBARGOS', 1.00),
         'ibama_debitos' => (float) env('CONSULTA_CREDITOS_IBAMA_DEBITOS', 1.00),
         'ibama_regularidade' => (float) env('CONSULTA_CREDITOS_IBAMA_REGULARIDADE', 1.00),

@@ -1,0 +1,29 @@
+---
+status: em-andamento
+atualizado: 2026-12-24
+owner: OficialData
+tags: [provedor, geo-publico, ambiental, rural]
+---
+
+# Consultas de leitura em 24/12/2026
+
+Custo nas origens de R$ 0,00. Amostras gratuitas obtidas por HTTP e reduzidas para os
+[testes locais](../../../tests/Fixtures/GeoPublico/). Não houve consulta no produto em produção.
+
+- **Ibama.** O filtro da raiz da SLC devolveu Balsas/MA (2008, matriz) e Jaborandi/BA
+  (25/11/2026, filial). O atributo `cpf_cnpj_embargado` veio com 14 dígitos. Os registros são
+  de CNPJs completos diferentes. O teste cobre a raiz, a filial isolada e documentos de outra raiz.
+  A amostra de autos confirmou os campos de data, valor, situação, cancelamento e área.
+- **ICMBio.** Em 150 feições lidas pelo campo `cpf_cnpj`, 114 tinham 11 dígitos e 27 tinham
+  14, todos sem máscara. Houve seis nulos e três números curtos. A consulta exige o tamanho
+  completo para vincular um registro. O teste usa o GeoJSON sem CPF ou nome de pessoa.
+- **TerraBrasilis.** Feição real do PRODES Amazônia Legal e esquema da camada. A fixture reduz
+  os totais do envelope à amostra de uma feição.
+- **Funai.** A conexão PHP inicial recusou a cadeia incompleta. O certificado intermediário
+  Sectigo, obtido pelo endereço de emissão do servidor, foi validado pelo OpenSSL. O PHP com
+  verificação ativa e o PEM no host da Funai recebeu HTTP 200 em `GetFeatureInfo`.
+  Propriedades observadas: `gid`, `terrai_codigo`, `terrai_nome`, `etnia_nome`, `municipio_nome`, `uf_sigla`, `superficie_perimetro_ha`, `fase_ti`, `modalidade_ti`, `reestudo_ti`, `cr`, `faixa_fronteira`, `undadm_codigo`, `undadm_nome`, `undadm_sigla`, `dominio_uniao`, `data_atualizacao`, `epsg`.
+- **SICAR.** Manutenção registrada na referência. Testes desacoplados da rede.
+
+A prova real ponta a ponta de `ambiental_documento` ainda está pendente. A consulta por raiz
+separa os registros por estabelecimento na apresentação.
