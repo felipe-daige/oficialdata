@@ -4,7 +4,7 @@ import { chromium } from "./Admin/playwright.mjs";
 import { componentes, conferirGaveta, escaparGaveta, separadoresVisiveis } from "./estudio-componentes.mjs";
 import { caminhoPublico, evidencias } from "../Frontend/support/caminhos.mjs";
 
-// O Início: a faixa da busca com partículas, os doze atalhos e o que retomar. A 1440x900 tudo cabe sem rolar.
+// O Início: a faixa da busca, os doze atalhos e o que retomar. A 1440x900 tudo cabe sem rolar.
 // Enquanto se digita, a busca reconhece o tipo, acende os atalhos que servem e apaga os outros.
 const base = "/app/investigacao/estudio";
 const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
@@ -150,15 +150,18 @@ try {
             }
             assert.equal(await p.locator(".inicioMudou .inicioLinha").first().getAttribute("href"), "/app/monitoramento?estudio=1#mudanca/a1");
             assert.match(await p.locator(".inicioMudou .inicioLinha").first().innerText(), /Marina Teles Andrade[\s\S]*Protesto Novo[\s\S]*Hoje/);
-            // As partículas: um canvas com medida real, à direita da faixa ou entre o título e a busca.
-            const palco = await p.locator(".inicioPalco canvas").evaluate(cv => {
-                const r = cv.getBoundingClientRect(), faixa = cv.closest(".inicioFaixa").getBoundingClientRect();
-                return { w: r.width, h: r.height, px: cv.width, direita: Math.round(faixa.right - r.right), escuro: !!cv.closest('[data-tema="escuro"]') };
+            // Sem partículas na faixa (Felipe, 24/12/2026): só o título, a barra e os atalhos, centrados.
+            assert.equal(await p.locator(".inicioFaixa canvas, .inicioPalco").count(), 0, "A faixa não tem partículas");
+            const centro = await p.evaluate(() => {
+                const meio = el => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
+                const faixa = document.querySelector(".inicioFaixaCorpo"), cs = getComputedStyle(faixa);
+                const conteudo = faixa.getBoundingClientRect().left + parseFloat(cs.paddingLeft) +
+                    (faixa.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) / 2;
+                return { titulo: getComputedStyle(document.querySelector(".inicioFaixa h1")).textAlign,
+                    form: Math.abs(meio(document.querySelector("#quick")) - conteudo) };
             });
-            assert.ok(palco.w > 0 && palco.h > 0 && palco.px > 0, "O canvas das partículas tem tamanho");
-            assert.ok(palco.escuro, "A faixa é azul-marinho: o motor desenha no modo escuro");
-            if (celular) assert.equal(palco.h, 112);
-            else assert.ok(palco.w === 600 && palco.direita === 0, "600 px colados à direita da faixa");
+            assert.equal(centro.titulo, "center", "Título centrado");
+            assert.ok(centro.form <= 1, `Barra centrada na faixa (desvio ${centro.form} px)`);
             const dicas = () => p.locator(".inicioDica").allInnerTexts();
             if (!celular) assert.deepEqual((await dicas()).slice(0, 4), ["Endereços e Telefones", "Imóveis e Veículos", "Protestos e PGFN", "Sócios e Parentes"]);
             else assert.equal(await visiveis(".inicioDica"), 0, "No celular os atalhos não têm dica");
