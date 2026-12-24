@@ -171,7 +171,9 @@ it('socio_futuro PF/SP segue a sequência curada exata', function () {
     $entregam = array_column($r['perguntas'], 'chave');
 
     expect($entregam)->toBe(array_values(array_intersect($curada, $entregam)))
-        ->and(array_slice($entregam, 0, 8))->toBe(array_slice($curada, 0, 8))
+        ->and(array_slice($entregam, 0, 7))->toBe(['quem_e', 'onde_esta', 'empresas_do_socio', 'imoveis_no_nome',
+            'como_paga', 'capacidade_de_pagar', 'deve_ao_poder_publico'])
+        ->and(array_column($r['sem_entrega'], 'chave'))->toContain('protestos')
         ->and(array_search('certidoes_tjsp_civel', $entregam, true))->toBeLessThan(array_search('certidoes_tjsp_criminal', $entregam, true))
         ->and(end($entregam))->toBe('sancoes_impedimentos');
 });
@@ -179,8 +181,9 @@ it('socio_futuro PF/SP segue a sequência curada exata', function () {
 it('execucao PF/SP segue a sequência curada nas listas que a compõem', function () {
     $r = $this->pautas->resolver($this->pautas->de('execucao'), 'PF', 'SP', $this->user->id);
 
-    expect(array_column($r['perguntas'], 'chave'))->toBe(['imoveis_no_nome', 'empresas_do_socio', 'protestos', 'deve_ao_poder_publico', 'processos_tjsp'])
-        ->and(array_column($r['sem_entrega'], 'chave'))->toBe(['veiculos_no_nome', 'dinheiro_esquecido'])
+    // A CENPROT-SP saiu e a consulta nacional com datas ficou fora da seleção padrão da pauta.
+    expect(array_column($r['perguntas'], 'chave'))->toBe(['imoveis_no_nome', 'empresas_do_socio', 'deve_ao_poder_publico', 'processos_tjsp'])
+        ->and(array_column($r['sem_entrega'], 'chave'))->toBe(['veiculos_no_nome', 'dinheiro_esquecido', 'protestos'])
         ->and(array_column($r['nao_se_aplica'], 'chave'))->toBe(['falencia']);
 });
 

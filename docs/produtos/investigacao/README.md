@@ -274,6 +274,7 @@ A pílula de lotes atualiza o andamento na própria linha. **Mostrar** busca a l
 
 ### Adicionar Alvo
 
+- [x] 24/12/2026 | Com o teclado aberto no celular, o campo em foco rola inteiro para dentro do corpo da gaveta, com o anel de foco (`scroll-margin-block` de 4 px em `.alvoUnica .inp`). Antes ficava até meio pixel sob a borda.
 - [x] 23/12/2026 | **Gaveta única.** Novo Caso, Buscar, Adicionar Alvo e Adicionar ao Caso abrem a mesma gaveta (desenho V3). Um campo reconhece CPF, CNPJ, nome, placa, telefone e e-mail; a grade de tipos e Colar Vários ficam embaixo quando ele está vazio.
 - [x] 23/12/2026 | **Imóvel na grade.** Sete tipos em 4 + 3: CPF, CNPJ, Placa e Imóvel em cima, Telefone, E-mail e Só o Nome embaixo. Com o Imóvel escolhido, o campo vira **Matrícula do Imóvel** e a gaveta pede Estado, Cidade e Cartório pela mesma lista da consulta de matrícula, sem cotar. Cidade com um cartório só já vem com ele. **Guardar Imóvel** grava em Outros Alvos. O Novo Caso fica com seis tipos, porque o caso não nasce de um imóvel.
 - [x] 23/12/2026 | **Sócios do CNPJ.** A prévia lê o quadro societário da mesma ficha pública em cache (grátis) e mostra nome, qualificação e CPF mascarado ou CNPJ. Nada é gravado na prévia nem no cadastro: a ficha da empresa já traz os sócios sozinha e registra as empresas sócias em Pessoas na abertura. O pronto cita **N Sócios na Ficha**.

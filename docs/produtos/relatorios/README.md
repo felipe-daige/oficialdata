@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-23
+atualizado: 2026-12-24
 owner: Felipe
 tags: [produtos, relatorios, dossie, due-diligence, comercial]
 ---
@@ -8,6 +8,8 @@ tags: [produtos, relatorios, dossie, due-diligence, comercial]
 - [x] 23/12/2026 | [Fila do parceiro](../../plataforma/api/relatorios.md#fila-e-requisições-por-conta) nas etapas e nas retomadas dos pedidos da API. A tela mantém a fila padrão.
 
 ## Relatórios no Estúdio
+
+- [x] 24/12/2026 | A prévia de carregamento lista os cinco tipos de Relatórios. O teste compara a sequência de ofertas com o Blade. O Dossiê do Caso abre na investigação.
 
 - [x] 22/12/2026 | A etapa de confirmação de Relatório, Compra de Imóvel e anexo do sócio usa o [rodapé de preço](../../plataforma/design-system/README.md#rodapé-de-preço-do-estúdio). A entrada autorizada por `?estudio=1` mostra o total no botão e o saldo projetado na faixa. Ao mudar a cobertura, a ação anterior perde a validade.
 

@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-22
+atualizado: 2026-12-24
 owner: Felipe / Claude
 tags: [plataforma, sidebar]
 ---
@@ -8,6 +8,8 @@ tags: [plataforma, sidebar]
 ## Navegação do produto
 
 ### Navegação do Estúdio
+
+- [x] 24/12/2026 | O resumo do plano ocupa 8 px a menos na abertura do menu em celulares com altura intermediária. Em 390 × 844, os 12 links cabem com alvos de toque de 44 px.
 
 - [x] 22/12/2026 | **Livres no Plano** soma as unidades disponíveis e os limites dos tipos da variante `estudio` de `x-franquia-consumo`. O resumo e o anel do menu recolhido a 64 px usam a mesma soma. **Plano** abre `/app/saldo`. O saldo em reais vem de `SaldoService` e só aparece para o titular. Sem tipos disponíveis, ficam o link do plano e o saldo.
 - [x] **Ver por Tipo** abre as barras individuais sobre os links do menu. Esc e clique fora fecham o painel e devolvem o foco. Com 20% ou menos de um tipo, o anel, a linha e o botão ficam em âmbar. Consultas também avisa no resumo. Quando a cota acaba, o resumo usa o [relógio do servidor](camada-consultas/cota-diaria.md#consumo-nas-telas).

@@ -44,14 +44,12 @@
     const linhas = (total, item) => total ? repetir(total, item) : `<div class="empty">${barra(197)}</div>`;
 
     function relatorios(n) {
-        // Os cinco tipos do catálogo e a oferta Judicial do piloto administrativo.
         const tipos = [
             ["Essencial", "Cadastro, certidões, processos e restrições de um CPF ou CNPJ em um estado."],
             ["Completo", "Tudo do Essencial, mais score, negativações e renda estimada para CPF."],
             ["Busca de Bens", "Indícios de patrimônio e vínculos com até cinco empresas. Cartórios são cobrados à parte."],
             ["Inquilino", "Crédito, processos de locação e parecer de risco para alugar a uma pessoa ou empresa."],
             ["Compra de Imóvel", "Matrícula, vendedor e riscos da compra de um imóvel. A taxa do cartório é cobrada à parte."],
-            ["Judicial", "Certidões e processos de um CPF ou CNPJ. As fontes são cobradas conforme o orçamento."],
         ];
         const pedidos = linhas(n("itens", 20), j => `<article>${alvo(j)}
             <div><b>${barra(85)}</b><small>${barra(156)}</small></div>
@@ -61,7 +59,7 @@
             intro: "<p>Escolha um relatório e confira o valor final antes de confirmar a compra.</p>",
             conteudo: `<section class="reportOffers">${tipos.slice(0, n("ofertas", tipos.length)).map(([tipo, texto]) =>
                 `<article><h2>${tipo}</h2><p>${texto}</p>
-                <div class="offerPrice">${tipo === "Judicial" ? "Serviço a partir de" : "A partir de"}<strong>${barra(104)}</strong></div>
+                <div class="offerPrice">A partir de<strong>${barra(104)}</strong></div>
                 <a class="primary">Escolher ${tipo}</a></article>`).join("")}</section>
                 <h2 id="pedidos">Meus Pedidos</h2>
                 <div class="reportFilters">${busca("Nome, CPF ou CNPJ")}${selecionar("Todos os relatórios")}${selecionar("Todas as situações")}

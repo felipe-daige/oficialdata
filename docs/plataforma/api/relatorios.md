@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-23
+atualizado: 2026-12-24
 owner: Felipe
 tags: [plataforma, api, relatorios, ficha-do-imovel]
 ---
@@ -41,7 +41,7 @@ liberada e token `consultas:todas`. Outra conta recebe `403`. Listas vazias = fe
 - [x] A conta isenta pode continuar orçando e pedindo ao atingir o teto. O pedido mantém o protocolo e o status habitual. Os GETs `/v1/documentos/{protocolo}` e `/v1/relatorios/{id}` retornam `espera: "cartorio"` durante a espera e `null` nos demais casos. O preço máximo autorizado continua obrigatório onde já era exigido.
 - `TetoCartorioParceiro` soma emolumentos de relatórios e documentos liberados no dia de São Paulo sob a mesma trava por conta. A aprovação da cadeia entra na liberação do pagamento. A pesquisa nacional espera pela soma das UFs. O relatório espera inteiro. Itens gratuitos seguem sem consumir teto.
 - `espera_teto` fica no resumo do lote, também na correlação de pedidos ONR e na composição de relatórios. Os dados para retomar consultas ficam cifrados e saem na liberação. Não há devolução por tempo de fila.
-- `php artisan parceiro:retomar-teto` roda a cada cinco minutos sem sobreposição, por ordem de chegada. Um pedido maior que o teto pode sair sozinho como primeiro do dia seguinte, com aviso ao administrador.
+- `php artisan parceiro:retomar-teto` roda a cada cinco minutos (no minuto 4 de cada cinco, fora do :00 cheio do agendador) sem sobreposição, por ordem de chegada. Um pedido maior que o teto pode sair sozinho como primeiro do dia seguinte, com aviso ao administrador.
 - `php artisan parceiro:liberar-teto 200` acrescenta R$ 200 ao teto das contas isentas até a meia-noite de São Paulo e roda a retomada imediatamente. A chave é `api:teto-extra:{Y-m-d}`.
 - E-mail e Telegram avisam por conta ao atingir 80% e na primeira espera do dia. Depois de duas horas de espera há no máximo um lembrete por hora.
 
