@@ -36,6 +36,11 @@ test('/app/saldo mostra os dois medidores da franquia', function () {
         ->assertSee('Incluído no Seu Plano')
         ->assertSeeTextInOrder(['Consultas no Ciclo', 'Na Cota', '0/3.000', 'Vagas para Processos', 'Na Cota', '0/100'])
         ->assertSee('title="0 de 3.000 Usadas no Mês"', false);
+
+    // O painel não repete o período do rótulo, e vaga para processos é estoque, sem período.
+    $this->actingAs(assinanteNaTela())->blade('<x-franquia-consumo variante="painel" />')->assertDontSee('seloPeriodo', false);
+    $this->blade('<x-franquia-consumo variante="header" contexto="processos" />')
+        ->assertSeeTextInOrder(['Vagas', '0/100'])->assertDontSee('seloPeriodo', false);
 });
 
 test('🔴 o medidor NUNCA mostra o nosso custo em reais', function () {
@@ -151,10 +156,13 @@ test('as especiais do Estúdio consideram o ciclo da conta e os estornos, sem af
         ($livres + 183).' de 333', '0/175', '0/8', 'Especiais no Mês', $selo,
     ])->assertSee('studioBalance', false);
 
-    // No topo o selo leva o nome do eixo, mesmo no fim, e o cinza diz que acabou.
-    $this->blade('<x-franquia-consumo variante="header" contexto="consultas" />')
-        ->assertSeeTextInOrder(['Consultas', '0/175', 'Cartório', '0/8', 'Especiais', (150 - $livres).'/150'])
-        ->assertSee('data-palavra="Especiais"', false);
+    // No topo o selo leva o nome do eixo, mesmo no fim, e o cinza diz que acabou. Só o eixo do mês
+    // mostra o período; o do dia fica na dica, para os três caberem antes do Espaço API.
+    $topo = $this->blade('<x-franquia-consumo variante="header" contexto="consultas" />')
+        ->assertSeeTextInOrder(['Consultas', '0/175', 'Cartório', '0/8', 'Especiais', (150 - $livres).'/150', 'no Mês'])
+        ->assertSee('data-palavra="Especiais"', false)
+        ->assertSee('title="0 de 175 Usadas Hoje"', false);
+    expect(substr_count((string) $topo, 'class="seloPeriodo"'))->toBe(1);
     $this->blade('<x-franquia-consumo variante="painel" />')
         ->assertSeeTextInOrder(['Especiais no Mês', $selo]);
     expect(substr_count((string) $sidebar, 'studioQuotaLow'))->toBe($alertas);

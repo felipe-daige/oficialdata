@@ -187,7 +187,7 @@ window.estudioInicio = (() => {
                 if (LIVRES.includes(chave)) continue;
                 const fonte = consumo[chave];
                 if (chave === "checagem" && !fonte) selo.closest(".inicioAtalho").hidden = true;
-                selo.innerHTML = (fonte && window.seloFonteEstudio(fonte)) || '<span class="inicioLivre">Ver Opções</span>';
+                selo.innerHTML = (fonte && window.seloFonteEstudio(fonte, { periodo: false })) || '<span class="inicioLivre">Ver Opções</span>';
             }
             contarMais();
             conhecidos = [...lista, ...abertos];
