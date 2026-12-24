@@ -7,6 +7,7 @@ use App\Models\ConsultaResultado;
 use App\Models\Participante;
 use App\Services\Consultas\Contracts\FontePaginada;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTrfDiretaFonteBase;
+use App\Services\Consultas\Fontes\Advocacia\GarantiaSafraFonte;
 use App\Services\Consultas\ValoresReceber\TelaSvr;
 use App\Services\Investigacao\AlvosDoCadastro;
 use App\Services\Investigacao\Cruzamento\EnderecoMaisProvavel;
@@ -584,7 +585,10 @@ class ResultadoDetalhePresenter
         'car_imovel',
         'cafir_imovel',
         'nirf_imovel',
+        // Caminho DIRETO dela (robô da Receita): mesmo produto, ao lado.
+        'nirf_imovel_direta',
         'sncr_ccir',
+        'garantia_safra',
         // Societária, licenças e autorizações — fontes de DADO (2026-07-29/30).
         'jucesp_ficha',
         'jucesp_completa',
@@ -735,6 +739,7 @@ class ResultadoDetalhePresenter
         'car_imovel' => 'CAR',
         'cafir_imovel' => 'CAFIR',
         'sncr_ccir' => 'CCIR',
+        'garantia_safra' => 'SAFRA',
         // Sigla por extenso: 'MATRIC' lia como abreviação cortada no chip da tabela. Cabe — o
         // strip já carrega siglas maiores ('JUCESP-HIST', 'TJRJ-EPROC').
         'registradores_matricula' => 'MATRÍCULA',
@@ -1196,6 +1201,7 @@ class ResultadoDetalhePresenter
         // `quitacao_eleitoral` já ocupa 'TSE' — esta é a busca de PROCESSOS no TSE, outra fonte.
         'tse_processos' => 'TSE-PROC',
         'nirf_imovel' => 'NIRF',
+        'nirf_imovel_direta' => 'NIRF',
         // Certidão da SPU: documento com código de controle, não ficha (a ficha é `spu_dados_imoveis`).
         'spu_certidao_imoveis' => 'SPU-CERT',
     ];
@@ -1364,6 +1370,7 @@ class ResultadoDetalhePresenter
         'protestos_resumo' => 'A base nacional de protestos (cartórios de protesto)',
         // Quem registra óbito é o CARTÓRIO de registro civil — a base consultada é revendida, mas
         // o aviso de "origem fora do ar" tem de nomear quem detém o registro, não o revendedor.
+        'garantia_safra' => 'O Portal da Transparência da CGU',
         'obito' => 'O cartório de registro civil (base nacional de óbitos)',
         'obito_parentescos' => 'A base cadastral de pessoas físicas e o registro civil',
         'falencias' => 'O Tribunal Superior do Trabalho (TST)',
@@ -1561,6 +1568,7 @@ class ResultadoDetalhePresenter
         // chip é teal nos dois desfechos e quem separa é o texto — a mesma regra que os ambientais
         // já usam. Verde sobre "1 óbito registrado" seria o sinal invertido do lote 401 ao avesso.
         'obito' => ['total_registros', 'óbito registrado', 'óbitos registrados'],
+        'garantia_safra' => ['total_registros', 'pagamento', 'pagamentos'],
     ];
 
     /**
@@ -2338,6 +2346,7 @@ class ResultadoDetalhePresenter
                 'bcb_valores_receber',
                 // Óbito: fato booleano, como o `bcb_valores_receber` logo acima. No `default`
                 // cairia em `blocoCertidao`, que fala o vocabulário de regularidade.
+                'garantia_safra',
                 'obito',
                 // `registros[]` é a união achatada de parentes e sociedades. No `default` a
                 // relação inteira seria DESCARTADA — e a relação é o que se comprou.
@@ -3188,14 +3197,16 @@ class ResultadoDetalhePresenter
             if (isset(self::CONTAGEM_STRIP[$chave]) && in_array($situacao, ['SUCESSO', 'NAO_ENCONTRADO'], true)) {
                 [$campo, $singular, $plural] = self::CONTAGEM_STRIP[$chave];
                 $total = (int) ($d[$campo] ?? 0);
+                $rotulo = $total > 0 ? $total.' '.($total === 1 ? $singular : $plural) : 'Nenhum registro';
+                if ($chave === 'garantia_safra' && ! empty($d['relacao_parcial'])) {
+                    $rotulo .= ' na lista parcial';
+                }
 
                 $strip[] = [
                     'chave' => $chave,
                     'sigla' => $sigla,
                     'titulo' => $this->nomeFonte($chave),
-                    'label' => $total > 0
-                        ? $total.' '.($total === 1 ? $singular : $plural)
-                        : 'Nenhum registro',
+                    'label' => $rotulo,
                     'hex' => '#0f766e',
                     'estado' => 'neutro',
                     'motivo' => null,
@@ -5402,10 +5413,18 @@ class ResultadoDetalhePresenter
             'tipificacao' => 'Tipificação',
             'ilicito' => 'Ilícito',
         ];
-        $linhas = array_map(function ($registro) use ($rotulos): string {
+
+        if ($chave === 'garantia_safra') {
+            $rotulos = GarantiaSafraFonte::COLUNAS;
+        }
+
+        $linhas = array_map(function ($registro) use ($rotulos, $chave): string {
             $partes = [];
             foreach ($rotulos as $campo => $rotulo) {
-                $valor = $this->textoRegistro(((array) $registro)[$campo] ?? null);
+                $bruto = ((array) $registro)[$campo] ?? null;
+                $valor = $chave === 'garantia_safra' && $campo === 'valor'
+                    ? $this->valorMonetario($bruto)
+                    : $this->textoRegistro($bruto);
 
                 // O grau também é normalizado na LEITURA, e não só quando a fonte grava: resultado
                 // já pago antes de 2026-08-29 tem `Irmão(A)` no jsonb, e regravar consulta paga
@@ -5478,12 +5497,15 @@ class ResultadoDetalhePresenter
         if ($badge !== null && $this->ehPesquisaProcessual($chave)) {
             $badge['label'] = $this->rotuloPesquisaProcessual($d, $badge) ?? $badge['label'];
         }
+        $recorteSafra = $chave === 'garantia_safra' && ! empty($d['relacao_parcial'])
+            ? " nos {$d['total_registros']} primeiros"
+            : '';
         $itens = [
             // No BCB o `status` é o par Positiva/Negativa gravado para o motor, e "Positiva" solta
             // na tela se lê como certidão positiva. A linha "Possui valores a receber" já diz o fato.
             // Bureau de crédito (2026-10-07) pela mesma razão: no score "Positiva" é TER negativação, e no
             // Quod e na renda é só "achou". O fato vai na linha "Negativações" e nos dados do próprio card.
-            $this->item('Situação informada', in_array($chave, ['bcb_valores_receber', ...self::CREDITO_BUREAU], true) ? null : ($d['status'] ?? null)),
+            $this->item('Situação informada', in_array($chave, ['bcb_valores_receber', 'garantia_safra', ...self::CREDITO_BUREAU], true) ? null : ($d['status'] ?? null)),
             $this->item('Negativações', in_array($chave, ['credito_score_pf', 'credito_score_pj'], true) && isset($d['total_registros'])
                 ? ((int) $d['total_registros'] > 0 ? (string) $d['total_registros'] : 'Nenhuma')
                 : null),
@@ -5506,7 +5528,8 @@ class ResultadoDetalhePresenter
             $this->item('Certidão nº', $d['certidao_codigo'] ?? null),
             $this->item('Emissão', $d['emissao_data'] ?? null),
             $this->item('Validade', $d['data_validade'] ?? null),
-            $this->item('Total de registros', $this->totalRegistrosComPaginas($d)),
+            $this->item('Recebeu o Garantia-Safra', $chave === 'garantia_safra' && isset($d['recebeu']) ? $this->simNao($d['recebeu']) : null),
+            $this->item($chave === 'garantia_safra' ? 'Pagamentos'.$recorteSafra : 'Total de registros', $this->totalRegistrosComPaginas($d)),
             $this->item('Total de pendências', $d['total_pendencias'] ?? null),
             // CENPROT-SP: cartórios envolvidos e se a origem devolveu a relação completa.
             $this->item('Cartórios', $d['total_cartorios'] ?? null),
@@ -5517,7 +5540,7 @@ class ResultadoDetalhePresenter
             $this->item('Protocolo da consulta', $d['protocolo_consulta'] ?? null),
             // Dinheiro sempre formatado: as fontes gravam float (CENPROT: 30304.86) e o card exibia
             // o número cru. `valorMonetario` deixa passar string já formatada em pt-BR.
-            $this->item('Valor total', $this->valorMonetario($d['valor_total'] ?? $d['valor_infracoes'] ?? $d['total_divida'] ?? null)),
+            $this->item('Valor total'.$recorteSafra, $this->valorMonetario($d['valor_total'] ?? $d['valor_infracoes'] ?? $d['total_divida'] ?? null)),
             $this->item('Valor ajuizado', $this->valorMonetario($d['valor_ajuizado'] ?? null)),
             $this->item('Valor das dívidas', $this->valorMonetario($d['valor_dividas'] ?? null)),
             $this->item('Valor dos encargos', $this->valorMonetario($d['valor_encargos'] ?? null)),

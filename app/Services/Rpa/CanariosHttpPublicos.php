@@ -242,6 +242,11 @@ class CanariosHttpPublicos
         }
 
         foreach (EndpointCgu::cases() as $endpoint) {
+            // A consulta de benefício exige CPF ou NIS. A sonda de sanções só envia a página.
+            if ($endpoint === EndpointCgu::GARANTIA_SAFRA) {
+                continue;
+            }
+
             $campos = match ($endpoint->familia()) {
                 'ceis_cnep' => ['pessoa.cpfFormatado' => 'string', 'pessoa.cnpjFormatado' => 'string',
                     'tipoSancao.descricaoPortal' => 'string', 'orgaoSancionador.nome' => 'string'],

@@ -2,7 +2,8 @@
 
 // O Início do Estúdio (24/12/2026): a busca, doze atalhos e o que retomar, sem rolar a página.
 // Cada atalho abre o que já existe: as gavetas de consulta, do cartório, da Checagem e do Acompanhar.
-// Enquanto se digita, a busca reconhece o tipo, acende os atalhos que servem e as partículas da faixa seguem junto.
+// Enquanto se digita, a busca reconhece o tipo e acende os atalhos que servem.
+// Os atalhos com órgão mostram os logos oficiais (até três, do servidor); acender é o logo ganhar cor.
 window.estudioInicio = (() => {
     // Lucide, em um traço só por ícone.
     const desenhos = {
@@ -27,7 +28,7 @@ window.estudioInicio = (() => {
         ["vinculos", "Ver Vínculos", "goal:3"], ["processos", "Processos", "goal:4"], ["certidoes", "Certidões", "goal:5"],
         ["rural", "Ver Imóvel Rural", "goal:6", "Imóvel Rural"], ["previa", "Pesquisa Prévia", "fees:0", "Pesquisa"],
         ["matricula", "Ver Matrícula", "fees:1", "Matrícula"],
-        ["checagem", "Checagem de Empresa", "/app/relatorios/historico?estudio=1#checagem", "Checagem"],
+        ["checagem", "Checar Empresa", "/app/relatorios/historico?estudio=1#checagem", "Checagem"],
         ["acompanhar", "Acompanhar", MONITORAMENTO + "#acompanhar"], ["novo", "Novo Caso", "new"],
     ];
     // A dica de cada atalho, na ordem da lista acima.
@@ -73,7 +74,6 @@ window.estudioInicio = (() => {
         return null;
     }
     const CHECK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
-    let particulas = null;
     const NO_CELULAR = 8;
     const LIVRES = ["acompanhar", "novo"];
     const celular = matchMedia("(max-width: 760px)");
@@ -93,7 +93,6 @@ window.estudioInicio = (() => {
     function montagem({ icon, field }) {
         return `<section class="inicioFaixa"><div class="inicioFaixaCorpo">
             <h1>Quem Você Quer Investigar?</h1>
-            <div class="inicioPalco" data-tema="escuro"><canvas role="img" aria-label="As partículas mostram o que você digita, o tipo reconhecido e o que dá para descobrir"></canvas></div>
             <form id="quick">${field(placeholder(), "target", '<button class="primary">Investigar</button>', "Nome, CPF, CNPJ, Placa ou Telefone")}</form>
             <div class="inicioSob">
                 <nav class="inicioVoltar" data-voltar aria-label="Voltar a um caso" hidden></nav>
@@ -133,17 +132,6 @@ window.estudioInicio = (() => {
         // Os casos que o Início já leu: um CPF ou CNPJ que está num deles é reconhecido sem nova chamada.
         let conhecidos = [];
         const alvo = $("#target"), botao = $("#quick .primary"), leitura = $("[data-leitura]");
-        particulas?.parar();
-        particulas = window.EstudioParticulas?.montar($(".inicioPalco canvas")) || null;
-        const meu = particulas;
-        // Saiu do Início: o canvas some da página e o motor para.
-        const vigia = new MutationObserver(() => {
-            if (area.querySelector(".inicioPalco canvas")) return;
-            vigia.disconnect();
-            meu?.parar();
-            if (particulas === meu) particulas = null;
-        });
-        vigia.observe(area, { childList: true });
         function ler() {
             const q = alvo.value.trim(), tipo = q ? tipoDe(q) : null, t = TIPOS[tipo];
             const caso = ["cpf", "cnpj"].includes(tipo) ? conhecidos.find(c => compacto(c.alvo_documento) === compacto(q)) : null;
@@ -171,8 +159,6 @@ window.estudioInicio = (() => {
                 chip.textContent = "Continue Digitando";
                 conta.textContent = "Um CPF, CNPJ, Nome ou Matrícula";
             }
-            particulas?.sinal(!q ? { modo: "idle" } : caso ? { modo: "achou", tipo, nome: identidade(caso)[0] }
-                : t ? { modo: "tipo", tipo } : { modo: "digitando", texto: q });
         }
         alvo.addEventListener("input", ler);
         alvo.addEventListener("search", ler);
@@ -181,13 +167,20 @@ window.estudioInicio = (() => {
             mais.textContent = "Ver Mais " + ocultos + (ocultos === 1 ? " Atalho" : " Atalhos");
             mais.hidden = ocultos === 0 || mais.getAttribute("aria-expanded") === "true";
         }
-        function preencher({ casos: lista, voltar: abertos, mudancas, atalhos: consumo }) {
+        // Círculos brancos com o logo do órgão. Sem órgão (só bureau, ou nada a consultar), fica o ícone.
+        const logos = marcas => `<span class="inicioLogos">${marcas.map(m => `<img src="${esc(m.logo)}" alt="" title="${esc(m.nome)}"
+            width="30" height="30" decoding="async"${m.fundo ? ` style="background:${esc(m.fundo)}"` : ""}>`).join("")}</span>`;
+        function preencher({ casos: lista, voltar: abertos, mudancas, atalhos: consumo, logos: orgaos = {} }) {
+            for (const el of area.querySelectorAll(".inicioAtalho")) {
+                const marcas = orgaos[el.dataset.atalho];
+                if (marcas?.length) el.querySelector(".inicioIcone, .inicioLogos").outerHTML = logos(marcas);
+            }
             for (const selo of area.querySelectorAll("[data-selo]")) {
                 const chave = selo.dataset.selo;
                 if (LIVRES.includes(chave)) continue;
                 const fonte = consumo[chave];
                 if (chave === "checagem" && !fonte) selo.closest(".inicioAtalho").hidden = true;
-                selo.innerHTML = (fonte && window.seloFonteEstudio(fonte)) || '<span class="inicioLivre">Ver Opções</span>';
+                selo.innerHTML = (fonte && window.seloFonteEstudio(fonte, { periodo: false })) || '<span class="inicioLivre">Ver Opções</span>';
             }
             contarMais();
             conhecidos = [...lista, ...abertos];
@@ -207,10 +200,10 @@ window.estudioInicio = (() => {
         return aguardar(area.querySelector(".inicioCorpo"), api("/inicio"), {
             nome: "Início",
             desenhar() {
-                const linhas = repetir(3, () => vazia(`${caixa(36, 36, 11)}<span class="inicioTexto">${barra("62%")}${barra("44%")}</span>${barra(72)}`, "inicioLinha"));
+                const linhas = repetir(3, () => vazia(`${caixa(32, 32, 10)}<span class="inicioTexto">${barra("62%")}${barra("44%")}</span>${barra(72)}`, "inicioLinha"));
                 casos.innerHTML = mudou.innerHTML = linhas;
                 for (const selo of area.querySelectorAll("[data-selo]"))
-                    if (!LIVRES.includes(selo.dataset.selo)) selo.innerHTML = caixa(112, 32, 999);
+                    if (!LIVRES.includes(selo.dataset.selo)) selo.innerHTML = caixa(112, 28, 999);
             },
             pronto: preencher,
             erro(e) {

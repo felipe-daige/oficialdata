@@ -73,7 +73,7 @@ window.atualizarSaldoCota = function (cota) {
         novo.innerHTML = window.seloConsumo({
             tipo: cota.eixo === "cartorio" ? "cartorio" : "cota", palavra: selo.dataset.palavra,
             usado: cota.usado, restante: cota.restante, limite: cota.limite, diaria: cota.diaria, trial: cota.trial,
-        });
+        }, { periodo: !!selo.dataset.palavra && !cota.diaria && cota.eixo !== "processos" }); // como no Blade
         const pronto = novo.content.firstElementChild;
         if (selo.dataset.palavra) pronto.dataset.palavra = selo.dataset.palavra;
         if (selo === el) pronto.dataset.franquia = cota.eixo;
@@ -119,12 +119,15 @@ window.ordemFonteConsulta = function (estado) {
      * pago pede valor (a_partir para o mínimo). palavra troca o rótulo ("Consultas" no topo) e fica
      * mesmo com a cota no fim.
      * curto: sem o "Ilimitado" e sem a palavra do período, para botões estreitos.
+     * periodo: o período depois do contador ("18/75 Hoje"). false onde não cabe e na cota que é
+     * estoque, não período (vagas de partes, processos monitorados). Sem ele, fica só na dica.
      */
-    window.seloConsumo = function (estado, { curto = false } = {}) {
+    window.seloConsumo = function (estado, { curto = false, periodo: comPeriodo = true } = {}) {
         const { tipo } = estado;
         const limite = Number(estado.limite) || 0;
         const usado = usadoDe(estado);
-        let classe = "", icone, palavra, apoio = "", titulo = "";
+        const quando = tipo === "gratis" ? "Hoje" : periodo(estado);
+        let classe = "", icone, palavra, apoio = "", titulo = "", contador = false;
         if (tipo === "pago") {
             classe = " seloPago" + (estado.a_partir ? " seloLongo" : "");
             icone = icones.moeda;
@@ -141,7 +144,7 @@ window.ordemFonteConsulta = function (estado) {
             palavra = estado.palavra || (tipo === "cartorio" ? "Cartório" : "Na Cota");
         } else {
             const unidade = tipo === "cartorio" ? " Atos Usados " : " Usadas ";
-            titulo = numero(usado) + " de " + numero(limite) + unidade + (tipo === "gratis" ? "Hoje" : periodo(estado));
+            titulo = numero(usado) + " de " + numero(limite) + unidade + quando;
             // O peso e o bloco de tribunais mudam a conta: vão na dica.
             const bloco = Number(estado.tribunais_por_consulta || (estado.por_bloco && estado.tamanho_bloco)) || 0;
             if (Number(estado.peso) > 1) titulo += ". Conta " + numero(estado.peso) + " por Alvo";
@@ -155,16 +158,19 @@ window.ordemFonteConsulta = function (estado) {
                     : tipo === "gratis" ? (curto ? "Volta Amanhã" : "Grátis Volta Amanhã")
                     : estado.teto_trial ? "Limite do Teste"
                     : usado < limite ? "Cota Insuficiente" : curto ? "Cota Acabou" : acabou(estado);
-                if (estado.palavra || (usado < limite && !estado.teto_trial)) apoio = numero(usado) + "/" + numero(limite);
+                contador = !!(estado.palavra || (usado < limite && !estado.teto_trial));
+                if (contador) apoio = numero(usado) + "/" + numero(limite);
             } else {
                 classe = usado * 5 >= limite * 4 ? " seloFim" : "";
                 icone = anel(usado, limite);
                 palavra = estado.palavra || (tipo === "gratis" ? "Grátis" : tipo === "cartorio" ? "Cartório" : "Na Cota");
                 apoio = numero(usado) + "/" + numero(limite);
+                contador = true;
             }
         }
         const nome = titulo ? ' role="img" aria-label="' + esc(palavra + ", " + titulo) + '" title="' + esc(titulo) + '"' : "";
-        const extra = apoio ? '<span class="seloDivisor"></span><span class="seloApoio">' + esc(apoio) + "</span>" : "";
+        const fim = contador && comPeriodo && !curto ? '<span class="seloPeriodo">' + esc(quando) + "</span>" : "";
+        const extra = apoio ? '<span class="seloDivisor"></span><span class="seloApoio">' + esc(apoio) + "</span>" + fim : "";
         return '<span class="seloConsumo' + classe + '"' + nome + ">" + icone + '<span class="seloPalavra">' + esc(palavra) + "</span>" + extra + "</span>";
     };
 
@@ -175,10 +181,10 @@ window.ordemFonteConsulta = function (estado) {
      * O selo de uma cota do servidor (`ContadorCota`). Cheia, ao lado vai o preço que a linha
      * passa a pagar; `precoNoBotao` omite o preço quando o botão vizinho já o mostra.
      */
-    window.seloCota = function (cota, { precoNoBotao, curto = false } = {}) {
+    window.seloCota = function (cota, { precoNoBotao, curto = false, periodo = true } = {}) {
         if (!cota) return "";
         const tipo = cota.cartorio ? "cartorio" : "cota";
-        const selo = window.seloConsumo({ ...cota, tipo }, { curto });
+        const selo = window.seloConsumo({ ...cota, tipo }, { curto, periodo });
         if (!(cota.cheia || cota.teto_trial) || !(Number(cota.limite) > 0) || cota.valor == null) return selo;
         if (precoNoBotao > 0 && Number(precoNoBotao) === Number(cota.valor) && !cota.cartorio) return selo;
         return window.seloParConsumo(selo, window.seloConsumo({ tipo: "pago", valor: cota.valor, a_partir: !!cota.cartorio }));

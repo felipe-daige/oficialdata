@@ -133,7 +133,7 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
     if (familia === "certidoes" && r?.positivas) return [plural(r.positivas, "Positiva", "Positivas"), "vermelho"];
     if (d.fontes.some(f => f.tom === "aviso")) return ["Com Ressalvas", "ambar"];
     if (familia === "certidoes" && r?.negativas) return [plural(r.negativas, "Negativa", "Negativas"), "verde"];
-    if (d.vazio || (d.fontes.length && d.fontes.every(f => f.texto === "Nada encontrado")))
+    if (d.vazio || (d.fontes.length && d.fontes.every(f => f.texto === "Nada Encontrado")))
       return ["Nada Encontrado", "neutro"];
     if (r) {
       if (familia === "bens") {

@@ -5,6 +5,8 @@
 // `fonte_precos.ativo=false`, e o gate global InfoSimples continua obrigatório.
 $fontesPublicasValidadas = [
     // 'ambiental_documento', // fechada até a prova real
+    // Garantia-Safra: provada em produção em 24/12/2026, R$ 0 (docs/provedores/cgu/smokes.md).
+    'garantia_safra',
     'certidao_tjgo_civel_1g_pf',
     'certidao_tjgo_criminal_1g_pf',
 
@@ -804,6 +806,9 @@ $fontesPublicasValidadas = [
     // sem desafio (R$ 0 de captcha). Provas: PJ 2ª via 13 s, PF 2ª via 15 s, PJ emissão nova 29 s, os
     // três com PDF oficial. O robô do rpa-1 limpo ainda dá `023` (controle do mesmo dia).
     // Obra (`cnd_obra`) segue fora: sem CNO próprio para provar.
+    // Imóvel rural (`nirf_imovel_direta`, 24/12/2026): o tipo ITR da mesma tela, caminho direto da
+    // `nirf_imovel`. Fica FORA até a prova com certidão real de um NIRF/CIB conhecido
+    // (`consulta:smoke-fonte nirf_imovel_direta`); entrar aqui tira a `nirf_imovel` da revenda.
     // Histórico das duas quedas de 2026-09-04 e da cota por IP:
     // docs/provedores/receita-federal/cnd-federal.md §"POR QUE FOI DESLIGADA" e §"Medição 2026-09-04".
     'cnd_federal_direta',
@@ -2556,6 +2561,7 @@ return [
         'cepim' => 'federal',
         'leniencia' => 'federal',
         'ceaf' => 'federal',
+        'garantia_safra' => 'federal',
         'tce_sp_apenados' => 'estadual',
         'sit_trabalho_escravo' => 'federal',
         // OFAC é do Tesouro dos EUA, ONU é organismo multilateral e o ICIJ é um consórcio de
@@ -2588,6 +2594,7 @@ return [
         'cib_imovel' => 'federal',
         'rfb_representacao_penal' => 'federal',
         'nirf_imovel' => 'federal',
+        'nirf_imovel_direta' => 'federal',
         'sncr_ccir' => 'federal',
         'car_demonstrativo' => 'federal',
         'onr_mapa_registro' => 'cartorio',
@@ -3709,6 +3716,10 @@ return [
             'tipos_pessoa' => ['PJ'],
             'descricao' => 'Acordos de leniência firmados com a CGU. Não é sanção, mas é fato relevante de '
                 .'integridade.',
+        ],
+        'garantia_safra' => [
+            'tipos_pessoa' => ['PF'],
+            'descricao' => 'Pagamentos do Garantia-Safra por CPF ou NIS, com mês de referência, município, UF e valor.',
         ],
         'ceaf' => [
             'tipos_pessoa' => ['PF'],
@@ -7554,6 +7565,7 @@ return [
         'cib_imovel' => 0.04, // captcha do login do portal, rateado (atendente próprio)
         'rfb_representacao_penal' => 0.00, // portal público da Receita, sem captcha
         'carf_processo' => 0.20, // 3 chamada(s) paga(s)
+        'garantia_safra' => 0.00,
         'ceaf' => 0.24, // 1 chamada(s) paga(s)
         'ceis' => 0.24, // 5 chamada(s) paga(s)
         'cepim' => 0.24, // 1 chamada(s) paga(s)
@@ -9649,6 +9661,7 @@ return [
         'spu_certidao_imoveis' => 'terreno de marinha uniao foro laudemio certidao imovel publico',
 
         // Rural.
+        'garantia_safra' => 'garantia safra seca semiarido agricultor familiar beneficio',
         'sigef_parcelas' => 'fazenda sitio chacara terra rural gleba incra georreferenciamento area rural',
         'sigef_detalhes_parcela' => 'fazenda terra rural gleba incra georreferenciamento matricula rural',
         'car_imovel' => 'cadastro ambiental rural fazenda sitio area rural poligono reserva legal',
@@ -10109,6 +10122,7 @@ return [
                 'onr_mapa_registro',
                 'cafir_imovel', 'nirf_imovel',
                 'sncr_ccir',
+                'garantia_safra',
             ],
         ],
         // 🔴 Categoria SEPARADA das certidões de propósito, e o rótulo diz o verbo, não o

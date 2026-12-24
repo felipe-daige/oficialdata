@@ -35,7 +35,7 @@ e a matriz por integração/fonte de15/10, abrir [Auditoria de sessões e interv
 | [carf](carf/README.md) | 1 | [Catálogo](carf/catalogo-operacional.md) |
 | [cenprot](cenprot/README.md) | 2 em 07/10, 1 desde 21/12 | [Catálogo](cenprot/catalogo-operacional.md) |
 | [cetesb](cetesb/README.md) | 3 | [Catálogo](cetesb/catalogo-operacional.md) |
-| [cgu](cgu/README.md) | 7 | [Catálogo](cgu/catalogo-operacional.md) |
+| [cgu](cgu/README.md) | 8 | [Catálogo](cgu/catalogo-operacional.md) |
 | [cjf](cjf/README.md) | 5 | [Catálogo](cjf/catalogo-operacional.md) |
 | [cnj](cnj/README.md) | 4 | [Catálogo](cnj/catalogo-operacional.md) |
 | [cnpjws](cnpjws/README.md) | 0 | [Catálogo](cnpjws/catalogo-operacional.md) |

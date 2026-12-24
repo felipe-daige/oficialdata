@@ -583,6 +583,8 @@ dialog.alvoBusca::backdrop { background: rgb(8 18 32 / 26%); }
   .alvoUnica .atalho { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 2px; }
   .alvoUnica .atalho .ic { grid-row: span 2; }
   .alvoUnica .atalho .preco { grid-column: 2; }
+  /* "Preenchido sozinho" e o selo dividem a linha: o período fica só na dica. */
+  .alvoUnica .auto .seloPeriodo { display: none; }
 }
 @media (max-width: 360px) {
   .alvoUnica .tipo { white-space: normal; }

@@ -32,6 +32,7 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `cetesb_cnd` | [cetesb](cetesb/catalogo-operacional.md) | `assistido` | PF, PJ |
 | `cetesb_licenciamento` | [cetesb](cetesb/catalogo-operacional.md) | `cetesb` | PJ |
 | `ceaf` | [cgu](cgu/catalogo-operacional.md) | `portal_transparencia` | PF |
+| `garantia_safra` | [cgu](cgu/catalogo-operacional.md) | `portal_transparencia` | PF (fechada até a prova real) |
 | `ceis` | [cgu](cgu/catalogo-operacional.md) | `portal_transparencia` | PF, PJ |
 | `cepim` | [cgu](cgu/catalogo-operacional.md) | `portal_transparencia` | PJ |
 | `cgu_cnc` | [cgu](cgu/catalogo-operacional.md) | `infosimples` | PF, PJ |
@@ -128,6 +129,7 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `cnd_federal_direta` | [receita-federal](receita-federal/catalogo-operacional.md) | `rfb_certidoes` | fora da vitrine |
 | `cnd_obra` | [receita-federal](receita-federal/catalogo-operacional.md) | `rfb_certidoes` | PF, PJ |
 | `nirf_imovel` | [receita-federal](receita-federal/catalogo-operacional.md) | `infosimples` | PF, PJ |
+| `nirf_imovel_direta` | [receita-federal](receita-federal/catalogo-operacional.md) | `rfb_certidoes` | fora da vitrine, fechada até a prova real |
 | `participacao_societaria` | [receita-federal](receita-federal/catalogo-operacional.md) | `rfb_dump` | PF, PJ |
 | `receita_situacao_fiscal` | [receita-federal](receita-federal/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `certidao_obito` | [registro-civil](registro-civil/catalogo-operacional.md) | `assistido` | PF — desligada em 12/11/2026 |

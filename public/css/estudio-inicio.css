@@ -1,11 +1,9 @@
-/* O Início do Estúdio (24/12/2026): a faixa da busca, os atalhos e o que retomar, sem rolar a 1440x900. */
+/* O Início do Estúdio (24/12/2026): a faixa da busca, os atalhos e o que retomar, sem rolar de 1280x650 a 1440x900. */
 #odstudio .wrap.page.inicioPagina {
     max-width: none;
     padding: 0;
 }
 #odstudio .inicioFaixa {
-    position: relative;
-    overflow: hidden;
     background: #0f2a4f;
     color: #fff;
 }
@@ -16,60 +14,32 @@ body.dark #odstudio .inicioFaixa {
 #odstudio .inicioFaixaCorpo {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 14px;
+    align-items: center;
+    gap: 8px;
     max-width: var(--studio-width);
     margin: auto;
-    padding: 24px var(--studio-x) 22px;
+    padding: 16px var(--studio-x);
 }
 #odstudio .inicioFaixa h1 {
-    position: relative;
     margin: 0;
     color: #fff;
-    font-size: 36px;
+    font-size: 26px;
     font-weight: 700;
-    line-height: 1.2;
+    line-height: 30px;
     letter-spacing: -.03em;
+    text-align: center;
 }
 #odstudio .inicioFaixa form,
 #odstudio .inicioSob {
-    position: relative;
     width: min(720px, 100%);
-}
-/* As partículas: à direita da faixa no computador, entre o título e a busca no celular.
-   A faixa é azul-marinho nos dois temas, então o motor desenha sempre no modo escuro. */
-#odstudio .inicioPalco {
-    --blue: #a9c9ff;
-    --btn: #a9c9ff;
-    --line: #3b5680;
-    --ok: #86e3ad;
-    --ink: #fff;
-    --sub: #c3d1e5;
-    --paper: #0f2a4f;
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: clamp(280px, calc(100% - 720px), 600px);
-    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 26%);
-    mask-image: linear-gradient(90deg, transparent 0, #000 26%);
-}
-body.dark #odstudio .inicioPalco {
-    --paper: #11294a;
-}
-#odstudio .inicioPalco canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-    touch-action: pan-y;
 }
 /* A busca é branca nos dois temas. */
 #odstudio .inicioFaixa .field {
-    height: 62px;
+    height: 52px;
     padding: 0 6px 0 20px;
     gap: 12px;
     border: 0;
-    border-radius: 16px;
+    border-radius: 14px;
     background: #fff;
     color: #516784;
     box-shadow: 0 10px 30px rgba(4, 14, 30, .28);
@@ -97,9 +67,9 @@ body.dark #odstudio .inicioPalco {
     color: #516784;
 }
 #odstudio .inicioFaixa .field .primary {
-    min-height: 50px;
-    padding: 0 24px;
-    border-radius: 12px;
+    min-height: 42px;
+    padding: 0 22px;
+    border-radius: 10px;
     background: #1858cf;
     color: #fff;
     font-size: 16px;
@@ -111,7 +81,8 @@ body.dark #odstudio .inicioPalco {
 #odstudio .inicioSob {
     display: flex;
     align-items: center;
-    min-height: 36px;
+    justify-content: center;
+    min-height: 30px;
 }
 #odstudio .inicioVoltar,
 #odstudio .inicioLeitura {
@@ -119,7 +90,7 @@ body.dark #odstudio .inicioPalco {
     align-items: center;
     gap: 10px;
     max-width: 100%;
-    min-height: 36px;
+    min-height: 30px;
     margin: 0;
 }
 #odstudio .inicioLeitura {
@@ -134,8 +105,8 @@ body.dark #odstudio .inicioPalco {
     flex: none;
     align-items: center;
     gap: 8px;
-    height: 36px;
-    padding: 0 14px;
+    height: 30px;
+    padding: 0 12px;
     border-radius: 999px;
     background: rgba(134, 227, 173, .14);
     color: #a8f0c6;
@@ -163,8 +134,8 @@ body.dark #odstudio .inicioPalco {
     gap: 8px;
     min-width: 0;
     max-width: 260px;
-    height: 36px;
-    padding: 0 14px 0 5px;
+    height: 30px;
+    padding: 0 12px 0 4px;
     border: 1px solid rgba(255, 255, 255, .16);
     border-radius: 999px;
     background: rgba(255, 255, 255, .1);
@@ -181,15 +152,15 @@ body.dark #odstudio .inicioPalco {
     text-overflow: ellipsis;
 }
 #odstudio .inicioPilula .casoAvatar {
-    width: 26px;
-    height: 26px;
+    width: 22px;
+    height: 22px;
     border-radius: 50%;
     background: #1e4a8a;
     color: #cfe0ff;
 }
 #odstudio .inicioPilula .casoAvatar svg {
-    width: 15px;
-    height: 15px;
+    width: 14px;
+    height: 14px;
 }
 #odstudio .inicioVerCasos {
     display: none;
@@ -198,10 +169,10 @@ body.dark #odstudio .inicioPalco {
 #odstudio .inicioCorpo {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 12px;
     max-width: var(--studio-width);
     margin: auto;
-    padding: 22px var(--studio-x) 24px;
+    padding: 12px var(--studio-x);
 }
 #odstudio .inicioAtalhos {
     display: grid;
@@ -209,63 +180,86 @@ body.dark #odstudio .inicioPalco {
     gap: 12px;
 }
 #odstudio .inicioAtalho {
-    --inicio-anel: #c5d7f3;
+    --ink-2: #33496a;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     justify-content: flex-start;
-    gap: 8px;
+    gap: 6px;
     min-width: 0;
-    padding: 12px 14px;
+    padding: 8px 12px;
     border: 1px solid var(--edge);
     border-radius: 14px;
     background: var(--paper);
     color: var(--ink);
     text-align: left;
-    transition: opacity .35s ease, transform .35s ease, box-shadow .35s ease, border-color .35s ease, filter .35s ease;
+    transition: opacity .3s ease, transform .3s ease, box-shadow .3s ease, border-color .3s ease;
 }
 body.dark #odstudio .inicioAtalho {
-    --inicio-anel: #3d5f92;
+    --ink-2: #d3dff0;
 }
-/* A busca acende os atalhos que servem ao tipo digitado e apaga os outros. */
+/* A busca acende os atalhos que servem ao tipo digitado: sobem um pouco e os logos ficam na cor.
+   Os outros apagam e os logos ficam em cinza. A cor que acende é a dos órgãos, não o azul. */
 #odstudio .inicioAtalho.inicioAceso {
-    border-color: var(--blue);
-    box-shadow: 0 0 0 3px var(--inicio-anel);
-    transform: translateY(-3px);
+    box-shadow: 0 6px 16px rgba(16, 39, 70, .1);
+    transform: translateY(-2px);
+}
+body.dark #odstudio .inicioAtalho.inicioAceso {
+    box-shadow: 0 6px 16px rgba(0, 0, 0, .35);
 }
 #odstudio .inicioAtalho.inicioApagado {
-    opacity: .32;
-    filter: saturate(.2);
+    opacity: .4;
+}
+#odstudio .inicioApagado :is(.inicioLogos img, .inicioIcone) {
+    filter: grayscale(1);
 }
 #odstudio .inicioAceso .inicioDica {
-    color: var(--blue);
+    color: var(--ink-2);
     font-weight: 600;
-}
-@media (prefers-reduced-motion: reduce) {
-    #odstudio .inicioAtalho {
-        transition: none;
-    }
 }
 #odstudio .inicioAtalho[hidden] {
     display: none;
 }
 #odstudio .inicioAtalho:hover {
-    border-color: var(--blue);
+    border-color: var(--line);
 }
-/* O atalho abre uma gaveta: azul suave. */
+/* O atalho abre uma gaveta: azul suave. Com órgão, os logos oficiais ficam no lugar. */
 #odstudio .inicioIcone {
     display: grid;
     flex: none;
     place-items: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 11px;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
     background: var(--icone-bloco-fundo);
     color: var(--icone-bloco);
+    transition: filter .3s ease;
 }
 #odstudio .inicioIcone svg {
-    width: 19px;
-    height: 19px;
+    width: 17px;
+    height: 17px;
+}
+/* Círculos brancos nos dois temas: é o que deixa logo escuro legível no modo escuro. */
+#odstudio .inicioLogos {
+    display: flex;
+    flex: none;
+    height: 30px;
+    padding-left: 2px;
+}
+#odstudio .inicioLogos img {
+    box-sizing: border-box;
+    width: 30px;
+    height: 30px;
+    padding: 3px;
+    border: 1px solid var(--edge);
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 0 2px var(--paper);
+    object-fit: contain;
+    transition: filter .3s ease;
+}
+#odstudio .inicioLogos img + img {
+    margin-left: -8px;
 }
 #odstudio .inicioNome {
     display: flex;
@@ -282,13 +276,13 @@ body.dark #odstudio .inicioAtalho {
 #odstudio .inicioNome b {
     font-size: 16px;
     font-weight: 600;
-    line-height: 1.35;
+    line-height: 20px;
 }
 #odstudio .inicioDica {
     color: var(--sub);
     font-size: 14px;
-    line-height: 1.35;
-    transition: color .35s ease;
+    line-height: 18px;
+    transition: color .3s ease;
 }
 #odstudio .inicioCurto,
 #odstudio .inicioMais {
@@ -298,7 +292,19 @@ body.dark #odstudio .inicioAtalho {
     display: flex;
     align-items: center;
     max-width: 100%;
-    min-height: 32px;
+    min-height: 28px;
+}
+/* O selo mais justo para caber no cartão de 1280 px; o preço vai sem a moeda. */
+#odstudio .inicioSelo .seloConsumo {
+    gap: 5px;
+    height: 28px;
+    padding: 0 8px 0 6px;
+}
+#odstudio .inicioSelo .seloPago {
+    padding: 0 10px;
+}
+#odstudio .inicioSelo .seloPago svg {
+    display: none;
 }
 #odstudio .inicioLivre {
     color: var(--sub);
@@ -309,7 +315,7 @@ body.dark #odstudio .inicioAtalho {
 #odstudio .inicioListas {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
+    gap: 12px;
 }
 #odstudio .inicioBloco {
     min-width: 0;
@@ -322,7 +328,8 @@ body.dark #odstudio .inicioAtalho {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 12px 14px;
+    height: 42px;
+    padding: 0 14px;
 }
 #odstudio .inicioBloco h2 {
     flex: 1;
@@ -347,7 +354,7 @@ body.dark #odstudio .inicioAtalho {
     gap: 12px;
     box-sizing: border-box;
     /* Altura fixa: o esqueleto reserva o mesmo espaço das linhas. */
-    height: 60px;
+    height: 46px;
     padding: 0 14px;
     border-top: 1px solid var(--edge);
     color: var(--ink);
@@ -360,9 +367,9 @@ body.dark #odstudio .inicioAtalho {
     display: grid;
     flex: none;
     place-items: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 11px;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
     background: var(--icone-fundo);
     color: var(--icone);
 }
@@ -384,13 +391,13 @@ body.dark #odstudio .inicioAtalho {
 }
 #odstudio .inicioTexto b {
     font-size: 15px;
-    line-height: 20px;
+    line-height: 19px;
     font-weight: 600;
 }
 #odstudio .inicioTexto span {
     color: var(--sub);
     font-size: 14px;
-    line-height: 20px;
+    line-height: 18px;
 }
 #odstudio .inicioEstado {
     flex: none;
@@ -419,6 +426,39 @@ body.dark #odstudio .inicioAtalho {
     font-weight: 600;
 }
 
+/* Notebook: duas linhas em cada lista, para caber sem rolar. Abaixo de 700 px, a faixa aperta. */
+@media (min-width: 761px) and (max-height: 760px) {
+    #odstudio .inicioLinhas .inicioLinha:nth-child(n + 3) {
+        display: none;
+    }
+}
+@media (min-width: 761px) and (max-height: 700px) {
+    #odstudio .inicioFaixaCorpo {
+        gap: 6px;
+        padding: 12px var(--studio-x);
+    }
+}
+/* Tela alta: a faixa respira. */
+@media (min-width: 761px) and (min-height: 860px) {
+    #odstudio .inicioFaixaCorpo {
+        gap: 12px;
+        padding: 24px var(--studio-x) 22px;
+    }
+    #odstudio .inicioFaixa h1 {
+        font-size: 32px;
+        line-height: 38px;
+    }
+    #odstudio .inicioFaixa .field {
+        height: 58px;
+    }
+    #odstudio .inicioFaixa .field .primary {
+        min-height: 46px;
+    }
+    #odstudio .inicioCorpo {
+        gap: 16px;
+        padding: 18px var(--studio-x);
+    }
+}
 @media (min-width: 761px) and (max-width: 1180px) {
     #odstudio .inicioAtalhos {
         grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -456,18 +496,6 @@ body.dark #odstudio .inicioAtalho {
     #odstudio .inicioFaixa h1 {
         font-size: 24px;
         letter-spacing: -.02em;
-    }
-    #odstudio .inicioPalco {
-        position: relative;
-        width: auto;
-        height: 112px;
-        margin: 0 -16px;
-        -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18%, #000 82%, transparent 100%),
-            linear-gradient(180deg, transparent 0, #000 25%, #000 75%, transparent 100%);
-        -webkit-mask-composite: source-in;
-        mask-image: linear-gradient(90deg, transparent 0, #000 18%, #000 82%, transparent 100%),
-            linear-gradient(180deg, transparent 0, #000 25%, #000 75%, transparent 100%);
-        mask-composite: intersect;
     }
     #odstudio .inicioFaixa form,
     #odstudio .inicioSob {
@@ -517,8 +545,11 @@ body.dark #odstudio .inicioAtalho {
         padding: 12px;
     }
     #odstudio .inicioIcone svg {
-        width: 18px;
-        height: 18px;
+        width: 17px;
+        height: 17px;
+    }
+    #odstudio .inicioLogos img + img {
+        display: none;
     }
     #odstudio .inicioNome b {
         font-size: 15px;
@@ -542,5 +573,11 @@ body.dark #odstudio .inicioAtalho {
     }
     #odstudio .inicioListas {
         grid-template-columns: minmax(0, 1fr);
+    }
+}
+/* Sem movimento: o acender troca de uma vez. Por último, para vencer as transições acima. */
+@media (prefers-reduced-motion: reduce) {
+    #odstudio :is(.inicioAtalho, .inicioDica, .inicioLogos img, .inicioIcone) {
+        transition: none;
     }
 }

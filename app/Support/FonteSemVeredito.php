@@ -38,6 +38,7 @@ class FonteSemVeredito
         // carimbaria **"Irregular" em vermelho** sobre o falecimento — e, na outra ponta, pintaria
         // "Regular" verde sobre "não consta óbito", que é a base revendida atestando que a pessoa
         // está viva. Ela não pode atestar isso. Sem badge é melhor que badge invertido.
+        'garantia_safra',
         'obito',
         // Idem, e ainda somando o motivo do `vinculos_societarios`: parente e sociedade são
         // RELAÇÃO, não regularidade. Ter doze parentes não torna ninguém irregular.
