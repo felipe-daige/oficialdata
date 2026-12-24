@@ -711,6 +711,8 @@ function requestSection() {
     switch (view.key) {
         case "home": {
             const initial = (!view.day || view.day === TODAY) && !view.pageHome && capacities.pageHome <= 8;
+            // Com o resumo vigente e o dia de hoje não há pedido: o Início pinta na hora.
+            if (!renewOverview && initial) return { home: null, agenda: null };
             return Promise.all([
                 renewOverview ? read("/resumo") : null,
                 initial ? null : read(agendaPath("resumo")),
@@ -807,10 +809,21 @@ function avisoPendente(acao = true) {
     return `<div class="empt" aria-hidden="true">${caixa(26)}<span>${barra(195)}</span>
         ${acao ? `<button type="button" class="textBtn" inert>${barra(86)}</button>` : ""}</div>`;
 }
-function compromissosPendentes(n) {
+// Com as linhas do título da última resposta, a reserva repete a linha do
+// compromisso: hora, título, processo e o círculo de concluir.
+function compromissosPendentes(n, linhas = null) {
     if (!n) return avisoPendente();
     const { repetir, linha, caixa, barra } = esProcessos;
+    if (linhas) return repetir(n, j => `<div class="dayTask compact" aria-hidden="true">
+        <button type="button" class="taskTime" tabindex="-1">${barra(38)}</button>
+        <button type="button" class="taskName" tabindex="-1" style="--cat:var(--edge)"><b>${linhasPendentes(linhas[j], j % 2 ? "66%" : "83%")}</b><small>${barra("52%")}</small></button>
+        <span class="complete ib"></span></div>`);
     return repetir(n, j => linha(caixa(32) + `<span class="es-texto">${barra(j % 2 ? "66%" : "83%")}${barra("45%", 9)}</span>`, "dayTask compact"));
+}
+// Uma barra por linha do texto da última resposta. A última linha é mais curta.
+function linhasPendentes(n = 1, ultima = "62%") {
+    const total = Math.max(1, n || 1);
+    return Array.from({ length: total }, (_, j) => esProcessos.barra(j < total - 1 ? "94%" : ultima)).join("<br>");
 }
 function filterSoon() {
     clearTimeout(searchDelay);
@@ -841,18 +854,21 @@ async function paint() {
     try {
         if (!initial) {
             const atual = () => turn === generation;
-            const recursos = loadResources(view.key).then(() => {
-                if (switching && atual() && main.hasAttribute("aria-busy") && view.key !== "home")
-                    prepararSecao();
-            });
-            const data = await esProcessos.aguardar(main, Promise.all([recursos, requestSection()]), {
-                nome: pages[view.key], atual,
+            const pedido = requestSection();
+            // O Início sem pedido pinta na hora, sem esqueleto nem aria-busy.
+            const data = view.key === "home" && !(pedido instanceof Promise) ? pedido : await esProcessos.aguardar(main, Promise.all([
+                loadResources(view.key).then(() => {
+                    if (switching && atual() && main.hasAttribute("aria-busy")) prepararSecao();
+                }),
+                pedido,
+            ]), {
+                nome: view.key === "home" ? "Início" : pages[view.key], atual,
                 desenhar() {
                     if (switching) return;
                     // A busca em andamento conserva o foco e o texto digitado.
                     if (view.key === "portfolio" && $(".casePages")) $(".casePages").innerHTML = processosPendentes();
                     else if (view.key === "inbox" && $("#messageList")) $("#messageList").innerHTML = atosPendentes();
-                    else if (view.key === "home" && $(".dailyList")) $(".dailyList").innerHTML = compromissosPendentes(Math.min(overview.dayTasks.length, capacities.pageHome));
+                    else if (view.key === "home" && $(".dailyList")) $(".dailyList").innerHTML = compromissosPendentes(Math.min(overview.dayTasks.length, capacities.pageHome), formaInicio.compromissos);
                     else if (view.key === "case" && $(".eventTrail")) $(".eventTrail").innerHTML = detalhesPendentes(view.id, "trail");
                     else if (view.key !== "home") prepararSecao();
                 },
@@ -893,7 +909,7 @@ async function paint() {
 function conteudoSecao(espera) {
     main.className = "screen screen-" + view.key;
     const html = {
-        home: () => homeView(),
+        home: () => homeView(espera),
         inbox: () => inboxView(espera),
         portfolio: () => portfolioView(espera),
         schedule: () => calendarView(espera),
@@ -911,6 +927,7 @@ function prepararSecao() {
     main.innerHTML = html;
     main.firstElementChild.inert = true;
     if (aviso) main.append(aviso);
+    if (view.key === "home") ajustarNoticias();
     if (view.key === "portfolio" && !smallScreen.matches) {
         const area = $(".casePages");
         const altura = area.firstElementChild.getBoundingClientRect().height;
@@ -1248,7 +1265,10 @@ function agendaArtwork() {
  <g transform="translate(193 143)"><circle r="35" fill="#102f63" stroke="#70a4ef" stroke-width="2"/><circle r="28" fill="#e9f5ff"/><path d="M0-16V0l12 7" fill="none" stroke="#134ba0" stroke-linecap="round" stroke-width="3.5"/><circle r="3.5" fill="#2370db"/></g>
  </svg>`;
 }
-function focusCard() {
+// Na espera, os textos fixos ficam e cada dado vira uma barra com a forma
+// da última resposta.
+const numPendente = (texto) => `<span class="num">${esProcessos.barra(String(texto).length + 1 + "ch")}</span>`;
+function focusCard(espera = false) {
     const t = taskRows(overview.next)[0];
     if (!payload.total)
         return `<div class="focusTask">${agendaArtwork()}<div class="stack"><h2>Comece sua carteira</h2><p>Encontre um processo ou acompanhe uma inscrição da OAB.</p><div class="flex">${btn("Buscar processos", "openSearch()", "onNavy", "busca")}${btn("Cadastrar OAB", "sourceEditor()", "bareNavy")}</div></div></div>`;
@@ -1256,6 +1276,12 @@ function focusCard() {
         return `<div class="focusTask">${agendaArtwork()}<div class="stack"><h2>Agenda em dia</h2><p>Nenhum compromisso em aberto.</p>${btn("Novo compromisso", "editTask()", "onNavy", "plus")}</div></div>`;
     const c = cases[t.ci],
         deadline = t.kind === 0;
+    if (espera) {
+        const { barra } = esProcessos, [titulo, texto] = formaInicio.foco;
+        return `<section class="focusTask">${agendaArtwork()}<div class="stack"><div class="priority">${i("clock")}<span>${barra(146)}</span></div>
+ <div><h2>${linhasPendentes(titulo, Math.min(t.title.length, 46) * 0.55 + "em")}</h2><p>${linhasPendentes(texto, "58%")}</p></div>
+ <div class="flex">${btn(barra(deadline ? 92 : 112), "", "onNavy")}${btn("Abrir trilha " + i("outward"), "", "bareNavy")}</div></div></section>`;
+    }
     const hint =
         t.date < TODAY
             ? "Em atraso"
@@ -1271,12 +1297,23 @@ function eventIcon(e) {
     if (e.title.includes("Decisão")) return ico("processo");
     return e.source === "DJEN" ? ico("mailOpen") : ico("doc");
 }
-function todaysNews() {
+function noticiasPendentes(n) {
+    if (!n) return avisoPendente(false);
+    const { barra, repetir } = esProcessos;
+    return repetir(n, (j) => {
+        const [titulo, texto] = formaInicio.noticias[j] || [];
+        return `<button type="button" class="newsRow" tabindex="-1"><span class="square es-caixa" aria-hidden="true"></span>
+ <span class="grow"><b>${linhasPendentes(titulo, ["72%", "58%", "80%", "64%", "52%"][j])}</b><small>${linhasPendentes(texto, ["46%", "38%", "51%"][j % 3])}</small></span>
+ <span class="briefTime">${barra(38)}</span>${i("arrow")}</button>`;
+    });
+}
+function todaysNews(espera = false) {
     const newOnes = unreadCount() > 0;
     const rows = payload.feed.items.map((row) => records[idFor(row.process, row.ref)]).filter(Boolean);
-    return `<section class="surface briefing"><div class="between insetHead"><h2>${newOnes ? "Para ler" : "Últimas movimentações"} ${newOnes ? countLabel(unreadCount()) : ""}</h2>${btn("Ver todas " + i("next"), "openInbox()", "textBtn")}</div>
+    const contagem = !newOnes ? "" : espera ? numPendente(unreadCount()) : countLabel(unreadCount());
+    return `<section class="surface briefing"><div class="between insetHead"><h2>${newOnes ? "Para ler" : "Últimas movimentações"} ${contagem}</h2>${btn("Ver todas " + i("next"), "openInbox()", "textBtn")}</div>
  ${
-     rows
+     espera ? noticiasPendentes(Math.min(5, rows.length)) : rows
          .slice(0, 5)
          .map(
              (e) => `<button class="newsRow" onclick="openInbox(${e.id})">${eventIcon(e)}
@@ -1286,12 +1323,13 @@ function todaysNews() {
          .join("") || empty("Nenhum ato disponível.")
  }</section>`;
 }
-function weekStrip(day, cmd) {
+// Na espera, os pontos de cada dia são dado e ficam de fora.
+function weekStrip(day, cmd, espera = false) {
     const start = shift(day, -((dateOf(day).getDay() + 6) % 7));
     return `<div class="weekStrip">${Array.from({ length: 7 }, (_, k) => {
         const d = shift(start, k),
-            entry = (view.key === "home" ? overview : currentAgenda).days[d];
-        return `<button class="${d === day ? "current" : d === TODAY ? "isToday" : ""}" onclick="${cmd}('${d}')" title="${cap(dayOf(d))}, ${short(d)}, ${count(entry?.open || 0, "compromisso", "compromissos")}" aria-pressed="${d === day}">
+            entry = espera ? null : (view.key === "home" ? overview : currentAgenda).days[d];
+        return `<button class="${d === day ? "current" : d === TODAY ? "isToday" : ""}" onclick="${cmd}('${d}')" title="${cap(dayOf(d))}, ${short(d)}${espera ? "" : ", " + count(entry?.open || 0, "compromisso", "compromissos")}" aria-pressed="${d === day}">
   <span>${cap(dayOf(d).slice(0, 3))}</span><b>${d.slice(-2)}</b><span class="dots">${(entry?.dots || [])
       .slice(0, 3)
       .map((t) => `<i class="cat${t}"></i>`)
@@ -1303,35 +1341,84 @@ function pickBriefDay(day) {
     view.pageHome = 0;
     refresh();
 }
-function briefAgenda() {
+function briefAgenda(espera = false) {
     const day = view.day || TODAY,
-        ts = taskRows(overview.dayTasks);
+        ts = espera ? [] : taskRows(overview.dayTasks);
+    const visiveis = Math.min(overview.dayTasks.length, capacities.pageHome);
+    // A paginação curta da agenda reserva o lugar das setas.
+    const paginas = espera && overview.total > visiveis ? esProcessos.caixa(smallScreen.matches ? 104 : 96, smallScreen.matches ? 40 : 30) : "";
     return `<section class="surface pad stack dayPeek">
  ${head("Agenda", ib("plus", "Novo compromisso", `editTask(null,null,null,'${day}')`, "secondary"))}
- ${weekStrip(day, "pickBriefDay")}
- <div class="between"><b>${relative(day)}, ${short(day)}</b><div class="pageControls" id="dayPager"></div></div>
- <div class="dailyList">${ts.map((t) => dayTask(t, { compact: true })).join("") || empty("Dia livre.", "editTask(null,null,null,'" + day + "')", "Adicionar compromisso", "calendar")}</div>
+ ${weekStrip(day, "pickBriefDay", espera)}
+ <div class="between"><b>${relative(day)}, ${short(day)}</b><div class="pageControls" id="dayPager">${paginas}</div></div>
+ <div class="dailyList">${espera ? compromissosPendentes(visiveis, formaInicio.compromissos) : ts.map((t) => dayTask(t, { compact: true })).join("") || empty("Dia livre.", "editTask(null,null,null,'" + day + "')", "Adicionar compromisso", "calendar")}</div>
  ${btn("Abrir agenda " + i("next"), `showDay('${day}')`, "textBtn wide")}</section>`;
 }
-function pendingOAB() {
+function pendingOAB(espera = false) {
     const c = cases[payload.highlight?.process];
+    const { barra } = esProcessos;
+    const [titulo, texto] = formaInicio.destaque;
     if (!c || !payload.highlight.name)
         return box(
             head("Seus favoritos", btn("Ver carteira", "visit('portfolio')", "textBtn")),
-            c ? btn(esc(c.caption), `showCase(${c.id})`, "summaryLink", "star") : empty("Nenhum favorito."),
+            !c ? (espera ? avisoPendente(false) : empty("Nenhum favorito."))
+                : btn(`<span>${espera ? linhasPendentes(titulo, Math.min(c.caption.length, 40) * 0.5 + "em") : esc(c.caption)}</span>`, `showCase(${c.id})`, "summaryLink", "star"),
         );
-    return `<section class="surface pad stack gap12">${head("Encontrado pela OAB", oabMark())}<div><h3>${esc(c.caption)}</h3><small>${esc(payload.highlight.name)}, ${esc(c.court)}</small></div><p>Acompanhamento individual do tribunal desativado.</p><div class="flex">${btn("Ver processo", `showCase(${c.id})`, "textBtn", "timeline")}${btn("Monitorar", `toggleWatch(${c.id})`, "secondary", "bell")}</div></section>`;
+    return `<section class="surface pad stack gap12">${head("Encontrado pela OAB", oabMark())}<div><h3>${espera ? linhasPendentes(titulo, "68%") : esc(c.caption)}</h3><small>${espera ? linhasPendentes(texto, "44%") : esc(payload.highlight.name) + ", " + esc(c.court)}</small></div><p>Acompanhamento individual do tribunal desativado.</p><div class="flex">${btn("Ver processo", `showCase(${c.id})`, "textBtn", "timeline")}${btn("Monitorar", `toggleWatch(${c.id})`, "secondary", "bell")}</div></section>`;
 }
-function homeView() {
+function homeView(espera = false) {
     const n = payload.agenda.days[TODAY]?.open || 0;
     const unread = unreadCount();
-    const summary = [
-        unread && sub(count(unread, "movimentação não lida", "movimentações não lidas"), "openInbox(null,'unread')"),
-        n && sub(count(n, "compromisso hoje", "compromissos hoje"), "showDay()"),
-    ].filter(Boolean).join(", ");
+    const partes = [
+        unread && [count(unread, "movimentação não lida", "movimentações não lidas"), "openInbox(null,'unread')"],
+        n && [count(n, "compromisso hoje", "compromissos hoje"), "showDay()"],
+    ].filter(Boolean);
+    const frase = partes.map(([texto]) => texto).join(", ");
+    const summary = espera ? frase && linhasPendentes(formaInicio.resumo, Math.min(frase.length * 0.5, 40) + "em") : partes.map(([texto, cmd]) => sub(texto, cmd)).join(", ");
+    const total = payload.total.toLocaleString("pt-BR");
     return `<div class="stack roomy overview"><div class="between greeting"><div>${summary ? `<p>${summary}</p>` : ""}</div>
- ${btn("Minha carteira " + countLabel(payload.total.toLocaleString("pt-BR")), "visit('portfolio')", "secondary", "folder")}</div>
- <div class="homeGrid"><div class="heroSlot">${focusCard()}</div><div class="newsSlot">${todaysNews()}</div><div class="diarySlot">${briefAgenda()}</div><div class="oabSlot">${pendingOAB()}</div></div></div>`;
+ ${btn("Minha carteira " + (espera ? numPendente(total) : countLabel(total)), "visit('portfolio')", "secondary", "folder")}</div>
+ <div class="homeGrid"><div class="heroSlot">${focusCard(espera)}</div><div class="newsSlot">${todaysNews(espera)}</div><div class="diarySlot">${briefAgenda(espera)}</div><div class="oabSlot">${pendingOAB(espera)}</div></div></div>`;
+}
+// As linhas de Para ler que cabem na caixa, iguais na espera e com os dados.
+function ajustarNoticias() {
+    const desk = innerWidth > 820;
+    const h = $(".briefing").clientHeight - $(".briefing .insetHead").offsetHeight;
+    const max = desk ? Math.max(1, Math.min(5, Math.floor(h / (innerHeight < 690 ? 45 : 51)))) : 4;
+    all(".newsRow").forEach((el, j) => (el.hidden = j >= max));
+}
+// Quantas linhas cada texto ocupou na última resposta. A espera desenha uma
+// barra por linha, e a caixa fica com a mesma altura no celular.
+let formaInicio = { foco: [], noticias: [], compromissos: null, destaque: [] };
+function linhasDe(el) {
+    if (!el) return 0;
+    const altura = parseFloat(getComputedStyle(el).lineHeight);
+    return altura ? Math.max(1, Math.round(el.getBoundingClientRect().height / altura)) : 1;
+}
+// A entrada pelo menu do Estúdio desenha o Início com esta forma
+// (estudio-esqueleto-paineis.js). Só contagens, nenhum dado da carteira.
+function guardarInicio() {
+    const digitos = (n) => (n ? n.toLocaleString("pt-BR").length : 0);
+    const t = taskRows(overview.next)[0], destaque = cases[payload.highlight?.process];
+    const visiveis = (seletor) => all(seletor).filter((el) => !el.hidden);
+    formaInicio = {
+        resumo: linhasDe($(".greeting p")),
+        foco: [linhasDe($(".focusTask h2")), linhasDe($(".focusTask h2 + p"))],
+        noticias: visiveis(".newsRow").map((el) => [linhasDe(el.querySelector("b")), linhasDe(el.querySelector("small"))]),
+        compromissos: visiveis(".dailyList .dayTask").map((el) => linhasDe(el.querySelector(".taskName b"))),
+        destaque: [linhasDe($(".oabSlot :is(h3, .summaryLink > span)")), linhasDe($(".oabSlot h3 + small"))],
+    };
+    const forma = {
+        naoLidas: digitos(unreadCount()), carteira: digitos(payload.total) || 1,
+        resumo: $(".greeting p")?.textContent.length || 0,
+        foco: !payload.total ? 0 : !t ? 1 : t.kind === 0 ? 2 : 3,
+        titulo: Math.min(t?.title.length || 0, 46),
+        paginas: $("#dayPager")?.childElementCount ? 1 : 0,
+        destaque: !destaque ? 0 : payload.highlight.name ? 2 : 1,
+        largura: innerWidth,
+        linhas: formaInicio,
+    };
+    try { sessionStorage.setItem("od-estudio-listas:" + location.pathname, JSON.stringify(forma)); } catch {}
 }
 
 // Paginação conforme a altura disponível
@@ -1399,14 +1486,11 @@ function fitWorkspace() {
         master.indeterminate = n > 0 && n < checks.length;
     }
     if (view.key === "home") {
-        const news = all(".newsRow");
-
-        const h = $(".briefing").clientHeight - $(".briefing .insetHead").offsetHeight;
-        const max = desk ? Math.max(1, Math.min(5, Math.floor(h / (innerHeight < 690 ? 45 : 51)))) : 4;
-        news.forEach((el, j) => (el.hidden = j >= max));
+        ajustarNoticias();
         const daily = all(".dailyList .dayTask");
         const cap = desk ? Math.floor($(".dailyList").clientHeight / (innerHeight < 560 ? 37 : 46)) : 4;
         pageControls(daily, $("#dayPager"), "pageHome", cap, true);
+        guardarInicio();
     }
     if (view.key === "schedule") {
         const rows = all(".scheduleList .agendaListRow");
