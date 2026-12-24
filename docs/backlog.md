@@ -1909,6 +1909,7 @@ tags: [backlog]
 
 ## Em andamento
 
+- [ ] 2026-12-24: Checagem de Empresa no Estúdio (card em Relatórios, gaveta da lista de CNPJ e resultado do lote), só admin; falta o primeiro lote real com OK do Felipe ([produto](produtos/kyc-empresa.md)).
 - [x] 2026-10-16 — Monitoramento por número acompanha o processo entre os graus (recurso e volta) — [produto](produtos/monitoramento-processos/README.md)
 - [ ] 2026-10-15 — MT integral: S1 TJMT ✅; S2a SEC ✅; S2b estacionado; S3 TRT23 ✅; S4 TRF1 ✅ à venda (16/10); S5 TRE-MT limite (TSE recusa automação); monitoramento entre graus ✅; resta S2b — [ficha TRF1](provedores/trf1/README.md)
 

@@ -33,7 +33,7 @@ require_once __DIR__.'/../../Support/KycFontesFalsas.php';
 
 uses(RefreshDatabase::class);
 
-/** KYC de empresa na tela (/app/consultas/kyc-empresa): lista de CNPJ, um KYC por CNPJ. */
+/** KYC de empresa na tela (Checagem de Empresa no Estúdio): lista de CNPJ, um KYC por CNPJ. */
 const PARTES_KIT = ['dividas', 'cobrancas', 'trabalhista', 'processos'];
 
 function contaKitKyc(bool $admin = true, float $saldo = 100.0): User
@@ -123,15 +123,9 @@ it('o kit fica no catálogo inativo, com a composição do KYC', function () {
         );
 });
 
-it('a tela traz as 4 partes marcadas, com o preço de cada uma', function () {
-    // Só o parcial (navegação do SPA), sem o layout em volta.
-    $html = str_replace("\u{A0}", ' ', actingAs(contaKitKyc())
-        ->get('/app/consultas/kyc-empresa', ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->getContent());
-
-    expect(preg_match_all('/<input type="checkbox" name="partes\[\]" value="\w+" checked/', $html))->toBe(4)
-        ->and($html)->toMatch('/Processos.*R\$ 1,90.*Cobranças e negativações.*R\$ 1,50.*Débito trabalhista.*R\$ 0,50.*Dívida ativa.*R\$ 0,30/s')
-        ->and($html)->toContain('R$ 2,90 por CNPJ')
-        ->and($html)->not->toContain('—');
+it('a tela antiga abre a gaveta da Checagem em Relatórios do Estúdio', function () {
+    actingAs(contaKitKyc())->get('/app/consultas/kyc-empresa')
+        ->assertRedirect(route('app.relatorios.historico', ['estudio' => 1]).'#checagem');
 });
 
 it('3 CNPJs: 8,70 debitados, um job por CNPJ na fila da tela, com o prazo de 300 s no lote', function () {
@@ -143,7 +137,7 @@ it('3 CNPJs: 8,70 debitados, um job por CNPJ na fila da tela, com o prazo de 300
 
     $lote = ConsultaLote::sole();
     expect(debitadoKit($user))->toBe(8.70)
-        ->and($r->json('redirect_url'))->toBe(route('app.consulta.lote.show', ['id' => $lote->id]))
+        ->and($r->json('redirect_url'))->toBe(route('app.consulta.kyc.resultado', ['lote' => $lote->id]))
         ->and($lote->total_participantes)->toBe(3)
         ->and($lote->origem)->not->toBe(ConsultaLote::ORIGEM_API)
         ->and($lote->resultado_resumo['prazo_segundos'])->toBe(300)
@@ -291,8 +285,8 @@ it('conta que não é admin não vê o kit nem consegue usar', function () {
     cotarKit($cliente, 1)->assertNotFound();
     executarKit($cliente, 1, 2.90)->assertNotFound();
     config(['consulta_alvo.publico' => true]);
-    actingAs($cliente)->get('/app/consultas')->assertOk()->assertDontSee('/app/consultas/kyc-empresa');
-    actingAs(contaKitKyc())->get('/app/consultas')->assertOk()->assertSee('/app/consultas/kyc-empresa');
+    actingAs($cliente)->get('/app/consultas')->assertOk()->assertDontSee('estudio=1#checagem');
+    actingAs(contaKitKyc())->get('/app/consultas')->assertOk()->assertSee('estudio=1#checagem');
 
     expect(ConsultaLote::count())->toBe(0);
 });
@@ -414,4 +408,51 @@ it('tribunal fora do ar no aceite e tudo falhando: o estorno devolve o cobrado, 
     expect(debitadoKit($user))->toBe(8.61)
         ->and(devolvidoKit($user))->toBe(8.61)
         ->and((float) app(SaldoService::class)->getBalance($user->refresh()))->toBe(100.0);
+});
+
+it('o lote da Checagem no Estúdio: contagem, empresas, valores e o laudo do Resultado', function () {
+    registrarFontesKyc(status: ['quod_restritivo_acoes' => 'INDETERMINADO']);
+    $user = contaKitKyc();
+    executarKit($user, 2, 5.80)->assertOk();
+    $lote = ConsultaLote::sole();
+    $parte = ComposicaoKycEmpresa::ratear(2.90, ComposicaoKycEmpresa::fontes())['quod_restritivo_acoes'];
+
+    $html = actingAs($user)->get(route('app.consulta.kyc.resultado', ['lote' => $lote->id]))->assertOk()
+        ->assertHeader('Cache-Control', 'no-store, private')
+        ->assertViewHas('contagem', ['com' => 0, 'sem' => 0, 'incompleta' => 2, 'checando' => 0])
+        ->assertSeeInOrder(['Relatórios', 'Checagem de 2 Empresas', 'Cobrado', 'R$ 5,80', 'Devolvido',
+            'R$ '.number_format(2 * $parte, 2, ',', '.'), 'Baixar os Laudos', 'Incompleta, Valor Devolvido'])
+        ->assertSee(route('app.consulta.lote.baixar', ['id' => $lote->id]), false)
+        ->assertSee('Cobranças sem Resposta, Valor Devolvido')
+        ->assertSee('Fonte sem Resposta, Valor Devolvido')
+        ->assertSee('data-painel="Relatórios"', false)
+        ->getContent();
+
+    expect(Str::after($html, '</title>'))->not->toContain('—')->not->toContain(' · ')->not->toContain('•');
+});
+
+it('a Checagem em curso conta as empresas como Checando e não oferece o laudo', function () {
+    Bus::fake();
+    $user = contaKitKyc();
+    executarKit($user, 3, 8.70)->assertOk();
+    $lote = ConsultaLote::sole();
+
+    actingAs($user)->get(route('app.consulta.kyc.resultado', ['lote' => $lote->id]))->assertOk()
+        ->assertViewHas('contagem', ['com' => 0, 'sem' => 0, 'incompleta' => 0, 'checando' => 3])
+        ->assertSee('data-checando="3"', false)
+        ->assertSee('Laudo ao Terminar')
+        ->assertDontSee('data-laudo', false);
+});
+
+it('o lote da Checagem só abre para quem pediu, e nunca o de outro tipo', function () {
+    Bus::fake();
+    $user = contaKitKyc();
+    executarKit($user, 1, 2.90)->assertOk();
+    $kyc = ConsultaLote::sole();
+    $comum = ConsultaLote::create(['user_id' => $user->id, 'status' => ConsultaLote::STATUS_CONCLUIDO,
+        'total_participantes' => 1, 'creditos_cobrados' => 1, 'tab_id' => (string) Str::uuid()]);
+
+    actingAs($user)->get(route('app.consulta.kyc.resultado', ['lote' => $comum->id]))->assertNotFound();
+    actingAs(contaKitKyc())->get(route('app.consulta.kyc.resultado', ['lote' => $kyc->id]))->assertNotFound();
+    actingAs(contaKitKyc(admin: false))->get(route('app.consulta.kyc.resultado', ['lote' => $kyc->id]))->assertNotFound();
 });

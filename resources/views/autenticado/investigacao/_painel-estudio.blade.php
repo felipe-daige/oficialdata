@@ -38,10 +38,15 @@
     <link rel="stylesheet" href="/css/finalidade-contador.css?v={{ filemtime(public_path('css/finalidade-contador.css')) }}">
     <script src="/js/finalidade-contador.js?v={{ filemtime(public_path('js/finalidade-contador.js')) }}" defer></script>
 </head>
-<body data-painel="{{ $titulo }}">
+<body data-painel="{{ $painel ?? $titulo }}">
 <x-estudio.sidebar />
 <x-estudio.header>
-    <h1>{{ $titulo }}</h1>
+    @isset($voltar)
+        <a class="studioBack" href="{{ $voltar['href'] }}" title="{{ $voltar['rotulo'] }}" aria-label="Voltar para {{ $voltar['rotulo'] }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>{{ $voltar['rotulo'] }}</span></a>
+        <h1 class="studioTitle" aria-current="page" title="{{ $titulo }}">{{ $titulo }}</h1>
+    @else
+        <h1>{{ $titulo }}</h1>
+    @endisset
     <x-slot:actions>@yield('acao')</x-slot:actions>
 </x-estudio.header>
 <div class="workspace" role="main">

@@ -535,7 +535,7 @@ async function testarPainel({ page, segurar, capturar, medir, tema }, nome, cami
     }), nome);
     const verPedidos = async (prefixo, pronta = false) => {
         await page.locator(prefixo + "#pedidos").evaluate(el => el.scrollIntoView({ block: "start" }));
-        return capturar("pedidos", prefixo + ".reportList", pronta);
+        return capturar("pedidos", prefixo + ".relPedidos", pronta);
     };
     const { espera, pedidos, textos } = await conferirRetorno(page, link, async () => ({
         espera: await capturar(nome, "#esDestino .wrap"),
