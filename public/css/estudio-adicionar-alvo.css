@@ -501,7 +501,10 @@ dialog.alvoBusca::backdrop { background: rgb(8 18 32 / 26%); }
 /* A linha diz de onde veio o dado e o selo de consumo diz quanto gastou. */
 .alvoTela .alvoUnica .auto.junto { flex-wrap: wrap; justify-content: space-between; color: var(--ink); font-weight: 600; }
 .alvoTela .alvoUnica .auto .seloConsumo { margin-left: auto; }
-.alvoUnica .faixaConsumo { margin-top: 10px; }
+/* Grátis do dia acabaram: o selo cinza e o convite para assinar. */
+.alvoUnica .faixaConsumo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; margin-top: 10px; }
+.alvoUnica .faixaConsumo a { color: var(--blue, #1858cf); font: 650 14px/1.2 Inter, system-ui, sans-serif; text-decoration: none; white-space: nowrap; }
+.alvoUnica .faixaConsumo a:hover { text-decoration: underline; }
 .alvoUnica .gira { display: block; width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: alvoGira .8s linear infinite; }
 .alvoUnica .atalho { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 12px; padding: 12px 14px; border: 1.5px solid transparent; border-radius: 14px; background: var(--pale); color: var(--ink); text-align: left; }
 .alvoUnica .atalho:hover:enabled { border-color: var(--blue); }
@@ -509,7 +512,6 @@ dialog.alvoBusca::backdrop { background: rgb(8 18 32 / 26%); }
 .alvoUnica .atalho .ic { background: var(--btn); color: #fff; }
 .alvoUnica .atalho b { font-size: 15.5px; font-weight: 700; }
 .alvoUnica .preco { flex: none; font-size: 15px; font-weight: 700; white-space: nowrap; }
-.gaveta .alvoNota { margin: -4px 0 0; color: var(--sub); font-size: 14px; line-height: 17px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .alvoUnica .alvoAviso { margin-top: 12px; }
 .alvoUnica .dados { margin-top: 10px; border: 1px solid var(--edge); border-radius: 14px; }
 .alvoUnica .dado, .alvoUnica .cand { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--edge); }

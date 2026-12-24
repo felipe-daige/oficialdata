@@ -225,7 +225,8 @@ try {
         assert.equal(await page.locator('label:has([data-vig-destino-opcao][value="8.26|1"])').getAttribute('data-ja'), 'parcial');
         // O bug de 27/10/2026: semanal mostrava o preço da tabela e a revisão dizia R$ 0,00. Com vaga
         // na cota e destino elegível, o cartão já diz R$ 0 — e o diário, que não usa cota, não.
-        assert.ok((await page.locator('[data-vig-faixa="7"]').innerText()).startsWith('Na cota'));
+        assert.equal(await page.locator('[data-vig-faixa="7"] .seloConsumo .seloPalavra').textContent(), 'Na Cota');
+        assert.equal(await page.locator('[data-vig-faixa="1"] .seloConsumo').count(), 0);
         assert.ok(!(await page.locator('[data-vig-faixa="1"]').innerText()).toLowerCase().includes('na cota'));
         // O preço fora da cota não some: fica na dica do cartão.
         assert.ok((await page.locator('[data-cadencia-opcao="7"]').getAttribute('title')).includes('fora dela'));
@@ -264,7 +265,9 @@ try {
         assert.equal(await aceite.isChecked(), false);
         assert.equal(await avancar.isDisabled(), true);
         const textoRevisao = await page.locator('[data-vig-revisao]').innerText();
-        for (const trecho of ['na cota', 'já vigiada', 'Ainda não atendemos']) assert.ok(textoRevisao.includes(trecho), trecho);
+        for (const trecho of ['já vigiada', 'Ainda não atendemos']) assert.ok(textoRevisao.includes(trecho), trecho);
+        // A linha coberta leva o selo da plataforma com as vagas usadas sobre o total (24/12/2026).
+        assert.equal(await page.locator('[data-vig-revisao] .vig-pilula--cota .seloConsumo .seloPalavra').first().textContent(), 'Na Cota');
         assert.ok((await page.locator('[data-vig-rev-linhas]').innerText()).includes('na cota do plano'));
         assert.ok((await page.locator('[data-vig-rev-total]').innerText()).startsWith('R$'));
         assert.ok((await page.locator('[data-vig-etapa="revisao"]').innerText()).includes('Acompanhar movimentações é uma contratação separada'));

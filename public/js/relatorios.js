@@ -48,6 +48,12 @@ window.initRelatorios = function () {
         if (noEstudio && valor != null && Number(valor) === 0) return 'Na Cota';
         return Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     }
+    // Célula de preço: no Estúdio, o valor zero é a cota do plano e leva o selo da plataforma
+    // (sem contador: a cotação do relatório não devolve as usadas).
+    function precoEm(elemento, valor) {
+        if (noEstudio && valor != null && Number(valor) === 0 && window.seloConsumo) elemento.innerHTML = window.seloConsumo({ tipo: 'cota' });
+        else elemento.textContent = dinheiro(valor);
+    }
     /* R4 com fiador (r4-inquilino.md, "Fiador"): o bloco só existe para quem o portão libera. */
     var blocoFiador = porId('rel-fiador');
     var fiadorObrigatorios = { documento: 'Informe o CPF ou CNPJ do fiador.', nome: 'Informe o nome do fiador.', matricula: 'Informe o número da matrícula do imóvel do fiador.', cartorio: 'Informe o número do cartório do imóvel do fiador.', municipio: 'Informe o município do imóvel do fiador.', uf: 'Informe a UF do imóvel do fiador.' };
@@ -343,8 +349,9 @@ window.initRelatorios = function () {
         var comFiador = inquilinoAtivo() && Number(p.fiador_bruto || 0) > 0;
         mostrar(porId('rel-preco-fiador'), comFiador && (!noEstudio || Number(p.nosso) !== Number(p.total)));
         if (comFiador) {
-            porId('rel-preco-fiador-nosso').textContent = dinheiro(p.nosso);
-            porId('rel-preco-fiador-cartorio').textContent = r.emolumento_label || dinheiro(p.emolumentos || 0);
+            precoEm(porId('rel-preco-fiador-nosso'), p.nosso);
+            if (r.emolumento_label) porId('rel-preco-fiador-cartorio').textContent = r.emolumento_label;
+            else precoEm(porId('rel-preco-fiador-cartorio'), p.emolumentos || 0);
         }
         if (blocoFiador) statusFiador(comFiador ? 'Fiador incluído no preço.' : (fiadorPreenchido() ? 'Preencha CPF ou CNPJ, nome, matrícula, cartório, município e UF para incluir o fiador no preço.' : ''));
         var det = (bensAtivo() ? p.ufs : (p.ufs || 1)) + (p.ufs > 1 ? ' UFs' : ' UF');
@@ -360,9 +367,9 @@ window.initRelatorios = function () {
                 : 'Incluídas automaticamente';
             porId('rel-escopo-cartorios').textContent = !incluirCartorios.checked ? 'Sem pesquisa em cartório' : 'Cartórios nos estados escolhidos';
             porId('rel-ampliar-empresas-rotulo').textContent = 'Pesquisar mais empresas' + (Number(extrasBens.value) > 0 ? separador + 'até ' + p.empresas + ' empresas' : '');
-            porId('rel-preco-base-bens').textContent = dinheiro(p.base_total);
-            porId('rel-preco-emolumentos').textContent = dinheiro(p.emolumentos);
-            porId('rel-preco-taxas').textContent = dinheiro(p.taxas_pesquisa);
+            precoEm(porId('rel-preco-base-bens'), p.base_total);
+            precoEm(porId('rel-preco-emolumentos'), p.emolumentos);
+            precoEm(porId('rel-preco-taxas'), p.taxas_pesquisa);
             porId('rel-cartorios-status').textContent = p.ufs
                 ? 'Cartórios: ' + p.ufs + (p.ufs === 1 ? ' estado' : ' estados') + separador + dinheiro(p.imoveis_total)
                 : (incluirCartorios.checked ? 'Escolha os estados para incluir cartórios.' : noEstudio ? 'Sem pesquisa em cartório' : 'Sem cartórios · R$ 0,00');
@@ -457,13 +464,13 @@ window.initRelatorios = function () {
         mostrar(porId('rel-descoberta-finalidade-campo'), tipo === 'PF');
         var info = porId('rel-descoberta-info');
         info.textContent = tipo === 'PF'
-            ? (opcao.cota ? '' : 'Busca por nome completo · ' + valor + '. ')
+            ? (opcao.cota ? '' : 'Busca por nome completo, ' + valor + '. ')
                 + (opcao.na_cota ? 'A busca usa a cota mesmo sem correspondências. Em caso de falha, a unidade volta para o plano.'
                     : 'A busca é cobrada mesmo sem correspondências. Em caso de falha, o valor é estornado.')
                 + ' Confira nascimento e sexo para distinguir homônimos.'
             : 'Busca gratuita por razão social exata na base RFB. A cobertura inclui empresas que são sócias de outras empresas; não encontrar um CNPJ não significa que a empresa não existe.';
-        if (tipo === 'PF' && opcao.cota) info.insertAdjacentHTML('afterbegin', window.seloCotaHtml(opcao.cota) + ' ');
-        btnDescobrir.textContent = (tipo === 'PF' ? 'Buscar CPF · ' : 'Buscar CNPJ · ') + (opcao.na_cota ? 'Usar cota' : valor);
+        if (tipo === 'PF' && opcao.cota) info.insertAdjacentHTML('afterbegin', window.seloCota(opcao.cota) + ' ');
+        btnDescobrir.textContent = (tipo === 'PF' ? 'Buscar CPF, ' : 'Buscar CNPJ, ') + (opcao.na_cota ? 'Usar Cota' : valor);
         btnDescobrir.disabled = !opcao.disponivel;
         if (!opcao.disponivel) statusDescoberta.textContent = 'Busca indisponível agora. Informe o CPF/CNPJ diretamente ou tente mais tarde.';
     }

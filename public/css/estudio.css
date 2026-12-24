@@ -1727,7 +1727,7 @@ body.dark .odAvatar[data-avatar] {
     overflow-wrap: normal;
     font-variant-numeric: tabular-nums;
 }
-.offerAmount:has(.od-cota) {
+.offerAmount:has(.seloConsumo) {
     white-space: normal;
     margin-top: 3px;
 }
@@ -2013,7 +2013,7 @@ body.dark .odAvatar[data-avatar] {
     font-weight: 600;
     font-size: 14px;
 }
-#pfV4 .pfRowActions .plain:has(.od-cota) { flex-wrap: wrap; max-width: 100%; }
+#pfV4 .pfRowActions .plain:has(.seloConsumo) { flex-wrap: wrap; max-width: 100%; }
 #pfV4 .pfRowActions .plain:disabled { color: var(--m); opacity: 1; }
 #pfV4 .pfRowActions svg { width: 16px; height: 16px; }
 #pfV4 .pfAgreement { gap: 4px; min-height: 24px; padding: 2px 7px; width: fit-content; }

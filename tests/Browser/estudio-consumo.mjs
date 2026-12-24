@@ -63,7 +63,7 @@ async function conferir(width, height, tema) {
     const cor = () => anel.locator("circle").last().evaluate(el => getComputedStyle(el).stroke);
     async function foto(estado) {
         await page.evaluate(() => document.fonts.ready);
-        const excessos = await plano.evaluate(el => [...el.querySelectorAll("button, a, .studioQuotaLabel, .studioAmount, od-relogio-cota")]
+        const excessos = await plano.evaluate(el => [...el.querySelectorAll("button, a, .studioQuotaLabel, .seloConsumo, od-relogio-cota")]
             .filter(e => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent.trim()));
         assert.deepEqual(excessos, [], estado);
         if (capturas) await page.screenshot({
@@ -99,10 +99,12 @@ async function conferir(width, height, tema) {
         assert.equal(await abrir.innerText(), "Mostrar Menos");
         assert.equal(await abrir.getAttribute("aria-expanded"), "true");
         assert.deepEqual(await painel.locator(".studioQuotaLabel").allInnerTexts(), [
-            "Consultas Livres Hoje", "Cartório na Cota Hoje", "Localizações Livres Hoje", "Crédito Livre no Ciclo", "Especiais Livres no Mês",
+            "Consultas Hoje", "Cartório Hoje", "Localizações Hoje", "Crédito no Ciclo", "Especiais no Mês",
         ]);
-        assert.deepEqual(await painel.locator(".studioAmount").allInnerTexts(), ["8 de 8", "8 de 8", "8 de 8", "5 de 6", "9 de 10"]);
-        assert.equal(await painel.locator(".studioTrack").count(), 5);
+        // Cada tipo leva o selo da plataforma com as usadas sobre o total (24/12/2026).
+        assert.deepEqual(await painel.locator(".seloConsumo .seloApoio").allInnerTexts(), ["0/8", "0/8", "0/8", "1/6", "1/10"]);
+        assert.equal(await cotaDe("consultas").locator(".seloConsumo").getAttribute("title"), "0 de 8 Usadas Hoje");
+        assert.equal(await painel.locator(".studioTrack").count(), 0);
         assert.match(await cotaDe("consultas").locator("od-relogio-cota").innerText(), /^Renova em \d+ h \d+ min \(00:00\)$/);
         assert.equal(await painel.getByRole("link", { name: "Ver Plano e Saldo" }).getAttribute("href"), "/app/saldo");
         assert.ok(await painel.evaluate(e => {
@@ -125,7 +127,7 @@ async function conferir(width, height, tema) {
         await foto("pouca-cota");
         await abrir.click();
         assert.deepEqual(await painel.locator(".studioQuotaLow").evaluateAll(els => els.map(el => el.dataset.franquia)), ["consultas", "especiais"]);
-        assert.equal(await cotaDe("especiais").locator(".studioTrack i").evaluate(el => el.style.width), "20%");
+        assert.equal(await cotaDe("especiais").locator(".seloConsumo.seloFim .seloApoio").innerText(), "8/10");
         await foto("alertas");
         await abrir.click();
         await alterar([cota("consultas", 0, 8)]);

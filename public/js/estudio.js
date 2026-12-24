@@ -35,7 +35,7 @@
     const displayText = (v) => String(v ?? "").replace(/skynet/gi, "Fonte privada");
     const esc = (v) => escapeHtml(displayText(v));
     const offerAmount = (source, fallback = "", compact = false) => source.cota
-        ? window.seloCotaHtml(source.cota, { rotulo: source.preco_label, compacto: compact })
+        ? window.seloCota(source.cota, { curto: compact })
         : esc(source.preco_label || fallback);
     const icon = window.iconeEstudio;
     const paths = icon.paths;

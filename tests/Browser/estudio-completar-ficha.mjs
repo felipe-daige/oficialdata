@@ -158,21 +158,23 @@ async function cenario(width) {
         await pressionado("Tudo que Falta");
         assert.equal(await linha("localizar").locator(".apoio").innerText(), "Consultado em 21/12/2026");
         assert.ok(await linha("localizar").isEnabled());
-        assert.equal(await linha("dividas").locator(".apoio").innerText(), "Protestos, PGFN e PGE-SP");
+        // No celular, o subtítulo curto: as duas primeiras fontes, sem quebrar a linha.
+        assert.equal(await linha("dividas").locator(".apoio").innerText(), width === 390 ? "Protestos e PGFN" : "Protestos, PGFN e PGE-SP");
         assert.equal(await g.locator("#direct > h3").first().innerText(), "Já Marcado");
         assert.match(await g.locator(".noCartorio").innerText(), /No Cartório\s+O valor inclui o que o cartório cobra\. Chega em minutos\./);
         assert.equal(await linha("imoveisSP").locator("b").innerText(), "Imóveis em SP");
-        assert.equal(await linha("imoveisSP").locator(".apoio").innerText(), "Pelo endereço de Campinas");
-        assert.equal(await linha("imoveisPR").locator(".apoio").innerText(), "Pelo endereço de Curitiba");
+        assert.equal(await linha("imoveisSP").locator(".apoio").innerText(), width === 390 ? "Cartório de Campinas" : "Pelo endereço de Campinas");
+        assert.equal(await linha("imoveisPR").locator(".apoio").innerText(), width === 390 ? "Cartório de Curitiba" : "Pelo endereço de Curitiba");
         // O motivo vem antes do preço. Sem ele não há cotação.
         assert.equal(await enviar.innerText(), "Escolha o Motivo");
         assert.ok(await enviar.isDisabled());
         assert.equal(cotacoes.length, 0);
         await g.locator(".mt button", { hasText: "Cobrança de Dívida" }).click();
         await cotado(completar, /^Consultar 6 Fontes, R\$\s3,90$/);
-        assert.match(await g.locator(".precoNota").innerText(), /^Sobram \d+ de 25 na Cota Hoje$/);
+        // A barra fina da cota da escolha, com as usadas depois deste pedido (24/12/2026).
+        assert.match(await g.locator(".precoConsumoTopo").innerText(), /^Consultas Depois Desta\n\d+ de 25 Usadas$/);
         assert.match(await linha("processos").locator(".pr").innerText(), /R\$\s3,90/);
-        assert.equal(await linha("dividas").locator(".pr").innerText(), "Na Cota");
+        assert.match(await linha("dividas").locator(".pr").innerText(), /^Na Cota\n\d+\/25$/);
         assert.equal(await linha("dividas").locator(".pr[data-cota]").count(), 1);
         assert.match(await linha("imoveisSP").locator(".pr").innerText(), /^A Partir de R\$\s11,62$/);
         await g.locator(".corpo").evaluate(c => { c.scrollTop = 0; });
@@ -191,9 +193,14 @@ async function cenario(width) {
         assert.ok(await enviar.isDisabled());
 
         // Marcar a pessoa recente à mão não aciona nenhum atalho.
-        await linha("localizar").click();
-        await pressionado(null);
-        await linha("localizar").click();
+        // Os dois cliques saem juntos: entre eles a cotação de 300 ms não chega a sair.
+        assert.deepEqual(await g.evaluate(el => {
+            const localizar = el.querySelector('.op[data-familia="localizar"]');
+            localizar.click();
+            const atalhos = [...el.querySelectorAll('.atalhosCompletar [aria-pressed="true"]')].map(b => b.textContent);
+            localizar.click();
+            return atalhos;
+        }), []);
         await atalho("Tudo que Falta").click();
         await marcadas("vinculos", "processos", "dividas", "credito");
         await pressionado("Tudo que Falta");
@@ -210,7 +217,7 @@ async function cenario(width) {
         const parana = await g.evaluate(el => {
             const botao = k => el.querySelector('.op[data-familia="' + k + '"]');
             botao("imoveisPR").click();
-            const estado = [botao("imoveisSP").ariaPressed, botao("dividas").querySelector(".apoio").textContent];
+            const estado = [botao("imoveisSP").ariaPressed, (botao("dividas").querySelector(".apoioLongo") || botao("dividas").querySelector(".apoio")).textContent];
             botao("imoveisSP").click();
             return estado;
         });
@@ -220,7 +227,7 @@ async function cenario(width) {
         await atalho("Tudo que Falta").click();
         await marcadas("vinculos", "processos", "dividas", "credito", "imoveisSP");
         await cotado(completarCartorio, /^Consultar 7 Fontes, R\$\s15,52$/);
-        assert.equal(await linha("dividas").locator(".apoio").innerText(), "Protestos, PGFN e PGE-SP");
+        assert.equal(await linha("dividas").locator(".apoio").innerText(), width === 390 ? "Protestos e PGFN" : "Protestos, PGFN e PGE-SP");
         await capturar("04-com-cartorio");
 
         assert.equal(pedidos.length, 0);
