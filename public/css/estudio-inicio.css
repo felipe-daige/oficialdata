@@ -4,8 +4,6 @@
     padding: 0;
 }
 #odstudio .inicioFaixa {
-    position: relative;
-    overflow: hidden;
     background: #0f2a4f;
     color: #fff;
 }
@@ -16,52 +14,24 @@ body.dark #odstudio .inicioFaixa {
 #odstudio .inicioFaixaCorpo {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
     gap: 8px;
     max-width: var(--studio-width);
     margin: auto;
     padding: 16px var(--studio-x);
 }
 #odstudio .inicioFaixa h1 {
-    position: relative;
     margin: 0;
     color: #fff;
     font-size: 26px;
     font-weight: 700;
     line-height: 30px;
     letter-spacing: -.03em;
+    text-align: center;
 }
 #odstudio .inicioFaixa form,
 #odstudio .inicioSob {
-    position: relative;
     width: min(720px, 100%);
-}
-/* As partículas: à direita da faixa no computador, entre o título e a busca no celular.
-   A faixa é azul-marinho nos dois temas, então o motor desenha sempre no modo escuro. */
-#odstudio .inicioPalco {
-    --blue: #a9c9ff;
-    --btn: #a9c9ff;
-    --line: #3b5680;
-    --ok: #86e3ad;
-    --ink: #fff;
-    --sub: #c3d1e5;
-    --paper: #0f2a4f;
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: clamp(280px, calc(100% - 720px), 600px);
-    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 26%);
-    mask-image: linear-gradient(90deg, transparent 0, #000 26%);
-}
-body.dark #odstudio .inicioPalco {
-    --paper: #11294a;
-}
-#odstudio .inicioPalco canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-    touch-action: pan-y;
 }
 /* A busca é branca nos dois temas. */
 #odstudio .inicioFaixa .field {
@@ -111,6 +81,7 @@ body.dark #odstudio .inicioPalco {
 #odstudio .inicioSob {
     display: flex;
     align-items: center;
+    justify-content: center;
     min-height: 30px;
 }
 #odstudio .inicioVoltar,
@@ -525,18 +496,6 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
     #odstudio .inicioFaixa h1 {
         font-size: 24px;
         letter-spacing: -.02em;
-    }
-    #odstudio .inicioPalco {
-        position: relative;
-        width: auto;
-        height: 112px;
-        margin: 0 -16px;
-        -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18%, #000 82%, transparent 100%),
-            linear-gradient(180deg, transparent 0, #000 25%, #000 75%, transparent 100%);
-        -webkit-mask-composite: source-in;
-        mask-image: linear-gradient(90deg, transparent 0, #000 18%, #000 82%, transparent 100%),
-            linear-gradient(180deg, transparent 0, #000 25%, #000 75%, transparent 100%);
-        mask-composite: intersect;
     }
     #odstudio .inicioFaixa form,
     #odstudio .inicioSob {
