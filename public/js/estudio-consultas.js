@@ -184,7 +184,7 @@ window.estudioConsultas = function ({
     shadow.getElementById("main").hidden = history;
     box.hidden = false;
     async function load() {
-      const desenhar = window.estudioCatalogo({ shadow, formatos, data: { itens: [] }, preparar: true, initial: history });
+      const desenhar = window.estudioCatalogo({ shadow, formatos, data: { itens: [] }, preparar: true, initial: history, familiaDoCatalogo: familias.familiaDoCatalogo });
       const firstPage = history ? null : read("/consultas/fichas").then(value => ({ value }), error => ({ error }));
       const response = history ? read("/consultas/historico", { indice: true }) : read("/consultas?modo=lista");
       await esqueletoEstudio.aguardar(box, response, {
@@ -194,7 +194,8 @@ window.estudioConsultas = function ({
           const initial = history ? result : null;
           const data = history ? { itens: [] } : result;
           if (history) shadow.getElementById("main").hidden = false;
-          window.estudioCatalogo({ shadow, formatos, data, initial, firstPage, api: read, resolverPessoas, open, contextoPedido, toast });
+          window.estudioCatalogo({ shadow, formatos, data, initial, firstPage, api: read, resolverPessoas, open, contextoPedido, toast,
+            familiaDoCatalogo: familias.familiaDoCatalogo });
           if (!history) main.dataset.catalogoPronto = "1";
         },
         erro(e) {

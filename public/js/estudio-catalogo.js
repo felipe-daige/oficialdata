@@ -12,6 +12,8 @@ window.estudioCatalogo = function ({
   contextoPedido,
   open,
   toast,
+  // Sem o mapa, nenhuma fonte tem tela de família (Prévia em texto, pedido no resumo).
+  familiaDoCatalogo = () => undefined,
 }) {
   const { barra, caixa, linha, repetir, aguardar } = esqueletoEstudio;
   const $ = (id) => shadow.getElementById(id),
