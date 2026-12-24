@@ -1351,7 +1351,7 @@ iframe {
 .monPassos li { padding-top: 5px; border-top: 4px solid var(--edge); }
 .monPassos :is([aria-current], [data-feito]) { border-top-color: var(--blue); }
 .monPassos [aria-current] { color: var(--ink); font-weight: 700; }
-.monPessoas .monPessoasLista { border: 1px solid var(--edge); border-radius: 12px; }
+.monPessoas .monPessoasLista { overflow: hidden; border: 1px solid var(--edge); border-radius: 12px; }
 .monPessoas .monPessoasLista .linha { width: 100%; margin: 0; border: 0; border-radius: 0; text-align: left; }
 .monPessoas .monPessoasLista .linha + .linha { border-top: 1px solid var(--edge); }
 .monPessoasLista > p { padding: 10px 12px; margin: 0; color: var(--sub); }
@@ -1387,7 +1387,7 @@ iframe {
     text-overflow: ellipsis;
 }
 .alvoTela .monAlvo b { font-size: 16px; }
-.alvoTela :is(.monAlvo, .monOpcaoTexto, .monPronto) small, .monPronto dt { color: var(--sub); font-size: 14px; }
+.alvoTela :is(.monAlvo, .monOpcaoTexto, .monMotivoTexto, .monPronto) small, .monPronto dt { color: var(--sub); font-size: 14px; }
 .monLink {
     display: inline-flex;
     align-items: center;
@@ -1442,12 +1442,23 @@ iframe {
 .monOpcao input { margin: 0; width: 20px; height: 20px; accent-color: var(--blue); cursor: pointer; }
 .monOpcao b { font-size: 15px; line-height: 1.2; }
 .monOpcao strong { font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.alvoTela .monFinalidade { font-weight: 600; font-size: 14px; }
-.monFinalidade textarea {
+.monMotivoLinha {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 6px 6px 12px;
+    border: 1px solid var(--edge);
+    border-radius: 12px;
+}
+.monMotivoLinha.vazio { border-style: dashed; }
+.monMotivoTexto :is(small, b) { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#monMotivoCampo { margin-top: 8px; }
+#monMotivoCampo[hidden] { display: none; }
+.monMotivo textarea {
     width: 100%;
     min-height: 64px;
     height: 64px;
-    margin-top: 4px;
     resize: vertical;
     padding: 8px;
     border: 1px solid var(--edge);
@@ -1471,11 +1482,12 @@ iframe {
 .monPronto dl > div + div { border-top: 1px solid var(--edge); }
 .monPronto dd { margin: 0; font-weight: 600; }
 @media (max-width: 480px) {
-    .alvoTela .monEscolher .monOpcao { gap: 7px; grid-template-columns: 18px 26px minmax(0, 1fr) auto; padding-inline: 8px; }
-    .monOpcao input { width: 18px; height: 18px; }
-    .alvoTela .monEscolher .monOpcao .ic { width: 26px; height: 28px; }
+    /* No celular o nome da fonte fica com o espaço do ícone, como no desenho. */
+    .alvoTela .monEscolher .monOpcao { gap: 10px; grid-template-columns: 20px minmax(0, 1fr) auto; padding-inline: 12px; }
+    .alvoTela .monEscolher .monOpcao .ic { display: none; }
 }
 
 .alvoTela .monEscolher .monOpcaoTexto { min-width: 0; }
-.alvoTela .monEscolher .monOpcaoTexto small { text-align: left; }
+/* `label small` flutua à direita no estudio-base. */
+.monOpcaoTexto small { float: none; }
 .alvoTela .monEscolher .monOpcao [data-preco-fonte] { text-align: right; }

@@ -1,10 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-12-23
+atualizado: 2026-12-24
 owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 24/12/2026 | [Acompanhar Pessoa ou Empresa no Estúdio](produtos/consulta-cnpj/README.md#monitoramento-no-estúdio): a gaveta única ganha o modo acompanhar, com CPF ou CNPJ também em conta sem empresa própria, preço por mês no rodapé canônico, Mudar na gaveta de detalhes e a linha nova na lista sem recarregar.
 - [x] 23/12/2026 | [Ficha do alvo ligada na criação do caso](produtos/investigacao/README.md#piloto-administrativo): Investigação, Estúdio e promoção de alvo por nome gravam a raiz em `investigacao_pessoa`; a cotação do cartório sai depois do commit. Backfill de 120 casos no PR.
 - [x] 23/12/2026 | [Gaveta de tamanho único no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas): as versões menor e média tinham a altura do conteúdo e abriam como cartão curto; agora toda gaveta tem 560 px e a altura da tela, como a da Ficha.
 - [x] 23/12/2026 | [Completar Ficha no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas): o botão da ficha marca tudo que falta, com atalhos de marcação, cartório à parte e Próximo Passo das matrículas.
@@ -21,7 +22,6 @@ tags: [backlog]
 - [x] 23/12/2026 | [CND Federal: mouse da tela](provedores/receita-federal/cnd-federal.md): trajeto, rodinha e clique da porta saem pelo X11 (como o clique humano), com volta ao clique do Chrome se o ponteiro não estiver no ponto.
 - [x] 23/12/2026 | [CND Federal: mouse de gente na porta](provedores/receita-federal/cnd-federal.md): o robô levava `023` por saltar o ponteiro direto ao botão; agora anda em curva e rola a página antes.
 - [x] 22/12/2026 | [CIB com o nome oficial](provedores/receita-federal/cib.md): telas, relatório e API dizem "Cadastro Imobiliário Brasileiro (CIB)", não mais "CPF do imóvel" (a busca ainda acha pelo apelido).
-- [x] 24/12/2026 | [Monitoramento no Estúdio](produtos/consulta-cnpj/README.md#monitoramento-no-estúdio) com contratação e edição de CPF ou CNPJ na gaveta única, cotação mensal e atualização da carteira na mesma página.
 - [x] 22/12/2026 | [Monitoramento no Estúdio](produtos/consulta-cnpj/README.md#monitoramento-no-estúdio) com limite mensal, avisos por usuário, carteira pesquisável e gaveta de resultados, histórico, pausa e retomada.
 - [x] 22/12/2026 | [CND Federal de volta à venda](provedores/receita-federal/cnd-federal.md): InfoSimples com `603` desde 02/12 não derruba mais a venda com o robô de pé; todo caminho próprio condicional se desliga por `.env` e devolve o alvo à vendida.
 - [x] 22/12/2026 | [CND Federal direta religada](provedores/receita-federal/cnd-federal.md) para PF e PJ pelo atendente do CIB (portal novo, porta aberta na sessão do e-CNPJ, R$ 0 de captcha); PDF sem tipo vira indeterminado.

@@ -15,7 +15,7 @@ const origens = {
   novo: ["Novo Caso", "Comece por uma Pessoa ou Alvo"],
   buscar: ["Buscar", "Ache ou Adicione"],
   alvo: ["Adicionar Alvo", "Pessoa, Empresa, Veículo ou Contato"],
-  acompanhar: ["Acompanhar Pessoa ou Empresa", ""],
+  acompanhar: ["Quem Acompanhar", "Acompanhar"],
   caso: ["Adicionar ao Caso", ""],
 };
 // Duas linhas: o que identifica (CPF, CNPJ, Placa, Imóvel) e o que só aponta para alguém.
@@ -97,7 +97,7 @@ function abrir({
   };
   let atual = {}, versao = 0, timer;
   const ui = montar({
-    titulo: tituloTopo(), apoio: apoioTopo(), arte: tipo && tipos[tipo] ? tipo : "cpf",
+    titulo: tituloTopo(), apoio: apoioTopo(), arte: acompanhando ? "bell" : tipo && tipos[tipo] ? tipo : "cpf",
     origem: typeof origem === "object" ? origem : foco, voltar, gaveta,
   });
   const { corpo, $, g } = ui;
@@ -390,7 +390,7 @@ function abrir({
       estado.escolhido === "imovel" && (vazio || atual.tipo === "imovel") ? "Matrícula do Imóvel" : rotuloEntrada;
     if (rotulo.textContent !== textoRotulo) rotulo.textContent = textoRotulo;
     entrada.inputMode = ["cpf", "cnpj"].includes(pedido) ? "numeric" : pedido === "telefone" ? "tel" : pedido === "email" ? "email" : "text";
-    topo(tituloTopo(), atual.tipo && tipos[atual.tipo] ? atual.tipo : "cpf", apoioTopo());
+    topo(tituloTopo(), acompanhando ? "bell" : atual.tipo && tipos[atual.tipo] ? atual.tipo : "cpf", apoioTopo());
   }
   // O título é anunciado a cada troca: só muda quando muda de fato.
   let topoAtual = "";

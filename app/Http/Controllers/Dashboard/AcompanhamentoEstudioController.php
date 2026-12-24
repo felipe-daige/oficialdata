@@ -6,10 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\MonitoramentoAssinatura;
 use App\Models\User;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
-use App\Services\Consultas\CadastroAlvoConsulta;
 use App\Services\Entitlements\EntitlementService;
 use App\Services\Investigacao\PontePessoaEstudio;
 use App\Services\Monitoramento\MonitoramentoEstudio;
+use App\Services\Monitoramento\MudancasEstudio;
 use App\Services\Monitoramento\PrecoMonitoramento;
 use App\Support\AccountContext;
 use App\Support\Documento;
@@ -30,12 +30,12 @@ final class AcompanhamentoEstudioController extends Controller
         private EstudioController $estudio,
         private AccountContext $conta,
         private PontePessoaEstudio $ponte,
-        private CadastroAlvoConsulta $cadastro,
         private CatalogoFontesAvulsas $catalogo,
         private MonitoramentoEstudio $painel,
         private PrecoMonitoramento $preco,
         private EntitlementService $entitlements,
         private MonitoramentoController $monitoramento,
+        private MudancasEstudio $mudancas,
     ) {}
 
     public function cotar(Request $request): JsonResponse
@@ -86,7 +86,7 @@ final class AcompanhamentoEstudioController extends Controller
             $frequencia = $cotacao['frequencia'];
             $pedido = Request::create('/', 'POST', compact('frequencia', 'fontes'));
             if ($existente) {
-                if ($existente->frequencia !== $frequencia || $fontes !== $this->painel->fontes($existente)) {
+                if ($existente->frequencia !== $frequencia || ! $this->mesmasFontes($fontes, $this->painel->fontes($existente))) {
                     $resposta = $this->monitoramento->alterarFrequencia($pedido, $existente->id, $manterPlano ? null : $fontes);
                     if (! $resposta->isSuccessful()) {
                         return $resposta;
@@ -106,16 +106,24 @@ final class AcompanhamentoEstudioController extends Controller
                 $assinatura = MonitoramentoAssinatura::findOrFail($resposta->getData(true)['assinatura_id']);
             }
 
-            $agenda = $assinatura->proxima_execucao_em?->copy()->timezone('America/Sao_Paulo');
-            $hora = $this->primeiraRotina()->timezone('America/Sao_Paulo')->format('H:i');
+            // A data gravada é o piso. Quem verifica é a varredura seguinte, e é ela que a tela mostra.
+            $agenda = $assinatura->proxima_execucao_em ? $this->varreduraDe($assinatura->proxima_execucao_em) : null;
+            $hora = $agenda?->format('H:i');
 
             return response()->json([
                 'id' => $assinatura->id,
                 'mudou' => $existente !== null,
-                'primeira' => $assinatura->status === 'pausado' ? 'Ao Retomar' : ($agenda?->format('d/m/Y, \à\s H:i') ?? 'A Agendar'),
+                'primeira' => match (true) {
+                    $assinatura->status === 'pausado' || ! $agenda => 'Ao Retomar',
+                    $agenda->isToday() => 'Hoje, às '.$hora,
+                    $agenda->isTomorrow() => 'Amanhã, às '.$hora,
+                    default => $agenda->format('d/m/Y').', às '.$hora,
+                },
                 'proximas' => match (true) {
-                    $assinatura->status === 'pausado' => 'Pausado',
+                    $assinatura->status === 'pausado' || ! $agenda => 'Ao Retomar',
                     $assinatura->frequencia_dias === 1 => 'Todo dia, às '.$hora,
+                    $assinatura->frequencia_dias === 7 => ['Todo domingo', 'Toda segunda', 'Toda terça', 'Toda quarta',
+                        'Toda quinta', 'Toda sexta', 'Todo sábado'][$agenda->dayOfWeek].', às '.$hora,
                     default => 'A cada '.$assinatura->frequencia_dias.' dias, às '.$hora,
                 },
                 'total' => $cotacao['total'],
@@ -208,7 +216,7 @@ final class AcompanhamentoEstudioController extends Controller
     private function manterPlano(?MonitoramentoAssinatura $assinatura, array $fontes): bool
     {
         return $assinatura?->plano_id !== null
-            && $fontes === $this->painel->fontes($assinatura);
+            && $this->mesmasFontes($fontes, $this->painel->fontes($assinatura));
     }
 
     private function fontesBarradas(array $fontes, string $tipo, User $user): array
@@ -243,15 +251,18 @@ final class AcompanhamentoEstudioController extends Controller
                 'cadin_nacional' => 'Mudança em dívida ativa',
                 'cndt' => 'Mudança na regularidade trabalhista',
                 'cnd_federal' => 'Mudança na regularidade federal',
-                default => $descricao ? Str::words($descricao, 10, '…') : 'Mudanças nesta fonte',
+                // A primeira frase do catálogo, sem os separadores que a tela não usa.
+                default => $descricao ? Str::words(str_replace([" \u{00B7} ", " \u{2014} ", " \u{2022} "], ', ',
+                    Str::before($descricao, '. ')), 9, '…') : 'Mudanças nesta fonte',
             },
             'precos' => $unitario === null ? [] : array_map(fn ($dias) => $this->preco->projetarCicloMensal($unitario, $dias), FrequenciaMonitoramento::DIAS),
         ];
     }
 
+    /** O mesmo nome da gaveta de detalhes, sem separadores que a tela não usa. */
     private function nomeFonte(string $chave): string
     {
-        return \App\Support\NomeFonte::de($chave);
+        return $this->mudancas->nome($chave);
     }
 
     private function projecaoDaCarteira(User $user, ?int $exceto): float
@@ -273,8 +284,22 @@ final class AcompanhamentoEstudioController extends Controller
 
     private function primeiraRotina(): Carbon
     {
-        $hoje = Carbon::now('UTC')->setTimeFromTimeString(MonitoramentoAssinatura::HORA_VARREDURA_RECORRENTE);
+        return $this->varreduraDe(Carbon::now())->utc();
+    }
 
-        return $hoje->isFuture() ? $hoje : $hoje->addDay();
+    /** A primeira varredura recorrente a partir de `$quando`, no horário de São Paulo. */
+    private function varreduraDe(Carbon $quando): Carbon
+    {
+        $varredura = $quando->copy()->utc()->setTimeFromTimeString(MonitoramentoAssinatura::HORA_VARREDURA_RECORRENTE);
+
+        return ($varredura->lt($quando) ? $varredura->addDay() : $varredura)->timezone('America/Sao_Paulo');
+    }
+
+    private function mesmasFontes(array $a, array $b): bool
+    {
+        sort($a);
+        sort($b);
+
+        return $a === $b;
     }
 }

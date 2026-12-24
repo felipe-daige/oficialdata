@@ -89,7 +89,10 @@ class MonitoramentoEstudio
                 }
             }
             $pausa = $ficha['status'] === 'pausado';
-            $primeiraPendente = $ultima === null && $proxima && ! $ficha['renovacao'] && $ficha['membros'] === null;
+            // Só a primeira verificação já na próxima varredura. A contratação antiga marca a
+            // primeira para depois de um ciclo inteiro, e não fica "Verificando" por semanas.
+            $primeiraPendente = $ultima === null && $proxima?->lte(now()->addDay())
+                && ! $ficha['renovacao'] && $ficha['membros'] === null;
             $ficha['estado'] = match (true) {
                 $pausa => 'pausa',
                 $verificando => 'verificando',

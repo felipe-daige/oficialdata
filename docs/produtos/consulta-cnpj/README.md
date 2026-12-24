@@ -22,9 +22,9 @@ tags: [produtos, consulta-cnpj]
 
 - [x] 22/12/2026 | A gaveta menor abre pela linha da carteira ou pelo cartão da ocorrência. O cabeçalho identifica o alvo. As duas colunas mostram situação, frequência, próxima e última verificação e custo mensal. As datas das verificações seguem o horário de São Paulo. **O Que Verificamos** usa a resposta disponível por fonte, distinguindo a primeira leitura, a falta de resposta e a validade da certidão. No **Histórico**, o aviso aberto fica destacado e a data do protesto acompanha o valor.
 - [x] **Pausar** e **Retomar** usam as rotas da assinatura. Para várias renovações no mesmo alvo, a escolha da certidão determina a assinatura. A gaveta bloqueia novo envio até a resposta, inclusive depois de fechar e reabrir.
-- [x] **Acompanhar Pessoa ou Empresa** usa a gaveta única de Adicionar para pesquisar Pessoas ou reconhecer CPF e CNPJ. A resolução pela `PontePessoaEstudio` acontece na confirmação. Uma conta sem empresa própria também acompanha e declara a finalidade ao cadastrar um CPF novo.
+- [x] 24/12/2026 | **Acompanhar Pessoa ou Empresa** abre a gaveta única de Adicionar no modo acompanhar, com as etapas Adicionar, Escolher e Pronto. O campo reconhece CPF e CNPJ como na gaveta e lista as Pessoas da conta. A resolução pela `PontePessoaEstudio` acontece só na confirmação. Uma conta sem empresa própria também acompanha, e o CPF novo pede o motivo no mesmo cartão da gaveta, já com o último motivo usado. A ficha da pessoa leva direto ao Escolher.
 - [x] **Escolher** mostra a cadência, as fontes monitoráveis para o documento e a projeção por mês no rodapé canônico. O servidor recalcula o preço do conjunto e o limite com a carteira atual. **Alterar Limite** usa o mesmo formulário do painel e volta para a seleção. Recusas de fonte aparecem na gaveta com o motivo.
-- [x] **Salvar Mudanças** usa `alterarFrequencia` para manter o histórico da assinatura individual. Grupos e renovações continuam com suas ações na carteira. A contratação usa `criarAssinatura`, trava a conta durante a confirmação e agenda a primeira verificação para a próxima rotina. **Pronto** mostra a agenda prevista e **Ver na Lista** localiza o acompanhamento sem navegação. A rotina cobra por verificação conforme o contrato vigente.
+- [x] **Salvar Mudanças** usa `alterarFrequencia` para manter o histórico da assinatura individual. O **Mudar o Que Acompanhar** da gaveta de detalhes abre o Escolher sem as etapas. Grupos e renovações continuam com suas ações na carteira. A contratação usa `criarAssinatura`, trava a conta durante a confirmação e agenda a primeira verificação para a próxima varredura das 04:00 UTC (01:00 de São Paulo). Até ela rodar, a linha fica **Verificando**. A contratação antiga, com a primeira verificação depois de um ciclo, continua **Ativo**. **Pronto** mostra a agenda prevista e **Ver na Lista** localiza o acompanhamento sem navegação. A rotina cobra por verificação conforme o contrato vigente.
 
 - [x] 20/12/2026 | A lista e o detalhe usam a [identificação de fichas](../../plataforma/design-system/README.md#identificação-de-fichas-no-estúdio) por CPF ou CNPJ. Grupos mantêm o símbolo coletivo. Somente CNPJs entram no custo do grupo.
 
@@ -34,7 +34,7 @@ Log de 22/12/2026 | Carteira, prévia de carregamento, alteração do limite e b
 
 Log de 22/12/2026 | Detalhes com histórico por ocorrência, pausa e retomada em `estudio-monitoramento.mjs`. Controle de reenvio e erros em `estudio-paineis.mjs`.
 
-Log de 24/12/2026 | CPF e CNPJ na gaveta única, orçamento mensal, edição e lista atualizada em `EstudioMonitoramentoTest` e `estudio-monitoramento.mjs`.
+Log de 24/12/2026 | CPF e CNPJ na gaveta única, motivo, orçamento mensal, acima do limite, recusa, duplo clique, edição e lista atualizada em `EstudioMonitoramentoTest` e `estudio-monitoramento.mjs`, nos dois temas a 1440 e 390.
 
 ## Atalhos de certidões do Estúdio
 

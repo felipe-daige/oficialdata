@@ -2,7 +2,6 @@
 
 use App\Models\AccountSubscription;
 use App\Models\Cliente;
-use App\Models\FontePreco;
 use App\Models\MonitoramentoAssinatura;
 use App\Models\MonitoramentoConsulta;
 use App\Models\SubscriptionPlan;
@@ -33,7 +32,6 @@ DB::beginTransaction();
 try {
     app(SubscriptionPlanSeeder::class)->run();
     $admin = User::factory()->create(['is_admin' => true, 'cpf' => null, 'cnpj' => null]);
-    FontePreco::updateOrCreate(['chave' => 'cadin_nacional'], ['preco' => 1.00, 'ativo' => true]);
     app(CadastroPessoaEstudio::class)->cadastrar($admin->id, '39053344705', 'Pessoa do Acervo');
     AccountSubscription::create([
         'user_id' => $admin->id, 'subscription_plan_id' => SubscriptionPlan::where('codigo', 'essencial')->firstOrFail()->id,
