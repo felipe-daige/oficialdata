@@ -86,9 +86,10 @@ BEGIN
         c.is_empresa_propria,
         c.id,
         -- A data do cadastro, para a carga do legado não virar a ficha mais recente do Início.
-        -- localtimestamp é o now() do padrão da coluna, já sem fuso (o now() puro levaria o
-        -- coalesce a timestamptz e a data do cadastro iria e voltaria pelo fuso da sessão).
-        coalesce(c.created_at, localtimestamp)
+        -- O Laravel grava created_at em UTC sem fuso; o padrão now() da coluna grava a hora
+        -- local da sessão. A conversão põe as duas na mesma convenção (só no INSERT; o
+        -- participante faz o mesmo).
+        coalesce((c.created_at AT TIME ZONE 'UTC') AT TIME ZONE current_setting('TimeZone'), localtimestamp)
     )
     ON CONFLICT (user_id, documento) DO UPDATE SET
         nome = coalesce(p.nome, excluded.nome),
@@ -104,6 +105,43 @@ EXCEPTION WHEN OTHERS THEN
     RAISE WARNING 'pessoa do cliente % não sincronizada: % (%)', p_id, SQLERRM, SQLSTATE;
     RETURN NULL;
 END
+$$;
+
+-- Dados oficiais do participante, nas chaves de pessoas.cadastro.
+CREATE OR REPLACE FUNCTION oficialdata_cadastro_participante(p_id bigint)
+RETURNS jsonb
+LANGUAGE sql
+STABLE
+AS $$
+    SELECT jsonb_strip_nulls(jsonb_build_object(
+        'razao_social', nullif(r.razao_social, ''),
+        'nome_fantasia', nullif(r.nome_fantasia, ''),
+        'situacao_cadastral', nullif(r.situacao_cadastral, ''),
+        'uf', nullif(r.uf, ''),
+        'municipio', nullif(r.municipio, ''),
+        'codigo_municipal', nullif(r.codigo_municipal, ''),
+        'cep', nullif(r.cep, ''),
+        'endereco', nullif(r.endereco, ''),
+        'numero', nullif(r.numero, ''),
+        'complemento', nullif(r.complemento, ''),
+        'bairro', nullif(r.bairro, ''),
+        'telefone', nullif(r.telefone, ''),
+        'inscricao_estadual', nullif(r.inscricao_estadual, ''),
+        'inscricao_municipal', nullif(r.inscricao_municipal, ''),
+        'crt', r.crt,
+        'regime_tributario', nullif(r.regime_tributario, ''),
+        'data_inicio_atividade', r.data_inicio_atividade,
+        'natureza_juridica', nullif(r.natureza_juridica, ''),
+        'porte', nullif(r.porte, ''),
+        'capital_social', r.capital_social,
+        'cnae_principal', nullif(r.cnae_principal, ''),
+        'cnae_principal_descricao', nullif(r.cnae_principal_descricao, ''),
+        'cnpj_matriz', nullif(r.cnpj_matriz, ''),
+        -- Em participantes a coluna é json: só o trecho da LGPD passa a jsonb.
+        'lgpd', (r.origem_ref -> 'lgpd')::jsonb
+    ))
+      FROM participantes AS r
+     WHERE r.id = p_id
 $$;
 
 -- O participante só liga e só escreve o cadastro de pessoa que não é de cliente.
@@ -135,35 +173,9 @@ BEGIN
         r.user_id,
         v_doc,
         coalesce(nullif(r.razao_social, ''), nullif(r.nome_fantasia, '')),
-        jsonb_strip_nulls(jsonb_build_object(
-            'razao_social', nullif(r.razao_social, ''),
-            'nome_fantasia', nullif(r.nome_fantasia, ''),
-            'situacao_cadastral', nullif(r.situacao_cadastral, ''),
-            'uf', nullif(r.uf, ''),
-            'municipio', nullif(r.municipio, ''),
-            'codigo_municipal', nullif(r.codigo_municipal, ''),
-            'cep', nullif(r.cep, ''),
-            'endereco', nullif(r.endereco, ''),
-            'numero', nullif(r.numero, ''),
-            'complemento', nullif(r.complemento, ''),
-            'bairro', nullif(r.bairro, ''),
-            'telefone', nullif(r.telefone, ''),
-            'inscricao_estadual', nullif(r.inscricao_estadual, ''),
-            'inscricao_municipal', nullif(r.inscricao_municipal, ''),
-            'crt', r.crt,
-            'regime_tributario', nullif(r.regime_tributario, ''),
-            'data_inicio_atividade', r.data_inicio_atividade,
-            'natureza_juridica', nullif(r.natureza_juridica, ''),
-            'porte', nullif(r.porte, ''),
-            'capital_social', r.capital_social,
-            'cnae_principal', nullif(r.cnae_principal, ''),
-            'cnae_principal_descricao', nullif(r.cnae_principal_descricao, ''),
-            'cnpj_matriz', nullif(r.cnpj_matriz, ''),
-            -- Em participantes a coluna é json: só o trecho da LGPD passa a jsonb.
-            'lgpd', (r.origem_ref -> 'lgpd')::jsonb
-        )),
+        oficialdata_cadastro_participante(r.id),
         r.id,
-        coalesce(r.created_at, localtimestamp)
+        coalesce((r.created_at AT TIME ZONE 'UTC') AT TIME ZONE current_setting('TimeZone'), localtimestamp)
     )
     ON CONFLICT (user_id, documento) DO UPDATE SET
         nome = coalesce(p.nome, excluded.nome),
@@ -198,6 +210,43 @@ BEGIN
     RETURN NULL;
 END
 $$;
+
+-- Par de pessoas_religar_cliente: a pessoa que perde o cliente (exclusão, rebaixamento, troca
+-- de documento ou de conta) passa ao participante do mesmo documento na conta, se houver, com o
+-- cadastro dele. Sem cliente, deixa de ser a empresa própria.
+CREATE OR REPLACE FUNCTION oficialdata_religar_pessoa_participante()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_participante bigint;
+    v_cadastro jsonb;
+BEGIN
+    SELECT id INTO v_participante
+      FROM participantes
+     WHERE user_id = NEW.user_id AND oficialdata_doc_pessoa(documento) = NEW.documento
+     ORDER BY id
+     LIMIT 1;
+    IF v_participante IS NOT NULL THEN
+        v_cadastro := oficialdata_cadastro_participante(v_participante);
+        NEW.participante_id := v_participante;
+        NEW.cadastro := v_cadastro;
+    END IF;
+    NEW.propria := false;
+    RETURN NEW;
+EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING 'pessoa % não religada ao participante: % (%)', NEW.id, SQLERRM, SQLSTATE;
+    NEW.propria := false;
+    RETURN NEW;
+END
+$$;
+
+DROP TRIGGER IF EXISTS pessoas_religar_participante ON pessoas;
+CREATE TRIGGER pessoas_religar_participante
+BEFORE UPDATE OF cliente_id ON pessoas
+FOR EACH ROW
+WHEN (OLD.cliente_id IS NOT NULL AND NEW.cliente_id IS NULL AND NEW.participante_id IS NULL)
+EXECUTE FUNCTION oficialdata_religar_pessoa_participante();
 
 -- Cadastro que muda de conta: a pessoa da conta anterior se solta antes de a FK composta
 -- (user_id, cliente_id|participante_id) conferir a troca, que de outro modo recusaria a gravação.

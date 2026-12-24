@@ -358,8 +358,10 @@ return new class extends Migration
             DROP FUNCTION IF EXISTS oficialdata_pessoa_sync_cliente() CASCADE;
             DROP FUNCTION IF EXISTS oficialdata_pessoa_sync_participante() CASCADE;
             DROP FUNCTION IF EXISTS oficialdata_pessoa_soltar_conta() CASCADE;
+            DROP FUNCTION IF EXISTS oficialdata_religar_pessoa_participante() CASCADE;
             DROP FUNCTION IF EXISTS oficialdata_pessoa_de_cliente(bigint) CASCADE;
             DROP FUNCTION IF EXISTS oficialdata_pessoa_de_participante(bigint) CASCADE;
+            DROP FUNCTION IF EXISTS oficialdata_cadastro_participante(bigint) CASCADE;
             DROP FUNCTION IF EXISTS oficialdata_doc_pessoa(text) CASCADE;
             SQL);
         Schema::dropIfExists('pessoas');
