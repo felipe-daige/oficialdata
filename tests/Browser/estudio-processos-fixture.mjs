@@ -209,6 +209,7 @@ function resource(url, request, empty, identities) {
         data.notes.push(note);
         return { id: note.id, date: note.date };
     }
+    if (action === "marcas") return { ok: true };
     if (action === "compromissos" && task)
         return { ...data.tasks.find((t) => t.id === +task), details: "Observações privadas do compromisso" };
 }
