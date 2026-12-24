@@ -114,7 +114,7 @@ async function cenario(width, tema) {
     await p.waitForFunction(() => !!window.EstudioAlvos);
   };
   await abrir("#inicio");
-  await p.waitForSelector(".redeVazia");
+  await p.waitForSelector(".inicioCorpo:not([aria-busy]) .inicioAtalho");
   if (tema === "escuro") await p.click("#theme");
   await capturar("04-inicio");
   const busca = p.locator("#textoBuscaAlvo");
@@ -150,8 +150,10 @@ async function cenario(width, tema) {
   assert.equal(chamadas.length, 0);
   await capturar("04-direto");
   await fechar();
-  await p.click("[data-rede-novo]");
-  assert.equal(await g.locator("h2").innerText(), "Adicionar Alvo");
+  // Investigar com o campo vazio abre a busca de fichas da gaveta única.
+  await p.fill("#target", "");
+  await p.click("#quick button");
+  assert.equal(await g.locator("h2").innerText(), "Pesquisar Fichas");
   await fechar();
   await p.fill("#target", "21900000172");
   await p.click("#quick button");

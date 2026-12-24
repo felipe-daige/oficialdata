@@ -499,6 +499,8 @@ try {
             await conferirCor(p.locator("#odstudio .inicioIcone svg").first(), "var(--icone-bloco)");
             await capture("inicio-" + theme);
             await act("goal:1");
+            // A 820 px a gaveta abre sobre o atalho clicado: o ponteiro ficaria sobre a 1ª linha.
+            await p.mouse.move(0, 0);
             await p.waitForSelector("#pickList button");
             await avatar('#pickList .linhaFicha:nth-child(1)', "PF");
             await avatar('#pickList .linhaFicha:nth-child(2)', "PJ");

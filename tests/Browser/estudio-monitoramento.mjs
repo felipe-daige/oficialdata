@@ -105,8 +105,9 @@ async function testar(browser, width, tema) {
         ["#mudanca/" + ocorrencia, gavetaAberta.locator('[data-mudanca="' + ocorrencia + '"][aria-current="true"]')],
         ["#acompanhar", gavetaAberta.locator("[aria-current=step]").filter({ hasText: "Adicionar" })],
     ]) {
-        await page.goto("about:blank");
+        // Mesmo documento: o fragmento só é lido no carregamento.
         await page.goto(url + fragmento);
+        await page.reload();
         await aberta.waitFor({ state: "attached" });
         assert.equal(new URL(page.url()).hash, "", fragmento);
     }

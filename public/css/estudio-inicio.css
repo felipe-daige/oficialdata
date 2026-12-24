@@ -238,8 +238,10 @@ body.dark #odstudio .inicioFaixa {
     display: flex;
     align-items: center;
     gap: 12px;
-    min-height: 58px;
-    padding: 9px 14px;
+    box-sizing: border-box;
+    /* Altura fixa: o esqueleto reserva o mesmo espaço das linhas. */
+    height: 60px;
+    padding: 0 14px;
     border-top: 1px solid var(--edge);
     color: var(--ink);
 }
@@ -275,11 +277,13 @@ body.dark #odstudio .inicioFaixa {
 }
 #odstudio .inicioTexto b {
     font-size: 15px;
+    line-height: 20px;
     font-weight: 600;
 }
 #odstudio .inicioTexto span {
     color: var(--sub);
     font-size: 14px;
+    line-height: 20px;
 }
 #odstudio .inicioEstado {
     flex: none;

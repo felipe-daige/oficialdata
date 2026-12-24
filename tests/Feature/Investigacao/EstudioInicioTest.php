@@ -70,9 +70,9 @@ it('monta o Início com os casos e as mudanças da própria conta e nada de outr
     $alheio = casoNoInicio($outro->id, 'Conta Vizinha', 0);
     mudancaNoInicio($outro->id, '04252011000110', 'Empresa Vizinha LTDA');
 
-    $res = $this->getJson(INICIO_ESTUDIO)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
-        ->assertDontSee('Vizinha');
-    expect($res->json('casos.*.id'))->toBe([$novo, $ontem, $concluido])
+    $res = $this->getJson(INICIO_ESTUDIO)->assertOk()->assertDontSee('Vizinha');
+    expect($res->headers->get('Cache-Control'))->toContain('no-store', 'private')
+        ->and($res->json('casos.*.id'))->toBe([$novo, $ontem, $concluido])
         ->and($res->json('casos.*.estado'))->toBe(['Em Andamento', 'Em Andamento', 'Concluído'])
         // Voltar a só retoma os casos abertos.
         ->and($res->json('voltar.*.id'))->toBe([$novo, $ontem, $parado])

@@ -813,13 +813,13 @@ async function cenario(width, tema) {
     sim.recentes = Promise.withResolvers();
     await ir("inicio");
     // No celular o Início não mostra Continuar de Onde Parou: a lista existe, mas fica fora da tela.
-    const recentesEspera = p.locator("#recent[data-esqueleto] .es-linha");
+    const recentesEspera = p.locator(".inicioCorpo[data-esqueleto] #recent .es-linha");
     const estado = width > 760 ? "visible" : "attached";
     await recentesEspera.first().waitFor({ state: estado });
     assert.equal(await recentesEspera.count(), 3);
     const reservado = (await p.locator("#recent").boundingBox())?.height;
     sim.recentes.resolve();
-    await p.locator("#recent:not([aria-busy]) a").first().waitFor({ state: estado });
+    await p.locator(".inicioCorpo:not([aria-busy]) #recent a").first().waitFor({ state: estado });
     const carregado = (await p.locator("#recent").boundingBox())?.height;
     if (width > 760) assert.ok(Math.abs(reservado - carregado) <= 2, `Recentes: ${reservado} para ${carregado}`);
     else assert.equal(await p.locator("#recent").isVisible(), false);
