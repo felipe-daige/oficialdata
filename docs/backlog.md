@@ -5,7 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
-- [ ] 24/12/2026 | Pessoa ficha única, etapas 4 e 5: esperam o Estúdio aberto a todos (spec 2026-12-24).
+- [ ] 24/12/2026 | Pessoa ficha única, etapas 4 e 5 (na 4 os escritores gravam só a pessoa e os gatilhos de [`pessoas`](plataforma/schema.md#investigação) saem; na 5 saem Clientes, Participantes e o código antigo): esperam o Estúdio aberto a todos.
 - [x] 24/12/2026 | [Rede de Descobertas no Início](produtos/investigacao/README.md#rede-de-descobertas).
 - [x] 24/12/2026 | [Acompanhar Pessoa ou Empresa no Estúdio](produtos/consulta-cnpj/README.md#monitoramento-no-estúdio): a gaveta única ganha o modo acompanhar, com CPF ou CNPJ também em conta sem empresa própria, preço por mês no rodapé canônico, Mudar na gaveta de detalhes e a linha nova na lista sem recarregar.
 - [x] 24/12/2026 | Testes da main verdes de novo no Estúdio, em Consultas, em Planos e na concorrência de [Adicionar Alvo](produtos/investigacao/README.md#adicionar-alvo): massa e amostras acompanham as regras novas; trilho a 390 px e campo com teclado corrigidos.

@@ -117,6 +117,24 @@ it('preenche pessoas e pessoa_id do que existia antes dos gatilhos', function ()
         ->and(DB::table('bens_encontrados')->value('pessoa_id'))->toBe($doParticipante->id);
 });
 
+it('informa os cadastros que não viraram pessoa, antes das tabelas', function () {
+    semGatilhosDePessoa(function () {
+        $u = User::factory()->create();
+        $cliente = Cliente::create(['user_id' => $u->id, 'tipo_pessoa' => 'PF', 'documento' => '52998224725', 'nome' => 'Marina']);
+        Cliente::create(['user_id' => $u->id, 'tipo_pessoa' => 'PF', 'documento' => '123', 'nome' => 'Sem formato']);
+        Participante::create(['user_id' => $u->id, 'cliente_id' => $cliente->id, 'documento' => '11222333000181', 'razao_social' => 'ACME']);
+        Participante::create(['user_id' => $u->id, 'cliente_id' => $cliente->id, 'documento' => '4567', 'razao_social' => 'SEM FORMATO']);
+        // Mesmo documento do cliente: fica na pessoa dele, então virou pessoa.
+        Participante::create(['user_id' => $u->id, 'cliente_id' => $cliente->id, 'documento' => '529.982.247-25', 'razao_social' => 'MARINA']);
+    });
+
+    $saida = absorverLegadoTeste();
+
+    expect($saida)->toContain("clientes: sem pessoa 1\nparticipantes: sem pessoa 1\n")
+        ->and(strpos($saida, 'participantes: sem pessoa'))->toBeLessThan(strpos($saida, 'consulta_resultados: ligadas'))
+        ->and($saida)->toContain('pessoas: criadas 2');
+});
+
 it('--dry-run mostra as contagens e não grava nada', function () {
     legadoSemPessoaTeste();
     $antes = retratoPessoasTeste();
@@ -145,6 +163,7 @@ it('segunda rodada não muda nada', function () {
     expect(array_keys($ligadas))->toEqualCanonicalizing(tabelasLigarPessoaTeste())
         ->and(array_unique(array_values($ligadas)))->toBe(['0'])
         ->and($saida)->toContain('consulta_pendencias: ligadas 0, sem par 1')
+        ->toContain("clientes: sem pessoa 0\nparticipantes: sem pessoa 0\n")
         ->toContain('pessoas: criadas 0')
         ->and(retratoPessoasTeste())->toEqual($antes);
 });

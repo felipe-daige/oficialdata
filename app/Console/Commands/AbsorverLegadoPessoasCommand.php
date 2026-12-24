@@ -11,9 +11,10 @@ use Illuminate\Support\Facades\DB;
  * gatilhos de `database/sql/pessoa_legado.sql`, que só cuidam das gravações novas.
  *
  * Usa as mesmas funções dos gatilhos, então chega ao mesmo resultado que eles. Reaplicável: a
- * segunda rodada não cria pessoa nem liga linha. "Sem par" é a linha que aponta para cliente ou
- * participante e continua sem pessoa: cadastro apagado, documento fora do formato ou cadastro de
- * outra conta.
+ * segunda rodada não cria pessoa nem liga linha. "Sem pessoa" conta os clientes e participantes
+ * que não viraram pessoa (sem documento ou fora do formato). "Sem par" é a linha que aponta para
+ * cliente ou participante e continua sem pessoa: cadastro apagado, documento fora do formato ou
+ * cadastro de outra conta.
  *
  *   php artisan pessoas:absorver-legado --dry-run   # faz tudo numa transação e desfaz no fim
  *   php artisan pessoas:absorver-legado
@@ -85,6 +86,20 @@ class AbsorverLegadoPessoasCommand extends Command
         DB::statement('SELECT oficialdata_pessoa_de_cliente(id) FROM clientes ORDER BY id');
         DB::statement('SELECT oficialdata_pessoa_de_participante(id) FROM participantes ORDER BY id');
 
+        // Cadastro sem pessoa na conta com o documento dele: sem documento ou fora do formato
+        // (ou erro na função, que fica no log do PostgreSQL). Participante com o documento de
+        // um cliente da conta fica na pessoa do cliente e não é contado.
+        $linhas = [];
+        foreach (['clientes', 'participantes'] as $cadastros) {
+            $semPessoa = DB::selectOne(<<<SQL
+                SELECT count(*) AS n
+                  FROM {$cadastros} AS x
+                 WHERE NOT EXISTS (SELECT 1 FROM pessoas AS p
+                                    WHERE p.user_id = x.user_id AND p.documento = oficialdata_doc_pessoa(x.documento))
+                SQL, [], false)->n;
+            $linhas[] = "{$cadastros}: sem pessoa {$semPessoa}";
+        }
+
         // Escrever só pessoa_id não dispara os gatilhos `<tabela>_ligar_pessoa` (UPDATE OF das
         // colunas de alvo e de conta).
         $contagens = [];
@@ -112,7 +127,6 @@ class AbsorverLegadoPessoasCommand extends Command
                AND p.user_id = l.user_id AND p.documento = {$chave}
             SQL);
 
-        $linhas = [];
         foreach ($contagens as $tabela => [$ligadas, $semPar]) {
             $linhas[] = "{$tabela}: ligadas {$ligadas}, sem par {$semPar}";
         }

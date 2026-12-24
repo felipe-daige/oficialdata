@@ -229,37 +229,56 @@ it('apagar a pessoa apaga o bem e só desliga o resultado', function () {
 });
 
 it('as 14 tabelas têm a chave, o índice e o gatilho', function () {
-    $resultado = 'cliente_id, participante_id';
+    $resultado = ['cliente_id, participante_id', 'cliente_participante'];
+    $cliente = ['cliente_id', 'cliente'];
+    $alvo = ['alvo_tipo, alvo_id', 'alvo'];
     $conta = 'FOREIGN KEY (user_id, pessoa_id) REFERENCES pessoas(user_id, id) ON DELETE ';
     $limpa = $conta.'SET NULL (pessoa_id)';
     $cascata = $conta.'CASCADE';
     $tabelas = [
-        'consulta_resultados' => ['FOREIGN KEY (pessoa_id) REFERENCES pessoas(id) ON DELETE SET NULL', $resultado],
-        'consulta_lote_participantes' => ['FOREIGN KEY (pessoa_id) REFERENCES pessoas(id) ON DELETE CASCADE', 'participante_id'],
-        'certidoes' => [$limpa, $resultado],
-        'certidao_pedidos' => [$limpa, $resultado],
-        'processos' => [$limpa, $resultado],
-        'monitoramento_consultas' => [$limpa, $resultado],
-        'alertas' => [$cascata, $resultado],
-        'bens_encontrados' => [$cascata, $resultado],
-        'monitoramento_assinaturas' => [$cascata, $resultado],
-        'vigilancias_parte' => [$cascata, $resultado],
-        'calculos_atualizacao' => [$limpa, 'cliente_id'],
-        'calculos_custo_processo' => [$limpa, 'cliente_id'],
-        'consulta_pendencias' => [$limpa, 'alvo_tipo, alvo_id'],
-        'relatorio_pedidos' => [$limpa, 'alvo_tipo, alvo_id'],
+        'consulta_resultados' => ['FOREIGN KEY (pessoa_id) REFERENCES pessoas(id) ON DELETE SET NULL', ...$resultado],
+        'consulta_lote_participantes' => ['FOREIGN KEY (pessoa_id) REFERENCES pessoas(id) ON DELETE CASCADE', 'participante_id', 'participante'],
+        'certidoes' => [$limpa, ...$resultado],
+        'certidao_pedidos' => [$limpa, ...$resultado],
+        'processos' => [$limpa, ...$resultado],
+        'monitoramento_consultas' => [$limpa, ...$resultado],
+        'alertas' => [$cascata, ...$resultado],
+        'bens_encontrados' => [$cascata, ...$resultado],
+        'monitoramento_assinaturas' => [$cascata, ...$resultado],
+        'vigilancias_parte' => [$cascata, ...$resultado],
+        'calculos_atualizacao' => [$limpa, ...$cliente],
+        'calculos_custo_processo' => [$limpa, ...$cliente],
+        'consulta_pendencias' => [$limpa, ...$alvo],
+        'relatorio_pedidos' => [$limpa, ...$alvo],
     ];
 
-    foreach ($tabelas as $tabela => [$chave, $colunas]) {
+    foreach ($tabelas as $tabela => [$chave, $colunas, $modo]) {
         $fk = DB::selectOne('select pg_get_constraintdef(oid) as def from pg_constraint where conname = ?', ["{$tabela}_pessoa_fk"]);
         $gatilho = DB::selectOne('select pg_get_triggerdef(oid) as def from pg_trigger where tgname = ?', ["{$tabela}_ligar_pessoa"]);
         // O catálogo lista as colunas do UPDATE OF na ordem em que o gatilho as declarou.
-        // As 12 tabelas com conta também disparam quando ela muda.
-        $colunas .= str_contains($chave, 'user_id') ? ', user_id' : '';
+        // As 12 tabelas com conta também disparam quando ela muda, e a função lê a conta da linha.
+        $comConta = str_contains($chave, 'user_id');
+        $colunas .= $comConta ? ', user_id' : '';
+        $argumentos = "'{$modo}', '".($comConta ? 'conta' : 'sem_conta')."'";
         expect($fk?->def)->toBe($chave)
-            ->and($gatilho?->def)->toContain("BEFORE INSERT OR UPDATE OF {$colunas} ON public.{$tabela} ")
+            ->and($gatilho?->def)->toBe("CREATE TRIGGER {$tabela}_ligar_pessoa BEFORE INSERT OR UPDATE OF {$colunas}"
+                ." ON public.{$tabela} FOR EACH ROW EXECUTE FUNCTION oficialdata_ligar_pessoa({$argumentos})")
             ->and(Schema::hasIndex($tabela, "{$tabela}_pessoa"))->toBeTrue();
     }
+});
+
+it('cálculo com cliente leva a pessoa do cliente só na conta dele', function () {
+    $u = User::factory()->create();
+    $outra = User::factory()->create();
+    $cliente = Cliente::create(['user_id' => $u->id, 'tipo_pessoa' => 'PF', 'documento' => '52998224725', 'nome' => 'Marina']);
+    $pessoa = DB::table('pessoas')->where(['user_id' => $u->id, 'documento' => '52998224725'])->value('id');
+
+    $daConta = linhaComDatasTeste('calculos_atualizacao', ['user_id' => $u->id, 'cliente_id' => $cliente->id, 'titulo' => 'Cobrança']);
+    $deOutra = linhaComDatasTeste('calculos_atualizacao', ['user_id' => $outra->id, 'cliente_id' => $cliente->id, 'titulo' => 'Cobrança']);
+
+    expect($pessoa)->not->toBeNull()
+        ->and(pessoaDaLinhaTeste('calculos_atualizacao', $daConta))->toBe($pessoa)
+        ->and(pessoaDaLinhaTeste('calculos_atualizacao', $deOutra))->toBeNull();
 });
 
 it('desfazer a migration de pessoas leva o pessoa_id das linhas', function () {
