@@ -52,14 +52,29 @@ beforeEach(function () {
     ProcessoPasta::create(['user_id' => $id, 'nome' => 'Processos Marcello'])->processos()->attach($this->processos[0]);
 });
 
+/** A ficha que o cadastro já criou na conta para o documento. */
+function fichaDaCarteira(int $conta, string $documento): int
+{
+    return DB::table('pessoas')->where(['user_id' => $conta, 'documento' => $documento])->sole()->id;
+}
+
+/** Os cadastros criam a ficha ao serem gravados: apaga para provar que o código em teste a cria. */
+function apagarFichasDaCarteira(): void
+{
+    DB::table('pessoas')->delete();
+}
+
 it('agrupa por pessoa com o mesmo documento como cliente e participante numa entrada só', function () {
     $dados = $this->postJson(CARTEIRA_PESSOAS)->assertOk()->json();
 
+    $ana = fichaDaCarteira($this->admin->id, '52998224725');
+    $vale = fichaDaCarteira($this->admin->id, '11222333000181');
+
     expect($dados['people'])->toBe([
         ['key' => 'cliente:'.$this->ana->id, 'name' => 'Ana Ribeiro', 'doc' => '529.982.247-25', 'type' => 'PF',
-            'total' => 3, 'tracked' => 1, 'profile' => null],
+            'total' => 3, 'tracked' => 1, 'profile' => $ana],
         ['key' => 'participante:'.$this->vale->id, 'name' => 'VALE SUL LTDA', 'doc' => '11.222.333/0001-81', 'type' => 'PJ',
-            'total' => 2, 'tracked' => 1, 'profile' => null],
+            'total' => 2, 'tracked' => 1, 'profile' => $vale],
         ['key' => 'cliente:'.$this->parceiro->id, 'name' => 'Escritório Parceiro', 'doc' => null, 'type' => null,
             'total' => 1, 'tracked' => 0, 'profile' => null],
     ])->and($dados)->not->toHaveKey('person');
@@ -111,17 +126,19 @@ it('recusa pessoa de outra conta e valor fora do formato', function () {
 });
 
 it('aponta Abrir Ficha para a ficha da própria conta com o mesmo documento', function () {
-    $ficha = DB::table('pessoas')->insertGetId(['user_id' => $this->admin->id, 'documento' => '52998224725', 'nome' => 'Ana']);
+    $ficha = fichaDaCarteira($this->admin->id, '52998224725');
+    $vale = fichaDaCarteira($this->admin->id, '11222333000181');
+    // O mesmo CNPJ em outra conta não pode ser a ficha apontada.
     DB::table('pessoas')->insert(['user_id' => $this->outra->id, 'documento' => '11222333000181', 'nome' => 'Outra conta']);
 
     $pessoas = collect($this->postJson(CARTEIRA_PESSOAS)->assertOk()->json('people'))->pluck('profile', 'key');
     expect($pessoas->all())->toBe([
-        'cliente:'.$this->ana->id => $ficha, 'participante:'.$this->vale->id => null, 'cliente:'.$this->parceiro->id => null,
+        'cliente:'.$this->ana->id => $ficha, 'participante:'.$this->vale->id => $vale, 'cliente:'.$this->parceiro->id => null,
     ]);
     $this->postJson(CARTEIRA_PESSOAS, ['pessoa' => 'participante:'.$this->anaParte->id, 'meta' => false])->assertOk()
         ->assertJsonPath('person.profile', $ficha);
     $this->postJson(CARTEIRA_PESSOAS, ['pessoa' => 'participante:'.$this->vale->id, 'meta' => false])->assertOk()
-        ->assertJsonPath('person.profile', null);
+        ->assertJsonPath('person.profile', $vale);
 });
 
 /** Uma consulta ao TJAL que acha um processo novo para o alvo. */
@@ -134,6 +151,7 @@ function gravarProcessoDaConsulta(int $conta, array $alvo, string $numero = '070
 }
 
 it('cria a ficha uma vez quando a consulta grava processo com cliente ou participante', function () {
+    apagarFichasDaCarteira();
     gravarProcessoDaConsulta($this->admin->id, ['clienteId' => $this->ana->id]);
     gravarProcessoDaConsulta($this->admin->id, ['clienteId' => $this->ana->id]);
     gravarProcessoDaConsulta($this->admin->id, ['participanteId' => $this->vale->id], '07000030020258020001');
@@ -151,18 +169,19 @@ it('cria a ficha uma vez quando a consulta grava processo com cliente ou partici
 });
 
 it('não troca o nome de ficha que já tem nome', function () {
-    DB::table('pessoas')->insert(['user_id' => $this->admin->id, 'documento' => '52998224725', 'nome' => 'Ana R. Almeida']);
+    DB::table('pessoas')->where('id', fichaDaCarteira($this->admin->id, '52998224725'))->update(['nome' => 'Ana R. Almeida']);
 
     gravarProcessoDaConsulta($this->admin->id, ['clienteId' => $this->ana->id]);
 
-    expect(DB::table('pessoas')->where('user_id', $this->admin->id)->pluck('nome')->all())->toBe(['Ana R. Almeida'])
+    expect(DB::table('pessoas')->where(['user_id' => $this->admin->id, 'documento' => '52998224725'])->pluck('nome')->all())->toBe(['Ana R. Almeida'])
         ->and(DB::table('pessoa_origens')->where(['user_id' => $this->admin->id, 'tipo' => 'processo'])->count())->toBe(1);
 });
 
 it('documento inválido não cria ficha e falha no registro não derruba o processo', function () {
+    $fichas = DB::table('pessoas')->count();
     gravarProcessoDaConsulta($this->admin->id, ['clienteId' => $this->parceiro->id]);
     expect(Processo::where(['user_id' => $this->admin->id, 'numero_cnj' => '07000020020258020001'])->value('cliente_id'))->toBe($this->parceiro->id)
-        ->and(DB::table('pessoas')->count())->toBe(0);
+        ->and(DB::table('pessoas')->count())->toBe($fichas);
 
     // Sem a tabela de origens o registro falha no banco; a transação da suíte desfaz a troca.
     Log::spy();
@@ -176,6 +195,8 @@ it('documento inválido não cria ficha e falha no registro não derruba o proce
 it('preenche as fichas da carteira que já existia, sem repetir e sem tocar outra conta', function () {
     $this->processos[3]->update(['polos' => ['reqdo' => 'Vale Sul Ltda Advogado: Fulano de Tal', 'reqte' => 'Banco Azul S.A.']]);
     Processo::create(['user_id' => $this->outra->id, 'numero_cnj' => '00000108920268260001', 'tribunal' => '8.26', 'cliente_id' => $this->externo->id]);
+    // Carteira de antes das fichas.
+    apagarFichasDaCarteira();
     $acervo = app(AcervoInvestigativo::class);
 
     expect($acervo->preencherFichasDaCarteira($this->admin->id))->toBe(5)
