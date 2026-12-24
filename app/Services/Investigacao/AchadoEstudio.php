@@ -73,6 +73,27 @@ final class AchadoEstudio
         ];
     }
 
+    /**
+     * O que casou na busca da lista de Casos (ListaCasosEstudio::buscaNosAchados), em uma linha:
+     * "Rua das Acácias, 210, Campinas/SP", "Placa BRA2E19, Fiat Uno" ou "Matrícula 4521, 2º RI, SP".
+     */
+    public static function daBusca(array $achado): ?string
+    {
+        $valor = self::texto($achado['valor'] ?? null);
+        $extra = (array) ($achado['extra'] ?? []);
+        $texto = $valor === '' ? '' : match ($achado['campo'] ?? null) {
+            'endereco' => $valor,
+            'empresa' => self::juntar($valor, isset($extra['cnpj']) ? Documento::formatar(self::texto($extra['cnpj'])) : null),
+            'cnpj' => self::juntar($extra['nome'] ?? null, Documento::formatar($valor)),
+            'placa' => self::juntar('Placa '.mb_strtoupper($valor), $extra['modelo'] ?? null),
+            'processo' => self::juntar('Processo '.$valor, $extra['classe'] ?? null),
+            'matricula' => self::juntar('Matrícula '.$valor, $extra['cartorio'] ?? null, $extra['uf'] ?? null),
+            default => '',
+        };
+
+        return $texto === '' ? null : Str::limit(preg_replace('/\s*[·—•]\s*/u', ', ', $texto), 200);
+    }
+
     private static function ehCertidao(string $chave): bool
     {
         return (bool) preg_match('/^(cnd|certidao_|crf_fgts|ceat_trt|svma_certidao_ambiental|cetesb_cnd)/', $chave);

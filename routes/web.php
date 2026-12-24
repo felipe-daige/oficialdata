@@ -1069,6 +1069,7 @@ Route::middleware([
                 Route::get('catalogo/{id}', 'catalogo')->whereNumber('id')->middleware($tempo)->name('catalogo');
                 Route::post('caso/{id}/vinculo', 'vinculo')->whereNumber('id')->name('vinculo');
                 Route::put('caso/{id}', 'salvar')->whereNumber('id')->name('salvar');
+                Route::patch('caso/{id}', 'gerir')->whereNumber('id')->name('gerir');
             });
 
         Route::get('/', [$ctrl, 'index'])->name('index');

@@ -1477,3 +1477,63 @@ body.acervo #odstudio {
     #odstudio .outroAlvo .dadoAlvo, #odstudio #outrosAlvos .dadoAlvo:last-of-type { grid-column: 2; }
     #odstudio .outroAlvo > a { min-height: 44px; }
 }
+
+/* Mais Ações do Resumo: o mesmo menu da Ficha (estudio-perfil.css, .vOptions), com as cores do Estúdio. */
+#odstudio .resumoMais {
+    position: relative;
+    flex: none;
+    border: 0;
+}
+#odstudio .resumoMais summary {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    list-style: none;
+    cursor: pointer;
+    color: var(--icone);
+    border: 1px solid var(--edge);
+    border-radius: 10px;
+    background: var(--paper);
+}
+#odstudio .resumoMais summary::-webkit-details-marker { display: none; }
+#odstudio .resumoMais summary > svg { width: 20px; height: 20px; transform: none; stroke-width: 3; }
+#odstudio .resumoMais summary:is(:hover, :focus-visible),
+#odstudio .resumoMais[open] summary {
+    color: var(--blue);
+    border-color: currentColor;
+    background: var(--tint);
+}
+#odstudio .resumoMais > div {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 6;
+    display: grid;
+    width: max-content;
+    padding: 6px;
+    border: 1px solid var(--edge);
+    border-radius: 12px;
+    background: var(--paper);
+    box-shadow: var(--shadow);
+}
+#odstudio .resumoMais > div button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 550;
+    white-space: nowrap;
+}
+#odstudio .resumoMais > div button:is(:hover, :focus-visible) { background: var(--tint); }
+#odstudio .resumoMais > div svg { width: 18px; height: 18px; color: var(--icone); }
+/* No celular o título fica com o menu na primeira linha e a situação desce, para o menu abrir dentro da tela. */
+@container (max-width:755px) {
+    #odstudio .caseTitle:has(.resumoMais) { align-items: center; }
+    #odstudio .caseTitle .resumoMais { order: 1; margin-left: auto; }
+    #odstudio .caseTitle:has(.resumoMais)::after { content: ""; order: 2; flex-basis: 100%; height: 0; }
+    #odstudio .caseTitle:has(.resumoMais) .tag { order: 3; }
+}

@@ -167,11 +167,21 @@
         if (location.hash !== destination) location.hash = destination;
         else window.scrollTo(0, 0);
     });
-    function toast(msg) {
+    // Com `desfazer`, o aviso leva o Desfazer, como o das Processos (estudio-processos.js).
+    function toast(msg, desfazer) {
         clearTimeout(timer);
-        $("#toast").textContent = msg;
-        $("#toast").hidden = false;
-        timer = setTimeout(() => ($("#toast").hidden = true), 4800);
+        const aviso = $("#toast");
+        aviso.textContent = msg;
+        if (desfazer) {
+            aviso.innerHTML = icon("check") + `<span>${esc(msg)}</span><button type="button" class="undo">Desfazer</button>`;
+            aviso.querySelector(".undo").onclick = () => {
+                clearTimeout(timer);
+                aviso.hidden = true;
+                desfazer();
+            };
+        }
+        aviso.hidden = false;
+        timer = setTimeout(() => (aviso.hidden = true), desfazer ? 6800 : 4800);
     }
     // Acervo privado desta página. Nunca salvar fichas, preços ou resultados no navegador.
     const pending = new Map(), recent = new Map();

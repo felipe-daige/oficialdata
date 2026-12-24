@@ -275,3 +275,50 @@ it('recusa o caso de alvo sem documento com dado inválido', function () {
         ->assertUnprocessable()->assertJsonValidationErrors('tipo');
     expect(Investigacao::count())->toBe(0)->and(DB::table('alvos')->count())->toBe(0);
 });
+
+it('avisa do caso aberto do mesmo alvo sem bloquear, ignora o arquivado e nunca mostra outra conta', function () {
+    $user = gavetaAdmin();
+    $outro = gavetaAdmin();
+    foreach (['52998224725' => ['documento', null], 'BRA2E19' => ['placa', 'BRA2E19']] as $valor => [$tipo, $semente]) {
+        DB::table('investigacoes')->insert(['user_id' => $outro->id, 'nome' => 'Alheio', 'alvo_tipo' => $tipo,
+            'alvo_documento' => $semente ? null : $valor, 'alvo_semente' => $semente]);
+    }
+    DB::table('pessoas')->insert(['user_id' => $user->id, 'documento' => '52998224725', 'nome' => 'Marina Teles Andrade']);
+    $this->actingAs($user)->postJson(GAVETA_PREVIA, ['valor' => '529.982.247-25'])->assertOk()->assertJsonMissingPath('caso_aberto');
+    $this->postJson(GAVETA_PREVIA, ['valor' => 'BRA-2E19'])->assertOk()->assertJsonMissingPath('caso_aberto');
+
+    $caso = $this->postJson(GAVETA_NOVO, ['documento' => '52998224725', 'finalidade' => GAVETA_MOTIVO])->assertOk()->json('id');
+    $lote = App\Models\ConsultaLote::create(['user_id' => $user->id, 'status' => 'concluido', 'total_participantes' => 1,
+        'fontes_selecionadas' => ['cadastro_quod']]);
+    App\Models\ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'alvo_documento' => '52998224725', 'status' => 'sucesso',
+        'consultado_em' => now(), 'resultado_dados' => ['cadastro_quod' => ['registros' => [
+            ['tipo' => 'Endereço', 'contato' => 'Rua das Acácias, 210, Campinas/SP', 'visto_em' => '10/12/2026'],
+        ]]]]);
+    $this->postJson(GAVETA_PREVIA, ['valor' => '529.982.247-25'])->assertOk()
+        ->assertJsonPath('caso_aberto.id', $caso)->assertJsonPath('caso_aberto.nome', 'Marina Teles Andrade')
+        ->assertJsonPath('caso_aberto.pessoa', 'Marina Teles Andrade')
+        ->assertJsonPath('caso_aberto.ultimo_achado.rotulo', 'Endereço Mais Recente')
+        ->assertJsonPath('caso_aberto.ultimo_achado.valor', 'Rua das Acácias, 210, Campinas/SP');
+
+    // Criar Mesmo Assim: nunca bloqueia, e o aviso passa a apontar o caso mais novo.
+    $segundo = $this->postJson(GAVETA_NOVO, ['documento' => '52998224725', 'finalidade' => GAVETA_MOTIVO, 'repetido' => true])
+        ->assertOk()->assertJsonPath('reaberto', false)->json('id');
+    expect($segundo)->not->toBe($caso);
+    $this->postJson(GAVETA_PREVIA, ['valor' => '52998224725'])->assertJsonPath('caso_aberto.id', $segundo);
+
+    // Arquivado não conta: nem no aviso, nem para reabrir.
+    foreach ([$caso, $segundo] as $id) {
+        $this->patchJson("/app/investigacao/estudio/caso/$id", ['arquivado' => true])->assertOk();
+    }
+    $this->postJson(GAVETA_PREVIA, ['valor' => '52998224725'])->assertOk()->assertJsonMissingPath('caso_aberto');
+    $terceiro = $this->postJson(GAVETA_NOVO, ['documento' => '52998224725', 'finalidade' => GAVETA_MOTIVO])
+        ->assertOk()->assertJsonPath('reaberto', false)->json('id');
+    expect($terceiro)->not->toBeIn([$caso, $segundo]);
+
+    foreach ([['BRA-2E19', null], ['(11) 91234-5678', 'telefone']] as [$valor, $tipo]) {
+        $id = $this->postJson(GAVETA_NOVO, ['tipo' => $tipo ?? 'placa', 'valor' => $valor, 'finalidade' => GAVETA_MOTIVO])->assertOk()->json('id');
+        $this->postJson(GAVETA_PREVIA, ['valor' => $valor, 'tipo' => $tipo])->assertOk()->assertJsonPath('caso_aberto.id', $id)
+            ->assertJsonPath('caso_aberto.pessoa', null)->assertJsonPath('caso_aberto.ultimo_achado', null);
+    }
+    expect(Investigacao::where('user_id', $outro->id)->count())->toBe(2);
+});

@@ -150,7 +150,7 @@ window.estudioAcervo = function ({
         },
     });
     const casos = window.estudioCasos({
-        api, esc, icon, day, field, caseIdentity, compactDocument, normalizeText, consultas, goals,
+        api, esc, icon, day, field, caseIdentity, compactDocument, normalizeText, consultas, goals, toast,
         primeiroCaso: inicioInvestigacao,
         // A mesma função de iniciais da gaveta de Adicionar (estudio-alvo-ui.js), exposta pelo módulo.
         iniciais: valor => window.EstudioAlvos?.iniciais(valor) || "",
@@ -204,7 +204,12 @@ window.estudioAcervo = function ({
         return [tituloEstudio(name) || "Caso " + c.id, pending[c.alvo_tipo] || [category(c), doc].filter(Boolean).join(" ")];
     }
     const status = (s) =>
-        `<span class="tag">${states[s] || states.andamento}</span>`;
+        `<span class="tag">${s === "arquivado" ? "Arquivado" : states[s] || states.andamento}</span>`;
+    // Mais Ações do Resumo, no padrão do menu da Ficha. A linha de Casos não tem menu (#787).
+    const maisAcoes = (c) => `<details class="vOptions resumoMais"><summary aria-label="Mais Ações">${icon("more")}</summary><div>
+        ${c.membros ? action("responsavel", icon("users") + "Definir Responsável", "link", 'aria-haspopup="dialog"') : ""}
+        ${action(c.arquivado ? "desarquivar" : "arquivar", icon("arquivo") + (c.arquivado ? "Desarquivar Caso" : "Arquivar Caso"))}
+        </div></details>`;
     const types = { "": "Todos", PF: "Pessoas Físicas", PJ: "Empresas" };
     const compactList = matchMedia("(max-width: 374px)");
     const searchHint = () => compactList.matches ? "Buscar" : "Buscar pessoas";
@@ -519,13 +524,62 @@ window.estudioAcervo = function ({
     function renderCase() {
         const c = caseData;
         $("#workspace").innerHTML =
-            `<div class="flex caseTitle" data-caso-atual="${Number(c.id)}" data-caso-nome="${esc(c.nome)}">${folderArt}<h1 class="grow">${esc(tituloEstudio(c.nome))}</h1>${status(c.layout.situacao)}</div>
+            `<div class="flex caseTitle" data-caso-atual="${Number(c.id)}" data-caso-nome="${esc(c.nome)}">${folderArt}<h1 class="grow">${esc(tituloEstudio(c.nome))}</h1>${status(c.arquivado ? "arquivado" : c.layout.situacao)}${maisAcoes(c)}</div>
  <div class="worknext">${icon("flag")}<div class="grow stack"><b>${c.layout.situacao === "concluido" ? "Encerramento" : "Próxima ação"}</b>${esc(c.layout.tarefa || "Defina o próximo passo do caso.")}</div>${action("task", "Editar", "link", 'aria-haspopup="dialog"')}</div>
  <div class="cols"><div>${heading("Pessoas e Empresas", action("addCaseTarget", icon("plus") + "Adicionar ao Caso", "primary", 'aria-haspopup="dialog"'))}<div class="box paths" id="casePeople" aria-live="polite"></div>
  ${action("attach", icon("busca") + "Escolher Ficha Existente")}
  <div class="notebook">${heading("Anotações", action("note", c.layout.nota ? "Editar" : "Anotar", "link", 'aria-haspopup="dialog"'))}<div class="note">${esc(c.layout.nota || "Registre aqui o que já foi verificado.")}</div></div></div>
  <div>${heading("Ligações no Caso")}<div class="box" id="caseLinks" aria-live="polite">${linksInCase(c)}</div></div></div>`;
         renderMembers(c);
+        const menu = $(".resumoMais");
+        menu.onkeydown = (e) => {
+            if (e.key !== "Escape" || !menu.open) return;
+            menu.open = false;
+            menu.querySelector("summary").focus();
+        };
+    }
+    // Arquivar não apaga nada: o caso continua abrindo por aqui e pelo link.
+    async function arquivarCaso(arquivado, c = caseData, desfazendo = false) {
+        const r = await api("/caso/" + c.id, { arquivado }, "PATCH");
+        c.arquivado = r.arquivado;
+        if (caseData !== c || activeRoute !== "resumo") return;
+        renderCase();
+        $(".resumoMais summary").focus({ preventScroll: true });
+        if (!desfazendo) toast(arquivado ? "Caso arquivado" : "Caso desarquivado", () => arquivarCaso(!arquivado, c, true).catch((e) => toast(e.message)));
+    }
+    function definirResponsavel() {
+        const d = openPanel("responsavel"), c = caseData;
+        const corpo = document.createElement("div");
+        corpo.className = "modoEstudio";
+        corpo.innerHTML = `<fieldset><legend>Responsável</legend><div class="mt" id="responsavelCaso">
+            ${c.membros.map((m) => `<button type="button" data-membro="${Number(m.id)}" aria-pressed="${m.id === c.responsavel?.id}">${esc(m.nome)}</button>`).join("")}
+            </div></fieldset><div role="alert" class="derr"></div>`;
+        const botoes = corpo.querySelectorAll("[data-membro]");
+        for (const botao of botoes) botao.onclick = () => {
+            for (const item of botoes) item.setAttribute("aria-pressed", String(item === botao));
+        };
+        corpo.append(estudioModos.contexto(tituloEstudio(c.nome)));
+        const salvar = estudioModos.botao("Salvar no Caso");
+        salvar.dataset.act = "salvarResponsavel";
+        d.el.classList.remove("drawer");
+        gaveta.abrir({
+            titulo: "Responsável", apoio: "Definir", selo: estudioModos.selo("users"), tamanho: "menor", corpo, pe: salvar,
+            origem: $(".resumoMais summary"),
+        });
+        corpo.querySelector("[aria-pressed=true]")?.focus({ preventScroll: true });
+    }
+    async function salvarResponsavel(d) {
+        const c = caseData, corpo = $("#responsavelCaso").closest(".modoEstudio");
+        corpo.inert = true;
+        try {
+            const r = await api("/caso/" + c.id, { responsavel: Number($("#responsavelCaso [aria-pressed=true]").dataset.membro) }, "PATCH");
+            if (caseData !== c) return;
+            Object.assign(c, { responsavel: r.responsavel, membros: r.membros });
+            if (d === dialogState) closePanel();
+            toast("Responsável: " + r.responsavel.nome);
+        } finally {
+            corpo.inert = false;
+        }
     }
     function closePanel() {
         gaveta.dispensar();
@@ -927,6 +981,17 @@ window.estudioAcervo = function ({
             case "commit":
                 await commit(d);
                 break;
+            case "arquivar":
+            case "desarquivar":
+                await arquivarCaso(name === "arquivar");
+                break;
+            case "responsavel":
+                $(".resumoMais").open = false;
+                definirResponsavel();
+                break;
+            case "salvarResponsavel":
+                await salvarResponsavel(d);
+                break;
             case "retryLinks":
                 await loadLinks(caseData);
                 break;
@@ -981,6 +1046,8 @@ window.estudioAcervo = function ({
         }
     }
     root.onclick = async (e) => {
+        const menu = $(".resumoMais[open]");
+        if (menu && !menu.querySelector("div").contains(e.target) && !menu.querySelector("summary").contains(e.target)) menu.open = false;
         const btn = e.target.closest("[data-act]");
         if (!btn) {
             if (e.target.closest("a") && dialogState) closePanel();
@@ -993,7 +1060,7 @@ window.estudioAcervo = function ({
         if (acao === "goal") return consultas.familias.buscar(consultasAvulsas[indice].key, $("#target").value.trim());
         const d = dialogState;
         if (d) d.el.querySelector(".derr").textContent = "";
-        if (d || !["task", "note", "fees", "new", "clue", "attach"].includes(acao)) btn.disabled = true;
+        if (d || !["task", "note", "fees", "new", "clue", "attach", "responsavel"].includes(acao)) btn.disabled = true;
         try {
             await dispatch(btn.dataset.act, d);
         } catch (err) {
