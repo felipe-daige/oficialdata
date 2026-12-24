@@ -79,8 +79,9 @@ final class ComposicaoKycEmpresa
 
     /**
      * Reparte o valor de cada bloco em partes iguais entre as fontes dele, em décimos de milésimo de
-     * real (o centavo não divide os processos por tribunal). O resto vai para a fonte mais cara, e a
-     * soma fecha exata.
+     * real (o centavo não divide os processos por tribunal). O resto fica na primeira fonte do bloco:
+     * cada bloco fecha exato no próprio valor, e o piso de uma parte ({@see PrecoKyc}) vale para a
+     * soma das fontes dela.
      *
      * @param  array<string, float>  $valores  bloco => R$
      * @param  list<string>  $fontes
@@ -88,20 +89,19 @@ final class ComposicaoKycEmpresa
      */
     public static function ratearBlocos(array $valores, array $fontes): array
     {
-        if ($fontes === []) {
-            return [];
-        }
-
         $porBloco = array_count_values(array_map(self::blocoDe(...), self::fontes()));
-        $unidades = [];
-        $exato = 0.0;
+        $unidades = $exato = $somado = $primeira = [];
         foreach ($fontes as $chave) {
             $bloco = self::blocoDe($chave);
             $doBloco = (int) round(($valores[$bloco] ?? 0.0) * 10000);
             $unidades[$chave] = intdiv($doBloco, $porBloco[$bloco]);
-            $exato += $doBloco / $porBloco[$bloco];
+            $exato[$bloco] = ($exato[$bloco] ?? 0.0) + $doBloco / $porBloco[$bloco];
+            $somado[$bloco] = ($somado[$bloco] ?? 0) + $unidades[$chave];
+            $primeira[$bloco] ??= $chave;
         }
-        $unidades[array_search(max($unidades), $unidades, true)] += (int) round($exato) - array_sum($unidades);
+        foreach ($primeira as $bloco => $chave) {
+            $unidades[$chave] += (int) round($exato[$bloco]) - $somado[$bloco];
+        }
 
         return array_map(fn (int $u) => $u / 10000.0, $unidades);
     }

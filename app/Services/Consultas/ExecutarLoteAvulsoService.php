@@ -108,23 +108,22 @@ class ExecutarLoteAvulsoService
         $buscaNacional = ! empty($opcoes['busca_nacional']);
         $cotacoesBusca = [];
         // KYC de empresa: preço por CNPJ (`PrecoKyc`, a faixa avança dentro do lote), fora da cota e do
-        // volume. Cotado aqui, sob a trava da conta, para dois pedidos não pegarem a mesma faixa.
+        // volume. Cotado aqui, sob a trava da conta, para dois pedidos não pegarem a mesma faixa. Fonte
+        // fora do ar não entra na linha do CNPJ nem é cobrada; as que ficam somam o total do CNPJ.
         $kyc = $opcoes['kyc'] ?? null;
         if ($kyc !== null) {
-            $contaKyc = $user->accountOwner()->ownedAccount;
-            $precosKyc = app(PrecoKyc::class)->cotarQuantidade($contaKyc, $kyc['partes'], $totalAlvos);
+            $precosKyc = app(PrecoKyc::class)->precificar(
+                $user->accountOwner()->ownedAccount,
+                $kyc['partes'],
+                $alvos->map(fn (array $alvo) => $matriz->fontesDe($alvo))->values()->all(),
+            );
         }
         // Os dois têm preço próprio do pedido: não disputam cota célula a célula nem contam volume.
         $precoFechado = $buscaNacional || $kyc !== null;
         foreach ($alvos as $alvo) {
             $chaveAlvo = Matriz::chaveDe($alvo);
             if ($kyc !== null) {
-                $porFonte = array_intersect_key(
-                    app(PrecoKyc::class)->precosPorFonte($contaKyc, $kyc['partes'], $precosKyc[count($precosPorAlvo)]),
-                    array_flip($matriz->fontesDe($alvo)),
-                );
-                // Fonte fora do ar não entra no lote nem passa o peso dela às outras.
-                $total = round(array_sum($porFonte), 2);
+                ['precos' => $porFonte, 'total' => $total] = $precosKyc[count($precosPorAlvo)];
                 $precosPorAlvo[$chaveAlvo] = ['precos' => $porFonte, 'total' => $total, 'bruto' => $total,
                     'desconto_reais' => 0.0, 'kit' => null];
 
@@ -255,7 +254,8 @@ class ExecutarLoteAvulsoService
                 'tab_id' => $tabId,
                 'resultado_resumo' => $kyc !== null
                     ? array_filter(['api_slug' => $opcoes['api_slug'] ?? null]) + [
-                        'kyc' => ['partes' => $kyc['partes']],
+                        // Só CNPJ que levou o pacote inteiro conta no volume do mês (`PrecoKyc`).
+                        'kyc' => ['partes' => $kyc['partes'], 'pacotes' => count(array_filter(array_column($precosKyc, 'pacote')))],
                         // Lido pelo job (`PrazoDoAlvo`), por isso nasce com o lote, antes do dispatch.
                         'prazo_segundos' => (int) config('api.kyc_empresa.prazo_segundos'),
                     ]

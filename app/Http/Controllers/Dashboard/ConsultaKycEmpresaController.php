@@ -99,6 +99,8 @@ class ConsultaKycEmpresaController extends Controller
         ['cnpjs' => $cnpjs, 'partes' => $partes] = $this->pedido($request);
         $conta = $this->conta();
 
+        // A matriz do KYC é a mesma em todo CNPJ (sem a regra da raiz, {@see MatrizKycEmpresa}): um alvo
+        // de mentira diz o que está no ar para a lista inteira.
         $alvo = ['tipo' => 'participante', 'id' => 0, 'documento' => $cnpjs[0], 'tipo_pessoa' => 'PJ',
             'user_id' => (int) Auth::id()];
         $noAr = MatrizKycEmpresa::montar($partes, [$alvo])->fontesDe($alvo);
@@ -107,13 +109,7 @@ class ConsultaKycEmpresaController extends Controller
         }
 
         // Mesma conta do executor: fonte fora do ar não é cobrada.
-        $porPreco = [];
-        $porCnpj = array_map(function (float $preco) use ($conta, $partes, $noAr, &$porPreco) {
-            return $porPreco[(string) $preco] ??= round(array_sum(array_intersect_key(
-                $this->preco->precosPorFonte($conta, $partes, $preco),
-                array_flip($noAr),
-            )), 2);
-        }, $this->preco->cotarQuantidade($conta, $partes, count($cnpjs)));
+        $porCnpj = array_column($this->preco->precificar($conta, $partes, array_fill(0, count($cnpjs), $noAr)), 'total');
 
         // Parte só está fora quando nenhuma fonte dela está no ar; com tribunal a menos, ela roda e é cobrada.
         $foraPorBloco = array_count_values(array_map(

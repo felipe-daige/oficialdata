@@ -16,6 +16,7 @@ use App\Services\Consultas\RetryConsultaService;
 use App\Services\Consultas\ThrottleProvider;
 use App\Services\PricingCatalogService;
 use App\Services\SaldoService;
+use App\Support\Cnpj;
 use App\Support\Kyc\ComposicaoKycEmpresa;
 use App\Support\Monitoramento\PlanoCatalog;
 use Illuminate\Bus\PendingBatch;
@@ -66,17 +67,26 @@ function listaKit(int $quantidade): string
     return implode("\n", array_map(cnpjKit(...), range(1, $quantidade)));
 }
 
-function cotarKit(User $user, int $quantidade, array $partes = PARTES_KIT): Illuminate\Testing\TestResponse
+/** @param  int|string  $lista  quantos CNPJs da sequência, ou a lista colada */
+function cotarKit(User $user, int|string $lista, array $partes = PARTES_KIT): Illuminate\Testing\TestResponse
 {
-    return actingAs($user)->postJson('/app/consultas/kyc-empresa/cotar', ['cnpjs' => listaKit($quantidade), 'partes' => $partes]);
+    return actingAs($user)->postJson('/app/consultas/kyc-empresa/cotar', [
+        'cnpjs' => is_int($lista) ? listaKit($lista) : $lista, 'partes' => $partes,
+    ]);
 }
 
-function executarKit(User $user, int $quantidade, float $total, array $partes = PARTES_KIT, ?string $tab = null): Illuminate\Testing\TestResponse
+/** @param  int|string  $lista  quantos CNPJs da sequência, ou a lista colada */
+function executarKit(User $user, int|string $lista, float $total, array $partes = PARTES_KIT, ?string $tab = null): Illuminate\Testing\TestResponse
 {
     return actingAs($user)->postJson('/app/consultas/kyc-empresa/executar', [
-        'cnpjs' => listaKit($quantidade), 'partes' => $partes,
+        'cnpjs' => is_int($lista) ? listaKit($lista) : $lista, 'partes' => $partes,
         'tab_id' => $tab ?? (string) Str::uuid(), 'total_confirmado' => $total,
     ]);
+}
+
+function devolvidoKit(User $user): float
+{
+    return round((float) SaldoTransacao::where('user_id', $user->id)->where('type', 'consulta_refund')->sum('amount'), 2);
 }
 
 function debitadoKit(User $user): float
@@ -136,7 +146,7 @@ it('3 CNPJs: 8,70 debitados, um job por CNPJ na fila da tela, com o prazo de 300
         ->and($lote->total_participantes)->toBe(3)
         ->and($lote->origem)->not->toBe(ConsultaLote::ORIGEM_API)
         ->and($lote->resultado_resumo['prazo_segundos'])->toBe(300)
-        ->and($lote->resultado_resumo['kyc']['partes'])->toBe(PARTES_KIT)
+        ->and($lote->resultado_resumo['kyc'])->toBe(['partes' => PARTES_KIT, 'pacotes' => 3])
         ->and($lote->sensivel_finalidade)->toBe(ComposicaoKycEmpresa::FINALIDADE)
         ->and(Participante::where('user_id', $user->id)->count())->toBe(3);
     Bus::assertBatched(fn (PendingBatch $batch) => $batch->queue() === null && $batch->jobs->count() === 3
@@ -162,7 +172,7 @@ it('a faixa de volume avança dentro do lote: 99 no mês mais 3 CNPJs', function
     ConsultaLote::create([
         'user_id' => $user->id, 'status' => ConsultaLote::STATUS_CONCLUIDO, 'total_participantes' => 99,
         'creditos_cobrados' => 0, 'tab_id' => (string) Str::uuid(),
-        'resultado_resumo' => ['kyc' => ['partes' => PARTES_KIT]],
+        'resultado_resumo' => ['kyc' => ['partes' => PARTES_KIT, 'pacotes' => 99]],
     ]);
 
     cotarKit($user, 3)->assertOk()->assertJson(['total' => 7.7, 'por_cnpj' => 2.9, 'menor_por_cnpj' => 2.4]);
@@ -356,4 +366,35 @@ it('a tela abre para quem a API abre: a mesma regra da spec', function () {
     }
     expect(ConsultaKycEmpresaController::liberada($admin))->toBeTrue()
         ->and(ConsultaKycEmpresaController::liberada($cliente))->toBeFalse();
+});
+
+it('matriz e filial na mesma lista: dois KYC inteiros, a CNDT nas duas e o débito igual à cotação', function () {
+    Bus::fake();
+    $user = contaKitKyc();
+    $lista = Cnpj::daOrdem('10000001', 1)."\n".Cnpj::daOrdem('10000001', 2);
+
+    $total = cotarKit($user, $lista)->assertOk()->assertJson(['quantidade' => 2, 'total' => 5.80, 'por_cnpj' => 2.90])->json('total');
+    executarKit($user, $lista, $total)->assertOk();
+
+    expect(debitadoKit($user))->toBe(5.80)
+        ->and(ConsultaLote::sole()->resultado_resumo['kyc']['pacotes'])->toBe(2);
+    Bus::assertBatched(fn (PendingBatch $batch) => $batch->jobs->count() === 2
+        && $batch->jobs->every(fn ($job) => in_array('cndt', $job->somenteFontes, true)
+            && round(array_sum($job->precosVenda), 4) === 2.90));
+});
+
+it('tribunal fora do ar no aceite e tudo falhando: o estorno devolve o cobrado, ao centavo', function () {
+    Http::swap(new Illuminate\Http\Client\Factory);
+    Http::fake(['*' => Http::response(['code' => 600, 'header' => ['billable' => false]], 200)]);
+    registrarFontesKyc(foraDoAr: [PdpjProcessosFonte::chaves()[1]]);
+    $user = contaKitKyc();
+
+    // 2,90 menos um tribunal = 2,8733, cobrado 2,87 por CNPJ. Com as partes cruas, os três estornos
+    // somariam 8,6199 e devolveriam 8,62.
+    $total = cotarKit($user, 3)->assertOk()->assertJson(['total' => 8.61, 'por_cnpj' => 2.87])->json('total');
+    executarKit($user, 3, $total)->assertOk();
+
+    expect(debitadoKit($user))->toBe(8.61)
+        ->and(devolvidoKit($user))->toBe(8.61)
+        ->and((float) app(SaldoService::class)->getBalance($user->refresh()))->toBe(100.0);
 });

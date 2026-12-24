@@ -72,6 +72,9 @@ beforeEach(function () {
         'consultas.providers.infosimples.token' => 'fixture',
         'consultas.retry.auto.max_tentativas' => 0,
         'consultas.retry.auto.por_fonte' => [],
+        // Como em produção: a PGFN sai da base própria, custo zero. A fonte de mentira se diz InfoSimples,
+        // e com o custo dela o piso subiria a parte de dívida ativa acima do peso no pacote.
+        'advocacia.custo_provedor.pgfn_devedores' => 0,
     ]);
     registrarFontesKyc();
     // Sem a janela de 1 chamada por segundo: são 42 fontes por lote.
@@ -91,7 +94,7 @@ it('CNPJ válido: 202, débito do pacote e um job na fila da API com todas as fo
         ->and($lote->origem)->toBe(ConsultaLote::ORIGEM_API)
         ->and($lote->resultado_resumo)->toEqual([
             'api_slug' => 'kyc-empresa',
-            'kyc' => ['partes' => ['dividas', 'cobrancas', 'trabalhista', 'processos']],
+            'kyc' => ['partes' => ['dividas', 'cobrancas', 'trabalhista', 'processos'], 'pacotes' => 1],
             'prazo_segundos' => 300,
         ])
         ->and($lote->sensivel_finalidade)->toBe('KYC de cliente (prevenção à lavagem de dinheiro)');

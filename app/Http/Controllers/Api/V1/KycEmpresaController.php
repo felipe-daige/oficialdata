@@ -168,14 +168,13 @@ class KycEmpresaController extends Controller
             'user_id' => (int) $conta->owner_user_id, 'canal' => MargemOnrResolver::CANAL_API];
         $fontes = MatrizKycEmpresa::montar($partes, [$alvo])->fontesDe($alvo);
         $disponivel = array_diff($fontes, ['cadastro']) !== [];
-        $porFonte = $this->preco->precosPorFonte($conta, $partes, $this->preco->cotar($conta, $partes));
 
         return RespostaApi::sucessoSemCobranca([[
             'alvo' => ['documento' => '***'.substr($documento, -4), 'tipo_pessoa' => 'PJ'],
             'partes' => $partes,
             'disponivel' => $disponivel,
             'preco' => [
-                'total' => $disponivel ? round(array_sum(array_intersect_key($porFonte, array_flip($fontes))), 2) : null,
+                'total' => $disponivel ? $this->preco->precificar($conta, $partes, [$fontes])[0]['total'] : null,
                 'moeda' => 'BRL',
             ],
             'limites' => $spec->limites(),
