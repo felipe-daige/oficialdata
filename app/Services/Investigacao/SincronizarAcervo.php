@@ -18,11 +18,9 @@ final class SincronizarAcervo
     {
         $base = DB::table('consulta_resultados as r')
             ->join('consulta_lotes as l', 'l.id', '=', 'r.consulta_lote_id')
-            ->leftJoin('participantes as p', 'r.participante_id', '=', 'p.id')
-            ->leftJoin('clientes as c', 'r.cliente_id', '=', 'c.id')
+            ->leftJoin('pessoas as pe', 'r.pessoa_id', '=', 'pe.id')
             ->where('l.user_id', $conta)->where('r.status', 'sucesso')
-            ->where(fn ($q) => $q->whereNull('r.participante_id')->orWhere('p.user_id', $conta))
-            ->where(fn ($q) => $q->whereNull('r.cliente_id')->orWhere('c.user_id', $conta))
+            ->where(fn ($q) => $q->whereNull('r.pessoa_id')->orWhere('pe.user_id', $conta))
             ->orderBy('r.id');
 
         // Liberar o primeiro lote cedo para um acervo vazio. Depois, amortizar as
@@ -37,7 +35,7 @@ final class SincronizarAcervo
         $janela = self::LOTE * 10;
         do {
             $versoes = (clone $base)->where('r.id', '>', $apos)->limit($janela + 1)
-                ->selectRaw('r.id, (r.id, r.xmin, r.ctid, p.xmin, p.ctid, c.xmin, c.ctid)::text versao')->get();
+                ->selectRaw('r.id, (r.id, r.xmin, r.ctid, pe.documento)::text versao')->get();
             if ($versoes->isEmpty()) {
                 break;
             }
@@ -67,8 +65,8 @@ final class SincronizarAcervo
     private function registros(Builder $base): array
     {
         $lotes = $base
-            ->selectRaw("r.id, r.consulta_lote_id, coalesce(nullif(r.alvo_documento,''),p.documento,c.documento) documento,
-             p.documento participante_doc,c.documento cliente_doc,p.razao_social participante_nome,coalesce(nullif(c.razao_social,''),c.nome) cliente_nome,
+            ->selectRaw("r.id, r.consulta_lote_id, coalesce(nullif(r.alvo_documento,''),pe.documento) documento,
+             pe.documento pessoa_doc,pe.nome pessoa_nome,
              r.resultado_dados #>> '{_alvo_contexto,documento}' contexto_doc, r.resultado_dados #>> '{_alvo_contexto,nome}' contexto_nome,
              r.resultado_dados->>'razao_social' razao_social,
              r.resultado_dados #>> '{cadastro_pf,cpf}' cadastro_doc,
@@ -88,11 +86,11 @@ final class SincronizarAcervo
             $partida = null;
             if (Documento::valido($doc)) {
                 $nomes = [
-                    Documento::normalizar($r->participante_doc) === $doc ? $r->participante_nome : null,
-                    Documento::normalizar($r->cliente_doc) === $doc ? $r->cliente_nome : null,
                     Documento::normalizar($r->cadastro_doc) === $doc ? $r->cadastro_nome : null,
                     Documento::ehCpf($doc) ? $r->investigativa_nome : $r->razao_social,
                     Documento::normalizar($r->contexto_doc) === $doc ? $r->contexto_nome : null,
+                    // Só vale quando o resultado não traz nome.
+                    Documento::normalizar($r->pessoa_doc) === $doc ? $r->pessoa_nome : null,
                 ];
                 $nome = collect($nomes)->first(fn ($n) => trim((string) $n) !== '' && Documento::normalizar($n) !== $doc);
                 $partida = $doc;

@@ -178,8 +178,7 @@ final class RedeInicioEstudio
         $bens = BemEncontrado::doUsuario($conta->id)->whereIn('alvo_documento', $docs)
             ->whereIn('consulta_lote_id', array_keys($fontes))
             ->whereIn('tipo', [...Bem::TIPOS_IMOVEL, Bem::TIPO_VEICULO, Bem::TIPO_EMPRESA])
-            ->where(fn ($q) => $q->whereNull('participante_id')->orWhereHas('participante', fn ($p) => $p->where('user_id', $conta->id)))
-            ->where(fn ($q) => $q->whereNull('cliente_id')->orWhereHas('cliente', fn ($c) => $c->where('user_id', $conta->id)))
+            ->where(fn ($q) => $q->whereNull('pessoa_id')->orWhereHas('pessoa', fn ($p) => $p->where('user_id', $conta->id)))
             ->latest('consultado_em')->latest('id')->get();
 
         foreach ($bens as $bem) {

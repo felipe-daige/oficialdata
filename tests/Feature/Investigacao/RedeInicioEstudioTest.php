@@ -8,6 +8,7 @@ use App\Models\Participante;
 use App\Models\User;
 use App\Services\Accounts\AccountService;
 use App\Services\Investigacao\RedeInicioEstudio;
+use App\Services\Investigacao\SincronizarAcervo;
 use App\Support\Bem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -186,4 +187,35 @@ it('respeita os tetos e mantém poucas leituras numa conta cheia', function () {
             }
         }
     }
+});
+
+it('início mostra o bem ligado só pela pessoa e não o de pessoa de outra conta', function () {
+    $pessoa = alvoRede($this->admin, '52998224725', 'Marina Prado');
+    $dados = ['historico_veicular' => ['status' => 'Positiva', 'registros' => [['placa' => 'ABC1D23']]]];
+    $resultado = resultadoRede($this->admin, '52998224725', $dados);
+    bemRede($this->admin, $resultado, Bem::TIPO_VEICULO, 'ABC1D23', 'historico_veicular');
+    DB::table('bens_encontrados')->update(['pessoa_id' => $pessoa]);
+
+    $outra = User::factory()->create(['is_admin' => true]);
+    $alheia = alvoRede($outra, '52998224725', 'Outra Conta');
+    $deles = resultadoRede($outra, '52998224725', $dados);
+    bemRede($outra, $deles, Bem::TIPO_VEICULO, 'XYZ9K87', 'historico_veicular');
+    DB::table('bens_encontrados')->where('user_id', $outra->id)->update(['pessoa_id' => $alheia]);
+
+    $veiculos = collect($this->getJson(REDE_INICIO)->assertOk()->json('descobertas'))->where('tipo', 'veiculo');
+
+    expect($veiculos->pluck('rotulo')->values()->all())->toBe(['ABC1D23'])
+        ->and(BemEncontrado::where('user_id', $this->admin->id)->sole()->pessoa->id)->toBe($pessoa);
+});
+
+it('acervo registra a pessoa de um resultado ligado só pela pessoa', function () {
+    $pessoa = DB::table('pessoas')->insertGetId(['user_id' => $this->admin->id, 'documento' => '52998224725']);
+    $lote = ConsultaLote::create(['user_id' => $this->admin->id, 'status' => 'concluido', 'total_participantes' => 1]);
+    $resultado = ConsultaResultado::forceCreate(['consulta_lote_id' => $lote->id, 'pessoa_id' => $pessoa,
+        'status' => 'sucesso', 'consultado_em' => now(), 'resultado_dados' => []]);
+
+    app(SincronizarAcervo::class)->executar($this->admin->id, 0);
+
+    expect(DB::table('pessoa_origens')->where(['pessoa_id' => $pessoa, 'tipo' => 'resultado'])->value('referencia'))
+        ->toBe((string) $resultado->id);
 });

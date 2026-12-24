@@ -181,6 +181,11 @@ class MonitoramentoAssinatura extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function pessoa(): BelongsTo
+    {
+        return $this->belongsTo(Pessoa::class);
+    }
+
     /**
      * Participante monitorado.
      */
