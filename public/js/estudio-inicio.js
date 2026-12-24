@@ -2,6 +2,7 @@
 
 // O Início do Estúdio (24/12/2026): a busca, doze atalhos e o que retomar, sem rolar a página.
 // Cada atalho abre o que já existe: as gavetas de consulta, do cartório, da Checagem e do Acompanhar.
+// Enquanto se digita, a busca reconhece o tipo, acende os atalhos que servem e as partículas da faixa seguem junto.
 window.estudioInicio = (() => {
     // Lucide, em um traço só por ícone.
     const desenhos = {
@@ -29,6 +30,50 @@ window.estudioInicio = (() => {
         ["checagem", "Checagem de Empresa", "/app/relatorios/historico?estudio=1#checagem", "Checagem"],
         ["acompanhar", "Acompanhar", MONITORAMENTO + "#acompanhar"], ["novo", "Novo Caso", "new"],
     ];
+    // A dica de cada atalho, na ordem da lista acima.
+    const PADRAO = ["Endereços e Telefones", "Imóveis e Veículos", "Protestos e PGFN", "Sócios e Parentes", "38 Tribunais",
+        "Federal e Estadual", "CAR e SIGEF", "Imóveis no Registro", "Imagem do Registro", "Pronta em 5 Min", "Aviso Quando Mudar",
+        "Junte Tudo num Lugar"];
+    // Por tipo reconhecido: o chip, para quem servem, o botão e a dica de cada atalho que acende (pelo índice).
+    const TIPOS = {
+        cpf: { rot: "CPF Válido", alvo: "Pessoa", botao: "Investigar Pessoa", acesos: { 0: "Endereços e Telefones", 1: "Imóveis e Veículos",
+            2: "Protestos e PGFN", 3: "Empresas e Parentes", 4: "38 Tribunais", 5: "Federal e Estadual", 6: "Imóveis no SIGEF",
+            7: "Imóveis no Registro", 10: "Aviso Quando Mudar", 11: "Guardar Esta Pessoa" } },
+        cnpj: { rot: "CNPJ Válido", alvo: "Empresa", botao: "Investigar Empresa", acesos: { 0: "Endereço e Telefone", 1: "Imóveis da Empresa",
+            2: "Protestos e PGFN", 3: "Sócios e Empresas", 4: "38 Tribunais", 5: "Federal e Estadual", 7: "Imóveis no Registro",
+            9: "Pronta em 5 Min", 10: "Aviso Quando Mudar", 11: "Guardar Esta Empresa" } },
+        imovel: { rot: "Matrícula Reconhecida", alvo: "Imóvel", botao: "Investigar Imóvel", acesos: { 6: "CAR e SIGEF", 8: "Imagem do Registro",
+            10: "Aviso Quando Mudar", 11: "Guardar Este Imóvel" } },
+        placa: { rot: "Placa Reconhecida", alvo: "Veículo", botao: "Investigar Veículo", acesos: { 1: "Veículo e Dono", 2: "Débitos do Veículo",
+            11: "Guardar Este Veículo" } },
+        telefone: { rot: "Telefone Reconhecido", alvo: "Telefone", botao: "Investigar Telefone", acesos: { 0: "Titular e Endereços",
+            11: "Guardar Este Número" } },
+        nome: { rot: "Busca por Nome", conta: "Primeiro Achamos o CPF", botao: "Achar Esta Pessoa", acesos: { 0: "Endereços e Telefones",
+            3: "Empresas e Parentes", 4: "Processos pelo Nome", 11: "Guardar Esta Pessoa" } },
+    };
+    // Dígito verificador do CPF e do CNPJ, também o alfanumérico (cada caractere vale o código menos 48).
+    const digito = (valores, pesos) => {
+        const r = valores.reduce((s, v, i) => s + v * pesos[i], 0) % 11;
+        return r < 2 ? 0 : 11 - r;
+    };
+    const cpfValido = d => !/^(\d)\1{10}$/.test(d) && [9, 10].every(n =>
+        digito([...d.slice(0, n)].map(Number), Array.from({ length: n }, (_, i) => n + 1 - i)) === Number(d[n]));
+    const PESOS_CNPJ = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    const cnpjValido = c => !/^(\d)\1{13}$/.test(c) && [12, 13].every(n =>
+        digito([...c.slice(0, n)].map(ch => ch.charCodeAt(0) - 48), PESOS_CNPJ.slice(13 - n)) === Number(c[n]));
+    const compacto = v => String(v || "").replace(/[^0-9a-z]/gi, "").toUpperCase();
+    function tipoDe(q) {
+        const d = q.replace(/\D/g, ""), c = compacto(q), letras = /[a-z]/i.test(q);
+        if (/^[A-Z]{3}\d[A-Z0-9]\d{2}$/.test(c) && c.length === q.replace(/[\s-]/g, "").length) return "placa";
+        if (/^[A-Z0-9]{12}\d{2}$/.test(c) && cnpjValido(c) && (!letras || /^[\w./-]+$/.test(q))) return "cnpj";
+        if (!letras && d.length === 11 && cpfValido(d)) return "cpf";
+        if (!letras && (/^\+|\(/.test(q) || d.length === 10 || (d.length === 11 && d[2] === "9") || (/^55/.test(d) && d.length > 11 && d.length < 14))) return "telefone";
+        if (/matr[ií]|\bcnm\b|^(rua|av|avenida|alameda|travessa|estrada|rodovia|pra[cç]a)\b/i.test(q)) return "imovel";
+        if (/^[a-zà-öø-ÿ' ]{3,}$/i.test(q)) return "nome";
+        return null;
+    }
+    const CHECK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+    let particulas = null;
     const NO_CELULAR = 8;
     const LIVRES = ["acompanhar", "novo"];
     const celular = matchMedia("(max-width: 760px)");
@@ -36,8 +81,9 @@ window.estudioInicio = (() => {
     const nomes = (nome, curto = nome) => curto === nome ? nome
         : `<span class="inicioLongo">${nome}</span><span class="inicioCurto">${curto}</span>`;
 
-    function atalho([chave, nome, destino, curto], icon) {
-        const corpo = `<span class="inicioIcone">${icon(chave, desenhos)}</span><b>${nomes(nome, curto)}</b>
+    function atalho([chave, nome, destino, curto], icon, i) {
+        const corpo = `<span class="inicioIcone">${icon(chave, desenhos)}</span>
+            <span class="inicioNome"><b>${nomes(nome, curto)}</b><span class="inicioDica">${PADRAO[i]}</span></span>
             <span class="inicioSelo" data-selo="${chave}">${LIVRES.includes(chave) ? '<span class="inicioLivre">Sem Custo para Abrir</span>' : ""}</span>`;
         if (destino.startsWith("/")) return `<a class="inicioAtalho" href="${destino}" data-atalho="${chave}">${corpo}</a>`;
         const familia = destino.startsWith("goal:") ? ` data-goal="${chave}"` : "";
@@ -47,11 +93,15 @@ window.estudioInicio = (() => {
     function montagem({ icon, field }) {
         return `<section class="inicioFaixa"><div class="inicioFaixaCorpo">
             <h1>Quem Você Quer Investigar?</h1>
+            <div class="inicioPalco" data-tema="escuro"><canvas role="img" aria-label="As partículas mostram o que você digita, o tipo reconhecido e o que dá para descobrir"></canvas></div>
             <form id="quick">${field(placeholder(), "target", '<button class="primary">Investigar</button>', "Nome, CPF, CNPJ, Placa ou Telefone")}</form>
-            <nav class="inicioVoltar" data-voltar aria-label="Voltar a um caso" hidden></nav>
+            <div class="inicioSob">
+                <nav class="inicioVoltar" data-voltar aria-label="Voltar a um caso" hidden></nav>
+                <p class="inicioLeitura" data-leitura aria-live="polite" hidden><span class="inicioChip"></span><span class="inicioConta"></span></p>
+            </div>
         </div></section>
         <div class="inicioCorpo">
-            <div class="goals inicioAtalhos">${atalhos.map(a => atalho(a, icon)).join("")}</div>
+            <div class="goals inicioAtalhos">${atalhos.map((a, i) => atalho(a, icon, i)).join("")}</div>
             <button type="button" class="inicioMais" data-mais aria-expanded="false">Ver Mais ${atalhos.length - NO_CELULAR} Atalhos</button>
             <div class="inicioListas">
                 <section class="inicioBloco inicioContinuar"><header><h2>Continuar de Onde Parou</h2><a href="#casos">Ver Todos os Casos</a></header>
@@ -70,13 +120,62 @@ window.estudioInicio = (() => {
             <span class="inicioEstado">${esc(fim)}</span></a>`;
         const cinza = chave => `<span class="inicioQ">${icon(chave, desenhos)}</span>`;
         // Um só ouvinte: cada Início novo troca o anterior.
-        celular.onchange = () => $("#target")?.setAttribute("placeholder", placeholder());
+        celular.onchange = () => {
+            $("#target")?.setAttribute("placeholder", placeholder());
+            if ($("#target")) ler();
+        };
         mais.onclick = () => {
             $(".inicioAtalhos").classList.add("inicioTodos");
             mais.setAttribute("aria-expanded", "true");
             mais.hidden = true;
             $(".inicioAtalhos > :nth-child(" + (NO_CELULAR + 1) + ")")?.focus();
         };
+        // Os casos que o Início já leu: um CPF ou CNPJ que está num deles é reconhecido sem nova chamada.
+        let conhecidos = [];
+        const alvo = $("#target"), botao = $("#quick .primary"), leitura = $("[data-leitura]");
+        particulas?.parar();
+        particulas = window.EstudioParticulas?.montar($(".inicioPalco canvas")) || null;
+        const meu = particulas;
+        // Saiu do Início: o canvas some da página e o motor para.
+        const vigia = new MutationObserver(() => {
+            if (area.querySelector(".inicioPalco canvas")) return;
+            vigia.disconnect();
+            meu?.parar();
+            if (particulas === meu) particulas = null;
+        });
+        vigia.observe(area, { childList: true });
+        function ler() {
+            const q = alvo.value.trim(), tipo = q ? tipoDe(q) : null, t = TIPOS[tipo];
+            const caso = ["cpf", "cnpj"].includes(tipo) ? conhecidos.find(c => compacto(c.alvo_documento) === compacto(q)) : null;
+            let acesos = 0;
+            area.querySelectorAll(".inicioAtalho").forEach((el, i) => {
+                const dica = t?.acesos[i];
+                el.classList.toggle("inicioAceso", !!dica);
+                el.classList.toggle("inicioApagado", !!t && !dica);
+                el.querySelector(".inicioDica").textContent = dica || PADRAO[i];
+                if (dica && !el.hidden) acesos++;
+            });
+            // No celular o botão fica curto: o chip já diz o tipo.
+            botao.textContent = (!celular.matches && t?.botao) || "Investigar";
+            voltar.hidden = !!q || !voltar.childElementCount;
+            leitura.hidden = !q;
+            leitura.classList.toggle("inicioEspera", !t);
+            const [chip, conta] = leitura.children;
+            if (caso) {
+                chip.innerHTML = CHECK + `<span>${esc(identidade(caso)[0])}</span>`;
+                conta.textContent = "Já Está no Seu Caso " + nome(String(caso.nome || "").replace(/^caso\s+/i, "") || String(caso.id));
+            } else if (t) {
+                chip.innerHTML = CHECK + `<span>${t.rot === "Matrícula Reconhecida" && !/matr|cnm/i.test(q) ? "Endereço Reconhecido" : t.rot}</span>`;
+                conta.textContent = t.conta || `${acesos} ${acesos === 1 ? "Atalho Serve" : "Atalhos Servem"} para ${t.alvo}`;
+            } else {
+                chip.textContent = "Continue Digitando";
+                conta.textContent = "Um CPF, CNPJ, Nome ou Matrícula";
+            }
+            particulas?.sinal(!q ? { modo: "idle" } : caso ? { modo: "achou", tipo, nome: identidade(caso)[0] }
+                : t ? { modo: "tipo", tipo } : { modo: "digitando", texto: q });
+        }
+        alvo.addEventListener("input", ler);
+        alvo.addEventListener("search", ler);
         function contarMais() {
             const ocultos = [...area.querySelectorAll(".inicioAtalho")].slice(NO_CELULAR).filter(a => !a.hidden).length;
             mais.textContent = "Ver Mais " + ocultos + (ocultos === 1 ? " Atalho" : " Atalhos");
@@ -91,11 +190,12 @@ window.estudioInicio = (() => {
                 selo.innerHTML = (fonte && window.seloFonteEstudio(fonte)) || '<span class="inicioLivre">Ver Opções</span>';
             }
             contarMais();
+            conhecidos = [...lista, ...abertos];
             voltar.innerHTML = abertos.length ? '<span class="inicioRotulo">Voltar a</span>' + abertos.map(c => {
                 const [titulo] = identidade(c);
                 return `<a class="inicioPilula" href="#resumo/${Number(c.id)}" title="${esc(titulo)}">${avatar(c)}<span>${esc(titulo)}</span></a>`;
             }).join("") + '<a class="inicioPilula inicioVerCasos" href="#casos">Ver Casos</a>' : "";
-            voltar.hidden = !abertos.length;
+            ler();
             casos.innerHTML = lista.map(c => {
                 const [titulo, detalhe] = identidade(c);
                 return linha("#resumo/" + Number(c.id), avatar(c), titulo, detalhe, c.estado, "Abrir caso " + titulo);
