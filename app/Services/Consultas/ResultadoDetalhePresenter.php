@@ -3190,14 +3190,16 @@ class ResultadoDetalhePresenter
             if (isset(self::CONTAGEM_STRIP[$chave]) && in_array($situacao, ['SUCESSO', 'NAO_ENCONTRADO'], true)) {
                 [$campo, $singular, $plural] = self::CONTAGEM_STRIP[$chave];
                 $total = (int) ($d[$campo] ?? 0);
+                $rotulo = $total > 0 ? $total.' '.($total === 1 ? $singular : $plural) : 'Nenhum registro';
+                if ($chave === 'garantia_safra' && ! empty($d['relacao_parcial'])) {
+                    $rotulo .= ' na lista parcial';
+                }
 
                 $strip[] = [
                     'chave' => $chave,
                     'sigla' => $sigla,
                     'titulo' => $this->nomeFonte($chave),
-                    'label' => $total > 0
-                        ? $total.' '.($total === 1 ? $singular : $plural)
-                        : 'Nenhum registro',
+                    'label' => $rotulo,
                     'hex' => '#0f766e',
                     'estado' => 'neutro',
                     'motivo' => null,
@@ -5488,6 +5490,9 @@ class ResultadoDetalhePresenter
         if ($badge !== null && $this->ehPesquisaProcessual($chave)) {
             $badge['label'] = $this->rotuloPesquisaProcessual($d, $badge) ?? $badge['label'];
         }
+        $recorteSafra = $chave === 'garantia_safra' && ! empty($d['relacao_parcial'])
+            ? " nos {$d['total_registros']} primeiros"
+            : '';
         $itens = [
             // No BCB o `status` é o par Positiva/Negativa gravado para o motor, e "Positiva" solta
             // na tela se lê como certidão positiva. A linha "Possui valores a receber" já diz o fato.
@@ -5517,7 +5522,7 @@ class ResultadoDetalhePresenter
             $this->item('Emissão', $d['emissao_data'] ?? null),
             $this->item('Validade', $d['data_validade'] ?? null),
             $this->item('Recebeu o Garantia-Safra', $chave === 'garantia_safra' && isset($d['recebeu']) ? $this->simNao($d['recebeu']) : null),
-            $this->item($chave === 'garantia_safra' ? 'Pagamentos' : 'Total de registros', $this->totalRegistrosComPaginas($d)),
+            $this->item($chave === 'garantia_safra' ? 'Pagamentos'.$recorteSafra : 'Total de registros', $this->totalRegistrosComPaginas($d)),
             $this->item('Total de pendências', $d['total_pendencias'] ?? null),
             // CENPROT-SP: cartórios envolvidos e se a origem devolveu a relação completa.
             $this->item('Cartórios', $d['total_cartorios'] ?? null),
@@ -5528,7 +5533,7 @@ class ResultadoDetalhePresenter
             $this->item('Protocolo da consulta', $d['protocolo_consulta'] ?? null),
             // Dinheiro sempre formatado: as fontes gravam float (CENPROT: 30304.86) e o card exibia
             // o número cru. `valorMonetario` deixa passar string já formatada em pt-BR.
-            $this->item('Valor total', $this->valorMonetario($d['valor_total'] ?? $d['valor_infracoes'] ?? $d['total_divida'] ?? null)),
+            $this->item('Valor total'.$recorteSafra, $this->valorMonetario($d['valor_total'] ?? $d['valor_infracoes'] ?? $d['total_divida'] ?? null)),
             $this->item('Valor ajuizado', $this->valorMonetario($d['valor_ajuizado'] ?? null)),
             $this->item('Valor das dívidas', $this->valorMonetario($d['valor_dividas'] ?? null)),
             $this->item('Valor dos encargos', $this->valorMonetario($d['valor_encargos'] ?? null)),

@@ -23,8 +23,8 @@ beforeEach(function () {
 
 it('aceita só PF e envia o NIS quando disponível, preservando zeros', function () {
     expect($this->fonte->aceitaPessoa())->toBe(['PF'])
-        ->and($this->fonte->params(['cpf' => '123.000.000-45']))->toBe(['codigo' => '12300000045'])
-        ->and($this->fonte->params(['documento' => '12300000045', 'nis' => '000.00000.00-1']))->toBe(['codigo' => '00000000001']);
+        ->and($this->fonte->params(['cpf' => '123.000.000-45']))->toBe(['codigo' => '12300000045', '_tipo_documento' => 'CPF'])
+        ->and($this->fonte->params(['documento' => '12300000045', 'nis' => '000.00000.00-1']))->toBe(['codigo' => '00000000001', '_tipo_documento' => 'NIS']);
 });
 
 it('confere o alvo, traduz a resposta pública anonimizada e consulta até o fim', function (array $alvo) {
@@ -39,7 +39,8 @@ it('confere o alvo, traduz a resposta pública anonimizada e consulta até o fim
     expect($r->status)->toBe('sucesso')
         ->and($r->billable)->toBeFalse()
         ->and($r->price)->toBe(0.0)
-        ->and($r->paginas[0]['params'])->toBe($params + ['pagina' => 1])
+        ->and($r->paginas[0]['params'])->toBe(['codigo' => $params['codigo'], 'pagina' => 1])
+        ->and($bloco['relacao_parcial'])->toBeFalse()
         ->and($bloco['recebeu'])->toBeTrue()
         ->and($bloco['total_registros'])->toBe(1)
         ->and($bloco['valor_total'])->toBe(1200.0)
@@ -66,15 +67,19 @@ it('soma as parcelas de todas as páginas em centavos', function () {
         ->and($bloco['registros'][1]['ano'])->toBe(2023);
 });
 
-it('só declara ausência com a primeira página vazia', function () {
+it('identifica o documento da consulta quando a primeira página vem vazia', function (array $alvo, string $tipo) {
     Http::fakeSequence()->push([]);
-    $r = $this->provider->consultar($this->fonte->slug(), ['codigo' => '00000000001']);
+    $params = $this->fonte->params($alvo);
+    $r = $this->provider->consultar($this->fonte->slug(), $params);
     $bloco = $this->fonte->normalizar($r->raw, $r->status)['garantia_safra'];
 
     expect($r->status)->toBe('nao_encontrado')
         ->and($bloco['recebeu'])->toBeFalse()
-        ->and($bloco['mensagem'])->toBe('Nenhum pagamento do Garantia-Safra encontrado para este CPF no Portal da Transparência');
-});
+        ->and($bloco['mensagem'])->toBe("Nenhum pagamento do Garantia-Safra encontrado para este {$tipo} no Portal da Transparência");
+})->with([
+    'CPF' => [['cpf' => '12300000045'], 'CPF'],
+    'NIS tem prioridade sobre CPF' => [['cpf' => '12300000045', 'nis' => '00000000001'], 'NIS'],
+]);
 
 it('não afirma ausência em falha de acesso ou da API', function (int $http) {
     Http::fake(['*' => Http::response('', $http)]);
@@ -115,15 +120,47 @@ it('trata resposta fora do contrato como falha, inclusive HTTP 200 com objeto', 
     }
 });
 
-it('não apresenta soma parcial como total', function () {
-    config(['consultas.providers.portal_transparencia.max_registros' => 1]);
-    Http::fakeSequence()->push($this->pagina);
+it('confirma o benefício e restringe o valor e a quantidade aos pagamentos lidos até o teto', function () {
+    config(['consultas.providers.portal_transparencia.max_registros' => 2]);
+    $lote = $this->pagina;
+    foreach (['2023-03-01' => 100.15, '2022-02-01' => 500.00] as $data => $valor) {
+        $lote[] = array_replace($this->pagina[0], ['dataMesReferencia' => $data, 'valor' => $valor]);
+    }
+    Http::fakeSequence()->push($lote);
     $r = $this->provider->consultar($this->fonte->slug(), ['codigo' => '00000000001']);
-    $bloco = $this->fonte->normalizar($r->raw, $r->status)['garantia_safra'];
+    $dados = $this->fonte->normalizar($r->raw, $r->status);
+    $bloco = $dados['garantia_safra'];
+
+    expect($r->raw['_relacao_completa'])->toBeFalse()
+        ->and($bloco['status'])->toBe('SUCESSO')
+        ->and($bloco['recebeu'])->toBeTrue()
+        ->and($bloco['relacao_parcial'])->toBeTrue()
+        ->and($bloco['registros'])->toHaveCount(2)
+        ->and($bloco['total_registros'])->toBe(2)
+        ->and($bloco['valor_total'])->toBe(1300.15)
+        ->and($bloco['mensagem'])->toBe('O Portal da Transparência registrou pagamentos do Garantia-Safra para esta pessoa. A lista mostra os 2 primeiros.');
+
+    $resultado = new ConsultaResultado;
+    $resultado->status = ConsultaResultado::STATUS_SUCESSO;
+    $resultado->resultado_dados = $dados;
+    $blocos = (new ResultadoDetalhePresenter)->blocos($resultado, ['garantia_safra']);
+    $card = collect($blocos)->firstWhere('chave', 'garantia_safra');
+    $itens = collect($card['itens'])->pluck('valor', 'label');
+    expect((int) $itens['Pagamentos nos 2 primeiros'])->toBe(2)
+        ->and($itens['Valor total nos 2 primeiros'])->toBe(\App\Support\Dinheiro::brl(1300.15));
+});
+
+it('mantém o resultado indeterminado sem página válida', function (array $raw) {
+    $bloco = $this->fonte->normalizar($raw)['garantia_safra'];
 
     expect($bloco['status'])->toBe('INDETERMINADO')
-        ->and($bloco)->not->toHaveKey('valor_total');
-});
+        ->and($bloco)->not->toHaveKey('recebeu');
+})->with([
+    'sem resposta' => [[]],
+    'lista parcial vazia' => [['data' => [], '_relacao_completa' => false]],
+    'sem indicação de completude' => [['data' => [['valor' => 5]]]],
+    'parcela inválida' => [['data' => [['valor' => null]], '_relacao_completa' => false]],
+]);
 
 it('registra a consulta sem custo de provedor na CGU só para PF e mantém a venda fechada mesmo com chave', function () {
     $fonte = app(FonteRegistry::class)->get('garantia_safra');

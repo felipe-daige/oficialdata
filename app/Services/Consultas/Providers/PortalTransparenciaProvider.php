@@ -137,8 +137,14 @@ class PortalTransparenciaProvider implements ConsultaProvider
             $qtd = count($lote);
 
             if ($pagina === 1 && $qtd === 0) {
+                $vazio = ['data' => [], 'data_count' => 0];
+                if ($safra) {
+                    // O Portal recebe CPF e NIS no mesmo campo. Só guardamos o tipo escolhido.
+                    $vazio['_tipo_documento'] = $params['_tipo_documento'] ?? (isset($params['nis']) ? 'NIS' : 'CPF');
+                }
+
                 return new RespostaProvider(
-                    'nao_encontrado', 200, ['data' => [], 'data_count' => 0],
+                    'nao_encontrado', 200, $vazio,
                     'Nada consta para este documento.', billable: false, price: 0.0,
                     // 🔴 A Negativa precisa da procedência TANTO QUANTO a Positiva: é o desfecho em
                     // que não há registro nenhum para tabelar, então a página da origem é a única

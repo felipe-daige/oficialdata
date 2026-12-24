@@ -34,6 +34,8 @@ Providers declarados no registry: `infosimples`, `portal_transparencia`.
 
 ## Log
 
+- 2026-12-24 | Garantia-Safra confirma pagamentos até o teto, identifica totais parciais e distingue CPF de NIS na resposta vazia.
+
 - 2026-12-24 | Garantia-Safra registrado para PF e fechado até a prova real do fluxo completo. [Medição por NIS](smokes.md#garantia-safra).
 
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.
@@ -77,4 +79,4 @@ Contrato do [Swagger da CGU](https://api.portaldatransparencia.gov.br/swagger-ui
 
 A fonte usa só a consulta individual. Se o alvo trouxer NIS, ele tem preferência. Cada item de `SafraDTO` precisa corresponder ao alvo pelo NIS ou pelo CPF publicado em `beneficiarioSafra`. Com o CPF mascarado, a conferência cobre os seis dígitos visíveis. O bloco guarda mês e ano de `dataMesReferencia`, `municipio.nomeIBGE`, `municipio.uf.sigla` e `valor`. A contagem corresponde aos registros de pagamento e a soma é feita em centavos. O ano é o de referência do pagamento. A origem omite a safra agrícola e o estado de saque. A indicação de pagamento registrado deriva da presença na lista.
 
-Somente HTTP 200 com `[]` na primeira página confirma ausência. Falha da API, limite de taxa persistente, resposta inválida ou falha em página posterior gera nova tentativa. Relação truncada fica indeterminada. A consulta dispensa o robô de comprovantes de sanções e o canário sem documento. Na publicação, reiniciar os workers pelo fluxo de deploy para carregar a nova fonte.
+Somente HTTP 200 com `[]` na primeira página confirma ausência. Falha da API, limite de taxa persistente, resposta inválida ou falha em página posterior gera nova tentativa. Ao atingir o teto com pagamentos válidos, o bloco confirma o recebimento com `relacao_parcial: true`. A contagem e o valor total cobrem apenas os primeiros registros exibidos. A mensagem de ausência identifica o documento consultado (CPF ou NIS). A consulta dispensa o robô de comprovantes de sanções e o canário sem documento. Na publicação, reiniciar os workers pelo fluxo de deploy para carregar a nova fonte.

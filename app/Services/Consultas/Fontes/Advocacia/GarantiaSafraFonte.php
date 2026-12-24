@@ -50,9 +50,13 @@ class GarantiaSafraFonte extends FonteInfoSimplesBase implements FonteSemComprov
 
     public function params(array $alvo): array
     {
-        $codigo = filled($alvo['nis'] ?? null) ? $alvo['nis'] : ($alvo['cpf'] ?? $alvo['documento'] ?? '');
+        $porNis = filled($alvo['nis'] ?? null);
+        $codigo = $porNis ? $alvo['nis'] : ($alvo['cpf'] ?? $alvo['documento'] ?? '');
 
-        return ['codigo' => preg_replace('/\D/', '', (string) $codigo)];
+        return [
+            'codigo' => preg_replace('/\D/', '', (string) $codigo),
+            '_tipo_documento' => $porNis ? 'NIS' : 'CPF',
+        ];
     }
 
     public function colunasComprovante(): array
@@ -67,36 +71,55 @@ class GarantiaSafraFonte extends FonteInfoSimplesBase implements FonteSemComprov
         }
 
         if ($status === 'nao_encontrado' && ($raw['data'] ?? null) === []) {
+            $tipo = ($raw['_tipo_documento'] ?? null) === 'NIS' ? 'NIS' : 'CPF';
+
             return $this->bloco([
                 'status' => 'NAO_ENCONTRADO',
                 'recebeu' => false,
                 'total_registros' => 0,
                 'valor_total' => 0.0,
                 'registros' => [],
-                'mensagem' => 'Nenhum pagamento do Garantia-Safra encontrado para este CPF no Portal da Transparência',
+                'mensagem' => "Nenhum pagamento do Garantia-Safra encontrado para este {$tipo} no Portal da Transparência",
             ]);
         }
 
         $pagamentos = $raw['data'] ?? [];
-        if ($status !== 'sucesso' || ! is_array($pagamentos) || $pagamentos === [] || ! ($raw['_relacao_completa'] ?? false)) {
-            return $this->bloco([
-                'status' => 'INDETERMINADO',
-                'mensagem' => 'O Portal da Transparência não retornou a relação completa de pagamentos do Garantia-Safra.',
-            ]);
+        $completa = $raw['_relacao_completa'] ?? null;
+        if ($status !== 'sucesso' || ! is_array($pagamentos) || $pagamentos === [] || ! is_bool($completa)) {
+            return $this->indeterminado();
         }
 
         $centavos = 0;
         foreach ($pagamentos as $pagamento) {
+            if (! is_numeric($pagamento['valor'] ?? null)) {
+                return $this->indeterminado();
+            }
+
             $centavos += (int) round($pagamento['valor'] * 100);
+        }
+
+        $quantidade = count($pagamentos);
+        $mensagem = 'O Portal da Transparência registrou pagamentos do Garantia-Safra para esta pessoa.';
+        if (! $completa) {
+            $mensagem .= " A lista mostra os {$quantidade} primeiros.";
         }
 
         return $this->bloco([
             'status' => 'SUCESSO',
+            'relacao_parcial' => ! $completa,
             'recebeu' => true,
-            'total_registros' => count($pagamentos),
+            'total_registros' => $quantidade,
             'valor_total' => $centavos / 100.0,
             'registros' => $pagamentos,
-            'mensagem' => 'O Portal da Transparência registrou pagamentos do Garantia-Safra para esta pessoa.',
+            'mensagem' => $mensagem,
+        ]);
+    }
+
+    private function indeterminado(): array
+    {
+        return $this->bloco([
+            'status' => 'INDETERMINADO',
+            'mensagem' => 'Não foi possível confirmar os pagamentos do Garantia-Safra no Portal da Transparência.',
         ]);
     }
 }
