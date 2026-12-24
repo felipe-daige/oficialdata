@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-22
+atualizado: 2026-12-24
 owner: OficialData
 tags: [plataforma, rpa, cnd, receita-federal, pgfn, captcha, hcaptcha, serpro]
 ---
@@ -24,7 +24,9 @@ esta. Não exige nó novo nem egresso novo: o atendente já existe e se reloga s
 `docker/rpa/ferramentas/cib-atendente.mjs` (segunda fila, aba própria) → `rfb-certidoes.mjs`.
 `pronta()` = gate + batimento do atendente em `rpa/rfb-certidoes/status.json` com até 90 s. Atendente
 parado: a fonte some e a `cnd_federal` da InfoSimples atende. `cnd_obra` usa o mesmo transporte e segue
-com o gate fechado (sem CNO próprio para provar). ITR/CIB rural: contrato lido, sem fonte.
+com o gate fechado (sem CNO próprio para provar). ITR/CIB rural: `NirfImovelDiretaFonte` (24/12/2026),
+caminho direto da `nirf_imovel` pelo tipo `ITR` (8 caracteres), gate fechado até a prova com certidão
+real; liberar tira a `nirf_imovel` da revenda (R$ 0,26 na InfoSimples).
 
 **Contrato do portal novo** (`https://servicos.receitafederal.gov.br/servico/certidoes/`, lido do bundle):
 

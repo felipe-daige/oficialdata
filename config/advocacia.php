@@ -804,6 +804,9 @@ $fontesPublicasValidadas = [
     // sem desafio (R$ 0 de captcha). Provas: PJ 2ª via 13 s, PF 2ª via 15 s, PJ emissão nova 29 s, os
     // três com PDF oficial. O robô do rpa-1 limpo ainda dá `023` (controle do mesmo dia).
     // Obra (`cnd_obra`) segue fora: sem CNO próprio para provar.
+    // Imóvel rural (`nirf_imovel_direta`, 24/12/2026): o tipo ITR da mesma tela, caminho direto da
+    // `nirf_imovel`. Fica FORA até a prova com certidão real de um NIRF/CIB conhecido
+    // (`consulta:smoke-fonte nirf_imovel_direta`); entrar aqui tira a `nirf_imovel` da revenda.
     // Histórico das duas quedas de 2026-09-04 e da cota por IP:
     // docs/provedores/receita-federal/cnd-federal.md §"POR QUE FOI DESLIGADA" e §"Medição 2026-09-04".
     'cnd_federal_direta',
@@ -2588,6 +2591,7 @@ return [
         'cib_imovel' => 'federal',
         'rfb_representacao_penal' => 'federal',
         'nirf_imovel' => 'federal',
+        'nirf_imovel_direta' => 'federal',
         'sncr_ccir' => 'federal',
         'car_demonstrativo' => 'federal',
         'onr_mapa_registro' => 'cartorio',

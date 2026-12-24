@@ -3735,6 +3735,7 @@ return [
         'cafir_imovel' => 'imoveis',
         'cib_imovel' => 'imoveis',
         'nirf_imovel' => 'imoveis',
+        'nirf_imovel_direta' => 'imoveis',
         'sncr_ccir' => 'imoveis',
         'pref_sp_valor_referencia' => 'imoveis',
         'tse_processos' => 'processual',
@@ -4098,6 +4099,7 @@ return [
         'cafir_imovel' => 'Receita Federal: CAFIR do imóvel',
         'cib_imovel' => 'Receita Federal: Cadastro Imobiliário Brasileiro (CIB)',
         'nirf_imovel' => 'Receita Federal: Certidão NIRF/CIB',
+        'nirf_imovel_direta' => 'Receita Federal: Certidão NIRF/CIB',
         'sncr_ccir' => 'SNCR: Certificado CCIR',
         'tse_processos' => 'TSE/PJe: Processos por parte',
         'trf2_processos' => 'TRF2: Processos por parte',
@@ -5343,6 +5345,8 @@ return [
         'cafir_imovel' => (float) env('CONSULTA_CREDITOS_CAFIR_IMOVEL', 1.00),
         'cib_imovel' => (float) env('CONSULTA_CREDITOS_CIB_IMOVEL', 1.00),
         'nirf_imovel' => (float) env('CONSULTA_CREDITOS_NIRF_IMOVEL', 1.00),
+        // Caminho direto (robô da Receita, 24/12/2026): mesmo produto, mesmo preço, mesma env.
+        'nirf_imovel_direta' => (float) env('CONSULTA_CREDITOS_NIRF_IMOVEL', 1.00),
         'car_imovel' => (float) env('CONSULTA_CREDITOS_CAR_IMOVEL', 1.00),
         // Consultas processuais (lista de processos por parte) — custo conservador até smoke.
         'trf2_processos' => (float) env('CONSULTA_CREDITOS_TRF2_PROCESSOS', 1.00),

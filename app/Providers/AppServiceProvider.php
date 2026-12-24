@@ -437,6 +437,7 @@ class AppServiceProvider extends ServiceProvider
             // tem gêmea paga em provedor nenhum, então fora da vitrine ela não existe para quem
             // compra. Gated em `advocacia.fontes_publicas_liberadas` até o smoke com um CNO real.
             new \App\Services\Consultas\Fontes\CndObraFonte,
+            new \App\Services\Consultas\Fontes\NirfImovelDiretaFonte,
 
             // As 5 certidões de DISTRIBUIÇÃO do TJSP (família `pedido-certidao` → `obter-certidao`,
             // sem GOV.BR). Gated em `advocacia.fontes_publicas_liberadas` até o smoke pago: as 5
