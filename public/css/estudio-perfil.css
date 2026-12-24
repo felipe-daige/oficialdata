@@ -995,8 +995,7 @@ body.dark #pfV4 {
     width: 16px;
     height: 16px;
 }
-#pfV4 .pfOriginLine .seenDate,
-#pfV4 [data-check="quod"] .quotaBadge[data-uso]:not(.fullQuota) {
+#pfV4 .pfOriginLine .seenDate {
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -1014,7 +1013,6 @@ body.dark #pfV4 {
     height: 13px;
     color: var(--icone);
 }
-#pfV4 [data-check="quod"] .quotaBadge::before,
 #pfV4 .pfContact .pfState:empty { display: none; }
 #pfV4 .pfContactData > a {
     max-width: 100%;
@@ -1044,7 +1042,7 @@ body.dark #pfV4 {
 #pfV4 a:is(:hover, :focus-visible) .pfHint {
     outline: 1px solid var(--pingo-borda, currentColor);
 }
-#pfV4 .pfRowActions .od-cota { margin-left: 12px; }
+#pfV4 .pfRowActions :is(.seloConsumo, .seloPar) { margin-left: 12px; }
 #pfV4 .pfItem:has(.pfContact) + :is(.pfRowActions, .pfMore) {
     margin-top: 10px;
 }
@@ -1144,7 +1142,7 @@ body.dark #pfV4 {
 }
 @media (max-width: 820px) {
     #pfV4 .vDocument { gap: 4px 8px; }
-    #pfV4 .pfRowActions .od-cota { margin-left: 2px; }
+    #pfV4 .pfRowActions :is(.seloConsumo, .seloPar) { margin-left: 2px; }
     #pfV4 .pfRow .pfMore { min-height: 44px; }
     #pfV4 .vDocument button,
     #pfV4 .pfContact .pfTools button {
@@ -1201,17 +1199,14 @@ body.dark #pfV4 {
     line-height: 1.4;
     white-space: nowrap;
 }
-#pfV4 .offerPrice:has(.od-cota) {
+#pfV4 .offerPrice:has(.seloConsumo) {
     padding: 4px 6px;
 }
-#pfV4 .offerPrice:has(.quotaNote) > svg {
-    display: none;
-}
-#pfV4 .offerPrice .od-cota {
+#pfV4 .offerPrice .seloPar {
     gap: 4px;
     justify-content: center;
 }
-#pfV4 .offerPrice .quotaBadge {
+#pfV4 .offerPrice .seloConsumo {
     padding-inline: 6px;
     gap: 4px;
 }

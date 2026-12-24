@@ -202,6 +202,33 @@ it('compara com a última resposta válida, preserva títulos iguais e rejeita d
         ->and($avisos->pluck('campos.Data do Protesto')->unique()->all())->toBe(['Data Não Informada pela Fonte']);
 });
 
+it('lê só os ciclos dos últimos 90 dias e avisa o recorte no fim do Histórico', function () {
+    $titulo = fn (string $data, int $valor) => ['data_protesto' => $data, 'valor_protestado' => $valor];
+    ($this->ciclo)(['protestos' => ['status' => 'Negativa']], ['executado_em' => now()->subDays(95)]);
+    ($this->ciclo)([
+        'protestos' => ['status' => 'Positiva', 'registros' => [$titulo('01/09/2026', 300)]],
+        'cndt' => ['status' => 'Negativa', 'data_validade' => '30/06/2027'],
+    ], ['executado_em' => now()->subDays(91)]);
+    ($this->ciclo)(['protestos' => ['status' => 'Positiva', 'registros' => [
+        $titulo('01/09/2026', 300), $titulo('20/09/2026', 700),
+    ]]], ['executado_em' => now()->subDays(89)]);
+
+    $res = $this->get($this->pagina)->assertOk()->assertSee('Mostrando os Últimos 90 Dias');
+    $ficha = $res->viewData('fichas')->sole();
+    // O título achado há 91 dias sai. O de 89 fica, comparado com o último ciclo antes da janela,
+    // que também mantém a leitura da certidão que o ciclo novo não trouxe.
+    expect($ficha['historico']->pluck('campos.Valor')->all())->toBe([Dinheiro::brl(700)])
+        ->and($res->viewData('avisos'))->toHaveCount(1)
+        ->and($ficha['itens']['protestos']['protestos'])->toHaveCount(2)
+        ->and($ficha['itens']['cndt']['resultado'])->toBe('Negativa');
+
+    config(['monitoramento.estudio.janela_dias' => 3650]);
+    $res = $this->get($this->pagina)->assertOk()->assertDontSee('Mostrando os Últimos');
+    expect($res->viewData('fichas')->sole()['historico']->pluck('campos.Valor')->all())
+        ->toBe([Dinheiro::brl(700), Dinheiro::brl(300)]);
+    Http::assertNothingSent();
+});
+
 it('distingue a última verificação, a leitura de avisos e o ciclo em andamento na gaveta', function () {
     ($this->ciclo)(['protestos' => ['status' => 'Negativa']]);
     ($this->ciclo)(['protestos' => [

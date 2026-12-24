@@ -60,12 +60,13 @@ async function conferirEscolher({ p, width, height, sim, gaveta, motivo, sair, c
     // Na estimativa, o eixo de Consultas prevalece mesmo quando não é o primeiro.
     sim.cotas = { [privada]: mensal, [quod]: diaria };
     await abrir([privada, quod]);
-    const nota = () => situacao.locator(".precoNota").innerText();
+    // A barra fina da cota da escolha, com as usadas depois do pedido (24/12/2026).
+    const nota = () => situacao.locator(".precoConsumoTopo").innerText();
     assert.deepEqual(await resumo(), [["Consultas", "2 Escolhidas"], ["Gasto Agora", "R$ 0,00"]]);
-    assert.equal(await nota(), "Sobram 104 de 175 na Cota Hoje");
+    assert.equal(await nota(), "Consultas Depois Desta\n71 de 175 Usadas");
     await gaveta.locator(`[data-fonte="${quod}"]`).click();
     assert.deepEqual(await resumo(), [["Gasto Agora", "R$ 0,00"]]);
-    assert.equal(await nota(), "Sobram 122 de 150 na Cota do Mês");
+    assert.equal(await nota(), "Especiais Depois Desta\n28 de 150 Usadas");
     await sair();
 
     // Mesma forma de ConsultaController::calcularCustoFontesComum, com uma fonte coberta.
@@ -88,7 +89,7 @@ async function conferirEscolher({ p, width, height, sim, gaveta, motivo, sair, c
         await motivo();
         await gaveta.locator("#sendOrder:enabled").waitFor();
         assert.deepEqual(await resumo(), [["Consultas", "2 Escolhidas"], ["Gasto Agora", "R$ 19,90"]]);
-        assert.equal(await nota(), "Sobram 104 de 175 na Cota Hoje");
+        assert.equal(await nota(), "Consultas Depois Desta\n71 de 175 Usadas");
         assert.match(await enviar.innerText(), /^Consultar as 2, R\$\s19,90$/);
         assert.equal((await situacao.innerText()).match(/R\$\s19,90/g).length, 2, "Gasto Agora e botão");
         await registrar(tema, "07-pe-cota");

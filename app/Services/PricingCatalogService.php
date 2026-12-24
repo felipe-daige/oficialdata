@@ -112,9 +112,10 @@ class PricingCatalogService
     /**
      * Status das consultas GRÁTIS do dia (24/12/2026): quem não assina tem
      * `trial.limite_gratuitas_dia` alvos consultados sem pagar por dia de São Paulo, com ou sem
-     * depósito. Assinatura, acordo vigente, trial e admin não têm limite. O que conta é o lote sem
-     * cobrança (`ConsultaLote::scopeGratuitos`) mais a ficha pública que o Estúdio buscou na origem
-     * ({@see contarGratuitaEstudio}), tudo da conta dona: os membros somam.
+     * depósito. Assinatura, acordo vigente, trial e admin não têm limite. O que conta é o alvo com
+     * fonte grátis, com ou sem fonte paga no mesmo lote (`ConsultaLote::scopeGratuitos`), mais a
+     * ficha pública que o Estúdio buscou na origem ({@see contarGratuitaEstudio}), tudo da conta
+     * dona: os membros somam.
      *
      * `sobram` já desconta os `$novos` deste pedido. É o número que o rodapé mostra.
      *
@@ -134,7 +135,8 @@ class PricingCatalogService
         $usados = (int) \App\Models\ConsultaLote::where('user_id', $dono->id)
             ->where('created_at', '>=', \App\Services\Consultas\FranquiaCota::inicioDoDia())
             ->gratuitos(\App\Models\MonitoramentoPlano::where('codigo', 'gratuito')->value('id'))
-            ->sum('total_participantes') + (int) \Illuminate\Support\Facades\Cache::get($this->chaveGratuitasEstudio($dono), 0);
+            ->sum(\Illuminate\Support\Facades\DB::raw(\App\Models\ConsultaLote::ALVOS_GRATIS))
+            + (int) \Illuminate\Support\Facades\Cache::get($this->chaveGratuitasEstudio($dono), 0);
 
         $bloqueado = ($usados + $novos) > $limite;
 

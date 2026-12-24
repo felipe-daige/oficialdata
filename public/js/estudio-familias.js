@@ -742,6 +742,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
         chave: "imoveis" + (uf || ""), familia: "bens", nome: uf ? "Imóveis em " + uf : "Imóveis", simbolo: "home",
         cartorio: true, uf, iniciais: [pesquisa],
         consultado: !uf ? "Escolha o estado ao marcar" : cidade ? "Pelo endereço de " + tituloEstudio(cidade) : "Pelo endereço da ficha",
+        curta: !uf ? "Escolha o Estado" : cidade ? "Cartório de " + tituloEstudio(cidade) : "Cartório da Ficha",
         antes: i ? "" : `<div class="noCartorio"><h3>No Cartório</h3>
           <p class="apoio">O valor inclui o que o cartório cobra. Chega em minutos.</p></div>`,
       }));
@@ -754,7 +755,10 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     function aplicarUf(uf) {
       for (const g of grupos) {
         g.fontes = g.iniciais.filter(f => !f.ufs?.length || f.ufs.includes(uf)).map(f => porChave.get(f.chave));
-        g.descricao = g.consultado || lista.format(g.fontes.map(f => nomesCompletar[f.chave] || texto(tituloEstudio(f.nome))));
+        const nomes = g.fontes.map(f => nomesCompletar[f.chave] || texto(tituloEstudio(f.nome)));
+        g.descricao = g.consultado || lista.format(nomes);
+        // No celular, só as duas primeiras fontes: a linha não quebra.
+        if (!g.cartorio) g.curta = g.consultado || lista.format(nomes.slice(0, 2));
         g.disponivel = g.fontes.length > 0;
       }
     }
@@ -779,7 +783,11 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       aplicarUf(cartorio ? cartorio.uf || estado?.value : padrao);
       grupos.forEach((g, i) => {
         const b = botoes[i];
-        b.querySelector(".apoio").textContent = g.descricao;
+        const apoio = b.querySelector(".apoio");
+        if (apoio.querySelector(".apoioCurto")) {
+          apoio.querySelector(".apoioLongo").textContent = g.descricao;
+          apoio.querySelector(".apoioCurto").textContent = g.curta;
+        } else apoio.textContent = g.descricao;
         b.disabled = !g.disponivel;
         if (b.disabled) b.ariaPressed = "false";
       });
