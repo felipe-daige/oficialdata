@@ -1,32 +1,63 @@
 "use strict";
 
+// Um clique em qualquer ponto da linha abre o Quadro do caso, e a pessoa abre a Ficha dela.
+// Consultar, concluir e reabrir ficam no Quadro e no Resumo.
 window.estudioCasos = function ({
-    api, esc, icon, invalidar, toast, day, field, caseIdentity, compactDocument, normalizeText, consultas, goals, primeiroCaso,
+    api, esc, icon, day, field, caseIdentity, compactDocument, normalizeText, consultas, goals, primeiroCaso, iniciais,
 }) {
     const filtros = {
         todos: "Todos", novidade: "Com Novidade", consultando: "Consultando",
         parado: "Parados", concluido: "Concluídos",
     };
-    const colunas = ["Caso", "O Que Já Sabemos", "Último Achado", "Situação", "Próximo Passo"];
+    const colunas = ["Caso", "O Que Já Sabemos", "Último Achado", "Situação", "Abrir"];
     const texto = valor => String(valor ?? "").replace(/\s*[·—]\s*/g, ", ");
     const rotulo = valor => esc(tituloEstudio(texto(valor)));
     const estados = { novidade: "Resultado Novo", andamento: "Em Andamento", concluido: "Concluído" };
     let tela, timer, versao = 0, pagina = 1, busca = "", filtro = "todos", ordem = "acao";
     const $ = seletor => tela?.querySelector(seletor);
     const { familias } = consultas;
-    const catalogos = new Map();
     const cobertura = { achou: "Achou", nada: "Nada Consta", pendente: "Não Consultado" };
     const { aguardar, barra, caixa, linha: linhaEsqueleto, repetir } = esqueletoEstudio;
     let dica, ultimaQuantidade = 20, ultimaPaginacao = false, pararLotes;
     const lotes = new Map();
     const novidades = new Map();
+    // A folha da Ficha só aparece nesta lista. O Quadro usa o ícone de rede do Estúdio.
+    const folha = { ficha: "M6 3h9l4 4v14H6zM9 11h7M9 15h5M14 3v4h4" };
+    const pontoNovo = '<span class="casoNovo" role="img" aria-label="Com novidade"></span>';
 
-    function avatar(caso) {
-        const tipo = caso.placa ? "veiculo" : caso.telefone ? "telefone" :
+    function tipoAvatar(caso) {
+        return caso.placa ? "veiculo" : caso.telefone ? "telefone" :
             identidadeEstudio.tipo(caso.alvo_tipo === "razao_social" ? "PJ" : "PF", caso.alvo_documento);
-        const desenho = tipo === "veiculo" ? icon("car") :
-            tipo === "telefone" ? icon("telefone") : identidadeEstudio.icone(tipo);
-        return `<span class="casoAvatar" data-tipo="${tipo}" aria-hidden="true">${desenho}</span>`;
+    }
+
+    function desenhoAvatar(tipo) {
+        return tipo === "veiculo" ? icon("car") : tipo === "telefone" ? icon("telefone") : identidadeEstudio.icone(tipo);
+    }
+
+    // Casos Recentes, no Início, continua só com o tipo do alvo.
+    function avatar(caso) {
+        const tipo = tipoAvatar(caso);
+        return `<span class="casoAvatar" data-tipo="${tipo}" aria-hidden="true">${desenhoAvatar(tipo)}</span>`;
+    }
+
+    // Só o nome da pessoa vira iniciais. O nome do caso é o motivo, não a pessoa.
+    function nomePessoa(caso) {
+        const doc = compactDocument(caso.alvo_documento || "");
+        return [caso.alvo_nome, caso.nome_ficha].map(v => v?.trim()).find(v => v && compactDocument(v) !== doc) || "";
+    }
+
+    function avatarLista(caso) {
+        const tipo = tipoAvatar(caso);
+        const nome = tipo === "PF" ? nomePessoa(caso) : "";
+        const letras = nome && iniciais(nome);
+        return `<span class="casoAvatar" data-tipo="${tipo}"${letras ? " data-iniciais" : ""}>
+            <span aria-hidden="true">${letras ? esc(letras) : desenhoAvatar(tipo)}</span>${caso.situacao === "novidade" ? pontoNovo : ""}</span>`;
+    }
+
+    function maisPessoas(caso) {
+        const outras = Number(caso.pessoas) - 1;
+        if (!(outras > 0)) return "";
+        return `<a class="casoMaisPessoas" href="#caso/${Number(caso.id)}" title="Abrir no Quadro">${icon("users")}+${outras} ${outras === 1 ? "Pessoa" : "Pessoas"}</a>`;
     }
 
     function identidade(caso) {
@@ -34,11 +65,16 @@ window.estudioCasos = function ({
         const titulo = caso.nome && !caso.placa && !caso.telefone && !normalizeText(nome).startsWith(normalizeText(caso.nome.trim()))
             && compactDocument(caso.nome) !== caso.alvo_documento ? rotulo(caso.nome) : "";
         const valor = esc(texto(nome));
-        return `<div class="casoIdentidade">${avatar(caso)}<div class="grow">
-            <a class="casoNome" title="${valor}" aria-label="Abrir Caso ${valor}" href="#resumo/${Number(caso.id)}">${valor}</a>
-            <div class="casoMeta">${titulo ? `<span class="casoEtiqueta" title="${titulo}">${titulo}</span>` : ""}
-                <span class="casoDocumento">${esc(documento)}</span></div>
-        </div></div>`;
+        const conteudo = `${avatarLista(caso)}<span class="grow">
+            <span class="casoNome" title="${valor}">${valor}</span>
+            <span class="casoMeta">${titulo ? `<span class="casoEtiqueta" title="${titulo}">${titulo}</span>` : ""}
+                <span class="casoDocumento">${esc(documento)}</span></span>
+        </span>`;
+        // Sem ficha (placa, telefone ou pessoa a identificar), o clique cai na linha e abre o Quadro.
+        const pessoa = caso.ficha_id
+            ? `<a class="casoPessoa" href="#perfil/${Number(caso.ficha_id)}">${conteudo}</a>`
+            : `<div class="casoPessoa">${conteudo}</div>`;
+        return `<div class="casoIdentidade">${pessoa}${maisPessoas(caso)}</div>`;
     }
 
     function quando(data) {
@@ -51,15 +87,27 @@ window.estudioCasos = function ({
         return `há ${dias} ${dias === 1 ? "dia" : "dias"}`;
     }
 
-    function achado(caso) {
-        const dado = caso.ultimo_achado;
-        if (!dado) return `<div class="casoAchado"><span>Último Achado</span><b>Nenhum achado</b></div>`;
-        const valor = esc(texto(dado.valor)).replace(/R\$ (?=\d)/g, "R$\u00a0");
-        return `<div class="casoAchado"><span>${rotulo(dado.rotulo)}</span>
-            <b title="${valor}">${valor}</b><time datetime="${esc(dado.data)}" title="${day(dado.data)}">${quando(dado.data)}</time></div>`;
+    // O ícone da família da fonte, o mesmo do quadradinho. Veículo leva o carro.
+    function iconeAchado(caso, dado, tipo) {
+        if (caso.placa || /veicul/.test(dado.chave || "")) return icon("car");
+        const familia = dado.chave && familias.familiaDaFonte({ chave: dado.chave }, tipo, { historico: true });
+        return icon(goals.find(g => g.key === familia)?.icon || "doc");
     }
 
-    function situacao(caso, conclusao) {
+    function achado(caso, tipo) {
+        const dado = caso.ultimo_achado;
+        if (!dado) {
+            return `<div class="casoAchado"><span class="casoAchadoIcone" aria-hidden="true">${icon("minus")}</span>
+                <div class="casoAchadoTexto"><span>Último Achado</span><b>Nenhum achado</b></div></div>`;
+        }
+        const valor = esc(texto(dado.valor)).replace(/R\$ (?=\d)/g, "R$\u00a0");
+        return `<div class="casoAchado"><span class="casoAchadoIcone" aria-hidden="true">${iconeAchado(caso, dado, tipo)}</span>
+            <div class="casoAchadoTexto"><span>${rotulo(dado.rotulo)}</span><b title="${valor}">${valor}</b>
+            <time datetime="${esc(dado.data)}" title="${day(dado.data)}">${quando(dado.data)}</time></div></div>`;
+    }
+
+    // falta é a primeira família sem consulta, na ordem dos quadradinhos.
+    function situacao(caso, conclusao, falta) {
         const tipo = caso.situacao || "andamento";
         let nome = estados[tipo] || estados.andamento;
         let detalhe = day(caso.ultima_atividade || caso.updated_at);
@@ -78,22 +126,14 @@ window.estudioCasos = function ({
             detalhe = lista ? (faltam.length === 1 ? "Falta " : "Faltam ") + lista : "Aguardando a conclusão";
             barra = `<progress aria-label="Fontes consultadas" ${total ? `value="${Number(feitas)}" max="${Number(total)}"` : ""}></progress>`;
         }
+        if (caso.ficha_id && ["andamento", "parado", "concluido"].includes(tipo)) {
+            if (!falta) detalhe = "Tudo consultado";
+            else if (tipo !== "concluido") detalhe = "Falta consultar " + familias.titulo(falta.key);
+        }
         if (conclusao) detalhe = conclusao;
         return `<div class="casoEstado" data-estado="${esc(tipo)}">
             <b>${tipo === "concluido" ? icon("check") : ""}${esc(nome)}</b>${barra}
             <span title="${esc(texto(detalhe))}">${esc(texto(detalhe))}</span></div>`;
-    }
-
-    function menu(caso) {
-        const id = Number(caso.id), concluido = caso.situacao === "concluido";
-        const nome = esc(texto(caseIdentity(caso)[0]));
-        return `<button class="casoMais" type="button" popovertarget="acoesCaso${id}" aria-label="Mais Ações de ${nome}">${icon("more")}</button>
-          <div id="acoesCaso${id}" popover class="casoMenu" role="group" aria-label="Ações de ${nome}">
-            ${caso.ficha_id ? `<a href="#perfil/${Number(caso.ficha_id)}">${icon(caso.alvo_documento?.length === 14 ? "empresa" : "pessoa")}Abrir Ficha</a>` : ""}
-            <a href="#caso/${id}">${icon("rede")}Abrir Quadro</a>
-            <button type="button" data-alterar="${concluido ? "andamento" : "concluido"}" data-revisao="${Number(caso.revisao)}">
-                ${icon(concluido ? "renovar" : "check")}${concluido ? "Reabrir" : "Marcar como Concluído"}</button>
-          </div>`;
     }
 
     function agrupar(caso, tipo) {
@@ -107,33 +147,8 @@ window.estudioCasos = function ({
         return grupos;
     }
 
-    function custo(tipo, familia) {
-        return `<span class="casoCusto" data-custo="${tipo}" data-grupo="${familia}" hidden></span>`;
-    }
-
-    // O catálogo não bloqueia a leitura dos casos. Uma promessa por tipo atende
-    // todos os cartões, filtros e páginas desta visita. Sem oferta, omitir o custo.
-    function carregarCustos() {
-        const atual = tela;
-        const tipos = new Set([...tela.querySelectorAll("[data-custo]")].map(el => el.dataset.custo));
-        for (const tipo of tipos) {
-            if (!catalogos.has(tipo)) {
-                catalogos.set(tipo, api("/consultas?modo=familias&tipo_pessoa=" + tipo)
-                    .then(catalogo => familias.custosCasos(tipo, catalogo)).catch(() => ({})));
-            }
-            catalogos.get(tipo).then(custos => {
-                if (atual !== tela) return;
-                for (const el of tela.querySelectorAll(`[data-custo="${tipo}"]`)) {
-                    const valor = custos[el.dataset.grupo];
-                    if (!valor) continue;
-                    el.textContent = (el.closest(".casoDica") ? ", " : "") + valor;
-                    el.hidden = false;
-                }
-            });
-        }
-    }
-
-    function quadrado(caso, objetivo, fonte, tipo) {
+    // Cada quadradinho abre o Quadro no painel da família, inclusive o que falta consultar.
+    function quadrado(caso, objetivo, fonte) {
         const { key, title } = objetivo;
         const nome = rotulo(title.replace(/\?$/, ""));
         const estado = !fonte ? "pendente" : fonte.achou ? "achou" : "nada";
@@ -142,14 +157,9 @@ window.estudioCasos = function ({
         const desenho = icon(objetivo.icon);
         if (!caso.ficha_id) return `<span ${atributos} role="img">${desenho}</span>`;
         const id = `dicaCaso${Number(caso.id)}-${key}`;
-        const alvo = `${atributos} aria-describedby="${id}"`;
-        const controle = fonte
-            ? `<a ${alvo} href="#perfil/${Number(caso.ficha_id)}">${desenho}</a>`
-            : `<button ${alvo} type="button" data-consultar="${key}">${desenho}</button>`;
         const resumo = fonte?.achou ? texto(fonte.resumo) : cobertura[estado];
-        return `${controle}<div class="casoDica" id="${id}" role="tooltip" popover="manual">
-            <b>${nome}</b><span>${esc(resumo)}</span>
-            <strong>${fonte ? "Abrir na Ficha" : "Consultar" + custo(tipo, key)}</strong></div>`;
+        return `<a ${atributos} aria-describedby="${id}" href="#caso/${Number(caso.id)}/${key}">${desenho}</a><div class="casoDica" id="${id}" role="tooltip" popover="manual">
+            <b>${nome}</b><span>${esc(resumo)}</span><strong>Abrir no Quadro</strong></div>`;
     }
 
     function fecharDica() {
@@ -179,20 +189,14 @@ window.estudioCasos = function ({
         dica.style.top = Math.max(8, y) + "px";
     }
 
-    function proximo(caso, grupos, tipo) {
-        const resumo = nome => `<a class="casoPasso" href="#resumo/${Number(caso.id)}">${nome}</a>`;
-        if (!caso.ficha_id && (caso.placa || caso.telefone)) {
-            const servico = caso.placa ? 1 : 2;
-            return `<button class="casoPasso" type="button" data-atalho="${servico}" data-valor="${esc(caso.placa || caso.telefone)}">
-                ${caso.placa ? "Identificar Dono" : "Identificar Titular"}</button>`;
-        }
-        if (!caso.alvo_documento) return resumo("Escolher a Pessoa");
-        if (caso.situacao === "consultando") return resumo("Ver o Que Chegou");
-        if (caso.situacao === "concluido" || !caso.ficha_id) return resumo("Abrir Caso");
-        const falta = goals.find(g => !grupos.has(g.key));
-        if (!falta) return `<a class="casoPasso" href="#perfil/${Number(caso.ficha_id)}">Abrir Ficha</a>`;
-        return `<button class="casoPasso" type="button" data-consultar="${falta.key}">${rotulo(familias.rotulo(falta.key))}</button>
-            ${custo(tipo, falta.key)}`;
+    function abrir(caso) {
+        const id = Number(caso.id);
+        const nome = esc(texto(caseIdentity(caso)[0]));
+        const ficha = caso.ficha_id
+            ? `<a class="casoVerFicha" href="#perfil/${Number(caso.ficha_id)}" aria-label="Ver Ficha de ${nome}">`
+            : `<a class="casoVerFicha" role="link" aria-disabled="true" title="Ainda sem ficha" aria-label="Ver Ficha de ${nome}, ainda sem ficha">`;
+        return `<div class="casoAbrir">${ficha}${icon("ficha", folha)}Ver Ficha</a>
+            <a class="casoQuadro" href="#caso/${id}" aria-label="Ver Quadro de ${nome}">${icon("rede")}Ver Quadro</a></div>`;
     }
 
     function linha(caso) {
@@ -200,10 +204,10 @@ window.estudioCasos = function ({
         const grupos = caso.ficha_id ? agrupar(caso, tipo) : new Map();
         return `<tr data-caso="${Number(caso.id)}" data-ficha="${Number(caso.ficha_id) || ""}">
             <th scope="row">${identidade(caso)}</th>
-            <td><div class="casoFontes">${goals.map(g => quadrado(caso, g, grupos.get(g.key), tipo)).join("")}</div></td>
-            <td>${achado(caso)}</td>
-            <td>${situacao(caso)}</td>
-            <td><div class="casoAcoes">${proximo(caso, grupos, tipo)}${menu(caso)}</div></td>
+            <td><div class="casoFontes">${goals.map(g => quadrado(caso, g, grupos.get(g.key))).join("")}</div>${maisPessoas(caso)}</td>
+            <td>${achado(caso, tipo)}</td>
+            <td>${situacao(caso, null, goals.find(g => !grupos.has(g.key)))}</td>
+            <td>${abrir(caso)}</td>
         </tr>`;
     }
 
@@ -220,7 +224,7 @@ window.estudioCasos = function ({
     function rodape(paginacao = "") {
         return `<div class="casosRodape"><div class="casosTeclas">
             <span><kbd>/</kbd> Buscar</span><span><kbd>↑</kbd> <kbd>↓</kbd> Navegar</span>
-            <span><kbd>Enter</kbd> Abrir Caso</span><span><kbd>N</kbd> Novo Caso</span>
+            <span><kbd>Enter</kbd> Ver Quadro</span><span><kbd>F</kbd> Ver Ficha</span><span><kbd>N</kbd> Novo Caso</span>
         </div>${paginacao}</div>`;
     }
 
@@ -228,12 +232,14 @@ window.estudioCasos = function ({
         fecharDica();
         for (const contador of tela.querySelectorAll("[data-filtro] span")) contador.innerHTML = barra(12);
         const texto = (...larguras) => `<div class="es-texto">${larguras.map(l => barra(l)).join("")}</div>`;
+        // Duas caixas do tamanho de Ver Ficha e Ver Quadro, na mesma grade dos links.
+        const link = () => caixa("100%", "var(--controle-abrir)");
         return tabela(repetir(ultimaQuantidade, i => `<tr aria-hidden="true">
             <th>${linhaEsqueleto(caixa(40, 40, 10) + texto(i % 2 ? "76%" : "92%", "66%"), "casoIdentidade")}</th>
             <td><div class="casoFontes">${repetir(goals.length, () => caixa("100%", "var(--lado-fonte)", 7))}</div></td>
-            <td><div class="casoAchado">${texto("54%", i % 2 ? "96%" : "82%", "38%")}</div></td>
+            <td><div class="casoAchado">${caixa(28, 28, 8)}${texto("54%", i % 2 ? "96%" : "82%", "38%")}</div></td>
             <td>${texto("86%", "62%")}</td>
-            <td><div class="casoAcoes">${caixa("100%", 44)}${caixa(44)}</div></td>
+            <td><div class="casoAbrir">${link()}${link()}</div></td>
         </tr>`)) + rodape(ultimaPaginacao ? caixa(125, 30) : "");
     }
 
@@ -260,6 +266,8 @@ window.estudioCasos = function ({
                     estado.outerHTML = lote.erro
                         ? situacao({ situacao: "andamento" }, lote.situacao)
                         : situacao({ situacao: "novidade" }, "Consulta terminou");
+                    const avatar = linha.querySelector(".casoIdentidade .casoAvatar");
+                    if (!lote.erro && !avatar.querySelector(".casoNovo")) avatar.insertAdjacentHTML("beforeend", pontoNovo);
                 }
                 continue;
             }
@@ -293,7 +301,6 @@ window.estudioCasos = function ({
         novidades.clear();
         mostrarAviso();
         for (const lote of lotes.values()) atualizarLinhas(lote);
-        carregarCustos();
     }
 
     function carregar() {
@@ -320,30 +327,20 @@ window.estudioCasos = function ({
         });
     }
 
-    async function alterar(botao) {
-        const id = botao.closest("[data-caso]").dataset.caso;
-        const revisao = Number(botao.dataset.revisao);
-        const atual = tela;
-        botao.closest("[popover]").hidePopover();
-        botao.disabled = true;
-        try {
-            await api("/caso/" + id, { revisao, resumo: true, layout: { situacao: botao.dataset.alterar } }, "PUT");
-        } catch (erro) {
-            if (atual !== tela) return;
-            if (erro.status !== 409) return toast(erro.message);
-            invalidar();
-            toast("Este caso mudou em outra janela. Confira a situação atualizada.");
-        } finally {
-            botao.disabled = false;
-        }
-        if (atual === tela) await carregar();
-    }
-
     function filtrar(valor) {
         filtro = valor;
         pagina = 1;
         for (const b of tela.querySelectorAll("[data-filtro]")) b.ariaPressed = String(b.dataset.filtro === filtro);
         carregar();
+    }
+
+    // Um único ouvinte para a tabela. Link, botão e campo seguem o próprio destino. Texto
+    // selecionado, tecla modificadora ou outro botão do mouse não navegam pela linha.
+    function abrirLinha(e) {
+        const linha = e.target.closest("tbody tr[data-caso]");
+        if (!linha || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        if (e.target.closest("a[href], button, input, select, textarea, label") || !getSelection().isCollapsed) return;
+        location.hash = "#caso/" + Number(linha.dataset.caso);
     }
 
     function mostrar(main) {
@@ -398,19 +395,13 @@ window.estudioCasos = function ({
         main.onclick = e => {
             fecharDica();
             const botao = e.target.closest("button");
-            if (!botao) return;
+            if (!botao) return abrirLinha(e);
             if (botao.hasAttribute("data-limpar")) {
                 campo.value = busca = "";
                 $(".casosOpcoes").scrollLeft = 0;
                 filtrar("todos");
                 campo.focus();
             } else if (botao.dataset.filtro) filtrar(botao.dataset.filtro);
-            else if (botao.dataset.consultar) consultas.consultarPessoa({
-                casoId: Number(botao.closest("[data-caso]").dataset.caso),
-                pessoaId: Number(botao.closest("[data-caso]").dataset.ficha), familia: botao.dataset.consultar,
-            });
-            else if (botao.dataset.atalho) consultas.open(Number(botao.dataset.atalho), null, { valor: botao.dataset.valor });
-            else if (botao.dataset.alterar) alterar(botao);
             else if (botao.matches("[data-recarregar], [data-mostrar]")) carregar();
         };
         return carregar();
@@ -424,7 +415,6 @@ window.estudioCasos = function ({
         pararLotes = null;
         lotes.clear();
         novidades.clear();
-        catalogos.clear();
         tela = null;
         clearTimeout(timer);
         versao++;

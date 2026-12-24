@@ -199,8 +199,10 @@ window.estudioAcervo = function ({
         },
     });
     const casos = window.estudioCasos({
-        api, esc, icon, invalidar, toast, day, field, caseIdentity, compactDocument, normalizeText, consultas, goals,
+        api, esc, icon, day, field, caseIdentity, compactDocument, normalizeText, consultas, goals,
         primeiroCaso: () => inicioInvestigacao(true),
+        // A mesma função de iniciais da gaveta de Adicionar (estudio-alvo-ui.js), exposta pelo módulo.
+        iniciais: valor => window.EstudioAlvos?.iniciais(valor) || "",
     });
     window.estudioAcervo.alvos = {
         consultarPessoa: consultas.consultarPessoa,
@@ -1165,7 +1167,7 @@ window.estudioAcervo = function ({
         if (root.hidden || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing ||
             !["casos", "consultas"].includes(activeRoute)) return;
         const shadow = $("#workspace")?.shadowRoot;
-        if (document.querySelector("dialog[open], .casoMenu:popover-open") || shadow?.querySelector("dialog[open]")) return;
+        if (document.querySelector("dialog[open]") || shadow?.querySelector("dialog[open]")) return;
         const alvo = e.composedPath()[0];
         const naBusca = alvo.id === "caseSearch";
         if (alvo.isContentEditable || (alvo.matches("input, textarea, select") && !(naBusca && e.key === "ArrowDown"))) return;
@@ -1176,16 +1178,24 @@ window.estudioAcervo = function ({
             e.preventDefault();
             busca.focus();
         } else if (activeRoute === "casos") {
+            const linha = alvo.closest?.("tr[data-caso]");
             if (e.key.toLowerCase() === "n" && !e.repeat) {
                 e.preventDefault();
                 openNew();
+            } else if (e.key.toLowerCase() === "f" && !e.repeat) {
+                // F abre a Ficha da linha em foco pelo próprio Ver Ficha, que leva o caso junto.
+                // Sem ficha, nada acontece.
+                const ficha = linha?.querySelector(".casoVerFicha[href]");
+                if (!ficha) return;
+                e.preventDefault();
+                ficha.click();
             } else if (["ArrowUp", "ArrowDown"].includes(e.key)) {
-                const linha = alvo.closest("tr[data-caso]");
                 if (!linha && !naBusca) return;
                 const destino = naBusca ? $("#results tr[data-caso]") :
                     e.key === "ArrowDown" ? linha.nextElementSibling : linha.previousElementSibling;
                 e.preventDefault();
-                destino?.querySelector(".casoNome")?.focus();
+                // As setas param em Ver Quadro, e Enter abre o Quadro pelo próprio link.
+                destino?.querySelector(".casoQuadro")?.focus();
             }
         }
     });

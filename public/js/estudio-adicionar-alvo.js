@@ -997,7 +997,7 @@ function abrirAchado(botao) {
   abrir({ valor, nome: rotulo, achado, foco: botao });
 }
 
-window.EstudioAlvos = { abrir, listarGuardados, reconhecer, botaoAchado, abrirAchado };
+window.EstudioAlvos = { abrir, listarGuardados, reconhecer, botaoAchado, abrirAchado, iniciais };
 instalarBusca(abrir);
 
 // O mesmo cabeçalho serve também Processos e os painéis do Estúdio.
