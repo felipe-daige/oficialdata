@@ -28,7 +28,7 @@ const exemplos = {
         nota: "Entorno indica proximidade de um bem protegido.",
     },
     // A tela de Certidões não monta sem a lista: a Prévia some em vez de mostrar a tela genérica.
-    certidao_quebrada: { dados: { final: true, fontes: [], detalhe: {} } },
+    certidao_quebrada: { dados: { detalhe: { certidoes: null } } },
 };
 
 const capturar = async (page, nome) => {
@@ -144,6 +144,65 @@ try {
         console.log("estudio-previa", width, tema, "OK");
         await page.close();
     }
+    await todosOsExemplos();
 } finally {
     await browser.close();
+}
+
+// Cada exemplo do arquivo real monta a sua tela: família com dados, ou cartão de texto.
+// PREVIA_FAMILIA=<família|texto> roda só um grupo.
+async function todosOsExemplos() {
+    const largura = Number(process.env.PREVIA_LARGURA || 1366), tema = process.env.PREVIA_TEMA || "claro";
+    const page = await browser.newPage({ viewport: { width: largura, height: 900 } });
+    const erros = [], capturadas = new Set();
+    page.on("pageerror", e => erros.push(e.message));
+    await page.route("http://localhost/images/**", route => route.fulfill({ path: "public" + new URL(route.request().url()).pathname }));
+    await page.route("http://localhost/", route => route.fulfill({ contentType: "text/html",
+        body: "<!doctype html><html><body>" + componentes("<x-estudio.header />") + template + "</body></html>" }));
+    await page.goto("http://localhost/");
+    for (const css of ["estudio-base", "estudio", "estudio-navegacao"]) await page.addStyleTag({ path: "public/css/" + css + ".css" });
+    for (const js of ["estudio-exemplos", ...scripts]) await page.addScriptTag({ path: "public/js/" + js + ".js" });
+    if (tema === "escuro") await page.evaluate(() => document.body.classList.add("dark"));
+    const chaves = await page.evaluate(() => Object.keys(window.estudioExemplos));
+    const filtro = process.env.PREVIA_FAMILIA;
+    let n = 0;
+    for (const chave of chaves) {
+        const caso = await page.evaluate(chave => {
+            const tipos = /_pj$|_cnpj$/.test(chave) ? ["PJ"] : ["PF", "PJ"];
+            const familia = window.estudioFamilias({}).familiaDoCatalogo(chave, tipos[0]);
+            document.querySelector("#workspace")?.remove();
+            const host = document.createElement("div");
+            host.id = "workspace";
+            document.body.append(host);
+            const shadow = host.attachShadow({ mode: "open" });
+            shadow.append(document.querySelector("#catalogTemplate").content.cloneNode(true));
+            shadow.querySelector(".surface")?.classList.toggle("dark", document.body.classList.contains("dark"));
+            const item = { chave, nome: "Fonte em Teste", grupo: "Teste", estado: "disponivel", marca: { nome: "Teste" }, valor: 2, tipos, pf: [], requisitos: [] };
+            window.estudioCatalogo({ shadow, data: { itens: [item] }, fichas: { pessoas: [] },
+                familiaDoCatalogo: (k, t) => window.estudioFamilias({}).familiaDoCatalogo(k, t) });
+            const e = window.estudioExemplos[chave];
+            return { familia: familia || "texto", formato: e.dados ? "dados" : e.titulo ? "texto" : "antigo" };
+        }, chave);
+        if (filtro && caso.familia !== filtro) continue;
+        n++;
+        assert.equal(caso.formato, caso.familia === "texto" ? "texto" : "dados", chave);
+        await page.locator("#workspace >> #list .detailsIcon").click();
+        const previa = page.locator("#workspace >> #drawer .previaResultado");
+        await previa.locator(caso.familia === "texto" ? ".cartaoPrevia" : ".resultadoFamilia").waitFor({ timeout: 5000 })
+            .catch(() => assert.fail(chave + ": a Prévia não montou a tela " + caso.familia));
+        assert.doesNotMatch(await previa.innerHTML(), /{{|undefined|NaN/, chave);
+        assert.deepEqual(await conferirCaixa(previa), [], chave);
+        // CSS do catálogo não pode tirar peça da tela do lugar (o aside da barra lateral antiga fazia isso).
+        assert.deepEqual(await previa.evaluate(el => [...el.querySelectorAll("*")]
+            .filter(n => ["fixed", "sticky"].includes(getComputedStyle(n).position)).map(n => n.className)), [], chave);
+        if (process.env.ESTUDIO_CAPTURAS && !capturadas.has(caso.familia)) {
+            capturadas.add(caso.familia);
+            await page.waitForTimeout(800);
+            await page.screenshot({ path: `${process.env.ESTUDIO_CAPTURAS}/familia-${caso.familia}-${largura}-${tema}.png` });
+        }
+    }
+    assert.ok(n > 0, "nenhum exemplo no filtro " + filtro);
+    assert.deepEqual(erros, []);
+    console.log("estudio-previa exemplos OK", n);
+    await page.close();
 }
