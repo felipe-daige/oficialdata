@@ -20,7 +20,7 @@ it('mede os quatro contratos sem documento e sem bloquear as bases restantes', f
         };
         expect(CanariosHttpPublicos::interpretar($spec, 200, json_encode($corpo))['estado'])->toBe('VIVO')
             ->and(CanariosHttpPublicos::interpretar($spec, 200, '<html/>')['estado'])->toBe('CONTRATO_ALTERADO')
-            ->and($mapa[$chave])->toBe(in_array($servidor, ['ibama', 'inde']) ? ['ambiental_documento'] : [])
+            ->and($mapa[$chave])->toBe(in_array($servidor, ['ibama', 'inde']) ? ['ambiental_documento', 'mapa_propriedade'] : ['mapa_propriedade'])
             ->and($spec['derruba_venda'])->toBeFalse();
     }
 });

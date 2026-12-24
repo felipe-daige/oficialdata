@@ -31,7 +31,10 @@ final class LeitorWmsPonto extends LeitorGeo
         }
         foreach ($pontos as [$lon, $lat]) {
             foreach ($this->porPonto($lon, $lat) as $feicao) {
-                $id = $feicao['id'] ?? throw new OrigemIndisponivel($this->camada['rotulo']);
+                // GeoServer pode trocar o FID entre pixels; use o identificador da própria camada.
+                $campoId = $this->camada['campo_id'] ?? null;
+                $id = ($campoId === null ? null : ($feicao['properties'][$campoId] ?? null))
+                    ?? $feicao['id'] ?? throw new OrigemIndisponivel($this->camada['rotulo']);
                 $resultado[$id] = $feicao;
             }
         }
