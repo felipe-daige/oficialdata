@@ -48,8 +48,8 @@ it('encontra o embargo real em Jaborandi e mede desmatamento PRODES publicado ap
         ->and($resultado['resumo']['Embargo'])->toStartWith('sim (1')
         ->and($resultado['temas']['embargos']['feicoes'][0]['numero'])->toBe('8FLSO6L2')
         ->and($resultado['temas']['prodes']['anos'][2012]['area_estimativa_ha'])->toBeGreaterThan(0)
-        ->and($resultado['resumo']['Desmatamento após 22/07/2008'])->toContain('ha (estimativa)')
-        ->and($resultado['resumo']['Desmatamento após 31/12/2020'])->toBe('não')
+        ->and($resultado['resumo']['Desmatamento após 22/07/2008 (PRODES 2009 em diante)'])->toContain('ha (estimativa)')
+        ->and($resultado['resumo']['Desmatamento após 31/12/2020 (PRODES 2021 em diante)'])->toBe('não')
         ->and($resultado['imovel']['aviso_area'])->toContain('5%')
         ->and($resultado['parcial'])->toBeFalse()
         ->and($resultado['medicao']['chamadas'])->toBe(34);
@@ -147,22 +147,39 @@ it('estima outros CARs e guarda só cinquenta feições, com contagem das omitid
         ->and($resultado['temas']['cars']['percentual_estimativa'])->toBe(50.0);
 });
 
-it('usa a data da imagem nos cortes, indica 2008 sem dia e não duplica áreas iguais', function () {
+it('usa o ano do incremento PRODES nos dois recortes', function (int $ano, string $dataImagem, array $recortes) {
+    $prodes = fixtureMapaRural('prodes-cerrado');
+    $prodes['features'][0]['properties']['year'] = $ano;
+    $prodes['features'][0]['properties']['class_name'] = "d$ano";
+    $prodes['features'][0]['properties']['image_date'] = $dataImagem;
+
+    $resultado = consultarMapaRural('sucesso', ['prodes' => Http::response($prodes)]);
+    $tema = $resultado['temas']['prodes'];
+
+    expect(array_keys($tema['anos']))->toBe([$ano])
+        ->and(array_keys($tema['recortes']))->toBe($recortes)
+        ->and($tema['feicoes'][0])->not->toHaveKey('data_imagem');
+})->with([
+    'd2008 com imagem após 22/07' => [2008, '2008-07-24', []],
+    'd2009 entra no recorte de 2008' => [2009, '2009-07-24', [2008]],
+    'd2020 com imagem em 2021' => [2020, '2021-01-01', [2008]],
+    'd2021 com imagem no fim de 2020' => [2021, '2020-12-31', [2008, 2020]],
+]);
+
+it('não duplica áreas iguais nos totais dos recortes PRODES', function () {
     $prodes = fixtureMapaRural('prodes-cerrado');
     $modelo = $prodes['features'][0];
     $prodes['features'] = [];
-    foreach ([[2008, '2008-07-22'], [2008, null], [2020, '2020-12-31'], [2021, '2021-01-01'], [2022, '2022-04-15']] as $i => [$ano, $data]) {
+    foreach ([2008, 2020, 2021, 2022] as $i => $ano) {
         $feicao = $modelo;
         $feicao['id'] = "yearly_deforestation.$i";
         $feicao['properties']['year'] = $ano;
-        $feicao['properties']['image_date'] = $data;
         $prodes['features'][] = $feicao;
     }
     $prodes['totalFeatures'] = $prodes['numberMatched'] = $prodes['numberReturned'] = count($prodes['features']);
     $resultado = consultarMapaRural('sucesso', ['prodes' => Http::response($prodes)]);
     $tema = $resultado['temas']['prodes'];
-    expect($tema['total'])->toBe(5)
-        ->and($tema['feicoes_2008_sem_data'])->toBe(1)
+    expect($tema['total'])->toBe(4)
         ->and($tema['recortes'][2008]['area_estimativa_ha'])->toBeGreaterThan(0)
         ->and($tema['recortes'][2020]['area_estimativa_ha'])->toBe($tema['anos'][2021]['area_estimativa_ha'])
         ->and($tema['recortes'][2008]['area_estimativa_ha'])->toBe($tema['recortes'][2020]['area_estimativa_ha']);

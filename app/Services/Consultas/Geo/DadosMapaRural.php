@@ -42,7 +42,6 @@ final class DadosMapaRural
             'prodes' => [
                 'ano' => filter_var($p['year'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1900, 'max_range' => 2100]])
                     ?: throw new InvalidArgumentException('Ano PRODES inválido.'),
-                'data_imagem' => self::dataIso($p['image_date'] ?? null),
                 'classe' => $p['class_name'] ?? null,
                 'area_informada_km2' => $p['area_km'] ?? null,
             ],

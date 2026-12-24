@@ -99,9 +99,11 @@ PRODES consulta só camadas cujo `LatLongBoundingBox` publicado no WFS toca o bb
 Os valores do `GetCapabilities` foram conferidos em 24/12/2026 e ficam em
 [camadas_geo.php](../../../config/camadas_geo.php). Bboxes de biomas podem se cruzar.
 Os totais anuais e dos cortes usam união dos pontos cobertos para evitar dupla contagem.
-As datas de detecção em imagem são comparadas com 22/07/2008 e 31/12/2020. Sem data de imagem,
-o ano agregado entra após o corte apenas se for posterior ao ano do marco. Feições de 2008
-sem data são indicadas separadamente. Estimativas e datas orientam a diligência.
+O incremento PRODES de um ano cobre o intervalo entre duas imagens anuais. O mapa usa o
+ano do incremento. Para o marco de 22/07/2008 da moratória da soja, a ficha soma **PRODES
+2009 em diante**, excluindo o d2008 mesmo quando a imagem é de 24/07/2008. Para o marco de
+31/12/2020, a ficha soma **PRODES 2021 em diante**. Esse recorte é conservador porque o
+incremento de 2021 inclui agosto a dezembro de 2020.
 
 Com achado e camada faltante, o bloco devolve `SUCESSO` parcial. Sem achado e com camada
 faltante, devolve `INDETERMINADO`. Cada tema lista a origem que faltou ou o limite atingido.

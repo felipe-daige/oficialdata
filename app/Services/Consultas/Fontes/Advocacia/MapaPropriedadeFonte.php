@@ -122,9 +122,6 @@ final class MapaPropriedadeFonte extends FonteDadosInfoSimples implements FonteC
                 foreach ($dados['anos'] as $ano => $anoDados) {
                     $linhas[] = $ano.': '.$this->area($anoDados['area_estimativa_ha']);
                 }
-                if ($dados['feicoes_2008_sem_data'] > 0) {
-                    $linhas[] = $dados['feicoes_2008_sem_data'].' registro(s) de 2008 sem data de imagem para comparar com o corte de julho.';
-                }
             }
             foreach ($dados['feicoes'] as $feicao) {
                 $linhas[] = $this->linhaDaFeicao($feicao);
@@ -154,7 +151,7 @@ final class MapaPropriedadeFonte extends FonteDadosInfoSimples implements FonteC
             'processo' => 'Processo', 'situacao' => 'Situação', 'situacao_desmatamento' => 'Situação do desmatamento',
             'infracao' => 'Infração', 'ato_criacao' => 'Ato de criação',
             'categoria' => 'Categoria', 'grupo' => 'Grupo', 'etnia' => 'Etnia', 'fase' => 'Fase', 'modalidade' => 'Modalidade',
-            'ano' => 'Ano', 'classe' => 'Classe', 'data_imagem' => 'Data da imagem',
+            'ano' => 'Ano', 'classe' => 'Classe',
         ] as $campo => $rotulo) {
             $valor = $feicao[$campo] ?? null;
             if ($valor !== null && $valor !== '') {
@@ -186,10 +183,13 @@ final class MapaPropriedadeFonte extends FonteDadosInfoSimples implements FonteC
         foreach (ConsultaMapaRural::TEMAS as $tema => $rotulo) {
             $dados = $temas[$tema];
             if ($tema === 'prodes') {
-                foreach (['2008' => 'Desmatamento após 22/07/2008', '2020' => 'Desmatamento após 31/12/2020'] as $ano => $legenda) {
+                foreach ([
+                    2008 => 'Desmatamento após 22/07/2008 (PRODES 2009 em diante)',
+                    2020 => 'Desmatamento após 31/12/2020 (PRODES 2021 em diante)',
+                ] as $ano => $legenda) {
                     $texto = isset($dados['recortes'][$ano])
                         ? $this->area($dados['recortes'][$ano]['area_estimativa_ha'])
-                        : ($ano === 2008 && $dados['feicoes_2008_sem_data'] > 0 ? 'registros de 2008 sem data da imagem' : 'não');
+                        : 'não';
                     $resumo[$legenda] = $this->comCobertura($texto, isset($dados['recortes'][$ano]), $dados);
                 }
 

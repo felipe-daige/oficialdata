@@ -111,7 +111,7 @@ final class ConsultaMapaRural
         OrcamentoGeo $orcamento,
     ): array {
         $feicoes = $faltantes = $cobertura = $anos = $recortes = [];
-        $total = $semGeometria = $semData2008 = 0;
+        $total = $semGeometria = 0;
         if ($tema === 'prodes' && $camadas === []) {
             $faltantes[] = 'não consultado: imóvel fora da cobertura publicada pelo INPE';
         }
@@ -134,14 +134,11 @@ final class ConsultaMapaRural
                     if ($tema === 'prodes') {
                         $ano = $dados['ano'];
                         $anos[$ano] = ($anos[$ano] ?? []) + $indices;
-                        foreach (['2008' => '2008-07-22', '2020' => '2020-12-31'] as $chave => $corte) {
-                            $depois = $dados['data_imagem'] === null ? $ano > (int) $chave : $dados['data_imagem'] > $corte;
-                            if ($depois) {
-                                $recortes[$chave] = ($recortes[$chave] ?? []) + $indices;
+                        // O incremento anual cobre o intervalo entre duas imagens.
+                        foreach ([2008, 2020] as $marco) {
+                            if ($ano > $marco) {
+                                $recortes[$marco] = ($recortes[$marco] ?? []) + $indices;
                             }
-                        }
-                        if ($ano === 2008 && $dados['data_imagem'] === null) {
-                            $semData2008++;
                         }
                     }
                     if (count($feicoes) < self::LIMITE_FEICOES) {
@@ -179,7 +176,6 @@ final class ConsultaMapaRural
         if ($tema === 'prodes') {
             $resultado['anos'] = array_map(fn ($pontos) => $this->estimativa($pontos, $grade, $area), $anos);
             $resultado['recortes'] = array_map(fn ($pontos) => $this->estimativa($pontos, $grade, $area), $recortes);
-            $resultado['feicoes_2008_sem_data'] = $semData2008;
             $resultado['camadas_selecionadas'] = array_column($camadas, 'rotulo');
         }
 
