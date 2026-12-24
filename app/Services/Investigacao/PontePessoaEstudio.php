@@ -31,7 +31,7 @@ final class PontePessoaEstudio
      *
      * @param  list<array{id?: int, documento?: string, nome?: string}>  $pessoas
      */
-    public function lote(AccountContext $conta, array $pessoas, bool $previa, ?int $casoId, ?string $finalidade): array
+    public function lote(AccountContext $conta, array $pessoas, bool $previa, ?int $casoId, ?string $finalidade, bool $clienteSemEmpresa = false): array
     {
         $dono = $conta->owner();
         $caso = $casoId === null ? null : Investigacao::where('user_id', $dono->id)->findOrFail($casoId);
@@ -67,13 +67,13 @@ final class PontePessoaEstudio
             throw ValidationException::withMessages(['finalidade' => $erro]);
         }
 
-        return DB::transaction(function () use ($dono, $conta, $casoId, $finalidade, $pedido, $docs, $fichas) {
+        return DB::transaction(function () use ($dono, $conta, $casoId, $finalidade, $pedido, $docs, $fichas, $clienteSemEmpresa) {
             $ids = $fichas->flip()->all() + $this->pessoas->existentes($dono->id, $docs);
             // Ordem estável de bloqueio mesmo em pedidos com listas invertidas.
             ksort($pedido, SORT_STRING);
             foreach ($pedido as ['documento' => $doc, 'nome' => $nome]) {
                 $ids[$doc] ??= $this->pessoas->cadastrar($dono->id, $doc, $nome)['id'];
-                $this->resolver($conta, $ids[$doc], $casoId, $finalidade, $nome);
+                $this->resolver($conta, $ids[$doc], $casoId, $finalidade, $nome, $clienteSemEmpresa);
             }
             $resposta = $this->cadastro->localizarLote($dono, $docs);
             foreach ($resposta['encontrados'] as $indice => $alvo) {
@@ -90,10 +90,11 @@ final class PontePessoaEstudio
         ?int $casoId = null,
         ?string $finalidade = null,
         ?string $nome = null,
+        bool $clienteSemEmpresa = false,
     ): Cliente|Participante {
         $dono = $conta->owner();
 
-        return DB::transaction(function () use ($dono, $pessoaId, $casoId, $finalidade, $nome) {
+        return DB::transaction(function () use ($dono, $pessoaId, $casoId, $finalidade, $nome, $clienteSemEmpresa) {
             $caso = $casoId === null ? null : Investigacao::where('user_id', $dono->id)->lockForUpdate()->findOrFail($casoId);
             $ficha = DB::table('pessoas')->where(['user_id' => $dono->id, 'id' => $pessoaId]);
             $doc = $ficha->firstOrFail(['documento'])->documento;
@@ -120,7 +121,8 @@ final class PontePessoaEstudio
 
             $nome = $pessoa->nome ?: (trim((string) $nome) ?: null);
             $finalidade = $caso?->finalidadeDeclarada() ?? trim((string) $finalidade);
-            if ($destino === VinculoParticipante::NOVO_CLIENTE && ! $alvo instanceof Cliente) {
+            if (($destino === VinculoParticipante::NOVO_CLIENTE && ! $alvo instanceof Cliente)
+                || (! $alvo && ! $raiz && $clienteSemEmpresa && ! $dono->empresaPropria())) {
                 $alvo = $this->cadastro->criarCliente($dono, $tipo, $doc, $nome ?: $alvo?->razao_social, $finalidade, $caso);
             } elseif (! $alvo) {
                 $responsavel = $raiz ?? $this->cadastroDaConta($dono);

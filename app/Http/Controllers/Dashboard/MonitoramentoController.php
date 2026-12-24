@@ -279,9 +279,9 @@ class MonitoramentoController extends Controller
                         && $a->proxima_execucao_em->lt($fimCiclo),
                     'custo_ciclo' => $custoCiclo,
                     // Estimativa mensal: ciclos que cabem em 30 dias × custo do ciclo.
-                    'custo_mes' => round($custoCiclo * ($estimativa && ! $a->ehRenovacao()
-                        ? $estimativa->varredurasPorMes($a->frequencia_dias)
-                        : 30 / max(1, (int) $a->frequencia_dias)), 2),
+                    'custo_mes' => $estimativa && ! $a->ehRenovacao()
+                        ? $estimativa->projetarCicloMensal($custoCiclo, $a->frequencia_dias)
+                        : round($custoCiclo * 30 / max(1, (int) $a->frequencia_dias), 2),
                     'frequencia_dias' => max(1, (int) $a->frequencia_dias),
                     'ultima' => $ultima ? [
                         'executado_em' => $ultima->executado_em?->format('d/m/Y H:i'),
@@ -645,7 +645,7 @@ class MonitoramentoController extends Controller
     /**
      * Cria assinatura de monitoramento para um ou mais participantes.
      */
-    public function criarAssinatura(Request $request)
+    public function criarAssinatura(Request $request, ?Carbon $primeiraNoEstudio = null, ?string $tipoNoEstudio = null)
     {
         if (! Auth::check()) {
             return response()->json([
@@ -694,7 +694,7 @@ class MonitoramentoController extends Controller
         // nº de matrícula/CAR/ano entrava, o ciclo disparava sem o campo e a consulta falhava
         // todo ciclo — 3 falhas seguidas pausam a assinatura sozinha.
         if ($alaCarte) {
-            $barradas = $catalogo->fontesNaoMonitoraveis($fontesInput);
+            $barradas = $catalogo->fontesNaoMonitoraveis($fontesInput, $tipoNoEstudio);
             if ($barradas !== []) {
                 $detalhes = [];
                 foreach ($barradas as $chave => $motivo) {
@@ -835,8 +835,10 @@ class MonitoramentoController extends Controller
 
         try {
             DB::beginTransaction();
+            User::whereKey($user->id)->lockForUpdate()->firstOrFail();
 
             $assinaturasCriadas = 0;
+            $nova = null;
             $jaExistentes = 0;
             $bloqueadosPorLimite = 0;
 
@@ -854,6 +856,7 @@ class MonitoramentoController extends Controller
                 $assinaturaExistente = MonitoramentoAssinatura::where('participante_id', $participante->id)
                     ->where('user_id', $user->id)
                     ->whereIn('status', ['ativo', 'pausado'])
+                    ->when($primeiraNoEstudio, fn ($q) => $q->where('modo', MonitoramentoAssinatura::MODO_FREQUENCIA))
                     ->first();
 
                 if ($assinaturaExistente) {
@@ -870,7 +873,7 @@ class MonitoramentoController extends Controller
 
                 // Converter frequência para dias
                 $frequenciaDias = $this->frequenciaParaDias($frequencia);
-                $proximaExecucao = Carbon::now()->addDays($frequenciaDias)->setTime(8, 0, 0);
+                $proximaExecucao = $primeiraNoEstudio ?? Carbon::now()->addDays($frequenciaDias)->setTime(8, 0, 0);
 
                 // Criar assinatura
                 $nova = MonitoramentoAssinatura::create([
@@ -895,6 +898,7 @@ class MonitoramentoController extends Controller
                 $assinaturaExistente = MonitoramentoAssinatura::where('cliente_id', $cliente->id)
                     ->where('user_id', $user->id)
                     ->whereIn('status', ['ativo', 'pausado'])
+                    ->when($primeiraNoEstudio, fn ($q) => $q->where('modo', MonitoramentoAssinatura::MODO_FREQUENCIA))
                     ->first();
 
                 if ($assinaturaExistente) {
@@ -918,7 +922,7 @@ class MonitoramentoController extends Controller
                     'fontes' => $alaCarte ? $fontesInput : null,
                     'frequencia_dias' => $frequenciaDias,
                     'status' => 'ativo',
-                    'proxima_execucao_em' => Carbon::now()->addDays($frequenciaDias)->setTime(8, 0, 0),
+                    'proxima_execucao_em' => $primeiraNoEstudio ?? Carbon::now()->addDays($frequenciaDias)->setTime(8, 0, 0),
                 ]);
 
                 if ($capConsumo > 0 && $nova->custoCiclo() > $capConsumo) {
@@ -994,6 +998,7 @@ class MonitoramentoController extends Controller
                 'success' => true,
                 'message' => $msg,
                 'criadas' => $assinaturasCriadas,
+                ...($primeiraNoEstudio ? ['assinatura_id' => $nova?->id] : []),
                 'ja_existentes' => $jaExistentes,
                 'bloqueados_limite' => $bloqueadosPorLimite,
                 'aviso' => $algumaExcedeCap
@@ -1232,7 +1237,7 @@ class MonitoramentoController extends Controller
      * diff — quem quisesse pagar MENOS pagaria mais para chegar lá, e voltaria a receber alerta
      * de mudança que já conhecia. Mesmo desenho de `VigilanciaController::cadencia`.
      */
-    public function alterarFrequencia(Request $request, $id)
+    public function alterarFrequencia(Request $request, $id, ?array $fontesEstudio = null)
     {
         if (! Auth::check()) {
             return response()->json([
@@ -1281,20 +1286,25 @@ class MonitoramentoController extends Controller
         }
 
         $frequenciaDias = $this->frequenciaParaDias($frequencia);
-        if ($barrada = $this->motivoCadenciaBarrada($user, $frequenciaDias, $this->ehProdutoGratuito($assinatura))) {
+        if ($barrada = $this->motivoCadenciaBarrada($user, $frequenciaDias, $fontesEstudio === null && $this->ehProdutoGratuito($assinatura))) {
             return response()->json([
                 'success' => false,
                 'error' => $barrada,
             ], Response::HTTP_FORBIDDEN);
         }
 
+        $mudouFrequencia = $assinatura->frequencia_dias !== $frequenciaDias;
         $assinatura->frequencia_dias = $frequenciaDias;
+        if ($fontesEstudio !== null) {
+            $assinatura->fontes = $fontesEstudio;
+            $assinatura->plano_id = null;
+        }
 
         // Reagenda a partir da última execução REAL, nunca de agora. Afrouxar a cadência não pode
         // devolver ao cliente uma verificação que ele já teve; apertá-la não pode fazer a próxima
         // cair no passado, senão o sweep pegaria a linha no ato e a troca viraria uma varredura
         // extra cobrada por engano. Sem execução anterior gravada, a base é agora.
-        if ($assinatura->status === 'ativo') {
+        if ($assinatura->status === 'ativo' && ($fontesEstudio === null || $mudouFrequencia)) {
             $base = $assinatura->ultima_execucao_em?->copy()->addDays($frequenciaDias);
             $assinatura->proxima_execucao_em = ($base === null || $base->isPast() ? Carbon::now() : $base)
                 ->setTime(8, 0, 0);
