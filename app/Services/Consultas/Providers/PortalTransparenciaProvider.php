@@ -43,16 +43,24 @@ class PortalTransparenciaProvider implements ConsultaProvider
             return $this->retry("slug fora do mapa do Portal da Transparência: {$slug}");
         }
 
-        $consulta = SancaoCguConsultaV1::de($params);
-        $doc = $consulta->documento;
+        $safra = $endpoint === EndpointCgu::GARANTIA_SAFRA;
+        if ($safra) {
+            $codigo = $params['codigo'] ?? $params['nis'] ?? $params['cpf'] ?? $params['documento'] ?? '';
+            $doc = preg_replace('/\D/', '', (string) $codigo);
+            $valido = strlen($doc) === 11;
+        } else {
+            $consulta = SancaoCguConsultaV1::de($params);
+            $doc = $consulta->documento;
+            $valido = $consulta->documentoValido()
+                && ($endpoint->aceitaCpf() || strlen($doc) === 14)
+                && (! $endpoint->apenasCpf() || strlen($doc) === 11);
+        }
 
-        if (! $consulta->documentoValido()
-            || (! $endpoint->aceitaCpf() && strlen($doc) !== 14)
-            || ($endpoint->apenasCpf() && strlen($doc) !== 11)
-        ) {
+        if (! $valido) {
             return new RespostaProvider(
                 'fatal', 422, ['_faltando' => 'documento'],
-                'A consulta de sanção não foi feita: o alvo veio sem CPF/CNPJ válido para esta fonte. O valor volta ao seu saldo.',
+                $safra ? 'Informe um CPF ou NIS com 11 dígitos.'
+                    : 'A consulta de sanção não foi feita: o alvo veio sem CPF/CNPJ válido para esta fonte. O valor volta ao seu saldo.',
                 billable: false, price: 0.0,
             );
         }
@@ -95,7 +103,7 @@ class PortalTransparenciaProvider implements ConsultaProvider
                 }
             }
 
-            if (! $resp->successful()) {
+            if (! $resp->successful() || ($safra && $resp->status() !== 200)) {
                 return $this->retryPagina($pagina, 'HTTP '.$resp->status());
             }
 
@@ -112,6 +120,10 @@ class PortalTransparenciaProvider implements ConsultaProvider
 
             // Guard de match do alvo: TODO item tem de bater. Divergiu = param ignorado pela API.
             foreach ($lote as $item) {
+                if ($safra && ! $this->tradutor->pagamentoValido($item)) {
+                    return $this->retryPagina($pagina, 'pagamento com formato desconhecido');
+                }
+
                 if (! $this->itemBateComAlvo($endpoint, (array) $item, $doc)) {
                     return new RespostaProvider(
                         'fatal', 422, ['_motivo' => 'registro divergente do alvo'],
@@ -140,6 +152,10 @@ class PortalTransparenciaProvider implements ConsultaProvider
             // merge desta, nem afirma um total inflado por duplicatas que passariam no guard.
             $assinatura = md5(serialize($lote));
             if ($assinaturaAnterior !== null && $assinatura === $assinaturaAnterior) {
+                if ($safra) {
+                    return $this->retryPagina($pagina, 'página de pagamentos repetida');
+                }
+
                 break;
             }
             $assinaturaAnterior = $assinatura;
@@ -172,7 +188,7 @@ class PortalTransparenciaProvider implements ConsultaProvider
         // Só no POSITIVO, e só porque ali a página existe: não há, no portal, tela que afirme
         // "este CPF não está no cadastro". Ver `ComprovanteOficialCgu`. Best-effort: `null` deixa a
         // fonte com o comprovante sintético, que é o que ela já tinha.
-        $arquivo = $itens === []
+        $arquivo = $safra || $itens === []
             ? null
             : $this->comprovante()->paraSancao(
                 $endpoint->chaveFonte(),
@@ -254,6 +270,9 @@ class PortalTransparenciaProvider implements ConsultaProvider
         $so = fn ($v) => preg_replace('/\D/', '', (string) $v);
 
         return match ($endpoint->familia()) {
+            'garantia_safra' => ($item['beneficiarioSafra']['nis'] ?? null) === $doc
+                || $so($item['beneficiarioSafra']['cpfFormatado'] ?? '') === $doc
+                || $this->miolosCpfBatem($item['beneficiarioSafra']['cpfFormatado'] ?? '', $doc),
             'ceis_cnep' => in_array($doc, [
                 $so($item['pessoa']['cnpjFormatado'] ?? ''),
                 $so($item['pessoa']['cpfFormatado'] ?? ''),

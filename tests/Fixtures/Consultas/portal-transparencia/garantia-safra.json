@@ -1,0 +1,20 @@
+[
+    {
+        "id": 0,
+        "beneficiarioSafra": {
+            "cpfFormatado": "***.000.000-**",
+            "nis": "00000000001",
+            "nome": "BENEFICIÁRIO DE TESTE"
+        },
+        "dataMesReferencia": "2024-04-01",
+        "municipio": {
+            "codigoIBGE": "2311405",
+            "nomeIBGE": "QUIXERAMOBIM",
+            "codigoRegiao": "2",
+            "nomeRegiao": "NORDESTE",
+            "pais": "BRASIL",
+            "uf": {"sigla": "CE", "nome": "CEARÁ"}
+        },
+        "valor": 1200.0
+    }
+]
