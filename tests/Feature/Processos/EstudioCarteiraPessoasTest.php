@@ -35,8 +35,9 @@ beforeEach(function () {
         'documento' => '11222333000181', 'razao_social' => 'VALE SUL LTDA', 'tipo_documento' => 'PJ']);
     $this->parceiro = Cliente::create(['user_id' => $id, 'tipo_pessoa' => 'PJ', 'razao_social' => 'Escritório Parceiro', 'documento' => '1234']);
     $this->externo = Cliente::create(['user_id' => $this->outra->id, 'tipo_pessoa' => 'PF', 'nome' => 'Cliente externo', 'documento' => '11144477735']);
-    $novo = fn (int $n, array $dados = []) => Processo::create(['user_id' => $id,
-        'numero_cnj' => sprintf('%07d8920268260001', $n), 'tribunal' => '8.26'] + $dados);
+    // A carteira de antes da ficha automática: os processos nascem sem os eventos do modelo.
+    $novo = fn (int $n, array $dados = []) => Processo::withoutEvents(fn () => Processo::create(['user_id' => $id,
+        'numero_cnj' => sprintf('%07d8920268260001', $n), 'tribunal' => '8.26'] + $dados));
     $this->processos = [
         $novo(1, ['cliente_id' => $this->ana->id, 'monitorado' => true]),
         $novo(2, ['cliente_id' => $this->ana->id]),
@@ -125,6 +126,20 @@ it('recusa pessoa de outra conta e valor fora do formato', function () {
     $this->actingAs(User::factory()->create())->postJson(CARTEIRA_PESSOAS, ['pessoa' => 'nenhuma'])->assertForbidden();
 });
 
+it('usa o nome da ficha quando o cadastro não tem nome', function () {
+    $semNome = Participante::create(['user_id' => $this->admin->id, 'cliente_id' => $this->ana->id, 'documento' => '33000167000101', 'razao_social' => '', 'tipo_documento' => 'PJ']);
+    $ficha = fichaDaCarteira($this->admin->id, '33000167000101');
+    DB::table('pessoas')->where('id', $ficha)->update(['nome' => 'BANCO AZUL S.A.']);
+    Processo::create(['user_id' => $this->admin->id, 'numero_cnj' => '00000208920268260001', 'tribunal' => '8.26', 'participante_id' => $semNome->id]);
+
+    $pessoa = collect($this->postJson(CARTEIRA_PESSOAS)->assertOk()->json('people'))->firstWhere('key', 'participante:'.$semNome->id);
+    expect($pessoa['name'])->toBe('BANCO AZUL S.A.')->and($pessoa['profile'])->toBe($ficha);
+
+    DB::table('pessoas')->where('id', $ficha)->update(['nome' => null]);
+    expect(collect($this->postJson(CARTEIRA_PESSOAS)->assertOk()->json('people'))->firstWhere('key', 'participante:'.$semNome->id)['name'])
+        ->toBe('Nome não informado');
+});
+
 it('aponta Abrir Ficha para a ficha da própria conta com o mesmo documento', function () {
     $ficha = fichaDaCarteira($this->admin->id, '52998224725');
     $vale = fichaDaCarteira($this->admin->id, '11222333000181');
@@ -192,9 +207,30 @@ it('documento inválido não cria ficha e falha no registro não derruba o proce
     Log::shouldHaveReceived('warning')->withArgs(fn ($mensagem) => $mensagem === 'processos.ficha.nao_registrada')->once();
 });
 
+it('cria a ficha quando o vínculo vem da tela, da OAB ou do monitoramento por número', function () {
+    $origens = fn () => DB::table('pessoa_origens')->where(['user_id' => $this->admin->id, 'tipo' => 'processo'])
+        ->orderBy('id')->get(['referencia', 'papel'])->map(fn ($o) => [(int) $o->referencia, $o->papel])->all();
+    apagarFichasDaCarteira();
+
+    // Vínculo manual na tela: o processo sem pessoa passa a ser da Ana.
+    $this->processos[6]->update(['cliente_id' => $this->ana->id]);
+    // Processo criado já ligado (carteira da OAB, monitorar por número).
+    $novo = Processo::create(['user_id' => $this->admin->id, 'numero_cnj' => '00000308920268260001', 'tribunal' => '8.26',
+        'participante_id' => $this->vale->id, 'fonte_chave' => 'tjsp_esaj_primeiro_grau']);
+    // Salvar de novo sem trocar o vínculo não registra outra vez; documento inválido não cria ficha.
+    $this->processos[6]->update(['classe' => 'Execução']);
+    $this->processos[7]->update(['cliente_id' => $this->parceiro->id]);
+
+    expect($origens())->toBe([[$this->processos[6]->id, 'parte'], [$novo->id, 'parte']])
+        ->and(DB::table('pessoas')->where('user_id', $this->admin->id)->orderBy('documento')->pluck('documento')->all())
+        ->toBe(['11222333000181', '52998224725'])
+        ->and(DB::table('pessoa_origens')->where('referencia', (string) $novo->id)->value('fonte'))->toBe('tjsp_esaj_primeiro_grau');
+});
+
 it('preenche as fichas da carteira que já existia, sem repetir e sem tocar outra conta', function () {
     $this->processos[3]->update(['polos' => ['reqdo' => 'Vale Sul Ltda Advogado: Fulano de Tal', 'reqte' => 'Banco Azul S.A.']]);
-    Processo::create(['user_id' => $this->outra->id, 'numero_cnj' => '00000108920268260001', 'tribunal' => '8.26', 'cliente_id' => $this->externo->id]);
+    Processo::withoutEvents(fn () => Processo::create(['user_id' => $this->outra->id, 'numero_cnj' => '00000108920268260001',
+        'tribunal' => '8.26', 'cliente_id' => $this->externo->id]));
     // Carteira de antes das fichas.
     apagarFichasDaCarteira();
     $acervo = app(AcervoInvestigativo::class);
@@ -207,7 +243,7 @@ it('preenche as fichas da carteira que já existia, sem repetir e sem tocar outr
         ->and(DB::table('pessoas')->where('user_id', $this->outra->id)->count())->toBe(0);
     // O participante vence o cliente; processo excluído e cadastro de outra conta não entram.
     $origens = DB::table('pessoa_origens')->where(['user_id' => $this->admin->id, 'tipo' => 'processo'])
-        ->orderBy('referencia')->get(['pessoa_id', 'referencia', 'papel']);
+        ->orderByRaw('referencia::bigint')->get(['pessoa_id', 'referencia', 'papel']);
     $p = collect($this->processos)->pluck('id');
     expect($origens->map(fn ($o) => [(int) $o->referencia, $o->pessoa_id, $o->papel])->all())->toBe([
         [$p[0], $fichas['52998224725'], 'parte'], [$p[1], $fichas['52998224725'], 'parte'],

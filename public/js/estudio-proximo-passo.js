@@ -146,7 +146,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
     for (const [origem, regra] of Object.entries(regras)) {
       const dados = porFamilia.get(origem);
       if (!dados || dados.erro || (!dados.final && !dados.filaRural)) continue;
-      const nada = dados.vazio || dados.fontes?.length && dados.fontes.every(f => f.texto === "Nada encontrado");
+      const nada = dados.vazio || dados.fontes?.length && dados.fontes.every(f => f.texto === "Nada Encontrado");
       const item = ((dados.detalhe || dados.filaRural) && regra.propor(dados.detalhe, dados.filaRural)) || (nada && regra.sem);
       if (item && (item.titulares || !porFamilia.has(item.familia))) lista.push(item);
     }

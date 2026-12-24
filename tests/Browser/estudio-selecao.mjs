@@ -7,6 +7,47 @@ const template = componentes(readFileSync("resources/views/autenticado/investiga
     .match(/<template id="catalogTemplate">[\s\S]*?<\/template>/)[0]
     .replace(/<link[^>]+href="\/css\/([\w-]+\.css)[^>]*>/g, (_, file) =>
         "<style>" + readFileSync("public/css/" + file, "utf8") + "</style>");
+// O pedido do catálogo abre a mesma tela de família da Prévia quando todas as
+// fontes escolhidas são da mesma família; senão, o resumo genérico.
+async function pedidoLevaFamilia() {
+    const page = await browser.newPage({ viewport: { width: 1366, height: 900 } });
+    const erros = [];
+    page.on("pageerror", e => erros.push(e.message));
+    await page.setContent('<base href="http://localhost/">' + template + '<div id="workspace"></div><div id="consultasAssets" data-campos=""></div>');
+    for (const js of ["ficha-mascaras", "estudio-titulos", "estudio-identidade", "estudio-paginacao", "consulta-cota", "estudio-consumo",
+        "estudio-rodape-preco", "estudio-pedido", "estudio-gaveta", "estudio-esqueleto", "estudio-familias", "estudio-catalogo"])
+        await page.addScriptTag({ path: "public/js/" + js + ".js" });
+    const casos = [
+        [["cndt"], "PF", "certidoes"], [["protestos"], "PF", "dividas"], [["participacao_societaria"], "PJ", "vinculos"],
+        [["cndt", "protestos"], "PF", undefined], [["geosampa_tombamento"], "PF", undefined],
+    ];
+    for (const [chaves, tipo, esperado] of casos) {
+        await page.evaluate(({ chaves, tipo }) => {
+            document.querySelector("#workspace").remove();
+            const host = Object.assign(document.createElement("div"), { id: "workspace" });
+            document.body.append(host);
+            const shadow = host.attachShadow({ mode: "open" });
+            shadow.append(document.querySelector("#catalogTemplate").content.cloneNode(true));
+            const itens = chaves.map(chave => ({ chave, nome: chave, grupo: "Teste", estado: "disponivel", marca: { nome: "Teste" },
+                valor: 2, tipos: ["PF", "PJ"], pf: [], requisitos: [] }));
+            const documento = tipo === "PF" ? "52998224725" : "11222333000181";
+            window.aberto = null;
+            location.hash = "consultas";
+            window.estudioCatalogo({ shadow, data: { itens }, fichas: { pessoas: [{ id: 7, nome: "Ficha", documento, historico: [] }] },
+                familiaDoCatalogo: (k, t) => window.estudioFamilias({}).familiaDoCatalogo(k, t),
+                resolverPessoas: async lista => ({ encontrados: lista.map(p => ({ tipo: "participante", id: 9, documento: p.documento, tipo_pessoa: tipo })), nao_encontrados: [] }),
+                contextoPedido: itens => ({ itens }), open: contexto => { window.aberto = contexto; } });
+        }, { chaves, tipo });
+        await page.locator("#people .person").first().click();
+        for (let i = 0; i < chaves.length; i++) await page.locator(`#list [data-a="s:${i}"]`).click();
+        await page.locator('[data-a="review"]').first().click();
+        const aberto = await page.waitForFunction(() => window.aberto).then(h => h.jsonValue());
+        assert.equal(aberto.familia, esperado, chaves.join(" + "));
+    }
+    assert.deepEqual(erros, []);
+    await page.close();
+    console.log("Pedido do catálogo leva a família OK");
+}
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 try {
     for (const width of [320, 390, 1366, 1920]) {
@@ -270,6 +311,7 @@ try {
         }
         await page.close();
     }
+    await pedidoLevaFamilia();
 } finally {
     await browser.close();
 }

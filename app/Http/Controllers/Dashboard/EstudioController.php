@@ -34,9 +34,11 @@ use App\Support\Consultas\FontesRetiradas;
 use App\Support\Consultas\FranquiaConsumo;
 use App\Support\Documento;
 use App\Support\FonteSensivel;
+use App\Support\Kyc\ComposicaoKycEmpresa;
 use App\Support\Kyc\PrecoKyc;
 use App\Support\LogoMiniatura;
 use App\Support\Pdf\Ficha;
+use App\Support\RegistroImoveisApresentacao;
 use App\Support\Uf;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
@@ -50,6 +52,22 @@ class EstudioController
         'localizar' => 'cadastro_quod', 'bens' => 'pesquisa_previa_bens', 'dividas' => 'protestos',
         'vinculos' => 'participacao_societaria', 'certidoes' => 'cnd_federal', 'rural' => 'sigef_parcelas',
         'previa' => 'pesquisa_previa_bens', 'matricula' => 'registradores_matricula',
+    ];
+
+    /**
+     * As fontes que cada atalho abre de fato: dão os logos dos órgãos no cartão (até 3, sem repetir).
+     * Localizar só consulta bureau e fica com o ícone; a Checagem segue a composição do KYC.
+     */
+    private const ORGAOS_DOS_ATALHOS = [
+        'localizar' => ['cadastro_quod', 'investigativa_cpf'],
+        'bens' => ['pesquisa_previa_bens', 'participacao_societaria'],
+        'dividas' => ['protestos', 'pgfn_devedores'],
+        'vinculos' => ['participacao_societaria', 'cadastro'],
+        'processos' => ['datajud_historico', 'tjsp_eproc_primeiro_grau', 'trt_processos'],
+        'certidoes' => ['cnd_federal', 'cndt', 'certidao_trf'],
+        'rural' => ['sigef_parcelas', 'car_imovel', 'sncr_ccir'],
+        'previa' => ['pesquisa_previa_bens'],
+        'matricula' => ['registradores_matricula'],
     ];
 
     public function conta(): int
@@ -104,6 +122,7 @@ class EstudioController
             'voltar' => $casos->where('situacao', '!=', 'concluido')->take(3)->values(),
             'mudancas' => $monitoramento->naoVistas($u, 3),
             'atalhos' => $this->consumoDosAtalhos($catalogo, $u),
+            'logos' => $this->logosDosAtalhos($catalogo),
         ])->header('Cache-Control', 'private, no-store');
     }
 
@@ -131,6 +150,18 @@ class EstudioController
             ? ['valor' => app(PrecoKyc::class)->cotar($dono->ownedAccount), 'minimo' => false, 'cota' => null] : null;
 
         return $atalhos;
+    }
+
+    /** Só marca de órgão oficial: fonte de bureau não tem `orgaos.por_fonte` e fica de fora. */
+    private function logosDosAtalhos(CatalogoFontesAvulsas $catalogo): array
+    {
+        $fontes = self::ORGAOS_DOS_ATALHOS + ['checagem' => ComposicaoKycEmpresa::fontes()];
+
+        return array_map(fn (array $chaves) => collect($chaves)
+            ->map(fn (string $chave) => $this->marca(RegistroImoveisApresentacao::fonte($chave)
+                ? RegistroImoveisApresentacao::marcaApi() : $catalogo->marcaOrgao($chave)))
+            ->filter(fn (array $marca) => $marca['logo'] && $marca['nome'])
+            ->unique('logo')->take(3)->values()->all(), $fontes);
     }
 
     public function lista(Request $request)

@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+// Um mapa só de fonte do catálogo para tela de família: a Prévia e o pedido do catálogo leem dele.
+const window = {};
+vm.runInNewContext(readFileSync("public/js/estudio-familias.js", "utf8"), { window, globalThis: window });
+const f = window.estudioFamilias({});
+
+const casos = [
+    ["cndt", "PF", "certidoes"],
+    ["certidao_tjsp_civel", "PF", "certidoes"],
+    ["protestos", "PJ", "dividas"],
+    ["pgfn_devedores", "PF", "dividas"],
+    ["pesquisa_previa_bens", "PF", "bens"],
+    ["historico_veicular", "PF", "bens"],
+    ["participacao_societaria", "PF", "vinculos"],
+    ["credito_score_pf", "PF", "credito"],
+    ["credito_score_pj", "PJ", "credito"],
+    ["cadastro_quod", "PF", "localizar"],
+    ["sigef_parcelas", "PF", "rural"],
+    ["registradores_matricula", "PF", "matricula"],
+    ["registradores_matricula_direta", "PF", "matricula"],
+    ["tjsp_esaj_primeiro_grau", "PF", "processos"],
+    ["geosampa_tombamento", "PF", undefined],
+];
+for (const [chave, tipo, familia] of casos) assert.equal(f.familiaDoCatalogo(chave, tipo), familia, chave);
+console.log("estudio-previa-familias OK", casos.length);

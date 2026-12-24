@@ -65,10 +65,12 @@
                 :gratis="\App\Support\Consultas\FranquiaConsumo::gratis($usuarioCota)" />
         @endif
     @elseif ($variante === 'header')
-        {{-- Um selo por eixo, com o nome do eixo: "Consultas | 18/75". --}}
+        {{-- Um selo por eixo, com o nome: "Consultas | 18/75". Com o "Hoje" nos três, os selos
+             passam de duas linhas a 1280 px: o período aparece só no eixo do mês ("Especiais | 0/5
+             no Mês"), e o do dia fica na dica. Vagas para processos são estoque, sem período. --}}
         <div class="topbar__plano-cotas">
             @forelse ($eixosResumo as $e)
-                <x-selo-consumo tipo="cota" :cota="$selo($e)" :palavra="$e['palavra']" data-franquia="{{ $e['chave'] }}" data-palavra="{{ $e['palavra'] }}" />
+                <x-selo-consumo tipo="cota" :cota="$selo($e)" :palavra="$e['palavra']" :periodo="$e['sufixo'] !== 'hoje' && $e['chave'] !== 'processos'" data-franquia="{{ $e['chave'] }}" data-palavra="{{ $e['palavra'] }}" />
             @empty
                 <span>Sem Cotas no Plano</span>
             @endforelse
@@ -88,7 +90,8 @@
                 @foreach ($eixos as $e)
                     <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded border border-gray-200 bg-gray-50 px-3 py-2" data-franquia="{{ $e['chave'] }}">
                         <span class="text-sm font-semibold text-gray-700">{{ $e['rotulo_estudio'] }}</span>
-                        <x-selo-consumo tipo="cota" :cota="$selo($e)" />
+                        {{-- O rótulo já diz o período ("Consultas Hoje"): o selo não repete. --}}
+                        <x-selo-consumo tipo="cota" :cota="$selo($e)" :periodo="false" />
                     </div>
                 @endforeach
             </div>

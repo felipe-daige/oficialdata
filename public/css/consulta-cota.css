@@ -42,6 +42,8 @@
 .seloConsumo > .seloPalavra { display: inline; color: inherit; font-size: 14px; font-weight: 700; }
 .seloConsumo > .seloDivisor { flex-shrink: 0; width: 1px; height: 14px; background: currentColor; opacity: .3; }
 .seloConsumo > .seloApoio { display: inline; color: var(--selo-apoio); font-size: 14px; font-weight: 500; }
+/* O período depois do contador ("18/75 Hoje"), mais leve, colado no número. */
+.seloConsumo > .seloPeriodo { display: inline; margin-left: -4px; color: var(--selo-apoio); font-size: 14px; font-weight: 400; }
 .seloConsumo.seloFim {
     --selo-anel: light-dark(#f3d79a, #7a5a1c);
     --selo-apoio: light-dark(#8a5300, #ffd28a);

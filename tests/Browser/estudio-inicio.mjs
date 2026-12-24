@@ -4,8 +4,9 @@ import { chromium } from "./Admin/playwright.mjs";
 import { componentes, conferirGaveta, escaparGaveta, separadoresVisiveis } from "./estudio-componentes.mjs";
 import { caminhoPublico, evidencias } from "../Frontend/support/caminhos.mjs";
 
-// O Início: a faixa da busca com partículas, os doze atalhos e o que retomar. A 1440x900 tudo cabe sem rolar.
-// Enquanto se digita, a busca reconhece o tipo, acende os atalhos que servem e apaga os outros.
+// O Início: a faixa da busca com partículas, os doze atalhos e o que retomar. Do notebook (1366x657, 1280x650)
+// ao 1440x900 tudo cabe sem rolar. Os atalhos com órgão mostram os logos oficiais, nunca marca de fornecedor.
+// Enquanto se digita, a busca reconhece o tipo: os atalhos que servem ficam com o logo na cor, os outros em cinza.
 const base = "/app/investigacao/estudio";
 const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
     .replace(/{{.*?}}/g, "test").replace('data-saldo="test"', 'data-saldo="150"');
@@ -34,15 +35,33 @@ const completo = {
         matricula: null, checagem: { valor: 39.9, minimo: false, cota: null },
     },
 };
-const vazio = { casos: [], voltar: [], mudancas: [], atalhos: { ...completo.atalhos, checagem: null } };
+// Os logos como o servidor manda: a miniatura quando existe, o original quando não.
+const orgao = (nome, arquivo) => ({ nome, logo: "/images/orgaos/" + arquivo, fundo: null });
+const receita = orgao("Receita Federal do Brasil", "mini/receita-federal.webp"), onr = orgao("Registro de Imóveis", "onr.svg");
+const pgfn = orgao("Procuradoria-Geral da Fazenda Nacional (PGFN)", "mini/pgfn.webp"), tst = orgao("Tribunal Superior do Trabalho (TST)", "tst.png");
+completo.logos = {
+    localizar: [], bens: [onr, receita], dividas: [orgao("Central Nacional de Protesto (CENPROT)", "cenprot.png"), pgfn],
+    vinculos: [receita], processos: [orgao("Conselho Nacional de Justiça (CNJ)", "cnj.svg"),
+        orgao("Tribunal de Justiça do Estado de São Paulo (TJSP)", "tjsp.png"), orgao("Justiça do Trabalho", "mini/justica-trabalho.webp")],
+    certidoes: [receita, tst, orgao("Conselho da Justiça Federal (CJF)", "justica-federal.svg")],
+    rural: [orgao("Instituto Nacional de Colonização e Reforma Agrária (Incra)", "mini/incra.webp"),
+        orgao("Sistema Nacional de Cadastro Ambiental Rural (SICAR)", "govbr.png")],
+    previa: [onr], matricula: [onr], checagem: [receita, pgfn, tst],
+};
+const SEM_ORGAO = ["localizar", "acompanhar", "novo"];
+const FORNECEDOR = /quod|sollos|serasa|boa ?vista|infosimples|bigdata|assertiva|directdata/i;
+const vazio = { casos: [], voltar: [], mudancas: [], atalhos: { ...completo.atalhos, checagem: null }, logos: completo.logos };
 const familias = [["localizar", "Onde Encontrar"], ["bens", "Bens"], ["dividas", "Dívidas e Protestos"],
     ["vinculos", "Vínculos"], ["processos", "Processos"], ["certidoes", "Certidões"], ["rural", "Imóvel Rural"]];
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium" });
 try {
-    for (const width of [1440, 390]) {
+    // O fluxo inteiro no notebook, no 1440x900 e no celular; nos outros tamanhos, só caber sem rolar.
+    const telas = [[1366, 657, true], [1440, 900, true], [390, 844, true], [1280, 650, false], [1536, 730, false]]
+        .filter(([w, h]) => !process.env.INICIO_TELAS || process.env.INICIO_TELAS.split(",").includes(w + "x" + h));
+    for (const [width, height, inteiro] of telas) {
         for (const tema of ["claro", "escuro"]) {
-            const celular = width === 390, height = celular ? 844 : 900;
+            const celular = width === 390, baixa = height <= 760;
             const p = await browser.newPage({ viewport: { width, height }, hasTouch: celular, reducedMotion: "reduce" });
             p.setDefaultTimeout(10000);
             const erros = [], navegacoes = [];
@@ -86,17 +105,21 @@ try {
                 await p.goto("http://localhost" + base + "#inicio");
                 await p.locator(".inicioCorpo:not([aria-busy]) #recent .inicioLinha").first().waitFor({ state: "attached" });
             };
-            const foto = nome => p.screenshot({ path: `${pasta}/${width}-${tema}-${nome}.png` });
+            const foto = nome => p.screenshot({ path: `${pasta}/${width}x${height}-${tema}-${nome}.png` });
             const atalho = chave => p.locator(`.inicioAtalho[data-atalho="${chave}"]`);
             const visiveis = sel => p.locator(sel).evaluateAll(els => els.filter(el => el.checkVisibility()).length);
             async function conferirTela(nome) {
                 await p.evaluate(() => document.fonts.ready);
                 const medidas = await p.evaluate(() => ({
-                    largura: document.documentElement.scrollWidth - innerWidth,
-                    altura: document.documentElement.scrollHeight - innerHeight,
+                    largura: document.scrollingElement.scrollWidth - innerWidth,
+                    altura: document.scrollingElement.scrollHeight - innerHeight,
+                    fundo: Math.ceil(document.querySelector(".inicioCorpo").getBoundingClientRect().bottom) - innerHeight,
                 }));
                 assert.ok(medidas.largura <= 0, nome + ": rola na horizontal " + medidas.largura);
-                if (!celular) assert.ok(medidas.altura <= 0, nome + ": a 1440x900 o Início rola " + medidas.altura + " px");
+                if (!celular) {
+                    assert.ok(medidas.altura <= 0, `${nome}: a ${width}x${height} o Início rola ${medidas.altura} px`);
+                    assert.ok(medidas.fundo <= 0, `${nome}: a ${width}x${height} o fim do Início fica ${medidas.fundo} px abaixo da tela`);
+                }
                 // Cada linha de um texto vira um retângulo próprio. Nada quebra, corta ou fica abaixo de 14 px.
                 const textos = await p.locator("#odstudio .wrap").evaluateAll(raizes => raizes.flatMap(raiz =>
                     [...raiz.querySelectorAll("*")].filter(el => el.checkVisibility({ visibilityProperty: true }))
@@ -104,14 +127,47 @@ try {
                             const faixa = document.createRange();
                             faixa.selectNodeContents(n);
                             const topos = new Set([...faixa.getClientRects()].filter(r => r.width).map(r => Math.round(r.top)));
+                            // Texto num elemento em linha corta na caixa de fora (o nome longo do atalho).
+                            const caixa = getComputedStyle(el).display === "inline" ? el.parentElement : el;
                             // A mensagem de erro vem do servidor e pode ocupar mais de uma linha.
                             return { texto: n.textContent.trim().slice(0, 40), px: parseFloat(getComputedStyle(el).fontSize),
-                                linhas: el.closest("[role=alert]") ? 1 : topos.size, corta: el.scrollWidth > el.clientWidth + 1 };
+                                linhas: el.closest("[role=alert]") ? 1 : topos.size, corta: caixa.scrollWidth > caixa.clientWidth + 1 };
                         }))));
                 assert.deepEqual(textos.filter(t => t.px < 14), [], nome + ": fonte mínima de 14 px");
                 assert.deepEqual(textos.filter(t => t.linhas > 1), [], nome + ": nenhum texto quebra linha");
                 assert.deepEqual(textos.filter(t => t.corta), [], nome + ": nenhum texto cortado");
                 assert.deepEqual(await separadoresVisiveis(p, nome), []);
+                // O selo e os logos ficam dentro do cartão, sem passar do respiro.
+                const vazam = await p.locator(".inicioAtalho").evaluateAll(els => els.filter(el => el.checkVisibility()).flatMap(el => {
+                    const caixa = el.getBoundingClientRect(), estilo = getComputedStyle(el);
+                    const limite = caixa.right - parseFloat(estilo.borderRightWidth) - parseFloat(estilo.paddingRight) + .5;
+                    return [...el.querySelectorAll(".inicioSelo > *, .inicioLogos")].filter(f => f.getBoundingClientRect().right > limite)
+                        .map(f => el.dataset.atalho + " " + Math.round(f.getBoundingClientRect().right - limite) + " px");
+                }));
+                assert.deepEqual(vazam, [], nome + ": nada passa da borda do cartão");
+            }
+            // O que cada atalho mostra no lugar do ícone: os logos (título e filtro) ou o ícone.
+            const midia = () => p.locator(".inicioAtalho").evaluateAll(els => els.filter(el => !el.hidden).map(el => {
+                const imgs = [...el.querySelectorAll(".inicioLogos img")];
+                const alvo = imgs[0] || el.querySelector(".inicioIcone");
+                return { chave: el.dataset.atalho, logos: imgs.map(i => i.title), alt: imgs.map(i => i.alt),
+                    carregou: imgs.every(i => i.complete && i.naturalWidth > 0), cinza: getComputedStyle(alvo).filter.includes("grayscale(1)"),
+                    visiveis: imgs.filter(i => i.checkVisibility()).length, borda: getComputedStyle(el).borderColor,
+                    anel: getComputedStyle(el).boxShadow.includes(" 0px 0px 3px"), dica: getComputedStyle(el.querySelector(".inicioDica")).color };
+            }));
+            async function conferirLogos(nome) {
+                await p.waitForFunction(() => [...document.querySelectorAll(".inicioLogos img")].every(i => i.complete));
+                const todos = await midia();
+                assert.deepEqual(todos.filter(m => !m.carregou).map(m => m.chave), [], nome + ": todo logo carrega");
+                assert.deepEqual(todos.filter(m => m.logos.some(t => FORNECEDOR.test(t))).map(m => m.chave), [], nome + ": nenhuma marca de fornecedor");
+                assert.ok(todos.every(m => m.logos.length <= 3 && new Set(m.logos).size === m.logos.length), nome + ": até 3 logos sem repetir");
+                assert.ok(todos.every(m => m.alt.every(a => a === "")), nome + ": logo com alt vazio");
+                assert.deepEqual(todos.filter(m => !m.logos.length).map(m => m.chave), SEM_ORGAO.filter(c => todos.some(m => m.chave === c)),
+                    nome + ": sem órgão, fica o ícone");
+                const fontes = await p.locator(".inicioLogos img").evaluateAll(imgs => imgs.map(i => i.getAttribute("src")));
+                assert.ok(fontes.every(f => !FORNECEDOR.test(f)), nome + ": nenhum arquivo de fornecedor");
+                if (celular) assert.ok(todos.every(m => m.visiveis <= 1), nome + ": no celular, só o primeiro logo");
+                return todos;
             }
 
             await abrir();
@@ -131,7 +187,7 @@ try {
                 assert.equal(await p.innerText(".inicioMudou header a"), "Ver Tudo");
             } else {
                 assert.deepEqual(nomes, ["Localizar", "Buscar Bens", "Ver Dívidas", "Ver Vínculos", "Processos", "Certidões",
-                    "Ver Imóvel Rural", "Pesquisa Prévia", "Ver Matrícula", "Checagem de Empresa", "Acompanhar", "Novo Caso"]);
+                    "Ver Imóvel Rural", "Pesquisa Prévia", "Ver Matrícula", "Checar Empresa", "Acompanhar", "Novo Caso"]);
                 const linhas = await p.locator(".inicioAtalho").evaluateAll(els => new Set(els.map(el => Math.round(el.getBoundingClientRect().top))).size);
                 assert.equal(linhas, 2, "Doze atalhos em duas linhas");
                 assert.match(await atalho("localizar").innerText(), /Na Cota/);
@@ -144,8 +200,9 @@ try {
                 }
                 assert.equal(await p.innerText(".inicioRotulo"), "Voltar a");
                 assert.equal(await visiveis(".inicioPilula"), 3);
-                assert.deepEqual(await p.locator("#recent .inicioEstado").allInnerTexts(), ["Resultado Novo", "Em Andamento", "Concluído"]);
-                assert.equal(await visiveis(".inicioMudou .inicioLinha"), 3);
+                assert.deepEqual(await p.locator("#recent .inicioEstado").evaluateAll(els => els.filter(el => el.checkVisibility()).map(el => el.innerText)),
+                    ["Resultado Novo", "Em Andamento", "Concluído"].slice(0, baixa ? 2 : 3));
+                assert.equal(await visiveis(".inicioMudou .inicioLinha"), baixa ? 2 : 3, "No notebook, duas linhas por lista");
                 assert.equal(await p.innerText(".inicioMudou header a"), "Ver Acompanhamentos");
             }
             assert.equal(await p.locator(".inicioMudou .inicioLinha").first().getAttribute("href"), "/app/monitoramento?estudio=1#mudanca/a1");
@@ -158,12 +215,37 @@ try {
             assert.ok(palco.w > 0 && palco.h > 0 && palco.px > 0, "O canvas das partículas tem tamanho");
             assert.ok(palco.escuro, "A faixa é azul-marinho: o motor desenha no modo escuro");
             if (celular) assert.equal(palco.h, 112);
-            else assert.ok(palco.w === 600 && palco.direita === 0, "600 px colados à direita da faixa");
+            else assert.ok(palco.w === Math.min(600, palco.w) && palco.w >= 280 && palco.direita === 0, "Até 600 px colados à direita da faixa");
             const dicas = () => p.locator(".inicioDica").allInnerTexts();
             if (!celular) assert.deepEqual((await dicas()).slice(0, 4), ["Endereços e Telefones", "Imóveis e Veículos", "Protestos e PGFN", "Sócios e Parentes"]);
             else assert.equal(await visiveis(".inicioDica"), 0, "No celular os atalhos não têm dica");
+            if (!celular) {
+                const blocos = await p.evaluate(() => ["#studioHeader", ".inicioFaixa", ".inicioCorpo", ".inicioAtalhos", ".inicioAtalho", ".inicioListas"]
+                    .map(s => s + " " + Math.round(document.querySelector(s).getBoundingClientRect().height)).join(", "));
+                console.log(`${width}x${height} ${tema}: ${blocos}`);
+            }
             await conferirTela("inicio");
+            const inicial = await conferirLogos("inicio");
+            assert.deepEqual(inicial.filter(m => m.cinza).map(m => m.chave), [], "Sem digitar, todos os logos ficam na cor");
+            if (!celular) {
+                assert.deepEqual(inicial.find(m => m.chave === "processos").logos,
+                    ["Conselho Nacional de Justiça (CNJ)", "Tribunal de Justiça do Estado de São Paulo (TJSP)", "Justiça do Trabalho"]);
+                // O canvas das partículas acompanha a altura da faixa.
+                const faixa = await p.evaluate(() => [document.querySelector(".inicioFaixa").clientHeight,
+                    document.querySelector(".inicioPalco canvas").offsetHeight]);
+                assert.equal(faixa[1], faixa[0], "O canvas tem a altura da faixa");
+                if (baixa) assert.ok(faixa[0] <= 160, "A faixa cabe em 160 px no notebook: " + faixa[0]);
+            }
             await foto("1-inicio");
+            if (!inteiro) {
+                await p.fill("#target", "123.456.789-09");
+                await conferirTela("cpf");
+                await foto("5-cpf");
+                assert.deepEqual(erros, []);
+                await p.close();
+                console.log(width + "x" + height, tema, "OK");
+                continue;
+            }
 
             // CPF: acendem os dez atalhos que servem para pessoa, a Matrícula e a Checagem apagam.
             const botaoBusca = p.locator("#quick .primary");
@@ -175,10 +257,20 @@ try {
             assert.equal(await p.innerText(".inicioChip"), "CPF Válido");
             assert.equal(await botaoBusca.innerText(), celular ? "Investigar" : "Investigar Pessoa");
             assert.equal(await p.locator(".inicioVoltar").isVisible(), false);
+            // Acender é o logo ganhar cor: sem borda nem anel azul, e a dica sem azul.
+            await p.waitForTimeout(50);
+            const cpf = await midia();
+            assert.deepEqual(cpf.filter(m => !m.cinza).map(m => m.chave).length, 10, "CPF: dez atalhos na cor");
+            assert.deepEqual(cpf.filter(m => m.cinza).map(m => m.chave), ["matricula", "checagem"], "CPF: dois em cinza");
+            const normal = inicial.find(m => m.chave === "bens"), aceso = cpf.find(m => m.chave === "bens");
+            assert.equal(aceso.borda, normal.borda, "O atalho aceso fica com a borda normal");
+            assert.equal(aceso.anel, false, "O atalho aceso não tem anel");
+            const azul = await p.evaluate(() => getComputedStyle(document.querySelector("#odstudio .inicioBloco header a")).color);
+            assert.notEqual(aceso.dica, azul, "A dica acesa não fica azul");
             if (!celular) {
                 assert.equal(await p.innerText(".inicioConta"), "10 Atalhos Servem para Pessoa");
                 assert.equal(await atalho("vinculos").locator(".inicioDica").innerText(), "Empresas e Parentes");
-                assert.equal(await atalho("matricula").evaluate(el => getComputedStyle(el).opacity), "0.32");
+                assert.equal(await atalho("matricula").evaluate(el => getComputedStyle(el).opacity), "0.4");
             }
             await conferirTela("cpf");
             await foto("5-cpf");
@@ -186,6 +278,9 @@ try {
             // CNPJ de um caso da conta: acende a Checagem e diz em que caso já está.
             await p.fill("#target", "11.222.333/0001-81");
             assert.ok((await acesos()).includes("checagem"), "CNPJ acende a Checagem");
+            const cnpj = await midia();
+            assert.equal(cnpj.find(m => m.chave === "checagem").cinza, false, "Os logos da Checagem ganham cor");
+            assert.deepEqual(cnpj.filter(m => m.cinza).map(m => m.chave), ["rural", "matricula"]);
             assert.match(await p.innerText(".inicioChip"), /Horizonte Engenharia/);
             assert.equal(await botaoBusca.innerText(), celular ? "Investigar" : "Investigar Empresa");
             if (!celular) assert.match(await p.innerText(".inicioConta"), /^Já Está no Seu Caso Horizonte Engenharia/);
@@ -210,6 +305,7 @@ try {
             assert.equal(await p.locator(".inicioVoltar").isVisible(), true);
             assert.equal(await botaoBusca.innerText(), "Investigar");
             if (!celular) assert.equal((await dicas())[3], "Sócios e Parentes");
+            assert.deepEqual((await midia()).filter(m => m.cinza).map(m => m.chave), [], "Limpo, todos os logos voltam à cor");
             await conferirTela("limpo");
 
             // Ver Mais abre os outros quatro no mesmo lugar.

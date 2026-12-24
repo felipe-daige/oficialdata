@@ -153,8 +153,8 @@ try {
         assert.equal(await service.getAttribute("aria-pressed"), "true");
         assert.ok(!scripts.includes("/js/estudio-exemplos.js"));
         await page.click('#list [data-a="info:0"]');
-        await page.click("#drawer .spec summary");
-        await page.waitForSelector("#drawer .example h3");
+        // A Prévia carrega os exemplos sozinha ao abrir a gaveta da fonte.
+        await page.waitForSelector("#drawer .previaResultado h3");
         await page.keyboard.press("Escape");
         assert.equal(scripts.filter((s) => s === "/js/estudio-exemplos.js").length, 1);
         await page.click("#history");

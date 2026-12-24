@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-12-24
 owner: OficialData
 tags: [provedor, catalogo, receita-federal]
 ---
@@ -22,11 +22,12 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 | [cafir_imovel](../../../app/Services/Consultas/Fontes/Advocacia/CafirImovelFonte.php) | `infosimples` | Terceiro | sim | sim / sim | — |
 | [cib_imovel](../../../app/Services/Consultas/Fontes/Advocacia/CibImovelFonte.php) | `receita_cib` | Próprio (atendente no rpa-1, [cib.md](cib.md)) | sim (22/12/2026) | alvo é o imóvel (CIB ou cidade + inscrição) | [smokes 22/12](smokes.md) |
 | [rfb_representacao_penal](../../../app/Services/Consultas/Fontes/Advocacia/RffpRepresentacaoPenalFonte.php) | `rfb_rffp` | Próprio (portal público, [rffp.md](rffp.md)) | sim (22/12/2026) | sim / sim | — |
-| [nirf_imovel](../../../app/Services/Consultas/Fontes/Advocacia/NirfImovelFonte.php) | `infosimples` | Terceiro | não | não / não | — |
+| [nirf_imovel](../../../app/Services/Consultas/Fontes/Advocacia/NirfImovelFonte.php) | `infosimples` | Terceiro | não | não / não | → `nirf_imovel_direta` (fechada) |
 | [receita_situacao_fiscal](../../../app/Services/Consultas/Fontes/Advocacia/SituacaoFiscalFonte.php) | `infosimples` | Terceiro | não | não / não | — |
 | [cadastro_pf](../../../app/Services/Consultas/Fontes/Advocacia/CadastroPfFonte.php) | `infosimples` | Terceiro | sim | sim / fora da vitrine | — |
 | [cnd_federal_direta](../../../app/Services/Consultas/Fontes/CndFederalDiretaFonte.php) | `rfb_certidoes` | Próprio | sim com o atendente do CIB vivo (22/12/2026) | fora da vitrine / fora da vitrine | Executa `cnd_federal` PF e PJ quando `pronta()`; [contrato](cnd-federal.md) |
 | [cnd_obra](../../../app/Services/Consultas/Fontes/CndObraFonte.php) | `rfb_certidoes` | Próprio | não | não / não | — |
+| [nirf_imovel_direta](../../../app/Services/Consultas/Fontes/NirfImovelDiretaFonte.php) | `rfb_certidoes` | Próprio (tipo ITR, 24/12/2026) | não: fora da liberação até a prova real | fora da vitrine / fora da vitrine | Executa `nirf_imovel` quando liberada, com NIRF/CIB de 8 caracteres; [contrato](cnd-federal.md) |
 
 ## Evidência e regras compartilhadas
 
