@@ -1153,6 +1153,9 @@ window.estudioCatalogo = function ({
         requisitos: db[i].r, pf: db[i].pf,
         valor: db[i].v == null ? null : db[i].v / 100, minimo: db[i].flex, cota: db[i].cota,
       })), encontrados);
+      // Fontes de uma família só abrem a tela dela, a mesma da Prévia.
+      const familias = new Set(fontes.flatMap(i => fichas.map(j => familiaDoCatalogo(db[i].k, people[j][2]))));
+      const familia = familias.size === 1 ? [...familias][0] : undefined;
       const anteriores = rows.filter(([i, j]) => same(j, i));
       const alvosHtml = fichas.map((j, pos) => `<div class="alvo">
         ${fichas.length > 1 ? "<b>" + esc(people[j][0]) + "</b>" : ""}
@@ -1164,7 +1167,7 @@ window.estudioCatalogo = function ({
             <p>${esc(r.summary)}</p>${links(r)}</details>`;
         }).join("")}</div>`).join("");
       open({
-        ...contexto, alvosHtml, pessoaId: fichas.length === 1 ? people[fichas[0]][4] : undefined,
+        ...contexto, alvosHtml, familia, pessoaId: fichas.length === 1 ? people[fichas[0]][4] : undefined,
         titulo: processos ? "Processos" : contexto.itens.length === 1 ? contexto.itens[0].nome : "Consultas",
         simbolo: processos ? "processo" : "busca",
         apoio: apoioFichas(fichas),
