@@ -169,6 +169,40 @@ it('cliente de outra conta não impede a pessoa do participante', function () {
     expect(pessoaDaLinhaTeste('processos', $id))->toBe($pessoa);
 });
 
+it('linha com cliente e participante de documentos diferentes fica na pessoa do participante', function () {
+    $u = User::factory()->create();
+    $cliente = Cliente::create(['user_id' => $u->id, 'tipo_pessoa' => 'PJ', 'documento' => '11222333000181', 'razao_social' => 'Contratante']);
+    $part = Participante::create(['user_id' => $u->id, 'cliente_id' => $cliente->id,
+        'documento' => '52998224725', 'tipo_documento' => 'PF', 'razao_social' => 'MARINA COSTA']);
+    $pessoa = DB::table('pessoas')->where(['user_id' => $u->id, 'documento' => '52998224725'])->value('id');
+    $ambos = ['user_id' => $u->id, 'cliente_id' => $cliente->id, 'participante_id' => $part->id];
+
+    $alerta = linhaComDatasTeste('alertas', $ambos + ['tipo' => 'certidao', 'categoria' => 'certidao',
+        'severidade' => 'alta', 'titulo' => 'Certidão', 'descricao' => 'Vencendo', 'hash' => 'h1']);
+    $processo = linhaComDatasTeste('processos', $ambos + ['numero_cnj' => '00000000020268130000']);
+
+    expect($pessoa)->not->toBeNull()
+        ->and(pessoaDaLinhaTeste('alertas', $alerta))->toBe($pessoa)
+        ->and(pessoaDaLinhaTeste('processos', $processo))->toBe($pessoa);
+});
+
+it('linha com cliente e participante do mesmo documento fica na pessoa única', function () {
+    $u = User::factory()->create();
+    $cliente = Cliente::create(['user_id' => $u->id, 'tipo_pessoa' => 'PF', 'documento' => '52998224725', 'nome' => 'Marina']);
+    // Par anterior à identidade exclusiva: hoje o gatilho recusa criar o participante. A
+    // transação do teste desfaz o desligamento.
+    DB::statement('ALTER TABLE participantes DISABLE TRIGGER participantes_identidade_exclusiva_guard');
+    $part = Participante::create(['user_id' => $u->id, 'cliente_id' => $cliente->id,
+        'documento' => '52998224725', 'tipo_documento' => 'PF', 'razao_social' => 'MARINA COSTA']);
+
+    $id = linhaComDatasTeste('processos', ['user_id' => $u->id, 'cliente_id' => $cliente->id,
+        'participante_id' => $part->id, 'numero_cnj' => '00000000020268130000']);
+
+    $pessoas = DB::table('pessoas')->where(['user_id' => $u->id, 'documento' => '52998224725'])->pluck('id');
+    expect($pessoas)->toHaveCount(1)
+        ->and(pessoaDaLinhaTeste('processos', $id))->toBe($pessoas[0]);
+});
+
 it('re-apontar para cadastro com documento inválido solta a pessoa antiga', function () {
     $u = User::factory()->create();
     [$part, $pessoa] = participanteComPessoaTeste($u->id);

@@ -329,7 +329,8 @@ EXECUTE FUNCTION oficialdata_pessoa_sync_participante();
 -- Linhas dependentes (consultas, certidões, processos, alertas, bens, acompanhamento e cálculos):
 -- cada uma leva o pessoa_id do cliente ou participante para o qual aponta.
 
--- Cliente primeiro, senão participante. Com p_user, só vale cadastro daquela conta.
+-- Participante primeiro, senão cliente: na linha com os dois, o assunto é o participante (o cliente
+-- é a carteira a que ele pertence). Com p_user, só vale cadastro daquela conta.
 -- Lê antes de gravar: a ficha que já existe não é regravada nem travada a cada linha dependente.
 -- A busca é por conta e documento do cadastro, o que cobre a ficha já vinculada a ele.
 CREATE OR REPLACE FUNCTION oficialdata_pessoa_do_legado(p_cliente bigint, p_participante bigint, p_user bigint)
@@ -340,19 +341,6 @@ DECLARE
     v_id bigint;
     v_doc text;
 BEGIN
-    IF p_cliente IS NOT NULL THEN
-        SELECT p.id, oficialdata_doc_pessoa(c.documento) INTO v_id, v_doc
-          FROM clientes c
-          LEFT JOIN pessoas p ON p.user_id = c.user_id AND p.documento = oficialdata_doc_pessoa(c.documento)
-         WHERE c.id = p_cliente AND (p_user IS NULL OR c.user_id = p_user);
-        IF v_id IS NULL AND v_doc IS NOT NULL THEN
-            v_id := oficialdata_pessoa_de_cliente(p_cliente);
-        END IF;
-        IF v_id IS NOT NULL THEN
-            RETURN v_id;
-        END IF;
-    END IF;
-
     IF p_participante IS NOT NULL THEN
         SELECT p.id, oficialdata_doc_pessoa(r.documento) INTO v_id, v_doc
           FROM participantes r
@@ -360,6 +348,19 @@ BEGIN
          WHERE r.id = p_participante AND (p_user IS NULL OR r.user_id = p_user);
         IF v_id IS NULL AND v_doc IS NOT NULL THEN
             v_id := oficialdata_pessoa_de_participante(p_participante);
+        END IF;
+        IF v_id IS NOT NULL THEN
+            RETURN v_id;
+        END IF;
+    END IF;
+
+    IF p_cliente IS NOT NULL THEN
+        SELECT p.id, oficialdata_doc_pessoa(c.documento) INTO v_id, v_doc
+          FROM clientes c
+          LEFT JOIN pessoas p ON p.user_id = c.user_id AND p.documento = oficialdata_doc_pessoa(c.documento)
+         WHERE c.id = p_cliente AND (p_user IS NULL OR c.user_id = p_user);
+        IF v_id IS NULL AND v_doc IS NOT NULL THEN
+            v_id := oficialdata_pessoa_de_cliente(p_cliente);
         END IF;
     END IF;
 
