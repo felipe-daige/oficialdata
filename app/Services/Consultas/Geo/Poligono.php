@@ -206,7 +206,7 @@ final class Poligono
         return array_filter($pontos, fn (array $ponto) => $this->contem(...$ponto));
     }
 
-    public function toca(self $outro): bool
+    public function toca(self $outro, ?\Closure $verificarPrazo = null): bool
     {
         if (! self::caixasTocam($this->bbox(), $outro->bbox())) {
             return false;
@@ -227,6 +227,7 @@ final class Poligono
         $arestas = $this->arestas($outro->bbox());
         $outras = $outro->arestas($this->bbox());
         foreach ($arestas as [$a, $b, $caixa]) {
+            $verificarPrazo?->__invoke();
             foreach ($outras as [$c, $d, $outraCaixa]) {
                 if (self::caixasTocam($caixa, $outraCaixa)
                     && self::orientacao($a, $b, $c) * self::orientacao($a, $b, $d) <= 0

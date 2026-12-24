@@ -30,16 +30,24 @@ $camadas = [
     ],
     'funai_tis' => [
         'servidor' => 'funai', 'tipo' => 'wms_ponto', 'orgao' => 'Funai', 'rotulo' => 'Terras indígenas',
-        'url' => 'https://geoserver.funai.gov.br/geoserver/ows', 'camada' => 'Funai:tis_poligonais', 'geometria' => 'geometry',
+        'url' => 'https://geoserver.funai.gov.br/geoserver/ows', 'camada' => 'Funai:tis_poligonais', 'geometria' => 'geometry', 'campo_id' => 'gid',
         'campos' => ['gid', 'terrai_codigo', 'terrai_nome', 'etnia_nome', 'municipio_nome', 'uf_sigla', 'superficie_perimetro_ha', 'fase_ti', 'modalidade_ti', 'reestudo_ti', 'cr', 'faixa_fronteira', 'undadm_codigo', 'undadm_nome', 'undadm_sigla', 'dominio_uniao', 'data_atualizacao', 'epsg'],
     ],
 ];
 
-foreach (['legal-amz', 'cerrado-nb', 'caatinga-nb', 'mata-atlantica-nb', 'pampa-nb', 'pantanal-nb'] as $bioma) {
+// LatLongBoundingBox publicado pelo GetCapabilities WFS em 24/12/2026.
+foreach ([
+    'legal-amz' => ['Amazônia Legal', [-73.796, -17.431, -43.999, 5.171]],
+    'cerrado-nb' => ['Cerrado', [-60.451, -24.673, -41.285, -2.371]],
+    'caatinga-nb' => ['Caatinga', [-45.123, -16.699, -35.038, -2.724]],
+    'mata-atlantica-nb' => ['Mata Atlântica', [-55.321, -29.938, -29.310, -3.839]],
+    'pampa-nb' => ['Pampa', [-57.570, -33.748, -50.061, -27.469]],
+    'pantanal-nb' => ['Pantanal', [-59.141, -22.161, -54.795, -15.674]],
+] as $bioma => [$nome, $bbox]) {
     $camadas['prodes_'.str_replace('-', '_', $bioma)] = [
-        'servidor' => 'terrabrasilis', 'tipo' => 'wfs', 'orgao' => 'INPE', 'rotulo' => 'PRODES '.$bioma,
+        'servidor' => 'terrabrasilis', 'tipo' => 'wfs', 'orgao' => 'INPE', 'rotulo' => 'PRODES '.$nome, 'bbox' => $bbox,
         'url' => $inpe, 'camada' => 'prodes-'.$bioma.':yearly_deforestation', 'geometria' => 'geom',
-        'campos' => ['year', 'area_km', 'main_class', 'class_name', 'state', 'publish_year', 'source'],
+        'campos' => ['year', 'area_km', 'main_class', 'class_name', 'state', 'publish_year', 'source', 'image_date'],
     ];
 }
 

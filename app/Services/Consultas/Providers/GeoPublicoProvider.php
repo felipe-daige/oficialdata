@@ -4,6 +4,7 @@ namespace App\Services\Consultas\Providers;
 
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
+use App\Services\Consultas\Geo\ConsultaMapaRural;
 use App\Services\Consultas\Geo\LeitorArcGis;
 use App\Services\Consultas\Geo\LeitorWfs;
 use App\Services\Consultas\Geo\OrigemIndisponivel;
@@ -22,6 +23,10 @@ final class GeoPublicoProvider implements ConsultaProvider
 
     public function consultar(string $slug, array $params): RespostaProvider
     {
+        if ($slug === 'ambiental/mapa') {
+            return (new ConsultaMapaRural)->consultar((string) ($params['car'] ?? ''));
+        }
+
         $documento = preg_replace('/[.\/ -]/', '', (string) ($params['cpf'] ?? $params['cnpj'] ?? ''));
         if ($slug !== 'ambiental/documento' || ! preg_match('/^(\d{11}|\d{14})$/D', $documento)) {
             return new RespostaProvider('fatal', 422, [], 'Informe um CPF ou CNPJ válido.', billable: false, price: 0.0);
