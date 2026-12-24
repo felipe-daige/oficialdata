@@ -143,6 +143,20 @@ it('recusa saldo insuficiente para o conjunto inteiro sem iniciar a primeira UF'
     Bus::assertNothingBatched();
 });
 
+it('a parte grátis de um pedido pago conta nas grátis do dia e recusa a 16ª sem iniciar UF', function () {
+    ConsultaLote::create(['user_id' => $this->user->id, 'fontes_selecionadas' => ['cadastro'], 'status' => ConsultaLote::STATUS_CONCLUIDO,
+        'total_participantes' => 15, 'creditos_cobrados' => 0, 'tab_id' => 'gratis-do-dia']);
+    $pedido = pedidoCndUfs($this->alvo, ['PR', 'SC']);
+    $pedido['fontes'][] = 'cadastro';
+    $quote = $this->postJson('/app/consulta/nova/fontes/calcular-custo', $pedido)->assertOk()->json();
+    expect($quote['custo_total_reais'])->toBeGreaterThan(0);
+    $antes = app(SaldoService::class)->getBalance($this->user);
+    $this->postJson('/app/consulta/nova/fontes/executar', $pedido + ['total_confirmado' => $quote['custo_total_reais']])
+        ->assertStatus(402)->assertJsonPath('cap_gratuito.usados', 15);
+    expect(ConsultaLote::count())->toBe(1)->and(app(SaldoService::class)->getBalance($this->user))->toBe($antes);
+    Bus::assertNothingBatched();
+});
+
 it('separa as UFs de dois alvos sem duplicar o alvo no mesmo estado', function () {
     $segundo = Cliente::forceCreate(['user_id' => $this->user->id, 'documento' => '00000000000191', 'nome' => 'Outra empresa', 'uf' => 'PR']);
     $pedido = pedidoCndUfs($this->alvo, ['PR', 'SC']);

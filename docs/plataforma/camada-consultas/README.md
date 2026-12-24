@@ -349,7 +349,7 @@ Preço de custo desconhecido usa tabela. Cenprot Nacional e RI Digital exigem o 
 
 - [x] Gratuidade na plataforma com a cota pré-depósito existente.
 
-Desde 24/12/2026 a cota é de 15 consultas grátis por dia para quem não assina, com ou sem depósito, compartilhada com o cadastro: `trial.limite_gratuitas_dia`. Assinante, acordo, teste e administrador não têm limite. Seleções com fontes pagas seguem a cobrança normal e não usam essa cota. Regra inteira em [Cota diária](cota-diaria.md#grátis-com-limite-15-por-dia-para-quem-não-assina).
+Desde 24/12/2026 a cota é de 15 consultas grátis por dia para quem não assina, com ou sem depósito, compartilhada com o cadastro: `trial.limite_gratuitas_dia`. Assinante, acordo, teste e administrador não têm limite. Numa seleção com fonte paga, a fonte paga segue a cobrança normal e cada alvo que leva uma fonte grátis conta 1 na cota. Regra inteira em [Cota diária](cota-diaria.md#grátis-com-limite-15-por-dia-para-quem-não-assina).
 
 ## Log de progresso
 

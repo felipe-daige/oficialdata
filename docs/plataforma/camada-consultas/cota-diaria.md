@@ -18,7 +18,13 @@ compra) saiu, e a linha `TRIAL_LIMITE_GRATUITO` do `.env` fica sem uso.
 
 - O que conta: o que `ConsultaLote::scopeGratuitos` conta (lote sem custo, por alvo), que já cobre
   **Empresa e Sócios** (`participacao_societaria`) e **Situação Cadastral e Regime Tributário**
-  (`cadastro`) pelo executor comum. Lote misto com fonte paga cobra pelo saldo e não conta.
+  (`cadastro`) pelo executor comum. Desde 24/12/2026 o lote misto também conta: cada alvo que leva ao
+  menos uma fonte grátis (R$ 0 na tabela, fora da cota e da ficha já paga no modal) conta 1, e a fonte
+  paga segue cobrada pelo saldo. `ExecutarLoteAvulsoService` confere o limite antes do débito e grava o
+  número em `resultado_resumo.gratis_no_dia` (preservado no fechamento), que `ConsultaLote::ALVOS_GRATIS`
+  soma. Sem migration. Só pedido grátis passa a marca `cap_gratuito_verificado` às UFs da CND
+  multi-UF; no pago, o cadastro em `outras` conta no executor. Busca nacional e KYC têm preço fechado e
+  não têm fonte grátis.
 - A prévia da gaveta Adicionar do Estúdio (`POST estudio/alvos/previa`) lê a ficha pública do CNPJ fora
   de `ConsultaLote`. Ela conta 1 por CNPJ buscado na origem, por conta e por dia; a resposta do cache de
   12 h não conta. Criar a ficha (`ComplementarCnpjEstudio`) lê o mesmo cache e não conta de novo. Sem
