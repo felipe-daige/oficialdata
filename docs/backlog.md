@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 24/12/2026 | [Rede de Descobertas no Início](produtos/investigacao/README.md#rede-de-descobertas).
 - [x] 24/12/2026 | [Acompanhar Pessoa ou Empresa no Estúdio](produtos/consulta-cnpj/README.md#monitoramento-no-estúdio): a gaveta única ganha o modo acompanhar, com CPF ou CNPJ também em conta sem empresa própria, preço por mês no rodapé canônico, Mudar na gaveta de detalhes e a linha nova na lista sem recarregar.
 - [x] 24/12/2026 | Testes da main verdes de novo no Estúdio, em Consultas, em Planos e na concorrência de [Adicionar Alvo](produtos/investigacao/README.md#adicionar-alvo): massa e amostras acompanham as regras novas; trilho a 390 px e campo com teclado corrigidos.
 - [x] 23/12/2026 | [Ficha do alvo ligada na criação do caso](produtos/investigacao/README.md#piloto-administrativo): Investigação, Estúdio e promoção de alvo por nome gravam a raiz em `investigacao_pessoa`; a cotação do cartório sai depois do commit. Backfill de 120 casos no PR.

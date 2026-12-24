@@ -6,7 +6,6 @@ use App\Models\ConsultaLote;
 use App\Models\User;
 use App\Services\Consultas\CaminhoDiretoResolver;
 use App\Services\Consultas\HistoricoPorIdentificador;
-use App\Support\Documento;
 use App\Support\NomeFonte;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
@@ -78,7 +77,7 @@ final class ListaCasosEstudio
 
     private function raizes(User $user, array $docs): array
     {
-        $doc = Documento::sqlChave("coalesce(nullif(r.alvo_documento, ''), p.documento, c.documento, r.resultado_dados->'_alvo_contexto'->>'documento')");
+        $doc = HistoricoPorIdentificador::documentoEstudio();
         $linhas = $this->historico->resultadosEstudio($user)
             ->join('consulta_lotes as l', 'l.id', 'r.consulta_lote_id')
             ->leftJoin('monitoramento_planos as plano', 'plano.id', 'l.plano_id')
@@ -110,14 +109,9 @@ final class ListaCasosEstudio
             }
         }
         // Antes do primeiro resultado o alvo ainda pode existir só no pivot.
-        $documento = Documento::sqlChave('coalesce(p.documento, c.documento)');
-        $fila = $this->historico->lotesVisiveis($user)->whereIn('consulta_lotes.status', self::ABERTOS)
-            ->leftJoin('consulta_lote_participantes as lp', 'lp.consulta_lote_id', 'consulta_lotes.id')
-            ->leftJoin('participantes as p', fn ($j) => $j->on('p.id', 'lp.participante_id')->where('p.user_id', $user->id))
-            ->leftJoin('clientes as c', fn ($j) => $j->on('c.id', 'consulta_lotes.cliente_id')->where('c.user_id', $user->id)->whereNull('lp.participante_id'))
+        $fila = $this->historico->alvosEmConsultaEstudio($user, $docs)
             ->leftJoin('monitoramento_planos as plano', 'plano.id', 'consulta_lotes.plano_id')
-            ->whereIn(DB::raw($documento), $docs)->selectRaw("$documento as documento,
-                coalesce(consulta_lotes.fontes_selecionadas::jsonb, plano.consultas_incluidas::jsonb) as fontes_selecionadas")
+            ->selectRaw('coalesce(consulta_lotes.fontes_selecionadas::jsonb, plano.consultas_incluidas::jsonb) as fontes_selecionadas')
             ->latest('consulta_lotes.id')->toBase()->get();
         foreach ($fila as $lote) {
             $raizes[$lote->documento]['andamento'] ??= $this->andamento($lote, []);
@@ -136,7 +130,7 @@ final class ListaCasosEstudio
         return $raizes;
     }
 
-    private static function chaveVendida(string $chave): string
+    public static function chaveVendida(string $chave): string
     {
         // O cadastro de CNPJ grava o quadro de sócios diretamente na raiz da resposta.
         if ($chave === 'qsa') {
