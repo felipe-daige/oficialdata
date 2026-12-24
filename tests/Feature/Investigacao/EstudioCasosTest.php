@@ -36,6 +36,14 @@ function casoEstudio(int $u, string $doc, string $nome, int $dias = 0, array $la
     return $id;
 }
 
+function pessoasNoCaso(int $u, int $caso, int $quantas): void
+{
+    foreach (range(1, $quantas) as $n) {
+        $pessoa = DB::table('pessoas')->insertGetId(['user_id' => $u, 'documento' => sprintf('9%05d%05d', $caso, $n), 'nome' => "Pessoa $n"]);
+        DB::table('investigacao_pessoa')->insert(['user_id' => $u, 'investigacao_id' => $caso, 'pessoa_id' => $pessoa, 'raiz' => $n === 1]);
+    }
+}
+
 function resultadoCasoEstudio(int $u, string $doc, array $dados, int $dias = 0, array $previstas = [], ?int $participante = null): ConsultaResultado
 {
     $lote = ConsultaLote::create(['user_id' => $u, 'status' => $previstas ? 'processando' : 'concluido',
@@ -266,7 +274,7 @@ it('faz uma leitura de resultados em lote com o mesmo número de queries para ci
     $u = $this->admin->id;
     foreach (range(1, 20) as $i) {
         $doc = sprintf('%011d', $i);
-        casoEstudio($u, $doc, $i <= 5 ? "Cinco $i" : "Grupo $i");
+        pessoasNoCaso($u, casoEstudio($u, $doc, $i <= 5 ? "Cinco $i" : "Grupo $i"), $i % 3 + 1);
         resultadoCasoEstudio($u, $doc, ['protestos' => ['registros' => [['cartorio' => "Cartório $i", 'valor_protestado' => 120]]]]);
     }
     $medir = function (string $q, int $linhas) {
@@ -277,7 +285,9 @@ it('faz uma leitura de resultados em lote com o mesmo número de queries para ci
         DB::disableQueryLog();
         expect($consultas->filter(fn ($sql) => str_contains($sql, 'as previas_estudio')))->toHaveCount(1);
         foreach ($r->json('casos') as $caso) {
-            expect($caso['ultimo_achado']['valor'])->toBe('Cartório '.(int) $caso['alvo_documento'].', R$ 120,00');
+            expect($caso['ultimo_achado']['valor'])->toBe('Cartório '.(int) $caso['alvo_documento'].', R$ 120,00')
+                ->and($caso['ultimo_achado']['chave'])->toBe('protestos')
+                ->and($caso['pessoas'])->toBe((int) $caso['alvo_documento'] % 3 + 1);
         }
 
         return $consultas->count();
@@ -285,6 +295,27 @@ it('faz uma leitura de resultados em lote com o mesmo número de queries para ci
     // A primeira passagem carrega as permissões e o plano da conta no middleware.
     $this->getJson(LISTA_CASOS.'1')->assertOk();
     expect($medir('&q=Cinco', 5))->toBe($medir('', 20));
+});
+
+it('conta as pessoas do caso só com as fichas da conta', function () {
+    $u = $this->admin->id;
+    $uma = casoEstudio($u, '52998224725', 'Uma pessoa');
+    $tres = casoEstudio($u, '11144477735', 'Três pessoas');
+    $nenhuma = casoEstudio($u, '39053344705', 'Sem pessoas no caso');
+    pessoasNoCaso($u, $uma, 1);
+    pessoasNoCaso($u, $tres, 3);
+    // Outra conta com o mesmo documento e as próprias pessoas.
+    $outra = User::factory()->create()->id;
+    pessoasNoCaso($outra, casoEstudio($outra, '11144477735', 'Alheio'), 2);
+    // A chave estrangeira impede outra conta no mesmo caso. Sem ela, dentro da transação do teste,
+    // a contagem continua presa à conta.
+    DB::statement('alter table investigacao_pessoa drop constraint investigacao_pessoa_user_id_investigacao_id_fkey');
+    $intrusa = DB::table('pessoas')->insertGetId(['user_id' => $outra, 'documento' => '98765432100', 'nome' => 'Intrusa']);
+    DB::table('investigacao_pessoa')->insert(['user_id' => $outra, 'investigacao_id' => $tres, 'pessoa_id' => $intrusa]);
+    $casos = collect($this->getJson(LISTA_CASOS.'1')->assertOk()->assertJsonCount(3, 'casos')->json('casos'))->keyBy('id');
+    expect($casos[$uma]['pessoas'])->toBe(1)
+        ->and($casos[$tres]['pessoas'])->toBe(3)
+        ->and($casos[$nenhuma]['pessoas'])->toBe(0);
 });
 
 it('mostra o primeiro dado útil da ficha e mantém a resposta concluída se a reconsulta falhar', function () {
@@ -298,6 +329,7 @@ it('mostra o primeiro dado útil da ficha e mantém a resposta concluída se a r
     resultadoCasoEstudio($u, $doc, ['cadastro_quod' => ['status' => 'ERRO']], 5);
     $r = $this->getJson(LISTA_CASOS.'1')->assertOk()->assertJsonCount(1, 'casos.0.fontes')
         ->assertJsonPath('casos.0.ultimo_achado.rotulo', 'Endereço Mais Recente')
+        ->assertJsonPath('casos.0.ultimo_achado.chave', 'cadastro_quod')
         ->assertJsonPath('casos.0.ultimo_achado.valor', 'Rua das Acácias, 210, Campinas/SP')
         ->assertJsonPath('casos.0.fontes.0.achou', true)->assertJsonPath('casos.0.fontes.0.chave', 'cadastro_quod')
         ->assertJsonPath('casos.0.fontes.0.data', now()->subDays(6)->toIso8601String());
@@ -305,10 +337,12 @@ it('mostra o primeiro dado útil da ficha e mantém a resposta concluída se a r
     resultadoCasoEstudio($u, $doc, ['tjmg_eproc_primeiro_grau' => ['status' => 'Positiva', 'total_registros' => 2,
         'registros' => [['classe' => 'Execução Fiscal', 'valor_causa' => 84300], ['classe' => 'Outra classe']]]], 3);
     $this->getJson(LISTA_CASOS.'1')->assertOk()->assertJsonPath('casos.0.ultimo_achado.rotulo', 'Processo')
+        ->assertJsonPath('casos.0.ultimo_achado.chave', 'tjmg_eproc_primeiro_grau')
         ->assertJsonPath('casos.0.ultimo_achado.valor', 'Execução Fiscal, TJMG 1º Grau, R$ 84.300,00');
     resultadoCasoEstudio($u, $doc, ['cnd_federal' => ['status' => 'Negativa', 'data_validade' => '18/06/2027']], 1);
     resultadoCasoEstudio($u, $doc, ['protestos' => ['total_registros' => 0]]);
     $this->getJson(LISTA_CASOS.'1')->assertOk()->assertJsonPath('casos.0.ultimo_achado.rotulo', 'Certidão')
+        ->assertJsonPath('casos.0.ultimo_achado.chave', 'cnd_federal')
         ->assertJsonPath('casos.0.ultimo_achado.valor', 'CND Federal negativa, válida até 18/06/2027')
         ->assertJsonPath('casos.0.fontes.0.achou', false)->assertJsonCount(4, 'casos.0.fontes');
 });

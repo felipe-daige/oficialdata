@@ -26,44 +26,56 @@ function exemplos() {
         const achado = fontes.find(f => f.achou);
         return {
             alvo_tipo: "documento", alvo_documento: p.documento, nome_ficha: p.nome, ficha_id: p.id, fontes,
-            ultimo_achado: achado && { rotulo, valor: achado.resumo, data: achado.data },
+            ultimo_achado: achado && { chave: achado.chave, rotulo, valor: achado.resumo, data: achado.data },
         };
     }
     return [
-        { id: 1, nome: "Cobrança", situacao: "novidade", ...pessoa(marina, [
+        { id: 1, nome: "Cobrança", situacao: "novidade", pessoas: 1, ...pessoa(marina, [
             fonte("cadastro_quod", endereco), fonte("pesquisa_previa_bens"), fonte("pgfn_devedores"),
             fonte("cadin_nacional", "Registro na Fazenda Nacional", 126), fonte("participacao_societaria", "Comercial Lima LTDA"),
         ], "Endereço Mais Recente") },
-        { id: 2, nome: "Fornecedor", situacao: "novidade", ...pessoa(empresa, [
+        { id: 2, nome: "Fornecedor", situacao: "novidade", pessoas: 3, ...pessoa(empresa, [
             fonte("tjmg_eproc_primeiro_grau", processo, 180), fonte("cadastro", "Pedro Lima, administrador"), fonte("cndt"),
         ], "Processo") },
         { id: 3, nome: "Busca por Nome", situacao: "parado", dias_parado: 12, alvo_tipo: "nome", alvo_nome: "Otávio Bastos Linhares" },
         { id: 4, nome: "Veículo", situacao: "parado", dias_parado: 9, alvo_tipo: "placa", placa: "BRA2E19" },
-        { id: 5, nome: "Localizar", situacao: "consultando", ...pessoa(pedro, [
+        { id: 5, nome: "Localizar", situacao: "consultando", pessoas: 1, ...pessoa(pedro, [
             fonte("participacao_societaria", "Horizonte Serviços LTDA, Sorocaba/SP", 2160),
         ], "Participação Societária"), andamento: { feitas: 1, total: 3, faltam: ["Protestos", "PGFN"] } },
-        { id: 6, nome: "Due Diligence", situacao: "concluido", ...pessoa({
+        { id: 6, nome: "Due Diligence", situacao: "concluido", pessoas: 2, ...pessoa({
             id: 65, nome: "Mercado Bom Preço LTDA", documento: "11222333000181",
         }, [fonte("cnd_federal", certidao, 4250), fonte("cadastro_quod", endereco), fonte("cadastro", "João Souza"),
             fonte("protestos"), fonte("busca_processual_nacional"), fonte("historico_veicular")], "Certidão") },
     ].map(c => ({ revisao: 4, fontes: [], ...c, updated_at: antes(1440 * (c.dias_parado || c.id)) }));
 }
 
-function catalogo(tipo) {
-    // Saldo simulado no mesmo formato do catálogo da gaveta.
-    const lista = structuredClone(dados.catalogo[tipo]);
-    if (tipo === "PF") lista.find(f => f.chave === "busca_processual_nacional").cota = {
-        eixo: "consultas", limite: 175, restante: 105, cheia: false, peso: 1,
-    };
-    return lista;
+// Contraste WCAG entre o texto e o primeiro fundo opaco do elemento para cima.
+async function contraste(elemento) {
+    return elemento.evaluate(async el => {
+        await Promise.allSettled(el.getAnimations().map(a => a.finished));
+        const canal = c => (c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        const luz = cor => {
+            const tela = document.createElement("canvas").getContext("2d");
+            tela.fillStyle = cor;
+            tela.fillRect(0, 0, 1, 1);
+            const [r, g, b] = tela.getImageData(0, 0, 1, 1).data;
+            return 0.2126 * canal(r) + 0.7152 * canal(g) + 0.0722 * canal(b);
+        };
+        let fundo = el;
+        while (fundo && /^(transparent|rgba\(.*, 0\))$/.test(getComputedStyle(fundo).backgroundColor)) fundo = fundo.parentElement;
+        const [a, b] = [luz(getComputedStyle(el).color), luz(getComputedStyle(fundo || document.body).backgroundColor)]
+            .sort((x, y) => y - x);
+        return Math.round((a + 0.05) / (b + 0.05) * 100) / 100;
+    });
 }
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 async function cenario(width, tema) {
     const height = width === 390 ? 844 : 900;
-    const p = await browser.newPage({ viewport: { width, height }, hasTouch: width <= 760, reducedMotion: "reduce" });
+    const celular = width <= 760;
+    const p = await browser.newPage({ viewport: { width, height }, hasTouch: celular, reducedMotion: "reduce" });
     p.setDefaultTimeout(10000);
-    const erros = [], catalogos = [], listas = [], alteracoes = [];
+    const erros = [], catalogos = [], listas = [], quadros = [];
     const sim = { casos: exemplos() };
     p.on("pageerror", e => erros.push(e.message));
     await p.addInitScript(valor => localStorage.setItem("od-estudio-tema", valor), tema);
@@ -95,11 +107,10 @@ async function cenario(width, tema) {
             await sim.espera?.promise;
             return json(paginaCasos(sim.casos, q));
         }
+        // A lista não consulta mais o catálogo. Só a gaveta de Adicionar e o Quadro o pedem.
         if (path === "/consultas" && q.get("modo") === "familias") {
-            const tipo = q.get("tipo_pessoa");
-            catalogos.push(tipo);
-            if (sim.semOferta) return tipo === "PF" ? json({ message: "Indisponível" }, 503) : json([]);
-            return json(catalogo(tipo));
+            catalogos.push(q.get("tipo_pessoa"));
+            return json(structuredClone(dados.catalogo[q.get("tipo_pessoa")]));
         }
         if (path === "/consultas" && q.get("modo") === "atalhos") {
             return json({ minimo: 10, itens: ["confirmacao_veicular", "titular_telefone"].map(chave =>
@@ -112,34 +123,27 @@ async function cenario(width, tema) {
         if (path === "/resumo/1/ligacoes") return json({
             rede: { raiz: "raiz", nos: [], arestas: [] }, pistas: [], pessoas: {}, fichas: [],
         });
+        // O Quadro aberto pela lista. Basta a raiz para conferir o destino.
+        if (/^\/caso\/\d+$/.test(path) && req.method() === "POST") {
+            quadros.push(id);
+            const caso = sim.casos.find(c => c.id === id) || { nome: "Caso" };
+            const raiz = { id: "raiz", rotulo: caso.nome_ficha || caso.alvo_nome || caso.placa || caso.nome,
+                documento: caso.alvo_documento, tipo_pessoa: caso.alvo_documento?.length === 14 ? "PJ" : "PF", estado: "raiz" };
+            return json({ id, nome: caso.nome, rede: { raiz: raiz.id, nos: [raiz], arestas: [] },
+                pessoas: dados.ficha[caso.ficha_id] ? { raiz: caso.ficha_id } : {}, pistas: [], historico: [], layout: {}, revisao: 0 });
+        }
         if (path.startsWith("/ficha/")) return json(dados.ficha[id]);
         if (path.startsWith("/perfil/")) return json(dados.perfil[id]);
         if (path.startsWith("/catalogo/")) return json(dados.catalogoFicha);
         if (pathname === base + "/consultas/alvos") return json(req.postDataJSON().previa ? dados.alvos : dados.confirmada);
-        if (path.startsWith("/caso/") && req.method() === "PUT") {
-            const body = req.postDataJSON();
-            alteracoes.push(body);
-            const caso = sim.casos.find(c => c.id === id);
-            if (caso.revisao !== body.revisao) return json({}, 409);
-            caso.situacao = body.layout.situacao;
-            return json({ revisao: ++caso.revisao });
-        }
-        erros.push("Rota inesperada " + pathname);
+        erros.push("Rota inesperada " + req.method() + " " + pathname);
         return r.abort();
     });
     const linha = id => p.locator(`tr[data-caso="${id}"]`);
-    const passo = id => linha(id).locator(".casoPasso");
     const quadrado = (id, key) => linha(id).locator(`[data-familia="${key}"]`);
-    const clicar = async (botao, seletor, valor) => {
-        await botao.click();
-        const campo = p.locator("dialog.gaveta[open] " + seletor);
-        await campo.waitFor();
-        if (valor) assert.equal(await campo.inputValue(), valor);
-        assert.equal(new URL(p.url()).pathname, base);
-        assert.equal(new URL(p.url()).hash, "#casos");
-        await p.keyboard.press("Escape");
-        await p.locator("dialog.gaveta[open]").waitFor({ state: "detached" });
-    };
+    const quadro = id => linha(id).locator(".casoQuadro");
+    const verFicha = id => linha(id).locator(".casoVerFicha");
+    const pessoaDa = id => linha(id).locator(".casoPessoa");
     const print = async nome => {
         await p.evaluate(() => document.fonts.ready);
         assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -147,26 +151,63 @@ async function cenario(width, tema) {
     };
 
     const ir = hash => p.evaluate(destino => { location.hash = destino; }, hash);
+    const pronta = () => p.locator("#results:not([aria-busy]) tr[data-caso]").first().waitFor();
+    const voltar = async () => {
+        await ir("casos");
+        await pronta();
+        await p.mouse.move(width - 2, 2);
+    };
+    // Cada controle leva a um único destino, sem gaveta de consulta e sem sair da página.
+    const destino = async (acao, hash, quadroDe) => {
+        const pedido = quadroDe && p.waitForRequest(r => r.method() === "POST" && r.url().endsWith(base + "/caso/" + quadroDe));
+        await acao();
+        await p.waitForURL("**" + base + hash);
+        assert.equal(new URL(p.url()).pathname, base);
+        assert.equal(await p.locator("dialog.gaveta[open] [data-fonte]").count(), 0);
+        if (quadroDe) {
+            await pedido;
+            const nome = sim.casos.find(c => c.id === quadroDe).nome;
+            await p.waitForFunction(n => document.querySelector("#studioHeading")?.textContent.includes(n), nome);
+        } else {
+            await p.locator(".pfIdentity").waitFor();
+            // A Ficha aberta pela linha guarda o caso de origem. Todas saem do caso 1, o de Marina.
+            assert.equal(await p.evaluate(() => history.state?.caso), 1);
+        }
+        await voltar();
+    };
+    // Pelo ponto, para alcançar também o Ver Ficha apagado, que o Playwright não clica.
+    const tocar = async alvo => {
+        await alvo.scrollIntoViewIfNeeded();
+        const { x, y, width: w, height: h } = await alvo.boundingBox();
+        await (celular ? p.touchscreen.tap(x + w / 2, y + h / 2) : p.mouse.click(x + w / 2, y + h / 2));
+    };
     const esperar = () => { sim.espera = Promise.withResolvers(); };
     const comparar = async (quantidade, capturar = false) => {
         const espera = p.locator("#results[data-esqueleto]");
         await espera.waitFor();
         assert.equal(await espera.locator("tbody tr").count(), quantidade);
         assert.equal(await espera.locator(".casoFontes .es-caixa").count(), 6 * quantidade);
+        assert.equal(await espera.locator(".casoAbrir .es-caixa").count(), 2 * quantidade);
         assert.equal(await p.locator("[data-filtro] .es-barra").count(), 5);
         assert.deepEqual(await espera.locator("thead th").allTextContents(),
-            ["Caso", "O Que Já Sabemos", "Último Achado", "Situação", "Próximo Passo"]);
+            ["Caso", "O Que Já Sabemos", "Último Achado", "Situação", "Abrir"]);
         if (capturar) await print("esqueleto");
         const medir = () => p.locator("#results, .casosTabela tbody tr").evaluateAll(
             els => els.map(el => el.getBoundingClientRect().height));
+        // As duas caixas ocupam o lugar exato de Ver Ficha e Ver Quadro.
+        const abrir = () => p.locator(".casosTabela tbody tr").first().locator(".casoAbrir > *").evaluateAll(
+            els => els.map(el => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }));
         const antes = await medir();
+        const caixas = await abrir();
         sim.espera.resolve();
-        await p.locator("#results:not([aria-busy]) .casoNome").first().waitFor();
-        await linha(1).locator(".casoAcoes .casoCusto").waitFor();
+        await p.locator("#results:not([aria-busy]) .casoQuadro").first().waitFor();
         const depois = await medir();
+        const links = await abrir();
         assert.equal(depois.length, quantidade + 1);
         const diferenca = Math.max(...depois.map((h, i) => Math.abs(h - antes[i])));
         assert.ok(diferenca <= 2, `${width} px, alturas ${antes} para ${depois}`);
+        assert.equal(links.length, 2);
+        links.flat().forEach((v, i) => assert.ok(Math.abs(v - caixas.flat()[i]) <= 2, `${width} px, links ${links} e caixas ${caixas}`));
         console.log(width, tema, quantidade, "casos, diferença máxima", diferenca, "px");
     };
     esperar();
@@ -175,54 +216,77 @@ async function cenario(width, tema) {
     // O cursor começa em (0, 0), que abre o menu lateral no desktop.
     await p.mouse.move(width - 2, 2);
     await comparar(20);
-    assert.deepEqual(catalogos.sort(), ["PF", "PJ"]);
-    // No celular, Tab partindo do nome no fim da tela rola até os quadrados.
+    assert.deepEqual(catalogos, [], "A lista não consulta o catálogo");
+    assert.equal(await p.locator(".casoMais, .casoMenu, .casoPasso, .casoCusto, [data-consultar], [data-alterar]").count(), 0);
+    // No celular, Tab partindo da pessoa no fim da tela rola até os quadrados.
     // A dica precisa acompanhar o foco depois dessa rolagem automática.
-    const nomeNoLimite = linha(19).locator(".casoNome");
-    await nomeNoLimite.focus();
-    await nomeNoLimite.evaluate(el => el.scrollIntoView({ block: "end" }));
+    const pessoaNoLimite = pessoaDa(18);
+    await pessoaNoLimite.focus();
+    await pessoaNoLimite.evaluate(el => el.scrollIntoView({ block: "end" }));
     await p.keyboard.press("Tab");
     await p.evaluate(() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))));
-    assert.ok(await quadrado(19, "localizar").evaluate(el => el.matches(":focus-visible")));
-    assert.ok(await linha(19).locator(".casoDica:popover-open").isVisible(), "Dica no fim da tela");
+    assert.ok(await quadrado(18, "localizar").evaluate(el => el.matches(":focus-visible")));
+    assert.ok(await linha(18).locator(".casoDica:popover-open").isVisible(), "Dica no fim da tela");
     await p.keyboard.press("Escape");
     await p.evaluate(() => window.scrollTo(0, 0));
     sim.casos = exemplos();
     await p.selectOption("#ordemCasos", "recentes");
     await p.waitForFunction(() => document.querySelectorAll("tr[data-caso]").length === 6);
     await p.selectOption("#ordemCasos", "acao");
-    await linha(1).locator(".casoNome").focus();
+    await quadro(1).focus();
     await p.keyboard.press("/");
     await p.locator("#caseSearch:focus").waitFor();
-    await p.keyboard.type("n/");
-    assert.equal(await p.inputValue("#caseSearch"), "n/");
+    // Dentro do campo, N, F e / são texto.
+    await p.keyboard.type("nf/");
+    assert.equal(await p.inputValue("#caseSearch"), "nf/");
     assert.equal(await p.locator("dialog[open] #alvoValor").count(), 0);
+    assert.equal(new URL(p.url()).hash, "#casos");
     await p.fill("#caseSearch", "");
     await p.waitForRequest(r => r.url().includes("modo=casos"));
-    await p.locator("#results:not([aria-busy]) .casoNome").first().waitFor();
+    await p.locator("#results:not([aria-busy]) .casoQuadro").first().waitFor();
     await p.keyboard.press("ArrowDown");
-    await linha(1).locator(".casoNome:focus-visible").waitFor();
+    await quadro(1).and(p.locator(":focus-visible")).waitFor();
     await p.keyboard.press("ArrowDown");
-    await linha(2).locator(".casoNome:focus-visible").waitFor();
+    await quadro(2).and(p.locator(":focus-visible")).waitFor();
     await conferirCor(linha(2), "var(--tint)", "backgroundColor");
+    // A linha escolhida pelo teclado deixa Ver Quadro em azul forte.
+    await conferirCor(quadro(2), "var(--blue)", "backgroundColor");
+    await conferirCor(quadro(2), "var(--paper)");
     await p.keyboard.press("ArrowUp");
-    await linha(1).locator(".casoNome:focus-visible").waitFor();
+    await quadro(1).and(p.locator(":focus-visible")).waitFor();
     await p.keyboard.press("n");
     // Novo Caso abre a gaveta única de Adicionar (#781), com a mesma tecla.
     const fechar = p.locator('dialog.gaveta[open]:has(.alvoUnica) [data-a="close"]');
     assert.equal(await p.locator("dialog.gaveta[open] h2").innerText(), "Novo Caso");
     await fechar.focus();
+    // Com a gaveta aberta, nenhum atalho age.
     await p.keyboard.press("/");
     await p.keyboard.press("n");
+    await p.keyboard.press("f");
     assert.ok(await fechar.evaluate(el => el.matches(":focus")));
+    assert.equal(new URL(p.url()).hash, "#casos");
     await p.keyboard.press("Escape");
     await p.locator("dialog[open]").waitFor({ state: "detached" });
-    await p.keyboard.press("Enter");
-    await p.waitForURL("**/estudio#resumo/1");
+    // F abre a Ficha da linha em foco. Enter abre o Quadro pelo Ver Quadro.
+    await quadro(1).focus();
+    await destino(() => p.keyboard.press("f"), "#perfil/" + marina.id);
+    await quadro(1).focus();
+    await p.keyboard.press("ArrowDown");
+    await p.keyboard.press("ArrowDown");
+    await quadro(3).and(p.locator(":focus-visible")).waitFor();
+    // Sem ficha, F não faz nada.
+    await p.keyboard.press("f");
+    assert.equal(new URL(p.url()).hash, "#casos");
+    await p.keyboard.press("ArrowUp");
+    await p.keyboard.press("ArrowUp");
+    await quadro(1).and(p.locator(":focus-visible")).waitFor();
+    await destino(() => p.keyboard.press("Enter"), "#caso/1", 1);
+
+    // O Resumo continua com a escolha de pessoas, agora pelo voltar do Quadro.
+    await ir("resumo/1");
     await p.locator(".caseTitle").waitFor();
     const anexar = p.locator("[data-act=attach]");
-    // Até aqui a navegação usou o teclado. Fora do menu, o ponteiro não cobre o botão ao trocar de tela.
-    if (width > 760) await p.mouse.move(width - 2, 2);
+    if (!celular) await p.mouse.move(width - 2, 2);
     await anexar.click();
     await p.fill("#findPerson", "Marina");
     await p.click("dialog[open] [data-act=new]");
@@ -233,29 +297,70 @@ async function cenario(width, tema) {
     await p.keyboard.press("Escape");
     await p.locator("dialog[open]").waitFor({ state: "detached" });
     assert.ok(await anexar.evaluate(el => document.activeElement === el));
-    catalogos.length = 0;
     esperar();
+    catalogos.length = 0;
     await ir("casos");
     await comparar(6, true);
-    await linha(1).locator(".casoAcoes .casoCusto").waitFor();
-    assert.equal(await linha(1).locator(".casoAcoes .casoCusto").innerText(), "Na Cota");
-    assert.match(await linha(2).locator(".casoAcoes .casoCusto").innerText(), /R\$\s*9,90/);
-    assert.deepEqual(catalogos.sort(), ["PF", "PJ"]);
-    assert.deepEqual(await p.locator(".casoPasso").evaluateAll(els => els.map(el => el.textContent.trim())), [
-        "Ver Processos", "Localizar", "Escolher a Pessoa", "Identificar Dono", "Ver o Que Chegou", "Abrir Caso",
-    ]);
-    for (const i of [3, 5, 6]) assert.equal(await passo(i).getAttribute("href"), "#resumo/" + i);
+    assert.deepEqual(catalogos, [], "A lista não consulta o catálogo");
+    assert.equal(await p.locator(".casoMais, .casoMenu").count(), 0);
     assert.equal(await linha(1).locator(".casoAchado b").innerText(), endereco);
     assert.equal(await linha(1).locator(".casoAchado time").innerText(), "há 2 h");
     assert.deepEqual(await linha(1).locator("[data-familia]").evaluateAll(els => els.map(el => el.dataset.familia)), familias);
     assert.deepEqual(await linha(1).locator("[data-cobertura]").evaluateAll(els => els.map(el => el.dataset.cobertura)),
         ["achou", "nada", "achou", "achou", "pendente", "pendente"]);
+    // Todos os quadradinhos com ficha abrem o Quadro naquela família, inclusive Não Consultado.
+    assert.deepEqual(await linha(1).locator("a.casoFonte").evaluateAll(els => els.map(el => el.getAttribute("href"))),
+        familias.map(f => "#caso/1/" + f));
     assert.equal(await quadrado(2, "processos").getAttribute("data-cobertura"), "achou");
     assert.equal(await quadrado(2, "certidoes").getAttribute("data-cobertura"), "nada");
     for (const i of [3, 4]) {
         assert.equal(await linha(i).locator(".casoFonte[data-cobertura=pendente]").count(), 6);
         assert.equal(await linha(i).locator(".casoFontes :is(button, a, [tabindex])").count(), 0);
+        // Sem ficha, a pessoa não é link e Ver Ficha fica apagado.
+        assert.equal(await pessoaDa(i).evaluate(el => el.tagName), "DIV");
+        assert.equal(await verFicha(i).getAttribute("aria-disabled"), "true");
+        assert.equal(await verFicha(i).getAttribute("href"), null);
+        assert.equal(await verFicha(i).getAttribute("title"), "Ainda sem ficha");
     }
+    for (const i of [1, 2, 5]) {
+        assert.equal(await pessoaDa(i).getAttribute("href"), "#perfil/" + sim.casos[i - 1].ficha_id);
+        assert.equal(await verFicha(i).getAttribute("href"), "#perfil/" + sim.casos[i - 1].ficha_id);
+        assert.equal(await verFicha(i).getAttribute("aria-disabled"), null);
+    }
+    for (const i of [1, 2, 3, 4, 5, 6]) {
+        assert.equal(await quadro(i).getAttribute("href"), "#caso/" + i);
+        assert.deepEqual(await linha(i).locator(".casoAbrir a").allInnerTexts(), ["Ver Ficha", "Ver Quadro"]);
+    }
+    // Iniciais só para pessoa física com nome. Empresa, veículo e telefone mantêm o ícone.
+    assert.equal(await linha(1).locator(".casoAvatar").innerText(), window_iniciais(marina.nome));
+    assert.equal(await linha(3).locator(".casoAvatar").innerText(), "OB");
+    for (const i of [2, 4, 6]) {
+        assert.equal(await linha(i).locator(".casoAvatar[data-iniciais]").count(), 0);
+        assert.equal(await linha(i).locator(".casoAvatar svg").count(), 1);
+    }
+    // O ponto de novidade só nos casos com Resultado Novo.
+    assert.deepEqual(await p.locator("tr[data-caso]").evaluateAll(els =>
+        els.map(el => el.querySelectorAll('.casoNovo[role=img][aria-label="Com novidade"]').length)), [1, 1, 0, 0, 0, 0]);
+    // O selo de pessoas abre o Quadro. No celular ele fica na linha dos quadradinhos.
+    const selo = id => linha(id).locator(".casoMaisPessoas:visible");
+    assert.equal(await selo(2).innerText(), "+2 Pessoas");
+    assert.equal(await selo(6).innerText(), "+1 Pessoa");
+    assert.equal(await selo(2).getAttribute("href"), "#caso/2");
+    assert.equal(await p.locator(".casoMaisPessoas:visible").count(), 2);
+    // No computador o selo fica sob o nome. No celular, na linha dos quadradinhos.
+    assert.equal(await selo(2).evaluate(el => el.closest("tr > *").cellIndex), celular ? 1 : 0);
+    // O último achado leva o ícone da família da fonte, o mesmo do quadradinho.
+    const desenho = alvo => alvo.locator("svg path").first().getAttribute("d");
+    assert.equal(await desenho(linha(1).locator(".casoAchadoIcone")), await desenho(quadrado(1, "localizar")));
+    assert.equal(await desenho(linha(2).locator(".casoAchadoIcone")), await desenho(quadrado(2, "processos")));
+    assert.equal(await desenho(linha(6).locator(".casoAchadoIcone")), await desenho(quadrado(6, "certidoes")));
+    await conferirCor(linha(1).locator(".casoAchadoIcone"), "var(--icone)");
+    // Situação: a linha de baixo diz o que falta, ou que tudo foi consultado.
+    assert.equal(await linha(1).locator(".casoEstado span").innerText(), "Endereço Mais Recente");
+    assert.equal(await linha(5).locator(".casoEstado span").innerText(), "Faltam Protestos e PGFN");
+    assert.equal(await linha(6).locator(".casoEstado span").innerText(), "Tudo consultado");
+    assert.equal(await linha(3).locator(".casoEstado span").innerText(), "Falta escolher a pessoa");
+    assert.equal(await linha(4).locator(".casoEstado span").innerText(), "Falta saber o dono");
     const achou = quadrado(1, "localizar");
     const nada = quadrado(1, "bens");
     const consultar = quadrado(1, "processos");
@@ -265,55 +370,100 @@ async function cenario(width, tema) {
     await conferirCor(consultar, "var(--icone)");
     await conferirCor(linha(1).locator(".casoEtiqueta"), "var(--ink)");
     await conferirCor(linha(1).locator(".casoEtiqueta"), "var(--icone-fundo)", "backgroundColor");
+    await conferirCor(linha(1).locator(".casoAvatar"), "var(--icone-bloco)");
+    await conferirCor(linha(4).locator(".casoAvatar"), "var(--icone)");
+    // Os dois links, nos dois temas, em repouso.
+    await conferirCor(verFicha(1), "var(--ink)");
+    await conferirCor(verFicha(1), "var(--paper)", "backgroundColor");
+    if (!celular) {
+        await conferirCor(quadro(1), "var(--blue)");
+        await conferirCor(quadro(1), "var(--icone-bloco-fundo)", "backgroundColor");
+    } else {
+        // No celular Ver Quadro fica sempre em azul forte.
+        await conferirCor(quadro(1), "var(--paper)");
+        await conferirCor(quadro(1), "var(--blue)", "backgroundColor");
+        const [ficha, vq] = await linha(1).locator(".casoAbrir a").evaluateAll(els => els.map(el => el.getBoundingClientRect()));
+        assert.ok(ficha.height >= 44 && vq.height >= 44 && Math.abs(ficha.width - vq.width) <= 1, "Dois botões de 44 px");
+    }
+    for (const alvo of [verFicha(1), quadro(1), linha(1).locator(".casoNome"), linha(1).locator(".casoEstado span"), selo(2)]) {
+        const valor = await contraste(alvo);
+        assert.ok(valor >= 4.5, `${tema}: contraste ${valor} em ${await alvo.evaluate(el => el.className)}`);
+    }
     await print("lista");
-    await linha(1).locator(".casoNome").focus();
+    await pessoaDa(1).focus();
     await p.keyboard.press("Tab");
     assert.ok(await achou.evaluate(el => el.matches(":focus-visible")));
     const dica = p.locator(".casoDica:popover-open");
-    assert.deepEqual((await dica.innerText()).split("\n"), ["Onde Está", endereco, "Abrir na Ficha"]);
+    assert.deepEqual((await dica.innerText()).split("\n"), ["Onde Está", endereco, "Abrir no Quadro"]);
     await print("dica");
     await p.keyboard.press("Escape");
     assert.equal(await dica.count(), 0);
-    await consultar.hover();
-    assert.match(await dica.innerText(), /Processos\nNão Consultado\nConsultar, Na Cota/);
-    await clicar(consultar, '[data-fonte="busca_processual_nacional"]');
-    await clicar(passo(1), '[data-fonte="busca_processual_nacional"]');
-    await clicar(passo(4), "#direct #sp", "BRA2E19");
-    sim.casos.push({
-        id: 7, nome: "Titular", alvo_tipo: "telefone", telefone: "31998124410",
-        situacao: "andamento", updated_at: antes(1), fontes: [],
-    });
-    await p.selectOption("#ordemCasos", "recentes");
-    await linha(7).waitFor();
-    assert.equal(listas.at(-1).ordem, "recentes");
-    assert.equal(await p.locator("tr[data-caso]").first().getAttribute("data-caso"), "7");
-    assert.equal(await passo(7).innerText(), "Identificar Titular");
-    await clicar(passo(7), "#direct #sp", "(31) 99812-4410");
+    await p.evaluate(() => document.activeElement.blur());
 
-    // Reabrir um caso com as seis famílias consultadas oferece a ficha.
-    const alterar = async (id, texto) => {
-        await linha(id).locator(".casoMais").click();
-        await linha(id).getByRole("button", { name: texto, exact: true }).click();
-    };
-    await alterar(6, "Reabrir");
-    await linha(6).locator('[data-estado="andamento"]').waitFor();
-    assert.deepEqual(alteracoes.at(-1), { revisao: 4, resumo: true, layout: { situacao: "andamento" } });
-    assert.equal(await passo(6).innerText(), "Abrir Ficha");
-    assert.equal(await passo(6).getAttribute("href"), "#perfil/65");
-    await alterar(6, "Marcar como Concluído");
-    await linha(6).locator('[data-estado="concluido"]').waitFor();
-    assert.deepEqual(alteracoes.at(-1), { revisao: 5, resumo: true, layout: { situacao: "concluido" } });
-    // Outra janela alterou o caso depois da resposta da lista.
-    Object.assign(sim.casos[1], { situacao: "andamento", revisao: 11 });
-    await alterar(2, "Marcar como Concluído");
-    await linha(2).locator('[data-estado="andamento"]').waitFor();
-    assert.match(await p.innerText("#toast"), /outra janela/);
-    assert.equal(await linha(2).locator("[data-alterar]").getAttribute("data-revisao"), "11");
-    assert.deepEqual(catalogos.sort(), ["PF", "PJ"]);
-    assert.equal(await nada.getAttribute("href"), "#perfil/" + marina.id);
-    await achou.click();
-    await p.waitForURL("**/estudio#perfil/" + marina.id);
-    await p.locator(".pfIdentity").waitFor();
+    if (!celular) {
+        // Mouse sobre a linha: o destino é o Quadro.
+        await linha(1).locator(".casoEstado").hover();
+        await conferirCor(quadro(1), "var(--blue)", "backgroundColor");
+        await conferirCor(quadro(1), "var(--paper)");
+        assert.ok(await contraste(quadro(1)) >= 4.5, `${tema}: Ver Quadro em azul forte`);
+        assert.equal(await linha(1).evaluate(el => getComputedStyle(el).cursor), "pointer");
+        await print("mouse-linha");
+        // Mouse sobre o nome: o destino passa a ser a Ficha.
+        await linha(1).locator(".casoNome").hover();
+        await conferirCor(quadro(1), "var(--icone-bloco-fundo)", "backgroundColor");
+        await conferirCor(verFicha(1), "var(--ink)", "backgroundColor");
+        await conferirCor(verFicha(1), "var(--paper)");
+        assert.ok(await contraste(verFicha(1)) >= 4.5, `${tema}: Ver Ficha em marinho`);
+        await print("mouse-nome");
+        // Sem ficha, a pessoa não muda os links.
+        await linha(3).locator(".casoNome").hover();
+        await conferirCor(quadro(3), "var(--blue)", "backgroundColor");
+        await consultar.hover();
+        assert.match(await dica.innerText(), /Processos\nNão Consultado\nAbrir no Quadro/);
+        await p.mouse.move(width - 2, 2);
+    } else {
+        // Sem passar o mouse no celular, os prints mostram o cartão como ele é tocado.
+        await linha(1).locator(".casoEstado").hover();
+        await print("mouse-linha");
+        await linha(1).locator(".casoNome").hover();
+        await print("mouse-nome");
+    }
+
+    // Um clique em qualquer ponto da linha abre o Quadro, e a pessoa abre a Ficha.
+    await destino(() => tocar(linha(1).locator(".casoEstado")), "#caso/1", 1);
+    await destino(() => tocar(linha(1).locator(".casoAchado b")), "#caso/1", 1);
+    await destino(() => tocar(linha(1).locator(".casoNome")), "#perfil/" + marina.id);
+    await destino(() => tocar(linha(1).locator(".casoAvatar")), "#perfil/" + marina.id);
+    await destino(() => tocar(verFicha(1)), "#perfil/" + marina.id);
+    await destino(() => tocar(quadro(1)), "#caso/1", 1);
+    await destino(() => tocar(selo(2)), "#caso/2", 2);
+    // Sem ficha, o nome e o Ver Ficha apagado caem na linha.
+    await destino(() => tocar(linha(3).locator(".casoNome")), "#caso/3", 3);
+    await destino(() => tocar(verFicha(4)), "#caso/4", 4);
+    // No computador o quadradinho Não Consultado abre o Quadro na família, sem a gaveta de consulta.
+    // No celular os quadradinhos só informam, e o toque abre o Quadro do caso.
+    await destino(() => tocar(consultar), celular ? "#caso/1" : "#caso/1/processos", 1);
+    if (!celular) {
+        const marcado = linha(1).locator(".casoAchado b");
+        const caixa = await marcado.boundingBox();
+        // Arrastar para selecionar texto não navega. A primeira das duas linhas do endereço.
+        await p.mouse.move(caixa.x + 2, caixa.y + caixa.height / 4);
+        await p.mouse.down();
+        await p.mouse.move(caixa.x + caixa.width - 2, caixa.y + caixa.height / 4, { steps: 6 });
+        await p.mouse.up();
+        assert.ok((await p.evaluate(() => getSelection().toString())).length > 3);
+        await p.waitForTimeout(150);
+        assert.equal(new URL(p.url()).hash, "#casos");
+        await p.evaluate(() => getSelection().removeAllRanges());
+        // Ctrl, Shift e o botão do meio também não navegam pela linha.
+        for (const opcao of [{ modifiers: ["Control"] }, { modifiers: ["Shift"] }, { button: "middle" }]) {
+            await linha(1).locator(".casoEstado").click(opcao);
+            await p.waitForTimeout(150);
+            assert.equal(new URL(p.url()).hash, "#casos", JSON.stringify(opcao));
+        }
+        await p.evaluate(() => getSelection().removeAllRanges());
+    }
+
     // A própria pílula retoma um lote simulado. Liberamos uma parcial e o
     // encerramento separadamente para detectar reordenação ou polling extra.
     async function retomar() {
@@ -326,7 +476,7 @@ async function cenario(width, tema) {
             history.replaceState(null, "", "#casos");
         }, pedro.id);
         await p.reload();
-        await p.locator("#results:not([aria-busy]) tr[data-caso]").first().waitFor();
+        await pronta();
     }
     sim.casos = exemplos();
     await retomar();
@@ -344,6 +494,8 @@ async function cenario(width, tema) {
     const aviso = p.locator(".casosAviso");
     await aviso.waitFor();
     assert.match(await aviso.innerText(), /1 Caso com Novidade: Pedro Lima terminou de consultar/);
+    // A linha ganha o ponto de novidade sem refazer a lista.
+    assert.equal(await linha(5).locator(".casoNovo").count(), 1);
     assert.deepEqual(await ordem(), previa);
     assert.equal(listas.length, qtd);
     assert.equal(sim.leituras, 2);
@@ -373,12 +525,20 @@ async function cenario(width, tema) {
         assert.equal(listas.at(-1).situacao, "consultando");
         assert.deepEqual(await ordem(), [21, 22]);
     }
-    // Um filtro vazio permite recomeçar a busca. Só uma conta sem casos
-    // mostra a mesma entrada de alvos e de objetivos do Início.
+    // Um caso em andamento com família faltando diz qual, na ordem dos quadradinhos.
     sim.casos = exemplos();
+    Object.assign(sim.casos[0], { situacao: "andamento" });
+    Object.assign(sim.casos[1], { situacao: "andamento" });
+    Object.assign(sim.casos[5], { situacao: "parado", dias_parado: 8, fontes: sim.casos[5].fontes.slice(1) });
     await p.evaluate(() => sessionStorage.removeItem("estudio:lote:" + document.body.dataset.account + ":991"));
     await p.reload();
     await linha(1).waitFor();
+    assert.equal(await linha(1).locator(".casoEstado span").innerText(), "Falta consultar Processos");
+    assert.equal(await linha(2).locator(".casoEstado span").innerText(), "Falta consultar Contatos");
+    assert.equal(await linha(6).locator(".casoEstado span").innerText(), "Falta consultar Certidões");
+    assert.equal(await linha(1).locator(".casoNovo").count(), 0);
+    // Um filtro vazio permite recomeçar a busca. Só uma conta sem casos
+    // mostra a mesma entrada de alvos e de objetivos do Início.
     await p.fill("#caseSearch", "Marina");
     await p.click("[data-filtro=concluido]");
     const vazio = p.locator(".casosVazio");
@@ -390,7 +550,6 @@ async function cenario(width, tema) {
     await linha(1).waitFor();
     assert.equal(await p.inputValue("#caseSearch"), "");
     assert.equal(await p.getAttribute("[data-filtro=todos]", "aria-pressed"), "true");
-    assert.deepEqual(await ordem(), [1, 2, 3, 4, 5, 6]);
 
     sim.casos = [];
     await p.reload();
@@ -400,6 +559,16 @@ async function cenario(width, tema) {
     const objetivos = () => p.locator(".goals [data-goal]").evaluateAll(els => els.map(el => el.dataset.goal));
     assert.deepEqual(await objetivos(), [...familias, "rural"]);
     await print("vazia");
+    const clicar = async (botao, seletor, valor) => {
+        await botao.click();
+        const campo = p.locator("dialog.gaveta[open] " + seletor);
+        await campo.waitFor();
+        if (valor) assert.equal(await campo.inputValue(), valor);
+        assert.equal(new URL(p.url()).pathname, base);
+        assert.equal(new URL(p.url()).hash, "#casos");
+        await p.keyboard.press("Escape");
+        await p.locator("dialog.gaveta[open]").waitFor({ state: "detached" });
+    };
     await p.fill("#target", "529.982.24");
     await clicar(p.getByRole("button", { name: "Adicionar Alvo", exact: true }), "#alvoValor", "529.982.24");
     await p.fill("#target", "Marina");
@@ -422,23 +591,16 @@ async function cenario(width, tema) {
     const carregado = (await p.locator("#recent").boundingBox())?.height;
     if (width > 760) assert.ok(Math.abs(reservado - carregado) <= 2, `Recentes: ${reservado} para ${carregado}`);
     else assert.equal(await p.locator("#recent").isVisible(), false);
+    // Casos Recentes, no Início, fica como estava: o ícone do tipo de alvo.
     assert.deepEqual(await p.locator("#recent .casoAvatar").evaluateAll(els => els.map(el => el.dataset.tipo)),
         ["PF", "PJ", "veiculo", "telefone"]);
+    assert.equal(await p.locator("#recent .casoAvatar[data-iniciais], #recent .casoNovo").count(), 0);
     assert.deepEqual(await objetivos(), [...familias, "rural"]);
-    // Sem preço autorizado, tanto a dica quanto o próximo passo omitem o custo.
-    sim.semOferta = true;
-    catalogos.length = 0;
-    const respostas = ["PF", "PJ"].map(tipo => p.waitForResponse(r =>
-        r.url().endsWith("/consultas?modo=familias&tipo_pessoa=" + tipo)));
-    await ir("casos");
-    await Promise.all(respostas);
-    await linha(1).waitFor();
-    await quadrado(1, "processos").focus();
-    assert.equal(await p.locator(".casoDica:popover-open strong").innerText(), "Consultar");
-    assert.equal(await p.locator(".casoCusto:visible").count(), 0);
-    assert.deepEqual(catalogos.sort(), ["PF", "PJ"]);
     // Um caso anterior do mesmo documento é reaberto pelo ID, sem criar outro: a gaveta única
     // manda só o documento e o servidor devolve o caso mais recente dele, com `reaberto`.
+    sim.casos = exemplos();
+    await ir("casos");
+    await pronta();
     const anterior = { id: 12, nome: "Cobrança", alvo_tipo: "documento", alvo_documento: empresa.documento };
     await p.route("**/estudio/alvos/previa", r => r.fulfill({ json: {
         tipo: "cnpj", existente: { id: empresa.id, nome: empresa.nome, documento: empresa.documento, casos: 2 },
@@ -465,13 +627,19 @@ async function cenario(width, tema) {
     await p.locator("dialog.gaveta[open]").waitFor({ state: "detached" });
     // O quadro abre com o caso devolvido, sem buscar de novo nem pedir outro caso.
     await p.waitForFunction(() => /Cobrança/.test(document.querySelector("#studioHeading")?.textContent || ""));
+    assert.ok(!quadros.includes(12));
     assert.deepEqual(erros, []);
     await p.close();
-    console.log(width, tema, "Casos, famílias, custos, dicas e destinos OK");
+    console.log(width, tema, "Casos, cliques, teclado, famílias, dicas e destinos OK");
+}
+
+// Mesmo corte de estudio-alvo-ui.js: duas primeiras palavras do nome com título.
+function window_iniciais(nome) {
+    return nome.split(/\s+/).slice(0, 2).map(p => p[0]).join("").toUpperCase();
 }
 
 try {
-    for (const width of [390, 1440]) for (const tema of ["light", "dark"]) await cenario(width, tema);
+    for (const width of [390, 1280]) for (const tema of ["light", "dark"]) await cenario(width, tema);
 } finally {
     await browser.close();
 }

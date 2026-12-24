@@ -146,10 +146,12 @@ class EstudioController
             $base->leftJoin('investigacao_painel as painel', fn ($j) => $j
                 ->on('painel.investigacao_id', 'investigacoes.id')->on('painel.user_id', 'investigacoes.user_id'))
                 ->selectRaw("case when alvo_tipo = 'documento' then p.id end ficha_id, painel.layout->>'situacao' situacao");
+            // A mesma contagem nos dois modos, na própria leitura da lista e só com fichas da conta.
+            $pessoas = DB::table('investigacao_pessoa')->selectRaw('count(*)')->where('user_id', $u)
+                ->whereColumn('investigacao_id', 'investigacoes.id');
+            $base->selectSub($pessoas, $paginado ? 'pessoas' : 'fichas');
             if (! $paginado) {
                 $base->selectRaw("painel.layout->>'tarefa' tarefa");
-                $base->selectSub(DB::table('investigacao_pessoa')->selectRaw('count(*)')->where('user_id', $u)
-                    ->whereColumn('investigacao_id', 'investigacoes.id'), 'fichas');
             }
         }
 

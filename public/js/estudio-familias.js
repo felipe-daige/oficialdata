@@ -574,16 +574,6 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     return opcoes.sort((a, b) => (a.preco ?? Infinity) - (b.preco ?? Infinity))[0];
   }
 
-  function custosCasos(tipo, catalogo) {
-    const custos = {};
-    for (const { key } of objetivos) {
-      const info = { def: familias[key], tipo, catalogo, manual: true, fixa: true };
-      const menor = menorOferta(itensDaFamilia(info).filter(f => f.disponivel));
-      if (menor?.preco != null) custos[key] = menor.rotulo;
-    }
-    return custos;
-  }
-
   function ofertasQuadro(tipo, catalogo, historico) {
     return ["processos", "dividas", "certidoes", "credito"].map(chave => {
       const def = familias[chave];
@@ -975,9 +965,9 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       motivoCaso: lote.motivoCaso, parcela, destaque: parcela && "sigef_detalhes_parcela" });
   }
   return {
-    buscar, consultarPessoa, consultadas, prepararSugestao, sexoDaFicha, ofertasQuadro, familiaDaFonte, custosCasos, motivos: motivos.map(m => m.nome),
+    buscar, consultarPessoa, consultadas, prepararSugestao, sexoDaFicha, ofertasQuadro, familiaDaFonte, motivos: motivos.map(m => m.nome),
     esquecer,
-    rotulo: chave => familias[chave].rotulo,
+    titulo: chave => familias[chave].titulo,
     destaque(i, termo) { buscar(destaques[i][0], termo, destaques[i][1]); },
     reabrir,
   };

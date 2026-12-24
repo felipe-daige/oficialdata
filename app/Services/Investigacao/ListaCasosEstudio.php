@@ -120,8 +120,9 @@ final class ListaCasosEstudio
         foreach ($raizes as &$raiz) {
             $fontes = collect($raiz['fontes'] ?? [])->filter()->sortByDesc('data')->values();
             $achado = $fontes->firstWhere('achou');
+            // A chave deixa o cliente achar a família da fonte, sem repetir o mapa aqui.
             $raiz['ultimo_achado'] = $achado ? [
-                'rotulo' => $achado['rotulo'], 'valor' => $achado['resumo'], 'data' => $achado['data'],
+                'chave' => $achado['chave'], 'rotulo' => $achado['rotulo'], 'valor' => $achado['resumo'], 'data' => $achado['data'],
             ] : null;
             $raiz['fontes'] = $fontes->map(fn ($fonte) => array_diff_key($fonte, ['rotulo' => true]))->all();
         }
