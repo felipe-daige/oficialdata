@@ -297,3 +297,99 @@ CREATE TRIGGER participantes_pessoa_sync
 AFTER INSERT OR UPDATE ON participantes
 FOR EACH ROW
 EXECUTE FUNCTION oficialdata_pessoa_sync_participante();
+
+-- Linhas dependentes (consultas, certidões, processos, alertas, bens, acompanhamento e cálculos):
+-- cada uma leva o pessoa_id do cliente ou participante para o qual aponta.
+
+-- Cliente primeiro, senão participante. Com p_user, só devolve pessoa daquela conta.
+CREATE OR REPLACE FUNCTION oficialdata_pessoa_do_legado(p_cliente bigint, p_participante bigint, p_user bigint)
+RETURNS bigint
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_id bigint;
+BEGIN
+    v_id := coalesce(oficialdata_pessoa_de_cliente(p_cliente), oficialdata_pessoa_de_participante(p_participante));
+    IF p_user IS NULL THEN
+        RETURN v_id;
+    END IF;
+
+    RETURN (SELECT id FROM pessoas WHERE id = v_id AND user_id = p_user);
+EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING 'pessoa do cliente % ou participante % não resolvida: % (%)', p_cliente, p_participante, SQLERRM, SQLSTATE;
+    RETURN NULL;
+END
+$$;
+
+-- Gatilho genérico: lê cliente_id e participante_id, ou o par alvo_tipo e alvo_id.
+CREATE OR REPLACE FUNCTION oficialdata_ligar_pessoa()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v jsonb := to_jsonb(NEW);
+    v_cliente bigint;
+    v_participante bigint;
+BEGIN
+    v_cliente := coalesce(v ->> 'cliente_id', CASE WHEN v ->> 'alvo_tipo' = 'cliente' THEN v ->> 'alvo_id' END);
+    v_participante := coalesce(v ->> 'participante_id', CASE WHEN v ->> 'alvo_tipo' = 'participante' THEN v ->> 'alvo_id' END);
+
+    -- Sem alvo antigo, o pessoa_id gravado direto fica.
+    IF v_cliente IS NULL AND v_participante IS NULL THEN
+        RETURN NEW;
+    END IF;
+
+    NEW.pessoa_id := coalesce(
+        oficialdata_pessoa_do_legado(v_cliente, v_participante, (v ->> 'user_id')::bigint),
+        NEW.pessoa_id
+    );
+    RETURN NEW;
+EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING 'linha % de % não ligada à pessoa: % (%)', v ->> 'id', TG_TABLE_NAME, SQLERRM, SQLSTATE;
+    RETURN NEW;
+END
+$$;
+
+-- Coluna, índice, chave e gatilho por tabela. A chave com user_id impede pessoa de outra conta;
+-- as duas tabelas sem user_id usam a chave simples.
+DO $$
+DECLARE
+    t record;
+BEGIN
+    FOR t IN
+        SELECT * FROM (VALUES
+            ('consulta_resultados', 'pessoa_id', 'SET NULL', 'cliente_id, participante_id'),
+            ('consulta_lote_participantes', 'pessoa_id', 'CASCADE', 'participante_id'),
+            ('certidoes', 'user_id, pessoa_id', 'SET NULL (pessoa_id)', 'cliente_id, participante_id'),
+            ('certidao_pedidos', 'user_id, pessoa_id', 'SET NULL (pessoa_id)', 'cliente_id, participante_id'),
+            ('processos', 'user_id, pessoa_id', 'SET NULL (pessoa_id)', 'cliente_id, participante_id'),
+            ('monitoramento_consultas', 'user_id, pessoa_id', 'SET NULL (pessoa_id)', 'cliente_id, participante_id'),
+            ('alertas', 'user_id, pessoa_id', 'CASCADE', 'cliente_id, participante_id'),
+            ('bens_encontrados', 'user_id, pessoa_id', 'CASCADE', 'cliente_id, participante_id'),
+            ('monitoramento_assinaturas', 'user_id, pessoa_id', 'CASCADE', 'cliente_id, participante_id'),
+            ('vigilancias_parte', 'user_id, pessoa_id', 'CASCADE', 'cliente_id, participante_id'),
+            ('calculos_atualizacao', 'user_id, pessoa_id', 'SET NULL (pessoa_id)', 'cliente_id'),
+            ('calculos_custo_processo', 'user_id, pessoa_id', 'SET NULL (pessoa_id)', 'cliente_id'),
+            ('consulta_pendencias', 'user_id, pessoa_id', 'SET NULL (pessoa_id)', 'alvo_tipo, alvo_id'),
+            ('relatorio_pedidos', 'user_id, pessoa_id', 'SET NULL (pessoa_id)', 'alvo_tipo, alvo_id')
+        ) AS l (tabela, chave, ao_apagar, colunas)
+    LOOP
+        EXECUTE format('ALTER TABLE %I ADD COLUMN IF NOT EXISTS pessoa_id bigint', t.tabela);
+        EXECUTE format('CREATE INDEX IF NOT EXISTS %I ON %I (pessoa_id)', t.tabela || '_pessoa', t.tabela);
+
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint
+                        WHERE conname = t.tabela || '_pessoa_fk' AND conrelid = t.tabela::regclass) THEN
+            EXECUTE format(
+                'ALTER TABLE %I ADD CONSTRAINT %I FOREIGN KEY (%s) REFERENCES pessoas (%s) ON DELETE %s',
+                t.tabela, t.tabela || '_pessoa_fk', t.chave, replace(t.chave, 'pessoa_id', 'id'), t.ao_apagar
+            );
+        END IF;
+
+        EXECUTE format('DROP TRIGGER IF EXISTS %I ON %I', t.tabela || '_ligar_pessoa', t.tabela);
+        EXECUTE format(
+            'CREATE TRIGGER %I BEFORE INSERT OR UPDATE OF %s ON %I FOR EACH ROW EXECUTE FUNCTION oficialdata_ligar_pessoa()',
+            t.tabela || '_ligar_pessoa', t.colunas, t.tabela
+        );
+    END LOOP;
+END
+$$;

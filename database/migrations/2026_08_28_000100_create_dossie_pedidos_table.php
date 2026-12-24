@@ -355,6 +355,23 @@ return new class extends Migration
         Schema::dropIfExists('alvos');
         Schema::dropIfExists('pessoa_origens');
         DB::unprepared(<<<'SQL'
+            -- A coluna leva junto a chave e o índice; a função leva os gatilhos.
+            DO $$
+            DECLARE
+                t text;
+            BEGIN
+                FOREACH t IN ARRAY ARRAY[
+                    'consulta_resultados', 'consulta_lote_participantes', 'certidoes', 'certidao_pedidos',
+                    'processos', 'monitoramento_consultas', 'alertas', 'bens_encontrados',
+                    'monitoramento_assinaturas', 'vigilancias_parte', 'calculos_atualizacao',
+                    'calculos_custo_processo', 'consulta_pendencias', 'relatorio_pedidos'
+                ] LOOP
+                    EXECUTE format('ALTER TABLE IF EXISTS %I DROP COLUMN IF EXISTS pessoa_id', t);
+                END LOOP;
+            END
+            $$;
+            DROP FUNCTION IF EXISTS oficialdata_ligar_pessoa() CASCADE;
+            DROP FUNCTION IF EXISTS oficialdata_pessoa_do_legado(bigint, bigint, bigint);
             DROP FUNCTION IF EXISTS oficialdata_pessoa_sync_cliente() CASCADE;
             DROP FUNCTION IF EXISTS oficialdata_pessoa_sync_participante() CASCADE;
             DROP FUNCTION IF EXISTS oficialdata_pessoa_soltar_conta() CASCADE;

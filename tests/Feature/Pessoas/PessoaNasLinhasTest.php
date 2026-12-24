@@ -1,0 +1,171 @@
+<?php
+
+use App\Models\Cliente;
+use App\Models\Participante;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+uses(RefreshDatabase::class);
+
+/** Participante da conta com CPF, e a pessoa que os gatilhos do cadastro criaram para ele. */
+function participanteComPessoaTeste(int $conta, string $documento = '52998224725'): array
+{
+    $participante = Participante::create(['user_id' => $conta, 'cliente_id' => donoTeste($conta),
+        'documento' => $documento, 'tipo_documento' => 'PF', 'razao_social' => 'MARINA COSTA']);
+
+    return [$participante, DB::table('pessoas')->where(['user_id' => $conta, 'documento' => $documento])->value('id')];
+}
+
+function linhaComDatasTeste(string $tabela, array $dados): int
+{
+    return DB::table($tabela)->insertGetId($dados + ['created_at' => now(), 'updated_at' => now()]);
+}
+
+function loteDaLinhaTeste(int $conta): int
+{
+    return linhaComDatasTeste('consulta_lotes', ['user_id' => $conta, 'status' => 'concluido',
+        'total_participantes' => 1, 'creditos_cobrados' => 0]);
+}
+
+function resultadoDaLinhaTeste(int $conta, int $participante): int
+{
+    return linhaComDatasTeste('consulta_resultados', ['consulta_lote_id' => loteDaLinhaTeste($conta),
+        'participante_id' => $participante, 'resultado_dados' => '{}', 'status' => 'sucesso']);
+}
+
+function certidaoDaLinhaTeste(int $conta, int $participante): int
+{
+    return linhaComDatasTeste('certidoes', ['user_id' => $conta, 'participante_id' => $participante,
+        'alvo_tipo' => 'participante', 'alvo_documento' => '52998224725', 'tipo' => 'cnd_federal', 'status' => 'NEGATIVA']);
+}
+
+function pessoaDaLinhaTeste(string $tabela, int $id): ?int
+{
+    return DB::table($tabela)->where('id', $id)->value('pessoa_id');
+}
+
+it('resultado de consulta do participante leva a pessoa dele', function () {
+    $u = User::factory()->create();
+    [$part, $pessoa] = participanteComPessoaTeste($u->id);
+    $id = resultadoDaLinhaTeste($u->id, $part->id);
+
+    expect($pessoa)->not->toBeNull()
+        ->and(pessoaDaLinhaTeste('consulta_resultados', $id))->toBe($pessoa);
+});
+
+it('consolidação participante → cliente mantém o pessoa_id do resultado e da certidão', function () {
+    $u = User::factory()->create();
+    [$part, $pessoa] = participanteComPessoaTeste($u->id);
+    $resultado = resultadoDaLinhaTeste($u->id, $part->id);
+    $certidao = certidaoDaLinhaTeste($u->id, $part->id);
+
+    $cliente = Cliente::create(['user_id' => $u->id, 'tipo_pessoa' => 'PF', 'documento' => '52998224725', 'nome' => 'Marina']);
+
+    expect(Participante::whereKey($part->id)->exists())->toBeFalse()
+        ->and(DB::table('consulta_resultados')->where('id', $resultado)->value('cliente_id'))->toBe($cliente->id)
+        ->and(DB::table('certidoes')->where('id', $certidao)->value('cliente_id'))->toBe($cliente->id)
+        ->and(pessoaDaLinhaTeste('consulta_resultados', $resultado))->toBe($pessoa)
+        ->and(pessoaDaLinhaTeste('certidoes', $certidao))->toBe($pessoa);
+});
+
+it('pendência e pedido de relatório com alvo cliente levam a pessoa', function () {
+    $u = User::factory()->create();
+    $cliente = Cliente::create(['user_id' => $u->id, 'tipo_pessoa' => 'PF', 'documento' => '52998224725', 'nome' => 'Marina']);
+    $pessoa = DB::table('pessoas')->where(['user_id' => $u->id, 'documento' => '52998224725'])->value('id');
+
+    $pendencia = linhaComDatasTeste('consulta_pendencias', ['user_id' => $u->id, 'fonte' => 'cnd_federal',
+        'alvo_tipo' => 'cliente', 'alvo_id' => $cliente->id]);
+    $pedido = linhaComDatasTeste('relatorio_pedidos', ['user_id' => $u->id, 'documento' => '52998224725',
+        'tipo_pessoa' => 'PF', 'finalidade' => 'Due diligence']);
+    expect(pessoaDaLinhaTeste('relatorio_pedidos', $pedido))->toBeNull();
+    // O alvo chega depois da abertura do pedido.
+    DB::table('relatorio_pedidos')->where('id', $pedido)->update(['alvo_tipo' => 'cliente', 'alvo_id' => $cliente->id]);
+
+    expect($pessoa)->not->toBeNull()
+        ->and(pessoaDaLinhaTeste('consulta_pendencias', $pendencia))->toBe($pessoa)
+        ->and(pessoaDaLinhaTeste('relatorio_pedidos', $pedido))->toBe($pessoa);
+});
+
+it('processo de outra conta grava com pessoa_id nulo', function () {
+    $dona = User::factory()->create();
+    $outra = User::factory()->create();
+    [$part] = participanteComPessoaTeste($dona->id);
+
+    $id = linhaComDatasTeste('processos', ['user_id' => $outra->id, 'participante_id' => $part->id,
+        'numero_cnj' => '00000000020268130000']);
+
+    expect(DB::table('processos')->where('id', $id)->value('participante_id'))->toBe($part->id)
+        ->and(pessoaDaLinhaTeste('processos', $id))->toBeNull();
+});
+
+it('pessoa_id gravado direto fica quando não há cliente nem participante', function () {
+    $u = User::factory()->create();
+    $pessoa = DB::table('pessoas')->insertGetId(['user_id' => $u->id, 'documento' => '52998224725']);
+
+    $id = linhaComDatasTeste('processos', ['user_id' => $u->id, 'pessoa_id' => $pessoa, 'numero_cnj' => '00000000020268130000']);
+    DB::table('processos')->where('id', $id)->update(['cliente_id' => null, 'participante_id' => null]);
+
+    expect(pessoaDaLinhaTeste('processos', $id))->toBe($pessoa);
+});
+
+it('apagar a pessoa apaga o bem e só desliga o resultado', function () {
+    $u = User::factory()->create();
+    [$part, $pessoa] = participanteComPessoaTeste($u->id);
+    $resultado = resultadoDaLinhaTeste($u->id, $part->id);
+    $certidao = certidaoDaLinhaTeste($u->id, $part->id);
+    $bem = linhaComDatasTeste('bens_encontrados', ['user_id' => $u->id, 'participante_id' => $part->id,
+        'alvo_tipo' => 'participante', 'alvo_documento' => '52998224725', 'tipo' => 'veiculo',
+        'confianca' => 'confirmada', 'fonte' => 'teste']);
+    expect(pessoaDaLinhaTeste('bens_encontrados', $bem))->toBe($pessoa);
+
+    DB::table('pessoas')->where('id', $pessoa)->delete();
+
+    expect(DB::table('bens_encontrados')->where('id', $bem)->exists())->toBeFalse()
+        ->and(DB::table('consulta_resultados')->where('id', $resultado)->exists())->toBeTrue()
+        ->and(pessoaDaLinhaTeste('consulta_resultados', $resultado))->toBeNull()
+        // FK composta: só o pessoa_id é limpo, a conta fica.
+        ->and(DB::table('certidoes')->where('id', $certidao)->value('user_id'))->toBe($u->id)
+        ->and(pessoaDaLinhaTeste('certidoes', $certidao))->toBeNull();
+});
+
+it('as 14 tabelas têm a chave, o índice e o gatilho', function () {
+    $resultado = 'cliente_id, participante_id';
+    $conta = 'FOREIGN KEY (user_id, pessoa_id) REFERENCES pessoas(user_id, id) ON DELETE ';
+    $limpa = $conta.'SET NULL (pessoa_id)';
+    $cascata = $conta.'CASCADE';
+    $tabelas = [
+        'consulta_resultados' => ['FOREIGN KEY (pessoa_id) REFERENCES pessoas(id) ON DELETE SET NULL', $resultado],
+        'consulta_lote_participantes' => ['FOREIGN KEY (pessoa_id) REFERENCES pessoas(id) ON DELETE CASCADE', 'participante_id'],
+        'certidoes' => [$limpa, $resultado],
+        'certidao_pedidos' => [$limpa, $resultado],
+        'processos' => [$limpa, $resultado],
+        'monitoramento_consultas' => [$limpa, $resultado],
+        'alertas' => [$cascata, $resultado],
+        'bens_encontrados' => [$cascata, $resultado],
+        'monitoramento_assinaturas' => [$cascata, $resultado],
+        'vigilancias_parte' => [$cascata, $resultado],
+        'calculos_atualizacao' => [$limpa, 'cliente_id'],
+        'calculos_custo_processo' => [$limpa, 'cliente_id'],
+        'consulta_pendencias' => [$limpa, 'alvo_tipo, alvo_id'],
+        'relatorio_pedidos' => [$limpa, 'alvo_tipo, alvo_id'],
+    ];
+
+    foreach ($tabelas as $tabela => [$chave, $colunas]) {
+        $fk = DB::selectOne('select pg_get_constraintdef(oid) as def from pg_constraint where conname = ?', ["{$tabela}_pessoa_fk"]);
+        $gatilho = DB::selectOne('select pg_get_triggerdef(oid) as def from pg_trigger where tgname = ?', ["{$tabela}_ligar_pessoa"]);
+        // O catálogo lista as colunas do UPDATE OF na ordem em que o gatilho as declarou.
+        expect($fk?->def)->toBe($chave)
+            ->and($gatilho?->def)->toContain("BEFORE INSERT OR UPDATE OF {$colunas} ON public.{$tabela} ")
+            ->and(Schema::hasIndex($tabela, "{$tabela}_pessoa"))->toBeTrue();
+    }
+});
+
+it('desfazer a migration de pessoas leva o pessoa_id das linhas', function () {
+    (require database_path('migrations/2026_08_28_000100_create_dossie_pedidos_table.php'))->down();
+
+    expect(Schema::hasTable('pessoas'))->toBeFalse()
+        ->and(Schema::hasColumn('processos', 'pessoa_id'))->toBeFalse()
+        ->and(Schema::hasColumn('consulta_resultados', 'pessoa_id'))->toBeFalse();
+});
