@@ -128,6 +128,86 @@ it('mover processo de conta não falha e solta a pessoa da conta antiga', functi
         ->and(pessoaDaLinhaTeste('processos', $direto))->toBeNull();
 });
 
+it('json com \u0000 na linha não impede a gravação', function () {
+    $u = User::factory()->create();
+    [$part, $pessoa] = participanteComPessoaTeste($u->id);
+    $json = '{"a":"x\u0000y"}';
+
+    $consulta = linhaComDatasTeste('monitoramento_consultas', ['user_id' => $u->id, 'participante_id' => $part->id,
+        'tipo' => 'avulso', 'status' => 'sucesso', 'resultado' => $json]);
+    $pedido = linhaComDatasTeste('certidao_pedidos', ['user_id' => $u->id, 'participante_id' => $part->id,
+        'alvo_tipo' => 'participante', 'alvo_documento' => '52998224725', 'tipo' => 'cnd_federal',
+        'alvo_contexto' => $json]);
+
+    expect(pessoaDaLinhaTeste('monitoramento_consultas', $consulta))->toBe($pessoa)
+        ->and(pessoaDaLinhaTeste('certidao_pedidos', $pedido))->toBe($pessoa);
+});
+
+it('linha dependente lê a pessoa sem regravar a ficha', function () {
+    $u = User::factory()->create();
+    [$part, $pessoa] = participanteComPessoaTeste($u->id);
+    $versao = fn () => DB::selectOne('select ctid::text as c from pessoas where id = ?', [$pessoa])->c;
+    $antes = $versao();
+
+    DB::table('consulta_lote_participantes')->insert(['consulta_lote_id' => loteDaLinhaTeste($u->id), 'participante_id' => $part->id]);
+    resultadoDaLinhaTeste($u->id, $part->id);
+    certidaoDaLinhaTeste($u->id, $part->id);
+
+    expect($versao())->toBe($antes)
+        ->and(DB::table('consulta_lote_participantes')->where('participante_id', $part->id)->value('pessoa_id'))->toBe($pessoa);
+});
+
+it('cliente de outra conta não impede a pessoa do participante', function () {
+    $u = User::factory()->create();
+    $outra = User::factory()->create();
+    $alheio = Cliente::create(['user_id' => $outra->id, 'tipo_pessoa' => 'PJ', 'documento' => '11222333000181', 'razao_social' => 'Alheio']);
+    [$part, $pessoa] = participanteComPessoaTeste($u->id);
+
+    $id = linhaComDatasTeste('processos', ['user_id' => $u->id, 'cliente_id' => $alheio->id,
+        'participante_id' => $part->id, 'numero_cnj' => '00000000020268130000']);
+
+    expect(pessoaDaLinhaTeste('processos', $id))->toBe($pessoa);
+});
+
+it('re-apontar para cadastro com documento inválido solta a pessoa antiga', function () {
+    $u = User::factory()->create();
+    [$part, $pessoa] = participanteComPessoaTeste($u->id);
+    $invalido = Participante::create(['user_id' => $u->id, 'cliente_id' => donoTeste($u->id),
+        'documento' => '456', 'razao_social' => 'Sem documento']);
+    $id = linhaComDatasTeste('processos', ['user_id' => $u->id, 'participante_id' => $part->id,
+        'numero_cnj' => '00000000020268130000']);
+    expect(pessoaDaLinhaTeste('processos', $id))->toBe($pessoa);
+
+    DB::table('processos')->where('id', $id)->update(['participante_id' => $invalido->id]);
+
+    expect(pessoaDaLinhaTeste('processos', $id))->toBeNull();
+});
+
+it('desligar o alvo de um cadastro que existe solta a pessoa', function () {
+    $u = User::factory()->create();
+    [$part] = participanteComPessoaTeste($u->id);
+    $id = linhaComDatasTeste('processos', ['user_id' => $u->id, 'participante_id' => $part->id,
+        'numero_cnj' => '00000000020268130000']);
+
+    DB::table('processos')->where('id', $id)->update(['participante_id' => null]);
+
+    expect(pessoaDaLinhaTeste('processos', $id))->toBeNull();
+});
+
+it('consolidação não solta o bem que ela não move', function () {
+    $u = User::factory()->create();
+    [$part, $pessoa] = participanteComPessoaTeste($u->id);
+    $bem = linhaComDatasTeste('bens_encontrados', ['user_id' => $u->id, 'participante_id' => $part->id,
+        'alvo_tipo' => 'participante', 'alvo_documento' => '52998224725', 'tipo' => 'veiculo',
+        'confianca' => 'confirmada', 'fonte' => 'teste']);
+
+    // A exclusão do participante limpa a FK antiga do bem (SET NULL); a ficha continua.
+    Cliente::create(['user_id' => $u->id, 'tipo_pessoa' => 'PF', 'documento' => '52998224725', 'nome' => 'Marina']);
+
+    expect(DB::table('bens_encontrados')->where('id', $bem)->value('participante_id'))->toBeNull()
+        ->and(pessoaDaLinhaTeste('bens_encontrados', $bem))->toBe($pessoa);
+});
+
 it('apagar a pessoa apaga o bem e só desliga o resultado', function () {
     $u = User::factory()->create();
     [$part, $pessoa] = participanteComPessoaTeste($u->id);

@@ -301,56 +301,138 @@ EXECUTE FUNCTION oficialdata_pessoa_sync_participante();
 -- Linhas dependentes (consultas, certidões, processos, alertas, bens, acompanhamento e cálculos):
 -- cada uma leva o pessoa_id do cliente ou participante para o qual aponta.
 
--- Cliente primeiro, senão participante. Com p_user, só devolve pessoa daquela conta.
+-- Cliente primeiro, senão participante. Com p_user, só vale cadastro daquela conta.
+-- Lê antes de gravar: a ficha que já existe não é regravada nem travada a cada linha dependente.
+-- A busca é por conta e documento do cadastro, o que cobre a ficha já vinculada a ele.
 CREATE OR REPLACE FUNCTION oficialdata_pessoa_do_legado(p_cliente bigint, p_participante bigint, p_user bigint)
 RETURNS bigint
 LANGUAGE plpgsql
 AS $$
 DECLARE
     v_id bigint;
+    v_doc text;
 BEGIN
-    v_id := coalesce(oficialdata_pessoa_de_cliente(p_cliente), oficialdata_pessoa_de_participante(p_participante));
-    IF p_user IS NULL THEN
-        RETURN v_id;
+    IF p_cliente IS NOT NULL THEN
+        SELECT p.id, oficialdata_doc_pessoa(c.documento) INTO v_id, v_doc
+          FROM clientes c
+          LEFT JOIN pessoas p ON p.user_id = c.user_id AND p.documento = oficialdata_doc_pessoa(c.documento)
+         WHERE c.id = p_cliente AND (p_user IS NULL OR c.user_id = p_user);
+        IF v_id IS NULL AND v_doc IS NOT NULL THEN
+            v_id := oficialdata_pessoa_de_cliente(p_cliente);
+        END IF;
+        IF v_id IS NOT NULL THEN
+            RETURN v_id;
+        END IF;
     END IF;
 
-    RETURN (SELECT id FROM pessoas WHERE id = v_id AND user_id = p_user);
+    IF p_participante IS NOT NULL THEN
+        SELECT p.id, oficialdata_doc_pessoa(r.documento) INTO v_id, v_doc
+          FROM participantes r
+          LEFT JOIN pessoas p ON p.user_id = r.user_id AND p.documento = oficialdata_doc_pessoa(r.documento)
+         WHERE r.id = p_participante AND (p_user IS NULL OR r.user_id = p_user);
+        IF v_id IS NULL AND v_doc IS NOT NULL THEN
+            v_id := oficialdata_pessoa_de_participante(p_participante);
+        END IF;
+    END IF;
+
+    RETURN v_id;
 EXCEPTION WHEN OTHERS THEN
     RAISE WARNING 'pessoa do cliente % ou participante % não resolvida: % (%)', p_cliente, p_participante, SQLERRM, SQLSTATE;
     RETURN NULL;
 END
 $$;
 
--- Gatilho genérico: lê cliente_id e participante_id, ou o par alvo_tipo e alvo_id.
+-- Gatilho genérico. TG_ARGV[0] diz de onde vem o alvo (cliente_participante, participante, cliente
+-- ou alvo) e TG_ARGV[1] se a tabela tem conta. Os campos são lidos um a um de NEW: serializar a
+-- linha falha com \u0000 em coluna json. Nada que possa falhar fica no DECLARE, que o EXCEPTION
+-- não cobre.
 CREATE OR REPLACE FUNCTION oficialdata_ligar_pessoa()
 RETURNS trigger
 LANGUAGE plpgsql
 AS $$
 DECLARE
-    v jsonb := to_jsonb(NEW);
     v_cliente bigint;
     v_participante bigint;
+    v_conta bigint;
+    v_trocou boolean;
+    v_pessoa bigint;
 BEGIN
-    v_cliente := coalesce(v ->> 'cliente_id', CASE WHEN v ->> 'alvo_tipo' = 'cliente' THEN v ->> 'alvo_id' END);
-    v_participante := coalesce(v ->> 'participante_id', CASE WHEN v ->> 'alvo_tipo' = 'participante' THEN v ->> 'alvo_id' END);
+    v_trocou := false;
+    IF TG_ARGV[1] = 'conta' THEN
+        v_conta := NEW.user_id;
+    END IF;
 
-    -- Sem alvo antigo, o pessoa_id gravado direto fica.
+    -- v_trocou: o UPDATE mudou o alvo sem escrever pessoa_id.
+    IF TG_ARGV[0] = 'alvo' THEN
+        IF NEW.alvo_tipo = 'cliente' THEN
+            v_cliente := NEW.alvo_id;
+        ELSIF NEW.alvo_tipo = 'participante' THEN
+            v_participante := NEW.alvo_id;
+        END IF;
+        IF TG_OP = 'UPDATE' THEN
+            v_trocou := NEW.alvo_tipo IS DISTINCT FROM OLD.alvo_tipo OR NEW.alvo_id IS DISTINCT FROM OLD.alvo_id;
+        END IF;
+    ELSIF TG_ARGV[0] = 'cliente' THEN
+        v_cliente := NEW.cliente_id;
+        IF TG_OP = 'UPDATE' THEN
+            v_trocou := NEW.cliente_id IS DISTINCT FROM OLD.cliente_id;
+        END IF;
+    ELSIF TG_ARGV[0] = 'participante' THEN
+        v_participante := NEW.participante_id;
+        IF TG_OP = 'UPDATE' THEN
+            v_trocou := NEW.participante_id IS DISTINCT FROM OLD.participante_id;
+        END IF;
+    ELSE
+        v_cliente := NEW.cliente_id;
+        v_participante := NEW.participante_id;
+        IF TG_OP = 'UPDATE' THEN
+            v_trocou := NEW.cliente_id IS DISTINCT FROM OLD.cliente_id
+                OR NEW.participante_id IS DISTINCT FROM OLD.participante_id;
+        END IF;
+    END IF;
+
+    IF v_trocou THEN
+        v_trocou := NEW.pessoa_id IS NOT DISTINCT FROM OLD.pessoa_id;
+    END IF;
+
+    -- Linha que ficou sem alvo porque o cadastro antigo foi apagado (SET NULL da FK, como na
+    -- consolidação de identidade) continua na mesma ficha.
+    IF v_trocou AND v_cliente IS NULL AND v_participante IS NULL THEN
+        IF TG_ARGV[0] = 'cliente_participante' THEN
+            v_trocou := NOT (
+                (OLD.cliente_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM clientes WHERE id = OLD.cliente_id))
+                OR (OLD.participante_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM participantes WHERE id = OLD.participante_id))
+            );
+        ELSIF TG_ARGV[0] = 'cliente' THEN
+            v_trocou := OLD.cliente_id IS NULL OR EXISTS (SELECT 1 FROM clientes WHERE id = OLD.cliente_id);
+        END IF;
+    END IF;
+
     IF v_cliente IS NOT NULL OR v_participante IS NOT NULL THEN
-        NEW.pessoa_id := coalesce(
-            oficialdata_pessoa_do_legado(v_cliente, v_participante, (v ->> 'user_id')::bigint),
-            NEW.pessoa_id
-        );
+        v_pessoa := oficialdata_pessoa_do_legado(v_cliente, v_participante, v_conta);
+    END IF;
+
+    -- Alvo trocado vale o que resolver, mesmo nulo. Sem troca, o pessoa_id gravado direto fica.
+    IF v_trocou THEN
+        NEW.pessoa_id := v_pessoa;
+    ELSE
+        NEW.pessoa_id := coalesce(v_pessoa, NEW.pessoa_id);
     END IF;
 
     -- Pessoa de outra conta (a linha mudou de conta) se solta: a FK composta recusaria a gravação.
-    IF NEW.pessoa_id IS NOT NULL AND v ? 'user_id' AND NOT EXISTS (
-        SELECT 1 FROM pessoas WHERE id = NEW.pessoa_id AND user_id = (v ->> 'user_id')::bigint
+    IF NEW.pessoa_id IS NOT NULL AND v_conta IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM pessoas WHERE id = NEW.pessoa_id AND user_id = v_conta
     ) THEN
         NEW.pessoa_id := NULL;
     END IF;
     RETURN NEW;
 EXCEPTION WHEN OTHERS THEN
-    RAISE WARNING 'linha % de % não ligada à pessoa: % (%)', v ->> 'id', TG_TABLE_NAME, SQLERRM, SQLSTATE;
+    RAISE WARNING 'linha de % não ligada à pessoa (cliente %, participante %): % (%)',
+        TG_TABLE_NAME, v_cliente, v_participante, SQLERRM, SQLSTATE;
+    -- Sem pessoa a FK composta não tem o que recusar.
+    IF TG_ARGV[1] = 'conta' THEN
+        NEW.pessoa_id := NULL;
+    END IF;
     RETURN NEW;
 END
 $$;
@@ -363,21 +445,21 @@ DECLARE
 BEGIN
     FOR t IN
         SELECT * FROM (VALUES
-            ('consulta_resultados', 'pessoa_id', 'SET NULL', 'cliente_id, participante_id'),
-            ('consulta_lote_participantes', 'pessoa_id', 'CASCADE', 'participante_id'),
-            ('certidoes', 'user_id, pessoa_id', 'SET NULL (pessoa_id)', 'cliente_id, participante_id'),
-            ('certidao_pedidos', 'user_id, pessoa_id', 'SET NULL (pessoa_id)', 'cliente_id, participante_id'),
-            ('processos', 'user_id, pessoa_id', 'SET NULL (pessoa_id)', 'cliente_id, participante_id'),
-            ('monitoramento_consultas', 'user_id, pessoa_id', 'SET NULL (pessoa_id)', 'cliente_id, participante_id'),
-            ('alertas', 'user_id, pessoa_id', 'CASCADE', 'cliente_id, participante_id'),
-            ('bens_encontrados', 'user_id, pessoa_id', 'CASCADE', 'cliente_id, participante_id'),
-            ('monitoramento_assinaturas', 'user_id, pessoa_id', 'CASCADE', 'cliente_id, participante_id'),
-            ('vigilancias_parte', 'user_id, pessoa_id', 'CASCADE', 'cliente_id, participante_id'),
-            ('calculos_atualizacao', 'user_id, pessoa_id', 'SET NULL (pessoa_id)', 'cliente_id'),
-            ('calculos_custo_processo', 'user_id, pessoa_id', 'SET NULL (pessoa_id)', 'cliente_id'),
-            ('consulta_pendencias', 'user_id, pessoa_id', 'SET NULL (pessoa_id)', 'alvo_tipo, alvo_id'),
-            ('relatorio_pedidos', 'user_id, pessoa_id', 'SET NULL (pessoa_id)', 'alvo_tipo, alvo_id')
-        ) AS l (tabela, chave, ao_apagar, colunas)
+            ('consulta_resultados', 'pessoa_id', 'SET NULL', 'cliente_id, participante_id', 'cliente_participante'),
+            ('consulta_lote_participantes', 'pessoa_id', 'CASCADE', 'participante_id', 'participante'),
+            ('certidoes', 'user_id, pessoa_id', 'SET NULL (pessoa_id)', 'cliente_id, participante_id', 'cliente_participante'),
+            ('certidao_pedidos', 'user_id, pessoa_id', 'SET NULL (pessoa_id)', 'cliente_id, participante_id', 'cliente_participante'),
+            ('processos', 'user_id, pessoa_id', 'SET NULL (pessoa_id)', 'cliente_id, participante_id', 'cliente_participante'),
+            ('monitoramento_consultas', 'user_id, pessoa_id', 'SET NULL (pessoa_id)', 'cliente_id, participante_id', 'cliente_participante'),
+            ('alertas', 'user_id, pessoa_id', 'CASCADE', 'cliente_id, participante_id', 'cliente_participante'),
+            ('bens_encontrados', 'user_id, pessoa_id', 'CASCADE', 'cliente_id, participante_id', 'cliente_participante'),
+            ('monitoramento_assinaturas', 'user_id, pessoa_id', 'CASCADE', 'cliente_id, participante_id', 'cliente_participante'),
+            ('vigilancias_parte', 'user_id, pessoa_id', 'CASCADE', 'cliente_id, participante_id', 'cliente_participante'),
+            ('calculos_atualizacao', 'user_id, pessoa_id', 'SET NULL (pessoa_id)', 'cliente_id', 'cliente'),
+            ('calculos_custo_processo', 'user_id, pessoa_id', 'SET NULL (pessoa_id)', 'cliente_id', 'cliente'),
+            ('consulta_pendencias', 'user_id, pessoa_id', 'SET NULL (pessoa_id)', 'alvo_tipo, alvo_id', 'alvo'),
+            ('relatorio_pedidos', 'user_id, pessoa_id', 'SET NULL (pessoa_id)', 'alvo_tipo, alvo_id', 'alvo')
+        ) AS l (tabela, chave, ao_apagar, colunas, modo)
     LOOP
         EXECUTE format('ALTER TABLE %I ADD COLUMN IF NOT EXISTS pessoa_id bigint', t.tabela);
         EXECUTE format('CREATE INDEX IF NOT EXISTS %I ON %I (pessoa_id)', t.tabela || '_pessoa', t.tabela);
@@ -392,11 +474,12 @@ BEGIN
 
         EXECUTE format('DROP TRIGGER IF EXISTS %I ON %I', t.tabela || '_ligar_pessoa', t.tabela);
         EXECUTE format(
-            'CREATE TRIGGER %I BEFORE INSERT OR UPDATE OF %s ON %I FOR EACH ROW EXECUTE FUNCTION oficialdata_ligar_pessoa()',
+            'CREATE TRIGGER %I BEFORE INSERT OR UPDATE OF %s ON %I FOR EACH ROW EXECUTE FUNCTION oficialdata_ligar_pessoa(%L, %L)',
             t.tabela || '_ligar_pessoa',
             -- Com conta na chave, a troca de conta também dispara.
             t.colunas || CASE WHEN t.chave LIKE 'user_id%' THEN ', user_id' ELSE '' END,
-            t.tabela
+            t.tabela, t.modo,
+            CASE WHEN t.chave LIKE 'user_id%' THEN 'conta' ELSE 'sem_conta' END
         );
     END LOOP;
 END
