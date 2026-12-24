@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Services\Investigacao\AcervoInvestigativo;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Processo judicial no acervo do usuário. Entidade que persiste entre consultas e acumula
@@ -97,10 +100,37 @@ class Processo extends Model
             }
         });
 
+        // A pessoa ligada ao processo ganha ficha no Estúdio, venha o vínculo da consulta, da tela,
+        // da OAB ou do monitoramento por número.
+        static::created(fn (Processo $processo) => $processo->registrarFichaDaParte());
+        static::updated(function (Processo $processo) {
+            if ($processo->wasChanged(['participante_id', 'cliente_id'])) {
+                $processo->registrarFichaDaParte();
+            }
+        });
+
         // Quem ativou o monitoramento, para a trilha admin: a requisição do membro roda como dono.
         static::saved(function (Processo $processo) {
             if ($processo->monitorado && ($processo->wasRecentlyCreated || $processo->wasChanged('monitorado'))) {
                 \App\Support\Trilha\AutoriaMonitoramento::registrar($processo);
+            }
+        });
+    }
+
+    /**
+     * Ficha da parte pelo `AcervoInvestigativo`, depois do commit e numa transação própria: falha
+     * vai para o log e nunca desfaz a gravação do processo.
+     */
+    private function registrarFichaDaParte(): void
+    {
+        if ($this->excluido_em !== null || ($this->participante_id === null && $this->cliente_id === null)) {
+            return;
+        }
+        DB::afterCommit(function () {
+            try {
+                DB::transaction(fn () => app(AcervoInvestigativo::class)->registrarParteDoProcesso($this));
+            } catch (\Throwable $e) {
+                Log::warning('processos.ficha.nao_registrada', ['processo_id' => $this->id, 'erro' => $e->getMessage()]);
             }
         });
     }
