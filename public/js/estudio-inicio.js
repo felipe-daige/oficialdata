@@ -2,7 +2,7 @@
 
 // O Início do Estúdio (24/12/2026): a busca, doze atalhos e o que retomar, sem rolar a página.
 // Cada atalho abre o que já existe: as gavetas de consulta, do cartório, da Checagem e do Acompanhar.
-// Enquanto se digita, a busca reconhece o tipo, acende os atalhos que servem e as partículas da faixa seguem junto.
+// Enquanto se digita, a busca reconhece o tipo e acende os atalhos que servem.
 // Os atalhos com órgão mostram os logos oficiais (até três, do servidor); acender é o logo ganhar cor.
 window.estudioInicio = (() => {
     // Lucide, em um traço só por ícone.
@@ -74,7 +74,6 @@ window.estudioInicio = (() => {
         return null;
     }
     const CHECK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
-    let particulas = null;
     const NO_CELULAR = 8;
     const LIVRES = ["acompanhar", "novo"];
     const celular = matchMedia("(max-width: 760px)");
@@ -94,7 +93,6 @@ window.estudioInicio = (() => {
     function montagem({ icon, field }) {
         return `<section class="inicioFaixa"><div class="inicioFaixaCorpo">
             <h1>Quem Você Quer Investigar?</h1>
-            <div class="inicioPalco" data-tema="escuro"><canvas role="img" aria-label="As partículas mostram o que você digita, o tipo reconhecido e o que dá para descobrir"></canvas></div>
             <form id="quick">${field(placeholder(), "target", '<button class="primary">Investigar</button>', "Nome, CPF, CNPJ, Placa ou Telefone")}</form>
             <div class="inicioSob">
                 <nav class="inicioVoltar" data-voltar aria-label="Voltar a um caso" hidden></nav>
@@ -134,17 +132,6 @@ window.estudioInicio = (() => {
         // Os casos que o Início já leu: um CPF ou CNPJ que está num deles é reconhecido sem nova chamada.
         let conhecidos = [];
         const alvo = $("#target"), botao = $("#quick .primary"), leitura = $("[data-leitura]");
-        particulas?.parar();
-        particulas = window.EstudioParticulas?.montar($(".inicioPalco canvas")) || null;
-        const meu = particulas;
-        // Saiu do Início: o canvas some da página e o motor para.
-        const vigia = new MutationObserver(() => {
-            if (area.querySelector(".inicioPalco canvas")) return;
-            vigia.disconnect();
-            meu?.parar();
-            if (particulas === meu) particulas = null;
-        });
-        vigia.observe(area, { childList: true });
         function ler() {
             const q = alvo.value.trim(), tipo = q ? tipoDe(q) : null, t = TIPOS[tipo];
             const caso = ["cpf", "cnpj"].includes(tipo) ? conhecidos.find(c => compacto(c.alvo_documento) === compacto(q)) : null;
@@ -172,8 +159,6 @@ window.estudioInicio = (() => {
                 chip.textContent = "Continue Digitando";
                 conta.textContent = "Um CPF, CNPJ, Nome ou Matrícula";
             }
-            particulas?.sinal(!q ? { modo: "idle" } : caso ? { modo: "achou", tipo, nome: identidade(caso)[0] }
-                : t ? { modo: "tipo", tipo } : { modo: "digitando", texto: q });
         }
         alvo.addEventListener("input", ler);
         alvo.addEventListener("search", ler);

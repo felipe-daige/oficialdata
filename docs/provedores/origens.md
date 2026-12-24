@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-21
+atualizado: 2026-12-24
 owner: OficialData
 tags: [provedor, organizacao, catalogo]
 ---
@@ -41,6 +41,7 @@ e a matriz por integração/fonte de15/10, abrir [Auditoria de sessões e interv
 | [cnpjws](cnpjws/README.md) | 0 | [Catálogo](cnpjws/catalogo-operacional.md) |
 | [cvm](cvm/README.md) | 1 | [Catálogo](cvm/catalogo-operacional.md) |
 | [directdata](directdata/README.md) | 4 | [Catálogo](directdata/catalogo-operacional.md) |
+| [Geo público](geo-publico/README.md) | 1 | [Catálogo](geo-publico/catalogo.md) |
 | [ibama](ibama/README.md) | 4 | [Catálogo](ibama/catalogo-operacional.md) |
 | [icij](icij/README.md) | 1 | [Catálogo](icij/catalogo-operacional.md) |
 | [incra](incra/README.md) | 3 | [Catálogo](incra/catalogo-operacional.md) |

@@ -4,7 +4,7 @@ import { chromium } from "./Admin/playwright.mjs";
 import { componentes, conferirGaveta, escaparGaveta, separadoresVisiveis } from "./estudio-componentes.mjs";
 import { caminhoPublico, evidencias } from "../Frontend/support/caminhos.mjs";
 
-// O Início: a faixa da busca com partículas, os doze atalhos e o que retomar. Do notebook (1366x657, 1280x650)
+// O Início: a faixa da busca, os doze atalhos e o que retomar. Do notebook (1366x657, 1280x650)
 // ao 1440x900 tudo cabe sem rolar. Os atalhos com órgão mostram os logos oficiais, nunca marca de fornecedor.
 // Enquanto se digita, a busca reconhece o tipo: os atalhos que servem ficam com o logo na cor, os outros em cinza.
 const base = "/app/investigacao/estudio";
@@ -57,7 +57,7 @@ const familias = [["localizar", "Onde Encontrar"], ["bens", "Bens"], ["dividas",
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium" });
 try {
     // O fluxo inteiro no notebook, no 1440x900 e no celular; nos outros tamanhos, só caber sem rolar.
-    const telas = [[1366, 657, true], [1440, 900, true], [390, 844, true], [1280, 650, false], [1536, 730, false]]
+    const telas = [[1366, 657, true], [1440, 900, true], [390, 844, true], [1280, 650, false], [1536, 730, false], [1920, 950, false]]
         .filter(([w, h]) => !process.env.INICIO_TELAS || process.env.INICIO_TELAS.split(",").includes(w + "x" + h));
     for (const [width, height, inteiro] of telas) {
         for (const tema of ["claro", "escuro"]) {
@@ -114,11 +114,16 @@ try {
                     largura: document.scrollingElement.scrollWidth - innerWidth,
                     altura: document.scrollingElement.scrollHeight - innerHeight,
                     fundo: Math.ceil(document.querySelector(".inicioCorpo").getBoundingClientRect().bottom) - innerHeight,
+                    respiro: Math.round(document.querySelector(".inicioAtalhos").getBoundingClientRect().top
+                        - document.querySelector(".inicioFaixa").getBoundingClientRect().bottom),
                 }));
                 assert.ok(medidas.largura <= 0, nome + ": rola na horizontal " + medidas.largura);
                 if (!celular) {
                     assert.ok(medidas.altura <= 0, `${nome}: a ${width}x${height} o Início rola ${medidas.altura} px`);
                     assert.ok(medidas.fundo <= 0, `${nome}: a ${width}x${height} o fim do Início fica ${medidas.fundo} px abaixo da tela`);
+                    // Felipe, 24/12: os cartões não colam na faixa azul, e o desktop não sobra vazio embaixo.
+                    assert.ok(medidas.respiro >= 18, `${nome}: a ${width}x${height} os atalhos ficam a ${medidas.respiro} px da faixa`);
+                    if (!["vazio", "falha"].includes(nome)) assert.ok(medidas.fundo >= -100, `${nome}: a ${width}x${height} sobram ${-medidas.fundo} px vazios embaixo`);
                 }
                 // Cada linha de um texto vira um retângulo próprio. Nada quebra, corta ou fica abaixo de 14 px.
                 const textos = await p.locator("#odstudio .wrap").evaluateAll(raizes => raizes.flatMap(raiz =>
@@ -207,15 +212,18 @@ try {
             }
             assert.equal(await p.locator(".inicioMudou .inicioLinha").first().getAttribute("href"), "/app/monitoramento?estudio=1#mudanca/a1");
             assert.match(await p.locator(".inicioMudou .inicioLinha").first().innerText(), /Marina Teles Andrade[\s\S]*Protesto Novo[\s\S]*Hoje/);
-            // As partículas: um canvas com medida real, à direita da faixa ou entre o título e a busca.
-            const palco = await p.locator(".inicioPalco canvas").evaluate(cv => {
-                const r = cv.getBoundingClientRect(), faixa = cv.closest(".inicioFaixa").getBoundingClientRect();
-                return { w: r.width, h: r.height, px: cv.width, direita: Math.round(faixa.right - r.right), escuro: !!cv.closest('[data-tema="escuro"]') };
+            // Sem partículas na faixa (Felipe, 24/12/2026): só o título, a barra e os atalhos, centrados.
+            assert.equal(await p.locator(".inicioFaixa canvas, .inicioPalco").count(), 0, "A faixa não tem partículas");
+            const centro = await p.evaluate(() => {
+                const meio = el => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
+                const faixa = document.querySelector(".inicioFaixaCorpo"), cs = getComputedStyle(faixa);
+                const conteudo = faixa.getBoundingClientRect().left + parseFloat(cs.paddingLeft) +
+                    (faixa.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) / 2;
+                return { titulo: getComputedStyle(document.querySelector(".inicioFaixa h1")).textAlign,
+                    form: Math.abs(meio(document.querySelector("#quick")) - conteudo) };
             });
-            assert.ok(palco.w > 0 && palco.h > 0 && palco.px > 0, "O canvas das partículas tem tamanho");
-            assert.ok(palco.escuro, "A faixa é azul-marinho: o motor desenha no modo escuro");
-            if (celular) assert.equal(palco.h, 112);
-            else assert.ok(palco.w === Math.min(600, palco.w) && palco.w >= 280 && palco.direita === 0, "Até 600 px colados à direita da faixa");
+            assert.equal(centro.titulo, "center", "Título centrado");
+            assert.ok(centro.form <= 1, `Barra centrada na faixa (desvio ${centro.form} px)`);
             const dicas = () => p.locator(".inicioDica").allInnerTexts();
             if (!celular) assert.deepEqual((await dicas()).slice(0, 4), ["Endereços e Telefones", "Imóveis e Veículos", "Protestos e PGFN", "Sócios e Parentes"]);
             else assert.equal(await visiveis(".inicioDica"), 0, "No celular os atalhos não têm dica");
@@ -230,11 +238,8 @@ try {
             if (!celular) {
                 assert.deepEqual(inicial.find(m => m.chave === "processos").logos,
                     ["Conselho Nacional de Justiça (CNJ)", "Tribunal de Justiça do Estado de São Paulo (TJSP)", "Justiça do Trabalho"]);
-                // O canvas das partículas acompanha a altura da faixa.
-                const faixa = await p.evaluate(() => [document.querySelector(".inicioFaixa").clientHeight,
-                    document.querySelector(".inicioPalco canvas").offsetHeight]);
-                assert.equal(faixa[1], faixa[0], "O canvas tem a altura da faixa");
-                if (baixa) assert.ok(faixa[0] <= 160, "A faixa cabe em 160 px no notebook: " + faixa[0]);
+                const faixa = await p.evaluate(() => document.querySelector(".inicioFaixa").clientHeight);
+                if (baixa) assert.ok(faixa <= 168, "A faixa cabe em 168 px no notebook: " + faixa);
             }
             await foto("1-inicio");
             if (!inteiro) {

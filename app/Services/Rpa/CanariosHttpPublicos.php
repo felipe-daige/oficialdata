@@ -3,9 +3,11 @@
 namespace App\Services\Rpa;
 
 use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\Geo\LeitorWmsPonto;
 use App\Services\Consultas\PortalTransparencia\EndpointCgu;
 use App\Services\Consultas\Providers\GeoSampaProvider;
 use App\Services\Consultas\Providers\MptCertidoesProvider;
+use App\Support\Egresso\CadeiaIncompleta;
 use App\Support\Egresso\Egresso;
 use App\Support\Egresso\Saida;
 use App\Support\Monitoramento\TribunalCnj;
@@ -264,11 +266,31 @@ class CanariosHttpPublicos
                 'caminho' => '/api_publica_'.$alias.'/_search', 'tipo' => 'datajud', 'metodo' => 'POST'];
         }
 
+        // Uma camada por servidor. Só Ibama e INDE alimentam a consulta por documento.
+        foreach (['ibama_embargos', 'icmbio_embargos', 'prodes_legal_amz', 'funai_tis'] as $id) {
+            $camada = config('camadas_geo.'.$id);
+            $alvo = [
+                'rotulo' => $camada['rotulo'].' ('.$camada['servidor'].')',
+                'provider' => 'geo_publico', 'config' => 'camadas_geo.'.$id.'.url',
+                'tipo' => $camada['tipo'], 'camada' => $camada['camada'], 'campos' => $camada['campos'],
+            ];
+            if (! isset($camada['documento'])) {
+                $alvo['slugs'] = [];
+            }
+            if ($camada['tipo'] === 'arcgis') {
+                $alvo['query'] = ['f' => 'json', 'where' => '1=0', 'outFields' => implode(',', $camada['campos']), 'returnGeometry' => 'false'];
+            } elseif ($camada['tipo'] === 'wms_ponto') {
+                $alvo['query'] = LeitorWmsPonto::parametros($camada['camada'], -53.2, -11.5);
+            }
+            $alvos['http_geo_'.$camada['servidor']] = $alvo;
+        }
+
         // Falha confirmada tira as fontes do alvo da venda (`PortaDeVenda`, decisão de 20/10/2026).
         // DataJud fica de fora: os 58 índices alimentam as mesmas fontes, e um índice ruim
         // derrubaria a consulta de todos os tribunais.
         foreach ($alvos as $id => $spec) {
-            $alvos[$id]['derruba_venda'] = $spec['tipo'] !== 'datajud';
+            // A consulta ambiental precisa avaliar os achados das bases que responderam.
+            $alvos[$id]['derruba_venda'] = $spec['tipo'] !== 'datajud' && $spec['provider'] !== 'geo_publico';
         }
 
         return $alvos;
@@ -331,6 +353,11 @@ class CanariosHttpPublicos
                 // `user_agent`, nunca `cabecalhos`: `withHeaders` soma ao UA e manda os dois (Cloudflare 403).
                 ->withUserAgent($spec['user_agent'] ?? 'Mozilla/5.0')
                 ->withOptions(['allow_redirects' => false, 'stream' => true, 'read_timeout' => 5]);
+            if ($spec['tipo'] === 'wms_ponto'
+                && parse_url($base, PHP_URL_HOST) === 'geoserver.funai.gov.br'
+                && ($bundle = CadeiaIncompleta::bundle('funai')) !== null) {
+                $http->withOptions(['verify' => $bundle]);
+            }
             if (isset($spec['ponto_egresso'])) {
                 $saida = Egresso::para($spec['ponto_egresso']);
                 if ($saida->recusa() || ! in_array($saida->tipo, [Saida::DIRETO, 'isp'], true)) {
@@ -483,7 +510,20 @@ class CanariosHttpPublicos
 
             return $base + ['estado' => 'VIVO'];
         }
-        if ($spec['tipo'] === 'wfs') {
+        if ($spec['tipo'] === 'arcgis') {
+            $dados = json_decode($corpo);
+            $campos = is_array($dados->fields ?? null) ? array_column($dados->fields, 'name') : [];
+            if (isset($dados->error) || ($dados->features ?? null) !== []) {
+                return $base + ['estado' => 'CONTRATO_ALTERADO'];
+            }
+        } elseif ($spec['tipo'] === 'wms_ponto') {
+            $dados = json_decode($corpo);
+            $feicao = $dados->features[0] ?? null;
+            if (($dados->type ?? null) !== 'FeatureCollection' || ! isset($feicao->id, $feicao->geometry->coordinates)) {
+                return $base + ['estado' => 'CONTRATO_ALTERADO'];
+            }
+            $campos = array_keys((array) ($feicao->properties ?? []));
+        } elseif ($spec['tipo'] === 'wfs') {
             $dados = json_decode($corpo, true);
             $tipos = is_array($dados['featureTypes'] ?? null) ? $dados['featureTypes'] : [];
             $tipo = count($tipos) === 1 && is_array($tipos[0] ?? null) ? $tipos[0] : [];

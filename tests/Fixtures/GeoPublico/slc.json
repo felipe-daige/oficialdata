@@ -1,0 +1,316 @@
+{
+  "objectIdFieldName": "objectid",
+  "globalIdFieldName": "",
+  "geometryType": "esriGeometryPolygon",
+  "spatialReference": {
+    "wkid": 4674,
+    "latestWkid": 4674
+  },
+  "fields": [
+    {
+      "name": "objectid",
+      "alias": "OBJECTID",
+      "type": "esriFieldTypeOID"
+    },
+    {
+      "name": "origem_geom",
+      "alias": "origem_geom",
+      "type": "esriFieldTypeString",
+      "length": 1008
+    },
+    {
+      "name": "seq_tad",
+      "alias": "seq_tad",
+      "type": "esriFieldTypeInteger"
+    },
+    {
+      "name": "num_tad",
+      "alias": "num_tad",
+      "type": "esriFieldTypeString",
+      "length": 10
+    },
+    {
+      "name": "serie_tad",
+      "alias": "serie_tad",
+      "type": "esriFieldTypeString",
+      "length": 1
+    },
+    {
+      "name": "cod_uf",
+      "alias": "cod_uf",
+      "type": "esriFieldTypeString",
+      "length": 2
+    },
+    {
+      "name": "uf",
+      "alias": "uf",
+      "type": "esriFieldTypeString",
+      "length": 2
+    },
+    {
+      "name": "cod_municipio",
+      "alias": "cod_municipio",
+      "type": "esriFieldTypeInteger"
+    },
+    {
+      "name": "municipio",
+      "alias": "municipio",
+      "type": "esriFieldTypeString",
+      "length": 32
+    },
+    {
+      "name": "nome_imovel",
+      "alias": "nome_imovel",
+      "type": "esriFieldTypeString",
+      "length": 155
+    },
+    {
+      "name": "des_localizacao",
+      "alias": "des_localizacao",
+      "type": "esriFieldTypeString",
+      "length": 650
+    },
+    {
+      "name": "nome_embargado",
+      "alias": "nome_embargado",
+      "type": "esriFieldTypeString",
+      "length": 100
+    },
+    {
+      "name": "cpf_cnpj_embargado",
+      "alias": "cpf_cnpj_embargado",
+      "type": "esriFieldTypeString",
+      "length": 20
+    },
+    {
+      "name": "sit_desmatamento",
+      "alias": "sit_desmatamento",
+      "type": "esriFieldTypeString",
+      "length": 1
+    },
+    {
+      "name": "tipo_area",
+      "alias": "tipo_area",
+      "type": "esriFieldTypeString",
+      "length": 40
+    },
+    {
+      "name": "num_auto_infracao",
+      "alias": "num_auto_infracao",
+      "type": "esriFieldTypeString",
+      "length": 10
+    },
+    {
+      "name": "serie_auto_infracao",
+      "alias": "serie_auto_infracao",
+      "type": "esriFieldTypeString",
+      "length": 1
+    },
+    {
+      "name": "cod_tipo_bioma",
+      "alias": "cod_tipo_bioma",
+      "type": "esriFieldTypeString",
+      "length": 20
+    },
+    {
+      "name": "des_tipo_bioma",
+      "alias": "des_tipo_bioma",
+      "type": "esriFieldTypeString",
+      "length": 80
+    },
+    {
+      "name": "operacao",
+      "alias": "operacao",
+      "type": "esriFieldTypeString",
+      "length": 50
+    },
+    {
+      "name": "unid_controle",
+      "alias": "unid_controle",
+      "type": "esriFieldTypeString",
+      "length": 80
+    },
+    {
+      "name": "ordem_fiscalizacao",
+      "alias": "ordem_fiscalizacao",
+      "type": "esriFieldTypeString",
+      "length": 10
+    },
+    {
+      "name": "cd_acao_fiscalizatoria",
+      "alias": "cd_acao_fiscalizatoria",
+      "type": "esriFieldTypeString",
+      "length": 10
+    },
+    {
+      "name": "num_processo",
+      "alias": "num_processo",
+      "type": "esriFieldTypeString",
+      "length": 20
+    },
+    {
+      "name": "des_tad",
+      "alias": "des_tad",
+      "type": "esriFieldTypeString",
+      "length": 2100
+    },
+    {
+      "name": "des_infracao",
+      "alias": "des_infracao",
+      "type": "esriFieldTypeString",
+      "length": 440
+    },
+    {
+      "name": "num_longitude_gms_tad",
+      "alias": "num_longitude_gms_tad",
+      "type": "esriFieldTypeString",
+      "length": 20
+    },
+    {
+      "name": "num_latitude_gms_tad",
+      "alias": "num_latitude_gms_tad",
+      "type": "esriFieldTypeString",
+      "length": 20
+    },
+    {
+      "name": "dat_embargo",
+      "alias": "dat_embargo",
+      "type": "esriFieldTypeDate",
+      "length": 8
+    },
+    {
+      "name": "dat_impressao",
+      "alias": "dat_impressao",
+      "type": "esriFieldTypeDate",
+      "length": 8
+    },
+    {
+      "name": "dat_ult_alteracao",
+      "alias": "dat_ult_alteracao",
+      "type": "esriFieldTypeDate",
+      "length": 8
+    },
+    {
+      "name": "num_longitude_tad",
+      "alias": "num_longitude_tad",
+      "type": "esriFieldTypeDouble"
+    },
+    {
+      "name": "num_latitude_tad",
+      "alias": "num_latitude_tad",
+      "type": "esriFieldTypeDouble"
+    },
+    {
+      "name": "qtd_area_desmatada",
+      "alias": "qtd_area_desmatada",
+      "type": "esriFieldTypeDouble"
+    },
+    {
+      "name": "qtd_area_embargada",
+      "alias": "qtd_area_embargada",
+      "type": "esriFieldTypeDouble"
+    },
+    {
+      "name": "dat_ult_alter_geom",
+      "alias": "dat_ult_alter_geom",
+      "type": "esriFieldTypeDate",
+      "length": 8
+    },
+    {
+      "name": "Shape__Area",
+      "alias": "st_area(shape)",
+      "type": "esriFieldTypeDouble"
+    },
+    {
+      "name": "Shape__Length",
+      "alias": "st_perimeter(shape)",
+      "type": "esriFieldTypeDouble"
+    }
+  ],
+  "features": [
+    {
+      "attributes": {
+        "objectid": 69154,
+        "origem_geom": "Ponto",
+        "seq_tad": 353399,
+        "num_tad": "392357",
+        "serie_tad": "C",
+        "cod_uf": "21",
+        "uf": "MA",
+        "cod_municipio": 2101400,
+        "municipio": "Balsas",
+        "nome_imovel": "Fazenda Planeste, Gerais de Balsas.",
+        "des_localizacao": "Fazenda Planeste, Gerais de Balsas.",
+        "nome_embargado": "SLC AGRÍCOLA LTDA",
+        "cpf_cnpj_embargado": "89096457000155",
+        "sit_desmatamento": "D",
+        "tipo_area": null,
+        "num_auto_infracao": "130742",
+        "serie_auto_infracao": "D",
+        "cod_tipo_bioma": "3",
+        "des_tipo_bioma": "Cerrado",
+        "operacao": null,
+        "unid_controle": "DIFIS - São Luís/MA",
+        "ordem_fiscalizacao": null,
+        "cd_acao_fiscalizatoria": null,
+        "num_processo": "02012000428200812",
+        "des_tad": "Fica embargada a área da Fazenda Planeste que estiver percentual superior ao permitido em Lei.",
+        "des_infracao": "Explorar vegetação situada em área de reserva legal de Cerrado sem plano de manejo aprovado pelo Ibama (exceto áreas de Campos Gerais, bem com o as áreas de floresta e de cerrado na Amazônia Legal)",
+        "num_longitude_gms_tad": "46° 51' 46.001'' W",
+        "num_latitude_gms_tad": "08° 38' 04.999'' S",
+        "dat_embargo": 1210773600000,
+        "dat_impressao": null,
+        "dat_ult_alteracao": 1773415611000,
+        "num_longitude_tad": -46.86277771,
+        "num_latitude_tad": -8.63472176,
+        "qtd_area_desmatada": null,
+        "qtd_area_embargada": 1233.66894531,
+        "dat_ult_alter_geom": 1467637067000,
+        "Shape__Area": 2.577366432194464e-10,
+        "Shape__Length": 5.692941766621487e-05
+      }
+    },
+    {
+      "attributes": {
+        "objectid": 92290,
+        "origem_geom": "Ponto",
+        "seq_tad": 1890805,
+        "num_tad": "8FLSO6L2",
+        "serie_tad": null,
+        "cod_uf": "29",
+        "uf": "BA",
+        "cod_municipio": 2917359,
+        "municipio": "Jaborandi",
+        "nome_imovel": null,
+        "des_localizacao": "Fazenda Piratini - SLC Agrícola S.A",
+        "nome_embargado": "SLC AGRICOLA S.A.",
+        "cpf_cnpj_embargado": "89096457002522",
+        "sit_desmatamento": "D",
+        "tipo_area": "Desmatamento",
+        "num_auto_infracao": "1VIS6UQA",
+        "serie_auto_infracao": null,
+        "cod_tipo_bioma": "3",
+        "des_tipo_bioma": "Cerrado",
+        "operacao": null,
+        "unid_controle": "DIFIS - Salvador/BA",
+        "ordem_fiscalizacao": "BA058815",
+        "cd_acao_fiscalizatoria": "UGEK9CS",
+        "num_processo": "02006004121202643",
+        "des_tad": "Fica embargado o aeródromo SD090, BA0514, na Fazenda Piratini, no município de Jaborandi-BA, em razão da ausência de licença emitida pelo órgão ambiental competente. Dessa forma, são vedadas quaisquer atividades neste aeródromo, incluindo pousos e decolagens de aviões destinados à pulverização agrícola, até a ulterior regularização ambiental e comprovação desta junto ao Ibama.",
+        "des_infracao": "Infração de Licenciamento(Não Classificada-Móvel)",
+        "num_longitude_gms_tad": "45° 45' 56.000'' W",
+        "num_latitude_gms_tad": "13° 53' 27.000'' S",
+        "dat_embargo": 1795618367000,
+        "dat_impressao": null,
+        "dat_ult_alteracao": 1796136933000,
+        "num_longitude_tad": -45.76555634,
+        "num_latitude_tad": -13.8908329,
+        "qtd_area_desmatada": null,
+        "qtd_area_embargada": null,
+        "dat_ult_alter_geom": 1795618488000,
+        "Shape__Area": 2.6236722600760705e-10,
+        "Shape__Length": 5.7444166959011904e-05
+      }
+    }
+  ]
+}

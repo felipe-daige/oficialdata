@@ -94,6 +94,12 @@ it('todo alvo tem fonte real e cada camada geosampa tem identidade independente'
         expect(JuntasSessaoVigia::catalogo())->toHaveKey($id);
         $encontradas = array_filter($registry->todas(), fn ($f) => $f->provider() === $spec['provider']
             && (! isset($spec['slugs']) || in_array($f->slug(), $spec['slugs'], true)));
+        if (in_array($id, ['http_geo_terrabrasilis', 'http_geo_funai'], true)) {
+            // A consulta por documento não usa as camadas do futuro mapa por CAR.
+            expect($encontradas)->toBe([])->and($spec['derruba_venda'])->toBeFalse();
+
+            continue;
+        }
         expect($encontradas)->not->toBeEmpty();
         foreach ($encontradas as $f) {
             $fontes[$f->chave()] = true;
@@ -106,7 +112,8 @@ it('todo alvo tem fonte real e cada camada geosampa tem identidade independente'
     // -3 em 23/11/2026: TJMS cível, falência e inventários saíram do e-SAJ para o portal eproc.
     // 91 conferido em 05/12/2026, depois da separação por grau de 01/12 (TJMT processos: geral, 1º e 2º grau).
     // +1 em 07/12/2026: `avcb_imovel`, irmã por endereço digitado, no mesmo alvo do Bombeiros SP.
-    expect(count($fontes))->toBe(92);
+    expect($fontes)->toHaveKey('ambiental_documento');
+    expect(count($fontes))->toBe(93);
 });
 
 it('aprovação de outra camada não mascara falha ou silêncio do alvo', function () {
@@ -477,7 +484,7 @@ it('porta quebrada em duas rodadas tira a fonte do formulário da venda e avisa 
 
 it('só o DataJud fica fora da regra de tirar da venda — 58 índices alimentam as mesmas fontes', function () {
     foreach (CanariosHttpPublicos::catalogo() as $id => $spec) {
-        expect($spec['derruba_venda'])->toBe($spec['tipo'] !== 'datajud', $id);
+        expect($spec['derruba_venda'])->toBe($spec['tipo'] !== 'datajud' && $spec['provider'] !== 'geo_publico', $id);
     }
 });
 
