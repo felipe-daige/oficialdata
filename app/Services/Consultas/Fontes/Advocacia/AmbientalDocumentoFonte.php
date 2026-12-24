@@ -90,16 +90,22 @@ final class AmbientalDocumentoFonte extends FonteDadosInfoSimples implements Fon
             'area_embargada_ha' => $areas ? round(array_sum($areas), 6) : null,
             'areas_ausentes' => count($embargos) - count($areas),
         ];
-        $mensagem = $registros
-            ? sprintf('Total encontrado nas bases abertas: %d embargo(s) e %d auto(s).', count($embargos), $autos)
-            : 'Nenhum embargo ou auto encontrado nas bases abertas do Ibama e do ICMBio';
-        if ($faltantes) {
-            $mensagem = 'Consulta incompleta. Sem resposta de '.implode(', ', $faltantes).'.';
-        }
+        $parcial = $faltantes && $registros;
+        $status = $faltantes && ! $registros ? 'INDETERMINADO' : 'SUCESSO';
+        $mensagem = match (true) {
+            $parcial => sprintf(
+                'Encontrados %d embargo(s) e %d auto(s) nas bases que responderam. Sem resposta de %s: pode haver mais.',
+                count($embargos), $autos, implode(', ', $faltantes),
+            ),
+            (bool) $faltantes => 'Consulta incompleta. Sem resposta de '.implode(', ', $faltantes).'.',
+            (bool) $registros => sprintf('Total encontrado nas bases abertas: %d embargo(s) e %d auto(s).', count($embargos), $autos),
+            default => 'Nenhum embargo ou auto encontrado nas bases abertas do Ibama e do ICMBio',
+        };
 
         return [
-            'status_consulta' => $faltantes ? 'INDETERMINADO' : 'SUCESSO',
-            'status' => $faltantes ? 'INDETERMINADO' : 'SUCESSO',
+            'status_consulta' => $status,
+            'status' => $status,
+            'parcial' => $parcial,
             'busca' => $data['busca'] ?? null,
             'mensagem' => $mensagem, 'bases' => $bases, 'indisponiveis' => $faltantes,
             'resumo' => $resumo, 'registros' => $registros,

@@ -289,7 +289,7 @@ class CanariosHttpPublicos
         // DataJud fica de fora: os 58 índices alimentam as mesmas fontes, e um índice ruim
         // derrubaria a consulta de todos os tribunais.
         foreach ($alvos as $id => $spec) {
-            // Falha parcial nos mapas precisa chegar ao bloco como INDETERMINADO.
+            // A consulta ambiental precisa avaliar os achados das bases que responderam.
             $alvos[$id]['derruba_venda'] = $spec['tipo'] !== 'datajud' && $spec['provider'] !== 'geo_publico';
         }
 

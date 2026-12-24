@@ -11,12 +11,12 @@ function retornoAmbiental(string $arquivo): array
     return json_decode(file_get_contents(base_path("tests/Fixtures/GeoPublico/$arquivo.json")), true, flags: JSON_THROW_ON_ERROR);
 }
 
-function consultarAmbiental(string $documento, ?string $abrangencia = null): array
+function consultarAmbiental(string $documento, ?string $abrangencia = null, string $statusEsperado = 'sucesso'): array
 {
     $fonte = new AmbientalDocumentoFonte;
     $provider = new GeoPublicoProvider;
     $resposta = $provider->consultar($fonte->slug(), $fonte->params(['cnpj_abrangencia' => $abrangencia, 'documento' => $documento, 'tipo_pessoa' => strlen($documento) === 11 ? 'PF' : 'PJ']));
-    expect($resposta->billable)->toBeFalse()->and($resposta->price)->toBe(0.0);
+    expect($resposta->status)->toBe($statusEsperado)->and($resposta->billable)->toBeFalse()->and($resposta->price)->toBe(0.0);
 
     return $fonte->normalizar($resposta->raw, $resposta->status)[$fonte->chave()];
 }
@@ -86,17 +86,38 @@ it('só anuncia ausência com três bases vazias', function () {
     Http::fake(['*' => Http::response(['features' => []])]);
     $bloco = consultarAmbiental('12345678901');
     expect($bloco['status_consulta'])->toBe('SUCESSO')
+        ->and($bloco['parcial'])->toBeFalse()
         ->and($bloco['mensagem'])->toBe('Nenhum embargo ou auto encontrado nas bases abertas do Ibama e do ICMBio');
     Http::assertSentCount(3);
 });
 
-it('explica qual base faltou e conserva os dados das demais', function ($padrao, $rotulo) {
-    Http::fake([$padrao => Http::response('<ServiceExceptionReport/>')] + ['*adm_embargos*' => Http::response(retornoAmbiental('slc')), '*' => Http::response(['features' => []])]);
+it('preserva o sucesso parcial quando uma base falta e há registros', function ($padrao, $rotulo) {
+    Http::fake([
+        $padrao => Http::response('<ServiceExceptionReport/>'),
+        '*adm_embargos*' => Http::response(retornoAmbiental('slc')),
+        '*' => Http::response(['features' => []]),
+    ]);
     $bloco = consultarAmbiental('89096457000155');
+    expect($bloco['status_consulta'])->toBe('SUCESSO')
+        ->and($bloco['status'])->toBe('SUCESSO')
+        ->and($bloco['parcial'])->toBeTrue()
+        ->and($bloco['indisponiveis'])->toBe([$rotulo])
+        ->and($bloco['mensagem'])->toBe("Encontrados 2 embargo(s) e 0 auto(s) nas bases que responderam. Sem resposta de $rotulo: pode haver mais.")
+        ->and($bloco['registros'])->toHaveCount(2);
+})->with([['*ICMBio*', 'Embargos do ICMBio'], ['*adm_auto*', 'Autos de infração do Ibama']]);
+
+it('mantém indeterminado quando uma base falta e as demais voltam vazias', function () {
+    Http::fake([
+        '*adm_embargos*' => Http::response('<ServiceExceptionReport/>'),
+        '*' => Http::response(['features' => []]),
+    ]);
+    $bloco = consultarAmbiental('89096457000155', statusEsperado: 'indeterminado');
     expect($bloco['status_consulta'])->toBe('INDETERMINADO')
-        ->and($bloco['mensagem'])->toContain($rotulo)->not->toContain('Nenhum')
-        ->and($bloco['registros'])->toHaveCount($padrao === '*adm_embargos*' ? 0 : 2);
-})->with([['*adm_embargos*', 'Embargos do Ibama'], ['*ICMBio*', 'Embargos do ICMBio'], ['*adm_auto*', 'Autos de infração do Ibama']]);
+        ->and($bloco['status'])->toBe('INDETERMINADO')
+        ->and($bloco['mensagem'])->toContain('Embargos do Ibama')->not->toContain('Nenhum')
+        ->and($bloco['indisponiveis'])->toBe(['Embargos do Ibama'])
+        ->and($bloco['registros'])->toBe([]);
+});
 
 it('nasce fechada e recusa documento inválido sem disparar consulta', function () {
     Http::fake();
@@ -108,7 +129,7 @@ it('nasce fechada e recusa documento inválido sem disparar consulta', function 
 
 it('recusa ausência de consulta como ausência de autuações', function () {
     Http::fake(['*' => Http::response('<html>Indisponível</html>', 503)]);
-    $bloco = consultarAmbiental('12345678901', 'raiz');
+    $bloco = consultarAmbiental('12345678901', 'raiz', 'indeterminado');
     expect($bloco['status_consulta'])->toBe('INDETERMINADO')
         ->and($bloco['indisponiveis'])->toHaveCount(3)
         ->and($bloco['mensagem'])->not->toContain('Nenhum')

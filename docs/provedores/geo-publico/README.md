@@ -65,8 +65,10 @@ A abrangência canônica do CNPJ integra esses parâmetros. A idempotência da t
 o corpo da requisição. Na tela, use Editar parâmetros da consulta para mudar a opção por alvo.
 Orçamento e execução da API leem `CamposDeAlvo` quando houver especificação publicada.
 
-A ausência de qualquer base gera `INDETERMINADO` com as bases faltantes nomeadas e os registros
-disponíveis. A soma cobre apenas áreas numéricas de embargos, com contagem das áreas ausentes.
+Quando há registros e alguma base falha, o provider devolve `sucesso`, o bloco marca
+`SUCESSO` e `parcial: true`, e a mensagem nomeia as bases faltantes e avisa que pode haver mais.
+Sem registros e com alguma falha, o resultado fica `INDETERMINADO` e identifica as bases ausentes.
+A soma cobre apenas áreas numéricas de embargos, com contagem das áreas ausentes.
 O comprovante registra os totais observados. Somente as três listas vazias permitem anunciar
 que a busca não encontrou registros. Os canários são informativos para preservar essa entrega.
 TerraBrasilis e Funai antecipam o próximo produto. O SICAR já tem canário próprio.

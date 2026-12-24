@@ -47,14 +47,16 @@ final class GeoPublicoProvider implements ConsultaProvider
             }
         }
 
-        $mensagem = $faltantes ? 'Consulta parcial. Sem resposta de '.implode(', ', $faltantes).'.' : null;
+        // [] é resposta vazia e null é falha. Só uma lista com registros comprova um achado.
+        $indeterminado = $faltantes && ! array_filter($bases);
+        $mensagem = $faltantes ? 'Sem resposta de '.implode(', ', $faltantes).'.' : null;
         $raw = [
             'header' => ['billable' => false, 'price' => 0.0, 'requested_at' => now()->toIso8601String()],
             'data' => [['bases' => $bases, 'busca' => $busca]],
             'message' => $mensagem,
         ];
 
-        return new RespostaProvider($faltantes ? 'indeterminado' : 'sucesso', 200, $raw, $mensagem,
+        return new RespostaProvider($indeterminado ? 'indeterminado' : 'sucesso', 200, $raw, $mensagem,
             billable: false, price: 0.0, origemRespondeu: count($faltantes) < count(self::BASES));
     }
 
