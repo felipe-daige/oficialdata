@@ -62,8 +62,10 @@ final class ConsultaMapaRural
 
         $areaSicar = is_numeric($feicao['properties']['area'] ?? null) ? (float) $feicao['properties']['area'] : null;
         $diferenca = $areaSicar > 0 ? 100 * abs($area - $areaSicar) / $areaSicar : null;
+        $grade = $poligono->amostras(24);
         $imovel = [
             'car' => $car,
+            'resolucao_estimativa_ha' => $grade === [] ? null : $area / count($grade),
             'area_calculada_ha' => round($area, 4),
             'area_sicar_ha' => $areaSicar,
             'diferenca_percentual' => $diferenca === null ? null : round($diferenca, 2),
@@ -71,7 +73,6 @@ final class ConsultaMapaRural
             'geometria' => $simplificado->geoJson(),
         ];
 
-        $grade = $poligono->amostras(24);
         $prodes = array_filter($camadas, fn ($c) => $c['servidor'] === 'terrabrasilis'
             && Poligono::caixasTocam($c['bbox'], $poligono->bbox()));
         $fontes = [
@@ -171,7 +172,7 @@ final class ConsultaMapaRural
             'faltantes' => $faltantes,
         ];
         if ($tema !== 'autos') {
-            $resultado += $this->estimativa($cobertura, $grade, $area);
+            $resultado += $this->estimativa($cobertura, $grade, $area, $total > 0);
         }
         if ($tema === 'prodes') {
             $resultado['anos'] = array_map(fn ($pontos) => $this->estimativa($pontos, $grade, $area), $anos);
@@ -226,11 +227,13 @@ final class ConsultaMapaRural
         return [$dados, $geometria, $indices];
     }
 
-    private function estimativa(array $cobertura, array $grade, float $area): array
+    private function estimativa(array $cobertura, array $grade, float $area, bool $temFeicao = true): array
     {
-        $fracao = $grade === [] ? null : count($cobertura) / count($grade);
+        $abaixoResolucao = $temFeicao && $grade !== [] && $cobertura === [];
+        $fracao = $grade === [] || $abaixoResolucao ? null : count($cobertura) / count($grade);
 
         return [
+            'abaixo_resolucao' => $abaixoResolucao,
             'area_estimativa_ha' => $fracao === null ? null : round($area * $fracao, 4),
             'percentual_estimativa' => $fracao === null ? null : round(100 * $fracao, 2),
         ];

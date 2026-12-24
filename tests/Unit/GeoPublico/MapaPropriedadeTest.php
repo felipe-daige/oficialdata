@@ -61,11 +61,39 @@ it('encontra o embargo real em Jaborandi e mede desmatamento PRODES publicado ap
     Http::assertNotSent(fn ($r) => str_contains((string) ($r['outFields'] ?? ''), 'cpf_cnpj'));
 });
 
+it('identifica feição pequena e total do tema abaixo da resolução da grade', function () {
+    $embargo = fixtureMapaRural('ibama-espacial');
+    // Polígono horário de cerca de 11 m de lado dentro do CAR sintético de 240 ha.
+    $anel = [[-45.76999, -13.89999], [-45.76999, -13.89989], [-45.76989, -13.89989], [-45.76989, -13.89999], [-45.76999, -13.89999]];
+    $embargo['features'][0]['geometry']['rings'] = [$anel];
+
+    $resultado = consultarMapaRural('sucesso', ['embargos' => Http::response($embargo)]);
+    $tema = $resultado['temas']['embargos'];
+    $feicao = $tema['feicoes'][0];
+    $resolucao = $resultado['imovel']['resolucao_estimativa_ha'];
+    $hectaresPorPonto = $resultado['imovel']['area_calculada_ha'] / (24 * 24);
+    $texto = 'abaixo da resolução da estimativa (cerca de '.number_format($hectaresPorPonto, 4, ',', '.').' ha)';
+    $ficha = (new MapaPropriedadeFonte)->fichasComprovante($resultado);
+
+    expect($tema['total'])->toBe(1)
+        ->and(abs($resolucao - $hectaresPorPonto))->toBeLessThan(0.000001)
+        ->and($tema['abaixo_resolucao'])->toBeTrue()
+        ->and($tema['area_estimativa_ha'])->toBeNull()
+        ->and($tema['percentual_estimativa'])->toBeNull()
+        ->and($feicao['abaixo_resolucao'])->toBeTrue()
+        ->and($feicao['area_estimativa_ha'])->toBeNull()
+        ->and($feicao['percentual_estimativa'])->toBeNull()
+        ->and($resultado['resumo']['Embargo'])->toContain($texto)
+        ->and($ficha[1]['listas'][0]['linhas'][0])->toContain($texto)->not->toContain('0,00%');
+});
+
 it('conclui o imóvel sem achados, excluindo o próprio CAR das sobreposições', function () {
     $resultado = consultarMapaRural('sucesso');
     expect($resultado['resumo']['Embargo'])->toBe('não')
         ->and($resultado['resumo']['Terra indígena'])->toBe('não')
         ->and($resultado['resumo']['CAR sobreposto'])->toBe('0')
+        ->and($resultado['temas']['embargos']['abaixo_resolucao'])->toBeFalse()
+        ->and($resultado['temas']['embargos']['area_estimativa_ha'])->toEqual(0)
         ->and($resultado['parcial'])->toBeFalse();
 });
 
