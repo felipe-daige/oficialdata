@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+// A regra de caixa do Estúdio: siglas em maiúsculas, o resto em Capital Case.
+const contexto = {};
+vm.runInNewContext(readFileSync("public/js/estudio-titulos.js", "utf8"), { globalThis: contexto });
+const { tituloEstudio } = contexto;
+
+const casos = [
+    ["certidão negativa de débitos trabalhistas", "Certidão Negativa de Débitos Trabalhistas"],
+    ["consulta no ri de campinas", "Consulta no RI de Campinas"],
+    ["lista ofac e onu", "Lista OFAC e ONU"],
+    ["processo no tjsp e no trf3", "Processo no TJSP e no TRF3"],
+    ["situação da ie", "Situação da IE"],
+    ["ceat do trt2", "CEAT do TRT2"],
+    ["conpresp, condephaat e iphan", "CONPRESP, CONDEPHAAT e IPHAN"],
+    ["licença da cetesb", "Licença da CETESB"],
+    ["avcb do imóvel", "AVCB do Imóvel"],
+    ["pep e sanções", "PEP e Sanções"],
+    ["imóvel da spu (rip)", "Imóvel da SPU (RIP)"],
+    ["valores a receber no bcb", "Valores a Receber no BCB"],
+    ["jucesp e mpt", "JUCESP e MPT"],
+    ["scpc e icij", "SCPC e ICIJ"],
+    ["eSocial da OficialData", "eSocial da OficialData"],
+];
+for (const [entrada, esperado] of casos) assert.equal(tituloEstudio(entrada), esperado, entrada);
+console.log("estudio-titulos OK", casos.length);
