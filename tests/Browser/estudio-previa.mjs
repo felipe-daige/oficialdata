@@ -93,6 +93,18 @@ try {
         const previa = drawer.locator(".previaResultado");
         await previa.locator(".resultadoCertidoes").waitFor();
         assert.deepEqual(await previa.locator(".faixaPrevia span").allInnerTexts(), ["Prévia do Resultado", "Exemplo Fictício"]);
+        // Cinza, não azul: azul é só do que se clica. No escuro, a superfície e o apoio do tema.
+        const faixa = await previa.locator(".faixaPrevia").evaluate(f => {
+            const sonda = document.createElement("i");
+            sonda.style.cssText = "background: var(--fundo, var(--soft)); color: var(--tinta-suave, var(--muted))";
+            f.after(sonda);
+            const [a, b] = [getComputedStyle(f), getComputedStyle(sonda)];
+            const r = { fundo: a.backgroundColor, tinta: a.color, fundoTema: b.backgroundColor, tintaTema: b.color };
+            sonda.remove();
+            return r;
+        });
+        if (tema === "claro") assert.deepEqual([faixa.fundo, faixa.tinta], ["rgb(238, 241, 245)", "rgb(91, 102, 118)"]);
+        else assert.deepEqual([faixa.fundo, faixa.tinta], [faixa.fundoTema, faixa.tintaTema]);
         assert.match(await previa.innerText(), /Débito Trabalhista em 2 Processos/);
         // Só a positiva: o título não conta "0 Negativas".
         await previa.locator(".resultadoCertidoes h3", { hasText: /^1 Positiva$/ }).waitFor({ timeout: 5000 });
@@ -165,8 +177,16 @@ async function todosOsExemplos() {
     if (tema === "escuro") await page.evaluate(() => document.body.classList.add("dark"));
     const chaves = await page.evaluate(() => Object.keys(window.estudioExemplos));
     const filtro = process.env.PREVIA_FAMILIA;
+    // Montar um exemplo não pede nada a ninguém: nem PDF, nem miniatura, nem dado da conta.
+    const pedidos = [];
+    let atual = "";
+    page.on("request", r => {
+        const u = r.url();
+        if (!u.startsWith("data:") && !u.startsWith("http://localhost/images/") && u !== "http://localhost/") pedidos.push(atual + " " + u);
+    });
     let n = 0;
     for (const chave of chaves) {
+        atual = chave;
         const caso = await page.evaluate(chave => {
             const tipos = /_pj$|_cnpj$/.test(chave) ? ["PJ"] : ["PF", "PJ"];
             const familia = window.estudioFamilias({}).familiaDoCatalogo(chave, tipos[0]);
@@ -202,6 +222,8 @@ async function todosOsExemplos() {
         }
     }
     assert.ok(n > 0, "nenhum exemplo no filtro " + filtro);
+    await page.waitForTimeout(300);
+    assert.deepEqual(pedidos, []);
     assert.deepEqual(erros, []);
     console.log("estudio-previa exemplos OK", n);
     await page.close();

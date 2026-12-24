@@ -2753,11 +2753,13 @@ od-paginacao { --blue: var(--link, var(--accent)); --edge: var(--pauta, var(--bo
   align-items: center;
   gap: 10px;
   padding: 12px 14px;
-  color: var(--link, var(--accent));
-  background: var(--acao-suave, var(--tint));
+  /* Cinza, não azul: azul é só do que se clica. */
+  color: #5b6676;
+  background: #eef1f5;
   font-size: 16px;
   font-weight: 650;
 }
+.surface.dark .faixaPrevia { color: var(--tinta-suave, var(--muted)); background: var(--fundo, var(--soft)); }
 .faixaPrevia svg { flex: none; width: 20px; height: 20px; }
 .faixaPrevia span + span {
   margin-left: auto;

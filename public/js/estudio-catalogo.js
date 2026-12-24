@@ -1759,7 +1759,8 @@ window.estudioCatalogo = function ({
       // O exemplo traz só o que a fonte respondeu. O envelope de lote concluído vem do catálogo.
       const fonte = { nome: x.n, chave: x.k, executada: x.k, marca: { nome: x.org, logo: x.l }, estado: "recebida",
         texto: "Resposta Recebida", tom: "ok", respondida: true };
-      const dados = { final: true, situacao: "Consulta Concluída", tom: "ok", quantidade: "", mensagem: "", orientacao: "",
+      // `previa` avisa a tela para não pedir nada (miniatura, PDF, leitura).
+      const dados = { previa: true, final: true, situacao: "Consulta Concluída", tom: "ok", quantidade: "", mensagem: "", orientacao: "",
         fontes: [fonte], ...conteudo, detalhe: { contatos: [], processos: [], certidoes: [], dividas: [], ...conteudo.detalhe,
           resumo: { consultado_em: "2026-12-21T14:30:00Z", sem_resultados: [], falhas: [], inconclusivos: [], tribunais: [],
             ...conteudo.detalhe?.resumo } } };
