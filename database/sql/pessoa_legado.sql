@@ -384,9 +384,11 @@ DECLARE
     v_participante bigint;
     v_conta bigint;
     v_trocou boolean;
+    v_apagado boolean;
     v_pessoa bigint;
 BEGIN
     v_trocou := false;
+    v_apagado := false;
     IF TG_ARGV[1] = 'conta' THEN
         v_conta := NEW.user_id;
     END IF;
@@ -405,6 +407,8 @@ BEGIN
         v_cliente := NEW.cliente_id;
         IF TG_OP = 'UPDATE' THEN
             v_trocou := NEW.cliente_id IS DISTINCT FROM OLD.cliente_id;
+            v_apagado := v_trocou AND NEW.cliente_id IS NULL
+                AND NOT EXISTS (SELECT 1 FROM clientes WHERE id = OLD.cliente_id);
         END IF;
     ELSIF TG_ARGV[0] = 'participante' THEN
         v_participante := NEW.participante_id;
@@ -417,6 +421,12 @@ BEGIN
         IF TG_OP = 'UPDATE' THEN
             v_trocou := NEW.cliente_id IS DISTINCT FROM OLD.cliente_id
                 OR NEW.participante_id IS DISTINCT FROM OLD.participante_id;
+            -- Apagado: toda coluna que mudou foi anulada porque o cadastro antigo não existe mais.
+            v_apagado := v_trocou
+                AND (NEW.cliente_id IS NOT DISTINCT FROM OLD.cliente_id
+                    OR (NEW.cliente_id IS NULL AND NOT EXISTS (SELECT 1 FROM clientes WHERE id = OLD.cliente_id)))
+                AND (NEW.participante_id IS NOT DISTINCT FROM OLD.participante_id
+                    OR (NEW.participante_id IS NULL AND NOT EXISTS (SELECT 1 FROM participantes WHERE id = OLD.participante_id)));
         END IF;
     END IF;
 
@@ -424,17 +434,12 @@ BEGIN
         v_trocou := NEW.pessoa_id IS NOT DISTINCT FROM OLD.pessoa_id;
     END IF;
 
-    -- Linha que ficou sem alvo porque o cadastro antigo foi apagado (SET NULL da FK, como na
-    -- consolidação de identidade) continua na mesma ficha.
-    IF v_trocou AND v_cliente IS NULL AND v_participante IS NULL THEN
-        IF TG_ARGV[0] = 'cliente_participante' THEN
-            v_trocou := NOT (
-                (OLD.cliente_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM clientes WHERE id = OLD.cliente_id))
-                OR (OLD.participante_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM participantes WHERE id = OLD.participante_id))
-            );
-        ELSIF TG_ARGV[0] = 'cliente' THEN
-            v_trocou := OLD.cliente_id IS NULL OR EXISTS (SELECT 1 FROM clientes WHERE id = OLD.cliente_id);
-        END IF;
+    -- Cadastro apagado (SET NULL da FK, como na consolidação de identidade) não é troca de alvo: a
+    -- linha continua na mesma ficha, sem passar para a do cadastro que restou nela.
+    IF v_apagado THEN
+        v_trocou := false;
+        v_cliente := NULL;
+        v_participante := NULL;
     END IF;
 
     IF v_cliente IS NOT NULL OR v_participante IS NOT NULL THEN

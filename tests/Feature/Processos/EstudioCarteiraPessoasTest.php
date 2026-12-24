@@ -154,6 +154,15 @@ it('aponta Abrir Ficha para a ficha da própria conta com o mesmo documento', fu
         ->assertJsonPath('person.profile', $ficha);
     $this->postJson(CARTEIRA_PESSOAS, ['pessoa' => 'participante:'.$this->vale->id, 'meta' => false])->assertOk()
         ->assertJsonPath('person.profile', $vale);
+
+    // Sem a ficha própria, a de outra conta com o mesmo CNPJ não entra no lugar.
+    DB::table('pessoas')->where('id', $vale)->delete();
+    expect(DB::table('pessoas')->where(['user_id' => $this->outra->id, 'documento' => '11222333000181'])->exists())->toBeTrue();
+    $this->postJson(CARTEIRA_PESSOAS, ['pessoa' => 'participante:'.$this->vale->id, 'meta' => false])->assertOk()
+        ->assertJsonPath('person.profile', null);
+    expect(collect($this->postJson(CARTEIRA_PESSOAS)->assertOk()->json('people'))->pluck('profile', 'key')->all())->toBe([
+        'cliente:'.$this->ana->id => $ficha, 'participante:'.$this->vale->id => null, 'cliente:'.$this->parceiro->id => null,
+    ]);
 });
 
 /** Uma consulta ao TJAL que acha um processo novo para o alvo. */

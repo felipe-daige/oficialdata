@@ -228,6 +228,45 @@ it('desligar o alvo de um cadastro que existe solta a pessoa', function () {
     expect(pessoaDaLinhaTeste('processos', $id))->toBeNull();
 });
 
+/** Alerta e processo com o cliente contratante e um participante dele, de documentos diferentes. */
+function linhasComOsDoisTeste(int $conta): array
+{
+    $cliente = Cliente::create(['user_id' => $conta, 'tipo_pessoa' => 'PJ', 'documento' => '11222333000181', 'razao_social' => 'Contratante']);
+    [$part, $pessoa] = participanteComPessoaTeste($conta);
+    $ambos = ['user_id' => $conta, 'cliente_id' => $cliente->id, 'participante_id' => $part->id];
+    $linhas = [
+        'alertas' => linhaComDatasTeste('alertas', $ambos + ['tipo' => 'certidao', 'categoria' => 'certidao',
+            'severidade' => 'alta', 'titulo' => 'Certidão', 'descricao' => 'Vencendo', 'hash' => 'h1']),
+        'processos' => linhaComDatasTeste('processos', $ambos + ['numero_cnj' => '00000000020268130000']),
+    ];
+    $pessoaCliente = DB::table('pessoas')->where(['user_id' => $conta, 'documento' => '11222333000181'])->value('id');
+
+    return [$cliente, $part, $pessoa, $pessoaCliente, $linhas];
+}
+
+it('apagar o participante de uma linha com cliente e participante mantém a linha na pessoa do participante', function () {
+    $u = User::factory()->create();
+    [$cliente, $part, $pessoa, , $linhas] = linhasComOsDoisTeste($u->id);
+
+    $part->delete();
+
+    foreach ($linhas as $tabela => $id) {
+        expect(DB::table($tabela)->where('id', $id)->value('participante_id'))->toBeNull()
+            ->and(DB::table($tabela)->where('id', $id)->value('cliente_id'))->toBe($cliente->id)
+            ->and(pessoaDaLinhaTeste($tabela, $id))->toBe($pessoa);
+    }
+});
+
+it('desligar um participante que existe de uma linha com cliente passa a linha à pessoa do cliente', function () {
+    $u = User::factory()->create();
+    [, , $pessoa, $pessoaCliente, $linhas] = linhasComOsDoisTeste($u->id);
+
+    DB::table('processos')->where('id', $linhas['processos'])->update(['participante_id' => null]);
+
+    expect($pessoaCliente)->not->toBeNull()->not->toBe($pessoa)
+        ->and(pessoaDaLinhaTeste('processos', $linhas['processos']))->toBe($pessoaCliente);
+});
+
 it('consolidação não solta o bem que ela não move', function () {
     $u = User::factory()->create();
     [$part, $pessoa] = participanteComPessoaTeste($u->id);
