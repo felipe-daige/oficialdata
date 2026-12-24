@@ -527,11 +527,13 @@ async function cenario(width, tema) {
     // Um caso em andamento com família faltando diz qual, na ordem dos quadradinhos.
     sim.casos = exemplos();
     Object.assign(sim.casos[0], { situacao: "andamento" });
+    Object.assign(sim.casos[1], { situacao: "andamento" });
     Object.assign(sim.casos[5], { situacao: "parado", dias_parado: 8, fontes: sim.casos[5].fontes.slice(1) });
     await p.evaluate(() => sessionStorage.removeItem("estudio:lote:" + document.body.dataset.account + ":991"));
     await p.reload();
     await linha(1).waitFor();
     assert.equal(await linha(1).locator(".casoEstado span").innerText(), "Falta consultar Processos");
+    assert.equal(await linha(2).locator(".casoEstado span").innerText(), "Falta consultar Contatos");
     assert.equal(await linha(6).locator(".casoEstado span").innerText(), "Falta consultar Certidões");
     assert.equal(await linha(1).locator(".casoNovo").count(), 0);
     // Um filtro vazio permite recomeçar a busca. Só uma conta sem casos

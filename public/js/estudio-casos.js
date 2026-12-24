@@ -128,7 +128,8 @@ window.estudioCasos = function ({
         }
         if (caso.ficha_id && ["andamento", "parado", "concluido"].includes(tipo)) {
             if (!falta) detalhe = "Tudo consultado";
-            else if (tipo !== "concluido") detalhe = "Falta consultar " + familias.titulo(falta.key);
+            // "Onde Encontrar" é título de gaveta; na frase, a família de localizar se chama Contatos.
+            else if (tipo !== "concluido") detalhe = "Falta consultar " + (falta.key === "localizar" ? "Contatos" : familias.titulo(falta.key));
         }
         if (conclusao) detalhe = conclusao;
         return `<div class="casoEstado" data-estado="${esc(tipo)}">
