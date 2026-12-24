@@ -41,6 +41,37 @@ Object.assign(cases.at(-1), {
     name: "Execução fiscal",
     type: "Execução fiscal",
 });
+// Pessoas da carteira: o mesmo CPF como cliente e participante já chega unido pelo servidor.
+// A primeira tem ficha no Estúdio; a terceira não tem documento. Duas em dezesseis ficam sem pessoa.
+const people = [
+    ["cliente:501", "ANA RIBEIRO DE ALMEIDA", "529.982.247-25", "PF", 3],
+    ["participante:72", "VALE SUL EMPREENDIMENTOS LTDA", "11.222.333/0001-81", "PJ", null],
+    ["cliente:503", "Escritório Parceiro", null, null, null],
+    ["cliente:504", "João Pedro Scozzafave Salomão", "111.444.777-35", "PF", 8],
+    ["cliente:505", "Horizonte da Serra Incorporações", "12.ABC.345/01DE-35", "PJ", null],
+    ["participante:76", "Sofia Teixeira", "000.000.236-48", "PF", null],
+    ["cliente:507", "Banco Azul S.A.", "33.000.167/0001-01", "PJ", null],
+    ["cliente:508", "Luís Ferreira", "123.456.789-09", "PF", null],
+    ["participante:79", "Marina Prado", "987.654.321-00", "PF", null],
+    ["cliente:510", "Renata Monteiro", "222.333.444-05", "PF", null],
+    ["participante:81", "Construtora Vale do Paraíba Ltda", "44.555.666/0001-77", "PJ", null],
+].map(([key, name, doc, type, profile]) => ({ key, name, doc, type, profile, total: 0, tracked: 0 }));
+const distribuicao = [0, 0, 0, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, null, null];
+cases.forEach((c, i) => {
+    const p = people[distribuicao[i % distribuicao.length]];
+    c.pessoa = p?.key ?? null;
+    if (p) {
+        p.total++;
+        if (c.state === "on") p.tracked++;
+    }
+});
+people.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+const unlinked = cases.filter((c) => !c.pessoa).length;
+function personOf(key) {
+    if (key === "nenhuma")
+        return { key, name: "Sem Pessoa", doc: null, type: null, total: unlinked, tracked: cases.filter((c) => !c.pessoa && c.state === "on").length, profile: null };
+    return people.find((p) => p.key === key);
+}
 const items = cases.map((c) => ({
     process: c.key,
     ref: "d:" + c.key,
@@ -124,6 +155,7 @@ const summary = {
 };
 function portfolio(f) {
     const selected = cases.filter((c) =>
+        (!f.pessoa || (f.pessoa === "nenhuma" ? !c.pessoa : c.pessoa === f.pessoa)) &&
         (!f.origin || c.origins.map(String).includes(f.origin)) &&
         (!f.origem || c.origins.includes(f.origem)) &&
         (!f.court || c.court === f.court) && (!f.pasta || f.pasta < 0 || c.folders.includes(f.pasta)) &&
@@ -131,7 +163,11 @@ function portfolio(f) {
     const { page, pages, total, rows } = pageOf(selected, f);
     return {
         ...context(rows), page, pages, total, found: !!total, courts: ["TJSP", "TJPR"],
-        ...(f.meta ? { portfolio: { total: cases.length, tracked: 53, loose: 36 }, types: ["OAB", "Nome"] } : {}),
+        ...(f.pessoa ? { person: { ...personOf(f.pessoa), key: f.pessoa } } : {}),
+        ...(f.meta ? {
+            portfolio: { total: cases.length, tracked: 53, loose: 36, unlinked }, types: ["OAB", "Nome"],
+            people: people.map((p) => ({ ...p })),
+        } : {}),
     };
 }
 function board(f, cases = data.cases, types = {}) {
@@ -214,4 +250,4 @@ function resource(url, request, empty, identities) {
         return { ...data.tasks.find((t) => t.id === +task), details: "Observações privadas do compromisso" };
 }
 
-export { path, cases, data, summary, resource };
+export { path, cases, data, summary, resource, people, unlinked };

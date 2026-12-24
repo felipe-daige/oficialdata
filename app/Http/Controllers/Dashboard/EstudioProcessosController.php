@@ -95,6 +95,8 @@ class EstudioProcessosController
         $dados = $request->validate([
             ...self::FILTROS, 'pagina' => self::PAGINA, 'tamanho' => ['integer', 'between:1,100'],
             'pasta' => ['integer', 'min:-1'], 'fora' => ['integer', 'min:1'],
+            // Pessoa da carteira (`ListasEstudio::pessoaDoFiltro` confere a conta) ou "Sem Pessoa".
+            'pessoa' => ['nullable', 'string', 'regex:/^(?:(?:cliente|participante):[1-9][0-9]{0,17}|nenhuma)$/D'],
             'status' => ['in:Monitorado,Na carteira,Pausado'], 'ordem' => ['in:latest,client'],
             'tipoBusca' => ['in:Parte,OAB,CPF ou CNPJ,CNJ'], 'origem' => ['in:OAB,CPF,CNPJ,Nome,CNJ'],
             'favoritos' => ['boolean'], 'meta' => ['boolean'], 'seletor' => ['boolean'],
@@ -375,7 +377,7 @@ class EstudioProcessosController
         return response()->noContent();
     }
 
-    /** "Avulsos" é a única ação explícita que remove todos os vínculos. */
+    /** "Sem Pasta" é a única ação explícita que remove todos os vínculos. */
     private function realocar(int $conta, array $ids, ?int $para, ?int $de): void
     {
         $pastas = ProcessoPasta::where('user_id', $conta);

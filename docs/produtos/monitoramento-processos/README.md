@@ -7,6 +7,8 @@ tags: [produtos, monitoramento-processos]
 
 ## Estúdio de Processos
 
+- [x] 24/12/2026 | Carteira por pessoa. A carteira guarda o que a consulta acha; seguir é escolha. "Todos" mostra o total e quantos estão em Seguindo, "Avulsos" virou "Sem Pasta" e o título diz "N processos, M Seguindo". O seletor tem a seção Pessoas (cliente ou participante com processo visível, o mesmo documento vira uma pessoa só, oito à vista e "Ver Todas", "Sem Pessoa" no fim); o filtro `pessoa` (`cliente:ID`, `participante:ID` ou `nenhuma`) é conferido contra a conta. A ficha da pessoa nasce sozinha quando a consulta grava processo com cliente ou participante de documento válido (`AcervoInvestigativo::registrarParteDoProcesso`, origem `processo`), e "Abrir Ficha" leva a ela. Os processos antigos entram por `AcervoInvestigativo::preencherFichasDaCarteira($conta)`, idempotente.
+
 - [x] 22/12/2026 | A carteira mostra tribunal e número separados por vírgula. As inscrições da movimentação ficam em linhas próprias. A agenda identifica compromissos sem hora marcada.
 
 Log 22/12/2026 | A revisão dos separadores inclui a visão geral, a carteira, as movimentações, os prazos, os alertas, a trilha e o quadro, nos dois temas.
@@ -2193,6 +2195,8 @@ Teste da conta u583 (19/10): 11 de 24 processos terminaram em "o tribunal não r
 
 ## Log de progresso
 
+- 24/12/2026 | Carteira por pessoa: cadastro sem nome usa o nome da ficha do mesmo documento (na conta 1, o grupo de 192 processos aparecia como "Nome não informado").
+- 24/12/2026 | Carteira por pessoa: grupos e filtro por pessoa, contadores Todos/Seguindo/Sem Pasta/Sem Pessoa, ficha criada com o vínculo do processo e preenchimento dos processos antigos. Esqueleto da seção Pessoas e do topo filtrado sem salto em 1440 e 390 px nos dois temas.
 - 24/12/2026 | Esqueleto no Início do Estúdio (volta de outra aba, outro dia, entrada pelo menu) e nas gavetas de Compromisso, formulário, Documento, Ato de Origem e Cobertura. A gaveta abre com o título real e troca só o corpo; erro fica dentro dela com Tentar novamente.
 - 21/12/2026 | Sessão expirada na busca por documento. O teste de navegador confere o texto inteiro e a largura da página em 1440, 1024, 390 e 320 px nos dois temas.
 - 21/12/2026 | A carteira usa a gaveta compartilhada para incluir por CNJ, com preço e estimativa mensal separados.
