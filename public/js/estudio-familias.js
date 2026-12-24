@@ -567,8 +567,8 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     const opcoes = fontes.map(f => {
       const valor = f.valor == null ? null : Math.round(f.valor * 100);
       const [{ preco, coberta }] = window.estimarCotaConsultas([{ alvo: 0, valor, cota: f.cota }]).linhas;
-      const rotulo = preco == null ? "A Cotar" : coberta || preco === 0 ? "Na Cota" :
-        (f.minimo ? "≥ " : "") + (preco / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      const rotulo = preco == null ? "A Cotar" : coberta ? "Na Cota" : preco === 0 ? "Grátis" :
+        (f.minimo ? "A Partir de " : "") + (preco / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
       return { fonte: f.chave, preco, rotulo };
     });
     return opcoes.sort((a, b) => (a.preco ?? Infinity) - (b.preco ?? Infinity))[0];
@@ -704,7 +704,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   const RECENTE = 30 * 86400000;
   const nomesCompletar = {
     [quod]: "Cadastro Quod", [privada]: "Base Privada", [socios]: "Empresas", cadastro: "Sócios",
-    [nacional]: "Busca Nacional de Processos", protestos: "Protestos", pgfn_devedores: "PGFN",
+    [nacional]: "Busca Nacional", protestos: "Protestos", pgfn_devedores: "PGFN",
     pge_sp_divida_ativa: "PGE-SP", cnd_federal: "CND Federal", cndt: "CNDT",
     credito_score_pf: "Score de Crédito", credito_score_pj: "Score de Crédito", historico_veicular: "Histórico de Veículos",
   };
@@ -744,7 +744,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
         cartorio: true, uf, iniciais: [pesquisa],
         consultado: !uf ? "Escolha o estado ao marcar" : cidade ? "Pelo endereço de " + tituloEstudio(cidade) : "Pelo endereço da ficha",
         antes: i ? "" : `<div class="noCartorio"><h3>No Cartório</h3>
-          <p class="apoio">Emolumento cobrado à parte. Chega em minutos.</p></div>`,
+          <p class="apoio">O valor inclui o que o cartório cobra. Chega em minutos.</p></div>`,
       }));
     }
     const unicas = new Map(grupos.flatMap(g => g.iniciais).map(f => [f.chave, f]));
@@ -765,7 +765,9 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       const previa = window.estimarCotaConsultas(contexto.celulas(g.fontes));
       return !previa.aCotar && previa.total === 0;
     };
-    const atalhos = [["Tudo que Falta", g => g.falta], ["Só na Cota", g => g.falta && gratis(g)], ["Nenhum", () => false]];
+    // Sem cota no plano, o que não gasta é o grátis.
+    const semGasto = window.cotaEstudio?.("consultas") ? "Só na Cota" : "Só Grátis";
+    const atalhos = [["Tudo que Falta", g => g.falta], [semGasto, g => g.falta && gratis(g)], ["Nenhum", () => false]];
     for (const g of grupos) Object.assign(g, { marcada: g.disponivel && !g.cartorio && g.falta, arte: icon(g.simbolo) });
     const motivoCaso = info.motivoCaso;
     let form, botoes, atualizar;

@@ -60,10 +60,12 @@ async function conferirEscolher({ p, width, height, sim, gaveta, motivo, sair, c
     // Na estimativa, o eixo de Consultas prevalece mesmo quando não é o primeiro.
     sim.cotas = { [privada]: mensal, [quod]: diaria };
     await abrir([privada, quod]);
-    assert.deepEqual(await resumo(), [["Cota de Hoje", "105 de 175 livres"], ["Valor", "Na Cota"]]);
-    assert.equal(await situacao.locator(".precoBarra").getAttribute("aria-label"), "Este pedido usa 1 de 105 disponíveis");
+    const nota = () => situacao.locator(".precoNota").innerText();
+    assert.deepEqual(await resumo(), [["Consultas", "2 Escolhidas"], ["Gasto Agora", "R$ 0,00"]]);
+    assert.equal(await nota(), "Sobram 104 de 175 na Cota Hoje");
     await gaveta.locator(`[data-fonte="${quod}"]`).click();
-    assert.deepEqual(await resumo(), [["Cota do Mês", "123 de 150 livres"], ["Valor", "Na Cota"]]);
+    assert.deepEqual(await resumo(), [["Gasto Agora", "R$ 0,00"]]);
+    assert.equal(await nota(), "Sobram 122 de 150 na Cota do Mês");
     await sair();
 
     // Mesma forma de ConsultaController::calcularCustoFontesComum, com uma fonte coberta.
@@ -85,11 +87,10 @@ async function conferirEscolher({ p, width, height, sim, gaveta, motivo, sair, c
         await abrir([quod, privada]);
         await motivo();
         await gaveta.locator("#sendOrder:enabled").waitFor();
-        assert.deepEqual(await resumo(), [
-            ["Cota de Hoje", "105 de 175 livres"], ["Saldo Depois", "R$ 28,30"],
-        ]);
+        assert.deepEqual(await resumo(), [["Consultas", "2 Escolhidas"], ["Gasto Agora", "R$ 19,90"]]);
+        assert.equal(await nota(), "Sobram 104 de 175 na Cota Hoje");
         assert.match(await enviar.innerText(), /^Consultar as 2, R\$\s19,90$/);
-        assert.equal((await situacao.innerText()).match(/R\$\s19,90/g).length, 1);
+        assert.equal((await situacao.innerText()).match(/R\$\s19,90/g).length, 2, "Gasto Agora e botão");
         await registrar(tema, "07-pe-cota");
         await sair();
 
@@ -129,7 +130,7 @@ async function conferirEscolher({ p, width, height, sim, gaveta, motivo, sair, c
         await tirar.click();
         await gaveta.locator("#sendOrder:enabled").waitFor();
         assert.deepEqual(cotacoes.at(-1).fontes, [quod]);
-        assert.deepEqual(await resumo(), [["Saldo Depois", "R$ 5,30"], ["Prazo", "A Confirmar"]]);
+        assert.deepEqual(await resumo(), [["Gasto Agora", "R$ 9,90"]]);
         assert.ok(await pix.isHidden());
         await sair();
 

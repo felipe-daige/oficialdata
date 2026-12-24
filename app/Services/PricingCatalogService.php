@@ -110,39 +110,83 @@ class PricingCatalogService
     }
 
     /**
-     * Status do cap de consultas GRÁTIS.
-     * Uma conta realmente gratuita, sem a 1ª compra confirmada, tem no máximo
-     * `trial.limite_consultas_gratuito` alvos consultados sem pagar (CPF/CNPJ). Assinatura paga ativa, conta
-     * administrativa ou 1ª compra removem o cap. O que conta como consulta sem pagar é decisão do
-     * próprio lote — `ConsultaLote::scopeGratuitos`.
+     * Status das consultas GRÁTIS do dia (24/12/2026): quem não assina tem
+     * `trial.limite_gratuitas_dia` alvos consultados sem pagar por dia de São Paulo, com ou sem
+     * depósito. Assinatura, acordo vigente, trial e admin não têm limite. O que conta é o lote sem
+     * cobrança (`ConsultaLote::scopeGratuitos`) mais a ficha pública que o Estúdio buscou na origem
+     * ({@see contarGratuitaEstudio}), tudo da conta dona: os membros somam.
      *
-     * @return array{limite: int, usados: int, restantes: int, bloqueado: bool}
+     * `sobram` já desconta os `$novos` deste pedido. É o número que o rodapé mostra.
+     *
+     * @return array{limite: int, usados: int, restantes: int, sobram: int, bloqueado: bool, ilimitado: bool, mensagem?: string}
      */
     public function gratuitoCapStatus(User $user, int $novos = 0): array
     {
-        $limite = (int) config('trial.limite_consultas_gratuito', 5);
+        $limite = (int) config('trial.limite_gratuitas_dia', 15);
 
         if (! $this->gratuitoCapSeAplica($user)) {
-            return ['limite' => $limite, 'usados' => 0, 'restantes' => $limite, 'bloqueado' => false];
+            return ['limite' => $limite, 'usados' => 0, 'restantes' => $limite, 'sobram' => $limite,
+                'bloqueado' => false, 'ilimitado' => true];
         }
 
-        $usados = (int) \App\Models\ConsultaLote::where('user_id', $user->id)
+        $dono = $user->accountOwner();
+        // O dia de São Paulo em UTC, como `PagamentoOrigemResolver::pagarComTeto`: a coluna é UTC.
+        $usados = (int) \App\Models\ConsultaLote::where('user_id', $dono->id)
+            ->where('created_at', '>=', \App\Services\Consultas\FranquiaCota::inicioDoDia())
             ->gratuitos(\App\Models\MonitoramentoPlano::where('codigo', 'gratuito')->value('id'))
-            ->sum('total_participantes');
+            ->sum('total_participantes') + (int) \Illuminate\Support\Facades\Cache::get($this->chaveGratuitasEstudio($dono), 0);
+
+        $bloqueado = ($usados + $novos) > $limite;
 
         return [
             'limite' => $limite,
             'usados' => $usados,
             'restantes' => max(0, $limite - $usados),
-            'bloqueado' => ($usados + $novos) > $limite,
-        ];
+            'sobram' => max(0, $limite - $usados - $novos),
+            'bloqueado' => $bloqueado,
+            'ilimitado' => false,
+        ] + ($bloqueado ? ['mensagem' => self::mensagemGratisEsgotado($limite)] : []);
     }
 
     public function gratuitoCapSeAplica(User $user): bool
     {
-        return ! $user->is_admin
-            && $this->entitlements->planFor($user)->codigo === SubscriptionPlan::CODIGO_FREE
-            && ! $this->userHasFirstPurchase($user);
+        return ! $user->is_admin && ! $user->accountOwner()->is_admin
+            && $this->entitlements->planFor($user)->codigo === SubscriptionPlan::CODIGO_FREE;
+    }
+
+    /** O texto da recusa, igual em toda tela. A consulta recusada nunca cobra. */
+    public static function mensagemGratisEsgotado(int $limite): string
+    {
+        return "As {$limite} Consultas Grátis de Hoje Acabaram. Voltam Amanhã, ou Assine para Ilimitado.";
+    }
+
+    /**
+     * A ficha pública que a gaveta de Adicionar busca sozinha (razão social, situação e sócios) roda
+     * fora de `ConsultaLote`. Sem migration, ela conta num contador da conta dona por dia de São
+     * Paulo no cache, que expira com o dia. Uma vez por documento: a prévia e o complemento da ficha
+     * criada do mesmo CNPJ contam 1. Resposta de cache não chama esta função.
+     */
+    public function contarGratuitaEstudio(User $user, string $documento): void
+    {
+        $dono = $user->accountOwner();
+        $chave = $this->chaveGratuitasEstudio($dono);
+        $expira = now('America/Sao_Paulo')->addDay()->startOfDay();
+        if (\Illuminate\Support\Facades\Cache::add($chave.':'.$documento, true, $expira)) {
+            \Illuminate\Support\Facades\Cache::add($chave, 0, $expira);
+            \Illuminate\Support\Facades\Cache::increment($chave);
+        }
+    }
+
+    /** Busca grátis do Estúdio ainda permitida: sem limite, com vaga, ou documento já contado hoje. */
+    public function gratuitaEstudioLiberada(User $user, string $documento): bool
+    {
+        return ! $this->gratuitoCapStatus($user, 1)['bloqueado']
+            || \Illuminate\Support\Facades\Cache::has($this->chaveGratuitasEstudio($user->accountOwner()).':'.$documento);
+    }
+
+    private function chaveGratuitasEstudio(User $dono): string
+    {
+        return 'gratuitas:estudio:'.$dono->id.':'.now('America/Sao_Paulo')->format('Y-m-d');
     }
 
     /**

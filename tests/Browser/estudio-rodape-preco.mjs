@@ -47,12 +47,12 @@ async function conferir(width, height) {
     if (pathname === "/app/consulta/nova/fontes/calcular-custo") {
       const { fontes } = req.postDataJSON();
       cotacoes.push(fontes);
-      const { custo, saldo = 128.70, prazo, eixo } = sim;
+      const { custo, saldo = 128.70, prazo, eixo, cap, coberta = fontes[0] } = sim;
       return json({
-        success: true, saldo_disponivel_reais: saldo, saldo_suficiente: saldo >= custo,
+        success: true, saldo_disponivel_reais: saldo, saldo_suficiente: saldo >= custo, cap_gratuito: cap ?? null,
         custo_total_reais: custo, prazo, franquia_unidades: eixo ? 1 : 0,
         franquia_por_eixo: eixo ? { [eixo]: 1 } : {},
-        franquia_por_fonte: eixo ? [{ chave: fontes[0], alvos: 1 }] : [],
+        franquia_por_fonte: eixo ? [{ chave: coberta, alvos: 1 }] : [],
       });
     }
     pedidos.push(pathname);
@@ -82,18 +82,20 @@ async function conferir(width, height) {
   };
   const fechar = () => page.evaluate(() => EstudioGaveta.dispensar());
   const valores = async () => (await pe.locator("dt, dd").allTextContents()).map(limpar);
-  const verificar = async (nome, tema, acao, campos) => {
+  // A linha do consumo embaixo do Gasto Agora (24/12/2026). Sem ela, o rodapé não tem a linha.
+  const verificar = async (nome, tema, acao, campos, nota = null) => {
     const principal = pe.locator(".precoPrincipal:visible");
     assert.equal(limpar(await principal.innerText()), acao);
     assert.deepEqual(await valores(), campos);
-    assert.doesNotMatch(await pe.innerText(), /consultas? marcadas?|Sai do Saldo|R\$\s0,00|[·—•]|undefined|NaN/);
+    assert.equal(await pe.locator(".precoNota").count() ? limpar(await pe.locator(".precoNota").innerText()) : null, nota);
+    assert.doesNotMatch(await pe.innerText(), /consultas? marcadas?|Sai do Saldo|[·—•]|undefined|NaN|taxa|Emolumento/i);
     await g.evaluate(async el => {
       await document.fonts.ready;
       await Promise.allSettled(el.getAnimations().map(a => a.finished));
     });
     const medidas = await pe.evaluate(el => {
       const g = el.closest("dialog").getBoundingClientRect(), r = el.getBoundingClientRect();
-      const elementos = [...el.querySelectorAll("dt, dd, .precoAviso > *, button, a")].filter(e => !e.hidden);
+      const elementos = [...el.querySelectorAll("dt, dd, .precoAviso > *, .precoNota, button, a")].filter(e => !e.hidden);
       const fora = elementos.filter(e => {
         const range = document.createRange();
         range.selectNodeContents(e);
@@ -106,7 +108,8 @@ async function conferir(width, height) {
     });
     assert.deepEqual(medidas.excesso, [], nome);
     assert.ok(medidas.fim <= 2 && medidas.principal <= 120 && medidas.botao >= 44, JSON.stringify(medidas));
-    assert.ok(medidas.alternativa ? medidas.alternativa >= 32 && medidas.altura <= 128 : medidas.altura <= 120, JSON.stringify(medidas));
+    const teto = nota ? 136 : 120;
+    assert.ok(medidas.alternativa ? medidas.alternativa >= 32 && medidas.altura <= 128 : medidas.altura <= teto, JSON.stringify(medidas));
     if (destino) await page.screenshot({ path: `${destino}/${nome}-${width}x${height}-${tema}.png`, animations: "disabled" });
     if (await principal.isEnabled()) {
       await principal.focus();
@@ -119,29 +122,28 @@ async function conferir(width, height) {
     if (tema === "escuro") await page.click("#theme");
     assert.equal(await page.evaluate(() => document.body.classList.contains("dark")), tema === "escuro");
     await abrir("localizar", { [quod]: { cota: diaria } }, { custo: 0, eixo: "consultas" });
-    await verificar("na-cota", tema, "Consultar pela Cota", ["Cota de Hoje", "8 de 8 livres", "Valor", "Na Cota"]);
+    await verificar("na-cota", tema, "Consultar pela Cota", ["Gasto Agora", "R$ 0,00"], "Sobram 7 de 8 na Cota Hoje");
+    // O número da cota aparece uma vez no topo, no selo canônico, pelo medidor da barra lateral (que a
+    // cota da fonte acabou de atualizar). A linha da fonte só leva a palavra.
+    assert.equal(limpar(await g.locator("#faixaConsumo").innerText()), "Na Cota 8 de 8 Hoje Grátis");
     assert.equal(limpar(await g.innerText()).split("Na Cota").length, 2);
-    const barra = pe.locator(".precoBarra");
-    assert.equal(await barra.getAttribute("aria-label"), "Este pedido usa 1 de 8 disponíveis");
-    assert.equal(await barra.evaluate(el => getComputedStyle(el, "::after").animationName), "preco-pulso");
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    assert.equal(await barra.evaluate(el => getComputedStyle(el, "::after").animationName), "none");
-    await page.emulateMedia({ reducedMotion: "no-preference" });
     await fechar();
 
     await abrir("localizar", { [quod]: { cota: diaria, minimo: true } }, {}, { motivo: null });
-    await verificar("a-cotar", tema, "Consultar", ["Cota de Hoje", "8 de 8 livres", "Valor", "Depende dos Dados"]);
+    await verificar("a-cotar", tema, "Consultar", ["Gasto Agora", "Depende dos Dados"], "Sobram 7 de 8 na Cota Hoje");
     assert.ok(await enviar.isDisabled());
     await fechar();
 
     const trio = Object.fromEntries(dividas.map(chave => [chave, { valor: 9.9 }]));
     await abrir("dividas", trio, { custo: 29.70, prazo: "Até 2 Dias Úteis" });
-    await verificar("do-saldo", tema, "Consultar as 3, R$ 29,70", ["Saldo Depois", "R$ 99,00", "Prazo", "Até 2 Dias Úteis"]);
+    await verificar("do-saldo", tema, "Consultar as 3, R$ 29,70", ["Prazo", "Até 2 Dias Úteis", "Gasto Agora", "R$ 29,70"],
+      "Sobram 8 de 8 na Cota Hoje");
     await fechar();
 
     await abrir("dividas", Object.fromEntries(dividas.map(chave => [chave, { valor: 4.9, cota: mensal }])),
       { custo: 9.80, eixo: "especiais" });
-    await verificar("cota-e-saldo", tema, "Consultar as 3, R$ 9,80", ["Cota do Mês", "1 de 150 livres", "Saldo Depois", "R$ 118,90"]);
+    await verificar("cota-e-saldo", tema, "Consultar as 3, R$ 9,80", ["Consultas", "3 Escolhidas", "Gasto Agora", "R$ 9,80"],
+      "Sobram 0 de 150 na Cota do Mês");
     await fechar();
 
     await abrir("credito", { [score]: { valor: 14.9 } }, { custo: 14.9, saldo: 2.5 });
@@ -171,14 +173,96 @@ async function conferir(width, height) {
 
     const antes = cotacoes.length;
     await page.evaluate(() => window.estudioAcervo.alvos.direta(1));
-    await verificar("falta-dado", tema, "Preencha a Placa para Continuar", ["Saldo Depois", "R$ 118,80", "Prazo", "A Confirmar"]);
+    await verificar("falta-dado", tema, "Preencha a Placa para Continuar", ["Gasto Agora", "R$ 9,90"], "Sobram 0 de 8 na Cota Hoje");
     assert.ok(await enviar.isDisabled());
     await fechar();
     await abrir("localizar", { [quod]: { valor: 4.9 } }, {}, { motivoCaso: "Defesa", motivo: null });
-    await verificar("motivo", tema, "Troque o Motivo para Continuar", ["Saldo Depois", "R$ 123,80", "Prazo", "A Confirmar"]);
+    await verificar("motivo", tema, "Troque o Motivo para Continuar", ["Gasto Agora", "R$ 4,90"], "Sobram 0 de 8 na Cota Hoje");
     assert.ok(await enviar.isDisabled());
     assert.equal(cotacoes.length, antes);
     await fechar();
+
+    // Selo de consumo (24/12/2026). O medidor da barra lateral traz as grátis do dia; o plano
+    // Gratuito não tem linhas de cota. A faixa, a linha e o rodapé leem só esses números.
+    const conta = (gratis, cotas) => page.evaluate(({ gratis, cotas }) => {
+      const plano = document.querySelector(".studioPlan");
+      if (gratis) Object.assign(plano.dataset, { gratisLivres: gratis[0], gratisLimite: gratis[1] });
+      else ["data-gratis-livres", "data-gratis-limite"].forEach(a => plano.removeAttribute(a));
+      for (const linha of plano.querySelectorAll("[data-franquia], [data-sem-franquia]")) {
+        const eixo = linha.dataset.franquia || linha.dataset.semFranquia;
+        linha.removeAttribute("data-franquia");
+        linha.removeAttribute("data-sem-franquia");
+        if (cotas?.[eixo]) Object.assign(linha.dataset, { franquia: eixo, livres: cotas[eixo][0], limite: cotas[eixo][1] });
+        else linha.dataset.semFranquia = eixo;
+      }
+    }, { gratis, cotas });
+    const faixa = async () => limpar(await g.locator("#faixaConsumo").innerText());
+    const linhaPreco = async chave => limpar(await g.locator(`[data-fonte="${chave}"] .pr`).innerText());
+    const vinculos = { participacao_societaria: { valor: 0 }, investigativa_cpf: { valor: 19.9 } };
+    const assinar = g.locator("#faixaConsumo a");
+
+    await conta([12, 15]);
+    await abrir("vinculos", vinculos, { custo: 19.9 });
+    assert.equal(await faixa(), "Grátis 12 de 15 Hoje Assinar");
+    assert.equal(await assinar.getAttribute("href"), "/app/planos?estudio=1");
+    assert.equal(await linhaPreco("participacao_societaria"), "Grátis");
+    assert.equal(await linhaPreco("investigativa_cpf"), "R$ 19,90");
+    await verificar("gratis-sobra", tema, "Consultar as 2, R$ 19,90", ["Consultas", "2 Escolhidas", "Gasto Agora", "R$ 19,90"],
+      "Sobram 12 de 15 Grátis Hoje");
+    await fechar();
+
+    // Só grátis: o servidor devolve quantas sobram com a escolha.
+    await conta([2, 15]);
+    await abrir("vinculos", { participacao_societaria: { valor: 0 } },
+      { custo: 0, cap: { limite: 15, usados: 13, restantes: 2, sobram: 1, bloqueado: false, ilimitado: false } });
+    assert.equal(await faixa(), "Grátis 2 de 15 Hoje Assinar");
+    assert.equal(await g.locator("#faixaConsumo .seloConsumo.seloFim").count(), 1);
+    await verificar("gratis-fim", tema, "Consultar", ["Gasto Agora", "R$ 0,00"], "Sobram 1 de 15 Grátis Hoje");
+    await fechar();
+
+    await conta([0, 15]);
+    const esgotou = "As 15 Consultas Grátis de Hoje Acabaram. Voltam Amanhã, ou Assine para Ilimitado.";
+    sim = { fontes: { participacao_societaria: { valor: 0 } }, custo: 0,
+      cap: { limite: 15, usados: 15, restantes: 0, sobram: 0, bloqueado: true, ilimitado: false, mensagem: esgotou } };
+    await page.evaluate(op => {
+      window.estudioAcervo.alvos.alterou();
+      window.estudioAcervo.alvos.consultarPessoa(op);
+    }, { pessoaId: pessoa.id, familia: "vinculos", fontes: ["participacao_societaria"], uf: "SP", motivo: "Análise de Risco" });
+    await g.locator("#erroPedido:not([hidden])").waitFor();
+    assert.equal(await faixa(), "Grátis Volta Amanhã Assinar para Ilimitado");
+    assert.equal(await linhaPreco("participacao_societaria"), "Volta Amanhã");
+    assert.match(await g.locator("#erroPedido").innerText(), new RegExp("^" + esgotou));
+    assert.ok(await enviar.isDisabled() || (await enviar.innerText()) === "Conferir Valor Novamente");
+    if (destino) await page.screenshot({ path: `${destino}/gratis-acabou-${width}x${height}-${tema}.png`, animations: "disabled" });
+    await fechar();
+
+    await conta(null, { consultas: [105, 175], cartorio: [3, 8], especiais: [120, 150] });
+    await abrir("vinculos", { participacao_societaria: { valor: 0 }, investigativa_cpf: { valor: 19.9, cota: diaria } },
+      { custo: 0, eixo: "consultas", coberta: "investigativa_cpf" });
+    assert.equal(await faixa(), "Na Cota 8 de 8 Hoje Grátis");
+    assert.equal(await linhaPreco("participacao_societaria"), "Grátis");
+    assert.equal(await g.locator('[data-fonte="participacao_societaria"] .pr .seloConsumo path').count(), 1, "Ícone do infinito");
+    assert.equal(await linhaPreco("investigativa_cpf"), "Na Cota");
+    await verificar("assinante", tema, "Consultar as 2 pela Cota", ["Consultas", "2 Escolhidas", "Gasto Agora", "R$ 0,00"],
+      "Sobram 7 de 8 na Cota Hoje");
+    await fechar();
+
+    // Escritório: 3 atos de cartório por dia na cota. A linha leva Na Cota e o valor, só o do cartório.
+    await conta(null, { consultas: [57, 75], cartorio: [2, 3] });
+    const atos = { eixo: "cartorio", limite: 3, restante: 2, usado: 1, diaria: true, peso: 1, cheia: false, cartorio: true };
+    const registro = dados.atalhos.itens.filter(item => ["registradores_matricula", "registradores_certidao"].includes(item.chave));
+    const guardados = registro.map(item => ({ ...item }));
+    registro.forEach(item => Object.assign(item, { disponivel: true, estado: "disponivel", cota: atos, minimo: true }));
+    await page.evaluate(() => window.estudioAcervo.alvos.direta(0));
+    await pe.locator(".rodapePreco").waitFor();
+    assert.equal(await faixa(), "Na Cota 57 de 75 Hoje Cartório na Cota 2 de 3 Hoje");
+    assert.equal(await linhaPreco("registradores_matricula"), "Na Cota");
+    assert.doesNotMatch(await g.innerText(), /taxa|Emolumento/i);
+    await verificar("escritorio-cartorio", tema, "Preencha a Matrícula para Continuar", ["Gasto Agora", "Depende dos Dados"],
+      "O Valor Inclui o que o Cartório Cobra");
+    registro.forEach((item, n) => Object.assign(item, guardados[n]));
+    await fechar();
+    await conta(null, { consultas: [105, 175], cartorio: [3, 8], especiais: [120, 150] });
   }
   assert.deepEqual(erros, []);
   assert.deepEqual(pedidos, []);

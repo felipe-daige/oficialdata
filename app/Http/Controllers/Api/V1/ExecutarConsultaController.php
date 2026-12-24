@@ -241,7 +241,7 @@ class ExecutarConsultaController extends Controller
             ], $request);
         } catch (CapGratuitoAtingido $e) {
             return RespostaApi::erroTransporte(402, 'Limite de consultas gratuitas atingido.', [
-                "Esta conta atingiu o limite de {$e->cap['limite']} consultas gratuitas. Adicione saldo para continuar.",
+                "Esta conta usou as {$e->cap['limite']} consultas grátis de hoje. Elas voltam amanhã; para continuar agora, assine um plano.",
             ], $request);
         } catch (\Throwable) {
             // O serviço já estornou o que tiver sido debitado e marcou o lote como erro.

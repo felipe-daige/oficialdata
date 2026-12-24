@@ -10,6 +10,10 @@ const base = "/app/investigacao/estudio";
 const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
   .replace(/{{.*?}}/g, "test").replace('data-saldo="test"', 'data-saldo="150"');
 const cpf = "52998224725", cnpj = "11222333000181", cnj = "00000018820248260019";
+// As grátis do dia como o servidor devolve na prévia do CNPJ: com sobra e esgotadas.
+const cnpjEsgotado = "04252011000110";
+const gratis = { limite: 15, usados: 3, restantes: 12, sobram: 12, bloqueado: false, ilimitado: false };
+const esgotou = "As 15 Consultas Grátis de Hoje Acabaram. Voltam Amanhã, ou Assine para Ilimitado.";
 const marina = dados.busca.pessoas[0];
 const caso = { id: 48, nome: "Cobrança Atlas" };
 const outro = { id: 52, nome: "Contrato Lima" };
@@ -96,7 +100,9 @@ async function cenario(width, tema) {
       if (["cpf", "cnpj"].includes(tipo) && (valor === cpf ? existe : valor === cnpj && existeEmpresa))
         return json({ tipo, existente: { ...(valor === cpf ? marina : pj), documento: valor, casos: 2 } });
       if (tipo === "cpf") return json({ tipo, existente: null, identidade: identidade });
-      if (tipo === "cnpj") return json({ tipo, existente: null, socios: { total: socios.length, itens: socios },
+      if (tipo === "cnpj" && valor === cnpjEsgotado) return json({ tipo, existente: null, empresa: null, socios: null,
+        gratis: { ...gratis, usados: 15, restantes: 0, sobram: 0, bloqueado: true, mensagem: esgotou } });
+      if (tipo === "cnpj") return json({ tipo, existente: null, socios: { total: socios.length, itens: socios }, gratis,
         empresa: { razao_social: "ATLAS COMERCIO LTDA", situacao_cadastral: "ATIVA", data_inicio_atividade: "2012-03-14" } });
       if (tipo === "nome") return json({ tipo, busca: { disponivel: true, preco: 2.5, na_cota: false } });
       return json({ tipo });
@@ -181,7 +187,7 @@ async function cenario(width, tema) {
   // Telas desta gaveta: texto de 14 px ou mais e rótulo, título e botão sem quebrar linha.
   const legivel = new Set(["01-vazio", "02-cpf-na-cota", "03-pronto", "04-cpf-com-preco", "06-ja-cadastrado", "07-placa-no-caso",
     "08-tipos-no-caso", "09-imovel", "10-imovel-guardado", "11-cnpj-socios", "12-cnpj-socios-todos", "13-cnpj-pronto",
-    "14-email-titular", "15-email-consulta", "16-caso-linha", "17-trocar-caso", "18-outro-caso-pronto"]);
+    "14-email-titular", "15-email-consulta", "16-caso-linha", "17-trocar-caso", "18-outro-caso-pronto", "19-cnpj-esgotou"]);
   const problemasDeTexto = painel => painel.evaluate(d => {
     const ruins = [];
     const textos = el => {
@@ -396,7 +402,8 @@ async function cenario(width, tema) {
   // CNPJ: os sócios da ficha pública aparecem na hora e vêm junto, sem custo.
   await abrir(cnpj);
   await g.locator(".socios").waitFor();
-  assert.equal(await g.locator(".socios + .auto").innerText(), "Vêm Junto para a Ficha, Sem Custo");
+  assert.equal((await g.locator(".socios + .auto").innerText()).replace(/\s+/g, " "), "Vêm Junto para a Ficha Grátis 12 de 15 Hoje");
+  assert.equal(await g.locator(".alvoNota").innerText(), "Sobram 12 de 15 Grátis Hoje");
   assert.match(await g.locator(".rot.topo", { hasText: "Sócios" }).innerText(), /^5 Sócios na Receita Federal$/);
   assert.equal(await g.locator(".socios .cand").count(), 3);
   assert.deepEqual((await g.locator(".socios .cand").first().innerText()).split("\n").map(t => t.trim()).filter(Boolean),
@@ -415,6 +422,18 @@ async function cenario(width, tema) {
   // O cadastro continua igual: a gaveta não manda sócio nenhum para gravar.
   assert.deepEqual(pedidos(base + "/alvos").at(-1), { valor: cnpj, tipo: "cnpj", nome: "ATLAS COMERCIO LTDA", caso_id: caso.id });
   await foto("13-cnpj-pronto");
+  await fechar();
+
+  // As grátis do dia acabaram: a prévia não busca, avisa e a ficha ainda entra pelo CNPJ digitado.
+  await abrir(cnpjEsgotado);
+  await g.locator(".alvoAviso").waitFor();
+  assert.equal(await g.locator(".alvoAviso").innerText(), esgotou);
+  assert.equal((await g.locator(".alvoUnica .faixaConsumo").innerText()).replace(/\s+/g, " "), "Grátis Volta Amanhã Assinar para Ilimitado");
+  assert.equal(await g.locator('.faixaConsumo a').getAttribute("href"), "/app/planos?estudio=1");
+  assert.equal(await g.locator(".dado .falta").innerText(), "A Busca Grátis Volta Amanhã");
+  assert.equal(await g.locator(".alvoNota").innerText(), "Sobram 0 de 15 Grátis Hoje");
+  assert.ok(await principal.isEnabled());
+  await foto("19-cnpj-esgotou");
   await fechar();
 
   // E-mail: o titular é descoberto pela consulta do catálogo, com o preço no botão.

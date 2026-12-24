@@ -10,6 +10,7 @@ use App\Services\Investigacao\DescobrirIdentidadePorCpf;
 use App\Services\Investigacao\DesfazerAlvo;
 use App\Services\Investigacao\FichaCadastralPublica;
 use App\Services\Monitoramento\LoteColadoCnj;
+use App\Services\PricingCatalogService;
 use App\Services\PrivCpfDataService;
 use App\Services\Relatorios\DescobrirAlvoRelatorio;
 use App\Support\BuscaBens;
@@ -38,6 +39,7 @@ final class EstudioAlvoController
     ];
 
     public function __construct(
+        private PricingCatalogService $pricing,
         private EstudioController $estudio,
         private CadastroPessoaEstudio $cadastro,
         private ComplementarCnpjEstudio $empresa,
@@ -83,11 +85,22 @@ final class EstudioAlvoController
                 ? ['disponivel' => true] + $identidade->previa($request->user(), $alvo['valor'])
                 : ['disponivel' => false];
         } elseif ($tipo === 'cnpj') {
-            $ficha = $publica->consultar($alvo['valor']);
+            // A ficha pública roda fora de `ConsultaLote`: a ida à origem conta nas grátis do dia, o
+            // cache não. Esgotadas, a prévia não busca e o alvo segue podendo ser criado.
+            $liberada = $this->pricing->gratuitaEstudioLiberada($request->user(), $alvo['valor']) || $publica->emCache($alvo['valor']);
+            $ficha = $liberada ? $publica->consultar($alvo['valor']) : ['status' => 'esgotado'];
             $lida = ($ficha['status'] ?? '') === 'sucesso' && is_array($ficha['dados'] ?? null);
+            if ($lida && ! ($ficha['do_cache'] ?? false)) {
+                $this->pricing->contarGratuitaEstudio($request->user(), $alvo['valor']);
+            }
             $empresa = $lida ? $publica->paraGrafo($ficha['dados']) : [];
             $resposta['empresa'] = $empresa ? array_intersect_key($empresa, array_flip(['razao_social', 'situacao_cadastral', 'data_inicio_atividade'])) : null;
             $resposta['socios'] = $lida ? $this->socios($ficha['dados']['qsa'] ?? []) : null;
+            // Criar lê a mesma ficha do cache. Só quando a prévia não leu, criar ainda busca na origem
+            // e gasta 1: `sobram` já desconta essa ida.
+            $gratis = $this->pricing->gratuitoCapStatus($request->user(), ! $lida && $liberada ? 1 : 0);
+            $resposta['gratis'] = $liberada ? array_diff_key($gratis, ['mensagem' => 0])
+                : ['bloqueado' => true, 'mensagem' => PricingCatalogService::mensagemGratisEsgotado($gratis['limite'])] + $gratis;
         } elseif ($tipo === 'nome') {
             $resposta['busca'] = ConsultaPorAlvo::liberada()
                 ? $descoberta->ofertaNome($request->user()->accountOwner(), (int) $request->user()->id)
@@ -182,7 +195,7 @@ final class EstudioAlvoController
             app(PrivCpfDataService::class)->lembrarIdentidade($alvo['valor'], $identidade);
         }
         if ($ficha['criada'] && $tipo === 'cnpj') {
-            $ficha += $this->empresa->executar($conta, $ficha['id'], $alvo['valor']);
+            $ficha += $this->empresa->executar($request->user(), $conta, $ficha['id'], $alvo['valor']);
         }
 
         return $this->json($ficha + ['tipo' => $tipo], $ficha['criada'] ? 201 : 200);

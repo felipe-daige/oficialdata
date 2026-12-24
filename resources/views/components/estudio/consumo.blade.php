@@ -1,4 +1,4 @@
-@props(['eixos', 'plano', 'saldo'])
+@props(['eixos', 'plano', 'saldo', 'gratis' => null])
 
 @php
     $numero = static fn ($n) => number_format($n, 0, ',', '.');
@@ -22,7 +22,9 @@
         .'saldo '.$reais.($baixas ? ', '.$baixas.' no fim' : '');
 @endphp
 
+{{-- As grátis do dia vão nos dados do medidor: sem os atributos, a conta não tem limite. --}}
 <section @class(['studioPlan', 'studioPlanLow' => $baixas]) data-saldo="{{ $saldo }}"
+         @if ($gratis) data-gratis-livres="{{ $gratis['livres'] }}" data-gratis-limite="{{ $gratis['limite'] }}" @endif
          data-consumo="/app/investigacao/estudio/consultas?modo=consumo" aria-label="Consumo do Plano">
     <a class="studioPlanLink" href="/app/saldo" aria-label="{{ $descricao }}">
         @if ($limite)

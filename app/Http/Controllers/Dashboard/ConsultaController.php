@@ -730,7 +730,7 @@ class ConsultaController extends Controller
             if ($cap['bloqueado']) {
                 return response()->json([
                     'success' => false,
-                    'error' => "Limite de {$cap['limite']} consultas gratuitas atingido. Adicione saldo para continuar.",
+                    'error' => PricingCatalogService::mensagemGratisEsgotado($cap['limite']),
                     'trial_cap_atingido' => true,
                     'trial_cap' => $cap,
                     'produto_codigo' => $plano->codigo,
@@ -851,7 +851,7 @@ class ConsultaController extends Controller
             if ($cap['bloqueado']) {
                 return response()->json([
                     'success' => false,
-                    'error' => "Limite de {$cap['limite']} consultas gratuitas atingido. Adicione saldo para continuar.",
+                    'error' => PricingCatalogService::mensagemGratisEsgotado($cap['limite']),
                     'trial_cap_atingido' => true,
                     'trial_cap' => $cap,
                     'produto_codigo' => $plano->codigo,
@@ -4071,8 +4071,7 @@ class ConsultaController extends Controller
         } catch (\App\Services\Consultas\Exceptions\CapGratuitoAtingido $e) {
             return response()->json([
                 'success' => false,
-                'error' => "Limite de {$e->cap['limite']} consultas gratuitas atingido"
-                    .', adicione saldo para continuar consultando.',
+                'error' => PricingCatalogService::mensagemGratisEsgotado($e->cap['limite']),
                 'cap_gratuito' => $e->cap,
             ], Response::HTTP_PAYMENT_REQUIRED);
         } catch (\App\Services\Consultas\Exceptions\UsoJustoAtingido $e) {

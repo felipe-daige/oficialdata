@@ -118,8 +118,9 @@ async function cenario(width) {
                     : [...document.querySelectorAll("#pfV4 .vHero, #pfCompletar, #pfV4 .pfName")];
                 const largo = caixas.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.className || e.id);
                 // Título, fontes e preço de cada linha numa linha só.
-                const linhas = [...(gaveta?.querySelectorAll(".op[data-familia] :is(b, .apoio, .pr)") || [])]
-                    .filter(e => e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).fontSize) * 2)
+                // O selo de consumo tem 32 px e não quebra: ele vale como uma linha.
+                const linhas = [...(gaveta?.querySelectorAll(".op[data-familia] :is(b, .apoio, .pr:not(:has(.seloConsumo)), .seloConsumo)") || [])]
+                    .filter(e => e.getBoundingClientRect().height > Math.max(34, parseFloat(getComputedStyle(e).fontSize) * 2))
                     .map(e => e.textContent);
                 largo.push(...linhas);
                 return { largo, pagina: document.documentElement.scrollWidth <= innerWidth,
@@ -159,7 +160,7 @@ async function cenario(width) {
         assert.ok(await linha("localizar").isEnabled());
         assert.equal(await linha("dividas").locator(".apoio").innerText(), "Protestos, PGFN e PGE-SP");
         assert.equal(await g.locator("#direct > h3").first().innerText(), "Já Marcado");
-        assert.match(await g.locator(".noCartorio").innerText(), /No Cartório\s+Emolumento cobrado à parte\. Chega em minutos\./);
+        assert.match(await g.locator(".noCartorio").innerText(), /No Cartório\s+O valor inclui o que o cartório cobra\. Chega em minutos\./);
         assert.equal(await linha("imoveisSP").locator("b").innerText(), "Imóveis em SP");
         assert.equal(await linha("imoveisSP").locator(".apoio").innerText(), "Pelo endereço de Campinas");
         assert.equal(await linha("imoveisPR").locator(".apoio").innerText(), "Pelo endereço de Curitiba");
@@ -169,11 +170,11 @@ async function cenario(width) {
         assert.equal(cotacoes.length, 0);
         await g.locator(".mt button", { hasText: "Cobrança de Dívida" }).click();
         await cotado(completar, /^Consultar 6 Fontes, R\$\s3,90$/);
-        assert.match(await g.locator(".precoDados").innerText(), /Cota de Hoje\s+25 de 25 livres/);
+        assert.match(await g.locator(".precoNota").innerText(), /^Sobram \d+ de 25 na Cota Hoje$/);
         assert.match(await linha("processos").locator(".pr").innerText(), /R\$\s3,90/);
         assert.equal(await linha("dividas").locator(".pr").innerText(), "Na Cota");
         assert.equal(await linha("dividas").locator(".pr[data-cota]").count(), 1);
-        assert.match(await linha("imoveisSP").locator(".pr").innerText(), /^≥ R\$\s11,62$/);
+        assert.match(await linha("imoveisSP").locator(".pr").innerText(), /^A Partir de R\$\s11,62$/);
         await g.locator(".corpo").evaluate(c => { c.scrollTop = 0; });
         await capturar("02-aberta");
 
@@ -205,7 +206,7 @@ async function cenario(width) {
         assert.ok(await g.locator('label[for="alvo-0-uf"]').isHidden());
         // A outra UF continua com o próprio preço. Ela troca o cartório, não soma.
         assert.match(await linha("imoveisSP").locator(".pr").innerText(), /^R\$\s11,62$/);
-        assert.match(await linha("imoveisPR").locator(".pr").innerText(), /^≥ R\$\s11,62$/);
+        assert.match(await linha("imoveisPR").locator(".pr").innerText(), /^A Partir de R\$\s11,62$/);
         const parana = await g.evaluate(el => {
             const botao = k => el.querySelector('.op[data-familia="' + k + '"]');
             botao("imoveisPR").click();

@@ -228,7 +228,7 @@ async function testarRural(opcoes) {
         await enviar.waitFor();
         assert.ok(await sigef.locator(".pr").isHidden());
         assert.equal(await enviar.innerText(), "Consultar pela Cota");
-        assert.equal(await g.locator(".pe .precoIncluido").innerText(), "Na Cota");
+        assert.deepEqual((await g.locator(".pe .precoDados dd").allInnerTexts()).map(t => t.replace(/\s/g, " ")), ["R$ 0,00"]);
         assert.deepEqual(mock.cotacoes.at(-1).fontes, ["sigef_parcelas"]);
         await conferir("rural-escolher");
         await g.getByText("Pelo Código do Imóvel").click();

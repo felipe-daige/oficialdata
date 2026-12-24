@@ -39,7 +39,7 @@
     // (pool único de consultas antes da 1ª compra) — não há bloqueio/"em breve" por plano aqui.
     $firstPurchaseLockedProducts = [];
     $planosEmBreve = [];
-    $tetoTeste = (int) config('trial.limite_consultas_gratuito', 3);
+    $gratisDia = (int) config('trial.limite_gratuitas_dia', 15);
     $planosDetalhados = [];
     foreach ($planos->where('is_active', true) as $p) {
         $meta = $planoMeta[$p->codigo] ?? ['cor' => 'gray', 'icone' => 'M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z', 'casos_uso' => []];
@@ -104,12 +104,10 @@
                 <p class="text-sm text-gray-700">
                     Cada plano define o conjunto de consultas executadas por CNPJ. O custo é calculado por participante consultado e pela frequência de uso. O objetivo desta tela é facilitar a escolha do nível de cobertura mais adequado ao seu fluxo operacional.
                 </p>
-                @if(! $hasMadeFirstPurchase)
-                    <p class="text-sm text-gray-600 mt-2">
-                        <span class="font-semibold text-gray-800">Período de teste:</span>
-                        você tem até <strong>{{ $tetoTeste }} consultas gratuitas</strong> no plano Gratuito; depois, é só adicionar saldo para continuar consultando.
-                    </p>
-                @endif
+                <p class="text-sm text-gray-600 mt-2">
+                    <span class="font-semibold text-gray-800">Plano Gratuito:</span>
+                    até <strong>{{ $gratisDia }} consultas grátis por dia</strong>, que voltam no dia seguinte. As consultas pagas usam o saldo; quem assina não tem limite nas grátis.
+                </p>
             </div>
         </div>
 

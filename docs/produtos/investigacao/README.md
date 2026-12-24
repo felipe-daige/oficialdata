@@ -1018,7 +1018,7 @@ por isso a F1 saiu sem provedor novo, sem migration de dados e sem um segundo ca
 
 | Direção | Origem | Custo | Estado |
 |---|---|---|---|
-| documento → empresas | `participacao_societaria` (dump da RFB, local), já projetado em `bens_encontrados` como `Bem::TIPO_EMPRESA` | **Gratuita na plataforma** · cota compartilhada de 5 alvos antes da primeira compra confirmada | ✅ base carregada, competência 2026-07 |
+| documento → empresas | `participacao_societaria` (dump da RFB, local), já projetado em `bens_encontrados` como `Bem::TIPO_EMPRESA` | **Gratuita na plataforma**, dentro das 15 grátis por dia de quem não assina (24/12/2026) | ✅ base carregada, competência 2026-07 |
 | CNPJ → sócios (QSA) | ficha cadastral da minhareceita | **R$ 0 para nós e para o cliente**, em todos os planos | ✅ |
 | documento → imóvel/marca/crédito | `spu_*`, `sigef_*`, `inpi_marcas_titular`, `bcb_valores_receber`, via `bens_encontrados` | já pago | ✅ |
 | documento → imóvel por titular | `pesquisa_previa_bens` (ONR) | variável por UF | fonte pronta, protocolo travado |

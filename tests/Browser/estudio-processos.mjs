@@ -126,7 +126,7 @@ try {
     assert.equal(await page.locator(".studioTotal").innerText(), "228 de 333");
     await click("#studioTypes");
     assert.ok(await cotas.filter({ hasText: "Consultas Livres Hoje" }).isVisible());
-    assert.ok(await cotas.filter({ hasText: "Cartório Sem Taxa Hoje" }).isVisible());
+    assert.ok(await cotas.filter({ hasText: "Cartório na Cota Hoje" }).isVisible());
     assert.ok(await cotas.filter({ hasText: "Especiais Livres no Mês" }).isVisible());
     await page.keyboard.press("Escape");
     assert.ok(await page.locator("#studioDetails").isHidden());

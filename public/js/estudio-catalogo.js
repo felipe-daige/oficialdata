@@ -271,9 +271,11 @@ window.estudioCatalogo = function ({
     })));
     const lines = new Map(cells.map(([i, j], n) => [i + ":" + j, estimate.linhas[n]]));
     const variable = cells.some(([i]) => db[i].flex);
-    const cost = !cells.length ? "A Confirmar" : estimate.aCotar
-      ? estimate.atos === cells.length ? "Emolumentos" : "Sob consulta"
-      : !estimate.total && !variable ? "Na Cota" : (variable ? "≥ " : "") + money(estimate.total);
+    // Total zero: o selo curto diz se é da cota ou grátis. O cartório na cota espera o registro.
+    const coberta = cells.find(([i], n) => estimate.linhas[n]?.coberta)?.[0];
+    const cost = !cells.length ? "A Confirmar" : estimate.aCotar ? "Sob Consulta"
+      : !estimate.total && !variable ? window.seloFonteEstudio(coberta == null ? { valor: 0 } : { cota: db[coberta].cota, valor: 0 }, { coberta: coberta != null })
+      : (variable ? "A Partir de " : "") + money(estimate.total);
     return { rows, skip, cost, lines, ...estimate };
   }
   const mark = (i) =>
@@ -289,24 +291,18 @@ window.estudioCatalogo = function ({
       ? "Sob consulta"
       : x.v ? (x.flex ? "A partir de " : "") + money(x.v) : "Grátis");
   }
+  // O consumo vai no selo canônico (estudio-consumo.js): curto na linha, com o número só na faixa.
   function price(i, line) {
     const x = db[i];
     if (x.s !== "disponivel") return '<span class="state">' + esc(statusText[x.s] || "Indisponível") + "</span>";
-    if (x.cota) {
-      const included = line ? line.coberta : !x.cota.cheia;
-      const label = !line ? offer(x)
-        : included ? (x.cota.cartorio ? "Só emolumentos" : "Na Cota")
-        : line.preco == null ? "Sob consulta" : (x.flex ? "A partir de " : "") + money(line.preco);
-      return '<span class="planUsage' + (included ? " good" : "") + '" title="' + esc(offer(x)) + '">' +
-        esc(label) + "</span>";
-    }
-    if (x.v === 0) return '<span class="planUsage good">' + esc(offer(x)) + '</span>';
-    return x.v === null ? "Sob consulta" : (x.flex ? "<small>A partir de</small>" : "") + money(x.v);
+    const coberta = line ? line.coberta : !!(x.cota && !x.cota.cheia);
+    const valor = line ? (line.preco == null ? null : line.preco / 100) : x.v == null ? null : x.v / 100;
+    return window.seloFonteEstudio({ chave: x.k, cota: x.cota }, { coberta, valor, minimo: x.flex }) || "Sob Consulta";
   }
-  // Só a lista usa o selo. A prévia e o nome acessível mantêm a oferta completa.
-  function catalogPrice(i) {
-    const x = db[i];
-    return x.s === "disponivel" && x.cota ? window.seloCotaHtml(x.cota, { rotulo: offer(x) }) : price(i);
+  const catalogPrice = i => price(i);
+  function faixaCatalogo() {
+    const faixa = $("faixaConsumo");
+    if (faixa) faixa.innerHTML = window.faixaConsumoEstudio();
   }
   const ava = (j) => identidadeEstudio.avatar(people[j][2]);
   const identity = (j) =>
@@ -527,6 +523,7 @@ window.estudioCatalogo = function ({
         "</div>" +
         btn("catalog", "Limpar") +
         "</div>";
+    faixaCatalogo();
     const scroll = keepPosition ? $("list").scrollTop : 0;
     $("list").innerHTML =
       list.map(serviceRow).join("") ||
@@ -805,9 +802,10 @@ window.estudioCatalogo = function ({
     const fonte = selecao.fontes.find(x => porEixo[x.cota?.eixo] > 0) || selecao.fontes.find(x => x.cota);
     const cota = fonte?.cota;
     const botao = fragmento(btn(acao, texto, "")).firstElementChild;
+    const uso = porEixo[cota?.eixo] || 0;
     return rodapePedidoEstudio({
-      botao, acao: texto, secundaria, previa: true, cota,
-      uso: porEixo[cota?.eixo] || 0,
+      botao, acao: texto, secundaria, previa: true, cota, uso,
+      nota: window.notaConsumoEstudio({ cota: cota ?? window.cotaEstudio(), uso }),
       custo: aCotar || !linhas.length || selecao.fontes.some((x, i) => x.flex && !linhas[i].coberta) ? null : total,
     });
   }

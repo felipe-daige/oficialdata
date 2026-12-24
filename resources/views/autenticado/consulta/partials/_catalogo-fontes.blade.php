@@ -1275,8 +1275,8 @@
                                             @if($capFonte = $fonte['cap_gratuito'] ?? null)
                                                 <span class="fonte-opt-cota text-sm leading-snug"
                                                       style="display:inline-flex;align-self:flex-start;align-items:center;padding:3px 9px;border-radius:999px;font-weight:600;flex-shrink:0;background-color:{{ $capFonte['restantes'] > 0 ? '#eff6ff' : '#fffbeb' }};color:{{ $capFonte['restantes'] > 0 ? '#1e40af' : '#92400e' }};border:1px solid {{ $capFonte['restantes'] > 0 ? '#bfdbfe' : '#fde68a' }}"
-                                                      title="{{ $capFonte['restantes'] }} consultas restantes. Cota compartilhada entre as consultas gratuitas até o primeiro depósito confirmado.">
-                                                    {{ $capFonte['usados'] }} de {{ $capFonte['limite'] }} usadas{{ $capFonte['restantes'] > 0 ? '' : ' · limite atingido' }}
+                                                      title="Consultas grátis do dia, somadas na conta. Voltam amanhã; quem assina não tem limite.">
+                                                    {{ $capFonte['restantes'] > 0 ? 'Grátis, '.$capFonte['restantes'].' de '.$capFonte['limite'].' Hoje' : 'Grátis Volta Amanhã' }}
                                                 </span>
                                             @endif
                                                 </span>

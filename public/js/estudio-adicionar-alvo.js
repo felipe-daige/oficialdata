@@ -242,6 +242,8 @@ function abrir({
       const r = await pedir("/alvos/previa", { valor: atual.alvo.valor, tipo: atual.tipo === "cpf" ? "cpf" : undefined });
       if (!vigente(v)) return;
       atual.previa = r;
+      // A ida à origem conta nas grátis do dia: a barra lateral passa a mostrar o número novo.
+      if (r.gratis) window.consumoEstudio?.atualizar({ gratis: r.gratis.ilimitado ? null : { livres: r.gratis.restantes, limite: r.gratis.limite } });
       const e = r.empresa;
       if (e) {
         Object.assign(atual.d, { razao: e.razao_social || "", sit: nome(e.situacao_cadastral), abertura: dataBr(e.data_inicio_atividade) });
@@ -410,7 +412,7 @@ function abrir({
     const v = atual.d[k];
     const conteudo = v ? `<b class="num sobe">${esc(["nome", "razao", "mae"].includes(k) ? nome(v) : v)}</b><em class="sobe">${esc(atual.orig[k] || "")}, agora</em>` :
       ocupado(k) ? '<span class="sk" role="img" aria-label="Buscando"></span>' :
-        atual.tipo === "cnpj" ? '<b class="falta">A Receita completa ao criar</b>' :
+        atual.tipo === "cnpj" ? `<b class="falta">${atual.previa?.gratis?.mensagem ? "A Busca Grátis Volta Amanhã" : "A Receita completa ao criar"}</b>` :
           `<input class="inp" data-campo="${k}" aria-label="${esc(rotulo)}" placeholder="${esc(dica)}" autocomplete="off"
             ${k === "nasc" ? 'inputmode="numeric" maxlength="10"' : k === "cpf" ? 'inputmode="numeric" maxlength="14"' : 'maxlength="120"'}
             value="${esc(atual.dig[k] || "")}">`;
@@ -436,12 +438,26 @@ function abrir({
           placeholder="Ex. Localizar a parte contrária para citação">${esc(estado.motivo)}</textarea></div>`;
   }
 
+  // O consumo vai no selo canônico, na forma curta (estudio-consumo.js).
+  function seloCota(cota) {
+    const c = cota || window.cotaEstudio();
+    return window.seloConsumoEstudio(c ? { tipo: "cota", livres: c.restante, limite: c.limite, diaria: c.diaria, trial: c.trial }
+      : { tipo: "cota", livres: 1, limite: 1 }, { curto: true });
+  }
   function botaoAtalho(titulo, apoio, preco, cota) {
     const buscando = !!atual.busca;
+    const selo = cota ? seloCota(typeof cota === "object" ? cota : null)
+      : window.seloConsumoEstudio({ tipo: "pago", valor: Number(preco) || 0 }, { curto: true });
     return `<button type="button" class="atalho" data-atalho ${buscando ? "disabled" : ""}>
       <span class="ic">${buscando ? '<span class="gira" aria-hidden="true"></span>' : icone("brilho")}</span>
       <span class="tx"><b>${esc(titulo)}</b><small>${esc(buscando ? "Buscando agora" : apoio)}</small></span>
-      <span class="preco num${cota ? " cota" : ""}">${cota ? "Na Cota" : esc(reais(preco))}</span></button>`;
+      <span class="preco">${selo}</span></button>`;
+  }
+  // As grátis do dia que a prévia do CNPJ devolve, contadas no servidor.
+  function seloGratis() {
+    const g = atual.previa?.gratis;
+    if (!g) return "";
+    return window.seloConsumoEstudio(g.ilimitado ? { tipo: "ilimitado" } : { tipo: "gratis", livres: g.restantes, limite: g.limite });
   }
 
   // O atalho só aparece onde a busca existe para a conta e ainda falta o dado.
@@ -452,7 +468,7 @@ function abrir({
       if (!id?.disponivel || atual.d.nome) return "";
       // Busca sem custo com motivo pronto não pede clique: ela já roda sozinha.
       if (id.automatica && motivoValido() && (!atual.tentou || atual.busca || !atual.erroBusca)) return "";
-      return botaoAtalho("Descobrir Nome e Nascimento", id.automatica ? "Sem custo para você" : "Só desconta com o seu clique",
+      return botaoAtalho("Descobrir Nome e Nascimento", id.automatica ? "Não usa o saldo" : "Só desconta com o seu clique",
         id.preco, id.automatica && id.na_cota) + (motivoValido() ? "" : '<p class="apoio dica">O motivo é pedido antes de buscar.</p>');
     }
     if (tipo === "nome") {
@@ -464,7 +480,7 @@ function abrir({
     const consulta = def()?.consulta;
     if (!consulta || !atual.consulta) return "";
     const { valor, cota } = atual.consulta;
-    return botaoAtalho(consulta[2], consulta[3], valor, cota && !cota.cheia);
+    return botaoAtalho(consulta[2], consulta[3], valor, cota && !cota.cheia ? cota : null);
   }
 
   // Preço da consulta direta de placa e telefone, para o botão Descobrir.
@@ -602,7 +618,7 @@ function abrir({
         <span class="tx"><b title="${esc(nome(x.nome))}">${esc(nome(x.nome))}</b>${x.qualificacao ? `<small>${esc(x.qualificacao)}</small>` : ""}
         ${docSocio(x) ? `<small class="num">${esc(docSocio(x))}</small>` : ""}</span></div>`).join("")}
         ${mais > 0 ? `<button type="button" class="maisSocios" data-mais-socios>${icone("plus")}Ver Mais ${mais}</button>` : ""}</div>
-      <p class="auto ok">${icone("check")}<span>Vêm Junto para a Ficha, Sem Custo</span></p>`;
+      <p class="auto junto"><span>Vêm Junto para a Ficha</span>${seloGratis()}</p>`;
   }
 
   function formImovel() {
@@ -632,9 +648,13 @@ function abrir({
     if (tipo === "imovel") return formImovel();
     const d = def();
     const girando = (tipo === "cnpj" && !atual.previa) || atual.busca === "auto";
-    const auto = tipo === "cnpj" ? (!atual.previa ? "Buscando na Receita Federal" : atual.d.razao ? "Preenchido sozinho, Receita Federal, grátis" : "") :
+    const auto = tipo === "cnpj" ? (!atual.previa ? "Buscando na Receita Federal" : atual.d.razao ? "Preenchido pela Receita Federal" : "") :
       tipo === "cpf" && atual.busca === "auto" ? "Buscando nome e nascimento" :
-        tipo === "cpf" && atual.achou ? { conhecido: "Preenchido sozinho, já conhecido", cota: "Preenchido sozinho, sem custo", pago: "Preenchido pela busca" }[atual.achou] : "";
+        tipo === "cpf" && atual.achou ? { conhecido: "Preenchido sozinho, já conhecido", cota: "Preenchido sozinho", pago: "Preenchido pela busca" }[atual.achou] : "";
+    // O selo fica na linha que diz de onde veio o dado: na dos sócios quando há sócios.
+    const seloAuto = tipo === "cnpj" && atual.d.razao && !atual.previa?.socios?.total ? seloGratis()
+      : tipo === "cpf" && atual.achou === "cota" ? seloCota() : "";
+    const esgotou = tipo === "cnpj" && atual.previa?.gratis?.mensagem;
     const campos = tipo === "cnpj" && atual.previa && !atual.d.razao ? d.campos.slice(0, 1) : d.campos;
     const linhas = campos.map(c => linhaDado(...c));
     if (tipo === "cpf" && atual.d.mae) linhas.push(linhaDado("mae", "Mãe", "", "users"));
@@ -642,7 +662,8 @@ function abrir({
     const cand = atual.cand || [];
     return `${tipo === "cnpj" ? "" : cartaoMotivo()}
       <h3>Dados Básicos da Ficha</h3>
-      ${auto ? `<p class="auto${girando ? "" : " ok"}">${girando ? '<span class="gira" aria-hidden="true"></span>' : icone("check")}<span>${esc(auto)}</span></p>` :
+      ${auto ? `<p class="auto${girando ? "" : " ok"}">${girando ? '<span class="gira" aria-hidden="true"></span>' : icone("check")}<span>${esc(auto)}</span>${seloAuto}</p>` :
+        esgotou ? `${aviso(esgotou, "atencao")}<div class="faixaConsumo">${window.seloConsumoEstudio({ tipo: "gratis", livres: 0, limite: atual.previa.gratis.limite })}<a href="/app/planos?estudio=1">Assinar para Ilimitado</a></div>` :
         '<p class="apoio">Preencha o que souber. O resto, descubra.</p>'}
       ${atalho()}
       ${atual.erroBusca ? aviso(atual.erroBusca, "atencao") : ""}
@@ -732,6 +753,9 @@ function abrir({
       caixa.innerHTML = `<div class="alvoCels"><div><small>${imovel ? "Imóvel" : "Ficha"}</small>
           <b>${n ? n === 1 ? "Falta 1 Dado" : "Faltam " + n + " Dados" : imovel ? "Pronto para Guardar" : "Pronta para Criar"}</b></div>
         <div><small>Gasto Agora</small><b class="num">${reais(estado.gasto)}</b></div></div>`;
+      // Só a prévia do CNPJ gasta das grátis do dia. O número vem do servidor, já com a criação.
+      const g = atual.tipo === "cnpj" ? atual.previa?.gratis : null;
+      if (g && !g.ilimitado) caixa.insertAdjacentHTML("beforeend", `<p class="alvoNota">Sobram ${g.sobram} de ${g.limite} Grátis Hoje</p>`);
     }
     caixa.append(principal.closest(".alvoAcoes") || principal);
     g.pe(caixa);

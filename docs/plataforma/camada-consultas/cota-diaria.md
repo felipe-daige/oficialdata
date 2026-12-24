@@ -1,11 +1,59 @@
 ---
 status: concluido
-atualizado: 2026-12-22
+atualizado: 2026-12-24
 owner: Felipe / Claude
 tags: [consultas, planos, cota, franquia, preco, cartorio]
 ---
 
 # Cota diária de consultas
+
+## Grátis com limite: 15 por dia para quem não assina
+
+Decisão do Felipe em 24/12/2026. Quem está no Plano Gratuito, com ou sem depósito, tem **15 consultas
+grátis por dia**. O dia é o de São Paulo: a janela começa em `FranquiaCota::inicioDoDia()` (meia-noite
+de São Paulo convertida para UTC, 03:00 UTC), nunca no `now()` do banco. Os membros somam na conta do
+dono. Assinante, acordo vigente, teste e administrador não têm limite. A chave é
+`trial.limite_gratuitas_dia` (15); a antiga `trial.limite_consultas_gratuito` (5 na vida, até a primeira
+compra) saiu, e a linha `TRIAL_LIMITE_GRATUITO` do `.env` fica sem uso.
+
+- O que conta: o que `ConsultaLote::scopeGratuitos` conta (lote sem custo, por alvo), que já cobre
+  **Empresa e Sócios** (`participacao_societaria`) e **Situação Cadastral e Regime Tributário**
+  (`cadastro`) pelo executor comum. Lote misto com fonte paga cobra pelo saldo e não conta.
+- A prévia da gaveta Adicionar do Estúdio (`POST estudio/alvos/previa`) lê a ficha pública do CNPJ fora
+  de `ConsultaLote`. Ela conta 1 por CNPJ buscado na origem, por conta e por dia; a resposta do cache de
+  12 h não conta. Criar a ficha (`ComplementarCnpjEstudio`) lê o mesmo cache e não conta de novo. Sem
+  cache, criar busca na origem e conta 1, uma vez por CNPJ no dia. O contador fica no cache
+  (`gratuitas:estudio:{dono}:{dia}`), com validade até a meia-noite de São Paulo, sem migration.
+- Esgotou: a consulta grátis é recusada antes de qualquer débito, com
+  "As 15 Consultas Grátis de Hoje Acabaram. Voltam Amanhã, ou Assine para Ilimitado." (402 na tela,
+  título próprio na API). Na gaveta Adicionar a prévia não busca e a ficha entra pelo documento digitado,
+  sem nome. O cartório não entra nas 15.
+- Telas: `PricingCatalogService::gratuitoCapStatus` devolve `limite`, `usados`, `restantes`, `sobram`
+  (já com o que está escolhido) e `ilimitado`. O Estúdio lê o mesmo número na barra lateral
+  (`data-gratis-livres` e `data-gratis-limite` em `.studioPlan`, renovado por `?modo=consumo`).
+
+## Selo de consumo do Estúdio (24/12/2026)
+
+Uma só pílula para tudo o que a conta gasta: `window.seloConsumoEstudio` em `estudio-consumo.js` e o
+bloco `.seloConsumo` em `consulta-cota.css` (carregado na página e no catálogo em Shadow DOM). Fundo
+`--pale`, texto `--blue`, apoio `--sub`, 32 px, ícone de 18 px. O verde saiu do consumo.
+
+| Estado | Selo |
+| --- | --- |
+| Grátis com limite (Gratuito) | anel, Grátis, 12 de 15 Hoje |
+| Grátis ilimitado (assinante) | infinito, Grátis, Ilimitado |
+| Na Cota | anel, Na Cota, 57 de 75 Hoje (ou no Ciclo) |
+| Cota no fim (até 20%) | o mesmo, em âmbar |
+| Acabou | relógio, Grátis Volta Amanhã, com Assinar para Ilimitado |
+| Fora da cota ou pago | contorno, moeda, preço (A Partir de R$ X antes de saber o cartório) |
+
+Nas linhas (catálogo, gaveta de consultas, Completar Ficha, atalhos do Adicionar) só a forma curta:
+ícone e palavra (`seloFonteEstudio`). O número aparece na faixa do topo (`faixaConsumoEstudio`) e no
+rodapé, embaixo do Gasto Agora (`notaConsumoEstudio`: "Sobram 10 de 15 Grátis Hoje" ou "Sobram 54 de 75
+na Cota Hoje"), com o número que o servidor devolveu na cotação. Cartório escolhido: o rodapé diz
+"O Valor Inclui o que o Cartório Cobra" e a linha mostra só o preço total. No Escritório e no Comercial
+o ato na cota leva "Na Cota" ao lado do preço do cartório, e a faixa mostra "Cartório na Cota, 2 de 3
+Hoje". A palavra taxa não aparece nessas telas.
 
 ## Consumo nas telas
 
@@ -197,6 +245,7 @@ nenhum: só o Escritório da conta 542 e o Comercial da conta 1, os dois fora do
 
 ## Log
 
+- 24/12/2026 | Grátis com limite de 15 por dia para quem não assina, contando a prévia do CNPJ no Estúdio, e selo de consumo canônico no Estúdio.
 - 22/12/2026 | Relógio do Estúdio com testes da meia-noite local, ciclo, teste e mudança do relógio do navegador.
 
 - [x] 20/12/2026 — Conferidos os totais agrupados de `FranquiaCota::usadosPorEixo` para contas distintas, ciclos, janelas diárias e estornos. As reservas e a autorização continuam nas rotinas de cobrança.

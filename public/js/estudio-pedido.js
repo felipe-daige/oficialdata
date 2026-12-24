@@ -2,9 +2,11 @@
 
 // Adapta o orçamento já calculado à faixa de confirmação. Valores em centavos.
 // A prévia de uma ação de navegação nunca impede passar à revisão do pedido.
+// Com `nota` (gavetas de consulta, 24/12/2026): Consultas e Gasto Agora, e a linha do consumo
+// embaixo, já calculada pelo servidor (`notaConsumoEstudio`).
 window.rodapePedidoEstudio = function ({
   botao, acao = "Consultar", quantidade = 1, custo, saldo, prazo, cota, uso = 0,
-  impedimento, previa = false, alternativa, secundaria,
+  impedimento, previa = false, alternativa, secundaria, nota, escolhidas = quantidade,
 }) {
   const reais = n => (n / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const link = (href, texto) => Object.assign(document.createElement("a"), { href, textContent: texto });
@@ -36,6 +38,11 @@ window.rodapePedidoEstudio = function ({
     };
     rotulo += " pelo Saldo";
     secundaria = link("/app/planos?estudio=1", "Ver Planos com Cota Maior");
+  } else if (nota !== undefined) {
+    if (prazo) campos.push({ rotulo: "Prazo", valor: prazo });
+    else if (escolhidas > 1) campos.push({ rotulo: "Consultas", valor: escolhidas + " Escolhidas" });
+    campos.push({ rotulo: "Gasto Agora", valor: cotado ? reais(custo) : "Depende dos Dados" });
+    if (incluido && uso > 0) rotulo += " pela Cota";
   } else {
     if (temCota && (uso > 0 || !cotado || incluido)) {
       const { restante: livres, limite } = cota;
@@ -55,6 +62,9 @@ window.rodapePedidoEstudio = function ({
   if (botao.hidden || impedimento || !quantidade) botao.disabled = true;
   botao.textContent = impedimento || rotulo + (custo > 0 && quantidade ? ", " + reais(custo) : "");
   const pe = rodapePrecoEstudio({ campos, aviso, principal, secundaria });
+  if (nota && !aviso && quantidade) {
+    principal.before(Object.assign(document.createElement("p"), { className: "precoNota", textContent: nota }));
+  }
   if (botao.hidden) {
     botao.classList.remove("precoPrincipal");
     pe.append(botao);

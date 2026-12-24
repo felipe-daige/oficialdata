@@ -567,7 +567,18 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.rodapePreco .precoIncluido { color: light-dark(#147149, #68e0ae); }
+.rodapePreco .precoIncluido { color: var(--blue, light-dark(#1858cf, #90baff)); }
+/* A linha do consumo, embaixo do Gasto Agora: "Sobram 10 de 15 Grátis Hoje". */
+.rodapePreco .precoNota {
+  margin: -3px 0 0;
+  overflow: hidden;
+  color: var(--tinta-fraca, var(--sub, light-dark(#516784, #b3c4dc)));
+  font-size: 14px;
+  line-height: 17px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .precoBarra {
   display: flex;
   width: 100%;
