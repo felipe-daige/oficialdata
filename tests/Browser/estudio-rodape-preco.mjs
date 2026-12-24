@@ -86,6 +86,12 @@ async function conferir(width, height) {
   // A linha do consumo embaixo do Gasto Agora (24/12/2026). Sem ela, o rodapé não tem a linha.
   const verificar = async (nome, tema, acao, campos, nota = null) => {
     const principal = pe.locator(".precoPrincipal:visible");
+    // A conferência do motivo e da cotação termina depois de o rodapé aparecer: espere o estado final.
+    for (let i = 0; i < 50; i++) {
+      if (limpar(await principal.innerText().catch(() => "")) === acao
+        && JSON.stringify(await valores()) === JSON.stringify(campos)) break;
+      await page.waitForTimeout(100);
+    }
     assert.equal(limpar(await principal.innerText()), acao);
     assert.deepEqual(await valores(), campos);
     assert.equal(await pe.locator(".precoNota").count() ? limpar(await pe.locator(".precoNota").innerText()) : null, nota);

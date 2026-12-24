@@ -299,13 +299,17 @@
 .gaveta #direct.passo .op .pr:has(.seloConsumo):not([hidden]) { max-width: none; white-space: nowrap; }
 .gaveta #direct #faixaConsumo { margin-bottom: 4px; }
 .gaveta #direct .op .pr .seloConsumo { gap: 6px; padding-inline: 7px 10px; }
-/* O selo longo ("A Partir de R$ 11,62", Na Cota e o valor, Volta Amanhã) desce para baixo do texto
-   em vez de apertá-lo. Nada quebra linha. */
-.gaveta #direct.passo .op:has(.pr:not([hidden]) :is(.seloLongo, .seloPar, .seloAcabou)) > .pr { grid-row: 2; grid-column: 2 / -2; justify-self: start; margin-top: -6px; }
-.gaveta #direct.passo .op:has(.pr:not([hidden]) :is(.seloLongo, .seloPar, .seloAcabou)) > .ck { grid-row: 1 / span 2; grid-column: -2; }
-.gaveta #direct.passo .op:has(.pr:not([hidden]) :is(.seloLongo, .seloPar, .seloAcabou)) > .marca { grid-row: 1 / span 2; }
-.gaveta #direct.passo.completarFicha .op[data-familia]:has(.pr:not([hidden]) :is(.seloLongo, .seloPar, .seloAcabou)) > .pr { grid-column: 3 / -1; }
-.gaveta #direct.passo.completarFicha .op[data-familia]:has(.pr:not([hidden]) :is(.seloLongo, .seloPar, .seloAcabou)) > .ck { grid-column: 1; }
+/* No celular, o selo longo ("A Partir de R$ 11,62", Na Cota e o valor, Volta Amanhã) desce para
+   baixo do texto em vez de apertá-lo. Nada quebra linha. */
+@media (max-width: 760px) {
+  .gaveta #direct.passo .op:has(.pr:not([hidden]) :is(.seloLongo, .seloPar, .seloAcabou)) > .pr { grid-row: 2; grid-column: 2 / -2; justify-self: start; margin-top: -6px; }
+  .gaveta #direct.passo .op:has(.pr:not([hidden]) :is(.seloLongo, .seloPar, .seloAcabou)) > .ck { grid-row: 1 / span 2; grid-column: -2; }
+  .gaveta #direct.passo .op:has(.pr:not([hidden]) :is(.seloLongo, .seloPar, .seloAcabou)) > .marca { grid-row: 1 / span 2; }
+}
+/* Completar Ficha é estreita em toda largura: lá o selo longo desce sempre. */
+.gaveta #direct.passo.completarFicha .op[data-familia]:has(.pr:not([hidden]) :is(.seloLongo, .seloPar, .seloAcabou)) > .pr { grid-row: 2; grid-column: 3 / -1; justify-self: start; margin-top: -6px; }
+.gaveta #direct.passo.completarFicha .op[data-familia]:has(.pr:not([hidden]) :is(.seloLongo, .seloPar, .seloAcabou)) > .ck { grid-row: 1 / span 2; grid-column: 1; }
+.gaveta #direct.passo.completarFicha .op[data-familia]:has(.pr:not([hidden]) :is(.seloLongo, .seloPar, .seloAcabou)) > .marca { grid-row: 1 / span 2; grid-column: 2; }
 /* Na linha marcada (fundo claro), o selo fica sobre o papel para não sumir. */
 .gaveta #direct:not(.completarFicha) .op[aria-pressed="true"] .pr .seloConsumo:not(.seloPago, .seloFim, .seloAcabou) { background: var(--paper); }
 .gaveta #direct.completarFicha .op[data-familia]:disabled .pr { color: var(--sub); font-weight: 500; }
