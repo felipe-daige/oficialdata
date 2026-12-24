@@ -148,7 +148,9 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
   function opcao(f, selecionada, subtitulo) {
     const logo = f.marca?.logo ? '<img alt="" src="' + esc(f.marca.logo) + '">' : "";
     const titulo = tituloEstudio(f.nome).replace(/\bE-Mail(s?)\b/g, "E-mail$1");
-    return `<button type="button" class="op${f.recomendada ? " recomendada" : ""}" data-fonte="${esc(f.chave)}"
+    // Nome ou subtítulo longo: no celular o selo desce para baixo do texto, que não quebra linha.
+    const longa = texto(titulo).length > 24 || texto(subtitulo).length > 30 ? " opLonga" : "";
+    return `<button type="button" class="op${f.recomendada ? " recomendada" : ""}${longa}" data-fonte="${esc(f.chave)}"
       aria-pressed="${selecionada}" ${f.disponivel ? "" : "disabled"}>
       <span class="marca">${logo}</span>
       <span><b>${esc(texto(titulo))}</b>${f.recomendada ? '<span class="recomenda">Recomendada</span>' : ""}
@@ -161,10 +163,13 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     const data = salva?.data ? "Consultado em " + salva.data + ". " : "";
     const descricao = salva ? data + "Não cobra de novo." : grupo.descricao;
     const classe = salva ? " consultada" : grupo.falta === false ? " recente" : "";
+    // No celular vale o subtítulo curto, para a linha caber sem cortar.
+    const curta = !salva && grupo.curta && grupo.curta !== descricao;
+    const apoio = curta ? `<span class="apoioLongo">${esc(descricao)}</span><span class="apoioCurto">${esc(grupo.curta)}</span>` : esc(descricao);
     return `${grupo.antes || (primeiraOpcional ? "<h3>Pode Somar</h3>" : "")}
       <button type="button" class="op${classe}" data-familia="${esc(chave)}"
         aria-pressed="${marcada}" ${disponivel ? "" : "disabled"}>
-        <span class="marca">${arte}</span><span><b>${esc(nome)}</b><span class="apoio">${esc(descricao)}</span></span>
+        <span class="marca">${arte}</span><span><b>${esc(nome)}</b><span class="apoio">${apoio}</span></span>
         <span class="pr">${salva ? "Já Tem" : ""}</span><span class="ck" aria-hidden="true">✓</span>
       </button>`;
   }
@@ -323,7 +328,6 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           <select id="registry" disabled required><option value="">Escolha o município</option></select></div>` : ""}`;
     const f = abrir(contexto, `
       <form class="passo${contexto.familia ? " escolhaFamilia" : ""}${pacote ? " motivoPrimeiro" : ""}${completarFicha ? " completarFicha" : ""}" id="direct" novalidate autocomplete="off">
-        <div id="faixaConsumo">${window.faixaConsumoEstudio({ cartorio })}</div>
         ${catalogo ? contexto.alvosHtml : ""}
         ${opcoes.length ? `<h3>${cartorio ? "Qual documento você quer?" : esc(contexto.pergunta || "O que você quer consultar?")}</h3>
           <div id="options">${pacote ? pacote.map((g, j) => linhaPacote(g, g.opcional && !pacote[j - 1]?.opcional)).join("")
@@ -596,14 +600,13 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       // No Completar Ficha o botão conta as fontes, não as famílias.
       const acao = completarFicha ? "Consultar " + itens.length + (itens.length === 1 ? " Fonte" : " Fontes") : undefined;
       const uso = unidades > 0 && !cota?.cheia ? porEixo[cota?.eixo] ?? unidades : 0;
-      // Cartório escolhido: a faixa mostra a cota de atos e o rodapé avisa que o valor inclui o cartório.
+      // Cartório escolhido: o rodapé avisa que o valor inclui o cartório. A barra mostra a cota
+      // principal da escolha depois deste pedido.
       const comCartorio = cartorio || selecao.some(g => g.cartorio) || itens.some(cartorioFonte);
-      $("faixaConsumo").innerHTML = window.faixaConsumoEstudio({ cartorio: comCartorio });
-      const nota = window.notaConsumoEstudio({
-        cota: cota ?? window.cotaEstudio(), uso, sobram: cotacao?.cap_gratuito?.sobram, cartorio: comCartorio,
-      });
+      const nota = comCartorio ? "O Valor Inclui o que o Cartório Cobra" : "";
+      const consumo = window.consumoDepoisEstudio({ cota, uso, sobram: cotacao?.cap_gratuito?.sobram });
       const pe = rodapePedidoEstudio({
-        botao, acao, quantidade: completarFicha ? Math.min(n, 1) : n, custo, saldo, cota, uso, prazo: texto(cotacao?.prazo), nota,
+        botao, acao, quantidade: completarFicha ? Math.min(n, 1) : n, custo, saldo, cota, uso, prazo: texto(cotacao?.prazo), nota, consumo,
         escolhidas: completarFicha ? itens.length : n,
         impedimento: falhou ? "Conferir Valor Novamente" : impedimento,
         alternativa: () => sugerirRetirada(selecao, saldo, cotacao),

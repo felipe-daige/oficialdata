@@ -310,9 +310,11 @@ window.EstudioAcompanhamento = {
 };
 
 // A ficha já escolheu a Pessoa. O fragmento não envia o documento na navegação.
-const ficha = location.hash.match(/^#acompanhar\/(\d+)$/);
+// Sem a Pessoa (o atalho do Início), abre a gaveta de Acompanhar vazia.
+const ficha = location.hash.match(/^#acompanhar(?:\/(\d+))?$/);
 if (ficha) {
   history.replaceState(history.state, "", location.pathname + location.search);
-  cotar({ id: Number(ficha[1]) }).then(inicial => escolher(inicial, cta))
+  if (!ficha[1]) adicionar();
+  else cotar({ id: Number(ficha[1]) }).then(inicial => escolher(inicial, cta))
     .catch(erro => adicionar().erro(erro.message));
 }

@@ -196,7 +196,7 @@ it('mantém a navegação e as ações de conta nos painéis do Estúdio', funct
     $pagina->assertSeeInOrder(['id="studioHeader"', '<h1>'.$titulo.'</h1>', 'id="studioActions"', $marca, 'id="theme"', '</header>'], false)
         ->assertSeeInOrder(['estudio-titulos.js', 'estudio-identidade.js', 'estudio-navegacao.js'])
         ->assertSee('estudio-identidade.css')
-        ->assertDontSee('Ver condições e saldo');
+        ->assertDontSee('Ver Condições e Saldo');
     if ($rota === '/app/monitoramento') {
         $pagina->assertSeeInOrder(['estudio-navegacao.js', 'estudio-paineis.js']);
     } else {

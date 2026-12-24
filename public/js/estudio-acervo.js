@@ -27,9 +27,6 @@ window.estudioAcervo = function ({
             '<g class="sheet"><path d="M6 68 20 24 45 31 71 20 94 27 102 72 76 65 48 78Z"/><path class="wash" d="M6 68 20 24 45 31 48 78Z M71 20 94 27 102 72 76 65Z"/></g><path opacity=".5" d="m18 32 25 7m-29 5 29 8m-32 4 35 9M29 28 17 70m19-41L28 73m18-32 25-11m-24 22 25-12m-25 23 27-12m-26 23 27-13M73 37l22 6M74 49l24 6M81 24l7 44m0-42 8 43"/><path class="solid" d="m24 54 10 3-4 11-10-3Z"/><path d="M30 61Q47 77 56 59t24-9" stroke-dasharray="2 4" stroke-width="2"/><ellipse cx="57" cy="55" rx="10" ry="3" class="wash"/><g class="lift"><path class="solid" d="M57 54C50 44 38 33 38 22a19 19 0 0 1 38 0C76 34 64 45 57 54Z"/><circle cx="57" cy="22" r="8" class="sheet"/></g>',
         ),
         engraving(
-            '<g transform="rotate(-10 44 47)"><rect x="22" y="12" width="49" height="66" rx="2" class="wash"/><path d="M26 18h38v55H26Z"/></g><g transform="rotate(5 54 43)"><rect x="30" y="7" width="50" height="67" rx="2" class="sheet"/><path d="M35 12h40v57H35Z M35 26h40M35 32h40M35 44h40M35 58h40M44 26v43M40 16h15m-15 4h21M48 37h20m-20 3h15M48 49h18m-18 4h14M48 63h11" stroke-width="1"/><path d="M65 22h7m-6 0v-4m5 4v-4m-6 0 3-2 4 2Z"/></g><g class="lift"><path d="m80 60 17 17q3 4-2 6l-4-1-16-17" class="solid"/><circle cx="66" cy="51" r="21" class="solid"/><circle cx="66" cy="51" r="17" class="sheet"/><g transform="rotate(5 66 51)"><path d="M51 43h30M50 57h32M57 37v28m5-17h16m-16 5h12M63 62h8" stroke-width="2"/></g></g>',
-        ),
-        engraving(
             '<path class="wash" d="m23 13 57-4 4 65-57 6Z"/><rect class="sheet" x="26" y="6" width="55" height="69" rx="2"/><path d="M30 10h47v61H30ZM35 15h37v51H35Z" stroke-width=".95"/><path d="M45 26h16m-15-6 7-3 7 3Zm2 2v2m4-2v2m5-2v2M41 32h24m-26 6h29m-29 5h25m-25 5h21m-21 5h19" /><path d="M40 63q11-13 7-5t4 1q-4 5 6 2"/><g class="lift"><path class="solid" d="m68 59-6 24 9-5 6 7 3-20 6 17 5-8 8 3-12-23Z"/><circle cx="78" cy="51" r="17" class="sheet"/><circle cx="78" cy="51" r="14" stroke-dasharray="1 2" stroke-width="3"/><circle cx="78" cy="51" r="10" class="solid"/><path d="m73 51 3 3 7-7" stroke="white" stroke-width="2.5"/></g>',
         ),
     ];
@@ -79,7 +76,7 @@ window.estudioAcervo = function ({
                     .join("") +
                 '<path class="solid" d="M12 26 54 5 96 26v6H12Z"/><path stroke="white" d="M23 26h62L54 11Z"/><circle cx="54" cy="20" r="3" fill="white"/>',
         ),
-        drawings[2],
+        drawings[1],
     ];
     const root = document.querySelector("#odstudio"),
         $ = (s) => root.querySelector(s);
@@ -90,17 +87,7 @@ window.estudioAcervo = function ({
         ...goals.map((g, i) => ({ ...g, nome: names[i] })),
         { key: "rural", nome: "Ver Imóvel Rural", title: "Imóvel Rural", icon: "rural", hint: "SIGEF, CAR, CCIR e CIB" },
     ];
-    const highlights = [
-        ["Localizar Pessoa", "Endereços e telefones pela Quod", "/images/orgaos/quod-estudio.png"],
-        ["Sócios e Empresas", "Participações na Receita Federal", "/images/orgaos/receita-federal.svg"],
-        ["Score de Crédito", "CPF ou CNPJ", "/images/orgaos/sollos-estudio.png"],
-        ["Protestos", "Títulos protestados na CENPROT", "/images/orgaos/cenprot.png"],
-    ];
-    const property = [
-        ["Pesquisa Prévia", "Buscar por CPF ou CNPJ", "pesquisa_previa_bens"],
-        ["Ver Matrícula", "Imagem do Registro", "registradores_matricula_direta"],
-        ["Inteiro Teor", "Certidão Digital da Matrícula", "registradores_certidao_direta"],
-    ];
+    const previa = ["Pesquisa Prévia", "Buscar por CPF ou CNPJ"];
     const states = { andamento: "Em Andamento", concluido: "Concluído" };
     const action = (key, label, cls = "link", attrs = "") =>
         `<button type="button" data-act="${key}" class="${cls}" ${attrs}>${label}</button>`;
@@ -151,7 +138,7 @@ window.estudioAcervo = function ({
         peoplePage = 1,
         peopleType = "",
         peopleQuery = "";
-    let registro, sairRede;
+    let registro;
     const consultas = window.estudioConsultas({
         api, icon, paths, esc, toast, root, fmt, queryPeople, invalidar,
         objetivos: consultasAvulsas,
@@ -163,7 +150,7 @@ window.estudioAcervo = function ({
         },
     });
     const casos = window.estudioCasos({
-        api, esc, icon, day, field, caseIdentity, compactDocument, normalizeText, consultas, goals,
+        api, esc, icon, day, field, caseIdentity, compactDocument, normalizeText, consultas, goals, toast,
         primeiroCaso: inicioInvestigacao,
         // A mesma função de iniciais da gaveta de Adicionar (estudio-alvo-ui.js), exposta pelo módulo.
         iniciais: valor => window.EstudioAlvos?.iniciais(valor) || "",
@@ -180,8 +167,6 @@ window.estudioAcervo = function ({
     function leave() {
         epoch++;
         casos.sair();
-        sairRede?.();
-        sairRede = null;
         clearTimeout(delay);
         closePanel();
         root.hidden = true;
@@ -203,26 +188,7 @@ window.estudioAcervo = function ({
             <div class="goals">${objetivos}</div></section>`;
     }
     function home() {
-        // Os atalhos fáceis continuam todos, inclusive o Imóvel Rural.
-        const objetivos = consultasAvulsas.map((g, i) => action("goal:" + i,
-            `<span class="inicioRedeIcone">${icon(g.icon)}</span>${esc(g.nome)}`, "", `data-goal="${g.key}"`)).join("");
-        const botao = '<button class="primary">Investigar</button>';
-        const emolumentos = action("fees:3", "Ver Emolumentos " + arrow);
-        const imoveis = property.map(([titulo, detalhe], i) => action("fees:" + i,
-            `<span class="inicioRegistroIcone">${icon(["home", "doc", "certificate"][i])}</span>${pair(titulo, detalhe)}${arrow}`, "line")).join("");
-        const destaques = highlights.map(([titulo, detalhe, arquivo], i) => action("highlight:" + i,
-            `<span class="provider"><img src="${arquivo}" alt=""></span>${pair(titulo, detalhe)}${arrow}`, "line")).join("");
-        return `<div class="inicioRede">
-            <section><h1>Quem você quer investigar?</h1><form id="quick">${field("Nome, CPF ou CNPJ", "target", botao)}</form></section>
-            ${estudioRedeInicio.montagem()}
-            <section class="inicioRedeObjetivos"><h2>O Que Você Quer Saber</h2><div class="goals">${objetivos}</div></section>
-            <section class="inicioRedeAgora"><h2>Agora na Sua Rede</h2><div data-rede-agora aria-live="polite"></div></section>
-        </div>
-        <div class="inicioRedeResumo">
-            <section>${heading("Casos Recentes", link("#casos", "Ver Todos " + arrow))}<div class="box" id="recent" aria-live="polite"></div></section>
-            <section>${heading("Registro de Imóveis", emolumentos)}<div class="box">${imoveis}</div></section>
-            <section>${heading("Consultas em Destaque", link("#consultas", "Ver Todas " + arrow))}<div class="box">${destaques}</div></section>
-        </div>`;
+        return estudioInicio.montagem({ icon, field });
     }
     const phoneLabel = (value) => value.replace(/^(\d{2})(\d{4,5})(\d{4})$/, "($1) $2-$3");
     function caseIdentity(c) {
@@ -238,29 +204,12 @@ window.estudioAcervo = function ({
         return [tituloEstudio(name) || "Caso " + c.id, pending[c.alvo_tipo] || [category(c), doc].filter(Boolean).join(" ")];
     }
     const status = (s) =>
-        `<span class="tag">${states[s] || states.andamento}</span>`;
-    function recentCase(c) {
-        const [name, detail] = caseIdentity(c);
-        return link("#resumo/" + Number(c.id),
-            casos.avatar(c) + pair(name, detail) + '<span class="sub when">' + day(c.updated_at) + "</span>",
-            "line", `aria-label="Abrir caso ${esc(name)}" title="${esc(detail)}"`);
-    }
-    function recentCases() {
-        const box = $("#recent");
-        const { aguardar, barra, caixa, linha, repetir } = esqueletoEstudio;
-        return aguardar(box, api("/lista?modo=recentes"), {
-            nome: "casos recentes",
-            desenhar: () => repetir(4, () => linha(`${caixa(40)}<span class="es-texto">${barra("72%")}${barra("54%")}</span>
-                <span class="when">${barra(72)}</span>`, "line")),
-            pronto(data) {
-                box.innerHTML = data.casos.slice(0, 4).map(recentCase).join("") ||
-                    empty("Comece com um CPF ou CNPJ para abrir seu primeiro caso.") + action("new", "Novo Caso");
-            },
-            erro(err) {
-                box.innerHTML = empty(err.message) + action("reloadCases", "Tentar novamente");
-            },
-        });
-    }
+        `<span class="tag">${s === "arquivado" ? "Arquivado" : states[s] || states.andamento}</span>`;
+    // Mais Ações do Resumo, no padrão do menu da Ficha. A linha de Casos não tem menu (#787).
+    const maisAcoes = (c) => `<details class="vOptions resumoMais"><summary aria-label="Mais Ações">${icon("more")}</summary><div>
+        ${c.membros ? action("responsavel", icon("users") + "Definir Responsável", "link", 'aria-haspopup="dialog"') : ""}
+        ${action(c.arquivado ? "desarquivar" : "arquivar", icon("arquivo") + (c.arquivado ? "Desarquivar Caso" : "Arquivar Caso"))}
+        </div></details>`;
     const types = { "": "Todos", PF: "Pessoas Físicas", PJ: "Empresas" };
     const compactList = matchMedia("(max-width: 374px)");
     const searchHint = () => compactList.matches ? "Buscar" : "Buscar pessoas";
@@ -486,12 +435,11 @@ window.estudioAcervo = function ({
                         "primary", 'aria-label="Adicionar Alvo" aria-haspopup="dialog"'),
                 });
                 document.querySelector("#studioActions [data-act=newPerson]").onclick = newPerson;
+            } else if (activeRoute === "inicio") {
+                // O Novo Caso é um dos atalhos do Início.
+                setHeader("Início", { isHome: true, pageTitle: false });
             } else {
-                setHeader(activeRoute === "inicio" ? "Início" : "Casos", {
-                    isHome: activeRoute === "inicio",
-                    pageTitle: activeRoute !== "inicio",
-                    actions: action("new", icon("plus") + "Novo Caso", "primary", 'aria-haspopup="dialog"'),
-                });
+                setHeader("Casos", { actions: action("new", icon("plus") + "Novo Caso", "primary", 'aria-haspopup="dialog"') });
                 document.querySelector("#studioActions [data-act=new]").onclick = () => openNew();
             }
             if (activeRoute === "casos") return casos.mostrar(main);
@@ -500,12 +448,8 @@ window.estudioAcervo = function ({
                 $("#search").value = peopleQuery;
                 return peopleList();
             }
-            main.classList.add("inicioRedePagina");
-            sairRede = estudioRedeInicio.ligar({
-                area: $(".redeInicio"), agora: $("[data-rede-agora]"), api, esc, icon,
-                consultarPessoa: consultas.consultarPessoa, observarLotes: consultas.observarLotes,
-            });
-            return recentCases();
+            main.classList.add("inicioPagina");
+            return estudioInicio.ligar({ area: main, api, esc, icon, avatar: casos.avatar, identidade: caseIdentity, nome: tituloEstudio });
         } catch (e) {
             if (turn === epoch)
                 ($("#recent") || main).innerHTML =
@@ -580,13 +524,62 @@ window.estudioAcervo = function ({
     function renderCase() {
         const c = caseData;
         $("#workspace").innerHTML =
-            `<div class="flex caseTitle" data-caso-atual="${Number(c.id)}" data-caso-nome="${esc(c.nome)}">${folderArt}<h1 class="grow">${esc(tituloEstudio(c.nome))}</h1>${status(c.layout.situacao)}</div>
+            `<div class="flex caseTitle" data-caso-atual="${Number(c.id)}" data-caso-nome="${esc(c.nome)}">${folderArt}<h1 class="grow">${esc(tituloEstudio(c.nome))}</h1>${status(c.arquivado ? "arquivado" : c.layout.situacao)}${maisAcoes(c)}</div>
  <div class="worknext">${icon("flag")}<div class="grow stack"><b>${c.layout.situacao === "concluido" ? "Encerramento" : "Próxima ação"}</b>${esc(c.layout.tarefa || "Defina o próximo passo do caso.")}</div>${action("task", "Editar", "link", 'aria-haspopup="dialog"')}</div>
  <div class="cols"><div>${heading("Pessoas e Empresas", action("addCaseTarget", icon("plus") + "Adicionar ao Caso", "primary", 'aria-haspopup="dialog"'))}<div class="box paths" id="casePeople" aria-live="polite"></div>
  ${action("attach", icon("busca") + "Escolher Ficha Existente")}
  <div class="notebook">${heading("Anotações", action("note", c.layout.nota ? "Editar" : "Anotar", "link", 'aria-haspopup="dialog"'))}<div class="note">${esc(c.layout.nota || "Registre aqui o que já foi verificado.")}</div></div></div>
  <div>${heading("Ligações no Caso")}<div class="box" id="caseLinks" aria-live="polite">${linksInCase(c)}</div></div></div>`;
         renderMembers(c);
+        const menu = $(".resumoMais");
+        menu.onkeydown = (e) => {
+            if (e.key !== "Escape" || !menu.open) return;
+            menu.open = false;
+            menu.querySelector("summary").focus();
+        };
+    }
+    // Arquivar não apaga nada: o caso continua abrindo por aqui e pelo link.
+    async function arquivarCaso(arquivado, c = caseData, desfazendo = false) {
+        const r = await api("/caso/" + c.id, { arquivado }, "PATCH");
+        c.arquivado = r.arquivado;
+        if (caseData !== c || activeRoute !== "resumo") return;
+        renderCase();
+        $(".resumoMais summary").focus({ preventScroll: true });
+        if (!desfazendo) toast(arquivado ? "Caso arquivado" : "Caso desarquivado", () => arquivarCaso(!arquivado, c, true).catch((e) => toast(e.message)));
+    }
+    function definirResponsavel() {
+        const d = openPanel("responsavel"), c = caseData;
+        const corpo = document.createElement("div");
+        corpo.className = "modoEstudio";
+        corpo.innerHTML = `<fieldset><legend>Responsável</legend><div class="mt" id="responsavelCaso">
+            ${c.membros.map((m) => `<button type="button" data-membro="${Number(m.id)}" aria-pressed="${m.id === c.responsavel?.id}">${esc(m.nome)}</button>`).join("")}
+            </div></fieldset><div role="alert" class="derr"></div>`;
+        const botoes = corpo.querySelectorAll("[data-membro]");
+        for (const botao of botoes) botao.onclick = () => {
+            for (const item of botoes) item.setAttribute("aria-pressed", String(item === botao));
+        };
+        corpo.append(estudioModos.contexto(tituloEstudio(c.nome)));
+        const salvar = estudioModos.botao("Salvar no Caso");
+        salvar.dataset.act = "salvarResponsavel";
+        d.el.classList.remove("drawer");
+        gaveta.abrir({
+            titulo: "Responsável", apoio: "Definir", selo: estudioModos.selo("users"), tamanho: "menor", corpo, pe: salvar,
+            origem: $(".resumoMais summary"),
+        });
+        corpo.querySelector("[aria-pressed=true]")?.focus({ preventScroll: true });
+    }
+    async function salvarResponsavel(d) {
+        const c = caseData, corpo = $("#responsavelCaso").closest(".modoEstudio");
+        corpo.inert = true;
+        try {
+            const r = await api("/caso/" + c.id, { responsavel: Number($("#responsavelCaso [aria-pressed=true]").dataset.membro) }, "PATCH");
+            if (caseData !== c) return;
+            Object.assign(c, { responsavel: r.responsavel, membros: r.membros });
+            if (d === dialogState) closePanel();
+            toast("Responsável: " + r.responsavel.nome);
+        } finally {
+            corpo.inert = false;
+        }
     }
     function closePanel() {
         gaveta.dispensar();
@@ -609,7 +602,7 @@ window.estudioAcervo = function ({
         const voltar = d.step === 2 ? () => review(d) : d.step === 1 ? () => pickPerson(d) : d.voltar;
         d.el.classList.add("drawer");
         gaveta.abrir({
-            titulo: title, apoio: d.mode === "property" ? property[0][1] : "",
+            titulo: title, apoio: d.mode === "property" ? previa[1] : "",
             corpo, pe, selo: selo.content, tamanho: steps ? "largo" : "menor", voltar,
         });
     }
@@ -694,8 +687,8 @@ window.estudioAcervo = function ({
         );
     }
     let fees;
-    async function propertyPanel(i) {
-        const d = openPanel("fees", { service: i });
+    async function propertyPanel() {
+        const d = openPanel("fees");
         function exibir(valores) {
             fees = valores;
             d.uf = Object.keys(fees).includes("SP") ? "SP" : Object.keys(fees)[0];
@@ -711,42 +704,24 @@ window.estudioAcervo = function ({
                 alvo.querySelector(".fees").remove();
                 const aviso = alvo.querySelector(".derr");
                 aviso.textContent = error.message;
-                aviso.insertAdjacentHTML("afterend", action("fees:" + i, "Tentar novamente"));
+                aviso.insertAdjacentHTML("afterend", action("fees:0", "Tentar novamente"));
             },
         });
     }
+    // A Pesquisa Prévia: o emolumento de referência do estado antes de escolher a Ficha.
     function renderFees(d, espera = false) {
-        const data = espera ? null : fees[d.uf],
-            towns = Object.keys(data?.municipios || {}).sort((a, b) => a.localeCompare(b, "pt-BR"));
-        d.city = d.city || towns[0];
-        const values = espera ? [] : [
-            data.previa,
-            data.municipios[d.city]?.visualizacao,
-            data.municipios[d.city]?.certidao,
-        ];
-        const options = (items, value) =>
-            items.map((v) => `<option ${v === value ? "selected" : ""}>${esc(v)}</option>`).join("");
+        const valor = espera ? null : fees[d.uf].previa;
         const { barra, caixa } = esqueletoEstudio;
-        const campo = (id, items, valor) => espera ? caixa("100%", 46) : `<select id="${id}">${options(items, valor)}</select>`;
-        const i = d.service;
+        const estados = Object.keys(fees || {}).map((v) => `<option ${v === d.uf ? "selected" : ""}>${esc(v)}</option>`).join("");
         panel(
             d,
-            i === 3 ? "Emolumentos" : property[i][0],
-            `<div class="fees${espera ? " es-taxas" : ""}"><p>${["Localize matrículas que mencionam um CPF ou CNPJ no estado escolhido.", "Consulte o custo de visualizar a imagem da matrícula.", "Consulte o custo da certidão digital de inteiro teor.", "Compare os valores de referência do registro de imóveis."][i]}</p>
- <div class="feegrid"><label>Estado${campo("uf", Object.keys(fees || {}), d.uf)}</label>${i === 0 ? "" : `<label>Município${campo("city", towns, d.city)}</label>`}</div>
- ${["Pesquisa Prévia " + (espera ? barra(20) : esc(d.uf)), "Visualização de Matrícula", "Certidão de Inteiro Teor"].map((v, j) => (i === 3 || i === j ? `<div class="amount"><span>${v}</span><b>${espera ? barra(78) : Number(values[j]) > 0 ? Number(values[j]).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Sem referência"}</b></div>` : "")).join("")}
- <p>ONR / RI Digital. ${i === 0 ? "" : "Referência do 1º registro de imóveis em " + (espera ? barra(86) : esc(data.medido_em?.split("-").reverse().join("/"))) + ". "}O valor final depende do cartório e do plano. Confira antes de confirmar.</p></div>`,
-            action("close", "Fechar") +
-                (i === 3
-                    ? ""
-                    : i === 0
-                      ? action("property", "Escolher Ficha", "primary")
-                      : link(
-                            "/app/consultas?fonte=" + property[i][2],
-                            "Ir para consultas " + arrow,
-                            "primary",
-                        )),
-            i === 3 ? "" : drawings[i],
+            previa[0],
+            `<div class="fees${espera ? " es-taxas" : ""}"><p>Localize matrículas que mencionam um CPF ou CNPJ no estado escolhido.</p>
+ <div class="feegrid"><label>Estado${espera ? caixa("100%", 46) : `<select id="uf">${estados}</select>`}</label></div>
+ <div class="amount"><span>Pesquisa Prévia ${espera ? barra(20) : esc(d.uf)}</span><b>${espera ? barra(78) : Number(valor) > 0 ? Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Sem referência"}</b></div>
+ <p>ONR / RI Digital. O valor final depende do cartório e do plano. Confira antes de confirmar.</p></div>`,
+            action("close", "Fechar") + action("property", "Escolher Ficha", "primary"),
+            drawings[0],
         );
     }
     function choose(mode, g = null) {
@@ -762,7 +737,7 @@ window.estudioAcervo = function ({
         pickPerson(d);
     }
     function flowPanel(d, content, foot) {
-        const title = d.mode === "attach" ? "Adicionar ao Caso" : property[0][0];
+        const title = d.mode === "attach" ? "Adicionar ao Caso" : previa[0];
         panel(
             d,
             title,
@@ -993,11 +968,8 @@ window.estudioAcervo = function ({
                 await consultas.open(i);
                 break;
             case "fees":
-                if (i === 1 || i === 2) {
-                    await consultas.open(i === 1 ? 0 : 4);
-                    break;
-                }
-                await propertyPanel(i);
+                if (i === 1) await consultas.open(0);
+                else await propertyPanel();
                 break;
             case "property":
                 choose("property", 1);
@@ -1008,6 +980,17 @@ window.estudioAcervo = function ({
                 break;
             case "commit":
                 await commit(d);
+                break;
+            case "arquivar":
+            case "desarquivar":
+                await arquivarCaso(name === "arquivar");
+                break;
+            case "responsavel":
+                $(".resumoMais").open = false;
+                definirResponsavel();
+                break;
+            case "salvarResponsavel":
+                await salvarResponsavel(d);
                 break;
             case "retryLinks":
                 await loadLinks(caseData);
@@ -1042,9 +1025,6 @@ window.estudioAcervo = function ({
             case "result":
                 await result(d);
                 break;
-            case "reloadCases":
-                await recentCases();
-                break;
             case "peopleType":
                 peopleType = param;
                 $("#mobileFilter").value = peopleType;
@@ -1066,6 +1046,8 @@ window.estudioAcervo = function ({
         }
     }
     root.onclick = async (e) => {
+        const menu = $(".resumoMais[open]");
+        if (menu && !menu.querySelector("div").contains(e.target) && !menu.querySelector("summary").contains(e.target)) menu.open = false;
         const btn = e.target.closest("[data-act]");
         if (!btn) {
             if (e.target.closest("a") && dialogState) closePanel();
@@ -1076,10 +1058,9 @@ window.estudioAcervo = function ({
         if (btn.dataset.act === "newPerson") return newPerson();
         const [acao, indice] = btn.dataset.act.split(":");
         if (acao === "goal") return consultas.familias.buscar(consultasAvulsas[indice].key, $("#target").value.trim());
-        if (acao === "highlight") return consultas.familias.destaque(Number(indice), $("#target").value.trim());
         const d = dialogState;
         if (d) d.el.querySelector(".derr").textContent = "";
-        if (d || !["task", "note", "fees", "new", "clue", "attach"].includes(acao)) btn.disabled = true;
+        if (d || !["task", "note", "fees", "new", "clue", "attach", "responsavel"].includes(acao)) btn.disabled = true;
         try {
             await dispatch(btn.dataset.act, d);
         } catch (err) {
@@ -1130,13 +1111,10 @@ window.estudioAcervo = function ({
             d.choice = el.value;
             $("[data-act=result]").textContent = d.choice === "" ? "Ver resultado" : "Revisar fonte";
         }
-        if (el.id === "uf" || el.id === "city") {
-            if (el.id === "uf") {
-                d.uf = el.value;
-                d.city = null;
-            } else d.city = el.value;
+        if (el.id === "uf") {
+            d.uf = el.value;
             renderFees(d);
-            $("#" + el.id).focus();
+            $("#uf").focus();
         }
     };
     // Um único atalho de busca para Casos, Consultas e seu histórico.

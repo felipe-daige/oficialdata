@@ -1050,7 +1050,7 @@ Route::middleware([
                 Route::get('consultas', 'consultas')->name('consultas');
                 // A gaveta da ficha lê estas quatro juntas. Server-Timing mede cada uma.
                 $tempo = \App\Http\Middleware\TempoNoServidor::class;
-                Route::get('rede', 'redeInicio')->middleware($tempo)->name('rede');
+                Route::get('inicio', 'inicio')->middleware($tempo)->name('inicio');
                 Route::post('consultas/alvos', 'alvosConsulta')->middleware($tempo)->name('consultas.alvos');
                 Route::post('consultas/historico', 'historicoConsultas')->name('consultas.historico');
                 Route::get('consultas/fichas', 'fichasConsulta')->name('consultas.fichas');
@@ -1069,6 +1069,7 @@ Route::middleware([
                 Route::get('catalogo/{id}', 'catalogo')->whereNumber('id')->middleware($tempo)->name('catalogo');
                 Route::post('caso/{id}/vinculo', 'vinculo')->whereNumber('id')->name('vinculo');
                 Route::put('caso/{id}', 'salvar')->whereNumber('id')->name('salvar');
+                Route::patch('caso/{id}', 'gerir')->whereNumber('id')->name('gerir');
             });
 
         Route::get('/', [$ctrl, 'index'])->name('index');

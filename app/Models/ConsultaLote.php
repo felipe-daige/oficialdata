@@ -134,13 +134,20 @@ class ConsultaLote extends Model
     }
 
     /**
+     * Alvos que um lote de `gratuitos()` soma no dia: todos quando nada foi cobrado, ou só os alvos
+     * com fonte grátis que o lote misto guardou (`ExecutarLoteAvulsoService`, 24/12/2026).
+     */
+    public const ALVOS_GRATIS = "CASE WHEN creditos_cobrados > 0 THEN COALESCE((resultado_resumo->>'gratis_no_dia')::int, 0) ELSE total_participantes END";
+
+    /**
      * Lotes que o usuário consultou SEM PAGAR — o que o cap de consultas gratuitas conta.
      *
-     * São duas formas, e contar só uma torna o cap contornável trocando de tela:
+     * São três formas, e contar só uma torna o cap contornável trocando de tela:
      *   1. lote do plano `gratuito` (escada antiga);
      *   2. lote à la carte cujo total cobrado foi zero (seleção só de fontes grátis, hoje
      *      `cadastro`) — daí o `ehAvulsoPorFontes` em SQL, que também exclui o clearance
-     *      (plano_id null + fontes null) de cair aqui por engano.
+     *      (plano_id null + fontes null) de cair aqui por engano;
+     *   3. lote à la carte com fonte paga e fonte grátis juntas, pelos alvos de `ALVOS_GRATIS`.
      * Lote em erro não conta (não houve consulta).
      */
     public function scopeGratuitos($query, ?int $planoGratuitoId)
@@ -151,7 +158,8 @@ class ConsultaLote extends Model
                 ->orWhere(fn ($avulso) => $avulso
                     ->whereNull('plano_id')
                     ->whereNotNull('fontes_selecionadas')
-                    ->where('creditos_cobrados', '<=', 0)));
+                    ->where(fn ($custo) => $custo->where('creditos_cobrados', '<=', 0)
+                        ->orWhereNotNull('resultado_resumo->gratis_no_dia'))));
     }
 
     /** Retomadas seguem a origem do lote, inclusive após o fechamento. */

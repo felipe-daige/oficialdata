@@ -54,52 +54,68 @@ test('gratuitas e cortesias preservam a cota, o limite do teste e o peso insufic
     assert.equal(texto('especiais', 2), '2 especiais');
 });
 
-const selo = window.seloCotaHtml;
+// Selo de consumo (24/12/2026): a mesma pílula de <x-selo-consumo>, com as usadas sobre o total.
+const { seloConsumo, seloCota } = window;
 const diaria = { usado: 12, limite: 75, diaria: true, cheia: false, valor: 0.5 };
+const textoSelo = html => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
-test('selo com dados resumidos da Clara mantém dia, ciclo, preço e bloco na dica', () => {
-    const html = selo({ ...diaria, tribunais_por_consulta: 5 });
-    assert.match(html, /<strong>12\/75<\/strong> hoje/);
-    assert.match(html, /--uso-cota: 16%/);
-    assert.match(html, /aria-label="12\/75 usadas hoje.*R\$\s0,50.*meia-noite.*5 tribunais/);
-    assert.doesNotMatch(html, /quotaNote|fullQuota/);
-    const mensal = selo({ ...diaria, diaria: false, eixo: 'especiais', peso: 2, volta_em: '12/01' });
-    assert.match(mensal, /12\/75 especiais usadas no mês.*12\/01/);
-    assert.match(mensal, /quotaNote">2 por alvo/);
-    assert.match(selo({ ...diaria, diaria: false, quando: 'no teste' }), /<\/strong> no teste/);
+test('selo da cota: usadas sobre o total, azul até 79% e âmbar a partir de 80%', () => {
+    const html = seloCota(diaria);
+    assert.equal(textoSelo(html), 'Na Cota 12/75');
+    assert.match(html, /^<span class="seloConsumo" role="img" aria-label="Na Cota, 12 de 75 Usadas Hoje" title="12 de 75 Usadas Hoje">/);
+    assert.match(html, /stroke-dasharray="16 100"/);
+    assert.match(seloCota({ ...diaria, usado: 60 }), /class="seloConsumo seloFim"/);
+    assert.doesNotMatch(seloCota({ ...diaria, usado: 59 }), /seloFim/);
+    assert.match(seloCota({ ...diaria, diaria: false }), /Usadas no Mês/);
+    assert.match(seloCota({ ...diaria, diaria: false, trial: true }), /Usadas no Teste/);
+    // Peso e bloco de tribunais mudam a conta e vão na dica.
+    assert.match(seloCota({ ...diaria, peso: 2, tribunais_por_consulta: 5 }), /title="12 de 75 Usadas Hoje\. Conta 2 por Alvo\. Até 5 Tribunais por Consulta"/);
 });
 
-test('selo preserva o custo quando o saldo não cobre a fonte, há emolumentos ou o teste acabou', () => {
+test('cota acabada fica cinza e a linha passa a mostrar o preço', () => {
     const cheia = { ...diaria, cheia: true, usado: 75 };
-    assert.match(selo(cheia), /fullQuota.*75\/75.*hoje.*quotaNote">R\$\s0,50/);
-    assert.match(selo({ ...cheia, usado: 74, restante: 1, peso: 2 }), /Exige 2 · R\$\s0,50/);
-    assert.match(selo({ ...diaria, cartorio: true }), /quotaNote">Só emolumentos/);
-    assert.match(selo({ ...cheia, cartorio: true }), /quotaNote">A partir de R\$\s0,50/);
-    assert.match(selo({ ...cheia, cartorio: true }, { compacto: true }), /quotaNote">≥ R\$\s0,50/);
-    const compacta = selo({ ...cheia, usado: 74, restante: 1, peso: 2 }, { compacto: true });
-    assert.match(compacta, /aria-label="74\/75 usadas hoje · Exige 2 · R\$\s0,50/);
-    assert.match(compacta, /quotaNote">R\$\s0,50/);
-    const limite = selo({ ...cheia, teto_trial: true });
-    assert.match(limite, /Limite do teste.*quotaNote">R\$\s0,50/);
-    assert.doesNotMatch(limite, /75\/75|data-uso/);
+    const html = seloCota(cheia);
+    assert.match(html, /^<span class="seloPar"><span class="seloConsumo seloAcabou"/);
+    assert.equal(textoSelo(html), 'Cota do Dia Acabou R$ 0,50');
+    assert.equal(textoSelo(seloCota({ ...cheia, usado: 74, restante: 1, peso: 2 })), 'Cota Insuficiente 74/75 R$ 0,50');
+    assert.equal(textoSelo(seloCota({ ...cheia, teto_trial: true })), 'Limite do Teste R$ 0,50');
+    assert.equal(textoSelo(seloCota({ ...cheia, diaria: false })), 'Cota do Mês Acabou R$ 0,50');
+    // O cartório na cota mostra os atos; acabado, o preço é o mínimo.
+    assert.equal(textoSelo(seloCota({ ...diaria, usado: 1, limite: 3, cartorio: true })), 'Cartório 1/3');
+    assert.match(seloCota({ ...diaria, usado: 1, limite: 3, cartorio: true }), /1 de 3 Atos Usados Hoje/);
+    assert.equal(textoSelo(seloCota({ ...cheia, usado: 3, limite: 3, cartorio: true })), 'Cota do Dia Acabou A Partir de R$ 0,50');
 });
 
-test('selo evita repetir o preço do botão de CPF sem ocultar condições e valores diferentes', () => {
+test('selo evita repetir o preço do botão, menos no cartório', () => {
     const cheia = { ...diaria, cheia: true, usado: 75 };
-    const opcoes = { precoNoBotao: 0.5 };
-    const html = selo(cheia, opcoes);
-    assert.doesNotMatch(html, /quotaNote/);
-    assert.match(html, /aria-label="75\/75 usadas hoje · R\$\s0,50/);
-    assert.match(selo(cheia, { precoNoBotao: 1 }), /quotaNote">R\$\s0,50/);
-    assert.match(selo({ ...cheia, cartorio: true }, opcoes), /quotaNote">A partir de R\$\s0,50/);
-    assert.match(selo({ ...cheia, usado: 74, restante: 1, peso: 2 }, opcoes), /quotaNote">Exige 2/);
+    assert.doesNotMatch(seloCota(cheia, { precoNoBotao: 0.5 }), /seloPago/);
+    assert.match(seloCota(cheia, { precoNoBotao: 1 }), /seloPago/);
+    assert.match(seloCota({ ...cheia, limite: 3, usado: 3, cartorio: true }, { precoNoBotao: 0.5 }), /A Partir de/);
 });
 
-test('selo escapa dados do histórico e conserva a descrição quando o contador é incompleto', () => {
-    const rotulo = '"><img src=x>&';
-    assert.equal(selo({ rotulo }), '&quot;&gt;&lt;img src=x&gt;&amp;');
-    assert.equal(selo({ ...diaria, cheia: true, valor: null }, { rotulo: 'Ver preço' }), 'Ver preço');
-    assert.equal(selo({ curto: '10/15' }, { rotulo: '10/15 usadas hoje', compacto: true }), '10/15');
-    assert.doesNotMatch(selo({ ...diaria, rotulo, quando: rotulo, peso: rotulo }), /<img/);
-    assert.match(selo({ ...diaria, usado: 83 }), /--uso-cota: 100%/);
+test('grátis com limite conta as usadas; sem limite diz Ilimitado; preço pago não tem contador', () => {
+    assert.equal(textoSelo(seloConsumo({ tipo: 'gratis', usado: 3, limite: 15 })), 'Grátis 3/15');
+    assert.equal(textoSelo(seloConsumo({ tipo: 'gratis', usado: 15, limite: 15 })), 'Grátis Volta Amanhã');
+    assert.equal(textoSelo(seloConsumo({ tipo: 'gratis', usado: 15, limite: 15 }, { curto: true })), 'Volta Amanhã');
+    assert.equal(textoSelo(seloConsumo({ tipo: 'ilimitado' })), 'Grátis Ilimitado');
+    assert.match(seloConsumo({ tipo: 'ilimitado' }), /seloIlimitado/);
+    assert.equal(textoSelo(seloConsumo({ tipo: 'pago', valor: 3.9 })), 'R$ 3,90');
+    assert.equal(textoSelo(seloConsumo({ tipo: 'pago', valor: 11.62, a_partir: true })), 'A Partir de R$ 11,62');
+    assert.doesNotMatch(seloConsumo({ tipo: 'pago', valor: 3.9 }), /title=|seloApoio/);
+});
+
+test('no topo o nome do eixo fica mesmo no fim, e sem números não se inventa contador', () => {
+    assert.equal(textoSelo(seloConsumo({ tipo: 'cota', palavra: 'Consultas', usado: 18, limite: 75, diaria: true })), 'Consultas 18/75');
+    const fim = seloConsumo({ tipo: 'cota', palavra: 'Consultas', usado: 75, limite: 75, diaria: true });
+    assert.match(fim, /seloAcabou/);
+    assert.equal(textoSelo(fim), 'Consultas 75/75');
+    assert.equal(textoSelo(seloConsumo({ tipo: 'cota' })), 'Na Cota');
+    assert.doesNotMatch(seloConsumo({ tipo: 'cota' }), /seloApoio|title=/);
+    // Usadas a partir do que resta, quando o servidor só manda o restante.
+    assert.equal(textoSelo(seloConsumo({ tipo: 'cota', restante: 70, limite: 75 })), 'Na Cota 5/75');
+});
+
+test('selo escapa o texto que vem do servidor', () => {
+    assert.doesNotMatch(seloConsumo({ tipo: 'cota', palavra: '"><img src=x>', usado: 1, limite: 2 }), /<img/);
+    assert.equal(seloCota(null), '');
 });

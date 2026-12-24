@@ -76,7 +76,7 @@ async function cenario(width, tema) {
     const p = await browser.newPage({ viewport: { width, height }, hasTouch: celular, reducedMotion: "reduce" });
     p.setDefaultTimeout(10000);
     const erros = [], catalogos = [], listas = [], quadros = [];
-    const sim = { casos: exemplos() };
+    const sim = { casos: exemplos(), gerir: [] };
     p.on("pageerror", e => erros.push(e.message));
     await p.addInitScript(valor => localStorage.setItem("od-estudio-tema", valor), tema);
     await p.route("**/*", async r => {
@@ -98,10 +98,6 @@ async function cenario(width, tema) {
         }
         const path = pathname.slice(base.length);
         if (path === "/lista") {
-            if (q.get("modo") === "recentes") {
-                await sim.recentes?.promise;
-                return json({ casos: sim.casos.slice(0, 4) });
-            }
             if (q.get("modo") !== "casos") return json(dados.lista);
             listas.push(Object.fromEntries(q));
             await sim.espera?.promise;
@@ -118,8 +114,23 @@ async function cenario(width, tema) {
         }
         const id = Number(path.split("/").at(-1));
         if (path === "/sincronizar") return json({ mais: false, apos: 0, alterado: false });
-        if (path === "/rede") return json({ alvos: [], descobertas: [], cursor: "0.", recente: null, visiveis: null });
-        if (path === "/resumo/1") return json({ id: 1, nome: "Cobrança", layout: {}, revisao: 4, fichas: [] });
+        if (path === "/inicio") {
+            await sim.recentes?.promise;
+            const casos = sim.casos.slice(0, 3).map(c => ({ ...c, estado: "Em Andamento" }));
+            return json({ casos, voltar: casos, mudancas: [], atalhos: {} });
+        }
+        if (path === "/resumo/1") return json({ id: 1, nome: "Cobrança", layout: {}, revisao: 4, fichas: [], ...sim.resumo });
+        // Arquivar, Desarquivar e Definir Responsável, como EstudioController::gerir.
+        if (/^\/caso\/\d+$/.test(path) && req.method() === "PATCH") {
+            const pedido = req.postDataJSON();
+            sim.gerir.push({ id, ...pedido });
+            const caso = sim.casos.find(c => c.id === id);
+            if ("arquivado" in pedido && caso) Object.assign(caso, pedido.arquivado
+                ? { arquivado: true, situacao: "arquivado" } : { arquivado: false, situacao: "andamento" });
+            const membro = sim.resumo?.membros?.find(m => m.id === pedido.responsavel);
+            if (membro) sim.resumo.responsavel = membro;
+            return json({ arquivado: pedido.arquivado ? antes(0) : null, ...(sim.resumo?.membros ? sim.resumo : {}) });
+        }
         if (path === "/resumo/1/ligacoes") return json({
             rede: { raiz: "raiz", nos: [], arestas: [] }, pistas: [], pessoas: {}, fichas: [],
         });
@@ -157,6 +168,227 @@ async function cenario(width, tema) {
         await pronta();
         await p.mouse.move(width - 2, 2);
     };
+    // Rótulo em cima do dado, numa linha só, e nenhum texto novo abaixo de 14 px.
+    // O valor do achado segue a regra da coluna de hoje: até duas linhas, sem corte.
+    const conferirDado = async (alvo, rotulo, valor, linhasValor = 1) => {
+        const [r, v] = await alvo.locator(":scope > *").evaluateAll(els => els.map(el => {
+            const caixa = el.getBoundingClientRect();
+            const estilo = getComputedStyle(el);
+            return { texto: el.innerText, y: caixa.y, h: caixa.height, linha: parseFloat(estilo.lineHeight), fonte: parseFloat(estilo.fontSize),
+                cortado: el.scrollWidth > el.clientWidth + 1 };
+        }));
+        assert.deepEqual([r.texto, v.texto], [rotulo, valor]);
+        assert.ok(r.y + r.h <= v.y + 1, `${rotulo} em cima de ${valor}`);
+        assert.ok(r.h <= r.linha * 1.5 && !r.cortado, `${rotulo}: uma linha, sem corte`);
+        assert.ok(v.h <= v.linha * (linhasValor + 0.5) && v.texto === valor, `${valor}: até ${linhasValor} linha(s), sem corte`);
+        assert.ok(v.fonte >= 14, `${valor}: ${v.fonte} px`);
+    };
+    const fonteMinima = async seletor => {
+        const menores = await p.locator(seletor).evaluateAll(els => els.flatMap(el => [el, ...el.querySelectorAll("*")])
+            .filter(el => el.checkVisibility() && [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()))
+            .map(el => [el.textContent.trim().slice(0, 30), parseFloat(getComputedStyle(el).fontSize)]).filter(([, f]) => f < 14));
+        assert.deepEqual(menores, [], `${seletor} abaixo de 14 px`);
+    };
+    // Cada texto numa linha só: as caixas do texto têm um único topo.
+    const umaLinha = async seletor => {
+        const quebrados = await p.locator(seletor).evaluateAll(els => els.filter(el => el.checkVisibility()).filter(el => {
+            const andar = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+            const topos = new Set();
+            while (andar.nextNode()) {
+                if (!andar.currentNode.textContent.trim()) continue;
+                const faixa = document.createRange();
+                faixa.selectNodeContents(andar.currentNode);
+                for (const caixa of faixa.getClientRects()) if (caixa.width > 1) topos.add(Math.round(caixa.bottom / 4));
+            }
+            return topos.size > 1;
+        }).map(el => el.textContent.trim()));
+        assert.deepEqual(quebrados, [], `${seletor} quebrando linha`);
+    };
+
+    // Segunda entrega (24/12): Achado na Busca, Responsável e Meus Casos, Arquivados e o aviso de caso repetido.
+    async function segundaEntrega() {
+        sim.casos = exemplos();
+        for (const c of sim.casos) c.responsavel = { id: 1, nome: "Felipe Souza" };
+        sim.casos[1].responsavel = { id: 9, nome: "Bruna Costa" };
+        sim.casos.push({ ...exemplos()[4], id: 8, nome: "Contrato Antigo", situacao: "arquivado", arquivado: true,
+            andamento: null, responsavel: { id: 1, nome: "Felipe Souza" } });
+        sim.casos[0].achados_busca = [{ chave: "cadastro_quod", valor: endereco }];
+        sim.casos[5].achados_busca = [{ chave: "cadastro", valor: "Rua das Acácias, 1.200, Sorocaba/SP" }];
+        await ir("casos");
+        await pronta();
+        const filtrosVisiveis = () => p.locator("[data-filtro]:visible").evaluateAll(els => els.map(el => el.firstChild.textContent));
+        assert.deepEqual(await filtrosVisiveis(),
+            ["Todos", "Meus Casos", "Com Novidade", "Consultando", "Parados", "Concluídos", "Arquivados"]);
+        assert.equal(await p.innerText("[data-filtro=meus] span"), "5");
+        assert.equal(await p.innerText("[data-filtro=arquivados] span"), "1");
+        assert.equal(await p.innerText("[data-filtro=todos] span"), "6");
+        assert.equal(await linha(8).count(), 0, "O arquivado sai da lista padrão");
+        await conferirDado(linha(2).locator(".casoResponsavel"), "Responsável", "Bruna Costa");
+        await conferirDado(linha(1).locator(".casoResponsavel"), "Responsável", "Felipe Souza");
+        await umaLinha("[data-filtro]");
+        // Meus Casos: os casos sem outro Responsável.
+        await p.click("[data-filtro=meus]");
+        await p.waitForFunction(() => !document.querySelector('tr[data-caso="2"]') && document.querySelector('tr[data-caso="1"]'));
+        assert.equal(listas.at(-1).situacao, "meus");
+        assert.equal(await p.locator("tr[data-caso]").count(), 5);
+        await p.evaluate(() => window.scrollTo(0, 0));
+        await print("meus-casos");
+        // Arquivados: o caso continua inteiro, com Desarquivar na própria linha.
+        await p.click("[data-filtro=arquivados]");
+        await linha(8).waitFor();
+        assert.equal(await p.locator("tr[data-caso]").count(), 1);
+        assert.equal(await linha(8).locator(".casoEstado b").innerText(), "Arquivado");
+        assert.equal(await linha(8).locator(".casoNovo").count(), 0);
+        const desarquivar = linha(8).getByRole("button", { name: "Desarquivar" });
+        await conferirCor(desarquivar, "var(--blue)");
+        await fonteMinima("tr[data-caso='8'] .casoDesarquivar");
+        await umaLinha("tr[data-caso='8'] .casoEstado > *");
+        await print("arquivados");
+        await desarquivar.click();
+        const aviso = p.locator("#toast:not([hidden])");
+        await aviso.waitFor();
+        assert.deepEqual(sim.gerir.at(-1), { id: 8, arquivado: false });
+        assert.equal(new URL(p.url()).hash, "#casos", "Desarquivar não abre o Quadro");
+        assert.match(await aviso.innerText(), /Caso desarquivado\s*Desfazer/);
+        await p.locator("#results:not([aria-busy])").waitFor();
+        assert.equal(await p.locator("[data-filtro=arquivados]:visible").count(), 1, "O filtro escolhido continua à vista");
+        await fonteMinima("#toast");
+        await umaLinha("#toast");
+        await print("toast");
+        await aviso.getByRole("button", { name: "Desfazer" }).click();
+        await linha(8).waitFor();
+        assert.deepEqual(sim.gerir.at(-1), { id: 8, arquivado: true });
+        // Busca pelo que foi achado: o caso entra pelo endereço e a linha diz o que casou.
+        await p.click("[data-filtro=todos]");
+        await p.fill("#caseSearch", "Acácias");
+        await p.waitForFunction(() => document.querySelectorAll("tr[data-caso]").length === 2);
+        assert.deepEqual(await p.locator("tr[data-caso]").evaluateAll(els => els.map(el => Number(el.dataset.caso))), [1, 6]);
+        await conferirDado(linha(1).locator(".casoAchadoTexto"), "Achado na Busca", endereco, 2);
+        assert.ok(await linha(1).locator(".casoAchado b").evaluate(el => el.scrollHeight <= el.clientHeight + 1), "Endereço inteiro");
+        assert.equal(await linha(6).locator(".casoAchado[data-busca] b").innerText(), "Rua das Acácias, 1.200, Sorocaba/SP");
+        assert.equal(await linha(1).locator(".casoAchado time").count(), 0);
+        await p.evaluate(() => window.scrollTo(0, 0));
+        await print("busca-endereco");
+        // Quem casa pelo nome mostra o último achado de sempre.
+        await p.fill("#caseSearch", "Marina");
+        await p.waitForFunction(() => !document.querySelector(".casoAchado[data-busca]") && document.querySelector('tr[data-caso="1"]'));
+        await p.fill("#caseSearch", "");
+        await pronta();
+
+        // Resumo: Mais Ações com Definir Responsável e Arquivar Caso, e o aviso com Desfazer.
+        sim.resumo = { membros: [{ id: 1, nome: "Felipe Souza" }, { id: 9, nome: "Bruna Costa" }], responsavel: { id: 1, nome: "Felipe Souza" } };
+        await ir("resumo/1");
+        await p.locator(".caseTitle").waitFor();
+        const menu = p.locator(".resumoMais");
+        await menu.getByRole("button", { name: "Mais Ações" }).or(menu.locator("summary")).first().click();
+        const itens = menu.locator("div button");
+        assert.deepEqual(await itens.allInnerTexts(), ["Definir Responsável", "Arquivar Caso"]);
+        await fonteMinima(".resumoMais > div");
+        await umaLinha(".resumoMais > div button");
+        // O menu abre inteiro dentro da tela, também no celular.
+        const caixaMenu = await menu.locator("div").boundingBox();
+        assert.ok(caixaMenu.x >= 0 && caixaMenu.x + caixaMenu.width <= width, `Menu fora da tela: ${JSON.stringify(caixaMenu)}`);
+        const [titulo, mais] = await Promise.all([p.locator(".caseTitle h1").boundingBox(), menu.locator("summary").boundingBox()]);
+        assert.ok(mais.y < titulo.y + titulo.height, "O menu fica na linha do título");
+        await print("menu");
+        await p.keyboard.press("Escape");
+        assert.equal(await menu.evaluate(el => el.open), false);
+        await menu.locator("summary").click();
+        await itens.filter({ hasText: "Arquivar Caso" }).click();
+        await aviso.waitFor();
+        assert.match(await aviso.innerText(), /Caso arquivado\s*Desfazer/);
+        assert.deepEqual(sim.gerir.at(-1), { id: 1, arquivado: true });
+        assert.equal(await p.locator(".caseTitle .tag").innerText(), "Arquivado");
+        assert.equal(new URL(p.url()).hash, "#resumo/1", "Arquivar não fecha o caso");
+        await aviso.getByRole("button", { name: "Desfazer" }).click();
+        await p.waitForFunction(() => document.querySelector(".caseTitle .tag")?.textContent === "Em Andamento");
+        assert.deepEqual(sim.gerir.at(-1), { id: 1, arquivado: false });
+        await menu.locator("summary").click();
+        await itens.filter({ hasText: "Definir Responsável" }).click();
+        const escolha = p.locator("dialog[open] #responsavelCaso");
+        await escolha.waitFor();
+        assert.deepEqual(await escolha.locator("button").allInnerTexts(), ["Felipe Souza", "Bruna Costa"]);
+        assert.equal(await escolha.locator("[aria-pressed=true]").innerText(), "Felipe Souza");
+        await escolha.getByRole("button", { name: "Bruna Costa" }).click();
+        await p.click("dialog[open] [data-act=salvarResponsavel]");
+        await p.locator("dialog[open]").waitFor({ state: "detached" });
+        assert.deepEqual(sim.gerir.at(-1), { id: 1, responsavel: 9 });
+        assert.match(await aviso.innerText(), /Responsável: Bruna Costa/);
+        // Sem outro membro na conta, o menu só arquiva.
+        sim.resumo = {};
+        await ir("casos");
+        await pronta();
+        await ir("resumo/1");
+        await p.locator(".caseTitle").waitFor();
+        await menu.locator("summary").click();
+        assert.deepEqual(await itens.allInnerTexts(), ["Arquivar Caso"]);
+        await p.keyboard.press("Escape");
+
+        // Aviso de caso repetido, dentro da mesma gaveta, sem modal novo.
+        await ir("casos");
+        await pronta();
+        const casoAberto = { id: 1, nome: "Cobrança", pessoa: marina.nome,
+            ultimo_achado: { chave: "cadastro_quod", rotulo: "Endereço Mais Recente", valor: endereco } };
+        await p.route("**/estudio/alvos/previa", r => {
+            const { valor } = r.request().postDataJSON();
+            if (valor.replace(/\D/g, "") === marina.documento) return r.fulfill({ json: { tipo: "cpf",
+                existente: { id: marina.id, nome: marina.nome, documento: marina.documento, casos: 1 }, caso_aberto: casoAberto } });
+            return r.fulfill({ json: { tipo: "placa", caso_aberto: { id: 4, nome: "Veículo", pessoa: null, ultimo_achado: null } } });
+        });
+        const novos = [];
+        await p.route("**/estudio/novo", r => {
+            novos.push(r.request().postDataJSON());
+            return r.fulfill({ json: { id: 31, nome: "Cobrança", rede: { raiz: "raiz", nos: [{ id: "raiz", rotulo: marina.nome, estado: "raiz" }], arestas: [] },
+                pessoas: {}, pistas: [], historico: [], layout: {}, revisao: 0, reaberto: false } });
+        });
+        await p.click("#studioActions [data-act=new]");
+        await p.fill("dialog[open] #alvoValor", marina.documento);
+        const repetido = p.locator("dialog[open] .alvoRepetido");
+        await repetido.waitFor();
+        const primeiro = marina.nome.split(" ")[0];
+        assert.equal(await repetido.locator(".alvoAviso").innerText(), `${primeiro} já tem um caso aberto`);
+        await conferirCor(repetido.locator(".alvoAviso"), "var(--amb)");
+        assert.deepEqual((await repetido.locator(".dado .tx").allInnerTexts()).map(t => t.split("\n")),
+            [["Caso", "Cobrança"], ["Último Achado", endereco]]);
+        const pe = p.locator("dialog[open] .pe");
+        assert.equal(await pe.locator(".alvoPrincipal").innerText(), "Abrir Caso");
+        assert.equal(await pe.locator(".alvoSecundario").innerText(), "Criar Mesmo Assim");
+        assert.equal(await p.locator("dialog[open]").count(), 1, "Sem modal novo");
+        await fonteMinima("dialog[open] .alvoRepetido");
+        await umaLinha("dialog[open] .pe button");
+        await umaLinha("dialog[open] .alvoRepetido small");
+        await print("repetido");
+        // Abrir Caso leva ao caso que já existe, sem criar outro.
+        await pe.locator(".alvoPrincipal").click();
+        await p.waitForURL("**/estudio#caso/1");
+        await p.locator("dialog.gaveta[open]").waitFor({ state: "detached" });
+        assert.deepEqual(novos, []);
+        // Criar Mesmo Assim nunca é bloqueado e não reabre o caso anterior.
+        await ir("casos");
+        await pronta();
+        await p.click("#studioActions [data-act=new]");
+        await p.fill("dialog[open] #alvoValor", marina.documento);
+        await repetido.waitFor();
+        await pe.locator(".alvoSecundario").click();
+        await p.waitForURL("**/estudio#caso/31");
+        assert.equal(novos.length, 1);
+        assert.equal(novos[0].documento, marina.documento);
+        assert.equal(novos[0].repetido, true);
+        // Placa: o mesmo aviso, pelo veículo.
+        await ir("casos");
+        await pronta();
+        await p.click("#studioActions [data-act=new]");
+        await p.fill("dialog[open] #alvoValor", "BRA2E19");
+        await repetido.waitFor();
+        assert.equal(await repetido.locator(".alvoAviso").innerText(), "Este veículo já tem um caso aberto");
+        assert.match(await repetido.locator(".dado").last().innerText(), /Nenhum Achado/);
+        await p.keyboard.press("Escape");
+        await p.locator("dialog.gaveta[open]").waitFor({ state: "detached" });
+        await p.unroute("**/estudio/alvos/previa");
+        await p.unroute("**/estudio/novo");
+        sim.resumo = {};
+    }
+
     // Cada controle leva a um único destino, sem gaveta de consulta e sem sair da página.
     const destino = async (acao, hash, quadroDe) => {
         const pedido = quadroDe && p.waitForRequest(r => r.method() === "POST" && r.url().endsWith(base + "/caso/" + quadroDe));
@@ -580,20 +812,20 @@ async function cenario(width, tema) {
     }];
     sim.recentes = Promise.withResolvers();
     await ir("inicio");
-    // No celular o Início não mostra Casos Recentes: a lista existe, mas fica fora da tela.
-    const recentesEspera = p.locator("#recent[data-esqueleto] .es-linha");
+    // No celular o Início não mostra Continuar de Onde Parou: a lista existe, mas fica fora da tela.
+    const recentesEspera = p.locator(".inicioCorpo[data-esqueleto] #recent .es-linha");
     const estado = width > 760 ? "visible" : "attached";
     await recentesEspera.first().waitFor({ state: estado });
-    assert.equal(await recentesEspera.count(), 4);
+    assert.equal(await recentesEspera.count(), 3);
     const reservado = (await p.locator("#recent").boundingBox())?.height;
     sim.recentes.resolve();
-    await p.locator("#recent:not([aria-busy]) a").first().waitFor({ state: estado });
+    await p.locator(".inicioCorpo:not([aria-busy]) #recent a").first().waitFor({ state: estado });
     const carregado = (await p.locator("#recent").boundingBox())?.height;
     if (width > 760) assert.ok(Math.abs(reservado - carregado) <= 2, `Recentes: ${reservado} para ${carregado}`);
     else assert.equal(await p.locator("#recent").isVisible(), false);
-    // Casos Recentes, no Início, fica como estava: o ícone do tipo de alvo.
+    // Continuar de Onde Parou, no Início, mostra só o ícone do tipo de alvo.
     assert.deepEqual(await p.locator("#recent .casoAvatar").evaluateAll(els => els.map(el => el.dataset.tipo)),
-        ["PF", "PJ", "veiculo", "telefone"]);
+        ["PF", "PJ", "veiculo"]);
     assert.equal(await p.locator("#recent .casoAvatar[data-iniciais], #recent .casoNovo").count(), 0);
     assert.deepEqual(await objetivos(), [...familias, "rural"]);
     // Um caso anterior do mesmo documento é reaberto pelo ID, sem criar outro: a gaveta única
@@ -628,6 +860,7 @@ async function cenario(width, tema) {
     // O quadro abre com o caso devolvido, sem buscar de novo nem pedir outro caso.
     await p.waitForFunction(() => /Cobrança/.test(document.querySelector("#studioHeading")?.textContent || ""));
     assert.ok(!quadros.includes(12));
+    await segundaEntrega();
     assert.deepEqual(erros, []);
     await p.close();
     console.log(width, tema, "Casos, cliques, teclado, famílias, dicas e destinos OK");
@@ -639,7 +872,7 @@ function window_iniciais(nome) {
 }
 
 try {
-    for (const width of [390, 1280]) for (const tema of ["light", "dark"]) await cenario(width, tema);
+    for (const width of [390, 1280, 1440]) for (const tema of ["light", "dark"]) await cenario(width, tema);
 } finally {
     await browser.close();
 }

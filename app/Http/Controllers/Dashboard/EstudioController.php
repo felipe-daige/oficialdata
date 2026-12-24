@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Dashboard;
 
+use App\Models\AccountMember;
 use App\Models\ConsultaLote;
 use App\Models\Investigacao;
+use App\Models\User;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\CaminhoDiretoResolver;
 use App\Services\Consultas\Cartorio\EmolumentosOnr;
@@ -20,9 +22,9 @@ use App\Services\Investigacao\FontesInvestigacaoCompleta;
 use App\Services\Investigacao\ListaCasosEstudio;
 use App\Services\Investigacao\LoteEstudio;
 use App\Services\Investigacao\PontePessoaEstudio;
-use App\Services\Investigacao\RedeInicioEstudio;
 use App\Services\Investigacao\ResolverAlvoPorSemente;
 use App\Services\Investigacao\SincronizarAcervo;
+use App\Services\Monitoramento\MonitoramentoEstudio;
 use App\Services\Rfb\NomeCanonico;
 use App\Services\SaldoService;
 use App\Support\AccountContext;
@@ -32,6 +34,7 @@ use App\Support\Consultas\FontesRetiradas;
 use App\Support\Consultas\FranquiaConsumo;
 use App\Support\Documento;
 use App\Support\FonteSensivel;
+use App\Support\Kyc\PrecoKyc;
 use App\Support\LogoMiniatura;
 use App\Support\Pdf\Ficha;
 use App\Support\Uf;
@@ -42,12 +45,32 @@ use Illuminate\Validation\ValidationException;
 
 class EstudioController
 {
+    /** A fonte que a gaveta de cada atalho marca primeiro dá o consumo do atalho. */
+    private const FONTES_DOS_ATALHOS = [
+        'localizar' => 'cadastro_quod', 'bens' => 'pesquisa_previa_bens', 'dividas' => 'protestos',
+        'vinculos' => 'participacao_societaria', 'certidoes' => 'cnd_federal', 'rural' => 'sigef_parcelas',
+        'previa' => 'pesquisa_previa_bens', 'matricula' => 'registradores_matricula',
+    ];
+
     public function conta(): int
     {
         $ctx = app(AccountContext::class);
         abort_unless($ctx->isOwner() && $ctx->actor()->is_admin && $ctx->actor()->id === auth()->id() && $ctx->permits('consultas'), 403);
 
         return $ctx->owner()->id;
+    }
+
+    /**
+     * Membros da conta dona, o titular primeiro: `[user_id => nome]`. Com um só membro, o
+     * Responsável não aparece em lugar nenhum. Nunca lê fora de `AccountContext::account()`.
+     */
+    private function membros(): array
+    {
+        return AccountMember::query()->where('account_members.account_id', app(AccountContext::class)->account()->id)
+            ->join('users as u', 'u.id', 'account_members.user_id')
+            ->orderByRaw('account_members.papel = ? desc', [AccountMember::PAPEL_OWNER])->orderBy('account_members.id')
+            ->selectRaw("u.id, coalesce(nullif(trim(concat_ws(' ', u.name, u.sobrenome)), ''), u.email) nome")
+            ->pluck('nome', 'id')->all();
     }
 
     public function index()
@@ -58,15 +81,56 @@ class EstudioController
             ->view('autenticado.investigacao.estudio', ['conta' => $conta])->header('Cache-Control', 'private, no-store'));
     }
 
-    public function redeInicio(Request $request, RedeInicioEstudio $rede)
+    /** O Início: o consumo de cada atalho, os casos para retomar e o que mudou. Leitura pura, sem cobrança. */
+    public function inicio(Request $request, CatalogoFontesAvulsas $catalogo, MonitoramentoEstudio $monitoramento)
     {
-        $this->conta();
-        $desde = $request->validate(['desde' => [
-            'sometimes', 'required', 'string', 'max:'.RedeInicioEstudio::MAX_CURSOR, 'regex:/^\d+\.(?:[a-f0-9]{16})*$/D',
-        ]])['desde'] ?? null;
+        $u = $this->conta();
+        // A mesma leitura da lista de Casos, pela atividade mais recente.
+        $request->merge(['modo' => 'casos', 'page' => 1, 'ordem' => 'recentes']);
+        $casos = collect($this->listarCasos($request, $u)['casos'])->map(fn (Investigacao $caso) => [
+            ...$caso->only(['id', 'nome', 'alvo_tipo', 'alvo_documento', 'alvo_nome', 'nome_ficha', 'placa', 'telefone', 'ficha_id', 'situacao']),
+            'estado' => match ($caso->situacao) {
+                'novidade' => 'Resultado Novo',
+                'consultando' => ($caso->andamento['total'] ?? 0) > 0
+                    ? "Consultando {$caso->andamento['feitas']} de {$caso->andamento['total']}" : 'Consultando',
+                'parado' => "Parado Há {$caso->dias_parado} Dias",
+                'concluido' => 'Concluído',
+                default => 'Em Andamento',
+            },
+        ]);
 
-        return response()->json($rede->ler($request->user(), $desde))
-            ->header('Cache-Control', 'private, no-store');
+        return response()->json([
+            'casos' => $casos->take(3)->values(),
+            'voltar' => $casos->where('situacao', '!=', 'concluido')->take(3)->values(),
+            'mudancas' => $monitoramento->naoVistas($u, 3),
+            'atalhos' => $this->consumoDosAtalhos($catalogo, $u),
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    private function consumoDosAtalhos(CatalogoFontesAvulsas $catalogo, int $conta): array
+    {
+        $consumo = fn (array $f) => [
+            'valor' => $f['preco_sob_consulta'] ? null : ($f['preco'] ?? null),
+            'minimo' => (bool) $f['preco_a_partir_de'], 'cota' => $f['cota'] ?? $f['cota_cartorio'] ?? null,
+        ];
+        $fontes = [];
+        foreach ($catalogo->gruposPorChave($conta, array_values(array_unique(self::FONTES_DOS_ATALHOS))) as $grupo) {
+            foreach ($grupo['fontes'] as $f) {
+                if ($f['selecionavel'] && FonteSensivel::liberada($f['chave'])) {
+                    $fontes[$f['chave']] = $consumo($f);
+                }
+            }
+        }
+        $atalhos = array_map(fn (string $chave) => $fontes[$chave] ?? null, self::FONTES_DOS_ATALHOS);
+        $ator = auth()->user();
+        $dono = $ator->accountOwner();
+        $atalhos['processos'] = $ator->podeBuscaNacional() ? $consumo(app(FontesInvestigacaoCompleta::class)->itemBuscaNacional($dono)
+            + ['preco_sob_consulta' => false, 'preco_a_partir_de' => false]) : null;
+        // Sem a Checagem liberada, o atalho não aparece.
+        $atalhos['checagem'] = $dono->ownedAccount !== null && ConsultaKycEmpresaController::liberada($ator)
+            ? ['valor' => app(PrecoKyc::class)->cotar($dono->ownedAccount), 'minimo' => false, 'cota' => null] : null;
+
+        return $atalhos;
     }
 
     public function lista(Request $request)
@@ -159,30 +223,35 @@ class EstudioController
         if ($paginado) {
             $q = mb_substr(trim($request->string('q')->toString()), 0, 140);
             if ($q !== '') {
-                $base->where(function ($query) use ($q) {
-                    // strpos trata % e _ literalmente. Nunca pesquisar a semente de e-mail oculta.
-                    $query->whereRaw("strpos(translate(lower(concat_ws(chr(10), investigacoes.nome, alvo_nome,
-                        p.nome, painel.layout->>'tarefa')), 'áàâãäéèêëíìîïóòôõöúùûüçñ', 'aaaaaeeeeiiiiooooouuuucn'), ?) > 0",
-                        [\Illuminate\Support\Str::ascii(mb_strtolower($q)) ?: mb_strtolower($q)])
-                        ->orWhereRaw('investigacoes.id::text = ?', [preg_replace('/^#/', '', $q)]);
-                    $identificador = preg_replace('/[.\/\s()\-]/', '', strtoupper($q));
-                    if ($identificador !== '') {
-                        $query->orWhereRaw('strpos(alvo_documento, ?) > 0', [$identificador])
-                            ->orWhereRaw("(alvo_semente ~ '^([0-9]{10,11}|[A-Z]{3}[0-9][0-9A-Z][0-9]{2})$'
-                                and strpos(alvo_semente, ?) > 0)", [$identificador]);
-                    }
-                });
+                // A busca também acha o caso pelo que ele achou: a lista marca quem casou pelos próprios
+                // campos, e ListaCasosEstudio procura o resto nos resultados da mesma leitura do resumo.
+                // strpos trata % e _ literalmente. Nunca pesquisar a semente de e-mail oculta.
+                $sql = "strpos(translate(lower(concat_ws(chr(10), investigacoes.nome, alvo_nome,
+                    p.nome, painel.layout->>'tarefa')), 'áàâãäéèêëíìîïóòôõöúùûüçñ', 'aaaaaeeeeiiiiooooouuuucn'), ?) > 0
+                    or investigacoes.id::text = ?";
+                $valores = [\Illuminate\Support\Str::ascii(mb_strtolower($q)) ?: mb_strtolower($q), preg_replace('/^#/', '', $q)];
+                $identificador = preg_replace('/[.\/\s()\-]/', '', strtoupper($q));
+                if ($identificador !== '') {
+                    $sql .= " or strpos(alvo_documento, ?) > 0 or (alvo_semente ~ '^([0-9]{10,11}|[A-Z]{3}[0-9][0-9A-Z][0-9]{2})$'
+                        and strpos(alvo_semente, ?) > 0)";
+                    array_push($valores, $identificador, $identificador);
+                }
+                $base->selectRaw("coalesce($sql, false) as casou", $valores);
             }
             $dados = app(ListaCasosEstudio::class)->pagina(
                 $request->user(),
-                $base->selectRaw("coalesce(painel.revisao, 0) revisao, painel.layout->>'visto_em' visto_em")->get(),
+                $base->selectRaw("coalesce(painel.revisao, 0) revisao, painel.layout->>'visto_em' visto_em,
+                    painel.layout->'arquivado'->>'em' arquivado_em, painel.layout->'responsavel'->>'id' responsavel_id")->get(),
                 Paginator::resolveCurrentPage(),
                 $request->string('situacao')->toString(),
                 $request->input('ordem') === 'recentes',
+                $q,
+                ['membros' => $this->membros(), 'dono' => $u, 'eu' => app(AccountContext::class)->actor()->id],
             );
             $casos = $dados['casos'];
         } else {
-            $casos = $base->limit($recentes ? 4 : 100)->get();
+            // Casos Recentes, no Início, também deixa o arquivado de fora.
+            $casos = $base->when($recentes, fn ($b) => $b->naoArquivados())->limit($recentes ? 4 : 100)->get();
         }
         foreach ($casos as $caso) {
             $tipo = $caso->tipoDaSemente();
@@ -490,8 +559,10 @@ class EstudioController
     /**
      * Novo Caso. Pela gaveta única (23/12/2026) o caso nasce com o nome da pessoa (`nome_pessoa`) ou do
      * alvo, sem perguntar nome de caso nem tarefa. Sem `nome` (título do caso), o mesmo alvo reabre o caso
-     * mais recente dele em vez de duplicar. Placa, telefone, e-mail e nome sem documento abrem o caso pela
-     * semente e ficam guardados em Outros Alvos, ligados a ele, na mesma transação.
+     * mais recente dele, fora os arquivados, em vez de duplicar. `repetido` é o "Criar Mesmo Assim" do aviso
+     * de caso repetido ({@see self::casoAberto()}): cria outro caso mesmo com um aberto. Placa, telefone,
+     * e-mail e nome sem documento abrem o caso pela semente e ficam guardados em Outros Alvos, ligados a ele,
+     * na mesma transação.
      */
     public function novo(Request $request, AcervoInvestigativo $acervo, AlvosSemDocumento $alvos)
     {
@@ -505,16 +576,18 @@ class EstudioController
             'tarefa' => 'nullable|string|max:140',
             'apelido' => 'nullable|string|max:120',
             'finalidade' => 'nullable|string|max:2000',
+            'repetido' => 'sometimes|boolean',
         ]);
         $motivo = trim($dados['finalidade'] ?? '');
         $nome = trim($dados['nome'] ?? '');
+        $repetido = (bool) ($dados['repetido'] ?? false);
         $min = (int) config('advocacia.sensivel.finalidade_min', 10);
         $doc = empty($dados['documento']) ? null : CadastroPessoaEstudio::documento($dados['documento']);
-        [$id, $reaberto] = DB::transaction(function () use ($u, $doc, $motivo, $nome, $min, $dados, $acervo, $alvos) {
+        [$id, $reaberto] = DB::transaction(function () use ($u, $doc, $motivo, $nome, $repetido, $min, $dados, $acervo, $alvos) {
             DB::select('select pg_advisory_xact_lock(hashtext(?))', ["estudio:$u"]);
-            [$alvo, $rotulo, $anterior] = $doc ? [[], '', Investigacao::where(['user_id' => $u, 'alvo_tipo' => 'documento', 'alvo_documento' => $doc])]
+            [$alvo, $rotulo, $anterior] = $doc ? [[], '', $this->casosDoDocumento($u, $doc)]
                 : $this->alvoDoCaso($u, $dados['tipo'], (string) $dados['valor']);
-            if ($nome === '' && $anterior = $anterior->latest('id')->first()) {
+            if ($nome === '' && ! $repetido && $anterior = $anterior->naoArquivados()->latest('id')->first()) {
                 return [$anterior->id, true];
             }
             if (Investigacao::where('user_id', $u)->count() >= 100) {
@@ -550,6 +623,36 @@ class EstudioController
         $resposta = $this->caso($acervo, $id);
 
         return $resposta->setData($resposta->getData(true) + ['reaberto' => $reaberto]);
+    }
+
+    private function casosDoDocumento(int $u, string $doc)
+    {
+        return Investigacao::where(['user_id' => $u, 'alvo_tipo' => 'documento', 'alvo_documento' => $doc]);
+    }
+
+    /**
+     * Aviso de caso repetido: o caso que o mesmo alvo reabriria (o mais recente da conta, fora os
+     * arquivados), com o último achado da mesma leitura da lista. Nunca bloqueia: a gaveta oferece
+     * Abrir Caso e Criar Mesmo Assim. Sem caso, `null`.
+     */
+    public function casoAberto(User $user, string $tipo, string $valor): ?array
+    {
+        $u = $this->conta();
+        try {
+            $casos = in_array($tipo, ['cpf', 'cnpj'], true) ? $this->casosDoDocumento($u, CadastroPessoaEstudio::documento($valor))
+                : $this->alvoDoCaso($u, $tipo, $valor)[2];
+        } catch (ValidationException) {
+            return null;
+        }
+        $caso = $casos->naoArquivados()->latest('id')->first(['id', 'nome', 'alvo_documento']);
+        if (! $caso) {
+            return null;
+        }
+        $pessoa = $caso->alvo_documento
+            ? DB::table('pessoas')->where(['user_id' => $u, 'documento' => $caso->alvo_documento])->value('nome') : null;
+
+        return ['id' => $caso->id, 'nome' => $caso->nome, 'pessoa' => $pessoa,
+            'ultimo_achado' => $caso->alvo_documento ? app(ListaCasosEstudio::class)->ultimoAchado($user, $caso->alvo_documento) : null];
     }
 
     /** As colunas do caso que começa por um alvo sem documento, o nome dele e a consulta que acha o caso anterior. */
@@ -598,7 +701,8 @@ class EstudioController
         $caso = DB::table('investigacoes as i')->where(['i.user_id' => $u, 'i.id' => $id])
             ->leftJoin('investigacao_painel as p', fn ($j) => $j->on('p.investigacao_id', 'i.id')->on('p.user_id', 'i.user_id'))
             ->selectRaw("i.id, i.nome, coalesce(p.revisao, 0) revisao,
-                (p.layout->>'tarefa') tarefa, (p.layout->>'situacao') situacao, (p.layout->>'nota') nota")
+                (p.layout->>'tarefa') tarefa, (p.layout->>'situacao') situacao, (p.layout->>'nota') nota,
+                (p.layout->'arquivado'->>'em') arquivado, (p.layout->'responsavel'->>'id') responsavel")
             ->firstOrFail();
 
         // Quem só precisa do nome (Adicionar Alvo) não pode apagar o Resultado Novo.
@@ -611,7 +715,55 @@ class EstudioController
             'layout' => (object) array_filter(['tarefa' => $caso->tarefa, 'situacao' => $caso->situacao, 'nota' => $caso->nota], fn ($v) => $v !== null),
             'fichas' => $this->fichasDoCaso($u, $id),
             'outros_alvos' => AlvosSemDocumento::listar($u, $id),
-        ])->header('Cache-Control', 'private, no-store');
+            'arquivado' => $caso->arquivado,
+        ] + $this->equipeDoCaso($u, $caso->responsavel))->header('Cache-Control', 'private, no-store');
+    }
+
+    /** O Responsável só existe com outro membro na conta. Fora dos membros atuais, vale o titular. */
+    private function equipeDoCaso(int $u, ?string $responsavel): array
+    {
+        $membros = $this->membros();
+        if (count($membros) < 2) {
+            return [];
+        }
+        $id = isset($membros[(int) $responsavel]) ? (int) $responsavel : $u;
+
+        return [
+            'responsavel' => ['id' => $id, 'nome' => $membros[$id]],
+            'membros' => array_map(fn ($id, $nome) => compact('id', 'nome'), array_keys($membros), $membros),
+        ];
+    }
+
+    /**
+     * Arquivar, Desarquivar e Definir Responsável. Marcas do caso fora da revisão do quadro, como o
+     * `visto_em`: gravam quem mudou e quando, e nenhuma edição em outra aba as apaga (`salvar`).
+     * Arquivar não apaga nada, não para consulta e o caso continua abrindo pelo link.
+     */
+    public function gerir(Request $request, int $id)
+    {
+        $u = $this->conta();
+        $dados = $request->validate(['arquivado' => 'required_without:responsavel|boolean', 'responsavel' => 'sometimes|integer']);
+        Investigacao::where('user_id', $u)->findOrFail($id, ['id']);
+        $membros = $this->membros();
+        if (isset($dados['responsavel']) && (count($membros) < 2 || ! isset($membros[$dados['responsavel']]))) {
+            throw ValidationException::withMessages(['responsavel' => 'Escolha um membro da conta.']);
+        }
+        $marca = ['por' => app(AccountContext::class)->actor()->id, 'em' => now()->toISOString()];
+        $novo = isset($dados['responsavel']) ? ['responsavel' => ['id' => (int) $dados['responsavel']] + $marca] : [];
+        $sai = [];
+        if (array_key_exists('arquivado', $dados)) {
+            $dados['arquivado'] ? $novo['arquivado'] = $marca : $sai[] = 'arquivado';
+        }
+        DB::statement('
+            insert into investigacao_painel (user_id, investigacao_id, layout)
+            values (?, ?, ?::jsonb)
+            on conflict (user_id, investigacao_id) do update
+                set layout = (investigacao_painel.layout - ?::text[]) || excluded.layout
+        ', [$u, $id, json_encode((object) $novo, JSON_THROW_ON_ERROR), '{'.implode(',', $sai).'}']);
+        $layout = json_decode(DB::table('investigacao_painel')->where(['user_id' => $u, 'investigacao_id' => $id])->value('layout'), true);
+
+        return response()->json(['arquivado' => $layout['arquivado']['em'] ?? null]
+            + $this->equipeDoCaso($u, isset($layout['responsavel']['id']) ? (string) $layout['responsavel']['id'] : null));
     }
 
     private function fichasDoCaso(int $u, int $id)
@@ -628,7 +780,8 @@ class EstudioController
         $u = $this->conta();
         $caso = $acervo->abrir($u, $id);
         $this->registrarLeitura($u, $id);
-        unset($caso['layout']->visto_em);
+        // O quadro devolve o layout inteiro ao salvar. As marcas do caso ficam de fora dele.
+        unset($caso['layout']->visto_em, $caso['layout']->arquivado, $caso['layout']->responsavel);
         $caso['fichas'] = $this->fichasDoCaso($u, $id);
 
         return response()->json($caso)->header('Cache-Control', 'private, no-store');
@@ -923,7 +1076,8 @@ class EstudioController
             // O resumo pode marcar a leitura sem tomar o bloqueio da investigação.
             $painel = $query->lockForUpdate()->firstOrFail(['layout', 'revisao']);
             $anterior = json_decode($painel->layout, true, flags: JSON_THROW_ON_ERROR);
-            $layout = $dados['layout'] + ($parcial ? $anterior : array_intersect_key($anterior, ['visto_em' => true]));
+            $layout = $dados['layout'] + ($parcial ? $anterior
+                : array_intersect_key($anterior, ['visto_em' => true, 'arquivado' => true, 'responsavel' => true]));
             $json = json_encode($layout, JSON_THROW_ON_ERROR);
             abort_if(strlen($json) > 100000, 422);
             abort_unless($query->where('revisao', $dados['revisao'])->update(['layout' => $json, 'revisao' => $dados['revisao'] + 1]), 409, 'Este caso mudou em outra janela. Reabra antes de editar.');

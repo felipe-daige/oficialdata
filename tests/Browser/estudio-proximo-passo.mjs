@@ -53,7 +53,7 @@ async function testar(width, sim, roteiro) {
         if (pathname === base) return r.fulfill({ contentType: "text/html", body: html });
         if (/^\/(js|css|images|binary_files)\//.test(pathname)) return r.fulfill({ path: "public" + pathname });
         if (pathname === "/favicon.ico") return r.abort();
-        if (pathname === base + "/rede") return r.fulfill({ json: { alvos: [], descobertas: [], cursor: "0.", recente: null, visiveis: null } });
+        if (pathname === base + "/inicio") return r.fulfill({ json: { casos: [], voltar: [], mudancas: [], atalhos: {} } });
         const corpo = req.postDataJSON();
         if (sim.familia === "matricula" && pathname === sim.detalhe.matricula.pdf && searchParams.has("miniatura"))
             return r.fulfill({ contentType: "image/svg+xml", body: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 140">
