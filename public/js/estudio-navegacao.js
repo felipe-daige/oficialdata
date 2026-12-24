@@ -51,6 +51,7 @@
         expandir: "M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6",
         report: "M9 17v-2m3 2v-4m3 4v-6M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 3v5h5",
         link: "M9 14l6-6M9 8l3-3a5 5 0 0 1 7 7l-3 3m-1 1-3 3a5 5 0 0 1-7-7l3-3",
+        arquivo: "M3 4h18v4H3zM5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4",
     };
     window.iconeEstudio = (k, extras) =>
         k === "pessoa" || k === "empresa"

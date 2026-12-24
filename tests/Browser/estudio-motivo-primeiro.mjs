@@ -184,7 +184,7 @@ async function cenario(width, falhaNacional = false) {
             // Com cartório na seleção, a nota diz que o valor já inclui o que ele cobra.
             assert.equal(await g.locator(".precoNota").innerText(), "O Valor Inclui o que o Cartório Cobra");
             assert.match(await familia("bens").locator(".pr").innerText(), /R\$\s11,62/);
-            assert.equal(await familia("dividas").locator(".pr").innerText(), "Na Cota");
+            assert.equal(await familia("dividas").locator(".pr").innerText(), "Na Cota\n0/25");
             await captura("02-pacote", tema);
             await fechar();
 

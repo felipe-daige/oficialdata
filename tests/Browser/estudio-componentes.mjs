@@ -41,12 +41,11 @@ export function componentes(html, consumo) {
                 </div>
                 <button id="studioTypes" aria-expanded="false" aria-controls="studioDetails"><span>Ver por Tipo</span><svg></svg></button>
                 <section id="studioDetails" hidden>
-                    ${[["consultas", "Consultas Livres Hoje", 105, 175], ["cartorio", "Cartório na Cota Hoje", 3, 8],
-                        ["especiais", "Especiais Livres no Mês", 120, 150]].map(([eixo, rotulo, livres, limite]) =>
+                    ${[["consultas", "Consultas Hoje", 105, 175], ["cartorio", "Cartório Hoje", 3, 8],
+                        ["especiais", "Especiais no Mês", 120, 150]].map(([eixo, rotulo, livres, limite]) =>
                         `<div class="studioQuota" data-franquia="${eixo}" data-livres="${livres}" data-limite="${limite}" ${eixo === "especiais" ? "" : "data-diaria"}>
                             <span class="studioQuotaLabel">${rotulo}</span>
-                            <span class="studioAmount"><b>${livres}</b> de <span>${limite}</span></span>
-                            <div class="studioTrack"><i style="width: ${100 * livres / limite}%"></i></div>
+                            <span class="seloConsumo"><span class="seloPalavra">Na Cota</span><span class="seloDivisor"></span><span class="seloApoio">${limite - livres}/${limite}</span></span>
                         </div>`).join("")}
                     <a href="/app/saldo">Ver Plano e Saldo</a>
                 </section>
@@ -67,19 +66,33 @@ export function componentes(html, consumo) {
         .replace("<x-estudio.header />", view("header").replace(/{{ .*? }}/g, ""));
 }
 
-// Simula a resposta paginada da API, incluindo as contagens antes do filtro.
+// Simula a resposta paginada da API, incluindo as contagens antes do filtro. Como ListaCasosEstudio:
+// a busca também acha pelo que foi achado (`achados_busca`), o arquivado só aparece em Arquivados e
+// Meus Casos só existe quando os casos trazem Responsável (conta com outro membro; o titular é o 1).
 export function paginaCasos(casos, parametros) {
     const normalizar = s => String(s ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
     const busca = normalizar(parametros.get("q"));
     const chave = busca.replace(/[.()/\s-]/g, "");
-    const encontrados = casos.filter(c => !busca || (busca.startsWith("#")
+    const casou = c => !busca || (busca.startsWith("#")
         ? String(c.id) === busca.slice(1)
         : [c.nome, c.nome_ficha, c.alvo_nome].some(v => normalizar(v).includes(busca)) ||
-            chave && [c.alvo_documento, c.placa, c.telefone].some(v => normalizar(v).includes(chave))));
-    const contagens = { todos: encontrados.length, novidade: 0, consultando: 0, parado: 0, concluido: 0 };
-    for (const c of encontrados) if (Object.hasOwn(contagens, c.situacao)) contagens[c.situacao]++;
+            chave && [c.alvo_documento, c.placa, c.telefone].some(v => normalizar(v).includes(chave)));
+    const encontrados = casos.map(c => {
+        if (casou(c)) return { ...c, achado_busca: null };
+        const achado = busca.length >= 3 && (c.achados_busca || []).find(a => normalizar(a.valor).includes(busca));
+        return achado ? { ...c, achado_busca: achado } : null;
+    }).filter(Boolean);
+    const equipe = casos.some(c => c.responsavel);
+    const meu = c => !c.arquivado && c.responsavel?.id === 1;
+    const contagens = { todos: 0, novidade: 0, consultando: 0, parado: 0, concluido: 0, arquivados: 0, ...(equipe ? { meus: 0 } : {}) };
+    for (const c of encontrados) {
+        contagens[c.arquivado ? "arquivados" : "todos"]++;
+        if (!c.arquivado && Object.hasOwn(contagens, c.situacao)) contagens[c.situacao]++;
+        if (equipe && meu(c)) contagens.meus++;
+    }
     const filtro = parametros.get("situacao") || "todos";
-    const lista = encontrados.filter(c => filtro === "todos" || c.situacao === filtro);
+    const lista = encontrados.filter(c => filtro === "arquivados" ? c.arquivado : filtro === "meus" ? meu(c) :
+        !c.arquivado && (filtro === "todos" || c.situacao === filtro));
     if (parametros.get("ordem") === "recentes") lista.sort((a, b) =>
         Date.parse(b.ultima_atividade || b.updated_at) - Date.parse(a.ultima_atividade || a.updated_at));
     const inicio = (Number(parametros.get("page") || 1) - 1) * 20;
@@ -173,7 +186,7 @@ async function testarTextos() {
     };
     const respostas = {
         "/lista": dados.lista, "/sincronizar": dados.sincronizar, "/caso/1": caso,
-        "/rede": { alvos: [], descobertas: [], cursor: "0.", recente: null, visiveis: null },
+        "/inicio": { casos: [], voltar: [], mudancas: [], atalhos: {} },
         ["/ficha/" + pessoa.id]: dados.ficha[pessoa.id], ["/catalogo/" + pessoa.id]: dados.catalogoFicha,
         ["/perfil/" + pessoa.id]: caso, "/consultas": { itens: dados.catalogo.PF, minimo: 10 },
         "/consultas/fichas": { pessoas: [{ ...pessoa, historico: [] }], paginas: 1 },

@@ -15,17 +15,21 @@
     $valorConsulta = $motivoNaoCobre === null
         ? $precos->porVarreduraDe(auth()->user(), $precos->chaveFonteDe($processo->numero_cnj, $processo->grau))
         : null;
-    $rotuloConsulta = $processo->monitorado ? 'Verificar agora' : 'Consultar agora';
+    $rotuloConsulta = $processo->monitorado ? 'Verificar Agora' : 'Consultar Agora';
     $portalOficial = $motivoNaoCobre !== null
         ? \App\Support\Monitoramento\PortalProcessualOficial::url($processo->numero_cnj, (int) ($processo->grau ?? 1))
         : null;
 @endphp
+{{-- O preço vai no selo de consumo ao lado do botão (24/12/2026): grátis sem limite ou o valor. --}}
+@if($motivoNaoCobre === null)
+<span class="inline-flex flex-wrap items-center gap-2">
+@endif
 @if($motivoNaoCobre === null && \App\Services\Monitoramento\ConsultaUnicaProcesso::emAndamento($processo))
     {{-- Leitura em curso (deste botão ou do agendador): clicar de novo só acompanharia a mesma espera.
          Sai desabilitado; o `processos.js` reabilita quando a espera termina sem recarregar a tela
          (tribunal fora do ar) — com sucesso a tela recarrega e volta ao botão normal. --}}
     <button type="button" data-consultar-agora="{{ $processo->id }}" data-em-andamento
-            data-rotulo="{{ $rotuloConsulta }} · {{ $valorConsulta == 0 ? 'grátis' : 'R$ '.number_format($valorConsulta, 2, ',', '.') }}"
+            data-rotulo="{{ $rotuloConsulta }}"
             disabled aria-disabled="true"
             onclick="window.consultarProcessoAgora && window.consultarProcessoAgora(this)"
             title="Já estamos lendo este processo no tribunal. O botão volta quando a consulta terminar."
@@ -38,17 +42,25 @@
             onclick="window.consultarProcessoAgora && window.consultarProcessoAgora(this)"
             title="Lê a ficha e as movimentações no tribunal agora. Se o tribunal não responder, o valor volta ao saldo."
             class="pf-btn {{ $processo->monitorado ? 'pf-btn--primario' : 'pf-btn--secundario' }}">
-        {{ $rotuloConsulta }} · {{ $valorConsulta == 0 ? 'grátis' : 'R$ '.number_format($valorConsulta, 2, ',', '.') }}
+        {{ $rotuloConsulta }}
     </button>
 @else
     <span class="inline-flex items-center gap-2 flex-wrap">
         <button type="button" disabled aria-disabled="true" title="{{ $motivoNaoCobre }}"
                 class="pf-btn pf-btn--indisponivel">
-            {{ $rotuloConsulta }} · indisponível
+            {{ $rotuloConsulta }}, Indisponível
         </button>
         @if($portalOficial)
             <a href="{{ $portalOficial }}" target="_blank" rel="noopener noreferrer"
-               class="text-sm font-semibold hover:underline" style="color: var(--ui-action)">Portal do tribunal</a>
+               class="text-sm font-semibold hover:underline" style="color: var(--ui-action)">Portal do Tribunal</a>
         @endif
     </span>
+@endif
+@if($motivoNaoCobre === null)
+    @if($valorConsulta == 0)
+        <x-selo-consumo tipo="ilimitado" />
+    @else
+        <x-selo-consumo tipo="pago" :valor="$valorConsulta" />
+    @endif
+</span>
 @endif

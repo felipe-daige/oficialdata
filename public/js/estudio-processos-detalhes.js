@@ -1,16 +1,19 @@
 "use strict";
 
-async function setRead(id, value, quiet = false) {
-    const e = records[id];
-    if (!e || e.read === value) return true;
-    if (!(await flag(e.ci, { ato: e.ref, lido: value }))) return false;
+function aplicarLido(e, value) {
     if (e.feed) {
         const change = value ? -1 : 1;
         payload.feed.unread = Math.max(0, unreadCount() + change);
         cases[e.ci].unread = Math.max(0, (cases[e.ci].unread || 0) + change);
     }
     e.read = value;
-    if (view.key === "inbox" && view.id === id && value && view.by === "unread") view.id = null;
+    if (view.key === "inbox" && view.id === e.id && value && view.by === "unread") view.id = null;
+}
+async function setRead(id, value, quiet = false) {
+    const e = records[id];
+    if (!e || e.read === value) return true;
+    if (!(await flag(e.ci, { ato: e.ref, lido: value }))) return false;
+    aplicarLido(e, value);
     refresh();
     if (!quiet) toast(value ? "Marcada como lida" : "Marcada como não lida", `setRead(${id},${!value},true)`);
     return true;
@@ -65,26 +68,77 @@ async function removeNote(id) {
     refresh();
     toast("Anotação excluída");
 }
-async function openLinked(ci, ref) {
-    const data = await api("/atos?" + new URLSearchParams({ processo: cases[ci].key, ato: ref }));
-    if (!data) return;
-    acceptRows([data], true);
-    for (const t of [...tasks, ...notes]) if (t.ci === ci && t.ref === ref) t.event = idFor(ci, ref);
-    return readDoc(idFor(cases[ci].key, ref));
-}
-async function readDoc(id) {
+// Abrir um ato também o marca como lido. A tela atrás se atualiza, e a
+// gaveta que espera o documento continua aberta.
+async function lerAto(id) {
     const e = await readFull(id);
+    if (!e) throw Error("Este documento não está mais disponível.");
+    if (!e.read) {
+        await send(pathOf(e.ci, "marcas"), { ato: e.ref, lido: true }, "PUT");
+        invalidate();
+        aplicarLido(e, true);
+        manterGaveta = true;
+        try {
+            refresh();
+        } finally {
+            manterGaveta = false;
+        }
+    }
+    return e;
+}
+async function atoVinculado(ci, ref) {
+    acceptRows([await read("/atos?" + new URLSearchParams({ processo: cases[ci].key, ato: ref }), null, false)], true);
+    for (const t of [...tasks, ...notes]) if (t.ci === ci && t.ref === ref) t.event = idFor(ci, ref);
+    return lerAto(idFor(cases[ci].key, ref));
+}
+// O prefixo da referência já diz a origem: d: vem do DJEN.
+const tituloAto = (e, ref = e?.ref) => (e ? e.source === "DJEN" : ref?.startsWith("d:")) ? "Publicação do DJEN" : "Documento do Processo";
+// Na espera, o que a tela já conhece do processo e do ato marca as linhas.
+// Título e inteiro teor desconhecidos seguem a forma do último documento.
+function documentoHtml(ci, e, espera = false) {
+    const c = cases[ci], id = e?.id ?? null;
+    const dado = (texto) => dadoEspera(texto, espera);
+    const { barra, caixa } = esProcessos;
+    const forma = formasGaveta.documento;
+    const titulo = e ? `<h2${dado(e.title)}</h2>` : `<h2>${linhasPendentes(forma.titulo, "56%")}</h2>`;
+    // O resumo vem na lista. O inteiro teor só na leitura, com as linhas do último documento.
+    const pendente = (n) => n ? `<p class="pre">${linhasPendentes(n, "48%")}</p>` : "";
+    const resumo = !e ? pendente(forma.resumo) : e.summary && e.title !== e.summary ? `<p class="pre"${dado(e.summary)}</p>` : "";
+    const texto = espera ? resumo + pendente(forma.corpo) : textOf(e);
+    const data = fullDate(e?.date ?? TODAY);
+    const fonte = e ? `<small${dado(e.source + ". Confira o ato na fonte oficial.")}</small>` : `<small>${barra("62%")}</small>`;
+    // Sem o ato, o botão da agenda fica reservado na espera.
+    const acoes = espera && !e ? `<span aria-hidden="true" style="display:flex;flex:1 1 0">${caixa("100%", 44, 10)}</span>` : taskActions(c.id, id, false, espera);
+    return `<article class="docSheet">
+ <div class="centerIcon">${i("court")}</div><h3${dado(c.unit?.replaceAll(" · ", ", ") ?? "")}</h3><small${dado(c.court + ", " + c.cnj)}</small>
+ <hr><div class="stack gap8"><b${dado(c.caption)}</b><small${dado(c.type + ", " + data)}</small></div>
+ ${titulo}${texto}<hr>${fonte}</article>
+ <footer>${btn("Anotar", `noteEditor(${c.id},${id})`, "secondary", "note")}${acoes}</footer>`;
+}
+function mostrarAto(e, abrir) {
+    const corpo = abrir(tituloAto(e), documentoHtml(e.ci, e));
+    const [primeiro, segundo] = corpo.querySelectorAll(".docSheet > .pre");
+    const resumo = e.summary && e.title !== e.summary ? primeiro : null;
+    formasGaveta.documento = {
+        titulo: linhasDe(corpo.querySelector(".docSheet > h2")),
+        resumo: linhasDe(resumo), corpo: linhasDe(resumo ? segundo : primeiro),
+    };
+    return corpo;
+}
+function abrirAto(chave, ci, e, ref, pedido, refazer) {
+    return gavetaComDado(chave, {
+        titulo: tituloAto(e, ref), nome: "Documento do Processo",
+        pedido, refazer, mostrar: mostrarAto,
+        esqueleto: () => documentoHtml(ci, e, true),
+    });
+}
+function openLinked(ci, ref) {
+    return abrirAto("vinculo:" + ci + ":" + ref, ci, null, ref, () => atoVinculado(ci, ref), () => openLinked(ci, ref));
+}
+function readDoc(id) {
+    const e = records[id];
     if (!e) return;
-    const c = cases[e.ci];
-    if (!e.read && !(await setRead(id, true, true))) return;
-    pop(
-        e.source === "DJEN" ? "Publicação do DJEN" : "Documento do Processo",
-        `<article class="docSheet">
- <div class="centerIcon">${i("court")}</div><h3>${esc(c.unit?.replaceAll(" · ", ", "))}</h3><small>${esc(c.court)}, ${esc(c.cnj)}</small>
- <hr><div class="stack gap8"><b>${esc(c.caption)}</b><small>${esc(c.type)}, ${fullDate(e.date)}</small></div>
- <h2>${esc(e.title)}</h2>${textOf(e)}<hr><small>${esc(e.source)}. Confira o ato na fonte oficial.</small></article>
- <footer>${btn("Anotar", `noteEditor(${c.id},${id})`, "secondary", "note")}${taskActions(c.id, id)}</footer>`,
-    );
+    return abrirAto("ato:" + id, e.ci, e, e.ref, () => lerAto(id), () => readDoc(id));
 }
 
 const inFolder = (c, id) => id === -1 || (!id ? !c.folders.length : c.folders.includes(id));
@@ -147,16 +201,18 @@ async function moveCases(ids, id, confirmed = false) {
     toast("Destino, " + folderTitle(id));
 }
 
-function taskActions(ci, event, compact = false) {
+// Na espera da gaveta, o rótulo já conhecido marca as linhas do botão.
+function taskActions(ci, event, compact = false, espera = false) {
     const tied = tasks.filter((t) => t.event === event && !t.done);
+    const rotulo = (texto) => espera ? `<span data-linhas>${texto}</span>` : texto;
     return tied.length
         ? btn(
-              (compact ? "Prazo " : "Na Agenda ") + relative(tied[0].date) + " " + tied[0].time,
+              rotulo((compact ? "Prazo " : "Na Agenda ") + relative(tied[0].date) + " " + tied[0].time),
               `taskCard(${tied[0].id})`,
               "secondary",
               "calendar",
           )
-        : btn("Agendar Prazo", `editTask(null,${ci},${event})`, "primary", "calendarPlus");
+        : btn(rotulo("Agendar Prazo"), `editTask(null,${ci},${event})`, "primary", "calendarPlus");
 }
 function calc(ci) {
     pop(

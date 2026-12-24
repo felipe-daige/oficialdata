@@ -157,6 +157,12 @@ class ExecutarLoteAvulsoService
             );
         }
 
+        // Alvo com ao menos uma fonte grátis (R$ 0 na tabela, fora da cota e da ficha já paga no
+        // modal) conta 1 nas grátis do dia, mesmo com fonte paga no mesmo lote (24/12/2026). Lido
+        // antes da cota, que também zera a célula. O preço fechado do pedido (busca nacional, KYC)
+        // rateia um valor pago entre as fontes e não tem fonte grátis.
+        $alvosGratis = $precoFechado ? 0 : count(array_filter($precosPorAlvo, self::temFonteGratis(...)));
+
         // Cota do plano (escada 2026-10), na tela E na API (Felipe, 2026-10-16 — a decisão F7, que
         // deixava a API fora da cota, caiu): toda chamada paga a operação UMA vez, ou gastando 1 da
         // cota (R$ 0; cartório pelo emolumento), ou pela faixa do canal (`FaixaPrecoApi`).
@@ -189,12 +195,17 @@ class ExecutarLoteAvulsoService
 
         // Seleção sem custo (só fontes grátis, como cadastro e participação societária) NÃO passa pelo gate de saldo:
         // `hasEnough($user, 0)` é sempre true. Sem o cap aqui, a consulta cadastral vira ilimitada
-        // para quem nunca comprou.
-        if ($custoTotal <= 0 && $preconsultas === [] && empty($opcoes['cap_gratuito_verificado'])) {
-            $cap = $this->pricing->gratuitoCapStatus($user, $totalAlvos);
+        // para quem nunca comprou. Com fonte paga junto, contam só os alvos com fonte grátis, e o
+        // lote guarda quantos foram (`ConsultaLote::ALVOS_GRATIS`) para a contagem do dia.
+        $gratisNoDia = $custoTotal > 0 ? $alvosGratis
+            : ($preconsultas === [] && empty($opcoes['cap_gratuito_verificado']) ? $totalAlvos : 0);
+        $gratisDoLoteMisto = 0;
+        if ($gratisNoDia > 0) {
+            $cap = $this->pricing->gratuitoCapStatus($user, $gratisNoDia);
             if ($cap['bloqueado']) {
                 throw new CapGratuitoAtingido($cap);
             }
+            $gratisDoLoteMisto = $custoTotal > 0 && ! $cap['ilimitado'] ? $alvosGratis : 0;
         }
 
         if (! $this->saldo->hasEnough($user, $custoTotal)) {
@@ -302,6 +313,10 @@ class ExecutarLoteAvulsoService
             // deixa a trilha do admin dizer QUAL membro da equipe pediu, e o que faz o estorno
             // herdar o ator e devolver cota a quem gastou.
             $this->saldo->vincularOrigem($debitado, $lote);
+
+            if ($gratisDoLoteMisto > 0) {
+                $lote->forceFill(['resultado_resumo' => ['gratis_no_dia' => $gratisDoLoteMisto] + (array) $lote->resultado_resumo])->save();
+            }
 
             // A trava da conta cobre preço e reserva nas duas categorias: outro lote não pode
             // levar a última unidade entre a cotação gratuita e a gravação do consumo.
@@ -850,6 +865,18 @@ class ExecutarLoteAvulsoService
         }
 
         return $preco;
+    }
+
+    /** @param  array<string, mixed>  $preco  saída de `precificarAlvo()`, antes da cota */
+    private static function temFonteGratis(array $preco): bool
+    {
+        foreach ($preco['precos'] as $fonte => $valor) {
+            if ((float) $valor <= 0 && ! ($fonte === 'investigativa_cpf' && isset($preco['abatimento_preconsulta_reais']))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @param list<string> $fontes */

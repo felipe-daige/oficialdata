@@ -2,11 +2,11 @@
 
 // Adapta o orçamento já calculado à faixa de confirmação. Valores em centavos.
 // A prévia de uma ação de navegação nunca impede passar à revisão do pedido.
-// Com `nota` (gavetas de consulta, 24/12/2026): Consultas e Gasto Agora, e a linha do consumo
-// embaixo, já calculada pelo servidor (`notaConsumoEstudio`).
+// Com `nota` (gavetas de consulta, 24/12/2026): Consultas e Gasto Agora, a barra da cota da
+// escolha em cima (`consumo`, de `consumoDepoisEstudio`) e o aviso do cartório embaixo.
 window.rodapePedidoEstudio = function ({
   botao, acao = "Consultar", quantidade = 1, custo, saldo, prazo, cota, uso = 0,
-  impedimento, previa = false, alternativa, secundaria, nota, escolhidas = quantidade,
+  impedimento, previa = false, alternativa, secundaria, nota, consumo, escolhidas = quantidade,
 }) {
   const reais = n => (n / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const link = (href, texto) => Object.assign(document.createElement("a"), { href, textContent: texto });
@@ -44,11 +44,8 @@ window.rodapePedidoEstudio = function ({
     campos.push({ rotulo: "Gasto Agora", valor: cotado ? reais(custo) : "Depende dos Dados" });
     if (incluido && uso > 0) rotulo += " pela Cota";
   } else {
-    if (temCota && (uso > 0 || !cotado || incluido)) {
-      const { restante: livres, limite } = cota;
-      campos.push({ rotulo: "Cota " + periodo, valor: livres + " de " + limite + " livres",
-        cota: { livres, limite, uso } });
-    }
+    // A cota que este pedido usa vai na barra fina, com as usadas depois dele.
+    if (temCota && (uso > 0 || !cotado || incluido)) consumo = window.consumoDepoisEstudio?.({ cota, uso });
     if (incluido || !cotado) {
       campos.push({ rotulo: "Valor", valor: incluido ? "Na Cota" : "Depende dos Dados", incluido });
       if (incluido) rotulo += " pela Cota";
@@ -58,10 +55,11 @@ window.rodapePedidoEstudio = function ({
     }
     if (campos.length < 2) campos.push({ rotulo: "Prazo", valor: prazo || "A Confirmar" });
   }
+  if (aviso || !quantidade) consumo = null;
   botao.hidden = principal !== botao;
   if (botao.hidden || impedimento || !quantidade) botao.disabled = true;
   botao.textContent = impedimento || rotulo + (custo > 0 && quantidade ? ", " + reais(custo) : "");
-  const pe = rodapePrecoEstudio({ campos, aviso, principal, secundaria });
+  const pe = rodapePrecoEstudio({ campos, aviso, principal, secundaria, consumo });
   if (nota && !aviso && quantidade) {
     principal.before(Object.assign(document.createElement("p"), { className: "precoNota", textContent: nota }));
   }

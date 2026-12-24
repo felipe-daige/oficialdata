@@ -1832,7 +1832,7 @@
                 b.disabled = false;
                 b.classList.remove('cursor-wait');
                 b.title = 'Lê a ficha e as movimentações no tribunal agora. Se o tribunal não responder, o valor volta ao saldo.';
-                b.textContent = b.dataset.rotulo || 'Consultar agora';
+                b.textContent = b.dataset.rotulo || 'Consultar Agora';
             });
         }
 

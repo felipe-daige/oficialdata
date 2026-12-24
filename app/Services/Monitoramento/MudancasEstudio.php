@@ -29,6 +29,12 @@ class MudancasEstudio
         private LeitorResultados $leitor,
     ) {}
 
+    /** Dias de ciclos que o painel lê ({@see config/monitoramento.php}). */
+    public static function janela(): int
+    {
+        return (int) config('monitoramento.estudio.janela_dias');
+    }
+
     public function carteira(int $conta, array $fontes, array $certidoes, Collection $leituras): array
     {
         if (! $fontes) {
@@ -36,11 +42,16 @@ class MudancasEstudio
         }
 
         $ids = array_keys($fontes);
-        $daCarteira = MonitoramentoConsulta::where('user_id', $conta)
+        $desde = now()->subDays(self::janela());
+        $sucesso = fn () => MonitoramentoConsulta::where('user_id', $conta)
             ->whereIntegerInRaw('assinatura_id', $ids)->where('status', 'sucesso');
+        // Antes da janela entra só o último ciclo de cada assinatura. Ele é a base da comparação
+        // e mantém a última leitura de uma fonte parada, mas não volta ao histórico.
+        $bases = $sucesso()->where('executado_em', '<', $desde)->distinct('assinatura_id')
+            ->orderBy('assinatura_id')->orderByDesc('executado_em')->orderByDesc('id')->pluck('id', 'assinatura_id')->all();
         $alertas = Alerta::doUsuario($conta)
             ->where('categoria', 'monitoramento')
-            ->whereIn('detalhes->monitoramento_consulta_id', $daCarteira->selectRaw('id::text'))
+            ->whereIn('detalhes->monitoramento_consulta_id', $sucesso()->where('executado_em', '>=', $desde)->selectRaw('id::text'))
             ->get(['tipo', 'titulo', 'hash', 'detalhes', 'created_at'])
             ->groupBy('detalhes.monitoramento_consulta_id');
 
@@ -49,6 +60,7 @@ class MudancasEstudio
         $ciclos = MonitoramentoConsulta::from('monitoramento_consultas as m')
             ->where('m.user_id', $conta)->whereIntegerInRaw('m.assinatura_id', $ids)
             ->where('m.status', 'sucesso')
+            ->where(fn ($q) => $q->where('m.executado_em', '>=', $desde)->orWhereIntegerInRaw('m.id', $bases))
             ->select(['m.id', 'm.user_id', 'm.assinatura_id', 'm.cliente_id', 'm.participante_id',
                 'm.executado_em', 'm.proxima_validade', 'm.situacao_geral'])
             ->selectRaw('COALESCE(m.resultado::jsonb, (
@@ -66,7 +78,9 @@ class MudancasEstudio
             $id = $ciclo->assinatura_id;
             $dados = $ciclo->resultado ?? [];
             $titulos = $this->titulos($dados);
-            $eventos = $this->doCiclo($ciclo, $alertas->get($ciclo->id, collect()), $dados, $anteriores[$id] ?? null, $titulos);
+            $eventos = ($bases[$id] ?? null) === $ciclo->id ? []
+                : $this->doCiclo($ciclo, $alertas->get($ciclo->id, collect()), $dados, $anteriores[$id] ?? null, $titulos);
+            $carteira[$id]['recortado'] = isset($bases[$id]);
             $carteira[$id]['eventos'] ??= [];
             $carteira[$id]['eventos'] += $eventos;
             $carteira[$id]['mudaram'] = array_column($eventos, 'chave');

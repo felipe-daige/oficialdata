@@ -36,7 +36,7 @@
             else if (noEstudio) info.textContent = 'O anexo é contratado depois.';
             else {
                 info.textContent = 'Busca de CPF por nome · ';
-                if (opcao.cota) info.insertAdjacentHTML('beforeend', window.seloCotaHtml(opcao.cota));
+                if (opcao.cota) info.insertAdjacentHTML('beforeend', window.seloCota(opcao.cota));
                 else info.append(moeda(opcao.preco));
                 info.append('. O anexo é contratado depois.');
             }
