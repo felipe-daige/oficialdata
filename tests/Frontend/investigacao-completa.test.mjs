@@ -106,7 +106,7 @@ try {
         const botao = page.locator('#inv-acoes [data-inv-completa]');
         await botao.waitFor();
         const acoes = page.locator('#inv-acoes .inv-acao');
-        assert.equal(await acoes.first().locator('.quotaBadge').textContent(), '27/150 no mês');
+        assert.equal(await acoes.first().locator('.seloConsumo').textContent(), 'Na Cota27/150');
         assert.equal(await acoes.first().locator('[data-acao]').getAttribute('data-acao'), '1', 'O botão conserva o índice original da fonte.');
         assert.match(await acoes.last().getAttribute('class'), /is-indisponivel/);
         await botao.click();
@@ -115,9 +115,9 @@ try {
         await page.getByRole('button', { name: 'Tentar cotar de novo' }).click();
         await page.locator('[data-inv-completa-confirmar]:enabled').waitFor();
         const texto = await page.locator('#inv-acoes').innerText();
-        const selo = page.locator('#inv-acoes .inv-completa-item .od-cota');
-        assert.equal(await selo.textContent(), '27/150 no mês');
-        assert.equal(await selo.getAttribute('aria-label'), '27/150 especiais usadas no mês');
+        const selo = page.locator('#inv-acoes .inv-completa-item .seloConsumo');
+        assert.equal(await selo.textContent(), 'Na Cota27/150');
+        assert.equal(await selo.getAttribute('aria-label'), 'Na Cota, 27 de 150 Usadas no Mês');
         assert.ok(await selo.evaluate(el => el.getBoundingClientRect().right <= el.closest('label').getBoundingClientRect().right));
         assert.match(texto, /Serasa/, 'Lista o nome de cada base.');
         assert.match(texto, /Processos judiciais/, 'Lista as fontes opcionais para complementar.');

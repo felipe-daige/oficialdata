@@ -90,7 +90,7 @@ test('botao apresenta gratuidade ou preco da fonte e modal explica recorrencia',
     expect($html)->toContain($rotulo);
     $modal = view('autenticado.processos._modal-confirmar-monitoramento')->render();
     expect($modal)->toContain('Consulta inicial', 'Cada próxima verificação', 'Frequência automática:', 'Confirmar e monitorar');
-})->with([[0.0, 'Monitorar grátis'], [0.2, 'Monitorar também · R$ 0,20/verificação']]);
+})->with([[0.0, 'Monitorar Grátis'], [0.2, 'Monitorar também · R$ 0,20/verificação']]);
 
 test('processo com só publicações do DJEN ainda tem consulta inicial na prévia', function () {
     $this->precos->shouldReceive('porVarreduraDe')->andReturn(0.2);

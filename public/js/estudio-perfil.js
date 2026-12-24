@@ -1216,13 +1216,8 @@ export function createProfile({
             if (quod && !completed.has("cadastro_quod") && results.get("cadastro_quod")?.estado !== "Consulta em andamento") {
                 const source = byKey.get("cadastro_quod");
                 if (source) {
-                    quod.insertAdjacentHTML("beforeend", quota(source));
                     // O selo compartilhado conserva o período, a descrição acessível e qualquer excedente.
-                    const uso = quod.querySelector(".quotaBadge[data-uso]:not(.fullQuota) strong");
-                    if (uso) {
-                        uso.textContent = source.cota.usado + " de " + source.cota.limite;
-                        uso.parentElement.style.removeProperty("background-color");
-                    }
+                    quod.insertAdjacentHTML("beforeend", quota(source));
                 } else {
                     quod.disabled = true;
                     quod.innerHTML = icon("indisponivel") + (catalog ? "Quod Indisponível" : "Catálogo não carregado");

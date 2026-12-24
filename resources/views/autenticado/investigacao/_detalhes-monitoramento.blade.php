@@ -93,6 +93,9 @@
                 @endforeach
             </ol>
         @endif
+        @if($a['recortado'])
+            <p>Mostrando os Últimos {{ $janela }} Dias</p>
+        @endif
     </section>
     @if($grupoDeCertidoes)
         <label>Certidão para Pausar ou Retomar

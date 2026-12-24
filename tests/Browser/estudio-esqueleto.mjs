@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
 import { componentes, conferirCor } from "./estudio-componentes.mjs";
-import { path as processos, summary, resource } from "./estudio-processos-fixture.mjs";
+import { path as processos, summary, resource, data as dadosProcessos } from "./estudio-processos-fixture.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 import { caminhoPublico, evidencias } from "../Frontend/support/caminhos.mjs";
 
@@ -22,6 +22,8 @@ const origem = "http://localhost";
 const base = "/app/investigacao/estudio";
 const pagina = nome => componentes(readFileSync("resources/views/autenticado/" + nome + "/estudio.blade.php", "utf8"))
     .replace(/{{.*?}}/g, "test");
+// O primeiro compromisso nasce de uma publicação, para abrir o Ato de Origem.
+dadosProcessos.tasks[0].ref = "d:50";
 const htmlProcessos = pagina("processos").replace(/{!!.*?!!}/, JSON.stringify(summary));
 const html = pagina("investigacao");
 const pessoa = { id: 3, nome: "Marina Prado", documento: "52998224725" };
@@ -53,7 +55,7 @@ const historico = Array.from({ length: 25 }, (_, i) => ({
     fontes: [{ chave: "cadastro_quod", resumo: "Dois telefones", detalhes: "/app/consulta/lote/" + (i + 1) }],
 }));
 const respostas = {
-    "/rede": { alvos: [], descobertas: [], cursor: "0.", recente: null, visiveis: null },
+    "/inicio": { casos: [], voltar: [], mudancas: [], atalhos: {} },
     "/consultas": { itens: fontes, minimo: 10 },
     "/consultas/fichas": { pessoas: [{ ...pessoa, historico: [] }], paginas: 1 },
     "/consultas/historico": { itens: historico, indice: fontes, paginas: 1 },
@@ -90,12 +92,17 @@ async function preparar(width, tema) {
     const page = await navegador.newPage({ viewport: { width, height }, hasTouch: width === 390, reducedMotion: "reduce" });
     page.setDefaultTimeout(30000);
     await page.addInitScript(t => { if (window === top) localStorage.setItem("od-estudio-tema", t); }, tema);
-    const erros = [], bloqueios = new Map(), posicoes = new Map();
+    const erros = [], bloqueios = new Map(), posicoes = new Map(), falhas = new Set();
     page.on("pageerror", e => { erros.push(e.message); console.error(e.message); });
     function segurar(...caminhos) {
         const barreira = Promise.withResolvers();
         for (const caminho of caminhos) bloqueios.set(caminho, barreira.promise);
         return barreira.resolve;
+    }
+    // A resposta seguinte do caminho volta com erro do servidor.
+    function falhar(caminho) {
+        falhas.add(caminho);
+        return () => falhas.delete(caminho);
     }
     await page.route("**/*", async route => {
         const req = route.request(), url = new URL(req.url()), { pathname } = url;
@@ -106,9 +113,20 @@ async function preparar(width, tema) {
             return route.abort();
         }
         if (pathname === "/images/orgaos/ausente.png") return route.fulfill({ status: 404 });
-        if (pathname === processos) return route.fulfill({ contentType: "text/html", body: htmlProcessos });
+        if (pathname === processos) {
+            await bloqueios.get(processos);
+            return route.fulfill({ contentType: "text/html", body: htmlProcessos });
+        }
+        if (pathname === "/app/processos/verificar-cobertura") {
+            await bloqueios.get("/verificar-cobertura");
+            return route.fulfill({ json: {
+                coberto: false, numero_formatado: req.postDataJSON().numero, tribunal: "TJSP",
+                motivo: "O tribunal deste processo ainda não está na cobertura do monitoramento.",
+            } });
+        }
         if (pathname.startsWith(processos + "/")) {
             await bloqueios.get(pathname.slice(processos.length));
+            if (falhas.has(pathname.slice(processos.length))) return route.fulfill({ status: 500, json: { message: "Falha sintética" } });
             const json = resource(url, req);
             if (json) return route.fulfill({ json });
             erros.push(pathname);
@@ -195,7 +213,7 @@ async function preparar(width, tema) {
         medicoes.push(resultado);
         assert.ok(salto <= 2, JSON.stringify(resultado));
     }
-    return { page, segurar, capturar, medir, erros, tema, width };
+    return { page, segurar, falhar, capturar, medir, erros, tema, width };
 }
 
 async function testarFicha({ page, segurar, capturar, medir }) {
@@ -427,24 +445,24 @@ async function testarPessoas({ page, segurar, capturar, medir }) {
 }
 
 async function testarEmolumentos({ page, segurar, capturar, medir, width }) {
-    // No celular o Início não tem Registro de Imóveis.
+    // O emolumento de referência abre pela Pesquisa Prévia, um dos atalhos do Início.
     if (width === 390) return;
     const tabela = segurar("/emolumentos");
     await page.goto(origem + base + "#inicio");
     await page.locator("#recent:not([aria-busy])").waitFor();
     await page.route("**/emolumentos", route => route.fulfill({ status: 503, json: {} }), { times: 1 });
-    await page.locator('[data-act="fees:3"]').click();
+    await page.locator('[data-act="fees:0"]').click();
     await page.getByRole("button", { name: "Tentar novamente" }).click();
     const inicio = await capturar("emolumentos", ".fees");
     tabela();
-    await page.locator("#city").waitFor();
+    await page.locator("#uf").waitFor();
     medir("emolumentos", inicio, await capturar("emolumentos", ".fees", true));
-    assert.match(await page.locator(".fees").textContent(), /78,01/);
+    assert.match(await page.locator(".fees").textContent(), /7,62/);
 }
 
 // O último listener do teste segura o primeiro clique simples para
 // inspecionar o destino e simular o retorno pelo histórico.
-async function conferirRetorno(page, link, conferir = async () => {}) {
+async function conferirRetorno(page, link, conferir = async () => {}, conteudo = "#esDestino .wrap") {
     const estado = () => page.evaluate(() => ({
         caminho: document.querySelector("#studioHeading").innerText,
         acoes: document.querySelector("#studioActions").innerText,
@@ -458,7 +476,7 @@ async function conferirRetorno(page, link, conferir = async () => {}) {
         }, { once: true });
         el.click();
     });
-    await page.locator("#esDestino .wrap").waitFor();
+    await page.locator(conteudo).waitFor();
     assert.ok(await page.locator("#esDestino").evaluate(el => el.scrollWidth <= el.clientWidth));
     assert.equal(await page.locator("#rail nav [aria-current]").count(), 1);
     assert.equal(await link.getAttribute("aria-current"), "page");
@@ -467,6 +485,253 @@ async function conferirRetorno(page, link, conferir = async () => {}) {
     assert.equal(await page.locator("#esDestino:visible").count(), 0);
     assert.deepEqual(await estado(), anterior);
     return resultado;
+}
+
+// Quadros sem conteúdo entre o próximo clique e a resposta, contados a cada pintura.
+async function vigiarQuadros(page, seletor) {
+    await page.evaluate(alvo => {
+        window.__quadrosVazios = 0;
+        window.__vigiando = true;
+        const conferir = () => {
+            if (!window.__vigiando) return;
+            if (!document.querySelector(alvo)) window.__quadrosVazios++;
+            requestAnimationFrame(conferir);
+        };
+        document.addEventListener("click", () => requestAnimationFrame(conferir), { capture: true, once: true });
+    }, seletor);
+    return () => page.evaluate(() => (window.__vigiando = false, window.__quadrosVazios));
+}
+
+async function testarInicio({ page, segurar, capturar, medir }) {
+    await page.goto(origem + processos);
+    await page.locator("#content .overview .newsRow").first().waitFor();
+    const aba = nome => page.locator("#appbar .sectionNav button", { hasText: nome });
+
+    // Sem pedido, o Início volta pronto: nem esqueleto nem aria-busy.
+    await aba("Processos").click();
+    await page.locator(".casePages article").first().waitFor();
+    await page.evaluate(() => {
+        window.__ocupado = false;
+        new MutationObserver(() => {
+            if (document.querySelector("#content[aria-busy], #content [data-esqueleto], #content .es-barra")) window.__ocupado = true;
+        }).observe(document.querySelector("#content"), { attributes: true, childList: true, subtree: true });
+    });
+    await aba("Visão geral").click();
+    await page.locator("#content .overview .newsRow").first().waitFor();
+    assert.equal(await page.evaluate(() => window.__ocupado), false, "Início sem pedido mostrou espera");
+
+    // Uma edição invalida o resumo. A volta ao Início espera /resumo com o esqueleto.
+    await aba("Processos").click();
+    await page.locator(".casePages article").first().waitFor();
+    await page.evaluate(() => flag(50, { favorito: true }));
+    const resumo = segurar("/resumo");
+    const quadros = await vigiarQuadros(page, "#content .overview");
+    await aba("Visão geral").click();
+    const espera = await capturar("inicio", "#content .overview");
+    assert.equal(await page.locator('#content > .es-leitor[role="status"]').textContent(), "Carregando Início");
+    const titulos = await page.locator("#content .homeGrid h2").evaluateAll(hs => hs.map(h => h.firstChild?.nodeType === 3 ? h.firstChild.data.trim() : ""));
+    assert.deepEqual(titulos.slice(1), ["Para ler", "Agenda", "Seus favoritos"]);
+    // No celular a saudação esconde o botão da carteira, com ou sem dado.
+    if (page.viewportSize().width > 820) assert.ok(await page.locator("#content .greeting button", { hasText: "Minha carteira" }).isVisible());
+    resumo();
+    await page.locator("#content:not([aria-busy]) .overview .newsRow:not([tabindex])").first().waitFor();
+    assert.equal(await quadros(), 0, "o Início ficou vazio entre o clique e a resposta");
+    medir("inicio", espera, await capturar("inicio", "#content .overview", true));
+
+    // Outro dia da semana: só a lista do dia espera a agenda.
+    const agenda = segurar("/agenda");
+    await page.locator("#content .weekStrip button").nth(3).click();
+    const dia = await capturar("inicio-dia", "#content .dayPeek");
+    assert.ok(await page.locator("#content .dailyList .es-barra").first().isVisible());
+    agenda();
+    await page.locator("#content:not([aria-busy]) .dailyList .taskName b:not(:has(.es-barra))").first().waitFor();
+    medir("inicio-dia", dia, await capturar("inicio-dia", "#content .dayPeek", true));
+}
+
+// Cada gaveta abre com o título e o esqueleto, e só o corpo troca. Nenhuma
+// fecha e reabre no caminho.
+async function contarFechamentos(page) {
+    await page.evaluate(() => {
+        window.__fechamentos = 0;
+        document.querySelector("dialog.painelProcessos")?.addEventListener("close", () => window.__fechamentos++);
+    });
+    return () => page.evaluate(() => window.__fechamentos);
+}
+const gaveta = "dialog.painelProcessos[open]";
+async function conferirGavetaEspera(page, titulo, aviso) {
+    await page.locator(gaveta + "[data-esqueleto]").waitFor();
+    assert.equal(await page.locator(gaveta + " .gt h2").textContent(), titulo);
+    assert.equal(await page.locator(gaveta + ' > .es-leitor[role="status"]').textContent(), "Carregando " + aviso);
+    assert.equal(await page.locator(gaveta + " .modoEstudio").evaluate(el => el.inert), true);
+}
+async function fecharGaveta(page) {
+    await page.locator(gaveta + " [data-a=close]").click();
+    await page.locator(gaveta).waitFor({ state: "detached" });
+}
+
+async function testarGavetas({ page, segurar, falhar, capturar, medir }) {
+    await page.goto(origem + processos);
+    await page.locator("#content .overview .dailyList .taskName").first().waitFor();
+    const pedidos = [];
+    page.on("request", req => pedidos.push(new URL(req.url()).pathname));
+    const tarefa = j => page.locator("#content .dailyList .taskName").nth(j);
+
+    // Compromisso: a primeira abertura espera as observações.
+    const compromisso = segurar("/50/compromissos/1");
+    await tarefa(0).click();
+    const fechou = await contarFechamentos(page);
+    await conferirGavetaEspera(page, "Prazo", "Compromisso");
+    const espera = await capturar("compromisso", gaveta + " .modoEstudio .inset");
+    assert.deepEqual(await page.locator(gaveta + " .pe button").allTextContents(), ["Editar ou Remarcar", "Concluir"]);
+    assert.equal(await page.locator(gaveta + " .pe footer").evaluate(el => el.inert), true);
+    await page.screenshot({ path: pasta + "/gaveta-compromisso-" + page.viewportSize().width + "-" + (await temaDe(page)) + "-espera.png", animations: "disabled" });
+    compromisso();
+    await page.locator(gaveta + ":not([aria-busy]) .modoEstudio .pre").waitFor();
+    assert.match(await page.locator(gaveta + " .modoEstudio").innerText(), /Observações privadas do compromisso/);
+    medir("compromisso", espera, await capturar("compromisso", gaveta + " .modoEstudio .inset", true));
+    await page.screenshot({ path: pasta + "/gaveta-compromisso-" + page.viewportSize().width + "-" + (await temaDe(page)) + "-dados.png", animations: "disabled" });
+
+    // Ato de Origem troca o corpo da mesma gaveta, sem fechar.
+    const detalhes = segurar("/50/detalhes");
+    await page.locator(gaveta + " .modoEstudio button", { hasText: "Ato de Origem" }).click();
+    await conferirGavetaEspera(page, "Publicação do DJEN", "Documento do Processo");
+    const origemEspera = await capturar("origem", gaveta + " .docSheet > h3");
+    detalhes();
+    await page.locator(gaveta + ":not([aria-busy]) .docSheet h2").waitFor();
+    medir("origem", origemEspera, await capturar("origem", gaveta + " .docSheet > h3", true));
+    assert.equal(await fechou(), 0, "a gaveta fechou e reabriu");
+    await fecharGaveta(page);
+
+    // Aberto de novo, o compromisso já tem as observações e abre pronto.
+    await page.evaluate(() => {
+        window.__esperou = false;
+        new MutationObserver(() => {
+            if (document.querySelector("dialog.painelProcessos[data-esqueleto]")) window.__esperou = true;
+        }).observe(document.body, { attributes: true, subtree: true, attributeFilter: ["data-esqueleto"] });
+    });
+    await tarefa(0).click();
+    await page.locator(gaveta + ":not([aria-busy]) .modoEstudio .pre").waitFor();
+    assert.equal(await page.evaluate(() => window.__esperou), false, "a gaveta rápida mostrou esqueleto");
+    await fecharGaveta(page);
+
+    // Dois cliques seguidos pedem e abrem uma só gaveta.
+    const segundo = segurar("/51/compromissos/2");
+    await tarefa(1).dblclick();
+    await conferirGavetaEspera(page, "Audiência", "Compromisso");
+    const fechouSegundo = await contarFechamentos(page);
+    segundo();
+    await page.locator(gaveta + ":not([aria-busy]) .modoEstudio .pre").waitFor();
+    assert.equal(pedidos.filter(caminho => caminho.endsWith("/51/compromissos/2")).length, 1);
+    assert.equal(await page.locator("dialog.painelProcessos[open]").count(), 1);
+    assert.equal(await fechouSegundo(), 0);
+    await fecharGaveta(page);
+
+    // A falha fica no lugar do corpo, com a gaveta aberta e a nova tentativa.
+    const terceiro = segurar("/52/compromissos/3");
+    const recusar = falhar("/52/compromissos/3");
+    await tarefa(2).click();
+    await conferirGavetaEspera(page, "Reunião", "Compromisso");
+    terceiro();
+    await page.locator(gaveta + ":not([aria-busy]) .modoEstudio [role=alert]").waitFor();
+    assert.equal(await page.locator(gaveta + " .modoEstudio .es-barra").count(), 0);
+    assert.equal(await page.locator(gaveta + " .gt h2").textContent(), "Reunião");
+    recusar();
+    await page.locator(gaveta + " [role=alert] button", { hasText: "Tentar novamente" }).click();
+    await page.locator(gaveta + ":not([aria-busy]) .modoEstudio .pre").waitFor();
+    await fecharGaveta(page);
+
+    // Novo Compromisso: o formulário fica com os rótulos e espera o seletor.
+    const carteira = segurar("/carteira");
+    await page.locator("#content .dayPeek .ib[aria-label='Novo compromisso']").click();
+    await conferirGavetaEspera(page, "Novo Compromisso", "Novo Compromisso");
+    const formulario = await capturar("novo-compromisso", gaveta + " form");
+    assert.deepEqual(await page.locator(gaveta + " form label").evaluateAll(ls => ls.map(l => l.firstChild.data.trim())),
+        ["Filtrar Processos", "Processo", "Providência", "Tipo", "Responsável", "Data", "Horário", "Observações"]);
+    carteira();
+    await page.locator(gaveta + ":not([aria-busy]) form select[name=ci] option").first().waitFor({ state: "attached" });
+    medir("novo-compromisso", formulario, await capturar("novo-compromisso", gaveta + " form", true));
+    await fecharGaveta(page);
+
+    // Cobertura do Tribunal.
+    const cobertura = segurar("/verificar-cobertura");
+    await page.evaluate(() => { quoteCNJ(cases[51].cnj); });
+    await conferirGavetaEspera(page, "Cobertura do Tribunal", "Cobertura do Tribunal");
+    const info = await capturar("cobertura", gaveta + " .modoEstudio > div");
+    cobertura();
+    await page.locator(gaveta + ":not([aria-busy]) .modoEstudio > p").waitFor();
+    medir("cobertura", info, await capturar("cobertura", gaveta + " .modoEstudio > div", true));
+    await fecharGaveta(page);
+
+    // Documento do Processo: o primeiro dá a forma do texto, o segundo espera com ela.
+    await page.goto(origem + processos + "#trilha/50");
+    await page.locator(".trailActions button", { hasText: "Ler" }).first().click();
+    await page.locator(gaveta + ":not([aria-busy]) .docSheet h2").waitFor();
+    await fecharGaveta(page);
+    await page.goto(origem + processos + "#trilha/51");
+    await page.locator(".trailActions button", { hasText: "Ler" }).first().waitFor();
+    const ato = segurar("/atos");
+    await page.locator(".trailActions button", { hasText: "Ler" }).first().click();
+    await conferirGavetaEspera(page, "Publicação do DJEN", "Documento do Processo");
+    const documento = await capturar("documento", gaveta + " .docSheet");
+    assert.equal((await page.locator(gaveta + " .pe button").first().textContent()).trim(), "Anotar");
+    await page.screenshot({ path: pasta + "/gaveta-documento-" + page.viewportSize().width + "-" + (await temaDe(page)) + "-espera.png", animations: "disabled" });
+    ato();
+    await page.locator(gaveta + ":not([aria-busy]) .docSheet h2").waitFor();
+    assert.match(await page.locator(gaveta + " .docSheet").innerText(), /Inteiro teor do ato sintético/);
+    medir("documento", documento, await capturar("documento", gaveta + " .docSheet", true));
+    await page.screenshot({ path: pasta + "/gaveta-documento-" + page.viewportSize().width + "-" + (await temaDe(page)) + "-dados.png", animations: "disabled" });
+}
+const temaDe = page => page.evaluate(() => document.body.classList.contains("dark") ? "dark" : "light");
+
+// O link de Processos no menu do Estúdio desenha o Início com as folhas de
+// Processos, na forma da última visita.
+async function testarEntradaProcessos({ page, segurar, capturar, medir }) {
+    await page.clock.setFixedTime(new Date("2026-12-16T12:00:00-03:00"));
+    await page.goto(origem + processos);
+    await page.locator("#content .overview .newsRow").first().waitFor();
+    await page.waitForFunction(() => sessionStorage.getItem("od-estudio-listas:/app/processos/studio"));
+    await page.goto(origem + base + "#pessoas");
+    await page.locator("#results [data-row]").first().waitFor();
+    await page.locator('#esDestino[data-processos="pronto"]').waitFor({ state: "attached" });
+    const link = page.locator('#rail a[href="/app/processos/studio"]');
+    assert.ok(await link.evaluate(el => {
+        for (const opcoes of [{ ctrlKey: true }, { metaKey: true }, { button: 1 }, { shiftKey: true }, { altKey: true }, {}]) {
+            const interceptar = Object.keys(opcoes).length ? window : el;
+            interceptar.addEventListener("click", evento => evento.preventDefault(), { once: true });
+            el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ...opcoes }));
+            if (!document.querySelector("#esDestino").hidden) return false;
+        }
+        // Com outra seção no endereço, nada é desenhado no lugar dela.
+        el.href = "/app/processos/studio#trilha/50";
+        window.addEventListener("click", evento => evento.preventDefault(), { once: true });
+        el.click();
+        el.href = "/app/processos/studio";
+        return document.querySelector("#esDestino").hidden;
+    }), "processos");
+    const { espera, textos } = await conferirRetorno(page, link, async () => ({
+        espera: await capturar("entrada", "#esDestino .overview"),
+        textos: await Promise.all(["#studioHeading", "#studioActions", "#esDestino main"].map(seletor =>
+            page.locator(seletor).evaluate(textosVisiveis, false))),
+    }), "#esDestino main");
+    assert.equal(await page.locator("#esDestino .es-leitor").count(), 0);
+
+    // No segundo clique, o documento real só chega depois da captura do quadro que o Chromium mostra.
+    const tema = await temaDe(page);
+    const liberar = segurar(processos);
+    if (page.viewportSize().width === 390) await page.locator("#menu").click();
+    const cdp = await page.context().newCDPSession(page);
+    const pedido = page.waitForRequest(origem + processos);
+    await link.click({ noWaitAfter: true });
+    await pedido;
+    const { data } = await cdp.send("Page.captureScreenshot", { format: "png" });
+    liberar();
+    await page.waitForURL(origem + processos);
+    await cdp.detach();
+    writeFileSync(pasta + "/entrada-" + page.viewportSize().width + "-" + tema + "-clique.png", Buffer.from(data, "base64"));
+    const fim = await capturar("entrada", "#content .overview", true);
+    conferirTextos("processos", textos, await Promise.all(["#studioHeading", "#studioActions", "body > main"].map(seletor =>
+        page.locator(seletor).evaluate(textosVisiveis, true))));
+    medir("entrada", espera, fim);
 }
 const destinos = {
     relatorios: "/app/relatorios/historico", documentos: "/app/arquivos",
@@ -603,10 +868,14 @@ const testes = {
     pessoas: testarPessoas, emolumentos: testarEmolumentos,
     ficha: testarFicha, consultas: testarConsultas, historico: testarHistorico,
     carteira: testarCarteira, agenda: testarAgenda, atos: testarMovimentacoes, quadro: testarQuadro,
+    inicio: testarInicio, gavetas: testarGavetas, entrada: testarEntradaProcessos,
 };
+// ESQUELETO_TESTES=inicio,gavetas roda só esses, para conferir uma área.
+const escolhidos = process.env.ESQUELETO_TESTES?.split(",");
 try {
     for (const width of [1440, 390, 820]) for (const tema of ["light", "dark"]) {
-        for (const executar of width === 820 ? [testarConsultas] : Object.values(testes)) {
+        const lista = escolhidos ? escolhidos.map(nome => testes[nome]) : Object.values(testes);
+        for (const executar of width === 820 ? lista.filter(t => t === testarConsultas) : lista) {
             const contexto = await preparar(width, tema);
             try {
                 await executar(contexto);

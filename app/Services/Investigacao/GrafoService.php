@@ -3546,8 +3546,8 @@ class GrafoService
         ])];
     }
 
-    /** Identidade publicada no QSA local, também usada no Início. */
-    public function noSocioPublicado(array $socio, int $nivel = 1): ?array
+    /** Identidade publicada no QSA local. */
+    private function noSocioPublicado(array $socio, int $nivel = 1): ?array
     {
         $nome = $this->texto($socio['nome'] ?? null);
         $documento = Documento::normalizar((string) ($socio['cpf_cnpj'] ?? ''));

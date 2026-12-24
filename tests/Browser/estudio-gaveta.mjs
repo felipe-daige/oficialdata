@@ -262,7 +262,7 @@ try {
     assert.equal(await painel.locator("#marcadas").count(), 0);
     assert.deepEqual(await painel.locator(".precoDados dt").allTextContents(), ["Consultas", "Gasto Agora"]);
     assert.deepEqual((await painel.locator(".precoDados dd").allTextContents()).map(t => t.replace(/\s/g, " ")), ["2 Escolhidas", "R$ 0,00"]);
-    assert.match(await painel.locator(".precoNota").innerText(), /^Sobram 2 de 20 na Cota Hoje$/);
+    assert.equal(await painel.locator(".precoConsumoTopo").innerText(), "Consultas Depois Desta\n18 de 20 Usadas");
     assert.equal(await enviar.innerText(), "Consultar as 2 pela Cota");
     executar = json => json(lote(43));
     const graus = estado => ficha(

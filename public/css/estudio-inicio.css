@@ -1,0 +1,546 @@
+/* O Início do Estúdio (24/12/2026): a faixa da busca, os atalhos e o que retomar, sem rolar a 1440x900. */
+#odstudio .wrap.page.inicioPagina {
+    max-width: none;
+    padding: 0;
+}
+#odstudio .inicioFaixa {
+    position: relative;
+    overflow: hidden;
+    background: #0f2a4f;
+    color: #fff;
+}
+body.dark #odstudio .inicioFaixa {
+    background: #11294a;
+    border-bottom: 1px solid var(--edge);
+}
+#odstudio .inicioFaixaCorpo {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    max-width: var(--studio-width);
+    margin: auto;
+    padding: 24px var(--studio-x) 22px;
+}
+#odstudio .inicioFaixa h1 {
+    position: relative;
+    margin: 0;
+    color: #fff;
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -.03em;
+}
+#odstudio .inicioFaixa form,
+#odstudio .inicioSob {
+    position: relative;
+    width: min(720px, 100%);
+}
+/* As partículas: à direita da faixa no computador, entre o título e a busca no celular.
+   A faixa é azul-marinho nos dois temas, então o motor desenha sempre no modo escuro. */
+#odstudio .inicioPalco {
+    --blue: #a9c9ff;
+    --btn: #a9c9ff;
+    --line: #3b5680;
+    --ok: #86e3ad;
+    --ink: #fff;
+    --sub: #c3d1e5;
+    --paper: #0f2a4f;
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: clamp(280px, calc(100% - 720px), 600px);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 26%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 26%);
+}
+body.dark #odstudio .inicioPalco {
+    --paper: #11294a;
+}
+#odstudio .inicioPalco canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: pan-y;
+}
+/* A busca é branca nos dois temas. */
+#odstudio .inicioFaixa .field {
+    height: 62px;
+    padding: 0 6px 0 20px;
+    gap: 12px;
+    border: 0;
+    border-radius: 16px;
+    background: #fff;
+    color: #516784;
+    box-shadow: 0 10px 30px rgba(4, 14, 30, .28);
+}
+/* O anel do foco fica só no campo, que tem cantos arredondados. */
+#odstudio .inicioFaixa #quick:focus-within {
+    border-color: transparent;
+    box-shadow: none;
+}
+#odstudio .inicioFaixa .field:focus-within {
+    box-shadow: 0 0 0 3px #90baff, 0 10px 30px rgba(4, 14, 30, .28);
+}
+#odstudio .inicioFaixa .field > svg {
+    display: block;
+    color: #516784;
+}
+#odstudio .inicioFaixa .field input {
+    min-width: 0;
+    background: transparent;
+    color: #102746;
+    font-size: 17px;
+    color-scheme: light;
+}
+#odstudio .inicioFaixa .field input::placeholder {
+    color: #516784;
+}
+#odstudio .inicioFaixa .field .primary {
+    min-height: 50px;
+    padding: 0 24px;
+    border-radius: 12px;
+    background: #1858cf;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+}
+#odstudio .inicioFaixa .field .primary:hover {
+    background: #1145af;
+}
+#odstudio .inicioSob {
+    display: flex;
+    align-items: center;
+    min-height: 36px;
+}
+#odstudio .inicioVoltar,
+#odstudio .inicioLeitura {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 100%;
+    min-height: 36px;
+    margin: 0;
+}
+#odstudio .inicioLeitura {
+    gap: 12px;
+}
+#odstudio :is(.inicioVoltar, .inicioLeitura)[hidden] {
+    display: none;
+}
+/* O tipo reconhecido: verde sobre o azul-marinho. Enquanto não reconhece, fica neutro. */
+#odstudio .inicioChip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: rgba(134, 227, 173, .14);
+    color: #a8f0c6;
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+#odstudio .inicioEspera .inicioChip {
+    background: rgba(255, 255, 255, .1);
+    color: #e6eeff;
+}
+#odstudio .inicioConta {
+    color: #d6e4ff;
+    font-size: 15px;
+    white-space: nowrap;
+}
+#odstudio .inicioRotulo {
+    color: #b9c8de;
+    font-size: 15px;
+    white-space: nowrap;
+}
+#odstudio .inicioPilula {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    max-width: 260px;
+    height: 36px;
+    padding: 0 14px 0 5px;
+    border: 1px solid rgba(255, 255, 255, .16);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .1);
+    color: #e6eeff;
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+#odstudio .inicioPilula:hover {
+    background: rgba(255, 255, 255, .18);
+}
+#odstudio .inicioPilula > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+#odstudio .inicioPilula .casoAvatar {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #1e4a8a;
+    color: #cfe0ff;
+}
+#odstudio .inicioPilula .casoAvatar svg {
+    width: 15px;
+    height: 15px;
+}
+#odstudio .inicioVerCasos {
+    display: none;
+}
+
+#odstudio .inicioCorpo {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    max-width: var(--studio-width);
+    margin: auto;
+    padding: 22px var(--studio-x) 24px;
+}
+#odstudio .inicioAtalhos {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+}
+#odstudio .inicioAtalho {
+    --inicio-anel: #c5d7f3;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 8px;
+    min-width: 0;
+    padding: 12px 14px;
+    border: 1px solid var(--edge);
+    border-radius: 14px;
+    background: var(--paper);
+    color: var(--ink);
+    text-align: left;
+    transition: opacity .35s ease, transform .35s ease, box-shadow .35s ease, border-color .35s ease, filter .35s ease;
+}
+body.dark #odstudio .inicioAtalho {
+    --inicio-anel: #3d5f92;
+}
+/* A busca acende os atalhos que servem ao tipo digitado e apaga os outros. */
+#odstudio .inicioAtalho.inicioAceso {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px var(--inicio-anel);
+    transform: translateY(-3px);
+}
+#odstudio .inicioAtalho.inicioApagado {
+    opacity: .32;
+    filter: saturate(.2);
+}
+#odstudio .inicioAceso .inicioDica {
+    color: var(--blue);
+    font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+    #odstudio .inicioAtalho {
+        transition: none;
+    }
+}
+#odstudio .inicioAtalho[hidden] {
+    display: none;
+}
+#odstudio .inicioAtalho:hover {
+    border-color: var(--blue);
+}
+/* O atalho abre uma gaveta: azul suave. */
+#odstudio .inicioIcone {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    background: var(--icone-bloco-fundo);
+    color: var(--icone-bloco);
+}
+#odstudio .inicioIcone svg {
+    width: 19px;
+    height: 19px;
+}
+#odstudio .inicioNome {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    max-width: 100%;
+}
+#odstudio .inicioNome > * {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#odstudio .inicioNome b {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.35;
+}
+#odstudio .inicioDica {
+    color: var(--sub);
+    font-size: 14px;
+    line-height: 1.35;
+    transition: color .35s ease;
+}
+#odstudio .inicioCurto,
+#odstudio .inicioMais {
+    display: none;
+}
+#odstudio .inicioSelo {
+    display: flex;
+    align-items: center;
+    max-width: 100%;
+    min-height: 32px;
+}
+#odstudio .inicioLivre {
+    color: var(--sub);
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+#odstudio .inicioListas {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+#odstudio .inicioBloco {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--edge);
+    border-radius: 14px;
+    background: var(--paper);
+}
+#odstudio .inicioBloco header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+}
+#odstudio .inicioBloco h2 {
+    flex: 1;
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+#odstudio .inicioBloco header a {
+    color: var(--blue);
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+#odstudio .inicioBloco header a:hover {
+    text-decoration: underline;
+}
+#odstudio .inicioLinha {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+    /* Altura fixa: o esqueleto reserva o mesmo espaço das linhas. */
+    height: 60px;
+    padding: 0 14px;
+    border-top: 1px solid var(--edge);
+    color: var(--ink);
+}
+#odstudio a.inicioLinha:hover {
+    background: var(--bg);
+}
+#odstudio .inicioLinha .casoAvatar,
+#odstudio .inicioQ {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    background: var(--icone-fundo);
+    color: var(--icone);
+}
+#odstudio .inicioLinha .casoAvatar svg,
+#odstudio .inicioQ svg {
+    width: 18px;
+    height: 18px;
+}
+#odstudio .inicioTexto {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+#odstudio .inicioTexto > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#odstudio .inicioTexto b {
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 600;
+}
+#odstudio .inicioTexto span {
+    color: var(--sub);
+    font-size: 14px;
+    line-height: 20px;
+}
+#odstudio .inicioEstado {
+    flex: none;
+    color: var(--sub);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+#odstudio .inicioErro {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--edge);
+    border-radius: 14px;
+    background: var(--paper);
+    color: var(--sub);
+    font-size: 15px;
+}
+#odstudio .inicioErro .link {
+    flex: none;
+    min-height: 44px;
+    color: var(--blue);
+    font-weight: 600;
+}
+
+@media (min-width: 761px) and (max-width: 1180px) {
+    #odstudio .inicioAtalhos {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+@media (max-width: 760px) {
+    /* No celular, a barra de cima continua a faixa. */
+    body:has(.inicioPagina) #studioHeader {
+        border-bottom-color: #0f2a4f;
+        background: #0f2a4f;
+        color: #fff;
+    }
+    body.dark:has(.inicioPagina) #studioHeader {
+        border-bottom-color: #11294a;
+        background: #11294a;
+    }
+    body:has(.inicioPagina) > #menu {
+        color: #fff;
+    }
+    body:has(.inicioPagina) > #menu .studioRing {
+        stroke: rgba(255, 255, 255, .28);
+        --barra: #90baff;
+    }
+    body:has(.inicioPagina) #studioHeader :is(#buscarNoEstudio, #theme) {
+        color: #b9c8de;
+    }
+    body.dark #odstudio .inicioFaixa {
+        border-bottom: 1px solid var(--edge);
+    }
+    #odstudio .inicioFaixaCorpo {
+        align-items: stretch;
+        gap: 14px;
+        padding: 8px 16px 20px;
+    }
+    #odstudio .inicioFaixa h1 {
+        font-size: 24px;
+        letter-spacing: -.02em;
+    }
+    #odstudio .inicioPalco {
+        position: relative;
+        width: auto;
+        height: 112px;
+        margin: 0 -16px;
+        -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18%, #000 82%, transparent 100%),
+            linear-gradient(180deg, transparent 0, #000 25%, #000 75%, transparent 100%);
+        -webkit-mask-composite: source-in;
+        mask-image: linear-gradient(90deg, transparent 0, #000 18%, #000 82%, transparent 100%),
+            linear-gradient(180deg, transparent 0, #000 25%, #000 75%, transparent 100%);
+        mask-composite: intersect;
+    }
+    #odstudio .inicioFaixa form,
+    #odstudio .inicioSob {
+        width: auto;
+    }
+    #odstudio .inicioConta {
+        display: none;
+    }
+    #odstudio .inicioFaixa .field {
+        height: 52px;
+        padding: 0 6px 0 16px;
+        gap: 10px;
+    }
+    #odstudio .inicioFaixa .field input {
+        font-size: 16px;
+    }
+    #odstudio .inicioFaixa .field .primary {
+        min-height: 40px;
+        padding: 0 14px;
+        font-size: 15px;
+    }
+    #odstudio .inicioVoltar {
+        justify-content: flex-start;
+        gap: 8px;
+    }
+    #odstudio .inicioRotulo,
+    #odstudio .inicioPilula:not(.inicioVerCasos) + .inicioPilula:not(.inicioVerCasos) {
+        display: none;
+    }
+    #odstudio .inicioVerCasos {
+        display: inline-flex;
+        flex: none;
+        padding: 0 14px;
+    }
+    #odstudio .inicioCorpo {
+        gap: 12px;
+        padding: 16px;
+    }
+    #odstudio .inicioAtalhos {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+    #odstudio .inicioAtalho {
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+        padding: 12px;
+    }
+    #odstudio .inicioIcone svg {
+        width: 18px;
+        height: 18px;
+    }
+    #odstudio .inicioNome b {
+        font-size: 15px;
+    }
+    #odstudio :is(.inicioLongo, .inicioSelo, .inicioDica, .inicioContinuar),
+    #odstudio .inicioAtalhos:not(.inicioTodos) > :nth-child(n + 9),
+    #odstudio .inicioMudou .inicioLinha:nth-child(n + 3) {
+        display: none;
+    }
+    #odstudio .inicioCurto {
+        display: inline;
+    }
+    #odstudio .inicioMais:not([hidden]) {
+        display: block;
+        align-self: center;
+        min-height: 44px;
+        padding: 6px 12px;
+        color: var(--blue);
+        font-size: 15px;
+        font-weight: 600;
+    }
+    #odstudio .inicioListas {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

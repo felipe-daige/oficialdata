@@ -99,8 +99,11 @@ try {
             await page.waitForFunction(() => (document.querySelector('#revisao-fontes-lista')?.children.length || 0) === 1);
         };
 
-        // 1) Cota cobre os dois alvos: preço riscado e a palavra ao lado.
-        await page.waitForFunction(() => /incluída no plano/.test(document.querySelector('#revisao-fontes-lista')?.textContent || ''));
+        // 1) Cota cobre os dois alvos: preço riscado e o selo da plataforma ao lado (24/12/2026).
+        const selo = () => linha.locator('.seloConsumo .seloPalavra').textContent();
+        await page.waitForFunction(() => !!document.querySelector('#revisao-fontes-lista .seloConsumo'));
+        assert.equal(await selo(), 'Na Cota');
+        assert.doesNotMatch(await linha.textContent(), /incluíd|Em \d+ de/);
         assert.match(await riscado(), /line-through/, 'Preço coberto não saiu riscado');
         assert.equal(await cotaLinha.isVisible(), true, 'Resumo não mostrou a linha da cota');
         assert.match(await cotaLinha.textContent(), /Incluído no plano\s*\(2 consultas\)/);
@@ -111,16 +114,17 @@ try {
         // 2) Cota acabou no meio do lote: a linha diz em quantos alvos ela ainda vale.
         cenario = cenarios.parcial;
         await recotar();
-        await page.waitForFunction(() => /incluída em 1 de 2/.test(document.querySelector('#revisao-fontes-lista')?.textContent || ''));
+        await page.waitForFunction(() => /Em 1 de 2 alvos/.test(document.querySelector('#revisao-fontes-lista')?.textContent || ''));
+        assert.equal(await selo(), 'Na Cota');
         assert.match(await cotaLinha.textContent(), /\(1 consulta\)/);
         await shot('cota-parcial');
 
         // 3) Cartório na cota NÃO é grátis: a tela mantém os emolumentos e tira a taxa.
         cenario = cenarios.cartorio;
         await recotar();
-        await page.waitForFunction(() => /na cota/.test(document.querySelector('#revisao-fontes-lista')?.textContent || ''));
-        assert.doesNotMatch(await linha.textContent(), /incluída no plano/, 'Cartório prometeu gratuidade');
-        assert.match(await linha.textContent(), /só emolumentos/);
+        await page.waitForFunction(() => /Só emolumentos/.test(document.querySelector('#revisao-fontes-lista')?.textContent || ''));
+        assert.equal(await selo(), 'Cartório', 'Cartório prometeu gratuidade');
+        assert.doesNotMatch(await linha.textContent(), /Grátis|incluíd/, 'Cartório prometeu gratuidade');
         assert.equal(await linha.locator('span.font-mono').count(), 0, 'O preço com taxa permaneceu na linha coberta');
         assert.match(await cotaLinha.textContent(), /2 atos sem taxa/);
         await shot('cota-cartorio');
@@ -128,7 +132,7 @@ try {
         // 4) Sem cota: nada de selo, nada de linha verde — o preço cheio é a verdade.
         cenario = cenarios.fora;
         await recotar();
-        await page.waitForFunction(() => !/na cota|incluída/.test(document.querySelector('#revisao-fontes-lista')?.textContent || ''));
+        await page.waitForFunction(() => !document.querySelector('#revisao-fontes-lista .seloConsumo'));
         assert.equal(await cotaLinha.isVisible(), false, 'Linha da cota ficou na tela sem cota');
         assert.doesNotMatch(await riscado(), /line-through/);
         await shot('cota-ausente');

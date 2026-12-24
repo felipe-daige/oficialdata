@@ -1221,13 +1221,13 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 .inv-acao-titulo { min-width: 0; font-size: 14px; font-weight: 700; line-height: 1.3; color: var(--ui-text); overflow-wrap: anywhere; }
 .inv-acao-preco { flex: 0 0 auto; font-size: 14px; font-weight: 700; color: var(--ui-text); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .inv-acao-preco.is-gratis { color: var(--ui-tint-green-text); }
-.inv-acao-linha:has(.od-cota) { flex-wrap: wrap; gap: 3px 10px; }
-.inv-acao-preco:has(.od-cota), .inv-catalogo-preco:has(.od-cota) { white-space: normal; min-width: 0; }
+.inv-acao-linha:has(.seloConsumo) { flex-wrap: wrap; gap: 3px 10px; }
+.inv-acao-preco:has(.seloConsumo), .inv-catalogo-preco:has(.seloConsumo) { white-space: normal; min-width: 0; }
 .inv-completa-item .inv-acao-preco { max-width: 44%; white-space: normal; text-align: right; }
-.inv-completa-item:has(.od-cota) { flex-wrap: wrap; row-gap: 4px; }
-.inv-completa-item:has(.od-cota) .inv-completa-rotulo { flex-basis: 9rem; }
-.inv-completa-item .inv-acao-preco:has(.od-cota) { max-width: 100%; margin-left: auto; }
-.inv-completa-item .od-cota { justify-content: flex-end; }
+.inv-completa-item:has(.seloConsumo) { flex-wrap: wrap; row-gap: 4px; }
+.inv-completa-item:has(.seloConsumo) .inv-completa-rotulo { flex-basis: 9rem; }
+.inv-completa-item .inv-acao-preco:has(.seloConsumo) { max-width: 100%; margin-left: auto; }
+.inv-completa-item .seloPar { justify-content: flex-end; }
 /* Investigação completa (Raio-X): card de entrada destacado no topo do drawer. */
 .inv-completa-cta { display: flex; flex-direction: column; gap: 9px; padding: 14px; margin-bottom: 14px; border: 1px solid var(--ui-tint-action-border); border-radius: 11px; background: var(--ui-tint-action-bg); }
 .inv-completa-cta-head { display: flex; align-items: center; gap: 10px; }
@@ -1287,10 +1287,8 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 .inv-btn:hover { background: var(--ui-surface-muted); border-color: var(--ui-border-strong); }
 .inv-btn-primario { color: #fff; background: var(--ui-action-solido); border-color: var(--ui-action); }
 .inv-btn-primario:hover { background: var(--ui-action-hover); }
-.inv-btn-primario:has(.od-cota) { flex-wrap: wrap; gap: 5px; }
-.inv-btn-primario .od-cota { justify-content: center; }
-.inv-btn-primario .quotaBadge { background-color: var(--ui-surface) !important; }
-.inv-btn-primario .quotaNote { color: inherit; }
+.inv-btn-primario:has(.seloConsumo) { flex-wrap: wrap; gap: 5px; }
+.inv-btn-primario .seloPar { justify-content: center; }
 .inv-acao-btn {
     width: 100%; min-height: 38px; margin-top: 8px; color: #fff; background: var(--ui-action-solido);
     border-color: var(--ui-action); text-decoration: none;

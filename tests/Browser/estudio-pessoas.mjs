@@ -40,10 +40,10 @@ async function scenario(width, initial, run) {
             updates.push({ ...gate, apos: route.request().postDataJSON().apos });
             return route.fulfill(await gate.promise);
         }
+        if (path.endsWith("/inicio")) return route.fulfill({ json: { casos: [], voltar: [], mudancas: [], atalhos: {} } });
         if (path.endsWith("/lista")) {
             const params = Object.fromEntries(searchParams);
             calls.push(params);
-            if (params.modo === "recentes") return route.fulfill({ json: { casos: [] } });
             if (params.modo === "casos") return route.fulfill({ json: paginaCasos([], searchParams) });
             return route.fulfill(await state.list(params));
         }
@@ -254,7 +254,7 @@ try {
         await start();
         await page.locator("#quick button").click();
         await page.locator("#pickList button").waitFor();
-        assert.deepEqual(calls.map(c => c.modo), ["recentes", "seletor"]);
+        assert.deepEqual(calls.map(c => c.modo), ["seletor"]);
         await page.keyboard.press("Escape");
         await page.evaluate(() => { location.hash = "pessoas"; });
         await page.locator("#results [data-row]").waitFor();
@@ -264,7 +264,7 @@ try {
         await inicio.getByRole("button", { name: "Adicionar Alvo", exact: true }).waitFor();
         updates[0].resolve(done(true));
         await page.waitForLoadState("networkidle");
-        assert.deepEqual(calls.map(c => c.modo), ["recentes", "seletor", "lista", "casos"]);
+        assert.deepEqual(calls.map(c => c.modo), ["seletor", "lista", "casos"]);
         assert.equal(updates.length, 1);
         assert.equal(await page.locator("#results [data-row]").count(), 0);
         assert.ok(await inicio.locator("#quick #target").isVisible());

@@ -261,69 +261,59 @@
 }
 .gaveta #direct.completarFicha > h3 { margin: 4px 0 -4px; font-size: 14px; font-weight: 600; color: var(--sub); }
 .gaveta #direct.completarFicha > h3:not(#pergunta) { padding-inline: 10px; }
-.gaveta #direct.completarFicha #options { display: grid; gap: 2px; }
-.gaveta #direct.completarFicha .op[data-familia] {
-  grid-template-columns: 22px 40px minmax(0, 1fr) auto;
+.gaveta #direct.completarFicha .op[data-familia] .pr { font-size: 15px; font-weight: 600; color: var(--ink); }
+/* Lista compacta das gavetas (24/12/2026, no computador e no celular): caixa de marcar, nome e
+   subtítulo, e o selo à direita, com o contador da cota da própria linha. Sem o quadrado do ícone. */
+.gaveta #direct #options { display: grid; gap: 0; }
+.gaveta #direct #options .op {
+  grid-template-columns: 22px minmax(0, 1fr) auto;
   gap: 12px;
   min-height: 56px;
-  padding: 8px 10px;
+  padding: 10px 4px;
   border: 0;
-  border-radius: 12px;
+  border-top: 1px solid var(--pauta, var(--edge));
+  border-radius: 0;
   background: transparent;
 }
-.gaveta #direct.completarFicha .op[data-familia]:hover:enabled { background: var(--bg); }
-.gaveta #direct.completarFicha .op[data-familia]:disabled { background: transparent; }
-.gaveta #direct.completarFicha .op[data-familia] .ck {
-  order: -1;
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 700;
-}
-.gaveta #direct.completarFicha .op[data-familia] .marca {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  color: var(--blue);
-  background: var(--pale);
-}
-.gaveta #direct.completarFicha .op[data-familia] .marca svg { width: 20px; height: 20px; color: inherit; }
-.gaveta #direct.completarFicha .op:is(.recente, :disabled) .marca { color: var(--sub); background: var(--bg); }
-.gaveta #direct.completarFicha .op[data-familia] b { font-size: 15px; line-height: 1.3; }
-.gaveta #direct.completarFicha .op[data-familia] .apoio { display: block; font-size: 14px; line-height: 1.35; color: var(--sub); }
-.gaveta #direct.completarFicha .op[data-familia] .pr { font-size: 15px; font-weight: 600; color: var(--ink); }
+.gaveta #direct #options .op:hover:enabled { background: var(--fundo, var(--bg)); }
+.gaveta #direct #options .op .marca { display: none; }
+.gaveta #direct #options .op .ck { order: -1; width: 22px; height: 22px; border-radius: 6px; font-size: 14px; font-weight: 700; }
+.gaveta #direct #options .op b { font-size: 16px; line-height: 1.3; }
+.gaveta #direct #options .op .apoio { display: block; font-size: 14px; line-height: 1.35; color: var(--tinta-fraca, var(--sub)); }
+.gaveta #direct[data-estado] #options .op { min-height: 42px; padding-block: 8px; }
+.gaveta #direct[data-estado] #options .op b { font-size: 14px; }
+/* O subtítulo curto só aparece no celular, para a linha não quebrar. */
+.gaveta #direct #options .apoioCurto { display: none; }
 /* O selo de consumo não encolhe com o preço em texto. */
 .gaveta #direct.passo .op .pr:has(.seloConsumo):not([hidden]) { max-width: none; white-space: nowrap; }
-.gaveta #direct #faixaConsumo { margin-bottom: 4px; }
 .gaveta #direct .op .pr .seloConsumo { gap: 6px; padding-inline: 7px 10px; }
-/* No celular, o selo longo ("A Partir de R$ 11,62", Na Cota e o valor, Volta Amanhã) desce para
-   baixo do texto em vez de apertá-lo. Nada quebra linha. */
-@media (max-width: 760px) {
-  .gaveta #direct.passo .op:has(.pr:not([hidden]) :is(.seloLongo, .seloPar, .seloAcabou)) > .pr { grid-row: 2; grid-column: 2 / -2; justify-self: start; margin-top: -6px; }
-  .gaveta #direct.passo .op:has(.pr:not([hidden]) :is(.seloLongo, .seloPar, .seloAcabou)) > .ck { grid-row: 1 / span 2; grid-column: -2; }
-  .gaveta #direct.passo .op:has(.pr:not([hidden]) :is(.seloLongo, .seloPar, .seloAcabou)) > .marca { grid-row: 1 / span 2; }
+/* Completar Ficha é estreita em toda largura: o selo longo e o par de selos descem para baixo do
+   nome em vez de apertá-lo. Nada quebra linha. */
+.gaveta #direct.passo .op:has(.pr:not([hidden]) :is(.seloLongo, .seloPar, .seloAcabou)) > .pr { grid-row: 2; grid-column: 2 / -1; justify-self: start; margin-top: -4px; }
+.gaveta #direct.passo .op:has(.pr:not([hidden]) :is(.seloLongo, .seloPar, .seloAcabou)) > .ck { grid-row: 1 / span 2; grid-column: 1; }
+@media (min-width: 761px) {
+  .gaveta #direct.passo:not(.completarFicha) .op:has(.pr:not([hidden]) :is(.seloLongo, .seloPar, .seloAcabou)) > .pr { grid-row: auto; grid-column: auto; justify-self: end; margin-top: 0; }
+  .gaveta #direct.passo:not(.completarFicha) .op:has(.pr:not([hidden]) :is(.seloLongo, .seloPar, .seloAcabou)) > .ck { grid-row: auto; }
 }
-/* Completar Ficha é estreita em toda largura: lá o selo longo desce sempre. */
-.gaveta #direct.passo.completarFicha .op[data-familia]:has(.pr:not([hidden]) :is(.seloLongo, .seloPar, .seloAcabou)) > .pr { grid-row: 2; grid-column: 3 / -1; justify-self: start; margin-top: -6px; }
-.gaveta #direct.passo.completarFicha .op[data-familia]:has(.pr:not([hidden]) :is(.seloLongo, .seloPar, .seloAcabou)) > .ck { grid-row: 1 / span 2; grid-column: 1; }
-.gaveta #direct.passo.completarFicha .op[data-familia]:has(.pr:not([hidden]) :is(.seloLongo, .seloPar, .seloAcabou)) > .marca { grid-row: 1 / span 2; grid-column: 2; }
-/* Na linha marcada (fundo claro), o selo fica sobre o papel para não sumir. */
-.gaveta #direct:not(.completarFicha) .op[aria-pressed="true"] .pr .seloConsumo:not(.seloPago, .seloFim, .seloAcabou) { background: var(--paper); }
+/* No celular a linha mostra o que decide: o preço do par, "Grátis" sem o "Ilimitado" e o
+   subtítulo curto. O texto inteiro segue na dica do selo. */
+@media (max-width: 760px) {
+  .gaveta #direct #options .op { gap: 10px; min-height: 52px; padding: 9px 2px; }
+  .gaveta #direct #options .op b { font-size: 15px; }
+  .gaveta #direct #options .op:has(.apoioCurto) .apoioLongo { display: none; }
+  .gaveta #direct #options .apoioCurto { display: inline; }
+  .gaveta #direct #options .seloPar > .seloConsumo:not(:last-child),
+  .gaveta #direct #options .seloIlimitado > :is(.seloDivisor, .seloApoio) { display: none; }
+  .gaveta #direct.passo #options .op:has(.pr:not([hidden]) .seloPar) > .pr { grid-row: auto; grid-column: auto; justify-self: end; margin-top: 0; }
+  .gaveta #direct.passo #options .op:has(.pr:not([hidden]) .seloPar) > .ck { grid-row: auto; }
+  .gaveta #direct.passo #options .op.opLonga:has(.pr:not([hidden]) .seloConsumo) > .pr { grid-row: 2; grid-column: 2 / -1; justify-self: start; margin-top: -4px; }
+  .gaveta #direct.passo #options .op.opLonga:has(.pr:not([hidden]) .seloConsumo) > .ck { grid-row: 1 / span 2; grid-column: 1; }
+}
 .gaveta #direct.completarFicha .op[data-familia]:disabled .pr { color: var(--sub); font-weight: 500; }
 .gaveta #direct.completarFicha .noCartorio { margin-top: 8px; padding: 14px 10px 4px; border-top: 1px solid var(--edge); }
 .gaveta #direct.completarFicha .noCartorio h3 { margin: 0 0 2px; font-size: 14px; font-weight: 600; color: var(--sub); }
 .gaveta #direct.completarFicha .noCartorio .apoio { font-size: 14px; }
 @media (max-width: 760px) {
-  .gaveta #direct.completarFicha .op[data-familia] {
-    grid-template-columns: 22px 28px minmax(0, 1fr) auto;
-    gap: 7px;
-    min-height: 52px;
-    padding: 6px 4px;
-  }
-  .gaveta #direct.completarFicha .op[data-familia] .marca { width: 28px; height: 28px; }
   .gaveta #direct .op .pr .seloConsumo { gap: 4px; padding-inline: 5px 8px; }
   .gaveta #direct.completarFicha .noCartorio,
   .gaveta #direct.completarFicha > h3:not(#pergunta) { padding-inline: 4px; }
