@@ -92,16 +92,22 @@ quando publicado. Outros CARs são consultados na mesma camada da UF, excluindo 
 O mapa calcula a área do imóvel em projeção local centrada na latitude do centroide.
 Mostra as duas áreas quando o SICAR informa a sua e sinaliza divergência acima de 5%.
 Áreas de sobreposição são estimadas pela fração da grade interna (24 × 24) coberta por cada
-feição. Valores abaixo da resolução da grade são identificados na ficha. A chamada espacial
-usa geometria simplificada e a Funai é amostral. Recortes estreitos podem escapar à seleção.
+feição. Quando há uma feição, mas nenhum ponto foi coberto, a ficha informa que a
+sobreposição está abaixo da resolução da estimativa, em vez de atribuir área zero.
+A referência em hectares é a área calculada do imóvel dividida pelo número de pontos
+internos da grade. A mesma referência vale para feições, totais por tema e recortes.
+A chamada espacial usa geometria simplificada e a Funai é amostral. Recortes estreitos
+podem escapar à seleção.
 
 PRODES consulta só camadas cujo `LatLongBoundingBox` publicado no WFS toca o bbox do CAR.
 Os valores do `GetCapabilities` foram conferidos em 24/12/2026 e ficam em
 [camadas_geo.php](../../../config/camadas_geo.php). Bboxes de biomas podem se cruzar.
 Os totais anuais e dos cortes usam união dos pontos cobertos para evitar dupla contagem.
-As datas de detecção em imagem são comparadas com 22/07/2008 e 31/12/2020. Sem data de imagem,
-o ano agregado entra após o corte apenas se for posterior ao ano do marco. Feições de 2008
-sem data são indicadas separadamente. Estimativas e datas orientam a diligência.
+O incremento PRODES de um ano cobre o intervalo entre duas imagens anuais. O mapa usa o
+ano do incremento. Para o marco de 22/07/2008 da moratória da soja, a ficha soma **PRODES
+2009 em diante**, excluindo o d2008 mesmo quando a imagem é de 24/07/2008. Para o marco de
+31/12/2020, a ficha soma **PRODES 2021 em diante**. Esse recorte é conservador porque o
+incremento de 2021 inclui agosto a dezembro de 2020.
 
 Com achado e camada faltante, o bloco devolve `SUCESSO` parcial. Sem achado e com camada
 faltante, devolve `INDETERMINADO`. Cada tema lista a origem que faltou ou o limite atingido.
@@ -118,4 +124,6 @@ O comprovante segue o regime do motor para sucesso e CAR não encontrado.
 - [x] 24/12/2026: prova real de `ambiental_documento` e liberação registrada nos [smokes](smokes.md).
 - [x] 24/12/2026: revisão da entrega parcial, bundle TLS compartilhado e catálogo em `config/camadas_geo.php`.
 - [x] 24/12/2026: cruzamento por CAR, grade de sobreposição, resumo e comprovante do mapa rural.
-- [ ] Prova real do mapa antes de liberar. Reiniciar as filas no deploy aprovado.
+- [x] 24/12/2026: a prova real reportada pela equipe confirmou os cruzamentos de embargos, autos, PRODES, UC e TI.
+- [x] 24/12/2026: recortes pelo ano PRODES e resolução da grade na ficha quando a feição toca o imóvel sem cobrir pontos.
+- [ ] Liberar a fonte após validar as correções. Reiniciar as filas no deploy aprovado.

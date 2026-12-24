@@ -77,7 +77,7 @@ final class MapaPropriedadeFonte extends FonteDadosInfoSimples implements FonteC
             'identificadores' => ['car' => $data['imovel']['car']],
             'imovel' => $data['imovel'],
             'temas' => $data['temas'],
-            'resumo' => $this->resumo($data['temas']),
+            'resumo' => $this->resumo($data['temas'], $data['imovel']['resolucao_estimativa_ha'] ?? null),
             'parcial' => $data['parcial'],
             'medicao' => $data['medicao'],
         ];
@@ -100,6 +100,7 @@ final class MapaPropriedadeFonte extends FonteDadosInfoSimples implements FonteC
             ]];
         }
         $sicar = $imovel['area_sicar_ha'];
+        $resolucao = $imovel['resolucao_estimativa_ha'] ?? null;
         $itens = [
             ['rotulo' => 'Número do CAR', 'valor' => $imovel['car'], 'mono' => true],
             ['rotulo' => 'Área do polígono', 'valor' => $this->area($imovel['area_calculada_ha'])],
@@ -120,14 +121,11 @@ final class MapaPropriedadeFonte extends FonteDadosInfoSimples implements FonteC
                     $linhas[] = 'Camadas selecionadas: '.implode(', ', $dados['camadas_selecionadas']);
                 }
                 foreach ($dados['anos'] as $ano => $anoDados) {
-                    $linhas[] = $ano.': '.$this->area($anoDados['area_estimativa_ha']);
-                }
-                if ($dados['feicoes_2008_sem_data'] > 0) {
-                    $linhas[] = $dados['feicoes_2008_sem_data'].' registro(s) de 2008 sem data de imagem para comparar com o corte de julho.';
+                    $linhas[] = $ano.': '.$this->areaDaEstimativa($anoDados, $resolucao);
                 }
             }
             foreach ($dados['feicoes'] as $feicao) {
-                $linhas[] = $this->linhaDaFeicao($feicao);
+                $linhas[] = $this->linhaDaFeicao($feicao, $resolucao);
             }
             if ($dados['omitidas'] > 0) {
                 $linhas[] = $dados['omitidas'].' ocorrência(s) adicional(is) contabilizada(s) no resumo.';
@@ -146,7 +144,7 @@ final class MapaPropriedadeFonte extends FonteDadosInfoSimples implements FonteC
         return $secoes;
     }
 
-    private function linhaDaFeicao(array $feicao): string
+    private function linhaDaFeicao(array $feicao, ?float $resolucao): string
     {
         $partes = [(string) $feicao['orgao']];
         foreach ([
@@ -154,7 +152,7 @@ final class MapaPropriedadeFonte extends FonteDadosInfoSimples implements FonteC
             'processo' => 'Processo', 'situacao' => 'Situação', 'situacao_desmatamento' => 'Situação do desmatamento',
             'infracao' => 'Infração', 'ato_criacao' => 'Ato de criação',
             'categoria' => 'Categoria', 'grupo' => 'Grupo', 'etnia' => 'Etnia', 'fase' => 'Fase', 'modalidade' => 'Modalidade',
-            'ano' => 'Ano', 'classe' => 'Classe', 'data_imagem' => 'Data da imagem',
+            'ano' => 'Ano', 'classe' => 'Classe',
         ] as $campo => $rotulo) {
             $valor = $feicao[$campo] ?? null;
             if ($valor !== null && $valor !== '') {
@@ -171,7 +169,7 @@ final class MapaPropriedadeFonte extends FonteDadosInfoSimples implements FonteC
             $partes[] = 'Área publicada da feição: '.$feicao['area_informada_km2'].' km²';
         }
         if (array_key_exists('area_estimativa_ha', $feicao)) {
-            $partes[] = 'No imóvel: '.$this->area($feicao['area_estimativa_ha']);
+            $partes[] = 'No imóvel: '.$this->areaDaEstimativa($feicao, $resolucao);
         }
         if (($feicao['percentual_estimativa'] ?? 0) > 0) {
             $partes[] = number_format($feicao['percentual_estimativa'], 2, ',', '.').'% do imóvel (estimativa)';
@@ -180,16 +178,19 @@ final class MapaPropriedadeFonte extends FonteDadosInfoSimples implements FonteC
         return implode(' · ', $partes);
     }
 
-    private function resumo(array $temas): array
+    private function resumo(array $temas, ?float $resolucao): array
     {
         $resumo = [];
         foreach (ConsultaMapaRural::TEMAS as $tema => $rotulo) {
             $dados = $temas[$tema];
             if ($tema === 'prodes') {
-                foreach (['2008' => 'Desmatamento após 22/07/2008', '2020' => 'Desmatamento após 31/12/2020'] as $ano => $legenda) {
+                foreach ([
+                    2008 => 'Desmatamento após 22/07/2008 (PRODES 2009 em diante)',
+                    2020 => 'Desmatamento após 31/12/2020 (PRODES 2021 em diante)',
+                ] as $ano => $legenda) {
                     $texto = isset($dados['recortes'][$ano])
-                        ? $this->area($dados['recortes'][$ano]['area_estimativa_ha'])
-                        : ($ano === 2008 && $dados['feicoes_2008_sem_data'] > 0 ? 'registros de 2008 sem data da imagem' : 'não');
+                        ? $this->areaDaEstimativa($dados['recortes'][$ano], $resolucao)
+                        : 'não';
                     $resumo[$legenda] = $this->comCobertura($texto, isset($dados['recortes'][$ano]), $dados);
                 }
 
@@ -198,10 +199,11 @@ final class MapaPropriedadeFonte extends FonteDadosInfoSimples implements FonteC
 
             $total = $dados['total'];
             $texto = match (true) {
+                $tema === 'cars' && ! empty($dados['abaixo_resolucao']) => $total.' ('.$this->areaDaEstimativa($dados, $resolucao).')',
                 $tema === 'cars' => (string) $total,
                 $total === 0 => 'não',
                 $tema === 'autos' => "sim ($total)",
-                default => "sim ($total, ".$this->area($dados['area_estimativa_ha']).')',
+                default => "sim ($total, ".$this->areaDaEstimativa($dados, $resolucao).')',
             };
             $resumo[$rotulo] = $this->comCobertura($texto, $total > 0, $dados);
         }
@@ -218,6 +220,17 @@ final class MapaPropriedadeFonte extends FonteDadosInfoSimples implements FonteC
         $faltantes = implode(' · ', $dados['faltantes']);
 
         return $temRegistro ? $texto.' · '.$faltantes : $faltantes;
+    }
+
+    private function areaDaEstimativa(array $dados, ?float $resolucao): string
+    {
+        if (! empty($dados['abaixo_resolucao']) && $resolucao !== null && $resolucao > 0) {
+            $casas = max(4, 1 - (int) floor(log10($resolucao)));
+
+            return 'abaixo da resolução da estimativa (cerca de '.number_format($resolucao, $casas, ',', '.').' ha)';
+        }
+
+        return $this->area($dados['area_estimativa_ha']);
     }
 
     private function area(?float $ha): string

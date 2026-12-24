@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 24/12/2026 | [Ajustes no mapa rural após a prova real](provedores/geo-publico/README.md#mapa-da-propriedade) com recortes pelo ano PRODES e indicação da resolução de sobreposição.
 - [x] 24/12/2026 | [Mapa da propriedade rural pelo CAR](provedores/geo-publico/README.md#mapa-da-propriedade) com cruzamentos ambientais, áreas estimadas e fonte fechada até a prova real.
 - [x] 24/12/2026 | [Mapas públicos e consulta ambiental por documento](provedores/geo-publico/README.md) com abrangência por raiz ou estabelecimento e fonte fechada até a prova real.
 - [x] 24/12/2026 | [Garantia-Safra](provedores/cgu/README.md#garantia-safra) por CPF ou NIS na CGU, com totais parciais identificados e ausência por tipo de documento. Fonte fechada até a prova real por CPF.

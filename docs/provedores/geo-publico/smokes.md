@@ -58,3 +58,9 @@ separa os registros por estabelecimento na apresentação.
 - O cenário de Jaborandi usa 34 chamadas simuladas, com 3 camadas PRODES e 25 pontos
   Funai. A mediana de sete execuções locais com HTTP simulado foi de 32 ms, incluindo
   normalização. O tempo ponta a ponta em rede depende do retorno do SICAR e da prova real.
+
+## 24/12/2026, prova real do mapa reportada pela equipe
+
+A equipe confirmou os cruzamentos com embargos, autos, PRODES, unidades de conservação e
+terras indígenas. A revisão local cobre os anos dos recortes e a resolução da grade quando
+uma feição confirmada não cobre pontos de amostra. A fonte segue fechada.

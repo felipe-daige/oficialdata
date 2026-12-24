@@ -47,7 +47,7 @@ foreach ([
     $camadas['prodes_'.str_replace('-', '_', $bioma)] = [
         'servidor' => 'terrabrasilis', 'tipo' => 'wfs', 'orgao' => 'INPE', 'rotulo' => 'PRODES '.$nome, 'bbox' => $bbox,
         'url' => $inpe, 'camada' => 'prodes-'.$bioma.':yearly_deforestation', 'geometria' => 'geom',
-        'campos' => ['year', 'area_km', 'main_class', 'class_name', 'state', 'publish_year', 'source', 'image_date'],
+        'campos' => ['year', 'area_km', 'main_class', 'class_name', 'state', 'publish_year', 'source'],
     ];
 }
 
