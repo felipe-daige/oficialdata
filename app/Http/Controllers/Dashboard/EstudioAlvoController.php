@@ -13,6 +13,7 @@ use App\Services\Monitoramento\LoteColadoCnj;
 use App\Services\PrivCpfDataService;
 use App\Services\Relatorios\DescobrirAlvoRelatorio;
 use App\Support\BuscaBens;
+use App\Support\Cnpj;
 use App\Support\ConsultaPorAlvo;
 use App\Support\DataInformada;
 use App\Support\Investigacao\ReconhecerAlvo;
@@ -83,8 +84,10 @@ final class EstudioAlvoController
                 : ['disponivel' => false];
         } elseif ($tipo === 'cnpj') {
             $ficha = $publica->consultar($alvo['valor']);
-            $empresa = ($ficha['status'] ?? '') === 'sucesso' && is_array($ficha['dados'] ?? null) ? $publica->paraGrafo($ficha['dados']) : [];
+            $lida = ($ficha['status'] ?? '') === 'sucesso' && is_array($ficha['dados'] ?? null);
+            $empresa = $lida ? $publica->paraGrafo($ficha['dados']) : [];
             $resposta['empresa'] = $empresa ? array_intersect_key($empresa, array_flip(['razao_social', 'situacao_cadastral', 'data_inicio_atividade'])) : null;
+            $resposta['socios'] = $lida ? $this->socios($ficha['dados']['qsa'] ?? []) : null;
         } elseif ($tipo === 'nome') {
             $resposta['busca'] = ConsultaPorAlvo::liberada()
                 ? $descoberta->ofertaNome($request->user()->accountOwner(), (int) $request->user()->id)
@@ -92,6 +95,39 @@ final class EstudioAlvoController
         }
 
         return $this->json($resposta);
+    }
+
+    /**
+     * O quadro societário da mesma ficha pública, só para mostrar na gaveta. Não grava nada: a ficha
+     * da empresa já deriva os sócios sozinha, e as empresas sócias com CNPJ completo entram em
+     * Pessoas quando a ficha abre, como em toda empresa. O CPF segue mascarado como a Receita
+     * publica; nunca vira documento.
+     *
+     * @return array{total: int, itens: list<array{nome: string, qualificacao: ?string, tipo: ?string, documento: ?string}>}
+     */
+    private function socios(mixed $qsa): array
+    {
+        $itens = [];
+        foreach (is_array($qsa) ? $qsa : [] as $socio) {
+            $nome = is_array($socio) && is_string($socio['nome'] ?? null) ? trim($socio['nome']) : '';
+            if ($nome === '') {
+                continue;
+            }
+            $bruto = is_string($socio['cpf_cnpj'] ?? null) ? strtoupper(preg_replace('/[^0-9A-Za-z*]/', '', $socio['cpf_cnpj'])) : '';
+            $documento = match (true) {
+                ($socio['tipo'] ?? null) === 'PJ' && Cnpj::valido($bruto) => Cnpj::normalizar($bruto),
+                (bool) preg_match('/^\*{3}\d{6}\*{2}$/', $bruto) => $bruto,
+                default => null,
+            };
+            $itens[] = [
+                'nome' => $nome,
+                'qualificacao' => is_string($socio['qualificacao'] ?? null) ? trim($socio['qualificacao']) ?: null : null,
+                'tipo' => in_array($socio['tipo'] ?? null, ['PF', 'PJ', 'estrangeiro'], true) ? $socio['tipo'] : null,
+                'documento' => $documento,
+            ];
+        }
+
+        return ['total' => count($itens), 'itens' => array_slice($itens, 0, 50)];
     }
 
     public function cadastrar(Request $request): JsonResponse
