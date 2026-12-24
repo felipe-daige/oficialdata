@@ -54,7 +54,6 @@ async function testar(width, tema, familia, variante) {
         if (/^\/(js|css|images|binary_files)\//.test(pathname)) return route.fulfill({ path: "public" + pathname });
         if (pathname === base) return route.fulfill({ contentType: "text/html", body: html });
         if (pathname === "/favicon.ico") return route.abort();
-        if (pathname === base + "/rede") return json({ alvos: [], descobertas: [], cursor: "0.", recente: null, visiveis: null });
         chamadas.push(pathname);
         if (pathname === base + "/pessoas" && req.method() === "POST") {
             const { documento } = req.postDataJSON();

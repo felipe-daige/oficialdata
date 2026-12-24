@@ -7,14 +7,9 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 # Canvas de investigação — a rede de um CPF/CNPJ
 
-## Rede de Descobertas
+## Início do Estúdio
 
-- [x] 24/12/2026 | `GET /app/investigacao/estudio/rede` traz até 12 pessoas recentes e 80 achados do histórico acessível ao titular admin. Empresa por CNPJ, endereço normalizado e imóvel por CNS e matrícula podem ligar várias fichas ao mesmo nó.
-- [x] 24/12/2026 | O Início desenha a rede em SVG ao lado dos atalhos, com o **Novo Alvo** no centro (ou a tecla /). Alvo abre a ficha, descoberta abre o resultado na gaveta e o nó em comum lista os alvos ligados. A rede cresce a cada 30 segundos e quando um lote termina, e **Ver em Lista** dá a mesma informação sem o desenho. No celular, a rede fica numa faixa antes dos atalhos, sem os resumos.
-
-A rota usa `Cache-Control: private, no-store` e `Server-Timing`. Envie `?desde=` com o cursor da última resposta. `alvos` reflete o estado atual e `descobertas` traz inclusões ou alterações. Quando a composição muda, `visiveis` lista os nós do recorte atual. `recente` identifica o último achado apresentado.
-
-Log 24/12/2026: leitura em lote do acervo da conta e atualização incremental. Os nomes dos alvos não se cobrem nem cobrem o Novo Alvo, a rede para de animar quando nada se mexe, fora da tela e com a aba oculta, e o movimento reduzido mostra a cena parada. Os sete atalhos continuam, inclusive o Imóvel Rural.
+- [x] 24/12/2026 | O topo do Início tem só o título, a barra de busca (Nome, CPF ou CNPJ) e os sete atalhos, numa linha no desktop e em grade de duas colunas no celular. Casos Recentes, Registro de Imóveis e Consultas em Destaque ficam embaixo, no celular também. A Rede de Descobertas (rede animada, `GET /app/investigacao/estudio/rede`, "Agora na Sua Rede") saiu no mesmo dia em que entrou, por pedido do Felipe. Teste: `tests/Browser/estudio-inicio.mjs`.
 
 ## Piloto administrativo
 
@@ -3537,6 +3532,7 @@ quadro (que também troca o título da investigação quando ele era o nome abre
 
 ## Log de progresso
 
+- 2026-12-24: Início do Estúdio sem a Rede de Descobertas: o topo fica só com a barra e os atalhos, e os resumos voltam ao celular. Rota `/rede`, `RedeInicioEstudio`, o JS e o CSS da rede saíram.
 - 2026-12-24: Estúdio de Processos com esqueleto no Início (ao voltar de outra aba, por outro dia da semana e na entrada pelo menu do Estúdio, desenhada com as folhas de Processos na árvore isolada de `estudio-esqueleto-paineis.js`) e nas gavetas que esperam dado: Compromisso, Novo e Editar Compromisso, Documento do Processo, Ato de Origem e Cobertura do Tribunal. Pulo medido de 0 px em 1440 e 390, claro e escuro (`tests/Browser/estudio-esqueleto.mjs`).
 - 2026-12-23: Dossiê do Caso no lugar do dossiê exportável antigo: tela `/app/investigacao/{id}/dossie` (botão do quadro e link no Resumo do Estúdio), leitura com IA desmarcada e revisada antes do PDF, ZIP com os originais e o manifesto SHA-256. Contrato em [pdf.md](../../plataforma/pdf.md#dossiê-do-caso).
 - 2026-11-26: `/app/investigacao?preparo=<token>` abre com o CPF mascarado e o nome já no campo de abertura, quando a Clara manda a pessoa para cá (`App\Services\Assistente\CpfParcial`). O token é opaco, vale 30 min e só a mesma conta o lê; vencido ou de outra conta, a tela abre vazia como sempre. Com o nome, a prévia sai sozinha. Ver [assistente](../assistente-ia/README.md).

@@ -35,7 +35,6 @@ async function conferir(width, height) {
     if (pathname === base) return route.fulfill({ contentType: "text/html", body: html });
     if (/^\/(js|css|images|binary_files)\//.test(pathname)) return route.fulfill({ path: "public" + pathname });
     if (pathname === "/favicon.ico") return route.abort();
-    if (pathname === base + "/rede") return json({ alvos: [], descobertas: [], cursor: "0.", recente: null, visiveis: null });
     if (pathname === base + "/lista") return json(searchParams.has("modo") ? dados.recentes : dados.lista);
     if (pathname === base + "/sincronizar") return json(dados.sincronizar);
     if (pathname === base + "/ficha/" + pessoa.id) return json(dados.ficha[pessoa.id]);

@@ -39,7 +39,7 @@ final class AchadoEstudio
             return null;
         }
         $linha = (array) $bloco['linha'];
-        if ($certidao && ($bloco['validade'] || ($bloco['emitida'] ?? false) || preg_match('/^(POSITIV|NEGATIV|REGULAR|IRREGULAR)/', $veredito))) {
+        if ($certidao && ($bloco['validade'] || preg_match('/^(POSITIV|NEGATIV|REGULAR|IRREGULAR)/', $veredito))) {
             // A certidão negativa emitida é, ela mesma, o documento encontrado.
             $validade = DataBr::formatar(self::texto($bloco['validade']));
             $rotulo = 'Certidão';
@@ -94,7 +94,7 @@ final class AchadoEstudio
         return $texto === '' ? null : Str::limit(preg_replace('/\s*[·—•]\s*/u', ', ', $texto), 200);
     }
 
-    public static function ehCertidao(string $chave): bool
+    private static function ehCertidao(string $chave): bool
     {
         return (bool) preg_match('/^(cnd|certidao_|crf_fgts|ceat_trt|svma_certidao_ambiental|cetesb_cnd)/', $chave);
     }

@@ -118,7 +118,6 @@ async function cenario(width, tema) {
         }
         const id = Number(path.split("/").at(-1));
         if (path === "/sincronizar") return json({ mais: false, apos: 0, alterado: false });
-        if (path === "/rede") return json({ alvos: [], descobertas: [], cursor: "0.", recente: null, visiveis: null });
         if (path === "/resumo/1") return json({ id: 1, nome: "Cobrança", layout: {}, revisao: 4, fichas: [], ...sim.resumo });
         // Arquivar, Desarquivar e Definir Responsável, como EstudioController::gerir.
         if (/^\/caso\/\d+$/.test(path) && req.method() === "PATCH") {
@@ -812,17 +811,15 @@ async function cenario(width, tema) {
     }];
     sim.recentes = Promise.withResolvers();
     await ir("inicio");
-    // No celular o Início não mostra Casos Recentes: a lista existe, mas fica fora da tela.
+    // Casos Recentes aparece no Início também no celular, e o esqueleto reserva a altura da lista.
     const recentesEspera = p.locator("#recent[data-esqueleto] .es-linha");
-    const estado = width > 760 ? "visible" : "attached";
-    await recentesEspera.first().waitFor({ state: estado });
+    await recentesEspera.first().waitFor();
     assert.equal(await recentesEspera.count(), 4);
     const reservado = (await p.locator("#recent").boundingBox())?.height;
     sim.recentes.resolve();
-    await p.locator("#recent:not([aria-busy]) a").first().waitFor({ state: estado });
+    await p.locator("#recent:not([aria-busy]) a").first().waitFor();
     const carregado = (await p.locator("#recent").boundingBox())?.height;
-    if (width > 760) assert.ok(Math.abs(reservado - carregado) <= 2, `Recentes: ${reservado} para ${carregado}`);
-    else assert.equal(await p.locator("#recent").isVisible(), false);
+    assert.ok(Math.abs(reservado - carregado) <= 2, `Recentes: ${reservado} para ${carregado}`);
     // Casos Recentes, no Início, fica como estava: o ícone do tipo de alvo.
     assert.deepEqual(await p.locator("#recent .casoAvatar").evaluateAll(els => els.map(el => el.dataset.tipo)),
         ["PF", "PJ", "veiculo", "telefone"]);

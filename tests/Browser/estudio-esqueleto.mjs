@@ -55,7 +55,6 @@ const historico = Array.from({ length: 25 }, (_, i) => ({
     fontes: [{ chave: "cadastro_quod", resumo: "Dois telefones", detalhes: "/app/consulta/lote/" + (i + 1) }],
 }));
 const respostas = {
-    "/rede": { alvos: [], descobertas: [], cursor: "0.", recente: null, visiveis: null },
     "/consultas": { itens: fontes, minimo: 10 },
     "/consultas/fichas": { pessoas: [{ ...pessoa, historico: [] }], paginas: 1 },
     "/consultas/historico": { itens: historico, indice: fontes, paginas: 1 },

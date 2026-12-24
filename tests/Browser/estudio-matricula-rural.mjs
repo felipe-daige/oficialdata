@@ -42,7 +42,6 @@ async function testar({ width, tema, reduzir }, lote, info, executar) {
         if (/^\/(js|css|images|binary_files)\//.test(pathname)) return route.fulfill({ path: "public" + pathname });
         if (pathname === base) return route.fulfill({ contentType: "text/html", body: html });
         if (pathname === "/favicon.ico") return route.abort();
-        if (pathname === base + "/rede") return json({ alvos: [], descobertas: [], cursor: "0.", recente: null, visiveis: null });
         if (pathname === base + "/lista") return json(searchParams.get("modo") === "recentes" ? dados.recentes :
             searchParams.get("modo") === "seletor" ? dados.busca : dados.lista);
         if (pathname === base + "/ficha/" + pessoaId) return json(rural.ficha);

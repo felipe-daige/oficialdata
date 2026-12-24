@@ -1050,7 +1050,6 @@ Route::middleware([
                 Route::get('consultas', 'consultas')->name('consultas');
                 // A gaveta da ficha lê estas quatro juntas. Server-Timing mede cada uma.
                 $tempo = \App\Http\Middleware\TempoNoServidor::class;
-                Route::get('rede', 'redeInicio')->middleware($tempo)->name('rede');
                 Route::post('consultas/alvos', 'alvosConsulta')->middleware($tempo)->name('consultas.alvos');
                 Route::post('consultas/historico', 'historicoConsultas')->name('consultas.historico');
                 Route::get('consultas/fichas', 'fichasConsulta')->name('consultas.fichas');

@@ -1,0 +1,197 @@
+/* Início do Estúdio: título, barra de busca e atalhos no topo; Casos, Registro de Imóveis e Destaques embaixo. */
+#odstudio:has(.inicioTopo) {
+    background: var(--bg);
+}
+#odstudio .wrap.inicioPagina {
+    padding-block: 20px 30px;
+}
+#odstudio .inicioTopo {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 18px 0 30px;
+    border-bottom: 1px solid var(--edge);
+}
+#odstudio .inicioTopo h1 {
+    margin: 0 0 22px;
+    color: var(--ink);
+    font-size: clamp(30px, 3vw, 42px);
+    line-height: 1.08;
+    letter-spacing: -.035em;
+}
+#odstudio .inicioTopo #quick {
+    width: min(100%, 640px);
+}
+#odstudio .inicioTopo .field {
+    min-height: 56px;
+    padding: 5px 5px 5px 14px;
+    gap: 10px;
+    border: 1px solid var(--edge);
+    border-radius: 14px;
+    background: var(--paper);
+    box-shadow: var(--shadow);
+}
+#odstudio .inicioTopo .field > svg {
+    display: block;
+    flex: none;
+}
+#odstudio .inicioTopo .field input {
+    min-width: 0;
+    padding-inline: 0;
+    font-size: 16px;
+}
+#odstudio .inicioTopo .field .primary {
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 10px;
+    white-space: nowrap;
+}
+#odstudio .inicioObjetivos {
+    width: 100%;
+    margin-top: 24px;
+}
+#odstudio .inicioObjetivos h2 {
+    margin: 0 0 10px;
+    color: var(--sub);
+    font-size: 14px;
+    font-weight: 650;
+}
+#odstudio .inicioObjetivos > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+#odstudio .inicioObjetivos button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 5px 12px 5px 6px;
+    border: 1px solid var(--edge);
+    border-radius: 24px;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 640;
+    white-space: nowrap;
+}
+#odstudio .inicioObjetivos button:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+}
+#odstudio .inicioIcone {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    color: var(--icone-bloco);
+    background: var(--icone-bloco-fundo);
+}
+#odstudio .inicioIcone svg {
+    width: 17px;
+    height: 17px;
+}
+#odstudio .inicioResumo {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(14px, 2vw, 26px);
+    margin: 24px 0 0;
+}
+#odstudio .inicioResumo > section {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    min-width: 0;
+}
+#odstudio .inicioResumo .cap {
+    gap: 6px;
+    min-height: 43px;
+    margin: 0 0 6px;
+}
+#odstudio .inicioResumo .cap h2 {
+    font-size: clamp(15px, 1.35vw, 19px);
+    letter-spacing: -.02em;
+}
+#odstudio .inicioResumo .cap .link {
+    flex: none;
+    font-size: 14px;
+}
+#odstudio .inicioResumo .box {
+    display: flex;
+    flex-direction: column;
+}
+#odstudio .inicioResumo .line {
+    flex: 1;
+    min-height: 58px;
+    padding: 9px 13px;
+    gap: 12px;
+}
+#odstudio .inicioResumo .stack > b {
+    color: var(--ink);
+}
+#odstudio .inicioResumo .stack > * {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+#odstudio .inicioRegistroIcone {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--icone-bloco-fundo);
+    color: var(--icone-bloco);
+}
+
+@media (min-width: 761px) and (max-width: 1120px) {
+    #odstudio .inicioResumo {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (max-width: 760px) {
+    #odstudio .wrap.inicioPagina {
+        padding-block: 18px 28px;
+    }
+    #odstudio .inicioTopo {
+        align-items: stretch;
+        padding: 0 0 24px;
+    }
+    #odstudio .inicioTopo h1 {
+        max-width: 16ch;
+        margin-bottom: 17px;
+        font-size: clamp(27px, 7.6vw, 34px);
+    }
+    #odstudio .inicioTopo #quick {
+        width: 100%;
+    }
+    #odstudio .inicioObjetivos > div {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+    #odstudio .inicioObjetivos button:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+    #odstudio .inicioObjetivos button {
+        min-height: 61px;
+        padding: 7px 8px;
+        border-radius: 12px;
+        font-size: 14px;
+        white-space: normal;
+    }
+    #odstudio .inicioIcone {
+        width: 34px;
+        height: 34px;
+    }
+    #odstudio .inicioResumo {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 22px;
+    }
+    /* Sem a grade para igualar as colunas, o esqueleto precisa da mesma altura da linha carregada. */
+    #odstudio .inicioResumo .line {
+        min-height: 66px;
+    }
+}

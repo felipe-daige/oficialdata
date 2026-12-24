@@ -343,12 +343,6 @@ class FichaPessoa
 
     public const PREVIAS_CASOS = self::CAMPOS_PREVIA.self::CAMPOS_CASOS.self::FIM_PREVIA;
 
-    public const PREVIAS_REDE = self::CAMPOS_PREVIA.self::CAMPOS_CASOS.<<<'SQL'
-        , 'locais', case when chave = 'investigativa_cpf' then bloco->'enderecos' end,
-          'socios', case when chave = 'qsa' then bloco end,
-          'emitida', case when jsonb_exists(bloco, 'comprovante') or jsonb_exists(bloco, 'comprovante_arquivo') then true end
-        SQL.self::FIM_PREVIA;
-
     /** O chamador delimita os lotes visíveis da conta antes de montar a lista. */
     public function previasConsulta(int $userId, ConsultaResultado $resultado, bool $paraCasos = false): array
     {

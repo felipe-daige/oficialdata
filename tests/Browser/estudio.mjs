@@ -359,8 +359,6 @@ try {
                 return route.fulfill({ json: { id: 1, nome: caso.nome, layout: {}, revisao: 0, fichas: [responses.ficha.p] } });
             if (path.endsWith("/resumo/1/ligacoes"))
                 return route.fulfill({ json: { ...responses.caso, fichas: [responses.ficha.p] } });
-            if (path.endsWith("/estudio/rede"))
-                return route.fulfill({ json: { alvos: [], descobertas: [], cursor: "0.", recente: null, visiveis: null } });
             const data = responses[path.split("/")[4]];
             return data ? route.fulfill({ json: data }) : route.abort();
         });
@@ -493,8 +491,8 @@ try {
             const oneLine = (el) => el.scrollWidth <= el.clientWidth + 1 &&
                 el.getBoundingClientRect().height < parseFloat(getComputedStyle(el).fontSize) * 2;
             if (resumos) assert.ok(await p.locator("#recent .stack .sub").last().evaluate(oneLine));
-            else assert.equal(await p.locator(".inicioRedeResumo").isVisible(), false);
-            await conferirCor(p.locator("#odstudio .inicioRedeIcone svg").first(), "var(--icone-bloco)");
+            else assert.ok(await p.locator(".inicioResumo").isVisible(), "os resumos ficam no celular");
+            await conferirCor(p.locator("#odstudio .inicioIcone svg").first(), "var(--icone-bloco)");
             await capture("inicio-" + theme);
             await act("goal:1");
             await p.waitForSelector("#pickList button");

@@ -151,7 +151,7 @@ window.estudioAcervo = function ({
         peoplePage = 1,
         peopleType = "",
         peopleQuery = "";
-    let registro, sairRede;
+    let registro;
     const consultas = window.estudioConsultas({
         api, icon, paths, esc, toast, root, fmt, queryPeople, invalidar,
         objetivos: consultasAvulsas,
@@ -180,8 +180,6 @@ window.estudioAcervo = function ({
     function leave() {
         epoch++;
         casos.sair();
-        sairRede?.();
-        sairRede = null;
         clearTimeout(delay);
         closePanel();
         root.hidden = true;
@@ -203,22 +201,20 @@ window.estudioAcervo = function ({
             <div class="goals">${objetivos}</div></section>`;
     }
     function home() {
-        // Os atalhos fáceis continuam todos, inclusive o Imóvel Rural.
+        // O topo tem só a barra e os atalhos, todos, inclusive o Imóvel Rural.
         const objetivos = consultasAvulsas.map((g, i) => action("goal:" + i,
-            `<span class="inicioRedeIcone">${icon(g.icon)}</span>${esc(g.nome)}`, "", `data-goal="${g.key}"`)).join("");
+            `<span class="inicioIcone">${icon(g.icon)}</span>${esc(g.nome)}`, "", `data-goal="${g.key}"`)).join("");
         const botao = '<button class="primary">Investigar</button>';
         const emolumentos = action("fees:3", "Ver Emolumentos " + arrow);
         const imoveis = property.map(([titulo, detalhe], i) => action("fees:" + i,
             `<span class="inicioRegistroIcone">${icon(["home", "doc", "certificate"][i])}</span>${pair(titulo, detalhe)}${arrow}`, "line")).join("");
         const destaques = highlights.map(([titulo, detalhe, arquivo], i) => action("highlight:" + i,
             `<span class="provider"><img src="${arquivo}" alt=""></span>${pair(titulo, detalhe)}${arrow}`, "line")).join("");
-        return `<div class="inicioRede">
-            <section><h1>Quem você quer investigar?</h1><form id="quick">${field("Nome, CPF ou CNPJ", "target", botao)}</form></section>
-            ${estudioRedeInicio.montagem()}
-            <section class="inicioRedeObjetivos"><h2>O Que Você Quer Saber</h2><div class="goals">${objetivos}</div></section>
-            <section class="inicioRedeAgora"><h2>Agora na Sua Rede</h2><div data-rede-agora aria-live="polite"></div></section>
+        return `<div class="inicioTopo">
+            <h1>Quem você quer investigar?</h1><form id="quick">${field("Nome, CPF ou CNPJ", "target", botao)}</form>
+            <section class="inicioObjetivos" aria-labelledby="inicioObjetivos"><h2 id="inicioObjetivos">O Que Você Quer Saber</h2><div class="goals">${objetivos}</div></section>
         </div>
-        <div class="inicioRedeResumo">
+        <div class="inicioResumo">
             <section>${heading("Casos Recentes", link("#casos", "Ver Todos " + arrow))}<div class="box" id="recent" aria-live="polite"></div></section>
             <section>${heading("Registro de Imóveis", emolumentos)}<div class="box">${imoveis}</div></section>
             <section>${heading("Consultas em Destaque", link("#consultas", "Ver Todas " + arrow))}<div class="box">${destaques}</div></section>
@@ -505,11 +501,7 @@ window.estudioAcervo = function ({
                 $("#search").value = peopleQuery;
                 return peopleList();
             }
-            main.classList.add("inicioRedePagina");
-            sairRede = estudioRedeInicio.ligar({
-                area: $(".redeInicio"), agora: $("[data-rede-agora]"), api, esc, icon,
-                consultarPessoa: consultas.consultarPessoa, observarLotes: consultas.observarLotes,
-            });
+            main.classList.add("inicioPagina");
             return recentCases();
         } catch (e) {
             if (turn === epoch)

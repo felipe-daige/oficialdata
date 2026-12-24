@@ -22,7 +22,6 @@ use App\Services\Investigacao\FontesInvestigacaoCompleta;
 use App\Services\Investigacao\ListaCasosEstudio;
 use App\Services\Investigacao\LoteEstudio;
 use App\Services\Investigacao\PontePessoaEstudio;
-use App\Services\Investigacao\RedeInicioEstudio;
 use App\Services\Investigacao\ResolverAlvoPorSemente;
 use App\Services\Investigacao\SincronizarAcervo;
 use App\Services\Rfb\NomeCanonico;
@@ -71,17 +70,6 @@ class EstudioController
 
         return \App\Support\Monitoramento\LeituraProcessos::durante(fn () => response()
             ->view('autenticado.investigacao.estudio', ['conta' => $conta])->header('Cache-Control', 'private, no-store'));
-    }
-
-    public function redeInicio(Request $request, RedeInicioEstudio $rede)
-    {
-        $this->conta();
-        $desde = $request->validate(['desde' => [
-            'sometimes', 'required', 'string', 'max:'.RedeInicioEstudio::MAX_CURSOR, 'regex:/^\d+\.(?:[a-f0-9]{16})*$/D',
-        ]])['desde'] ?? null;
-
-        return response()->json($rede->ler($request->user(), $desde))
-            ->header('Cache-Control', 'private, no-store');
     }
 
     public function lista(Request $request)
