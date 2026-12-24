@@ -110,6 +110,19 @@ it('recusa pessoa de outra conta e valor fora do formato', function () {
     $this->actingAs(User::factory()->create())->postJson(CARTEIRA_PESSOAS, ['pessoa' => 'nenhuma'])->assertForbidden();
 });
 
+it('usa o nome da ficha quando o cadastro não tem nome', function () {
+    $semNome = Participante::create(['user_id' => $this->admin->id, 'cliente_id' => $this->ana->id, 'documento' => '33000167000101', 'razao_social' => '', 'tipo_documento' => 'PJ']);
+    Processo::create(['user_id' => $this->admin->id, 'numero_cnj' => '00000208920268260001', 'tribunal' => '8.26', 'participante_id' => $semNome->id]);
+    $ficha = DB::table('pessoas')->insertGetId(['user_id' => $this->admin->id, 'documento' => '33000167000101', 'nome' => 'BANCO AZUL S.A.']);
+
+    $pessoa = collect($this->postJson(CARTEIRA_PESSOAS)->assertOk()->json('people'))->firstWhere('key', 'participante:'.$semNome->id);
+    expect($pessoa['name'])->toBe('BANCO AZUL S.A.')->and($pessoa['profile'])->toBe($ficha);
+
+    DB::table('pessoas')->where('id', $ficha)->update(['nome' => null]);
+    expect(collect($this->postJson(CARTEIRA_PESSOAS)->assertOk()->json('people'))->firstWhere('key', 'participante:'.$semNome->id)['name'])
+        ->toBe('Nome não informado');
+});
+
 it('aponta Abrir Ficha para a ficha da própria conta com o mesmo documento', function () {
     $ficha = DB::table('pessoas')->insertGetId(['user_id' => $this->admin->id, 'documento' => '52998224725', 'nome' => 'Ana']);
     DB::table('pessoas')->insert(['user_id' => $this->outra->id, 'documento' => '11222333000181', 'nome' => 'Outra conta']);
