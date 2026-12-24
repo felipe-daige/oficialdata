@@ -731,7 +731,7 @@
         return styles.get(href);
     }
     const helpers = {
-        consultarPessoa: workspace.consultarPessoa, abrirResultado,
+        consultarPessoa: workspace.consultarPessoa, abrirResultado, proximoPasso: workspace.proximoPasso,
         $, all, setHeader, api, toast, esc, escapeHtml, displayText, fmt, icon, start, src, normalizeText,
         kind, label, nodeDocument, nodeDocumentLine, nodeAvatar, nodeIcon, contactActions, copyContact, contactText, seenDate, catalogSheet,
         mark, dateKey, familyEdge, identityFields, identityValue, identityBadges, badge, resultBadge, entries, shortDate, shortSource,
