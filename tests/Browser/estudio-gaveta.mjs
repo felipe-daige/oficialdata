@@ -43,7 +43,7 @@ function cotacaoTelefone(total, token) {
 // A rede só informa a quantidade quando a própria fonte a conhece.
 function fonte({ chave, nome }, estado, veredito = null) {
     const [desfecho, label] = {
-        recebida: ["sucesso", "Resposta recebida"],
+        recebida: ["sucesso", "Resposta Recebida"],
         falha: ["erro", "Não concluída"],
         processando: [null, "Em consulta"],
         espera: [null, "Aguardando execução"],
@@ -227,7 +227,7 @@ try {
     assert.equal(await subtitulo(), "Para 529.982.247-25");
     assert.equal(await painel.locator(".nadaConsulta h3").innerText(), "Nada Encontrado");
     assert.match(await painel.locator(".nadaConsulta p").innerText(), /Procuramos em Telefone\./);
-    assert.doesNotMatch(await painel.innerText(), /Achou 1|1 resultado|Alvo da consulta/);
+    assert.doesNotMatch(await painel.innerText(), /Achou 1|1 [Rr]esultado|Alvo da consulta/);
     assert.equal(await painel.locator(".pe a, .pe button").count(), 0);
     await fechar();
     assert.equal(await p.locator('[data-a="special:2"]:focus').count(), 1);
@@ -276,7 +276,7 @@ try {
     assert.equal(await atual(), "Consultando");
     assert.equal(await subtitulo(), "Para Pessoa Sintética");
     assert.equal(await painel.locator(".fontes li").count(), 2);
-    assert.match(await painel.innerText(), /Nada encontrado/);
+    assert.match(await painel.innerText(), /Nada Encontrado/);
     assert.equal(pedidos.length, 3);
     assert.deepEqual(pedidos.at(-1), { ...cotacoes.at(-1), total_confirmado: 0 });
     assert.equal(pedidos.at(-1).dados_pf[0].birthdate, "1985-10-10");
@@ -306,7 +306,7 @@ try {
     const fim = consultas.length;
     await p.click(".pil");
     assert.equal(await atual(), "Resultado");
-    assert.deepEqual(await painel.locator(".fontes .ok").allInnerTexts(), ["Resposta recebida", "Nada encontrado"]);
+    assert.deepEqual(await painel.locator(".fontes .ok").allInnerTexts(), ["Resposta Recebida", "Nada Encontrado"]);
     assert.equal(await painel.locator(".resumo p").count(), 0);
     assert.equal(await painel.locator(".pe a").innerText(), "Ver o Resultado Completo");
     await p.waitForTimeout(1600);
@@ -336,7 +336,7 @@ try {
     assert.equal(await subtitulo(), paraTelefone);
     assert.equal(await painel.locator(".resumo h3").innerText(), "A Consulta Falhou");
     assert.equal(await painel.locator(".resumo p").count(), 0);
-    assert.doesNotMatch(await painel.innerText(), /\d+ resultados?|Achou \d+/);
+    assert.doesNotMatch(await painel.innerText(), /\d+ [Rr]esultados?|Achou \d+/);
     assert.match(await painel.innerText(), /A fonte não respondeu/);
     assert.match(await painel.innerText(), /antes de tentar novamente/);
     await fechar();
@@ -385,7 +385,7 @@ try {
     await painel.locator(".resumo").waitFor();
     assert.equal(await atual(), "Resultado");
     assert.equal(await subtitulo(), paraTelefone);
-    assert.equal(await painel.locator(".fontes .ok").innerText(), "Resposta recebida");
+    assert.equal(await painel.locator(".fontes .ok").innerText(), "Resposta Recebida");
     assert.equal(await painel.locator(".resumo p").count(), 0);
     assert.equal(pedidos.length, envios + 1);
     assert.equal(tentativas(45), 2);
@@ -437,7 +437,7 @@ try {
     await avancar(1);
     await painel.locator(".nadaConsulta").waitFor();
     assert.match(await painel.locator(".nadaConsulta p").innerText(), /Protestos Nacionais.*21\/12\/2026/);
-    assert.doesNotMatch(await painel.innerText(), /Achou 1|1 resultado/);
+    assert.doesNotMatch(await painel.innerText(), /Achou 1|1 [Rr]esultado/);
     assert.equal(tentativas(52), 2);
     await fechar();
     // Uma resposta pendente zera as falhas. Ocultar e mostrar não adianta a próxima leitura.
@@ -460,7 +460,7 @@ try {
     assert.equal(tentativas(53), 3);
     await avancar(1);
     await painel.locator(".resumo").waitFor();
-    assert.equal(await painel.locator(".fontes .ok").innerText(), "Resposta recebida");
+    assert.equal(await painel.locator(".fontes .ok").innerText(), "Resposta Recebida");
     assert.equal(tentativas(53), 4);
     await fechar();
     assert.equal(await salvo("estudio:lote:test:53"), null);
@@ -481,7 +481,7 @@ try {
         ficha(comQuantidade(fontes[3], 2), comQuantidade(fontes[4], 0)),
     ]);
     assert.deepEqual(await painel.locator(".fontes .ok").allInnerTexts(), ["Achou 4", "Achou 1"]);
-    assert.equal(await painel.locator(".resumo p").innerText(), "5 resultados");
+    assert.equal(await painel.locator(".resumo p").innerText(), "5 Resultados");
     await fechar();
 
     await resultado(56, [ficha(comQuantidade(fontes[3], 0), comQuantidade(fontes[4], 0))]);
@@ -490,20 +490,20 @@ try {
     await fechar();
 
     await resultado(57, [ficha(comQuantidade(fontes[3], 3), fonte(fontes[4], "recebida", "SUCESSO"))]);
-    assert.deepEqual(await painel.locator(".fontes .ok").allInnerTexts(), ["Achou 3", "Resposta recebida"]);
+    assert.deepEqual(await painel.locator(".fontes .ok").allInnerTexts(), ["Achou 3", "Resposta Recebida"]);
     assert.equal(await painel.locator(".resumo p").count(), 0);
     await fechar();
 
     await resultado(58, [ficha(comQuantidade(fontes[3], 1), comQuantidade(fontes[4], 0))]);
-    assert.equal(await painel.locator(".resumo p").innerText(), "1 resultado");
+    assert.equal(await painel.locator(".resumo p").innerText(), "1 Resultado");
     await fechar();
 
-    // A mesma linha pode dizer "Nada encontrado" em duas fichas, mas só uma informar zero.
+    // A mesma linha pode dizer "Nada Encontrado" em duas fichas, mas só uma informar zero.
     await resultado(59, [
         ficha(comQuantidade(fontes[3], 0), comQuantidade(fontes[4], 2)),
         ficha(fonte(fontes[3], "recebida", "NAO_ENCONTRADO"), comQuantidade(fontes[4], 1)),
     ]);
-    assert.deepEqual(await painel.locator(".fontes .ok").allInnerTexts(), ["Nada encontrado", "Achou 3"]);
+    assert.deepEqual(await painel.locator(".fontes .ok").allInnerTexts(), ["Nada Encontrado", "Achou 3"]);
     assert.equal(await painel.locator(".resumo p").count(), 0);
     await fechar();
 

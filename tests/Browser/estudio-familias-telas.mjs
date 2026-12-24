@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes, conferirCor } from "./estudio-componentes.mjs";
+import { componentes, conferirCaixa, conferirCor } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 const dados = amostras();
@@ -254,6 +254,7 @@ async function testar(width, tema, familia, variante) {
             }
         }
         if (!reduzido) await aguardarEntrada();
+        assert.deepEqual(await conferirCaixa(g), [], familia + variante);
         if (familia === "credito") {
             const { score, renda } = lote.resultado.credito;
             const texto = (await resultado.innerText()).replace(/\u00a0/g, " ");
@@ -263,7 +264,7 @@ async function testar(width, tema, familia, variante) {
             assert.equal(await resultado.locator(".creditoVazio").count(), variante === "Vazio" ? 2 :
                 Number(["SemRenda", "SoRenda"].includes(variante)));
             for (const vazio of await resultado.locator(".creditoVazio").all()) {
-                assert.match(await vazio.innerText(), /Nada encontrado[\s\S]*(Score de Crédito PF|Renda Presumida)/);
+                assert.match(await vazio.innerText(), /Nada Encontrado[\s\S]*(Score de Crédito PF|Renda Presumida)/);
                 assert.equal(await vazio.locator(".seloData").innerText(), "21/12/2026");
             }
             if (score) {
@@ -279,20 +280,20 @@ async function testar(width, tema, familia, variante) {
                 assert.equal(await resultado.locator(".dadosRenda .seloCredito").innerText(), "Classe B2");
             } else assert.equal(await resultado.locator(".reguaRenda, .dadosRenda b").count(), 0);
             if (!variante) {
-                assert.equal(await resultado.locator("h3").innerText(), "Score 637 e renda de classe B2");
-                assert.match(texto, /Viva e com CPF regular/);
+                assert.equal(await resultado.locator("h3").innerText(), "Score 637 e Renda de Classe B2");
+                assert.match(texto, /Viva e com CPF Regular/);
                 assert.deepEqual(await resultado.locator(".situacaoCredito .seloCredito").allInnerTexts(), ["Regular", "Sem Registro"]);
                 await resultado.locator('[data-orgao="cadastro_pf"] img').waitFor();
             } else if (variante === "SemRegistro") {
-                assert.match(texto, /CPF regular e sem registro de óbito/);
+                assert.match(texto, /CPF Regular e sem Registro de Óbito/);
                 assert.doesNotMatch(texto, /Viva/);
             } else {
                 assert.doesNotMatch(texto, /Viva|Registro de Óbito/);
                 assert.equal(await resultado.locator(".situacaoCredito").count(), Number(["Escala", "Classe"].includes(variante)));
             }
-            if (variante === "Vazio") assert.equal(await resultado.locator("h3").innerText(), "Nada encontrado");
+            if (variante === "Vazio") assert.equal(await resultado.locator("h3").innerText(), "Nada Encontrado");
         } else if (variante === "Vazio") {
-            assert.equal(await resultado.locator("h3").innerText(), "Nada encontrado");
+            assert.equal(await resultado.locator("h3").innerText(), "Nada Encontrado");
             assert.equal(await resultado.locator(".semResultados .linhaFonte").count(), fontes.length);
             for (const linha of await resultado.locator(".semResultados .linhaFonte").all()) {
                 assert.ok((await linha.locator("b").innerText()).trim());
@@ -310,7 +311,7 @@ async function testar(width, tema, familia, variante) {
             assert.equal(await resultado.locator(".pistaVinculos").count(), Number(!variante));
             assert.equal(await resultado.locator(".empresaAlvo").count(), Number(empresa));
             if (!variante) {
-                assert.equal(await resultado.locator("h3").innerText(), "2 sócios e 3 outras empresas");
+                assert.equal(await resultado.locator("h3").innerText(), "2 Sócios e 3 Outras Empresas");
                 assert.match(await resultado.locator(".empresaAlvo").innerText(), /Ativa[\s\S]*27\/03\/2018[\s\S]*182\.000,00[\s\S]*Campinas/);
                 assert.equal(await resultado.locator(".socios .abrirVinculo").count(), 1);
                 assert.equal(await resultado.locator(".empresas .abrirVinculo").count(), 3);
@@ -321,7 +322,7 @@ async function testar(width, tema, familia, variante) {
             } else if (muitos) {
                 assert.equal(await resultado.locator(".socios .destaque").count(), 15);
             } else {
-                assert.equal(await resultado.locator("h3").innerText(), "2 empresas e 10 parentes");
+                assert.equal(await resultado.locator("h3").innerText(), "2 Empresas e 10 Parentes");
                 assert.equal(await resultado.locator(".parentes .abrirVinculo").count(), 0);
             }
         } else if (familia === "bens") {
@@ -330,7 +331,7 @@ async function testar(width, tema, familia, variante) {
                 assert.match(await resultado.locator(".listaVeiculos").innerText(), /Modelo[\s\S]*ABC1D23/);
                 assert.equal(await resultado.locator(".manutencaoBens").count(), 0);
             }
-            assert.equal(await resultado.locator("h3").innerText(), n + " imóveis e 2 empresas");
+            assert.equal(await resultado.locator("h3").innerText(), n + " Imóveis e 2 Empresas");
             assert.equal(await resultado.locator(".ufMapa").count(), 27);
             assert.equal(await resultado.locator(".comImovel").count(), 2);
             assert.equal(await resultado.locator(".listaImoveis [data-pedir]").count(), n);
@@ -341,14 +342,14 @@ async function testar(width, tema, familia, variante) {
         } else if (familia === "dividas") {
             assert.equal(await resultado.locator(".dividaAberta").count(), variante ? 15 : 3);
             assert.equal(await resultado.locator(".barraCredores span").count(), 3);
-            assert.match(await resultado.locator(".semResultados").innerText(), /Dívida Ativa da União[\s\S]*Nada em aberto/);
+            assert.match(await resultado.locator(".semResultados").innerText(), /Dívida Ativa da União[\s\S]*Nada em Aberto/);
             assert.match(await g.locator(".pe").innerText(), /Nova Consulta\s+Abrir na Ficha/);
             if (variante) {
                 assert.equal(await resultado.locator(".valorDivida").count(), 14);
                 assert.match(await resultado.innerText(), /apenas os valores informados/);
             } else {
-                assert.match(await resultado.locator("h3").innerText(), /R\$\s*2\.492,86 em aberto/);
-                assert.equal(await resultado.locator(".cabResultado .apoio").innerText(), "Em 3 credores");
+                assert.match(await resultado.locator("h3").innerText(), /R\$\s*2\.492,86 em Aberto/);
+                assert.equal(await resultado.locator(".cabResultado .apoio").innerText(), "Em 3 Credores");
                 const fracao = await resultado.locator(".barraCredores").evaluate(barra => {
                     const larguras = [...barra.children].map(s => s.getBoundingClientRect().width);
                     return larguras[0] / larguras.reduce((a, b) => a + b, 0);
@@ -359,7 +360,7 @@ async function testar(width, tema, familia, variante) {
             }
         } else if (familia === "certidoes") {
             const muitas = variante === "Muitos";
-            assert.match(await resultado.locator("h3").innerText(), muitas ? /10 negativas e 1 positiva/ : /2 negativas e 1 positiva/);
+            assert.match(await resultado.locator("h3").innerText(), muitas ? /10 Negativas e 1 Positiva/ : /2 Negativas e 1 Positiva/);
             assert.equal(await resultado.locator(".folhaConsulta").count(), muitas ? 12 : 3);
             assert.equal(await resultado.locator(".listaCertidoes .linhaFonte").count(), muitas ? 11 : 2);
             assert.equal(await resultado.locator(".listaCertidoes .indeterminada").count(), Number(muitas));
@@ -407,7 +408,7 @@ async function testar(width, tema, familia, variante) {
             await g.getByRole("button", { name: "Nova Consulta" }).click();
             await g.locator('[data-resultado="protestos"]').click();
             await resultado.locator("h3").waitFor();
-            assert.equal(await resultado.locator("h3").innerText(), "Nada encontrado");
+            assert.equal(await resultado.locator("h3").innerText(), "Nada Encontrado");
             assert.equal(await resultado.locator(".semResultados .linhaFonte").count(), 1);
             assert.equal(await resultado.locator(".seloData").innerText(), "21/12/2026");
             assert.equal(await g.locator(".resultadoCompleto").getAttribute("href"), dados.lotes.semProtestos.pagina + "?fonte=protestos");

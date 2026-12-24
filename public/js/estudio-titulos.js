@@ -37,6 +37,9 @@
                 const regiao = parte.match(/^(\p{L}+)(\d{1,2})$/u);
                 return regiao && siglas.has(regiao[1].toUpperCase()) ? parte.toUpperCase() : parte;
             }
+            // e-mail vira E-mail; e-SAJ, com sigla, fica como está.
+            const composto = parte.match(/^[eE]-(\p{Ll}+)$/u);
+            if (composto) return "E-" + composto[1];
             return parte.replace(/[\p{L}\p{M}]+/gu, (palavra, pos) => {
                 const i = inicio + pos;
                 const minuscula = palavra.toLowerCase();
@@ -46,6 +49,8 @@
                 if (palavra === "e" && texto[i + 1] === "-") return palavra;
                 if (i && !inicial && ligacoes.has(minuscula) && !/[×·:|]\s*$/u.test(texto.slice(0, i)))
                     return minuscula;
+                // Plural de sigla já escrito assim (PDFs, CPFs, UFs) fica como está.
+                if (/^\p{Lu}{2,}s$/u.test(palavra) && siglas.has(palavra.slice(0, -1))) return palavra;
                 if (siglas.has(maiuscula) || /^(?:TJ[A-Z]{2}|X{0,2}(?:IV|IX|V?I{0,3}))$/.test(maiuscula)) return maiuscula;
                 // Grafias deliberadamente mistas, como OficialData e eSocial.
                 if (/^\p{Lu}?\p{Ll}+\p{Lu}\p{Ll}+$/u.test(palavra)) return palavra;

@@ -23,6 +23,12 @@ const casos = [
     ["jucesp e mpt", "JUCESP e MPT"],
     ["scpc e icij", "SCPC e ICIJ"],
     ["eSocial da OficialData", "eSocial da OficialData"],
+    ["e-mail do titular", "E-mail do Titular"],
+    ["2 e-mails", "2 E-mails"],
+    ["telefones e e-mails", "Telefones e E-mails"],
+    ["consulta no e-SAJ", "Consulta no e-SAJ"],
+    ["3 PDFs disponíveis", "3 PDFs Disponíveis"],
+    ["mas sem CPFs nas UFs", "Mas sem CPFs nas UFs"],
 ];
 for (const [entrada, esperado] of casos) assert.equal(tituloEstudio(entrada), esperado, entrada);
 console.log("estudio-titulos OK", casos.length);

@@ -328,7 +328,7 @@ async function cenario(width) {
     await fonteSalva.click();
     await conferirDividas(dividas);
     assert.deepEqual(detalhes, [dividas.final.consulta_lote_id]);
-    assert.match(await resultado.locator("h3").innerText(), /R\$\s*2\.492,86 em aberto/);
+    assert.match(await resultado.locator("h3").innerText(), /R\$\s*2\.492,86 em Aberto/);
     const registros = resultado.locator(".dividaAberta");
     assert.equal(await registros.count(), dividas.resultado.resumo.dividas);
     assert.match(await registros.first().innerText(), /1\.234,56[\s\S]*20\/08\/2025[\s\S]*2º Tabelionato de Protesto[\s\S]*Campinas/);
@@ -352,7 +352,7 @@ async function cenario(width) {
     sim.falha = false;
     await g.getByRole("button", { name: "Tentar Novamente" }).click();
     await conferirDividas(semProtestos);
-    assert.equal(await resultado.locator("h3").innerText(), "Nada encontrado");
+    assert.equal(await resultado.locator("h3").innerText(), "Nada Encontrado");
     const vazia = resultado.locator(".semResultados .linhaFonte");
     assert.equal(await vazia.locator("b").innerText(), "Protestos em Cartório");
     assert.equal(await vazia.locator(".seloData").innerText(), "21/12/2026");

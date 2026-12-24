@@ -3525,6 +3525,7 @@ quadro (que também troca o título da investigação quando ele era o nome abre
 
 ## Log de progresso
 
+- 2026-12-24: Telas de resultado do Estúdio em Capital Case com siglas em maiúsculas ("Nada Encontrado", "2 Negativas e 1 Positiva", "R$ 2.492,86 em Aberto", "Score 637 e Renda de Classe B2"); `tituloEstudio` ganhou RI, OFAC, CEAT, CETESB e outras siglas, TRF3/TRT2 inteiros e "E-mail". `conferirCaixa` (tests/Browser/estudio-componentes.mjs) reprova título, rótulo, selo ou botão fora da regra nos testes das famílias.
 - 2026-12-23: Dossiê do Caso no lugar do dossiê exportável antigo: tela `/app/investigacao/{id}/dossie` (botão do quadro e link no Resumo do Estúdio), leitura com IA desmarcada e revisada antes do PDF, ZIP com os originais e o manifesto SHA-256. Contrato em [pdf.md](../../plataforma/pdf.md#dossiê-do-caso).
 - 2026-11-26: `/app/investigacao?preparo=<token>` abre com o CPF mascarado e o nome já no campo de abertura, quando a Clara manda a pessoa para cá (`App\Services\Assistente\CpfParcial`). O token é opaco, vale 30 min e só a mesma conta o lê; vencido ou de outra conta, a tela abre vazia como sempre. Com o nome, a prévia sai sozinha. Ver [assistente](../assistente-ia/README.md).
 - 2026-11-20 — Drawer da investigação completa: “Role para ver mais” acima do card de total/botões (`data-mp-rodape`), card encostado na borda sem a lista vazar por baixo e hint duplicado removido; revisão 1280/390 px claro/escuro em página isolada.

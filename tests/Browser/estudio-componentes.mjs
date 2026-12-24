@@ -256,7 +256,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 
 // Capital Case nas telas: títulos, rótulos, selos e botões. Frase com ponto final fica de fora.
 // Devolve os textos visíveis que a regra do Estúdio (tituloEstudio) escreveria de outro jeito.
-export async function conferirCaixa(raiz, seletor = "h3, h4, dt, button, [data-total], .estadoCertidao, .chip") {
+export async function conferirCaixa(raiz, seletor = "h3, h4, dt, button, [data-total], .estadoCertidao, .chip, .cabResultado .apoio") {
     return raiz.evaluate((el, alvo) => [...el.querySelectorAll(alvo)]
         .filter(n => n.getClientRects().length)
         .map(n => n.innerText.replace(/\s+/g, " ").trim())
