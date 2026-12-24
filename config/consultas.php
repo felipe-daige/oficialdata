@@ -8,8 +8,6 @@ foreach (array_keys(\App\Services\Consultas\ProviderResolver::PROVEDORES) as $no
 }
 
 return [
-    'camadas_geo' => require __DIR__.'/../app/Services/Consultas/Geo/camadas.php',
-
     'cib' => [
         'espera_inicial_segundos' => 20,
         'espera_total_minutos' => 30,

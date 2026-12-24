@@ -26,4 +26,4 @@ em `CONSULTA_CREDITOS_AMBIENTAL_DOCUMENTO`, padrão R$ 1,00. A liberação depen
 | [TerraBrasilis](https://terrabrasilis.dpi.inpe.br/geoserver/ows) | `prodes-<bioma>:yearly_deforestation` em seis biomas | WFS |
 | [SICAR](../sicar/README.md) | `sicar:sicar_imoveis_<uf>` nas 27 UFs | WFS |
 
-Os atributos por camada ficam em [camadas.php](../../../app/Services/Consultas/Geo/camadas.php).
+Os atributos por camada ficam em [camadas_geo.php](../../../config/camadas_geo.php).

@@ -69,7 +69,7 @@ final class AmbientalDocumentoFonte extends FonteDadosInfoSimples implements Fon
         $registros = [];
         $faltantes = [];
         foreach (GeoPublicoProvider::BASES as $chave) {
-            $rotulo = config('consultas.camadas_geo.'.$chave.'.rotulo');
+            $rotulo = config('camadas_geo.'.$chave.'.rotulo');
             $linhas = $data['bases'][$chave] ?? null;
             if (! is_array($linhas)) {
                 $faltantes[] = $rotulo;

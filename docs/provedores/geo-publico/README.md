@@ -7,7 +7,7 @@ tags: [provedor, geo-publico, ambiental, rural]
 
 # Mapas públicos
 
-[Catálogo](catalogo.md) · [Smokes](smokes.md) · [Camadas em código](../../../app/Services/Consultas/Geo/camadas.php)
+[Catálogo](catalogo.md) · [Smokes](smokes.md) · [Camadas em código](../../../config/camadas_geo.php)
 
 A fonte `ambiental_documento` está fechada até a prova real. Aceita PF e PJ, com gate em
 `advocacia.fontes_publicas_liberadas`. É consulta informativa de dados abertos. As certidões
@@ -23,7 +23,7 @@ captcha ou revenda. Para o host da Funai, o leitor e o canário usam o bundle de
 
 ## Contrato HTTP
 
-A configuração `consultas.camadas_geo` agrupa os endereços, campos e rótulos. O timeout por
+A configuração `camadas_geo` agrupa os endereços, campos e rótulos. O timeout por
 requisição vem de `CONSULTAS_GEO_PUBLICO_TIMEOUT` (20 s). A lista de feições só é válida com
 HTTP 200, `features` em lista e os atributos do protocolo. HTML, XML de exceção, JSON com
 `error`, falha de transporte e paginação inconsistente levantam `OrigemIndisponivel`.
@@ -78,3 +78,4 @@ TerraBrasilis e Funai antecipam o próximo produto. O SICAR já tem canário pr�
 
 - [x] 24/12/2026: leitores, catálogo, canários, provider e consulta por documento com escopo PJ.
 - [ ] Prova real ponta a ponta antes de qualquer liberação. Reiniciar as filas no deploy aprovado.
+- [x] 24/12/2026: revisão da entrega parcial, bundle TLS compartilhado e catálogo em `config/camadas_geo.php`.

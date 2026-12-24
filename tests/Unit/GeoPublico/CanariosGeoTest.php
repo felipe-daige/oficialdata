@@ -26,11 +26,11 @@ it('mede os quatro contratos sem documento e sem bloquear as bases restantes', f
 });
 
 it('usa o intermediário só na Funai e preserva a validação', function () {
-    $url = config('consultas.camadas_geo.funai_tis.url');
+    $url = config('camadas_geo.funai_tis.url');
     $arquivo = LeitorGeo::opcoesTls($url)['verify'];
     expect($arquivo)->toBe(CadeiaIncompleta::bundle('funai'))
         ->and(is_file($arquivo))->toBeTrue()
-        ->and(LeitorGeo::opcoesTls(config('consultas.camadas_geo.ibama_autos.url')))->toBe([]);
+        ->and(LeitorGeo::opcoesTls(config('camadas_geo.ibama_autos.url')))->toBe([]);
 });
 
 it('registra o catálogo com timeout, camada e preços separados do custo', function () {
@@ -40,8 +40,8 @@ it('registra o catálogo com timeout, camada e preços separados do custo', func
         ->and(config('advocacia.custo_provedor.ambiental_documento'))->toEqual(0)
         ->and(config('consultas.providers_gratuitos'))->toContain('geo_publico')
         ->and(config('consultas.fonte_etapa.ambiental_documento'))->toBe('ambiental')
-        ->and(config('consultas.camadas_geo'))->toHaveCount(38);
-    foreach (config('consultas.camadas_geo') as $camada) {
+        ->and(config('camadas_geo'))->toHaveCount(38);
+    foreach (config('camadas_geo') as $camada) {
         expect($camada)->toHaveKeys(['url', 'servidor', 'tipo', 'camada', 'geometria', 'campos', 'rotulo', 'orgao']);
         if ($camada['tipo'] === 'arcgis') {
             expect($camada['url'])->toEndWith('/query');

@@ -38,7 +38,7 @@ final class GeoPublicoProvider implements ConsultaProvider
         $bases = [];
         $faltantes = [];
         foreach (self::BASES as $chave) {
-            $camada = config('consultas.camadas_geo.'.$chave);
+            $camada = config('camadas_geo.'.$chave);
             try {
                 $bases[$chave] = $this->buscar($camada, $documento, $raiz);
             } catch (OrigemIndisponivel|InvalidArgumentException) {

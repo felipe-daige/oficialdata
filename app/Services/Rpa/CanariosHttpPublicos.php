@@ -268,10 +268,10 @@ class CanariosHttpPublicos
 
         // Uma camada por servidor. Só Ibama e INDE alimentam a consulta por documento.
         foreach (['ibama_embargos', 'icmbio_embargos', 'prodes_legal_amz', 'funai_tis'] as $id) {
-            $camada = config('consultas.camadas_geo.'.$id);
+            $camada = config('camadas_geo.'.$id);
             $alvo = [
                 'rotulo' => $camada['rotulo'].' ('.$camada['servidor'].')',
-                'provider' => 'geo_publico', 'config' => 'consultas.camadas_geo.'.$id.'.url',
+                'provider' => 'geo_publico', 'config' => 'camadas_geo.'.$id.'.url',
                 'tipo' => $camada['tipo'], 'camada' => $camada['camada'], 'campos' => $camada['campos'],
             ];
             if (! isset($camada['documento'])) {
