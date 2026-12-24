@@ -867,11 +867,16 @@ class ExecutarLoteAvulsoService
         return $preco;
     }
 
-    /** @param  array<string, mixed>  $preco  saída de `precificarAlvo()`, antes da cota */
-    private static function temFonteGratis(array $preco): bool
+    /**
+     * Alvo que conta 1 nas grátis do dia: tem fonte a R$ 0 na tabela, fora a ficha de CPF já paga
+     * no modal. A cotação da etapa 3 usa a mesma regra para avisar o limite antes do envio.
+     *
+     * @param  array<string, mixed>  $preco  saída de `precificarAlvo()`, antes da cota
+     */
+    public static function temFonteGratis(array $preco): bool
     {
         foreach ($preco['precos'] as $fonte => $valor) {
-            if ((float) $valor <= 0 && ! ($fonte === 'investigativa_cpf' && isset($preco['abatimento_preconsulta_reais']))) {
+            if ((float) $valor <= 0 && ! ($fonte === 'investigativa_cpf' && (float) ($preco['abatimento_preconsulta_reais'] ?? 0) > 0)) {
                 return true;
             }
         }

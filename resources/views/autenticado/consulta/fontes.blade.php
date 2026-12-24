@@ -558,6 +558,11 @@
                             Inclui o valor mínimo por busca de processos.
                         </p>
                         <p id="fontes-saldo-aviso" class="hidden text-sm leading-snug rounded px-2 py-1.5 mt-2" style="background-color:var(--ui-tint-amber-bg);color:var(--ui-tint-amber-text);">Saldo insuficiente para esta seleção. <a href="/app/saldo" class="underline font-medium" data-link>Adicionar saldo</a></p>
+                        {{-- Grátis do dia ANTES do envio (lote só grátis ou misto): o selo com as usadas
+                             depois desta escolha, ou o aviso âmbar quando passa do limite. Pintado por
+                             `pintarCapGratuito` em `public/js/consulta-fontes.js`. --}}
+                        <div id="fontes-cap-gratis" class="hidden mt-2 flex flex-wrap items-center gap-2 text-sm leading-snug text-gray-500"></div>
+                        <p id="fontes-cap-aviso" class="hidden text-sm leading-snug rounded px-2 py-1.5 mt-2" style="background-color:var(--ui-tint-amber-bg);color:var(--ui-tint-amber-text);"><span data-mensagem></span> <a href="/app/planos" class="underline font-medium" data-link>Ver Planos</a></p>
 
                         {{-- O QUE NÃO VAI RODAR, dito ANTES do débito.
 

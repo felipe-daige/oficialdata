@@ -24,7 +24,10 @@ compra) saiu, e a linha `TRIAL_LIMITE_GRATUITO` do `.env` fica sem uso.
   número em `resultado_resumo.gratis_no_dia` (preservado no fechamento), que `ConsultaLote::ALVOS_GRATIS`
   soma. Sem migration. Só pedido grátis passa a marca `cap_gratuito_verificado` às UFs da CND
   multi-UF; no pago, o cadastro em `outras` conta no executor. Busca nacional e KYC têm preço fechado e
-  não têm fonte grátis.
+  não têm fonte grátis. A cotação (`POST consulta/nova/fontes/calcular-custo`) devolve `cap_gratuito`
+  também no lote misto, contando os alvos pela mesma regra (`ExecutarLoteAvulsoService::temFonteGratis`):
+  a revisão da Nova Consulta mostra o selo "Grátis 14/15 Hoje, Depois Desta Consulta" e, se passar do
+  limite, o aviso âmbar com Ver Planos e o envio travado; o Estúdio já lia o mesmo campo.
 - A prévia da gaveta Adicionar do Estúdio (`POST estudio/alvos/previa`) lê a ficha pública do CNPJ fora
   de `ConsultaLote`. Ela conta 1 por CNPJ buscado na origem, por conta e por dia; a resposta do cache de
   12 h não conta. Criar a ficha (`ComplementarCnpjEstudio`) lê o mesmo cache e não conta de novo. Sem
@@ -278,3 +281,4 @@ nenhum: só o Escritório da conta 542 e o Comercial da conta 1, os dois fora do
 - 17/12/2026: Investigação 50 usa a mesma regra de excedente dos outros dois planos.
 - 17/12/2026: taxas ONR dos investigativos voltam à tabela do Gratuito. A prévia por estado mantém a cobertura de localização.
 - 18/12/2026: kit, selo do card e soma da tela passam a mostrar a cota (Investigação 15 via R$ 12,89 no kit "Endereço atualizado", R$ 6,45 no rodapé e R$ 0,00 na revisão).
+- 24/12/2026: a cotação avisa o limite das grátis antes do envio também no lote misto (selo e aviso na revisão da Nova Consulta).
