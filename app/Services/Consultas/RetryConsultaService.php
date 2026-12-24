@@ -74,7 +74,9 @@ class RetryConsultaService
         $porFonte = $lote->ehAvulsoPorFontes();
         $penduradas = $this->fontesPenduradas($lote);
 
-        $rows = ConsultaResultado::where('consulta_lote_id', $lote->id)
+        // KYC de empresa tem preço fechado por CNPJ (`PrecoKyc`): repetir fonte a fonte cobraria o preço
+        // de catálogo. O que falhou já voltou ao saldo; repete-se o KYC pela tela dele.
+        $rows = isset($lote->resultado_resumo['kyc']) ? collect() : ConsultaResultado::where('consulta_lote_id', $lote->id)
             ->with(['participante', 'cliente'])
             ->get();
 

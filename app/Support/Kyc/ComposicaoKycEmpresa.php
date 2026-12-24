@@ -14,6 +14,9 @@ use InvalidArgumentException;
  */
 final class ComposicaoKycEmpresa
 {
+    /** Finalidade gravada na trilha quando o lote consulta o bureau de cobranças (fonte sensível). */
+    public const FINALIDADE = 'KYC de cliente (prevenção à lavagem de dinheiro)';
+
     /** bloco => peso no preço do pacote. */
     public const BLOCOS = [
         'cadastro' => 0.0,

@@ -5,23 +5,19 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Account;
 use App\Models\User;
-use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Api\CatalogoApisProprias;
 use App\Services\Api\EspecificacaoKycEmpresa;
 use App\Services\Api\ResolvedorAlvoApi;
 use App\Services\Api\VagaApiConta;
-use App\Services\Consultas\Aplicabilidade\AplicabilidadeMatriz;
-use App\Services\Consultas\Aplicabilidade\Matriz;
-use App\Services\Consultas\Aplicabilidade\Modo;
 use App\Services\Consultas\Exceptions\SaldoInsuficiente;
 use App\Services\Consultas\ExecutarLoteAvulsoService;
-use App\Services\Consultas\FonteRegistry;
 use App\Support\Api\RespostaApi;
 use App\Support\Cnpj;
 use App\Support\Consultas\ExigeDeposito;
 use App\Support\Consultas\MargemOnrResolver;
 use App\Support\Documento;
 use App\Support\Kyc\ComposicaoKycEmpresa;
+use App\Support\Kyc\MatrizKycEmpresa;
 use App\Support\Kyc\PrecoKyc;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -38,13 +34,8 @@ use Illuminate\Support\Str;
  */
 class KycEmpresaController extends Controller
 {
-    /** Finalidade gravada na trilha quando o lote consulta o bureau (fonte sensível). */
-    private const FINALIDADE = 'KYC de cliente (prevenção à lavagem de dinheiro)';
-
     public function __construct(
         private readonly CatalogoApisProprias $catalogo,
-        private readonly FonteRegistry $registry,
-        private readonly AplicabilidadeMatriz $matriz,
         private readonly ExecutarLoteAvulsoService $executor,
         private readonly ResolvedorAlvoApi $resolvedor,
         private readonly VagaApiConta $vagas,
@@ -102,7 +93,7 @@ class KycEmpresaController extends Controller
         // Não há `/documento` neste produto: ninguém veria o PDF arquivado.
         $alvo['documento_oficial'] = false;
 
-        $matriz = $this->matrizNoAr($partes, $alvo);
+        $matriz = MatrizKycEmpresa::montar($partes, [$alvo]);
         if (array_diff($matriz->fontesDe($alvo), ['cadastro']) === []) {
             return RespostaApi::resultado6xx(602, 'Nenhuma parte do KYC está disponível agora.', [
                 'As origens pedidas estão fora do ar. Nada foi cobrado.',
@@ -117,7 +108,7 @@ class KycEmpresaController extends Controller
                 'modo' => 'api',
                 'api_slug' => $spec->slug(),
                 'kyc' => ['partes' => $partes],
-                'finalidade_sensivel' => $bureau ? self::FINALIDADE : null,
+                'finalidade_sensivel' => $bureau ? ComposicaoKycEmpresa::FINALIDADE : null,
                 'fila' => (string) config('api.kyc_empresa.fila', 'api'),
                 'espera_vaga_api' => $this->vagas->posicaoParaNovo($dono),
             ]);
@@ -175,7 +166,7 @@ class KycEmpresaController extends Controller
 
         $alvo = ['tipo' => 'orcamento', 'id' => 0, 'documento' => $documento, 'tipo_pessoa' => 'PJ',
             'user_id' => (int) $conta->owner_user_id, 'canal' => MargemOnrResolver::CANAL_API];
-        $fontes = $this->matrizNoAr($partes, $alvo)->fontesDe($alvo);
+        $fontes = MatrizKycEmpresa::montar($partes, [$alvo])->fontesDe($alvo);
         $disponivel = array_diff($fontes, ['cadastro']) !== [];
         $porFonte = $this->preco->precosPorFonte($conta, $partes, $this->preco->cotar($conta, $partes));
 
@@ -233,22 +224,5 @@ class KycEmpresaController extends Controller
         $clienteId = isset($validado['cliente_id']) ? (int) $validado['cliente_id'] : null;
 
         return ['documento' => $documento, 'partes' => $partes, 'cliente_id' => $clienteId];
-    }
-
-    /**
-     * Parte das fontes não tem card (PDPJ sem grau, bureau de cobranças): quem confere se estão no
-     * ar é aqui.
-     *
-     * @param  list<string>  $partes
-     * @param  array<string, mixed>  $alvo
-     */
-    private function matrizNoAr(array $partes, array $alvo): Matriz
-    {
-        $fontes = ComposicaoKycEmpresa::fontes($partes);
-        $noAr = array_values(array_filter($fontes, fn (string $chave) => ($this->registry->get($chave)?->pronta() ?? false)
-            && ! $this->registry->indisponivel($chave)
-            && ! CatalogoFontesAvulsas::emManutencao($chave)));
-
-        return $this->matriz->montar($fontes, [$alvo], Modo::EXECUCAO, $noAr);
     }
 }

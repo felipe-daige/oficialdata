@@ -1755,6 +1755,13 @@ Route::middleware([
     // Lista grande chega em vários lotes de 20, em série: 60/min cobre 1.200 CNPJs por minuto.
     Route::post('app/consultas/alvos/carteira', [\App\Http\Controllers\Dashboard\ConsultaAlvosController::class, 'guardarNaCarteira'])
         ->middleware('throttle:60,1,consulta-alvos-carteira')->name('app.consulta.alvos.carteira');
+    // KYC de empresa: lista de CNPJ, um KYC por CNPJ. Só admin enquanto o kit estiver inativo.
+    Route::controller(\App\Http\Controllers\Dashboard\ConsultaKycEmpresaController::class)
+        ->prefix('app/consultas/kyc-empresa')->name('app.consulta.kyc')->group(function () {
+            Route::get('/', 'index');
+            Route::post('cotar', 'cotar')->middleware('throttle:60,1,consulta-kyc-cotar')->name('.cotar');
+            Route::post('executar', 'executar')->middleware('throttle:10,1,consulta-kyc-executar')->name('.executar');
+        });
     // Matriz e filiais pelo radical do CNPJ (25/11/2026). docs/produtos/consulta-cnpj/filiais.md
     Route::get('app/consultas/filiais', [\App\Http\Controllers\Dashboard\ConsultaFiliaisController::class, 'index'])
         ->middleware('throttle:30,1,consulta-filiais')->name('app.consulta.filiais');

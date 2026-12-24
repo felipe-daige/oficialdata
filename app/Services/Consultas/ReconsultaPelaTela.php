@@ -71,6 +71,11 @@ class ReconsultaPelaTela
      */
     public function oferta(ConsultaLote $lote, int $userId): ?array
     {
+        // O KYC se repete pela tela dele: a de Consultas cobraria fonte a fonte.
+        if (isset($lote->resultado_resumo['kyc'])) {
+            return null;
+        }
+
         $fontes = FontesRetiradas::filtrar(array_unique(array_merge(
             array_filter((array) $lote->fontes_selecionadas, 'is_string'),
             $this->fontesDescartadasQueVoltam($lote->id),

@@ -2,6 +2,8 @@
 
 namespace App\Support\Monitoramento;
 
+use App\Support\Kyc\ComposicaoKycEmpresa;
+
 final class PlanoCatalog
 {
     /**
@@ -176,6 +178,26 @@ final class PlanoCatalog
                 'is_gratuito' => false,
                 'is_active' => false,
                 'ordem' => 99,
+            ],
+            // KYC de empresa (tela própria, `ConsultaKycEmpresaController`). `is_active` false até o smoke
+            // pago: enquanto isso só admin vê e roda. O preço cobrado é o de `PrecoKyc` (faixa por volume
+            // e partes escolhidas); `custo_creditos` é só o de tabela.
+            [
+                'codigo' => 'kyc_empresa',
+                'nome' => 'KYC de empresa',
+                'descricao' => 'Processos, cobranças, dívidas e débito trabalhista do CNPJ em até 5 minutos',
+                'consultas_incluidas' => ComposicaoKycEmpresa::fontes(),
+                'etapas' => [
+                    ['numero' => 1, 'chave' => 'inicializacao', 'label' => 'Preparando consulta'],
+                    ['numero' => 2, 'chave' => 'cadastrais', 'label' => 'Dados cadastrais'],
+                    ['numero' => 3, 'chave' => 'dividas_cobrancas', 'label' => 'Dívidas e cobranças'],
+                    ['numero' => 4, 'chave' => 'processos', 'label' => 'Processos'],
+                    ['numero' => 0, 'chave' => 'finalizacao', 'label' => 'Salvando resultados'],
+                ],
+                'custo_creditos' => 2.90,
+                'is_gratuito' => false,
+                'is_active' => false,
+                'ordem' => 6,
             ],
         ];
     }

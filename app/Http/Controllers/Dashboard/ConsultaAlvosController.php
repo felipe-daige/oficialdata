@@ -31,6 +31,7 @@ class ConsultaAlvosController extends Controller
         }
 
         $dados = [
+            'kycLiberado' => ConsultaKycEmpresaController::liberada(Auth::user()),
             'limiteRelacao' => ConsultaPorAlvo::LIMITE_RELACAO,
             'buscaNome' => $this->ofertaBuscaNome(),
             // Vindos da tradução da tela antiga (ConsultaController::destinoNoFluxoPorAlvo):
