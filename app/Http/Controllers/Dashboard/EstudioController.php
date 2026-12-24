@@ -215,6 +215,7 @@ class EstudioController
 
             return response()->json([
                 'cotas' => $cotas,
+                'gratis' => FranquiaConsumo::gratis($request->user()),
                 'relogio' => ContadorCota::relogioEstudio($request->user()),
                 'saldo' => app(SaldoService::class)->getBalance($request->user()),
             ])->header('Cache-Control', 'private, no-store');
@@ -817,8 +818,9 @@ class EstudioController
             return 'A partir de '.$valor;
         }
 
+        // O número das grátis do dia fica na faixa da gaveta. A linha mostra só a forma curta.
         if ($cap = $fonte['cap_gratuito'] ?? null) {
-            return $cap['usados'].'/'.$cap['limite'].' gratuitas usadas'.($cap['restantes'] <= 0 ? ' · limite atingido' : '');
+            return $cap['restantes'] > 0 ? 'Grátis' : 'Grátis Volta Amanhã';
         }
         if ($fonte['preco'] <= 0) {
             return ($fonte['incluso_no_plano'] ?? false) ? 'Incluso no plano' : 'Grátis';

@@ -136,12 +136,15 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     }
     return "";
   }
-  function precoOpcao(f, coberta = f.cota && !f.cota.cheia) {
+  // O consumo da linha vai no selo canônico (estudio-consumo.js). Sem preço conhecido, fica o texto.
+  function precoOpcao(f, coberta = !!(f.cota && !f.cota.cheia), valor = f.valor, exato = false) {
     if (f.pendente) return "Em andamento";
     if (!f.disponivel) return f.estado === "manutencao" ? "Em manutenção" : "Indisponível";
-    if (coberta || f.valor === 0) return f.cota?.cartorio ? "Emolumentos" : "Na Cota";
-    return f.valor == null ? "A cotar" : (f.minimo ? "≥ " : "") + money(f.valor);
+    return window.seloFonteEstudio(f, { coberta, valor, exato }) || "A cotar";
   }
+  // Sem gasto: o selo é de cota ou de grátis, sem preço ao lado.
+  const semGasto = preco => !!preco.querySelector(".seloConsumo") && !preco.querySelector(".seloPago");
+  const cartorioFonte = f => !!f?.cota?.cartorio || /^(pesquisa_previa_bens|registradores_)/.test(f?.chave || "");
   function opcao(f, selecionada, subtitulo) {
     const logo = f.marca?.logo ? '<img alt="" src="' + esc(f.marca.logo) + '">' : "";
     const titulo = tituloEstudio(f.nome).replace(/\bE-Mail(s?)\b/g, "E-mail$1");
@@ -150,7 +153,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       <span class="marca">${logo}</span>
       <span><b>${esc(texto(titulo))}</b>${f.recomendada ? '<span class="recomenda">Recomendada</span>' : ""}
         <span class="apoio">${esc(texto(subtitulo))}</span></span>
-      <span class="pr">${esc(precoOpcao(f))}</span><span class="ck" aria-hidden="true">✓</span>
+      <span class="pr">${precoOpcao(f)}</span><span class="ck" aria-hidden="true">✓</span>
     </button>`;
   }
   function linhaPacote(grupo, primeiraOpcional) {
@@ -294,7 +297,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     const cartorio = i === 0;
     const nome = i === 3;
     const notas = [
-      "O pedido fica associado à empresa da conta. O valor inclui emolumentos. Após o protocolo, o ato registral não permite estorno.",
+      "O pedido fica associado à empresa da conta. Após o protocolo, o ato registral não permite estorno.",
       "O pedido fica associado à empresa da conta. Isso não indica que a empresa seja proprietária.",
       "O titular encontrado entra em Pessoas.",
       "Compare as datas de nascimento para distinguir pessoas com o mesmo nome.",
@@ -320,6 +323,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           <select id="registry" disabled required><option value="">Escolha o município</option></select></div>` : ""}`;
     const f = abrir(contexto, `
       <form class="passo${contexto.familia ? " escolhaFamilia" : ""}${pacote ? " motivoPrimeiro" : ""}${completarFicha ? " completarFicha" : ""}" id="direct" novalidate autocomplete="off">
+        <div id="faixaConsumo">${window.faixaConsumoEstudio({ cartorio })}</div>
         ${catalogo ? contexto.alvosHtml : ""}
         ${opcoes.length ? `<h3>${cartorio ? "Qual documento você quer?" : esc(contexto.pergunta || "O que você quer consultar?")}</h3>
           <div id="options">${pacote ? pacote.map((g, j) => linhaPacote(g, g.opcional && !pacote[j - 1]?.opcional)).join("")
@@ -474,16 +478,19 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       const novas = grupo.fontes.filter(fonte => !anteriores.includes(fonte));
       if (!novas.length) return "Incluída";
       const precos = pos < 0 ? null : cotacao?.precos_por_fonte_reais;
+      // A família leva o selo da fonte que manda no consumo: cota, cartório na cota ou grátis.
+      const comCota = novas.find(fonte => fonte.cota && !fonte.cota.cheia && (fonte.valor > 0 || fonte.cota.cartorio));
+      const selo = (total, minimo = false, exato = false) => window.seloFonteEstudio(comCota || { valor: total }, {
+        coberta: !!comCota && (!total || comCota.cota.cartorio), valor: total, minimo, exato,
+      }) || "A cotar";
       if (precos && novas.every(fonte => Number.isFinite(precos[fonte.chave]))) {
         const total = novas.reduce((s, fonte) => s + centavos(precos[fonte.chave]), 0);
-        if (!total) return "Na Cota";
-        return money(total / 100);
+        return selo(total / 100, false, true);
       }
       const linhas = window.estimarCotaConsultas(contexto.celulas([...anteriores, ...novas])).linhas.slice(anteriores.length);
-      if (linhas.some(l => l.preco == null)) return "A cotar";
+      if (linhas.some(l => l.preco == null)) return comCota?.cota.cartorio ? selo(null) : "A cotar";
       const total = linhas.reduce((s, linha) => s + linha.preco, 0);
-      if (!total) return "Na Cota";
-      return (novas.some(fonte => fonte.minimo) ? "≥ " : "") + money(total / 100);
+      return selo(total / 100, novas.some(fonte => fonte.minimo));
     }
 
     function sugerirRetirada(itens, saldo, cotacao) {
@@ -530,8 +537,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       if (pacote) {
         pacote.forEach((g, j) => {
           const preco = botoes[j].querySelector(".pr");
-          preco.textContent = precoFamilia(g, selecao, cotacao);
-          preco.toggleAttribute("data-cota", preco.textContent === "Na Cota");
+          preco.innerHTML = precoFamilia(g, selecao, cotacao);
+          preco.toggleAttribute("data-cota", semGasto(preco));
         });
       } else if (catalogo) {
         const cobertas = new Map();
@@ -547,11 +554,12 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         opcoes.forEach((item, j) => {
           const n = cobertas.get(item.chave) || 0;
           const parcial = n && n < contexto.encontrados.length;
-          const preco = botoes[j].ariaPressed === "true" ? precoOpcao(item, n > 0) : precoOpcao(item);
-          const valor = cotacao?.precos_por_fonte_reais?.[item.chave] ?? item.valor;
-          botoes[j].querySelector(".pr").textContent = rural && item.disponivel && Number.isFinite(valor)
-            ? valor === 0 ? "Na Cota" : money(valor)
-            : parcial ? "Cota parcial" : preco;
+          const cotado = cotacao?.precos_por_fonte_reais?.[item.chave];
+          const valor = cotado ?? item.valor;
+          const preco = botoes[j].ariaPressed === "true" ? precoOpcao(item, n > 0, valor, cotado != null) : precoOpcao(item);
+          botoes[j].querySelector(".pr").innerHTML = rural && item.disponivel && Number.isFinite(valor)
+            ? window.seloFonteEstudio(item, { coberta: valor === 0 && !!item.cota, valor, minimo: false })
+            : parcial ? "Cota Parcial" : preco;
         });
       }
       const n = pacote ? selecao.length : celulas.length;
@@ -588,8 +596,15 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       // No Completar Ficha o botão conta as fontes, não as famílias.
       const acao = completarFicha ? "Consultar " + itens.length + (itens.length === 1 ? " Fonte" : " Fontes") : undefined;
       const uso = unidades > 0 && !cota?.cheia ? porEixo[cota?.eixo] ?? unidades : 0;
+      // Cartório escolhido: a faixa mostra a cota de atos e o rodapé avisa que o valor inclui o cartório.
+      const comCartorio = cartorio || selecao.some(g => g.cartorio) || itens.some(cartorioFonte);
+      $("faixaConsumo").innerHTML = window.faixaConsumoEstudio({ cartorio: comCartorio });
+      const nota = window.notaConsumoEstudio({
+        cota: cota ?? window.cotaEstudio(), uso, sobram: cotacao?.cap_gratuito?.sobram, cartorio: comCartorio,
+      });
       const pe = rodapePedidoEstudio({
-        botao, acao, quantidade: completarFicha ? Math.min(n, 1) : n, custo, saldo, cota, uso, prazo: texto(cotacao?.prazo),
+        botao, acao, quantidade: completarFicha ? Math.min(n, 1) : n, custo, saldo, cota, uso, prazo: texto(cotacao?.prazo), nota,
+        escolhidas: completarFicha ? itens.length : n,
         impedimento: falhou ? "Conferir Valor Novamente" : impedimento,
         alternativa: () => sugerirRetirada(selecao, saldo, cotacao),
       });
@@ -602,14 +617,14 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       for (const opcao of botoes) {
         const preco = opcao.querySelector(".pr");
         preco.hidden = !completarFicha && selecao.length === 1 && opcao.ariaPressed === "true" && !impedimento && !pix && !falhou
-          && (custo != null || preco.textContent === "Na Cota");
+          && (custo != null || semGasto(preco));
       }
       if (rural && $("porCodigo")) {
         const grupo = $("porCodigo");
         const padrao = botoes.find(b => b.dataset.fonte !== "sigef_parcelas" && !b.disabled);
         const preco = grupo.querySelector(".pr");
         preco.hidden = grupo.ariaPressed === "true" || !padrao;
-        preco.textContent = padrao?.querySelector(".pr").textContent || "";
+        preco.innerHTML = padrao?.querySelector(".pr").innerHTML || "";
       }
       const estado = falta ? "dados" : pix ? "saldo" : pe.querySelector(".precoAviso") ? "cota" : "";
       if (estado) f.dataset.estado = estado;
@@ -668,7 +683,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           throw Error("Preço indisponível. Confira os dados e tente novamente.");
         if (totais(cotacao) === "saldo") return;
         if (cotacao.saldo_suficiente === false) throw Error("Saldo insuficiente. Adicione saldo e confira o valor novamente.");
-        if (cotacao.cap_gratuito?.bloqueado || (!nome && !catalogo && !cotacao.cotacao_token))
+        if (cotacao.cap_gratuito?.bloqueado) throw Error(cotacao.cap_gratuito.mensagem);
+        if (!nome && !catalogo && !cotacao.cotacao_token)
           throw Error("Não foi possível confirmar o valor. Confira os dados e os limites da conta.");
         if (catalogo && (cotacao.alvos_sem_fonte || cotacao.fontes_resumo?.some(x => x.aplicaveis < x.total)))
           throw Error("Há consultas que não se aplicam às fichas escolhidas. Confira os requisitos em Consultas.");

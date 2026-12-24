@@ -2861,3 +2861,7 @@ od-paginacao { --blue: var(--link, var(--accent)); --edge: var(--pauta, var(--bo
     gap: 4px 8px;
   }
 }
+
+/* Faixa do consumo no topo do catálogo: o número das grátis ou da cota aparece aqui uma vez. */
+#faixaConsumo.faixaCatalogo { margin: 0 0 12px; }
+#faixaConsumo.faixaCatalogo:empty { display: none; }

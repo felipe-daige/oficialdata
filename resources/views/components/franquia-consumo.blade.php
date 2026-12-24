@@ -19,7 +19,7 @@
         ]) : null,
         ($franquia['cartorio']['limite'] ?? null) !== null ? $franquia['cartorio'] + [
             'chave' => 'cartorio',
-            'rotulo' => 'atos de cartório sem taxa hoje', 'sufixo' => 'hoje', 'rotulo_estudio' => 'Cartório Sem Taxa Hoje',
+            'rotulo' => 'atos de cartório sem taxa hoje', 'sufixo' => 'hoje', 'rotulo_estudio' => 'Cartório na Cota Hoje',
         ] : null,
         $franquia['localizacao']['limite'] !== null ? $franquia['localizacao'] + [
             'chave' => 'localizacao', 'rotulo_estudio' => (($franquia['localizacao']['diaria'] ?? false) ? 'Localizações Livres Hoje' : 'Localizações Livres no Ciclo'),
@@ -62,7 +62,8 @@
         @if ($usuarioCota->is(auth()->user()) && $usuarioCota->is($usuarioCota->accountOwner()))
             <x-estudio.consumo :eixos="$eixosResumo"
                 :plano="\App\Support\Planos\NomePlano::de($usuarioCota)"
-                :saldo="app(\App\Services\SaldoService::class)->getBalance($usuarioCota)" />
+                :saldo="app(\App\Services\SaldoService::class)->getBalance($usuarioCota)"
+                :gratis="\App\Support\Consultas\FranquiaConsumo::gratis($usuarioCota)" />
         @endif
     @elseif ($variante === 'header')
         <div class="topbar__plano-cotas">

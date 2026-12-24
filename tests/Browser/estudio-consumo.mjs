@@ -99,7 +99,7 @@ async function conferir(width, height, tema) {
         assert.equal(await abrir.innerText(), "Mostrar Menos");
         assert.equal(await abrir.getAttribute("aria-expanded"), "true");
         assert.deepEqual(await painel.locator(".studioQuotaLabel").allInnerTexts(), [
-            "Consultas Livres Hoje", "Cartório Sem Taxa Hoje", "Localizações Livres Hoje", "Crédito Livre no Ciclo", "Especiais Livres no Mês",
+            "Consultas Livres Hoje", "Cartório na Cota Hoje", "Localizações Livres Hoje", "Crédito Livre no Ciclo", "Especiais Livres no Mês",
         ]);
         assert.deepEqual(await painel.locator(".studioAmount").allInnerTexts(), ["8 de 8", "8 de 8", "8 de 8", "5 de 6", "9 de 10"]);
         assert.equal(await painel.locator(".studioTrack").count(), 5);

@@ -1,24 +1,47 @@
 <?php
 
+use App\Models\AccountMember;
 use App\Models\AccountSubscription;
 use App\Models\ConsultaLote;
 use App\Models\MonitoramentoPlano;
 use App\Models\SaldoTransacao;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
+use App\Services\Accounts\AccountService;
 use App\Services\PricingCatalogService;
 use Database\Seeders\SubscriptionPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+
+/*
+ * Grátis com limite (24/12/2026): quem não assina tem 15 consultas grátis por dia, com ou sem
+ * depósito. O dia é o de São Paulo (vira às 03:00 UTC). Assinante, acordo, teste e administrador
+ * não têm limite. A recusa nunca cobra.
+ */
 
 uses(RefreshDatabase::class);
 
-function criarLoteGratuito(User $user, int $qtd, string $status = ConsultaLote::STATUS_CONCLUIDO): void
+const GRATIS_PREVIA = '/app/investigacao/estudio/alvos/previa';
+const GRATIS_ALVOS = '/app/investigacao/estudio/alvos';
+const GRATIS_MENSAGEM = 'As 15 Consultas Grátis de Hoje Acabaram. Voltam Amanhã, ou Assine para Ilimitado.';
+const GRATIS_MENSAGEM_2 = 'As 2 Consultas Grátis de Hoje Acabaram. Voltam Amanhã, ou Assine para Ilimitado.';
+
+beforeEach(function () {
+    Cache::flush();
+    Http::preventStrayRequests();
+    $this->travelTo(Carbon::parse('2026-12-24 15:00:00', 'UTC'));
+});
+
+function gratisLote(User $user, int $qtd, string $status = ConsultaLote::STATUS_CONCLUIDO): void
 {
-    $plano = MonitoramentoPlano::where('codigo', 'gratuito')->first();
     ConsultaLote::create([
         'user_id' => $user->id,
-        'plano_id' => $plano->id,
+        'plano_id' => MonitoramentoPlano::where('codigo', 'gratuito')->value('id'),
         'status' => $status,
         'total_participantes' => $qtd,
         'creditos_cobrados' => 0,
@@ -26,90 +49,165 @@ function criarLoteGratuito(User $user, int $qtd, string $status = ConsultaLote::
     ]);
 }
 
-it('bloqueia 6a gratuita sem compra', function () {
-    $user = User::factory()->create();
-    criarLoteGratuito($user, 5);
+function gratisStatus(User $user, int $novos = 0): array
+{
+    return app(PricingCatalogService::class)->gratuitoCapStatus($user->fresh(), $novos);
+}
 
-    expect(app(PricingCatalogService::class)->gratuitoCapStatus($user, 1)['bloqueado'])->toBeTrue();
+/** O Estúdio é só de administrador: aqui o administrador passa a contar como quem não assina. */
+function gratisEstudioComLimite(): void
+{
+    $mock = Mockery::mock(PricingCatalogService::class, [
+        app(\App\Services\Entitlements\EntitlementService::class),
+        app(\App\Services\Admin\ComercialParametroService::class),
+    ])->makePartial();
+    $mock->shouldReceive('gratuitoCapSeAplica')->andReturn(true);
+    app()->instance(PricingCatalogService::class, $mock);
+}
+
+function gratisMinhaReceita(): void
+{
+    config()->set('consultas.providers.minhareceita.base_url', 'https://minhareceita.org');
+    Http::fake(fn ($request) => Http::response([
+        'cnpj' => basename($request->url()), 'razao_social' => 'EMPRESA '.basename($request->url()),
+        'situacao_cadastral' => 'ATIVA', 'qsa' => [],
+    ]));
+}
+
+it('conta 15 grátis no dia de São Paulo, que vira às 03:00 UTC', function () {
+    $user = User::factory()->create();
+    $this->travelTo(Carbon::parse('2026-12-24 02:59:00', 'UTC'));
+    gratisLote($user, 15);
+    expect(gratisStatus($user, 1))->toMatchArray([
+        'limite' => 15, 'usados' => 15, 'restantes' => 0, 'bloqueado' => true, 'ilimitado' => false,
+        'mensagem' => GRATIS_MENSAGEM,
+    ]);
+
+    $this->travelTo(Carbon::parse('2026-12-24 03:00:00', 'UTC'));
+    gratisLote($user, 2);
+    gratisLote($user, 9, ConsultaLote::STATUS_ERRO);
+    expect(gratisStatus($user, 3))->toMatchArray([
+        'usados' => 2, 'restantes' => 13, 'sobram' => 10, 'bloqueado' => false, 'ilimitado' => false,
+    ])->not->toHaveKey('mensagem');
 });
 
-it('libera gratuito apos compra', function () {
-    $user = User::factory()->create();
-    SaldoTransacao::create(['user_id' => $user->id, 'type' => 'purchase', 'amount' => 500, 'balance_after' => 500]);
-    criarLoteGratuito($user, 1);
-    criarLoteGratuito($user, 1);
-    criarLoteGratuito($user, 1);
-    criarLoteGratuito($user, 1);
-    criarLoteGratuito($user, 1);
+it('limita o Gratuito com depósito e soma os membros na conta do dono', function () {
+    $dono = User::factory()->create();
+    SaldoTransacao::create(['user_id' => $dono->id, 'type' => 'purchase', 'amount' => 500, 'balance_after' => 500]);
+    $membro = User::factory()->create();
+    $conta = app(AccountService::class)->ensureForOwner($dono)->account_id;
+    AccountMember::create(['user_id' => $membro->id, 'account_id' => $conta, 'papel' => AccountMember::PAPEL_ADMIN]);
+    gratisLote($dono, 15);
 
-    expect(app(PricingCatalogService::class)->gratuitoCapStatus($user, 1)['bloqueado'])->toBeFalse();
+    expect(gratisStatus($dono, 1)['bloqueado'])->toBeTrue()
+        ->and(gratisStatus($membro, 1))->toMatchArray(['usados' => 15, 'bloqueado' => true]);
 });
 
-it('não aplica o cap a admin nem a assinatura paga ativa sem transação de compra', function () {
+it('assinante e administrador não têm limite', function () {
     $this->seed(SubscriptionPlanSeeder::class);
-
     $admin = User::factory()->create(['is_admin' => true]);
-    criarLoteGratuito($admin, 3);
-
     $assinante = User::factory()->create();
     AccountSubscription::create([
         'user_id' => $assinante->id,
-        'subscription_plan_id' => SubscriptionPlan::where('codigo', 'enterprise')->firstOrFail()->id,
+        'subscription_plan_id' => SubscriptionPlan::where('codigo', 'essencial')->firstOrFail()->id,
         'status' => AccountSubscription::STATUS_ATIVA,
         'ciclo' => 'mensal',
     ]);
-    criarLoteGratuito($assinante, 3);
+    gratisLote($admin, 40);
+    gratisLote($assinante, 40);
 
-    expect(app(PricingCatalogService::class)->gratuitoCapStatus($admin, 1)['bloqueado'])->toBeFalse()
-        ->and(app(PricingCatalogService::class)->gratuitoCapStatus($assinante, 1)['bloqueado'])->toBeFalse();
+    foreach ([$admin, $assinante] as $user) {
+        expect(gratisStatus($user, 1))->toMatchArray(['bloqueado' => false, 'ilimitado' => true, 'usados' => 0]);
+    }
 });
 
-it('retorna limite correto sem compra', function () {
+it('a barra do Estúdio lê as grátis do dia na mesma contagem, e quem não tem limite não leva o número', function () {
     $user = User::factory()->create();
+    gratisLote($user, 2);
 
-    $status = app(PricingCatalogService::class)->gratuitoCapStatus($user, 0);
-
-    expect($status['limite'])->toBe(5)
-        ->and($status['usados'])->toBe(0)
-        ->and($status['restantes'])->toBe(5)
-        ->and($status['bloqueado'])->toBeFalse();
+    expect(\App\Support\Consultas\FranquiaConsumo::gratis($user))->toBe(['limite' => 15, 'livres' => 13])
+        ->and(\App\Support\Consultas\FranquiaConsumo::gratis(User::factory()->create(['is_admin' => true])))->toBeNull();
 });
 
-it('contabiliza participantes consumidos corretamente', function () {
-    $user = User::factory()->create();
-    criarLoteGratuito($user, 2);
+it('recusa a 16ª grátis do dia sem cobrar e sem criar lote', function () {
+    Bus::fake();
+    Http::fake();
+    $user = User::factory()->create(['credits' => 20.0]);
+    $pid = DB::table('participantes')->insertGetId([
+        'cliente_id' => donoTeste($user->id), 'user_id' => $user->id, 'documento' => '19131243000197',
+        'razao_social' => 'PART', 'uf' => 'SP', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    gratisLote($user, 15);
 
-    $status = app(PricingCatalogService::class)->gratuitoCapStatus($user, 0);
+    $this->actingAs($user)->postJson('/app/consulta/nova/fontes/executar', [
+        'participante_ids' => [$pid], 'fontes' => ['cadastro'], 'tab_id' => 'gratis-16',
+    ])->assertStatus(402)->assertJsonPath('error', GRATIS_MENSAGEM)->assertJsonPath('cap_gratuito.usados', 15);
 
-    expect($status['usados'])->toBe(2)
-        ->and($status['restantes'])->toBe(3)
-        ->and($status['bloqueado'])->toBeFalse();
+    expect(ConsultaLote::where('tab_id', 'gratis-16')->exists())->toBeFalse()
+        ->and((float) $user->fresh()->credits)->toBe(20.0)
+        ->and(SaldoTransacao::where('user_id', $user->id)->count())->toBe(0);
+    $this->assertDatabaseCount('credit_transactions', 0);
 });
 
-it('lotes de erro nao contam no cap gratuito', function () {
+it('mostra as grátis do dia nos cards do catálogo de Consultas', function () {
     $user = User::factory()->create();
-    criarLoteGratuito($user, 10, ConsultaLote::STATUS_ERRO);
-
-    $status = app(PricingCatalogService::class)->gratuitoCapStatus($user, 0);
-
-    expect($status['usados'])->toBe(0)
-        ->and($status['bloqueado'])->toBeFalse();
-});
-
-it('mostra o uso compartilhado nos cards gratuitos e remove o contador após depósito', function () {
-    $user = User::factory()->create();
-    criarLoteGratuito($user, 2);
-    $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);
-    $fontes = collect($catalogo->grupos(null, $user->id))->pluck('fontes')->flatten(1);
+    gratisLote($user, 2);
+    $fontes = collect(app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->grupos(null, $user->id))
+        ->pluck('fontes')->flatten(1);
     foreach (['cadastro', 'participacao_societaria'] as $chave) {
-        $fonte = $fontes->firstWhere('chave', $chave);
-        expect($fonte['cap_gratuito']['usados'])->toBe(2)
-            ->and($fonte['cap_gratuito']['limite'])->toBe(5)
-            ->and($fonte['cap_gratuito']['restantes'])->toBe(3);
+        expect($fontes->firstWhere('chave', $chave)['cap_gratuito'])
+            ->toMatchArray(['usados' => 2, 'limite' => 15, 'restantes' => 13]);
     }
     expect($fontes->firstWhere('chave', 'cnd_federal')['cap_gratuito'])->toBeNull();
-    $this->actingAs($user)->get('/app/consultas')->assertOk()->assertSee('2 de 5 usadas')->assertSee('3 consultas restantes.');
+    $this->actingAs($user)->get('/app/consultas')->assertOk()->assertSee('Grátis, 13 de 15 Hoje');
 
-    SaldoTransacao::create(['user_id' => $user->id, 'type' => 'purchase', 'amount' => 100, 'balance_after' => 100]);
-    $this->get('/app/consultas')->assertOk()->assertDontSee('de 5 usadas');
+    gratisLote($user, 13);
+    $this->get('/app/consultas')->assertOk()->assertSee('Grátis Volta Amanhã');
+});
+
+it('a prévia do Estúdio conta 1 por CNPJ buscado na origem, e o cache não conta', function () {
+    config()->set('trial.limite_gratuitas_dia', 2);
+    gratisEstudioComLimite();
+    gratisMinhaReceita();
+    $this->actingAs(User::factory()->create(['is_admin' => true]));
+
+    $this->postJson(GRATIS_PREVIA, ['valor' => '11222333000181'])->assertOk()
+        ->assertJsonPath('empresa.razao_social', 'EMPRESA 11222333000181')
+        ->assertJsonPath('gratis', ['limite' => 2, 'usados' => 1, 'restantes' => 1, 'sobram' => 1,
+            'bloqueado' => false, 'ilimitado' => false]);
+    // Do cache de 12 h: não conta.
+    $this->postJson(GRATIS_PREVIA, ['valor' => '11222333000181'])->assertOk()->assertJsonPath('gratis.usados', 1);
+    $this->postJson(GRATIS_PREVIA, ['valor' => '04252011000110'])->assertOk()->assertJsonPath('gratis.restantes', 0);
+    Http::assertSentCount(2);
+
+    // Acabou: a prévia não busca e avisa; a ficha ainda entra pelo que foi digitado, sem nome.
+    $this->postJson(GRATIS_PREVIA, ['valor' => '19131243000197'])->assertOk()
+        ->assertJsonPath('empresa', null)->assertJsonPath('gratis.mensagem', GRATIS_MENSAGEM_2);
+    $this->postJson(GRATIS_ALVOS, ['valor' => '19131243000197'])->assertCreated()
+        ->assertJsonPath('criada', true)->assertJsonPath('aviso', GRATIS_MENSAGEM_2);
+    // O que já está no cache segue de graça, na prévia e ao criar a ficha.
+    $this->postJson(GRATIS_PREVIA, ['valor' => '11222333000181'])->assertOk()
+        ->assertJsonPath('empresa.razao_social', 'EMPRESA 11222333000181')->assertJsonMissingPath('gratis.mensagem');
+    $this->postJson(GRATIS_ALVOS, ['valor' => '11222333000181'])->assertCreated()->assertJsonMissingPath('aviso');
+    $this->assertDatabaseHas('pessoas', ['documento' => '11222333000181', 'nome' => 'EMPRESA 11222333000181']);
+    $this->assertDatabaseHas('pessoas', ['documento' => '19131243000197', 'nome' => null]);
+    Http::assertSentCount(2);
+    $this->assertDatabaseCount('credit_transactions', 0);
+});
+
+it('criar a ficha sem a prévia no cache busca na origem e conta, uma vez por CNPJ no dia', function () {
+    config()->set('trial.limite_gratuitas_dia', 5);
+    gratisEstudioComLimite();
+    gratisMinhaReceita();
+    $admin = User::factory()->create(['is_admin' => true]);
+    $this->actingAs($admin);
+
+    $this->postJson(GRATIS_ALVOS, ['valor' => '04252011000110'])->assertCreated()->assertJsonMissingPath('aviso');
+    expect(gratisStatus($admin)['usados'])->toBe(1);
+
+    $this->postJson(GRATIS_PREVIA, ['valor' => '11222333000181'])->assertOk()->assertJsonPath('gratis.usados', 2);
+    Cache::forget('consulta_cnpj_publica:v2:11222333000181');
+    $this->postJson(GRATIS_ALVOS, ['valor' => '11222333000181'])->assertCreated()->assertJsonMissingPath('aviso');
+    expect(gratisStatus($admin)['usados'])->toBe(2);
+    Http::assertSentCount(3);
 });

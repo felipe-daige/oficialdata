@@ -180,8 +180,9 @@ async function cenario(width, falhaNacional = false) {
             assert.equal(await familia("processos").getAttribute("aria-pressed"), "false");
             assert.equal(await g.locator("#marcadas, #total").count(), 0);
             assert.match(await enviar.innerText(), /^Consultar as 3, R\$\s11,62$/);
-            assert.match(await g.locator(".precoDados").innerText(), /Cota de Hoje\s+25 de 25 livres/);
-            assert.match(await g.locator(".precoDados").innerText(), /Saldo Depois\s+R\$\s138,38/);
+            assert.match(await g.locator(".precoDados").innerText(), /Consultas\s+3 Escolhidas\s+Gasto Agora\s+R\$\s11,62/);
+            // Com cartório na seleção, a nota diz que o valor já inclui o que ele cobra.
+            assert.equal(await g.locator(".precoNota").innerText(), "O Valor Inclui o que o Cartório Cobra");
             assert.match(await familia("bens").locator(".pr").innerText(), /R\$\s11,62/);
             assert.equal(await familia("dividas").locator(".pr").innerText(), "Na Cota");
             await captura("02-pacote", tema);

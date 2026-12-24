@@ -237,7 +237,7 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
 .alvoLista { display: flex; flex-direction: column; max-height: 190px; overflow: auto; }
 .alvoLista button { justify-content: flex-start; }
 .alvoGratis { font-size: 12.5px; color: var(--sub); gap: 6px; align-items: flex-start; }
-.alvoTela .alvoGratis svg { color: var(--ok); width: 14px; height: 14px; margin-top: 2px; }
+.alvoTela .alvoGratis svg { color: var(--blue); width: 14px; height: 14px; margin-top: 2px; }
 .alvoBloco { padding: 14px; border-radius: 16px; background: var(--bg); }
 .alvoPartes { display: flex; justify-content: center; align-items: start; gap: 6px; }
 .alvoPartes > div { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; text-align: center; }
@@ -496,7 +496,12 @@ dialog.alvoBusca::backdrop { background: rgb(8 18 32 / 26%); }
 .alvoUnica .apoio.dica { margin-top: 8px; }
 .alvoUnica .apoio.nota { margin-top: 12px; }
 .alvoTela .alvoUnica .auto { display: flex; align-items: center; gap: 8px; margin: 2px 0 0; font-size: 14px; color: var(--sub); }
-.alvoUnica .auto.ok { color: var(--ok); font-weight: 600; }
+.alvoUnica .auto.ok { color: var(--ink); font-weight: 600; }
+.alvoUnica .auto.ok > svg { color: var(--blue); }
+/* A linha diz de onde veio o dado e o selo de consumo diz quanto gastou. */
+.alvoTela .alvoUnica .auto.junto { flex-wrap: wrap; justify-content: space-between; color: var(--ink); font-weight: 600; }
+.alvoTela .alvoUnica .auto .seloConsumo { margin-left: auto; }
+.alvoUnica .faixaConsumo { margin-top: 10px; }
 .alvoUnica .gira { display: block; width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: alvoGira .8s linear infinite; }
 .alvoUnica .atalho { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 12px; padding: 12px 14px; border: 1.5px solid transparent; border-radius: 14px; background: var(--pale); color: var(--ink); text-align: left; }
 .alvoUnica .atalho:hover:enabled { border-color: var(--blue); }
@@ -504,7 +509,7 @@ dialog.alvoBusca::backdrop { background: rgb(8 18 32 / 26%); }
 .alvoUnica .atalho .ic { background: var(--btn); color: #fff; }
 .alvoUnica .atalho b { font-size: 15.5px; font-weight: 700; }
 .alvoUnica .preco { flex: none; font-size: 15px; font-weight: 700; white-space: nowrap; }
-.alvoUnica .preco.cota { color: var(--ok); }
+.gaveta .alvoNota { margin: -4px 0 0; color: var(--sub); font-size: 14px; line-height: 17px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .alvoUnica .alvoAviso { margin-top: 12px; }
 .alvoUnica .dados { margin-top: 10px; border: 1px solid var(--edge); border-radius: 14px; }
 .alvoUnica .dado, .alvoUnica .cand { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--edge); }

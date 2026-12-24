@@ -58,3 +58,61 @@
     white-space: normal;
     overflow-wrap: anywhere;
 }
+
+/* Selo de consumo do Estúdio (24/12/2026): uma pílula para grátis, cota e preço. Fundo claro,
+   texto azul forte e apoio em cinza. O verde saiu do consumo. Desenhado em `estudio-consumo.js`. */
+.seloConsumo {
+    --selo-anel: #c5d7f3;
+    box-sizing: border-box;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 12px 0 8px;
+    border-radius: 999px;
+    background: var(--pale, #eaf2ff);
+    color: var(--blue, #1858cf);
+    font: 500 14px/1 Inter, system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+.seloConsumo svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.seloConsumo .seloAnel circle { stroke-width: 3; }
+.seloConsumo .seloAnel circle:first-child { stroke: var(--selo-anel); }
+.seloConsumo > .seloPalavra { display: inline; color: inherit; font-size: 14px; font-weight: 700; }
+.seloConsumo > .seloDivisor { flex-shrink: 0; width: 1px; height: 14px; background: currentColor; opacity: .3; }
+.seloConsumo > .seloApoio { display: inline; color: var(--sub, #516784); font-size: 14px; font-weight: 500; }
+.seloConsumo.seloFim { --selo-anel: #f3d79a; background: #fff3d6; color: #8a5300; }
+.seloConsumo.seloAcabou { background: var(--icone-fundo, #eef1f5); color: var(--sub, #516784); }
+.seloConsumo.seloPago {
+    padding-left: 10px;
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--edge, #dbe5f1);
+    color: var(--ink, #102746);
+}
+.seloConsumo.seloPago svg { color: var(--icone, #5b6676); }
+.seloConsumo.seloPago > .seloPalavra { font-weight: 650; }
+:is(.dark, [data-theme="dark"]) .seloConsumo { --selo-anel: #3d5f92; }
+:is(.dark, [data-theme="dark"]) .seloConsumo.seloFim { --selo-anel: #7a5a1c; background: #3a2c0c; color: #ffd28a; }
+:is(.dark, [data-theme="dark"]) .seloConsumo.seloAcabou { background: var(--icone-fundo, #243041); }
+.seloPar { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.faixaConsumo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
+.faixaConsumo a {
+    color: var(--blue, #1858cf);
+    font: 650 14px/1.2 Inter, system-ui, sans-serif;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.faixaConsumo a:hover { text-decoration: underline; }

@@ -41,7 +41,7 @@ export function componentes(html, consumo) {
                 </div>
                 <button id="studioTypes" aria-expanded="false" aria-controls="studioDetails"><span>Ver por Tipo</span><svg></svg></button>
                 <section id="studioDetails" hidden>
-                    ${[["consultas", "Consultas Livres Hoje", 105, 175], ["cartorio", "Cartório Sem Taxa Hoje", 3, 8],
+                    ${[["consultas", "Consultas Livres Hoje", 105, 175], ["cartorio", "Cartório na Cota Hoje", 3, 8],
                         ["especiais", "Especiais Livres no Mês", 120, 150]].map(([eixo, rotulo, livres, limite]) =>
                         `<div class="studioQuota" data-franquia="${eixo}" data-livres="${livres}" data-limite="${limite}" ${eixo === "especiais" ? "" : "data-diaria"}>
                             <span class="studioQuotaLabel">${rotulo}</span>

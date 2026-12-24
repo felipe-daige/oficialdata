@@ -25,6 +25,7 @@ try {
         await page.addScriptTag({ path: "public/js/estudio-identidade.js" });
         await page.addScriptTag({ path: "public/js/estudio-paginacao.js" });
         await page.addScriptTag({ path: "public/js/consulta-cota.js" });
+        await page.addScriptTag({ path: "public/js/estudio-consumo.js" });
         await page.addScriptTag({ path: "public/js/estudio-exemplos.js" });
         await page.addScriptTag({ path: "public/js/estudio-rodape-preco.js" });
         await page.addScriptTag({ path: "public/js/estudio-pedido.js" });
@@ -65,21 +66,25 @@ try {
         assert.deepEqual(titles.slice(-5), ["Zona Eleitoral", "Aviso Orcamento", "Aviso em Breve", "Aviso Manutencao", "Aviso Indisponivel"]);
         assert.equal(await page.getByText("Ver todas as consultas").count(), 0);
         const quota = list.locator('[data-a="s:5"]');
-        assert.equal(await quota.locator(".quotaBadge").textContent(), "174/175 hoje");
+        // A linha leva o selo curto (24/12/2026). O número da cota fica na faixa e no nome acessível.
+        assert.equal(await quota.locator(".seloConsumo").innerText(), "Na Cota");
+        assert.equal(await quota.locator(".seloConsumo.seloFim").count(), 1, "1 de 175 está no fim");
         assert.match(await quota.getAttribute("aria-label"), /174\/175 usadas hoje/);
-        assert.equal(await list.locator(".quotaBadge").first().textContent(), "27/150 no mês");
-        assert.equal(await list.locator(".quotaNote").textContent(), "Só emolumentos");
+        assert.equal(await list.locator(".seloConsumo").first().innerText(), "Na Cota");
+        assert.equal(await list.locator('[data-a="s:1"] .seloConsumo').innerText(), "Na Cota");
+        assert.doesNotMatch(await list.innerText(), /emolumento|taxa/i);
         await list.locator('[data-a="info:0"]').click();
         assert.match(await page.locator("#drawer").innerText(), /Tipo de Documento/);
         const rodape = page.locator("#drawer .pe .rodapePreco");
-        assert.deepEqual(await rodape.locator("dt, dd").allTextContents(), ["Cota do Mês", "123 de 150 livres", "Valor", "Na Cota"]);
+        assert.deepEqual(await rodape.locator("dt, dd").allTextContents(), ["Gasto Agora", "R$\u00a00,00"]);
+        assert.equal(await rodape.locator(".precoNota").innerText(), "Sobram 122 de 150 na Cota do Mês");
         assert.equal(await rodape.locator(".precoPrincipal").innerText(), "Adicionar ao Pedido pela Cota");
         await page.locator('#drawer .dtop [data-a="close"]').click();
         await quota.click();
         assert.match(await page.locator("#cart").textContent(), /Na Cota/);
         await page.locator('[data-a="chosen"]:visible').first().click();
         assert.equal(await rodape.locator(".precoPrincipal").innerText(), "Escolher Ficha pela Cota");
-        assert.equal(await rodape.locator(".precoBarra").getAttribute("aria-label"), "Este pedido usa 1 de 1 disponíveis");
+        assert.equal(await rodape.locator(".precoNota").innerText(), "Sobram 0 de 175 na Cota Hoje");
         await rodape.locator(".precoAlternativa").click();
         await page.locator("#drawer").waitFor({ state: "hidden" });
         if (width > 920) {
@@ -94,7 +99,7 @@ try {
         await quota.click();
         const registry = list.locator('[data-a="s:1"]');
         await registry.click();
-        assert.match(await page.locator("#cart").textContent(), /Emolumentos/);
+        assert.match(await page.locator("#cart").textContent(), /Sob Consulta/);
         await registry.click();
         await page.locator('[data-a="kits"]').click();
         await page.locator('[data-a="kit:1"]').click();
@@ -113,8 +118,8 @@ try {
         await page.evaluate(() => window.scrollTo(0, 0));
         for (const theme of ["dark", "light"]) {
             await page.locator(".surface").evaluate((el, theme) => el.classList.toggle("dark", theme === "dark"), theme);
-            assert.ok(await list.locator(".quotaBadge").evaluateAll(items => items.length === 3 && items.every(el =>
-                el.clientHeight < 32 && el.getBoundingClientRect().right < el.closest("button").querySelector(".add").getBoundingClientRect().left)));
+            assert.ok(await list.locator(".seloConsumo").evaluateAll(items => items.length >= 3 && items.every(el =>
+                el.clientHeight <= 32 && el.getBoundingClientRect().right < el.closest("button").querySelector(".add").getBoundingClientRect().left)));
             if (process.env.ESTUDIO_CAPTURAS) {
                 await page.mouse.move(1, 1);
                 await page.screenshot({ animations: "disabled", path: `${process.env.ESTUDIO_CAPTURAS}/cotas-${width}-${theme}.png` });
@@ -189,12 +194,13 @@ try {
         assert.equal(await names.last().textContent(), "Endereços e Telefones");
         assert.equal(await list.locator(".state").textContent(), "Indisponível");
         assert.match(await list.locator(".unavailable").getAttribute("aria-label"), /Indisponível/);
-        assert.match(await registry.locator(".quotaNote").textContent(), /A partir de R\$\s9,52/);
-        assert.equal(await list.locator('[data-a="s:2"] .quotaBadge').textContent(), "4/20 no teste");
-        assert.equal(await list.locator('[data-a="s:2"] .quotaNote').textContent(), "2 por alvo");
-        assert.equal(await quota.locator(".quotaBadge").textContent(), "175/175 hoje");
-        assert.match(await quota.locator(".quotaNote").textContent(), /R\$\s2,00/);
-        assert.match(await list.locator('[data-a="s:3"] .od-cota').textContent(), /Limite do teste.*R\$\s4,00/);
+        // Cota cheia: o selo passa ao preço. O cartório, antes do registro, mostra o mínimo.
+        assert.match(await registry.locator(".seloConsumo.seloPago").innerText(), /^A Partir de R\$\s9,52$/);
+        assert.equal(await list.locator('[data-a="s:2"] .seloConsumo').innerText(), "Na Cota");
+        assert.match(await list.locator('[data-a="s:2"]').getAttribute("aria-label"), /exige 2 por alvo/);
+        assert.match(await quota.locator(".seloConsumo.seloPago").innerText(), /^R\$\s2,00$/);
+        assert.match(await list.locator('[data-a="s:3"] .seloConsumo.seloPago').innerText(), /^R\$\s4,00$/);
+        assert.match(await list.locator('[data-a="s:3"]').getAttribute("aria-label"), /Limite do teste/);
         await page.click('[data-a="group:1"]');
         assert.equal(await names.first().textContent(), "Imóveis por CPF ou CNPJ");
         assert.equal(await list.locator(".service.unavailable").count(), 5);

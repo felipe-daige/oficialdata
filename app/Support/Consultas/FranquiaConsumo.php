@@ -39,6 +39,19 @@ final class FranquiaConsumo
         return \App\Support\Monitoramento\LeituraProcessos::lembrar('franquia:'.($userId ?? 'anonimo'), fn () => self::calcularParaUsuario($userId));
     }
 
+    /**
+     * As consultas grátis do dia para o selo de consumo do Estúdio: `null` quando a conta não tem
+     * limite. A mesma contagem que recusa a consulta ({@see \App\Services\PricingCatalogService::gratuitoCapStatus}).
+     *
+     * @return array{limite: int, livres: int}|null
+     */
+    public static function gratis(User $user): ?array
+    {
+        $cap = app(\App\Services\PricingCatalogService::class)->gratuitoCapStatus($user);
+
+        return $cap['ilimitado'] ? null : ['limite' => $cap['limite'], 'livres' => $cap['restantes']];
+    }
+
     /** O teto do teste pode zerar a disponibilidade antes de esgotar a quantidade. */
     public static function especiais(User $user): ?array
     {

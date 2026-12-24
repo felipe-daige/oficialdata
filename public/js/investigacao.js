@@ -159,9 +159,9 @@
         return '<span class="inv-cota-gratuita" style="display:inline-flex;align-items:center;font-size:14px;line-height:1.5;'
             + 'font-weight:600;padding:3px 9px;border-radius:999px;background-color:'
             + (esgotada ? '#fffbeb;color:#92400e;border:1px solid #fde68a' : '#eff6ff;color:#1e40af;border:1px solid #bfdbfe') + '"'
-            + ' title="' + esc(cap.restantes) + ' consultas restantes. Cota compartilhada entre consultas gratuitas até o primeiro depósito confirmado.">'
-            + esc(cap.usados) + ' de ' + esc(cap.limite) + ' usadas'
-            + (esgotada ? ' · limite atingido' : '') + '</span>';
+            + ' title="Consultas grátis do dia, somadas na conta. Voltam amanhã; quem assina não tem limite.">'
+            + (esgotada ? 'Grátis Volta Amanhã' : 'Grátis, ' + esc(cap.restantes) + ' de ' + esc(cap.limite) + ' Hoje')
+            + '</span>';
     }
 
     // Os botões usam o índice original para consultar a fonte certa após a ordenação visual.

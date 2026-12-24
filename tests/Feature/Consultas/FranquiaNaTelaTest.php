@@ -112,7 +112,7 @@ test('a barra do Estúdio mostra o que resta de cada cota diária do Comercial',
         'Plano Comercial', 'Livres no Plano', $livres.' de 333', 'Saldo', 'R$ 128,70',
         'Ver por Tipo'.($alertas ? ', '.$alertas.' no Fim' : ''),
         'Consultas Livres Hoje', max(0, 175 - $consultas).' de 175',
-        'Cartório Sem Taxa Hoje', max(0, 8 - $atos).' de 8',
+        'Cartório na Cota Hoje', max(0, 8 - $atos).' de 8',
         'Especiais Livres no Mês', '150 de 150', 'Ver Plano e Saldo',
     ])->assertSeeInOrder(['class="studioRing"', 'aria-expanded="false"', 'id="studioDetails"', 'data-franquia="consultas"', 'data-franquia="cartorio"', 'data-franquia="especiais"'], false)
         ->assertDontSee('studioMeter', false);
@@ -160,7 +160,7 @@ test('as especiais do Estúdio consideram o ciclo da conta e os estornos, sem af
 
 test('a barra do Estúdio mantém o período do plano e omite cotas não contratadas', function ($plano, $linhas, $cotas) {
     $sidebar = $this->actingAs(assinanteNaTela($plano))->blade('<x-estudio.sidebar />');
-    $sidebar->assertSeeTextInOrder($linhas)->assertDontSeeText('Cartório Sem Taxa');
+    $sidebar->assertSeeTextInOrder($linhas)->assertDontSeeText('Cartório na Cota');
 
     expect(substr_count((string) $sidebar, 'data-franquia='))->toBe($cotas);
     if ($cotas === 0) {
@@ -177,7 +177,7 @@ test('exemplo do painel de consumo no Estúdio com tipos de períodos diferentes
     // Números de demonstração para exercício visual, sem depender dos limites comerciais.
     $eixos = collect([
         ['consultas', 'Consultas Livres Hoje', 'hoje', 8, 8],
-        ['cartorio', 'Cartório Sem Taxa Hoje', 'hoje', 8, 8],
+        ['cartorio', 'Cartório na Cota Hoje', 'hoje', 8, 8],
         ['localizacao', 'Localizações Livres Hoje', 'hoje', 8, 8],
         ['credito', 'Crédito Livre no Ciclo', 'no ciclo', 5, 6],
         ['especiais', 'Especiais Livres no Mês', 'no mês', 9, 10],

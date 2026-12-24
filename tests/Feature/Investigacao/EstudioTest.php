@@ -29,6 +29,7 @@ it('mostra o mesmo uso da conta em Consultas, na ficha e no drawer sem reservar 
             'unidades' => $n, 'fonte_chave' => $chave, 'alvo_chave' => 'teste', 'created_at' => now()]);
     }
     $consumo = $this->getJson(ESTUDIO.'/consultas?modo=consumo')->assertOk()->assertJsonPath('saldo', 128.7)
+        ->assertJsonPath('gratis', null)
         ->assertJsonStructure(['relogio' => ['agora', 'diaria', 'ciclo', 'trial']])
         ->assertJsonMissingPath('itens');
     expect($consumo->headers->get('Cache-Control'))->toContain('private', 'no-store');

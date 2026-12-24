@@ -7324,7 +7324,7 @@ return [
         // plano Gratuito.
         'cadastro' => 0.00,
         // PJe TJBA: preço da categoria processos (`preco_gratuito_por_categoria`), desde 2026-10-06.
-        // Gratuita na plataforma; PricingCatalogService limita antes da primeira compra.
+        // Gratuita na plataforma; PricingCatalogService limita a 15 grátis por dia para quem não assina.
         'participacao_societaria' => 0.00,
         // Chave LEGADA (2026-09-03): a Análise Fiscal virou parte do cadastro grátis e saiu da
         // vitrine. Preço 0 aqui porque 5 lotes, 3 kits e os presets ainda carregam a chave — sem

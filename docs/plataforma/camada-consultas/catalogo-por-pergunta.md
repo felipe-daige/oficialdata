@@ -337,7 +337,7 @@ Nenhuma delas é sua; estão aqui para você derrubar se discordar.
    convivem; é a maior variação de tamanho do plano e esta é a ponta barata.
 4. **A cadastral do topo NÃO executa consulta em page-load.** Mostra o que o registro já tem
    (`resolverAlvo()` hoje só cria/acha Cliente e Participante). Motivo: o cap do Gratuito é de
-   **5 consultas por conta** antes da primeira compra, e alvo digitado e abandonado queimaria uma; e
+   **15 consultas grátis por dia** (desde 24/12/2026), e alvo digitado e abandonado queimaria uma; e
    **para CPF não existe cadastral grátis** (`cadastro_pf` custa R$ 0,24 e exige `birthdate`). Em
    alvo sem registro, o bloco nasce com o documento e nada mais — sem prometer o que não tem.
 5. **Kit e pergunta não mostram dois preços para o mesmo conjunto.** Já existem `ConsultaKit`
