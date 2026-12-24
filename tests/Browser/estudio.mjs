@@ -387,13 +387,8 @@ try {
             await resposta;
             await p.waitForSelector("#results:not([aria-busy]) .casoNome");
         };
-        const abrirMenuCaso = async id => {
-            const linha = p.locator(`tr[data-caso="${id}"]`);
-            await linha.locator(".casoMais").click();
-            const menu = linha.locator(".casoMenu:popover-open");
-            await menu.waitFor();
-            return menu;
-        };
+        // A linha leva a dois destinos fixos: Ver Ficha e Ver Quadro.
+        const verQuadro = id => p.click(`tr[data-caso="${id}"] .casoQuadro`);
         const fecharGaveta = async () => {
             await p.click('dialog.gaveta[open] [data-a="close"]');
             await p.waitForSelector("dialog.gaveta[open]", { state: "detached" });
@@ -608,23 +603,12 @@ try {
             assert.equal(await linhasCasos.count(), responses.lista.casos.length);
             for (const c of responses.lista.casos) {
                 const linha = p.locator(`tr[data-caso="${c.id}"]`);
-                const nome = linha.locator(".casoNome");
-                assert.equal(await nome.getAttribute("href"), "#resumo/" + c.id);
-                assert.equal(await nome.getAttribute("aria-label"), "Abrir Caso " + await nome.textContent());
-                const menu = await abrirMenuCaso(c.id);
-                assert.equal(await menu.getByRole("link", { name: "Abrir Quadro" }).getAttribute("href"), "#caso/" + c.id);
-                const ficha = menu.getByRole("link", { name: "Abrir Ficha" });
-                assert.equal(await ficha.count(), c.ficha_id ? 1 : 0);
-                if (c.ficha_id) assert.equal(await ficha.getAttribute("href"), "#perfil/" + c.ficha_id);
-                assert.equal(await linha.locator(":disabled").count(), 0);
-                assert.equal(await menu.getByRole("button", { name: "Marcar como Concluído" }).count(), 1);
-                assert.ok(await menu.evaluate(el => {
-                    const { left, right, top, bottom } = el.getBoundingClientRect();
-                    return left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight &&
-                        [...el.children].every(item => item.clientHeight >= 44 && item.scrollWidth <= item.clientWidth &&
-                            item.querySelector("svg")?.clientWidth > 0);
-                }));
-                await p.keyboard.press("Escape");
+                const ficha = c.ficha_id ? "#perfil/" + c.ficha_id : null;
+                assert.equal(await linha.locator(".casoPessoa").getAttribute("href"), ficha);
+                assert.equal(await linha.locator(".casoVerFicha").getAttribute("href"), ficha);
+                assert.equal(await linha.locator(".casoVerFicha").getAttribute("aria-disabled"), ficha ? null : "true");
+                assert.equal(await linha.locator(".casoQuadro").getAttribute("href"), "#caso/" + c.id);
+                assert.equal(await linha.locator(":disabled, .casoMais, .casoMenu, .casoPasso").count(), 0);
             }
             const colunas = await p.locator(".casosTabela tr").evaluateAll(linhas =>
                 linhas.map(linha => [...linha.cells].map(celula => {
@@ -633,12 +617,12 @@ try {
                 })));
             assert.equal(colunas[0].length, 5);
             if (width > 760) for (const linha of colunas) assert.deepEqual(linha, colunas[0]);
-            const controles = await p.locator(".casoAcoes").evaluateAll(grupos =>
-                grupos.map(grupo => [...grupo.querySelectorAll(".casoPasso, .casoMais")].map(item => {
+            const controles = await p.locator(".casoAbrir").evaluateAll(grupos =>
+                grupos.map(grupo => [...grupo.children].map(item => {
                     const { x, width, height } = item.getBoundingClientRect();
-                    if (height < 44 || width < 44 || item.scrollWidth > item.clientWidth || item.scrollHeight > item.clientHeight ||
-                        (item.matches(".casoMais") && !item.querySelector("svg")?.clientWidth))
-                        throw new Error("Ação sem espaço ou sem ícone");
+                    if (height < (innerWidth <= 760 ? 44 : 38) || item.scrollWidth > item.clientWidth ||
+                        item.scrollHeight > item.clientHeight || !item.querySelector("svg")?.clientWidth)
+                        throw new Error("Link sem espaço ou sem ícone");
                     return [x, width, height];
                 })));
             assert.equal(controles[0].length, 2);
@@ -766,7 +750,7 @@ try {
                 await linhasCasos.first().waitFor();
                 assert.equal(await linhasCasos.count(), responses.lista.casos.length);
             }
-            await (await abrirMenuCaso(1)).locator('[href="#perfil/1"]').click();
+            await p.click('tr[data-caso="1"] .casoVerFicha');
             await p.waitForSelector(".pfIdentity");
             assert.equal(await p.evaluate(() => history.state?.caso), 1);
             await profileIcons("PF");
@@ -779,13 +763,14 @@ try {
             assert.ok(await p.locator('.vHero summary[aria-label="Mais Ações"]').isVisible());
             assert.equal(await p.getAttribute("#routes .selected", "href"), "#pessoas");
             await p.goBack();
-            await p.click('.casoNome[href="#resumo/42"]');
+            // O Resumo saiu da lista: abre pelo endereço, como o Quadro faz.
+            await p.evaluate(() => { location.hash = "#resumo/42"; });
             await p.waitForSelector(".caseTitle");
             assert.equal(await p.locator(".qPerson.root").count(), 0);
             assert.equal(await p.innerText("#studioHeading .studioTitle"), "Resumo");
             assert.equal(await p.getAttribute("#studioActions a", "href"), "#caso/42");
             await p.click('#studioHeading [href="#casos"]');
-            await (await abrirMenuCaso(42)).locator('[href="#caso/42"]').click();
+            await verQuadro(42);
             await p.waitForSelector(".qPerson.root");
             assert.match(await p.innerText(".qPerson.root"), /ABC1D23/);
             assert.equal(await p.locator(".qPerson.root .odAvatar").count(), 0);
@@ -797,7 +782,7 @@ try {
             await p.waitForSelector('#sheet a[href="/app/investigacao/42"]');
             await fecharGaveta();
             await navigateRail("casos", "#menu");
-            await (await abrirMenuCaso(1)).locator('[href="#caso/1"]').click();
+            await verQuadro(1);
             await p.waitForSelector(".root");
             await navigateRail("pessoas", "#menu");
             await p.waitForSelector("[data-row]");
@@ -1059,7 +1044,7 @@ try {
         await navigateRail("casos");
         await buscarCaso("529.982");
         assert.equal(await linhasCasos.count(), 1);
-        await (await abrirMenuCaso(1)).locator('[href="#caso/1"]').click();
+        await verQuadro(1);
         assert.equal(await p.locator(".qPerson.root .nodeDoc").textContent(), "CPF 529.982.247-25");
         assert.equal(await p.locator(".qPerson.root .qInitials").textContent(), "MT");
         assert.equal(await p.locator('[data-person="info_28"] .qInitials').textContent(), "HT");
