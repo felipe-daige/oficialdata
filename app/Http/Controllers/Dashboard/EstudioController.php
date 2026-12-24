@@ -896,7 +896,8 @@ class EstudioController
         $p = DB::table('pessoas')->where(['user_id' => $u, 'id' => $id])->firstOrFail(['id', 'nome', 'documento']);
         $origens = DB::table('pessoa_origens as o')->leftJoin('investigacoes as i', 'o.investigacao_id', '=', 'i.id')
             ->leftJoin('consulta_resultados as r', function ($join) {
-                $join->on(DB::raw('r.id::text'), '=', 'o.referencia')->whereNull('o.investigacao_id');
+                // A origem `processo` guarda o id do processo, não de um resultado de consulta.
+                $join->on(DB::raw('r.id::text'), '=', 'o.referencia')->whereNull('o.investigacao_id')->where('o.tipo', '<>', 'processo');
             })->leftJoin('consulta_lotes as l', fn ($join) => $join->on('l.id', '=', 'r.consulta_lote_id')->where('l.user_id', $u))
             ->leftJoin('pessoas as p', 'o.partida', '=', 'p.id')->where(['o.user_id' => $u, 'o.pessoa_id' => $id])->latest('o.id')
             ->get(['l.id as lote', 'o.fonte', 'o.tipo', 'o.papel', 'o.created_at', 'i.nome', 'o.investigacao_id', 'p.nome as partida', 'p.documento as partida_doc']);

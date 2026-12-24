@@ -101,10 +101,17 @@ function portfolioItem(c) {
 }
 // A carteira é pesquisável por inteiro. Só a página atual cria elementos no DOM.
 let portfolioRows;
+// Ao trocar de pasta ou de pessoa, o total do recorte já veio na meta da carteira.
+function totalDoGrupo() {
+    if (view.person) return personInfo()?.total ?? null;
+    if (!portfolioMeta) return null;
+    if (view.folder === -1) return portfolioMeta.total;
+    return view.folder === 0 ? portfolioMeta.loose : folderBy(view.folder)?.total ?? null;
+}
 function processosPendentes() {
     const { barra, caixa, repetir } = esProcessos;
     const limite = innerWidth > 820 ? capacities.pageCases : 6;
-    const n = Math.min(limite, portfolioRows?.length ?? payload.total ?? limite);
+    const n = Math.min(limite, (trocaDeGrupo ? totalDoGrupo() : null) ?? portfolioRows?.length ?? payload.total ?? limite);
     if (!n) return avisoPendente();
     return repetir(n, j => `<div class="portfolioRow es-processo" aria-hidden="true">
         <div class="who">${caixa(15, 15, 3)}${caixa(32)}<div class="es-texto">${barra(j % 2 ? "86%" : "72%")}${barra("92%", 10)}</div></div>
@@ -114,11 +121,45 @@ function processosPendentes() {
         <div class="caseTools">${barra(80)}${caixa(26)}${caixa(26)}</div>
     </div>`);
 }
+// Na troca de pasta ou de pessoa, a espera já reserva a paginação que o recorte vai ter.
+function paginacaoPendente() {
+    const total = trocaDeGrupo ? totalDoGrupo() : null;
+    const limite = innerWidth > 820 ? capacities.pageCases : 6;
+    if (!total || !limite) return "";
+    if (total <= limite) return `<small>1–${total} de ${total}</small>`;
+    return paginacaoEstudio(1, Math.ceil(total / limite)).replace("<od-paginacao ", '<od-paginacao inert aria-hidden="true" ');
+}
+// O que a tela já sabe da pessoa escolhida: a resposta do filtro ou a lista da meta.
+function personInfo() {
+    const key = view.person;
+    if (!key) return null;
+    if (sectionData.person?.key === key) return sectionData.person;
+    if (!portfolioMeta) return null;
+    if (key === "nenhuma") return { key, name: "Sem Pessoa", total: portfolioMeta.unlinked };
+    return portfolioMeta.people.find((p) => p.key === key) || null;
+}
+// No topo da carteira filtrada: quem é a pessoa, quanto ela tem na carteira e a ficha no Estúdio.
+function personTop() {
+    const p = personInfo();
+    const { barra, caixa } = esProcessos;
+    if (!p) return `<section class="surface personTop" aria-hidden="true">${caixa(34, 34, 11)}<div class="grow es-texto">${barra("46%")}${barra("62%", ".6em")}</div></section>`;
+    const sem = p.key === "nenhuma";
+    const detalhe = sem
+        ? count(p.total, "processo", "processos") + " sem cliente ou participante vinculado"
+        : [p.doc, count(p.total, "processo", "processos"), p.tracked + " Seguindo"].filter(Boolean).join(", ");
+    const marca = sem ? ico("users") : avatar(p.type || "") || ico("identidade");
+    const ficha = p.profile
+        ? `<a class="secondary" href="/app/investigacao/estudio#perfil/${Number(p.profile)}">${i("open")}Abrir Ficha</a>` : "";
+    return `<section class="surface personTop" aria-label="${esc(personTitle(p))}">${marca}
+        <div class="grow"><h2 title="${esc(personTitle(p))}">${esc(personTitle(p))}</h2><small>${esc(detalhe)}</small></div>
+        <div class="flex">${ficha}${ib("cross", "Ver todos os processos", "selectFolder(-1)")}</div></section>`;
+}
 function portfolioView(espera) {
     view.folder ??= -1;
+    view.person ??= "";
     if (!espera && view.folder > 0 && !folderBy(view.folder)) view.folder = -1;
     view.selection ??= [];
-    const set = portfolioMeta || { types: [], total: payload.total, loose: "" };
+    const set = portfolioMeta || { types: [], total: payload.total, tracked: null, loose: null, unlinked: null, people: null };
     if (!espera) portfolioRows = sectionData.cases.map((c) => cases[c.key]);
     const chosen = view.selection;
     const originOptions = set.types;
@@ -129,10 +170,13 @@ function portfolioView(espera) {
         "view.sourceKind=this.value;view.pageCases=0;refresh()",
         "Origem do Processo",
     );
+    // "Todos" é o que a carteira guarda. Seguindo é só o que tem acompanhamento ligado.
+    // A barra fica mais curta que o texto: no celular, o botão ao lado cabe na mesma linha nos dois.
+    const resumo = set.tracked == null ? esProcessos.barra("11em") : count(set.total, "processo", "processos") + ", " + set.tracked + " Seguindo";
     return `<div class="portfolio">
- ${titleBar("Minha carteira", espera ? esProcessos.barra(196) : count(set.total, "processo", "processos") + ", " + set.tracked + " monitorados", view.folder > 0 ? btn("Adicionar à pasta", `fillFolder(${view.folder})`, "primary", "plus") : btn("Adicionar por CNJ", "EstudioAlvos.abrir({tipo:'processo'})", "secondary", "plus"))}
+ ${titleBar("Minha carteira", resumo, view.folder > 0 ? btn("Adicionar à pasta", `fillFolder(${view.folder})`, "primary", "plus") : btn("Adicionar por CNJ", "EstudioAlvos.abrir({tipo:'processo'})", "secondary", "plus"))}
  <div class="libraryBody">${folderSidebar(set)}
- <div class="libraryMain"><div class="portfolioTools flex">
+ <div class="libraryMain">${view.person ? personTop() : ""}<div class="portfolioTools flex">
  ${quickFind("portfolio", "Filtrar por nome, CNJ ou pasta", view.query, "view.query=this.value;view.pageCases=0;filterSoon()")}${typeFilter}
  ${ib("star", "Favoritos", "view.fav=!view.fav;view.pageCases=0;refresh()", view.fav ? "secondary starred selected" : "secondary")}
  ${btn("Filtros", "filtersUI()", "secondary", "filter")}</div>
@@ -153,7 +197,7 @@ function portfolioView(espera) {
                "view.sort=this.value;view.pageCases=0;refresh()",
                "Ordenar",
            )
- }<div class="pageControls" id="casePager"></div></div></section>
+ }<div class="pageControls" id="casePager">${espera ? paginacaoPendente() : ""}</div></div></section>
  </div></div></div>`;
 }
 
