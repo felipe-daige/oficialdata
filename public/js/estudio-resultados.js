@@ -994,7 +994,8 @@
     aoMontar(el) {
       const m = this.dados.detalhe.matricula;
       const capa = el.querySelector(".miniaturaMatricula");
-      if (!capa) return;
+      // A Prévia do catálogo é exemplo: nada de pedir a miniatura de um PDF que não existe.
+      if (!capa || this.dados.previa) return;
       capa.href = m.pdf + "?preview=1";
       const img = new Image();
       img.alt = "";
