@@ -60,11 +60,12 @@
         <section id="studioDetails" aria-label="Cotas por Tipo" hidden>
             @foreach ($linhas as $e)
                 {{-- O selo da plataforma com as usadas sobre o total. O número é o mesmo da leitura
-                     depois do pedido (estudio-consumo.js): usadas = total menos livres. --}}
+                     depois do pedido (estudio-consumo.js): usadas = total menos livres. O rótulo
+                     já diz o período, e o selo não o repete. --}}
                 <div @class(['studioQuota', 'studioQuotaLow' => $e['baixa']]) data-franquia="{{ $e['chave'] }}"
                      data-livres="{{ $e['livres'] }}" data-limite="{{ $e['limite'] }}" @if ($e['sufixo'] === 'hoje') data-diaria @endif @if ($e['sufixo'] === 'no teste') data-teste @endif>
                     <span class="studioQuotaLabel">{{ $e['rotulo_estudio'] }}</span>
-                    <x-selo-consumo tipo="cota" :cota="['usado' => $e['limite'] - $e['livres'], 'limite' => $e['limite'], 'diaria' => $e['sufixo'] === 'hoje', 'teste' => $e['sufixo'] === 'no teste']" />
+                    <x-selo-consumo tipo="cota" :cota="['usado' => $e['limite'] - $e['livres'], 'limite' => $e['limite'], 'diaria' => $e['sufixo'] === 'hoje', 'teste' => $e['sufixo'] === 'no teste']" :periodo="false" />
                 </div>
             @endforeach
             <a href="/app/saldo">Ver Plano e Saldo

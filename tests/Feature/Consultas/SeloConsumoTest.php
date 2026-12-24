@@ -16,7 +16,7 @@ test('na cota até 79% o selo é azul, com a fração curta e o texto completo n
 
     expect($html)->toContain('class="seloConsumo"')
         ->toContain('<span class="seloPalavra">Na Cota</span>')
-        ->toContain('<span class="seloApoio">18/75</span>')
+        ->toContain('<span class="seloApoio">18/75</span><span class="seloPeriodo">Hoje</span>')
         ->toContain('title="18 de 75 Usadas Hoje"')
         ->toContain('aria-label="Na Cota, 18 de 75 Usadas Hoje"')
         // O anel preenche com a fração usada.
@@ -28,7 +28,7 @@ test('a partir de 80% usado o selo fica âmbar', function () {
     $html = seloRenderizado('<x-selo-consumo :cota="$c" />', ['c' => ['usado' => 9, 'limite' => 10, 'diaria' => false]]);
 
     expect($html)->toContain('class="seloConsumo seloFim"')
-        ->toContain('<span class="seloApoio">9/10</span>')
+        ->toContain('<span class="seloApoio">9/10</span><span class="seloPeriodo">no Mês</span>')
         ->toContain('title="9 de 10 Usadas no Mês"');
 });
 
@@ -48,7 +48,7 @@ test('grátis com limite mostra as usadas do dia e acaba em Grátis Volta Amanh�
     $acabou = seloRenderizado('<x-selo-consumo tipo="gratis" :cota="$c" />', ['c' => ['usado' => 15, 'limite' => 15]]);
 
     expect($livre)->toContain('<span class="seloPalavra">Grátis</span>')
-        ->toContain('<span class="seloApoio">3/15</span>')
+        ->toContain('<span class="seloApoio">3/15</span><span class="seloPeriodo">Hoje</span>')
         ->toContain('title="3 de 15 Usadas Hoje"')
         ->and($acabou)->toContain('class="seloConsumo seloAcabou"')
         ->toContain('<span class="seloPalavra">Grátis Volta Amanhã</span>')
@@ -71,7 +71,7 @@ test('o preço pago não tem contador e o cartório mostra os atos do dia', func
     expect($pago)->toContain('class="seloConsumo seloPago"')->toContain('R$ 3,90')->not->toContain('seloApoio')->not->toContain('title=')
         ->and($minimo)->toContain('seloPago seloLongo')->toContain('A Partir de R$ 11,62')
         ->and($cartorio)->toContain('<span class="seloPalavra">Cartório</span>')
-        ->toContain('<span class="seloApoio">1/3</span>')
+        ->toContain('<span class="seloApoio">1/3</span><span class="seloPeriodo">Hoje</span>')
         ->toContain('title="1 de 3 Atos Usados Hoje"')
         ->not->toContain('seloPar');
 });
@@ -80,7 +80,17 @@ test('o eixo do topo usa o próprio nome e os números de FranquiaConsumo', func
     $html = seloRenderizado('<x-selo-consumo :cota="$c" palavra="Especiais" />', ['c' => ['usado' => 140, 'limite' => 150, 'livres' => 10, 'teste' => true]]);
 
     expect($html)->toContain('<span class="seloPalavra">Especiais</span>')
-        ->toContain('<span class="seloApoio">140/150</span>')
+        ->toContain('<span class="seloApoio">140/150</span><span class="seloPeriodo">no Teste</span>')
         ->toContain('title="140 de 150 Usadas no Teste"')
         ->toContain('seloFim');
+});
+
+test('curto e :periodo="false" deixam o período só na dica', function () {
+    $c = ['c' => ['usado' => 18, 'limite' => 75, 'diaria' => true]];
+
+    foreach (['<x-selo-consumo :cota="$c" curto />', '<x-selo-consumo :cota="$c" :periodo="false" />'] as $blade) {
+        expect(seloRenderizado($blade, $c))->toContain('<span class="seloApoio">18/75</span></span>')
+            ->toContain('title="18 de 75 Usadas Hoje"')
+            ->not->toContain('seloPeriodo');
+    }
 });

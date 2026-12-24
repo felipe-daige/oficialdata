@@ -32,10 +32,11 @@
      * paga esta linha. valor: o preço que a cotação devolveu (ou o do catálogo). Sem valor
      * conhecido, devolve "" e a linha mostra o texto. exato: o valor veio da cotação. No cartório
      * na cota só ele vale, porque o preço do catálogo ainda soma a parte que a cota dispensa.
+     * periodo: false onde o "Hoje" depois do contador não cabe (atalhos do Início).
      */
-    window.seloFonteEstudio = function (fonte, { coberta = !!(fonte.cota && !fonte.cota.cheia), valor = fonte.valor, minimo = fonte.minimo, exato = false } = {}) {
+    window.seloFonteEstudio = function (fonte, { coberta = !!(fonte.cota && !fonte.cota.cheia), valor = fonte.valor, minimo = fonte.minimo, exato = false, periodo = true } = {}) {
         const cota = fonte.cota;
-        const daCota = () => selo({ ...cota, tipo: cota.cartorio ? "cartorio" : "cota" });
+        const daCota = () => selo({ ...cota, tipo: cota.cartorio ? "cartorio" : "cota" }, { periodo });
         if (coberta && cota?.cartorio) {
             // A cota dispensa a nossa parte. O preço ao lado é só o do cartório.
             if (!exato || !(Number(valor) > 0)) return daCota();
@@ -168,8 +169,9 @@ window.iniciarConsumoEstudio = function (rail, menu) {
             linha.dataset.livres = livres;
             linha.dataset.limite = limite;
             const selo = document.createElement("template");
+            // O rótulo da linha já diz o período ("Consultas Hoje"): o selo não repete.
             selo.innerHTML = window.seloConsumo({ tipo: "cota", usado: limite - livres, limite,
-                diaria: linha.hasAttribute("data-diaria"), trial: linha.hasAttribute("data-teste") });
+                diaria: linha.hasAttribute("data-diaria"), trial: linha.hasAttribute("data-teste") }, { periodo: false });
             const antigo = linha.querySelector(".seloConsumo");
             if (antigo) antigo.replaceWith(selo.content.firstElementChild);
             else linha.append(selo.content.firstElementChild);
