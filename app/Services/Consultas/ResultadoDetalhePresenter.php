@@ -265,6 +265,7 @@ class ResultadoDetalhePresenter
         // Serasa (AppConsultaAi, 21/11/2026), fora de venda: card genérico da família, ver
         // `blocoAppConsultaAi()`.
         'serasa',
+        'ambiental_documento',
         'ibama_embargos',
         'ibama_debitos',
         'ibama_regularidade',
@@ -693,6 +694,7 @@ class ResultadoDetalhePresenter
         'sivisa_sp' => 'SIVISA',
         'car_demonstrativo' => 'CAR-DEM',
         'onr_mapa_registro' => 'RI',
+        'ambiental_documento' => 'AMB-DOC',
         'spu_dados_imoveis' => 'SPU',
         'sigef_detalhes_parcela' => 'SIGEF-REG',
         'vinculos_societarios' => 'SOCIET',
@@ -1373,6 +1375,7 @@ class ResultadoDetalhePresenter
         'cadastro_quod' => 'O bureau de crédito Quod (base privada)',
         'quod_restritivo_acoes' => 'O bureau de crédito Quod (base privada)',
         'renda_presumida' => 'O bureau de crédito (base privada)',
+        'ambiental_documento' => 'O Ibama e o ICMBio',
         'ibama_embargos' => 'O Instituto Brasileiro do Meio Ambiente (IBAMA)',
         'ibama_debitos' => 'O Instituto Brasileiro do Meio Ambiente (IBAMA)',
         'ibama_regularidade' => 'O Instituto Brasileiro do Meio Ambiente (IBAMA)',
@@ -2248,6 +2251,7 @@ class ResultadoDetalhePresenter
                 'sivisa_sp',
                 'car_demonstrativo',
                 'onr_mapa_registro',
+                'ambiental_documento',
                 'spu_dados_imoveis',
                 'registradores_matricula',
                 'registradores_certidao',
@@ -7490,6 +7494,17 @@ class ResultadoDetalhePresenter
             )));
             if ($linhas !== []) {
                 $listas[] = $this->lista($titulo, $linhas);
+            }
+        }
+
+        if ($chave === 'ambiental_documento') {
+            $fonte = new \App\Services\Consultas\Fontes\Advocacia\AmbientalDocumentoFonte;
+            foreach ($fonte->fichasComprovante($d) as $secao) {
+                foreach ($secao['itens'] as $item) {
+                    $itens[] = $this->item($item['rotulo'], $item['valor']);
+                }
+                $linhas = $secao['listas'][0]['linhas'];
+                $listas[] = $this->lista($secao['titulo'], $linhas ?: [$secao['meta']]);
             }
         }
 
