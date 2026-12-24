@@ -426,37 +426,54 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
     font-weight: 600;
 }
 
-/* Notebook: duas linhas em cada lista, para caber sem rolar. Abaixo de 700 px, a faixa aperta. */
+/* Notebook: duas linhas em cada lista, para caber sem rolar. */
 @media (min-width: 761px) and (max-height: 760px) {
     #odstudio .inicioLinhas .inicioLinha:nth-child(n + 3) {
         display: none;
     }
 }
-@media (min-width: 761px) and (max-height: 700px) {
+/* No computador o Início ocupa a altura da tela: os espaços e os cartões crescem com ela, sem
+   sobrar faixa vazia embaixo no desktop e sem rolar no notebook (1280x650 cabe com folga de 2 px). */
+@media (min-width: 761px) {
     #odstudio .inicioFaixaCorpo {
-        gap: 6px;
-        padding: 12px var(--studio-x);
-    }
-}
-/* Tela alta: a faixa respira. */
-@media (min-width: 761px) and (min-height: 860px) {
-    #odstudio .inicioFaixaCorpo {
-        gap: 12px;
-        padding: 24px var(--studio-x) 22px;
+        gap: clamp(6px, calc(1.6vh - 4px), 14px);
+        padding: clamp(12px, calc(5vh - 21px), 34px) var(--studio-x);
     }
     #odstudio .inicioFaixa h1 {
-        font-size: 32px;
-        line-height: 38px;
+        font-size: clamp(26px, calc(2.4vh + 10px), 36px);
+        line-height: 1.15;
     }
     #odstudio .inicioFaixa .field {
-        height: 58px;
+        height: clamp(52px, calc(2vh + 38px), 60px);
     }
     #odstudio .inicioFaixa .field .primary {
-        min-height: 46px;
+        min-height: clamp(42px, calc(2vh + 28px), 48px);
     }
     #odstudio .inicioCorpo {
-        gap: 16px;
-        padding: 18px var(--studio-x);
+        gap: clamp(12px, calc(3vh - 8px), 24px);
+        padding: clamp(18px, calc(4vh - 6px), 36px) var(--studio-x) clamp(8px, calc(3vh - 12px), 24px);
+    }
+    #odstudio .inicioAtalhos {
+        gap: clamp(12px, 1.6vh, 18px);
+    }
+    #odstudio .inicioAtalho {
+        gap: clamp(6px, calc(1.2vh - 2px), 10px);
+        padding: clamp(8px, calc(3vh - 11px), 18px) 12px;
+    }
+    #odstudio .inicioIcone,
+    #odstudio .inicioLogos,
+    #odstudio .inicioLogos img {
+        width: clamp(30px, calc(2vh + 16px), 36px);
+        height: clamp(30px, calc(2vh + 16px), 36px);
+    }
+    #odstudio .inicioLogos {
+        width: auto;
+    }
+    #odstudio .inicioBloco header {
+        height: clamp(40px, calc(2.4vh + 24px), 50px);
+    }
+    #odstudio .inicioLinha {
+        height: clamp(44px, calc(2.4vh + 28px), 56px);
     }
 }
 @media (min-width: 761px) and (max-width: 1180px) {
