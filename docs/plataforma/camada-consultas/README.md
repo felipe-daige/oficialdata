@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-23
+atualizado: 2026-12-24
 owner: Felipe / Claude
 tags: [consultas, motor, fonte, provider, estorno, breaker]
 ---
@@ -10,6 +10,8 @@ tags: [consultas, motor, fonte, provider, estorno, breaker]
 - [x] 23/12/2026 | [Documentos e relatórios](../api/relatorios.md#fila-e-requisições-por-conta) seguem a fila de origem. `ReprocessarPendenciasParceiroJob` agrupa o reteste por lote com a decisão de entrega, reagendamento ou estorno. A espera do [CIB](../../provedores/receita-federal/cib.md) amplia a janela do lote para o vigia.
 
 ## Controle por provedor
+
+- [x] 24/12/2026 | Os testes de inscrição municipal ligam explicitamente a revenda simulada. A CND municipal direta declara município entre os dados cadastrais usados na consulta.
 
 - [x] 19/12/2026 — Chaves individuais para os 113 provedores do `ProviderResolver`. A lista alfabética fica no fim do `.env.example`. Uma nova entrada no registro já recebe a chave no Laravel. Inclua também o exemplo correspondente.
 

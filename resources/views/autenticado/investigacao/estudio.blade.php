@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="/css/estudio-base.css?v={{ filemtime(public_path('css/estudio-base.css')) }}">
 <link rel="stylesheet" href="/css/estudio.css?v={{ filemtime(public_path('css/estudio.css')) }}">
 <link rel="stylesheet" href="/css/estudio-acervo.css?v={{ filemtime(public_path('css/estudio-acervo.css')) }}">
+<link rel="stylesheet" href="/css/estudio-rede-inicio.css?v={{ filemtime(public_path('css/estudio-rede-inicio.css')) }}">
 <link rel="stylesheet" href="/css/estudio-casos.css?v={{ filemtime(public_path('css/estudio-casos.css')) }}">
 <link rel="stylesheet" href="/css/estudio-gaveta.css?v={{ filemtime(public_path('css/estudio-gaveta.css')) }}">
 <link rel="stylesheet" href="/css/estudio-resultados.css?v={{ filemtime(public_path('css/estudio-resultados.css')) }}">
@@ -46,6 +47,7 @@
     data-prefeituras="{{ json_encode(\App\Support\Consultas\CidadesImovel::opcoes()) }}"
     data-exemplos="/js/estudio-exemplos.js?v={{ filemtime(public_path('js/estudio-exemplos.js')) }}"></script>
 <script src="/js/estudio-familias.js?v={{ filemtime(public_path('js/estudio-familias.js')) }}" defer></script>
+<script src="/js/estudio-rede-inicio.js?v={{ filemtime(public_path('js/estudio-rede-inicio.js')) }}" defer></script>
 <script src="/js/estudio-acervo.js?v={{ filemtime(public_path('js/estudio-acervo.js')) }}" defer></script>
 <script src="/js/estudio-casos.js?v={{ filemtime(public_path('js/estudio-casos.js')) }}" defer></script>
 <script type="module" src="/js/estudio-adicionar-alvo.js?v={{ filemtime(public_path('js/estudio-adicionar-alvo.js')) }}"></script>

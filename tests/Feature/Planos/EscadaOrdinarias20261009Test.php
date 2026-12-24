@@ -175,6 +175,7 @@ test('a oferta Empresarial supera o Comercial nas cotas do mês', function () {
 });
 
 test('certidão e consulta ordinária gastam a mesma cota, uma unidade cada', function () {
+    cndFederalPelaRevenda();
     $user = contaEscadaOrdinarias('essencial');
     $user->subscription->plan->update(['capabilities' => array_replace($user->subscription->plan->capabilities, ['consultas_inclusas_mes' => 2, 'consultas_inclusas_dia' => 2])]);
     $user = $user->fresh();
@@ -188,6 +189,7 @@ test('certidão e consulta ordinária gastam a mesma cota, uma unidade cada', fu
 });
 
 test('fonte cara ou desconhecida não entra na cota; cartório ONR tem eixo próprio no Escritório e no Comercial', function () {
+    cndFederalPelaRevenda();
     // Cota diária (08/12/2026): o cartório da cota tem eixo PRÓPRIO, não gasta consultas.
     expect(EixoFranquia::de('registradores_matricula', true, cartorio: true))->toBe('cartorio')
         ->and(EixoFranquia::de('registradores_matricula', true))->toBeNull()
@@ -198,6 +200,7 @@ test('fonte cara ou desconhecida não entra na cota; cartório ONR tem eixo pró
 });
 
 test('extraordinária do Empresarial cobra custo mais dez centavos com gross-up', function () {
+    cndFederalPelaRevenda();
     $user = topoEscadaOrdinarias();
     $catalogo = app(CatalogoFontesAvulsas::class);
     expect($catalogo->precoDe('cnd_federal', [], $user->id))->toBe(0.48)

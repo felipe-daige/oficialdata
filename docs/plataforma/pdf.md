@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-23
+atualizado: 2026-12-24
 owner: felipe
 tags: [pdf, design-system, relatorios]
 ---
@@ -249,7 +249,10 @@ Busca Nacional, a partir de `consulta_resultados`. Não há tela nova nem coluna
 - `Documento::render` aceita, por folha, `vista`, `estilos`, `anexos` (juntados logo após a parte), `rodape` e
   `parte` em qualquer folha (a página dela chega em `paginaDe`). A contagem de páginas inclui os anexos do meio.
 - Os logos de órgão entram como o JPEG pequeno de `LogoPdf::doArquivo`, e o da OficialData é achatado em fundo branco
-  uma vez por processo: o PNG com transparência custava ao dompdf um laço por pixel.
+  uma vez por processo: o PNG com transparência custava ao dompdf um laço por pixel. O PNG
+  (`public/binary_files/logo/oficialdata-pdf.png`, 1120 x 288) é o `oficialdata-horizontal.svg` do design system
+  rasterizado a 4x: bloco com a haste do i vazada e o pingo âmbar no 2º i do nome. Trocou o arquivo, o worker precisa
+  de `queue:restart` para largar a cópia achatada.
 
 Testes com dados fictícios em `tests/Feature/Pdf/ResultadoTest.php` (8 fontes, lotes de 3, 11 e 200) e o caminho da
 fila em `tests/Feature/ConsultaExportTest.php`. O PDF da consulta com a marca da Ficha, entregue pela API
@@ -406,6 +409,7 @@ nenhuma das duas cabe numa limpeza sem conferência visual. O `reports.layout` f
 
 ## Log de progresso
 
+- 24/12/2026 | Logo do PDF refeita a partir do SVG oficial: a anterior saiu sem a haste vazada do i no bloco e sem o pingo âmbar no nome.
 - 23/12/2026 | Senha de volta no PDF do lote, agora cifrada pelo `qpdf` depois da junção (AES-256), inclusive nos PDFs do ZIP.
 - 23/12/2026 | Limpeza final (PR 8): apagados `reports/partials/_badge` e `_lista-orgaos` (sem chamador; o guia usa `api_docs.partials.guia._orgao-linha`), `PdfReport::protegerComSenha`, `SenhaPdf::aplicar`, o parâmetro de orientação do `PdfReport::render`, `ReportTheme::logoBase64` e `NAO_ENCONTRADA`, e o CSS sem uso do `reports.layout`. A capa do pacote de certidões saiu de `reports/` para `pdf.comprovante.pacote`.
 - 23/12/2026 | Peça Jurídica migrada para `pdf.calculo` (memória de cálculo e custo do processo), com versão do cálculo salvo e bens à penhora.

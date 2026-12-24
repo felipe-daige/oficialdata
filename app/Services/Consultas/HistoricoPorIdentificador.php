@@ -10,6 +10,7 @@ use App\Services\Entitlements\EntitlementService;
 use App\Services\Patrimonio\OfertasPatrimonio;
 use App\Support\Bem;
 use App\Support\Cnpj;
+use App\Support\Documento;
 use App\Support\NomeFonte;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -172,6 +173,24 @@ class HistoricoPorIdentificador
             ->whereIn('r.consulta_lote_id', $this->lotesVisiveis($user))
             ->where(fn ($q) => $q->whereNull('r.participante_id')->orWhere('p.user_id', $conta))
             ->where(fn ($q) => $q->whereNull('r.cliente_id')->orWhere('c.user_id', $conta));
+    }
+
+    public static function documentoEstudio(): string
+    {
+        return Documento::sqlChave("coalesce(nullif(r.alvo_documento, ''), p.documento, c.documento, r.resultado_dados->'_alvo_contexto'->>'documento')");
+    }
+
+    /** Lotes que ainda podem estar só no pivot, antes do primeiro resultado. */
+    public function alvosEmConsultaEstudio(User $user, array $docs): Builder
+    {
+        $documento = Documento::sqlChave('coalesce(p.documento, c.documento)');
+
+        return $this->lotesVisiveis($user)->whereIn('consulta_lotes.status', [
+            ConsultaLote::STATUS_PENDENTE, ConsultaLote::STATUS_PROCESSANDO,
+        ])->leftJoin('consulta_lote_participantes as lp', 'lp.consulta_lote_id', 'consulta_lotes.id')
+            ->leftJoin('participantes as p', fn ($j) => $j->on('p.id', 'lp.participante_id')->where('p.user_id', $user->id))
+            ->leftJoin('clientes as c', fn ($j) => $j->on('c.id', 'consulta_lotes.cliente_id')->where('c.user_id', $user->id)->whereNull('lp.participante_id'))
+            ->whereIn(DB::raw($documento), $docs)->selectRaw("$documento as documento");
     }
 
     /** Mesmo recorte do histórico: a busca nunca mostra o que o histórico esconde. */

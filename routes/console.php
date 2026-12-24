@@ -427,7 +427,8 @@ Artisan::command('parceiro:liberar-teto {valor}', function (\App\Services\Api\Te
 
     return $this->call('parceiro:retomar-teto');
 });
-Schedule::command('parceiro:retomar-teto')->everyFiveMinutes()->withoutOverlapping();
+// Minuto 4 de cada cinco: o :00 já tem 15 comandos em alguns horários (SchedulerBatimentoTest).
+Schedule::command('parceiro:retomar-teto')->cron('4-59/5 * * * *')->withoutOverlapping();
 Schedule::command('api:sonda-fila')->everyFiveMinutes()->withoutOverlapping(10);
 // Cota diária (08/12/2026): fim do dia de São Paulo, quando o uso do dia já está fechado. Só avisa.
 Schedule::command('planos:vigiar-cota-diaria')->dailyAt('23:50')->timezone('America/Sao_Paulo')->withoutOverlapping();

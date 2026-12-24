@@ -77,6 +77,7 @@ async function cenario(width) {
         if (pathname === base) return route.fulfill({ contentType: "text/html", body: html });
         if (/^\/(js|css|images|binary_files)\//.test(pathname)) return route.fulfill({ path: "public" + pathname });
         if (pathname === "/favicon.ico") return route.abort();
+        if (pathname === base + "/rede") return json({ alvos: [], descobertas: [], cursor: "0.", recente: null, visiveis: null });
         const body = req.postDataJSON();
         const id = Number(pathname.split("/").at(-1));
         const p = id === pf.id ? pf : pj;
