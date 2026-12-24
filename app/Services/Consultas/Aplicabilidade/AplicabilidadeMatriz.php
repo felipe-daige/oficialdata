@@ -25,8 +25,10 @@ class AplicabilidadeMatriz
      * @param  Modo  $modo  quanto exigir do alvo e a que custo — ver `Modo`
      * @param  list<string>  $conferidas  fontes que quem chama JÁ conferiu no ar e liberadas para a conta. O catálogo decide
      *                                    a liberação por conta pela pessoa logada, e na API não há pessoa (`DocumentosPessoaApi`).
+     * @param  bool  $umaVezPorRaiz  matriz e filiais no mesmo pedido levam a fonte da raiz uma vez só ({@see self::umaVezPorRaiz()}).
+     *                               O KYC de empresa desliga: cada CNPJ é um KYC inteiro, com preço fechado por CNPJ.
      */
-    public function montar(array $fontes, iterable $alvos, Modo $modo = Modo::EXECUCAO, array $conferidas = []): Matriz
+    public function montar(array $fontes, iterable $alvos, Modo $modo = Modo::EXECUCAO, array $conferidas = [], bool $umaVezPorRaiz = true): Matriz
     {
         // Até a lista de fontes já conferidas pode vir de um pedido salvo antes da retirada.
         $fontes = FontesRetiradas::filtrar(array_unique(array_map('strval', $fontes)));
@@ -80,7 +82,7 @@ class AplicabilidadeMatriz
             ];
         }
 
-        return new Matriz($fontes, $this->umaVezPorRaiz($linhas, $fontes), $ordem);
+        return new Matriz($fontes, $umaVezPorRaiz ? $this->umaVezPorRaiz($linhas, $fontes) : $linhas, $ordem);
     }
 
     /**
