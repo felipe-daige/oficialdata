@@ -251,6 +251,20 @@ function ligarRevendasTeste(): void
     config()->set('consultas.providers.infosimples.token', 'token-falso-da-suite');
 }
 
+/**
+ * A CND Federal tem caminho próprio liberado na config versionada desde 22/12/2026 (#740) e, por
+ * ele, custa R$ 0 e é ordinária. Teste que usa a CND Federal como exemplo de REVENDA tira a direta
+ * da lista e confere que ela voltou a ser extraordinária.
+ */
+function cndFederalPelaRevenda(): void
+{
+    config()->set('advocacia.fontes_publicas_liberadas', array_values(array_diff(
+        (array) config('advocacia.fontes_publicas_liberadas', []),
+        ['cnd_federal_direta'],
+    )));
+    expect(\App\Support\Planos\EscadaPlanos::ordinaria('cnd_federal'))->toBeFalse();
+}
+
 function usuarioNoPlano(string $codigo): \App\Models\User
 {
     (new \Database\Seeders\SubscriptionPlanSeeder)->run();

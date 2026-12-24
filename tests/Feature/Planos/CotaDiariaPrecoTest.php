@@ -51,13 +51,7 @@ test('a busca processual de preço único fora da cota é UMA consulta: um exced
 });
 
 test('revenda sai pelo preço do Gratuito, sem desconto do plano', function (string $codigo) {
-    // A CND Federal tem caminho próprio liberado desde 22/12/2026 e, por ele, custa R$ 0 e é
-    // ordinária. Sem esse caminho ela volta à revenda, que é o caso medido aqui.
-    config(['advocacia.fontes_publicas_liberadas' => array_values(array_diff(
-        config('advocacia.fontes_publicas_liberadas'), ['cnd_federal_direta'],
-    ))]);
-    expect(\App\Support\Planos\EscadaPlanos::ordinaria('cnd_federal'))->toBeFalse();
-
+    cndFederalPelaRevenda();
     $user = contaPrecoDiaria($codigo);
     $cat = app(CatalogoFontesAvulsas::class);
     $gratuito = $cat->precoDe('cnd_federal', [], null);

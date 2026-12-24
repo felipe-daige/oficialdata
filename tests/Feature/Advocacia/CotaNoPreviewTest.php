@@ -141,12 +141,8 @@ test('sem cota (plano sem a capability) o preview continua cobrando o preço che
 
 test('fonte extraordinária (paga à revenda) não gasta a cota do dia: sem cota especial, o preview cobra e bloqueia sem saldo', function () {
     [$user, $pid] = assinanteComCotaSemSaldo(consultasInclusas: 10);
-    // Exercita a revenda da CND Federal. O caminho próprio é ordinário desde a reabertura do robô.
-    config(['advocacia.fontes_publicas_liberadas' => array_values(array_diff(
-        config('advocacia.fontes_publicas_liberadas'), ['cnd_federal_direta'],
-    ))]);
-    expect(App\Support\Planos\EscadaPlanos::ordinaria('cnd_federal'))->toBeFalse()
-        ->and(App\Support\Planos\EscadaPlanos::especial('cnd_federal'))->toBeTrue();
+    cndFederalPelaRevenda();
+    expect(App\Support\Planos\EscadaPlanos::especial('cnd_federal'))->toBeTrue();
 
     // A revenda é coberta pela especial mensal. Zerar esse eixo isola a cota diária.
     $plano = $user->subscription->plan;

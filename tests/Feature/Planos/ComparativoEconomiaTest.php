@@ -20,6 +20,7 @@ function loteComparativo(User $user, array $fontes, int $alvos): void
 }
 
 it('reprecifica o uso real pelo Gratuito e por plano, com cota e desconto', function () {
+    cndFederalPelaRevenda();
     $user = User::factory()->create();
     // 120 certidões (cnd_federal, R$ 4,90 no Gratuito). Com as cotas do repasse de 2026-10-08,
     // 60 já não bastavam para um plano sair mais barato que o Gratuito.
