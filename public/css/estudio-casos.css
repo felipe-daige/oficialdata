@@ -330,6 +330,29 @@
     background: currentColor;
 }
 #odstudio .casoEstado svg { width: 16px; height: 16px; color: var(--icone); }
+/* Arquivado: estado neutro, e o único controle da linha além de abrir. */
+#odstudio .casoEstado[data-estado=arquivado] b { color: var(--ink); }
+#odstudio .casoEstado .casoDesarquivar {
+    justify-self: start;
+    min-height: 32px;
+    padding: 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+/* Responsável: dado com rótulo em cima, sob os quadradinhos. Só com outro membro na conta. */
+#odstudio .casoResponsavel {
+    display: grid;
+    gap: 1px;
+    margin-top: 8px;
+    min-width: 0;
+    color: var(--sub);
+}
+#odstudio .casoResponsavel :is(span, b) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#odstudio .casoResponsavel b { color: var(--ink); font-weight: 500; font-size: 14px; }
 #odstudio .casoEstado progress {
     appearance: none;
     accent-color: var(--blue);
@@ -662,6 +685,11 @@
         margin-block: 0;
     }
     #odstudio .casosTabela .casoEstado span { -webkit-line-clamp: 1; }
+    /* Com Responsável, a linha dos quadradinhos ganha o dado embaixo. */
+    #odstudio .casosTabela tbody tr:has(.casoResponsavel) {
+        grid-template-rows: 60px 30px auto 92px var(--controle-abrir);
+    }
+    #odstudio .casoResponsavel { grid-column: 1 / -1; margin-top: 2px; }
     #odstudio .casoFontes {
         grid-template-columns: repeat(6, minmax(0, var(--lado-fonte)));
         max-width: none;
