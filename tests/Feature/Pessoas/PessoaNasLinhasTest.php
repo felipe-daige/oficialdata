@@ -110,6 +110,24 @@ it('pessoa_id gravado direto fica quando não há cliente nem participante', fun
     expect(pessoaDaLinhaTeste('processos', $id))->toBe($pessoa);
 });
 
+it('mover processo de conta não falha e solta a pessoa da conta antiga', function () {
+    $dona = User::factory()->create();
+    $outra = User::factory()->create();
+    [$part, $pessoa] = participanteComPessoaTeste($dona->id);
+    $ligado = linhaComDatasTeste('processos', ['user_id' => $dona->id, 'participante_id' => $part->id,
+        'numero_cnj' => '00000000020268130000']);
+    // Linha ligada só pelo pessoa_id, sem cliente nem participante.
+    $direto = linhaComDatasTeste('processos', ['user_id' => $dona->id, 'pessoa_id' => $pessoa,
+        'numero_cnj' => '00000010220268130000']);
+    expect(pessoaDaLinhaTeste('processos', $ligado))->toBe($pessoa);
+
+    DB::table('processos')->whereIn('id', [$ligado, $direto])->update(['user_id' => $outra->id]);
+
+    expect(DB::table('processos')->where('user_id', $outra->id)->count())->toBe(2)
+        ->and(pessoaDaLinhaTeste('processos', $ligado))->toBeNull()
+        ->and(pessoaDaLinhaTeste('processos', $direto))->toBeNull();
+});
+
 it('apagar a pessoa apaga o bem e só desliga o resultado', function () {
     $u = User::factory()->create();
     [$part, $pessoa] = participanteComPessoaTeste($u->id);
@@ -156,6 +174,8 @@ it('as 14 tabelas têm a chave, o índice e o gatilho', function () {
         $fk = DB::selectOne('select pg_get_constraintdef(oid) as def from pg_constraint where conname = ?', ["{$tabela}_pessoa_fk"]);
         $gatilho = DB::selectOne('select pg_get_triggerdef(oid) as def from pg_trigger where tgname = ?', ["{$tabela}_ligar_pessoa"]);
         // O catálogo lista as colunas do UPDATE OF na ordem em que o gatilho as declarou.
+        // As 12 tabelas com conta também disparam quando ela muda.
+        $colunas .= str_contains($chave, 'user_id') ? ', user_id' : '';
         expect($fk?->def)->toBe($chave)
             ->and($gatilho?->def)->toContain("BEFORE INSERT OR UPDATE OF {$colunas} ON public.{$tabela} ")
             ->and(Schema::hasIndex($tabela, "{$tabela}_pessoa"))->toBeTrue();

@@ -335,14 +335,19 @@ BEGIN
     v_participante := coalesce(v ->> 'participante_id', CASE WHEN v ->> 'alvo_tipo' = 'participante' THEN v ->> 'alvo_id' END);
 
     -- Sem alvo antigo, o pessoa_id gravado direto fica.
-    IF v_cliente IS NULL AND v_participante IS NULL THEN
-        RETURN NEW;
+    IF v_cliente IS NOT NULL OR v_participante IS NOT NULL THEN
+        NEW.pessoa_id := coalesce(
+            oficialdata_pessoa_do_legado(v_cliente, v_participante, (v ->> 'user_id')::bigint),
+            NEW.pessoa_id
+        );
     END IF;
 
-    NEW.pessoa_id := coalesce(
-        oficialdata_pessoa_do_legado(v_cliente, v_participante, (v ->> 'user_id')::bigint),
-        NEW.pessoa_id
-    );
+    -- Pessoa de outra conta (a linha mudou de conta) se solta: a FK composta recusaria a gravação.
+    IF NEW.pessoa_id IS NOT NULL AND v ? 'user_id' AND NOT EXISTS (
+        SELECT 1 FROM pessoas WHERE id = NEW.pessoa_id AND user_id = (v ->> 'user_id')::bigint
+    ) THEN
+        NEW.pessoa_id := NULL;
+    END IF;
     RETURN NEW;
 EXCEPTION WHEN OTHERS THEN
     RAISE WARNING 'linha % de % não ligada à pessoa: % (%)', v ->> 'id', TG_TABLE_NAME, SQLERRM, SQLSTATE;
@@ -388,7 +393,10 @@ BEGIN
         EXECUTE format('DROP TRIGGER IF EXISTS %I ON %I', t.tabela || '_ligar_pessoa', t.tabela);
         EXECUTE format(
             'CREATE TRIGGER %I BEFORE INSERT OR UPDATE OF %s ON %I FOR EACH ROW EXECUTE FUNCTION oficialdata_ligar_pessoa()',
-            t.tabela || '_ligar_pessoa', t.colunas, t.tabela
+            t.tabela || '_ligar_pessoa',
+            -- Com conta na chave, a troca de conta também dispara.
+            t.colunas || CASE WHEN t.chave LIKE 'user_id%' THEN ', user_id' ELSE '' END,
+            t.tabela
         );
     END LOOP;
 END
