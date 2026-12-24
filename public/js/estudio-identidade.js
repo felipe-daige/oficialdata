@@ -31,5 +31,8 @@ globalThis.identidadeEstudio = (() => {
         return `<span class="${layout} odAvatar" data-avatar="${id}" aria-hidden="true">${icone(id)}</span>`;
     }
 
-    return { tipo, icone, avatar };
+    // O traço solto, para desenhos que montam o próprio <svg> (a arte do Início).
+    const desenho = (indicacao) => desenhos[tipo(indicacao)] || "";
+
+    return { tipo, icone, avatar, desenho };
 })();
