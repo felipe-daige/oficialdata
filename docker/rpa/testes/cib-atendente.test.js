@@ -220,15 +220,19 @@ test('o espião guarda só os três cabeçalhos, só das chamadas da API da tela
 
 /* Preparação da sessão (prova real de 22/12/2026): a URL lida logo depois do goto ainda dizia "serviço", o Angular
  * só depois mandava ao login interno `#/login`, e o atendente se dava por logado sem nunca clicar "Entrar com gov.br". */
-const { prepararSessao } = await import('../ferramentas/cib-atendente.mjs');
+const { prepararSessao, deveRelogar, PRESO_RELOGAR_MS } = await import('../ferramentas/cib-atendente.mjs');
 const login = await import('../ferramentas/cib-login.mjs');
 const SERVICO = 'https://servicos.receitafederal.gov.br/servico/consultar-gerir-imoveis/';
 
 /** Aba roteirizada: `roteiro` é a sequência de URLs que cada leitura devolve (a última se repete). */
-const abaCib = ({ roteiro, tempo = 3600, logadoNoServico = false, emBrancoAte = 0 }) => {
-  const a = { cab: false, gotos: 0, internos: 0, rotas: [], lidas: [...roteiro] };
+const abaCib = ({ roteiro, tempo = 3600, logadoNoServico = false, emBrancoAte = 0, saidaFalha = false }) => {
+  const a = { cab: false, gotos: 0, internos: 0, saidas: 0, rotas: [], lidas: [...roteiro] };
   a.page = {
-    goto: async () => { a.gotos++; if (a.gotos > 1) a.lidas = [`${SERVICO}#/inicio`]; },
+    goto: async (u) => {
+      // Sair do portal derruba a sessão (salvo `saidaFalha`); não conta como documento do serviço.
+      if (String(u).endsWith('/login/logout')) { a.saidas++; if (!saidaFalha) tempo = 0; return; }
+      a.gotos++; if (a.gotos > 1) a.lidas = [`${SERVICO}#/inicio`];
+    },
     avaliar: async (e) => {
       if (e === login.JS.url) return a.lidas.length > 1 ? a.lidas.shift() : a.lidas[0];
       if (e === login.JS.tempoSessao) return tempo;
@@ -298,8 +302,38 @@ test('sessão: portal vivo e a tela nunca entrega o token; não gasta login pago
   let pagos = 0;
   const r = await prepararSessao({ page: a.page, forcar: true, tem: a.tem, login: async () => { pagos++; return { ok: true }; },
     onde: login.onde, JS: login.JS, entrarNoServico: a.entrarNoServico, ...rapidoSessao });
-  assert.deepEqual(r, { ok: false, mensagem: 'a tela do serviço não entregou o token com o portal vivo' });
+  assert.deepEqual(r, { ok: false, preso: true, mensagem: 'a tela do serviço não entregou o token com o portal vivo' });
   assert.equal(pagos, 0);
+  assert.equal(a.saidas, 0);
+});
+
+test('sessão: preso há 5 min com o portal vivo, sai do portal e faz o login pago; o token volta', async () => {
+  const a = abaCib({ roteiro: [`${SERVICO}#/inicio`], logadoNoServico: true, emBrancoAte: 9 });
+  let pagos = 0;
+  const vistos = [];
+  const r = await prepararSessao({ page: a.page, forcar: true, tem: a.tem, relogar: true, registro: (m) => vistos.push(m),
+    login: async () => { pagos++; a.cab = true; a.lidas = [`${SERVICO}#/inicio`]; return { ok: true }; },
+    onde: login.onde, JS: login.JS, entrarNoServico: a.entrarNoServico, ...rapidoSessao });
+  assert.deepEqual(r, { ok: true });
+  assert.equal(a.saidas, 1);
+  assert.equal(pagos, 1);
+  assert.ok(vistos.includes('sessão: portal vivo sem token há mais de 5 min, saindo do portal para entrar de novo'));
+});
+
+test('sessão: a saída do portal não derrubou a sessão; não paga login e segue preso', async () => {
+  const a = abaCib({ roteiro: [`${SERVICO}#/inicio`], logadoNoServico: true, emBrancoAte: 9, saidaFalha: true });
+  let pagos = 0;
+  const r = await prepararSessao({ page: a.page, forcar: true, tem: a.tem, relogar: true, login: async () => { pagos++; return { ok: true }; },
+    onde: login.onde, JS: login.JS, entrarNoServico: a.entrarNoServico, ...rapidoSessao });
+  assert.deepEqual(r, { ok: false, preso: true, mensagem: 'a saída do portal não confirmou' });
+  assert.equal(pagos, 0);
+});
+
+test('sair e entrar só depois de 5 min preso', () => {
+  const t = Date.parse('2026-12-24T10:00:00Z');
+  assert.equal(deveRelogar(null, t), false);
+  assert.equal(deveRelogar(t, t + PRESO_RELOGAR_MS - 1), false);
+  assert.equal(deveRelogar(t, t + PRESO_RELOGAR_MS), true);
 });
 
 test('sessão: cabeçalhos já na aba, nada a fazer', async () => {

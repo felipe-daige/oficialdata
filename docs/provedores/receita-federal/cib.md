@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-23
+atualizado: 2026-12-24
 owner: OficialData
 tags: [provedor, receita-federal, cib, sinter, rpa, imovel]
 ---
@@ -88,7 +88,10 @@ passa a exigi-lo. Nas capitais vale desde 01/2026; nos demais municípios, a par
   - uma repetição em 5xx ou sem resposta em 45 s (a primeira chamada depois de parado levou 22 s);
   - 500 com a mensagem que a tela trata como sessão inválida (`Token`, `Acesso Inválido`) conta como
     sessão caída;
-  - um relogin forçado se vier 401 ou 403 no meio da consulta.
+  - um relogin forçado se vier 401 ou 403 no meio da consulta;
+  - portal vivo e a tela sem token por 5 min (`PRESO_RELOGAR_MS`): o atendente sai do portal
+    (`/login/logout`) e faz o login pago (R$ 0,06, freio de 12 por dia e R$ 20). Antes disso ele só
+    recarrega de graça.
 - **Escolha do imóvel:**
   - a cidade é escolhida pela UF e pelo nome igual, sem acento nem caixa, porque há homônimas;
   - a inscrição precisa ser **igual**, comparando só letras e números, porque a lista é de
@@ -147,6 +150,10 @@ escrita é atômica: grava um `.tmp` e depois faz `rename`.
 
 ## Log
 
+- 24/12/2026: o Sinter passou a dar 403 com o portal vivo (23/12) e o atendente ficava preso, porque
+  com o portal vivo ele não chama o login pago. Só voltou com saída manual do portal e reinício. Agora,
+  preso por 5 min, ele mesmo sai do portal e entra de novo; se a saída não derrubar a sessão, não paga
+  login. Testes no `cib-atendente.test.js`.
 - 23/12/2026 | Fila por lote e alvo com retomada tardia, prazo total e espera do religador validados com o atendente simulado.
 
 - 22/12/2026: o CIB entra nos relatórios do imóvel (Posso comprar?, Pronto para anunciar, Kit da
