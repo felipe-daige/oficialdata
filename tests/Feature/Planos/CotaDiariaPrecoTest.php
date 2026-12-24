@@ -51,6 +51,7 @@ test('a busca processual de preço único fora da cota é UMA consulta: um exced
 });
 
 test('revenda sai pelo preço do Gratuito, sem desconto do plano', function (string $codigo) {
+    cndFederalPelaRevenda();
     $user = contaPrecoDiaria($codigo);
     $cat = app(CatalogoFontesAvulsas::class);
     $gratuito = $cat->precoDe('cnd_federal', [], null);

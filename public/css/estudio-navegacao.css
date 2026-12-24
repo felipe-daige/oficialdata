@@ -357,6 +357,10 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
     #rail nav { gap: 0; }
     #rail .accountLinks { margin-top: 5px; padding-top: 5px; }
 }
+@media (max-width: 820px) and (580px < height <= 895px) {
+    .expanded #rail .studioSummary { margin-bottom: 4px; }
+    .studioBalance { margin-top: 4px; }
+}
 @media (min-width: 821px) and (max-height: 820px) {
     #rail :is(a, button) { min-height: 36px; }
 }

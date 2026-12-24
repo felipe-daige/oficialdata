@@ -3,6 +3,7 @@
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\Process\InputStream;
 use Symfony\Component\Process\Process;
 
 uses(RefreshDatabase::class);
@@ -27,7 +28,12 @@ it('serializa dois envios simultâneos e só permite desfazer ao criador', funct
         $dados = $argv[3] === 'lote' ? ['texto' => '52998224725'] : ['valor' => '52998224725'];
         $url = '/app/investigacao/estudio/alvos'.($argv[3] === 'lote' ? '/lote' : '');
         $request = Illuminate\Http\Request::create($url, 'POST', $dados, [], [], ['HTTP_ACCEPT' => 'application/json']);
-        $resposta = $app->make(Illuminate\Contracts\Http\Kernel::class)->handle($request);
+        $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
+        fwrite(STDERR, "pronto\n");
+        if (fgets(STDIN) !== "enviar\n") {
+            throw new RuntimeException('Largada da disputa não recebida.');
+        }
+        $resposta = $kernel->handle($request);
         Http::assertNothingSent();
         if (! $resposta->isSuccessful()) {
             throw new RuntimeException('Falha no cadastro HTTP '.$resposta->getStatusCode());
@@ -35,6 +41,7 @@ it('serializa dois envios simultâneos e só permite desfazer ao criador', funct
         echo $resposta->getContent();
         PHP;
     $processos = [];
+    $largadas = [];
     try {
         // Segurar a mesma trava até o PostgreSQL confirmar que AMBOS já chegaram a ela.
         $controle->select('select pg_advisory_lock(hashtext(?))', [$chave]);
@@ -44,20 +51,44 @@ it('serializa dois envios simultâneos e só permite desfazer ao criador', funct
                     'APP_ENV' => 'testing', 'DB_CONNECTION' => 'pgsql', 'DB_DATABASE' => $banco,
                     'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array', 'QUEUE_CONNECTION' => 'sync', 'MAIL_MAILER' => 'array',
                 ]);
+                $entrada = new InputStream;
+                $processo->setInput($entrada);
                 $processo->start();
                 $processos[] = $processo;
+                $largadas[] = $entrada;
             }
-            $limite = microtime(true) + 10;
+
+            // Cada PHP conclui o bootstrap antes de autorizar o início dos dois pedidos.
+            foreach ($processos as $processo) {
+                while (! str_contains($processo->getErrorOutput(), "pronto\n")) {
+                    $processo->checkTimeout();
+                    if (! $processo->isRunning()) {
+                        throw new RuntimeException('O PHP terminou antes da largada. '.$processo->getErrorOutput());
+                    }
+                    usleep(25000);
+                }
+            }
+            foreach ($largadas as $entrada) {
+                $entrada->write("enviar\n");
+                $entrada->close();
+            }
+
             do {
                 $esperando = $controle->scalar("select count(*) from pg_locks minha
                     join pg_locks outra using (locktype, database, classid, objid, objsubid)
                     where minha.pid = pg_backend_pid() and minha.locktype = 'advisory'
                     and minha.granted and not outra.granted");
-                if ($esperando === 2 || ! $processos[0]->isRunning() || ! $processos[1]->isRunning()) {
+                if ($esperando === 2) {
                     break;
                 }
+                foreach ($processos as $processo) {
+                    $processo->checkTimeout();
+                    if (! $processo->isRunning()) {
+                        throw new RuntimeException('O pedido terminou antes de disputar a trava. '.$processo->getErrorOutput());
+                    }
+                }
                 usleep(25000);
-            } while (microtime(true) < $limite);
+            } while (true);
         } finally {
             $controle->select('select pg_advisory_unlock(hashtext(?))', [$chave]);
         }
@@ -76,6 +107,9 @@ it('serializa dois envios simultâneos e só permite desfazer ao criador', funct
             ->and(array_column($fichas, 'desfazer'))->toHaveCount(1)
             ->and($controle->table('pessoas')->where('user_id', $admin->id)->count())->toBe(1)
             ->and($controle->table('pessoa_origens')->where('user_id', $admin->id)->count())->toBe(1);
+        foreach ($fichas as $ficha) {
+            expect(isset($ficha['desfazer']))->toBe($ficha['criada']);
+        }
     } finally {
         foreach ($processos as $processo) {
             $processo->stop();

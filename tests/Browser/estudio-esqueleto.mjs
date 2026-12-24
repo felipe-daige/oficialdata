@@ -53,6 +53,7 @@ const historico = Array.from({ length: 25 }, (_, i) => ({
     fontes: [{ chave: "cadastro_quod", resumo: "Dois telefones", detalhes: "/app/consulta/lote/" + (i + 1) }],
 }));
 const respostas = {
+    "/rede": { alvos: [], descobertas: [], cursor: "0.", recente: null, visiveis: null },
     "/consultas": { itens: fontes, minimo: 10 },
     "/consultas/fichas": { pessoas: [{ ...pessoa, historico: [] }], paginas: 1 },
     "/consultas/historico": { itens: historico, indice: fontes, paginas: 1 },
@@ -194,7 +195,7 @@ async function preparar(width, tema) {
         medicoes.push(resultado);
         assert.ok(salto <= 2, JSON.stringify(resultado));
     }
-    return { page, segurar, capturar, medir, erros, tema };
+    return { page, segurar, capturar, medir, erros, tema, width };
 }
 
 async function testarFicha({ page, segurar, capturar, medir }) {
@@ -425,7 +426,9 @@ async function testarPessoas({ page, segurar, capturar, medir }) {
     assert.match(await page.locator("#results").innerText(), /Ana Prado/);
 }
 
-async function testarEmolumentos({ page, segurar, capturar, medir }) {
+async function testarEmolumentos({ page, segurar, capturar, medir, width }) {
+    // No celular o Início não tem Registro de Imóveis.
+    if (width === 390) return;
     const tabela = segurar("/emolumentos");
     await page.goto(origem + base + "#inicio");
     await page.locator("#recent:not([aria-busy])").waitFor();
@@ -537,10 +540,11 @@ async function testarPainel({ page, segurar, capturar, medir, tema }, nome, cami
         await page.locator(prefixo + "#pedidos").evaluate(el => el.scrollIntoView({ block: "start" }));
         return capturar("pedidos", prefixo + ".relPedidos", pronta);
     };
-    const { espera, pedidos, textos } = await conferirRetorno(page, link, async () => ({
+    const { espera, pedidos, textos, ofertas } = await conferirRetorno(page, link, async () => ({
         espera: await capturar(nome, "#esDestino .wrap"),
         textos: await textosPainel(page),
         pedidos: nome === "relatorios" ? await verPedidos("#esDestino ") : null,
+        ofertas: nome === "relatorios" ? await page.locator("#esDestino .relCards h3").allTextContents() : null,
     }));
     assert.equal(await page.locator('#rail nav [aria-current="page"]').getAttribute("title"), "Pessoas");
     assert.ok(await page.locator("#studioActions button").isEnabled());
@@ -559,6 +563,9 @@ async function testarPainel({ page, segurar, capturar, medir, tema }, nome, cami
     writeFileSync(pasta + "/" + nome + "-" + page.viewportSize().width + "-" + tema + "-espera.png", Buffer.from(data, "base64"));
     const fim = await capturar(nome, ".workspace .wrap", true);
     conferirTextos(nome, textos, await textosPainel(page, true));
+    if (ofertas !== null) {
+        assert.deepEqual(ofertas, await page.locator(".workspace .relCards h3").allTextContents());
+    }
     medir(nome, espera, fim);
     if (pedidos !== null) medir("pedidos", pedidos, await verPedidos(".workspace ", true));
     if (nome === "planos") await conferirRetorno(page, page.locator('#rail a[title="Monitoramento"]'));

@@ -23,10 +23,7 @@ beforeEach(function () {
     \Illuminate\Support\Facades\Http::preventStrayRequests();
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.token', 'token-de-teste');
-    // A cota cobre fonte ORDINÁRIA: na lista e com custo nosso até `planos.reserva_ordinaria`. O
-    // exemplo era a `cnd_federal`, que é paga à InfoSimples e por isso é extraordinária (fora da cota).
-    expect(App\Support\Planos\EscadaPlanos::ordinaria('certidao_stj'))->toBeTrue()
-        ->and(App\Support\Planos\EscadaPlanos::ordinaria('cnd_federal'))->toBeFalse();
+    expect(App\Support\Planos\EscadaPlanos::ordinaria('certidao_stj'))->toBeTrue();
 });
 
 function assinanteComCotaSemSaldo(int $consultasInclusas): array
@@ -144,9 +141,10 @@ test('sem cota (plano sem a capability) o preview continua cobrando o preço che
 
 test('fonte extraordinária (paga à revenda) não gasta a cota do dia: sem cota especial, o preview cobra e bloqueia sem saldo', function () {
     [$user, $pid] = assinanteComCotaSemSaldo(consultasInclusas: 10);
-    // Desde 16/12/2026 a extraordinária barata (custo até R$ 2) cai na cota especial do mês
-    // (`EixoFranquia::ESPECIAIS`), e a `cnd_federal` é uma delas. Zerar a especial isola o que este
-    // teste prova: fora da cota do dia e sem especial, ela cobra.
+    cndFederalPelaRevenda();
+    expect(App\Support\Planos\EscadaPlanos::especial('cnd_federal'))->toBeTrue();
+
+    // A revenda é coberta pela especial mensal. Zerar esse eixo isola a cota diária.
     $plano = $user->subscription->plan;
     $plano->update(['capabilities' => array_merge((array) $plano->capabilities, ['especiais_inclusas_mes' => 0])]);
     $user = $user->fresh();

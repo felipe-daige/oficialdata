@@ -118,6 +118,7 @@ async function cenario(width, tema) {
         }
         const id = Number(path.split("/").at(-1));
         if (path === "/sincronizar") return json({ mais: false, apos: 0, alterado: false });
+        if (path === "/rede") return json({ alvos: [], descobertas: [], cursor: "0.", recente: null, visiveis: null });
         if (path === "/resumo/1") return json({ id: 1, nome: "Cobrança", layout: {}, revisao: 4, fichas: [] });
         if (path === "/resumo/1/ligacoes") return json({
             rede: { raiz: "raiz", nos: [], arestas: [] }, pistas: [], pessoas: {}, fichas: [],
@@ -579,14 +580,17 @@ async function cenario(width, tema) {
     }];
     sim.recentes = Promise.withResolvers();
     await ir("inicio");
+    // No celular o Início não mostra Casos Recentes: a lista existe, mas fica fora da tela.
     const recentesEspera = p.locator("#recent[data-esqueleto] .es-linha");
-    await recentesEspera.first().waitFor();
+    const estado = width > 760 ? "visible" : "attached";
+    await recentesEspera.first().waitFor({ state: estado });
     assert.equal(await recentesEspera.count(), 4);
-    const reservado = (await p.locator("#recent").boundingBox()).height;
+    const reservado = (await p.locator("#recent").boundingBox())?.height;
     sim.recentes.resolve();
-    await p.locator("#recent:not([aria-busy]) a").first().waitFor();
-    const carregado = (await p.locator("#recent").boundingBox()).height;
-    assert.ok(Math.abs(reservado - carregado) <= 2, `Recentes: ${reservado} para ${carregado}`);
+    await p.locator("#recent:not([aria-busy]) a").first().waitFor({ state: estado });
+    const carregado = (await p.locator("#recent").boundingBox())?.height;
+    if (width > 760) assert.ok(Math.abs(reservado - carregado) <= 2, `Recentes: ${reservado} para ${carregado}`);
+    else assert.equal(await p.locator("#recent").isVisible(), false);
     // Casos Recentes, no Início, fica como estava: o ícone do tipo de alvo.
     assert.deepEqual(await p.locator("#recent .casoAvatar").evaluateAll(els => els.map(el => el.dataset.tipo)),
         ["PF", "PJ", "veiculo", "telefone"]);

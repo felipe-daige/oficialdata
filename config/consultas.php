@@ -2323,13 +2323,14 @@ return [
          * advogado — só número, classe, assunto, órgão julgador e `movimentos`. A descoberta por
          * documento continua sendo do e-SAJ e do PJe.
          *
-         * ⚠️ **A chave pública ROTACIONA.** A anterior foi revogada e devolve
+         * ⚠️ **A chave pública ROTACIONA** (trocada de novo antes de 12/12/2026: a velha passou a dar
+         * `401`, visto pelo canário em 24/12). A anterior foi revogada e devolve
          * `unable to find apikey`. A vigente sai de `datajud-wiki.cnj.jus.br/api-publica/acesso/`.
          * Sem chave configurada a fonte nasce `pronta() === false` — nunca consulta sem credencial.
          */
         'datajud' => [
             'base_url' => env('DATAJUD_BASE_URL', 'https://api-publica.datajud.cnj.jus.br'),
-            'api_key' => env('DATAJUD_API_KEY', 'cDZHYzlZa0JadVREZDJCendQbXY6SkJlTzNjLV9TRENyQk1RdnFKZGRQdw=='),
+            'api_key' => env('DATAJUD_API_KEY', 'TXpyMllLSUJIOW84aDU4bldtY2M6ZnQxaTN0WkxRcENaanQzWU9aRGw2dw=='),
             'timeout' => (int) env('DATAJUD_TIMEOUT', 30),
             /*
              * Teto de PEÇAS do mesmo número trazidas numa consulta.

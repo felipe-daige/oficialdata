@@ -3,6 +3,7 @@
 use App\Models\ConsultaLote;
 use App\Models\Participante;
 use App\Models\SaldoTransacao;
+use App\Models\SubscriptionPlan;
 use App\Services\Accounts\CotaMembroService;
 use App\Services\Admin\TrilhaConsultasService;
 use App\Services\Consultas\Aplicabilidade\AplicabilidadeMatriz;
@@ -33,6 +34,10 @@ uses(RefreshDatabase::class);
  */
 beforeEach(function () {
     $this->seed(SubscriptionPlanSeeder::class);
+    // Desde 16/12/2026 a cota especial do mês cobre a CNDT da revenda no Profissional, e o lote
+    // sairia a R$ 0, sem linha no ledger. Estes testes são sobre o débito: a especial fica zerada.
+    $plano = SubscriptionPlan::where('codigo', 'profissional')->firstOrFail();
+    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, ['especiais_inclusas_mes' => 0])]);
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.token', 'token-de-teste');
     Bus::fake();
@@ -92,6 +97,7 @@ it('o estorno de uma consulta paga pelo assento devolve a cota dele', function (
 
     $lote = loteAvulsoDoAssento($owner, $colaborador, $membro);
     $cobrado = (float) $lote->creditos_cobrados;
+    expect($cobrado)->toBeGreaterThan(0.0);
 
     app(CotaMembroService::class)->definir($membro->fresh(), 200.00, $owner);
     $membro->refresh();

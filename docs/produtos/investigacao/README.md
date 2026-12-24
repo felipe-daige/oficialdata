@@ -7,6 +7,15 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 # Canvas de investigação — a rede de um CPF/CNPJ
 
+## Rede de Descobertas
+
+- [x] 24/12/2026 | `GET /app/investigacao/estudio/rede` traz até 12 pessoas recentes e 80 achados do histórico acessível ao titular admin. Empresa por CNPJ, endereço normalizado e imóvel por CNS e matrícula podem ligar várias fichas ao mesmo nó.
+- [x] 24/12/2026 | O Início desenha a rede em SVG ao lado dos atalhos, com o **Novo Alvo** no centro (ou a tecla /). Alvo abre a ficha, descoberta abre o resultado na gaveta e o nó em comum lista os alvos ligados. A rede cresce a cada 30 segundos e quando um lote termina, e **Ver em Lista** dá a mesma informação sem o desenho. No celular, a rede fica numa faixa antes dos atalhos, sem os resumos.
+
+A rota usa `Cache-Control: private, no-store` e `Server-Timing`. Envie `?desde=` com o cursor da última resposta. `alvos` reflete o estado atual e `descobertas` traz inclusões ou alterações. Quando a composição muda, `visiveis` lista os nós do recorte atual. `recente` identifica o último achado apresentado.
+
+Log 24/12/2026: leitura em lote do acervo da conta e atualização incremental. Os nomes dos alvos não se cobrem nem cobrem o Novo Alvo, a rede para de animar quando nada se mexe, fora da tela e com a aba oculta, e o movimento reduzido mostra a cena parada. Os sete atalhos continuam, inclusive o Imóvel Rural.
+
 ## Piloto administrativo
 
 - [x] 23/12/2026 | **Completar Ficha.** O botão no topo da ficha abre o pacote de todas as famílias, já marcado com o que falta. O que foi consultado nos últimos 30 dias fica desmarcado, com a data, e pode ser atualizado. **Tudo que Falta**, **Só na Cota** e **Nenhum** marcam rápido. A pesquisa de matrículas fica à parte em **No Cartório**, desmarcada, uma UF por pedido. Um envio só, o acompanhamento do pacote e o Próximo Passo das matrículas quando o cartório responde ([gaveta](#gaveta-de-consultas)).
@@ -265,6 +274,7 @@ A pílula de lotes atualiza o andamento na própria linha. **Mostrar** busca a l
 
 ### Adicionar Alvo
 
+- [x] 24/12/2026 | Com o teclado aberto no celular, o campo em foco rola inteiro para dentro do corpo da gaveta, com o anel de foco (`scroll-margin-block` de 4 px em `.alvoUnica .inp`). Antes ficava até meio pixel sob a borda.
 - [x] 23/12/2026 | **Gaveta única.** Novo Caso, Buscar, Adicionar Alvo e Adicionar ao Caso abrem a mesma gaveta (desenho V3). Um campo reconhece CPF, CNPJ, nome, placa, telefone e e-mail; a grade de tipos e Colar Vários ficam embaixo quando ele está vazio.
 - [x] 23/12/2026 | **Imóvel na grade.** Sete tipos em 4 + 3: CPF, CNPJ, Placa e Imóvel em cima, Telefone, E-mail e Só o Nome embaixo. Com o Imóvel escolhido, o campo vira **Matrícula do Imóvel** e a gaveta pede Estado, Cidade e Cartório pela mesma lista da consulta de matrícula, sem cotar. Cidade com um cartório só já vem com ele. **Guardar Imóvel** grava em Outros Alvos. O Novo Caso fica com seis tipos, porque o caso não nasce de um imóvel.
 - [x] 23/12/2026 | **Sócios do CNPJ.** A prévia lê o quadro societário da mesma ficha pública em cache (grátis) e mostra nome, qualificação e CPF mascarado ou CNPJ. Nada é gravado na prévia nem no cadastro: a ficha da empresa já traz os sócios sozinha e registra as empresas sócias em Pessoas na abertura. O pronto cita **N Sócios na Ficha**.

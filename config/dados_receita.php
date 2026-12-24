@@ -103,6 +103,7 @@ return [
         'certidao_tjms_inventarios' => ['municipio'],
         'certidao_tjsp_direta' => ['municipio'],
         'cnd_municipal' => ['municipio'],
+        'cnd_municipal_direta' => ['municipio'],
         'pm_sp_licenca_bombeiros' => ['municipio', 'endereco'],
         'sivisa_sp' => ['municipio'],
     ],
