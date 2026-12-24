@@ -658,6 +658,7 @@ services:
       INFOSIMPLES_TOKEN: teste-sem-acesso
       DIRECTDATA_TOKEN: teste-sem-acesso
       SOLLOS_TOKEN: teste-sem-acesso
+      APPCONSULTAAI_TOKEN: teste-sem-acesso
       CONSULTEI_API_KEY: teste-sem-acesso
       CONSULTEI_SENHA: teste-sem-acesso
       CAPSOLVER_KEY: teste-sem-acesso
