@@ -2,6 +2,8 @@
 
 namespace App\Services\Consultas\Geo;
 
+use App\Support\Cnpj;
+use App\Support\Documento;
 use InvalidArgumentException;
 
 final class DadosMapaRural
@@ -18,6 +20,7 @@ final class DadosMapaRural
                 'processo' => $p['num_processo'] ?? $p['processo'] ?? null,
                 'situacao' => $p['julgamento'] ?? null,
                 'situacao_desmatamento' => $p['sit_desmatamento'] ?? null,
+                'pessoa' => self::pessoa(...self::autuado($tema, $p)),
             ],
             'autos' => [
                 'numero' => $p['num_auto_infracao'] ?? null,
@@ -26,6 +29,7 @@ final class DadosMapaRural
                 'valor' => $p['val_auto_infracao'] ?? null,
                 'infracao' => $p['des_infracao'] ?? $p['des_auto_infracao'] ?? null,
                 'situacao' => ($p['sit_cancelado'] ?? null) === 'S' ? 'Cancelado' : ($p['ds_sit_auto_aie'] ?? null),
+                'pessoa' => self::pessoa(...self::autuado($tema, $p)),
             ],
             'ucs' => [
                 'nome' => $p['nome_uc'] ?? null, 'categoria' => $p['categoria'] ?? null,
@@ -46,6 +50,54 @@ final class DadosMapaRural
                 'area_informada_km2' => $p['area_km'] ?? null,
             ],
         };
+    }
+
+    /**
+     * Nome e documento de quem o órgão registrou no embargo ou no auto.
+     *
+     * O documento sai só com dígitos (ou as 14 posições do CNPJ alfanumérico) e precisa fechar o
+     * verificador; nulo, curto ou inválido vira null. O valor inteiro serve apenas para agrupar na
+     * memória da consulta: o bloco recebe o que `pessoa()` devolve, com o CPF mascarado.
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    public static function autuado(string $tema, array $p): array
+    {
+        [$nome, $documento] = match ($tema) {
+            'embargos' => [$p['nome_embargado'] ?? $p['autuado'] ?? null, $p['cpf_cnpj_embargado'] ?? $p['cpf_cnpj'] ?? null],
+            'autos' => [$p['nome_infrator'] ?? null, $p['cpf_cnpj_infrator'] ?? null],
+        };
+        $nome = trim((string) preg_replace('/\s+/u', ' ', (string) $nome));
+        $documento = Documento::normalizar(is_scalar($documento) ? (string) $documento : '');
+
+        return [$nome === '' ? null : $nome, Documento::valido($documento) ? $documento : null];
+    }
+
+    /**
+     * A pessoa como ela vai ao resultado. CNPJ é dado de empresa publicado pelo órgão e sai
+     * completo. CPF de terceiro sai só com os seis dígitos do meio (`***.456.789-**`).
+     */
+    public static function pessoa(?string $nome, ?string $documento): ?array
+    {
+        if ($nome === null && $documento === null) {
+            return null;
+        }
+        $pj = strlen((string) $documento) === 14;
+
+        return [
+            'nome' => $nome,
+            'documento' => match (true) {
+                $documento === null => null,
+                $pj => Cnpj::formatar($documento),
+                default => self::cpfMascarado($documento),
+            },
+            'tipo' => $documento === null ? null : ($pj ? 'PJ' : 'PF'),
+        ];
+    }
+
+    private static function cpfMascarado(string $cpf): string
+    {
+        return '***.'.substr($cpf, 3, 3).'.'.substr($cpf, 6, 3).'-**';
     }
 
     private static function dataArcGis(mixed $valor): ?string

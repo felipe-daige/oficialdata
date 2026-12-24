@@ -10,18 +10,18 @@ $camadas = [
         'servidor' => 'ibama', 'tipo' => 'arcgis', 'orgao' => 'Ibama', 'rotulo' => 'Embargos do Ibama',
         'url' => $ibama.'01_Publicacoes_Bases/adm_embargos_ibama_a/FeatureServer/0/query',
         'camada' => 'adm_embargos_ibama_a', 'geometria' => 'Shape', 'documento' => 'cpf_cnpj_embargado',
-        'campos' => ['objectid', 'num_tad', 'serie_tad', 'uf', 'municipio', 'nome_imovel', 'cpf_cnpj_embargado', 'dat_embargo', 'qtd_area_embargada', 'qtd_area_desmatada', 'des_infracao', 'des_tad', 'sit_desmatamento', 'num_processo', 'num_auto_infracao', 'num_latitude_tad', 'num_longitude_tad', 'dat_ult_alteracao'],
+        'campos' => ['objectid', 'num_tad', 'serie_tad', 'uf', 'municipio', 'nome_imovel', 'nome_embargado', 'cpf_cnpj_embargado', 'dat_embargo', 'qtd_area_embargada', 'qtd_area_desmatada', 'des_infracao', 'des_tad', 'sit_desmatamento', 'num_processo', 'num_auto_infracao', 'num_latitude_tad', 'num_longitude_tad', 'dat_ult_alteracao'],
     ],
     'ibama_autos' => [
         'servidor' => 'ibama', 'tipo' => 'arcgis', 'orgao' => 'Ibama', 'rotulo' => 'Autos de infração do Ibama',
         'url' => $ibama.'app_dadosabertos/adm_auto_infracao_p/FeatureServer/0/query',
         'camada' => 'adm_auto_infracao_p', 'geometria' => 'Shape', 'documento' => 'cpf_cnpj_infrator',
-        'campos' => ['objectid', 'num_auto_infracao', 'ser_auto_infracao', 'tipo_auto', 'val_auto_infracao', 'des_auto_infracao', 'dat_hora_auto_infracao', 'municipio', 'uf', 'num_processo', 'des_infracao', 'gravidade_infracao', 'ds_sit_auto_aie', 'sit_cancelado', 'cpf_cnpj_infrator', 'qt_area', 'num_longitude_auto', 'num_latitude_auto'],
+        'campos' => ['objectid', 'num_auto_infracao', 'ser_auto_infracao', 'tipo_auto', 'val_auto_infracao', 'des_auto_infracao', 'dat_hora_auto_infracao', 'municipio', 'uf', 'num_processo', 'des_infracao', 'gravidade_infracao', 'ds_sit_auto_aie', 'sit_cancelado', 'nome_infrator', 'cpf_cnpj_infrator', 'qt_area', 'num_longitude_auto', 'num_latitude_auto'],
     ],
     'icmbio_embargos' => [
         'servidor' => 'inde', 'tipo' => 'wfs', 'orgao' => 'ICMBio', 'rotulo' => 'Embargos do ICMBio',
         'url' => $inde, 'camada' => 'ICMBio:embargos_icmbio', 'geometria' => 'the_geom', 'documento' => 'cpf_cnpj',
-        'campos' => ['numero_emb', 'serie', 'numero_ai', 'cpf_cnpj', 'tipo_infra', 'nome_uc', 'cnuc', 'municipio', 'uf', 'data', 'ano', 'area', 'processo', 'julgamento', 'desc_inf_1', 'desc_san_1'],
+        'campos' => ['numero_emb', 'serie', 'numero_ai', 'autuado', 'cpf_cnpj', 'tipo_infra', 'nome_uc', 'cnuc', 'municipio', 'uf', 'data', 'ano', 'area', 'processo', 'julgamento', 'desc_inf_1', 'desc_san_1'],
     ],
     'icmbio_ucs' => [
         'servidor' => 'inde', 'tipo' => 'wfs', 'orgao' => 'ICMBio', 'rotulo' => 'Unidades de conservação federais',

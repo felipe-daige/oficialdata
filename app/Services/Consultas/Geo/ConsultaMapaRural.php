@@ -4,11 +4,15 @@ namespace App\Services\Consultas\Geo;
 
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\Providers\SicarWfsProvider;
+use App\Support\Cnpj;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 final class ConsultaMapaRural
 {
     private const LIMITE_FEICOES = 50;
+
+    private const LIMITE_PESSOAS = 30;
 
     public const TEMAS = [
         'embargos' => 'Embargo',
@@ -18,6 +22,9 @@ final class ConsultaMapaRural
         'prodes' => 'Desmatamento (PRODES)',
         'cars' => 'CAR sobreposto',
     ];
+
+    /** Embargos e autos que caíram no imóvel, com o documento inteiro só durante a consulta. */
+    private array $vinculos = [];
 
     public function consultar(string $entrada): RespostaProvider
     {
@@ -85,6 +92,7 @@ final class ConsultaMapaRural
             'terras_indigenas' => [$camadas['funai_tis']],
         ];
         $temas = [];
+        $this->vinculos = [];
         foreach ($fontes as $tema => $camadasDoTema) {
             $temas[$tema] = $this->consultarTema($tema, $camadasDoTema, $car, $poligono, $simplificado, $area, $grade, $orcamento);
         }
@@ -98,7 +106,9 @@ final class ConsultaMapaRural
             default => 'Consulta concluída nas camadas públicas selecionadas.',
         };
 
-        return $this->resposta($status, $mensagem, compact('imovel', 'temas', 'parcial'), $orcamento, true);
+        $pessoas = $this->pessoas($temas);
+
+        return $this->resposta($status, $mensagem, compact('imovel', 'temas', 'pessoas', 'parcial'), $orcamento, true);
     }
 
     private function consultarTema(
@@ -125,7 +135,10 @@ final class ConsultaMapaRural
                     if ($registro === null) {
                         continue;
                     }
-                    [$dados, $geometria, $indices] = $registro;
+                    [$dados, $geometria, $indices, $autuado] = $registro;
+                    if ($autuado !== null) {
+                        $this->vinculos[] = [$tema, ...$autuado, $dados];
+                    }
                     $estimativa = $this->estimativa($indices, $grade, $area);
                     if ($tema !== 'autos') {
                         $dados += $estimativa;
@@ -185,11 +198,8 @@ final class ConsultaMapaRural
 
     private function lerCamada(array $camada, string $tema, Poligono $simples, Poligono $original, OrcamentoGeo $orcamento): array
     {
-        // A busca espacial não precisa dos documentos de embargados ou infratores.
-        if (isset($camada['documento'])) {
-            $camada['campos'] = array_values(array_diff($camada['campos'], [$camada['documento']]));
-        }
-
+        // Desde 24/12/2026 a busca espacial pede o documento de embargados e infratores: a seção
+        // de pessoas do imóvel agrupa por ele. O CPF sai mascarado em DadosMapaRural::pessoa().
         return match ($camada['tipo']) {
             'arcgis' => $tema === 'autos'
                 ? (new LeitorArcGis($camada, $orcamento))->porBbox($original->bbox())
@@ -204,6 +214,7 @@ final class ConsultaMapaRural
         $arcgis = $camada['tipo'] === 'arcgis';
         $p = $feicao[$arcgis ? 'attributes' : 'properties'];
         $dados = DadosMapaRural::daFeicao($tema, $camada['orgao'], $p);
+        $autuado = in_array($tema, ['embargos', 'autos'], true) ? DadosMapaRural::autuado($tema, $p) : null;
         if ($tema === 'cars' && SicarWfsProvider::normalizarCar((string) ($dados['codigo'] ?? '')) === $car) {
             return null;
         }
@@ -215,7 +226,7 @@ final class ConsultaMapaRural
             $ponto = [(float) $g['x'], (float) $g['y']];
             Poligono::validarPonto(...$ponto);
 
-            return $imovel->contem(...$ponto) ? [$dados, ['type' => 'Point', 'coordinates' => $ponto], []] : null;
+            return $imovel->contem(...$ponto) ? [$dados, ['type' => 'Point', 'coordinates' => $ponto], [], $autuado] : null;
         }
 
         $geometria = $arcgis ? Poligono::deArcGis((array) ($g['rings'] ?? [])) : new Poligono($g);
@@ -224,7 +235,76 @@ final class ConsultaMapaRural
             return null;
         }
 
-        return [$dados, $geometria, $indices];
+        return [$dados, $geometria, $indices, $autuado];
+    }
+
+    /**
+     * Uma linha por pessoa: CNPJ agrupa pela raiz, CPF pelo número inteiro e, sem documento
+     * válido, pelo nome. O CPF inteiro só existe como chave deste agrupamento e sai da lista.
+     */
+    private function pessoas(array $temas): array
+    {
+        $grupos = [];
+        $semIdentificacao = 0;
+        foreach ($this->vinculos as [$tema, $nome, $documento, $dados]) {
+            $pj = strlen((string) $documento) === 14;
+            $chave = match (true) {
+                $pj => 'PJ'.substr($documento, 0, 8),
+                $documento !== null => 'PF'.$documento,
+                $nome !== null => 'NOME'.Str::upper(Str::ascii($nome)),
+                default => null,
+            };
+            if ($chave === null) {
+                $semIdentificacao++;
+
+                continue;
+            }
+            $pessoa = DadosMapaRural::pessoa($nome, $documento);
+            $grupo = $grupos[$chave] ?? [
+                'nomes' => [], 'tipo' => $pessoa['tipo'],
+                'documento' => $pj ? substr(Cnpj::formatar($documento), 0, 10) : $pessoa['documento'],
+                'estabelecimentos' => [], 'embargos' => 0, 'autos' => 0, 'mais_recente' => null, 'valor_autos' => null,
+            ];
+            if ($nome !== null) {
+                $grupo['nomes'][$nome] = ($grupo['nomes'][$nome] ?? 0) + 1;
+            }
+            if ($pj) {
+                $grupo['estabelecimentos'][$pessoa['documento']] = true;
+            }
+            $grupo[$tema]++;
+            $grupo['mais_recente'] = max($grupo['mais_recente'], $dados['data']);
+            // Auto cancelado continua contado, mas não soma valor devido.
+            if ($tema === 'autos' && is_numeric($dados['valor']) && $dados['situacao'] !== 'Cancelado') {
+                $grupo['valor_autos'] = round(($grupo['valor_autos'] ?? 0) + (float) $dados['valor'], 2);
+            }
+            $grupos[$chave] = $grupo;
+        }
+
+        $lista = array_map(function (array $g) {
+            // O nome mais frequente representa o grupo; no empate, o primeiro lido.
+            arsort($g['nomes']);
+            $estabelecimentos = array_keys($g['estabelecimentos']);
+            sort($estabelecimentos);
+
+            $nome = array_key_first($g['nomes']);
+
+            // Chave de array numérica volta como int: o nome sai sempre como texto.
+            return ['nome' => $nome === null ? null : (string) $nome, 'tipo' => $g['tipo'], 'documento' => $g['documento'],
+                'estabelecimentos' => $estabelecimentos] + $g;
+        }, array_values($grupos));
+        usort($lista, fn ($a, $b) => [$b['embargos'] + $b['autos'], $b['mais_recente']] <=> [$a['embargos'] + $a['autos'], $a['mais_recente']]
+            ?: strcmp((string) $a['nome'], (string) $b['nome']));
+        $lista = array_map(fn ($pessoa) => array_diff_key($pessoa, ['nomes' => true]), $lista);
+
+        $this->vinculos = [];
+
+        return [
+            'total' => count($lista),
+            'lista' => array_slice($lista, 0, self::LIMITE_PESSOAS),
+            'omitidas' => max(0, count($lista) - self::LIMITE_PESSOAS),
+            'sem_identificacao' => $semIdentificacao,
+            'faltantes' => [...$temas['embargos']['faltantes'], ...$temas['autos']['faltantes']],
+        ];
     }
 
     private function estimativa(array $cobertura, array $grade, float $area, bool $temFeicao = true): array

@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 24/12/2026 | [Pessoas com embargo ou auto dentro do imóvel](provedores/geo-publico/README.md#pessoas-com-embargo-ou-auto-dentro-do-imóvel) no mapa rural: nome, CNPJ pela raiz ou CPF mascarado, contagens, data e valor dos autos. Fonte segue fechada.
 - [x] 24/12/2026 | [Ajustes no mapa rural após a prova real](provedores/geo-publico/README.md#mapa-da-propriedade) com recortes pelo ano PRODES e indicação da resolução de sobreposição.
 - [x] 24/12/2026 | [Mapa da propriedade rural pelo CAR](provedores/geo-publico/README.md#mapa-da-propriedade) com cruzamentos ambientais, áreas estimadas e fonte fechada até a prova real.
 - [x] 24/12/2026 | [Mapas públicos e consulta ambiental por documento](provedores/geo-publico/README.md) com abrangência por raiz ou estabelecimento e fonte fechada até a prova real.

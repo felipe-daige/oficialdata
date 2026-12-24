@@ -118,6 +118,25 @@ feições por tema, com até 200 vértices cada. As contagens e estimativas usam
 obtida. Geometrias que excedem o limite de redução são sinalizadas e omitidas da visualização.
 O comprovante segue o regime do motor para sucesso e CAR não encontrado.
 
+### Pessoas com embargo ou auto dentro do imóvel
+
+Desde 24/12/2026 a busca espacial de embargos (Ibama `nome_embargado`/`cpf_cnpj_embargado`,
+ICMBio `autuado`/`cpf_cnpj`) e de autos (Ibama `nome_infrator`/`cpf_cnpj_infrator`) pede nome e
+documento. Cada feição desses temas leva `pessoa` com nome, documento exibível e tipo. O bloco
+ganha `pessoas`: uma linha por pessoa com nome, documento, embargos e autos dentro do imóvel,
+data mais recente e soma do valor dos autos não cancelados, ordenada por número de registros,
+até 30 linhas com a contagem do resto. CNPJ agrupa pela raiz e lista os estabelecimentos.
+CPF agrupa pelo número inteiro. Sem documento válido, a linha usa o nome. O resumo ganha
+"Pessoas com embargo ou auto no imóvel" e segue a regra de base faltante: nunca "nenhuma" com
+embargo ou auto sem resposta.
+
+O documento chega com ou sem pontuação e só vale com 11 ou 14 posições e verificador correto.
+Nulo, curto ou inválido fica sem documento. Registro sem nome e sem documento entra só na
+contagem de não identificados. O CNPJ sai completo porque identifica empresa e é publicado pelo
+órgão. O CPF de terceiro sai como `***.456.789-**`, só com os seis dígitos do meio, porque o
+cliente consulta o imóvel, não a pessoa, e a LGPD pede o mínimo necessário. O número inteiro
+só existe na memória da consulta para agrupar e nunca vai ao bloco, à ficha ou à tela.
+
 ## Progresso
 
 - [x] 24/12/2026: leitores, catálogo, canários, provider e consulta por documento com escopo PJ.
@@ -126,4 +145,5 @@ O comprovante segue o regime do motor para sucesso e CAR não encontrado.
 - [x] 24/12/2026: cruzamento por CAR, grade de sobreposição, resumo e comprovante do mapa rural.
 - [x] 24/12/2026: a prova real reportada pela equipe confirmou os cruzamentos de embargos, autos, PRODES, UC e TI.
 - [x] 24/12/2026: recortes pelo ano PRODES e resolução da grade na ficha quando a feição toca o imóvel sem cobrir pontos.
+- [x] 24/12/2026: seção de pessoas com embargo ou auto dentro do imóvel, com CPF mascarado.
 - [ ] Liberar a fonte após validar as correções. Reiniciar as filas no deploy aprovado.
