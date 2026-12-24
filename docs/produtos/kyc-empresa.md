@@ -25,8 +25,10 @@ prazo: [KYC de empresa: API](../plataforma/api/kyc-empresa.md).
 - [x] API, tela, prazo por CNPJ com devolução ao saldo
 - [ ] Smoke pago (só com OK do Felipe) e abertura
 - [ ] Fila própria, a decidir antes de abrir
+- [ ] Veredito por CNPJ na tela do lote, antes de abrir (hoje, cards por fonte)
 - [ ] Módulos sócios e protestos; trabalhista completo (CEAT)
 
 ## Log de progresso
 
 - 23/12/2026: API e tela construídas, só admin. Nenhum smoke de ponta a ponta.
+- 23/12/2026: revisão final: matriz e filial na mesma lista, parte INDETERMINADO devolvida, piso por parte em toda faixa, estorno igual ao cobrado ao centavo, volume da equipe inteira e orçamento da API com a regra do depósito.
