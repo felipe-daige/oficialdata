@@ -173,6 +173,7 @@ async function testarTextos() {
     };
     const respostas = {
         "/lista": dados.lista, "/sincronizar": dados.sincronizar, "/caso/1": caso,
+        "/rede": { alvos: [], descobertas: [], cursor: "0.", recente: null, visiveis: null },
         ["/ficha/" + pessoa.id]: dados.ficha[pessoa.id], ["/catalogo/" + pessoa.id]: dados.catalogoFicha,
         ["/perfil/" + pessoa.id]: caso, "/consultas": { itens: dados.catalogo.PF, minimo: 10 },
         "/consultas/fichas": { pessoas: [{ ...pessoa, historico: [] }], paginas: 1 },

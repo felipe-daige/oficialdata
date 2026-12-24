@@ -16,44 +16,8 @@ window.estudioAcervo = function ({
     setHeader,
     invalidar,
 }) {
-    // Pessoa e empresa saíram do mapa de ícones (20/12) e ficam na identidade. Sem esta troca a arte
-    // gerava <path d="undefined">. O documento genérico segura qualquer outra chave ausente.
+    // A gravura da gaveta de vínculos usa os traços da identidade compartilhada.
     const traco = (k) => paths[k] || identidadeEstudio.desenho(k) || paths.doc;
-    const art =
-        '<svg class="art" viewBox="0 0 360 240" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"><g fill="none" stroke="currentColor" opacity=".24"><circle cx="235" cy="121" r="76" stroke-dasharray="3 5"/><circle cx="235" cy="121" r="120"/><circle cx="235" cy="121" r="156" stroke-dasharray="2 6"/><path d="M0 0 131 61 235 121 186 202 64 149 131 61 195 -20M131 61 287 43 348 165 186 202 248 263M287 43 382 65M235 121 395 233M186 202 80 263M287 43 260 -10"/></g><path d="M131 61 235 121 287 43M235 121 186 202M235 121 348 165" stroke="currentColor" fill="none" stroke-width="1.7"/>' +
-        [
-            [64, 149],
-            [348, 165],
-            [128, 177],
-            [287, 43],
-            [131, 61],
-            [186, 202],
-            [235, 121],
-        ]
-            .map(
-                ([x, y], j) =>
-                    '<g transform="translate(' +
-                    x +
-                    " " +
-                    y +
-                    ')"><circle r="' +
-                    [4, 6, 3, 18, 19, 17, 31][j] +
-                    '" fill="' +
-                    (j === 6 ? "#195fe1" : "var(--paper)") +
-                    '" stroke="currentColor" stroke-width="1.5"/>' +
-                    (j > 2
-                        ? '<g transform="scale(' +
-                          (j === 6 ? 1.35 : 0.85) +
-                          ') translate(-12 -12)" stroke="' +
-                          (j === 6 ? "white" : "currentColor") +
-                          '" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="' +
-                          traco(["empresa", "pin", "telefone", "pessoa"][j - 3]) +
-                          '"/></g>'
-                        : "") +
-                    "</g>",
-            )
-            .join("") +
-        "</svg>";
     const engraving = (drawing) =>
         '<svg class="engraving" aria-hidden="true" viewBox="0 0 108 90" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round">' +
         drawing +
@@ -187,7 +151,7 @@ window.estudioAcervo = function ({
         peoplePage = 1,
         peopleType = "",
         peopleQuery = "";
-    let registro;
+    let registro, sairRede;
     const consultas = window.estudioConsultas({
         api, icon, paths, esc, toast, root, fmt, queryPeople, invalidar,
         objetivos: consultasAvulsas,
@@ -200,7 +164,7 @@ window.estudioAcervo = function ({
     });
     const casos = window.estudioCasos({
         api, esc, icon, invalidar, toast, day, field, caseIdentity, compactDocument, normalizeText, consultas, goals,
-        primeiroCaso: () => inicioInvestigacao(true),
+        primeiroCaso: inicioInvestigacao,
     });
     window.estudioAcervo.alvos = {
         consultarPessoa: consultas.consultarPessoa,
@@ -214,6 +178,8 @@ window.estudioAcervo = function ({
     function leave() {
         epoch++;
         casos.sair();
+        sairRede?.();
+        sairRede = null;
         clearTimeout(delay);
         closePanel();
         root.hidden = true;
@@ -224,31 +190,37 @@ window.estudioAcervo = function ({
         return `<svg aria-hidden="true" style="position:absolute;width:0;height:0"><defs><linearGradient id="manila" x2="0%" y2="100%"><stop stop-color="#ffe198"/><stop offset="1" stop-color="#f4bb55"/></linearGradient></defs></svg>
  <div class="wrap page" id="workspace"></div>`;
     }
-    function inicioInvestigacao(primeiroCaso = false) {
-        const titulo = "Quem você quer investigar?";
-        const adicionar = action("addTarget", icon("plus") + "Adicionar Alvo", primeiroCaso ? "primary" : "alvoInicio",
-            'aria-haspopup="dialog"');
-        const objetivos = consultasAvulsas.map((g, i) => {
-            const texto = primeiroCaso
-                ? `<span class="casoObjetivo">${icon(g.icon)}</span>${pair(tituloEstudio(g.title), g.hint)}`
-                : icon(g.icon) + g.nome;
-            return action("goal:" + i, texto, "", `data-goal="${g.key}"`);
-        }).join("");
-        const dica = primeiroCaso ? "CPF, CNPJ, placa, telefone ou nome" : "Nome, CPF ou CNPJ";
-        const botao = primeiroCaso ? "" : '<button class="primary">Buscar ' + arrow + "</button>";
-        const busca = `<form id="quick">${field(dica, "target", botao)}${primeiroCaso ? adicionar : ""}</form>`;
-        if (primeiroCaso) return `<section class="casosInicio"><h2>${titulo}</h2>
+    function inicioInvestigacao() {
+        const objetivos = consultasAvulsas.map((g, i) => action("goal:" + i,
+            `<span class="casoObjetivo">${icon(g.icon)}</span>${pair(tituloEstudio(g.title), g.hint)}`,
+            "", `data-goal="${g.key}"`)).join("");
+        const adicionar = action("addTarget", icon("plus") + "Adicionar Alvo", "primary", 'aria-haspopup="dialog"');
+        return `<section class="casosInicio"><h2>Quem você quer investigar?</h2>
             <p>Comece com um dado. O caso junta tudo o que for achado.</p>
-            ${busca}<div class="goals">${objetivos}</div></section>`;
-        return `<div class="hero">${art}<div class="alvoCabecalho"><h1>${titulo}</h1>${adicionar}</div>
-            ${busca}<div class="chips goals">${objetivos}</div></div>`;
+            <form id="quick">${field("CPF, CNPJ, placa, telefone ou nome", "target")}${adicionar}</form>
+            <div class="goals">${objetivos}</div></section>`;
     }
     function home() {
-        return `${inicioInvestigacao()}
- <div class="registry">${heading("Registro de Imóveis <span>ONR</span>", action("fees:3", "Ver emolumentos " + icon("arrow")))}
- <div class="shortcuts">${property.map(([title, sub], i) => action("fees:" + i, drawings[i] + pair(title, sub), "service")).join("")}</div></div>
- <div class="cols"><div>${heading("Casos Recentes", link("#casos", "Ver todos " + arrow))}<div class="box" id="recent" aria-live="polite"></div></div>
- <div class="features">${heading("Consultas em Destaque", link("#consultas", "Ver Todas " + arrow))}<div class="box">${highlights.map(([title, sub, file], i) => action("highlight:" + i, `<span class="provider"><img src="${file}" alt=""></span>` + pair(title, sub) + arrow, "line")).join("")}</div></div></div>`;
+        // Os atalhos fáceis continuam todos, inclusive o Imóvel Rural.
+        const objetivos = consultasAvulsas.map((g, i) => action("goal:" + i,
+            `<span class="inicioRedeIcone">${icon(g.icon)}</span>${esc(g.nome)}`, "", `data-goal="${g.key}"`)).join("");
+        const botao = '<button class="primary">Investigar</button>';
+        const emolumentos = action("fees:3", "Ver Emolumentos " + arrow);
+        const imoveis = property.map(([titulo, detalhe], i) => action("fees:" + i,
+            `<span class="inicioRegistroIcone">${icon(["home", "doc", "certificate"][i])}</span>${pair(titulo, detalhe)}${arrow}`, "line")).join("");
+        const destaques = highlights.map(([titulo, detalhe, arquivo], i) => action("highlight:" + i,
+            `<span class="provider"><img src="${arquivo}" alt=""></span>${pair(titulo, detalhe)}${arrow}`, "line")).join("");
+        return `<div class="inicioRede">
+            <section><h1>Quem você quer investigar?</h1><form id="quick">${field("Nome, CPF ou CNPJ", "target", botao)}</form></section>
+            ${estudioRedeInicio.montagem()}
+            <section class="inicioRedeObjetivos"><h2>O Que Você Quer Saber</h2><div class="goals">${objetivos}</div></section>
+            <section class="inicioRedeAgora"><h2>Agora na Sua Rede</h2><div data-rede-agora aria-live="polite"></div></section>
+        </div>
+        <div class="inicioRedeResumo">
+            <section>${heading("Casos Recentes", link("#casos", "Ver Todos " + arrow))}<div class="box" id="recent" aria-live="polite"></div></section>
+            <section>${heading("Registro de Imóveis", emolumentos)}<div class="box">${imoveis}</div></section>
+            <section>${heading("Consultas em Destaque", link("#consultas", "Ver Todas " + arrow))}<div class="box">${destaques}</div></section>
+        </div>`;
     }
     const phoneLabel = (value) => value.replace(/^(\d{2})(\d{4,5})(\d{4})$/, "($1) $2-$3");
     function caseIdentity(c) {
@@ -526,6 +498,11 @@ window.estudioAcervo = function ({
                 $("#search").value = peopleQuery;
                 return peopleList();
             }
+            main.classList.add("inicioRedePagina");
+            sairRede = estudioRedeInicio.ligar({
+                area: $(".redeInicio"), agora: $("[data-rede-agora]"), api, esc, icon,
+                consultarPessoa: consultas.consultarPessoa, observarLotes: consultas.observarLotes,
+            });
             return recentCases();
         } catch (e) {
             if (turn === epoch)

@@ -53,6 +53,7 @@ const historico = Array.from({ length: 25 }, (_, i) => ({
     fontes: [{ chave: "cadastro_quod", resumo: "Dois telefones", detalhes: "/app/consulta/lote/" + (i + 1) }],
 }));
 const respostas = {
+    "/rede": { alvos: [], descobertas: [], cursor: "0.", recente: null, visiveis: null },
     "/consultas": { itens: fontes, minimo: 10 },
     "/consultas/fichas": { pessoas: [{ ...pessoa, historico: [] }], paginas: 1 },
     "/consultas/historico": { itens: historico, indice: fontes, paginas: 1 },
@@ -194,7 +195,7 @@ async function preparar(width, tema) {
         medicoes.push(resultado);
         assert.ok(salto <= 2, JSON.stringify(resultado));
     }
-    return { page, segurar, capturar, medir, erros, tema };
+    return { page, segurar, capturar, medir, erros, tema, width };
 }
 
 async function testarFicha({ page, segurar, capturar, medir }) {
@@ -425,7 +426,9 @@ async function testarPessoas({ page, segurar, capturar, medir }) {
     assert.match(await page.locator("#results").innerText(), /Ana Prado/);
 }
 
-async function testarEmolumentos({ page, segurar, capturar, medir }) {
+async function testarEmolumentos({ page, segurar, capturar, medir, width }) {
+    // No celular o Início não tem Registro de Imóveis.
+    if (width === 390) return;
     const tabela = segurar("/emolumentos");
     await page.goto(origem + base + "#inicio");
     await page.locator("#recent:not([aria-busy])").waitFor();
