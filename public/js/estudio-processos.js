@@ -292,13 +292,11 @@ async function api(path, data = null, method = data ? "POST" : "GET") {
 async function flag(ci, fields) {
     return api(pathOf(ci, "marcas"), fields, "PUT");
 }
+// O inteiro teor chega só na leitura. A falha volta para a gaveta, que mostra o aviso no corpo.
 async function readFull(id) {
     const e = records[id];
     if (!e || e.full) return e;
-    const turn = generation;
-    const row = await api("/atos?" + new URLSearchParams({ processo: e.ci, ato: e.ref }));
-    if (!row || turn !== generation) return null;
-    acceptRows([row], true);
+    acceptRows([await read("/atos?" + new URLSearchParams({ processo: e.ci, ato: e.ref }), null, false)], true);
     return e;
 }
 function textOf(e) {
@@ -535,17 +533,28 @@ function acoesProcessos(corpo) {
     }
     return pe;
 }
-function pop(title, html, cls = "", controls = "") {
-    hideToast();
-    if (gavetaQuadro.el.open) suspenderPainel();
-    const corpo = document.createElement("div");
-    corpo.className = "modoEstudio";
-    corpo.innerHTML = controls + html;
+function modoGaveta(cls) {
     painelProcessos.className = "gaveta painelProcessos " + cls;
     const registrar = painelProcessos.classList.contains("registrar");
     const comecar = painelProcessos.classList.contains("comecar");
-    const apoio = comecar ? "Começar" : registrar ? "Registrar" : "Ver um Item";
-    const selo = estudioModos.selo(comecar ? "plus" : registrar ? "registro" : "processo");
+    return {
+        apoio: comecar ? "Começar" : registrar ? "Registrar" : "Ver um Item",
+        selo: estudioModos.selo(comecar ? "plus" : registrar ? "registro" : "processo"),
+    };
+}
+function corpoGaveta(html) {
+    const corpo = document.createElement("div");
+    corpo.className = "modoEstudio";
+    corpo.innerHTML = html;
+    return corpo;
+}
+function pop(title, html, cls = "", controls = "") {
+    // Outra gaveta aberta no meio da espera vence a resposta que ainda vem.
+    if (!abrindoPedida) gavetaPedida = null;
+    hideToast();
+    if (gavetaQuadro.el.open) suspenderPainel();
+    const corpo = corpoGaveta(controls + html);
+    const { apoio, selo } = modoGaveta(cls);
     gavetaProcessos.abrir({
         titulo: title, apoio, tamanho: "menor", selo,
         corpo, pe: acoesProcessos(corpo),
@@ -553,8 +562,93 @@ function pop(title, html, cls = "", controls = "") {
     corpo.querySelector("[autofocus]")?.focus({ preventScroll: true });
     return corpo;
 }
+// No esqueleto da gaveta, o texto que a tela já conhece marca cada linha.
+// Ela vira uma barra da mesma largura antes da pintura, e o corpo não salta na troca.
+let formasGaveta = { origem: 2, cobertura: 2, documento: { titulo: 1, resumo: 1, corpo: 4 } };
+function barrasNoLugar(raiz) {
+    const faixa = document.createRange();
+    for (const el of raiz.querySelectorAll("[data-linhas]")) {
+        faixa.selectNodeContents(el);
+        const linhas = [];
+        for (const r of faixa.getClientRects()) {
+            const ultima = linhas.at(-1);
+            if (ultima && Math.abs(ultima.top - r.top) < 4) ultima.right = Math.max(ultima.right, r.right);
+            else if (r.width) linhas.push({ top: r.top, left: r.left, right: r.right });
+        }
+        el.innerHTML = linhas.map((l) => esProcessos.barra(Math.round(l.right - l.left))).join("<br>");
+        el.removeAttribute("data-linhas");
+    }
+}
+// Marca um texto conhecido para virar barras na espera.
+const dadoEspera = (texto, espera) => espera ? ` data-linhas>${esc(texto)}` : `>${esc(texto)}`;
+// Troca o corpo e o rodapé da gaveta aberta, sem fechar e reabrir.
+function trocarGaveta(title, html, cls = "") {
+    const antes = painelProcessos.className;
+    const { apoio, selo } = modoGaveta(cls);
+    if (antes !== painelProcessos.className) painelProcessos.querySelector(".gt .selo").replaceChildren(selo);
+    const titulo = painelProcessos.querySelector(".gt h2");
+    if (titulo.textContent !== title) titulo.textContent = title;
+    const corpo = corpoGaveta(html);
+    gavetaProcessos.atualizar({ apoio, corpo, pe: acoesProcessos(corpo) });
+    corpo.querySelector("[autofocus]")?.focus({ preventScroll: true });
+    return corpo;
+}
 function closePop() {
     gavetaProcessos.dispensar();
+}
+// Uma gaveta que depende de um pedido. Se a resposta chegar em 180 ms, ela
+// abre pronta. Senão, abre com o título e o corpo em esqueleto, e só o corpo
+// troca quando o dado chega. Um segundo clique no mesmo item é ignorado.
+let gavetaPedida = null, manterGaveta = false, abrindoPedida = false;
+async function gavetaComDado(chave, { titulo, cls = "", nome = titulo, pedido, esqueleto, mostrar, refazer }) {
+    if (gavetaPedida === chave) return;
+    gavetaPedida = chave;
+    const vista = view;
+    // Vinda de outra gaveta, como o Ato de Origem de um compromisso, a troca é no lugar.
+    let aberta = painelProcessos.open;
+    // A gaveta fica fechada até a primeira abertura. O aviso precisa de um lugar no documento.
+    if (!painelProcessos.isConnected) document.body.append(painelProcessos);
+    let desenhada = false;
+    function abrir(title, html, c = cls) {
+        abrindoPedida = true;
+        try {
+            return aberta && painelProcessos.open ? trocarGaveta(title, html, c) : pop(title, html, c);
+        } finally {
+            abrindoPedida = false;
+        }
+    }
+    try {
+        await esProcessos.aguardar(painelProcessos, Promise.resolve().then(pedido), {
+            nome,
+            atual: () => gavetaPedida === chave && view === vista && (!aberta || painelProcessos.open),
+            desenhar() {
+                const aviso = painelProcessos.querySelector(":scope > .es-leitor");
+                const corpo = abrir(titulo, esqueleto());
+                aberta = desenhada = true;
+                barrasNoLugar(painelProcessos);
+                // Os botões do esqueleto aparecem com o texto real, mas sem clique.
+                corpo.inert = true;
+                const pe = painelProcessos.querySelector(".pe > footer");
+                if (pe) pe.inert = true;
+                if (aviso) painelProcessos.append(aviso);
+            },
+            pronto(dado) {
+                if (dado == null) return aberta && closePop();
+                return mostrar(dado, abrir);
+            },
+            erro(error) {
+                if (!desenhada) return showError(errorText(error));
+                // O aviso fica no lugar do corpo e a gaveta continua aberta.
+                const corpo = trocarGaveta(titulo, retryBlock(error, ""), cls);
+                corpo.querySelector("[role=alert] button").onclick = () => {
+                    gavetaPedida = null;
+                    refazer();
+                };
+            },
+        });
+    } finally {
+        if (gavetaPedida === chave) gavetaPedida = null;
+    }
 }
 function confirmarAcao(rotulo, comando, excluir = false) {
     return `<footer>${btn("Cancelar", "closePop()", "quiet")}
@@ -836,7 +930,7 @@ function filterSoon() {
 async function paint() {
     clearTimeout(searchDelay);
     const turn = ++generation, version = revision;
-    closePop();
+    if (!manterGaveta) closePop();
     if (gavetaQuadro.el.open) recolherPainel();
     railOpen(false);
     const status = $("#sectionState");
@@ -1045,16 +1139,24 @@ async function saveTask(form, id, event) {
     toast((t ? "Atualizado" : "Agendado") + ", " + short(values.date) + " às " + values.time);
     $("#toast").innerHTML += btn("Ver", `taskCard(${result.id})`, "undo");
 }
-function sourceTask(t) {
+const tituloOrigem = (t) => t.kind === 0 ? "Início de Prazo" : "Audiência";
+const tituloCompromisso = (t) => t.auto ? tituloOrigem(t) : categories[t.kind];
+// Prazos e audiências do tribunal. Na espera, o texto do tribunal ocupa as
+// linhas da última resposta, porque ele só chega com o detalhe.
+function origemHtml(t, espera = false) {
     const c = cases[t.ci];
-    pop(
-        t.kind === 0 ? "Início de Prazo" : "Audiência",
-        `<div class="stack gap8">${chip(fullDate(t.date), kindColor[t.kind], kindIcon[t.kind])}
- <h2 class="large wraptext">${esc(t.title)}</h2><p>${esc(t.details)}</p></div>
- <div class="inset"><b>${esc(c.caption)}</b><small>${esc(c.cnj)}</small>${btn("Abrir Trilha", `showCase(${c.id})`, "textBtn", "timeline")}</div>
+    const dado = (texto) => dadoEspera(texto, espera);
+    const detalhes = espera ? `<p>${linhasPendentes(formasGaveta.origem, "70%")}</p>` : `<p>${esc(t.details)}</p>`;
+    return `<div class="stack gap8">${chip(espera ? `<span data-linhas>${fullDate(t.date)}</span>` : fullDate(t.date), kindColor[t.kind], kindIcon[t.kind])}
+ <h2 class="large wraptext"${dado(t.title)}</h2>${detalhes}</div>
+ <div class="inset"><b${dado(c.caption)}</b><small${dado(c.cnj)}</small>${btn("Abrir Trilha", `showCase(${c.id})`, "textBtn", "timeline")}</div>
  <p>${t.kind === 0 ? "A data indica o início do prazo. Confira o vencimento no tribunal." : "Confirme a data e o horário com o tribunal."} Este registro vem da agenda processual.</p>
- <footer>${btn("Criar Compromisso", `editTask(null,${c.id},null,'${t.date}')`, "grande bp", "plus")}</footer>`,
-    );
+ <footer>${btn("Criar Compromisso", `editTask(null,${c.id},null,'${t.date}')`, "grande bp", "plus")}</footer>`;
+}
+function sourceTask(t, abrir = pop) {
+    const corpo = abrir(tituloOrigem(t), origemHtml(t));
+    formasGaveta.origem = linhasDe(corpo.querySelector("h2 + p"));
+    return corpo;
 }
 
 // Formulários e detalhes compartilhados
@@ -1069,84 +1171,75 @@ function dayTask(t, { shortTitle = false, showDate = false, compact = false } = 
  <button class="taskName cat${t.kind}" onclick="taskCard(${t.id})"><b>${esc(t.title)}</b>${!shortTitle ? `<small>${esc(c.caption)}</small>` : `<small>${categories[t.kind]}, ${esc(people[t.owner])}</small>`}${overdue ? chip("Em atraso", "orange") : ""}</button>
  ${t.auto ? ib("info", "Data do tribunal", `taskCard(${t.id})`, "complete") : ib(t.done ? "dotcheck" : "check", t.done ? "Reabrir compromisso" : "Concluir compromisso", `completeTask(${t.id})`, "complete")}</div>`;
 }
+// O Ato de Origem abre no lugar do compromisso. A folha do documento vem
+// com a Trilha, e o esqueleto só é desenhado com ela já carregada.
 async function openTaskEvent(id) {
     const t = taskBy(id), turn = generation;
     try {
-        const [, data] = await Promise.all([loadResources("case"), read(detailPath(t.ci))]);
-        if (turn !== generation || !painelProcessos.open) return;
-        accept(data);
-        if (t.event != null) readDoc(t.event);
-        else openLinked(t.ci, t.ref);
+        await loadResources("case");
     } catch (error) {
-        if (turn === generation) showError(errorText(error));
+        return turn === generation && showError(errorText(error));
     }
+    if (turn !== generation || !painelProcessos.open) return;
+    return abrirAto("origem:" + id, t.ci, records[t.event] ?? null, t.ref, async () => {
+        accept(await read(detailPath(t.ci)));
+        const atual = taskBy(id);
+        return atual.event != null ? lerAto(atual.event) : atoVinculado(atual.ci, atual.ref);
+    }, () => openTaskEvent(id));
 }
+// As observações chegam só no detalhe. Sem elas, a gaveta espera o pedido.
 async function fullTask(id) {
     const t = taskBy(id);
     if (!t || Object.hasOwn(t, "details")) return t;
-    const turn = generation;
-    const data = await api(pathOf(t.ci, "compromissos/" + t.uid));
-    if (!data || turn !== generation) return null;
-    mergeLinked([data], tasks);
+    mergeLinked([await read(pathOf(t.ci, "compromissos/" + t.uid), null, false)], tasks);
     return taskBy(id);
 }
-async function taskCard(id) {
-    const t = await fullTask(id);
-    if (!t) return;
-    const c = cases[t.ci];
-    if (t.auto) return sourceTask(t);
-    pop(
-        categories[t.kind],
-        `<div class="stack gap8">${chip(t.done ? "Concluído" : relative(t.date) + " às " + t.time, kindColor[t.kind], kindIcon[t.kind])}<h2 class="large wraptext">${esc(t.title)}</h2><p>${cap(dayOf(t.date))}, ${fullDate(t.date)} às ${t.time}</p></div>
- <div class="inset stack gap8"><div class="between"><b>${esc(c.caption)}</b>${btn("Abrir Trilha", `showCase(${t.ci})`, "textBtn", "timeline")}</div><small>${esc(c.cnj)}</small>${t.ref ? btn("Ato de Origem" + (t.event == null ? "" : ", " + esc(records[t.event].title)), `openTaskEvent(${id})`, "textBtn", "doc") : ""}</div>
- <div class="flex">${avatar("PF")}<div><small>Responsável</small>${esc(people[t.owner])}</div></div>
- ${t.details ? `<p class="pre">${esc(t.details)}</p>` : ""}
- <footer>${btn("Editar ou Remarcar", `editTask(${id})`, "secondary", "edit")}${btn(t.done ? "Reabrir" : "Concluir", `completeTask(${id})`, "grande bp", t.done ? "undo" : "check")}</footer>`,
-    );
+// Na espera, os dados do compromisso viram barras do tamanho do texto que
+// a lista já conhece. As observações chegam com o detalhe.
+function compromissoHtml(t, espera = false) {
+    const c = cases[t.ci], id = t.id;
+    const dado = (texto) => dadoEspera(texto, espera);
+    const quando = t.done ? "Concluído" : relative(t.date) + " às " + t.time;
+    const origem = "Ato de Origem" + (t.event == null ? "" : ", " + records[t.event].title);
+    return `<div class="stack gap8">${chip(espera ? `<span data-linhas>${quando}</span>` : quando, kindColor[t.kind], kindIcon[t.kind])}<h2 class="large wraptext"${dado(t.title)}</h2><p${dado(`${cap(dayOf(t.date))}, ${fullDate(t.date)} às ${t.time}`)}</p></div>
+ <div class="inset stack gap8"><div class="between"><b${dado(c.caption)}</b>${btn("Abrir Trilha", `showCase(${t.ci})`, "textBtn", "timeline")}</div><small${dado(c.cnj)}</small>${t.ref ? btn(espera ? `<span data-linhas>${esc(origem)}</span>` : esc(origem), `openTaskEvent(${id})`, "textBtn", "doc") : ""}</div>
+ <div class="flex">${avatar("PF")}<div><small>Responsável</small>${espera ? esProcessos.barra(people[t.owner].length * 0.5 + "em") : esc(people[t.owner])}</div></div>
+ ${!espera && t.details ? `<p class="pre">${esc(t.details)}</p>` : ""}
+ <footer>${btn("Editar ou Remarcar", `editTask(${id})`, "secondary", "edit")}${btn(t.done ? "Reabrir" : "Concluir", `completeTask(${id})`, "grande bp", t.done ? "undo" : "check")}</footer>`;
 }
-async function editTask(id = null, ci = null, event = null, day = null) {
-    const t = id == null ? null : await fullTask(id);
-    if (id != null && !t) return;
-    const e = records[event],
-        isEdit = !!t;
-    if (t?.auto) return sourceTask(t);
-    if (!payload.total)
-        return pop(
-            "Novo Compromisso",
-            empty(
-                "Adicione um processo à carteira para vincular um compromisso.",
-                "openSearch()",
-                "Buscar Processos",
-                "busca",
-            ),
-            "comecar",
-        );
-    const fixed = t?.ci ?? ci;
+function taskCard(id) {
+    const t = taskBy(id);
+    if (!t) return;
+    return gavetaComDado("compromisso:" + id, {
+        titulo: tituloCompromisso(t), nome: "Compromisso",
+        pedido: () => fullTask(id),
+        esqueleto: () => t.auto ? origemHtml(t, true) : compromissoHtml(t, true),
+        mostrar(t, abrir) {
+            if (t.auto) return sourceTask(t, abrir);
+            // O Ato de Origem usa a folha da Trilha. Ela já vem enquanto se lê o compromisso.
+            if (t.ref) loadResources("case").catch(() => {});
+            return abrir(tituloCompromisso(t), compromissoHtml(t));
+        },
+        refazer: () => taskCard(id),
+    });
+}
+// O formulário fica pronto com os rótulos. Na espera, os processos do seletor
+// viram linhas e o formulário não aceita clique até os dados chegarem.
+function formTarefa(t, fixed, event, day, list, espera = false) {
+    const id = t?.id ?? null, e = records[event], isEdit = !!t;
     const owner = t?.owner ?? cases[fixed]?.lawyer ?? 0;
-    const anchor = generation;
-    let list = null;
-    if (fixed == null) {
-        try {
-            list = await read("/carteira", { seletor: true, pagina: 1, tamanho: 30 });
-            if (anchor !== generation || painelProcessos.open) return;
-            accept(list);
-        } catch (error) {
-            if (anchor === generation) showError(errorText(error));
-            return;
-        }
-    }
     const date = t?.date || day || (view.key === "schedule" ? view.day : TODAY) || TODAY;
     const initial = t?.title || (e ? "Revisar " + e.title.toLowerCase() : "");
     const origin = t?.event ?? event;
-    pop(
-        isEdit ? "Editar Compromisso" : "Novo Compromisso",
-        `<form class="stack" onsubmit="event.preventDefault();saveTask(this,${id},${origin})">
+    // O filtro e a paginação aparecem quando a carteira tem mais de uma página de 30.
+    const filtro = espera ? payload.total > 30 : list.pages > 1;
+    return `<form class="stack" onsubmit="event.preventDefault();saveTask(this,${id},${origin})"${espera ? " inert" : ""}>
  ${
      fixed == null
          ? `<div class="stack gap8" id="taskCases">
-               ${list.pages > 1 ? '<label>Filtrar Processos<input type="search" maxlength="200" placeholder="Nome, CNJ ou pasta"></label>' : ""}
+               ${filtro ? '<label>Filtrar Processos<input type="search" maxlength="200" placeholder="Nome, CNJ ou pasta"></label>' : ""}
                ${label("Processo", '<select name="ci" required onchange="this.form.owner.value=cases[+this.value].lawyer"></select>')}
-               <div class="end caseOptions"></div>
+               <div class="end caseOptions">${espera && filtro ? esProcessos.caixa(150, matchMedia("(pointer: coarse)").matches ? 40 : 30) : ""}</div>
            </div>`
          : `<div class="inset"><b>${esc(cases[fixed].caption)}</b><small>${origin != null ? "Vinculado a " + esc(records[origin].title.toLowerCase()) + ", " : ""}${esc(cases[fixed].cnj)}</small><input type="hidden" name="ci" value="${fixed}"></div>`
  }
@@ -1167,12 +1260,41 @@ async function editTask(id = null, ci = null, event = null, day = null) {
      ),
  )}</div>
  <div class="twoFields">${label("Data", `<input required type="date" name="date" min="2000-01-01" max="2099-12-31" value="${date}">`)}${label("Horário", `<input required type="time" name="time" value="${t?.time ?? "14:00"}">`)}</div>
- ${label("Observações", `<textarea name="details" maxlength="1200" placeholder="Opcional">${esc(t?.details || "")}</textarea>`)}
+ ${label("Observações", `<textarea name="details" maxlength="1200"${espera && isEdit ? "" : ' placeholder="Opcional"'}>${espera ? "" : esc(t?.details || "")}</textarea>`)}
  <small>Confira a data no documento. Os prazos são registrados manualmente.</small>
- ${actions(isEdit ? "Salvar Alterações" : "Adicionar à Agenda")}</form>`,
-        "registrar",
-    );
-    if (list) caseOptions($("#taskCases"), list);
+ ${actions(isEdit ? "Salvar Alterações" : "Adicionar à Agenda")}</form>`;
+}
+function editTask(id = null, ci = null, event = null, day = null) {
+    const t = id == null ? null : taskBy(id);
+    if (id != null && !t) return;
+    if (t?.auto) return taskCard(id);
+    if (!payload.total)
+        return pop(
+            "Novo Compromisso",
+            empty(
+                "Adicione um processo à carteira para vincular um compromisso.",
+                "openSearch()",
+                "Buscar Processos",
+                "busca",
+            ),
+            "comecar",
+        );
+    const fixed = t?.ci ?? ci;
+    const titulo = t ? "Editar Compromisso" : "Novo Compromisso";
+    return gavetaComDado(["editar", id, ci, event, day].join(":"), {
+        titulo, cls: "registrar", nome: titulo,
+        pedido: () => Promise.all([
+            id == null ? null : fullTask(id),
+            fixed == null ? read("/carteira", { seletor: true, pagina: 1, tamanho: 30 }) : null,
+        ]),
+        esqueleto: () => formTarefa(t, fixed, event, day, null, true),
+        mostrar([t, list], abrir) {
+            accept(list);
+            const corpo = abrir(titulo, formTarefa(t, fixed, event, day, list), "registrar");
+            if (list) caseOptions(corpo.querySelector("#taskCases"), list);
+        },
+        refazer: () => editTask(id, ci, event, day),
+    });
 }
 
 // O seletor de compromissos e o de pastas consultam também processos que
@@ -1545,25 +1667,42 @@ async function toggleWatch(ci) {
 async function pauseWatch(ci) {
     if (await api(processUrl(ci) + "/monitorar", null, "DELETE")) updatedLocation("trilha/" + cases[ci].key);
 }
-async function quoteCNJ(number) {
+// A cobertura sai do tribunal do número. Na espera, número e tribunal
+// viram barras, e o título muda quando a resposta diz o que fazer.
+function coberturaPendente(number) {
+    const { barra, caixa } = esProcessos;
+    return `<div><h3 data-linhas>${esc(number)}</h3><small>${barra(46)}</small></div>
+ <p>${linhasPendentes(formasGaveta.cobertura, "54%")}</p><footer>${caixa("100%", 44, 10)}</footer>`;
+}
+function quoteCNJ(number) {
     const numero = norm(number);
-    const quote = await api("/app/processos/verificar-cobertura", { numero });
-    if (!quote) return;
+    return gavetaComDado("cobertura:" + numero, {
+        titulo: "Cobertura do Tribunal", nome: "Cobertura do Tribunal",
+        // A verificação é um POST e invalida as leituras guardadas, como antes.
+        pedido: () => send("/app/processos/verificar-cobertura", { numero }, "POST").then((quote) => (invalidate(), quote)),
+        esqueleto: () => coberturaPendente(number),
+        mostrar: (quote, abrir) => mostrarCobertura(quote, number, numero, abrir),
+        refazer: () => quoteCNJ(number),
+    });
+}
+function mostrarCobertura(quote, number, numero, abrir) {
     const info = `<div><h3>${esc(quote.numero_formatado || number)}</h3><small>${esc(quote.tribunal)}</small></div>`;
     if (!quote.coberto || !quote.monitoramento) {
-        return pop(
+        const corpo = abrir(
             "Cobertura do Tribunal",
             info +
                 `<p>${esc(quote.motivo || "O acompanhamento ainda não está disponível para este processo.")}</p><footer>${btn("Fechar", "closePop()", "grande bp")}</footer>`,
         );
+        formasGaveta.cobertura = linhasDe(corpo.querySelector(":scope > p"));
+        return corpo;
     }
     if (quote.ja_monitorado)
-        return pop(
+        return abrir(
             "Processo Monitorado",
             info + `<footer>${btn("Ver Trilha", `updatedLocation('trilha/${Number(quote.processo_id)}')`, "grande bp")}</footer>`,
         );
     const m = quote.monitoramento;
-    pop(
+    abrir(
         "Monitorar Processo?",
         `${info}<div class="inset stack gap8">
  <dl class="modoDados">
