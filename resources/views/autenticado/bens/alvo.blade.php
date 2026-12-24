@@ -700,9 +700,9 @@
                             <p class="text-sm text-gray-500 mt-1.5 leading-relaxed">
                                 Aprofundar cada registro:
                                 @foreach($cOfertas as $i => $oferta)
-                                    {{ $i > 0 ? ' · ' : '' }}<span class="text-gray-700">{{ $oferta['rotulo'] ?? $oferta['titulo'] }}</span>
+                                    {{ $i > 0 ? ', ' : '' }}<span class="text-gray-700">{{ $oferta['rotulo'] ?? $oferta['titulo'] }}</span>
                                     @isset($oferta['cota'])
-                                        <x-consultas.selo-cota :cota="$oferta['cota']" />
+                                        <x-selo-consumo :cota="$oferta['cota']" />
                                     @else
                                         {{ ($oferta['preco_variavel'] ? 'a partir de ' : '').\App\Support\Dinheiro::brl($oferta['preco']) }}
                                     @endisset

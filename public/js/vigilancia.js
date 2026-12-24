@@ -236,6 +236,8 @@
         const normalizar = (v) => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase();
         const mobile = () => window.matchMedia('(max-width: 900px)').matches;
         const vagasCota = () => (Number(cota.limite) > 0 ? Math.max(0, Number(cota.disponiveis) || 0) : 0);
+        // O selo da plataforma com as vagas usadas sobre o total, contadas no servidor.
+        const seloVagas = () => window.seloConsumo({ tipo: 'cota', usado: Number(cota.limite) - vagasCota(), limite: Number(cota.limite) });
         const verificacoesNoMes = (dias) => Number((cadencias.find((c) => c.dias === dias) || {}).varreduras) || Math.max(1, Math.floor(30 / dias));
         const rotuloCurto = (rotulo) => String(rotulo || '').replace(' · ', ' ').replace(/º grau$/, 'º');
         const ufsDe = (destino) => ufsSegmento[String(destino).split('|')[0]] || [];
@@ -520,10 +522,10 @@
                 const min = Math.min(...valores), max = Math.max(...valores);
                 const preco = max <= 0 ? 'sem custo' : (min === max ? '' : 'a partir de ') + brl(min) + '/mês';
                 const naCota = dias >= 7 && vagas > 0 && algumElegivel;
-                el.textContent = naCota ? 'Na cota · ' + plural(vagas, 'vaga', 'vagas') : preco;
-                el.classList.toggle('vig-frequencia__preco--cota', naCota);
+                if (naCota) el.innerHTML = seloVagas();
+                else el.textContent = preco;
                 const cartao = el.closest('[data-cadencia-opcao]');
-                if (cartao) cartao.title = maiuscula(rotuloCadencia(dias)) + ' · ' + (naCota
+                if (cartao) cartao.title = maiuscula(rotuloCadencia(dias)) + ', ' + (naCota
                     ? 'sem custo na cota do plano (' + plural(vagas, 'vaga livre', 'vagas livres') + '); fora dela, ' + preco + ' por combinação'
                     : preco + ' por combinação');
             });
@@ -820,11 +822,11 @@
                 return '<section class="vig-rev-parte"><header><strong>' + esc(id ? id.nome : nomeDaParte(chave)) + '</strong><span>' + esc(id ? id.documento : '') + '</span></header><ul>'
                     + porParte[chave].map((l) => {
                         let texto, classe = '';
-                        if (l.estado === 'recusada') { texto = l.motivo; classe = ' vig-pilula--recusada'; }
+                        if (l.estado === 'recusada') { texto = esc(l.motivo); classe = ' vig-pilula--recusada'; }
                         else if (l.estado === 'existente') { texto = 'já vigiada'; classe = ' vig-pilula--ja'; }
-                        else if (l.inclusa) { texto = 'na cota'; classe = ' vig-pilula--cota'; }
-                        else texto = Number(l.mensal) <= 0 ? 'sem custo' : brl(l.mensal) + '/mês';
-                        return '<li class="vig-pilula' + classe + '" data-vig-ufs="' + esc(ufsDe(l.destino).join(',')) + '"><b>' + esc(rotuloCurto(l.rotulo)) + '</b>' + esc(texto) + '</li>';
+                        else if (l.inclusa) { texto = seloVagas(); classe = ' vig-pilula--cota'; }
+                        else texto = esc(Number(l.mensal) <= 0 ? 'sem custo' : brl(l.mensal) + '/mês');
+                        return '<li class="vig-pilula' + classe + '" data-vig-ufs="' + esc(ufsDe(l.destino).join(',')) + '"><b>' + esc(rotuloCurto(l.rotulo)) + '</b>' + texto + '</li>';
                     }).join('') + '</ul></section>';
             }).join('');
 

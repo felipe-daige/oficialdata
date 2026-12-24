@@ -131,8 +131,10 @@ it('busca as cotas atuais do plano sem cache compartilhado', function () {
         ->assertOk()
         ->assertSee('Plano Trial')
         // Trial do Escritório (09/12/2026) na cota diária: 75 por dia, sem "ordinárias".
-        ->assertSee('75/75')
-        ->assertSee('consultas livres hoje')
+        // Selo de consumo (24/12/2026): as usadas sobre o total, com o nome do eixo.
+        ->assertSee('0/75')
+        ->assertSee('0 de 75 Usadas Hoje')
+        ->assertSee('data-palavra="Consultas"', false)
         ->assertDontSee('ordinárias')
         ->assertHeader('Cache-Control', 'max-age=0, no-cache, no-store, private');
 });
@@ -154,8 +156,8 @@ it('permite ao leitor ver o plano do dono sem oferecer acesso à cobrança', fun
         ->assertOk()
         ->assertSee('Plano Trial')
         // Trial do Escritório (09/12/2026) na cota diária: 75 por dia, sem "ordinárias".
-        ->assertSee('75/75')
-        ->assertSee('consultas livres hoje')
+        ->assertSee('0/75')
+        ->assertSee('0 de 75 Usadas Hoje')
         ->assertDontSee('ordinárias')
         ->assertDontSee('href="'.route('app.saldo').'"', false);
 });
@@ -179,8 +181,9 @@ it('🔴 acordo vigente vence o trial no nome e só a cota de consultas vira ord
         ->assertOk()
         ->assertSee('Plano Empresarial')
         ->assertDontSee('Plano Trial')
-        ->assertSee('480/480')
-        ->assertSee('consultas ordinárias livres')
+        // Selo de consumo (24/12/2026): o nome do eixo e as usadas; o período do acordo vai na dica.
+        ->assertSee('0/480')
+        ->assertSee('0 de 480 Usadas no Mês')
         ->assertDontSee('consultas e certidões livres');
 });
 

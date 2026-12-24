@@ -133,6 +133,8 @@ body > #menu:hover, #studioHeader #theme:hover { background: var(--pale); color:
     padding: 6px 10px max(8px, env(safe-area-inset-bottom));
     font: 500 15px/1.35 Inter, sans-serif;
     letter-spacing: -.015em;
+    /* A barra é azul-escura nos dois temas: o selo de consumo usa a paleta escura. */
+    color-scheme: dark;
 }
 .expanded #rail {
     width: min(296px, 92vw);
@@ -303,19 +305,17 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
     scrollbar-width: thin;
     scrollbar-color: #6583a6 transparent;
 }
+/* Cada tipo: o nome e o selo de consumo com as usadas sobre o total (24/12/2026). */
 .studioQuota {
     display: grid;
-    gap: 2px;
+    justify-items: start;
+    gap: 6px;
     padding: 9px 0 10px;
     color: #d9e9fc;
 }
 .studioQuota + .studioQuota { border-top: 1px solid #ffffff1f; }
-.studioAmount { color: #c6d9f1; }
-.studioAmount b { color: #fff; font-size: 16px; font-weight: 700; }
-.studioQuota .studioTrack { height: 4px; margin: 1px 0; }
 .studioQuota od-relogio-cota { margin-top: 2px; color: #c6d9f1; }
-.studioQuotaLow { --barra: var(--alerta); }
-.studioQuotaLow, .studioQuotaLow :is(.studioAmount, b, od-relogio-cota) { color: var(--alerta); }
+.studioQuotaLow, .studioQuotaLow od-relogio-cota { color: var(--alerta); }
 #rail #studioDetails a {
     min-height: 42px;
     justify-content: space-between;

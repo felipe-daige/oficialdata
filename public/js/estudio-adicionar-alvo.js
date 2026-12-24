@@ -442,16 +442,15 @@ function abrir({
           placeholder="Ex. Localizar a parte contrária para citação">${esc(estado.motivo)}</textarea></div>`;
   }
 
-  // O consumo vai no selo canônico, na forma curta (estudio-consumo.js).
+  // O consumo vai no selo da plataforma, com as usadas da cota (public/js/consulta-cota.js).
   function seloCota(cota) {
     const c = cota || window.cotaEstudio();
-    return window.seloConsumoEstudio(c ? { tipo: "cota", livres: c.restante, limite: c.limite, diaria: c.diaria, trial: c.trial }
-      : { tipo: "cota", livres: 1, limite: 1 }, { curto: true });
+    return window.seloConsumo(c ? { ...c, tipo: "cota" } : { tipo: "cota" });
   }
   function botaoAtalho(titulo, apoio, preco, cota) {
     const buscando = !!atual.busca;
     const selo = cota ? seloCota(typeof cota === "object" ? cota : null)
-      : window.seloConsumoEstudio({ tipo: "pago", valor: Number(preco) || 0 }, { curto: true });
+      : window.seloConsumo({ tipo: "pago", valor: Number(preco) || 0 });
     return `<button type="button" class="atalho" data-atalho ${buscando ? "disabled" : ""}>
       <span class="ic">${buscando ? '<span class="gira" aria-hidden="true"></span>' : icone("brilho")}</span>
       <span class="tx"><b>${esc(titulo)}</b><small>${esc(buscando ? "Buscando agora" : apoio)}</small></span>
@@ -461,7 +460,7 @@ function abrir({
   function seloGratis() {
     const g = atual.previa?.gratis;
     if (!g) return "";
-    return window.seloConsumoEstudio(g.ilimitado ? { tipo: "ilimitado" } : { tipo: "gratis", livres: g.restantes, limite: g.limite });
+    return window.seloConsumo(g.ilimitado ? { tipo: "ilimitado" } : { tipo: "gratis", usado: g.limite - g.restantes, limite: g.limite });
   }
 
   // O atalho só aparece onde a busca existe para a conta e ainda falta o dado.
@@ -688,7 +687,7 @@ function abrir({
     return `${tipo === "cnpj" ? "" : cartaoMotivo()}
       <h3>Dados Básicos da Ficha</h3>
       ${auto ? `<p class="auto${girando ? "" : " ok"}">${girando ? '<span class="gira" aria-hidden="true"></span>' : icone("check")}<span>${esc(auto)}</span>${seloAuto}</p>` :
-        esgotou ? `${aviso(esgotou, "atencao")}<div class="faixaConsumo">${window.seloConsumoEstudio({ tipo: "gratis", livres: 0, limite: atual.previa.gratis.limite })}<a href="/app/planos?estudio=1">Assinar para Ilimitado</a></div>` :
+        esgotou ? `${aviso(esgotou, "atencao")}<div class="faixaConsumo">${window.seloConsumo({ tipo: "gratis", usado: atual.previa.gratis.limite, limite: atual.previa.gratis.limite })}<a href="/app/planos?estudio=1">Assinar para Ilimitado</a></div>` :
         '<p class="apoio">Preencha o que souber. O resto, descubra.</p>'}
       ${atalho()}
       ${atual.erroBusca ? aviso(atual.erroBusca, "atencao") : ""}
@@ -796,7 +795,11 @@ function abrir({
         <div><small>Gasto Agora</small><b class="num">${reais(estado.gasto)}</b></div></div>`;
       // Só a prévia do CNPJ gasta das grátis do dia. O número vem do servidor, já com a criação.
       const g = atual.tipo === "cnpj" ? atual.previa?.gratis : null;
-      if (g && !g.ilimitado) caixa.insertAdjacentHTML("beforeend", `<p class="alvoNota">Sobram ${g.sobram} de ${g.limite} Grátis Hoje</p>`);
+      if (g && !g.ilimitado) {
+        const usado = Math.min(g.limite, g.limite - Math.max(0, g.sobram));
+        caixa.prepend(window.barraConsumoEstudio({ rotulo: "Grátis Depois Desta", usado, limite: g.limite,
+          valor: usado.toLocaleString("pt-BR") + " de " + g.limite.toLocaleString("pt-BR") + " Usadas" }));
+      }
     }
     caixa.append(principal.closest(".alvoAcoes") || principal);
     g.pe(caixa);
