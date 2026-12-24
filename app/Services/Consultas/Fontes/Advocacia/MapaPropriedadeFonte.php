@@ -77,7 +77,8 @@ final class MapaPropriedadeFonte extends FonteDadosInfoSimples implements FonteC
             'identificadores' => ['car' => $data['imovel']['car']],
             'imovel' => $data['imovel'],
             'temas' => $data['temas'],
-            'resumo' => $this->resumo($data['temas'], $data['imovel']['resolucao_estimativa_ha'] ?? null),
+            'pessoas' => $data['pessoas'] ?? null,
+            'resumo' => $this->resumo($data['temas'], $data['pessoas'] ?? null, $data['imovel']['resolucao_estimativa_ha'] ?? null),
             'parcial' => $data['parcial'],
             'medicao' => $data['medicao'],
         ];
@@ -113,6 +114,9 @@ final class MapaPropriedadeFonte extends FonteDadosInfoSimples implements FonteC
             $itens[] = compact('rotulo', 'valor');
         }
         $secoes = [['titulo' => 'Resumo do imóvel', 'meta' => $bloco['mensagem'] ?? null, 'itens' => $itens, 'listas' => []]];
+        if (isset($bloco['pessoas'])) {
+            $secoes[] = $this->secaoPessoas($bloco['pessoas']);
+        }
         foreach (ConsultaMapaRural::TEMAS as $tema => $titulo) {
             $dados = $bloco['temas'][$tema];
             $linhas = $dados['faltantes'];
@@ -125,7 +129,7 @@ final class MapaPropriedadeFonte extends FonteDadosInfoSimples implements FonteC
                 }
             }
             foreach ($dados['feicoes'] as $feicao) {
-                $linhas[] = $this->linhaDaFeicao($feicao, $resolucao);
+                $linhas[] = $this->linhaDaFeicao($tema, $feicao, $resolucao);
             }
             if ($dados['omitidas'] > 0) {
                 $linhas[] = $dados['omitidas'].' ocorrência(s) adicional(is) contabilizada(s) no resumo.';
@@ -144,9 +148,73 @@ final class MapaPropriedadeFonte extends FonteDadosInfoSimples implements FonteC
         return $secoes;
     }
 
-    private function linhaDaFeicao(array $feicao, ?float $resolucao): string
+    private function secaoPessoas(array $pessoas): array
+    {
+        $linhas = $pessoas['faltantes'];
+        foreach ($pessoas['lista'] as $pessoa) {
+            $linhas[] = $this->linhaDaPessoa($pessoa);
+        }
+        if ($pessoas['omitidas'] > 0) {
+            $linhas[] = $pessoas['omitidas'].' pessoa(s) adicional(is) contada(s) no resumo.';
+        }
+        if ($pessoas['sem_identificacao'] > 0) {
+            $linhas[] = $pessoas['sem_identificacao'].' registro(s) sem nome nem documento publicado pelo órgão.';
+        }
+        if (in_array('PF', array_column($pessoas['lista'], 'tipo'), true)) {
+            $linhas[] = 'O CPF aparece só com os seis dígitos do meio, para proteger o dado de terceiros.';
+        }
+
+        return [
+            'titulo' => 'Pessoas com embargo ou auto dentro do imóvel',
+            'meta' => $pessoas['total'].' pessoa(s) nas bases que responderam',
+            'itens' => [],
+            'listas' => [['titulo' => 'Pessoas', 'linhas' => $linhas]],
+        ];
+    }
+
+    private function linhaDaPessoa(array $pessoa): string
+    {
+        $estabelecimentos = array_map(
+            fn ($cnpj) => $cnpj.(substr($cnpj, 11, 4) === '0001' ? ' (matriz)' : ' (filial)'),
+            $pessoa['estabelecimentos'],
+        );
+        $varios = count($estabelecimentos) > 1;
+        $campos = [
+            'Nome' => $pessoa['nome'] ?? 'não publicado pelo órgão',
+            match ($pessoa['tipo']) {
+                'PJ' => $varios ? 'CNPJ raiz' : 'CNPJ',
+                'PF' => 'CPF',
+                default => 'Documento',
+            } => match (true) {
+                $pessoa['tipo'] === 'PJ' && ! $varios => $estabelecimentos[0],
+                $pessoa['tipo'] !== null => $pessoa['documento'],
+                default => 'não publicado ou inválido',
+            },
+            'Estabelecimentos' => $varios ? implode(', ', $estabelecimentos) : null,
+            'Embargos' => (string) $pessoa['embargos'],
+            'Autos' => (string) $pessoa['autos'],
+            'Mais recente' => $pessoa['mais_recente'] === null ? null : implode('/', array_reverse(explode('-', $pessoa['mais_recente']))),
+            'Valor dos autos' => $pessoa['valor_autos'] === null ? null : 'R$ '.number_format($pessoa['valor_autos'], 2, ',', '.'),
+        ];
+
+        // Linha em campos "Rótulo: valor": a tela monta a grade a partir dela.
+        $partes = [];
+        foreach ($campos as $rotulo => $valor) {
+            if ($valor !== null) {
+                $partes[] = "$rotulo: ".str_replace(' · ', ' - ', $valor);
+            }
+        }
+
+        return implode(' · ', $partes);
+    }
+
+    private function linhaDaFeicao(string $tema, array $feicao, ?float $resolucao): string
     {
         $partes = [(string) $feicao['orgao']];
+        if (isset($feicao['pessoa'])) {
+            $partes[] = ($tema === 'autos' ? 'Autuado' : 'Embargado').': '
+                .implode(', ', array_filter([$feicao['pessoa']['nome'], $feicao['pessoa']['documento']]));
+        }
         foreach ([
             'nome' => 'Nome', 'numero' => 'Número', 'serie' => 'Série', 'codigo' => 'CAR', 'data' => 'Data',
             'processo' => 'Processo', 'situacao' => 'Situação', 'situacao_desmatamento' => 'Situação do desmatamento',
@@ -178,7 +246,7 @@ final class MapaPropriedadeFonte extends FonteDadosInfoSimples implements FonteC
         return implode(' · ', $partes);
     }
 
-    private function resumo(array $temas, ?float $resolucao): array
+    private function resumo(array $temas, ?array $pessoas, ?float $resolucao): array
     {
         $resumo = [];
         foreach (ConsultaMapaRural::TEMAS as $tema => $rotulo) {
@@ -206,9 +274,25 @@ final class MapaPropriedadeFonte extends FonteDadosInfoSimples implements FonteC
                 default => "sim ($total, ".$this->areaDaEstimativa($dados, $resolucao).')',
             };
             $resumo[$rotulo] = $this->comCobertura($texto, $total > 0, $dados);
+            if ($tema === 'autos' && $pessoas !== null) {
+                $resumo['Pessoas com embargo ou auto no imóvel'] = $this->resumoPessoas($pessoas);
+            }
         }
 
         return $resumo;
+    }
+
+    private function resumoPessoas(array $pessoas): string
+    {
+        $sem = $pessoas['sem_identificacao'] > 0 ? $pessoas['sem_identificacao'].' registro(s) sem nome nem documento' : null;
+        $texto = match (true) {
+            $pessoas['total'] > 0 => $pessoas['total'].($sem === null ? '' : " (mais $sem)"),
+            $sem !== null => "nenhuma identificada ($sem)",
+            default => 'nenhuma',
+        };
+
+        // Base faltante nunca vira "nenhuma": sem registro, a linha diz o que não foi consultado.
+        return $this->comCobertura($texto, $pessoas['total'] > 0 || $sem !== null, $pessoas);
     }
 
     private function comCobertura(string $texto, bool $temRegistro, array $dados): string
