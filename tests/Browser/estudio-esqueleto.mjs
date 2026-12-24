@@ -337,6 +337,34 @@ async function testarCarteira({ page, segurar, capturar, medir }) {
     assert.match(await vazio.innerText(), /Nenhum processo encontrado/);
 }
 
+// A seção Pessoas e o topo da carteira filtrada. A primeira abertura guarda a forma; a
+// segunda espera reserva as mesmas pastas e pessoas, e o seletor não salta.
+async function testarCarteiraPessoas({ page, segurar, capturar, medir, width }) {
+    const celular = width === 390;
+    await page.goto(origem + processos + "#processos");
+    await page.locator(".casePages article").first().waitFor();
+    if (!celular) {
+        await page.locator(".peoplePane button.personLink").first().waitFor();
+        const carteira = segurar("/carteira");
+        await page.reload();
+        const espera = await capturar("carteira-pessoas", ".peoplePane");
+        assert.equal(await page.locator(".peoplePane .peopleList .personLink").count(), 8);
+        carteira();
+        await page.locator(".peoplePane button.personLink").first().waitFor();
+        medir("carteira-pessoas", espera, await capturar("carteira-pessoas", ".peoplePane", true));
+    }
+    const filtro = segurar("/carteira");
+    if (celular) await page.locator(".folderCompact select").selectOption("p:cliente:501");
+    else await page.locator(".peoplePane .personLink", { hasText: "Ana Ribeiro" }).click();
+    const topo = await capturar("pessoa-filtrada", ".libraryMain");
+    // O topo nasce com os dados que a lista já tinha: nome, documento e a ficha.
+    assert.equal(await page.locator(".personTop h2").innerText(), "Ana Ribeiro de Almeida");
+    assert.equal(await page.locator(".personTop a").getAttribute("href"), "/app/investigacao/estudio#perfil/3");
+    filtro();
+    await page.locator(".casePages article").first().waitFor();
+    medir("pessoa-filtrada", topo, await capturar("pessoa-filtrada", ".libraryMain", true));
+}
+
 async function testarAgenda({ page, segurar, capturar, medir }) {
     const agenda = segurar("/agenda");
     await page.goto(origem + processos + "#prazos");
@@ -867,7 +895,7 @@ const testes = {
         [nome, contexto => testarPainel(contexto, nome, caminho)])),
     pessoas: testarPessoas, emolumentos: testarEmolumentos,
     ficha: testarFicha, consultas: testarConsultas, historico: testarHistorico,
-    carteira: testarCarteira, agenda: testarAgenda, atos: testarMovimentacoes, quadro: testarQuadro,
+    carteira: testarCarteira, carteiraPessoas: testarCarteiraPessoas, agenda: testarAgenda, atos: testarMovimentacoes, quadro: testarQuadro,
     inicio: testarInicio, gavetas: testarGavetas, entrada: testarEntradaProcessos,
 };
 // ESQUELETO_TESTES=inicio,gavetas roda só esses, para conferir uma área.
