@@ -319,7 +319,7 @@
         // telefone, e-mail, placa), que segue sem sair da memória da página (decisão LGPD do
         // rascunho, docs/produtos/consulta-cnpj/fluxo-por-alvo.md). Refazer matrícula, cartório e
         // município a cada F5 era o custo; o cartório vai por ORDINAL e errar ali custa emolumento.
-        var CAMPOS_RASCUNHO = ['imovel_matricula', 'imovel_cartorio', 'imovel_municipio', 'imovel_uf',
+        var CAMPOS_RASCUNHO = ['cnpj_abrangencia', 'imovel_matricula', 'imovel_cartorio', 'imovel_municipio', 'imovel_uf',
             'municipio', 'uf', 'comarca', 'municipio_sede', 'uf_sede', 'nire', 'cno', 'car', 'cib',
             'nirf', 'codigo_imovel', 'sql', 'parcela_codigo', 'imovel_prefeitura', 'inscricao_imobiliaria',
             'imovel_logradouro', 'imovel_numero', 'imovel_cidade'];
@@ -1435,6 +1435,36 @@
         /** Mesma regra do backend (`AplicabilidadeMatriz::documentoIdentidadeSatisfeito`). */
         function documentoIdentidadeSatisfeito(alvo) {
             return fontesComDocumentoPendente(alvo).length === 0;
+        }
+
+        function ambientalPJ(alvo) {
+            return alvo.tipoPessoa === 'PJ' && fontesMarcadas().some(function (cb) {
+                return cb.value === 'ambiental_documento';
+            });
+        }
+
+        function abrangenciaAmbiental(alvo) {
+            return alvo.dadosPf && alvo.dadosPf.cnpj_abrangencia === 'estabelecimento' ? 'estabelecimento' : 'raiz';
+        }
+
+        function seletorAmbiental(alvo) {
+            var label = document.createElement('label');
+            label.className = 'mt-2 block text-sm font-medium';
+            label.textContent = 'Embargos e autuações ambientais';
+            var select = document.createElement('select');
+            select.className = 'mt-1 block w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-base focus:ring-2';
+            select.dataset.campo = 'cnpj_abrangencia';
+            select.add(new Option('Todos os estabelecimentos', 'raiz'));
+            select.add(new Option('Só este CNPJ', 'estabelecimento'));
+            select.value = abrangenciaAmbiental(alvo);
+            select.addEventListener('change', function () {
+                alvo.dadosPf.cnpj_abrangencia = select.value;
+                guardarDadosDoPiloto();
+                atualizarResumo();
+            });
+            label.appendChild(select);
+
+            return label;
         }
 
         /**
@@ -3044,6 +3074,7 @@
                     cin_expedicao: (a.dadosPf && a.dadosPf.cin_expedicao) || ''
                 };
                 payload.preconsulta_token = (a.dadosPf && a.dadosPf.preconsulta_token) || '';
+                if (ambientalPJ(a)) payload.cnpj_abrangencia = abrangenciaAmbiental(a);
                 if (cndMultiAtiva(a) && Array.isArray(a.dadosPf.cnd_estadual_ufs)) {
                     payload.cnd_estadual_ufs = a.dadosPf.cnd_estadual_ufs.slice();
                 }
@@ -4119,6 +4150,10 @@
             // que o usuário confere que está consultando quem pensa que está.
             linha(a.tipoPessoa === 'PF' ? 'CPF' : 'CNPJ', formatarDoc(a.documento), [], true);
 
+            if (ambientalPJ(a)) {
+                linha('Busca ambiental', abrangenciaAmbiental(a) === 'raiz' ? 'Todos os estabelecimentos' : 'Só este CNPJ', [], false);
+            }
+
             ordenarCampos(requisitosDoAlvo(a)).forEach(function (campo) {
                 linha(
                     rotuloCampo(campo),
@@ -4405,6 +4440,7 @@
                 var corpo = document.createElement('div');
                 if (!aberto) corpo.className = 'hidden';
                 chip.appendChild(corpo);
+                if (ambientalPJ(a)) corpo.appendChild(seletorAmbiental(a));
                 if (cndMultiAtiva(a)) corpo.appendChild(montarCndUfs(a, chave, noModal));
 
                 // Campos que identificam o OBJETO da consulta (ano-base, imóvel urbano ou rural),

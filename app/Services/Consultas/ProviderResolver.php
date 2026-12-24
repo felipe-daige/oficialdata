@@ -91,6 +91,7 @@ class ProviderResolver
         // CAR pelo WFS público do GeoServer do SICAR — mesma família (público, gratuito, HTTP
         // direto, sem captcha). Caminho próprio da `car_imovel`, trocado por
         // `consultas.car_imovel_provider`; sem fallback pago.
+        'geo_publico' => \App\Services\Consultas\Providers\GeoPublicoProvider::class,
         'sicar_wfs' => \App\Services\Consultas\Providers\SicarWfsProvider::class,
         // Demonstrativo do CAR pela consulta pública do car.gov.br — HTTP + reCAPTCHA v2 comprado
         // (custo nosso). Caminho próprio da `car_demonstrativo`, trocado por

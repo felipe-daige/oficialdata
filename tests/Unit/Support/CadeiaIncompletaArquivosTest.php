@@ -11,3 +11,15 @@ use App\Support\Egresso\CadeiaIncompleta;
 it('o intermediário do Prescon monta o bundle', function () {
     expect(CadeiaIncompleta::bundle('prescon'))->not->toBeNull();
 });
+
+it('acrescenta o mesmo intermediário R36 do RPA ao bundle do sistema', function () {
+    $nome = 'sectigo-public-server-authentication-ca-ov-r36.pem';
+    $intermediario = file_get_contents(app_path('Support/Egresso/cadeias/'.$nome));
+    expect($intermediario)->toBe(file_get_contents(base_path('docker/rpa/intermediarias/'.$nome)));
+
+    $bundle = CadeiaIncompleta::bundle('funai');
+    expect($bundle)->not->toBeNull();
+    $conteudo = file_get_contents($bundle);
+    expect(substr_count($conteudo, '-----BEGIN CERTIFICATE-----'))->toBeGreaterThan(1)
+        ->and(rtrim($conteudo))->toEndWith(rtrim($intermediario));
+});

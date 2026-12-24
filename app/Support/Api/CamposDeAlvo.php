@@ -335,6 +335,7 @@ final class CamposDeAlvo
         return array_values(array_unique(array_merge(
             EscopoConsulta::TODOS,
             self::daSpec($spec),
+            $spec?->chaveFonte() === 'ambiental_documento' ? ['cnpj_abrangencia'] : [],
             ...array_values(array_map(
                 fn ($lista) => (array) $lista,
                 (array) config('advocacia.requisitos_alvo', []),

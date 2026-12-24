@@ -213,6 +213,7 @@ class AppServiceProvider extends ServiceProvider
             // Pesquisa Prévia do ONR: acha imóvel pelo CPF/CNPJ. Custa emolumento por UF e vive
             // atrás da trava `rpa.onr.permitir_protocolo` — ver PesquisaPreviaBensFonte.
             new \App\Services\Consultas\Fontes\Advocacia\PesquisaPreviaBensFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\AmbientalDocumentoFonte,
             new \App\Services\Consultas\Fontes\Advocacia\IbamaEmbargosFonte,
             new \App\Services\Consultas\Fontes\Advocacia\IbamaDebitosFonte,
             new \App\Services\Consultas\Fontes\Advocacia\IbamaRegularidadeFonte,

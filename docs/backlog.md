@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 24/12/2026 | [Mapas públicos e consulta ambiental por documento](provedores/geo-publico/README.md) com abrangência por raiz ou estabelecimento e fonte fechada até a prova real.
 - [x] 24/12/2026 | [Garantia-Safra](provedores/cgu/README.md#garantia-safra) por CPF ou NIS na CGU, com totais parciais identificados e ausência por tipo de documento. Fonte fechada até a prova real por CPF.
 - [x] 24/12/2026 | [Início sem partículas na faixa](produtos/investigacao/README.md#início): título e barra centrados; a busca que acende os atalhos fica.
 - [x] 24/12/2026 | [Início novo no Estúdio](produtos/investigacao/README.md#início): busca, 12 atalhos com o selo, Continuar de Onde Parou e O Que Mudou, sem rolar a 1440x900. A Rede de Descobertas saiu.

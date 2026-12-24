@@ -1,0 +1,59 @@
+{
+  "objectIdFieldName": "objectid",
+  "globalIdFieldName": "",
+  "geometryType": "esriGeometryPoint",
+  "spatialReference": {
+    "wkid": 4326,
+    "latestWkid": 4326
+  },
+  "fields": [
+    {
+      "name": "num_auto_infracao",
+      "alias": "num_auto_infracao",
+      "type": "esriFieldTypeString",
+      "length": 100
+    },
+    {
+      "name": "dat_hora_auto_infracao",
+      "alias": "dat_hora_auto_infracao",
+      "type": "esriFieldTypeDate",
+      "length": 8
+    },
+    {
+      "name": "val_auto_infracao",
+      "alias": "val_auto_infracao",
+      "type": "esriFieldTypeDouble"
+    },
+    {
+      "name": "ds_sit_auto_aie",
+      "alias": "ds_sit_auto_aie",
+      "type": "esriFieldTypeString",
+      "length": 2000
+    },
+    {
+      "name": "sit_cancelado",
+      "alias": "sit_cancelado",
+      "type": "esriFieldTypeString",
+      "length": 20
+    },
+    {
+      "name": "qt_area",
+      "alias": "qt_area",
+      "type": "esriFieldTypeString",
+      "length": 100
+    }
+  ],
+  "features": [
+    {
+      "attributes": {
+        "num_auto_infracao": "961297",
+        "dat_hora_auto_infracao": 245818800000,
+        "val_auto_infracao": 107.0,
+        "ds_sit_auto_aie": null,
+        "sit_cancelado": "N",
+        "qt_area": null
+      }
+    }
+  ],
+  "exceededTransferLimit": true
+}

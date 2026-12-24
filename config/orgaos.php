@@ -923,6 +923,7 @@ return [
         'onu_sancoes' => 'onu',
         'icij_offshore_leaks' => 'icij',
 
+        'ambiental_documento' => 'ibama',
         'ibama_embargos' => 'ibama',
         'ibama_debitos' => 'ibama',
         'ibama_regularidade' => 'ibama',
