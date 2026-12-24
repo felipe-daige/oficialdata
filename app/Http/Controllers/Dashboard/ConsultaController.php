@@ -3598,6 +3598,7 @@ class ConsultaController extends Controller
             // (`App\Support\Cno`) antes de qualquer corrida de robô. Aqui só a FORMA — 16 cabe a
             // máscara `00.000.00000/00`. A aferição é opcional e tem padrão `000`.
             'dados_pf.*.cno' => 'nullable|string|max:16',
+            'dados_pf.*.cnpj_abrangencia' => ['nullable', 'string'],
             'dados_pf.*.afericao' => ['nullable', 'string', 'max:3', 'regex:/^\d{1,3}$/'],
             // Identificadores de imóvel RURAL: CIB/NIRF (Receita Federal) e CAR (ambiental).
             // Formato fechado: alfanumérico com separadores. A máscara da tela já entrega assim, mas
@@ -3908,6 +3909,9 @@ class ConsultaController extends Controller
                 // grafia no contexto persistido: com máscara e sem máscara são a mesma obra, e a
                 // reconsulta compara texto.
                 'cno' => \App\Support\Cno::normalizar($dadosPf['cno'] ?? null),
+                ...($tipoPessoa === 'PJ' && isset($dadosPf['cnpj_abrangencia'])
+                    ? ['cnpj_abrangencia' => $dadosPf['cnpj_abrangencia'] === 'estabelecimento' ? 'estabelecimento' : 'raiz']
+                    : []),
                 'afericao' => trim((string) ($dadosPf['afericao'] ?? '')) !== ''
                     ? \App\Support\Cno::afericao($dadosPf['afericao'])
                     : '',
