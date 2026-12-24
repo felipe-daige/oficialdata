@@ -619,12 +619,14 @@ async function gavetaComDado(chave, { titulo, cls = "", nome = titulo, pedido, e
             abrindoPedida = false;
         }
     }
+    // O aviso nasce na gaveta ainda fechada. Se a gaveta anterior terminar de fechar depois,
+    // a limpeza dela tira o aviso do documento; a referência o devolve ao desenhar.
+    let aviso = null;
     try {
-        await esProcessos.aguardar(painelProcessos, Promise.resolve().then(pedido), {
+        const espera = esProcessos.aguardar(painelProcessos, Promise.resolve().then(pedido), {
             nome,
             atual: () => gavetaPedida === chave && view === vista && (!aberta || painelProcessos.open),
             desenhar() {
-                const aviso = painelProcessos.querySelector(":scope > .es-leitor");
                 const corpo = abrir(titulo, esqueleto());
                 aberta = desenhada = true;
                 barrasNoLugar(painelProcessos);
@@ -633,6 +635,7 @@ async function gavetaComDado(chave, { titulo, cls = "", nome = titulo, pedido, e
                 const pe = painelProcessos.querySelector(".pe > footer");
                 if (pe) pe.inert = true;
                 if (aviso) painelProcessos.append(aviso);
+                painelProcessos.setAttribute("aria-busy", "true");
             },
             pronto(dado) {
                 if (dado == null) return aberta && closePop();
@@ -648,6 +651,8 @@ async function gavetaComDado(chave, { titulo, cls = "", nome = titulo, pedido, e
                 };
             },
         });
+        aviso = painelProcessos.querySelector(":scope > .es-leitor:last-of-type");
+        await espera;
     } finally {
         if (gavetaPedida === chave) gavetaPedida = null;
     }
