@@ -73,6 +73,7 @@
 <link rel="stylesheet" href="/css/estudio-identidade.css?v={{ filemtime(public_path('css/estudio-identidade.css')) }}">
 <link rel="stylesheet" href="/css/estudio-esqueleto.css?v={{ filemtime(public_path('css/estudio-esqueleto.css')) }}">
 <link rel="stylesheet" href="/css/estudio-gaveta.css?v={{ filemtime(public_path('css/estudio-gaveta.css')) }}">
+<link rel="stylesheet" href="/css/estudio-resultados.css?v={{ filemtime(public_path('css/estudio-resultados.css')) }}">
 <div class="surface">
 <div class="wrap catalogTools flex"><div id="shortcuts"></div></div>
 <main class="wrap" hidden id="archive"></main><main class="wrap" id="main">

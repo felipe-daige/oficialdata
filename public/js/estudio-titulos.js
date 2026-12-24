@@ -15,7 +15,7 @@
         "CNS", "CNM", "CNAE", "NIRE", "PGR", "CENPROT", "CADIN", "SIGEF", "CAR", "CCIR", "CIB", "SNCR", "CAFIR",
         "CEIS", "CNEP", "IBGE", "IBAMA", "INPI", "BNDES", "ANVISA", "SICAF",
         "RI", "RIP", "IE", "MPT", "OFAC", "ONU", "ICIJ", "JUCESP", "AVCB", "CEAT", "PEP", "SCPC",
-        "CONPRESP", "CONDEPHAAT", "IPHAN", "CETESB", "SPU", "BCB",
+        "CONPRESP", "CONDEPHAAT", "IPHAN", "CETESB", "SPU", "BCB", "SQL",
         "IRPF", "IRPJ", "ITR", "IPTU", "ITBI", "ISSQN", "SPED", "XML", "IPVA",
         "CRLV", "RENAVAM", "DETRAN", "DPVAT", "DDD", "SAJ", "CAC", "CDA", "DOU",
         "STF", "STJ", "TST", "TSE", "TRF", "TRT", "TJ", "TRE", "MP", "AGU", "INCRA",

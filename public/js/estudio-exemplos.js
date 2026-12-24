@@ -1,4 +1,8 @@
-// Exemplos fictícios, exclusivos do painel Prévia. Nunca usados como resultado da conta.
+// Exemplos fictícios, exclusivos da Prévia do catálogo. Nunca usados como resultado da conta.
+// Com tela de família: { dados, pj? }, o mesmo objeto que exibir() (estudio-lotes.js) entrega à
+// tela de resultado de um lote de uma fonte, com final: true; pj vale quando a ficha é CNPJ.
+// Sem família: { titulo, campos: [[rótulo, valor]], nota }, já em Capital Case.
+// O formato antigo ({ title, facts, note }) ainda vira cartão de texto até ser reescrito.
 window.estudioExemplos={
 "certidao_florestal_mg":{"title": "Certidão negativa", "facts": [["Órgão", "IEF, MG"], ["Débitos florestais", "Nenhum"], ["Validade", "120 dias"]], "note": "O documento cobre débitos florestais junto ao IEF de Minas Gerais."},
 "svma_certidao_ambiental":{"title": "Sem ocorrências ambientais", "facts": [["Município", "São Paulo"], ["Multas", "Nenhuma"], ["Denúncias", "Nenhuma"]], "note": "Confira o imóvel e o titular identificados na certidão da SVMA."},

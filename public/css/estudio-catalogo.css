@@ -2179,8 +2179,7 @@ button.peek:hover,
   display: none !important;
 }
 #shortcuts,
-.actions,
-.spec .between span {
+.actions {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -2197,8 +2196,7 @@ button.peek:hover,
   border: 1px solid var(--pauta, var(--border));
 }
 #shortcuts button svg,
-.actions svg,
-.spec svg {
+.actions svg {
   width: 17px;
   height: 17px;
   color: var(--icone);
@@ -2250,36 +2248,6 @@ button.peek:hover,
 }
 .dbody .actions {
   margin-top: 13px;
-}
-.spec {
-  border: 1px solid var(--pauta, var(--border));
-  padding: 16px;
-  border-radius: 16px;
-  overflow-wrap: anywhere;
-  background: linear-gradient(155deg, var(--acao-suave, var(--tint)), var(--folha, var(--paper)) 40%);
-}
-.spec .between {
-  color: var(--link, var(--accent));
-  font-weight: 620;
-  gap: 7px;
-}
-.spec small {
-  color: var(--tinta-fraca, var(--muted));
-  text-align: right;
-}
-#drawer .spec h3 {
-  font-size: 20px;
-  margin: 15px 0 9px;
-  letter-spacing: -0.035em;
-}
-.spec p {
-  margin: 12px 0 0;
-  color: var(--tinta-suave, var(--muted));
-  line-height: 1.5;
-}
-.spec.paper {
-  border: 4px double var(--pauta, var(--border));
-  background: var(--folha, var(--paper));
 }
 @media (max-width: 1150px) {
   #shortcuts span {
@@ -2373,9 +2341,6 @@ button.peek:hover,
 #drawer {
   overflow: hidden;
 }
-#drawer .spec {
-  margin-block: 14px;
-}
 #drawer .dtop .mark img {
   max-width: 84%;
   max-height: 80%;
@@ -2389,10 +2354,6 @@ button.peek:hover,
 }
 #drawer .fact b {
   min-width: 0;
-}
-#drawer .spec .fact {
-  align-items: start;
-  gap: 9px;
 }
 @media (max-width: 600px) {
   #drawer .dtop .mark img {
@@ -2451,60 +2412,6 @@ button.peek:hover,
     width: calc(100% - var(--rail));
   }
 }
-
-/* Exemplo da consulta separado do resultado da conta. */
-#drawer details.spec {
-  padding: 0;
-  background: var(--folha, var(--paper));
-  overflow: hidden;
-}
-.spec summary {
-  list-style: none;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px;
-  color: var(--link, var(--accent));
-  font-size: 16px;
-  font-weight: 650;
-  cursor: pointer;
-  background: var(--acao-suave, var(--tint));
-}
-.spec summary::-webkit-details-marker { display: none; }
-.spec summary small {
-  display: block;
-  text-align: left;
-  font-size: 14px;
-  font-weight: 450;
-}
-.spec summary:focus-visible { outline-offset: -4px; }
-.spec[open] summary > svg:last-child { transform: rotate(180deg); }
-#drawer .example { padding: 16px; }
-#drawer .example h3 { margin: 0 0 12px; }
-.example h4 { margin: 16px 0 4px; color: var(--link, var(--accent)); font-size: 14px; }
-.example dl { margin: 0; }
-.example dl > div {
-  display: grid;
-  grid-template-columns: minmax(88px, 33%) 1fr;
-  gap: 10px;
-  padding: 10px 0;
-  align-items: baseline;
-  font-variant-numeric: tabular-nums;
-}
-.example dl > div + div { border-top: 1px solid var(--pauta, var(--border)); }
-.example dt { color: var(--tinta-fraca, var(--muted)); }
-.example dd { margin: 0; font-weight: 580; }
-#drawer .example p {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 10px 0 0;
-  background: var(--fundo, var(--soft));
-  padding: 12px;
-  border-radius: 10px;
-  font-size: 14px;
-}
-.example p svg { flex: none; margin-top: 2px; }
 
 @media (max-width: 920px) {
   #target {
@@ -2865,3 +2772,56 @@ od-paginacao { --blue: var(--link, var(--accent)); --edge: var(--pauta, var(--bo
 /* Faixa do consumo no topo do catálogo: o número das grátis ou da cota aparece aqui uma vez. */
 #faixaConsumo.faixaCatalogo { margin: 0 0 12px; }
 #faixaConsumo.faixaCatalogo:empty { display: none; }
+
+/* Prévia: a tela real de resultado com dados fictícios, sob uma faixa que diz isso. */
+#drawer .previaResultado {
+  margin-block: 14px;
+  border: 1px solid var(--pauta, var(--border));
+  border-radius: 14px;
+  background: var(--folha, var(--paper));
+  overflow: hidden;
+}
+.faixaPrevia {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  color: var(--link, var(--accent));
+  background: var(--acao-suave, var(--tint));
+  font-size: 16px;
+  font-weight: 650;
+}
+.faixaPrevia svg { flex: none; width: 20px; height: 20px; }
+.faixaPrevia span + span {
+  margin-left: auto;
+  color: var(--tinta-fraca, var(--muted));
+  font-size: 14px;
+  font-weight: 500;
+}
+#drawer .previaResultado > .passo { padding: 14px; }
+#drawer .previaResultado button:disabled { opacity: 1; cursor: default; }
+#drawer .cartaoPrevia { padding: 16px; }
+#drawer .cartaoPrevia h3 { margin: 0 0 12px; }
+.cartaoPrevia dl { margin: 0; }
+.cartaoPrevia dl > div {
+  display: grid;
+  grid-template-columns: minmax(88px, 33%) 1fr;
+  gap: 10px;
+  padding: 10px 0;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+.cartaoPrevia dl > div + div { border-top: 1px solid var(--pauta, var(--border)); }
+.cartaoPrevia dt { color: var(--tinta-fraca, var(--muted)); }
+.cartaoPrevia dd { margin: 0; font-weight: 580; overflow-wrap: anywhere; }
+#drawer .cartaoPrevia p {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--fundo, var(--soft));
+  font-size: 14px;
+}
+.cartaoPrevia p svg { flex: none; width: 18px; height: 18px; margin-top: 2px; }

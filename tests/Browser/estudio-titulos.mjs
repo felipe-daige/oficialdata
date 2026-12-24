@@ -29,6 +29,7 @@ const casos = [
     ["consulta no e-SAJ", "Consulta no e-SAJ"],
     ["3 PDFs disponíveis", "3 PDFs Disponíveis"],
     ["mas sem CPFs nas UFs", "Mas sem CPFs nas UFs"],
+    ["número do SQL", "Número do SQL"],
 ];
 for (const [entrada, esperado] of casos) assert.equal(tituloEstudio(entrada), esperado, entrada);
 console.log("estudio-titulos OK", casos.length);
