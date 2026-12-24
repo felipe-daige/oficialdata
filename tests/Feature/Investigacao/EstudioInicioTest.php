@@ -106,6 +106,34 @@ it('mostra no O Que Mudou os mesmos avisos não vistos do painel do Monitorament
     expect($this->getJson(INICIO_ESTUDIO)->json('mudancas.*.id'))->not->toContain($visto)->toHaveCount(count($mudancas) - 1);
 });
 
+it('manda os logos dos órgãos de cada atalho, até três, e nunca marca de fornecedor', function () {
+    $logos = $this->getJson(INICIO_ESTUDIO)->assertOk()->json('logos');
+    $nomes = fn (string $atalho) => array_column($logos[$atalho], 'nome');
+
+    expect(array_keys($logos))->toEqualCanonicalizing([
+        'localizar', 'bens', 'dividas', 'vinculos', 'processos', 'certidoes', 'rural', 'previa', 'matricula', 'checagem',
+    ])
+        // Localizar só consulta bureau: fica sem logo, com o ícone.
+        ->and($logos['localizar'])->toBe([])
+        ->and($nomes('processos'))->toBe(['Conselho Nacional de Justiça (CNJ)', 'Tribunal de Justiça do Estado de São Paulo (TJSP)', 'Justiça do Trabalho'])
+        ->and($nomes('certidoes'))->toBe(['Receita Federal do Brasil', 'Tribunal Superior do Trabalho (TST)', 'Conselho da Justiça Federal (CJF)'])
+        ->and($nomes('dividas'))->toBe(['Central Nacional de Protesto (CENPROT)', 'Procuradoria-Geral da Fazenda Nacional (PGFN)'])
+        ->and($nomes('checagem'))->toBe(['Receita Federal do Brasil', 'Procuradoria-Geral da Fazenda Nacional (PGFN)', 'Tribunal Superior do Trabalho (TST)'])
+        ->and($logos['matricula'])->toBe([['nome' => 'Registro de Imóveis', 'logo' => '/images/orgaos/onr.svg', 'fundo' => null]]);
+
+    foreach ($logos as $atalho => $marcas) {
+        expect(count($marcas))->toBeLessThanOrEqual(3, $atalho)
+            ->and(array_unique(array_column($marcas, 'logo')))->toHaveCount(count($marcas), $atalho);
+        foreach ($marcas as $marca) {
+            expect(array_keys($marca))->toBe(['nome', 'logo', 'fundo'])
+                ->and($marca['nome'].' '.$marca['logo'])->not->toMatch('/quod|sollos|serasa|boa ?vista|infosimples|bigdata|assertiva|directdata/i')
+                ->and(public_path(ltrim($marca['logo'], '/')))->toBeFile();
+        }
+    }
+    // Com miniatura gerada, vai a miniatura.
+    expect($logos['vinculos'][0]['logo'])->toBe('/images/orgaos/mini/receita-federal.webp');
+});
+
 it('responde vazio para uma conta sem casos nem acompanhamentos', function () {
     $this->getJson(INICIO_ESTUDIO)->assertOk()
         ->assertJsonPath('casos', [])->assertJsonPath('voltar', [])->assertJsonPath('mudancas', []);

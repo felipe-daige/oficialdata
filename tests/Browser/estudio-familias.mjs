@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes, conferirCor } from "./estudio-componentes.mjs";
+import { componentes, conferirCaixa, conferirCor } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 const dados = amostras();
@@ -520,7 +520,8 @@ async function cenario(width) {
     await conferir();
     sim.pendente = false;
     await resultado();
-    assert.match(await gaveta.locator(".cabResultado").innerText(), /4 endereços e 4 telefones/);
+    assert.match(await gaveta.locator(".cabResultado").innerText(), /4 Endereços e 4 Telefones/);
+    assert.deepEqual(await conferirCaixa(gaveta), [], "localizar");
     const cidades = await gaveta.locator(".cidadesConsulta li").allInnerTexts();
     assert.equal(cidades.length, 3);
     assert.match(cidades.join(" "), /Curitiba[\s\S]*2018[\s\S]*Santos[\s\S]*2022[\s\S]*Campinas[\s\S]*2025 a 2026/);
@@ -538,14 +539,14 @@ async function cenario(width) {
     await sair();
     sim.historico = false;
     await retomar("muitos", "localizar");
-    assert.match(await gaveta.locator(".cabResultado").innerText(), /40 endereços e 4 telefones/);
+    assert.match(await gaveta.locator(".cabResultado").innerText(), /40 Endereços e 4 Telefones/);
     const enderecos = await abrirTodos("Endereços", "endereco", 40);
     assert.match(await enderecos.last().innerText(), /Sem data[\s\S]*Base Privada/);
     assert.equal(await gaveta.locator(".cidadesConsulta li").count(), 3);
     assert.equal(await gaveta.locator('[data-grupo="email"] .contato').count(), 1);
     await sair();
     await retomar("zero", "localizar");
-    assert.match(await gaveta.innerText(), /Nada encontrado[\s\S]*Quod[\s\S]*21\/12\/2026/);
+    assert.match(await gaveta.innerText(), /Nada Encontrado[\s\S]*Quod[\s\S]*21\/12\/2026/);
     assert.equal(await gaveta.locator(".cidadesConsulta, .cartaoResultado").count(), 0);
     await sair();
 
@@ -580,9 +581,10 @@ async function cenario(width) {
         .map(r => r.startTime), detalhe);
     assert.equal(leituras.length, 2);
     assert.ok(leituras[1] - leituras[0] >= 4950);
-    assert.match(await gaveta.locator(".cabResultado").innerText(), /60 processos[\s\S]*2 tribunais com processo/);
+    assert.match(await gaveta.locator(".cabResultado").innerText(), /60 Processos[\s\S]*2 Tribunais com Processo/);
+    assert.deepEqual(await conferirCaixa(gaveta), [], "processos");
     assert.match(await gaveta.locator(".notaResultado.aviso").innerText(), /1 consulta falhou[\s\S]*TJSP 2º Grau/);
-    assert.doesNotMatch(await gaveta.innerText(), /Autora|Como ré|Movimentação|Nada encontrado|Valor/);
+    assert.doesNotMatch(await gaveta.innerText(), /Autora|Como ré|Movimentação|Nada Encontrado|Valor/);
     const processos = await abrirTodos("Processos", "processo", 60);
     assert.deepEqual(await processos.first().locator("dt").allInnerTexts(),
         ["Número do Processo", "Tribunal", "Grau", "Classe", "Assunto", "Órgão", "Distribuição"]);
@@ -601,14 +603,14 @@ async function cenario(width) {
     assert.match(await gaveta.locator(".fontes").innerText(), /TJSP.*1º/);
     sim.pendente = false;
     await resultado();
-    assert.match(await gaveta.locator(".cabResultado").innerText(), /5 processos/);
+    assert.match(await gaveta.locator(".cabResultado").innerText(), /5 Processos/);
     await sair();
     for (const chave of ["soFalhas", "inconclusivo", "zeroProcessos"]) {
         await retomar(chave);
         const conteudo = await gaveta.locator(".resultadoFamilia").innerText();
-        if (chave === "zeroProcessos") assert.match(conteudo, /Nada encontrado[\s\S]*Busca Nacional[\s\S]*21\/12\/2026/);
+        if (chave === "zeroProcessos") assert.match(conteudo, /Nada Encontrado[\s\S]*Busca Nacional[\s\S]*21\/12\/2026/);
         else {
-            assert.doesNotMatch(conteudo, /Nada encontrado|0 processos/);
+            assert.doesNotMatch(conteudo, /Nada Encontrado|0 Processos/);
             assert.match(conteudo, chave === "soFalhas" ? /1 consulta falhou/ : /sem conclusão/);
         }
         await sair();
@@ -620,7 +622,7 @@ async function cenario(width) {
     await gaveta.locator(".resumo").waitFor();
     assert.equal(await gaveta.locator(".resultadoFamilia").count(), 0);
     assert.equal(await gaveta.locator(".pe a").getAttribute("href"), dados.lotes.localizar.pagina);
-    assert.match(await gaveta.innerText(), /8 resultados/);
+    assert.match(await gaveta.innerText(), /8 Resultados/);
     await sair();
     await conferirEscolher({ p, width, height, sim, gaveta, motivo, sair, conferir, pedidos, cotacoes });
     assert.equal(calls.some(c => c.path.includes("identidade")), false);

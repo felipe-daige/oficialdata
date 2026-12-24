@@ -278,6 +278,12 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     return Object.keys(familias).find(k => familias[k].opcoes(info).some(([chave]) => chave === fonte.chave));
   }
 
+  // Tela de família de uma fonte do catálogo. A Prévia e o pedido do catálogo leem daqui.
+  function familiaDoCatalogo(chave, tipo) {
+    if (/^registradores_matricula(?:_direta)?$/.test(chave)) return "matricula";
+    return familiaDaFonte({ chave }, tipo, { historico: true });
+  }
+
   function consultarPessoa({ pessoaId, casoId, familia, fonte, fontes, uf, municipio, titulo, rotulos, resultado, nova, motivo, motivoCaso,
     listaFontes, origem, voltar, confirmarSugestao, completar }) {
     if (listaFontes) {
@@ -974,7 +980,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       motivoCaso: lote.motivoCaso, parcela, destaque: parcela && "sigef_detalhes_parcela" });
   }
   return {
-    buscar, consultarPessoa, consultadas, prepararSugestao, sexoDaFicha, ofertasQuadro, familiaDaFonte, motivos: motivos.map(m => m.nome),
+    buscar, consultarPessoa, consultadas, prepararSugestao, sexoDaFicha, ofertasQuadro, familiaDaFonte, familiaDoCatalogo, motivos: motivos.map(m => m.nome),
     esquecer,
     titulo: chave => familias[chave].titulo,
     reabrir,

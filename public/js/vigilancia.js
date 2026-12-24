@@ -236,8 +236,9 @@
         const normalizar = (v) => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase();
         const mobile = () => window.matchMedia('(max-width: 900px)').matches;
         const vagasCota = () => (Number(cota.limite) > 0 ? Math.max(0, Number(cota.disponiveis) || 0) : 0);
-        // O selo da plataforma com as vagas usadas sobre o total, contadas no servidor.
-        const seloVagas = () => window.seloConsumo({ tipo: 'cota', usado: Number(cota.limite) - vagasCota(), limite: Number(cota.limite) });
+        // O selo da plataforma com as vagas usadas sobre o total, contadas no servidor. Vaga é
+        // estoque, não período: sem o "Hoje" ou "no Mês" depois do contador.
+        const seloVagas = () => window.seloConsumo({ tipo: 'cota', usado: Number(cota.limite) - vagasCota(), limite: Number(cota.limite) }, { periodo: false });
         const verificacoesNoMes = (dias) => Number((cadencias.find((c) => c.dias === dias) || {}).varreduras) || Math.max(1, Math.floor(30 / dias));
         const rotuloCurto = (rotulo) => String(rotulo || '').replace(' · ', ' ').replace(/º grau$/, 'º');
         const ufsDe = (destino) => ufsSegmento[String(destino).split('|')[0]] || [];

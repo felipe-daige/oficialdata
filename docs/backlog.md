@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 24/12/2026 | [Garantia-Safra](provedores/cgu/README.md#garantia-safra) por CPF ou NIS na CGU, com totais parciais identificados e ausência por tipo de documento. Fonte fechada até a prova real por CPF.
 - [x] 24/12/2026 | [Início sem partículas na faixa](produtos/investigacao/README.md#início): título e barra centrados; a busca que acende os atalhos fica.
 - [x] 24/12/2026 | [Início novo no Estúdio](produtos/investigacao/README.md#início): busca, 12 atalhos com o selo, Continuar de Onde Parou e O Que Mudou, sem rolar a 1440x900. A Rede de Descobertas saiu.
 - [x] 24/12/2026 | [Acompanhar Pessoa ou Empresa no Estúdio](produtos/consulta-cnpj/README.md#monitoramento-no-estúdio): a gaveta única ganha o modo acompanhar, com CPF ou CNPJ também em conta sem empresa própria, preço por mês no rodapé canônico, Mudar na gaveta de detalhes e a linha nova na lista sem recarregar.
@@ -2772,4 +2773,5 @@ tags: [backlog]
 - [x] 23/12/2026. "Gerar relatório" com modal canônico nas 6 telas (lote, Alertas, trilha da Equipe, Clientes, Participantes, Privacidade): capa em miniatura, formatos em cartões, senha por interruptor que lembra a escolha e mostra o CNPJ com "Copiar", estados de gerando, fila, pronto e erro dentro do modal, e o ZIP do lote contando "Gerando 4 de 11" no botão da tela. [Design system](plataforma/design-system/README.md#gerar-relatório-botão-único--modal-canônico).
 - [x] 24/12/2026. Grátis com limite de 15 por dia para quem não assina (a prévia do CNPJ no Estúdio conta) e selo de consumo canônico no Estúdio. [Registro](plataforma/camada-consultas/cota-diaria.md#grátis-com-limite-15-por-dia-para-quem-não-assina).
 - [x] 24/12/2026. Selo de consumo com contador usadas/total em toda a plataforma (Topo, barra do Estúdio, Saldo, Consultas, Processos, Clara, Relatórios), barra da cota no rodapé das gavetas e linha compacta no Estúdio. [Registro](plataforma/camada-consultas/cota-diaria.md#selo-de-consumo-com-contador-24122026).
+- [x] 24/12/2026. Ficha automática da carteira em todo vínculo: consulta, vínculo manual (`vincularParte`), carteira da OAB e monitorar por número, pelos eventos do `Processo`. [Processos](produtos/monitoramento-processos/README.md#estúdio-de-processos).
 - [ ] 23/12/2026. [KYC de empresa](produtos/kyc-empresa.md): abrir depois do smoke pago e de decidir a fila própria; módulos sócios e protestos.
