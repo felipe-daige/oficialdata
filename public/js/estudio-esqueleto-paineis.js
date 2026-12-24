@@ -11,6 +11,7 @@
         "/app/tarefas": tarefas,
         "/app/perfil/equipe": equipe,
         "/app/planos": planos,
+        "/app/processos/studio": processos,
     };
     const chave = caminho => "od-estudio-listas:" + caminho;
     // Só quantidades. Os filtros, os dados da conta e os valores não são copiados.
@@ -29,10 +30,15 @@
     function quantidades(caminho) {
         let ultima;
         try { ultima = JSON.parse(sessionStorage.getItem(chave(caminho))); } catch {}
-        return (nome, padrao = 0) => {
-            const n = ultima?.[nome];
-            return Number.isSafeInteger(n) && n >= 0 && n <= 500 ? n : padrao;
+        const numero = (n, padrao) => Number.isSafeInteger(n) && n >= 0 && n <= 500 ? n : padrao;
+        const ler = (nome, padrao = 0) => numero(ultima?.[nome], padrao);
+        // As linhas de cada texto do Início de Processos, guardadas por estudio-processos.js.
+        ler.linhas = (nome, padrao = []) => {
+            const lista = ultima?.linhas?.[nome];
+            if (!Array.isArray(lista)) return typeof lista === "number" ? numero(lista, padrao) : padrao;
+            return lista.slice(0, 20).map(item => Array.isArray(item) ? item.slice(0, 2).map(n => numero(n, 1)) : numero(item, 1));
         };
+        return ler;
     }
 
     const acao = (simbolo, texto, longo) => `<a class="primary">${icone(simbolo)}${texto}<span class="studioWide">${longo}</span></a>`;
@@ -177,6 +183,81 @@
         };
     }
 
+    // O Início de Processos, na mesma marcação de estudio-processos.js. Datas da
+    // semana vêm do calendário de São Paulo, e os dados da carteira viram barras.
+    const tracosProcessos = {
+        next: "M4 12h16m-7-7 7 7-7 7",
+        outward: "M6 18 18 6M7 6h11v11",
+        timeline: "M6 8v8M9 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM9 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM13 5h8M13 19h8M13 12h5",
+    };
+    const svg = nome => iconeEstudio(nome, tracosProcessos);
+    const botao = (texto, classe = "secondary", simbolo = "") => `<button type="button" class="${classe}">${simbolo ? svg(simbolo) : ""}${texto}</button>`;
+    function linhasDe(total, ultima) {
+        const linhas = Math.max(1, total || 1);
+        return Array.from({ length: linhas }, (_, j) => barra(j < linhas - 1 ? "94%" : ultima)).join("<br>");
+    }
+    const pendente = acao => `<div class="empt" aria-hidden="true">${caixa(26)}<span>${barra(195)}</span>
+        ${acao ? `<button type="button" class="textBtn" inert>${barra(86)}</button>` : ""}</div>`;
+    const semana = "domingo segunda-feira terça-feira quarta-feira quinta-feira sexta-feira sábado".split(" ");
+    const meses = "jan fev mar abr mai jun jul ago set out nov dez".split(" ");
+    function processos(n) {
+        const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+        const data = s => new Date(s + "T12:00:00");
+        const dia = s => semana[data(s).getDay()];
+        const curto = s => `${s.slice(-2)} ${meses[data(s).getMonth()]}`;
+        const iso = d => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
+        const deslocar = (s, k) => { const d = data(s); d.setDate(d.getDate() + k); return iso(d); };
+        const inicio = deslocar(hoje, -((data(hoje).getDay() + 6) % 7));
+        const num = digitos => `<span class="num">${barra(digitos + 1 + "ch")}</span>`;
+        const naoLidas = n("naoLidas"), foco = n("foco", 2), destaque = n("destaque");
+        const [titulo = 1, texto = 2] = n.linhas("foco"), noticias = n.linhas("noticias", [[1, 1], [1, 1], [1, 1], [1, 1]]);
+        const compromissos = n.linhas("compromissos", [1, 1, 1, 1]), [destaqueTitulo = 1, destaqueTexto = 1] = n.linhas("destaque");
+        const abas = ["Visão geral", "Movimentações", "Processos", "Prazos", "Quadro"].map((aba, j) =>
+            `<button type="button" class="${j ? "" : "on"}"${j ? "" : ' aria-current="page"'}>${aba}${j === 1 && naoLidas ? num(naoLidas) : ""}</button>`).join("");
+        const resumo = n("resumo") ? `<p>${linhasDe(n.linhas("resumo", 1), Math.min(n("resumo") * 0.5, 40) + "em")}</p>` : "";
+        const cartao = foco === 0
+            ? `<div class="focusTask"><div class="stack"><h2>Comece sua carteira</h2><p>Encontre um processo ou acompanhe uma inscrição da OAB.</p><div class="flex">${botao("Buscar processos", "onNavy", "busca")}${botao("Cadastrar OAB", "bareNavy")}</div></div></div>`
+            : foco === 1
+              ? `<div class="focusTask"><div class="stack"><h2>Agenda em dia</h2><p>Nenhum compromisso em aberto.</p>${botao("Novo compromisso", "onNavy", "plus")}</div></div>`
+              : `<section class="focusTask"><div class="stack"><div class="priority">${svg("clock")}<span>${barra(146)}</span></div>
+                <div><h2>${linhasDe(titulo, Math.min(n("titulo", 24), 46) * 0.55 + "em")}</h2><p>${linhasDe(texto, "58%")}</p></div>
+                <div class="flex">${botao(barra(foco === 2 ? 92 : 112), "onNavy")}${botao("Abrir trilha " + svg("outward"), "bareNavy")}</div></div></section>`;
+        const linhasNoticias = noticias.length ? noticias.map(([t, s], j) => `<button type="button" class="newsRow" tabindex="-1"><span class="square es-caixa" aria-hidden="true"></span>
+            <span class="grow"><b>${linhasDe(t, ["72%", "58%", "80%", "64%", "52%"][j % 5])}</b><small>${linhasDe(s, ["46%", "38%", "51%"][j % 3])}</small></span>
+            <span class="briefTime">${barra(38)}</span>${svg("arrow")}</button>`).join("") : pendente(false);
+        const dias = Array.from({ length: 7 }, (_, k) => {
+            const d = deslocar(inicio, k), nome = dia(d);
+            return `<button class="${d === hoje ? "current" : ""}" title="${nome[0].toUpperCase() + nome.slice(1)}, ${curto(d)}" aria-pressed="${d === hoje}">
+  <span>${nome[0].toUpperCase() + nome.slice(1, 3)}</span><b>${d.slice(-2)}</b><span class="dots"></span></button>`;
+        }).join("");
+        const tarefas = compromissos.length ? compromissos.map((linhas, j) => `<div class="dayTask compact" aria-hidden="true">
+            <button type="button" class="taskTime" tabindex="-1">${barra(38)}</button>
+            <button type="button" class="taskName" tabindex="-1" style="--cat:var(--edge)"><b>${linhasDe(linhas, j % 2 ? "66%" : "83%")}</b><small>${barra("52%")}</small></button>
+            <span class="complete ib"></span></div>`).join("") : pendente(true);
+        const estreita = matchMedia("(max-width: 820px)").matches;
+        const oab = `<span class="institution oabMark" aria-hidden="true" style="--logo-fundo:#ffffff">
+            <span><img src="/images/orgaos/oab-nacional.png" alt="" decoding="async" draggable="false"></span>${svg("certificate")}</span>`;
+        const favoritos = destaque === 2
+            ? `<section class="surface pad stack gap12"><div class="between"><h2>Encontrado pela OAB</h2>${oab}</div><div><h3>${linhasDe(destaqueTitulo, "68%")}</h3><small>${linhasDe(destaqueTexto, "44%")}</small></div><p>Acompanhamento individual do tribunal desativado.</p><div class="flex">${botao("Ver processo", "textBtn", "timeline")}${botao("Monitorar", "secondary", "bell")}</div></section>`
+            : `<section class="surface pad stack "><div class="between"><h2>Seus favoritos</h2>${botao("Ver carteira", "textBtn")}</div>${destaque === 1
+                ? botao(`<span>${linhasDe(destaqueTitulo, "60%")}</span>`, "summaryLink", "star") : pendente(false)}</section>`;
+        const conteudo = `<div class="workspaceContent"><div class="stack roomy overview"><div class="between greeting"><div>${resumo}</div>
+            ${botao("Minha carteira " + num(n("carteira", 1)), "secondary", "folder")}</div>
+            <div class="homeGrid"><div class="heroSlot">${cartao}</div>
+            <div class="newsSlot"><section class="surface briefing"><div class="between insetHead"><h2>${naoLidas ? "Para ler " + num(naoLidas) : "Últimas movimentações "}</h2>${botao("Ver todas " + svg("next"), "textBtn")}</div>${linhasNoticias}</section></div>
+            <div class="diarySlot"><section class="surface pad stack dayPeek"><div class="between"><h2>Agenda</h2><button type="button" class="ib secondary" aria-label="Novo compromisso" title="Novo compromisso">${svg("plus")}</button></div>
+            <div class="weekStrip">${dias}</div>
+            <div class="between"><b>Hoje, ${curto(hoje)}</b><div class="pageControls" id="dayPager">${n("paginas") ? caixa(estreita ? 104 : 96, estreita ? 40 : 30) : ""}</div></div>
+            <div class="dailyList">${tarefas}</div>${botao("Abrir agenda " + svg("next"), "textBtn wide")}</section></div>
+            <div class="oabSlot">${favoritos}</div></div></div></div>`;
+        return {
+            actions: `<button type="button" class="primary" aria-label="Buscar processos" title="Buscar processos">${svg("busca")}<span class="studioSearchLabel">Buscar</span><span class="studioWide">processos</span></button>`,
+            html: `<main inert><nav id="appbar" aria-label="Processos"><div class="sectionNav">${abas}</div>
+                <a class="prefs" aria-label="OAB e Alertas" title="OAB e Alertas">${svg("bell")}<span>OAB e Alertas</span><span class="tiny">Alertas</span></a></nav>
+                <section id="content" class="screen screen-home" data-screen="home" aria-label="Área de trabalho">${conteudo}</section></main>`,
+        };
+    }
+
     // Carregue a folha antes do clique, sem vazar as regras de .entry, .wrap e
     // dos formulários para o acervo, a carteira ou o catálogo de Consultas.
     const destino = document.createElement("div");
@@ -192,6 +273,33 @@
     raiz.append(estilo("base"), folha, estilo("esqueleto"), painel);
     document.body.append(destino);
 
+    // Processos usa as próprias folhas. Elas descrevem a página inteira, então
+    // :root, body e .dark passam a valer para a árvore isolada, e o esqueleto vem por último.
+    const enderecosProcessos = (document.currentScript.dataset.processos || "").split(/\s+/).filter(Boolean);
+    let folhasProcessos = null, pedidoFolhas = null;
+    const isolar = css => css
+        .replace(/(?:\bbody)?\.dark(?![\w-])/g, ":host(.dark)")
+        .replace(/:root(?![\w-])/g, ":host")
+        .replace(/(^|[\s,>+~(}])body(?![\w-])/g, "$1:host");
+    const ajusteProcessos = ".es-processos { height: 100%; } .es-processos > main { margin-left: 0; height: 100%; }";
+    function carregarProcessos() {
+        if (pedidoFolhas || !enderecosProcessos.length || !("adoptedStyleSheets" in raiz)) return;
+        const enderecos = [...enderecosProcessos, estilo("esqueleto").href];
+        pedidoFolhas = Promise.all(enderecos.map(endereco => fetch(endereco, { credentials: "same-origin" })
+            .then(resposta => resposta.ok ? resposta.text() : Promise.reject(Error(endereco)))))
+            .then(textos => {
+                folhasProcessos = [...textos, ajusteProcessos].map(texto => {
+                    const folhaIsolada = new CSSStyleSheet();
+                    folhaIsolada.replaceSync(isolar(texto));
+                    return folhaIsolada;
+                });
+                destino.dataset.processos = "pronto";
+            }, () => { pedidoFolhas = null; });
+    }
+    // Sem pressa: as folhas chegam quando a página fica livre, ou ao apontar para o menu.
+    (window.requestIdleCallback || setTimeout)(carregarProcessos, { timeout: 4000 });
+    document.getElementById("rail")?.addEventListener("pointerover", carregarProcessos, { once: true });
+
     let restaurar;
     function limpar() {
         restaurar?.();
@@ -203,7 +311,11 @@
         if (!link || link.hasAttribute("download") || link.target && link.target !== "_self") return;
         const url = new URL(link.href);
         const montar = destinos[url.pathname];
-        if (!montar || url.origin !== location.origin || url.searchParams.get("estudio") !== "1") return;
+        const deProcessos = montar === processos;
+        if (!montar || url.origin !== location.origin) return;
+        // Processos abre sem ?estudio=1. Com outra seção no endereço, não há o que desenhar.
+        if (deProcessos ? !folhasProcessos || url.search || url.hash && url.hash !== "#inicio" || url.pathname === location.pathname
+            : url.searchParams.get("estudio") !== "1") return;
         limpar();
         const { railOpen, setHeader } = navegacaoEstudio.ativa;
         railOpen(false);
@@ -219,7 +331,11 @@
         const conteudo = [...document.querySelectorAll("body > :is(main, #odstudio, .workspace):not([inert])")];
         const tela = montar(quantidades(url.pathname));
         painel.dataset.painel = link.title;
-        painel.innerHTML = `<div class="wrap" inert><div class="line intro">${tela.intro}</div>${tela.conteudo}</div>`;
+        painel.classList.toggle("es-processos", deProcessos);
+        folha.disabled = deProcessos;
+        raiz.adoptedStyleSheets = deProcessos ? folhasProcessos : [];
+        destino.classList.toggle("dark", deProcessos && document.body.classList.contains("dark"));
+        painel.innerHTML = tela.html ?? `<div class="wrap" inert><div class="line intro">${tela.intro}</div>${tela.conteudo}</div>`;
         iconeEstudio.aplicar(painel);
         setHeader(link.title, { actions: tela.actions });
         iconeEstudio.aplicar(acoes);
@@ -236,6 +352,10 @@
             encerrar();
             destino.hidden = true;
             painel.replaceChildren();
+            painel.classList.remove("es-processos");
+            folha.disabled = false;
+            if ("adoptedStyleSheets" in raiz) raiz.adoptedStyleSheets = [];
+            destino.classList.remove("dark");
             titulo.replaceChildren(...caminho);
             if (inicio) inicio.hidden = oculto;
             acoes.replaceChildren(...botoes);

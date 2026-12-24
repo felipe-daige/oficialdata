@@ -167,6 +167,9 @@ function abrir({
     return digitado.tipo === "cpf" || digitado.ambiguo ? digitado.valor.replace(/\D/g, "") : null;
   };
   const abreCaso = () => !aoUsar && estado.destino === "novo" && atual.tipo !== "imovel";
+  // Aviso de caso repetido: o mesmo documento, placa ou telefone já tem um caso aberto na conta.
+  // Nunca bloqueia. Criar Mesmo Assim segue o caminho de sempre e avisa o servidor para não reabrir.
+  const casoRepetido = () => abreCaso() && !atual.repetido ? atual.previa?.caso_aberto : null;
   // Saiu do caso da tela: o pronto oferece abrir o caso escolhido.
   const outroCaso = r => modo === "caso" && !!r.caso && String(r.caso.id) !== String(caso.id);
   const nomeFicha = () => atual.d.nome || atual.d.razao || atual.dig.nome?.trim() ||
@@ -207,7 +210,8 @@ function abrir({
       timer = setTimeout(buscarPessoas, texto ? 220 : 0, versao, texto);
       return;
     }
-    if (["cpf", "cnpj", "nome"].includes(alvo.tipo)) timer = setTimeout(previa, 250, versao);
+    if (["cpf", "cnpj", "nome"].includes(alvo.tipo) || (!aoUsar && ["placa", "telefone"].includes(alvo.tipo)))
+      timer = setTimeout(previa, 250, versao);
   }
 
   async function buscarPessoas(v, texto) {
@@ -239,7 +243,7 @@ function abrir({
 
   async function previa(v) {
     try {
-      const r = await pedir("/alvos/previa", { valor: atual.alvo.valor, tipo: atual.tipo === "cpf" ? "cpf" : undefined });
+      const r = await pedir("/alvos/previa", { valor: atual.alvo.valor, tipo: ["cpf", "telefone"].includes(atual.tipo) ? atual.tipo : undefined });
       if (!vigente(v)) return;
       atual.previa = r;
       // A ida à origem conta nas grátis do dia: a barra lateral passa a mostrar o número novo.
@@ -576,16 +580,37 @@ function abrir({
     if (seguir && proximo && !proximo.disabled) proximo.focus({ preventScroll: true });
   }
 
+  function avisoRepetido(c) {
+    const primeiro = atual.tipo === "cpf" && nome(c.pessoa || "").split(" ")[0];
+    const quem = primeiro || { cpf: "Este CPF", cnpj: "Esta empresa", placa: "Este veículo", telefone: "Este telefone" }[atual.tipo];
+    const achado = c.ultimo_achado;
+    return `<div class="alvoRepetido">${aviso(quem + " já tem um caso aberto", "atencao")}
+      <div class="dados">
+        <div class="dado"><span class="ic cinza">${icone("folder")}</span><span class="tx"><small>Caso</small>
+          <b>${esc(nome(c.nome) || "Caso " + Number(c.id))}</b></span></div>
+        <div class="dado"><span class="ic cinza">${icone("doc")}</span><span class="tx"><small>Último Achado</small>
+          <b${achado ? "" : ' class="falta"'}>${esc(achado?.valor || "Nenhum Achado")}</b></span></div>
+      </div></div>`;
+  }
+
+  function abrirRepetido(c) {
+    ui.g.fechar();
+    if (location.pathname === base) location.hash = "#caso/" + Number(c.id);
+    else location.href = base + "#caso/" + Number(c.id);
+  }
+
   function jaCadastrado(p) {
+    // Com o aviso de caso repetido, a ficha aparece só pelo nome: o aviso já diz onde ela está.
+    const repetido = casoRepetido();
     return `<div class="para"><span class="ic ok">${icone(p.documento.length === 11 ? "pessoa" : "empresa")}</span>
         <span class="tx"><small>Já Está nas Suas Pessoas</small><b>${esc(nome(p.nome) || formatar(atual.alvo))}</b></span></div>
-      <div class="dados">
+      ${repetido ? "" : `<div class="dados">
         <div class="dado"><span class="ic cinza">${icone("identidade")}</span><span class="tx"><small>${tipos[atual.tipo][3]}</small>
           <b class="num">${esc(formatar(atual.alvo))}</b></span></div>
         <div class="dado"><span class="ic cinza">${icone("folder")}</span><span class="tx"><small>Casos</small>
           <b>${p.casos ? "Em " + plural(p.casos, "Caso", "Casos") : "Em Nenhum Caso"}</b></span></div>
       </div>
-      <p class="apoio nota">Nada é criado de novo. A mesma ficha entra onde você estiver.</p>
+      <p class="apoio nota">Nada é criado de novo. A mesma ficha entra onde você estiver.</p>`}
       ${(modo === "novo" || abreCaso()) && atual.tipo === "cpf" ? cartaoMotivo() : ""}
       ${modo === "caso" ? seletorCaso() : ""}`;
   }
@@ -705,7 +730,9 @@ function abrir({
     const ativo = resto.contains(document.activeElement) ? document.activeElement : null;
     const seletor = ativo?.dataset.campo ? `[data-campo="${ativo.dataset.campo}"]` : ativo?.id ? "#" + ativo.id : null;
     const posicao = ativo?.selectionStart;
-    resto.innerHTML = alvo.vazio ? vazio() : alvo.ambiguo ? duvida() : existente ? jaCadastrado(existente) : def() ? formulario() : "";
+    const repetido = !alvo.vazio && !alvo.ambiguo && casoRepetido();
+    resto.innerHTML = (repetido ? avisoRepetido(repetido) : "") +
+      (alvo.vazio ? vazio() : alvo.ambiguo ? duvida() : existente ? jaCadastrado(existente) : def() ? formulario() : "");
     const novo = seletor && resto.querySelector(seletor);
     if (novo) {
       novo.focus({ preventScroll: true });
@@ -742,7 +769,21 @@ function abrir({
     const existente = atual.previa?.existente;
     const parado = !(existente || def()) || !!atual.busca || !!atual.cand || (documento(atual.tipo) && !atual.previa) ||
       (aoUsar && atual.tipo === "nome" && !cpfDoNome()) || (atual.tipo === "imovel" && faltam() > 0);
-    const principal = ui.pe(textoBotao(), parado ? null : existente ? () => usarExistente(existente) : criar,
+    const seguir = existente ? () => usarExistente(existente) : criar;
+    const repetido = casoRepetido();
+    let principal;
+    if (repetido) {
+      const mesmoAssim = secundario("Criar Mesmo Assim", () => ui.executar(() => {
+        atual.repetido = true;
+        return seguir().catch(e => {
+          atual.repetido = false;
+          throw e;
+        });
+      }, mesmoAssim));
+      mesmoAssim.disabled = parado;
+      mesmoAssim.dataset.repetido = "";
+      principal = ui.pe("Abrir Caso", () => abrirRepetido(repetido), mesmoAssim);
+    } else principal = ui.pe(textoBotao(), parado ? null : seguir,
       existente && ["novo", "caso"].includes(modo) && !aoUsar ? secundario("Abrir Ficha", () => abrirFicha(existente.id)) : undefined);
     const caixa = document.createElement("div");
     caixa.className = "alvoRodape";
@@ -789,7 +830,7 @@ function abrir({
     }
     if (modo === "caso" && abreCaso()) {
       if (atual.tipo === "cpf") exigirMotivo();
-      const dadosCaso = await pedir("/novo", { documento: p.documento, finalidade: estado.motivo.trim() || undefined });
+      const dadosCaso = await pedir("/novo", { documento: p.documento, finalidade: estado.motivo.trim() || undefined, repetido: atual.repetido || undefined });
       alterou();
       return pronto({ tipo: atual.tipo, id: p.id, documento: p.documento, nome: p.nome, dadosCaso,
         caso: { id: dadosCaso.id, nome: dadosCaso.nome, novo: !dadosCaso.reaberto } });
@@ -803,7 +844,7 @@ function abrir({
     }
     if (modo === "novo") {
       if (atual.tipo === "cpf") exigirMotivo();
-      const dadosCaso = await pedir("/novo", { documento: p.documento, finalidade: estado.motivo.trim() || undefined });
+      const dadosCaso = await pedir("/novo", { documento: p.documento, finalidade: estado.motivo.trim() || undefined, repetido: atual.repetido || undefined });
       alterou();
       return irParaCaso(dadosCaso, p.documento);
     }
@@ -832,7 +873,8 @@ function abrir({
       let destino = casoEscolhido(), dadosCaso = null;
       if (r.criada || destino) avisarInclusao(ficha, destino, !!r.criada);
       if (abreCaso()) {
-        dadosCaso = await pedir("/novo", { documento: doc, nome_pessoa: nomeDado || undefined, finalidade: motivo || undefined });
+        dadosCaso = await pedir("/novo", { documento: doc, nome_pessoa: nomeDado || undefined, finalidade: motivo || undefined,
+          repetido: atual.repetido || undefined });
         destino = { id: dadosCaso.id, nome: dadosCaso.nome, novo: !dadosCaso.reaberto };
         alterou();
       }
@@ -844,7 +886,7 @@ function abrir({
       .filter(Boolean).join(", ").slice(0, 120) || undefined;
     let salvo, dadosCaso = null, destino = casoEscolhido();
     if (abreCaso()) {
-      dadosCaso = await pedir("/novo", { tipo, valor: alvo.valor, apelido, finalidade: motivo });
+      dadosCaso = await pedir("/novo", { tipo, valor: alvo.valor, apelido, finalidade: motivo, repetido: atual.repetido || undefined });
       destino = { id: dadosCaso.id, nome: dadosCaso.nome, novo: !dadosCaso.reaberto };
     } else {
       const l = estado.imovel;

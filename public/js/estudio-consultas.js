@@ -168,6 +168,17 @@ window.estudioConsultas = function ({
     shadow.append(document.querySelector("#catalogTemplate").content.cloneNode(true));
     const surface = shadow.querySelector(".surface");
     surface.classList.toggle("dark", document.body.classList.contains("dark"));
+    // Folha dentro do Shadow DOM não segura a pintura: sem esperar, o primeiro quadro
+    // mostrava ícones e botões crus. A busca dos dados começa ao mesmo tempo.
+    const folhas = [...shadow.querySelectorAll('link[rel="stylesheet"]')].filter(link => !link.sheet)
+      .map(link => new Promise(resolve => {
+        link.addEventListener("load", resolve, { once: true });
+        link.addEventListener("error", resolve, { once: true });
+      }));
+    if (folhas.length) {
+      surface.style.visibility = "hidden";
+      Promise.all(folhas).then(() => surface.style.removeProperty("visibility"));
+    }
     const history = location.hash === "#consultas/historico";
     const box = shadow.getElementById(history ? "archive" : "list");
     shadow.getElementById("main").hidden = history;
@@ -209,9 +220,10 @@ window.estudioConsultas = function ({
       styles.onerror = reject;
     });
     document.head.append(styles);
-    // Um envio muda o histórico e a cota. A próxima gaveta lê a pessoa de novo.
+    // Um envio muda o histórico e a cota. A próxima gaveta e a ficha leem a pessoa de novo.
     const enviado = (r, contexto, mostrar) => {
       familias.esquecer();
+      invalidar();
       return acompanhar(r, contexto, mostrar);
     };
     loading = Promise.all([window.carregarModuloEstudio(assets.dataset.script), ready]).then(([module]) =>
@@ -235,7 +247,9 @@ window.estudioConsultas = function ({
         return;
       }
     }
-    if (origem && (!origem.isConnected || !gaveta.el.open || gaveta.el.classList.contains("sai"))) return;
+    // Uma origem dentro da gaveta exige a gaveta ainda aberta. Da ficha, basta a origem na página.
+    const fechada = !gaveta.el.open || gaveta.el.classList.contains("sai");
+    if (origem && (!origem.isConnected || (gaveta.el.contains(origem) && fechada))) return;
     if ((origem || workspace?.isConnected) && turn === openVersion) return direct(k, entrada);
   }
   // O atalho original cota e confirma uma matrícula por vez. A seleção
@@ -325,5 +339,5 @@ window.estudioConsultas = function ({
     },
     true,
   );
-  return { show, open, familias, consultarPessoa: familias.consultarPessoa, observarLotes };
+  return { show, open, familias, consultarPessoa: familias.consultarPessoa, observarLotes, proximoPasso };
 };

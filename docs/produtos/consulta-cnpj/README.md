@@ -28,11 +28,15 @@ tags: [produtos, consulta-cnpj]
 
 - [x] 20/12/2026 | A lista e o detalhe usam a [identificação de fichas](../../plataforma/design-system/README.md#identificação-de-fichas-no-estúdio) por CPF ou CNPJ. Grupos mantêm o símbolo coletivo. Somente CNPJs entram no custo do grupo.
 
+- [x] 24/12/2026 | O painel lê só os ciclos dos últimos 90 dias (`monitoramento.estudio.janela_dias`, sem env). Antes da janela entra apenas o último ciclo de cada assinatura, como base da comparação de títulos e da última leitura de cada fonte, sem voltar ao histórico. Histórico e avisos não vistos mais velhos saem da tela. Quando há ciclos anteriores, o fim do **Histórico** mostra **Mostrando os Últimos 90 Dias**. Com 50 assinaturas e 2 anos de ciclos diários, a abertura caiu de 405 consultas ao banco e 19 s para 86 consultas e 2 s.
+
 A carteira busca a última execução datada de cada assinatura em lote, inclusive erros. A fila de atenção original compara os dois ciclos de sucesso mais recentes e mantém a janela de 45 dias. Renovações usam alvo, produto e conta. [Medições dos seis painéis](../../plataforma/sidebar.md#desempenho-dos-painéis-do-estúdio).
 
 Log de 22/12/2026 | Carteira, prévia de carregamento, alteração do limite e baixa individual dos avisos em `EstudioMonitoramentoTest` e `estudio-monitoramento.mjs`.
 
 Log de 22/12/2026 | Detalhes com histórico por ocorrência, pausa e retomada em `estudio-monitoramento.mjs`. Controle de reenvio e erros em `estudio-paineis.mjs`.
+
+Log de 24/12/2026 | Janela de 90 dias em `EstudioMonitoramentoTest`: o título de 91 dias sai, o de 89 fica e o recorte aparece no Histórico.
 
 Log de 24/12/2026 | CPF e CNPJ na gaveta única, motivo, orçamento mensal, acima do limite, recusa, duplo clique, edição e lista atualizada em `EstudioMonitoramentoTest` e `estudio-monitoramento.mjs`, nos dois temas a 1440 e 390.
 

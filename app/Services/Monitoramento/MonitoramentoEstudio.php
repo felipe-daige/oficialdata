@@ -50,10 +50,11 @@ class MonitoramentoEstudio
         $fichas = $fichas->map(function ($ficha) use ($dados, $fontes, $estados, $leituras, $ultimas, $agenda, $hoje, &$avisos) {
             $historico = $itens = [];
             $ultima = $proxima = null;
-            $verificando = $comAviso = false;
+            $verificando = $comAviso = $recortado = false;
             foreach ($ficha['renovacoes'] ?? [$ficha] as $linha) {
                 $id = $linha['id'];
                 $leitura = $dados[$id] ?? [];
+                $recortado = $recortado || ($leitura['recortado'] ?? false);
                 $agendada = $agenda->get($id);
                 if ($agendada && (! $proxima || $agendada->lt($proxima))) {
                     $proxima = $agendada;
@@ -115,6 +116,8 @@ class MonitoramentoEstudio
             $ficha['falha'] = $ultima?->status === 'erro';
             $ficha['lote'] = $ultima?->consulta_lote_id;
             $ficha['historico'] = collect($historico)->sortByDesc('quando')->values();
+            // Há ciclos anteriores à janela: o fim do Histórico avisa o recorte.
+            $ficha['recortado'] = $recortado;
             $ficha['itens'] = $itens;
 
             return $ficha;
@@ -129,6 +132,7 @@ class MonitoramentoEstudio
             'comAviso' => $fichas->where('com_aviso', true)->count(),
             'proxima' => $agenda->min()?->format('d/m/Y'),
             'mensal' => $mensal, 'limite' => $limite, 'restante' => round($limite - $mensal, 2),
+            'janela' => MudancasEstudio::janela(),
         ];
     }
 

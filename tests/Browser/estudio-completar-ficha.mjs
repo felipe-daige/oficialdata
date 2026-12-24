@@ -177,6 +177,8 @@ async function cenario(width) {
         assert.match(await linha("dividas").locator(".pr").innerText(), /^Na Cota\n\d+\/25$/);
         assert.equal(await linha("dividas").locator(".pr[data-cota]").count(), 1);
         assert.match(await linha("imoveisSP").locator(".pr").innerText(), /^A Partir de R\$\s11,62$/);
+        await linha("imoveisPR").scrollIntoViewIfNeeded();
+        await capturar("02-cartorio-a-partir-de");
         await g.locator(".corpo").evaluate(c => { c.scrollTop = 0; });
         await capturar("02-aberta");
 
@@ -214,6 +216,8 @@ async function cenario(width) {
         // A outra UF continua com o próprio preço. Ela troca o cartório, não soma.
         assert.match(await linha("imoveisSP").locator(".pr").innerText(), /^R\$\s11,62$/);
         assert.match(await linha("imoveisPR").locator(".pr").innerText(), /^A Partir de R\$\s11,62$/);
+        await linha("imoveisPR").scrollIntoViewIfNeeded();
+        await capturar("04-cartorio-marcado");
         const parana = await g.evaluate(el => {
             const botao = k => el.querySelector('.op[data-familia="' + k + '"]');
             botao("imoveisPR").click();

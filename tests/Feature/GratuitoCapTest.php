@@ -30,6 +30,7 @@ const GRATIS_PREVIA = '/app/investigacao/estudio/alvos/previa';
 const GRATIS_ALVOS = '/app/investigacao/estudio/alvos';
 const GRATIS_MENSAGEM = 'As 15 Consultas Grátis de Hoje Acabaram. Voltam Amanhã, ou Assine para Ilimitado.';
 const GRATIS_MENSAGEM_2 = 'As 2 Consultas Grátis de Hoje Acabaram. Voltam Amanhã, ou Assine para Ilimitado.';
+const GRATIS_EXECUTAR = '/app/consulta/nova/fontes/executar';
 
 beforeEach(function () {
     Cache::flush();
@@ -47,6 +48,18 @@ function gratisLote(User $user, int $qtd, string $status = ConsultaLote::STATUS_
         'creditos_cobrados' => 0,
         'tab_id' => (string) Str::uuid(),
     ]);
+}
+
+/** Alvos com CNPJ válido e a CND Federal (paga) disponível, para montar o lote misto. */
+function gratisAlvos(User $user, int $qtd): array
+{
+    config()->set('consultas.infosimples_ativo', true);
+    config()->set('consultas.providers.infosimples.token', 'test-token');
+
+    return array_map(fn (string $cnpj) => DB::table('participantes')->insertGetId([
+        'cliente_id' => donoTeste($user->id), 'user_id' => $user->id, 'documento' => $cnpj,
+        'razao_social' => 'PART '.$cnpj, 'uf' => 'SP', 'created_at' => now(), 'updated_at' => now(),
+    ]), array_slice(['19131243000197', '11222333000181'], 0, $qtd));
 }
 
 function gratisStatus(User $user, int $novos = 0): array
@@ -212,4 +225,66 @@ it('criar a ficha sem a prévia no cache busca na origem e conta, uma vez por CN
     $this->postJson(GRATIS_ALVOS, ['valor' => '11222333000181'])->assertCreated()->assertJsonMissingPath('aviso');
     expect(gratisStatus($admin)['usados'])->toBe(2);
     Http::assertSentCount(3);
+});
+
+it('lote só pago não conta, e o lote misto conta 1 por alvo com fonte grátis', function () {
+    Bus::fake();
+    Http::fake();
+    $user = User::factory()->create(['credits' => 100.0]);
+    $alvos = gratisAlvos($user, 2);
+
+    $this->actingAs($user)->postJson(GRATIS_EXECUTAR, [
+        'participante_ids' => $alvos, 'fontes' => ['cnd_federal'], 'tab_id' => 'so-pago',
+    ])->assertOk();
+    expect(gratisStatus($user)['usados'])->toBe(0);
+
+    $this->postJson(GRATIS_EXECUTAR, [
+        'participante_ids' => $alvos, 'fontes' => ['cadastro', 'cnd_federal'], 'tab_id' => 'misto',
+    ])->assertOk();
+    $misto = ConsultaLote::where('tab_id', 'misto')->firstOrFail();
+    expect($misto->creditos_cobrados)->toBeGreaterThan(0.0)
+        ->and($misto->resultado_resumo['gratis_no_dia'])->toBe(2)
+        ->and(gratisStatus($user)['usados'])->toBe(2);
+
+    // O fechamento reescreve o resumo do lote e preserva a contagem do dia.
+    app(\App\Services\Consultas\FecharLoteService::class)->fechar($misto->id);
+    expect($misto->fresh()->resultado_resumo['gratis_no_dia'])->toBe(2)
+        ->and(gratisStatus($user)['usados'])->toBe(2);
+});
+
+it('recusa a 16ª grátis num lote misto sem cobrar e sem criar lote', function () {
+    Bus::fake();
+    Http::fake();
+    $user = User::factory()->create(['credits' => 20.0]);
+    $alvo = gratisAlvos($user, 1);
+    gratisLote($user, 15);
+
+    $this->actingAs($user)->postJson(GRATIS_EXECUTAR, [
+        'participante_ids' => $alvo, 'fontes' => ['cadastro', 'cnd_federal'], 'tab_id' => 'misto-16',
+    ])->assertStatus(402)->assertJsonPath('error', GRATIS_MENSAGEM)->assertJsonPath('cap_gratuito.usados', 15);
+
+    expect(ConsultaLote::where('tab_id', 'misto-16')->exists())->toBeFalse()
+        ->and((float) $user->fresh()->credits)->toBe(20.0)
+        ->and(SaldoTransacao::where('user_id', $user->id)->count())->toBe(0);
+    $this->assertDatabaseCount('credit_transactions', 0);
+});
+
+it('assinante segue sem limite no lote misto', function () {
+    Bus::fake();
+    Http::fake();
+    $this->seed(SubscriptionPlanSeeder::class);
+    $user = User::factory()->create(['credits' => 100.0]);
+    AccountSubscription::create([
+        'user_id' => $user->id,
+        'subscription_plan_id' => SubscriptionPlan::where('codigo', 'essencial')->firstOrFail()->id,
+        'status' => AccountSubscription::STATUS_ATIVA,
+        'ciclo' => 'mensal',
+    ]);
+    gratisLote($user, 40);
+
+    $this->actingAs($user)->postJson(GRATIS_EXECUTAR, [
+        'participante_ids' => gratisAlvos($user, 1), 'fontes' => ['cadastro', 'cnd_federal'], 'tab_id' => 'assinante-misto',
+    ])->assertOk();
+    expect(ConsultaLote::where('tab_id', 'assinante-misto')->firstOrFail()->resultado_resumo['gratis_no_dia'] ?? null)->toBeNull()
+        ->and(gratisStatus($user))->toMatchArray(['bloqueado' => false, 'ilimitado' => true]);
 });

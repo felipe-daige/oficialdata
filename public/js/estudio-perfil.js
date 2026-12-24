@@ -37,11 +37,13 @@ export function createProfile({
     kind, label, nodeDocument, nodeDocumentLine, nodeAvatar, contactActions, copyContact, catalogSheet,
     mark, dateKey, familyEdge, identityFields, identityValue, identityBadges, badge, resultBadge, entries, shortDate, shortSource,
     profileTrail, fieldKey, sourceKeys, agreement, parentRoles, offerAmount, contextoPerfil, consultarPessoa: abrirConsulta, abrirResultado,
+    proximoPasso,
 }) {
-    let observer, reload;
+    let observer, reload, passo;
     function leave() {
         observer?.disconnect();
-        observer = reload = null;
+        passo?.abort();
+        observer = reload = passo = null;
     }
     const { barra, caixa, linha, repetir, aguardar } = esqueletoEstudio;
     const abas = () => `<div class="vTabs">${["Ficha", "Quadro", "Origens", "Anotações"].map((t, i) => `<button class="${i ? "" : "on"}" data-view="${i}" aria-pressed="${!i}">${icon(["list", "rede", "doc", "note"][i])}${t}</button>`).join("")}</div>`;
@@ -281,7 +283,7 @@ export function createProfile({
                 button.className = "link pfMore";
                 const actions = row.querySelector(".pfRowActions");
                 if (actions) actions.prepend(button);
-                else row.querySelector(".pfData").append(button);
+                else row.querySelector(".pfData").insertBefore(button, row.querySelector(".pfProximo"));
             }
             button.hidden = false;
             const update = (expanded) => {
@@ -528,14 +530,20 @@ export function createProfile({
         const resultLink = (h) => {
             return `<a class="pfRelation pfResult" data-fonte="${esc(h.chave)}" href="${escapeHtml(h.detalhes_url)}">${mark(brandFor(h.chave))}<div class="grow">${info(tituloEstudio(h.origem), h.consultado_em)}${resultBadge(h)}</div>${icon("arrow")}</a>`;
         };
+        // O Próximo Passo das matrículas fica abaixo dos imóveis achados na linha de Bens. Sem bens
+        // no quadro, fica abaixo do resultado da pesquisa no cartório.
+        const pesquisaBens = completed.get("pesquisa_previa_bens");
+        const lugarProximo = '<div class="pfProximo" data-proximo-bens hidden></div>';
+        const proximoEmBens = pesquisaBens && groups.asset.length ? lugarProximo : "";
         // A lista da ficha independe da vitrine. Apenas o catálogo atual libera a ação.
         const presets = new Set();
         function preset(key, title, glyph, source) {
             presets.add(key);
             const previous = completed.get(key);
             const label = `<div class="pfLabel"><span class="symbol">${icon(glyph)}</span>${title}</div>`;
+            const proximo = key === "pesquisa_previa_bens" && !proximoEmBens ? lugarProximo : "";
             if (previous)
-                return `<div class="pfRow" data-kind="${glyph}" data-preset="${key}" data-completed data-limit="1">${label}<div class="pfData"><div class="pfItem">${resultLink(previous)}<small class="pfAvailability"></small></div></div></div>`;
+                return `<div class="pfRow" data-kind="${glyph}" data-preset="${key}" data-completed data-limit="1">${label}<div class="pfData"><div class="pfItem">${resultLink(previous)}<small class="pfAvailability"></small></div>${proximo}</div></div>`;
             return `<div class="pfRow offerLine" data-kind="${glyph}" data-preset="${key}" data-offer>${label}<span class="offerInfo">${source}</span><span class="pfAvailability"></span></div>`;
         }
         const familyHistory = !pj && groups.family.length > 0 && completed.has("investigativa_cpf");
@@ -668,7 +676,7 @@ export function createProfile({
             section("empresa", "Empresas e Vínculos Societários",
                 relatedRow("company", pj ? "Sócios e Empresas" : "Empresas", "empresa") +
                 preset("participacao_societaria", "Empresas", "empresa", "Participação societária na base nacional da Receita")) +
-            section("home", "Patrimônio e Ativos", relatedRow("asset", "Bens", "home") + rowsFor(assets, "home")) +
+            section("home", "Patrimônio e Ativos", relatedRow("asset", "Bens", "home", proximoEmBens) + rowsFor(assets, "home")) +
             section("wallet", "Perfil Econômico",
                 (d.renda != null ? row("wallet", "Renda Presumida", [info(d.renda, "Estimativa")]) : "") +
                 (pj ? "" : preset("renda_presumida", "Renda Presumida", "wallet", "Renda Presumida e classe econômica"))) +
@@ -1293,6 +1301,27 @@ export function createProfile({
             button.addEventListener("click", requestCatalog, { once: true });
         $("#pfSummaryConsult").onclick = () => consultarPessoa({ nova: true });
         $("#pfCompletar").onclick = () => consultarPessoa({ completar: true });
+        // O mesmo Próximo Passo da gaveta, abaixo dos imóveis. Um pedido feito na gaveta muda a
+        // revisão das leituras: ao fechar, a ficha relê o histórico e o passo some.
+        const lugarPasso = $("[data-proximo-bens]");
+        const lotePasso = pesquisaBens?.detalhes_url?.match(/\/consulta\/lote\/(\d+)/)?.[1];
+        if (lugarPasso && lotePasso && proximoPasso) {
+            let revisao = api.revisao();
+            const detalhe = api("/consultas/lote/" + lotePasso);
+            const mostrar = async (ficha) => {
+                const card = await proximoPasso.matriculas(ficha, await detalhe);
+                if (!lugarPasso.isConnected) return;
+                lugarPasso.replaceChildren(...[card].filter(Boolean));
+                lugarPasso.hidden = !card;
+            };
+            mostrar(f).catch(() => {});
+            passo = new AbortController();
+            window.EstudioGaveta.el.addEventListener("gaveta:fechada", () => {
+                if (api.revisao() === revisao) return;
+                revisao = api.revisao();
+                api("/ficha/" + p.id).then(mostrar).catch(() => {});
+            }, { signal: passo.signal });
+        }
         $("#allSources").onclick = async (evento) => {
             options.open = false;
             const origem = evento.currentTarget;

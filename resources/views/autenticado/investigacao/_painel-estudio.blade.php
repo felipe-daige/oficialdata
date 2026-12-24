@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="/css/consulta-cota.css?v={{ filemtime(public_path('css/consulta-cota.css')) }}">
     <script defer src="/js/estudio-consumo.js?v={{ filemtime(public_path('js/estudio-consumo.js')) }}"></script>
     <script defer src="/js/estudio-navegacao.js?v={{ filemtime(public_path('js/estudio-navegacao.js')) }}"></script>
-    <script defer data-estilo="/css/estudio-paineis.css?v={{ filemtime(public_path('css/estudio-paineis.css')) }}" src="/js/estudio-esqueleto-paineis.js?v={{ filemtime(public_path('js/estudio-esqueleto-paineis.js')) }}"></script>
+    <script defer data-processos="/css/estudio.css?v={{ filemtime(public_path('css/estudio.css')) }} /css/estudio-processos.css?v={{ filemtime(public_path('css/estudio-processos.css')) }} /css/estudio-processos-ajustes.css?v={{ filemtime(public_path('css/estudio-processos-ajustes.css')) }}" data-estilo="/css/estudio-paineis.css?v={{ filemtime(public_path('css/estudio-paineis.css')) }}" src="/js/estudio-esqueleto-paineis.js?v={{ filemtime(public_path('js/estudio-esqueleto-paineis.js')) }}"></script>
     <title>{{ $titulo }} · OficialData</title>
     @foreach(['estudio-base','estudio-paineis'] as $css)
         <link rel="stylesheet" href="/css/{{ $css }}.css?v={{ filemtime(public_path("css/$css.css")) }}">

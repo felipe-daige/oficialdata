@@ -105,7 +105,7 @@ it('prioriza conclusão, consulta, novidade e sete dias de inatividade e conta t
     DB::table('pessoas')->where('user_id', $u)->update(['nome' => 'Nome comum']);
     $url = LISTA_CASOS.'1';
     $resp = $this->getJson($url)->assertOk()->assertJsonPath('contagens', [
-        'todos' => 6, 'novidade' => 2, 'consultando' => 1, 'parado' => 1, 'concluido' => 1,
+        'todos' => 6, 'novidade' => 2, 'consultando' => 1, 'parado' => 1, 'concluido' => 1, 'arquivados' => 0,
     ])->assertJsonPath('casos.0.ultimo_achado', null)->assertJsonPath('casos.2.dias_parado', 7)
         ->assertJsonPath('casos.3.andamento.feitas', 1)->assertJsonPath('casos.3.andamento.total', 2)
         ->assertJsonPath('casos.3.andamento.faltam.0', App\Support\NomeFonte::de('cndt'))
@@ -114,7 +114,7 @@ it('prioriza conclusão, consulta, novidade e sete dias de inatividade e conta t
     foreach (['todos' => 3, 'novidade' => 1, 'consultando' => 1, 'parado' => 0, 'concluido' => 1] as $filtro => $total) {
         $this->getJson($url.'&q=norte&situacao='.$filtro)->assertOk()->assertJsonPath('total', $total)
             ->assertJsonCount($total, 'casos')->assertJsonPath('contagens', [
-                'todos' => 3, 'novidade' => 1, 'consultando' => 1, 'parado' => 0, 'concluido' => 1,
+                'todos' => 3, 'novidade' => 1, 'consultando' => 1, 'parado' => 0, 'concluido' => 1, 'arquivados' => 0,
             ]);
     }
 });
@@ -388,4 +388,163 @@ it('mostra o valor da dívida mesmo sem detalhamento e distingue uma CDA do tota
         'registros' => [['origem' => 'ICMS', 'normalizad_valor_atualizado' => 1200], ['origem' => 'IPVA', 'valor_atualizado' => 600]],
     ]]);
     $this->getJson(LISTA_CASOS.'1')->assertOk()->assertJsonPath('casos.0.ultimo_achado.valor', 'ICMS, R$ 1.200,00');
+});
+
+/** Um membro operador na conta do titular, para o Responsável aparecer. */
+function membroCasoEstudio(User $dono, string $nome = 'Bruna', string $sobrenome = 'Costa'): User
+{
+    $membro = User::factory()->create(['name' => $nome, 'sobrenome' => $sobrenome]);
+    App\Models\AccountMember::create(['user_id' => $membro->id, 'papel' => App\Models\AccountMember::PAPEL_OPERADOR,
+        'account_id' => app(App\Services\Accounts\AccountService::class)->ensureForOwner($dono)->account_id]);
+
+    return $membro;
+}
+
+function marcasDoCaso(int $caso): array
+{
+    return json_decode(DB::table('investigacao_painel')->where('investigacao_id', $caso)->value('layout') ?? '{}', true);
+}
+
+it('arquiva sem apagar nem parar a consulta, tira dos outros filtros e desarquiva', function () {
+    $u = $this->admin->id;
+    $novo = casoEstudio($u, '52998224725', 'Com novidade', 9);
+    resultadoCasoEstudio($u, '52998224725', ['cadastro_pf' => ['situacao_cadastral' => 'Regular']], 1);
+    $parado = casoEstudio($u, '11144477735', 'Parado', 20);
+    $ativo = casoEstudio($u, '39053344705', 'Em andamento', 1, ['visto_em' => now()->toISOString()]);
+    $lote = resultadoCasoEstudio($u, '39053344705', [], 0, ['protestos'])->lote;
+    $antes = DB::table('investigacoes')->orderBy('id')->get();
+
+    $this->patchJson(CASOS_ESTUDIO."/caso/$novo", ['arquivado' => true])->assertOk()
+        ->assertJsonPath('arquivado', now()->toISOString())->assertJsonMissingPath('responsavel');
+    $this->patchJson(CASOS_ESTUDIO."/caso/$parado", ['arquivado' => true])->assertOk();
+    $this->patchJson(CASOS_ESTUDIO."/caso/$ativo", ['arquivado' => true])->assertOk();
+    expect(marcasDoCaso($novo)['arquivado'])->toEqual(['por' => $u, 'em' => now()->toISOString()])
+        ->and(DB::table('investigacao_painel')->where('investigacao_id', $novo)->value('revisao'))->toBe(0)
+        ->and(DB::table('investigacoes')->orderBy('id')->get())->toEqual($antes)
+        ->and($lote->fresh()->status)->toBe('processando');
+
+    $contagens = ['todos' => 0, 'novidade' => 0, 'consultando' => 0, 'parado' => 0, 'concluido' => 0, 'arquivados' => 3];
+    $this->getJson(LISTA_CASOS.'1')->assertOk()->assertJsonPath('contagens', $contagens)->assertJsonCount(0, 'casos');
+    foreach (['novidade', 'parado', 'consultando'] as $filtro) {
+        $this->getJson(LISTA_CASOS.'1&situacao='.$filtro)->assertOk()->assertJsonCount(0, 'casos');
+    }
+    $arquivados = $this->getJson(LISTA_CASOS.'1&situacao=arquivados')->assertOk()->assertJsonCount(3, 'casos')->json('casos');
+    expect(array_unique(array_column($arquivados, 'situacao')))->toBe(['arquivado'])
+        ->and(array_unique(array_column($arquivados, 'arquivado')))->toBe([true]);
+    $this->getJson(CASOS_ESTUDIO.'/lista?modo=recentes')->assertOk()->assertJsonCount(0, 'casos');
+    // Continua abrindo pelo link, e o quadro não devolve a marca para o próximo salvamento.
+    $this->getJson(CASOS_ESTUDIO."/resumo/$novo")->assertOk()->assertJsonPath('arquivado', now()->toISOString());
+    $this->postJson(CASOS_ESTUDIO."/caso/$novo")->assertOk()->assertJsonMissingPath('layout.arquivado');
+
+    $this->patchJson(CASOS_ESTUDIO."/caso/$novo", ['arquivado' => false])->assertOk()->assertJsonPath('arquivado', null);
+    expect(marcasDoCaso($novo))->not->toHaveKey('arquivado');
+    $this->getJson(LISTA_CASOS.'1')->assertOk()->assertJsonPath('contagens.todos', 1)->assertJsonPath('contagens.arquivados', 2)
+        ->assertJsonPath('casos.0.id', $novo)->assertJsonPath('casos.0.situacao', 'andamento');
+    $this->patchJson(CASOS_ESTUDIO."/caso/$novo", [])->assertUnprocessable();
+});
+
+it('salvar o caso pelo quadro ou pelo resumo não apaga arquivado, responsável nem visto_em', function () {
+    $membro = membroCasoEstudio($this->admin);
+    $id = casoEstudio($this->admin->id, '52998224725', 'Marcas', 2, ['nota' => 'Antes']);
+    $url = CASOS_ESTUDIO.'/caso/'.$id;
+    $this->patchJson($url, ['arquivado' => true, 'responsavel' => $membro->id])->assertOk()
+        ->assertJsonPath('responsavel', ['id' => $membro->id, 'nome' => 'Bruna Costa']);
+    $quadro = $this->postJson($url)->assertOk()->assertJsonMissingPath('layout.arquivado')
+        ->assertJsonMissingPath('layout.responsavel')->assertJsonMissingPath('layout.visto_em')->json();
+    $marcas = array_intersect_key(marcasDoCaso($id), array_flip(['arquivado', 'responsavel', 'visto_em']));
+    expect($marcas)->toHaveKeys(['arquivado', 'responsavel', 'visto_em']);
+
+    $this->putJson($url, ['layout' => ['nota' => 'Depois'] + (array) $quadro['layout'], 'revisao' => 0])->assertOk();
+    $this->putJson($url, ['resumo' => true, 'layout' => ['situacao' => 'concluido'], 'revisao' => 1])->assertOk();
+    foreach (['arquivado' => true, 'responsavel' => ['id' => $membro->id]] as $chave => $valor) {
+        $this->putJson($url, ['layout' => [$chave => $valor], 'revisao' => 2])->assertUnprocessable();
+    }
+    expect(marcasDoCaso($id))->toMatchArray($marcas + ['nota' => 'Depois', 'situacao' => 'concluido']);
+});
+
+it('mostra o Responsável só com outro membro, o titular por padrão, e conta Meus Casos', function () {
+    $u = $this->admin->id;
+    $this->admin->update(['name' => 'Felipe', 'sobrenome' => 'Souza']);
+    $meu = casoEstudio($u, '52998224725', 'Meu', 1);
+    $dela = casoEstudio($u, '11144477735', 'Dela', 2);
+    $this->getJson(LISTA_CASOS.'1')->assertOk()->assertJsonMissingPath('casos.0.responsavel')
+        ->assertJsonMissingPath('contagens.meus');
+    $this->getJson(CASOS_ESTUDIO."/resumo/$meu")->assertOk()->assertJsonMissingPath('membros')->assertJsonMissingPath('responsavel');
+    $this->patchJson(CASOS_ESTUDIO."/caso/$meu", ['responsavel' => $u])->assertUnprocessable();
+
+    $membro = membroCasoEstudio($this->admin);
+    $alheio = membroCasoEstudio(User::factory()->create(['is_admin' => true]), 'Outra', 'Conta');
+    $this->getJson(LISTA_CASOS.'1')->assertOk()->assertJsonPath('contagens.meus', 2)
+        ->assertJsonPath('casos.0.responsavel', ['id' => $u, 'nome' => 'Felipe Souza']);
+    $this->getJson(CASOS_ESTUDIO."/resumo/$dela")->assertOk()->assertJsonPath('responsavel.id', $u)
+        ->assertJsonPath('membros', [['id' => $u, 'nome' => 'Felipe Souza'], ['id' => $membro->id, 'nome' => 'Bruna Costa']]);
+    $this->patchJson(CASOS_ESTUDIO."/caso/$dela", ['responsavel' => $alheio->id])->assertUnprocessable();
+    $this->patchJson(CASOS_ESTUDIO."/caso/$dela", ['responsavel' => $membro->id])->assertOk()
+        ->assertJsonPath('responsavel', ['id' => $membro->id, 'nome' => 'Bruna Costa']);
+    expect(marcasDoCaso($dela)['responsavel'])->toEqual(['id' => $membro->id, 'por' => $u, 'em' => now()->toISOString()]);
+    $this->getJson(LISTA_CASOS.'1&situacao=meus')->assertOk()->assertJsonPath('contagens.meus', 1)
+        ->assertJsonCount(1, 'casos')->assertJsonPath('casos.0.id', $meu);
+    $this->patchJson(CASOS_ESTUDIO."/caso/$meu", ['arquivado' => true])->assertOk();
+    $this->getJson(LISTA_CASOS.'1&situacao=meus')->assertOk()->assertJsonPath('contagens.meus', 0)->assertJsonCount(0, 'casos');
+    // Quem saiu da conta deixa o caso com o titular.
+    App\Models\AccountMember::where('user_id', $membro->id)->delete();
+    membroCasoEstudio($this->admin, 'Caio', 'Lima');
+    $this->getJson(CASOS_ESTUDIO."/resumo/$dela")->assertOk()->assertJsonPath('responsavel.id', $u);
+});
+
+it('nunca lê nem altera caso de outra conta, nem pela busca nos achados', function () {
+    $u = $this->admin->id;
+    $outra = User::factory()->create(['is_admin' => true]);
+    $alheio = casoEstudio($outra->id, '52998224725', 'Alheio', 0, ['nota' => 'Da outra conta']);
+    resultadoCasoEstudio($outra->id, '52998224725', ['cadastro_quod' => ['registros' => [
+        ['tipo' => 'Endereço', 'contato' => 'Rua das Acácias, 210, Campinas/SP', 'visto_em' => '10/12/2026'],
+    ]]]);
+    casoEstudio($u, '52998224725', 'Meu caso');
+    $antes = DB::table('investigacao_painel')->get();
+    $this->patchJson(CASOS_ESTUDIO."/caso/$alheio", ['arquivado' => true])->assertNotFound();
+    expect(DB::table('investigacao_painel')->get())->toEqual($antes);
+    $this->getJson(LISTA_CASOS.'1&q=acacias')->assertOk()->assertJsonCount(0, 'casos');
+    $this->getJson(LISTA_CASOS.'1&situacao=arquivados')->assertOk()->assertJsonCount(0, 'casos');
+    $this->actingAs($outra);
+    DB::table('investigacao_painel')->where('investigacao_id', $alheio)->update(['layout' => json_encode(['arquivado' => ['em' => now()->toISOString()]])]);
+    $this->actingAs($this->admin)->getJson(LISTA_CASOS.'1')->assertOk()->assertJsonPath('contagens.arquivados', 0)
+        ->assertJsonCount(1, 'casos');
+});
+
+it('acha o caso pelo endereço, empresa, CNPJ, placa, processo e matrícula achados, numa leitura só', function () {
+    $u = $this->admin->id;
+    $marina = casoEstudio($u, '52998224725', 'Cobrança');
+    resultadoCasoEstudio($u, '52998224725', [
+        'cadastro_quod' => ['registros' => [['tipo' => 'Endereço', 'contato' => 'Rua das Acácias, 210, Campinas/SP', 'visto_em' => '10/12/2026']]],
+        'participacao_societaria' => ['participacoes' => [['razao_social' => 'Horizonte Serviços LTDA', 'cnpj' => '19131243000197']]],
+    ], 2);
+    $pedro = casoEstudio($u, '11144477735', 'Localizar');
+    resultadoCasoEstudio($u, '11144477735', [
+        'historico_veicular' => ['placa' => 'BRA2E19', 'marca_modelo' => 'Fiat Uno'],
+        'datajud' => ['processos' => [['numero_processo' => '1001234-56.2024.8.26.0100', 'classe' => 'Execução Fiscal']]],
+        'pesquisa_previa_bens' => ['imoveis' => [['matricula' => '4521', 'cartorio' => '2º RI de Campinas', 'uf' => 'SP']]],
+    ], 1);
+    $mercado = casoEstudio($u, '11222333000181', 'Due Diligence');
+    resultadoCasoEstudio($u, '11222333000181', ['cadastro' => ['razao_social' => 'Mercado Bom Preço LTDA',
+        'endereco' => ['tipo_logradouro' => 'RUA', 'logradouro' => 'DAS PALMEIRAS', 'numero' => '55', 'municipio' => 'SOROCABA', 'uf' => 'SP']]]);
+    $buscar = function (string $q, int $caso, ?string $achado) {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->getJson(LISTA_CASOS.'1&q='.urlencode($q))->assertOk()->assertJsonCount(1, 'casos')
+            ->assertJsonPath('casos.0.id', $caso)->assertJsonPath('casos.0.achado_busca.valor', $achado)
+            ->assertJsonPath('contagens.todos', 1);
+        expect(collect(DB::getQueryLog())->pluck('query')->filter(fn ($sql) => str_contains($sql, 'as previas_estudio')))->toHaveCount(1);
+        DB::disableQueryLog();
+    };
+    $buscar('acacias', $marina, 'Rua das Acácias, 210, Campinas/SP');
+    $buscar('Horizonte', $marina, 'Horizonte Serviços LTDA, 19.131.243/0001-97');
+    $buscar('19.131.243/0001-97', $marina, 'Horizonte Serviços LTDA, 19.131.243/0001-97');
+    $buscar('bra-2e19', $pedro, 'Placa BRA2E19, Fiat Uno');
+    $buscar('1001234-56.2024', $pedro, 'Processo 1001234-56.2024.8.26.0100, Execução Fiscal');
+    $buscar('4521', $pedro, 'Matrícula 4521, 2º RI de Campinas, SP');
+    $buscar('Palmeiras', $mercado, 'RUA DAS PALMEIRAS, 55, SOROCABA/SP');
+    // Quem casa pelo nome não ganha o Achado na Busca.
+    $buscar('Cobrança', $marina, null);
+    $this->getJson(LISTA_CASOS.'1&q=acacias')->assertJsonPath('casos.0.achado_busca.chave', 'cadastro_quod');
+    $this->getJson(LISTA_CASOS.'1&q=Rua das Flores')->assertOk()->assertJsonCount(0, 'casos');
 });

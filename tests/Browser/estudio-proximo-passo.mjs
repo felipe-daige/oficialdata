@@ -78,6 +78,22 @@ async function testar(width, sim, roteiro) {
                 return json(d.semAlvos);
             }
         }
+        if (sim.perfil) {
+            const bens = d.lotes.bens;
+            if (pathname === base + "/perfil/" + pf.id && !corpo.somente_locais) return json(sim.perfil);
+            if (pathname === base + "/consultas/lote/" + bens.final.consulta_lote_id) return json(bens.resultado);
+            if (pathname === bens.pagina + "/status") return json(bens.emCurso);
+            if (pathname.startsWith("/app/consulta/nova/fontes/") && pathname.endsWith("-cartorio")) {
+                sim.cartorio.push(pathname);
+                return json(d.onr[searchParams.get("uf")][pathname.split("/").at(-1).split("-")[0]]);
+            }
+            if (pathname === "/app/consultas/alvos/cotar") return json(d.onr[corpo.dados.imovel_uf].cotacao);
+            if (pathname === "/app/consultas/alvos/executar") {
+                pedidos.push(corpo);
+                sim.ficha.dados.historico.push({ ...sim.ficha.dados.historico[0], chave: "registradores_matricula", estado: "Consulta em andamento" });
+                return json({ success: true, consulta_lote_id: bens.final.consulta_lote_id, redirect_url: bens.pagina });
+            }
+        }
         if (sim.pacote) {
             const pacote = d.lotes.pacote;
             if (pathname === base + "/perfil/" + pf.id && !corpo.somente_locais) {
@@ -153,8 +169,9 @@ async function testar(width, sim, roteiro) {
         });
     };
     try {
-        await p.goto("http://localhost" + base + (sim.pacote ? "#perfil/" + pf.id : "#inicio"));
-        await p.waitForSelector(sim.pacote ? "#pfSummaryConsult" : ".goals");
+        const perfil = sim.pacote || sim.perfil;
+        await p.goto("http://localhost" + base + (perfil ? "#perfil/" + pf.id : "#inicio"));
+        await p.waitForSelector(perfil ? "#pfSummaryConsult" : ".goals");
         if (lote) {
             await p.locator(".pilulas .pil").click();
             await g.locator(".resultadoFamilia").waitFor();
@@ -588,6 +605,83 @@ async function vinculos(width) {
     console.log("Vínculos só abre ficha por pista com identificação completa e sem ambiguidade", width, "OK");
 }
 
+// A ficha repete o passo das matrículas na linha de Bens, abaixo dos imóveis achados no cartório.
+// O mesmo cartão e a mesma regra da gaveta: o clique abre o pedido e o passo some depois dele.
+async function naFicha(width) {
+    const bens = d.lotes.bens, pesquisa = imoveis[0];
+    const ficha = structuredClone(d.ficha[pf.id]);
+    ficha.dados.historico = [{ ...d.jaTem.dados.historico[0], chave: pesquisa, detalhes_url: bens.pagina + "?fonte=" + pesquisa }];
+    const raiz = { id: "alvo", rotulo: pf.nome, documento: pf.documento, tipo_pessoa: "PF", estado: "raiz", nivel: 0 };
+    const nos = bens.resultado.bens.imoveis.map((i, n) => ({
+        id: "bem_" + n, estado: "bem", nivel: 1, rotulo: "Matrícula " + i.matricula, sub: i.cartorio, documento: null,
+    }));
+    const perfil = (comBens) => ({
+        rede: { raiz: raiz.id, nos: [raiz, ...(comBens ? nos : [])], arestas: comBens ? nos.map(n => ({
+            id: "a_" + n.id, de: raiz.id, para: n.id, vinculo: "proprietario", fonte: pesquisa, fonte_rotulo: "Registro de Imóveis",
+        })) : [] },
+        pessoas: { alvo: pf.id }, estado: {}, revisao: 0, caso: null, finalidade_lgpd: null,
+    });
+    const valor = d.onr.SP.preco.preco.total + d.onr.PR.preco.preco.total;
+    const sim = { perfil: perfil(true), ficha: structuredClone(ficha), cartorio: [] };
+    await testar(width, sim, async ({ p, g, pedidos, capturar }) => {
+        const lugar = p.locator("[data-proximo-bens]");
+        const linha = p.locator(".pfRow", { has: lugar });
+        const passo = lugar.locator(".proximoPasso");
+        await passo.waitFor();
+        assert.equal(await linha.locator(".pfLabel").innerText(), "Bens");
+        assert.equal(await passo.locator("b").innerText(), "Pedir as 2 Matrículas");
+        assert.equal((await passo.locator("button").innerText()).replace(/\s/g, ""), "Pediras2," + preco(valor));
+        const ultimo = await linha.locator(".pfItem").last().boundingBox();
+        assert.ok((await passo.boundingBox()).y >= ultimo.y + ultimo.height, "O passo fica abaixo dos imóveis");
+        for (const tema of ["claro", "escuro"]) {
+            if ((tema === "escuro") !== !!await p.locator("body.dark").count())
+                await p.evaluate(() => document.getElementById("theme").click());
+            await linha.scrollIntoViewIfNeeded();
+            await p.mouse.move(width - 2, 200);
+            await p.evaluate(() => document.fonts.ready);
+            assert.deepEqual(await separadoresVisiveis(p, "ficha"), []);
+            assert.ok(await lugar.evaluate(el => document.documentElement.scrollWidth <= innerWidth &&
+                [el, ...el.querySelectorAll(".proximoPasso,b,dd,dt,button")].every(e => e.scrollWidth <= e.clientWidth + 1)));
+            assert.ok(await lugar.evaluate(el => [...el.querySelectorAll("*")]
+                .filter(e => e.childElementCount === 0 && e.textContent.trim())
+                .every(e => parseFloat(getComputedStyle(e).fontSize) >= 14)), "Fonte mínima de 14 px");
+            if (process.env.ESTUDIO_CAPTURAS) await p.screenshot({
+                path: `${process.env.ESTUDIO_CAPTURAS}/05-ficha-bens-${width}x${width === 390 ? 844 : 900}-${tema}.png`, animations: "disabled",
+            });
+        }
+        await passo.locator("button").click();
+        await g.locator("#sendOrder", { hasText: /R\$/ }).waitFor();
+        assert.equal(await g.locator('[aria-current="step"]').innerText(), "Escolher");
+        assert.equal(await g.locator("#sp").inputValue(), "002548");
+        assert.equal(await g.locator("#matriculaLote option").count(), 2);
+        for (const tema of ["claro", "escuro"]) await capturar("06-ficha-pedir", tema);
+        assert.deepEqual(pedidos, []);
+        await g.getByRole("button", { name: "Análise de Risco" }).click();
+        await g.locator("#sendOrder:enabled").click();
+        await g.locator('[aria-current="step"]', { hasText: "Consultando" }).waitFor();
+        assert.equal(pedidos.length, 1);
+        await g.locator('[data-a="close"]').click();
+        await lugar.waitFor({ state: "hidden" });
+        assert.equal(await passo.count(), 0);
+    });
+    // Sem bens no quadro, o passo fica abaixo do resultado do cartório. Pedida, a matrícula não volta a ser sugerida.
+    if (width === 1440) await testar(width, { perfil: perfil(false), ficha: structuredClone(ficha), cartorio: [] }, async ({ p }) => {
+        const linha = p.locator('.pfRow[data-preset="' + pesquisa + '"]');
+        await linha.locator("[data-proximo-bens] .proximoPasso").waitFor();
+        assert.equal(await linha.locator(".pfLabel").innerText(), "Imóveis");
+    });
+    const pedida = structuredClone(ficha);
+    pedida.dados.historico.push({ ...pedida.dados.historico[0], chave: "registradores_matricula_direta", estado: "Consultado" });
+    const semPasso = { perfil: perfil(true), ficha: pedida, cartorio: [] };
+    await testar(width, semPasso, async ({ p }) => {
+        await p.locator(".pfRow", { hasText: "Matrícula 13851" }).waitFor();
+        await p.waitForLoadState("networkidle");
+        assert.equal(await p.locator("[data-proximo-bens] .proximoPasso").count(), 0);
+        assert.deepEqual(semPasso.cartorio, []);
+    });
+    console.log("Próximo Passo na ficha, pedido pela gaveta e sumiço depois do pedido", width, "OK");
+}
+
 async function credito(width) {
     const sim = { familia: "credito", lote: d.lotes.credito };
     await testar(width, sim, async ctx => {
@@ -633,5 +727,6 @@ try {
     }
     await textosCobranca();
     for (const width of [1440, 390]) await pacote(width);
+    for (const width of [1440, 390]) await naFicha(width);
     await regras();
 } finally { await browser.close(); }

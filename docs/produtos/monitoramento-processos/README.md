@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-22
+atualizado: 2026-12-24
 owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
@@ -2193,6 +2193,7 @@ Teste da conta u583 (19/10): 11 de 24 processos terminaram em "o tribunal não r
 
 ## Log de progresso
 
+- 24/12/2026 | Esqueleto no Início do Estúdio (volta de outra aba, outro dia, entrada pelo menu) e nas gavetas de Compromisso, formulário, Documento, Ato de Origem e Cobertura. A gaveta abre com o título real e troca só o corpo; erro fica dentro dela com Tentar novamente.
 - 21/12/2026 | Sessão expirada na busca por documento. O teste de navegador confere o texto inteiro e a largura da página em 1440, 1024, 390 e 320 px nos dois temas.
 - 21/12/2026 | A carteira usa a gaveta compartilhada para incluir por CNJ, com preço e estimativa mensal separados.
 

@@ -203,9 +203,12 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
     gaveta.abrir({ titulo: item.titulo, selo: icone(item.simbolo), corpo, voltar });
   }
 
+  // A matrícula pedida sai da sugestão já durante a emissão, não só depois da entrega.
+  const matriculaPedida = h => /^registradores_(matricula|certidao)/.test(h.chave) &&
+    ["Consultado", "Consulta em andamento"].includes(h.estado);
   function consultadas({ p, dados }) {
-    const { salvas, porFamilia } = familias.consultadas(dados?.historico, p.documento.length === 11 ? "PF" : "PJ");
-    if (salvas.has("registradores_matricula") || salvas.has("registradores_certidao")) porFamilia.set("matricula", true);
+    const { porFamilia } = familias.consultadas(dados?.historico, p.documento.length === 11 ? "PF" : "PJ");
+    if (dados?.historico?.some(matriculaPedida)) porFamilia.set("matricula", true);
     return porFamilia;
   }
 
@@ -283,7 +286,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
     return card;
   }
 
-  return async function sugerir({ resultados, ficha, motivo, atual, acoes, voltar, sair, aviso }) {
+  async function sugerir({ resultados, ficha, motivo, atual, acoes, voltar, sair, aviso }) {
     const candidatas = propostas(resultados);
     if (!candidatas.length) return;
     const pessoa = await ficha();
@@ -316,5 +319,15 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
       porFamilia.set(item.familia, true);
       if (++n === 3) break;
     }
+  }
+
+  // A ficha repete o passo das matrículas abaixo do resultado do cartório. Mesma regra, mesma
+  // cotação e o mesmo cartão: o clique abre a gaveta no pedido da matrícula.
+  sugerir.matriculas = async function (ficha, detalhe) {
+    const item = regras.bens.propor(detalhe);
+    if (!item || consultadas(ficha).has(item.familia)) return;
+    const previa = await preparar(item, ficha);
+    return previa && cartao(item, previa, null, () => {});
   };
+  return sugerir;
 };
