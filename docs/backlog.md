@@ -1,10 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-12-23
+atualizado: 2026-12-24
 owner: OficialData
 tags: [backlog]
 ---
 
+- [ ] 24/12/2026 | [Rede de Descobertas no Início](produtos/investigacao/README.md#rede-de-descobertas).
 - [x] 23/12/2026 | [Ficha do alvo ligada na criação do caso](produtos/investigacao/README.md#piloto-administrativo): Investigação, Estúdio e promoção de alvo por nome gravam a raiz em `investigacao_pessoa`; a cotação do cartório sai depois do commit. Backfill de 120 casos no PR.
 - [x] 23/12/2026 | [Gaveta de tamanho único no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas): as versões menor e média tinham a altura do conteúdo e abriam como cartão curto; agora toda gaveta tem 560 px e a altura da tela, como a da Ficha.
 - [x] 23/12/2026 | [Completar Ficha no Estúdio](produtos/investigacao/README.md#gaveta-de-consultas): o botão da ficha marca tudo que falta, com atalhos de marcação, cartório à parte e Próximo Passo das matrículas.

@@ -3529,8 +3529,28 @@ class GrafoService
      */
     private function doSocio(array $socio, string $idEmpresa, int $nivel): array
     {
+        $no = $this->noSocioPublicado($socio, $nivel);
+        if ($no === null) {
+            return [null, []];
+        }
+
+        // No QSA publicado, "Administrador" e "Diretor" não são sócios.
+        $qualificacao = $no['meta']['qualificacao'] ?? null;
+        $papel = Bem::vinculoPorQualificacao($qualificacao) ?? Bem::VINCULO_SOCIO;
+
+        return [$no, $this->aresta($no['id'], $idEmpresa, $papel, Bem::CONFIANCA_REGISTRO_OFICIAL, 'qsa', [
+            'desde' => $this->texto($socio['data_entrada'] ?? null),
+            'ate' => null,
+            'fonte' => 'cadastro',
+            'rotulo_extra' => $qualificacao,
+        ])];
+    }
+
+    /** Identidade publicada no QSA local, também usada no Início. */
+    public function noSocioPublicado(array $socio, int $nivel = 1): ?array
+    {
         $nome = $this->texto($socio['nome'] ?? null);
-        $documento = $this->digitos((string) ($socio['cpf_cnpj'] ?? ''));
+        $documento = Documento::normalizar((string) ($socio['cpf_cnpj'] ?? ''));
         $mascarado = str_contains((string) ($socio['cpf_cnpj'] ?? ''), '*');
         $qualificacao = $this->texto($socio['qualificacao'] ?? null);
 
@@ -3543,7 +3563,7 @@ class GrafoService
         }
 
         if ($nome === null && $documento === '') {
-            return [null, []];
+            return null;
         }
 
         // Sócio PJ: CNPJ inteiro, nó consultável como qualquer outro.
@@ -3568,7 +3588,7 @@ class GrafoService
             $mascara = $this->texto($socio['cpf_cnpj'] ?? null);
 
             if ($nome === null) {
-                return [null, []];
+                return null;
             }
 
             $no = [
@@ -3577,7 +3597,7 @@ class GrafoService
                 'nivel' => $nivel,
                 'documento' => null,
                 'mascara' => $mascara,
-                'tipo_pessoa' => $socio['tipo'] === 'PJ' ? 'PJ' : 'PF',
+                'tipo_pessoa' => ($socio['tipo'] ?? null) === 'PJ' ? 'PJ' : 'PF',
                 'rotulo' => $nome,
                 'sub' => $mascara ? 'CPF '.$mascara : 'Documento não publicado',
                 'alvo' => null,
@@ -3589,17 +3609,7 @@ class GrafoService
             ];
         }
 
-        // Mesma regra do dump: no QSA publicado, "Administrador" e "Diretor" não são sócios.
-        $papel = Bem::vinculoPorQualificacao($qualificacao) ?? Bem::VINCULO_SOCIO;
-
-        return [$no, $this->aresta($no['id'], $idEmpresa, $papel, Bem::CONFIANCA_REGISTRO_OFICIAL, 'qsa', [
-            'desde' => $this->texto($socio['data_entrada'] ?? null),
-            'ate' => null,
-            // O QSA vem da ficha cadastral pública, a mesma fonte do telefone e do endereço. Sem
-            // isto o drawer da linha ficava sem origem — e relação sem origem não se defende.
-            'fonte' => 'cadastro',
-            'rotulo_extra' => $qualificacao,
-        ])];
+        return $no;
     }
 
     /**

@@ -29,7 +29,7 @@ final class AchadoEstudio
         $nome = NomeFonte::de($chave);
         $total = $bloco['total'] ?? $bloco['_protestos'];
         $total = is_numeric($total) ? (int) $total : null;
-        $certidao = preg_match('/^(cnd|certidao_|crf_fgts)/', $chave);
+        $certidao = self::ehCertidao($chave);
         $vazio = ['NAO_ENCONTRADO', 'NADA_ENCONTRADO', 'SEM_RESULTADOS', 'NAO_ENCONTRADA'];
         $negativa = $bloco['nada_consta'] || in_array($veredito, $vazio, true) || in_array($estado, $vazio, true)
             || in_array($veredito, ['NEGATIVA', 'NEGATIVO'], true)
@@ -39,7 +39,7 @@ final class AchadoEstudio
             return null;
         }
         $linha = (array) $bloco['linha'];
-        if ($certidao && ($bloco['validade'] || preg_match('/^(POSITIV|NEGATIV|REGULAR|IRREGULAR)/', $veredito))) {
+        if ($certidao && ($bloco['validade'] || ($bloco['emitida'] ?? false) || preg_match('/^(POSITIV|NEGATIV|REGULAR|IRREGULAR)/', $veredito))) {
             // A certidão negativa emitida é, ela mesma, o documento encontrado.
             $validade = DataBr::formatar(self::texto($bloco['validade']));
             $rotulo = 'Certidão';
@@ -71,6 +71,11 @@ final class AchadoEstudio
             'resumo' => $valor ? Str::limit(preg_replace('/\s*[·—]\s*/u', ', ', $valor), 200) : 'Nada Consta',
             'data' => $data?->toIso8601String(),
         ];
+    }
+
+    public static function ehCertidao(string $chave): bool
+    {
+        return (bool) preg_match('/^(cnd|certidao_|crf_fgts|ceat_trt|svma_certidao_ambiental|cetesb_cnd)/', $chave);
     }
 
     private function primeiraLinha(string $chave, array $b, array $linha, string $nome): array

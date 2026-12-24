@@ -1,11 +1,20 @@
 ---
 status: em-andamento
-atualizado: 2026-12-23
+atualizado: 2026-12-24
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
 
 # Canvas de investigação — a rede de um CPF/CNPJ
+
+## Rede de Descobertas
+
+- [x] 24/12/2026 | `GET /app/investigacao/estudio/rede` traz até 12 pessoas recentes e 80 achados do histórico acessível ao titular admin. Empresa por CNPJ, endereço normalizado e imóvel por CNS e matrícula podem ligar várias fichas ao mesmo nó.
+- [ ] Integrar a rede ao Início.
+
+A rota usa `Cache-Control: private, no-store` e `Server-Timing`. Envie `?desde=` com o cursor da última resposta. `alvos` reflete o estado atual e `descobertas` traz inclusões ou alterações. Quando a composição muda, `visiveis` lista os nós do recorte atual. `recente` identifica o último achado apresentado.
+
+Log 24/12/2026 — Leitura em lote do acervo da conta e atualização incremental de descobertas.
 
 ## Piloto administrativo
 
