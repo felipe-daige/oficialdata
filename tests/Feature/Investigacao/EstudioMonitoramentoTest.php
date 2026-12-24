@@ -396,6 +396,31 @@ it('mudanças comparam o ciclo com o resultado da mesma pessoa', function () {
     expect($carteira[$assinatura]['itens']['protestos']['resultado'])->toBe('Negativa');
 });
 
+it('ciclo só da pessoa não pega o resultado sem pessoa de outro alvo do lote', function () {
+    $conta = $this->admin->id;
+    $marina = DB::table('pessoas')->insertGetId(['user_id' => $conta, 'documento' => '52998224725', 'nome' => 'Marina']);
+    $assinatura = DB::table('monitoramento_assinaturas')->insertGetId([
+        'user_id' => $conta, 'pessoa_id' => $marina, 'fontes' => json_encode(['protestos']),
+        'frequencia_dias' => 7, 'status' => 'ativo', 'proxima_execucao_em' => now()->addWeek(),
+    ]);
+    $lote = ConsultaLote::create([
+        'user_id' => $conta, 'status' => ConsultaLote::STATUS_CONCLUIDO,
+        'total_participantes' => 1, 'creditos_cobrados' => 0, 'tab_id' => 'exemplo-alheio',
+    ]);
+    DB::table('consulta_resultados')->insert([
+        'consulta_lote_id' => $lote->id, 'status' => ConsultaResultado::STATUS_SUCESSO,
+        'resultado_dados' => json_encode(['protestos' => ['status' => 'Positiva']]),
+    ]);
+    DB::table('monitoramento_consultas')->insert([
+        'user_id' => $conta, 'pessoa_id' => $marina, 'assinatura_id' => $assinatura, 'consulta_lote_id' => $lote->id,
+        'tipo' => 'assinatura', 'status' => 'sucesso', 'executado_em' => '2026-12-22 10:12:00',
+    ]);
+
+    $carteira = app(MudancasEstudio::class)->carteira($conta, [$assinatura => ['protestos']], [], collect());
+
+    expect(data_get($carteira, $assinatura.'.itens.protestos.resultado'))->not->toBe('Positiva');
+});
+
 it('mudanças acham o resultado pelo participante quando a linha ainda não tem pessoa', function () {
     $conta = $this->admin->id;
     $outro = Participante::create([

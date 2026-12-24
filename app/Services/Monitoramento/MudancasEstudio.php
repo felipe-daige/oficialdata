@@ -69,7 +69,8 @@ class MudancasEstudio
                 WHERE r.consulta_lote_id = m.consulta_lote_id AND
                     CASE WHEN m.pessoa_id IS NOT NULL AND r.pessoa_id IS NOT NULL THEN r.pessoa_id = m.pessoa_id
                          WHEN m.cliente_id IS NOT NULL THEN r.cliente_id = m.cliente_id
-                         WHEN m.participante_id IS NOT NULL THEN r.participante_id = m.participante_id ELSE true END
+                         WHEN m.participante_id IS NOT NULL THEN r.participante_id = m.participante_id
+                         ELSE m.pessoa_id IS NULL END
                 ORDER BY r.id LIMIT 1
             )) AS resultado')
             ->lazyById(100, 'm.id', 'id');
