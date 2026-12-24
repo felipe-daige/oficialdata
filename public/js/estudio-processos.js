@@ -109,6 +109,8 @@ const endpoint = "/app/processos/studio";
 const pathOf = (ci, kind) => "/" + ci + "/" + kind;
 const processUrl = (ci) => "/app/processos/" + ci;
 let sectionData = {}, overview = payload.agenda, currentAgenda, portfolioMeta = null, filterData = null;
+// Verdadeiro entre a escolha de uma pasta ou pessoa e a carteira desenhada com ela.
+let trocaDeGrupo = false;
 const details = new Map();
 function acceptRows(rows, full = false) {
     const changed = new Set();
@@ -156,7 +158,7 @@ function accept(data) {
     if (data.folders) directories.splice(0, directories.length, ...data.folders);
     Object.assign(payload.courtLogos ??= {}, data.courtLogos);
     if (data.portfolio) {
-        portfolioMeta = { ...data.portfolio, types: data.types };
+        portfolioMeta = { ...data.portfolio, types: data.types, people: data.people || [] };
         payload.total = portfolioMeta.total;
     }
     for (const s of data.sources || []) src[s.key] = s;
@@ -815,7 +817,7 @@ function requestSection() {
         case "portfolio":
             return read("/carteira", cleanFilters({
                 ...paging("pageCases"), ...view.filter, q: view.query, ordem: view.sort || "latest", pasta: view.folder ?? -1,
-                favoritos: !!view.fav, origem: view.sourceKind, meta: !portfolioMeta,
+                pessoa: view.person, favoritos: !!view.fav, origem: view.sourceKind, meta: !portfolioMeta,
             }));
         case "search":
             return view.submitted ? read("/carteira", cleanFilters({
@@ -959,8 +961,9 @@ async function paint() {
                 nome: view.key === "home" ? "Início" : pages[view.key], atual,
                 desenhar() {
                     if (switching) return;
-                    // A busca em andamento conserva o foco e o texto digitado.
-                    if (view.key === "portfolio" && $(".casePages")) $(".casePages").innerHTML = processosPendentes();
+                    // A busca em andamento conserva o foco e o texto digitado. A troca de pasta ou
+                    // de pessoa desenha a carteira inteira, com o recorte novo já marcado.
+                    if (view.key === "portfolio" && $(".casePages") && !trocaDeGrupo) $(".casePages").innerHTML = processosPendentes();
                     else if (view.key === "inbox" && $("#messageList")) $("#messageList").innerHTML = atosPendentes();
                     else if (view.key === "home" && $(".dailyList")) $(".dailyList").innerHTML = compromissosPendentes(Math.min(overview.dayTasks.length, capacities.pageHome), formaInicio.compromissos);
                     else if (view.key === "case" && $(".eventTrail")) $(".eventTrail").innerHTML = detalhesPendentes(view.id, "trail");
@@ -991,6 +994,7 @@ async function paint() {
         }
     } catch (error) {
         if (turn !== generation) return;
+        trocaDeGrupo = false;
         if (error instanceof ReferenceError || error instanceof TypeError) console.error(error);
         if (main.dataset.screen === "loading" || main.querySelector(".es-barra")) {
             main.replaceChildren();
@@ -1031,6 +1035,7 @@ function prepararSecao() {
 }
 function renderSection() {
     main.innerHTML = conteudoSecao(false);
+    trocaDeGrupo = false;
     updateBar();
     fitWorkspace();
     if (view.key === "board") setupBoard();
@@ -1601,6 +1606,7 @@ function fitWorkspace() {
         pageControls(portfolioRows, $("#casePager"), "pageCases", size, false, (rows) => {
             if (rows.length) space.innerHTML = rows.map(portfolioItem).join("");
         });
+        if (portfolioMeta) guardarCarteira(portfolioMeta);
         const checks = all(".casePages .portfolioRow:not([hidden]) input");
         const master = $(".colnames input"),
             n = checks.filter((el) => el.checked).length;
