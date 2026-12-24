@@ -15,6 +15,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
+require_once __DIR__.'/../../Support/KycFontesFalsas.php';
+
 uses(RefreshDatabase::class);
 
 const MENSAGEM_PRAZO = 'Não consultado dentro do prazo de 5 minutos. O valor desta parte foi devolvido.';
@@ -171,3 +173,21 @@ it('lote sem prazo roda todas as fontes, por mais que demorem', function () {
         ->and(estornoDoAlvo($ids))->toBe(0.0);
     Http::assertSentCount(2);
 });
+
+it('resposta INDETERMINADO volta ao saldo só no lote de KYC; nos outros segue cobrada', function (?array $resumo, float $estorno) {
+    Http::fake(['*' => Http::response(['code' => 200, 'header' => ['billable' => true], 'data' => [[]]], 200)]);
+    app()->instance(FonteRegistry::class, new FonteRegistry([
+        fonteKyc('quod_restritivo_acoes', status: 'INDETERMINADO'), fonteKyc('cndt'),
+    ]));
+    $ids = loteComPrazo(null);
+    ConsultaLote::findOrFail($ids[0])->forceFill(['resultado_resumo' => $resumo])->save();
+
+    rodarComPrazo($ids, ['quod_restritivo_acoes', 'cndt'], ['quod_restritivo_acoes' => 1.16, 'cndt' => 0.435]);
+
+    expect(estornoDoAlvo($ids))->toBe($estorno);
+    Http::assertSentCount(2);
+})->with([
+    'lote de KYC' => [['kyc' => ['partes' => ['cobrancas', 'trabalhista'], 'pacotes' => 0], 'prazo_segundos' => 300], 1.16],
+    'lote sem KYC' => [null, 0.0],
+    'lote com prazo, sem KYC' => [['prazo_segundos' => 300], 0.0],
+]);

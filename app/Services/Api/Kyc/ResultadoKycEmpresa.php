@@ -79,6 +79,19 @@ final class ResultadoKycEmpresa
         ];
     }
 
+    /**
+     * A fonte do KYC ficou sem resposta, e o bloco dela sai `nao_consultado`? No lote de KYC o job devolve
+     * a parte dela ao saldo (`ProcessarConsultaJob`): a mesma pergunta, para o contrato dizer a verdade.
+     *
+     * @param  array<string, mixed>  $dados  `consulta_resultados.resultado_dados`
+     */
+    public static function semResposta(array $dados, string $chave): bool
+    {
+        return $chave === 'cadastro'
+            ? self::cadastro($dados)['situacao'] === 'nao_consultado'
+            : self::fonte($dados, $chave)[1] === null;
+    }
+
     /** O cadastro é a única fonte gravada plana, no topo do `resultado_dados`. */
     private static function cadastro(array $dados): array
     {

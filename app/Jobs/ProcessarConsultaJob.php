@@ -617,6 +617,7 @@ class ProcessarConsultaJob implements ShouldQueue
         // Reteste de pendência fica de fora: quem é dona do valor retido é a pendência.
         $prazoSegundos = (int) ($loteRede?->resultado_resumo['prazo_segundos'] ?? 0);
         $this->prazo = $prazoSegundos > 0 && ! $this->retesteDePendencia ? PrazoDoAlvo::iniciar($prazoSegundos) : null;
+        $kycLote = isset($loteRede?->resultado_resumo['kyc']) && ! $this->retesteDePendencia && $this->precosVenda !== null;
 
         $redeExecucao = [
             'tab_id' => $this->tabId,
@@ -1035,6 +1036,16 @@ class ProcessarConsultaJob implements ShouldQueue
         // O que não conseguir ser pendurado volta pro estorno, para o cliente nunca ficar sem o
         // dado E sem o dinheiro.
         $creditosFalhos += $this->pendurarFontes($penduraveis, $alvo, $fontesFalhas);
+
+        // KYC de empresa: a parte que a resposta mostra como `nao_consultado` (INDETERMINADO, bloco sem
+        // "consta" nem "nada consta") volta ao saldo como a que falhou, que é o que o contrato publica. O
+        // alvo nunca recebe mais do que pagou. Lote sem `kyc` não passa aqui.
+        if ($kycLote) {
+            $creditosFalhos = min(
+                $creditosFalhos + $this->estornoKycSemResposta($fontesFalhas),
+                round(array_sum($this->precosVenda), 2),
+            );
+        }
 
         // Estorno preciso: total por participante (overwrite = idempotente em retry do job).
         // Somado por FecharLoteService ao fechar o lote. Ver project_camada_consultas_laravel.
@@ -2785,6 +2796,31 @@ class ProcessarConsultaJob implements ShouldQueue
             ->whereIn('tipo', array_unique([$chaveFonte, $this->chaveVendida($chaveFonte)]))
             ->where($this->alvoTipo === 'cliente' ? 'cliente_id' : 'participante_id', $this->alvoId)
             ->exists();
+    }
+
+    /**
+     * Parte paga do KYC que respondeu sem veredito ({@see \App\Services\Api\Kyc\ResultadoKycEmpresa::semResposta()}):
+     * devolve o preço dela, como a fonte que falhou. A que já entrou no estorno fica de fora.
+     *
+     * @param  array<string, true>  $fontesFalhas
+     */
+    private function estornoKycSemResposta(array &$fontesFalhas): float
+    {
+        $escopo = $this->alvoTipo === 'cliente' ? 'cliente_id' : 'participante_id';
+        $dados = (array) (\App\Models\ConsultaResultado::where('consulta_lote_id', $this->loteId)
+            ->where($escopo, $this->alvoId)->first(['resultado_dados'])?->resultado_dados ?? []);
+
+        $valor = 0.0;
+        foreach ((array) $this->precosVenda as $chave => $preco) {
+            if ((float) $preco <= 0 || isset($fontesFalhas[$chave])
+                || ! \App\Services\Api\Kyc\ResultadoKycEmpresa::semResposta($dados, (string) $chave)) {
+                continue;
+            }
+            $valor += (float) $preco;
+            $fontesFalhas[$chave] = true;
+        }
+
+        return $valor;
     }
 
     /** @return array{float, array<string, true>} */

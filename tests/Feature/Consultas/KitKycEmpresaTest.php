@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\Accounts\AccountService;
 use App\Services\Api\CatalogoApisProprias;
 use App\Services\Api\EspecificacaoKycEmpresa;
+use App\Services\Api\Kyc\ResultadoKycEmpresa;
 use App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte;
 use App\Services\Consultas\ReconsultaPelaTela;
 use App\Services\Consultas\RetryConsultaService;
@@ -381,6 +382,22 @@ it('matriz e filial na mesma lista: dois KYC inteiros, a CNDT nas duas e o débi
     Bus::assertBatched(fn (PendingBatch $batch) => $batch->jobs->count() === 2
         && $batch->jobs->every(fn ($job) => in_array('cndt', $job->somenteFontes, true)
             && round(array_sum($job->precosVenda), 4) === 2.90));
+});
+
+it('parte que responde INDETERMINADO sai não consultada e devolve a parte dela', function () {
+    registrarFontesKyc(status: ['quod_restritivo_acoes' => 'INDETERMINADO']);
+    $user = contaKitKyc();
+
+    executarKit($user, 1, 2.90)->assertOk();
+
+    $lote = ConsultaLote::sole();
+    $resposta = ResultadoKycEmpresa::projetar((array) $lote->resultados()->sole()->resultado_dados, PARTES_KIT);
+    $parte = ComposicaoKycEmpresa::ratear(2.90, ComposicaoKycEmpresa::fontes())['quod_restritivo_acoes'];
+    expect($lote->status)->toBe(ConsultaLote::STATUS_CONCLUIDO)
+        ->and($resposta['blocos']['cobrancas']['situacao'])->toBe('nao_consultado')
+        ->and($resposta['veredito'])->toBe('incompleto')
+        ->and(devolvidoKit($user))->toBe($parte)
+        ->and((float) app(SaldoService::class)->getBalance($user->refresh()))->toBe(round(100 - 2.90 + $parte, 2));
 });
 
 it('tribunal fora do ar no aceite e tudo falhando: o estorno devolve o cobrado, ao centavo', function () {
