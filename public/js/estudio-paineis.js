@@ -82,6 +82,9 @@
         if (!origem) return;
         const modelo = document.getElementById(origem.dataset.open);
         if (!(modelo instanceof HTMLTemplateElement)) return;
+        abrirModelo(modelo, origem);
+    });
+    function abrirModelo(modelo, origem, aoSalvar = null) {
         const { titulo, apoio, selo } = modelo.dataset;
         const monitor = modelo.hasAttribute("data-monitoramento");
         const corpo = document.createElement("div");
@@ -91,11 +94,11 @@
         window.prepararPainelEstudio(corpo);
         EstudioGaveta.abrir({
             tamanho: "menor", titulo: monitor ? tituloEstudio(titulo) : titulo,
-            apoio, selo: estudioModos.selo(selo), corpo, origem,
+            apoio, selo: estudioModos.selo(selo), corpo, origem, voltar: aoSalvar ? () => aoSalvar() : null,
         });
         if (modelo.hasAttribute("data-documentos")) documentos(corpo);
         else if (monitor) prepareMonitor(corpo, modelo, origem);
-        else if (modelo.hasAttribute("data-limite")) prepareLimit(corpo, modelo);
+        else if (modelo.hasAttribute("data-limite")) prepareLimit(corpo, modelo, aoSalvar);
         else if (modelo.id === "enviar") {
             const files = corpo.querySelector('input[type="file"]');
             const send = corpo.querySelector('button[type="submit"]');
@@ -106,7 +109,7 @@
             };
             send.disabled = true;
         }
-    });
+    }
     const q = $("#q");
     if ($("#bar").tagName === "FORM") {
         for (const button of all("[data-origin]"))
@@ -124,12 +127,13 @@
             .toLowerCase()
             .normalize("NFD")
             .replace(/[\u0300-\u036f.\/-]/g, "");
-    const entries = all(".entry").map(el => [el, normalize((el.querySelector(".open") || el).textContent)]);
+
     function filter() {
         const group = $("[data-filter][aria-pressed=true]").dataset.filter;
         const term = normalize(q.value.trim());
         let count = 0;
-        for (const [el, name] of entries) {
+        for (const el of all(".entry")) {
+            const name = normalize((el.querySelector(".open") || el).textContent);
             const matches = group === "alerta" ? el.hasAttribute("data-aviso") : group === "todos" || group === el.dataset.state;
             const hidden = !matches || !name.includes(term);
             if (el.hidden !== hidden) el.hidden = hidden;
@@ -151,7 +155,40 @@
                 other.setAttribute("aria-pressed", String(other === b));
             filter();
         };
-    function prepareLimit(corpo, modelo) {
+    window.estudioCarteiraMonitoramento = {
+        alterarLimite(origem, voltar) {
+            abrirModelo($("#mon-limite"), origem, voltar);
+        },
+        async atualizar() {
+            const res = await fetch(location.pathname + location.search, { cache: "no-store" });
+            const nova = new DOMParser().parseFromString(res.ok ? await res.text() : "", "text/html");
+            if (!nova.querySelector("#list")) throw Error("Não foi possível atualizar a lista. Tente novamente.");
+            for (const seletor of [".monResumo", "#mon-limite", "#list"]) {
+                const trecho = nova.querySelector(seletor);
+                window.prepararPainelEstudio(trecho);
+                $(seletor).replaceWith(trecho);
+            }
+            for (const b of all("[data-filter] span")) {
+                const chave = b.parentElement.dataset.filter;
+                b.textContent = nova.querySelector(`[data-filter="${chave}"] span`).textContent;
+            }
+            $(".monVazio small").textContent = nova.querySelector(".monVazio small").textContent;
+            filter();
+        },
+        ver(id) {
+            q.value = "";
+            $('[data-filter="todos"]').click();
+            const linha = $(`#list .entry[data-id="${Number(id)}"] .open`);
+            if (!linha) return;
+            EstudioGaveta.el.addEventListener("gaveta:fechada", () => {
+                linha.scrollIntoView({ block: "nearest" });
+                linha.focus({ preventScroll: true });
+            }, { once: true });
+            EstudioGaveta.fechar();
+        },
+    };
+
+    function prepareLimit(corpo, modelo, aoSalvar) {
         const form = corpo.querySelector("form");
         const campo = form.elements.limite;
         const botao = form.querySelector("button");
@@ -181,7 +218,10 @@
             erro.textContent = "";
             const body = new FormData(form);
             body.set("limite", decimal);
-            const pedido = save(form.action, body).finally(() => ativos.delete(modelo));
+            const pedido = save(form.action, body, !aoSalvar).then(mensagem => {
+                if (!mensagem && aoSalvar && corpo.isConnected) aoSalvar(true);
+                return mensagem;
+            }).finally(() => ativos.delete(modelo));
             ativos.set(modelo, pedido);
             aguardar(pedido);
         };
@@ -261,16 +301,20 @@
             }
             erro.textContent = "";
             corpo.setAttribute("aria-busy", "true");
-            pe.querySelector("a").inert = true;
+            mudar.inert = true;
             for (const form of formularios) form.querySelector("button").disabled = true;
             pedido.then(mensagem => {
                 if (!corpo.isConnected) return;
                 corpo.removeAttribute("aria-busy");
                 if (selecao) selecao.disabled = false;
-                pe.querySelector("a").inert = false;
+                mudar.inert = false;
                 for (const form of formularios) form.querySelector("button").disabled = false;
                 erro.textContent = mensagem || "";
             });
+        }
+        const mudar = pe.querySelector("a, [data-mudar-acompanhamento]");
+        if (mudar.hasAttribute("data-mudar-acompanhamento")) {
+            mudar.onclick = () => window.EstudioAcompanhamento.editar(mudar.dataset.mudarAcompanhamento, origem);
         }
         if (ativos.has(modelo)) aguardar(ativos.get(modelo));
         for (const form of formularios) {

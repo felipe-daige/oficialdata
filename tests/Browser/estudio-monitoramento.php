@@ -2,10 +2,12 @@
 
 use App\Models\AccountSubscription;
 use App\Models\Cliente;
+use App\Models\FontePreco;
 use App\Models\MonitoramentoAssinatura;
 use App\Models\MonitoramentoConsulta;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
+use App\Services\Investigacao\CadastroPessoaEstudio;
 use Database\Seeders\SubscriptionPlanSeeder;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
@@ -30,7 +32,9 @@ Carbon::setTestNow('2026-12-22 12:00:00');
 DB::beginTransaction();
 try {
     app(SubscriptionPlanSeeder::class)->run();
-    $admin = User::factory()->create(['is_admin' => true]);
+    $admin = User::factory()->create(['is_admin' => true, 'cpf' => null, 'cnpj' => null]);
+    FontePreco::updateOrCreate(['chave' => 'cadin_nacional'], ['preco' => 1.00, 'ativo' => true]);
+    app(CadastroPessoaEstudio::class)->cadastrar($admin->id, '39053344705', 'Pessoa do Acervo');
     AccountSubscription::create([
         'user_id' => $admin->id, 'subscription_plan_id' => SubscriptionPlan::where('codigo', 'essencial')->firstOrFail()->id,
         'status' => 'ativa', 'ciclo' => 'mensal', 'ultimo_grant_em' => now()->subDay(), 'limite_consumo_automatico' => 100,
@@ -107,16 +111,29 @@ try {
 
             continue;
         }
+        if ($metodo === 'contar') {
+            echo json_encode([
+                'assinaturas' => MonitoramentoAssinatura::where('user_id', $admin->id)->count(),
+                'empresa_propria' => $admin->empresaPropria() !== null,
+                'ciclos' => MonitoramentoConsulta::where('user_id', $admin->id)->count(),
+                'debitos' => DB::table('credit_transactions')->where('user_id', $admin->id)->where('type', 'monitoramento_assinatura')->count(),
+            ], JSON_THROW_ON_ERROR)."\n";
+
+            continue;
+        }
         $permitido = match ($metodo) {
-            'GET' => $url === '/app/monitoramento?estudio=1',
-            'POST' => $url === '/app/monitoramento/limite-consumo' ||
+            'GET' => $url === '/app/monitoramento?estudio=1'
+                || str_starts_with($url, '/app/investigacao/estudio/lista?modo=seletor&'),
+            'POST' => in_array($url, ['/app/monitoramento/limite-consumo',
+                '/app/investigacao/estudio/monitoramento/cotar', '/app/investigacao/estudio/monitoramento/assinatura'], true) ||
                 preg_match('#^/app/monitoramento/assinatura/\d+/(pausar|reativar|visto/[a-f0-9]{64}\?signature=[a-f0-9]{64})$#D', $url),
             default => false,
         };
         if (! $permitido) {
             throw new RuntimeException("Requisição inesperada $metodo $url");
         }
-        $request = Request::create($url, $metodo, $campos, server: ['HTTP_ACCEPT' => $metodo === 'GET' ? 'text/html' : 'application/json']);
+        $html = $url === '/app/monitoramento?estudio=1';
+        $request = Request::create($url, $metodo, $campos, server: ['HTTP_ACCEPT' => $html ? 'text/html' : 'application/json']);
         $app->instance('request', $request);
         auth()->setUser($admin);
         $response = $kernel->handle($request);
@@ -124,6 +141,7 @@ try {
         $kernel->terminate($request, $response);
     }
     Http::assertNothingSent();
+    Bus::assertNothingDispatched();
 } finally {
     DB::rollBack(0);
 }

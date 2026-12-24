@@ -3,7 +3,7 @@ import { instalarBusca } from "./estudio-busca-alvo.js";
 import { colarVarios } from "./estudio-adicionar-lote.js";
 import {
   abrirFicha, aviso, avisarInclusao, base, casoAtual, esc, formatar, icone, iniciais, montar, nome, pedir, permitirDesfazer,
-  reais, tipos,
+  passosAcompanhamento, pessoas, reais, tipos,
 } from "./estudio-alvo-ui.js";
 import { abrirConsulta, imovelParaRelatorio, processo, ufs } from "./estudio-alvo-consultas.js";
 import { abrirGuardado, listarGuardados } from "./estudio-alvo-guardar.js";
@@ -15,6 +15,7 @@ const origens = {
   novo: ["Novo Caso", "Comece por uma Pessoa ou Alvo"],
   buscar: ["Buscar", "Ache ou Adicione"],
   alvo: ["Adicionar Alvo", "Pessoa, Empresa, Veículo ou Contato"],
+  acompanhar: ["Acompanhar Pessoa ou Empresa", ""],
   caso: ["Adicionar ao Caso", ""],
 };
 // Duas linhas: o que identifica (CPF, CNPJ, Placa, Imóvel) e o que só aponta para alguém.
@@ -74,13 +75,14 @@ const minimo = () => Number(document.body.dataset.minimo || motivos().min ||
 
 function abrir({
   valor = "", tipo, caso = casoAtual(), achado, nome: sugestao = "", origem, foco, aoUsar, voltar, gaveta, abrirCaso, copiar = false,
-  focarNome = false,
+  focarNome = false, aoAcompanhar,
 } = {}) {
   if (aoUsar && tipo === "imovel") {
     const ui = montar({ titulo: "Adicionar Imóvel", arte: "imovel", origem: foco || origem, gaveta });
     return imovelParaRelatorio(ui, ui.corpo, valor, ui.vigente, aoUsar);
   }
-  const modo = aoUsar ? "alvo" : origens[origem] ? (origem === "caso" && !caso ? "alvo" : origem) : caso ? "caso" : "alvo";
+  const acompanhando = typeof aoAcompanhar === "function";
+  const modo = acompanhando ? "acompanhar" : aoUsar ? "alvo" : origens[origem] ? (origem === "caso" && !caso ? "alvo" : origem) : caso ? "caso" : "alvo";
   // Buscar de dentro de um caso já deixa o caso escolhido no seletor.
   const casoDaTela = modo === "buscar" && caso ? caso : null;
   if (modo !== "caso") caso = null;
@@ -99,11 +101,12 @@ function abrir({
     origem: typeof origem === "object" ? origem : foco, voltar, gaveta,
   });
   const { corpo, $, g } = ui;
-  const particulas = window.EstudioParticulas;
+  const particulas = !acompanhando && window.EstudioParticulas;
+  if (acompanhando) passosAcompanhamento(ui, 0);
   corpo.innerHTML = `${particulas ? `<div class="alvoIlus"><canvas role="img"
       aria-label="As partículas acompanham o que você digita e mostram o tipo reconhecido"></canvas></div>` : ""}
     <div class="alvoUnica" data-conteudo>
-      <label class="rot" for="alvoValor">${aoUsar ? "CPF, CNPJ ou Nome" : rotuloEntrada}</label>
+      <label class="rot" for="alvoValor">${aoUsar || acompanhando ? "CPF, CNPJ ou Nome" : rotuloEntrada}</label>
       <div class="campo"><span class="tico" data-tico></span>
         <input id="alvoValor" type="text" autocomplete="off" maxlength="255" spellcheck="false" autocorrect="off"
           placeholder="Cole ou digite aqui">
@@ -115,6 +118,7 @@ function abrir({
   const entrada = $("#alvoValor");
   const resto = $("[data-resto]");
   const ilus = $(".alvoIlus");
+  if (acompanhando) resto.classList.add("monPessoas");
   let anim = null;
   const pararAnim = () => {
     anim?.parar();
@@ -190,13 +194,47 @@ function abrir({
       alvo = alvo.candidatos.find(c => c.tipo === estado.escolhido) || alvo;
     if (aoUsar && alvo.tipo && !["cpf", "cnpj", "nome"].includes(alvo.tipo))
       alvo = { erro: "Informe um CPF, CNPJ ou nome para o relatório." };
+    if (acompanhando && alvo.ambiguo) alvo = alvo.candidatos.find(c => c.tipo === "cpf") || alvo;
+    if (acompanhando && alvo.tipo && !["cpf", "cnpj", "nome"].includes(alvo.tipo))
+      alvo = { erro: "Informe um CPF, CNPJ ou nome das suas Pessoas." };
     const chave = alvo.ambiguo ? "?" + alvo.valor : alvo.tipo ? alvo.tipo + ":" + alvo.valor : "~" + texto;
     if (chave === atual.chave) return;
     versao++;
     clearTimeout(timer);
     atual = { chave, alvo, tipo: alvo.tipo, texto, d: {}, orig: {}, dig: {}, previa: null };
     if (alvo.tipo === "cpf" && sugestao && !/^[\d\s./-]+$/.test(sugestao)) atual.dig.nome = nome(sugestao);
+    if (acompanhando) {
+      timer = setTimeout(buscarPessoas, texto ? 220 : 0, versao, texto);
+      return;
+    }
     if (["cpf", "cnpj", "nome"].includes(alvo.tipo)) timer = setTimeout(previa, 250, versao);
+  }
+
+  async function buscarPessoas(v, texto) {
+    try {
+      const fichas = await pessoas(texto);
+      if (!vigente(v)) return;
+      atual.pessoas = fichas.filter(p => documento(reconhecer(p.documento).tipo) || reconhecer(p.documento).ambiguo);
+      atual.previa = { existente: atual.pessoas.find(p => p.documento === atual.alvo.valor) };
+    } catch (err) {
+      if (vigente(v)) atual.erroPessoas = err.message;
+    }
+    if (vigente(v)) pintar();
+  }
+
+  function seletorPessoas() {
+    const lista = atual.pessoas || [];
+    const mensagem = atual.erroPessoas || (!atual.pessoas ? "Buscando…" :
+      atual.texto ? "Nenhuma Pessoa Encontrada" : "Nenhuma Pessoa Recente");
+    return `<p class="rot topo">Nas Suas Pessoas</p><div class="monPessoasLista">
+      ${lista.length ? lista.map((p, i) => {
+        const tipo = p.documento.length === 11 ? "cpf" : "cnpj";
+        const doc = tipos[tipo][3] + " " + formatar({ tipo, valor: p.documento });
+        return `<button type="button" class="linha" data-pessoa-acompanhar="${i}">
+          <span class="ic cinza">${icone(tipo === "cpf" ? "pessoa" : "empresa")}</span>
+          <span class="tx"><b>${esc(nome(p.nome) || doc)}</b><small>${esc(doc)}</small></span>${icone("arrow")}</button>`;
+      }).join("") : `<p role="status">${esc(mensagem)}</p>`}
+      </div>`;
   }
 
   async function previa(v) {
@@ -348,7 +386,7 @@ function abrir({
     const pedido = vazio && tipos[estado.escolhido] ? estado.escolhido : null;
     entrada.placeholder = pedido === "imovel" ? "Número da Matrícula" : pedido ? tipos[pedido][1] : "Cole ou digite aqui";
     const rotulo = $('label[for="alvoValor"]');
-    const textoRotulo = aoUsar ? rotulo.textContent :
+    const textoRotulo = aoUsar || acompanhando ? rotulo.textContent :
       estado.escolhido === "imovel" && (vazio || atual.tipo === "imovel") ? "Matrícula do Imóvel" : rotuloEntrada;
     if (rotulo.textContent !== textoRotulo) rotulo.textContent = textoRotulo;
     entrada.inputMode = ["cpf", "cnpj"].includes(pedido) ? "numeric" : pedido === "telefone" ? "tel" : pedido === "email" ? "email" : "text";
@@ -624,6 +662,13 @@ function abrir({
     rec();
     campoTopo();
     ui.erro();
+    if (acompanhando) {
+      resto.innerHTML = seletorPessoas();
+      const p = atual.previa?.existente;
+      ui.pe(documento(atual.tipo) ? "Continuar" : "Escolha uma Pessoa ou Digite o Documento",
+        documento(atual.tipo) ? () => aoAcompanhar(p || { documento: atual.alvo.valor }) : null);
+      return;
+    }
     const { tipo, alvo } = atual;
     const existente = atual.previa?.existente;
     if (tipo === "processo" && !aoUsar) {
@@ -878,7 +923,7 @@ function abrir({
   };
   const varios = texto => colarVarios({ caso }, () => abrir({ caso, origem: modo, gaveta, abrirCaso, voltar }), texto);
   entrada.onpaste = e => {
-    if (aoUsar) return;
+    if (aoUsar || acompanhando) return;
     const texto = e.clipboardData?.getData("text/plain").trim();
     if (!texto || !/[\r\n;,\t]/.test(texto)) return;
     e.preventDefault();
@@ -887,7 +932,7 @@ function abrir({
   $("[data-colar]").onclick = async () => {
     try {
       const texto = (await navigator.clipboard.readText()).trim();
-      if (/[\r\n;,\t]/.test(texto) && !aoUsar) return varios(texto);
+      if (/[\r\n;,\t]/.test(texto) && !aoUsar && !acompanhando) return varios(texto);
       entrada.value = texto;
       pintar();
     } catch {
@@ -903,6 +948,11 @@ function abrir({
   resto.onclick = e => {
     const botao = e.target.closest("button");
     if (!botao || ui.tela.inert) return;
+    if (botao.hasAttribute("data-pessoa-acompanhar")) {
+      const p = atual.pessoas[Number(botao.dataset.pessoaAcompanhar)];
+      if (p) ui.executar(() => aoAcompanhar(p), botao);
+      return;
+    }
     if (botao.dataset.tipo) {
       estado.escolhido = botao.dataset.tipo;
       atual.chave = null;

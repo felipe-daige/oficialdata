@@ -29,6 +29,8 @@ class MonitoramentoAssinatura extends Model
     public const MOTIVO_DOWNGRADE = 'downgrade_auto';
 
     /** Agenda por `frequencia_dias` — tudo o que existia antes de 2026-10-14. */
+    public const HORA_VARREDURA_RECORRENTE = '04:00';
+
     public const MODO_FREQUENCIA = 'frequencia';
 
     /**

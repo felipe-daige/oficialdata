@@ -89,10 +89,12 @@ class MonitoramentoEstudio
                 }
             }
             $pausa = $ficha['status'] === 'pausado';
+            $primeiraPendente = $ultima === null && $proxima && ! $ficha['renovacao'] && $ficha['membros'] === null;
             $ficha['estado'] = match (true) {
                 $pausa => 'pausa',
                 $verificando => 'verificando',
                 $comAviso || $ficha['aguardando_ciclo'] => 'alerta',
+                $primeiraPendente => 'verificando',
                 default => 'ativo',
             };
             $ficha['com_aviso'] = $comAviso || $ficha['aguardando_ciclo'];
@@ -128,7 +130,7 @@ class MonitoramentoEstudio
     }
 
     /** Um plano pode ter vários atributos cadastrais fornecidos pela mesma consulta. */
-    private function fontes(MonitoramentoAssinatura $assinatura): array
+    public function fontes(MonitoramentoAssinatura $assinatura): array
     {
         $fontes = $assinatura->usaAlaCarte() ? $assinatura->fontesSelecionadas()
             : ($assinatura->plano?->resolvedConsultasIncluidas() ?? []);
@@ -168,7 +170,7 @@ class MonitoramentoEstudio
         return ($item['comparado'] ?? false) ? ['Sem Mudança', 'sub'] : ['Primeira Leitura', 'sub'];
     }
 
-    private function icone(string $chave): string
+    public function icone(string $chave): string
     {
         return match ($chave) {
             'cadastro', 'cadastro_pf', 'cadastro_quod' => 'identidade',

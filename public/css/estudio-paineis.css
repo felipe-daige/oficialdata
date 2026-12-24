@@ -1142,7 +1142,7 @@ iframe {
         gap: 6px;
         white-space: nowrap;
     }
-    .monPe a[inert] { opacity: .6; }
+    .monPe .grande:is([inert], :disabled) { opacity: .6; }
     .monPe button:hover:enabled { border-color: var(--blue); }
     @media (max-width: 760px) {
         .painelItem.mon {
@@ -1335,3 +1335,147 @@ iframe {
 .dossieForm .opcao small, .dossieForm .nota { color: var(--sub); font-size: 14px; }
 .dossieForm .botoes { display: flex; flex-wrap: wrap; gap: 12px; }
 .dossieForm .botoes button { min-height: 44px; }
+
+/* Acompanhamento por pessoa ou empresa */
+.monPassos {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px 16px;
+    margin: 0;
+    border-bottom: 1px solid var(--edge);
+    list-style: none;
+    color: var(--sub);
+    font-size: 14px;
+}
+.monPassos li { padding-top: 5px; border-top: 4px solid var(--edge); }
+.monPassos :is([aria-current], [data-feito]) { border-top-color: var(--blue); }
+.monPassos [aria-current] { color: var(--ink); font-weight: 700; }
+.monPessoas .monPessoasLista { border: 1px solid var(--edge); border-radius: 12px; }
+.monPessoas .monPessoasLista .linha { width: 100%; margin: 0; border: 0; border-radius: 0; text-align: left; }
+.monPessoas .monPessoasLista .linha + .linha { border-top: 1px solid var(--edge); }
+.monPessoasLista > p { padding: 10px 12px; margin: 0; color: var(--sub); }
+.monPessoas .monPessoasLista .tx { min-width: 0; }
+.monPessoasLista .tx :is(b, small) { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.alvoCampos.monEscolher { display: grid; gap: 16px; }
+.alvoTela .monEscolher h3 { margin: 0 0 6px; font-size: 15px; }
+.alvoTela .monEscolher p { margin: 0 0 6px; color: var(--sub); font-size: 14px; }
+.monEscolher [data-recusa]:empty { display: none; }
+.monAlvo, .monPronto dl > div { display: grid; align-items: center; gap: 10px; }
+.monAlvo {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding: 10px 12px;
+    border: 1px solid var(--edge);
+    border-radius: 12px;
+}
+.alvoTela :is(.monEscolher, .monPronto) .ic {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: var(--gray);
+    color: var(--sub);
+}
+.alvoTela .monEscolher .monAlvo .ic { width: 38px; height: 38px; }
+.alvoTela .monEscolher .monAlvo .ic { background: var(--pale); color: var(--blue); }
+.monAlvo b, .monAlvo small, .monOpcaoTexto > *, .monPronto :is(p, dd) {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.alvoTela .monAlvo b { font-size: 16px; }
+.alvoTela :is(.monAlvo, .monOpcaoTexto, .monPronto) small, .monPronto dt { color: var(--sub); font-size: 14px; }
+.monLink {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 6px;
+    border: 0;
+    background: transparent;
+    color: var(--blue);
+    font-weight: 700;
+    cursor: pointer;
+}
+.monLink:is(:hover, :focus-visible) { text-decoration: underline; }
+.monRitmos {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 3px;
+    border-radius: 11px;
+    background: var(--gray);
+}
+.monRitmos button {
+    padding: 0 3px;
+    min-height: 40px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--sub);
+    white-space: nowrap;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.monRitmos button:is(:hover, [aria-pressed="true"]) { background: var(--paper); color: var(--blue); border-color: var(--edge); }
+.monOferta { overflow: hidden; border: 1px solid var(--edge); border-radius: 12px; }
+.monOferta > button { width: 100%; border-top: 1px solid var(--edge); }
+.monOferta > button[hidden] { display: none; }
+.monOferta [data-fontes] > p { padding: 10px 12px; margin: 0; }
+.alvoTela .monEscolher .monOpcao {
+    display: grid;
+    align-items: center;
+    gap: 10px;
+    grid-template-columns: 20px 32px minmax(0, 1fr) auto;
+    min-height: 54px;
+    padding: 6px 10px;
+    color: var(--ink);
+    cursor: pointer;
+}
+.monOpcao + .monOpcao { border-top: 1px solid var(--edge); }
+.alvoTela .monEscolher .monOpcao .ic { width: 32px; height: 32px; }
+.monOpcao:hover, .monOpcao:focus-within { background: var(--gray); }
+.monOpcao input { margin: 0; width: 20px; height: 20px; accent-color: var(--blue); cursor: pointer; }
+.monOpcao b { font-size: 15px; line-height: 1.2; }
+.monOpcao strong { font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.alvoTela .monFinalidade { font-weight: 600; font-size: 14px; }
+.monFinalidade textarea {
+    width: 100%;
+    min-height: 64px;
+    height: 64px;
+    margin-top: 4px;
+    resize: vertical;
+    padding: 8px;
+    border: 1px solid var(--edge);
+    border-radius: 9px;
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+    font-size: 16px;
+}
+.monRecusas { list-style: none; margin: 7px 0 0; padding: 0; font-size: 14px; }
+.monRecusas li { padding: 6px 0; border-bottom: 1px solid var(--edge); }
+.monRecusas :is(b, span) { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.monRecusas span { color: var(--sub); }
+.monPronto header { text-align: center; padding: 16px 0; }
+.alvoTela .monPronto header .ic { margin-inline: auto; color: var(--ok); background: light-dark(#e6f5ed, #133e32); width: 48px; height: 48px; border-radius: 50%; }
+.alvoTela .monPronto header .ic svg { width: 24px; height: 24px; }
+.alvoTela .monPronto h3 { margin: 10px 0 4px; font-size: 22px; }
+.monPronto p { margin: 0 0 2px; font-weight: 600; }
+.monPronto dl { margin: 0; border: 1px solid var(--edge); border-radius: 12px; }
+.monPronto dl > div { padding: 10px 12px; grid-template-columns: auto minmax(0, 1fr); }
+.monPronto dl > div + div { border-top: 1px solid var(--edge); }
+.monPronto dd { margin: 0; font-weight: 600; }
+@media (max-width: 480px) {
+    .alvoTela .monEscolher .monOpcao { gap: 7px; grid-template-columns: 18px 26px minmax(0, 1fr) auto; padding-inline: 8px; }
+    .monOpcao input { width: 18px; height: 18px; }
+    .alvoTela .monEscolher .monOpcao .ic { width: 26px; height: 28px; }
+}
+
+.alvoTela .monEscolher .monOpcaoTexto { min-width: 0; }
+.alvoTela .monEscolher .monOpcaoTexto small { text-align: left; }
+.alvoTela .monEscolher .monOpcao [data-preco-fonte] { text-align: right; }
