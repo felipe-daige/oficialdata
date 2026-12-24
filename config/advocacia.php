@@ -4,7 +4,8 @@
 // validados em smoke real. São públicas por padrão; o admin ainda pode ocultá-las em
 // `fonte_precos.ativo=false`, e o gate global InfoSimples continua obrigatório.
 $fontesPublicasValidadas = [
-    // 'ambiental_documento', // fechada até a prova real
+    // Embargos e autos ambientais: provada em produção em 24/12/2026, R$ 0 (docs/provedores/geo-publico/smokes.md).
+    'ambiental_documento',
     // Garantia-Safra: provada em produção em 24/12/2026, R$ 0 (docs/provedores/cgu/smokes.md).
     'garantia_safra',
     'certidao_tjgo_civel_1g_pf',

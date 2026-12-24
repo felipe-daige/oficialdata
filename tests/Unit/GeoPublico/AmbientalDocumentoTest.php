@@ -51,7 +51,7 @@ it('consulta a raiz da SLC por padrão e separa a filial quando solicitado', fun
         ->and($filial['registros'][0]['cnpj'])->toBe('89.096.457/0025-22')
         ->and((new AmbientalDocumentoFonte)->fichasComprovante($raiz))->toHaveCount(3);
     Http::assertSent(fn ($r) => str_contains($r['where'] ?? '', "LIKE '89096457%'") && str_contains($r['where'], "LIKE '89.096.457%'"));
-    Http::assertSent(fn ($r) => str_contains(urldecode($r->url()), "LIKE '89096457%'"));
+    Http::assertSent(fn ($r) => str_contains(urldecode($r->url()), "strStartsWith(cpf_cnpj,'89096457')=true"));
 });
 
 it('separa a chave de reuso por abrangência, com opção desconhecida igual à raiz e CPF exato', function () {
@@ -119,11 +119,11 @@ it('mantém indeterminado quando uma base falta e as demais voltam vazias', func
         ->and($bloco['registros'])->toBe([]);
 });
 
-it('nasce fechada e recusa documento inválido sem disparar consulta', function () {
+it('abre depois da prova real e recusa documento inválido sem disparar consulta', function () {
     Http::fake();
     $fonte = new AmbientalDocumentoFonte;
     $r = (new GeoPublicoProvider)->consultar($fonte->slug(), ['cpf' => "1' OR '1'='1"]);
-    expect($fonte->pronta())->toBeFalse()->and($r->billable)->toBeFalse()->and($r->price)->toBe(0.0);
+    expect($fonte->pronta())->toBeTrue()->and($r->billable)->toBeFalse()->and($r->price)->toBe(0.0);
     Http::assertNothingSent();
 });
 

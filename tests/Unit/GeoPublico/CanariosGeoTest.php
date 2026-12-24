@@ -36,7 +36,7 @@ it('usa o intermediário só na Funai e preserva a validação', function () {
 it('registra o catálogo com timeout, camada e preços separados do custo', function () {
     $fonte = app(FonteRegistry::class)->get('ambiental_documento');
     expect($fonte->provider())->toBe('geo_publico')
-        ->and($fonte->pronta())->toBeFalse()
+        ->and($fonte->pronta())->toBeTrue()
         ->and(config('advocacia.custo_provedor.ambiental_documento'))->toEqual(0)
         ->and(config('consultas.providers_gratuitos'))->toContain('geo_publico')
         ->and(config('consultas.fonte_etapa.ambiental_documento'))->toBe('ambiental')
