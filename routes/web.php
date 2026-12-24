@@ -1025,6 +1025,11 @@ Route::middleware([
         Route::prefix('estudio')->name('estudio.')->middleware(\App\Http\Middleware\EnsureAdmin::class)
             ->controller(\App\Http\Controllers\Dashboard\EstudioController::class)->group(function () {
                 Route::get('/', 'index')->name('index');
+                Route::prefix('monitoramento')->name('monitoramento.')
+                    ->controller(\App\Http\Controllers\Dashboard\AcompanhamentoEstudioController::class)->group(function () {
+                        Route::post('/cotar', 'cotar')->middleware('throttle:90,1,estudio-monitoramento-cotar')->name('cotar');
+                        Route::post('/assinatura', 'salvar')->middleware('throttle:20,1,estudio-monitoramento-salvar')->name('salvar');
+                    });
                 Route::get('lista', 'lista')->name('lista');
                 Route::post('pessoas', 'cadastrarPessoa')->name('pessoas.store');
                 Route::prefix('alvos')->name('alvos.')->controller(\App\Http\Controllers\Dashboard\EstudioAlvoController::class)

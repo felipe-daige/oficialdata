@@ -14,11 +14,19 @@ const fim = new Promise(resolve => servidor.once("close", resolve));
 const linhas = createInterface({ input: servidor.stdout })[Symbol.asyncIterator]();
 const pasta = evidencias("monitoramento");
 const url = "http://localhost/app/monitoramento?estudio=1";
-async function enviar(metodo, destino = "", dados = {}) {
-    servidor.stdin.write(JSON.stringify([metodo, destino, dados]) + "\n");
-    const { value } = await linhas.next();
-    assert.ok(value, "O Laravel terminou sem responder a " + destino);
-    return JSON.parse(value);
+let fila = Promise.resolve();
+function enviar(metodo, destino = "", dados = {}) {
+    const resposta = fila.then(async () => {
+        servidor.stdin.write(JSON.stringify([metodo, destino, dados]) + "\n");
+        let linha;
+        do {
+            linha = await linhas.next();
+        } while (!linha.done && !linha.value.trim());
+        assert.ok(!linha.done, "O Laravel terminou sem responder a " + destino);
+        return JSON.parse(linha.value);
+    });
+    fila = resposta.catch(() => {});
+    return resposta;
 }
 
 async function testar(browser, width, tema) {
@@ -31,6 +39,8 @@ async function testar(browser, width, tema) {
     const erros = [];
     const liberarFalha = Promise.withResolvers();
     let falharVisto = true;
+    let envios = 0, recusarFonte = false, esperarCotacao, esperarEnvio;
+    const contexto = "/app/investigacao/estudio";
     page.on("pageerror", erro => erros.push(erro.message));
     await page.route("**/*", async route => {
         const req = route.request();
@@ -38,24 +48,40 @@ async function testar(browser, width, tema) {
         if (/^\/(css|js|images|binary_files)\//.test(pathname)) {
             return route.fulfill({ path: caminhoPublico(pathname) });
         }
-        if (!pathname.startsWith("/app/monitoramento")) return route.abort();
+        if (!pathname.startsWith("/app/monitoramento") && !pathname.startsWith(contexto)) return route.abort();
+        const html = pathname === "/app/monitoramento";
         if (falharVisto && pathname.includes("/visto/")) {
             falharVisto = false;
             await liberarFalha.promise;
             return route.fulfill({ status: 503, json: { message: "Tente novamente." } });
         }
         let dados = {};
-        if (req.method() === "POST") {
+        if (req.method() === "POST" && req.headers()["content-type"] === "application/json") {
+            assert.ok(req.headers()["x-csrf-token"]);
+            dados = req.postDataJSON();
+        } else if (req.method() === "POST") {
             const form = await new Response(req.postDataBuffer(), {
                 headers: { "Content-Type": req.headers()["content-type"] },
             }).formData();
             assert.ok(form.get("_token"));
             dados = Object.fromEntries(form);
         }
+        if (pathname === contexto + "/monitoramento/cotar" && dados.fontes?.length) await esperarCotacao;
+        const recusa = pathname === contexto + "/monitoramento/assinatura" && recusarFonte;
+        if (pathname === contexto + "/monitoramento/assinatura") {
+            envios++;
+            await esperarEnvio;
+        }
+        if (recusa) {
+            // Uma fonte que estava na cotação deixou de poder ser acompanhada antes da confirmação.
+            recusarFonte = false;
+            dados.fontes = ["cenprot_sp_protestos"];
+        }
         const { status, body } = await enviar(req.method(), pathname + search, dados);
-        if (status !== 200) erros.push([pathname, status, body.slice(0, 200)]);
+        if (recusa) assert.equal(status, 422);
+        else if (status !== 200) erros.push([pathname, status, body.slice(0, 350)]);
         return route.fulfill({
-            status, contentType: req.method() === "GET" ? "text/html; charset=UTF-8" : "application/json",
+            status, contentType: html ? "text/html; charset=UTF-8" : "application/json",
             body: body.replaceAll("https://oficialdata.com.br", "http://localhost"),
         });
     });
@@ -143,8 +169,8 @@ async function testar(browser, width, tema) {
     const dados = dialog.locator(".monDados");
     const historico = dialog.locator(".monHistorico");
     const rodape = dialog.locator(".pe");
-    const mudar = rodape.getByRole("link", { name: "Mudar o Que Acompanhar" });
-    assert.match(await mudar.getAttribute("href"), /\/app\/monitoramento#freq-rotulo-\d+$/);
+    const mudar = rodape.getByRole("button", { name: "Mudar o Que Acompanhar" });
+    assert.equal(await mudar.getAttribute("aria-haspopup"), "dialog");
     assert.equal(await dialog.locator("select[name=frequencia]").count(), 0);
     assert.match(await dialog.locator(".kick").innerText(), /529\.982\.247-25/);
     assert.equal(await dados.locator("dt").count(), 5);
@@ -253,6 +279,153 @@ async function testar(browser, width, tema) {
     assert.ok(await ana.locator(".tag svg").isVisible());
     await ana.evaluate(el => el.scrollIntoView({ block: "center" }));
     await print("verificando");
+
+    const add = page.locator("#add");
+    const wizard = page.locator("dialog.gaveta[open]");
+    const etapa = wizard.locator("[aria-current=step]");
+    const principal = wizard.locator(".pe button").first();
+    const cadin = wizard.locator('[data-fonte="tcu_contas_irregulares"] input');
+    const dadosAntes = await enviar("contar");
+    let navegacoes = 0;
+    page.on("framenavigated", frame => { if (frame === page.mainFrame()) navegacoes++; });
+    await add.click();
+    await wizard.getByText("Pessoa do Acervo", { exact: true }).waitFor();
+    assert.equal(await etapa.innerText(), "Adicionar");
+    await print("acompanhar-adicionar");
+
+    async function escolherDocumento(valor, tipo) {
+        await wizard.locator("#alvoValor").fill(valor);
+        await wizard.locator("[data-rec]").getByText(new RegExp("Reconhecido: " + tipo)).waitFor();
+        await wizard.getByRole("button", { name: "Continuar" }).click();
+        await wizard.getByRole("heading", { name: "O Que Acompanhar", exact: true, level: 2 }).waitFor();
+        assert.equal(await etapa.innerText(), "Escolher");
+    }
+    async function selecionarFonte() {
+        await cadin.check();
+        await wizard.locator(".precoPrincipal:enabled").waitFor();
+    }
+    await escolherDocumento("123.456.789-09", "CPF");
+    assert.ok(await wizard.getByRole("button", { name: "Marque o Que Acompanhar" }).isDisabled());
+    assert.equal(await wizard.getByRole("button", { name: "Mensal" }).getAttribute("aria-pressed"), "true");
+    const pausaPreco = Promise.withResolvers();
+    esperarCotacao = pausaPreco.promise;
+    try {
+        await cadin.check();
+        await wizard.getByRole("button", { name: "Calculando Preço…" }).waitFor();
+        assert.ok(await principal.isDisabled());
+    } finally {
+        pausaPreco.resolve();
+    }
+    await wizard.locator(".precoPrincipal:enabled").waitFor();
+    // CPF novo pede o motivo antes de cobrar: o clique sem motivo abre o campo e não envia nada.
+    const motivo = wizard.locator(".monMotivo");
+    assert.match(await motivo.innerText(), /Escolha o Motivo/);
+    assert.ok(await wizard.locator("#monFinalidade").isHidden());
+    const enviosSemMotivo = envios;
+    await principal.click();
+    await wizard.getByRole("alert").getByText(/Escreva o motivo/).waitFor();
+    assert.equal(envios, enviosSemMotivo);
+    await wizard.locator("#monFinalidade").fill("Acompanhar a regularidade trabalhista.");
+    assert.equal(await wizard.locator("[data-recusa]").innerText(), "");
+    assert.match(await motivo.innerText(), /Acompanhar a regularidade trabalhista\./);
+    await motivo.getByRole("button", { name: "Trocar" }).click();
+    assert.ok(await wizard.locator("#monFinalidade").isHidden());
+    await wizard.locator(".corpo").evaluate(el => el.scrollTop = 0);
+    assert.ok(await cadin.evaluate(el => {
+        const item = el.closest("[data-fonte]");
+        const preco = item.querySelector("[data-preco-fonte]").getBoundingClientRect();
+        const caixa = el.getBoundingClientRect();
+        return item.offsetHeight < 67 && Math.abs(preco.y + preco.height / 2 - caixa.y - caixa.height / 2) <= 2
+            && preco.x > caixa.right;
+    }));
+    await print("acompanhar-escolher");
+    const todas = wizard.getByRole("button", { name: /Ver as \d+ Fontes/ });
+    if (await todas.isVisible()) {
+        const n = Number((await todas.innerText()).match(/\d+/)[0]);
+        await todas.click();
+        assert.equal(await wizard.locator("[data-fonte]").count(), n);
+        await wizard.getByRole("button", { name: "Ver Menos Fontes" }).click();
+    }
+    recusarFonte = true;
+    await principal.click();
+    await wizard.getByRole("alert").getByText("Revise as fontes selecionadas.").waitFor();
+    assert.equal(await wizard.locator(".monRecusas li").count(), 1);
+    await print("acompanhar-recusa");
+    const pausaEnvio = Promise.withResolvers();
+    esperarEnvio = pausaEnvio.promise;
+    const enviosAntes = envios;
+    try {
+        const envio = page.waitForRequest(req => req.url().endsWith("/monitoramento/assinatura"));
+        await principal.evaluate(b => { b.click(); b.click(); });
+        await envio;
+        assert.ok(await principal.isDisabled());
+    } finally {
+        pausaEnvio.resolve();
+    }
+    await wizard.getByRole("heading", { name: "Acompanhamento Ativo" }).waitFor();
+    assert.equal(envios, enviosAntes + 1);
+    assert.equal(await etapa.innerText(), "Pronto");
+    await print("acompanhar-pronto");
+    await wizard.getByRole("button", { name: "Ver na Lista" }).click();
+    await wizard.waitFor({ state: "hidden" });
+    await page.locator("#list .entry").filter({ hasText: "123.456.789-09" }).getByText("Verificando").waitFor();
+
+    // O limite pode ser alterado dentro do fluxo, preservando pessoa, fontes e frequência.
+    const caminhoLimite = "/app/monitoramento/limite-consumo";
+    await enviar("POST", caminhoLimite, { limite: 0.01 });
+    await add.click();
+    await escolherDocumento("11.444.777/0001-61", "CNPJ");
+    await cadin.check();
+    await wizard.getByText(/Passa R\$.* do limite do mês/).waitFor();
+    assert.ok(await principal.isDisabled());
+    await print("acompanhar-acima-do-limite");
+    await wizard.getByRole("button", { name: "Alterar Limite" }).click();
+    await wizard.locator("input[name=limite]").fill("100");
+    await wizard.getByRole("button", { name: "Salvar Limite" }).click();
+    await wizard.locator(".precoPrincipal:enabled").waitFor();
+    assert.ok(await cadin.isChecked());
+    await principal.click();
+    await wizard.getByRole("heading", { name: "Acompanhamento Ativo" }).waitFor();
+    await wizard.getByRole("button", { name: "Ver na Lista" }).click();
+    await wizard.waitFor({ state: "hidden" });
+    await page.locator("#list .entry").filter({ hasText: "11.444.777/0001-61" }).getByText("Verificando").waitFor();
+
+    await add.click();
+    await wizard.getByRole("button", { name: /Pessoa do Acervo/ }).click();
+    await wizard.getByText("Pessoa do Acervo", { exact: true }).waitFor();
+    await selecionarFonte();
+    // O último motivo usado já vem escolhido.
+    assert.match(await wizard.locator(".monMotivo").innerText(), /Acompanhar a regularidade trabalhista\./);
+    await principal.click();
+    await wizard.getByRole("heading", { name: "Acompanhamento Ativo" }).waitFor();
+    await wizard.getByRole("button", { name: "Ver na Lista" }).click();
+    await wizard.waitFor({ state: "hidden" });
+
+    await add.click();
+    await escolherDocumento("390.533.447-05", "CPF");
+    assert.ok(await cadin.isChecked());
+    await wizard.getByRole("button", { name: "Quinzenal" }).click();
+    await wizard.locator(".precoPrincipal:enabled").waitFor();
+    // Mudar também mostra o novo preço do mês antes do clique.
+    assert.match(await principal.innerText(), /^Salvar Mudanças, R\$\s[\d.,]+ por Mês$/);
+    await wizard.getByRole("button", { name: "Salvar Mudanças" }).click();
+    await wizard.getByRole("heading", { name: "Acompanhamento Mudado" }).waitFor();
+    await wizard.getByRole("button", { name: "Ver na Lista" }).click();
+    await wizard.waitFor({ state: "hidden" });
+    const acervo = page.locator("#list .entry").filter({ hasText: "Pessoa do Acervo" });
+    assert.match(await acervo.innerText(), /Quinzenal/);
+    await acervo.locator(".open").click();
+    await wizard.getByRole("button", { name: "Mudar o Que Acompanhar" }).click();
+    await wizard.getByRole("button", { name: "Salvar Mudanças" }).waitFor();
+    // Pelo Mudar da gaveta de detalhes a pessoa já está escolhida: sem as etapas.
+    await wizard.getByRole("heading", { name: "Mudar o Que Acompanhar", level: 2 }).waitFor();
+    assert.equal(await wizard.locator(".monPassos").count(), 0);
+    assert.equal(await wizard.getByRole("button", { name: "Quinzenal" }).getAttribute("aria-pressed"), "true");
+    await print("acompanhar-mudar");
+    assert.ok(await cadin.isChecked());
+    await wizard.getByRole("button", { name: "Fechar Painel" }).click();
+    assert.equal(navegacoes, 0);
+    assert.deepEqual(await enviar("contar"), { ...dadosAntes, assinaturas: dadosAntes.assinaturas + 3, empresa_propria: false });
     assert.deepEqual(erros, []);
     await page.close();
     console.log("Monitoramento", width, tema, "OK");
@@ -267,7 +440,8 @@ try {
     }
     console.log(pasta);
 } finally {
-    servidor.stdin.end();
     await browser?.close();
+    await fila;
+    servidor.stdin.end();
     assert.equal(await fim, 0);
 }

@@ -681,9 +681,7 @@ export function createProfile({
             section("list", "Integridade e Sanções", rowsFor(integrity, "doc")) +
             section("doc", "Outras Consultas", historyRows(false));
         const progress = [...presets].filter((key) => completed.has(key)).length;
-        const monitor =
-            "/app/monitoramento/contratar?documento=" +
-            encodeURIComponent(p.documento);
+        const monitor = "/app/monitoramento?estudio=1#acompanhar/" + Number(p.id);
         const originLogo = (edge) =>
             sourceMarks([edge.fonte || edge.origem, ...(edge.fontes || [])]) ||
             mark(null, edge.investigacao_id ? "rede" : "doc");

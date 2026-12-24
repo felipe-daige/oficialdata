@@ -1,7 +1,11 @@
 @extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Monitoramento', 'comPainelLateral' => true])
 
+@push('painel-head')
+    <script type="module" src="/js/estudio-acompanhamento.js?v={{ filemtime(public_path('js/estudio-acompanhamento.js')) }}"></script>
+@endpush
+
 @section('acao')
-    <a class="primary acompanhar" id="add" href="{{ route('app.monitoramento.nova') }}"><span data-icon="plus"></span>Acompanhar Pessoa ou Empresa</a>
+    <button type="button" class="primary acompanhar" id="add" aria-haspopup="dialog"><span data-icon="plus"></span>Acompanhar Pessoa ou Empresa</button>
 @endsection
 
 @section('painel')

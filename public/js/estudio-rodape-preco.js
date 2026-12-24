@@ -10,12 +10,13 @@ window.rodapePrecoEstudio = function ({ campos = [], aviso, principal, secundari
     return el;
   }
 
-  function barra({ livres, limite, uso }) {
+  function barra({ livres, limite, uso, ocupado, descricao }) {
     const parte = Math.max(0, Math.min(livres, uso ?? 0));
     const faixa = criar("span", "precoBarra");
     faixa.setAttribute("role", "img");
-    faixa.setAttribute("aria-label", "Este pedido usa " + parte + " de " + livres + " disponíveis");
-    faixa.style.setProperty("--livres", (100 * Math.min(livres, limite) / limite) + "%");
+    faixa.setAttribute("aria-label", descricao || "Este pedido usa " + parte + " de " + livres + " disponíveis");
+    const preenchido = ocupado == null ? livres : Math.min(ocupado + parte, limite);
+    faixa.style.setProperty("--livres", (100 * Math.min(preenchido, limite) / limite) + "%");
     faixa.style.setProperty("--pedido", parte ? "max(4px, " + (100 * parte / limite) + "%)" : "0%");
     return faixa;
   }

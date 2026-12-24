@@ -28,6 +28,9 @@ class MonitoramentoAssinatura extends Model
      */
     public const MOTIVO_DOWNGRADE = 'downgrade_auto';
 
+    /** Hora (UTC) da varredura recorrente em `routes/console.php`. A tela diz quando ela roda. */
+    public const HORA_VARREDURA_RECORRENTE = '04:00';
+
     /** Agenda por `frequencia_dias` — tudo o que existia antes de 2026-10-14. */
     public const MODO_FREQUENCIA = 'frequencia';
 

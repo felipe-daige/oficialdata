@@ -76,7 +76,9 @@ it('mostra a carteira e permite controlar a assinatura do titular', function () 
         ->assertSee('Horizonte Logística Ltda')->assertSee('Cadastro da Receita Federal')->assertSee('O Que Verificamos')
         ->assertSee('Mudar o Que Acompanhar')->assertSee('Pausar')->assertSee('estudio-paineis.js')
         ->assertDontSee('Salvar Frequência')->assertDontSee('name="frequencia"', false)
-        ->assertSee(route('app.monitoramento.painel').'#freq-rotulo-'.$assinatura->id);
+        // Mudar abre a gaveta de acompanhar na própria página, não a carteira antiga.
+        ->assertSee('data-mudar-acompanhamento="11.222.333/0001-81"', false)
+        ->assertDontSee(route('app.monitoramento.painel').'#freq-rotulo-'.$assinatura->id);
     $this->postJson(route('app.monitoramento.assinatura.pausar', $assinatura->id))->assertOk();
     $this->get('/app/monitoramento?estudio=1')->assertOk()->assertSee('Retomar')->assertSee('Sem Custo');
 });
@@ -191,7 +193,8 @@ it('identifica o TJMS no comprovante, na página arquivada e na versão anterior
 
 it('mantém a navegação e as ações de conta nos painéis do Estúdio', function ($rota, $titulo, $acao) {
     $pagina = $this->get($rota.'?estudio=1')->assertOk();
-    $pagina->assertSeeInOrder(['id="studioHeader"', '<h1>'.$titulo.'</h1>', 'id="studioActions"', route($acao), 'id="theme"', '</header>'], false)
+    $marca = \Illuminate\Support\Facades\Route::has($acao) ? route($acao) : $acao;
+    $pagina->assertSeeInOrder(['id="studioHeader"', '<h1>'.$titulo.'</h1>', 'id="studioActions"', $marca, 'id="theme"', '</header>'], false)
         ->assertSeeInOrder(['estudio-titulos.js', 'estudio-identidade.js', 'estudio-navegacao.js'])
         ->assertSee('estudio-identidade.css')
         ->assertDontSee('Ver condições e saldo');
@@ -205,7 +208,8 @@ it('mantém a navegação e as ações de conta nos painéis do Estúdio', funct
     ['/app/planos', 'Planos e preços', 'app.planos'],
     ['/app/perfil/equipe', 'Equipe', 'app.equipe.index'],
     ['/app/tarefas', 'Tarefas', 'app.tarefas.create'],
-    ['/app/monitoramento', 'Monitoramento', 'app.monitoramento.nova'],
+    // Acompanhar abre a gaveta na página: o botão não leva mais à contratação antiga.
+    ['/app/monitoramento', 'Monitoramento', 'Acompanhar Pessoa ou Empresa'],
 ]);
 
 it('leva ao formulário de convite sem perder o acesso à gestão da equipe', function () {
