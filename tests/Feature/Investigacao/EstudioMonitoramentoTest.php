@@ -395,3 +395,33 @@ it('mudanças comparam o ciclo com o resultado da mesma pessoa', function () {
 
     expect($carteira[$assinatura]['itens']['protestos']['resultado'])->toBe('Negativa');
 });
+
+it('mudanças acham o resultado pelo participante quando a linha ainda não tem pessoa', function () {
+    $conta = $this->admin->id;
+    $outro = Participante::create([
+        'cliente_id' => donoTeste($conta), 'user_id' => $conta,
+        'documento' => '52998224725', 'razao_social' => 'Outra Pessoa',
+    ]);
+    $lote = ConsultaLote::create([
+        'user_id' => $conta, 'status' => ConsultaLote::STATUS_CONCLUIDO,
+        'total_participantes' => 2, 'creditos_cobrados' => 0, 'tab_id' => 'exemplo-sem-pessoa',
+    ]);
+    foreach ([$outro->id => 'Positiva', $this->alvo->id => 'Negativa'] as $participante => $status) {
+        DB::table('consulta_resultados')->insert([
+            'consulta_lote_id' => $lote->id, 'participante_id' => $participante, 'status' => ConsultaResultado::STATUS_SUCESSO,
+            'resultado_dados' => json_encode(['protestos' => ['status' => $status]]),
+        ]);
+    }
+    // Só a pessoa_id muda: o gatilho não dispara e a linha fica sem ficha.
+    DB::table('consulta_resultados')->where('consulta_lote_id', $lote->id)->update(['pessoa_id' => null]);
+    DB::table('monitoramento_consultas')->insert([
+        'user_id' => $conta, 'participante_id' => $this->alvo->id, 'assinatura_id' => $this->assinatura->id,
+        'consulta_lote_id' => $lote->id, 'tipo' => 'assinatura', 'status' => 'sucesso', 'executado_em' => '2026-12-22 10:12:00',
+    ]);
+    expect(DB::table('monitoramento_consultas')->where('assinatura_id', $this->assinatura->id)->value('pessoa_id'))->not->toBeNull()
+        ->and(DB::table('consulta_resultados')->where('consulta_lote_id', $lote->id)->whereNotNull('pessoa_id')->exists())->toBeFalse();
+
+    $carteira = app(MudancasEstudio::class)->carteira($conta, [$this->assinatura->id => ['protestos']], [], collect());
+
+    expect($carteira[$this->assinatura->id]['itens']['protestos']['resultado'])->toBe('Negativa');
+});

@@ -73,11 +73,6 @@ class BemEncontrado extends Model
         ];
     }
 
-    public function pessoa(): BelongsTo
-    {
-        return $this->belongsTo(Pessoa::class);
-    }
-
     public function participante(): BelongsTo
     {
         return $this->belongsTo(Participante::class);

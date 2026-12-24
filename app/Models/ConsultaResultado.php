@@ -54,11 +54,6 @@ class ConsultaResultado extends Model
         return $this->belongsTo(ConsultaLote::class, 'consulta_lote_id');
     }
 
-    public function pessoa(): BelongsTo
-    {
-        return $this->belongsTo(Pessoa::class);
-    }
-
     /**
      * Participante consultado.
      */
