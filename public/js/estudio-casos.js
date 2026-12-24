@@ -1,18 +1,21 @@
 "use strict";
 
 // Um clique em qualquer ponto da linha abre o Quadro do caso, e a pessoa abre a Ficha dela.
-// Consultar, concluir e reabrir ficam no Quadro e no Resumo.
+// Consultar, concluir, reabrir, arquivar e definir o Responsável ficam no Quadro e no Resumo.
+// Só o arquivado ganha Desarquivar na própria linha, dentro do filtro Arquivados.
 window.estudioCasos = function ({
-    api, esc, icon, day, field, caseIdentity, compactDocument, normalizeText, consultas, goals, primeiroCaso, iniciais,
+    api, esc, icon, day, field, caseIdentity, compactDocument, normalizeText, consultas, goals, primeiroCaso, iniciais, toast,
 }) {
     const filtros = {
-        todos: "Todos", novidade: "Com Novidade", consultando: "Consultando",
-        parado: "Parados", concluido: "Concluídos",
+        todos: "Todos", meus: "Meus Casos", novidade: "Com Novidade", consultando: "Consultando",
+        parado: "Parados", concluido: "Concluídos", arquivados: "Arquivados",
     };
+    // Meus Casos só existe com outro membro na conta; Arquivados, só com caso arquivado.
+    const opcionais = { meus: false, arquivados: false };
     const colunas = ["Caso", "O Que Já Sabemos", "Último Achado", "Situação", "Abrir"];
     const texto = valor => String(valor ?? "").replace(/\s*[·—]\s*/g, ", ");
     const rotulo = valor => esc(tituloEstudio(texto(valor)));
-    const estados = { novidade: "Resultado Novo", andamento: "Em Andamento", concluido: "Concluído" };
+    const estados = { novidade: "Resultado Novo", andamento: "Em Andamento", concluido: "Concluído", arquivado: "Arquivado" };
     let tela, timer, versao = 0, pagina = 1, busca = "", filtro = "todos", ordem = "acao";
     const $ = seletor => tela?.querySelector(seletor);
     const { familias } = consultas;
@@ -94,7 +97,20 @@ window.estudioCasos = function ({
         return icon(goals.find(g => g.key === familia)?.icon || "doc");
     }
 
+    // O caso que entrou pela busca mostra o que casou no lugar do último achado.
+    function achadoNaBusca(dado) {
+        const valor = esc(texto(dado.valor));
+        return `<div class="casoAchado" data-busca><span class="casoAchadoIcone" aria-hidden="true">${icon("busca")}</span>
+            <div class="casoAchadoTexto"><span>Achado na Busca</span><b title="${valor}">${valor}</b></div></div>`;
+    }
+
+    function responsavel(caso) {
+        const nome = esc(caso.responsavel?.nome);
+        return nome ? `<div class="casoResponsavel"><span>Responsável</span><b title="${nome}">${nome}</b></div>` : "";
+    }
+
     function achado(caso, tipo) {
+        if (caso.achado_busca) return achadoNaBusca(caso.achado_busca);
         const dado = caso.ultimo_achado;
         if (!dado) {
             return `<div class="casoAchado"><span class="casoAchadoIcone" aria-hidden="true">${icon("minus")}</span>
@@ -109,6 +125,10 @@ window.estudioCasos = function ({
     // falta é a primeira família sem consulta, na ordem dos quadradinhos.
     function situacao(caso, conclusao, falta) {
         const tipo = caso.situacao || "andamento";
+        if (tipo === "arquivado") {
+            return `<div class="casoEstado" data-estado="arquivado"><b>${icon("arquivo")}${estados.arquivado}</b>
+                <button type="button" class="link casoDesarquivar" data-desarquivar="${Number(caso.id)}">Desarquivar</button></div>`;
+        }
         let nome = estados[tipo] || estados.andamento;
         let detalhe = day(caso.ultima_atividade || caso.updated_at);
         let barra = "";
@@ -205,7 +225,7 @@ window.estudioCasos = function ({
         const grupos = caso.ficha_id ? agrupar(caso, tipo) : new Map();
         return `<tr data-caso="${Number(caso.id)}" data-ficha="${Number(caso.ficha_id) || ""}">
             <th scope="row">${identidade(caso)}</th>
-            <td><div class="casoFontes">${goals.map(g => quadrado(caso, g, grupos.get(g.key))).join("")}</div>${maisPessoas(caso)}</td>
+            <td><div class="casoFontes">${goals.map(g => quadrado(caso, g, grupos.get(g.key))).join("")}</div>${maisPessoas(caso)}${responsavel(caso)}</td>
             <td>${achado(caso, tipo)}</td>
             <td>${situacao(caso, null, goals.find(g => !grupos.has(g.key)))}</td>
             <td>${abrir(caso)}</td>
@@ -231,7 +251,7 @@ window.estudioCasos = function ({
 
     function esqueleto() {
         fecharDica();
-        for (const contador of tela.querySelectorAll("[data-filtro] span")) contador.innerHTML = barra(12);
+        for (const contador of tela.querySelectorAll("[data-filtro]:not([hidden]) span")) contador.innerHTML = barra(12);
         const texto = (...larguras) => `<div class="es-texto">${larguras.map(l => barra(l)).join("")}</div>`;
         // Duas caixas do tamanho de Ver Ficha e Ver Quadro, na mesma grade dos links.
         const link = () => caixa("100%", "var(--controle-abrir)");
@@ -261,6 +281,8 @@ window.estudioCasos = function ({
         const linhas = tela.querySelectorAll(`tr[data-ficha="${Number(lote.pessoaId)}"]`);
         for (const linha of linhas) {
             const estado = linha.querySelector(".casoEstado");
+            // O arquivado não volta a Resultado Novo nem a Consultando.
+            if (estado.dataset.estado === "arquivado") continue;
             if (lote.final) {
                 novidades.set(linha.dataset.caso, linha.querySelector(".casoNome").textContent);
                 if (estado.dataset.estado !== "concluido") {
@@ -290,11 +312,15 @@ window.estudioCasos = function ({
         }
         ultimaQuantidade = casos.length;
         ultimaPaginacao = paginas > 1;
+        opcionais.meus = contagens?.meus !== undefined;
+        opcionais.arquivados = contagens?.arquivados > 0 || filtro === "arquivados";
         for (const botao of tela.querySelectorAll("[data-filtro]")) {
             botao.querySelector("span").textContent = contagens?.[botao.dataset.filtro] ?? "";
+            if (botao.dataset.filtro in opcionais) botao.hidden = !opcionais[botao.dataset.filtro];
         }
         fecharDica();
-        const semCasos = contagens?.todos === 0 && !busca && filtro === "todos";
+        // Com casos só arquivados, a lista continua, para o filtro Arquivados alcançá-los.
+        const semCasos = contagens?.todos === 0 && !contagens.arquivados && !busca && filtro === "todos";
         if (semCasos) $("#results").innerHTML = primeiroCaso();
         else if (casos.length) $("#results").innerHTML = tabela(casos.map(linha).join("")) + rodape(paginacaoEstudio(pagina, paginas));
         else $("#results").innerHTML = `<div class="casosVazio">Nenhum caso neste filtro.
@@ -328,6 +354,20 @@ window.estudioCasos = function ({
         });
     }
 
+    // Desarquivar pela linha. O Desfazer do aviso arquiva de novo, sem outro aviso.
+    async function arquivar(id, arquivado, botao, desfazendo = false) {
+        if (botao) botao.disabled = true;
+        try {
+            await api("/caso/" + id, { arquivado }, "PATCH");
+        } catch (erro) {
+            if (botao) botao.disabled = false;
+            return toast(erro.message);
+        }
+        if (!tela) return;
+        if (!desfazendo) toast(arquivado ? "Caso arquivado" : "Caso desarquivado", () => arquivar(id, !arquivado, null, true));
+        return carregar();
+    }
+
     function filtrar(valor) {
         filtro = valor;
         pagina = 1;
@@ -349,7 +389,7 @@ window.estudioCasos = function ({
         main.classList.add("listaCasos");
         main.innerHTML = `${field("Nome, CPF, CNPJ, placa ou telefone", "caseSearch", '<kbd aria-hidden="true">/</kbd>', "Buscar nos casos")}
             <div class="casosOpcoes"><div class="casosFiltros" role="group" aria-label="Filtrar por Situação">
-                ${Object.entries(filtros).map(([chave, nome]) => `<button type="button" data-filtro="${chave}" aria-pressed="${chave === filtro}">${nome}<span>${barra(12)}</span></button>`).join("")}
+                ${Object.entries(filtros).map(([chave, nome]) => `<button type="button" data-filtro="${chave}" aria-pressed="${chave === filtro}"${opcionais[chave] === false ? " hidden" : ""}>${nome}<span>${opcionais[chave] === false ? "" : barra(12)}</span></button>`).join("")}
             </div>
             <label>Ordem<select id="ordemCasos"><option value="acao">O Que Pede Ação</option><option value="recentes">Mais Recentes</option></select></label>${legenda()}
             </div>
@@ -403,6 +443,7 @@ window.estudioCasos = function ({
                 filtrar("todos");
                 campo.focus();
             } else if (botao.dataset.filtro) filtrar(botao.dataset.filtro);
+            else if (botao.dataset.desarquivar) arquivar(Number(botao.dataset.desarquivar), false, botao);
             else if (botao.matches("[data-recarregar], [data-mostrar]")) carregar();
         };
         return carregar();

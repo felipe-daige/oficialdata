@@ -117,6 +117,15 @@ class Investigacao extends Model
         return $query->where('user_id', $userId);
     }
 
+    /** Arquivar só tira o caso da lista padrão: a marca mora no layout do painel e nada é apagado. */
+    public function scopeNaoArquivados($query)
+    {
+        return $query->whereNotExists(fn ($q) => $q->from('investigacao_painel as arquivo')
+            ->whereColumn('arquivo.investigacao_id', 'investigacoes.id')
+            ->whereColumn('arquivo.user_id', 'investigacoes.user_id')
+            ->whereRaw("jsonb_exists(arquivo.layout, 'arquivado')"));
+    }
+
     /** O alvo é uma identidade provisória publicada pela RFB, nunca um cadastro de pessoa. */
     public function alvoEhCpfMascarado(): bool
     {

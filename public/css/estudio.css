@@ -2028,3 +2028,35 @@ body.dark .odAvatar[data-avatar] {
 #pfV4 #pfSources :is(.pfOrigin, .evidence) {
     column-gap: var(--pf-mark-gap);
 }
+
+/* Aviso com Desfazer, como o das Processos (estudio-processos.css). O aviso simples segue igual. */
+#toast:has(.undo) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    font-size: 15px;
+}
+#toast:has(.undo)[hidden] { display: none; }
+#toast > svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: #6ee7b7;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+#toast .undo {
+    min-height: 32px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    color: #fff;
+    background: #fff2;
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+}

@@ -58,7 +58,8 @@ final class EstudioAlvoController
     /**
      * O que a gaveta única mostra enquanto a pessoa digita, sem gravar, cobrar ou chamar fonte paga:
      * a ficha que já existe na conta, a prévia da busca de identidade do CPF, a ficha pública do
-     * CNPJ (MinhaReceita, grátis e em cache) e a oferta da busca de CPF pelo nome.
+     * CNPJ (MinhaReceita, grátis e em cache), a oferta da busca de CPF pelo nome e o caso aberto do
+     * mesmo documento, placa ou telefone.
      */
     public function previa(Request $request, DescobrirIdentidadePorCpf $identidade, FichaCadastralPublica $publica,
         DescobrirAlvoRelatorio $descoberta): JsonResponse
@@ -71,6 +72,11 @@ final class EstudioAlvoController
         }
         $tipo = $alvo['tipo'] ?? null;
         $resposta = ['tipo' => $tipo];
+        // Aviso de caso repetido: a gaveta mostra o caso aberto do mesmo alvo e nunca bloqueia.
+        if (in_array($tipo, ['cpf', 'cnpj', 'placa', 'telefone'], true)
+            && $caso = $this->estudio->casoAberto($request->user(), $tipo, $alvo['valor'])) {
+            $resposta['caso_aberto'] = $caso;
+        }
 
         if (in_array($tipo, ['cpf', 'cnpj'], true)) {
             $pessoa = DB::table('pessoas')->where(['user_id' => $conta, 'documento' => $alvo['valor']])->first(['id', 'nome', 'documento']);
