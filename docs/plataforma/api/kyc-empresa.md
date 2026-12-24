@@ -8,7 +8,7 @@ tags: [api, kyc, cnpj, preco]
 # KYC de empresa: API
 
 Um CNPJ, cadastro, dívida ativa, cobranças, débitos trabalhistas e processos numa chamada.
-Padrão geral: [padrao-de-implementacao.md](padrao-de-implementacao.md). **Só admin até o smoke pago**
+Padrão geral: [padrao-de-implementacao.md](padrao-de-implementacao.md). Produto: [KYC de empresa](../../produtos/kyc-empresa.md). **Só admin até o smoke pago**
 (`EspecificacaoKycEmpresa::somenteAdmin()`); para as demais contas o endpoint responde `404`.
 
 ## Contrato
@@ -48,8 +48,9 @@ Um job por CNPJ, na fila `api` (`api.kyc_empresa.fila`), sem fatias e sem reapro
 
 `config('api.kyc_empresa')` e `App\Support\Kyc\PrecoKyc`: pacote R$ 2,90 (2,40 a partir do 101º CNPJ
 do mês, 1,90 a partir do 501º), seleção parcial pela soma das partes. Fora da cota do plano. O preço
-é dividido por fonte: fonte fora do ar no aceite não é cobrada, e a que falha ou não começa dentro de
-5 minutos (`resultado_resumo.prazo_segundos`) volta ao saldo.
+é dividido por fonte: fonte fora do ar no aceite não é cobrada, e a que falha ou não começa dentro do
+prazo volta ao saldo. O prazo é de 5 minutos por CNPJ, contados do início do processamento dele
+(`resultado_resumo.prazo_segundos`), não do envio da lista.
 
 ## Na tela
 
@@ -62,9 +63,14 @@ matriz (`MatrizKycEmpresa`) e mesma opção `kyc` do executor, na fila padrão. 
 
 ## Deploy
 
-Rota nova: `php artisan route:cache` e `queue:restart` (workers e `worker-api`).
+Rota e config novas: `php artisan route:cache` e `config:cache` (como `www-data`) em app, worker e scheduler,
+depois `queue:restart` conferido por PID em worker, `worker-api` e `worker-api-busca`. Sem migration.
 
 ## Falta
 
-- [ ] Smoke pago de ponta a ponta e abrir (`somenteAdmin` = false e `integravel` = true na spec abrem API e tela)
-- [ ] Kit na tela
+- [x] Tela em `/app/consultas/kyc-empresa` (só admin); o kit do `PlanoCatalog` segue inativo
+- [ ] Smoke pago de ponta a ponta, só com OK do Felipe, medindo se as 38 chamadas PDPJ cabem em 300 s
+- [ ] Antes de abrir: decidir fila própria (um KYC segura um worker por até cerca de 300 s; `api-busca` não serve,
+  carrega buscas nacionais de 20 minutos)
+- [ ] Envelope PF do Sollos #32 sem prova (o KYC é só CNPJ e usa o #34)
+- [ ] Abrir em PR próprio: `somenteAdmin` = false e `integravel` = true na spec abrem API e tela

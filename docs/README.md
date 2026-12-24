@@ -222,6 +222,7 @@ envelope, códigos, params com grafia exata) · `smokes.md` (o que já foi prova
 | Pasta | Conteúdo |
 |---|---|
 | [`produtos/colaboracao.md`](produtos/colaboracao.md) | Tarefas opcionais, conversas, delegação, revisão e avisos da equipe |
+| [`produtos/kyc-empresa.md`](produtos/kyc-empresa.md) | KYC de empresa por CNPJ, na API e na tela, só admin até o smoke pago |
 | [`produtos/leitura-matricula.md`](produtos/leitura-matricula.md) | Leitura da matrícula por IA, com titulares, cadeia de donos, ônus e acesso pelo Estúdio |
 | [`produtos/consulta-cnpj/`](produtos/consulta-cnpj/README.md) | Consulta CNPJ/CPF por fonte + monitoramento contínuo |
 | [`produtos/consulta-publica/`](produtos/consulta-publica/README.md) | `/consulta` — dossiê de CNPJ grátis, sem login, com export e modal do catálogo |
