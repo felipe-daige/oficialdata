@@ -197,6 +197,20 @@ LANGUAGE plpgsql
 AS $$
 BEGIN
     PERFORM oficialdata_pessoa_de_cliente(NEW.id);
+
+    -- Cadastro renomeado leva o nome novo à pessoa. Sem troca, fica o nome que ela tem.
+    IF TG_OP = 'UPDATE' THEN
+        BEGIN
+            IF coalesce(nullif(OLD.razao_social, ''), nullif(OLD.nome, ''), nullif(OLD.nome_fantasia, ''))
+                IS DISTINCT FROM coalesce(nullif(NEW.razao_social, ''), nullif(NEW.nome, ''), nullif(NEW.nome_fantasia, '')) THEN
+                UPDATE pessoas
+                   SET nome = coalesce(nullif(NEW.razao_social, ''), nullif(NEW.nome, ''), nullif(NEW.nome_fantasia, ''), nome)
+                 WHERE user_id = NEW.user_id AND cliente_id = NEW.id;
+            END IF;
+        EXCEPTION WHEN OTHERS THEN
+            RAISE WARNING 'nome da pessoa do cliente % não atualizado: % (%)', NEW.id, SQLERRM, SQLSTATE;
+        END;
+    END IF;
     RETURN NULL;
 END
 $$;
@@ -207,6 +221,20 @@ LANGUAGE plpgsql
 AS $$
 BEGIN
     PERFORM oficialdata_pessoa_de_participante(NEW.id);
+
+    -- Cadastro renomeado leva o nome novo à pessoa. Sem troca, fica o nome que ela tem.
+    IF TG_OP = 'UPDATE' THEN
+        BEGIN
+            IF coalesce(nullif(OLD.razao_social, ''), nullif(OLD.nome_fantasia, ''))
+                IS DISTINCT FROM coalesce(nullif(NEW.razao_social, ''), nullif(NEW.nome_fantasia, '')) THEN
+                UPDATE pessoas
+                   SET nome = coalesce(nullif(NEW.razao_social, ''), nullif(NEW.nome_fantasia, ''), nome)
+                 WHERE user_id = NEW.user_id AND participante_id = NEW.id;
+            END IF;
+        EXCEPTION WHEN OTHERS THEN
+            RAISE WARNING 'nome da pessoa do participante % não atualizado: % (%)', NEW.id, SQLERRM, SQLSTATE;
+        END;
+    END IF;
     RETURN NULL;
 END
 $$;

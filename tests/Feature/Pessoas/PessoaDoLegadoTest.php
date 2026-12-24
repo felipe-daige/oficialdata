@@ -86,6 +86,37 @@ it('participante com o documento de um cliente não mexe na pessoa do cliente', 
         ->and(json_decode($p->cadastro, true))->toMatchArray(['razao_social' => 'ACME LTDA', 'uf' => 'RJ']);
 });
 
+it('renomear cliente leva o nome novo à pessoa', function () {
+    $u = User::factory()->create();
+    $c = Cliente::create(['user_id' => $u->id, 'tipo_pessoa' => 'PJ', 'documento' => '11222333000181',
+        'razao_social' => 'NOME ANTIGO']);
+
+    $c->update(['razao_social' => 'NOME NOVO']);
+
+    expect(pessoaDoLegadoTeste($u->id, '11222333000181')->nome)->toBe('NOME NOVO');
+});
+
+it('renomear participante leva o nome novo à pessoa', function () {
+    $u = User::factory()->create();
+    $participante = Participante::create(['user_id' => $u->id, 'cliente_id' => donoTeste($u->id),
+        'documento' => '52998224725', 'razao_social' => 'NOME ANTIGO']);
+
+    $participante->update(['razao_social' => 'NOME NOVO']);
+
+    expect(pessoaDoLegadoTeste($u->id, '52998224725')->nome)->toBe('NOME NOVO');
+});
+
+it('salvar cliente sem mudar o nome não troca o nome dado à pessoa', function () {
+    $u = User::factory()->create();
+    $c = Cliente::create(['user_id' => $u->id, 'tipo_pessoa' => 'PJ', 'documento' => '11222333000181',
+        'razao_social' => 'RAZAO SOCIAL']);
+    DB::table('pessoas')->where(['user_id' => $u->id, 'documento' => '11222333000181'])->update(['nome' => 'Apelido']);
+
+    $c->update(['uf' => 'SP']);
+
+    expect(pessoaDoLegadoTeste($u->id, '11222333000181')->nome)->toBe('Apelido');
+});
+
 it('cadastro que troca de documento solta a pessoa anterior', function () {
     $u = User::factory()->create();
     $c = Cliente::create(['user_id' => $u->id, 'tipo_pessoa' => 'PJ', 'documento' => '11222333000181',
