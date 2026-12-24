@@ -12,6 +12,8 @@ window.estudioCatalogo = function ({
   contextoPedido,
   open,
   toast,
+  // Sem o mapa, nenhuma fonte tem tela de família (Prévia em texto, pedido no resumo).
+  familiaDoCatalogo = () => undefined,
 }) {
   const { barra, caixa, linha, repetir, aguardar } = esqueletoEstudio;
   const $ = (id) => shadow.getElementById(id),
@@ -1025,20 +1027,6 @@ window.estudioCatalogo = function ({
       '</div><p class="intro">' +
       esc(benefits[x.h] || x.d || x.n) +
       "</p></div>";
-    if (matchesPrevious.length)
-      body += navRow(
-        "past:" + i,
-        sign("clock"),
-        "Ver Resultado Salvo",
-        qty(matchesPrevious.length, "ficha com resultado", "fichas com resultados") + ", Grátis",
-      );
-    body +=
-      '<div class="facts">' +
-      fact("Fonte", esc(x.org)) +
-      fact("Categoria", esc(tituloEstudio(x.g))) +
-      fact("Tipo de Documento", accepted(x)) +
-      (req.length ? fact("Pode pedir", esc(req.join(", "))) : "") +
-      "</div>";
     if (!available)
       body += notice(
         "info",
@@ -1051,7 +1039,20 @@ window.estudioCatalogo = function ({
         "info",
         "O valor pode mudar conforme os dados da pesquisa. Confira a cotação antes de confirmar.",
       );
-    body += '<div data-preview></div>';
+    if (matchesPrevious.length)
+      body += navRow(
+        "past:" + i,
+        sign("clock"),
+        "Ver Resultado Salvo",
+        qty(matchesPrevious.length, "ficha com resultado", "fichas com resultados") + ", Grátis",
+      );
+    body +=
+      '<div data-preview></div><div class="facts">' +
+      fact("Fonte", esc(x.org)) +
+      fact("Categoria", esc(tituloEstudio(x.g))) +
+      fact("Tipo de Documento", accepted(x)) +
+      (req.length ? fact("Pode pedir", esc(req.join(", "))) : "") +
+      "</div>";
     let foot = btn("close", "Voltar ao Catálogo", "linebtn full");
     if (available && sel.includes(i)) {
       const retirar = fragmento(btn("fromInfo:" + i, "Retirar do Pedido", "")).firstElementChild;
@@ -1072,37 +1073,41 @@ window.estudioCatalogo = function ({
       hint: available ? esc(x.o) : statusText[x.s],
       key: "info",
     });
-    previewFor(d.querySelector("[data-preview]"), i);
+    previa(i);
   }
-  async function previewFor(box, i, retry = false) {
-    // A prévia é opcional. Um erro de rede não deve impedir a revisão nem o pedido.
+  // A Prévia é a tela real de resultado com dados fictícios. É opcional: falha de rede,
+  // fonte sem exemplo ou exemplo que não monta a tela da família não impedem o pedido.
+  async function previa(i, retry = false) {
+    const box = d.querySelector("[data-preview]");
+    if (!box) return;
     if (!window.estudioExemplos) {
       const url = document.getElementById("consultasAssets")?.dataset.exemplos;
-      if (!url) return;
+      if (!url) return box.remove();
       try {
         await import(retry ? url + "&retry=" + Date.now() : url);
       } catch {
         if (!box.isConnected) return;
-        box.innerHTML = '<button class="text" type="button">Tentar carregar a prévia novamente</button>';
+        box.innerHTML = '<button class="text" type="button">Tentar Carregar a Prévia de Novo</button>';
         box.firstElementChild.onclick = () => {
           box.replaceChildren();
-          previewFor(box, i, true);
+          previa(i, true);
         };
         return;
       }
     }
     if (!box.isConnected) return;
-    const html = exhibit(i);
-    if (!html) {
-      box.remove();
-      return;
-    }
-    box.outerHTML = html;
-    const preview = d.querySelector(".spec");
-    if (preview) preview.ontoggle = () => {
-      if (preview.open && preview.isConnected)
-        preview.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
-    };
+    const tela = telaPrevia(i);
+    if (!tela) return box.remove();
+    const secao = document.createElement("section");
+    secao.className = "previaResultado";
+    secao.setAttribute("aria-label", "Prévia do Resultado, Exemplo Fictício");
+    secao.innerHTML = '<div class="faixaPrevia">' + I("eye") + "<span>Prévia do Resultado</span><span>Exemplo Fictício</span></div>";
+    secao.append(tela);
+    // Exemplo não abre PDF, não navega e não pede nada.
+    for (const a of secao.querySelectorAll("a")) a.removeAttribute("href");
+    for (const b of secao.querySelectorAll("button")) b.disabled = true;
+    secao.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); }, true);
+    box.replaceWith(secao);
   }
   // Os pedidos da carteira usam o motor normal de Fontes.
   // A rota de cotacao_token é exclusiva dos atalhos de uma fonte específica.
@@ -1736,23 +1741,34 @@ window.estudioCatalogo = function ({
   const kits = kitDefs
     .map(([label, icon, ids]) => [label, icon, ids.map((n) => index.get(kitKeys[n]))])
     .filter(([, , ids]) => ids.every((i) => db[i]?.s === "disponivel"));
-  function exhibit(i) {
-    const p = window.estudioExemplos?.[db[i].k];
-    if (!p) return "";
-    return (
-      '<details class="spec"><summary>' + I("eye") +
-      '<span class="grow">Prévia do resultado<small>Exemplo fictício</small></span>' +
-      I("down") + '</summary><div class="example"><h3>' +
-      esc(/^(Certidão|Certificado|Comprovante)\b/.test(p.title) ? tituloEstudio(p.title) : p.title) + '</h3>' +
-      p.facts.map(([k, v], n) =>
-        (n && p.groups?.[n] ? '</dl>' : '') +
-        (p.groups?.[n] ? '<h4>' + esc(tituloEstudio(p.groups[n])) + '</h4>' : '') +
-        (!n || p.groups?.[n] ? '<dl>' : '') +
-        '<div><dt>' + esc(tituloEstudio(k)) + '</dt><dd>' +
-        esc(["Nome", "Nome oficial", "Nome encontrado", "Empresa", "Razão social", "Titular", "Proprietário"].includes(k)
-          ? tituloEstudio(v) : v) + '</dd></div>').join("") +
-      '</dl><p>' + I("info") + '<span>' + esc(p.note) + '</span></p></div></details>'
-    );
+  function telaPrevia(i) {
+    const x = db[i], exemplo = window.estudioExemplos?.[x.k];
+    if (!exemplo) return null;
+    if (exemplo.dados) {
+      const tipo = who.length ? people[who[0]][2] : x.t[0] || "PF";
+      const familia = familiaDoCatalogo(x.k, tipo);
+      if (!familia || !window.EstudioTela) return null;
+      const conteudo = tipo === "PJ" && exemplo.pj ? exemplo.pj : exemplo.dados;
+      // O exemplo traz só o que a fonte respondeu. O envelope de lote concluído vem do catálogo.
+      const fonte = { nome: x.n, chave: x.k, executada: x.k, marca: { nome: x.org, logo: x.l }, estado: "recebida",
+        texto: "Resposta Recebida", tom: "ok", respondida: true };
+      // `previa` avisa a tela para não pedir nada (miniatura, PDF, leitura).
+      const dados = { previa: true, final: true, situacao: "Consulta Concluída", tom: "ok", quantidade: "", mensagem: "", orientacao: "",
+        fontes: [fonte], ...conteudo, detalhe: { contatos: [], processos: [], certidoes: [], dividas: [], ...conteudo.detalhe,
+          resumo: { consultado_em: "2026-12-21T14:30:00Z", sem_resultados: [], falhas: [], inconclusivos: [], tribunais: [],
+            ...conteudo.detalhe?.resumo } } };
+      const { el } = EstudioTela.montar("resultado:" + familia, dados, EstudioTela.Resultado);
+      return el.querySelector(".resultadoFamilia") ? el : null;
+    }
+    // Formato antigo ({ title, facts, note }) até as entradas serem reescritas.
+    const titulo = exemplo.titulo ?? exemplo.title, nota = exemplo.nota ?? exemplo.note;
+    const campos = exemplo.campos ?? (exemplo.facts || []).map(([k, v]) => [tituloEstudio(k), v]);
+    if (!titulo || !campos.length) return null;
+    return fragmento(
+      '<article class="cartaoResultado cartaoPrevia"><h3>' + esc(titulo) + "</h3><dl>" +
+      campos.map(([k, v]) => "<div><dt>" + esc(k) + "</dt><dd>" + esc(v) + "</dd></div>").join("") +
+      "</dl>" + (nota ? "<p>" + I("info") + "<span>" + esc(nota) + "</span></p>" : "") + "</article>",
+    ).firstElementChild;
   }
 
   const zone = "America/Sao_Paulo";

@@ -340,11 +340,9 @@
   function vereditos(lista) {
     const contar = estado => lista.filter(c => c.estado === estado).length;
     const negativas = contar("negativa"), positivas = contar("positiva");
-    if (!negativas && !positivas) return [];
-    return [
-      { n: negativas, rotulo: " " + plural(negativas, "Negativa") + " e " },
-      { n: positivas, rotulo: " " + plural(positivas, "Positiva") },
-    ];
+    // Só o que existe: uma positiva sozinha é "1 Positiva", não "0 Negativas e 1 Positiva".
+    const partes = [[negativas, "Negativa"], [positivas, "Positiva"]].filter(([n]) => n);
+    return partes.map(([n, nome], i) => ({ n, rotulo: " " + plural(n, nome) + (i < partes.length - 1 ? " e " : "") }));
   }
   const folhas = mini => `<div class="folhasCertidoes${mini ? " pequenas" : ""}">
     <sc-for list="{{folhas}}" as="c"><div class="folhaConsulta {{c.estado}}" title="{{c.nome}}">
@@ -996,7 +994,8 @@
     aoMontar(el) {
       const m = this.dados.detalhe.matricula;
       const capa = el.querySelector(".miniaturaMatricula");
-      if (!capa) return;
+      // A Prévia do catálogo é exemplo: nada de pedir a miniatura de um PDF que não existe.
+      if (!capa || this.dados.previa) return;
       capa.href = m.pdf + "?preview=1";
       const img = new Image();
       img.alt = "";

@@ -29,6 +29,17 @@ const casos = [
     ["consulta no e-SAJ", "Consulta no e-SAJ"],
     ["3 PDFs disponíveis", "3 PDFs Disponíveis"],
     ["mas sem CPFs nas UFs", "Mas sem CPFs nas UFs"],
+    ["número do SQL", "Número do SQL"],
+    ["sítio boa vista 24,3 ha", "Sítio Boa Vista 24,3 ha"],
+    ["área de 312 m²", "Área de 312 m²"],
+    ["processos no PJe", "Processos no PJe"],
+    ["NF-e e CT-e habilitados", "NF-e e CT-e Habilitados"],
+    ["emissor SSP-SP", "Emissor SSP-SP"],
+    ["certidão negativa (e-CRDA)", "Certidão Negativa (e-CRDA)"],
+    ["regularidade florestal (ief-mg)", "Regularidade Florestal (IEF-MG)"],
+    ["cível (mpsp) e cível (tjdft)", "Cível (MPSP) e Cível (TJDFT)"],
+    ["inelegibilidade, lc 135, por e-mail ao depro", "Inelegibilidade, LC 135, por E-mail ao DEPRO"],
+    ["processos do tjmmg", "Processos do TJMMG"],
 ];
 for (const [entrada, esperado] of casos) assert.equal(tituloEstudio(entrada), esperado, entrada);
 console.log("estudio-titulos OK", casos.length);
