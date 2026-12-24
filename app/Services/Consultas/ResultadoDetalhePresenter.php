@@ -583,6 +583,8 @@ class ResultadoDetalhePresenter
         'car_imovel',
         'cafir_imovel',
         'nirf_imovel',
+        // Caminho DIRETO dela (robô da Receita): mesmo produto, ao lado.
+        'nirf_imovel_direta',
         'sncr_ccir',
         // Societária, licenças e autorizações — fontes de DADO (2026-07-29/30).
         'jucesp_ficha',
@@ -1194,6 +1196,7 @@ class ResultadoDetalhePresenter
         // `quitacao_eleitoral` já ocupa 'TSE' — esta é a busca de PROCESSOS no TSE, outra fonte.
         'tse_processos' => 'TSE-PROC',
         'nirf_imovel' => 'NIRF',
+        'nirf_imovel_direta' => 'NIRF',
         // Certidão da SPU: documento com código de controle, não ficha (a ficha é `spu_dados_imoveis`).
         'spu_certidao_imoveis' => 'SPU-CERT',
     ];
