@@ -119,6 +119,23 @@ it('cota telefone sem alvo escolhido e exige alvo autorizado para placa', functi
     $this->postJson('/app/consultas/alvos/cotar', array_replace($pedido, ['fonte' => 'cadastro']))->assertUnprocessable();
 });
 
+it('cota o titular do e-mail sem alvo escolhido, com o endereço validado como o motor', function () {
+    $user = User::factory()->create();
+    $pedido = array_replace(especificaPedido($user), ['fonte' => 'titular_email', 'dados' => ['email' => 'ana@exemplo.com.br']]);
+    unset($pedido['alvo_ref']);
+    especificaMotor()->shouldReceive('calcularCustoFontes')->once()->withArgs(function ($request) {
+        return $request->input('fontes') === ['titular_email'] && $request->input('dados_pf.0.email') === 'ana@exemplo.com.br'
+            && ! $request->has('dados_pf.0.telefone');
+    })->andReturn(response()->json(especificaCotacao()));
+    $this->actingAs($user)->postJson('/app/consultas/alvos/cotar', $pedido)->assertOk()->assertJsonStructure(['cotacao_token']);
+    $this->postJson('/app/consultas/alvos/cotar', array_replace($pedido, ['dados' => ['email' => 'ana@']]))
+        ->assertUnprocessable()->assertJsonValidationErrors('dados.email');
+    $this->postJson('/app/consultas/alvos/cotar', array_replace($pedido, ['dados' => ['telefone' => '11987654321']]))
+        ->assertUnprocessable()->assertJsonValidationErrors('dados.email');
+    $this->postJson('/app/consultas/alvos/cotar', array_replace($pedido, ['finalidade_sensivel' => '']))->assertUnprocessable();
+    expect(ConsultaLote::count())->toBe(0);
+});
+
 it('nao emite token para saldo insuficiente ou preco estimado', function () {
     $user = User::factory()->create();
     $pedido = especificaPedido($user);

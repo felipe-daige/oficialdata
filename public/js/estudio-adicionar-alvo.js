@@ -5,7 +5,7 @@ import {
   abrirFicha, aviso, avisarInclusao, base, casoAtual, esc, formatar, icone, iniciais, montar, nome, pedir, permitirDesfazer,
   reais, tipos,
 } from "./estudio-alvo-ui.js";
-import { abrirConsulta, imovelParaRelatorio, processo } from "./estudio-alvo-consultas.js";
+import { abrirConsulta, imovelParaRelatorio, processo, ufs } from "./estudio-alvo-consultas.js";
 import { abrirGuardado, listarGuardados } from "./estudio-alvo-guardar.js";
 
 // Gaveta única de Adicionar (Felipe, 23/12/2026): Novo Caso, Buscar, Adicionar Alvo e No Caso
@@ -17,7 +17,11 @@ const origens = {
   alvo: ["Adicionar Alvo", "Pessoa, Empresa, Veículo ou Contato"],
   caso: ["Adicionar ao Caso", ""],
 };
-const grade = [["cpf", "CPF"], ["cnpj", "CNPJ"], ["placa", "Placa"], ["telefone", "Telefone"], ["email", "E-mail"], ["nome", "Só o Nome"]];
+// Duas linhas: o que identifica (CPF, CNPJ, Placa, Imóvel) e o que só aponta para alguém.
+const grade = [["cpf", "CPF"], ["cnpj", "CNPJ"], ["placa", "Placa"], ["imovel", "Imóvel"], ["telefone", "Telefone"], ["email", "E-mail"], ["nome", "Só o Nome"]];
+const rotuloEntrada = "CPF, CNPJ, Nome, Placa ou Telefone";
+// O imóvel só existe dentro do registro: a matrícula sozinha não basta, e o caso não nasce dele.
+const camposImovel = { imUf: "uf", imCidade: "municipio", imCartorio: "cartorio" };
 const definicoes = {
   cpf: { cria: "Criar Ficha", pronto: "Ficha Criada", campos: [["nome", "Nome", "Digite, se souber", "pessoa"], ["nasc", "Nascimento", "dd/mm/aaaa", "calendar"]] },
   cnpj: { cria: "Criar Ficha", pronto: "Ficha Criada", campos: [["razao", "Razão Social", "", "empresa"], ["sit", "Situação", "", "escudo"], ["abertura", "Abertura", "", "calendar"]] },
@@ -32,9 +36,18 @@ const definicoes = {
     campos: [["titular", "Titular", "Nome ou CPF, se souber", "pessoa"]],
     consulta: [2, "titular_telefone", "Descobrir o Titular", "Abre a consulta do titular"],
   },
-  email: { cria: "Guardar E-mail", pronto: "E-mail Guardado", ver: "Ver o E-mail", campos: [["titular", "Titular", "Nome ou CPF, se souber", "pessoa"]] },
+  email: {
+    cria: "Guardar E-mail", pronto: "E-mail Guardado", ver: "Ver o E-mail",
+    campos: [["titular", "Titular", "Nome ou CPF, se souber", "pessoa"]],
+    consulta: [5, "titular_email", "Descobrir o Titular", "Abre a consulta do e-mail"],
+  },
+  imovel: { cria: "Guardar Imóvel", pronto: "Imóvel Guardado", ver: "Ver o Imóvel", campos: [["apelido", "Apelido", "Como você chama, se quiser", "note"]] },
 };
 const documento = tipo => tipo === "cpf" || tipo === "cnpj";
+// O que ganha máscara no campo. Nome, processo e matrícula ficam como foram digitados.
+const mascarado = tipo => !!tipo && !["nome", "processo", "imovel"].includes(tipo);
+const docSocio = ({ documento: d }) => /^\*{3}\d{6}\*{2}$/.test(d || "") ? "CPF " + d.replace(/^(\*{3})(\d{3})(\d{3})(\*{2})$/, "$1.$2.$3-$4") :
+  d ? "CNPJ " + formatar({ tipo: "cnpj", valor: d }) : "";
 const alterou = () => window.estudioAcervo?.alvos?.alterou();
 const chaveUnica = () => crypto.randomUUID?.() || Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 14);
 const dataBr = valor => /^\d{4}-\d{2}-\d{2}/.test(valor || "") ? valor.slice(0, 10).split("-").reverse().join("/") : valor || "";
@@ -71,11 +84,14 @@ function abrir({
   // Buscar de dentro de um caso já deixa o caso escolhido no seletor.
   const casoDaTela = modo === "buscar" && caso ? caso : null;
   if (modo !== "caso") caso = null;
+  // No Caso, o caso da tela vem escolhido e pode ser trocado por outro ou por um caso novo.
+  const casoInicial = modo === "caso" ? caso : casoDaTela;
   const dadosMotivo = motivos();
   ultimoMotivo ??= dadosMotivo.usado || dadosMotivo.ultimo || "";
   const estado = {
-    escolhido: tipo, destino: modo === "novo" ? "novo" : casoDaTela ? String(casoDaTela.id) : "sem", casos: null,
+    escolhido: tipo, destino: modo === "novo" ? "novo" : casoInicial ? String(casoInicial.id) : "sem", casos: null, trocarCaso: false,
     motivo: ultimoMotivo, motivoInicial: ultimoMotivo, motivoAberto: false, gasto: 0,
+    imovel: { uf: "", municipio: "", cartorio: "", municipios: null, cartorios: null, carregando: "", erro: "", seq: 0 },
   };
   let atual = {}, versao = 0, timer;
   const ui = montar({
@@ -87,7 +103,7 @@ function abrir({
   corpo.innerHTML = `${particulas ? `<div class="alvoIlus"><canvas role="img"
       aria-label="As partículas acompanham o que você digita e mostram o tipo reconhecido"></canvas></div>` : ""}
     <div class="alvoUnica" data-conteudo>
-      <label class="rot" for="alvoValor">${aoUsar ? "CPF, CNPJ ou Nome" : "CPF, CNPJ, Nome, Placa ou Telefone"}</label>
+      <label class="rot" for="alvoValor">${aoUsar ? "CPF, CNPJ ou Nome" : rotuloEntrada}</label>
       <div class="campo"><span class="tico" data-tico></span>
         <input id="alvoValor" type="text" autocomplete="off" maxlength="255" spellcheck="false" autocorrect="off"
           placeholder="Cole ou digite aqui">
@@ -126,8 +142,16 @@ function abrir({
   }
   function apoioTopo() {
     if (achado) return "Achado em " + nome(achado);
-    if (modo === "caso") return nome(caso.nome) || "Caso " + caso.id;
+    if (modo === "caso") {
+      const c = casoEscolhido();
+      return c ? nome(c.nome) || "Caso " + c.id : "Num Caso Novo";
+    }
     return origens[modo][1];
+  }
+  function casoEscolhido() {
+    if (aoUsar || !/^\d+$/.test(estado.destino)) return null;
+    return (estado.casos || []).find(c => String(c.id) === estado.destino) ||
+      (casoInicial && String(casoInicial.id) === estado.destino ? casoInicial : null);
   }
   const vigente = v => ui.vigente() && v === versao;
   const def = () => definicoes[atual.tipo];
@@ -138,9 +162,9 @@ function abrir({
     const digitado = reconhecer(atual.dig.cpf || "");
     return digitado.tipo === "cpf" || digitado.ambiguo ? digitado.valor.replace(/\D/g, "") : null;
   };
-  const abreCaso = () => !aoUsar && estado.destino === "novo";
-  const casoEscolhido = () => modo === "caso" ? caso :
-    estado.casos?.find(c => String(c.id) === estado.destino) || null;
+  const abreCaso = () => !aoUsar && estado.destino === "novo" && atual.tipo !== "imovel";
+  // Saiu do caso da tela: o pronto oferece abrir o caso escolhido.
+  const outroCaso = r => modo === "caso" && !!r.caso && String(r.caso.id) !== String(caso.id);
   const nomeFicha = () => atual.d.nome || atual.d.razao || atual.dig.nome?.trim() ||
     (atual.tipo === "nome" ? nome(atual.alvo.valor) : "");
 
@@ -157,7 +181,11 @@ function abrir({
   // Cada valor novo zera o que foi achado para o anterior.
   function reconhecerEntrada() {
     const texto = entrada.value.trim();
-    let alvo = texto ? reconhecer(texto) : { vazio: true };
+    // Com o Imóvel escolhido, o número digitado é a matrícula. Nome, e-mail ou placa ainda se reconhecem.
+    const matricula = texto.replace(/\s+/g, "");
+    let alvo = !texto ? { vazio: true } :
+      estado.escolhido === "imovel" && /^\d[\dA-Za-z.\/-]{0,39}$/.test(matricula) && /[1-9]/.test(matricula) ?
+        { tipo: "imovel", valor: matricula } : reconhecer(texto);
     if (alvo.ambiguo && ["cpf", "telefone"].includes(estado.escolhido))
       alvo = alvo.candidatos.find(c => c.tipo === estado.escolhido) || alvo;
     if (aoUsar && alvo.tipo && !["cpf", "cnpj", "nome"].includes(alvo.tipo))
@@ -303,7 +331,7 @@ function abrir({
       else texto = "Ainda não reconheci. Para nome, digite nome e sobrenome.";
     } else if (estado.escolhido && tipos[estado.escolhido])
       texto = estado.escolhido === "nome" ? "Digite o nome e o sobrenome." :
-        (estado.escolhido === "placa" ? "Digite a " : "Digite o ") + tipos[estado.escolhido][3] + ".";
+        (["placa", "imovel"].includes(estado.escolhido) ? "Digite a " : "Digite o ") + tipos[estado.escolhido][3] + ".";
     r.className = "rec " + classe;
     entrada.setAttribute("aria-invalid", classe === "erro" ? "true" : "false");
     r.innerHTML = (classe === "ok" ? icone("check") : "") + `<span>${esc(texto)}</span>`;
@@ -318,7 +346,11 @@ function abrir({
     $("[data-colar]").hidden = !vazio || !navigator.clipboard?.readText;
     $("[data-limpar]").hidden = vazio;
     const pedido = vazio && tipos[estado.escolhido] ? estado.escolhido : null;
-    entrada.placeholder = pedido ? tipos[pedido][1] : "Cole ou digite aqui";
+    entrada.placeholder = pedido === "imovel" ? "Número da Matrícula" : pedido ? tipos[pedido][1] : "Cole ou digite aqui";
+    const rotulo = $('label[for="alvoValor"]');
+    const textoRotulo = aoUsar ? rotulo.textContent :
+      estado.escolhido === "imovel" && (vazio || atual.tipo === "imovel") ? "Matrícula do Imóvel" : rotuloEntrada;
+    if (rotulo.textContent !== textoRotulo) rotulo.textContent = textoRotulo;
     entrada.inputMode = ["cpf", "cnpj"].includes(pedido) ? "numeric" : pedido === "telefone" ? "tel" : pedido === "email" ? "email" : "text";
     topo(tituloTopo(), atual.tipo && tipos[atual.tipo] ? atual.tipo : "cpf", apoioTopo());
   }
@@ -349,6 +381,7 @@ function abrir({
 
   function faltam() {
     if (atual.tipo === "cnpj") return 0;
+    if (atual.tipo === "imovel") return Object.values(camposImovel).filter(k => !estado.imovel[k]).length;
     return def().campos.filter(([k]) => !atual.d[k] && !(atual.dig[k] || "").trim()).length;
   }
 
@@ -415,21 +448,79 @@ function abrir({
     try {
       const { casos } = await pedir("/lista?" + new URLSearchParams({ modo: "casos", q: "", page: 1 }));
       estado.casos = casos || [];
-      if (casoDaTela && !estado.casos.some(c => c.id === casoDaTela.id)) estado.casos.unshift(casoDaTela);
-      if (ui.vigente() && $("#casoDestino")) pintar();
+      if (!ui.vigente() || !$("#casoDestino")) return;
+      // A lista chega depois de Trocar: o seletor redesenhado continua com o foco.
+      const focado = document.activeElement?.id === "casoDestino";
+      pintar();
+      if (focado) $("#casoDestino")?.focus({ preventScroll: true });
     } catch {
       // Sem a lista, ainda dá para abrir um caso novo ou seguir sem caso.
     }
   }
 
+  // O mesmo seletor nas três origens. No Caso, ele começa fechado numa linha com o caso da tela
+  // e não oferece "Sem Caso": quem abriu de dentro de um caso quer o alvo em algum caso.
   function seletorCaso() {
-    if (!["buscar", "alvo"].includes(modo) || aoUsar) return "";
+    if (!["buscar", "alvo", "caso"].includes(modo) || aoUsar) return "";
+    // O caso nasce de documento ou de alvo do caso; o imóvel entra num caso que já existe.
+    const podeAbrir = atual.tipo !== "imovel";
+    if (!podeAbrir && estado.destino === "novo") estado.destino = modo === "caso" ? String(caso.id) : "sem";
     carregarCasos();
-    const opcoes = [["sem", "Sem Caso por Agora"], ["novo", "Abrir um Caso Novo"],
-      ...(estado.casos || []).map(c => [String(c.id), nome(c.nome) || "Caso " + c.id])];
+    if (modo === "caso" && !estado.trocarCaso) {
+      const c = casoEscolhido();
+      return `<p class="rot topo">Caso</p>
+        <button type="button" class="linha casoLinha" data-trocar-caso>
+          <span class="ic">${icone("folder")}</span><span class="tx"><b>${esc(c ? nome(c.nome) || "Caso " + c.id : "Abrir um Caso Novo")}</b>
+          <small>${c ? "O alvo entra neste caso" : "O caso nasce com o alvo"}</small></span><span class="lnk">Trocar</span></button>`;
+    }
+    const lista = [...(estado.casos || [])];
+    if (casoInicial && !lista.some(c => String(c.id) === String(casoInicial.id))) lista.unshift(casoInicial);
+    const opcoes = [...(modo === "caso" ? [] : [["sem", "Sem Caso por Agora"]]), ...(podeAbrir ? [["novo", "Abrir um Caso Novo"]] : []),
+      ...lista.map(c => [String(c.id), nome(c.nome) || "Caso " + c.id])];
     return `<label class="rot topo" for="casoDestino">Caso</label>
       <select id="casoDestino" class="sel">${opcoes.map(([v, r]) =>
         `<option value="${esc(v)}"${v === estado.destino ? " selected" : ""}>${esc(r)}</option>`).join("")}</select>`;
+  }
+
+  // Estado, cidade e cartório vêm da mesma lista que a consulta da matrícula usa. Nada é cotado aqui.
+  function escolherLocal(k, valor) {
+    const l = estado.imovel;
+    l[k] = valor;
+    l.erro = "";
+    if (k === "uf") Object.assign(l, { municipio: "", cartorio: "", municipios: null, cartorios: null });
+    if (k === "municipio") Object.assign(l, { cartorio: "", cartorios: null });
+    if (k === "uf" && valor) return carregarLocal("municipios");
+    if (k === "municipio" && valor) return carregarLocal("cartorios");
+    l.seq++;
+    l.carregando = "";
+    pintar();
+  }
+
+  async function carregarLocal(parte) {
+    const l = estado.imovel;
+    const seq = ++l.seq;
+    l.carregando = parte;
+    pintar();
+    try {
+      const params = new URLSearchParams({ uf: l.uf, fonte: "registradores_matricula" });
+      if (parte === "cartorios") params.set("municipio", l.municipio);
+      const dados = await pedir("/app/consulta/nova/fontes/" + parte + "-cartorio?" + params);
+      if (seq !== l.seq) return;
+      if (!dados?.[parte]?.length) throw Error("Não há cartório de imóveis para esta escolha. Confira o estado e a cidade.");
+      l[parte] = dados[parte];
+      // Cidade com um cartório só já vem com ele escolhido.
+      if (parte === "cartorios" && l.cartorios.length === 1) l.cartorio = String(l.cartorios[0].numero);
+    } catch (e) {
+      if (seq !== l.seq) return;
+      l.erro = e.message;
+    }
+    l.carregando = "";
+    if (!ui.vigente()) return;
+    // Quem escolheu e esperou segue para o próximo campo.
+    const seguir = document.activeElement?.id === (parte === "municipios" ? "imUf" : "imCidade");
+    pintar();
+    const proximo = $(parte === "municipios" ? "#imCidade" : l.cartorio ? '[data-campo="apelido"]' : "#imCartorio");
+    if (seguir && proximo && !proximo.disabled) proximo.focus({ preventScroll: true });
   }
 
   function jaCadastrado(p) {
@@ -442,12 +533,15 @@ function abrir({
           <b>${p.casos ? "Em " + plural(p.casos, "Caso", "Casos") : "Em Nenhum Caso"}</b></span></div>
       </div>
       <p class="apoio nota">Nada é criado de novo. A mesma ficha entra onde você estiver.</p>
-      ${modo === "novo" && atual.tipo === "cpf" ? cartaoMotivo() : ""}`;
+      ${(modo === "novo" || abreCaso()) && atual.tipo === "cpf" ? cartaoMotivo() : ""}
+      ${modo === "caso" ? seletorCaso() : ""}`;
   }
 
   function vazio() {
+    // O Novo Caso não nasce de um imóvel: ali a grade fica com as seis de antes.
+    const lista = grade.filter(([t]) => aoUsar ? ["cpf", "cnpj", "nome"].includes(t) : t !== "imovel" || modo !== "novo");
     return `<p class="rot topo">Ou Comece Pelo Tipo</p>
-      <div class="tipos3">${grade.filter(([t]) => !aoUsar || ["cpf", "cnpj", "nome"].includes(t)).map(([t, r]) =>
+      <div class="tipos3${lista.length === 7 ? " sete" : ""}">${lista.map(([t, r]) =>
         `<button type="button" class="tipo" data-tipo="${t}" aria-pressed="${estado.escolhido === t}">
           <span class="tq">${icone(tipos[t][2])}</span>${esc(r)}</button>`).join("")}</div>
       ${aoUsar ? "" : `<button type="button" class="linha" data-varios><span class="ic cinza">${icone("list")}</span>
@@ -459,8 +553,45 @@ function abrir({
       `<button type="button" class="tipo" data-tipo="${c.tipo}"><span class="tq">${icone(tipos[c.tipo][2])}</span>${tipos[c.tipo][3]}</button>`).join("")}</div>`;
   }
 
+  // Os sócios da mesma ficha pública da prévia. A ficha da empresa já os mostra sozinha, sem custo.
+  function blocoSocios() {
+    const s = atual.previa?.socios;
+    if (aoUsar || atual.tipo !== "cnpj" || !s?.total) return "";
+    const vistos = atual.todosSocios ? s.itens : s.itens.slice(0, 3);
+    const mais = s.itens.length - vistos.length;
+    return `<p class="rot topo">${plural(s.total, "Sócio", "Sócios")} na Receita Federal</p>
+      <div class="dados lista socios">${vistos.map(x => `<div class="cand"><span class="ini" aria-hidden="true">${esc(iniciais(x.nome))}</span>
+        <span class="tx"><b title="${esc(nome(x.nome))}">${esc(nome(x.nome))}</b>${x.qualificacao ? `<small>${esc(x.qualificacao)}</small>` : ""}
+        ${docSocio(x) ? `<small class="num">${esc(docSocio(x))}</small>` : ""}</span></div>`).join("")}
+        ${mais > 0 ? `<button type="button" class="maisSocios" data-mais-socios>${icone("plus")}Ver Mais ${mais}</button>` : ""}</div>
+      <p class="auto ok">${icone("check")}<span>Vêm Junto para a Ficha, Sem Custo</span></p>`;
+  }
+
+  function formImovel() {
+    const l = estado.imovel;
+    const opcoes = (lista, vazio, atualV, rotulo = x => x, valor = x => x) => `<option value="">${esc(vazio)}</option>` +
+      (lista || []).map(x => `<option value="${esc(valor(x))}"${String(valor(x)) === String(atualV) ? " selected" : ""}>${esc(rotulo(x))}</option>`).join("");
+    const lista = (id, rotulo, simbolo, html, desligado) => `<div class="dado"><span class="ic cinza">${icone(simbolo)}</span>
+      <span class="tx"><small>${rotulo}</small><select id="${id}" class="inp" aria-label="${rotulo}"${desligado ? " disabled" : ""}>${html}</select></span></div>`;
+    const carregando = parte => l.carregando === parte ? "Carregando" : "";
+    return `${cartaoMotivo()}
+      <h3>Onde Está Registrado</h3>
+      <p class="apoio">Cada cartório tem a sua numeração.</p>
+      ${l.erro ? aviso(l.erro, "atencao") : ""}
+      <div class="dados">
+        ${lista("imUf", "Estado", "flag", opcoes(ufs, "Escolha o Estado", l.uf))}
+        ${lista("imCidade", "Cidade", "pin", opcoes(l.municipios, carregando("municipios") || (l.uf ? "Escolha a Cidade" : "Escolha o Estado Antes"),
+          l.municipio, nome), !l.municipios)}
+        ${lista("imCartorio", "Cartório", "registro", opcoes(l.cartorios, carregando("cartorios") || (l.municipio ? "Escolha o Cartório" : "Escolha a Cidade Antes"),
+          l.cartorio, c => c.rotulo, c => c.numero), !l.cartorios)}
+        ${linhaDado(...def().campos[0])}
+      </div>
+      ${seletorCaso()}`;
+  }
+
   function formulario() {
     const { tipo } = atual;
+    if (tipo === "imovel") return formImovel();
     const d = def();
     const girando = (tipo === "cnpj" && !atual.previa) || atual.busca === "auto";
     const auto = tipo === "cnpj" ? (!atual.previa ? "Buscando na Receita Federal" : atual.d.razao ? "Preenchido sozinho, Receita Federal, grátis" : "") :
@@ -483,6 +614,7 @@ function abrir({
           ${idade(c.nascimento) ? `<small>${idade(c.nascimento)}</small>` : ""}</span>
           <button type="button" class="bs" data-escolher="${i}">É Esta</button></div>`).join("")}</div>` : ""}
       <div class="dados">${linhas.join("")}</div>
+      ${blocoSocios()}
       ${seletorCaso()}`;
   }
 
@@ -532,7 +664,7 @@ function abrir({
     const { tipo } = atual;
     if (atual.previa?.existente) {
       if (aoUsar) return "Usar no Relatório";
-      return modo === "novo" ? "Abrir Caso com Esta Ficha" : modo === "caso" ? "Pôr no Caso" : "Abrir a Ficha";
+      return modo === "novo" || (modo === "caso" && abreCaso()) ? "Abrir Caso com Esta Ficha" : modo === "caso" ? "Pôr no Caso" : "Abrir a Ficha";
     }
     if (!def()) return "Digite ou Cole o Dado";
     if (aoUsar) return tipo === "nome" && !cpfDoNome() ? "Descubra ou Digite o CPF" : "Usar no Relatório";
@@ -544,14 +676,16 @@ function abrir({
   function rodape() {
     const existente = atual.previa?.existente;
     const parado = !(existente || def()) || !!atual.busca || !!atual.cand || (documento(atual.tipo) && !atual.previa) ||
-      (aoUsar && atual.tipo === "nome" && !cpfDoNome());
+      (aoUsar && atual.tipo === "nome" && !cpfDoNome()) || (atual.tipo === "imovel" && faltam() > 0);
     const principal = ui.pe(textoBotao(), parado ? null : existente ? () => usarExistente(existente) : criar,
       existente && ["novo", "caso"].includes(modo) && !aoUsar ? secundario("Abrir Ficha", () => abrirFicha(existente.id)) : undefined);
     const caixa = document.createElement("div");
     caixa.className = "alvoRodape";
     if (def() && !existente) {
       const n = faltam();
-      caixa.innerHTML = `<div class="alvoCels"><div><small>Ficha</small><b>${n ? n === 1 ? "Falta 1 Dado" : "Faltam " + n + " Dados" : "Pronta para Criar"}</b></div>
+      const imovel = atual.tipo === "imovel";
+      caixa.innerHTML = `<div class="alvoCels"><div><small>${imovel ? "Imóvel" : "Ficha"}</small>
+          <b>${n ? n === 1 ? "Falta 1 Dado" : "Faltam " + n + " Dados" : imovel ? "Pronto para Guardar" : "Pronta para Criar"}</b></div>
         <div><small>Gasto Agora</small><b class="num">${reais(estado.gasto)}</b></div></div>`;
     }
     caixa.append(principal.closest(".alvoAcoes") || principal);
@@ -581,11 +715,19 @@ function abrir({
       ui.g.dispensar();
       return aoUsar({ ...atual.alvo, ...ficha, documento_formatado: formatar(atual.alvo), origem: tipos[atual.tipo][0] });
     }
-    if (modo === "caso") {
-      await pedir("/caso/" + caso.id + "/pessoas", { pessoa: p.id });
+    if (modo === "caso" && abreCaso()) {
+      if (atual.tipo === "cpf") exigirMotivo();
+      const dadosCaso = await pedir("/novo", { documento: p.documento, finalidade: estado.motivo.trim() || undefined });
       alterou();
-      avisarInclusao(ficha, caso, false);
-      return pronto({ tipo: atual.tipo, id: p.id, documento: p.documento, nome: p.nome, caso });
+      return pronto({ tipo: atual.tipo, id: p.id, documento: p.documento, nome: p.nome, dadosCaso,
+        caso: { id: dadosCaso.id, nome: dadosCaso.nome, novo: !dadosCaso.reaberto } });
+    }
+    if (modo === "caso") {
+      const destino = casoEscolhido();
+      await pedir("/caso/" + destino.id + "/pessoas", { pessoa: p.id });
+      alterou();
+      avisarInclusao(ficha, destino, false);
+      return pronto({ tipo: atual.tipo, id: p.id, documento: p.documento, nome: p.nome, caso: destino });
     }
     if (modo === "novo") {
       if (atual.tipo === "cpf") exigirMotivo();
@@ -622,7 +764,8 @@ function abrir({
         destino = { id: dadosCaso.id, nome: dadosCaso.nome, novo: !dadosCaso.reaberto };
         alterou();
       }
-      return pronto({ tipo: tipoDoc, id: r.id, desfazer: r.desfazer, documento: doc, nome: nomeDado, caso: destino, dadosCaso });
+      const socios = Array.isArray(r.socios) && r.socios.length ? r.socios.length : atual.previa?.socios?.total || 0;
+      return pronto({ tipo: tipoDoc, id: r.id, desfazer: r.desfazer, documento: doc, nome: nomeDado, caso: destino, dadosCaso, socios });
     }
     exigirMotivo();
     const apelido = def().campos.filter(([k]) => k !== "cpf" && k !== "nasc").map(([k]) => (atual.dig[k] || "").trim())
@@ -632,7 +775,9 @@ function abrir({
       dadosCaso = await pedir("/novo", { tipo, valor: alvo.valor, apelido, finalidade: motivo });
       destino = { id: dadosCaso.id, nome: dadosCaso.nome, novo: !dadosCaso.reaberto };
     } else {
-      salvo = await pedir("/alvos/guardados", { tipo, valor: alvo.valor, apelido, caso_id: destino?.id, finalidade: motivo });
+      const l = estado.imovel;
+      const valor = tipo === "imovel" ? { uf: l.uf, municipio: l.municipio, cartorio: Number(l.cartorio), valor: alvo.valor } : alvo.valor;
+      salvo = await pedir("/alvos/guardados", { tipo, valor, apelido, caso_id: destino?.id, finalidade: motivo });
     }
     ultimoMotivo = motivo;
     alterou();
@@ -652,12 +797,21 @@ function abrir({
     clearTimeout(timer);
     const d = definicoes[r.tipo];
     const titulo = r.semDocumento && r.tipo === "nome" ? "Nome Guardado" : d.pronto;
-    const sub = r.tipo === "nome" ? "Sem CPF por agora" : r.semDocumento ? tipos[r.tipo][3] + " " + formatar(atual.alvo) :
-      tipos[r.tipo][3] + " " + formatar({ tipo: r.tipo, valor: r.documento });
+    // O imóvel guardado volta do servidor com estado, cidade e cartório já normalizados.
+    const imovel = r.tipo === "imovel" ? r.salvo?.valor || {} : null;
+    const sub = imovel ? `${imovel.cartorio}º RI de ${nome(imovel.municipio)}, ${imovel.uf}` :
+      r.tipo === "nome" ? "Sem CPF por agora" : r.semDocumento ? tipos[r.tipo][3] + " " + formatar(atual.alvo) :
+        tipos[r.tipo][3] + " " + formatar({ tipo: r.tipo, valor: r.documento });
     const casoTexto = r.caso ? (r.caso.novo ? "Caso Novo, Já Aberto" : "Caso " + (nome(r.caso.nome) || r.caso.id)) : "";
     const lugares = r.semDocumento ? [["list", "Pessoas, Outros Alvos"]] : [["users", "Pessoas"], ["busca", "Busca do Início"]];
+    if (r.socios) lugares.push(["rede", plural(r.socios, "Sócio", "Sócios") + " na Ficha"]);
     if (casoTexto) lugares.push(["folder", casoTexto]);
-    const principalNome = nome(r.nome);
+    if (modo === "caso" && r.caso) {
+      // O topo passa a nomear o caso onde o alvo entrou, inclusive o caso que acabou de nascer.
+      if (!(estado.casos || []).some(c => String(c.id) === String(r.caso.id))) estado.casos = [...(estado.casos || []), r.caso];
+      estado.destino = String(r.caso.id);
+    }
+    const principalNome = imovel ? "Matrícula " + imovel.valor : nome(r.nome);
     $("[data-conteudo]").innerHTML = `<div class="centro"><h3>${esc(titulo)}</h3>
         <p class="nomeP">${esc(principalNome || sub)}</p>${principalNome ? `<p class="apoio num">${esc(sub)}</p>` : ""}</div>
       <p class="rot topo">Já Aparece Em</p>
@@ -667,7 +821,7 @@ function abrir({
         ${(r.desfazer || r.salvo?.desfazer) && !r.dadosCaso ? '<button type="button" class="lnk" data-desfazer>Desfazer</button>' : ""}</div>`;
     topo(tituloTopo(), r.tipo, apoioTopo());
     sinal("pronto", { nome: principalNome });
-    $("[data-outro]").onclick = () => abrir({ caso, origem: modo, gaveta, abrirCaso, voltar });
+    $("[data-outro]").onclick = () => abrir({ caso: modo === "caso" ? r.caso || caso : caso, origem: modo, gaveta, abrirCaso, voltar });
     if (r.desfazer && !r.dadosCaso) {
       permitirDesfazer(ui, r, "/alvos", () => {
         alterou();
@@ -681,7 +835,7 @@ function abrir({
         document.dispatchEvent(new CustomEvent("estudio:outros-alvos", { detail: { casos: [r.caso?.id].filter(Boolean) } }));
       }, "O alvo foi retirado de Outros Alvos.");
     }
-    const principal = r.dadosCaso && modo !== "caso" ? ui.pe("Abrir o Caso", () => irParaCaso(r.dadosCaso, r.documento)) :
+    const principal = (r.dadosCaso && modo !== "caso") || outroCaso(r) ? ui.pe("Abrir o Caso", () => irParaCaso(r.dadosCaso || r.caso, r.documento)) :
       r.semDocumento ? ui.pe(r.tipo === "nome" ? "Ver o Nome Guardado" : d.ver, () => abrirGuardado(r.salvo, { caso: r.caso })) :
         ui.pe("Abrir a Ficha", () => abrirFicha(r.id));
     if (r.semDocumento) return;
@@ -714,7 +868,7 @@ function abrir({
   };
   entrada.oncompositionend = pintar;
   entrada.onblur = () => {
-    if (atual.tipo && !["nome", "processo"].includes(atual.tipo)) entrada.value = formatar(atual.alvo);
+    if (mascarado(atual.tipo)) entrada.value = formatar(atual.alvo);
   };
   entrada.onkeydown = e => {
     if (e.key !== "Enter" || e.isComposing) return;
@@ -755,6 +909,14 @@ function abrir({
       pintar();
       entrada.focus();
     } else if (botao.matches("[data-varios]")) varios();
+    else if (botao.matches("[data-trocar-caso]")) {
+      estado.trocarCaso = true;
+      pintar();
+      $("#casoDestino")?.focus();
+    } else if (botao.matches("[data-mais-socios]")) {
+      atual.todosSocios = true;
+      pintar();
+    }
     else if (botao.matches("[data-motivo]")) {
       estado.motivoAberto = !estado.motivoAberto;
       pintar();
@@ -795,8 +957,10 @@ function abrir({
   resto.onchange = e => {
     if (e.target.id === "casoDestino") {
       estado.destino = e.target.value;
-      return rodape();
+      // O topo, o botão e o motivo acompanham o caso escolhido.
+      return pintar();
     }
+    if (camposImovel[e.target.id]) return escolherLocal(camposImovel[e.target.id], e.target.value);
     if (e.target.id !== "motivoGaveta") return;
     // Só troca o texto do cartão: repintar aqui engoliria o clique que tirou o foco do campo.
     const cartao = $(".motivo");
@@ -811,7 +975,7 @@ function abrir({
   };
   pintar();
   // O valor que chega pronto já aparece com a máscara.
-  if (atual.tipo && !["nome", "processo"].includes(atual.tipo)) entrada.value = formatar(atual.alvo);
+  if (mascarado(atual.tipo)) entrada.value = formatar(atual.alvo);
   if (copiar) {
     entrada.focus();
     entrada.select();
@@ -844,7 +1008,7 @@ if (location.pathname === base) {
   const perfil = location.hash.match(/^#perfil\/(\d+)\/([a-z]+)$/);
   if (pedido || perfil) window.addEventListener("DOMContentLoaded", () => {
     const acoes = window.estudioAcervo?.alvos;
-    if (pedido && [0, 1, 2, 3].includes(pedido.indice)) acoes?.direta(pedido.indice, null, pedido.entrada);
+    if (pedido && [0, 1, 2, 3, 5].includes(pedido.indice)) acoes?.direta(pedido.indice, null, pedido.entrada);
     if (perfil && ["localizar", "bens", "dividas", "vinculos", "processos", "certidoes"].includes(perfil[2])) {
       history.replaceState(null, "", "#perfil/" + perfil[1]);
       acoes?.consultarPessoa({ pessoaId: Number(perfil[1]), familia: perfil[2] });

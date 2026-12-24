@@ -475,6 +475,10 @@ dialog.alvoBusca::backdrop { background: rgb(8 18 32 / 26%); }
 .alvoUnica .rec svg { flex: none; }
 .alvoUnica .tipos3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .alvoUnica .tipos3.dois { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Sete tipos em 4 + 3: a linha de baixo divide a mesma largura em três, sem sobra. */
+.alvoUnica .tipos3.sete { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.alvoUnica .tipos3.sete > .tipo { grid-column: span 3; }
+.alvoUnica .tipos3.sete > .tipo:nth-child(n+5) { grid-column: span 4; }
 .alvoUnica .tipo { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 12px 4px; border: 1px solid var(--edge); border-radius: 12px; background: var(--paper); color: var(--ink); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .alvoUnica .tipo:hover, .alvoUnica .tipo[aria-pressed="true"] { border-color: var(--blue); background: var(--pale); }
 .alvoUnica .tq { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--pale); color: var(--blue); }
@@ -527,6 +531,16 @@ dialog.alvoBusca::backdrop { background: rgb(8 18 32 / 26%); }
 .alvoUnica .sobe { animation: alvoSobe .45s cubic-bezier(.2,.8,.2,1); }
 .alvoUnica .ini { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--gray); color: var(--sub); font-size: 14px; font-weight: 700; }
 .alvoUnica .cand b { font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.alvoUnica .socios small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.alvoUnica .maisSocios { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 14px; border: 0; border-top: 1px solid var(--edge); border-radius: 0 0 14px 14px; background: none; color: var(--blue); font-size: 15px; font-weight: 600; text-align: left; }
+.alvoUnica .maisSocios:hover { background: var(--pale); }
+.alvoUnica .socios + .auto { margin-top: 8px; }
+.alvoUnica .casoLinha { margin-top: 0; }
+.alvoUnica .casoLinha small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.alvoUnica .casoLinha b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.alvoUnica .casoLinha .lnk { display: inline-flex; align-items: center; }
+.alvoUnica .dado select.inp { padding-right: 8px; text-overflow: ellipsis; }
+.alvoUnica .dado select.inp:disabled { color: var(--faint); background: var(--bg); }
 .alvoUnica .bs { flex: none; min-height: 40px; padding: 0 14px; border: 1.5px solid var(--blue); border-radius: 10px; background: none; color: var(--blue); font-size: 14.5px; font-weight: 700; white-space: nowrap; }
 .alvoUnica .bs:hover { background: var(--pale); }
 .alvoUnica .sel { width: 100%; min-height: 46px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--ink); font: 500 15.5px/1.3 Inter, sans-serif; }

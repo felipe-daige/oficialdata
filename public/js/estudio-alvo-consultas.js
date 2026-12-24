@@ -6,7 +6,7 @@ const atalhos = {
   nome: [3, "busca_cpf_por_nome"],
   imovel: [0, "registradores_matricula"],
 };
-const ufs = "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split(" ");
+export const ufs = "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split(" ");
 const justicas = ["", "STF", "CNJ", "STJ", "Federal", "Trabalho", "Eleitoral", "Militar", "Estadual", "Militar Estadual"];
 const partes = lista => lista.map(([rotulo, valor, dica]) => `<div><strong>${esc(rotulo)}</strong>
   <b>${esc(valor)}</b>${dica ? `<small>${esc(dica)}</small>` : ""}</div>`).join("");

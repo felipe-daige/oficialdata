@@ -12,6 +12,15 @@ const html = componentes(readFileSync("resources/views/autenticado/investigacao/
 const cpf = "52998224725", cnpj = "11222333000181", cnj = "00000018820248260019";
 const marina = dados.busca.pessoas[0];
 const caso = { id: 48, nome: "Cobrança Atlas" };
+const outro = { id: 52, nome: "Contrato Lima" };
+// Quadro societário como a ficha pública devolve: CPF mascarado, CNPJ inteiro e sócio no exterior.
+const socios = [
+  { nome: "ROBERTO ALVES PRADO", qualificacao: "Sócio-Administrador", tipo: "PF", documento: "***482117**" },
+  { nome: "LÚCIA TELES MOURA", qualificacao: "Sócio", tipo: "PF", documento: "***903556**" },
+  { nome: "HOLDING ATLAS PARTICIPAÇÕES LTDA", qualificacao: "Sócio", tipo: "PJ", documento: "00000000000191" },
+  { nome: "JOHN SMITH", qualificacao: "Administrador Residente ou Domiciliado no Exterior", tipo: "estrangeiro", documento: null },
+  { nome: "MARIA DAS GRAÇAS PRADO", qualificacao: "Sócio", tipo: "PF", documento: "***115208**" },
+];
 const pj = { id: 77, nome: "Atlas Comércio LTDA", documento: cnpj };
 const pasta = "/app/processos/lote-cnj";
 const evidencias = process.env.EVIDENCIAS_DIR;
@@ -29,13 +38,12 @@ async function cenario(width, tema) {
   const posts = rota => chamadas.filter(c => c.path === rota && c.method === "POST");
   let existe = false, existeEmpresa = false, manutencao = false, mudou = false, preco = 7.5;
   let identidade = { disponivel: true, conhecida: false, automatica: true, preco: 0, na_cota: true };
-  let incluirExistente = false;
   const guardados = [];
   let ultimo = 0;
   const itens = [
     ["registradores_matricula", "Visualizar Matrícula"], ["registradores_certidao", "Inteiro Teor"],
     ["titular_telefone", "Titular do Telefone"], ["busca_cpf_por_nome", "CPF pelo Nome"],
-    ["confirmacao_veicular", "Veículo por Placa"],
+    ["confirmacao_veicular", "Veículo por Placa"], ["titular_email", "Titular do E-mail"],
   ].map(([chave, nome]) => ({ chave, nome, disponivel: true, estado: "disponivel", valor: 3.9, preco: "R$ 3,90" }));
   await page.route("**/*", async route => {
     const req = route.request();
@@ -48,7 +56,7 @@ async function cenario(width, tema) {
     chamadas.push({ path, body, method: req.method() });
     if (path === base + "/lista") {
       if (params.get("modo") === "recentes") return json(dados.recentes);
-      if (params.get("modo") === "casos") return json({ casos: [caso], paginas: 1 });
+      if (params.get("modo") === "casos") return json({ casos: [caso, outro, { id: 53, nome: "Busca Patrimonial Souza" }], paginas: 1 });
       const q = (params.get("q") || "").replace(/[.\s/-]/g, "").toLowerCase();
       const pessoas = dados.lista.pessoas.filter(p => (p.id !== marina.id || existe) &&
         (p.documento.includes(q) || p.nome.replace(/\s/g, "").toLowerCase().includes(q)));
@@ -88,7 +96,7 @@ async function cenario(width, tema) {
       if (["cpf", "cnpj"].includes(tipo) && (valor === cpf ? existe : valor === cnpj && existeEmpresa))
         return json({ tipo, existente: { ...(valor === cpf ? marina : pj), documento: valor, casos: 2 } });
       if (tipo === "cpf") return json({ tipo, existente: null, identidade: identidade });
-      if (tipo === "cnpj") return json({ tipo, existente: null,
+      if (tipo === "cnpj") return json({ tipo, existente: null, socios: { total: socios.length, itens: socios },
         empresa: { razao_social: "ATLAS COMERCIO LTDA", situacao_cadastral: "ATIVA", data_inicio_atividade: "2012-03-14" } });
       if (tipo === "nome") return json({ tipo, busca: { disponivel: true, preco: 2.5, na_cota: false } });
       return json({ tipo });
@@ -112,12 +120,8 @@ async function cenario(width, tema) {
       const empresa = body.tipo === "cnpj";
       return json({ id: empresa ? pj.id : marina.id, criada: true, tipo: body.tipo,
         desfazer: (Math.floor(Date.now() / 1000) + 900) + ".simulado",
-        socios: empresa ? [
-          { tipo: "PF", nome: "Roberto Alves Prado", documento_ou_mascara: "***.482.117-**" },
-          { tipo: "PF", nome: "Lúcia Teles Moura", documento_ou_mascara: "***.903.556-**" },
-          { tipo: "PJ", nome: "Holding Atlas LTDA", documento_ou_mascara: "00.000.000/0001-91" },
-          ...(incluirExistente ? [{ tipo: "PJ", nome: "Sol LTDA", documento_ou_mascara: "00.000.000/E08G-12" }] : []),
-        ] : [],
+        // O complemento devolve o mesmo quadro da prévia, lido de novo na Receita.
+        socios: empresa ? socios.map(x => ({ nome: x.nome, documento_ou_mascara: x.documento, tipo: x.tipo, qualificacao: x.qualificacao })) : [],
       }, 201);
     }
     if (path === base + "/alvos/" + marina.id && req.method() === "DELETE") return route.fulfill({ status: 204 });
@@ -149,8 +153,13 @@ async function cenario(width, tema) {
     if (path === base + "/consultas") return json({ minimo: 10, precoNome: 2.5, referencia: "cliente:4",
       itens: itens.map(f => manutencao && f.chave === "confirmacao_veicular"
         ? { ...f, estado: "manutencao", disponivel: false } : f) });
-    if (path.endsWith("/municipios-cartorio")) return json({ municipios: ["Campinas"] });
-    if (path.endsWith("/cartorios-cartorio")) return json({ cartorios: [{ numero: 1, rotulo: "1º Registro de Imóveis" }] });
+    if (path.endsWith("/municipios-cartorio")) {
+      assert.equal(params.get("fonte"), "registradores_matricula");
+      return json({ municipios: params.get("uf") === "SP" ? ["CAMPINAS", "SÃO JOSÉ DOS CAMPOS"] : ["VITÓRIA"] });
+    }
+    if (path.endsWith("/cartorios-cartorio")) return json({ cartorios: params.get("municipio") === "CAMPINAS"
+      ? [1, 2, 3].map(n => ({ numero: n, rotulo: n + "º Registro de Imóveis de Campinas" }))
+      : [{ numero: 1, rotulo: "Registro de Imóveis" }] });
     const id = Number(path.split("/").at(-1));
     if (path.startsWith(base + "/ficha/")) return json(id === pj.id ? { p: pj } : dados.ficha[id]);
     if (path.startsWith(base + "/perfil/")) return json(dados.perfil[id] || dados.comEndereco);
@@ -169,6 +178,38 @@ async function cenario(width, tema) {
     await g.locator('[data-a="close"]').click();
     await g.waitFor({ state: "detached" });
   };
+  // Telas desta gaveta: texto de 14 px ou mais e rótulo, título e botão sem quebrar linha.
+  const legivel = new Set(["01-vazio", "02-cpf-na-cota", "03-pronto", "04-cpf-com-preco", "06-ja-cadastrado", "07-placa-no-caso",
+    "08-tipos-no-caso", "09-imovel", "10-imovel-guardado", "11-cnpj-socios", "12-cnpj-socios-todos", "13-cnpj-pronto",
+    "14-email-titular", "15-email-consulta", "16-caso-linha", "17-trocar-caso", "18-outro-caso-pronto"]);
+  const problemasDeTexto = painel => painel.evaluate(d => {
+    const ruins = [];
+    const textos = el => {
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const lista = [];
+      for (let n = w.nextNode(); n; n = w.nextNode()) if (n.textContent.trim()) lista.push(n);
+      return lista;
+    };
+    for (const n of textos(d)) {
+      const el = n.parentElement, r = el.getBoundingClientRect();
+      if (r.width <= 1 || r.height <= 1 || !el.checkVisibility() || el.closest("option, .gavetaAviso")) continue;
+      const tamanho = parseFloat(getComputedStyle(el).fontSize);
+      if (tamanho < 14) ruins.push(tamanho + " px: " + n.textContent.trim().slice(0, 40));
+    }
+    const umaLinha = ".tipo, .rot, h2, h3, .onde .tx, .alvoPrincipal, .alvoSecundario, .cand b, .cand small, .linha b, " +
+      ".linha small, .atalho b, .dado small, .auto span, .maisSocios, .alvoCels b, .alvoCels small, .lnk, .nomeP, .motivo b, .centro .apoio";
+    for (const el of d.querySelectorAll(umaLinha)) {
+      if (!el.checkVisibility()) continue;
+      const topos = new Set();
+      for (const n of textos(el)) {
+        const faixa = document.createRange();
+        faixa.selectNodeContents(n);
+        for (const q of faixa.getClientRects()) if (q.width > 0) topos.add(Math.round(q.top));
+      }
+      if (topos.size > 1) ruins.push("quebra: " + el.textContent.trim().replace(/\s+/g, " ").slice(0, 50));
+    }
+    return ruins;
+  });
   const dir = `${evidencias}/${width}x${height}-${tema}`;
   if (evidencias) mkdirSync(dir, { recursive: true });
   const foto = async (nome, painel = g) => {
@@ -180,6 +221,7 @@ async function cenario(width, tema) {
       el.getBoundingClientRect().bottom <= innerHeight + 1)), nome);
     const posicao = await painel.boundingBox();
     if (width === 390) assert.ok(Math.abs(posicao.y + posicao.height - height) < 1, nome);
+    if (legivel.has(nome)) assert.deepEqual(await problemasDeTexto(painel), [], nome);
     if (evidencias) {
       await page.mouse.move(0, 0);
       const salvar = sufixo => page.screenshot({ path: dir + "/" + nome + sufixo + ".png", animations: "disabled" });
@@ -204,6 +246,8 @@ async function cenario(width, tema) {
   await page.evaluate(() => EstudioAlvos.abrir({ origem: "novo" }));
   assert.equal(await g.locator("h2").innerText(), "Novo Caso");
   assert.equal(await g.locator(".tipo").count(), 6);
+  // O Novo Caso não nasce de um imóvel: a grade dele fica com seis.
+  assert.equal(await g.locator('.tipo[data-tipo="imovel"]').count(), 0);
   assert.equal(await g.getAttribute("data-tamanho"), "medio");
   assert.ok(await principal.isDisabled());
   assert.equal(await principal.innerText(), "Digite ou Cole o Dado");
@@ -290,6 +334,138 @@ async function cenario(width, tema) {
   assert.deepEqual(guardados.at(-1), { ...guardados.at(-1), tipo: "placa", apelido: "Onix Prata", caso_id: caso.id });
   assert.equal(await principal.innerText(), "Ver o Veículo");
   await foto("07-placa-no-caso");
+  await fechar();
+
+  // Imóvel na grade: quatro em cima, três embaixo, sem sobra.
+  await abrir();
+  assert.equal(await g.locator(".tipo").count(), 7);
+  const caixas = await g.locator(".tipo").evaluateAll(els => els.map(el => el.getBoundingClientRect().toJSON()));
+  const topo = caixas.map(c => Math.round(c.top));
+  assert.equal(new Set(topo.slice(0, 4)).size, 1);
+  assert.equal(new Set(topo.slice(4)).size, 1);
+  assert.ok(topo[4] > topo[0]);
+  assert.ok(Math.abs(caixas[3].right - caixas[6].right) <= 1 && Math.abs(caixas[0].left - caixas[4].left) <= 1);
+  assert.deepEqual(await g.locator(".tipo").allInnerTexts(), ["CPF", "CNPJ", "Placa", "Imóvel", "Telefone", "E-mail", "Só o Nome"]);
+  await foto("08-tipos-no-caso");
+  await g.locator('[data-tipo="imovel"]').click();
+  assert.equal(await g.locator('label[for="alvoValor"]').innerText(), "Matrícula do Imóvel");
+  assert.equal(await campo.getAttribute("placeholder"), "Número da Matrícula");
+  assert.match(await g.locator(".rec").innerText(), /Digite a Matrícula\./);
+  await campo.pressSequentially("45.210", { delay: 5 });
+  assert.match(await g.locator(".rec").innerText(), /Reconhecido: Matrícula/);
+  assert.match(await g.innerText(), /Onde Está Registrado/);
+  assert.ok(await principal.isDisabled());
+  assert.equal(await principal.innerText(), "Guardar Imóvel no Caso");
+  assert.match(await g.locator(".alvoCels").innerText(), /Imóvel[\s\S]*Faltam 3 Dados/);
+  assert.ok(await g.locator("#imCidade").isDisabled());
+  await g.locator("#imUf").selectOption("SP");
+  await g.locator('#imCidade option[value="CAMPINAS"]').waitFor({ state: "attached" });
+  assert.equal(await g.locator("#imCidade option").nth(1).innerText(), "Campinas");
+  await g.locator("#imCidade").selectOption("CAMPINAS");
+  await g.locator('#imCartorio option[value="2"]').waitFor({ state: "attached" });
+  await g.locator("#imCartorio").selectOption("2");
+  await g.locator('[data-campo="apelido"]').fill("Apartamento da Rua Sete");
+  assert.match(await g.locator(".alvoCels").innerText(), /Pronto para Guardar/);
+  assert.equal(await campo.inputValue(), "45.210");
+  await foto("09-imovel");
+  await principal.click();
+  await g.locator(".ondeAparece").waitFor();
+  assert.deepEqual(pedidos(base + "/alvos/guardados").at(-1), {
+    tipo: "imovel", valor: { uf: "SP", municipio: "CAMPINAS", cartorio: 2, valor: "45.210" },
+    apelido: "Apartamento da Rua Sete", caso_id: caso.id, finalidade: pedidos(base + "/alvos/guardados").at(-1).finalidade,
+  });
+  assert.ok(pedidos(base + "/alvos/guardados").at(-1).finalidade.length >= 10);
+  assert.equal(await g.locator(".centro h3").innerText(), "Imóvel Guardado");
+  assert.equal(await g.locator(".nomeP").innerText(), "Matrícula 45.210");
+  assert.equal(await g.locator(".centro .apoio").innerText(), "2º RI de Campinas, SP");
+  assert.match(await g.locator(".ondeAparece").innerText(), /Pessoas, Outros Alvos[\s\S]*Caso Cobrança Atlas/);
+  assert.equal(await principal.innerText(), "Ver o Imóvel");
+  await foto("10-imovel-guardado");
+  await fechar();
+  // Uma cidade com um cartório só já vem com ele.
+  await abrir("", { tipo: "imovel" });
+  await campo.fill("1.234");
+  await g.locator("#imUf").selectOption("ES");
+  await g.locator('#imCidade option[value="VITÓRIA"]').waitFor({ state: "attached" });
+  await g.locator("#imCidade").selectOption("VITÓRIA");
+  await g.locator("#imCartorio:not([disabled])").waitFor();
+  assert.equal(await g.locator("#imCartorio").inputValue(), "1");
+  assert.ok(await principal.isEnabled());
+  await fechar();
+
+  // CNPJ: os sócios da ficha pública aparecem na hora e vêm junto, sem custo.
+  await abrir(cnpj);
+  await g.locator(".socios").waitFor();
+  assert.equal(await g.locator(".socios + .auto").innerText(), "Vêm Junto para a Ficha, Sem Custo");
+  assert.match(await g.locator(".rot.topo", { hasText: "Sócios" }).innerText(), /^5 Sócios na Receita Federal$/);
+  assert.equal(await g.locator(".socios .cand").count(), 3);
+  assert.deepEqual((await g.locator(".socios .cand").first().innerText()).split("\n").map(t => t.trim()).filter(Boolean),
+    ["RA", "Roberto Alves Prado", "Sócio-Administrador", "CPF ***.482.117-**"]);
+  assert.match(await g.locator(".socios .cand").nth(2).innerText(), /CNPJ 00\.000\.000\/0001-91/);
+  assert.equal(await g.locator("[data-mais-socios]").innerText(), "Ver Mais 2");
+  assert.equal(await principal.innerText(), "Criar Ficha no Caso");
+  await foto("11-cnpj-socios");
+  await g.locator("[data-mais-socios]").click();
+  assert.equal(await g.locator(".socios .cand").count(), 5);
+  assert.equal(await g.locator("[data-mais-socios]").count(), 0);
+  await foto("12-cnpj-socios-todos");
+  await principal.click();
+  await g.locator(".ondeAparece").waitFor();
+  assert.match(await g.locator(".ondeAparece").innerText(), /Pessoas[\s\S]*Busca do Início[\s\S]*5 Sócios na Ficha[\s\S]*Caso Cobrança Atlas/);
+  // O cadastro continua igual: a gaveta não manda sócio nenhum para gravar.
+  assert.deepEqual(pedidos(base + "/alvos").at(-1), { valor: cnpj, tipo: "cnpj", nome: "ATLAS COMERCIO LTDA", caso_id: caso.id });
+  await foto("13-cnpj-pronto");
+  await fechar();
+
+  // E-mail: o titular é descoberto pela consulta do catálogo, com o preço no botão.
+  await abrir("Ana.Souza@Exemplo.com.br");
+  const titular = g.locator("[data-atalho]");
+  await titular.waitFor();
+  assert.match(await titular.innerText(), /Descobrir o Titular[\s\S]*Abre a consulta do e-mail[\s\S]*R\$\s3,90/);
+  assert.equal(await principal.innerText(), "Guardar E-mail no Caso");
+  await foto("14-email-titular");
+  await titular.click();
+  const consultaEmail = g.locator("#direct #sp");
+  await consultaEmail.waitFor();
+  assert.equal(await consultaEmail.inputValue(), "ana.souza@exemplo.com.br");
+  assert.equal(await consultaEmail.getAttribute("inputmode"), "email");
+  assert.equal(await g.locator('label[for="sp"]').innerText(), "E-mail");
+  assert.match(await g.locator("#nota").innerText(), /Confira antes de tratar alguém como titular/);
+  assert.equal(posts("/app/consultas/alvos/cotar").length, 0);
+  await foto("15-email-consulta");
+  await fechar();
+
+  // No Caso: o caso da tela vem escolhido e pode ser trocado, sem a opção Sem Caso.
+  await abrir("(11) 91234-5678");
+  const linhaCaso = g.locator("[data-trocar-caso]");
+  await linhaCaso.waitFor();
+  assert.deepEqual((await linhaCaso.innerText()).split("\n").map(t => t.trim()).filter(Boolean),
+    ["Cobrança Atlas", "O alvo entra neste caso", "Trocar"]);
+  assert.equal(await g.locator("h2").innerText(), "Adicionar ao Caso");
+  assert.equal(await g.locator(".kick").innerText(), "Cobrança Atlas");
+  await foto("16-caso-linha");
+  await linhaCaso.click();
+  const seletor = g.locator("#casoDestino");
+  await seletor.waitFor();
+  assert.ok(await seletor.evaluate(el => el === document.activeElement));
+  await g.locator('#casoDestino option[value="52"]').waitFor({ state: "attached" });
+  assert.deepEqual(await seletor.locator("option").allInnerTexts(),
+    ["Abrir um Caso Novo", "Cobrança Atlas", "Contrato Lima", "Busca Patrimonial Souza"]);
+  assert.equal(await seletor.inputValue(), "48");
+  await seletor.selectOption("52");
+  assert.equal(await g.locator(".kick").innerText(), "Contrato Lima");
+  assert.equal(await principal.innerText(), "Guardar Telefone no Caso");
+  await foto("17-trocar-caso");
+  await seletor.selectOption("novo");
+  assert.equal(await principal.innerText(), "Guardar Telefone e Abrir Caso");
+  await seletor.selectOption("52");
+  await principal.click();
+  await g.locator(".ondeAparece").waitFor();
+  assert.equal(pedidos(base + "/alvos/guardados").at(-1).caso_id, 52);
+  assert.match(await g.locator(".ondeAparece").innerText(), /Caso Contrato Lima/);
+  assert.equal(await principal.innerText(), "Abrir o Caso");
+  assert.equal(await g.locator(".kick").innerText(), "Contrato Lima");
+  await foto("18-outro-caso-pronto");
   await fechar();
 
   const lote = base + "/alvos/lote", previa = lote + "/conferir";

@@ -230,7 +230,7 @@ class EstudioController
 
         $nome = $descoberta->opcoes(auth()->user()->accountOwner())['PF'];
         $grupos = $modo === 'atalhos' ? $catalogo->gruposPorChave($conta, [
-            'registradores_matricula', 'confirmacao_veicular', 'titular_telefone',
+            'registradores_matricula', 'confirmacao_veicular', 'titular_telefone', 'titular_email',
             'busca_cpf_por_nome', 'registradores_certidao',
         ]) : $catalogo->grupos(userId: $conta);
         foreach ($grupos as $grupo) {

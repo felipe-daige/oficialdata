@@ -136,6 +136,44 @@ it('reconhece a ficha que já está na conta, sem olhar a conta dos outros', fun
     $this->postJson(GAVETA_PREVIA, ['valor' => '11144477735'])->assertOk()->assertJsonPath('existente', null);
 });
 
+it('mostra os sócios da ficha pública na prévia do CNPJ, com o CPF mascarado e sem gravar nada', function () {
+    config()->set('consultas.providers.minhareceita.base_url', 'https://minhareceita.org');
+    Http::fake(['https://minhareceita.org/11222333000181' => Http::response([
+        'cnpj' => '11222333000181', 'razao_social' => 'ATLAS COMERCIO LTDA', 'situacao_cadastral' => 'ATIVA', 'qsa' => [
+            ['nome_socio' => 'ANA SOUZA', 'cnpj_cpf_do_socio' => '***123456**', 'identificador_de_socio' => 2,
+                'qualificacao_socio' => 'Sócio-Administrador'],
+            ['nome_socio' => 'OUTRA EMPRESA LTDA', 'cnpj_cpf_do_socio' => '04.252.011/0001-10', 'identificador_de_socio' => 1,
+                'qualificacao_socio' => 'Sócio'],
+            ['nome_socio' => 'JOHN SMITH', 'cnpj_cpf_do_socio' => '', 'identificador_de_socio' => 3, 'qualificacao_socio' => ''],
+            ['nome_socio' => '', 'cnpj_cpf_do_socio' => '***999999**', 'identificador_de_socio' => 2],
+        ],
+    ])]);
+    $user = gavetaAdmin();
+
+    $socios = [
+        ['nome' => 'ANA SOUZA', 'qualificacao' => 'Sócio-Administrador', 'tipo' => 'PF', 'documento' => '***123456**'],
+        ['nome' => 'OUTRA EMPRESA LTDA', 'qualificacao' => 'Sócio', 'tipo' => 'PJ', 'documento' => '04252011000110'],
+        ['nome' => 'JOHN SMITH', 'qualificacao' => null, 'tipo' => 'estrangeiro', 'documento' => null],
+    ];
+    $this->actingAs($user)->postJson(GAVETA_PREVIA, ['valor' => '11.222.333/0001-81'])->assertOk()
+        ->assertJsonPath('empresa.razao_social', 'ATLAS COMERCIO LTDA')
+        ->assertJsonPath('socios', ['total' => 3, 'itens' => $socios]);
+    // A segunda prévia lê o cache de 12 h: a ficha pública não é buscada de novo.
+    $this->postJson(GAVETA_PREVIA, ['valor' => '11222333000181'])->assertOk()->assertJsonPath('socios.total', 3);
+    Http::assertSentCount(1);
+    expect(DB::table('pessoas')->count())->toBe(0)
+        ->and(DB::table('pessoa_origens')->count())->toBe(0)
+        ->and(SaldoTransacao::count())->toBe(0);
+});
+
+it('sem a ficha pública, a prévia do CNPJ não inventa sócios', function () {
+    config()->set('consultas.providers.minhareceita.base_url', 'https://minhareceita.org');
+    Http::fake(['https://minhareceita.org/*' => Http::response([], 503)]);
+
+    $this->actingAs(gavetaAdmin())->postJson(GAVETA_PREVIA, ['valor' => '11222333000181'])->assertOk()
+        ->assertJsonPath('empresa', null)->assertJsonPath('socios', null);
+});
+
 it('a tela do Estúdio traz o último motivo e o contador, sem o formulário antigo de Novo Caso', function () {
     $html = $this->actingAs(gavetaAdmin())->get('/app/investigacao/estudio')->assertOk()->getContent();
 

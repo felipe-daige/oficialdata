@@ -123,7 +123,8 @@ it('preserva a oferta da conta nos atalhos e na lista compacta', function () {
     $vitrine = $this->getJson(VITRINE_ESTUDIO)->assertOk()->json();
     $atalhos = $this->getJson(VITRINE_ESTUDIO.'?modo=atalhos')->assertOk()->json();
     $esperado = collect($vitrine['itens'])->whereIn('chave', [
-        'registradores_matricula', 'confirmacao_veicular', 'titular_telefone', 'busca_cpf_por_nome', 'registradores_certidao',
+        'registradores_matricula', 'confirmacao_veicular', 'titular_telefone', 'titular_email', 'busca_cpf_por_nome',
+        'registradores_certidao',
     ])->values()->all();
     expect($esperado)->not->toBeEmpty();
     expect($atalhos)->toEqual(array_replace($vitrine, ['itens' => $esperado]));

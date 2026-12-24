@@ -13,13 +13,15 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     return template.content;
   };
   let enviando = false;
-  // Ordem dos quatro atalhos. O inteiro teor abre na segunda opção de Matrícula.
+  // Ordem dos atalhos. O inteiro teor (4) abre na segunda opção de Matrícula, com o formulário dela:
+  // por isso as listas por posição abaixo deixam a quarta casa vazia.
   const keys = [
     "registradores_matricula",
     "confirmacao_veicular",
     "titular_telefone",
     "busca_cpf_por_nome",
     "registradores_certidao",
+    "titular_email",
   ];
 
   const other = [
@@ -27,6 +29,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     ["car", "Veículo por Placa"],
     ["telefone", "Titular do Telefone"],
     ["pessoa", "CPF pelo Nome"],
+    null,
+    ["email", "Titular do E-mail"],
   ];
   const ufs = "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split(" ");
   const source = (data, k) => data.itens.find((x) => x.chave === keys[k]);
@@ -59,8 +63,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       " ",
     ),
   );
-  const fieldsDirect = ["Matrícula ou CNM", "Placa do Veículo", "Telefone com DDD", "Nome Completo"];
-  const entryExamples = ["12.345", "ABC1D23", "(19) 98888-0142", "Marina Teles Andrade"];
+  const fieldsDirect = ["Matrícula ou CNM", "Placa do Veículo", "Telefone com DDD", "Nome Completo", "", "E-mail"];
+  const entryExamples = ["12.345", "ABC1D23", "(19) 98888-0142", "Marina Teles Andrade", "", "nome@empresa.com.br"];
   const cleanSpaces = (v) => v.trim().replace(/\s+/gu, " ");
   const digits = (v) => v.replace(/\D/g, "");
   function telParts(v) {
@@ -88,6 +92,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       );
     }
     if (i === 3) return v.replace(/’/g, "'").replace(/\s+/g, " ").trimStart();
+    if (i === 5) return v.replace(/\s+/g, "").toLowerCase();
     return v;
   }
   function inputError(i, v, full) {
@@ -112,6 +117,11 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         .length >= 2
         ? ""
         : "Inclua pelo menos um sobrenome.";
+    }
+    // A mesma regra do servidor: até 120 caracteres, um @ e um domínio com ponto.
+    if (i === 5) {
+      if (v.length > 120) return "O limite é de 120 caracteres.";
+      return /^[^\s@]+@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}$/i.test(v) ? "" : "Use um endereço como nome@exemplo.com.br.";
     }
     if (v.length > 40 || !/^([A-Za-z0-9]+[.\/-])*[A-Za-z0-9]+$/.test(v) || !/[1-9]/.test(v))
       return "Confira a matrícula. Use letras, números e separadores como ponto, barra ou hífen.";
@@ -288,6 +298,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       "O pedido fica associado à empresa da conta. Isso não indica que a empresa seja proprietária.",
       "O titular encontrado entra em Pessoas.",
       "Compare as datas de nascimento para distinguir pessoas com o mesmo nome.",
+      "",
+      "A base liga cadastros ao e-mail. Confira antes de tratar alguém como titular.",
     ];
     const pacote = contexto.pacote;
     // Completar Ficha pede o motivo como as fontes avulsas.
@@ -298,8 +310,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     const campo = catalogo ? "" : `
       <div><label for="sp">${fieldsDirect[i]}</label>
         <input id="sp" required spellcheck="false" aria-describedby="fieldHint"
-          autocapitalize="${["characters", "characters", "off", "words"][i]}"
-          ${i === 2 ? 'type="tel" inputmode="tel"' : 'type="text"'} placeholder="Ex. ${entryExamples[i]}">
+          autocapitalize="${["characters", "characters", "off", "words", "", "off"][i]}"
+          ${i === 2 ? 'type="tel" inputmode="tel"' : i === 5 ? 'type="text" inputmode="email"' : 'type="text"'} placeholder="Ex. ${entryExamples[i]}">
         <small id="fieldHint" class="apoio" aria-live="polite"></small></div>
       ${cartorio ? `<div class="cityRow"><div><label for="region">UF</label>
           <select id="region" required><option value="">UF</option>${ufs.map(x => "<option>" + x + "</option>").join("")}</select></div>
@@ -440,6 +452,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           "Aceita placa antiga e Mercosul.",
           "Fixo ou celular, com ou sem +55.",
           "Mantenha os acentos e inclua o sobrenome.",
+          "",
+          "O endereço inteiro, com o domínio.",
         ][i];
         hint.classList.toggle("aviso", !!ruim);
         sp.setAttribute("aria-invalid", String(!!ruim));
@@ -560,7 +574,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         const artigo = /^(Data|UF|Cidade|Placa|Razão)\b/.test(campo) ? "a" : "o";
         impedimento = `Preencha ${artigo} ${campo} para Continuar`;
       } else if (sp && inputError(i, cleanSpaces(sp.value.normalize("NFC")), inteiro)) {
-        impedimento = "Preencha " + ["a Matrícula", "a Placa", "o Telefone", "o Nome"][i] + " para Continuar";
+        impedimento = "Preencha " + ["a Matrícula", "a Placa", "o Telefone", "o Nome", "", "o E-mail"][i] + " para Continuar";
       } else if (cartorio && !$("registry").value) {
         impedimento = "Preencha o Cartório para Continuar";
       } else if (!nomeValido()) {
@@ -639,12 +653,12 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           cotacao = { custo_total_reais: data.precoNome, cota: data.cotaNome };
         } else {
           const v = cleanSpaces(sp.value.normalize("NFC"));
-          const dados = i === 1 ? { placa: v } : i === 2 ? { telefone: telParts(v)[1] } : {
+          const dados = i === 1 ? { placa: v } : i === 2 ? { telefone: telParts(v)[1] } : i === 5 ? { email: v } : {
             imovel_uf: $("region").value, imovel_municipio: $("town").value,
             imovel_cartorio: $("registry").value, imovel_matricula: v,
           };
           cotacao = await request(base + "cotar", {
-            fonte: itens[0].chave, alvo_ref: i === 2 ? null : data.referencia, dados, finalidade_sensivel: reason,
+            fonte: itens[0].chave, alvo_ref: i === 2 || i === 5 ? null : data.referencia, dados, finalidade_sensivel: reason,
           });
         }
         if (atual !== versao || !vigente(f)) return;

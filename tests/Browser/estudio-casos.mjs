@@ -195,7 +195,7 @@ async function cenario(width, tema) {
     await p.locator("#caseSearch:focus").waitFor();
     await p.keyboard.type("n/");
     assert.equal(await p.inputValue("#caseSearch"), "n/");
-    assert.equal(await p.locator("dialog[open] #create").count(), 0);
+    assert.equal(await p.locator("dialog[open] #alvoValor").count(), 0);
     await p.fill("#caseSearch", "");
     await p.waitForRequest(r => r.url().includes("modo=casos"));
     await p.locator("#results:not([aria-busy]) .casoNome").first().waitFor();
@@ -207,7 +207,9 @@ async function cenario(width, tema) {
     await p.keyboard.press("ArrowUp");
     await linha(1).locator(".casoNome:focus-visible").waitFor();
     await p.keyboard.press("n");
-    const fechar = p.locator('dialog.gaveta[open]:has(#create) [data-a="close"]');
+    // Novo Caso abre a gaveta única de Adicionar (#781), com a mesma tecla.
+    const fechar = p.locator('dialog.gaveta[open]:has(.alvoUnica) [data-a="close"]');
+    assert.equal(await p.locator("dialog.gaveta[open] h2").innerText(), "Novo Caso");
     await fechar.focus();
     await p.keyboard.press("/");
     await p.keyboard.press("n");
@@ -224,7 +226,7 @@ async function cenario(width, tema) {
     await p.fill("#findPerson", "Marina");
     await p.click("dialog[open] [data-act=new]");
     assert.equal(await p.locator("dialog[open]").count(), 1);
-    assert.equal(await p.inputValue("#create [name=documento]"), "Marina");
+    assert.equal(await p.inputValue("dialog[open] #alvoValor"), "Marina");
     await p.click('dialog[open] [data-a="back"]');
     assert.equal(await p.inputValue("#findPerson"), "Marina");
     await p.keyboard.press("Escape");
@@ -431,25 +433,34 @@ async function cenario(width, tema) {
     assert.equal(await p.locator(".casoDica:popover-open strong").innerText(), "Consultar");
     assert.equal(await p.locator(".casoCusto:visible").count(), 0);
     assert.deepEqual(catalogos.sort(), ["PF", "PJ"]);
-    // Um caso anterior do mesmo documento é aberto pelo ID, sem criar outro.
-    const anterior = { id: 11, nome: "Contrato", alvo_tipo: "documento", alvo_documento: empresa.documento };
-    await p.route("**/estudio/lista?q=*", r => r.fulfill({ json: {
-        pessoas: [empresa], casos: [anterior, { ...anterior, id: 12, nome: "Cobrança" }],
+    // Um caso anterior do mesmo documento é reaberto pelo ID, sem criar outro: a gaveta única
+    // manda só o documento e o servidor devolve o caso mais recente dele, com `reaberto`.
+    const anterior = { id: 12, nome: "Cobrança", alvo_tipo: "documento", alvo_documento: empresa.documento };
+    await p.route("**/estudio/alvos/previa", r => r.fulfill({ json: {
+        tipo: "cnpj", existente: { id: empresa.id, nome: empresa.nome, documento: empresa.documento, casos: 2 },
     } }));
-    await p.route("**/estudio/ficha/" + empresa.id, r => r.fulfill({ json: {
-        p: empresa, dados: { situacao: "ATIVA" }, origens: [],
+    const raiz = { id: "pj_" + empresa.documento, rotulo: empresa.nome, documento: empresa.documento, tipo_pessoa: "PJ", estado: "raiz" };
+    await p.route("**/estudio/novo", r => r.fulfill({ json: {
+        ...anterior, rede: { raiz: raiz.id, nos: [raiz], arestas: [] }, pessoas: { alvo: empresa.id },
+        pistas: [], historico: [], layout: {}, revisao: 0, reaberto: true,
     } }));
-    await p.route("**/estudio/caso/11", r => r.fulfill({ json: { id: 11, fichas: [empresa] } }));
     await p.click("#studioActions [data-act=new]");
-    await p.fill("#create [name=documento]", "CNPJ: " + empresa.documento);
-    await p.locator("#previaCaso .identificacao").waitFor();
-    assert.match(await p.innerText("#previaCaso"), /CNPJ Ativa/i);
-    assert.equal(await p.inputValue("#casoDestino"), "12");
-    await p.selectOption("#casoDestino", "11");
-    const pedido = p.waitForRequest(req => req.url().endsWith("/estudio/caso/11"));
-    await p.click("dialog:has(#create) .pe button");
-    assert.equal((await pedido).method(), "POST");
-    await p.waitForURL("**/estudio#perfil/" + empresa.id);
+    await p.fill("dialog[open] #alvoValor", empresa.documento);
+    const ja = p.locator("dialog[open] .alvoUnica .para");
+    await ja.waitFor();
+    assert.match(await ja.innerText(), /Já Está nas Suas Pessoas/);
+    assert.match(await p.innerText("dialog[open] .alvoUnica .dados"), /Em 2 Casos/);
+    const abrirCaso = p.locator("dialog[open] .pe .alvoPrincipal");
+    assert.equal(await abrirCaso.innerText(), "Abrir Caso com Esta Ficha");
+    const pedido = p.waitForRequest(req => req.url().endsWith("/estudio/novo"));
+    await abrirCaso.click();
+    const enviado = await pedido;
+    assert.equal(enviado.method(), "POST");
+    assert.equal(enviado.postDataJSON().documento, empresa.documento);
+    await p.waitForURL("**/estudio#caso/12");
+    await p.locator("dialog.gaveta[open]").waitFor({ state: "detached" });
+    // O quadro abre com o caso devolvido, sem buscar de novo nem pedir outro caso.
+    await p.waitForFunction(() => /Cobrança/.test(document.querySelector("#studioHeading")?.textContent || ""));
     assert.deepEqual(erros, []);
     await p.close();
     console.log(width, tema, "Casos, famílias, custos, dicas e destinos OK");

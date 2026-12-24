@@ -7,7 +7,7 @@
 //   p.parar();
 //
 // modo: idle | digitando | tipo | busca | achou | cand | ja | pronto
-// tipo: cpf | cnpj | placa | telefone | email | nome
+// tipo: cpf | cnpj | placa | imovel | telefone | email | nome
 // texto: o valor digitado (digitando, e a passagem antes de ja); nome: o nome achado (achou);
 // idades: até três rótulos, como "38 anos" (cand).
 // A cor vem dos tokens do Estúdio. Troque a classe .compacta do contêiner antes de chamar sinal().
@@ -35,10 +35,11 @@
     placa: [["i-user", "Dono"], ["i-file", "Débitos"], ["i-scale", "Processos"], ["i-pin", "Endereço"], ["i-phone", "Contatos"], ["i-home", "Imóveis"]],
     telefone: [["i-user", "Titular"], ["i-pin", "Endereços"], ["i-mail", "E-mails"], ["i-phone", "Outros Números"], ["i-building", "Empresas"], ["i-users", "Parentes"]],
     email: [["i-user", "Titular"], ["i-pin", "Endereços"], ["i-phone", "Telefones"], ["i-mail", "Outros E-mails"], ["i-building", "Empresas"], ["i-users", "Parentes"]],
+    imovel: [["i-users", "Donos"], ["i-file", "Matrícula"], ["i-scale", "Processos"], ["i-file", "Ônus"], ["i-pin", "Endereço"], ["i-building", "Cartório"]],
     pronto: [["i-users", "Pessoas"], ["i-search", "Busca"], ["i-folder", "Casos"], ["i-bell", "Monitoramento"], ["i-file", "Relatórios"]],
   };
   CATS.nome = CATS.cpf;
-  const ICONE_DO_TIPO = { cpf: "i-user", nome: "i-user", cnpj: "i-building", placa: "i-car", telefone: "i-phone", email: "i-mail" };
+  const ICONE_DO_TIPO = { cpf: "i-user", nome: "i-user", cnpj: "i-building", placa: "i-car", imovel: "i-home", telefone: "i-phone", email: "i-mail" };
   const CENAS = [["123.456.789-09", "i-user"], ["04.252.011/0001-10", "i-building"], ["ABC1D23", "i-car"], ["(11) 98765-4321", "i-phone"], ["rafael@exemplo.com", "i-mail"]];
   const MODOS = ["idle", "digitando", "tipo", "busca", "achou", "cand", "ja", "pronto"];
   const SEGUIDOS = ["tipo", "busca", "achou", "cand", "ja"];

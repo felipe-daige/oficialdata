@@ -266,6 +266,10 @@ A pílula de lotes atualiza o andamento na própria linha. **Mostrar** busca a l
 ### Adicionar Alvo
 
 - [x] 23/12/2026 | **Gaveta única.** Novo Caso, Buscar, Adicionar Alvo e Adicionar ao Caso abrem a mesma gaveta (desenho V3). Um campo reconhece CPF, CNPJ, nome, placa, telefone e e-mail; a grade de tipos e Colar Vários ficam embaixo quando ele está vazio.
+- [x] 23/12/2026 | **Imóvel na grade.** Sete tipos em 4 + 3: CPF, CNPJ, Placa e Imóvel em cima, Telefone, E-mail e Só o Nome embaixo. Com o Imóvel escolhido, o campo vira **Matrícula do Imóvel** e a gaveta pede Estado, Cidade e Cartório pela mesma lista da consulta de matrícula, sem cotar. Cidade com um cartório só já vem com ele. **Guardar Imóvel** grava em Outros Alvos. O Novo Caso fica com seis tipos, porque o caso não nasce de um imóvel.
+- [x] 23/12/2026 | **Sócios do CNPJ.** A prévia lê o quadro societário da mesma ficha pública em cache (grátis) e mostra nome, qualificação e CPF mascarado ou CNPJ. Nada é gravado na prévia nem no cadastro: a ficha da empresa já traz os sócios sozinha e registra as empresas sócias em Pessoas na abertura. O pronto cita **N Sócios na Ficha**.
+- [x] 23/12/2026 | **Titular do E-mail.** `titular_email` entrou nos atalhos do Estúdio e na cotação direta (`POST /app/consultas/alvos/cotar`, `dados.email`, mesma regra do motor). A gaveta mostra **Descobrir o Titular** com o preço, como no telefone. O resultado continua indício a conferir.
+- [x] 23/12/2026 | **Trocar de caso.** Em Adicionar ao Caso, o caso da tela aparece numa linha com **Trocar**, que abre o seletor das outras origens sem **Sem Caso por Agora**. O topo, o botão, o pronto e **Abrir o Caso** seguem o caso escolhido.
 - [x] 22/12/2026 | **Outros Alvos** em Pessoas e os alvos do caso junto às fichas no Resumo.
 - [x] 22/12/2026 | Adicionar placa, telefone, e-mail, imóvel ou nome, escolher o motivo e desfazer na própria gaveta.
 - [x] 22/12/2026 | Guardar e desfazer alvos sem documento, listar por conta e vincular ou desvincular um caso.
