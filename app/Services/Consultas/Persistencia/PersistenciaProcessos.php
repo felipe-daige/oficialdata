@@ -10,7 +10,6 @@ use App\Services\Consultas\Contracts\Fonte;
 use App\Services\Consultas\Contracts\FonteFichaCompletavel;
 use App\Services\Consultas\Contracts\FonteProcessual;
 use App\Services\Consultas\FonteRegistry;
-use App\Services\Investigacao\AcervoInvestigativo;
 use App\Services\Monitoramento\ClassificadorMovimentacao;
 use App\Services\Monitoramento\NotificadorAlteracoes;
 use App\Services\Monitoramento\NotificadorMovimentacoes;
@@ -20,7 +19,6 @@ use App\Services\Monitoramento\VinculosProcesso;
 use App\Support\Monitoramento\MigracaoDeSistema;
 use App\Support\Monitoramento\SistemaProcessual;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 
 /**
  * Persiste o acervo processual e a trilha de movimentações a partir do corpo CRU de uma consulta
@@ -112,9 +110,6 @@ class PersistenciaProcessos
                 isset($linhaDeBaseNestaGravacao[$numero]), $historicoAntesDe));
             if ($r['linha_de_base']) {
                 $linhaDeBaseNestaGravacao[$numero] = true;
-            }
-            if ($r['ganhou_vinculo']) {
-                $this->registrarFicha($r['processo']);
             }
 
             // Linha sem ficha e sem nenhuma movimentação conhecida: o processo está no acervo, mas
@@ -265,26 +260,8 @@ class PersistenciaProcessos
     }
 
     /**
-     * O processo que acabou de ganhar cliente ou participante leva a pessoa para o acervo do
-     * Estúdio, com ficha (`AcervoInvestigativo::registrarParteDoProcesso`). Roda depois da
-     * transação do processo: uma falha aqui fica no log e nunca desfaz a gravação.
-     */
-    private function registrarFicha(Processo $processo): void
-    {
-        if ($processo->excluido_em !== null || ($processo->participante_id === null && $processo->cliente_id === null)) {
-            return;
-        }
-        try {
-            // A transação própria vira savepoint se houver outra por fora, que segue intacta.
-            DB::transaction(fn () => app(AcervoInvestigativo::class)->registrarParteDoProcesso($processo));
-        } catch (\Throwable $e) {
-            Log::warning('processos.ficha.nao_registrada', ['processo_id' => $processo->id, 'erro' => $e->getMessage()]);
-        }
-    }
-
-    /**
      * @param  array<string,mixed>  $registro
-     * @return array{novo: bool, ganhou_vinculo: bool, aguarda_ficha: bool, movimentacoes_novas: int, alteracoes: int, lacuna: bool, linha_de_base: bool, processo: Processo}
+     * @return array{novo: bool, aguarda_ficha: bool, movimentacoes_novas: int, alteracoes: int, lacuna: bool, linha_de_base: bool, processo: Processo}
      */
     private function gravarUm(
         FonteProcessual $fonte,
@@ -474,7 +451,6 @@ class PersistenciaProcessos
         // processo de dono na tela do usuário.
         $processo->participante_id ??= $participanteId;
         $processo->cliente_id ??= $clienteId;
-        $ganhouVinculo = $processo->isDirty(['participante_id', 'cliente_id']);
 
         // Diff cadastral ANTES do save — depois do UPDATE o valor antigo não existe mais em lugar
         // nenhum. É o que permite a linha do tempo mostrar "mudou de vara" / "valor retificado",
@@ -660,7 +636,6 @@ class PersistenciaProcessos
 
         return [
             'novo' => $novo,
-            'ganhou_vinculo' => $ganhouVinculo,
             // Linha de relação de um processo cuja ficha NUNCA foi aberta: está no acervo sem ter
             // sido lido. É o insumo de `completarFichas()`.
             'aguarda_ficha' => $rasaAgora
