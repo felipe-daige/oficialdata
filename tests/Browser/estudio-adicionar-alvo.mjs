@@ -56,7 +56,7 @@ async function cenario(width, tema) {
     if (/^\/(js|css|images|binary_files)\//.test(path)) return route.fulfill({ path: "public" + path });
     if (path === base) return route.fulfill({ contentType: "text/html", body: html });
     if (path === "/favicon.ico") return route.abort();
-    if (path === base + "/rede") return json({ alvos: [], descobertas: [], cursor: "0.", recente: null, visiveis: null });
+    if (path === base + "/inicio") return json({ casos: [], voltar: [], mudancas: [], atalhos: {} });
     const body = req.postDataJSON();
     chamadas.push({ path, body, method: req.method() });
     if (path === base + "/lista") {

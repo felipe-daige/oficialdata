@@ -130,7 +130,7 @@ final class ListaCasosEstudio
         return $raizes;
     }
 
-    public static function chaveVendida(string $chave): string
+    private static function chaveVendida(string $chave): string
     {
         // O cadastro de CNPJ grava o quadro de sócios diretamente na raiz da resposta.
         if ($chave === 'qsa') {

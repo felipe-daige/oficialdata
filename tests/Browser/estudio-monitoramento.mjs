@@ -98,6 +98,20 @@ async function testar(browser, width, tema) {
     await page.goto(url);
     await page.locator("#avisos .monAviso").first().waitFor();
     assert.deepEqual(erros, []);
+    // O Início chega por fragmento: a mudança abre a ficha nela e #acompanhar abre a gaveta vazia.
+    const ocorrencia = await page.locator("#avisos [data-ocorrencia]").first().getAttribute("data-ocorrencia");
+    const gavetaAberta = page.locator("dialog.gaveta[open]");
+    for (const [fragmento, aberta] of [
+        ["#mudanca/" + ocorrencia, gavetaAberta.locator('[data-mudanca="' + ocorrencia + '"][aria-current="true"]')],
+        ["#acompanhar", gavetaAberta.locator("[aria-current=step]").filter({ hasText: "Adicionar" })],
+    ]) {
+        await page.goto("about:blank");
+        await page.goto(url + fragmento);
+        await aberta.waitFor({ state: "attached" });
+        assert.equal(new URL(page.url()).hash, "", fragmento);
+    }
+    await page.goto(url);
+    await page.locator("#avisos .monAviso").first().waitFor();
     const linhas = page.locator("#list .entry:visible");
     const ana = page.locator(".entry").filter({ hasText: "Ana Lúcia" });
     const chips = page.locator("#chips");

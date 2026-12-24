@@ -66,7 +66,7 @@ async function cenario(width, tema) {
         p.nome.replace(/\s/g, "").toLowerCase().includes(q));
       return json({ ...dados.lista, pessoas });
     }
-    if (path === base + "/rede") return json({ alvos: [], descobertas: [], cursor: "0.", recente: null, visiveis: null });
+    if (path === base + "/inicio") return json({ casos: [], voltar: [], mudancas: [], atalhos: {} });
     if (path === base + "/resumo/48") return json(caso);
     if (path === base + "/sincronizar") return json({ mais: false, apos: 0, alterado: false });
     if (path === base + "/perfil/" + marina.id) return json(perfil);

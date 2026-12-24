@@ -195,7 +195,7 @@ async function conferirEscolher({ p, width, height, sim, gaveta, motivo, sair, c
 }
 
 async function cenario(width) {
-    const height = width === 390 ? 844 : 900, destaques = width > 760;
+    const height = width === 390 ? 844 : 900;
     const p = await browser.newPage({ viewport: { width, height }, hasTouch: width < 760, locale: "pt-BR", reducedMotion: "reduce" });
     p.setDefaultTimeout(12000);
     p.on("pageerror", e => erros.push(e.message));
@@ -211,11 +211,10 @@ async function cenario(width) {
         if (/^\/(js|css|images|binary_files)\//.test(path)) return route.fulfill({ path: "public" + path });
         if (path === base) return route.fulfill({ contentType: "text/html", body: html });
         if (path === "/favicon.ico") return route.abort();
-        if (path === base + "/rede") return json({ alvos: [], descobertas: [], cursor: "0.", recente: null, visiveis: null });
+        if (path === base + "/inicio") return json({ casos: [], voltar: [], mudancas: [], atalhos: {} });
         const body = req.postDataJSON();
         calls.push({ path, body });
         if (path === base + "/lista") {
-            if (params.get("modo") === "recentes") return json(dados.recentes);
             const q = params.get("q")?.replace(/\D/g, "");
             if (q && [11, 14].includes(q.length) && !dados.lista.pessoas.some(p => p.documento === q))
                 return json(dados.vazia);
@@ -331,11 +330,6 @@ async function cenario(width) {
         ["goal:2", "Dívidas e Protestos", ["protestos", "pgfn_devedores", "pge_sp_divida_ativa"]],
         ["goal:3", "Vínculos", ["participacao_societaria", "investigativa_cpf"]],
         ["goal:4", "Processos", [nacional]], ["goal:5", "Certidões", ["cnd_federal", "cndt"]],
-        // No celular o Início não tem Consultas em Destaque.
-        ...(destaques ? [
-            ["highlight:0", "Onde Encontrar", [quod]], ["highlight:1", "Vínculos", ["participacao_societaria"]],
-            ["highlight:2", "Crédito e Renda", ["credito_score_pf"]], ["highlight:3", "Dívidas e Protestos", ["protestos"]],
-        ] : []),
     ];
     for (const [botao, titulo, chaves] of casos) {
         await selecionar(botao);
@@ -376,11 +370,6 @@ async function cenario(width) {
             await gaveta.getByText("Tribunais de PR").waitFor();
             assert.equal(await opcao(tribunal).count(), 0);
         }
-        await sair();
-    }
-    if (destaques) {
-        await selecionar("highlight:2", pj);
-        assert.deepEqual(await selecionadas(), ["credito_score_pj"]);
         await sair();
     }
     sim.historico = true;
@@ -625,7 +614,7 @@ async function cenario(width) {
     }
     sim.erroDetalhe = true;
     sim.lote = "localizar";
-    await selecionar(destaques ? "highlight:0" : "goal:0");
+    await selecionar("goal:0");
     await enviar();
     await gaveta.locator(".resumo").waitFor();
     assert.equal(await gaveta.locator(".resultadoFamilia").count(), 0);
