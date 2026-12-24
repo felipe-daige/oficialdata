@@ -353,6 +353,13 @@
     max-width: calc(2 * var(--lado-abrir) + 6px);
 }
 #odstudio .casoAbrir > * { height: var(--controle-abrir); }
+/* No esqueleto os dois links ficam só no contorno, como os de verdade: caixa cheia
+   pesava mais que o resto da linha. */
+#odstudio .casoAbrir > .es-caixa {
+    box-sizing: border-box;
+    background-color: transparent;
+    border: 1px solid color-mix(in srgb, var(--edge) 85%, var(--icone));
+}
 #odstudio .listaCasos :is(.casoVerFicha, .casoQuadro) {
     gap: 6px;
     padding: 0 8px;
