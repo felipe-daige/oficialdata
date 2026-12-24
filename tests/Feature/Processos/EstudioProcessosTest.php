@@ -658,3 +658,21 @@ it('carteira por pessoa conta o processo ligado só pela pessoa no cadastro da f
     $this->postJson(ESTUDIO_PROCESSOS.'/carteira', ['pessoa' => 'cliente:'.$cliente->id, 'meta' => false])->assertOk()
         ->assertJsonPath('total', 1)->assertJsonPath('cases.0.key', $processo->id);
 });
+
+it('com cliente e participante de documentos diferentes vale a pessoa do participante', function () {
+    $conta = $this->admin->id;
+    $cliente = App\Models\Cliente::create(['user_id' => $conta, 'tipo_pessoa' => 'PF', 'nome' => 'Marina Costa', 'documento' => '52998224725']);
+    $parte = App\Models\Participante::create(['user_id' => $conta, 'cliente_id' => $cliente->id,
+        'documento' => '11222333000181', 'razao_social' => 'Vale Sul LTDA', 'tipo_documento' => 'PJ']);
+    $processo = Processo::create([
+        'user_id' => $conta, 'cliente_id' => $cliente->id, 'participante_id' => $parte->id,
+        'numero_cnj' => '00000018920268260001', 'polos' => ['autor' => 'Vale Sul LTDA', 'reu' => 'Outra parte'],
+    ]);
+    $carteira = app(CarteiraEstudio::class);
+
+    expect($processo->fresh()->pessoa->documento)->toBe('11222333000181')
+        ->and($carteira->formatar($carteira->consulta($conta)->findOrFail($processo->id), $carteira->origens($conta))['doc'])->toBe('11222333000181')
+        ->and($carteira->pagina($conta, [$processo->id])['cases'][0]['origins'])->toBe(['CNPJ']);
+    $grupos = collect(app(QuadroEstudio::class)->pagina($conta, ['seletor' => true])['groups']);
+    expect($grupos->firstWhere('name', $processo->nomeDaParte())['personType'])->toBe('PJ');
+});

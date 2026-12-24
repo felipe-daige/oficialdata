@@ -2195,7 +2195,7 @@ Teste da conta u583 (19/10): 11 de 24 processos terminaram em "o tribunal não r
 
 ## Log de progresso
 
-- 24/12/2026 | Carteira, quadro, pastas e mudanças leem também `pessoa_id`: processo sem cliente nem participante mostra nome e PF/PJ da ficha e entra na pessoa pelo cadastro dela (ficha sem cadastro segue em Sem Pessoa). Com cadastro, a regra de hoje não muda.
+- 24/12/2026 | Carteira, quadro, pastas e mudanças leem a pessoa (`pessoa_id`): documento e PF/PJ vêm da ficha (participante antes do cliente). O nome segue o cadastro e, sem ele, a ficha. Processo sem cadastro entra na pessoa pelo cadastro da ficha (ficha sem cadastro segue em Sem Pessoa).
 - 24/12/2026 | Ficha automática em todo vínculo do processo, não só na consulta: o gancho saiu de `PersistenciaProcessos` para os eventos do modelo `Processo`.
 - 24/12/2026 | Carteira por pessoa: cadastro sem nome usa o nome da ficha do mesmo documento (na conta 1, o grupo de 192 processos aparecia como "Nome não informado").
 - 24/12/2026 | Carteira por pessoa: grupos e filtro por pessoa, contadores Todos/Seguindo/Sem Pasta/Sem Pessoa, ficha criada com o vínculo do processo e preenchimento dos processos antigos. Esqueleto da seção Pessoas e do topo filtrado sem salto em 1440 e 390 px nos dois temas.

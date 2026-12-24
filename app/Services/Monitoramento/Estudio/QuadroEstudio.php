@@ -43,7 +43,7 @@ class QuadroEstudio
         foreach ($processos as $p) {
             $c = $this->carteira->identificar($p);
             $atual ??= $c['hub'];
-            $doc = $p->documentoDaParte();
+            $doc = $p->pessoa?->documento;
             $tipo = match (true) {
                 ! $doc, CarteiraEstudio::normalizar($c['client']) !== CarteiraEstudio::normalizar($c['hub']) => null,
                 Documento::ehCpf($doc) => 'PF',

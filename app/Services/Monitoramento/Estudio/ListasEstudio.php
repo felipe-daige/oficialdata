@@ -219,8 +219,7 @@ class ListasEstudio
         $tipos = [];
         $linhas = $this->referencias($conta)
             ->selectRaw("processos.extras->>'correspondencia' as correspondencia")
-            ->selectRaw('octet_length(case when p.id is not null then p.documento
-                when c.id is not null then c.documento else pe.documento end) as tamanho_documento')
+            ->selectRaw('octet_length(pe.documento) as tamanho_documento')
             ->orderByDesc('processos.ultima_vez_visto_em')->orderByDesc('processos.id')->lazy(400);
         foreach ($linhas as $p) {
             [$chaves] = $this->carteira->fontesDoProcesso($p, $origens, (int) $p->tamanho_documento);
@@ -242,7 +241,7 @@ class ListasEstudio
             ->selectRaw("extras->>'correspondencia' as correspondencia")->orderByDesc('ultima_vez_visto_em')
             ->orderByDesc('processos.id')->lazy(400);
         foreach ($linhas as $p) {
-            $doc = $p->documentoDaParte();
+            $doc = $p->pessoa?->documento;
             [$chaves] = $this->carteira->fontesDoProcesso($p, $origens, strlen($doc ?? ''));
             foreach ($chaves as $chave) {
                 $fonte = $origens['fontes'][$chave] ?? null;

@@ -224,7 +224,7 @@ class CarteiraEstudio
 
     public function formatar(Processo $p, array $origens): array
     {
-        $doc = $p->documentoDaParte();
+        $doc = $p->pessoa?->documento;
         [$fontes, $vinculos] = $this->fontesDoProcesso($p, $origens, strlen($doc ?? ''));
 
         return $this->identificar($p) + [
