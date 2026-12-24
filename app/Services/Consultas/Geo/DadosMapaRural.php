@@ -58,6 +58,10 @@ final class DadosMapaRural
     {
         $data = substr($valor ?? '', 0, 10);
 
-        return preg_match('/^\d{4}-\d{2}-\d{2}$/D', $data) ? $data : null;
+        if (! preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $data, $partes)) {
+            return null;
+        }
+
+        return checkdate((int) $partes[2], (int) $partes[3], (int) $partes[1]) ? $data : null;
     }
 }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\MapaPropriedadeFonte;
 use App\Services\Consultas\Providers\GeoPublicoProvider;
 use Illuminate\Http\Client\Request;
@@ -165,4 +166,22 @@ it('usa a data da imagem nos cortes, indica 2008 sem dia e não duplica áreas i
         ->and($tema['recortes'][2008]['area_estimativa_ha'])->toBeGreaterThan(0)
         ->and($tema['recortes'][2020]['area_estimativa_ha'])->toBe($tema['anos'][2021]['area_estimativa_ha'])
         ->and($tema['recortes'][2008]['area_estimativa_ha'])->toBe($tema['recortes'][2020]['area_estimativa_ha']);
+});
+
+it('registra a fonte fechada e entrega uma ficha para cada tema', function () {
+    $fonte = app(FonteRegistry::class)->get('mapa_propriedade');
+    expect($fonte)->toBeInstanceOf(MapaPropriedadeFonte::class)
+        ->and($fonte->pronta())->toBeFalse()
+        ->and($fonte->aceitaPessoa())->toBe(['PF', 'PJ'])
+        ->and($fonte->aplicavelPara([]))->toBeFalse()
+        ->and(config('advocacia.requisitos_alvo.mapa_propriedade'))->toBe(['car'])
+        ->and(config('advocacia.custo_provedor.mapa_propriedade'))->toBe(0.0)
+        ->and(config('advocacia.grupos.imoveis_rural.fontes'))->toContain('mapa_propriedade')
+        ->and(config('consultas.fonte_etapa.mapa_propriedade'))->toBe('imoveis');
+    $resultado = consultarMapaRural('sucesso', ['embargos' => Http::response(fixtureMapaRural('ibama-espacial'))]);
+    $fichas = $fonte->fichasComprovante($resultado);
+    expect($fichas)->toHaveCount(7)
+        ->and($fichas[0]['titulo'])->toBe('Resumo do imóvel')
+        ->and($fichas[1]['listas'][0]['linhas'][0])->toContain('Ibama', '8FLSO6L2')
+        ->and($fichas[4]['titulo'])->toBe('Terra indígena');
 });

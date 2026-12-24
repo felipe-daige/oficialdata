@@ -2499,7 +2499,11 @@ return [
         // SICAR — WFS público do GeoServer, caminho próprio da `car_imovel` (`SicarWfsProvider`).
         // Sem login, sem captcha; responde direto da VPS de SP (medido 2026-10-20).
         // `max_vertices`: acima disso a geometria não é guardada no resultado, só a contagem.
-        'geo_publico' => ['timeout' => (int) env('CONSULTAS_GEO_PUBLICO_TIMEOUT', 20)],
+        'geo_publico' => [
+            'timeout' => (int) env('CONSULTAS_GEO_PUBLICO_TIMEOUT', 20),
+            'mapa_max_chamadas' => (int) env('CONSULTAS_GEO_MAPA_MAX_CHAMADAS', 40),
+            'mapa_max_segundos' => (float) env('CONSULTAS_GEO_MAPA_MAX_SEGUNDOS', 75),
+        ],
         'sicar_wfs' => [
             'base_url' => env('SICAR_WFS_BASE_URL', 'https://geoserver.car.gov.br/geoserver/sicar/wfs'),
             'timeout' => (int) env('SICAR_WFS_TIMEOUT', 30),
@@ -3732,6 +3736,7 @@ return [
         'participacao_societaria' => 'patrimonio',
         'historico_veicular' => 'patrimonio',
         'confirmacao_veicular' => 'patrimonio',
+        'mapa_propriedade' => 'imoveis',
         'car_imovel' => 'imoveis',
         'cafir_imovel' => 'imoveis',
         'cib_imovel' => 'imoveis',
@@ -4097,6 +4102,7 @@ return [
         'sigef_detalhes_parcela' => 'INCRA/SIGEF: Detalhe e registro da parcela',
         'vinculos_societarios' => 'Vínculos societários (participações)',
         'participacao_societaria' => 'Participação societária (Receita Federal, base nacional)',
+        'mapa_propriedade' => 'Mapa da propriedade rural',
         'car_imovel' => 'CAR: Dados e polígono do imóvel',
         'cafir_imovel' => 'Receita Federal: CAFIR do imóvel',
         'cib_imovel' => 'Receita Federal: Cadastro Imobiliário Brasileiro (CIB)',
@@ -5350,6 +5356,7 @@ return [
         'nirf_imovel' => (float) env('CONSULTA_CREDITOS_NIRF_IMOVEL', 1.00),
         // Caminho direto (robô da Receita, 24/12/2026): mesmo produto, mesmo preço, mesma env.
         'nirf_imovel_direta' => (float) env('CONSULTA_CREDITOS_NIRF_IMOVEL', 1.00),
+        'mapa_propriedade' => (float) env('CONSULTA_CREDITOS_MAPA_PROPRIEDADE', 4.90),
         'car_imovel' => (float) env('CONSULTA_CREDITOS_CAR_IMOVEL', 1.00),
         // Consultas processuais (lista de processos por parte) — custo conservador até smoke.
         'trf2_processos' => (float) env('CONSULTA_CREDITOS_TRF2_PROCESSOS', 1.00),

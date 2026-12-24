@@ -9,8 +9,8 @@ tags: [provedor, geo-publico, ambiental, rural]
 
 [Catálogo](catalogo.md) · [Smokes](smokes.md) · [Camadas em código](../../../config/camadas_geo.php)
 
-A fonte `ambiental_documento` está fechada até a prova real. Aceita PF e PJ, com gate em
-`advocacia.fontes_publicas_liberadas`. É consulta informativa de dados abertos. As certidões
+A fonte `ambiental_documento` foi liberada após a prova real de 24/12/2026. Aceita PF e PJ,
+com gate em `advocacia.fontes_publicas_liberadas`. É consulta informativa de dados abertos. As certidões
 oficiais `ibama_embargos` e `ibama_autuacoes` continuam com seu próprio contrato e preço.
 
 ## Somente leitura
@@ -74,10 +74,48 @@ Sem registros e com alguma falha, o resultado fica `INDETERMINADO` e identifica 
 A soma cobre apenas áreas numéricas de embargos, com contagem das áreas ausentes.
 O comprovante registra os totais observados. Somente as três listas vazias permitem anunciar
 que a busca não encontrou registros. Os canários são informativos para preservar essa entrega.
-TerraBrasilis e Funai antecipam o próximo produto. O SICAR já tem canário próprio.
+TerraBrasilis e Funai também têm canários para o mapa. O SICAR usa o canário do WFS existente.
+
+## Mapa da propriedade
+
+`mapa_propriedade` aceita PF e PJ com `car` e chama `geo_publico / ambiental/mapa`.
+Fechada até a prova real. O SICAR fornece a geometria completa pela camada da UF, com
+`CQL_FILTER=cod_imovel='<CAR>'`. Resposta vazia válida gera `NAO_ENCONTRADO`. Falha, resposta
+de manutenção ou geometria inválida gera `INDETERMINADO` antes dos cruzamentos.
+
+Os embargos do Ibama e ICMBio, unidades de conservação, PRODES e outros CARs usam o polígono
+reduzido a 500 vértices para buscar candidatas. O mapa confere contato com o imóvel original,
+incluindo a borda. Os autos do Ibama são pontos consultados pelo retângulo envolvente e
+conferidos no polígono original. A Funai usa até 25 pontos internos, com união pelo `gid`
+quando publicado. Outros CARs são consultados na mesma camada da UF, excluindo o próprio código.
+
+O mapa calcula a área do imóvel em projeção local centrada na latitude do centroide.
+Mostra as duas áreas quando o SICAR informa a sua e sinaliza divergência acima de 5%.
+Áreas de sobreposição são estimadas pela fração da grade interna (24 × 24) coberta por cada
+feição. Valores abaixo da resolução da grade são identificados na ficha. A chamada espacial
+usa geometria simplificada e a Funai é amostral. Recortes estreitos podem escapar à seleção.
+
+PRODES consulta só camadas cujo `LatLongBoundingBox` publicado no WFS toca o bbox do CAR.
+Os valores do `GetCapabilities` foram conferidos em 24/12/2026 e ficam em
+[camadas_geo.php](../../../config/camadas_geo.php). Bboxes de biomas podem se cruzar.
+Os totais anuais e dos cortes usam união dos pontos cobertos para evitar dupla contagem.
+As datas de detecção em imagem são comparadas com 22/07/2008 e 31/12/2020. Sem data de imagem,
+o ano agregado entra após o corte apenas se for posterior ao ano do marco. Feições de 2008
+sem data são indicadas separadamente. Estimativas e datas orientam a diligência.
+
+Com achado e camada faltante, o bloco devolve `SUCESSO` parcial. Sem achado e com camada
+faltante, devolve `INDETERMINADO`. Cada tema lista a origem que faltou ou o limite atingido.
+O teto padrão é de 40 chamadas em 75 segundos por CAR, incluindo paginação e WMS, com
+`CONSULTAS_GEO_MAPA_MAX_CHAMADAS` e `CONSULTAS_GEO_MAPA_MAX_SEGUNDOS`.
+A ficha registra resumo e seções por tema. O bloco guarda até 500 vértices do CAR e 50
+feições por tema, com até 200 vértices cada. As contagens e estimativas usam toda a relação
+obtida. Geometrias que excedem o limite de redução são sinalizadas e omitidas da visualização.
+O comprovante segue o regime do motor para sucesso e CAR não encontrado.
 
 ## Progresso
 
 - [x] 24/12/2026: leitores, catálogo, canários, provider e consulta por documento com escopo PJ.
-- [ ] Prova real ponta a ponta antes de qualquer liberação. Reiniciar as filas no deploy aprovado.
+- [x] 24/12/2026: prova real de `ambiental_documento` e liberação registrada nos [smokes](smokes.md).
 - [x] 24/12/2026: revisão da entrega parcial, bundle TLS compartilhado e catálogo em `config/camadas_geo.php`.
+- [x] 24/12/2026: cruzamento por CAR, grade de sobreposição, resumo e comprovante do mapa rural.
+- [ ] Prova real do mapa antes de liberar. Reiniciar as filas no deploy aprovado.

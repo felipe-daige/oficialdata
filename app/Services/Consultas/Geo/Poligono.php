@@ -264,7 +264,7 @@ final class Poligono
         return (($b[0] - $a[0]) * ($p[1] - $a[1]) - ($p[0] - $a[0]) * ($b[1] - $a[1])) <=> 0;
     }
 
-    public function simplificado(int $limite = 500): self
+    public function simplificado(int $limite = 500, ?\Closure $verificarPrazo = null): self
     {
         $total = array_sum(array_map('count', array_merge(...$this->partes)));
         if ($total <= $limite) {
@@ -276,6 +276,7 @@ final class Poligono
         $alto = 403;
         $melhor = null;
         for ($passo = 0; $passo < 40; $passo++) {
+            $verificarPrazo?->__invoke();
             $epsilon = ($baixo + $alto) / 2;
             $partes = [];
             foreach ($this->partes as $aneis) {

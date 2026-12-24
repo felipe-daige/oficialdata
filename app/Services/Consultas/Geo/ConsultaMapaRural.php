@@ -53,7 +53,9 @@ final class ConsultaMapaRural
         }
 
         try {
-            $simplificado = $poligono->simplificado();
+            $simplificado = $poligono->simplificado(verificarPrazo: $orcamento->verificarPrazo(...));
+        } catch (LimiteGeoAtingido) {
+            return $this->resposta('indeterminado', 'O limite de tempo foi atingido antes dos cruzamentos do mapa.', [], $orcamento, true);
         } catch (InvalidArgumentException) {
             return $this->resposta('indeterminado', 'O polígono do SICAR excede o limite de simplificação da consulta.', [], $orcamento, true);
         }
@@ -145,7 +147,7 @@ final class ConsultaMapaRural
                     if (count($feicoes) < self::LIMITE_FEICOES) {
                         try {
                             $dados['geometria'] = $geometria instanceof Poligono
-                                ? $geometria->simplificado(200)->geoJson()
+                                ? $geometria->simplificado(200, $orcamento->verificarPrazo(...))->geoJson()
                                 : $geometria;
                         } catch (InvalidArgumentException) {
                             $dados['geometria'] = null;

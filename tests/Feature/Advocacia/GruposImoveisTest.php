@@ -87,6 +87,7 @@ it('reúne os cadastros de imóveis rurais e o benefício do agricultor familiar
         // Detalhe de UMA parcela do SIGEF: entra pelo código da parcela, identificador rural.
         'sigef_detalhes_parcela',
         'car_imovel',
+        'mapa_propriedade',
         'car_demonstrativo',
         'onr_mapa_registro',
         'cafir_imovel',

@@ -582,6 +582,7 @@ class ResultadoDetalhePresenter
         'trt_processos',
         // Vertical imóvel/rural — fontes de DADO, sem veredito de regularidade.
         'pref_sp_valor_referencia',
+        'mapa_propriedade',
         'car_imovel',
         'cafir_imovel',
         'nirf_imovel',
@@ -736,6 +737,7 @@ class ResultadoDetalhePresenter
         // lote 275. `TodaFonteRenderizavelTest` não pegava porque só cobria a ORDEM.
         'trt_processos' => 'TRT-PROC',
         'pref_sp_valor_referencia' => 'VVR',
+        'mapa_propriedade' => 'MAPA-RURAL',
         'car_imovel' => 'CAR',
         'cafir_imovel' => 'CAFIR',
         'sncr_ccir' => 'CCIR',
@@ -1382,6 +1384,7 @@ class ResultadoDetalhePresenter
         'cadastro_quod' => 'O bureau de crédito Quod (base privada)',
         'quod_restritivo_acoes' => 'O bureau de crédito Quod (base privada)',
         'renda_presumida' => 'O bureau de crédito (base privada)',
+        'mapa_propriedade' => 'SICAR, Ibama, ICMBio, Funai e INPE',
         'ambiental_documento' => 'O Ibama e o ICMBio',
         'ibama_embargos' => 'O Instituto Brasileiro do Meio Ambiente (IBAMA)',
         'ibama_debitos' => 'O Instituto Brasileiro do Meio Ambiente (IBAMA)',
@@ -2240,6 +2243,7 @@ class ResultadoDetalhePresenter
                 'mandado_prisao' => $this->blocoMandadoPrisao($dados[$chave]),
                 'pref_sp_ccm',
                 'pref_sp_valor_referencia',
+                'mapa_propriedade',
                 'car_imovel',
                 'cafir_imovel',
                 'sncr_ccir',
@@ -7520,14 +7524,17 @@ class ResultadoDetalhePresenter
             }
         }
 
-        if ($chave === 'ambiental_documento') {
-            $fonte = new \App\Services\Consultas\Fontes\Advocacia\AmbientalDocumentoFonte;
-            foreach ($fonte->fichasComprovante($d) as $secao) {
-                foreach ($secao['itens'] as $item) {
-                    $itens[] = $this->item($item['rotulo'], $item['valor']);
-                }
-                $linhas = $secao['listas'][0]['linhas'];
-                $listas[] = $this->lista($secao['titulo'], $linhas ?: [$secao['meta']]);
+        $fonteComFicha = match ($chave) {
+            'ambiental_documento' => new \App\Services\Consultas\Fontes\Advocacia\AmbientalDocumentoFonte,
+            'mapa_propriedade' => new \App\Services\Consultas\Fontes\Advocacia\MapaPropriedadeFonte,
+            default => null,
+        };
+        foreach ($fonteComFicha?->fichasComprovante($d) ?? [] as $secao) {
+            foreach ($secao['itens'] as $item) {
+                $itens[] = $this->item($item['rotulo'], $item['valor'], $item['nota'] ?? null);
+            }
+            foreach ($secao['listas'] as $lista) {
+                $listas[] = $this->lista($secao['titulo'], $lista['linhas'] ?: [$secao['meta']]);
             }
         }
 

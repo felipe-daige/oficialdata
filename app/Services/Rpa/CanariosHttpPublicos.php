@@ -274,9 +274,7 @@ class CanariosHttpPublicos
                 'provider' => 'geo_publico', 'config' => 'camadas_geo.'.$id.'.url',
                 'tipo' => $camada['tipo'], 'camada' => $camada['camada'], 'campos' => $camada['campos'],
             ];
-            if (! isset($camada['documento'])) {
-                $alvo['slugs'] = [];
-            }
+            $alvo['slugs'] = isset($camada['documento']) ? ['ambiental/documento', 'ambiental/mapa'] : ['ambiental/mapa'];
             if ($camada['tipo'] === 'arcgis') {
                 $alvo['query'] = ['f' => 'json', 'where' => '1=0', 'outFields' => implode(',', $camada['campos']), 'returnGeometry' => 'false'];
             } elseif ($camada['tipo'] === 'wms_ponto') {
