@@ -17,10 +17,11 @@
     if (document.body.dataset.painel && destinos[location.pathname] && location.search === "?estudio=1") {
         const contar = seletor => document.querySelectorAll(seletor).length;
         const quantidades = {
-            itens: document.querySelector(".reportList")?.querySelectorAll("article").length ?? contar("#list .entry"),
+            itens: document.querySelector(".reportList")?.querySelectorAll("article").length
+                ?? document.querySelector(".relPedidos")?.querySelectorAll(".relPedido").length ?? contar("#list .entry"),
             convites: contar(".reportList + h2 + .reportList article"),
             alertas: contar("#avisos > article"),
-            ofertas: contar(".reportOffers article, .studioPlans article"),
+            ofertas: contar(".relCards article, .studioPlans article"),
             paginacao: contar(".pagination"),
         };
         try { sessionStorage.setItem(chave(location.pathname), JSON.stringify(quantidades)); } catch {}
@@ -44,27 +45,36 @@
     const linhas = (total, item) => total ? repetir(total, item) : `<div class="empty">${barra(197)}</div>`;
 
     function relatorios(n) {
+        // Os seis pedidos na ordem da página. O valor de cada um vem da conta.
         const tipos = [
-            ["Essencial", "Cadastro, certidões, processos e restrições de um CPF ou CNPJ em um estado."],
-            ["Completo", "Tudo do Essencial, mais score, negativações e renda estimada para CPF."],
-            ["Busca de Bens", "Indícios de patrimônio e vínculos com até cinco empresas. Cartórios são cobrados à parte."],
-            ["Inquilino", "Crédito, processos de locação e parecer de risco para alugar a uma pessoa ou empresa."],
-            ["Compra de Imóvel", "Matrícula, vendedor e riscos da compra de um imóvel. A taxa do cartório é cobrada à parte."],
+            ["Uma Empresa ou Uma Lista", "Checagem de Empresa", "Dívidas, cobranças, trabalhista e processos", "Por Empresa"],
+            ["Pessoa ou Empresa", "Essencial", "Cadastro, certidões, processos e restrições"],
+            ["Pessoa ou Empresa", "Completo", "O Essencial com score, negativações e renda"],
+            ["Pessoa ou Empresa", "Busca de Bens", "Imóveis, veículos e empresas ligadas"],
+            ["Imóvel", "Compra de Imóvel", "Matrícula, vendedor e riscos da compra"],
+            ["Pessoa ou Empresa", "Inquilino", "Crédito, processos de locação e parecer"],
         ];
-        const pedidos = linhas(n("itens", 20), j => `<article>${alvo(j)}
-            <div><b>${barra(85)}</b><small>${barra(156)}</small></div>
-            <div class="reportActions"><a><span>${barra(76)}</span></a></div></article>`);
+        const cartoes = tipos.slice(0, n("ofertas", tipos.length)).map(([para, nome, texto, rotulo], j) =>
+            `<article class="relCard"><span class="relIco">${caixa(22)}</span>
+            <div class="relNome"><p class="rot"${j ? "" : ' data-curto="Empresa ou Lista"'}><span>${para}</span></p><h3>${nome}</h3></div>${j ? "" : '<span class="selo and relNovo">Novo</span>'}
+            <p class="relDesc">${texto}</p><div class="relPe"><div class="relPreco"><p class="rot">${rotulo || "A Partir de"}</p>
+            <p class="dado">${barra(78)}</p></div>${j ? "" : '<div class="relPrazo"><p class="rot">Pronto em</p><p class="dado">Até 5 Min</p></div>'}
+            <a class="primary relBotao">Pedir</a><span class="relSeta">${icone("arrow")}</span></div></article>`).join("");
+        const total = n("itens", 20);
+        const pedidos = total ? `<div class="relCabeca"><span>Pedido</span><span>Estado</span><span>Pedido em</span><span>Valor</span></div>`
+            + repetir(total, j => `<a class="relPedido"><span class="relIco cinza">${caixa(20)}</span>
+            <span class="relQuem"><span class="dado">${nome(j)}</span><span class="rot">${barra(120)}</span></span>
+            <span class="relEstado">${caixa(96, 28, 99)}</span><span class="relQuando">${barra(96)}</span>
+            <span class="relValor"><span class="dado">${barra(64)}</span></span><span class="relSeta">${icone("arrow")}</span></a>`)
+            : `<div class="empty">${barra(197)}</div>`;
         return {
-            actions: `<a class="secondary"><span>Pedidos (${barra(17)})</span></a>`,
-            intro: "<p>Escolha um relatório e confira o valor final antes de confirmar a compra.</p>",
-            conteudo: `<section class="reportOffers">${tipos.slice(0, n("ofertas", tipos.length)).map(([tipo, texto]) =>
-                `<article><h2>${tipo}</h2><p>${texto}</p>
-                <div class="offerPrice">A partir de<strong>${barra(104)}</strong></div>
-                <a class="primary">Escolher ${tipo}</a></article>`).join("")}</section>
-                <h2 id="pedidos">Meus Pedidos</h2>
-                <div class="reportFilters">${busca("Nome, CPF ou CNPJ")}${selecionar("Todos os relatórios")}${selecionar("Todas as situações")}
-                <label>De <input type="date"></label><label>Até <input type="date"></label><div class="flex"><button class="primary">Filtrar</button></div></div>
-                <div class="reportList">${pedidos}</div>${pagina(n)}`,
+            actions: `<a class="secondary">Meus Pedidos (${barra(17)})</a>`,
+            intro: "<p>Relatórios prontos de uma pessoa, empresa ou imóvel. O valor aparece antes de confirmar.</p>",
+            conteudo: `<section class="relPedir"><h2>Pedir um Relatório</h2><div class="relCards">${cartoes}</div></section>
+                <section id="pedidos" class="relMeus"><div class="relMeusTopo"><h2>Meus Pedidos</h2>
+                <div class="relBusca">${busca("Nome, CPF ou CNPJ")}</div></div>
+                <nav class="relChips"><a aria-current="page">Todos</a><a>Em Andamento</a><a>Prontos</a><a>Com Apontamentos</a></nav>
+                <div class="relPedidos">${pedidos}</div>${pagina(n)}</section>`,
         };
     }
     const filtros = (itens, documento = false) => `<div class="flex" id="chips">${itens.map(([id, texto], j) =>

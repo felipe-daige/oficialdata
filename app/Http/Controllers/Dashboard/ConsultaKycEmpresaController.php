@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\Account;
 use App\Models\ConsultaLote;
@@ -12,10 +11,10 @@ use App\Services\Api\EspecificacaoKycEmpresa;
 use App\Services\Api\ResolvedorAlvoApi;
 use App\Services\Consultas\Exceptions\SaldoInsuficiente;
 use App\Services\Consultas\ExecutarLoteAvulsoService;
-use App\Services\SaldoService;
 use App\Support\Cnpj;
 use App\Support\Consultas\ExigeDeposito;
 use App\Support\Documento;
+use App\Support\Kyc\ChecagemDoLote;
 use App\Support\Kyc\ComposicaoKycEmpresa;
 use App\Support\Kyc\MatrizKycEmpresa;
 use App\Support\Kyc\PrecoKyc;
@@ -28,15 +27,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * KYC de empresa na tela: cola a lista de CNPJ, marca as partes, um KYC por CNPJ.
+ * KYC de empresa na tela, a Checagem de Empresa do Estúdio: a lista de CNPJ, um KYC por CNPJ.
  *
  * Não debita por conta própria: entrega os alvos ao {@see ExecutarLoteAvulsoService} com a opção `kyc`,
  * a mesma da API, então preço (`PrecoKyc`, faixa por volume), rateio, estorno e prazo por CNPJ são um só.
  */
 class ConsultaKycEmpresaController extends Controller
 {
-    use RespondeAjax;
-
     public const CODIGO = 'kyc_empresa';
 
     public const MAX_CNPJS = 1000;
@@ -70,26 +67,48 @@ class ConsultaKycEmpresaController extends Controller
         return $catalogo->abertaPara($catalogo->porSlug(EspecificacaoKycEmpresa::SLUG), $user->accountOwner()->ownedAccount);
     }
 
-    public function index(Request $request, SaldoService $saldo)
+    /** A tela antiga virou a gaveta da Checagem de Empresa, em Relatórios do Estúdio. */
+    public function index()
     {
         abort_unless(self::liberada(Auth::user()), 404);
-        $conta = $this->conta();
 
-        $dados = [
-            'kit' => PlanoCatalog::forCodigo(self::CODIGO),
-            'partes' => self::PARTES,
-            'precos' => collect(self::PARTES)->map(fn ($r, $parte) => $this->preco->cotar($conta, [$parte]))->all(),
-            'precoPacote' => $this->preco->cotar($conta),
-            'saldoReais' => $saldo->getBalance(Auth::user()),
-            'maximo' => self::MAX_CNPJS,
-        ];
-        $view = 'autenticado.consulta.kyc-empresa';
+        return redirect()->to(route('app.relatorios.historico', ['estudio' => 1]).'#checagem');
+    }
 
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $dados)->render())->header('Content-Type', 'text/html');
+    /**
+     * O lote da Checagem no Estúdio: contagem por estado, a lista de empresas e o detalhe da escolhida.
+     * Só lê o lote ({@see ChecagemDoLote}); o laudo é o Resultado do lote, o mesmo das consultas.
+     */
+    public function resultado(Request $request, int $lote)
+    {
+        abort_unless(self::liberada(Auth::user()), 404);
+        app(EstudioController::class)->conta();
+        $lote = ChecagemDoLote::daTela((int) Auth::id())->findOrFail($lote);
+        $empresas = ChecagemDoLote::empresas($lote, detalhe: true);
+        $contagem = array_fill_keys(array_keys(ChecagemDoLote::ESTADOS), 0);
+        foreach ($empresas as $empresa) {
+            $contagem[$empresa['estado']]++;
         }
+        $aberto = ChecagemDoLote::aberto($lote);
+        $quantidade = max((int) $lote->total_participantes, count($empresas));
+        // A empresa que o lote ainda não começou também está em curso.
+        $contagem['checando'] += $aberto ? $quantidade - count($empresas) : 0;
+        $cobrado = round((float) $lote->creditos_cobrados, 2);
+        $escolhida = collect($empresas)->firstWhere('chave', (string) $request->query('empresa')) ?? $empresas[0] ?? null;
 
-        return view('autenticado.layouts.app', ['initialView' => $view] + $dados);
+        return response()->view('autenticado.investigacao.checagem', [
+            'lote' => $lote,
+            'quantidade' => $quantidade,
+            'empresas' => $empresas,
+            'escolhida' => $escolhida,
+            'contagem' => $contagem,
+            'aberto' => $aberto,
+            'cobrado' => $cobrado,
+            'devolvido' => round($lote->totalEstornado(), 2),
+            // O lote guarda o débito inteiro: o preço de cada CNPJ (faixa de volume, fonte fora do ar) não fica gravado.
+            'porEmpresa' => $quantidade === 1 ? $cobrado : null,
+            'laudo' => ! $aberto && $lote->status !== ConsultaLote::STATUS_ERRO && $lote->resultados()->exists(),
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     /** O mesmo preço do débito. Não grava nem cobra. */
@@ -186,7 +205,7 @@ class ConsultaKycEmpresaController extends Controller
                 .' e há R$ '.number_format($e->saldoDisponivel, 2, ',', '.').'.'], 402);
         }
 
-        return response()->json(['success' => true, 'redirect_url' => route('app.consulta.lote.show', ['id' => $loteId])]);
+        return response()->json(['success' => true, 'redirect_url' => route('app.consulta.kyc.resultado', ['lote' => $loteId])]);
     }
 
     private function conta(): Account

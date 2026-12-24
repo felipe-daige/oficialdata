@@ -6,9 +6,12 @@ use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Jobs\Relatorios\GerarRelatorioJob;
 use App\Models\Cliente;
+use App\Models\ConsultaLote;
 use App\Models\Participante;
 use App\Models\RelatorioPedido;
+use App\Models\SaldoTransacao;
 use App\Models\User;
+use App\Services\Consultas\BuscaHistorico;
 use App\Services\Entitlements\EntitlementService;
 use App\Services\Investigacao\FichaCadastralPublica;
 use App\Services\Relatorios\ComposicaoEssencial;
@@ -20,11 +23,14 @@ use App\Support\BuscaAlvos;
 use App\Support\Consultas\AcordoComercial;
 use App\Support\Cpf;
 use App\Support\Documento;
+use App\Support\Kyc\ChecagemDoLote;
+use App\Support\Kyc\PrecoKyc;
 use App\Support\MunicipiosIbge;
 use App\Support\Planos\EscadaPlanos;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -41,6 +47,9 @@ class RelatoriosController extends Controller
     private const VIEW = 'autenticado.relatorios.index';
 
     private const LAYOUT = 'autenticado.layouts.app';
+
+    /** Chips de Meus Pedidos: valor do parâmetro => rótulo. */
+    private const SITUACOES = ['andamento' => 'Em Andamento', 'prontos' => 'Prontos', 'apontamentos' => 'Com Apontamentos'];
 
     public function __construct(
         private RelatorioPedidoService $pedidos,
@@ -106,9 +115,8 @@ class RelatoriosController extends Controller
     public function historico(Request $request)
     {
         abort_unless(RelatorioPedidoService::liberadoPara($this->ator()), 403);
-        $estudio = $request->boolean('estudio');
-        if ($estudio) {
-            app(EstudioController::class)->conta();
+        if ($request->boolean('estudio')) {
+            return $this->historicoEstudio($request);
         }
         $filtros = $request->validate([
             'busca' => 'nullable|string|max:100',
@@ -117,10 +125,9 @@ class RelatoriosController extends Controller
             'data_inicio' => 'nullable|date_format:Y-m-d',
             'data_fim' => ['nullable', 'date_format:Y-m-d', ...($request->filled('data_inicio') ? ['after_or_equal:data_inicio'] : [])],
         ]);
-        $query = RelatorioPedido::where('user_id', $this->owner()->id)
-            ->when(! RelatorioPedidoService::completoLiberado($this->ator()), fn ($q) => $q->where('tipo', '!=', 'completo'));
+        $query = $this->pedidosDaConta();
         if ($busca = trim($filtros['busca'] ?? '')) {
-            \App\Services\Consultas\BuscaHistorico::campos($query, ['nome_informado', 'dados_identificacao->nome', 'documento'], $busca);
+            BuscaHistorico::campos($query, ['nome_informado', 'dados_identificacao->nome', 'documento'], $busca);
         }
         foreach (['tipo', 'status'] as $campo) {
             if (! empty($filtros[$campo])) {
@@ -132,39 +139,13 @@ class RelatoriosController extends Controller
                 $query->whereRaw("(created_at AT TIME ZONE 'UTC' AT TIME ZONE 'America/Sao_Paulo')::date {$operador} ?", [$filtros[$campo]]);
             }
         }
-        if ($estudio) {
-            $query->paraListagem()->addSelect(['created_at', 'preco_cobrado', 'estornado_em']);
-        }
         $paginacao = $query->latest('id')->paginate(20)->withQueryString();
         $data = [
-            'historico' => $paginacao->getCollection()->map($estudio
-                ? $this->pedidos->resumoParaTela(...)
-                : $this->pedidos->paraTela(...))->all(),
+            'historico' => $paginacao->getCollection()->map($this->pedidos->paraTela(...))->all(),
             'paginacao' => $paginacao,
             'filtros' => $filtros,
             'tipos' => array_filter(RelatorioPedido::TIPOS, fn ($tipo) => ($tipo !== 'completo' || RelatorioPedidoService::completoLiberado($this->ator())), ARRAY_FILTER_USE_KEY),
         ];
-        if ($estudio) {
-            if ($paginacao->currentPage() > $paginacao->lastPage()) {
-                return redirect()->to($paginacao->url($paginacao->lastPage()));
-            }
-
-            $data['descontoRelatoriosPct'] = $this->descontoRelatorios($this->owner());
-            $paginacao->fragment('pedidos');
-            $data['ofertas'] = array_filter([
-                'essencial' => (float) config('relatorios.precos.essencial'),
-                'completo' => RelatorioPedidoService::completoLiberado($this->ator())
-                    ? (float) config('relatorios.precos.completo') : null,
-                'bens' => RelatorioPedidoService::bensLiberado($this->ator())
-                    ? (float) config('relatorios.bens.precos.base', 49) : null,
-                'inquilino' => RelatorioPedidoService::inquilinoLiberado($this->ator())
-                    ? min((float) config('relatorios.inquilino.precos.PF', 29), (float) config('relatorios.inquilino.precos.PJ', 39)) : null,
-                'imovel' => \App\Services\Relatorios\PedidoRelatorioImovel::liberadoPara($this->ator())
-                    ? (float) config('relatorios.imovel.precos.base', 129) : null,
-            ], fn ($preco) => $preco !== null);
-
-            return response()->view('autenticado.investigacao.relatorios', $data)->header('Cache-Control', 'private, no-store');
-        }
         $view = 'autenticado.relatorios.historico';
 
         if ($this->isAjaxRequest($request)) {
@@ -172,6 +153,187 @@ class RelatoriosController extends Controller
         }
 
         return view(self::LAYOUT, array_merge(['initialView' => $view], $data));
+    }
+
+    /**
+     * Relatórios no Estúdio: o que dá para pedir e Meus Pedidos, uma lista só com os relatórios e as
+     * Checagens de Empresa, filtrada pela busca e pela situação.
+     */
+    private function historicoEstudio(Request $request)
+    {
+        app(EstudioController::class)->conta();
+        $filtros = $request->validate([
+            'busca' => 'nullable|string|max:100',
+            'situacao' => ['nullable', Rule::in(array_keys(self::SITUACOES))],
+        ]);
+        $busca = trim($filtros['busca'] ?? '');
+        $situacao = $filtros['situacao'] ?? null;
+        $checagem = $this->owner()->ownedAccount !== null && ConsultaKycEmpresaController::liberada($this->ator());
+        // O lote é de quem pediu, como na tela do resultado.
+        $atorId = (int) Auth::id();
+
+        $relatorios = $this->pedidosDaConta()
+            ->when($busca !== '', fn ($q) => BuscaHistorico::campos($q, ['nome_informado', 'dados_identificacao->nome', 'documento'], $busca))
+            ->when($situacao === 'andamento', fn ($q) => $q->whereIn('status', RelatorioPedido::ABERTOS))
+            ->when(in_array($situacao, ['prontos', 'apontamentos'], true), fn ($q) => $q->where('status', RelatorioPedido::STATUS_PRONTO))
+            ->when($situacao === 'apontamentos', fn ($q) => $q->whereIn('semaforo', [RelatorioPedido::SEMAFORO_AMARELO, RelatorioPedido::SEMAFORO_VERMELHO]))
+            ->toBase()->selectRaw("'relatorio' as origem, id, created_at");
+        $uniao = $relatorios;
+        if ($checagem) {
+            $lotes = ChecagemDoLote::daTela($atorId)
+                ->when($busca !== '', fn ($q) => $q->where(fn ($q) => $q
+                    ->whereExists(fn ($e) => BuscaHistorico::campos($e->from('consulta_resultados')
+                        ->whereColumn('consulta_resultados.consulta_lote_id', 'consulta_lotes.id'),
+                        ['consulta_resultados.alvo_documento', 'consulta_resultados.resultado_dados->razao_social'], $busca))
+                    ->orWhereExists(fn ($e) => BuscaHistorico::campos($e->from('consulta_lote_participantes')
+                        ->join('participantes', 'participantes.id', '=', 'consulta_lote_participantes.participante_id')
+                        ->whereColumn('consulta_lote_participantes.consulta_lote_id', 'consulta_lotes.id'),
+                        ['participantes.documento', 'participantes.razao_social'], $busca))))
+                ->when($situacao === 'andamento', fn ($q) => $q->whereIn('status', [ConsultaLote::STATUS_PENDENTE, ConsultaLote::STATUS_PROCESSANDO]))
+                ->when($situacao === 'prontos', fn ($q) => $q->whereIn('status', ConsultaLote::successfulStatuses()));
+            if ($situacao === 'apontamentos') {
+                // O veredito sai do resultado de cada empresa, que não é coluna: conta em PHP, com cache por lote.
+                $comApontamentos = collect(ChecagemDoLote::contagens((clone $lotes)->get()))->filter(fn ($c) => $c['com'] > 0)->keys();
+                $lotes->whereKey($comApontamentos);
+            }
+            $uniao = $relatorios->unionAll($lotes->toBase()->selectRaw("'checagem' as origem, id, created_at"));
+        }
+        $paginacao = DB::query()->fromSub($uniao, 'pedidos')->orderByDesc('created_at')->orderByDesc('id')
+            ->paginate(20)->withQueryString()->fragment('pedidos');
+        if ($paginacao->currentPage() > $paginacao->lastPage()) {
+            return redirect()->to($paginacao->url($paginacao->lastPage()));
+        }
+
+        $pagina = collect($paginacao->items());
+        $doRelatorio = $this->pedidosDaConta()->whereKey($pagina->where('origem', 'relatorio')->pluck('id'))->paraListagem()
+            ->addSelect(['created_at', 'preco_cobrado', 'estornado_em', 'semaforo'])->get()->keyBy('id');
+        $doLote = ConsultaLote::whereKey($pagina->where('origem', 'checagem')->pluck('id'))->get()->keyBy('id');
+        $contagens = ChecagemDoLote::contagens($doLote);
+        $devolvidos = SaldoTransacao::where('source_type', ConsultaLote::class)->whereIn('source_id', $doLote->keys())
+            ->where('type', 'consulta_refund')->groupBy('source_id')->selectRaw('source_id, sum(amount) as total')->pluck('total', 'source_id');
+
+        $desconto = $this->descontoRelatorios($this->owner());
+
+        return response()->view('autenticado.investigacao.relatorios', [
+            'cartoes' => $this->cartoesEstudio($checagem, $desconto),
+            'pedidos' => $pagina->map(fn ($item) => $item->origem === 'relatorio'
+                ? $this->linhaRelatorio($doRelatorio[$item->id])
+                : $this->linhaChecagem($doLote[$item->id], $contagens[$item->id], (float) ($devolvidos[$item->id] ?? 0)))->all(),
+            'paginacao' => $paginacao,
+            'busca' => $busca,
+            'situacao' => $situacao,
+            'situacoes' => self::SITUACOES,
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    private function pedidosDaConta(): \Illuminate\Database\Eloquent\Builder
+    {
+        return RelatorioPedido::where('user_id', $this->owner()->id)
+            ->when(! RelatorioPedidoService::completoLiberado($this->ator()), fn ($q) => $q->where('tipo', '!=', 'completo'));
+    }
+
+    /**
+     * Os cartões de Pedir um Relatório. A Checagem abre a gaveta na própria página; os outros, o
+     * formulário de sempre. O preço é o mesmo que o pedido cobra.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function cartoesEstudio(bool $checagem, float $desconto): array
+    {
+        $ator = $this->ator();
+        $ofertas = [
+            'checagem' => $checagem ? ['Uma Empresa ou Uma Lista', 'Checagem de Empresa', 'Dívidas, cobranças, trabalhista e processos',
+                app(PrecoKyc::class)->cotar($this->owner()->ownedAccount)] : null,
+            'essencial' => ['Pessoa ou Empresa', 'Essencial', 'Cadastro, certidões, processos e restrições',
+                (float) config('relatorios.precos.essencial')],
+            'completo' => RelatorioPedidoService::completoLiberado($ator) ? ['Pessoa ou Empresa', 'Completo',
+                'O Essencial com score, negativações e renda', (float) config('relatorios.precos.completo')] : null,
+            'bens' => RelatorioPedidoService::bensLiberado($ator) ? ['Pessoa ou Empresa', 'Busca de Bens',
+                'Imóveis, veículos e empresas ligadas', (float) config('relatorios.bens.precos.base', 49)] : null,
+            'imovel' => \App\Services\Relatorios\PedidoRelatorioImovel::liberadoPara($ator) ? ['Imóvel', 'Compra de Imóvel',
+                'Matrícula, vendedor e riscos da compra', (float) config('relatorios.imovel.precos.base', 129)] : null,
+            'inquilino' => RelatorioPedidoService::inquilinoLiberado($ator) ? ['Pessoa ou Empresa', 'Inquilino',
+                'Crédito, processos de locação e parecer', min((float) config('relatorios.inquilino.precos.PF', 29),
+                    (float) config('relatorios.inquilino.precos.PJ', 39))] : null,
+        ];
+        $cartoes = [];
+        foreach (array_filter($ofertas) as $tipo => [$para, $nome, $descricao, $preco]) {
+            $kyc = $tipo === 'checagem';
+            $desconto = $kyc ? 0.0 : max(0.0, min(100.0, $desconto));
+            $cartoes[] = [
+                'tipo' => $tipo, 'para' => $para, 'nome' => $nome, 'descricao' => $descricao,
+                // No celular a linha divide espaço com o preço.
+                'curto' => $kyc ? 'Empresa ou Lista' : null,
+                'rotulo' => $kyc ? 'Por Empresa' : 'A Partir de',
+                'preco' => round($preco * (1 - $desconto / 100), 2),
+                'original' => $desconto > 0 ? $preco : null,
+                'href' => $kyc ? '#checagem' : route('app.relatorios.index', ['tipo' => $tipo, 'estudio' => 1]),
+            ];
+        }
+
+        return $cartoes;
+    }
+
+    /** @return array<string, mixed> */
+    private function linhaRelatorio(RelatorioPedido $pedido): array
+    {
+        $expirado = data_get($pedido->composicao, 'retencao.excluido_em') !== null;
+        [$selo, $tom] = match (true) {
+            $pedido->tipo === 'imovel' && $pedido->aberto() && $pedido->etapa === RelatorioPedido::ETAPA_IDENTIFICACAO => ['Esperando o Cartório', 'warn'],
+            $pedido->status === RelatorioPedido::STATUS_FILA => ['Na Fila', 'and'],
+            $pedido->status === RelatorioPedido::STATUS_PROCESSANDO => ['Em Andamento', 'and'],
+            $pedido->status === RelatorioPedido::STATUS_AGUARDANDO_DADOS => ['Aguardando Dados', 'warn'],
+            $pedido->status === RelatorioPedido::STATUS_VIGIANDO => ['Vigiando', 'and'],
+            $pedido->status !== RelatorioPedido::STATUS_PRONTO => ['Não Concluído', 'warn'],
+            $expirado => ['PDF Expirado', 'cz'],
+            $pedido->semaforo === RelatorioPedido::SEMAFORO_VERMELHO => ['Alto Risco', 'bad'],
+            $pedido->semaforo === RelatorioPedido::SEMAFORO_AMARELO => ['Atenção', 'warn'],
+            default => ['Pronto', 'ok'],
+        };
+        $tipo = [
+            'completo' => 'Completo', 'essencial' => 'Essencial', 'bens' => 'Busca de Bens',
+            'inquilino' => 'Inquilino', 'imovel' => 'Compra de Imóvel',
+        ][$pedido->tipo] ?? 'Essencial';
+        $nome = (string) (($pedido->dados_identificacao ?? [])['nome'] ?? $pedido->nome_informado ?? '');
+
+        return [
+            'icone' => $pedido->tipo,
+            'nome' => \App\Support\Pdf\TextoComprovante::nome($nome) ?: $pedido->documentoFormatado(),
+            'tipo' => implode(', ', array_filter([
+                $tipo,
+                data_get($pedido->composicao, 'socio_anexo.pedido_origem_id') !== null ? 'Anexo de Sócio' : null,
+                data_get($pedido->composicao, 'cobertura_entregue.parcial') ? 'Entrega Parcial' : null,
+            ])),
+            'selo' => $selo, 'tom' => $tom,
+            'quando' => ChecagemDoLote::quando($pedido->created_at),
+            'valor' => 'R$ '.number_format((float) $pedido->preco_cobrado, 2, ',', '.'),
+            'devolvido' => $pedido->estornado_em !== null ? 'Valor Devolvido' : null,
+            'href' => route('app.relatorios.index', ['pedido' => $pedido->id, 'estudio' => 1]),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function linhaChecagem(ConsultaLote $lote, array $contagem, float $devolvido): array
+    {
+        $quantidade = max((int) $lote->total_participantes, $contagem['total']);
+        $prontas = $contagem['com'] + $contagem['sem'] + $contagem['incompleta'];
+        [$selo, $tom] = match (true) {
+            ChecagemDoLote::aberto($lote) => [$quantidade === 1 ? 'Checando' : "{$prontas} de {$quantidade} Prontas", 'and'],
+            $contagem['com'] > 0 => ChecagemDoLote::ESTADOS['com'],
+            $contagem['incompleta'] > 0 || $contagem['total'] === 0 => ChecagemDoLote::ESTADOS['incompleta'],
+            default => ChecagemDoLote::ESTADOS['sem'],
+        };
+
+        return [
+            'icone' => 'checagem',
+            'nome' => $quantidade === 1 && $contagem['nome'] ? $contagem['nome'] : 'Checagem de '.$quantidade.($quantidade === 1 ? ' Empresa' : ' Empresas'),
+            'tipo' => 'Checagem de Empresa',
+            'selo' => $selo, 'tom' => $tom,
+            'quando' => ChecagemDoLote::quando($lote->created_at),
+            'valor' => 'R$ '.number_format((float) $lote->creditos_cobrados, 2, ',', '.'),
+            'devolvido' => $devolvido > 0 ? 'R$ '.number_format($devolvido, 2, ',', '.').' Devolvido' : null,
+            'href' => route('app.consulta.kyc.resultado', ['lote' => $lote->id]),
+        ];
     }
 
     /** Só lê o catálogo e a saúde local: não consulta fontes externas. */

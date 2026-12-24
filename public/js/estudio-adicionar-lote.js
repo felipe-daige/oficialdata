@@ -11,7 +11,7 @@ const apoio = estado => estado.caso ? "Caso " + (nome(estado.caso.nome) || estad
 
 // Leia apenas as colunas de documentos de uma planilha, sem enviar o arquivo.
 // Aspas duplas podem proteger vírgulas, delimitadores e quebras de linha.
-function planilha(conteudo) {
+export function planilha(conteudo) {
   const texto = conteudo.replace(/^\uFEFF/, "").trim().replace(/\r\n?/g, "\n");
   const primeira = texto.split("\n", 1)[0].replace(/"(?:[^"]|"")*"/g, "");
   const separador = primeira.includes("\t") ? "\t" : primeira.includes(";") ? ";" : ",";
