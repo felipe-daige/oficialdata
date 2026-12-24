@@ -43,7 +43,7 @@
         <div class="kyc-cartao" aria-live="polite">
             <p class="kyc-total" id="kyc-por-cnpj">{{ \App\Support\Dinheiro::brl($precoPacote) }} por CNPJ</p>
             <p id="kyc-total" class="kyc-sub">Cole a lista para ver o total.</p>
-            <p class="kyc-sub">Saldo: {{ \App\Support\Dinheiro::brl($saldoReais) }}. O que não for consultado em 5 minutos volta para o saldo.</p>
+            <p class="kyc-sub">Saldo: {{ \App\Support\Dinheiro::brl($saldoReais) }}. Cada CNPJ tem 5 minutos a partir do início do processamento dele; o que não for consultado nesse prazo volta para o saldo.</p>
             <p class="kyc-erro" id="kyc-erro" role="alert" hidden></p>
             <button type="submit" class="kyc-botao" id="kyc-executar" disabled>Consultar</button>
         </div>

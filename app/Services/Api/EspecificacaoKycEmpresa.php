@@ -140,7 +140,7 @@ class EspecificacaoKycEmpresa extends EspecificacaoApiBase implements Especifica
                 'titulo' => 'Parte sem resposta não é cobrada',
                 'nivel' => 'info',
                 'paragrafos' => [
-                    'Cada CNPJ tem prazo de 5 minutos. O que não responder a tempo, ou falhar na origem, sai como '
+                    'Cada CNPJ tem prazo de 5 minutos, contados do início do processamento dele. O que não responder a tempo, ou falhar na origem, sai como '
                         .'`nao_consultado` e o valor da parte volta ao saldo. Parte sem resposta nunca vira "nada consta".',
                 ],
             ],

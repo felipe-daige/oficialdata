@@ -186,7 +186,7 @@ final class PlanoCatalog
             [
                 'codigo' => 'kyc_empresa',
                 'nome' => 'KYC de empresa',
-                'descricao' => 'Processos, cobranças, dívidas e débito trabalhista do CNPJ em até 5 minutos',
+                'descricao' => 'Processos, cobranças, dívidas e débito trabalhista do CNPJ, com 5 minutos por CNPJ a partir do início do processamento dele',
                 'consultas_incluidas' => ComposicaoKycEmpresa::fontes(),
                 'etapas' => [
                     ['numero' => 1, 'chave' => 'inicializacao', 'label' => 'Preparando consulta'],
