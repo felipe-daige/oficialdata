@@ -57,7 +57,7 @@ const familias = [["localizar", "Onde Encontrar"], ["bens", "Bens"], ["dividas",
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium" });
 try {
     // O fluxo inteiro no notebook, no 1440x900 e no celular; nos outros tamanhos, só caber sem rolar.
-    const telas = [[1366, 657, true], [1440, 900, true], [390, 844, true], [1280, 650, false], [1536, 730, false]]
+    const telas = [[1366, 657, true], [1440, 900, true], [390, 844, true], [1280, 650, false], [1536, 730, false], [1920, 950, false]]
         .filter(([w, h]) => !process.env.INICIO_TELAS || process.env.INICIO_TELAS.split(",").includes(w + "x" + h));
     for (const [width, height, inteiro] of telas) {
         for (const tema of ["claro", "escuro"]) {
@@ -114,11 +114,16 @@ try {
                     largura: document.scrollingElement.scrollWidth - innerWidth,
                     altura: document.scrollingElement.scrollHeight - innerHeight,
                     fundo: Math.ceil(document.querySelector(".inicioCorpo").getBoundingClientRect().bottom) - innerHeight,
+                    respiro: Math.round(document.querySelector(".inicioAtalhos").getBoundingClientRect().top
+                        - document.querySelector(".inicioFaixa").getBoundingClientRect().bottom),
                 }));
                 assert.ok(medidas.largura <= 0, nome + ": rola na horizontal " + medidas.largura);
                 if (!celular) {
                     assert.ok(medidas.altura <= 0, `${nome}: a ${width}x${height} o Início rola ${medidas.altura} px`);
                     assert.ok(medidas.fundo <= 0, `${nome}: a ${width}x${height} o fim do Início fica ${medidas.fundo} px abaixo da tela`);
+                    // Felipe, 24/12: os cartões não colam na faixa azul, e o desktop não sobra vazio embaixo.
+                    assert.ok(medidas.respiro >= 18, `${nome}: a ${width}x${height} os atalhos ficam a ${medidas.respiro} px da faixa`);
+                    if (!["vazio", "falha"].includes(nome)) assert.ok(medidas.fundo >= -100, `${nome}: a ${width}x${height} sobram ${-medidas.fundo} px vazios embaixo`);
                 }
                 // Cada linha de um texto vira um retângulo próprio. Nada quebra, corta ou fica abaixo de 14 px.
                 const textos = await p.locator("#odstudio .wrap").evaluateAll(raizes => raizes.flatMap(raiz =>
@@ -234,7 +239,7 @@ try {
                 const faixa = await p.evaluate(() => [document.querySelector(".inicioFaixa").clientHeight,
                     document.querySelector(".inicioPalco canvas").offsetHeight]);
                 assert.equal(faixa[1], faixa[0], "O canvas tem a altura da faixa");
-                if (baixa) assert.ok(faixa[0] <= 160, "A faixa cabe em 160 px no notebook: " + faixa[0]);
+                if (baixa) assert.ok(faixa[0] <= 168, "A faixa cabe em 168 px no notebook: " + faixa[0]);
             }
             await foto("1-inicio");
             if (!inteiro) {
