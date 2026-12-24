@@ -76,7 +76,7 @@ it('põe as fontes de registro num grupo que não promete propriedade rural', fu
     ]);
 });
 
-it('mantém no grupo rural só o que exige identificador de imóvel rural', function () use ($fontesDoGrupo) {
+it('reúne os cadastros de imóveis rurais e o benefício do agricultor familiar', function () use ($fontesDoGrupo) {
     expect(config('advocacia.grupos.imoveis_rural.label'))->toBe('Imóvel rural');
 
     // `onr_mapa_registro` é do ONR como as três de registro, mas só aceita `car`
@@ -92,6 +92,7 @@ it('mantém no grupo rural só o que exige identificador de imóvel rural', func
         'cafir_imovel',
         'nirf_imovel',
         'sncr_ccir',
+        'garantia_safra',
     ]);
 });
 

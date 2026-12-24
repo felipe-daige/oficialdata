@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 24/12/2026 | [Garantia-Safra](provedores/cgu/README.md#garantia-safra) por CPF ou NIS na CGU, com totais parciais identificados e ausência por tipo de documento. Fonte fechada até a prova real por CPF.
 - [x] 24/12/2026 | [Início novo no Estúdio](produtos/investigacao/README.md#início): busca, 12 atalhos com o selo, Continuar de Onde Parou e O Que Mudou, sem rolar a 1440x900. A Rede de Descobertas saiu.
 - [x] 24/12/2026 | [Acompanhar Pessoa ou Empresa no Estúdio](produtos/consulta-cnpj/README.md#monitoramento-no-estúdio): a gaveta única ganha o modo acompanhar, com CPF ou CNPJ também em conta sem empresa própria, preço por mês no rodapé canônico, Mudar na gaveta de detalhes e a linha nova na lista sem recarregar.
 - [x] 24/12/2026 | Testes da main verdes de novo no Estúdio, em Consultas, em Planos e na concorrência de [Adicionar Alvo](produtos/investigacao/README.md#adicionar-alvo): massa e amostras acompanham as regras novas; trilho a 390 px e campo com teclado corrigidos.

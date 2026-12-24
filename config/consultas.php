@@ -3659,6 +3659,7 @@ return [
         'cepim' => 'integridade',
         'leniencia' => 'integridade',
         'ceaf' => 'integridade',
+        'garantia_safra' => 'imoveis',
         'tce_sp_apenados' => 'integridade',
         'protestos' => 'passivo',
         'cadin_nacional' => 'passivo',
@@ -4009,6 +4010,7 @@ return [
         'cgu_cnc_agente_publico' => 'CGU: Certidão Correcional de agente público',
         'cepim' => 'CEPIM (entidades privadas impedidas)',
         'leniencia' => 'Acordos de Leniência (CGU)',
+        'garantia_safra' => 'Portal da Transparência: Garantia-Safra',
         'ceaf' => 'CEAF (expulsões da administração federal)',
         'tce_sp_apenados' => 'TCE-SP: Certidão de Apenados',
         // "Nacionais" no rótulo é o que separa esta da irmã paulista na vitrine: as duas viviam
@@ -5216,6 +5218,7 @@ return [
         'cgu_cnc_agente_publico' => (float) env('CONSULTA_CREDITOS_CGU_CNC_AGENTE_PUBLICO', 1.00),
         'cepim' => (float) env('CONSULTA_CREDITOS_CEPIM', 1.00),
         'leniencia' => (float) env('CONSULTA_CREDITOS_LENIENCIA', 1.00),
+        'garantia_safra' => (float) env('CONSULTA_CREDITOS_GARANTIA_SAFRA', 1.00),
         'ceaf' => (float) env('CONSULTA_CREDITOS_CEAF', 1.00),
         // Custo real R$ 0,28 (R$ 0,24 + R$ 0,04 de adicional por chamada, painel 2026-07-29) — o
         // único slug do vertical com adicional. Venda no padrão de R$ 1,00.
