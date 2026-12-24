@@ -2,6 +2,7 @@
 
 namespace App\Services\Consultas\Geo;
 
+use App\Support\Egresso\CadeiaIncompleta;
 use GuzzleHttp\Exception\TransferException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -22,9 +23,12 @@ abstract class LeitorGeo
 
     public static function opcoesTls(string $url): array
     {
-        return parse_url($url, PHP_URL_HOST) === 'geoserver.funai.gov.br'
-            ? ['verify' => __DIR__.'/sectigo-ov-r36.pem']
-            : [];
+        if (parse_url($url, PHP_URL_HOST) === 'geoserver.funai.gov.br'
+            && ($bundle = CadeiaIncompleta::bundle('funai')) !== null) {
+            return ['verify' => $bundle];
+        }
+
+        return [];
     }
 
     protected function ler(array $params, bool $post = false): array

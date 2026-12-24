@@ -27,3 +27,7 @@ Custo nas origens de R$ 0,00. Amostras gratuitas obtidas por HTTP e reduzidas pa
 
 A prova real ponta a ponta de `ambiental_documento` ainda está pendente. A consulta por raiz
 separa os registros por estabelecimento na apresentação.
+
+- **Revisão do PR #819.** O intermediário R36 é idêntico ao versionado no RPA. O leitor
+  e o canário passaram a somá-lo ao bundle do sistema. A revisão tem validação local e
+  a nova prova de rede fica para a homologação.

@@ -3,11 +3,11 @@
 namespace App\Services\Rpa;
 
 use App\Services\Consultas\FonteRegistry;
-use App\Services\Consultas\Geo\LeitorGeo;
 use App\Services\Consultas\Geo\LeitorWmsPonto;
 use App\Services\Consultas\PortalTransparencia\EndpointCgu;
 use App\Services\Consultas\Providers\GeoSampaProvider;
 use App\Services\Consultas\Providers\MptCertidoesProvider;
+use App\Support\Egresso\CadeiaIncompleta;
 use App\Support\Egresso\Egresso;
 use App\Support\Egresso\Saida;
 use App\Support\Monitoramento\TribunalCnj;
@@ -353,8 +353,10 @@ class CanariosHttpPublicos
                 // `user_agent`, nunca `cabecalhos`: `withHeaders` soma ao UA e manda os dois (Cloudflare 403).
                 ->withUserAgent($spec['user_agent'] ?? 'Mozilla/5.0')
                 ->withOptions(['allow_redirects' => false, 'stream' => true, 'read_timeout' => 5]);
-            if ($spec['tipo'] === 'wms_ponto') {
-                $http->withOptions(LeitorGeo::opcoesTls($base));
+            if ($spec['tipo'] === 'wms_ponto'
+                && parse_url($base, PHP_URL_HOST) === 'geoserver.funai.gov.br'
+                && ($bundle = CadeiaIncompleta::bundle('funai')) !== null) {
+                $http->withOptions(['verify' => $bundle]);
             }
             if (isset($spec['ponto_egresso'])) {
                 $saida = Egresso::para($spec['ponto_egresso']);

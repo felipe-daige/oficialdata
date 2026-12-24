@@ -3,6 +3,7 @@
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Geo\LeitorGeo;
 use App\Services\Rpa\CanariosHttpPublicos;
+use App\Support\Egresso\CadeiaIncompleta;
 
 uses(Tests\TestCase::class);
 
@@ -27,8 +28,8 @@ it('mede os quatro contratos sem documento e sem bloquear as bases restantes', f
 it('usa o intermediário só na Funai e preserva a validação', function () {
     $url = config('consultas.camadas_geo.funai_tis.url');
     $arquivo = LeitorGeo::opcoesTls($url)['verify'];
-    expect(is_file($arquivo))->toBeTrue()
-        ->and(openssl_x509_parse(file_get_contents($arquivo))['subject']['CN'])->toContain('Sectigo')
+    expect($arquivo)->toBe(CadeiaIncompleta::bundle('funai'))
+        ->and(is_file($arquivo))->toBeTrue()
         ->and(LeitorGeo::opcoesTls(config('consultas.camadas_geo.ibama_autos.url')))->toBe([]);
 });
 

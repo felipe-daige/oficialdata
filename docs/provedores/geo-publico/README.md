@@ -18,7 +18,8 @@ oficiais `ibama_embargos` e `ibama_autuacoes` continuam com seu próprio contrat
 Os serviços ArcGIS anunciam `Query,Create,Editing`. Use somente `/query`, inclusive no POST
 de consulta. São proibidos `applyEdits`, `addFeatures` e qualquer POST de escrita. Nunca enviar
 credenciais, seguir redirecionamento de manutenção ou desativar a verificação TLS. Não há login,
-captcha ou revenda. O intermediário da Sectigo OV R36 se aplica apenas ao GeoServer da Funai.
+captcha ou revenda. Para o host da Funai, o leitor e o canário usam o bundle de
+`CadeiaIncompleta::bundle('funai')`, com as CAs do sistema e o intermediário Sectigo OV R36.
 
 ## Contrato HTTP
 
