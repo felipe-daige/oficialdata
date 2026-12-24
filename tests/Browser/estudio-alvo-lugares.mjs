@@ -66,6 +66,7 @@ async function cenario(width, tema) {
         p.nome.replace(/\s/g, "").toLowerCase().includes(q));
       return json({ ...dados.lista, pessoas });
     }
+    if (path === base + "/rede") return json({ alvos: [], descobertas: [], cursor: "0.", recente: null, visiveis: null });
     if (path === base + "/resumo/48") return json(caso);
     if (path === base + "/sincronizar") return json({ mais: false, apos: 0, alterado: false });
     if (path === base + "/perfil/" + marina.id) return json(perfil);
@@ -113,7 +114,7 @@ async function cenario(width, tema) {
     await p.waitForFunction(() => !!window.EstudioAlvos);
   };
   await abrir("#inicio");
-  await p.waitForSelector(".alvoInicio");
+  await p.waitForSelector(".redeVazia");
   if (tema === "escuro") await p.click("#theme");
   await capturar("04-inicio");
   const busca = p.locator("#textoBuscaAlvo");
@@ -149,7 +150,7 @@ async function cenario(width, tema) {
   assert.equal(chamadas.length, 0);
   await capturar("04-direto");
   await fechar();
-  await p.click(".alvoInicio");
+  await p.click("[data-rede-novo]");
   assert.equal(await g.locator("h2").innerText(), "Adicionar Alvo");
   await fechar();
   await p.fill("#target", "21900000172");
