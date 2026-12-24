@@ -31,3 +31,16 @@ separa os registros por estabelecimento na apresentação.
 - **Revisão do PR #819.** O intermediário R36 é idêntico ao versionado no RPA. O leitor
   e o canário passaram a somá-lo ao bundle do sistema. A revisão tem validação local e
   a nova prova de rede fica para a homologação.
+
+## 24/12/2026, produção (f30548e78), R$ 0
+
+- `ambiental_documento` pelo `GeoPublicoProvider`, alvo público SLC Agrícola. Raiz
+  89.096.457: 2 embargos e 28 autos do Ibama em 10 estabelecimentos. Só 89.096.457/0025-22
+  (Jaborandi/BA): 1 embargo (TAD 8FLSO6L2, 25/11/2026) e 3 autos. Só 89.096.457/0001-55
+  (Balsas/MA): 1 embargo (TAD 392357, 14/05/2008) e 2 autos. CPF sintético: nada consta nas
+  três bases. `billable` falso em todas.
+- Na 1ª rodada, a base de autos do Ibama passou de 20 s em três consultas seguidas e voltou
+  a responder em 0,2 s minutos depois; o bloco disse qual base faltou e não deu nada consta.
+- Na raiz, o INDE devolveu `Request Rejected` ao `LIKE`; trocado por `strStartsWith`,
+  conferido por curl no mesmo servidor (prefixo com e sem máscara). Fonte aberta no mesmo PR.
+

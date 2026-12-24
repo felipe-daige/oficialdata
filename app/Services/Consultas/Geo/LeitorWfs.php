@@ -21,6 +21,15 @@ final class LeitorWfs extends LeitorGeo
         return $this->consultar(['FILTER' => $poligono->simplificado()->filtroGml($this->camada['geometria'])], true);
     }
 
+    /**
+     * O firewall do INDE (ICMBio) responde "Request Rejected" em HTML a `LIKE '...%'` no
+     * CQL_FILTER (medido em 24/12/2026); `strStartsWith` passa e o GeoServer o executa igual.
+     */
+    protected function filtroPrefixo(string $campo, array $prefixos): string
+    {
+        return '('.implode(' OR ', array_map(fn ($p) => "strStartsWith($campo,'$p')=true", $prefixos)).')';
+    }
+
     private function consultar(array $filtro, bool $post = false): array
     {
         $resultado = [];

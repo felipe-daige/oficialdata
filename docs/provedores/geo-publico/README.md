@@ -38,6 +38,8 @@ Um array vazio em resposta válida significa que o filtro não encontrou feiçõ
 - **ICMBio via INDE.** WFS `ICMBio:embargos_icmbio` com `cpf_cnpj`, `numero_emb`, `data`,
   `area` e `processo`. A camada `ICMBio:limiteucsfederais_a` delimita as UCs. A coordenada
   de referência dos embargos do ICMBio é o centro da caixa envolvente, identificado na ficha.
+  🔴 O firewall do INDE responde `Request Rejected` (HTML, HTTP 200) a `LIKE '...%'` no
+  `CQL_FILTER`; a busca por raiz usa `strStartsWith(campo,'prefixo')=true` (medido em 24/12/2026).
 - **INPE TerraBrasilis.** PRODES anual em Amazônia Legal, Cerrado, Caatinga, Mata Atlântica,
   Pampa e Pantanal. Usar o namespace do bioma, a camada `yearly_deforestation` e o campo `geom`.
 - **SICAR.** WFS `sicar:sicar_imoveis_<uf>`, `geo_area_imovel`. Manter o `SicarWfsProvider` do

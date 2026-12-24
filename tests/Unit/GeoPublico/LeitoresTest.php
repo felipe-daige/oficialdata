@@ -105,3 +105,15 @@ it('verifica o ponto dentro da área em EPSG:4326 e rejeita injeção no documen
         ->and(fn () => $leitor->porDocumento("00000000%' OR 1=1"))->toThrow(InvalidArgumentException::class);
     Http::assertNothingSent();
 });
+
+it('busca a raiz sem LIKE no WFS, que o firewall do INDE recusa, e com LIKE no ArcGIS', function () {
+    Http::fake(['*' => Http::response(['type' => 'FeatureCollection', 'features' => []])]);
+    (new LeitorWfs($this->camada + ['tipo' => 'wfs']))->porDocumento('89096457002522', true);
+    Http::assertSent(fn ($r) => str_contains($r['CQL_FILTER'] ?? '', "strStartsWith(cpf_cnpj,'89096457')=true")
+        && str_contains($r['CQL_FILTER'], "strStartsWith(cpf_cnpj,'89.096.457')=true")
+        && ! str_contains($r['CQL_FILTER'], 'LIKE') && ! str_contains($r['CQL_FILTER'], '%'));
+
+    Http::fake(['*' => Http::response(['features' => []])]);
+    (new LeitorArcGis($this->camada + ['tipo' => 'arcgis']))->porDocumento('89096457002522', true);
+    Http::assertSent(fn ($r) => str_contains($r['where'] ?? '', "cpf_cnpj LIKE '89096457%'"));
+});

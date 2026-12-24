@@ -82,9 +82,15 @@ abstract class LeitorGeo
             $pontuado = substr($formatado, 0, 10);
             $campo = $this->camada['documento'];
 
-            return "($campo LIKE '$prefixo%' OR $campo LIKE '$pontuado%')";
+            return $this->filtroPrefixo($campo, [$prefixo, $pontuado]);
         }
 
         return $this->camada['documento']." IN ('$numero','$formatado')";
+    }
+
+    /** SQL do ArcGIS. O WFS troca por `strStartsWith`: ver LeitorWfs. */
+    protected function filtroPrefixo(string $campo, array $prefixos): string
+    {
+        return '('.implode(' OR ', array_map(fn ($p) => "$campo LIKE '$p%'", $prefixos)).')';
     }
 }
