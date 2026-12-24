@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-23
+atualizado: 2026-12-24
 owner: Claude
 tags: [plataforma, schema, banco, referencia]
 ---
@@ -53,13 +53,14 @@ A migration de dossiês cria o modelo de pessoas usado por `AcervoInvestigativo`
 
 | Tabela | Escopo |
 |---|---|
-| `pessoas` | Documento único por conta, `perfil` JSONB para nota e marcas de contatos e `perfil_revisao` inteiro para concorrência. `cliente_id` e `participante_id` são opcionais, mutuamente exclusivos e têm FK com `user_id` |
+| `pessoas` | Documento único por conta, `perfil` JSONB para nota e marcas de contatos e `perfil_revisao` inteiro para concorrência. `cliente_id` e `participante_id` são opcionais, mutuamente exclusivos e têm FK com `user_id`. `cadastro` JSONB (padrão `{}`) guarda os dados oficiais do cliente ou participante, separados do `perfil` do editor. `propria` marca a empresa própria, uma por conta (índice único parcial `pessoas_propria`) |
 | `pessoa_origens` | Evento por conta, partida, papel, fonte, referência e caso opcional |
 | `alvos` | [Alvos sem documento](../produtos/investigacao/README.md#adicionar-alvo) únicos por conta, tipo e valor. Motivo obrigatório, apelido, dono e caso opcionais. As chaves compostas preservam a conta ao retirar um vínculo. |
 | `investigacao_pessoa` | Participação no caso e indicador de raiz |
 | `investigacao_relacoes` | Origem, cruzamento ou vínculo manual com evidência JSONB e encerramento histórico |
 | `investigacao_painel` | Layout, notas e marcações com revisão para controlar gravações concorrentes |
 
+- [x] 24/12/2026 | `database/sql/pessoa_legado.sql`, carregado pela migration de dossiês logo depois de criar `pessoas` e reaplicável à mão, instala `cadastro`, `propria`, a função `oficialdata_doc_pessoa` (chave de `Documento::sqlChave`, nula fora do formato de `pessoas`), `oficialdata_pessoa_de_cliente` e `oficialdata_pessoa_de_participante` (acham ou criam a pessoa pela conta e documento e devolvem o id) e os gatilhos `clientes_pessoa_sync` e `participantes_pessoa_sync` (`AFTER INSERT OR UPDATE`, pelas funções `oficialdata_pessoa_sync_cliente` e `oficialdata_pessoa_sync_participante`). O cliente grava cadastro, vínculo e marca de empresa própria. O participante só liga e só troca o cadastro de pessoa sem cliente. Os dois só preenchem nome vazio. Participante consolidado num cliente continua a mesma pessoa. Cadastro que muda de conta solta antes a pessoa da conta anterior (`clientes_pessoa_conta` e `participantes_pessoa_conta`, `BEFORE UPDATE OF user_id`, função `oficialdata_pessoa_soltar_conta`), senão a FK composta recusaria a troca. A empresa própria fica fora das fichas da consulta e do Início do Estúdio, e desfazer um cadastro do Estúdio recusa pessoa ligada a cliente ou participante. Documento fora do formato ou erro na função grava o cadastro antigo sem pessoa, com aviso no log do PostgreSQL. As funções e os gatilhos saem na etapa 4, quando os escritores passam a gravar só a pessoa.
 - [x] 22/12/2026 | A [ponte do Estúdio](../produtos/investigacao/README.md#pessoa-e-registro-da-consulta) usa os índices únicos `clientes_conta_id` e `participantes_conta_id` para as FKs compostas. Em uma exclusão, o PostgreSQL limpa apenas a coluna do vínculo. Se o gatilho de identidade consolidou o participante, `pessoas_religar_cliente` encontra o cliente pelo mesmo documento e conta na própria transação.
 
 ## Como usar o mapa por domínio

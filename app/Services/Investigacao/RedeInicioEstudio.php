@@ -39,7 +39,7 @@ final class RedeInicioEstudio
 
     public function ler(User $conta, ?string $desde): array
     {
-        $pessoas = DB::table('pessoas')->where('user_id', $conta->id)
+        $pessoas = DB::table('pessoas')->where('user_id', $conta->id)->where('propria', false)
             ->latest('created_at')->latest('id')->limit(self::MAX_ALVOS)->get(['id', 'nome', 'documento'])
             ->keyBy('documento');
         $alvos = $nos = $fontes = $abertos = [];
