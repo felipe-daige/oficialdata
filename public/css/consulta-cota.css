@@ -1,68 +1,16 @@
-/* Contador de uso nas ofertas. Também carregado no Shadow DOM do catálogo do Estúdio. */
-.od-cota {
-    display: inline-flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 3px 8px;
-    max-width: 100%;
-    vertical-align: middle;
-    font-size: 14px;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.25;
-    letter-spacing: -0.017em;
-    white-space: normal;
-}
-.od-cota .quotaBadge {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 4px 10px 4px 8px;
-    border-radius: 999px;
-    color: #00634f;
-    font-weight: 500;
-    white-space: nowrap;
-    box-shadow: inset 0 0 0 1px #10987429;
-    --trilha-cota: #00634f38;
-}
-.od-cota .quotaBadge strong {
-    color: inherit;
-    font-size: inherit;
-    font-weight: 620;
-}
-.od-cota .quotaBadge.fullQuota {
-    color: #92500a;
-    box-shadow: inset 0 0 0 1px #d9770633;
-    --trilha-cota: #92500a38;
-}
-:is(.dark, [data-theme="dark"]) .od-cota .quotaBadge {
-    color: #67dfbf;
-    --trilha-cota: #67dfbf38;
-}
-:is(.dark, [data-theme="dark"]) .od-cota .quotaBadge.fullQuota {
-    color: #ffca8a;
-    --trilha-cota: #ffca8a38;
-}
-@supports (mask-image: radial-gradient(black, transparent)) {
-    .od-cota .quotaBadge[data-uso]::before {
-        content: "";
-        width: 14px;
-        height: 14px;
-        border-radius: 50%;
-        background: conic-gradient(currentColor var(--uso-cota), var(--trilha-cota) 0);
-        mask-image: radial-gradient(closest-side, transparent 60%, black 70%);
-    }
-}
-.od-cota .quotaNote {
-    color: var(--ui-text, var(--ink, inherit));
-    font-weight: 560;
-    white-space: normal;
-    overflow-wrap: anywhere;
-}
-
-/* Selo de consumo do Estúdio (24/12/2026): uma pílula para grátis, cota e preço. Fundo claro,
-   texto azul forte e apoio em cinza. O verde saiu do consumo. Desenhado em `estudio-consumo.js`. */
+/* Selo de consumo (24/12/2026): a mesma pílula em toda a plataforma, para cota, grátis e preço.
+   Desenhado por `seloConsumo` (public/js/consulta-cota.js) e por <x-selo-consumo>. Também carregado
+   no Shadow DOM do catálogo do Estúdio. Cores próprias, com o par do tema escuro em `light-dark()`:
+   o `color-scheme` desce até o Shadow DOM, e a peça não depende das variáveis da tela onde entra. */
 .seloConsumo {
-    --selo-anel: #c5d7f3;
+    --selo-fundo: light-dark(#eaf2ff, #1f3a63);
+    --selo-cor: light-dark(#1858cf, #a9c9ff);
+    --selo-apoio: light-dark(#516784, #b3c4dc);
+    --selo-anel: light-dark(#c5d7f3, #3d5f92);
+    --selo-borda: light-dark(#dbe5f1, #2d425f);
+    --selo-tinta: light-dark(#102746, #edf4ff);
+    --selo-icone: light-dark(#5b6676, #9aa7b8);
+    --selo-cinza: light-dark(#eef1f5, #243041);
     box-sizing: border-box;
     display: inline-flex;
     flex-shrink: 0;
@@ -71,8 +19,8 @@
     height: 32px;
     padding: 0 12px 0 8px;
     border-radius: 999px;
-    background: var(--pale, #eaf2ff);
-    color: var(--blue, #1858cf);
+    background: var(--selo-fundo);
+    color: var(--selo-cor);
     font: 500 14px/1 Inter, system-ui, sans-serif;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.01em;
@@ -93,26 +41,20 @@
 .seloConsumo .seloAnel circle:first-child { stroke: var(--selo-anel); }
 .seloConsumo > .seloPalavra { display: inline; color: inherit; font-size: 14px; font-weight: 700; }
 .seloConsumo > .seloDivisor { flex-shrink: 0; width: 1px; height: 14px; background: currentColor; opacity: .3; }
-.seloConsumo > .seloApoio { display: inline; color: var(--sub, #516784); font-size: 14px; font-weight: 500; }
-.seloConsumo.seloFim { --selo-anel: #f3d79a; background: #fff3d6; color: #8a5300; }
-.seloConsumo.seloAcabou { background: var(--icone-fundo, #eef1f5); color: var(--sub, #516784); }
+.seloConsumo > .seloApoio { display: inline; color: var(--selo-apoio); font-size: 14px; font-weight: 500; }
+.seloConsumo.seloFim {
+    --selo-anel: light-dark(#f3d79a, #7a5a1c);
+    --selo-apoio: light-dark(#8a5300, #ffd28a);
+    background: light-dark(#fff3d6, #3a2c0c);
+    color: light-dark(#8a5300, #ffd28a);
+}
+.seloConsumo.seloAcabou { background: var(--selo-cinza); color: var(--selo-apoio); }
 .seloConsumo.seloPago {
     padding-left: 10px;
     background: transparent;
-    box-shadow: inset 0 0 0 1px var(--edge, #dbe5f1);
-    color: var(--ink, #102746);
+    box-shadow: inset 0 0 0 1px var(--selo-borda);
+    color: var(--selo-tinta);
 }
-.seloConsumo.seloPago svg { color: var(--icone, #5b6676); }
+.seloConsumo.seloPago svg { color: var(--selo-icone); }
 .seloConsumo.seloPago > .seloPalavra { font-weight: 650; }
-:is(.dark, [data-theme="dark"]) .seloConsumo { --selo-anel: #3d5f92; }
-:is(.dark, [data-theme="dark"]) .seloConsumo.seloFim { --selo-anel: #7a5a1c; background: #3a2c0c; color: #ffd28a; }
-:is(.dark, [data-theme="dark"]) .seloConsumo.seloAcabou { background: var(--icone-fundo, #243041); }
-.seloPar { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-.faixaConsumo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
-.faixaConsumo a {
-    color: var(--blue, #1858cf);
-    font: 650 14px/1.2 Inter, system-ui, sans-serif;
-    text-decoration: none;
-    white-space: nowrap;
-}
-.faixaConsumo a:hover { text-decoration: underline; }
+.seloPar { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; vertical-align: middle; }

@@ -359,8 +359,10 @@ try {
                 return route.fulfill({ json: { id: 1, nome: caso.nome, layout: {}, revisao: 0, fichas: [responses.ficha.p] } });
             if (path.endsWith("/resumo/1/ligacoes"))
                 return route.fulfill({ json: { ...responses.caso, fichas: [responses.ficha.p] } });
-            if (path.endsWith("/estudio/rede"))
-                return route.fulfill({ json: { alvos: [], descobertas: [], cursor: "0.", recente: null, visiveis: null } });
+            if (path.endsWith("/estudio/inicio")) {
+                const recentes = responses.lista.casos.slice(0, 3).map(c => ({ ...c, estado: "Em Andamento" }));
+                return route.fulfill({ json: { casos: recentes, voltar: recentes, mudancas: [], atalhos: {} } });
+            }
             const data = responses[path.split("/")[4]];
             return data ? route.fulfill({ json: data }) : route.abort();
         });
@@ -375,7 +377,7 @@ try {
         );
         await p.goto("http://localhost/app/investigacao/estudio");
         await p.waitForSelector(".goals");
-        // No celular o Início mostra a rede e os atalhos, sem Casos Recentes, Registro de Imóveis e Consultas em Destaque.
+        // No celular o Início mostra a busca, os atalhos e o que mudou, sem Continuar de Onde Parou.
         const resumos = width > 760;
         const recentes = () => p.locator("#recent a").first().waitFor({ state: resumos ? "visible" : "attached" });
         const plan = p.locator("#rail .studioPlan");
@@ -492,11 +494,13 @@ try {
             assert.ok(await p.isVisible("#studioHeader #theme"));
             const oneLine = (el) => el.scrollWidth <= el.clientWidth + 1 &&
                 el.getBoundingClientRect().height < parseFloat(getComputedStyle(el).fontSize) * 2;
-            if (resumos) assert.ok(await p.locator("#recent .stack .sub").last().evaluate(oneLine));
-            else assert.equal(await p.locator(".inicioRedeResumo").isVisible(), false);
-            await conferirCor(p.locator("#odstudio .inicioRedeIcone svg").first(), "var(--icone-bloco)");
+            if (resumos) assert.ok(await p.locator("#recent .inicioTexto span").last().evaluate(oneLine));
+            else assert.equal(await p.locator(".inicioContinuar").isVisible(), false);
+            await conferirCor(p.locator("#odstudio .inicioIcone svg").first(), "var(--icone-bloco)");
             await capture("inicio-" + theme);
             await act("goal:1");
+            // A 820 px a gaveta abre sobre o atalho clicado: o ponteiro ficaria sobre a 1ª linha.
+            await p.mouse.move(0, 0);
             await p.waitForSelector("#pickList button");
             await avatar('#pickList .linhaFicha:nth-child(1)', "PF");
             await avatar('#pickList .linhaFicha:nth-child(2)', "PJ");
@@ -516,21 +520,17 @@ try {
             await p.waitForSelector("#pickList button");
             await fecharGaveta();
             if (resumos) {
-                await act("fees:3");
+                await act("fees:0");
                 if (theme === "light") {
-                    const painel = await conferirGaveta(p, "Emolumentos");
+                    const painel = await conferirGaveta(p, "Pesquisa Prévia");
                     const tentar = painel.getByRole("button", { name: "Tentar novamente", exact: true });
                     await tentar.waitFor();
                     assert.ok(await painel.getByRole("alert").isVisible());
                     await tentar.click();
                 }
-                await p.waitForSelector("#city");
-                const taxas = await conferirGaveta(p, "Emolumentos");
-                assert.match(await taxas.locator(".fees").innerText(), /78,01/);
-                await escaparGaveta(p, p.locator('[data-act="fees:3"]'));
-                await act("fees:0");
                 await p.waitForSelector("#uf");
-                await conferirGaveta(p, "Pesquisa Prévia");
+                const taxas = await conferirGaveta(p, "Pesquisa Prévia");
+                assert.match(await taxas.locator(".fees").innerText(), /7,62/);
                 await act("property");
                 await p.waitForSelector("#pickList [data-pick-id]");
                 assert.equal(await p.locator("dialog[open]").count(), 1);
@@ -676,8 +676,8 @@ try {
             assert.equal(await p.getAttribute("#routes .selected", "href"), "#casos");
             assert.equal(await plan.locator(".studioPlanLink").getAttribute("href"), "/app/saldo");
             assert.equal(await plan.locator(".studioAvailable").innerText(), "Livres no Plano");
-            // A gaveta de consulta já leu o catálogo, que informa 123 especiais livres.
-            assert.deepEqual(await plan.locator(".studioAmount b").allTextContents(), ["105", "3", "123"], `${width}px, ${theme}`);
+            // A gaveta de consulta já leu o catálogo, que informa 123 especiais livres. O selo leva as usadas.
+            assert.deepEqual(await plan.locator(".studioQuota .seloApoio").allTextContents(), ["70/175", "5/8", "27/150"], `${width}px, ${theme}`);
             assert.equal(await plan.locator(".studioTotal").innerText(), "231 de 333");
             assert.ok(await plan.locator(".studioPlanName").evaluate((title) => {
                 const name = title.textContent;
@@ -690,13 +690,14 @@ try {
             assert.ok(await plan.evaluate((el) => {
                 const quotas = [...el.querySelectorAll(".studioQuota")];
                 return el.scrollWidth <= el.clientWidth && quotas.length === 3 && quotas.every((quota) => {
-                    const [label, amount, bar] = [...quota.children].map(child => child.getBoundingClientRect());
-                    return label.height <= 22 && label.bottom <= amount.top && bar.width > 0 && amount.bottom <= bar.top;
+                    const [label, selo] = [...quota.children].map(child => child.getBoundingClientRect());
+                    return label.height <= 22 && label.bottom <= selo.top && selo.width > 0 && selo.right <= el.getBoundingClientRect().right;
                 });
             }));
             await p.keyboard.press("Escape");
             await p.evaluate(() => window.atualizarSaldoCota({ eixo: "especiais", restante: 30, limite: 150 }));
-            assert.deepEqual(await plan.locator(".studioAmount b").allTextContents(), ["105", "3", "30"]);
+            assert.deepEqual(await plan.locator(".studioQuota .seloApoio").allTextContents(), ["70/175", "5/8", "120/150"]);
+            assert.equal(await plan.locator('[data-franquia="especiais"] .seloConsumo.seloFim').count(), 1);
             assert.equal(await plan.locator(".studioQuotaLow").getAttribute("data-franquia"), "especiais");
             // Repõe o valor do catálogo para a próxima jornada, que pode reutilizar a leitura.
             await p.evaluate(() => window.atualizarSaldoCota({ eixo: "especiais", restante: 123, limite: 150 }));
@@ -720,17 +721,19 @@ try {
             if (width === 390) {
                 await p.setViewportSize({ width: 667, height: 320 });
                 await plan.locator("#studioTypes").click();
+                // O selo mais longo, o do teste que acabou, também cabe no rodapé baixo.
                 assert.ok(await plan.evaluate((el) => {
-                    const hint = document.createElement("span");
-                    hint.className = "studioHint";
-                    hint.textContent = "Limite do teste atingido";
-                    el.querySelector('[data-franquia="especiais"]').append(hint);
+                    const linha = el.querySelector('[data-franquia="especiais"]');
+                    const antes = linha.innerHTML;
+                    linha.querySelector(".seloConsumo").outerHTML = window.seloConsumo({ tipo: "cota", usado: 150, limite: 150, trial: true });
+                    const selo = linha.querySelector(".seloConsumo");
                     const footer = el.closest("footer");
                     const bounds = footer.getBoundingClientRect();
-                    const fits = el.getBoundingClientRect().top >= bounds.top
-                        && hint.getBoundingClientRect().bottom <= footer.querySelector("form").getBoundingClientRect().top
+                    const fits = selo.textContent === "Cota do Teste Acabou" && el.getBoundingClientRect().top >= bounds.top
+                        && selo.getBoundingClientRect().bottom <= footer.querySelector("form").getBoundingClientRect().top
+                        && selo.getBoundingClientRect().right <= el.getBoundingClientRect().right
                         && footer.scrollHeight <= footer.clientHeight;
-                    hint.remove();
+                    linha.innerHTML = antes;
                     return fits;
                 }));
                 await p.keyboard.press("Escape");
@@ -979,12 +982,6 @@ try {
                 );
             });
         }
-        if (resumos) {
-            await act("highlight:0");
-            await p.click('#pickList [data-pick-id="1"]');
-            assert.equal(await p.getAttribute('.op[data-fonte="cadastro_quod"]', "aria-pressed"), "true");
-            await fecharGaveta();
-        }
         for (const [key, kind] of [
             ["localizar", "telefone"],
             ["dividas", "processo"],
@@ -1049,7 +1046,9 @@ try {
         await p.waitForFunction(() => /^#caso\/1(\/|$)/.test(location.hash));
         await p.goBack();
         await p.waitForSelector(".goals");
-        await p.click("#studioActions [data-act=new]");
+        // O Novo Caso do Início é um atalho. No celular ele está nos quatro de Ver Mais.
+        if (width <= 760) await p.click("[data-mais]");
+        await p.click('.inicioAtalho[data-act="new"]');
         await p.fill(".gaveta #alvoValor", root.documento);
         await p.fill('.gaveta [data-campo="nome"]', "Marina Teles Andrade");
         await comecar.locator(".pe .alvoPrincipal:enabled").click();
@@ -1157,10 +1156,11 @@ try {
         }
         await boardPanel("[data-catalog]");
         await check("consultas");
-        const quota = p.locator('#list [data-fonte=cadastro_quod] .od-cota');
-        assert.equal(await quota.textContent(), "27/150 no mês");
-        assert.equal(await quota.getAttribute("aria-label"), "27/150 especiais usadas no mês");
-        assert.equal(await p.locator('#list [data-fonte=protestos] .quotaBadge').textContent(), "12/175 hoje");
+        // O selo da plataforma: a palavra e as usadas sobre o total, o período no nome acessível.
+        const quota = p.locator('#list [data-fonte=cadastro_quod] .seloConsumo');
+        assert.equal(await quota.textContent(), "Na Cota27/150");
+        assert.equal(await quota.getAttribute("aria-label"), "Na Cota, 27 de 150 Usadas no Mês");
+        assert.equal(await p.locator('#list [data-fonte=protestos] .seloConsumo .seloApoio').textContent(), "12/175");
         assert.equal(await p.locator("#list .stamp img:visible").count(), 5);
         await p.fill("#find", "receita situacao");
         assert.equal(await p.locator(".sourceRow").count(), 1);
@@ -1389,22 +1389,23 @@ try {
         await p.waitForSelector(".pfContact:has-text('Rua das Flores, 12')");
         await p.fill("#pfFind", "");
         await p.click("[data-mode=new]");
-        const atalho = p.locator("[data-check=quod] .od-cota");
-        assert.equal(await atalho.textContent(), "27 de 150 no mês");
+        const atalho = p.locator("[data-check=quod] .seloConsumo");
+        assert.equal(await atalho.textContent(), "Na Cota27/150");
         assert.ok(await atalho.evaluate(el => el.getBoundingClientRect().right <= innerWidth));
         await p.click("[data-check=quod]");
-        assert.equal(await p.locator('.gaveta .op[data-fonte=cadastro_quod] .pr').innerText(), "Na Cota");
+        assert.match(await p.locator('.gaveta .op[data-fonte=cadastro_quod] .pr').textContent(), /^Na Cota\d+\/150$/);
         await fecharGaveta();
         await p.waitForSelector('.offerLine button[data-consultar=protestos]');
-        assert.equal(await p.locator('.offerLine button[data-consultar=protestos] .quotaNote').textContent(), "2 por alvo");
+        assert.match(await p.locator('.offerLine button[data-consultar=protestos] .seloConsumo').getAttribute("title"), /\. Conta 2 por Alvo$/);
         const assertPrices = async (selector) => {
             const amounts = await p.locator(selector).evaluateAll((items) =>
                 items.map((item) => {
-                    const badge = item.querySelector(".quotaBadge");
+                    const badge = item.querySelector(".seloConsumo");
                     const r = document.createRange();
                     r.selectNodeContents(badge || item.lastChild);
                     return (
-                        (badge ? badge.offsetHeight < 32 && badge.scrollWidth <= badge.clientWidth + 1 : r.getClientRects().length === 1) &&
+                        // O selo de consumo tem 32 px de altura e não quebra linha.
+                        (badge ? badge.offsetHeight <= 32 && badge.scrollWidth <= badge.clientWidth + 1 : r.getClientRects().length === 1) &&
                         item.scrollWidth <= item.clientWidth + 1 &&
                         item.getBoundingClientRect().right <= innerWidth
                     );
@@ -1412,7 +1413,7 @@ try {
             );
             assert.ok(
                 amounts.length && amounts.every(Boolean),
-                selector + " @ " + width,
+                selector + " @ " + width + " " + JSON.stringify(amounts),
             );
         };
         await assertPrices(
@@ -1494,7 +1495,7 @@ try {
             { chave: "cnd_municipal", nome: "CND Municipal", url: "/municipal?fonte=cnd_municipal" },
             { chave: "car_imovel", nome: "CAR", url: "/car" },
             { chave: "car_demonstrativo", nome: "Demonstrativo do CAR", url: "/demonstrativo" },
-            { chave: "ofac_sancoes", nome: "OFAC", grupo: "Integridade e sanções", url: "/ofac", preco_label: "175/175 usadas hoje · R$ 0,50", cota: { usado: 175, limite: 175, quando: "hoje", cheia: true, valor: 0.50 } },
+            { chave: "ofac_sancoes", nome: "OFAC", grupo: "Integridade e sanções", url: "/ofac", preco_label: "175/175 usadas hoje · R$ 0,50", cota: { eixo: "consultas", usado: 175, limite: 175, diaria: true, quando: "hoje", cheia: true, valor: 0.50 } },
             ...Array.from({ length: 7 }, (_, i) => ({ chave: "ambiental_" + i, nome: "Consulta ambiental " + i, grupo: "Ambiental", url: "/ambiental/" + i })),
             { chave: "jucesp_nire_socio", nome: "JUCESP", url: "/jucesp" },
             { chave: "participacao_societaria", marca: brand, nome: "Participação societária (Receita Federal, base nacional)", url: "/rfb", preco_label: "Grátis" },
@@ -1569,8 +1570,10 @@ try {
         assert.equal(await p.locator('[data-preset=car_imovel], #pfOptions button[data-consultar=car_imovel], #pfOptions button[data-consultar=car_demonstrativo]').count(), 0);
         const ofac = p.locator('#pfOptions button[data-consultar=ofac_sancoes]');
         assert.equal(await ofac.count(), 1);
-        assert.equal(await ofac.locator(".fullQuota").textContent(), "175/175 hoje");
-        assert.match(await ofac.locator(".quotaNote").textContent(), /R\$\s0,50/);
+        // Cota cheia: o selo cinza diz que acabou e o preço que a fonte passa a custar vai ao lado.
+        assert.match(await ofac.locator(".seloAcabou").textContent(), /^Cota (do Dia )?Acabou$/);
+        assert.equal(await ofac.locator(".seloAcabou").getAttribute("title"), "175 de 175 Usadas Hoje");
+        assert.match(await ofac.locator(".seloPago").textContent(), /R\$\s0,50/);
         const order = (key) => p.locator(`[data-preset="${key}"]`).locator("..").locator("[data-preset]").evaluateAll((rows) => rows.map((r) => r.dataset.preset));
         assert.deepEqual(await order("sigef_parcelas"), ["sigef_parcelas", "inpi_marcas_titular", "pesquisa_previa_bens"]);
         assert.deepEqual(await order("cnd_federal"), ["cnd_federal", "cndt", "mte_certidao_debitos", "cnd_estadual", "cnd_municipal"]);
@@ -1586,7 +1589,7 @@ try {
         assert.equal(await p.locator('.pfSignal[data-source="protestos"]').count(), 0);
         assert.ok(await p.locator('[data-judicial="1"]').isDisabled());
         assert.equal(await p.locator(".pfMeter b").innerText(), "4 de 22");
-        assert.equal(await p.locator('#pfPlaces [data-consultar=cnd_estadual][data-uf=SP] .od-cota').textContent(), "12/175 hoje");
+        assert.equal(await p.locator('#pfPlaces [data-consultar=cnd_estadual][data-uf=SP] .seloConsumo .seloApoio').textContent(), "12/175");
         assert.equal(await p.locator('#pfPlaces [data-consultar=cnd_municipal][data-uf=SP][data-municipio="São Paulo"]').count(), 1);
         assert.deepEqual(await progress(), expected);
         for (const [href, state, hex] of [
@@ -1648,7 +1651,7 @@ try {
         await p.locator(".gaveta [data-resultado=investigativa_cpf]").waitFor();
         const consultarDeNovo = p.locator(".gaveta .op[data-fonte=investigativa_cpf]");
         assert.equal(await consultarDeNovo.getAttribute("aria-pressed"), "true");
-        assert.equal(await consultarDeNovo.locator(".pr").innerText(), "Na Cota");
+        assert.match(await consultarDeNovo.locator(".pr").textContent(), /^Na Cota\d+\/\d+$/);
         await fecharGaveta();
         assert.equal(await p.locator('.pfRow[data-kind=home] [data-preset=cadastro_quod]').count(), 1);
         await p.click('[data-check=quod]');

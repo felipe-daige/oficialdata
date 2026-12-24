@@ -147,10 +147,12 @@ test('o Estúdio mostra as especiais do teste e respeita seu limite antecipado',
     }
 
     $sidebar = $this->actingAs($user)->blade('<x-estudio.sidebar />');
-    $sidebar->assertSeeTextInOrder(['Livres no Plano', 'Saldo', 'Especiais Livres no Teste', $esgotado ? '0 de 75' : '72 de 75'])
-        ->assertDontSeeText('Especiais Livres no Mês');
+    // O limite antecipado do teste zera as livres: o selo diz que a cota do teste acabou.
+    $sidebar->assertSeeTextInOrder(['Livres no Plano', 'Saldo', 'Especiais no Teste', $esgotado ? 'Cota do Teste Acabou' : '3/75'])
+        ->assertDontSeeText('Especiais no Mês')
+        ->assertSee('data-franquia="especiais"', false);
 
-    expect((string) $sidebar)->toMatch('/class="studioHint"\s*'.($esgotado ? '' : 'hidden\s*').'>Limite do Teste Atingido/');
+    expect((string) $sidebar)->toMatch('/data-franquia="especiais"[^>]*data-teste/');
 })->with([false, true]);
 
 test('localização não gasta a verba do teto (ponte de mensalidade fixa)', function () {

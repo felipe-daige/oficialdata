@@ -41,7 +41,7 @@ async function testar({ width, tema, reduzir = false }, lotes, executar) {
         if (/^\/(js|css|images|binary_files)\//.test(pathname)) return route.fulfill({ path: "public" + pathname });
         if (pathname === base) return route.fulfill({ contentType: "text/html", body: html });
         if (pathname === "/favicon.ico") return route.abort();
-        if (pathname === base + "/rede") return json({ alvos: [], descobertas: [], cursor: "0.", recente: null, visiveis: null });
+        if (pathname === base + "/inicio") return json({ casos: [], voltar: [], mudancas: [], atalhos: {} });
         if (pathname === base + "/lista") return json(searchParams.get("modo") === "recentes" ? dados.recentes : dados.lista);
         if (pathname === base + "/sincronizar") return json(dados.sincronizar);
         if (pathname === base + "/consultas/fichas") return json({ pessoas: [], paginas: 1 });

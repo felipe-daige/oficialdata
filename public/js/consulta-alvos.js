@@ -731,7 +731,7 @@
             $('#ca-nome-resposta').hidden = true;
             const precoNome = $('#ca-nome-preco');
             precoNome.textContent = 'Cadastrar o cliente depois da busca não custa nada.';
-            if (ofertaNome.cota) precoNome.insertAdjacentHTML('afterbegin', window.seloCotaHtml(ofertaNome.cota, { precoNoBotao: ofertaNome.preco }) + ' ');
+            if (ofertaNome.cota) precoNome.insertAdjacentHTML('afterbegin', window.seloCota(ofertaNome.cota, { precoNoBotao: ofertaNome.preco }) + ' ');
             $('#ca-nome-buscar').textContent = 'Buscar CPF e dados · ' + (ofertaNome.preco > 0 ? brl(ofertaNome.preco) : ofertaNome.na_cota ? 'usar cota' : 'incluído no plano');
             statusNome('');
             buscaNomeAtual = buscasNome[valor.toLocaleUpperCase('pt-BR')] || null;
@@ -835,7 +835,7 @@
                     : 'Buscar nome pelo CPF · ' + brl(oferta.preco_reais);
                 btn.hidden = false;
                 aviso('Traz nome, nascimento e filiação a partir do CPF. Base privada, sem fé pública.');
-                if (oferta.cota) status.insertAdjacentHTML('afterbegin', window.seloCotaHtml(oferta.cota, { precoNoBotao: oferta.preco_reais }) + ' ');
+                if (oferta.cota) status.insertAdjacentHTML('afterbegin', window.seloCota(oferta.cota, { precoNoBotao: oferta.preco_reais }) + ' ');
             });
 
             btn.addEventListener('click', function () {

@@ -173,7 +173,7 @@
     function precoPlanoHtml(item) {
         item = item || {};
         if (item.cota && item.cota.rotulo) {
-            return window.seloCotaHtml(item.cota);
+            return window.seloCota(item.cota);
         }
         var preco = Number(item.preco || 0);
         var cheio = Number(item.preco_cheio === undefined ? preco : item.preco_cheio);
