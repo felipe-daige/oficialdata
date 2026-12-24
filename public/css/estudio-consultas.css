@@ -287,6 +287,8 @@
 /* O selo de consumo não encolhe com o preço em texto. */
 .gaveta #direct.passo .op .pr:has(.seloConsumo):not([hidden]) { max-width: none; white-space: nowrap; }
 .gaveta #direct .op .pr .seloConsumo { gap: 6px; padding-inline: 7px 10px; }
+/* O período fica a 4 px do contador, como no selo padrão. */
+.gaveta #direct .op .pr .seloConsumo > .seloPeriodo { margin-left: -2px; }
 /* Completar Ficha é estreita em toda largura: o selo longo e o par de selos descem para baixo do
    nome em vez de apertá-lo. Nada quebra linha. */
 .gaveta #direct.passo .op:has(.pr:not([hidden]) :is(.seloLongo, .seloPar, .seloAcabou)) > .pr { grid-row: 2; grid-column: 2 / -1; justify-self: start; margin-top: -4px; }
@@ -315,6 +317,7 @@
 .gaveta #direct.completarFicha .noCartorio .apoio { font-size: 14px; }
 @media (max-width: 760px) {
   .gaveta #direct .op .pr .seloConsumo { gap: 4px; padding-inline: 5px 8px; }
+  .gaveta #direct .op .pr .seloConsumo > .seloPeriodo { margin-left: 0; }
   .gaveta #direct.completarFicha .noCartorio,
   .gaveta #direct.completarFicha > h3:not(#pergunta) { padding-inline: 4px; }
 }

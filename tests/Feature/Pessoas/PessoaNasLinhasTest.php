@@ -169,6 +169,40 @@ it('cliente de outra conta não impede a pessoa do participante', function () {
     expect(pessoaDaLinhaTeste('processos', $id))->toBe($pessoa);
 });
 
+it('linha com cliente e participante de documentos diferentes fica na pessoa do participante', function () {
+    $u = User::factory()->create();
+    $cliente = Cliente::create(['user_id' => $u->id, 'tipo_pessoa' => 'PJ', 'documento' => '11222333000181', 'razao_social' => 'Contratante']);
+    $part = Participante::create(['user_id' => $u->id, 'cliente_id' => $cliente->id,
+        'documento' => '52998224725', 'tipo_documento' => 'PF', 'razao_social' => 'MARINA COSTA']);
+    $pessoa = DB::table('pessoas')->where(['user_id' => $u->id, 'documento' => '52998224725'])->value('id');
+    $ambos = ['user_id' => $u->id, 'cliente_id' => $cliente->id, 'participante_id' => $part->id];
+
+    $alerta = linhaComDatasTeste('alertas', $ambos + ['tipo' => 'certidao', 'categoria' => 'certidao',
+        'severidade' => 'alta', 'titulo' => 'Certidão', 'descricao' => 'Vencendo', 'hash' => 'h1']);
+    $processo = linhaComDatasTeste('processos', $ambos + ['numero_cnj' => '00000000020268130000']);
+
+    expect($pessoa)->not->toBeNull()
+        ->and(pessoaDaLinhaTeste('alertas', $alerta))->toBe($pessoa)
+        ->and(pessoaDaLinhaTeste('processos', $processo))->toBe($pessoa);
+});
+
+it('linha com cliente e participante do mesmo documento fica na pessoa única', function () {
+    $u = User::factory()->create();
+    $cliente = Cliente::create(['user_id' => $u->id, 'tipo_pessoa' => 'PF', 'documento' => '52998224725', 'nome' => 'Marina']);
+    // Par anterior à identidade exclusiva: hoje o gatilho recusa criar o participante. A
+    // transação do teste desfaz o desligamento.
+    DB::statement('ALTER TABLE participantes DISABLE TRIGGER participantes_identidade_exclusiva_guard');
+    $part = Participante::create(['user_id' => $u->id, 'cliente_id' => $cliente->id,
+        'documento' => '52998224725', 'tipo_documento' => 'PF', 'razao_social' => 'MARINA COSTA']);
+
+    $id = linhaComDatasTeste('processos', ['user_id' => $u->id, 'cliente_id' => $cliente->id,
+        'participante_id' => $part->id, 'numero_cnj' => '00000000020268130000']);
+
+    $pessoas = DB::table('pessoas')->where(['user_id' => $u->id, 'documento' => '52998224725'])->pluck('id');
+    expect($pessoas)->toHaveCount(1)
+        ->and(pessoaDaLinhaTeste('processos', $id))->toBe($pessoas[0]);
+});
+
 it('re-apontar para cadastro com documento inválido solta a pessoa antiga', function () {
     $u = User::factory()->create();
     [$part, $pessoa] = participanteComPessoaTeste($u->id);
@@ -192,6 +226,87 @@ it('desligar o alvo de um cadastro que existe solta a pessoa', function () {
     DB::table('processos')->where('id', $id)->update(['participante_id' => null]);
 
     expect(pessoaDaLinhaTeste('processos', $id))->toBeNull();
+});
+
+/** Alerta e processo com o cliente contratante e um participante dele, de documentos diferentes. */
+function linhasComOsDoisTeste(int $conta): array
+{
+    $cliente = Cliente::create(['user_id' => $conta, 'tipo_pessoa' => 'PJ', 'documento' => '11222333000181', 'razao_social' => 'Contratante']);
+    [$part, $pessoa] = participanteComPessoaTeste($conta);
+    $ambos = ['user_id' => $conta, 'cliente_id' => $cliente->id, 'participante_id' => $part->id];
+    $linhas = [
+        'alertas' => linhaComDatasTeste('alertas', $ambos + ['tipo' => 'certidao', 'categoria' => 'certidao',
+            'severidade' => 'alta', 'titulo' => 'Certidão', 'descricao' => 'Vencendo', 'hash' => 'h1']),
+        'processos' => linhaComDatasTeste('processos', $ambos + ['numero_cnj' => '00000000020268130000']),
+    ];
+    $pessoaCliente = DB::table('pessoas')->where(['user_id' => $conta, 'documento' => '11222333000181'])->value('id');
+
+    return [$cliente, $part, $pessoa, $pessoaCliente, $linhas];
+}
+
+it('apagar o participante de uma linha com cliente e participante mantém a linha na pessoa do participante', function () {
+    $u = User::factory()->create();
+    [$cliente, $part, $pessoa, , $linhas] = linhasComOsDoisTeste($u->id);
+
+    $part->delete();
+
+    foreach ($linhas as $tabela => $id) {
+        expect(DB::table($tabela)->where('id', $id)->value('participante_id'))->toBeNull()
+            ->and(DB::table($tabela)->where('id', $id)->value('cliente_id'))->toBe($cliente->id)
+            ->and(pessoaDaLinhaTeste($tabela, $id))->toBe($pessoa);
+    }
+});
+
+it('desligar um participante que existe de uma linha com cliente passa a linha à pessoa do cliente', function () {
+    $u = User::factory()->create();
+    [, , $pessoa, $pessoaCliente, $linhas] = linhasComOsDoisTeste($u->id);
+
+    DB::table('processos')->where('id', $linhas['processos'])->update(['participante_id' => null]);
+
+    expect($pessoaCliente)->not->toBeNull()->not->toBe($pessoa)
+        ->and(pessoaDaLinhaTeste('processos', $linhas['processos']))->toBe($pessoaCliente);
+});
+
+it('regravar o mesmo cliente não muda a pessoa da linha', function () {
+    $u = User::factory()->create();
+    [$cliente, $part, $pessoa, , $linhas] = linhasComOsDoisTeste($u->id);
+    $part->delete();
+
+    foreach ($linhas as $tabela => $id) {
+        DB::table($tabela)->where('id', $id)->update(['cliente_id' => DB::raw('cliente_id')]);
+
+        expect(DB::table($tabela)->where('id', $id)->value('cliente_id'))->toBe($cliente->id)
+            ->and(pessoaDaLinhaTeste($tabela, $id))->toBe($pessoa);
+    }
+});
+
+it('linha sem pessoa ganha a pessoa ao regravar o alvo', function () {
+    $u = User::factory()->create();
+    [, , $pessoa, , $linhas] = linhasComOsDoisTeste($u->id);
+    $linha = DB::table('processos')->where('id', $linhas['processos']);
+    // Só o pessoa_id não dispara o gatilho: a linha fica sem pessoa, como o dado antigo.
+    $linha->update(['pessoa_id' => null]);
+    expect(pessoaDaLinhaTeste('processos', $linhas['processos']))->toBeNull();
+
+    $linha->update(['cliente_id' => DB::raw('cliente_id')]);
+
+    expect(pessoaDaLinhaTeste('processos', $linhas['processos']))->toBe($pessoa);
+});
+
+it('linha que muda para a conta do seu cadastro fica com a pessoa dessa conta', function () {
+    $a = User::factory()->create();
+    $b = User::factory()->create();
+    $cliente = Cliente::create(['user_id' => $a->id, 'tipo_pessoa' => 'PF', 'documento' => '52998224725', 'nome' => 'Marina Costa']);
+    $processo = linhaComDatasTeste('processos', ['user_id' => $a->id, 'cliente_id' => $cliente->id,
+        'numero_cnj' => '00000010120268130000']);
+    expect(pessoaDaLinhaTeste('processos', $processo))->not->toBeNull();
+
+    $cliente->update(['user_id' => $b->id]);
+    DB::table('processos')->where('id', $processo)->update(['user_id' => $b->id]);
+
+    $pessoaB = DB::table('pessoas')->where(['user_id' => $b->id, 'documento' => '52998224725'])->value('id');
+    expect($pessoaB)->not->toBeNull()
+        ->and(pessoaDaLinhaTeste('processos', $processo))->toBe($pessoaB);
 });
 
 it('consolidação não solta o bem que ela não move', function () {

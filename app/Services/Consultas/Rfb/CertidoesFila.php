@@ -32,7 +32,7 @@ class CertidoesFila
     private const CHAVES = ['estado', 'pdf', 'via', 'nome', 'certidao', 'codigo', 'mensagem', 'tentativas'];
 
     /**
-     * @param  'PJ'|'PF'|'OBRA'  $tipo
+     * @param  'PJ'|'PF'|'OBRA'|'ITR'  $tipo
      * @return array<string, mixed>
      */
     public function emitir(string $ni, string $tipo = 'PJ', ?string $nascimento = null, ?string $afericao = null, ?int $esperaSegundos = null): array

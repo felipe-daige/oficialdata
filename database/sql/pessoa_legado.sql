@@ -329,7 +329,8 @@ EXECUTE FUNCTION oficialdata_pessoa_sync_participante();
 -- Linhas dependentes (consultas, certidões, processos, alertas, bens, acompanhamento e cálculos):
 -- cada uma leva o pessoa_id do cliente ou participante para o qual aponta.
 
--- Cliente primeiro, senão participante. Com p_user, só vale cadastro daquela conta.
+-- Participante primeiro, senão cliente: na linha com os dois, o assunto é o participante (o cliente
+-- é a carteira a que ele pertence). Com p_user, só vale cadastro daquela conta.
 -- Lê antes de gravar: a ficha que já existe não é regravada nem travada a cada linha dependente.
 -- A busca é por conta e documento do cadastro, o que cobre a ficha já vinculada a ele.
 CREATE OR REPLACE FUNCTION oficialdata_pessoa_do_legado(p_cliente bigint, p_participante bigint, p_user bigint)
@@ -340,19 +341,6 @@ DECLARE
     v_id bigint;
     v_doc text;
 BEGIN
-    IF p_cliente IS NOT NULL THEN
-        SELECT p.id, oficialdata_doc_pessoa(c.documento) INTO v_id, v_doc
-          FROM clientes c
-          LEFT JOIN pessoas p ON p.user_id = c.user_id AND p.documento = oficialdata_doc_pessoa(c.documento)
-         WHERE c.id = p_cliente AND (p_user IS NULL OR c.user_id = p_user);
-        IF v_id IS NULL AND v_doc IS NOT NULL THEN
-            v_id := oficialdata_pessoa_de_cliente(p_cliente);
-        END IF;
-        IF v_id IS NOT NULL THEN
-            RETURN v_id;
-        END IF;
-    END IF;
-
     IF p_participante IS NOT NULL THEN
         SELECT p.id, oficialdata_doc_pessoa(r.documento) INTO v_id, v_doc
           FROM participantes r
@@ -360,6 +348,19 @@ BEGIN
          WHERE r.id = p_participante AND (p_user IS NULL OR r.user_id = p_user);
         IF v_id IS NULL AND v_doc IS NOT NULL THEN
             v_id := oficialdata_pessoa_de_participante(p_participante);
+        END IF;
+        IF v_id IS NOT NULL THEN
+            RETURN v_id;
+        END IF;
+    END IF;
+
+    IF p_cliente IS NOT NULL THEN
+        SELECT p.id, oficialdata_doc_pessoa(c.documento) INTO v_id, v_doc
+          FROM clientes c
+          LEFT JOIN pessoas p ON p.user_id = c.user_id AND p.documento = oficialdata_doc_pessoa(c.documento)
+         WHERE c.id = p_cliente AND (p_user IS NULL OR c.user_id = p_user);
+        IF v_id IS NULL AND v_doc IS NOT NULL THEN
+            v_id := oficialdata_pessoa_de_cliente(p_cliente);
         END IF;
     END IF;
 
@@ -383,9 +384,11 @@ DECLARE
     v_participante bigint;
     v_conta bigint;
     v_trocou boolean;
+    v_apagado boolean;
     v_pessoa bigint;
 BEGIN
     v_trocou := false;
+    v_apagado := false;
     IF TG_ARGV[1] = 'conta' THEN
         v_conta := NEW.user_id;
     END IF;
@@ -404,6 +407,8 @@ BEGIN
         v_cliente := NEW.cliente_id;
         IF TG_OP = 'UPDATE' THEN
             v_trocou := NEW.cliente_id IS DISTINCT FROM OLD.cliente_id;
+            v_apagado := v_trocou AND NEW.cliente_id IS NULL
+                AND NOT EXISTS (SELECT 1 FROM clientes WHERE id = OLD.cliente_id);
         END IF;
     ELSIF TG_ARGV[0] = 'participante' THEN
         v_participante := NEW.participante_id;
@@ -416,24 +421,34 @@ BEGIN
         IF TG_OP = 'UPDATE' THEN
             v_trocou := NEW.cliente_id IS DISTINCT FROM OLD.cliente_id
                 OR NEW.participante_id IS DISTINCT FROM OLD.participante_id;
+            -- Apagado: toda coluna que mudou foi anulada porque o cadastro antigo não existe mais.
+            v_apagado := v_trocou
+                AND (NEW.cliente_id IS NOT DISTINCT FROM OLD.cliente_id
+                    OR (NEW.cliente_id IS NULL AND NOT EXISTS (SELECT 1 FROM clientes WHERE id = OLD.cliente_id)))
+                AND (NEW.participante_id IS NOT DISTINCT FROM OLD.participante_id
+                    OR (NEW.participante_id IS NULL AND NOT EXISTS (SELECT 1 FROM participantes WHERE id = OLD.participante_id)));
         END IF;
+    END IF;
+
+    -- Pessoa de outra conta (a linha mudou de conta, ou pessoa_id gravado direto) se solta antes de
+    -- tudo: a FK composta recusaria a gravação, e a linha sem pessoa é resolvida na conta nova.
+    IF NEW.pessoa_id IS NOT NULL AND v_conta IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM pessoas WHERE id = NEW.pessoa_id AND user_id = v_conta
+    ) THEN
+        NEW.pessoa_id := NULL;
+    END IF;
+
+    -- A pessoa da linha só muda quando muda o cadastro para o qual ela aponta. No UPDATE sem troca
+    -- de alvo, a linha que já tem pessoa não é resolvida de novo. Cadastro apagado (SET NULL da FK,
+    -- como na consolidação de identidade) não é troca.
+    IF TG_OP = 'UPDATE' AND (v_apagado OR (NOT v_trocou AND NEW.pessoa_id IS NOT NULL)) THEN
+        v_trocou := false;
+        v_cliente := NULL;
+        v_participante := NULL;
     END IF;
 
     IF v_trocou THEN
         v_trocou := NEW.pessoa_id IS NOT DISTINCT FROM OLD.pessoa_id;
-    END IF;
-
-    -- Linha que ficou sem alvo porque o cadastro antigo foi apagado (SET NULL da FK, como na
-    -- consolidação de identidade) continua na mesma ficha.
-    IF v_trocou AND v_cliente IS NULL AND v_participante IS NULL THEN
-        IF TG_ARGV[0] = 'cliente_participante' THEN
-            v_trocou := NOT (
-                (OLD.cliente_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM clientes WHERE id = OLD.cliente_id))
-                OR (OLD.participante_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM participantes WHERE id = OLD.participante_id))
-            );
-        ELSIF TG_ARGV[0] = 'cliente' THEN
-            v_trocou := OLD.cliente_id IS NULL OR EXISTS (SELECT 1 FROM clientes WHERE id = OLD.cliente_id);
-        END IF;
     END IF;
 
     IF v_cliente IS NOT NULL OR v_participante IS NOT NULL THEN
@@ -447,12 +462,6 @@ BEGIN
         NEW.pessoa_id := coalesce(v_pessoa, NEW.pessoa_id);
     END IF;
 
-    -- Pessoa de outra conta (a linha mudou de conta) se solta: a FK composta recusaria a gravação.
-    IF NEW.pessoa_id IS NOT NULL AND v_conta IS NOT NULL AND NOT EXISTS (
-        SELECT 1 FROM pessoas WHERE id = NEW.pessoa_id AND user_id = v_conta
-    ) THEN
-        NEW.pessoa_id := NULL;
-    END IF;
     RETURN NEW;
 EXCEPTION WHEN OTHERS THEN
     RAISE WARNING 'linha de % não ligada à pessoa (cliente %, participante %): % (%)',

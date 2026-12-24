@@ -106,17 +106,21 @@ class ListasEstudio
             $nomes['participante:'.$p->id] = trim((string) $p->razao_social);
         }
         $docs = array_map(fn ($chave) => substr($chave, 4), array_filter(array_keys($grupos), fn ($c) => str_starts_with($c, 'doc:')));
-        $fichas = $docs ? DB::table('pessoas')->where('user_id', $conta)->whereIn('documento', $docs)->pluck('id', 'documento') : collect();
+        $fichas = $docs ? DB::table('pessoas')->where('user_id', $conta)->whereIn('documento', $docs)
+            ->get(['id', 'documento', 'nome'])->keyBy('documento') : collect();
 
         $lista = [];
         foreach ($grupos as $chave => $g) {
             uksort($g['partes'], fn ($a, $b) => [$g['partes'][$b], $a] <=> [$g['partes'][$a], $b]);
             $nome = collect(array_keys($g['partes']))->map(fn ($parte) => $nomes[$parte] ?? '')->first(fn ($n) => $n !== '');
             $doc = str_starts_with($chave, 'doc:') ? substr($chave, 4) : null;
+            $ficha = $doc ? $fichas->get($doc) : null;
+            // Cadastro sem nome usa o nome da ficha do mesmo documento.
+            $nome ??= trim((string) $ficha?->nome) ?: null;
             $lista[] = [
                 'key' => array_key_first($g['partes']), 'name' => $nome ?? 'Nome não informado',
                 'doc' => Documento::formatar($doc), 'type' => [11 => 'PF', 14 => 'PJ'][strlen((string) $doc)] ?? null,
-                'total' => (int) $g['total'], 'tracked' => (int) $g['tracked'], 'profile' => $doc ? $fichas->get($doc) : null,
+                'total' => (int) $g['total'], 'tracked' => (int) $g['tracked'], 'profile' => $ficha?->id,
             ];
         }
         usort($lista, fn ($a, $b) => [$b['total'], CarteiraEstudio::normalizar($a['name']), $a['key']]

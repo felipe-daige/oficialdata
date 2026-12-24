@@ -66,18 +66,18 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     if (["erro", "falha", "timeout"].includes(estado) || f.desfecho === "erro")
       return { nome, texto: "Falhou", tom: "aviso" };
     if (["nao_aplicada", "aguardando_retorno", "em_emissao"].includes(estado) || f.desfecho === "indeterminado")
-      return { nome, texto: texto(f.label) || "Aguardando retorno", tom: "aviso" };
+      return { nome, texto: texto(f.label) || "Aguardando Retorno", tom: "aviso" };
     if (["processando", "consultando"].includes(estado))
       return { nome, texto: "Consultando", tom: "andando", ativa: true };
     if (["recebida", "concluido", "sucesso", "finalizado", "vazio"].includes(estado)) {
       const n = f.quantidade;
       if (estado === "vazio" || n === 0 || /^(NADA_ENCONTRADO|SEM_RESULTADOS|NAO_ENCONTRADO)$/i.test(f.veredito))
-        return { nome, texto: "Nada encontrado", tom: "ok", quantidade: n === 0 ? 0 : null };
+        return { nome, texto: "Nada Encontrado", tom: "ok", quantidade: n === 0 ? 0 : null };
       if (Number.isInteger(n) && n > 0)
         return { nome, texto: "Achou " + n, tom: "ok", quantidade: n };
-      return { nome, texto: "Resposta recebida", tom: "ok" };
+      return { nome, texto: "Resposta Recebida", tom: "ok" };
     }
-    return { nome, texto: "Na fila" };
+    return { nome, texto: "Na Fila" };
   }
 
   function somarQuantidades(linhas) {
@@ -108,7 +108,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       if (grupo.every(x => x.texto === primeira.texto)) return { ...primeira, respondida, quantidade: null,
         veredito: grupo.every(x => x.veredito === primeira.veredito) ? primeira.veredito : null };
       const avisos = grupo.some(x => x.tom === "aviso");
-      return { nome: primeira.nome, respondida, texto: avisos ? "Com ressalvas" : "Resposta recebida", tom: avisos ? "aviso" : "ok" };
+      return { nome: primeira.nome, respondida, texto: avisos ? "Com Ressalvas" : "Resposta Recebida", tom: avisos ? "aviso" : "ok" };
     });
   }
 
@@ -170,7 +170,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     const fim = r.rede?.encerrado_em || r.rede?.iniciado_em;
     if (final && fim && Number.isFinite(Date.parse(fim))) {
       for (const f of fontes) {
-        if (f.texto === "Nada encontrado") f.data = new Date(fim).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+        if (f.texto === "Nada Encontrado") f.data = new Date(fim).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
       }
     }
     const avisos = fontes.some(f => f.tom === "aviso");
@@ -193,7 +193,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       })) } }),
       situacao: erro ? "A Consulta Falhou" : avisos ? "Consulta com Ressalvas" : "Consulta Concluída",
       tom: erro || avisos ? "aviso" : "ok",
-      quantidade: total === null ? "" : total === 0 ? "Nada encontrado" : total + (total === 1 ? " resultado" : " resultados"),
+      quantidade: total === null ? "" : total === 0 ? "Nada Encontrado" : total + (total === 1 ? " Resultado" : " Resultados"),
       mensagem: erro ? texto(r.ui_error?.message || r.mensagem || "A fonte não concluiu a consulta.")
         : final ? "" : texto(r.mensagem || "Você pode fechar este painel. A consulta continua."),
       orientacao: erro || avisos ? "Abra o resultado completo e confira a situação de cada fonte antes de tentar novamente." : "",
@@ -726,7 +726,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       if (dados.final || fonte?.respondida) {
         lote.avisoRural = null;
         try { salvar(lote); } catch { /* A pílula continua disponível. */ }
-        if (!dados.erro && fonte?.respondida && fonte.tom === "ok" && fonte.texto !== "Nada encontrado")
+        if (!dados.erro && fonte?.respondida && fonte.tom === "ok" && fonte.texto !== "Nada Encontrado")
           toast?.(`O ${fonte.nome} chegou. Veja o resultado de Imóvel Rural.`);
       }
     }
@@ -797,7 +797,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     const espera = document.createElement("div");
     espera.className = "passo";
     espera.setAttribute("role", "status");
-    espera.textContent = "Abrindo resultado…";
+    espera.textContent = "Abrindo Resultado…";
     // O resultado salvo pode ter vindo de uma lista na própria gaveta.
     const voltar = info.voltar && (() => {
       if (aberto?.historico) {

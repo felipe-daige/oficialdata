@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
 import { amostras } from "./estudio-amostras.mjs";
-import { componentes, separadoresVisiveis } from "./estudio-componentes.mjs";
+import { componentes, conferirCaixa, separadoresVisiveis } from "./estudio-componentes.mjs";
 
 const dados = amostras();
 const base = "/app/investigacao/estudio";
@@ -172,6 +172,7 @@ async function testarMatricula(opcoes) {
         mock.detalhe = mat.resultado;
         mock.pronta = true;
         await g.getByText("Hipoteca em Aberto").waitFor();
+        assert.deepEqual(await conferirCaixa(g), [], "matricula");
         assert.ok(mock.leituras > 0);
         assert.equal(mock.pedidos.length, 1);
         assert.equal(await g.locator(".etapas [aria-current]").innerText(), "Resultado");
@@ -285,12 +286,13 @@ async function testarRural(opcoes) {
         await g.locator(".cartaoCcir .seloRural.aviso", { hasText: "Na Fila" }).waitFor();
         assert.equal(await g.locator(".etapas [aria-current]").innerText(), "Resultado");
         await g.getByText("Sem Sobreposição").waitFor();
-        assert.equal(await g.getByText(/Em nome de/).count(), 0);
+        assert.equal(await g.getByText(/Em [Nn]ome de/).count(), 0);
         await conferir("rural-fila");
         mock.detalhe = lote.resultado;
         mock.status = lote.final;
         await g.getByText("Sítio Boa Vista").waitFor();
-        await g.getByText("Em nome de Marina Teles Andrade").waitFor();
+        await g.getByText("Em Nome de Marina Teles Andrade").waitFor();
+        assert.deepEqual(await conferirCaixa(g), [], "rural");
         await g.getByText("00000123").waitFor();
         assert.equal(await g.getByText("Na Fila").count(), 0);
         assert.equal(await g.locator(".contornoCar .legendaMapa").innerText(), "24,3 ha");
