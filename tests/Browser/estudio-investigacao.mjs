@@ -78,7 +78,7 @@ try {
     assert.equal(await page.innerText("[data-filtro=todos] span"), "23");
     assert.equal(await page.innerText("[data-filtro=novidade] span"), "1");
     await page.getByLabel("Página", { exact: true }).selectOption("2");
-    await page.locator('a[href="#resumo/23"]').first().waitFor();
+    await page.locator('tr[data-caso="23"] a[href="#caso/23"]').first().waitFor();
     assert.equal(await page.locator("tr[data-caso]").count(), 3);
     const sent = page.waitForRequest(r => r.url().includes("q=Lenta"));
     await page.fill("#caseSearch", "Lenta");
@@ -95,7 +95,9 @@ try {
     assert.equal(params.get("q"), "Pessoa 23");
     assert.equal(params.get("ordem"), "acao");
     assert.equal(await page.getAttribute("[data-filtro=novidade]", "aria-pressed"), "true");
-    await page.locator('#results:not([aria-busy]) .casoNome[href="#resumo/23"]').click();
+    // O Resumo saiu da lista de Casos (a linha abre o Quadro). Abre pelo endereço.
+    await page.locator('#results:not([aria-busy]) tr[data-caso="23"]').waitFor();
+    await page.evaluate(() => { location.hash = "#resumo/23"; });
     await page.locator("#caseLinks[aria-busy]").waitFor();
     assert.ok(await page.locator("[data-act=task]").isEnabled());
     assert.ok(!scripts.some(path => /estudio-(quadro|perfil|catalogo|exemplos)\.js/.test(path)));
