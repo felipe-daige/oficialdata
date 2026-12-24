@@ -291,7 +291,7 @@ window.estudioCatalogo = function ({
       ? "Sob consulta"
       : x.v ? (x.flex ? "A partir de " : "") + money(x.v) : "Grátis");
   }
-  // O consumo vai no selo canônico (estudio-consumo.js): curto na linha, com o número só na faixa.
+  // O consumo vai no selo da plataforma, com a cota da própria linha (estudio-consumo.js).
   function price(i, line) {
     const x = db[i];
     if (x.s !== "disponivel") return '<span class="state">' + esc(statusText[x.s] || "Indisponível") + "</span>";
@@ -300,10 +300,6 @@ window.estudioCatalogo = function ({
     return window.seloFonteEstudio({ chave: x.k, cota: x.cota }, { coberta, valor, minimo: x.flex }) || "Sob Consulta";
   }
   const catalogPrice = i => price(i);
-  function faixaCatalogo() {
-    const faixa = $("faixaConsumo");
-    if (faixa) faixa.innerHTML = window.faixaConsumoEstudio();
-  }
   const ava = (j) => identidadeEstudio.avatar(people[j][2]);
   const identity = (j) =>
     ava(j) +
@@ -523,7 +519,6 @@ window.estudioCatalogo = function ({
         "</div>" +
         btn("catalog", "Limpar") +
         "</div>";
-    faixaCatalogo();
     const scroll = keepPosition ? $("list").scrollTop : 0;
     $("list").innerHTML =
       list.map(serviceRow).join("") ||
@@ -763,8 +758,6 @@ window.estudioCatalogo = function ({
     renderTarget();
     renderPeople();
     renderTotals();
-    // A faixa do consumo vem da barra lateral, que já está na página: desenha antes da lista.
-    faixaCatalogo();
     $("list").replaceChildren();
     $("people").replaceChildren();
     const total = $("filters").querySelector("span");
@@ -807,7 +800,7 @@ window.estudioCatalogo = function ({
     const uso = porEixo[cota?.eixo] || 0;
     return rodapePedidoEstudio({
       botao, acao: texto, secundaria, previa: true, cota, uso,
-      nota: window.notaConsumoEstudio({ cota: cota ?? window.cotaEstudio(), uso }),
+      nota: "", consumo: window.consumoDepoisEstudio({ cota, uso }),
       custo: aCotar || !linhas.length || selecao.fontes.some((x, i) => x.flex && !linhas[i].coberta) ? null : total,
     });
   }

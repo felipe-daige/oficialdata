@@ -10,7 +10,6 @@
         return $e + [
             'livres' => $livres,
             'baixa' => $livres * 5 <= $e['limite'],
-            'percentual' => $e['limite'] ? min(100, 100 * $livres / $e['limite']) : 0,
         ];
     });
     $limite = $linhas->sum('limite');
@@ -60,14 +59,12 @@
         </button>
         <section id="studioDetails" aria-label="Cotas por Tipo" hidden>
             @foreach ($linhas as $e)
+                {{-- O selo da plataforma com as usadas sobre o total. O número é o mesmo da leitura
+                     depois do pedido (estudio-consumo.js): usadas = total menos livres. --}}
                 <div @class(['studioQuota', 'studioQuotaLow' => $e['baixa']]) data-franquia="{{ $e['chave'] }}"
-                     data-livres="{{ $e['livres'] }}" data-limite="{{ $e['limite'] }}" @if ($e['sufixo'] === 'hoje') data-diaria @endif>
+                     data-livres="{{ $e['livres'] }}" data-limite="{{ $e['limite'] }}" @if ($e['sufixo'] === 'hoje') data-diaria @endif @if ($e['sufixo'] === 'no teste') data-teste @endif>
                     <span class="studioQuotaLabel">{{ $e['rotulo_estudio'] }}</span>
-                    <span class="studioAmount"><b>{{ $numero($e['livres']) }}</b> de <span>{{ $numero($e['limite']) }}</span></span>
-                    <div class="studioTrack" aria-hidden="true"><i style="width: {{ $e['percentual'] }}%"></i></div>
-                    @if ($e['sufixo'] === 'no teste')
-                        <span class="studioHint" @if ($e['livres'] > 0) hidden @endif>Limite do Teste Atingido</span>
-                    @endif
+                    <x-selo-consumo tipo="cota" :cota="['usado' => $e['limite'] - $e['livres'], 'limite' => $e['limite'], 'diaria' => $e['sufixo'] === 'hoje', 'teste' => $e['sufixo'] === 'no teste']" />
                 </div>
             @endforeach
             <a href="/app/saldo">Ver Plano e Saldo

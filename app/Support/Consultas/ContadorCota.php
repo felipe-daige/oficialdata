@@ -16,7 +16,7 @@ use Carbon\CarbonInterface;
  * diz quantas entram e quantas serão cobradas é a cotação do pedido. Lê o mesmo medidor da tela de
  * Assinatura ({@see FranquiaConsumo}), para os dois nunca discordarem.
  *
- * Apresentação: <x-consultas.selo-cota> e seloCotaHtml em public/js/consulta-cota.js.
+ * Apresentação: <x-selo-consumo> e seloCota em public/js/consulta-cota.js.
  */
 final class ContadorCota
 {

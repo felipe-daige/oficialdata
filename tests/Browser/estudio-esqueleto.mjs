@@ -55,7 +55,7 @@ const historico = Array.from({ length: 25 }, (_, i) => ({
     fontes: [{ chave: "cadastro_quod", resumo: "Dois telefones", detalhes: "/app/consulta/lote/" + (i + 1) }],
 }));
 const respostas = {
-    "/rede": { alvos: [], descobertas: [], cursor: "0.", recente: null, visiveis: null },
+    "/inicio": { casos: [], voltar: [], mudancas: [], atalhos: {} },
     "/consultas": { itens: fontes, minimo: 10 },
     "/consultas/fichas": { pessoas: [{ ...pessoa, historico: [] }], paginas: 1 },
     "/consultas/historico": { itens: historico, indice: fontes, paginas: 1 },
@@ -473,19 +473,19 @@ async function testarPessoas({ page, segurar, capturar, medir }) {
 }
 
 async function testarEmolumentos({ page, segurar, capturar, medir, width }) {
-    // No celular o Início não tem Registro de Imóveis.
+    // O emolumento de referência abre pela Pesquisa Prévia, um dos atalhos do Início.
     if (width === 390) return;
     const tabela = segurar("/emolumentos");
     await page.goto(origem + base + "#inicio");
     await page.locator("#recent:not([aria-busy])").waitFor();
     await page.route("**/emolumentos", route => route.fulfill({ status: 503, json: {} }), { times: 1 });
-    await page.locator('[data-act="fees:3"]').click();
+    await page.locator('[data-act="fees:0"]').click();
     await page.getByRole("button", { name: "Tentar novamente" }).click();
     const inicio = await capturar("emolumentos", ".fees");
     tabela();
-    await page.locator("#city").waitFor();
+    await page.locator("#uf").waitFor();
     medir("emolumentos", inicio, await capturar("emolumentos", ".fees", true));
-    assert.match(await page.locator(".fees").textContent(), /78,01/);
+    assert.match(await page.locator(".fees").textContent(), /7,62/);
 }
 
 // O último listener do teste segura o primeiro clique simples para

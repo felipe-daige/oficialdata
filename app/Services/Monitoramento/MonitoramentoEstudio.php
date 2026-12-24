@@ -31,13 +31,9 @@ class MonitoramentoEstudio
         array $certidoes,
         float $limite,
     ): array {
-        $ator = $this->contexto->actor()->id;
         $hoje = today('America/Sao_Paulo')->shiftTimezone('UTC');
         $fontes = $modelos->mapWithKeys(fn ($a) => [$a->id => $this->fontes($a)])->all();
-        $leituras = DB::table('monitoramento_leituras')->where('user_id', $ator)
-            ->whereIntegerInRaw('assinatura_id', array_keys($fontes))
-            ->get(['assinatura_id', 'mudanca', 'vencimento'])->groupBy('assinatura_id')
-            ->map(fn ($grupo) => $grupo->keyBy('mudanca'));
+        $leituras = $this->leituras($fontes);
         $dados = $this->mudancas->carteira($conta, $fontes, $certidoes, $leituras);
         // O ciclo em andamento ainda não tem executado_em. Preserve separadamente a última leitura.
         $estados = MonitoramentoConsulta::where('user_id', $conta)->whereIntegerInRaw('assinatura_id', array_keys($fontes))
@@ -50,10 +46,11 @@ class MonitoramentoEstudio
         $fichas = $fichas->map(function ($ficha) use ($dados, $fontes, $estados, $leituras, $ultimas, $agenda, $hoje, &$avisos) {
             $historico = $itens = [];
             $ultima = $proxima = null;
-            $verificando = $comAviso = false;
+            $verificando = $comAviso = $recortado = false;
             foreach ($ficha['renovacoes'] ?? [$ficha] as $linha) {
                 $id = $linha['id'];
                 $leitura = $dados[$id] ?? [];
+                $recortado = $recortado || ($leitura['recortado'] ?? false);
                 $agendada = $agenda->get($id);
                 if ($agendada && (! $proxima || $agendada->lt($proxima))) {
                     $proxima = $agendada;
@@ -115,6 +112,8 @@ class MonitoramentoEstudio
             $ficha['falha'] = $ultima?->status === 'erro';
             $ficha['lote'] = $ultima?->consulta_lote_id;
             $ficha['historico'] = collect($historico)->sortByDesc('quando')->values();
+            // Há ciclos anteriores à janela: o fim do Histórico avisa o recorte.
+            $ficha['recortado'] = $recortado;
             $ficha['itens'] = $itens;
 
             return $ficha;
@@ -129,7 +128,61 @@ class MonitoramentoEstudio
             'comAviso' => $fichas->where('com_aviso', true)->count(),
             'proxima' => $agenda->min()?->format('d/m/Y'),
             'mensal' => $mensal, 'limite' => $limite, 'restante' => round($limite - $mensal, 2),
+            'janela' => MudancasEstudio::janela(),
         ];
+    }
+
+    /**
+     * As últimas mudanças que quem vê ainda não marcou como vistas, com as regras do painel. O Início
+     * mostra estas; o painel, todas.
+     *
+     * @return list<array{id: string, nome: string, titulo: string, quando: string}>
+     */
+    public function naoVistas(int $conta, int $quantas): array
+    {
+        $modelos = MonitoramentoAssinatura::with([
+            'participante:id,documento,razao_social,nome_fantasia', 'cliente:id,documento,razao_social,nome', 'grupo:id,nome', 'plano',
+        ])->where('user_id', $conta)->whereIn('status', ['ativo', 'pausado'])->get();
+        if ($modelos->isEmpty()) {
+            return [];
+        }
+        $fontes = $modelos->mapWithKeys(fn ($a) => [$a->id => $this->fontes($a)])->all();
+        $leituras = $this->leituras($fontes);
+        $dados = $this->mudancas->carteira($conta, $fontes, app(RenovacaoCertidao::class)->daCarteira($conta, $modelos), $leituras);
+        $avisos = [];
+        foreach ($modelos as $assinatura) {
+            $alvo = $assinatura->alvo();
+            $nome = $assinatura->grupo_id ? $assinatura->nomeDoAlvo()
+                : (string) ($alvo?->razao_social ?? $alvo?->nome ?? $alvo?->nome_fantasia ?? 'Sem nome informado');
+            foreach ($dados[$assinatura->id]['eventos'] ?? [] as $evento) {
+                if (! isset($leituras[$assinatura->id][$evento['id']])) {
+                    $avisos[] = ['id' => $evento['id'], 'nome' => $nome, 'titulo' => $evento['titulo'], 'em' => $evento['quando']];
+                }
+            }
+        }
+        $hoje = today('America/Sao_Paulo');
+
+        return collect($avisos)->sortByDesc('em')->take($quantas)->map(function ($aviso) use ($hoje) {
+            $dia = $aviso['em']?->copy()->timezone('America/Sao_Paulo');
+            $aviso['quando'] = match (true) {
+                $dia === null => '',
+                $dia->isSameDay($hoje) => 'Hoje',
+                $dia->isSameDay($hoje->copy()->subDay()) => 'Ontem',
+                default => $dia->format('d/m'),
+            };
+            unset($aviso['em']);
+
+            return $aviso;
+        })->values()->all();
+    }
+
+    /** As leituras são de quem vê: um aviso visto por um usuário continua novo para os outros. */
+    private function leituras(array $fontes): Collection
+    {
+        return DB::table('monitoramento_leituras')->where('user_id', $this->contexto->actor()->id)
+            ->whereIntegerInRaw('assinatura_id', array_keys($fontes))
+            ->get(['assinatura_id', 'mudanca', 'vencimento'])->groupBy('assinatura_id')
+            ->map(fn ($grupo) => $grupo->keyBy('mudanca'));
     }
 
     /** Um plano pode ter vários atributos cadastrais fornecidos pela mesma consulta. */

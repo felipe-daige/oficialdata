@@ -10,6 +10,7 @@ use App\Support\NomeFonte;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 final class ListaCasosEstudio
 {
@@ -17,7 +18,19 @@ final class ListaCasosEstudio
 
     private const DIAS_PARADO = 7;
 
-    private const PRIORIDADE = ['novidade' => 0, 'parado' => 1, 'consultando' => 2, 'andamento' => 3, 'concluido' => 4];
+    private const PRIORIDADE = ['novidade' => 0, 'parado' => 1, 'consultando' => 2, 'andamento' => 3, 'concluido' => 4, 'arquivado' => 5];
+
+    private const ACENTOS = ['áàâãäéèêëíìîïóòôõöúùûüçñ', 'aaaaaeeeeiiiiooooouuuucn'];
+
+    /** Onde a busca procura cada tipo de achado: as chaves dos objetos de `resultado_dados`. */
+    private const CAMPOS_BUSCA = [
+        'endereco' => ['logradouro', 'endereco', 'enderecos', 'contato'],
+        'empresa' => ['razao_social', 'nome_fantasia'],
+        'cnpj' => ['cnpj', 'cpf_cnpj'],
+        'processo' => ['numero_processo', 'numero_cnj', 'processo'],
+        'matricula' => ['matricula'],
+        'placa' => ['placa'],
+    ];
 
     private const ABERTOS = [ConsultaLote::STATUS_PENDENTE, ConsultaLote::STATUS_PROCESSANDO];
 
@@ -27,40 +40,72 @@ final class ListaCasosEstudio
         private readonly AchadoEstudio $achados,
     ) {}
 
-    /** A conta admite até 100 casos. Classificar todas as raízes da busca antes de recortar a página. */
-    public function pagina(User $user, Collection $casos, int $pagina, string $filtro, bool $recentes): array
+    /**
+     * A conta admite até 100 casos. Classificar todas as raízes da busca antes de recortar a página.
+     * Com `$termo`, fica quem casou pelos próprios campos (`casou`, de EstudioController::listarCasos) ou
+     * pelo que as consultas acharam, na mesma leitura das prévias. O arquivado sai de todos os filtros
+     * menos Arquivados. `$equipe` (membros, dono, eu) liga o Responsável quando há outro membro na conta.
+     *
+     * @param  array{membros?: array<int, string>, dono?: int, eu?: int}  $equipe
+     */
+    public function pagina(User $user, Collection $casos, int $pagina, string $filtro, bool $recentes, string $termo = '', array $equipe = []): array
     {
         $docs = $casos->whereNotNull('ficha_id')->pluck('alvo_documento')->unique()->values()->all();
-        $raizes = $docs ? $this->raizes($user, $docs) : [];
+        $busca = $termo === '' ? null : self::buscaNosAchados($termo);
+        $raizes = $docs ? $this->raizes($user, $docs, $busca) : [];
+        if ($termo !== '') {
+            $casos = $casos->filter(fn ($caso) => $caso->casou || isset($raizes[$caso->alvo_documento]['busca']) && $caso->ficha_id);
+        }
+        $membros = count($equipe['membros'] ?? []) > 1 ? $equipe['membros'] : [];
         $agora = now();
         $limite = $agora->copy()->subDays(self::DIAS_PARADO);
-        $contagens = ['todos' => $casos->count(), 'novidade' => 0, 'consultando' => 0, 'parado' => 0, 'concluido' => 0];
+        $contagens = ['todos' => 0, 'novidade' => 0, 'consultando' => 0, 'parado' => 0, 'concluido' => 0, 'arquivados' => 0]
+            + ($membros ? ['meus' => 0] : []);
         foreach ($casos as $caso) {
             $raiz = $caso->ficha_id ? ($raizes[$caso->alvo_documento] ?? []) : [];
             $ultimo = $raiz['fontes'][0]['data'] ?? null;
             $resultado = $ultimo ? Carbon::parse($ultimo) : null;
             $atividade = max($caso->updated_at, $resultado);
             $caso->ultima_atividade = $atividade?->toIso8601String();
+            $caso->arquivado = $caso->arquivado_em !== null;
             $caso->situacao = match (true) {
+                $caso->arquivado => 'arquivado',
                 $caso->situacao === 'concluido' => 'concluido',
                 isset($raiz['andamento']) => 'consultando',
                 $resultado && (! $caso->visto_em || $resultado->gt($caso->visto_em)) => 'novidade',
                 $atividade && $atividade->lte($limite) => 'parado',
                 default => 'andamento',
             };
+            if ($membros) {
+                $id = isset($membros[(int) $caso->responsavel_id]) ? (int) $caso->responsavel_id : $equipe['dono'];
+                $caso->responsavel = ['id' => $id, 'nome' => $membros[$id]];
+            }
+            $caso->meu = $membros && ! $caso->arquivado && $caso->responsavel['id'] === $equipe['eu'];
+            $contagens[$caso->arquivado ? 'arquivados' : 'todos']++;
             if (isset($contagens[$caso->situacao])) {
                 $contagens[$caso->situacao]++;
+            }
+            if ($caso->meu) {
+                $contagens['meus']++;
             }
             $caso->andamento = $caso->situacao === 'consultando' ? $raiz['andamento'] : null;
             $caso->dias_parado = $caso->situacao === 'parado' ? (int) $atividade->diffInDays($agora) : null;
             $caso->fontes = $raiz['fontes'] ?? [];
             $caso->ultimo_achado = $raiz['ultimo_achado'] ?? null;
-            unset($caso->visto_em);
+            // Achado na Busca: só quando o caso entrou pelo que foi achado, não pelo nome ou documento.
+            $caso->achado_busca = $termo !== '' && ! $caso->casou ? ($raiz['busca'] ?? null) : null;
+            unset($caso->visto_em, $caso->arquivado_em, $caso->responsavel_id, $caso->casou);
         }
 
-        if ($filtro !== 'todos' && isset($contagens[$filtro])) {
-            $casos = $casos->where('situacao', $filtro);
-        }
+        $casos = match ($filtro) {
+            'arquivados' => $casos->where('arquivado', true),
+            'meus' => $membros ? $casos->where('meu', true) : $casos->where('arquivado', false),
+            'novidade', 'consultando', 'parado', 'concluido' => $casos->where('situacao', $filtro),
+            default => $casos->where('arquivado', false),
+        };
+        $casos->each(function ($caso) {
+            unset($caso->meu);
+        });
         $total = $casos->count();
         $ordenados = $casos->sortBy(function ($caso) use ($recentes) {
             $ordem = $recentes ? 0 : self::PRIORIDADE[$caso->situacao];
@@ -75,7 +120,84 @@ final class ListaCasosEstudio
         return compact('casos', 'total', 'paginas', 'contagens');
     }
 
-    private function raizes(User $user, array $docs): array
+    /** O último achado de um alvo, pela mesma leitura da lista. É o que o aviso de caso repetido mostra. */
+    public function ultimoAchado(User $user, string $documento): ?array
+    {
+        return $this->raizes($user, [$documento])[$documento]['ultimo_achado'] ?? null;
+    }
+
+    /**
+     * A coluna `busca` da leitura das prévias: o primeiro campo de um resultado que casa com o termo, entre
+     * endereço, empresa, CNPJ, placa, número de processo e matrícula. Cada forma do termo liga só o que ela
+     * pode ser: texto procura endereço e empresa; número procura CNPJ, processo e matrícula; placa, placa.
+     * `null` quando o termo não serve a nenhum desses campos.
+     *
+     * @return array{0: string, 1: list<string>}|null
+     */
+    private static function buscaNosAchados(string $termo): ?array
+    {
+        $texto = Str::ascii(mb_strtolower($termo)) ?: mb_strtolower($termo);
+        $digitos = preg_replace('/\D/', '', $termo);
+        $numerico = $digitos !== '' && preg_match('/^[\d.\/\s-]+$/', $termo) === 1;
+        $placa = preg_replace('/[^A-Z0-9]/', '', strtoupper(Str::ascii($termo)));
+        $condicoes = [];
+        if (! $numerico && mb_strlen($texto) >= 3) {
+            $condicoes['endereco'] = ['strpos(translate(lower(k.valor), ?, ?), ?) > 0', [...self::ACENTOS, $texto]];
+            $condicoes['empresa'] = $condicoes['endereco'];
+        }
+        if ($numerico && strlen($digitos) >= 8) {
+            $condicoes['cnpj'] = ['length(k.digitos) = 14 and strpos(k.digitos, ?) > 0', [$digitos]];
+        }
+        if ($numerico && strlen($digitos) >= 7) {
+            $condicoes['processo'] = ['strpos(k.digitos, ?) > 0', [$digitos]];
+        }
+        if ($numerico && strlen($digitos) <= 12 && ltrim($digitos, '0') !== '') {
+            $condicoes['matricula'] = ["ltrim(k.digitos, '0') = ?", [ltrim($digitos, '0')]];
+        }
+        if (preg_match('/^[A-Z]{3}\d[A-Z0-9]\d{2}$/', $placa)) {
+            $condicoes['placa'] = ["upper(regexp_replace(k.valor, '[^A-Za-z0-9]', '', 'g')) = ?", [$placa]];
+        }
+        if (! $condicoes) {
+            return null;
+        }
+        $sql = [];
+        $valores = [];
+        foreach ($condicoes as $campo => [$condicao, $binds]) {
+            $sql[] = "(k.campo = '$campo' and $condicao)";
+            array_push($valores, ...$binds);
+        }
+        $chaves = array_merge(...array_values(array_intersect_key(self::CAMPOS_BUSCA, $condicoes)));
+        // Percorre só os objetos do resultado (strict $.**) e, neles, só as chaves que o termo pode casar,
+        // inclusive valores em lista. O campo `logradouro` monta o endereço com número e cidade.
+        $consulta = <<<'SQL'
+            (select jsonb_build_object('chave', f.chave, 'campo', k.campo, 'valor', k.valor,
+                    'extra', jsonb_strip_nulls(jsonb_build_object('cnpj', o.item->>'cnpj', 'nome', coalesce(o.item->>'razao_social', o.item->>'nome'),
+                        'cartorio', o.item->>'cartorio', 'uf', o.item->>'uf', 'modelo', coalesce(o.item->>'marca_modelo', o.item->>'modelo'),
+                        'classe', coalesce(o.item->>'classe', o.item->>'classe_processual'))))
+                from jsonb_each(case when jsonb_typeof(r.resultado_dados) = 'object' then r.resultado_dados else '{}' end) f(chave, bloco)
+                cross join lateral jsonb_path_query(f.bloco, 'strict $.** ? (@.type() == "object")') o(item)
+                cross join lateral jsonb_each(o.item) kv(chave, valor)
+                cross join lateral jsonb_array_elements(case when jsonb_typeof(kv.valor) = 'array' then kv.valor else jsonb_build_array(kv.valor) end) e(v)
+                cross join lateral (select c.campo, c.valor, regexp_replace(c.valor, '\D', '', 'g') digitos from (select case
+                        when kv.chave in ('logradouro', 'endereco', 'enderecos')
+                            or kv.chave = 'contato' and o.item->>'tipo' ilike 'endere%' then 'endereco'
+                        when kv.chave in ('razao_social', 'nome_fantasia') then 'empresa'
+                        when kv.chave in ('cnpj', 'cpf_cnpj') then 'cnpj'
+                        when kv.chave = 'placa' then 'placa'
+                        when kv.chave in ('numero_processo', 'numero_cnj', 'processo') then 'processo'
+                        when kv.chave = 'matricula' then 'matricula'
+                    end campo, case when kv.chave = 'logradouro' then concat_ws(', ',
+                        nullif(concat_ws(' ', o.item->>'tipo_logradouro', e.v #>> '{}'), ''), o.item->>'numero',
+                        nullif(concat_ws('/', o.item->>'municipio', o.item->>'uf'), '')) else e.v #>> '{}' end valor) c) k
+                where left(f.chave, 1) <> '_' and jsonb_typeof(f.bloco) in ('object', 'array') and kv.chave in (:chaves)
+                    and jsonb_typeof(e.v) in ('string', 'number') and (:condicoes)
+                limit 1) as busca
+            SQL;
+
+        return [strtr($consulta, [':chaves' => "'".implode("', '", $chaves)."'", ':condicoes' => implode(' or ', $sql)]), $valores];
+    }
+
+    private function raizes(User $user, array $docs, ?array $busca = null): array
     {
         $doc = HistoricoPorIdentificador::documentoEstudio();
         $linhas = $this->historico->resultadosEstudio($user)
@@ -92,6 +214,7 @@ final class ListaCasosEstudio
                     'excluidas', r.resultado_dados->'_fontes_excluidas'
                 ) end as execucao", self::ABERTOS)
             ->selectRaw(FichaPessoa::PREVIAS_CASOS)
+            ->when($busca, fn ($q) => $q->selectRaw(...$busca))
             ->orderByRaw('coalesce(r.consultado_em, r.created_at) desc, r.id desc')->get();
         $raizes = [];
         foreach ($linhas as $linha) {
@@ -106,6 +229,12 @@ final class ListaCasosEstudio
             }
             if (in_array($linha->lote_status, self::ABERTOS, true)) {
                 $raizes[$documento]['andamento'] ??= $this->andamento($linha, $previas);
+            }
+            // O resultado mais recente que casou com a busca é o que a linha mostra.
+            if ($busca && $linha->busca && ! isset($raizes[$documento]['busca'])) {
+                $achado = json_decode($linha->busca, true);
+                $valor = AchadoEstudio::daBusca($achado);
+                $raizes[$documento]['busca'] = $valor ? ['chave' => self::chaveVendida($achado['chave']), 'valor' => $valor] : null;
             }
         }
         // Antes do primeiro resultado o alvo ainda pode existir só no pivot.
@@ -130,7 +259,7 @@ final class ListaCasosEstudio
         return $raizes;
     }
 
-    public static function chaveVendida(string $chave): string
+    private static function chaveVendida(string $chave): string
     {
         // O cadastro de CNPJ grava o quadro de sócios diretamente na raiz da resposta.
         if ($chave === 'qsa') {

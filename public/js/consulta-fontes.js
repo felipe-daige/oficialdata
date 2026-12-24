@@ -2343,14 +2343,21 @@
                         + brl(cb.dataset.preco) + '/alvo';
                     if (!(cartorio && cobertos >= rodaEm)) preco.appendChild(valor);
                     if (cobertos > 0) {
-                        var selo = document.createElement('strong');
-                        selo.className = 'ml-2 whitespace-nowrap font-semibold';
-                        selo.style.color = 'var(--ui-tint-green-text)';
-                        selo.textContent = cartorio
-                            ? (cobertos >= rodaEm ? 'na cota · só emolumentos'
-                                : 'na cota em ' + cobertos + ' de ' + rodaEm)
-                            : (cobertos >= rodaEm ? 'incluída no plano'
-                                : 'incluída em ' + cobertos + ' de ' + rodaEm);
+                        // O selo da plataforma, com as usadas da cota desta fonte (número do servidor).
+                        var d = cb.dataset;
+                        var selo = document.createElement('span');
+                        selo.className = 'ml-2 inline-flex flex-wrap items-center gap-2';
+                        selo.innerHTML = window.seloConsumo({ tipo: cartorio ? 'cartorio' : 'cota',
+                            usado: d.cotaUsado, limite: d.cotaLimite, diaria: d.cotaDiaria === '1' });
+                        var resto = cartorio
+                            ? (cobertos >= rodaEm ? 'Só emolumentos' : 'Em ' + cobertos + ' de ' + rodaEm + ' alvos')
+                            : (cobertos >= rodaEm ? '' : 'Em ' + cobertos + ' de ' + rodaEm + ' alvos');
+                        if (resto) {
+                            var nota = document.createElement('span');
+                            nota.className = 'whitespace-nowrap text-gray-500';
+                            nota.textContent = resto;
+                            selo.appendChild(nota);
+                        }
                         preco.appendChild(selo);
                     }
                     linha.appendChild(preco);
@@ -2521,7 +2528,7 @@
         function rotuloPrecoLocal(p) {
             if (p.atos > 0 && p.atos === p.total) return { valor: 'só emolumentos', sufixo: '' };
             if (p.aCotar) return { valor: 'Sob consulta', sufixo: 'na revisão' };
-            if (p.naCota > 0 && p.preco === 0) return { valor: 'na cota do plano', sufixo: '' };
+            if (p.naCota > 0 && p.preco === 0) return { valor: 'Na Cota do Plano', sufixo: '' };
             return { valor: brl(p.preco), sufixo: 'por alvo' + (p.naCota > 0 ? ', mais ' + p.naCota + ' na cota' : '') };
         }
 
@@ -6805,11 +6812,11 @@
                             mAssocDescobrirCpfBtn.dataset.preco = String(preco);
                             mAssocDescobrirCpfAjuda.textContent = 'Trazemos o nome e os dados básicos a partir do CPF.';
                             if (oferta.cota) {
-                                mAssocDescobrirCpfAjuda.insertAdjacentHTML('afterbegin', window.seloCotaHtml(oferta.cota, { precoNoBotao: preco }) + ' ');
+                                mAssocDescobrirCpfAjuda.insertAdjacentHTML('afterbegin', window.seloCota(oferta.cota, { precoNoBotao: preco }) + ' ');
                             }
                             mAssocDescobrirCpfBtn.textContent = oferta.incluso_no_plano
-                                ? 'Buscar pelo CPF · ' + (oferta.cota ? 'usar cota' : 'incluído')
-                                : 'Buscar pelo CPF · ' + brl(preco);
+                                ? 'Buscar pelo CPF, ' + (oferta.cota ? 'Usar Cota' : 'Incluído')
+                                : 'Buscar pelo CPF, ' + brl(preco);
                             mAssocDescobrirCpf.classList.remove('hidden');
                             assocStatus('Informe o nome ou use a busca opcional abaixo.');
                         } else {
@@ -7543,7 +7550,7 @@
             var motivos = [];
             resumoCndUfs.forEach(function (r) { motivos.push({ tipo: 'cnd_ufs', uf: r.uf,
                 texto: (r.uf === 'outras' ? 'Demais fontes' : 'CND ' + r.uf) + ': '
-                    + (!r.executa ? 'indisponível, sem cobrança. ' + r.exclusoes.join(' ') : brl(r.total) + (r.cota ? ' · ' + r.cota + ' na cota' : ''))
+                    + (!r.executa ? 'indisponível, sem cobrança. ' + r.exclusoes.join(' ') : brl(r.total) + (r.cota ? ', ' + r.cota + ' na cota' : ''))
             }); });
             var total = Number(cotacaoPiloto.total) || 0;
             var saldo = cotacaoPiloto.saldo;

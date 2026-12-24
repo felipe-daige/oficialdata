@@ -56,7 +56,7 @@ async function cenario(width, tema) {
     if (/^\/(js|css|images|binary_files)\//.test(path)) return route.fulfill({ path: "public" + path });
     if (path === base) return route.fulfill({ contentType: "text/html", body: html });
     if (path === "/favicon.ico") return route.abort();
-    if (path === base + "/rede") return json({ alvos: [], descobertas: [], cursor: "0.", recente: null, visiveis: null });
+    if (path === base + "/inicio") return json({ casos: [], voltar: [], mudancas: [], atalhos: {} });
     const body = req.postDataJSON();
     chamadas.push({ path, body, method: req.method() });
     if (path === base + "/lista") {
@@ -403,8 +403,12 @@ async function cenario(width, tema) {
   // CNPJ: os sócios da ficha pública aparecem na hora e vêm junto, sem custo.
   await abrir(cnpj);
   await g.locator(".socios").waitFor();
-  assert.equal((await g.locator(".socios + .auto").innerText()).replace(/\s+/g, " "), "Vêm Junto para a Ficha Grátis 12 de 15 Hoje");
-  assert.equal(await g.locator(".alvoNota").innerText(), "Sobram 12 de 15 Grátis Hoje");
+  // O selo leva as grátis usadas sobre o total; a barra do rodapé, as usadas depois desta (24/12/2026).
+  const selo = l => l.locator(".seloConsumo").evaluate(s => [...s.querySelectorAll(".seloPalavra, .seloApoio")].map(c => c.textContent).join(" "));
+  assert.equal(await g.locator(".socios + .auto > span:not(.seloConsumo)").innerText(), "Vêm Junto para a Ficha");
+  assert.equal(await selo(g.locator(".socios + .auto")), "Grátis 3/15");
+  assert.equal(await g.locator(".precoConsumoTopo").innerText(), "Grátis Depois Desta\n3 de 15 Usadas");
+  assert.equal(await g.locator(".alvoNota").count(), 0);
   assert.match(await g.locator(".rot.topo", { hasText: "Sócios" }).innerText(), /^5 Sócios na Receita Federal$/);
   assert.equal(await g.locator(".socios .cand").count(), 3);
   assert.deepEqual((await g.locator(".socios .cand").first().innerText()).split("\n").map(t => t.trim()).filter(Boolean),
@@ -429,10 +433,12 @@ async function cenario(width, tema) {
   await abrir(cnpjEsgotado);
   await g.locator(".alvoAviso").waitFor();
   assert.equal(await g.locator(".alvoAviso").innerText(), esgotou);
-  assert.equal((await g.locator(".alvoUnica .faixaConsumo").innerText()).replace(/\s+/g, " "), "Grátis Volta Amanhã Assinar para Ilimitado");
+  assert.equal(await selo(g.locator(".alvoUnica .faixaConsumo")), "Grátis Volta Amanhã");
+  assert.equal(await g.locator(".alvoUnica .faixaConsumo .seloConsumo.seloAcabou").count(), 1);
+  assert.equal(await g.locator(".alvoUnica .faixaConsumo a").innerText(), "Assinar para Ilimitado");
   assert.equal(await g.locator('.faixaConsumo a').getAttribute("href"), "/app/planos?estudio=1");
   assert.equal(await g.locator(".dado .falta").innerText(), "A Busca Grátis Volta Amanhã");
-  assert.equal(await g.locator(".alvoNota").innerText(), "Sobram 0 de 15 Grátis Hoje");
+  assert.equal(await g.locator(".precoConsumoTopo").innerText(), "Grátis Depois Desta\n15 de 15 Usadas");
   assert.ok(await principal.isEnabled());
   await foto("19-cnpj-esgotou");
   await fechar();

@@ -328,6 +328,12 @@
             };
         }
     }
+    // O Início leva direto à mudança: #mudanca/{id} abre a ficha nela, como o botão do aviso.
+    const mudanca = location.hash.match(/^#mudanca\/([\w-]+)$/);
+    if (mudanca) document.addEventListener("DOMContentLoaded", () => {
+        history.replaceState(history.state, "", location.pathname + location.search);
+        $('#avisos [data-ocorrencia="' + mudanca[1] + '"]')?.click();
+    }, { once: true });
     async function save(url, body, reload = true) {
         try {
             const res = await fetch(url, {

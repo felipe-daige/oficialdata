@@ -366,10 +366,6 @@ main {
 .good {
   color: var(--ok, var(--positive));
 }
-.service .od-cota {
-  display: inline-grid;
-  justify-items: end;
-}
 .planUsage {
   display: inline-block;
   max-width: 14em;
@@ -387,9 +383,6 @@ main {
   text-align: right;
 }
 @media (max-width: 600px) {
-  .service .od-cota {
-    display: inline-flex;
-  }
   .service .price:has(.planUsage) {
     min-width: 0;
     white-space: normal;
@@ -2861,7 +2854,3 @@ od-paginacao { --blue: var(--link, var(--accent)); --edge: var(--pauta, var(--bo
     gap: 4px 8px;
   }
 }
-
-/* Faixa do consumo no topo do catálogo: o número das grátis ou da cota aparece aqui uma vez. */
-#faixaConsumo.faixaCatalogo { margin: 0 0 12px; }
-#faixaConsumo.faixaCatalogo:empty { display: none; }

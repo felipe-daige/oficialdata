@@ -7,14 +7,14 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 # Canvas de investigação — a rede de um CPF/CNPJ
 
-## Rede de Descobertas
+## Início
 
-- [x] 24/12/2026 | `GET /app/investigacao/estudio/rede` traz até 12 pessoas recentes e 80 achados do histórico acessível ao titular admin. Empresa por CNPJ, endereço normalizado e imóvel por CNS e matrícula podem ligar várias fichas ao mesmo nó.
-- [x] 24/12/2026 | O Início desenha a rede em SVG ao lado dos atalhos, com o **Novo Alvo** no centro (ou a tecla /). Alvo abre a ficha, descoberta abre o resultado na gaveta e o nó em comum lista os alvos ligados. A rede cresce a cada 30 segundos e quando um lote termina, e **Ver em Lista** dá a mesma informação sem o desenho. No celular, a rede fica numa faixa antes dos atalhos, sem os resumos.
+- [x] 24/12/2026 | O Início do Estúdio cabe sem rolar a 1440x900. A faixa azul tem a busca de sempre (**Investigar** abre a gaveta de Adicionar) e **Voltar a** com até 3 casos abertos. Embaixo, 12 atalhos com o [selo de consumo](#gaveta-de-consultas): os 7 objetivos abrem a gaveta da família, **Pesquisa Prévia** e **Ver Matrícula** abrem as do cartório, **Checagem de Empresa** abre a de Relatórios (`#checagem`), **Acompanhar** abre a do Monitoramento (`#acompanhar`) e **Novo Caso** abre o fluxo de sempre. **Continuar de Onde Parou** traz os 3 casos mais recentes, com o estado. **O Que Mudou** traz as 3 últimas mudanças não vistas do Monitoramento, e cada uma abre a ficha dela (`#mudanca/{id}`). No celular: um caso e **Ver Casos**, 8 atalhos sem selo, **Ver Mais 4 Atalhos** e 2 mudanças.
+- [x] 24/12/2026 | A Rede de Descobertas saiu do Início, com a rota `estudio/rede`, o serviço e os testes dela. Saíram também Registro de Imóveis, Consultas em Destaque e **Agora na Sua Rede**.
 
-A rota usa `Cache-Control: private, no-store` e `Server-Timing`. Envie `?desde=` com o cursor da última resposta. `alvos` reflete o estado atual e `descobertas` traz inclusões ou alterações. Quando a composição muda, `visiveis` lista os nós do recorte atual. `recente` identifica o último achado apresentado.
+`GET /app/investigacao/estudio/inicio` (titular admin, `Cache-Control: private, no-store`) devolve `casos` e `voltar` pela leitura da lista de Casos, `mudancas` pelas regras do painel do Monitoramento (só as não vistas por quem olha) e `atalhos`, o consumo da fonte que cada gaveta marca primeiro. Sem a Checagem liberada, `atalhos.checagem` vem nulo e o atalho some.
 
-Log 24/12/2026: leitura em lote do acervo da conta e atualização incremental. Os nomes dos alvos não se cobrem nem cobrem o Novo Alvo, a rede para de animar quando nada se mexe, fora da tela e com a aba oculta, e o movimento reduzido mostra a cena parada. Os sete atalhos continuam, inclusive o Imóvel Rural.
+Log 24/12/2026: o Novo Caso deixou a barra de cima do Início e virou um dos atalhos.
 
 ## Piloto administrativo
 
@@ -258,6 +258,7 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 
 A situação obedece à ordem abaixo. As contagens incluem toda a busca, antes do filtro de situação e do recorte de 20 casos por página.
 
+0. **Arquivado** quando `layout.arquivado` existe. O arquivado só entra no filtro **Arquivados** e não conta em nenhum outro filtro, nem em Resultado Novo ou Parado.
 1. **Concluído** quando `layout.situacao` vale `concluido`.
 2. **Consultando** durante um lote aberto da raiz. A resposta indica quantas fontes terminaram e quais faltam.
 3. **Resultado Novo** quando há resultado da raiz posterior a `visto_em` ou já existe resultado em um caso nunca aberto.
@@ -267,6 +268,15 @@ A situação obedece à ordem abaixo. As contagens incluem toda a busca, antes d
 `ordem=acao` prioriza novidades recentes, depois parados mais antigos, consultas em curso, casos em andamento e concluídos. `ordem=recentes` considera a maior data entre o último resultado e `investigacoes.updated_at`. O ID desempata.
 
 Abrir o resumo (`GET estudio/resumo/{id}?leitura=1`) ou o quadro grava `investigacao_painel.layout.visto_em` em UTC e cria o painel se necessário. Sem `leitura=1`, o resumo só devolve os dados: Adicionar Alvo lê o nome do caso sem apagar o Resultado Novo. A leitura preserva a revisão e a data de edição do caso. Só o servidor escreve o marcador. `PUT estudio/caso/{id}` preserva a leitura mesmo ao salvar o quadro inteiro. O Resumo envia só `situacao` com `resumo=true` e a revisão atual. A resposta 409 indica que outra aba editou o caso.
+
+**Segunda entrega (24/12/2026):**
+
+- **Busca pelo que foi achado.** Com `q`, a lista mantém quem casa pelo nome, documento, placa ou telefone do caso (`casou`) e procura o resto nos resultados, na mesma leitura das prévias (`ListaCasosEstudio::buscaNosAchados`, uma coluna `busca` na mesma query): endereço (`logradouro` com número e cidade, `endereco`, `enderecos`, `contato` do tipo endereço), empresa (`razao_social`, `nome_fantasia`), CNPJ (`cnpj`, `cpf_cnpj` com 14 dígitos), placa, número de processo e matrícula. Texto procura endereço e empresa; número procura CNPJ, processo e matrícula; placa Mercosul ou antiga procura placa. O caso que entrou pelo achado mostra **Achado na Busca** no lugar do Último Achado (`achado_busca`, formatado por `AchadoEstudio::daBusca`). Medição de 24/12 na conta com mais casos (74 casos, 60 com ficha, 286 resultados), transação só de leitura: 204 ms sem busca, 303 ms com texto, 352 ms com CNPJ e 323 ms com placa, mediana de três rodadas.
+- **Responsável.** `PATCH estudio/caso/{id}` com `responsavel` grava `layout.responsavel` (`id`, `por`, `em`). Sem marca, ou com quem saiu da conta, vale o titular. Só aparece com outro membro na conta: a linha mostra Responsável sob os quadradinhos, o filtro **Meus Casos** ganha contagem (`contagens.meus`) e o Resumo ganha **Definir Responsável** no menu Mais Ações.
+- **Arquivar.** `PATCH estudio/caso/{id}` com `arquivado` grava ou remove `layout.arquivado` (`em`, `por`). Nada é apagado, a consulta em curso continua, o caso abre pelo link e sai de Casos Recentes. **Arquivar Caso** e **Desarquivar Caso** ficam no menu Mais Ações do Resumo, com aviso e Desfazer. No filtro Arquivados, a própria linha tem **Desarquivar**. A linha de Casos continua sem menu (#787).
+- **Aviso de caso repetido.** `POST estudio/alvos/previa` devolve `caso_aberto` (o caso mais recente do mesmo documento, placa ou telefone, fora os arquivados, com o último achado). Ao abrir caso, a gaveta mostra o aviso âmbar com **Abrir Caso** e **Criar Mesmo Assim**. Criar Mesmo Assim manda `repetido` a `POST estudio/novo`, que então cria outro caso em vez de reabrir. Arquivado não conta nem para o aviso nem para reabrir.
+
+As marcas `arquivado` e `responsavel` ficam fora da revisão do quadro, como `visto_em`: `PUT estudio/caso/{id}` as preserva, o cliente não pode enviá-las e `POST estudio/caso/{id}` não as devolve no layout.
 
 `estudio-casos.js` apresenta uma tabela a partir de 761 px (colunas Caso, O Que Já Sabemos, Último Achado, Situação e Abrir) e um cartão por caso em telas menores. **Regra do clique (24/12/2026):** um clique em qualquer ponto da linha abre o Quadro (`#caso/{id}`), por um único `main.onclick` que ignora links, botões, campos, texto selecionado, Ctrl/Cmd/Shift e o botão do meio. A pessoa (avatar e nome num só link) abre a Ficha (`#perfil/{ficha_id}`, com o caso no `history.state`). No fim da linha ficam dois links fixos: **Ver Ficha** (contorno cinza) e **Ver Quadro** (azul suave, azul forte com a linha sob o mouse, escolhida pelo teclado ou em foco). Com o mouse sobre a pessoa ou sobre Ver Ficha, Ver Ficha fica em marinho e Ver Quadro volta ao azul suave. Sem ficha (placa, telefone, nome a identificar), a pessoa não é link e Ver Ficha fica apagado (`aria-disabled`, "Ainda sem ficha"); o clique cai na linha e abre o Quadro. Pessoa física com nome mostra as iniciais (`iniciais` de `estudio-alvo-ui.js`, exposta em `window.EstudioAlvos`); um ponto azul marca Resultado Novo. Com mais de uma pessoa, o selo "+N Pessoas" abre o Quadro. Os seis quadradinhos usam `familiaDaFonte` em `estudio-familias.js` e abrem o Quadro na família (`#caso/{id}/{familia}`), inclusive Não Consultado; sem ficha não são links. O Último Achado leva o ícone da família da fonte. Na Situação, a linha de baixo diz "Falta consultar {título da família}" (a primeira sem consulta, na ordem dos quadradinhos) quando o caso tem ficha e não está Consultando, Resultado Novo nem Concluído, e "Tudo consultado" quando nada falta. No celular o toque no cartão abre o Quadro, a pessoa abre a Ficha, os quadradinhos só informam e Ver Ficha e Ver Quadro dividem a largura com 44 px. Saíram da lista: o menu "⋯" (Marcar como Concluído e Reabrir ficam só no Resumo), o botão de próximo passo, o custo e a leitura do catálogo, e a consulta pela gaveta a partir da lista.
 
@@ -600,6 +610,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 - 22/12/2026 | O rodapé de Escolher separa cota e saldo. Testes cobrem seleção mista, mais de um eixo, preço confirmado, ausência de cota e limite de altura da folha.
 
 - 22/12/2026 | Adicionar Alvo usa o tamanho `medio`. A ficha mantém três cartões por linha e a empresa mostra quatro consultas em duas colunas. Trazer os Sócios separa as fichas novas das existentes e omite os grupos vazios.
+
+- 24/12/2026 | [Lista de Casos](#lista-de-casos), segunda entrega: busca pelo que foi achado, Responsável e Meus Casos, Arquivar com Desfazer e aviso de caso repetido na gaveta. `EstudioCasosTest` e `EstudioGavetaUnicaTest` cobrem isolamento entre contas, uma leitura por página e as marcas preservadas ao salvar. `estudio-casos.mjs` confere os quatro itens em 390, 1280 e 1440 px nos dois temas.
 
 - 22/12/2026 | [Lista de Casos](#lista-de-casos) com achados, situação e próximo passo. `EstudioCasosTest` cobre isolamento, consultas em lote, leitura e revisão. `estudio-casos.mjs` verifica os destinos, o teclado, a atualização por lote, os vazios e a altura da prévia nos dois temas.
 
