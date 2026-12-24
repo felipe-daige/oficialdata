@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-12-24
 owner: OficialData
 tags: [provedor, evidencias, cgu]
 ---
@@ -42,3 +42,7 @@ Mesmo `rpa:canario-publico`/`JuntasSessaoVigia`, sem monitor paralelo. Intervalo
 APIKey usada apenas no header sobre HTTPS, sem seguir redirects; ausente ou URL sem TLS é configuração inválida. Nenhuma chave, cookie, conteúdo da resposta ou documento entra nos logs, espelho ou catálogo. Não há sessão humana/OAuth nem manutenção de login; rotação continua manual, aviso pede conferir credencial e não VNC. HTTP401 (também403 no DataJud, conforme seu provider) é recusa de autenticação;403/429 CGU continuam bloqueio/limite sem presumir chave expirada. Timeout/rede não são ausência de dados. Não altera preço, gate, oferta, fonte comercial ou breaker.
 
 81 testes/449 asserções aprovados (canário, vigia e regressão GeoSampa); Pint em cinco arquivos aprovado. Ensaios cobrem APIKey/header/TLS, POST sem processo, métodos do catálogo, schema por endpoint, timeout/falha parcial, isolamento, limite de ciclo, retomada dos adiados, agrupamento/deduplicação e recuperação, com HTTP/notificações simulados. Evidências sanitizadas: `assets-privados/saude-canarios-apis-20261016/`. Custo de origem/solver/custas R$0, sem emissão, mensagem externa de teste ou alteração de sessão/browser/container. Prova HTTP não é homologação de toda consulta.
+
+## Garantia-Safra
+
+24/12/2026 | Beneficiário público de Quixeramobim (CE), referência abril/2024. Cinco GETs gratuitos, custo total R$ 0,00. Duas listagens municipais na página 1 retornaram 15 registros cada. Duas leituras por NIS na página 1 retornaram um pagamento de R$ 1.200,00 e a página 2 retornou lista vazia. Fixture anonimizada em `tests/Fixtures/Consultas/portal-transparencia/garantia-safra.json`. Prova por CPF pendente. Fonte fechada.

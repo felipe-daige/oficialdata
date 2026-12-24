@@ -9,6 +9,14 @@ use App\Services\Consultas\PortalTransparencia\EndpointCgu;
 /** Pagamentos do Garantia-Safra por CPF ou NIS, com mês de referência, município, UF e valor. */
 class GarantiaSafraFonte extends FonteInfoSimplesBase implements FonteSemComprovanteDaOrigem
 {
+    public const COLUNAS = [
+        'mes_referencia' => 'Mês de referência',
+        'municipio' => 'Município',
+        'uf' => 'UF',
+        'valor' => 'Valor',
+        'situacao' => 'Situação',
+    ];
+
     public function chave(): string
     {
         return 'garantia_safra';
@@ -49,13 +57,7 @@ class GarantiaSafraFonte extends FonteInfoSimplesBase implements FonteSemComprov
 
     public function colunasComprovante(): array
     {
-        return [
-            'mes_referencia' => 'Mês de referência',
-            'municipio' => 'Município',
-            'uf' => 'UF',
-            'valor' => 'Valor',
-            'situacao' => 'Situação',
-        ];
+        return self::COLUNAS;
     }
 
     public function normalizar(array $raw, string $status = 'sucesso'): array

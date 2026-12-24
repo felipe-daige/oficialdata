@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-23
+atualizado: 2026-12-24
 owner: OficialData
 tags: [provedor, catalogo, inventario]
 ---
@@ -32,6 +32,7 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `cetesb_cnd` | [cetesb](cetesb/catalogo-operacional.md) | `assistido` | PF, PJ |
 | `cetesb_licenciamento` | [cetesb](cetesb/catalogo-operacional.md) | `cetesb` | PJ |
 | `ceaf` | [cgu](cgu/catalogo-operacional.md) | `portal_transparencia` | PF |
+| `garantia_safra` | [cgu](cgu/catalogo-operacional.md) | `portal_transparencia` | PF (fechada até a prova real) |
 | `ceis` | [cgu](cgu/catalogo-operacional.md) | `portal_transparencia` | PF, PJ |
 | `cepim` | [cgu](cgu/catalogo-operacional.md) | `portal_transparencia` | PJ |
 | `cgu_cnc` | [cgu](cgu/catalogo-operacional.md) | `infosimples` | PF, PJ |

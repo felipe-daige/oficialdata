@@ -1,7 +1,10 @@
 <?php
 
+use App\Models\ConsultaResultado;
+use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\GarantiaSafraFonte;
 use App\Services\Consultas\Providers\PortalTransparenciaProvider;
+use App\Services\Consultas\ResultadoDetalhePresenter;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
@@ -120,4 +123,35 @@ it('não apresenta soma parcial como total', function () {
 
     expect($bloco['status'])->toBe('INDETERMINADO')
         ->and($bloco)->not->toHaveKey('valor_total');
+});
+
+it('registra a consulta sem custo de provedor na CGU só para PF e mantém a venda fechada mesmo com chave', function () {
+    $fonte = app(FonteRegistry::class)->get('garantia_safra');
+    expect($fonte)->toBeInstanceOf(GarantiaSafraFonte::class)
+        ->and($fonte->pronta())->toBeFalse()
+        ->and($fonte->provider())->toBe('portal_transparencia')
+        ->and(config('advocacia.fontes_publicas_liberadas'))->not->toContain('garantia_safra')
+        ->and(config('advocacia.catalogo_fontes.garantia_safra.tipos_pessoa'))->toBe(['PF'])
+        ->and(config('advocacia.custo_provedor.garantia_safra'))->toEqual(0)
+        ->and(config('advocacia.esferas.garantia_safra'))->toBe('federal')
+        ->and(config('advocacia.grupos.imoveis_rural.fontes'))->toContain('garantia_safra')
+        ->and(config('consultas.fonte_etapa.garantia_safra'))->toBe('imoveis')
+        ->and(config('consultas.fonte_nome.garantia_safra'))->toBe('Portal da Transparência: Garantia-Safra')
+        ->and(config('orgaos.por_fonte.garantia_safra'))->toBe('cgu');
+});
+
+it('apresenta os pagamentos e o total sem selo de regularidade', function () {
+    Http::fakeSequence()->push($this->pagina)->push([]);
+    $r = $this->provider->consultar($this->fonte->slug(), ['codigo' => '00000000001']);
+    $resultado = new ConsultaResultado;
+    $resultado->status = ConsultaResultado::STATUS_SUCESSO;
+    $resultado->resultado_dados = $this->fonte->normalizar($r->raw, $r->status);
+
+    $blocos = (new ResultadoDetalhePresenter)->blocos($resultado, ['garantia_safra']);
+    $card = collect($blocos)->firstWhere('chave', 'garantia_safra');
+    $total = collect($card['itens'])->firstWhere('label', 'Valor total');
+    expect($card)->not->toBeNull()
+        ->and($card['badge'])->toBeNull()
+        ->and($total['valor'])->toBe(\App\Support\Dinheiro::brl(1200))
+        ->and($card['listas'][0]['linhas'][0])->toContain('04/2024', 'CE', '1.200,00', 'Pagamento registrado');
 });

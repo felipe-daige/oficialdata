@@ -917,6 +917,7 @@ return [
         'cepim' => 'cgu',
         'leniencia' => 'cgu',
         'ceaf' => 'cgu',
+        'garantia_safra' => 'cgu',
         'tce_sp_apenados' => 'tce_sp',
         'ofac_sancoes' => 'ofac',
         'onu_sancoes' => 'onu',

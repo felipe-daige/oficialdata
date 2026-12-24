@@ -197,6 +197,7 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\CepimFonte,
             new \App\Services\Consultas\Fontes\Advocacia\LenienciaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CeafFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\GarantiaSafraFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TceSpApenadosFonte,
             // Expansão pública: código pronto, mas `pronta()` exige validação/smoke por chave.
             // Enquanto não liberadas, aparecem na vitrine e no admin como "Em manutenção".
