@@ -55,8 +55,9 @@ do mês, 1,90 a partir do 501º), seleção parcial pela soma das partes. Fora d
 
 `/app/consultas/kyc-empresa` (`ConsultaKycEmpresaController`, link na etapa Alvos): cola a lista de CNPJ
 (até 1000), marca as partes e vê o preço por CNPJ e o total antes de consultar. Mesmo `PrecoKyc`, mesma
-matriz (`MatrizKycEmpresa`) e mesma opção `kyc` do executor, na fila padrão. Visível só para admin
-enquanto o kit `kyc_empresa` do `PlanoCatalog` estiver com `is_active` falso. O lote de KYC não oferece
+matriz (`MatrizKycEmpresa`) e mesma opção `kyc` do executor, na fila padrão. Abre para quem a API abre
+(`CatalogoApisProprias::abertaPara` sobre a spec): só admin até o smoke. O kit `kyc_empresa` do
+`PlanoCatalog` fica com `is_active` falso para sempre (ligado, viraria plano de preço fixo). O lote de KYC não oferece
 "tentar de novo" nem "consultar novamente": cobrariam fonte a fonte, a preço de catálogo.
 
 ## Deploy
@@ -65,5 +66,5 @@ Rota nova: `php artisan route:cache` e `queue:restart` (workers e `worker-api`).
 
 ## Falta
 
-- [ ] Smoke pago de ponta a ponta e abrir (API: `somenteAdmin` = false, `integravel` = true; tela: `is_active` do kit)
+- [ ] Smoke pago de ponta a ponta e abrir (`somenteAdmin` = false e `integravel` = true na spec abrem API e tela)
 - [ ] Kit na tela

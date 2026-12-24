@@ -179,9 +179,10 @@ final class PlanoCatalog
                 'is_active' => false,
                 'ordem' => 99,
             ],
-            // KYC de empresa (tela própria, `ConsultaKycEmpresaController`). `is_active` false até o smoke
-            // pago: enquanto isso só admin vê e roda. O preço cobrado é o de `PrecoKyc` (faixa por volume
-            // e partes escolhidas); `custo_creditos` é só o de tabela.
+            // KYC de empresa: só a entrada de catálogo (nome, descrição). 🔴 `is_active` false PARA SEMPRE:
+            // ligado, entra nas listas de plano e nos aceites antigos, que cobram `custo_creditos` fixo e
+            // rodam tudo sem prazo. Quem vende é a tela própria e a API, pelo `PrecoKyc`; quem abre é a
+            // spec (`EspecificacaoKycEmpresa`).
             [
                 'codigo' => 'kyc_empresa',
                 'nome' => 'KYC de empresa',

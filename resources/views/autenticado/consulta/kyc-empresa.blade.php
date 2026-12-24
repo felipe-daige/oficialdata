@@ -109,7 +109,8 @@
             porCnpj.textContent = brl(res.j.por_cnpj) + ' por CNPJ';
             total.textContent = res.j.quantidade + ' CNPJ' + (res.j.quantidade > 1 ? 's' : '') + ': total de ' + brl(res.j.total)
                 + (res.j.menor_por_cnpj < res.j.por_cnpj ? '. Pelo volume do mês, parte do lote sai a ' + brl(res.j.menor_por_cnpj) + '.' : '.')
-                + (res.j.indisponiveis.length ? ' Fora do ar agora e sem cobrança: ' + res.j.indisponiveis.join(', ') + '.' : '');
+                + (res.j.indisponiveis.length ? ' Fora do ar agora e sem cobrança: ' + res.j.indisponiveis.join(', ') + '.' : '')
+                + res.j.parciais.map(function (p) { return ' ' + p + ', sem cobrança do que está fora.'; }).join('');
             botao.disabled = false;
             botao.textContent = 'Consultar por ' + brl(res.j.total);
         });

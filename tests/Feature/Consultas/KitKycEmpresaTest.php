@@ -1,15 +1,20 @@
 <?php
 
+use App\Http\Controllers\Dashboard\ConsultaKycEmpresaController;
 use App\Models\Cliente;
 use App\Models\ConsultaLote;
+use App\Models\MonitoramentoPlano;
 use App\Models\Participante;
 use App\Models\SaldoTransacao;
 use App\Models\User;
 use App\Services\Accounts\AccountService;
+use App\Services\Api\CatalogoApisProprias;
+use App\Services\Api\EspecificacaoKycEmpresa;
 use App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte;
 use App\Services\Consultas\ReconsultaPelaTela;
 use App\Services\Consultas\RetryConsultaService;
 use App\Services\Consultas\ThrottleProvider;
+use App\Services\PricingCatalogService;
 use App\Services\SaldoService;
 use App\Support\Kyc\ComposicaoKycEmpresa;
 use App\Support\Monitoramento\PlanoCatalog;
@@ -279,4 +284,76 @@ it('conta que não é admin não vê o kit nem consegue usar', function () {
     actingAs(contaKitKyc())->get('/app/consultas')->assertOk()->assertSee('/app/consultas/kyc-empresa');
 
     expect(ConsultaLote::count())->toBe(0);
+});
+
+it('um tribunal fora do ar: a tela diz que é parcial, e o preço e o débito caem só por ele', function () {
+    Bus::fake();
+    $tribunal = PdpjProcessosFonte::chaves()[0];
+    registrarFontesKyc(foraDoAr: [$tribunal]);
+    $user = contaKitKyc();
+
+    $rateio = ComposicaoKycEmpresa::ratear(2.90, ComposicaoKycEmpresa::fontes());
+    $preco = round(array_sum(array_diff_key($rateio, [$tribunal => true])), 2);
+
+    cotarKit($user, 1)->assertOk()->assertJson([
+        'total' => $preco,
+        'indisponiveis' => [],
+        'parciais' => ['Processos: 1 de '.count(PdpjProcessosFonte::chaves()).' tribunais fora do ar'],
+    ]);
+    executarKit($user, 1, $preco)->assertOk();
+
+    expect($preco)->toBeLessThan(2.90)
+        ->and(debitadoKit($user))->toBe($preco);
+});
+
+it('parte com todas as fontes fora do ar: sai inteira e não é cobrada', function (array $foraDoAr, string $rotulo, string $parte) {
+    Bus::fake();
+    registrarFontesKyc(foraDoAr: $foraDoAr);
+    $user = contaKitKyc();
+
+    $rateio = ComposicaoKycEmpresa::ratear(2.90, ComposicaoKycEmpresa::fontes());
+    $preco = round(array_sum(array_diff_key($rateio, array_flip($foraDoAr))), 2);
+
+    cotarKit($user, 1)->assertOk()->assertJson(['total' => $preco, 'indisponiveis' => [$rotulo], 'parciais' => []]);
+    executarKit($user, 1, $preco)->assertOk();
+
+    expect(debitadoKit($user))->toBe($preco);
+    Bus::assertBatched(fn (PendingBatch $batch) => collect($batch->jobs->first()->somenteFontes)
+        ->doesntContain(fn (string $c) => ComposicaoKycEmpresa::blocoDe($c) === $parte));
+})->with([
+    'cobranças' => fn () => [['quod_restritivo_acoes'], 'Cobranças e negativações', 'cobrancas'],
+    'os tribunais todos' => fn () => [PdpjProcessosFonte::chaves(), 'Processos', 'processos'],
+]);
+
+it('o kit nunca vira plano da escada: fora das listas e recusado nos aceites antigos', function () {
+    $user = contaKitKyc();
+    $kit = MonitoramentoPlano::updateOrCreate(['codigo' => 'kyc_empresa'], PlanoCatalog::forCodigo('kyc_empresa'));
+    $cliente = Cliente::create(['user_id' => $user->id, 'documento' => '11444777000161', 'razao_social' => 'CLIENTE', 'ativo' => true]);
+    $participante = Participante::create(['user_id' => $user->id, 'cliente_id' => $cliente->id, 'documento' => cnpjKit(1), 'razao_social' => 'ALVO']);
+
+    expect(MonitoramentoPlano::ativos()->pluck('codigo'))->not->toContain('kyc_empresa')
+        ->and(array_column(app(PricingCatalogService::class)->getProductCatalog(), 'slug'))->not->toContain('kyc_empresa');
+
+    $alvos = ['participante_ids' => [$participante->id], 'plano_id' => $kit->id, 'tab_id' => (string) Str::uuid()];
+    actingAs($user)->postJson('/app/consulta/nova/calcular-custo', $alvos)->assertStatus(400);
+    actingAs($user)->postJson('/app/consulta/nova/executar', $alvos)->assertStatus(400);
+    actingAs($user)->postJson('/app/monitoramento/assinatura', [
+        'participante_id' => $participante->id, 'plano_id' => $kit->id, 'frequencia' => 'mensal',
+    ])->assertNotFound();
+
+    expect(ConsultaLote::count())->toBe(0)
+        ->and(debitadoKit($user))->toBe(0.0);
+});
+
+it('a tela abre para quem a API abre: a mesma regra da spec', function () {
+    $spec = app(CatalogoApisProprias::class)->porSlug(EspecificacaoKycEmpresa::SLUG);
+    $cliente = contaKitKyc(admin: false);
+    $admin = contaKitKyc();
+
+    foreach ([$cliente, $admin] as $user) {
+        expect(ConsultaKycEmpresaController::liberada($user))
+            ->toBe(app(CatalogoApisProprias::class)->abertaPara($spec, $user->ownedAccount));
+    }
+    expect(ConsultaKycEmpresaController::liberada($admin))->toBeTrue()
+        ->and(ConsultaKycEmpresaController::liberada($cliente))->toBeFalse();
 });

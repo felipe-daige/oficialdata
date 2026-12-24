@@ -7,6 +7,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Account;
 use App\Models\ConsultaLote;
 use App\Models\User;
+use App\Services\Api\CatalogoApisProprias;
+use App\Services\Api\EspecificacaoKycEmpresa;
 use App\Services\Api\ResolvedorAlvoApi;
 use App\Services\Consultas\Exceptions\SaldoInsuficiente;
 use App\Services\Consultas\ExecutarLoteAvulsoService;
@@ -53,11 +55,19 @@ class ConsultaKycEmpresaController extends Controller
         private readonly ExecutarLoteAvulsoService $executor,
     ) {}
 
-    /** Kit inativo no {@see PlanoCatalog} (até o smoke pago): só conta de admin. */
+    /**
+     * A tela abre para quem a API abre ({@see CatalogoApisProprias::abertaPara()} sobre a spec do KYC):
+     * só admin até o smoke pago. O `is_active` do kit no {@see PlanoCatalog} fica falso para sempre;
+     * ligado, ele viraria plano da escada, a R$ 2,90 fixos e sem `PrecoKyc` nem prazo.
+     */
     public static function liberada(?User $user): bool
     {
-        return $user !== null
-            && (PlanoCatalog::forCodigo(self::CODIGO)['is_active'] || (bool) $user->accountOwner()->is_admin);
+        if ($user === null) {
+            return false;
+        }
+        $catalogo = app(CatalogoApisProprias::class);
+
+        return $catalogo->abertaPara($catalogo->porSlug(EspecificacaoKycEmpresa::SLUG), $user->accountOwner()->ownedAccount);
     }
 
     public function index(Request $request, SaldoService $saldo)
@@ -105,7 +115,22 @@ class ConsultaKycEmpresaController extends Controller
             )), 2);
         }, $this->preco->cotarQuantidade($conta, $partes, count($cnpjs)));
 
-        $foraDoAr = array_diff(ComposicaoKycEmpresa::fontes($partes), $noAr);
+        // Parte só está fora quando nenhuma fonte dela está no ar; com tribunal a menos, ela roda e é cobrada.
+        $foraPorBloco = array_count_values(array_map(
+            ComposicaoKycEmpresa::blocoDe(...),
+            array_diff(ComposicaoKycEmpresa::fontes($partes), $noAr),
+        ));
+        $totalPorBloco = array_count_values(array_map(ComposicaoKycEmpresa::blocoDe(...), ComposicaoKycEmpresa::fontes($partes)));
+        $inteiras = $parciais = [];
+        foreach ($foraPorBloco as $bloco => $fora) {
+            $rotulo = self::PARTES[$bloco] ?? 'Cadastro';
+            if ($fora === $totalPorBloco[$bloco]) {
+                $inteiras[] = $rotulo;
+            } else {
+                // Só os processos têm mais de uma fonte: uma por tribunal.
+                $parciais[] = "{$rotulo}: {$fora} de {$totalPorBloco[$bloco]} tribunais fora do ar";
+            }
+        }
 
         return response()->json([
             'success' => true,
@@ -113,10 +138,8 @@ class ConsultaKycEmpresaController extends Controller
             'total' => round(array_sum($porCnpj), 2),
             'por_cnpj' => $porCnpj[0],
             'menor_por_cnpj' => min($porCnpj),
-            'indisponiveis' => array_values(array_unique(array_map(
-                fn (string $chave) => self::PARTES[ComposicaoKycEmpresa::blocoDe($chave)] ?? 'Cadastro',
-                $foraDoAr,
-            ))),
+            'indisponiveis' => $inteiras,
+            'parciais' => $parciais,
         ]);
     }
 
