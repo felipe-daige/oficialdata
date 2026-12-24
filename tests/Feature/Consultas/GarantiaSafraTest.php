@@ -162,12 +162,11 @@ it('mantém o resultado indeterminado sem página válida', function (array $raw
     'parcela inválida' => [['data' => [['valor' => null]], '_relacao_completa' => false]],
 ]);
 
-it('registra a consulta sem custo de provedor na CGU só para PF e mantém a venda fechada mesmo com chave', function () {
+it('registra a consulta sem custo de provedor na CGU só para PF e abre a venda depois da prova real', function () {
     $fonte = app(FonteRegistry::class)->get('garantia_safra');
     expect($fonte)->toBeInstanceOf(GarantiaSafraFonte::class)
-        ->and($fonte->pronta())->toBeFalse()
+        ->and(in_array('garantia_safra', (array) config('advocacia.fontes_publicas_liberadas'), true))->toBeTrue()
         ->and($fonte->provider())->toBe('portal_transparencia')
-        ->and(config('advocacia.fontes_publicas_liberadas'))->not->toContain('garantia_safra')
         ->and(config('advocacia.catalogo_fontes.garantia_safra.tipos_pessoa'))->toBe(['PF'])
         ->and(config('advocacia.custo_provedor.garantia_safra'))->toEqual(0)
         ->and(config('advocacia.esferas.garantia_safra'))->toBe('federal')
