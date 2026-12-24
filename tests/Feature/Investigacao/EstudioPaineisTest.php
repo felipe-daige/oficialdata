@@ -10,7 +10,6 @@ use App\Models\Participante;
 use App\Models\ParticipanteGrupo;
 use App\Models\RelatorioPedido;
 use App\Models\User;
-use App\Services\Relatorios\RelatorioPedidoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -318,14 +317,16 @@ it('preserva rótulos, retenção e valores dos relatórios sem hidratar detalhe
             'cobertura_entregue' => ['parcial' => true], 'outro' => 'Ignorado'],
         'achados' => ['dado' => 'Ignorado'],
     ]);
-    $detalhe = app(RelatorioPedidoService::class)->paraTela($pedido->fresh());
     DB::enableQueryLog();
     $res = $this->get('/app/relatorios/historico?estudio=1')->assertOk()
-        ->assertSee('Anexo de sócio')->assertSee('PDF expirado')->assertSee('Entrega parcial')->assertDontSee('Ignorado');
-    $linha = $res->viewData('historico')[0];
-    expect(array_intersect_key($detalhe, $linha))->toEqual($linha)
-        ->and($res->viewData('paginacao')->first()->getAttributes())->not->toHaveKey('achados')
-        ->and(implode(' ', array_column(DB::getQueryLog(), 'query')))->not->toContain('certidao_pedidos');
+        ->assertSee('Busca de Bens, Anexo de Sócio, Entrega Parcial')->assertSee('PDF Expirado')->assertSee('R$ 28,20')
+        ->assertDontSee('Ignorado');
+    $consultas = implode(' ', array_column(DB::getQueryLog(), 'query'));
+    expect($res->viewData('pedidos')[0])->toMatchArray([
+        'nome' => 'Nome da consulta', 'href' => route('app.relatorios.index', ['pedido' => $pedido->id, 'estudio' => 1]),
+    ])
+        ->and($consultas)->not->toContain('certidao_pedidos')
+        ->and($consultas)->not->toMatch('/select \\* from "relatorio_pedidos"/');
 });
 
 it('carrega só os dados de exibição da equipe e dos convites vigentes', function () {

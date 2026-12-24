@@ -359,6 +359,8 @@ try {
                 return route.fulfill({ json: { id: 1, nome: caso.nome, layout: {}, revisao: 0, fichas: [responses.ficha.p] } });
             if (path.endsWith("/resumo/1/ligacoes"))
                 return route.fulfill({ json: { ...responses.caso, fichas: [responses.ficha.p] } });
+            if (path.endsWith("/estudio/rede"))
+                return route.fulfill({ json: { alvos: [], descobertas: [], cursor: "0.", recente: null, visiveis: null } });
             const data = responses[path.split("/")[4]];
             return data ? route.fulfill({ json: data }) : route.abort();
         });
@@ -373,6 +375,9 @@ try {
         );
         await p.goto("http://localhost/app/investigacao/estudio");
         await p.waitForSelector(".goals");
+        // No celular o Início mostra a rede e os atalhos, sem Casos Recentes, Registro de Imóveis e Consultas em Destaque.
+        const resumos = width > 760;
+        const recentes = () => p.locator("#recent a").first().waitFor({ state: resumos ? "visible" : "attached" });
         const plan = p.locator("#rail .studioPlan");
         assert.equal(await plan.locator(".studioTotal").textContent(), "228 de 333");
         const act = (key) => p.click('[data-act="' + key + '"]');
@@ -479,16 +484,17 @@ try {
             } else assert.ok(await link.isVisible());
         };
         // A tabela fica em memória depois da primeira resposta bem-sucedida.
-        await p.route("**/estudio/emolumentos", route => route.fulfill({ status: 503, json: {} }), { times: 1 });
+        if (resumos) await p.route("**/estudio/emolumentos", route => route.fulfill({ status: 503, json: {} }), { times: 1 });
         for (const theme of ["light", "dark"]) {
-            await p.waitForSelector("#recent a");
+            await recentes();
             assert.equal(await p.innerText("#studioHeading"), "Início");
             assert.equal(await p.locator("#studioHeading a").count(), 0);
             assert.ok(await p.isVisible("#studioHeader #theme"));
             const oneLine = (el) => el.scrollWidth <= el.clientWidth + 1 &&
                 el.getBoundingClientRect().height < parseFloat(getComputedStyle(el).fontSize) * 2;
-            assert.ok(await p.locator("#recent .stack .sub").last().evaluate(oneLine));
-            await conferirCor(p.locator("#odstudio .chips svg").first(), "var(--icone)");
+            if (resumos) assert.ok(await p.locator("#recent .stack .sub").last().evaluate(oneLine));
+            else assert.equal(await p.locator(".inicioRedeResumo").isVisible(), false);
+            await conferirCor(p.locator("#odstudio .inicioRedeIcone svg").first(), "var(--icone-bloco)");
             await capture("inicio-" + theme);
             await act("goal:1");
             await p.waitForSelector("#pickList button");
@@ -509,28 +515,33 @@ try {
             await p.click("#trocarPessoa");
             await p.waitForSelector("#pickList button");
             await fecharGaveta();
-            await act("fees:3");
-            if (theme === "light") {
-                const painel = await conferirGaveta(p, "Emolumentos");
-                const tentar = painel.getByRole("button", { name: "Tentar novamente", exact: true });
-                await tentar.waitFor();
-                assert.ok(await painel.getByRole("alert").isVisible());
-                await tentar.click();
+            if (resumos) {
+                await act("fees:3");
+                if (theme === "light") {
+                    const painel = await conferirGaveta(p, "Emolumentos");
+                    const tentar = painel.getByRole("button", { name: "Tentar novamente", exact: true });
+                    await tentar.waitFor();
+                    assert.ok(await painel.getByRole("alert").isVisible());
+                    await tentar.click();
+                }
+                await p.waitForSelector("#city");
+                const taxas = await conferirGaveta(p, "Emolumentos");
+                assert.match(await taxas.locator(".fees").innerText(), /78,01/);
+                await escaparGaveta(p, p.locator('[data-act="fees:3"]'));
+                await act("fees:0");
+                await p.waitForSelector("#uf");
+                await conferirGaveta(p, "Pesquisa Prévia");
+                await act("property");
+                await p.waitForSelector("#pickList [data-pick-id]");
+                assert.equal(await p.locator("dialog[open]").count(), 1);
+                await p.click('dialog[open] [data-a="back"]');
+                await p.waitForSelector("#uf");
+                await escaparGaveta(p, p.locator('[data-act="fees:0"]'));
+                await p.click("#recent a");
+            } else {
+                const resumo = await p.locator("#recent a").first().getAttribute("href");
+                await p.evaluate(h => { location.hash = h; }, resumo);
             }
-            await p.waitForSelector("#city");
-            const taxas = await conferirGaveta(p, "Emolumentos");
-            assert.match(await taxas.locator(".fees").innerText(), /78,01/);
-            await escaparGaveta(p, p.locator('[data-act="fees:3"]'));
-            await act("fees:0");
-            await p.waitForSelector("#uf");
-            await conferirGaveta(p, "Pesquisa Prévia");
-            await act("property");
-            await p.waitForSelector("#pickList [data-pick-id]");
-            assert.equal(await p.locator("dialog[open]").count(), 1);
-            await p.click('dialog[open] [data-a="back"]');
-            await p.waitForSelector("#uf");
-            await escaparGaveta(p, p.locator('[data-act="fees:0"]'));
-            await p.click("#recent a");
             await p.waitForSelector(".caseTitle");
             assert.ok(await p.locator(".paths .stack .sub").first().evaluate(oneLine));
             await capture("resumo-" + theme);
@@ -934,7 +945,7 @@ try {
             await p.fill("#search", "");
             await p.waitForSelector("[data-row]");
             await p.click("#studioHeading .studioHome");
-            await p.waitForSelector("#recent a");
+            await recentes();
             assert.equal(await p.innerText("#studioHeading"), "Início");
             await navigateRail("consultas");
             const service = p.locator('#list [data-a="s:7"]');
@@ -968,10 +979,12 @@ try {
                 );
             });
         }
-        await act("highlight:0");
-        await p.click('#pickList [data-pick-id="1"]');
-        assert.equal(await p.getAttribute('.op[data-fonte="cadastro_quod"]', "aria-pressed"), "true");
-        await fecharGaveta();
+        if (resumos) {
+            await act("highlight:0");
+            await p.click('#pickList [data-pick-id="1"]');
+            assert.equal(await p.getAttribute('.op[data-fonte="cadastro_quod"]', "aria-pressed"), "true");
+            await fecharGaveta();
+        }
         for (const [key, kind] of [
             ["localizar", "telefone"],
             ["dividas", "processo"],

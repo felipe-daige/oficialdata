@@ -538,13 +538,13 @@ async function testarPainel({ page, segurar, capturar, medir, tema }, nome, cami
     }), nome);
     const verPedidos = async (prefixo, pronta = false) => {
         await page.locator(prefixo + "#pedidos").evaluate(el => el.scrollIntoView({ block: "start" }));
-        return capturar("pedidos", prefixo + ".reportList", pronta);
+        return capturar("pedidos", prefixo + ".relPedidos", pronta);
     };
     const { espera, pedidos, textos, ofertas } = await conferirRetorno(page, link, async () => ({
         espera: await capturar(nome, "#esDestino .wrap"),
         textos: await textosPainel(page),
         pedidos: nome === "relatorios" ? await verPedidos("#esDestino ") : null,
-        ofertas: nome === "relatorios" ? await page.locator("#esDestino .reportOffers h2").allTextContents() : null,
+        ofertas: nome === "relatorios" ? await page.locator("#esDestino .relCards h3").allTextContents() : null,
     }));
     assert.equal(await page.locator('#rail nav [aria-current="page"]').getAttribute("title"), "Pessoas");
     assert.ok(await page.locator("#studioActions button").isEnabled());
@@ -564,7 +564,7 @@ async function testarPainel({ page, segurar, capturar, medir, tema }, nome, cami
     const fim = await capturar(nome, ".workspace .wrap", true);
     conferirTextos(nome, textos, await textosPainel(page, true));
     if (ofertas !== null) {
-        assert.deepEqual(ofertas, await page.locator(".workspace .reportOffers h2").allTextContents());
+        assert.deepEqual(ofertas, await page.locator(".workspace .relCards h3").allTextContents());
     }
     medir(nome, espera, fim);
     if (pedidos !== null) medir("pedidos", pedidos, await verPedidos(".workspace ", true));
