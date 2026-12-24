@@ -430,16 +430,25 @@ BEGIN
         END IF;
     END IF;
 
-    IF v_trocou THEN
-        v_trocou := NEW.pessoa_id IS NOT DISTINCT FROM OLD.pessoa_id;
+    -- Pessoa de outra conta (a linha mudou de conta, ou pessoa_id gravado direto) se solta antes de
+    -- tudo: a FK composta recusaria a gravação, e a linha sem pessoa é resolvida na conta nova.
+    IF NEW.pessoa_id IS NOT NULL AND v_conta IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM pessoas WHERE id = NEW.pessoa_id AND user_id = v_conta
+    ) THEN
+        NEW.pessoa_id := NULL;
     END IF;
 
-    -- Cadastro apagado (SET NULL da FK, como na consolidação de identidade) não é troca de alvo: a
-    -- linha continua na mesma ficha, sem passar para a do cadastro que restou nela.
-    IF v_apagado THEN
+    -- A pessoa da linha só muda quando muda o cadastro para o qual ela aponta. No UPDATE sem troca
+    -- de alvo, a linha que já tem pessoa não é resolvida de novo. Cadastro apagado (SET NULL da FK,
+    -- como na consolidação de identidade) não é troca.
+    IF TG_OP = 'UPDATE' AND (v_apagado OR (NOT v_trocou AND NEW.pessoa_id IS NOT NULL)) THEN
         v_trocou := false;
         v_cliente := NULL;
         v_participante := NULL;
+    END IF;
+
+    IF v_trocou THEN
+        v_trocou := NEW.pessoa_id IS NOT DISTINCT FROM OLD.pessoa_id;
     END IF;
 
     IF v_cliente IS NOT NULL OR v_participante IS NOT NULL THEN
@@ -453,12 +462,6 @@ BEGIN
         NEW.pessoa_id := coalesce(v_pessoa, NEW.pessoa_id);
     END IF;
 
-    -- Pessoa de outra conta (a linha mudou de conta) se solta: a FK composta recusaria a gravação.
-    IF NEW.pessoa_id IS NOT NULL AND v_conta IS NOT NULL AND NOT EXISTS (
-        SELECT 1 FROM pessoas WHERE id = NEW.pessoa_id AND user_id = v_conta
-    ) THEN
-        NEW.pessoa_id := NULL;
-    END IF;
     RETURN NEW;
 EXCEPTION WHEN OTHERS THEN
     RAISE WARNING 'linha de % não ligada à pessoa (cliente %, participante %): % (%)',

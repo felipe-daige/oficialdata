@@ -267,6 +267,48 @@ it('desligar um participante que existe de uma linha com cliente passa a linha �
         ->and(pessoaDaLinhaTeste('processos', $linhas['processos']))->toBe($pessoaCliente);
 });
 
+it('regravar o mesmo cliente não muda a pessoa da linha', function () {
+    $u = User::factory()->create();
+    [$cliente, $part, $pessoa, , $linhas] = linhasComOsDoisTeste($u->id);
+    $part->delete();
+
+    foreach ($linhas as $tabela => $id) {
+        DB::table($tabela)->where('id', $id)->update(['cliente_id' => DB::raw('cliente_id')]);
+
+        expect(DB::table($tabela)->where('id', $id)->value('cliente_id'))->toBe($cliente->id)
+            ->and(pessoaDaLinhaTeste($tabela, $id))->toBe($pessoa);
+    }
+});
+
+it('linha sem pessoa ganha a pessoa ao regravar o alvo', function () {
+    $u = User::factory()->create();
+    [, , $pessoa, , $linhas] = linhasComOsDoisTeste($u->id);
+    $linha = DB::table('processos')->where('id', $linhas['processos']);
+    // Só o pessoa_id não dispara o gatilho: a linha fica sem pessoa, como o dado antigo.
+    $linha->update(['pessoa_id' => null]);
+    expect(pessoaDaLinhaTeste('processos', $linhas['processos']))->toBeNull();
+
+    $linha->update(['cliente_id' => DB::raw('cliente_id')]);
+
+    expect(pessoaDaLinhaTeste('processos', $linhas['processos']))->toBe($pessoa);
+});
+
+it('linha que muda para a conta do seu cadastro fica com a pessoa dessa conta', function () {
+    $a = User::factory()->create();
+    $b = User::factory()->create();
+    $cliente = Cliente::create(['user_id' => $a->id, 'tipo_pessoa' => 'PF', 'documento' => '52998224725', 'nome' => 'Marina Costa']);
+    $processo = linhaComDatasTeste('processos', ['user_id' => $a->id, 'cliente_id' => $cliente->id,
+        'numero_cnj' => '00000010120268130000']);
+    expect(pessoaDaLinhaTeste('processos', $processo))->not->toBeNull();
+
+    $cliente->update(['user_id' => $b->id]);
+    DB::table('processos')->where('id', $processo)->update(['user_id' => $b->id]);
+
+    $pessoaB = DB::table('pessoas')->where(['user_id' => $b->id, 'documento' => '52998224725'])->value('id');
+    expect($pessoaB)->not->toBeNull()
+        ->and(pessoaDaLinhaTeste('processos', $processo))->toBe($pessoaB);
+});
+
 it('consolidação não solta o bem que ela não move', function () {
     $u = User::factory()->create();
     [$part, $pessoa] = participanteComPessoaTeste($u->id);
