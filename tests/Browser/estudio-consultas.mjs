@@ -21,7 +21,7 @@ try {
         const page = await browser.newPage({ viewport: { width, height: 900 }, hasTouch: width < 800 });
         const scripts = [], calls = [], errors = [], requests = [];
         const stalled = Promise.withResolvers(), slow = Promise.withResolvers();
-        const returning = Promise.withResolvers();
+        const returning = Promise.withResolvers(), folhaCatalogo = Promise.withResolvers();
         let failNext = true, failPeople = true, holdHistory = false;
         page.setDefaultTimeout(30000);
         page.on("pageerror", (e) => errors.push(e.message));
@@ -31,6 +31,7 @@ try {
                 scripts.push(pathname);
                 if (pathname === "/js/estudio-catalogo.js" && !searchParams.has("tentativa"))
                     return route.fulfill({ status: 503, body: "" });
+                if (pathname === "/css/estudio-catalogo.css") await folhaCatalogo.promise;
                 return route.fulfill({ path: "public" + pathname });
             }
             if (pathname === base) return route.fulfill({ contentType: "text/html", body: html });
@@ -81,6 +82,15 @@ try {
             assert.ok((await retry.boundingBox()).x > rail.x + rail.width);
         }
         await retry.click();
+        // Folha dentro do Shadow DOM não segura a pintura. Sem a espera, ícones e botões
+        // do catálogo apareciam crus, enormes, por um quadro ao chegar em Consultas.
+        const superficie = () => page.evaluate(() => document.querySelector("#workspace")?.shadowRoot
+            ?.querySelector(".surface")?.checkVisibility({ visibilityProperty: true }));
+        await page.waitForFunction(() => document.querySelector("#workspace")?.shadowRoot?.querySelector(".surface"));
+        assert.equal(await superficie(), false, "Catálogo visível antes do próprio CSS");
+        folhaCatalogo.resolve();
+        await page.waitForFunction(() => document.querySelector("#workspace").shadowRoot.querySelector(".surface")
+            .checkVisibility({ visibilityProperty: true }));
         const row = page.locator("article.historyEntry");
         const aguardarLinha = async () => {
             await page.locator("#archive:not([aria-busy]) #recent:not([aria-busy]) > article.historyEntry").waitFor();
