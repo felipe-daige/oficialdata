@@ -116,8 +116,13 @@
                     </button>
                 </form>
             @endforeach
-            <a class="grande bp" href="{{ route('app.monitoramento.painel') }}#{{ $ancora }}"
-                title="{{ $a['renovacao'] ? 'Gerenciar Renovações na Carteira' : 'Ajustar Frequência na Carteira' }}">Mudar o Que Acompanhar</a>
+            @if(!$a['renovacao'] && in_array($a['tipo'], ['pessoa', 'empresa']))
+                <button type="button" class="grande bp" data-mudar-acompanhamento="{{ $a['documento'] }}"
+                    aria-haspopup="dialog">Mudar o Que Acompanhar</button>
+            @else
+                <a class="grande bp" href="{{ route('app.monitoramento.painel') }}#{{ $ancora }}"
+                    title="{{ $a['renovacao'] ? 'Gerenciar Renovações na Carteira' : 'Ajustar Frequência na Carteira' }}">Mudar o Que Acompanhar</a>
+            @endif
         </div>
     </div>
 </template>

@@ -173,7 +173,8 @@ Schedule::command('certidoes:ler-inbox')->cron('1-59/5 * * * *')->withoutOverlap
 // Antes da concessão: renovação paga no Asaas cujo webhook se perdeu entra aqui.
 Schedule::command('asaas:conciliar-assinaturas')->dailyAt('03:15')->withoutOverlapping(30);
 Schedule::command('assinatura:conceder-saldo')->dailyAt('03:30');
-Schedule::command('monitoramento:executar-pendentes')->dailyAt('04:00')->withoutOverlapping();
+Schedule::command('monitoramento:executar-pendentes')
+    ->dailyAt(\App\Models\MonitoramentoAssinatura::HORA_VARREDURA_RECORRENTE)->withoutOverlapping();
 // Renovação automática de certidão: de hora em hora, só em dia útil e horário comercial (SP).
 // `timezone()` ANTES de `between()`: o Laravel fixa o fuso da janela na chamada, e depois dela a
 // janela saía em UTC (06h–14h de SP). Feriado é checado dentro do comando.

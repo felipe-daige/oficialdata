@@ -274,3 +274,66 @@ it('mantém a leitura da certidão que iniciou a renovação mesmo sem um ciclo 
         ->and($ficha['itens']['cndt']['validade'])->toBe('22/03/2027');
     Http::assertNothingSent();
 });
+
+it('acompanha CPF e CNPJ pela ponte sem empresa própria e preserva a contratação antiga', function (string $documento) {
+    $user = User::factory()->create(['is_admin' => true, 'cnpj' => null, 'cpf' => null]);
+    $this->actingAs($user);
+
+    $this->get(route('app.monitoramento.nova'))->assertRedirect()->assertRedirectContains('modo=monitoramento');
+    $this->postJson(route('app.monitoramento.adicionar-cnpj'), ['cnpjs' => '11444777000161'])
+        ->assertUnprocessable()->assertJsonPath('message', 'Empresa própria não encontrada. Complete o cadastro da sua empresa antes de adicionar CNPJs.');
+
+    $dados = ['documento' => $documento, 'nome' => 'Alvo de Teste', 'finalidade' => 'Acompanhar a regularidade cadastral.'];
+    $origem = route('app.investigacao.estudio.monitoramento.cotar');
+    $salvar = route('app.investigacao.estudio.monitoramento.salvar');
+    $cotacao = $this->postJson($origem, $dados)->assertOk()
+        ->assertJsonPath('frequencia', 'mensal')->assertJsonPath('selecionadas', [])->json();
+    expect(array_column($cotacao['fontes'], 'chave'))->toContain('tcu_contas_irregulares');
+    $this->assertDatabaseMissing('pessoas', ['user_id' => $user->id]);
+    $this->assertDatabaseMissing('clientes', ['user_id' => $user->id]);
+
+    $pedido = $dados + ['fontes' => ['tcu_contas_irregulares'], 'frequencia' => 'mensal'];
+    $preco = $this->postJson($origem, $pedido)->assertOk()->json('total');
+    expect($preco)->toBeGreaterThan(0);
+    $pedido['preco_confirmado'] = $preco;
+    $id = $this->postJson($salvar, $pedido)->assertOk()->assertJsonPath('mudou', false)->json('id');
+    $assinatura = MonitoramentoAssinatura::findOrFail($id);
+    $this->assertDatabaseHas('pessoas', ['user_id' => $user->id, 'cliente_id' => $assinatura->cliente_id, 'documento' => $documento]);
+    $this->assertDatabaseMissing('clientes', ['user_id' => $user->id, 'is_empresa_propria' => true]);
+
+    $this->postJson($salvar, $pedido)->assertConflict();
+    $this->assertSame(1, MonitoramentoAssinatura::where('user_id', $user->id)->count());
+    $this->assertDatabaseMissing('monitoramento_consultas', ['user_id' => $user->id]);
+    $this->assertDatabaseMissing('credit_transactions', ['user_id' => $user->id, 'type' => 'monitoramento_assinatura']);
+    $this->get($this->pagina)->assertOk()->assertSee('Verificando');
+
+    $ficha = DB::table('pessoas')->where(['user_id' => $user->id, 'documento' => $documento])->value('id');
+    $this->postJson($origem, ['id' => $ficha])->assertOk()->assertJsonPath('assinatura_id', $id)->assertJsonPath('selecionadas', ['tcu_contas_irregulares']);
+    $mudanca = ['id' => $ficha, 'assinatura_id' => $id, 'fontes' => ['tcu_contas_irregulares'], 'frequencia' => 'quinzenal'];
+    $mudanca['preco_confirmado'] = $this->postJson($origem, $mudanca)->assertOk()->json('total');
+    $this->postJson($salvar, $mudanca)->assertOk()->assertJsonPath('mudou', true)->assertJsonPath('id', $id);
+    expect($assinatura->fresh()->frequencia_dias)->toBe(15);
+    Http::assertNothingSent();
+    Bus::assertNothingDispatched();
+})->with(['CPF' => '12345678909', 'CNPJ' => '11444777000161']);
+
+it('recusa fonte indisponível, seleção só gratuita e orçamento acima do limite antes de gravar', function () {
+    $this->contrato->update(['limite_consumo_automatico' => 0.01]);
+    $dados = ['documento' => '11444777000161', 'frequencia' => 'mensal'];
+    $cotar = route('app.investigacao.estudio.monitoramento.cotar');
+    $salvar = route('app.investigacao.estudio.monitoramento.salvar');
+    $this->postJson($salvar, $dados + ['fontes' => ['ignorada'], 'preco_confirmado' => 0])
+        ->assertUnprocessable()->assertJsonPath('fontes_barradas.0.chave', 'ignorada');
+    $pago = $dados + ['fontes' => ['tcu_contas_irregulares']];
+    $cotacao = $this->postJson($cotar, $pago)->assertOk()->json();
+    expect($cotacao['excesso'])->toBeGreaterThan(0);
+    $this->postJson($salvar, $pago + ['preco_confirmado' => $cotacao['total']])->assertConflict();
+    $this->postJson($salvar, $dados + ['fontes' => ['cadastro'], 'preco_confirmado' => 0])
+        ->assertUnprocessable()->assertJsonPath('error', 'Selecione ao menos uma consulta paga. Para o monitoramento cadastral gratuito, use o plano Gratuito.');
+    $this->assertDatabaseMissing('pessoas', ['user_id' => $this->admin->id, 'documento' => $dados['documento']]);
+    $this->assertDatabaseCount('monitoramento_assinaturas', 1);
+    // Sem verificação e com a primeira daqui a uma semana, a linha antiga continua Ativa.
+    $this->get($this->pagina)->assertOk()->assertSee('data-state="ativo" data-id="'.$this->assinatura->id.'"', false);
+    Http::assertNothingSent();
+    Bus::assertNothingDispatched();
+});

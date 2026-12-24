@@ -57,6 +57,7 @@ export async function pedir(caminho, dados, metodo = dados ? "POST" : "GET") {
     erro.status = resposta.status;
     erro.codigo = json?.codigo;
     erro.campos = json?.errors;
+    erro.fontes = json?.fontes_barradas;
     throw erro;
   }
   return json;
@@ -70,6 +71,15 @@ export async function pessoas(q) {
 export const encontrar = (lista, valor) => lista.find(
   p => String(p.documento || "").replace(/[.\s/-]/g, "").toUpperCase() === valor,
 );
+export function passosAcompanhamento(ui, etapa) {
+  const passos = ["Adicionar", "Escolher", "Pronto"];
+  const lista = document.createElement("ol");
+  lista.className = "monPassos";
+  lista.setAttribute("aria-label", "Etapas do Acompanhamento");
+  lista.innerHTML = passos.map((passo, i) => `<li ${i === etapa ? 'aria-current="step"' : i < etapa ? 'data-feito' : ''}>${passo}</li>`).join("");
+  ui.g.el.querySelector(".corpo").before(lista);
+}
+
 export function abrirFicha(id) {
   window.EstudioGaveta.fechar();
   location.href = base + "#perfil/" + Number(id);
