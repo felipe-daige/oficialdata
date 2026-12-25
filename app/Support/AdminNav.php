@@ -24,7 +24,8 @@ final class AdminNav
     public static function grupos(): array
     {
         $grupos = [
-            'visao' => ['rotulo' => 'Central', 'href' => '/app/admin', 'filhos' => []],
+            // /app/admin é o Hoje do admin novo; a Central antiga mora em /central até a Entrega 4.
+            'visao' => ['rotulo' => 'Central', 'href' => '/app/admin/central', 'filhos' => []],
             'analytics' => ['rotulo' => 'Analytics executivo', 'href' => '/app/admin/analytics', 'filhos' => []],
             'usuarios' => ['rotulo' => 'Contas e pessoas', 'href' => '/app/admin/usuarios', 'filhos' => [
                 'usuarios' => ['Contas', '/app/admin/usuarios'],

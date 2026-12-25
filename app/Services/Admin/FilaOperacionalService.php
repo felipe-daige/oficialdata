@@ -8,6 +8,7 @@ use App\Models\ConsultaPendencia;
 use App\Models\FontePreco;
 use App\Models\IntegracaoStatus;
 use App\Models\MovimentacaoRotulo;
+use Illuminate\Support\Collection;
 
 /**
  * Tudo que espera uma ação do operador OficialData, num lugar só.
@@ -24,13 +25,17 @@ use App\Models\MovimentacaoRotulo;
 class FilaOperacionalService
 {
     /**
+     * `$ignorarPausaPorEnv` tira da fila `fontes` o que está pausado de propósito no env
+     * (`CONSULTAS_FONTES_PAUSADAS`, mapa ONR fechado): não é ação, e contado deixaria o Hoje do admin
+     * novo aceso para sempre. O console antigo segue no padrão, que conta a pausa.
+     *
      * @return list<array{chave: string, rotulo: string, quantidade: int, detalhe: string, rota: string, bloqueante: bool}>
      */
-    public function filas(): array
+    public function filas(bool $ignorarPausaPorEnv = false): array
     {
         $retido = ConsultaPendencia::aguardando()->sum('valor_retido');
         $penduradas = ConsultaPendencia::aguardando()->count();
-        $foraDoAr = $this->saudeDasIntegracoes();
+        $foraDoAr = $this->saudeDasIntegracoes($ignorarPausaPorEnv);
         $quarentena = CertidaoEmailQuarentena::acionaveis()->count();
         $vencidas = AdminPendencia::vencidas()->count();
         $abertas = AdminPendencia::abertas()->count();
@@ -42,7 +47,7 @@ class FilaOperacionalService
             [
                 'chave' => 'qualificacoes',
                 'rotulo' => 'Pedidos de trial',
-                'quantidade' => \App\Models\TrialQualificacao::whereIn('status', [\App\Models\TrialQualificacao::RESPONDIDO, ...\App\Models\TrialQualificacao::EM_ATENDIMENTO])->count(),
+                'quantidade' => \App\Models\TrialQualificacao::aguardando()->count(),
                 'detalhe' => 'Aprovação manual, sem concessão de saldo',
                 'rota' => route('app.admin.qualificacoes.index'),
                 'bloqueante' => false,
@@ -118,6 +123,20 @@ class FilaOperacionalService
     }
 
     /**
+     * Integrações fora de `operacional`, na ordem da tela de fontes, já com a pausa do env sobreposta.
+     * Com `$ignorarPausaPorEnv`, a pausa deliberada (origem `env`) sai da lista.
+     *
+     * @return Collection<int, IntegracaoStatus>
+     */
+    public function integracoesComProblema(bool $ignorarPausaPorEnv = false): Collection
+    {
+        return IntegracaoStatus::aplicarPausaPorEnv(IntegracaoStatus::atuais()->ordenado()->get())
+            ->where('status', '!=', IntegracaoStatus::STATUS_OPERACIONAL)
+            ->reject(fn (IntegracaoStatus $s) => $ignorarPausaPorEnv && $s->origem === IntegracaoStatus::ORIGEM_ENV)
+            ->values();
+    }
+
+    /**
      * Panorama da saúde: fontes de consulta E serviços de plataforma na mesma conta.
      *
      * `publicadas_fora` é o recorte comercial — consulta que o usuário vê no catálogo e não
@@ -126,10 +145,9 @@ class FilaOperacionalService
      *
      * @return array{problemas: int, fora: int, instaveis: int, publicadas_fora: int}
      */
-    private function saudeDasIntegracoes(): array
+    private function saudeDasIntegracoes(bool $ignorarPausaPorEnv): array
     {
-        $linhas = IntegracaoStatus::aplicarPausaPorEnv(IntegracaoStatus::atuais()->get());
-        $comProblema = $linhas->where('status', '!=', IntegracaoStatus::STATUS_OPERACIONAL);
+        $comProblema = $this->integracoesComProblema($ignorarPausaPorEnv);
 
         $doCatalogo = [];
         foreach ((array) config('advocacia.grupos', []) as $grupo) {

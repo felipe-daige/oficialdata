@@ -1,9 +1,13 @@
 ---
-status: concluido
-atualizado: 2026-12-08
+status: em-andamento
+atualizado: 2026-12-25
 owner: Codex
 tags: [produtos, admin]
 ---
+
+- [x] 25/12/2026: [Admin novo](#admin-novo-do-zero), entrega 1: casca própria com 7 abas, Hoje, Clientes e ficha do cliente com as ações em gavetas.
+
+Log 25/12/2026: admin novo, entrega 1, com Hoje, Clientes e a ficha do cliente; a Central antiga segue em `/app/admin/central`.
 
 - [x] 08/12/2026 — [Notas fiscais](notas-fiscais.md): emissão de NFS-e sob pedido por pagamento Asaas, com conferência do tomador e cancelamento (Comercial → Notas fiscais).
 
@@ -18,6 +22,30 @@ Log 07/12/2026 — Receita e margem do dia com composição por origem no Analyt
 - [x] 26/11/2026 — A trilha administrativa compartilha a contagem de alvos por lote entre cartões e paginação e detalha apenas os pedidos da página.
 - [x] 26/11/2026 — Console com links e submenus de 16 px, linhas de 44 px e textos auxiliares da trilha a partir de 14 px.
 - [x] 26/11/2026 — Despesas incluem vencimentos da VPS Hostinger (R$ 196,99 desde 12/12/2026), domínio anual (R$ 64,99 desde 15/07/2027) e diferença positiva entre faturamento diário Sollos e consumo local no mesmo dia UTC. Sincronização às 04h15 de São Paulo, desde 26/11/2026.
+
+## Admin novo (do zero)
+
+Casca própria (`resources/views/admin/`, `public/css/admin.css`), em páginas inteiras, só para admin. As ações continuam nas mesmas rotas e serviços.
+
+| Tela | Rota | Estado |
+|---|---|---|
+| Hoje | `/app/admin` | No ar nesta entrega |
+| Clientes | `/app/admin/clientes` | No ar nesta entrega |
+| Ficha do cliente | `/app/admin/clientes/{user}` | No ar nesta entrega |
+| Consultas | a aba abre a tela antiga | Tela antiga até a Entrega 2 |
+| Dinheiro | a aba abre a tela antiga | Tela antiga até a Entrega 2 |
+| Fontes | a aba abre a tela antiga | Tela antiga até a Entrega 2 |
+| Ofertas | a aba abre a tela antiga | Tela antiga até a Entrega 3 |
+| Sistema | a aba abre a tela antiga | Tela antiga até a Entrega 3 |
+
+A Central antiga fica em `/app/admin/central` até sua substituição: abre pelo item Central do console antigo e pelo link "Central antiga (auditoria de receita)" no bloco de números de Hoje. A Entrega 4 apaga o admin antigo e redireciona as URLs antigas.
+
+A busca da lista de contas do console antigo também acha membros da equipe e CPF, e as ações de conta iniciadas na ficha nova voltam para ela.
+
+- Hoje: a fila de integrações ignora a fonte pausada de propósito no env (`CONSULTAS_FONTES_PAUSADAS`, mapa ONR fechado), que segue visível no console antigo. O pedido de trial mostra outros cadastros com o mesmo telefone, CPF ou documento ("teve trial") e a aprovação pede confirmação, como na tela antiga.
+- Clientes: busca com uma conta só, sem recorte e sem pessoa sem conta, abre a ficha direto.
+- Ficha: Creditar e Debitar são gavetas separadas com valor positivo (a de débito manda `operacao=debitar`); Bloquear na gaveta da pessoa fica à parte e pede confirmação.
+
 ## Analytics executivo: redesenho e gráficos — 26/11/2026
 
 - [x] `/app/admin/analytics?periodo=7|30|90&agrupar=dia|semana`. Sem `agrupar`, 90 dias abre por semana e os demais por dia; 7 dias não oferece semana.

@@ -41,7 +41,7 @@ it('a rota que gravava o chapéu não existe mais', function () {
 });
 
 it('no console a sidebar vira o console e some com o menu de cliente', function () {
-    $html = actingAs($this->admin)->get('/app/admin')->assertOk()->getContent();
+    $html = actingAs($this->admin)->get('/app/admin/analytics')->assertOk()->getContent();
 
     foreach (['Central', 'Fontes e provedores', 'Comercial', 'Operação', 'Sistema'] as $grupo) {
         expect($html)->toContain($grupo);
@@ -71,7 +71,7 @@ it('produto, console e marketing dispensam a troca de visão', function () {
     expect(actingAs($this->admin)->get('/app/dashboard')->getContent())
         ->not->toContain('aria-label="Visão da navegação"');
 
-    expect(actingAs($this->admin)->get('/app/admin')->getContent())
+    expect(actingAs($this->admin)->get('/app/admin/analytics')->getContent())
         ->not->toContain('aria-label="Visão da navegação"');
 
     expect(actingAs($this->marketing)->get('/app/marketing')->getContent())
@@ -94,12 +94,13 @@ it('os grupos do console vêm da mesma fonte das abas da página', function () {
         ->and(\App\Support\AdminNav::grupoAtivo('integracoes'))->toBe('fontes')
         ->and(\App\Support\AdminNav::grupoDoCaminho('app/admin/usuarios/571'))->toBe('usuarios')
         ->and(\App\Support\AdminNav::grupoDoCaminho('app/admin/consultas'))->toBe('trilha-consultas')
-        ->and(\App\Support\AdminNav::grupoDoCaminho('app/admin'))->toBe('visao')
+        // A Central antiga mora em /app/admin/central (/app/admin é o Hoje do admin novo).
+        ->and(\App\Support\AdminNav::grupoDoCaminho('app/admin/central'))->toBe('visao')
         ->and(\App\Support\AdminNav::grupoDoCaminho('app/dashboard'))->toBeNull();
 });
 
 it('o console e o marketing oferecem saída para o produto', function () {
-    $noConsole = actingAs($this->admin)->get('/app/admin')->assertOk()->getContent();
+    $noConsole = actingAs($this->admin)->get('/app/admin/analytics')->assertOk()->getContent();
     expect($noConsole)->toContain('Voltar ao painel');
 
     $noMarketing = actingAs($this->marketing)->get('/app/marketing')->assertOk()->getContent();
@@ -124,7 +125,7 @@ it('o menu do produto não ganha botão de voltar', function () {
 });
 
 it('admin mantém os mesmos destinos na sidebar de admin e marketing', function () {
-    foreach (['/app/admin', '/app/marketing', '/app/marketing/funil'] as $rota) {
+    foreach (['/app/admin/analytics', '/app/marketing', '/app/marketing/funil'] as $rota) {
         $html = actingAs($this->admin)->get($rota)->assertOk()->getContent();
         preg_match('/<aside\b.*?<\/aside>/s', $html, $matches);
         expect($matches[0])->not->toContain('data-admin-local-nav')

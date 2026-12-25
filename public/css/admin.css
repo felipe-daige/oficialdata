@@ -1,0 +1,987 @@
+/*
+ * Admin novo: casca, rail, cabeçalho, blocos, linhas, chips, botões e gaveta.
+ * Cores e tipo vêm do estudio-base.css (:root e .dark); aqui ficam só os tons do admin.
+ * O estudio-base estiliza a, button, main, dialog, label e svg sem classe, por isso as regras
+ * daqui levam ao menos uma classe a mais. O rail é azul-marinho nos dois temas.
+ */
+:root {
+    --adm-rail: 232px;
+    --adm-sombra: 0 1px 2px #10274610;
+    --ok: #0d6b3a;
+    --okbg: #e5f5eb;
+    --at: #8a4a00;
+    --atbg: #fff1dc;
+    --rs: #a1281f;
+    --rsbg: #fde8e6;
+}
+.dark {
+    --adm-sombra: 0 1px 2px #0006;
+    --ok: #7fdca5;
+    --okbg: #123726;
+    --at: #ffc97a;
+    --atbg: #3a2a10;
+    --rs: #ffaaa2;
+    --rsbg: #43201d;
+}
+
+body.adm {
+    min-height: 100dvh;
+}
+body.adm:has(dialog[open]) {
+    overflow: hidden;
+}
+.adm .adm-svg {
+    stroke-width: 2;
+}
+
+/* Casca */
+.adm-casca {
+    display: flex;
+    min-height: 100dvh;
+}
+.adm-principal {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+.adm .adm-conteudo {
+    margin: 0;
+    height: auto;
+    display: block;
+    width: 100%;
+    max-width: 1360px;
+    padding: 28px 36px 56px;
+}
+
+/* Rail */
+.adm-rail {
+    position: sticky;
+    top: 0;
+    flex: 0 0 var(--adm-rail);
+    width: var(--adm-rail);
+    height: 100dvh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 18px 14px;
+    background: #102642;
+    color: #dfe8f6;
+}
+.adm-rail a {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 10px;
+    color: inherit;
+    font-size: 16px;
+    font-weight: 550;
+}
+.adm-rail a:hover {
+    background: #1a3558;
+    color: #fff;
+}
+.adm-rail a[aria-current] {
+    background: #1858cf;
+    color: #fff;
+}
+.adm-rail .adm-marca {
+    gap: 10px;
+    min-height: 0;
+    padding: 6px 10px 14px;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 700;
+}
+.adm-rail .adm-marca:hover {
+    background: transparent;
+}
+.adm-marca i {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: #1858cf;
+    font-style: normal;
+}
+.adm-faixa {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 10px 12px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: #1d3a63;
+    color: #cfe0ff;
+    font-size: 14px;
+    font-weight: 700;
+}
+.adm-rail-pe {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid #24446e;
+}
+.adm .adm-n {
+    margin-left: auto;
+    padding: 1px 8px;
+    border-radius: 7px;
+    background: #e8a33d;
+    color: #2b1700;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+/* Cabeçalho */
+.adm-cab {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 72px;
+    padding: 12px 36px;
+    background: var(--paper);
+    border-bottom: 1px solid var(--edge);
+}
+.adm-cab-titulos {
+    flex: 1;
+    min-width: 0;
+}
+.adm .adm-cab h1 {
+    font: var(--studio-title);
+    letter-spacing: -0.02em;
+}
+.adm-cab-sub {
+    color: var(--sub);
+    font-size: 15px;
+}
+.adm-busca,
+.adm-busca-tela {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 320px;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--edge);
+    border-radius: 10px;
+    background: var(--paper);
+    color: var(--sub);
+}
+.adm-busca:focus-within,
+.adm-busca-tela:focus-within {
+    border-color: var(--blue);
+    outline: 3px solid #478af3;
+    outline-offset: 2px;
+}
+.adm .adm-busca input,
+.adm .adm-busca-tela input {
+    flex: 1;
+    min-height: 42px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink);
+    font-size: 15px;
+}
+.adm .adm-busca input:focus-visible,
+.adm .adm-busca-tela input:focus-visible {
+    outline: none;
+}
+.adm .adm-quadrado {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--edge);
+    border-radius: 10px;
+    background: var(--paper);
+    color: var(--icone);
+}
+.adm .adm-quadrado:hover {
+    background: var(--pale);
+    color: var(--blue);
+}
+.adm .adm-quadrado[aria-pressed="true"] {
+    background: var(--pale);
+    color: var(--blue);
+}
+
+/* Faixa de atalhos (só no celular) */
+.adm-atalhos {
+    display: none;
+    gap: 6px;
+    padding: 10px 14px;
+    overflow-x: auto;
+    background: var(--paper);
+    border-bottom: 1px solid var(--edge);
+}
+.adm-atalhos a {
+    flex: none;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.adm-atalhos a[aria-current] {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #fff;
+}
+.dark .adm .adm-atalhos a[aria-current] {
+    color: #0c1728;
+}
+
+/* Blocos e linhas das telas */
+.adm .grade {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 24px;
+}
+.adm .col {
+    flex: 999 1 560px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+.adm .lado {
+    flex: 1 1 320px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+/* Na coluna estreita o texto cede (e quebra) antes de empurrar o chip para a linha de baixo. */
+.adm .lado .tx {
+    flex-basis: 140px;
+}
+.adm .lado .dd {
+    white-space: normal;
+}
+.adm .bloco {
+    overflow: hidden;
+    background: var(--paper);
+    border: 1px solid var(--edge);
+    border-radius: 14px;
+    box-shadow: var(--adm-sombra);
+}
+.adm .bt {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--edge);
+}
+.adm .bt h2 {
+    flex: 1;
+    min-width: 0;
+    font-size: 18px;
+    font-weight: 650;
+}
+.adm .ib,
+.adm .ic {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+}
+.adm .ib {
+    background: var(--icone-bloco-fundo);
+    color: var(--icone-bloco);
+}
+.adm .ic {
+    background: var(--icone-fundo);
+    color: var(--icone);
+}
+.adm .ln {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    padding: 14px 22px;
+    border-top: 1px solid var(--edge);
+}
+.adm .bt + .ln {
+    border-top: 0;
+}
+.adm .tx {
+    flex: 1 1 220px;
+    min-width: 0;
+}
+.adm .rt {
+    display: block;
+    color: var(--sub);
+    font-size: 14px;
+}
+.adm .dd {
+    display: block;
+    overflow: hidden;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.adm .nq {
+    white-space: nowrap;
+}
+.adm .vazio {
+    padding: 28px 22px;
+    color: var(--sub);
+    text-align: center;
+}
+.adm .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 0 10px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.adm .chip.ok {
+    background: var(--okbg);
+    color: var(--ok);
+}
+.adm .chip.at {
+    background: var(--atbg);
+    color: var(--at);
+}
+.adm .chip.rs {
+    background: var(--rsbg);
+    color: var(--rs);
+}
+.adm .chip.az {
+    background: var(--icone-bloco-fundo);
+    color: var(--icone-bloco);
+}
+.adm .chip.ci {
+    background: var(--icone-fundo);
+    color: var(--sub);
+}
+/* Chip com frase (aviso de cadastro repetido no pedido de trial): quebra a linha em vez de vazar. */
+.adm .chip.adm-chip-texto {
+    min-height: 0;
+    padding: 6px 10px;
+    line-height: 1.4;
+    white-space: normal;
+}
+.adm .bp,
+.adm .ac {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.adm .bp {
+    border: 1px solid var(--blue);
+    background: var(--blue);
+    color: #fff;
+}
+.adm .bp:hover {
+    border-color: #1147ab;
+    background: #1147ab;
+    color: #fff;
+}
+.dark .adm .bp {
+    color: #0c1728;
+}
+.dark .adm .bp:hover {
+    border-color: #b8d2ff;
+    background: #b8d2ff;
+    color: #0c1728;
+}
+/* Confirmação destrutiva: vermelho cheio; no escuro o --rs é claro e o texto escurece. */
+.adm .bp.perigo {
+    border-color: var(--rs);
+    background: var(--rs);
+}
+.adm .bp.perigo:hover {
+    border-color: var(--rs);
+    background: var(--rs);
+    filter: brightness(0.9);
+}
+.dark .adm .bp.perigo,
+.dark .adm .bp.perigo:hover {
+    border-color: var(--rs);
+    background: var(--rs);
+    color: #0c1728;
+}
+.adm .ac {
+    border: 1px solid var(--edge);
+    background: var(--paper);
+    color: var(--blue);
+}
+.adm .ac:hover {
+    background: var(--pale);
+    color: var(--blue);
+}
+.adm .nums {
+    display: flex;
+    flex-wrap: wrap;
+}
+/* Divisórias só por dentro em qualquer quebra de linha: cada célula sai 1 px para cima e para a
+   esquerda e o .bloco (overflow hidden) corta a borda que cai fora. */
+.adm .nums > div {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    flex: 1 1 180px;
+    margin: -1px 0 0 -1px;
+    padding: 18px 22px;
+    border-top: 1px solid var(--edge);
+    border-left: 1px solid var(--edge);
+}
+/* Rodapé do bloco de números de Hoje: o atalho para a Central antiga. */
+.adm .nums-rodape {
+    padding: 0 22px;
+    border-top: 1px solid var(--edge);
+}
+.adm .adm-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    color: var(--blue);
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+}
+.adm .adm-link:hover,
+.adm .adm-link:focus-visible {
+    background: transparent;
+    color: var(--blue);
+    text-decoration: underline;
+}
+.adm .big {
+    display: block;
+    font-size: 30px;
+    font-weight: 720;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+}
+
+/* Clientes: busca da própria tela (só no celular, onde o cabeçalho esconde a dele), chips de
+   recorte, número médio do funil e paginação. */
+.adm-busca-tela {
+    display: none;
+    width: 100%;
+    margin-bottom: 16px;
+}
+.adm .adm-filtros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+.adm .adm-filtro {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.adm .adm-filtro b {
+    font-weight: 700;
+    opacity: 0.8;
+}
+.adm .adm-filtro:hover {
+    background: var(--pale);
+    color: var(--blue);
+}
+.adm .adm-filtro[aria-current] {
+    border-color: var(--blue);
+    background: var(--blue);
+    color: #fff;
+}
+.dark .adm .adm-filtro[aria-current] {
+    color: #0c1728;
+}
+.adm .big.adm-big-m {
+    font-size: 22px;
+}
+.adm .adm-paginas {
+    justify-content: space-between;
+}
+.adm .adm-paginas .ac[aria-disabled] {
+    color: var(--sub);
+    opacity: 0.6;
+}
+
+/* Aviso de retorno das ações (status e erro que o back() devolve) */
+.adm .adm-aviso {
+    margin-bottom: 20px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-weight: 600;
+}
+.adm .adm-aviso.ok {
+    background: var(--okbg);
+    color: var(--ok);
+}
+.adm .adm-aviso.rs {
+    background: var(--rsbg);
+    color: var(--rs);
+}
+
+/* Conteúdo das gavetas: nota de contexto, pedidos com formulário e campos */
+.adm .adm-gaveta-corpo > * + * {
+    margin-top: 16px;
+}
+.adm .adm-nota {
+    color: var(--sub);
+    font-size: 15px;
+}
+.adm .adm-pedido > .ln {
+    border-top: 0;
+    border-bottom: 1px solid var(--edge);
+}
+.adm-pedido-corpo {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 14px 22px 18px;
+}
+.adm .adm-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.adm .adm-campos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+}
+.adm .adm-campos label {
+    flex: 1 1 200px;
+    margin: 0;
+}
+.adm .adm-campos .adm-campo-largo {
+    flex-basis: 100%;
+}
+.adm .adm-campos input,
+.adm .adm-campos select {
+    min-height: 44px;
+    margin-top: 6px;
+}
+
+/* Gaveta: dialog modal preso à direita (embaixo, no celular) */
+.adm .adm-gaveta {
+    position: fixed;
+    inset: 0 0 0 auto;
+    display: none;
+    flex-direction: column;
+    width: min(480px, 100vw);
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-left: 1px solid var(--edge);
+    border-radius: 14px 0 0 14px;
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: -12px 0 32px #0c172833;
+}
+.adm .adm-gaveta.larga {
+    width: min(760px, 100vw);
+}
+.adm .adm-gaveta[open] {
+    display: flex;
+    animation: adm-gaveta-entra 0.18s ease-out;
+}
+.adm .adm-gaveta::backdrop {
+    background: #05193880;
+    backdrop-filter: blur(2px);
+}
+.adm-gaveta-topo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--edge);
+}
+.adm .adm-gaveta-topo h2 {
+    flex: 1;
+    min-width: 0;
+    font-size: 18px;
+    font-weight: 650;
+}
+.adm .adm-gaveta-topo h2:focus {
+    outline: none;
+}
+.adm-gaveta-corpo {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 18px 22px;
+}
+.adm-gaveta-pe {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 22px;
+    border-top: 1px solid var(--edge);
+}
+@keyframes adm-gaveta-entra {
+    from {
+        transform: translateX(24px);
+        opacity: 0;
+    }
+}
+@keyframes adm-gaveta-sobe {
+    from {
+        transform: translateY(24px);
+        opacity: 0;
+    }
+}
+
+/* Ficha do cliente: topo com iniciais e chips, números, avisos e formulários das gavetas */
+.adm .adm-cab-sub .adm-trilha {
+    display: inline;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    color: var(--blue);
+    font-size: inherit;
+    font-weight: 600;
+}
+.adm .adm-cab-sub .adm-trilha:hover {
+    background: transparent;
+    text-decoration: underline;
+}
+.adm .ficha-topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px 24px;
+    padding: 22px;
+}
+.adm .ficha-topo .ib.ficha-iniciais {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    font-size: 20px;
+    font-weight: 700;
+}
+.adm .ficha-quem {
+    flex: 1 1 360px;
+    min-width: 0;
+}
+.adm .ficha-nome {
+    display: block;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+}
+.adm .ficha-quem .rt {
+    overflow-wrap: anywhere;
+}
+.adm .ficha-chips,
+.adm .ficha-botoes,
+.adm .ficha-saldo-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.adm .ficha-chips {
+    margin-top: 10px;
+}
+.adm .ficha-botoes {
+    gap: 10px;
+}
+.adm .ficha-saldo-acoes {
+    margin-top: 10px;
+}
+/* Linha que é botão (pessoa da equipe): ocupa a largura, sem raio, e o texto cede antes do chip. */
+.adm .ln.ln-botao {
+    flex-wrap: nowrap;
+    width: 100%;
+    border: 0;
+    border-top: 1px solid var(--edge);
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 400;
+    text-align: left;
+}
+.adm .bt + .ln.ln-botao {
+    border-top: 0;
+}
+.adm .ln.ln-botao:hover {
+    background: var(--pale);
+}
+.adm .ln.ln-botao .tx {
+    flex: 1 1 0;
+}
+.adm .ln.ln-botao > svg {
+    color: var(--icone);
+}
+.adm .ac.perigo,
+.adm .ac.perigo:hover {
+    color: var(--rs);
+}
+.adm .ac:disabled,
+.adm .bp:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+.adm .adm-aviso ul {
+    margin: 6px 0 0;
+    padding-left: 20px;
+    font-weight: 500;
+}
+
+/* Formulários das gavetas: campos empilhados, ajuda cinza, caixas de marcar e motivo */
+.adm .adm-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+.adm .adm-form label {
+    margin: 0;
+}
+.adm .adm-form label input,
+.adm .adm-form label select,
+.adm .adm-form label textarea {
+    margin-top: 6px;
+}
+.adm .adm-form textarea {
+    min-height: 96px;
+}
+.adm .adm-ajuda {
+    display: block;
+    margin-top: 6px;
+    color: var(--sub);
+    font-size: 14px;
+    font-weight: 450;
+}
+.adm .adm-dois {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+.adm .adm-dois > label {
+    flex: 1 1 180px;
+}
+.adm .adm-caixas {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 320px;
+    overflow-y: auto;
+    padding: 6px 12px;
+    border: 1px solid var(--edge);
+    border-radius: 11px;
+}
+.adm .adm-form .adm-caixa {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 0;
+    font-size: 15px;
+    font-weight: 500;
+}
+.adm .adm-form .adm-caixa input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 1px 0 0;
+    padding: 0;
+    accent-color: var(--blue);
+}
+.adm .adm-caixa .adm-ajuda {
+    margin-top: 2px;
+}
+.adm .adm-estado {
+    padding: 14px 16px;
+    border: 1px solid var(--edge);
+    border-radius: 12px;
+    background: var(--bg);
+}
+.adm .adm-estado .dd {
+    white-space: normal;
+}
+.adm .adm-lista-acoes {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.adm .adm-lista-acoes .ac {
+    justify-content: flex-start;
+    width: 100%;
+    white-space: normal;
+    text-align: left;
+}
+.adm .adm-lista-acoes .adm-ajuda {
+    margin: -2px 0 6px 4px;
+}
+/* Gaveta da pessoa: o Bloquear fica abaixo de um fio, longe das alternâncias inofensivas. */
+.adm .adm-zona-perigo {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 16px;
+    border-top: 1px solid var(--edge);
+}
+.adm .adm-zona-perigo .ac {
+    justify-content: flex-start;
+    width: 100%;
+    border-color: var(--rs);
+    white-space: normal;
+    text-align: left;
+}
+
+/* Celular */
+@media (max-width: 760px) {
+    .adm-rail {
+        display: none;
+    }
+    .adm-atalhos {
+        display: flex;
+    }
+    .adm-cab {
+        min-height: 60px;
+        gap: 8px;
+        padding: 8px 14px;
+    }
+    .adm .adm-cab h1 {
+        font-size: 20px;
+    }
+    .adm-cab-sub,
+    .adm-busca {
+        display: none;
+    }
+    .adm .adm-busca-tela {
+        display: flex;
+    }
+    .adm .adm-filtros {
+        margin-bottom: 16px;
+    }
+    .adm .adm-paginas.ln .ac {
+        flex: 1 1 0;
+    }
+    .adm .adm-paginas .rt {
+        flex: 1 1 100%;
+        order: -1;
+        text-align: center;
+    }
+    .adm .adm-conteudo {
+        padding: 16px 14px 32px;
+    }
+    .adm .grade {
+        gap: 16px;
+    }
+    .adm .bt {
+        padding: 14px 16px;
+    }
+    .adm .ln {
+        padding: 12px 16px;
+    }
+    /* No celular o nome quebra em vez de sumir nas reticências. */
+    .adm .dd {
+        white-space: normal;
+        overflow-wrap: break-word;
+    }
+    .adm .ln .ac {
+        flex: 1 1 100%;
+    }
+    .adm .nums > div {
+        flex: 1 1 40%;
+        padding: 14px 16px;
+    }
+    .adm .nums-rodape {
+        padding: 0 16px;
+    }
+    .adm .big {
+        font-size: 24px;
+    }
+    .adm .adm-gaveta,
+    .adm .adm-gaveta.larga {
+        inset: auto 0 0 0;
+        width: 100vw;
+        height: auto;
+        max-height: 92dvh;
+        border-left: 0;
+        border-top: 1px solid var(--edge);
+        border-radius: 14px 14px 0 0;
+    }
+    .adm .adm-gaveta[open] {
+        animation-name: adm-gaveta-sobe;
+    }
+    .adm-gaveta-topo,
+    .adm-gaveta-corpo,
+    .adm-gaveta-pe {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+    .adm-pedido-corpo {
+        padding: 12px 16px 16px;
+    }
+    .adm .adm-acoes > form,
+    .adm .adm-acoes .bp,
+    .adm .adm-campos .ac {
+        flex: 1 1 100%;
+        width: 100%;
+    }
+    .adm .ficha-topo {
+        padding: 16px;
+    }
+    .adm .ficha-nome {
+        font-size: 20px;
+    }
+    .adm .ficha-botoes > *,
+    .adm .ficha-saldo-acoes > * {
+        flex: 1 1 0;
+    }
+    .adm .ficha-botoes > * {
+        flex-basis: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .adm .adm-gaveta[open] {
+        animation: none;
+    }
+}

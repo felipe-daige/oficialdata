@@ -185,7 +185,7 @@ it('a Visão Geral lista a fila inteira, inclusive as zeradas', function () {
         'criado_por' => adminConsole()->id,
     ]);
 
-    $html = actingAs(adminConsole())->get('/app/admin')->assertOk()->getContent();
+    $html = actingAs(adminConsole())->get('/app/admin/central')->assertOk()->getContent();
 
     expect($html)->toContain('Precisa de você agora')
         ->toContain('Consultas penduradas')
