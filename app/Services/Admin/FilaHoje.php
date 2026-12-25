@@ -9,6 +9,10 @@ namespace App\Services\Admin;
  * o `ConsoleOperacao` conhece. Fila zerada não vira linha: um "0" na tela ensina a ignorar a tela.
  * `tipo` é o tipo do `ConsoleOperacao` que lista os itens da fila na gaveta; null quando a fila tem
  * gaveta própria (pedidos de trial) ou não passa pelo console (saúde das integrações).
+ *
+ * Fonte pausada de propósito no env não é ação: fica fora da linha `fontes`, do número do menu e da
+ * gaveta (as duas leem `FilaOperacionalService` com `ignorarPausaPorEnv`). O console antigo segue
+ * mostrando a pausa.
  */
 class FilaHoje
 {
@@ -42,7 +46,7 @@ class FilaHoje
     public function linhas(): array
     {
         $linhas = [];
-        foreach ($this->filas->filas() as $fila) {
+        foreach ($this->filas->filas(ignorarPausaPorEnv: true) as $fila) {
             if ($fila['quantidade'] > 0) {
                 $linhas[] = [
                     'chave' => $fila['chave'],
@@ -73,5 +77,15 @@ class FilaHoje
         }
 
         return $linhas;
+    }
+
+    /**
+     * O que a gaveta da linha `fontes` lista: o mesmo recorte da contagem, sem a pausa do env.
+     *
+     * @return \Illuminate\Support\Collection<int, \App\Models\IntegracaoStatus>
+     */
+    public function integracoesComProblema(): \Illuminate\Support\Collection
+    {
+        return $this->filas->integracoesComProblema(ignorarPausaPorEnv: true);
     }
 }

@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Account;
 use App\Models\ConsultaLote;
-use App\Models\IntegracaoStatus;
 use App\Models\TrialQualificacao;
 use App\Services\Admin\AuditoriaReceitaService;
 use App\Services\Admin\ConsoleOperacao;
@@ -90,10 +89,8 @@ class HojeController extends Controller
             }
         }
 
-        $integracoes = isset($porChave['fontes'])
-            ? IntegracaoStatus::aplicarPausaPorEnv(IntegracaoStatus::atuais()->ordenado()->get())
-                ->where('status', '!=', IntegracaoStatus::STATUS_OPERACIONAL)->values()
-            : collect();
+        // Mesmo recorte da contagem da linha: a pausa deliberada do env não entra.
+        $integracoes = isset($porChave['fontes']) ? $fila->integracoesComProblema() : collect();
 
         $pedida = $request->query('fila');
 

@@ -217,6 +217,50 @@ it('pedido recente de cartório não vira linha nem conta no menu', function () 
     expect($rail[0])->not->toContain('adm-n');
 });
 
+function hojeIntegracao(string $chave, string $nome, string $status, int $ordem = 1): \App\Models\IntegracaoStatus
+{
+    return \App\Models\IntegracaoStatus::create([
+        'chave' => $chave, 'nome' => $nome, 'grupo' => \App\Models\IntegracaoStatus::GRUPO_CONSULTAS,
+        'ordem' => $ordem, 'status' => $status, 'origem' => \App\Models\IntegracaoStatus::ORIGEM_AUTO,
+    ]);
+}
+
+it('integração quebrada vira linha e a gaveta lista só ela, sem a pausada por env', function () {
+    hojeIntegracao('teste_quebrada', 'Robô Quebrado', \App\Models\IntegracaoStatus::STATUS_FORA, 1);
+    hojeIntegracao('teste_pausada', 'Fonte Pausada de Propósito', \App\Models\IntegracaoStatus::STATUS_OPERACIONAL, 2);
+    config(['consultas.fontes_pausadas' => ['teste_pausada']]);
+
+    $html = $this->actingAs(hojeAdmin())->get('/app/admin')->assertOk()->getContent();
+
+    preg_match('/<div class="ln"[^>]*data-fila="fontes".*?<\/a>\s*<\/div>/s', $html, $linha);
+    expect($linha[0] ?? '')->toContain('Integrações com problema')
+        ->toContain('<span class="chip rs">1</span>')
+        ->toContain('data-abrir="fila-fontes"');
+
+    $gaveta = hojeTrecho($html, 'dialog', 'fila-fontes');
+    expect($gaveta)->toContain('Robô Quebrado')
+        ->toContain('>Fora</span>')
+        ->not->toContain('Fonte Pausada de Propósito');
+});
+
+it('fonte pausada por env não acende Hoje nem o número do menu, mas segue no console antigo', function () {
+    hojeIntegracao('teste_pausada', 'Fonte Pausada de Propósito', \App\Models\IntegracaoStatus::STATUS_OPERACIONAL);
+    config(['consultas.fontes_pausadas' => ['teste_pausada']]);
+
+    $html = $this->actingAs(hojeAdmin())->get('/app/admin')->assertOk()
+        ->assertSee('Nada esperando você agora')
+        ->assertDontSee('data-fila="fontes"', false)
+        ->assertDontSee('id="fila-fontes"', false)
+        ->assertDontSee('Fonte Pausada de Propósito')
+        ->assertSee('Respondendo')
+        ->getContent();
+
+    preg_match('/<nav class="adm-rail".*?<\/nav>/s', $html, $rail);
+    expect($rail[0])->not->toContain('adm-n');
+    // O console antigo continua mostrando a pausa: a contagem dele não mudou.
+    expect(app(\App\Services\Admin\FilaOperacionalService::class)->contagens()['fontes'])->toBe(1);
+});
+
 it('clientes novos levam à ficha nova do dono', function () {
     [$dono] = hojeConta('Imobiliária Recente');
 
