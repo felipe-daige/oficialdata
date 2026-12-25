@@ -174,7 +174,9 @@ class AndamentoApi
             return ['encontrado' => false, 'mensagem' => (string) ($bloco['mensagem'] ?? 'Nenhum CIB foi localizado para este imóvel.'), 'aviso_dono' => $aviso];
         }
         $campos = ['cib', 'situacao', 'inscricao_imobiliaria', 'municipio', 'uf', 'ibge', 'endereco', 'cep', 'tipo_imovel', 'tipologia',
-            'ano_construcao', 'area_terreno', 'area_construida', 'area_privativa', 'area_comum', 'fracao_ideal', 'origem_dados'];
+            'ano_construcao', 'area_terreno', 'area_construida', 'area_privativa', 'area_comum', 'fracao_ideal', 'origem_dados',
+            // Imóvel rural (25/12/2026): `tipo_cadastro` = rural; no urbano esses campos saem nulos.
+            'tipo_cadastro', 'denominacao', 'localizacao', 'area_total_ha', 'codigo_incra', 'parcelas', 'georreferenciado', 'certificacao', 'certificacao_data'];
 
         return ['encontrado' => true] + array_combine($campos, array_map(fn ($c) => $bloco[$c] ?? null, $campos))
             + ['aviso_dono' => $aviso, 'consultado_em' => $bloco['consultado_em'] ?? null];

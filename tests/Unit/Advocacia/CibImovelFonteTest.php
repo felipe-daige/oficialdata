@@ -33,6 +33,33 @@ it('normaliza o cadastro do Rio com CIB formatado, endereço legível e terreno 
         ->and($bloco['status_consulta'])->toBe('SUCESSO');
 });
 
+it('imóvel rural: cadastro da Receita e do Incra, com o código do CCIR, a área em hectares e o comprovante', function () {
+    // Forma do atendente (25/12/2026), lida de um NIRF de edital de leilão da JFMS (nome da fazenda trocado).
+    $rural = ['tipoCadastro' => 'rural', 'cib' => '65176820', 'codigoIncra' => '9500502138613', 'denominacao' => 'FAZENDA EXEMPLO',
+        'localizacao' => 'MT 338 KM 162', 'areaTotalHa' => 2099.525, 'situacaoCadastral' => 'Ativa', 'municipio' => 'Tapurah', 'uf' => 'MT',
+        'ibge' => 5108006, 'parcelas' => 1, 'temGeo' => true, 'certificacao' => ['status' => 'certificado', 'dataAprovacao' => '2006-03-28', 'areaHa' => 2103.0935]];
+    $fonte = new CibImovelFonte;
+    $bloco = $fonte->normalizar(['data' => [$rural]])['cib_imovel'];
+
+    expect($bloco['tipo_cadastro'])->toBe('rural')
+        ->and($bloco['cib'])->toBe('6517682-0')
+        ->and($bloco['codigo_incra'])->toBe('9500502138613')
+        ->and($bloco['area_total_ha'])->toBe(2099.525)
+        ->and($bloco['denominacao'])->toBe('Fazenda Exemplo')
+        ->and($bloco['municipio'])->toBe('Tapurah')
+        ->and($bloco['georreferenciado'])->toBeTrue()
+        ->and($bloco['status_consulta'])->toBe('SUCESSO');
+
+    $itens = collect($fonte->fichasComprovante($bloco))->flatMap(fn ($f) => $f['itens'])->pluck('valor', 'rotulo');
+    expect($itens['Área total'])->toBe('2.099,5250 ha')
+        ->and($itens['Código do imóvel no Incra (CCIR)'])->toBe('9500502138613')
+        ->and($itens['Georreferenciamento'])->toBe('certificado em 28/03/2006')
+        ->and($itens['Dono'])->toBe(CibImovelFonte::AVISO_DONO);
+
+    $api = App\Services\Api\AndamentoApi::cib($bloco);
+    expect($api['tipo_cadastro'])->toBe('rural')->and($api['codigo_incra'])->toBe('9500502138613')->and($api['area_total_ha'])->toBe(2099.525);
+});
+
 it('com CIB e cidade juntos manda só o CIB, sem pontuação e em maiúscula', function () {
     expect((new CibImovelFonte)->params(['cib' => 'vq9gcfq-1', 'imovel_municipio' => 'Dourados', 'imovel_uf' => 'ms', 'inscricao_imobiliaria' => '1000']))
         ->toBe(['cib' => 'VQ9GCFQ1']);

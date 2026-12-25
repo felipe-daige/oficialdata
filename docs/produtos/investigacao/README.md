@@ -218,6 +218,8 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - [x] 20/12/2026 — [Consultas e histórico](#abertura-de-consultas-e-histórico) carregam só os dados visíveis na entrada. A pesquisa, os atalhos, os exemplos e o detalhe pedem os complementos quando usados.
 - [x] 20/12/2026 — `#consultas/historico` preserva a seleção do catálogo. O histórico usa `POST estudio/consultas/historico` (somente leitura, busca fora da URL), com 25 resultados por página antes do filtro final de fontes. Respeita conta, retenção de lotes visíveis e catálogo. Mostra as execuções concluídas por data de Brasília e alvo, inclusive repetições, com três fontes expostas e as demais expansíveis. Busca por nome, CPF/CNPJ ou fonte, filtros de período e comprovantes. Pedidos pendentes e demais estados continuam no histórico geral.
 
+- [x] 25/12/2026 — No histórico de Consultas, tocar no cartão abre o resultado da primeira fonte. Ficha, Pedido, Comprovante, as outras fontes e a expansão mantêm suas ações.
+
 - [x] 20/12/2026 — A seleção de fontes atualiza os botões alterados, avisos e totais sem recriar o catálogo ou os filtros.
 - [x] 20/12/2026 — No celular, Consultas mantém o acesso à lista de pessoas e empresas durante a rolagem e prioriza as fichas escolhidas ao reabrir. A prévia fictícia fica recolhida após os requisitos, com seções por registro quando necessário.
 
@@ -3542,6 +3544,7 @@ quadro (que também troca o título da investigação quando ele era o nome abre
 
 ## Log de progresso
 
+- 2026-12-25. O cartão do histórico abre a primeira fonte também pelo cabeçalho e pelas margens. Os atalhos e as outras fontes continuam acessíveis separadamente.
 - 2026-12-25: Dois bugs do Estúdio. Na gaveta do Escolher, a linha marcada sozinha (preço oculto) quebrava o nome a cada três letras: a regra `.pr[hidden] + .ck { grid-column: -2 }`, do leiaute antigo com a caixa no fim, mandava a caixa para a coluna do preço e o nome caía na de 22 px; saiu. No catálogo, com uma ficha escolhida, a consulta que nenhuma ficha aceita (só CPF para um CNPJ) não fica mais marcada: abre a troca de ficha e só entra se a nova ficha a aceitar (antes ficava marcada sozinha ao retirar a outra). Testes `incompativelNaoMarca` e `linhaMarcadaNaoEspreme` em `tests/Browser/estudio-selecao.mjs`.
 - 2026-12-24: Prévia do catálogo, ajustes da revisão: com uma ficha de tipo que a fonte não aceita escolhida primeiro, a Prévia usa a primeira ficha que a fonte aceita (antes sumia); o teste de tela monta também as 85 variantes `pj`; nomes e telefones dos exemplos agora se veem fictícios (Marina Exemplo, Pedro Exemplo, DDD 00); `tituloEstudio` só escreve SE e ME em maiúsculas quando vieram assim, fecham o texto ou vêm depois da barra ("Confira se a Matrícula", não "Confira SE"); exemplos para `ambiental_documento`, `mapa_propriedade` e `garantia_safra`, que entraram no catálogo sem um.
 - 2026-12-24: Início sem as partículas na faixa (pedido do Felipe): título e barra centrados; a busca que acende os atalhos continua.
