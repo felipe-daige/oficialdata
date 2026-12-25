@@ -23,6 +23,7 @@ use App\Services\Investigacao\ListaCasosEstudio;
 use App\Services\Investigacao\LoteEstudio;
 use App\Services\Investigacao\PontePessoaEstudio;
 use App\Services\Investigacao\ResolverAlvoPorSemente;
+use App\Services\Investigacao\ResultadoPorPessoa;
 use App\Services\Investigacao\SincronizarAcervo;
 use App\Services\Monitoramento\MonitoramentoEstudio;
 use App\Services\Rfb\NomeCanonico;
@@ -1074,6 +1075,21 @@ class EstudioController
         $lote = ConsultaLote::where('user_id', $this->conta())->findOrFail($id);
 
         return response()->json($leitura->ler($lote))->header('Cache-Control', 'private, no-store');
+    }
+
+    public function resultadoLote(int $id, ResultadoPorPessoa $pessoas)
+    {
+        $lote = ConsultaLote::where('user_id', $this->conta())->findOrFail($id);
+
+        return response()->json($pessoas->ler($lote))->header('Cache-Control', 'private, no-store');
+    }
+
+    public function pessoaLote(int $id, string $chave, ResultadoPorPessoa $pessoas, LoteEstudio $leitura)
+    {
+        $lote = ConsultaLote::where('user_id', $this->conta())->findOrFail($id);
+        $linhas = $pessoas->agrupar($lote)[$chave] ?? abort(404);
+
+        return response()->json($leitura->ler($lote, $linhas))->header('Cache-Control', 'private, no-store');
     }
 
     public function vinculo(Request $request, AcervoInvestigativo $acervo, int $id)

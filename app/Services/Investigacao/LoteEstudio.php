@@ -3,6 +3,7 @@
 namespace App\Services\Investigacao;
 
 use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
 use App\Services\Api\BuscaNacional\PainelBuscaNacional;
 use App\Services\Api\BuscaNacional\ProjecaoBuscaNacional;
 use App\Services\Api\BuscaNacional\ResultadoBuscaNacional;
@@ -14,6 +15,7 @@ use App\Support\Dinheiro;
 use App\Support\Mapas\EnderecoTexto;
 use App\Support\TelefoneBr;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 
 /** Recorte do lote autorizado. Não consulta o histórico da pessoa nem devolve blocos brutos. */
 final class LoteEstudio
@@ -28,12 +30,20 @@ final class LoteEstudio
         private readonly RuralLoteEstudio $rural,
     ) {}
 
-    public function ler(ConsultaLote $lote): array
+    /**
+     * `$resultados` recorta o lote numa pessoa: as linhas de um único grupo de
+     * `ResultadoPorPessoa::agrupar()`. Quem chama garante o grupo único, por isso o recorte não
+     * vazio é sempre lido como individual. Sem ele, o lote inteiro.
+     *
+     * @param  Collection<int, ConsultaResultado>|null  $resultados
+     */
+    public function ler(ConsultaLote $lote, ?Collection $resultados = null): array
     {
         $dados = $contatos = $tribunais = [];
         $data = null;
         $nacional = PainelBuscaNacional::ehBuscaNacional($lote);
-        $resultados = $lote->resultados()->get([
+        $recorte = $resultados !== null && $resultados->isNotEmpty();
+        $resultados ??= $lote->resultados()->get([
             'id', 'consulta_lote_id', 'status', 'resultado_dados', 'consultado_em',
             'alvo_documento', 'participante_id', 'cliente_id',
         ]);
@@ -54,7 +64,7 @@ final class LoteEstudio
         $andamento = $this->painel->andamento($lote, $dados, $tribunais);
         $resultado = $this->resultado->consolidar($tribunais, $dados);
         $porFonte = array_column($andamento, null, 'fonte');
-        $partes = $resultados->count() === 1 && $lote->total_participantes === 1
+        $partes = $resultados->count() === 1 && ($recorte || $lote->total_participantes === 1)
             ? $this->partesConsultadas($tribunais, $dados) : [];
         $processos = [];
         foreach ($resultado['processos'] as $processo) {
@@ -90,10 +100,13 @@ final class LoteEstudio
         ];
 
         // Não cruzar quadros societários nem combinar score e renda de pessoas diferentes.
-        $individual = $lote->total_participantes <= 1 && $resultados->count() === 1;
+        $individual = $recorte || ($lote->total_participantes <= 1 && $resultados->count() === 1);
         $familias = $this->familias->ler($lote->user_id, $resultados, $individual);
         if ($individual && (isset($dados['registradores_matricula']) || isset($dados['registradores_matricula_direta']))) {
-            $matricula = $this->matricula->ler($resultados->first(), app(AccountContext::class));
+            // No recorte, a pessoa pode ter outras linhas antes da linha da matrícula.
+            $linha = $resultados->first(fn ($r) => isset($r->resultado_dados['registradores_matricula'])
+                || isset($r->resultado_dados['registradores_matricula_direta']));
+            $matricula = $this->matricula->ler($linha, app(AccountContext::class));
             if ($matricula) {
                 $familias['matricula'] = $matricula;
             }

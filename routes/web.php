@@ -1055,6 +1055,9 @@ Route::middleware([
                 Route::post('consultas/historico', 'historicoConsultas')->name('consultas.historico');
                 Route::get('consultas/fichas', 'fichasConsulta')->name('consultas.fichas');
                 Route::get('consultas/lote/{id}', 'consultaLote')->whereNumber('id')->name('consultas.lote');
+                Route::get('consultas/lote/{id}/resultado', 'resultadoLote')->whereNumber('id')->name('consultas.resultado');
+                Route::get('consultas/lote/{id}/pessoa/{chave}', 'pessoaLote')->whereNumber('id')
+                    ->where('chave', '[pdr]:[0-9A-Za-z]+')->name('consultas.pessoa');
                 Route::get('emolumentos', 'emolumentos')->name('emolumentos');
                 Route::post('caso/{id}/pessoas', 'adicionar')->whereNumber('id')->name('adicionar');
                 Route::post('sincronizar', 'sincronizar')->name('sincronizar');
