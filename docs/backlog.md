@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 25/12/2026 | [Consultando canônico do Estúdio](produtos/investigacao/README.md#gaveta-de-consultas), com sequência por família e jornada da Matrícula.
 - [x] 25/12/2026 | [Resumo do Caso ao vivo](produtos/investigacao/README.md#log-de-progresso): leitura no servidor, tela nova, gaveta da pergunta e portas em Casos, Ficha, Pessoas e Quadro.
 - [x] 25/12/2026 | [Cartão clicável no histórico de Consultas do Estúdio](produtos/investigacao/README.md#log-de-progresso), com os atalhos preservados.
 - [ ] 25/12/2026 | [Admin novo do zero](produtos/admin/README.md#admin-novo-do-zero): entrega 2 (Consultas, Dinheiro e Fontes) no PR; faltam Ofertas e Sistema (entrega 3) e apagar o admin antigo com redirecionamentos (entrega 4).
