@@ -18,7 +18,7 @@ class FamiliaEstudio
         'dividas' => '/^(protestos|pgfn_devedores|pge_sp_divida_ativa|cadin_nacional|sefaz_sp_cadin|pref_sp_cadin|pref_sp_multas_unai|falencias|sefaz_mg_cadin|sefaz_mg_protesto|pref_sp_divida_ativa)$/',
         'credito' => '/^(credito_score_pf|credito_score_pj|renda_presumida)$/',
         'processos' => '/^(busca_processual_nacional$|datajud_historico$|mp_sp_inquerito_civil|carf_processo|cvm_processo_administrativo)|_processos$/',
-        'certidoes' => '/^(certidao_|cnd|crf_fgts|ceat_trt|mte_certidao|svma_certidao_ambiental|cetesb_cnd)/',
+        'certidoes' => '/^(certidao_|cnd|crf_fgts|ceat_trt|mte_certidao|svma_certidao_ambiental|cetesb_cnd|pge_sp_cndt$|cartorio_pj_certidao$)/',
     ];
 
     public static function daFonte(string $chave): ?string

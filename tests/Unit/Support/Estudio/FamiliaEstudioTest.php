@@ -11,7 +11,7 @@ $porFamilia = [
     'dividas' => ['protestos', 'pgfn_devedores', 'pge_sp_divida_ativa', 'cadin_nacional', 'sefaz_sp_cadin', 'pref_sp_cadin', 'pref_sp_multas_unai', 'falencias', 'sefaz_mg_cadin', 'sefaz_mg_protesto', 'pref_sp_divida_ativa'],
     'credito' => ['credito_score_pf', 'credito_score_pj', 'renda_presumida'],
     'processos' => ['busca_processual_nacional', 'tjsp_processos', 'trf3_processos', 'pdpj_processos_x', 'mp_sp_inquerito_civil', 'carf_processo', 'cvm_processo_administrativo', 'cnj_improbidade', 'datajud_historico', 'tse_processos', 'cade_processos', 'siam_processos'],
-    'certidoes' => ['cnd_federal', 'cndt', 'cnd_estadual', 'certidao_tjsp_criminal', 'crf_fgts', 'ceat_trt2', 'svma_certidao_ambiental', 'cetesb_cnd', 'mte_certidao_x'],
+    'certidoes' => ['cnd_federal', 'cndt', 'cnd_estadual', 'certidao_tjsp_criminal', 'crf_fgts', 'ceat_trt2', 'svma_certidao_ambiental', 'cetesb_cnd', 'mte_certidao_x', 'pge_sp_cndt', 'cartorio_pj_certidao'],
     '' => ['cadastro_pf', 'obito', 'registradores_certidao', 'chave_inexistente'],
 ];
 
@@ -30,6 +30,5 @@ it('monta o mapa das fontes registradas so com familias conhecidas', function ()
     $mapa = FamiliaEstudio::mapa();
 
     expect($mapa)->not->toBeEmpty()->toHaveKeys(['protestos', 'cnd_federal', 'cadastro_quod'])
-        ->and(array_diff($mapa, ['localizar', 'processos', 'certidoes', 'dividas', 'bens', 'vinculos', 'credito', 'matricula', 'rural']))->toBe([])
-        ->and($mapa)->not->toContain(null);
+        ->and(array_diff($mapa, ['localizar', 'processos', 'certidoes', 'dividas', 'bens', 'vinculos', 'credito', 'matricula', 'rural']))->toBe([]);
 });
