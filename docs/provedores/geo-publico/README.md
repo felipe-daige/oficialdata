@@ -101,8 +101,9 @@ Fechada até a prova real. O SICAR fornece a geometria completa pela camada da U
 `CQL_FILTER=cod_imovel='<CAR>'`. Resposta vazia válida gera `NAO_ENCONTRADO`. Falha, resposta
 de manutenção ou geometria inválida leva à cópia do CAR no Ibama, só a versão vigente, e a
 ficha diz de onde veio o polígono (`imovel.fonte_poligono`, "Ibama, cópia do CAR de mm/aaaa
-(SICAR fora do ar)"). Os CARs vizinhos saem da mesma base que deu o polígono. CAR ausente na
-cópia gera `NAO_ENCONTRADO`; as duas fora do ar geram `INDETERMINADO` antes dos cruzamentos.
+(SICAR fora do ar)"). Os CARs vizinhos saem da mesma base que deu o polígono. Só o SICAR dá
+`NAO_ENCONTRADO`: a cópia é de meses atrás, e CAR ausente nela (talvez só mais novo) gera
+`INDETERMINADO`, como as duas fora do ar, antes dos cruzamentos.
 
 Temas, na ordem da ficha: embargos, autos, parcelas certificadas no SIGEF (matrícula e CNS no
 resumo), unidades de conservação (CNUC com esfera, mais a camada federal do ICMBio sem repetir

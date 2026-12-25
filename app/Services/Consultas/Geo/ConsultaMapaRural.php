@@ -49,9 +49,11 @@ final class ConsultaMapaRural
 
         $lido = $this->poligonoDoCar($car, $sicar, $copia, $orcamento);
         if (is_string($lido)) {
-            return $lido === 'nao_encontrado'
-                ? $this->resposta('nao_encontrado', 'O SICAR não encontrou este CAR', [], $orcamento, true)
-                : $this->resposta('indeterminado', 'O SICAR não respondeu; tente de novo mais tarde', [], $orcamento, false);
+            return match ($lido) {
+                'nao_encontrado' => $this->resposta('nao_encontrado', 'O SICAR não encontrou este CAR', [], $orcamento, true),
+                'fora_da_copia' => $this->resposta('indeterminado', 'O SICAR está fora do ar e a cópia do CAR no Ibama não tem este código; tente de novo mais tarde', [], $orcamento, false),
+                default => $this->resposta('indeterminado', 'O SICAR não respondeu; tente de novo mais tarde', [], $orcamento, false),
+            };
         }
         [$propriedades, $poligono, $fontePoligono, $camadaCars] = $lido;
         $area = $poligono->areaHa();
@@ -125,8 +127,10 @@ final class ConsultaMapaRural
 
     /**
      * Polígono vigente do CAR: SICAR primeiro; se ele não responder, a cópia do Ibama (PAMGIA).
-     * SICAR respondendo sem o CAR é a palavra final (`nao_encontrado`). Devolve a string do
-     * desfecho quando não há polígono, ou [propriedades, Poligono, fonte, camada dos CARs vizinhos].
+     * SICAR respondendo sem o CAR é a palavra final (`nao_encontrado`). A cópia é de meses atrás:
+     * CAR ausente nela pode ser só mais novo, então não vira "não encontrado" (`fora_da_copia`).
+     * Devolve a string do desfecho quando não há polígono, ou [propriedades, Poligono, fonte,
+     * camada dos CARs vizinhos].
      *
      * @return string|array{0: array, 1: Poligono, 2: string, 3: array}
      */
@@ -148,7 +152,7 @@ final class ConsultaMapaRural
         try {
             $feicoes = (new LeitorArcGis($copia, $orcamento))->porValor('cod_imovel', $car);
             if ($feicoes === []) {
-                return 'nao_encontrado';
+                return 'fora_da_copia';
             }
             [$propriedades, $poligono] = $this->unicoDoCar($feicoes, $car, 'attributes', arcgis: true);
             $carga = is_numeric($propriedades['dt_carga'] ?? null) ? gmdate('m/Y', (int) ($propriedades['dt_carga'] / 1000)) : null;

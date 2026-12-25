@@ -454,11 +454,12 @@ it('lê o polígono da cópia do CAR no Ibama, só a versão vigente, quando o S
         && ($r['where'] ?? null) === "flg_ativo='t' AND CAST(ultimo_valido AS INTEGER)=1");
 });
 
-it('dá não encontrado quando o SICAR está fora e a cópia do Ibama não tem o CAR', function () {
-    consultarMapaRural('nao_encontrado', [
+it('não dá não encontrado quando o SICAR está fora e a cópia do Ibama, mais antiga, não tem o CAR', function () {
+    $resultado = consultarMapaRural('indeterminado', [
         'car' => Http::response('', 302, ['Location' => '/geoserver/sicar/manutencao']),
         'copia_car' => Http::response(['features' => []]),
     ]);
+    expect($resultado['mensagem'])->toBe('O SICAR está fora do ar e a cópia do CAR no Ibama não tem este código; tente de novo mais tarde');
     Http::assertSentCount(2);
 });
 
