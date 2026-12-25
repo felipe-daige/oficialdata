@@ -53,7 +53,7 @@ class AdminIntegracaoController extends Controller
             (int) $request->user()->id,
         );
 
-        return redirect()->route('app.admin.fontes.index')->with('ok', 'Status atualizado.');
+        return $this->voltar($request)->with('ok', 'Status atualizado.');
     }
 
     public function automatizar(Request $request, IntegracaoStatus $integracao)
@@ -61,7 +61,7 @@ class AdminIntegracaoController extends Controller
         abort_if(FontesRetiradas::contem($integracao->chave), 404);
         $this->editor->automatizar($integracao, (int) $request->user()->id);
 
-        return redirect()->route('app.admin.fontes.index')
+        return $this->voltar($request)
             ->with('ok', "{$integracao->nome} voltou ao controle automático.");
     }
 
@@ -76,9 +76,17 @@ class AdminIntegracaoController extends Controller
         $validado = $request->validate($regras);
         $this->editor->limiares($integracao, $validado);
 
-        return redirect()->route('app.admin.fontes.index')
+        return $this->voltar($request)
             ->with('ok', $integracao->limiares === null
                 ? "{$integracao->nome} voltou aos limiares globais."
                 : "Limiares de {$integracao->nome} atualizados.");
+    }
+
+    /** A gaveta "Saúde das fontes" do Sistema novo manda `_gaveta` e volta para ela. */
+    private function voltar(Request $request): \Illuminate\Http\RedirectResponse
+    {
+        return $request->input('_gaveta') === 'saude-fontes'
+            ? redirect()->route('app.admin.sistema', ['gaveta' => 'saude-fontes'])
+            : redirect()->route('app.admin.fontes.index');
     }
 }

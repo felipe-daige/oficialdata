@@ -25,12 +25,16 @@ class AdminBasesLocaisController extends Controller
 
     public function index()
     {
-        $bases = array_map(fn ($b) => $b + [
+        return $this->adminView('autenticado.admin.bases-locais.index', ['bases' => $this->dados()]);
+    }
+
+    /** Estado de cada base com o pedido pendente, também lido pelo bloco "Bases locais" do Sistema novo. */
+    public function dados(): array
+    {
+        return array_map(fn ($b) => $b + [
             'pedido' => $this->pedidos->pendente($b['chave']),
             'ultima_saida' => $this->pedidos->ultimaSaida($b['chave']),
         ], $this->painel->bases());
-
-        return $this->adminView('autenticado.admin.bases-locais.index', ['bases' => $bases]);
     }
 
     public function atualizar(Request $request, string $base)

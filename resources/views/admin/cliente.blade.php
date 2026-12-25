@@ -274,7 +274,7 @@
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'balao', 'tamanho' => 20])</span>
                     <h2 id="ficha-conversas-titulo">Conversas com a Clara</h2>
                     @if ($conversas !== [])
-                        <a class="ac" href="{{ route('app.admin.assistente.conversas', ['busca' => $dono->email]) }}">Ver todas</a>
+                        <a class="ac" href="{{ route('app.admin.sistema', ['gaveta' => 'clara', 'busca' => $dono->email]) }}">Ver todas</a>
                     @endif
                 </div>
                 @forelse ($conversas as $conversa)
@@ -284,7 +284,7 @@
                             <span class="dd">{{ $conversa['titulo'] }}</span>
                             <span class="rt">{{ $conversa['detalhe'] }}</span>
                         </div>
-                        <a class="ac" href="{{ route('app.admin.assistente.conversas.show', $conversa['id']) }}">Abrir</a>
+                        <a class="ac" href="{{ route('app.admin.sistema', ['conversa' => $conversa['id']]) }}">Abrir</a>
                     </div>
                 @empty
                     <p class="vazio">Nenhuma conversa com a Clara.</p>
