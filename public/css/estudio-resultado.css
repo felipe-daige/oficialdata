@@ -1,0 +1,253 @@
+/* Resultado da consulta pessoa por pessoa (estudio-resultado.js). Topo, selo e fechar são da
+   EstudioGaveta; aqui só o conteúdo. Azul e branco; cor só no tom de cada resultado. */
+.gaveta .rp {
+  --rp-rs: #a3271f;
+  --rp-rs-fundo: #fde7e4;
+  --rp-at: #8a4b00;
+  --rp-at-fundo: #fdf0dc;
+  --rp-ok: #0d6b3a;
+  --rp-ok-fundo: #e5f5eb;
+  --rp-az: var(--blue);
+  --rp-az-fundo: var(--pale);
+  --rp-es: var(--blue);
+  --rp-cz: var(--sub);
+  --rp-cz-fundo: var(--icone-fundo);
+}
+.dark .gaveta .rp {
+  --rp-rs: #ffaaa0;
+  --rp-rs-fundo: #43211e;
+  --rp-at: #ffc978;
+  --rp-at-fundo: #46321a;
+  --rp-ok: #8fdfb0;
+  --rp-ok-fundo: #163a29;
+}
+.gaveta .rp :is(h3, h4, p, ul, dl, dd) { margin: 0; }
+.gaveta .rp ul { list-style: none; padding: 0; }
+.gaveta .rp .rpTexto { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; text-align: left; }
+.gaveta .rp .rpTexto b { font-size: 15px; font-weight: 700; line-height: 1.3; }
+.gaveta .rp .rpSeta { display: grid; flex: none; color: var(--icone); }
+.gaveta .rp .rpSeta svg { width: 18px; height: 18px; transition: rotate .2s; }
+.gaveta .rp [aria-expanded="true"] > .rpSeta svg { rotate: 180deg; }
+
+/* Iniciais, ponto do nível e logos dos órgãos. */
+.gaveta .rpIni {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--icone-bloco-fundo);
+  color: var(--icone-bloco);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.gaveta .rpIni.pj { border-radius: 9px; }
+.gaveta .rpIni svg { width: 20px; height: 20px; }
+.gaveta .rpIni.maior { width: 48px; height: 48px; font-size: 17px; }
+.gaveta .rpIni.maior.pj { border-radius: 12px; }
+.gaveta .rpIni.maior svg { width: 26px; height: 26px; }
+.gaveta .rpPonto { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+.gaveta .rpLogo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--edge);
+  background: #fff;
+  color: var(--icone);
+  overflow: hidden;
+}
+.gaveta .rpLogo:has(> svg) { background: var(--icone-fundo); }
+.gaveta .rpLogo img { width: 24px; height: 24px; object-fit: contain; }
+.gaveta .rpLogo svg { width: 20px; height: 20px; }
+.gaveta .rpAchado .rpLogo { width: 44px; height: 44px; border-radius: 12px; }
+.gaveta .rpAchado .rpLogo img { width: 32px; height: 32px; }
+.gaveta .rpLogo.maior { width: 56px; height: 56px; border-radius: 14px; }
+.gaveta .rpLogo.maior img { width: 42px; height: 42px; }
+.gaveta .rpLogo.mini { width: 26px; height: 26px; margin-left: -8px; border: 2px solid var(--paper); border-radius: 50%; }
+.gaveta .rpLogo.mini img { width: 18px; height: 18px; }
+.gaveta .rpLogo.mini svg { width: 14px; height: 14px; }
+
+/* Selos e estados das fontes. */
+.gaveta .rpSelo, .gaveta .rpConta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.gaveta .rpConta { color: var(--sub); background: var(--icone-fundo); }
+.gaveta .rpEstado { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; line-height: 1.25; }
+.gaveta .rpEstado svg { width: 16px; height: 16px; stroke-width: 2.2; }
+.gaveta .rpResposta { display: flex; flex: none; justify-content: flex-end; max-width: 46%; text-align: right; }
+
+/* Troca de pessoa, fixa no alto da área rolável. */
+.gaveta .rpTopo {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 0 20px 14px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--edge);
+}
+.gaveta .rpTroca { display: flex; gap: 8px; margin: -4px -20px; padding: 4px 20px; overflow-x: auto; scrollbar-width: thin; }
+.gaveta .rpFicha {
+  flex: none;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 14px 4px 4px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.gaveta .rpFicha:hover { background: var(--icone-fundo); color: var(--ink); }
+.gaveta .rpFicha[aria-pressed="true"] { border-color: var(--blue); background: var(--pale); font-weight: 700; }
+.gaveta .rpAtual, .gaveta .rpOpcao {
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  color: var(--ink);
+  text-align: left;
+}
+.gaveta .rpAtual { min-height: 56px; padding: 6px 12px 6px 6px; border: 1px solid var(--edge); border-radius: 14px; background: var(--paper); }
+.gaveta .rpAtual[aria-expanded="true"] { border-color: var(--blue); }
+.gaveta :is(.rpAtual, .rpOpcao):hover { background: var(--icone-fundo); color: var(--ink); }
+.gaveta .rpListaPessoas { display: grid; gap: 8px; margin-top: 10px; }
+.gaveta .rpBusca {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+}
+.gaveta .rpBusca::placeholder { color: var(--sub); }
+.gaveta .rpListaPessoas ul { max-height: min(46dvh, 420px); overflow-y: auto; border: 1px solid var(--edge); border-radius: 12px; }
+.gaveta .rpListaPessoas li + li { border-top: 1px solid var(--edge); }
+.gaveta .rpOpcao { min-height: 52px; padding: 6px 12px 6px 8px; border: 0; border-radius: 0; }
+.gaveta .rpOpcao[aria-current="true"] { background: var(--pale); }
+.gaveta .rpOpcao .rpTexto b { font-size: 14px; font-weight: 600; }
+
+/* Pessoa: cabeçalho, o que achamos, próximo passo e fontes. */
+.gaveta .passo.rpPessoa { gap: 22px; padding: 18px 20px 24px; }
+.gaveta .rpCabecalho { display: flex; align-items: center; gap: 12px; }
+.gaveta .rpCabecalho > div { min-width: 0; }
+.gaveta .rpPessoa .rpCabecalho h3 { font-size: 18px; font-weight: 700; line-height: 1.25; }
+.gaveta .rpDoc { font-variant-numeric: tabular-nums; }
+.gaveta .rpVeredito { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 14px; font-weight: 600; line-height: 1.3; }
+.gaveta .rpAchados h4 { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; }
+.gaveta .rpAchados .rpLista { margin-top: 4px; }
+.gaveta .rpAchado, .gaveta .rpFonte {
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  border: 0;
+  border-radius: 10px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 400;
+}
+.gaveta .rpAchado { padding: 12px 8px; margin-inline: -8px; width: calc(100% + 16px); }
+.gaveta .rpAchados li + li, .gaveta .rpGrupos li + li { border-top: 1px solid var(--edge); }
+.gaveta :is(.rpAchado, .rpFonte):hover { background: var(--icone-fundo); color: var(--ink); }
+.gaveta .rpAchado .rpSelo { align-self: flex-start; margin-bottom: 4px; }
+.gaveta .rpLimpo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.gaveta .rpLimpo svg { width: 20px; height: 20px; stroke-width: 2.2; }
+.gaveta .rpProximo { display: contents; }
+.gaveta .rp .proximoPasso > button { min-height: 44px; }
+.gaveta .rpFontes { border: 1px solid var(--edge); border-radius: 14px; overflow: hidden; }
+.gaveta .rpAbrirFontes {
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.gaveta .rpAbrirFontes:hover { background: var(--icone-fundo); color: var(--ink); }
+.gaveta .rpAbrirTexto { flex: 1; min-width: 0; }
+.gaveta .rpPilha { display: flex; flex: none; padding-left: 8px; }
+.gaveta .rpGrupos { padding: 0 14px 6px; border-top: 1px solid var(--edge); }
+.gaveta .rpAssunto { padding: 14px 0 2px; color: var(--sub); font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.gaveta .rpFonte { padding: 10px 6px; margin-inline: -6px; width: calc(100% + 12px); }
+.gaveta .rpFonte .rpTexto b { font-size: 14px; font-weight: 600; }
+.gaveta .rpFonte .rpSelo { justify-content: center; text-align: center; }
+
+/* Folha da fonte. */
+.gaveta .rpFolha { gap: 16px; }
+.gaveta .rpFolhaTopo { display: flex; align-items: center; gap: 12px; }
+.gaveta .rpFolhaTopo .rpTexto { gap: 6px; }
+.gaveta .rpFolhaTopo .rpResposta { justify-content: flex-start; max-width: none; text-align: left; }
+.gaveta .rpCampos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.gaveta .rpCampos dt { display: flex; align-items: center; gap: 6px; color: var(--sub); font-size: 14px; }
+.gaveta .rpCampos dt svg { width: 16px; height: 16px; color: var(--icone); }
+.gaveta .rpCampos dd { margin-top: 2px; font-size: 15px; font-weight: 600; }
+.gaveta .rpItens h4 { font-size: 15px; font-weight: 700; }
+.gaveta .rpItens li { padding: 10px 0; border-bottom: 1px solid var(--edge); font-size: 14px; line-height: 1.4; }
+.gaveta .rpItens li:last-child { border-bottom: 0; }
+
+/* Rodapé fixo: ações da pessoa e menu. */
+.gaveta .rpRodape, .gaveta .rpAcoesFolha { display: flex; flex-direction: column; gap: 10px; }
+.gaveta .rpBotoes, .gaveta .rpAcoesFolha { display: flex; flex-direction: row; gap: 8px; }
+.gaveta :is(.rpBotoes, .rpAcoesFolha) .grande { flex: 1; width: auto; min-width: 0; padding: 0 10px; justify-content: center; }
+.gaveta .rpMais {
+  flex: none;
+  width: 52px;
+  min-height: 52px;
+  padding: 0;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  color: var(--blue);
+}
+.gaveta .rpMais[aria-expanded="true"] { border-color: var(--blue); background: var(--pale); }
+.gaveta .rpMais svg { width: 24px; height: 24px; stroke-width: 3.2; }
+.gaveta .rpMenu { display: flex; flex-direction: column; border: 1px solid var(--edge); border-radius: 12px; overflow: hidden; }
+.gaveta .rpMenu a {
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 0;
+  color: var(--blue);
+  font-size: 15px;
+  font-weight: 600;
+}
+.gaveta .rpMenu a + a { border-top: 1px solid var(--edge); }
+.gaveta .rpMenu svg { width: 20px; height: 20px; }
+
+@media (max-width: 760px) {
+  .gaveta .rpTopo { padding: 0 16px 12px; }
+  .gaveta .rpTroca { margin-inline: -16px; padding-inline: 16px; }
+  .gaveta .passo.rpPessoa { gap: 18px; padding: 14px 16px 20px; }
+  .gaveta .rpMais { width: 44px; min-height: 44px; }
+  .gaveta .rpCampos { grid-template-columns: minmax(0, 1fr); }
+  .gaveta .rpAcoesFolha { flex-direction: column; }
+  .gaveta .rpAcoesFolha .grande { flex: none; width: 100%; }
+}

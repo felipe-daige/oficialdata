@@ -286,7 +286,8 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
     return card;
   }
 
-  async function sugerir({ resultados, ficha, motivo, atual, acoes, voltar, sair, aviso }) {
+  // `limite` 1: um passo só, o da tela de resultado por pessoa. Sem ele, até três cartões.
+  async function sugerir({ resultados, ficha, motivo, atual, acoes, voltar, sair, aviso, limite = 3 }) {
     const candidatas = propostas(resultados);
     if (!candidatas.length) return;
     const pessoa = await ficha();
@@ -317,7 +318,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
       if (!n) acoes.before(card);
       else gaveta.el.querySelector(".corpo").append(card);
       porFamilia.set(item.familia, true);
-      if (++n === 3) break;
+      if (++n === limite) break;
     }
   }
 
