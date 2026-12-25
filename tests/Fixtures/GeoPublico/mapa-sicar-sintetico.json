@@ -1,0 +1,41 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "sicar_imoveis_ba.sintetico",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -45.77,
+              -13.9
+            ],
+            [
+              -45.76,
+              -13.9
+            ],
+            [
+              -45.76,
+              -13.88
+            ],
+            [
+              -45.77,
+              -13.88
+            ],
+            [
+              -45.77,
+              -13.9
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "cod_imovel": "BA-2917359-00000000000000000000000000000001",
+        "area": 300,
+        "status_imovel": "AT"
+      }
+    }
+  ]
+}

@@ -20,6 +20,19 @@ final class LeitorArcGis extends LeitorGeo
         ]);
     }
 
+    public function porBbox(array $bbox): array
+    {
+        [$xmin, $ymin, $xmax, $ymax] = $bbox;
+
+        return $this->consultar([
+            'geometry' => json_encode(compact('xmin', 'ymin', 'xmax', 'ymax'), JSON_THROW_ON_ERROR),
+            'geometryType' => 'esriGeometryEnvelope',
+            'inSR' => 4326,
+            'spatialRel' => 'esriSpatialRelIntersects',
+            'returnGeometry' => 'true',
+        ]);
+    }
+
     private function consultar(array $filtro): array
     {
         $resultado = [];
@@ -27,7 +40,7 @@ final class LeitorArcGis extends LeitorGeo
         do {
             $pagina = $this->ler($filtro + [
                 'f' => 'json', 'outSR' => 4326, 'outFields' => implode(',', $this->camada['campos']),
-                'resultOffset' => count($resultado), 'resultRecordCount' => 2000,
+                'resultOffset' => count($resultado), 'resultRecordCount' => $this->orcamento === null ? 2000 : 100,
             ], true);
             $mais = $pagina['exceededTransferLimit'] ?? false;
             // Se o servidor ignorar resultOffset, interrompa em vez de somar a página para sempre.
