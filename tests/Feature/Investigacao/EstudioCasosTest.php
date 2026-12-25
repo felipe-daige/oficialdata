@@ -557,14 +557,13 @@ it('só devolve a leitura quando pedida e marca o Novo com o visto anterior de q
     $id = casoEstudio($u, $doc, 'Exemplo', 9);
     resultadoCasoEstudio($u, $doc, ['protestos' => ['nada_consta' => true]], 3);
     $url = CASOS_ESTUDIO.'/resumo/'.$id;
-    $dividas = fn (string $query = '?leitura=1') => collect($this->getJson($url.$query)->assertOk()->json('leitura.perguntas'))
-        ->merge($this->getJson($url.$query)->json('leitura.mais_perguntas'))->firstWhere('familia', 'dividas');
 
     $this->getJson($url)->assertOk()->assertJsonMissingPath('leitura');
     $this->assertDatabaseCount('investigacao_painel', 0);
-    $this->getJson($url.'?leitura=1')->assertOk()->assertJsonPath('leitura.raiz.documento', $doc)
-        ->assertJsonPath('leitura.valor_divida', null);
-    expect(marcasDoCaso($id)['visto'])->toBe([$u => now()->toISOString()]);
+    $primeira = $this->getJson($url.'?leitura=1')->assertOk()->assertJsonPath('leitura.raiz.documento', $doc)
+        ->assertJsonPath('leitura.valor_divida', null)->json('leitura');
+    expect(array_column(array_merge($primeira['perguntas'], $primeira['mais_perguntas']), 'novo'))->not->toContain(true)
+        ->and(marcasDoCaso($id)['visto'])->toBe([$u => now()->toISOString()]);
 
     $this->travel(2)->minutes();
     resultadoCasoEstudio($u, $doc, ['protestos' => ['nada_consta' => true]]);
@@ -573,6 +572,24 @@ it('só devolve a leitura quando pedida e marca o Novo com o visto anterior de q
     $this->travel(1)->minute();
     expect($novo())->toBeTrue();
     expect($novo())->toBeFalse();
+});
+
+it('marca como visto o instante anterior à leitura, para o resultado que chega durante ela', function () {
+    $u = $this->admin->id;
+    $doc = '52998224725';
+    $id = casoEstudio($u, $doc, 'Exemplo', 9);
+    resultadoCasoEstudio($u, $doc, ['protestos' => ['nada_consta' => true]], 3);
+    $antes = now()->toISOString();
+    $andou = false;
+    // O relógio anda enquanto a leitura consulta os resultados.
+    DB::listen(function ($query) use (&$andou) {
+        if (! $andou && str_contains($query->sql, 'consulta_resultados')) {
+            $andou = true;
+            $this->travel(1)->minute();
+        }
+    });
+    $this->getJson(CASOS_ESTUDIO."/resumo/$id?leitura=1")->assertOk();
+    expect($andou)->toBeTrue()->and(marcasDoCaso($id)['visto'])->toBe([$u => $antes]);
 });
 
 it('guarda o visto de cada pessoa, sem um apagar o Resultado Novo do outro, e usa o visto antigo como reserva', function () {

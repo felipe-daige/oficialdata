@@ -265,13 +265,13 @@ A situação obedece à ordem abaixo. As contagens incluem toda a busca, antes d
 0. **Arquivado** quando `layout.arquivado` existe. O arquivado só entra no filtro **Arquivados** e não conta em nenhum outro filtro, nem em Resultado Novo ou Parado.
 1. **Concluído** quando `layout.situacao` vale `concluido`.
 2. **Consultando** durante um lote aberto da raiz. A resposta indica quantas fontes terminaram e quais faltam.
-3. **Resultado Novo** quando há resultado da raiz posterior a `visto_em` ou já existe resultado em um caso nunca aberto.
+3. **Resultado Novo** quando há resultado da raiz posterior ao visto de quem lê (`layout.visto.{ator}`, com o `visto_em` antigo como reserva) ou já existe resultado em um caso que essa pessoa nunca abriu.
 4. **Parado** após sete dias sem resultado ou edição do caso. O corte fica em `ListaCasosEstudio::DIAS_PARADO`.
 5. **Em Andamento** nos demais casos.
 
 `ordem=acao` prioriza novidades recentes, depois parados mais antigos, consultas em curso, casos em andamento e concluídos. `ordem=recentes` considera a maior data entre o último resultado e `investigacoes.updated_at`. O ID desempata.
 
-Abrir o resumo (`GET estudio/resumo/{id}?leitura=1`) ou o quadro grava `investigacao_painel.layout.visto_em` em UTC e cria o painel se necessário. Sem `leitura=1`, o resumo só devolve os dados: Adicionar Alvo lê o nome do caso sem apagar o Resultado Novo. A leitura preserva a revisão e a data de edição do caso. Só o servidor escreve o marcador. `PUT estudio/caso/{id}` preserva a leitura mesmo ao salvar o quadro inteiro. O Resumo envia só `situacao` com `resumo=true` e a revisão atual. A resposta 409 indica que outra aba editou o caso.
+Abrir o resumo (`GET estudio/resumo/{id}?leitura=1`) ou o quadro grava `investigacao_painel.layout.visto.{ator}` em UTC e cria o painel se necessário, sem apagar o visto dos outros membros; o `visto_em` antigo não é mais escrito e vale só para quem ainda não tem visto próprio. No resumo, o instante gravado é o anterior à leitura. Sem `leitura=1`, o resumo só devolve os dados: Adicionar Alvo lê o nome do caso sem apagar o Resultado Novo. A leitura preserva a revisão e a data de edição do caso. Só o servidor escreve o marcador. `PUT estudio/caso/{id}` preserva `visto` e `valor_divida` (além de `visto_em`, `arquivado` e `responsavel`) mesmo ao salvar o quadro inteiro. O Resumo envia só `situacao` com `resumo=true` e a revisão atual. A resposta 409 indica que outra aba editou o caso.
 
 **Segunda entrega (24/12/2026):**
 

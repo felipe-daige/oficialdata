@@ -41,6 +41,7 @@ use App\Support\LogoMiniatura;
 use App\Support\Pdf\Ficha;
 use App\Support\RegistroImoveisApresentacao;
 use App\Support\Uf;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\DB;
@@ -714,7 +715,7 @@ class EstudioController
     }
 
     /** A abertura altera só o marcador de leitura, sem invalidar edições em outras abas. */
-    private function registrarLeitura(int $conta, int $id): void
+    private function registrarLeitura(int $conta, int $id, ?CarbonInterface $em = null): void
     {
         // Um visto por pessoa: o de um membro não apaga o Resultado Novo do outro.
         DB::statement("
@@ -723,7 +724,7 @@ class EstudioController
             on conflict (user_id, investigacao_id) do update
                 set layout = investigacao_painel.layout || jsonb_build_object('visto',
                     coalesce(investigacao_painel.layout->'visto', '{}') || (excluded.layout->'visto'))
-        ", [$conta, $id, (string) app(AccountContext::class)->actor()->id, now()->toISOString()]);
+        ", [$conta, $id, (string) app(AccountContext::class)->actor()->id, ($em ?? now())->toISOString()]);
     }
 
     /** Sem derivação da rede ou registro de novas origens. Só a tela do caso marca a leitura. */
@@ -751,11 +752,13 @@ class EstudioController
         // Quem só precisa do nome (Adicionar Alvo) não pode apagar o Resultado Novo.
         if ($request->boolean('leitura')) {
             $modelo = Investigacao::where('user_id', $u)->findOrFail($id);
-            // Antes de gravar o visto novo, senão nada sai como Novo.
+            // Antes de gravar o visto novo, senão nada sai como Novo. O visto é o instante anterior à
+            // leitura: resultado que chega durante ela não foi mostrado. `null` no caso sem CPF ou CNPJ.
+            $em = now();
             $dados['leitura'] = $this->temDocumento($modelo, $dados['fichas'])
                 ? $leitura->resumo($modelo, $caso->visto, json_decode($caso->valor_divida ?? 'null', true))
                 : null;
-            $this->registrarLeitura($u, $id);
+            $this->registrarLeitura($u, $id, $em);
         }
 
         return response()->json($dados)->header('Cache-Control', 'private, no-store');
