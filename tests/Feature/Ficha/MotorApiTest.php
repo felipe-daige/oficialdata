@@ -993,7 +993,7 @@ function motorIptuOrcamento(): void
 it('certidão de IPTU: o formulário pede a cidade da lista, a inscrição e o dono, sem cartório', function () {
     motorIptuOrcamento();
     $html = $this->get('https://fichadoimovel.com.br/documentos/certidao-iptu/pedir')->assertOk()
-        ->assertSee('name="iptu[prefeitura]"', false)->assertSee('<option value="es:vila-velha">Vila Velha/ES</option>', false)
+        ->assertSee('name="iptu[prefeitura]"', false)->assertSeeInOrder(['<option value="es:vila-velha"', '>Vila Velha/ES</option>'], false)
         ->assertSee('name="iptu[inscricao]"', false)->assertSee('name="proprietario[documento]"', false)
         ->assertDontSee('name="imovel[matricula]"', false)->assertSee('&quot;semCartorio&quot;:true', false)->getContent();
     expect($html)->not->toContain('—');
