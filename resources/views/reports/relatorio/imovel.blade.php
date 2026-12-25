@@ -14,8 +14,9 @@
     $anunciar = $modo === 'anunciar';
     // Meu imóvel está regular? (22/12/2026): quem pede é o dono, sem certidão de pessoa.
     $regular = $modo === 'regular';
-    $rural = $modo === 'terra';
-    $papel = ($anunciar || $regular) ? 'Dono' : 'Vendedor';
+    $rural = in_array($modo, \App\Services\Relatorios\ComposicaoImovel::MODOS_RURAIS, true);
+    $proprietario = in_array($modo, \App\Services\Relatorios\ComposicaoImovel::MODOS_COM_PROPRIETARIOS, true);
+    $papel = $proprietario ? 'Proprietário' : (($anunciar || $regular) ? 'Dono' : 'Vendedor');
     $cib ??= null;
     $conferenciaCib ??= null;
     $daFicha = (bool) (($marcaPdf ?? null)?->ficha);
@@ -40,6 +41,7 @@
 </style>
 @endpush
 @section('titulo', match (true) {
+    $proprietario => \App\Services\Relatorios\PedidoRelatorioImovel::rotulo($modo),
     $rural => 'Posso comprar esta terra?',
     $regular => 'Meu imóvel está regular?',
     $anunciar => 'Pronto para anunciar',
@@ -77,7 +79,7 @@ Matrícula {{ $imovel['matricula'] ?? '-' }} · {{ $imovel['municipio'] ?? '' }}
 
 @include('reports.relatorio._editorial-resultado', ['numero' => ++$n, 'titulo' => 'Pontos para conferir', 'resultadoCor' => $semaforo['cor'], 'resultadoRotulo' => $semaforo['rotulo']])
 <div class="sintese-editorial">
-    <p class="nota">Fonte: Matrícula arquivada, leitura armazenada e consultas {{ $regular ? 'do CIB e da prefeitura' : ($anunciar ? 'do dono' : 'dos vendedores') }}. Emissão: {{ $emitidoEm }}. Cada resposta/ato mantém sua data nos detalhes.</p>
+    <p class="nota">Fonte: Matrícula arquivada, leitura armazenada e consultas {{ $regular ? 'do CIB e da prefeitura' : ($proprietario ? 'dos proprietários' : ($anunciar ? 'do dono' : 'dos vendedores')) }}. Emissão: {{ $emitidoEm }}. Cada resposta/ato mantém sua data nos detalhes.</p>
     @php
         $gruposGatilhos = \App\Support\Reports\SinteseFontesPdf::gatilhos($semaforo['gatilhos']);
     @endphp
@@ -93,7 +95,7 @@ Matrícula {{ $imovel['matricula'] ?? '-' }} · {{ $imovel['municipio'] ?? '' }}
     @endif
 </div>
 @include('reports.relatorio._editorial-indicadores', ['indicadores' => [
-    ['valor' => count(array_filter((array) ($conferencia['vendedores'] ?? []), fn ($v) => ($v['resultado'] ?? '') === 'confere')).'/'.count((array) ($conferencia['vendedores'] ?? [])), 'rotulo' => ($anunciar || $regular) ? 'Donos conferidos' : 'Vendedores conferidos', 'nota' => $papel.' × matrícula'],
+    ['valor' => count(array_filter((array) ($conferencia['vendedores'] ?? []), fn ($v) => ($v['resultado'] ?? '') === 'confere')).'/'.count((array) ($conferencia['vendedores'] ?? [])), 'rotulo' => ($anunciar || $regular || $proprietario) ? 'Donos conferidos' : 'Vendedores conferidos', 'nota' => $papel.' × matrícula'],
     ['valor' => $leituraDados !== null ? count($leituraDados['onus_vigentes'] ?? []) : '-', 'rotulo' => 'Ônus vigentes', 'nota' => $leituraDados !== null ? 'Constam na leitura' : 'Leitura indisponível'],
     ['valor' => count($semResposta), 'rotulo' => 'Fontes sem resposta', 'nota' => 'Cobertura ao final'],
 ]])

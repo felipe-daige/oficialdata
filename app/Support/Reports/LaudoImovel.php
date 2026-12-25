@@ -4,6 +4,7 @@ namespace App\Support\Reports;
 
 use App\Models\Processo;
 use App\Services\Cartorio\LeituraMatricula;
+use App\Services\Relatorios\ComposicaoImovel;
 use App\Services\Relatorios\LeitorResultados;
 use App\Services\Relatorios\Semaforo;
 use App\Services\Relatorios\SemaforoImovel;
@@ -375,6 +376,10 @@ final class LaudoImovel
         $sinal = self::sinal((array) $d['semaforo'], $pontos, $anunciar, ($d['modo'] ?? null) === 'regular');
         if ($terra !== null && $d['semaforo']['texto'] !== null) {
             $sinal['frase'] = $d['semaforo']['texto'];
+        } elseif ($sinal['cor'] === 'vermelho' && in_array($d['modo'] ?? null, ComposicaoImovel::MODOS_COM_PROPRIETARIOS, true)) {
+            $sinal['frase'] = $d['modo'] === 'arrendar'
+                ? 'Confira os apontamentos antes de assinar o contrato de arrendamento.'
+                : 'Confira os apontamentos antes de aceitar o imóvel como garantia.';
         }
 
         return [

@@ -5,6 +5,7 @@ owner: Felipe
 tags: [produtos, relatorios, dossie, due-diligence, comercial]
 ---
 
+- [x] 25/12/2026 · [Posso arrendar?](arrendar.md) e [A garantia rural está limpa?](garantia-rural.md) ganham motor, API e PDF, com acesso por conta fechado por padrão.
 - [x] 25/12/2026 · [Posso comprar esta terra?](terra-comprar.md) ganha motor, API e PDF. A tela segue no PR da Ficha.
 - [x] 23/12/2026 | [Fila do parceiro](../../plataforma/api/relatorios.md#fila-e-requisições-por-conta) nas etapas e nas retomadas dos pedidos da API. A tela mantém a fila padrão.
 

@@ -56,10 +56,10 @@ class SemaforoImovel
      */
     public function avaliar(array $f): array
     {
-        if (($f['modo'] ?? null) === 'terra') {
+        if (in_array($f['modo'] ?? null, ComposicaoImovel::MODOS_RURAIS, true)) {
             $base = $this->avaliar(['modo' => 'compra'] + $f);
 
-            return (new ParecerTerra)->avaliar($f, $base);
+            return (new ParecerRural)->avaliar($f, $base);
         }
 
         $v = RelatorioPedido::SEMAFORO_VERMELHO;
@@ -185,7 +185,11 @@ class SemaforoImovel
         }
 
         return match ($cor) {
-            RelatorioPedido::SEMAFORO_VERMELHO => 'Não compre sem resolver',
+            RelatorioPedido::SEMAFORO_VERMELHO => match ($modo) {
+                'arrendar' => 'Resolva as pendências antes de arrendar',
+                'garantia' => 'Há impedimentos ou riscos para a garantia',
+                default => 'Não compre sem resolver',
+            },
             RelatorioPedido::SEMAFORO_AMARELO => 'Atenção',
             RelatorioPedido::SEMAFORO_VERDE => 'Sem impedimento encontrado',
             default => '-',

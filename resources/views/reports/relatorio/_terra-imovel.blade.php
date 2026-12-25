@@ -1,4 +1,4 @@
-@include('reports.relatorio._secao', ['numero' => $numeroTerra, 'titulo' => 'A terra', 'icone' => 'mapa'])
+@include('reports.relatorio._secao', ['numero' => $numeroTerra, 'titulo' => $modo === 'terra' ? 'A terra' : \App\Services\Relatorios\PedidoRelatorioImovel::rotulo($modo), 'icone' => 'mapa'])
 <p><strong>Matrícula {{ $imovel['matricula'] }}</strong> · {{ $imovel['municipio'] }}/{{ $imovel['uf'] }} · {{ $imovel['cartorio'] }}º RI</p>
 <p><strong>CAR</strong> {{ $terra['mapa']['car'] ?? data_get($pedido->composicao, 'opcoes.car') }}</p>
 @php
@@ -59,13 +59,13 @@
 <table class="table">
     <thead><tr><th style="width:24%">Documento</th><th>Situação</th></tr></thead>
     <tbody>
-    @foreach(['ccir' => 'CCIR', 'cafir' => 'CAFIR / ITR'] as $chave => $rotulo)
-        <tr><td>{{ $rotulo }}</td><td>{{ $terra['papeis'][$chave]['texto'] }}</td></tr>
+    @foreach($terra['papeis'] as $chave => $papelRural)
+        <tr><td>{{ $chave === 'ccir' ? 'CCIR' : 'CAFIR / ITR' }}</td><td>{{ $papelRural['texto'] }}</td></tr>
     @endforeach
     </tbody>
 </table>
 
-<h3>Sete perguntas sobre a compra</h3>
+<h3>{{ $modo === 'terra' ? 'Sete perguntas sobre a compra' : 'Perguntas sobre o imóvel' }}</h3>
 <table class="table">
     <thead><tr><th style="width:37%">Pergunta</th><th>O que encontramos</th></tr></thead>
     <tbody>
