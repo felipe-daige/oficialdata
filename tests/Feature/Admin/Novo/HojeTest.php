@@ -210,7 +210,7 @@ it('pedido recente de cartório não vira linha nem conta no menu', function () 
 
     $html = $this->actingAs(hojeAdmin())->get('/app/admin')->assertOk()
         ->assertSee('Nada esperando você agora')
-        ->assertDontSee('Bloqueios de cartório')
+        ->assertDontSee('data-fila="cartorio"', false)
         ->getContent();
 
     preg_match('/<nav class="adm-rail".*?<\/nav>/s', $html, $rail);

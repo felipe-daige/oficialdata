@@ -9,12 +9,6 @@
 @section('titulo', 'Consultas')
 @section('subtitulo', 'Tudo que rodou, da tela e da API')
 
-@if ($trilhaCompleta)
-    @push('estilos')
-        @vite('resources/css/app.css')
-    @endpush
-@endif
-
 @section('conteudo')
     <nav class="adm-filtros" aria-label="Recortes das consultas">
         @foreach ($chips as $chip)
@@ -165,9 +159,6 @@
 @endsection
 
 @push('gavetas')
-    @if ($trilhaCompleta)
-        {{ view('admin.consultas-trilha.index', $trilhaCompleta) }}
-    @endif
     @include('admin.partials.fila-consultas', ['tipoFila' => 'pendencias-fontes'])
     @include('admin.partials.fila-consultas', ['tipoFila' => 'certidoes-quarentena'])
 @endpush

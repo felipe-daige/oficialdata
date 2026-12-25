@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Services\Admin\ComercialParametroService;
 use App\Services\Mapas\ConsumoMapasService;
@@ -27,8 +26,6 @@ use Illuminate\Support\Facades\Auth;
  */
 class AdminMapasController extends Controller
 {
-    use RespondeAjax;
-
     public function __construct(
         private ConsumoMapasService $consumo,
         private ComercialParametroService $parametros,

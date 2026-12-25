@@ -111,7 +111,7 @@ it('links antigos de lote, aba e gasto sem cliente continuam na trilha detalhada
     $this->actingAs($this->admin);
     foreach ([['lote' => 1], ['aba' => 'fora'], ['execucao' => 'sem_cliente']] as $parametros) {
         $this->get(route('app.admin.consultas', $parametros))
-            ->assertOk()->assertViewIs('admin.consultas')->assertSee('data-gaveta-aberta="trilha"', false);
+            ->assertOk()->assertViewIs('admin.trilha')->assertSee('data-gaveta-aberta="trilha"', false);
     }
 });
 

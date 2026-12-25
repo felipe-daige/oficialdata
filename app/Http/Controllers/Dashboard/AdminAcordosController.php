@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\Account;
 use App\Models\AccountSubscription;
@@ -28,8 +27,6 @@ use Illuminate\Http\Request;
  */
 class AdminAcordosController extends Controller
 {
-    use RespondeAjax;
-
     public function dadosEditor(Request $request, User $alvo): array
     {
         $alvo->loadMissing('subscription.plan');
@@ -59,7 +56,6 @@ class AdminAcordosController extends Controller
             'acordoPersonalizado' => $acordo,
             'assentos' => $this->assentosPorDono([$alvo->id])[$alvo->id] ?? ['usados' => 1, 'inclusos' => 1],
         ];
-
     }
 
     /**
@@ -90,21 +86,6 @@ class AdminAcordosController extends Controller
                 'inclusos' => $contas->seatsIncluded($c),
             ]])
             ->all();
-    }
-
-    /**
-     * Donos de conta que ainda NÃO têm acordo, para o seletor de concessão nova.
-     *
-     * @param  list<int>  $jaTem
-     * @return \Illuminate\Support\Collection<int, User>
-     */
-    private function donosDisponiveis(array $jaTem): \Illuminate\Support\Collection
-    {
-        return User::query()
-            ->whereIn('id', Account::query()->pluck('owner_user_id'))
-            ->whereNotIn('id', $jaTem)
-            ->orderBy('email')
-            ->get(['id', 'name', 'sobrenome', 'email', 'empresa']);
     }
 
     /** Rótulo do acordo, com o fallback que a lista mostra quando ninguém o nomeou. */

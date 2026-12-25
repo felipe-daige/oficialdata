@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard\Admin;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\AssistentePedido;
 use Illuminate\Http\Request;
@@ -14,8 +13,6 @@ use Illuminate\Support\Facades\DB;
  */
 class AssistentePedidosController extends Controller
 {
-    use RespondeAjax;
-
     private const JANELAS = [7, 30, 90];
 
     private const POR_GRUPO = 15;

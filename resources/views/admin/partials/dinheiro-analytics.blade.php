@@ -45,15 +45,6 @@
                 <a class="{{ $analytics['agrupar'] === $grupo ? 'bp' : 'ac' }}" href="{{ route('app.admin.dinheiro', ['periodo' => $analytics['dias'], 'agrupar' => $grupo, 'gaveta' => 'analytics']) }}">Por {{ $grupo }}</a>
             @endforeach
         </div>
-        @foreach ($analytics['serie']['baldes'] as $balde)
-            <div class="ln">
-                <div class="tx">
-                    <span class="dd">{{ $balde['rotulo_longo'] }}</span>
-                    <span class="rt">{{ $balde['pagamentos'] }} pagamentos, {{ $balde['cadastros'] }} cadastros</span>
-                </div>
-                <div><span class="rt">Assinaturas</span><strong>{{ Dinheiro::brl($balde['assinaturas']) }}</strong></div>
-                <div><span class="rt">Saldo pré-pago</span><strong>{{ Dinheiro::brl($balde['saldo']) }}</strong></div>
-            </div>
-        @endforeach
     </section>
+    @include('admin.partials.graficos-executivos')
 @endcomponent

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\AdminActionLog;
 use App\Models\ConsultaPauta;
@@ -27,8 +26,6 @@ use Illuminate\Validation\Rule;
  */
 class AdminPerguntasController extends Controller
 {
-    use RespondeAjax;
-
     private const COBERTURAS = ['nacional', 'por_uf', 'sem_entrega', 'fora_do_catalogo'];
 
     /** Taxonomia, não conteúdo: eixo novo se acrescenta aqui, no código. */

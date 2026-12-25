@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\AdminActionLog;
 use App\Models\FontePreco;
@@ -32,8 +31,6 @@ use Illuminate\Validation\Rule;
  */
 class AdminFontesController extends Controller
 {
-    use RespondeAjax;
-
     /** Falhas/transições mostradas por fonte — o bastante para ver o padrão sem virar log. */
     private const EVENTOS_POR_FONTE = 8;
 

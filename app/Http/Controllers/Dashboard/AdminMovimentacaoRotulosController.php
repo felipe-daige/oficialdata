@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\AdminActionLog;
 use App\Models\MovimentacaoRotulo;
@@ -27,8 +26,6 @@ use Illuminate\Support\Facades\DB;
  */
 class AdminMovimentacaoRotulosController extends Controller
 {
-    use RespondeAjax;
-
     public function __construct(
         private ClassificadorMovimentacao $classificador,
     ) {}

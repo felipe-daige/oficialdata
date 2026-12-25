@@ -1,4 +1,4 @@
-@component('admin.partials.gaveta', ['id' => 'trilha', 'parametros' => ['aba', 'page'], 'titulo' => 'Trilha de consultas e monitoramento', 'icone' => 'lista', 'larga' => true])
+@component('admin.partials.gaveta', ['id' => 'trilha', 'parametros' => ['aba', 'page', 'lote', 'execucao'], 'titulo' => 'Trilha de consultas e monitoramento', 'icone' => 'lista', 'larga' => true])
 @php
     use App\Support\Dinheiro;
     use App\Support\Documento;

@@ -238,6 +238,7 @@
     <script src="{{ asset('js/tour-guiado.js') }}?v={{ filemtime(public_path('js/tour-guiado.js')) }}"></script>
     <script src="{{ asset('js/command-palette.js') }}?v={{ filemtime(public_path('js/command-palette.js')) }}"></script>
     <link rel="stylesheet" href="{{ asset('css/admin-console.css') }}?v={{ filemtime(public_path('css/admin-console.css')) }}">
+    <script>window.topbarConsole = @json(array_reverse(\App\Support\Admin\MenuAdmin::destinos(), true));</script>
     <script>window.adminBuscaUrl = @json(($actorUser ?? auth()->user())?->is_admin ? '/app/admin/busca' : null);</script>
     <script src="{{ asset('js/error-inline.js') }}?v={{ filemtime(public_path('js/error-inline.js')) }}"></script>
     <script src="{{ asset('js/mobile-filters.js') }}?v={{ is_file(public_path('js/mobile-filters.js')) ? filemtime(public_path('js/mobile-filters.js')) : 1 }}"></script>

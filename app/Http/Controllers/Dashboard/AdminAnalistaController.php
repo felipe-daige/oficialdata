@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\ContatoMarketing;
 use App\Models\ParecerUso;
@@ -30,8 +29,6 @@ use Illuminate\Validation\Rule;
  */
 class AdminAnalistaController extends Controller
 {
-    use RespondeAjax;
-
     /** 🔴 View PARCIAL envolvida pelo layout autenticado — ver AdminQualificacoesController. */
     private const FUSO = 'America/Sao_Paulo';
 
@@ -94,7 +91,6 @@ class AdminAnalistaController extends Controller
             'concedido' => $this->creditoConcedido(),
             'tetoCampanha' => (float) config('analista.teto_campanha'),
         ];
-
     }
 
     public function dadosFicha(User $alvo): array
@@ -120,7 +116,6 @@ class AdminAnalistaController extends Controller
             'aprovadosHoje' => $this->aprovadosHoje(),
             'tetoDia' => (int) config('analista.aprovacoes_dia'),
         ];
-
     }
 
     public function decidir(Request $request, int $parecer)

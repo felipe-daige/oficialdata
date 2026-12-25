@@ -1602,7 +1602,9 @@ Route::middleware([
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('app.admin.sessoes.index');
     // Aba "Todas as fontes": prova de vida de cada fonte própria (só leitura).
     // docs/plataforma/camada-consultas/monitor-fontes-proprias.md
-    Route::get('app/admin/sessoes/fontes', fn () => redirect()->route('app.admin.fontes', array_replace(request()->query(), ['ver' => 'proprias'])))
+    Route::get('app/admin/sessoes/fontes', fn (\Illuminate\Http\Request $request) => redirect()->route(
+        'app.admin.fontes', ['ver' => $request->boolean('todas') ? 'proprias' : 'atencao'],
+    ))
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('app.admin.sessoes.fontes');
     // Botão "Verificar agora": enfileira um teste que já existe, sem navegador, até R$ 0,10.
     Route::post('app/admin/sessoes/fontes/{fonte}/verificar', [\App\Http\Controllers\Dashboard\AdminSessoesController::class, 'verificar'])

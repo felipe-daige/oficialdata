@@ -28,6 +28,12 @@ class ConsultasController extends Controller
 
         if ($trilhaCompleta) {
             $request->query->set('gaveta', 'trilha');
+
+            return view('admin.trilha', [
+                'aba' => 'consultas',
+                'dados' => $this->trilha->dados($request),
+                'gavetaAberta' => 'trilha',
+            ]);
         }
 
         $request->validate([
@@ -117,8 +123,7 @@ class ConsultasController extends Controller
             'quantidades' => $quantidades,
             'penduradas' => $quantidades[FilasConsultasAdmin::PENDURADAS] > 0 ? $this->filas->penduradas() : collect(),
             'quarentena' => $quantidades[FilasConsultasAdmin::CERTIDOES] > 0 ? $this->filas->certidoes(limite: 20, historico: false) : ['pendentes' => collect()],
-            'trilhaCompleta' => $trilhaCompleta ? $this->trilha->dados($request) : null,
-            'gavetaAberta' => $trilhaCompleta ? 'trilha' : (is_string($fila) && array_key_exists($fila, $quantidades) ? 'fila-'.$fila : null),
+            'gavetaAberta' => is_string($fila) && array_key_exists($fila, $quantidades) ? 'fila-'.$fila : null,
         ] + $dados);
     }
 

@@ -9,6 +9,7 @@
 @endphp
 @component('admin.partials.gaveta', ['id' => 'acordo', 'parametros' => ['acordo', 'oferta'], 'titulo' => 'Acordo personalizado', 'icone' => 'estrela', 'larga' => true])
     @if ($planoPersonalizado)
+        <p class="adm-nota">Assentos ocupados: {{ $assentos['usados'] }} de {{ $assentos['inclusos'] }}.</p>
         @if ($assinatura && ! $ehPersonalizado)
             <p class="adm-aviso at">Salvar substitui o plano atual. Confira a cobrança externa antes de gravar.</p>
         @endif

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Services\Admin\TemposFontesService;
 use Illuminate\Http\Request;
@@ -13,8 +12,6 @@ use Illuminate\Http\Request;
  */
 class AdminTemposFontesController extends Controller
 {
-    use RespondeAjax;
-
     /** Períodos oferecidos, em dias. Fora da lista cai no padrão — a URL não escolhe janela arbitrária. */
     public const PERIODOS = [7, 30, 90];
 

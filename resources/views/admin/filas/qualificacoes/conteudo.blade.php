@@ -117,7 +117,7 @@
                     <div class="flex flex-wrap gap-2 items-center mt-2">
                         @foreach (\App\Support\TrialOferta::concessiveis() as $tipoTrial => $ofertaTrial)
                             @php $nomeTrial = \App\Support\TrialOferta::planoNomeDe($tipoTrial); @endphp
-                            <form method="POST" action="/app/admin/qualificacoes/{{ $q->id }}/concluir" data-ac-confirm="Aprovar o trial do plano {{ $nomeTrial }} por {{ $ofertaTrial['dias'] }} dias, sem conceder saldo?">
+                            <form method="POST" action="/app/admin/qualificacoes/{{ $q->id }}/concluir" data-confirmar="Aprovar o trial do plano {{ $nomeTrial }} por {{ $ofertaTrial['dias'] }} dias, sem conceder saldo?">
                                 @csrf
                                 <input type="hidden" name="tipo" value="{{ $tipoTrial }}">
                                 <button data-admin-button="{{ $loop->first ? 'primary' : 'secondary' }}" class="{{ $loop->first ? 'btn-cta' : 'text-sm cursor-pointer' }}">Aprovar trial {{ $nomeTrial }} · {{ $ofertaTrial['dias'] }} dias</button>

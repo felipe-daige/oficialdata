@@ -31,6 +31,7 @@ try {
         [`usuarios/${usuario}/editar`, `clientes/${usuario}`, 'editar-cadastro'],
         [`acordos/${usuario}/editar`, `clientes/${usuario}`, 'acordo'],
         ['central', 'dinheiro', 'receita'],
+        ['analytics?periodo=90&agrupar=semana', 'dinheiro', 'analytics'],
         ['analista', 'clientes', 'analista'],
         [`analista/${usuario}`, `clientes/${usuario}`, 'parecer'],
         ['pendencias', '', 'detalhes-fila'],

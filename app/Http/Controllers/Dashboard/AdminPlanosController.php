@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\AdminActionLog;
 use App\Models\SubscriptionPlan;
@@ -19,8 +18,6 @@ use Illuminate\Support\Facades\Auth;
  */
 class AdminPlanosController extends Controller
 {
-    use RespondeAjax;
-
     /** Profundidades válidas do auto-monitor (rank cadastral → due_diligence). */
     public const PROFUNDIDADES = ['cadastral', 'validacao', 'licitacao', 'compliance', 'due_diligence'];
 

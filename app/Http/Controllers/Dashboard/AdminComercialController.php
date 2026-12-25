@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Services\Admin\ComercialParametroService;
 use Illuminate\Http\Request;
@@ -16,8 +15,6 @@ use Illuminate\Support\Facades\Log;
  */
 class AdminComercialController extends Controller
 {
-    use RespondeAjax;
-
     public function __construct(private ComercialParametroService $comercial) {}
 
     /**

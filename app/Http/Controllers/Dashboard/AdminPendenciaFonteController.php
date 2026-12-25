@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\ConsultaPendencia;
 use App\Services\Consultas\Saude\PendenciaHandlerRegistry;
@@ -17,8 +16,6 @@ use Illuminate\Http\Request;
  */
 class AdminPendenciaFonteController extends Controller
 {
-    use RespondeAjax;
-
     public function __construct(
         private PendenciaService $servico,
         private PendenciaHandlerRegistry $handlers,

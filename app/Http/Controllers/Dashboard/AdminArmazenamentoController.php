@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Services\Admin\AdminArmazenamentoService;
 use Illuminate\Http\Request;
@@ -14,8 +13,6 @@ use Illuminate\Pagination\LengthAwarePaginator;
  */
 class AdminArmazenamentoController extends Controller
 {
-    use RespondeAjax;
-
     public function __construct(private AdminArmazenamentoService $armazenamento) {}
 
     /** Disco, resumo e contas da página, também lidos pela gaveta "Armazenamento" do Sistema novo. */

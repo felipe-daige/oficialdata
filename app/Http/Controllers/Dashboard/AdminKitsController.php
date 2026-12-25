@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\AdminActionLog;
 use App\Models\ConsultaKit;
@@ -22,8 +21,6 @@ use Illuminate\Support\Str;
  */
 class AdminKitsController extends Controller
 {
-    use RespondeAjax;
-
     public function __construct(private CatalogoFontesAvulsas $catalogo) {}
 
     /**

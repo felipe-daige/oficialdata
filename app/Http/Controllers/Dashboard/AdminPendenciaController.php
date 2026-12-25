@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\AdminPendencia;
 use Illuminate\Http\Request;
@@ -15,8 +14,6 @@ use Illuminate\Validation\Rule;
  */
 class AdminPendenciaController extends Controller
 {
-    use RespondeAjax;
-
     public function dados(Request $request): array
     {
         return [

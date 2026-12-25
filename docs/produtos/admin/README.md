@@ -1,5 +1,5 @@
 ---
-status: concluido
+status: em-andamento
 atualizado: 2026-12-25
 owner: Codex
 tags: [produtos, admin]
@@ -7,7 +7,7 @@ tags: [produtos, admin]
 
 - [x] 25/12/2026: [Admin novo](#admin-novo-do-zero), entrega 4 com redirecionamentos, formulários e filas na nova navegação.
 
-Log 25/12/2026: os endereços antigos passaram a levar à tela que herdou cada ação. Criação e edição de usuários, acordos e pareceres ficam em Clientes. A trilha completa fica em Consultas e a auditoria de receita em Dinheiro. As filas operacionais abrem em Hoje. Comunicação mantém suas permissões e sua navegação.
+Log 25/12/2026: no [PR #856](https://github.com/felipe-daige/oficialdata/pull/856), os endereços antigos passaram a levar à tela que herdou cada ação. Criação e edição de usuários, acordos e pareceres ficam em Clientes. A trilha completa fica em Consultas e a auditoria de receita em Dinheiro. As filas operacionais abrem em Hoje. Comunicação mantém suas permissões e sua navegação.
 
 - [x] 25/12/2026: [Admin novo](#admin-novo-do-zero), entrega 3 com Ofertas e Sistema.
 

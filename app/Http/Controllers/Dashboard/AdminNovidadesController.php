@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\Novidade;
 use Illuminate\Http\Request;
@@ -19,8 +18,6 @@ use Illuminate\Http\Request;
  */
 class AdminNovidadesController extends Controller
 {
-    use RespondeAjax;
-
     /** Lista e tipos, também lidos pela gaveta "Novidades" do Sistema novo. */
     public function dados(): array
     {

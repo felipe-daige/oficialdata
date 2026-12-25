@@ -2,11 +2,9 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Admin\AdminAcaoService;
-use App\Services\Admin\AdminUsuariosService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -16,10 +14,7 @@ use Illuminate\Validation\Rule;
  */
 class AdminUsuariosController extends Controller
 {
-    use RespondeAjax;
-
     public function __construct(
-        private AdminUsuariosService $usuarios,
         private AdminAcaoService $acoes,
     ) {}
 

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\ConsultaLote;
 use App\Models\User;
@@ -16,8 +15,6 @@ use Illuminate\Http\Request;
  */
 class AdminComparativoPlanosController extends Controller
 {
-    use RespondeAjax;
-
     public const PERIODOS = [30, 60, 90];
 
     /** Economia mínima para o card aparecer ao cliente: em reais E em proporção do gasto. */

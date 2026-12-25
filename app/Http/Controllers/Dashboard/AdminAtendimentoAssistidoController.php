@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\CertidaoPedido;
 use App\Services\Consultas\CertidaoPedidoService;
@@ -32,8 +31,6 @@ use Illuminate\Http\Request;
  */
 class AdminAtendimentoAssistidoController extends Controller
 {
-    use RespondeAjax;
-
     /**
      * 🔴 A view é PARCIAL: quem a envolve é o layout autenticado, via `initialView`. Devolver
      * `view($parcial)` direto entrega um fragmento sem `<html>`, sem CSS e sem sidebar — a tela

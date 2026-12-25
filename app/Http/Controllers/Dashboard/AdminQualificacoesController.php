@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\TrialQualificacao;
 use App\Services\Comercial\BonusQualificacaoRecusado;
@@ -19,8 +18,6 @@ use Illuminate\Validation\Rule;
  */
 class AdminQualificacoesController extends Controller
 {
-    use RespondeAjax;
-
     /** 🔴 View PARCIAL envolvida pelo layout autenticado — ver AdminAtendimentoAssistidoController. */
     private const FILTROS = ['pendentes', 'respondido', 'reuniao', 'whatsapp', 'concluido', 'negado', 'todos'];
 

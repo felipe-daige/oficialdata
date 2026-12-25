@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard\Admin;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\AssistenteConversa;
 use App\Models\User;
@@ -23,8 +22,6 @@ use Illuminate\Support\Facades\DB;
  */
 class AssistenteConversasController extends Controller
 {
-    use RespondeAjax;
-
     private const JANELAS = [7, 30, 90];
 
     /** Payload de cartão maior que isto aparece cortado: é para auditar, não para baixar o acervo. */
