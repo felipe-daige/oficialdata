@@ -42,7 +42,7 @@ class FilaOperacionalService
             [
                 'chave' => 'qualificacoes',
                 'rotulo' => 'Pedidos de trial',
-                'quantidade' => \App\Models\TrialQualificacao::whereIn('status', [\App\Models\TrialQualificacao::RESPONDIDO, ...\App\Models\TrialQualificacao::EM_ATENDIMENTO])->count(),
+                'quantidade' => \App\Models\TrialQualificacao::aguardando()->count(),
                 'detalhe' => 'Aprovação manual, sem concessão de saldo',
                 'rota' => route('app.admin.qualificacoes.index'),
                 'bloqueante' => false,

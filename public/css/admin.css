@@ -264,6 +264,13 @@ body.adm:has(dialog[open]) {
     flex-direction: column;
     gap: 20px;
 }
+/* Na coluna estreita o texto cede (e quebra) antes de empurrar o chip para a linha de baixo. */
+.adm .lado .tx {
+    flex-basis: 140px;
+}
+.adm .lado .dd {
+    white-space: normal;
+}
 .adm .bloco {
     overflow: hidden;
     background: var(--paper);
@@ -411,6 +418,9 @@ body.adm:has(dialog[open]) {
 /* Divisórias só por dentro em qualquer quebra de linha: cada célula sai 1 px para cima e para a
    esquerda e o .bloco (overflow hidden) corta a borda que cai fora. */
 .adm .nums > div {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
     flex: 1 1 180px;
     margin: -1px 0 0 -1px;
     padding: 18px 22px;
@@ -423,6 +433,64 @@ body.adm:has(dialog[open]) {
     font-weight: 720;
     letter-spacing: -0.03em;
     line-height: 1.15;
+}
+
+/* Aviso de retorno das ações (status e erro que o back() devolve) */
+.adm .adm-aviso {
+    margin-bottom: 20px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-weight: 600;
+}
+.adm .adm-aviso.ok {
+    background: var(--okbg);
+    color: var(--ok);
+}
+.adm .adm-aviso.rs {
+    background: var(--rsbg);
+    color: var(--rs);
+}
+
+/* Conteúdo das gavetas: nota de contexto, pedidos com formulário e campos */
+.adm .adm-gaveta-corpo > * + * {
+    margin-top: 16px;
+}
+.adm .adm-nota {
+    color: var(--sub);
+    font-size: 15px;
+}
+.adm .adm-pedido > .ln {
+    border-top: 0;
+    border-bottom: 1px solid var(--edge);
+}
+.adm-pedido-corpo {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 14px 22px 18px;
+}
+.adm .adm-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.adm .adm-campos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+}
+.adm .adm-campos label {
+    flex: 1 1 200px;
+    margin: 0;
+}
+.adm .adm-campos .adm-campo-largo {
+    flex-basis: 100%;
+}
+.adm .adm-campos input,
+.adm .adm-campos select {
+    min-height: 44px;
+    margin-top: 6px;
 }
 
 /* Gaveta: dialog modal preso à direita (embaixo, no celular) */
@@ -560,6 +628,15 @@ body.adm:has(dialog[open]) {
     .adm-gaveta-pe {
         padding-left: 16px;
         padding-right: 16px;
+    }
+    .adm-pedido-corpo {
+        padding: 12px 16px 16px;
+    }
+    .adm .adm-acoes > form,
+    .adm .adm-acoes .bp,
+    .adm .adm-campos .ac {
+        flex: 1 1 100%;
+        width: 100%;
     }
 }
 

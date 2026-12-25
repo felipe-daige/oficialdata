@@ -120,7 +120,7 @@ it('a aba aparece na Comunicação de admin e marketing', function () {
 });
 
 it('a Central do admin tem o atalho para os PDFs', function () {
-    actingAs($this->admin)->get('/app/admin')
+    actingAs($this->admin)->get('/app/admin/central')
         ->assertOk()
         ->assertSee('href="/app/marketing/materiais"', false);
 });

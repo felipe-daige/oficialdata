@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Services\Admin;
+
+/**
+ * As linhas de "Precisa de você" na tela Hoje do admin novo, e o número do item Hoje no menu.
+ *
+ * Junta as filas do `FilaOperacionalService` (na ordem dele: custo de deixar parado) com as que só
+ * o `ConsoleOperacao` conhece. Fila zerada não vira linha: um "0" na tela ensina a ignorar a tela.
+ * `tipo` é o tipo do `ConsoleOperacao` que lista os itens da fila na gaveta; null quando a fila tem
+ * gaveta própria (pedidos de trial) ou não passa pelo console (saúde das integrações).
+ */
+class FilaHoje
+{
+    /** Tipo do ConsoleOperacao de cada fila de `FilaOperacionalService::filas()`. */
+    private const TIPO_DA_FILA = [
+        'qualificacoes' => null,
+        'pendencias-fontes' => 'consulta',
+        'fontes' => null,
+        'certidoes-quarentena' => 'documento',
+        'pendencias' => 'tarefa',
+        'movimentacao-rotulos' => 'rotulo',
+    ];
+
+    /**
+     * Filas que só o ConsoleOperacao conta, na ordem da tela: [detalhe, bloqueante]. Bloqueia quem
+     * deixa alguém esperando; o bloqueio de cartório só informa que a nova venda do imóvel está barrada.
+     */
+    private const SO_NO_CONSOLE = [
+        'assistido' => ['Certidão paga que a equipe protocola e entrega à mão', true],
+        'credito' => ['Pedido pago parado por falta de crédito nosso no provedor', true],
+        'cartorio' => ['Pedido vigente barra a nova venda do mesmo imóvel', false],
+        'lgpd' => ['Sócio pediu para sair da página pública do CNPJ', true],
+    ];
+
+    public function __construct(private FilaOperacionalService $filas, private ConsoleOperacao $console) {}
+
+    /**
+     * @return list<array{chave: string, rotulo: string, detalhe: string, quantidade: int, bloqueante: bool, tipo: ?string, rota: string}>
+     */
+    public function linhas(): array
+    {
+        $linhas = [];
+        foreach ($this->filas->filas() as $fila) {
+            if ($fila['quantidade'] > 0) {
+                $linhas[] = [
+                    'chave' => $fila['chave'],
+                    'rotulo' => $fila['rotulo'],
+                    'detalhe' => $fila['detalhe'],
+                    'quantidade' => (int) $fila['quantidade'],
+                    'bloqueante' => $fila['bloqueante'],
+                    'tipo' => self::TIPO_DA_FILA[$fila['chave']] ?? null,
+                    'rota' => $fila['rota'],
+                ];
+            }
+        }
+
+        $contagens = $this->console->contagens();
+        foreach (self::SO_NO_CONSOLE as $tipo => [$detalhe, $bloqueante]) {
+            $quantidade = (int) ($contagens[$tipo] ?? 0);
+            if ($quantidade > 0) {
+                $linhas[] = [
+                    'chave' => $tipo,
+                    'rotulo' => ConsoleOperacao::TIPOS[$tipo][0],
+                    'detalhe' => $detalhe,
+                    'quantidade' => $quantidade,
+                    'bloqueante' => $bloqueante,
+                    'tipo' => $tipo,
+                    'rota' => url(ConsoleOperacao::TIPOS[$tipo][1]),
+                ];
+            }
+        }
+
+        return $linhas;
+    }
+}

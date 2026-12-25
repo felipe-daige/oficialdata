@@ -38,7 +38,7 @@ class AdminQualificacoesController extends Controller
 
         $query = TrialQualificacao::with('user:id,name,sobrenome,email,telefone,empresa,cnpj,cpf,persona,objetivo_inicial,volume_consultas_mes');
         match ($status) {
-            'pendentes' => $query->whereIn('status', [TrialQualificacao::RESPONDIDO, ...TrialQualificacao::EM_ATENDIMENTO]),
+            'pendentes' => $query->aguardando(),
             'todos' => null,
             default => $query->where('status', $status),
         };
@@ -57,7 +57,7 @@ class AdminQualificacoesController extends Controller
             'selecionada' => $request->integer('pedido') > 0 ? TrialQualificacao::with('user')->findOrFail($request->integer('pedido')) : null,
             'status' => $status,
             'filtros' => self::FILTROS,
-            'pendentes' => TrialQualificacao::whereIn('status', [TrialQualificacao::RESPONDIDO, ...TrialQualificacao::EM_ATENDIMENTO])->count(),
+            'pendentes' => TrialQualificacao::aguardando()->count(),
             'perguntas' => (array) config('bonus_qualificacao.perguntas'),
             'legado' => (array) config('bonus_qualificacao.legado_disponibilidade'),
             'teto' => (float) config('bonus_qualificacao.teto_atendimento'),

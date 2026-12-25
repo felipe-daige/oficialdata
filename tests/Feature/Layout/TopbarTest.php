@@ -320,7 +320,7 @@ it('no celular o plano sai da faixa do topo e mora no topo do menu lateral', fun
 });
 
 it('o console administrativo nao ganha plano no menu do celular', function () {
-    $html = actingAs(User::factory()->create(['is_admin' => true]))->get('/app/admin')->assertOk()->getContent();
+    $html = actingAs(User::factory()->create(['is_admin' => true]))->get('/app/admin/analytics')->assertOk()->getContent();
 
     expect($html)->not->toContain('sidebar__plano-movel');
 });
