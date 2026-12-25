@@ -34,10 +34,10 @@ function clientesPlano(string $codigo, int $centavos): SubscriptionPlan
 
 function clientesAssinatura(User $dono, SubscriptionPlan $plano, array $extra = []): AccountSubscription
 {
-    return AccountSubscription::create([
+    return AccountSubscription::create(array_merge([
         'user_id' => $dono->id, 'subscription_plan_id' => $plano->id, 'status' => AccountSubscription::STATUS_ATIVA,
         'ciclo' => 'mensal', 'iniciada_em' => now()->subDay(), 'renova_em' => now()->addMonth(),
-    ] + $extra);
+    ], $extra));
 }
 
 /** Texto visível de um elemento pelo id, com os espaços colapsados. */
@@ -94,7 +94,14 @@ it('filtro Bloqueadas e Com acordo funcionam', function () {
     clientesConta('Conta Travada', ['bloqueado_em' => now()->subHour()]);
     [$negociada] = clientesConta('Conta Negociada');
     clientesConta('Conta Comum');
-    clientesAssinatura($negociada, clientesPlano('personalizado', 0), ['acordo_personalizado' => ['rotulo' => 'Acordo Piloto']]);
+    $personalizado = clientesPlano('personalizado', 0);
+    clientesAssinatura($negociada, $personalizado, ['acordo_personalizado' => ['rotulo' => 'Acordo Piloto']]);
+    // Acordo que venceu: ExpirarPlanosPersonalizados cancela a assinatura e o JSON fica.
+    [$encerrada] = clientesConta('Conta Acordo Encerrado');
+    clientesAssinatura($encerrada, $personalizado, [
+        'status' => AccountSubscription::STATUS_CANCELADA,
+        'acordo_personalizado' => ['rotulo' => 'Acordo Antigo', 'termina_em' => now()->subMonths(3)->toIso8601String()],
+    ]);
     $admin = clientesAdmin();
 
     $this->actingAs($admin)->get('/app/admin/clientes?segmento=bloqueadas')
@@ -107,8 +114,13 @@ it('filtro Bloqueadas e Com acordo funcionam', function () {
     $this->actingAs($admin)->get('/app/admin/clientes?segmento=acordo')
         ->assertOk()
         ->assertSee('Conta Negociada')
+        ->assertDontSee('Conta Acordo Encerrado')
         ->assertDontSee('Conta Travada')
         ->assertDontSee('Conta Comum');
+
+    $this->actingAs($admin)->get('/app/admin/clientes?segmento=gratuito')
+        ->assertOk()
+        ->assertSee('Conta Acordo Encerrado');
 });
 
 it('filtros Pagantes, Em trial e Gratuito seguem a assinatura e o trial do dono', function () {
@@ -206,6 +218,32 @@ it('busca por CNPJ pontuado acha a conta', function () {
         ->assertOk()
         ->assertSee('Conta do CNPJ')
         ->assertDontSee('Conta Sem CNPJ');
+});
+
+it('busca pelo nome ou e-mail de alguém da equipe acha a conta dele', function () {
+    [, $equipe] = clientesConta('Escritório Com Equipe');
+    clientesConta('Escritório Sem Ninguém');
+    $membro = User::factory()->create(['name' => 'Ricardo', 'sobrenome' => 'Assistente', 'email' => 'ricardo.assistente@exemplo.com']);
+    \App\Models\AccountMember::create(['account_id' => $equipe->id, 'user_id' => $membro->id, 'papel' => \App\Models\AccountMember::PAPEL_OPERADOR]);
+    $admin = clientesAdmin();
+
+    foreach (['ricardo.assistente', 'Assistente'] as $termo) {
+        $html = $this->actingAs($admin)->get('/app/admin/clientes?q='.urlencode($termo))->assertOk()
+            ->assertSee('Escritório Com Equipe')
+            ->assertDontSee('Escritório Sem Ninguém')
+            ->assertDontSee('Nenhuma conta encontrada')
+            ->assertDontSee('Pessoas sem conta')
+            ->getContent();
+
+        expect(clientesTexto($html, 'nav', 'clientes-filtros'))->toStartWith('Todas 1 ');
+    }
+});
+
+it('busca longa é cortada em 120 caracteres', function () {
+    $html = $this->actingAs(clientesAdmin())->get('/app/admin/clientes?q='.str_repeat('a', 200))->assertOk()->getContent();
+
+    expect($html)->toContain('value="'.str_repeat('a', 120).'"')
+        ->and($html)->not->toContain(str_repeat('a', 121));
 });
 
 it('busca mostra pessoas sem conta num bloco à parte, só quando há busca', function () {

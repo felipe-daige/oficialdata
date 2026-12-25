@@ -6,7 +6,8 @@
 --}}
 @php
     $abaClientes = collect($abas)->firstWhere('chave', 'clientes');
-    $termoBuscado = $abaClientes['atual'] && is_string(request()->query('q')) ? trim(request()->query('q')) : '';
+    // Mesmo corte de 120 caracteres que a tela Clientes aplica à busca.
+    $termoBuscado = $abaClientes['atual'] && is_string(request()->query('q')) ? trim(mb_substr(trim(request()->query('q')), 0, 120)) : '';
 @endphp
 <header class="adm-cab">
     <div class="adm-cab-titulos">

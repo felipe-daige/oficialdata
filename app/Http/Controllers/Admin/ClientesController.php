@@ -25,6 +25,9 @@ class ClientesController extends Controller
 
     private const PESSOAS_SEM_CONTA = 10;
 
+    /** Tamanho máximo da busca, o mesmo do console antigo (lá validado; aqui cortado). */
+    private const BUSCA_MAX = 120;
+
     /** Rótulo de cada recorte, na ordem de ConsoleContas::SEGMENTOS. */
     private const ROTULOS = [
         'todas' => 'Todas', 'pagantes' => 'Pagantes', 'trial' => 'Em trial', 'gratuito' => 'Gratuito',
@@ -38,7 +41,7 @@ class ClientesController extends Controller
             return response()->noContent(409);
         }
 
-        $busca = is_string($request->query('q')) ? trim($request->query('q')) : '';
+        $busca = is_string($request->query('q')) ? trim(mb_substr(trim($request->query('q')), 0, self::BUSCA_MAX)) : '';
         $segmento = $request->query('segmento');
         $segmento = is_string($segmento) && in_array($segmento, ConsoleContas::SEGMENTOS, true) ? $segmento : 'todas';
 
@@ -57,20 +60,24 @@ class ClientesController extends Controller
             ];
         }
 
-        $linhas = collect($pagina->items())->map(fn ($conta) => [
-            'nome' => $conta->nome,
-            'plano' => $conta->plano_console,
-            'trial' => $trial = ($conta->owner->trial_expires_at?->isFuture() ?? false),
-            // O plano já está no texto da linha. Chip só para plano contratado: Gratuito não ganha, e
-            // no trial o chip é "Trial" (o plano emprestado já diz "(trial)" no texto).
-            'chip_plano' => ! $conta->plano_console_gratuito && ! $trial,
-            'saldo' => $conta->owner->is_admin ? null : (float) $conta->owner->credits,
-            'atividade' => $this->atividade($atividade[$conta->owner_user_id] ?? null, $agora),
-            'api' => $conta->api_liberada_em !== null,
-            'bloqueada' => $conta->owner->bloqueado_em !== null,
-            // Ficha nova do cliente (Entrega 1, Task 4), sempre pelo id do usuário dono.
-            'ficha' => url('/app/admin/clientes/'.$conta->owner_user_id),
-        ]);
+        $linhas = collect($pagina->items())->map(function ($conta) use ($atividade, $agora) {
+            $trial = $conta->owner->trial_expires_at?->isFuture() ?? false;
+
+            return [
+                'nome' => $conta->nome,
+                'plano' => $conta->plano_console,
+                'trial' => $trial,
+                // O plano já está no texto da linha. Chip só para plano contratado: Gratuito não ganha,
+                // e no trial o chip é "Trial" (o plano emprestado já diz "(trial)" no texto).
+                'chip_plano' => ! $conta->plano_console_gratuito && ! $trial,
+                'saldo' => $conta->owner->is_admin ? null : (float) $conta->owner->credits,
+                'atividade' => $this->atividade($atividade[$conta->owner_user_id] ?? null, $agora),
+                'api' => $conta->api_liberada_em !== null,
+                'bloqueada' => $conta->owner->bloqueado_em !== null,
+                // Ficha nova do cliente (Entrega 1, Task 4), sempre pelo id do usuário dono.
+                'ficha' => url('/app/admin/clientes/'.$conta->owner_user_id),
+            ];
+        });
 
         $semConta = $busca === '' ? collect() : $contas->pessoasSemConta($busca, self::PESSOAS_SEM_CONTA)
             ->map(fn (User $pessoa) => [

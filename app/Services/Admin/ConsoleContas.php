@@ -166,12 +166,16 @@ class ConsoleContas
             ->get(['id', 'name', 'sobrenome', 'email', 'created_at']);
     }
 
-    /** Busca por nome da conta, ou nome, sobrenome, e-mail, CPF e CNPJ do dono. */
+    /**
+     * Busca por nome da conta, ou nome, sobrenome, e-mail, CPF e CNPJ do dono ou de alguém da equipe
+     * (quem busca um membro acha a conta dele; é a única porta para ele nesta lista).
+     */
     private function buscar(Builder $query, string $busca): void
     {
         if (($termos = $this->termos($busca)) !== null) {
             $query->where(fn (Builder $q) => $q->where('nome', 'ilike', $termos[0])
-                ->orWhereHas('owner', fn ($u) => $this->casarPessoa($u, ...$termos)));
+                ->orWhereHas('owner', fn ($u) => $this->casarPessoa($u, ...$termos))
+                ->orWhereHas('members.user', fn ($u) => $this->casarPessoa($u, ...$termos)));
         }
     }
 
@@ -231,7 +235,8 @@ class ConsoleContas
             'gratuito' => ["(not exists ({$assinaturaAtiva}) and not exists ({$emTrial}))", [$ativa, $agora]],
             'api' => ['(accounts.api_liberada_em is not null)', []],
             'bloqueadas' => ['(exists (select 1 from users dono where dono.id = accounts.owner_user_id and dono.bloqueado_em is not null))', []],
-            'acordo' => ['(exists (select 1 from account_subscriptions s where s.user_id = accounts.owner_user_id and s.acordo_personalizado is not null))', []],
+            // Acordo encerrado vira assinatura cancelada e guarda o JSON: só o ativo conta.
+            'acordo' => ['(exists (select 1 from account_subscriptions s where s.user_id = accounts.owner_user_id and s.status = ? and s.acordo_personalizado is not null))', [$ativa]],
             default => null,
         };
     }
