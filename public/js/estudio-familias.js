@@ -292,7 +292,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   }
 
   function consultarPessoa({ pessoaId, casoId, familia, fonte, fontes, uf, municipio, titulo, rotulos, resultado, nova, motivo, motivoCaso,
-    listaFontes, origem, voltar, confirmarSugestao, completar, desmarcadas, simbolo }) {
+    listaFontes, origem, voltar, confirmarSugestao, completar, desmarcadas, simbolo, documento, nome }) {
     if (listaFontes) {
       return gaveta.abrir({ titulo, selo: icone("list"), etapa: 0, corpo: listaFontes, origem });
     }
@@ -307,7 +307,8 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       });
     }
     return escolher({
-      p: { id: pessoaId, casoId }, chave: familia, fixa: true, uf, municipio, titulo, rotulos, voltar, nova, motivo, motivoCaso, recorte: !!fontes,
+      // Sem ficha, o documento basta: a consulta cria a ficha.
+      p: { id: pessoaId, casoId, documento, nome }, chave: familia, fixa: true, uf, municipio, titulo, rotulos, voltar, nova, motivo, motivoCaso, recorte: !!fontes,
       pedidas: new Set(fontes || (fonte ? [fonte] : [])), confirmarSugestao, completar, desmarcadas, simbolo,
     });
   }
@@ -975,6 +976,14 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     return open(contexto, origem);
   }
 
+  // O que a conta pode consultar de uma família para este tipo de pessoa, sem depender de UF.
+  async function opcoesDe(chave, tipo) {
+    const catalogo = await api("/consultas?modo=familias&tipo_pessoa=" + tipo);
+    const disponiveis = new Set(catalogo.filter(f => !f.tipos?.length || f.tipos.includes(tipo)).map(f => f.chave));
+    return familias[chave].opcoes({ catalogo, tipo }).filter(([fonte]) => disponiveis.has(fonte))
+      .map(([fonte, titulo]) => [fonte, titulo]);
+  }
+
   function reabrir(lote, descoberta, parcela) {
     invalidar();
     if (!lote.familia || lote.familia === "pacote" || lote.familia === "avulsa") return consultarPessoa({ pessoaId: lote.pessoaId, casoId: lote.casoId, nova: true });
@@ -982,7 +991,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       motivoCaso: lote.motivoCaso, parcela, destaque: parcela && "sigef_detalhes_parcela" });
   }
   return {
-    buscar, consultarPessoa, consultadas, prepararSugestao, sexoDaFicha, ofertasQuadro, familiaDaFonte, familiaDoCatalogo, motivos: motivos.map(m => m.nome),
+    buscar, consultarPessoa, consultadas, prepararSugestao, sexoDaFicha, ofertasQuadro, familiaDaFonte, familiaDoCatalogo, opcoesDe, motivos: motivos.map(m => m.nome),
     esquecer,
     titulo: chave => familias[chave].titulo,
     reabrir,

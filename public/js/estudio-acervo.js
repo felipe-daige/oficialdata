@@ -153,7 +153,7 @@ window.estudioAcervo = function ({
         // A mesma função de iniciais da gaveta de Adicionar (estudio-alvo-ui.js), exposta pelo módulo.
         iniciais: valor => window.EstudioAlvos?.iniciais(valor) || "",
     });
-    const resumo = window.estudioResumo({ api, esc, icon, toast, membros: renderMembers, atual: () => caseData });
+    const resumo = window.estudioResumo({ api, esc, icon, toast, membros: renderMembers, atual: () => caseData, consultas });
     window.estudioAcervo.alvos = {
         consultarPessoa: consultas.consultarPessoa,
         direta: consultas.open,

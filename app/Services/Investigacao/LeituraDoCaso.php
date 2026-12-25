@@ -3,6 +3,7 @@
 namespace App\Services\Investigacao;
 
 use App\Models\CertidaoPedido;
+use App\Models\ConsultaResultado;
 use App\Models\Investigacao;
 use App\Models\PesquisaPreviaPedido;
 use App\Services\Investigacao\Cruzamento\EnderecoMaisProvavel;
@@ -62,7 +63,7 @@ final class LeituraDoCaso
         $doMotivo = $motivo !== null ? DossieCaso::MOTIVOS[$motivo][1] : $pecas['familias'];
         $pergunta = fn (string $familia) => $this->pergunta($familia, $pecas, $vistoEm);
 
-        return self::semTravessao([
+        return self::semTravessao(self::comProvas([
             'motivo' => $motivo ?? ($motivoTexto !== '' ? 'Outro Motivo' : 'Sem Motivo'),
             'motivo_livre' => $motivo === null && $motivoTexto !== '' ? $motivoTexto : null,
             'papel' => $pecas['papelRaiz'],
@@ -90,15 +91,37 @@ final class LeituraDoCaso
             'esperando' => $this->esperando((int) $caso->user_id, $pecas['pessoas']),
             'bens' => $this->bensDaTela($bens['lista'], $pecas['pessoas'], $blocos),
             'sisbajud' => $motivo === 'Cobrança de Dívida',
-        ]);
+        ], $blocos));
     }
 
-    /** @return array{eventos: list<array<string,mixed>>, total: int} Todos os fatos, sem o corte do PDF. */
+    /** @return array{eventos: list<array<string,mixed>>, total: int, provas: array<int,array>} Todos os fatos, sem o corte do PDF. */
     public function linhaInteira(Investigacao $caso): array
     {
-        $eventos = array_map(self::evento(...), $this->dossie->leitura($caso, inteira: true)['fatosDaLinha']);
+        $pecas = $this->dossie->leitura($caso, inteira: true);
+        $eventos = array_map(self::evento(...), $pecas['fatosDaLinha']);
 
-        return self::semTravessao(['eventos' => $eventos, 'total' => count($eventos)]);
+        return self::semTravessao(self::comProvas(['eventos' => $eventos, 'total' => count($eventos)], $pecas['blocos']));
+    }
+
+    /** Por resultado citado numa prova, o lote que o abre no Estúdio e de quem ele é. */
+    private static function comProvas(array $dados, array $blocos): array
+    {
+        $citados = [];
+        array_walk_recursive($dados, function ($valor, $chave) use (&$citados) {
+            if ($chave === 'prova' && $valor !== null) {
+                $citados[(int) $valor] = true;
+            }
+        });
+        $donos = [];
+        foreach ($blocos as $documento => $daPessoa) {
+            foreach ($daPessoa as $item) {
+                $donos[$item['resultado']] = (string) $documento;
+            }
+        }
+        $dados['provas'] = ConsultaResultado::query()->whereIn('id', array_keys($citados))->pluck('consulta_lote_id', 'id')
+            ->map(fn ($lote, $id) => ['lote' => $lote, 'documento' => $donos[$id] ?? null])->all();
+
+        return $dados;
     }
 
     private static function evento(array $e): array

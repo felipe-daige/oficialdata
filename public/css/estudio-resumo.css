@@ -1,5 +1,6 @@
 /* Resumo do Caso (estudio-resumo.js). As cores do desenho aprovado, claro e escuro pelo color-scheme do #odstudio. */
-#odstudio :is(.rsm, .rsmTopo) {
+#odstudio :is(.rsm, .rsmTopo),
+.gaveta:has(.rsmGaveta) {
     --r-folha: light-dark(#ffffff, #121821);
     --r-faixa: light-dark(#edf1f6, #19212d);
     --r-pauta: light-dark(#dce2ea, #27313f);
@@ -33,16 +34,16 @@
 #odstudio:has(.rsm) {
     background: light-dark(#f4f6f9, #0a0e14);
 }
-#odstudio .rsm [data-tom] {
+:is(#odstudio .rsm, .gaveta .rsmGaveta) [data-tom] {
     --t-fundo: var(--r-faixa);
     --t-borda: var(--r-pauta);
     --t-cor: var(--r-ts);
     --t-ponto: var(--r-pforte);
 }
-#odstudio .rsm [data-tom="info"] { --t-fundo: var(--r-ilf); --t-borda: var(--r-asb); --t-cor: var(--r-azs); --t-ponto: var(--r-acao); }
-#odstudio .rsm [data-tom="alerta"] { --t-fundo: var(--r-pfu); --t-borda: var(--r-pb); --t-cor: var(--r-pt); --t-ponto: var(--r-pingo); }
-#odstudio .rsm [data-tom="restricao"] { --t-fundo: var(--r-rsf); --t-borda: var(--r-rsb); --t-cor: var(--r-rs); --t-ponto: var(--r-rs); }
-#odstudio .rsm [data-tom="ok"] { --t-fundo: var(--r-okf); --t-borda: var(--r-okb); --t-cor: var(--r-ok); --t-ponto: var(--r-ok); }
+:is(#odstudio .rsm, .gaveta .rsmGaveta) [data-tom="info"] { --t-fundo: var(--r-ilf); --t-borda: var(--r-asb); --t-cor: var(--r-azs); --t-ponto: var(--r-acao); }
+:is(#odstudio .rsm, .gaveta .rsmGaveta) [data-tom="alerta"] { --t-fundo: var(--r-pfu); --t-borda: var(--r-pb); --t-cor: var(--r-pt); --t-ponto: var(--r-pingo); }
+:is(#odstudio .rsm, .gaveta .rsmGaveta) [data-tom="restricao"] { --t-fundo: var(--r-rsf); --t-borda: var(--r-rsb); --t-cor: var(--r-rs); --t-ponto: var(--r-rs); }
+:is(#odstudio .rsm, .gaveta .rsmGaveta) [data-tom="ok"] { --t-fundo: var(--r-okf); --t-borda: var(--r-okb); --t-cor: var(--r-ok); --t-ponto: var(--r-ok); }
 
 /* Topo: abas, Dossiê e Mais Ações. */
 #odstudio .rsmTopo {
@@ -637,4 +638,103 @@
 @media (prefers-reduced-motion: reduce) {
     #odstudio .rsmPerg,
     #odstudio .rsm .rsmDobrar > svg:last-child { transition: none; }
+}
+
+/* A gaveta da pergunta e a da linha inteira. A gaveta fica fora do #odstudio. */
+.gaveta:has(.rsmGaveta) { color: var(--r-tinta); background: var(--r-folha); }
+.gaveta:has(.rsmGaveta) .gt { padding: 20px 24px; border-bottom: 1px solid var(--r-pauta); }
+.gaveta:has(.rsmGaveta) .titulos { display: flex; flex-direction: column; }
+.gaveta:has(.rsmGaveta) .kick { order: 1; color: var(--r-tf); }
+.gaveta:has(.rsmGaveta) .selo:has(.rsmSeloGaveta) { width: 40px; height: 40px; border-radius: 10px; color: var(--r-azs); background: var(--r-ilf); }
+.gaveta:has(.rsmGaveta) .selo .rsmSeloGaveta { display: grid; place-items: center; }
+.gaveta:has(.rsmGaveta) .selo .rsmSeloGaveta svg { width: 22px; height: 22px; }
+.gaveta .rsmGaveta :is(svg), .gaveta:has(.rsmGaveta) .rsmSeloGaveta svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.gaveta .corpo > .rsmGaveta { display: flex; flex-direction: column; gap: 24px; padding: 24px; font-size: 16px; line-height: 1.5; }
+:where(.gaveta .rsmGaveta) :is(p, h3, ol) { margin: 0; padding: 0; }
+.gaveta .rsmAlcanceGaveta { padding: 10px 14px; border: 1px solid var(--r-pb); border-radius: 10px; color: var(--r-pt); background: var(--r-pfu); font-size: 14px; }
+.gaveta .rsmGrupo { display: flex; flex-direction: column; }
+.gaveta .rsmGrupo h3 { padding-bottom: 8px; font-size: 14px; font-weight: 700; letter-spacing: normal; color: var(--r-ts); }
+.gaveta .rsmBem {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    min-height: 44px;
+    padding: 12px 0;
+    border: 0;
+    border-top: 1px solid var(--r-pauta);
+    border-radius: 0;
+    color: var(--r-tinta);
+    background: transparent;
+    font: inherit;
+    text-align: left;
+}
+.gaveta button.rsmBem { cursor: pointer; }
+.gaveta button.rsmBem:hover b { color: var(--r-link); }
+.gaveta .rsmGaveta .rsmIco { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 8px; color: var(--r-ts); background: var(--r-faixa); }
+.gaveta button.rsmBem .rsmIco { color: var(--r-link); }
+.gaveta .rsmGaveta .rsmIco svg { width: 18px; height: 18px; }
+.gaveta .rsmBemTexto { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.gaveta .rsmBemTexto b { font-weight: 600; }
+.gaveta .rsmBemOnde { font-size: 14px; color: var(--r-ts); }
+.gaveta .rsmSelos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.gaveta .rsmSelos :is(.rsmSelo, .rsmIndicio) { padding: 0 9px; border: 1px solid var(--t-borda, var(--r-pauta)); border-radius: 999px; color: var(--t-cor, var(--r-ts)); background: var(--t-fundo, var(--r-faixa)); font-size: 14px; font-weight: 600; }
+.gaveta .rsmSelos .rsmIndicio { border: 1px dashed var(--r-pforte); background: transparent; }
+.gaveta .rsmBemFonte { flex: none; max-width: 32%; font-size: 14px; color: var(--r-tf); text-align: right; }
+.gaveta .rsmFontes { display: flex; flex-wrap: wrap; gap: 8px; }
+.gaveta .rsmFonteChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 4px 14px 4px 11px;
+    border: 1px solid var(--r-asb);
+    border-radius: 999px;
+    color: var(--r-link);
+    background: var(--r-folha);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+.gaveta .rsmFonteChip.feita { color: var(--r-ok); background: var(--r-okf); border-color: var(--r-okb); }
+.gaveta .rsmFonteChip:hover { border-color: currentColor; }
+.gaveta .rsmFonteChip svg { flex: none; width: 16px; height: 16px; stroke-width: 2.2; }
+.gaveta .pe > .rsmGavetaPe { display: flex; flex-wrap: wrap; gap: 8px; }
+.gaveta .rsmGaveta .rsmBotao {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 1px solid var(--r-pforte);
+    border-radius: 8px;
+    color: var(--r-tinta);
+    background: transparent;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+.gaveta .rsmGaveta .rsmPrimario { color: #ffffff; background: var(--r-acao); border-color: var(--r-acao); }
+.gaveta .rsmGaveta .rsmBotao:hover { border-color: var(--r-link); }
+.gaveta .rsmGaveta .rsmVazio { font-size: 14px; color: var(--r-tf); }
+.gaveta .rsmGaveta .rsmTempo { list-style: none; }
+.gaveta .rsmTempo li { position: relative; display: grid; grid-template-columns: 16px minmax(0, 1fr); grid-template-areas: "marco data" "marco evento"; justify-items: start; gap: 2px 14px; padding: 0 0 18px; }
+.gaveta .rsmTempo li:not(:last-child)::before { content: ""; position: absolute; left: 7px; top: 26px; bottom: 0; width: 2px; background: var(--r-pauta); }
+.gaveta .rsmData { grid-area: data; font-size: 14px; font-weight: 600; color: var(--r-ts); font-variant-numeric: tabular-nums; }
+.gaveta .rsmMarco { grid-area: marco; width: 14px; height: 14px; margin-top: 4px; border: 2px solid var(--t-ponto); border-radius: 50%; background: var(--r-folha); box-sizing: border-box; }
+.gaveta .rsmEvento { grid-area: evento; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 0; border: 0; color: var(--r-tinta); background: transparent; font: inherit; text-align: left; overflow-wrap: anywhere; }
+.gaveta button.rsmEvento { min-height: 44px; cursor: pointer; }
+.gaveta button.rsmEvento:hover b { color: var(--r-link); }
+.gaveta .rsmEvento b { font-weight: 600; line-height: 1.35; }
+.gaveta .rsmEventoFonte { font-size: 14px; color: var(--r-tf); }
+.gaveta .rsmMarca { padding: 1px 10px; border: 1px solid var(--r-pb); border-radius: 999px; color: var(--r-pt); background: var(--r-pfu); font-size: 14px; font-weight: 600; }
+@media (max-width: 720px) {
+    .gaveta:has(.rsmGaveta) .gt { padding: 14px 16px; }
+    .gaveta .corpo > .rsmGaveta { padding: 16px; }
+    .gaveta .rsmBem { flex-wrap: wrap; }
+    .gaveta .rsmBemFonte { flex-basis: 100%; max-width: none; padding-left: 48px; text-align: left; }
+    .gaveta .pe > .rsmGavetaPe > * { flex: 1 1 100%; }
 }

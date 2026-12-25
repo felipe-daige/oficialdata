@@ -615,10 +615,13 @@ it('devolve todos os fatos da linha sem marcar a leitura, e não quebra no caso 
     $u = $this->admin->id;
     $doc = '52998224725';
     $id = casoEstudio($u, $doc, 'Exemplo', 9);
-    resultadoCasoEstudio($u, $doc, ['cadastro_quod' => ['registros' => [
+    $resultado = resultadoCasoEstudio($u, $doc, ['cadastro_quod' => ['registros' => [
         ['tipo' => 'Endereço', 'contato' => 'Rua das Acácias, 210, Campinas/SP', 'visto_em' => '10/12/2026'],
     ]]], 1);
-    $resposta = $this->getJson(CASOS_ESTUDIO."/resumo/$id/linha")->assertOk()->assertJsonStructure(['eventos', 'total']);
+    $resposta = $this->getJson(CASOS_ESTUDIO."/resumo/$id/linha")->assertOk()->assertJsonStructure(['eventos', 'total', 'provas']);
+    // A gaveta abre a prova pelo lote do resultado, e sabe de quem ele é.
+    expect($this->getJson(CASOS_ESTUDIO."/resumo/$id?leitura=1")->json("leitura.provas.{$resultado->id}"))
+        ->toBe(['lote' => $resultado->consulta_lote_id, 'documento' => $doc]);
     expect($resposta->headers->get('Cache-Control'))->toContain('private', 'no-store')
         ->and($resposta->json('total'))->toBe(count($resposta->json('eventos')))
         ->toBe($this->getJson(CASOS_ESTUDIO."/resumo/$id?leitura=1")->json('leitura.linha.total'));
