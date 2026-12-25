@@ -13,6 +13,7 @@ tags: [provedor, origem, incra]
 
 - [Catálogo operacional](catalogo-operacional.md): chaves comerciais, execução, disponibilidade local e caminhos diretos.
 - [Smokes](smokes.md): referência às provas existentes e regra para novas medições.
+- [ccir](ccir.md): CCIR por robô próprio na tela pública do SNCR (`sncr_ccir_direta`), contrato medido em 25/12/2026.
 - [sigef-catalogo](sigef-catalogo.md): contrato/contexto técnico existente; observar sua data.
 - [sigef-parcelas](sigef-parcelas.md): contrato/contexto técnico existente; observar sua data.
 - [sigef-smokes](sigef-smokes.md): contrato/contexto técnico existente; observar sua data.
@@ -25,7 +26,7 @@ não substitui parâmetros, autenticação, escopo ou desfechos medidos. O provi
 ser revenda, caminho próprio ou serviço assistido. Confira as substituições por alvo antes de
 concluir quem executa a consulta.
 
-Providers declarados no registry: `infosimples`, `rpa_sigef_detalhes`, `rpa_sigef_parcelas`.
+Providers declarados no registry: `infosimples`, `incra_ccir`, `rpa_sigef_detalhes`, `rpa_sigef_parcelas`.
 
 ## Próximos passos e manutenção
 
@@ -35,6 +36,7 @@ Providers declarados no registry: `infosimples`, `rpa_sigef_detalhes`, `rpa_sige
 
 ## Log
 
+- [x] 25/12/2026 — CCIR por robô próprio ([ccir](ccir.md)): `sncr_ccir_direta` liberada, tela pública do SNCR, hCaptcha sem desafio, PDF oficial como comprovante. A revenda está desligada desde 19/12.
 - [x] 25/12/2026 — Chrome do SIGEF (`:92`) sai pelo proxy ISP (`"proxy": "isp"` no `docker/rpa/chromes.json`, ponte `ferramentas/ponte-isp.sh`): some a recusa F5 do IP da VPS; o captcha intermitente segue ([smokes](smokes.md)).
 - [x] 20/12/2026 — A [saúde da Ficha](../../plataforma/api/relatorios.md#saúde-das-fontes) omite o [aviso antigo de reinício do SIGEF](smokes.md) nas fontes que voltaram a operar sob controle automático.
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.

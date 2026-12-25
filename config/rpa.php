@@ -67,6 +67,11 @@ return [
         'espera' => (int) env('RPA_RFB_CERTIDOES_ESPERA', 170),
     ],
 
+    // CCIR do Incra (25/12/2026): atendente `ccir-atendente.mjs`, ~35 s por emissão.
+    'ccir' => [
+        'espera' => (int) env('RPA_CCIR_ESPERA', 170),
+    ],
+
     'cnd_federal' => [
         'base_url' => env('RPA_CND_FEDERAL_BASE_URL', ''),
 

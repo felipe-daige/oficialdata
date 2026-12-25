@@ -74,3 +74,21 @@ F5**, 1 SUCESSO (SLC, 05:30 SP-3), as outras pararam no captcha (`DESAFIO_NAO_CA
 `TIMEOUT` 1, este durante 403 passageiros do proxy às 05:20). Pelo IP novo o hCaptcha manda o desafio "objeto fora do
 padrão", que o 2Captcha erra mais. A recusa da borda era o IP da VPS; o que sobra é o captcha intermitente de sempre.
 Permanente no relançamento: `"proxy": "isp"` no `docker/rpa/chromes.json` (CIB e SIGEF) e `ferramentas/ponte-isp.sh`.
+
+## 2026-12-25 — CCIR por robô próprio (`sncr_ccir_direta`), R$ 0
+
+Tela pública do SNCR num Chrome honesto novo do `rpa-1`, IP da VPS, sem proxy. Imóvel da prova da revenda de
+31/08/2026 (Fazenda Esperança, Sonora/MS, código SNCR do ledger da InfoSimples), titular PJ do lote 459.
+
+| # | Entrada | Desfecho | Captcha |
+|---|---|---|---|
+| 1 | titular certo (PJ, Sociedade Anônima Fechada) | `opcoesCcir` com dados; PDF não baixado (sonda sem o clique) | 0 rodadas |
+| 2 | idem | CNPJ não ficou no campo (painel PJ redesenhou): volta ao formulário com "obrigatório". Corrigido: digitar depois do redesenho e conferir | 0 |
+| 3 | idem | `CCIR78114270267.pdf`, 2 páginas, 15.979,5893 ha, 28 matrículas, Quitado | 0 |
+| 4 | CNPJ da casa | "Dados informados divergentes com o cadastro" | 0 |
+| 5 | atendente real, fila isolada: titular certo | `sucesso` em 32 s, PDF + texto + tela | 0 |
+| 6 | atendente real: CNPJ da casa | `dados_divergentes` em 30 s | 0 |
+
+Custo: R$ 0 (origem gratuita, hCaptcha liberou sem desafio). O texto do PDF virou o fixture anonimizado
+`tests/Fixtures/Incra/ccir-exemplo.txt`.
+

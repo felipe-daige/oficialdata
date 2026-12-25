@@ -242,6 +242,8 @@ return [
         // CIB do imóvel (22/12/2026): tela da Receita (Sinter) pelo atendente nosso no rpa-1; custo só
         // do captcha do login, rateado (R$ 0,04). Sem revenda.
         'receita_cib',
+        // CCIR do Incra (25/12/2026): tela pública do SNCR pelo atendente nosso no rpa-1, R$ 0. Sem revenda.
+        'incra_ccir',
     ],
 
     /*

@@ -440,6 +440,8 @@ class AppServiceProvider extends ServiceProvider
             // compra. Gated em `advocacia.fontes_publicas_liberadas` até o smoke com um CNO real.
             new \App\Services\Consultas\Fontes\CndObraFonte,
             new \App\Services\Consultas\Fontes\NirfImovelDiretaFonte,
+            // CCIR do Incra por robô próprio (25/12/2026): caminho direto da `sncr_ccir`.
+            new \App\Services\Consultas\Fontes\Advocacia\SncrCcirDiretaFonte,
 
             // As 5 certidões de DISTRIBUIÇÃO do TJSP (família `pedido-certidao` → `obter-certidao`,
             // sem GOV.BR). Gated em `advocacia.fontes_publicas_liberadas` até o smoke pago: as 5
