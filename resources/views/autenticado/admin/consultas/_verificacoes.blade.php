@@ -23,7 +23,7 @@
             <td class="px-2 py-1.5 whitespace-nowrap tabular-nums text-gray-700 trilha-fcel--fonte" data-label="Quando">{{ $_fmt($exec->created_at) }}</td>
             @if($comAlvo)
                 <td class="px-2 py-1.5 trilha-fcel--alvo" data-label="Conta">
-                    <a href="{{ route('app.admin.consultas', ['aba' => 'processos', 'user' => $exec->user_id]) }}" class="text-gray-900 hover:underline">{{ $exec->user_nome }}</a>
+                    <a href="{{ route('app.admin.consultas.trilha', ['aba' => 'processos', 'user' => $exec->user_id]) }}" class="text-gray-900 hover:underline">{{ $exec->user_nome }}</a>
                     <div class="text-sm text-gray-500">{{ $exec->user_email }}</div>
                 </td>
                 <td class="px-2 py-1.5 trilha-fcel--alvo" data-label="Alvo">

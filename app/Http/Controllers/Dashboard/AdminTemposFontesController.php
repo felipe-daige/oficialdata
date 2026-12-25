@@ -28,10 +28,21 @@ class AdminTemposFontesController extends Controller
     {
         $view = 'autenticado.admin.tempos-fontes';
 
+        $data = $this->dados($request);
+
+        if ($this->isAjaxRequest($request)) {
+            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
+        }
+
+        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
+    }
+
+    public function dados(Request $request): array
+    {
         $dias = (int) $request->query('dias', self::PERIODO_PADRAO);
         $dias = in_array($dias, self::PERIODOS, true) ? $dias : self::PERIODO_PADRAO;
 
-        $data = [
+        return [
             'dias' => $dias,
             'periodos' => self::PERIODOS,
             'chamadas' => $this->tempos->porFonte($dias),
@@ -39,11 +50,5 @@ class AdminTemposFontesController extends Controller
             'matriculas_uf' => $this->tempos->matriculasPorUf(),
             'servicos_matricula' => TemposFontesService::SERVICOS_MATRICULA,
         ];
-
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
     }
 }

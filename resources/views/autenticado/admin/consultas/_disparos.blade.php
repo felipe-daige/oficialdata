@@ -44,7 +44,7 @@
             <td class="px-2 py-1.5 text-right whitespace-nowrap tabular-nums trilha-fcel--custo" data-label="Custo">{{ $lote->custo_medido ? Dinheiro::brl($lote->custo) : 'não medido' }}</td>
             <td class="px-2 py-1.5 text-right whitespace-nowrap tabular-nums trilha-fcel--cobrado" data-label="Cobrado">{{ Dinheiro::brl($lote->cobrado) }}</td>
             <td class="px-2 py-1.5 text-right whitespace-nowrap trilha-fcel--codigo">
-                <a href="{{ route('app.admin.consultas', ['aba' => 'certidoes', 'lote' => $lote->id]) }}" data-link data-no-active class="text-sm hover:underline" style="color:var(--ui-tint-action-text)">ver fontes</a>
+                <a href="{{ route('app.admin.consultas.trilha', ['aba' => 'certidoes', 'lote' => $lote->id]) }}" data-link data-no-active class="text-sm hover:underline" style="color:var(--ui-tint-action-text)">ver fontes</a>
             </td>
         </tr>
     @empty

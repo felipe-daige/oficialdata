@@ -47,8 +47,29 @@ class AdminFontesController extends Controller
 
     public function index(Request $request)
     {
-        $request->validate(['q' => 'nullable|string|max:120', 'estado' => 'nullable|string', 'fonte' => 'nullable|string|max:120', 'page' => 'nullable|integer|min:1']);
         $view = 'autenticado.admin.console.fontes';
+        $data = $this->dados($request);
+
+        if ($this->isAjaxRequest($request)) {
+            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
+        }
+
+        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
+    }
+
+    public const FILTROS = [
+        'no-ar' => 'No ar',
+        'instavel' => 'Instáveis',
+        'pausada' => 'Pausadas',
+        'login' => 'Com login',
+        'problema' => 'Com problema',
+        'publicada' => 'Publicadas',
+        'sem-medicao' => 'Sem medição',
+    ];
+
+    public function dados(Request $request): array
+    {
+        $request->validate(['q' => 'nullable|string|max:120', 'estado' => 'nullable|string', 'fonte' => 'nullable|string|max:120', 'page' => 'nullable|integer|min:1']);
 
         // Mesmo overlay da tela pública: pausa por env precisa aparecer como indisponível, senão o
         // operador procura defeito numa fonte que ele mesmo desligou no `.env`.
@@ -65,31 +86,31 @@ class AdminFontesController extends Controller
             ->groupBy('chave');
 
         $grupos = $this->grupos($statuses, $eventos);
-        $fontes = collect($grupos)->flatMap(fn ($g) => $g['fontes'])->sortBy('nome')->values();
+        $fontes = $grupos->flatMap(fn ($g) => $g['fontes'])->unique('chave')->sortBy('nome')->values();
         $busca = mb_strtolower(trim((string) $request->query('q', '')));
         $filtradas = $fontes->filter(function ($f) use ($request, $busca) {
             return ($busca === '' || str_contains(mb_strtolower($f['nome'].' '.$f['chave'].' '.($f['provider'] ?? '')), $busca))
                 && match ($request->query('estado')) {
-                    'problema' => $f['tem_problema'], 'publicada' => $f['publicada'],
-                    'sem-medicao' => $f['sem_saude'], 'pausada' => $f['pausada'], default => true,
+                    'problema' => $f['tem_problema'],
+                    'publicada' => $f['no_catalogo_comercial'] && $f['publicada'],
+                    'sem-medicao' => $f['sem_saude'], 'pausada' => $f['pausada'],
+                    'login' => $f['requer_autenticacao'],
+                    'instavel' => $f['status']?->status === IntegracaoStatus::STATUS_DEGRADADO && ! $f['pausada'],
+                    'no-ar' => $f['status']?->status === IntegracaoStatus::STATUS_OPERACIONAL && ! $f['pausada'],
+                    default => true,
                 };
         })->values();
         $pagina = max(1, $request->integer('page', 1));
-        $fontesPagina = new \Illuminate\Pagination\LengthAwarePaginator($filtradas->forPage($pagina, 25)->values(), $filtradas->count(), 25, $pagina, ['path' => $request->url(), 'query' => $request->query()]);
+        $fontesPagina = new \Illuminate\Pagination\LengthAwarePaginator($filtradas->forPage($pagina, 25)->values(), $filtradas->count(), 25, $pagina, ['path' => $request->url(), 'query' => $request->only(['q', 'estado'])]);
 
-        $data = array_merge($this->dadosDoForm(), [
+        return array_merge($this->dadosDoForm(), [
             'grupos' => $grupos,
+            'comProblema' => $fontes->filter(fn ($fonte) => $fonte['tem_problema']),
             'fontesPagina' => $fontesPagina,
             'fonteSelecionada' => $fontes->firstWhere('chave', $request->query('fonte')),
             'saudeAtiva' => (bool) config('consultas.saude.ativo', true),
             'resumo' => $this->resumo($grupos, $statuses),
         ]);
-
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
     }
 
     /**
@@ -193,7 +214,7 @@ class AdminFontesController extends Controller
 
             $this->editor->automatizar($integracao, (int) Auth::id());
 
-            return redirect()->route('app.admin.fontes.index', $this->retornoConsole($request, $chave))
+            return $this->redirecionarDepoisDeSalvar($request, $chave)
                 ->with('status', "{$integracao->nome} voltou ao controle automático.");
         }
 
@@ -215,8 +236,29 @@ class AdminFontesController extends Controller
             $this->editor->limiares($integracao, (array) ($dados['limiares'] ?? []));
         }
 
-        return redirect()->route('app.admin.fontes.index', $this->retornoConsole($request, $chave))
+        return $this->redirecionarDepoisDeSalvar($request, $chave)
             ->with('status', \App\Support\NomeFonte::de($chave).' atualizada.');
+    }
+
+    private function redirecionarDepoisDeSalvar(Request $request, string $chave): \Illuminate\Http\RedirectResponse
+    {
+        $novaTela = $request->input('_gaveta') === 'editar-fonte';
+        $parametros = $this->retornoConsole($request, $chave);
+
+        return $novaTela
+            ? redirect()->route('app.admin.fontes', $parametros + ['fonte' => $chave])
+            : redirect()->route('app.admin.fontes.index', $parametros);
+    }
+
+    private function retornoConsole(Request $request, string $chave): array
+    {
+        if (! $request->boolean('_console')) {
+            return [];
+        }
+
+        return ['fonte' => $chave, 'q' => mb_substr((string) $request->input('_retorno_q', ''), 0, 120),
+            'estado' => in_array($request->input('_retorno_estado'), array_keys(self::FILTROS), true) ? $request->input('_retorno_estado') : '',
+            'page' => max(1, min(100000, $request->integer('_retorno_page', 1)))];
     }
 
     /**
@@ -228,17 +270,6 @@ class AdminFontesController extends Controller
      *
      * @param  array<string, mixed>  $dados
      */
-    private function retornoConsole(Request $request, string $chave): array
-    {
-        if (! $request->boolean('_console')) {
-            return [];
-        }
-
-        return ['fonte' => $chave, 'q' => mb_substr((string) $request->input('_retorno_q', ''), 0, 120),
-            'estado' => in_array($request->input('_retorno_estado'), ['problema', 'publicada', 'sem-medicao', 'pausada'], true) ? $request->input('_retorno_estado') : '',
-            'page' => max(1, min(100000, $request->integer('_retorno_page', 1)))];
-    }
-
     private function salvarPrevisao(?IntegracaoStatus $integracao, string $chave, array $dados): ?IntegracaoStatus
     {
         if (! array_key_exists('previsao_disponibilidade_em', $dados)) {

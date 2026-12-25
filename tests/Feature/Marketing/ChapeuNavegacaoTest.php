@@ -79,7 +79,7 @@ it('produto, console e marketing dispensam a troca de visão', function () {
 });
 
 it('o console não repete os 6 grupos dentro da página', function () {
-    $html = actingAs($this->admin)->get('/app/admin/fontes')->assertOk()->getContent();
+    $html = actingAs($this->admin)->get('/app/admin/fontes/catalogo')->assertOk()->getContent();
 
     // A faixa de 1º nível saiu: quem lista os grupos é a sidebar. O 2º nível (telas do grupo) fica.
     expect($html)->not->toContain('aria-label="Seções do console administrativo"')

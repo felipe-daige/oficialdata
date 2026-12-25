@@ -1,6 +1,6 @@
 {{-- Quem fez, e de quem é a conta (21/10/2026): o membro age na conta do dono, e a linha guarda só o dono.
      `ator` nulo = não registrado; `semAutor` diz isso (nulo = não diz nada). --}}
-@php($_rota = fn ($id) => route('app.admin.consultas', array_filter(['aba' => ($aba ?? 'pedidos') === 'pedidos' ? null : $aba, 'user' => $id])))
+@php($_rota = fn ($id) => route('app.admin.consultas.trilha', array_filter(['aba' => ($aba ?? 'pedidos') === 'pedidos' ? null : $aba, 'user' => $id])))
 {{-- O plano da conta (do dono) vai na segunda linha: a linha do dono não cresce. --}}
 @php($_plano = ($planos ?? [])[$dono->id] ?? null)
 @if($ator !== null)

@@ -38,20 +38,12 @@ class AdminNotasFiscaisController extends Controller
 
     public function index(Request $request)
     {
-        $q = trim((string) $request->query('q', ''));
-        $digitos = Documento::normalizar($q);
+        return $this->adminView('autenticado.admin.notas-fiscais.index', $this->dados($request));
+    }
 
-        $pagamentos = MercadoPagoPayment::with('user')
-            ->where('gateway', MercadoPagoPayment::GATEWAY_ASAAS)
-            ->where('status', MercadoPagoPayment::STATUS_APPROVED)
-            ->when($q !== '', fn ($query) => $query->whereHas('user', function ($u) use ($q, $digitos) {
-                $u->where('name', 'ilike', "%{$q}%")
-                    ->orWhere('email', 'ilike', "%{$q}%")
-                    ->when(strlen($digitos) >= 5, fn ($d) => $d->orWhere('cnpj', 'like', "%{$digitos}%")->orWhere('cpf', 'like', "%{$digitos}%"));
-            }))
-            ->orderByDesc('id')
-            ->limit(100)
-            ->get();
+    public function dados(Request $request): array
+    {
+        $q = trim((string) $request->query('q', ''));
 
         // Asaas fora não pode esconder os pagamentos: a lista do banco segue, sem a coluna de nota.
         $notas = [];
@@ -62,17 +54,39 @@ class AdminNotasFiscaisController extends Controller
             $notasIndisponiveis = true;
         }
 
-        return $this->adminView('autenticado.admin.notas-fiscais.index', [
+        return [
             'q' => $q,
-            'pagamentos' => $pagamentos,
+            'pagamentos' => $this->pagamentos($q),
             'notas' => $notas,
             'porPagamento' => $this->emissor->indexarPorPagamento($notas),
             'notasIndisponiveis' => $notasIndisponiveis,
             'situacoes' => self::SITUACOES,
-        ]);
+        ];
+    }
+
+    public function pagamentos(string $q = '', int $limite = 100): \Illuminate\Database\Eloquent\Collection
+    {
+        $digitos = Documento::normalizar($q);
+
+        return MercadoPagoPayment::with('user')
+            ->where('gateway', MercadoPagoPayment::GATEWAY_ASAAS)
+            ->where('status', MercadoPagoPayment::STATUS_APPROVED)
+            ->when($q !== '', fn ($query) => $query->whereHas('user', function ($u) use ($q, $digitos) {
+                $u->where('name', 'ilike', "%{$q}%")
+                    ->orWhere('email', 'ilike', "%{$q}%")
+                    ->when(strlen($digitos) >= 5, fn ($d) => $d->orWhere('cnpj', 'like', "%{$digitos}%")->orWhere('cpf', 'like', "%{$digitos}%"));
+            }))
+            ->orderByDesc('id')
+            ->limit($limite)
+            ->get();
     }
 
     public function emitir(int $pagamento)
+    {
+        return $this->adminView('autenticado.admin.notas-fiscais.emitir', $this->dadosEmissao($pagamento));
+    }
+
+    public function dadosEmissao(int $pagamento): array
     {
         $p = $this->pagamentoEmissivel($pagamento);
 
@@ -86,7 +100,7 @@ class AdminNotasFiscaisController extends Controller
             $aviso = EmissaoRecusada::doAsaas($e)->getMessage();
         }
 
-        return $this->adminView('autenticado.admin.notas-fiscais.emitir', [
+        return [
             'pagamento' => $p,
             'tomador' => $tomador,
             'notaAtiva' => $notaAtiva,
@@ -97,7 +111,7 @@ class AdminNotasFiscaisController extends Controller
                 ($p->credited_at ?? $p->created_at)->timezone('America/Sao_Paulo')->format('d/m/Y'),
                 $p->mp_payment_id,
             ),
-        ]);
+        ];
     }
 
     public function conferir(Request $request, ConferenciaTomador $conferencia)
@@ -136,7 +150,7 @@ class AdminNotasFiscaisController extends Controller
 
         $situacao = self::SITUACOES[$nota['status'] ?? ''][0] ?? ($nota['status'] ?? 'sem situação');
 
-        return redirect('/app/admin/notas-fiscais')->with('sucesso', trim(
+        return redirect()->route($request->input('_gaveta') === 'emitir-nota' ? 'app.admin.dinheiro' : 'app.admin.notas-fiscais.index')->with('sucesso', trim(
             'Nota emitida para o pagamento #'.$p->id.'. Situação: '.mb_strtolower($situacao).'. '
             .'A prefeitura costuma autorizar em até 2 minutos; recarregue para ver o número e o PDF. '
             .($nota['aviso'] ?? '')

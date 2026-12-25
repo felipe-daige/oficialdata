@@ -3,6 +3,7 @@
 namespace App\Services\Admin;
 
 use App\Models\CertidaoPedido;
+use App\Models\ConsultaLote;
 use App\Models\PesquisaPreviaPedido;
 use App\Services\Consultas\CaminhoDiretoResolver;
 use App\Services\Consultas\Contracts\FonteAtendimentoAssistido;
@@ -141,14 +142,17 @@ class TrilhaConsultasService
             ORDER BY max(r.consultado_em) DESC NULLS LAST, l.id DESC", $bind);
 
         $loteIds = array_map(fn ($r) => (int) $r->id, $registros);
-        $desfechos = $this->desfechosPorLote($filtros, $loteIds);
+        // "Com falha" escolhe QUAIS pedidos aparecem, não o que se conta dentro deles: com o filtro
+        // nos desfechos, o pedido de 10 fontes com 1 falha leria "Falhou" em vez de falha parcial.
+        $desfechos = $this->desfechosPorLote(array_diff_key($filtros, ['falha' => true]), $loteIds);
         $custos = $this->custoDoProvedor($loteIds);
         $estornos = $this->estornosPorLote($loteIds);
         $bonus = $this->bonusPorLote($loteIds);
         $internos = array_flip($this->lotesInternos($loteIds));
         $nacionais = $this->nacionais($registros);
         // Filtro de LINHA aberto: o que sobrou dentro do pedido não é o pedido inteiro.
-        $recortado = array_filter(array_intersect_key($filtros, array_flip(['fonte', 'status', 'codigo'])), 'filled') !== [];
+        $recortado = array_filter(array_intersect_key($filtros, array_flip(['fonte', 'status', 'codigo'])), 'filled') !== []
+            || ! empty($filtros['falha']);
 
         $itens = collect($registros)->map(fn ($r) => $this->montarCabecalho(
             $r,
@@ -845,6 +849,11 @@ class TrilhaConsultasService
             $bind['lote'] = (int) $filtros['lote'];
         }
 
+        if (($filtros['origem'] ?? null) === ConsultaLote::ORIGEM_API) {
+            $where[] = 'l.origem = :origem';
+            $bind['origem'] = ConsultaLote::ORIGEM_API;
+        }
+
         $filtro = implode(' AND ', $where);
 
         $registros = DB::select("
@@ -1146,6 +1155,21 @@ class TrilhaConsultasService
             $where[] = 'x.codigo = :codigo';
             $bind['codigo'] = (int) $filtros['codigo'];
         }
+        if (($filtros['origem'] ?? null) === ConsultaLote::ORIGEM_API) {
+            $where[] = 'l.origem = :origem';
+            $bind['origem'] = ConsultaLote::ORIGEM_API;
+        }
+        // Recortes do admin novo (Hoje, 7 dias): instante UTC já calculado no PHP pelo dia de
+        // São Paulo, comparado com a criação do pedido, a mesma régua da contagem dos chips.
+        if (filled($filtros['desde'] ?? null)) {
+            $where[] = 'l.created_at >= :desde';
+            $bind['desde'] = (string) $filtros['desde'];
+        }
+        // "Com falha": só as fontes que falharam, temporária, permanente ou recusada.
+        if (! empty($filtros['falha'])) {
+            $where[] = "x.status IN ('fatal', 'retry', 'erro_participante')";
+        }
+
         if (filled($filtros['status'] ?? null)) {
             $where[] = 'x.status = :status';
             $bind['status'] = (string) $filtros['status'];
@@ -1168,8 +1192,9 @@ class TrilhaConsultasService
         if (filled($filtros['q'] ?? null)) {
             // Documento OU nome do alvo OU e-mail do dono. O documento é comparado só por dígito: o
             // operador cola o CNPJ formatado que o cliente mandou por e-mail, e o banco guarda cru.
-            $where[] = '(x.alvo_documento LIKE :qdoc OR x.alvo_nome ILIKE :qnome OR u.email ILIKE :qnome)';
-            $bind['qdoc'] = '%'.Documento::normalizar((string) $filtros['q']).'%';
+            $where[] = '(x.alvo_documento LIKE :qdoc OR x.alvo_nome ILIKE :qnome OR u.email ILIKE :qnome OR u.name ILIKE :qnome)';
+            $documento = Documento::normalizar((string) $filtros['q']);
+            $bind['qdoc'] = $documento === '' ? null : '%'.$documento.'%';
             $bind['qnome'] = '%'.$filtros['q'].'%';
         }
 

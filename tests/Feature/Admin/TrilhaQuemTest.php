@@ -72,7 +72,7 @@ test('a lista de monitorados diz quem ativou, e a conta de quem', function () {
         ->and((int) $lista[$antigo->id]->ator_id)->toBe($this->membro->id)
         ->and($lista[$semRegistro->id]->ator_id)->toBeNull();
 
-    $html = $this->actingAs($this->admin)->get('/app/admin/consultas?aba=processos')->assertOk()->getContent();
+    $html = $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?aba=processos')->assertOk()->getContent();
     preg_match('/data-monitoramento-alvo="processo:'.$doMembro->id.'".*?data-col="quem"[^>]*>(.*?)<\/td>/s', $html, $m);
     expect(preg_replace('/\s+/', ' ', strip_tags($m[1] ?? '')))->toContain('Cecília Assento')->toContain('membro · conta de Mariana Titular');
     preg_match('/data-monitoramento-alvo="processo:'.$semRegistro->id.'".*?data-col="quem"[^>]*>(.*?)<\/td>/s', $html, $m);
@@ -87,7 +87,7 @@ test('fora de pedido diz quem pediu pela atividade da conta no momento da chamad
     DB::table('account_activity_logs')->insert(['account_id' => $this->conta->id, 'actor_user_id' => $this->membro->id,
         'acao' => 'pagina_vista', 'detalhes' => json_encode(['metodo' => 'GET']), 'created_at' => '2026-10-20 15:00:20']);
 
-    $this->actingAs($this->admin)->get('/app/admin/consultas?aba=fora&de=2026-10-20&ate=2026-10-20')->assertOk()
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?aba=fora&de=2026-10-20&ate=2026-10-20')->assertOk()
         ->assertSeeText('Cecília Assento')->assertSeeText('membro · conta de Mariana Titular');
 });
 
@@ -97,6 +97,6 @@ test('na linha do pedido, quem pediu e a tela vêm antes do alvo', function () {
         new \App\Services\Consultas\Dto\ResultadoFonte(chave: 'cnd_federal', dados: ['cnd_federal' => ['status' => 'REGULAR'], 'consultas_realizadas' => ['cnd_federal']],
             status: 'sucesso', custoCreditos: 0.40, billable: true, codigo: 200));
 
-    $this->actingAs($this->admin)->get('/app/admin/consultas')->assertOk()
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha')->assertOk()
         ->assertSeeInOrder(['data-col="quando"', 'data-col="quem"', 'via ', 'data-col="pedido"'], false);
 });
