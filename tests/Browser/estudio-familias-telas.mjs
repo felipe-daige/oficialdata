@@ -378,6 +378,8 @@ async function testar(width, tema, familia, variante) {
         await g.locator("[data-arte] > svg").first().waitFor();
         assert.equal(await g.locator("[data-arte] > svg").count(), await g.locator("[data-arte]").count());
         assert.equal(await g.locator("svg.ilustraFamilia").count(), 0);
+        // O lugar tem o tamanho do desenho antes de ele chegar.
+        assert.deepEqual(await g.locator(".arteResultado > .arteFamilia").evaluate(el => [el.offsetWidth, el.offsetHeight]), [50, 42]);
         assert.equal(await g.locator(".passo[data-tela]").getAttribute("data-tela"), "resultado:" + familia);
         await conferir(variante === "Vazio" ? "vazio" : "resultado");
         if (familia === "vinculos") {

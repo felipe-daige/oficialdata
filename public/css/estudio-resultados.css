@@ -223,8 +223,14 @@
   --fundo-arte: #1c2a44;
   --detalhe-arte: #f5b04e;
 }
-/* O lugar do desenho não entra no leiaute: o SVG se comporta como filho direto. */
-.gaveta .arteFamilia { display: contents; }
+/* O lugar já tem o tamanho do desenho: nada se mexe quando o SVG chega. */
+.gaveta .arteFamilia { display: grid; flex: none; place-items: center; }
+.gaveta .arteResultado > .arteFamilia { width: 50px; height: 42px; }
+.gaveta .prazoDocumento > .arteFamilia { width: 92px; height: 77px; }
+@media (prefers-reduced-motion: no-preference) {
+  .gaveta [data-arte] > svg { animation: arte-entra .2s ease; }
+}
+@keyframes arte-entra { from { opacity: 0; } }
 .gaveta .arteResultado > .arteFamilia > svg {
   width: 50px;
   height: 42px;
@@ -979,7 +985,7 @@
   .gaveta .passo:has(.resultadoMatricula) { padding-block: 0 8px; }
   .gaveta .resultadoMatricula { gap: 8px; }
   .gaveta .resultadoMatricula .arteResultado { width: 46px; height: 46px; border-radius: 12px; }
-  .gaveta .resultadoMatricula .arteResultado > .arteFamilia > svg { width: 39px; height: 34px; }
+  .gaveta .resultadoMatricula .arteResultado > :is(.arteFamilia, .arteFamilia > svg) { width: 39px; height: 34px; }
   .gaveta .resultadoMatricula .cartaoResultado header { padding-block: 5px; }
   .gaveta .donosMatricula .linhaFonte { padding-block: 4px; }
   .gaveta .onusMatricula dl { padding-top: 6px; }
