@@ -1,0 +1,257 @@
+<?php
+
+use App\Models\Cliente;
+use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
+use App\Models\User;
+use App\Services\Accounts\AccountService;
+use App\Services\Investigacao\ResultadoPorPessoa;
+use App\Support\AccountContext;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+beforeEach(function () {
+    Http::preventStrayRequests();
+    Storage::fake('local');
+    $this->titular = User::factory()->create(['is_admin' => true]);
+    $this->actingAs($this->titular);
+    $membro = app(AccountService::class)->ensureForOwner($this->titular);
+    app()->instance(AccountContext::class, new AccountContext($this->titular, $this->titular, $membro->account, $membro));
+});
+
+/** Lote concluído, um resultado por linha, na ordem dada. */
+function resultadoPorPessoaLote(int $u, array $fontes, array $linhas): ConsultaLote
+{
+    $lote = ConsultaLote::create(['user_id' => $u, 'status' => 'concluido', 'total_participantes' => count($linhas),
+        'fontes_selecionadas' => $fontes]);
+    foreach ($linhas as $linha) {
+        ConsultaResultado::forceCreate($linha + ['consulta_lote_id' => $lote->id, 'status' => 'sucesso', 'consultado_em' => now()]);
+    }
+
+    return $lote;
+}
+
+function resultadoPorPessoaProcesso(string $polo, int $n): array
+{
+    return ['numero_cnj' => sprintf('%07d-45.2025.8.26.0100', $n), 'classe' => 'Procedimento Comum Cível',
+        'tribunal' => 'TJSP', 'orgao_julgador' => '2ª Vara Cível', 'data_distribuicao' => '2025-02-01', 'polo' => $polo];
+}
+
+function resultadoPorPessoaProtesto(): array
+{
+    return ['registros' => [['cartorio' => '1º Tabelionato de Campinas', 'cidade' => 'Campinas', 'uf' => 'SP',
+        'data_protesto' => '2025-03-10', 'valor_protestado' => 'R$ 2.300,00']], 'total_registros' => 1];
+}
+
+it('agrupa por pessoa_id, depois documento, depois resultado', function () {
+    $u = $this->titular->id;
+    $pessoa = DB::table('pessoas')->insertGetId(['user_id' => $u, 'documento' => '11144477735', 'nome' => 'Ana Exemplo']);
+    $lote = resultadoPorPessoaLote($u, ['protestos'], [
+        ['pessoa_id' => $pessoa, 'resultado_dados' => ['protestos' => ['registros' => []]]],
+        ['alvo_documento' => '529.982.247-25', 'resultado_dados' => ['protestos' => ['registros' => []]]],
+        ['resultado_dados' => ['protestos' => ['registros' => []]]],
+    ]);
+    $semNada = $lote->resultados()->orderByDesc('id')->value('id');
+    $servico = app(ResultadoPorPessoa::class);
+
+    expect(array_keys($servico->agrupar($lote)))->toBe(['p:'.$pessoa, 'd:52998224725', 'r:'.$semNada])
+        ->and(array_column($servico->ler($lote)['pessoas'], 'chave'))->toBe(['p:'.$pessoa, 'd:52998224725', 'r:'.$semNada]);
+});
+
+it('protesto com registro vira achado de restrição', function () {
+    $lote = resultadoPorPessoaLote($this->titular->id, ['protestos'], [
+        ['alvo_documento' => '52998224725', 'resultado_dados' => ['protestos' => resultadoPorPessoaProtesto()]],
+    ]);
+
+    $p = app(ResultadoPorPessoa::class)->ler($lote)['pessoas'][0];
+
+    expect($p['achados'][0]['tom'])->toBe('restricao')
+        ->and($p['achados'][0]['selo'])->toBe('Consta')
+        ->and($p['nivel'])->toBe('restricao');
+});
+
+it('processo só vira achado quando a pessoa é ré', function () {
+    $lote = resultadoPorPessoaLote($this->titular->id, ['tjsp_esaj_primeiro_grau'], [
+        ['alvo_documento' => '52998224725', 'resultado_dados' => ['tjsp_esaj_primeiro_grau' => ['registros' => [
+            resultadoPorPessoaProcesso('Passivo', 1), resultadoPorPessoaProcesso('Passivo', 2), resultadoPorPessoaProcesso('Ativo', 3),
+        ]]]],
+    ]);
+
+    $p = app(ResultadoPorPessoa::class)->ler($lote)['pessoas'][0];
+
+    expect($p['achados'])->toHaveCount(2)
+        ->and(array_column($p['achados'], 'selo'))->toBe(['Parte ré', 'Parte ré'])
+        ->and($p['veredito'])->toBe('Parte ré em 2 processos')
+        ->and($p['achados'][0])->toMatchArray(['titulo' => 'Procedimento Comum Cível', 'frase' => 'TJSP, 2ª Vara Cível',
+            'data' => '01/02/2025', 'ref' => '0000001-45.2025.8.26.0100', 'tom' => 'alerta', 'assunto' => 'processos']);
+});
+
+it('corta em 10 processos e soma o resto', function () {
+    $processos = array_map(fn ($n) => resultadoPorPessoaProcesso('Passivo', $n), range(1, 13));
+    $lote = resultadoPorPessoaLote($this->titular->id, ['tjsp_esaj_primeiro_grau'], [
+        ['alvo_documento' => '52998224725', 'resultado_dados' => ['tjsp_esaj_primeiro_grau' => ['registros' => $processos]]],
+    ]);
+
+    $p = app(ResultadoPorPessoa::class)->ler($lote)['pessoas'][0];
+    $ultimo = end($p['achados']);
+
+    expect($p['achados'])->toHaveCount(11)
+        ->and($ultimo['mais'])->toBe(3)
+        ->and($ultimo['titulo'])->toBe('E mais 3 processos')
+        ->and($ultimo['chave'])->toBe('tjsp_esaj_primeiro_grau')
+        ->and($p['veredito'])->toBe('Parte ré em 13 processos')
+        ->and($p['contagem']['achados'])->toBe(13);
+});
+
+it('falha e sem emissão nunca são achado', function () {
+    $lote = resultadoPorPessoaLote($this->titular->id, ['cnd_federal', 'protestos'], [
+        ['alvo_documento' => '52998224725', 'resultado_dados' => [
+            '_fontes_meta' => ['protestos' => ['status' => 'ERRO']],
+            'cnd_federal' => ['status_consulta' => 'INDETERMINADO'],
+            'protestos' => resultadoPorPessoaProtesto(),
+        ]],
+    ]);
+
+    $p = app(ResultadoPorPessoa::class)->ler($lote)['pessoas'][0];
+
+    expect($p['achados'])->toBe([])
+        ->and($p['contagem']['sem_resposta'])->toBe(2)
+        ->and($p['veredito'])->toBe('Nada de atenção, 2 fontes sem resposta');
+});
+
+it('imóvel encontrado sem restrição não é achado', function () {
+    $imovel = fn ($n) => ['matricula' => (string) (4520 + $n), 'cartorio' => '2º Registro de Imóveis de Campinas', 'uf' => 'SP', 'cidade' => 'Campinas'];
+    $lote = resultadoPorPessoaLote($this->titular->id, ['pesquisa_previa_bens'], [
+        ['alvo_documento' => '52998224725', 'resultado_dados' => ['pesquisa_previa_bens' => ['registros' => array_map($imovel, [1, 2, 3])]]],
+    ]);
+
+    $p = app(ResultadoPorPessoa::class)->ler($lote)['pessoas'][0];
+
+    expect($p['achados'])->toBe([])
+        ->and($p['nivel'])->toBe('limpo')
+        ->and($p['veredito'])->toBe('Nada de atenção na 1 fonte')
+        ->and($p['assuntos'][0]['fontes'][0]['fato'])->toBe('3 Imóveis')
+        ->and($p['assuntos'][0]['fontes'][0]['itens'])->toHaveCount(3)->each->toBeString();
+});
+
+it('veículo com renajud vira achado de alerta', function () {
+    $lote = resultadoPorPessoaLote($this->titular->id, ['veicular_proprietario_atual'], [
+        ['alvo_documento' => '52998224725', 'resultado_dados' => ['veicular_proprietario_atual' => ['registros' => [
+            ['placa' => 'ABC1D23', 'modelo' => 'Fiat Uno', 'renajud' => 'Sim'],
+            ['placa' => 'XYZ9A87', 'modelo' => 'VW Gol', 'renajud' => 'Não'],
+        ]]]],
+    ]);
+
+    $p = app(ResultadoPorPessoa::class)->ler($lote)['pessoas'][0];
+
+    expect($p['achados'])->toHaveCount(1)
+        ->and($p['achados'][0]['tom'])->toBe('alerta')
+        ->and($p['achados'][0]['selo'])->toBe('Renajud')
+        ->and($p['achados'][0]['ref'])->toBe('ABC1D23')
+        ->and($p['nivel'])->toBe('alerta');
+});
+
+it('manchete conta os achados do lote', function () {
+    $u = $this->titular->id;
+    $servico = app(ResultadoPorPessoa::class);
+    $processos = array_map(fn ($n) => resultadoPorPessoaProcesso('Passivo', $n), range(1, 3));
+    $dois = resultadoPorPessoaLote($u, ['tjsp_esaj_primeiro_grau', 'protestos'], [
+        ['alvo_documento' => '52998224725', 'resultado_dados' => ['tjsp_esaj_primeiro_grau' => ['registros' => $processos]]],
+        ['alvo_documento' => '11144477735', 'resultado_dados' => ['protestos' => resultadoPorPessoaProtesto()]],
+    ]);
+    $limpo = resultadoPorPessoaLote($u, ['protestos'], [
+        ['alvo_documento' => '52998224725', 'resultado_dados' => ['protestos' => ['registros' => []]]],
+    ]);
+    $um = resultadoPorPessoaLote($u, ['protestos'], [
+        ['alvo_documento' => '52998224725', 'resultado_dados' => ['protestos' => resultadoPorPessoaProtesto()]],
+    ]);
+
+    $lido = $servico->ler($dois);
+
+    expect($lido['lote']['manchete'])->toBe('4 pontos de atenção')
+        ->and($lido['lote']['achados'])->toBe(4)
+        ->and($lido['lote']['apoio'])->toBe('Consulta nº '.number_format($dois->id, 0, ',', '.').', 2 pessoas, 2 fontes')
+        ->and($servico->ler($limpo)['lote']['manchete'])->toBe('Nada de atenção')
+        ->and($servico->ler($limpo)['lote']['apoio'])->toBe('Consulta nº '.number_format($limpo->id, 0, ',', '.').', 1 pessoa, 1 fonte')
+        ->and($servico->ler($um)['lote']['manchete'])->toBe('1 ponto de atenção');
+});
+
+it('fonte repetida na mesma pessoa vira uma linha e vence a concluída', function () {
+    $lote = resultadoPorPessoaLote($this->titular->id, ['protestos'], [
+        ['alvo_documento' => '52998224725', 'consultado_em' => now()->subHour(), 'resultado_dados' => ['protestos' => resultadoPorPessoaProtesto()]],
+        ['alvo_documento' => '52998224725', 'resultado_dados' => ['_fontes_meta' => ['protestos' => ['status' => 'ERRO']], 'protestos' => []]],
+    ]);
+
+    $lido = app(ResultadoPorPessoa::class)->ler($lote);
+    $fontes = collect($lido['pessoas'][0]['assuntos'])->pluck('fontes')->collapse();
+
+    expect($lido['pessoas'])->toHaveCount(1)
+        ->and($fontes->pluck('chave')->all())->toBe(['protestos'])
+        ->and($fontes->first()['estado'])->toBe('Consta')
+        ->and($lido['pessoas'][0]['contagem'])->toBe(['fontes' => 1, 'achados' => 1, 'sem_resposta' => 0]);
+});
+
+it('alvo sem documento usa o rótulo do alvo', function () {
+    $lote = resultadoPorPessoaLote($this->titular->id, ['veicular_proprietario_atual'], [
+        ['resultado_dados' => ['_alvo_contexto' => ['placa' => 'ABC1D23'],
+            'veicular_proprietario_atual' => ['registros' => [['placa' => 'ABC1D23', 'modelo' => 'Fiat Uno']]]]],
+    ]);
+    $id = $lote->resultados()->value('id');
+
+    $p = app(ResultadoPorPessoa::class)->ler($lote)['pessoas'][0];
+
+    expect($p['chave'])->toBe('r:'.$id)
+        ->and($p['pessoa_id'])->toBeNull()
+        ->and($p['nome'])->toBeNull()
+        ->and($p['documento'])->toBeNull()
+        ->and($p['rotulo'])->toBe('Placa ABC1D23');
+});
+
+it('cartório no documento da empresa própria não vira pessoa', function () {
+    $u = $this->titular->id;
+    $propria = Cliente::create(['user_id' => $u, 'tipo_pessoa' => 'PJ', 'documento' => '11222333000181',
+        'razao_social' => 'Escritório Exemplo Ltda', 'is_empresa_propria' => true]);
+    $lote = resultadoPorPessoaLote($u, ['registradores_matricula'], [
+        ['cliente_id' => $propria->id, 'alvo_documento' => '11222333000181', 'resultado_dados' => [
+            '_alvo_contexto' => ['documento' => '11222333000181', 'imovel_matricula' => '4521', 'imovel_cartorio' => '2', 'imovel_uf' => 'SP'],
+            'registradores_matricula' => ['status' => 'Emitida', 'dados' => ['cartorio' => '2º Registro de Imóveis']],
+        ]],
+    ]);
+    $resultado = $lote->resultados()->first();
+
+    $p = app(ResultadoPorPessoa::class)->ler($lote)['pessoas'][0];
+
+    expect($resultado->pessoa_id)->not->toBeNull()
+        ->and($p['chave'])->toBe('r:'.$resultado->id)
+        ->and($p['pessoa_id'])->toBeNull()
+        ->and($p['nome'])->toBeNull()
+        ->and($p['rotulo'])->toBe('Matrícula 4521, 2º RI, SP');
+});
+
+it('ordena pessoas por gravidade', function () {
+    $lote = resultadoPorPessoaLote($this->titular->id, ['protestos'], [
+        ['alvo_documento' => '11144477735', 'resultado_dados' => ['protestos' => ['registros' => []]]],
+        ['alvo_documento' => '52998224725', 'resultado_dados' => ['protestos' => resultadoPorPessoaProtesto()]],
+    ]);
+
+    $pessoas = app(ResultadoPorPessoa::class)->ler($lote)['pessoas'];
+
+    expect(array_column($pessoas, 'chave'))->toBe(['d:52998224725', 'd:11144477735'])
+        ->and(array_column($pessoas, 'nivel'))->toBe(['restricao', 'limpo']);
+});
+
+it('assuntos seguem a ordem da ficha', function () {
+    $lote = resultadoPorPessoaLote($this->titular->id, ['tjsp_esaj_primeiro_grau', 'protestos'], [
+        ['alvo_documento' => '52998224725', 'resultado_dados' => [
+            'tjsp_esaj_primeiro_grau' => ['registros' => [resultadoPorPessoaProcesso('Ativo', 1)]],
+            'protestos' => resultadoPorPessoaProtesto(),
+        ]],
+    ]);
+
+    $p = app(ResultadoPorPessoa::class)->ler($lote)['pessoas'][0];
+
+    expect(array_column($p['assuntos'], 'chave'))->toBe(['protestos', 'processos']);
+});

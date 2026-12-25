@@ -232,21 +232,10 @@ final class Ficha
         };
     }
 
-    /** A última resposta concluída de cada fonte vence; sem ela, a última tentativa. */
     private static function fontes(array $historico, bool $pj, int $conta): array
     {
-        $escolhidas = [];
-        foreach ($historico as $h) {
-            $chave = $h['chave'] ?? null;
-            if (! is_string($chave)) {
-                continue;
-            }
-            if (! isset($escolhidas[$chave]) || ($escolhidas[$chave]['estado'] !== 'Consultado' && ($h['estado'] ?? '') === 'Consultado')) {
-                $escolhidas[$chave] = $h;
-            }
-        }
         $porAssunto = [];
-        foreach ($escolhidas as $chave => $h) {
+        foreach (self::escolherRespostas($historico) as $chave => $h) {
             if (! $r = self::resultadoDaFonte($chave, $h)) {
                 continue;
             }
@@ -260,6 +249,28 @@ final class Ficha
         }
 
         return $porAssunto;
+    }
+
+    /**
+     * Uma linha de histórico por fonte, a mais recente primeiro: a última resposta concluída vence;
+     * sem ela, a última tentativa. O PDF da ficha e a gaveta do Estúdio escolhem por aqui.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public static function escolherRespostas(array $historico): array
+    {
+        $escolhidas = [];
+        foreach ($historico as $h) {
+            $chave = $h['chave'] ?? null;
+            if (! is_string($chave)) {
+                continue;
+            }
+            if (! isset($escolhidas[$chave]) || ($escolhidas[$chave]['estado'] !== 'Consultado' && ($h['estado'] ?? '') === 'Consultado')) {
+                $escolhidas[$chave] = $h;
+            }
+        }
+
+        return $escolhidas;
     }
 
     /**
