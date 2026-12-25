@@ -383,14 +383,17 @@ it('lê o resumo sem materializar a rede e edita notas sem perder o quadro', fun
     $url = ESTUDIO.'/resumo/'.$id;
     $quadro = ESTUDIO.'/caso/'.$id;
     DB::enableQueryLog();
-    // A tela do caso pede a leitura. A marca cria o painel sem mudar a revisão.
-    $response = $this->getJson($url.'?leitura=1')->assertOk()->assertJsonPath('revisao', 0)
+    // Sem pedir a leitura, a resposta é leve e nada é gravado.
+    $response = $this->getJson($url)->assertOk()->assertJsonPath('revisao', 0)
         ->assertJsonMissingPath('rede')->assertJsonMissingPath('historico')->assertJsonCount(0, 'fichas');
     expect($response->headers->get('Cache-Control'))->toContain('private', 'no-store')
         ->and(collect(DB::getQueryLog())->pluck('query')->implode(' '))->not->toContain(
             'for update', 'pessoa_origens', 'investigacao_relacoes', 'consulta_resultados', 'bens_encontrados'
         );
     DB::disableQueryLog();
+    // A tela do caso pede a leitura. A marca cria o painel sem mudar a revisão.
+    $this->assertDatabaseCount('investigacao_painel', 0);
+    $this->getJson($url.'?leitura=1')->assertOk()->assertJsonPath('revisao', 0)->assertJsonPath('leitura.raiz.tipo', 'PF');
     $this->assertDatabaseCount('investigacao_painel', 1);
     $this->assertDatabaseHas('investigacao_painel', ['investigacao_id' => $id, 'user_id' => $u, 'revisao' => 0]);
     $this->putJson($quadro, ['resumo' => true, 'layout' => ['tarefa' => 'Ligar'], 'revisao' => 0])->assertOk();

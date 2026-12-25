@@ -305,12 +305,16 @@ origem. `montar()` entrega os dados das folhas, os anexos e os `fatos` que a IA 
 - A tela do Resumo do Caso lê a mesma leitura por `LeituraDoCaso::resumo()` (perguntas na ordem do motivo, conclusão,
   linha, pedidos na origem e bens) e `linhaInteira()` (todos os fatos). "Bem Livre Achado" só conta imóvel com
   matrícula lida que mostra o devedor como dono e sem ônus, ou veículo de cadastro oficial sem restrição.
+  A tela recebe os textos inteiros (o corte por largura é só da folha) e o resumo não afirma além da prova: zero só
+  quando a fonte respondeu, e "réu" só com o papel publicado. O Estúdio a pede por
+  `GET estudio/resumo/{id}?leitura=1`, que calcula o "Novo" pelo visto anterior de quem lê antes de gravar o novo;
+  o valor da dívida informado na tela (`investigacao_painel.layout.valor_divida`) aparece só nela, não no PDF.
 - Imóvel rural (CAR, SIGEF, CCIR, CIB) tem pergunta própria, fora das listas de motivo.
 - Tetos: 12 pessoas lidas, 40 comprovantes anexados (o excesso vira "Recortado" na folha 1, "Fim do Recorte, N de M"
   depois da tabela e uma lacuna), 6 respostas, 3 linhas de atenção, 6 pessoas na tabela (3 com a síntese da IA),
   5 bens, 5 eventos (execução e transferência sempre entram), 4 lacunas e 3 pessoas nomeadas na tabela de anexos
   mais "Demais Comprovantes".
-- "Valor Cobrado" do desenho virou "Última Consulta": o caso não guarda o valor da dívida.
+- "Valor Cobrado" do desenho virou "Última Consulta": o PDF não imprime o valor da dívida.
 - Leitura com IA (`LeituraAssistida`): desmarcada por padrão. A IA recebe só os `fatos`, com referência de folha ou
   comprovante, e devolve síntese, hipóteses (com "Não Afirma") e passos. Frase com número fora dos fatos cai; o
   dossiê nunca. O pedido para em `revisao`; a revisão confere de novo os números (erro volta para quem revisa) e
