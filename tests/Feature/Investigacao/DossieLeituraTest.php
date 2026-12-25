@@ -25,6 +25,12 @@ function mudarLeitura(array $mudancas): void
     $m->update(['leitura' => $mudancas + $m->leitura]);
 }
 
+/** A matrícula segue (também) em nome do devedor. */
+function devedorEhDono(array $mudancas = []): void
+{
+    mudarLeitura($mudancas + ['proprietarios_atuais' => [['nome' => 'MARINA ALBUQUERQUE TELES', 'documento' => '123.456.789-09', 'ato' => 'R.1']]]);
+}
+
 function pecasDoCaso($caso): array
 {
     return app(DossieCaso::class)->leitura($caso);
@@ -38,7 +44,7 @@ function resultadoRaiz(array $dados): void
 }
 
 it('põe o ônus vigente da matrícula lida no que pede atenção, com a prova da leitura', function () {
-    mudarLeitura(['onus_vigentes' => [
+    devedorEhDono(['onus_vigentes' => [
         ['ato' => 'R.5', 'tipo' => 'hipoteca', 'data' => '10/01/2020'],
         ['ato' => 'R.6', 'tipo' => 'alienacao_fiduciaria', 'data' => '11/01/2020'],
     ]]);
@@ -57,7 +63,7 @@ it('avisa a venda depois da penhora como restrição, antes dos alertas e das in
     mudarLeitura(['onus_vigentes' => [['ato' => 'R.2', 'tipo' => 'penhora', 'data' => '10/01/2026']]]);
 
     $atencao = collect(pecasDoCaso($this->caso)['atencao']);
-    $venda = $atencao->firstWhere('titulo', 'Venda Depois da Penhora');
+    $venda = $atencao->firstWhere('titulo', 'Imóvel Saiu do Nome Dele Depois da Penhora');
 
     expect($venda['tom'])->toBe('restricao')
         ->and($venda['detalhe'])->toContain('Matrícula 48.213', 'R.3', 'R.2')
@@ -150,5 +156,55 @@ it('imprime o ônus, a venda depois da penhora e o imóvel rural no PDF', functi
     $pdf = $dossie->pdf($dossie->montar($this->caso));
     $texto = (new Symfony\Component\Process\Process(['pdftotext', '-raw', '-', '-']))->setInput($pdf)->mustRun()->getOutput();
 
-    expect(preg_replace('/\s+/u', ' ', $texto))->toContain('Venda Depois da Penhora', 'Imóvel Rural', '1 Imóvel Rural');
+    expect(preg_replace('/\s+/u', ' ', $texto))->toContain('Imóvel Saiu do Nome Dele Depois da Penhora', 'Imóvel Rural', '1 Imóvel Rural');
+});
+
+it('não tira do nome dele o imóvel de que ele ainda é dono', function () {
+    devedorEhDono(['onus_vigentes' => [['ato' => 'R.2', 'tipo' => 'penhora', 'data' => '10/01/2026']]]);
+
+    $pecas = pecasDoCaso($this->caso);
+    $bens = collect($pecas['bens']['lista']);
+    $titulos = collect($pecas['atencao'])->pluck('titulo');
+
+    expect($bens->where('grupo', 'saiu')->all())->toBe([])
+        ->and($bens->where('grupo', 'em_nome')->pluck('bem'))->toContain('48.213')
+        ->and($pecas['bens']['saiu'])->toBe(0)
+        ->and($pecas['bens']['imoveis'])->toBe(2)
+        // A venda de uma parte depois da penhora continua avisada, sem dizer que o imóvel saiu.
+        ->and($titulos)->toContain('Imóvel Transferido Depois da Penhora', 'O Imóvel 48.213 Tem Penhora')
+        ->not->toContain('Imóvel Saiu do Nome Dele Depois da Penhora');
+});
+
+it('não atribui a ele o ônus do comprador nem a venda entre terceiros', function () {
+    $cadeia = MatriculaLeitura::firstOrFail()->leitura['cadeia'];
+    $cadeia[] = ['ato' => 'R.1', 'data' => '01/03/2010', 'forma' => 'compra_e_venda',
+        'transmitentes' => [['nome' => 'PEDRO DE FORA', 'documento' => '111.444.777-35']],
+        'adquirentes' => [['nome' => 'MARINA ALBUQUERQUE TELES', 'documento' => '123.456.789-09']]];
+    mudarLeitura(['cadeia' => $cadeia,
+        'onus_vigentes' => [['ato' => 'R.4', 'tipo' => 'hipoteca', 'data' => '01/05/2026']],
+        'onus_cancelados' => [['ato' => 'R.0', 'tipo' => 'penhora', 'data' => '01/01/2009', 'data_cancelamento' => '01/01/2011']]]);
+
+    $titulos = collect(pecasDoCaso($this->caso)['atencao'])->pluck('titulo')->implode('|');
+
+    expect($titulos)->not->toContain('Hipoteca', 'Depois da Penhora');
+});
+
+it('não quebra quando dois ônus têm o mesmo ato ou ato vazio', function (string $ato) {
+    mudarLeitura(['onus_vigentes' => [
+        ['ato' => $ato, 'tipo' => 'penhora', 'data' => '10/01/2026'],
+        ['ato' => $ato, 'tipo' => 'hipoteca', 'data' => '11/01/2026'],
+    ]]);
+
+    expect(collect(pecasDoCaso($this->caso)['atencao'])->pluck('titulo'))->toContain('Imóvel Saiu do Nome Dele Depois da Penhora');
+})->with(['R.2', '']);
+
+it('não chama de dele o bem que saiu, no PDF e nos fatos da IA', function () {
+    $dossie = app(DossieCaso::class);
+    $dados = $dossie->montar($this->caso);
+    $texto = (new Symfony\Component\Process\Process(['pdftotext', '-raw', '-', '-']))->setInput($dossie->pdf($dados))->mustRun()->getOutput();
+    $fatos = collect($dados['fatos'])->pluck('texto');
+
+    expect(preg_replace('/\s+/u', ' ', $texto))->toContain('Bens do Devedor e os Que Saíram do Nome Dele')
+        ->and($fatos->first(fn ($f) => str_contains($f, 'Matrícula 48.213 ') && str_starts_with($f, 'Bem ')))->toStartWith('Bem que saiu do nome do devedor:')
+        ->and($fatos->first(fn ($f) => str_contains($f, 'FTR4E21') && str_starts_with($f, 'Bem ')))->toStartWith('Bem do devedor:');
 });

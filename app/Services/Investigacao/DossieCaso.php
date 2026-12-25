@@ -66,10 +66,10 @@ final class DossieCaso
         'arrematacao' => 'arrematada por', 'adjudicacao' => 'adjudicada a', 'integralizacao' => 'integralizada em',
     ];
 
-    /** Ônus de constrição => título do aviso de transmissão posterior. */
-    private const VENDA_APOS = [
-        'penhora' => 'Venda Depois da Penhora', 'indisponibilidade' => 'Venda Depois da Indisponibilidade',
-        'arresto' => 'Venda Depois do Arresto', 'sequestro' => 'Venda Depois do Sequestro',
+    /** Ônus de constrição => como o título do aviso de transmissão posterior o nomeia. */
+    private const CONSTRICOES = [
+        'penhora' => 'da Penhora', 'indisponibilidade' => 'da Indisponibilidade',
+        'arresto' => 'do Arresto', 'sequestro' => 'do Sequestro',
     ];
 
     public function __construct(
@@ -113,11 +113,13 @@ final class DossieCaso
             self::familia(...), array_keys($blocos[$raiz['documento']] ?? [])))));
         $familias = array_values(array_intersect(array_keys(self::FAMILIAS), $familias));
 
-        $matriculas = $this->matriculas($u, $raiz, $blocos[$raiz['documento']] ?? []);
+        $matriculas = $this->matriculas($u, $raiz);
         $transferencias = $this->transferencias($matriculas, $raiz);
-        $bens = $this->bens($u, $docs, $transferencias);
+        // Venda de uma parte ou recompra: o imóvel segue em nome dele, a transferência é só história.
+        $saidas = array_values(array_filter($transferencias, fn ($t) => ! $t['ficou']));
+        $bens = $this->bens($u, $docs, $saidas);
         $execucao = $this->execucao($blocos[$raiz['documento']] ?? []);
-        foreach (array_reverse($transferencias) as $t) {
+        foreach (array_reverse($saidas) as $t) {
             array_unshift($bens['lista'], ['tipo' => 'imovel', 'bem' => Str::limit('Matrícula '.$t['matricula'], 28), 'placa' => false, 'descricao' => '',
                 'onde' => Str::limit($t['cartorio'] ?: 'Registro de Imóveis', 34), 'onde_detalhe' => Str::limit($t['forma'].' em '.$t['data']->format('d/m/Y'), 34),
                 'situacao' => $execucao && $t['data']->greaterThan($execucao['data']) ? 'Após a Ação' : 'Transferido', 'tom' => 'alerta', 'ordem' => 0, 'fonte' => '', 'anexo' => $t['anexo'],
@@ -597,45 +599,55 @@ final class DossieCaso
     }
 
     /**
-     * As leituras de matrícula do caso, da mais nova para a mais antiga: as que citam o devedor e as das
-     * consultas feitas para ele (documento mascarado na matrícula não casa por texto).
+     * As leituras de matrícula da conta que citam o devedor, da mais nova para a mais antiga. `dono` diz se a
+     * leitura mais nova do mesmo imóvel ainda o mostra como proprietário.
      *
-     * @return Collection<int, array{leitura: array<string,mixed>, anexo: ?string}>
+     * @return Collection<int, array{leitura: array<string,mixed>, anexo: ?string, imovel: string, dono: bool}>
      */
-    private function matriculas(int $u, array $raiz, array $blocos): Collection
+    private function matriculas(int $u, array $raiz): Collection
     {
         $doc = $raiz['documento'];
         $formatado = (string) Documento::formatar($doc);
 
-        return DB::table('matricula_leituras as m')
+        $leituras = DB::table('matricula_leituras as m')
             ->join('consulta_resultados as r', 'r.id', '=', 'm.consulta_resultado_id')
             ->join('consulta_lotes as l', 'l.id', '=', 'r.consulta_lote_id')
             ->where('l.user_id', $u)->where('m.status', 'concluida')
-            ->where(fn ($q) => $q->whereRaw('m.leitura::text like ?', ['%'.$doc.'%'])->orWhereRaw('m.leitura::text like ?', ['%'.$formatado.'%'])
-                ->orWhereIn('r.id', array_values(array_unique(array_column($blocos, 'resultado')))))
+            ->where(fn ($q) => $q->whereRaw('m.leitura::text like ?', ['%'.$doc.'%'])->orWhereRaw('m.leitura::text like ?', ['%'.$formatado.'%']))
             ->orderByDesc('m.id')->limit(20)->get(['m.leitura', 'm.consulta_resultado_id', 'r.resultado_dados'])
             ->map(function ($l) {
                 $fonte = collect(array_keys((array) json_decode((string) $l->resultado_dados, true)))->first(fn ($f) => DocumentoSemRequerente::aceitaFonte((string) $f));
 
-                return ['leitura' => (array) json_decode((string) $l->leitura, true), 'anexo' => $fonte ? $l->consulta_resultado_id.':'.$fonte : null];
+                $leitura = (array) json_decode((string) $l->leitura, true);
+
+                return ['leitura' => $leitura, 'anexo' => $fonte ? $l->consulta_resultado_id.':'.$fonte : null,
+                    'imovel' => preg_replace('/\D/', '', (string) ($leitura['imovel']['matricula'] ?? '')).'|'.Str::slug((string) ($leitura['imovel']['cartorio'] ?? ''))];
             });
+        $donos = $leituras->unique('imovel')->mapWithKeys(fn ($m) => [$m['imovel'] => self::cita((array) ($m['leitura']['proprietarios_atuais'] ?? []), $doc)]);
+
+        return $leituras->map(fn ($m) => $m + ['dono' => $donos[$m['imovel']]]);
+    }
+
+    /** O documento está entre estas partes da matrícula. */
+    private static function cita(array $partes, string $doc): bool
+    {
+        return collect($partes)->contains(fn ($p) => Documento::normalizar((string) ($p['documento'] ?? '')) === $doc);
     }
 
     /**
-     * Ônus em vigor e transmissão depois de constrição, pela leitura mais nova de cada matrícula.
+     * Ônus em vigor (só do imóvel que é dele) e transmissão feita por ele depois de constrição, pela leitura
+     * mais nova de cada matrícula.
      *
      * @return list<array<string,mixed>>
      */
-    private function daMatricula(Collection $matriculas): array
+    private function daMatricula(Collection $matriculas, string $doc): array
     {
         $itens = [];
-        $unicas = $matriculas->unique(fn ($m) => preg_replace('/\D/', '', (string) ($m['leitura']['imovel']['matricula'] ?? '')).'|'
-            .Str::slug((string) ($m['leitura']['imovel']['cartorio'] ?? '')));
-        foreach ($unicas as ['leitura' => $leitura, 'anexo' => $anexo]) {
+        foreach ($matriculas->unique('imovel') as ['leitura' => $leitura, 'anexo' => $anexo, 'dono' => $dono]) {
             $numero = (string) ($leitura['imovel']['matricula'] ?? '');
             $onde = ['Matrícula '.$numero, (string) ($leitura['imovel']['cartorio'] ?? '')];
             $vigentes = (array) ($leitura['onus_vigentes'] ?? []);
-            foreach (collect($vigentes)->groupBy(fn ($o) => (string) ($o['tipo'] ?? 'outro')) as $tipo => $onus) {
+            foreach (collect($dono ? $vigentes : [])->groupBy(fn ($o) => (string) ($o['tipo'] ?? 'outro')) as $tipo => $onus) {
                 $nome = self::rotulo(isset(LeituraMatricula::TIPOS_ONUS[$tipo]) && $tipo !== 'outro' ? LeituraMatricula::TIPOS_ONUS[$tipo] : 'Ônus');
                 $atos = $onus->pluck('ato')->filter()->implode(' e ');
                 $itens[] = ['icone' => 'casa', 'titulo' => Str::limit('O Imóvel '.$numero.' Tem '.$nome, 90),
@@ -643,7 +655,9 @@ final class DossieCaso
                     'selo' => Str::limit($nome, 24, ''), 'tom' => 'alerta', 'anexo' => $anexo];
             }
 
-            $porAto = collect([...$vigentes, ...(array) ($leitura['onus_cancelados'] ?? [])])->keyBy(fn ($o) => (string) ($o['ato'] ?? ''));
+            // Só constrições: o ato vem da IA e pode se repetir (ou faltar) entre ônus diferentes.
+            $porAto = collect([...$vigentes, ...(array) ($leitura['onus_cancelados'] ?? [])])
+                ->filter(fn ($o) => isset(self::CONSTRICOES[$o['tipo'] ?? '']))->keyBy(fn ($o) => (string) ($o['ato'] ?? ''));
             $vistos = [];
             foreach ($this->matriculas->alertas($leitura) as $alerta) {
                 if ($alerta['codigo'] !== 'venda_apos_constricao') {
@@ -651,12 +665,15 @@ final class DossieCaso
                 }
                 [$atoOnus, $atoVenda] = $alerta['atos'];
                 $tipo = (string) ($porAto[$atoOnus]['tipo'] ?? '');
-                if (isset($vistos[$tipo])) {
+                $inicio = LeituraMatricula::data($porAto[$atoOnus]['data'] ?? null);
+                $dele = collect((array) ($leitura['cadeia'] ?? []))->contains(fn ($t) => (string) ($t['ato'] ?? '') === (string) $atoVenda
+                    && self::cita((array) ($t['transmitentes'] ?? []), $doc) && LeituraMatricula::data($t['data'] ?? null)?->greaterThan($inicio));
+                if (! $dele || isset($vistos[$tipo])) {
                     continue;
                 }
                 $vistos[$tipo] = true;
-                $itens[] = ['icone' => 'casa', 'titulo' => self::VENDA_APOS[$tipo],
-                    'detalhe' => Str::limit(implode(', ', array_filter([...$onde, 'Transmissão '.$atoVenda.' Depois do '.$atoOnus])), 90),
+                $itens[] = ['icone' => 'casa', 'titulo' => ($dono ? 'Imóvel Transferido Depois ' : 'Imóvel Saiu do Nome Dele Depois ').self::CONSTRICOES[$tipo],
+                    'detalhe' => Str::limit(implode(', ', array_filter([...$onde, 'Transmissão '.$atoVenda.($atoOnus !== '' ? ' Depois do '.$atoOnus : '')])), 90),
                     'selo' => self::rotulo(LeituraMatricula::TIPOS_ONUS[$tipo]), 'tom' => 'restricao', 'anexo' => $anexo];
             }
         }
@@ -674,10 +691,10 @@ final class DossieCaso
     {
         $doc = $raiz['documento'];
         $saidas = [];
-        foreach ($matriculas as ['leitura' => $leitura, 'anexo' => $anexo]) {
+        foreach ($matriculas as ['leitura' => $leitura, 'anexo' => $anexo, 'dono' => $dono]) {
             $imovel = (array) ($leitura['imovel'] ?? []);
             foreach ((array) ($leitura['cadeia'] ?? []) as $t) {
-                $saiu = collect((array) ($t['transmitentes'] ?? []))->contains(fn ($p) => Documento::normalizar((string) ($p['documento'] ?? '')) === $doc);
+                $saiu = self::cita((array) ($t['transmitentes'] ?? []), $doc);
                 $data = LeituraMatricula::data($t['data'] ?? null);
                 if (! $saiu || $data === null) {
                     continue;
@@ -689,7 +706,7 @@ final class DossieCaso
                     'forma' => self::rotulo(LeituraMatricula::FORMAS[$t['forma'] ?? ''] ?? 'Transferência'),
                     'para' => $para ? TextoComprovante::nome((string) ($para['nome'] ?? '')) : null,
                     'para_documento' => $para ? Documento::normalizar((string) ($para['documento'] ?? '')) : null,
-                    'anexo' => $anexo,
+                    'anexo' => $anexo, 'ficou' => $dono,
                 ];
             }
         }
@@ -923,7 +940,7 @@ final class DossieCaso
                 'detalhe' => Str::limit(implode(', ', array_filter([$execucao['tribunal'], $execucao['processo'], 'Distribuída em '.$execucao['data']->format('d/m/Y')])), 90),
                 'selo' => $execucao['execucao'] ? 'Execução' : 'Réu', 'tom' => 'info', 'anexo' => $execucao['anexo']];
         }
-        array_push($itens, ...$this->daMatricula($matriculas));
+        array_push($itens, ...$this->daMatricula($matriculas, $raiz['documento']));
         $gravidade = ['restricao' => 0, 'alerta' => 1, 'info' => 2];
         usort($itens, fn ($a, $b) => $gravidade[$a['tom']] <=> $gravidade[$b['tom']]);
 
@@ -1102,7 +1119,8 @@ final class DossieCaso
             $fatos[] = ['ref' => 'secao:pessoas', 'texto' => "No caso: {$p['nome']}, ".self::rotuloDocumento($p['documento']).", papel {$p['papel']}."];
         }
         foreach ($bens['lista'] as $b) {
-            $fatos[] = ['ref' => 'secao:patrimonio', 'texto' => "Bem do devedor: {$b['bem']} {$b['descricao']}, {$b['onde']}, situação {$b['situacao']}."];
+            $dono = $b['grupo'] === 'saiu' ? 'Bem que saiu do nome do devedor' : 'Bem do devedor';
+            $fatos[] = ['ref' => 'secao:patrimonio', 'texto' => "{$dono}: {$b['bem']} {$b['descricao']}, {$b['onde']}, situação {$b['situacao']}."];
         }
         foreach ($linha as $e) {
             $fatos[] = ['ref' => $ref($e['anexo'], 'patrimonio'), 'texto' => "{$e['data']}: {$e['titulo']}. {$e['detalhe']}".($e['marca'] ? " ({$e['marca']})" : '')];
