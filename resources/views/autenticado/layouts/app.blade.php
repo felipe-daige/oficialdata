@@ -19,7 +19,7 @@
     <meta name="robots" content="noindex,nofollow">
     
     <!-- Favicon -->
-    <link rel="icon" type="image/png" href="{{ asset('binary_files/logo/oficialdata-icon-256.png') }}">
+    <x-favicon />
 
     <!-- Open Graph (WhatsApp, Facebook) -->
     <meta property="og:type" content="website">

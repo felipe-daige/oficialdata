@@ -37,7 +37,7 @@
     @endunless
 
     <!-- Favicon -->
-    <link rel="icon" type="image/png" sizes="256x256" href="{{ asset('binary_files/logo/oficialdata-icon-256.png') }}">
+    <x-favicon />
     <link rel="apple-touch-icon" sizes="512x512" href="{{ asset('binary_files/logo/oficialdata-icon-512.png') }}">
 
     <!-- Open Graph (WhatsApp, Facebook) -->

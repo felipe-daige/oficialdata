@@ -48,7 +48,7 @@ runtime, não de sintaxe. Só renderizar de verdade pega.
 ### 2 · Toda tela de erro declara o próprio favicon
 
 ```blade
-<link rel="icon" type="image/png" href="{{ asset('binary_files/logo/oficialdata-icon-256.png') }}">
+<x-favicon />
 ```
 
 Tela de erro não estende layout nenhum, então é a única superfície HTML da casa que dependia do
