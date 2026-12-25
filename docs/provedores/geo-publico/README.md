@@ -97,7 +97,7 @@ TerraBrasilis e Funai também têm canários para o mapa. O SICAR usa o canário
 ## Mapa da propriedade
 
 `mapa_propriedade` aceita PF e PJ com `car` e chama `geo_publico / ambiental/mapa`.
-Fechada até a prova real. O SICAR fornece a geometria completa pela camada da UF, com
+Liberada após a prova real de 24/12/2026. O SICAR fornece a geometria completa pela camada da UF, com
 `CQL_FILTER=cod_imovel='<CAR>'`. Resposta vazia válida gera `NAO_ENCONTRADO`. Falha, resposta
 de manutenção ou geometria inválida leva à cópia do CAR no Ibama, só a versão vigente, e a
 ficha diz de onde veio o polígono (`imovel.fonte_poligono`, "Ibama, cópia do CAR de mm/aaaa
@@ -177,4 +177,4 @@ só existe na memória da consulta para agrupar e nunca vai ao bloco, à ficha o
 - [x] 24/12/2026: recortes pelo ano PRODES e resolução da grade na ficha quando a feição toca o imóvel sem cobrir pontos.
 - [x] 24/12/2026: seção de pessoas com embargo ou auto dentro do imóvel, com CPF mascarado.
 - [x] 24/12/2026: polígono pela cópia do CAR no Ibama, SIGEF, CNUC, assentamentos, quilombolas e supressão; paginação ArcGIS por `objectid`.
-- [ ] Liberar a fonte após a prova real em produção. Reiniciar as filas no deploy aprovado.
+- [x] 24/12/2026: prova real em produção nos dois CARs de Jaborandi/BA e fonte liberada.
