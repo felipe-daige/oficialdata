@@ -17,6 +17,9 @@
         modules.set(src, entry);
         return entry.promise;
     };
+    // Os desenhos de categoria já vêm no boot, antes da primeira gaveta. Se falhar, a tela pede de novo.
+    const desenhos = document.getElementById("consultasAssets")?.dataset.ilustracoes;
+    if (desenhos) window.carregarModuloEstudio(desenhos).catch(() => {});
     const $ = (s) => document.querySelector(s),
         all = (s) => [...document.querySelectorAll(s)],
         base = "/app/investigacao/estudio";

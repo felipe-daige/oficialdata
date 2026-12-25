@@ -104,19 +104,7 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
   const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
   const lista = new Intl.ListFormat("pt-BR");
   const plural = (n, um, varios) => n + " " + (n === 1 ? um : varios);
-  const artes = { localizar: "nome", processos: "processo", bens: "placa" };
   const motivos = { "Cobrança de Dívida": "dividas", "Localizar Parte de Processo": "nome", "Análise de Risco": "certidoes" };
-
-  function ilustrar(el) {
-    const modulo = document.getElementById("consultasAssets").dataset.ilustracoes;
-    window.carregarModuloEstudio(modulo).then(({ ilustracoes }) => {
-      // Somente ilustrações do módulo local, nunca marcação recebida do lote.
-      for (const lugar of el.querySelectorAll("[data-arte]"))
-        lugar.innerHTML = ilustracoes[lugar.dataset.arte] || ilustracoes.cpf;
-    }).catch(() => {
-      for (const lugar of el.querySelectorAll("[data-arte]")) lugar.innerHTML = window.iconeEstudio("doc");
-    });
-  }
 
   function achado(g) {
     const { dados: d, familia } = g;
@@ -153,7 +141,7 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
 
   function apresentar(g) {
     const [rotulo, tom] = achado(g);
-    return { ...g, arte: artes[g.familia] || g.familia, rotulo, tom,
+    return { ...g, arte: EstudioTela.arte(g.familia), rotulo, tom,
       valor: g.dados.final ? 1 : g.feitas ? g.feitas / g.total : null };
   }
 
@@ -178,13 +166,7 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
         Cada família entra no quadro e na ficha assim que fica pronta. Pode fechar.</p>
     </section>`;
     aoMontar(el) {
-      this.el = el;
       el.classList.add("motivoPrimeiro");
-      ilustrar(el);
-    }
-    recebe(dados) {
-      super.recebe(dados);
-      ilustrar(this.el);
     }
     valores() {
       const { grupos, motivo, prontas, mensagem, completar } = this.dados;
@@ -283,7 +265,6 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
     </section>`;
     aoMontar(el) {
       el.classList.add("motivoPrimeiro");
-      ilustrar(el);
       colocarIcones(el);
       if (this.dados.erro) return;
       const marca = document.createElement("span");

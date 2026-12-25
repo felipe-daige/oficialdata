@@ -5,6 +5,7 @@ namespace App\Services\Consultas;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Support\Documento;
+use App\Support\Estudio\FamiliaEstudio;
 use App\Support\NomeFonte;
 use App\Support\SiglaFonte;
 
@@ -215,6 +216,7 @@ class RedeOficialPresenter
             }
             $out[] = [
                 'chave' => $chave, 'executada' => $real, 'nome' => $fonte['nome'],
+                'familia' => FamiliaEstudio::daFonte($chave),
                 'veredito' => $veredito, 'documento' => $documento,
                 'marca' => \App\Support\Consultas\MarcaCnd::para($real, $dados)
                     ?? app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->marcaOrgao($chave),

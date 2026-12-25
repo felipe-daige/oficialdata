@@ -46,16 +46,37 @@
       if (antes.data !== depois.data) antes.data = depois.data;
       return;
     }
+    // Desenho já posto fica: o molde chega sempre vazio e não pode apagar nem reiniciar.
+    const desenhado = antes.dataset?.arte && antes.dataset.arte === depois.dataset.arte;
     for (const a of depois.attributes)
       if (antes.getAttribute(a.name) !== a.value) antes.setAttribute(a.name, a.value);
     for (const a of [...antes.attributes])
       if (!depois.hasAttribute(a.name)) antes.removeAttribute(a.name);
+    if (desenhado) return;
     const novos = [...depois.childNodes];
     novos.forEach((filho, i) => {
       if (antes.childNodes[i]) casar(antes.childNodes[i], filho);
       else antes.append(filho);
     });
     while (antes.childNodes.length > novos.length) antes.lastChild.remove();
+  }
+
+  // Família que tem o desenho com outro nome no módulo.
+  const ARTES = { localizar: "nome", processos: "processo", bens: "placa", matricula: "imovel" };
+  const arte = familia => ARTES[familia] || familia;
+
+  function ilustrar(el) {
+    const vazios = () => el.querySelectorAll("[data-arte]:empty");
+    if (!vazios().length) return;
+    Promise.resolve()
+      .then(() => window.carregarModuloEstudio(document.getElementById("consultasAssets").dataset.ilustracoes))
+      .then(({ ilustracoes }) => {
+        // Somente desenhos do módulo local, nunca marcação recebida do lote.
+        for (const lugar of vazios()) lugar.innerHTML = ilustracoes[lugar.dataset.arte] || ilustracoes.cpf;
+      })
+      .catch(() => {
+        for (const lugar of vazios()) lugar.innerHTML = window.iconeEstudio("doc");
+      });
   }
 
   class Tela {
@@ -96,6 +117,7 @@
       if (!Classe.molde) throw Error("Molde ausente");
       molde.innerHTML = Classe.molde;
       const atual = tela = new Classe(dados);
+      el.dataset.tela = Classe === classes.get(nome) ? nome : "simples";
       atual.pinta = () => {
         if (tela !== atual) return;
         try {
@@ -103,6 +125,7 @@
           const novo = el.cloneNode(false);
           molde.content.childNodes.forEach(no => gerar(no, valores, novo));
           casar(el, novo);
+          ilustrar(el);
         } catch (erro) {
           if (Classe === Simples) throw erro;
           iniciar(Simples);
@@ -123,5 +146,8 @@
     };
   }
 
-  window.EstudioTela = { definir: (nome, Classe) => classes.set(nome, Classe), montar, Processando, Resultado };
+  window.EstudioTela = {
+    definir: (nome, Classe) => classes.set(nome, Classe), tem: nome => classes.has(nome),
+    montar, ilustrar, arte, Processando, Resultado,
+  };
 })();

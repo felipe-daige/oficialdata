@@ -178,6 +178,7 @@ async function testarEspera(opcoes, comPrazo) {
         if (comPrazo) {
             const prazo = g.locator(".prazoDocumento");
             assert.deepEqual(await prazo.locator("svg").evaluate(el => [el.clientWidth, el.clientHeight]), [92, 77]);
+            assert.deepEqual(await prazo.locator(".arteFamilia").evaluate(el => [el.offsetWidth, el.offsetHeight]), [92, 77]);
             assert.equal(await prazo.locator("b").innerText(), "Faltam 4 h");
             assert.deepEqual(await prazo.locator(".apoio").allInnerTexts(), ["Prazo do Cartório", "Até 21/12 às 15:30"]);
         } else {
