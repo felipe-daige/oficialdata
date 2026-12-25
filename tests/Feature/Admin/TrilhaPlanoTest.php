@@ -59,7 +59,7 @@ test('cada pedido mostra o plano da conta: pago, gratuito e trial', function () 
     [$emTrial, $donoTrial] = tpLoteCom();
     $donoTrial->update(['trial_used' => true, 'trial_started_at' => now()->subDay(), 'trial_expires_at' => now()->addDays(6)]);
 
-    $html = $this->actingAs($this->admin)->get('/app/admin/consultas')->assertOk()->getContent();
+    $html = $this->actingAs($this->admin)->get('/app/admin/consultas/trilha')->assertOk()->getContent();
 
     expect(tpQuem($html, 'data-consulta-lote="'.$pago.'"'))->toContain($nomePlano)
         ->and(tpQuem($html, 'data-consulta-lote="'.$gratis.'"'))->toContain('Gratuito')
@@ -94,7 +94,7 @@ test('a aba de processos também mostra o plano da conta', function () {
     $processo = Processo::create(['user_id' => $dono->id, 'numero_cnj' => '00000010020258260100', 'tribunal' => '8.26',
         'monitorado' => true, 'monitorado_desde' => now()]);
 
-    $html = $this->actingAs($this->admin)->get('/app/admin/consultas?aba=processos')->assertOk()->getContent();
+    $html = $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?aba=processos')->assertOk()->getContent();
 
     expect(tpQuem($html, 'data-monitoramento-alvo="processo:'.$processo->id.'"'))->toContain($nomePlano);
 });

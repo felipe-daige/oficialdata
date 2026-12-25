@@ -56,13 +56,10 @@
      (name=acao) em vez de um form próprio. --}}
 <form method="POST" action="{{ route('app.admin.fontes.salvar', $f['chave']) }}" class="af-form" data-form-fonte>
     @csrf
-    @if(request()->boolean('_console'))
-        <input type="hidden" name="_console" value="1">
-        <input type="hidden" name="_retorno_q" value="{{ request('q') }}">
-        <input type="hidden" name="_retorno_estado" value="{{ request('estado') }}">
-        <input type="hidden" name="_retorno_page" value="{{ request('page',1) }}">
+    @if ($noAdminNovo ?? false)
+        <input type="hidden" name="_gaveta" value="editar-fonte">
     @endif
-    @if(request()->boolean('_console'))
+    @if(request()->boolean('_console') || ($noAdminNovo ?? false))
         <input type="hidden" name="_console" value="1">
         <input type="hidden" name="_retorno_q" value="{{ request('q') }}">
         <input type="hidden" name="_retorno_estado" value="{{ request('estado') }}">

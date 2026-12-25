@@ -64,9 +64,14 @@ it('a tela da trilha mostra o bloco com o pedido sem cliente em destaque', funct
     $admin = User::factory()->create(['is_admin' => true]);
     teCusto(['origem' => null, 'custo_reais' => 76.98, 'slug' => 'emolumento/registradores_certidao/2d0a6852']);
     teCusto(['origem' => 'cli:tinker', 'provedor' => 'eproc', 'slug' => 'x', 'fonte_chave' => 'tjba_eproc_primeiro_grau', 'custo_reais' => 0.04]);
+    $dono = User::factory()->create(['name' => 'Dono da Conta']);
+    $contaId = DB::table('accounts')->insertGetId(['owner_user_id' => $dono->id, 'nome' => 'Conta', 'created_at' => now(), 'updated_at' => now()]);
+    teCusto(['account_id' => $contaId, 'origem' => 'investigacao', 'provedor' => 'google_maps', 'slug' => 'geocoding', 'fonte_chave' => null, 'custo_reais' => 0]);
 
     $this->actingAs($admin)->get(route('app.admin.consultas', ['aba' => 'fora']))
         ->assertOk()
+        // O nome leva à trilha detalhada da pessoa, não à lista compacta da tela nova.
+        ->assertSee('href="'.route('app.admin.consultas.trilha', ['user' => $dono->id]).'"', false)
         ->assertSee('Fora de pedido: chamadas a fornecedor sem pedido nem monitoramento')
         ->assertSee('SEM CLIENTE')
         ->assertSee('Linha de comando: tinker')

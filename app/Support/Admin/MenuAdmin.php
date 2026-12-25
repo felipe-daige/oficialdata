@@ -18,8 +18,8 @@ final class MenuAdmin
         ['hoje', 'Hoje', 'relogio', 'app.admin.index'],
         ['clientes', 'Clientes', 'equipe', 'app.admin.clientes'],
         ['consultas', 'Consultas', 'lista', 'app.admin.consultas'],
-        ['dinheiro', 'Dinheiro', 'carteira', 'app.admin.analytics'],
-        ['fontes', 'Fontes', 'tela', 'app.admin.fontes.index'],
+        ['dinheiro', 'Dinheiro', 'carteira', 'app.admin.dinheiro'],
+        ['fontes', 'Fontes', 'tela', 'app.admin.fontes'],
         ['ofertas', 'Ofertas', 'estrela', 'app.admin.planos.index'],
         ['sistema', 'Sistema', 'escudo', 'app.admin.sistema'],
     ];
