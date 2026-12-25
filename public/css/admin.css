@@ -466,6 +466,9 @@ body.adm:has(dialog[open]) {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
     color: var(--blue);
     font-size: 15px;
     font-weight: 600;
@@ -473,6 +476,8 @@ body.adm:has(dialog[open]) {
 }
 .adm .adm-link:hover,
 .adm .adm-link:focus-visible {
+    background: transparent;
+    color: var(--blue);
     text-decoration: underline;
 }
 .adm .big {
@@ -925,6 +930,9 @@ body.adm:has(dialog[open]) {
     .adm .nums > div {
         flex: 1 1 40%;
         padding: 14px 16px;
+    }
+    .adm .nums-rodape {
+        padding: 0 16px;
     }
     .adm .big {
         font-size: 24px;
