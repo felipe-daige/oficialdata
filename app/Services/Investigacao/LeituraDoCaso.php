@@ -47,6 +47,7 @@ final class LeituraDoCaso
      * @param  ?string  $vistoEm  ISO da visita anterior de quem lê; null = nada é novo.
      * @param  ?array{centavos:int, por:int, em:string}  $valorDivida
      *                                                                 `provas` diz, por resultado citado numa prova, o lote que o abre e o documento de quem é.
+     *                                                                 Cada item de `bens` traz `livre` (provado sem ônus ou restrição) e `matricula_lida`.
      * @return array<string,mixed>
      */
     public function resumo(Investigacao $caso, ?string $vistoEm = null, ?array $valorDivida = null): array
@@ -54,6 +55,7 @@ final class LeituraDoCaso
         $pecas = $this->dossie->leitura($caso, inteira: true);
         ['motivo' => $motivo, 'motivoTexto' => $motivoTexto, 'raiz' => $raiz, 'blocos' => $blocos, 'bens' => $bens] = $pecas;
         $doDevedor = $blocos[$raiz['documento']] ?? [];
+        $falharam = $pecas['semBloco'][$raiz['documento']] ?? [];
         $tipo = $doDevedor === [] ? 'comece' : match ($motivo) {
             'Cobrança de Dívida' => 'cobrar',
             'Localizar Parte de Processo' => 'citar',
@@ -79,8 +81,8 @@ final class LeituraDoCaso
                 'titulo' => self::CONCLUSOES[$tipo],
                 'numeros' => match ($tipo) {
                     'cobrar' => $this->numerosDaCobranca($pecas, $valorDivida),
-                    'citar' => $this->numerosDaCitacao($raiz, $doDevedor),
-                    'risco' => $this->numerosDoRisco($doDevedor),
+                    'citar' => $this->numerosDaCitacao($raiz, $doDevedor, $falharam),
+                    'risco' => $this->numerosDoRisco($doDevedor, $falharam),
                     default => [],
                 },
                 'itens' => $tipo === 'comece' ? [] : array_map(fn ($a) => ['icone' => $a['icone'], 'titulo' => $a['titulo'], 'detalhe' => $a['detalhe'],
@@ -212,15 +214,21 @@ final class LeituraDoCaso
         return $numeros;
     }
 
-    private function numerosDaCitacao(array $raiz, array $blocos): array
+    private function numerosDaCitacao(array $raiz, array $blocos, array $falharam): array
     {
-        if (! array_filter(array_keys($blocos), fn ($chave) => DossieCaso::familia($chave) === 'localizar')) {
-            return [self::numero('Endereço Mais Provável', 'Não Consultado')];
+        $daFamilia = fn (string $chave) => DossieCaso::familia($chave) === 'localizar';
+        if (! array_filter(array_keys($blocos), $daFamilia)) {
+            return [self::numero('Endereço Mais Provável', array_filter($falharam, $daFamilia) ? 'Sem Resposta' : 'Não Consultado')];
         }
         $porFonte = array_map(fn ($i) => $i['bloco'], array_intersect_key($blocos, EnderecoMaisProvavel::FONTES));
         $end = $porFonte ? $this->enderecos->montar($porFonte, $raiz['documento']) : null;
         $principal = $end['principal'] ?? null;
         if ($principal === null) {
+            $localizar = array_filter($blocos, fn ($chave) => DossieCaso::familia($chave) === 'localizar', ARRAY_FILTER_USE_KEY);
+            if (! array_filter($localizar, fn ($item, $chave) => in_array(ResultadoFonte::de($chave, $item['bloco'])->estado, self::RESPONDIDOS, true), ARRAY_FILTER_USE_BOTH)) {
+                return [self::numero('Endereço Mais Provável', 'Sem Resposta')];
+            }
+
             return [self::numero('Endereço Mais Provável', ($end['total'] ?? 0) ? 'Sem Data' : 'Nenhum até agora', 'alerta')];
         }
 
@@ -231,29 +239,42 @@ final class LeituraDoCaso
         ];
     }
 
-    /** Zero só é afirmado quando a fonte respondeu: sem consulta ou sem resposta é dito assim. */
-    private function numerosDoRisco(array $blocos): array
+    /** Zero em verde só quando todas as fontes da família responderam: sem consulta ou sem resposta é dito assim. */
+    private function numerosDoRisco(array $blocos, array $falharam): array
     {
-        $respondidas = function (string $familia) use ($blocos) {
+        $respondidas = function (string $familia) use ($blocos, $falharam) {
             $daFamilia = array_filter($blocos, fn ($chave) => DossieCaso::familia($chave) === $familia, ARRAY_FILTER_USE_KEY);
             $lidas = array_filter($daFamilia, fn ($item, $chave) => in_array(ResultadoFonte::de($chave, $item['bloco'])->estado, self::RESPONDIDOS, true), ARRAY_FILTER_USE_BOTH);
 
-            return [$lidas, $daFamilia === [] ? 'Não Consultado' : 'Sem Resposta'];
+            $semBloco = count(array_filter($falharam, fn ($chave) => DossieCaso::familia($chave) === $familia));
+
+            return [$lidas, $daFamilia === [] && ! $semBloco ? 'Não Consultado' : 'Sem Resposta', count($daFamilia) - count($lidas) + $semBloco];
         };
-        $contagem = fn (string $rotulo, int $n) => self::numero($rotulo, number_format($n, 0, ',', '.'), $n ? 'restricao' : 'ok');
 
-        [$certidoes, $falta] = $respondidas('certidoes');
-        $positivas = $certidoes === [] ? self::numero('Certidões Positivas', $falta) : $contagem('Certidões Positivas',
-            count(array_filter($certidoes, fn ($item, $chave) => ResultadoFonte::de($chave, $item['bloco'])->estado === 'Consta', ARRAY_FILTER_USE_BOTH)));
+        [$certidoes, $falta, $mudas] = $respondidas('certidoes');
+        $n = count(array_filter($certidoes, fn ($item, $chave) => ResultadoFonte::de($chave, $item['bloco'])->estado === 'Consta', ARRAY_FILTER_USE_BOTH));
+        $positivas = match (true) {
+            $certidoes === [] => self::numero('Certidões Positivas', $falta),
+            $n > 0 => self::numero('Certidões Positivas', number_format($n, 0, ',', '.'), 'restricao'),
+            default => self::zero('Certidões Positivas', '0', $mudas),
+        };
 
-        [$processos, $falta] = $respondidas('processos');
-        $comoReu = $processos === [] ? self::numero('Processos Como Réu', $falta) : $this->numeroComoReu($processos);
+        [$processos, $falta, $mudas] = $respondidas('processos');
+        $comoReu = $processos === [] ? self::numero('Processos Como Réu', $falta) : $this->numeroComoReu($processos, $mudas);
 
         return [$positivas, $comoReu, $this->numeroDasDividas(...$respondidas('dividas'))];
     }
 
+    /** O "nada" da família: com fonte sem resposta, não é afirmado em verde. */
+    private static function zero(string $rotulo, string $valor, int $semResposta): array
+    {
+        return $semResposta
+            ? self::numero($rotulo, $valor.', '.number_format($semResposta, 0, ',', '.').' Sem Resposta')
+            : self::numero($rotulo, $valor, 'ok');
+    }
+
     /** Zero só quando todo processo achado veio listado e com o papel conhecido. */
-    private function numeroComoReu(array $processos): array
+    private function numeroComoReu(array $processos, int $semResposta): array
     {
         $reus = [];
         $semPapel = [];
@@ -284,11 +305,11 @@ final class LeituraDoCaso
             return self::numero('Processos Como Réu', number_format($n, 0, ',', '.').($incompleto ? ' ou Mais' : ''), 'restricao');
         }
 
-        return $incompleto ? self::numero('Processos Como Réu', 'Papel Não Informado') : self::numero('Processos Como Réu', '0', 'ok');
+        return $incompleto ? self::numero('Processos Como Réu', 'Papel Não Informado') : self::zero('Processos Como Réu', '0', $semResposta);
     }
 
     /** Soma quando todas as fontes detalharam os valores; senão conta os registros. */
-    private function numeroDasDividas(array $lidas, string $falta): array
+    private function numeroDasDividas(array $lidas, string $falta, int $semResposta): array
     {
         if ($lidas === []) {
             return self::numero('Dívidas', $falta);
@@ -311,7 +332,7 @@ final class LeituraDoCaso
             }
         }
         if ($dividas === []) {
-            return self::numero('Dívidas', 'Nenhuma', 'ok');
+            return self::zero('Dívidas', 'Nenhuma', $semResposta);
         }
         $somas = array_column($dividas, 1);
 
@@ -389,6 +410,7 @@ final class LeituraDoCaso
             $grupos[$b['grupo']][] = [
                 'tipo' => $b['tipo'], 'titulo' => $titulo, 'onde' => $b['onde'], 'detalhe' => $detalhe,
                 'selos' => array_values(array_filter($selos)), 'indicio' => $confianca === Bem::CONFIANCA_INDICIO,
+                'livre' => (bool) ($b['livre'] ?? false), 'matricula_lida' => (bool) ($b['matricula_lida'] ?? false),
                 'fonte' => $b['fonte'] === '' ? null : NomeFonte::de($b['fonte']),
                 'data' => isset($b['consultado_em']) ? HoraBr::de($b['consultado_em'], 'd/m/Y') : null,
                 'prova' => $b['anexo'] ?? ($fonte ? $fonte['resultado'].':'.$b['fonte'] : null),

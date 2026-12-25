@@ -471,13 +471,15 @@ window.estudioAcervo = function ({
     async function loadLinks(c) {
         $("#caseLinks")?.setAttribute("aria-busy", "true");
         $("#rsmLigacoesFalha")?.replaceChildren();
+        let conhecidas = c.fichas;
         try {
             const data = await api("/resumo/" + c.id + "/ligacoes", {});
             if (caseData !== c) return;
             const fichas = JSON.stringify(c.fichas) !== JSON.stringify(data.fichas);
             const changed = fichas || JSON.stringify(c.outros_alvos) !== JSON.stringify(data.outros_alvos);
-            Object.assign(c, { rede: data.rede, pistas: data.pistas, pessoas: data.pessoas, fichas: data.fichas,
-                outros_alvos: data.outros_alvos });
+            conhecidas = data.fichas;
+            const guardar = () => Object.assign(c, { rede: data.rede, pistas: data.pistas, pessoas: data.pessoas,
+                fichas: data.fichas, outros_alvos: data.outros_alvos });
             // Pessoa nova muda a leitura: o caso sem CPF ou CNPJ pode passar a ter uma.
             if (fichas && activeRoute === "resumo") {
                 const { leitura } = await api("/resumo/" + c.id + "?leitura=1");
@@ -486,14 +488,17 @@ window.estudioAcervo = function ({
                 const novos = new Set([...(c.leitura?.perguntas || []), ...(c.leitura?.mais_perguntas || [])]
                     .filter((p) => p.novo).map((p) => p.familia));
                 for (const p of leitura ? [...leitura.perguntas, ...leitura.mais_perguntas] : []) p.novo ||= novos.has(p.familia);
+                // Só agora: se a releitura falha, "Tentar de Novo" ainda enxerga a ficha nova.
+                guardar();
                 c.leitura = leitura;
                 return resumo.desenhar();
             }
+            guardar();
             if (changed || !data.fichas.length) renderMembers(c);
             resumo.atualizarLigacoes(c);
         } catch (error) {
             if (caseData !== c) return;
-            if (!c.fichas.length && !c.outros_alvos?.itens.length) $("#casePeople").innerHTML = empty("Nenhuma ficha salva ainda.");
+            if (!conhecidas.length && !c.outros_alvos?.itens.length) $("#casePeople").innerHTML = empty("Nenhuma ficha salva ainda.");
             // Caso sem CPF ou CNPJ não tem a seção de Pistas: a falha aparece na conclusão.
             const caixa = $("#caseLinks") || $("#rsmLigacoesFalha");
             if (caixa) caixa.innerHTML = empty(error.message) + action("retryLinks", "Tentar de Novo");

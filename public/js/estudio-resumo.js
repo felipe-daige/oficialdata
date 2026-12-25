@@ -112,8 +112,11 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         });
     }
 
-    function bemDaGaveta(bem) {
-        const selos = bem.selos.map((s) => (bem.indicio && s.texto === "Indício" ? indicio : selo(s.texto, s.tom))).join("");
+    function bemDaGaveta(bem, grupo) {
+        // O que sustenta "Bem Livre Achado" aparece no próprio bem, e o imóvel sem leitura diz que não foi lido.
+        const prova = bem.livre === true ? selo("Livre", "ok")
+            : grupo === "em_nome" && bem.tipo === "imovel" && bem.matricula_lida === false ? selo("Matrícula Não Lida", "neutro") : "";
+        const selos = prova + bem.selos.map((s) => (bem.indicio && s.texto === "Indício" ? indicio : selo(s.texto, s.tom))).join("");
         const tag = bem.prova ? "button" : "div";
         return `<${tag} class="rsmBem"${bem.prova ? ` type="button" data-prova="${esc(bem.prova)}"` : ""}>
             <span class="rsmIco">${ico(ICONE_DO_BEM[bem.tipo] || "documento")}</span>
@@ -127,7 +130,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         const dele = l.raiz.tipo === "PJ" ? "da Empresa" : "Dele";
         return [["em_nome", "Em Nome " + dele], ["saiu", "Saiu do Nome " + dele], ["outros", "De Outros no Caso"]]
             .filter(([chave]) => l.bens[chave].length)
-            .map(([chave, titulo]) => `<section class="rsmGrupo"><h3>${titulo}</h3>${l.bens[chave].map(bemDaGaveta).join("")}</section>`)
+            .map(([chave, titulo]) => `<section class="rsmGrupo"><h3>${titulo}</h3>${l.bens[chave].map((b) => bemDaGaveta(b, chave)).join("")}</section>`)
             .join("");
     }
 
