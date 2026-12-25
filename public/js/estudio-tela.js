@@ -39,6 +39,24 @@
     pai.append(el);
   }
 
+  const chave = no => no.nodeType === Node.ELEMENT_NODE ? no.getAttribute("data-chave") : null;
+  // Filhos com data-chave casam pela chave, não pela posição: a linha que sai some,
+  // a que entra nasce (e anima), e as outras ficam onde estão, sem repintar o desenho.
+  function casarPorChave(antes, novos, chaves) {
+    const velhos = new Map();
+    for (const no of [...antes.childNodes]) {
+      const c = chave(no);
+      if (c !== null && chaves.includes(c) && !velhos.has(c)) velhos.set(c, no);
+      else no.remove();
+    }
+    novos.forEach((novo, i) => {
+      const velho = velhos.get(chaves[i]), lugar = antes.childNodes[i] || null;
+      if (!velho) return antes.insertBefore(novo, lugar);
+      if (velho !== lugar) antes.insertBefore(velho, lugar);
+      casar(velho, novo);
+    });
+  }
+
   // Preserva foco, rolagem e animações nas linhas que não mudaram.
   function casar(antes, depois) {
     if (antes.nodeName !== depois.nodeName) return antes.replaceWith(depois);
@@ -52,8 +70,12 @@
       if (antes.getAttribute(a.name) !== a.value) antes.setAttribute(a.name, a.value);
     for (const a of [...antes.attributes])
       if (!depois.hasAttribute(a.name)) antes.removeAttribute(a.name);
-    if (desenhado) return;
+    // data-manter guarda o lugar de outra tela montada dentro desta.
+    if (desenhado || antes.hasAttribute("data-manter")) return;
     const novos = [...depois.childNodes];
+    const chaves = novos.map(chave);
+    if (novos.length && chaves.every(c => c !== null) && new Set(chaves).size === chaves.length)
+      return casarPorChave(antes, novos, chaves);
     novos.forEach((filho, i) => {
       if (antes.childNodes[i]) casar(antes.childNodes[i], filho);
       else antes.append(filho);

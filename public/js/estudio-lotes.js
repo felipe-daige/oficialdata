@@ -60,14 +60,20 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     const familia = familiaDaEspera(lote);
     if (familia && !lote.descobrir && EstudioTela.tem("processando:" + familia)) return familia;
   }
-  // Gravada uma vez, na primeira resposta com fontes na rede. Fonte sem família,
-  // ou duas famílias, deixam a espera na lista simples (null).
+  const fontesDaRede = rede => (rede?.alvos || []).flatMap(a => a.fontes || []).filter(f => f.estado !== "nao_aplicada");
+  // Gravada uma vez, na primeira resposta com fontes na rede. Uma família só abre a
+  // tela dela. Duas ou mais, contando as fontes sem família (Outras), entram uma
+  // depois da outra, quando o clique não trouxe família nem pacote.
   function notarFamilia(lote, rede) {
-    const fontes = (rede?.alvos || []).flatMap(a => a.fontes || []).filter(f => f.estado !== "nao_aplicada");
+    const fontes = fontesDaRede(rede);
+    // A Busca Nacional na rede vale como a do clique: título e leitura a cada 5 s.
+    if (!lote.pacote && !lote.nacional && fontes.some(f => [f.chave, f.executada].includes("busca_processual_nacional")))
+      lote.nacional = true;
     if (lote.pacote || lote.familiaTela !== undefined || !fontes.length) return;
-    const familias = new Set(fontes.map(f => f.familia));
+    const familias = new Set(fontes.map(f => f.familia || "outras"));
     const [familia] = familias;
-    lote.familiaTela = familias.size === 1 && typeof familia === "string" ? familia : null;
+    lote.familiaTela = familias.size === 1 && familia !== "outras" ? familia : null;
+    lote.sequencia = familias.size > 1 && !temDetalhe(lote.familia) && !lote.descobrir;
     try { salvar(lote); } catch { /* A família continua em memória. */ }
   }
   const pilulas = document.createElement("div");
@@ -152,11 +158,13 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     return { pessoa, fim, comprovantes, documento: alvos.length === 1 ? alvo.documento : null };
   }
 
+  // "concluido" no cache pode ser só o fim de uma etapa. A rede lê o lote no banco.
+  const situacaoDo = r => r.status === "concluido" && r.rede?.status ? r.rede.status : r.status;
+  const encerrou = r => ["erro", "falha", "timeout", "finalizado", "concluido"].includes(situacaoDo(r));
   function resumo(lote, r) {
-    // "concluido" no cache pode ser só o fim de uma etapa. A rede lê o lote no banco.
-    const status = r.status === "concluido" && r.rede?.status ? r.rede.status : r.status;
+    const status = situacaoDo(r);
     const erro = ["erro", "falha", "timeout"].includes(status);
-    const encerrado = erro || ["finalizado", "concluido"].includes(status);
+    const encerrado = encerrou(r);
     if (!encerrado && !["pendente", "processando"].includes(status)) throw Error("Status inválido");
     const alvos = r.rede?.alvos || [];
     const rede = alvos.flatMap(a => a.fontes || []);
@@ -173,7 +181,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     const emissao = fontes.some(f => f.estado === "em_emissao");
     // O CCIR pode chegar depois do fechamento. A gaveta rural mostra o que
     // já chegou e mantém o mesmo acompanhamento da fila.
-    const telaFila = lote.familia === "rural" ? (encerrado ? "resultado:rural" : null) : (encerrado ? "parcial" : "fila");
+    const telaFila = familiaDaEspera(lote) === "rural" ? (encerrado ? "resultado:rural" : null) : (encerrado ? "parcial" : "fila");
     const tela = fila ? telaFila : emissao ? "emissao" : null;
     const filaRural = tela === "resultado:rural" && fontes.find(f =>
       f.estado === "aguardando_retorno" && (fontesRurais[f.chave] || fontesRurais[f.executada]));
@@ -258,6 +266,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     if (lote.avisoRural) extra.avisoRural = lote.avisoRural;
     // Depois de recarregar, o status pode chegar sem rede: várias pessoas continua sem detalhe.
     if (lote.varios) extra.varios = true;
+    if (lote.sequencia) extra.sequencia = true;
     sessionStorage.setItem(prefixo + id, JSON.stringify({ id, titulo, fontes, inicio, simbolo, pessoaId, casoId, familiaTela, ...extra }));
   }
   // O histórico abre o pacote também pelo lote nacional. Só reutilizamos a
@@ -645,15 +654,17 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     const classe = final ? EstudioTela.Resultado : EstudioTela.Processando;
     if (final && lote.pacote) lote.dados.pessoa = lote.apoio?.replace(/^Para /, "");
     // Na espera, toda família com tela própria anima, venha ela do clique ou da rede.
-    const cena = final ? undefined : cenaDaEspera(lote);
+    // Várias famílias são a cena da sequência.
+    const sequencia = !final && lote.dados.tela === "processando:sequencia";
+    const cena = final ? undefined : sequencia ? "sequencia" : cenaDaEspera(lote);
     const propria = final ? temDetalhe(lote.familia) && !lote.descobrir && lote.dados.detalhe : !!cena;
     // Quando ícone e família têm a mesma chave, uma falha ou um detalhe
     // ausente ainda precisa da tela genérica, sem dados de imóvel.
     const tipo = propria ? cena || lote.familia
       : lote.simbolo === lote.familia && temDetalhe(lote.familia) ? "doc" : lote.simbolo;
     const molde = lote.dados.tela || (final ? "resultado:" : "processando:") + tipo;
-    // A lista simples dá lugar à cena da família quando a rede a revela.
-    const novaCena = !final && !!lote.tela && !lote.dados.tela && cena !== lote.cena;
+    // A lista simples dá lugar à cena da família, ou à sequência, quando a rede a revela.
+    const novaCena = !final && !!lote.tela && (!lote.dados.tela || sequencia) && cena !== lote.cena;
     lote.cena = cena;
     lote.tela = EstudioTela.montar(molde, lote.dados, classe);
     if (novaCena) lote.tela.el.classList.add("entraCena");
@@ -782,9 +793,9 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     }
     // O último status pode fechar o lote e entregar a última fonte de uma vez.
     // Mostre o último carimbo ou a soma antes de trocar a cena pelo resultado.
-    if ((lote.pacote || (porResposta(lote.familia) && !lote.dados.tela && lote.terminal.detalhe)) &&
+    if ((lote.pacote || lote.ultimaCena || (porResposta(lote.familia) && !lote.dados.tela && lote.terminal.detalhe)) &&
         aberto === lote && !lote.fimDaCena) {
-      lote.tela.recebe(lote.terminal);
+      lote.tela.recebe(lote.ultimaCena || lote.terminal);
       lote.fimDaCena = Date.now() + 900;
     }
     const espera = Math.max(lote.inicio + 1200, lote.fimDaCena || 0) - Date.now();
@@ -949,8 +960,16 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     if (lote.terminal) {
       lote.terminal.detalhe = detalhe;
       concluir(lote);
+    } else if (detalhe && lote.sequencia && lote.dados.tela === "processando:sequencia") {
+      lote.detalhe = detalhe;
+      atualizar(lote, pacote.sequencia(lote, lote.ultimoStatus, detalhe));
     } else if (detalhe) atualizar(lote, { ...lote.dados, detalhe });
-    else lote.ultimaResposta = null;
+    else {
+      lote.ultimaResposta = null;
+      // Fora da Busca Nacional, uma leitura que falhou espera 5 s antes da próxima.
+      if (!lote.nacional && (lote.dados.tela === "processando:sequencia" || familiaDaEspera(lote) === "processos"))
+        lote.proximaLeitura = Date.now() + 5000;
+    }
   }
 
   // O prazo da cotação é uma duração em dias ou horas úteis. A previsão
@@ -989,13 +1008,27 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
         return falhou(lote);
       identificar(lote, r.rede);
       notarFamilia(lote, r.rede);
-      const dados = lote.pacote ? r.dados : resumo(lote, r);
+      // Várias famílias seguem a rede, uma depois da outra, enquanto o lote não encerra.
+      // No fim, o lote comum volta ao resultado de sempre.
+      const sequencia = !lote.pacote && lote.sequencia && fontesDaRede(r.rede).length > 0;
+      const emSequencia = sequencia && !encerrou(r);
+      const dados = lote.pacote ? r.dados : emSequencia ? pacote.sequencia(lote, r, lote.detalhe) : resumo(lote, r);
       lote.falhas = 0;
       lote.retomarEm = 0;
+      const recebidas = () => dados.fontes.filter(f => f.respondida).map(f => f.executada || f.chave).sort().join("|");
       if (dados.final) {
         invalidar?.();
         lote.leitura?.abort();
         lote.leitura = null;
+        if (sequencia && lote.dados.tela === "processando:sequencia") {
+          // A última cena mostra o achado da família que acabou de chegar.
+          if (!lote.varios && recebidas() !== lote.ultimaResposta) {
+            const detalhe = await lerDetalhe(lote, AbortSignal.any([pedido.signal, AbortSignal.timeout(8000)]));
+            if (lote.pedido !== pedido) return;
+            lote.detalhe = detalhe || lote.detalhe;
+          }
+          lote.ultimaCena = pacote.sequencia(lote, r, lote.detalhe);
+        }
         lote.terminal = dados;
         concluir(lote);
       } else {
@@ -1008,7 +1041,16 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
         }
         // Com várias pessoas a cena anda só com a rede, sem leitura de detalhe.
         const espera = !lote.varios && familiaDaEspera(lote);
-        if (dados.tela === "emissao") {
+        if (emSequencia) {
+          // Uma leitura a cada nova fonte recebida, nunca com mais de uma pessoa.
+          lote.ultimoStatus = r;
+          const lidas = recebidas();
+          if (!lote.varios && !lote.leitura && lote.proximaLeitura <= Date.now() &&
+              ((lidas && lidas !== lote.ultimaResposta) || lote.nacional)) {
+            lote.ultimaResposta = lidas;
+            detalhar(lote);
+          }
+        } else if (dados.tela === "emissao") {
           dados.documentos = lote.dados.documentos;
           if (!lote.leitura && Date.now() >= lote.relerDocumentos) lerDocumentos(lote);
         } else if (!dados.tela && lote.nacional && !lote.varios) {
@@ -1018,10 +1060,11 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
           // A rede comanda a cena. Uma leitura por mudança de fontes recebidas,
           // além da leitura definitiva. Nunca gravar o conteúdo no navegador.
           dados.detalhe = lote.dados.detalhe;
-          const recebidas = dados.fontes.filter(f => f.respondida).map(f => f.executada || f.chave).sort().join("|");
+          const lidas = recebidas();
           // Bens traz também o estado de manutenção antes do primeiro achado.
-          if (!lote.leitura && (recebidas || espera === "bens") && recebidas !== lote.ultimaResposta) {
-            lote.ultimaResposta = recebidas;
+          if (!lote.leitura && (lidas || espera === "bens") && lidas !== lote.ultimaResposta &&
+              (espera !== "processos" || lote.proximaLeitura <= Date.now())) {
+            lote.ultimaResposta = lidas;
             detalhar(lote);
           }
         }

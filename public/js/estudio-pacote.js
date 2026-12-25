@@ -39,13 +39,12 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
     return parte;
   }
 
-  function grupo(lote, item) {
-    const nacional = item.fontes.includes("busca_processual_nacional");
-    const parte = lote.partes.find(p => p.nacional === nacional);
-    const { rede, detalhe } = parte;
-    const alvo = rede?.alvos?.[0];
+  // Um grupo é uma família. A parte é o lote que traz as fontes dela, com as de todas as pessoas.
+  function grupo(lote, item, parte) {
+    const { rede, detalhe, nacional } = parte;
     const daFamilia = f => nacional || item.fontes.includes(f.chave) || item.fontes.includes(f.executada);
-    const fontes = (alvo?.fontes || []).filter(daFamilia);
+    const alvos = (rede?.alvos || []).map(a => ({ ...a, fontes: (a.fontes || []).filter(daFamilia) }));
+    const fontes = alvos.flatMap(a => a.fontes);
     const respostas = (parte.dados.fontes || []).filter(daFamilia);
     const espera = respostas.some(f => f.estado === "aguardando_retorno" || f.estado === "em_emissao");
     const total = nacional ? respostas.length : item.fontes.length;
@@ -55,12 +54,13 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
     const erro = final && (!completa || respostas.every(f => f.texto === "Falhou"));
     const status = erro ? "erro" : final ? "finalizado" : "processando";
     const info = {
-      ...item, id: parte.id, nacional, inicio: lote.inicio,
+      ...item, id: parte.id, nacional: nacional || item.fontes.includes("busca_processual_nacional"), inicio: lote.inicio,
       url: "/app/consulta/lote/" + parte.id, fontes: [item.titulo],
     };
-    const dados = resumo(info, { status, rede: { ...rede, status, alvos: alvo ? [{ ...alvo, fontes }] : [] } });
+    const dados = resumo(info, { status, rede: { ...rede, status, alvos } });
     if (!fontes.length && respostas.length) dados.fontes = respostas;
-    if (final && detalhe) {
+    // O recorte vale antes do fim: o palco anima o que já chegou.
+    if (detalhe) {
       const { sem_resultados = [] } = detalhe.resumo;
       const recorte = { ...detalhe.resumo, sem_resultados: sem_resultados.filter(f => f.familia === item.familia) };
       dados.detalhe = { ...detalhe, resumo: recorte };
@@ -71,11 +71,44 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
         for (const tipo of ["endereco", "telefone", "email"]) recorte[tipo + "s"] = contatos.filter(c => c.tipo === tipo).length;
       }
     }
-    return { ...info, chaves: item.fontes, dados, feitas, total };
+    // As fontes cruas da rede guardam ordem, estado e hora: é por elas que a sequência anda.
+    return { ...info, nacional, chaves: item.fontes, dados, brutas: fontes };
+  }
+
+  const rodando = f => f.estado === "processando" || f.estado === "consultando";
+  const emAberto = f => rodando(f) || f.estado === "espera" || f.estado === "pendente";
+  const comparar = (a, b) => a === b ? 0 : a < b ? -1 : 1;
+  const maior = (lista, vazio) => lista.length ? Math.max(...lista) : vazio;
+  // A ordem vem do servidor, nunca da memória. Uma família termina quando todas as fontes
+  // dela responderam (a mesma conta do cabeçalho). O palco é a família da fonte em
+  // processando de menor ordem, e fica enquanto não termina. A que só espera retorno ou
+  // emissão não está sendo consultada: fica na fila, com o selo âmbar do achado.
+  function encadear(grupos, anterior) {
+    const abertos = grupos.filter(g => !g.dados.final);
+    const candidatos = abertos.filter(g => g.brutas.some(emAberto));
+    const ordem = g => Math.min(...g.brutas.filter(rodando).map(f => f.ordem ?? Infinity));
+    const ativos = candidatos.filter(g => g.brutas.some(rodando)).sort((a, b) => comparar(ordem(a), ordem(b)));
+    const fixo = candidatos.find(g => g.familia === anterior);
+    // Uma família que entrou sem nada rodando cede o palco à que começou.
+    const palco = fixo && (fixo.brutas.some(f => f.estado !== "espera") || !ativos.length) ? fixo
+      : ativos[0] || candidatos[0] || null;
+    const fim = g => maior(g.brutas.map(f => Date.parse(f.em)).filter(Number.isFinite), Infinity);
+    const ultima = g => maior(g.brutas.map(f => f.ordem).filter(Number.isFinite), Infinity);
+    const prontas = grupos.filter(g => g.dados.final).sort((a, b) => comparar(fim(a), fim(b)) || comparar(ultima(a), ultima(b)));
+    return { palco, prontas, fila: abertos.filter(g => g !== palco) };
+  }
+
+  function encadeado(lote, grupos) {
+    const ordem = encadear(grupos, lote.palco);
+    lote.palco = ordem.palco?.familia;
+    return ordem;
   }
 
   function juntar(lote) {
-    const grupos = lote.pacote.map(g => grupo(lote, g));
+    const grupos = lote.pacote.map(g => {
+      const nacional = g.fontes.includes("busca_processual_nacional");
+      return grupo(lote, g, lote.partes.find(p => p.nacional === nacional));
+    });
     const final = lote.partes.every(p => p.dados.final);
     const erro = grupos.every(g => g.dados.erro);
     // Casos conta fontes. Uma chave que aparece em Bens e Vínculos foi executada uma vez.
@@ -84,9 +117,33 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
     const motivo = lote.motivo || lote.partes.find(p => p.detalhe?.motivo)?.detalhe.motivo;
     return {
       grupos, final, fontes, erro, completar: !!lote.completar, motivo: motivo?.replace(/\s*(?:·|—)\s*/g, ", "), prontas, inicio: lote.inicio,
-      tela: final ? "resultado:pacote" : "processando:pacote",
+      pacote: true, encadeado: encadeado(lote, grupos),
+      tela: final ? "resultado:pacote" : "processando:sequencia",
       situacao: erro ? "A Consulta Falhou" : final ? "Consulta Concluída" : "Consultando",
       tom: erro ? "aviso" : "ok", quantidade: `${prontas} de ${grupos.length} Prontas`,
+    };
+  }
+
+  // Um lote comum de várias famílias, na mesma tela do pacote. A família de cada fonte
+  // vem da rede; a que não tem tela própria entra em Outras Consultas.
+  function sequencia(lote, r, detalhe) {
+    const itens = new Map();
+    for (const f of (r.rede?.alvos || []).flatMap(a => a.fontes || [])) {
+      if (f.estado === "nao_aplicada") continue;
+      const familia = f.familia || "outras";
+      if (!itens.has(familia)) itens.set(familia, { familia, titulo: familiasEstudio.titulo(familia),
+        simbolo: familiasEstudio.simbolo(familia), fontes: [] });
+      if (!itens.get(familia).fontes.includes(f.chave)) itens.get(familia).fontes.push(f.chave);
+    }
+    const parte = { id: lote.id, nacional: false, rede: r.rede, detalhe: lote.varios ? null : detalhe, dados: resumo(lote, r) };
+    const grupos = [...itens.values()].map(item => grupo(lote, item, parte));
+    const prontas = grupos.filter(g => g.dados.final).length;
+    const documento = String(r.rede?.alvos?.[0]?.documento || "").replace(/\W/g, "");
+    const { final, fontes, erro, situacao, tom, mensagem } = parte.dados;
+    return {
+      final, fontes, erro, situacao, tom, mensagem, inicio: lote.inicio,
+      grupos, prontas, encadeado: encadeado(lote, grupos), tela: "processando:sequencia",
+      arte: !lote.varios && documento.length === 14 ? "cnpj" : "cpf", quantidade: `${prontas} de ${grupos.length} Prontas`,
     };
   }
 
@@ -97,7 +154,7 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
     if (documentos.size > 1) throw Error("Fichas diferentes no pacote");
     return { dados: juntar(lote), rede: partes[0].rede };
   }
-  return { iniciar, ler };
+  return { iniciar, ler, sequencia };
 };
 
 (() => {
@@ -141,8 +198,7 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
 
   function apresentar(g) {
     const [rotulo, tom] = achado(g);
-    return { ...g, arte: EstudioTela.arte(g.familia), rotulo, tom,
-      valor: g.dados.final ? 1 : g.feitas ? g.feitas / g.total : null };
+    return { ...g, arte: EstudioTela.arte(g.familia), rotulo, tom };
   }
 
   const cabecalho = `<header class="topoPacote">
@@ -150,37 +206,79 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
     <div><h3>{{titulo}}</h3><span class="apoio" role="status">{{apoio}}</span></div>
   </header>`;
 
-  class ConsultandoPacote extends EstudioTela.Processando {
-    static molde = `<section class="pacoteEstudio consultandoPacote">${cabecalho}
-      <ul class="familiasPacote"><sc-for list="{{grupos}}" as="g">
-        <li data-grupo="{{g.familia}}" class="{{g.tom}}">
-          <span class="arteGrupo" data-arte="{{g.arte}}"></span>
-          <div><b>{{g.titulo}}</b>
-            <progress value="{{g.valor}}" max="1" aria-label="{{g.titulo}}" aria-valuetext="{{g.rotulo}}"></progress>
-          </div>
-          <span class="seloPacote">{{g.rotulo}}</span>
-        </li>
-      </sc-for></ul>
-      <p class="dicaPacote"><span><svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M9 18h6M10 22h4M9 15a3 3 0 0 0-1-2 6 6 0 1 1 8 0 3 3 0 0 0-1 2"/></svg></span>
-        Cada família entra no quadro e na ficha assim que fica pronta. Pode fechar.</p>
+  // A família sem tela própria mostra no palco a lista das suas fontes.
+  class ListaPalco extends EstudioTela.Processando {
+    static molde = `<ul class="fontes"><sc-for list="{{fontes}}" as="f">
+      <li><b>{{f.nome}}<sc-if value="{{f.data}}"><small class="apoio">{{f.data}}</small></sc-if></b><span class="{{f.tom}}">
+        <sc-if value="{{f.ativa}}"><span class="spin" aria-hidden="true"></span></sc-if>{{f.texto}}
+      </span></li>
+    </sc-for></ul>`;
+  }
+
+  // Linhas com data-chave: a que muda de lista nasce na outra e anima; as demais ficam.
+  // O selo também tem chave, então um achado novo salta em vez de trocar seco.
+  const selo = `<span class="lugarSelo"><span class="seloPacote {{g.tom}}" data-chave="{{g.rotulo}}"><sc-if value="{{g.ativa}}"><span class="spin" aria-hidden="true"></span></sc-if>{{g.rotulo}}</span></span>`;
+  const linha = tipo => `<li class="linhaSequencia ${tipo}" data-chave="{{g.familia}}" data-grupo="{{g.familia}}"><span class="arteLinha arteFamilia" data-arte="{{g.arte}}"></span><b>{{g.titulo}}</b>${selo}</li>`;
+
+  // Uma família de cada vez no palco, as prontas em cima e as que faltam embaixo.
+  class Sequencia extends EstudioTela.Processando {
+    static molde = `<section class="pacoteEstudio sequenciaEstudio">${cabecalho}
+      <ul class="linhasSequencia" aria-label="Prontas"><sc-for list="{{prontas}}" as="g">${linha("pronta")}</sc-for></ul>
+      <div class="lugarPalco"><sc-if value="{{palco}}"><section class="palco" data-chave="{{palco.familia}}" data-grupo="{{palco.familia}}" aria-label="Consultando {{palco.titulo}}">
+        <div class="palcoTopo"><span class="artePalco arteFamilia" data-arte="{{palco.arte}}"></span>
+          <div><span class="agoraLabel"><i class="pulso" aria-hidden="true"></i>Consultando Agora</span><h3>{{palco.titulo}}</h3></div>
+        </div>
+        <div class="cenaPalco" data-manter></div>
+      </section></sc-if><sc-if value="{{pronto}}"><div class="prontoTudo" data-chave="pronto" role="status">
+        <span class="ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span>
+        <h3>{{pronto}}</h3><p class="apoio">{{seguinte}}</p>
+      </div></sc-if></div>
+      <ul class="linhasSequencia" aria-label="A Seguir"><sc-for list="{{fila}}" as="g">${linha("fila")}</sc-for></ul>
     </section>`;
     aoMontar(el) {
-      el.classList.add("motivoPrimeiro");
+      // A paleta do Motivo Primeiro continua na gaveta do pacote.
+      if (this.dados.pacote) el.classList.add("motivoPrimeiro");
+      this.el = el;
+      this.encenar();
+    }
+    recebe(dados) {
+      super.recebe(dados);
+      this.encenar();
+    }
+    // O palco monta a tela da família uma vez e só repassa o status enquanto ela fica.
+    encenar() {
+      const lugar = this.el?.querySelector(".cenaPalco");
+      const g = this.dados.encadeado.palco;
+      if (!lugar || !g) return;
+      const dados = this.dados.mensagem === "Reconectando" ? { ...g.dados, mensagem: "Reconectando" } : g.dados;
+      if (this.cena?.lugar === lugar) return this.cena.tela.recebe(dados);
+      const tela = EstudioTela.montar("processando:" + g.familia, dados, ListaPalco);
+      lugar.replaceChildren(tela.el);
+      this.cena = { lugar, tela };
     }
     valores() {
-      const { grupos, motivo, prontas, mensagem, completar } = this.dados;
+      const { grupos, motivo, prontas, mensagem, completar, pacote, encadeado } = this.dados;
       const n = grupos.length;
-      const contagem = prontas === n ? (n === 1 ? "Consulta Pronta" : `As ${n} Prontas`)
-        : `${prontas} de ${n} Prontas`;
+      const tudo = n > 0 && grupos.every(g => g.dados.final);
+      const pronto = tudo ? (n === 1 ? "Consulta Pronta" : `As ${n} Prontas`) : "";
+      // Na fila, a família que já roda diz Consultando; a que espera retorno, o selo do achado.
+      const fila = g => {
+        const retorno = g.dados.fontes.some(f => f.estado === "aguardando_retorno" || f.estado === "em_emissao");
+        const roda = g.brutas.some(f => f.estado === "processando" || f.estado === "consultando");
+        const [rotulo, tom] = retorno ? achado(g) : roda ? ["Consultando", "andando"] : ["Na Fila", "ambar"];
+        return { ...g, arte: EstudioTela.arte(g.familia), ativa: tom === "andando", rotulo, tom };
+      };
       return {
-        titulo: completar ? "Completando a Ficha" : motivo ? "Pacote para " + motivo : "Pacote de Consultas",
-        arte: !completar && motivos[motivo] || "cpf", grupos: grupos.map(apresentar),
-        apoio: mensagem === "Reconectando" ? "Reconectando" : contagem,
+        titulo: !pacote ? "Consultas em Sequência" : completar ? "Completando a Ficha" : motivo ? "Pacote para " + motivo : "Pacote de Consultas",
+        arte: pacote ? !completar && motivos[motivo] || "cpf" : this.dados.arte,
+        apoio: mensagem === "Reconectando" ? "Reconectando" : pronto || `${prontas} de ${n} Prontas`,
+        prontas: encadeado.prontas.map(apresentar),
+        palco: encadeado.palco && { ...encadeado.palco, arte: EstudioTela.arte(encadeado.palco.familia) },
+        fila: encadeado.fila.map(fila), pronto, seguinte: pacote ? "Abrindo o Resumo" : "Abrindo o Resultado",
       };
     }
   }
-  EstudioTela.definir("processando:pacote", ConsultandoPacote);
+  EstudioTela.definir("processando:sequencia", Sequencia);
 
   const titulo = g => g.familia === "dividas" ? "Dívidas" : g.titulo;
   const valorScore = credito => [credito?.score?.valor, credito?.score?.faixa].filter(v => v != null).join(", ");

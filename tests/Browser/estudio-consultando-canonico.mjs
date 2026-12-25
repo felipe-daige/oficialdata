@@ -36,6 +36,36 @@ function lote(amostra, status, info) {
     return { amostra, status, info: { id, fontes, fixa: true, ...info }, leituras: 0, detalhes: 0 };
 }
 
+// Cada fonte das amostras, de preferência já respondida, para montar redes de várias famílias.
+const amostrasDeFonte = new Map();
+for (const amostra of Object.values(dados.lotes)) for (const r of [amostra.emCurso, amostra.final]) {
+    for (const f of (r?.rede?.alvos || []).flatMap(a => a.fontes)) {
+        const atual = amostrasDeFonte.get(f.chave);
+        if (!atual || (atual.estado !== "recebida" && f.estado === "recebida")) amostrasDeFonte.set(f.chave, f);
+    }
+}
+const hora = minuto => `2026-12-21T14:${String(minuto).padStart(2, "0")}:00+00:00`;
+function fonte(chave, estado, ordem, minuto = null) {
+    const f = structuredClone(amostrasDeFonte.get(chave));
+    assert.ok(f, "a amostra precisa ter a fonte " + chave);
+    const recebida = estado === "recebida";
+    return { ...f, estado, ordem, em: minuto == null ? null : hora(minuto), desfecho: recebida ? "sucesso" : null,
+        quantidade: recebida ? f.quantidade : null, veredito: recebida ? f.veredito : null,
+        label: recebida ? "Resposta recebida" : estado === "processando" ? "Em consulta" : "Aguardando execução" };
+}
+// A rede de um lote só, com as fontes na ordem do plano.
+function emOrdem(amostra, fontes, { duas = false, status = "processando" } = {}) {
+    const copia = structuredClone(amostra.emCurso);
+    const [alvo] = copia.rede.alvos;
+    copia.rede.alvos = [{ ...alvo, fontes }];
+    if (duas) copia.rede.alvos.push({ ...structuredClone(alvo), fontes: structuredClone(fontes), id: "resultado:999",
+        resultado_id: 999, nome: "Pedro Lima", documento: "111.444.777-35" });
+    copia.rede.total_alvos = copia.rede.alvos.length;
+    copia.status = copia.rede.status = status;
+    if (status === "finalizado") copia.rede.encerrado_em = hora(40);
+    return copia;
+}
+
 async function testar({ width, tema, reduzir = false }, lotes, executar) {
     const height = width === 390 ? 844 : 900;
     const p = await browser.newPage({
@@ -65,10 +95,13 @@ async function testar({ width, tema, reduzir = false }, lotes, executar) {
         for (const l of lotes) {
             if (req.method() === "GET" && pathname === l.amostra.pagina + "/status") {
                 l.leituras++;
+                // 503 é a queda do servidor: a gaveta reconecta sem sair da tela.
+                if (l.status === 503) return route.fulfill({ status: 503, body: "" });
                 return json(l.status);
             }
             if (req.method() === "GET" && pathname === base + "/consultas/lote/" + l.info.id) {
                 l.detalhes++;
+                if (l.detalheFalha) return route.fulfill({ status: 500, body: "" });
                 return json(l.amostra.andamento);
             }
         }
@@ -95,11 +128,12 @@ async function testar({ width, tema, reduzir = false }, lotes, executar) {
         assert.doesNotMatch(texto, / — | · |undefined|null|NaN|\[object Object\]/iu);
         assert.ok(await g.evaluate(d => {
             const painel = d.querySelector(".corpo");
-            return d.scrollWidth <= d.clientWidth + 1 && painel.scrollWidth <= painel.clientWidth + 1 &&
+            return document.documentElement.scrollWidth <= innerWidth &&
+                d.scrollWidth <= d.clientWidth + 1 && painel.scrollWidth <= painel.clientWidth + 1 &&
                 d.getBoundingClientRect().bottom <= innerHeight + 1 &&
                 [...d.querySelectorAll("h3, button")].every(el => el.scrollWidth <= el.clientWidth + 1);
         }), texto);
-        if (reduzir) assert.deepEqual(await g.evaluate(d => d.getAnimations({ subtree: true })
+        if (reduzir) assert.deepEqual(await p.evaluate(() => document.getAnimations()
             .filter(a => a.playState === "running").map(a => a.animationName)), []);
         if (prints && nome) await p.screenshot({ path: `${prints}/${nome}-${width}x${height}-${tema}.png`, animations: "disabled" });
     };
@@ -230,6 +264,266 @@ async function testarSemDetalhe(opcoes) {
     }
 }
 
+// Várias famílias, uma depois da outra. O catálogo não manda família quando há mais de uma.
+const consultas = { titulo: "Consultas", simbolo: "busca" };
+const sequencia = tela => tela("processando:sequencia");
+const linhas = (seq, tipo) => seq.locator(".linhaSequencia." + tipo).evaluateAll(ls => ls.map(l => l.dataset.grupo));
+
+// O palco é a família da fonte em processando. A outra família espera na fila.
+async function testarDuasFamilias(opcoes) {
+    const casos = dados.lotes.casos;
+    const l = lote(casos, emOrdem(casos, [fonte("protestos", "processando", 1), fonte("cnd_federal", "espera", 2)]),
+        { ...consultas, pessoaId });
+    await testar(opcoes, [l], async ({ p, pilula, tela, leituras, conferir }) => {
+        await pilula.click();
+        const seq = sequencia(tela);
+        await seq.locator('.palco .passo[data-tela="processando:dividas"]').waitFor();
+        assert.equal(await seq.locator(".palco").getAttribute("data-grupo"), "dividas");
+        assert.equal(await seq.locator(".palcoTopo h3").innerText(), "Dívidas e Protestos");
+        assert.equal(await seq.locator(".palcoTopo .agoraLabel").innerText(), "Consultando Agora");
+        assert.deepEqual(await linhas(seq, "fila"), ["certidoes"]);
+        assert.equal(await seq.locator(".linhaSequencia.fila .seloPacote").innerText(), "Na Fila");
+        assert.equal(await seq.locator(".linhaSequencia.pronta").count(), 0);
+        assert.equal(await seq.locator(".topoPacote .apoio").innerText(), "0 de 2 Prontas");
+        await leituras(l);
+        assert.equal(l.detalhes, 0, "sem fonte recebida não há leitura de detalhe");
+        await conferir();
+        l.status = emOrdem(casos, [fonte("protestos", "recebida", 1, 31), fonte("cnd_federal", "processando", 2)]);
+        await seq.locator('.palco .passo[data-tela="processando:certidoes"]').waitFor();
+        const dividas = seq.locator('.linhaSequencia.pronta[data-grupo="dividas"]');
+        await dividas.locator(".seloPacote", { hasText: /R\$\s*1\.647,06/ }).waitFor();
+        assert.equal(await dividas.locator("b").innerText(), "Dívidas e Protestos");
+        assert.equal(await seq.locator(".linhaSequencia.fila").count(), 0);
+        assert.equal(await seq.locator(".topoPacote .apoio").innerText(), "1 de 2 Prontas");
+        await leituras(l);
+        assert.equal(l.detalhes, 1, "uma leitura por fonte recebida");
+        await conferir();
+        const salvo = await p.evaluate(id => JSON.parse(sessionStorage.getItem("estudio:lote:test:" + id)), l.info.id);
+        assert.equal(salvo.sequencia, true);
+    });
+}
+
+// A família que termina antes da vez dela vai direto para Prontas. O palco não troca.
+async function testarForaDoPalco(opcoes) {
+    const casos = dados.lotes.casos;
+    const l = lote(casos, emOrdem(casos, [fonte("protestos", "processando", 1), fonte("cnd_federal", "processando", 2)]), consultas);
+    await testar(opcoes, [l], async ({ pilula, tela, leituras, conferir }) => {
+        await pilula.click();
+        const seq = sequencia(tela);
+        await seq.locator('.palco[data-grupo="dividas"]').waitFor();
+        // A fonte paralela já roda: a fila diz Consultando, com o giro.
+        const certidoes = seq.locator('.linhaSequencia.fila[data-grupo="certidoes"]');
+        assert.equal(await certidoes.locator(".seloPacote").innerText(), "Consultando");
+        assert.equal(await certidoes.locator(".seloPacote .spin").count(), 1);
+        await seq.locator(".palco").evaluate(el => { el.marca = 1; });
+        l.status = emOrdem(casos, [fonte("protestos", "processando", 1), fonte("cnd_federal", "recebida", 2, 31)]);
+        await seq.locator('.linhaSequencia.pronta[data-grupo="certidoes"]').waitFor();
+        await leituras(l);
+        assert.equal(await seq.locator(".palco").evaluate(el => el.marca), 1, "o palco não troca");
+        assert.equal(await seq.locator(".linhaSequencia.fila").count(), 0);
+        await conferir();
+    });
+}
+
+// Outra fonte de ordem menor começa: o palco fica com a família que entrou primeiro.
+async function testarPalcoFixo(opcoes) {
+    const casos = dados.lotes.casos;
+    const l = lote(casos, emOrdem(casos, [fonte("cnd_federal", "espera", 1), fonte("protestos", "processando", 2)]), consultas);
+    await testar(opcoes, [l], async ({ pilula, tela, leituras, conferir }) => {
+        await pilula.click();
+        const seq = sequencia(tela);
+        await seq.locator('.palco[data-grupo="dividas"]').waitFor();
+        assert.equal(await seq.locator('.linhaSequencia.fila[data-grupo="certidoes"] .seloPacote').innerText(), "Na Fila");
+        await seq.locator(".palco").evaluate(el => { el.marca = 1; });
+        l.status = emOrdem(casos, [fonte("cnd_federal", "processando", 1), fonte("protestos", "processando", 2)]);
+        await seq.locator('.linhaSequencia.fila[data-grupo="certidoes"] .seloPacote', { hasText: "Consultando" }).waitFor();
+        await leituras(l);
+        assert.equal(await seq.locator(".palco").evaluate(el => el.marca), 1, "o palco fica");
+        assert.equal(await seq.locator(".palco").getAttribute("data-grupo"), "dividas");
+        await conferir();
+    });
+}
+
+// Três famílias: a ordem das Prontas vem do fim de cada uma e sobrevive à recarga.
+// No meio, a reconexão só muda o apoio. No fim, o check carimba e abre o resultado de hoje.
+async function testarRecarga(opcoes) {
+    const casos = dados.lotes.casos;
+    const status = (protestos, cnd, credito, final) => emOrdem(casos, [fonte("protestos", ...protestos),
+        fonte("cnd_federal", ...cnd), fonte("credito_score_pf", ...credito)], final && { status: "finalizado" });
+    const l = lote(casos, status(["processando", 1], ["processando", 2], ["espera", 3]), { ...consultas, pessoaId });
+    const nome = !opcoes.reduzir;
+    await testar(opcoes, [l], async ({ p, g, pilula, tela, leituras, conferir }) => {
+        await pilula.click();
+        const seq = sequencia(tela);
+        await seq.locator('.palco[data-grupo="dividas"]').waitFor();
+        l.status = status(["processando", 1], ["recebida", 2, 31], ["espera", 3]);
+        await seq.locator('.linhaSequencia.pronta[data-grupo="certidoes"]').waitFor();
+        assert.deepEqual(await linhas(seq, "fila"), ["credito"]);
+        assert.equal(await seq.locator(".linhaSequencia.fila .seloPacote").innerText(), "Na Fila");
+        await leituras(l);
+        await conferir(nome && "sequencia-meio");
+        l.status = 503;
+        await seq.locator(".topoPacote .apoio", { hasText: "Reconectando" }).waitFor();
+        assert.equal(await seq.locator(".palco").getAttribute("data-grupo"), "dividas");
+        assert.equal(await seq.locator('.palco .passo[data-tela="processando:dividas"]').count(), 1);
+        assert.deepEqual(await linhas(seq, "pronta"), ["certidoes"]);
+        assert.deepEqual(await linhas(seq, "fila"), ["credito"]);
+        l.status = status(["recebida", 1, 33], ["recebida", 2, 31], ["processando", 3]);
+        await seq.locator('.palco[data-grupo="credito"]').waitFor();
+        await seq.locator(".topoPacote .apoio", { hasText: "2 de 3 Prontas" }).waitFor();
+        assert.deepEqual(await linhas(seq, "pronta"), ["certidoes", "dividas"], "a ordem do fim, não a do plano");
+        await p.reload({ waitUntil: "domcontentloaded" });
+        await p.waitForSelector(".goals");
+        await pilula.click();
+        await seq.locator('.palco[data-grupo="credito"]').waitFor();
+        assert.deepEqual(await linhas(seq, "pronta"), ["certidoes", "dividas"], "a recarga mantém a ordem");
+        l.status = status(["recebida", 1, 33], ["recebida", 2, 31], ["recebida", 3, 35]);
+        await seq.locator(".prontoTudo").waitFor();
+        assert.equal(await seq.locator(".prontoTudo h3").innerText(), "As 3 Prontas");
+        assert.equal(await seq.locator(".topoPacote .apoio").innerText(), "As 3 Prontas");
+        assert.equal(await seq.locator(".palco").count(), 0);
+        assert.deepEqual(await linhas(seq, "pronta"), ["certidoes", "dividas", "credito"]);
+        await leituras(l);
+        await conferir(nome && "sequencia-pronta");
+        l.status = status(["recebida", 1, 33], ["recebida", 2, 31], ["recebida", 3, 35], true);
+        await g.locator('.passo[data-tela="simples"] .resumo').waitFor();
+        assert.equal(await tela("processando:sequencia").count(), 0);
+    });
+}
+
+// Pacote com a mesma fonte em Bens e em Vínculos: as duas sobem juntas e o palco
+// vai direto para a família seguinte, sem passar por Vínculos.
+async function testarPacoteFonteDupla(opcoes) {
+    const pacote = dados.lotes.pacote;
+    const grupos = [
+        { familia: "bens", titulo: "Bens", simbolo: "home", fontes: ["pesquisa_previa_bens", "participacao_societaria"] },
+        { familia: "vinculos", titulo: "Vínculos", simbolo: "rede", fontes: ["participacao_societaria"] },
+        { familia: "dividas", titulo: "Dívidas e Protestos", simbolo: "wallet", fontes: ["protestos"] },
+    ];
+    const status = (socios, protestos) => emOrdem(pacote, [fonte("pesquisa_previa_bens", "recebida", 1, 31),
+        fonte("participacao_societaria", ...socios), fonte("protestos", ...protestos)]);
+    const l = lote(pacote, status(["processando", 2], ["espera", 3]),
+        { titulo: "Pacote de Consultas", simbolo: "busca", pessoaId, familia: "pacote", pacote: grupos });
+    await testar(opcoes, [l], async ({ g, pilula, tela, conferir }) => {
+        await pilula.click();
+        const seq = sequencia(tela);
+        await seq.locator('.palco[data-grupo="bens"] .passo[data-tela="processando:bens"]').waitFor();
+        assert.deepEqual(await linhas(seq, "fila"), ["vinculos", "dividas"]);
+        assert.equal(await seq.locator('.linhaSequencia[data-grupo="vinculos"] .seloPacote').innerText(), "Consultando");
+        await g.evaluate(d => {
+            d.palcos = [];
+            const anotar = () => {
+                const atual = d.querySelector(".palco")?.dataset.grupo;
+                if (atual && d.palcos.at(-1) !== atual) d.palcos.push(atual);
+            };
+            anotar();
+            new MutationObserver(anotar).observe(d, { subtree: true, childList: true, attributes: true });
+        });
+        l.status = status(["recebida", 2, 33], ["processando", 3]);
+        await seq.locator('.palco[data-grupo="dividas"]').waitFor();
+        assert.deepEqual(await linhas(seq, "pronta"), ["bens", "vinculos"]);
+        assert.deepEqual(await g.evaluate(d => d.palcos), ["bens", "dividas"]);
+        assert.equal(await seq.locator(".topoPacote .apoio").innerText(), "2 de 3 Prontas");
+        if (!opcoes.reduzir) {
+            // A animação nasce pendente: o início só existe depois do primeiro quadro.
+            const inicios = await seq.locator(".linhaSequencia.pronta").evaluateAll(ls => Promise.all(ls.map(async l => {
+                const sobe = l.getAnimations().find(a => a.animationName === "sobe");
+                await sobe?.ready;
+                return sobe?.startTime;
+            })));
+            assert.ok(inicios.every(Number.isFinite) && Math.abs(inicios[0] - inicios[1]) < 50, "sobem juntas: " + inicios);
+        }
+        await conferir();
+    });
+}
+
+// Duas pessoas e duas famílias: a sequência anda só com a rede.
+async function testarSequenciaDuasPessoas(opcoes) {
+    const casos = dados.lotes.casos;
+    const status = (protestos, cnd) => emOrdem(casos, [fonte("protestos", ...protestos), fonte("cnd_federal", ...cnd)], { duas: true });
+    const l = lote(casos, status(["processando", 1], ["espera", 2]), consultas);
+    await testar(opcoes, [l], async ({ g, pilula, tela, leituras, conferir }) => {
+        await pilula.click();
+        const seq = sequencia(tela);
+        await seq.locator('.palco .passo[data-tela="processando:dividas"]').waitFor();
+        assert.equal(await g.locator(".kick").innerText(), "Para 2 fichas");
+        l.status = status(["recebida", 1, 31], ["processando", 2]);
+        await seq.locator('.linhaSequencia.pronta[data-grupo="dividas"]').waitFor();
+        await seq.locator('.palco .passo[data-tela="processando:certidoes"]').waitFor();
+        await leituras(l);
+        assert.equal(l.detalhes, 0, "várias pessoas: sem leitura de detalhe");
+        await conferir();
+    });
+}
+
+// A fonte sem família própria entra como Outras Consultas. No palco, a lista simples.
+async function testarOutras(opcoes) {
+    const credito = dados.lotes.credito;
+    const l = lote(credito, emOrdem(credito, [fonte("credito_score_pf", "processando", 1), fonte("obito", "espera", 2)]), consultas);
+    await testar(opcoes, [l], async ({ pilula, tela, conferir }) => {
+        await pilula.click();
+        const seq = sequencia(tela);
+        await seq.locator('.palco .passo[data-tela="processando:credito"]').waitFor();
+        assert.equal(await seq.locator('.linhaSequencia.fila[data-grupo="outras"] b').innerText(), "Outras Consultas");
+        l.status = emOrdem(credito, [fonte("credito_score_pf", "recebida", 1, 31), fonte("obito", "processando", 2)]);
+        const palco = seq.locator('.palco[data-grupo="outras"]');
+        await palco.locator('.passo[data-tela="simples"]').waitFor();
+        assert.equal(await palco.locator(".palcoTopo h3").innerText(), "Outras Consultas");
+        assert.equal(await palco.locator(".fontes li").count(), 1);
+        assert.match(await palco.locator(".fontes li").innerText(), /Consultando/);
+        await conferir();
+    });
+}
+
+// Imóvel Rural pelo catálogo: o CCIR na fila de retorno não tira a cena rural.
+async function testarRuralNaFila(opcoes) {
+    const rural = dados.lotes.rural;
+    const status = structuredClone(rural.emCurso);
+    Object.assign(status.rede.alvos[0].fontes.find(f => f.chave === "sncr_ccir"),
+        { estado: "aguardando_retorno", label: "Nova tentativa automática" });
+    const l = lote(rural, status, consultas);
+    await testar(opcoes, [l], async ({ pilula, tela, leituras }) => {
+        await pilula.click();
+        await tela("processando:rural").waitFor();
+        await leituras(l);
+        assert.equal(await tela("fila").count(), 0);
+        assert.equal(await tela("processando:rural").count(), 1);
+    });
+}
+
+// A fonte da Busca Nacional na rede basta para o título e para a leitura a cada 5 s.
+async function testarNacionalPelaRede(opcoes) {
+    const processos = dados.lotes.processos;
+    const status = structuredClone(processos.emCurso);
+    const [primeira] = status.rede.alvos[0].fontes;
+    status.rede.alvos[0].fontes = [{ ...primeira, chave: "busca_processual_nacional", executada: "busca_processual_nacional",
+        nome: "Busca Processual Nacional", estado: "processando", familia: "processos" }];
+    const l = lote(processos, status, { titulo: "Processos", simbolo: "processo", pessoaId });
+    await testar(opcoes, [l], async ({ p, pilula, tela }) => {
+        await pilula.click();
+        const cena = tela("processando:processos");
+        await cena.waitFor();
+        assert.equal(await cena.locator("h3").first().innerText(), "Busca Nacional");
+        while (!l.detalhes) await p.waitForTimeout(100);
+        await p.waitForTimeout(8000);
+        assert.ok(l.detalhes === 2, "uma leitura a cada 5 s: " + l.detalhes);
+    });
+}
+
+// Processos de um tribunal: a leitura de detalhe que falha espera 5 s para tentar de novo.
+async function testarFalhaDeDetalhe(opcoes) {
+    const um = dados.lotes.avulsos;
+    const l = lote(um, rede(um.emCurso, { estado: "recebida" }), { titulo: "Estadual", simbolo: "processo", familia: "processos", pessoaId });
+    l.detalheFalha = true;
+    await testar(opcoes, [l], async ({ p, pilula, tela }) => {
+        await pilula.click();
+        await tela("processando:processos").waitFor();
+        while (!l.detalhes) await p.waitForTimeout(100);
+        await p.waitForTimeout(8000);
+        assert.ok(l.detalhes === 2, "tentativas a cada 5 s: " + l.detalhes);
+    });
+}
+
 try {
     for (const width of [1440, 390]) for (const tema of ["claro", "escuro"]) {
         const opcoes = { width, tema };
@@ -245,6 +539,21 @@ try {
     console.log("Óbito, status sem rede e movimento reduzido OK");
     await testarSemDetalhe({ width: 390, tema: "claro" });
     console.log("8 cenas sem detalhe OK");
+    await testarDuasFamilias({ width: 1440, tema: "claro" });
+    await testarDuasFamilias({ width: 390, tema: "escuro" });
+    await testarForaDoPalco({ width: 1440, tema: "escuro" });
+    await testarPalcoFixo({ width: 390, tema: "claro" });
+    for (const width of [1440, 390]) for (const tema of ["claro", "escuro"]) await testarRecarga({ width, tema });
+    await testarRecarga({ width: 390, tema: "escuro", reduzir: true });
+    await testarPacoteFonteDupla({ width: 1440, tema: "claro" });
+    await testarPacoteFonteDupla({ width: 390, tema: "escuro", reduzir: true });
+    await testarSequenciaDuasPessoas({ width: 390, tema: "claro" });
+    await testarOutras({ width: 1440, tema: "escuro" });
+    console.log("Sequência, recarga, reconexão, pacote e movimento reduzido OK");
+    await testarRuralNaFila({ width: 1440, tema: "claro" });
+    await testarNacionalPelaRede({ width: 1440, tema: "claro" });
+    await testarFalhaDeDetalhe({ width: 1440, tema: "claro" });
+    console.log("Fila rural, Busca Nacional pela rede e falha de detalhe OK");
 } finally {
     await browser.close();
 }
