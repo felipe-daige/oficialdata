@@ -7,6 +7,7 @@ use App\Models\ConsultaResultado;
 use App\Models\Investigacao;
 use App\Models\User;
 use App\Services\Investigacao\FichaPessoa;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
@@ -310,3 +311,27 @@ it('distingue negativa de protestos de ausência de resposta e falha', function 
     ['protestos', ['total_titulos' => 1], false],
     ['protestos', ['status_consulta' => 'ERRO'], false],
 ]);
+
+it('ficha mostra o resultado ligado só pela pessoa', function () {
+    $lote = ConsultaLote::create(['user_id' => $this->user->id, 'status' => 'concluido',
+        'total_participantes' => 1, 'fontes_selecionadas' => ['cadastro_pf']]);
+    $pessoa = DB::table('pessoas')->where(['user_id' => $this->user->id, 'documento' => '52998224725'])->value('id');
+    ConsultaResultado::forceCreate(['consulta_lote_id' => $lote->id, 'pessoa_id' => $pessoa, 'status' => 'sucesso',
+        'consultado_em' => now(), 'resultado_dados' => ['cadastro_pf' => ['nome' => 'Pessoa Teste']]]);
+
+    // Lote de outra conta com a pessoa desta conta: a FK simples aceita, a conta do lote barra.
+    $outra = User::factory()->create();
+    $loteAlheio = ConsultaLote::create(['user_id' => $outra->id, 'status' => 'concluido',
+        'total_participantes' => 1, 'fontes_selecionadas' => ['protestos']]);
+    $alheio = DB::table('consulta_resultados')->insertGetId(['consulta_lote_id' => $loteAlheio->id, 'status' => 'sucesso',
+        'consultado_em' => now()->addMinute(), 'resultado_dados' => json_encode(['protestos' => ['status' => 'Positiva']])]);
+    DB::table('consulta_resultados')->where('id', $alheio)->update(['pessoa_id' => $pessoa]);
+    expect(DB::table('consulta_resultados')->where('id', $alheio)->value('pessoa_id'))->toBe($pessoa);
+
+    $ficha = app(FichaPessoa::class)->paraDocumento($this->user->id, '52998224725');
+    expect(array_column($ficha['historico'], 'chave'))->toBe(['cadastro_pf']);
+
+    // A mesma ficha em outra conta não enxerga o resultado.
+    DB::table('pessoas')->insert(['user_id' => $outra->id, 'documento' => '52998224725']);
+    expect(app(FichaPessoa::class)->paraDocumento($outra->id, '52998224725')['historico'])->toBe([]);
+});

@@ -61,14 +61,16 @@ class MudancasEstudio
             ->where('m.user_id', $conta)->whereIntegerInRaw('m.assinatura_id', $ids)
             ->where('m.status', 'sucesso')
             ->where(fn ($q) => $q->where('m.executado_em', '>=', $desde)->orWhereIntegerInRaw('m.id', $bases))
-            ->select(['m.id', 'm.user_id', 'm.assinatura_id', 'm.cliente_id', 'm.participante_id',
+            ->select(['m.id', 'm.user_id', 'm.assinatura_id', 'm.cliente_id', 'm.participante_id', 'm.pessoa_id',
                 'm.executado_em', 'm.proxima_validade', 'm.situacao_geral'])
             ->selectRaw('COALESCE(m.resultado::jsonb, (
                 SELECT r.resultado_dados::jsonb FROM consulta_resultados r
                 JOIN consulta_lotes l ON l.id = r.consulta_lote_id AND l.user_id = m.user_id
                 WHERE r.consulta_lote_id = m.consulta_lote_id AND
-                    CASE WHEN m.cliente_id IS NOT NULL THEN r.cliente_id = m.cliente_id
-                         WHEN m.participante_id IS NOT NULL THEN r.participante_id = m.participante_id ELSE true END
+                    CASE WHEN m.pessoa_id IS NOT NULL AND r.pessoa_id IS NOT NULL THEN r.pessoa_id = m.pessoa_id
+                         WHEN m.cliente_id IS NOT NULL THEN r.cliente_id = m.cliente_id
+                         WHEN m.participante_id IS NOT NULL THEN r.participante_id = m.participante_id
+                         ELSE m.pessoa_id IS NULL END
                 ORDER BY r.id LIMIT 1
             )) AS resultado')
             ->lazyById(100, 'm.id', 'id');
