@@ -339,7 +339,8 @@ em `GET /v1/relatorios/opcoes`), e `cib` (`imovel{cib}` ou `imovel{municipio,uf,
     `numero_autenticidade`, `denominacao_imovel`, `municipio_sede`, `uf`, `localizacao_imovel`,
     `classificacao_fundiaria`, as áreas em ha, `modulo_fiscal_ha`, `numero_modulos_fiscais`, `exercicio`,
     `situacao_ccir`, `situacao_pagamento`, `taxa_valor_total`, `cib_vinculado`, `car_vinculado`, `matriculas[]`
-    {`cartorio`, `cns`, `matricula`, `data_registro`, `area_ha`} e `titulares[]` {`nome`, `condicao`, `percentual`}
+    {`local` ("MS/SONORA"), `cns`, `matricula`, `data_registro`, `area_ha`, `cartorio`} (`cartorio` como no mapa:
+    `cns`, `nome`, `cidade`, `uf` e o número; o CNS do Incra vem sem o zero e é completado; nulo sem resposta da CNJ) e `titulares[]` {`nome`, `condicao`, `percentual`}
     (o documento do co-titular fica só no PDF).
   - Recusa do Incra ("dados divergentes", imóvel inativo) ou robô parado: `falhou`, `devolvido = preco`, nunca em
     conferência, com o recado do Incra no `motivo`. Orçamento com o robô parado: `liberado: false`.

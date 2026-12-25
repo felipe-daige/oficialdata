@@ -214,12 +214,29 @@ class AndamentoApi
             'numero_autenticidade' => $id['numero_autenticidade'] ?? null]
             + array_combine($campos, array_map(fn ($c) => $d[$c] ?? null, $campos))
             + ['matriculas' => array_values(array_map(fn ($r) => [
-                'cartorio' => $r['cartorio_uf_municipio'] ?? null, 'cns' => $r['cns_oficio'] ?? null, 'matricula' => $r['matricula'] ?? null,
+                'local' => $r['cartorio_uf_municipio'] ?? null, 'cns' => $r['cns_oficio'] ?? null, 'matricula' => $r['matricula'] ?? null,
                 'data_registro' => $r['data_registro'] ?? null, 'area_ha' => $r['area'] ?? null,
+                'cartorio' => self::serventiaCcir((string) ($r['cns_oficio'] ?? '')),
             ], array_filter((array) ($d['registros'] ?? []), 'is_array'))),
                 'titulares' => array_values(array_map(fn ($t) => ['nome' => $t['nome'] ?? null, 'condicao' => $t['condicao'] ?? null,
                     'percentual' => $t['detencao_percentual'] ?? null], array_filter((array) ($d['titulares'] ?? []), 'is_array'))),
                 'consultado_em' => $bloco['consultado_em'] ?? null];
+    }
+
+    /**
+     * O cartório da matrícula do CCIR pelo CNS, como no mapa (CNJ + catálogo do ONR): o Incra imprime o CNS sem o zero
+     * à esquerda ("61606" é o 06.160-6), então completa para 6 dígitos. Sem resposta da CNJ, nulo: fica o `local`.
+     *
+     * @return array{cns: string, nome: string, cidade: string, uf: string, cartorio: ?int}|null
+     */
+    private static function serventiaCcir(string $cns): ?array
+    {
+        $digitos = (string) preg_replace('/\D/', '', $cns);
+        if ($digitos === '' || strlen($digitos) > 6) {
+            return null;
+        }
+
+        return rescue(fn () => app(\App\Services\Consultas\Cartorio\ServentiaPorCns::class)->resolver(str_pad($digitos, 6, '0', STR_PAD_LEFT)), null, report: false);
     }
 
     public static function mapa(array $bloco): array
