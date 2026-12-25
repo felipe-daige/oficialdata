@@ -1,7 +1,7 @@
 @use('App\Support\Dinheiro')
 @use('App\Support\Documento')
 @use('App\Support\HoraBr')
-        <form method="GET" action="{{ route('app.admin.consultas') }}" class="flex flex-wrap items-end gap-3 mb-4" data-mobile-filters>
+        <form method="GET" action="{{ route('app.admin.consultas.trilha') }}" class="flex flex-wrap items-end gap-3 mb-4" data-mobile-filters>
             <input type="hidden" name="lote" value="{{ $filtros['lote'] ?? '' }}" data-filtro>
             <input type="hidden" name="aba" value="{{ $aba }}">
             @include('autenticado.admin.consultas._seletor-pessoa')
@@ -87,5 +87,5 @@
             </details>
             @endif
             <button data-admin-button="primary" type="submit" class="auth-control text-sm hover:opacity-90" >Filtrar</button>
-            <a data-admin-button="secondary" href="{{ route('app.admin.consultas', $aba === 'pedidos' ? [] : ['aba' => $aba]) }}" class="auth-control inline-flex items-center text-sm">Limpar</a>
+            <a data-admin-button="secondary" href="{{ route('app.admin.consultas.trilha', $aba === 'pedidos' ? [] : ['aba' => $aba]) }}" class="auth-control inline-flex items-center text-sm">Limpar</a>
         </form>

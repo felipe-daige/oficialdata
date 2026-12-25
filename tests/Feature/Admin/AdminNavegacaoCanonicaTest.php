@@ -19,7 +19,7 @@ it('exporta para o SPA os mesmos destinos usados pelo servidor', function () {
 
 it('a trilha de consultas tem item proprio e caminho ativo na sidebar', function () {
     $admin = User::factory()->create(['is_admin' => true]);
-    $html = $this->actingAs($admin)->get('/app/admin/consultas')->assertOk()->getContent();
+    $html = $this->actingAs($admin)->get('/app/admin/consultas/trilha')->assertOk()->getContent();
     preg_match('/<aside\b.*?<\/aside>/s', $html, $sidebar);
 
     expect($sidebar[0])->toMatch('/data-active-paths="[^"]*\/app\/admin\/consultas[^"]*"/');
