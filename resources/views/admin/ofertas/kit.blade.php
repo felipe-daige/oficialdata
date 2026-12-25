@@ -92,7 +92,9 @@
         <fieldset>
             <legend>Fontes do kit</legend>
             <p id="kit-grade-aviso" class="adm-aviso at" style="{{ $pautaSel > 0 ? '' : 'display: none' }}">Com pauta de origem, as fontes vêm da pauta e a grade abaixo é ignorada ao salvar. Para escolher à mão, deixe a pauta em Nenhuma.</p>
-            <fieldset id="kit-grade" class="adm-caixas colunas" @disabled($pautaSel > 0)>
+            {{-- Grade num div: grid direto no fieldset sobrepõe as linhas que quebram no Chromium. --}}
+            <fieldset id="kit-grade" class="adm-grade-fontes" @disabled($pautaSel > 0)>
+                <div class="adm-caixas colunas">
                 @foreach ($gruposFontes as $grupo)
                     <p class="adm-grupo">{{ $grupo['label'] }}</p>
                     @foreach ($grupo['fontes'] as $fonte)
@@ -102,6 +104,7 @@
                         </label>
                     @endforeach
                 @endforeach
+                </div>
             </fieldset>
         </fieldset>
 

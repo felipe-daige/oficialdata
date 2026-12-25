@@ -81,7 +81,7 @@
                                     <th scope="col">Taxa de serviço</th>
                                     <th scope="col">Emolumento</th>
                                     <th scope="col">Cliente paga</th>
-                                    <th scope="col">Sobra da taxa</th>
+                                    <th scope="col">Margem real</th>
                                 </tr>
                             </thead>
                             <tbody>

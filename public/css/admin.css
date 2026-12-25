@@ -849,6 +849,14 @@ body.adm:has(dialog[open]) {
 .adm .adm-form fieldset:disabled {
     opacity: 0.55;
 }
+.adm .adm-form fieldset.adm-grade-fontes {
+    padding: 0;
+    border: 0;
+}
+.adm .adm-dois > div {
+    flex: 1 1 180px;
+    align-self: flex-end;
+}
 .adm .adm-form legend {
     padding: 0 6px;
     font-size: 16px;
