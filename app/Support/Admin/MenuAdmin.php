@@ -7,9 +7,9 @@ use App\Services\Admin\FilaHoje;
 /**
  * As sete abas do admin novo, sem sub-itens (docs/produtos/admin/README.md).
  *
- * Fila nova vira linha em Hoje, nunca aba nova. Aba que ainda não foi refeita aponta para a tela
- * antiga equivalente; trocar a rota aqui troca o rail, a faixa do celular e a busca do cabeçalho
- * (que leva à aba Clientes) de uma vez.
+ * Fila nova vira linha em Hoje, nunca aba nova. Desde a Entrega 3 as sete apontam para telas do
+ * admin novo; trocar a rota aqui troca o rail, a faixa do celular e a busca do cabeçalho (que leva
+ * à aba Clientes) de uma vez.
  */
 final class MenuAdmin
 {

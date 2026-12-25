@@ -834,6 +834,68 @@ body.adm:has(dialog[open]) {
 .adm .adm-caixa .adm-ajuda {
     margin-top: 2px;
 }
+/* Grupos dos editores de Ofertas: cada fieldset é um bloco com título, e as grades longas de
+   caixas (fontes de um kit ou de uma pergunta) quebram em colunas na gaveta larga. */
+.adm .adm-form fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    margin: 0;
+    padding: 16px 18px 18px;
+    border: 1px solid var(--edge);
+    border-radius: 12px;
+}
+.adm .adm-form fieldset:disabled {
+    opacity: 0.55;
+}
+.adm .adm-form legend {
+    padding: 0 6px;
+    font-size: 16px;
+    font-weight: 650;
+}
+.adm .adm-subtitulo {
+    display: block;
+    margin-bottom: 4px;
+    font-weight: 600;
+}
+.adm .adm-caixas.colunas {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 0 16px;
+    max-height: 420px;
+}
+.adm .adm-caixas .adm-grupo {
+    grid-column: 1 / -1;
+    margin: 10px 0 2px;
+    color: var(--sub);
+    font-size: 14px;
+    font-weight: 650;
+}
+.adm .adm-linhas {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.adm .adm-tabela {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+.adm .adm-tabela :is(th, td) {
+    padding: 8px 10px;
+    border-top: 1px solid var(--edge);
+    text-align: left;
+    vertical-align: top;
+}
+.adm .adm-tabela th {
+    color: var(--sub);
+    font-weight: 600;
+    border-top: 0;
+}
+.adm .adm-tabela-rolagem {
+    overflow-x: auto;
+}
 .adm .adm-estado {
     padding: 14px 16px;
     border: 1px solid var(--edge);
