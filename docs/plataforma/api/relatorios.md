@@ -272,7 +272,7 @@ Pesquisa prévia, matrícula e inteiro teor avulsos, para a Ficha do Imóvel ven
 (`imovel{matricula,cartorio,municipio,uf}`, `solicitante{documento,nome}`), e `certidao-iptu`
 (`imovel{prefeitura,inscricao}`, `proprietario{documento,nome?}`; `prefeitura` é um `valor` de `cidades_iptu`
 em `GET /v1/relatorios/opcoes`), e `cib` (`imovel{cib}` ou `imovel{municipio,uf,inscricao}`,
-`solicitante?{documento?,nome?}`).
+`solicitante?{documento?,nome?}`), e `mapa-propriedade` (`imovel{car}`, `solicitante?{documento?,nome?}`).
 
 - **Certidão de IPTU (07/12/2026):** é da prefeitura (`cnd_imovel_municipal`), não do cartório. Preço fechado de
   R$ 7,90 (`api.relatorios.preco_certidao_iptu`, Felipe), `emolumento` 0, sem desconto de plano
@@ -299,6 +299,19 @@ em `GET /v1/relatorios/opcoes`), e `cib` (`imovel{cib}` ou `imovel{municipio,uf,
   - A [prova de 22/12](../../provedores/receita-federal/smokes.md) liberou o CIB.
     Enquanto aguarda o atendente, o documento segue `processando` por até 30 min, ou 10 min de parada.
     O [contrato do CIB](../../provedores/receita-federal/cib.md) explica a retomada e a devolução.
+
+- **Mapa da propriedade rural (24/12/2026):** o CAR cruzado com as bases públicas (`mapa_propriedade`,
+  `docs/provedores/geo-publico/README.md`): embargos e autos do Ibama e do ICMBio, SIGEF, crédito rural do Sicor,
+  áreas protegidas, terras indígenas, assentamentos, quilombolas, desmatamento, supressão e outros CARs. Sem
+  cartório e sem custo de origem: preço fechado de R$ 4,90 (`api.relatorios.preco_mapa_propriedade`, o da tela),
+  que o parceiro cobra do cliente dele; o lote abre a R$ 0, como todo documento da conta isenta (a Ficha não
+  paga a OficialData). CAR fora do formato `UF-0000000-código` dá 422 "Confira o número do CAR...". O
+  solicitante é opcional como no CIB, com a mesma ordem de documento; a UF do lote é a do CAR.
+  - `pronto` com o PDF nosso (comprovante em ficha, um bloco por tema). `resultado` traz `car`, `area_ha`,
+    `parcial` e `resumo[]` (`{tema, texto}`, na ordem da tela: "nenhum", "sim (...)" ou "não consultado: ...").
+    O detalhe (feições, operações de crédito, pessoas com CPF mascarado) só no PDF.
+  - Indeterminado (um tema fora do ar e nada achado) fecha sem PDF: `falhou`, `devolvido = preco`, nunca em
+    conferência, motivo "Os órgãos públicos não responderam ao mapa da propriedade." quando a fonte não deu um.
 
 - **Preço = o do Gratuito na tela da OficialData** (Felipe, 03/12/2026): `PrecoOnr::detalhar` com `user_id` 0,
   nunca pelo plano da conta parceira. Taxa 29,90 (prévia e matrícula) ou 39,90 (inteiro teor), mais o cartório.
@@ -604,6 +617,7 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
 
 ## Log
 
+- 24/12/2026 | `mapa-propriedade` nos documentos (mapa da propriedade rural pelo CAR, R$ 4,90), fonte já aberta.
 - 23/12/2026 | Fila própria para a emissão e as retomadas, CIB com solicitante opcional e limite configurável por conta.
 - 23/12/2026 | Teto diário com espera, retomada e avisos operacionais.
 
