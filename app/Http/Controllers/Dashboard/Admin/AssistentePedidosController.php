@@ -27,6 +27,18 @@ class AssistentePedidosController extends Controller
 
     public function index(Request $request)
     {
+        $data = $this->dados($request);
+
+        if ($this->isAjaxRequest($request)) {
+            return response(view('autenticado.admin.assistente-pedidos.index', $data)->render())->header('Content-Type', 'text/html');
+        }
+
+        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => 'autenticado.admin.assistente-pedidos.index'], $data));
+    }
+
+    /** Corpus da janela, também lido pela gaveta "Pedidos e lacunas" do Sistema novo. */
+    public function dados(Request $request): array
+    {
         $dias = in_array((int) $request->query('dias'), self::JANELAS, true) ? (int) $request->query('dias') : 30;
         $desde = now()->subDays($dias);
         $equipe = $request->boolean('equipe');
@@ -49,7 +61,7 @@ class AssistentePedidosController extends Controller
                 ];
             });
 
-        $data = [
+        return [
             'dias' => $dias,
             'janelas' => self::JANELAS,
             'equipe' => $equipe,
@@ -58,12 +70,6 @@ class AssistentePedidosController extends Controller
             'total' => $grupos->sum('total'),
             'lacunas' => $this->lacunasMaisFrequentes($base),
         ];
-
-        if ($this->isAjaxRequest($request)) {
-            return response(view('autenticado.admin.assistente-pedidos.index', $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => 'autenticado.admin.assistente-pedidos.index'], $data));
     }
 
     /**

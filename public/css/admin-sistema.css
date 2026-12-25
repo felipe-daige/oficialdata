@@ -1,0 +1,56 @@
+/* Sistema do admin novo: o que falta no admin.css para as gavetas desta tela. */
+
+/* Texto livre (mensagem da Clara, pedido, lacuna): quebra onde a pessoa quebrou. */
+.adm .sistema-texto {
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* Saída de comando e JSON dos cartões: rola dentro da caixa, nunca alarga a gaveta. */
+.adm .sistema-pre {
+    max-height: 384px;
+    margin: 10px 0 0;
+    padding: 12px;
+    overflow: auto;
+    border: 1px solid var(--edge);
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 14px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* Transcrição da conversa: lista sem marcador, a resposta da Clara recuada e em fundo claro. */
+.adm .sistema-mensagens {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.adm .sistema-mensagens .adm-item + .adm-item {
+    margin-top: 0;
+}
+.adm .sistema-mensagens h3 .rt {
+    display: inline;
+    margin-left: 8px;
+    font-weight: 450;
+}
+.adm .sistema-clara {
+    margin-left: 16px;
+    background: var(--pale);
+}
+@media (max-width: 760px) {
+    .adm .sistema-clara {
+        margin-left: 0;
+    }
+}
+
+/* Erro técnico dentro do aviso: legível, sem competir com a frase que explica. */
+.adm .adm-aviso .sistema-erro {
+    margin-top: 6px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}

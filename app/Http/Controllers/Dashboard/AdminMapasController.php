@@ -39,9 +39,23 @@ class AdminMapasController extends Controller
     public function index(Request $request)
     {
         $view = 'autenticado.admin.mapas.index';
+        $data = $this->dados($request);
+
+        // A view é PARCIAL: sem o layout autenticado ela sai como HTML cru, sem CSS nem sidebar —
+        // o SPA troca só o `#app`, então o mesmo arquivo serve aos dois caminhos.
+        if ($this->isAjaxRequest($request)) {
+            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
+        }
+
+        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
+    }
+
+    /** Consumo, teto e estado do recurso no mês, também lidos pela gaveta "Mapas" do Sistema novo. */
+    public function dados(Request $request): array
+    {
         $mes = $this->mes($request);
 
-        $data = [
+        return [
             'tab' => 'mapas',
             'mes' => $mes,
             'resumo' => $this->consumo->resumoDoMes($mes),
@@ -59,14 +73,6 @@ class AdminMapasController extends Controller
             'cambio' => (float) config('mapas.cambio_usd_brl'),
             'meses' => $this->mesesDisponiveis(),
         ];
-
-        // A view é PARCIAL: sem o layout autenticado ela sai como HTML cru, sem CSS nem sidebar —
-        // o SPA troca só o `#app`, então o mesmo arquivo serve aos dois caminhos.
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
     }
 
     /**

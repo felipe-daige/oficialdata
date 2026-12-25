@@ -278,17 +278,21 @@ class AdminUsuarioAcaoController extends Controller
 
     public function auditoria(Request $request)
     {
-        $logs = \App\Models\AdminActionLog::with(['admin', 'alvo'])
-            ->orderByDesc('created_at')->paginate(30);
-
         $view = 'autenticado.admin.auditoria';
-        $data = ['logs' => $logs, 'tab' => 'auditoria'];
+        $data = ['logs' => $this->logsAuditoria(), 'tab' => 'auditoria'];
 
         if ($request->ajax() || $request->wantsJson()) {
             return response(view($view, $data)->render())->header('Content-Type', 'text/html');
         }
 
         return view('autenticado.layouts.app', array_merge(['initialView' => $view], $data));
+    }
+
+    /** Trilha completa, 30 por página: a tela antiga e a gaveta "Auditoria" do Sistema novo leem daqui. */
+    public function logsAuditoria(): \Illuminate\Contracts\Pagination\LengthAwarePaginator
+    {
+        return \App\Models\AdminActionLog::with(['admin', 'alvo'])
+            ->orderByDesc('created_at')->paginate(30);
     }
 
     public function impersonarSair(Request $request)
