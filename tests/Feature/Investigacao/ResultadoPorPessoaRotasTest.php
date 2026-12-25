@@ -119,3 +119,28 @@ it('não admin é 403', function () {
     $this->getJson(LOTE_ESTUDIO.$lote->id.'/resultado')->assertForbidden();
     $this->getJson(LOTE_ESTUDIO.$lote->id.'/pessoa/'.$a)->assertForbidden();
 });
+
+it('numa reconsulta da mesma pessoa vence a resposta concluída e cada fonte entra uma vez', function () {
+    $tjsp = 'tjsp_esaj_primeiro_grau';
+    $tjmg = 'tjmg_eproc_primeiro_grau';
+    $lote = rotasResultadoLote($this->titular->id, [
+        ['alvo_documento' => '11144477735', 'consultado_em' => now()->subDay(), 'resultado_dados' => [
+            '_fontes_meta' => [$tjsp => ['status' => 'ERRO'], $tjmg => ['status' => 'SUCESSO']],
+            '_fontes_erro' => [$tjsp => ['status' => 'fatal', 'codigo' => 601, 'mensagem' => 'Fora do ar']],
+            $tjmg => ['status_consulta' => 'Negativa', 'total_registros' => 0, 'registros' => []],
+        ] + rotasResultadoQuod('11911112222')],
+        ['alvo_documento' => '11144477735', 'resultado_dados' => [
+            '_fontes_meta' => [$tjsp => ['status' => 'SUCESSO']],
+            $tjsp => ['status_consulta' => 'Positiva', 'total_registros' => 1,
+                'registros' => [['processo' => '0000001-45.2025.8.26.0100', 'classe' => 'Procedimento Comum Cível']]],
+        ] + rotasResultadoQuod('11911112222')],
+    ]);
+    $lote->update(['fontes_selecionadas' => [$tjsp, $tjmg, 'cadastro_quod']]);
+
+    $resp = $this->getJson(LOTE_ESTUDIO.$lote->id.'/pessoa/d:11144477735')->assertOk()
+        ->assertJsonPath('resumo.falhas', [])->assertJsonPath('resumo.inconclusivos', [])
+        ->assertJsonPath('resumo.previstas', 2)->assertJsonPath('resumo.feitas', 2)
+        ->assertJsonPath('resumo.processos', 1)->assertJsonCount(1, 'processos')->assertJsonCount(1, 'contatos');
+
+    expect($resp->json('resumo.consultado_em'))->toStartWith(now()->toDateString());
+});
