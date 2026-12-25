@@ -61,7 +61,7 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `icij_offshore_leaks` | [icij](icij/catalogo-operacional.md) | `listas_publicas` (base própria desde 14/12/2026; `infosimples` por `.env`) | PF, PJ |
 | `sigef_detalhes_parcela` | [incra](incra/catalogo-operacional.md) | `rpa_sigef_detalhes` | PF, PJ |
 | `sigef_parcelas` | [incra](incra/catalogo-operacional.md) | `rpa_sigef_parcelas` | PF, PJ |
-| `sncr_ccir` | [incra](incra/catalogo-operacional.md) | `infosimples` | PF, PJ |
+| `sncr_ccir` | [incra](incra/catalogo-operacional.md) | `infosimples`; caminho direto `incra_ccir` (`sncr_ccir_direta`, 25/12/2026) | PF, PJ |
 | `inpi_marcas_titular` | [inpi](inpi/catalogo-operacional.md) | `inpi_pepi` | PF, PJ |
 | `jucesp_completa` | [jucesp](jucesp/catalogo-operacional.md) | `infosimples` | PJ |
 | `jucesp_documento` | [jucesp](jucesp/catalogo-operacional.md) | `infosimples` | PJ |

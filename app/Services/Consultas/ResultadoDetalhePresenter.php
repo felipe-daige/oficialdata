@@ -589,6 +589,7 @@ class ResultadoDetalhePresenter
         // Caminho DIRETO dela (robô da Receita): mesmo produto, ao lado.
         'nirf_imovel_direta',
         'sncr_ccir',
+        'sncr_ccir_direta',
         'garantia_safra',
         // Societária, licenças e autorizações — fontes de DADO (2026-07-29/30).
         'jucesp_ficha',
@@ -741,6 +742,7 @@ class ResultadoDetalhePresenter
         'car_imovel' => 'CAR',
         'cafir_imovel' => 'CAFIR',
         'sncr_ccir' => 'CCIR',
+        'sncr_ccir_direta' => 'CCIR',
         'garantia_safra' => 'SAFRA',
         // Sigla por extenso: 'MATRIC' lia como abreviação cortada no chip da tabela. Cabe — o
         // strip já carrega siglas maiores ('JUCESP-HIST', 'TJRJ-EPROC').
@@ -2247,6 +2249,7 @@ class ResultadoDetalhePresenter
                 'car_imovel',
                 'cafir_imovel',
                 'sncr_ccir',
+                'sncr_ccir_direta',
                 'jucesp_ficha',
                 'jucesp_completa',
                 'jucesp_simplificada',
