@@ -392,7 +392,7 @@ class EstudioController
         $busca = trim($dados['q'] ?? '');
         $documento = strtoupper(preg_replace('/[.\s\/-]/', '', $busca));
 
-        $carteira = DB::table('pessoas')->where('user_id', $conta)
+        $carteira = DB::table('pessoas')->where('user_id', $conta)->where('propria', false)
             ->selectRaw('documento, nome, created_at as data');
         $clientes = DB::table('clientes')->where('user_id', $conta)->where('is_empresa_propria', false)
             ->selectRaw(Documento::sqlChave('documento')." as documento, coalesce(nullif(razao_social, ''), nome) as nome, updated_at as data");

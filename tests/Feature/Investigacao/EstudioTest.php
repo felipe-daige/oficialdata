@@ -539,7 +539,8 @@ it('guarda a origem e o cruzamento sem duplicar ao reabrir', function () {
     $this->actingAs(User::factory()->create(['is_admin' => true]))->getJson(ESTUDIO.'/consultas/fichas?q=11144477735')->assertJsonCount(0, 'pessoas');
     $this->actingAs($this->admin);
     $this->postJson(ESTUDIO.'/sincronizar', ['apos' => 0])->assertOk();
-    $this->assertDatabaseCount('pessoas', 2);
+    // Os dois participantes e a empresa própria do dono deles, espelhados pelo gatilho.
+    $this->assertDatabaseCount('pessoas', 3);
     $this->assertDatabaseCount('pessoa_origens', 3);
     $res = $this->postJson(ESTUDIO.'/novo', ['documento' => $cpf, 'finalidade' => 'Teste de origem e vínculo'])->assertOk()->json();
     $url = ESTUDIO.'/caso/'.$res['id'];
@@ -562,7 +563,7 @@ it('guarda a origem e o cruzamento sem duplicar ao reabrir', function () {
     $this->postJson($url.'/vinculo', $link)->assertOk();
     $this->postJson($url.'/vinculo', array_replace($link, ['para' => 9999999]))->assertNotFound();
     expect(DB::table('investigacao_relacoes')->where('natureza', 'manual')->count())->toBe(1);
-    $this->assertDatabaseCount('pessoas', 2);
+    $this->assertDatabaseCount('pessoas', 3);
     expect(DB::table('investigacao_relacoes')->where('natureza', 'cruzamento')->count())->toBe(2);
     $ligacoes = ESTUDIO.'/resumo/'.$res['id'].'/ligacoes';
     $this->postJson($ligacoes)->assertOk()->assertJsonCount(1, 'pistas')->assertJsonCount(2, 'fichas')
