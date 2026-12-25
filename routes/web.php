@@ -1318,6 +1318,8 @@ Route::middleware([
             // levar a auditoria para Dinheiro e o resto para Sistema e Fontes.
             Route::get('/', \App\Http\Controllers\Admin\HojeController::class)->name('index');
             Route::get('/central', [\App\Http\Controllers\Dashboard\AdminAnalyticsController::class, 'index'])->name('central');
+            // Clientes do admin novo: contas com busca, recortes e o funil da semana.
+            Route::get('/clientes', \App\Http\Controllers\Admin\ClientesController::class)->name('clientes');
             Route::get('/analytics', [\App\Http\Controllers\Dashboard\AdminAnalyticsController::class, 'executivo'])->name('analytics');
             Route::get('/operacao', [\App\Http\Controllers\Dashboard\AdminConsoleController::class, 'operacao'])->name('operacao');
             Route::get('/sistema', [\App\Http\Controllers\Dashboard\AdminConsoleController::class, 'sistema'])->name('sistema');

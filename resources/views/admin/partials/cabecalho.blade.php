@@ -1,9 +1,13 @@
 {{--
     Cabeçalho do admin: título e subtítulo da tela, busca de conta e troca de tema. No celular a
     busca e o subtítulo saem e a faixa de atalhos (as sete abas, rolando na horizontal) entra.
-    A busca vai para a aba Clientes, então segue a rota que o MenuAdmin der a ela. Recebe $abas.
+    A busca vai para a aba Clientes, então segue a rota que o MenuAdmin der a ela; na própria aba
+    Clientes o campo já vem com o termo buscado. Recebe $abas.
 --}}
-@php($abaClientes = collect($abas)->firstWhere('chave', 'clientes'))
+@php
+    $abaClientes = collect($abas)->firstWhere('chave', 'clientes');
+    $termoBuscado = $abaClientes['atual'] && is_string(request()->query('q')) ? trim(request()->query('q')) : '';
+@endphp
 <header class="adm-cab">
     <div class="adm-cab-titulos">
         <h1>@yield('titulo', 'Admin')</h1>
@@ -13,7 +17,7 @@
     </div>
     <form class="adm-busca" role="search" method="get" action="{{ $abaClientes['href'] }}">
         @include('admin.partials.icone', ['nome' => 'lupa', 'tamanho' => 18])
-        <input type="search" name="q" placeholder="Buscar conta, CPF, CNPJ ou e-mail" aria-label="Buscar conta, CPF, CNPJ ou e-mail" autocomplete="off">
+        <input type="search" name="q" value="{{ $termoBuscado }}" placeholder="Buscar conta, CPF, CNPJ ou e-mail" aria-label="Buscar conta, CPF, CNPJ ou e-mail" autocomplete="off">
     </form>
     <button type="button" class="adm-quadrado" data-tema aria-pressed="false" aria-label="Tema escuro" title="Tema escuro">
         @include('admin.partials.icone', ['nome' => 'lua', 'tamanho' => 20])

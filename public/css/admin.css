@@ -161,7 +161,8 @@ body.adm:has(dialog[open]) {
     color: var(--sub);
     font-size: 15px;
 }
-.adm-busca {
+.adm-busca,
+.adm-busca-tela {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -174,12 +175,14 @@ body.adm:has(dialog[open]) {
     background: var(--paper);
     color: var(--sub);
 }
-.adm-busca:focus-within {
+.adm-busca:focus-within,
+.adm-busca-tela:focus-within {
     border-color: var(--blue);
     outline: 3px solid #478af3;
     outline-offset: 2px;
 }
-.adm .adm-busca input {
+.adm .adm-busca input,
+.adm .adm-busca-tela input {
     flex: 1;
     min-height: 42px;
     padding: 0;
@@ -189,7 +192,8 @@ body.adm:has(dialog[open]) {
     color: var(--ink);
     font-size: 15px;
 }
-.adm .adm-busca input:focus-visible {
+.adm .adm-busca input:focus-visible,
+.adm .adm-busca-tela input:focus-visible {
     outline: none;
 }
 .adm .adm-quadrado {
@@ -435,6 +439,60 @@ body.adm:has(dialog[open]) {
     line-height: 1.15;
 }
 
+/* Clientes: busca da própria tela (só no celular, onde o cabeçalho esconde a dele), chips de
+   recorte, número médio do funil e paginação. */
+.adm-busca-tela {
+    display: none;
+    width: 100%;
+    margin-bottom: 16px;
+}
+.adm .adm-filtros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+.adm .adm-filtro {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.adm .adm-filtro b {
+    font-weight: 700;
+    opacity: 0.8;
+}
+.adm .adm-filtro:hover {
+    background: var(--pale);
+    color: var(--blue);
+}
+.adm .adm-filtro[aria-current] {
+    border-color: var(--blue);
+    background: var(--blue);
+    color: #fff;
+}
+.dark .adm .adm-filtro[aria-current] {
+    color: #0c1728;
+}
+.adm .big.adm-big-m {
+    font-size: 22px;
+}
+.adm .adm-paginas {
+    justify-content: space-between;
+}
+.adm .adm-paginas .ac[aria-disabled] {
+    color: var(--sub);
+    opacity: 0.6;
+}
+
 /* Aviso de retorno das ações (status e erro que o back() devolve) */
 .adm .adm-aviso {
     margin-bottom: 20px;
@@ -587,6 +645,20 @@ body.adm:has(dialog[open]) {
     .adm-cab-sub,
     .adm-busca {
         display: none;
+    }
+    .adm .adm-busca-tela {
+        display: flex;
+    }
+    .adm .adm-filtros {
+        margin-bottom: 16px;
+    }
+    .adm .adm-paginas.ln .ac {
+        flex: 1 1 0;
+    }
+    .adm .adm-paginas .rt {
+        flex: 1 1 100%;
+        order: -1;
+        text-align: center;
     }
     .adm .adm-conteudo {
         padding: 16px 14px 32px;

@@ -16,7 +16,7 @@ final class MenuAdmin
     /** @var list<array{0: string, 1: string, 2: string, 3: string}> chave, rótulo, ícone, rota */
     private const ABAS = [
         ['hoje', 'Hoje', 'relogio', 'app.admin.index'],
-        ['clientes', 'Clientes', 'equipe', 'app.admin.usuarios.index'],
+        ['clientes', 'Clientes', 'equipe', 'app.admin.clientes'],
         ['consultas', 'Consultas', 'lista', 'app.admin.consultas'],
         ['dinheiro', 'Dinheiro', 'carteira', 'app.admin.analytics'],
         ['fontes', 'Fontes', 'tela', 'app.admin.fontes.index'],
