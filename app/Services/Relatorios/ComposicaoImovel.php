@@ -23,7 +23,15 @@ class ComposicaoImovel
      * só processos e não há donos anteriores (Felipe, 01/12/2026).
      */
     // `regular` = "Meu imóvel está regular?" (Felipe, 22/12/2026): matrícula lida, IPTU e CIB, sem certidão de pessoa.
-    public const MODOS = ['compra', 'anunciar', 'escritura', 'vigia', 'regular'];
+    public const MODOS = ['compra', 'anunciar', 'escritura', 'vigia', 'regular', 'terra'];
+
+    public const MAPA_TERRA = 'mapa_propriedade';
+
+    public const CAFIR = 'nirf_imovel_direta';
+
+    public const CCIR = 'sncr_ccir';
+
+    public const VENDEDOR_TERRA = ['ambiental_documento', 'ibama_debitos', 'sit_trabalho_escravo'];
 
     /** Kit da escritura: documentos do imóvel (o ônus só quando o catálogo o libera). */
     public const ESCRITURA_IMOVEL = ['registradores_certidao', 'registradores_certidao_onus'];
@@ -78,7 +86,15 @@ class ComposicaoImovel
             return $this->vendedorVigia($tipoPessoa, $ufImovel);
         }
         if ($modo !== 'anunciar') {
-            return $this->vendedor($tipoPessoa, $ufImovel, $ufDomicilio);
+            $mapa = $this->vendedor($tipoPessoa, $ufImovel, $ufDomicilio);
+            if ($modo === 'terra') {
+                $uf = strtoupper($ufImovel);
+                $mapa[$uf] = array_values(array_unique([
+                    ...($mapa[$uf] ?? []), ...$this->filtrar(self::VENDEDOR_TERRA, $tipoPessoa),
+                ]));
+            }
+
+            return array_filter($mapa);
         }
 
         return array_filter([strtoupper($ufImovel) => $this->donoAnterior($tipoPessoa, $ufImovel)]);
@@ -413,6 +429,26 @@ class ComposicaoImovel
 
         return $codigo !== '' ? ['cib' => $codigo]
             : ['imovel_municipio' => (string) ($cib['municipio'] ?? ''), 'imovel_uf' => (string) ($cib['uf'] ?? ''), 'inscricao_imobiliaria' => (string) ($cib['inscricao'] ?? '')];
+    }
+
+    /** Um alvo por cadastro rural. A matriz do lote aplica as travas de cada fonte. */
+    public function alvosTerra(array $opcoes, string $tipoPessoa): array
+    {
+        if (($opcoes['modo'] ?? null) !== 'terra') {
+            return [];
+        }
+
+        $alvos = [self::MAPA_TERRA => ['fontes' => [self::MAPA_TERRA], 'campos' => ['car' => $opcoes['car']]]];
+        if (! empty($opcoes['nirf'])) {
+            $alvos[self::CAFIR] = ['fontes' => [self::CAFIR], 'campos' => ['nirf' => $opcoes['nirf']]];
+        }
+        if (! empty($opcoes['ccir'])) {
+            // Para CNPJ, o lote enriquece o alvo com a natureza jurídica do cadastro da Receita.
+            $fontes = $tipoPessoa === 'PJ' ? ['cadastro', self::CCIR] : [self::CCIR];
+            $alvos[self::CCIR] = ['fontes' => $fontes, 'campos' => $opcoes['ccir']];
+        }
+
+        return $alvos;
     }
 
     public static function ehSaoPauloCapital(?string $municipio): bool

@@ -744,3 +744,56 @@ it('andamentos valida o total combinado e exige acesso aos relatórios', functio
     $this->postJson('/v1/andamentos', ['relatorios' => ['abc']], hRelatorios($t))->assertStatus(422);
     $this->postJson('/v1/andamentos', [], hRelatorios($t))->assertOk()->assertSee('"relatorios":{}', false)->assertSee('"documentos":{}', false);
 });
+
+it('recusa orçamento e pedido de terra para conta fora da lista', function () {
+    [, , $t] = contaRelatorios();
+    config(['relatorios.terra.contas' => []]);
+    foreach (['orcamento', 'relatorios'] as $rota) {
+        $this->postJson("/v1/{$rota}/relatorio-imovel", corpoImovel([
+            'modo' => 'terra', 'car' => 'MS-5002704-0123456789ABCDEF0123456789ABCDEF',
+        ]), hRelatorios($t))->assertUnprocessable()->assertJsonPath('errors.0', 'modo indisponível');
+    }
+    expect(RelatorioPedido::count())->toBe(0);
+    Http::assertNothingSent();
+});
+
+it('orça, abre e entrega o relatório de terra com referência idempotente e sem cobrar a conta isenta', function () {
+    [$conta, $owner, $t] = contaRelatorios();
+    config(['relatorios.terra.contas' => [$conta->id], 'relatorios.terra.adicional' => 20.0]);
+    $car = 'MS-5002704-0123456789ABCDEF0123456789ABCDEF';
+    $corpo = corpoImovel(['modo' => 'terra', 'car' => $car, 'nirf' => '01234567', 'emolumento_max' => 44.1]);
+    $this->postJson('/v1/orcamento/relatorio-imovel', $corpo, hRelatorios($t))->assertOk()
+        ->assertJsonPath('data.0.nosso', 149.0)->assertJsonPath('data.0.desconto_sobre', 129.0)
+        ->assertJsonPath('data.0.emolumento', 44.1)->assertJsonPath('data.0.total', 193.1)
+        ->assertJsonPath('data.0.liberado', true);
+    $id = $this->postJson('/v1/relatorios/relatorio-imovel', $corpo, hRelatorios($t))
+        ->assertAccepted()->assertJsonPath('header.billable', false)->json('data.0.protocolo');
+    $this->postJson('/v1/relatorios/relatorio-imovel', $corpo, hRelatorios($t))
+        ->assertAccepted()->assertJsonPath('data.0.protocolo', $id);
+    $pedido = RelatorioPedido::findOrFail($id);
+    expect($pedido->saldo_transacao_id)->toBeNull()
+        ->and(app(SaldoService::class)->getBalance($owner))->toEqual(0.0)
+        ->and(data_get($pedido->composicao, 'opcoes.car'))->toBe($car);
+
+    $lote = \App\Models\ConsultaLote::create(['user_id' => $owner->id, 'status' => 'concluido',
+        'total_participantes' => 1, 'creditos_cobrados' => 0, 'tab_id' => 'terra-falsa', 'fontes_selecionadas' => ['mapa_propriedade', 'nirf_imovel_direta']]);
+    \App\Models\ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'status' => \App\Models\ConsultaResultado::STATUS_SUCESSO,
+        'resultado_dados' => ['mapa_propriedade' => ['imovel' => ['car' => $car, 'municipio' => 'Campo Grande', 'situacao_car' => 'CA'], 'temas' => []],
+            'nirf_imovel_direta' => ['status' => 'Negativa']], 'consultado_em' => now()]);
+    $pedido->update(['composicao' => $pedido->composicao + ['leitura_guardada' => '', 'terra_lotes' => ['mapa_propriedade' => $lote->id]]]);
+    app(\App\Services\Relatorios\MontarRelatorioImovel::class)->gerar($pedido);
+
+    $this->getJson("/v1/relatorios/{$id}", hRelatorios($t))->assertOk()
+        ->assertJsonPath('data.0.resultado.mapa.car', $car)
+        ->assertJsonPath('data.0.resultado.papeis.cafir.situacao', 'localizado')
+        ->assertJsonPath('data.0.resultado.papeis.cafir.texto', 'Negativa')
+        ->assertJsonPath('data.0.resultado.papeis.cafir.informado', true)
+        ->assertJsonPath('data.0.resultado.papeis.ccir.informado', false)
+        ->assertJsonCount(7, 'data.0.resultado.perguntas')->assertJsonPath('data.0.resultado.perguntas.4.cor', 'amarelo')
+        ->assertJsonPath('data.0.resultado.semaforo', 'amarelo')
+        ->assertJsonFragment(['cor' => 'amarelo', 'texto' => 'Não deu para confirmar: A terra tem ônus ou bloqueio?'])
+        ->assertJsonCount(7, 'data.0.resultado.antes_de_assinar')
+        ->assertJsonPath('data.0.resultado.pessoas', [])
+        ->assertJsonPath('data.0.resultado.processos_onus', []);
+    Http::assertNothingSent();
+});

@@ -22,6 +22,12 @@ class SemaforoImovel
 
     public const ONUS_AMARELO = ['hipoteca', 'alienacao_fiduciaria', 'usufruto'];
 
+    public const ALERTAS_LEITURA = [
+        'venda_apos_constricao' => RelatorioPedido::SEMAFORO_VERMELHO,
+        'titular_falecido' => RelatorioPedido::SEMAFORO_VERMELHO,
+        'consolidacao_fiduciaria' => RelatorioPedido::SEMAFORO_AMARELO,
+    ];
+
     private const PREFEITURA_VERMELHO = ['geosampa_tombamento', 'geosampa_desapropriacao'];
 
     private const PREFEITURA_AMARELO = ['geosampa_areas_contaminadas', 'geosampa_melhoramento_viario', 'geosampa_imovel_notificado', 'cnd_imovel_municipal'];
@@ -50,6 +56,12 @@ class SemaforoImovel
      */
     public function avaliar(array $f): array
     {
+        if (($f['modo'] ?? null) === 'terra') {
+            $base = $this->avaliar(['modo' => 'compra'] + $f);
+
+            return (new ParecerTerra)->avaliar($f, $base);
+        }
+
         $v = RelatorioPedido::SEMAFORO_VERMELHO;
         $a = RelatorioPedido::SEMAFORO_AMARELO;
         $g = [];
@@ -131,11 +143,10 @@ class SemaforoImovel
 
         // Alertas da leitura que mudam a compra (os demais já viraram gatilho pelos ônus acima).
         foreach ((array) ($f['alertas_leitura'] ?? []) as $al) {
-            match ($al['codigo'] ?? null) {
-                'venda_apos_constricao', 'titular_falecido' => $g[] = [$v, (string) $al['texto']],
-                'consolidacao_fiduciaria' => $g[] = [$a, (string) $al['texto']],
-                default => null,
-            };
+            $cor = self::ALERTAS_LEITURA[$al['codigo'] ?? ''] ?? null;
+            if ($cor !== null) {
+                $g[] = [$cor, (string) $al['texto']];
+            }
         }
 
         foreach ((array) ($f['donos_acao_anterior'] ?? []) as $d) {

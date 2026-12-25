@@ -104,6 +104,7 @@ class FontesRelatoriosParceiro
                 }
             }
             $fontes = match ($modo) {
+                'terra' => [...$fontes, ...ComposicaoImovel::VENDEDOR_TERRA, ...$protestos, ComposicaoImovel::MAPA_TERRA, ComposicaoImovel::CAFIR, ComposicaoImovel::CCIR],
                 'compra' => [...$fontes, ComposicaoImovel::IPTU, ComposicaoImovel::CIB, ...$protestos, ...(array) config('relatorios.imovel.prefeitura_sp', [])],
                 'anunciar' => [...$fontes, ComposicaoImovel::IPTU, ComposicaoImovel::CIB, ...(array) config('relatorios.imovel.prefeitura_sp', [])],
                 'escritura' => [...$fontes, ComposicaoImovel::IPTU, ComposicaoImovel::CIB, ...$imovel->imovelEscritura()],
