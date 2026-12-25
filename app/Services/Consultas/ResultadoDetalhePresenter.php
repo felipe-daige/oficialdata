@@ -1384,7 +1384,7 @@ class ResultadoDetalhePresenter
         'cadastro_quod' => 'O bureau de crédito Quod (base privada)',
         'quod_restritivo_acoes' => 'O bureau de crédito Quod (base privada)',
         'renda_presumida' => 'O bureau de crédito (base privada)',
-        'mapa_propriedade' => 'SICAR, Ibama, ICMBio, Incra, MMA, Funai, INPE e IBGE',
+        'mapa_propriedade' => 'SICAR, Ibama, ICMBio, Incra, MMA, Funai, INPE, IBGE e Banco Central (via MapBiomas)',
         'ambiental_documento' => 'O Ibama e o ICMBio',
         'ibama_embargos' => 'O Instituto Brasileiro do Meio Ambiente (IBAMA)',
         'ibama_debitos' => 'O Instituto Brasileiro do Meio Ambiente (IBAMA)',

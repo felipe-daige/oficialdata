@@ -62,6 +62,14 @@ $camadas = [
         'url' => 'https://geoservicos.ibge.gov.br/geoserver/ows', 'camada' => 'CGMAT:qg_2022_620_territorioquilombola__v02', 'geometria' => 'geom',
         'campos' => ['cd_tq', 'nm_tq', 'status', 'sg_uf'],
     ],
+    // Monitor do Crédito Rural (MapBiomas, dados do Sicor/Banco Central, CC BY 4.0). O WFS só
+    // publica a geometria das glebas; o detalhe vem da API. Ver LeitorCreditoRural.
+    'mapbiomas_credito' => [
+        'url' => 'https://plataforma.creditorural.mapbiomas.org/geoserver/wfs',
+        'api' => 'https://plataforma.creditorural.mapbiomas.org/api/v1',
+        'servidor' => 'mapbiomas', 'tipo' => 'wfs', 'orgao' => 'MapBiomas', 'rotulo' => 'Crédito rural do Sicor (Monitor do MapBiomas)',
+        'camada' => 'credito-rural:credit_parcels', 'geometria' => 'geometry', 'campos' => [],
+    ],
     // Detentor e documento chegam mascarados na origem e nem são pedidos.
     'ibama_supressao' => [
         'servidor' => 'ibama', 'tipo' => 'arcgis', 'orgao' => 'SINAFLOR', 'hospedagem' => 'Ibama', 'rotulo' => 'Autorizações de supressão de vegetação',

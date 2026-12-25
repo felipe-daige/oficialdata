@@ -62,6 +62,23 @@ Um array vazio em resposta válida significa que o filtro não encontrou feiçõ
   Incra não responde.
 - **SINAFLOR (Ibama).** ArcGIS `sinaflor_proj_externo_merge_a`, autorizações de supressão de
   vegetação. O mapa não pede `nm_detentor` nem `nu_cpf_cnpj`.
+- **Monitor do Crédito Rural (MapBiomas).** Republica os microdados públicos do Sicor (Banco
+  Central): operações desde 2019 com recurso público, equalização de juros ou Proagro que
+  publicaram a gleba, atualização mensal, sem CPF ou CNPJ do tomador. Dado aberto federal
+  (Decreto 8.777/2016) e MapBiomas em CC BY 4.0: uso comercial com citação da fonte, que a ficha
+  traz. O site do Banco Central dá 403 à VPS; o Monitor responde. Três portas, sem login
+  (`LeitorCreditoRural`):
+  - WFS `credito-rural:credit_parcels`: só a geometria, sem id nem atributos. 🔴 `Intersects`
+    com GML dá "mixed SRID" e `startIndex` dá "Cannot do natural order without a primary key";
+    funciona `BBOX(geometry,...,'EPSG:4326')` numa chamada só, até 1.000 glebas (111 no CAR de
+    25 mil ha de Jaborandi, 68 KB, 0,4 s).
+  - API `/api/v1/parcels?coordinates=lon,lat` (outra ordem volta vazia; `POINT(...)` dá 500) e
+    `?car=<CAR>`: glebas com id, `refBacen`, `orderNumber`, data e geometria. A busca pelo CAR
+    devolve operações que não listam aquele CAR entre os declarados: o Monitor não diz se é
+    declaração ou detecção.
+  - API `/api/v1/operations/{refBacen}/{ordem}`: banco e segmento, fonte do recurso, valor,
+    juros, área financiada, cédula, vencimento, CARs, SNCR e CIB dos imóveis, alertas de
+    desmatamento no período. O Sicor publica vencimento, nunca quitação.
 - **Funai.** WMS 1.1.1 `GetFeatureInfo`, `Funai:tis_poligonais` em `layers` e `query_layers`,
   `srs=EPSG:4326` e `info_format=application/json`. O WFS recusou acesso (403). Usar o
   pixel central, até dez feições por amostra. A união por id de até 25 pontos internos é amostral.
@@ -111,6 +128,13 @@ resumo), unidades de conservação (CNUC com esfera, mais a camada federal do IC
 com aviso), PRODES, autorizações de supressão (com `do_proprio_car`) e CARs sobrepostos. Com
 autorização de supressão no imóvel, o recorte PRODES de 2008 ganha o aviso "há autorização de
 supressão registrada no imóvel; confira as datas": o mapa não casa autorização com ano de desmate.
+
+Crédito rural: operações que a busca pelo CAR devolve, mais as glebas do WFS no retângulo que
+têm um ponto interno dentro do imóvel. Encostar na divisa não basta: em Jaborandi as 7 glebas
+que "tocavam" o CAR grande eram de vizinhos, por diferença de coordenadas entre WFS e API.
+Cada gleba nova pede esse ponto à API (até 15), que devolve todas as glebas dele; as operações
+mais recentes ganham detalhe (até 10), o resto é contado. Gleba ligada pelo CAR e fora do
+polígono aparece marcada. Gleba no imóvel sem operação ligada nunca vira "nenhuma operação".
 Resultado gravado antes de um tema existir mostra a ficha com os temas que tem.
 
 Os embargos do Ibama e ICMBio, unidades de conservação, PRODES e outros CARs usam o polígono
@@ -141,7 +165,7 @@ incremento de 2021 inclui agosto a dezembro de 2020.
 
 Com achado e camada faltante, o bloco devolve `SUCESSO` parcial. Sem achado e com camada
 faltante, devolve `INDETERMINADO`. Cada tema lista a origem que faltou ou o limite atingido.
-O teto padrão é de 50 chamadas em 75 segundos por CAR (26 a 29 nos CARs reais de 24/12/2026), incluindo paginação e WMS, com
+O teto padrão é de 80 chamadas em 75 segundos por CAR (30 nos CARs reais de 24/12/2026, com crédito), incluindo paginação e WMS, com
 `CONSULTAS_GEO_MAPA_MAX_CHAMADAS` e `CONSULTAS_GEO_MAPA_MAX_SEGUNDOS`.
 A ficha registra resumo e seções por tema. O bloco guarda até 500 vértices do CAR e 50
 feições por tema, com até 200 vértices cada. As contagens e estimativas usam toda a relação
@@ -178,3 +202,4 @@ só existe na memória da consulta para agrupar e nunca vai ao bloco, à ficha o
 - [x] 24/12/2026: seção de pessoas com embargo ou auto dentro do imóvel, com CPF mascarado.
 - [x] 24/12/2026: polígono pela cópia do CAR no Ibama, SIGEF, CNUC, assentamentos, quilombolas e supressão; paginação ArcGIS por `objectid`.
 - [x] 24/12/2026: prova real em produção nos dois CARs de Jaborandi/BA e fonte liberada.
+- [x] 24/12/2026: crédito rural do Sicor pelo Monitor do MapBiomas, provado nos dois CARs com o código da worktree.

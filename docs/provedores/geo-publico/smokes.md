@@ -92,3 +92,16 @@ preço 0 nas duas. SICAR/BA ainda em manutenção; polígono pela cópia do CAR 
   PRODES 2009 em diante cerca de 553 ha, 8 CARs sobrepostos.
 
 Fonte liberada no PR seguinte.
+
+## 24/12/2026, crédito rural no mapa com o código da worktree, R$ 0
+
+Monitor do Crédito Rural, servidores reais, SICAR ainda em manutenção (polígono pela cópia do Ibama).
+
+- `BA-2917359-78A2...`: 2 operações. Banco do Brasil, 26/08/2020, R$ 2.929.995,00, poupança rural
+  equalizada, gleba em cerca de 27% do imóvel. BNB, 25/06/2024, R$ 19.290.546,00, FNE, vencimento
+  29/06/2025, gleba fora deste polígono (a operação lista outros 8 CARs, 4 SNCR e 2 CIB). 30
+  chamadas em 10,1 s.
+- `BA-2917359-1E24...`: nenhuma operação. As 7 glebas que "tocavam" o polígono eram de vizinhos,
+  só na divisa; corrigido antes do PR. 30 chamadas.
+- Defeitos achados antes do PR: `startIndex` no WFS dá erro do GeoServer; glebas vizinhas
+  entravam pela divisa.
