@@ -3,9 +3,7 @@
 namespace App\Services\Investigacao;
 
 use App\Models\BemEncontrado;
-use App\Models\CertidaoPedido;
 use App\Models\Investigacao;
-use App\Models\PesquisaPreviaPedido;
 use App\Services\Cartorio\LeituraMatricula;
 use App\Services\Consultas\Cartorio\DocumentoSemRequerente;
 use App\Services\Investigacao\Cruzamento\EnderecoMaisProvavel;
@@ -19,6 +17,7 @@ use App\Support\Pdf\ResultadoFonte;
 use App\Support\Pdf\TextoComprovante;
 use App\Support\PdfReport;
 use App\Support\Reports\AnexosPdf;
+use App\Support\Veiculo;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -42,7 +41,7 @@ final class DossieCaso
     public const MAX_ANEXOS = 40;
 
     /** Família do Estúdio => [título, pergunta, ícone, o que fazer quando falta]. */
-    private const FAMILIAS = [
+    public const FAMILIAS = [
         'localizar' => ['Onde Encontrar', 'Onde ele está?', 'alfinete', 'Consultar Endereços e Telefones'],
         'bens' => ['Bens', 'O que ele tem?', 'casa', 'Pesquisar Imóveis e Veículos'],
         'rural' => ['Imóvel Rural', 'Tem imóvel rural?', 'mapa', 'Consultar CAR e SIGEF'],
@@ -53,23 +52,16 @@ final class DossieCaso
         'credito' => ['Crédito e Renda', 'Ele tem como pagar?', 'porcento', 'Consultar Score e Renda Presumida'],
     ];
 
+    private const CORTES_DO_BEM = ['bem' => 28, 'descricao' => 34, 'onde' => 34, 'onde_detalhe' => 34];
+
     /** As mesmas finalidades e a mesma ordem dos atalhos do Estúdio (`estudio-familias.js`). */
-    private const MOTIVOS = [
+    public const MOTIVOS = [
         'Cobrança de Dívida' => ['Devedor', ['localizar', 'bens', 'dividas', 'processos', 'vinculos', 'credito']],
         'Localizar Parte de Processo' => ['Parte', ['localizar', 'processos', 'vinculos']],
         'Análise de Risco' => ['Analisado', ['certidoes', 'processos', 'dividas', 'credito']],
     ];
 
-    /** Tipo da conclusão do Resumo do Caso => título. */
-    private const CONCLUSOES = [
-        'cobrar' => 'O Que Dá Para Cobrar', 'citar' => 'Onde Citar', 'risco' => 'Risco do Negócio',
-        'achamos' => 'O Que Achamos', 'comece' => 'Comece Por Aqui',
-    ];
-
-    /** Estados em que a fonte de fato respondeu. */
-    private const RESPONDIDOS = ['Consta', 'Nada Consta', 'Encontrado', 'Não Encontrado'];
-
-    private const GRAVIDADE = ['Consta' => 0, 'Encontrado' => 1, 'Sem Emissão' => 2, 'Em Andamento' => 3, 'Nada Consta' => 4, 'Não Encontrado' => 5, 'Fora do Ar' => 6];
+    public const GRAVIDADE = ['Consta' => 0, 'Encontrado' => 1, 'Sem Emissão' => 2, 'Em Andamento' => 3, 'Nada Consta' => 4, 'Não Encontrado' => 5, 'Fora do Ar' => 6];
 
     /** Forma da cadeia => o que aconteceu com a matrícula, antes do nome de quem recebeu. */
     private const DESTINOS = [
@@ -90,7 +82,8 @@ final class DossieCaso
     ) {}
 
     /**
-     * A leitura do caso, sem anexos, páginas, hash nem IA: é o que o PDF imprime e não cria arquivo.
+     * A leitura do caso, sem anexos, páginas, hash nem IA, e sem criar arquivo: o PDF e a tela ({@see LeituraDoCaso}) partem dela.
+     * Por padrão os textos saem cortados na largura da folha; a tela pede `inteira`.
      * As lacunas saem sem o recorte dos comprovantes, que só existe em {@see self::montar()}.
      *
      * `bens.lista` traz também os bens de outras pessoas do caso, separados por `grupo` (`em_nome`, `saiu`, `outros`).
@@ -103,7 +96,7 @@ final class DossieCaso
      *     respostas: list<array<string,mixed>>, atencao: list<array<string,mixed>>, linha: list<array<string,mixed>>,
      *     fatosDaLinha: list<array<string,mixed>>, matriculas: Collection, lacunas: list<array<string,mixed>>}
      */
-    public function leitura(Investigacao $caso): array
+    public function leitura(Investigacao $caso, bool $inteira = false): array
     {
         $u = (int) $caso->user_id;
         $motivoTexto = trim((string) $caso->finalidade_lgpd);
@@ -131,8 +124,8 @@ final class DossieCaso
         $bens = $this->bens($u, $docs, $saidas, $matriculas);
         $execucao = $this->execucao($blocos[$raiz['documento']] ?? []);
         foreach (array_reverse($saidas) as $t) {
-            array_unshift($bens['lista'], ['tipo' => 'imovel', 'bem' => Str::limit('Matrícula '.$t['matricula'], 28), 'placa' => false, 'descricao' => '',
-                'onde' => Str::limit($t['cartorio'] ?: 'Registro de Imóveis', 34), 'onde_detalhe' => Str::limit($t['forma'].' em '.$t['data']->format('d/m/Y'), 34),
+            array_unshift($bens['lista'], ['tipo' => 'imovel', 'bem' => 'Matrícula '.$t['matricula'], 'placa' => false, 'descricao' => '',
+                'onde' => $t['cartorio'] ?: 'Registro de Imóveis', 'onde_detalhe' => $t['forma'].' em '.$t['data']->format('d/m/Y'), 'cortes' => self::CORTES_DO_BEM,
                 'situacao' => $execucao && $t['data']->greaterThan($execucao['data']) ? 'Após a Ação' : 'Transferido', 'tom' => 'alerta', 'ordem' => 0, 'fonte' => '', 'anexo' => $t['anexo'],
                 'grupo' => 'saiu', 'documento' => $raiz['documento']]);
         }
@@ -161,69 +154,16 @@ final class DossieCaso
         $linha = self::cortarLinha($fatosDaLinha);
         $lacunas = $this->lacunas($raiz, $familias, $blocos, $bens, null, $motivo);
 
+        if (! $inteira) {
+            $respostas = self::cortar(array_map(fn ($r) => $r + ['cortes' => ['fato' => 34, 'detalhe' => 96]], $respostas));
+            $atencao = self::cortar($atencao);
+            $bens['lista'] = self::cortar($bens['lista']);
+            // Dois fatos que só diferem depois do corte saem uma vez na folha.
+            $linha = self::cortarLinha(collect(self::cortar($fatosDaLinha))->unique(fn ($e) => $e['ordem'].$e['titulo'])->values()->all());
+        }
+
         return compact('motivo', 'motivoTexto', 'papelRaiz', 'familias', 'pessoas', 'blocos', 'bens', 'transferencias',
             'execucao', 'relacoes', 'respostas', 'atencao', 'linha', 'fatosDaLinha', 'matriculas', 'lacunas') + ['raiz' => $pessoas[0]];
-    }
-
-    /**
-     * A leitura no formato da tela do Resumo do Caso (chave `leitura` do JSON).
-     *
-     * @param  ?string  $vistoEm  ISO da visita anterior de quem lê; null = nada é novo.
-     * @param  ?array{centavos:int, por:int, em:string}  $valorDivida
-     * @return array<string,mixed>
-     */
-    public function resumo(Investigacao $caso, ?string $vistoEm = null, ?array $valorDivida = null): array
-    {
-        $pecas = $this->leitura($caso);
-        ['motivo' => $motivo, 'motivoTexto' => $motivoTexto, 'raiz' => $raiz, 'blocos' => $blocos, 'bens' => $bens] = $pecas;
-        $doDevedor = $blocos[$raiz['documento']] ?? [];
-        $tipo = $doDevedor === [] ? 'comece' : match ($motivo) {
-            'Cobrança de Dívida' => 'cobrar',
-            'Localizar Parte de Processo' => 'citar',
-            'Análise de Risco' => 'risco',
-            default => 'achamos',
-        };
-
-        $doMotivo = $motivo !== null ? self::MOTIVOS[$motivo][1] : $pecas['familias'];
-        $pergunta = fn (string $familia) => $this->pergunta($familia, $pecas, $vistoEm);
-
-        return self::semTravessao([
-            'motivo' => $motivo ?? ($motivoTexto !== '' ? 'Outro Motivo' : 'Sem Motivo'),
-            'motivo_livre' => $motivo === null && $motivoTexto !== '' ? $motivoTexto : null,
-            'papel' => $pecas['papelRaiz'],
-            'raiz' => ['nome' => $raiz['nome'], 'documento' => $raiz['documento'],
-                'documento_formatado' => (string) Documento::formatar($raiz['documento']), 'tipo' => $raiz['tipo']],
-            'pessoas' => count($pecas['pessoas']),
-            'ultima_consulta' => $this->ultimaConsulta($blocos, 'd/m/Y H:i'),
-            'consultas' => array_sum(array_map('count', $blocos)),
-            'valor_divida' => $valorDivida,
-            'conclusao' => [
-                'tipo' => $tipo,
-                'titulo' => self::CONCLUSOES[$tipo],
-                'numeros' => match ($tipo) {
-                    'cobrar' => $this->numerosDaCobranca($pecas, $valorDivida),
-                    'citar' => $this->numerosDaCitacao($raiz, $doDevedor),
-                    'risco' => $this->numerosDoRisco($doDevedor),
-                    default => [],
-                },
-                'itens' => $tipo === 'comece' ? [] : array_map(fn ($a) => ['icone' => $a['icone'], 'titulo' => $a['titulo'], 'detalhe' => $a['detalhe'],
-                    'selo' => $a['selo'], 'tom' => $a['tom'], 'prova' => $a['anexo']], $pecas['atencao']),
-            ],
-            'perguntas' => array_map($pergunta, $doMotivo),
-            'mais_perguntas' => array_map($pergunta, array_values(array_diff(array_keys(self::FAMILIAS), $doMotivo))),
-            'linha' => ['eventos' => array_map(self::evento(...), $pecas['linha']), 'total' => count($pecas['fatosDaLinha'])],
-            'esperando' => $this->esperando((int) $caso->user_id, $pecas['pessoas']),
-            'bens' => $this->bensDaTela($bens['lista'], $pecas['pessoas'], $blocos),
-            'sisbajud' => $motivo === 'Cobrança de Dívida',
-        ]);
-    }
-
-    /** @return array{eventos: list<array<string,mixed>>, total: int} Todos os fatos, sem o corte do PDF. */
-    public function linhaInteira(Investigacao $caso): array
-    {
-        $eventos = array_map(self::evento(...), $this->leitura($caso)['fatosDaLinha']);
-
-        return self::semTravessao(['eventos' => $eventos, 'total' => count($eventos)]);
     }
 
     /**
@@ -624,11 +564,12 @@ final class DossieCaso
 
             return [
                 'tipo' => $b->tipo === Bem::TIPO_VEICULO ? 'veiculo' : 'imovel',
-                'bem' => Str::limit((string) $b->identificador, 28),
+                'bem' => (string) $b->identificador,
                 'placa' => $b->tipo === Bem::TIPO_VEICULO,
-                'descricao' => Str::limit((string) ($b->descricao ?? ''), 34),
-                'onde' => Str::limit($onde, 34),
-                'onde_detalhe' => Str::limit(filled($detalhes['valor_fipe'] ?? null) ? 'FIPE '.TextoComprovante::reais($detalhes['valor_fipe']) : self::rotulo(Bem::VINCULOS[$b->vinculo] ?? ''), 34),
+                'descricao' => (string) ($b->descricao ?? ''),
+                'onde' => $onde,
+                'onde_detalhe' => filled($detalhes['valor_fipe'] ?? null) ? 'FIPE '.TextoComprovante::reais($detalhes['valor_fipe']) : self::rotulo(Bem::VINCULOS[$b->vinculo] ?? ''),
+                'cortes' => self::CORTES_DO_BEM,
                 'situacao' => $situacao, 'tom' => $tom, 'ordem' => $ordem,
                 'fonte' => (string) $b->fonte,
                 'grupo' => match (true) {
@@ -643,8 +584,9 @@ final class DossieCaso
                 'restricao' => $restricao,
                 'onus' => array_values(array_unique(array_map(fn ($o) => self::nomeDoOnus((string) ($o['tipo'] ?? 'outro')), $onus))),
                 // Livre só com prova: matrícula lida que o mostra dono e sem ônus, ou veículo de cadastro oficial sem restrição.
+                'situacao_veiculo' => (string) ($detalhes['situacao_veiculo'] ?? ''),
                 'livre' => $b->alvo_documento === $raiz && $b->vinculo === Bem::VINCULO_PROPRIETARIO && ($b->tipo === Bem::TIPO_VEICULO
-                    ? $b->confianca === Bem::CONFIANCA_REGISTRO_OFICIAL && $restricao === ''
+                    ? $b->confianca === Bem::CONFIANCA_REGISTRO_OFICIAL && $restricao === '' && self::situacaoNormal((string) ($detalhes['situacao_veiculo'] ?? ''))
                     : $lida !== null && $lida['dono'] && $onus === [] && ! $comercial),
             ];
         })->sortBy('ordem')->values()->all();
@@ -672,7 +614,13 @@ final class DossieCaso
         ];
     }
 
-    private static function nomeDoOnus(string $tipo): string
+    /** Baixado, roubado ou qualquer situação que o cadastro não diga normal não é bem livre. */
+    public static function situacaoNormal(string $situacao): bool
+    {
+        return in_array(Str::slug((string) Veiculo::termo($situacao)), ['', 'em-circulacao', 'circulacao', 'sem-restricao'], true);
+    }
+
+    public static function nomeDoOnus(string $tipo): string
     {
         return self::rotulo(isset(LeituraMatricula::TIPOS_ONUS[$tipo]) && $tipo !== 'outro' ? LeituraMatricula::TIPOS_ONUS[$tipo] : 'Ônus');
     }
@@ -741,9 +689,9 @@ final class DossieCaso
             foreach (collect($dono ? $vigentes : [])->groupBy(fn ($o) => (string) ($o['tipo'] ?? 'outro')) as $tipo => $onus) {
                 $nome = self::nomeDoOnus($tipo);
                 $atos = $onus->pluck('ato')->filter()->implode(' e ');
-                $itens[] = ['icone' => 'casa', 'titulo' => Str::limit('O Imóvel '.$numero.' Tem '.$nome, 90),
-                    'detalhe' => Str::limit(implode(', ', array_filter([...$onde, $atos ? 'Em Vigor no '.$atos : null])), 90),
-                    'selo' => Str::limit($nome, 24, ''), 'tom' => 'alerta', 'anexo' => $anexo];
+                $itens[] = ['icone' => 'casa', 'titulo' => 'O Imóvel '.$numero.' Tem '.$nome,
+                    'detalhe' => implode(', ', array_filter([...$onde, $atos ? 'Em Vigor no '.$atos : null])),
+                    'selo' => $nome, 'tom' => 'alerta', 'anexo' => $anexo, 'cortes' => ['titulo' => 90, 'detalhe' => 90, 'selo' => 24]];
             }
 
             // Só constrições: o ato vem da IA e pode se repetir (ou faltar) entre ônus diferentes.
@@ -764,8 +712,8 @@ final class DossieCaso
                 }
                 $vistos[$tipo] = true;
                 $itens[] = ['icone' => 'casa', 'titulo' => ($dono ? 'Imóvel Transferido Depois ' : 'Imóvel Saiu do Nome Dele Depois ').self::CONSTRICOES[$tipo],
-                    'detalhe' => Str::limit(implode(', ', array_filter([...$onde, 'Transmissão '.$atoVenda.($atoOnus !== '' ? ' Depois do '.$atoOnus : '')])), 90),
-                    'selo' => self::rotulo(LeituraMatricula::TIPOS_ONUS[$tipo]), 'tom' => 'restricao', 'anexo' => $anexo];
+                    'detalhe' => implode(', ', array_filter([...$onde, 'Transmissão '.$atoVenda.($atoOnus !== '' ? ' Depois do '.$atoOnus : '')])),
+                    'selo' => self::rotulo(LeituraMatricula::TIPOS_ONUS[$tipo]), 'tom' => 'restricao', 'anexo' => $anexo, 'cortes' => ['detalhe' => 90]];
             }
         }
 
@@ -865,7 +813,7 @@ final class DossieCaso
     }
 
     /** Uma resposta por pergunta do motivo, sempre sobre o devedor. */
-    private function resposta(string $familia, array $raiz, array $blocos, array $bens, array $transferencias): array
+    public function resposta(string $familia, array $raiz, array $blocos, array $bens, array $transferencias): array
     {
         [$titulo, $pergunta, $icone] = self::FAMILIAS[$familia];
         $daFamilia = array_filter($blocos, fn ($chave) => self::familia($chave) === $familia, ARRAY_FILTER_USE_KEY);
@@ -992,7 +940,7 @@ final class DossieCaso
                 break;
         }
 
-        return $base + ['fato' => Str::limit($fato, 34), 'detalhe' => Str::limit($detalhe, 96), 'selo' => $selo, 'tom' => $tom, 'anexo' => $anexo];
+        return $base + ['fato' => $fato, 'detalhe' => $detalhe, 'selo' => $selo, 'tom' => $tom, 'anexo' => $anexo];
     }
 
     /** O que pede atenção, do mais grave ao menos grave. Sempre do devedor. */
@@ -1001,9 +949,9 @@ final class DossieCaso
         $itens = [];
         foreach ($transferencias as $t) {
             $depois = $execucao && $t['data']->greaterThan($execucao['data']);
-            $itens[] = ['icone' => 'casa', 'titulo' => Str::limit($t['frase'] ?? 'Imóvel Transferido '.($depois ? 'Depois da Ação' : 'por '.$t['forma']), 90),
-                'detalhe' => Str::limit(implode(', ', array_filter(['Matrícula '.$t['matricula'], $t['cartorio'], $t['forma'].' em '.$t['data']->format('d/m/Y')])), 90),
-                'selo' => $depois ? 'Após a Ação' : 'Transferido', 'tom' => 'alerta', 'anexo' => $t['anexo']];
+            $itens[] = ['icone' => 'casa', 'titulo' => $t['frase'] ?? 'Imóvel Transferido '.($depois ? 'Depois da Ação' : 'por '.$t['forma']),
+                'detalhe' => implode(', ', array_filter(['Matrícula '.$t['matricula'], $t['cartorio'], $t['forma'].' em '.$t['data']->format('d/m/Y')])),
+                'selo' => $depois ? 'Após a Ação' : 'Transferido', 'tom' => 'alerta', 'anexo' => $t['anexo'], 'cortes' => ['titulo' => 90, 'detalhe' => 90]];
         }
         if (($pgfn = $blocos['pgfn_devedores'] ?? null) && ($r = ResultadoFonte::de('pgfn_devedores', $pgfn['bloco']))->estado === 'Consta') {
             $metricas = array_column($r->linhas, 'valor', 'rotulo');
@@ -1017,19 +965,19 @@ final class DossieCaso
                 continue;
             }
             $cartorios = collect($r->linhas)->firstWhere('rotulo', 'Cartórios')['valor'] ?? null;
-            $itens[] = ['icone' => 'documento', 'titulo' => Str::limit($r->fato, 60), 'detalhe' => Str::limit($r->frase.($cartorios ? ' Em '.self::quantos((int) $cartorios, 'Cartório', 'Cartórios').'.' : ''), 90),
-                'selo' => 'Protestado', 'tom' => 'restricao', 'anexo' => $item['resultado'].':'.$fonte];
+            $itens[] = ['icone' => 'documento', 'titulo' => $r->fato, 'detalhe' => $r->frase.($cartorios ? ' Em '.self::quantos((int) $cartorios, 'Cartório', 'Cartórios').'.' : ''),
+                'selo' => 'Protestado', 'tom' => 'restricao', 'anexo' => $item['resultado'].':'.$fonte, 'cortes' => ['titulo' => 60, 'detalhe' => 90]];
         }
         foreach ($blocos as $fonte => $item) {
             if (self::familia($fonte) === 'certidoes' && ResultadoFonte::de($fonte, $item['bloco'])->estado === 'Consta') {
-                $itens[] = ['icone' => 'certificado', 'titulo' => Str::limit(NomeFonte::de($fonte), 60), 'detalhe' => 'A certidão saiu positiva.',
-                    'selo' => 'Positiva', 'tom' => 'restricao', 'anexo' => $item['resultado'].':'.$fonte];
+                $itens[] = ['icone' => 'certificado', 'titulo' => NomeFonte::de($fonte), 'detalhe' => 'A certidão saiu positiva.',
+                    'selo' => 'Positiva', 'tom' => 'restricao', 'anexo' => $item['resultado'].':'.$fonte, 'cortes' => ['titulo' => 60]];
             }
         }
         if ($execucao) {
-            $itens[] = ['icone' => 'balanca', 'titulo' => Str::limit($execucao['classe'].' Contra '.($raiz['tipo'] === 'PF' ? 'Ele' : 'a Empresa'), 60),
-                'detalhe' => Str::limit(implode(', ', array_filter([$execucao['tribunal'], $execucao['processo'], 'Distribuída em '.$execucao['data']->format('d/m/Y')])), 90),
-                'selo' => $execucao['execucao'] ? 'Execução' : 'Réu', 'tom' => 'info', 'anexo' => $execucao['anexo']];
+            $itens[] = ['icone' => 'balanca', 'titulo' => $execucao['classe'].' Contra '.($raiz['tipo'] === 'PF' ? 'Ele' : 'a Empresa'),
+                'detalhe' => implode(', ', array_filter([$execucao['tribunal'], $execucao['processo'], 'Distribuída em '.$execucao['data']->format('d/m/Y')])),
+                'selo' => $execucao['execucao'] ? 'Execução' : 'Réu', 'tom' => 'info', 'anexo' => $execucao['anexo'], 'cortes' => ['titulo' => 60, 'detalhe' => 90]];
         }
         array_push($itens, ...$this->daMatricula($matriculas, $raiz['documento']));
         $gravidade = ['restricao' => 0, 'alerta' => 1, 'info' => 2];
@@ -1048,8 +996,8 @@ final class DossieCaso
         $evento = function (?string $data, string $titulo, string $detalhe, string $cor, ?string $anexo, ?string $marca = null, bool $fixo = false, int $limite = 56, bool $extra = false) use (&$eventos) {
             $ordem = TextoComprovante::ordemData($data);
             if ($ordem !== '') {
-                $eventos[] = ['ordem' => $ordem, 'data' => CarbonImmutable::createFromFormat('Ymd', $ordem)->format('d/m/Y'), 'titulo' => Str::limit($titulo, $limite),
-                    'detalhe' => Str::limit($detalhe, 80), 'cor' => $cor, 'anexo' => $anexo, 'marca' => $marca, 'fixo' => $fixo, 'extra' => $extra];
+                $eventos[] = ['ordem' => $ordem, 'data' => CarbonImmutable::createFromFormat('Ymd', $ordem)->format('d/m/Y'), 'titulo' => $titulo,
+                    'detalhe' => $detalhe, 'cor' => $cor, 'anexo' => $anexo, 'marca' => $marca, 'fixo' => $fixo, 'extra' => $extra, 'cortes' => ['titulo' => $limite, 'detalhe' => 80]];
             }
         };
         $raiz = $pessoas[0]['documento'];
@@ -1105,243 +1053,17 @@ final class DossieCaso
         return $fixos->merge($resto)->sortBy('ordem')->take(5)->values()->all();
     }
 
-    private static function evento(array $e): array
+    /** Aplica a largura da folha: `cortes` diz o limite de cada campo. O selo é cortado sem reticências. */
+    private static function cortar(array $itens): array
     {
-        return ['data' => $e['data'], 'titulo' => $e['titulo'], 'fonte' => $e['detalhe'], 'tom' => $e['cor'], 'marca' => $e['marca'], 'prova' => $e['anexo']];
-    }
-
-    /** Uma pergunta da tela: a resposta, de onde veio e o que a busca não cobriu. */
-    private function pergunta(string $familia, array $pecas, ?string $vistoEm): array
-    {
-        $raiz = $pecas['raiz'];
-        $blocos = $pecas['blocos'][$raiz['documento']] ?? [];
-        $r = $this->resposta($familia, $raiz, $blocos, $pecas['bens'], $pecas['transferencias']);
-        $daFamilia = array_filter($blocos, fn ($chave) => self::familia($chave) === $familia, ARRAY_FILTER_USE_KEY);
-        $consultas = collect($daFamilia)->map(fn ($item, $chave) => [
-            'fonte' => $chave, 'nome' => NomeFonte::de($chave), 'estado' => ResultadoFonte::de($chave, $item['bloco'])->estado,
-            'data' => HoraBr::de($item['consultado_em'], 'd/m/Y'), 'prova' => $item['resultado'].':'.$chave,
-        ])->sortBy(fn ($c) => self::GRAVIDADE[$c['estado']])->values();
-        $principal = $consultas->firstWhere('prova', $r['anexo']);
-
-        $visto = $vistoEm === null ? null : CarbonImmutable::parse($vistoEm);
-        // O banco guarda UTC sem fuso.
-        $novo = $visto !== null && collect($daFamilia)->contains(fn ($i) => CarbonImmutable::parse($i['consultado_em'], 'UTC')->greaterThan($visto));
-
-        $lacunas = collect($pecas['lacunas'])->where('familia', $familia);
-        $alcance = $lacunas->firstWhere(fn ($l) => isset($l['alcance']))['alcance'] ?? null;
-        if ($alcance === null && $l = $lacunas->first()) {
-            $alcance = (isset($l['nome']) ? $l['nome'] : $l['titulo']).'. '.$l['detalhe'];
-        }
-
-        return [
-            'familia' => $familia, 'pergunta' => $r['pergunta'], 'icone' => $r['icone'], 'respondida' => $daFamilia !== [],
-            'fato' => $r['fato'], 'detalhe' => $r['detalhe'], 'selo' => $r['selo'], 'tom' => $r['tom'],
-            'fonte' => $principal['nome'] ?? null, 'consultado_em' => $principal['data'] ?? null,
-            'indicio' => (bool) $r['comercial'], 'novo' => $novo,
-            'alcance' => $alcance === null ? null : ['texto' => $alcance, 'familia' => $familia],
-            'prova' => $r['anexo'], 'consultas' => $consultas->all(),
-        ];
-    }
-
-    private static function numero(string $rotulo, string $valor, string $tom = 'neutro', ?string $acao = null): array
-    {
-        return compact('rotulo', 'valor', 'tom', 'acao');
-    }
-
-    private function numerosDaCobranca(array $pecas, ?array $valorDivida): array
-    {
-        $lista = collect($pecas['bens']['lista']);
-        $imoveis = $lista->where('livre', true)->where('tipo', 'imovel')->count();
-        $veiculos = $lista->where('livre', true)->where('tipo', 'veiculo')->count();
-        $livres = implode(', ', array_filter([$imoveis ? self::quantos($imoveis, 'Imóvel', 'Imóveis') : null,
-            $veiculos ? self::quantos($veiculos, 'Veículo', 'Veículos') : null]));
-        $numeros = [
-            self::numero('Dívida a Recuperar', $valorDivida ? 'R$ '.number_format($valorDivida['centavos'] / 100, 2, ',', '.') : 'Informar', acao: 'valor_divida'),
-            self::numero('Bem Livre Achado', $livres ?: 'Nenhum até agora', $livres ? 'ok' : 'restricao'),
-        ];
-
-        $gravados = $pecas['matriculas']->unique('imovel')->filter(fn ($m) => $m['dono'] && ! empty($m['leitura']['onus_vigentes']));
-        $tipos = $gravados->flatMap(fn ($m) => array_column((array) $m['leitura']['onus_vigentes'], 'tipo'))->unique()->values();
-        $disputa = [];
-        if ($n = $gravados->count()) {
-            $disputa[] = self::quantos($n, 'imóvel', 'imóveis').' com '.($tipos->count() === 1 ? mb_strtolower(self::nomeDoOnus((string) $tipos[0])) : 'ônus');
-        }
-        if ($n = $lista->filter(fn ($b) => $b['tipo'] === 'veiculo' && $b['grupo'] === 'em_nome' && ($b['restricao'] ?? '') !== '')->count()) {
-            $disputa[] = self::quantos($n, 'veículo', 'veículos').' com restrição';
-        }
-        if ($n = $pecas['bens']['saiu']) {
-            $disputa[] = ($disputa ? number_format($n, 0, ',', '.').' ' : self::quantos($n, 'bem', 'bens').' ').($n === 1 ? 'que saiu' : 'que saíram').' do nome dele';
-        }
-        if ($disputa) {
-            $ultimo = array_pop($disputa);
-            $numeros[] = self::numero('Em Disputa', $disputa ? implode(', ', $disputa).' e '.$ultimo : $ultimo, 'alerta');
-        }
-
-        return $numeros;
-    }
-
-    private function numerosDaCitacao(array $raiz, array $blocos): array
-    {
-        $porFonte = array_map(fn ($i) => $i['bloco'], array_intersect_key($blocos, EnderecoMaisProvavel::FONTES));
-        $end = $porFonte ? $this->enderecos->montar($porFonte, $raiz['documento']) : null;
-        $principal = $end['principal'] ?? null;
-        if ($principal === null) {
-            return [self::numero('Endereço Mais Provável', ($end['total'] ?? 0) ? 'Sem Data' : 'Nenhum até agora', 'alerta')];
-        }
-
-        return [
-            self::numero('Endereço Mais Provável', $principal['endereco']),
-            self::numero('Visto Lá Em', $principal['visto_em']),
-            self::numero('Bases Que Confirmam', (string) $principal['bases'], $principal['bases'] > 1 ? 'ok' : 'neutro'),
-        ];
-    }
-
-    /** Zero só é afirmado quando a fonte respondeu: sem consulta ou sem resposta é dito assim. */
-    private function numerosDoRisco(array $blocos): array
-    {
-        $respondidas = function (string $familia) use ($blocos) {
-            $daFamilia = array_filter($blocos, fn ($chave) => self::familia($chave) === $familia, ARRAY_FILTER_USE_KEY);
-            $lidas = array_filter($daFamilia, fn ($item, $chave) => in_array(ResultadoFonte::de($chave, $item['bloco'])->estado, self::RESPONDIDOS, true), ARRAY_FILTER_USE_BOTH);
-
-            return [$lidas, $daFamilia === [] ? 'Não Consultado' : 'Sem Resposta'];
-        };
-        $contagem = fn (string $rotulo, int $n) => self::numero($rotulo, number_format($n, 0, ',', '.'), $n ? 'restricao' : 'ok');
-
-        [$certidoes, $falta] = $respondidas('certidoes');
-        $positivas = $certidoes === [] ? self::numero('Certidões Positivas', $falta) : $contagem('Certidões Positivas',
-            count(array_filter($certidoes, fn ($item, $chave) => ResultadoFonte::de($chave, $item['bloco'])->estado === 'Consta', ARRAY_FILTER_USE_BOTH)));
-
-        [$processos, $falta] = $respondidas('processos');
-        $reus = [];
-        foreach ($processos as $item) {
-            foreach ((array) ($item['bloco']['registros'] ?? $item['bloco']['processos'] ?? []) as $p) {
-                if (is_array($p) && ResultadoFonte::reu($p)) {
-                    // O mesmo processo achado por duas fontes conta uma vez.
-                    $reus[preg_replace('/\D/', '', (string) ($p['processo'] ?? $p['numero_cnj'] ?? $p['cnj'] ?? '')) ?: 'sem-numero-'.count($reus)] = true;
-                }
+        return array_map(function (array $item) {
+            foreach ($item['cortes'] ?? [] as $campo => $limite) {
+                $item[$campo] = Str::limit($item[$campo], $limite, $campo === 'selo' ? '' : '...');
             }
-        }
-        $comoReu = $processos === [] ? self::numero('Processos Como Réu', $falta) : $contagem('Processos Como Réu', count($reus));
+            unset($item['cortes']);
 
-        return [$positivas, $comoReu, $this->numeroDasDividas(...$respondidas('dividas'))];
-    }
-
-    /** Soma quando todas as fontes detalharam os valores; senão conta os registros. */
-    private function numeroDasDividas(array $lidas, string $falta): array
-    {
-        if ($lidas === []) {
-            return self::numero('Dívidas', $falta);
-        }
-        $dividas = [];
-        foreach ($lidas as $chave => $item) {
-            if (ResultadoFonte::de($chave, $item['bloco'])->estado !== 'Consta') {
-                continue;
-            }
-            $bloco = $item['bloco'];
-            $registros = array_values(array_filter((array) ($bloco['registros'] ?? []), 'is_array'));
-            $total = max(count($registros), (int) ($bloco['total_registros'] ?? 0), 1);
-            $valores = array_map(fn ($r) => TextoComprovante::centavos($r['valor_protestado'] ?? $r['valor'] ?? $r['total'] ?? null), $registros);
-            $soma = TextoComprovante::centavos($bloco['valor_total'] ?? $bloco['total_divida'] ?? null)
-                ?? (count($registros) === $total && ! in_array(null, $valores, true) ? array_sum($valores) : null);
-            // As fontes de protesto olham os mesmos cartórios: vale a que achou mais.
-            $grupo = str_contains($chave, 'protesto') ? 'protesto' : $chave;
-            if (! isset($dividas[$grupo]) || $total > $dividas[$grupo][0]) {
-                $dividas[$grupo] = [$total, $soma];
-            }
-        }
-        if ($dividas === []) {
-            return self::numero('Dívidas', 'Nenhuma', 'ok');
-        }
-        $somas = array_column($dividas, 1);
-
-        return self::numero('Dívidas', in_array(null, $somas, true) ? self::quantos(array_sum(array_column($dividas, 0)), 'Registro', 'Registros')
-            : 'R$ '.number_format(array_sum($somas) / 100, 2, ',', '.'), 'restricao');
-    }
-
-    /** Pedidos ainda na origem para as pessoas do caso: os dois que {@see NovidadesDosCasos} acompanha. */
-    private function esperando(int $u, array $pessoas): array
-    {
-        $nomes = array_column($pessoas, 'nome', 'documento');
-        $docs = array_column($pessoas, 'documento');
-        $item = fn (string $titulo, string $doc, $desde) => ['titulo' => $titulo, 'detalhe' => 'Pedido para '.($nomes[$doc] ?? Documento::formatar($doc)).'. Avisamos quando chegar.',
-            'desde' => HoraBr::de($desde, 'd/m/Y H:i'), 'ordem' => $desde?->getTimestamp() ?? 0];
-
-        $certidoes = CertidaoPedido::query()->where('user_id', $u)->whereIn('estado', CertidaoPedido::ABERTOS)->whereIn('alvo_documento', $docs)
-            ->get(['tipo', 'alvo_documento', 'solicitado_em', 'created_at'])
-            ->map(fn ($p) => $item(NomeFonte::de((string) $p->tipo), (string) $p->alvo_documento, $p->solicitado_em ?? $p->created_at));
-        $pesquisas = PesquisaPreviaPedido::query()->where('user_id', $u)->whereIn('estado', PesquisaPreviaPedido::ABERTOS)->whereIn('documento', $docs)
-            ->get(['documento', 'uf', 'created_at'])
-            ->map(fn ($p) => $item('Pesquisa Prévia de Imóveis'.($p->uf ? ' em '.$p->uf : ''), (string) $p->documento, $p->created_at));
-
-        return collect($certidoes->all())->concat($pesquisas->all())->sortBy('ordem')
-            ->map(fn ($i) => ['titulo' => $i['titulo'], 'detalhe' => $i['detalhe'], 'desde' => $i['desde']])->values()->all();
-    }
-
-    /** @return array{em_nome: list<array>, saiu: list<array>, outros: list<array>} */
-    private function bensDaTela(array $lista, array $pessoas, array $blocos): array
-    {
-        $nomes = array_column($pessoas, 'nome', 'documento');
-        $grupos = ['em_nome' => [], 'saiu' => [], 'outros' => []];
-        foreach ($lista as $b) {
-            $selo = fn (string $texto, string $tom) => compact('texto', 'tom');
-            $confianca = $b['confianca'] ?? null;
-            $selos = [match ($confianca) {
-                Bem::CONFIANCA_REGISTRO_OFICIAL => $selo('Registro Oficial', 'info'),
-                Bem::CONFIANCA_CONFIRMADO => $selo('Confirmado', 'info'),
-                Bem::CONFIANCA_INDICIO => $selo('Indício', 'neutro'),
-                Bem::CONFIANCA_DECLARADO => $selo('Autodeclarado', 'neutro'),
-                default => null,
-            }];
-            // Linha de saída lida na matrícula (sem confiança) ou ex-proprietário.
-            if ($b['grupo'] === 'saiu') {
-                $selos[] = $selo($b['situacao'], 'alerta');
-            } elseif (($b['restricao'] ?? '') !== '') {
-                // `situacao` é cortada para caber no PDF; a tela mostra a restrição inteira.
-                $selos[] = $selo($b['restricao'], 'alerta');
-            }
-            foreach ($b['onus'] ?? [] as $onus) {
-                $selos[] = $selo($onus.' Vigente', 'alerta');
-            }
-            if ($b['fipe'] ?? null) {
-                $selos[] = $selo('FIPE '.$b['fipe'], 'neutro');
-            }
-            $veiculo = $b['tipo'] === 'veiculo';
-            $titulo = match (true) {
-                $veiculo => $b['descricao'] ?: 'Veículo '.$b['bem'],
-                in_array($b['tipo_bem'] ?? null, Bem::TIPOS_IMOVEL_COM_MATRICULA, true) => 'Matrícula '.$b['bem'],
-                ($b['tipo_bem'] ?? null) === Bem::TIPO_IMOVEL_UNIAO => 'Imóvel da União '.$b['bem'],
-                default => $b['bem'],
-            };
-            $detalhe = match (true) {
-                // Só a linha lida na matrícula traz a forma e a data da saída.
-                ! isset($b['tipo_bem']) => $b['onde_detalhe'],
-                $veiculo => $b['descricao'] ? 'Placa '.$b['bem'] : '',
-                default => $b['descricao'],
-            };
-            if ($b['grupo'] === 'outros') {
-                $detalhe = implode(', ', array_filter(['De '.($nomes[$b['documento']] ?? Documento::formatar($b['documento'])), $detalhe]));
-            }
-            $fonte = $blocos[$b['documento']][$b['fonte']] ?? null;
-            $grupos[$b['grupo']][] = [
-                'tipo' => $b['tipo'], 'titulo' => $titulo, 'onde' => $b['onde'], 'detalhe' => $detalhe,
-                'selos' => array_values(array_filter($selos)), 'indicio' => $confianca === Bem::CONFIANCA_INDICIO,
-                'prova' => $b['anexo'] ?? ($fonte ? $fonte['resultado'].':'.$b['fonte'] : null),
-            ];
-        }
-
-        return $grupos;
-    }
-
-    /** Texto de origem pode trazer travessão ou ponto médio; a tela não usa nenhum dos dois. */
-    private static function semTravessao(array $dados): array
-    {
-        array_walk_recursive($dados, function (&$v) {
-            if (is_string($v)) {
-                $v = str_replace([' — ', ' · ', '—'], [', ', ', ', '-'], $v);
-            }
-        });
-
-        return $dados;
+            return $item;
+        }, $itens);
     }
 
     /** "Não procuramos" não é "não achamos": o que o dossiê não cobre e como cobrir. */
@@ -1489,7 +1211,7 @@ final class DossieCaso
         return hash('sha256', json_encode([$u, $caso->id, $caso->nome, array_column($pessoas, 'documento'), array_column($anexos, 'sha256'), $emitidoEm->format('c')], JSON_THROW_ON_ERROR));
     }
 
-    private function ultimaConsulta(array $blocos, string $formato = 'd/m/Y'): ?string
+    public function ultimaConsulta(array $blocos, string $formato = 'd/m/Y'): ?string
     {
         $datas = collect($blocos)->flatten(1)->pluck('consultado_em')->filter();
 
@@ -1507,7 +1229,7 @@ final class DossieCaso
         return (strlen($doc) === 11 ? 'CPF ' : 'CNPJ ').Documento::formatar($doc);
     }
 
-    private static function quantos(int $n, string $um, string $varios): string
+    public static function quantos(int $n, string $um, string $varios): string
     {
         return number_format($n, 0, ',', '.').' '.($n === 1 ? $um : $varios);
     }

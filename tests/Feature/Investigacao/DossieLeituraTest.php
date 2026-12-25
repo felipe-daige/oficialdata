@@ -7,6 +7,7 @@ use App\Models\MatriculaLeitura;
 use App\Models\PesquisaPreviaPedido;
 use App\Models\User;
 use App\Services\Investigacao\DossieCaso;
+use App\Services\Investigacao\LeituraDoCaso;
 use App\Support\Bem;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -231,7 +232,7 @@ it('diz que foi uma parte quando ele ainda é dono e quem comprou está no caso'
 
 function resumoDoCaso($caso, ?string $vistoEm = null, ?array $valorDivida = null): array
 {
-    return app(DossieCaso::class)->resumo($caso, $vistoEm, $valorDivida);
+    return app(LeituraDoCaso::class)->resumo($caso, $vistoEm, $valorDivida);
 }
 
 /** Valor de um número da conclusão pelo rótulo. */
@@ -379,7 +380,7 @@ it('marca como novo só o que chegou depois do visto de quem lê', function () {
 it('conta todos os fatos da linha e mantém execução e transferência no corte', function () {
     resultadoRaiz(['protestos' => ['registros' => array_map(fn ($d) => ['data_protesto' => "2025-0{$d}-10", 'valor_protestado' => 100 * $d], range(1, 6))]]);
     $r = resumoDoCaso($this->caso);
-    $inteira = app(DossieCaso::class)->linhaInteira($this->caso);
+    $inteira = app(LeituraDoCaso::class)->linhaInteira($this->caso);
     $titulos = implode('|', array_column($r['linha']['eventos'], 'titulo'));
 
     expect($r['linha']['eventos'])->toHaveCount(5)
@@ -420,4 +421,64 @@ it('lista o que ainda está na origem para as pessoas do caso', function () {
     expect($esperando)->toHaveCount(2)
         ->and($esperando[0])->toMatchArray(['desde' => '20/12/2026 10:30', 'detalhe' => 'Pedido para Marina Albuquerque Teles. Avisamos quando chegar.'])
         ->and($esperando[1]['titulo'])->toBe('Pesquisa Prévia de Imóveis em MG');
+});
+
+it('não diz que ele não é réu quando o papel não veio ou há processo fora da lista', function (array $bloco, string $valor, string $tom) {
+    $this->caso->update(['finalidade_lgpd' => 'Análise de Risco']);
+    resultadoRaiz(['processos' => $bloco]);
+
+    expect(resumoDoCaso($this->caso)['conclusao']['numeros'][1])->toMatchArray(['rotulo' => 'Processos Como Réu', 'valor' => $valor, 'tom' => $tom]);
+})->with([
+    'sem papel' => [['registros' => [['processo' => '1', 'tribunal' => 'TJSP']]], 'Papel Não Informado', 'neutro'],
+    'só o total' => [['total_registros' => 3], 'Papel Não Informado', 'neutro'],
+    'encontrado sem lista' => [['status' => 'Positiva'], 'Papel Não Informado', 'neutro'],
+    'autor com páginas a mais' => [['registros' => [['processo' => '1', 'polo' => 'Ativo']], 'total_registros' => 5], 'Papel Não Informado', 'neutro'],
+    'réu com páginas a mais' => [['registros' => [['processo' => '1', 'polo' => 'Passivo']], 'total_registros' => 5], '1 ou Mais', 'restricao'],
+    'só autor' => [['registros' => [['processo' => '1', 'polo' => 'Autor']]], '0', 'ok'],
+]);
+
+it('na citação sem consulta de localização, diz que não consultou', function () {
+    $this->caso->update(['finalidade_lgpd' => 'Localizar Parte de Processo']);
+    ConsultaResultado::all()->filter(fn ($r) => array_intersect(['cadastro_quod', 'investigativa_cpf'], array_keys((array) $r->resultado_dados)) !== [])
+        ->each->delete();
+
+    expect(resumoDoCaso($this->caso)['conclusao']['numeros'])
+        ->toBe([['rotulo' => 'Endereço Mais Provável', 'valor' => 'Não Consultado', 'tom' => 'neutro', 'acao' => null]]);
+});
+
+it('só chama de livre o veículo do cadastro em situação normal', function (?string $situacao, bool $livre) {
+    BemEncontrado::where('identificador', 'FTR4E21')->firstOrFail()
+        ->update(['confianca' => Bem::CONFIANCA_REGISTRO_OFICIAL, 'detalhes' => ['situacao_veiculo' => $situacao]]);
+    $r = resumoDoCaso($this->caso);
+    $selos = array_column(collect($r['bens']['em_nome'])->firstWhere('tipo', 'veiculo')['selos'], 'texto');
+
+    expect(numeros($r)['Bem Livre Achado'])->toBe($livre ? '1 Veículo' : 'Nenhum até agora')
+        ->and($selos)->toHaveCount($livre ? 1 : 2);
+})->with([
+    'vazia' => [null, true], 'enum' => ['EM_CIRCULACAO', true], 'legível' => ['Em circulação', true], 'sem restrição' => ['SEM RESTRIÇÃO', true],
+    'baixado' => ['BAIXADO', false], 'roubo' => ['ROUBO_FURTO', false],
+]);
+
+it('entrega o texto inteiro à tela e corta só na folha', function () {
+    $longo = 'Rua Professora Maria de Lourdes Albuquerque Vasconcelos Sobrinho';
+    resultadoRaiz(['cadastro_quod' => ['registros' => [['tipo' => 'Endereço', 'contato' => $longo.', 120', 'visto_em' => '05/11/2026']]],
+        'participacao_societaria' => ['participacoes' => [['razao_social' => $longo.' LTDA', 'data_entrada' => '2019-05-02']]]]);
+    $cadeia = MatriculaLeitura::firstOrFail()->leitura;
+    $cadeia['imovel']['cartorio'] = $longo.' Registro de Imóveis';
+    MatriculaLeitura::firstOrFail()->update(['leitura' => $cadeia]);
+
+    $r = resumoDoCaso($this->caso);
+    $inteira = app(LeituraDoCaso::class)->linhaInteira($this->caso);
+    $onde = collect($r['perguntas'])->firstWhere('familia', 'localizar');
+
+    expect($onde['fato'])->toContain('Vasconcelos Sobrinho')
+        ->and(implode('|', array_column($inteira['eventos'], 'titulo')))->toContain('Vasconcelos Sobrinho')->not->toContain('...')
+        ->and($r['bens']['saiu'][0]['onde'])->toBe($longo.' Registro de Imóveis')
+        ->and($r['conclusao']['itens'][2]['detalhe'])->toEndWith('Doação em 12/04/2026')
+        ->and(json_encode($r, JSON_UNESCAPED_UNICODE))->not->toContain('...');
+
+    $dados = app(DossieCaso::class)->montar($this->caso);
+    expect(collect($dados['respostas'])->firstWhere('familia', 'localizar')['fato'])->toEndWith('...')
+        ->and(collect($dados['bens']['lista'])->firstWhere('grupo', 'saiu')['onde'])->toEndWith('...')
+        ->and(collect($dados['linha'])->pluck('titulo')->implode('|'))->toContain('...');
 });
