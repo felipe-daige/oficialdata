@@ -19,6 +19,7 @@ use App\Services\Investigacao\AlvosSemDocumento;
 use App\Services\Investigacao\CadastroPessoaEstudio;
 use App\Services\Investigacao\FichaPessoa;
 use App\Services\Investigacao\FontesInvestigacaoCompleta;
+use App\Services\Investigacao\LeituraDoCaso;
 use App\Services\Investigacao\ListaCasosEstudio;
 use App\Services\Investigacao\LoteEstudio;
 use App\Services\Investigacao\PontePessoaEstudio;
@@ -40,9 +41,11 @@ use App\Support\LogoMiniatura;
 use App\Support\Pdf\Ficha;
 use App\Support\RegistroImoveisApresentacao;
 use App\Support\Uf;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class EstudioController
@@ -215,15 +218,27 @@ class EstudioController
             ->when(! $seletor, fn ($b) => $b->join('pessoa_origens as o', 'o.id', '=', 'f.origem')
                 ->addSelect(['f.ultima', 'f.origens', 'o.papel', 'o.fonte'])
                 ->selectSub(DB::table('investigacao_pessoa')->selectRaw('count(*)')->where('user_id', $u)
-                    ->whereColumn('pessoa_id', 'f.pessoa_id'), 'casos'))
+                    ->whereColumn('pessoa_id', 'f.pessoa_id'), 'casos')
+                ->selectSub($this->casosDaPessoa($u)->whereColumn('ip.pessoa_id', 'f.pessoa_id')
+                    ->selectRaw("json_agg(json_build_object('id', i.id, 'nome', i.nome) order by ip.raiz desc, i.updated_at desc, i.id desc)"), 'casos_lista'))
             ->orderByDesc('f.ultima')->orderByDesc('f.pessoa_id')->get();
         $total = $pessoas->first()->total ?? ($pagina > 1 ? $base->distinct()->count('o.pessoa_id') : 0);
         foreach ($pessoas as $pessoa) {
             unset($pessoa->total);
+            if (! $seletor) {
+                $pessoa->casos_lista = json_decode($pessoa->casos_lista ?? '[]', true);
+            }
         }
         $paginas = max(1, (int) ceil($total / $tamanho));
 
         return ['pessoas' => $pessoas, 'paginas' => $paginas, 'mais' => $pagina < $paginas];
+    }
+
+    /** Os casos em que a ficha está. A ordem das colunas fica com quem lê. */
+    private function casosDaPessoa(int $u)
+    {
+        return DB::table('investigacao_pessoa as ip')->join('investigacoes as i', 'i.id', '=', 'ip.investigacao_id')
+            ->where(['ip.user_id' => $u, 'i.user_id' => $u]);
     }
 
     private function listarCasos(Request $request, int $u): array
@@ -243,9 +258,8 @@ class EstudioController
         $pessoas = DB::table('investigacao_pessoa')->selectRaw('count(*)')->where('user_id', $u)
             ->whereColumn('investigacao_id', 'investigacoes.id');
         $base->selectSub($pessoas, $paginado ? 'pessoas' : 'fichas');
-        if (! $paginado) {
-            $base->selectRaw("painel.layout->>'tarefa' tarefa");
-        }
+        // A prévia do caso na lista mostra a Próxima Ação.
+        $base->selectRaw("painel.layout->>'tarefa' tarefa");
 
         $dados = [];
         if ($paginado) {
@@ -268,8 +282,10 @@ class EstudioController
             }
             $dados = app(ListaCasosEstudio::class)->pagina(
                 $request->user(),
-                $base->selectRaw("coalesce(painel.revisao, 0) revisao, painel.layout->>'visto_em' visto_em,
-                    painel.layout->'arquivado'->>'em' arquivado_em, painel.layout->'responsavel'->>'id' responsavel_id")->get(),
+                $base->selectRaw("coalesce(painel.revisao, 0) revisao,
+                    coalesce(painel.layout->'visto'->>?::text, painel.layout->>'visto_em') visto_em,
+                    painel.layout->'arquivado'->>'em' arquivado_em, painel.layout->'responsavel'->>'id' responsavel_id",
+                    [(string) app(AccountContext::class)->actor()->id])->get(),
                 Paginator::resolveCurrentPage(),
                 $request->string('situacao')->toString(),
                 $request->input('ordem') === 'recentes',
@@ -710,39 +726,71 @@ class EstudioController
     }
 
     /** A abertura altera só o marcador de leitura, sem invalidar edições em outras abas. */
-    private function registrarLeitura(int $conta, int $id): void
+    private function registrarLeitura(int $conta, int $id, ?CarbonInterface $em = null): void
     {
+        // Um visto por pessoa: o de um membro não apaga o Resultado Novo do outro.
         DB::statement("
             insert into investigacao_painel (user_id, investigacao_id, layout)
-            values (?, ?, jsonb_build_object('visto_em', ?::text))
+            values (?, ?, jsonb_build_object('visto', jsonb_build_object(?::text, ?::text)))
             on conflict (user_id, investigacao_id) do update
-                set layout = investigacao_painel.layout || excluded.layout
-        ", [$conta, $id, now()->toISOString()]);
+                set layout = investigacao_painel.layout || jsonb_build_object('visto',
+                    coalesce(investigacao_painel.layout->'visto', '{}') || (excluded.layout->'visto'))
+        ", [$conta, $id, (string) app(AccountContext::class)->actor()->id, ($em ?? now())->toISOString()]);
     }
 
     /** Sem derivação da rede ou registro de novas origens. Só a tela do caso marca a leitura. */
-    public function resumo(Request $request, int $id)
+    public function resumo(Request $request, LeituraDoCaso $leitura, int $id)
     {
         $u = $this->conta();
         $caso = DB::table('investigacoes as i')->where(['i.user_id' => $u, 'i.id' => $id])
             ->leftJoin('investigacao_painel as p', fn ($j) => $j->on('p.investigacao_id', 'i.id')->on('p.user_id', 'i.user_id'))
             ->selectRaw("i.id, i.nome, coalesce(p.revisao, 0) revisao,
                 (p.layout->>'tarefa') tarefa, (p.layout->>'situacao') situacao, (p.layout->>'nota') nota,
-                (p.layout->'arquivado'->>'em') arquivado, (p.layout->'responsavel'->>'id') responsavel")
+                (p.layout->'arquivado'->>'em') arquivado, (p.layout->'responsavel'->>'id') responsavel,
+                (p.layout->'valor_divida') valor_divida,
+                coalesce(p.layout->'visto'->>?::text, p.layout->>'visto_em') visto",
+                [(string) app(AccountContext::class)->actor()->id])
             ->firstOrFail();
 
-        // Quem só precisa do nome (Adicionar Alvo) não pode apagar o Resultado Novo.
-        if ($request->boolean('leitura')) {
-            $this->registrarLeitura($u, $id);
-        }
-
-        return response()->json([
+        $dados = [
             'id' => $id, 'nome' => $caso->nome, 'revisao' => $caso->revisao,
             'layout' => (object) array_filter(['tarefa' => $caso->tarefa, 'situacao' => $caso->situacao, 'nota' => $caso->nota], fn ($v) => $v !== null),
             'fichas' => $this->fichasDoCaso($u, $id),
             'outros_alvos' => AlvosSemDocumento::listar($u, $id),
             'arquivado' => $caso->arquivado,
-        ] + $this->equipeDoCaso($u, $caso->responsavel))->header('Cache-Control', 'private, no-store');
+        ] + $this->equipeDoCaso($u, $caso->responsavel);
+
+        // Quem só precisa do nome (Adicionar Alvo) não pode apagar o Resultado Novo.
+        if ($request->boolean('leitura')) {
+            $modelo = Investigacao::where('user_id', $u)->findOrFail($id);
+            // Antes de gravar o visto novo, senão nada sai como Novo. O visto é o instante anterior à
+            // leitura: resultado que chega durante ela não foi mostrado. `null` no caso sem CPF ou CNPJ.
+            $em = now();
+            $dados['leitura'] = $this->temDocumento($modelo, $dados['fichas'])
+                ? $leitura->resumo($modelo, $caso->visto, json_decode($caso->valor_divida ?? 'null', true))
+                : null;
+            $this->registrarLeitura($u, $id, $em);
+        }
+
+        return response()->json($dados)->header('Cache-Control', 'private, no-store');
+    }
+
+    /** Todos os fatos da linha do tempo, para a gaveta. Não marca a leitura. */
+    public function linha(LeituraDoCaso $leitura, int $id)
+    {
+        $u = $this->conta();
+        $caso = Investigacao::where('user_id', $u)->findOrFail($id);
+        $linha = $this->temDocumento($caso, $this->fichasDoCaso($u, $id))
+            ? $leitura->linhaInteira($caso)
+            : ['eventos' => [], 'total' => 0];
+
+        return response()->json($linha)->header('Cache-Control', 'private, no-store');
+    }
+
+    /** A leitura do dossiê parte de CPF ou CNPJ: caso só por nome, placa ou contato não tem o que ler. */
+    private function temDocumento(Investigacao $caso, iterable $fichas): bool
+    {
+        return collect($fichas)->pluck('documento')->push($caso->alvo_documento)->contains(fn ($d) => Documento::valido($d));
     }
 
     /** O Responsável só existe com outro membro na conta. Fora dos membros atuais, vale o titular. */
@@ -761,14 +809,18 @@ class EstudioController
     }
 
     /**
-     * Arquivar, Desarquivar e Definir Responsável. Marcas do caso fora da revisão do quadro, como o
-     * `visto_em`: gravam quem mudou e quando, e nenhuma edição em outra aba as apaga (`salvar`).
+     * Arquivar, Desarquivar, Definir Responsável e Valor da Dívida. Marcas do caso fora da revisão do
+     * quadro, como o `visto`: gravam quem mudou e quando, e nenhuma edição em outra aba as apaga (`salvar`).
      * Arquivar não apaga nada, não para consulta e o caso continua abrindo pelo link.
      */
     public function gerir(Request $request, int $id)
     {
         $u = $this->conta();
-        $dados = $request->validate(['arquivado' => 'required_without:responsavel|boolean', 'responsavel' => 'sometimes|integer']);
+        $dados = $request->validate([
+            'arquivado' => [Rule::requiredIf(! $request->hasAny(['responsavel', 'valor_divida'])), 'boolean'],
+            'responsavel' => 'sometimes|integer',
+            'valor_divida' => 'sometimes|nullable|integer|min:0|max:100000000000',
+        ]);
         Investigacao::where('user_id', $u)->findOrFail($id, ['id']);
         $membros = $this->membros();
         if (isset($dados['responsavel']) && (count($membros) < 2 || ! isset($membros[$dados['responsavel']]))) {
@@ -780,6 +832,10 @@ class EstudioController
         if (array_key_exists('arquivado', $dados)) {
             $dados['arquivado'] ? $novo['arquivado'] = $marca : $sai[] = 'arquivado';
         }
+        if (array_key_exists('valor_divida', $dados)) {
+            $dados['valor_divida'] === null ? $sai[] = 'valor_divida'
+                : $novo['valor_divida'] = ['centavos' => (int) $dados['valor_divida']] + $marca;
+        }
         DB::statement('
             insert into investigacao_painel (user_id, investigacao_id, layout)
             values (?, ?, ?::jsonb)
@@ -788,7 +844,7 @@ class EstudioController
         ', [$u, $id, json_encode((object) $novo, JSON_THROW_ON_ERROR), '{'.implode(',', $sai).'}']);
         $layout = json_decode(DB::table('investigacao_painel')->where(['user_id' => $u, 'investigacao_id' => $id])->value('layout'), true);
 
-        return response()->json(['arquivado' => $layout['arquivado']['em'] ?? null]
+        return response()->json(['arquivado' => $layout['arquivado']['em'] ?? null, 'valor_divida' => $layout['valor_divida'] ?? null]
             + $this->equipeDoCaso($u, isset($layout['responsavel']['id']) ? (string) $layout['responsavel']['id'] : null));
     }
 
@@ -807,7 +863,8 @@ class EstudioController
         $caso = $acervo->abrir($u, $id);
         $this->registrarLeitura($u, $id);
         // O quadro devolve o layout inteiro ao salvar. As marcas do caso ficam de fora dele.
-        unset($caso['layout']->visto_em, $caso['layout']->arquivado, $caso['layout']->responsavel);
+        unset($caso['layout']->visto_em, $caso['layout']->visto, $caso['layout']->arquivado, $caso['layout']->responsavel,
+            $caso['layout']->valor_divida);
         $caso['fichas'] = $this->fichasDoCaso($u, $id);
 
         return response()->json($caso)->header('Cache-Control', 'private, no-store');
@@ -935,7 +992,11 @@ class EstudioController
             ->filter(fn ($chave) => is_string($chave) && preg_match('/^[a-z0-9_]+$/D', $chave))
             ->unique()->mapWithKeys(fn ($chave) => [$chave => $this->marcaFonte($catalogo, $chave)]);
 
-        return response()->json(compact('p', 'origens', 'dados', 'marcas'))->header('Cache-Control', 'private, no-store');
+        // A aba Resumo da ficha abre o caso da pessoa; o alvo do caso vem primeiro.
+        $casos = $this->casosDaPessoa($u)->where('ip.pessoa_id', $id)
+            ->orderByDesc('ip.raiz')->orderByDesc('i.updated_at')->orderByDesc('i.id')->get(['i.id', 'i.nome']);
+
+        return response()->json(compact('p', 'origens', 'dados', 'marcas', 'casos'))->header('Cache-Control', 'private, no-store');
     }
 
     /** A ficha em PDF: o mesmo perfil e o mesmo histórico da tela, com os comprovantes anexados. */
@@ -1104,7 +1165,7 @@ class EstudioController
             $painel = $query->lockForUpdate()->firstOrFail(['layout', 'revisao']);
             $anterior = json_decode($painel->layout, true, flags: JSON_THROW_ON_ERROR);
             $layout = $dados['layout'] + ($parcial ? $anterior
-                : array_intersect_key($anterior, ['visto_em' => true, 'arquivado' => true, 'responsavel' => true]));
+                : array_intersect_key($anterior, array_flip(['visto_em', 'visto', 'arquivado', 'responsavel', 'valor_divida'])));
             $json = json_encode($layout, JSON_THROW_ON_ERROR);
             abort_if(strlen($json) > 100000, 422);
             abort_unless($query->where('revisao', $dados['revisao'])->update(['layout' => $json, 'revisao' => $dados['revisao'] + 1]), 409, 'Este caso mudou em outra janela. Reabra antes de editar.');

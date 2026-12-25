@@ -1,5 +1,5 @@
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes, paginaCasos } from "./estudio-componentes.mjs";
+import { componentes, leituraMinima, paginaCasos } from "./estudio-componentes.mjs";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
@@ -11,7 +11,7 @@ const cases = Array.from({ length: 23 }, (_, i) => ({
     updated_at: "2026-12-20", situacao: i === 22 ? "novidade" : "andamento",
 }));
 const p = { id: 1, documento: "52998224725", nome: "Pessoa 23" };
-const summary = { id: 23, nome: "Dossiê 23", fichas: [p], layout: {}, revisao: 0 };
+const summary = { id: 23, nome: "Dossiê 23", fichas: [p], layout: {}, revisao: 0, leitura: leituraMinima(p) };
 const linked = {
     fichas: [p], pistas: [], pessoas: { root: p.id },
     rede: {
@@ -78,7 +78,7 @@ try {
     assert.equal(await page.innerText("[data-filtro=todos] span"), "23");
     assert.equal(await page.innerText("[data-filtro=novidade] span"), "1");
     await page.getByLabel("Página", { exact: true }).selectOption("2");
-    await page.locator('tr[data-caso="23"] a[href="#caso/23"]').first().waitFor();
+    await page.locator('tr[data-caso="23"] .casoMais').waitFor();
     assert.equal(await page.locator("tr[data-caso]").count(), 3);
     const sent = page.waitForRequest(r => r.url().includes("q=Lenta"));
     await page.fill("#caseSearch", "Lenta");
@@ -95,7 +95,7 @@ try {
     assert.equal(params.get("q"), "Pessoa 23");
     assert.equal(params.get("ordem"), "acao");
     assert.equal(await page.getAttribute("[data-filtro=novidade]", "aria-pressed"), "true");
-    // O Resumo saiu da lista de Casos (a linha abre o Quadro). Abre pelo endereço.
+    // A linha abre o Quadro. Aqui o Resumo abre pelo endereço.
     await page.locator('#results:not([aria-busy]) tr[data-caso="23"]').waitFor();
     await page.evaluate(() => { location.hash = "#resumo/23"; });
     await page.locator("#caseLinks[aria-busy]").waitFor();
@@ -110,8 +110,8 @@ try {
     assert.equal(await page.inputValue("#memo"), "Texto durante a sincronização");
     await page.keyboard.press("Escape");
     await retry.click();
-    await page.getByText("Nenhum vínculo identificado", { exact: false }).waitFor();
-    await page.click("#studioActions a");
+    await page.getByText("Nenhuma pista até agora", { exact: false }).waitFor();
+    await page.click('.rsmAbas a[href="#caso/23"]');
     await page.click("[data-retry]");
     await page.locator(".qPerson.root").waitFor();
     assert.equal(boardLoads, 2);
@@ -143,7 +143,7 @@ try {
         && window.previous[1].el.getAttribute("d") === window.previous[1].d));
     assert.ok(writes.at(-1).layout.posicoes.root);
     await page.goBack();
-    await page.locator(".caseTitle").waitFor();
+    await page.locator("#rsmTitulo").waitFor();
     assert.equal(calls.filter(path => path === "/resumo/23").length, 2);
     assert.deepEqual(errors, []);
     console.log("Casos e quadro · paginação, busca, resposta tardia, falha local, leitura única, arraste e retorno OK");

@@ -181,7 +181,8 @@
             </table>
         </div>
         @php($listaBens = array_slice($bens['lista'], 0, 5))
-        @include('pdf._secao', ['titulo' => 'Bens em Nome do '.$raiz['papel'], 'icone' => 'predio', 'notaSecao' => $bens['lista']
+        @php($de = $raiz['papel'] === 'Parte' ? 'da ' : 'do ')
+        @include('pdf._secao', ['titulo' => collect($bens['lista'])->contains('grupo', 'saiu') ? 'Bens '.$de.$raiz['papel'].' e os Que Saíram do Nome Dele' : 'Bens em Nome '.$de.$raiz['papel'], 'icone' => 'predio', 'notaSecao' => $bens['lista']
             ? (count($bens['lista']) > 5 ? '5 de '.number_format(count($bens['lista']), 0, ',', '.').' Bens' : count($bens['lista']).(count($bens['lista']) === 1 ? ' Bem' : ' Bens')).', o Que Pede Atenção Primeiro'
             : 'Nenhum Bem Encontrado'])
         @if ($listaBens)

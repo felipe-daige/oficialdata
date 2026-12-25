@@ -175,7 +175,13 @@ try {
             } }));
             await page.route("**/estudio/resumo/48/ligacoes", route => route.fulfill({ status: 500, json: {} }));
             await start();
-            await page.locator('#caseLinks [data-act="retryLinks"]').waitFor();
+            await page.locator("#rsmTitulo").waitFor();
+            const tentar = page.locator('#rsmLigacoesFalha [data-act="retryLinks"]');
+            await tentar.waitFor();
+            assert.equal(await tentar.innerText(), "Tentar de Novo");
+            assert.ok((await tentar.boundingBox()).height >= 44);
+            await page.click('[data-rsm="pessoas"]');
+            await page.locator("#casePeople").getByText("ABC-1234").waitFor();
             assert.match(await page.locator("#casePeople").innerText(), /ABC-1234/);
         });
 
