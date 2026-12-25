@@ -247,6 +247,15 @@ it('busca com uma conta só abre a ficha do dono', function () {
         ->assertRedirect(route('app.admin.cliente', $dono));
 });
 
+it('busca com uma conta só numa página além da primeira não quebra', function () {
+    clientesConta('Escritório Único');
+    clientesConta('Imobiliária Vizinha');
+
+    // total() é 1 mas a página 2 vem vazia: não há ficha para abrir, a lista responde normalmente.
+    $this->actingAs(clientesAdmin())->get('/app/admin/clientes?page=2&q='.urlencode('Único'))
+        ->assertOk();
+});
+
 it('busca segue na lista com recorte, com mais de uma conta ou com pessoa sem conta', function () {
     clientesConta('Escritório Único');
     $admin = clientesAdmin();

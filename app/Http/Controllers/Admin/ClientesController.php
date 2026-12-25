@@ -49,8 +49,9 @@ class ClientesController extends Controller
         $pessoasSemConta = $busca === '' ? collect() : $contas->pessoasSemConta($busca, self::PESSOAS_SEM_CONTA);
 
         // A busca do cabeçalho que acha uma conta só, sem recorte e sem pessoa sem conta, abre a
-        // ficha direto (o admin buscou alguém, não uma lista).
-        if ($busca !== '' && $segmento === 'todas' && $pagina->total() === 1 && $pessoasSemConta->isEmpty()) {
+        // ficha direto (o admin buscou alguém, não uma lista). count() junto de total(): numa página
+        // além da primeira o total segue 1, mas a página vem vazia e não há ficha para abrir.
+        if ($busca !== '' && $segmento === 'todas' && $pagina->total() === 1 && $pagina->count() === 1 && $pessoasSemConta->isEmpty()) {
             return redirect()->route('app.admin.cliente', $pagina->first()->owner_user_id);
         }
 

@@ -94,7 +94,8 @@ it('os grupos do console vêm da mesma fonte das abas da página', function () {
         ->and(\App\Support\AdminNav::grupoAtivo('integracoes'))->toBe('fontes')
         ->and(\App\Support\AdminNav::grupoDoCaminho('app/admin/usuarios/571'))->toBe('usuarios')
         ->and(\App\Support\AdminNav::grupoDoCaminho('app/admin/consultas'))->toBe('trilha-consultas')
-        ->and(\App\Support\AdminNav::grupoDoCaminho('app/admin'))->toBe('visao')
+        // A Central antiga mora em /app/admin/central (/app/admin é o Hoje do admin novo).
+        ->and(\App\Support\AdminNav::grupoDoCaminho('app/admin/central'))->toBe('visao')
         ->and(\App\Support\AdminNav::grupoDoCaminho('app/dashboard'))->toBeNull();
 });
 
