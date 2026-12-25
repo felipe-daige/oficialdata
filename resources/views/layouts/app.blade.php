@@ -15,7 +15,7 @@
     <meta name="description" content="Consultas, monitoramento e gestão operacional para contabilidade, advocacia e imobiliárias.">
     
     <!-- Favicon -->
-    <link rel="icon" type="image/png" href="{{ asset('binary_files/logo/oficialdata-icon-256.png') }}">
+    <x-favicon />
 
     <!-- Open Graph (WhatsApp, Facebook) -->
     <meta property="og:type" content="website">

@@ -1222,6 +1222,7 @@ Não há uma frente ampla de conversão aberta. A dívida visual autenticada foi
 
 ## Log de progresso
 
+- 2026-12-25: Favicon legível em aba escura. `x-favicon` (SVG que acompanha o tema do navegador + PNG de 32 px) em todas as telas; haste do i preenchida nos `oficialdata-icon-*.png`, que era vazada e sumia no escuro; ícones da raiz trocados para o Pingo do i.
 - 2026-12-25: Marca Pingo do i nas telas. Archivo no lugar da Inter, cores do design system da marca nos tokens antigos (claro e escuro grafite), símbolo novo no lockup, favicon e menus. PDFs seguem com suas famílias.
 
 - 22/12/2026 | Componente de preço compartilhado nas gavetas, com botões, aviso e barra da cota.

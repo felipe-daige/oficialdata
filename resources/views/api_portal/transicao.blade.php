@@ -11,7 +11,7 @@
     @if($indoParaApi)
         <x-api-favicon />
     @else
-        <link rel="icon" href="{{ asset('binary_files/logo/oficialdata-icon-256.png') }}">
+        <x-favicon />
     @endif
     <link rel="stylesheet" href="{{ asset('css/tipografia.css') }}?v={{ filemtime(public_path('css/tipografia.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/espaco-transicao.css') }}?v={{ filemtime(public_path('css/espaco-transicao.css')) }}">
