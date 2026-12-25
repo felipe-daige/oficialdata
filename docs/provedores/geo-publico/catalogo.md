@@ -12,11 +12,11 @@ tags: [provedor, geo-publico, ambiental, rural]
 | Fonte | Alvo | Etapa | Provider | Custo do provedor | Situação |
 |---|---|---|---|---|---|
 | `ambiental_documento` | PF, PJ | ambiental | `geo_publico` | R$ 0,00 | Liberada após prova real |
-| `mapa_propriedade` | PF, PJ com CAR | imoveis | `geo_publico` | R$ 0,00 | Fechada até a prova real |
+| `mapa_propriedade` | PF, PJ com CAR | imoveis | `geo_publico` | R$ 0,00 | Liberada após prova real |
 
 Cada resposta declara `billable=false` e `price=0.0`. A consulta na web tem preço configurável
 em `CONSULTA_CREDITOS_AMBIENTAL_DOCUMENTO`, padrão R$ 1,00, e `CONSULTA_CREDITOS_MAPA_PROPRIEDADE`,
-padrão R$ 4,90. A liberação do mapa depende da prova real.
+padrão R$ 4,90. As duas foram liberadas após a prova real de 24/12/2026.
 
 | Servidor | Camada | Protocolo |
 |---|---|---|

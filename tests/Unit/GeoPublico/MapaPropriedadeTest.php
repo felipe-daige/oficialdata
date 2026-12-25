@@ -234,10 +234,11 @@ it('não duplica áreas iguais nos totais dos recortes PRODES', function () {
         ->and($tema['recortes'][2008]['area_estimativa_ha'])->toBe($tema['recortes'][2020]['area_estimativa_ha']);
 });
 
-it('registra a fonte fechada e entrega uma ficha para cada tema', function () {
+it('registra a fonte aberta após a prova real e entrega uma ficha para cada tema', function () {
     $fonte = app(FonteRegistry::class)->get('mapa_propriedade');
     expect($fonte)->toBeInstanceOf(MapaPropriedadeFonte::class)
-        ->and($fonte->pronta())->toBeFalse()
+        ->and($fonte->pronta())->toBeTrue()
+        ->and(config('advocacia.fontes_publicas_liberadas'))->toContain('mapa_propriedade')
         ->and($fonte->aceitaPessoa())->toBe(['PF', 'PJ'])
         ->and($fonte->aplicavelPara([]))->toBeFalse()
         ->and(config('advocacia.requisitos_alvo.mapa_propriedade'))->toBe(['car'])

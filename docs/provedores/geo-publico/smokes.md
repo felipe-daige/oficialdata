@@ -79,3 +79,16 @@ SICAR/BA ainda em manutenção; o polígono saiu da cópia do CAR no Ibama nos d
 - Defeitos achados e corrigidos antes do PR: `ultimo_valido=1` sem CAST dá 400; `flg_ativo='t'`
   sozinho repetia o mesmo CAR 3 vezes; o `resultOffset` do PAMGIA repetia feições; anéis de 2
   pontos derrubavam o tema de CARs vizinhos. Prova em produção pendente do deploy.
+
+## 24/12/2026, mapa v2 em produção (40bbf8729), R$ 0
+
+Tinker no `oficialdata-app-1`, `GeoPublicoProvider` com `ambiental/mapa`, `billable` falso e
+preço 0 nas duas. SICAR/BA ainda em manutenção; polígono pela cópia do CAR no Ibama.
+
+- `BA-2917359-1E24...`: sucesso completo, 12 fichas, 28 chamadas em 10,6 s. Mesmo resumo da
+  prova com o código da worktree: 1 embargo, 3 autos, 1 pessoa (SLC), 8 parcelas do SIGEF,
+  PRODES 2009 em diante cerca de 15.360 ha, 5 CARs sobrepostos.
+- `BA-2917359-78A2...`: sucesso completo, 12 fichas, 26 chamadas em 8,9 s. 7 parcelas do SIGEF,
+  PRODES 2009 em diante cerca de 553 ha, 8 CARs sobrepostos.
+
+Fonte liberada no PR seguinte.
