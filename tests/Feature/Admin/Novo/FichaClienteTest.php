@@ -213,6 +213,24 @@ it('cada gaveta posta na rota de ação existente', function () {
     }
 });
 
+it('bloquear na gaveta da pessoa pede confirmação e fica separado das ações inofensivas', function () {
+    [$dono, $conta] = fcliConta('Escritório Aurora');
+    $membro = fcliMembro($conta, 'Bruno');
+    $bloquear = route('app.admin.usuarios.bloquear', $membro);
+
+    $gaveta = fcliTrecho($this->actingAs(fcliAdmin())->get(route('app.admin.cliente', $dono))->getContent(), 'dialog', 'pessoa-'.$membro->id);
+
+    preg_match('/<div class="adm-lista-acoes">.*?<\/div>/s', $gaveta, $lista);
+    preg_match('/<div class="adm-zona-perigo">.*?<\/div>/s', $gaveta, $zona);
+    expect($lista[0] ?? '')->toContain(route('app.admin.usuarios.exigir-celular', $membro))->not->toContain($bloquear)
+        ->and($zona[0] ?? '')->toMatch('/<button\b[^>]*class="ac perigo"[^>]*formaction="'.preg_quote($bloquear, '/').'"[^>]*data-confirmar="'.preg_quote(e('Bloquear Bruno Membro? A pessoa deixa de entrar e consultar.'), '/').'"/');
+
+    // Desbloquear devolve o acesso: não pergunta.
+    $membro->forceFill(['bloqueado_em' => now()])->save();
+    $gaveta = fcliTrecho($this->actingAs(fcliAdmin())->get(route('app.admin.cliente', $dono))->getContent(), 'dialog', 'pessoa-'.$membro->id);
+    expect($gaveta)->toContain('Desbloquear esta pessoa')->not->toContain('data-confirmar');
+});
+
 it('creditar pela ficha nova credita e volta para ela', function () {
     [$dono] = fcliConta('Escritório Aurora', ['credits' => 5]);
 

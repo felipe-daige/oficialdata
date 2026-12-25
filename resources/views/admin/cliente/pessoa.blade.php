@@ -11,6 +11,11 @@
     $marketingTravado = $u->is_admin && ! $ehMarketing;
     $entraComo = ! $u->is_admin && ! $souEu && ! $u->bloqueado_em;
     $telefone = \App\Support\TelefoneBr::formatar($u->telefone);
+    $ehDono = $pessoa['id'] === $dono->id;
+    // Bloquear tira o acesso na hora: pergunta antes (data-confirmar, no admin.js). Desbloquear não.
+    $confirmaBloqueio = $u->bloqueado_em ? null : ($ehDono
+        ? 'Bloquear a conta de '.$pessoa['nome'].'? O dono e toda a equipe deixam de entrar e consultar.'
+        : 'Bloquear '.$pessoa['nome'].'? A pessoa deixa de entrar e consultar.');
 @endphp
 @component('admin.partials.gaveta', ['id' => $idGaveta, 'titulo' => $pessoa['nome'], 'icone' => 'equipe'])
     <div class="adm-estado">
@@ -58,13 +63,17 @@
                 <span class="adm-ajuda">Remova o admin antes: o admin já vê o painel de marketing.</span>
             @endif
             <button type="submit" class="ac" formaction="{{ route('app.admin.usuarios.admin', $u->id) }}" @disabled($souEu)>{{ $u->is_admin ? 'Remover admin' : 'Tornar admin' }}</button>
-            <button type="submit" class="ac perigo" formaction="{{ route('app.admin.usuarios.bloquear', $u->id) }}" @disabled($souEu)>{{ $u->bloqueado_em ? 'Desbloquear' : 'Bloquear' }} {{ $pessoa['id'] === $dono->id ? 'a conta' : 'esta pessoa' }}</button>
             @if ($entraComo)
                 <button type="submit" class="ac" formaction="{{ route('app.admin.usuarios.impersonar', $u->id) }}">Entrar como {{ trim($u->name) ?: $u->email }}</button>
             @endif
             @if ($souEu)
                 <span class="adm-ajuda">Você não pode bloquear, marcar nem mudar a permissão da própria conta.</span>
             @endif
+        </div>
+        {{-- Separado das alternâncias inofensivas acima: é o único botão que tira o acesso. --}}
+        <div class="adm-zona-perigo">
+            <span class="rt">Cuidado</span>
+            <button type="submit" class="ac perigo" formaction="{{ route('app.admin.usuarios.bloquear', $u->id) }}" @if ($confirmaBloqueio) data-confirmar="{{ $confirmaBloqueio }}" @endif @disabled($souEu)>{{ $u->bloqueado_em ? 'Desbloquear' : 'Bloquear' }} {{ $ehDono ? 'a conta' : 'esta pessoa' }}</button>
         </div>
     </form>
     @slot('rodape')
