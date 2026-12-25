@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-25
 owner: OficialData
 tags: [provedor, evidencias, incra]
 ---
@@ -47,3 +47,20 @@ sob controle automático. As duas ainda exibiam um aviso de reinício e `desde` 
 do retorno de fora para operacional em 15/12. O [contrato de saúde](../../plataforma/api/relatorios.md#saúde-das-fontes)
 passa a omitir esses campos. A verificação usou a leitura já disponível e testes locais.
 Nenhuma nova chamada ao SIGEF, ação no robô ou emissão. Custo adicional de R$ 0,00.
+
+## 2026-12-25 — recusa da borda F5 depois do captcha (robô próprio, US$ 0,08 de captcha)
+
+Diagnóstico do `F5_REJEITOU` que derruba `sigef_parcelas` desde 16/12, com o robô próprio pelo provider direto,
+sem lote e sem cobrança (CNPJs da evidência de outubro). Sessão gov.br vencida às 01:31 SP; o religador refez sozinho
+(`relogin-livro.jsonl`, ok em 2 rodadas). Logo depois do relogin, **1 SUCESSO** (01:35 SP). As seguintes, 4 min depois,
+falharam: ou o desafio não carregou (`DESAFIO_NAO_CARREGOU`, retry), ou o portal devolveu "Request Rejected" no envio
+da busca, 0,3 s depois da validação oficial (`/recaptcha/validacao` 200 com corpo vazio, igual a outubro). Depois de
+uma recusa, a próxima é recusada já na abertura do formulário.
+
+Hipótese do tamanho **descartada por medição**: a busca vai por GET com o token do hCaptcha (2.656 caracteres) repetido
+em `g-recaptcha-response` e `h-captcha-response`, endereço de 6.500 caracteres. Tirar a cópia no Chrome (`Fetch`) baixou
+para 3.890, e a borda recusou do mesmo jeito. O código experimental não foi publicado; o atendente voltou ao da `main`.
+
+Leitura: bloqueio por sessão ou por IP depois da primeira busca (mesma família do TRF4 e da CND Federal barrados no IP
+da VPS). Próximo passo, sem gastar mais captcha: Felipe passar uma busca à mão no Chrome `:92` por VNC, ou o Chrome do
+SIGEF sair pelo proxy ISP como o do CIB (o `:92` é compartilhado com o eproc, decisão dele).
