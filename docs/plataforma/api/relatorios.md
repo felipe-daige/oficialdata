@@ -54,15 +54,15 @@ liberada e token `consultas:todas`. Outra conta recebe `403`. Listas vazias = fe
 | `GET /v1/relatorios/opcoes` | cidades com IPTU, preço por estado da busca de bens e `escritura_ufs` (mapa do kit da escritura) | não |
 | `POST /v1/orcamento/relatorio-imovel` · `relatorio-bens` · `relatorio-inquilino` | `nosso`, `emolumento`, `total`, `desconto_sobre`, `piso`, `liberado`, `motivo` | não |
 | `POST /v1/relatorios/relatorio-imovel` · `relatorio-bens` · `relatorio-inquilino` | abre o relatório, `202` com o protocolo | sim, menos a conta isenta |
-| `GET /v1/relatorios/{protocolo}` | status, etapa, motivo, `devolvido`, `devolvido_cartorio`, `em_conferencia`, `documento_url` e, pronto, `resultado` (`semaforo`, `gatilhos[]{cor,texto}`, `termometro{faixa,contagens}`, `iptu_negativa`, `paginas`; no Posso comprar? e no rural (`modo=terra`) também `pessoas[]` e `processos_onus[]`, ver abaixo; no rural, `mapa`, `papeis`, `perguntas` e `antes_de_assinar`; no kit da escritura, `documentos[]` sem `semaforo`; no inquilino também `rotulo`, `fiador{cor,rotulo,gatilhos[]}` e `garantia`); no inquilino, `fiador_em_conferencia` (a matrícula do fiador ficou em conferência no cartório e o PDF saiu sem ela) e `fiador_documento_tardio` (ela chegou depois, e fica no pedido) | não |
+| `GET /v1/relatorios/{protocolo}` | status, etapa, motivo, `devolvido`, `devolvido_cartorio`, `em_conferencia`, `documento_url` e, pronto, `resultado` (`semaforo`, `gatilhos[]{cor,texto}`, `termometro{faixa,contagens}`, `iptu_negativa`, `paginas`; no Posso comprar? e nos modos rurais também `pessoas[]` e `processos_onus[]`, ver abaixo; no rural, `mapa`, `papeis`, `perguntas` e `antes_de_assinar`; no kit da escritura, `documentos[]` sem `semaforo`; no inquilino também `rotulo`, `fiador{cor,rotulo,gatilhos[]}` e `garantia`); no inquilino, `fiador_em_conferencia` (a matrícula do fiador ficou em conferência no cartório e o PDF saiu sem ela) e `fiador_documento_tardio` (ela chegou depois, e fica no pedido) | não |
 | `GET /v1/relatorios/{protocolo}/documento` | o PDF arquivado | não |
 | `POST /v1/relatorios/{protocolo}/marca` | relatório da Ficha pronto (`marca: ficha`): o PDF de novo com `marca_cliente` (nome, contato, logo em base64), montado do que já está guardado (`RelatorioComMarca`, sem consulta); o pedido e o PDF entregue não mudam; só para as contas de `api.relatorios.marca_ficha` (16/12/2026) | não |
 
-Imóvel: `modo` (`compra`, `anunciar`, `escritura`, `vigia`, `regular`, `terra`), `imovel{matricula,cartorio,municipio,uf}`,
+Imóvel: `modo` (`compra`, `anunciar`, `escritura`, `vigia`, `regular`, `terra`, `arrendar`, `garantia`), `imovel{matricula,cartorio,municipio,uf}`,
 `vendedores[]{documento,nome,nascimento?,uf?}`, `iptu_prefeitura?`, `iptu_inscricao?`. `uf` do vendedor é o
 domicílio dele. Em `modo=terra`, informe também `car` no formato UF-IBGE7-HASH32, com
 `nirf` opcional de oito dígitos e `ccir{codigo_imovel,uf_sede,municipio_sede}` opcional.
-Veja [o contrato do modo rural](#posso-comprar-esta-terra-25122026).
+Veja [o contrato do modo terra](#posso-comprar-esta-terra-25122026) e [as entradas de arrendamento e garantia](#arrendamento-e-garantia-rural).
 Bens: `documento`, `nome`, `finalidade`, `ufs[]`.
 Inquilino (R4, "Posso alugar?"): `documento`, `nome?`, `uf`, `aluguel`, `aceite` (só no pedido), `finalidade?`
 (padrão `relatorios.inquilino.finalidade_padrao`) e `fiador?{documento,nome,nascimento?,imovel{matricula,cartorio,municipio,uf}}`.
@@ -662,6 +662,39 @@ Papéis opcionais ausentes e divisa sem cartório identificado ficam em cinza na
 O PDF arquivado inclui o mapa e a seção A terra. A régua do semáforo e as fontes consultadas estão na
 [documentação do produto](../../produtos/relatorios/terra-comprar.md).
 
+### Arrendamento e garantia rural
+
+Os modos `arrendar` (Posso arrendar?) e `garantia` (A garantia rural está limpa?) usam o orçamento e o pedido de
+`relatorio-imovel` e o acompanhamento pelo protocolo. Em ambos, envie `imovel{matricula,cartorio,municipio,uf}`,
+`car` (UF-IBGE7-HASH32) e `proprietarios[]{documento,nome,nascimento?,uf?}` no formato dos vendedores da compra.
+O opcional `ccir{codigo,uf,municipio}` contém os 13 dígitos do imóvel no Incra e a UF e município da sede.
+O titular da consulta é o primeiro proprietário da lista. O pedido segue a regra da referência idempotente.
+
+A liberação é por conta em `RELATORIO_ARRENDAR_CONTAS` ou `RELATORIO_GARANTIA_CONTAS`, respectivamente.
+As listas vazias fecham os modos. Uma conta habilitada na API de relatórios e fora da lista do modo recebe
+`422` com o motivo “modo indisponível”. O preço é o de `compra` mais `RELATORIO_ARRENDAR_ADICIONAL` ou
+`RELATORIO_GARANTIA_ADICIONAL` (padrão R$ 0), após desconto. A isenção da conta segue a mesma regra.
+
+O resultado inclui `perguntas[]`, `antes_de_assinar[]`, `mapa` e `papeis.ccir`. As perguntas usam
+`{chave,pergunta,cor,resposta,significa,fazer,fonte,trecho}`. O mapa fica nulo se a consulta não localizou
+o CAR. O papel do CCIR pode vir `nao_informado`, `sem_resposta`, `recusado` ou `localizado`.
+
+| Modo | Perguntas em ordem |
+|---|---|
+| `arrendar` | `dono` (direito de arrendar), `bloqueio` (embargo ou área protegida), `car` (situação do CAR), `onus` (penhora ou bloqueio), `processos` (risco à posse), `divisa` (sobreposição ou disputa) |
+| `garantia` | `dono` (proprietário na matrícula), `onus` (hipoteca, alienação fiduciária ou cédula), `outra_cpr` (CPR em aberto), `impedimentos` (restrições pesquisadas), `indisponibilidade` (indisponibilidade ou penhora), `ccir` (emissão e quitação) |
+
+O semáforo combina os gatilhos da compra e os do modo rural, na ordem de gravidade. Uma pergunta essencial
+sem confirmação fica cinza e acrescenta um gatilho amarelo. O CCIR ausente na entrada e as lacunas que
+dependem de fonte da AppConsultaAI ainda não registrada ficam em cinza sem acrescentar gatilho. No modo
+`garantia`, outras matrículas identificadas no CCIR também entram em `antes_de_assinar[]`.
+
+A integração futura vai normalizar vínculos para `{status_consulta,vinculos:[{documento,tipo}]}` e CPR para
+`{status_consulta,cedulas:[{numero?,situacao,imovel?:{car?,matricula?,cartorio?,uf?,municipio?}}]}`. Esses
+formatos são internos e cobertos por fontes simuladas. A confirmação do contrato do provedor fica no smoke.
+Veja [Posso arrendar?](../../produtos/relatorios/arrendar.md) e
+[A garantia rural está limpa?](../../produtos/relatorios/garantia-rural.md).
+
 ### Andamento e campos do resultado (16/12/2026)
 
 Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório montado antes desta data não traz as chaves novas.
@@ -681,6 +714,7 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
 ## Log
 
 - [x] 25/12/2026 — Rural por pessoa nas consultas avulsas: `ambiental`, `trabalho-escravo` e `terras-sigef`, nacionais e só caminho nosso. No "Posso comprar esta terra?", a certidão do ITR passa a sair pelo produto `nirf_imovel` (o `CaminhoDiretoResolver` escolhe o robô próprio quando liberado), e não mais pela chave do robô, fechado.
+- 25/12/2026 | Arrendamento e garantia rural ganham orçamento, pedido, perguntas próprias e PDF. As portas de ambos começam fechadas.
 - 25/12/2026 | Relatório rural Posso comprar esta terra? com acesso por conta, mapa, papéis, perguntas e PDF.
 - 25/12/2026 | Mapa: cada parcela do SIGEF leva o cartório do CNS (nome, cidade, UF e número), pela CNJ.
 - 25/12/2026 | Mapa: `uf`, `municipio`, `contorno`, `manchas`, `temas` e `pessoas` no resultado, para a tela da Ficha.

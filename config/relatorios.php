@@ -25,6 +25,16 @@ return [
         'adicional' => (float) env('RELATORIO_TERRA_ADICIONAL', 0),
     ],
 
+    'arrendar' => [
+        'contas' => array_values(array_filter(array_map('intval', explode(',', (string) env('RELATORIO_ARRENDAR_CONTAS', ''))), fn (int $id) => $id > 0)),
+        'adicional' => (float) env('RELATORIO_ARRENDAR_ADICIONAL', 0),
+    ],
+
+    'garantia' => [
+        'contas' => array_values(array_filter(array_map('intval', explode(',', (string) env('RELATORIO_GARANTIA_CONTAS', ''))), fn (int $id) => $id > 0)),
+        'adicional' => (float) env('RELATORIO_GARANTIA_ADICIONAL', 0),
+    ],
+
     // Cada produto tem gate independente; lançamento restrito aos administradores.
     'liberado_para' => env('RELATORIOS_LIBERADO_PARA', 'admin'),
 

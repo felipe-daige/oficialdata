@@ -5,6 +5,7 @@ namespace App\Services\Relatorios;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Cartorio\LeituraMatricula;
 use App\Services\Consultas\Contracts\FonteProcessual;
+use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte;
 use Carbon\CarbonImmutable;
 
@@ -23,7 +24,11 @@ class ComposicaoImovel
      * só processos e não há donos anteriores (Felipe, 01/12/2026).
      */
     // `regular` = "Meu imóvel está regular?" (Felipe, 22/12/2026): matrícula lida, IPTU e CIB, sem certidão de pessoa.
-    public const MODOS = ['compra', 'anunciar', 'escritura', 'vigia', 'regular', 'terra'];
+    public const MODOS_RURAIS = ['terra', 'arrendar', 'garantia'];
+
+    public const MODOS_COM_PROPRIETARIOS = ['arrendar', 'garantia'];
+
+    public const MODOS = ['compra', 'anunciar', 'escritura', 'vigia', 'regular', ...self::MODOS_RURAIS];
 
     public const MAPA_TERRA = 'mapa_propriedade';
 
@@ -32,6 +37,12 @@ class ComposicaoImovel
     public const CAFIR = 'nirf_imovel';
 
     public const CCIR = 'sncr_ccir';
+
+    public const VINCULOS_RURAIS = 'vinculos_imovel_rural';
+
+    public const CPR = 'cpr_cedulas';
+
+    public const PROPRIETARIO_GARANTIA = ['sit_trabalho_escravo', 'ambiental_documento'];
 
     public const VENDEDOR_TERRA = ['ambiental_documento', 'ibama_debitos', 'sit_trabalho_escravo'];
 
@@ -87,7 +98,15 @@ class ComposicaoImovel
         if ($modo === 'vigia') {
             return $this->vendedorVigia($tipoPessoa, $ufImovel);
         }
-        if ($modo !== 'anunciar') {
+        if ($modo === 'garantia') {
+            $fontes = $this->filtrar(self::PROPRIETARIO_GARANTIA, $tipoPessoa);
+            if (app(FonteRegistry::class)->get(self::CPR) !== null) {
+                $fontes[] = self::CPR;
+            }
+
+            return array_filter([strtoupper($ufImovel) => $fontes]);
+        }
+        if (! in_array($modo, ['anunciar', 'arrendar'], true)) {
             $mapa = $this->vendedor($tipoPessoa, $ufImovel, $ufDomicilio);
             if ($modo === 'terra') {
                 $uf = strtoupper($ufImovel);
@@ -436,12 +455,16 @@ class ComposicaoImovel
     /** Um alvo por cadastro rural. A matriz do lote aplica as travas de cada fonte. */
     public function alvosTerra(array $opcoes, string $tipoPessoa): array
     {
-        if (($opcoes['modo'] ?? null) !== 'terra') {
+        $modo = $opcoes['modo'] ?? null;
+        if (! in_array($modo, self::MODOS_RURAIS, true)) {
             return [];
         }
 
         $alvos = [self::MAPA_TERRA => ['fontes' => [self::MAPA_TERRA], 'campos' => ['car' => $opcoes['car']]]];
-        if (! empty($opcoes['nirf'])) {
+        if ($modo === 'arrendar' && app(FonteRegistry::class)->get(self::VINCULOS_RURAIS) !== null) {
+            $alvos[self::VINCULOS_RURAIS] = ['fontes' => [self::VINCULOS_RURAIS], 'campos' => ['car' => $opcoes['car']]];
+        }
+        if ($modo === 'terra' && ! empty($opcoes['nirf'])) {
             $alvos[self::CAFIR] = ['fontes' => [self::CAFIR], 'campos' => ['nirf' => $opcoes['nirf']]];
         }
         if (! empty($opcoes['ccir'])) {
@@ -530,7 +553,7 @@ class ComposicaoImovel
             }
         }
         // Pronto para anunciar e Kit da escritura não consultam donos anteriores.
-        $max = in_array($modo, ['anunciar', 'escritura', 'regular'], true) ? 0 : (int) config('relatorios.imovel.donos_anteriores_max', 2);
+        $max = in_array($modo, ['anunciar', 'escritura', 'regular', ...self::MODOS_COM_PROPRIETARIOS], true) ? 0 : (int) config('relatorios.imovel.donos_anteriores_max', 2);
         for ($i = 0; $i < $max; $i++) {
             $todas = array_merge($todas, $this->donoAnterior('PF', $ufImovel));
         }

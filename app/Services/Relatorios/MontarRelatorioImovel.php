@@ -5,7 +5,9 @@ namespace App\Services\Relatorios;
 use App\Jobs\Relatorios\GerarRelatorioJob;
 use App\Models\MatriculaLeitura;
 use App\Models\RelatorioPedido;
+use App\Services\Api\AndamentoApi;
 use App\Services\Cartorio\LeituraMatricula;
+use App\Services\Consultas\FonteRegistry;
 use App\Support\Consultas\MapaPropriedade;
 use App\Support\NomeFonte;
 use App\Support\PdfReport;
@@ -13,6 +15,7 @@ use App\Support\Reports\AnexosPdf;
 use App\Support\Reports\ParecerPdf;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
  * Última etapa do R2: lê os lotes por pessoa, aplica `SemaforoImovel`, escreve a leitura e gera o
@@ -182,6 +185,8 @@ class MontarRelatorioImovel
         $opcoes = (array) ($comp['opcoes'] ?? []);
         $leitura = ! empty($comp['leitura_id']) ? MatriculaLeitura::find($comp['leitura_id']) : null;
         $lida = $leitura?->concluida() ? (array) $leitura->leitura : null;
+        $modo = (string) ($opcoes['modo'] ?? 'compra');
+        $novosRurais = in_array($modo, ComposicaoImovel::MODOS_COM_PROPRIETARIOS, true);
 
         $vendedores = [];
         // Co-dono e cônjuge que a leitura achou (Posso comprar?, 14/12/2026): avaliados como vendedor.
@@ -198,8 +203,16 @@ class MontarRelatorioImovel
                 }
             }
             $pessoa = $p + ['linhas' => $linhas, 'processos' => $processos, 'protestos' => $this->protestos($linhas, $resultados)];
+            if ($modo === 'garantia') {
+                $pessoa['cpr'] = $this->leitor->bloco($resultados, ComposicaoImovel::CPR);
+                $pessoa['ambiental'] = $this->leitor->bloco($resultados, 'ambiental_documento');
+            }
             if (in_array($p['papel'] ?? '', ['vendedor', 'co_dono', 'conjuge'], true)) {
-                $pessoa['semaforo'] = $this->semaforoR1->avaliar(array_values($linhas));
+                // No arrendamento, a pergunta de processos já registra a consulta sem resposta.
+                $linhasDeRisco = $modo === 'arrendar'
+                    ? array_filter($linhas, fn ($l) => $l['situacao'] !== LeitorResultados::NAO_RESPONDEU)
+                    : $linhas;
+                $pessoa['semaforo'] = $this->semaforoR1->avaliar(array_values($linhasDeRisco));
                 if (($p['papel'] ?? '') === 'vendedor') {
                     $vendedores[] = $pessoa;
                 } else {
@@ -251,9 +264,10 @@ class MontarRelatorioImovel
             }
         }
 
-        $modo = (string) ($opcoes['modo'] ?? 'compra');
         $imovel = (array) ($opcoes['imovel'] ?? []);
-        $terra = $modo === 'terra' ? $this->dadosTerra($opcoes, (array) ($comp['terra_lotes'] ?? []), (array) data_get($pedido->achados, 'terra', [])) : [];
+        $terra = in_array($modo, ComposicaoImovel::MODOS_RURAIS, true)
+            ? $this->dadosRurais($opcoes, (array) ($comp['terra_lotes'] ?? []), (array) data_get($pedido->achados, 'terra', []))
+            : [];
 
         $semaforo = $this->semaforo->avaliar([
             'modo' => $modo,
@@ -262,22 +276,25 @@ class MontarRelatorioImovel
             'onus_vigentes' => (array) ($lida['onus_vigentes'] ?? []),
             'alertas_leitura' => $lida !== null ? (array) ($leitura->alertas ?? []) : [],
             'conferencia' => (array) ($comp['conferencia'] ?? []),
-            'vendedores_cor' => array_map(fn ($v) => ['nome' => $v['nome'] ?: $v['documento'], 'cor' => $v['semaforo']['cor'], 'papel' => $v['papel']],
+            'vendedores_cor' => $modo === 'garantia' ? [] : array_map(fn ($v) => ['nome' => $v['nome'] ?: $v['documento'], 'cor' => $v['semaforo']['cor'], 'papel' => $v['papel']],
                 [...$vendedores, ...$achadosMatricula]),
             'consultados_matricula' => array_column($achadosMatricula, 'documento'),
             'processos_onus' => (array) ($comp['processos_onus'] ?? []),
             'donos_acao_anterior' => array_values(array_map(fn ($d) => ['nome' => $d['nome'] ?: $d['documento']], array_filter($donos, fn ($d) => $d['acao_anterior'] !== []))),
             'prefeitura' => $prefeitura,
             'cib' => (array) ($conferenciaCib['gatilhos'] ?? []),
-            'sem_resposta' => array_values(array_unique($semResposta)),
-        ] + $terra + ['vendedores' => [...$vendedores, ...array_filter($achadosMatricula, fn ($p) => $p['papel'] === 'co_dono')], 'imovel' => $imovel]);
+            'sem_resposta' => $novosRurais ? [] : array_values(array_unique($semResposta)),
+        ] + $terra + [
+            'vendedores' => [...$vendedores, ...array_filter($achadosMatricula, fn ($p) => $p['papel'] === 'co_dono')],
+            'imovel' => $imovel, 'car' => $opcoes['car'] ?? null,
+        ]);
         $semaforo['hex'] = Semaforo::hex($semaforo['cor']);
         $semaforo['rotulo'] = SemaforoImovel::rotulo($semaforo['cor'], $modo);
         // O bloco de São Paulo (GeoSampa e valor de referência) NÃO emite IPTU: até 28/11/2026 ele
         // tirava o item do checklist.
         $iptuNegativa = collect($prefeitura)->contains(fn ($p) => $p['chave'] === 'cnd_imovel_municipal' && $p['situacao'] === LeitorResultados::NEGATIVA);
         if ($terra !== []) {
-            unset($terra['mapa_bruto']);
+            $terra = array_intersect_key($terra, ['mapa' => true, 'papeis' => true]);
             foreach (['perguntas', 'antes_de_assinar'] as $campo) {
                 $terra[$campo] = $semaforo[$campo];
                 unset($semaforo[$campo]);
@@ -309,7 +326,7 @@ class MontarRelatorioImovel
             'conferenciaCib' => $conferenciaCib,
             'prefeituraSolicitada' => ! empty($opcoes['prefeitura']) || ! empty($opcoes['iptu']),
             'municipioImovel' => $imovel['municipio'] ?? '',
-            'checklist' => $modo === 'terra'
+            'checklist' => $terra !== []
                 ? array_map(fn ($acao) => [$acao, ''], $terra['antes_de_assinar'])
                 : self::checklist($modo, $iptuNegativa, self::documentosDeQuemVende((array) ($comp['conferencia'] ?? []))),
             'iptuNegativa' => $iptuNegativa,
@@ -332,11 +349,13 @@ class MontarRelatorioImovel
         return $dados;
     }
 
-    private function dadosTerra(array $opcoes, array $lotes, array $guardado): array
+    private function dadosRurais(array $opcoes, array $lotes, array $guardado): array
     {
         $resultados = GerarRelatorioJob::dadosDosLotes(array_values($lotes));
         $mapa = (array) ($resultados[ComposicaoImovel::MAPA_TERRA] ?? []);
-        $ccir = (array) ($resultados[ComposicaoImovel::CCIR]['dados'] ?? []);
+        $terra = $opcoes['modo'] === 'terra';
+        $blocoCcir = $terra ? ($resultados[ComposicaoImovel::CCIR] ?? []) : ($this->leitor->bloco($resultados, ComposicaoImovel::CCIR) ?? []);
+        $ccir = (array) ($blocoCcir['dados'] ?? []);
         $cafir = (array) ($resultados[ComposicaoImovel::CAFIR] ?? []);
         $textoCcir = implode('. ', array_unique(array_filter([
             $ccir['situacao_ccir'] ?? null, $ccir['situacao_pagamento'] ?? null,
@@ -346,15 +365,37 @@ class MontarRelatorioImovel
             default => '',
         };
 
+        $extras = [];
+        if (! $terra) {
+            $ccirLido = AndamentoApi::ccir($blocoCcir);
+            // Os dados do certificado podem vir mascarados. O nome completo já é
+            // devolvido pela API de documentos, mas aqui o CPF/CNPJ tem precedência quando válido.
+            $ccirLido['titulares'] = $ccirLido['encontrado'] ? array_values(array_filter((array) ($ccir['titulares'] ?? []), 'is_array')) : [];
+            $mensagem = $this->leitor->erroDe($resultados, ComposicaoImovel::CCIR)['mensagem'] ?? ($blocoCcir['mensagem'] ?? '');
+            $ccirLido['divergente'] = ! $ccirLido['encontrado'] && preg_match('/dados-(?:[a-z]+-)*divergent/', Str::slug((string) $mensagem)) === 1;
+
+            $vinculos = $this->leitor->bloco($resultados, ComposicaoImovel::VINCULOS_RURAIS);
+            $registry = app(FonteRegistry::class);
+            $extras = [
+                'ccir_resultado' => $ccirLido,
+                'vinculos' => ($vinculos['status_consulta'] ?? null) === 'SUCESSO'
+                    ? array_values(array_filter((array) ($vinculos['vinculos'] ?? []), 'is_array')) : [],
+                'vinculos_registrados' => $registry->get(ComposicaoImovel::VINCULOS_RURAIS) !== null,
+                'cpr_registrada' => $registry->get(ComposicaoImovel::CPR) !== null,
+            ];
+        }
+
         return [
             'mapa_bruto' => $mapa,
             'mapa' => array_key_exists('mapa', $guardado) ? $guardado['mapa']
                 : (isset($mapa['imovel']) ? MapaPropriedade::de($mapa) : null),
             'papeis' => [
-                'ccir' => self::papelTerra(isset($opcoes['ccir']), $textoCcir),
-                'cafir' => self::papelTerra(isset($opcoes['nirf']), $textoCafir),
+                'ccir' => ($extras['ccir_resultado']['divergente'] ?? false)
+                    ? ['situacao' => 'recusado', 'texto' => 'O Incra recusou o titular por dados divergentes.', 'informado' => true]
+                    : self::papelTerra(isset($opcoes['ccir']), $textoCcir),
+                ...($terra ? ['cafir' => self::papelTerra(isset($opcoes['nirf']), $textoCafir)] : []),
             ],
-        ];
+        ] + $extras;
     }
 
     private static function papelTerra(bool $informado, string $texto): array

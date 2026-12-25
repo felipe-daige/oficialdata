@@ -131,10 +131,11 @@ class RelatoriosApi
             return ['nosso' => (float) $p['nosso'], 'emolumento' => (float) $p['emolumentos'], 'total' => (float) $p['total'],
                 'desconto_sobre' => (float) $p['nosso'], 'piso' => round((float) $p['custo_estimado'], 2)];
         }
-        $p = $this->imovel->orcar($owner, $dados)['preco'];
+        $orcamento = $this->imovel->orcar($owner, $dados);
+        $p = $orcamento['preco'];
 
         return ['nosso' => (float) $p['nosso'], 'emolumento' => (float) $p['emolumento'], 'total' => (float) $p['total'],
-            'desconto_sobre' => round((float) $p['nosso'] - (float) ($p['adicional_terra'] ?? 0), 2), 'piso' => round((float) $p['custo_estimado'], 2)];
+            'desconto_sobre' => round((float) $p['nosso'] - (float) ($p['adicional_'.$orcamento['modo']] ?? 0), 2), 'piso' => round((float) $p['custo_estimado'], 2)];
     }
 
     /** Por que não vende agora. Antes de o cliente do parceiro pagar: depois, o cartório não devolve. */
