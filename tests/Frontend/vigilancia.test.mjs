@@ -26,7 +26,7 @@ try {
     // 1366×640 é a janela útil de um notebook comum: a contratação inteira cabe sem rolar a página.
     for (const [largura, altura] of [[1440, 960], [1366, 640], [1024, 768], [390, 844], [320, 640]]) for (const tema of ['light', 'dark']) {
         const page = await browser.newPage({viewport: {width: largura, height: altura}, reducedMotion: 'reduce'});
-        const erros = [], chamadas = [];
+        const erros = [], chamadas = [], ausentes = [];
         // Em 320 px a rodada termina sem parte apta (ex.: cobrança recusada): o cartão não pode dizer sucesso.
         const modo = {previa: 'ok', lote: 'ok', recibo: 'ok', cenario: 'cheia', status: largura === 320 ? 'vazio' : 'ok'};
         page.on('pageerror', (e) => erros.push(e.message));
@@ -36,7 +36,7 @@ try {
             const req = route.request(), u = new URL(req.url()), p = u.pathname;
             chamadas.push([req.method(), p]);
             if (/^\/(build|js|css|images|binary_files)\//.test(p)) {
-                try { return route.fulfill({body: publico(p), contentType: tipos[p.split('.').pop()] || 'application/octet-stream'}); } catch { return route.fulfill({status: 404, body: ''}); }
+                try { return route.fulfill({body: publico(p), contentType: tipos[p.split('.').pop()] || 'application/octet-stream'}); } catch { ausentes.push(p); return route.fulfill({status: 404, body: ''}); }
             }
             if (p === '/app/vigilancia' && req.method() === 'GET') {
                 return route.fulfill({contentType: 'text/html', body: req.headers()['x-requested-with'] ? fixture.fragmento : fixture[modo.cenario]});
@@ -90,6 +90,8 @@ try {
         await page.goto('https://processos.test/app/vigilancia');
         await page.locator('#vigilancia-page').waitFor();
         await page.evaluate(() => document.fonts.ready);
+        // Sem o CSS do build a tela perde as cores e o erro aparecia como contraste ruim.
+        assert.deepEqual(ausentes.filter((a) => a.startsWith('/build/')), [], 'public/build desta worktree ausente ou de outro build (copie, não link)');
         await page.mouse.move(largura - 5, 5);
         assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), tema);
 
