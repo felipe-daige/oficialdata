@@ -29,6 +29,8 @@ const exemplos = {
     },
     // A tela de Certidões não monta sem a lista: a Prévia some em vez de mostrar a tela genérica.
     certidao_quebrada: { dados: { detalhe: { certidoes: null } } },
+    // Fonte só de CNPJ: com uma ficha PF escolhida primeiro, a Prévia usa o tipo que a fonte aceita.
+    certidao_empresa: { dados: certidao("Débito Só da Empresa") },
 };
 
 const capturar = async (page, nome) => {
@@ -65,13 +67,15 @@ try {
                 { ...base, chave: "geosampa_tombamento", nome: "GeoSampa Tombamento", tipos: ["PF"] },
                 { ...base, chave: "sem_exemplo", nome: "Sem Exemplo" },
                 { ...base, chave: "certidao_quebrada", nome: "Certidão Quebrada" },
+                { ...base, chave: "certidao_empresa", nome: "Certidão da Empresa", tipos: ["PJ"] },
             ];
             const pessoas = [
                 { id: 1, nome: "Ficha PF", documento: "52998224725", historico: [] },
                 { id: 2, nome: "Ficha PJ", documento: "12ABC34501DE35", historico: [] },
             ];
             const f = window.estudioFamilias({});
-            const familiaDoCatalogo = (chave, tipo) => chave === "certidao_quebrada" ? "certidoes" : f.familiaDoCatalogo(chave, tipo);
+            const familiaDoCatalogo = (chave, tipo) => chave === "certidao_quebrada" ? "certidoes"
+                : chave === "certidao_empresa" ? (tipo === "PJ" ? "certidoes" : undefined) : f.familiaDoCatalogo(chave, tipo);
             window.estudioCatalogo({ shadow, data: { itens }, fichas: { pessoas }, familiaDoCatalogo });
             // Uma consulta em andamento na gaveta global não pode ser afetada pela Prévia.
             const corpo = document.createElement("p");
@@ -148,6 +152,15 @@ try {
             await drawer.locator(".previaResultado .resultadoCertidoes").waitFor();
             assert.match(await drawer.locator(".previaResultado").innerText(), /Débito da Empresa em 1 Processo/);
             await fechar();
+            // PF primeiro na seleção, fonte só de CNPJ: a Prévia monta com o tipo que a fonte aceita.
+            await page.locator("#people .person").nth(1).click();
+            await page.locator("#people .person").nth(0).click();
+            await page.locator("#people .person").nth(1).click();
+            await abrir("Certidão da Empresa");
+            await drawer.locator(".previaResultado .resultadoCertidoes").waitFor({ timeout: 5000 })
+                .catch(() => assert.fail("a Prévia sumiu com a ficha PF escolhida primeiro"));
+            assert.match(await drawer.locator(".previaResultado").innerText(), /Débito Só da Empresa/);
+            await fechar();
         }
 
         assert.equal(await page.locator("#consultaEmCurso").count(), 1);
@@ -175,7 +188,9 @@ async function todosOsExemplos() {
     for (const css of ["estudio-base", "estudio", "estudio-navegacao"]) await page.addStyleTag({ path: "public/css/" + css + ".css" });
     for (const js of ["estudio-exemplos", ...scripts]) await page.addScriptTag({ path: "public/js/" + js + ".js" });
     if (tema === "escuro") await page.evaluate(() => document.body.classList.add("dark"));
-    const chaves = await page.evaluate(() => Object.keys(window.estudioExemplos));
+    // Toda variante `pj` monta também: com uma ficha CNPJ, é ela que a Prévia mostra.
+    const chaves = await page.evaluate(() => Object.entries(window.estudioExemplos)
+        .flatMap(([k, e]) => e.pj ? [[k, false], [k, true]] : [[k, false]]));
     const filtro = process.env.PREVIA_FAMILIA;
     // Montar um exemplo não pede nada a ninguém: nem PDF, nem miniatura, nem dado da conta.
     const pedidos = [];
@@ -185,10 +200,10 @@ async function todosOsExemplos() {
         if (!u.startsWith("data:") && !u.startsWith("http://localhost/images/") && u !== "http://localhost/") pedidos.push(atual + " " + u);
     });
     let n = 0;
-    for (const chave of chaves) {
-        atual = chave;
-        const caso = await page.evaluate(chave => {
-            const tipos = /_pj$|_cnpj$/.test(chave) ? ["PJ"] : ["PF", "PJ"];
+    for (const [chave, pj] of chaves) {
+        atual = chave + (pj ? " (pj)" : "");
+        const caso = await page.evaluate(([chave, pj]) => {
+            const tipos = pj || /_pj$|_cnpj$/.test(chave) ? ["PJ"] : ["PF", "PJ"];
             const familia = window.estudioFamilias({}).familiaDoCatalogo(chave, tipos[0]);
             document.querySelector("#workspace")?.remove();
             const host = document.createElement("div");
@@ -202,19 +217,19 @@ async function todosOsExemplos() {
                 familiaDoCatalogo: (k, t) => window.estudioFamilias({}).familiaDoCatalogo(k, t) });
             const e = window.estudioExemplos[chave];
             return { familia: familia || "texto", formato: e.dados ? "dados" : e.titulo ? "texto" : "antigo" };
-        }, chave);
+        }, [chave, pj]);
         if (filtro && caso.familia !== filtro) continue;
         n++;
-        assert.equal(caso.formato, caso.familia === "texto" ? "texto" : "dados", chave);
+        assert.equal(caso.formato, caso.familia === "texto" ? "texto" : "dados", atual);
         await page.locator("#workspace >> #list .detailsIcon").click();
         const previa = page.locator("#workspace >> #drawer .previaResultado");
         await previa.locator(caso.familia === "texto" ? ".cartaoPrevia" : ".resultadoFamilia").waitFor({ timeout: 5000 })
-            .catch(() => assert.fail(chave + ": a Prévia não montou a tela " + caso.familia));
-        assert.doesNotMatch(await previa.innerHTML(), /{{|undefined|NaN/, chave);
-        assert.deepEqual(await conferirCaixa(previa), [], chave);
+            .catch(() => assert.fail(atual + ": a Prévia não montou a tela " + caso.familia));
+        assert.doesNotMatch(await previa.innerHTML(), /{{|undefined|NaN/, atual);
+        assert.deepEqual(await conferirCaixa(previa), [], atual);
         // CSS do catálogo não pode tirar peça da tela do lugar (o aside da barra lateral antiga fazia isso).
         assert.deepEqual(await previa.evaluate(el => [...el.querySelectorAll("*")]
-            .filter(n => ["fixed", "sticky"].includes(getComputedStyle(n).position)).map(n => n.className)), [], chave);
+            .filter(n => ["fixed", "sticky"].includes(getComputedStyle(n).position)).map(n => n.className)), [], atual);
         if (process.env.ESTUDIO_CAPTURAS && !capturadas.has(caso.familia)) {
             capturadas.add(caso.familia);
             await page.waitForTimeout(800);

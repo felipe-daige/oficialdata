@@ -1748,7 +1748,9 @@ window.estudioCatalogo = function ({
     const x = db[i], exemplo = window.estudioExemplos?.[x.k];
     if (!exemplo) return null;
     if (exemplo.dados) {
-      const tipo = who.length ? people[who[0]][2] : x.t[0] || "PF";
+      // A primeira ficha escolhida que a fonte aceita; sem nenhuma, o primeiro tipo da fonte.
+      const aceitos = x.t.length ? x.t : ["PF"];
+      const tipo = who.map((j) => people[j][2]).find((t) => aceitos.includes(t)) || aceitos[0];
       const familia = familiaDoCatalogo(x.k, tipo);
       if (!familia || !window.EstudioTela) return null;
       const conteudo = tipo === "PJ" && exemplo.pj ? exemplo.pj : exemplo.dados;
