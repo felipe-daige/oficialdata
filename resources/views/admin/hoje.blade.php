@@ -115,7 +115,7 @@
                 @endphp
                 <p class="adm-nota">{{ $linha['detalhe'] }}.</p>
                 @foreach ($trials as $q)
-                    @include('admin.partials.fila-trial', ['q' => $q, 'ofertas' => $ofertasTrial, 'gaveta' => $idGaveta])
+                    @include('admin.partials.fila-trial', ['q' => $q, 'ofertas' => $ofertasTrial, 'gaveta' => $idGaveta, 'duplicados' => $duplicados[$q->id] ?? collect()])
                 @endforeach
                 @slot('rodape')
                     <a class="ac" href="{{ $linha['rota'] }}">Ver todos os pedidos</a>

@@ -1,7 +1,10 @@
 {{--
     Um pedido de trial na gaveta de Hoje: quem pediu, as respostas numa linha e as duas ações, que
     postam nas rotas de sempre (qualificacoes.concluir e qualificacoes.triar) e voltam para Hoje.
-    Recebe $q (TrialQualificacao com user e account), $ofertas (tipo => nome, dias) e $gaveta (id).
+    Como na tela antiga, avisa outros cadastros com o mesmo telefone, CPF ou documento (marcando quem
+    já teve trial) e pede confirmação antes de aprovar (data-confirmar, tratado no admin.js).
+    Recebe $q (TrialQualificacao com user e account), $ofertas (tipo => nome, dias), $gaveta (id) e
+    $duplicados (coleção de User de BonusQualificacaoService::duplicados).
 --}}
 @php
     $u = $q->user;
@@ -37,10 +40,13 @@
         @if (filled($r['resolver_agora'] ?? null))
             <p class="rt">Quer resolver: {{ $r['resolver_agora'] }}</p>
         @endif
+        @if ($duplicados->isNotEmpty())
+            <p><span class="chip rs adm-chip-texto">Mesmo telefone/CPF/documento: {{ $duplicados->map(fn ($d) => (trim($d->name.' '.$d->sobrenome) ?: $d->email).($d->trial_used ? ' (teve trial)' : ''))->join(', ') }}</span></p>
+        @endif
 
         <div class="adm-acoes">
             @foreach ($ofertas as $tipo => $oferta)
-                <form method="post" action="{{ route('app.admin.qualificacoes.concluir', $q) }}">
+                <form method="post" action="{{ route('app.admin.qualificacoes.concluir', $q) }}" data-confirmar="Aprovar o trial do plano {{ $oferta['nome'] }} por {{ $oferta['dias'] }} dias, sem conceder saldo?">
                     @csrf
                     <input type="hidden" name="_gaveta" value="{{ $gaveta }}">
                     <input type="hidden" name="tipo" value="{{ $tipo }}">

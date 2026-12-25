@@ -7,6 +7,8 @@
 // Esc e clique fora fecham. Ao carregar abre a gaveta de data-gaveta-aberta, que o layout grava na
 // ordem old('_gaveta'), $gavetaAberta da página, ?gaveta=<id>. A URL só é lida aqui quando o
 // atributo falta; com ele presente, ele vence.
+// Confirmação: data-confirmar="<pergunta>" no formulário ou no botão que envia (o do botão vence)
+// abre um confirm() antes do envio; recusado, o envio não sai.
 (() => {
     const raiz = document.documentElement;
     const corpo = document.body;
@@ -76,6 +78,13 @@
         }
         const fecha = alvo.closest("[data-fechar]");
         if (fecha) fecha.closest("dialog")?.close();
+    });
+
+    document.addEventListener("submit", (evento) => {
+        const form = evento.target;
+        if (!(form instanceof HTMLFormElement)) return;
+        const pergunta = evento.submitter?.getAttribute("data-confirmar") || form.getAttribute("data-confirmar");
+        if (pergunta && !window.confirm(pergunta)) evento.preventDefault();
     });
 
     aplicarTema(raiz.classList.contains("dark"));

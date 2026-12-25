@@ -11,6 +11,7 @@ use App\Services\Admin\AuditoriaReceitaService;
 use App\Services\Admin\ConsoleOperacao;
 use App\Services\Admin\FilaHoje;
 use App\Services\Admin\MargemDiariaService;
+use App\Services\Comercial\BonusQualificacaoService;
 use App\Services\Entitlements\EntitlementService;
 use App\Support\HoraBr;
 use Carbon\CarbonImmutable;
@@ -36,6 +37,7 @@ class HojeController extends Controller
         MargemDiariaService $margem,
         EntitlementService $entitlements,
         AuditoriaReceitaService $auditoria,
+        BonusQualificacaoService $bonus,
     ) {
         // Hoje é página inteira, fora do SPA. O SPA do console antigo pede por XHR e enfiaria a
         // página inteira no #app; resposta não OK faz o spa.js recarregar a URL do jeito normal.
@@ -77,6 +79,8 @@ class HojeController extends Controller
             ? TrialQualificacao::aguardando()->with(['user', 'account'])
                 ->orderBy('created_at')->orderBy('id')->limit(self::ITENS_POR_GAVETA)->get()
             : collect();
+        // Outros cadastros com o mesmo telefone, CPF ou documento, só dos pedidos que a gaveta mostra.
+        $duplicados = $trials->mapWithKeys(fn (TrialQualificacao $q) => [$q->id => $bonus->duplicados($q->user)]);
 
         $itens = [];
         foreach ($linhas as $linha) {
@@ -101,6 +105,7 @@ class HojeController extends Controller
             'numeros' => $numeros,
             'clientes' => $clientes,
             'trials' => $trials,
+            'duplicados' => $duplicados,
             'itens' => $itens,
             'integracoes' => $integracoes,
             'gavetaAberta' => is_string($pedida) && isset($porChave[$pedida]) ? 'fila-'.$pedida : null,

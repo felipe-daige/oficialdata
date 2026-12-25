@@ -378,6 +378,13 @@ body.adm:has(dialog[open]) {
     background: var(--icone-fundo);
     color: var(--sub);
 }
+/* Chip com frase (aviso de cadastro repetido no pedido de trial): quebra a linha em vez de vazar. */
+.adm .chip.adm-chip-texto {
+    min-height: 0;
+    padding: 6px 10px;
+    line-height: 1.4;
+    white-space: normal;
+}
 .adm .bp,
 .adm .ac {
     display: inline-flex;

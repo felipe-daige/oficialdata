@@ -106,6 +106,42 @@ it('pedido de trial respondido vira linha com a gaveta de aprovação', function
         ->and($html)->not->toContain('—');
 });
 
+it('pedido de trial mostra outros cadastros com o mesmo telefone ou documento e quem já teve trial', function () {
+    $q = hojeTrial();
+    $q->user->forceFill(['telefone' => '67999990000', 'cpf' => '52998224725'])->save();
+    User::factory()->create(['name' => 'Gêmea', 'sobrenome' => 'Repetida', 'telefone' => '67999990000', 'trial_used' => true]);
+    User::factory()->create(['name' => 'Prima', 'sobrenome' => 'Mesmo CPF', 'telefone' => '11911110000', 'cpf' => '52998224725', 'trial_used' => false]);
+    User::factory()->create(['name' => 'Outra', 'sobrenome' => 'Pessoa', 'telefone' => '11922220000']);
+
+    $gaveta = hojeTrecho($this->actingAs(hojeAdmin())->get('/app/admin')->assertOk()->getContent(), 'dialog', 'fila-qualificacoes');
+
+    preg_match('/<span class="chip rs[^"]*">\s*Mesmo telefone\/CPF\/documento:([^<]*)<\/span>/u', $gaveta, $chip);
+    expect(trim($chip[1] ?? ''))->toContain('Gêmea Repetida (teve trial)')
+        ->toContain('Prima Mesmo CPF')
+        ->not->toContain('Prima Mesmo CPF (teve trial)')
+        ->not->toContain('Outra Pessoa');
+});
+
+it('pedido de trial sem outro cadastro igual não ganha o aviso', function () {
+    $q = hojeTrial();
+    $q->user->forceFill(['telefone' => '67999990000', 'cpf' => null, 'cnpj' => null])->save();
+
+    $this->actingAs(hojeAdmin())->get('/app/admin')->assertOk()
+        ->assertDontSee('Mesmo telefone/CPF/documento');
+});
+
+it('aprovar o trial em Hoje pede confirmação com o plano e os dias', function () {
+    $q = hojeTrial();
+    $gaveta = hojeTrecho($this->actingAs(hojeAdmin())->get('/app/admin')->assertOk()->getContent(), 'dialog', 'fila-qualificacoes');
+
+    foreach (\App\Support\TrialOferta::concessiveis() as $tipo => $oferta) {
+        $texto = 'Aprovar o trial do plano '.\App\Support\TrialOferta::planoNomeDe($tipo).' por '.$oferta['dias'].' dias, sem conceder saldo?';
+        expect($gaveta)->toMatch('/<form\b[^>]*action="'.preg_quote(route('app.admin.qualificacoes.concluir', $q), '/').'"[^>]*data-confirmar="'.preg_quote(e($texto), '/').'"/');
+    }
+    // O admin.js segura o envio quando o confirm() é recusado.
+    expect(file_get_contents(public_path('js/admin.js')))->toContain('data-confirmar')->toContain('confirm(');
+});
+
 it('pedido já concluído ou negado não entra na fila', function () {
     hojeTrial(TrialQualificacao::CONCLUIDO);
 
