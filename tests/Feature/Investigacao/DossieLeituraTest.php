@@ -264,7 +264,7 @@ it('devolve o contrato inteiro da leitura da cobrança', function () {
     $r = resumoDoCaso($this->caso);
 
     expect(array_keys($r))->toBe(['motivo', 'motivo_livre', 'papel', 'raiz', 'pessoas', 'ultima_consulta', 'consultas', 'valor_divida',
-        'conclusao', 'perguntas', 'mais_perguntas', 'linha', 'esperando', 'bens', 'sisbajud'])
+        'conclusao', 'perguntas', 'mais_perguntas', 'linha', 'esperando', 'bens', 'sisbajud', 'provas'])
         ->and($r)->toMatchArray(['motivo' => 'Cobrança de Dívida', 'motivo_livre' => null, 'papel' => 'Devedor', 'pessoas' => 3, 'consultas' => 12, 'valor_divida' => null, 'sisbajud' => true])
         ->and($r['raiz'])->toBe(['nome' => 'Marina Albuquerque Teles', 'documento' => '12345678909', 'documento_formatado' => '123.456.789-09', 'tipo' => 'PF'])
         ->and($r['ultima_consulta'])->toMatch('#^\d{2}/\d{2}/\d{4} \d{2}:\d{2}$#')

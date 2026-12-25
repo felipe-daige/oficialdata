@@ -1,9 +1,13 @@
 <?php
 
+use App\Models\BemEncontrado;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Models\Participante;
 use App\Models\User;
+use App\Support\Bem;
+use App\Support\HoraBr;
+use App\Support\NomeFonte;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
@@ -617,14 +621,15 @@ it('devolve todos os fatos da linha sem marcar a leitura, e não quebra no caso 
     $id = casoEstudio($u, $doc, 'Exemplo', 9);
     $resultado = resultadoCasoEstudio($u, $doc, ['cadastro_quod' => ['registros' => [
         ['tipo' => 'Endereço', 'contato' => 'Rua das Acácias, 210, Campinas/SP', 'visto_em' => '10/12/2026'],
-    ]]], 1);
+    ]], 'protestos' => ['registros' => [['data_protesto' => '2025-08-19', 'valor_protestado' => 7340]]]], 1);
     $resposta = $this->getJson(CASOS_ESTUDIO."/resumo/$id/linha")->assertOk()->assertJsonStructure(['eventos', 'total', 'provas']);
     // A gaveta abre a prova pelo lote do resultado, e sabe de quem ele é.
     expect($this->getJson(CASOS_ESTUDIO."/resumo/$id?leitura=1")->json("leitura.provas.{$resultado->id}"))
         ->toBe(['lote' => $resultado->consulta_lote_id, 'documento' => $doc]);
     expect($resposta->headers->get('Cache-Control'))->toContain('private', 'no-store')
         ->and($resposta->json('total'))->toBe(count($resposta->json('eventos')))
-        ->toBe($this->getJson(CASOS_ESTUDIO."/resumo/$id?leitura=1")->json('leitura.linha.total'));
+        ->toBe($this->getJson(CASOS_ESTUDIO."/resumo/$id?leitura=1")->json('leitura.linha.total'))
+        ->and($resposta->json("provas.{$resultado->id}"))->toBe(['lote' => $resultado->consulta_lote_id, 'documento' => $doc]);
     DB::table('investigacao_painel')->delete();
     $this->getJson(CASOS_ESTUDIO."/resumo/$id/linha")->assertOk();
     $this->assertDatabaseCount('investigacao_painel', 0);
@@ -633,6 +638,23 @@ it('devolve todos os fatos da linha sem marcar a leitura, e não quebra no caso 
         'alvo_nome' => 'Maria Souza', 'alvo_nome_canonico' => 'MARIA SOUZA']);
     $this->getJson(CASOS_ESTUDIO."/resumo/$semDocumento?leitura=1")->assertOk()->assertJsonPath('leitura', null);
     $this->getJson(CASOS_ESTUDIO."/resumo/$semDocumento/linha")->assertOk()->assertExactJson(['eventos' => [], 'total' => 0]);
+});
+
+it('diz a fonte, a data e a prova do bem de outra pessoa do caso', function () {
+    $u = $this->admin->id;
+    [$doc, $outro] = ['52998224725', '11144477735'];
+    $id = casoEstudio($u, $doc, 'Exemplo');
+    $pessoa = DB::table('pessoas')->insertGetId(['user_id' => $u, 'documento' => $outro, 'nome' => 'João Souza']);
+    DB::table('investigacao_pessoa')->insert(['user_id' => $u, 'investigacao_id' => $id, 'pessoa_id' => $pessoa, 'raiz' => false]);
+    $resultado = resultadoCasoEstudio($u, $outro, ['historico_veicular' => ['veiculos' => [['placa' => 'FTR4E21']]]], 1);
+    BemEncontrado::create(['user_id' => $u, 'alvo_tipo' => 'participante', 'alvo_documento' => $outro, 'tipo' => Bem::TIPO_VEICULO, 'identificador' => 'FTR4E21',
+        'chave_bem' => 'FTR4E21', 'vinculo' => Bem::VINCULO_PROPRIETARIO, 'confianca' => Bem::CONFIANCA_INDICIO,
+        'fonte' => 'historico_veicular', 'consultado_em' => now()]);
+
+    $leitura = $this->getJson(CASOS_ESTUDIO."/resumo/$id?leitura=1")->assertOk()->json('leitura');
+    expect($leitura['bens']['outros'][0])->toMatchArray(['prova' => "{$resultado->id}:historico_veicular",
+        'fonte' => NomeFonte::de('historico_veicular'), 'data' => HoraBr::de($resultado->consultado_em, 'd/m/Y')])
+        ->and($leitura['provas'][$resultado->id])->toBe(['lote' => $resultado->consulta_lote_id, 'documento' => $outro]);
 });
 
 it('grava e apaga o valor da dívida, recusa negativo e texto', function () {

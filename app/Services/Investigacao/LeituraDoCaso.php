@@ -46,6 +46,7 @@ final class LeituraDoCaso
      *
      * @param  ?string  $vistoEm  ISO da visita anterior de quem lê; null = nada é novo.
      * @param  ?array{centavos:int, por:int, em:string}  $valorDivida
+     *                                                                 `provas` diz, por resultado citado numa prova, o lote que o abre e o documento de quem é.
      * @return array<string,mixed>
      */
     public function resumo(Investigacao $caso, ?string $vistoEm = null, ?array $valorDivida = null): array
@@ -118,8 +119,20 @@ final class LeituraDoCaso
                 $donos[$item['resultado']] = (string) $documento;
             }
         }
-        $dados['provas'] = ConsultaResultado::query()->whereIn('id', array_keys($citados))->pluck('consulta_lote_id', 'id')
-            ->map(fn ($lote, $id) => ['lote' => $lote, 'documento' => $donos[$id] ?? null])->all();
+        $resultados = ConsultaResultado::query()->whereIn('id', array_keys($citados))
+            ->get(['id', 'consulta_lote_id', 'consultado_em', 'created_at'])->keyBy('id');
+        $dados['provas'] = $resultados->map(fn ($r) => ['lote' => $r->consulta_lote_id, 'documento' => $donos[$r->id] ?? null])->all();
+
+        // Com prova, a fonte do bem é a do resultado que se abre: matrícula e bem de outra pessoa não estão nas perguntas.
+        foreach ($dados['bens'] ?? [] as $grupo => $bens) {
+            foreach ($bens as $i => $bem) {
+                [$id, $fonte] = explode(':', (string) $bem['prova'], 2) + [1 => ''];
+                if ($r = $resultados->get((int) $id)) {
+                    $dados['bens'][$grupo][$i]['fonte'] = NomeFonte::de($fonte);
+                    $dados['bens'][$grupo][$i]['data'] = HoraBr::de($r->consultado_em ?? $r->created_at, 'd/m/Y');
+                }
+            }
+        }
 
         return $dados;
     }
@@ -376,6 +389,8 @@ final class LeituraDoCaso
             $grupos[$b['grupo']][] = [
                 'tipo' => $b['tipo'], 'titulo' => $titulo, 'onde' => $b['onde'], 'detalhe' => $detalhe,
                 'selos' => array_values(array_filter($selos)), 'indicio' => $confianca === Bem::CONFIANCA_INDICIO,
+                'fonte' => $b['fonte'] === '' ? null : NomeFonte::de($b['fonte']),
+                'data' => isset($b['consultado_em']) ? HoraBr::de($b['consultado_em'], 'd/m/Y') : null,
                 'prova' => $b['anexo'] ?? ($fonte ? $fonte['resultado'].':'.$b['fonte'] : null),
             ];
         }

@@ -699,7 +699,11 @@
     cursor: pointer;
 }
 .gaveta .rsmFonteChip.feita { color: var(--r-ok); background: var(--r-okf); border-color: var(--r-okb); }
+.gaveta .rsmFonteChip.andando { color: var(--r-ts); background: var(--r-faixa); border-color: var(--r-pauta); }
+.gaveta .rsmFonteChip.falhou { color: var(--r-pt); background: var(--r-pfu); border-color: var(--r-pb); }
 .gaveta .rsmFonteChip:hover { border-color: currentColor; }
+.gaveta .rsmGrupo[hidden] { display: none; }
+.gaveta .rsmAguardando { display: inline-flex; align-items: center; min-height: 44px; color: var(--r-ts); font-size: 14px; font-weight: 600; }
 .gaveta .rsmFonteChip svg { flex: none; width: 16px; height: 16px; stroke-width: 2.2; }
 .gaveta .pe > .rsmGavetaPe { display: flex; flex-wrap: wrap; gap: 8px; }
 .gaveta .rsmGaveta .rsmBotao {

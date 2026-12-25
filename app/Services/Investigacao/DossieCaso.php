@@ -572,6 +572,7 @@ final class DossieCaso
                 'cortes' => self::CORTES_DO_BEM,
                 'situacao' => $situacao, 'tom' => $tom, 'ordem' => $ordem,
                 'fonte' => (string) $b->fonte,
+                'consultado_em' => $b->consultado_em,
                 'grupo' => match (true) {
                     $b->alvo_documento !== $raiz => 'outros',
                     $b->vinculo === Bem::VINCULO_EX_PROPRIETARIO => 'saiu',
