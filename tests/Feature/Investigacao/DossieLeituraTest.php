@@ -208,3 +208,21 @@ it('não chama de dele o bem que saiu, no PDF e nos fatos da IA', function () {
         ->and($fatos->first(fn ($f) => str_contains($f, 'Matrícula 48.213 ') && str_starts_with($f, 'Bem ')))->toStartWith('Bem que saiu do nome do devedor:')
         ->and($fatos->first(fn ($f) => str_contains($f, 'FTR4E21') && str_starts_with($f, 'Bem ')))->toStartWith('Bem do devedor:');
 });
+
+it('não quebra quando a constrição que repete o ato não tem data', function () {
+    mudarLeitura(['onus_vigentes' => [
+        ['ato' => '', 'tipo' => 'penhora', 'data' => '10/01/2026'],
+        ['ato' => '', 'tipo' => 'arresto'],
+    ]]);
+
+    expect(collect(pecasDoCaso($this->caso)['atencao'])->pluck('titulo'))->toContain('Imóvel Saiu do Nome Dele Depois da Penhora');
+});
+
+it('diz que foi uma parte quando ele ainda é dono e quem comprou está no caso', function () {
+    devedorEhDono();
+    $pecas = pecasDoCaso($this->caso);
+    $frase = 'Parte da Matrícula 48.213 doada para João Teles, cônjuge';
+
+    expect(collect($pecas['atencao'])->pluck('titulo'))->toContain($frase)
+        ->and(collect($pecas['linha'])->pluck('titulo'))->toContain($frase);
+});

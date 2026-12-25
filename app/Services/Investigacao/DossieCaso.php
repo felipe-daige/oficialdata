@@ -140,7 +140,7 @@ final class DossieCaso
         $noCaso = array_column(array_slice($pessoas, 1), null, 'documento');
         foreach ($transferencias as $i => $t) {
             $quem = $noCaso[$t['para_documento']] ?? null;
-            $transferencias[$i]['frase'] = $quem === null ? null : 'Matrícula '.$t['matricula'].' '.(self::DESTINOS[$t['forma_chave']] ?? 'transferida para')
+            $transferencias[$i]['frase'] = $quem === null ? null : ($t['ficou'] ? 'Parte da ' : '').'Matrícula '.$t['matricula'].' '.(self::DESTINOS[$t['forma_chave']] ?? 'transferida para')
                 .' '.$quem['nome'].($quem['papel'] === 'No Caso' ? '' : ', '.mb_strtolower($quem['papel']));
         }
 
@@ -657,7 +657,7 @@ final class DossieCaso
 
             // Só constrições: o ato vem da IA e pode se repetir (ou faltar) entre ônus diferentes.
             $porAto = collect([...$vigentes, ...(array) ($leitura['onus_cancelados'] ?? [])])
-                ->filter(fn ($o) => isset(self::CONSTRICOES[$o['tipo'] ?? '']))->keyBy(fn ($o) => (string) ($o['ato'] ?? ''));
+                ->filter(fn ($o) => isset(self::CONSTRICOES[$o['tipo'] ?? '']) && LeituraMatricula::data($o['data'] ?? null) !== null)->keyBy(fn ($o) => (string) ($o['ato'] ?? ''));
             $vistos = [];
             foreach ($this->matriculas->alertas($leitura) as $alerta) {
                 if ($alerta['codigo'] !== 'venda_apos_constricao') {
