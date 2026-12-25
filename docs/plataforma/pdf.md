@@ -302,6 +302,9 @@ origem. `montar()` entrega os dados das folhas, os anexos e os `fatos` que a IA 
 - Bem de que o devedor é ex-proprietário, ou que a matrícula lida mostra ter saído (ele transmitiu e não está mais
   entre os proprietários atuais), não conta como "em Nome Dele", e a tabela de bens muda de título.
   `leitura()` devolve cada bem com `grupo` (`em_nome`, `saiu`, `outros`); o PDF não lista os `outros`.
+- A tela do Resumo do Caso lê a mesma leitura por `DossieCaso::resumo()` (perguntas na ordem do motivo, conclusão,
+  linha, pedidos na origem e bens) e `linhaInteira()` (todos os fatos). "Bem Livre Achado" só conta imóvel com
+  matrícula lida que mostra o devedor como dono e sem ônus, ou veículo de cadastro oficial sem restrição.
 - Imóvel rural (CAR, SIGEF, CCIR, CIB) tem pergunta própria, fora das listas de motivo.
 - Tetos: 12 pessoas lidas, 40 comprovantes anexados (o excesso vira "Recortado" na folha 1, "Fim do Recorte, N de M"
   depois da tabela e uma lacuna), 6 respostas, 3 linhas de atenção, 6 pessoas na tabela (3 com a síntese da IA),

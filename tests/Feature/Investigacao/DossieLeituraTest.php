@@ -1,8 +1,10 @@
 <?php
 
 use App\Models\BemEncontrado;
+use App\Models\CertidaoPedido;
 use App\Models\ConsultaResultado;
 use App\Models\MatriculaLeitura;
+use App\Models\PesquisaPreviaPedido;
 use App\Models\User;
 use App\Services\Investigacao\DossieCaso;
 use App\Support\Bem;
@@ -225,4 +227,197 @@ it('diz que foi uma parte quando ele ainda é dono e quem comprou está no caso'
 
     expect(collect($pecas['atencao'])->pluck('titulo'))->toContain($frase)
         ->and(collect($pecas['linha'])->pluck('titulo'))->toContain($frase);
+});
+
+function resumoDoCaso($caso, ?string $vistoEm = null, ?array $valorDivida = null): array
+{
+    return app(DossieCaso::class)->resumo($caso, $vistoEm, $valorDivida);
+}
+
+/** Valor de um número da conclusão pelo rótulo. */
+function numeros(array $resumo): array
+{
+    return array_column($resumo['conclusao']['numeros'], 'valor', 'rotulo');
+}
+
+/** A matrícula 51.904, lida, com o devedor como dono. */
+function lerMatricula51904(array $onus = []): void
+{
+    $m = MatriculaLeitura::firstOrFail();
+    MatriculaLeitura::create(['arquivo_sha256' => str_repeat('e', 64), 'leitura' => [
+        'imovel' => ['matricula' => '51.904', 'cartorio' => '2º Registro de Imóveis de Campinas'],
+        'proprietarios_atuais' => [['nome' => 'MARINA ALBUQUERQUE TELES', 'documento' => '123.456.789-09']],
+        'onus_vigentes' => $onus, 'cadeia' => [],
+    ]] + $m->only(['account_id', 'user_id', 'consulta_resultado_id', 'arquivo_path', 'status', 'origem']));
+}
+
+function chavesDe(array $item): array
+{
+    $chaves = array_keys($item);
+    sort($chaves);
+
+    return $chaves;
+}
+
+it('devolve o contrato inteiro da leitura da cobrança', function () {
+    $r = resumoDoCaso($this->caso);
+
+    expect(array_keys($r))->toBe(['motivo', 'motivo_livre', 'papel', 'raiz', 'pessoas', 'ultima_consulta', 'consultas', 'valor_divida',
+        'conclusao', 'perguntas', 'mais_perguntas', 'linha', 'esperando', 'bens', 'sisbajud'])
+        ->and($r)->toMatchArray(['motivo' => 'Cobrança de Dívida', 'motivo_livre' => null, 'papel' => 'Devedor', 'pessoas' => 3, 'consultas' => 12, 'valor_divida' => null, 'sisbajud' => true])
+        ->and($r['raiz'])->toBe(['nome' => 'Marina Albuquerque Teles', 'documento' => '12345678909', 'documento_formatado' => '123.456.789-09', 'tipo' => 'PF'])
+        ->and($r['ultima_consulta'])->toMatch('#^\d{2}/\d{2}/\d{4} \d{2}:\d{2}$#')
+        ->and($r['conclusao']['tipo'])->toBe('cobrar')
+        ->and($r['conclusao']['titulo'])->toBe('O Que Dá Para Cobrar')
+        ->and(chavesDe($r['conclusao']['itens'][0]))->toBe(['detalhe', 'icone', 'prova', 'selo', 'titulo', 'tom'])
+        ->and(array_column($r['perguntas'], 'familia'))->toBe(['localizar', 'bens', 'dividas', 'processos', 'vinculos', 'credito'])
+        ->and(array_column($r['mais_perguntas'], 'familia'))->toBe(['rural', 'certidoes'])
+        ->and(chavesDe($r['perguntas'][0]))->toBe(['alcance', 'consultado_em', 'consultas', 'detalhe', 'familia', 'fato', 'fonte', 'icone', 'indicio', 'novo', 'pergunta', 'prova', 'respondida', 'selo', 'tom'])
+        ->and(chavesDe($r['perguntas'][0]['consultas'][0]))->toBe(['data', 'estado', 'fonte', 'nome', 'prova'])
+        ->and(chavesDe($r['linha']['eventos'][0]))->toBe(['data', 'fonte', 'marca', 'prova', 'titulo', 'tom'])
+        ->and($r['mais_perguntas'][0])->toMatchArray(['respondida' => false, 'fonte' => null, 'consultado_em' => null, 'prova' => null, 'consultas' => []])
+        ->and(json_encode($r, JSON_UNESCAPED_UNICODE))->not->toContain('—', ' · ');
+});
+
+it('na cobrança, pede o valor da dívida e mostra o informado', function () {
+    $sem = resumoDoCaso($this->caso)['conclusao']['numeros'][0];
+    expect($sem)->toBe(['rotulo' => 'Dívida a Recuperar', 'valor' => 'Informar', 'tom' => 'neutro', 'acao' => 'valor_divida']);
+
+    $valor = ['centavos' => 5200000, 'por' => $this->user->id, 'em' => now()->toIso8601String()];
+    $com = resumoDoCaso($this->caso, null, $valor);
+    expect(numeros($com)['Dívida a Recuperar'])->toBe('R$ 52.000,00')
+        ->and($com['valor_divida'])->toBe($valor)
+        ->and(numeros($com)['Em Disputa'])->toBe('1 veículo com restrição e 1 que saiu do nome dele');
+});
+
+it('não chama de livre o imóvel sem leitura da matrícula, só o lido e sem ônus', function () {
+    // A 51.904 está em nome dela, mas ninguém leu a matrícula.
+    expect(resumoDoCaso($this->caso)['conclusao']['numeros'][1])->toMatchArray(['rotulo' => 'Bem Livre Achado', 'valor' => 'Nenhum até agora', 'tom' => 'restricao']);
+
+    lerMatricula51904();
+    expect(resumoDoCaso($this->caso)['conclusao']['numeros'][1])->toMatchArray(['valor' => '1 Imóvel', 'tom' => 'ok']);
+});
+
+it('não chama de livre o imóvel com ônus e o conta em disputa', function () {
+    lerMatricula51904([['ato' => 'R.5', 'tipo' => 'hipoteca', 'data' => '10/01/2020']]);
+    $r = resumoDoCaso($this->caso);
+
+    expect(numeros($r)['Bem Livre Achado'])->toBe('Nenhum até agora')
+        ->and(numeros($r)['Em Disputa'])->toBe('1 imóvel com hipoteca, 1 veículo com restrição e 1 que saiu do nome dele')
+        ->and(collect($r['bens']['em_nome'])->firstWhere('titulo', 'Matrícula 51.904')['selos'])->toContain(['texto' => 'Hipoteca Vigente', 'tom' => 'alerta']);
+});
+
+it('não chama de livre o veículo de base comercial', function () {
+    $carro = BemEncontrado::where('identificador', 'FTR4E21')->firstOrFail();
+    $carro->update(['detalhes' => []]);
+    expect(numeros(resumoDoCaso($this->caso))['Bem Livre Achado'])->toBe('Nenhum até agora');
+
+    $carro->update(['confianca' => Bem::CONFIANCA_REGISTRO_OFICIAL]);
+    expect(numeros(resumoDoCaso($this->caso))['Bem Livre Achado'])->toBe('1 Veículo');
+});
+
+it('para localizar a parte, diz onde citar', function () {
+    $this->caso->update(['finalidade_lgpd' => 'Localizar Parte de Processo']);
+    $r = resumoDoCaso($this->caso);
+
+    expect($r['conclusao'])->toMatchArray(['tipo' => 'citar', 'titulo' => 'Onde Citar'])
+        ->and(numeros($r))->toMatchArray(['Visto Lá Em' => '05/11/2026', 'Bases Que Confirmam' => '1'])
+        ->and(numeros($r)['Endereço Mais Provável'])->toContain('Rua das Acácias')
+        ->and($r['sisbajud'])->toBeFalse()
+        ->and(array_column($r['perguntas'], 'familia'))->toBe(['localizar', 'processos', 'vinculos']);
+});
+
+it('na análise de risco, conta só o que a fonte respondeu', function () {
+    $this->caso->update(['finalidade_lgpd' => 'Análise de Risco']);
+    $r = resumoDoCaso($this->caso);
+
+    expect($r['conclusao'])->toMatchArray(['tipo' => 'risco', 'titulo' => 'Risco do Negócio'])
+        ->and(numeros($r))->toBe(['Certidões Positivas' => 'Não Consultado', 'Processos Como Réu' => '2', 'Dívidas' => 'R$ 68.461,43'])
+        ->and(array_column($r['perguntas'], 'familia'))->toBe(['certidoes', 'processos', 'dividas', 'credito']);
+
+    resultadoRaiz(['cndt' => ['status' => 'Negativa', 'nada_consta' => true]]);
+    expect(numeros(resumoDoCaso($this->caso))['Certidões Positivas'])->toBe('0');
+});
+
+it('com outro motivo, mostra o que achou e as perguntas consultadas', function () {
+    $this->caso->update(['finalidade_lgpd' => 'Compra de um sítio']);
+    $r = resumoDoCaso($this->caso);
+
+    expect($r)->toMatchArray(['motivo' => 'Outro Motivo', 'motivo_livre' => 'Compra de um sítio', 'papel' => 'Alvo'])
+        ->and($r['conclusao'])->toMatchArray(['tipo' => 'achamos', 'titulo' => 'O Que Achamos', 'numeros' => []])
+        ->and($r['conclusao']['itens'])->not->toBe([])
+        ->and(array_column($r['perguntas'], 'familia'))->toBe(['localizar', 'bens', 'dividas', 'processos', 'vinculos', 'credito']);
+});
+
+it('sem consulta nenhuma do devedor, manda começar', function () {
+    $caso = $this->caso->replicate()->fill(['alvo_documento' => '11144477735', 'alvo_nome' => 'PEDRO NOVO']);
+    $caso->save();
+    $r = resumoDoCaso($caso);
+
+    expect($r['conclusao'])->toBe(['tipo' => 'comece', 'titulo' => 'Comece Por Aqui', 'numeros' => [], 'itens' => []])
+        ->and(collect($r['perguntas'])->pluck('respondida')->unique()->all())->toBe([false])
+        ->and($r['ultima_consulta'])->toBeNull()
+        ->and($r['linha'])->toBe(['eventos' => [], 'total' => 0]);
+});
+
+it('diz que só o estado de SP foi pesquisado, e quantos quando há mais', function () {
+    $alcance = fn () => collect(resumoDoCaso($this->caso)['perguntas'])->firstWhere('familia', 'bens')['alcance'];
+    expect($alcance())->toBe(['texto' => 'Só o estado de SP foi pesquisado.', 'familia' => 'bens']);
+
+    resultadoRaiz(['pesquisa_previa_bens' => ['ufs_pesquisadas' => ['SP', 'MG', 'PR'], 'imoveis' => []]]);
+    expect($alcance()['texto'])->toBe('Só 3 estados foram pesquisados.');
+});
+
+it('marca como novo só o que chegou depois do visto de quem lê', function () {
+    $novos = fn (?string $visto) => collect(resumoDoCaso($this->caso, $visto)['perguntas'])->pluck('novo', 'familia');
+
+    expect($novos(null)->filter()->all())->toBe([])
+        ->and($novos(now()->subHours(3)->setTimezone('America/Sao_Paulo')->toIso8601String())['localizar'])->toBeTrue()
+        ->and($novos(now()->setTimezone('America/Sao_Paulo')->toIso8601String())->filter()->all())->toBe([]);
+});
+
+it('conta todos os fatos da linha e mantém execução e transferência no corte', function () {
+    resultadoRaiz(['protestos' => ['registros' => array_map(fn ($d) => ['data_protesto' => "2025-0{$d}-10", 'valor_protestado' => 100 * $d], range(1, 6))]]);
+    $r = resumoDoCaso($this->caso);
+    $inteira = app(DossieCaso::class)->linhaInteira($this->caso);
+    $titulos = implode('|', array_column($r['linha']['eventos'], 'titulo'));
+
+    expect($r['linha']['eventos'])->toHaveCount(5)
+        ->and($r['linha']['total'])->toBeGreaterThan(5)
+        ->and($inteira['total'])->toBe($r['linha']['total'])
+        ->and($inteira['eventos'])->toHaveCount($inteira['total'])
+        ->and(implode('|', array_column($inteira['eventos'], 'titulo')))->toContain('Protesto de R$ 600,00')
+        ->and($titulos)->toContain('Distribuída', 'Matrícula 48.213')
+        ->and(collect($r['linha']['eventos'])->firstWhere('tom', 'alerta')['marca'])->toBe('100 Dias Depois da Execução');
+});
+
+it('entrega os bens em três grupos com os selos', function () {
+    BemEncontrado::where('identificador', 'FTR4E21')->firstOrFail()->update(['detalhes' => ['restricoes' => 'Alienação Fiduciária', 'valor_fipe' => 98500]]);
+    $bens = resumoDoCaso($this->caso)['bens'];
+
+    expect(array_column($bens['em_nome'], 'titulo'))->toEqualCanonicalizing(['Matrícula 51.904', 'VW/T-CROSS 2022'])
+        ->and(array_column($bens['saiu'], 'titulo'))->toBe(['Matrícula 48.213'])
+        ->and(array_column($bens['outros'], 'titulo'))->toBe(['Matrícula 12.880'])
+        ->and($bens['saiu'][0])->toMatchArray(['selos' => [['texto' => 'Após a Ação', 'tom' => 'alerta']], 'detalhe' => 'Doação em 12/04/2026', 'indicio' => false])
+        ->and($bens['saiu'][0]['prova'])->toEndWith(':registradores_matricula')
+        ->and($bens['outros'][0]['detalhe'])->toStartWith('De Rede Prado')
+        ->and($bens['outros'][0]['selos'])->toBe([['texto' => 'Registro Oficial', 'tom' => 'info']]);
+    $carro = collect($bens['em_nome'])->firstWhere('tipo', 'veiculo');
+    expect($carro['indicio'])->toBeTrue()
+        ->and($carro['detalhe'])->toBe('Placa FTR4E21')
+        ->and(array_column($carro['selos'], 'texto'))->toBe(['Indício', 'Alienação Fiduciária', 'FIPE R$ 98.500,00']);
+});
+
+it('lista o que ainda está na origem para as pessoas do caso', function () {
+    CertidaoPedido::create(['user_id' => $this->user->id, 'alvo_tipo' => 'participante', 'alvo_documento' => '12345678909', 'tipo' => 'certidao_trf',
+        'entrega' => 'email', 'estado' => CertidaoPedido::SOLICITADA, 'solicitado_em' => '2026-12-20 13:30:00']);
+    foreach ([['98765432100', 'MG', PesquisaPreviaPedido::PAGO], ['12345678909', 'SP', PesquisaPreviaPedido::RESPONDIDO]] as [$doc, $uf, $estado]) {
+        PesquisaPreviaPedido::create(['user_id' => $this->user->id, 'documento' => $doc, 'uf' => $uf, 'estado' => $estado]);
+    }
+
+    $esperando = resumoDoCaso($this->caso)['esperando'];
+
+    expect($esperando)->toHaveCount(2)
+        ->and($esperando[0])->toMatchArray(['desde' => '20/12/2026 10:30', 'detalhe' => 'Pedido para Marina Albuquerque Teles. Avisamos quando chegar.'])
+        ->and($esperando[1]['titulo'])->toBe('Pesquisa Prévia de Imóveis em MG');
 });
