@@ -151,7 +151,8 @@ it('veículo com renajud vira achado de alerta', function () {
         ->and($p['achados'][0]['tom'])->toBe('alerta')
         ->and($p['achados'][0]['selo'])->toBe('Renajud')
         ->and($p['achados'][0]['ref'])->toBe('ABC1D23')
-        ->and($p['nivel'])->toBe('alerta');
+        ->and($p['nivel'])->toBe('alerta')
+        ->and($p['veredito'])->toBe('1 bem com restrição');
 });
 
 it('manchete conta os achados do lote', function () {
@@ -209,6 +210,32 @@ it('alvo sem documento usa o rótulo do alvo', function () {
         ->and($p['documento'])->toBeNull()
         ->and($p['rotulo'])->toBe('Placa ABC1D23');
 });
+
+it('placa e telefone pelo atalho, no documento da empresa própria, não viram a empresa', function (string $fonte, array $alvo, string $rotulo) {
+    $u = $this->titular->id;
+    $propria = Cliente::create(['user_id' => $u, 'tipo_pessoa' => 'PJ', 'documento' => '11222333000181',
+        'razao_social' => 'Escritório Exemplo Ltda', 'is_empresa_propria' => true]);
+    // A forma gravada pelo atalho (ConsultaEspecificaController::cotar): a empresa própria é a referência de execução.
+    $lote = resultadoPorPessoaLote($u, [$fonte], [
+        ['cliente_id' => $propria->id, 'alvo_documento' => '11222333000181', 'resultado_dados' => [
+            '_alvo_contexto' => $alvo + ['tipo' => 'cliente', 'id' => $propria->id, 'documento' => '11222333000181', 'tipo_pessoa' => 'PJ'],
+            $fonte => ['status_consulta' => 'SUCESSO', 'nome' => 'Titular Exemplo'],
+        ]],
+    ]);
+    $resultado = $lote->resultados()->first();
+
+    $p = app(ResultadoPorPessoa::class)->ler($lote)['pessoas'][0];
+
+    expect($resultado->pessoa_id)->not->toBeNull()
+        ->and($p['chave'])->toBe('r:'.$resultado->id)
+        ->and($p['pessoa_id'])->toBeNull()
+        ->and($p['nome'])->toBeNull()
+        ->and($p['documento'])->toBeNull()
+        ->and($p['rotulo'])->toBe($rotulo);
+})->with([
+    'placa' => ['confirmacao_veicular', ['placa' => 'ABC1D23'], 'Placa ABC1D23'],
+    'telefone' => ['titular_telefone', ['telefone' => '11987654321'], 'Telefone (11) 98765-4321'],
+]);
 
 it('cartório no documento da empresa própria não vira pessoa', function () {
     $u = $this->titular->id;

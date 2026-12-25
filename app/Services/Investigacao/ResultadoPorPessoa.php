@@ -13,6 +13,7 @@ use App\Support\Pdf\Ficha;
 use App\Support\Pdf\ListaComprovante;
 use App\Support\Pdf\ResultadoFonte;
 use App\Support\Pdf\TextoComprovante;
+use App\Support\TelefoneBr;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -32,6 +33,9 @@ final class ResultadoPorPessoa
     private const PROCESSOS_MAX = 10;
 
     private const ITENS_MAX = 20;
+
+    /** Alvo que não é pessoa, no contexto gravado pelo motor. */
+    private const ALVOS_SEM_DOCUMENTO = ['placa', 'telefone', 'email', 'imovel_matricula', 'matricula', 'car'];
 
     public function __construct(
         private readonly FichaPessoa $fichas,
@@ -69,8 +73,8 @@ final class ResultadoPorPessoa
 
     /**
      * As linhas do lote por pessoa, na ordem do lote: `p:{pessoa_id}`, senão `d:{documento}`, senão
-     * `r:{resultado_id}`. Cartório no documento da empresa própria é a referência do atalho de Bens,
-     * não uma pessoa: fica em `r:`.
+     * `r:{resultado_id}`. No documento da empresa própria, placa, telefone, e-mail, matrícula ou CAR
+     * (e o cartório) são o alvo, e a empresa é só a referência de execução do atalho: fica em `r:`.
      *
      * @return array<string, Collection<int, ConsultaResultado>>
      */
@@ -89,7 +93,7 @@ final class ResultadoPorPessoa
         $documento = $this->documento($r);
 
         return match (true) {
-            $documento !== null && $documento === $propria && $this->cartorio($r) => 'r:'.$r->id,
+            $documento !== null && $documento === $propria && ($this->alvoSemDocumento($r) || $this->cartorio($r)) => 'r:'.$r->id,
             $r->pessoa_id !== null => 'p:'.$r->pessoa_id,
             $documento !== null => 'd:'.$documento,
             default => 'r:'.$r->id,
@@ -101,6 +105,13 @@ final class ResultadoPorPessoa
         $documento = Documento::normalizar((string) ($r->alvo_documento ?: ($r->alvoContexto()['documento'] ?? '')));
 
         return in_array(strlen($documento), [11, 14], true) ? $documento : null;
+    }
+
+    private function alvoSemDocumento(ConsultaResultado $r): bool
+    {
+        $contexto = (array) $r->getDado('_alvo_contexto', []);
+
+        return (bool) array_filter(self::ALVOS_SEM_DOCUMENTO, fn ($campo) => is_scalar($contexto[$campo] ?? null) && trim((string) $contexto[$campo]) !== '');
     }
 
     private function cartorio(ConsultaResultado $r): bool
@@ -146,13 +157,18 @@ final class ResultadoPorPessoa
             'chave' => $chave, 'pessoa_id' => $chave[0] === 'p' ? (int) substr($chave, 2) : null, 'documento' => $documento, 'pj' => $pj,
             'nome' => $nome, 'rotulo' => $chave[0] === 'r' ? $this->rotulo($resultados->first()) : null,
             'nivel' => $nivel, 'veredito' => $this->veredito($achados, $reu, count($lidas), $semResposta),
-            'achados' => $achados, 'assuntos' => $this->assuntos($lidas, $pj),
+            'achados' => array_map(fn ($a) => Arr::except($a, '_parte'), $achados), 'assuntos' => $this->assuntos($lidas, $pj),
             'contagem' => ['fontes' => count($lidas), 'achados' => array_sum(array_map(fn ($a) => $a['mais'] ?? 1, $achados)),
                 'sem_resposta' => $semResposta],
         ];
     }
 
-    /** @return array{0: list<array>, 1: int} Os achados na ordem de leitura e quantos processos têm a pessoa como ré. */
+    /**
+     * Os achados na ordem de leitura e quantos processos têm a pessoa como ré. `_parte` diz de que
+     * parte do veredito o achado é; sai antes da resposta.
+     *
+     * @return array{0: list<array>, 1: int}
+     */
     private function achados(array $lidas, Collection $resultados): array
     {
         $achados = $processos = $lidos = [];
@@ -163,7 +179,8 @@ final class ResultadoPorPessoa
             $base = ['chave' => $chave, 'assunto' => $assunto, 'nome' => $r['nome'], 'orgao' => $r['orgao'], 'logo' => $r['logo'],
                 'data' => substr((string) ($h['consultado_em'] ?? ''), 0, 10) ?: null, 'resultado_id' => $h['resultado_id']];
             if ($r['estado'] === 'Consta') {
-                $achados[] = $base + ['titulo' => $r['fato'], 'frase' => $r['frase'], 'selo' => $r['estado'], 'tom' => 'restricao', 'ref' => null];
+                $achados[] = $base + ['titulo' => $r['fato'], 'frase' => $r['frase'], 'selo' => $r['estado'], 'tom' => 'restricao', 'ref' => null,
+                    '_parte' => 'consta:'.$assunto];
 
                 continue;
             }
@@ -175,7 +192,7 @@ final class ResultadoPorPessoa
                         'frase' => implode(', ', array_filter([$campo('tribunal') ?: strtoupper(Str::before($chave, '_')), $campo('orgao_julgador', 'orgao', 'vara')])),
                         'selo' => 'Parte ré', 'tom' => 'alerta',
                         'data' => TextoComprovante::data($campo('data_distribuicao', 'distribuicao', 'data_ajuizamento')),
-                        'ref' => $campo('numero_cnj', 'cnj', 'numero') ?: null] + $base;
+                        'ref' => $campo('numero_cnj', 'cnj', 'numero') ?: null, '_parte' => 'reu'] + $base;
                 }
             } elseif (in_array($assunto, ['imoveis', 'veiculos'], true)) {
                 foreach ($itens as $item) {
@@ -191,7 +208,7 @@ final class ResultadoPorPessoa
                             ? ['campo' => 'placa', 'valor' => $placa, 'extra' => ['modelo' => $item['modelo'] ?? $item['marca_modelo'] ?? null]]
                             : ['campo' => 'matricula', 'valor' => $matricula, 'extra' => ['cartorio' => $item['cartorio'] ?? null, 'uf' => $item['uf'] ?? null]])
                             ?? $r['fato'],
-                        'frase' => $r['frase'], 'selo' => $restricao, 'tom' => 'alerta', 'ref' => ($placa ?: $matricula) ?: null,
+                        'frase' => $r['frase'], 'selo' => $restricao, 'tom' => 'alerta', 'ref' => ($placa ?: $matricula) ?: null, '_parte' => 'bem',
                     ];
                 }
             }
@@ -201,7 +218,8 @@ final class ResultadoPorPessoa
                 $leitura = $resultado ? $this->matricula->ler($resultado, app(AccountContext::class)) : null;
                 if ($onus = $leitura['onus'] ?? []) {
                     $achados[] = $base + ['titulo' => implode(', ', array_unique(array_column($onus, 'tipo'))),
-                        'frase' => (string) ($leitura['cartorio'] ?? ''), 'selo' => 'Ônus', 'tom' => 'alerta', 'ref' => $leitura['matricula'] ?? null];
+                        'frase' => (string) ($leitura['cartorio'] ?? ''), 'selo' => 'Ônus', 'tom' => 'alerta', 'ref' => $leitura['matricula'] ?? null,
+                        '_parte' => 'onus'];
                 }
             }
         }
@@ -210,7 +228,7 @@ final class ResultadoPorPessoa
             $resto = $reu - self::PROCESSOS_MAX;
             $primeiro = $processos[self::PROCESSOS_MAX];
             $processos = array_slice($processos, 0, self::PROCESSOS_MAX);
-            $processos[] = Arr::only($primeiro, ['chave', 'assunto', 'nome', 'orgao', 'logo', 'resultado_id']) + [
+            $processos[] = Arr::only($primeiro, ['chave', 'assunto', 'nome', 'orgao', 'logo', 'resultado_id', '_parte']) + [
                 'titulo' => 'E mais '.self::contar($resto, 'processo', 'processos'), 'frase' => '', 'selo' => null, 'tom' => 'alerta',
                 'data' => null, 'ref' => null, 'mais' => $resto,
             ];
@@ -225,9 +243,15 @@ final class ResultadoPorPessoa
 
     private function veredito(array $achados, int $reu, int $fontes, int $semResposta): string
     {
+        $bens = count(array_filter($achados, fn ($a) => $a['_parte'] === 'bem'));
         $partes = [];
         foreach ($achados as $a) {
-            $partes[$a['assunto']] ??= $a['assunto'] === 'processos' ? 'Parte ré em '.self::contar($reu, 'processo', 'processos') : $a['titulo'];
+            $partes[$a['_parte']] ??= match ($a['_parte']) {
+                'reu' => 'Parte ré em '.self::contar($reu, 'processo', 'processos'),
+                'bem' => self::contar($bens, 'bem com restrição', 'bens com restrição'),
+                'onus' => 'Matrícula com ônus',
+                default => $a['titulo'],
+            };
         }
         if ($partes) {
             $partes = array_slice(array_values($partes), 0, 2);
@@ -297,16 +321,19 @@ final class ResultadoPorPessoa
         return null;
     }
 
-    /** Cabeçalho do alvo que não é pessoa: matrícula e cartório, placa ou CAR do contexto do alvo. */
+    /** Cabeçalho do alvo que não é pessoa: matrícula e cartório, placa, telefone, e-mail ou CAR do contexto do alvo. */
     private function rotulo(ConsultaResultado $r): string
     {
         $contexto = (array) $r->getDado('_alvo_contexto', []);
         $cartorio = trim((string) ($contexto['imovel_cartorio'] ?? ''));
+        $texto = fn (string $campo) => is_scalar($contexto[$campo] ?? null) ? trim((string) $contexto[$campo]) : '';
 
-        return AchadoEstudio::daBusca(['campo' => 'matricula', 'valor' => $contexto['imovel_matricula'] ?? null,
+        return AchadoEstudio::daBusca(['campo' => 'matricula', 'valor' => $contexto['imovel_matricula'] ?? $contexto['matricula'] ?? null,
             'extra' => ['cartorio' => ctype_digit($cartorio) ? $cartorio.'º RI' : $cartorio, 'uf' => $contexto['imovel_uf'] ?? null]])
             ?? AchadoEstudio::daBusca(['campo' => 'placa', 'valor' => $contexto['placa'] ?? null])
-            ?? (filled($contexto['car'] ?? null) ? 'CAR '.$contexto['car'] : null)
+            ?? ($texto('telefone') !== '' ? 'Telefone '.TelefoneBr::formatar($texto('telefone')) : null)
+            ?? ($texto('email') !== '' ? 'E-mail '.mb_strtolower($texto('email')) : null)
+            ?? ($texto('car') !== '' ? 'CAR '.$texto('car') : null)
             // Na empresa própria, o nome do contexto é a razão social da conta, não o alvo.
             ?? ($this->documento($r) === null && is_string($contexto['nome'] ?? null) && trim($contexto['nome']) !== '' ? trim($contexto['nome']) : null)
             ?? 'Alvo sem documento';
