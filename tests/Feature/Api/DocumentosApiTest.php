@@ -829,7 +829,18 @@ it('mapa pronto devolve o resumo por tema e o PDF; sem PDF, falha e devolve tudo
     $caminho = "comprovantes/{$owner->id}/mapa.pdf";
     Storage::disk('local')->put($caminho, '%PDF-1.4 mapa');
     $lote = loteDocumento($owner, 'mapa_propriedade', ['status_consulta' => 'SUCESSO', 'identificadores' => ['car' => CAR_MAPA_DOC],
-        'imovel' => ['car' => CAR_MAPA_DOC, 'area_sicar_ha' => 5534.2, 'area_calculada_ha' => 5531.9], 'parcial' => false,
+        'imovel' => ['car' => CAR_MAPA_DOC, 'municipio' => 'Jaborandi', 'area_sicar_ha' => 5534.2, 'area_calculada_ha' => 5531.9, 'resolucao_estimativa_ha' => 23.06,
+            'geometria' => ['type' => 'Polygon', 'coordinates' => [[[-45.837883049, -13.89767363], [-45.76468, -13.97635], [-45.79825, -14.0022], [-45.837883049, -13.89767363]]]]],
+        'parcial' => false,
+        'temas' => [
+            'credito' => ['total' => 1, 'valor_total' => 2929995, 'a_vencer' => 0, 'faltantes' => [], 'omitidas' => 0, 'camadas_selecionadas' => ['x'],
+                'feicoes' => [['banco' => 'BCO DO BRASIL S.A.', 'valor' => 2929995, 'vencimento' => '2021-07-15', 'geometria' => ['type' => 'Polygon', 'coordinates' => []]]]],
+            'prodes' => ['total' => 2, 'faltantes' => [], 'recortes' => [2008 => ['area_estimativa_ha' => 553.4, 'percentual_estimativa' => 10]], 'feicoes' => [
+                ['ano' => 2008, 'geometria' => ['type' => 'Polygon', 'coordinates' => [[[-45.8, -13.9], [-45.79, -13.9], [-45.79, -13.91], [-45.8, -13.9]]]]],
+                ['ano' => 2012, 'geometria' => ['type' => 'MultiPolygon', 'coordinates' => [[[[-45.81, -13.95], [-45.8, -13.95], [-45.8, -13.96], [-45.81, -13.95]]]]]]]],
+            'tema_inventado' => ['total' => 9],
+        ],
+        'pessoas' => ['total' => 0, 'lista' => [], 'faltantes' => [], 'omitidas' => 0],
         'resumo' => ['Embargo' => 'nenhum', 'Crédito rural com recurso público' => 'sim (2 operação(ões))'], 'comprovante_arquivo' => $caminho],
         ['billable' => false, 'status' => 'sucesso']);
 
@@ -838,6 +849,18 @@ it('mapa pronto devolve o resumo por tema e o PDF; sem PDF, falha e devolve tudo
         ->assertJsonPath('data.0.resultado.car', CAR_MAPA_DOC)->assertJsonPath('data.0.resultado.area_ha', 5534.2)
         ->assertJsonPath('data.0.resultado.resumo.1', ['tema' => 'Crédito rural com recurso público', 'texto' => 'sim (2 operação(ões))'])
         ->assertJsonPath('data.0.documento_url', "/v1/documentos/{$lote->id}/arquivo");
+
+    // A tela do parceiro: contorno arredondado, só as manchas depois de 2008 e os temas sem geometria.
+    $r = $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->json('data.0.resultado');
+    expect($r['uf'])->toBe('BA')->and($r['municipio'])->toBe('Jaborandi')->and($r['resolucao_ha'])->toBe(23.06)
+        ->and($r['contorno'][0])->toBe([-45.83788, -13.89767])->and($r['manchas'])->toHaveCount(1)
+        ->and($r['manchas'][0][0])->toBe([-45.81, -13.95])
+        ->and(array_keys($r['temas']))->toEqualCanonicalizing(['credito', 'prodes'])
+        ->and($r['temas']['credito'])->toMatchArray(['total' => 1, 'valor_total' => 2929995, 'a_vencer' => 0])
+        ->and($r['temas']['credito'])->not->toHaveKey('camadas_selecionadas')
+        ->and($r['temas']['credito']['itens'][0])->toBe(['banco' => 'BCO DO BRASIL S.A.', 'valor' => 2929995, 'vencimento' => '2021-07-15'])
+        ->and($r['temas']['prodes']['recortes'][2008]['area_estimativa_ha'])->toBe(553.4)
+        ->and($r['pessoas'])->toBe(['total' => 0, 'faltantes' => [], 'lista' => []]);
 
     $falhou = loteDocumento($owner, 'mapa_propriedade', ['status_consulta' => 'INDETERMINADO', 'mensagem' => ''], ['billable' => false, 'status' => 'indeterminado']);
     $this->getJson('/v1/documentos/'.$falhou->id, hDocumentos($t))->assertOk()

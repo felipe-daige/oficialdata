@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-24
+atualizado: 2026-12-25
 owner: Felipe
 tags: [plataforma, api, relatorios, ficha-do-imovel]
 ---
@@ -307,9 +307,19 @@ em `GET /v1/relatorios/opcoes`), e `cib` (`imovel{cib}` ou `imovel{municipio,uf,
   que o parceiro cobra do cliente dele; o lote abre a R$ 0, como todo documento da conta isenta (a Ficha não
   paga a OficialData). CAR fora do formato `UF-0000000-código` dá 422 "Confira o número do CAR...". O
   solicitante é opcional como no CIB, com a mesma ordem de documento; a UF do lote é a do CAR.
-  - `pronto` com o PDF nosso (comprovante em ficha, um bloco por tema). `resultado` traz `car`, `area_ha`,
-    `parcial` e `resumo[]` (`{tema, texto}`, na ordem da tela: "nenhum", "sim (...)" ou "não consultado: ...").
-    O detalhe (feições, operações de crédito, pessoas com CPF mascarado) só no PDF.
+  - `pronto` com o PDF nosso (comprovante em ficha, um bloco por tema). `resultado` traz `car`, `uf`,
+    `municipio` (nome do SICAR ou da cópia do Ibama, grafia do IBGE; nulo em mapa anterior a 25/12/2026),
+    `area_ha`, `parcial`, `resumo[]` (`{tema, texto}`: "nenhum", "sim (...)" ou "não consultado: ..."),
+    `consultado_em` e, desde 25/12/2026, o que a tela do parceiro desenha:
+    - `contorno`: anel externo do CAR, `[lon, lat]` com 5 casas (o polígono já vem simplificado a 500 pontos);
+    - `manchas[]`: anéis do desmatamento PRODES de 2009 em diante (marco de 22/07/2008), até 40; vêm inteiros, o
+      parceiro recorta pelo contorno;
+    - `resolucao_ha`: menor área que a estimativa mede;
+    - `temas{chave}`: os de `ConsultaMapaRural::TEMAS`, com `total`, `faltantes[]`, `area_estimativa_ha`,
+      `percentual_estimativa`, `abaixo_resolucao`, os extras do tema (`recortes` e `anos` do PRODES; `valor_total`,
+      `a_vencer`, `glebas_sem_detalhe`, `operacoes_sem_detalhe` do crédito) e `itens[]` (até 50, as feições sem a
+      geometria). A ordem das chaves não é garantida;
+    - `pessoas`: `total`, `faltantes[]` e `lista[]` (até 20, CPF mascarado), ou nulo.
   - Indeterminado (um tema fora do ar e nada achado) fecha sem PDF: `falhou`, `devolvido = preco`, nunca em
     conferência, motivo "Os órgãos públicos não responderam ao mapa da propriedade." quando a fonte não deu um.
 
@@ -617,6 +627,7 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
 
 ## Log
 
+- 25/12/2026 | Mapa: `uf`, `municipio`, `contorno`, `manchas`, `temas` e `pessoas` no resultado, para a tela da Ficha.
 - 24/12/2026 | `mapa-propriedade` nos documentos (mapa da propriedade rural pelo CAR, R$ 4,90), fonte já aberta.
 - 23/12/2026 | Fila própria para a emissão e as retomadas, CIB com solicitante opcional e limite configurável por conta.
 - 23/12/2026 | Teto diário com espera, retomada e avisos operacionais.
