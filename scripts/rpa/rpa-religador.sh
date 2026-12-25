@@ -45,6 +45,8 @@ ATENDENTES=(
   "mte|/dados/app/private/rpa/mte/status.json|120|/estado/chromes/ecnpj/perfil|docker/rpa/ferramentas/mte-atendente.sh"
   # CIB do imóvel (Receita, Sinter) no Chrome próprio :98 (22/12/2026); reloga sozinho quando chega pedido.
   "cib|/dados/app/private/rpa/cib/status.json|120|/estado/chromes/cib/perfil|docker/rpa/ferramentas/cib-atendente.sh"
+  # CCIR do Incra (25/12/2026): Chrome honesto novo por pedido, sem sessão; não depende de Chrome compartilhado.
+  "ccir|/dados/app/private/rpa/ccir/status.json|120|-|docker/rpa/ferramentas/ccir-atendente.sh"
 )
 
 # decidir <idade_s|ausente> <max_s> <chrome_vivo: 1|0|-> <segundos_desde_ultima_tentativa>

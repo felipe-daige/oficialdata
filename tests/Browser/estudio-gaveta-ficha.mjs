@@ -288,6 +288,14 @@ async function cenario(width) {
     await page.click("[data-judicial='0']");
     await conferir(pj, tjsp, "Processos");
     await fechar();
+    // Completar a categoria: a CND já vem marcada com a região do endereço da ficha.
+    await page.locator('[data-completar="Regularidade Fiscal e Trabalhista"]').click();
+    await g.locator("#direct").waitFor();
+    for (const fonte of regional) assert.equal(await g.locator(`.op[data-fonte=${fonte}]`).getAttribute("aria-pressed"), "true", fonte);
+    assert.equal(await g.locator("#alvo-0-uf").inputValue(), "RJ");
+    assert.equal(await g.locator("#alvo-0-municipio").inputValue(), "Rio de Janeiro");
+    await g.locator('[data-a="close"]').click();
+    await g.waitFor({ state: "detached" });
     for (const fonte of regional) {
         await page.locator(`#pfPlaces [data-consultar=${fonte}]`).click();
         await conferir(pj, [fonte], "Certidões");

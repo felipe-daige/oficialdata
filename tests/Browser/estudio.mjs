@@ -455,7 +455,7 @@ try {
             const copy = p.locator(".vDocument button");
             assert.equal(await copy.getAttribute("aria-label"), type === "PJ" ? "Copiar CNPJ" : "Copiar CPF");
             assert.equal(await copy.innerText(), "");
-            assert.equal(await p.locator(".vTags svg").count(), 0);
+            assert.equal(await p.locator(".vTags svg").count(), await p.locator(".vTags [data-falta]").count());
             await conferirCor(avatar, "var(--icone-bloco)");
             await conferirCor(avatar, "var(--icone-bloco-fundo)", "backgroundColor");
             await conferirCor(p.locator(".vDocument b"), "var(--tinta, var(--t))");
@@ -1675,9 +1675,10 @@ try {
         assert.equal(await p.locator("[data-preset=cadastro_quod] a").count(), 0);
         await p.locator('[data-preset=protestos] button[data-consultar=protestos]').waitFor();
         await p.locator('[data-preset=tjsp_eproc_distribuicao_primeiro_grau] button[data-consultar=tjsp_eproc_distribuicao_primeiro_grau]').waitFor();
-        assert.match(await p.locator(".vTags").innerText(), /Situação Não Consultada/);
-        assert.equal(await p.locator(".vTags button[data-check]").count(), 2);
-        assert.equal(await p.locator(".vTags svg").count(), 0);
+        assert.deepEqual(await p.locator(".vTags [data-falta]").evaluateAll(bs => bs.map(b => [b.innerText.trim(), b.ariaLabel])), [
+            ["Situação do CPF", "Situação Não Consultada. Consultar Situação do CPF"], ["Óbito", "Óbito Não Informado. Consultar Óbito"]]);
+        assert.equal(await p.locator(".pfIdentity .vTags button[data-check]").count(), 2);
+        assert.equal(await p.locator(".vTags svg").count(), 2);
         await p.click('[data-check="cadastro"]');
         await p.locator(".gaveta [data-resultado=cadastro_pf]").waitFor();
         await p.locator(".gaveta .op:disabled").waitFor();

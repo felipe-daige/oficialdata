@@ -7,6 +7,7 @@ tags: [backlog]
 
 - [ ] 25/12/2026 | [Resumo do Caso ao vivo](produtos/investigacao/README.md#log-de-progresso): leitura, linha completa, visto por pessoa e valor da dívida prontos no servidor; falta a tela.
 - [x] 25/12/2026 | [Cartão clicável no histórico de Consultas do Estúdio](produtos/investigacao/README.md#log-de-progresso), com os atalhos preservados.
+- [x] 25/12/2026 | [CCIR por robô próprio](provedores/incra/ccir.md): `sncr_ccir_direta` liberada, tela pública do SNCR, PDF oficial; a revenda está desligada.
 - [ ] 25/12/2026 | [Admin novo do zero, entregas 2 a 4](produtos/admin/README.md#admin-novo-do-zero): Consultas, Dinheiro e Fontes; Ofertas e Sistema; apagar o admin antigo com redirecionamentos.
 - [ ] 25/12/2026 | [Posso comprar esta terra?](produtos/relatorios/terra-comprar.md) com motor, API e PDF na OficialData. Vitrine, pedido e tela seguem no PR da Ficha.
 - [x] 25/12/2026 | [Cartório da parcela do SIGEF pelo CNS](provedores/cnj/README.md#serventia-por-cns-justiça-aberta-público--25122026), pela API pública do Justiça Aberta, para o "Pedir" da matrícula na Ficha.
