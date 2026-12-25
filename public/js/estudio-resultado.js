@@ -166,31 +166,42 @@
   }
   EstudioTela.definir("resultado:fonte", FolhaFonte);
 
-  // O próximo passo lê o recorte de cada família (LoteEstudio da pessoa). A família que respondeu
-  // sem nada entra como "Nada Encontrado", para a alternativa da regra.
-  function resultadosDe(d) {
-    const vazias = new Set((d.resumo?.sem_resultados || []).map(v => v.familia));
+  // O próximo passo recebe as famílias que a pessoa de fato consultou, lidas das fontes do
+  // próprio resultado, como o pacote do lote (estudio-pacote.js). A família só "veio vazia"
+  // quando todas as suas fontes responderam sem nada; fonte fora do ar ou sem emissão impede.
+  const limpas = new Set(["Não Encontrado", "Nada Consta"]);
+  function resultadosDe(pessoa, d, familias) {
+    const tipo = pessoa.pj ? "PJ" : "PF";
+    const grupos = new Map();
+    for (const f of pessoa.assuntos.flatMap(a => a.fontes)) {
+      // A Base Privada entra no pacote pelos Vínculos, como em FamiliasLoteEstudio::VINCULOS.
+      const familia = f.chave === "investigativa_cpf" ? "vinculos" : familias.familiaDoCatalogo(f.chave, tipo);
+      if (!familia) continue;
+      if (!grupos.has(familia)) grupos.set(familia, []);
+      grupos.get(familia).push(f);
+    }
     const cheia = lista => Array.isArray(lista) && lista.length > 0;
-    const { bens: b = {}, vinculos: v = {}, credito: c = {}, resumo: r = {} } = d;
-    const certidoes = cheia(d.certidoes), dividas = cheia(d.dividas), processos = cheia(d.processos);
-    const bens = [b.imoveis, b.empresas, b.veiculos].some(cheia);
-    const vinculos = [v.socios, v.empresas, v.parentes, v.pistas].some(cheia) || !!v.empresa;
-    const credito = ["score", "renda", "cpf_situacao", "obito"].some(k => c[k]);
-    return [
-      ["certidoes", certidoes, certidoes ? d.certidoes.every(x => x.estado === "negativa") : vazias.has("certidoes")],
-      ["dividas", dividas, dividas && d.dividas.every(x => x.nada)],
-      ["bens", bens, !bens && vazias.has("bens")],
-      ["vinculos", vinculos, !vinculos && vazias.has("vinculos")],
-      ["credito", credito, !credito && vazias.has("credito")],
-      ["processos", processos, !processos && r.previstas > 0 && r.feitas === r.previstas && !cheia(r.falhas)],
-      ["localizar", cheia(d.contatos), false],
-      ["matricula", !!d.matricula, false],
-    ].filter(([, tem, nada]) => tem || nada).map(([familia, , nada]) => ({
-      familia, dados: { final: true, detalhe: d, fontes: nada ? [{ texto: "Nada Encontrado" }] : [] },
-    }));
+    const r = d.resumo || {};
+    return [...grupos].map(([familia, fontes]) => {
+      const chaves = fontes.map(f => f.chave);
+      const textos = fontes.map(f => ({ chave: f.chave, texto: limpas.has(f.estado) ? "Nada Encontrado" : f.estado }));
+      // Tribunal que falhou ou ficou inconclusivo dentro da busca de processos também impede o vazio.
+      if (familia === "processos" && (cheia(r.falhas) || cheia(r.inconclusivos) || r.feitas < r.previstas))
+        textos.push({ texto: "Inconclusivo" });
+      const recorte = { ...r, sem_resultados: (r.sem_resultados || []).filter(v => v.familia === familia) };
+      const detalhe = { ...d, resumo: recorte };
+      if (familia === "localizar") {
+        // Os contatos da Base Privada são dos Vínculos, e não contam como Onde Encontrar.
+        detalhe.contatos = (d.contatos || []).filter(c => !c.fonte || chaves.includes(c.fonte));
+        for (const tipoContato of ["endereco", "telefone", "email"])
+          recorte[tipoContato + "s"] = detalhe.contatos.filter(c => c.tipo === tipoContato).length;
+      }
+      return { familia, dados: { final: !fontes.some(f => f.estado === "Em Andamento"),
+        erro: fontes.every(f => f.estado === "Fora do Ar"), detalhe, fontes: textos } };
+    });
   }
 
-  window.estudioResultado = function ({ gaveta, icone, api, proximoPasso, abrirFonte, novaConsulta }) {
+  window.estudioResultado = function ({ gaveta, icone, api, familias, proximoPasso, abrirFonte, novaConsulta, toast = () => {} }) {
     const chaveValida = /^[pdr]:[0-9A-Za-z]+$/;
     const comprovanteValido = /^\/app\/consulta\/resultado\/\d+\/comprovante\/[\w-]+$/;
     let vez = 0, ativo = null, sequencia = 0;
@@ -233,7 +244,8 @@
         const dados = await api("/consultas/lote/" + id + "/resultado");
         if (minha !== vez || !espera.isConnected) return;
         if (!valido(dados, id)) throw Error("Resultado inválido");
-        const estado = { id, dados, voltar: opcoes.voltar, sugestoes: new Map() };
+        const casoId = Number.isSafeInteger(opcoes.casoId) && opcoes.casoId > 0 ? opcoes.casoId : undefined;
+        const estado = { id, dados, voltar: opcoes.voltar, casoId, sugestoes: new Map() };
         const pessoa = pessoaDe(estado, opcoes.pessoa) ||
           (opcoes.fonte && dados.pessoas.find(p => fonteDe(p, opcoes.fonte))) || dados.pessoas[0];
         mostrar(estado, pessoa.chave);
@@ -413,13 +425,54 @@
         pe: acoes.childElementCount ? acoes : null, voltar });
     }
 
+    // O PDF vem por fetch e sai como download, sem trocar a página: a gaveta continua aberta.
+    // Lote grande é montado na fila (202) e erro ou limite de pedidos (429) vira aviso.
+    const sobrecarga = "Muitos pedidos seguidos. Aguarde um minuto e tente novamente.";
+    function baixavel(a, { inicio, falha, nome }) {
+      a.addEventListener("click", async e => {
+        if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        if (a.getAttribute("aria-busy") === "true") return;
+        a.setAttribute("aria-busy", "true");
+        toast(inicio);
+        try {
+          const r = await fetch(a.href, { cache: "no-store", headers: { Accept: "application/json, application/pdf", "X-Requested-With": "XMLHttpRequest" } });
+          if (r.status === 202) {
+            const aviso = new DOMParser().parseFromString(await r.text(), "text/html").querySelector("[data-aviso-download]");
+            toast(aviso?.textContent.trim() || "O PDF está sendo montado. Ele fica em Meus Arquivos em alguns minutos.");
+            return;
+          }
+          if (r.status === 429) return toast(sobrecarga);
+          if (r.status === 400) {
+            const corpo = await r.json().catch(() => null);
+            return toast(typeof corpo?.message === "string" && corpo.message ? corpo.message : falha);
+          }
+          if (!r.ok || !(r.headers.get("Content-Type") || "").includes("application/pdf")) return toast(falha);
+          const salvar = Object.assign(document.createElement("a"), {
+            href: URL.createObjectURL(await r.blob()),
+            download: (r.headers.get("Content-Disposition") || "").match(/filename="([^"]+)"/)?.[1] || nome,
+          });
+          salvar.click();
+          setTimeout(() => URL.revokeObjectURL(salvar.href), 1000);
+        } catch {
+          toast(falha);
+        } finally {
+          a.removeAttribute("aria-busy");
+        }
+      });
+      return a;
+    }
+
     function rodape(estado, pessoa) {
       const caixa = elemento("div", "rp rpRodape");
       const menu = elemento("div", "rpMenu");
       menu.id = "rpMenu" + ++sequencia;
       menu.hidden = true;
-      if (temFicha(pessoa)) menu.append(link("Gerar relatório", "/app/investigacao/estudio/ficha/" + pessoa.pessoa_id + "/pdf", "", "report"));
-      menu.append(link("Baixar comprovantes", "/app/consulta/lote/" + estado.id + "/baixar", "", "download"),
+      if (temFicha(pessoa)) menu.append(baixavel(link("Gerar relatório", "/app/investigacao/estudio/ficha/" + pessoa.pessoa_id + "/pdf", "", "report"), {
+        inicio: "Gerando o relatório.", falha: "Não foi possível gerar o relatório. Tente novamente.", nome: "ficha.pdf" }));
+      menu.append(baixavel(link("Baixar comprovantes", "/app/consulta/lote/" + estado.id + "/baixar", "", "download"), {
+        inicio: "Preparando os comprovantes.", falha: "Não foi possível baixar os comprovantes. Tente novamente.",
+        nome: "resultado_lote_" + estado.id + ".pdf" }),
         link("Abrir página antiga", "/app/consulta/lote/" + estado.id + "?antiga=1", "", "expandir"));
       const botoes = elemento("div", "rpBotoes");
       if (novaConsulta) {
@@ -464,7 +517,7 @@
       ancora.hidden = true;
       caixa.append(ancora);
       estado.sugestoes.set(pessoa.chave, caixa);
-      if (proximoPasso && temFicha(pessoa)) sugerir(estado, pessoa, ancora);
+      if (proximoPasso && familias && temFicha(pessoa)) sugerir(estado, pessoa, ancora);
       return caixa;
     }
 
@@ -475,13 +528,14 @@
         const detalhe = await api("/consultas/lote/" + estado.id + "/pessoa/" + pessoa.chave);
         if (!vivo() || !detalhe || typeof detalhe !== "object") return;
         await proximoPasso({
-          resultados: resultadosDe(detalhe), motivo: detalhe.motivo, atual: vivo, acoes: ancora, limite: 1,
+          resultados: resultadosDe(pessoa, detalhe, familias), motivo: detalhe.motivo, atual: vivo, acoes: ancora, limite: 1,
           async ficha(id = pessoa.pessoa_id) {
             if (id !== pessoa.pessoa_id) return;
             const ficha = await api("/ficha/" + id);
             if (ficha?.p?.id !== id || !ficha.p.documento) return;
             if (pessoa.documento && doc(ficha.p.documento) !== doc(pessoa.documento)) return;
-            return ficha;
+            // O passo pedido daqui entra no caso de onde a consulta saiu, como no resultado do lote.
+            return estado.casoId ? { ...ficha, p: { ...ficha.p, casoId: estado.casoId } } : ficha;
           },
           sair() { /* O resultado continua no lote. O Voltar da próxima tela o reabre. */ },
           voltar: () => mostrar(estado, pessoa.chave),

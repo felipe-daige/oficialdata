@@ -9,8 +9,9 @@ const dados = amostras();
 const base = "/app/investigacao/estudio";
 const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
     .replace(/{{.*?}}/g, "test").replace('data-saldo="test"', 'data-saldo="150"');
-const capturas = ".superpowers/sdd/2026-12-25-resultado-na-gaveta/capturas";
-mkdirSync(capturas, { recursive: true });
+// Capturas só com ESTUDIO_CAPTURAS=<pasta>, como em estudio-familias-telas.mjs.
+const capturas = process.env.ESTUDIO_CAPTURAS;
+if (capturas) mkdirSync(capturas, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 
 const fonte = (chave, nome, orgao, logo, estado, tom, fato, extra = {}) => ({
@@ -93,10 +94,10 @@ const rafael = {
     assuntos: [
         { chave: "dividas", titulo: "Dívidas", fontes: [pgfnLimpa] },
         { chave: "protestos", titulo: "Protestos", fontes: [protestoLimpo] },
-        { chave: "certidoes", titulo: "Certidões", fontes: [cndFederal, cndt, civel] },
+        { chave: "certidoes", titulo: "Certidões", fontes: [cndFederal, cndt, { ...civel, estado: "Fora do Ar", tom: "neutro", fato: "Fora do Ar" }] },
         { chave: "processos", titulo: "Processos", fontes: [processosTjsp("Não Encontrado", "neutro", "Não Encontrado")] },
     ],
-    contagem: { fontes: 6, achados: 0, sem_resposta: 0 },
+    contagem: { fontes: 6, achados: 0, sem_resposta: 1 },
 };
 const lote = (id, pessoas, manchete) => {
     const fontes = pessoas.reduce((n, p) => n + p.contagem.fontes, 0);
@@ -121,10 +122,23 @@ const placa = {
         "Encontrado", "info", "1 Veículo", { itens: ["ABC1D23, Fiat Argo, 2021"] })] }],
     contagem: { fontes: 1, achados: 0, sem_resposta: 0 },
 };
+// Base Privada sozinha é Vínculos; com o Cadastro Quod vazio, Onde Encontrar veio vazio.
+const privada = fonte("investigativa_cpf", "Base Privada", "Base Comercial", null, "Encontrado", "info", "2 Contatos");
+const quodVazio = fonte("cadastro_quod", "Cadastro Quod", "Base Comercial", null, "Não Encontrado", "neutro", "Não Encontrado");
+const contatosPrivada = [{ tipo: "telefone", valor: "11987654321", fonte: "investigativa_cpf" },
+    { tipo: "email", valor: "paulo@example.com", fonte: "investigativa_cpf" }];
+const alvoContatos = (id, nome, fontes) => ({
+    chave: "p:" + id, pessoa_id: id, documento: id === 520 ? "86288366757" : "24843803483", pj: false, nome, rotulo: null,
+    nivel: "limpo", veredito: "Nada de atenção nas " + fontes.length + " fontes", achados: [],
+    assuntos: [{ chave: "onde", titulo: "Onde Encontrar", fontes }], contagem: { fontes: fontes.length, achados: 0, sem_resposta: 0 },
+});
+const paulo = alvoContatos(520, "Paulo Henrique Dias", [privada]);
+const lucia = alvoContatos(521, "Lúcia Tavares", [quodVazio, privada]);
 const lotes = {
     1284: lote(1284, [mariana, empresa, rafael], "4 pontos de atenção"),
     1300: lote(1300, oito, "2 pontos de atenção"),
     1310: lote(1310, [placa], "Nada de atenção"),
+    1320: lote(1320, [paulo, lucia], "Nada de atenção"),
 };
 
 // O recorte de LoteEstudio para uma pessoa: o que o próximo passo lê.
@@ -149,14 +163,19 @@ const detalhes = {
     }),
     "p:502": detalhe({ dividas: [{ fonte: "pgfn_devedores", credor: "PGFN", valor: 18900 }] }),
     "p:503": detalhe({ certidoes: [{ chave: "cnd_federal", estado: "negativa" }] }),
+    "p:520": detalhe({ contatos: contatosPrivada }),
+    "p:521": detalhe({ contatos: contatosPrivada }),
 };
+// Uma busca de tribunal inconclusiva impede o "processos veio vazio" de Rafael.
+detalhes["p:503"].resumo = { ...detalhes["p:503"].resumo, previstas: 1, feitas: 1,
+    inconclusivos: [{ fonte: "busca_processual_nacional", sigla: "TJBA", grau: 1 }] };
 for (const p of oito) detalhes[p.chave] = detalhe();
-const fichas = Object.fromEntries([mariana, empresa, rafael, ...oito].map(p => [p.pessoa_id, { p: { id: p.pessoa_id, documento: p.documento, nome: p.nome } }]));
+const fichas = Object.fromEntries([mariana, empresa, rafael, ...oito, paulo, lucia].map(p => [p.pessoa_id, { p: { id: p.pessoa_id, documento: p.documento, nome: p.nome } }]));
 
 async function testar(width, tema) {
     const height = width === 390 ? 844 : 900, celular = width === 390, nome = `${width}x${height}-${tema}`;
     const p = await browser.newPage({ viewport: { width, height }, hasTouch: celular, reducedMotion: "reduce", locale: "pt-BR" });
-    const erros = [];
+    const erros = [], downloads = { lote: 0, ficha: 0 };
     p.setDefaultTimeout(15000);
     p.on("pageerror", e => erros.push(e.message));
     await p.route("**/*", route => {
@@ -175,6 +194,17 @@ async function testar(width, tema) {
         if (resultado) return lotes[resultado[1]] ? json(lotes[resultado[1]]) : route.fulfill({ status: 404, json: { message: "Não encontrado" } });
         const pessoa = pathname.match(/^\/app\/investigacao\/estudio\/consultas\/lote\/\d+\/pessoa\/([pdr]:\w+)$/);
         if (pessoa && detalhes[pessoa[1]]) return json(detalhes[pessoa[1]]);
+        const pdf = (nome) => route.fulfill({ status: 200, body: "%PDF-1.4 teste", headers: {
+            "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${nome}"` } });
+        if (pathname === "/app/consulta/lote/1284/baixar") {
+            const vez = downloads.lote++;
+            if (vez === 0) return pdf("resultado_lote_1284.pdf");
+            if (vez === 1) return route.fulfill({ status: 202, contentType: "text/html",
+                body: "<p data-aviso-download>O PDF deste lote está sendo montado. Ele fica em Meus Arquivos em alguns minutos.</p>" });
+            return route.fulfill({ status: 429, json: { message: "Too Many Attempts." } });
+        }
+        if (pathname === base + "/ficha/501/pdf")
+            return downloads.ficha++ ? route.fulfill({ status: 429, json: { message: "Too Many Attempts." } }) : pdf("ficha-pessoa-39053344705.pdf");
         const ficha = pathname.match(/^\/app\/investigacao\/estudio\/ficha\/(\d+)$/);
         if (ficha && fichas[ficha[1]]) return json(fichas[ficha[1]]);
         erros.push("Rota inesperada " + pathname);
@@ -182,6 +212,7 @@ async function testar(width, tema) {
     });
     const g = p.locator("dialog.gaveta[open]");
     const fotografar = async etapa => {
+        if (!capturas) return;
         await p.evaluate(() => document.fonts.ready);
         await p.screenshot({ path: `${capturas}/${etapa}-${nome}.png`, animations: "disabled" });
     };
@@ -221,19 +252,26 @@ async function testar(width, tema) {
                 if (!r.ok) throw Error("HTTP " + r.status);
                 return r.json();
             };
-            window.chamadas = { proximo: [], fonte: [], nova: [] };
+            window.chamadas = { proximo: [], fonte: [], nova: [], avisos: [] };
+            const familias = window.estudioFamilias({ api, gaveta: window.EstudioGaveta, icone, icon: window.iconeEstudio,
+                esc: s => s, fmt: s => s });
             window.resultadoEstudio = window.estudioResultado({
-                gaveta: window.EstudioGaveta, icone, api,
+                gaveta: window.EstudioGaveta, icone, api, familias, toast: msg => window.chamadas.avisos.push(msg),
                 novaConsulta: pessoa => window.chamadas.nova.push(pessoa.chave),
                 abrirFonte: info => {
                     window.chamadas.fonte.push({ id: info.id, pessoa: info.pessoa, fonte: info.fonte, unicaPessoa: info.unicaPessoa });
                     info.folha();
                 },
                 async proximoPasso(o) {
-                    const registro = { familias: o.resultados.map(r => r.familia), motivo: o.motivo, limite: o.limite,
-                        processos: o.resultados.find(r => r.familia === "processos")?.dados.detalhe.processos.length };
+                    const vazia = r => r.dados.fontes.length > 0 && r.dados.fontes.every(f => f.texto === "Nada Encontrado");
+                    const registro = { familias: o.resultados.map(r => r.familia).sort(), motivo: o.motivo, limite: o.limite,
+                        vazias: o.resultados.filter(r => r.dados.final && !r.dados.erro && vazia(r)).map(r => r.familia).sort(),
+                        processos: o.resultados.find(r => r.familia === "processos")?.dados.detalhe.processos.length,
+                        contatos: o.resultados.find(r => r.familia === "localizar")?.dados.detalhe.contatos.length };
                     window.chamadas.proximo.push(registro);
-                    registro.ficha = (await o.ficha())?.p.id ?? null;
+                    const ficha = await o.ficha();
+                    registro.ficha = ficha?.p.id ?? null;
+                    registro.caso = ficha?.p.casoId ?? null;
                     registro.outra = (await o.ficha(999999)) ?? null;
                     if (!o.atual()) return;
                     const card = document.createElement("aside");
@@ -274,7 +312,10 @@ async function testar(width, tema) {
         }));
         let registro = (await chamadas()).proximo;
         assert.equal(registro.length, 1);
-        assert.deepEqual(registro[0].familias.sort(), ["certidoes", "dividas", "processos"]);
+        // Famílias das fontes da própria pessoa. A matrícula em andamento conta, mas não decide.
+        assert.deepEqual(registro[0].familias, ["bens", "certidoes", "dividas", "matricula", "processos"]);
+        assert.deepEqual(registro[0].vazias, ["certidoes"]);
+        assert.equal(registro[0].caso, null, "Sem caso, o passo não leva caso");
         assert.equal(registro[0].processos, 2);
         assert.equal(registro[0].ficha, 501);
         assert.equal(registro[0].outra, null);
@@ -316,7 +357,29 @@ async function testar(width, tema) {
         assert.equal(await menu.getByRole("link", { name: "Abrir página antiga" }).getAttribute("href"), "/app/consulta/lote/1284?antiga=1");
         await conferirTela("menu " + nome);
         await fotografar("menu");
+        // Os PDFs saem por download e a gaveta fica aberta: pronto, na fila (202) ou limite (429).
+        const endereco = p.url();
+        const baixarComprovantes = async () => {
+            if (!(await menu.isVisible())) await mais.click();
+            await menu.getByRole("link", { name: "Baixar comprovantes" }).click();
+        };
+        let [arquivo] = await Promise.all([p.waitForEvent("download"), baixarComprovantes()]);
+        assert.equal(arquivo.suggestedFilename(), "resultado_lote_1284.pdf");
+        assert.equal(await menu.isVisible(), false, "O menu fecha depois da escolha");
+        await baixarComprovantes();
+        await p.waitForFunction(() => window.chamadas.avisos.some(a => a.includes("sendo montado")));
+        await baixarComprovantes();
+        await p.waitForFunction(() => window.chamadas.avisos.includes("Muitos pedidos seguidos. Aguarde um minuto e tente novamente."));
         await mais.click();
+        [arquivo] = await Promise.all([p.waitForEvent("download"), menu.getByRole("link", { name: "Gerar relatório" }).click()]);
+        assert.equal(arquivo.suggestedFilename(), "ficha-pessoa-39053344705.pdf");
+        await mais.click();
+        await menu.getByRole("link", { name: "Gerar relatório" }).click();
+        await p.waitForFunction(() => window.chamadas.avisos.filter(a => a.startsWith("Muitos pedidos")).length === 2);
+        assert.deepEqual(downloads, { lote: 3, ficha: 2 });
+        assert.equal(p.url(), endereco, "Nenhum download troca a página");
+        assert.equal(await g.locator(".rpPessoa").count(), 1, "A gaveta continua com o resultado");
+        assert.ok((await chamadas()).avisos.includes("Gerando o relatório."));
         assert.equal(await menu.isVisible(), false);
         await rodape.getByRole("button", { name: "Nova Consulta" }).click();
         assert.deepEqual((await chamadas()).nova, ["p:501"]);
@@ -342,6 +405,11 @@ async function testar(width, tema) {
         registro = (await chamadas()).proximo;
         assert.equal(registro.length, 3, "Uma chamada por pessoa aberta");
         assert.deepEqual(registro.map(r => r.ficha), [501, 502, 503]);
+        // Sem Emissão na CND Federal da empresa e certidão fora do ar de Rafael impedem o "veio vazio".
+        assert.deepEqual(registro[1].familias, ["certidoes", "dividas", "vinculos"]);
+        assert.deepEqual(registro[1].vazias, []);
+        assert.deepEqual(registro[2].familias, ["certidoes", "dividas", "processos"]);
+        assert.deepEqual(registro[2].vazias, ["dividas"], "Fonte fora do ar e tribunal inconclusivo não são vazio");
 
         // Achado e fonte abrem o detalhe; o Voltar devolve a mesma pessoa.
         await g.locator(".rpAchado").first().click();
@@ -418,6 +486,22 @@ async function testar(width, tema) {
         await g.locator(".rpFolha").waitFor();
         assert.equal(await g.locator(".pe").getByRole("link", { name: "Ver na ficha" }).count(), 0);
         assert.equal((await chamadas()).proximo.length, antes, "Sem ficha não há próximo passo");
+
+        // Base Privada é Vínculos: sem Onde Encontrar para Paulo. Lúcia tem o Quod vazio e os contatos
+        // da Base Privada não contam nele. O caso de origem segue no passo.
+        const jaFeitas = (await chamadas()).proximo.length;
+        await p.evaluate(() => window.resultadoEstudio.abrir(1320, { casoId: 77 }));
+        await g.locator(".rpPessoa").waitFor();
+        await p.waitForFunction(n => window.chamadas.proximo.length === n + 1 && "caso" in window.chamadas.proximo.at(-1), jaFeitas);
+        await g.locator(".rpFicha").nth(1).click();
+        await p.waitForFunction(n => window.chamadas.proximo.length === n + 2 && "caso" in window.chamadas.proximo.at(-1), jaFeitas);
+        const [doPaulo, daLucia] = (await chamadas()).proximo.slice(jaFeitas);
+        assert.deepEqual(doPaulo.familias, ["vinculos"]);
+        assert.equal(doPaulo.contatos, undefined);
+        assert.deepEqual(daLucia.familias, ["localizar", "vinculos"]);
+        assert.deepEqual(daLucia.vazias, ["localizar"]);
+        assert.equal(daLucia.contatos, 0, "Contatos da Base Privada ficam fora de Onde Encontrar");
+        assert.deepEqual([doPaulo.caso, daLucia.caso], [77, 77]);
 
         // Lote inexistente ou de outra conta.
         await p.evaluate(() => window.resultadoEstudio.abrir(999));
