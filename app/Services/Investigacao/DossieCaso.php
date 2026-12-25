@@ -61,13 +61,14 @@ final class DossieCaso
     public function __construct(private EnderecoMaisProvavel $enderecos) {}
 
     /**
-     * @param  array<string,mixed>|null  $leitura  Texto conferido da IA, com `revisada` quando alguém revisou.
-     * @return array<string,mixed> Dados do PDF, com `anexos` (caminhos absolutos) e `temporarios` a apagar depois.
+     * A leitura do caso, sem anexos, páginas, hash nem IA: é o que o PDF imprime e não cria arquivo.
+     * As lacunas saem sem o recorte dos comprovantes, que só existe em {@see self::montar()}.
+     *
+     * @return array<string,mixed>
      */
-    public function montar(Investigacao $caso, ?array $leitura = null, ?CarbonImmutable $emitidoEm = null): array
+    public function leitura(Investigacao $caso): array
     {
         $u = (int) $caso->user_id;
-        $emitidoEm ??= CarbonImmutable::now(HoraBr::FUSO);
         $motivoTexto = trim((string) $caso->finalidade_lgpd);
         $motivo = collect(array_keys(self::MOTIVOS))->first(fn ($m) => Str::startsWith(Str::lower($motivoTexto), Str::lower($m)));
         [$papelRaiz, $familias] = self::MOTIVOS[$motivo] ?? ['Alvo', []];
@@ -86,7 +87,6 @@ final class DossieCaso
             self::familia(...), array_keys($blocos[$raiz['documento']] ?? [])))));
         $familias = array_values(array_intersect(array_keys(self::FAMILIAS), $familias));
 
-        [$anexos, $recorte, $temporarios] = $this->anexos($u, $pessoas, $blocos);
         $bens = $this->bens($u, $docs);
         $transferencias = $this->transferencias($u, $raiz);
         $execucao = $this->execucao($blocos[$raiz['documento']] ?? []);
@@ -109,6 +109,27 @@ final class DossieCaso
         $respostas = array_map(fn ($f) => $this->resposta($f, $raiz, $blocos[$raiz['documento']] ?? [], $bens, $transferencias), $familias);
         $atencao = $this->atencao($raiz, $blocos[$raiz['documento']] ?? [], $transferencias, $execucao);
         $linha = $this->linhaDoTempo($pessoas, $blocos, $transferencias, $execucao);
+        $lacunas = $this->lacunas($raiz, $familias, $blocos, $bens, null, $motivo);
+
+        return compact('motivo', 'motivoTexto', 'papelRaiz', 'familias', 'pessoas', 'blocos', 'bens', 'transferencias',
+            'execucao', 'relacoes', 'respostas', 'atencao', 'linha', 'lacunas') + ['raiz' => $pessoas[0]];
+    }
+
+    /**
+     * @param  array<string,mixed>|null  $leitura  Texto conferido da IA, com `revisada` quando alguém revisou.
+     * @return array<string,mixed> Dados do PDF, com `anexos` (caminhos absolutos) e `temporarios` a apagar depois.
+     */
+    public function montar(Investigacao $caso, ?array $leitura = null, ?CarbonImmutable $emitidoEm = null): array
+    {
+        $u = (int) $caso->user_id;
+        $emitidoEm ??= CarbonImmutable::now(HoraBr::FUSO);
+        [
+            'motivo' => $motivo, 'motivoTexto' => $motivoTexto, 'papelRaiz' => $papelRaiz, 'familias' => $familias,
+            'pessoas' => $pessoas, 'raiz' => $raiz, 'blocos' => $blocos, 'bens' => $bens, 'transferencias' => $transferencias,
+            'execucao' => $execucao, 'relacoes' => $relacoes, 'respostas' => $respostas, 'atencao' => $atencao, 'linha' => $linha,
+        ] = $this->leitura($caso);
+
+        [$anexos, $recorte, $temporarios] = $this->anexos($u, $pessoas, $blocos);
         $lacunas = $this->lacunas($raiz, $familias, $blocos, $bens, $recorte, $motivo);
 
         $leitura = self::leituraValida($leitura);
