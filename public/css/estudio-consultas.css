@@ -119,7 +119,6 @@
 .gaveta #direct[data-estado] .op :is(.marca, .recomenda, .apoio) { display: none; }
 .gaveta #direct[data-estado] .op b { font-size: 14px; }
 .gaveta #direct[data-estado] .op .pr { font-size: 14px; }
-.gaveta #direct .op .pr[hidden] + .ck { grid-column: -2; }
 .gaveta #direct[data-estado] .op .ck { width: 24px; height: 24px; }
 .gaveta #direct[data-estado] .op:enabled:hover { color: var(--link, var(--blue)); }
 @media (max-width: 760px) {
