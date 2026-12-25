@@ -101,14 +101,34 @@ it('valida os dados rurais antes de cotar a matrícula', function (array $extras
     'CCIR sem município' => [['ccir' => ['codigo_imovel' => '123', 'uf_sede' => 'MS']], 'informe o código do imóvel, a UF e o município'],
 ]);
 
+function terraSemApontamentos(): array
+{
+    $linhas = [];
+    foreach (['ambiental_documento' => 'ambiental', 'ibama_debitos' => 'divida', 'sit_trabalho_escravo' => 'sancao', 'tjms' => 'processos', 'protestos' => 'protesto'] as $chave => $grupo) {
+        $linhas[$chave] = ['chave' => $chave, 'grupo' => $grupo, 'situacao' => LeitorResultados::NEGATIVA];
+    }
+
+    return [
+        'modo' => 'terra',
+        'leitura_status' => LeituraMatricula::STATUS_CONCLUIDA,
+        'conferencia' => ['vendedores' => [['nome' => 'Maria da Silva', 'resultado' => ConferenciaVendedor::CONFERE]]],
+        'vendedores' => [['nome' => 'Maria da Silva', 'linhas' => $linhas]],
+        'mapa_bruto' => [
+            'imovel' => ['situacao_car' => 'AT'],
+            'temas' => array_fill_keys(['embargos', 'terras_indigenas', 'ucs', 'prodes', 'supressao', 'credito', 'cars', 'sigef'], ['faltantes' => []]),
+        ],
+        'imovel' => ['matricula' => '555', 'cartorio' => '1', 'uf' => 'MS', 'municipio' => 'Campo Grande'],
+    ];
+}
+
 it('acende a regra rural e inclui o passo antes de assinar', function (array $fatos, string $chave, string $cor, string $texto) {
-    $parecer = (new SemaforoImovel)->avaliar($fatos + ['modo' => 'terra', 'leitura_status' => LeituraMatricula::STATUS_CONCLUIDA]);
+    $parecer = (new SemaforoImovel)->avaliar(array_replace_recursive(terraSemApontamentos(), $fatos));
 
     expect($parecer['cor'])->toBe($cor)
         ->and($parecer['gatilhos'])->toHaveCount(1)
-        ->and($parecer['gatilhos'][0]['texto'])->toContain($texto)
         ->and(array_column($parecer['perguntas'], 'chave'))->toBe(TERRA_PERGUNTAS)
-        ->and(collect($parecer['perguntas'])->keyBy('chave')[$chave]['cor'])->toBe($cor)
+        ->and(collect($parecer['perguntas'])->keyBy('chave')[$chave])->toMatchArray(['cor' => $cor])
+        ->and(collect($parecer['perguntas'])->keyBy('chave')[$chave]['resposta'])->toContain($texto)
         ->and($parecer['antes_de_assinar'])->toHaveCount(1);
 })->with([
     'embargo do Ibama' => [['mapa_bruto' => ['temas' => ['embargos' => ['total' => 1, 'feicoes' => [['orgao' => 'Ibama']]]]]], 'ambiental', 'vermelho', 'embargo'],
@@ -124,12 +144,81 @@ it('acende a regra rural e inclui o passo antes de assinar', function (array $fa
     'cédula' => [['onus_vigentes' => [['tipo' => 'outro', 'trecho' => 'Cédula de crédito rural']]], 'garantias', 'amarelo', 'Cédula de crédito'],
     'crédito a vencer' => [['mapa_bruto' => ['temas' => ['credito' => ['a_vencer' => 1]]]], 'garantias', 'amarelo', 'Sicor'],
     'outro CAR' => [['mapa_bruto' => ['temas' => ['cars' => ['total' => 1]]]], 'divisa', 'amarelo', 'Outro CAR'],
-    'outra parcela' => [['imovel' => ['matricula' => '555'], 'mapa' => ['temas' => ['sigef' => ['itens' => [['matricula' => '1234']]]]]], 'divisa', 'amarelo', 'SIGEF'],
-    'processo' => [['vendedores' => [['nome' => 'Maria da Silva', 'linhas' => [['grupo' => 'processos', 'situacao' => LeitorResultados::POSITIVA, 'rotulo' => 'TJMS']]]]], 'vendedor', 'amarelo', 'Processo'],
-    'protesto' => [['vendedores' => [['nome' => 'Maria da Silva', 'linhas' => [['grupo' => 'protesto', 'situacao' => LeitorResultados::POSITIVA, 'rotulo' => 'Protestos']]]]], 'vendedor', 'amarelo', 'Protesto'],
+    'outra parcela' => [['imovel' => ['matricula' => '555'], 'mapa' => ['temas' => ['sigef' => ['itens' => [['matricula' => '1234', 'cartorio' => ['cartorio' => 1, 'uf' => 'MS', 'cidade' => 'Campo Grande']]]]]]], 'divisa', 'amarelo', 'SIGEF'],
+    'processo' => [['vendedores_cor' => [['nome' => 'Maria da Silva', 'cor' => 'amarelo']], 'vendedores' => [['nome' => 'Maria da Silva', 'linhas' => [['grupo' => 'processos', 'situacao' => LeitorResultados::POSITIVA, 'rotulo' => 'TJMS']]]]], 'vendedor', 'amarelo', 'Processo'],
+    'protesto' => [['vendedores_cor' => [['nome' => 'Maria da Silva', 'cor' => 'amarelo']], 'vendedores' => [['nome' => 'Maria da Silva', 'linhas' => [['grupo' => 'protesto', 'situacao' => LeitorResultados::POSITIVA, 'rotulo' => 'Protestos']]]]], 'vendedor', 'amarelo', 'Protesto'],
     'CAR cancelado' => [['mapa_bruto' => ['imovel' => ['situacao_car' => 'CA']]], 'papeis', 'amarelo', 'cancelado'],
     'CAR pendente' => [['mapa_bruto' => ['imovel' => ['situacao_car' => 'PE']]], 'papeis', 'amarelo', 'pendente'],
 ]);
+
+it('combina a régua de compra com a confirmação das perguntas', function (array $fatos, string $cor, string $pergunta, string $corPergunta, string $gatilho) {
+    $fatos = array_replace_recursive(terraSemApontamentos(), $fatos);
+    $semaforo = new SemaforoImovel;
+    $base = $semaforo->avaliar(['modo' => 'compra'] + $fatos);
+    $terra = $semaforo->avaliar($fatos);
+    $resposta = collect($terra['perguntas'])->firstWhere('chave', $pergunta);
+
+    expect($terra['cor'])->toBe($cor)
+        ->and($terra['texto'])->toBeNull()
+        ->and($resposta['cor'])->toBe($corPergunta)
+        ->and(implode(' ', array_column($terra['gatilhos'], 'texto')))->toContain($gatilho)
+        ->and(count($terra['antes_de_assinar']))->toBe(count($terra['gatilhos']));
+    foreach ($base['gatilhos'] as $item) {
+        expect($terra['gatilhos'])->toContain($item);
+    }
+    if ($corPergunta === 'cinza') {
+        $confirmacao = 'Não deu para confirmar: '.$resposta['pergunta'];
+        expect($terra['gatilhos'])->toContain(['cor' => 'amarelo', 'texto' => $confirmacao])
+            ->and($terra['antes_de_assinar'])->toContain($confirmacao);
+    }
+})->with([
+    'leitura falhou' => [['leitura_status' => LeituraMatricula::STATUS_FALHOU], 'amarelo', 'onus', 'cinza', 'A leitura automática da matrícula não pôde ser feita'],
+    'leitura incompleta' => [['recusados' => 1], 'amarelo', 'garantias', 'cinza', 'A leitura deixou campos em branco'],
+    'mapa sem resposta' => [['mapa_bruto' => null], 'amarelo', 'ambiental', 'cinza', 'Não deu para confirmar: Tem problema ambiental?'],
+    'fonte sem resposta' => [['sem_resposta' => ['Certidão estadual']], 'amarelo', 'vendedor', 'verde', 'Certidão estadual: a fonte não respondeu.'],
+    'arresto' => [['onus_vigentes' => [['tipo' => 'arresto', 'ato' => 'R.5']]], 'vermelho', 'onus', 'vermelho', 'Arresto em vigor (R.5)'],
+    'sequestro' => [['onus_vigentes' => [['tipo' => 'sequestro']]], 'vermelho', 'onus', 'vermelho', 'Sequestro em vigor'],
+    'inalienabilidade' => [['onus_vigentes' => [['tipo' => 'inalienabilidade']]], 'vermelho', 'onus', 'vermelho', 'inalienabilidade'],
+    'compromisso registrado' => [['onus_vigentes' => [['tipo' => 'compromisso_compra_venda']]], 'vermelho', 'onus', 'vermelho', 'Compromisso'],
+    'usufruto' => [['onus_vigentes' => [['tipo' => 'usufruto']]], 'amarelo', 'onus', 'amarelo', 'Usufruto em vigor'],
+    'alienação fiduciária' => [['onus_vigentes' => [['tipo' => 'alienacao_fiduciaria']]], 'amarelo', 'garantias', 'amarelo', 'Alienação fiduciária em vigor'],
+    'titular falecido' => [['alertas_leitura' => [['codigo' => 'titular_falecido', 'texto' => 'O titular faleceu.']]], 'vermelho', 'onus', 'vermelho', 'O titular faleceu.'],
+    'venda após constrição' => [['alertas_leitura' => [['codigo' => 'venda_apos_constricao', 'texto' => 'A venda ocorreu após a constrição.']]], 'vermelho', 'onus', 'vermelho', 'A venda ocorreu após a constrição.'],
+    'consolidação fiduciária' => [['alertas_leitura' => [['codigo' => 'consolidacao_fiduciaria', 'texto' => 'A garantia foi consolidada.']]], 'amarelo', 'garantias', 'amarelo', 'A garantia foi consolidada.'],
+    'vendedor não verificável' => [['conferencia' => ['vendedores' => [['resultado' => ConferenciaVendedor::NAO_VERIFICAVEL]]]], 'amarelo', 'dono', 'amarelo', 'Não foi possível conferir o vendedor'],
+    'proprietário não informado' => [['conferencia' => ['nao_informados' => [['nome' => 'José']]]], 'amarelo', 'dono', 'amarelo', 'José consta como dono'],
+    'vendedor com certidão vermelha' => [['vendedores_cor' => [['nome' => 'Maria da Silva', 'cor' => 'vermelho']]], 'vermelho', 'vendedor', 'vermelho', 'alto risco nas certidões e processos'],
+    'vendedor com certidão amarela' => [['vendedores_cor' => [['nome' => 'Maria da Silva', 'cor' => 'amarelo']]], 'amarelo', 'vendedor', 'amarelo', 'pontos de atenção nas certidões e processos'],
+    'ação antes da transmissão' => [['donos_acao_anterior' => [['nome' => 'José']]], 'amarelo', 'vendedor', 'verde', 'Ação contra José já existia'],
+    'penhora com processo arquivado' => [['onus_vigentes' => [['tipo' => 'penhora', 'processo' => '00011122220268000000']], 'processos_onus' => [['numero' => '00011122220268000000', 'situacao' => 'arquivado', 'consultado' => true]]], 'vermelho', 'onus', 'vermelho', 'a penhora continua registrada na matrícula'],
+]);
+
+it('fica verde com tudo limpo e mantém papéis opcionais e divisa sem cartório em cinza', function (array $mapa, string $corDivisa) {
+    $parecer = (new SemaforoImovel)->avaliar(['mapa' => $mapa] + terraSemApontamentos());
+    $perguntas = array_column($parecer['perguntas'], 'cor', 'chave');
+
+    expect($parecer['cor'])->toBe('verde')
+        ->and($parecer['texto'])->toBe(SemaforoImovel::TEXTO_VERDE)
+        ->and($parecer['gatilhos'])->toBe([])
+        ->and($parecer['antes_de_assinar'])->toBe([])
+        ->and($perguntas['papeis'])->toBe('cinza')
+        ->and($perguntas['divisa'])->toBe($corDivisa);
+})->with([
+    'apenas documentos opcionais ausentes' => [[], 'verde'],
+    'parcela sem cartório conhecido' => [['temas' => ['sigef' => ['itens' => [['matricula' => '1234']]]]], 'cinza'],
+]);
+
+it('soma embargo e penhora uma vez cada', function () {
+    $parecer = (new SemaforoImovel)->avaliar(array_replace_recursive(terraSemApontamentos(), [
+        'mapa_bruto' => ['temas' => ['embargos' => ['total' => 1]]],
+        'onus_vigentes' => [['tipo' => 'penhora', 'ato' => 'R.5']],
+    ]));
+
+    expect($parecer['gatilhos'])->toBe([
+        ['cor' => 'vermelho', 'texto' => 'Penhora em vigor (R.5).'],
+        ['cor' => 'vermelho', 'texto' => 'Há embargo ambiental na área.'],
+    ])->and($parecer['antes_de_assinar'])->toHaveCount(2);
+});
 
 it('conserva sinais confirmados em consulta parcial e deixa cinza quando não há resposta', function () {
     $owner = User::factory()->create();
@@ -152,12 +241,12 @@ it('conserva sinais confirmados em consulta parcial e deixa cinza quando não h�
 
     $montar = app(MontarRelatorioImovel::class);
     $dados = $montar->dados($pedido);
-    expect($dados['semaforo']['cor'])->toBe('verde')
+    expect($dados['semaforo']['cor'])->toBe('amarelo')
         ->and($dados['terra']['mapa'])->toBeNull()
         ->and($dados['terra']['papeis']['cafir']['situacao'])->toBe('sem_resposta')
         ->and($dados['terra']['papeis']['ccir']['situacao'])->toBe('nao_informado')
         ->and(array_unique(array_column($dados['terra']['perguntas'], 'cor')))->toBe(['cinza'])
-        ->and($dados['terra']['antes_de_assinar'])->toBe([]);
+        ->and($dados['terra']['antes_de_assinar'])->toContain('Não deu para confirmar: A terra tem ônus ou bloqueio?');
 
     $cartorios = Mockery::mock(ServentiaPorCns::class);
     $cartorios->shouldReceive('resolver')->with('012345')->andReturn(['nome' => '1º RI de Campo Grande', 'cidade' => 'Campo Grande', 'uf' => 'MS', 'cartorio' => 1]);
@@ -183,7 +272,7 @@ it('conserva sinais confirmados em consulta parcial e deixa cinza quando não h�
         ->and(data_get($pedido->achados, 'terra.mapa.temas.sigef.itens.0.cartorio.nome'))->toBe('1º RI de Campo Grande')
         ->and(data_get($pedido->achados, 'terra.mapa.manchas.0'))->toHaveCount(4)
         ->and(data_get($pedido->achados, 'terra.perguntas.2.cor'))->toBe('vermelho')
-        ->and(data_get($pedido->achados, 'terra.antes_de_assinar'))->toHaveCount(1)
+        ->and(data_get($pedido->achados, 'terra.antes_de_assinar'))->toContain('Confirme o embargo e as condições de liberação com o órgão ambiental.')
         ->and(Storage::disk('local')->get($pedido->arquivo_path))->toStartWith('%PDF-');
     $arquivo = Storage::disk('local')->path($pedido->arquivo_path);
     $texto = (string) shell_exec('pdftotext '.escapeshellarg($arquivo).' - 2>/dev/null');

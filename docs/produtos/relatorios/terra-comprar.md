@@ -24,14 +24,16 @@ Somente contas de RELATORIO_TERRA_CONTAS podem orçar e pedir. O adicional de RE
 
 ## Semáforo
 
+O semáforo reúne todos os gatilhos da compra de imóvel, os riscos rurais e as confirmações pendentes. A cor final é a mais grave entre esses achados. Falhas ou lacunas na leitura da matrícula e fontes sem resposta geram alertas amarelos. Uma penhora vigente continua vermelha quando o processo foi arquivado. Os achados comuns às duas avaliações aparecem uma vez, com o texto da compra.
+
 | Cor | O que acende |
 |---|---|
-| Vermelho | Embargo do Ibama ou do ICMBio na área. Sobreposição com terra indígena ou unidade de conservação de proteção integral. Vendedor na lista de trabalho escravo. Penhora ou indisponibilidade em vigor na matrícula. Vendedor divergente dos proprietários atuais. |
-| Amarelo | Indício de desmatamento após 22/07/2008 sem autorização identificada. Hipoteca ou cédula na matrícula. Operação a vencer no Sicor. Outro CAR ou parcela do SIGEF na área. Processo ou protesto do vendedor. CAR pendente ou cancelado. |
-| Verde | Nenhum gatilho nas evidências disponíveis. |
-| Cinza | A pergunta ficou sem confirmação por falta de dado ou de resposta da fonte. O cinza não entra na lista Antes de assinar. |
+| Vermelho | Achado grave da compra, como arresto, sequestro, penhora, bloqueio ou vendedor divergente da matrícula. No rural, embargo do Ibama ou ICMBio, sobreposição com terra indígena ou unidade de conservação de proteção integral, ou vendedor na lista de trabalho escravo. |
+| Amarelo | Ponto de atenção da compra, como proprietário não informado, leitura incompleta, usufruto ou alienação fiduciária. No rural, indício de desmatamento após 22/07/2008 sem autorização identificada, cédula, operação a vencer no Sicor, outro CAR ou parcela do SIGEF na área ou CAR pendente ou cancelado. |
+| Verde | Avaliação da compra sem impedimentos e verificações rurais sem gatilhos de atenção. |
+| Cinza | Pergunta sem confirmação. Em dono, ônus, ambiental, garantias e vendedor, cada cinza gera um gatilho amarelo e um item em Antes de assinar. Os papéis opcionais ausentes e a divisa sem cartório identificado ficam em cinza na pergunta. |
 
-Cada regra acesa aparece nos gatilhos e gera uma ação. O CAR usa a situação publicada pelo SICAR ou pela cópia do Ibama. A contagem anual do PRODES começa em 2009 para localizar indícios após o marco. A autorização precisa ser conferida com o órgão, pois o ano sozinho não identifica a área efetivamente autorizada. O Sicor informa vencimento e não informa quitação. O mapa indica sobreposições para conferência das divisas.
+O CAR usa a situação publicada pelo SICAR ou pela cópia do Ibama. A contagem anual do PRODES começa em 2009 para localizar indícios após o marco. A autorização precisa ser conferida com o órgão, pois o ano sozinho não identifica a área efetivamente autorizada. O Sicor informa vencimento e não informa quitação. O mapa indica sobreposições para conferência das divisas.
 
 ## Depois
 
@@ -44,3 +46,4 @@ RelatorioImovelTerraTest cobre a composição, o semáforo, as perguntas e a ger
 ## Log
 
 - 25/12/2026 · Motor rural, API e PDF da OficialData implementados.
+- 25/12/2026 · Semáforo rural passa a combinar a avaliação da compra com alertas rurais e confirmações pendentes.

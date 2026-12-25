@@ -790,7 +790,9 @@ it('orça, abre e entrega o relatório de terra com referência idempotente e se
         ->assertJsonPath('data.0.resultado.papeis.cafir.informado', true)
         ->assertJsonPath('data.0.resultado.papeis.ccir.informado', false)
         ->assertJsonCount(7, 'data.0.resultado.perguntas')->assertJsonPath('data.0.resultado.perguntas.4.cor', 'amarelo')
-        ->assertJsonCount(1, 'data.0.resultado.antes_de_assinar')
+        ->assertJsonPath('data.0.resultado.semaforo', 'amarelo')
+        ->assertJsonFragment(['cor' => 'amarelo', 'texto' => 'Não deu para confirmar: A terra tem ônus ou bloqueio?'])
+        ->assertJsonCount(7, 'data.0.resultado.antes_de_assinar')
         ->assertJsonPath('data.0.resultado.pessoas', [])
         ->assertJsonPath('data.0.resultado.processos_onus', []);
     Http::assertNothingSent();

@@ -632,7 +632,12 @@ O resultado conserva os campos da compra, incluindo `pessoas[]` e `processos_onu
   traz a situação do certificado e do pagamento. O do CAFIR traz o veredito da fonte própria para o ITR.
 - `perguntas[]` com `dono`, `onus`, `ambiental`, `garantias`, `papeis`, `vendedor`, `divisa`, nessa ordem. Cada item traz `{chave,pergunta,cor,resposta,significa,fazer,fonte,trecho}`.
   A cor pode ser verde, amarelo, vermelho ou cinza. Cinza indica dado ausente ou sem confirmação.
-- `antes_de_assinar[]` com uma ação por gatilho amarelo ou vermelho, em ordem de gravidade.
+- `antes_de_assinar[]` com um item por gatilho amarelo ou vermelho, em ordem de gravidade.
+
+O semáforo reúne os gatilhos de `compra` e os riscos próprios do modo rural. A cor final segue a
+maior gravidade. Perguntas em cinza nos temas `dono`, `onus`, `ambiental`, `garantias` e `vendedor`
+também geram um gatilho amarelo e um item em `antes_de_assinar[]` com a frase “Não deu para confirmar:” seguida da pergunta.
+Papéis opcionais ausentes e divisa sem cartório identificado ficam em cinza na pergunta.
 
 O PDF arquivado inclui o mapa e a seção A terra. A régua do semáforo e as fontes consultadas estão na
 [documentação do produto](../../produtos/relatorios/terra-comprar.md).

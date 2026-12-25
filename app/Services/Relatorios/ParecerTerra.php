@@ -10,7 +10,7 @@ final class ParecerTerra
 {
     private const PERGUNTAS = [
         'dono' => ['Quem vende é o dono da terra?', 'Quem vende confere com a matrícula.', 'Matrícula'],
-        'onus' => ['A terra tem ônus ou bloqueio?', 'A leitura não apontou os ônus pesquisados.', 'Matrícula'],
+        'onus' => ['A terra tem ônus ou bloqueio?', 'A leitura não apontou bloqueio nem usufruto.', 'Matrícula'],
         'ambiental' => ['Tem problema ambiental?', 'O mapa não mostrou os riscos ambientais verificados.', 'Ibama, ICMBio, Funai, CNUC, PRODES e SINAFLOR'],
         'garantias' => ['A terra já garante algum empréstimo?', 'Não encontramos as garantias pesquisadas nem crédito rural a vencer.', 'Matrícula e Sicor'],
         'papeis' => ['Os papéis do imóvel estão em dia?', 'O CAR está ativo e os papéis informados foram localizados.', 'SICAR, Incra e Receita Federal'],
@@ -18,7 +18,9 @@ final class ParecerTerra
         'divisa' => ['Algum vizinho disputa a divisa?', 'O mapa não mostrou outro cadastro sobre a área.', 'SICAR e SIGEF'],
     ];
 
-    public function avaliar(array $f): array
+    private const CONFIRMACAO_NECESSARIA = ['dono', 'onus', 'ambiental', 'garantias', 'vendedor'];
+
+    public function avaliar(array $f, array $base): array
     {
         $leitura = ($f['leitura_status'] ?? null) === LeituraMatricula::STATUS_CONCLUIDA;
         $mapa = (array) ($f['mapa_bruto'] ?? []);
@@ -46,9 +48,9 @@ final class ParecerTerra
         ];
 
         $riscos = [
-            ...($leitura ? $this->riscosMatricula($conferencia, (array) ($f['onus_vigentes'] ?? [])) : []),
             ...$this->riscosAmbientais($temas, $consultouAutorizacoes),
-            ...$this->riscosVendedores($vendedores),
+            ...$this->trabalhoEscravo($vendedores),
+            ...($leitura ? $this->cedulas((array) ($f['onus_vigentes'] ?? [])) : []),
         ];
         if ((int) data_get($temas, 'credito.a_vencer', 0) > 0) {
             $riscos[] = $this->risco('garantias', 'amarelo', 'Há crédito rural com vencimento em aberto no Sicor.', 'A base publica o vencimento da operação.', 'Peça ao banco a confirmação do saldo e das garantias.', 'Sicor');
@@ -69,20 +71,26 @@ final class ParecerTerra
             $verificadas['divisa'] = false;
         }
 
-        usort($riscos, fn ($a, $b) => ($b['cor'] === 'vermelho') <=> ($a['cor'] === 'vermelho'));
+        $achados = [
+            ...$this->riscosMatricula($f),
+            ...$riscos,
+            ...$this->riscosVendedores($vendedores, (array) ($f['vendedores_cor'] ?? [])),
+        ];
+        usort($achados, fn ($a, $b) => ($b['cor'] === 'vermelho') <=> ($a['cor'] === 'vermelho'));
         $porPergunta = [];
-        foreach ($riscos as $risco) {
-            $porPergunta[$risco['chave']] ??= $risco;
-            if ($risco['chave'] === 'garantias' && $risco['fonte'] === 'Matrícula') {
-                $porPergunta['onus'] ??= $risco;
-            }
+        foreach ($achados as $achado) {
+            $porPergunta[$achado['chave']] ??= $achado;
         }
 
         $notas = [
-            'dono' => empty($f['conferencia']['nao_informados']) ? null : 'A matrícula também lista outros proprietários. Confira quem precisa assinar.',
             'papeis' => ($ccir['informado'] ?? false) && ($cafir['informado'] ?? false) ? null : 'O CCIR ou o NIRF não foi informado.',
             'vendedor' => $this->notaDeDividas($vendedores),
         ];
+        $pendencias = array_map(fn ($g) => $g + ['fazer' => $g['texto']], $base['gatilhos']);
+        foreach ($riscos as $risco) {
+            $pendencias[] = ['cor' => $risco['cor'], 'texto' => $risco['resposta'], 'fazer' => $risco['fazer']];
+        }
+
         $perguntas = [];
         foreach (self::PERGUNTAS as $chave => [$pergunta, $verde, $fonte]) {
             $resposta = $porPergunta[$chave] ?? [
@@ -96,41 +104,84 @@ final class ParecerTerra
             if (isset($notas[$chave])) {
                 $resposta['significa'] = trim(($resposta['significa'] ?? '').' '.$notas[$chave]);
             }
+            if ($resposta['cor'] === 'cinza' && in_array($chave, self::CONFIRMACAO_NECESSARIA, true)) {
+                $texto = 'Não deu para confirmar: '.$pergunta;
+                $resposta['fazer'] = $texto;
+                $pendencias[] = ['cor' => 'amarelo', 'texto' => $texto, 'fazer' => $texto];
+            }
             $perguntas[] = ['chave' => $chave, 'pergunta' => $pergunta] + $resposta;
         }
 
+        usort($pendencias, fn ($a, $b) => ($b['cor'] === 'vermelho') <=> ($a['cor'] === 'vermelho'));
+        $cor = $pendencias[0]['cor'] ?? $base['cor'];
+
         return [
-            'cor' => $riscos[0]['cor'] ?? 'verde',
-            'gatilhos' => array_map(fn ($r) => ['cor' => $r['cor'], 'texto' => $r['resposta']], $riscos),
-            'texto' => $riscos === [] ? 'Os dados que conseguimos verificar não mostraram as pendências pesquisadas. Confira as respostas e os dados que faltam.' : null,
+            'cor' => $cor,
+            'gatilhos' => array_map(fn ($p) => ['cor' => $p['cor'], 'texto' => $p['texto']], $pendencias),
+            'texto' => $cor === 'verde' ? $base['texto'] : null,
             'perguntas' => $perguntas,
-            'antes_de_assinar' => array_column($riscos, 'fazer'),
+            'antes_de_assinar' => array_column($pendencias, 'fazer'),
         ];
     }
 
-    private function riscosMatricula(array $conferencia, array $onus): array
+    private function riscosMatricula(array $f): array
     {
         $riscos = [];
-        foreach ($conferencia as $vendedor) {
+        foreach ((array) data_get($f, 'conferencia.vendedores', []) as $vendedor) {
+            $nome = ($vendedor['nome'] ?? '') ?: 'O vendedor informado';
             if (($vendedor['resultado'] ?? null) === ConferenciaVendedor::NAO_CONFERE) {
-                $riscos[] = $this->risco('dono', 'vermelho', (($vendedor['nome'] ?? '') ?: 'O vendedor informado').' não confere com quem consta como dono.', 'Quem vende precisa comprovar que pode transferir a terra.', 'Confirme com o cartório quem pode assinar pela propriedade.', 'Matrícula');
+                $riscos[] = $this->risco('dono', 'vermelho', $nome.' não confere com quem consta como dono.', 'Quem vende precisa comprovar que pode transferir a terra.', 'Confirme com o cartório quem pode assinar pela propriedade.', 'Matrícula');
+            } elseif (($vendedor['resultado'] ?? null) === ConferenciaVendedor::NAO_VERIFICAVEL) {
+                $riscos[] = $this->risco('dono', 'amarelo', 'Não foi possível conferir '.$nome.' na matrícula.', 'Ainda falta confirmar quem pode vender a terra.', 'Confirme com o cartório quem pode assinar pela propriedade.', 'Matrícula');
+            }
+        }
+        foreach ((array) data_get($f, 'conferencia.nao_informados', []) as $dono) {
+            $nome = ($dono['nome'] ?? '') ?: 'Um proprietário atual';
+            $riscos[] = $this->risco('dono', 'amarelo', $nome.' consta como dono e não foi informado como vendedor.', 'A matrícula indica outra pessoa com direito sobre a propriedade.', 'Confirme com o cartório quem precisa assinar pela propriedade.', 'Matrícula');
+        }
+
+        foreach ((array) ($f['onus_vigentes'] ?? []) as $registro) {
+            $tipo = $registro['tipo'] ?? '';
+            $nome = LeituraMatricula::TIPOS_ONUS[$tipo] ?? $tipo;
+            $trecho = $registro['trecho'] ?? $registro['ato'] ?? null;
+
+            if (in_array($tipo, SemaforoImovel::ONUS_VERMELHO, true)) {
+                $riscos[] = $this->risco('onus', 'vermelho', $nome.' em vigor na matrícula.', 'O registro pode impedir ou comprometer a transferência.', 'Confira no cartório o que precisa ser resolvido antes de pagar.', 'Matrícula', $trecho);
+            } elseif (in_array($tipo, SemaforoImovel::ONUS_AMARELO, true)) {
+                $riscos[] = $tipo === 'usufruto'
+                    ? $this->risco('onus', 'amarelo', $nome.' em vigor na matrícula.', 'O registro pode afetar o uso da terra após a compra.', 'Confirme no cartório como o usufruto afeta a compra.', 'Matrícula', $trecho)
+                    : $this->garantiaRegistrada($nome, $trecho);
             }
         }
 
-        foreach ($onus as $registro) {
-            $tipo = $registro['tipo'] ?? '';
-            $cedula = $tipo === 'cedula' || ($tipo === 'outro' && preg_match('/c[eé]dula\s+(?:rural|de cr[eé]dito)/iu', ($registro['trecho'] ?? '').' '.($registro['observacao'] ?? '')));
-            $trecho = $registro['trecho'] ?? $registro['ato'] ?? null;
-            if (in_array($tipo, ['indisponibilidade', 'penhora'], true)) {
-                $nome = LeituraMatricula::TIPOS_ONUS[$tipo];
-                $riscos[] = $this->risco('onus', 'vermelho', $nome.' registrada na matrícula.', 'O registro pode impedir ou comprometer a transferência.', 'Peça a baixa de '.mb_strtolower($nome).' no cartório antes de pagar.', 'Matrícula', $trecho);
-            } elseif ($tipo === 'hipoteca' || $cedula) {
-                $nome = $tipo === 'hipoteca' ? 'Hipoteca' : 'Cédula de crédito';
-                $riscos[] = $this->risco('garantias', 'amarelo', $nome.' registrada na matrícula.', 'A terra pode estar vinculada a um financiamento.', 'Peça ao credor o saldo e as condições de liberação da garantia.', 'Matrícula', $trecho);
+        foreach ((array) ($f['alertas_leitura'] ?? []) as $alerta) {
+            $cor = SemaforoImovel::ALERTAS_LEITURA[$alerta['codigo'] ?? ''] ?? null;
+            if ($cor === 'vermelho') {
+                $riscos[] = $this->risco('onus', $cor, (string) $alerta['texto'], 'A situação registrada pode comprometer a transferência.', 'Confirme no cartório o que precisa ser resolvido antes de assinar.', 'Matrícula');
+            } elseif ($cor === 'amarelo') {
+                $riscos[] = $this->risco('garantias', $cor, (string) $alerta['texto'], 'O registro da garantia pode afetar a venda.', 'Confirme com o credor e o cartório a situação da garantia.', 'Matrícula');
             }
         }
 
         return $riscos;
+    }
+
+    private function cedulas(array $onus): array
+    {
+        $riscos = [];
+        foreach ($onus as $registro) {
+            $tipo = $registro['tipo'] ?? '';
+            if ($tipo === 'cedula' || ($tipo === 'outro' && preg_match('/c[eé]dula\s+(?:rural|de cr[eé]dito)/iu', ($registro['trecho'] ?? '').' '.($registro['observacao'] ?? '')))) {
+                $riscos[] = $this->garantiaRegistrada('Cédula de crédito', $registro['trecho'] ?? $registro['ato'] ?? null);
+            }
+        }
+
+        return $riscos;
+    }
+
+    private function garantiaRegistrada(string $nome, ?string $trecho): array
+    {
+        return $this->risco('garantias', 'amarelo', $nome.' em vigor na matrícula.', 'A terra pode estar vinculada a um financiamento.', 'Peça ao credor o saldo e as condições de liberação da garantia.', 'Matrícula', $trecho);
     }
 
     private function riscosAmbientais(array $temas, bool $consultouAutorizacoes): array
@@ -181,15 +232,25 @@ final class ParecerTerra
         return false;
     }
 
-    private function riscosVendedores(array $vendedores): array
+    private function trabalhoEscravo(array $vendedores): array
+    {
+        $riscos = [];
+        foreach ($vendedores as $vendedor) {
+            if (($vendedor['linhas']['sit_trabalho_escravo']['situacao'] ?? null) === LeitorResultados::POSITIVA) {
+                $nome = ($vendedor['nome'] ?? '') ?: 'O vendedor informado';
+                $riscos[] = $this->risco('vendedor', 'vermelho', $nome.' consta na lista de trabalho escravo.', 'A lista oficial aponta uma ocorrência para quem vende.', 'Confirme a ocorrência no cadastro do Ministério do Trabalho antes de negociar.', 'Ministério do Trabalho e Emprego');
+            }
+        }
+
+        return $riscos;
+    }
+
+    private function riscosVendedores(array $vendedores, array $cores): array
     {
         $riscos = [];
         foreach ($vendedores as $vendedor) {
             $nome = ($vendedor['nome'] ?? '') ?: 'O vendedor informado';
             $linhas = $vendedor['linhas'] ?? [];
-            if (($linhas['sit_trabalho_escravo']['situacao'] ?? null) === LeitorResultados::POSITIVA) {
-                $riscos[] = $this->risco('vendedor', 'vermelho', $nome.' consta na lista de trabalho escravo.', 'A lista oficial aponta uma ocorrência para quem vende.', 'Confirme a ocorrência no cadastro do Ministério do Trabalho antes de negociar.', 'Ministério do Trabalho e Emprego');
-            }
             foreach (['processos' => 'Processo', 'protesto' => 'Protesto'] as $grupo => $rotulo) {
                 foreach ($linhas as $linha) {
                     if ($linha['grupo'] === $grupo && $linha['situacao'] === LeitorResultados::POSITIVA) {
@@ -197,6 +258,14 @@ final class ParecerTerra
                         break;
                     }
                 }
+            }
+        }
+
+        foreach ($cores as $vendedor) {
+            $cor = $vendedor['cor'] ?? null;
+            if (in_array($cor, ['amarelo', 'vermelho'], true)) {
+                $nome = ($vendedor['nome'] ?? '') ?: 'O vendedor informado';
+                $riscos[] = $this->risco('vendedor', $cor, 'As certidões e os processos de '.$nome.' apontam '.($cor === 'vermelho' ? 'risco grave.' : 'pontos de atenção.'), 'Os resultados podem afetar a compra.', 'Confira as certidões e os processos com quem vende antes de assinar.', 'Tribunais, cartórios de protesto e bases oficiais');
             }
         }
 
@@ -249,18 +318,13 @@ final class ParecerTerra
     {
         $numero = fn ($valor) => ltrim(preg_replace('/\D/', '', (string) $valor) ?? '', '0');
         $matricula = $numero($parcela['matricula'] ?? null);
-        if ($matricula === '') {
-            return null;
-        }
-        if ($matricula !== $numero($imovel['matricula'] ?? null)) {
-            return true;
-        }
         $cartorio = $parcela['cartorio'] ?? [];
-        if (empty($cartorio['cartorio'])) {
+        if ($matricula === '' || empty($cartorio['cartorio'])) {
             return null;
         }
 
-        return (int) $cartorio['cartorio'] !== (int) ($imovel['cartorio'] ?? 0)
+        return $matricula !== $numero($imovel['matricula'] ?? null)
+            || (int) $cartorio['cartorio'] !== (int) ($imovel['cartorio'] ?? 0)
             || $cartorio['uf'] !== ($imovel['uf'] ?? null)
             || Str::slug($cartorio['cidade']) !== Str::slug((string) ($imovel['municipio'] ?? ''));
     }
