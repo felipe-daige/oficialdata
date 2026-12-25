@@ -481,6 +481,9 @@ Doze consultas de pessoa previstas para venda avulsa pela Ficha conforme a dispo
 | `contatos-enderecos` | só `investigativa_cpf`, PF, R$ 19,90 (18/12/2026) | endereços sem data, telefones e e-mails, em laudo; exige `finalidade` e conta liberada |
 | `endereco-completo` | `cadastro_quod` + `investigativa_cpf`, PF, R$ 24,90 fechado (18/12/2026) | as duas juntas, com a data da Quod; exige `finalidade` e conta liberada |
 | `cpf-pelo-nome` | só `busca_cpf_por_nome`, R$ 9,90 (18/12/2026) | as pessoas que a base tem com aquele nome, em laudo; corpo sem `documento`; exige `finalidade` e conta liberada |
+| `ambiental` | `ambiental_documento` (embargos e autos do Ibama e do ICMBio, bases abertas, caminho nosso) + `ibama_debitos` quando a revenda voltar; sem estado (25/12/2026) | o PDF do lote |
+| `trabalho-escravo` | `sit_trabalho_escravo` (lista do MTE, base própria); sem estado (25/12/2026) | o PDF do lote |
+| `terras-sigef` | `sigef_parcelas` (parcelas certificadas no SIGEF em nome do CPF ou CNPJ, robô próprio); sem estado (25/12/2026) | o PDF do lote |
 | `debitos-federais` | `cnd_federal` (fora desde 02/12/2026: nasce indisponível) | a certidão |
 | `processos` | a busca nacional: as fontes de `EspecificacaoBuscaProcessualNacional::fontesPara` (sem estado; `uf` opcional e ignorado), R$ 4,90 fechado (`api.consultas_pessoa.preco_fixo`) rateado entre as fontes em partes iguais (o centavo que sobra vai de um em um). Inclui a Justiça do Trabalho (CEAT por região, `FonteForaDoCatalogo`) desde 15/12/2026; em `pessoas[]` toda fonte sai no tema `processos` | o PDF do lote |
 
@@ -660,6 +663,7 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
 
 ## Log
 
+- [x] 25/12/2026 — Rural por pessoa nas consultas avulsas: `ambiental`, `trabalho-escravo` e `terras-sigef`, nacionais e só caminho nosso. No "Posso comprar esta terra?", a certidão do ITR passa a sair pelo produto `nirf_imovel` (o `CaminhoDiretoResolver` escolhe o robô próprio quando liberado), e não mais pela chave do robô, fechado.
 - 25/12/2026 | Relatório rural Posso comprar esta terra? com acesso por conta, mapa, papéis, perguntas e PDF.
 - 25/12/2026 | Mapa: cada parcela do SIGEF leva o cartório do CNS (nome, cidade, UF e número), pela CNJ.
 - 25/12/2026 | Mapa: `uf`, `municipio`, `contorno`, `manchas`, `temas` e `pessoas` no resultado, para a tela da Ficha.

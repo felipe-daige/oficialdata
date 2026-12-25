@@ -58,10 +58,30 @@ it('cada consulta monta as chaves do estado e do tipo', function () {
         ->and($api->chaves('certidao-justica-federal', 'PF', ''))->toBe(['certidao_trf'])
         ->and($api->chaves('protestos', 'PF', 'SP'))->toBe(['protestos'])
         ->and($api->chaves('debitos-federais', 'PJ', 'SP'))->toBe(['cnd_federal'])
-        ->and(DocumentosPessoaApi::DOCS)->toBe(['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos', 'endereco-recente', 'contatos-enderecos', 'endereco-completo', 'cpf-pelo-nome', 'empresas-socio'])
+        ->and(DocumentosPessoaApi::DOCS)->toBe(['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos', 'endereco-recente', 'contatos-enderecos', 'endereco-completo', 'cpf-pelo-nome', 'empresas-socio', 'ambiental', 'trabalho-escravo', 'terras-sigef'])
         ->and($api->chaves('endereco-recente', 'PF', ''))->toBe(['cadastro_quod'])->and($api->chaves('endereco-recente', 'PJ', ''))->toBe(['cadastro_quod'])
         ->and(DocumentosPessoaApi::ehPessoa('protestos'))->toBeTrue()
         ->and(DocumentosPessoaApi::ehPessoa('matricula'))->toBeFalse();
+});
+
+it('rural por pessoa: ambiental, trabalho escravo e terras do SIGEF, nacionais e só com a fonte no ar', function () {
+    // 25/12/2026: só caminho nosso. Os débitos do Ibama (revenda) entram quando estiverem no ar.
+    catalogoPessoa([...chavesPessoaTodas(), 'ambiental_documento', 'sit_trabalho_escravo', 'sigef_parcelas'], ['ambiental_documento' => 2.99, 'sit_trabalho_escravo' => 2.99, 'sigef_parcelas' => 2.99]);
+    $api = app(DocumentosPessoaApi::class);
+
+    foreach (['PF', 'PJ'] as $tipo) {
+        expect($api->chaves('ambiental', $tipo, ''))->toBe(['ambiental_documento'])
+            ->and($api->chaves('trabalho-escravo', $tipo, ''))->toBe(['sit_trabalho_escravo'])
+            ->and($api->chaves('terras-sigef', $tipo, ''))->toBe(['sigef_parcelas']);
+    }
+    expect(DocumentosPessoaApi::semEstado('ambiental'))->toBeTrue()
+        ->and(DocumentosPessoaApi::semEstado('trabalho-escravo'))->toBeTrue()
+        ->and(DocumentosPessoaApi::semEstado('terras-sigef'))->toBeTrue()
+        ->and($api->preco(['ambiental_documento'], 'ambiental')['total'])->toBe(2.99);
+
+    catalogoPessoa([...chavesPessoaTodas(), 'ambiental_documento', 'ibama_debitos']);
+    expect(app(DocumentosPessoaApi::class)->chaves('ambiental', 'PJ', ''))->toBe(['ambiental_documento', 'ibama_debitos'])
+        ->and(app(DocumentosPessoaApi::class)->chaves('terras-sigef', 'PJ', ''))->toBe([]);
 });
 
 it('protestos é só a consulta com datas: preço único, e sem ela no ar não vende', function () {

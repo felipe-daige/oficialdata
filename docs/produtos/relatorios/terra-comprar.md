@@ -18,7 +18,7 @@ O modo terra do relatório do imóvel ajuda quem compra a conferir quem vende, o
 
 O pedido usa a matrícula, o cartório, o município, a UF e os vendedores do Posso comprar?. O CAR é obrigatório. O NIRF tem oito dígitos. Para o CCIR, informe código do imóvel, UF e município da sede juntos. NIRF e CCIR são opcionais.
 
-A matrícula segue o fluxo de leitura do Posso comprar?, com proprietários, pessoas encontradas no registro e processos dos ônus. O mapa e os papéis rurais usam o primeiro vendedor como alvo. A consulta aos vendedores acrescenta a busca ambiental por documento, os débitos do Ibama e a lista de trabalho escravo. A consulta por NIRF usa o caminho próprio da Receita, sujeito à liberação da fonte. O CCIR vem do SNCR.
+A matrícula segue o fluxo de leitura do Posso comprar?, com proprietários, pessoas encontradas no registro e processos dos ônus. O mapa e os papéis rurais usam o primeiro vendedor como alvo. A consulta aos vendedores acrescenta a busca ambiental por documento, os débitos do Ibama e a lista de trabalho escravo. A certidão do ITR sai pelo produto `nirf_imovel`: o robô próprio da Receita quando liberado, a revenda no resto (25/12/2026). O CCIR vem do SNCR. Com a InfoSimples desligada como provedor (19/12/2026), CCIR, revenda do ITR e débitos do Ibama não respondem, e a pergunta dos papéis fica cinza sem mudar a cor.
 
 Somente contas de RELATORIO_TERRA_CONTAS podem orçar e pedir. O adicional de RELATORIO_TERRA_ADICIONAL é somado ao preço final da parte da OficialData e começa em R$ 0. Contas isentas continuam sem débito. O [contrato da API](../../plataforma/api/relatorios.md#posso-comprar-esta-terra-25122026) descreve o retorno.
 

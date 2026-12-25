@@ -27,7 +27,9 @@ class ComposicaoImovel
 
     public const MAPA_TERRA = 'mapa_propriedade';
 
-    public const CAFIR = 'nirf_imovel_direta';
+    // Certidão do ITR pelo PRODUTO (25/12/2026): o `CaminhoDiretoResolver` usa o robô próprio quando liberado e vivo, a
+    // revenda no resto. Pela chave do robô, com ele fechado, a pergunta dos papéis saía sempre sem resposta.
+    public const CAFIR = 'nirf_imovel';
 
     public const CCIR = 'sncr_ccir';
 
