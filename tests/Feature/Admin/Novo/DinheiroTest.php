@@ -12,6 +12,9 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     Http::preventStrayRequests();
+    // O app-test traz token falso da IPRoyal e da Sollos: sem zerar, a tela sairia para a rede.
+    config()->set('provedores.iproyal.token', '');
+    config()->set('consultas.providers.sollos.token', '');
 });
 
 it('restringe Dinheiro aos administradores', function () {
@@ -34,6 +37,30 @@ it('carrega Dinheiro e os formulários de caixa sem chamar provedores', function
         ->assertSee(route('app.admin.provedores.custo'), false);
 
     Http::assertNothingSent();
+});
+
+it('🔴 lê a IPRoyal como a tela antiga: pagamento registrado vencido não vira "Mensalidade, vencida"', function () {
+    $this->travelTo('2026-12-01 12:00:00');
+    config()->set('provedores.iproyal.token', 'token-de-teste');
+    Http::fake([
+        'resi-api.iproyal.com/v1/me' => Http::response(['available_traffic' => 1.46511]),
+        'apid.iproyal.com/v1/reseller/balance' => Http::response('0.2'),
+        'apid.iproyal.com/v1/reseller/orders*' => Http::response(['data' => [
+            ['id' => 87736083, 'status' => 'confirmed', 'expire_date' => '2026-12-26 21:48:04', 'auto_extend_settings' => ['is_enabled' => true]],
+        ]]),
+    ]);
+    $mensalidades = app(\App\Services\Provedores\MensalidadeProvedorService::class);
+    $mensalidades->registrarPagamento('iproyal_residencial', 7.00, now()->subDays(63));
+    $mensalidades->registrarPagamento('iproyal_isp', 2.80, now()->subDays(63));
+
+    $this->actingAs(User::factory()->create(['is_admin' => true]))
+        ->get(route('app.admin.dinheiro'))->assertOk()
+        ->assertViewHas('caixa', fn ($caixa) => collect($caixa['mensalidades'])
+            ->whereIn('provedor', ['iproyal_residencial', 'iproyal_isp'])
+            ->every(fn ($m) => $m['estado'] === \App\Services\Provedores\MensalidadeProvedorService::ESTADO_EM_DIA))
+        ->assertDontSee('Mensalidade, vencida');
+
+    Http::assertSent(fn ($r) => $r->url() === 'https://resi-api.iproyal.com/v1/me');
 });
 
 it('abre a gaveta de custos com o período escolhido', function () {

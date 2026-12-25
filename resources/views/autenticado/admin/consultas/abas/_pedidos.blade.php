@@ -13,7 +13,7 @@
                             @if($voo->produto)· <strong>{{ $voo->produto }}</strong>@endif
 
                             · {{ $voo->concluidos }} de {{ $voo->total }} alvos · {{ $voo->fontes }} {{ $voo->fontes === 1 ? 'fonte' : 'fontes' }}
-                            · <a href="{{ route('app.admin.consultas', ['user' => $voo->user_id]) }}" data-link data-no-active class="hover:underline" title="{{ $voo->user_email }}">{{ $voo->user_nome }}</a>
+                            · <a href="{{ route('app.admin.consultas.trilha', ['user' => $voo->user_id]) }}" data-link data-no-active class="hover:underline" title="{{ $voo->user_email }}">{{ $voo->user_nome }}</a>
                             · {{ Dinheiro::brl($voo->cobrado) }} cobrado
                             · <span @if($voo->minutos >= 30) style="color:var(--ui-tint-amber-text)" @endif title="Pedido em {{ $_fmt($voo->criado_em, 'd/m H:i') }}">há {{ $voo->minutos }} min</span>
                         </li>
