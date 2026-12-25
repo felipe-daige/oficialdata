@@ -3,6 +3,7 @@
 namespace App\Support\Estudio;
 
 use App\Services\Consultas\FonteRegistry;
+use App\Support\Api\PrecoBuscaNacional;
 use App\Support\Pdf\ResultadoFonte;
 
 /** Única regra de família de fonte do Estúdio. O cliente lê o mapa pela página; não copiar estas listas. */
@@ -33,11 +34,11 @@ class FamiliaEstudio
         return null;
     }
 
-    /** @return array<string, string> Chave da fonte registrada => família. Fonte sem família fica fora. */
+    /** @return array<string, string> Chave => família, das fontes registradas e da busca nacional, que o catálogo oferece fora do registro. */
     public static function mapa(): array
     {
         $mapa = [];
-        foreach (array_keys(app(FonteRegistry::class)->todas()) as $chave) {
+        foreach ([...array_keys(app(FonteRegistry::class)->todas()), PrecoBuscaNacional::CHAVE_COTA] as $chave) {
             if ($familia = self::daFonte($chave)) {
                 $mapa[$chave] = $familia;
             }

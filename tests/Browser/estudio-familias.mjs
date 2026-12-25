@@ -304,6 +304,11 @@ async function cenario(width) {
         assert.doesNotMatch(await gaveta.innerText(), / — | · |Skynet|undefined|null|NaN/iu);
     };
     await inicio();
+    // A família de cada fonte vem do mapa do servidor, a mesma regra para todas as telas.
+    assert.deepEqual(await p.evaluate(() => [
+        familiasEstudio.daFonte("certidao_tjsp_criminal"), familiasEstudio.daFonte("registradores_matricula"),
+        familiasEstudio.daFonte("obito"), familiasEstudio.titulo("dividas"),
+    ]), ["certidoes", "matricula", undefined, "Dívidas e Protestos"]);
     await p.fill("#target", "Marina");
     await p.click("#quick button");
     await gaveta.locator("#pickList button").waitFor();

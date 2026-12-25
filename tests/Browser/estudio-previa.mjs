@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes, conferirCaixa } from "./estudio-componentes.mjs";
+import { assetsConsultas, componentes, conferirCaixa } from "./estudio-componentes.mjs";
 
 // Prévia do catálogo: a tela real de resultado, com dados fictícios, na gaveta do próprio catálogo.
 const template = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
@@ -51,7 +51,7 @@ try {
         }));
         // Página em http://localhost/: a tela de certidões monta o link do PDF sobre location.origin.
         await page.route("http://localhost/", route => route.fulfill({ contentType: "text/html",
-            body: "<!doctype html><html><body>" + componentes("<x-estudio.header />") + template + '<div id="workspace"></div></body></html>' }));
+            body: "<!doctype html><html><body>" + componentes("<x-estudio.header />") + template + '<div id="workspace"></div>' + assetsConsultas() + "</body></html>" }));
         await page.goto("http://localhost/");
         if (tema === "escuro") await page.evaluate(() => document.body.classList.add("dark"));
         for (const css of ["estudio-base", "estudio", "estudio-navegacao"]) await page.addStyleTag({ path: "public/css/" + css + ".css" });
@@ -183,7 +183,7 @@ async function todosOsExemplos() {
     page.on("pageerror", e => erros.push(e.message));
     await page.route("http://localhost/images/**", route => route.fulfill({ path: "public" + new URL(route.request().url()).pathname }));
     await page.route("http://localhost/", route => route.fulfill({ contentType: "text/html",
-        body: "<!doctype html><html><body>" + componentes("<x-estudio.header />") + template + "</body></html>" }));
+        body: "<!doctype html><html><body>" + componentes("<x-estudio.header />") + template + assetsConsultas() + "</body></html>" }));
     await page.goto("http://localhost/");
     for (const css of ["estudio-base", "estudio", "estudio-navegacao"]) await page.addStyleTag({ path: "public/css/" + css + ".css" });
     for (const js of ["estudio-exemplos", ...scripts]) await page.addScriptTag({ path: "public/js/" + js + ".js" });
@@ -199,6 +199,9 @@ async function todosOsExemplos() {
         const u = r.url();
         if (!u.startsWith("data:") && !u.startsWith("http://localhost/images/") && u !== "http://localhost/") pedidos.push(atual + " " + u);
     });
+    // Fontes com família cujo exemplo ainda é só texto: o catálogo mostra o cartão de texto delas.
+    const soTexto = ["cnj_seeu_processos", "mte_certidao_debitos", "nirf_imovel", "pge_sp_cndt", "sefaz_mg_cadin",
+        "sefaz_mg_protesto", "siam_processos", "tse_processos"];
     let n = 0;
     for (const [chave, pj] of chaves) {
         atual = chave + (pj ? " (pj)" : "");
@@ -220,11 +223,12 @@ async function todosOsExemplos() {
         }, [chave, pj]);
         if (filtro && caso.familia !== filtro) continue;
         n++;
-        assert.equal(caso.formato, caso.familia === "texto" ? "texto" : "dados", atual);
+        const tela = soTexto.includes(chave) ? "texto" : caso.familia;
+        assert.equal(caso.formato, tela === "texto" ? "texto" : "dados", atual);
         await page.locator("#workspace >> #list .detailsIcon").click();
         const previa = page.locator("#workspace >> #drawer .previaResultado");
-        await previa.locator(caso.familia === "texto" ? ".cartaoPrevia" : ".resultadoFamilia").waitFor({ timeout: 5000 })
-            .catch(() => assert.fail(atual + ": a Prévia não montou a tela " + caso.familia));
+        await previa.locator(tela === "texto" ? ".cartaoPrevia" : ".resultadoFamilia").waitFor({ timeout: 5000 })
+            .catch(() => assert.fail(atual + ": a Prévia não montou a tela " + tela));
         assert.doesNotMatch(await previa.innerHTML(), /{{|undefined|NaN/, atual);
         assert.deepEqual(await conferirCaixa(previa), [], atual);
         // CSS do catálogo não pode tirar peça da tela do lugar (o aside da barra lateral antiga fazia isso).

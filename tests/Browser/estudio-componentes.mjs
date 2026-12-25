@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
@@ -20,6 +21,20 @@ export async function conferirCor(elemento, referencia, propriedade = "color") {
     }, [referencia, propriedade]);
     assert.equal(atual, esperada, `${elemento} deve usar ${referencia} em ${propriedade}`);
 }
+
+// O mapa chave → família é o do servidor, lido uma vez por processo. ESTUDIO_FAMILIAS
+// aceita o JSON exportado, para várias suítes dividirem a mesma leitura.
+let mapa;
+function atributoFamilias() {
+    mapa ||= process.env.ESTUDIO_FAMILIAS ? readFileSync(process.env.ESTUDIO_FAMILIAS, "utf8") : execFileSync(
+        "scripts/agente/container", ["php", "artisan", "tinker",
+            "--execute=echo 'MAPA '.json_encode(\\App\\Support\\Estudio\\FamiliaEstudio::mapa()).PHP_EOL;"],
+        { encoding: "utf8" }).match(/^MAPA (.*)$/m)[1];
+    return mapa.trim().replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+}
+
+// Para as páginas de teste montadas sem o Blade do Estúdio.
+export const assetsConsultas = () => `<div id="consultasAssets" data-campos="" data-familias="${atributoFamilias()}"></div>`;
 
 // Fixtures sem sessão. O Pest valida permissões, cotas reais, rotas e CSRF.
 export function componentes(html, consumo) {
@@ -59,7 +74,8 @@ export function componentes(html, consumo) {
     // Os atalhos de motivo e o último motivo usado, como o partial do Blade os entrega.
     const motivos = { min: 10, ultimo: null, usado: "Cobrança extrajudicial do contrato de locação",
         atalhos: [{ rotulo: "Citação", texto: "Localização da parte para citação no processo nº " }] };
-    return html.replace("<x-estudio.sidebar />", sidebar)
+    return html.replace("{{ json_encode(\\App\\Support\\Estudio\\FamiliaEstudio::mapa()) }}", atributoFamilias)
+        .replace("<x-estudio.sidebar />", sidebar)
         .replace("@include('partials.motivo-atalhos')",
             `<script type="application/json" id="motivo-atalhos-dados">${JSON.stringify(motivos)}</script>`)
         .replace(/data-relogio-cota="{{.*?}}"/, `data-relogio-cota='${JSON.stringify(relogio)}'`)

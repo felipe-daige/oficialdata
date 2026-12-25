@@ -29,6 +29,6 @@ it('classifica a fonte na familia do Estudio', function (string $chave, ?string 
 it('monta o mapa das fontes registradas so com familias conhecidas', function () {
     $mapa = FamiliaEstudio::mapa();
 
-    expect($mapa)->not->toBeEmpty()->toHaveKeys(['protestos', 'cnd_federal', 'cadastro_quod'])
+    expect($mapa)->not->toBeEmpty()->toHaveKeys(['protestos', 'cnd_federal', 'cadastro_quod', 'busca_processual_nacional'])
         ->and(array_diff($mapa, ['localizar', 'processos', 'certidoes', 'dividas', 'bens', 'vinculos', 'credito', 'matricula', 'rural']))->toBe([]);
 });
