@@ -274,7 +274,8 @@ Pesquisa prévia, matrícula e inteiro teor avulsos, para a Ficha do Imóvel ven
 (`imovel{matricula,cartorio,municipio,uf}`, `solicitante{documento,nome}`), e `certidao-iptu`
 (`imovel{prefeitura,inscricao}`, `proprietario{documento,nome?}`; `prefeitura` é um `valor` de `cidades_iptu`
 em `GET /v1/relatorios/opcoes`), e `cib` (`imovel{cib}` ou `imovel{municipio,uf,inscricao}`,
-`solicitante?{documento?,nome?}`), e `mapa-propriedade` (`imovel{car}`, `solicitante?{documento?,nome?}`).
+`solicitante?{documento?,nome?}`), e `mapa-propriedade` (`imovel{car}`, `solicitante?{documento?,nome?}`), e `ccir`
+(`imovel{codigo,uf,municipio}`, `titular{documento,nome?,natureza?}`).
 
 - **Certidão de IPTU (07/12/2026):** é da prefeitura (`cnd_imovel_municipal`), não do cartório. Preço fechado de
   R$ 7,90 (`api.relatorios.preco_certidao_iptu`, Felipe), `emolumento` 0, sem desconto de plano
@@ -327,6 +328,21 @@ em `GET /v1/relatorios/opcoes`), e `cib` (`imovel{cib}` ou `imovel{municipio,uf,
       pronto para o pedido de matrícula; nulo quando a CNJ não respondeu ou o CNS não é de registro de imóveis.
   - Indeterminado (um tema fora do ar e nada achado) fecha sem PDF: `falhou`, `devolvido = preco`, nunca em
     conferência, motivo "Os órgãos públicos não responderam ao mapa da propriedade." quando a fonte não deu um.
+
+- **CCIR do Incra (25/12/2026):** o Certificado de Cadastro de Imóvel Rural pela tela pública do SNCR, por robô
+  próprio (`sncr_ccir`, caminho direto `sncr_ccir_direta`, `docs/provedores/incra/ccir.md`). Sem cartório e sem custo
+  de origem: preço fechado de R$ 4,90 (`api.relatorios.preco_ccir`); o lote abre a R$ 0. Entra pelo código do imóvel
+  no SNCR (13 números; fora disso, 422 "Confira o código do imóvel no Incra..."), UF e município da sede, e o
+  titular declarante, que é a pessoa do lote e que o Incra confere contra o cadastro. Titular PJ: `natureza` é a da
+  Receita ("Sociedade Anônima Fechada"); sem ela, sai do cadastro público do CNPJ. Titular PF não precisa.
+  - `pronto` com o PDF oficial do Incra. `resultado` traz `encontrado: true`, `codigo_imovel`, `numero_ccir`,
+    `numero_autenticidade`, `denominacao_imovel`, `municipio_sede`, `uf`, `localizacao_imovel`,
+    `classificacao_fundiaria`, as áreas em ha, `modulo_fiscal_ha`, `numero_modulos_fiscais`, `exercicio`,
+    `situacao_ccir`, `situacao_pagamento`, `taxa_valor_total`, `cib_vinculado`, `car_vinculado`, `matriculas[]`
+    {`cartorio`, `cns`, `matricula`, `data_registro`, `area_ha`} e `titulares[]` {`nome`, `condicao`, `percentual`}
+    (o documento do co-titular fica só no PDF).
+  - Recusa do Incra ("dados divergentes", imóvel inativo) ou robô parado: `falhou`, `devolvido = preco`, nunca em
+    conferência, com o recado do Incra no `motivo`. Orçamento com o robô parado: `liberado: false`.
 
 - **Preço = o do Gratuito na tela da OficialData** (Felipe, 03/12/2026): `PrecoOnr::detalhar` com `user_id` 0,
   nunca pelo plano da conta parceira. Taxa 29,90 (prévia e matrícula) ou 39,90 (inteiro teor), mais o cartório.
@@ -667,6 +683,7 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
 - 25/12/2026 | Relatório rural Posso comprar esta terra? com acesso por conta, mapa, papéis, perguntas e PDF.
 - 25/12/2026 | Mapa: cada parcela do SIGEF leva o cartório do CNS (nome, cidade, UF e número), pela CNJ.
 - 25/12/2026 | Mapa: `uf`, `municipio`, `contorno`, `manchas`, `temas` e `pessoas` no resultado, para a tela da Ficha.
+- 25/12/2026 | `ccir` nos documentos (CCIR do Incra por robô próprio, R$ 4,90), titular PF ou PJ.
 - 24/12/2026 | `mapa-propriedade` nos documentos (mapa da propriedade rural pelo CAR, R$ 4,90), fonte já aberta.
 - 23/12/2026 | Fila própria para a emissão e as retomadas, CIB com solicitante opcional e limite configurável por conta.
 - 23/12/2026 | Teto diário com espera, retomada e avisos operacionais.

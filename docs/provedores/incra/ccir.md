@@ -62,3 +62,4 @@ Origem gratuita. Captcha R$ 0 nas medições (sem desafio). Preço do produto: o
 ## Log
 
 - 25/12/2026: robô, fonte direta e resolver; provado com CCIR real e titular divergente (ver [smokes](smokes.md)).
+- 25/12/2026: titular PF liberado (CPF de teste recusado pelo Incra com "dados divergentes", R$ 0) e documento `ccir` na API de documentos da Ficha ([relatorios](../../plataforma/api/relatorios.md)).

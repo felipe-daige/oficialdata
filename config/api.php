@@ -730,6 +730,8 @@ return [
         'preco_cib' => (float) env('API_RELATORIOS_PRECO_CIB', 4.90),
         // Mapa da propriedade rural pelo CAR (24/12/2026): o preço da tela, fechado. A Ficha não paga a OficialData.
         'preco_mapa_propriedade' => (float) env('API_RELATORIOS_PRECO_MAPA_PROPRIEDADE', 4.90),
+        // CCIR do Incra (25/12/2026): robô próprio, sem cartório; preço fechado como o CIB.
+        'preco_ccir' => (float) env('API_RELATORIOS_PRECO_CCIR', 4.90),
     ],
 
 ];

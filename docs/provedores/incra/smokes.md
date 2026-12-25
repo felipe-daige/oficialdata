@@ -92,3 +92,9 @@ Tela pública do SNCR num Chrome honesto novo do `rpa-1`, IP da VPS, sem proxy. 
 Custo: R$ 0 (origem gratuita, hCaptcha liberou sem desafio). O texto do PDF virou o fixture anonimizado
 `tests/Fixtures/Incra/ccir-exemplo.txt`.
 
+## 2026-12-25 — CCIR titular PF pelo robô próprio, R$ 0
+
+`consulta:smoke-fonte sncr_ccir_direta --cpf=<CPF de teste>` com o imóvel de Sonora/MS: o Incra recebeu o CPF e
+respondeu "Dados informados divergentes com o cadastro" (fatal, `billable false`). Prova que o ramo PF do formulário
+chega à conferência; liberou `sncr_ccir` em `advocacia.fontes_pf_liberadas`.
+

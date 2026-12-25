@@ -51,7 +51,7 @@ class IncraCcirProvider implements ConsultaProvider
         if (in_array($status, ['dados_divergentes', 'imovel_inativo', 'nao_encontrado', 'recusado'], true)) {
             $recado = trim((string) ($r['mensagem'] ?? ''));
 
-            return $this->falha('fatal', 'O Incra não emitiu o CCIR'.($recado !== '' ? ": \"{$recado}\"" : '').'. Nada foi cobrado.', origemRespondeu: true);
+            return $this->falha('fatal', 'O Incra não emitiu o CCIR'.($recado !== '' ? ': "'.rtrim($recado, '. ').'"' : '').'. Nada foi cobrado.', origemRespondeu: true);
         }
 
         if ($status !== 'sucesso') {
