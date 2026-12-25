@@ -1,6 +1,6 @@
 @use('App\Support\Dinheiro')
 
-@component('admin.partials.gaveta', ['id' => 'analytics', 'titulo' => 'Analytics executivo', 'icone' => 'carteira', 'larga' => true])
+@component('admin.partials.gaveta', ['id' => 'analytics', 'parametros' => ['periodo', 'agrupar'], 'titulo' => 'Analytics executivo', 'icone' => 'carteira', 'larga' => true])
     <nav class="adm-acoes" aria-label="Período do analytics">
         @foreach ([7, 30, 90] as $dias)
             <a class="{{ $analytics['dias'] === $dias ? 'bp' : 'ac' }}" href="{{ route('app.admin.dinheiro', ['periodo' => $dias, 'gaveta' => 'analytics']) }}">{{ $dias }} dias</a>
@@ -45,18 +45,6 @@
                 <a class="{{ $analytics['agrupar'] === $grupo ? 'bp' : 'ac' }}" href="{{ route('app.admin.dinheiro', ['periodo' => $analytics['dias'], 'agrupar' => $grupo, 'gaveta' => 'analytics']) }}">Por {{ $grupo }}</a>
             @endforeach
         </div>
-        @foreach ($analytics['serie']['baldes'] as $balde)
-            <div class="ln">
-                <div class="tx">
-                    <span class="dd">{{ $balde['rotulo_longo'] }}</span>
-                    <span class="rt">{{ $balde['pagamentos'] }} pagamentos, {{ $balde['cadastros'] }} cadastros</span>
-                </div>
-                <div><span class="rt">Assinaturas</span><strong>{{ Dinheiro::brl($balde['assinaturas']) }}</strong></div>
-                <div><span class="rt">Saldo pré-pago</span><strong>{{ Dinheiro::brl($balde['saldo']) }}</strong></div>
-            </div>
-        @endforeach
     </section>
-    @slot('rodape')
-        <a class="ac" href="{{ route('app.admin.analytics', ['periodo' => $analytics['dias'], 'agrupar' => $analytics['agrupar']]) }}">Ver gráficos</a>
-    @endslot
+    @include('admin.partials.graficos-executivos')
 @endcomponent

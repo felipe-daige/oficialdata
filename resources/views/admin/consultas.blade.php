@@ -14,6 +14,7 @@
         @foreach ($chips as $chip)
             <a class="adm-filtro" href="{{ $chip['href'] }}" @if ($chip['atual']) aria-current="true" @endif>{{ $chip['rotulo'] }}@if ($chip['contagem'] !== null) <b>{{ number_format($chip['contagem'], 0, ',', '.') }}</b>@endif</a>
         @endforeach
+        <a class="adm-filtro" href="{{ route('app.admin.consultas', ['gaveta' => 'trilha']) }}">Trilha completa</a>
         <a class="adm-filtro" href="{{ route('app.admin.consultas', ['fila' => 'pendencias-fontes']) }}" data-abrir="fila-pendencias-fontes">Penduradas <b>{{ number_format($quantidades['pendencias-fontes'], 0, ',', '.') }}</b></a>
     </nav>
 

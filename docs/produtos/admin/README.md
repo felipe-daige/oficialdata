@@ -5,6 +5,10 @@ owner: Codex
 tags: [produtos, admin]
 ---
 
+- [x] 25/12/2026: [Admin novo](#admin-novo-do-zero), entrega 4 com redirecionamentos, formulários e filas na nova navegação.
+
+Log 25/12/2026: no [PR #856](https://github.com/felipe-daige/oficialdata/pull/856), os endereços antigos passaram a levar à tela que herdou cada ação. Criação e edição de usuários, acordos e pareceres ficam em Clientes. A trilha completa fica em Consultas e a auditoria de receita em Dinheiro. As filas operacionais abrem em Hoje. Comunicação mantém suas permissões e sua navegação.
+
 - [x] 25/12/2026: [Admin novo](#admin-novo-do-zero), entrega 3 com Ofertas e Sistema.
 
 - [x] 25/12/2026: ao fechar a gaveta, o endereço perde os parâmetros dela. A leitura da Clara fica registrada uma vez por abertura.
@@ -37,39 +41,24 @@ Log 07/12/2026 — Receita e margem do dia com composição por origem no Analyt
 
 ## Admin novo (do zero)
 
-Casca própria (`resources/views/admin/`, `public/css/admin.css`), em páginas inteiras, só para admin. As ações continuam nas mesmas rotas e serviços.
+O painel em `/app/admin` usa o layout em `resources/views/admin` e atende somente o ator administrador. Cada tela tem URL própria e as ações em gaveta usam os serviços e as rotas de escrita existentes.
 
-| Tela | Rota | Estado |
+| Tela | Endereço | O que reúne |
 |---|---|---|
-| Hoje | `/app/admin` | No ar nesta entrega |
-| Clientes | `/app/admin/clientes` | No ar nesta entrega |
-| Ficha do cliente | `/app/admin/clientes/{user}` | No ar nesta entrega |
-| Consultas | `/app/admin/consultas` | Entrega 2 |
-| Dinheiro | `/app/admin/dinheiro` | Entrega 2 |
-| Fontes | `/app/admin/fontes` | Entrega 2 |
-| Ofertas | `/app/admin/ofertas` | Entrega 3 |
-| Sistema | `/app/admin/sistema` | Entrega 3 |
+| Hoje | `/app/admin` | Filas de trabalho, receita e custo do dia, contas novas e saúde das fontes |
+| Clientes | `/app/admin/clientes` | Busca de contas e pessoas, criação de contas e fila do Analista de uso |
+| Ficha do cliente | `/app/admin/clientes/{user}` | Conta do titular, equipe, cadastro, plano, acordo, trial, saldo, API, fontes sensíveis e pareceres |
+| Consultas | `/app/admin/consultas` | Recortes de pedidos, trilha completa, penduradas e certidões por e-mail |
+| Dinheiro | `/app/admin/dinheiro` | Entradas, assinaturas, auditoria de receita, margens, notas fiscais e caixa dos provedores |
+| Fontes | `/app/admin/fontes` | Sessões, saúde, tempos, inventário, verificação das fontes próprias e catálogo |
+| Ofertas | `/app/admin/ofertas` | Planos, kits, perguntas, pautas, parâmetros comerciais e materiais |
+| Sistema | `/app/admin/sistema` | Auditoria, bases locais, armazenamento, Clara, novidades, rótulos, mapas e cadastro |
 
-Entrega 2, o que cada tela faz:
+Links antigos de leitura redirecionam nas rotas autenticadas de `routes/web.php`. Os links por ID abrem a gaveta do item. A ficha usa o ID do usuário responsável. Um link de membro encaminha para a equipe da conta responsável. Os filtros da trilha continuam nos links de suporte e de avisos. Downloads e rotas de ação conservam seus endereços.
 
-- Consultas: chips Hoje, 7 dias, Pela API e Com falha recortam a lista (dia de São Paulo, pela criação do pedido); sem chip nem filtro a tela abre em Hoje, e filtro explícito do formulário vale para todo o histórico. Planilha CSV da página. Penduradas trazem Retentar na própria linha; a gaveta das penduradas (retentar, estornar, encerrar) e a das certidões por e-mail (baixar PDF, ligar ao pedido, descartar) são as mesmas de Hoje (`admin/partials/fila-consultas`). Link de lote antigo (`?lote=`, `?aba=`) cai na trilha detalhada.
-- Dinheiro: entrou no mês (data do pagamento Asaas), assinaturas pagantes, gasto com provedores e saldo parado nos clientes. Gavetas para todas as assinaturas, analytics, notas fiscais (busca, emissão por `?nota=`, cancelamento com motivo), custos e margens e o caixa de cada provedor (saldo, mensalidade, pós-pago, lançar custo). A página não chama provedor nem Asaas ao abrir; só as gavetas de notas e de emissão leem o Asaas.
-- Fontes: chips de estado, sessões dos robôs (a que caiu mostra como religar), com problema, tempo por fonte, catálogo paginado e o editor da fonte em gaveta larga por `?fonte=<chave>`, com os mesmos campos de `/fontes/{chave}/edicao`. Prova de vida (`?ver=proprias` ou `atencao`) e inventário (`?ver=inventario`) em gavetas.
-- O `/app/admin/consultas` e o `/app/admin/fontes` passaram para as telas novas; as antigas seguem inteiras em `/consultas/trilha` e `/fontes/catalogo` até a Entrega 4.
+Na gaveta de bases locais, **Verificar versão na origem** consulta a versão da base escolhida. A abertura da tela Sistema usa o cache. Editores de saúde respeitam a pausa configurada no servidor.
 
-Entrega 3, o que cada tela faz:
-
-- Ofertas: planos da vitrine com preço e cota, kits, perguntas e pautas, parâmetros comerciais, trial (só leitura, vem de `config/trial.php`) e materiais comerciais para baixar. Editores em gaveta larga com os mesmos campos das telas antigas e postando nas mesmas rotas: plano por `?plano={id}`, kit por `?kit=novo|{id}`, pergunta por `?pergunta=novo|{id}` (com `&corrigir={chave}` para sobrescrever uma derivada), pauta por `?pauta=nova|{id}` e um parâmetro por gaveta. Com o campo `_gaveta`, os controllers antigos voltam para Ofertas; sem ele, para a tela antiga. A lista de perguntas (`?gaveta=perguntas`) e o comparativo de planos (`?gaveta=comparativo&dias=&user=`) só são calculados quando a gaveta é pedida.
-- Sistema: Auditoria com as cinco últimas ações e a trilha inteira paginada em gaveta (`?gaveta=auditoria`); Bases locais com o estado de cada carga e gaveta por base com Atualizar e Refazer (a tela não cai se a lista não puder ser lida). Em Outros, cada recurso abre em gaveta por `?gaveta=`: armazenamento, uso da Clara (conversas e pedidos), novidades (editor em `?novidade=nova|{id}`), rótulos processuais, mapas e teto do mês, opções de cadastro e saúde das fontes (status manual, limiares e automação das rotas de `/integracoes`). A conversa da Clara abre em `?conversa={id}` e grava a mesma linha de auditoria da tela antiga, pelo mesmo método; a ficha do cliente passou a levar para ela. Os formulários postam nas rotas de sempre e voltam para Sistema com `_gaveta`.
-- Ofertas e Sistema não moveram tela antiga de endereço, com uma exceção: a visão geral antiga de Sistema saiu de `/app/admin/sistema` para `/app/admin/sistema/visao-geral`. As telas de planos, kits, perguntas, parâmetros, comparativo, auditoria, bases locais, armazenamento, mapas, novidades, rótulos, cadastro, integrações e Clara seguem nos endereços delas até a Entrega 4.
-
-A Central antiga fica em `/app/admin/central` até sua substituição: abre pelo item Central do console antigo e pelo link "Central antiga (auditoria de receita)" no bloco de números de Hoje. A Entrega 4 apaga o admin antigo e redireciona as URLs antigas.
-
-A busca da lista de contas do console antigo também acha membros da equipe e CPF, e as ações de conta iniciadas na ficha nova voltam para ela.
-
-- Hoje: a fila de integrações ignora a fonte pausada de propósito no env (`CONSULTAS_FONTES_PAUSADAS`, mapa ONR fechado), que segue visível no console antigo. O pedido de trial mostra outros cadastros com o mesmo telefone, CPF ou documento ("teve trial") e a aprovação pede confirmação, como na tela antiga.
-- Clientes: busca com uma conta só, sem recorte e sem pessoa sem conta, abre a ficha direto.
-- Ficha: Creditar e Debitar são gavetas separadas com valor positivo (a de débito manda `operacao=debitar`); Bloquear na gaveta da pessoa fica à parte e pede confirmação.
+O roteiro `tests/Browser/Admin/entrega-4.mjs` usa o ambiente autenticado de teste com dados sintéticos. Valida os redirecionamentos e a abertura e o fechamento das gavetas em 1440 e 390 px, nos temas claro e escuro.
 
 ## Analytics executivo: redesenho e gráficos — 26/11/2026
 

@@ -14,7 +14,7 @@
                 ? number_format($base['tamanho'] / 1073741824, 1, ',', '.').' GB'
                 : number_format($base['tamanho'] / 1048576, 1, ',', '.').' MB');
     @endphp
-    @component('admin.partials.gaveta', ['id' => $idBase, 'titulo' => $base['rotulo'], 'icone' => 'lista'])
+    @component('admin.partials.gaveta', ['id' => $idBase, 'parametros' => ['verificar-base'], 'titulo' => $base['rotulo'], 'icone' => 'lista'])
         <p class="adm-nota">{{ $base['descricao'] }}</p>
         @if ($cargaFalhou)
             <div class="adm-aviso rs" role="alert">
@@ -40,7 +40,7 @@
                     <span class="rt">Mais nova na origem</span>
                     <strong>{{ $base['origem'] ? $base['origem_rotulo'] : (($base['origem_sem_leitura'] ?? false) ? 'Sem leitura recente' : 'Não verificado') }}</strong>
                     @if ($base['origem_sem_leitura'] ?? false)
-                        <span class="rt">A tela de bases locais consulta a origem</span>
+                        <a class="ac" href="{{ route('app.admin.sistema', ['verificar-base' => $base['chave']]) }}">Verificar versão na origem</a>
                     @endif
                     @if ($base['desatualizada'])
                         <span class="rt">Ainda não carregada</span>

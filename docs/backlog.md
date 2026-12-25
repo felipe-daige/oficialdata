@@ -8,7 +8,7 @@ tags: [backlog]
 - [x] 25/12/2026 | [Resumo do Caso ao vivo](produtos/investigacao/README.md#log-de-progresso): leitura no servidor, tela nova, gaveta da pergunta e portas em Casos, Ficha, Pessoas e Quadro.
 - [x] 25/12/2026 | [Cartão clicável no histórico de Consultas do Estúdio](produtos/investigacao/README.md#log-de-progresso), com os atalhos preservados.
 - [x] 25/12/2026 | [CCIR por robô próprio](provedores/incra/ccir.md): `sncr_ccir_direta` liberada, tela pública do SNCR, PDF oficial; a revenda está desligada.
-- [ ] 25/12/2026 | [Admin novo do zero, entregas 2 a 4](produtos/admin/README.md#admin-novo-do-zero): Consultas, Dinheiro e Fontes na main; Ofertas e Sistema com revisão das gavetas no [PR #854](https://github.com/felipe-daige/oficialdata/pull/854); falta apagar o admin antigo com redirecionamentos.
+- [ ] 25/12/2026 | [Admin novo do zero](produtos/admin/README.md#admin-novo-do-zero): entrega 4 em revisão no [PR #856](https://github.com/felipe-daige/oficialdata/pull/856), com migração das ações restantes e redirecionamentos do console.
 - [ ] 25/12/2026 | [Posso comprar esta terra?](produtos/relatorios/terra-comprar.md) com motor, API e PDF na OficialData. Vitrine, pedido e tela seguem no PR da Ficha.
 - [x] 25/12/2026 | [Cartório da parcela do SIGEF pelo CNS](provedores/cnj/README.md#serventia-por-cns-justiça-aberta-público--25122026), pela API pública do Justiça Aberta, para o "Pedir" da matrícula na Ficha.
 - [x] 25/12/2026 | [Mapa da propriedade com contorno, manchas e temas na API de documentos](plataforma/api/relatorios.md#log), para a tela nova da Ficha.

@@ -38,6 +38,12 @@
     <a class="adm-trilha" href="{{ route('app.admin.clientes') }}">Clientes</a> › {{ $nome }}
 @endsection
 
+@if ($editorParecer)
+    @push('estilos')
+        @vite('resources/css/app.css')
+    @endpush
+@endif
+
 @section('conteudo')
     <div class="grade">
         <div class="col">
@@ -238,13 +244,13 @@
                             <span class="rt">{{ $acordo['mensalidade_centavos'] === null ? 'Mensalidade indeterminada' : ($acordo['mensalidade_centavos'] === 0 ? 'Sem mensalidade' : \App\Support\Dinheiro::brl($acordo['mensalidade_centavos'] / 100).' por mês') }} · {{ $acordo['termina_em'] ? 'até '.$data($acordo['termina_em']) : 'sem prazo' }}</span>
                         </div>
                         <span class="chip {{ $acordo['vigente'] ? 'ok' : 'ci' }}">{{ $acordo['vigente'] ? 'Vigente' : 'Fora da vigência' }}</span>
-                        <a class="ac" href="{{ route('app.admin.acordos.edit', $dono->id) }}">Editar acordo</a>
+                        <a class="ac" href="{{ route('app.admin.cliente', ['user' => $dono->id, 'acordo' => 1]) }}">Editar acordo</a>
                     @else
                         <div class="tx">
                             <span class="dd">Sem acordo personalizado</span>
                             <span class="rt">Condições negociadas, prazo e preço por fonte</span>
                         </div>
-                        <a class="ac" href="{{ route('app.admin.acordos.edit', $dono->id) }}">Criar acordo</a>
+                        <a class="ac" href="{{ route('app.admin.cliente', ['user' => $dono->id, 'acordo' => 1]) }}">Criar acordo</a>
                     @endif
                 </div>
             </section>
@@ -383,6 +389,9 @@
 @endsection
 
 @push('gavetas')
+    @if ($editorParecer)
+        @include('admin.cliente.parecer', $editorParecer)
+    @endif
     @php
         // O que o formulário que voltou com erro digitou só volta na gaveta dele: o campo motivo
         // existe em todas, e old() sozinho o repetiria em cada uma.
@@ -425,5 +434,14 @@
                 @endforeach
             </div>
         @endcomponent
+    @endif
+@endpush
+
+@push('gavetas')
+    @if ($edicaoCadastro)
+        @include('admin.cliente.cadastro', $edicaoCadastro + ['gavetaCadastro' => 'editar-cadastro'])
+    @endif
+    @if ($editorAcordo)
+        @include('admin.cliente.acordo', $editorAcordo)
     @endif
 @endpush

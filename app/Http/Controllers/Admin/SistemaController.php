@@ -64,6 +64,12 @@ class SistemaController extends Controller
             $novidade = ['registro' => $chave === 'nova' ? null : Novidade::findOrFail((int) $chave)];
         }
 
+        $verificarBase = $request->query('verificar-base');
+        if ($verificarBase !== null) {
+            abort_unless(is_string($verificarBase) && array_key_exists($verificarBase, \App\Services\BasesLocais\PainelBasesLocais::BASES), 404);
+            $this->bases->verificarOrigem($verificarBase);
+        }
+
         try {
             // Sem rede: a versão da origem sai do cache, senão a Receita lenta segura a tela inteira.
             $bases = $this->bases->dados(semRede: true);
@@ -77,7 +83,7 @@ class SistemaController extends Controller
 
         return view('admin.sistema', [
             'aba' => 'sistema',
-            'gavetaAberta' => $conversa ? 'conversa' : ($novidade ? 'novidade' : null),
+            'gavetaAberta' => $conversa ? 'conversa' : ($novidade ? 'novidade' : ($verificarBase ? 'base-'.$verificarBase : null)),
             'auditoriaRecente' => AdminActionLog::with(['admin', 'alvo'])->latest('created_at')->limit(5)->get(),
             'bases' => $bases,
             'disco' => $this->armazenamento->medirDisco(),

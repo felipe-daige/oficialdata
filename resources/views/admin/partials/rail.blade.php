@@ -16,5 +16,11 @@
             @include('admin.partials.icone', ['nome' => 'voltar', 'tamanho' => 20])
             Voltar ao Estúdio
         </a>
+        @if (auth()->user()?->podeAcessarWhatsapp())
+            <a href="/app/whatsapp">
+                @include('admin.partials.icone', ['nome' => 'whatsapp', 'tamanho' => 18])
+                Comunicação
+            </a>
+        @endif
     </div>
 </nav>

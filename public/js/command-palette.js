@@ -172,3 +172,5 @@
         }
     });
 })();
+
+window.addEventListener('admin:buscar', () => document.dispatchEvent(new KeyboardEvent('keydown', {key: 'k', ctrlKey: true, bubbles: true})));

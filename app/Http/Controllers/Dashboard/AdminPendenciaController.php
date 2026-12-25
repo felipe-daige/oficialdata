@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\AdminPendencia;
 use Illuminate\Http\Request;
@@ -15,14 +14,9 @@ use Illuminate\Validation\Rule;
  */
 class AdminPendenciaController extends Controller
 {
-    use RespondeAjax;
-
-    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
-
-    public function index(Request $request)
+    public function dados(Request $request): array
     {
-        $view = 'autenticado.admin.pendencias.index';
-        $data = [
+        return [
             'abertas' => AdminPendencia::abertas()->with('criadoPor')
                 ->orderByRaw('CASE WHEN lembrar_em IS NOT NULL AND lembrar_em <= CURRENT_DATE THEN 0 ELSE 1 END')
                 ->orderByRaw('CASE WHEN lembrar_em IS NOT NULL AND lembrar_em <= CURRENT_DATE THEN lembrar_em END ASC')
@@ -31,12 +25,6 @@ class AdminPendenciaController extends Controller
             'resolvidas' => AdminPendencia::resolvidas()->with(['criadoPor', 'resolvidoPor'])
                 ->orderByDesc('resolvido_em')->get(),
         ];
-
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
     }
 
     public function store(Request $request)

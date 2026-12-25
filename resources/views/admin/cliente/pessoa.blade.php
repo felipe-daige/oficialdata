@@ -77,7 +77,7 @@
         </div>
     </form>
     @slot('rodape')
-        <a class="ac" href="{{ route('app.admin.usuarios.edit', $u->id) }}">Editar cadastro</a>
+        <a class="ac" href="{{ route('app.admin.cliente', ['user' => $u->id, 'editar' => $u->id]) }}">Editar cadastro</a>
         <button type="button" class="ac" data-fechar>Fechar</button>
     @endslot
 @endcomponent

@@ -22,7 +22,7 @@
     @php
         $opcao = $verificacao->opcao($linha['chave']);
     @endphp
-    <article class="bloco adm-item">
+    <article class="bloco adm-item" data-fonte="{{ $linha['chave'] }}">
         <h3>{{ $linha['nome'] }}</h3>
         <p class="rt">{{ implode(', ', array_filter([$linha['chave'], $linha['portal']])) }}</p>
         <span class="chip {{ $tons[$linha['estado']] ?? 'ci' }}">{{ $rotulos[$linha['estado']] ?? $linha['estado'] }}@if ($linha['desde'] && $linha['estado'] !== 'funciona') desde {{ PainelSessoes::hora($linha['desde']) }}@endif</span>

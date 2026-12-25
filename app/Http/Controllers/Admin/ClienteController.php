@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Dashboard\AdminAcordosController;
+use App\Http\Controllers\Dashboard\AdminUsuariosController;
 use App\Models\AccountMember;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
@@ -33,10 +35,31 @@ class ClienteController extends Controller
             ->with('account:id,owner_user_id')
             ->first();
         if ($vinculo !== null) {
-            return redirect()->route('app.admin.cliente', $vinculo->account->owner_user_id)->withFragment('equipe');
+            return redirect()->route('app.admin.cliente', ['user' => $vinculo->account->owner_user_id] + $request->only(['editar', 'acordo', 'oferta', 'parecer']))->withFragment('equipe');
+        }
+
+        $edicao = null;
+        if ($request->filled('editar')) {
+            $id = $request->integer('editar');
+            abort_unless($id === $user->id || AccountMember::where('user_id', $id)
+                ->whereHas('account', fn ($conta) => $conta->where('owner_user_id', $user->id))->exists(), 404);
+            $edicao = app(AdminUsuariosController::class)->formData(User::findOrFail($id));
+        }
+
+        $editorAcordo = $request->boolean('acordo') ? app(AdminAcordosController::class)->dadosEditor($request, $user) : null;
+
+        $parecer = null;
+        if ($request->filled('parecer')) {
+            $pessoa = User::findOrFail($request->integer('parecer'));
+            abort_unless($pessoa->accountOwner()->id === $user->id, 404);
+            $parecer = app(\App\Http\Controllers\Dashboard\AdminAnalistaController::class)->dadosFicha($pessoa);
         }
 
         return view('admin.cliente', [
+            'editorParecer' => $parecer,
+            'edicaoCadastro' => $edicao,
+            'editorAcordo' => $editorAcordo,
+            'gavetaAberta' => $edicao ? 'editar-cadastro' : ($editorAcordo ? 'acordo' : ($parecer ? 'parecer' : null)),
             'aba' => 'clientes',
             'planos' => SubscriptionPlan::orderBy('ordem')->orderBy('id')->get(['id', 'codigo', 'nome']),
             ...$ficha->dados($user),

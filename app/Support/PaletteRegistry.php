@@ -105,33 +105,29 @@ class PaletteRegistry
         // catálogo também porque é dele que a TRILHA da topbar tira o nome da tela — sem esta
         // linha, /app/marketing aparecia como "Dashboard" na trilha de quem começa o dia nela.
         $itens[] = ['label' => 'Marketing: Clientes novos', 'href' => '/app/marketing', 'grupo' => 'Marketing', 'keywords' => ['lead', 'cadastro', 'novo cliente', 'contato', 'whatsapp', 'prospeccao'], 'gate' => 'marketing'];
+        $itens[] = ['label' => 'Marketing: Materiais comerciais', 'href' => '/app/marketing/materiais', 'grupo' => 'Marketing', 'keywords' => ['proposta', 'catálogo'], 'gate' => 'marketing'];
         $itens[] = ['label' => 'Marketing: Funil', 'href' => '/app/marketing/funil', 'grupo' => 'Marketing', 'keywords' => ['funil', 'conversao', 'origem', 'persona', 'metrica', 'lead'], 'gate' => 'marketing'];
 
         $itens[] = ['label' => 'Admin: Visão Geral', 'href' => '/app/admin', 'grupo' => 'Admin', 'keywords' => ['console', 'analytics'], 'gate' => 'admin'];
-        $itens[] = ['label' => 'Admin: Usuários', 'href' => '/app/admin/usuarios', 'grupo' => 'Admin', 'keywords' => ['console', 'contas'], 'gate' => 'admin'];
-        $itens[] = ['label' => 'Admin: Comercial', 'href' => '/app/admin/comercial', 'grupo' => 'Admin', 'keywords' => ['precos', 'parametros', 'override'], 'gate' => 'admin'];
-        $itens[] = ['label' => 'Admin: Planos', 'href' => '/app/admin/planos', 'grupo' => 'Admin', 'keywords' => ['assinatura', 'subscription plans', 'capabilities', 'limites'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin: Usuários', 'href' => '/app/admin/clientes', 'grupo' => 'Admin', 'keywords' => ['console', 'contas'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin: Comercial', 'href' => '/app/admin/ofertas#ofertas-parametros', 'grupo' => 'Admin', 'keywords' => ['precos', 'parametros', 'override'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin: Planos', 'href' => '/app/admin/ofertas', 'grupo' => 'Admin', 'keywords' => ['assinatura', 'subscription plans', 'capabilities', 'limites'], 'gate' => 'admin'];
         $itens[] = ['label' => 'Admin: Preço por fonte', 'href' => '/app/admin/fontes', 'grupo' => 'Admin', 'keywords' => ['fonte precos', 'a la carte', 'consulta', 'ativar'], 'gate' => 'admin'];
-        $itens[] = ['label' => 'Admin: Tempo por fonte', 'href' => '/app/admin/fontes/tempos', 'grupo' => 'Admin', 'keywords' => ['tempo', 'demora', 'latencia', 'mediana', 'fonte'], 'gate' => 'admin'];
-        $itens[] = ['label' => 'Admin: Acordos personalizados', 'href' => '/app/admin/acordos', 'grupo' => 'Admin', 'keywords' => ['acordo', 'cortesia', 'negociado', 'personalizado', 'concessao'], 'gate' => 'admin'];
-        $itens[] = ['label' => 'Admin: Kits de consulta', 'href' => '/app/admin/kits', 'grupo' => 'Admin', 'keywords' => ['combo', 'desconto', 'vitrine', 'segmentado'], 'gate' => 'admin'];
-        $itens[] = ['label' => 'Admin: Perguntas e pautas', 'href' => '/app/admin/perguntas', 'grupo' => 'Admin', 'keywords' => ['pergunta', 'pauta', 'intencao', 'roteiro', 'cobertura'], 'gate' => 'admin'];
-        $itens[] = ['label' => 'Admin: Consultas penduradas', 'href' => '/app/admin/pendencias-fontes', 'grupo' => 'Admin', 'keywords' => ['pendencia', 'retido', 'estorno', 'reteste', 'fila'], 'gate' => 'admin'];
-        $itens[] = ['label' => 'Admin: Quarentena de certidões', 'href' => '/app/admin/certidoes-quarentena', 'grupo' => 'Admin', 'keywords' => ['email', 'anexo', 'casar', 'imap', 'advocacia'], 'gate' => 'admin'];
-        $itens[] = ['label' => 'Admin: Bases locais', 'href' => '/app/admin/bases-locais', 'grupo' => 'Admin', 'keywords' => ['dump', 'pgfn', 'divida ativa', 'receita', 'socios', 'carga', 'dados abertos'], 'gate' => 'admin'];
-        $itens[] = ['label' => 'Admin: Novidades', 'href' => '/app/admin/novidades', 'grupo' => 'Admin', 'keywords' => ['changelog', 'release', 'anuncio', 'lancamento', 'foguete'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin: Tempo por fonte', 'href' => '/app/admin/fontes?ver=tempos', 'grupo' => 'Admin', 'keywords' => ['tempo', 'demora', 'latencia', 'mediana', 'fonte'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin: Acordos personalizados', 'href' => '/app/admin/clientes?segmento=acordo', 'grupo' => 'Admin', 'keywords' => ['acordo', 'cortesia', 'negociado', 'personalizado', 'concessao'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin: Kits de consulta', 'href' => '/app/admin/ofertas?gaveta=kits', 'grupo' => 'Admin', 'keywords' => ['combo', 'desconto', 'vitrine', 'segmentado'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin: Perguntas e pautas', 'href' => '/app/admin/ofertas?gaveta=perguntas', 'grupo' => 'Admin', 'keywords' => ['pergunta', 'pauta', 'intencao', 'roteiro', 'cobertura'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin: Consultas penduradas', 'href' => '/app/admin?fila=pendencias-fontes&detalhes=1', 'grupo' => 'Admin', 'keywords' => ['pendencia', 'retido', 'estorno', 'reteste', 'fila'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin: Quarentena de certidões', 'href' => '/app/admin?fila=certidoes-quarentena&detalhes=1', 'grupo' => 'Admin', 'keywords' => ['email', 'anexo', 'casar', 'imap', 'advocacia'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin: Bases locais', 'href' => '/app/admin/sistema#sistema-bases-titulo', 'grupo' => 'Admin', 'keywords' => ['dump', 'pgfn', 'divida ativa', 'receita', 'socios', 'carga', 'dados abertos'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin: Novidades', 'href' => '/app/admin/sistema?gaveta=novidades', 'grupo' => 'Admin', 'keywords' => ['changelog', 'release', 'anuncio', 'lancamento', 'foguete'], 'gate' => 'admin'];
 
         // Inbox de WhatsApp: gate próprio (`User::podeAcessarWhatsapp()`), não é só admin/marketing
         // — o dono pode liberar pessoa a pessoa via `whatsapp_agentes`.
         $itens[] = ['label' => 'WhatsApp', 'href' => '/app/whatsapp', 'grupo' => 'Marketing', 'keywords' => ['chat', 'conversa', 'mensagem', 'atendimento', 'evolution'], 'gate' => 'whatsapp'];
 
-        // Destinos internos vêm da mesma árvore da sidebar, com gates por folha.
-        $itens = array_values(array_filter($itens, fn ($i) => ! str_starts_with($i['href'], '/app/admin') && ! str_starts_with($i['href'], '/app/marketing') && $i['href'] !== '/app/whatsapp'));
-        foreach (AdminNav::grupos() as $grupo) {
-            foreach ([$grupo['href'] => $grupo['rotulo']] + collect($grupo['filhos'])->mapWithKeys(fn ($f) => [$f[1] => $f[0]])->all() as $href => $label) {
-                $gate = str_starts_with($href, '/app/whatsapp') ? 'whatsapp' : (str_starts_with($href, '/app/marketing') ? 'marketing' : 'admin');
-                $itens[] = ['label' => $label, 'href' => $href, 'grupo' => $grupo['rotulo'], 'keywords' => ['console'], 'gate' => $gate];
-            }
+        foreach (\App\Support\Admin\MenuAdmin::destinos() as $href => $label) {
+            $itens[] = ['label' => $label, 'href' => $href, 'grupo' => 'Admin', 'keywords' => [], 'gate' => 'admin'];
         }
 
         return $itens;
