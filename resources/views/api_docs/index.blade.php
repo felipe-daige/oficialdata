@@ -30,7 +30,7 @@
 <script src="{{ asset('js/api-documentacao.js') }}?v={{ filemtime(public_path('js/api-documentacao.js')) }}" defer></script>
 <div class="api-referencia" data-api-referencia>
 
-    {{-- Referência em Inter, com catálogo inspirado na etapa de seleção de fontes. --}}
+    {{-- Referência em Archivo, com catálogo inspirado na etapa de seleção de fontes. --}}
     <div class="api-ref-abertura">
         <p class="eyebrow">{{ \App\Support\Marca::nome() }} · API {{ $versao }} · Referência</p>
         <h1>API {{ \App\Support\Marca::nome() }}</h1>

@@ -726,6 +726,8 @@ return [
         'preco_certidao_iptu' => 7.90,
         // CIB do imóvel pela Receita (22/12/2026): preço fechado, sem cartório.
         'preco_cib' => (float) env('API_RELATORIOS_PRECO_CIB', 4.90),
+        // Mapa da propriedade rural pelo CAR (24/12/2026): o preço da tela, fechado. A Ficha não paga a OficialData.
+        'preco_mapa_propriedade' => (float) env('API_RELATORIOS_PRECO_MAPA_PROPRIEDADE', 4.90),
     ],
 
 ];

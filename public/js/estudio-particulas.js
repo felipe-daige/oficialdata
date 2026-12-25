@@ -47,7 +47,7 @@
   const quantas = (idades) => Math.max(2, Math.min(3, idades?.length || 3));
   const colunas = (W, n) => (n === 2 ? [W * 0.33, W * 0.67] : [W * 0.2, W * 0.5, W * 0.8]);
   const ESPERA = { tipo: 1050, busca: 1000, digitando: 500 };
-  const FONTE = "Inter, system-ui, sans-serif";
+  const FONTE = "Archivo, system-ui, sans-serif";
   const ESCURO = '.dark, [data-theme="dark"], [data-tema="escuro"]';
   // Cores do desenho aprovado, usadas só quando o token falta.
   const PADRAO = {

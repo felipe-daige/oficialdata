@@ -6,50 +6,50 @@
  * exigir uma segunda árvore de componentes.
  */
 :root {
-    --ui-canvas: #f3f4f6;
+    --ui-canvas: #f4f6f9;
     --ui-surface: #ffffff;
-    --ui-surface-muted: #f9fafb;
+    --ui-surface-muted: #edf1f6;
     --ui-surface-raised: #ffffff;
-    --ui-surface-strong: #e5e7eb;
-    --ui-border: #d1d5db;
-    --ui-border-soft: #e5e7eb;
-    --ui-border-strong: #9ca3af;
-    --ui-text: #111827;
-    --ui-text-soft: #374151;
-    --ui-text-muted: #6b7280;
-    --ui-text-faint: #9ca3af;
-    --ui-action: #1e4679;
-    --ui-action-hover: #285990;
+    --ui-surface-strong: #dce2ea;
+    --ui-border: #cdd5e0;
+    --ui-border-soft: #dce2ea;
+    --ui-border-strong: #7e8b9d;
+    --ui-text: #0e1a2b;
+    --ui-text-soft: #45536a;
+    --ui-text-muted: #5f6c80;
+    --ui-text-faint: #5f6c80;
+    --ui-action: #1a4fd0;
+    --ui-action-hover: #143fa8;
     /* Preenchimento SÓLIDO de ação (botão cheio com texto branco). Separado de `--ui-action`
        porque no escuro os dois papéis pedem luminâncias OPOSTAS: como TEXTO sobre superfície
        escura a cor precisa ser clara (L >= 0.22 para 4.5:1); como FUNDO de texto branco
        precisa ser escura (L <= 0.17). Um token só não atende os dois — no claro são iguais. */
-    --ui-action-solido: #1e4679;
+    --ui-action-solido: #1a4fd0;
     /* Ação sobre a faixa navy do cabeçalho: a principal é sólida clara, a secundária é
        contorno. No escuro a faixa clareia, então a secundária inverte para fundo escuro. */
     --ui-faixa-acao-bg: #ffffff;
-    --ui-faixa-acao-texto: #1e4679;
+    --ui-faixa-acao-texto: #1a4fd0;
     --ui-faixa-secundaria-bg: rgba(255, 255, 255, 0.12);
     --ui-faixa-secundaria-borda: rgba(255, 255, 255, 0.45);
-    --ui-focus: #7fb0ff;
-    --ui-overlay: rgba(15, 23, 42, 0.55);
-    --ui-shadow: rgba(15, 23, 42, 0.12);
+    --ui-focus: #1a4fd0;
+    --ui-overlay: rgba(14, 26, 43, 0.55);
+    --ui-shadow: rgba(14, 26, 43, 0.12);
 
     /* Pares bg/borda/texto usados em telas com <style> local (calendário de prazos, canvas de
        investigação, escopos de API...) — o mesmo par pastel que dark-theme.css já repinta para
        classes Tailwind (bg-blue-50, bg-amber-50...), só que como token para quem não usa utility. */
-    --ui-tint-action-bg: #eff6ff;
-    --ui-tint-action-border: #bfdbfe;
-    --ui-tint-action-text: #1d4ed8;
-    --ui-tint-amber-bg: #fffbeb;
-    --ui-tint-amber-border: #fde68a;
-    --ui-tint-amber-text: #92400e;
-    --ui-tint-red-bg: #fef2f2;
-    --ui-tint-red-border: #fecaca;
-    --ui-tint-red-text: #b91c1c;
-    --ui-tint-green-bg: #f0fdf4;
-    --ui-tint-green-border: #bbf7d0;
-    --ui-tint-green-text: #15803d;
+    --ui-tint-action-bg: #e8effd;
+    --ui-tint-action-border: #c4d3f6;
+    --ui-tint-action-text: #1a4fd0;
+    --ui-tint-amber-bg: #fff3d6;
+    --ui-tint-amber-border: #efd08f;
+    --ui-tint-amber-text: #8a5a00;
+    --ui-tint-red-bg: #fce7e4;
+    --ui-tint-red-border: #f1bfb8;
+    --ui-tint-red-text: #a8251b;
+    --ui-tint-green-bg: #e3f4ea;
+    --ui-tint-green-border: #b3dcc4;
+    --ui-tint-green-text: #12663f;
     --ui-tint-purple-bg: #eef2ff;
     --ui-tint-purple-border: #c7d2fe;
     --ui-tint-purple-text: #3730a3;
@@ -57,28 +57,28 @@
 
 :root[data-theme="dark"] {
     /* Mesmos neutros da documentação da API; navy reservado às ações da plataforma. */
-    --ui-canvas: #10161b;
-    --ui-surface: #171f26;
-    --ui-surface-muted: #1e282f;
-    --ui-surface-raised: #243039;
-    --ui-surface-strong: #2c3943;
-    --ui-border: #3b4952;
-    --ui-border-soft: #2a363f;
-    --ui-border-strong: #617480;
-    --ui-text: #e6ecef;
-    --ui-text-soft: #c7d2d9;
-    --ui-text-muted: #a3b4bf;
-    --ui-text-faint: #94a5b0;
-    --ui-action: #8bbcf4;
-    --ui-action-hover: #3f6ea4;
+    --ui-canvas: #0a0e14;
+    --ui-surface: #121821;
+    --ui-surface-muted: #19212d;
+    --ui-surface-raised: #19212d;
+    --ui-surface-strong: #27313f;
+    --ui-border: #3a4656;
+    --ui-border-soft: #27313f;
+    --ui-border-strong: #66748a;
+    --ui-text: #e9eef5;
+    --ui-text-soft: #b4c0cf;
+    --ui-text-muted: #919eb0;
+    --ui-text-faint: #919eb0;
+    --ui-action: #8db0ff;
+    --ui-action-hover: #2853c8;
     /* Texto de ação claro e preenchimento navy têm papéis distintos de contraste. */
-    --ui-action-solido: #315d8d;
+    --ui-action-solido: #2f5fe0;
     --ui-faixa-acao-bg: #f8fafc;
     --ui-faixa-acao-texto: #1e4679;
     /* A ação secundária escurece a faixa navy e mantém contorno visível. */
     --ui-faixa-secundaria-bg: rgba(9, 15, 25, 0.38);
     --ui-faixa-secundaria-borda: rgba(255, 255, 255, 0.55);
-    --ui-focus: #7fb0ff;
+    --ui-focus: #8db0ff;
     --ui-overlay: rgba(2, 6, 12, 0.76);
     --ui-shadow: rgba(0, 0, 0, 0.42);
     color-scheme: dark;
@@ -91,18 +91,18 @@
     --color-text: var(--ui-text);
     --color-text-muted: var(--ui-text-soft);
 
-    --ui-tint-action-bg: #14243b;
-    --ui-tint-action-border: #315680;
-    --ui-tint-action-text: #93c5fd;
-    --ui-tint-amber-bg: #2d2414;
-    --ui-tint-amber-border: #665128;
-    --ui-tint-amber-text: #f6c768;
-    --ui-tint-red-bg: #30191f;
-    --ui-tint-red-border: #71313d;
-    --ui-tint-red-text: #fca5a5;
-    --ui-tint-green-bg: #142a23;
-    --ui-tint-green-border: #2f6655;
-    --ui-tint-green-text: #6ee7b7;
+    --ui-tint-action-bg: #172446;
+    --ui-tint-action-border: #2b3e70;
+    --ui-tint-action-text: #8db0ff;
+    --ui-tint-amber-bg: #2d2410;
+    --ui-tint-amber-border: #5a4415;
+    --ui-tint-amber-text: #ffc94d;
+    --ui-tint-red-bg: #33161a;
+    --ui-tint-red-border: #5e262c;
+    --ui-tint-red-text: #ff9a8e;
+    --ui-tint-green-bg: #10291c;
+    --ui-tint-green-border: #1e4a33;
+    --ui-tint-green-text: #6fd39c;
     --ui-tint-purple-bg: #24203c;
     --ui-tint-purple-border: #3d3660;
     --ui-tint-purple-text: #c4b5fd;
@@ -317,7 +317,8 @@ html[data-theme="dark"] body {
 
 /* Componentes com pintura própria fora das utilities. */
 [data-theme="dark"] .brand-lockup__name,
-[data-theme="dark"] .brand-lockup--brand .brand-lockup__name { color: #dbeafe; }
+[data-theme="dark"] .brand-lockup--brand .brand-lockup__name { color: #e9eef5; }
+[data-theme="dark"] .brand-lockup__mark { color: #e9eef5; --marca-pingo-cor: #b87300; }
 [data-theme="dark"] .brand-lockup__tagline { color: var(--ui-text-muted); }
 [data-theme="dark"] .visao-trilho { background-color: var(--ui-canvas); border-color: var(--ui-border); }
 [data-theme="dark"] .visao-chip { background-color: var(--ui-surface-raised); border-color: var(--ui-border); color: var(--ui-text-soft); box-shadow: 0 1px 2px var(--ui-shadow); }

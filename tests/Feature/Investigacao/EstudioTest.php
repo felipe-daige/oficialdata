@@ -116,8 +116,6 @@ it('pagina as fichas uma vez e só consulta os casos quando a tela pede', functi
         'pessoas' => [['id' => $empresa, 'nome' => 'Companhia', 'documento' => '00000000E08G12']], 'paginas' => 1, 'mais' => false,
     ]);
     $this->getJson(ESTUDIO.'/lista?modo=casos')->assertOk()->assertJsonCount(6, 'casos')->assertJsonMissingPath('pessoas');
-    $this->getJson(ESTUDIO.'/lista?modo=recentes')->assertOk()->assertJsonCount(4, 'casos')
-        ->assertJsonPath('casos.0.id', $caso)->assertJsonMissingPath('pessoas');
 });
 
 it('sincroniza por bloco, pula o histórico inalterado e detecta conclusões e correções antigas', function () {
@@ -342,7 +340,7 @@ it('reúne campos idênticos da Receita e da ficha investigativa sem apagar dive
         ->and(collect($campos)->where('label', 'Nascimento')->pluck('valor')->all())->toBe(['01/01/1980', '02/01/1980']);
 });
 
-it('página inicial lê só os quatro alvos e os filtros de Casos alcançam outras páginas', function () {
+it('os filtros de Casos alcançam outras páginas e só leem casos da conta', function () {
     $u = $this->admin->id;
     $agora = now();
     foreach (range(1, 42) as $i) {
@@ -361,13 +359,6 @@ it('página inicial lê só os quatro alvos e os filtros de Casos alcançam outr
         }
     }
     DB::table('investigacoes')->insert(['user_id' => User::factory()->create()->id, 'nome' => 'Ação 100% alheia']);
-    DB::enableQueryLog();
-    $this->getJson(ESTUDIO.'/lista?modo=recentes')->assertOk()->assertJsonCount(4, 'casos')
-        ->assertJsonMissingPath('casos.0.tarefa')->assertJsonMissingPath('casos.0.ficha_id');
-    expect(collect(DB::getQueryLog())->pluck('query')->implode(' '))->not->toContain(
-        'investigacao_painel', 'investigacao_pessoa', 'pessoa_origens', 'consulta_resultados'
-    );
-    DB::disableQueryLog();
 
     $url = ESTUDIO.'/lista?modo=casos&page=';
     $this->getJson($url.'1')->assertJsonCount(20, 'casos')->assertJsonPath('total', 42)->assertJsonPath('paginas', 3)

@@ -2164,7 +2164,7 @@
 
         // Régua de texto da miniatura: um canvas só para todas as medidas — o contexto guarda a
         // fonte entre chamadas, e criar um por rótulo custaria mais que o desenho inteiro.
-        var FAMILIA_MINI = 'Inter, ui-sans-serif, system-ui, sans-serif';
+        var FAMILIA_MINI = 'Archivo, ui-sans-serif, system-ui, sans-serif';
         var reguaMini = null;
 
         function medirMini(texto, tamanho, peso) {

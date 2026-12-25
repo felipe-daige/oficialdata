@@ -19,7 +19,7 @@ if (!customElements.get("od-paginacao")) customElements.define("od-paginacao", c
                 `<option ${i + 1 === atual ? "selected" : ""}>${i + 1}</option>`).join("")}</select>`
             : `<input aria-label="Página" type="number" inputmode="numeric" min="1" max="${total}" value="${atual}" required>`;
         root.innerHTML = `<style>
-            :host {display:inline-flex;vertical-align:middle;color:var(--ink);font:500 14px/1.2 Inter,sans-serif}
+            :host {display:inline-flex;vertical-align:middle;color:var(--ink);font:500 14px/1.2 Archivo,sans-serif}
             nav {display:flex;align-items:center;gap:5px;white-space:nowrap;font-variant-numeric:tabular-nums}
             button,select,input {height:30px;border:1px solid var(--edge);border-radius:9px;background:var(--paper);color:inherit;font:inherit;cursor:pointer;padding:0 5px}
             button {display:grid;place-items:center;width:30px;color:var(--blue)}

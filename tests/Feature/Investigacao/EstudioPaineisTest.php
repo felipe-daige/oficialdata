@@ -242,7 +242,8 @@ it('pagina tarefas da equipe com o filtro aplicado e abre o detalhe correto', fu
 it('abre o painel sem o motor e os estilos da investigação', function (string $rota) {
     $this->get($rota.'?estudio=1')->assertOk()
         ->assertSee('estudio-base.css')->assertSee('estudio-navegacao.js')
-        ->assertDontSee('/js/estudio.js')->assertDontSee('/css/estudio.css')
+        // As folhas de Processos só ficam citadas em `data-processos`, para a prévia do menu.
+        ->assertDontSee('/js/estudio.js')->assertDontSee('href="/css/estudio.css', false)
         ->assertDontSee('estudio-acervo.js')->assertDontSee('estudio-catalogo.js')
         ->assertHeader('Cache-Control', 'no-store, private');
 })->with(['/app/arquivos', '/app/monitoramento', '/app/relatorios/historico', '/app/planos', '/app/perfil/equipe', '/app/tarefas']);

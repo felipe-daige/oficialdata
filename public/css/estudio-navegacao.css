@@ -30,7 +30,7 @@ body.acervo #odstudio { min-height: calc(100dvh - var(--studio-height)); }
 }
 #studioHeading > :is(h1, .studioTitle) {
     margin: 0;
-    font: 560 15px/1.4 Inter, sans-serif;
+    font: 560 15px/1.4 Archivo, sans-serif;
     letter-spacing: -.015em;
     color: inherit;
     white-space: nowrap;
@@ -43,7 +43,7 @@ body.acervo #odstudio { min-height: calc(100dvh - var(--studio-height)); }
     min-height: 40px;
     gap: 10px;
     color: var(--sub);
-    font: 450 14px/1.4 Inter, sans-serif;
+    font: 450 14px/1.4 Archivo, sans-serif;
     border: 0;
     border-radius: 4px;
 }
@@ -75,7 +75,7 @@ body.acervo #odstudio { min-height: calc(100dvh - var(--studio-height)); }
     padding: 0 14px;
     border-radius: 10px;
     gap: 6px;
-    font: 600 14px/1.2 Inter, sans-serif;
+    font: 600 14px/1.2 Archivo, sans-serif;
     white-space: nowrap;
 }
 #studioActions .primary {
@@ -125,13 +125,13 @@ body > #menu:hover, #studioHeader #theme:hover { background: var(--pale); color:
     position: fixed;
     inset: 0 auto 0 0;
     z-index: 16;
-    background: #102642;
-    color: #cfdef3;
+    background: #0e1a2b;
+    color: #c3cdda;
     width: var(--rail);
     display: flex;
     flex-direction: column;
     padding: 6px 10px max(8px, env(safe-area-inset-bottom));
-    font: 500 15px/1.35 Inter, sans-serif;
+    font: 500 15px/1.35 Archivo, sans-serif;
     letter-spacing: -.015em;
     /* A barra é azul-escura nos dois temas: o selo de consumo usa a paleta escura. */
     color-scheme: dark;
@@ -167,6 +167,7 @@ body > #menu:hover, #studioHeader #theme:hover { background: var(--pale); color:
     margin-bottom: 8px;
 }
 #rail img { width: 36px; height: 36px; object-fit: contain; }
+.dark #rail { background: #06090e; }
 #rail .studioLinks { flex: 1; overflow: auto; scrollbar-width: thin; scrollbar-color: #547395 transparent; }
 #rail nav { display: grid; gap: 2px; }
 #rail .accountLinks, #rail footer { border-top: 1px solid #ffffff26; margin-top: 8px; padding-top: 8px; }
@@ -239,7 +240,7 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
 .studioRingValue { stroke: var(--barra); }
 .studioPlanLow .studioRingValue { stroke: var(--alerta); }
 .studioRing text {
-    font: 700 15px Inter, sans-serif;
+    font: 700 15px Archivo, sans-serif;
     stroke: none;
     fill: currentColor;
     font-variant-numeric: tabular-nums;

@@ -229,6 +229,8 @@ return [
         'situacao_fiscal_imovel',
         // CIB do imóvel (22/12/2026): pelo CIB ou pela inscrição; a pessoa do lote é só quem pede.
         'cib_imovel',
+        // Mapa da propriedade rural (24/12/2026): pelo CAR; a pessoa do lote é só quem pede.
+        'mapa_propriedade',
     ],
 
 ];

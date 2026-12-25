@@ -117,7 +117,7 @@ const responses = {
         },
         {
             chave: "protestos",
-            preco_label: "12/175 usadas hoje · exige 2 por alvo",
+            preco_label: "12/175 usadas hoje, exige 2 por alvo",
             cota: { usado: 12, limite: 175, quando: "hoje", cheia: false, peso: 2 },
             nome: "Protestos",
             grupo: "Dívidas",
@@ -740,6 +740,8 @@ try {
                 await p.setViewportSize({ width, height: 844 });
             }
             await capture("menu-" + theme);
+            // A 1440 o menu só abre com o ponteiro em cima; fechado, o rótulo "Sair" fica oculto.
+            if (width === 1440) await p.hover("#rail #brand");
             const footer = p.locator("#rail footer");
             const profile = footer.getByRole("link", { name: "Meu perfil" });
             const logout = footer.getByRole("button", { name: "Sair da conta" });
@@ -1158,7 +1160,7 @@ try {
         await check("consultas");
         // O selo da plataforma: a palavra e as usadas sobre o total, o período no nome acessível.
         const quota = p.locator('#list [data-fonte=cadastro_quod] .seloConsumo');
-        assert.equal(await quota.textContent(), "Na Cota27/150");
+        assert.equal(await quota.textContent(), "Na Cota27/150no Mês");
         assert.equal(await quota.getAttribute("aria-label"), "Na Cota, 27 de 150 Usadas no Mês");
         assert.equal(await p.locator('#list [data-fonte=protestos] .seloConsumo .seloApoio').textContent(), "12/175");
         assert.equal(await p.locator("#list .stamp img:visible").count(), 5);
@@ -1390,10 +1392,10 @@ try {
         await p.fill("#pfFind", "");
         await p.click("[data-mode=new]");
         const atalho = p.locator("[data-check=quod] .seloConsumo");
-        assert.equal(await atalho.textContent(), "Na Cota27/150");
+        assert.equal(await atalho.textContent(), "Na Cota27/150no Mês");
         assert.ok(await atalho.evaluate(el => el.getBoundingClientRect().right <= innerWidth));
         await p.click("[data-check=quod]");
-        assert.match(await p.locator('.gaveta .op[data-fonte=cadastro_quod] .pr').textContent(), /^Na Cota\d+\/150$/);
+        assert.match(await p.locator('.gaveta .op[data-fonte=cadastro_quod] .pr').textContent(), /^Na Cota\d+\/150(no Mês)?$/);
         await fecharGaveta();
         await p.waitForSelector('.offerLine button[data-consultar=protestos]');
         assert.match(await p.locator('.offerLine button[data-consultar=protestos] .seloConsumo').getAttribute("title"), /\. Conta 2 por Alvo$/);
@@ -1495,7 +1497,7 @@ try {
             { chave: "cnd_municipal", nome: "CND Municipal", url: "/municipal?fonte=cnd_municipal" },
             { chave: "car_imovel", nome: "CAR", url: "/car" },
             { chave: "car_demonstrativo", nome: "Demonstrativo do CAR", url: "/demonstrativo" },
-            { chave: "ofac_sancoes", nome: "OFAC", grupo: "Integridade e sanções", url: "/ofac", preco_label: "175/175 usadas hoje · R$ 0,50", cota: { eixo: "consultas", usado: 175, limite: 175, diaria: true, quando: "hoje", cheia: true, valor: 0.50 } },
+            { chave: "ofac_sancoes", nome: "OFAC", grupo: "Integridade e sanções", url: "/ofac", preco_label: "175/175 usadas hoje, R$ 0,50", cota: { eixo: "consultas", usado: 175, limite: 175, diaria: true, quando: "hoje", cheia: true, valor: 0.50 } },
             ...Array.from({ length: 7 }, (_, i) => ({ chave: "ambiental_" + i, nome: "Consulta ambiental " + i, grupo: "Ambiental", url: "/ambiental/" + i })),
             { chave: "jucesp_nire_socio", nome: "JUCESP", url: "/jucesp" },
             { chave: "participacao_societaria", marca: brand, nome: "Participação societária (Receita Federal, base nacional)", url: "/rfb", preco_label: "Grátis" },
@@ -1651,7 +1653,7 @@ try {
         await p.locator(".gaveta [data-resultado=investigativa_cpf]").waitFor();
         const consultarDeNovo = p.locator(".gaveta .op[data-fonte=investigativa_cpf]");
         assert.equal(await consultarDeNovo.getAttribute("aria-pressed"), "true");
-        assert.match(await consultarDeNovo.locator(".pr").textContent(), /^Na Cota\d+\/\d+$/);
+        assert.match(await consultarDeNovo.locator(".pr").textContent(), /^Na Cota\d+\/\d+(no Mês|Hoje)?$/);
         await fecharGaveta();
         assert.equal(await p.locator('.pfRow[data-kind=home] [data-preset=cadastro_quod]').count(), 1);
         await p.click('[data-check=quod]');

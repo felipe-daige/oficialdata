@@ -106,8 +106,8 @@
                     <div class="rel-produto__identidade"><span class="rel-produto-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="9" r="5"/><path d="m12 12 9 9m-5-5 3-3m-6 0 3-3"/><circle cx="7" cy="8" r="1"/></svg></span><div><h3 class="rel-card__nome" id="rel-inquilino-titulo">Inquilino</h3><p class="rel-card__descricao">Crédito, processos de locação e parecer de risco do pretendente.</p><div class="rel-produto__inclui"><span class="rel-produto__rotulo">Inclui</span><span class="rel-produto__item">1 inquilino (CPF ou CNPJ)</span><span class="rel-produto__item">1 estado</span></div>@unless($inquilinoLiberado ?? false)<span class="rel-selo" style="background-color: {{ $breve['bg'] }}; color: {{ $breve['fg'] }}">Em breve</span>@endunless</div></div>
                     <div class="rel-produto__oferta">
 <div class="rel-produto__precos-duplos">
-<div class="rel-card__preco"><span>Pessoa física · CPF</span>@include('autenticado.relatorios._preco', ['precoOriginal' => (float) ($inquilinoPrecos['PF'] ?? 29)])</div>
-<div class="rel-card__preco"><span>Empresa · CNPJ</span>@include('autenticado.relatorios._preco', ['precoOriginal' => (float) ($inquilinoPrecos['PJ'] ?? 39)])</div>
+<div class="rel-card__preco"><span>Pessoa física, CPF</span>@include('autenticado.relatorios._preco', ['precoOriginal' => (float) ($inquilinoPrecos['PF'] ?? 29)])</div>
+<div class="rel-card__preco"><span>Empresa, CNPJ</span>@include('autenticado.relatorios._preco', ['precoOriginal' => (float) ($inquilinoPrecos['PJ'] ?? 39)])</div>
 </div>
 <dl class="rel-produto__adicionais"><div><dt>Estado adicional</dt><dd>+ {{ $brl((float) ($inquilinoPrecos['uf_extra'] ?? 9.90)) }}</dd></div></dl>
 </div>
@@ -275,7 +275,7 @@
                                             <label for="rel-empresas-extras">Limite total de empresas</label>
                                             <select id="rel-empresas-extras" aria-describedby="rel-empresas-ajuda rel-empresas-preco-ajuda">
                                                 @for($extras = 0; $extras <= $empresasMaxBens - $empresasInclusasBens; $extras++)
-                                                    <option value="{{ $extras }}">Até {{ $empresasInclusasBens + $extras }} empresas{{ $extras === 0 ? ' · incluídas' : '' }}</option>
+                                                    <option value="{{ $extras }}">Até {{ $empresasInclusasBens + $extras }} empresas{{ $extras === 0 ? ', incluídas' : '' }}</option>
                                                 @endfor
                                             </select>
                                             <p class="rel-ajuda" id="rel-empresas-preco-ajuda">Acima de {{ $empresasInclusasBens }}: R$ {{ number_format((float) config('relatorios.bens.precos.empresa_extra', 9.90), 2, ',', '.') }} por empresa, antes do desconto do plano. O total é recalculado no orçamento.</p>
@@ -302,7 +302,7 @@
                                 @if($fiadorLiberado ?? false)
                                 {{-- Fiador opcional (r4-inquilino.md, "Fiador"): imóvel conferido pela matrícula. --}}
                                 <details id="rel-fiador" class="rel-fiador">
-                                    <summary>Fiador (opcional) · + {{ $brl((float) ($inquilinoPrecos['fiador'] ?? 39)) }} + cartório</summary>
+                                    <summary>Fiador (opcional), + {{ $brl((float) ($inquilinoPrecos['fiador'] ?? 39)) }} + cartório</summary>
                                     <p class="rel-ajuda">Conferimos na matrícula se o fiador é dono do imóvel e se há ônus, e consultamos crédito e processos dele. O valor do cartório é o da matrícula do imóvel do fiador.</p>
                                     <div class="rel-fiador__grade">
                                         <div class="rel-campo"><label for="rel-fiador-documento">CPF ou CNPJ do fiador</label><input id="rel-fiador-documento" inputmode="numeric" autocomplete="off" maxlength="20"></div>

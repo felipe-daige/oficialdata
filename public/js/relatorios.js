@@ -43,7 +43,7 @@ window.initRelatorios = function () {
         var n = parseFloat(t);
         return isFinite(n) && n > 0 ? n : null;
     }
-    var separador = noEstudio ? ', ' : ' · ';
+    var separador = ', ';
     function dinheiro(valor) {
         if (noEstudio && valor != null && Number(valor) === 0) return 'Na Cota';
         return Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -102,9 +102,9 @@ window.initRelatorios = function () {
         });
         var titulo = relTipo.options[relTipo.selectedIndex].text;
         porId('rel-resumo-escolhas').textContent = passoAtual >= 4 && pedidoAtual
-            ? pedidoAtual.tipo_rotulo + ' · ' + (pedidoAtual.nome || pedidoAtual.documento)
+            ? pedidoAtual.tipo_rotulo + ', ' + (pedidoAtual.nome || pedidoAtual.documento)
             : relatorioEscolhido
-            ? titulo + (nome.value ? ' · ' + nome.value : '')
+            ? titulo + (nome.value ? ', ' + nome.value : '')
             : 'Escolha o relatório para começar.';
         separarItensDoEstudio(porId('rel-resumo-escolhas'));
         salvarEstado();
@@ -324,7 +324,7 @@ window.initRelatorios = function () {
             if (id.uf) linhas.push('<strong>Sede</strong><br>' + esc(id.municipio || '') + '/' + esc(id.uf));
             return linhas;
         }
-        linhas.push(esc(r.documento) + ' · ' + (tipoAtual === 'PF' ? 'Pessoa física' : 'Empresa') + (id.situacao ? ' · ' + esc(id.situacao) : ''));
+        linhas.push(esc(r.documento) + ', ' + (tipoAtual === 'PF' ? 'Pessoa física' : 'Empresa') + (id.situacao ? ', ' + esc(id.situacao) : ''));
         if (origemAlvo) linhas.push(esc(origemAlvo));
         if (id.uf) linhas.push('Sede: ' + esc(id.municipio || '') + '/' + esc(id.uf));
         return linhas;
@@ -372,7 +372,7 @@ window.initRelatorios = function () {
             precoEm(porId('rel-preco-taxas'), p.taxas_pesquisa);
             porId('rel-cartorios-status').textContent = p.ufs
                 ? 'Cartórios: ' + p.ufs + (p.ufs === 1 ? ' estado' : ' estados') + separador + dinheiro(p.imoveis_total)
-                : (incluirCartorios.checked ? 'Escolha os estados para incluir cartórios.' : noEstudio ? 'Sem pesquisa em cartório' : 'Sem cartórios · R$ 0,00');
+                : (incluirCartorios.checked ? 'Escolha os estados para incluir cartórios.' : noEstudio ? 'Sem pesquisa em cartório' : 'Sem cartórios, R$ 0,00');
         }
         if (p.aprofundamento) det += separador + 'até ' + p.aprofundamento.quantidade + ' empresas: ' + dinheiro(p.aprofundamento.total) + ' (incluído no total)';
         porId('rel-preco-det').textContent = det;
@@ -446,7 +446,7 @@ window.initRelatorios = function () {
     function pintarCandidatos() {
         resultadosDescoberta.innerHTML = candidatosExternos.map(function (c, i) {
             return '<button type="button" class="rel-candidato" data-candidato="' + i + '"><strong>' + esc(c.nome) + '</strong><span>' + esc(c.documento_formatado) + '</span>'
-                + (c.nascimento || c.sexo ? '<span>' + esc([c.nascimento ? 'Nascimento: ' + c.nascimento : '', c.sexo ? 'Sexo: ' + c.sexo : ''].filter(Boolean).join(' · ')) + '</span>' : '')
+                + (c.nascimento || c.sexo ? '<span>' + esc([c.nascimento ? 'Nascimento: ' + c.nascimento : '', c.sexo ? 'Sexo: ' + c.sexo : ''].filter(Boolean).join(', ')) + '</span>' : '')
                 + '<small>' + esc(c.origem) + '</small><b>Selecionar para o relatório →</b></button>';
         }).join('');
     }
@@ -597,10 +597,10 @@ window.initRelatorios = function () {
                             + acao;
                     }
                     return inicio
-                        + (h.municipio || h.uf ? ' · ' + esc([h.municipio, h.uf].filter(Boolean).join('/')) : '') + '</span>'
-                        + '<span class="rel-sug-origem">' + esc(h.origem) + ' · ' + (h.tipo_pessoa === 'PF' ? 'Pessoa física' : 'Empresa') + '</span></div>'
+                        + (h.municipio || h.uf ? ', ' + esc([h.municipio, h.uf].filter(Boolean).join('/')) : '') + '</span>'
+                        + '<span class="rel-sug-origem">' + esc(h.origem) + ', ' + (h.tipo_pessoa === 'PF' ? 'Pessoa física' : 'Empresa') + '</span></div>'
                         + acao;
-                }).join('') + '</div><div class="rel-sug-rod">↑ ↓ para escolher · Enter para selecionar · Esc para fechar</div>';
+                }).join('') + '</div><div class="rel-sug-rod">↑ ↓ para escolher, Enter para selecionar, Esc para fechar</div>';
             separarItensDoEstudio(conteudoSugestoes.querySelector('.rel-sug-rod'));
             pintarAcaoNova(termo);
             mostrar(sugestoes, true); doc.setAttribute('aria-expanded', 'true');
@@ -621,7 +621,7 @@ window.initRelatorios = function () {
             return;
         }
         origemAlvo = h.origem + ' do seu acervo';
-        selecionado.innerHTML = '<strong>' + esc(h.nome) + '</strong><br>' + esc(h.documento_formatado) + ' · ' + esc(h.origem) + ' do seu acervo';
+        selecionado.innerHTML = '<strong>' + esc(h.nome) + '</strong><br>' + esc(h.documento_formatado) + ', ' + esc(h.origem) + ' do seu acervo';
     }
     function escolherAlvo(h, pessoaId) {
         if (!h) return;
@@ -649,13 +649,13 @@ window.initRelatorios = function () {
             adicionarNovo.innerHTML = '<strong><span aria-hidden="true">+</span> Adicionar Alvo</strong>';
             return;
         }
-        adicionarNovo.innerHTML = '<strong>+ Adicionar ' + esc(termo) + ' ao acervo</strong><span>Documento novo · guardar e usar no relatório</span>';
+        adicionarNovo.innerHTML = '<strong>+ Adicionar ' + esc(termo) + ' ao acervo</strong><span>Documento novo, guardar e usar no relatório</span>';
     }
     function selecionarGuardado(h) {
         ufSugestaoBens = h.uf || null;
         nome.value = h.nome; nomeAutomatico = h.nome;
         origemAlvo = h.origem || 'No seu acervo';
-        selecionado.innerHTML = '<strong>' + esc(h.nome) + '</strong><br>' + esc(doc.value) + ' · ' + esc(h.origem || 'No seu acervo');
+        selecionado.innerHTML = '<strong>' + esc(h.nome) + '</strong><br>' + esc(doc.value) + ', ' + esc(h.origem || 'No seu acervo');
         mostrar(selecionado, true); fecharSugestoes(); mostrar(novoDocumento, false); statusBusca('');
         if (finNovo.value.trim()) porId('rel-finalidade').value = finNovo.value.trim();
         orcar(true);
@@ -956,7 +956,7 @@ window.initRelatorios = function () {
         if (!ev.target.closest('#rel-preview-toggle') || !pedidoAtual?.preview_url) return;
         if (porId('rel-preview').open) { fecharPrevia(true); return; }
         previewPedido = pedidoAtual.id;
-        porId('rel-preview-pdf').title = 'PDF · ' + (pedidoAtual.nome || pedidoAtual.documento);
+        porId('rel-preview-pdf').title = 'PDF, ' + (pedidoAtual.nome || pedidoAtual.documento);
         porId('rel-preview-pdf').src = pedidoAtual.preview_url;
         porId('rel-preview-abrir').href = pedidoAtual.preview_url;
         porId('rel-preview-baixar').href = pedidoAtual.download_url;
@@ -986,7 +986,7 @@ window.initRelatorios = function () {
         pedidoAtual = p;
         passoAtual = p.pronto ? 5 : 4;
         atualizarNavegacao();
-        porId('rel-andamento-titulo').textContent = (p.socio_anexo_origem_id ? 'Anexo de sócio · ' : (p.tipo === 'bens' ? 'Busca de bens · ' : (p.tipo === 'inquilino' ? 'Inquilino · ' : (p.tipo === 'completo' ? 'Completo · ' : 'Relatório de ')))) + (p.nome || p.documento);
+        porId('rel-andamento-titulo').textContent = (p.socio_anexo_origem_id ? 'Anexo de sócio, ' : (p.tipo === 'bens' ? 'Busca de bens, ' : (p.tipo === 'inquilino' ? 'Inquilino, ' : (p.tipo === 'completo' ? 'Completo, ' : 'Relatório de ')))) + (p.nome || p.documento);
         var st = porId('rel-andamento-status');
         st.textContent = p.pronto ? (p.cobertura_parcial ? 'Entrega parcial' : p.semaforo_rotulo) : p.rotulo;
         st.style.backgroundColor = p.pronto ? (p.cobertura_parcial ? '#b45309' : p.semaforo_hex) : (p.status === 'falhou' ? '#b91c1c' : (p.aguardando_dados ? '#b45309' : '#1e4679'));
@@ -1012,7 +1012,7 @@ window.initRelatorios = function () {
         if (p.preview_url) porId('rel-andamento-acoes').innerHTML += '<button id="rel-preview-toggle" type="button" class="rel-btn rel-btn--secundario" aria-controls="rel-preview" aria-expanded="false">Pré-visualizar PDF</button>';
         atualizarBotaoPrevia();
         (p.certidoes_posteriores || []).forEach(function (c) {
-            porId('rel-andamento-acoes').innerHTML += '<a class="rel-btn rel-btn--secundario" href="' + esc(c.url) + '" data-link>Certidão TJMS ' + esc(c.modelo) + ' · ' + esc(c.estado) + '</a>';
+            porId('rel-andamento-acoes').innerHTML += '<a class="rel-btn rel-btn--secundario" href="' + esc(c.url) + '" data-link>Certidão TJMS ' + esc(c.modelo) + ', ' + esc(c.estado) + '</a>';
         });
         if ((p.certidoes_posteriores || []).length) msg.textContent += ' Certidões TJMS: acompanhe e baixe os documentos no lote vinculado, sem nova cobrança. O PDF do relatório retrata o momento da montagem; SAJ não cobre eproc.';
         if (p.matricula_url) porId('rel-andamento-acoes').innerHTML += '<a class="rel-btn rel-btn--secundario" href="' + esc(p.matricula_url) + '" target="_blank" rel="noopener">Baixar matrícula do cartório</a>';
@@ -1059,9 +1059,9 @@ window.initRelatorios = function () {
         var acao = '<button type="button" class="rel-btn rel-btn--secundario" data-acompanhar="' + p.id + '">' + (p.aberto ? 'Acompanhar' : 'Ver pedido') + '</button>' + (p.download_url
             ? '<a class="rel-btn rel-btn--secundario" href="' + esc(p.download_url) + '" target="_blank" rel="noopener">Baixar PDF</a>'
             : '');
-        var html = '<td class="rel-tabela__alvo"><div><strong>' + esc(p.nome || p.documento) + '</strong><br><span class="rel-ajuda">' + esc(p.documento) + ' · ' + esc(p.tipo_rotulo) + (p.ufs.length ? ' · ' + esc(p.ufs.join(', ')) : '') + '</span></div></td>'
+        var html = '<td class="rel-tabela__alvo"><div><strong>' + esc(p.nome || p.documento) + '</strong><br><span class="rel-ajuda">' + esc(p.documento) + ', ' + esc(p.tipo_rotulo) + (p.ufs.length ? ', ' + esc(p.ufs.join(', ')) : '') + '</span></div></td>'
             + '<td data-rotulo="Pedido em">' + esc(p.pedido_em) + '</td>'
-            + '<td data-rotulo="Situação">' + esc(p.arquivo_expirado ? 'PDF expirado' : p.rotulo) + (p.estornado ? ' · valor devolvido' : '') + '</td>'
+            + '<td data-rotulo="Situação">' + esc(p.arquivo_expirado ? 'PDF expirado' : p.rotulo) + (p.estornado ? ', valor devolvido' : '') + '</td>'
             + '<td data-rotulo="Resultado">' + resultado + '</td>'
             + '<td data-rotulo="Valor">' + esc(p.preco_label) + '</td><td data-rotulo=""><div class="rel-historico-acoes">' + acao + '</div></td>';
         if (linha.dataset.conteudo !== html) { linha.innerHTML = html; linha.dataset.conteudo = html; }
@@ -1072,7 +1072,7 @@ window.initRelatorios = function () {
 
     function atualizarContagem() {
         var total = Object.values(pedidos).filter(function (p) { return p.aberto; }).length;
-        porId('rel-historico-titulo').textContent = 'Seus relatórios' + (total ? ' · ' + total + ' em andamento' : '');
+        porId('rel-historico-titulo').textContent = 'Seus relatórios' + (total ? ', ' + total + ' em andamento' : '');
     }
 
     function acompanhar(p) {
@@ -1201,7 +1201,7 @@ window.initRelatorios = function () {
             documentoOrcado = estado.documentoOrcado;
         }
         if (origemAlvo && nome.value) {
-            selecionado.innerHTML = '<strong>' + esc(nome.value) + '</strong><br>' + esc(doc.value) + ' · ' + esc(origemAlvo);
+            selecionado.innerHTML = '<strong>' + esc(nome.value) + '</strong><br>' + esc(doc.value) + ', ' + esc(origemAlvo);
             mostrar(selecionado, true);
         }
         var imovel = porId('rel-imovel-form');

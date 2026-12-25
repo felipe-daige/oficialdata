@@ -1,8 +1,16 @@
 @font-face {
-    font-family: Inter;
-    src: url(/css/fonts/InterVariable.woff2) format("woff2");
+    font-family: Archivo;
+    src: url(/css/fonts/Archivo-latin.woff2) format("woff2");
     font-weight: 100 900;
     font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: Archivo;
+    src: url(/css/fonts/Archivo-latin-ext.woff2) format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 * {
     box-sizing: border-box;
@@ -13,49 +21,49 @@
     --studio-y: clamp(12px, 2.5vh, 28px);
     --studio-gap: clamp(12px, 2vh, 20px);
     --studio-bar: clamp(52px, 8.5vh, 64px);
-    --studio-title: 680 28px/1.2 Inter, sans-serif;
-    --bg: #f5f8fd;
-    --paper: white;
-    --ink: #102746;
-    --sub: #516784;
-    --edge: #dbe5f1;
-    --blue: #1858cf;
-    --icone: #5b6676;
-    --icone-fundo: #eef1f5;
+    --studio-title: 680 28px/1.2 Archivo, sans-serif;
+    --bg: #f4f6f9;
+    --paper: #ffffff;
+    --ink: #0e1a2b;
+    --sub: #45536a;
+    --edge: #dce2ea;
+    --blue: #1a4fd0;
+    --icone: #5f6c80;
+    --icone-fundo: #edf1f6;
     --icone-bloco: #2f62b5;
     --icone-bloco-fundo: #e2ebfa;
-    --pale: #eaf2ff;
-    --dot: #cfddf2;
-    --hint: #aa5109;
-    --line: #83a2c9;
-    --shadow: 0 3px 8px #1223430d;
+    --pale: #e8effd;
+    --dot: #cfd8e4;
+    --hint: #8a5a00;
+    --line: #7e8b9d;
+    --shadow: 0 1px 2px #0e1a2b14, 0 4px 12px #0e1a2b0d;
     --rail: 64px;
     --rail-open: 248px;
 }
 .dark {
     color-scheme: dark;
-    --paper: #16263c;
-    --ink: #edf4ff;
-    --bg: #0c1728;
-    --sub: #b3c4dc;
-    --blue: #90baff;
-    --icone: #9aa7b8;
-    --icone-fundo: #243041;
+    --paper: #121821;
+    --ink: #e9eef5;
+    --bg: #0a0e14;
+    --sub: #b4c0cf;
+    --blue: #8db0ff;
+    --icone: #919eb0;
+    --icone-fundo: #19212d;
     --icone-bloco: #9cc2f7;
     --icone-bloco-fundo: #1b3457;
-    --pale: #223b60;
-    --edge: #2d425f;
-    --dot: #314661;
-    --hint: #ffbe74;
-    --line: #637fa6;
-    --shadow: 0 4px 10px #0002;
+    --pale: #172446;
+    --edge: #27313f;
+    --dot: #263140;
+    --hint: #ffc94d;
+    --line: #66748a;
+    --shadow: 0 1px 2px #00000080, 0 8px 20px #00000066;
 }
 body {
     margin: 0;
     background: var(--bg);
     color: var(--ink);
     font:
-        16px/1.45 Inter,
+        16px/1.45 Archivo,
         sans-serif;
     letter-spacing: -0.015em;
 }

@@ -7,8 +7,11 @@
     const ligacoes = new Set([
         "a", "as", "o", "os", "ao", "aos", "à", "às", "de", "da", "das", "do", "dos",
         "e", "ou", "em", "no", "na", "nos", "nas", "com", "para", "por", "sem", "sob",
-        "sobre", "entre", "pelo", "pela", "pelos", "pelas", "até",
+        "sobre", "entre", "pelo", "pela", "pelos", "pelas", "até", "se", "me",
     ]);
+    // Sigla que também é palavra: SE (Sergipe) e "confira se", ME (microempresa) e "avise-me". Só sobe quando veio em
+    // maiúsculas num texto que não está todo em caixa alta, quando fecha o texto ("PADARIA DO ZÉ ME") ou depois da barra.
+    const ambiguas = new Set(["SE", "ME"]);
     const siglas = new Set([
         "CPF", "CNPJ", "PF", "PJ", "RG", "CIN", "CNH", "CTPS", "PIS", "PASEP", "NIT",
         "CEP", "UF", "OAB", "CNJ", "DJEN", "DJE", "ONR", "CNDT", "CND", "CRF", "PDF",
@@ -23,9 +26,9 @@
         "IRPF", "IRPJ", "ITR", "IPTU", "ITBI", "ISSQN", "SPED", "XML", "IPVA",
         "CRLV", "RENAVAM", "DETRAN", "DPVAT", "DDD", "SAJ", "CAC", "CDA", "DOU",
         "STF", "STJ", "TST", "TSE", "TRF", "TRT", "TJ", "TRE", "MP", "AGU", "INCRA",
-        "SA", "ME", "MEI", "EPP", "EIRELI", "LTDA", "CIA", "SPE", "SS", "BB", "CEF",
+        "SA", "MEI", "EPP", "EIRELI", "LTDA", "CIA", "SPE", "SS", "BB", "CEF",
         "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG",
-        "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO",
+        "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "TO",
     ]);
 
     globalThis.tituloEstudio = (valor) => {
@@ -53,6 +56,10 @@
                 const inicial = palavra.length === 1 &&
                     (/[.'’/]/.test(texto[i + 1] || "") || /[./]/.test(texto[i - 1] || ""));
                 if (palavra === "e" && texto[i + 1] === "-") return palavra;
+                if (ambiguas.has(maiuscula)) {
+                    const fim = /^[\s.,;:)]*$/u.test(texto.slice(i + palavra.length));
+                    if (texto[i - 1] === "/" || (palavra === maiuscula && (fim || texto !== texto.toUpperCase()))) return maiuscula;
+                }
                 if (i && !inicial && ligacoes.has(minuscula) && !/[×·:|]\s*$/u.test(texto.slice(0, i)))
                     return minuscula;
                 // Plural de sigla já escrito assim (PDFs, CPFs, UFs) fica como está.

@@ -770,6 +770,111 @@ it('CIB que falhou sem arquivo devolve tudo, sem conferência', function () {
         ->assertJsonPath('data.0.devolvido', 74.48)->assertJsonPath('data.0.motivo', 'A Receita não respondeu à consulta do CIB.');
 });
 
+/* Mapa da propriedade rural (24/12/2026): bases públicas pelo CAR, sem cartório, preço fechado; a Ficha não paga. */
+
+const CAR_MAPA_DOC = 'BA-2917359-78A2C7F33650417A8E3E2D852A491FFE';
+
+/** O registro e o catálogo falsos do `beforeEach` não têm o mapa; a fonte é a real (aberta em produção desde #829). */
+function mapaDoc(bool $liberada = true): void
+{
+    $registry = app(FonteRegistry::class);
+    $real = new App\Services\Consultas\Fontes\Advocacia\MapaPropriedadeFonte;
+    $outro = Mockery::mock(FonteRegistry::class)->makePartial();
+    $outro->shouldReceive('get')->andReturnUsing(fn (string $chave) => $chave === 'mapa_propriedade' ? $real : $registry->get($chave));
+    app()->instance(FonteRegistry::class, $outro);
+    $cat = Mockery::mock(CatalogoFontesAvulsas::class, [app(FonteRegistry::class)])->makePartial();
+    $cat->shouldReceive('chavesDisponiveis')->andReturn($liberada ? ['mapa_propriedade'] : []);
+    app()->instance(CatalogoFontesAvulsas::class, $cat);
+}
+
+it('orça o mapa da propriedade a R$ 4,90 fechado e recusa CAR fora do formato', function () {
+    mapaDoc();
+    [, , $t] = contaDocumentos();
+    $this->postJson('/v1/orcamento/documento/mapa-propriedade', ['imovel' => ['car' => ' ba-2917359-78a2c7f33650417a8e3e2d852a491ffe ']], hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.motivo', null)->assertJsonPath('data.0.total', 4.9)->assertJsonPath('data.0.emolumento', 0.0)->assertJsonPath('data.0.liberado', true);
+    $this->postJson('/v1/orcamento/documento/mapa-propriedade', ['imovel' => ['car' => 'BA-123']], hDocumentos($t))->assertStatus(422)
+        ->assertJsonFragment(['Confira o número do CAR: UF, código do município e o código do imóvel, como BA-2917359-1E24...']);
+    expect(ConsultaLote::count())->toBe(0);
+});
+
+it('com o mapa fora do catálogo ele não está à venda', function () {
+    mapaDoc(liberada: false);
+    [, , $t] = contaDocumentos();
+    $this->postJson('/v1/orcamento/documento/mapa-propriedade', ['imovel' => ['car' => CAR_MAPA_DOC]], hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.liberado', false)->assertJsonPath('data.0.motivo', 'Este documento não está à venda agora.');
+});
+
+it('pede o mapa: lote a R$ 0 na fila parceira, com o CAR normalizado e a UF dele', function () {
+    Bus::fake();
+    mapaDoc();
+    [, $owner, $t] = contaDocumentos();
+    $owner->update(['cpf' => '52998224725']);
+    config(['api.relatorios.fila' => 'parceiro']);
+    $corpo = ['imovel' => ['car' => strtolower(CAR_MAPA_DOC)], 'referencia' => 'ficha-mapa-1', 'emolumento_max' => 0];
+    $protocolo = $this->postJson('/v1/documentos/mapa-propriedade', $corpo, hDocumentos($t))->assertStatus(202)->json('data.0.protocolo');
+    $this->postJson('/v1/documentos/mapa-propriedade', $corpo, hDocumentos($t))->assertStatus(202)->assertJsonPath('data.0.protocolo', $protocolo);
+
+    $lote = ConsultaLote::findOrFail((int) $protocolo);
+    expect(ConsultaLote::count())->toBe(1)->and($lote->fontes_selecionadas)->toBe(['mapa_propriedade'])
+        ->and((float) $lote->creditos_cobrados)->toBe(0.0)
+        ->and((float) data_get($lote->resultado_resumo, 'documento_parceiro.preco.total'))->toBe(4.9)
+        ->and(app(SaldoService::class)->getBalance($owner->fresh()))->toEqual(0.0);
+    Bus::assertBatched(fn ($batch) => $batch->queue() === 'parceiro'
+        && (new App\Services\Consultas\Fontes\Advocacia\MapaPropriedadeFonte)->params($batch->jobs->first()->alvo) === ['car' => CAR_MAPA_DOC]
+        && $batch->jobs->first()->alvo['uf'] === 'BA' && $batch->jobs->first()->alvo['documento'] === '52998224725');
+});
+
+it('mapa pronto devolve o resumo por tema e o PDF; sem PDF, falha e devolve tudo', function () {
+    [, $owner, $t] = contaDocumentos();
+    $caminho = "comprovantes/{$owner->id}/mapa.pdf";
+    Storage::disk('local')->put($caminho, '%PDF-1.4 mapa');
+    $lote = loteDocumento($owner, 'mapa_propriedade', ['status_consulta' => 'SUCESSO', 'identificadores' => ['car' => CAR_MAPA_DOC],
+        'imovel' => ['car' => CAR_MAPA_DOC, 'municipio' => 'Jaborandi', 'area_sicar_ha' => 5534.2, 'area_calculada_ha' => 5531.9, 'resolucao_estimativa_ha' => 23.06,
+            'geometria' => ['type' => 'Polygon', 'coordinates' => [[[-45.837883049, -13.89767363], [-45.76468, -13.97635], [-45.79825, -14.0022], [-45.837883049, -13.89767363]]]]],
+        'parcial' => false,
+        'temas' => [
+            'credito' => ['total' => 1, 'valor_total' => 2929995, 'a_vencer' => 0, 'faltantes' => [], 'omitidas' => 0, 'camadas_selecionadas' => ['x'],
+                'feicoes' => [['banco' => 'BCO DO BRASIL S.A.', 'valor' => 2929995, 'vencimento' => '2021-07-15', 'geometria' => ['type' => 'Polygon', 'coordinates' => []]]]],
+            'prodes' => ['total' => 2, 'faltantes' => [], 'recortes' => [2008 => ['area_estimativa_ha' => 553.4, 'percentual_estimativa' => 10]], 'feicoes' => [
+                ['ano' => 2008, 'geometria' => ['type' => 'Polygon', 'coordinates' => [[[-45.8, -13.9], [-45.79, -13.9], [-45.79, -13.91], [-45.8, -13.9]]]]],
+                ['ano' => 2012, 'geometria' => ['type' => 'MultiPolygon', 'coordinates' => [[[[-45.81, -13.95], [-45.8, -13.95], [-45.8, -13.96], [-45.81, -13.95]]]]]]]],
+            'sigef' => ['total' => 1, 'faltantes' => [], 'feicoes' => [['matricula' => '7590', 'cns' => '00.756-7', 'nome' => 'Fazenda Jatobá VII']]],
+            'tema_inventado' => ['total' => 9],
+        ],
+        'pessoas' => ['total' => 0, 'lista' => [], 'faltantes' => [], 'omitidas' => 0],
+        'resumo' => ['Embargo' => 'nenhum', 'Crédito rural com recurso público' => 'sim (2 operação(ões))'], 'comprovante_arquivo' => $caminho],
+        ['billable' => false, 'status' => 'sucesso']);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.devolvido', 0.0)
+        ->assertJsonPath('data.0.resultado.car', CAR_MAPA_DOC)->assertJsonPath('data.0.resultado.area_ha', 5534.2)
+        ->assertJsonPath('data.0.resultado.resumo.1', ['tema' => 'Crédito rural com recurso público', 'texto' => 'sim (2 operação(ões))'])
+        ->assertJsonPath('data.0.documento_url', "/v1/documentos/{$lote->id}/arquivo");
+
+    // A tela do parceiro: contorno arredondado, só as manchas depois de 2008 e os temas sem geometria.
+    Http::fake([
+        'justicaabertaapi.cnj.jus.br/v1/api/serventias/007567/localizacao' => Http::response(['cidade' => ['uf' => 'BA', 'nome' => 'Coribe']]),
+        'justicaabertaapi.cnj.jus.br/v1/api/serventias/007567' => Http::response(['denominacao_fantasia' => 'SERVENTIA EXTRAJUDICIAL DE OFICIO ÚNICO', 'atribuicoes' => 'Registro de Imóveis']),
+    ]);
+    $r = $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->json('data.0.resultado');
+    expect($r['uf'])->toBe('BA')->and($r['municipio'])->toBe('Jaborandi')->and($r['resolucao_ha'])->toBe(23.06)
+        ->and($r['contorno'][0])->toBe([-45.83788, -13.89767])->and($r['manchas'])->toHaveCount(1)
+        ->and($r['manchas'][0][0])->toBe([-45.81, -13.95])
+        ->and(array_keys($r['temas']))->toEqualCanonicalizing(['credito', 'prodes', 'sigef'])
+        // A parcela do SIGEF leva o cartório do CNS (sem a linha no catálogo, sem número).
+        ->and($r['temas']['sigef']['itens'][0]['cartorio'])->toBe(['cns' => '00.756-7', 'nome' => 'Ofício único de Coribe', 'cidade' => 'Coribe', 'uf' => 'BA', 'cartorio' => null])
+        ->and($r['temas']['credito'])->toMatchArray(['total' => 1, 'valor_total' => 2929995, 'a_vencer' => 0])
+        ->and($r['temas']['credito'])->not->toHaveKey('camadas_selecionadas')
+        ->and($r['temas']['credito']['itens'][0])->toBe(['banco' => 'BCO DO BRASIL S.A.', 'valor' => 2929995, 'vencimento' => '2021-07-15'])
+        ->and($r['temas']['prodes']['recortes'][2008]['area_estimativa_ha'])->toBe(553.4)
+        ->and($r['pessoas'])->toBe(['total' => 0, 'faltantes' => [], 'lista' => []]);
+
+    $falhou = loteDocumento($owner, 'mapa_propriedade', ['status_consulta' => 'INDETERMINADO', 'mensagem' => ''], ['billable' => false, 'status' => 'indeterminado']);
+    $this->getJson('/v1/documentos/'.$falhou->id, hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'falhou')->assertJsonPath('data.0.em_conferencia', false)
+        ->assertJsonPath('data.0.devolvido', 74.48)->assertJsonPath('data.0.motivo', 'Os órgãos públicos não responderam ao mapa da propriedade.');
+});
+
 it('o teto libera na ordem no dia de SP e avisa por janela', function () {
     Bus::fake();
     \Illuminate\Support\Facades\Notification::fake();

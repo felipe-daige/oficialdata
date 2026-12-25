@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-23
+atualizado: 2026-12-25
 owner: OficialData
 tags: [plataforma, design-system]
 ---
@@ -218,15 +218,18 @@ Todas as views da área autenticada (`resources/views/autenticado/`) seguem o pa
 
 As views em `resources/views/errors/` continuam independentes do Vite, de layouts e de componentes Blade. CSS e controle de tema são autocontidos; a preferência usa `oficialdata-theme` e respeita o sistema quando não há escolha salva. 500/503 renderizam sem banco, autenticação ou sessão, confirmado com serviços indisponíveis no render. 403 preserva mensagem do gate, destinos autorizados e saída por logout quando não há contexto; 404 preserva o retorno por conta/visitante. 429/503 mantêm `Retry-After` quando informado.
 
-## Família tipográfica — Inter (2026-10-03)
+## Marca Pingo do i: Archivo e cores (2026-12-25)
 
-- [x] Inter aprovada e aplicada como família padrão da interface web.
-- [x] A página pública `/precos` e o rodapé compartilhado usam Inter também em preços, nomes de planos e rótulos; a home herda `--font-sans`.
+- [x] Archivo substitui a Inter em toda a interface web (era Inter desde 2026-10-03). É a letra do logo.
+- [x] Cores do design system da marca nos tokens antigos: `--ui-*` (`resources/css/dark-theme.css`), variáveis do Estúdio (`public/css/estudio-base.css`), menu lateral (`--sb-cor-*` e `#rail`), cabeçalho e home públicos. Claro: fundo #F4F6F9, tinta #0E1A2B, ação #1A4FD0. Escuro grafite: fundo #0A0E14, folha #121821, ação #2F5FE0, link #8DB0FF. Âmbar (#BD7B00 / #FFB61E) só no pingo e em destaque.
+- [x] Logo: símbolo do pingo (bloco com o i vazado e pingo âmbar) em SVG embutido no `x-brand-lockup`, com o bloco em `currentColor` (tinta no claro, #E9EEF5 sobre fundo escuro) e o pingo em `--marca-pingo-cor`; nome em Archivo 800. Favicon e `oficialdata-icon-*.png` refeitos; `oficialdata-symbol-white.png` é o bloco claro para fundo escuro.
+- Fonte do design system da marca: `/var/www/trabalho/_referencias/design-system-oficialdata/` (local).
 
-A fonte canônica é **Inter**, declarada em `--font-sans` em `resources/css/app.css`.
+A fonte canônica é **Archivo**, declarada em `--font-sans` em `resources/css/app.css`.
 Telas novas herdam a família; CSS específico usa `var(--font-sans)`, sem cravar outra sans.
-Arquivos variáveis normal e itálico ficam em `public/css/fonts/`, com licença SIL OFL;
-`public/css/tipografia.css` declara os dois, com `font-display: swap`, e entra no bundle Vite.
+O arquivo variável (100 a 900, latin e latin-ext) fica em `public/css/fonts/`, com licença SIL OFL;
+`public/css/tipografia.css` declara as duas faixas, com `font-display: swap`, e entra no bundle Vite.
+`estudio-base.css` declara as mesmas faces para as telas do Estúdio.
 As telas de erro carregam essa folha diretamente, sem depender do manifest nem de banco.
 
 Pesos: 400 para leitura, 500 para ações, 600 para destaques e 700 para títulos.
@@ -239,7 +242,7 @@ pública de API, monoespaçadas em código e identificadores técnicos, e tipogr
 PDFs e e-mails mantêm famílias compatíveis com seus renderizadores (DejaVu / fontes de sistema).
 Nos PDFs compartilhados, a escala de impressão usa corpo de 11 pt, tabelas de 10 pt e apoio de
 9 pt; CPF/CNPJ usam máscara canônica e não quebram. Contrato: `docs/produtos/relatorios-pdf/pdf-executivo-redesign.md`.
-Gráficos herdam a família da tela; textos do mapa de investigação usam Inter.
+Gráficos herdam a família da tela; textos do mapa de investigação usam Archivo.
 
 ## Piso de legibilidade — 14 px em todo texto de leitura (2026-09-05)
 
@@ -1218,6 +1221,8 @@ Não há uma frente ampla de conversão aberta. A dívida visual autenticada foi
 2026-04-15; novas entradas aqui exigem regressão específica reproduzida, não uma varredura genérica.
 
 ## Log de progresso
+
+- 2026-12-25: Marca Pingo do i nas telas. Archivo no lugar da Inter, cores do design system da marca nos tokens antigos (claro e escuro grafite), símbolo novo no lockup, favicon e menus. PDFs seguem com suas famílias.
 
 - 22/12/2026 | Componente de preço compartilhado nas gavetas, com botões, aviso e barra da cota.
 

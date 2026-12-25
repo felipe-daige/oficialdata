@@ -42,7 +42,7 @@ class DocumentosApi
 {
     /** Documento da rota => chave da fonte. */
     public const DOCS = ['pesquisa-previa' => 'pesquisa_previa_bens', 'matricula' => 'registradores_matricula', 'inteiro-teor' => 'registradores_certidao',
-        'certidao-iptu' => self::IPTU, 'cib' => self::CIB];
+        'certidao-iptu' => self::IPTU, 'cib' => self::CIB, 'mapa-propriedade' => self::MAPA];
 
     /** Certidão de débitos do imóvel na prefeitura: sem cartório, preço fechado e falha sempre devolvida. */
     public const IPTU = 'cnd_imovel_municipal';
@@ -50,8 +50,11 @@ class DocumentosApi
     /** Cadastro Imobiliário Brasileiro (CIB) na Receita: sem cartório, preço fechado e falha sempre devolvida, como o IPTU. */
     public const CIB = 'cib_imovel';
 
+    /** Mapa da propriedade rural pelo CAR (24/12/2026): bases públicas, sem cartório, como o CIB. */
+    public const MAPA = 'mapa_propriedade';
+
     /** Documentos sem cartório: preço fechado, emolumento zero e falha devolvida inteira, sem conferência. */
-    private const SEM_CARTORIO = [self::IPTU, self::CIB];
+    private const SEM_CARTORIO = [self::IPTU, self::CIB, self::MAPA];
 
     /** Pesquisa prévia no Brasil inteiro (09/12/2026): um protocolo que junta um lote de prévia por estado. */
     public const NACIONAL = 'pesquisa-nacional';
@@ -568,7 +571,7 @@ class DocumentosApi
         $documento = Documento::normalizar((string) ($pessoa['documento'] ?? ''));
         // A Receita recebe apenas o imóvel. Sem solicitante, vincula o lote à conta sem
         // atribuir a ela o nome (eventualmente avulso) que veio no pedido.
-        if ($chave === self::CIB && ! Documento::valido($documento)) {
+        if (in_array($chave, [self::CIB, self::MAPA], true) && ! Documento::valido($documento)) {
             $pessoa = [];
             foreach ([$conta->owner->cpf, $conta->owner->cnpj, config('api.relatorios.cib_documento_padrao')] as $candidato) {
                 $documento = Documento::normalizar((string) $candidato);
@@ -953,6 +956,7 @@ class DocumentosApi
             'motivo' => $motivo !== '' ? $motivo : match ($chave) {
                 self::IPTU => 'A prefeitura não emitiu a certidão.',
                 self::CIB => 'A Receita não respondeu à consulta do CIB.',
+                self::MAPA => 'Os órgãos públicos não responderam ao mapa da propriedade.',
                 default => 'O cartório não entregou o documento.',
             }]);
     }
@@ -1025,6 +1029,12 @@ class DocumentosApi
                 'imovel_uf' => strtoupper(trim((string) ($imovel['uf'] ?? ''))),
                 'inscricao_imobiliaria' => trim((string) ($imovel['inscricao'] ?? ''))];
         }
+        if ($this->chave($doc) === self::MAPA) {
+            // O CAR já chega normalizado (validação do controller); a UF do lote é a do próprio CAR.
+            $car = (string) (\App\Services\Consultas\Providers\SicarWfsProvider::normalizarCar((string) ($imovel['car'] ?? '')) ?? '');
+
+            return $base + ['car' => $car, 'imovel_uf' => substr($car, 0, 2)];
+        }
         if ($this->chave($doc) === self::IPTU) {
             // A cidade é a chave do mapa das prefeituras (`es:vila-velha`), escolhida na lista publicada.
             $prefeitura = strtolower(trim((string) ($imovel['prefeitura'] ?? '')));
@@ -1046,9 +1056,11 @@ class DocumentosApi
     public function preco(string $chave, float $emolumento): array
     {
         if (in_array($chave, self::SEM_CARTORIO, true)) {
-            $taxa = $chave === self::CIB
-                ? round((float) config('api.relatorios.preco_cib', 4.90), 2)
-                : round((float) config('api.relatorios.preco_certidao_iptu', 7.90), 2);
+            $taxa = round((float) match ($chave) {
+                self::CIB => config('api.relatorios.preco_cib', 4.90),
+                self::MAPA => config('api.relatorios.preco_mapa_propriedade', 4.90),
+                default => config('api.relatorios.preco_certidao_iptu', 7.90),
+            }, 2);
 
             return ['taxa' => $taxa, 'execucao' => 0.0, 'nosso' => $taxa, 'emolumento' => 0.0, 'total' => $taxa, 'desconto_sobre' => 0.0, 'piso' => $taxa];
         }
@@ -1097,7 +1109,7 @@ class DocumentosApi
         if ($fonte instanceof \App\Services\Consultas\Contracts\FonteVendaBloqueada) {
             return $fonte->motivoVendaBloqueada($alvo);
         }
-        // IPTU e CIB: sem caixa de cartório; vende quando a origem atende e o imóvel informado serve para ela.
+        // IPTU, CIB e mapa: sem caixa de cartório; vende quando a origem atende e o imóvel informado serve para ela.
         if (in_array($chave, self::SEM_CARTORIO, true) && $fonte instanceof \App\Services\Consultas\Contracts\Fonte) {
             return $fonte->pronta() && $fonte->aplicavelPara($alvo) ? null : $fonte->motivoIndisponivel($alvo);
         }

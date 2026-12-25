@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-25
 owner: OficialData
 tags: [provedor, evidencias, incra]
 ---
@@ -47,3 +47,30 @@ sob controle automático. As duas ainda exibiam um aviso de reinício e `desde` 
 do retorno de fora para operacional em 15/12. O [contrato de saúde](../../plataforma/api/relatorios.md#saúde-das-fontes)
 passa a omitir esses campos. A verificação usou a leitura já disponível e testes locais.
 Nenhuma nova chamada ao SIGEF, ação no robô ou emissão. Custo adicional de R$ 0,00.
+
+## 2026-12-25 — recusa da borda F5 depois do captcha (robô próprio, US$ 0,08 de captcha)
+
+Diagnóstico do `F5_REJEITOU` que derruba `sigef_parcelas` desde 16/12, com o robô próprio pelo provider direto,
+sem lote e sem cobrança (CNPJs da evidência de outubro). Sessão gov.br vencida às 01:31 SP; o religador refez sozinho
+(`relogin-livro.jsonl`, ok em 2 rodadas). Logo depois do relogin, **1 SUCESSO** (01:35 SP). As seguintes, 4 min depois,
+falharam: ou o desafio não carregou (`DESAFIO_NAO_CARREGOU`, retry), ou o portal devolveu "Request Rejected" no envio
+da busca, 0,3 s depois da validação oficial (`/recaptcha/validacao` 200 com corpo vazio, igual a outubro). Depois de
+uma recusa, a próxima é recusada já na abertura do formulário.
+
+Hipótese do tamanho **descartada por medição**: a busca vai por GET com o token do hCaptcha (2.656 caracteres) repetido
+em `g-recaptcha-response` e `h-captcha-response`, endereço de 6.500 caracteres. Tirar a cópia no Chrome (`Fetch`) baixou
+para 3.890, e a borda recusou do mesmo jeito. O código experimental não foi publicado; o atendente voltou ao da `main`.
+
+Leitura: bloqueio por sessão ou por IP depois da primeira busca (mesma família do TRF4 e da CND Federal barrados no IP
+da VPS). Próximo passo, sem gastar mais captcha: Felipe passar uma busca à mão no Chrome `:92` por VNC, ou o Chrome do
+SIGEF sair pelo proxy ISP como o do CIB (o `:92` é compartilhado com o eproc, decisão dele).
+
+## 2026-12-25 (2) — Chrome do SIGEF pelo proxy ISP (robô próprio, captcha de centavos)
+
+Com OK do Felipe, o Chrome `:92` (perfil `eproc-processos`, hoje só do SIGEF; o TJTO usa o `:96`) foi relançado pela
+ponte do proxy ISP (`127.0.0.1:18098`, a mesma do CIB). IP de saída conferido numa aba temporária: o do proxy, não o
+da VPS. Sessão gov.br preservada, sem relogin. Em 6 buscas seguidas (CNPJs da evidência de outubro): **nenhuma recusa
+F5**, 1 SUCESSO (SLC, 05:30 SP-3), as outras pararam no captcha (`DESAFIO_NAO_CARREGOU` 4, `CAPTCHA_NAO_RESOLVIDO` 1,
+`TIMEOUT` 1, este durante 403 passageiros do proxy às 05:20). Pelo IP novo o hCaptcha manda o desafio "objeto fora do
+padrão", que o 2Captcha erra mais. A recusa da borda era o IP da VPS; o que sobra é o captcha intermitente de sempre.
+Permanente no relançamento: `"proxy": "isp"` no `docker/rpa/chromes.json` (CIB e SIGEF) e `ferramentas/ponte-isp.sh`.

@@ -7,10 +7,10 @@ use App\Support\Egresso\CadeiaIncompleta;
 
 uses(Tests\TestCase::class);
 
-it('mede os quatro contratos sem documento e sem bloquear as bases restantes', function () {
+it('mede os sete contratos sem documento e sem bloquear as bases restantes', function () {
     $catalogo = CanariosHttpPublicos::catalogo();
     $mapa = CanariosHttpPublicos::fontesPorAlvo(app(FonteRegistry::class));
-    foreach (['ibama', 'inde', 'terrabrasilis', 'funai'] as $servidor) {
+    foreach (['ibama', 'inde', 'terrabrasilis', 'funai', 'incra', 'ibge', 'mapbiomas'] as $servidor) {
         $chave = 'http_geo_'.$servidor;
         $spec = $catalogo[$chave];
         $corpo = match ($spec['tipo']) {
@@ -40,7 +40,7 @@ it('registra o catálogo com timeout, camada e preços separados do custo', func
         ->and(config('advocacia.custo_provedor.ambiental_documento'))->toEqual(0)
         ->and(config('consultas.providers_gratuitos'))->toContain('geo_publico')
         ->and(config('consultas.fonte_etapa.ambiental_documento'))->toBe('ambiental')
-        ->and(config('camadas_geo'))->toHaveCount(38);
+        ->and(config('camadas_geo'))->toHaveCount(72);
     foreach (config('camadas_geo') as $camada) {
         expect($camada)->toHaveKeys(['url', 'servidor', 'tipo', 'camada', 'geometria', 'campos', 'rotulo', 'orgao']);
         if ($camada['tipo'] === 'arcgis') {

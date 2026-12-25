@@ -8,6 +8,54 @@ use InvalidArgumentException;
 
 final class DadosMapaRural
 {
+    /**
+     * Uma operação de crédito rural do Sicor. `$detalhe` nulo = operação achada, detalhe não buscado
+     * (limite da consulta). O Sicor publica vencimento, nunca quitação.
+     *
+     * @param  list<array>  $parcelas  glebas da operação achadas no imóvel ou pela busca do CAR
+     * @param  bool  $peloCar  a busca do Monitor pelo CAR devolveu a operação (ele não diz se foi declaração ou detecção)
+     */
+    public static function credito(array $parcelas, ?array $detalhe, bool $peloCar, bool $noImovel, string $hoje): array
+    {
+        $primeira = $parcelas[0];
+        $emissao = self::dataIso($primeira['dtEmissao'] ?? null);
+        $vencimento = self::dataIso($detalhe['dtVencimento'] ?? null);
+        $propriedades = array_filter((array) ($detalhe['properties'] ?? []), 'is_array');
+        $lista = fn (string $campo, ?callable $formato = null) => implode(', ', array_values(array_unique(array_filter(array_map(
+            fn ($p) => is_scalar($p[$campo] ?? null) && $p[$campo] !== '' ? ($formato === null ? (string) $p[$campo] : $formato((string) $p[$campo])) : null,
+            $propriedades,
+        ))))) ?: null;
+        $numero = fn (mixed $valor, int $casas = 2) => is_numeric($valor) ? number_format((float) $valor, $casas, ',', '.') : null;
+        $alertas = array_filter((array) ($detalhe['creditParcelAlerts'] ?? []), fn ($a) => is_array($a) && ! empty($a['isPropertyIntersection']));
+
+        return [
+            'orgao' => 'Sicor (Banco Central)',
+            'referencia_bacen' => (string) $primeira['refBacen'].'/'.$primeira['orderNumber'],
+            'data_emissao' => $emissao,
+            'vencimento' => $vencimento,
+            'situacao_credito' => match (true) {
+                $vencimento === null => null,
+                $vencimento >= $hoje => 'a vencer',
+                default => 'vencimento passado; o Sicor não informa quitação',
+            },
+            'banco' => is_string($detalhe['financialInstitutions']['name'] ?? null) ? $detalhe['financialInstitutions']['name'] : null,
+            'segmento' => is_string($detalhe['financialInstitutions']['segment'] ?? null) ? mb_strtolower($detalhe['financialInstitutions']['segment']) : null,
+            'fonte_recurso' => is_string($detalhe['resourceSource']['description'] ?? null) ? $detalhe['resourceSource']['description'] : null,
+            'valor' => is_numeric($detalhe['vlParcCredito'] ?? null) ? (float) $detalhe['vlParcCredito'] : null,
+            'area_financiada' => $numero($detalhe['vlAreaFinanc'] ?? null),
+            'juros' => $numero($detalhe['vlJuros'] ?? null),
+            'cedula' => is_scalar($detalhe['numCedulaIf'] ?? null) ? (string) $detalhe['numCedulaIf'] : null,
+            'cars_declarados' => $lista('cdCar', fn ($c) => strlen($c) > 9 && ! str_contains($c, '-') ? substr($c, 0, 2).'-'.substr($c, 2, 7).'-'.substr($c, 9) : $c),
+            'sncr' => $lista('cdSncr'),
+            'cib' => $lista('cdCib'),
+            'alertas' => $detalhe === null ? null : count($alertas),
+            'glebas' => count($parcelas),
+            'ligada_ao_car' => $peloCar,
+            'gleba_no_imovel' => $noImovel,
+            'detalhado' => $detalhe !== null,
+        ];
+    }
+
     public static function daFeicao(string $tema, string $orgao, array $p): array
     {
         return ['orgao' => $orgao] + match ($tema) {
@@ -32,16 +80,42 @@ final class DadosMapaRural
                 'pessoa' => self::pessoa(...self::autuado($tema, $p)),
             ],
             'ucs' => [
-                'nome' => $p['nome_uc'] ?? null, 'categoria' => $p['categoria'] ?? null,
-                'grupo' => $p['grupo'] ?? null, 'ato_criacao' => $p['cria_ato'] ?? null,
+                'nome' => $p['nome_uc'] ?? null, 'esfera' => $p['esfera'] ?? null, 'categoria' => $p['categoria'] ?? null,
+                'grupo' => $p['grupo'] ?? null, 'gestor' => $p['org_gestor'] ?? null, 'ato_criacao' => $p['cria_ato'] ?? null,
+            ],
+            'sigef' => [
+                'codigo_parcela' => $p['parcela_codigo'] ?? null, 'status' => $p['status'] ?? null,
+                'nome' => $p['nome_area'] ?? null, 'matricula' => $p['registro_matricula'] ?? null,
+                'cns' => $p['registro_cns'] ?? null, 'transcricao' => $p['transcricao'] ?? null,
+                'data_registro' => self::dataIso($p['data_registro'] ?? null),
+                'codigo_incra' => $p['codigo_imovel'] ?? null, 'natureza' => $p['natureza'] ?? null,
+                'area_informada' => $p['area_hectares'] ?? null,
+            ],
+            'assentamentos' => [
+                'nome' => $p['nome_proje'] ?? null, 'codigo_sipra' => $p['cd_sipra'] ?? null, 'fase' => $p['fase'] ?? null,
+                'familias' => $p['num_famili'] ?? null, 'municipio' => $p['municipio'] ?? null,
+                'data_obtencao' => self::dataArcGis($p['data_obten'] ?? null), 'area_informada' => $p['area_hecta'] ?? null,
+            ],
+            'quilombolas' => [
+                'nome' => $p['nm_comunid'] ?? $p['nm_tq'] ?? null, 'processo' => $p['nr_process'] ?? null,
+                'fase' => $p['fase'] ?? $p['status'] ?? null, 'familias' => $p['nr_familia'] ?? null,
+                'municipio' => $p['nm_municip'] ?? null, 'data_titulacao' => self::dataArcGis($p['dt_titulac'] ?? null),
+            ],
+            'supressao' => [
+                'numero' => $p['nu_autorizacao'] ?? null, 'emissor' => $p['nm_orgao'] ?? null,
+                'empreendimento' => $p['nm_empreendimento'] ?? null, 'atividade' => $p['tipo_atividade'] ?? null,
+                'validade_inicio' => self::dataArcGis($p['dt_valid_inicio'] ?? null),
+                'validade_fim' => self::dataArcGis($p['dt_valid_fim'] ?? null),
+                'situacao' => $p['status_autorizacao'] ?? null, 'car_autorizacao' => $p['nu_car_imovel'] ?? null,
+                'area_informada' => $p['area_pamgia_ha'] ?? null,
             ],
             'terras_indigenas' => [
                 'nome' => $p['terrai_nome'] ?? null, 'etnia' => $p['etnia_nome'] ?? null,
                 'fase' => $p['fase_ti'] ?? null, 'modalidade' => $p['modalidade_ti'] ?? null,
             ],
             'cars' => [
-                'codigo' => $p['cod_imovel'] ?? null, 'situacao' => $p['status_imovel'] ?? null,
-                'area_informada' => $p['area'] ?? null,
+                'codigo' => $p['cod_imovel'] ?? null, 'situacao' => $p['status_imovel'] ?? $p['ind_status_imovel'] ?? null,
+                'area_informada' => $p['area'] ?? $p['num_area_imovel'] ?? null,
             ],
             'prodes' => [
                 'ano' => filter_var($p['year'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1900, 'max_range' => 2100]])

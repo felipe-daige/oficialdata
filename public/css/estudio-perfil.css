@@ -16,7 +16,7 @@
     background: var(--bg);
     color: var(--t);
     font:
-        16px/1.48 Inter,
+        16px/1.48 Archivo,
         sans-serif;
     letter-spacing: -0.025em;
 }
@@ -1199,8 +1199,9 @@ body.dark #pfV4 {
     line-height: 1.4;
     white-space: nowrap;
 }
+/* Selo de 32 px + 3 px + borda = os 40 px dos outros botões da linha. */
 #pfV4 .offerPrice:has(.seloConsumo) {
-    padding: 4px 6px;
+    padding: 3px 6px;
 }
 #pfV4 .offerPrice .seloPar {
     gap: 4px;

@@ -169,7 +169,7 @@ class EstudioController
         $u = $this->conta();
         $modo = $request->input('modo');
         // Sem modo, conservar a resposta conjunta para os clientes anteriores.
-        $dados = in_array($modo, ['casos', 'recentes'], true) ? [] : $this->listarPessoas($request, $u);
+        $dados = $modo === 'casos' ? [] : $this->listarPessoas($request, $u);
         if ($modo === 'lista' && $request->boolean('outros_alvos') && ! $request->filled('tipo')) {
             $dados['outros_alvos'] = AlvosSemDocumento::listar($u, busca: $request->string('q')->toString());
         }
@@ -228,7 +228,6 @@ class EstudioController
 
     private function listarCasos(Request $request, int $u): array
     {
-        $recentes = $request->input('modo') === 'recentes';
         // A lista antiga não passa página e recebe os mesmos metadados de até 100 casos.
         $paginado = $request->input('modo') === 'casos' && $request->has('page');
         $base = Investigacao::where('investigacoes.user_id', $u)
@@ -236,18 +235,16 @@ class EstudioController
                 ->on('p.user_id', 'investigacoes.user_id'))
             ->select(['investigacoes.id', 'investigacoes.nome', 'alvo_tipo', 'alvo_documento', 'alvo_nome',
                 'alvo_semente', 'investigacoes.updated_at', 'p.nome as nome_ficha'])
-            ->latest('investigacoes.updated_at')->latest('investigacoes.id');
-        if (! $recentes) {
-            $base->leftJoin('investigacao_painel as painel', fn ($j) => $j
+            ->latest('investigacoes.updated_at')->latest('investigacoes.id')
+            ->leftJoin('investigacao_painel as painel', fn ($j) => $j
                 ->on('painel.investigacao_id', 'investigacoes.id')->on('painel.user_id', 'investigacoes.user_id'))
-                ->selectRaw("case when alvo_tipo = 'documento' then p.id end ficha_id, painel.layout->>'situacao' situacao");
-            // A mesma contagem nos dois modos, na própria leitura da lista e só com fichas da conta.
-            $pessoas = DB::table('investigacao_pessoa')->selectRaw('count(*)')->where('user_id', $u)
-                ->whereColumn('investigacao_id', 'investigacoes.id');
-            $base->selectSub($pessoas, $paginado ? 'pessoas' : 'fichas');
-            if (! $paginado) {
-                $base->selectRaw("painel.layout->>'tarefa' tarefa");
-            }
+            ->selectRaw("case when alvo_tipo = 'documento' then p.id end ficha_id, painel.layout->>'situacao' situacao");
+        // A mesma contagem nos dois modos, na própria leitura da lista e só com fichas da conta.
+        $pessoas = DB::table('investigacao_pessoa')->selectRaw('count(*)')->where('user_id', $u)
+            ->whereColumn('investigacao_id', 'investigacoes.id');
+        $base->selectSub($pessoas, $paginado ? 'pessoas' : 'fichas');
+        if (! $paginado) {
+            $base->selectRaw("painel.layout->>'tarefa' tarefa");
         }
 
         $dados = [];
@@ -281,8 +278,7 @@ class EstudioController
             );
             $casos = $dados['casos'];
         } else {
-            // Casos Recentes, no Início, também deixa o arquivado de fora.
-            $casos = $base->when($recentes, fn ($b) => $b->naoArquivados())->limit($recentes ? 4 : 100)->get();
+            $casos = $base->limit(100)->get();
         }
         foreach ($casos as $caso) {
             $tipo = $caso->tipoDaSemente();

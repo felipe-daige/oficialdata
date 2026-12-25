@@ -50,7 +50,7 @@
 }
 
 @theme {
-    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    --font-sans: 'Archivo', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 
     --color-primary-50: #eaf1fb;
@@ -58,9 +58,9 @@
     --color-primary-200: #b3c7ec;
     --color-primary-300: #8ca9e0;
     --color-primary-400: #5f84c9;
-    --color-primary-500: #1e4fa0;
-    --color-primary-600: #133a73;
-    --color-primary-700: #0b1f3a;
+    --color-primary-500: #1a4fd0;
+    --color-primary-600: #143fa8;
+    --color-primary-700: #0e1a2b;
     --color-primary-800: #08162a;
     --color-primary-900: #050f1f;
 
@@ -124,14 +124,13 @@ table, .tabular-nums {
         flex: 0 0 auto;
         align-items: center;
         justify-content: center;
-        overflow: hidden;
-        border-radius: 0.65rem;
-        background-color: #14294a;
-        box-shadow: 0 0 0 1px rgba(30, 70, 121, 0.18);
+        color: #0e1a2b;
+        --marca-pingo-cor: #bd7b00;
     }
-    .brand-lockup__mark img {
+    .brand-lockup__mark svg {
         display: block;
-        object-fit: contain;
+        width: 100%;
+        height: 100%;
     }
     .brand-lockup__copy {
         display: block;
@@ -140,11 +139,11 @@ table, .tabular-nums {
     .brand-lockup__name {
         display: block;
         min-width: 0;
-        color: #0b1728;
-        /* Mesma família de `font-mono`, usada nos preços dos kits em /app/consultas. */
-        font-family: var(--font-mono, ui-monospace, 'SFMono-Regular', Consolas, monospace);
-        font-weight: 750;
-        letter-spacing: -0.035em;
+        color: #0e1a2b;
+        /* A letra do logo (Archivo 800). */
+        font-family: var(--font-sans);
+        font-weight: 800;
+        letter-spacing: -0.02em;
         line-height: 1.1;
         white-space: nowrap;
     }
@@ -160,20 +159,18 @@ table, .tabular-nums {
         text-transform: uppercase;
         white-space: nowrap;
     }
+    .brand-lockup--inverse .brand-lockup__mark,
+    .sidebar .brand-lockup__mark { color: #e9eef5; --marca-pingo-cor: #b87300; }
     .brand-lockup--inverse .brand-lockup__name { color: #ffffff; }
     .brand-lockup--inverse .brand-lockup__tagline { color: rgba(253, 230, 138, 0.85); }
-    .brand-lockup--brand .brand-lockup__name { color: #1e4679; }
+    .brand-lockup--brand .brand-lockup__name { color: #0e1a2b; }
     .brand-lockup--xs .brand-lockup__mark { width: 2rem; height: 2rem; border-radius: 0.5rem; }
-    .brand-lockup--xs .brand-lockup__mark img { width: 1.65rem; height: 1.65rem; }
     .brand-lockup--xs .brand-lockup__name { font-size: 0.875rem; }
     .brand-lockup--sm .brand-lockup__mark { width: 2.25rem; height: 2.25rem; border-radius: 0.55rem; }
-    .brand-lockup--sm .brand-lockup__mark img { width: 1.9rem; height: 1.9rem; }
     .brand-lockup--sm .brand-lockup__name { font-size: 1rem; }
     .brand-lockup--md .brand-lockup__mark { width: 2.65rem; height: 2.65rem; }
-    .brand-lockup--md .brand-lockup__mark img { width: 2.25rem; height: 2.25rem; }
     .brand-lockup--md .brand-lockup__name { font-size: 1.22rem; }
     .brand-lockup--lg .brand-lockup__mark { width: 3rem; height: 3rem; border-radius: 0.7rem; }
-    .brand-lockup--lg .brand-lockup__mark img { width: 2.5rem; height: 2.5rem; }
     .brand-lockup--lg .brand-lockup__name { font-size: 1.25rem; }
 
     .btn-cta {
@@ -402,24 +399,24 @@ table, .tabular-nums {
        ⚠️ NÃO confundir com `--sb-texto`, que é a OPACIDADE do rótulo no rail. As cores usam o
        prefixo `--sb-cor-*` de propósito. */
     .sidebar {
-        --sb-cor-superficie: #13294c;
-        --sb-cor-superficie-2: #0e2140;   /* faixa da marca, faixa de visão, rodapé */
-        --sb-cor-superficie-3: #1b3a68;   /* cartão da seção fechada */
+        --sb-cor-superficie: #0e1a2b;
+        --sb-cor-superficie-2: #0a1422;   /* faixa da marca, faixa de visão, rodapé */
+        --sb-cor-superficie-3: #1b2940;   /* cartão da seção fechada */
         --sb-cor-borda: rgba(148, 178, 220, 0.18);
         --sb-cor-borda-forte: rgba(148, 178, 220, 0.34);
         --sb-cor-texto: #f6f9ff;
         --sb-cor-texto-2: #e3ecfa;        /* rótulo de item: quase branco, é o que se lê */
-        --sb-cor-texto-3: #b6c7de;        /* ícones e rótulos de seção */
-        --sb-cor-acento: #7fb0ff;         /* barra da seção, sinal de acento */
+        --sb-cor-texto-3: #c3cdda;        /* ícones e rótulos de seção */
+        --sb-cor-acento: #8db0ff;         /* barra da seção, sinal de acento */
         /* Item ativo é PREENCHIDO, não tingido: sobre navy um fundo translúcido a 16% não se
            distingue do hover, e o menu ficava sem "você está aqui". */
-        --sb-cor-ativo: #3a63c8;
-        --sb-cor-acento-bg: rgba(127, 176, 255, 0.16);
+        --sb-cor-ativo: #1a4fd0;
+        --sb-cor-acento-bg: rgba(141, 176, 255, 0.16);
         --sb-cor-hover: rgba(255, 255, 255, 0.07);
         /* Os fades do nav precisam da superfície em rgba: gradiente não aceita var de cor
            sólida com alfa por cima. Mantidos em sincronia com `--sb-cor-superficie`. */
-        --sb-cor-superficie-r0: rgba(19, 41, 76, 0);
-        --sb-cor-superficie-r1: rgba(19, 41, 76, 0.95);
+        --sb-cor-superficie-r0: rgba(14, 26, 43, 0);
+        --sb-cor-superficie-r1: rgba(14, 26, 43, 0.95);
         @apply fixed inset-y-0 left-0 z-50 flex flex-col;
         /* 320px: é a largura em que os três chips de visão cabem lado a lado sem cortar
            ("Advogado" pede 80px de texto; em 320 cada chip fica com 96). O `min()` protege o
@@ -477,19 +474,9 @@ table, .tabular-nums {
     .sidebar__brand-link {
         @apply flex items-center gap-3 min-w-0;
     }
-    /* O bloco do lockup é navy (#14294a) — dentro de uma faixa navy ele sumia e sobrava a
-       silhueta branca do símbolo solta no ar. Aqui ele vira um realce translúcido: continua
-       sendo uma placa atrás do símbolo, agora legível sobre o fundo escuro. */
+    /* Sobre o menu escuro o símbolo é o bloco claro com a haste vazada (cor no `.sidebar .brand-lockup__mark`). */
     .sidebar__brand-logo {
-        @apply inline-flex h-9 w-9 items-center justify-center shrink-0 rounded-lg;
-        background-color: rgba(255, 255, 255, 0.10);
-        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16);
-        overflow: hidden;
-    }
-    .sidebar__brand-logo img {
-        width: 1.9rem;
-        height: 1.9rem;
-        object-fit: contain;
+        @apply inline-flex h-9 w-9 items-center justify-center shrink-0;
     }
     .sidebar__brand-copy {
         @apply min-w-0;
@@ -498,7 +485,7 @@ table, .tabular-nums {
         @apply block text-sm font-bold uppercase tracking-wide leading-none;
         color: var(--sb-cor-texto);
     }
-    /* Quem desenha o nome é o `x-brand-lockup` (`tone="brand"` = #1e4679, navy sobre navy).
+    /* Quem desenha o nome é o `x-brand-lockup` (`tone="brand"` = tinta, que some no menu escuro).
        Duas classes de especificidade para vencer `.brand-lockup--brand .brand-lockup__name`. */
     .sidebar .brand-lockup__name {
         color: #ffffff;
@@ -2032,14 +2019,6 @@ table, .tabular-nums {
         @apply inline-flex h-11 w-11 items-center justify-center shrink-0 rounded-md;
         max-width: 2.75rem;
         max-height: 2.75rem;
-        background-color: #14294a;
-        box-shadow: 0 0 0 1px rgba(30, 70, 121, 0.18);
-        overflow: hidden;
-    }
-    .mobile-auth-topbar__brand .mobile-auth-topbar__brand-logo img {
-        width: 2.25rem;
-        height: 2.25rem;
-        object-fit: contain;
     }
     /* O nome da marca na faixa mobile CORTA quando não cabe.
        🔴 A caixa dele encolhe junto com a tela, mas o texto é `white-space: nowrap` e

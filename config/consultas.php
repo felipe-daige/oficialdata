@@ -2501,7 +2501,7 @@ return [
         // `max_vertices`: acima disso a geometria não é guardada no resultado, só a contagem.
         'geo_publico' => [
             'timeout' => (int) env('CONSULTAS_GEO_PUBLICO_TIMEOUT', 20),
-            'mapa_max_chamadas' => (int) env('CONSULTAS_GEO_MAPA_MAX_CHAMADAS', 40),
+            'mapa_max_chamadas' => (int) env('CONSULTAS_GEO_MAPA_MAX_CHAMADAS', 80),
             'mapa_max_segundos' => (float) env('CONSULTAS_GEO_MAPA_MAX_SEGUNDOS', 75),
         ],
         'sicar_wfs' => [

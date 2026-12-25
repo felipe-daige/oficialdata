@@ -1843,6 +1843,10 @@ body.dark .odAvatar[data-avatar] {
         font-size: 14px;
         letter-spacing: -0.035em;
     }
+    /* Selo com o período passa da coluna a 320 px: o período fica só no nome acessível. */
+    #sheet .offerAmount .seloPeriodo {
+        display: none;
+    }
 }
 
 .nodeDoc {

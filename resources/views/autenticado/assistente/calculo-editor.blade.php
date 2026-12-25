@@ -7,7 +7,7 @@
     <title>Cálculo no assistente</title>
     @vite(['resources/css/app.css'])
     <style>
-        html, body { margin:0; min-height:100%; background:var(--ui-surface); color:var(--ui-text); font-family:var(--font-sans,Inter,sans-serif); }
+        html, body { margin:0; min-height:100%; background:var(--ui-surface); color:var(--ui-text); font-family:var(--font-sans,Archivo,sans-serif); }
         #calc-assistente.ca-container { padding:12px; }
         #custo-processo { padding:12px; }
         .min-h-screen { min-height:0; }

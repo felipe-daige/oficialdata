@@ -53,7 +53,7 @@
   border-radius: 11px;
   color: #fff;
   background: #1858cf;
-  font: 650 16px/1.2 Inter, sans-serif;
+  font: 650 16px/1.2 Archivo, sans-serif;
   letter-spacing: -.015em;
 }
 #pfV4 .pfProximo .rodapePreco .precoPrincipal:where(:hover, :focus-visible):not(:disabled) { background: #1248ad; }

@@ -126,10 +126,14 @@ class AndamentoApi
         $ufs = [];
         $iptu = null;
         $cib = null;
+        $mapa = null;
         foreach (ConsultaResultado::with(['cliente', 'participante'])->whereIn('consulta_lote_id', $ids)->get() as $r) {
             $dados = (array) $r->resultado_dados;
             if (is_array($dados['cib_imovel'] ?? null)) {
                 $cib = self::cib($dados['cib_imovel']);
+            }
+            if (is_array($dados[DocumentosApi::MAPA] ?? null)) {
+                $mapa = self::mapa($dados[DocumentosApi::MAPA]);
             }
             if (is_array($dados['cnd_imovel_municipal'] ?? null)) {
                 $iptu = $this->leitor->situacao($dados, 'cnd_imovel_municipal');
@@ -149,6 +153,9 @@ class AndamentoApi
 
         if ($cib !== null) {
             return $cib;
+        }
+        if ($mapa !== null) {
+            return $mapa;
         }
 
         return $ufs !== [] ? ['bens' => array_slice($bens, 0, 200), 'ufs' => $ufs] : ($iptu !== null ? ['situacao' => $iptu] : null);
@@ -171,6 +178,11 @@ class AndamentoApi
 
         return ['encontrado' => true] + array_combine($campos, array_map(fn ($c) => $bloco[$c] ?? null, $campos))
             + ['aviso_dono' => $aviso, 'consultado_em' => $bloco['consultado_em'] ?? null];
+    }
+
+    public static function mapa(array $bloco): array
+    {
+        return \App\Support\Consultas\MapaPropriedade::de($bloco);
     }
 
     /** A consulta avulsa não grava o plano da busca nacional: monta em memória, sem salvar. */

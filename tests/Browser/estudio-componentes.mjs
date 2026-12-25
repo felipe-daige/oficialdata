@@ -213,7 +213,7 @@ async function testarTextos() {
             }
             const json = p.startsWith(path + "/") ? resource(url, req)
                 : url.searchParams.get("modo") === "atalhos" ? dados.atalhos
-                : url.searchParams.get("modo") === "recentes" ? dados.recentes : respostas[p.slice(base.length)];
+                : respostas[p.slice(base.length)];
             if (json) return r.fulfill({ json });
             erros.push(p);
             return r.abort();

@@ -1,7 +1,7 @@
 /* Seletor canônico: carregado pelo componente em painel, acervo e busca. */
 .pasta-seletor-fundo {position:fixed;inset:0;z-index:60}
 .pasta-seletor-fundo--folha {background:rgba(17,24,39,.5)}
-.pasta-seletor {position:fixed;z-index:61;width:340px;max-width:calc(100vw - 16px);max-height:min(440px,calc(100vh - 16px));box-sizing:border-box;display:flex;flex-direction:column;gap:4px;padding:8px;border:1px solid var(--ui-border);border-radius:8px;background:var(--ui-surface);color:var(--ui-text);box-shadow:0 8px 24px rgba(0,0,0,.18);font-family:var(--font-sans,Inter,system-ui,sans-serif)}
+.pasta-seletor {position:fixed;z-index:61;width:340px;max-width:calc(100vw - 16px);max-height:min(440px,calc(100vh - 16px));box-sizing:border-box;display:flex;flex-direction:column;gap:4px;padding:8px;border:1px solid var(--ui-border);border-radius:8px;background:var(--ui-surface);color:var(--ui-text);box-shadow:0 8px 24px rgba(0,0,0,.18);font-family:var(--font-sans,Archivo,system-ui,sans-serif)}
 .pasta-seletor--folha {top:auto!important;left:0!important;right:0;bottom:0;width:auto;max-width:none;max-height:80vh;padding:12px 0 calc(12px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0;border-width:1px 0 0}
 .pasta-seletor__titulo {margin:4px 8px 6px;font-size:15px;font-weight:600}
 .pasta-seletor__atuais {overflow-y:auto;flex-shrink:0;max-height:25vh}
@@ -39,7 +39,7 @@
 .pasta-seletor--enviando .pasta-seletor__lista {opacity:.55;pointer-events:none}
 
 /* No topo, abaixo da topbar: embaixo ele cobriria a barra de seleção fixa. Só os botões pegam clique. */
-.pasta-aviso {position:fixed;z-index:70;left:50%;top:80px;transform:translateX(-50%);pointer-events:none;display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:10px 12px 10px 16px;border-radius:8px;background:var(--ui-text);color:var(--ui-surface);box-shadow:0 8px 24px rgba(0,0,0,.25);font-family:var(--font-sans,Inter,system-ui,sans-serif);font-size:14px}
+.pasta-aviso {position:fixed;z-index:70;left:50%;top:80px;transform:translateX(-50%);pointer-events:none;display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:10px 12px 10px 16px;border-radius:8px;background:var(--ui-text);color:var(--ui-surface);box-shadow:0 8px 24px rgba(0,0,0,.25);font-family:var(--font-sans,Archivo,system-ui,sans-serif);font-size:14px}
 .pasta-aviso__texto {margin:0;flex:1 1 200px;line-height:1.45}
 .pasta-aviso__acao {pointer-events:auto;min-height:40px;padding:0 12px;border:1px solid currentColor;border-radius:6px;background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer}
 .pasta-aviso__acao:hover {background:rgba(127,127,127,.18)}
