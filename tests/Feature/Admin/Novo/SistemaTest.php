@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\BasesLocais\PainelBasesLocais;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 uses(RefreshDatabase::class);
@@ -49,7 +50,7 @@ function sistemaBasesFalsas(?array $bases): void
     {
         public function __construct(private ?array $falsas) {}
 
-        public function bases(): array
+        public function bases(bool $semRede = false): array
         {
             return $this->falsas ?? throw new RuntimeException('rfb fora do ar');
         }
@@ -130,6 +131,50 @@ it('mostra o estado de cada base e a gaveta com as ações de atualizar de hoje'
     expect(substr_count($html, $acao))->toBe(2)
         ->and($html)->toContain('name="forcar" value="1"')
         ->toContain('data-confirmar="Refazer a carga mesmo que a versão já esteja publicada?"');
+});
+
+it('a tela Sistema lê a versão da origem só do cache, sem chamar a Receita nem a PGFN', function () {
+    // Origem lenta ou fora: na tela antiga isto segura a página até 120 s por base (PROPFIND).
+    config()->set('rfb.origem.base_url', 'https://rfb.origem.example');
+    config()->set('pgfn.origem.base_url', 'https://pgfn.origem.example');
+    Http::fake(['*' => Http::response('', 503)]);
+    // Painel de verdade só no que interessa (versaoNaOrigem); o resto do estado é falso, porque o
+    // `rfb` do app-test aponta para a produção.
+    app()->instance(PainelBasesLocais::class, new class extends PainelBasesLocais
+    {
+        public ?bool $pediuSemRede = null;
+
+        public function __construct() {}
+
+        public function bases(bool $semRede = false): array
+        {
+            $this->pediuSemRede = $semRede;
+
+            return array_map(function (string $chave) use ($semRede) {
+                $origem = $this->versaoNaOrigem($chave, $semRede);
+
+                return sistemaBase($chave, ['origem' => $origem, 'origem_rotulo' => $origem,
+                    'origem_sem_leitura' => $semRede && $origem === null && ! str_starts_with($chave, 'lista_')]);
+            }, ['pgfn', 'rfb_socios', 'lista_ofac']);
+        }
+
+        public function emAndamento(string $base): bool
+        {
+            return false;
+        }
+    });
+    Cache::put('bases-locais:origem:pgfn', '2026_trimestre_03', 3600);
+
+    $this->get(route('app.admin.sistema', ['gaveta' => 'base-rfb_socios']))->assertOk()
+        ->assertSee('data-gaveta-aberta="base-rfb_socios"', false)
+        ->assertSee('Sem leitura recente')
+        ->assertSee('2026_trimestre_03');
+    Http::assertNothingSent();
+    expect(app(PainelBasesLocais::class)->pediuSemRede)->toBeTrue();
+
+    // A leitura com rede (tela antiga e agenda) continua indo à origem: é ela que enche o cache.
+    expect(app(PainelBasesLocais::class)->versaoNaOrigem('rfb_socios'))->toBeNull();
+    Http::assertSent(fn ($pedido) => $pedido->method() === 'PROPFIND');
 });
 
 it('abre a conversa da Clara por ?conversa= e grava a mesma trilha da tela antiga', function () {
@@ -237,6 +282,8 @@ it('cadastro: opções em gaveta larga postam nas rotas de hoje e voltam para Si
         '_gaveta' => 'cadastro', 'tipo' => CadastroOpcao::TIPO_VOLUME, 'slug' => 'ate-10', 'label' => 'Até 10 por mês', 'ordem' => 1, 'ativo' => '1',
     ])->assertRedirect($gaveta);
     expect($opcao->fresh()->label)->toBe('Até 10 por mês');
+    // O cadastro avisa com a chave `success`: sem ela na tela, o admin não vê que salvou.
+    $this->get($gaveta)->assertSee('Opção atualizada.');
 
     $this->post(route('app.admin.cadastro.store'), ['tipo' => CadastroOpcao::TIPO_VOLUME, 'slug' => 'ate-50', 'label' => 'Até 50'])
         ->assertRedirect(route('app.admin.cadastro.index'));
@@ -318,6 +365,35 @@ it('saúde das fontes: status manual, limiares e automação postam nas rotas de
     expect($fonte->fresh()->origem)->toBe(IntegracaoStatus::ORIGEM_AUTO);
 
     $this->post(route('app.admin.integracoes.automatizar', $fonte))->assertRedirect(route('app.admin.fontes.index'));
+});
+
+it('saúde das fontes: fonte pausada pelo servidor fica travada na gaveta e no servidor', function () {
+    config()->set('consultas.fontes_pausadas', ['cnd_federal']);
+    $fonte = IntegracaoStatus::create([
+        'chave' => 'cnd_federal', 'nome' => 'CND Federal', 'grupo' => IntegracaoStatus::GRUPO_CONSULTAS, 'familia' => 'federais',
+        'ordem' => 1, 'status' => IntegracaoStatus::STATUS_MANUTENCAO, 'origem' => IntegracaoStatus::ORIGEM_MANUAL, 'mensagem' => 'Janela da Receita',
+    ]);
+    $gaveta = route('app.admin.sistema', ['gaveta' => 'saude-fontes']);
+
+    $this->get($gaveta)->assertOk()->assertSee('CND Federal')->assertSee('Pausada pelo servidor')
+        ->assertDontSee('action="'.route('app.admin.integracoes.update', $fonte).'"', false)
+        ->assertDontSee('action="'.route('app.admin.integracoes.automatizar', $fonte).'"', false)
+        ->assertSee('action="'.route('app.admin.integracoes.limiares', $fonte).'"', false);
+
+    $this->from($gaveta)->put(route('app.admin.integracoes.update', $fonte), [
+        '_gaveta' => 'saude-fontes', '_fonte' => $fonte->id, 'status' => IntegracaoStatus::STATUS_FORA,
+    ])->assertRedirect($gaveta)->assertSessionHasErrors('status');
+    $this->from($gaveta)->post(route('app.admin.integracoes.automatizar', $fonte), ['_gaveta' => 'saude-fontes'])
+        ->assertRedirect($gaveta)->assertSessionHasErrors('status');
+    expect($fonte->fresh()->only(['status', 'origem']))
+        ->toBe(['status' => IntegracaoStatus::STATUS_MANUTENCAO, 'origem' => IntegracaoStatus::ORIGEM_MANUAL]);
+
+    // Fora da pausa, a mesma escrita passa: a recusa acima é da pausa, não do formulário.
+    config()->set('consultas.fontes_pausadas', []);
+    $this->from($gaveta)->put(route('app.admin.integracoes.update', $fonte), [
+        '_gaveta' => 'saude-fontes', '_fonte' => $fonte->id, 'status' => IntegracaoStatus::STATUS_FORA,
+    ])->assertRedirect($gaveta)->assertSessionHasNoErrors();
+    expect($fonte->fresh()->status)->toBe(IntegracaoStatus::STATUS_FORA);
 });
 
 it('as telas antigas de Sistema seguem respondendo nos endereços delas', function () {

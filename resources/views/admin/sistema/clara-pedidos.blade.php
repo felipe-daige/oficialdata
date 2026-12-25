@@ -7,7 +7,7 @@
         'gaveta' => 'clara-pedidos', 'dias' => $claraPedidos['dias'], 'equipe' => $claraPedidos['equipe'] ? 1 : null,
     ], $troca), 'filled'));
 @endphp
-@component('admin.partials.gaveta', ['id' => 'clara-pedidos', 'titulo' => 'Pedidos à Clara', 'icone' => 'balao', 'larga' => true])
+@component('admin.partials.gaveta', ['id' => 'clara-pedidos', 'parametros' => ['dias', 'equipe'], 'titulo' => 'Pedidos à Clara', 'icone' => 'balao', 'larga' => true])
     <p class="adm-nota">{{ $claraPedidos['total'] }} {{ $claraPedidos['total'] === 1 ? 'pedido' : 'pedidos' }} de {{ $claraPedidos['pessoas'] }} {{ $claraPedidos['pessoas'] === 1 ? 'pessoa' : 'pessoas' }} nos últimos {{ $claraPedidos['dias'] }} dias. Lacuna é onde a Clara não tinha como atender.</p>
     <nav class="adm-filtros" aria-label="Período e equipe">
         @foreach ($claraPedidos['janelas'] as $janela)

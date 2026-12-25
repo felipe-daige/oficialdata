@@ -4,7 +4,7 @@
 @use('App\Support\NomeFonte')
 
 @if ($tipoFila === 'pendencias-fontes')
-    @component('admin.partials.gaveta', ['id' => 'fila-pendencias-fontes', 'titulo' => 'Consultas penduradas', 'icone' => 'alerta', 'larga' => true])
+    @component('admin.partials.gaveta', ['id' => 'fila-pendencias-fontes', 'parametros' => ['fila'], 'titulo' => 'Consultas penduradas', 'icone' => 'alerta', 'larga' => true])
         @forelse ($penduradas as $pendencia)
             <article class="bloco adm-item">
                 <h3>{{ NomeFonte::de($pendencia->fonte) }}</h3>
@@ -37,7 +37,7 @@
         @endslot
     @endcomponent
 @else
-    @component('admin.partials.gaveta', ['id' => 'fila-certidoes-quarentena', 'titulo' => 'Certidões por e-mail', 'icone' => 'doc', 'larga' => true])
+    @component('admin.partials.gaveta', ['id' => 'fila-certidoes-quarentena', 'parametros' => ['fila'], 'titulo' => 'Certidões por e-mail', 'icone' => 'doc', 'larga' => true])
         @forelse ($quarentena['pendentes'] as $item)
             @php($identidade = $quarentena['identidades'][$item->id])
             <article class="bloco adm-item">

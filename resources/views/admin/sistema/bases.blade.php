@@ -38,7 +38,10 @@
                 </div>
                 <div>
                     <span class="rt">Mais nova na origem</span>
-                    <strong>{{ $base['origem'] ? $base['origem_rotulo'] : 'Não verificado' }}</strong>
+                    <strong>{{ $base['origem'] ? $base['origem_rotulo'] : (($base['origem_sem_leitura'] ?? false) ? 'Sem leitura recente' : 'Não verificado') }}</strong>
+                    @if ($base['origem_sem_leitura'] ?? false)
+                        <span class="rt">A tela de bases locais consulta a origem</span>
+                    @endif
                     @if ($base['desatualizada'])
                         <span class="rt">Ainda não carregada</span>
                     @endif

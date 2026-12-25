@@ -7,7 +7,7 @@
     $tetoMensal = (float) $consumoMapas['teto'];
     $pctTetoMapas = $tetoMensal > 0 ? min(100, round($consumoMapas['custoMes'] / $tetoMensal * 100, 1)) : null;
 @endphp
-@component('admin.partials.gaveta', ['id' => 'mapas', 'titulo' => 'Mapas e geolocalização', 'icone' => 'predio', 'larga' => true])
+@component('admin.partials.gaveta', ['id' => 'mapas', 'parametros' => ['mes'], 'titulo' => 'Mapas e geolocalização', 'icone' => 'predio', 'larga' => true])
     <form class="adm-form" method="get" action="{{ route('app.admin.sistema') }}">
         <input type="hidden" name="gaveta" value="mapas">
         <div class="adm-campos">

@@ -6,7 +6,7 @@
 @php
     $registroNovidade = $novidade['registro'];
 @endphp
-@component('admin.partials.gaveta', ['id' => 'novidade', 'titulo' => $registroNovidade ? 'Editar novidade' : 'Nova novidade', 'icone' => 'estrela'])
+@component('admin.partials.gaveta', ['id' => 'novidade', 'parametros' => ['novidade'], 'titulo' => $registroNovidade ? 'Editar novidade' : 'Nova novidade', 'icone' => 'estrela'])
     <form class="adm-form" id="form-novidade" method="post" action="{{ $registroNovidade ? route('app.admin.novidades.update', $registroNovidade) : route('app.admin.novidades.store') }}">
         @csrf
         @if ($registroNovidade)

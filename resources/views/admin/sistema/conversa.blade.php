@@ -16,7 +16,7 @@
         return mb_strlen($texto) > $conversa['payloadMax'] ? mb_substr($texto, 0, $conversa['payloadMax'])."\n(cortado)" : $texto;
     };
 @endphp
-@component('admin.partials.gaveta', ['id' => 'conversa', 'titulo' => $registroConversa->titulo ?: 'Conversa sem título', 'icone' => 'balao', 'larga' => true])
+@component('admin.partials.gaveta', ['id' => 'conversa', 'parametros' => ['conversa'], 'titulo' => $registroConversa->titulo ?: 'Conversa sem título', 'icone' => 'balao', 'larga' => true])
     <p class="adm-nota">A conversa como a pessoa viu. Documentos aparecem sem máscara, e esta leitura foi registrada na Auditoria.</p>
     <section class="bloco adm-item">
         <div class="adm-dados">

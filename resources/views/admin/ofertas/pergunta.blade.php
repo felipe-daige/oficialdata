@@ -14,7 +14,7 @@
     $padraoSel = (array) $velho($g, 'padrao', (array) ($pergunta->padrao ?? []));
     $porGrupo = collect($fontesCatalogo)->groupBy('grupo');
 @endphp
-@component('admin.partials.gaveta', ['id' => $g, 'titulo' => $novo ? 'Nova pergunta' : $pergunta->rotulo, 'icone' => 'balao', 'larga' => true])
+@component('admin.partials.gaveta', ['id' => $g, 'parametros' => ['pergunta', 'corrigir'], 'titulo' => $novo ? 'Nova pergunta' : $pergunta->rotulo, 'icone' => 'balao', 'larga' => true])
     @include('admin.ofertas.erros', ['gaveta' => $g])
     @if ($novo && ($pergunta?->chave ?? '') !== '' && in_array($pergunta->chave, $chavesDerivadas, true))
         <p class="adm-aviso at">Esta pergunta é derivada do catálogo. Salvar com a chave {{ $pergunta->chave }} sobrescreve a derivada com a linha do banco. Revise o eixo antes de salvar.</p>

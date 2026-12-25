@@ -7,7 +7,7 @@
 @php
     $sel = $selecionado;
 @endphp
-@component('admin.partials.gaveta', ['id' => 'comparativo', 'titulo' => 'Comparar planos', 'icone' => 'estrela', 'larga' => true])
+@component('admin.partials.gaveta', ['id' => 'comparativo', 'parametros' => ['dias', 'user'], 'titulo' => 'Comparar planos', 'icone' => 'estrela', 'larga' => true])
     <p class="adm-nota">Quanto cada cliente pagaria em cada plano pelas consultas que realmente fez, com os preços de hoje. O cartão é o que o cliente veria.</p>
     <nav class="adm-filtros" aria-label="Período">
         @foreach ($periodos as $p)

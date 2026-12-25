@@ -45,6 +45,10 @@ class AdminIntegracaoController extends Controller
             'fixar_minutos' => 'nullable|integer|min:0|max:10080',
         ]);
 
+        if (IntegracaoStatus::pausadaPorEnv($integracao->chave)) {
+            return $this->recusarPausada();
+        }
+
         $this->editor->definir(
             $integracao,
             $data['status'],
@@ -59,6 +63,9 @@ class AdminIntegracaoController extends Controller
     public function automatizar(Request $request, IntegracaoStatus $integracao)
     {
         abort_if(FontesRetiradas::contem($integracao->chave), 404);
+        if (IntegracaoStatus::pausadaPorEnv($integracao->chave)) {
+            return $this->recusarPausada();
+        }
         $this->editor->automatizar($integracao, (int) $request->user()->id);
 
         return $this->voltar($request)
@@ -80,6 +87,17 @@ class AdminIntegracaoController extends Controller
             ->with('ok', $integracao->limiares === null
                 ? "{$integracao->nome} voltou aos limiares globais."
                 : "Limiares de {$integracao->nome} atualizados.");
+    }
+
+    /**
+     * Mesma defesa de AdminFontesController::salvar: a pausa por env é overlay em memória, e status
+     * gravado aqui viraria decisão manual permanente, que o automático não reabre quando a chave
+     * sai do `.env`.
+     */
+    private function recusarPausada(): \Illuminate\Http\RedirectResponse
+    {
+        return back()->withInput()->withErrors(['status' => 'A pausa vem da configuração do servidor (CONSULTAS_FONTES_PAUSADAS) '
+            .'e não se desfaz por aqui. Status e controle automático voltam a valer quando a fonte reabrir lá.']);
     }
 
     /** A gaveta "Saúde das fontes" do Sistema novo manda `_gaveta` e volta para ela. */

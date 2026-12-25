@@ -32,6 +32,11 @@ try {
     const plano = new URL(await page.locator('a[href*="?plano="]').first().getAttribute('href'), base).search;
     // A conversa da Clara sai da gaveta de conversas; sem nenhuma no banco, a gaveta dela fica de fora.
     await page.goto(base+'/app/admin/sistema?gaveta=clara');
+    // Filtros e paginação da Clara não podem vazar para as outras gavetas.
+    await page.goto(base+'/app/admin/sistema?gaveta=clara&dias=7&equipe=1&busca=teste&page=2#outros');
+    await page.locator('#clara[open] .adm-gaveta-topo [data-fechar]').click();
+    await page.waitForURL(base+'/app/admin/sistema#outros');
+    await page.goto(base+'/app/admin/sistema?gaveta=clara');
     const linkConversa = page.locator('#clara a[href*="conversa="]').first();
     const conversa = await linkConversa.count() ? new URL(await linkConversa.getAttribute('href'), base).search : null;
     // A gaveta de uma base só existe quando a lista de bases pode ser lida.
@@ -98,6 +103,7 @@ try {
                 await salvar('-gaveta');
                 await page.keyboard.press('Escape');
                 await page.locator('#'+id+'[open]').waitFor({state:'hidden'});
+                await page.waitForURL(base+'/app/admin/'+caminho.split('?')[0]);
             }
         }
     }

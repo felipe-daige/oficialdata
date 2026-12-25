@@ -7,6 +7,10 @@ tags: [produtos, admin]
 
 - [x] 25/12/2026: [Admin novo](#admin-novo-do-zero), entrega 3 com Ofertas e Sistema.
 
+- [x] 25/12/2026: ao fechar a gaveta, o endereço perde os parâmetros dela. A leitura da Clara fica registrada uma vez por abertura.
+
+Log 25/12/2026: Sistema passou a consultar a versão das bases no cache e a respeitar a pausa de fontes pelo servidor. O cadastro exibe a confirmação de gravação.
+
 Log 25/12/2026: entrega 3 do admin novo (Ofertas com planos, kits, perguntas e pautas, parâmetros e materiais, editores em gaveta larga nas rotas de sempre; Sistema com auditoria, bases locais e os outros recursos em gavetas, e a conversa da Clara em `?conversa={id}` com a mesma trilha de leitura). A visão geral antiga de Sistema segue em `/app/admin/sistema/visao-geral`.
 
 - [x] 25/12/2026: [Admin novo](#admin-novo-do-zero), entrega 2 com Consultas, Dinheiro e Fontes.

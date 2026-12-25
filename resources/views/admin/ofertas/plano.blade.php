@@ -16,7 +16,7 @@
     $profundidades = \App\Http\Controllers\Dashboard\AdminPlanosController::PROFUNDIDADES;
     $formatos = \App\Http\Controllers\Dashboard\AdminPlanosController::EXPORT_FORMATS;
 @endphp
-@component('admin.partials.gaveta', ['id' => $g, 'titulo' => $plano->nome, 'icone' => 'estrela', 'larga' => true])
+@component('admin.partials.gaveta', ['id' => $g, 'parametros' => ['plano'], 'titulo' => $plano->nome, 'icone' => 'estrela', 'larga' => true])
     @include('admin.ofertas.erros', ['gaveta' => $g])
     <p class="adm-aviso at">Preço novo vale para as assinaturas novas. Assinatura já aberta no Asaas segue cobrando o valor com que foi criada.</p>
     @if ($plano->codigo === \App\Models\SubscriptionPlan::CODIGO_PERSONALIZADO)

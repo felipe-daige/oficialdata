@@ -11,7 +11,7 @@
     $velhoOpcao = fn ($opcao, string $campo, $padrao = null) => old('_gaveta') === 'cadastro' && (string) old('_opcao') === (string) $opcao ? old($campo, $padrao) : $padrao;
     $intencoes = config('cadastro.intencoes', []);
 @endphp
-@component('admin.partials.gaveta', ['id' => 'cadastro', 'titulo' => 'Cadastro', 'icone' => 'equipe', 'larga' => true])
+@component('admin.partials.gaveta', ['id' => 'cadastro', 'parametros' => ['dias'], 'titulo' => 'Cadastro', 'icone' => 'equipe', 'larga' => true])
     <section class="bloco">
         <div class="bt">
             <h3>Funil dos últimos {{ $cadastro['dias'] }} dias</h3>

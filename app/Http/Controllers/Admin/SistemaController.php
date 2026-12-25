@@ -65,7 +65,8 @@ class SistemaController extends Controller
         }
 
         try {
-            $bases = $this->bases->dados();
+            // Sem rede: a versão da origem sai do cache, senão a Receita lenta segura a tela inteira.
+            $bases = $this->bases->dados(semRede: true);
         } catch (\Throwable $erro) {
             // O painel lê o banco `rfb`; sem ele a tela segue de pé e só o bloco avisa.
             report($erro);
@@ -125,7 +126,8 @@ class SistemaController extends Controller
         }
 
         return [
-            'fontes' => $fontes,
+            // Overlay da pausa por env: a gaveta mostra "pausada pelo servidor" e trava o status.
+            'fontes' => IntegracaoStatus::aplicarPausaPorEnv($fontes),
             'statusLabels' => IntegracaoStatus::statusLabels(),
             'rotulos' => AdminIntegracaoController::ROTULO_LIMIAR,
             'globais' => $globais,

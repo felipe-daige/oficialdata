@@ -136,7 +136,7 @@
 
 @push('gavetas')
     @if ($fonteSelecionada)
-        @component('admin.partials.gaveta', ['id' => 'editar-fonte', 'titulo' => $fonteSelecionada['nome'], 'icone' => 'tela', 'larga' => true])
+        @component('admin.partials.gaveta', ['id' => 'editar-fonte', 'parametros' => ['fonte'], 'titulo' => $fonteSelecionada['nome'], 'icone' => 'tela', 'larga' => true])
             @if ($errors->any())
                 <p role="alert" class="adm-aviso rs">{{ $errors->first() }}</p>
             @elseif (session('status'))
@@ -188,11 +188,11 @@
         @endcomponent
     @endforeach
 
-    @component('admin.partials.gaveta', ['id' => 'inventario', 'titulo' => 'Inventário e religador', 'icone' => 'tela', 'larga' => true])
+    @component('admin.partials.gaveta', ['id' => 'inventario', 'parametros' => ['ver'], 'titulo' => 'Inventário e religador', 'icone' => 'tela', 'larga' => true])
         @include('admin.partials.fontes-inventario')
     @endcomponent
 
-    @component('admin.partials.gaveta', ['id' => 'tempos-fontes', 'titulo' => 'Tempo por fonte', 'icone' => 'relogio', 'larga' => true])
+    @component('admin.partials.gaveta', ['id' => 'tempos-fontes', 'parametros' => ['ver'], 'titulo' => 'Tempo por fonte', 'icone' => 'relogio', 'larga' => true])
         <nav class="adm-acoes adm-resumo" aria-label="Período de medição">
             @foreach ($tempos['periodos'] as $dias)
                 <a class="{{ $dias === $tempos['dias'] ? 'bp' : 'ac' }}" href="{{ route('app.admin.fontes', ['ver' => 'tempos', 'dias' => $dias]) }}">{{ $dias }} dias</a>
@@ -242,7 +242,7 @@
     @endcomponent
 
     @if ($fontesProprias)
-        @component('admin.partials.gaveta', ['id' => 'fontes-proprias', 'titulo' => 'Prova de vida das fontes próprias', 'icone' => 'tela', 'larga' => true])
+        @component('admin.partials.gaveta', ['id' => 'fontes-proprias', 'parametros' => ['ver'], 'titulo' => 'Prova de vida das fontes próprias', 'icone' => 'tela', 'larga' => true])
             @include('admin.partials.fontes-proprias')
         @endcomponent
     @endif

@@ -1,5 +1,5 @@
 {{-- Gaveta auditoria: a trilha inteira das ações de admin, 30 por página, como /app/admin/auditoria. --}}
-@component('admin.partials.gaveta', ['id' => 'auditoria', 'titulo' => 'Auditoria', 'icone' => 'escudo', 'larga' => true])
+@component('admin.partials.gaveta', ['id' => 'auditoria', 'parametros' => ['page'], 'titulo' => 'Auditoria', 'icone' => 'escudo', 'larga' => true])
     <p class="adm-nota">Toda ação de admin com quem fez, sobre quem e o motivo informado.</p>
     <div class="bloco">
         @forelse ($auditoria as $log)

@@ -18,11 +18,16 @@
     @forelse ($saude['fontes'] as $fonte)
         @php
             $voltouAqui = old('_gaveta') === 'saude-fontes' && (string) old('_fonte') === (string) $fonte->id;
-            $podeAutomatizar = $fonte->origem !== IntegracaoStatus::ORIGEM_AUTO || $fonte->fixado();
+            // Pausa por env (overlay): status e automático ficam travados, como no editor da fonte.
+            $pausada = $fonte->origem === IntegracaoStatus::ORIGEM_ENV;
+            $podeAutomatizar = ! $pausada && ($fonte->origem !== IntegracaoStatus::ORIGEM_AUTO || $fonte->fixado());
         @endphp
         <section class="bloco adm-item">
             <div class="adm-acoes">
                 <span class="chip adm-chip-texto {{ $tomStatus[$fonte->status] ?? 'ci' }}">{{ $saude['statusLabels'][$fonte->status] ?? $fonte->status }}</span>
+                @if ($pausada)
+                    <span class="chip adm-chip-texto ci">Pausada pelo servidor</span>
+                @endif
                 @if (filled($fonte->limiares))
                     <span class="chip adm-chip-texto az">Limiares próprios</span>
                 @endif
@@ -34,6 +39,9 @@
                 filled($fonte->mensagem) ? 'Mensagem ao usuário: '.$fonte->mensagem : null,
             ])) }}.</p>
 
+            @if ($pausada)
+                <p class="adm-aviso at">A pausa vem da configuração do servidor (CONSULTAS_FONTES_PAUSADAS). Status e controle automático ficam travados até a fonte reabrir lá; mudar aqui viraria decisão manual que o automático não reabre.</p>
+            @else
             <details class="adm-item" @if ($voltouAqui && old('status') !== null) open @endif>
                 <summary>Status</summary>
                 <form class="adm-form" method="post" action="{{ route('app.admin.integracoes.update', $fonte) }}">
@@ -61,6 +69,7 @@
                     <div class="adm-acoes"><button type="submit" class="bp">Salvar status</button></div>
                 </form>
             </details>
+            @endif
 
             <details class="adm-item" @if ($voltouAqui && old('status') === null) open @endif>
                 <summary>Limiares desta fonte</summary>

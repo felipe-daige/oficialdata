@@ -12,7 +12,7 @@
         default => 'ok',
     };
 @endphp
-@component('admin.partials.gaveta', ['id' => 'armazenamento', 'titulo' => 'Armazenamento', 'icone' => 'doc', 'larga' => true])
+@component('admin.partials.gaveta', ['id' => 'armazenamento', 'parametros' => ['q', 'ordenar', 'page'], 'titulo' => 'Armazenamento', 'icone' => 'doc', 'larga' => true])
     <section class="bloco adm-item" aria-labelledby="sistema-disco-titulo">
         <h3 id="sistema-disco-titulo">Capacidade física da VPS</h3>
         <span class="chip adm-chip-texto {{ $tomQuota($discoVps['status']) }}">{{ $discoVps['status_label'] }}</span>

@@ -13,7 +13,7 @@
     $pautaTipo = collect($pautas)->firstWhere('id', $pautaSel)?->tipo_pessoa;
     $fontesKit = (array) $velho($g, 'fontes', (array) ($kit->fontes ?? []));
 @endphp
-@component('admin.partials.gaveta', ['id' => $g, 'titulo' => $novo ? 'Novo kit' : $kit->nome, 'icone' => 'lista', 'larga' => true])
+@component('admin.partials.gaveta', ['id' => $g, 'parametros' => ['kit'], 'titulo' => $novo ? 'Novo kit' : $kit->nome, 'icone' => 'lista', 'larga' => true])
     @include('admin.ofertas.erros', ['gaveta' => $g])
     <form class="adm-form" id="form-kit" method="POST" action="{{ $novo ? route('app.admin.kits.store') : route('app.admin.kits.update', $kit->id) }}">
         @csrf

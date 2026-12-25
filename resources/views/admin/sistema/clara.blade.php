@@ -10,7 +10,7 @@
         'gaveta' => 'clara', 'dias' => $clara['dias'], 'busca' => $clara['busca'], 'equipe' => $clara['equipe'] ? 1 : null,
     ], $troca), 'filled'));
 @endphp
-@component('admin.partials.gaveta', ['id' => 'clara', 'titulo' => 'Uso da Clara', 'icone' => 'balao', 'larga' => true])
+@component('admin.partials.gaveta', ['id' => 'clara', 'parametros' => ['dias', 'busca', 'equipe', 'page'], 'titulo' => 'Uso da Clara', 'icone' => 'balao', 'larga' => true])
     <p class="adm-nota">Por padrão só contam clientes. Abrir uma conversa grava a leitura na Auditoria.</p>
     <nav class="adm-filtros" aria-label="Período e equipe">
         @foreach ($clara['janelas'] as $janela)

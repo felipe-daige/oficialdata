@@ -11,7 +11,7 @@
     $linhas = array_values((array) $velho($g, 'perguntas', $perguntasPauta));
     $linhas = array_pad($linhas, count($linhas) + 3, '');
 @endphp
-@component('admin.partials.gaveta', ['id' => $g, 'titulo' => $novo ? 'Nova pauta' : $pauta->rotulo, 'icone' => 'balao', 'larga' => true])
+@component('admin.partials.gaveta', ['id' => $g, 'parametros' => ['pauta'], 'titulo' => $novo ? 'Nova pauta' : $pauta->rotulo, 'icone' => 'balao', 'larga' => true])
     @include('admin.ofertas.erros', ['gaveta' => $g])
     <p class="adm-nota">Pauta é uma lista ordenada de chaves de pergunta, nunca de fonte. O token {uf} faz a pergunta mudar com o estado do processo, como em processos_{uf} e certidoes_{uf}_civel. Qualquer outra chave precisa existir no universo de perguntas.</p>
     <form class="adm-form" id="form-pauta" method="POST" action="{{ $novo ? route('app.admin.perguntas.pautas.store') : route('app.admin.perguntas.pautas.update', $pauta->id) }}">
