@@ -25,7 +25,7 @@
     .pf-kpi { background: var(--ui-surface); padding: 12px 16px; }
     .pf-kpi dt { font-size: 14px; color: var(--ui-text-muted); }
     .pf-kpi dd { font-size: 20px; font-weight: 700; color: var(--ui-text); font-variant-numeric: tabular-nums; margin-top: 2px; }
-    .pf-kpi--alerta dd { color: #b45309; }
+    .pf-kpi--alerta dd { color: var(--at); }
     @media (min-width: 768px) { .pf-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
     /* Chips de status: uma linha, rola na horizontal quando não cabe (filtros-mobile.md). */
@@ -68,7 +68,7 @@
     .pf-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; border: 1px solid var(--ui-border); background: var(--ui-surface); color: var(--ui-text-soft); }
     .pf-btn:hover { background: var(--ui-surface-muted); }
     .pf-btn--texto { border-color: transparent; background: transparent; color: var(--ui-text-muted); font-weight: 500; }
-    .pf-btn--perigo { color: #b91c1c; }
+    .pf-btn--perigo { color: var(--rs); }
     .pf-acoes .pf-btn:first-child { flex: 1; }
     @media (min-width: 1024px) { .pf-btn { min-height: 36px; } .pf-acoes .pf-btn:first-child { flex: none; } }
 
