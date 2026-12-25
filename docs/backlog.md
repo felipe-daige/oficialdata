@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 25/12/2026 | [Cartório da parcela do SIGEF pelo CNS](provedores/cnj/README.md#serventia-por-cns-justiça-aberta-público--25122026), pela API pública do Justiça Aberta, para o "Pedir" da matrícula na Ficha.
 - [x] 25/12/2026 | [Mapa da propriedade com contorno, manchas e temas na API de documentos](plataforma/api/relatorios.md#log), para a tela nova da Ficha.
 - [x] 25/12/2026 | [Marca Pingo do i nas telas](plataforma/design-system/README.md#marca-pingo-do-i-archivo-e-cores-2026-12-25): Archivo, cores claro e grafite, símbolo novo e favicon.
 - [x] 24/12/2026 | [Prévia do catálogo, ajustes da revisão](produtos/investigacao/README.md#log-de-progresso): ficha de outro tipo, variantes `pj` testadas, dados fictícios, SE e ME, exemplos das fontes rurais.
