@@ -224,6 +224,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-rows: 1fr auto;
   position: relative;
+  overflow: hidden;
   gap: 23px 0;
   padding: 24px 0 18px;
   background: var(--bg);
@@ -284,8 +285,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
 .gaveta .jornadaCartorio .chegou {
   position: absolute;
   top: 26px;
-  left: 87.5%;
-  margin-left: 6px;
+  right: max(8px, calc(12.5% - 36px));
   padding: 4px;
   display: grid;
   background: var(--paper);

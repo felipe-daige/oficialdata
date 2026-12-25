@@ -194,11 +194,20 @@ async function testarEspera(opcoes, comPrazo) {
         await pilula.click();
         if (comPrazo) await g.getByText("Faltam 3 h").waitFor();
         else await jornada.waitFor();
-        l.status = amostra.final;
-        if (!opcoes.reduzir) {
-            await jornada.locator(".chegou").waitFor();
+        if (opcoes.reduzir) l.status = amostra.final;
+        else {
+            await p.clock.pauseAt(await p.evaluate(() => Date.now() + 2000));
+            l.status = amostra.final;
+            const chegada = jornada.locator(".chegou");
+            for (let passo = 0; passo < 40 && !await chegada.count(); passo++) {
+                await p.clock.runFor(200);
+                await p.waitForTimeout(50);
+            }
+            assert.equal(await chegada.count(), 1);
             assert.match(await jornada.locator(".pronta").innerText(), /^Pronta \d{2}:\d{2}$/);
-            if (prints) await g.screenshot({ path: prints + "/matricula-chegou-" + opcoes.width + "-" + opcoes.tema + ".png", animations: "disabled" });
+            assert.equal(await g.locator(".resumo.ok").count(), 0);
+            await conferir("cartorio-chegou");
+            await p.clock.resume();
         }
         await g.locator(".resumo.ok").waitFor();
         assert.equal(await jornada.count(), 0);
