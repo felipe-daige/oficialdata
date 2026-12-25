@@ -79,15 +79,6 @@
     return dia + " às " + data.toLocaleTimeString("pt-BR", { timeZone: fuso, hour: "2-digit", minute: "2-digit" });
   }
 
-  const cartorio = `<svg width="92" height="77" aria-hidden="true" viewBox="0 0 108 90" fill="none" stroke="currentColor"
-    stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round">
-    <path class="fundo" d="M8 82h92v5H8Z"/><path class="papel" d="M18 42h72v40H18Z"/>
-    <path class="fundo" d="M25 47h8v31h-8ZM41 47h8v31h-8ZM59 47h8v31h-8ZM75 47h8v31h-8Z"/>
-    <path d="M14 78h80"/><path class="telhado" d="M12 42 54 15l42 27Z"/>
-    <circle class="papel" cx="54" cy="31" r="7.5"/><path d="M54 27v4.5l3 2"/>
-    <rect class="papel" x="74" y="4" width="26" height="18" rx="2"/><path d="m74 5 13 9 13-9"/>
-  </svg>`;
-
   function pedidos({ fontes, documentos = [] }) {
     return fontes.filter(f => f.estado === "em_emissao").flatMap(f => {
       const chave = f.chave.replace(/_direta$/, "");
@@ -113,7 +104,7 @@
       <sc-for list="{{pedidos}}" as="pedido">
         <sc-if value="{{varios}}"><h3>{{pedido.nome}}<span class="apoio">{{pedido.alvo}}</span></h3></sc-if>
         <sc-if value="{{pedido.ate}}">
-          <div class="prazoDocumento">${cartorio}
+          <div class="prazoDocumento"><span class="arteFamilia" data-arte="cartorio"></span>
             <div><span class="apoio">{{pedido.prazo}}</span>
             <b>{{pedido.faltam}}</b><span class="apoio">Até {{pedido.ate}}</span></div>
           </div>
