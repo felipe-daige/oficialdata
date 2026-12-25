@@ -815,6 +815,9 @@ $fontesPublicasValidadas = [
     // Histórico das duas quedas de 2026-09-04 e da cota por IP:
     // docs/provedores/receita-federal/cnd-federal.md §"POR QUE FOI DESLIGADA" e §"Medição 2026-09-04".
     'cnd_federal_direta',
+    // CCIR do Incra por robô próprio (25/12/2026): tela pública do SNCR, Chrome honesto novo por pedido, hCaptcha
+    // liberado sem desafio. Prova: CCIR real com PDF e titular divergente recusado (docs/provedores/incra/ccir.md).
+    'sncr_ccir_direta',
 
     // Justiça Federal pelo robô próprio no portal do CJF (2026-09-27), caminho direto das
     // `certidao_trf` / `certidao_trf_criminal`. PROVADA em PJ (docs/provedores/cjf/cjf-certidao-unificada.md),
@@ -2060,6 +2063,7 @@ return [
         // O CCIR endereça o imóvel, não o titular: a doc pública diz "todos opcionais", mas o
         // smoke de 2026-07-28 provou 606 FATURADO sem este trio.
         'sncr_ccir' => ['codigo_imovel', 'uf_sede', 'municipio_sede'],
+        'sncr_ccir_direta' => ['codigo_imovel', 'uf_sede', 'municipio_sede'],
         // Drill-down da parcela certificada: o alvo do lote segue sendo o CPF/CNPJ investigado, e
         // quem endereça a consulta é o CÓDIGO DA PARCELA — que vem por prefill do bem descoberto
         // pela `sigef_parcelas`, nunca da cabeça do usuário. Mesmo desenho da `confirmacao_veicular`
@@ -2601,6 +2605,7 @@ return [
         'nirf_imovel' => 'federal',
         'nirf_imovel_direta' => 'federal',
         'sncr_ccir' => 'federal',
+        'sncr_ccir_direta' => 'federal',
         'car_demonstrativo' => 'federal',
         'onr_mapa_registro' => 'cartorio',
         'registradores_matricula' => 'cartorio',

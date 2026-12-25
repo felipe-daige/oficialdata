@@ -84,6 +84,8 @@ class CaminhoDiretoResolver
         'cnd_federal' => 'cnd_federal_direta',
         // Certidão de imóvel rural (ITR), 24/12/2026: o quarto tipo da tela de certidões da Receita.
         'nirf_imovel' => 'nirf_imovel_direta',
+        // CCIR do Incra, 25/12/2026: tela pública do SNCR pelo atendente nosso no rpa-1.
+        'sncr_ccir' => 'sncr_ccir_direta',
         // TJSP, os dois graus (2026-09-08). Estas duas SAÍRAM da prateleira em 2026-09-06, quando
         // a leitura própria do e-SAJ passou a entregar mais por menos (2º grau: 493 processos
         // contra 125, R$ 0,00 contra R$ 0,20, 0,1 s contra 3,5 s — ver `$fontesPesquisaProcessual`
@@ -467,6 +469,16 @@ class CaminhoDiretoResolver
             $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS['nirf_imovel']);
 
             if ($direta instanceof \App\Services\Consultas\Fontes\NirfImovelDiretaFonte
+                && $this->ligada($direta) && $direta->aplicavelPara($alvo)) {
+                return $direta;
+            }
+        }
+
+        //  - CCIR: mesma regra. Só troca liberada, com atendente vivo e com o trio do imóvel + titular.
+        if ($fonte->chave() === 'sncr_ccir') {
+            $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS['sncr_ccir']);
+
+            if ($direta instanceof \App\Services\Consultas\Fontes\Advocacia\SncrCcirDiretaFonte
                 && $this->ligada($direta) && $direta->aplicavelPara($alvo)) {
                 return $direta;
             }

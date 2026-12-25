@@ -163,6 +163,7 @@ class ProviderResolver
         'mte_sit' => \App\Services\Consultas\Providers\MteCertidoesProvider::class,
         // CIB do imóvel pelo atendente da tela da Receita no rpa-1 (docs/provedores/receita-federal/cib.md).
         'receita_cib' => \App\Services\Consultas\Providers\CibImovelProvider::class,
+        'incra_ccir' => \App\Services\Consultas\Providers\IncraCcirProvider::class,
         // Representações fiscais para fins penais, portal público da Receita (docs/provedores/receita-federal/rffp.md).
         'rfb_rffp' => \App\Services\Consultas\Providers\RfbRffpProvider::class,
         // MPT, certidão negativa de feitos no site da PRT: HTTP + reCAPTCHA v2 comprado
