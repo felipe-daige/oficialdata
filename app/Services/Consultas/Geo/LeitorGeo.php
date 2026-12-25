@@ -6,6 +6,7 @@ use App\Support\Egresso\CadeiaIncompleta;
 use GuzzleHttp\Exception\TransferException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use InvalidArgumentException;
 
@@ -31,19 +32,24 @@ abstract class LeitorGeo
         return [];
     }
 
-    protected function ler(array $params, bool $post = false): array
+    /** Uma chamada dentro do orçamento do mapa; falha de transporte vira origem indisponível. */
+    protected function responder(string $url, array $params, bool $post = false): Response
     {
-        $url = $this->camada['url'];
         $timeout = max(0.001, (float) config('consultas.providers.geo_publico.timeout', 20));
         if ($this->orcamento !== null) {
             $timeout = min($timeout, $this->orcamento->iniciarChamada());
         }
         $http = self::http($url, $timeout);
         try {
-            $resposta = $post ? $http->asForm()->post($url, $params) : $http->get($url, $params);
+            return $post ? $http->asForm()->post($url, $params) : $http->get($url, $params);
         } catch (ConnectionException|TransferException) {
             throw new OrigemIndisponivel($this->camada['rotulo']);
         }
+    }
+
+    protected function ler(array $params, bool $post = false): array
+    {
+        $resposta = $this->responder($this->camada['url'], $params, $post);
 
         $json = $resposta->json();
         // O decode associativo confunde objeto vazio com lista vazia.

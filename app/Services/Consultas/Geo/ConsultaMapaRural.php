@@ -12,6 +12,11 @@ final class ConsultaMapaRural
 {
     private const LIMITE_FEICOES = 50;
 
+    /** Glebas do imóvel buscadas por ponto na API do Monitor, e operações detalhadas. */
+    private const LIMITE_PONTOS_CREDITO = 15;
+
+    private const LIMITE_OPERACOES_CREDITO = 10;
+
     private const LIMITE_PESSOAS = 30;
 
     /** Ordem de exibição. A ordem de consulta fica em `consultar()` (a Funai por grade, por último). */
@@ -19,6 +24,7 @@ final class ConsultaMapaRural
         'embargos' => 'Embargo',
         'autos' => 'Auto de infração',
         'sigef' => 'Parcela certificada no SIGEF',
+        'credito' => 'Crédito rural com recurso público',
         'ucs' => 'Unidade de conservação',
         'terras_indigenas' => 'Terra indígena',
         'assentamentos' => 'Assentamento do Incra',
@@ -94,13 +100,16 @@ final class ConsultaMapaRural
             'prodes' => array_values($prodes),
             'supressao' => [$camadas['ibama_supressao']],
             'cars' => [$camadaCars],
+            'credito' => [$camadas['mapbiomas_credito']],
             // A amostragem do WMS pode usar até 25 chamadas. As outras camadas têm prioridade.
             'terras_indigenas' => [$camadas['funai_tis']],
         ];
         $temas = [];
         $this->vinculos = [];
         foreach ($fontes as $tema => $camadasDoTema) {
-            $temas[$tema] = $this->consultarTema($tema, $camadasDoTema, $car, $poligono, $simplificado, $area, $grade, $orcamento);
+            $temas[$tema] = $tema === 'credito'
+                ? $this->consultarCredito($camadasDoTema[0], $car, $poligono, $simplificado, $area, $grade, $orcamento)
+                : $this->consultarTema($tema, $camadasDoTema, $car, $poligono, $simplificado, $area, $grade, $orcamento);
             // Quilombolas: o Censo 2022 do IBGE só entra quando a cópia do Incra não responde.
             if ($tema === 'quilombolas' && $temas[$tema]['faltantes'] !== [] && $temas[$tema]['total'] === 0) {
                 $reserva = $this->consultarTema($tema, [$camadas['ibge_quilombolas']], $car, $poligono, $simplificado, $area, $grade, $orcamento);
@@ -177,6 +186,165 @@ final class ConsultaMapaRural
         }
 
         return [$propriedades, $poligono];
+    }
+
+    /**
+     * Crédito rural do Sicor via Monitor do MapBiomas: operações que a busca pelo CAR devolve, mais as
+     * glebas que tocam o polígono (WFS por retângulo; cada gleba nova pede um ponto interno à API,
+     * que devolve todas as glebas daquele ponto). Uma gleba ligada ao CAR pela busca fica mesmo fora do
+     * polígono, marcada. Operações por data, as mais recentes detalhadas primeiro.
+     */
+    private function consultarCredito(array $camada, string $car, Poligono $poligono, Poligono $simplificado, float $area, array $grade, OrcamentoGeo $orcamento): array
+    {
+        $leitor = new LeitorCreditoRural($camada, $orcamento);
+        $prazo = $orcamento->verificarPrazo(...);
+        $parcelas = $faltantes = [];
+        $semDetalhe = 0;
+        $falhou = function (\Throwable $e) use (&$faltantes, $camada): void {
+            $faltantes[] = match (true) {
+                $e instanceof LimiteGeoAtingido => 'não consultado: '.$camada['rotulo'].' ('.$e->getMessage().')',
+                $e instanceof OrigemIndisponivel => 'não consultado: '.$camada['orgao'].' fora do ar ('.$camada['rotulo'].')',
+                default => 'não consultado: geometria ou atributos inválidos em '.$camada['rotulo'],
+            };
+        };
+        $guardar = function (array $parcela, bool $declarado) use (&$parcelas, $poligono, $prazo): void {
+            $id = $parcela['id'];
+            if (isset($parcelas[$id])) {
+                $parcelas[$id]['declarado'] = $parcelas[$id]['declarado'] || $declarado;
+
+                return;
+            }
+            try {
+                $gleba = new Poligono($parcela['geometry']);
+            } catch (InvalidArgumentException|\TypeError) {
+                return;
+            }
+            $prazo();
+            $toca = self::pontoNoImovel($gleba, $poligono) !== null;
+            // Gleba que só encosta na divisa é do vizinho: não entra, a não ser que a busca pelo CAR a traga.
+            if ($toca || $declarado) {
+                $parcelas[$id] = ['parcela' => $parcela, 'gleba' => $gleba, 'declarado' => $declarado, 'toca' => $toca];
+            }
+        };
+        $conhecida = function (Poligono $gleba) use (&$parcelas): bool {
+            $caixa = $gleba->bbox();
+            foreach ($parcelas as $item) {
+                $outra = $item['gleba']->bbox();
+                if (max(array_map(fn ($a, $b) => abs($a - $b), $caixa, $outra)) < 0.0002) {
+                    return true;
+                }
+            }
+
+            return false;
+        };
+
+        try {
+            foreach ($leitor->porCar($car) as $parcela) {
+                $guardar($parcela, true);
+            }
+            $pontos = 0;
+            [$glebas, $noTeto] = $leitor->glebas($simplificado->bbox());
+            if ($noTeto) {
+                $faltantes[] = 'lista parcial: mais de '.LeitorCreditoRural::MAX_GLEBAS.' glebas financiadas no retângulo do imóvel';
+            }
+            foreach ($glebas as $gleba) {
+                $prazo();
+                if ($conhecida($gleba)) {
+                    continue;
+                }
+                // Encostar na divisa não basta: a gleba do vizinho "toca" o CAR por diferença de
+                // coordenadas (medido em Jaborandi/BA, 24/12/2026). O ponto pedido à API fica dentro dos dois.
+                $ponto = self::pontoNoImovel($gleba, $poligono);
+                if ($ponto === null) {
+                    continue;
+                }
+                if ($pontos >= self::LIMITE_PONTOS_CREDITO) {
+                    $semDetalhe++;
+
+                    continue;
+                }
+                $pontos++;
+                foreach ($leitor->porPonto(...$ponto) as $parcela) {
+                    $guardar($parcela, false);
+                }
+                if (! $conhecida($gleba)) {
+                    $semDetalhe++;
+                }
+            }
+        } catch (LimiteGeoAtingido|OrigemIndisponivel|InvalidArgumentException|\TypeError $e) {
+            $falhou($e);
+        }
+
+        $operacoes = [];
+        foreach ($parcelas as $item) {
+            $chave = $item['parcela']['refBacen'].'/'.$item['parcela']['orderNumber'];
+            $operacoes[$chave][] = $item;
+        }
+        uasort($operacoes, fn ($a, $b) => strcmp((string) ($b[0]['parcela']['dtEmissao'] ?? ''), (string) ($a[0]['parcela']['dtEmissao'] ?? '')));
+
+        $detalhes = [];
+        try {
+            foreach (array_slice($operacoes, 0, self::LIMITE_OPERACOES_CREDITO, true) as $chave => $itens) {
+                $detalhes[$chave] = $leitor->operacao((string) $itens[0]['parcela']['refBacen'], $itens[0]['parcela']['orderNumber']);
+            }
+        } catch (LimiteGeoAtingido|OrigemIndisponivel|InvalidArgumentException|\TypeError $e) {
+            $falhou($e);
+        }
+
+        $hoje = now('America/Sao_Paulo')->toDateString();
+        $feicoes = $cobertura = [];
+        $semGeometria = $aVencer = 0;
+        $valor = 0.0;
+        foreach ($operacoes as $chave => $itens) {
+            $noImovel = array_values(array_filter($itens, fn ($i) => $i['toca']));
+            $indices = [];
+            foreach ($noImovel as $item) {
+                $indices += $item['gleba']->amostrasCobertas($grade);
+            }
+            $cobertura += $indices;
+            $dados = DadosMapaRural::credito(
+                array_column($itens, 'parcela'), $detalhes[$chave] ?? null,
+                in_array(true, array_column($itens, 'declarado'), true), $noImovel !== [], $hoje,
+            ) + ($noImovel === [] ? [] : $this->estimativa($indices, $grade, $area));
+            $aVencer += $dados['situacao_credito'] === 'a vencer' ? 1 : 0;
+            $valor += $dados['valor'] ?? 0.0;
+            if (count($feicoes) < self::LIMITE_FEICOES) {
+                try {
+                    $dados['geometria'] = ($noImovel[0] ?? $itens[0])['gleba']->simplificado(200, $prazo)->geoJson();
+                } catch (InvalidArgumentException) {
+                    $dados['geometria'] = null;
+                    $semGeometria++;
+                }
+                $feicoes[] = $dados;
+            }
+        }
+        $tocam = count(array_filter($parcelas, fn ($i) => $i['toca']));
+
+        return [
+            'total' => count($operacoes),
+            'omitidas' => count($operacoes) - count($feicoes),
+            'geometrias_omitidas' => $semGeometria,
+            'feicoes' => $feicoes,
+            'faltantes' => $faltantes,
+            'glebas_no_imovel' => $tocam,
+            'glebas_sem_detalhe' => $semDetalhe,
+            'operacoes_sem_detalhe' => count($operacoes) - count($detalhes),
+            'a_vencer' => $aVencer,
+            'valor_total' => round($valor, 2),
+        ] + $this->estimativa($cobertura, $grade, $area, $tocam > 0);
+    }
+
+    /** Ponto dentro da gleba e do imóvel (centro da caixa, depois a grade da gleba); nulo = só encosta. */
+    private static function pontoNoImovel(Poligono $gleba, Poligono $imovel): ?array
+    {
+        [$oeste, $sul, $leste, $norte] = $gleba->bbox();
+        foreach ([[($oeste + $leste) / 2, ($sul + $norte) / 2], ...$gleba->amostras(5), ...$gleba->amostras(15)] as $ponto) {
+            if ($gleba->contem(...$ponto) && $imovel->contem(...$ponto)) {
+                return $ponto;
+            }
+        }
+
+        return null;
     }
 
     private function consultarTema(

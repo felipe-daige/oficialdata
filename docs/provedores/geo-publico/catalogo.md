@@ -33,6 +33,7 @@ padrão R$ 4,90. As duas foram liberadas após a prova real de 24/12/2026.
 | Ibama (PAMGIA) | `lim_assentamentos_incra_a`, `lim_quilombos_incra_a` | ArcGIS REST |
 | [IBGE](https://geoservicos.ibge.gov.br/geoserver/ows) | `CGMAT:qg_2022_620_territorioquilombola__v02` | WFS |
 | Ibama (PAMGIA) | `sinaflor_proj_externo_merge_a` | ArcGIS REST |
+| [MapBiomas](https://plataforma.creditorural.mapbiomas.org) | `credito-rural:credit_parcels` e API `/api/v1` (Sicor) | WFS e REST |
 
 Os atributos por camada ficam em [camadas_geo.php](../../../config/camadas_geo.php).
 
@@ -40,7 +41,6 @@ Os atributos por camada ficam em [camadas_geo.php](../../../config/camadas_geo.p
 
 | Candidata | Motivo |
 |---|---|
-| MapBiomas Monitor do Crédito Rural | API aberta por coordenada (`car=` limitado a 10), licença de uso comercial não confirmada |
 | BCB SICOR | 403 do firewall para o servidor; não há consulta pública de tomador por CPF |
 | Ibama ADA | sem polígono e com login |
 | ITR/CAFIR | não há camada pública |

@@ -136,8 +136,17 @@ final class MapaPropriedadeFonte extends FonteDadosInfoSimples implements FonteC
                     $linhas[] = $ano.': '.$this->areaDaEstimativa($anoDados, $resolucao);
                 }
             }
+            if ($tema === 'credito') {
+                $linhas[] = 'Fonte: Sicor, do Banco Central, pelo Monitor do Crédito Rural do MapBiomas (CC BY 4.0). Só operações desde 2019 com recurso público, equalização de juros ou Proagro que publicaram a gleba. Ausência aqui não prova que não há crédito ou garantia: confira a matrícula.';
+            }
             foreach ($dados['feicoes'] as $feicao) {
                 $linhas[] = $this->linhaDaFeicao($tema, $feicao, $resolucao);
+            }
+            if (($dados['glebas_sem_detalhe'] ?? 0) > 0) {
+                $linhas[] = $dados['glebas_sem_detalhe'].' gleba(s) financiada(s) tocam o imóvel e não foram ligadas a uma operação (limite da consulta).';
+            }
+            if (($dados['operacoes_sem_detalhe'] ?? 0) > 0) {
+                $linhas[] = $dados['operacoes_sem_detalhe'].' operação(ões) mais antigas sem valor e banco (limite da consulta).';
             }
             if ($dados['omitidas'] > 0) {
                 $linhas[] = $dados['omitidas'].' ocorrência(s) adicional(is) contabilizada(s) no resumo.';
@@ -235,11 +244,23 @@ final class MapaPropriedadeFonte extends FonteDadosInfoSimples implements FonteC
             'infracao' => 'Infração', 'ato_criacao' => 'Ato de criação', 'esfera' => 'Esfera', 'gestor' => 'Gestor',
             'categoria' => 'Categoria', 'grupo' => 'Grupo', 'etnia' => 'Etnia', 'fase' => 'Fase', 'modalidade' => 'Modalidade',
             'ano' => 'Ano', 'classe' => 'Classe',
+            'referencia_bacen' => 'Referência Bacen', 'data_emissao' => 'Emissão', 'vencimento' => 'Vencimento',
+            'situacao_credito' => 'Situação',
+            'banco' => 'Banco', 'segmento' => 'Segmento', 'fonte_recurso' => 'Fonte do recurso',
+            'area_financiada' => 'Área financiada (ha)', 'juros' => 'Juros (% a.a.)', 'cedula' => 'Cédula',
+            'cars_declarados' => 'CARs declarados', 'sncr' => 'SNCR', 'cib' => 'CIB',
+            'alertas' => 'Alertas de desmatamento na gleba no período',
         ] as $campo => $rotulo) {
             $valor = $feicao[$campo] ?? null;
             if ($valor !== null && $valor !== '') {
                 $partes[] = "$rotulo: $valor";
             }
+        }
+        if ($tema === 'credito' && empty($feicao['gleba_no_imovel'])) {
+            $partes[] = 'Gleba fora do polígono deste CAR; o Monitor liga a operação a este CAR';
+        }
+        if ($tema === 'credito' && empty($feicao['detalhado'])) {
+            $partes[] = 'Valor e banco não buscados (limite da consulta)';
         }
         if (isset($feicao['do_proprio_car'])) {
             $partes[] = 'Do próprio CAR: '.($feicao['do_proprio_car'] ? 'sim' : 'não');
@@ -290,6 +311,9 @@ final class MapaPropriedadeFonte extends FonteDadosInfoSimples implements FonteC
             $texto = match (true) {
                 $tema === 'sigef' && $total === 0 => 'nenhuma parcela certificada tocando o imóvel',
                 $tema === 'sigef' => $this->resumoSigef($dados),
+                $tema === 'credito' && $total === 0 && ($dados['glebas_sem_detalhe'] ?? 0) > 0 => $dados['glebas_sem_detalhe'].' gleba(s) financiada(s) no imóvel sem operação ligada',
+                $tema === 'credito' && $total === 0 => 'nenhuma operação com recurso público publicada desde 2019',
+                $tema === 'credito' => $this->resumoCredito($dados),
                 $tema === 'ucs' && $total > 0 => "sim ($total, ".$this->areaDaEstimativa($dados, $resolucao).$this->detalheUcs($dados).')',
                 $tema === 'supressao' && $total > 0 => "sim ($total".$this->detalheSupressao($dados).')',
                 $tema === 'cars' && ! empty($dados['abaixo_resolucao']) => $total.' ('.$this->areaDaEstimativa($dados, $resolucao).')',
@@ -317,6 +341,23 @@ final class MapaPropriedadeFonte extends FonteDadosInfoSimples implements FonteC
         }
         if ($cns !== []) {
             $partes[] = 'CNS '.$this->lista($cns);
+        }
+
+        return 'sim ('.implode('; ', $partes).')';
+    }
+
+    private function resumoCredito(array $dados): string
+    {
+        $bancos = array_values(array_unique(array_filter(array_column($dados['feicoes'], 'banco'))));
+        $partes = [$dados['total'].' operação(ões)'];
+        if ($dados['a_vencer'] > 0) {
+            $partes[] = $dados['a_vencer'].' a vencer';
+        }
+        if ($dados['valor_total'] > 0) {
+            $partes[] = 'R$ '.number_format($dados['valor_total'], 2, ',', '.').($dados['operacoes_sem_detalhe'] > 0 ? ' nas detalhadas' : '');
+        }
+        if ($bancos !== []) {
+            $partes[] = $this->lista(array_slice($bancos, 0, 3));
         }
 
         return 'sim ('.implode('; ', $partes).')';

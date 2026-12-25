@@ -8,6 +8,54 @@ use InvalidArgumentException;
 
 final class DadosMapaRural
 {
+    /**
+     * Uma operação de crédito rural do Sicor. `$detalhe` nulo = operação achada, detalhe não buscado
+     * (limite da consulta). O Sicor publica vencimento, nunca quitação.
+     *
+     * @param  list<array>  $parcelas  glebas da operação achadas no imóvel ou pela busca do CAR
+     * @param  bool  $peloCar  a busca do Monitor pelo CAR devolveu a operação (ele não diz se foi declaração ou detecção)
+     */
+    public static function credito(array $parcelas, ?array $detalhe, bool $peloCar, bool $noImovel, string $hoje): array
+    {
+        $primeira = $parcelas[0];
+        $emissao = self::dataIso($primeira['dtEmissao'] ?? null);
+        $vencimento = self::dataIso($detalhe['dtVencimento'] ?? null);
+        $propriedades = array_filter((array) ($detalhe['properties'] ?? []), 'is_array');
+        $lista = fn (string $campo, ?callable $formato = null) => implode(', ', array_values(array_unique(array_filter(array_map(
+            fn ($p) => is_scalar($p[$campo] ?? null) && $p[$campo] !== '' ? ($formato === null ? (string) $p[$campo] : $formato((string) $p[$campo])) : null,
+            $propriedades,
+        ))))) ?: null;
+        $numero = fn (mixed $valor, int $casas = 2) => is_numeric($valor) ? number_format((float) $valor, $casas, ',', '.') : null;
+        $alertas = array_filter((array) ($detalhe['creditParcelAlerts'] ?? []), fn ($a) => is_array($a) && ! empty($a['isPropertyIntersection']));
+
+        return [
+            'orgao' => 'Sicor (Banco Central)',
+            'referencia_bacen' => (string) $primeira['refBacen'].'/'.$primeira['orderNumber'],
+            'data_emissao' => $emissao,
+            'vencimento' => $vencimento,
+            'situacao_credito' => match (true) {
+                $vencimento === null => null,
+                $vencimento >= $hoje => 'a vencer',
+                default => 'vencimento passado; o Sicor não informa quitação',
+            },
+            'banco' => is_string($detalhe['financialInstitutions']['name'] ?? null) ? $detalhe['financialInstitutions']['name'] : null,
+            'segmento' => is_string($detalhe['financialInstitutions']['segment'] ?? null) ? mb_strtolower($detalhe['financialInstitutions']['segment']) : null,
+            'fonte_recurso' => is_string($detalhe['resourceSource']['description'] ?? null) ? $detalhe['resourceSource']['description'] : null,
+            'valor' => is_numeric($detalhe['vlParcCredito'] ?? null) ? (float) $detalhe['vlParcCredito'] : null,
+            'area_financiada' => $numero($detalhe['vlAreaFinanc'] ?? null),
+            'juros' => $numero($detalhe['vlJuros'] ?? null),
+            'cedula' => is_scalar($detalhe['numCedulaIf'] ?? null) ? (string) $detalhe['numCedulaIf'] : null,
+            'cars_declarados' => $lista('cdCar', fn ($c) => strlen($c) > 9 && ! str_contains($c, '-') ? substr($c, 0, 2).'-'.substr($c, 2, 7).'-'.substr($c, 9) : $c),
+            'sncr' => $lista('cdSncr'),
+            'cib' => $lista('cdCib'),
+            'alertas' => $detalhe === null ? null : count($alertas),
+            'glebas' => count($parcelas),
+            'ligada_ao_car' => $peloCar,
+            'gleba_no_imovel' => $noImovel,
+            'detalhado' => $detalhe !== null,
+        ];
+    }
+
     public static function daFeicao(string $tema, string $orgao, array $p): array
     {
         return ['orgao' => $orgao] + match ($tema) {
