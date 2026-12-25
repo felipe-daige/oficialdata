@@ -127,6 +127,7 @@ class AndamentoApi
         $iptu = null;
         $cib = null;
         $mapa = null;
+        $ccir = null;
         foreach (ConsultaResultado::with(['cliente', 'participante'])->whereIn('consulta_lote_id', $ids)->get() as $r) {
             $dados = (array) $r->resultado_dados;
             if (is_array($dados['cib_imovel'] ?? null)) {
@@ -134,6 +135,11 @@ class AndamentoApi
             }
             if (is_array($dados[DocumentosApi::MAPA] ?? null)) {
                 $mapa = self::mapa($dados[DocumentosApi::MAPA]);
+            }
+            foreach (['sncr_ccir_direta', DocumentosApi::CCIR] as $c) {
+                if ($ccir === null && is_array($dados[$c] ?? null) && $dados[$c] !== []) {
+                    $ccir = self::ccir($dados[$c]);
+                }
             }
             if (is_array($dados['cnd_imovel_municipal'] ?? null)) {
                 $iptu = $this->leitor->situacao($dados, 'cnd_imovel_municipal');
@@ -156,6 +162,9 @@ class AndamentoApi
         }
         if ($mapa !== null) {
             return $mapa;
+        }
+        if ($ccir !== null) {
+            return $ccir;
         }
 
         return $ufs !== [] ? ['bens' => array_slice($bens, 0, 200), 'ufs' => $ufs] : ($iptu !== null ? ['situacao' => $iptu] : null);
@@ -180,6 +189,37 @@ class AndamentoApi
 
         return ['encontrado' => true] + array_combine($campos, array_map(fn ($c) => $bloco[$c] ?? null, $campos))
             + ['aviso_dono' => $aviso, 'consultado_em' => $bloco['consultado_em'] ?? null];
+    }
+
+    /**
+     * O CCIR como o parceiro mostra: o imóvel, a situação do certificado e as matrículas (cartório, CNS, número e área),
+     * que levam direto ao pedido da matrícula. Dos titulares saem nome, condição e percentual: o documento de
+     * co-titular é dado de terceiro e fica só no PDF do Incra.
+     *
+     * @return array<string, mixed>
+     */
+    public static function ccir(array $bloco): array
+    {
+        if (($bloco['status_consulta'] ?? null) !== 'SUCESSO') {
+            return ['encontrado' => false, 'mensagem' => (string) ($bloco['mensagem'] ?? 'O Incra não emitiu o CCIR deste imóvel.')];
+        }
+        $d = (array) ($bloco['dados'] ?? []);
+        $id = (array) ($bloco['identificadores'] ?? []);
+        $campos = ['denominacao_imovel', 'municipio_sede', 'uf', 'localizacao_imovel', 'classificacao_fundiaria', 'area_total_ha',
+            'area_certificada_ha', 'area_registrada_ha', 'modulo_fiscal_ha', 'numero_modulos_fiscais', 'fracao_minima_parcelamento_ha',
+            'ultima_declaracao', 'exercicio', 'situacao_ccir', 'situacao_pagamento', 'data_lancamento', 'data_geracao_ccir',
+            'taxa_valor_total', 'cib_vinculado', 'car_vinculado'];
+
+        return ['encontrado' => true, 'codigo_imovel' => $id['codigo_imovel'] ?? null, 'numero_ccir' => $id['numero_ccir'] ?? null,
+            'numero_autenticidade' => $id['numero_autenticidade'] ?? null]
+            + array_combine($campos, array_map(fn ($c) => $d[$c] ?? null, $campos))
+            + ['matriculas' => array_values(array_map(fn ($r) => [
+                'cartorio' => $r['cartorio_uf_municipio'] ?? null, 'cns' => $r['cns_oficio'] ?? null, 'matricula' => $r['matricula'] ?? null,
+                'data_registro' => $r['data_registro'] ?? null, 'area_ha' => $r['area'] ?? null,
+            ], array_filter((array) ($d['registros'] ?? []), 'is_array'))),
+                'titulares' => array_values(array_map(fn ($t) => ['nome' => $t['nome'] ?? null, 'condicao' => $t['condicao'] ?? null,
+                    'percentual' => $t['detencao_percentual'] ?? null], array_filter((array) ($d['titulares'] ?? []), 'is_array'))),
+                'consultado_em' => $bloco['consultado_em'] ?? null];
     }
 
     public static function mapa(array $bloco): array

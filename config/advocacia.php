@@ -1296,6 +1296,9 @@ $fontesPesquisaProcessual = [
 // tribunal, então é esta linha que faz aquele produto existir pela primeira vez.
 // Evidência: `assets-privados/smokes/2026-09-12-tjsp-sco-pf/`.
 $fontesPfValidadas = [
+    // CCIR do Incra (25/12/2026): o robô próprio emite para titular PF (CPF, natureza "Produtor Rural"). Medido com
+    // CPF que não é do imóvel: o Incra recebeu e recusou com "dados divergentes", R$ 0. Produtor rural é quase sempre PF.
+    'sncr_ccir',
     // PF TJMS: criminal homologada em 12/10/2026 (664117, sem SEEU). Cível, falência e inventários
     // pelo portal eproc em 23/11/2026 (pedidos 13763, 13765 e 13767, PDF aberto, CPF do dono).
     'certidao_tjms_direta',

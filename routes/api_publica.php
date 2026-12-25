@@ -276,7 +276,7 @@ Route::prefix('v1')
             Route::post('/orcamento/documento/pesquisa-nacional', 'orcarNacional')->name('nacional.orcar');
             Route::post('/documentos/pesquisa-nacional', 'pedirNacional')->name('nacional.pedir');
             // Consultas avulsas de pessoa (11/12/2026): trabalhista, cível do TJ, Justiça Federal, protestos, débitos federais e processos.
-            $docs = 'pesquisa-previa|matricula|inteiro-teor|certidao-iptu|cib|mapa-propriedade|'.implode('|', \App\Services\Api\DocumentosPessoaApi::DOCS);
+            $docs = 'pesquisa-previa|matricula|inteiro-teor|certidao-iptu|cib|mapa-propriedade|ccir|'.implode('|', \App\Services\Api\DocumentosPessoaApi::DOCS);
             Route::post('/orcamento/documento/{doc}', 'orcar')->where('doc', $docs)->name('orcar');
             Route::post('/documentos/{doc}', 'pedir')->where('doc', $docs)->name('pedir');
             // Certidões por tipo do RI Digital (F2): cotação assíncrona no robô, depois o pedido.
