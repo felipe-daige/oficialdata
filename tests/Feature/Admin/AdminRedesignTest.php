@@ -81,8 +81,15 @@ it('omite caixas antigos de assentos e identifica saldo interno sem valor fictí
     $member = User::factory()->create(['name' => 'Assento legado único', 'credits' => 888]);
     $membership = app(AccountService::class)->ensureForOwner($member);
     $membership->update(['account_id' => $account->id, 'papel' => 'operador']);
+    $legada = \App\Models\Account::where('owner_user_id', $member->id)->value('id');
     $console = app(ConsoleContas::class);
-    expect($console->lista(['q' => 'Assento legado único'])->total())->toBe(0)
+    // A busca também casa quem está na equipe: o nome do membro traz a conta da equipe, e só ela.
+    // A conta pessoal legada dele (o caixa antigo do assento) continua fora da lista.
+    $achadas = $console->lista(['q' => 'Assento legado único']);
+    expect($legada)->not->toBeNull()
+        ->and($achadas->total())->toBe(1)
+        ->and($achadas->pluck('id')->all())->toBe([$account->id])
+        ->and($achadas->pluck('id')->all())->not->toContain($legada)
         ->and($console->resumo()['contas'])->toBe(2)
         ->and($console->conta($adminAccount->id)['saldo'])->toBeNull();
     $this->actingAs($admin)->get('/app/admin/usuarios?aba=pessoas')
