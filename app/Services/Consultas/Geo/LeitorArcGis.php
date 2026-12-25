@@ -9,6 +9,16 @@ final class LeitorArcGis extends LeitorGeo
         return $this->consultar(['where' => $this->filtroDocumento($documento, $raiz), 'returnGeometry' => 'false']);
     }
 
+    /** Feições cujo campo vale exatamente `$valor`, com geometria (ex.: o polígono de um CAR). */
+    public function porValor(string $campo, string $valor): array
+    {
+        if (! in_array($campo, $this->camada['campos'], true) || ! preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/D', $campo)) {
+            throw new \InvalidArgumentException('Campo da camada inválido.');
+        }
+
+        return $this->consultar(['where' => $campo."='".str_replace("'", "''", $valor)."'", 'returnGeometry' => 'true']);
+    }
+
     public function porPoligono(Poligono $poligono): array
     {
         return $this->consultar([
@@ -33,22 +43,40 @@ final class LeitorArcGis extends LeitorGeo
         ]);
     }
 
+    /**
+     * Pagina por `objectid` crescente, nunca por `resultOffset`: o PAMGIA conta o deslocamento
+     * ANTES do filtro espacial e devolve 94 de uma página de 100 com mais páginas; somar o
+     * deslocamento pelo recebido repetia 6 feições (medido no CAR da Bahia, 24/12/2026).
+     */
     private function consultar(array $filtro): array
     {
+        $base = $filtro['where'] ?? null;
+        // Filtro fixo da camada (ex.: só a versão vigente do CAR na cópia do Ibama).
+        if (isset($this->camada['filtro'])) {
+            $base = $base === null ? $this->camada['filtro'] : '('.$base.') AND ('.$this->camada['filtro'].')';
+        }
+        unset($filtro['where']);
+        $campos = array_values(array_unique([...$this->camada['campos'], 'objectid']));
         $resultado = [];
-        $anterior = null;
+        $ultimo = null;
         do {
-            $pagina = $this->ler($filtro + [
-                'f' => 'json', 'outSR' => 4326, 'outFields' => implode(',', $this->camada['campos']),
-                'resultOffset' => count($resultado), 'resultRecordCount' => $this->orcamento === null ? 2000 : 100,
+            $where = match (true) {
+                $ultimo === null => $base,
+                $base === null => 'objectid>'.$ultimo,
+                default => '('.$base.') AND (objectid>'.$ultimo.')',
+            };
+            $pagina = $this->ler(array_filter(['where' => $where]) + $filtro + [
+                'f' => 'json', 'outSR' => 4326, 'outFields' => implode(',', $campos), 'orderByFields' => 'objectid',
+                'resultRecordCount' => $this->orcamento === null ? 2000 : 100,
             ], true);
             $mais = $pagina['exceededTransferLimit'] ?? false;
-            // Se o servidor ignorar resultOffset, interrompa em vez de somar a página para sempre.
-            $primeiro = $pagina['features'][0]['attributes']['objectid'] ?? null;
-            if (($mais && ! $pagina['features']) || ($primeiro !== null && $primeiro === $anterior)) {
+            $ids = array_filter(array_map(fn ($f) => $f['attributes']['objectid'] ?? null, $pagina['features']), 'is_int');
+            $maior = $ids === [] ? null : max($ids);
+            // Página sem avanço (vazia, sem objectid ou repetida): interrompe em vez de somar para sempre.
+            if ($mais && ($maior === null || ($ultimo !== null && $maior <= $ultimo))) {
                 throw new OrigemIndisponivel($this->camada['rotulo']);
             }
-            $anterior = $primeiro;
+            $ultimo = $maior;
             array_push($resultado, ...$pagina['features']);
         } while ($mais);
 

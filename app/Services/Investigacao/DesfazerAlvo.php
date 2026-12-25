@@ -68,6 +68,8 @@ final class DesfazerAlvo
                 || DB::table('alvos')->where(['user_id' => $conta, 'pessoa_id' => $id])->exists()
                 || ! $this->somenteCadastro($conta, $id, $casoId)
                 || $pessoa->perfil_revisao > 0 || $pessoa->perfil !== '{}'
+                // Ligada a um cadastro antigo, a ficha não nasceu só deste cadastro.
+                || $pessoa->cliente_id !== null || $pessoa->participante_id !== null
                 || DB::table('investigacoes')->where(['user_id' => $conta, 'alvo_documento' => $pessoa->documento])->exists()
                 || ($casoId !== null && (! $caso || $this->usadaNoCaso($caso, $pessoa)))
                 || $this->temConsulta($conta, $pessoa->documento);

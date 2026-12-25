@@ -108,7 +108,7 @@ async function testar(width, sim, roteiro) {
             if (pathname === pacote.pagina + "/status") return json(sim.status);
             if (pathname === base + "/consultas/lote/" + pacote.final.consulta_lote_id) return json(sim.detalhe);
         }
-        if (pathname === base + "/lista") return json(searchParams.get("modo") === "recentes" ? d.recentes : d.lista);
+        if (pathname === base + "/lista") return json(d.lista);
         if (pathname === base + "/sincronizar") return json(d.sincronizar);
         if (pathname === base + "/consultas" && searchParams.get("modo") === "atalhos") return json(d.atalhos);
         if (pathname === base + "/ficha/" + alvo.id) return json(sim.ficha || d.ficha[alvo.id]);

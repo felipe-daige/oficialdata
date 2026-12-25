@@ -4,7 +4,8 @@
 // validados em smoke real. São públicas por padrão; o admin ainda pode ocultá-las em
 // `fonte_precos.ativo=false`, e o gate global InfoSimples continua obrigatório.
 $fontesPublicasValidadas = [
-    // 'mapa_propriedade', // fechada até a prova real
+    // Mapa da propriedade rural: provada em produção em 24/12/2026, R$ 0 (docs/provedores/geo-publico/smokes.md).
+    'mapa_propriedade',
     // Embargos e autos ambientais: provada em produção em 24/12/2026, R$ 0 (docs/provedores/geo-publico/smokes.md).
     'ambiental_documento',
     // Garantia-Safra: provada em produção em 24/12/2026, R$ 0 (docs/provedores/cgu/smokes.md).
@@ -4774,7 +4775,7 @@ return [
         ],
         // Vertical rural — classes escritas em 2026-07-28 a partir da doc PÚBLICA da InfoSimples.
         // Seguem gated até o smoke com identificador real de cada uma.
-        'mapa_propriedade' => ['tipos_pessoa' => ['PF', 'PJ'], 'documentos_label' => 'CPF/CNPJ + CAR', 'descricao' => 'Cruza o polígono do CAR com embargos, autuações, áreas protegidas, desmatamento e outros CARs.'],
+        'mapa_propriedade' => ['tipos_pessoa' => ['PF', 'PJ'], 'documentos_label' => 'CPF/CNPJ + CAR', 'descricao' => 'Cruza o polígono do CAR com embargos, autuações, parcelas do SIGEF com matrícula, áreas protegidas, assentamentos, quilombolas, desmatamento, autorizações de supressão e outros CARs.'],
         'car_imovel' => [
             'tipos_pessoa' => ['PF', 'PJ'],
             'documentos_label' => 'CPF/CNPJ + CAR',
@@ -9670,7 +9671,7 @@ return [
         'garantia_safra' => 'garantia safra seca semiarido agricultor familiar beneficio',
         'sigef_parcelas' => 'fazenda sitio chacara terra rural gleba incra georreferenciamento area rural',
         'sigef_detalhes_parcela' => 'fazenda terra rural gleba incra georreferenciamento matricula rural',
-        'mapa_propriedade' => 'mapa propriedade rural sobreposicao terra indigena unidade conservacao desmatamento prodes embargo car',
+        'mapa_propriedade' => 'mapa propriedade rural sobreposicao terra indigena unidade conservacao desmatamento prodes embargo car sigef matricula assentamento quilombola supressao',
         'car_imovel' => 'cadastro ambiental rural fazenda sitio area rural poligono reserva legal',
         'car_demonstrativo' => 'reserva legal app area de preservacao fazenda rural ambiental',
         'cafir_imovel' => 'itr terra nua fazenda imovel rural receita',

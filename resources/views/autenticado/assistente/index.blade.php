@@ -25,7 +25,7 @@
                 </span>
                 <h1 class="assistente__barra-titulo">
                     <span data-titulo-atual>{{ $conversaTitulo ?: 'Nova conversa' }}</span>
-                    <small>Clara · Assistente IA</small>
+                    <small>Clara, Assistente IA</small>
                 </h1>
                 <span class="assistente__selo-piloto">{{ config('assistente.aberto_para_todos') ? 'Beta' : 'Piloto privado' }}</span>
                 {{-- Atalho do admin para o painel de uso (conversas, incompletos, custo por turno). Decide pelo ATOR:
@@ -77,7 +77,7 @@
                     </button>
                 </div>
                 <div class="assistente__caixa-pe">
-                    <span class="assistente__dica" aria-hidden="true"><kbd>Enter</kbd> envia · <kbd>Shift</kbd> + <kbd>Enter</kbd> quebra a linha</span>
+                    <span class="assistente__dica" aria-hidden="true"><kbd>Enter</kbd> envia, <kbd>Shift</kbd> + <kbd>Enter</kbd> quebra a linha</span>
                     {{-- Link para rota PÚBLICA: nova aba e sem data-link (o SPA recarregaria a página inteira na landing). --}}
                     <p class="assistente__aviso">A IA pode errar. Confira os dados antes de decidir. <a href="{{ route('privacidade') }}#assistente-ia" target="_blank" rel="noopener" data-aviso-privacidade>Privacidade</a></p>
                     <span class="assistente__contador" data-contador hidden></span>

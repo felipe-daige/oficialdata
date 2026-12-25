@@ -24,6 +24,7 @@ use App\Services\Consultas\FranquiaCota;
 use App\Services\Investigacao\CadastroPessoaEstudio;
 use App\Support\Consultas\EscopoUfFonte;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -194,7 +195,9 @@ it('lê os locais da ficha sem cadastrar parentes nem transportar o vínculo pes
     ]], ['investigativa_cpf']);
     $this->postJson(ESTUDIO_LOTE."/perfil/$id", ['somente_locais' => true])->assertOk()
         ->assertJsonCount(0, 'rede.nos')->assertJsonMissingPath('pessoas')->assertDontSee('11144477735');
-    $this->assertDatabaseCount('pessoas', 1);
+    // A ficha e a empresa própria do dono do participante, espelhada pelo gatilho. O parente não.
+    $this->assertDatabaseCount('pessoas', 2);
+    $this->assertDatabaseMissing('pessoas', ['documento' => '11144477735']);
 });
 
 function certidoesDoEstudio(): array
@@ -600,7 +603,8 @@ it('cruza os dois quadros do CNPJ sem expor os demais sócios nem cadastrar fich
         ->assertJsonPath('resumo.socios', 2)->assertJsonPath('resumo.empresas_vinculos', 3)->assertJsonPath('resumo.pistas', 1)
         ->assertJsonPath('vinculos.pistas.0.socios', ['Marina Teles Andrade', 'Pedro Lima'])
         ->assertJsonPath('vinculos.pistas.0.empresa', 'Ponte Projetos Ltda.')->assertDontSee('Terceiro omitido');
-    $this->assertDatabaseCount('pessoas', 0);
+    // Só as pessoas espelhadas dos cadastros (o alvo e a empresa do teste), nenhuma ficha de sócio.
+    expect(DB::table('pessoas')->orderBy('documento')->pluck('documento')->all())->toBe(['00000000000191', '19131243000197']);
     $this->actingAs(User::factory()->create(['is_admin' => true]))
         ->getJson(ESTUDIO_LOTE."/consultas/lote/$lote->id")->assertNotFound();
 });
@@ -744,7 +748,7 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
         $amostras['perfil'][$id] = $post("$base/perfil/$id", ['somente_locais' => true]);
     }
     $amostras['lista'] = $get("$base/lista?modo=seletor");
-    $amostras['recentes'] = $get("$base/lista?modo=recentes");
+    $amostras['casos'] = $get("$base/lista?modo=casos");
     $amostras['busca'] = $get("$base/lista?modo=seletor&q=Marina");
     $alvos = fn (string $doc, bool $previa = true, ?string $nome = null) => $post("$base/consultas/alvos", [
         'previa' => $previa, 'pessoas' => [['documento' => $doc, 'nome' => $nome]], 'finalidade' => $previa ? null : 'Cobrança de Dívida',

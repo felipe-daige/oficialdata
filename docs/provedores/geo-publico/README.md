@@ -29,7 +29,10 @@ HTTP 200, `features` em lista e os atributos do protocolo. HTML, XML de exceçã
 `error`, falha de transporte e paginação inconsistente levantam `OrigemIndisponivel`.
 Um array vazio em resposta válida significa que o filtro não encontrou feições.
 
-- **Ibama.** ArcGIS REST, `f=json`, `outSR=4326`, até 2.000 por página com `resultOffset`.
+- **Ibama.** ArcGIS REST, `f=json`, `outSR=4326`, até 2.000 por página (100 no mapa). 🔴 Pagina
+  por `orderByFields=objectid` e `objectid>último`, nunca por `resultOffset`: o PAMGIA conta o
+  deslocamento antes do filtro espacial e devolve 94 de uma página de 100 com mais páginas, e
+  avançar pelo recebido repetia feições (medido em 24/12/2026).
   [Embargos](https://pamgia.ibama.gov.br/server/rest/services/01_Publicacoes_Bases/adm_embargos_ibama_a/FeatureServer/0/query) por `cpf_cnpj_embargado` e [autos](https://pamgia.ibama.gov.br/server/rest/services/app_dadosabertos/adm_auto_infracao_p/FeatureServer/0/query) por `cpf_cnpj_infrator`.
   A busca documental só recebe atributos. Embargos têm `num_tad`, `dat_embargo` em ms,
   `qtd_area_embargada` em ha e coordenada do termo. Autos têm `num_auto_infracao`,
@@ -44,6 +47,21 @@ Um array vazio em resposta válida significa que o filtro não encontrou feiçõ
   Pampa e Pantanal. Usar o namespace do bioma, a camada `yearly_deforestation` e o campo `geom`.
 - **SICAR.** WFS `sicar:sicar_imoveis_<uf>`, `geo_area_imovel`. Manter o `SicarWfsProvider` do
   produto CAR. O redirecionamento para manutenção é indisponibilidade.
+- **Cópia do CAR no Ibama (PAMGIA).** ArcGIS `CAR_NACIONAL/Cadastro_Ambiental_Rural__Área_Imóvel_`,
+  uma camada por UF (índice em `camadas_geo.php`), com versões antigas do mesmo imóvel. A vigente
+  é `flg_ativo='t' AND CAST(ultimo_valido AS INTEGER)=1`: `flg_ativo` sozinho deixa até 3 linhas
+  do mesmo CAR, e `ultimo_valido=1` sem CAST devolve erro 400. Algumas feições trazem anéis de
+  2 pontos depois do anel válido; o `Poligono` ignora anel que colapsa em segmento ou ponto.
+- **SIGEF (Incra GeoNode).** WFS `geonode:sigef_geo` em `geoportal.incra.gov.br`, geometria
+  `geometry` (`the_geom` e `geom` dão exceção). Traz parcela, status, matrícula, CNS do cartório,
+  código SNCR, natureza e área. Aberto, sem login, ao contrário da busca por CPF do robô SIGEF.
+- **CNUC (MMA via INDE).** WFS `MMA:cnuc_26_07_31`, UCs das três esferas. A camada federal do
+  ICMBio segue como segunda leitura porque 5 UCs recentes faltam no CNUC; `cd_cnuc` evita repetir.
+- **Incra no PAMGIA.** ArcGIS `lim_assentamentos_incra_a` e `lim_quilombos_incra_a`. Reserva de
+  quilombolas: WFS do IBGE `CGMAT:qg_2022_620_territorioquilombola__v02` (Censo 2022), só quando o
+  Incra não responde.
+- **SINAFLOR (Ibama).** ArcGIS `sinaflor_proj_externo_merge_a`, autorizações de supressão de
+  vegetação. O mapa não pede `nm_detentor` nem `nu_cpf_cnpj`.
 - **Funai.** WMS 1.1.1 `GetFeatureInfo`, `Funai:tis_poligonais` em `layers` e `query_layers`,
   `srs=EPSG:4326` e `info_format=application/json`. O WFS recusou acesso (403). Usar o
   pixel central, até dez feições por amostra. A união por id de até 25 pontos internos é amostral.
@@ -79,9 +97,21 @@ TerraBrasilis e Funai também têm canários para o mapa. O SICAR usa o canário
 ## Mapa da propriedade
 
 `mapa_propriedade` aceita PF e PJ com `car` e chama `geo_publico / ambiental/mapa`.
-Fechada até a prova real. O SICAR fornece a geometria completa pela camada da UF, com
+Liberada após a prova real de 24/12/2026. O SICAR fornece a geometria completa pela camada da UF, com
 `CQL_FILTER=cod_imovel='<CAR>'`. Resposta vazia válida gera `NAO_ENCONTRADO`. Falha, resposta
-de manutenção ou geometria inválida gera `INDETERMINADO` antes dos cruzamentos.
+de manutenção ou geometria inválida leva à cópia do CAR no Ibama, só a versão vigente, e a
+ficha diz de onde veio o polígono (`imovel.fonte_poligono`, "Ibama, cópia do CAR de mm/aaaa
+(SICAR fora do ar)"). Os CARs vizinhos saem da mesma base que deu o polígono. Só o SICAR dá
+`NAO_ENCONTRADO`: a cópia é de meses atrás, e CAR ausente nela (talvez só mais novo) gera
+`INDETERMINADO`, como as duas fora do ar, antes dos cruzamentos.
+
+Temas, na ordem da ficha: embargos, autos, parcelas certificadas no SIGEF (matrícula e CNS no
+resumo), unidades de conservação (CNUC com esfera, mais a camada federal do ICMBio sem repetir
+`cd_cnuc`), terras indígenas, assentamentos do Incra, territórios quilombolas (IBGE como reserva,
+com aviso), PRODES, autorizações de supressão (com `do_proprio_car`) e CARs sobrepostos. Com
+autorização de supressão no imóvel, o recorte PRODES de 2008 ganha o aviso "há autorização de
+supressão registrada no imóvel; confira as datas": o mapa não casa autorização com ano de desmate.
+Resultado gravado antes de um tema existir mostra a ficha com os temas que tem.
 
 Os embargos do Ibama e ICMBio, unidades de conservação, PRODES e outros CARs usam o polígono
 reduzido a 500 vértices para buscar candidatas. O mapa confere contato com o imóvel original,
@@ -111,12 +141,31 @@ incremento de 2021 inclui agosto a dezembro de 2020.
 
 Com achado e camada faltante, o bloco devolve `SUCESSO` parcial. Sem achado e com camada
 faltante, devolve `INDETERMINADO`. Cada tema lista a origem que faltou ou o limite atingido.
-O teto padrão é de 40 chamadas em 75 segundos por CAR, incluindo paginação e WMS, com
+O teto padrão é de 50 chamadas em 75 segundos por CAR (26 a 29 nos CARs reais de 24/12/2026), incluindo paginação e WMS, com
 `CONSULTAS_GEO_MAPA_MAX_CHAMADAS` e `CONSULTAS_GEO_MAPA_MAX_SEGUNDOS`.
 A ficha registra resumo e seções por tema. O bloco guarda até 500 vértices do CAR e 50
 feições por tema, com até 200 vértices cada. As contagens e estimativas usam toda a relação
 obtida. Geometrias que excedem o limite de redução são sinalizadas e omitidas da visualização.
 O comprovante segue o regime do motor para sucesso e CAR não encontrado.
+
+### Pessoas com embargo ou auto dentro do imóvel
+
+Desde 24/12/2026 a busca espacial de embargos (Ibama `nome_embargado`/`cpf_cnpj_embargado`,
+ICMBio `autuado`/`cpf_cnpj`) e de autos (Ibama `nome_infrator`/`cpf_cnpj_infrator`) pede nome e
+documento. Cada feição desses temas leva `pessoa` com nome, documento exibível e tipo. O bloco
+ganha `pessoas`: uma linha por pessoa com nome, documento, embargos e autos dentro do imóvel,
+data mais recente e soma do valor dos autos não cancelados, ordenada por número de registros,
+até 30 linhas com a contagem do resto. CNPJ agrupa pela raiz e lista os estabelecimentos.
+CPF agrupa pelo número inteiro. Sem documento válido, a linha usa o nome. O resumo ganha
+"Pessoas com embargo ou auto no imóvel" e segue a regra de base faltante: nunca "nenhuma" com
+embargo ou auto sem resposta.
+
+O documento chega com ou sem pontuação e só vale com 11 ou 14 posições e verificador correto.
+Nulo, curto ou inválido fica sem documento. Registro sem nome e sem documento entra só na
+contagem de não identificados. O CNPJ sai completo porque identifica empresa e é publicado pelo
+órgão. O CPF de terceiro sai como `***.456.789-**`, só com os seis dígitos do meio, porque o
+cliente consulta o imóvel, não a pessoa, e a LGPD pede o mínimo necessário. O número inteiro
+só existe na memória da consulta para agrupar e nunca vai ao bloco, à ficha ou à tela.
 
 ## Progresso
 
@@ -126,4 +175,6 @@ O comprovante segue o regime do motor para sucesso e CAR não encontrado.
 - [x] 24/12/2026: cruzamento por CAR, grade de sobreposição, resumo e comprovante do mapa rural.
 - [x] 24/12/2026: a prova real reportada pela equipe confirmou os cruzamentos de embargos, autos, PRODES, UC e TI.
 - [x] 24/12/2026: recortes pelo ano PRODES e resolução da grade na ficha quando a feição toca o imóvel sem cobrir pontos.
-- [ ] Liberar a fonte após validar as correções. Reiniciar as filas no deploy aprovado.
+- [x] 24/12/2026: seção de pessoas com embargo ou auto dentro do imóvel, com CPF mascarado.
+- [x] 24/12/2026: polígono pela cópia do CAR no Ibama, SIGEF, CNUC, assentamentos, quilombolas e supressão; paginação ArcGIS por `objectid`.
+- [x] 24/12/2026: prova real em produção nos dois CARs de Jaborandi/BA e fonte liberada.

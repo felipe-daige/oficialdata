@@ -116,8 +116,6 @@ it('pagina as fichas uma vez e só consulta os casos quando a tela pede', functi
         'pessoas' => [['id' => $empresa, 'nome' => 'Companhia', 'documento' => '00000000E08G12']], 'paginas' => 1, 'mais' => false,
     ]);
     $this->getJson(ESTUDIO.'/lista?modo=casos')->assertOk()->assertJsonCount(6, 'casos')->assertJsonMissingPath('pessoas');
-    $this->getJson(ESTUDIO.'/lista?modo=recentes')->assertOk()->assertJsonCount(4, 'casos')
-        ->assertJsonPath('casos.0.id', $caso)->assertJsonMissingPath('pessoas');
 });
 
 it('sincroniza por bloco, pula o histórico inalterado e detecta conclusões e correções antigas', function () {
@@ -342,7 +340,7 @@ it('reúne campos idênticos da Receita e da ficha investigativa sem apagar dive
         ->and(collect($campos)->where('label', 'Nascimento')->pluck('valor')->all())->toBe(['01/01/1980', '02/01/1980']);
 });
 
-it('página inicial lê só os quatro alvos e os filtros de Casos alcançam outras páginas', function () {
+it('os filtros de Casos alcançam outras páginas e só leem casos da conta', function () {
     $u = $this->admin->id;
     $agora = now();
     foreach (range(1, 42) as $i) {
@@ -361,13 +359,6 @@ it('página inicial lê só os quatro alvos e os filtros de Casos alcançam outr
         }
     }
     DB::table('investigacoes')->insert(['user_id' => User::factory()->create()->id, 'nome' => 'Ação 100% alheia']);
-    DB::enableQueryLog();
-    $this->getJson(ESTUDIO.'/lista?modo=recentes')->assertOk()->assertJsonCount(4, 'casos')
-        ->assertJsonMissingPath('casos.0.tarefa')->assertJsonMissingPath('casos.0.ficha_id');
-    expect(collect(DB::getQueryLog())->pluck('query')->implode(' '))->not->toContain(
-        'investigacao_painel', 'investigacao_pessoa', 'pessoa_origens', 'consulta_resultados'
-    );
-    DB::disableQueryLog();
 
     $url = ESTUDIO.'/lista?modo=casos&page=';
     $this->getJson($url.'1')->assertJsonCount(20, 'casos')->assertJsonPath('total', 42)->assertJsonPath('paginas', 3)
@@ -539,7 +530,8 @@ it('guarda a origem e o cruzamento sem duplicar ao reabrir', function () {
     $this->actingAs(User::factory()->create(['is_admin' => true]))->getJson(ESTUDIO.'/consultas/fichas?q=11144477735')->assertJsonCount(0, 'pessoas');
     $this->actingAs($this->admin);
     $this->postJson(ESTUDIO.'/sincronizar', ['apos' => 0])->assertOk();
-    $this->assertDatabaseCount('pessoas', 2);
+    // Os dois participantes e a empresa própria do dono deles, espelhados pelo gatilho.
+    $this->assertDatabaseCount('pessoas', 3);
     $this->assertDatabaseCount('pessoa_origens', 3);
     $res = $this->postJson(ESTUDIO.'/novo', ['documento' => $cpf, 'finalidade' => 'Teste de origem e vínculo'])->assertOk()->json();
     $url = ESTUDIO.'/caso/'.$res['id'];
@@ -562,7 +554,7 @@ it('guarda a origem e o cruzamento sem duplicar ao reabrir', function () {
     $this->postJson($url.'/vinculo', $link)->assertOk();
     $this->postJson($url.'/vinculo', array_replace($link, ['para' => 9999999]))->assertNotFound();
     expect(DB::table('investigacao_relacoes')->where('natureza', 'manual')->count())->toBe(1);
-    $this->assertDatabaseCount('pessoas', 2);
+    $this->assertDatabaseCount('pessoas', 3);
     expect(DB::table('investigacao_relacoes')->where('natureza', 'cruzamento')->count())->toBe(2);
     $ligacoes = ESTUDIO.'/resumo/'.$res['id'].'/ligacoes';
     $this->postJson($ligacoes)->assertOk()->assertJsonCount(1, 'pistas')->assertJsonCount(2, 'fichas')

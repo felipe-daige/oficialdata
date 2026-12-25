@@ -3,6 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 
 /** Investigação, Estúdio, dossiês e pareceres. */
@@ -153,6 +154,8 @@ return new class extends Migration
                 AND NEW.participante_id IS NULL AND NEW.cliente_id IS NULL)
             EXECUTE FUNCTION oficialdata_religar_pessoa();
             SQL);
+        // Cadastro, empresa própria e os gatilhos que espelham clientes e participantes na pessoa.
+        DB::unprepared(File::get(database_path('sql/pessoa_legado.sql')));
 
         Schema::create('pessoa_origens', function (Blueprint $table) {
             $table->id();
@@ -351,6 +354,33 @@ return new class extends Migration
         Schema::dropIfExists('investigacao_pessoa');
         Schema::dropIfExists('alvos');
         Schema::dropIfExists('pessoa_origens');
+        DB::unprepared(<<<'SQL'
+            -- A coluna leva junto a chave e o índice; a função leva os gatilhos.
+            DO $$
+            DECLARE
+                t text;
+            BEGIN
+                FOREACH t IN ARRAY ARRAY[
+                    'consulta_resultados', 'consulta_lote_participantes', 'certidoes', 'certidao_pedidos',
+                    'processos', 'monitoramento_consultas', 'alertas', 'bens_encontrados',
+                    'monitoramento_assinaturas', 'vigilancias_parte', 'calculos_atualizacao',
+                    'calculos_custo_processo', 'consulta_pendencias', 'relatorio_pedidos'
+                ] LOOP
+                    EXECUTE format('ALTER TABLE IF EXISTS %I DROP COLUMN IF EXISTS pessoa_id', t);
+                END LOOP;
+            END
+            $$;
+            DROP FUNCTION IF EXISTS oficialdata_ligar_pessoa() CASCADE;
+            DROP FUNCTION IF EXISTS oficialdata_pessoa_do_legado(bigint, bigint, bigint);
+            DROP FUNCTION IF EXISTS oficialdata_pessoa_sync_cliente() CASCADE;
+            DROP FUNCTION IF EXISTS oficialdata_pessoa_sync_participante() CASCADE;
+            DROP FUNCTION IF EXISTS oficialdata_pessoa_soltar_conta() CASCADE;
+            DROP FUNCTION IF EXISTS oficialdata_religar_pessoa_participante() CASCADE;
+            DROP FUNCTION IF EXISTS oficialdata_pessoa_de_cliente(bigint) CASCADE;
+            DROP FUNCTION IF EXISTS oficialdata_pessoa_de_participante(bigint) CASCADE;
+            DROP FUNCTION IF EXISTS oficialdata_cadastro_participante(bigint) CASCADE;
+            DROP FUNCTION IF EXISTS oficialdata_doc_pessoa(text) CASCADE;
+            SQL);
         Schema::dropIfExists('pessoas');
         DB::statement('DROP FUNCTION IF EXISTS oficialdata_religar_pessoa()');
         DB::statement('DROP INDEX IF EXISTS participantes_conta_id, clientes_conta_id');

@@ -1,8 +1,11 @@
 <?php
 
+use App\Models\ConsultaResultado;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\MapaPropriedadeFonte;
 use App\Services\Consultas\Providers\GeoPublicoProvider;
+use App\Services\Consultas\ResultadoDetalhePresenter;
+use App\Support\Cnpj;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
@@ -24,8 +27,17 @@ function consultarMapaRural(string $esperado, array $camadas = [], string $car =
                 : ($camadas['cars'] ?? Http::response(fixtureMapaRural('sicar-sintetico'))),
             str_contains($r->url(), '/adm_embargos_ibama_a/') => $camadas['embargos'] ?? $vazio,
             str_contains($r->url(), '/adm_auto_infracao_p/') => $camadas['autos'] ?? $vazio,
+            ($r['typeName'] ?? null) === 'ICMBio:embargos_icmbio' => $camadas['icmbio'] ?? $vazio,
             ($r['typeName'] ?? null) === 'prodes-cerrado-nb:yearly_deforestation' => $camadas['prodes'] ?? $vazio,
             str_contains($r->url(), 'geoserver.funai.gov.br') => $camadas['funai'] ?? $vazio,
+            str_contains($r->url(), '/CAR_NACIONAL/') => $camadas['copia_car'] ?? $vazio,
+            str_contains($r->url(), 'geoportal.incra.gov.br') => $camadas['sigef'] ?? $vazio,
+            ($r['typeName'] ?? null) === 'MMA:cnuc_26_07_31' => $camadas['cnuc'] ?? $vazio,
+            ($r['typeName'] ?? null) === 'ICMBio:limiteucsfederais_a' => $camadas['icmbio_ucs'] ?? $vazio,
+            str_contains($r->url(), '/lim_assentamentos_incra_a/') => $camadas['assentamentos'] ?? $vazio,
+            str_contains($r->url(), '/lim_quilombos_incra_a/') => $camadas['quilombolas'] ?? $vazio,
+            str_contains($r->url(), 'geoservicos.ibge.gov.br') => $camadas['ibge'] ?? $vazio,
+            str_contains($r->url(), '/sinaflor_proj_externo_merge_a/') => $camadas['supressao'] ?? $vazio,
             default => $vazio,
         };
 
@@ -52,13 +64,19 @@ it('encontra o embargo real em Jaborandi e mede desmatamento PRODES publicado ap
         ->and($resultado['resumo']['Desmatamento após 31/12/2020 (PRODES 2021 em diante)'])->toBe('não')
         ->and($resultado['imovel']['aviso_area'])->toContain('5%')
         ->and($resultado['parcial'])->toBeFalse()
-        ->and($resultado['medicao']['chamadas'])->toBe(34);
-    Http::assertSentCount(34);
+        ->and($resultado['medicao']['chamadas'])->toBe(39);
+    Http::assertSentCount(39);
     Http::assertSent(fn ($r) => $r->method() === 'GET' && str_contains(urldecode($r->url()), "cod_imovel='BA-2917359-"));
     Http::assertSent(fn ($r) => $r->method() === 'POST' && ($r['typeName'] ?? '') === 'ICMBio:embargos_icmbio'
         && str_contains($r['FILTER'] ?? '', '<ogc:Intersects>'));
     Http::assertNotSent(fn ($r) => str_contains((string) ($r['typeName'] ?? ''), 'prodes-pampa'));
-    Http::assertNotSent(fn ($r) => str_contains((string) ($r['outFields'] ?? ''), 'cpf_cnpj'));
+    // A seção de pessoas pede nome e documento nas três bases de embargo e auto.
+    Http::assertSent(fn ($r) => str_contains($r->url(), '/adm_embargos_ibama_a/')
+        && str_contains((string) ($r['outFields'] ?? ''), 'nome_embargado,cpf_cnpj_embargado'));
+    Http::assertSent(fn ($r) => str_contains($r->url(), '/adm_auto_infracao_p/')
+        && str_contains((string) ($r['outFields'] ?? ''), 'nome_infrator,cpf_cnpj_infrator'));
+    Http::assertSent(fn ($r) => ($r['typeName'] ?? '') === 'ICMBio:embargos_icmbio'
+        && str_contains((string) ($r['propertyName'] ?? ''), 'autuado,cpf_cnpj'));
 });
 
 it('identifica feição pequena e total do tema abaixo da resolução da grade', function () {
@@ -84,7 +102,7 @@ it('identifica feição pequena e total do tema abaixo da resolução da grade',
         ->and($feicao['area_estimativa_ha'])->toBeNull()
         ->and($feicao['percentual_estimativa'])->toBeNull()
         ->and($resultado['resumo']['Embargo'])->toContain($texto)
-        ->and($ficha[1]['listas'][0]['linhas'][0])->toContain($texto)->not->toContain('0,00%');
+        ->and($ficha[2]['listas'][0]['linhas'][0])->toContain($texto)->not->toContain('0,00%');
 });
 
 it('conclui o imóvel sem achados, excluindo o próprio CAR das sobreposições', function () {
@@ -104,12 +122,15 @@ it('para na primeira chamada quando o SICAR não encontra o CAR', function () {
     Http::assertSentCount(1);
 });
 
-it('não segue para as camadas quando o SICAR redireciona para manutenção', function () {
-    $resultado = consultarMapaRural('indeterminado', ['car' => Http::response('', 302, ['Location' => '/geoserver/sicar/manutencao'])]);
+it('não segue para as camadas quando o SICAR está em manutenção e a cópia do Ibama também falha', function () {
+    $resultado = consultarMapaRural('indeterminado', [
+        'car' => Http::response('', 302, ['Location' => '/geoserver/sicar/manutencao']),
+        'copia_car' => Http::response('erro', 500),
+    ]);
     expect($resultado['status_consulta'])->toBe('INDETERMINADO')
         ->and($resultado['mensagem'])->toBe('O SICAR não respondeu; tente de novo mais tarde')
         ->and($resultado)->not->toHaveKey('imovel');
-    Http::assertSentCount(1);
+    Http::assertSentCount(2);
 });
 
 it('declara Funai fora do ar e decide entre sucesso parcial e indeterminado', function (bool $comAchado) {
@@ -213,10 +234,11 @@ it('não duplica áreas iguais nos totais dos recortes PRODES', function () {
         ->and($tema['recortes'][2008]['area_estimativa_ha'])->toBe($tema['recortes'][2020]['area_estimativa_ha']);
 });
 
-it('registra a fonte fechada e entrega uma ficha para cada tema', function () {
+it('registra a fonte aberta após a prova real e entrega uma ficha para cada tema', function () {
     $fonte = app(FonteRegistry::class)->get('mapa_propriedade');
     expect($fonte)->toBeInstanceOf(MapaPropriedadeFonte::class)
-        ->and($fonte->pronta())->toBeFalse()
+        ->and($fonte->pronta())->toBeTrue()
+        ->and(config('advocacia.fontes_publicas_liberadas'))->toContain('mapa_propriedade')
         ->and($fonte->aceitaPessoa())->toBe(['PF', 'PJ'])
         ->and($fonte->aplicavelPara([]))->toBeFalse()
         ->and(config('advocacia.requisitos_alvo.mapa_propriedade'))->toBe(['car'])
@@ -225,8 +247,272 @@ it('registra a fonte fechada e entrega uma ficha para cada tema', function () {
         ->and(config('consultas.fonte_etapa.mapa_propriedade'))->toBe('imoveis');
     $resultado = consultarMapaRural('sucesso', ['embargos' => Http::response(fixtureMapaRural('ibama-espacial'))]);
     $fichas = $fonte->fichasComprovante($resultado);
-    expect($fichas)->toHaveCount(7)
+    expect($fichas)->toHaveCount(12)
         ->and($fichas[0]['titulo'])->toBe('Resumo do imóvel')
-        ->and($fichas[1]['listas'][0]['linhas'][0])->toContain('Ibama', '8FLSO6L2')
-        ->and($fichas[4]['titulo'])->toBe('Terra indígena');
+        ->and($fichas[1]['titulo'])->toBe('Pessoas com embargo ou auto dentro do imóvel')
+        ->and($fichas[2]['listas'][0]['linhas'][0])->toContain('Ibama', 'Embargado: SLC AGRICOLA S.A., 89.096.457/0025-22', '8FLSO6L2')
+        ->and($fichas[6]['titulo'])->toBe('Terra indígena');
+    // Bloco gravado antes da seção de pessoas continua com a ficha de antes.
+    unset($resultado['pessoas']);
+    expect($fonte->fichasComprovante($resultado))->toHaveCount(11);
+    // E o gravado antes dos temas do SIGEF, assentamentos, quilombolas e supressão também.
+    unset($resultado['temas']['sigef'], $resultado['temas']['assentamentos'], $resultado['temas']['quilombolas'], $resultado['temas']['supressao']);
+    expect($fonte->fichasComprovante($resultado))->toHaveCount(7);
+});
+
+/** Auto do Ibama com ponto dentro do CAR sintético. */
+function autoNoImovel(array $atributos, float $x = -45.765): array
+{
+    return ['attributes' => $atributos + ['objectid' => crc32(json_encode($atributos))], 'geometry' => ['x' => $x, 'y' => -13.89]];
+}
+
+/** Embargo do ICMBio com polígono dentro do CAR sintético. */
+function embargoIcmbio(array $propriedades): array
+{
+    static $n = 0;
+    $n++;
+
+    return ['type' => 'Feature', 'id' => "embargos_icmbio.$n", 'properties' => $propriedades + ['numero_emb' => (string) $n, 'data' => '2020-05-1'.($n % 10).'Z'],
+        'geometry' => ['type' => 'Polygon', 'coordinates' => [[[-45.769, -13.899], [-45.761, -13.899], [-45.761, -13.881], [-45.769, -13.881], [-45.769, -13.899]]]]];
+}
+
+function colecaoWfs(array $features): array
+{
+    return ['type' => 'FeatureCollection', 'features' => $features, 'totalFeatures' => count($features), 'numberMatched' => count($features), 'numberReturned' => count($features)];
+}
+
+it('agrupa o CNPJ pela raiz e lista os dois estabelecimentos com embargo e autos no imóvel', function () {
+    // Autos reais da SLC (Jaborandi e Correntina/BA), com o ponto trazido para dentro do CAR sintético.
+    $autos = fixtureMapaRural('ibama-autos');
+    foreach ($autos['features'] as $i => $auto) {
+        $autos['features'][$i]['geometry'] = ['x' => -45.765 + $i * 0.001, 'y' => -13.89];
+    }
+    $resultado = consultarMapaRural('sucesso', [
+        'embargos' => Http::response(fixtureMapaRural('ibama-espacial')),
+        'autos' => Http::response($autos),
+    ]);
+    $pessoas = $resultado['pessoas'];
+
+    expect($resultado['temas']['embargos']['feicoes'][0]['pessoa'])->toBe(['nome' => 'SLC AGRICOLA S.A.', 'documento' => '89.096.457/0025-22', 'tipo' => 'PJ'])
+        ->and($resultado['temas']['autos']['feicoes'][1]['pessoa']['documento'])->toBe('89.096.457/0022-80')
+        ->and($pessoas['total'])->toBe(1)
+        ->and($pessoas['omitidas'])->toBe(0)
+        ->and($pessoas['lista'][0])->toBe([
+            'nome' => 'SLC AGRICOLA SA', 'tipo' => 'PJ', 'documento' => '89.096.457',
+            'estabelecimentos' => ['89.096.457/0022-80', '89.096.457/0025-22'],
+            'embargos' => 1, 'autos' => 2, 'mais_recente' => '2026-11-25', 'valor_autos' => 43500.0,
+        ])
+        ->and($resultado['resumo']['Pessoas com embargo ou auto no imóvel'])->toBe('1')
+        ->and(array_keys($resultado['resumo']))->toContain('Auto de infração', 'Pessoas com embargo ou auto no imóvel');
+
+    $linha = 'Nome: SLC AGRICOLA SA · CNPJ raiz: 89.096.457 · Estabelecimentos: 89.096.457/0022-80 (filial), 89.096.457/0025-22 (filial)'
+        .' · Embargos: 1 · Autos: 2 · Mais recente: 25/11/2026 · Valor dos autos: R$ 43.500,00';
+    $fichas = (new MapaPropriedadeFonte)->fichasComprovante($resultado);
+    expect($fichas[1]['listas'][0]['linhas'])->toBe([$linha]);
+
+    $consulta = new ConsultaResultado;
+    $consulta->status = ConsultaResultado::STATUS_SUCESSO;
+    $consulta->resultado_dados = ['mapa_propriedade' => $resultado];
+    $card = collect((new ResultadoDetalhePresenter)->blocos($consulta, ['mapa_propriedade']))->firstWhere('chave', 'mapa_propriedade');
+    $lista = collect($card['listas'])->firstWhere('titulo', 'Pessoas com embargo ou auto dentro do imóvel');
+    expect($lista['linhas'])->toBe([$linha])
+        ->and(collect($card['itens'])->firstWhere('label', 'Pessoas com embargo ou auto no imóvel')['valor'])->toBe('1');
+});
+
+it('mascara o CPF de terceiro e nunca grava o número inteiro', function () {
+    $cpf = '98765432100';
+    $resultado = consultarMapaRural('sucesso', [
+        'icmbio' => Http::response(colecaoWfs([embargoIcmbio(['cpf_cnpj' => $cpf, 'autuado' => 'Pessoa Fictícia de Teste'])])),
+        'autos' => Http::response(['features' => [autoNoImovel([
+            'num_auto_infracao' => '77', 'val_auto_infracao' => 1500, 'sit_cancelado' => 'N', 'dat_hora_auto_infracao' => 1700000000000,
+            'nome_infrator' => 'PESSOA FICTICIA DE TESTE', 'cpf_cnpj_infrator' => '987.654.321-00',
+        ])]]),
+    ]);
+    $pessoa = $resultado['pessoas']['lista'][0];
+    $fichas = (new MapaPropriedadeFonte)->fichasComprovante($resultado);
+    $consulta = new ConsultaResultado;
+    $consulta->status = ConsultaResultado::STATUS_SUCESSO;
+    $consulta->resultado_dados = ['mapa_propriedade' => $resultado];
+    $card = collect((new ResultadoDetalhePresenter)->blocos($consulta, ['mapa_propriedade']))->firstWhere('chave', 'mapa_propriedade');
+
+    expect($resultado['pessoas']['total'])->toBe(1)
+        ->and($pessoa['tipo'])->toBe('PF')
+        ->and($pessoa['documento'])->toBe('***.654.321-**')
+        ->and($pessoa['estabelecimentos'])->toBe([])
+        ->and([$pessoa['embargos'], $pessoa['autos']])->toBe([1, 1])
+        ->and($resultado['temas']['embargos']['feicoes'][0]['pessoa']['documento'])->toBe('***.654.321-**')
+        ->and($resultado['temas']['autos']['feicoes'][0]['pessoa']['documento'])->toBe('***.654.321-**')
+        ->and($fichas[1]['listas'][0]['linhas'][0])->toContain('CPF: ***.654.321-**')
+        ->and($fichas[1]['listas'][0]['linhas'])->toContain('O CPF aparece só com os seis dígitos do meio, para proteger o dado de terceiros.');
+    foreach ([$resultado, $fichas, $card] as $saida) {
+        $texto = json_encode($saida, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        expect($texto)->not->toContain($cpf)->not->toContain('987.654.321');
+    }
+});
+
+it('mostra o nome sem documento quando o número vem nulo, curto ou inválido', function () {
+    $resultado = consultarMapaRural('sucesso', [
+        'icmbio' => Http::response(colecaoWfs([
+            embargoIcmbio(['cpf_cnpj' => null, 'autuado' => 'Fulano Sem Documento']),
+            embargoIcmbio(['cpf_cnpj' => '12345', 'autuado' => 'Beltrano Número Curto']),
+            embargoIcmbio(['cpf_cnpj' => '11111111111', 'autuado' => null]),
+            embargoIcmbio(['cpf_cnpj' => null, 'autuado' => '  ']),
+        ])),
+    ]);
+    $feicoes = $resultado['temas']['embargos']['feicoes'];
+    $pessoas = $resultado['pessoas'];
+
+    expect($feicoes[0]['pessoa'])->toBe(['nome' => 'Fulano Sem Documento', 'documento' => null, 'tipo' => null])
+        ->and($feicoes[1]['pessoa']['documento'])->toBeNull()
+        ->and($feicoes[2]['pessoa'])->toBeNull()
+        ->and($feicoes[3]['pessoa'])->toBeNull()
+        ->and($pessoas['total'])->toBe(2)
+        ->and($pessoas['sem_identificacao'])->toBe(2)
+        ->and(array_column($pessoas['lista'], 'documento'))->toBe([null, null])
+        ->and($resultado['resumo']['Pessoas com embargo ou auto no imóvel'])->toBe('2 (mais 2 registro(s) sem nome nem documento)');
+    $linhas = (new MapaPropriedadeFonte)->fichasComprovante($resultado)[1]['listas'][0]['linhas'];
+    expect($linhas[0])->toContain('Documento: não publicado ou inválido')
+        ->and($linhas)->toContain('2 registro(s) sem nome nem documento publicado pelo órgão.');
+});
+
+it('nunca diz nenhuma pessoa com base de embargo ou auto faltando', function (array $falhas, string $status, string $inicio) {
+    $fora = Http::response('Indisponível', 503);
+    $resultado = consultarMapaRural($status, array_fill_keys($falhas, $fora));
+    $linha = $resultado['resumo']['Pessoas com embargo ou auto no imóvel'];
+
+    expect($linha)->toStartWith($inicio)
+        ->and($resultado['pessoas']['faltantes'])->toHaveCount(count($falhas));
+    if ($falhas !== []) {
+        expect($linha)->not->toContain('nenhuma');
+    }
+})->with([
+    'todas as bases de embargo e auto fora' => [['embargos', 'icmbio', 'autos'], 'indeterminado', 'não consultado: Ibama fora do ar (Embargos do Ibama)'],
+    'só o ICMBio fora' => [['icmbio'], 'indeterminado', 'não consultado: ICMBio fora do ar'],
+    'todas responderam' => [[], 'sucesso', 'nenhuma'],
+]);
+
+it('lista no máximo trinta pessoas, a de mais registros primeiro, e conta o resto', function () {
+    $autos = [];
+    foreach (range(1, 35) as $i) {
+        $cnpj = Cnpj::daRaiz(str_pad((string) (10000000 + $i), 8, '0', STR_PAD_LEFT));
+        foreach (range(1, $i === 35 ? 3 : 1) as $vez) {
+            $autos[] = autoNoImovel(['num_auto_infracao' => "$i-$vez", 'nome_infrator' => "EMPRESA $i", 'cpf_cnpj_infrator' => $cnpj, 'dat_hora_auto_infracao' => 1600000000000 + $i]);
+        }
+    }
+    $resultado = consultarMapaRural('sucesso', ['autos' => Http::response(['features' => $autos])]);
+    $pessoas = $resultado['pessoas'];
+
+    expect($pessoas['total'])->toBe(35)
+        ->and($pessoas['lista'])->toHaveCount(30)
+        ->and($pessoas['omitidas'])->toBe(5)
+        ->and($pessoas['lista'][0]['nome'])->toBe('EMPRESA 35')
+        ->and($pessoas['lista'][0]['autos'])->toBe(3)
+        ->and($resultado['resumo']['Pessoas com embargo ou auto no imóvel'])->toBe('35')
+        ->and((new MapaPropriedadeFonte)->fichasComprovante($resultado)[1]['listas'][0]['linhas'])
+        ->toHaveCount(31)->toContain('5 pessoa(s) adicional(is) contada(s) no resumo.');
+});
+
+/** Quadrado dentro do CAR sintético (-45.77..-45.76, -13.90..-13.88). */
+function anelMapaRural(): array
+{
+    return [[-45.768, -13.898], [-45.768, -13.882], [-45.762, -13.882], [-45.762, -13.898], [-45.768, -13.898]];
+}
+
+function arcgisMapaRural(array ...$atributos): array
+{
+    return ['features' => array_map(fn ($a) => ['attributes' => $a + ['objectid' => crc32(json_encode($a))], 'geometry' => ['rings' => [anelMapaRural()]]], $atributos)];
+}
+
+function wfsMapaRural(array ...$propriedades): array
+{
+    return ['type' => 'FeatureCollection', 'features' => array_map(fn ($p, $i) => ['type' => 'Feature', 'id' => 'f.'.$i,
+        'geometry' => ['type' => 'Polygon', 'coordinates' => [anelMapaRural()]], 'properties' => $p], $propriedades, array_keys($propriedades))];
+}
+
+function copiaCarMapaRural(): array
+{
+    $sicar = fixtureMapaRural('sicar-sintetico')['features'][0];
+
+    return ['features' => [['attributes' => ['objectid' => 14120043, 'cod_imovel' => $sicar['properties']['cod_imovel'], 'ind_status_imovel' => 'AT',
+        'num_area_imovel' => 240.0, 'flg_ativo' => 't', 'ultimo_valido' => 1, 'dt_carga' => 1781071212290],
+        'geometry' => ['rings' => [array_reverse($sicar['geometry']['coordinates'][0])]]]]];
+}
+
+it('lê o polígono da cópia do CAR no Ibama, só a versão vigente, quando o SICAR está em manutenção', function () {
+    $resultado = consultarMapaRural('sucesso', [
+        'car' => Http::response('', 302, ['Location' => '/geoserver/sicar/manutencao']),
+        'copia_car' => Http::response(copiaCarMapaRural()),
+    ]);
+    expect($resultado['imovel']['fonte_poligono'])->toBe('Ibama, cópia do CAR de 06/2026 (SICAR fora do ar)')
+        ->and($resultado['imovel']['area_sicar_ha'])->toEqual(240.0)
+        ->and($resultado['resumo']['CAR sobreposto'])->toBe('0')
+        ->and((new MapaPropriedadeFonte)->fichasComprovante($resultado)[0]['itens'])->toContain(
+            ['rotulo' => 'Polígono lido de', 'valor' => 'Ibama, cópia do CAR de 06/2026 (SICAR fora do ar)']);
+    Http::assertSent(fn ($r) => str_contains($r->url(), '/CAR_NACIONAL/') && str_contains((string) ($r['where'] ?? ''),
+        "(cod_imovel='BA-2917359-00000000000000000000000000000001') AND (flg_ativo='t' AND CAST(ultimo_valido AS INTEGER)=1)"));
+    // Os CARs vizinhos também saem da cópia, filtrados pela versão vigente.
+    Http::assertSent(fn ($r) => str_contains($r->url(), '/CAR_NACIONAL/') && ($r['geometryType'] ?? null) === 'esriGeometryPolygon'
+        && ($r['where'] ?? null) === "flg_ativo='t' AND CAST(ultimo_valido AS INTEGER)=1");
+});
+
+it('não dá não encontrado quando o SICAR está fora e a cópia do Ibama, mais antiga, não tem o CAR', function () {
+    $resultado = consultarMapaRural('indeterminado', [
+        'car' => Http::response('', 302, ['Location' => '/geoserver/sicar/manutencao']),
+        'copia_car' => Http::response(['features' => []]),
+    ]);
+    expect($resultado['mensagem'])->toBe('O SICAR está fora do ar e a cópia do CAR no Ibama não tem este código; tente de novo mais tarde');
+    Http::assertSentCount(2);
+});
+
+it('lista as parcelas do SIGEF com matrícula e cartório', function () {
+    $resultado = consultarMapaRural('sucesso', ['sigef' => Http::response(wfsMapaRural(
+        ['parcela_codigo' => 'ca3d073b', 'status' => 'CERTIFICADA', 'registro_matricula' => '5187', 'registro_cns' => '00.756-7', 'nome_area' => 'Fazenda Piratini I', 'area_hectares' => 13424.2354, 'data_registro' => '2019-03-01'],
+        ['parcela_codigo' => '2df64d4d', 'status' => 'REGISTRADA', 'registro_matricula' => '7599', 'registro_cns' => '00.756-7', 'nome_area' => 'Fazenda Jatobá VII'],
+    ))]);
+    $linhas = collect((new MapaPropriedadeFonte)->fichasComprovante($resultado))->firstWhere('titulo', 'Parcela certificada no SIGEF')['listas'][0]['linhas'];
+    expect($resultado['resumo']['Parcela certificada no SIGEF'])->toBe('sim (2 parcela(s); matrículas 5187 e 7599; CNS 00.756-7)')
+        ->and($linhas[0])->toContain('Matrícula: 5187', 'CNS do cartório: 00.756-7', 'Status: CERTIFICADA', 'Registro: 2019-03-01');
+});
+
+it('diz nenhuma parcela só com o SIGEF respondendo', function () {
+    expect(consultarMapaRural('sucesso')['resumo']['Parcela certificada no SIGEF'])->toBe('nenhuma parcela certificada tocando o imóvel');
+});
+
+it('diz não consultado quando o SIGEF cai, nunca nenhuma parcela', function () {
+    $fora = consultarMapaRural('indeterminado', ['sigef' => Http::response('erro', 500)]);
+    expect($fora['resumo']['Parcela certificada no SIGEF'])->toStartWith('não consultado: Incra (SIGEF) fora do ar');
+});
+
+it('conta a UC do CNUC uma vez só, com a esfera e a proteção integral', function () {
+    $uc = ['cd_cnuc' => '0000.00.1234', 'nome_uc' => 'Parque Estadual de Teste', 'esfera' => 'Estadual', 'grupo' => 'Proteção Integral', 'categoria' => 'Parque'];
+    $resultado = consultarMapaRural('sucesso', [
+        'cnuc' => Http::response(wfsMapaRural($uc)),
+        'icmbio_ucs' => Http::response(wfsMapaRural($uc)),
+    ]);
+    expect($resultado['temas']['ucs']['total'])->toBe(1)
+        ->and($resultado['resumo']['Unidade de conservação'])->toStartWith('sim (1, ')->toContain('; estadual; proteção integral)');
+});
+
+it('acha assentamento e território quilombola, com o IBGE como reserva do Incra', function () {
+    $resultado = consultarMapaRural('sucesso', [
+        'assentamentos' => Http::response(arcgisMapaRural(['cd_sipra' => 'BA0001', 'nome_proje' => 'PA Teste', 'fase' => 'Consolidado', 'num_famili' => 40])),
+        'quilombolas' => Http::response('erro', 500),
+        'ibge' => Http::response(wfsMapaRural(['cd_tq' => '29001', 'nm_tq' => 'Comunidade Teste', 'status' => 'Delimitado'])),
+    ]);
+    expect($resultado['resumo']['Assentamento do Incra'])->toStartWith('sim (1, ')
+        ->and($resultado['resumo']['Território quilombola'])->toStartWith('sim (1, ')
+        ->and($resultado['temas']['quilombolas']['reserva'])->toContain('IBGE')
+        ->and($resultado['temas']['quilombolas']['feicoes'][0]['nome'])->toBe('Comunidade Teste')
+        ->and($resultado['parcial'])->toBeFalse();
+});
+
+it('marca a autorização de supressão do próprio CAR e avisa no desmatamento', function () {
+    $car = fixtureMapaRural('sicar-sintetico')['features'][0]['properties']['cod_imovel'];
+    $resultado = consultarMapaRural('sucesso', [
+        'prodes' => Http::response(fixtureMapaRural('prodes-cerrado')),
+        'supressao' => Http::response(arcgisMapaRural(['nu_autorizacao' => 'ASV-1', 'nm_orgao' => 'INEMA', 'nu_car_imovel' => $car, 'status_autorizacao' => 'Vigente', 'dt_valid_fim' => 1893456000000])),
+    ]);
+    expect($resultado['resumo']['Autorização de supressão de vegetação'])->toBe('sim (1; 1 do próprio CAR)')
+        ->and($resultado['resumo']['Desmatamento após 22/07/2008 (PRODES 2009 em diante)'])->toContain('há autorização de supressão registrada no imóvel')
+        ->and($resultado['temas']['supressao']['feicoes'][0]['validade_fim'])->toBe('2030-01-01');
 });

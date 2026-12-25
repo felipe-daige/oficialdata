@@ -107,6 +107,16 @@ function exemploCnjValido(string $numero): bool
     return $resto === 1;
 }
 
+it('usa nomes e telefones que se veem fictícios', function () {
+    $tudo = mb_strtolower(json_encode(exemplosEstudio(), JSON_UNESCAPED_UNICODE));
+    foreach (['teles andrade', 'pedro lima', 'banco do brasil'] as $real) {
+        expect($tudo)->not->toContain($real);
+    }
+    // Telefone de exemplo usa o DDD 00, que não existe.
+    preg_match_all('/\((\d{2})\) 9?\d{4}-\d{4}/', $tudo, $fones);
+    expect($fones[1])->not->toBeEmpty()->and(array_values(array_diff($fones[1], ['00'])))->toBe([]);
+});
+
 it('não usa CPF, CNPJ nem número de processo que possam existir', function () {
     $achados = [];
     $exemplos = exemplosEstudio();

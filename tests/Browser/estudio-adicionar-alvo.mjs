@@ -60,7 +60,6 @@ async function cenario(width, tema) {
     const body = req.postDataJSON();
     chamadas.push({ path, body, method: req.method() });
     if (path === base + "/lista") {
-      if (params.get("modo") === "recentes") return json(dados.recentes);
       if (params.get("modo") === "casos") return json({ casos: [caso, outro, { id: 53, nome: "Busca Patrimonial Souza" }], paginas: 1 });
       const q = (params.get("q") || "").replace(/[.\s/-]/g, "").toLowerCase();
       const pessoas = dados.lista.pessoas.filter(p => (p.id !== marina.id || existe) &&

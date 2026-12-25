@@ -169,7 +169,7 @@ class EstudioController
         $u = $this->conta();
         $modo = $request->input('modo');
         // Sem modo, conservar a resposta conjunta para os clientes anteriores.
-        $dados = in_array($modo, ['casos', 'recentes'], true) ? [] : $this->listarPessoas($request, $u);
+        $dados = $modo === 'casos' ? [] : $this->listarPessoas($request, $u);
         if ($modo === 'lista' && $request->boolean('outros_alvos') && ! $request->filled('tipo')) {
             $dados['outros_alvos'] = AlvosSemDocumento::listar($u, busca: $request->string('q')->toString());
         }
@@ -228,7 +228,6 @@ class EstudioController
 
     private function listarCasos(Request $request, int $u): array
     {
-        $recentes = $request->input('modo') === 'recentes';
         // A lista antiga não passa página e recebe os mesmos metadados de até 100 casos.
         $paginado = $request->input('modo') === 'casos' && $request->has('page');
         $base = Investigacao::where('investigacoes.user_id', $u)
@@ -236,18 +235,16 @@ class EstudioController
                 ->on('p.user_id', 'investigacoes.user_id'))
             ->select(['investigacoes.id', 'investigacoes.nome', 'alvo_tipo', 'alvo_documento', 'alvo_nome',
                 'alvo_semente', 'investigacoes.updated_at', 'p.nome as nome_ficha'])
-            ->latest('investigacoes.updated_at')->latest('investigacoes.id');
-        if (! $recentes) {
-            $base->leftJoin('investigacao_painel as painel', fn ($j) => $j
+            ->latest('investigacoes.updated_at')->latest('investigacoes.id')
+            ->leftJoin('investigacao_painel as painel', fn ($j) => $j
                 ->on('painel.investigacao_id', 'investigacoes.id')->on('painel.user_id', 'investigacoes.user_id'))
-                ->selectRaw("case when alvo_tipo = 'documento' then p.id end ficha_id, painel.layout->>'situacao' situacao");
-            // A mesma contagem nos dois modos, na própria leitura da lista e só com fichas da conta.
-            $pessoas = DB::table('investigacao_pessoa')->selectRaw('count(*)')->where('user_id', $u)
-                ->whereColumn('investigacao_id', 'investigacoes.id');
-            $base->selectSub($pessoas, $paginado ? 'pessoas' : 'fichas');
-            if (! $paginado) {
-                $base->selectRaw("painel.layout->>'tarefa' tarefa");
-            }
+            ->selectRaw("case when alvo_tipo = 'documento' then p.id end ficha_id, painel.layout->>'situacao' situacao");
+        // A mesma contagem nos dois modos, na própria leitura da lista e só com fichas da conta.
+        $pessoas = DB::table('investigacao_pessoa')->selectRaw('count(*)')->where('user_id', $u)
+            ->whereColumn('investigacao_id', 'investigacoes.id');
+        $base->selectSub($pessoas, $paginado ? 'pessoas' : 'fichas');
+        if (! $paginado) {
+            $base->selectRaw("painel.layout->>'tarefa' tarefa");
         }
 
         $dados = [];
@@ -281,8 +278,7 @@ class EstudioController
             );
             $casos = $dados['casos'];
         } else {
-            // Casos Recentes, no Início, também deixa o arquivado de fora.
-            $casos = $base->when($recentes, fn ($b) => $b->naoArquivados())->limit($recentes ? 4 : 100)->get();
+            $casos = $base->limit(100)->get();
         }
         foreach ($casos as $caso) {
             $tipo = $caso->tipoDaSemente();
@@ -392,30 +388,29 @@ class EstudioController
         $busca = trim($dados['q'] ?? '');
         $documento = strtoupper(preg_replace('/[.\s\/-]/', '', $busca));
 
-        $carteira = DB::table('pessoas')->where('user_id', $conta)
-            ->selectRaw('documento, nome, created_at as data');
-        $clientes = DB::table('clientes')->where('user_id', $conta)->where('is_empresa_propria', false)
-            ->selectRaw(Documento::sqlChave('documento')." as documento, coalesce(nullif(razao_social, ''), nome) as nome, updated_at as data");
-        $participantes = DB::table('participantes')->where('user_id', $conta)
-            ->selectRaw('documento, razao_social as nome, updated_at as data');
-        $unicos = DB::query()->fromSub($carteira->unionAll($clientes)->unionAll($participantes), 'a')
-            ->whereRaw("documento ~ '^(\\d{11}|[A-Z0-9]{12}\\d{2})$'")
-            ->when($busca !== '', fn ($q) => $q->where(fn ($w) => $w->where('nome', 'ilike', "%$busca%")
-                ->when($documento !== '', fn ($b) => $b->orWhere('documento', 'like', "%$documento%"))))
-            ->when($dados['tipo'] ?? null, fn ($q, $tipo) => $q->whereRaw('length(documento) = ?', [$tipo === 'PF' ? 11 : 14]))
-            ->selectRaw("documento, max(nullif(nome, '')) as nome, max(data) as ultima")
-            ->groupBy('documento');
-        $lista = DB::query()->fromSub($unicos, 'u')
-            ->leftJoinLateral(DB::table('pessoas')->select('id')->where('user_id', $conta)
-                ->whereColumn('documento', 'u.documento')->limit(1), 'f')
-            ->select('u.documento', 'u.nome', 'f.id')
-            ->orderByDesc('u.ultima')->orderBy('u.documento')->paginate(30);
-        $docs = collect($lista->items())->pluck('documento');
-        $doc = Documento::sqlChave("coalesce(nullif(r.alvo_documento,''), p.documento, c.documento)");
-        $resultados = $docs->isEmpty() ? collect() : $this->resultadosVisiveis($request, $historico)
-            ->whereIn(DB::raw($doc), $docs)
-            ->selectRaw("$doc as documento_ficha")->orderByDesc('r.id')->limit(100)->get()
-            ->groupBy('documento_ficha');
+        // pessoas.created_at é a hora local da sessão do banco e consultado_em é UTC: o
+        // greatest só compara os dois depois de levar a consulta à mesma convenção.
+        $consultas = DB::table('consulta_resultados as r')
+            ->join('consulta_lotes as l', 'l.id', '=', 'r.consulta_lote_id')
+            ->where('l.user_id', $conta)->whereColumn('r.pessoa_id', 'p.id')
+            ->selectRaw("(max(r.consultado_em) at time zone 'UTC') at time zone current_setting('TimeZone') as ultima");
+        $lista = DB::table('pessoas as p')->where('p.user_id', $conta)->where('p.propria', false)
+            ->whereRaw("p.documento ~ '^(\\d{11}|[A-Z0-9]{12}\\d{2})$'")
+            ->when($busca !== '', fn ($q) => $q->where(fn ($w) => $w->where('p.nome', 'ilike', "%$busca%")
+                ->when($documento !== '', fn ($b) => $b->orWhere('p.documento', 'like', "%$documento%"))))
+            ->when($dados['tipo'] ?? null, fn ($q, $tipo) => $q->whereRaw('length(p.documento) = ?', [$tipo === 'PF' ? 11 : 14]))
+            ->leftJoinLateral($consultas, 'u')
+            ->select('p.id', 'p.documento', 'p.nome')
+            ->orderByRaw('greatest(p.created_at, u.ultima) desc')->orderBy('p.documento')->paginate(30);
+        $porId = collect($lista->items())->pluck('documento', 'id');
+        // Sem cadastro antigo nem pessoa na linha, o resultado entra pelo documento consultado.
+        $resultados = $porId->isEmpty() ? collect() : $this->resultadosVisiveis($request, $historico)
+            ->addSelect('r.pessoa_id', 'r.alvo_documento')
+            ->where(fn ($q) => $q->whereIn('r.pessoa_id', $porId->keys())
+                ->orWhere(fn ($o) => $o->whereNull('r.cliente_id')->whereNull('r.participante_id')
+                    ->whereIn(DB::raw(Documento::sqlChave('r.alvo_documento')), $porId->values())))
+            ->orderByDesc('r.id')->limit(100)->get()
+            ->groupBy(fn ($r) => $porId->get($r->pessoa_id) ?? Documento::normalizar($r->alvo_documento));
 
         $pessoas = collect($lista->items())->map(function ($p) use ($resultados, $conta, $fichas) {
             $resumos = $resultados->get($p->documento, collect())

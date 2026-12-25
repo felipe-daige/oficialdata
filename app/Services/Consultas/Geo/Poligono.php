@@ -121,6 +121,11 @@ final class Poligono
     {
         $partes = $buracos = $areas = [];
         foreach ($rings as $anel) {
+            // Anel que colapsa em segmento ou ponto não tem área: a cópia do CAR no Ibama traz
+            // feições com o anel válido seguido de sete anéis de 2 pontos (24/12/2026).
+            if (is_array($anel) && count(array_unique(array_map('json_encode', $anel))) <= 2) {
+                continue;
+            }
             // Valida cada anel antes de ler seus vértices.
             $anel = (new self(['type' => 'Polygon', 'coordinates' => [$anel]]))->partes[0][0];
             [$x0, $y0] = $anel[0];

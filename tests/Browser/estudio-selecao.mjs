@@ -90,7 +90,7 @@ try {
             }
             itens[6].descricao = "Aviso eleitoral";
             itens[0].cota = { eixo: "especiais", usado: 27, limite: 150, restante: 123, quando: "no mês", rotulo: "27/150 especiais usadas no mês" };
-            itens[1].cota = { eixo: "cartorio", cartorio: true, usado: 3, limite: 8, restante: 5, quando: "hoje", rotulo: "3/8 atos usados hoje · só emolumentos" };
+            itens[1].cota = { eixo: "cartorio", cartorio: true, usado: 3, limite: 8, restante: 5, quando: "hoje", rotulo: "3/8 atos usados hoje, só emolumentos" };
             itens[5].cota = { eixo: "consultas", diaria: true, usado: 174, limite: 175, restante: 1, quando: "hoje", rotulo: "174/175 usadas hoje" };
             const pessoas = Array.from({ length: 12 }, (_, i) => ({
                 id: i + 1, nome: "Ficha " + i, documento: String(52998224720 + i), historico: [],
@@ -217,19 +217,19 @@ try {
                 { chave: "cadastro_quod", estado: "indisponivel" },
                 { chave: "pesquisa_previa_bens", estado: "disponivel", valor: 9.52, cota: {
                     eixo: "cartorio", cartorio: true, usado: 8, limite: 8, quando: "hoje", cheia: true,
-                    valor: 9.52, restante: 0, rotulo: "8/8 atos usados hoje · a partir de R$ 9,52",
+                    valor: 9.52, restante: 0, rotulo: "8/8 atos usados hoje, a partir de R$ 9,52",
                 } },
                 { chave: "participacao_societaria", estado: "disponivel", valor: 2, cota: {
                     eixo: "especiais", usado: 4, limite: 20, quando: "no teste", trial: true, peso: 2,
-                    restante: 16, rotulo: "4/20 especiais usadas no teste · exige 2 por alvo",
+                    restante: 16, rotulo: "4/20 especiais usadas no teste, exige 2 por alvo",
                 } },
                 { chave: "cndt", estado: "disponivel", valor: 2, cota: {
                     eixo: "consultas", diaria: true, usado: 175, limite: 175, quando: "hoje", cheia: true,
-                    valor: 2, restante: 0, rotulo: "175/175 usadas hoje · R$ 2,00",
+                    valor: 2, restante: 0, rotulo: "175/175 usadas hoje, R$ 2,00",
                 } },
                 { chave: "protestos", estado: "disponivel", valor: 4, cota: {
                     eixo: "especiais", teto_trial: true, cheia: true, usado: 10, limite: 150,
-                    valor: 4, restante: 0, rotulo: "Limite do teste · R$ 4,00",
+                    valor: 4, restante: 0, rotulo: "Limite do teste, R$ 4,00",
                 } },
             ];
             host.dispatchEvent(new CustomEvent("estudio:cotas", { detail: { itens } }));

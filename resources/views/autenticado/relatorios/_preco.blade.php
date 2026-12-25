@@ -8,7 +8,7 @@
         <s class="rel-preco-original" aria-label="Preço original">{{ $formatarPreco($precoOriginal) }}</s>
         <strong aria-label="Preço com desconto do seu plano">{{ $formatarPreco($valorPreco) }}</strong>
     </div>
-    <span class="rel-preco-desconto">{{ number_format($descontoPreco, 0, ',', '.') }}% de desconto · preço inicial</span>
+    <span class="rel-preco-desconto">{{ number_format($descontoPreco, 0, ',', '.') }}% de desconto, preço inicial</span>
 @else
     <strong>{{ $formatarPreco($precoOriginal) }}</strong>
 @endif
