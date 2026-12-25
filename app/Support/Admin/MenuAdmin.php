@@ -20,7 +20,7 @@ final class MenuAdmin
         ['consultas', 'Consultas', 'lista', 'app.admin.consultas'],
         ['dinheiro', 'Dinheiro', 'carteira', 'app.admin.dinheiro'],
         ['fontes', 'Fontes', 'tela', 'app.admin.fontes'],
-        ['ofertas', 'Ofertas', 'estrela', 'app.admin.planos.index'],
+        ['ofertas', 'Ofertas', 'estrela', 'app.admin.ofertas'],
         ['sistema', 'Sistema', 'escudo', 'app.admin.sistema'],
     ];
 

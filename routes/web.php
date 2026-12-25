@@ -1324,7 +1324,11 @@ Route::middleware([
             Route::get('/clientes/{user}', \App\Http\Controllers\Admin\ClienteController::class)->name('cliente')->whereNumber('user');
             Route::get('/analytics', [\App\Http\Controllers\Dashboard\AdminAnalyticsController::class, 'executivo'])->name('analytics');
             Route::get('/operacao', [\App\Http\Controllers\Dashboard\AdminConsoleController::class, 'operacao'])->name('operacao');
-            Route::get('/sistema', [\App\Http\Controllers\Dashboard\AdminConsoleController::class, 'sistema'])->name('sistema');
+            // Sistema do admin novo (entrega 3). A visão geral antiga segue em /sistema/visao-geral até a Entrega 4.
+            Route::get('/sistema', \App\Http\Controllers\Admin\SistemaController::class)->name('sistema');
+            Route::get('/sistema/visao-geral', [\App\Http\Controllers\Dashboard\AdminConsoleController::class, 'sistema'])->name('sistema.visao');
+            // Ofertas do admin novo (entrega 3): planos, comparativo, kits, perguntas e pautas, parâmetros e materiais.
+            Route::get('/ofertas', \App\Http\Controllers\Admin\OfertasController::class)->name('ofertas');
             Route::get('/busca', [\App\Http\Controllers\Dashboard\AdminConsoleController::class, 'busca'])->name('busca');
             Route::get('/contexto/{tipo}/{id}', [\App\Http\Controllers\Dashboard\AdminConsoleController::class, 'contexto'])->whereNumber('id')->name('contexto');
             Route::get('/usuarios', [\App\Http\Controllers\Dashboard\AdminUsuariosController::class, 'index'])->name('usuarios.index');
