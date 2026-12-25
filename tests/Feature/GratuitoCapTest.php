@@ -288,3 +288,31 @@ it('assinante segue sem limite no lote misto', function () {
     expect(ConsultaLote::where('tab_id', 'assinante-misto')->firstOrFail()->resultado_resumo['gratis_no_dia'] ?? null)->toBeNull()
         ->and(gratisStatus($user))->toMatchArray(['bloqueado' => false, 'ilimitado' => true]);
 });
+
+it('a cotação do lote misto avisa a 16ª grátis antes do envio, com e sem o alvo na tela', function () {
+    $user = User::factory()->create(['credits' => 100.0]);
+    $alvos = gratisAlvos($user, 2);
+    gratisLote($user, 14);
+    $cotar = fn (array $fontes, array $extra = []) => $this->actingAs($user)->postJson('/app/consulta/nova/fontes/calcular-custo', [
+        'fontes' => $fontes, 'quantidade' => 2, 'tipos_pessoa' => ['PJ'], 'tab_id' => 'cotacao-misto',
+    ] + $extra)->assertOk();
+    $dadosPf = ['dados_pf' => array_map(fn (int $id) => ['tipo' => 'participante', 'id' => $id], $alvos)];
+
+    // Só pago: nada conta nas grátis.
+    expect($cotar(['cnd_federal'], $dadosPf)->json('cap_gratuito'))->toBeNull();
+
+    // Misto: os 2 alvos com fonte grátis passam das 15 (14 + 2), avisado na cotação.
+    foreach ([$dadosPf, []] as $extra) {
+        $resposta = $cotar(['cadastro', 'cnd_federal'], $extra);
+        expect($resposta->json('custo_total_reais'))->toBeGreaterThan(0)
+            ->and($resposta->json('cap_gratuito'))->toMatchArray([
+                'usados' => 14, 'sobram' => 0, 'bloqueado' => true, 'mensagem' => GRATIS_MENSAGEM,
+            ]);
+    }
+
+    // Com 13 usadas os 2 cabem: sem aviso, e o selo leva o número depois desta.
+    ConsultaLote::query()->update(['total_participantes' => 13]);
+    expect($cotar(['cadastro', 'cnd_federal'], $dadosPf)->json('cap_gratuito'))
+        ->toMatchArray(['usados' => 13, 'sobram' => 0, 'bloqueado' => false]);
+    expect(ConsultaLote::count())->toBe(1);
+});

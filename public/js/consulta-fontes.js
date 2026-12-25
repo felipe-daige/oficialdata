@@ -178,6 +178,31 @@
             el.replaceChildren(titulo, texto, botao);
         }
         var avisoSaldo = document.getElementById('fontes-saldo-aviso');
+        var capGratis = document.getElementById('fontes-cap-gratis');
+        var avisoCap = document.getElementById('fontes-cap-aviso');
+
+        /**
+         * Grátis do dia na revisão, com o número do servidor (`cap_gratuito` da cotação): lote só
+         * grátis conta todos os alvos, lote misto conta os alvos com fonte grátis. Passou do limite:
+         * aviso âmbar e o envio trava, em vez do 402 depois do clique. Sem limite (assinante): nada.
+         */
+        function pintarCapGratuito(cap) {
+            var conta = !!(cap && !cap.ilimitado && Number(cap.limite) > 0);
+            var bloqueado = conta && !!cap.bloqueado;
+            if (capGratis) {
+                capGratis.classList.toggle('hidden', !conta || bloqueado);
+                capGratis.innerHTML = conta && !bloqueado
+                    ? window.seloConsumo({ tipo: 'gratis', usado: Number(cap.limite) - Number(cap.sobram), limite: Number(cap.limite) })
+                        + '<span>Depois Desta Consulta</span>'
+                    : '';
+            }
+            if (avisoCap) {
+                avisoCap.querySelector('[data-mensagem]').textContent = bloqueado ? (cap.mensagem || '') : '';
+                avisoCap.classList.toggle('hidden', !bloqueado);
+            }
+
+            return bloqueado;
+        }
 
         // ===== Janela de dados do alvo (híbrida com o card da lista) =====
         // A janela NÃO tem formulário próprio: `renderSelecionados` move para dentro dela o card
@@ -3553,6 +3578,7 @@
             atualizarRecorrencia();
 
             avisoSaldo.classList.add('hidden');
+            pintarCapGratuito(null);
             document.getElementById('fontes-resumo-desconto-linha').classList.add('hidden');
 
             // 🔴 O gate da TRILHA reavalia aqui, e não só no `sincronizar`. Os campos que soltam a
@@ -3767,10 +3793,12 @@
                     avisoSaldo.classList.remove('hidden');
                     btnExecutar.disabled = true;
                 }
+                var capBloqueado = pintarCapGratuito(data.cap_gratuito);
+                if (capBloqueado) btnExecutar.disabled = true;
                 if (fluxoPorAlvo) {
                     var valorValido = data.custo_total_reais != null && Number.isFinite(Number(data.custo_total_reais));
                     cotacaoPiloto = {
-                        estado: !valorValido ? 'erro' : (data.saldo_suficiente && !data.preco_estimado ? 'confirmada' : 'bloqueada'),
+                        estado: !valorValido ? 'erro' : (data.saldo_suficiente && !data.preco_estimado && !capBloqueado ? 'confirmada' : 'bloqueada'),
                         total: valorValido ? Number(data.custo_total_reais) : null,
                         totalLote: valorValido ? Number(data.total_lote_reais ?? data.custo_total_reais) : null,
                         // Sem saldo o total aparece assim mesmo (Luan, 08/12/2026): conferir não cobra.
@@ -3779,8 +3807,9 @@
                         saldo: data.saldo_disponivel_reais != null ? Number(data.saldo_disponivel_reais) : null,
                         fontesResumo: data.fontes_resumo || [],
                         // Pix da primeira consulta: o servidor diz quanto (ou null = recarga normal).
-                        pix: !data.saldo_suficiente && data.pix_primeira_consulta_reais != null ? Number(data.pix_primeira_consulta_reais) : null,
+                        pix: !capBloqueado && !data.saldo_suficiente && data.pix_primeira_consulta_reais != null ? Number(data.pix_primeira_consulta_reais) : null,
                         mensagem: !valorValido ? 'Não foi possível confirmar o valor. Tente novamente.'
+                            : capBloqueado ? (data.cap_gratuito.mensagem || '')
                             : (!data.saldo_suficiente && data.pix_primeira_consulta_reais != null
                                 ? mensagemPixPrimeiraConsulta(Number(data.pix_primeira_consulta_reais), Number(data.custo_total_reais), Number(data.saldo_disponivel_reais || 0))
                             : !data.saldo_suficiente ? 'Faltam ' + brl(Math.max(0, Number(data.custo_total_reais) - Math.max(0, Number(data.saldo_disponivel_reais) || 0)))
