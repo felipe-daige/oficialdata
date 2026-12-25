@@ -309,6 +309,7 @@ try {
     assert.deepEqual(await painel.locator(".fontes .ok").allInnerTexts(), ["Resposta Recebida", "Nada Encontrado"]);
     assert.equal(await painel.locator(".resumo p").count(), 0);
     assert.equal(await painel.locator(".pe a").innerText(), "Ver o Resultado Completo");
+    assert.equal(await painel.locator(".pe a").getAttribute("href"), "#consulta/43", "O resultado completo abre na gaveta");
     await p.waitForTimeout(1600);
     assert.equal(consultas.length, fim);
     await fechar();

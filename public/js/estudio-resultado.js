@@ -243,13 +243,15 @@
         if (!Number.isSafeInteger(id) || id <= 0) throw Error("Consulta inválida");
         const dados = await api("/consultas/lote/" + id + "/resultado");
         if (minha !== vez || !espera.isConnected) return;
+        // Lote ainda em andamento fica na tela de processamento de quem abriu.
+        if (dados?.lote?.id === id && dados.lote.final === false && opcoes.emAndamento) return opcoes.emAndamento();
         if (!valido(dados, id)) throw Error("Resultado inválido");
         const casoId = Number.isSafeInteger(opcoes.casoId) && opcoes.casoId > 0 ? opcoes.casoId : undefined;
         const estado = { id, dados, voltar: opcoes.voltar, casoId, sugestoes: new Map() };
         const pessoa = pessoaDe(estado, opcoes.pessoa) ||
           (opcoes.fonte && dados.pessoas.find(p => fonteDe(p, opcoes.fonte))) || dados.pessoas[0];
         mostrar(estado, pessoa.chave);
-        if (opcoes.fonte && fonteDe(pessoa, opcoes.fonte)) tocar(estado, pessoa, opcoes.fonte);
+        if (opcoes.fonte && (abrirFonte || fonteDe(pessoa, opcoes.fonte))) tocar(estado, pessoa, opcoes.fonte);
       } catch {
         if (minha !== vez || !espera.isConnected) return;
         espera.textContent = "Não foi possível abrir o resultado desta consulta.";
@@ -386,9 +388,10 @@
     }
 
     // Quem decide entre a tela da família e a folha da fonte é abrirFonte. Sem ele, a folha.
+    // Uma fonte fora da lista (a Busca Nacional, que responde por tribunal) só tem a tela da família.
     function tocar(estado, pessoa, chave, origem) {
       const fonte = fonteDe(pessoa, chave);
-      if (!fonte) return;
+      if (!fonte && !abrirFonte) return;
       const lembrar = {
         rolagem: gaveta.el.querySelector(".corpo")?.scrollTop || 0,
         abertas: estado.vista?.querySelector(".rpAbrirFontes")?.getAttribute("aria-expanded") === "true",
@@ -397,7 +400,8 @@
       };
       const voltar = () => mostrar(estado, pessoa.chave, lembrar);
       const info = { id: estado.id, pessoa: pessoa.chave, fonte: chave, unicaPessoa: estado.dados.pessoas.length === 1, voltar,
-        folha: () => folha(fonte, pessoa, voltar) };
+        pj: !!pessoa.pj, pessoaId: temFicha(pessoa) ? pessoa.pessoa_id : undefined, casoId: estado.casoId,
+        folha: fonte ? (outro = voltar) => folha(fonte, pessoa, outro) : null };
       if (abrirFonte) abrirFonte(info);
       else info.folha();
     }

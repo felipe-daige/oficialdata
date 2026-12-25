@@ -362,7 +362,7 @@ async function pacote(width) {
         assert.equal(await g.locator(".dicaPacote").innerText().then(t => t.trim()),
             "Cada família entra no quadro e na ficha assim que fica pronta. Pode fechar.");
         assert.equal(await g.locator(".notaFecharPacote").innerText(), "Pode Fechar: Avisamos Quando as 3 Terminarem");
-        assert.equal(await g.getByText("Abrir em Tela Cheia").getAttribute("href"), lote.pagina);
+        assert.equal(await g.getByText("Abrir em Tela Cheia").getAttribute("href"), lote.pagina + (lote.pagina.includes("?") ? "&" : "?") + "antiga=1");
         for (const tema of ["claro", "escuro"]) await capturar("02-consultando", tema);
         await g.locator('[data-a="close"]').click();
         await g.waitFor({ state: "detached" });
@@ -432,7 +432,7 @@ async function pacote(width) {
                 assert.equal(await score.locator("[data-total]").innerText(), "612");
                 assert.equal(await score.locator(".seloCredito").innerText(), "Médio");
             }
-            assert.equal(await g.locator(".resultadoCompleto").getAttribute("href"), lote.pagina);
+            assert.equal(await g.locator(".resultadoCompleto").getAttribute("href"), "#consulta/" + lote.pagina.match(/lote\/(\d+)/)[1]);
             await g.locator('[data-a="back"]').click();
             await resumo.waitFor();
             assert.ok(await abrir.evaluate(b => document.activeElement === b));

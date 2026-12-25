@@ -1163,6 +1163,6 @@ window.estudioAcervo = function ({
     return {
         show, leave, catalogHeader, consultarPessoa: consultas.consultarPessoa,
         ofertasQuadro: consultas.familias.ofertasQuadro, observarLotes: consultas.observarLotes,
-        proximoPasso: consultas.proximoPasso,
+        proximoPasso: consultas.proximoPasso, verConsulta: consultas.verConsulta,
     };
 };

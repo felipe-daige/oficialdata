@@ -475,7 +475,7 @@ async function cenario(width) {
     const resultado = async () => {
         await gaveta.locator(".resultadoFamilia").waitFor();
         const lote = dados.lotes[sim.lote];
-        assert.equal(await gaveta.locator(".corpo .resultadoCompleto").getAttribute("href"), lote.pagina);
+        assert.equal(await gaveta.locator(".corpo .resultadoCompleto").getAttribute("href"), "#consulta/" + lote.pagina.match(/lote\/(\d+)/)[1]);
         assert.equal(await gaveta.locator(".pe a").getAttribute("href"), "#perfil/" + marina.id);
         assert.equal(await gaveta.locator(".pe a").innerText(), "Abrir na Ficha");
         // O Próximo Passo também fica no rodapé; a ação fixa continua sendo a Nova Consulta.
@@ -621,7 +621,7 @@ async function cenario(width) {
     await enviar();
     await gaveta.locator(".resumo").waitFor();
     assert.equal(await gaveta.locator(".resultadoFamilia").count(), 0);
-    assert.equal(await gaveta.locator(".pe a").getAttribute("href"), dados.lotes.localizar.pagina);
+    assert.equal(await gaveta.locator(".pe a").getAttribute("href"), "#consulta/" + dados.lotes.localizar.pagina.match(/lote\/(\d+)/)[1]);
     assert.match(await gaveta.innerText(), /8 Resultados/);
     await sair();
     await conferirEscolher({ p, width, height, sim, gaveta, motivo, sair, conferir, pedidos, cotacoes });

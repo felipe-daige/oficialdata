@@ -126,7 +126,7 @@ async function testarFila(opcoes, familia) {
         await fila.waitFor();
         assert.equal(await etapa.innerText(), "Consultando");
         assert.equal(await g.locator(".fontesFila li").count(), 3);
-        assert.equal(await g.getByText("Abrir em Tela Cheia").getAttribute("href"), l.amostra.pagina);
+        assert.equal(await g.getByText("Abrir em Tela Cheia").getAttribute("href"), l.amostra.pagina + (l.amostra.pagina.includes("?") ? "&" : "?") + "antiga=1");
         assert.match(await g.locator(".caixaEstado").innerText(), /não está respondendo.*Avisamos no sino\./s);
         await conferirCor(fila, "var(--pingo-texto, light-dark(#7a4b00, #ffd27a))");
         if (processos) {
@@ -156,7 +156,7 @@ async function testarFila(opcoes, familia) {
         assert.equal(l.detalhes, 1);
         assert.ok(l.leituras >= 3);
         if (!processos) await g.locator(".proximoPasso").getByText("Ver o Processo da Positiva").waitFor();
-        assert.equal(await g.locator(".resultadoCompleto").getAttribute("href"), l.amostra.pagina);
+        assert.equal(await g.locator(".resultadoCompleto").getAttribute("href"), "#consulta/" + l.amostra.pagina.match(/lote\/(\d+)/)[1]);
         await p.keyboard.press("Escape");
         await p.waitForFunction(id => !sessionStorage.getItem("estudio:lote:test:" + id), l.info.id);
         assert.equal(await pilula.count(), 0);

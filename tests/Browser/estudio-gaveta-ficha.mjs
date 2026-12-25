@@ -204,7 +204,7 @@ async function cenario(width) {
         await resultado.waitFor();
         assert.equal(await abertas.count(), 1);
         assert.equal(await g.locator('[aria-current="step"]').innerText(), "Resultado");
-        assert.equal(await g.locator(".resultadoCompleto").getAttribute("href"), protestos(lote));
+        assert.equal(await g.locator(".resultadoCompleto").getAttribute("href"), "#consulta/" + protestos(lote).match(/lote\/(\d+)/)[1]);
         const pe = g.locator(".pe");
         assert.ok(await pe.getByRole("button", { name: "Nova Consulta", exact: true }).isVisible());
         const ficha = pe.getByRole("link", { name: "Abrir na Ficha", exact: true });
@@ -417,10 +417,12 @@ async function cenario(width) {
     assert.deepEqual(detalhes, [dividas.final.consulta_lote_id, idQuod, idQuod]);
     assert.equal(pedidos.length, 1);
     assert.equal(cotacoes.length, 3);
-    assert.equal(page.url(), "http://localhost" + base + "#perfil/" + pf.id);
+    // O resultado salvo ganha o endereço da fonte; fechar devolve a ficha, que relê o histórico.
+    assert.equal(page.url(), "http://localhost" + base + "#consulta/" + idQuod + "/cadastro_quod");
     const atual = await page.locator("#pfV4").elementHandle();
     await fechar();
     await page.waitForFunction(el => !el.isConnected, atual);
+    await page.waitForFunction(h => location.hash === h, "#perfil/" + pf.id);
     console.log("Histórico, confirmação, pílula, contador, rolagem e rascunho", width, "OK");
 
     sim.completo = false;

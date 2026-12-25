@@ -284,6 +284,13 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     return familiaDaFonte({ chave }, tipo, { historico: true });
   }
 
+  // Todas as famílias em que a fonte entra, a principal primeiro: a Base Privada é de Onde Encontrar e de Vínculos.
+  function familiasDaFonte(chave, tipo) {
+    const info = { tipo, catalogo: [{ chave }], manual: true };
+    const todas = Object.keys(familias).filter(k => familias[k].opcoes(info).some(([c]) => c === chave));
+    return [...new Set([familiaDoCatalogo(chave, tipo), ...todas].filter(Boolean))];
+  }
+
   function consultarPessoa({ pessoaId, casoId, familia, fonte, fontes, uf, municipio, titulo, rotulos, resultado, nova, motivo, motivoCaso,
     listaFontes, origem, voltar, confirmarSugestao, completar }) {
     if (listaFontes) {
@@ -295,7 +302,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       const grupo = familia || familiaDaFonte({ chave });
       const def = familias[grupo];
       return verResultado({
-        pessoaId, casoId, url, voltar, familia: grupo, fixa: true, simbolo: def?.simbolo || "doc",
+        pessoaId, casoId, url, voltar, familia: grupo, fixa: true, simbolo: def?.simbolo || "doc", fonte: chave || undefined,
         titulo: def?.titulo || titulo || "Resultado da Consulta", nacional: chave === nacional,
       });
     }
@@ -980,9 +987,10 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       motivoCaso: lote.motivoCaso, parcela, destaque: parcela && "sigef_detalhes_parcela" });
   }
   return {
-    buscar, consultarPessoa, consultadas, prepararSugestao, sexoDaFicha, ofertasQuadro, familiaDaFonte, familiaDoCatalogo, motivos: motivos.map(m => m.nome),
+    buscar, consultarPessoa, consultadas, prepararSugestao, sexoDaFicha, ofertasQuadro, familiaDaFonte, familiaDoCatalogo, familiasDaFonte, motivos: motivos.map(m => m.nome),
     esquecer,
     titulo: chave => familias[chave].titulo,
+    definicao: chave => familias[chave] && { titulo: familias[chave].titulo, simbolo: familias[chave].simbolo },
     reabrir,
   };
 };
