@@ -744,7 +744,7 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
         $amostras['perfil'][$id] = $post("$base/perfil/$id", ['somente_locais' => true]);
     }
     $amostras['lista'] = $get("$base/lista?modo=seletor");
-    $amostras['recentes'] = $get("$base/lista?modo=recentes");
+    $amostras['casos'] = $get("$base/lista?modo=casos");
     $amostras['busca'] = $get("$base/lista?modo=seletor&q=Marina");
     $alvos = fn (string $doc, bool $previa = true, ?string $nome = null) => $post("$base/consultas/alvos", [
         'previa' => $previa, 'pessoas' => [['documento' => $doc, 'nome' => $nome]], 'finalidade' => $previa ? null : 'Cobrança de Dívida',

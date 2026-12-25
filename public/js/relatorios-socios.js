@@ -18,7 +18,7 @@
         var escolha = $('escolha'), finalidade = $('finalidade'), mensagem = $('mensagem');
         var identificar = $('identificar'), confirmar = $('confirmacao'), orcar = $('orcar'), gerar = $('gerar');
         var noEstudio = !!modal.closest('#relatorios-container')?.querySelector('[data-estudio-alvos]');
-        var separador = noEstudio ? ', ' : ' · ';
+        var separador = ', ';
         var socios = [], opcao = {}, resultado = null, preco = null, busy = false;
         var ativo = function () { return modal.open && modal.isConnected && !controller.signal.aborted; };
         var moeda = function (n) { return Number(n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); };
@@ -35,7 +35,7 @@
             else if (!opcao.disponivel) info.textContent = 'Busca por nome indisponível no momento.';
             else if (noEstudio) info.textContent = 'O anexo é contratado depois.';
             else {
-                info.textContent = 'Busca de CPF por nome · ';
+                info.textContent = 'Busca de CPF por nome, ';
                 if (opcao.cota) info.insertAdjacentHTML('beforeend', window.seloCota(opcao.cota));
                 else info.append(moeda(opcao.preco));
                 info.append('. O anexo é contratado depois.');

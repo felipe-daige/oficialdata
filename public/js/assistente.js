@@ -443,7 +443,7 @@ window.initAssistente = () => {
             const limpo = docLimpo(doc.value); const tipo = docTipo(limpo); const cheio = limpo.length === (tipo === 'CPF' ? 11 : 14);
             const ok = cheio && docValido(limpo);
             let estado = '', texto = 'Se já estiver no seu cadastro, uso os dados de lá.';
-            if (ok) { estado = 'ok'; texto = tipo === 'CPF' ? 'CPF válido · pessoa física' : 'CNPJ válido · pessoa jurídica'; }
+            if (ok) { estado = 'ok'; texto = tipo === 'CPF' ? 'CPF válido, pessoa física' : 'CNPJ válido, pessoa jurídica'; }
             else if (cheio) { estado = 'erro'; texto = `${tipo} inválido: confira os dígitos.`; }
             else if (limpo.length) texto = tipo === 'CPF' ? `${limpo.length} de 11 dígitos do CPF (ou 14 do CNPJ)` : `${limpo.length} de 14 caracteres do CNPJ`;
             bloco.dataset.estado = estado; dica.textContent = texto;
@@ -710,7 +710,7 @@ window.initAssistente = () => {
             icone.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
             const texto = el('div');
             texto.append(el('strong', f.estado === 'em_emissao' ? 'Aguardando o órgão emitir' : 'Nova tentativa agendada'));
-            if (f.espera.rotulo) texto.append(el('span', ' · ' + f.espera.rotulo, 'assistente__tempo-espera-rotulo'));
+            if (f.espera.rotulo) texto.append(el('span', ', ' + f.espera.rotulo, 'assistente__tempo-espera-rotulo'));
             texto.append(el('p', f.espera.texto));
             painel.append(icone, texto); corpo.append(painel);
         }
@@ -759,7 +759,7 @@ window.initAssistente = () => {
         }
         ((p && p.listas) || []).forEach(l => {
             const bloco = el('div', null, 'assistente__tempo-lista-previa');
-            bloco.append(el('p', `${l.titulo} · ${plural(l.total, 'registro', 'registros')}`));
+            bloco.append(el('p', `${l.titulo}, ${plural(l.total, 'registro', 'registros')}`));
             if ((l.amostra || []).length) { const ul = el('ul'); l.amostra.forEach(x => ul.append(el('li', x))); bloco.append(ul); }
             dados.append(bloco);
         });
@@ -780,7 +780,7 @@ window.initAssistente = () => {
         sec.querySelector('.assistente__tempo-resumo').textContent = iniciando ? 'Iniciando a consulta…'
             : !fontes.length ? (aberta ? 'Consultando as fontes…' : 'Consulta encerrada.')
             : aberta ? `${prontas} de ${plural(fontes.length, 'fonte', 'fontes')} ${fontes.length === 1 ? 'concluída' : 'concluídas'}`
-            : aCaminho ? `${plural(aCaminho, 'documento a caminho', 'documentos a caminho')} · ${fontes.filter(f => f.estado === 'recebida').length} de ${fontes.length} prontas`
+            : aCaminho ? `${plural(aCaminho, 'documento a caminho', 'documentos a caminho')}, ${fontes.filter(f => f.estado === 'recebida').length} de ${fontes.length} prontas`
             : plural(fontes.length, 'fonte consultada', 'fontes consultadas');
         sec.querySelector('.assistente__tempo-barra span').style.width = !aberta ? '100%'
             : (!iniciando && fontes.length ? Math.max(4, Math.round(prontas / fontes.length * 100)) : 4) + '%';
@@ -933,14 +933,14 @@ window.initAssistente = () => {
         const head = el('header', null, 'assistente__rhead');
         head.append(el('strong', titulos[data.estado] || 'Descobrir o CPF'));
         const cpfDito = data.cpf_informado || data.mascara;
-        const sub = [data.nome, cpfDito ? 'CPF ' + cpfDito : null].filter(Boolean).join(' · ');
+        const sub = [data.nome, cpfDito ? 'CPF ' + cpfDito : null].filter(Boolean).join(', ');
         if (sub) head.append(el('span', sub, 'assistente__rsub'));
         box.append(head);
         if (data.estado === 'concluida') {
             achados.forEach(c => {
                 const linha = el('div', null, 'assistente__fonte assistente__fonte--fixa'); const corpo = el('div', null, 'assistente__fonte-corpo');
                 const topo = el('div', null, 'assistente__fonte-topo'); topo.append(el('span', c.documento_formatado, 'assistente__fonte-nome'));
-                corpo.append(topo, el('p', [c.nome, c.nascimento ? 'nascimento ' + c.nascimento : null].filter(Boolean).join(' · '), 'assistente__fonte-exige'));
+                corpo.append(topo, el('p', [c.nome, c.nascimento ? 'nascimento ' + c.nascimento : null].filter(Boolean).join(', '), 'assistente__fonte-exige'));
                 const seguir = el('button', 'Seguir com este CPF'); seguir.type = 'button'; seguir.className = 'assistente__cesta-cta'; seguir.dataset.seguirCpf = '';
                 seguir.addEventListener('click', () => {
                     if (busy) return;
@@ -1016,7 +1016,7 @@ window.initAssistente = () => {
         const titulos = { pronta: 'Consulta pronta para confirmar', falta_alvo: 'Quem será consultado?', falta_dado: 'Falta informação para consultar', nada_aplicavel: 'Nada a consultar neste alvo' };
         head.append(el('strong', titulos[data.estado] || 'Consulta'));
         const a = data.alvo;
-        if (a) head.append(el('span', [a.nome || 'Sem nome no cadastro', a.documento, a.novo ? 'cadastro novo' : (a.tipo === 'cliente' ? 'Cliente' : 'Participante')].filter(Boolean).join(' · '), 'assistente__rsub'));
+        if (a) head.append(el('span', [a.nome || 'Sem nome no cadastro', a.documento, a.novo ? 'cadastro novo' : (a.tipo === 'cliente' ? 'Cliente' : 'Participante')].filter(Boolean).join(', '), 'assistente__rsub'));
         box.append(head);
         // Sem alvo, o campo vem ANTES da lista: com doze fontes escolhidas ele ficava uma tela abaixo
         // da pergunta que o titulo faz. `section` (e nao `div`) para a primeira linha de fonte seguir
@@ -1040,7 +1040,7 @@ window.initAssistente = () => {
             corpo.append(el('span', f.fonte, 'assistente__fonte-nome'), el('p', 'Não entra: ' + f.motivo, 'assistente__fonte-exige'));
             linha.append(iconeFonte('', f.fonte), corpo); box.append(linha);
         });
-        if ((data.dados || []).length) box.append(el('p', data.dados.map(d => `${d.rotulo}: ${d.valor}`).join(' · '), 'assistente__nota'));
+        if ((data.dados || []).length) box.append(el('p', data.dados.map(d => `${d.rotulo}: ${d.valor}`).join(', '), 'assistente__nota'));
         const reenvio = data.para_tela && data.para_tela.reenvio;
         // Refaz o preparo com o que a pessoa digitou no proprio cartao; o cartao novo substitui este.
         const refazer = async (botao, extra) => {
@@ -1146,7 +1146,7 @@ window.initAssistente = () => {
                 [nome, guardar, finalidade].forEach(c => c && c.closest('label').remove());
                 if (aceite) aceite.closest('label').remove();
                 rodape.remove();
-                preco.textContent = `Cobrado: ${brl(r.valor_cobrado_reais)}` + (r.novo_saldo_reais != null ? ` · saldo ${brl(r.novo_saldo_reais)}` : '');
+                preco.textContent = `Cobrado: ${brl(r.valor_cobrado_reais)}` + (r.novo_saldo_reais != null ? `, saldo ${brl(r.novo_saldo_reais)}` : '');
                 // Esqueleto na hora do clique: as fontes ja aparecem "na fila", antes da 1a resposta do job.
                 lotePintado(box, { lote_id: r.lote_id, url: r.url, pedido: r.pedido, status: 'processando',
                     esqueleto: { lote_id: r.lote_id, em_andamento: true, fontes: (data.fontes || []).map(f => ({ chave: f.chave, nome: f.nome || f.chave, estado: 'espera' })) } }, true);
@@ -1308,8 +1308,8 @@ window.initAssistente = () => {
             box.classList.add('assistente__resultado--fontes');
             const head = el('header', null, 'assistente__rhead');
             if (data.pastas) {
-                head.append(el('strong', `Pastas de processos · ${data.pastas.length}`));
-                head.append(el('span', `${plural(data.processos_no_acervo || 0, 'processo', 'processos')} no acervo · ${data.sem_pasta || 0} sem pasta`, 'assistente__rsub'));
+                head.append(el('strong', `Pastas de processos, ${data.pastas.length}`));
+                head.append(el('span', `${plural(data.processos_no_acervo || 0, 'processo', 'processos')} no acervo, ${data.sem_pasta || 0} sem pasta`, 'assistente__rsub'));
                 box.append(head);
                 const linhaPasta = (nome, quantos, url) => {
                     const linha = el('div', null, 'assistente__fonte'); const corpo = el('div', null, 'assistente__fonte-corpo');
@@ -1322,7 +1322,7 @@ window.initAssistente = () => {
                 if (!data.pastas.length) box.append(el('p', 'Nenhuma pasta criada ainda. Peça para criar uma e diga quais processos entram.', 'assistente__nota'));
                 if (data.pastas_omitidas) box.append(el('p', 'Há mais pastas do que cabem aqui: a tela de Processos lista todas.', 'assistente__nota'));
             } else {
-                head.append(el('strong', `Pasta · ${data.pasta}`));
+                head.append(el('strong', `Pasta: ${data.pasta}`));
                 head.append(el('span', plural(data.processos_na_pasta || 0, 'processo', 'processos'), 'assistente__rsub'));
                 box.append(head);
                 (data.processos || []).forEach(p => {
@@ -1330,7 +1330,7 @@ window.initAssistente = () => {
                     topo.append(el('span', p.numero, 'assistente__mov-num'));
                     topo.append(el('span', p.monitorado ? 'Monitorado' : 'Sem monitoramento', 'assistente__selo' + (p.monitorado ? ' assistente__selo--on' : '')));
                     linha.append(topo);
-                    linha.append(el('p', [tituloCaso(p.classe) || 'Classe não informada', p.tribunal].filter(Boolean).join(' · '), 'assistente__mov-meta'));
+                    linha.append(el('p', [tituloCaso(p.classe) || 'Classe não informada', p.tribunal].filter(Boolean).join(', '), 'assistente__mov-meta'));
                     link(linha, p.url, 'Abrir processo'); box.append(linha);
                 });
                 if ((data.processos_na_pasta || 0) > (data.processos || []).length) box.append(el('p', `Mostrando ${data.processos.length} de ${data.processos_na_pasta}.`, 'assistente__nota'));
@@ -1343,7 +1343,7 @@ window.initAssistente = () => {
             const head = el('header', null, 'assistente__rhead');
             head.append(el('strong', 'Mudança nas pastas'), el('span', data.resumo, 'assistente__rsub'));
             box.append(head);
-            (data.processos || []).forEach(p => box.append(el('p', [p.numero, tituloCaso(p.classe)].filter(Boolean).join(' · '), 'assistente__mov-meta')));
+            (data.processos || []).forEach(p => box.append(el('p', [p.numero, tituloCaso(p.classe)].filter(Boolean).join(', '), 'assistente__mov-meta')));
             if ((data.processos_total || 0) > (data.processos || []).length) box.append(el('p', `e mais ${data.processos_total - data.processos.length}.`, 'assistente__nota'));
             if ((data.nao_encontrados || []).length) box.append(el('p', 'Não são processos desta conta e ficam de fora: ' + data.nao_encontrados.join(', '), 'assistente__nota'));
             if (anterior || !data.confirmacao) { box.append(el('p', 'Proposta de conversa reaberta: peça de novo para aplicar.', 'assistente__nota')); }
@@ -1361,10 +1361,10 @@ window.initAssistente = () => {
             }
         } else if (data.tipo === 'calculo_custo') {
             box.append(el('strong', data.dados.titulo));
-            box.append(el('p', `Custo total: ${money(data.memoria.total_cents)} · Custo líquido: ${money(data.memoria.custo_liquido_cents)} · ${data.memoria.duracao_meses} meses`));
+            box.append(el('p', `Custo total: ${money(data.memoria.total_cents)}, Custo líquido: ${money(data.memoria.custo_liquido_cents)}, ${data.memoria.duracao_meses} meses`));
             const details = el('details'); details.open = true; details.append(el('summary', 'Conferir premissas e memória'));
             details.append(el('p', `${data.memoria.dias_uteis_mes} dias úteis/mês; ${data.memoria.semanas_mes} semanas/mês.`));
-            data.memoria.linhas.forEach(l => details.append(el('pre', `${l.descricao} · ${l.categoria_label} · ${l.tipo_label}\n${l.detalhe}\nInício: mês ${l.mes_inicio} · Duração aplicada: ${l.meses_efetivos} ${l.meses_efetivos === 1 ? 'mês' : 'meses'} · Alocação: ${l.alocacao_pct}%\nTotal da linha: ${money(l.total_cents)} · ${l.reembolsavel ? 'Reembolsável' : 'Não reembolsável'}`)));
+            data.memoria.linhas.forEach(l => details.append(el('pre', `${l.descricao}, ${l.categoria_label}, ${l.tipo_label}\n${l.detalhe}\nInício: mês ${l.mes_inicio}, Duração aplicada: ${l.meses_efetivos} ${l.meses_efetivos === 1 ? 'mês' : 'meses'}, Alocação: ${l.alocacao_pct}%\nTotal da linha: ${money(l.total_cents)}, ${l.reembolsavel ? 'Reembolsável' : 'Não reembolsável'}`)));
             data.memoria.avisos.forEach(a => details.append(el('p', a))); box.append(details);
             if (anterior) { box.append(el('p', 'Prévia de conversa reaberta: peça uma nova prévia para salvar.')); log.append(box); if (perto) log.scrollTop = log.scrollHeight; return; }
             box.append(el('p', 'Prévia não salva. A confirmação expira em 10 minutos. Salvar não cobra saldo.'));
@@ -1382,9 +1382,9 @@ window.initAssistente = () => {
             box.classList.add('assistente__resultado--mov');
             const j = data.janela || {};
             const head = el('header', null, 'assistente__rhead');
-            head.append(el('strong', `Movimentações · ${janelaRotulo(j.de, j.ate)}`));
+            head.append(el('strong', `Movimentações, ${janelaRotulo(j.de, j.ate)}`));
             head.append(el('span', data.processos_movimentados
-                ? `${plural(data.processos_movimentados, 'processo', 'processos')} · ${plural(data.movimentacoes, 'movimentação', 'movimentações')}`
+                ? `${plural(data.processos_movimentados, 'processo', 'processos')}, ${plural(data.movimentacoes, 'movimentação', 'movimentações')}`
                 : 'Nenhum processo se movimentou nesta janela.', 'assistente__rsub'));
             box.append(head);
             const textos = {}; (data.para_tela || []).forEach(t => { textos[t.url] = t.texto; });
@@ -1394,9 +1394,9 @@ window.initAssistente = () => {
                 topo.append(el('span', p.numero, 'assistente__mov-num'));
                 topo.append(el('span', p.monitorado ? 'Monitorado' : 'Sem monitoramento', 'assistente__selo' + (p.monitorado ? ' assistente__selo--on' : '')));
                 linha.append(topo);
-                const meta = [tituloCaso(p.classe) || 'Classe não informada', p.tribunal].filter(Boolean).join(' · ');
+                const meta = [tituloCaso(p.classe) || 'Classe não informada', p.tribunal].filter(Boolean).join(', ');
                 linha.append(el('p', meta, 'assistente__mov-meta'));
-                linha.append(el('p', `${plural(p.movimentacoes, 'movimentação', 'movimentações')} · última em ${dia(p.ultima_movimentacao_em)}`, 'assistente__mov-contagem'));
+                linha.append(el('p', `${plural(p.movimentacoes, 'movimentação', 'movimentações')}, última em ${dia(p.ultima_movimentacao_em)}`, 'assistente__mov-contagem'));
                 if (textos[p.url]) linha.append(el('blockquote', textos[p.url], 'assistente__mov-texto'));
                 link(linha, p.url, 'Abrir processo');
                 box.append(linha);
@@ -1427,7 +1427,7 @@ window.initAssistente = () => {
             } else {
                 const lista = (titulo, itens, mensagem, apagada) => {
                     if (!itens || !itens.length) return;
-                    box.append(el('p', `${titulo} · ${itens.length}`, 'assistente__rsub'));
+                    box.append(el('p', `${titulo}, ${itens.length}`, 'assistente__rsub'));
                     itens.forEach(q => {
                         const linha = el('div', null, 'assistente__fonte' + (apagada ? ' assistente__fonte--off' : ''));
                         const corpo = el('div', null, 'assistente__fonte-corpo');
@@ -1441,8 +1441,8 @@ window.initAssistente = () => {
                         linha.append(corpo); box.append(linha);
                     });
                 };
-                head.append(el('strong', `${data.rotulo || 'Roteiro'} · ${data.tipo_pessoa === 'PF' ? 'pessoa física' : 'pessoa jurídica'}`));
-                head.append(el('span', `${plural((data.perguntas || []).length, 'pergunta', 'perguntas')}${data.uf ? ` · ${data.uf}` : ''} · as fontes do padrão já vêm marcadas, ajuste e consulte`, 'assistente__rsub'));
+                head.append(el('strong', `${data.rotulo || 'Roteiro'}, ${data.tipo_pessoa === 'PF' ? 'pessoa física' : 'pessoa jurídica'}`));
+                head.append(el('span', `${plural((data.perguntas || []).length, 'pergunta', 'perguntas')}${data.uf ? `, ${data.uf}` : ''}, as fontes do padrão já vêm marcadas, ajuste e consulte`, 'assistente__rsub'));
                 box.append(head);
                 // Cada pergunta abre com o que ela responde e traz, logo abaixo, as fontes que a respondem
                 // PELO NOME, com preco, caixa e as do padrao ja marcadas. Em 10/11/2026 este cartao saiu so
@@ -1489,7 +1489,7 @@ window.initAssistente = () => {
                     const bloco = el('div', null, 'assistente__uf');
                     const txt = el('div', null, 'assistente__uf-texto');
                     txt.append(el('strong', `Faltam ${plural(pendentes.length, 'pergunta que depende', 'perguntas que dependem')} do estado`));
-                    txt.append(el('span', pendentes.join(' · ')));
+                    txt.append(el('span', pendentes.join(', ')));
                     const sel = el('select'); sel.setAttribute('aria-label', 'Estado do alvo');
                     const vazio = el('option', 'Estado do alvo'); vazio.value = ''; sel.append(vazio);
                     UFS.forEach(u => { const o = el('option', u); o.value = u; sel.append(o); });
@@ -1522,7 +1522,7 @@ window.initAssistente = () => {
             const precoDe = a => {
                 const p = el('span', null, 'assistente__fonte-preco');
                 if (a.cartorio) p.append(el('span', 'emolumento + ', 'assistente__fonte-preco-nota'));
-                p.append(el('span', brl(a.preco_avulso)), el('span', ' · '), el('span', `até ${brl(a.preco_atacado)} por volume`, 'assistente__fonte-preco-cota'));
+                p.append(el('span', brl(a.preco_avulso)), el('span', ', '), el('span', `até ${brl(a.preco_atacado)} por volume`, 'assistente__fonte-preco-cota'));
                 return p;
             };
             const conta = data.conta || {};
@@ -1564,7 +1564,7 @@ window.initAssistente = () => {
             if (data.api) {
                 const a = data.api;
                 const head = el('header', null, 'assistente__rhead');
-                head.append(el('strong', `${a.nome} · API`));
+                head.append(el('strong', `${a.nome}, API`));
                 head.append(el('span', a.resumo || '', 'assistente__rsub'));
                 box.append(head, barraConta());
                 box.append(el('pre', `${a.metodo} ${a.caminho}`));
@@ -1577,11 +1577,11 @@ window.initAssistente = () => {
                     a.parametros.forEach(pr => det.append(el('p', `${pr.nome}${pr.obrigatorio ? ' (obrigatório)' : ' (opcional)'}, ${pr.descricao || ''}`, 'assistente__fonte-exige')));
                     box.append(det);
                 }
-                box.append(el('p', a.latencia_p95_s ? `Tempo medido: p50 ${a.latencia_p50_s}s · p95 ${a.latencia_p95_s}s.` : 'Tempo de resposta ainda não medido para esta API.', 'assistente__fonte-exige'));
+                box.append(el('p', a.latencia_p95_s ? `Tempo medido: p50 ${a.latencia_p50_s}s, p95 ${a.latencia_p95_s}s.` : 'Tempo de resposta ainda não medido para esta API.', 'assistente__fonte-exige'));
                 if (a.variantes_por_uf) box.append(el('p', `${a.variantes_por_uf} endpoints desta família (um por UF, mais o unificado).`, 'assistente__fonte-exige'));
             } else {
                 const head = el('header', null, 'assistente__rhead');
-                head.append(el('strong', `APIs de integração · ${plural(data.total || 0, 'API aberta', 'APIs abertas')}`));
+                head.append(el('strong', `APIs de integração, ${plural(data.total || 0, 'API aberta', 'APIs abertas')}`));
                 head.append(el('span', 'Preço por consulta: avulso e no plano Integrador.', 'assistente__rsub'));
                 box.append(head, barraConta());
                 (data.grupos || []).forEach(g => {
@@ -1622,9 +1622,9 @@ window.initAssistente = () => {
             const disponiveis = (data.fontes || []).filter(f => f.estado === 'disponivel');
             const head = el('header', null, 'assistente__rhead');
             // Inline, a linha clicada ja diz o nome do grupo: repetir o titulo e so ruido.
-            if (!inline) head.append(el('strong', `${data.label || 'Fontes'} · ${plural(data.fontes_no_grupo || data.fontes.length, 'fonte', 'fontes')}`));
+            if (!inline) head.append(el('strong', `${data.label || 'Fontes'}, ${plural(data.fontes_no_grupo || data.fontes.length, 'fonte', 'fontes')}`));
             head.append(el('span', disponiveis.length
-                ? `${plural(disponiveis.length, 'fonte entrega', 'fontes entregam')} agora${data.uf ? ` em ${data.uf}` : ''} · marque o que quer consultar`
+                ? `${plural(disponiveis.length, 'fonte entrega', 'fontes entregam')} agora${data.uf ? ` em ${data.uf}` : ''}, marque o que quer consultar`
                 : `Nenhuma fonte deste grupo entrega agora${data.uf ? ` em ${data.uf}` : ' nesta conta'}.`, 'assistente__rsub'));
             box.append(head);
             const caixas = [];
@@ -1667,10 +1667,10 @@ window.initAssistente = () => {
             box.classList.add('assistente__resultado--panorama');
             const t = data.totais || {};
             const head = el('header', null, 'assistente__rhead');
-            head.append(el('strong', `Catálogo de fontes · ${data.tipo_pessoa === 'PF' ? 'pessoa física' : 'pessoa jurídica'}`));
+            head.append(el('strong', `Catálogo de fontes, ${data.tipo_pessoa === 'PF' ? 'pessoa física' : 'pessoa jurídica'}`));
             // O panorama virou o caminho para o catálogo inteiro (um detalhe de grupo por turno), então
             // ele precisa DIZER que se clica nele: linha sem convite ninguém toca.
-            head.append(el('span', `${plural(t.disponivel || 0, 'fonte entrega', 'fontes entregam')} agora${data.uf ? ` em ${data.uf}` : ''} · ${t.sem_entregar_agora || 0} fora do ar ou sem venda · toque num grupo para ver as fontes`, 'assistente__rsub'));
+            head.append(el('span', `${plural(t.disponivel || 0, 'fonte entrega', 'fontes entregam')} agora${data.uf ? ` em ${data.uf}` : ''}, ${t.sem_entregar_agora || 0} fora do ar ou sem venda, toque num grupo para ver as fontes`, 'assistente__rsub'));
             box.append(head);
             (data.grupos || []).forEach(g => {
                 // 🔴 O grupo é BOTÃO, e os nomes de exemplo saíram da tela: 13 grupos × 5 nomes davam 70
@@ -1749,7 +1749,7 @@ window.initAssistente = () => {
                 topo.append(el('span', a.nome || a.documento, 'assistente__fonte-nome'));
                 topo.append(el('span', a.tipo_pessoa || '', 'assistente__fonte-preco'));
                 corpo.append(topo);
-                corpo.append(el('p', [a.documento, a.tipo === 'cliente' ? 'Cliente' : 'Participante', a.municipio, a.uf].filter(Boolean).join(' · '), 'assistente__fonte-exige'));
+                corpo.append(el('p', [a.documento, a.tipo === 'cliente' ? 'Cliente' : 'Participante', a.municipio, a.uf].filter(Boolean).join(', '), 'assistente__fonte-exige'));
                 radio.addEventListener('change', () => definirAlvo({ tipo: a.tipo, id: a.id, nome: a.nome || a.documento }));
                 // Um alvo so: ja vem escolhido, para o atalho nascer completo.
                 if ((data.alvos || []).length === 1) { radio.checked = true; definirAlvo({ tipo: a.tipo, id: a.id, nome: a.nome || a.documento }); }
@@ -1757,9 +1757,9 @@ window.initAssistente = () => {
             });
             nota(box, data.observacao);
         } else {
-            if (data.processos !== undefined && !Array.isArray(data.processos)) box.append(el('p', `Processos: ${data.processos} · Monitorados: ${data.processos_monitorados} · Clientes: ${data.clientes}`));
-            (Array.isArray(data.processos) ? data.processos : []).forEach(p => { box.append(el('p', `${p.numero} · ${p.classe || 'Classe não informada'} · ${p.tribunal || ''} · ${p.monitorado ? 'Monitorado' : 'Sem monitoramento'}`)); link(box, p.url, 'Abrir processo'); });
-            (data.calculos_custo_recentes || []).forEach(c => link(box, c.url, `${c.titulo} · ${money(c.total_cents)}`));
+            if (data.processos !== undefined && !Array.isArray(data.processos)) box.append(el('p', `Processos: ${data.processos}, Monitorados: ${data.processos_monitorados}, Clientes: ${data.clientes}`));
+            (Array.isArray(data.processos) ? data.processos : []).forEach(p => { box.append(el('p', `${p.numero}, ${p.classe || 'Classe não informada'}, ${p.tribunal || ''}, ${p.monitorado ? 'Monitorado' : 'Sem monitoramento'}`)); link(box, p.url, 'Abrir processo'); });
+            (data.calculos_custo_recentes || []).forEach(c => link(box, c.url, `${c.titulo}, ${money(c.total_cents)}`));
             if (data.url) link(box, data.url, data.rotulo || 'Abrir tela');
             nota(box, data.observacao, null);
             if (Array.isArray(data.processos) && !data.processos.length) box.append(el('p', 'Nenhum processo encontrado neste recorte.'));

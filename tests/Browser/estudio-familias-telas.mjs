@@ -65,7 +65,7 @@ async function testar(width, tema, familia, variante) {
             erros.push("Cadastro inesperado");
             return route.abort();
         }
-        if (pathname === base + "/lista") return json(searchParams.get("modo") === "recentes" ? dados.recentes : dados.lista);
+        if (pathname === base + "/lista") return json(dados.lista);
         if (pathname === base + "/ficha/" + pessoaId) return json(dados.comProtestos);
         if (pathname === base + "/catalogo/" + pessoaId) return json(dados.catalogoFicha);
         if (pathname === base + "/perfil/" + pessoaId && req.postDataJSON()?.somente_locais) return json(dados.comEndereco);
