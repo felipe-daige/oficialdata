@@ -431,7 +431,7 @@ it('arquiva sem apagar nem parar a consulta, tira dos outros filtros e desarquiv
     $arquivados = $this->getJson(LISTA_CASOS.'1&situacao=arquivados')->assertOk()->assertJsonCount(3, 'casos')->json('casos');
     expect(array_unique(array_column($arquivados, 'situacao')))->toBe(['arquivado'])
         ->and(array_unique(array_column($arquivados, 'arquivado')))->toBe([true]);
-    $this->getJson(CASOS_ESTUDIO.'/lista?modo=recentes')->assertOk()->assertJsonCount(0, 'casos');
+    $this->getJson(CASOS_ESTUDIO.'/inicio')->assertOk()->assertJsonCount(0, 'casos')->assertJsonCount(0, 'voltar');
     // Continua abrindo pelo link, e o quadro não devolve a marca para o próximo salvamento.
     $this->getJson(CASOS_ESTUDIO."/resumo/$novo")->assertOk()->assertJsonPath('arquivado', now()->toISOString());
     $this->postJson(CASOS_ESTUDIO."/caso/$novo")->assertOk()->assertJsonMissingPath('layout.arquivado');

@@ -97,7 +97,7 @@ async function conferirEscolher({ p, width, height, sim, gaveta, motivo, sair, c
 
         sim.cotas = { [nacional]: {
             ...diaria, usado: 175, restante: 0, cheia: true, valor: 3.9,
-            rotulo: "175/175 usadas hoje · R$ 3,90", curto: "175/175 · R$ 3,90",
+            rotulo: "175/175 usadas hoje, R$ 3,90", curto: "175/175, R$ 3,90",
         } };
         sim.cotacao = { ...dados.precos[nacional], saldo_disponivel_reais: 48.2 };
         await abrir([nacional], "processos");

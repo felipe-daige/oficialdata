@@ -38,7 +38,7 @@ async function conferir(width, height, tema) {
         if (/^\/(js|css|images|binary_files)\//.test(pathname)) return route.fulfill({ path: "public" + pathname });
         if (pathname === "/favicon.ico") return route.abort();
         if (pathname === base + "/inicio") return json({ casos: [], voltar: [], mudancas: [], atalhos: {} });
-        if (pathname === base + "/lista") return json(searchParams.has("modo") ? dados.recentes : dados.lista);
+        if (pathname === base + "/lista") return json(searchParams.has("modo") ? dados.casos : dados.lista);
         if (pathname === base + "/sincronizar") return json(dados.sincronizar);
         if (pathname === base + "/consultas" && searchParams.get("modo") === "atalhos")
             return json({ ...dados.atalhos, precoNome: 4.9, cotaNome: null,

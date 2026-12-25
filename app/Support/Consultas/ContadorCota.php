@@ -98,8 +98,8 @@ final class ContadorCota
         $n = $cota['usado'].'/'.$cota['limite'];
 
         return match (true) {
-            $cota['teto_trial'] => 'Teste · '.Dinheiro::brl($cota['valor']),
-            $cota['cheia'] => $n.' · '.($cota['cartorio'] ? '≥ ' : '').Dinheiro::brl($cota['valor']),
+            $cota['teto_trial'] => 'Teste, '.Dinheiro::brl($cota['valor']),
+            $cota['cheia'] => $n.', '.($cota['cartorio'] ? '≥ ' : '').Dinheiro::brl($cota['valor']),
             $cota['cartorio'] => $n.' sem taxa',
             $cota['eixo'] === EixoFranquia::ESPECIAIS => $n.($cota['trial'] ? ' no teste' : ' especiais/mês'),
             $cota['eixo'] === EixoFranquia::LOCALIZACAO => $n.' localizações',
@@ -113,7 +113,7 @@ final class ContadorCota
     {
         $preco = Dinheiro::brl($cota['valor']);
         if ($cota['teto_trial']) {
-            return 'Limite do teste · '.$preco;
+            return 'Limite do teste, '.$preco;
         }
         $unidade = match ($cota['eixo']) {
             EixoFranquia::ESPECIAIS => 'especiais usadas',
@@ -126,13 +126,13 @@ final class ContadorCota
         };
         $uso = $cota['usado'].'/'.$cota['limite'].' '.$unidade.' '.$cota['quando'];
         if ($cota['cartorio']) {
-            return $uso.($cota['cheia'] ? ' · a partir de '.$preco : ' · só emolumentos');
+            return $uso.($cota['cheia'] ? ', a partir de '.$preco : ', só emolumentos');
         }
 
         if ($cota['peso'] > 1) {
-            $uso .= ' · exige '.$cota['peso'].' por alvo';
+            $uso .= ', exige '.$cota['peso'].' por alvo';
         }
 
-        return $uso.($cota['cheia'] ? ' · '.$preco : '');
+        return $uso.($cota['cheia'] ? ', '.$preco : '');
     }
 }

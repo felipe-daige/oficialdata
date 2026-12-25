@@ -60,7 +60,6 @@ async function cenario(width, tema) {
     }
     const body = req.postDataJSON();
     if (path === base + "/lista") {
-      if (params.get("modo") === "recentes") return json(dados.recentes);
       const q = (params.get("q") || "").replace(/[.\s/-]/g, "").toLowerCase();
       const pessoas = dados.lista.pessoas.filter(p => p.documento.includes(q) ||
         p.nome.replace(/\s/g, "").toLowerCase().includes(q));
