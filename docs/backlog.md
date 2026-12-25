@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [ ] 25/12/2026 | [Resumo do Caso ao vivo](produtos/investigacao/README.md#log-de-progresso): leitura, linha completa, visto por pessoa e valor da dívida prontos no servidor; falta a tela.
 - [x] 25/12/2026 | [Cartão clicável no histórico de Consultas do Estúdio](produtos/investigacao/README.md#log-de-progresso), com os atalhos preservados.
 - [ ] 25/12/2026 | [Admin novo do zero](produtos/admin/README.md#admin-novo-do-zero): entrega 2 (Consultas, Dinheiro e Fontes) no PR; faltam Ofertas e Sistema (entrega 3) e apagar o admin antigo com redirecionamentos (entrega 4).
 - [x] 25/12/2026 | [CCIR por robô próprio](provedores/incra/ccir.md): `sncr_ccir_direta` liberada, tela pública do SNCR, PDF oficial; a revenda está desligada.

@@ -1060,6 +1060,7 @@ Route::middleware([
                 Route::post('sincronizar', 'sincronizar')->name('sincronizar');
                 Route::post('novo', 'novo')->name('novo');
                 Route::get('resumo/{id}', 'resumo')->whereNumber('id')->name('resumo');
+                Route::get('resumo/{id}/linha', 'linha')->whereNumber('id')->name('resumo.linha');
                 Route::post('resumo/{id}/ligacoes', 'ligacoes')->whereNumber('id')->name('resumo.ligacoes');
                 Route::post('caso/{id}', 'caso')->whereNumber('id')->name('caso');
                 Route::post('perfil/{id}', 'perfil')->whereNumber('id')->middleware($tempo)->name('perfil');
