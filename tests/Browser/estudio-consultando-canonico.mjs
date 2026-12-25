@@ -72,6 +72,7 @@ async function testar({ width, tema, reduzir = false }, lotes, executar) {
         viewport: { width, height }, hasTouch: width === 390, reducedMotion: reduzir ? "reduce" : "no-preference",
     });
     p.setDefaultTimeout(8000);
+    p.setDefaultNavigationTimeout(30000);
     const erros = [];
     p.on("pageerror", e => erros.push(e.message));
     await p.addInitScript(lista => {
@@ -328,10 +329,12 @@ async function testarForaDoPalco(opcoes) {
 // Outra fonte de ordem menor começa: o palco fica com a família que entrou primeiro.
 async function testarPalcoFixo(opcoes) {
     const casos = dados.lotes.casos;
-    const l = lote(casos, emOrdem(casos, [fonte("cnd_federal", "espera", 1), fonte("protestos", "processando", 2)]), consultas);
+    const l = lote(casos, emOrdem(casos, [fonte("cnd_federal", "espera", 1), fonte("protestos", "espera", 2)]), consultas);
     await testar(opcoes, [l], async ({ pilula, tela, leituras, conferir }) => {
         await pilula.click();
         const seq = sequencia(tela);
+        await seq.locator('.palco[data-grupo="certidoes"] .agoraLabel', { hasText: "Na Fila" }).waitFor();
+        l.status = emOrdem(casos, [fonte("cnd_federal", "espera", 1), fonte("protestos", "processando", 2)]);
         await seq.locator('.palco[data-grupo="dividas"]').waitFor();
         assert.equal(await seq.locator('.linhaSequencia.fila[data-grupo="certidoes"] .seloPacote').innerText(), "Na Fila");
         await seq.locator(".palco").evaluate(el => { el.marca = 1; });

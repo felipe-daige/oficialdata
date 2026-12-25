@@ -208,11 +208,7 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
 
   // A família sem tela própria mostra no palco a lista das suas fontes.
   class ListaPalco extends EstudioTela.Processando {
-    static molde = `<ul class="fontes"><sc-for list="{{fontes}}" as="f">
-      <li><b>{{f.nome}}<sc-if value="{{f.data}}"><small class="apoio">{{f.data}}</small></sc-if></b><span class="{{f.tom}}">
-        <sc-if value="{{f.ativa}}"><span class="spin" aria-hidden="true"></span></sc-if>{{f.texto}}
-      </span></li>
-    </sc-for></ul>`;
+    static molde = EstudioTela.Processando.linhas;
   }
 
   // Linhas com data-chave: a que muda de lista nasce na outra e anima; as demais ficam.
@@ -224,9 +220,9 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
   class Sequencia extends EstudioTela.Processando {
     static molde = `<section class="pacoteEstudio sequenciaEstudio">${cabecalho}
       <ul class="linhasSequencia" aria-label="Prontas"><sc-for list="{{prontas}}" as="g">${linha("pronta")}</sc-for></ul>
-      <div class="lugarPalco"><sc-if value="{{palco}}"><section class="palco" data-chave="{{palco.familia}}" data-grupo="{{palco.familia}}" aria-label="Consultando {{palco.titulo}}">
+      <div class="lugarPalco"><sc-if value="{{palco}}"><section class="palco" data-chave="{{palco.familia}}" data-grupo="{{palco.familia}}" aria-label="{{palco.andamento}}: {{palco.titulo}}">
         <div class="palcoTopo"><span class="artePalco arteFamilia" data-arte="{{palco.arte}}"></span>
-          <div><span class="agoraLabel"><i class="pulso" aria-hidden="true"></i>Consultando Agora</span><h3>{{palco.titulo}}</h3></div>
+          <div><span class="agoraLabel"><sc-if value="{{palco.ativa}}"><i class="pulso" aria-hidden="true"></i></sc-if>{{palco.andamento}}</span><h3>{{palco.titulo}}</h3></div>
         </div>
         <div class="cenaPalco" data-manter></div>
       </section></sc-if><sc-if value="{{pronto}}"><div class="prontoTudo" data-chave="pronto" role="status">
@@ -262,18 +258,21 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
       const tudo = n > 0 && grupos.every(g => g.dados.final);
       const pronto = tudo ? (n === 1 ? "Consulta Pronta" : `As ${n} Prontas`) : "";
       // Na fila, a família que já roda diz Consultando; a que espera retorno, o selo do achado.
+      const emConsulta = g => g.brutas.some(f => f.estado === "processando" || f.estado === "consultando");
       const fila = g => {
         const retorno = g.dados.fontes.some(f => f.estado === "aguardando_retorno" || f.estado === "em_emissao");
-        const roda = g.brutas.some(f => f.estado === "processando" || f.estado === "consultando");
+        const roda = emConsulta(g);
         const [rotulo, tom] = retorno ? achado(g) : roda ? ["Consultando", "andando"] : ["Na Fila", "ambar"];
         return { ...g, arte: EstudioTela.arte(g.familia), ativa: tom === "andando", rotulo, tom };
       };
+      const atual = encadeado.palco;
+      const ativa = atual && emConsulta(atual);
       return {
         titulo: !pacote ? "Consultas em Sequência" : completar ? "Completando a Ficha" : motivo ? "Pacote para " + motivo : "Pacote de Consultas",
         arte: pacote ? !completar && motivos[motivo] || "cpf" : this.dados.arte,
         apoio: mensagem === "Reconectando" ? "Reconectando" : pronto || `${prontas} de ${n} Prontas`,
         prontas: encadeado.prontas.map(apresentar),
-        palco: encadeado.palco && { ...encadeado.palco, arte: EstudioTela.arte(encadeado.palco.familia) },
+        palco: atual && { ...atual, ativa, andamento: ativa ? "Consultando Agora" : "Na Fila", arte: EstudioTela.arte(atual.familia) },
         fila: encadeado.fila.map(fila), pronto, seguinte: pacote ? "Abrindo o Resumo" : "Abrindo o Resultado",
       };
     }

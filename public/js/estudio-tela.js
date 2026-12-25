@@ -120,6 +120,7 @@
     </sc-for>
   </ul>`;
   class Processando extends Tela {
+    static linhas = linhas;
     static molde = `<h3>Andamento da Consulta</h3>${linhas}
       <p class="apoio" role="status">{{mensagem}}</p>`;
   }
