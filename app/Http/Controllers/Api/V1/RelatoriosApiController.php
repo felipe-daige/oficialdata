@@ -263,7 +263,7 @@ class RelatoriosApiController extends Controller
     {
         // Posso comprar?, Pronto para anunciar e Kit da escritura (14/12/2026) devolvem quem a matrícula mostra;
         // o vigia tem bloco próprio (`vigia`).
-        return $p->tipo === 'imovel' && in_array((string) data_get($p->composicao, 'opcoes.modo', 'compra'), ['compra', 'anunciar', 'escritura', 'regular', 'terra'], true);
+        return $p->tipo === 'imovel' && in_array((string) data_get($p->composicao, 'opcoes.modo', 'compra'), ['compra', 'anunciar', 'escritura', 'regular', ...ComposicaoImovel::MODOS_RURAIS], true);
     }
 
     /** O vigia sem a base nem os vistos (que guardam número de processo por vendedor): só agenda, rodadas e avisos. */
@@ -343,6 +343,12 @@ class RelatoriosApiController extends Controller
             ]);
         }
 
+        $proprietarios = $tipo === 'imovel' && in_array($request->input('modo'), ComposicaoImovel::MODOS_COM_PROPRIETARIOS, true);
+        $pessoas = $proprietarios ? 'proprietarios' : 'vendedores';
+        [$codigo, $uf, $municipio] = $proprietarios
+            ? ['codigo', 'uf', 'municipio']
+            : ['codigo_imovel', 'uf_sede', 'municipio_sede'];
+
         return $request->validate($comum + ($tipo === 'bens' ? [
             'documento' => ['required', 'string', 'max:20'],
             'nome' => ['required', 'string', 'min:3', 'max:200'],
@@ -355,18 +361,18 @@ class RelatoriosApiController extends Controller
             'imovel.cartorio' => ['required', 'string', 'max:10'],
             'imovel.municipio' => ['required', 'string', 'max:100'],
             'imovel.uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
-            'vendedores' => ['required', 'array', 'min:1', 'max:4'],
-            'vendedores.*.documento' => ['required', 'string', 'max:20'],
-            'vendedores.*.nome' => ['required', 'string', 'min:3', 'max:200'],
-            'vendedores.*.nascimento' => ['nullable', 'date_format:Y-m-d', 'before:today'],
+            $pessoas => ['required', 'array', 'min:1', 'max:4'],
+            $pessoas.'.*.documento' => ['required', 'string', 'max:20'],
+            $pessoas.'.*.nome' => ['required', 'string', 'min:3', 'max:200'],
+            $pessoas.'.*.nascimento' => ['nullable', 'date_format:Y-m-d', 'before:today'],
             // Kit da escritura: UF do domicílio, quando difere da do imóvel (certidão cível do TJ de lá).
-            'vendedores.*.uf' => ['nullable', Rule::in(ComposicaoEssencial::UFS)],
-            'car' => ['nullable', 'string', 'max:60'],
+            $pessoas.'.*.uf' => ['nullable', Rule::in(ComposicaoEssencial::UFS)],
+            'car' => [$proprietarios ? 'required' : 'nullable', 'string', 'max:60'],
             'nirf' => ['nullable', 'string', 'size:8'],
-            'ccir' => ['nullable', 'array:codigo_imovel,uf_sede,municipio_sede'],
-            'ccir.codigo_imovel' => ['required_with:ccir', 'string', 'max:30'],
-            'ccir.uf_sede' => ['required_with:ccir', Rule::in(ComposicaoEssencial::UFS)],
-            'ccir.municipio_sede' => ['required_with:ccir', 'string', 'max:100'],
+            'ccir' => ['nullable', "array:{$codigo},{$uf},{$municipio}"],
+            'ccir.'.$codigo => ['required_with:ccir', 'string', 'max:30'],
+            'ccir.'.$uf => ['required_with:ccir', Rule::in(ComposicaoEssencial::UFS)],
+            'ccir.'.$municipio => ['required_with:ccir', 'string', 'max:100'],
             'iptu_prefeitura' => ['nullable', 'string', 'max:60'],
             'iptu_inscricao' => ['nullable', 'string', 'max:40'],
             // CIB do imóvel (22/12/2026): o código, ou a inscrição na cidade da matrícula (sem ela, vale a do IPTU).
