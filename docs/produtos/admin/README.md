@@ -5,6 +5,10 @@ owner: Codex
 tags: [produtos, admin]
 ---
 
+- [x] 25/12/2026: [Admin novo](#admin-novo-do-zero), entrega 3 com Ofertas e Sistema.
+
+Log 25/12/2026: entrega 3 do admin novo (Ofertas com planos, kits, perguntas e pautas, parâmetros e materiais, editores em gaveta larga nas rotas de sempre; Sistema com auditoria, bases locais e os outros recursos em gavetas, e a conversa da Clara em `?conversa={id}` com a mesma trilha de leitura). A visão geral antiga de Sistema segue em `/app/admin/sistema/visao-geral`.
+
 - [x] 25/12/2026: [Admin novo](#admin-novo-do-zero), entrega 2 com Consultas, Dinheiro e Fontes.
 
 Log 25/12/2026: entrega 2 do admin novo (Consultas com recortes Hoje, 7 dias, API e falha e as gavetas de penduradas e certidões compartilhadas com Hoje; Dinheiro com entradas, assinaturas, notas e caixa dos provedores; Fontes com sessões, problemas, tempos, catálogo e editor em `?fonte=`). A trilha e o catálogo antigos seguem em `/app/admin/consultas/trilha` e `/app/admin/fontes/catalogo`.
@@ -39,6 +43,8 @@ Casca própria (`resources/views/admin/`, `public/css/admin.css`), em páginas i
 | Consultas | `/app/admin/consultas` | Entrega 2 |
 | Dinheiro | `/app/admin/dinheiro` | Entrega 2 |
 | Fontes | `/app/admin/fontes` | Entrega 2 |
+| Ofertas | `/app/admin/ofertas` | Entrega 3 |
+| Sistema | `/app/admin/sistema` | Entrega 3 |
 
 Entrega 2, o que cada tela faz:
 
@@ -46,8 +52,12 @@ Entrega 2, o que cada tela faz:
 - Dinheiro: entrou no mês (data do pagamento Asaas), assinaturas pagantes, gasto com provedores e saldo parado nos clientes. Gavetas para todas as assinaturas, analytics, notas fiscais (busca, emissão por `?nota=`, cancelamento com motivo), custos e margens e o caixa de cada provedor (saldo, mensalidade, pós-pago, lançar custo). A página não chama provedor nem Asaas ao abrir; só as gavetas de notas e de emissão leem o Asaas.
 - Fontes: chips de estado, sessões dos robôs (a que caiu mostra como religar), com problema, tempo por fonte, catálogo paginado e o editor da fonte em gaveta larga por `?fonte=<chave>`, com os mesmos campos de `/fontes/{chave}/edicao`. Prova de vida (`?ver=proprias` ou `atencao`) e inventário (`?ver=inventario`) em gavetas.
 - O `/app/admin/consultas` e o `/app/admin/fontes` passaram para as telas novas; as antigas seguem inteiras em `/consultas/trilha` e `/fontes/catalogo` até a Entrega 4.
-| Ofertas | a aba abre a tela antiga | Tela antiga até a Entrega 3 |
-| Sistema | a aba abre a tela antiga | Tela antiga até a Entrega 3 |
+
+Entrega 3, o que cada tela faz:
+
+- Ofertas: planos da vitrine com preço e cota, kits, perguntas e pautas, parâmetros comerciais, trial (só leitura, vem de `config/trial.php`) e materiais comerciais para baixar. Editores em gaveta larga com os mesmos campos das telas antigas e postando nas mesmas rotas: plano por `?plano={id}`, kit por `?kit=novo|{id}`, pergunta por `?pergunta=novo|{id}` (com `&corrigir={chave}` para sobrescrever uma derivada), pauta por `?pauta=nova|{id}` e um parâmetro por gaveta. Com o campo `_gaveta`, os controllers antigos voltam para Ofertas; sem ele, para a tela antiga. A lista de perguntas (`?gaveta=perguntas`) e o comparativo de planos (`?gaveta=comparativo&dias=&user=`) só são calculados quando a gaveta é pedida.
+- SISTEMA_PLACEHOLDER
+- Ofertas e Sistema não moveram tela antiga de endereço, com uma exceção: a visão geral antiga de Sistema saiu de `/app/admin/sistema` para `/app/admin/sistema/visao-geral`. As telas de planos, kits, perguntas, parâmetros, comparativo, auditoria, bases locais, armazenamento, mapas, novidades, rótulos, cadastro, integrações e Clara seguem nos endereços delas até a Entrega 4.
 
 A Central antiga fica em `/app/admin/central` até sua substituição: abre pelo item Central do console antigo e pelo link "Central antiga (auditoria de receita)" no bloco de números de Hoje. A Entrega 4 apaga o admin antigo e redireciona as URLs antigas.
 

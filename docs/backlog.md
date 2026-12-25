@@ -6,7 +6,7 @@ tags: [backlog]
 ---
 
 - [x] 25/12/2026 | [Cartão clicável no histórico de Consultas do Estúdio](produtos/investigacao/README.md#log-de-progresso), com os atalhos preservados.
-- [ ] 25/12/2026 | [Admin novo do zero](produtos/admin/README.md#admin-novo-do-zero): entrega 2 (Consultas, Dinheiro e Fontes) no PR; faltam Ofertas e Sistema (entrega 3) e apagar o admin antigo com redirecionamentos (entrega 4).
+- [ ] 25/12/2026 | [Admin novo do zero](produtos/admin/README.md#admin-novo-do-zero): entregas 2 (Consultas, Dinheiro e Fontes) e 3 (Ofertas e Sistema) no PR; falta apagar o admin antigo com redirecionamentos (entrega 4).
 - [ ] 25/12/2026 | [Posso comprar esta terra?](produtos/relatorios/terra-comprar.md) com motor, API e PDF na OficialData. Vitrine, pedido e tela seguem no PR da Ficha.
 - [x] 25/12/2026 | [Cartório da parcela do SIGEF pelo CNS](provedores/cnj/README.md#serventia-por-cns-justiça-aberta-público--25122026), pela API pública do Justiça Aberta, para o "Pedir" da matrícula na Ficha.
 - [x] 25/12/2026 | [Mapa da propriedade com contorno, manchas e temas na API de documentos](plataforma/api/relatorios.md#log), para a tela nova da Ficha.
