@@ -122,7 +122,7 @@ it('admin abre a ficha do dono com saldo, plano e equipe', function () {
         ->assertOk()
         ->assertSee('Ficha do cliente')
         ->assertSee('Escritório Aurora')
-        ->assertSee('aurora@exemplo.com')
+        ->assertSeeText('aurora@exemplo.com')
         ->assertSee('12.345.678/0001-95')
         ->assertSee("R$\u{A0}125,50")
         ->assertSee('<span class="chip az">Escritório</span>', false)
@@ -177,7 +177,7 @@ it('usuário sem conta abre a ficha sem erro', function () {
     $this->actingAs(fcliAdmin())->get(route('app.admin.cliente', $pessoa))
         ->assertOk()
         ->assertSee('Carla Sem Conta')
-        ->assertSee('carla@exemplo.com')
+        ->assertSeeText('carla@exemplo.com')
         ->assertSee('Sem conta ainda')
         // A API, as fontes sensíveis e a Clara são da conta: sem conta não há o que liberar.
         ->assertDontSee(route('app.admin.usuarios.acesso-api', $pessoa), false)
