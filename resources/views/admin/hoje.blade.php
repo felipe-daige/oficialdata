@@ -82,7 +82,7 @@
                 <div class="bt">
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'tela', 'tamanho' => 20])</span>
                     <h2 id="hoje-fontes">Fontes</h2>
-                    <a class="ac" href="{{ route('app.admin.fontes.index') }}">Ver fontes</a>
+                    <a class="ac" href="{{ route('app.admin.fontes') }}">Ver fontes</a>
                 </div>
                 @if ($fontes)
                     <div class="ln">
@@ -125,6 +125,8 @@
                     <a class="ac" href="{{ $linha['rota'] }}">Ver todos os pedidos</a>
                 @endslot
             @endcomponent
+        @elseif (in_array($linha['chave'], ['pendencias-fontes', 'certidoes-quarentena'], true))
+            @include('admin.partials.fila-consultas', ['tipoFila' => $linha['chave']])
         @elseif ($linha['chave'] === 'fontes')
             @component('admin.partials.gaveta', ['id' => $idGaveta, 'titulo' => $linha['rotulo'], 'icone' => 'tela'])
                 <p class="adm-nota">{{ $linha['detalhe'] }}.</p>

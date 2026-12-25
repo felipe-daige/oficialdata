@@ -25,7 +25,7 @@ it('inclui lotes executados em conta compartilhada sem duplicar contagens ou dep
         ->and($trilha->linhasDosLotes($filtro)->pluck('lote_id')->unique()->all())->toBe([$this->loteId])
         ->and((int) $trilha->resumo($filtro)->lotes)->toBe(1)
         ->and($trilha->usuariosDaTrilha()->firstWhere('id', $executor->id)->lotes)->toBe(1);
-    $this->actingAs($this->admin)->get('/app/admin/consultas?user='.$executor->id)
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?user='.$executor->id)
         ->assertOk()->assertSee('executor@compartilhada.test')->assertSee('membro · conta de');
     DB::table('consulta_lotes')->where('id', $this->loteId)->update(['status' => 'processando']);
     expect($trilha->emAndamento($filtro)->pluck('id')->all())->toContain($this->loteId)->not->toContain($outroLote);
@@ -35,7 +35,7 @@ it('exibe autoria somente quando o executor difere do titular', function () {
     $dono = User::findOrFail($this->clienteUserId);
     $dono->update(['name' => 'Mariana Titular']);
     $quem = function () {
-        $html = $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)->assertOk()->getContent();
+        $html = $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?lote='.$this->loteId)->assertOk()->getContent();
         preg_match('/<td[^>]*data-col="quem"[^>]*>(.*?)<\/td>/s', $html, $bloco);
         expect($bloco)->not->toBeEmpty();
 
@@ -60,7 +60,7 @@ it('exibe autoria somente quando o executor difere do titular', function () {
 });
 
 it('a linha do pedido traz quando, quem, resultado, tempo, custo, cobrado e margem', function () {
-    $this->actingAs($this->admin)->get('/app/admin/consultas')->assertOk()
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha')->assertOk()
         // Quem pediu antes do alvo (Felipe, 21/10/2026).
         ->assertSeeInOrder(['data-consulta-lote="'.$this->loteId.'"', 'data-col="quando"', 'data-col="quem"', 'data-col="pedido"',
             'data-col="resultado"', 'data-col="tempo"', 'data-col="custo"', 'data-col="cobrado"', 'data-col="margem"'], false)
@@ -83,7 +83,7 @@ it('fonte de duas etapas mostra um tempo e a legenda, não o bloco de etapas', f
         'arquivo_path' => 'teste.pdf', 'solicitado_em' => $t0->copy()->addSeconds(38), 'concluido_em' => $t0->copy()->addSeconds(340),
     ]);
 
-    $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)->assertOk()
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?lote='.$this->loteId)->assertOk()
         ->assertSee('pedido 38,0 s · resultado não medido')
         ->assertSee('5 min 40 s')
         ->assertDontSee('Repasse:');
@@ -158,7 +158,7 @@ beforeEach(function () {
 });
 
 it('mostra a fonte, o código e o usuário dono da consulta', function () {
-    $this->actingAs($this->admin)->get('/app/admin/consultas')
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha')
         ->assertOk()
         ->assertSee('Trilha de consultas')
         ->assertSee('CND Federal (Receita/PGFN)')
@@ -169,7 +169,7 @@ it('mostra a fonte, o código e o usuário dono da consulta', function () {
 });
 
 it('nega a tela a quem não é operador', function () {
-    $this->actingAs(User::factory()->create())->get('/app/admin/consultas')->assertForbidden();
+    $this->actingAs(User::factory()->create())->get('/app/admin/consultas/trilha')->assertForbidden();
 });
 
 it('lote fechado no protocolo aguarda emissão na trilha, no desfecho e no filtro', function (string $chave, string $estado) {
@@ -196,7 +196,7 @@ it('lote fechado no protocolo aguarda emissão na trilha, no desfecho e no filtr
     // Uma fonte síncrona no mesmo lote não apaga o pedido de documento ainda pendente.
     expect($service->lotes(['lote' => $this->loteId, 'fonte' => 'cnd_federal'])->items()[0]->status_label)
         ->toBe('Aguardando emissão');
-    $html = $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId.'&fonte='.$chave)->assertOk();
+    $html = $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?lote='.$this->loteId.'&fonte='.$chave)->assertOk();
     $html->assertSee('trilha-status">Aguardando emissão<', false);
 
     $pedido->update(['estado' => \App\Models\CertidaoPedido::BAIXADA, 'arquivo_path' => 'teste.pdf']);
@@ -369,7 +369,7 @@ it('mostra o lote que já cobrou e ainda não tem linha', function () {
         ->and($voo->fontes)->toBe(2)
         ->and($voo->cobrado)->toBe(165.0);
 
-    $this->actingAs($this->admin)->get('/app/admin/consultas')
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha')
         ->assertOk()
         ->assertSee('Em andamento', false)
         ->assertSee(App\Support\Dinheiro::brl(165), false);
@@ -590,7 +590,7 @@ it('não conta bônus como receita: lote pago com trial tem margem = −custo', 
         ->and($resumo->bonus)->toBe(11.0)
         ->and($resumo->margem)->toBe(-0.26);
 
-    $this->actingAs($this->admin)->get('/app/admin/consultas')->assertOk()
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha')->assertOk()
         ->assertSee('bônus')->assertSee('receita');
 });
 
@@ -693,7 +693,7 @@ it('tira lote de conta interna do custo, do cobrado e da margem, separando o uso
         ->and($linhaInterna->interna)->toBeTrue()
         ->and($linhaInterna->margem)->toBeNull();
 
-    $this->actingAs($this->admin)->get('/app/admin/consultas')->assertOk()
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha')->assertOk()
         ->assertSee('data-cartao="Uso interno"', false);
 })->with(['admin', 'dominio', 'smoke']);
 
@@ -745,7 +745,7 @@ it('mostra o estorno por resposta da origem como sem emissão, não como falha p
         ->and($lote->desfechos)->toHaveKey('sem_emissao', 1)
         ->and($lote->desfechos)->toHaveKey('fatal', 1);
 
-    $html = $this->actingAs($this->admin)->get('/app/admin/consultas?status=sem_emissao')->assertOk()->getContent();
+    $html = $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?status=sem_emissao')->assertOk()->getContent();
     preg_match_all('/data-label="Resultado">\s*<span[^>]*>\s*(.*?)\s*<\/span>/s', $html, $selos);
 
     expect($selos[1])->toBe(['sem emissão · estornado']);
@@ -864,7 +864,7 @@ it('traz as linhas só dos lotes pedidos', function () {
 });
 
 it('mostra o pedido fechado com as fontes dentro', function () {
-    $this->actingAs($this->admin)->get('/app/admin/consultas')
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha')
         ->assertOk()
         ->assertSee('#'.$this->loteId)
         ->assertSee('2 fontes')
@@ -874,7 +874,7 @@ it('mostra o pedido fechado com as fontes dentro', function () {
 });
 
 it('mantém um grupo fechado por consulta ao filtrar por código', function () {
-    $html = $this->actingAs($this->admin)->get('/app/admin/consultas?codigo=620')
+    $html = $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?codigo=620')
         ->assertOk()
         ->assertSee('data-aberto="0"', false)->getContent();
 
@@ -882,14 +882,14 @@ it('mantém um grupo fechado por consulta ao filtrar por código', function () {
 });
 
 it('abre os detalhes somente no acesso direto ao lote', function () {
-    $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?lote='.$this->loteId)
         ->assertOk()
         ->assertSee('data-aberto="1"', false)
         ->assertSee('aria-controls="trilha-fontes-'.$this->loteId.'"', false);
 });
 
 it('não escreve "1 fontes" no pedido de fonte única', function () {
-    $this->actingAs($this->admin)->get('/app/admin/consultas?fonte=cnd_federal')
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?fonte=cnd_federal')
         ->assertOk()
         ->assertSee('1 fonte')
         ->assertDontSee('1 fontes');
@@ -903,7 +903,7 @@ it('não escreve "1 fontes" no pedido de fonte única', function () {
  * a expansão abriria e fecharia no mesmo toque.
  */
 it('abre o lote clicando em qualquer lugar da linha, não só no chevron', function () {
-    $html = $this->actingAs($this->admin)->get('/app/admin/consultas')->assertOk()->getContent();
+    $html = $this->actingAs($this->admin)->get('/app/admin/consultas/trilha')->assertOk()->getContent();
 
     expect($html)->toContain('trilha-lote-cab')
         ->and($html)->toMatch('/<tr class="[^"]*trilha-lote-cab[^"]*"[^>]*onclick=/')
@@ -915,7 +915,7 @@ it('abre o lote clicando em qualquer lugar da linha, não só no chevron', funct
  * também expandisse, o operador abriria um lote que a navegação vai descartar no mesmo instante.
  */
 it('deixa o link do usuário navegar sem expandir o lote', function () {
-    $html = $this->actingAs($this->admin)->get('/app/admin/consultas')->assertOk()->getContent();
+    $html = $this->actingAs($this->admin)->get('/app/admin/consultas/trilha')->assertOk()->getContent();
 
     expect($html)->toContain("closest('a')");
 });
@@ -926,7 +926,7 @@ it('deixa o link do usuário navegar sem expandir o lote', function () {
  * com grid próprio (`admin-console.css`), e cada célula leva a classe da sua área.
  */
 it('marca as células do card com as classes do grid do celular', function () {
-    $html = $this->actingAs($this->admin)->get('/app/admin/consultas')->assertOk()->getContent();
+    $html = $this->actingAs($this->admin)->get('/app/admin/consultas/trilha')->assertOk()->getContent();
 
     foreach (['trilha-pedidos', 'trilha-pcel--seta', 'trilha-pcel--quando', 'trilha-pcel--pedido', 'trilha-pcel--quem',
         'trilha-pcel--resultado', 'trilha-pcel--tempo', 'trilha-pcel--custo', 'trilha-pcel--cobrado', 'trilha-pcel--margem'] as $classe) {
@@ -997,7 +997,7 @@ it('exibe conclusão, fonte e reexecução em Brasília inclusive ao mudar de di
     ];
     $resultado->update(['consultado_em' => '2026-10-20 02:35:00', 'resultado_dados' => $payload]);
 
-    $response = $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)
+    $response = $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?lote='.$this->loteId)
         ->assertOk()->assertSee('Horários de Brasília.')
         ->assertSee('19/10/2026 23:35')->assertSee('19/10/2026 23:30')->assertSee('re-executada em 19/10/2026 23:31')
         ->assertDontSee('20/10/2026 02:35')->assertDontSee('20/10/2026 02:30')->assertDontSee('20/10/2026 02:31');
@@ -1012,7 +1012,7 @@ it('exibe o início do pedido em andamento no mesmo fuso dos resultados', functi
         'status' => 'processando', 'created_at' => '2026-10-20 02:25:00', 'processado_em' => null,
     ]);
 
-    $response = $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)
+    $response = $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?lote='.$this->loteId)
         ->assertOk()->assertSee('19/10 23:25')->assertDontSee('20/10 02:25');
 
     expect($response->viewData('emAndamento')->firstWhere('id', $this->loteId)->criado_em->format('Y-m-d H:i:s P'))
@@ -1043,7 +1043,7 @@ it('separa pedido, espera pelo documento e repasse na consulta assíncrona já e
     expect(array_column($tempos->etapas, 'ms'))->toBe([13000, 3181000, 2000])
         ->and(array_column($tempos->etapas, 'em_andamento'))->toBe([false, false, false]);
     expect($service->temposAssincronos([$this->loteId], 'registradores_certidao_direta')->get($this->loteId))->toHaveCount(1);
-    $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?lote='.$this->loteId)
         // Um número (do início à entrega), a legenda das etapas e a sequência inteira no title.
         ->assertOk()->assertSee('53 min 16 s')
         ->assertSee('pedido 13,0 s · resultado 53 min 1 s · entrega 2,0 s')
@@ -1054,7 +1054,7 @@ it('separa pedido, espera pelo documento e repasse na consulta assíncrona já e
     $pedido->update(['correlacao' => []]);
     $historico = $service->temposAssincronos([$this->loteId])->get($this->loteId)->first();
     expect(array_column($historico->etapas, 'ms'))->toBe([13000, null, null]);
-    $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?lote='.$this->loteId)
         ->assertOk()->assertSee('pedido 13,0 s · resultado não medido');
 
     $pedido->update(['estado' => 'disponivel', 'concluido_em' => null]);
@@ -1067,7 +1067,7 @@ it('separa pedido, espera pelo documento e repasse na consulta assíncrona já e
     $pendente = $service->temposAssincronos([$this->loteId])->get($this->loteId)->first();
     expect($pendente->etapas[1]->ms)->toBe(1800000)->and($pendente->etapas[1]->em_andamento)->toBeTrue()
         ->and($pendente->etapas[2]->ms)->toBeNull();
-    $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?lote='.$this->loteId)
         // Correndo: o número é do início até agora (30 min 13 s) e anda na tela.
         ->assertOk()->assertSee('pedido 13,0 s · resultado em andamento')->assertSee('data-trilha-decorrido-ms="1813000"', false);
 
@@ -1077,7 +1077,7 @@ it('separa pedido, espera pelo documento e repasse na consulta assíncrona já e
     $payload['_fontes_meta']['cnd_federal'] = ['codigo' => 200, 'status' => 'sucesso'];
     $payload['cnd_federal'] = ['status' => 'REGULAR'];
     $resultado->update(['resultado_dados' => $payload]);
-    $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId.'&fonte=cnd_federal')
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?lote='.$this->loteId.'&fonte=cnd_federal')
         ->assertOk()->assertSee('13,0 s')->assertDontSee('inclui a espera da origem')->assertDontSee('data-tempo-etapa=', false);
 });
 
@@ -1091,7 +1091,7 @@ it('consulta que entrega na mesma execução mostra só processamento, inclusive
             $fonte => ['status' => 'REGULAR'], '_fontes_meta' => [$fonte => ['codigo' => 200, 'status' => 'sucesso']]],
     ]);
     expect(app(TrilhaConsultasService::class)->temposAssincronos([$this->loteId]))->toBeEmpty();
-    $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?lote='.$this->loteId)
         ->assertOk()->assertSee('8,0 s')->assertDontSee('inclui a espera da origem')
         ->assertDontSee('data-tempo-etapa=', false)->assertDontSee('data-trilha-decorrido-ms=', false);
 })->with(['cnd_federal', 'cnd_estadual', 'certidao_trf_direta', 'tjsp_primeiro_grau', 'cadastro']);
@@ -1104,7 +1104,7 @@ it('orçamento e recusa antes do ato não recebem três tempos de emissão', fun
         'estado' => $estado, 'correlacao' => $correlacao,
     ]);
     expect(app(TrilhaConsultasService::class)->temposAssincronos([$this->loteId]))->toBeEmpty();
-    $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?lote='.$this->loteId)
         ->assertOk()->assertDontSee('data-tempo-etapa=', false);
 })->with([
     'cotação' => ['orcamento', []], 'aguarda aceite' => ['aguarda_aprovacao', []],
@@ -1155,10 +1155,10 @@ it('Pesquisa Prévia mede protocolo, resposta e entrega diferida sem confundir o
     $tempo = $svc->temposAssincronos([$this->loteId])->get($this->loteId)->first();
     expect(array_column($tempo->etapas, 'ms'))->toBe([10000, 170000, 5000])
         ->and($svc->temposAssincronos([$this->loteId], 'cnd_federal'))->toBeEmpty();
-    $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId.'&fonte=cnd_federal')
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?lote='.$this->loteId.'&fonte=cnd_federal')
         ->assertOk()->assertDontSee('data-tempo-etapa=', false)->assertDontSee('inclui a espera da origem');
     // Sem recorte de fonte, a linha da pesquisa liga ao pedido dela pelo documento.
-    $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?lote='.$this->loteId)
         ->assertOk()->assertSee('pedido 10,0 s · resultado 2 min 50 s · entrega 5,0 s');
     $pedido->update(['referencia_id' => $this->participanteId + 10000]);
     $semRepasse = $svc->temposAssincronos([$this->loteId])->get($this->loteId)->first();
@@ -1187,7 +1187,7 @@ it('mostra quanto o pedido levou e quanto cada fonte demorou na origem', functio
     expect($lote->duracao_ms)->toBe(399000)
         ->and($linha->tempo_ms)->toBe(125000);
 
-    $this->actingAs($this->admin)->get('/app/admin/consultas')
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha')
         ->assertOk()
         ->assertSee('6 min 39 s')
         ->assertSee('2 min 5 s');
@@ -1222,7 +1222,7 @@ it('🔴 200 com só parte dos TRFs emitidos é PARCIAL, e a linha diz quais', f
         // Fonte sem partes não ganha coluna nova.
         ->and($linhas['cnd_federal']->partes)->toBe([]);
 
-    $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?lote='.$this->loteId)
         ->assertOk()
         ->assertSee('3 de 5 emitidas')
         ->assertSee('5 de 5 emitidas')
@@ -1255,7 +1255,7 @@ it('mostra o preço cobrado do cliente por fonte, e a primeira gravação vence'
         // Gravada sem `precosVenda` (lote de plano / histórico): não inventa preço.
         ->and($linhas['cnd_federal']->cobrado)->toBeNull();
 
-    $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)
+    $this->actingAs($this->admin)->get('/app/admin/consultas/trilha?lote='.$this->loteId)
         ->assertOk()
         ->assertSee('Cobrado')
         ->assertSee(\App\Support\Dinheiro::brl(1.5));

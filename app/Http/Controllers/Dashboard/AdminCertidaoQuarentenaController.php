@@ -6,8 +6,8 @@ use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\CertidaoEmailQuarentena;
 use App\Models\CertidaoPedido;
+use App\Services\Admin\FilasConsultasAdmin;
 use App\Services\Consultas\CertidaoPedidoService;
-use App\Services\Consultas\Inbox\CertidaoPdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -31,66 +31,16 @@ class AdminCertidaoQuarentenaController extends Controller
 
     public function __construct(private CertidaoPedidoService $pedidos) {}
 
-    public function index(Request $request)
+    public function index(Request $request, FilasConsultasAdmin $filas)
     {
         $view = 'autenticado.admin.certidoes-quarentena.index';
-        // A FILA é só o acionável: e-mail com PDF para conferir e casar. O resto abaixo.
-        $pendentes = CertidaoEmailQuarentena::acionaveis()
-            ->orderByDesc('recebido_em')->limit(100)->get();
-
-        $data = [
-            'pendentes' => $pendentes,
-            // Identidade LIDA do PDF (titular + código de validação). Sem isto a fila é ilegível:
-            // o assunto do CJF é o mesmo em todas as linhas e o remetente também, então o operador
-            // tinha de BAIXAR cada anexo para saber de quem era. A leitura é barata e a fila é
-            // pequena por construção (tela que deve viver vazia).
-            'identidades' => $pendentes->mapWithKeys(function (CertidaoEmailQuarentena $i) {
-                $leitura = $this->lerAnexo($i);
-
-                return [$i->id => [
-                    'titular' => $leitura?->titular() ?: '',
-                    'codigo' => $leitura?->codigoValidacao() ?: '',
-                    'classe' => $leitura?->classe(),
-                ]];
-            }),
-            // Legado: linhas gravadas antes da regra "sem anexo não vira fila". Ficam colapsadas,
-            // sem badge, com descarte em massa — não é trabalho, é limpeza.
-            'semAnexo' => CertidaoEmailQuarentena::semAnexoEmAberto()
-                ->orderByDesc('recebido_em')->limit(200)->get(),
-            'resolvidos' => CertidaoEmailQuarentena::whereNotNull('resolvido_em')
-                ->orderByDesc('resolvido_em')->limit(30)->get(),
-            // Pedidos abertos entrega=email que o operador pode casar manualmente, JÁ FILTRADOS
-            // pelo que cada PDF pode fechar (`compativeisCom`). Oferecer a lista inteira convidava a
-            // fechar um pedido de outro órgão com o documento errado.
-            'pedidosPorItem' => $pendentes->mapWithKeys(fn (CertidaoEmailQuarentena $i) => [
-                $i->id => CertidaoPedido::compativeisCom($i->tipoProvavel())
-                    ->orderByDesc('solicitado_em')->limit(200)
-                    ->get(['id', 'tipo', 'alvo_documento', 'user_id', 'solicitado_em']),
-            ]),
-            'motivos' => [
-                CertidaoEmailQuarentena::MOTIVO_REMETENTE => 'Remetente não permitido',
-                CertidaoEmailQuarentena::MOTIVO_SEM_MATCH => 'Sem pedido correspondente',
-                CertidaoEmailQuarentena::MOTIVO_AMBIGUO => 'Múltiplos pedidos possíveis',
-                CertidaoEmailQuarentena::MOTIVO_SEM_ANEXO => 'Sem PDF anexo',
-                CertidaoEmailQuarentena::MOTIVO_DUPLICATA => 'Cópia de certidão já entregue',
-            ],
-        ];
+        $data = $filas->certidoes();
 
         if ($this->isAjaxRequest($request)) {
             return response(view($view, $data)->render())->header('Content-Type', 'text/html');
         }
 
         return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
-    }
-
-    /** Lê o PDF anexo, ou null quando o ponteiro não tem arquivo (comprovante movido/expirado). */
-    private function lerAnexo(CertidaoEmailQuarentena $item): ?CertidaoPdf
-    {
-        if ($item->anexo_path === null || ! Storage::disk('local')->exists($item->anexo_path)) {
-            return null;
-        }
-
-        return CertidaoPdf::de((string) Storage::disk('local')->get($item->anexo_path));
     }
 
     /** Baixa o PDF anexo em quarentena para o operador conferir antes de casar/descartar. */
@@ -137,7 +87,7 @@ class AdminCertidaoQuarentenaController extends Controller
 
         $item->update(['resolvido_em' => now(), 'resolvido_pedido_id' => $pedido->id]);
 
-        return redirect()->route('app.admin.certidoes-quarentena.index')
+        return $this->voltarParaFila($request)
             ->with('ok', 'E-mail casado com o pedido e certidão finalizada.');
     }
 
@@ -147,21 +97,32 @@ class AdminCertidaoQuarentenaController extends Controller
      * São e-mails que a regra atual nem gravaria como pendentes; existiam antes dela. Descartar um
      * a um é trabalho inventado — e enquanto existirem, qualquer contagem "em aberto" mente.
      */
-    public function descartarSemAnexo()
+    public function descartarSemAnexo(Request $request)
     {
         $quantos = CertidaoEmailQuarentena::semAnexoEmAberto()->update(['resolvido_em' => now()]);
 
-        return redirect()->route('app.admin.certidoes-quarentena.index')
+        return $this->voltarParaFila($request)
             ->with('ok', $quantos.' e-mail(s) sem anexo arquivado(s).');
     }
 
     /** Descarta (spam/irrelevante): marca resolvido sem casar com pedido. */
-    public function descartar(CertidaoEmailQuarentena $item)
+    public function descartar(CertidaoEmailQuarentena $item, Request $request)
     {
         abort_if($item->resolvido_em !== null, 422, 'Este item já foi resolvido.');
         $item->update(['resolvido_em' => now()]);
 
-        return redirect()->route('app.admin.certidoes-quarentena.index')
+        return $this->voltarParaFila($request)
             ->with('ok', 'E-mail descartado da quarentena.');
+    }
+
+    private function voltarParaFila(Request $request): \Illuminate\Http\RedirectResponse
+    {
+        $tela = $request->input('_admin_tela');
+
+        return match ($tela) {
+            'hoje' => redirect()->route('app.admin.index', ['fila' => 'certidoes-quarentena']),
+            'consultas' => redirect()->route('app.admin.consultas', ['fila' => 'certidoes-quarentena']),
+            default => redirect()->route('app.admin.certidoes-quarentena.index'),
+        };
     }
 }

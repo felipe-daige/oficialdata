@@ -3,6 +3,7 @@
 namespace App\Services\Admin;
 
 use App\Models\CertidaoPedido;
+use App\Models\ConsultaLote;
 use App\Models\PesquisaPreviaPedido;
 use App\Services\Consultas\CaminhoDiretoResolver;
 use App\Services\Consultas\Contracts\FonteAtendimentoAssistido;
@@ -845,6 +846,11 @@ class TrilhaConsultasService
             $bind['lote'] = (int) $filtros['lote'];
         }
 
+        if (($filtros['origem'] ?? null) === ConsultaLote::ORIGEM_API) {
+            $where[] = 'l.origem = :origem';
+            $bind['origem'] = ConsultaLote::ORIGEM_API;
+        }
+
         $filtro = implode(' AND ', $where);
 
         $registros = DB::select("
@@ -1146,6 +1152,21 @@ class TrilhaConsultasService
             $where[] = 'x.codigo = :codigo';
             $bind['codigo'] = (int) $filtros['codigo'];
         }
+        if (($filtros['origem'] ?? null) === ConsultaLote::ORIGEM_API) {
+            $where[] = 'l.origem = :origem';
+            $bind['origem'] = ConsultaLote::ORIGEM_API;
+        }
+        // Recortes do admin novo (Hoje, 7 dias): instante UTC já calculado no PHP pelo dia de
+        // São Paulo, comparado com a criação do pedido, a mesma régua da contagem dos chips.
+        if (filled($filtros['desde'] ?? null)) {
+            $where[] = 'l.created_at >= :desde';
+            $bind['desde'] = (string) $filtros['desde'];
+        }
+        // "Com falha": só as fontes que falharam, temporária, permanente ou recusada.
+        if (! empty($filtros['falha'])) {
+            $where[] = "x.status IN ('fatal', 'retry', 'erro_participante')";
+        }
+
         if (filled($filtros['status'] ?? null)) {
             $where[] = 'x.status = :status';
             $bind['status'] = (string) $filtros['status'];
@@ -1168,8 +1189,9 @@ class TrilhaConsultasService
         if (filled($filtros['q'] ?? null)) {
             // Documento OU nome do alvo OU e-mail do dono. O documento é comparado só por dígito: o
             // operador cola o CNPJ formatado que o cliente mandou por e-mail, e o banco guarda cru.
-            $where[] = '(x.alvo_documento LIKE :qdoc OR x.alvo_nome ILIKE :qnome OR u.email ILIKE :qnome)';
-            $bind['qdoc'] = '%'.Documento::normalizar((string) $filtros['q']).'%';
+            $where[] = '(x.alvo_documento LIKE :qdoc OR x.alvo_nome ILIKE :qnome OR u.email ILIKE :qnome OR u.name ILIKE :qnome)';
+            $documento = Documento::normalizar((string) $filtros['q']);
+            $bind['qdoc'] = $documento === '' ? null : '%'.$documento.'%';
             $bind['qnome'] = '%'.$filtros['q'].'%';
         }
 
