@@ -9,7 +9,7 @@
     $iconeDaFila = [
         'qualificacoes' => 'estrela', 'pendencias-fontes' => 'alerta', 'fontes' => 'tela',
         'certidoes-quarentena' => 'doc', 'pendencias' => 'tarefa', 'movimentacao-rotulos' => 'lista',
-        'assistido' => 'equipe', 'credito' => 'carteira', 'cartorio' => 'cadeado', 'lgpd' => 'escudo',
+        'assistido' => 'equipe', 'credito' => 'carteira', 'lgpd' => 'escudo',
     ];
     $temBloqueante = collect($linhas)->contains('bloqueante', true);
 @endphp

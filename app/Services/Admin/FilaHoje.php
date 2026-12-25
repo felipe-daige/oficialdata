@@ -23,13 +23,14 @@ class FilaHoje
     ];
 
     /**
-     * Filas que só o ConsoleOperacao conta, na ordem da tela: [detalhe, bloqueante]. Bloqueia quem
-     * deixa alguém esperando; o bloqueio de cartório só informa que a nova venda do imóvel está barrada.
+     * Filas que só o ConsoleOperacao conta, na ordem da tela: [detalhe, bloqueante]. Todas deixam
+     * alguém esperando. O tipo `cartorio` fica de fora de propósito: é o registro de todo pedido do
+     * RI Digital dos últimos dias, guardado para recusar venda duplicada, e não pede ação. Contado
+     * aqui, deixaria uma linha e o número do menu acesos para sempre; ele vai para Consultas.
      */
     private const SO_NO_CONSOLE = [
         'assistido' => ['Certidão paga que a equipe protocola e entrega à mão', true],
         'credito' => ['Pedido pago parado por falta de crédito nosso no provedor', true],
-        'cartorio' => ['Pedido vigente barra a nova venda do mesmo imóvel', false],
         'lgpd' => ['Sócio pediu para sair da página pública do CNPJ', true],
     ];
 

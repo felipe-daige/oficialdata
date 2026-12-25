@@ -153,6 +153,27 @@ it('o número no menu é a quantidade de linhas da fila', function () {
     expect($rail[0])->toMatch('/<a\b[^>]*aria-current="page"[^>]*>(?:(?!<\/a>).)*Hoje\s*<span class="adm-n">2<\/span>/s');
 });
 
+it('pedido recente de cartório não vira linha nem conta no menu', function () {
+    // Registro de todo pedido do RI Digital, guardado para recusar venda duplicada: ninguém age nele.
+    \App\Models\CartorioDocumentoPedido::create([
+        'documento' => 'registradores_matricula', 'user_id' => User::factory()->create()->id,
+        'uf' => 'SP', 'municipio' => 'Taquaritinga', 'municipio_slug' => 'taquaritinga', 'cartorio' => 1,
+        'matricula' => '12345', 'origem' => \App\Models\CartorioDocumentoPedido::ORIGEM_PROTOCOLO,
+        'observado_em' => now()->subDay(),
+    ]);
+
+    expect(app(\App\Services\Admin\ConsoleOperacao::class)->contagens())->toHaveKey('cartorio')
+        ->and(app(\App\Services\Admin\FilaHoje::class)->linhas())->toBe([]);
+
+    $html = $this->actingAs(hojeAdmin())->get('/app/admin')->assertOk()
+        ->assertSee('Nada esperando você agora')
+        ->assertDontSee('Bloqueios de cartório')
+        ->getContent();
+
+    preg_match('/<nav class="adm-rail".*?<\/nav>/s', $html, $rail);
+    expect($rail[0])->not->toContain('adm-n');
+});
+
 it('clientes novos levam à ficha nova do dono', function () {
     [$dono] = hojeConta('Imobiliária Recente');
 
