@@ -225,8 +225,10 @@ window.estudioCasos = function ({
             ? `<div class="casoProxima"><span>Próxima Ação</span><b>${esc(texto(caso.tarefa))}</b></div>` : "";
         const rastro = (caso.fontes || []).slice(0, 3).map(fonte => {
             const familia = familias.familiaDaFonte(fonte, tipo, { historico: true });
+            // Fonte fora das famílias (listas de sanções, matrícula) não tem título próprio.
+            const assunto = familia === "localizar" ? "Contatos" : familia ? familias.titulo(familia) : "Consulta";
             return `<li><time datetime="${esc(fonte.data)}">${esc(day(fonte.data).slice(0, 5))}</time>
-                <span><b>${rotulo(familia === "localizar" ? "Contatos" : familias.titulo(familia))}:</b> ${esc(texto(fonte.resumo))}</span></li>`;
+                <span><b>${rotulo(assunto)}:</b> ${esc(texto(fonte.resumo))}</span></li>`;
         }).join("");
         const ficha = caso.ficha_id
             ? `<a class="casoVerFicha" href="#perfil/${Number(caso.ficha_id)}" aria-label="Ver Ficha de ${nome}">`

@@ -31,7 +31,7 @@ function exemplos() {
     }
     return [
         { id: 1, nome: "Cobrança", tarefa: "Avaliar a doação da matrícula 18.733", situacao: "novidade", pessoas: 1, ...pessoa(marina, [
-            fonte("cadastro_quod", endereco), fonte("pesquisa_previa_bens"), fonte("pgfn_devedores"),
+            fonte("cadastro_quod", endereco), fonte("ofac_sancoes"), fonte("pesquisa_previa_bens"), fonte("pgfn_devedores"),
             fonte("cadin_nacional", "Registro na Fazenda Nacional", 126), fonte("participacao_societaria", "Comercial Lima LTDA"),
         ], "Endereço Mais Recente") },
         { id: 2, nome: "Fornecedor", situacao: "novidade", pessoas: 3, ...pessoa(empresa, [
@@ -475,9 +475,9 @@ async function cenario(width, tema) {
     await linha(1).focus();
     await p.keyboard.press("/");
     await p.locator("#caseSearch:focus").waitFor();
-    // Dentro do campo, N, F e / são texto.
-    await p.keyboard.type("nf/");
-    assert.equal(await p.inputValue("#caseSearch"), "nf/");
+    // Dentro do campo, N, F, R e / são texto.
+    await p.keyboard.type("nfr/");
+    assert.equal(await p.inputValue("#caseSearch"), "nfr/");
     assert.equal(await p.locator("dialog[open] #alvoValor").count(), 0);
     assert.equal(new URL(p.url()).hash, "#casos");
     await p.fill("#caseSearch", "");
@@ -635,6 +635,8 @@ async function cenario(width, tema) {
     assert.equal(await previaDe(1).locator(".casoProxima b").innerText(), "Avaliar a doação da matrícula 18.733");
     assert.equal(await previaDe(1).locator(".casoRastro li").count(), 3);
     assert.match(await previaDe(1).locator(".casoRastro li").first().innerText(), /^\d\d\/\d\d\s+Contatos: /);
+    // Fonte fora das famílias (sanções) entra na prévia com o rótulo genérico.
+    assert.match(await previaDe(1).locator(".casoRastro li").nth(1).innerText(), /^\d\d\/\d\d\s+Consulta: Nada Consta/);
     await fonteMinima(".casoPrevia");
     for (const alvo of [verResumo(1), verFicha(1), quadro(1), linha(1).locator(".casoNome"), linha(1).locator(".casoEstado span"), selo(2)]) {
         const valor = await contraste(alvo);

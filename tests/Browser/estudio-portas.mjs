@@ -142,6 +142,14 @@ async function cenario(width, tema) {
     await alvo44(".rsmAbas a");
     const fora = await p.locator("#studioActions > *").evaluateAll(els => els.filter(el => el.getBoundingClientRect().right > innerWidth).length);
     assert.equal(fora, 0, "Ações do Quadro dentro da tela");
+    // Nome longo do caso no cabeçalho para em duas linhas.
+    assert.ok(await p.locator("#studioHeading .studioTitle").evaluate(el => {
+        const antes = el.textContent;
+        el.textContent = "Cobrança Marina Teles Andrade e Sócios da Comercial Lima";
+        const linhas = el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight);
+        el.textContent = antes;
+        return linhas <= 2.1;
+    }), "Título do Quadro passou de duas linhas");
     await print("quadro");
     await abas.getByRole("link", { name: "Resumo" }).click();
     await noResumo(1);

@@ -452,7 +452,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
             <div class="rsmPessoasAcoes rsmSemDocAcoes">
                 <button type="button" class="rsmBotao rsmPrimario" data-act="addCaseTarget" aria-haspopup="dialog">${ico("mais")}Adicionar ao Caso</button>
                 <button type="button" class="rsmBotao" data-act="attach" aria-haspopup="dialog">${ico("busca")}Escolher Ficha Existente</button>
-            </div></section>`;
+            </div><div class="rsmPessoasAcoes rsmSemDocAcoes" id="rsmLigacoesFalha" aria-live="polite"></div></section>`;
     }
 
     function desenhar(destino = area) {

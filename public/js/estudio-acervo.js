@@ -470,6 +470,7 @@ window.estudioAcervo = function ({
     // Pistas e pessoas do caso. O caso sem CPF ou CNPJ não tem a seção de Pistas.
     async function loadLinks(c) {
         $("#caseLinks")?.setAttribute("aria-busy", "true");
+        $("#rsmLigacoesFalha")?.replaceChildren();
         try {
             const data = await api("/resumo/" + c.id + "/ligacoes", {});
             if (caseData !== c) return;
@@ -493,8 +494,9 @@ window.estudioAcervo = function ({
         } catch (error) {
             if (caseData !== c) return;
             if (!c.fichas.length && !c.outros_alvos?.itens.length) $("#casePeople").innerHTML = empty("Nenhuma ficha salva ainda.");
-            const caixa = $("#caseLinks");
-            if (caixa) caixa.innerHTML = empty(error.message) + action("retryLinks", "Tentar novamente");
+            // Caso sem CPF ou CNPJ não tem a seção de Pistas: a falha aparece na conclusão.
+            const caixa = $("#caseLinks") || $("#rsmLigacoesFalha");
+            if (caixa) caixa.innerHTML = empty(error.message) + action("retryLinks", "Tentar de Novo");
         } finally {
             if (caseData === c) $("#caseLinks")?.removeAttribute("aria-busy");
         }

@@ -766,7 +766,7 @@ export function createProfile({
         profileHeader(0);
         // O caso de onde a pessoa veio; sem ele, o que o perfil resolveu; por último, o primeiro da lista.
         const casoDe = id => f.casos?.find(c => c.id === Number(id));
-        const casoAberto = casoDe(history.state?.caso) || casoDe(data.caso) || f.casos?.[0];
+        const casoAberto = casoDe(position?.caso) || casoDe(history.state?.caso) || casoDe(data.caso) || f.casos?.[0];
         el.innerHTML = `<div id="pfV4"><div class="vMain">
         <article class="vHero">
         <div class="vFlex"><span class="vAvatar" aria-hidden="true">${avatar}</span>
@@ -904,6 +904,7 @@ export function createProfile({
             };
         const capture = () => ({
             top: el.scrollTop,
+            caso: $("#pfCaso")?.value,
             draft: note.value !== (estado.nota ?? "") ? note.value : undefined,
             revision,
             term: find.value,

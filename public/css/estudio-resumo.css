@@ -506,6 +506,7 @@
 
 /* Pistas, Rastro do Caso e Anotações. */
 #odstudio .rsmPistas { display: flex; flex-direction: column; gap: 8px; }
+#odstudio .rsmSemDocAcoes:empty { display: none; }
 #odstudio .rsmPista {
     display: flex;
     flex-wrap: wrap;
