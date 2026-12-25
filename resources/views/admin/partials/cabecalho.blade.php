@@ -1,0 +1,36 @@
+{{--
+    Cabeçalho do admin: título e subtítulo da tela, busca de conta e troca de tema. No celular a
+    busca e o subtítulo saem e a faixa de atalhos (as sete abas, rolando na horizontal) entra.
+    A busca vai para a aba Clientes, então segue a rota que o MenuAdmin der a ela. Recebe $abas.
+--}}
+@php($abaClientes = collect($abas)->firstWhere('chave', 'clientes'))
+<header class="adm-cab">
+    <div class="adm-cab-titulos">
+        <h1>@yield('titulo', 'Admin')</h1>
+        @hasSection('subtitulo')
+            <p class="adm-cab-sub">@yield('subtitulo')</p>
+        @endif
+    </div>
+    <form class="adm-busca" role="search" method="get" action="{{ $abaClientes['href'] }}">
+        @include('admin.partials.icone', ['nome' => 'lupa', 'tamanho' => 18])
+        <input type="search" name="q" placeholder="Buscar conta, CPF, CNPJ ou e-mail" aria-label="Buscar conta, CPF, CNPJ ou e-mail" autocomplete="off">
+    </form>
+    <button type="button" class="adm-quadrado" data-tema aria-pressed="false" aria-label="Tema escuro" title="Tema escuro">
+        @include('admin.partials.icone', ['nome' => 'lua', 'tamanho' => 20])
+    </button>
+</header>
+<nav class="adm-atalhos" aria-label="Admin, atalhos">
+    @foreach ($abas as $item)
+        <a href="{{ $item['href'] }}" @if ($item['atual']) aria-current="page" @endif>
+            @include('admin.partials.icone', ['nome' => $item['icone'], 'tamanho' => 18])
+            {{ $item['rotulo'] }}
+            @if ($item['contagem'] > 0)
+                <span class="adm-n">{{ $item['contagem'] }}</span>
+            @endif
+        </a>
+    @endforeach
+    <a href="{{ route('app.investigacao.estudio.index') }}">
+        @include('admin.partials.icone', ['nome' => 'voltar', 'tamanho' => 18])
+        Voltar ao Estúdio
+    </a>
+</nav>
