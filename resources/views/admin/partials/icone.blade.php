@@ -27,6 +27,7 @@
         'menu' => '<path d="M4 6h16M4 12h16M4 18h16"/>',
         'doc' => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
         'x' => '<path d="M18 6 6 18M6 6l12 12"/>',
+        'whatsapp' => '<path d="M20.5 11.8a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.3-4.3A8.5 8.5 0 1 1 20.5 11.8Z"/>',
         'predio' => '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01"/>',
     ];
     $tamanhoIcone = (int) ($tamanho ?? 20);

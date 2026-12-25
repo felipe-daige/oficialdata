@@ -6,12 +6,27 @@ use App\Http\Controllers\Controller;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Services\Admin\AdminAcaoService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class AdminUsuarioAcaoController extends Controller
 {
     public function __construct(private AdminAcaoService $acoes) {}
+
+    /**
+     * Para onde a ação volta depois de aplicada. A ficha do cliente do admin novo
+     * (/app/admin/clientes/{dono}) abre o formulário numa gaveta e espera voltar para ela, também
+     * quando a ação é de um membro da equipe; de qualquer outro lugar segue a ficha antiga do usuário.
+     */
+    private function voltar(int $id): RedirectResponse
+    {
+        $anterior = url()->previous();
+
+        return str_starts_with($anterior, url('/app/admin/clientes').'/')
+            ? redirect($anterior)
+            : redirect("/app/admin/usuarios/{$id}");
+    }
 
     public function creditar(Request $request, int $id)
     {
@@ -45,7 +60,7 @@ class AdminUsuarioAcaoController extends Controller
             return back()->withErrors(['motivo' => $e->getMessage()]);
         }
 
-        return redirect("/app/admin/usuarios/{$id}")->with('status', 'Status de acesso atualizado.');
+        return $this->voltar($id)->with('status', 'Status de acesso atualizado.');
     }
 
     public function exigirCelular(Request $request, int $id)
@@ -54,7 +69,7 @@ class AdminUsuarioAcaoController extends Controller
         $alvo = User::findOrFail($id);
         $this->acoes->definirExigeCelular($request->user(), $alvo, $alvo->exige_celular_em === null, $dados['motivo']);
 
-        return redirect("/app/admin/usuarios/{$id}")->with('status', 'Exigência de celular atualizada.');
+        return $this->voltar($id)->with('status', 'Exigência de celular atualizada.');
     }
 
     public function suspeita(Request $request, int $id)
@@ -68,7 +83,7 @@ class AdminUsuarioAcaoController extends Controller
             return back()->withErrors(['motivo' => $e->getMessage()]);
         }
 
-        return redirect("/app/admin/usuarios/{$id}")->with('status', 'Marca de suspeita atualizada.');
+        return $this->voltar($id)->with('status', 'Marca de suspeita atualizada.');
     }
 
     public function confirmarCelular(Request $request, int $id)
@@ -76,7 +91,7 @@ class AdminUsuarioAcaoController extends Controller
         $dados = $request->validate(['motivo' => ['required', 'string', 'min:3', 'max:500']]);
         $this->acoes->confirmarCelularManual($request->user(), User::findOrFail($id), $dados['motivo']);
 
-        return redirect("/app/admin/usuarios/{$id}")->with('status', 'Celular marcado como confirmado.');
+        return $this->voltar($id)->with('status', 'Celular marcado como confirmado.');
     }
 
     public function admin(Request $request, int $id)
@@ -90,7 +105,7 @@ class AdminUsuarioAcaoController extends Controller
             return back()->withErrors(['motivo' => $e->getMessage()]);
         }
 
-        return redirect("/app/admin/usuarios/{$id}")->with('status', 'Permissão de admin atualizada.');
+        return $this->voltar($id)->with('status', 'Permissão de admin atualizada.');
     }
 
     public function marketing(Request $request, int $id)
@@ -104,7 +119,7 @@ class AdminUsuarioAcaoController extends Controller
             return back()->withErrors(['motivo' => $e->getMessage()]);
         }
 
-        return redirect("/app/admin/usuarios/{$id}")->with('status', 'Perfil de marketing atualizado.');
+        return $this->voltar($id)->with('status', 'Perfil de marketing atualizado.');
     }
 
     /**
@@ -124,7 +139,7 @@ class AdminUsuarioAcaoController extends Controller
             return back()->withErrors(['motivo' => $e->getMessage()]);
         }
 
-        return redirect("/app/admin/usuarios/{$id}")->with(
+        return $this->voltar($id)->with(
             'status',
             $liberado ? 'Acesso à API retirado. Os tokens da conta ficam dormentes.' : 'Acesso à API liberado para esta conta.',
         );
@@ -143,7 +158,7 @@ class AdminUsuarioAcaoController extends Controller
             return back()->withErrors(['motivo' => $e->getMessage()]);
         }
 
-        return redirect("/app/admin/usuarios/{$id}")->with('status',
+        return $this->voltar($id)->with('status',
             $liberado ? 'Clara retirada desta conta. As conversas ficam guardadas.' : 'Clara liberada para esta conta.');
     }
 
@@ -172,7 +187,7 @@ class AdminUsuarioAcaoController extends Controller
             return back()->withErrors(['motivo' => $e->getMessage()]);
         }
 
-        return redirect("/app/admin/usuarios/{$id}")->with(
+        return $this->voltar($id)->with(
             'status',
             'Fontes sensíveis atualizadas para esta conta.',
         );
@@ -234,7 +249,7 @@ class AdminUsuarioAcaoController extends Controller
             return back()->withErrors(['trial' => $e->getMessage()])->withInput();
         }
 
-        return redirect("/app/admin/usuarios/{$id}")->with('status', 'Trial atualizado.');
+        return $this->voltar($id)->with('status', 'Trial atualizado.');
     }
 
     public function impersonar(Request $request, int $id)

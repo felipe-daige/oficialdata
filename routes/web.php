@@ -1320,6 +1320,8 @@ Route::middleware([
             Route::get('/central', [\App\Http\Controllers\Dashboard\AdminAnalyticsController::class, 'index'])->name('central');
             // Clientes do admin novo: contas com busca, recortes e o funil da semana.
             Route::get('/clientes', \App\Http\Controllers\Admin\ClientesController::class)->name('clientes');
+            // Ficha do cliente, pelo id do usuário DONO (a linha de accounts só nasce no 1º acesso).
+            Route::get('/clientes/{user}', \App\Http\Controllers\Admin\ClienteController::class)->name('cliente')->whereNumber('user');
             Route::get('/analytics', [\App\Http\Controllers\Dashboard\AdminAnalyticsController::class, 'executivo'])->name('analytics');
             Route::get('/operacao', [\App\Http\Controllers\Dashboard\AdminConsoleController::class, 'operacao'])->name('operacao');
             Route::get('/sistema', [\App\Http\Controllers\Dashboard\AdminConsoleController::class, 'sistema'])->name('sistema');

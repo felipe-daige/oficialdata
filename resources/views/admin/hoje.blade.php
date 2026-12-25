@@ -18,13 +18,6 @@
 @section('subtitulo', $data)
 
 @section('conteudo')
-    @if (session('status'))
-        <p class="adm-aviso ok" role="status">{{ session('status') }}</p>
-    @endif
-    @if ($errors->any())
-        <p class="adm-aviso rs" role="alert">{{ $errors->first() }}</p>
-    @endif
-
     <div class="grade">
         <div class="col">
             <section class="bloco" aria-labelledby="hoje-fila">

@@ -69,8 +69,8 @@ class HojeController extends Controller
                 'criada' => (HoraBr::de($conta->created_at, 'd/m/Y') === $hojeBr
                     ? 'criada hoje'
                     : 'criada em '.HoraBr::de($conta->created_at, 'd/m')).' às '.HoraBr::de($conta->created_at, 'H:i'),
-                // Ficha nova do cliente (Entrega 1, Task 4), sempre pelo id do usuário dono.
-                'ficha' => url('/app/admin/clientes/'.$conta->owner_user_id),
+                // Ficha do cliente, sempre pelo id do usuário dono.
+                'ficha' => route('app.admin.cliente', $conta->owner_user_id),
             ]);
 
         $trials = isset($porChave['qualificacoes'])

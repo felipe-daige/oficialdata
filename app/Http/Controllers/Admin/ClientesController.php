@@ -74,8 +74,8 @@ class ClientesController extends Controller
                 'atividade' => $this->atividade($atividade[$conta->owner_user_id] ?? null, $agora),
                 'api' => $conta->api_liberada_em !== null,
                 'bloqueada' => $conta->owner->bloqueado_em !== null,
-                // Ficha nova do cliente (Entrega 1, Task 4), sempre pelo id do usuário dono.
-                'ficha' => url('/app/admin/clientes/'.$conta->owner_user_id),
+                // Ficha do cliente, sempre pelo id do usuário dono.
+                'ficha' => route('app.admin.cliente', $conta->owner_user_id),
             ];
         });
 
@@ -84,7 +84,7 @@ class ClientesController extends Controller
                 'nome' => trim($pessoa->name.' '.$pessoa->sobrenome),
                 'email' => $pessoa->email,
                 'cadastro' => HoraBr::de($pessoa->created_at, 'd/m/Y'),
-                'ficha' => url('/app/admin/clientes/'.$pessoa->id),
+                'ficha' => route('app.admin.cliente', $pessoa->id),
             ]);
 
         return view('admin.clientes', [

@@ -9,6 +9,7 @@
     erro de validação; só existe nesse retorno, então é o sinal mais novo e vence o da página),
     $gavetaAberta e ?gaveta=<id>.
     Seções: titulo, subtitulo, conteudo. Gavetas entram por push na pilha "gavetas".
+    O retorno das ações (status e erros do back()) sai no topo do conteúdo, em partials/avisos.
 --}}
 @php
     $abasAdmin = \App\Support\Admin\MenuAdmin::itens($aba ?? '');
@@ -37,6 +38,7 @@
     <div class="adm-principal">
         @include('admin.partials.cabecalho', ['abas' => $abasAdmin])
         <main class="adm-conteudo" id="conteudo">
+            @include('admin.partials.avisos')
             @yield('conteudo')
         </main>
     </div>

@@ -271,7 +271,7 @@ class ConsoleContas
             'pedidos' => DB::table('consulta_lotes')->where('user_id', $titular->id)->where('created_at', '>=', now()->subDays(30))->count(),
             'ultima' => DB::table('account_activity_logs')->where('account_id', $id)->max('created_at'),
             'assentos' => $this->accounts->seatsUsed($conta), 'inclusos' => $this->accounts->seatsIncluded($conta),
-            'ficha' => '/app/admin/usuarios/'.$titular->id,
+            'ficha' => route('app.admin.cliente', $titular->id),
             'trilha' => '/app/admin/consultas?user='.$titular->id.'&escopo=conta',
         ];
     }
