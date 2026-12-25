@@ -381,7 +381,7 @@ dialog.rd-modal-confirmar { width: min(480px, calc(100vw - 32px)); }
 .rd-mapa-uf--disponivel:hover .rd-mapa-contorno { stroke-width: 2.5; }
 .rd-mapa-uf--marcada .rd-mapa-contorno { fill: var(--ui-action-solido); stroke: var(--ui-action-solido); }
 .rd-mapa-uf--disponivel:focus-visible .rd-mapa-contorno { stroke: var(--ui-focus); stroke-width: 3.5; }
-.rd-mapa-rotulo text { fill: var(--ui-text-muted); font-family: var(--font-sans, Inter, system-ui, sans-serif); font-size: 20px; font-weight: 600; user-select: none; }
+.rd-mapa-rotulo text { fill: var(--ui-text-muted); font-family: var(--font-sans, Archivo, system-ui, sans-serif); font-size: 20px; font-weight: 600; user-select: none; }
 .rd-mapa-rotulo rect { fill: var(--ui-surface); stroke: var(--ui-border); vector-effect: non-scaling-stroke; }
 .rd-mapa-rotulo[data-rd-mapa-rotulo="SP"] { cursor: pointer; }
 .rd-mapa-rotulo[data-rd-mapa-rotulo="SP"] text { fill: var(--ui-tint-action-text); font-weight: 700; }

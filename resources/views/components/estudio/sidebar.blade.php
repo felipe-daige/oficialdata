@@ -2,7 +2,7 @@
 <button type="button" id="railShade" aria-label="Fechar menu" tabindex="-1"></button>
 <aside id="rail" aria-label="OficialData">
     <button id="brand" title="Expandir menu">
-        <img src="/binary_files/logo/oficialdata-symbol-white.png" alt="OficialData">
+        <img src="/binary_files/logo/oficialdata-simbolo-escuro.svg" alt="OficialData">
         <strong>OficialData</strong>
     </button>
     <button type="button" id="railPin" aria-label="Fixar menu" aria-pressed="false">

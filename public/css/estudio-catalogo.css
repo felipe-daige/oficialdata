@@ -16,7 +16,7 @@
   background: var(--fundo, var(--page));
   color: var(--tinta, var(--ink));
   font:
-    14px/1.42 Inter,
+    14px/1.42 Archivo,
     Arial,
     sans-serif;
   letter-spacing: -0.017em;

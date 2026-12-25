@@ -21,7 +21,7 @@
     border-radius: 999px;
     background: var(--selo-fundo);
     color: var(--selo-cor);
-    font: 500 14px/1 Inter, system-ui, sans-serif;
+    font: 500 14px/1 Archivo, system-ui, sans-serif;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.01em;
     white-space: nowrap;

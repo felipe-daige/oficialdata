@@ -77,15 +77,15 @@
         *, *::before, *::after { box-sizing: border-box; }
         body {
             margin: 0; background: var(--erro-fundo); color: var(--erro-texto);
-            font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+            font-family: 'Archivo', ui-sans-serif, system-ui, sans-serif;
             font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased;
         }
         .pagina { min-height: 100vh; min-height: 100svh; display: grid; align-items: center; padding: 48px 24px; }
         .wrap { width: 100%; max-width: 680px; margin: 0 auto; }
         .cabecalho { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; }
         .marca { display: inline-flex; align-items: center; gap: 10px; line-height: 1; }
-        .marca__simbolo { display: flex; width: 36px; height: 36px; align-items: center; justify-content: center; border-radius: 9px; background: #14294a; }
-        .marca__simbolo img { display: block; width: 30px; height: 30px; object-fit: contain; }
+        .marca__simbolo { display: flex; width: 36px; height: 36px; align-items: center; justify-content: center; color: var(--erro-texto); }
+        .marca__simbolo svg { display: block; width: 32px; height: 32px; }
         .tema { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--erro-borda); border-radius: 8px; background: var(--erro-superficie); color: var(--erro-suave); font: inherit; font-size: 14px; cursor: pointer; }
         .tema svg { width: 18px; height: 18px; }
         .tema:hover { background: var(--erro-apoio); }
@@ -139,7 +139,7 @@
             <div class="cabecalho">
                 <span class="marca" role="img" aria-label="OficialData">
                     <span class="marca__simbolo" aria-hidden="true">
-                        <img src="{{ asset('binary_files/logo/oficialdata-symbol-white.png') }}" alt="" width="30" height="30">
+                        <svg viewBox="4 4 40 40" width="32" height="32" focusable="false"><path fill="currentColor" fill-rule="evenodd" d="M14 4H34A10 10 0 0 1 44 14V34A10 10 0 0 1 34 44H14A10 10 0 0 1 4 34V14A10 10 0 0 1 14 4ZM19.5 21H28.5V38H19.5Z"/><circle cx="24" cy="13.5" r="5" fill="#BD7B00"/></svg>
                     </span>
                 </span>
                 <button type="button" class="tema" aria-label="Alternar tema claro e escuro" aria-pressed="false">

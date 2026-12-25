@@ -27,7 +27,7 @@
   --e-sx-num: #9A4A06;
   --e-sx-bool: #6A3FA6;
   --e-sx-com: #7E8F9B;
-  --e-sans: var(--font-sans, "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif);
+  --e-sans: var(--font-sans, "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif);
   --e-serif: "IBM Plex Serif", ui-serif, Georgia, serif;
   --e-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
