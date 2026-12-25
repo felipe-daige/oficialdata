@@ -105,7 +105,8 @@ final class MapaPropriedadeFonte extends FonteDadosInfoSimples implements FonteC
         $itens = [
             ['rotulo' => 'Número do CAR', 'valor' => $imovel['car'], 'mono' => true],
             ['rotulo' => 'Área do polígono', 'valor' => $this->area($imovel['area_calculada_ha'])],
-            ['rotulo' => 'Área informada pelo SICAR', 'valor' => $sicar === null ? 'Não informada' : number_format($sicar, 4, ',', '.').' ha'],
+            ['rotulo' => 'Área informada no CAR', 'valor' => $sicar === null ? 'Não informada' : number_format($sicar, 4, ',', '.').' ha'],
+            ['rotulo' => 'Polígono lido de', 'valor' => $imovel['fonte_poligono'] ?? 'SICAR'],
         ];
         if ($imovel['aviso_area'] !== null) {
             $itens[] = ['rotulo' => 'Diferença de área', 'valor' => number_format($imovel['diferenca_percentual'], 2, ',', '.').'%', 'nota' => $imovel['aviso_area']];
@@ -118,8 +119,15 @@ final class MapaPropriedadeFonte extends FonteDadosInfoSimples implements FonteC
             $secoes[] = $this->secaoPessoas($bloco['pessoas']);
         }
         foreach (ConsultaMapaRural::TEMAS as $tema => $titulo) {
-            $dados = $bloco['temas'][$tema];
+            // Resultado gravado antes de um tema existir não tem a chave: a ficha mostra o que há.
+            $dados = $bloco['temas'][$tema] ?? null;
+            if ($dados === null) {
+                continue;
+            }
             $linhas = $dados['faltantes'];
+            if (isset($dados['reserva'])) {
+                $linhas[] = $dados['reserva'];
+            }
             if ($tema === 'prodes') {
                 if ($dados['camadas_selecionadas'] !== []) {
                     $linhas[] = 'Camadas selecionadas: '.implode(', ', $dados['camadas_selecionadas']);
@@ -217,8 +225,14 @@ final class MapaPropriedadeFonte extends FonteDadosInfoSimples implements FonteC
         }
         foreach ([
             'nome' => 'Nome', 'numero' => 'Número', 'serie' => 'Série', 'codigo' => 'CAR', 'data' => 'Data',
+            'codigo_parcela' => 'Parcela', 'status' => 'Status', 'matricula' => 'Matrícula', 'cns' => 'CNS do cartório',
+            'transcricao' => 'Transcrição', 'data_registro' => 'Registro', 'codigo_incra' => 'Código Incra (SNCR)',
+            'natureza' => 'Natureza', 'codigo_sipra' => 'Código SIPRA', 'familias' => 'Famílias', 'municipio' => 'Município',
+            'data_obtencao' => 'Obtenção', 'data_titulacao' => 'Titulação',
+            'emissor' => 'Emissor', 'empreendimento' => 'Empreendimento', 'atividade' => 'Atividade',
+            'validade_inicio' => 'Válida de', 'validade_fim' => 'Válida até', 'car_autorizacao' => 'CAR da autorização',
             'processo' => 'Processo', 'situacao' => 'Situação', 'situacao_desmatamento' => 'Situação do desmatamento',
-            'infracao' => 'Infração', 'ato_criacao' => 'Ato de criação',
+            'infracao' => 'Infração', 'ato_criacao' => 'Ato de criação', 'esfera' => 'Esfera', 'gestor' => 'Gestor',
             'categoria' => 'Categoria', 'grupo' => 'Grupo', 'etnia' => 'Etnia', 'fase' => 'Fase', 'modalidade' => 'Modalidade',
             'ano' => 'Ano', 'classe' => 'Classe',
         ] as $campo => $rotulo) {
@@ -226,6 +240,9 @@ final class MapaPropriedadeFonte extends FonteDadosInfoSimples implements FonteC
             if ($valor !== null && $valor !== '') {
                 $partes[] = "$rotulo: $valor";
             }
+        }
+        if (isset($feicao['do_proprio_car'])) {
+            $partes[] = 'Do próprio CAR: '.($feicao['do_proprio_car'] ? 'sim' : 'não');
         }
         if (is_numeric($feicao['valor'] ?? null)) {
             $partes[] = 'Valor: R$ '.number_format((float) $feicao['valor'], 2, ',', '.');
@@ -261,12 +278,20 @@ final class MapaPropriedadeFonte extends FonteDadosInfoSimples implements FonteC
                         : 'não';
                     $resumo[$legenda] = $this->comCobertura($texto, isset($dados['recortes'][$ano]), $dados);
                 }
+                // Não casa polígono de autorização com ano de desmate: só avisa que existe.
+                if (($temas['supressao']['total'] ?? 0) > 0 && isset($dados['recortes'][2008])) {
+                    $resumo['Desmatamento após 22/07/2008 (PRODES 2009 em diante)'] .= ' · há autorização de supressão registrada no imóvel; confira as datas';
+                }
 
                 continue;
             }
 
             $total = $dados['total'];
             $texto = match (true) {
+                $tema === 'sigef' && $total === 0 => 'nenhuma parcela certificada tocando o imóvel',
+                $tema === 'sigef' => $this->resumoSigef($dados),
+                $tema === 'ucs' && $total > 0 => "sim ($total, ".$this->areaDaEstimativa($dados, $resolucao).$this->detalheUcs($dados).')',
+                $tema === 'supressao' && $total > 0 => "sim ($total".$this->detalheSupressao($dados).')',
                 $tema === 'cars' && ! empty($dados['abaixo_resolucao']) => $total.' ('.$this->areaDaEstimativa($dados, $resolucao).')',
                 $tema === 'cars' => (string) $total,
                 $total === 0 => 'não',
@@ -280,6 +305,45 @@ final class MapaPropriedadeFonte extends FonteDadosInfoSimples implements FonteC
         }
 
         return $resumo;
+    }
+
+    private function resumoSigef(array $dados): string
+    {
+        $matriculas = array_values(array_unique(array_filter(array_column($dados['feicoes'], 'matricula'))));
+        $cns = array_values(array_unique(array_filter(array_column($dados['feicoes'], 'cns'))));
+        $partes = [$dados['total'].' parcela(s)'];
+        if ($matriculas !== []) {
+            $partes[] = (count($matriculas) > 1 ? 'matrículas ' : 'matrícula ').$this->lista($matriculas);
+        }
+        if ($cns !== []) {
+            $partes[] = 'CNS '.$this->lista($cns);
+        }
+
+        return 'sim ('.implode('; ', $partes).')';
+    }
+
+    private function detalheUcs(array $dados): string
+    {
+        $esferas = array_values(array_unique(array_filter(array_map(
+            fn ($f) => isset($f['esfera']) ? mb_strtolower((string) $f['esfera']) : null,
+            $dados['feicoes'],
+        ))));
+        $integral = array_filter($dados['feicoes'], fn ($f) => str_contains(mb_strtolower((string) ($f['grupo'] ?? '')), 'integral')
+            || strtoupper((string) ($f['grupo'] ?? '')) === 'PI');
+
+        return ($esferas === [] ? '' : '; '.$this->lista($esferas)).($integral === [] ? '' : '; proteção integral');
+    }
+
+    private function detalheSupressao(array $dados): string
+    {
+        $proprias = count(array_filter($dados['feicoes'], fn ($f) => ! empty($f['do_proprio_car'])));
+
+        return $proprias > 0 ? "; $proprias do próprio CAR" : '';
+    }
+
+    private function lista(array $itens): string
+    {
+        return count($itens) > 1 ? implode(', ', array_slice($itens, 0, -1)).' e '.end($itens) : (string) ($itens[0] ?? '');
     }
 
     private function resumoPessoas(array $pessoas): string

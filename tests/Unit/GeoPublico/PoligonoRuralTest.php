@@ -31,6 +31,15 @@ it('soma parcelas separadas, subtrai buracos e lê os anéis ArcGIS', function (
         ->and($imovel->toca($tocaBorda))->toBeTrue();
 });
 
+it('ignora anel ArcGIS que colapsa em segmento, mas recusa anel aberto de verdade', function () {
+    // Cópia do CAR no Ibama, 24/12/2026: anel válido seguido de anéis de 2 pontos.
+    $externo = array_reverse(retanguloRural(0, 0, 0.01, 0.01));
+    $imovel = Poligono::deArcGis([$externo, [[0.003, 0.003], [0.003, 0.003]], [[0.004, 0.004], [0.005, 0.005]]]);
+    expect($imovel->areaHa())->toBeGreaterThan(122.4)->toBeLessThan(124.9)
+        ->and(fn () => Poligono::deArcGis([$externo, [[0.001, 0.001], [0.002, 0.001], [0.002, 0.002]]]))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => Poligono::deArcGis([[[0.001, 0.001], [0.001, 0.001]]]))->toThrow(InvalidArgumentException::class);
+});
+
 it('serializa uma feição com até 200 vértices sem perder o envelope', function () {
     $anel = [];
     for ($i = 0; $i < 600; $i++) {

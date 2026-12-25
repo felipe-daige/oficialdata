@@ -3,6 +3,7 @@
 use App\Services\Consultas\Geo\LeitorArcGis;
 use App\Services\Consultas\Geo\LeitorWfs;
 use App\Services\Consultas\Geo\LeitorWmsPonto;
+use App\Services\Consultas\Geo\OrcamentoGeo;
 use App\Services\Consultas\Geo\OrigemIndisponivel;
 use App\Services\Consultas\Geo\Poligono;
 use Illuminate\Support\Facades\Http;
@@ -56,7 +57,9 @@ it('pagina o ArcGIS e só usa query inclusive no POST espacial', function () {
     $leitor = new LeitorArcGis($this->camada + ['tipo' => 'arcgis']);
     expect($leitor->porDocumento('89.096.457/0001-55'))->toHaveCount(2)
         ->and($leitor->porPoligono($this->poligono))->toHaveCount(1);
-    Http::assertSent(fn ($r) => $r['resultOffset'] == 2 && str_contains($r['where'], '89096457000155') && str_contains($r['where'], '89.096.457/0001-55'));
+    $ultimo = max(array_column(array_column(amostraGeo('slc')['features'], 'attributes'), 'objectid'));
+    Http::assertSent(fn ($r) => str_ends_with($r['where'] ?? '', "AND (objectid>$ultimo)") && $r['orderByFields'] === 'objectid'
+        && str_contains($r['where'], '89096457000155') && str_contains($r['where'], '89.096.457/0001-55') && ! isset($r['resultOffset']));
     Http::assertSent(fn ($r) => $r->method() === 'POST' && $r->url() === 'https://geo.test/query' && ($r['geometryType'] ?? null) === 'esriGeometryPolygon' && $r['spatialRel'] === 'esriSpatialRelIntersects');
 });
 
@@ -96,6 +99,19 @@ it('interrompe uma paginação travada para não duplicar o total', function () 
     $leitor = new LeitorArcGis($this->camada + ['tipo' => 'arcgis']);
     expect(fn () => $leitor->porDocumento('12345678901'))->toThrow(OrigemIndisponivel::class);
     Http::assertSentCount(2);
+});
+
+it('não repete feição quando o servidor devolve menos que a página e avisa que há mais', function () {
+    // PAMGIA, 24/12/2026: 94 de 100 na primeira página; a segunda começa no objectid seguinte.
+    $feicao = fn (int $id) => ['attributes' => ['objectid' => $id], 'geometry' => ['rings' => [[[0, 0], [0, 1], [1, 1], [0, 0]]]]];
+    Http::fakeSequence()
+        ->push(['features' => array_map($feicao, range(1, 94)), 'exceededTransferLimit' => true])
+        ->push(['features' => array_map($feicao, range(101, 178))]);
+    $leitor = new LeitorArcGis($this->camada + ['tipo' => 'arcgis', 'filtro' => "flg_ativo='t'"], new OrcamentoGeo(5, 60));
+    $ids = array_map(fn ($f) => $f['attributes']['objectid'], $leitor->porPoligono($this->poligono));
+    expect($ids)->toHaveCount(172)->and(array_unique($ids))->toHaveCount(172);
+    Http::assertSent(fn ($r) => ($r['where'] ?? null) === "flg_ativo='t'");
+    Http::assertSent(fn ($r) => ($r['where'] ?? null) === "(flg_ativo='t') AND (objectid>94)");
 });
 
 it('verifica o ponto dentro da área em EPSG:4326 e rejeita injeção no documento', function () {

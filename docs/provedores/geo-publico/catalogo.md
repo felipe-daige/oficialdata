@@ -27,5 +27,20 @@ padrão R$ 4,90. A liberação do mapa depende da prova real.
 | Funai | `Funai:tis_poligonais` | WMS |
 | [TerraBrasilis](https://terrabrasilis.dpi.inpe.br/geoserver/ows) | `prodes-<bioma>:yearly_deforestation` em seis biomas | WFS |
 | [SICAR](../sicar/README.md) | `sicar:sicar_imoveis_<uf>` nas 27 UFs | WFS |
+| Ibama (PAMGIA) | cópia do CAR `CAR_NACIONAL`, uma camada por UF | ArcGIS REST |
+| [Incra](https://geoportal.incra.gov.br/geoserver/ows) | `geonode:sigef_geo` | WFS |
+| [MMA](https://geoservicos.inde.gov.br/geoserver/MMA/ows) | `MMA:cnuc_26_07_31` | WFS |
+| Ibama (PAMGIA) | `lim_assentamentos_incra_a`, `lim_quilombos_incra_a` | ArcGIS REST |
+| [IBGE](https://geoservicos.ibge.gov.br/geoserver/ows) | `CGMAT:qg_2022_620_territorioquilombola__v02` | WFS |
+| Ibama (PAMGIA) | `sinaflor_proj_externo_merge_a` | ArcGIS REST |
 
 Os atributos por camada ficam em [camadas_geo.php](../../../config/camadas_geo.php).
+
+## Avaliadas e fora do mapa (24/12/2026)
+
+| Candidata | Motivo |
+|---|---|
+| MapBiomas Monitor do Crédito Rural | API aberta por coordenada (`car=` limitado a 10), licença de uso comercial não confirmada |
+| BCB SICOR | 403 do firewall para o servidor; não há consulta pública de tomador por CPF |
+| Ibama ADA | sem polígono e com login |
+| ITR/CAFIR | não há camada pública |
