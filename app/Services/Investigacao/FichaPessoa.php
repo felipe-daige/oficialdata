@@ -3,6 +3,7 @@
 namespace App\Services\Investigacao;
 
 use App\Models\ConsultaResultado;
+use App\Models\Pessoa;
 use App\Services\Consultas\CaminhoDiretoResolver;
 use App\Services\Consultas\ResultadoDetalhePresenter;
 use App\Support\DataBr;
@@ -46,15 +47,13 @@ class FichaPessoa
     public function paraDocumento(int $userId, string $documento, bool $comIndicadores = false, bool $comBlocos = false): array
     {
         $documento = Documento::normalizar($documento) ?? '';
+        $pessoa = Pessoa::where('user_id', $userId)->where('documento', $documento)->value('id');
         $resultados = ConsultaResultado::with('lote:id,user_id,fontes_selecionadas')
             ->whereHas('lote', fn ($q) => $q->where('user_id', $userId))
-            ->where(function ($q) use ($userId, $documento) {
-                $q->whereHas('cliente', fn ($alvo) => $alvo->where('user_id', $userId)
-                    ->whereRaw(Documento::sqlChave('documento').' = ?', [$documento]))
-                    ->orWhereHas('participante', fn ($alvo) => $alvo->where('user_id', $userId)
-                        ->whereRaw(Documento::sqlChave('documento').' = ?', [$documento]))
-                    ->orWhere(fn ($orfaos) => $orfaos->orfaos()
-                        ->whereRaw(Documento::sqlChave('alvo_documento').' = ?', [$documento]));
+            ->where(function ($q) use ($pessoa, $documento) {
+                $q->where(fn ($orfaos) => $orfaos->orfaos()
+                    ->whereRaw(Documento::sqlChave('alvo_documento').' = ?', [$documento]))
+                    ->when($pessoa, fn ($w) => $w->orWhere('pessoa_id', $pessoa));
             })
             ->orderByDesc('consultado_em')->orderByDesc('id')->get();
 

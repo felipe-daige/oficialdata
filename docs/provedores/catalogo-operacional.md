@@ -53,7 +53,7 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `obito` | [directdata](directdata/catalogo-operacional.md) | `directdata` | fora da vitrine |
 | `obito_parentescos` | [directdata](directdata/catalogo-operacional.md) | `directdata` | fora da vitrine |
 | `vinculos_societarios` | [directdata](directdata/catalogo-operacional.md) | `directdata` | fora da vitrine |
-| `ambiental_documento` | [Ibama e ICMBio](geo-publico/catalogo.md) | `geo_publico` | PF, PJ (fechada) |
+| `ambiental_documento` | [Ibama e ICMBio](geo-publico/catalogo.md) | `geo_publico` | PF, PJ |
 | `ibama_autuacoes` | [ibama](ibama/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `ibama_debitos` | [ibama](ibama/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `ibama_embargos` | [ibama](ibama/catalogo-operacional.md) | `infosimples` | PF, PJ |
@@ -146,6 +146,7 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `siam_processos` | [semad-mg](semad-mg/catalogo-operacional.md) | `siam` | PF, PJ |
 | `sivisa_sp` | [ses-sp](ses-sp/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `car_demonstrativo` | [sicar](sicar/catalogo-operacional.md) | `sicar_demonstrativo` | PF, PJ |
+| `mapa_propriedade` | [SICAR e camadas ambientais](geo-publico/catalogo.md) | `geo_publico` | PF, PJ com CAR (fechada) |
 | `car_imovel` | [sicar](sicar/catalogo-operacional.md) | `sicar_wfs` | PF, PJ |
 | `busca_cpf_por_nome` | [skynet](skynet/catalogo-operacional.md) | `skynet` | PF, PJ |
 | `confirmacao_veicular` | [skynet](skynet/catalogo-operacional.md) | `skynet` | PF, PJ |

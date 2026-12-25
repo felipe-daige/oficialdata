@@ -44,3 +44,51 @@ separa os registros por estabelecimento na apresentação.
 - Na raiz, o INDE devolveu `Request Rejected` ao `LIKE`; trocado por `strStartsWith`,
   conferido por curl no mesmo servidor (prefixo com e sem máscara). Fonte aberta no mesmo PR.
 
+## 24/12/2026, mapa por CAR, sondas públicas gratuitas
+
+- O SICAR/BA respondeu HTTP 302 com `Location: manutencao`. A fixture `mapa-sicar-sintetico.json`
+  usa um CAR fictício e um retângulo que inclui a coordenada do embargo em Jaborandi/BA.
+- POST com `FILTER` GML `Intersects` na camada de embargos do ICMBio respondeu uma coleção
+  JSON vazia válida em 0,21 s. A amostra foi guardada sem documentos pessoais.
+- A leitura espacial do ArcGIS Ibama trouxe o polígono do TAD `8FLSO6L2` preservado na
+  fixture. A requisição só selecionou os atributos do termo, sem CPF ou CNPJ.
+- POST com `Intersects` no PRODES Cerrado retornou HTTP 200 em 1,38 s. A fixture é a
+  primeira feição, de 2012, com o total do envelope reduzido à amostra. O GetCapabilities
+  e os esquemas confirmaram os extents e `image_date` das seis camadas.
+- O cenário de Jaborandi usa 34 chamadas simuladas, com 3 camadas PRODES e 25 pontos
+  Funai. A mediana de sete execuções locais com HTTP simulado foi de 32 ms, incluindo
+  normalização. O tempo ponta a ponta em rede depende do retorno do SICAR e da prova real.
+
+## 24/12/2026, prova real do mapa reportada pela equipe
+
+A equipe confirmou os cruzamentos com embargos, autos, PRODES, unidades de conservação e
+terras indígenas. A revisão local cobre os anos dos recortes e a resolução da grade quando
+uma feição confirmada não cobre pontos de amostra. A fonte segue fechada.
+
+## 24/12/2026, mapa v2 com o código da worktree contra as origens reais, R$ 0
+
+SICAR/BA ainda em manutenção; o polígono saiu da cópia do CAR no Ibama nos dois CARs públicos.
+
+- `BA-2917359-1E24...` (Jaborandi): versão vigente de 06/2026, 25.111 ha calculados contra
+  25.002,6 ha informados. 1 embargo e 3 autos da SLC, 8 parcelas do SIGEF (7 matrículas, CNS
+  00.756-7 e 00.820-1, Piratini I e II na matrícula 5187), PRODES 2009 em diante cerca de
+  15.360 ha, 5 CARs sobrepostos, sem UC, TI, assentamento, quilombola ou supressão. 28 chamadas
+  em 8,2 s.
+- `BA-2917359-78A2...`: versão de 05/2026, 7 parcelas do SIGEF, PRODES 2009 em diante cerca de
+  553 ha, 8 CARs sobrepostos. 26 chamadas em 7,1 s.
+- Defeitos achados e corrigidos antes do PR: `ultimo_valido=1` sem CAST dá 400; `flg_ativo='t'`
+  sozinho repetia o mesmo CAR 3 vezes; o `resultOffset` do PAMGIA repetia feições; anéis de 2
+  pontos derrubavam o tema de CARs vizinhos. Prova em produção pendente do deploy.
+
+## 24/12/2026, mapa v2 em produção (40bbf8729), R$ 0
+
+Tinker no `oficialdata-app-1`, `GeoPublicoProvider` com `ambiental/mapa`, `billable` falso e
+preço 0 nas duas. SICAR/BA ainda em manutenção; polígono pela cópia do CAR no Ibama.
+
+- `BA-2917359-1E24...`: sucesso completo, 12 fichas, 28 chamadas em 10,6 s. Mesmo resumo da
+  prova com o código da worktree: 1 embargo, 3 autos, 1 pessoa (SLC), 8 parcelas do SIGEF,
+  PRODES 2009 em diante cerca de 15.360 ha, 5 CARs sobrepostos.
+- `BA-2917359-78A2...`: sucesso completo, 12 fichas, 26 chamadas em 8,9 s. 7 parcelas do SIGEF,
+  PRODES 2009 em diante cerca de 553 ha, 8 CARs sobrepostos.
+
+Fonte liberada no PR seguinte.

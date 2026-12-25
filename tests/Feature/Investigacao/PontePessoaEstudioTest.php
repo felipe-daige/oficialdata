@@ -130,7 +130,9 @@ it('cota sem cadastrar e só confirma as pessoas do lote uma vez, na ordem apres
         ->assertJsonCount(2, 'encontrados')->assertJsonPath('encontrados.0.pessoa_id', $this->pessoaId)
         ->assertJsonPath('encontrados.1.nome', 'Exemplo')->assertJsonPath('encontrados.1.documento', '11222333000181')->json();
     $this->postJson(PONTE_ESTUDIO, $pedido)->assertOk()->assertExactJson($retorno);
-    $this->assertDatabaseCount('pessoas', 2);
+    // As duas fichas e o cadastro da conta (CPF do dono) que passou a ser dono dos participantes.
+    $this->assertDatabaseCount('pessoas', 3);
+    $this->assertDatabaseHas('pessoas', ['user_id' => $this->dono->id, 'documento' => '11144477735', 'propria' => true]);
     $this->assertDatabaseCount('participantes', 2);
     $this->assertDatabaseCount('consulta_lotes', 0);
 });

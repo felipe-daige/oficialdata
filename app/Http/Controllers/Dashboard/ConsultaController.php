@@ -2039,6 +2039,7 @@ class ConsultaController extends Controller
             $descontoTotal = round($preco['desconto_reais'] * $validated['quantidade'], 2);
             $abatimentoPreconsultas = 0.0;
             $estimado = $catalogo->temPrecoDinamico($fontesPreview);
+            $alvosGratis = \App\Services\Consultas\ExecutarLoteAvulsoService::temFonteGratis($preco) ? (int) $validated['quantidade'] : 0;
         } else {
             // SOMA por alvo, como `executarFontes` debita: dois imóveis em municípios diferentes
             // têm emolumentos diferentes, e multiplicar o primeiro por N cobraria o cartório errado.
@@ -2057,6 +2058,9 @@ class ConsultaController extends Controller
                 (string) ($validated['tab_id'] ?? ''),
             ));
             $pisoBuscaAplicado = $porAlvo->contains(fn ($p) => (bool) ($p['piso_busca_aplicado'] ?? false));
+            // Lote misto: os alvos com fonte grátis contam nas grátis do dia, como no executor. Lido
+            // antes da cota, que também zera a célula.
+            $alvosGratis = $porAlvo->filter(\App\Services\Consultas\ExecutarLoteAvulsoService::temFonteGratis(...))->count();
 
             // Cota do plano (fix #1, 2026-09-30): a MESMA leitura do débito
             // (`ExecutarLoteAvulsoService::aplicarFranquia`, que só LÊ a cota via
@@ -2225,11 +2229,14 @@ class ConsultaController extends Controller
             // valor"). Recarga mínima e quem pode recarregar: só o dono põe saldo na conta.
             'recarga_minima_reais' => $this->pricingCatalogService->getMinimumDeposit(),
             'pode_recarregar' => $user->accountOwner()->id === $user->id,
-            // Seleção sem custo passa pelo cap de gratuitas, não pelo saldo — devolvido aqui pra
-            // a tela avisar ANTES do submit, em vez de o usuário levar 402 ao executar.
-            'cap_gratuito' => $custoTotal <= 0 && $abatimentoPreconsultas <= 0
-                ? $this->pricingCatalogService->gratuitoCapStatus($user, (int) $validated['quantidade'])
-                : null,
+            // Grátis do dia, devolvido aqui para a tela avisar ANTES do envio, em vez de o usuário
+            // levar 402 ao executar. Seleção sem custo conta todos os alvos; lote misto conta os
+            // alvos com fonte grátis, a mesma conta do `ExecutarLoteAvulsoService`.
+            'cap_gratuito' => match (true) {
+                $custoTotal <= 0 && $abatimentoPreconsultas <= 0 => $this->pricingCatalogService->gratuitoCapStatus($user, (int) $validated['quantidade']),
+                $custoTotal > 0 && $alvosGratis > 0 => $this->pricingCatalogService->gratuitoCapStatus($user, $alvosGratis),
+                default => null,
+            },
             // O segundo número da etapa 3: "hoje R$ X · depois R$ Y a cada N dias".
             'monitoravel' => [
                 'custo_ciclo_reais' => round($cicloTotal, 2),

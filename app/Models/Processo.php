@@ -511,6 +511,8 @@ class Processo extends Model
      * ver `AgendaPrazos::comParte`.)
      *
      * Método no modelo porque três telas já resolviam isto inline com o mesmo `instanceof`.
+     *
+     * Sem cadastro, o nome é o da ficha (`pessoa`).
      */
     public function nomeDaParte(): string
     {
@@ -518,12 +520,17 @@ class Processo extends Model
 
         return $parte instanceof Cliente
             ? $parte->nomeExibicao()
-            : trim((string) ($parte?->razao_social ?? ''));
+            : trim((string) ($parte ? $parte->razao_social : $this->pessoa?->nome));
     }
 
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function pessoa(): BelongsTo
+    {
+        return $this->belongsTo(Pessoa::class);
     }
 
     public function participante(): BelongsTo

@@ -5,6 +5,11 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [ ] 24/12/2026 | Pessoa ficha única, etapas 4 e 5 (na 4 os escritores gravam só a pessoa e os gatilhos de [`pessoas`](plataforma/schema.md#investigação) saem, e corrigir documento move as linhas do cadastro para a ficha nova (operação explícita); na 5 saem Clientes, Participantes e o código antigo): esperam o Estúdio aberto a todos.
+- [x] 24/12/2026 | [Mapa rural v2](provedores/geo-publico/README.md#mapa-da-propriedade): polígono pela cópia do CAR no Ibama quando o SICAR cai, parcelas do SIGEF com matrícula, UCs das três esferas, assentamentos, quilombolas e supressão. Fonte segue fechada.
+- [x] 24/12/2026 | [Pessoas com embargo ou auto dentro do imóvel](provedores/geo-publico/README.md#pessoas-com-embargo-ou-auto-dentro-do-imóvel) no mapa rural: nome, CNPJ pela raiz ou CPF mascarado, contagens, data e valor dos autos. Fonte segue fechada.
+- [x] 24/12/2026 | [Ajustes no mapa rural após a prova real](provedores/geo-publico/README.md#mapa-da-propriedade) com recortes pelo ano PRODES e indicação da resolução de sobreposição.
+- [x] 24/12/2026 | [Mapa da propriedade rural pelo CAR](provedores/geo-publico/README.md#mapa-da-propriedade) com cruzamentos ambientais, áreas estimadas e fonte fechada até a prova real.
 - [x] 24/12/2026 | [Mapas públicos e consulta ambiental por documento](provedores/geo-publico/README.md) com abrangência por raiz ou estabelecimento e fonte fechada até a prova real.
 - [x] 24/12/2026 | [Garantia-Safra](provedores/cgu/README.md#garantia-safra) por CPF ou NIS na CGU, com totais parciais identificados e ausência por tipo de documento. Fonte fechada até a prova real por CPF.
 - [x] 24/12/2026 | [Início sem partículas na faixa](produtos/investigacao/README.md#início): título e barra centrados; a busca que acende os atalhos fica.

@@ -11,11 +11,11 @@ use InvalidArgumentException;
 
 abstract class LeitorGeo
 {
-    public function __construct(protected readonly array $camada) {}
+    public function __construct(protected readonly array $camada, protected readonly ?OrcamentoGeo $orcamento = null) {}
 
-    private static function http(string $url): PendingRequest
+    private static function http(string $url, float $timeout): PendingRequest
     {
-        $http = Http::timeout((int) config('consultas.providers.geo_publico.timeout', 20))
+        $http = Http::timeout($timeout)->connectTimeout(min(10.0, $timeout))
             ->withoutRedirecting()->acceptJson();
 
         return $http->withOptions(self::opcoesTls($url));
@@ -34,7 +34,11 @@ abstract class LeitorGeo
     protected function ler(array $params, bool $post = false): array
     {
         $url = $this->camada['url'];
-        $http = self::http($url);
+        $timeout = max(0.001, (float) config('consultas.providers.geo_publico.timeout', 20));
+        if ($this->orcamento !== null) {
+            $timeout = min($timeout, $this->orcamento->iniciarChamada());
+        }
+        $http = self::http($url, $timeout);
         try {
             $resposta = $post ? $http->asForm()->post($url, $params) : $http->get($url, $params);
         } catch (ConnectionException|TransferException) {

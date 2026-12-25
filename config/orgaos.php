@@ -893,6 +893,7 @@ return [
         'cade_processos' => 'cade',
         'carf_processo' => 'carf',
         'comprot_processo' => 'ministerio_fazenda',
+        'mapa_propriedade' => 'sicar',
         'car_imovel' => 'sicar',
         'car_demonstrativo' => 'sicar',
         'sivisa_sp' => 'ses_sp',

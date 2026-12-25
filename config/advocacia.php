@@ -4,6 +4,8 @@
 // validados em smoke real. São públicas por padrão; o admin ainda pode ocultá-las em
 // `fonte_precos.ativo=false`, e o gate global InfoSimples continua obrigatório.
 $fontesPublicasValidadas = [
+    // Mapa da propriedade rural: provada em produção em 24/12/2026, R$ 0 (docs/provedores/geo-publico/smokes.md).
+    'mapa_propriedade',
     // Embargos e autos ambientais: provada em produção em 24/12/2026, R$ 0 (docs/provedores/geo-publico/smokes.md).
     'ambiental_documento',
     // Garantia-Safra: provada em produção em 24/12/2026, R$ 0 (docs/provedores/cgu/smokes.md).
@@ -2050,6 +2052,7 @@ return [
         // do IPTU chegam pela API de documentos (`DocumentosApi`), que monta o alvo inteiro.
         'cib_imovel' => ['cib'],
         'nirf_imovel' => ['nirf'],
+        'mapa_propriedade' => ['car'],
         'car_imovel' => ['car'],
         // Demonstrativo e ONR entram pelo MESMO número do CAR — campo já existe na tela.
         'car_demonstrativo' => ['car'],
@@ -2590,6 +2593,7 @@ return [
         // extrajudicial (cartório), e a prefeitura responde pelo imóvel urbano.
         'sigef_parcelas' => 'federal',
         'sigef_detalhes_parcela' => 'federal',
+        'mapa_propriedade' => 'federal',
         'car_imovel' => 'federal',
         'cafir_imovel' => 'federal',
         'cib_imovel' => 'federal',
@@ -4771,6 +4775,7 @@ return [
         ],
         // Vertical rural — classes escritas em 2026-07-28 a partir da doc PÚBLICA da InfoSimples.
         // Seguem gated até o smoke com identificador real de cada uma.
+        'mapa_propriedade' => ['tipos_pessoa' => ['PF', 'PJ'], 'documentos_label' => 'CPF/CNPJ + CAR', 'descricao' => 'Cruza o polígono do CAR com embargos, autuações, parcelas do SIGEF com matrícula, áreas protegidas, assentamentos, quilombolas, desmatamento, autorizações de supressão e outros CARs.'],
         'car_imovel' => [
             'tipos_pessoa' => ['PF', 'PJ'],
             'documentos_label' => 'CPF/CNPJ + CAR',
@@ -7562,6 +7567,7 @@ return [
         'cade_processos' => 0.24, // 2 chamada(s) paga(s)
         'cafir_imovel' => 0.26, // 1 chamada(s) paga(s)
         'car_demonstrativo' => 0.24, // 1 chamada(s) paga(s)
+        'mapa_propriedade' => 0.0,
         'car_imovel' => 0.20, // 1 chamada(s) paga(s)
         'cib_imovel' => 0.04, // captcha do login do portal, rateado (atendente próprio)
         'rfb_representacao_penal' => 0.00, // portal público da Receita, sem captcha
@@ -9665,6 +9671,7 @@ return [
         'garantia_safra' => 'garantia safra seca semiarido agricultor familiar beneficio',
         'sigef_parcelas' => 'fazenda sitio chacara terra rural gleba incra georreferenciamento area rural',
         'sigef_detalhes_parcela' => 'fazenda terra rural gleba incra georreferenciamento matricula rural',
+        'mapa_propriedade' => 'mapa propriedade rural sobreposicao terra indigena unidade conservacao desmatamento prodes embargo car sigef matricula assentamento quilombola supressao',
         'car_imovel' => 'cadastro ambiental rural fazenda sitio area rural poligono reserva legal',
         'car_demonstrativo' => 'reserva legal app area de preservacao fazenda rural ambiental',
         'cafir_imovel' => 'itr terra nua fazenda imovel rural receita',
@@ -10116,7 +10123,7 @@ return [
                 // ausência aqui deixava a oferta "Onde a fazenda está registrada" com
                 // `disponivel: false` no dossiê — botão que a tela desenha e nunca executa.
                 'sigef_detalhes_parcela',
-                'car_imovel', 'car_demonstrativo',
+                'car_imovel', 'mapa_propriedade', 'car_demonstrativo',
                 // Do ONR como as três de registro, e AINDA ASSIM rural: `params()` só manda `car`
                 // (`OnrMapaRegistroImoveisFonte`), e CAR é Cadastro Ambiental RURAL. Quem decide o
                 // grupo é a entrada aceita, não o operador que responde.
