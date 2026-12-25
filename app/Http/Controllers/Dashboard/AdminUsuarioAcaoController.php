@@ -33,10 +33,16 @@ class AdminUsuarioAcaoController extends Controller
         $dados = $request->validate([
             'valor' => ['required', 'numeric', 'not_in:0'],
             'motivo' => ['required', 'string', 'min:3', 'max:500'],
+            'operacao' => ['sometimes', 'in:creditar,debitar'],
         ]);
         $alvo = User::findOrFail($id);
 
+        // A gaveta Debitar da ficha nova manda o valor positivo e operacao=debitar; sem operacao
+        // (ficha antiga) o sinal do valor decide, como sempre.
         $reais = round((float) $dados['valor'], 2);
+        if (($dados['operacao'] ?? null) === 'debitar') {
+            $reais = -abs($reais);
+        }
 
         try {
             $this->acoes->creditar($request->user(), $alvo, $reais, $dados['motivo']);

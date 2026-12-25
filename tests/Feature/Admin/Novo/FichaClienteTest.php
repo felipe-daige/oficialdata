@@ -205,7 +205,7 @@ it('cada gaveta posta na rota de ação existente', function () {
     }
 
     // Cada formulário leva a gaveta de volta para reabrir no erro, e o motivo obrigatório.
-    foreach (['saldo', 'trial', 'api', 'fontes-sensiveis', 'assistente', 'assinatura', 'bloquear', 'admin', 'entrar', 'pessoa-'.$membro->id] as $gaveta) {
+    foreach (['saldo-creditar', 'saldo-debitar', 'trial', 'api', 'fontes-sensiveis', 'assistente', 'assinatura', 'bloquear', 'admin', 'entrar', 'pessoa-'.$membro->id] as $gaveta) {
         $trecho = fcliTrecho($html, 'dialog', $gaveta);
         expect($trecho)->toContain('<input type="hidden" name="_gaveta" value="'.$gaveta.'">')
             ->and($trecho)->toMatch('/<textarea\b[^>]*name="motivo"[^>]*required[^>]*minlength="3"[^>]*maxlength="500"/')
@@ -218,11 +218,67 @@ it('creditar pela ficha nova credita e volta para ela', function () {
 
     $this->actingAs(fcliAdmin())
         ->from(route('app.admin.cliente', $dono))
-        ->post(route('app.admin.usuarios.creditar', $dono), ['valor' => 10, 'motivo' => 'teste de ficha', '_gaveta' => 'saldo'])
+        ->post(route('app.admin.usuarios.creditar', $dono), ['valor' => 10, 'motivo' => 'teste de ficha', '_gaveta' => 'saldo-creditar'])
         ->assertRedirect(route('app.admin.cliente', $dono))
         ->assertSessionHas('status');
 
     expect((float) $dono->fresh()->credits)->toBe(15.0);
+});
+
+it('debitar pela gaveta tira do saldo o valor positivo digitado', function () {
+    [$dono] = fcliConta('Escritório Aurora', ['credits' => 50]);
+    $admin = fcliAdmin();
+
+    $html = $this->actingAs($admin)->get(route('app.admin.cliente', $dono))->assertOk()->getContent();
+    $gaveta = fcliTrecho($html, 'dialog', 'saldo-debitar');
+    expect($gaveta)->toContain('Debitar saldo')
+        ->toMatch('/<input\b[^>]*name="valor"[^>]*min="0.01"/')
+        ->and($html)->toContain('data-abrir="saldo-debitar"');
+
+    $form = fcliFormulario($html, 'saldo-debitar');
+    expect($form['acao'])->toBe(route('app.admin.usuarios.creditar', $dono))
+        ->and($form['dados']['operacao'] ?? null)->toBe('debitar');
+
+    $this->actingAs($admin)->from(route('app.admin.cliente', $dono))
+        ->post($form['acao'], ['valor' => '20', 'motivo' => 'estorno manual'] + $form['dados'])
+        ->assertRedirect(route('app.admin.cliente', $dono))
+        ->assertSessionHasNoErrors();
+
+    expect((float) $dono->fresh()->credits)->toBe(30.0);
+});
+
+it('creditar pela gaveta soma ao saldo o valor digitado', function () {
+    [$dono] = fcliConta('Escritório Aurora', ['credits' => 50]);
+    $admin = fcliAdmin();
+
+    $html = $this->actingAs($admin)->get(route('app.admin.cliente', $dono))->assertOk()->getContent();
+    $gaveta = fcliTrecho($html, 'dialog', 'saldo-creditar');
+    expect($gaveta)->toContain('Creditar saldo')
+        ->toMatch('/<input\b[^>]*name="valor"[^>]*min="0.01"/')
+        ->not->toContain('name="operacao"')
+        ->and($html)->toContain('data-abrir="saldo-creditar"');
+
+    $form = fcliFormulario($html, 'saldo-creditar');
+    $this->actingAs($admin)->from(route('app.admin.cliente', $dono))
+        ->post($form['acao'], ['valor' => '20', 'motivo' => 'cortesia combinada'] + $form['dados'])
+        ->assertSessionHasNoErrors();
+
+    expect((float) $dono->fresh()->credits)->toBe(70.0);
+});
+
+it('formulário antigo sem operacao segue com o sinal do valor', function () {
+    [$dono] = fcliConta('Escritório Aurora', ['credits' => 50]);
+    $admin = fcliAdmin();
+
+    $this->actingAs($admin)->from('/app/admin/usuarios/'.$dono->id)
+        ->post(route('app.admin.usuarios.creditar', $dono), ['valor' => -20, 'motivo' => 'débito pela ficha antiga'])
+        ->assertSessionHasNoErrors();
+    expect((float) $dono->fresh()->credits)->toBe(30.0);
+
+    $this->actingAs($admin)->from('/app/admin/usuarios/'.$dono->id)
+        ->post(route('app.admin.usuarios.creditar', $dono), ['valor' => 5, 'motivo' => 'crédito pela ficha antiga'])
+        ->assertSessionHasNoErrors();
+    expect((float) $dono->fresh()->credits)->toBe(35.0);
 });
 
 it('ação que voltava para a ficha antiga volta para a nova quando saiu dela', function () {
@@ -270,16 +326,17 @@ it('motivo curto volta para a ficha com o erro e a gaveta aberta', function () {
     $html = $this->actingAs(fcliAdmin())
         ->from(route('app.admin.cliente', $dono))
         ->followingRedirects()
-        ->post(route('app.admin.usuarios.creditar', $dono), ['valor' => 10, 'motivo' => 'ab', '_gaveta' => 'saldo'])
+        ->post(route('app.admin.usuarios.creditar', $dono), ['valor' => 10, 'motivo' => 'ab', '_gaveta' => 'saldo-creditar'])
         ->assertOk()
-        ->assertSee('data-gaveta-aberta="saldo"', false)
+        ->assertSee('data-gaveta-aberta="saldo-creditar"', false)
         ->assertSee('A alteração não foi aplicada.')
         ->getContent();
 
     expect((float) $dono->fresh()->credits)->toBe(5.0);
     // O banner fica no topo da ficha e o motivo digitado volta só na gaveta que falhou.
     expect(fcliTexto(fcliTrecho($html, 'div', 'adm-erros')))->toContain('motivo');
-    expect(fcliTrecho($html, 'dialog', 'saldo'))->toContain('>ab</textarea>');
+    expect(fcliTrecho($html, 'dialog', 'saldo-creditar'))->toContain('>ab</textarea>');
+    expect(fcliTrecho($html, 'dialog', 'saldo-debitar'))->not->toContain('>ab</textarea>');
     expect(fcliTrecho($html, 'dialog', 'trial'))->not->toContain('>ab</textarea>');
 });
 

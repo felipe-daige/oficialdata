@@ -89,8 +89,8 @@
                         <span class="rt">Saldo</span>
                         <span class="big">{{ $saldo === null ? 'Conta interna' : \App\Support\Dinheiro::brl($saldo) }}</span>
                         <div class="ficha-saldo-acoes">
-                            <button type="button" class="ac" data-abrir="saldo">Creditar</button>
-                            <button type="button" class="ac" data-abrir="saldo">Debitar</button>
+                            <button type="button" class="ac" data-abrir="saldo-creditar">Creditar</button>
+                            <button type="button" class="ac" data-abrir="saldo-debitar">Debitar</button>
                         </div>
                     </div>
                     <div>
