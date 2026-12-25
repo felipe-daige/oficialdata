@@ -4,8 +4,9 @@
 // Tema: [data-tema] alterna a classe dark no html e no body e guarda em od-admin-tema
 // ("escuro" ou "claro"); o script inline do layout aplica a escolha antes da primeira pintura.
 // Gavetas: dialogs .adm-gaveta renderizados no servidor. [data-abrir="<id>"] abre, [data-fechar],
-// Esc e clique fora fecham. Ao carregar abre a gaveta de data-gaveta-aberta (o layout grava a
-// pedida pela página, por old('_gaveta') ou por ?gaveta=<id>) ou, sem ela, a de ?gaveta=<id>.
+// Esc e clique fora fecham. Ao carregar abre a gaveta de data-gaveta-aberta, que o layout grava na
+// ordem old('_gaveta'), $gavetaAberta da página, ?gaveta=<id>. A URL só é lida aqui quando o
+// atributo falta; com ele presente, ele vence.
 (() => {
     const raiz = document.documentElement;
     const corpo = document.body;

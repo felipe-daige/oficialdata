@@ -4,13 +4,15 @@
 
     A tela estende este layout e passa:
       $aba           chave da aba atual (hoje, clientes, consultas, dinheiro, fontes, ofertas, sistema)
-      $gavetaAberta  opcional, id da gaveta que abre ao carregar. Sem ele valem, nesta ordem,
-                     old('_gaveta') (erro de validação volta com a gaveta do formulário aberta) e ?gaveta=<id>
+      $gavetaAberta  opcional, id da gaveta que abre ao carregar
+    A gaveta que abre ao carregar sai, nesta ordem, de: old('_gaveta') (o formulário que voltou com
+    erro de validação; só existe nesse retorno, então é o sinal mais novo e vence o da página),
+    $gavetaAberta e ?gaveta=<id>.
     Seções: titulo, subtitulo, conteudo. Gavetas entram por push na pilha "gavetas".
 --}}
 @php
     $abasAdmin = \App\Support\Admin\MenuAdmin::itens($aba ?? '');
-    $gavetaInicial = $gavetaAberta ?? old('_gaveta') ?? request()->query('gaveta');
+    $gavetaInicial = old('_gaveta') ?? $gavetaAberta ?? request()->query('gaveta');
     $gavetaInicial = is_string($gavetaInicial) ? trim($gavetaInicial) : '';
 @endphp
 <!doctype html>

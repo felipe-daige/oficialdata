@@ -92,3 +92,16 @@ it('a gaveta pedida pela página, pela URL ou pelo erro de formulário vai marca
     $this->view('admin.layout', ['aba' => 'clientes'])
         ->assertSee('data-gaveta-aberta="cliente-saldo"', false);
 });
+
+it('a gaveta do formulário que voltou com erro vence a gaveta da página e a da URL', function () {
+    // /app/admin?fila=qualificacoes: a página pede a fila, mas o envio com erro veio de outra gaveta.
+    request()->setLaravelSession(app('session.store'));
+    session()->flashInput(['_gaveta' => 'fila-pendencias']);
+    request()->query->set('gaveta', 'fila-cartorio');
+
+    $this->view('admin.layout', ['aba' => 'hoje', 'gavetaAberta' => 'fila-qualificacoes'])
+        ->assertSee('data-gaveta-aberta="fila-pendencias"', false)
+        ->assertDontSee('data-gaveta-aberta="fila-qualificacoes"', false);
+
+    request()->query->remove('gaveta');
+});
