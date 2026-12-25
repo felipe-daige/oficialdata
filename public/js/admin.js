@@ -7,6 +7,9 @@
 // Esc e clique fora fecham. Ao carregar abre a gaveta de data-gaveta-aberta, que o layout grava na
 // ordem old('_gaveta'), $gavetaAberta da página, ?gaveta=<id>. A URL só é lida aqui quando o
 // atributo falta; com ele presente, ele vence.
+// Ao fechar, a gaveta sai do endereço (history.replaceState): ?gaveta=<id> e as chaves de
+// data-parametros (ex.: ?plano=, ?conversa=). Sem isso, o back() de um formulário de outra gaveta
+// voltaria para a URL antiga, reabriria esta e, na conversa da Clara, gravaria outra leitura.
 // Confirmação: data-confirmar="<pergunta>" no formulário ou no botão que envia (o do botão vence)
 // abre um confirm() antes do envio; recusado, o envio não sai.
 (() => {
@@ -79,6 +82,18 @@
         const fecha = alvo.closest("[data-fechar]");
         if (fecha) fecha.closest("dialog")?.close();
     });
+
+    // `close` não borbulha: a escuta é na captura.
+    document.addEventListener("close", (evento) => {
+        const gaveta = evento.target;
+        if (!(gaveta instanceof HTMLDialogElement) || !gaveta.classList.contains("adm-gaveta")) return;
+        const url = new URL(location.href);
+        const chaves = (gaveta.dataset.parametros || "").split(" ").filter(Boolean);
+        if (url.searchParams.get("gaveta") === gaveta.id) chaves.push("gaveta");
+        const antes = url.search;
+        chaves.forEach((chave) => url.searchParams.delete(chave));
+        if (url.search !== antes) history.replaceState(history.state, "", url.pathname + url.search + url.hash);
+    }, true);
 
     document.addEventListener("submit", (evento) => {
         const form = evento.target;

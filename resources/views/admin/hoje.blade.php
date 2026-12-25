@@ -112,7 +112,7 @@
     @foreach ($linhas as $linha)
         @php $idGaveta = 'fila-'.$linha['chave']; @endphp
         @if ($linha['chave'] === 'qualificacoes')
-            @component('admin.partials.gaveta', ['id' => $idGaveta, 'titulo' => $linha['rotulo'], 'icone' => 'estrela', 'larga' => true])
+            @component('admin.partials.gaveta', ['id' => $idGaveta, 'parametros' => ['fila'], 'titulo' => $linha['rotulo'], 'icone' => 'estrela', 'larga' => true])
                 @php
                     $ofertasTrial = collect(\App\Support\TrialOferta::concessiveis())
                         ->map(fn ($oferta, $tipo) => ['nome' => \App\Support\TrialOferta::planoNomeDe($tipo), 'dias' => $oferta['dias']]);
@@ -128,7 +128,7 @@
         @elseif (in_array($linha['chave'], ['pendencias-fontes', 'certidoes-quarentena'], true))
             @include('admin.partials.fila-consultas', ['tipoFila' => $linha['chave']])
         @elseif ($linha['chave'] === 'fontes')
-            @component('admin.partials.gaveta', ['id' => $idGaveta, 'titulo' => $linha['rotulo'], 'icone' => 'tela'])
+            @component('admin.partials.gaveta', ['id' => $idGaveta, 'parametros' => ['fila'], 'titulo' => $linha['rotulo'], 'icone' => 'tela'])
                 <p class="adm-nota">{{ $linha['detalhe'] }}.</p>
                 <div class="bloco">
                     @foreach ($integracoes as $integracao)
@@ -147,7 +147,7 @@
             @endcomponent
         @else
             @php $fila = $itens[$linha['chave']] ?? ['lista' => [], 'total' => 0]; @endphp
-            @component('admin.partials.gaveta', ['id' => $idGaveta, 'titulo' => $linha['rotulo'], 'icone' => $iconeDaFila[$linha['chave']] ?? 'alerta'])
+            @component('admin.partials.gaveta', ['id' => $idGaveta, 'parametros' => ['fila'], 'titulo' => $linha['rotulo'], 'icone' => $iconeDaFila[$linha['chave']] ?? 'alerta'])
                 <p class="adm-nota">{{ $linha['detalhe'] }}.</p>
                 <div class="bloco">
                     @forelse ($fila['lista'] as $item)

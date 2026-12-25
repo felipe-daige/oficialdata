@@ -3,7 +3,7 @@
     devolve. Os erros saem todos, também os que voltam sem old input (aí a gaveta não reabre e o
     aviso é o único sinal de que a alteração não foi aplicada).
 --}}
-@foreach (['status' => 'ok', 'ok' => 'ok', 'sucesso' => 'ok', 'aviso' => 'at', 'erro' => 'rs'] as $chave => $tom)
+@foreach (['status' => 'ok', 'ok' => 'ok', 'sucesso' => 'ok', 'success' => 'ok', 'aviso' => 'at', 'erro' => 'rs', 'error' => 'rs'] as $chave => $tom)
     @if (session($chave))
         <p class="adm-aviso {{ $tom }}" role="{{ $tom === 'rs' ? 'alert' : 'status' }}">{{ session($chave) }}</p>
     @endif

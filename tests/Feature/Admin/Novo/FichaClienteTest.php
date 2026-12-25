@@ -538,7 +538,7 @@ it('mostra as últimas consultas, as conversas da Clara e a trilha do admin com 
     expect(substr_count(fcliTrecho($html, 'section', 'ficha-consultas'), 'class="ln"'))->toBe(5);
     $conversas = fcliTrecho($html, 'section', 'ficha-conversas');
     expect($conversas)->toContain('Conversa número 7')->not->toContain('Conversa número 2')
-        ->toContain(route('app.admin.assistente.conversas.show', AssistenteConversa::where('titulo', 'Conversa número 7')->value('id')));
+        ->toContain(e(route('app.admin.sistema', ['conversa' => AssistenteConversa::where('titulo', 'Conversa número 7')->value('id')])));
     expect(fcliTexto(fcliTrecho($html, 'section', 'ficha-trilha')))->toContain('Acesso à API liberado')->toContain('piloto');
 });
 

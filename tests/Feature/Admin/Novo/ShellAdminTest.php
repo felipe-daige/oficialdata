@@ -27,7 +27,7 @@ it('admin vê o menu com as sete abas na ordem', function () {
 it('abas apontam para as páginas de cada entrega', function () {
     $tela = $this->view('admin.layout', ['aba' => 'hoje']);
 
-    foreach (['/app/admin/consultas', '/app/admin/dinheiro', '/app/admin/fontes', '/app/admin/planos', '/app/admin/sistema'] as $caminho) {
+    foreach (['/app/admin/consultas', '/app/admin/dinheiro', '/app/admin/fontes', '/app/admin/ofertas', '/app/admin/sistema'] as $caminho) {
         $tela->assertSee('href="'.url($caminho).'"', false);
     }
 });
