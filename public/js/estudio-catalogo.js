@@ -1922,7 +1922,7 @@ window.estudioCatalogo = function ({
     const extra = entry.fontes.slice(3);
     const rest = extra.length
       ? '<details class="archiveMore"><summary><span>Ver mais ' + qty(extra.length, "fonte", "fontes") +
-        '</span><span>Recolher fontes</span>' + I("down") + '</summary>' + extra.map(historySource).join("") + '</details>'
+        '</span><span>Recolher fontes</span>' + I("down") + '</summary>' + extra.map(r => historySource(r)).join("") + '</details>'
       : "";
     return '<article class="historyEntry"><div class="archiveIdentity"><div><b>' + esc(name) + '</b>' +
       (formatted ? '<small>' + esc(formatted) + '</small>' : "") + '</div>' +
@@ -1930,13 +1930,14 @@ window.estudioCatalogo = function ({
         esc(name) + '">' + identidadeEstudio.icone(identidadeEstudio.tipo("", doc)) + 'Ficha</a>' : '') +
       '</div><div class="archiveMeta"><span class="' + (entry.total > 1 ? 'multi' : '') + '">' + I("layers") + count + '</span>' +
       time + '<a href="' + esc(entry.pedido) + '" target="_blank" rel="noopener">Pedido #' + Number(entry.lote) + I("right") + '</a></div>' +
-      entry.fontes.slice(0, 3).map(historySource).join("") + rest + "</article>";
+      entry.fontes.slice(0, 3).map((r, i) => historySource(r, i === 0)).join("") + rest + "</article>";
   }
-  function historySource(r) {
+  function historySource(r, principal = false) {
     const i = index.get(r.chave);
     const title = r.nome_historico || (i === undefined ? tituloEstudio(r.chave.replaceAll("_", " ")) : services[i][0]);
     const brand = i === undefined ? sign("file") : mark(i);
-    return '<div class="archiveSource"><a class="archiveResult" href="' + esc(r.detalhes) +
+    const classe = principal && r.detalhes ? "archiveResult archivePrimary" : "archiveResult";
+    return '<div class="archiveSource"><a class="' + classe + '" href="' + esc(r.detalhes) +
       '" target="_blank" rel="noopener" aria-label="Abrir resultado de ' + esc(title) + '">' + brand +
       '<span class="grow"><b>' + esc(title) + '</b><small class="' + (r.alerta ? "warn" : "") + '">' +
       esc(r.resumo || "Ver Resultado") + '</small></span>' + I("right") + '</a>' +
