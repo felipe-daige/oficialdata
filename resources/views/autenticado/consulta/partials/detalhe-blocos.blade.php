@@ -523,6 +523,9 @@ window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (f
                             // Teal comunica "fonte entregue" sem prometer regularidade jurídica.
                             // Verde/vermelho de certidão continua vindo exclusivamente do badge.
                             $acento = $mesaEditorial ? \App\Support\EstadoFonteConsulta::hex(\App\Support\EstadoFonteConsulta::classificar($bloco)) : $acentoFonte($bloco);
+                            if (($bloco['chave'] ?? null) === 'mapa_propriedade') {
+                                $acento = '#9ca3af';
+                            }
                             $itensResumo = collect($bloco['itens'] ?? []);
                             $autenticidadeUrl = $itensResumo->firstWhere('label', 'Conferir autenticidade')['valor'] ?? null;
                             if (!filter_var($autenticidadeUrl, FILTER_VALIDATE_URL)

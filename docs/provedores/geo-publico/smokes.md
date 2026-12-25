@@ -44,3 +44,23 @@ separa os registros por estabelecimento na apresentação.
 - Na raiz, o INDE devolveu `Request Rejected` ao `LIKE`; trocado por `strStartsWith`,
   conferido por curl no mesmo servidor (prefixo com e sem máscara). Fonte aberta no mesmo PR.
 
+## 24/12/2026, mapa por CAR, sondas públicas gratuitas
+
+- O SICAR/BA respondeu HTTP 302 com `Location: manutencao`. A fixture `mapa-sicar-sintetico.json`
+  usa um CAR fictício e um retângulo que inclui a coordenada do embargo em Jaborandi/BA.
+- POST com `FILTER` GML `Intersects` na camada de embargos do ICMBio respondeu uma coleção
+  JSON vazia válida em 0,21 s. A amostra foi guardada sem documentos pessoais.
+- A leitura espacial do ArcGIS Ibama trouxe o polígono do TAD `8FLSO6L2` preservado na
+  fixture. A requisição só selecionou os atributos do termo, sem CPF ou CNPJ.
+- POST com `Intersects` no PRODES Cerrado retornou HTTP 200 em 1,38 s. A fixture é a
+  primeira feição, de 2012, com o total do envelope reduzido à amostra. O GetCapabilities
+  e os esquemas confirmaram os extents e `image_date` das seis camadas.
+- O cenário de Jaborandi usa 34 chamadas simuladas, com 3 camadas PRODES e 25 pontos
+  Funai. A mediana de sete execuções locais com HTTP simulado foi de 32 ms, incluindo
+  normalização. O tempo ponta a ponta em rede depende do retorno do SICAR e da prova real.
+
+## 24/12/2026, prova real do mapa reportada pela equipe
+
+A equipe confirmou os cruzamentos com embargos, autos, PRODES, unidades de conservação e
+terras indígenas. A revisão local cobre os anos dos recortes e a resolução da grade quando
+uma feição confirmada não cobre pontos de amostra. A fonte segue fechada.
