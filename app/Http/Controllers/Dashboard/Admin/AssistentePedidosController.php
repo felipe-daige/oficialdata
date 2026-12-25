@@ -16,25 +16,12 @@ class AssistentePedidosController extends Controller
 {
     use RespondeAjax;
 
-    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
-
     private const JANELAS = [7, 30, 90];
 
     private const POR_GRUPO = 15;
 
     /** Minutos sem pedido novo depois do último que não entregou: a pessoa foi embora sem resultado. */
     private const PARADA_MINUTOS = 30;
-
-    public function index(Request $request)
-    {
-        $data = $this->dados($request);
-
-        if ($this->isAjaxRequest($request)) {
-            return response(view('autenticado.admin.assistente-pedidos.index', $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => 'autenticado.admin.assistente-pedidos.index'], $data));
-    }
 
     /** Corpus da janela, também lido pela gaveta "Pedidos e lacunas" do Sistema novo. */
     public function dados(Request $request): array

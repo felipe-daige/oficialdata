@@ -40,8 +40,6 @@ class AdminAtendimentoAssistidoController extends Controller
      * chega ao operador como texto cru. É o contrato de toda tela do console admin, e a navegação
      * SPA depende dele (por isso o ramo AJAX devolve só o fragmento).
      */
-    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
-
     public function __construct(private CertidaoPedidoService $pedidos) {}
 
     /** Chaves atendidas por humano. Fonte única: o provider `assistido` do registry. */
@@ -53,7 +51,7 @@ class AdminAtendimentoAssistidoController extends Controller
             ->all();
     }
 
-    public function index(Request $request)
+    public function dados(Request $request): array
     {
         $chaves = $this->chavesAssistidas();
 
@@ -82,8 +80,7 @@ class AdminAtendimentoAssistidoController extends Controller
             ->limit(30)
             ->get();
 
-        $view = 'autenticado.admin.atendimento-assistido.index';
-        $data = [
+        return [
             'orcamentosTjgo' => CertidaoPedido::with('user:id,name,email')
                 ->whereIn('tipo', array_keys(\App\Services\Consultas\Tjgo\CertidoesAssistidas::MODALIDADES))
                 ->whereIn('estado', \App\Services\Consultas\Tjgo\OrcamentoCertidao::PREVIOS)
@@ -115,12 +112,6 @@ class AdminAtendimentoAssistidoController extends Controller
                 ];
             },
         ];
-
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
     }
 
     /**

@@ -22,15 +22,11 @@ class AdminQualificacoesController extends Controller
     use RespondeAjax;
 
     /** 🔴 View PARCIAL envolvida pelo layout autenticado — ver AdminAtendimentoAssistidoController. */
-    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
-
-    private const VIEW = 'autenticado.admin.qualificacoes.index';
-
     private const FILTROS = ['pendentes', 'respondido', 'reuniao', 'whatsapp', 'concluido', 'negado', 'todos'];
 
     public function __construct(private BonusQualificacaoService $bonus) {}
 
-    public function index(Request $request)
+    public function dados(Request $request): array
     {
         $status = in_array($request->query('status'), self::FILTROS, true) ? $request->query('status') : 'pendentes';
 
@@ -50,7 +46,7 @@ class AdminQualificacoesController extends Controller
             ->orderBy('created_at')
             ->orderBy('id')->paginate(20)->withQueryString();
 
-        $data = [
+        return [
             'linhas' => $linhas,
             'selecionada' => $request->integer('pedido') > 0 ? TrialQualificacao::with('user')->findOrFail($request->integer('pedido')) : null,
             'status' => $status,
@@ -61,12 +57,6 @@ class AdminQualificacoesController extends Controller
             'teto' => (float) config('bonus_qualificacao.teto_atendimento'),
             'duplicados' => fn (TrialQualificacao $q) => $this->bonus->duplicados($q->user),
         ];
-
-        if ($this->isAjaxRequest($request)) {
-            return response(view(self::VIEW, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => self::VIEW], $data));
     }
 
     public function triar(Request $request, TrialQualificacao $qualificacao)

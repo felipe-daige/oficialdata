@@ -15,27 +15,12 @@ class AdminTemposFontesController extends Controller
 {
     use RespondeAjax;
 
-    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
-
     /** Períodos oferecidos, em dias. Fora da lista cai no padrão — a URL não escolhe janela arbitrária. */
     public const PERIODOS = [7, 30, 90];
 
     private const PERIODO_PADRAO = 30;
 
     public function __construct(private TemposFontesService $tempos) {}
-
-    public function __invoke(Request $request)
-    {
-        $view = 'autenticado.admin.tempos-fontes';
-
-        $data = $this->dados($request);
-
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
-    }
 
     public function dados(Request $request): array
     {

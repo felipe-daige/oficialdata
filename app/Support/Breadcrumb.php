@@ -87,13 +87,6 @@ class Breadcrumb
             return $trilha;
         }
 
-        // Console admin: a trilha é `Home › Admin › <tela>`, e quem nomeia a tela é
-        // App\Support\AdminNav — a mesma fonte da sidebar e das abas do console.
-        //
-        // 🔴 Pelo catálogo do Ctrl+K o crumb do meio saía "Visão Geral" em TODA tela do console:
-        // o prefixo mais longo que casa `/app/admin/pendencias` é `/app/admin`, cujo rótulo é o
-        // nome da tela inicial. "Home › Admin › Visão Geral › Pendências" dizia que Pendências
-        // fica dentro da Visão Geral, o que não é verdade em lugar nenhum do produto.
         if (str_starts_with($caminho, '/app/admin')) {
             return self::marcarAtual(self::trilhaDoConsole($caminho, $inicial));
         }
@@ -387,43 +380,16 @@ class Breadcrumb
             ['rotulo' => 'Admin', 'href' => '/app/admin'],
         ];
 
-        $chave = AdminNav::grupoDoCaminho($caminho) ?? 'visao';
-        $grupo = AdminNav::grupos()[$chave];
+        foreach (array_reverse(Admin\MenuAdmin::destinos(), true) as $href => $rotulo) {
+            $path = parse_url($href, PHP_URL_PATH);
+            if ($caminho === $path || str_starts_with($caminho, $path.'/')) {
+                $trilha[] = ['rotulo' => $rotulo, 'href' => null];
 
-        // Tela dentro do grupo: o href mais longo que casa. `/app/admin/usuarios/571` é a tela
-        // Contas — o id não é rótulo.
-        $tela = null;
-        $tamanho = -1;
-
-        foreach ($grupo['filhos'] as [$rotulo, $href]) {
-            $href = rtrim(self::normalizar($href), '/');
-
-            if (($caminho === $href || str_starts_with($caminho, $href.'/')) && strlen($href) > $tamanho) {
-                $tela = $rotulo;
-                $tamanho = strlen($href);
+                break;
             }
         }
-
-        // Grupo de tela única (Visão Geral) ou caminho que não casou nenhuma folha: o nome do
-        // grupo é o nome da tela. Segmento cru só como último recurso — melhor "Consultas" do
-        // que uma barra vazia numa tela que ainda não entrou no AdminNav.
-        $trilha[] = ['rotulo' => $tela ?? self::rotuloDeCaminhoAdmin($caminho, $grupo['rotulo']), 'href' => null];
 
         return $trilha;
-    }
-
-    /** Nome de fallback da tela do console: o último segmento falante, ou o rótulo do grupo. */
-    private static function rotuloDeCaminhoAdmin(string $caminho, string $rotuloDoGrupo): string
-    {
-        $segmentos = array_slice(self::segmentos($caminho), 2); // 'app', 'admin'
-
-        foreach (array_reverse($segmentos) as $segmento) {
-            if (! self::ehIdentificador($segmento)) {
-                return self::humanizar($segmento);
-            }
-        }
-
-        return $rotuloDoGrupo;
     }
 
     /**

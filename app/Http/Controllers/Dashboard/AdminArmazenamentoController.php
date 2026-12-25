@@ -16,21 +16,7 @@ class AdminArmazenamentoController extends Controller
 {
     use RespondeAjax;
 
-    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
-
     public function __construct(private AdminArmazenamentoService $armazenamento) {}
-
-    public function index(Request $request)
-    {
-        $view = 'autenticado.admin.armazenamento.index';
-        $data = $this->dados($request);
-
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
-    }
 
     /** Disco, resumo e contas da página, também lidos pela gaveta "Armazenamento" do Sistema novo. */
     public function dados(Request $request): array

@@ -213,9 +213,7 @@
         window.topbarRegistro = @json(\App\Support\Breadcrumb::registro());
         window.topbarHome = @json(isset($accountContext) ? $accountContext->rotaInicial() : '/app/dashboard');
         @if(auth()->user()?->is_admin)
-            {{-- Telas do console para a trilha do SPA nomear a tela do admin sem uma segunda
-                 cópia da árvore no JS. Fonte: App\Support\AdminNav. --}}
-            window.topbarConsole = @json(\App\Support\AdminNav::telasParaTrilha());
+
         @endif
     </script>
     <x-modal-painel id="modal-colaboracao" titulo="Criar tarefa" largura="46rem" fechar="fecharColaboracao()" fundo="confirma" :z="80">
@@ -241,7 +239,6 @@
     <script src="{{ asset('js/command-palette.js') }}?v={{ filemtime(public_path('js/command-palette.js')) }}"></script>
     <link rel="stylesheet" href="{{ asset('css/admin-console.css') }}?v={{ filemtime(public_path('css/admin-console.css')) }}">
     <script>window.adminBuscaUrl = @json(($actorUser ?? auth()->user())?->is_admin ? '/app/admin/busca' : null);</script>
-    <script src="{{ asset('js/admin-console.js') }}?v={{ filemtime(public_path('js/admin-console.js')) }}"></script>
     <script src="{{ asset('js/error-inline.js') }}?v={{ filemtime(public_path('js/error-inline.js')) }}"></script>
     <script src="{{ asset('js/mobile-filters.js') }}?v={{ is_file(public_path('js/mobile-filters.js')) ? filemtime(public_path('js/mobile-filters.js')) : 1 }}"></script>
     <link rel="stylesheet" href="{{ asset('css/filtros-auto.css') }}?v={{ filemtime(public_path('css/filtros-auto.css')) }}">

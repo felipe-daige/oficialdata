@@ -1315,3 +1315,31 @@ body.adm:has(dialog[open]) {
     font-weight: 500;
     overflow-wrap: anywhere;
 }
+
+
+/* Tokens das tabelas e formulários compartilhados com as gavetas de operação. */
+.adm .adm-superficie { background: var(--paper); }
+.adm .adm-borda { border-color: var(--edge); }
+.adm .adm-tinta { color: var(--ink); }
+.adm .adm-secundario { color: var(--sub); }
+.adm .adm-campos > div { flex: 1 1 180px; min-width: 0; }
+.adm .adm-gaveta-corpo { min-width: 0; overflow-wrap: anywhere; }
+.adm .adm-gaveta-corpo .admin-page { width: 100%; min-width: 0; min-height: 0; padding: 0; }
+.adm .adm-gaveta-corpo .min-h-screen { min-height: 0; }
+.adm .adm-gaveta-corpo .ac-card { min-width: 0; }
+
+.adm {
+    --ui-surface: var(--paper);
+    --ui-surface-muted: var(--bg);
+    --ui-surface-strong: var(--pale);
+    --ui-border: var(--edge);
+    --ui-border-strong: var(--line);
+    --ui-text: var(--ink);
+    --ui-text-muted: var(--sub);
+    --ui-text-soft: var(--sub);
+    --ui-action: var(--blue);
+    --ui-tint-blue-bg: var(--pale);
+    --ui-tint-green-text: var(--ok);
+    --ui-tint-amber-text: var(--at);
+    --ui-tint-red-text: var(--rs);
+}

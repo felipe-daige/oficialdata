@@ -21,15 +21,15 @@ class AdminRemocoesLgpdController extends Controller
 
     public function __construct(private readonly RemocaoSocioPublico $remocoes) {}
 
-    public function index()
+    public function dados(): array
     {
-        return $this->adminView('autenticado.admin.remocoes-lgpd.index', [
+        return [
             'pendentes' => ConsultaPublicaRemocao::where('status', ConsultaPublicaRemocao::PENDENTE)
                 ->orderBy('created_at')->limit(200)->get(),
             'decididos' => ConsultaPublicaRemocao::with('decisor')
                 ->where('status', '<>', ConsultaPublicaRemocao::PENDENTE)
                 ->orderByDesc('decidido_em')->orderByDesc('id')->limit(200)->get(),
-        ]);
+        ];
     }
 
     /** Pedido por e-mail para várias empresas: um nome, vários CNPJs (matriz basta, filiais saem junto). */

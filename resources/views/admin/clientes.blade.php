@@ -9,6 +9,12 @@
 @section('titulo', 'Clientes')
 @section('subtitulo', number_format($total, 0, ',', '.').' '.($total === 1 ? 'conta' : 'contas'))
 
+@if ($analista)
+    @push('estilos')
+        @vite('resources/css/app.css')
+    @endpush
+@endif
+
 @section('conteudo')
     <form class="adm-busca-tela" role="search" method="get" action="{{ route('app.admin.clientes') }}">
         @include('admin.partials.icone', ['nome' => 'lupa', 'tamanho' => 18])
@@ -27,7 +33,8 @@
                 <div class="bt">
                     <span class="ib">@include('admin.partials.icone', ['nome' => 'equipe', 'tamanho' => 20])</span>
                     <h2 id="clientes-contas">Contas</h2>
-                    <a class="bp" href="{{ route('app.admin.usuarios.create') }}">@include('admin.partials.icone', ['nome' => 'mais', 'tamanho' => 18]) Criar conta</a>
+                    <a class="bp" href="{{ route('app.admin.clientes', ['gaveta' => 'criar-conta']) }}">@include('admin.partials.icone', ['nome' => 'mais', 'tamanho' => 18]) Criar conta</a>
+                    <a class="ac" href="{{ route('app.admin.clientes', ['gaveta' => 'analista']) }}">Analista de uso</a>
                 </div>
                 @if ($busca !== '')
                     <div class="ln">
@@ -134,3 +141,12 @@
         </div>
     </div>
 @endsection
+
+@push('gavetas')
+    @if ($analista)
+        @include('admin.cliente.analista', $analista)
+    @endif
+    @if ($formCadastro)
+        @include('admin.cliente.cadastro', $formCadastro + ['gavetaCadastro' => 'criar-conta'])
+    @endif
+@endpush

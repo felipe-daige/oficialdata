@@ -3,6 +3,14 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Dashboard\AdminAtendimentoAssistidoController;
+use App\Http\Controllers\Dashboard\AdminBloqueiosCartorioController;
+use App\Http\Controllers\Dashboard\AdminCertidaoQuarentenaController;
+use App\Http\Controllers\Dashboard\AdminFilaCreditoController;
+use App\Http\Controllers\Dashboard\AdminPendenciaController;
+use App\Http\Controllers\Dashboard\AdminPendenciaFonteController;
+use App\Http\Controllers\Dashboard\AdminQualificacoesController;
+use App\Http\Controllers\Dashboard\AdminRemocoesLgpdController;
 use App\Models\Account;
 use App\Models\ConsultaLote;
 use App\Models\TrialQualificacao;
@@ -96,7 +104,21 @@ class HojeController extends Controller
 
         $pedida = $request->query('fila');
 
+        $detalhes = ! $request->boolean('detalhes') ? null : match ($pedida) {
+            'pendencias' => ['Tarefas da equipe', app(AdminPendenciaController::class)->dados($request)],
+            'assistido' => ['Atendimento assistido', app(AdminAtendimentoAssistidoController::class)->dados($request)],
+            'credito' => ['Fila de crédito', app(AdminFilaCreditoController::class)->dados()],
+            'lgpd' => ['Remoções LGPD', app(AdminRemocoesLgpdController::class)->dados()],
+            'cartorio' => ['Bloqueios de cartório', app(AdminBloqueiosCartorioController::class)->dados()],
+            'pendencias-fontes' => ['Consultas penduradas', app(AdminPendenciaFonteController::class)->dados($request)],
+            'certidoes-quarentena' => ['Certidões por e-mail', app(AdminCertidaoQuarentenaController::class)->dados($request, $filasConsultas)],
+            'qualificacoes' => ['Pedidos de trial', app(AdminQualificacoesController::class)->dados($request)],
+            default => null,
+        };
+
         return view('admin.hoje', [
+            'detalhesFila' => $detalhes,
+            'chaveDetalhesFila' => $detalhes ? $pedida : null,
             'aba' => 'hoje',
             'data' => $this->dataPorExtenso($agora),
             'linhas' => $linhas,
@@ -109,7 +131,7 @@ class HojeController extends Controller
             'duplicados' => $duplicados,
             'itens' => $itens,
             'integracoes' => $integracoes,
-            'gavetaAberta' => is_string($pedida) && isset($porChave[$pedida]) ? 'fila-'.$pedida : null,
+            'gavetaAberta' => $detalhes ? 'detalhes-fila' : (is_string($pedida) && isset($porChave[$pedida]) ? 'fila-'.$pedida : null),
         ]);
     }
 

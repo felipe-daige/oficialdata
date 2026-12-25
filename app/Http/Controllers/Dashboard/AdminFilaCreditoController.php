@@ -23,7 +23,7 @@ class AdminFilaCreditoController extends Controller
 
     public function __construct(private FilaCreditoService $fila) {}
 
-    public function index()
+    public function dados(): array
     {
         $provedores = [];
 
@@ -49,7 +49,7 @@ class AdminFilaCreditoController extends Controller
             ];
         }
 
-        return $this->adminView('autenticado.admin.fila-credito.index', [
+        return [
             'provedores' => $provedores,
             'pendentes' => ProvedorPedidoRepresado::with('user')
                 ->aguardando()->orderBy('id')->limit(200)->get(),
@@ -59,7 +59,7 @@ class AdminFilaCreditoController extends Controller
                     ProvedorPedidoRepresado::STATUS_FALHOU,
                 ])
                 ->orderByDesc('processado_em')->limit(30)->get(),
-        ]);
+        ];
     }
 
     /** Dispara o processamento da fila de um provedor — o botão que o admin aperta após depositar. */

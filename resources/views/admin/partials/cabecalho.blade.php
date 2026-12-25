@@ -34,6 +34,12 @@
             @endif
         </a>
     @endforeach
+    @if (auth()->user()?->podeAcessarWhatsapp())
+        <a href="/app/whatsapp">
+            @include('admin.partials.icone', ['nome' => 'whatsapp', 'tamanho' => 18])
+            <span>Comunicação</span>
+        </a>
+    @endif
     <a href="{{ route('app.investigacao.estudio.index') }}">
         @include('admin.partials.icone', ['nome' => 'voltar', 'tamanho' => 18])
         Voltar ao Estúdio

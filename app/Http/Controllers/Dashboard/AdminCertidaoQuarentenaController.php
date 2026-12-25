@@ -27,20 +27,11 @@ class AdminCertidaoQuarentenaController extends Controller
 {
     use RespondeAjax;
 
-    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
-
     public function __construct(private CertidaoPedidoService $pedidos) {}
 
-    public function index(Request $request, FilasConsultasAdmin $filas)
+    public function dados(Request $request, FilasConsultasAdmin $filas): array
     {
-        $view = 'autenticado.admin.certidoes-quarentena.index';
-        $data = $filas->certidoes();
-
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
+        return $filas->certidoes();
     }
 
     /** Baixa o PDF anexo em quarentena para o operador conferir antes de casar/descartar. */

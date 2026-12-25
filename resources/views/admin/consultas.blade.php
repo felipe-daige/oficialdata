@@ -9,11 +9,18 @@
 @section('titulo', 'Consultas')
 @section('subtitulo', 'Tudo que rodou, da tela e da API')
 
+@if ($trilhaCompleta)
+    @push('estilos')
+        @vite('resources/css/app.css')
+    @endpush
+@endif
+
 @section('conteudo')
     <nav class="adm-filtros" aria-label="Recortes das consultas">
         @foreach ($chips as $chip)
             <a class="adm-filtro" href="{{ $chip['href'] }}" @if ($chip['atual']) aria-current="true" @endif>{{ $chip['rotulo'] }}@if ($chip['contagem'] !== null) <b>{{ number_format($chip['contagem'], 0, ',', '.') }}</b>@endif</a>
         @endforeach
+        <a class="adm-filtro" href="{{ route('app.admin.consultas', ['gaveta' => 'trilha']) }}">Trilha completa</a>
         <a class="adm-filtro" href="{{ route('app.admin.consultas', ['fila' => 'pendencias-fontes']) }}" data-abrir="fila-pendencias-fontes">Penduradas <b>{{ number_format($quantidades['pendencias-fontes'], 0, ',', '.') }}</b></a>
     </nav>
 
@@ -158,6 +165,9 @@
 @endsection
 
 @push('gavetas')
+    @if ($trilhaCompleta)
+        {{ view('admin.consultas-trilha.index', $trilhaCompleta) }}
+    @endif
     @include('admin.partials.fila-consultas', ['tipoFila' => 'pendencias-fontes'])
     @include('admin.partials.fila-consultas', ['tipoFila' => 'certidoes-quarentena'])
 @endpush

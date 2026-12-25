@@ -19,16 +19,13 @@ class AdminPendenciaFonteController extends Controller
 {
     use RespondeAjax;
 
-    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
-
     public function __construct(
         private PendenciaService $servico,
         private PendenciaHandlerRegistry $handlers,
     ) {}
 
-    public function index(Request $request)
+    public function dados(Request $request): array
     {
-        $view = 'autenticado.admin.pendencias-fontes.index';
 
         $status = (string) $request->input('status', ConsultaPendencia::STATUS_AGUARDANDO);
         $fonte = (string) $request->input('fonte', '');
@@ -44,7 +41,7 @@ class AdminPendenciaFonteController extends Controller
 
         $aguardando = ConsultaPendencia::aguardando();
 
-        $data = [
+        return [
             'pendencias' => $pendencias,
             'filtroStatus' => $status,
             'filtroFonte' => $fonte,
@@ -74,12 +71,6 @@ class AdminPendenciaFonteController extends Controller
                 ConsultaPendencia::STATUS_CANCELADA => 'Cancelada',
             ],
         ];
-
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
     }
 
     /** Força o reteste AGORA (adianta o relógio; o ciclo do scheduler pega no minuto seguinte). */

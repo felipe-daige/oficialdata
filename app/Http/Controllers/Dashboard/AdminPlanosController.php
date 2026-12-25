@@ -21,28 +21,11 @@ class AdminPlanosController extends Controller
 {
     use RespondeAjax;
 
-    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
-
     /** Profundidades válidas do auto-monitor (rank cadastral → due_diligence). */
     public const PROFUNDIDADES = ['cadastral', 'validacao', 'licitacao', 'compliance', 'due_diligence'];
 
     /** Formatos de export possíveis (capability `export`). */
     public const EXPORT_FORMATS = ['csv', 'excel', 'api'];
-
-    public function index(Request $request)
-    {
-        $view = 'autenticado.admin.planos';
-        $data = [
-            'planos' => SubscriptionPlan::whereIn('codigo', SubscriptionPlan::CODIGOS_VITRINE)->orderBy('ordem')->get(),
-            'planosInternos' => SubscriptionPlan::whereNotIn('codigo', SubscriptionPlan::CODIGOS_VITRINE)->orderBy('ordem')->get(),
-        ];
-
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
-    }
 
     /** Plano da vitrine que esta tela e a gaveta de Ofertas editam; o resto é registro interno (404). */
     public function editavel(int $id): SubscriptionPlan
@@ -51,23 +34,6 @@ class AdminPlanosController extends Controller
         abort_unless(in_array($plano->codigo, SubscriptionPlan::CODIGOS_VITRINE, true), 404);
 
         return $plano;
-    }
-
-    public function edit(Request $request, int $id)
-    {
-        $plano = $this->editavel($id);
-        $view = 'autenticado.admin.planos-editar';
-        $data = [
-            'plano' => $plano,
-            'profundidades' => self::PROFUNDIDADES,
-            'exportFormats' => self::EXPORT_FORMATS,
-        ];
-
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
     }
 
     public function update(Request $request, int $id)

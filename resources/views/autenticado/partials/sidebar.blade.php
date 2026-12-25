@@ -26,81 +26,14 @@
 {{-- A faixa de VISÃO só existe no chapéu Cliente: advogado/contador/imobiliária empacotam o menu
      DO PRODUTO, e no console admin ou no painel de marketing não há o que elas reorganizem. --}}
 <x-sidebar.layout>
-{{-- O console não leva atalho para o chat da Clara (pedido de 18/11/2026): o admin vê o USO dela no grupo
-     "Clara · uso"; conversar continua pela sidebar do produto e pelo Ctrl+K. --}}
 @if(in_array($__chapeu, ['admin', 'marketing'], true))
-    {{-- Árvore canônica, filtrada pelas permissões do ator em qualquer tela do console. --}}
-    @php
-        $__consoleGrupos = \App\Support\AdminNav::gruposPara($__atorMenu);
-        $__adminFilas = collect($__atorMenu?->is_admin ? app(\App\Services\Admin\FilaOperacionalService::class)->filas() : [])->keyBy('chave');
-        $__adminContagens = $__adminFilas->map(fn ($f) => $f['quantidade'])->all();
-        $__adminContagens['mensageria'] = isset($__consoleGrupos['mensageria']) ? \App\Models\WhatsappConversa::where('nao_lidas', '>', 0)->count() : 0;
-        // Sessões do RPA que precisam de ação (painel /app/admin/sessoes). Cache curto: o painel lê arquivos e o vigia.
-        $__adminContagens['sessoes'] = $__atorMenu?->is_admin ? \Illuminate\Support\Facades\Cache::remember('admin:sessoes:acoes', 60, fn () => count(app(\App\Services\Rpa\PainelSessoes::class)->montar()['acoes'])) : 0;
-        $__adminGrupoAtivo = \App\Support\AdminNav::grupoDoCaminho(request()->path());
-        $__adminIcones = [
-            'marketing' => 'M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z',
-            'funil' => 'M3 4h18l-7 8v6l-4 2v-8L3 4z',
-            'analytics' => 'M3 3v18h18M7 16v-4m5 4V8m5 8V5',
-            // Painel.
-            'visao' => 'M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z',
-            // Chave — sessões e logins do RPA.
-            'sessoes' => 'M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z',
-            // Prancheta — a trilha de consultas.
-            'trilha-consultas' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9h6m-6-4h6',
-            // Pessoas.
-            'usuarios' => 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z',
-            // Banco de dados — as origens.
-            'fontes' => 'M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4',
-            // Etiqueta de preço.
-            'comercial' => 'M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A2 2 0 013 10V5a2 2 0 012-2z',
-            // Caixa de entrada — as filas.
-            'operacao' => 'M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4',
-            // Servidor.
-            'sistema' => 'M5 12V7a2 2 0 012-2h10a2 2 0 012 2v5M5 12h14M5 12a2 2 0 00-2 2v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 00-2-2m-12 4h.01M7 8h.01',
-            // Brilho da Clara — uso do assistente.
-            'assistente' => 'M12 2.5 13.9 8 19.5 9.9 13.9 11.8 12 17.3 10.1 11.8 4.5 9.9 10.1 8zM18 15l.9 2.6 2.6.9-2.6.9L18 22l-.9-2.6-2.6-.9 2.6-.9z',
-            // Balão de chat.
-            'mensageria' => 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8-1.487 0-2.89-.32-4.13-.888L3 20l1.09-3.267C3.4 15.55 3 13.86 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z',
-        ];
-    @endphp
-    <x-sidebar.section title="CONSOLE">
-        @foreach($__consoleGrupos as $__gChave => $__g)
-            @php
-                $__gChaves = $__g['filhos'] === [] ? [$__gChave] : array_keys($__g['filhos']);
-                $__gBadge = collect($__gChaves)->sum(fn ($c) => $__adminContagens[$c] ?? 0);
-            @endphp
-            @if(count($__g['filhos']) > 1)
-                <x-sidebar.group :title="$__g['rotulo']" :badge="$__gBadge" :open="$__adminGrupoAtivo === $__gChave">
-                    <x-slot:icon>
-                        <svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="{{ $__adminIcones[$__gChave] }}"></path>
-                        </svg>
-                    </x-slot:icon>
-                    @foreach($__g['filhos'] as $__folha => [$__rotulo, $__href])
-                        <x-sidebar.group-item :href="$__href" :data-nav-shortcut="str_starts_with($__folha, 'atalho-') ? 'true' : null">{{ $__rotulo }}</x-sidebar.group-item>
-                    @endforeach
-                </x-sidebar.group>
-            @else
-                <x-sidebar.item :href="$__g['href']"
-                                :data-active-paths="implode(',', \App\Support\AdminNav::caminhosDoGrupo($__gChave))"
-                                :badge="$__gBadge ?: null"
-                                :badge-label="'Itens na fila de '.$__g['rotulo']"
-                                @class(['sidebar__item--active' => $__adminGrupoAtivo === $__gChave])>
-                    <x-slot:icon>
-                        <svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="{{ $__adminIcones[$__gChave] }}"></path>
-                        </svg>
-                    </x-slot:icon>
-                    {{ $__g['rotulo'] }}
-                </x-sidebar.item>
-            @endif
+    <x-sidebar.section title="Comunicação">
+        @if ($__atorMenu?->is_admin)
+            <x-sidebar.item :href="route('app.admin.index')">Admin</x-sidebar.item>
+        @endif
+        @foreach (\App\Support\NavegacaoComunicacao::itens($__atorMenu) as [$rotulo, $href])
+            <x-sidebar.item :href="$href">{{ $rotulo }}</x-sidebar.item>
         @endforeach
-
-        {{-- Saída explícita. Sem ela a única forma de voltar ao produto era a logo (que não se
-             anuncia como botão de voltar) ou o menu do usuário lá embaixo — e quem entrou no
-             console ficava sem porta de saída visível. Separado por uma borda: é ação de SAIR
-             daqui, não mais um destino da lista. --}}
         <x-sidebar.item :href="$__voltarProduto" style="margin-top:10px; padding-top:12px; border-top:1px solid var(--sb-cor-borda)">
             <x-slot:icon>
                 <svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">

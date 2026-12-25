@@ -21,20 +21,6 @@ class AdminNovidadesController extends Controller
 {
     use RespondeAjax;
 
-    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
-
-    public function index(Request $request)
-    {
-        $view = 'autenticado.admin.novidades.index';
-        $data = $this->dados();
-
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
-    }
-
     /** Lista e tipos, também lidos pela gaveta "Novidades" do Sistema novo. */
     public function dados(): array
     {

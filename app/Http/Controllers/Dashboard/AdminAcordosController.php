@@ -30,55 +30,10 @@ class AdminAcordosController extends Controller
 {
     use RespondeAjax;
 
-    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
-
-    public function index(Request $request)
+    public function dadosEditor(Request $request, User $alvo): array
     {
+        $alvo->loadMissing('subscription.plan');
         $plano = SubscriptionPlan::where('codigo', SubscriptionPlan::CODIGO_PERSONALIZADO)->first();
-
-        $acordos = $plano === null ? collect() : AccountSubscription::query()
-            ->with('user')
-            ->where('subscription_plan_id', $plano->id)
-            ->get()
-            // Ordena pelo que exige atenção antes: o que está de pé e vence primeiro no topo,
-            // encerrado no fim. `termina_em` nulo é acordo sem prazo — vai depois dos datados.
-            ->sortBy(fn (AccountSubscription $s) => [
-                $s->vigente() ? 0 : 1,
-                $s->acordo_personalizado['termina_em'] ?? '9999',
-            ])->values();
-
-        $view = 'autenticado.admin.acordos';
-        $data = [
-            'acordos' => $acordos,
-            'planoPersonalizado' => $plano,
-            'assentosPorDono' => $this->assentosPorDono($acordos->pluck('user_id')->all()),
-            'contas' => $this->donosDisponiveis($acordos->pluck('user_id')->all()),
-        ];
-
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
-    }
-
-    public function edit(Request $request, int $id)
-    {
-        $alvo = User::with('subscription.plan')->findOrFail($id);
-        $plano = SubscriptionPlan::where('codigo', SubscriptionPlan::CODIGO_PERSONALIZADO)->first();
-
-        if ($plano === null) {
-            return redirect()->route('app.admin.acordos.index')
-                ->withErrors(['plano' => 'O plano Personalizado não existe no catálogo. Rode o seeder PlanoPersonalizadoSeeder.']);
-        }
-
-        // O acordo mora na assinatura do DONO da conta — membro herda, nunca negocia. Editar pelo
-        // membro escreveria numa assinatura que ninguém lê.
-        $dono = $alvo->accountOwner();
-        if ($dono->id !== $alvo->id) {
-            return redirect()->route('app.admin.acordos.edit', $dono->id)
-                ->with('status', 'O acordo é da conta responsável ('.$dono->email.'); membro herda as condições.');
-        }
 
         $assinatura = $alvo->subscription;
         $acordo = $assinatura?->plan?->codigo === SubscriptionPlan::CODIGO_PERSONALIZADO
@@ -97,8 +52,7 @@ class AdminAcordosController extends Controller
             ]);
         }
 
-        $view = 'autenticado.admin.acordos-editar';
-        $data = [
+        return [
             'alvo' => $alvo,
             'planoPersonalizado' => $plano,
             'assinatura' => $assinatura,
@@ -106,11 +60,6 @@ class AdminAcordosController extends Controller
             'assentos' => $this->assentosPorDono([$alvo->id])[$alvo->id] ?? ['usados' => 1, 'inclusos' => 1],
         ];
 
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
     }
 
     /**

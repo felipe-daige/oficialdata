@@ -18,8 +18,6 @@ class AdminComparativoPlanosController extends Controller
 {
     use RespondeAjax;
 
-    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
-
     public const PERIODOS = [30, 60, 90];
 
     /** Economia mínima para o card aparecer ao cliente: em reais E em proporção do gasto. */
@@ -28,18 +26,6 @@ class AdminComparativoPlanosController extends Controller
     public const MINIMO_PCT = 20.0;
 
     public function __construct(private ComparativoEconomia $comparativo) {}
-
-    public function __invoke(Request $request)
-    {
-        $view = 'autenticado.admin.comparativo-planos';
-        $data = $this->dados($request);
-
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
-    }
 
     /**
      * Clientes do período por economia possível e o selecionado: esta tela e a gaveta de Ofertas.

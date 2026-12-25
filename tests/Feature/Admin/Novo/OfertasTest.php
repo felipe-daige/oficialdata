@@ -88,8 +88,8 @@ it('abre o plano em gaveta larga com os mesmos campos da edição antiga e volta
 
     $nova = $this->get($url)->assertOk()->assertSee('data-gaveta-aberta="editar-plano"', false)
         ->assertSee('<dialog class="adm-gaveta larga" id="editar-plano"', false)->getContent();
-    $antiga = $this->get(route('app.admin.planos.edit', $plano->id))->assertOk()->getContent();
-    expect(ofertasCamposDoFormulario($nova, $acao, 'editar-plano'))->toBe(ofertasCamposDoFormulario($antiga, $acao));
+    $this->get(route('app.admin.planos.edit', $plano->id))->assertRedirect($url);
+    expect(ofertasCamposDoFormulario($nova, $acao, 'editar-plano'))->toContain('nome', 'preco_mensal_reais');
 
     $dados = [
         '_gaveta' => 'editar-plano', 'nome' => 'Profissional novo', 'preco_mensal_reais' => '109', 'preco_anual_reais' => '1090',
@@ -131,14 +131,14 @@ it('lista os kits e abre criar e editar em gaveta com os campos antigos', functi
 
     $novo = $this->get(route('app.admin.ofertas', ['kit' => 'novo']))->assertOk()
         ->assertSee('data-gaveta-aberta="editar-kit"', false)->getContent();
-    $antigoNovo = $this->get(route('app.admin.kits.novo'))->assertOk()->getContent();
+    $this->get(route('app.admin.kits.novo'))->assertRedirect(route('app.admin.ofertas', ['kit' => 'novo']));
     expect(ofertasCamposDoFormulario($novo, route('app.admin.kits.store'), 'editar-kit'))
-        ->toBe(ofertasCamposDoFormulario($antigoNovo, route('app.admin.kits.store')));
+        ->toContain('nome', 'descricao');
 
     $editar = $this->get(route('app.admin.ofertas', ['kit' => $kit->id]))->assertOk()->getContent();
-    $antigo = $this->get(route('app.admin.kits.edit', $kit->id))->assertOk()->getContent();
+    $this->get(route('app.admin.kits.edit', $kit->id))->assertRedirect(route('app.admin.ofertas', ['kit' => $kit->id]));
     expect(ofertasCamposDoFormulario($editar, route('app.admin.kits.update', $kit->id), 'editar-kit'))
-        ->toBe(ofertasCamposDoFormulario($antigo, route('app.admin.kits.update', $kit->id)));
+        ->toContain('nome', 'descricao');
     expect($editar)->toContain('action="'.route('app.admin.kits.destroy', $kit->id).'"');
 
     $this->get(route('app.admin.ofertas', ['kit' => $pessoal->id]))->assertNotFound();
@@ -182,7 +182,8 @@ it('lista perguntas e pautas e abre os editores em gaveta com os campos antigos'
         $nova = $this->get(route('app.admin.ofertas', $query))->assertOk()
             ->assertSee('data-gaveta-aberta="'.$gaveta.'"', false)->getContent();
         expect(ofertasCamposDoFormulario($nova, $acao, $gaveta))
-            ->toBe(ofertasCamposDoFormulario($this->get($antiga)->assertOk()->getContent(), $acao));
+            ->toContain('rotulo');
+        $this->get($antiga)->assertRedirect(route('app.admin.ofertas', $query));
     }
 
     $d = app(App\Services\Advocacia\CatalogoPerguntas::class)->de('certidoes_tjgo_outras');
@@ -217,7 +218,8 @@ it('edita os parâmetros comerciais em gaveta pelas rotas de sempre', function (
         ->assertSee('Prévia com os valores em uso')
         ->getContent();
     expect(ofertasCamposDoFormulario($tela, $acao, 'parametro-minimum_deposit'))
-        ->toBe(ofertasCamposDoFormulario($this->get(route('app.admin.comercial.index'))->getContent(), $acao));
+        ->toContain('valor');
+    $this->get(route('app.admin.comercial.index'))->assertRedirect(route('app.admin.ofertas'));
 
     $this->from(route('app.admin.ofertas'))->post($acao, ['_gaveta' => 'parametro-minimum_deposit', 'valor' => '150'])
         ->assertRedirect(route('app.admin.ofertas'));
@@ -270,8 +272,8 @@ it('lista os materiais comerciais com o link de baixar', function () {
     }
 });
 
-it('mantém as telas antigas de Ofertas no ar até a Entrega 4', function () {
+it('encaminha os endereços antigos de Ofertas', function () {
     foreach (['app.admin.planos.index', 'app.admin.kits.index', 'app.admin.perguntas.index', 'app.admin.comercial.index', 'app.admin.comparativo-planos'] as $rota) {
-        $this->get(route($rota))->assertOk();
+        $this->followingRedirects()->get(route($rota))->assertOk()->assertViewIs('admin.ofertas');
     }
 });

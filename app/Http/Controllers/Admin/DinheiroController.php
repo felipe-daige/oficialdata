@@ -55,6 +55,8 @@ class DinheiroController extends Controller
             'gasto' => $provedores->totalDespesas($inicio->utc(), $fim->utc()),
             'saldo' => (float) $auditoria->titularesClientes()
                 ->whereNotIn('titular.id', $auditoria->usuariosInternos())->sum('titular.credits'),
+            'receita' => $gaveta === 'receita' ? $auditoria->receitaAprovada(CarbonImmutable::now(HoraBr::FUSO)->subDays($dias)->utc()->toDateTimeString()) : null,
+            'periodoReceita' => $dias,
             'analytics' => $gaveta === 'analytics' && ! $pagamento
                 ? $analytics->executivo($dias, is_string($agrupar) ? $agrupar : null) : null,
             // Como a tela antiga: sem ler a IPRoyal, o pagamento registrado vencido marcava a

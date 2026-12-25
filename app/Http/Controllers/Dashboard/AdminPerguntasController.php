@@ -29,8 +29,6 @@ class AdminPerguntasController extends Controller
 {
     use RespondeAjax;
 
-    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
-
     private const COBERTURAS = ['nacional', 'por_uf', 'sem_entrega', 'fora_do_catalogo'];
 
     /** Taxonomia, não conteúdo: eixo novo se acrescenta aqui, no código. */
@@ -43,11 +41,6 @@ class AdminPerguntasController extends Controller
         private CatalogoFontesAvulsas $catalogo,
         private CatalogoPerguntas $perguntas,
     ) {}
-
-    public function index(Request $request)
-    {
-        return $this->render($request, 'autenticado.admin.perguntas', $this->dadosLista());
-    }
 
     /**
      * Pautas, perguntas do banco e derivadas do catálogo: esta tela e a gaveta de Ofertas (admin novo).
@@ -68,11 +61,6 @@ class AdminPerguntasController extends Controller
             'pautas' => ConsultaPauta::withCount('perguntas')->orderBy('ordem')->get(),
             'totalUniverso' => count($this->perguntas->indexadas()),
         ];
-    }
-
-    public function edit(Request $request, ?int $id = null)
-    {
-        return $this->render($request, 'autenticado.admin.perguntas-editar', $this->dadosEditor($request, $id));
     }
 
     /**
@@ -184,11 +172,6 @@ class AdminPerguntasController extends Controller
         $this->logar($request, 'pergunta_excluir', "Exclusão da pergunta {$pergunta->chave}", ['antes' => $pergunta->toArray()]);
 
         return $this->voltar($request)->with('status', "Pergunta \"{$pergunta->rotulo}\" excluída.");
-    }
-
-    public function editPauta(Request $request, ?int $id = null)
-    {
-        return $this->render($request, 'autenticado.admin.perguntas-pauta-editar', $this->dadosEditorPauta($id));
     }
 
     /** @return array<string, mixed> o formulário da pauta, igual nas duas telas */
@@ -362,15 +345,6 @@ class AdminPerguntasController extends Controller
         }
 
         return $out;
-    }
-
-    private function render(Request $request, string $view, array $data)
-    {
-        if ($this->isAjaxRequest($request)) {
-            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
     }
 
     private function logar(Request $request, string $acao, string $motivo, array $detalhe): void

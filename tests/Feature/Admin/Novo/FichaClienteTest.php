@@ -130,7 +130,7 @@ it('admin abre a ficha do dono com saldo, plano e equipe', function () {
         ->assertSee('id="equipe"', false)
         ->assertSee('href="/app/whatsapp?telefone=11987654321"', false)
         ->assertSee('href="/app/admin/consultas?user='.$dono->id.'&amp;escopo=conta"', false)
-        ->assertSee('href="'.route('app.admin.acordos.edit', $dono->id).'"', false)
+        ->assertSee('href="'.e(route('app.admin.cliente', ['user' => $dono->id, 'acordo' => 1])).'"', false)
         ->getContent();
 
     // O menu marca Clientes como aba atual; a ficha não tem travessão.
