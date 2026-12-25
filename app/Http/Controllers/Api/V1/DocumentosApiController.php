@@ -545,7 +545,7 @@ class DocumentosApiController extends Controller
                 'endereco' => $s['resultado']['endereco'] ?? null, 'candidatos' => $s['resultado']['candidatos'] ?? null,
                 'empresas' => $s['resultado']['empresas'] ?? null,
                 'tribunais' => isset($s['resultado']['empresas']) || isset($s['resultado']['endereco']) || isset($s['resultado']['candidatos']) ? null : rescue(fn () => app(\App\Services\Api\AndamentoApi::class)->tribunais($lote), null, report: true)], fn ($v) => $v !== null)
-                // Pesquisa prévia: o que apareceu. Certidão de IPTU: se consta débito. CIB: o cadastro do imóvel.
+                // Pesquisa prévia: o que apareceu. Certidão de IPTU: se consta débito. CIB: o cadastro do imóvel. Mapa: o resumo por tema.
                 : ($s['status'] === 'pronto' ? rescue(fn () => app(\App\Services\Api\AndamentoApi::class)->resultado($lote), null, report: true) : null),
         ];
     }
@@ -611,6 +611,19 @@ class DocumentosApiController extends Controller
             $iptu = filled(data_get($dados, 'imovel.municipio')) && filled(data_get($dados, 'imovel.uf')) && filled(data_get($dados, 'imovel.inscricao'));
             if (! $cib && ! $iptu) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['imovel' => 'Informe o CIB ou a cidade, a UF e a inscrição do IPTU.']);
+            }
+
+            return $dados;
+        }
+        if ($doc === 'mapa-propriedade') {
+            // Só o CAR; quem pede é opcional, como no CIB (sem ele, a pessoa da conta).
+            $dados = $request->validate($comum + [
+                'imovel.car' => ['required', 'string', 'max:80'],
+                'solicitante.documento' => ['nullable', 'string', 'max:20'],
+                'solicitante.nome' => ['nullable', 'string', 'max:200'],
+            ]);
+            if (\App\Services\Consultas\Providers\SicarWfsProvider::normalizarCar((string) data_get($dados, 'imovel.car')) === null) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['imovel.car' => 'Confira o número do CAR: UF, código do município e o código do imóvel, como BA-2917359-1E24...']);
             }
 
             return $dados;
