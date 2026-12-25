@@ -295,6 +295,12 @@ origem. `montar()` entrega os dados das folhas, os anexos e os `fatos` que a IA 
   `DocumentoSemRequerente`), e o rodapé conta todas as páginas.
 - A única data de saída de bem com fé pública é a cadeia da leitura de matrícula (`matricula_leituras`), quando um
   transmitente é o devedor. Veículo não entra: o CRV é reemitido por outros motivos.
+  Quando quem recebeu está no caso, a atenção e a linha dizem o nome e o papel.
+- "Pedem Atenção" sai na ordem restrição, alerta, informação; inclui o ônus vigente e a transmissão depois de penhora,
+  indisponibilidade, arresto ou sequestro da leitura de matrícula mais nova de cada imóvel.
+- Bem de que o devedor é ex-proprietário, ou que a matrícula lida mostra ter saído, não conta como "em Nome Dele".
+  `leitura()` devolve cada bem com `grupo` (`em_nome`, `saiu`, `outros`); o PDF não lista os `outros`.
+- Imóvel rural (CAR, SIGEF, CCIR, CIB) tem pergunta própria, fora das listas de motivo.
 - Tetos: 12 pessoas lidas, 40 comprovantes anexados (o excesso vira "Recortado" na folha 1, "Fim do Recorte, N de M"
   depois da tabela e uma lacuna), 6 respostas, 3 linhas de atenção, 6 pessoas na tabela (3 com a síntese da IA),
   5 bens, 5 eventos (execução e transferência sempre entram), 4 lacunas e 3 pessoas nomeadas na tabela de anexos
