@@ -37,7 +37,7 @@ class PedidoRelatorioImovel
 
     public const VIGIA_FORA = 'Ainda não vigiamos imóveis neste estado.';
 
-    public const TERRA_INDISPONIVEL = 'modo indisponível';
+    public const MODO_INDISPONIVEL = 'modo indisponível';
 
     public const SEM_CIB = 'Informe o CIB ou a inscrição do IPTU do imóvel.';
 
@@ -58,8 +58,9 @@ class PedidoRelatorioImovel
 
     public static function exigirModoDisponivel(?int $contaId, array $dados): void
     {
-        if (($dados['modo'] ?? null) === 'terra' && ! in_array($contaId, (array) config('relatorios.terra.contas', []), true)) {
-            throw new \RuntimeException(self::TERRA_INDISPONIVEL);
+        $modo = $dados['modo'] ?? null;
+        if (in_array($modo, ComposicaoImovel::MODOS_RURAIS, true) && ! in_array($contaId, (array) config("relatorios.{$modo}.contas", []), true)) {
+            throw new \RuntimeException(self::MODO_INDISPONIVEL);
         }
     }
 
@@ -77,18 +78,21 @@ class PedidoRelatorioImovel
         if (! in_array($modo, ComposicaoImovel::MODOS, true)) {
             throw new \RuntimeException('Tipo de relatório desconhecido.');
         }
-        if ($modo === 'terra') {
+        $rural = in_array($modo, ComposicaoImovel::MODOS_RURAIS, true);
+        if ($rural) {
             self::exigirModoDisponivel($owner->ownedAccount()->value('id'), $dados);
         }
-        $terra = $modo === 'terra' ? $this->dadosTerra($dados) : [];
+        $novosRurais = in_array($modo, ComposicaoImovel::MODOS_COM_PROPRIETARIOS, true);
+        $terra = $rural ? $this->dadosRurais($dados, $modo) : [];
+        $pessoas = $novosRurais ? 'proprietarios' : 'vendedores';
         $vendedores = [];
-        foreach ((array) ($dados['vendedores'] ?? []) as $v) {
+        foreach ((array) ($dados[$pessoas] ?? []) as $v) {
             $doc = Documento::normalizar((string) ($v['documento'] ?? ''));
             if ($doc === '') {
                 continue;
             }
             if (! Documento::valido($doc) || ! in_array(strlen($doc), [11, 14], true)) {
-                throw new \RuntimeException('CPF/CNPJ de vendedor inválido: '.($v['documento'] ?? ''));
+                throw new \RuntimeException(($novosRurais ? 'CPF/CNPJ de proprietário inválido: ' : 'CPF/CNPJ de vendedor inválido: ').($v['documento'] ?? ''));
             }
             $vendedores[$doc] = [
                 'documento' => $doc,
@@ -100,10 +104,10 @@ class PedidoRelatorioImovel
         }
         $vendedores = array_values($vendedores);
         if ($vendedores === []) {
-            throw new \RuntimeException('Informe o CPF/CNPJ e o nome do vendedor.');
+            throw new \RuntimeException($novosRurais ? 'Informe o CPF/CNPJ e o nome do proprietário.' : 'Informe o CPF/CNPJ e o nome do vendedor.');
         }
         if (count($vendedores) > 1 + (int) config('relatorios.imovel.vendedores_extra_max', 3)) {
-            throw new \RuntimeException('No máximo '.(1 + (int) config('relatorios.imovel.vendedores_extra_max', 3)).' vendedores por relatório.');
+            throw new \RuntimeException('No máximo '.(1 + (int) config('relatorios.imovel.vendedores_extra_max', 3)).' '.($novosRurais ? 'proprietários' : 'vendedores').' por relatório.');
         }
 
         $acervo = null;
@@ -153,11 +157,11 @@ class PedidoRelatorioImovel
         $sql = preg_replace('/\D/', '', (string) ($dados['sql'] ?? '')) ?: null;
         // O SQL só é pedido na tela para imóvel em São Paulo capital: informado = imóvel na capital.
         // O bloco da prefeitura de SP (pelo SQL) é análise do R2; o kit leva só a certidão de IPTU.
-        $prefeitura = ! in_array($modo, ['escritura', 'vigia'], true) && $sql !== null && $this->composicao->prefeitura($imovel['uf'], 'São Paulo', $sql) !== [];
+        $prefeitura = ! in_array($modo, ['escritura', 'vigia', ...ComposicaoImovel::MODOS_COM_PROPRIETARIOS], true) && $sql !== null && $this->composicao->prefeitura($imovel['uf'], 'São Paulo', $sql) !== [];
         // Antes do débito: inscrição fora do formato da cidade escolhida recusa o pedido inteiro.
         // O vigia não leva IPTU: acompanha o vendedor e a matrícula.
-        $iptu = $modo === 'vigia' ? null : $this->iptu($dados, $imovel['uf'], $sql);
-        $cib = $this->cib($dados, $imovel, $iptu, $modo);
+        $iptu = $modo === 'vigia' || $novosRurais ? null : $this->iptu($dados, $imovel['uf'], $sql);
+        $cib = $novosRurais ? null : $this->cib($dados, $imovel, $iptu, $modo);
         if ($modo === 'regular' && $cib === null) {
             throw new \RuntimeException(self::SEM_CIB);
         }
@@ -220,7 +224,7 @@ class PedidoRelatorioImovel
             ->where('documento', $primeiro['documento'])->whereIn('status', RelatorioPedido::ABERTOS)
             ->get()->first(fn (RelatorioPedido $p) => data_get($p->composicao, 'opcoes.imovel') == $orc['imovel']
                 && data_get($p->composicao, 'opcoes.modo', 'compra') === $orc['modo']
-                && ($orc['modo'] !== 'terra' || array_intersect_key((array) data_get($p->composicao, 'opcoes'), array_flip(['car', 'nirf', 'ccir']))
+                && (! in_array($orc['modo'], ComposicaoImovel::MODOS_RURAIS, true) || array_intersect_key((array) data_get($p->composicao, 'opcoes'), array_flip(['car', 'nirf', 'ccir']))
                     == array_intersect_key($orc, array_flip(['car', 'nirf', 'ccir']))));
         if ($aberto !== null) {
             return $aberto;
@@ -419,23 +423,28 @@ class PedidoRelatorioImovel
         return $valor === null ? null : round((float) $valor, 2);
     }
 
-    private function dadosTerra(array $dados): array
+    private function dadosRurais(array $dados, string $modo): array
     {
         $car = SicarWfsProvider::normalizarCar((string) ($dados['car'] ?? ''));
         if ($car === null || strlen($car) !== 43) {
             throw new \RuntimeException('Informe um CAR válido no formato UF-IBGE7-HASH32.');
         }
-        $nirf = $dados['nirf'] ?? null;
+        $nirf = $modo === 'terra' ? ($dados['nirf'] ?? null) : null;
         if ($nirf !== null && (! is_string($nirf) || preg_match('/^[0-9]{8}$/D', $nirf) !== 1)) {
             throw new \RuntimeException('Informe o NIRF com 8 dígitos.');
         }
 
         $ccir = $dados['ccir'] ?? null;
         if ($ccir !== null) {
+            $terra = $modo === 'terra';
+            $codigo = trim((string) ($ccir[$terra ? 'codigo_imovel' : 'codigo'] ?? ''));
+            if (! $terra && (! preg_match('/^[0-9.\\s-]+$/D', $codigo) || strlen($codigo = preg_replace('/\\D/', '', $codigo)) !== 13)) {
+                throw new \RuntimeException('Informe o código do imóvel no Incra com 13 dígitos.');
+            }
             $ccir = [
-                'codigo_imovel' => trim((string) ($ccir['codigo_imovel'] ?? '')),
-                'uf_sede' => strtoupper(trim((string) ($ccir['uf_sede'] ?? ''))),
-                'municipio_sede' => trim((string) ($ccir['municipio_sede'] ?? '')),
+                'codigo_imovel' => $codigo,
+                'uf_sede' => strtoupper(trim((string) ($ccir[$terra ? 'uf_sede' : 'uf'] ?? ''))),
+                'municipio_sede' => trim((string) ($ccir[$terra ? 'municipio_sede' : 'municipio'] ?? '')),
             ];
             if ($ccir['codigo_imovel'] === '' || $ccir['municipio_sede'] === '' || ! in_array($ccir['uf_sede'], ComposicaoEssencial::UFS, true)) {
                 throw new \RuntimeException('Para consultar o CCIR, informe o código do imóvel, a UF e o município da sede.');
@@ -454,6 +463,8 @@ class PedidoRelatorioImovel
             'vigia' => 'Vigia até a escritura',
             'regular' => 'Relatório Meu imóvel está regular?',
             'terra' => 'Relatório Posso comprar esta terra?',
+            'arrendar' => 'Posso arrendar?',
+            'garantia' => 'A garantia rural está limpa?',
             default => 'Relatório Compra de imóvel',
         };
     }
