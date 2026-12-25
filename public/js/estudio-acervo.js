@@ -30,8 +30,6 @@ window.estudioAcervo = function ({
             '<path class="wash" d="m23 13 57-4 4 65-57 6Z"/><rect class="sheet" x="26" y="6" width="55" height="69" rx="2"/><path d="M30 10h47v61H30ZM35 15h37v51H35Z" stroke-width=".95"/><path d="M45 26h16m-15-6 7-3 7 3Zm2 2v2m4-2v2m5-2v2M41 32h24m-26 6h29m-29 5h25m-25 5h21m-21 5h19" /><path d="M40 63q11-13 7-5t4 1q-4 5 6 2"/><g class="lift"><path class="solid" d="m68 59-6 24 9-5 6 7 3-20 6 17 5-8 8 3-12-23Z"/><circle cx="78" cy="51" r="17" class="sheet"/><circle cx="78" cy="51" r="14" stroke-dasharray="1 2" stroke-width="3"/><circle cx="78" cy="51" r="10" class="solid"/><path d="m73 51 3 3 7-7" stroke="white" stroke-width="2.5"/></g>',
         ),
     ];
-    const folderArt =
-        '<svg class="fileArt" viewBox="0 0 52 46" aria-hidden="true"><path fill="#cd8c30" d="M3 9q0-4 4-4h13l6 6h18q4 0 4 4v24H3Z"/><g class="paper"><rect x="8" y="11" width="34" height="24" rx="2" fill="#f9fbff" stroke="#c6b398" transform="rotate(-6 25 24)"/><rect x="7" y="14" width="37" height="22" rx="2" fill="#fff" stroke="#e2ded7"/></g><path fill="url(#manila)" stroke="#d99d3c" d="M3 17h44q3 0 3 3l-2 18q0 3-4 3H7q-4 0-4-4L1 20q0-3 2-3Z"/><path d="M7 23h11" stroke="#fff7d9" stroke-width="3" stroke-linecap="round"/></svg>';
     const ink = [
         drawings[0],
         engraving(
@@ -155,6 +153,7 @@ window.estudioAcervo = function ({
         // A mesma função de iniciais da gaveta de Adicionar (estudio-alvo-ui.js), exposta pelo módulo.
         iniciais: valor => window.EstudioAlvos?.iniciais(valor) || "",
     });
+    const resumo = window.estudioResumo({ api, esc, icon, toast, membros: renderMembers, atual: () => caseData });
     window.estudioAcervo.alvos = {
         consultarPessoa: consultas.consultarPessoa,
         direta: consultas.open,
@@ -174,8 +173,7 @@ window.estudioAcervo = function ({
         caseData = null;
     }
     function chrome() {
-        return `<svg aria-hidden="true" style="position:absolute;width:0;height:0"><defs><linearGradient id="manila" x2="0%" y2="100%"><stop stop-color="#ffe198"/><stop offset="1" stop-color="#f4bb55"/></linearGradient></defs></svg>
- <div class="wrap page" id="workspace"></div>`;
+        return '<div class="wrap page" id="workspace"></div>';
     }
     function inicioInvestigacao() {
         const objetivos = consultasAvulsas.map((g, i) => action("goal:" + i,
@@ -203,13 +201,6 @@ window.estudioAcervo = function ({
         const pending = { nome: "CPF a identificar", razao_social: "CNPJ a identificar" };
         return [tituloEstudio(name) || "Caso " + c.id, pending[c.alvo_tipo] || [category(c), doc].filter(Boolean).join(" ")];
     }
-    const status = (s) =>
-        `<span class="tag">${s === "arquivado" ? "Arquivado" : states[s] || states.andamento}</span>`;
-    // Mais Ações do Resumo, no padrão do menu da Ficha. A linha de Casos não tem menu (#787).
-    const maisAcoes = (c) => `<details class="vOptions resumoMais"><summary aria-label="Mais Ações">${icon("more")}</summary><div>
-        ${c.membros ? action("responsavel", icon("users") + "Definir Responsável", "link", 'aria-haspopup="dialog"') : ""}
-        ${action(c.arquivado ? "desarquivar" : "arquivar", icon("arquivo") + (c.arquivado ? "Desarquivar Caso" : "Arquivar Caso"))}
-        </div></details>`;
     const types = { "": "Todos", PF: "Pessoas Físicas", PJ: "Empresas" };
     const compactList = matchMedia("(max-width: 374px)");
     const searchHint = () => compactList.matches ? "Buscar" : "Buscar pessoas";
@@ -405,19 +396,12 @@ window.estudioAcervo = function ({
         window.scrollTo(0, 0);
         try {
             if (activeRoute === "resumo") {
-                const back = { label: "Casos", href: "#casos" };
-                setHeader("Resumo", { back });
+                setHeader("Caso " + Number(id), { back: { label: "Casos", href: "#casos" }, pageTitle: false });
                 main.innerHTML = empty("Abrindo caso…");
                 const data = await api("/resumo/" + id + "?leitura=1");
                 if (turn !== epoch) return;
                 caseData = data;
-                setHeader("Resumo", {
-                    back, pageTitle: false,
-                    actions: (document.body.dataset.dossie === "1"
-                        ? link("/app/investigacao/" + Number(data.id) + "/dossie", icon("report") + '<span class="studioWide">Dossiê do Caso</span><span class="studioShort">Dossiê</span>', "secondary", 'aria-label="Dossiê do Caso"')
-                        : "") + link("#caso/" + Number(data.id), icon("rede") + '<span class="studioWide">Abrir quadro</span><span class="studioShort">Quadro</span>', "primary", 'aria-label="Abrir quadro"'),
-                });
-                renderCase();
+                resumo.desenhar(main);
                 if (anotacao?.id === data.id) anotarConsulta(anotacao.pessoaId, anotacao.texto);
                 if (!data.rede) loadLinks(data);
                 return;
@@ -477,73 +461,40 @@ window.estudioAcervo = function ({
     document.addEventListener("estudio:alvo-adicionado", refreshMembers);
     document.addEventListener("estudio:alvo-desfeito", refreshMembers);
     document.addEventListener("estudio:outros-alvos", refreshMembers);
+    // Pistas e pessoas do caso. O caso sem CPF ou CNPJ não tem a seção de Pistas.
     async function loadLinks(c) {
-        const box = $("#caseLinks");
-        box.setAttribute("aria-busy", "true");
+        $("#caseLinks")?.setAttribute("aria-busy", "true");
         try {
             const data = await api("/resumo/" + c.id + "/ligacoes", {});
             if (caseData !== c) return;
-            const changed = JSON.stringify(c.fichas) !== JSON.stringify(data.fichas) ||
-                JSON.stringify(c.outros_alvos) !== JSON.stringify(data.outros_alvos);
+            const fichas = JSON.stringify(c.fichas) !== JSON.stringify(data.fichas);
+            const changed = fichas || JSON.stringify(c.outros_alvos) !== JSON.stringify(data.outros_alvos);
             Object.assign(c, { rede: data.rede, pistas: data.pistas, pessoas: data.pessoas, fichas: data.fichas,
                 outros_alvos: data.outros_alvos });
+            // Pessoa nova muda a leitura: o caso sem CPF ou CNPJ pode passar a ter uma.
+            if (fichas && activeRoute === "resumo") {
+                const novo = await api("/resumo/" + c.id + "?leitura=1");
+                if (caseData !== c) return;
+                c.leitura = novo.leitura;
+                return resumo.desenhar();
+            }
             if (changed || !data.fichas.length) renderMembers(c);
-            $("#caseLinks").innerHTML = linksInCase(c);
+            resumo.atualizarLigacoes(c);
         } catch (error) {
             if (caseData !== c) return;
             if (!c.fichas.length && !c.outros_alvos?.itens.length) $("#casePeople").innerHTML = empty("Nenhuma ficha salva ainda.");
-            $("#caseLinks").innerHTML = empty(error.message) + action("retryLinks", "Tentar novamente");
+            const caixa = $("#caseLinks");
+            if (caixa) caixa.innerHTML = empty(error.message) + action("retryLinks", "Tentar novamente");
         } finally {
-            if (caseData === c) $("#caseLinks").removeAttribute("aria-busy");
+            if (caseData === c) $("#caseLinks")?.removeAttribute("aria-busy");
         }
-    }
-    function linksInCase(c) {
-        if (!c.rede) return empty("Atualizando ligações…");
-        const nodes = new Map(c.rede.nos.map((n) => [n.id, n]));
-        const clues = c.pistas.map((p, i) => {
-            const n = nodes.get(p.meio);
-            return `<div class="hint"><h3>${esc(n?.rotulo || "Contato")} em comum</h3><p>${esc(n?.sub)}, ${esc(
-                p.pessoas
-                    .map((k) => tituloEstudio(nodes.get(k)?.rotulo))
-                    .filter(Boolean)
-                    .join(" e "),
-            )}</p>${action("clue:" + i, "Comparar fontes " + arrow)}</div>`;
-        });
-        const relations = c.rede.arestas.filter((a) => c.pessoas[a.de] && c.pessoas[a.para]);
-        return `${clues.join("")}${relations
-     .slice(0, 5)
-     .map(
-         (a) =>
-             `<div class="hint"><h3>${esc(a.rotulo || a.vinculo)}</h3><p>${esc(tituloEstudio(nodes.get(a.de)?.rotulo))}, ${esc(tituloEstudio(nodes.get(a.para)?.rotulo))}</p>${link("#perfil/" + Number(c.pessoas[a.para]), "Abrir ficha " + arrow)}</div>`,
-     )
-     .join(
-         "",
-     )}${!relations.length && !clues.length ? empty("Nenhum vínculo identificado nos dados do quadro.") : ""}
-`;
-    }
-    function renderCase() {
-        const c = caseData;
-        $("#workspace").innerHTML =
-            `<div class="flex caseTitle" data-caso-atual="${Number(c.id)}" data-caso-nome="${esc(c.nome)}">${folderArt}<h1 class="grow">${esc(tituloEstudio(c.nome))}</h1>${status(c.arquivado ? "arquivado" : c.layout.situacao)}${maisAcoes(c)}</div>
- <div class="worknext">${icon("flag")}<div class="grow stack"><b>${c.layout.situacao === "concluido" ? "Encerramento" : "Próxima ação"}</b>${esc(c.layout.tarefa || "Defina o próximo passo do caso.")}</div>${action("task", "Editar", "link", 'aria-haspopup="dialog"')}</div>
- <div class="cols"><div>${heading("Pessoas e Empresas", action("addCaseTarget", icon("plus") + "Adicionar ao Caso", "primary", 'aria-haspopup="dialog"'))}<div class="box paths" id="casePeople" aria-live="polite"></div>
- ${action("attach", icon("busca") + "Escolher Ficha Existente")}
- <div class="notebook">${heading("Anotações", action("note", c.layout.nota ? "Editar" : "Anotar", "link", 'aria-haspopup="dialog"'))}<div class="note">${esc(c.layout.nota || "Registre aqui o que já foi verificado.")}</div></div></div>
- <div>${heading("Ligações no Caso")}<div class="box" id="caseLinks" aria-live="polite">${linksInCase(c)}</div></div></div>`;
-        renderMembers(c);
-        const menu = $(".resumoMais");
-        menu.onkeydown = (e) => {
-            if (e.key !== "Escape" || !menu.open) return;
-            menu.open = false;
-            menu.querySelector("summary").focus();
-        };
     }
     // Arquivar não apaga nada: o caso continua abrindo por aqui e pelo link.
     async function arquivarCaso(arquivado, c = caseData, desfazendo = false) {
         const r = await api("/caso/" + c.id, { arquivado }, "PATCH");
         c.arquivado = r.arquivado;
         if (caseData !== c || activeRoute !== "resumo") return;
-        renderCase();
+        resumo.desenhar();
         $(".resumoMais summary").focus({ preventScroll: true });
         if (!desfazendo) toast(arquivado ? "Caso arquivado" : "Caso desarquivado", () => arquivarCaso(!arquivado, c, true).catch((e) => toast(e.message)));
     }
@@ -576,6 +527,7 @@ window.estudioAcervo = function ({
             if (caseData !== c) return;
             Object.assign(c, { responsavel: r.responsavel, membros: r.membros });
             if (d === dialogState) closePanel();
+            resumo.desenhar();
             toast("Responsável: " + r.responsavel.nome);
         } finally {
             corpo.inert = false;
@@ -666,8 +618,8 @@ window.estudioAcervo = function ({
             c.revisao = r.revisao;
             const aberto = d === dialogState;
             if (aberto) closePanel();
-            renderCase();
-            if (aberto) $(`[data-act="${d.mode}"]`).focus({ preventScroll: true });
+            resumo.desenhar();
+            if (aberto) $(`[data-act="${d.mode}"]`)?.focus({ preventScroll: true });
         } finally {
             corpo.inert = false;
         }
@@ -820,11 +772,10 @@ window.estudioAcervo = function ({
         const p = d.rows[i];
         if (d.mode === "attach") {
             const c = caseData;
-            const r = await api("/caso/" + c.id + "/pessoas", { pessoa: p.id });
+            await api("/caso/" + c.id + "/pessoas", { pessoa: p.id });
             if (c !== caseData) return;
             if (d === dialogState) closePanel();
-            caseData = { ...r, outros_alvos: c.outros_alvos };
-            renderCase();
+            loadLinks(c);
             return;
         }
         d.p = p;

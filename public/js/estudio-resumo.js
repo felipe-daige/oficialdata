@@ -1,0 +1,461 @@
+"use strict";
+// Resumo do Caso: a leitura que o servidor faz do caso (`leitura`), ao vivo e sem cobrar.
+// O estado do caso, a gaveta e as ações de Próxima Ação, Anotações, Arquivar e Responsável
+// continuam em estudio-acervo.js; aqui só se desenha a tela e o que é dela.
+window.estudioResumo = function ({ api, esc, icon, toast, membros, atual }) {
+    const P = {
+        alfinete: "M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0Z M12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
+        casa: "M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z",
+        cadeado: "M5 11h14v10H5Z M8 11V7a4 4 0 0 1 8 0v4",
+        dinheiro: "M2 6h20v12H2Z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z M6 12h.01 M18 12h.01",
+        documento: "M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z M14 3v6h6 M8 13h8 M8 17h5",
+        balanca: "M12 3v18 M7 21h10 M4 7h16 M7 7l-3 7a3 3 0 0 0 6 0Z M17 7l-3 7a3 3 0 0 0 6 0Z",
+        pessoas: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75",
+        porcento: "M19 5L5 19 M7 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z M17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z",
+        certificado: "M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z M14 3v6h6 M9 15l2 2 4-4",
+        mapa: "M3 20h18 M4 20c2-4 4-6 8-6s6 2 8 6 M12 14V9 M12 9c0-3 2-5 5-5 0 3-2 5-5 5Z",
+        carro: "M5 17h14 M3 13l2-6a2 2 0 0 1 2-1h10a2 2 0 0 1 2 1l2 6v4H3Z M7 13h.01 M17 13h.01",
+        banco: "M3 21h18 M5 21V10 M19 21V10 M9 21V10 M15 21V10 M2 10l10-6 10 6Z",
+        predio: "M3 21h18M5 21V3h10v18m0-12h4v12M8 7h1m2 0h1M8 11h1m2 0h1M8 15h1m2 0h1",
+        chave: "M14 10a5 5 0 1 0-4 4.9V22h3v-2h2v-3h-2v-2.1A5 5 0 0 0 14 10Z M9 9h.01",
+        cartao: "M2 5h20v14H2Z M2 10h20 M6 15h4",
+        relogio: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z M12 6v6l4 2",
+        alerta: "M12 3 2 21h20Z M12 10v5 M12 18h.01",
+        escudo: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z",
+        carteira: "M19 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3v3a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6",
+        busca: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z M21 21l-4.3-4.3",
+        bandeira: "M4 22V4 M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1",
+        pasta: "M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z",
+        link: "M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7 M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7",
+        lapis: "M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z",
+        alvo: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12Z M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z",
+        lampada: "M9 18h6 M10 22h4 M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z",
+        calendario: "M3 4h18v18H3Z M16 2v4 M8 2v4 M3 10h18",
+        ampulheta: "M5 22h14 M5 2h14 M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22 M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2",
+        seta: "M9 18l6-6-6-6",
+        mais: "M12 5v14 M5 12h14",
+    };
+    const ico = (nome) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[nome] || P.documento}"/></svg>`;
+    const MOTIVOS = {
+        "Cobrança de Dívida": ["carteira", "as perguntas da cobrança, sempre sobre o devedor"],
+        "Localizar Parte de Processo": ["alfinete", "as perguntas para achar a parte"],
+        "Análise de Risco": ["escudo", "as perguntas da análise de risco"],
+    };
+    const ESTADOS = { Consta: "restricao", Encontrado: "info", "Em Andamento": "alerta", "Nada Consta": "ok" };
+    const celular = matchMedia("(max-width: 720px)");
+    let area = null, aberto = {};
+
+    const reais = (centavos) =>
+        (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }).replace(/\u00a0/g, " ");
+    const ligacoes = new Set(["de", "da", "do", "das", "dos", "e"]);
+    const iniciais = (nome) => String(nome || "").trim().split(/\s+/).filter((p) => !ligacoes.has(p.toLowerCase()))
+        .filter((p, i, todas) => i === 0 || i === todas.length - 1).map((p) => p[0]).join("").toUpperCase();
+    const avatar = (nome, pj = false) =>
+        `<span class="rsmAvatar"${pj ? ' data-pj' : ""} aria-hidden="true">${esc(iniciais(nome))}</span>`;
+    const primeiroNome = (nome) => tituloEstudio(String(nome || "").trim().split(/\s+/)[0]);
+    // Do ano corrente basta o dia e o mês, como no desenho ("Quod, 19/12").
+    const anoAtual = String(new Date().getFullYear());
+    const curta = (data) => (data && data.endsWith("/" + anoAtual) ? data.slice(0, 5) : data || "");
+    const ordemData = (data) => String(data || "").replace(/^(\d{2})\/(\d{2})\/(\d{4}).*$/, "$3$2$1");
+    const hoje = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+    const quantos = (n, um, varios) => n + " " + (n === 1 ? um : varios);
+
+    function selo(texto, tom) {
+        return `<span class="rsmSelo" data-tom="${esc(tom || "neutro")}">${esc(texto)}</span>`;
+    }
+    const indicio = '<span class="rsmIndicio" title="Base comercial, sem fé pública">Indício</span>';
+    const novo = '<span class="rsmNovo"><i aria-hidden="true"></i>Novo</span>';
+
+    // Ganchos da gaveta. A gaveta da pergunta, a prova, a consulta e a linha inteira chegam na próxima etapa.
+    function abrirPergunta(c, familia) {
+        toast("A gaveta da pergunta ainda não está pronta.");
+    }
+    function verProva(c, prova) {
+        toast("A prova ainda não abre por aqui.");
+    }
+    function consultar(c, familia) {
+        toast("A consulta ainda não abre por aqui.");
+    }
+    function abrirLinhaInteira(c) {
+        toast("A linha do tempo inteira ainda não abre por aqui.");
+    }
+
+    // As abas do caso. O Quadro usa as mesmas.
+    function abas(id, atual) {
+        const aba = (chave, rotulo, href) =>
+            `<a href="${href}"${chave === atual ? ' aria-current="page"' : ""}>${rotulo}</a>`;
+        return `<nav class="rsmAbas" aria-label="Vista do Caso">${aba("resumo", "Resumo", "#resumo/" + Number(id))}${aba("quadro", "Quadro", "#caso/" + Number(id))}</nav>`;
+    }
+
+    function topo(c) {
+        const dossie = document.body.dataset.dossie === "1"
+            ? `<a class="rsmBotao rsmDossie" href="/app/investigacao/${Number(c.id)}/dossie">${ico("documento")}Gerar Dossiê em PDF</a>` : "";
+        const item = (acao, rotulo, simbolo, extra = "") =>
+            `<button type="button" data-act="${acao}" ${extra}>${icon(simbolo)}${rotulo}</button>`;
+        return `<div class="rsmTopo">${abas(c.id, "resumo")}<div class="rsmTopoAcoes">${dossie}
+            <details class="resumoMais"><summary aria-label="Mais Ações">${icon("more")}</summary><div>
+            ${dossie ? `<a class="rsmSoCelular" href="/app/investigacao/${Number(c.id)}/dossie">${icon("report")}Gerar Dossiê em PDF</a>` : ""}
+            ${c.membros ? item("responsavel", "Definir Responsável", "users", 'aria-haspopup="dialog"') : ""}
+            ${item(c.arquivado ? "desarquivar" : "arquivar", c.arquivado ? "Desarquivar Caso" : "Arquivar Caso", "arquivo")}
+            </div></details></div></div>`;
+    }
+
+    function ultimaConsulta(l) {
+        if (!l?.ultima_consulta) return "Nenhuma consulta ainda";
+        const [data, hora] = l.ultima_consulta.split(" ");
+        return data === hoje ? "Última consulta hoje, " + hora : "Última consulta em " + data + ", " + hora;
+    }
+    function novos(l) {
+        return [...l.perguntas, ...l.mais_perguntas].filter((p) => p.novo === true).length;
+    }
+
+    function cabecalho(c, l) {
+        const motivo = l ? (l.motivo === "Outro Motivo" && l.motivo_livre ? l.motivo_livre : l.motivo) : "";
+        const meta = [
+            motivo && `<span>${ico(MOTIVOS[l.motivo]?.[0] || "documento")}${esc(tituloEstudio(motivo))}</span>`,
+            c.responsavel && `<span>${avatar(c.responsavel.nome)}${esc(tituloEstudio(c.responsavel.nome))}, responsável</span>`,
+            l && `<span>${ico("relogio")}${esc(ultimaConsulta(l))}</span>`,
+            c.arquivado ? selo("Arquivado", "neutro") : c.layout.situacao === "concluido" ? selo("Concluído", "ok") : "",
+        ].filter(Boolean).join("");
+        const n = l ? novos(l) : 0;
+        const raiz = l?.raiz;
+        const ficha = raiz && c.fichas.find((f) => f.documento === raiz.documento);
+        const nomeRaiz = raiz && esc(tituloEstudio(raiz.nome));
+        const quem = raiz ? `<div><dt>${esc(l.papel)}</dt><dd>${avatar(raiz.nome, raiz.tipo === "PJ")}<span class="rsmQuem">
+            ${ficha ? `<a href="#perfil/${Number(ficha.id)}">${nomeRaiz}</a>` : `<b>${nomeRaiz}</b>`}
+            <span class="rsmDoc">${esc(raiz.documento_formatado)}</span></span></dd></div>` : "";
+        return `<header class="rsmCab">
+            <div class="rsmCabTopo">
+                <div class="rsmIdent"><span class="rsmPasta">${ico("pasta")}</span>
+                    <div class="rsmIdentTexto"><h1 id="rsmTitulo">${esc(tituloEstudio(c.nome))}</h1>${meta ? `<div class="rsmMeta">${meta}</div>` : ""}</div></div>
+                ${n ? `<div class="rsmNovos"><span class="rsmSeloNovo"><i aria-hidden="true"></i>${quantos(n, "Resultado Novo", "Resultados Novos")}</span><span>desde a sua última visita</span></div>` : ""}
+            </div>
+            <dl class="rsmFichas">${quem}<div><dt>No Caso</dt><dd id="rsmNoCaso">${noCaso(c)}</dd></div></dl>
+            <div class="rsmPessoas" id="rsmPessoas"${aberto.pessoas ? "" : " hidden"}>
+                <div class="box paths" id="casePeople" aria-live="polite"></div>
+                <div class="rsmPessoasAcoes">
+                    <button type="button" class="rsmBotao" data-act="addCaseTarget" aria-haspopup="dialog">${ico("mais")}Adicionar ao Caso</button>
+                    <button type="button" class="rsmBotao" data-act="attach" aria-haspopup="dialog">${ico("busca")}Escolher Ficha Existente</button>
+                </div>
+            </div>
+        </header>`;
+    }
+    function noCaso(c) {
+        const fichas = c.fichas || [];
+        const extras = c.outros_alvos?.itens?.length || 0;
+        const total = fichas.length + extras;
+        const pilha = fichas.slice(0, 3).map((f) => avatar(f.nome || f.documento, String(f.documento).length === 14)).join("");
+        const rotulo = total ? quantos(total, "Pessoa", "Pessoas") : "Ninguém Ainda";
+        return `${pilha ? `<span class="rsmPilha">${pilha}</span>` : ""}<button type="button" class="rsmLink" data-rsm="pessoas"
+            aria-expanded="${!!aberto.pessoas}" aria-controls="rsmPessoas">${rotulo}</button>`;
+    }
+
+    function numero(c, l, n) {
+        const longo = String(n.valor).length > 22;
+        let valor = `<span class="rsmValor${longo ? " longo" : ""}" data-tom="${esc(n.tom)}">${esc(n.valor)}</span>`;
+        if (n.acao === "valor_divida") {
+            if (aberto.valor) {
+                const atual = l.valor_divida ? reais(l.valor_divida.centavos) : "";
+                valor = `<form class="rsmValorForm" data-rsm-form="valor">
+                    <input id="rsmValorCampo" inputmode="numeric" autocomplete="off" aria-label="${esc(n.rotulo)}" placeholder="R$ 0,00" value="${esc(atual)}">
+                    <button type="submit" class="rsmBotao rsmPrimario">Salvar</button>
+                    <button type="button" class="rsmLink" data-rsm="valorCancelar">Cancelar</button>
+                    <span class="rsmErro" role="alert"></span></form>`;
+            } else if (l.valor_divida == null) {
+                valor = `<button type="button" class="rsmValor rsmInformar" data-rsm="valor">Informar</button>`;
+            } else {
+                valor += `<button type="button" class="rsmLink" data-rsm="valor" aria-label="Editar ${esc(n.rotulo)}">Editar</button>`;
+            }
+        }
+        return `<div><dt>${esc(n.rotulo)}</dt><dd>${valor}</dd></div>`;
+    }
+
+    function itemConclusao(item, i) {
+        const conteudo = `<span class="rsmIco" data-tom="${esc(item.tom)}">${ico(item.icone)}</span>
+            <span class="rsmItemTexto"><b>${esc(item.titulo)}</b><span>${esc(item.detalhe)}</span></span>`;
+        return item.prova
+            ? `<button type="button" class="rsmItem" data-rsm="prova" data-prova="${esc(item.prova)}">${conteudo}<span class="rsmVerProva">Ver Prova</span></button>`
+            : `<div class="rsmItem">${conteudo}</div>`;
+    }
+
+    function conclusao(c, l) {
+        const k = l.conclusao;
+        const comece = k.tipo === "comece";
+        const visiveis = aberto.itens ? k.itens : k.itens.slice(0, 3);
+        const resto = k.itens.length - 3;
+        const corpo = comece
+            ? `<p class="rsmComece">Nada foi consultado ainda sobre ${esc(tituloEstudio(l.raiz.nome) || l.raiz.documento_formatado)}. Comece por uma das perguntas abaixo: cada uma tem o seu Consultar.</p>`
+            : `${k.numeros.length ? `<dl class="rsmNumeros">${k.numeros.map((n) => numero(c, l, n)).join("")}</dl>` : ""}
+               ${visiveis.map(itemConclusao).join("") || '<p class="rsmVazio">Nada grave no acervo do caso até agora.</p>'}
+               ${resto > 0 ? `<button type="button" class="rsmMaisItens" data-rsm="itens" aria-expanded="${!!aberto.itens}">${aberto.itens ? "Ver Menos" : "Ver Mais " + resto}</button>` : ""}`;
+        return `<section class="rsmConclusao${comece ? " comece" : ""}" aria-labelledby="rsmTConclusao">
+            <div class="rsmConclusaoCab"><span class="rsmIco">${ico("alvo")}</span><h2 id="rsmTConclusao">${esc(k.titulo)}</h2>
+                <span class="rsmApoio">${comece ? "o caso ainda não tem consulta" : "a leitura do caso, refeita a cada consulta"}</span></div>
+            ${corpo}</section>`;
+    }
+
+    function proxima(c, l) {
+        const tarefa = c.layout.tarefa;
+        const encerrado = c.layout.situacao === "concluido";
+        const espera = (l?.esperando || []).map((e) => `<div class="rsmEspera">${ico("ampulheta")}<span><b>Esperando:</b>
+            ${esc(e.titulo)}, desde ${esc(e.desde)}. ${esc(e.detalhe)}</span></div>`).join("");
+        return `<div class="rsmProxima">
+            <div class="rsmTarefa">
+                ${tarefa ? '<button type="button" class="rsmCheck" data-rsm="feita" aria-label="Marcar como Feita"></button>' : ""}
+                <div class="rsmTarefaTexto"><span class="rsmRotulo">${ico("bandeira")}${encerrado ? "Encerramento" : "Próxima Ação"}</span>
+                    <b${tarefa ? "" : ' class="rsmSemTarefa"'}>${esc(tarefa || "Defina o próximo passo do caso.")}</b></div>
+                <button type="button" class="rsmBotao${tarefa ? "" : " rsmPrimario"}" data-act="task" aria-haspopup="dialog">${tarefa ? "Editar" : "Definir"}</button>
+            </div>${espera}</div>`;
+    }
+
+    function pergunta(p) {
+        const consultada = p.respondida || p.consultas.length > 0;
+        const meta = consultada
+            ? `<span class="rsmPergMeta">${p.novo ? novo : ""}${p.indicio ? indicio : ""}${p.fonte ? `<span class="rsmFonte" title="${esc(p.fonte)}">${esc(p.fonte)}${p.consultado_em ? ", " + esc(curta(p.consultado_em)) : ""}</span>` : ""}</span>${ico("seta")}`
+            : `<span class="rsmConsultar">${ico("mais")}Consultar</span>`;
+        const alcance = p.alcance ? `<span class="rsmAlcance">${esc(p.alcance.texto)}
+            <button type="button" class="rsmLink" data-rsm="consultar" data-familia="${esc(p.alcance.familia)}">Ampliar a Busca</button></span>` : "";
+        return `<div class="rsmPerg${consultada ? "" : " vazia"}">
+            <span class="rsmIco">${ico(p.icone)}</span>
+            <button type="button" class="rsmPergAbrir" data-rsm="${consultada ? "pergunta" : "consultar"}" data-familia="${esc(p.familia)}">${esc(p.pergunta)}</button>
+            <span class="rsmResposta"><span class="rsmFato"><b>${esc(p.fato)}</b>${p.detalhe ? " " + esc(p.detalhe) : ""}</span>${alcance}</span>
+            ${meta}</div>`;
+    }
+
+    function sabemos(c, l) {
+        const apoio = MOTIVOS[l.motivo]?.[1] || "o que já foi consultado sobre " + (l.raiz.tipo === "PJ" ? "a empresa" : "a pessoa");
+        const mais = l.mais_perguntas.map((p) => {
+            const consultada = p.respondida || p.consultas.length > 0;
+            return `<button type="button" class="rsmChip${consultada ? " consultada" : ""}" data-rsm="${consultada ? "pergunta" : "consultar"}"
+                data-familia="${esc(p.familia)}">${ico(p.icone)}${esc(p.pergunta)}${p.novo ? '<i class="rsmPonto" aria-label="Novo"></i>' : ""}</button>`;
+        }).join("");
+        return `<section class="rsmSecao" aria-labelledby="rsmTSabemos">
+            <div class="rsmSecaoCab"><span class="rsmIco">${ico("lampada")}</span><h2 id="rsmTSabemos">O Que Já Sabemos</h2><span class="rsmApoio">${esc(apoio)}</span></div>
+            <div class="rsmPerguntas">${l.perguntas.map(pergunta).join("")}</div>
+            ${mais ? `<div class="rsmMaisPerguntas"><span>Mais Perguntas</span>${mais}</div>` : ""}
+            ${l.sisbajud ? `<p class="rsmSisbajud">${ico("banco")}Conta bancária e aplicação não aparecem aqui: só saem por Sisbajud, pedido no processo.</p>` : ""}
+        </section>`;
+    }
+
+    function linha(c, l) {
+        const { eventos, total } = l.linha;
+        const dono = l.raiz.tipo === "PJ" ? "da Empresa" : l.raiz.nome ? "de " + primeiroNome(l.raiz.nome) : "do Caso";
+        const inteira = total > eventos.length
+            ? `<button type="button" class="rsmLink" data-rsm="linha">Ver Linha do Tempo Inteira, ${quantos(total, "fato", "fatos")}</button>` : "";
+        const lista = eventos.map((e) => `<li data-tom="${esc(e.tom)}">
+            <span class="rsmData">${esc(e.data)}</span><span class="rsmMarco" aria-hidden="true"></span>
+            <span class="rsmEvento"><b>${esc(e.titulo)}</b><span class="rsmEventoFonte">${esc(e.fonte)}</span>
+            ${e.marca ? `<span class="rsmMarca">${esc(e.marca)}</span>` : ""}</span></li>`).join("");
+        return `<section class="rsmSecao" aria-labelledby="rsmTTempo">
+            <div class="rsmSecaoCab"><span class="rsmIco">${ico("calendario")}</span><h2 id="rsmTTempo">Linha do Tempo ${esc(dono)}</h2>
+                <span class="rsmApoio">a data dos fatos, não das consultas</span>${inteira}</div>
+            ${lista ? `<ol class="rsmTempo" style="--eventos:${eventos.length}">${lista}</ol>` : '<p class="rsmVazio">Nenhum fato com data no caso até agora.</p>'}
+        </section>`;
+    }
+
+    // As consultas da leitura, da mais recente para a mais antiga, uma vez cada.
+    function rastro(l) {
+        const vistas = new Map();
+        for (const p of [...l.perguntas, ...l.mais_perguntas])
+            for (const q of p.consultas) vistas.set(q.prova || q.fonte + q.data, q);
+        return [...vistas.values()].sort((a, b) => ordemData(b.data).localeCompare(ordemData(a.data)));
+    }
+
+    // No celular as três últimas seções viram linhas que abrem no lugar.
+    function dobra(chave, simbolo, titulo, qtd, corpo, acao = "") {
+        const id = "rsmCorpo" + chave;
+        const aberta = !celular.matches || aberto[chave];
+        const cab = celular.matches
+            ? `<button type="button" class="rsmDobrar" data-rsm="dobra" data-dobra="${chave}" aria-expanded="${!!aberto[chave]}" aria-controls="${id}">
+                <span class="rsmIco">${ico(simbolo)}</span><b>${titulo}</b><span class="rsmQtd">${qtd}</span>${ico("seta")}</button>`
+            : `<div class="rsmSecaoCab"><span class="rsmIco">${ico(simbolo)}</span><h2>${titulo}</h2>${acao}</div>`;
+        return `<section class="rsmSecao rsmDobra" aria-label="${titulo}">${cab}
+            <div class="rsmDobraCorpo" id="${id}"${aberta ? "" : " hidden"}>${celular.matches && acao ? `<div class="rsmDobraAcao">${acao}</div>` : ""}${corpo}</div></section>`;
+    }
+
+    function rodape(c, l) {
+        const todos = l ? rastro(l) : [];
+        const visiveis = aberto.rastro ? todos : todos.slice(0, 3);
+        const quem = l ? primeiroNome(l.raiz.nome) : "";
+        const registros = visiveis.map((q) => `<li><button type="button" class="rsmRastroItem" data-rsm="prova" data-prova="${esc(q.prova || "")}"${q.prova ? "" : " disabled"}>
+            <span class="rsmIco">${ico("busca")}</span><span class="rsmRastroTexto"><b>${esc(tituloEstudio(q.nome))}</b>
+            <span class="rsmRastroMeta">${selo(q.estado, ESTADOS[q.estado])}<span class="rsmApoio">${esc(quem)}</span></span></span><span class="rsmQuando">${esc(q.data)}</span></button></li>`).join("");
+        const inteiro = todos.length > 3
+            ? `<button type="button" class="rsmLink rsmRastroTodos" data-rsm="rastro" aria-expanded="${!!aberto.rastro}">${aberto.rastro ? "Ver Menos" : "Ver Rastro Inteiro, " + quantos(todos.length, "registro", "registros")}</button>` : "";
+        const nota = c.layout.nota;
+        const pistas = c.rede ? c.pistas.length + c.pistas.reduce((n, p) => n + (p.outros_casos?.length || 0), 0) : "";
+        return `${l ? dobra("Pistas", "link", "Pistas", pistas, `<div class="rsmPistas" id="caseLinks" aria-live="polite">${conteudoPistas(c)}</div>`) : ""}
+            <div class="rsmRodape">
+            ${l ? dobra("Rastro", "relogio", "Rastro do Caso", todos.length,
+                registros ? `<ol class="rsmRastro">${registros}</ol>${inteiro}` : '<p class="rsmVazio">Nenhuma consulta no caso ainda.</p>') : ""}
+            ${dobra("Notas", "lapis", "Anotações", nota ? 1 : 0,
+                `<p class="rsmNota${nota ? "" : " vazia"}">${esc(nota || "Registre aqui o que já foi verificado.")}</p>`,
+                `<button type="button" class="rsmLink" data-act="note" aria-haspopup="dialog">${nota ? "Editar" : "Anotar"}</button>`)}
+            </div>`;
+    }
+
+    // Contato em comum entre as pessoas do caso, e o mesmo contato em outro caso da conta.
+    function conteudoPistas(c) {
+        if (!c.rede) return '<p class="rsmVazio">Atualizando ligações…</p>';
+        const nos = new Map(c.rede.nos.map((n) => [n.id, n]));
+        const tipos = { telefone: "o mesmo telefone", email: "o mesmo e-mail", localizacao: "o mesmo endereço", endereco: "o mesmo endereço" };
+        const linhas = c.pistas.flatMap((p, i) => {
+            const meio = nos.get(p.meio);
+            const nomes = p.pessoas.map((k) => nos.get(k)?.rotulo).filter(Boolean);
+            const contato = meio?.sub || meio?.rotulo || "";
+            const comum = nomes.length > 1 ? [`<div class="rsmPista">
+                <span class="rsmPilha">${nomes.slice(0, 3).map((n) => avatar(n)).join("")}</span>
+                <span class="rsmPistaTexto">${esc(nomes.map(primeiroNome).join(" e "))} usam ${tipos[p.tipo] || "o mesmo contato"}, <span class="rsmDoc">${esc(contato)}</span></span>
+                <button type="button" class="rsmLink" data-act="clue:${i}" aria-haspopup="dialog">Comparar Fontes</button></div>`] : [];
+            return comum.concat((p.outros_casos || []).map((o) => `<div class="rsmPista outroCaso">${ico("pasta")}
+                <span class="rsmPistaTexto">${tipos[p.tipo] ? tipos[p.tipo][0].toUpperCase() + tipos[p.tipo].slice(1) : "O mesmo contato"} aparece no seu caso <b>${esc(tituloEstudio(o.nome))}</b></span>
+                <a class="rsmLink" href="#resumo/${Number(o.id)}">Abrir Caso ${Number(o.id)}</a></div>`));
+        });
+        return linhas.join("") || '<p class="rsmVazio">Nenhuma pista até agora. Contato em comum entre as pessoas do caso aparece aqui.</p>';
+    }
+
+    function semDocumento(c) {
+        return `<section class="rsmConclusao comece" aria-labelledby="rsmTSemDoc">
+            <div class="rsmConclusaoCab"><span class="rsmIco">${ico("alvo")}</span><h2 id="rsmTSemDoc">Este caso ainda não tem CPF ou CNPJ</h2></div>
+            <p class="rsmComece">A leitura do caso parte de um CPF ou CNPJ. Adicione a pessoa ou a empresa para ver o que já sabemos.</p>
+            <div class="rsmPessoasAcoes rsmSemDocAcoes">
+                <button type="button" class="rsmBotao rsmPrimario" data-act="addCaseTarget" aria-haspopup="dialog">${ico("mais")}Adicionar ao Caso</button>
+                <button type="button" class="rsmBotao" data-act="attach" aria-haspopup="dialog">${ico("busca")}Escolher Ficha Existente</button>
+            </div></section>`;
+    }
+
+    function desenhar(destino = area) {
+        const c = atual();
+        area = destino;
+        if (aberto.id !== c.id) aberto = { id: c.id };
+        const l = c.leitura;
+        area.innerHTML = `${topo(c)}<article class="rsm" aria-labelledby="rsmTitulo" data-caso-atual="${Number(c.id)}" data-caso-nome="${esc(c.nome)}">
+            ${cabecalho(c, l)}
+            ${l ? conclusao(c, l) : semDocumento(c)}
+            ${proxima(c, l)}
+            ${l ? sabemos(c, l) + linha(c, l) : ""}
+            ${rodape(c, l)}
+        </article>`;
+        area.onclick = clique;
+        area.onsubmit = enviar;
+        area.oninput = (e) => {
+            if (e.target.id !== "rsmValorCampo") return;
+            const digitos = e.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 12);
+            e.target.value = digitos ? reais(Number(digitos)) : "";
+        };
+        area.onkeydown = (e) => {
+            if (e.key === "Escape" && e.target.id === "rsmValorCampo") fecharValor();
+        };
+        const menu = area.querySelector(".resumoMais");
+        menu.onkeydown = (e) => {
+            if (e.key !== "Escape" || !menu.open) return;
+            menu.open = false;
+            menu.querySelector("summary").focus();
+        };
+        membros(c);
+    }
+    const montado = () => area?.isConnected && atual();
+    celular.addEventListener("change", () => {
+        if (montado()) desenhar();
+    });
+
+    // Depois das ligações: pistas, quantas pessoas e o contador do celular.
+    function atualizarLigacoes(c) {
+        if (montado() !== c) return;
+        const caixa = area.querySelector("#caseLinks");
+        if (caixa) caixa.innerHTML = conteudoPistas(c);
+        const qtd = area.querySelector('[data-dobra="Pistas"] .rsmQtd');
+        if (qtd) qtd.textContent = c.pistas.length + c.pistas.reduce((n, p) => n + (p.outros_casos?.length || 0), 0);
+        area.querySelector("#rsmNoCaso").innerHTML = noCaso(c);
+    }
+
+    function fecharValor() {
+        aberto.valor = false;
+        desenhar();
+        area.querySelector('[data-rsm="valor"]')?.focus({ preventScroll: true });
+    }
+    async function enviar(e) {
+        if (e.target.dataset.rsmForm !== "valor") return;
+        e.preventDefault();
+        const c = atual(), form = e.target, campo = form.querySelector("input");
+        const digitos = campo.value.replace(/\D/g, "");
+        form.inert = true;
+        try {
+            const r = await api("/caso/" + c.id, { valor_divida: digitos ? Number(digitos) : null }, "PATCH");
+            const l = c.leitura;
+            l.valor_divida = r.valor_divida;
+            const n = l.conclusao.numeros.find((x) => x.acao === "valor_divida");
+            if (n) n.valor = r.valor_divida ? reais(r.valor_divida.centavos) : "Informar";
+            if (montado() === c) fecharValor();
+        } catch (err) {
+            form.inert = false;
+            form.querySelector(".rsmErro").textContent = err.message;
+        }
+    }
+
+    async function marcarFeita(botao) {
+        const c = atual(), tarefa = c.layout.tarefa;
+        botao.disabled = true;
+        const gravar = async (valor) => {
+            const r = await api("/caso/" + c.id, { layout: { tarefa: valor }, revisao: c.revisao, resumo: true }, "PUT");
+            c.layout.tarefa = valor;
+            c.revisao = r.revisao;
+            if (montado() === c) desenhar();
+        };
+        try {
+            await gravar("");
+            toast("Próxima ação feita", () => gravar(tarefa).catch((err) => toast(err.message)));
+        } catch (err) {
+            botao.disabled = false;
+            toast(err.message);
+        }
+    }
+
+    function clique(e) {
+        const alvo = e.target.closest("[data-rsm]");
+        if (!alvo) return;
+        const c = atual(), familia = alvo.dataset.familia;
+        switch (alvo.dataset.rsm) {
+            case "pessoas": {
+                aberto.pessoas = !aberto.pessoas;
+                area.querySelector("#rsmPessoas").hidden = !aberto.pessoas;
+                alvo.setAttribute("aria-expanded", String(aberto.pessoas));
+                break;
+            }
+            case "itens":
+            case "rastro":
+            case "dobra": {
+                const chave = alvo.dataset.dobra || alvo.dataset.rsm;
+                aberto[chave] = !aberto[chave];
+                desenhar();
+                area.querySelector(alvo.dataset.dobra ? `[data-dobra="${chave}"]` : `[data-rsm="${chave}"]`)?.focus({ preventScroll: true });
+                break;
+            }
+            case "valor":
+                aberto.valor = true;
+                desenhar();
+                area.querySelector("#rsmValorCampo").focus();
+                break;
+            case "valorCancelar":
+                fecharValor();
+                break;
+            case "feita":
+                marcarFeita(alvo);
+                break;
+            case "pergunta":
+                abrirPergunta(c, familia);
+                break;
+            case "consultar":
+                consultar(c, familia);
+                break;
+            case "prova":
+                verProva(c, alvo.dataset.prova);
+                break;
+            case "linha":
+                abrirLinhaInteira(c);
+                break;
+        }
+    }
+
+    return { desenhar, atualizarLigacoes, abas };
+};
