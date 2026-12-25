@@ -113,11 +113,11 @@ class CarteiraEstudio
             return collect();
         }
 
-        return $this->visiveis($conta)->whereKey($ids)->with($this->partes($conta))
+        return $this->comPartes($conta)->whereKey($ids)
             ->leftJoin('processo_estudio_marcas as marca', fn ($j) => $j
                 ->on('marca.processo_id', 'processos.id')->where('marca.alvo', 'processo'))
             ->get(['processos.id', 'numero_cnj', 'numero_formatado', 'tribunal', 'polos', 'classe', 'assunto',
-                'cliente_id', 'participante_id', 'marca.responsavel_id', 'monitorado', 'monitoramento_pausado_motivo'])
+                'cliente_id', 'participante_id', 'pessoa_id', 'marca.responsavel_id', 'monitorado', 'monitoramento_pausado_motivo'])
             ->map(fn (Processo $p) => $this->cabecalho($p, $this->nomesDosPolos($p)));
     }
 
@@ -185,7 +185,10 @@ class CarteiraEstudio
 
     public function comPartes(int $conta): Builder
     {
-        return $this->visiveis($conta)->with($this->partes($conta));
+        // A ficha é só das linhas de processo: `partes()` também serve às vigilâncias.
+        return $this->visiveis($conta)->with($this->partes($conta) + [
+            'pessoa' => fn ($q) => $q->where('user_id', $conta)->select('id', 'user_id', 'documento', 'nome'),
+        ]);
     }
 
     public function consulta(int $conta): Builder
@@ -194,7 +197,7 @@ class CarteiraEstudio
             ->leftJoin('processo_estudio_marcas as marca', fn ($j) => $j
                 ->on('marca.processo_id', 'processos.id')->where('marca.alvo', 'processo'))
             ->with(['pastas' => fn ($q) => $q->where('user_id', $conta)->orderBy('nome')->select('processo_pastas.id')])
-            ->select(['processos.id', 'cliente_id', 'participante_id', 'numero_cnj', 'numero_formatado', 'tribunal', 'grau', 'classe',
+            ->select(['processos.id', 'cliente_id', 'participante_id', 'pessoa_id', 'numero_cnj', 'numero_formatado', 'tribunal', 'grau', 'classe',
                 'assunto', 'foro', 'vara', 'valor_acao', 'polos', 'monitorado', 'monitoramento_pausado_motivo', 'possivel_lacuna',
                 'marca.favorito', 'marca.responsavel_id'])
             ->selectRaw("extras->>'correspondencia' as correspondencia");
@@ -221,7 +224,7 @@ class CarteiraEstudio
 
     public function formatar(Processo $p, array $origens): array
     {
-        $doc = ($p->participante ?? $p->cliente)?->documento;
+        $doc = $p->pessoa?->documento;
         [$fontes, $vinculos] = $this->fontesDoProcesso($p, $origens, strlen($doc ?? ''));
 
         return $this->identificar($p) + [
