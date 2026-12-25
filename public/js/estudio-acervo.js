@@ -473,9 +473,13 @@ window.estudioAcervo = function ({
                 outros_alvos: data.outros_alvos });
             // Pessoa nova muda a leitura: o caso sem CPF ou CNPJ pode passar a ter uma.
             if (fichas && activeRoute === "resumo") {
-                const novo = await api("/resumo/" + c.id + "?leitura=1");
+                const { leitura } = await api("/resumo/" + c.id + "?leitura=1");
                 if (caseData !== c) return;
-                c.leitura = novo.leitura;
+                // A abertura já gravou a visita, então esta leitura volta sem Novo. Os marcadores da primeira valem.
+                const novos = new Set([...(c.leitura?.perguntas || []), ...(c.leitura?.mais_perguntas || [])]
+                    .filter((p) => p.novo).map((p) => p.familia));
+                for (const p of leitura ? [...leitura.perguntas, ...leitura.mais_perguntas] : []) p.novo ||= novos.has(p.familia);
+                c.leitura = leitura;
                 return resumo.desenhar();
             }
             if (changed || !data.fichas.length) renderMembers(c);

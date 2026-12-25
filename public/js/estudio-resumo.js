@@ -316,7 +316,7 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual }) {
 
     function semDocumento(c) {
         return `<section class="rsmConclusao comece" aria-labelledby="rsmTSemDoc">
-            <div class="rsmConclusaoCab"><span class="rsmIco">${ico("alvo")}</span><h2 id="rsmTSemDoc">Este caso ainda não tem CPF ou CNPJ</h2></div>
+            <div class="rsmConclusaoCab"><span class="rsmIco">${ico("alvo")}</span><h2 id="rsmTSemDoc">Este Caso Ainda Não Tem CPF ou CNPJ</h2></div>
             <p class="rsmComece">A leitura do caso parte de um CPF ou CNPJ. Adicione a pessoa ou a empresa para ver o que já sabemos.</p>
             <div class="rsmPessoasAcoes rsmSemDocAcoes">
                 <button type="button" class="rsmBotao rsmPrimario" data-act="addCaseTarget" aria-haspopup="dialog">${ico("mais")}Adicionar ao Caso</button>
@@ -374,14 +374,19 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual }) {
         desenhar();
         area.querySelector('[data-rsm="valor"]')?.focus({ preventScroll: true });
     }
+    // O acervo troca o caso por uma cópia quando as pessoas mudam: leia o atual a cada passo, pelo id.
+    const casoAtual = (id) => (atual()?.id === id ? atual() : null);
+
     async function enviar(e) {
         if (e.target.dataset.rsmForm !== "valor") return;
         e.preventDefault();
-        const c = atual(), form = e.target, campo = form.querySelector("input");
+        const id = atual().id, form = e.target, campo = form.querySelector("input");
         const digitos = campo.value.replace(/\D/g, "");
         form.inert = true;
         try {
-            const r = await api("/caso/" + c.id, { valor_divida: digitos ? Number(digitos) : null }, "PATCH");
+            const r = await api("/caso/" + id, { valor_divida: digitos ? Number(digitos) : null }, "PATCH");
+            const c = casoAtual(id);
+            if (!c) return;
             const l = c.leitura;
             l.valor_divida = r.valor_divida;
             const n = l.conclusao.numeros.find((x) => x.acao === "valor_divida");
@@ -394,10 +399,14 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual }) {
     }
 
     async function marcarFeita(botao) {
-        const c = atual(), tarefa = c.layout.tarefa;
+        const { id, layout: { tarefa } } = atual();
         botao.disabled = true;
         const gravar = async (valor) => {
-            const r = await api("/caso/" + c.id, { layout: { tarefa: valor }, revisao: c.revisao, resumo: true }, "PUT");
+            const antes = casoAtual(id);
+            if (!antes) throw new Error("Abra o caso de novo para desfazer.");
+            const r = await api("/caso/" + id, { layout: { tarefa: valor }, revisao: antes.revisao, resumo: true }, "PUT");
+            const c = casoAtual(id);
+            if (!c) return;
             c.layout.tarefa = valor;
             c.revisao = r.revisao;
             if (montado() === c) desenhar();
