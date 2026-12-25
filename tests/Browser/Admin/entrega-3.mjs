@@ -30,6 +30,13 @@ try {
 
     await page.goto(base+'/app/admin/ofertas');
     const plano = new URL(await page.locator('a[href*="?plano="]').first().getAttribute('href'), base).search;
+    // A conversa da Clara sai da gaveta de conversas; sem nenhuma no banco, a gaveta dela fica de fora.
+    await page.goto(base+'/app/admin/sistema?gaveta=clara');
+    const linkConversa = page.locator('#clara a[href*="conversa="]').first();
+    const conversa = await linkConversa.count() ? new URL(await linkConversa.getAttribute('href'), base).search : null;
+    // A gaveta de uma base só existe quando a lista de bases pode ser lida.
+    await page.goto(base+'/app/admin/sistema');
+    const temBase = await page.locator('#base-pgfn').count() > 0;
 
     // [nome, caminho, id da gaveta, tira foto da tela por trás]
     const telas = [
@@ -42,8 +49,20 @@ try {
         ['parametro', 'ofertas', 'parametro-custo_api_repasse_cartorio', false],
         ['deposito', 'ofertas', 'parametro-minimum_deposit', false],
         ['comparativo', 'ofertas?gaveta=comparativo', 'comparativo'],
-        ...JSON.parse(process.env.ADMIN_E3_SISTEMA || '[]'),
+        ['sistema', 'sistema', 'auditoria', true],
+        ...(temBase ? [['base', 'sistema', 'base-pgfn', false]] : []),
+        ['armazenamento', 'sistema?gaveta=armazenamento', 'armazenamento'],
+        ['clara', 'sistema?gaveta=clara', 'clara'],
+        ['clara-pedidos', 'sistema?gaveta=clara-pedidos', 'clara-pedidos'],
+        ...(conversa ? [['conversa', 'sistema'+conversa, 'conversa']] : []),
+        ['novidades', 'sistema?gaveta=novidades', 'novidades'],
+        ['novidade', 'sistema?novidade=nova', 'novidade'],
+        ['rotulos', 'sistema?gaveta=rotulos', 'rotulos'],
+        ['mapas', 'sistema?gaveta=mapas', 'mapas'],
+        ['cadastro', 'sistema?gaveta=cadastro', 'cadastro'],
+        ['saude', 'sistema?gaveta=saude-fontes', 'saude-fontes'],
     ];
+    console.log('conversa', conversa, 'base', temBase);
     for (const [nome, caminho, id, comTela = true] of telas) {
         if (process.env.TELA && !process.env.TELA.split(',').includes(nome)) continue;
         for (const width of [1440, 390]) {

@@ -13,9 +13,6 @@
 @section('titulo', 'Sistema')
 @section('subtitulo', 'O que roda por baixo')
 
-@push('estilos')
-    <link rel="stylesheet" href="/css/admin-sistema.css?v={{ filemtime(public_path('css/admin-sistema.css')) }}">
-@endpush
 
 @php
     // "hoje 20:12", "ontem 11:05" ou a data: a trilha recente se lê pelo dia, no relógio de quem lê.
@@ -108,11 +105,11 @@
                     <h2 id="sistema-outros-titulo">Outros</h2>
                 </div>
                 @foreach ($outros as [$gaveta, $rotulo, $icone, $resumo])
-                    <a class="ln ln-botao" href="{{ route('app.admin.sistema', ['gaveta' => $gaveta]) }}" data-abrir="{{ $gaveta }}">
+                    <div class="ln">
                         <span class="ic">@include('admin.partials.icone', ['nome' => $icone, 'tamanho' => 20])</span>
-                        <span class="tx"><span class="dd">{{ $rotulo }}</span><span class="rt">{{ $resumo }}</span></span>
-                        @include('admin.partials.icone', ['nome' => 'seta', 'tamanho' => 18])
-                    </a>
+                        <div class="tx"><span class="dd">{{ $rotulo }}</span><span class="rt">{{ $resumo }}</span></div>
+                        <a class="ac" href="{{ route('app.admin.sistema', ['gaveta' => $gaveta]) }}" data-abrir="{{ $gaveta }}" aria-label="Abrir {{ $rotulo }}">Abrir</a>
+                    </div>
                 @endforeach
             </section>
         </aside>
