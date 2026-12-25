@@ -961,6 +961,10 @@ it('pede o CCIR: lote a R$ 0 na fila parceira, com o titular como pessoa e o im�
 
 it('CCIR pronto devolve o imóvel, as matrículas e o PDF do Incra; recusa falha e devolve tudo', function () {
     [, $owner, $t] = contaDocumentos();
+    // O Incra imprime o CNS sem o zero: a consulta à serventia vai com 6 dígitos.
+    $serventia = Mockery::mock(App\Services\Consultas\Cartorio\ServentiaPorCns::class);
+    $serventia->shouldReceive('resolver')->with('012345')->andReturn(['cns' => '01.234-5', 'nome' => 'Registro de Imóveis de Sonora', 'cidade' => 'Sonora', 'uf' => 'MS', 'cartorio' => 1]);
+    app()->instance(App\Services\Consultas\Cartorio\ServentiaPorCns::class, $serventia);
     $caminho = "comprovantes/{$owner->id}/ccir.pdf";
     Storage::disk('local')->put($caminho, '%PDF-1.4 ccir');
     $lote = loteDocumento($owner, 'sncr_ccir', [], ['billable' => false, 'status' => 'sucesso']);
@@ -975,7 +979,8 @@ it('CCIR pronto devolve o imóvel, as matrículas e o PDF do Incra; recusa falha
     $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()
         ->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.devolvido', 0.0)
         ->assertJsonPath('data.0.resultado.numero_ccir', '12345678901')->assertJsonPath('data.0.resultado.area_total_ha', '15.979,5893')
-        ->assertJsonPath('data.0.resultado.matriculas.0', ['cartorio' => 'MS/SONORA', 'cns' => '12345', 'matricula' => '515', 'data_registro' => '24/07/2012', 'area_ha' => '1.195,3791'])
+        ->assertJsonPath('data.0.resultado.matriculas.0', ['local' => 'MS/SONORA', 'cns' => '12345', 'matricula' => '515', 'data_registro' => '24/07/2012', 'area_ha' => '1.195,3791',
+            'cartorio' => ['cns' => '01.234-5', 'nome' => 'Registro de Imóveis de Sonora', 'cidade' => 'Sonora', 'uf' => 'MS', 'cartorio' => 1]])
         ->assertJsonPath('data.0.resultado.titulares.0', ['nome' => 'AGRO EXEMPLO', 'condicao' => 'Proprietario', 'percentual' => '100,00'])
         ->assertJsonPath('data.0.documento_url', "/v1/documentos/{$lote->id}/arquivo");
 
