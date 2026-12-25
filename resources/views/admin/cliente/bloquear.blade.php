@@ -12,6 +12,6 @@
     </form>
     @slot('rodape')
         <button type="button" class="ac" data-fechar>Cancelar</button>
-        <button type="submit" class="bp perigo" form="form-bloquear">{{ $dono->bloqueado_em ? 'Desbloquear conta' : 'Bloquear conta' }}</button>
+        <button type="submit" class="bp {{ $dono->bloqueado_em ? '' : 'perigo' }}" form="form-bloquear">{{ $dono->bloqueado_em ? 'Desbloquear conta' : 'Bloquear conta' }}</button>
     @endslot
 @endcomponent

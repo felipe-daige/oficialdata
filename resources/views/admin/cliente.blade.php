@@ -45,7 +45,7 @@
                 <span class="ib ficha-iniciais" aria-hidden="true">{{ $iniciais }}</span>
                 <div class="ficha-quem">
                     <span class="ficha-nome">{{ $nome }}</span>
-                    <span class="rt">{{ $dono->email }} · {{ $conta ? 'conta desde' : 'cadastro em' }} {{ $data($desde) }}@if ($documento) · {{ $documento }}@endif</span>
+                    <span class="rt">{!! str_replace('@', '<wbr>@', e($dono->email)) !!} · {{ $conta ? 'conta desde' : 'cadastro em' }} {{ $data($desde) }}@if ($documento) · {{ $documento }}@endif</span>
                     <div class="ficha-chips">
                         <span class="chip az">{{ $plano_nome }}</span>
                         @if ($trial['ativo'])

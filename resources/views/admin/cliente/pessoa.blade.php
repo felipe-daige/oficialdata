@@ -15,7 +15,7 @@
 @component('admin.partials.gaveta', ['id' => $idGaveta, 'titulo' => $pessoa['nome'], 'icone' => 'equipe'])
     <div class="adm-estado">
         <span class="dd">{{ $pessoa['papel'] }}</span>
-        <span class="rt">{{ $u->email }} · {{ $telefone !== '' ? $telefone : 'sem celular' }}</span>
+        <span class="rt">{!! str_replace('@', '<wbr>@', e($u->email)) !!} · <span class="nq">{{ $telefone !== '' ? $telefone : 'sem celular' }}</span></span>
         <div class="ficha-chips">
             @if ($u->telefone_verificado_em)
                 <span class="chip ok">Celular confirmado em {{ \App\Support\HoraBr::de($u->telefone_verificado_em, 'd/m/Y') }}</span>
