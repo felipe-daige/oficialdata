@@ -84,3 +84,11 @@ Teste local com fila `database` isolada e arquivos simulados. Resposta tardia co
 de três reservas, parada de 10 min e expiração de 30 min com devolução. Nenhuma chamada à Receita ou ao robô. Custo R$ 0.
 
 - 23/12/2026 | Fila simulada sem resposta. O job liberou o worker após 20 s no padrão e 7 s na configuração de teste, com o arquivo preservado e nova tentativa em 30 s. A chamada avulsa esperou 150 s e removeu o arquivo. Sem chamada externa ou custo.
+
+## 25/12/2026 | CIB de imóvel rural (`cib_imovel`), R$ 0
+
+NIRF público de edital de leilão da JFMS. `consulta:smoke-fonte cib_imovel --cib=` antes da mudança: `nao_encontrado`
+("não devolveu cadastro de imóvel urbano"), porque `cib/{cib}` trazia `cdIncra` e o atendente só lia o urbano. Sonda
+numa aba própria do Chrome do CIB, com o login interno gratuito (login pago travado): `cib/{cib}` 200 com `cdIncra` de
+13 dígitos; `imovel/rural/cib/{cib}` 200 com denominação, área (2.099,525 ha), situação Ativa, município da sede,
+1 parcela e certificação SNCI de 2006. Sem captcha, sem dono, sem custo.

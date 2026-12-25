@@ -124,6 +124,30 @@ export const interpretarImovel = (json) => {
   return { situacao: String(json.situacaoCadastral ?? ''), imovel };
 };
 
+/**
+ * Imóvel rural (25/12/2026): o CIB unificou o NIRF, e `cib/{cib}` traz o `cdIncra` (código do imóvel no SNCR, o
+ * número do CCIR). O cadastro vem de `imovel/rural/cib/{cib}`, a mesma rota que a tela usa (`getImovelRuralByCnir`):
+ * Receita e Incra juntos, sem o dono. Sai no envelope `imovel`, marcado `tipoCadastro: 'rural'`.
+ */
+export const interpretarRural = (json, cib) => {
+  if (!json || typeof json !== 'object' || !json.incra) return null;
+  const num = (v) => (v === null || v === undefined || v === '' || Number.isNaN(Number(v)) ? null : Number(v));
+  const municipios = (Array.isArray(json.municipios) ? json.municipios : []).map((m) => ({ ibge: m?.ibge ?? null, descricao: String(m?.descricao ?? ''), sede: m?.sede === true }));
+  const sede = municipios.find((m) => m.sede) ?? municipios[0] ?? null;
+  const [nomeSede, ufSede] = String(sede?.descricao ?? '').split(/-(?=[A-Z]{2}$)/);
+  const snci = json.snci && typeof json.snci === 'object' ? json.snci : null;
+  return {
+    situacao: String(json.situacao ?? ''),
+    imovel: {
+      tipoCadastro: 'rural', cib: normalizarCib(cib), codigoIncra: String(json.incra), denominacao: json.denominacao ?? null,
+      localizacao: json.localizacao ?? null, areaTotalHa: num(json.areaTotal), situacaoCadastral: json.situacao ?? null,
+      municipio: nomeSede || null, uf: ufSede || null, ibge: sede?.ibge ?? null, municipios,
+      parcelas: Array.isArray(json.parcelas) ? json.parcelas.length : 0, temGeo: json.temGeo === true,
+      certificacao: snci ? { status: snci.status ?? null, dataAprovacao: snci.dataAprovacao ?? null, areaHa: num(snci.area) } : null,
+    },
+  };
+};
+
 /** `true` quando ainda cabe uma consulta na última hora. */
 export const freioConsultas = (livro, agora, { porHora = 120 } = {}) =>
   (Array.isArray(livro) ? livro : []).filter((t) => agora - t < 3_600_000).length < porHora;
@@ -189,7 +213,15 @@ export const consultar = async ({ chamar, pedido, dormir = (ms) => new Promise((
   if (pedido.cib) {
     const r = await pedir(`cib/${pedido.cib}`);
     if (semResposta(r)) return erro5xx(r);
-    if (r.status !== 200 || vazio(lerJson(r))) return { status: 'nao_encontrado', mensagem: 'A Receita não tem imóvel com este CIB.' };
+    const achado = lerJson(r);
+    if (r.status !== 200 || vazio(achado)) return { status: 'nao_encontrado', mensagem: 'A Receita não tem imóvel com este CIB.' };
+    if (achado?.cdIncra) {
+      const rr = await pedir(`imovel/rural/cib/${pedido.cib}`);
+      if (semResposta(rr)) return erro5xx(rr);
+      const lido = rr.status === 200 ? interpretarRural(lerJson(rr), pedido.cib) : null;
+      if (!lido) return { status: 'nao_encontrado', mensagem: 'O CIB é de imóvel rural, mas a Receita não devolveu o cadastro dele.' };
+      return { status: 'sucesso', imovel: lido.imovel, mensagem: null };
+    }
     return lerImovel(pedido.cib);
   }
 
