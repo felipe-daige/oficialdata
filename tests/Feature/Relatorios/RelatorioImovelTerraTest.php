@@ -81,7 +81,7 @@ it('compõe a matrícula e os vendedores da compra e acrescenta as consultas rur
     ], R2_CPF],
     'CAR, NIRF e CCIR de PJ' => [['nirf' => '01234567', 'ccir' => TERRA_CCIR], [
         'mapa_propriedade' => ['fontes' => ['mapa_propriedade'], 'campos' => ['car' => TERRA_CAR]],
-        'nirf_imovel_direta' => ['fontes' => ['nirf_imovel_direta'], 'campos' => ['nirf' => '01234567']],
+        'nirf_imovel' => ['fontes' => ['nirf_imovel'], 'campos' => ['nirf' => '01234567']],
         'sncr_ccir' => ['fontes' => ['cadastro', 'sncr_ccir'], 'campos' => TERRA_CCIR],
     ], R2_CNPJ],
 ]);
@@ -232,11 +232,11 @@ it('conserva sinais confirmados em consulta parcial e deixa cinza quando não h�
     r2Lotes();
     $consulta = fn ($chave) => app(App\Services\Relatorios\LoteRelatorio::class)->abrir($pedido, [], [$chave], RelatorioPedido::ETAPA_PROCESSOS)->id;
     $mapa = $consulta('mapa_propriedade');
-    $cafir = $consulta('nirf_imovel_direta');
-    $pedido->update(['composicao' => $pedido->composicao + ['terra_lotes' => ['mapa_propriedade' => $mapa, 'nirf_imovel_direta' => $cafir]]]);
+    $cafir = $consulta('nirf_imovel');
+    $pedido->update(['composicao' => $pedido->composicao + ['terra_lotes' => ['mapa_propriedade' => $mapa, 'nirf_imovel' => $cafir]]]);
     ConsultaResultado::create([
         'consulta_lote_id' => $cafir, 'status' => ConsultaResultado::STATUS_SUCESSO,
-        'resultado_dados' => ['nirf_imovel_direta' => ['status' => 'INDETERMINADO']], 'consultado_em' => now(),
+        'resultado_dados' => ['nirf_imovel' => ['status' => 'INDETERMINADO']], 'consultado_em' => now(),
     ]);
 
     $montar = app(MontarRelatorioImovel::class);

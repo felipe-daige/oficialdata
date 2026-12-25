@@ -2789,3 +2789,4 @@ tags: [backlog]
 - [x] 24/12/2026. Ficha automática da carteira em todo vínculo: consulta, vínculo manual (`vincularParte`), carteira da OAB e monitorar por número, pelos eventos do `Processo`. [Processos](produtos/monitoramento-processos/README.md#estúdio-de-processos).
 - [ ] 23/12/2026. [KYC de empresa](produtos/kyc-empresa.md): abrir depois do smoke pago e de decidir a fila própria; módulos sócios e protestos.
 - [x] 25/12/2026 · SIGEF pelo proxy ISP: Chrome `:92` e CIB com `"proxy": "isp"` no manifesto, relançamento sobe a ponte sozinho ([incra](provedores/incra/smokes.md)).
+- [x] 25/12/2026 · Rural avulso por pessoa na API (ambiental, trabalho escravo, terras do SIGEF) e certidão do ITR do relatório da terra pelo produto ([relatorios](plataforma/api/relatorios.md#consultas-avulsas-de-pessoa-11122026)).

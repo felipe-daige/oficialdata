@@ -776,10 +776,10 @@ it('orça, abre e entrega o relatório de terra com referência idempotente e se
         ->and(data_get($pedido->composicao, 'opcoes.car'))->toBe($car);
 
     $lote = \App\Models\ConsultaLote::create(['user_id' => $owner->id, 'status' => 'concluido',
-        'total_participantes' => 1, 'creditos_cobrados' => 0, 'tab_id' => 'terra-falsa', 'fontes_selecionadas' => ['mapa_propriedade', 'nirf_imovel_direta']]);
+        'total_participantes' => 1, 'creditos_cobrados' => 0, 'tab_id' => 'terra-falsa', 'fontes_selecionadas' => ['mapa_propriedade', 'nirf_imovel']]);
     \App\Models\ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'status' => \App\Models\ConsultaResultado::STATUS_SUCESSO,
         'resultado_dados' => ['mapa_propriedade' => ['imovel' => ['car' => $car, 'municipio' => 'Campo Grande', 'situacao_car' => 'CA'], 'temas' => []],
-            'nirf_imovel_direta' => ['status' => 'Negativa']], 'consultado_em' => now()]);
+            'nirf_imovel' => ['status' => 'Negativa']], 'consultado_em' => now()]);
     $pedido->update(['composicao' => $pedido->composicao + ['leitura_guardada' => '', 'terra_lotes' => ['mapa_propriedade' => $lote->id]]]);
     app(\App\Services\Relatorios\MontarRelatorioImovel::class)->gerar($pedido);
 
