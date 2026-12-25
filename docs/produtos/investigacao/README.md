@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-24
+atualizado: 2026-12-25
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
@@ -3541,6 +3541,7 @@ quadro (que também troca o título da investigação quando ele era o nome abre
 
 ## Log de progresso
 
+- 2026-12-25: Dois bugs do Estúdio. Na gaveta do Escolher, a linha marcada sozinha (preço oculto) quebrava o nome a cada três letras: a regra `.pr[hidden] + .ck { grid-column: -2 }`, do leiaute antigo com a caixa no fim, mandava a caixa para a coluna do preço e o nome caía na de 22 px; saiu. No catálogo, com uma ficha escolhida, a consulta que nenhuma ficha aceita (só CPF para um CNPJ) não fica mais marcada: abre a troca de ficha e só entra se a nova ficha a aceitar (antes ficava marcada sozinha ao retirar a outra). Testes `incompativelNaoMarca` e `linhaMarcadaNaoEspreme` em `tests/Browser/estudio-selecao.mjs`.
 - 2026-12-24: Prévia do catálogo, ajustes da revisão: com uma ficha de tipo que a fonte não aceita escolhida primeiro, a Prévia usa a primeira ficha que a fonte aceita (antes sumia); o teste de tela monta também as 85 variantes `pj`; nomes e telefones dos exemplos agora se veem fictícios (Marina Exemplo, Pedro Exemplo, DDD 00); `tituloEstudio` só escreve SE e ME em maiúsculas quando vieram assim, fecham o texto ou vêm depois da barra ("Confira se a Matrícula", não "Confira SE"); exemplos para `ambiental_documento`, `mapa_propriedade` e `garantia_safra`, que entraram no catálogo sem um.
 - 2026-12-24: Início sem as partículas na faixa (pedido do Felipe): título e barra centrados; a busca que acende os atalhos continua.
 - 2026-12-24: Consulta pedida pelo catálogo do Estúdio abre a mesma tela de família da Prévia (certidões, dívidas, vínculos e as demais) quando todas as fontes do pedido são de uma família só; pedido misto ou de várias fichas segue no quadro genérico. `escolherPedido` passa `familia` ao `open` (teste `pedidoLevaFamilia` em `tests/Browser/estudio-selecao.mjs`).

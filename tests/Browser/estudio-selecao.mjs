@@ -48,6 +48,67 @@ async function pedidoLevaFamilia() {
     await page.close();
     console.log("Pedido do catálogo leva a família OK");
 }
+// Com uma empresa escolhida, a consulta só de CPF não fica marcada: ao retirar a outra, sobrava
+// marcada uma consulta que a ficha não pode usar (25/12/2026). Ela entra ao trocar para um CPF.
+async function incompativelNaoMarca() {
+    const page = await browser.newPage({ viewport: { width: 1366, height: 900 }, reducedMotion: "reduce" });
+    const erros = [];
+    page.on("pageerror", e => erros.push(e.message));
+    await page.setContent('<base href="http://localhost/">' + template + '<div id="workspace"></div><div id="consultasAssets" data-campos=""></div>');
+    for (const js of ["ficha-mascaras", "estudio-titulos", "estudio-identidade", "estudio-paginacao", "consulta-cota", "estudio-consumo",
+        "estudio-rodape-preco", "estudio-pedido", "estudio-gaveta", "estudio-esqueleto", "estudio-familias", "estudio-catalogo"])
+        await page.addScriptTag({ path: "public/js/" + js + ".js" });
+    await page.evaluate(() => {
+        const shadow = document.querySelector("#workspace").attachShadow({ mode: "open" });
+        shadow.append(document.querySelector("#catalogTemplate").content.cloneNode(true));
+        const item = (chave, tipos) => ({ chave, nome: chave, grupo: "Teste", estado: "disponivel", marca: { nome: "Teste" },
+            valor: 2, tipos, pf: [], requisitos: [] });
+        location.hash = "consultas";
+        window.estudioCatalogo({ shadow, data: { itens: [item("ambas", ["PF", "PJ"]), item("so_cpf", ["PF"])] },
+            fichas: { pessoas: [{ id: 7, nome: "Empresa", documento: "11222333000181", historico: [] },
+                { id: 8, nome: "Pessoa", documento: "52998224725", historico: [] }] },
+            familiaDoCatalogo: () => undefined, resolverPessoas: async () => ({ encontrados: [], nao_encontrados: [] }),
+            contextoPedido: itens => ({ itens }), open: () => {} });
+    });
+    const marcada = i => page.locator(`#list [data-a="s:${i}"]`).getAttribute("aria-pressed");
+    await page.locator("#people .person", { hasText: "Empresa" }).click();
+    await page.locator('#list [data-a="s:0"]').click();
+    await page.locator('#list [data-a="s:1"]').click();
+    assert.equal(await marcada(1), "false");
+    assert.match(await page.locator("#pickNotice").innerText(), /selecione uma pessoa com CPF/);
+    await page.keyboard.press("Escape");
+    await page.locator('#list [data-a="s:0"]').click();
+    assert.deepEqual([await marcada(0), await marcada(1)], ["false", "false"]);
+    await page.locator('#list [data-a="s:1"]').click();
+    await page.locator("#matches .person", { hasText: "Empresa" }).click();
+    await page.locator("#matches .person", { hasText: "Pessoa" }).click();
+    await page.click("#apply");
+    assert.equal(await marcada(1), "true");
+    assert.deepEqual(erros, []);
+    await page.close();
+    console.log("Consulta incompatível com a ficha não fica marcada OK");
+}
+// A linha marcada sozinha esconde o preço. A caixa de marcar ia para a coluna do preço e o nome
+// caía na de 22 px, quebrando a cada três letras na gaveta do Escolher (25/12/2026).
+async function linhaMarcadaNaoEspreme() {
+    for (const width of [390, 1366]) {
+        const page = await browser.newPage({ viewport: { width, height: 800 } });
+        await page.setContent(`<dialog class="gaveta" data-tamanho="largo" open><div class="corpo">
+            <form class="passo escolhaFamilia" id="direct"><div id="options">
+            <button type="button" class="op opLonga" aria-pressed="true"><span class="marca"></span>
+            <span><b>TJSP / e-SAJ: Processos do 1º Grau</b><span class="apoio">Tribunal de Justiça do Estado de São Paulo (TJSP)</span></span>
+            <span class="pr" hidden>R$ 1,00</span><span class="ck" aria-hidden="true">✓</span></button></div></form></div></dialog>`);
+        for (const css of ["estudio-gaveta", "estudio-consultas"]) await page.addStyleTag({ path: "public/css/" + css + ".css" });
+        const [nome, ck] = await page.evaluate(() => [".op b", ".op .ck"].map(s => {
+            const r = document.querySelector(s).getBoundingClientRect();
+            return { x: r.x, largura: r.width, altura: r.height };
+        }));
+        assert.ok(nome.largura > 200 && nome.altura < 30, width + ": " + JSON.stringify(nome));
+        assert.ok(ck.x < nome.x, width + ": a caixa de marcar fica antes do nome");
+        await page.close();
+    }
+    console.log("Linha marcada da gaveta não espreme o nome OK");
+}
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 try {
     for (const width of [320, 390, 1366, 1920]) {
@@ -312,6 +373,8 @@ try {
         await page.close();
     }
     await pedidoLevaFamilia();
+    await incompativelNaoMarca();
+    await linhaMarcadaNaoEspreme();
 } finally {
     await browser.close();
 }

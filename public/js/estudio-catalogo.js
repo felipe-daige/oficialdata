@@ -260,6 +260,8 @@ window.estudioCatalogo = function ({
     sel = [],
     who = [],
     draft = [],
+    // Consulta que nenhuma ficha escolhida aceita: entra só se a troca de ficha a atender.
+    aguardando = null,
     d = $("drawer");
   const flip = (arr, id) => (arr.includes(id) ? arr.filter((v) => v !== id) : [...arr, id]),
     fits = (i, j) => !services[i][5] || services[i][5] === people[j][2];
@@ -886,6 +888,7 @@ window.estudioCatalogo = function ({
     if (reset) {
       draft = [...who];
       pickType = "";
+      aguardando = null;
     }
     const filters = [
       ["", "Todas"],
@@ -940,6 +943,7 @@ window.estudioCatalogo = function ({
     if (!fromPick) {
       draft = [...who];
       pickType = "";
+      aguardando = null;
     } else restoreQuery = value;
     drawer(
       "Colar documentos",
@@ -1559,9 +1563,10 @@ window.estudioCatalogo = function ({
 
       case "s":
         if (!sel.includes(i) && intercept(i)) break;
-        setSelection(flip(sel, i));
-        if (sel.includes(i) && who.length && !who.some((j) => fits(i, j))) {
+        // Não marca o que nenhuma ficha escolhida aceita: sobraria marcada ao retirar a outra.
+        if (!sel.includes(i) && who.length && !who.some((j) => fits(i, j))) {
           pick();
+          aguardando = i;
           $("pickNotice").hidden = false;
           $("pickNotice").innerHTML =
             '<span class="warn">' +
@@ -1569,7 +1574,9 @@ window.estudioCatalogo = function ({
             ", selecione " +
             (services[i][5] === "PF" ? "uma pessoa com CPF" : "uma empresa com CNPJ") +
             " para este serviço.</span>";
+          break;
         }
+        setSelection(flip(sel, i));
         break;
       case "p":
         who = flip(who, i);
@@ -1609,6 +1616,9 @@ window.estudioCatalogo = function ({
         break;
       case "apply":
         who = [...draft];
+        if (aguardando !== null && !sel.includes(aguardando) && who.some((j) => fits(aguardando, j)))
+          sel = [...sel, aguardando];
+        aguardando = null;
         showSelectedPeople();
         render();
         gaveta.fechar();
