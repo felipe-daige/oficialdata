@@ -70,4 +70,13 @@ return [
         'polling_ms' => 5000,
         'polling_max_s' => 180,
     ],
+
+    // Serventia de um CNS pela API pública do Justiça Aberta da CNJ (sem login, R$ 0; medido em
+    // 25/12/2026): nome, atribuições e cidade. Serve para endereçar a matrícula de uma parcela do
+    // SIGEF, que só traz o CNS. Ver docs/provedores/cnj/README.md.
+    'cnj_serventias' => [
+        'base_url' => env('CNJ_SERVENTIAS_URL', 'https://justicaabertaapi.cnj.jus.br/v1/api/serventias'),
+        'timeout_s' => 6,
+        'cache_dias' => 30,
+    ],
 ];

@@ -838,6 +838,7 @@ it('mapa pronto devolve o resumo por tema e o PDF; sem PDF, falha e devolve tudo
             'prodes' => ['total' => 2, 'faltantes' => [], 'recortes' => [2008 => ['area_estimativa_ha' => 553.4, 'percentual_estimativa' => 10]], 'feicoes' => [
                 ['ano' => 2008, 'geometria' => ['type' => 'Polygon', 'coordinates' => [[[-45.8, -13.9], [-45.79, -13.9], [-45.79, -13.91], [-45.8, -13.9]]]]],
                 ['ano' => 2012, 'geometria' => ['type' => 'MultiPolygon', 'coordinates' => [[[[-45.81, -13.95], [-45.8, -13.95], [-45.8, -13.96], [-45.81, -13.95]]]]]]]],
+            'sigef' => ['total' => 1, 'faltantes' => [], 'feicoes' => [['matricula' => '7590', 'cns' => '00.756-7', 'nome' => 'Fazenda Jatobá VII']]],
             'tema_inventado' => ['total' => 9],
         ],
         'pessoas' => ['total' => 0, 'lista' => [], 'faltantes' => [], 'omitidas' => 0],
@@ -851,11 +852,17 @@ it('mapa pronto devolve o resumo por tema e o PDF; sem PDF, falha e devolve tudo
         ->assertJsonPath('data.0.documento_url', "/v1/documentos/{$lote->id}/arquivo");
 
     // A tela do parceiro: contorno arredondado, só as manchas depois de 2008 e os temas sem geometria.
+    Http::fake([
+        'justicaabertaapi.cnj.jus.br/v1/api/serventias/007567/localizacao' => Http::response(['cidade' => ['uf' => 'BA', 'nome' => 'Coribe']]),
+        'justicaabertaapi.cnj.jus.br/v1/api/serventias/007567' => Http::response(['denominacao_fantasia' => 'SERVENTIA EXTRAJUDICIAL DE OFICIO ÚNICO', 'atribuicoes' => 'Registro de Imóveis']),
+    ]);
     $r = $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->json('data.0.resultado');
     expect($r['uf'])->toBe('BA')->and($r['municipio'])->toBe('Jaborandi')->and($r['resolucao_ha'])->toBe(23.06)
         ->and($r['contorno'][0])->toBe([-45.83788, -13.89767])->and($r['manchas'])->toHaveCount(1)
         ->and($r['manchas'][0][0])->toBe([-45.81, -13.95])
-        ->and(array_keys($r['temas']))->toEqualCanonicalizing(['credito', 'prodes'])
+        ->and(array_keys($r['temas']))->toEqualCanonicalizing(['credito', 'prodes', 'sigef'])
+        // A parcela do SIGEF leva o cartório do CNS (sem a linha no catálogo, sem número).
+        ->and($r['temas']['sigef']['itens'][0]['cartorio'])->toBe(['cns' => '00.756-7', 'nome' => 'Ofício único de Coribe', 'cidade' => 'Coribe', 'uf' => 'BA', 'cartorio' => null])
         ->and($r['temas']['credito'])->toMatchArray(['total' => 1, 'valor_total' => 2929995, 'a_vencer' => 0])
         ->and($r['temas']['credito'])->not->toHaveKey('camadas_selecionadas')
         ->and($r['temas']['credito']['itens'][0])->toBe(['banco' => 'BCO DO BRASIL S.A.', 'valor' => 2929995, 'vencimento' => '2021-07-15'])

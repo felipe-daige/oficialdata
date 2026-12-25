@@ -319,7 +319,10 @@ em `GET /v1/relatorios/opcoes`), e `cib` (`imovel{cib}` ou `imovel{municipio,uf,
       `percentual_estimativa`, `abaixo_resolucao`, os extras do tema (`recortes` e `anos` do PRODES; `valor_total`,
       `a_vencer`, `glebas_sem_detalhe`, `operacoes_sem_detalhe` do crédito) e `itens[]` (até 50, as feições sem a
       geometria). A ordem das chaves não é garantida;
-    - `pessoas`: `total`, `faltantes[]` e `lista[]` (até 20, CPF mascarado), ou nulo.
+    - `pessoas`: `total`, `faltantes[]` e `lista[]` (até 20, CPF mascarado), ou nulo;
+    - em `temas.sigef.itens[]`, `cartorio` (desde 25/12/2026): `{cns, nome, cidade, uf, cartorio}` do CNS da parcela pelo
+      Justiça Aberta da CNJ, com o número do cartório do nosso catálogo (nulo quando a cidade tem vários e o nome não diz),
+      pronto para o pedido de matrícula; nulo quando a CNJ não respondeu ou o CNS não é de registro de imóveis.
   - Indeterminado (um tema fora do ar e nada achado) fecha sem PDF: `falhou`, `devolvido = preco`, nunca em
     conferência, motivo "Os órgãos públicos não responderam ao mapa da propriedade." quando a fonte não deu um.
 
@@ -627,6 +630,7 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
 
 ## Log
 
+- 25/12/2026 | Mapa: cada parcela do SIGEF leva o cartório do CNS (nome, cidade, UF e número), pela CNJ.
 - 25/12/2026 | Mapa: `uf`, `municipio`, `contorno`, `manchas`, `temas` e `pessoas` no resultado, para a tela da Ficha.
 - 24/12/2026 | `mapa-propriedade` nos documentos (mapa da propriedade rural pelo CAR, R$ 4,90), fonte já aberta.
 - 23/12/2026 | Fila própria para a emissão e as retomadas, CIB com solicitante opcional e limite configurável por conta.

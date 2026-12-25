@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-25
 owner: OficialData
 tags: [provedor, evidencias, cnj]
 ---
@@ -17,6 +17,13 @@ consulta externa, emissão, protocolo ou débito. Essa verificação não é smo
 Ledgers existentes, preservados com as entradas originais:
 
 - [improbidade-smokes](improbidade-smokes.md).
+
+## 2026-12-25 — serventia por CNS no Justiça Aberta (R$ 0,00)
+
+`curl -4` do host, sem login: `GET /v1/api/serventias/007567` → 200 ("SERVENTIA EXTRAJUDICIAL DE
+OFICIO ÚNICO", atribuições com Registro de Imóveis); `/007567/localizacao` → 200, Coribe/BA (IBGE
+2909109); `/00756-7` e `/00.756-7` → 404. `/api/serventias/extrajudiciais` → 401 `{"login":true}`.
+Catálogo do ONR tem "01º RI - CORIBE - BA" (ordinal 1). Custo zero, sem solver.
 
 ## Novas medições
 

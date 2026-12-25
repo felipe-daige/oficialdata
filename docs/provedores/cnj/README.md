@@ -1,11 +1,26 @@
 ---
 status: em-andamento
-atualizado: 2026-12-24
+atualizado: 2026-12-25
 owner: OficialData
 tags: [provedor, origem, cnj]
 ---
 
 # CNJ — fontes e integrações
+
+## Serventia por CNS (Justiça Aberta, público) — 25/12/2026
+
+API do site novo do Justiça Aberta (`justicaaberta.cnj.jus.br`, SPA), sem login e sem custo:
+`GET https://justicaabertaapi.cnj.jus.br/v1/api/serventias/{cns}` (CNS só com dígitos; `00.756-7` dá
+404) devolve `denominacao_fantasia`, `denominacao_padrao`, `status`, `situacao_juridica_cartorio` e
+`atribuicoes` ("Registro de Imóveis | Notas | ..."); `.../{cns}/localizacao` devolve endereço,
+telefone, e-mail e `cidade{nome, uf, codigo_ibge}`. CNS desconhecido = 404 com `message`. A listagem
+geral (`/api/serventias/extrajudiciais`) exige login (401).
+
+Uso: `App\Services\Consultas\Cartorio\ServentiaPorCns` (config `cartorio.cnj_serventias`, cache de
+30 dias por CNS, 1 dia para CNS desconhecido, nada em falha de rede). Endereça a matrícula de uma
+parcela do SIGEF, que só traz o CNS: a CNJ dá a cidade do cartório (parcela de Jaborandi/BA está no
+Ofício único de Coribe) e o número sai do catálogo do ONR (`cartorio_serventias`), único da cidade ou
+escrito no nome. Sem isso, vai a cidade sem número. Não preenche `cartorio_serventias.cns`.
 
 ## Revisão processual PF para o kit — 01/11/2026
 
@@ -41,6 +56,7 @@ Providers declarados no registry: `cnj_improbidade`, `datajud`, `infosimples`.
 
 ## Log
 
+- 2026-12-25 — Serventia por CNS pela API pública do Justiça Aberta (`ServentiaPorCns`): cidade e nome do cartório de cada parcela do SIGEF no mapa da propriedade, número pelo catálogo do ONR. Medição R$ 0 em [smokes](smokes.md#2026-12-25--serventia-por-cns-no-justiça-aberta-r-000).
 - 2026-12-24 — 🔴 **DataJud: chave pública trocada pelo CNJ.** A configurada passou a devolver `401` em todos os índices (o canário `rpa:canario-publico` marca `AUTENTICACAO_RECUSADA` desde antes de 12/12, nos logs que ainda existem). A vigente da [Wiki](https://datajud-wiki.cnj.jus.br/api-publica/acesso/) foi lida em 24/12 e aceita em POST grátis (`api_publica_tjrr/_search`, `size=1`: `429 es_rejected_execution_exception`, fila do CNJ, não recusa de chave; a velha, no mesmo minuto, `401`). Default de `consultas.datajud.api_key` trocado; o `.env` não define `DATAJUD_API_KEY`. `datajud_historico` não está na vitrine e não teve pedido em 14 dias, então ninguém foi cobrado sem entrega.
 - 2026-12-03 — Regra da reserva num lugar só (`PdpjProcessosFonte::cabeComoReserva`), lida pelo modal "Buscar processos" e pela busca nacional; no TJMG a combinada entra ao lado da própria ([motivo](../tjmg/README.md#log)).
 - 2026-11-23 — 🔴 **PDPJ: `503` em massa desde 18/11 às 23h** (busca por documento, `/api/v2/processos`). Registros dos atendentes: 18–19/11 0 de 466 pesquisas com `503`; 21/11 75%; 22/11 82% e nenhum `200` (só `404` = nada encontrado, legítimo). O `503` é JSON da APLICAÇÃO do CNJ ("Serviço indisponível, tente novamente mais tarde", com `correlationId`), depois de aceitar o Bearer, e aparece nas DUAS sessões (`:90` e reserva); a sonda já falhava antes das rajadas das buscas. Começou logo depois da maior rajada nossa (456 pesquisas em 3 h em 18/11, inclusive INSS com dezenas de milhares de linhas). Felipe: não está instável para todo mundo. Hipótese em aberto: limite por usuário ou por IP. Feito (R$ 0, TDD em `docker/rpa/testes/pdpj-atendente.test.mjs`): `503` com corpo da aplicação conta como sessão VIVA (`cnj: instavel` no status), 1 pedido por sonda em vez de até 3, sonda a cada 5 min (era 2), status.json regravado a cada 1 min sem nova sonda (o Laravel e o vigia dão o atendente por morto acima de 300 s), e cada busca com `5xx` registra mensagem e `correlationId`. Antes: até ~4 mil pedidos/dia só de sonda nas duas sessões; e com 3 `503` a instância parava de atender por 2 min. Duas instâncias relançadas pelo `pdpj-atendente.sh`, sessões preservadas.

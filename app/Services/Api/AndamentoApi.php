@@ -207,13 +207,33 @@ class AndamentoApi
             'manchas' => array_values(array_filter(array_map(
                 fn ($f) => (int) ($f['ano'] ?? 0) >= 2009 ? self::anel($f['geometria'] ?? null) : null, array_slice($prodes, 0, 40)))),
             'resolucao_ha' => $imovel['resolucao_estimativa_ha'] ?? null,
-            'temas' => array_map(fn ($t) => array_diff_key((array) $t, ['feicoes' => 1, 'camadas_selecionadas' => 1, 'reserva' => 1])
+            'temas' => self::comCartorio(array_map(fn ($t) => array_diff_key((array) $t, ['feicoes' => 1, 'camadas_selecionadas' => 1, 'reserva' => 1])
                 + ['itens' => array_map(fn ($f) => array_diff_key((array) $f, ['geometria' => 1]), array_slice((array) ($t['feicoes'] ?? []), 0, 50))],
-                array_intersect_key((array) ($bloco['temas'] ?? []), \App\Services\Consultas\Geo\ConsultaMapaRural::TEMAS)),
+                array_intersect_key((array) ($bloco['temas'] ?? []), \App\Services\Consultas\Geo\ConsultaMapaRural::TEMAS))),
             'pessoas' => $pessoas === [] ? null : ['total' => (int) ($pessoas['total'] ?? 0), 'faltantes' => (array) ($pessoas['faltantes'] ?? []),
                 'lista' => array_slice((array) ($pessoas['lista'] ?? []), 0, 20)],
             'consultado_em' => $bloco['consultado_em'] ?? null,
         ];
+    }
+
+    /**
+     * Cada parcela do SIGEF ganha `cartorio` (nome, cidade, UF e número para o pedido de matrícula) pelo CNS, uma consulta
+     * por CNS (25/12/2026). Sem resposta da CNJ, a parcela segue só com o CNS.
+     */
+    private static function comCartorio(array $temas): array
+    {
+        $resolvidos = [];
+        foreach ($temas['sigef']['itens'] ?? [] as $i => $parcela) {
+            $cns = (string) ($parcela['cns'] ?? '');
+            if ($cns !== '') {
+                if (! array_key_exists($cns, $resolvidos)) {
+                    $resolvidos[$cns] = app(\App\Services\Consultas\Cartorio\ServentiaPorCns::class)->resolver($cns);
+                }
+                $temas['sigef']['itens'][$i]['cartorio'] = $resolvidos[$cns];
+            }
+        }
+
+        return $temas;
     }
 
     /**
