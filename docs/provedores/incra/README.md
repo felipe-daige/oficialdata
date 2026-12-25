@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-20
+atualizado: 2026-12-25
 owner: OficialData
 tags: [provedor, origem, incra]
 ---
@@ -35,6 +35,7 @@ Providers declarados no registry: `infosimples`, `rpa_sigef_detalhes`, `rpa_sige
 
 ## Log
 
+- [x] 25/12/2026 — Chrome do SIGEF (`:92`) sai pelo proxy ISP (`"proxy": "isp"` no `docker/rpa/chromes.json`, ponte `ferramentas/ponte-isp.sh`): some a recusa F5 do IP da VPS; o captcha intermitente segue ([smokes](smokes.md)).
 - [x] 20/12/2026 — A [saúde da Ficha](../../plataforma/api/relatorios.md#saúde-das-fontes) omite o [aviso antigo de reinício do SIGEF](smokes.md) nas fontes que voltaram a operar sob controle automático.
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.
 

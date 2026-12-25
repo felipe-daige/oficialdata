@@ -14,11 +14,11 @@ container="oficialdata-rpa-1"
 perfil="${1:?uso: chrome-perfil.sh <perfil>}"
 # Tabela no manifesto único `docker/rpa/chromes.json` (só entradas `relanca: true` deste container).
 manifesto="$(cd "$(dirname "$0")/.." && pwd)/chromes.json"
-read -r display url cdp < <(python3 - "$manifesto" "$perfil" "$container" <<'PY'
+read -r display url cdp proxy < <(python3 - "$manifesto" "$perfil" "$container" <<'PY'
 import json, sys
 for c in json.load(open(sys.argv[1]))["chromes"]:
     if c["perfil"] == sys.argv[2] and c["container"] == sys.argv[3] and c.get("relanca"):
-        print(c["display"], c["url"], c.get("cdp", "consentido")); break
+        print(c["display"], c["url"], c.get("cdp", "consentido"), c.get("proxy", "direto")); break
 PY
 ) || true
 [ -n "${display:-}" ] || { echo "perfil fora da tabela de relançamento: $perfil" >&2; exit 3; }
@@ -35,6 +35,12 @@ if ! docker exec "$container" pgrep -f "^Xvfb :$display " >/dev/null; then
   docker exec -d -u www-data "$container" sh -c "Xvfb :$display -screen 0 1440x900x24 -nolisten tcp >/tmp/xvfb-$display.log 2>&1"
   sleep 2
 fi
+# `"proxy": "isp"` no manifesto (25/12/2026): o Chrome sai pela ponte local do proxy ISP, e não pelo IP da VPS.
+extras=""
+if [ "${proxy:-direto}" = isp ]; then
+  "$(dirname "$0")/ponte-isp.sh" garantir
+  extras=" --proxy-server=http://127.0.0.1:18098 --force-webrtc-ip-handling-policy=disable_non_proxied_udp"
+fi
 # Trava de outro processo que já morreu (o Chrome recusaria o perfil "em uso por outro computador").
 docker exec -u www-data "$container" sh -c "rm -f '$perfil'/Singleton*"
 docker exec -u www-data -e PERFIL="$perfil" "$container" node -e '
@@ -48,9 +54,9 @@ docker exec -u www-data -e PERFIL="$perfil" "$container" node -e '
 # efêmera no loopback (o SIGEF lê `DevToolsActivePort` do perfil). O resto: Chrome consentido, sem porta.
 # WebGL por swiftshader nos dois: sem ele o captcha do gov.br recusa até resposta certa (20/11/2026).
 if [ "${cdp:-}" = porta ]; then
-  docker exec -d -u www-data "$container" sh -c "DISPLAY=:$display /usr/bin/google-chrome --user-data-dir=$perfil --remote-debugging-address=127.0.0.1 --remote-debugging-port=0 --no-first-run --no-default-browser-check --disable-background-networking --no-sandbox --disable-setuid-sandbox --disable-dev-shm-usage --disable-blink-features=AutomationControlled --window-size=1440,900 --lang=pt-BR --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader '$url' >/tmp/chrome-$display.log 2>&1"
+  docker exec -d -u www-data "$container" sh -c "DISPLAY=:$display /usr/bin/google-chrome --user-data-dir=$perfil --remote-debugging-address=127.0.0.1 --remote-debugging-port=0 --no-first-run --no-default-browser-check --disable-background-networking --no-sandbox --disable-setuid-sandbox --disable-dev-shm-usage --disable-blink-features=AutomationControlled --window-size=1440,900 --lang=pt-BR --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader$extras '$url' >/tmp/chrome-$display.log 2>&1"
 else
-docker exec -d -u www-data "$container" sh -c "DISPLAY=:$display /usr/bin/google-chrome --no-sandbox --disable-dev-shm-usage --no-first-run --no-default-browser-check --disable-blink-features=AutomationControlled --user-data-dir=$perfil --window-size=1440,900 --lang=pt-BR --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader '$url' >/tmp/chrome-$display.log 2>&1"
+docker exec -d -u www-data "$container" sh -c "DISPLAY=:$display /usr/bin/google-chrome --no-sandbox --disable-dev-shm-usage --no-first-run --no-default-browser-check --disable-blink-features=AutomationControlled --user-data-dir=$perfil --window-size=1440,900 --lang=pt-BR --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader$extras '$url' >/tmp/chrome-$display.log 2>&1"
 fi
 sleep 5
 if docker exec "$container" sh -c "ps -eo args | grep -q '^/usr/bin/google-chrome .*--user-data-dir=$perfil '"; then

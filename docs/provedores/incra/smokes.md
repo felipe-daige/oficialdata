@@ -64,3 +64,13 @@ para 3.890, e a borda recusou do mesmo jeito. O código experimental não foi pu
 Leitura: bloqueio por sessão ou por IP depois da primeira busca (mesma família do TRF4 e da CND Federal barrados no IP
 da VPS). Próximo passo, sem gastar mais captcha: Felipe passar uma busca à mão no Chrome `:92` por VNC, ou o Chrome do
 SIGEF sair pelo proxy ISP como o do CIB (o `:92` é compartilhado com o eproc, decisão dele).
+
+## 2026-12-25 (2) — Chrome do SIGEF pelo proxy ISP (robô próprio, captcha de centavos)
+
+Com OK do Felipe, o Chrome `:92` (perfil `eproc-processos`, hoje só do SIGEF; o TJTO usa o `:96`) foi relançado pela
+ponte do proxy ISP (`127.0.0.1:18098`, a mesma do CIB). IP de saída conferido numa aba temporária: o do proxy, não o
+da VPS. Sessão gov.br preservada, sem relogin. Em 6 buscas seguidas (CNPJs da evidência de outubro): **nenhuma recusa
+F5**, 1 SUCESSO (SLC, 05:30 SP-3), as outras pararam no captcha (`DESAFIO_NAO_CARREGOU` 4, `CAPTCHA_NAO_RESOLVIDO` 1,
+`TIMEOUT` 1, este durante 403 passageiros do proxy às 05:20). Pelo IP novo o hCaptcha manda o desafio "objeto fora do
+padrão", que o 2Captcha erra mais. A recusa da borda era o IP da VPS; o que sobra é o captcha intermitente de sempre.
+Permanente no relançamento: `"proxy": "isp"` no `docker/rpa/chromes.json` (CIB e SIGEF) e `ferramentas/ponte-isp.sh`.
