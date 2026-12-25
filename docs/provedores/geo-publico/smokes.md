@@ -105,3 +105,11 @@ Monitor do Crédito Rural, servidores reais, SICAR ainda em manutenção (políg
   só na divisa; corrigido antes do PR. 30 chamadas.
 - Defeitos achados antes do PR: `startIndex` no WFS dá erro do GeoServer; glebas vizinhas
   entravam pela divisa.
+
+## 24/12/2026, crédito rural em produção (PR #832), R$ 0
+
+Tinker no `oficialdata-app-1`, `billable` falso, 13 fichas no comprovante.
+
+- `BA-2917359-78A2...`: as mesmas 2 operações (BNB R$ 19.290.546,00 ligada ao CAR com gleba fora
+  do polígono; Banco do Brasil R$ 2.929.995,00 com gleba no imóvel). 30 chamadas em 15,8 s.
+- `BA-2917359-1E24...`: nenhuma operação com recurso público publicada desde 2019. 30 chamadas em 10,2 s.
