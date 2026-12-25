@@ -374,6 +374,13 @@ async function testar(width, tema, familia, variante) {
             assert.match(await resultado.innerText(), /Validade 19\/03\/2027/);
             assert.match(await g.locator(".pe .acoesResultado").innerText(), /Nova Consulta\s+Abrir na Ficha/);
         }
+        // O desenho vem do módulo, preenchido pelo EstudioTela, e não pisca quando a tela redesenha.
+        await g.locator("[data-arte] > svg").first().waitFor();
+        assert.equal(await g.locator("[data-arte] > svg").count(), await g.locator("[data-arte]").count());
+        assert.equal(await g.locator("svg.ilustraFamilia").count(), 0);
+        // O lugar tem o tamanho do desenho antes de ele chegar.
+        assert.deepEqual(await g.locator(".arteResultado > .arteFamilia").evaluate(el => [el.offsetWidth, el.offsetHeight]), [50, 42]);
+        assert.equal(await g.locator(".passo[data-tela]").getAttribute("data-tela"), "resultado:" + familia);
         await conferir(variante === "Vazio" ? "vazio" : "resultado");
         if (familia === "vinculos") {
             assert.equal(await g.locator(".pe a").innerText(), empresa ? "Abrir Ficha da Empresa" : "Abrir na Ficha");
@@ -393,6 +400,12 @@ async function testar(width, tema, familia, variante) {
                 await p.waitForURL("**#perfil/" + dados.vinculadas[doc].id);
                 assert.equal(chamadas.filter(path => path === base + "/pessoas").length, 1);
             }
+        }
+        const abrir = g.locator(".resultadoFamilia [data-abrir]").first();
+        if (await abrir.count()) {
+            const desenho = await g.locator("[data-arte] > svg").first().elementHandle();
+            await abrir.click();
+            assert.ok(await desenho.evaluate(el => el.isConnected), "o redesenho não troca o desenho");
         }
         if (variante === "Muitos" || variante === "Cpf") {
             await corpo.locator(".resultadoCompleto").scrollIntoViewIfNeeded();

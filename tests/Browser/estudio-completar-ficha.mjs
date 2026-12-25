@@ -116,7 +116,7 @@ async function cenario(width) {
             assert.deepEqual(await separadoresVisiveis(page, nome), []);
             const dentro = await page.evaluate(() => {
                 const gaveta = document.querySelector("dialog.gaveta[open]");
-                const caixas = gaveta ? [gaveta, ...gaveta.querySelectorAll(".corpo, .pe, .op, .op b, .op .apoio, .atalhosCompletar button, .familiasPacote li, .proximoPasso")]
+                const caixas = gaveta ? [gaveta, ...gaveta.querySelectorAll(".corpo, .pe, .op, .op b, .op .apoio, .atalhosCompletar button, .linhaSequencia, .palco, .proximoPasso")]
                     : [...document.querySelectorAll("#pfV4 .vHero, #pfCompletar, #pfV4 .pfName")];
                 const largo = caixas.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.className || e.id);
                 // Título, fontes e preço de cada linha numa linha só.
@@ -295,12 +295,15 @@ async function cenario(width) {
         assert.equal(chaves(pedidos[0].fontes), chaves(fontesDe(completarCartorio)));
         assert.equal(pedidos[0].dados_pf[0].uf, "SP");
         await g.locator(".topoPacote h3", { hasText: "Completando a Ficha" }).waitFor();
-        const grupo = k => g.locator('.familiasPacote [data-grupo="' + k + '"]');
-        assert.deepEqual(await g.locator(".familiasPacote li").evaluateAll(ls => ls.map(l => l.dataset.grupo)),
-            ["vinculos", "processos", "dividas", "credito", "bens"]);
-        assert.equal(await grupo("bens").locator("b").innerText(), "Imóveis em SP");
-        await grupo("dividas").locator(".seloPacote", { hasText: /R\$/ }).waitFor();
-        assert.equal(await grupo("bens").locator(".seloPacote").innerText(), "Na Fila");
+        // Só o cartório falta: as outras quatro sobem prontas e Imóveis em SP fica no palco.
+        const pronta = k => g.locator('.linhaSequencia.pronta[data-grupo="' + k + '"]');
+        await pronta("dividas").locator(".seloPacote", { hasText: /R\$/ }).waitFor();
+        assert.deepEqual(await g.locator(".linhaSequencia.pronta").evaluateAll(ls => ls.map(l => l.dataset.grupo)),
+            ["vinculos", "processos", "dividas", "credito"]);
+        const palco = g.locator('.palco[data-grupo="bens"]');
+        assert.equal(await palco.locator(".palcoTopo h3").innerText(), "Imóveis em SP");
+        await palco.locator('.passo[data-tela="processando:bens"]').waitFor();
+        assert.equal(await g.locator(".linhaSequencia.fila").count(), 0);
         assert.equal(await g.locator(".pe .proximoPasso").count(), 0);
         await capturar("05-consultando");
 

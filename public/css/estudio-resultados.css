@@ -223,17 +223,25 @@
   --fundo-arte: #1c2a44;
   --detalhe-arte: #f5b04e;
 }
-.gaveta .arteResultado > svg.ilustraFamilia {
+/* O lugar já tem o tamanho do desenho: nada se mexe quando o SVG chega. */
+.gaveta .arteFamilia { display: grid; flex: none; place-items: center; }
+.gaveta .arteResultado > .arteFamilia { width: 50px; height: 42px; }
+.gaveta .prazoDocumento > .arteFamilia { width: 92px; height: 77px; }
+@media (prefers-reduced-motion: no-preference) {
+  .gaveta [data-arte] > svg { animation: arte-entra .2s ease; }
+}
+@keyframes arte-entra { from { opacity: 0; } }
+.gaveta .arteResultado > .arteFamilia > svg {
   width: 50px;
   height: 42px;
   stroke: currentColor;
   stroke-width: 1.45;
   color: var(--traco-arte);
 }
-.gaveta .ilustraFamilia .sheet { fill: var(--papel); }
-.gaveta .ilustraFamilia .wash { fill: var(--fundo-arte); }
-.gaveta .ilustraFamilia .solid { fill: var(--detalhe-arte); }
-.gaveta .ilustraFamilia + i { color: var(--papel); background: var(--conforme); }
+.gaveta .arteFamilia .sheet { fill: var(--papel); }
+.gaveta .arteFamilia .wash { fill: var(--fundo-arte); }
+.gaveta .arteFamilia .solid { fill: var(--detalhe-arte); }
+.gaveta .arteFamilia + i { color: var(--papel); background: var(--conforme); }
 .gaveta .marcaFonte {
   display: grid;
   place-items: center;
@@ -977,7 +985,7 @@
   .gaveta .passo:has(.resultadoMatricula) { padding-block: 0 8px; }
   .gaveta .resultadoMatricula { gap: 8px; }
   .gaveta .resultadoMatricula .arteResultado { width: 46px; height: 46px; border-radius: 12px; }
-  .gaveta .resultadoMatricula .arteResultado > svg.ilustraFamilia { width: 39px; height: 34px; }
+  .gaveta .resultadoMatricula .arteResultado > :is(.arteFamilia, .arteFamilia > svg) { width: 39px; height: 34px; }
   .gaveta .resultadoMatricula .cartaoResultado header { padding-block: 5px; }
   .gaveta .donosMatricula .linhaFonte { padding-block: 4px; }
   .gaveta .onusMatricula dl { padding-top: 6px; }

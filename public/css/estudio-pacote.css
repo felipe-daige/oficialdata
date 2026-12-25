@@ -19,45 +19,9 @@
 }
 .gaveta .arteGrupo svg { width: 36px; height: 36px; }
 .gaveta .artePacote svg { width: 46px; height: 46px; }
-.gaveta .familiasPacote {
-  list-style: none;
-  padding: 0;
-  background: var(--bg);
-  border-radius: 14px;
-  overflow: hidden;
-}
-.gaveta .familiasPacote li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  font-size: 15px;
-  line-height: 1.3;
-}
-.gaveta .familiasPacote li + li { border-top: 1px solid var(--edge); }
-.gaveta .familiasPacote li > div { flex: 1; min-width: 0; }
-.gaveta .familiasPacote progress {
-  appearance: none;
-  width: 100%;
-  height: 5px;
-  display: block;
-  border: 0;
-  margin-top: 6px;
-  border-radius: 5px;
-  background: var(--dot);
-  color: var(--sinal, var(--icone-bloco));
-  accent-color: currentColor;
-  overflow: hidden;
-}
-.gaveta .familiasPacote progress::-webkit-progress-bar { background: transparent; }
-.gaveta .familiasPacote progress::-webkit-progress-value { background: currentColor; border-radius: inherit; }
-.gaveta .familiasPacote progress::-moz-progress-bar { background: currentColor; }
-.gaveta .familiasPacote progress:indeterminate {
-  background: linear-gradient(currentColor, currentColor) 50% 0 / 36% 100% no-repeat var(--dot);
-}
 .gaveta .pacoteEstudio .verde { --sinal: var(--conforme); --tinta-sinal: var(--conforme-bg); }
 .gaveta .pacoteEstudio .vermelho { --sinal: var(--alerta-fonte); --tinta-sinal: var(--alerta-fonte-bg); }
-.gaveta .pacoteEstudio .ambar, .gaveta .dicaPacote span {
+.gaveta .pacoteEstudio .ambar {
   --sinal: light-dark(#824800, #ffce80);
   --tinta-sinal: light-dark(#fff0cd, #473318);
 }
@@ -75,47 +39,93 @@
   text-align: center;
   line-height: 1.2;
 }
-.gaveta .familiasPacote .seloPacote { max-width: 50%; }
-.gaveta .familiasPacote .andando .seloPacote::before {
-  content: "";
-  width: 12px;
-  height: 12px;
-  border: 2px solid;
-  border-right-color: transparent;
-  border-radius: 50%;
-}
-.gaveta .dicaPacote {
-  display: flex;
-  align-items: flex-start;
+.gaveta .notaFecharPacote { text-align: center; }
+
+/* Sequência: as prontas em cima, a família consultada no palco e as que faltam embaixo. */
+.gaveta .sequenciaEstudio { gap: 12px; }
+.gaveta .linhasSequencia { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.gaveta .linhasSequencia:empty, .gaveta .lugarPalco:empty { display: none; }
+.gaveta .linhaSequencia {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) fit-content(55%);
+  align-items: center;
   gap: 10px;
+  min-height: 56px;
+  padding: 6px 12px 6px 8px;
+  border: 1px solid var(--edge);
   border-radius: 14px;
-  background: var(--bg);
-  padding: 12px;
-  font-size: 14px;
-  line-height: 1.4;
+  background: var(--paper);
 }
-.gaveta .dicaPacote span {
+.gaveta .linhaSequencia b { font-size: 16px; font-weight: 600; line-height: 1.3; }
+.gaveta .linhaSequencia.fila { border-style: dashed; background: var(--bg); }
+.gaveta .linhaSequencia.fila [data-arte] { opacity: .65; }
+.gaveta .lugarSelo { display: flex; justify-content: flex-end; min-width: 0; }
+.gaveta .lugarSelo .seloPacote { min-height: 30px; justify-content: center; }
+.gaveta .seloPacote .spin {
   flex: none;
+  width: 13px;
+  height: 13px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+}
+.gaveta .arteLinha { width: 44px; height: 34px; }
+.gaveta .artePalco { width: 46px; height: 38px; }
+.gaveta .sequenciaEstudio :is(.arteLinha, .artePalco) > svg { width: 38px; height: 32px; color: var(--traco-arte); }
+.gaveta .sequenciaEstudio .artePalco > svg { width: 44px; height: 37px; }
+.gaveta .lugarPalco { display: grid; min-width: 0; }
+.gaveta .palco {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1.5px solid color-mix(in srgb, var(--blue) 45%, var(--edge));
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 9%, transparent);
+}
+.gaveta .palcoTopo { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.gaveta .palcoTopo h3 { font-size: 18px; font-weight: 700; line-height: 1.2; }
+.gaveta .agoraLabel { display: flex; align-items: center; gap: 6px; color: var(--blue); font-size: 14px; font-weight: 600; }
+.gaveta .pulso { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--blue); }
+/* A tela da família entra inteira no palco, sem a moldura do passo. */
+.gaveta .palco .cenaPalco { min-width: 0; }
+.gaveta .palco .passo { padding: 0; animation: none; }
+.gaveta .prontoTudo {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 26px 14px;
+  border-radius: 16px;
+  background: var(--conforme-bg);
+  text-align: center;
+}
+.gaveta .prontoTudo .ok {
   display: grid;
   place-items: center;
-  border-radius: 10px;
-  width: 32px;
-  height: 32px;
-  color: var(--sinal);
-  background: var(--tinta-sinal);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--conforme);
+  color: var(--paper);
 }
-.gaveta .dicaPacote svg { width: 18px; height: 18px; }
-.gaveta .notaFecharPacote { text-align: center; }
+.gaveta .prontoTudo .ok svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.gaveta .prontoTudo h3 { color: var(--conforme); font-size: 20px; }
 @media (prefers-reduced-motion: no-preference) {
-  .gaveta .familiasPacote progress::-webkit-progress-value { transition: width .4s var(--entra); }
-  .gaveta .familiasPacote progress:indeterminate { animation: barraPacote 1.25s ease-in-out infinite alternate; }
-  .gaveta .familiasPacote .andando .seloPacote::before { animation: rodaPacote .9s linear infinite; }
+  .gaveta .palco, .gaveta .prontoTudo { animation: entra .5s var(--entra) both; }
+  .gaveta .linhaSequencia.pronta { animation: sobe .55s var(--entra) both; }
+  .gaveta .lugarSelo > .seloPacote { animation: salta .42s cubic-bezier(.3, 1.6, .5, 1) both; }
+  .gaveta .linhaSequencia.pronta .lugarSelo > .seloPacote { animation-delay: .3s; }
+  .gaveta .prontoTudo .ok { animation: carimba .5s .15s cubic-bezier(.3, 1.6, .5, 1) both; }
+  .gaveta .pulso { animation: pulso 1.2s ease-in-out infinite; }
 }
-@keyframes barraPacote { from { background-position: left; } to { background-position: right; } }
-@keyframes rodaPacote { to { transform: rotate(1turn); } }
+@keyframes entra { from { opacity: 0; transform: translateY(14px); } }
+@keyframes sobe { from { opacity: 0; transform: translateY(46px) scale(.97); } }
+@keyframes salta { from { opacity: 0; transform: scale(.6); } }
+@keyframes carimba { from { opacity: 0; transform: scale(2.2); } }
+@keyframes pulso { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--blue) 25%, transparent); } }
 @media (max-width: 400px) {
-  .gaveta .familiasPacote li { gap: 8px; padding-inline: 10px; }
-  .gaveta .familiasPacote .seloPacote { max-width: 45%; }
+  .gaveta .linhaSequencia { gap: 8px; padding-right: 8px; }
+  .gaveta .palco { padding: 12px; }
 }
 
 /* Resumo do pacote. */

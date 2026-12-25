@@ -29,8 +29,9 @@
     }
   }
 
+  // Também para processos de um tribunal: o título é o da primeira fonte.
   class BuscaNacional extends Processando {
-    static molde = `<h3>Busca Nacional</h3>
+    static molde = `<h3>{{titulo}}</h3>
       <sc-if value="{{progresso}}">
         <b class="feitas">{{progresso}}</b>
         <progress class="barraNacional" value="{{percentual}}" max="100" aria-label="{{progresso}}"></progress>
@@ -56,8 +57,9 @@
         </div>
       </sc-if>`;
     valores() {
-      const { detalhe, mensagem } = this.dados;
-      const valores = { andamento: mensagem === "Reconectando" ? mensagem : "Procurando nos tribunais" };
+      const { detalhe, mensagem, nacional, fontes } = this.dados;
+      const valores = { andamento: mensagem === "Reconectando" ? mensagem : "Procurando nos tribunais",
+        titulo: nacional ? "Busca Nacional" : fontes?.[0]?.nome || "Processos" };
       if (!detalhe) return valores;
       const { processos, resumo: r } = detalhe;
       if (r.previstas) {
@@ -81,6 +83,8 @@
     }
   }
 
+  // O EstudioTela preenche o lugar com o desenho da categoria.
+  const desenho = familia => `<span class="arteFamilia" data-arte="${EstudioTela.arte(familia)}"></span>`;
   const cabecalho = (simbolo, arte = icon(simbolo)) => `<header class="cabResultado">
     <span class="arteResultado">${arte}<sc-if value="{{sucesso}}"><i>${icon("check")}</i></sc-if></span>
     <div><h3>{{prefixo}}<sc-if value="{{reais}}"><span data-reais="{{valor}}">{{reais}}</span></sc-if><sc-for list="{{totais}}" as="t"><span data-total>{{t.n}}</span>{{t.rotulo}}</sc-for>{{titulo}}</h3>
@@ -323,20 +327,6 @@
     }
   }
 
-  const arteCertidoes = `<svg class="ilustraFamilia" width="50" height="42" aria-hidden="true" viewBox="0 0 108 90" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round">
-    <path class="wash" d="m23 13 57-4 4 65-57 6Z"/>
-    <rect class="sheet" x="26" y="6" width="55" height="69" rx="2"/>
-    <path d="M30 10h47v61H30ZM35 15h37v51H35Z" stroke-width=".95"/>
-    <path d="M45 26h16m-15-6 7-3 7 3Zm2 2v2m4-2v2m5-2v2M41 32h24m-26 6h29m-29 5h25m-25 5h21m-21 5h19" />
-    <path d="M40 63q11-13 7-5t4 1q-4 5 6 2"/>
-    <g class="lift">
-    <path class="solid" d="m68 59-6 24 9-5 6 7 3-20 6 17 5-8 8 3-12-23Z"/>
-    <circle cx="78" cy="51" r="17" class="sheet"/>
-    <circle cx="78" cy="51" r="14" stroke-dasharray="1 2" stroke-width="3"/>
-    <circle cx="78" cy="51" r="10" class="solid"/>
-    <path d="m73 51 3 3 7-7" stroke="white" stroke-width="2.5"/>
-    </g>
-    </svg>`;
   function vereditos(lista) {
     const contar = estado => lista.filter(c => c.estado === estado).length;
     const negativas = contar("negativa"), positivas = contar("positiva");
@@ -407,7 +397,7 @@
 
   class Certidoes extends ResultadoFontes {
     static molde = `<div class="resultadoFamilia resultadoCertidoes">
-      ${cabecalho("certificate", arteCertidoes)}
+      ${cabecalho("certificate", desenho("certidoes"))}
       <sc-if value="{{folhas.length}}">${folhas(true)}</sc-if>
       <sc-for list="{{positivas}}" as="c">
         <article class="cartaoResultado certidaoPositiva">
@@ -453,20 +443,6 @@
     }
   }
 
-  const arteDividas = `<svg class="ilustraFamilia" width="50" height="42" aria-hidden="true" viewBox="0 0 108 90" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round">
-    <g transform="rotate(-9 50 50)">
-    <path class="wash" d="M12 24h70v48H12z"/>
-    <path class="sheet" d="M17 19h70v48H17z"/>
-    <path d="M22 25h60v36H22Z"/>
-    <circle cx="52" cy="43" r="14" class="wash"/>
-    <path d="M54 35c-9-3-11 8-2 8s6 11-3 7m3-19v23M27 30h6m38 25h6" stroke-width="2"/>
-    </g>
-    <g class="lift">
-    <rect x="57" y="31" width="36" height="51" rx="5" class="solid"/>
-    <rect x="62" y="36" width="26" height="11" rx="2" class="sheet"/>
-    <path stroke="white" stroke-width="3" d="M64 55h3m7 0h2m7 0h3M64 64h3m7 0h2m7 0h3M64 73h3m7 0h2m7 0h3"/>
-    </g>
-    </svg>`;
   const nomeCurto = f => ({ protestos: "Protestos", pgfn_devedores: "PGFN", pge_sp_divida_ativa: "PGE-SP" })[f.chave] || f.nome;
   function subtotal(linhas) {
     const valores = linhas.filter(l => Number.isFinite(l.valor));
@@ -524,7 +500,7 @@
 
   class Dividas extends ResultadoFontes {
     static molde = `<div class="resultadoFamilia resultadoDividas">
-      ${cabecalho("wallet", arteDividas)}
+      ${cabecalho("wallet", desenho("dividas"))}
       <sc-if value="{{incompleta}}"><p class="apoio">A soma considera apenas os valores informados.</p></sc-if>
       <sc-if value="{{barra.length}}">
         <div class="barraCredores" role="list" aria-label="Valores por Credor">
@@ -579,20 +555,6 @@
     }
   }
 
-  const arteBens = `<svg class="ilustraFamilia" width="50" height="42" aria-hidden="true" viewBox="0 0 108 90" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M5 65 56 38 103 60 52 87Z" class="wash"/>
-    <path d="M8 58 55 32 102 54 54 81Z" class="sheet"/>
-    <path d="m14 61 48-26m-20 39 46-26M29 47l43 23M51 35l45 22" opacity=".5"/>
-    <path class="wash" d="M30 36v20l27 14 26-14V34L56 19Z"/>
-    <path class="sheet" d="m30 36 26-13 1 47-27-14Z"/>
-    <path class="solid" d="m22 34 27-26 26 12 16 19-7 3-29-14L29 41Z"/>
-    <path class="sheet" d="M30 40 49 15 68 41 56 47 40 40Z"/>
-    <path class="wash" d="M30 40 49 15 60 39 56 45Z"/>
-    <path d="m49 8 17 22 25 9M38 60V45l10 5v15M64 49l12-6v11l-12 6Z"/>
-    <path d="m45 14 8 2 17 20-13 8-29-8Z" class="solid"/>
-    <path class="sheet" d="m30 38 16-17 11 24Z"/>
-    <path class="solid" d="m42 29 6 2v6l-6-2Z"/>
-    </svg>`;
   const posicoes = [
     ". RR AP . . .",
     ". AM PA MA CE RN",
@@ -677,7 +639,7 @@
 
   class Bens extends ResultadoFontes {
     static molde = `<div class="resultadoFamilia resultadoBens">
-      ${cabecalho("home", arteBens)}
+      ${cabecalho("home", desenho("bens"))}
       <sc-if value="{{imoveis.length}}">
         ${mapa(true)}
         <section class="cartaoResultado listaImoveis">
@@ -745,12 +707,6 @@
     }
   }
 
-  const arteVinculos = `<svg class="ilustraFamilia" viewBox="0 0 108 90" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <ellipse cx="54" cy="45" rx="44" ry="39" stroke-dasharray="3 3"/><path d="m20 62 34-42 34 42Z"/>
-    <circle class="solid" cx="54" cy="21" r="17"/><path d="M47 31V12h10v19m0-13h5v13m-12-14h4m-4 5h4m-4 5h4"/>
-    <circle class="sheet" cx="20" cy="62" r="17"/><circle cx="20" cy="58" r="5"/><path d="M11 71a9 8 0 0 1 18 0"/>
-    <circle class="sheet" cx="88" cy="62" r="17"/><circle cx="88" cy="58" r="5"/><path d="M79 71a9 8 0 0 1 18 0"/>
-  </svg>`;
   const recebeu = (dados, chave) => dados.fontes.some(f => mesmaFonte(f, chave) && f.respondida);
   function fonteEmCurso({ fontes, final, mensagem }) {
     if (mensagem === "Reconectando") return mensagem;
@@ -859,7 +815,7 @@
 
   class Vinculos extends ResultadoFontes {
     static molde = `<div class="resultadoFamilia resultadoVinculos">
-      ${cabecalho("rede", arteVinculos)}
+      ${cabecalho("rede", desenho("vinculos"))}
       ${avisoPista}
       <sc-if value="{{dadosEmpresa}}"><section class="cartaoResultado empresaAlvo">
         <dl class="camposFonte">
@@ -905,16 +861,6 @@
     }
   }
 
-  const arteMatricula = `<svg class="ilustraFamilia" width="50" height="42" aria-hidden="true" viewBox="0 0 108 90"
-    fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round">
-    <path class="wash" d="m12 18 56-9 10 65-56 9Z"/>
-    <path class="sheet" d="m22 9 56-6 7 67-56 6Z"/>
-    <g transform="rotate(5 55 38)"><rect class="sheet" x="32" y="7" width="55" height="67" rx="2"/>
-      <path d="M37 12h45v57H37ZM43 18h18m-18 5h14m-14 6h33m-33 6h24m-24 6h29m-29 6h21m-21 6h25m-25 6h12M69 17h7v7h-7Z"/>
-    </g>
-    <circle class="sheet" cx="70" cy="52" r="19"/><circle class="wash" cx="70" cy="52" r="15"/>
-    <path d="m60 46 20 2m-21 4 21 2m-19 4 14 2"/><path class="solid" d="m80 68 6-5 15 16-6 6Z"/>
-  </svg>`;
   const alertaOnus = icon("alerta", { alerta: "M10.3 4a2 2 0 0 1 3.4 0L22 18a2 2 0 0 1-1.7 3H3.7A2 2 0 0 1 2 18ZM12 9v4m0 4h.01" });
   const numeroRegistro = icon("numero", { numero: "M5 9h15M4 15h15M10 3 7 21M17 3l-3 18" });
   const lendoMatricula = `<section class="lendoMatricula">
@@ -939,7 +885,7 @@
   class Matricula extends ResultadoFamilia {
     static molde = `<sc-if value="{{lendo}}">${lendoMatricula}</sc-if>
       <sc-if value="{{entregue}}"><div class="resultadoFamilia resultadoMatricula">
-        ${cabecalho("home", arteMatricula)}
+        ${cabecalho("home", desenho("matricula"))}
         <div class="folhaMatricula">
           <a class="miniaturaMatricula" aria-label="Ver PDF da Matrícula" target="_blank" rel="noopener">${icon("doc")}</a>
           <dl class="camposFonte">
@@ -1077,12 +1023,6 @@
     }
   }
 
-  const arteRural = `<svg class="ilustraFamilia" viewBox="0 0 108 90" fill="none" aria-hidden="true" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
-    <rect class="wash" x="5" y="61" width="98" height="17" rx="4"/>
-    <path class="sheet" d="m9 53 23-35 36-8 22 17-6 30-48 12Z"/>
-    <path d="m40 17-19 40m29-43L30 61m30-49L40 64M69 12 51 62m26-42L62 60m23-35L73 57M12 68v9m9-6v6m9-6v6m9-6v6m9-9v9m9-6v6m9-6v6m9-6v6m9-6v6m9-9v9" opacity=".55"/>
-    ${[[9, 53], [32, 18], [68, 10], [90, 27], [84, 57], [36, 69]].map(([x, y]) => `<circle class="solid" cx="${x}" cy="${y}" r="3.8"/>`).join("")}
-  </svg>`;
   const folhaRural = icon("folha", { folha: "M3 21 14 10M5 18C-1 3 16 8 21 3c1 11-1 20-16 15Z" });
 
   // Projeção local com a mesma escala nos dois eixos. Os anéis internos ficam
@@ -1113,7 +1053,7 @@
 
   class Rural extends ResultadoFamilia {
     static molde = `<div class="resultadoFamilia resultadoRural">
-      ${cabecalho("rural", arteRural)}
+      ${cabecalho("rural", desenho("rural"))}
       <sc-if value="{{listar}}">
         <section class="cartaoResultado parcelasRurais">
           <sc-for list="{{imoveis}}" as="item">
@@ -1212,11 +1152,6 @@
     }
   }
 
-  const arteCredito = `<svg class="ilustraFamilia" viewBox="0 0 108 90" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path class="sheet" d="M10 68a44 44 0 1 1 88 0Z"/><path class="wash" d="M27 68a27 27 0 0 1 54 0Z"/>
-    <path d="M3 75h102M54 24v8M32 30l4 7M16 46l7 4m53-20-4 7m20 9-7 4"/>
-    <path d="m51 66 23-32-17 35Z" fill="currentColor"/><circle class="solid" cx="54" cy="68" r="6"/>
-  </svg>`;
   const iconeScore = icon("score", { score: "M3 18a10 10 0 1 1 18 0M12 14l5-6m-4 6a1 1 0 1 1-2 0 1 1 0 0 1 2 0" });
   const mostrador = `<svg class="mostrador {{estadoScore}}" viewBox="0 0 260 150" aria-hidden="true">
     <path d="M30 132A100 100 0 0 1 80 45.4"/>
@@ -1334,7 +1269,7 @@
   </sc-if>`;
   class Credito extends ResultadoFontes {
     static molde = `<div class="resultadoFamilia resultadoCredito">
-      ${cabecalho("report", arteCredito)}
+      ${cabecalho("report", desenho("credito"))}
       <div class="cartoesCredito">
         <sc-if value="{{temScore}}"><section class="cartaoCredito dadosScore">
           <sc-if value="{{score}}">${mostrador}</sc-if>

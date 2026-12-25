@@ -184,7 +184,7 @@ async function cenario(width, falhaNacional = false) {
             // Com cartório na seleção, a nota diz que o valor já inclui o que ele cobra.
             assert.equal(await g.locator(".precoNota").innerText(), "O Valor Inclui o que o Cartório Cobra");
             assert.match(await familia("bens").locator(".pr").innerText(), /R\$\s11,62/);
-            assert.equal(await familia("dividas").locator(".pr").innerText(), "Na Cota\n0/25");
+            assert.equal(await familia("dividas").locator(".pr").innerText(), "Na Cota\n0/25\nno Mês");
             await captura("02-pacote", tema);
             await fechar();
 
@@ -365,8 +365,10 @@ async function cenario(width, falhaNacional = false) {
         assert.equal(pedidos.length, 0);
         await enviar.evaluate(b => { b.click(); b.click(); });
         await g.locator('[aria-current="step"]', { hasText: "Consultando" }).waitFor();
-        await g.locator('[data-grupo="bens"] .seloPacote', { hasText: "2 Imóveis e 2 Empresas" }).waitFor();
-        assert.equal(await g.locator(".familiasPacote li").count(), misto ? 4 : 3);
+        // Uma família de cada vez: Bens pronta em cima, Dívidas no palco e o resto na fila.
+        await g.locator('.linhaSequencia.pronta[data-grupo="bens"] .seloPacote', { hasText: "2 Imóveis e 2 Empresas" }).waitFor();
+        await g.locator('.palco[data-grupo="dividas"] .passo[data-tela="processando:dividas"]').waitFor();
+        assert.equal(await g.locator(".linhaSequencia, .palco").count(), misto ? 4 : 3);
         assert.deepEqual(leituras, new Set([dados.lotes.pacote.final.consulta_lote_id,
             ...(misto ? [dados.lotes.processos.final.consulta_lote_id] : [])]));
         assert.equal(page.url(), "http://localhost" + base + "#perfil/" + pf.id);

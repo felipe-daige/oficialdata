@@ -304,6 +304,11 @@ async function cenario(width) {
         assert.doesNotMatch(await gaveta.innerText(), / — | · |Skynet|undefined|null|NaN/iu);
     };
     await inicio();
+    // A família de cada fonte vem do mapa do servidor, a mesma regra para todas as telas.
+    assert.deepEqual(await p.evaluate(() => [
+        familiasEstudio.daFonte("certidao_tjsp_criminal"), familiasEstudio.daFonte("registradores_matricula"),
+        familiasEstudio.daFonte("obito"), familiasEstudio.titulo("dividas"),
+    ]), ["certidoes", "matricula", undefined, "Dívidas e Protestos"]);
     await p.fill("#target", "Marina");
     await p.click("#quick button");
     await gaveta.locator("#pickList button").waitFor();
@@ -598,9 +603,11 @@ async function cenario(width) {
     await enviar();
     assert.ok(pedidos.at(-1).pedido_busca);
     assert.deepEqual(pedidos.at(-1).fontes, [tribunal]);
-    await gaveta.locator(".fontes li").first().waitFor();
-    assert.equal(await gaveta.locator(".fontes li").count(), 1);
-    assert.match(await gaveta.locator(".fontes").innerText(), /TJSP.*1º/);
+    // Um tribunal só anima com a cena de processos, e o título é o do tribunal.
+    const umTribunal = gaveta.locator('.passo[data-tela="processando:processos"]');
+    await umTribunal.waitFor();
+    assert.match(await umTribunal.locator("h3").first().innerText(), /TJSP.*1º/);
+    assert.equal(await gaveta.locator(".fontes").count(), 0);
     sim.pendente = false;
     await resultado();
     assert.match(await gaveta.locator(".cabResultado").innerText(), /5 Processos/);

@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { assetsConsultas } from "./estudio-componentes.mjs";
 
 // Um mapa só de fonte do catálogo para tela de família: a Prévia e o pedido do catálogo leem dele.
 const window = {};
-vm.runInNewContext(readFileSync("public/js/estudio-familias.js", "utf8"), { window, globalThis: window });
+const familias = assetsConsultas().match(/data-familias="([^"]*)"/)[1].replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n));
+const document = { getElementById: () => ({ dataset: { familias } }) };
+vm.runInNewContext(readFileSync("public/js/estudio-familias.js", "utf8"), { window, globalThis: window, document });
 const f = window.estudioFamilias({});
 
 const casos = [

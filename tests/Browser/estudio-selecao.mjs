@@ -1,4 +1,4 @@
-import { componentes } from "./estudio-componentes.mjs";
+import { assetsConsultas, componentes } from "./estudio-componentes.mjs";
 import { chromium } from "./Admin/playwright.mjs";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -13,7 +13,7 @@ async function pedidoLevaFamilia() {
     const page = await browser.newPage({ viewport: { width: 1366, height: 900 } });
     const erros = [];
     page.on("pageerror", e => erros.push(e.message));
-    await page.setContent('<base href="http://localhost/">' + template + '<div id="workspace"></div><div id="consultasAssets" data-campos=""></div>');
+    await page.setContent('<base href="http://localhost/">' + template + '<div id="workspace"></div>' + assetsConsultas());
     for (const js of ["ficha-mascaras", "estudio-titulos", "estudio-identidade", "estudio-paginacao", "consulta-cota", "estudio-consumo",
         "estudio-rodape-preco", "estudio-pedido", "estudio-gaveta", "estudio-esqueleto", "estudio-familias", "estudio-catalogo"])
         await page.addScriptTag({ path: "public/js/" + js + ".js" });
@@ -54,7 +54,7 @@ async function incompativelNaoMarca() {
     const page = await browser.newPage({ viewport: { width: 1366, height: 900 }, reducedMotion: "reduce" });
     const erros = [];
     page.on("pageerror", e => erros.push(e.message));
-    await page.setContent('<base href="http://localhost/">' + template + '<div id="workspace"></div><div id="consultasAssets" data-campos=""></div>');
+    await page.setContent('<base href="http://localhost/">' + template + '<div id="workspace"></div>' + assetsConsultas());
     for (const js of ["ficha-mascaras", "estudio-titulos", "estudio-identidade", "estudio-paginacao", "consulta-cota", "estudio-consumo",
         "estudio-rodape-preco", "estudio-pedido", "estudio-gaveta", "estudio-esqueleto", "estudio-familias", "estudio-catalogo"])
         await page.addScriptTag({ path: "public/js/" + js + ".js" });

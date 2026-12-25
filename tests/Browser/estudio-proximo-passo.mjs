@@ -347,20 +347,19 @@ async function pacote(width) {
         assert.equal(pedidos.length, 1);
         assert.deepEqual(pedidos[0].fontes, [...imoveis, "protestos", "pgfn_devedores", "pge_sp_divida_ativa", credito]);
         assert.equal(await g.locator(".topoPacote h3").innerText(), "Pacote para Cobrança de Dívida");
-        assert.equal(await g.locator(".familiasPacote progress").count(), 3);
+        // Uma família de cada vez: Bens pronta, Dívidas no palco e Crédito na fila de retorno.
+        const tipo = classe => g.locator(".linhaSequencia." + classe).evaluateAll(ls => ls.map(l => l.dataset.grupo));
+        assert.deepEqual(await tipo("pronta"), ["bens"]);
+        assert.deepEqual(await tipo("fila"), ["credito"]);
         assert.equal(await selo("bens").innerText(), "2 Imóveis e 2 Empresas");
-        assert.equal(await selo("dividas").innerText(), "Consultando");
+        await g.locator('.palco[data-grupo="dividas"] .passo[data-tela="processando:dividas"]').waitFor();
+        assert.equal(await g.locator(".palcoTopo h3").innerText(), "Dívidas e Protestos");
         assert.equal(await selo("credito").innerText(), "Na Fila");
-        assert.equal(await grupo("bens").locator("progress").evaluate(e => e.value), 1);
-        assert.equal(await grupo("dividas").locator("progress").evaluate(e => e.value), 1 / 3);
-        assert.equal(await grupo("credito").locator("progress").getAttribute("value"), null);
-        const barra = grupo("credito").locator("progress");
-        assert.equal(await barra.evaluate(b => b.getAnimations().length), 0);
+        const pulso = g.locator(".palco .pulso");
+        assert.equal(await pulso.evaluate(b => b.getAnimations().length), 0);
         await p.emulateMedia({ reducedMotion: "no-preference" });
-        assert.ok(await barra.evaluate(b => b.getAnimations().some(a => a.animationName === "barraPacote")));
+        assert.ok(await pulso.evaluate(b => b.getAnimations().some(a => a.animationName === "pulso")));
         await p.emulateMedia({ reducedMotion: "reduce" });
-        assert.equal(await g.locator(".dicaPacote").innerText().then(t => t.trim()),
-            "Cada família entra no quadro e na ficha assim que fica pronta. Pode fechar.");
         assert.equal(await g.locator(".notaFecharPacote").innerText(), "Pode Fechar: Avisamos Quando as 3 Terminarem");
         assert.equal(await g.getByText("Abrir em Tela Cheia").getAttribute("href"), lote.pagina);
         for (const tema of ["claro", "escuro"]) await capturar("02-consultando", tema);
@@ -380,6 +379,8 @@ async function pacote(width) {
         assert.equal(await g.locator(".topoPacote h3").innerText(), "Pacote para Cobrança de Dívida");
         assert.equal((await selo("dividas").innerText()).replace(/\s/g, ""), preco(lote.resultado.resumo.total_aberto));
         assert.equal(await selo("credito").innerText(), "Na Fila");
+        // Nada roda: Crédito espera a nova tentativa na fila, sem palco.
+        assert.equal(await g.locator(".palco").count(), 0);
         assert.doesNotMatch(await g.innerText(), /Score 612/);
         fonte(sim.status, credito).estado = "em_emissao";
         await grupo("credito").getByText("Espera Longa").waitFor();

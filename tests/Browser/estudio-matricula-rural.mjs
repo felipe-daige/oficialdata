@@ -250,9 +250,9 @@ async function testarRural(opcoes) {
         await campo("municipio_sede").fill(entrada.municipio_sede);
         await enviar.waitFor();
         assert.equal(mock.pedidos.length, 0);
-        // Os dois CAR excedem a cota diária. O CCIR ainda usa uma especial.
+        // O cenário usa saldo para os dois produtos CAR e o CCIR da revenda.
         const cotacao = rural.cotacoes[mock.cotacoes.at(-1).fontes.join(",")];
-        assert.deepEqual(cotacao.franquia_por_eixo, { especiais: 1 });
+        assert.deepEqual(cotacao.franquia_por_eixo, []);
         assert.equal(await g.locator(".pe .precoAviso strong").innerText(), "A cota de hoje acabou");
         assert.equal(await g.locator(".pe .precoDados").count(), 0);
         assert.match(await g.locator(".pe od-relogio-cota").innerText(), opcoes.reduzir
