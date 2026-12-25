@@ -457,6 +457,24 @@ body.adm:has(dialog[open]) {
     border-top: 1px solid var(--edge);
     border-left: 1px solid var(--edge);
 }
+/* Rodapé do bloco de números de Hoje: o atalho para a Central antiga. */
+.adm .nums-rodape {
+    padding: 0 22px;
+    border-top: 1px solid var(--edge);
+}
+.adm .adm-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--blue);
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+}
+.adm .adm-link:hover,
+.adm .adm-link:focus-visible {
+    text-decoration: underline;
+}
 .adm .big {
     display: block;
     font-size: 30px;

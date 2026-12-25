@@ -71,6 +71,13 @@ it('Hoje abre em /app/admin para admin', function () {
     expect(route('app.admin.index'))->toBe(url('/app/admin'));
 });
 
+it('o bloco de números leva à Central antiga, que guarda a auditoria de receita', function () {
+    $html = $this->actingAs(hojeAdmin())->get('/app/admin')->assertOk()->getContent();
+
+    preg_match('/<section class="bloco" aria-label="Números do dia">.*?<\/section>/s', $html, $numeros);
+    expect($numeros[0] ?? '')->toMatch('/<a\b[^>]*href="'.preg_quote(url('/app/admin/central'), '/').'"[^>]*>\s*Central antiga \(auditoria de receita\)\s*<\/a>/');
+});
+
 it('fila zerada não aparece e tudo zerado mostra a frase de vazio', function () {
     $html = $this->actingAs(hojeAdmin())->get('/app/admin')->assertOk()
         ->assertSee('Nada esperando você agora')

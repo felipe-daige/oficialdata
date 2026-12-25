@@ -50,6 +50,10 @@
                     <div><span class="rt">Entrou hoje</span><span class="big">{{ \App\Support\Dinheiro::brl($numeros['entrou']) }}</span></div>
                     <div><span class="rt">Gasto com provedores hoje</span><span class="big">{{ \App\Support\Dinheiro::brl($numeros['gasto']) }}</span></div>
                 </div>
+                {{-- A auditoria de receita segue na Central antiga até a Entrega 4 levá-la para Dinheiro. --}}
+                <div class="nums-rodape">
+                    <a class="adm-link" href="{{ route('app.admin.central') }}">Central antiga (auditoria de receita)</a>
+                </div>
             </section>
 
             <section class="bloco" aria-labelledby="hoje-clientes">

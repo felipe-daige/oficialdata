@@ -251,14 +251,18 @@ it('no console a trilha nomeia a TELA, não a Visão Geral', function () {
     // A raiz do console é a Central.
     expect(collect(\App\Support\Breadcrumb::trilha('/app/admin'))->pluck('rotulo')->all())
         ->toBe(['Home', 'Admin', 'Central']);
+    expect(collect(\App\Support\Breadcrumb::trilha('/app/admin/central'))->pluck('rotulo')->all())
+        ->toBe(['Home', 'Admin', 'Central']);
 });
 
 it('o JS da trilha recebe as telas do console, do mais longo ao mais curto', function () {
     $telas = \App\Support\AdminNav::telasParaTrilha();
     $tamanhos = array_map('strlen', array_keys($telas));
 
+    // A Central antiga mora em /app/admin/central; /app/admin é o Hoje do admin novo, fora do console.
     expect($telas['/app/admin/usuarios'])->toBe('Contas')
-        ->and($telas['/app/admin'])->toBe('Central')
+        ->and($telas['/app/admin/central'])->toBe('Central')
+        ->and($telas)->not->toHaveKey('/app/admin')
         ->and($tamanhos)->toBe(collect($tamanhos)->sortDesc()->values()->all());
 });
 
