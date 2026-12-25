@@ -1,9 +1,28 @@
 ---
-status: concluido
-atualizado: 2026-12-08
+status: em-andamento
+atualizado: 2026-12-25
 owner: Codex
 tags: [produtos, admin]
 ---
+
+- [x] 25/12/2026: [Admin novo](#admin-novo-do-zero), entrega 1: casca própria com 7 abas, Hoje, Clientes e ficha do cliente com as ações em gavetas.
+
+## Admin novo (do zero)
+
+Casca própria (`resources/views/admin/`, `public/css/admin.css`), em páginas inteiras, só para admin. As ações continuam nas mesmas rotas e serviços.
+
+| Tela | Rota | Estado |
+|---|---|---|
+| Hoje | `/app/admin` | No ar nesta entrega |
+| Clientes | `/app/admin/clientes` | No ar nesta entrega |
+| Ficha do cliente | `/app/admin/clientes/{user}` | No ar nesta entrega |
+| Consultas | a aba abre a tela antiga | Tela antiga até a Entrega 2 |
+| Dinheiro | a aba abre a tela antiga | Tela antiga até a Entrega 2 |
+| Fontes | a aba abre a tela antiga | Tela antiga até a Entrega 2 |
+| Ofertas | a aba abre a tela antiga | Tela antiga até a Entrega 3 |
+| Sistema | a aba abre a tela antiga | Tela antiga até a Entrega 3 |
+
+A Central antiga fica em `/app/admin/central` até sua substituição. A Entrega 4 apaga o admin antigo e redireciona as URLs antigas.
 
 - [x] 08/12/2026 — [Notas fiscais](notas-fiscais.md): emissão de NFS-e sob pedido por pagamento Asaas, com conferência do tomador e cancelamento (Comercial → Notas fiscais).
 
