@@ -94,7 +94,8 @@ final class DossieCaso
      *     veiculos: int, saiu: int, empresas_imoveis: int}, transferencias: list<array<string,mixed>>,
      *     execucao: ?array<string,mixed>, relacoes: array{arestas: list<array>, papeis: array<string,string>},
      *     respostas: list<array<string,mixed>>, atencao: list<array<string,mixed>>, linha: list<array<string,mixed>>,
-     *     fatosDaLinha: list<array<string,mixed>>, matriculas: Collection, lacunas: list<array<string,mixed>>}
+     *     fatosDaLinha: list<array<string,mixed>>, matriculas: Collection, lacunas: list<array<string,mixed>>,
+     *     semBloco: array<string,list<string>>}  `semBloco`: por documento, a fonte que falhou e nunca trouxe bloco.
      */
     public function leitura(Investigacao $caso, bool $inteira = false): array
     {
@@ -105,7 +106,7 @@ final class DossieCaso
 
         $pessoas = $this->pessoas($caso, $u);
         $docs = array_column($pessoas, 'documento');
-        $blocos = $this->blocos($u, $docs);
+        $blocos = $this->blocos($u, $docs, $semBloco);
         foreach ($pessoas as $i => $p) {
             if ($p['nome'] === null) {
                 $b = $blocos[$p['documento']]['cadastro']['bloco'] ?? [];
@@ -163,7 +164,7 @@ final class DossieCaso
         }
 
         return compact('motivo', 'motivoTexto', 'papelRaiz', 'familias', 'pessoas', 'blocos', 'bens', 'transferencias',
-            'execucao', 'relacoes', 'respostas', 'atencao', 'linha', 'fatosDaLinha', 'matriculas', 'lacunas') + ['raiz' => $pessoas[0]];
+            'execucao', 'relacoes', 'respostas', 'atencao', 'linha', 'fatosDaLinha', 'matriculas', 'lacunas', 'semBloco') + ['raiz' => $pessoas[0]];
     }
 
     /**
@@ -398,7 +399,7 @@ final class DossieCaso
      * @param  list<string>  $docs
      * @return array<string, array<string, array{bloco:array, resultado:int, consultado_em:?string}>>
      */
-    private function blocos(int $u, array $docs): array
+    private function blocos(int $u, array $docs, ?array &$semBloco = null): array
     {
         $chave = Documento::sqlChave('coalesce(c.documento, p.documento, r.alvo_documento)');
         $linhas = DB::table('consulta_resultados as r')
@@ -411,12 +412,17 @@ final class DossieCaso
             ->orderByDesc('em')->orderByDesc('r.id')
             ->limit(400)->cursor();
         $blocos = array_fill_keys($docs, []);
+        $falhas = [];
         foreach ($linhas as $linha) {
             $dados = (array) json_decode((string) $linha->resultado_dados, true);
             // O CadastroFonte grava o CNPJ na raiz do resultado, como lê o `FamiliasLoteEstudio`.
             if ((array_key_exists('qsa', $dados) || isset($dados['razao_social'])) && ! isset($dados['cadastro'])) {
                 $dados['cadastro'] = array_intersect_key($dados, array_flip(['razao_social', 'situacao_cadastral', 'data_inicio_atividade', 'capital_social', 'endereco', 'qsa',
                     'comprovante_arquivo', 'comprovante_consulta_arquivo', 'comprovante_excluido_em']));
+            }
+            // A falha que não produz bloco mora só aqui (formato antigo: lista de chaves).
+            foreach ((array) ($dados['_fontes_erro'] ?? []) as $fonte => $erro) {
+                $falhas[$linha->doc][is_string($fonte) ? $fonte : (string) (is_string($erro) ? $erro : '')] = true;
             }
             foreach ($dados as $fonte => $bloco) {
                 if (! is_string($fonte) || str_starts_with($fonte, '_') || ! is_array($bloco) || $bloco === [] || isset($blocos[$linha->doc][$fonte])) {
@@ -427,6 +433,10 @@ final class DossieCaso
                 }
                 $blocos[$linha->doc][$fonte] = ['bloco' => $bloco, 'resultado' => (int) $linha->id, 'consultado_em' => $linha->em];
             }
+        }
+        $semBloco = [];
+        foreach ($falhas as $doc => $daPessoa) {
+            $semBloco[$doc] = array_values(array_filter(array_keys(array_diff_key($daPessoa, $blocos[$doc]))));
         }
 
         return $blocos;
@@ -525,7 +535,7 @@ final class DossieCaso
             ->whereIn('tipo', [...Bem::TIPOS_IMOVEL, Bem::TIPO_VEICULO, Bem::TIPO_EMPRESA])
             ->where(fn ($q) => $q->whereNull('vinculo')->orWhereNotIn('vinculo', [Bem::VINCULO_EX_SOCIO, Bem::VINCULO_EX_ADMINISTRADOR]))
             ->orderByDesc('consultado_em')->limit(500)
-            ->get(['tipo', 'identificador', 'vinculo', 'confianca', 'descricao', 'uf', 'municipio', 'fonte', 'alvo_documento', 'detalhes']);
+            ->get(['tipo', 'identificador', 'vinculo', 'confianca', 'descricao', 'uf', 'municipio', 'fonte', 'alvo_documento', 'detalhes', 'consultado_em']);
         $imovel = fn ($b) => in_array($b->tipo, Bem::TIPOS_IMOVEL, true);
         // O imóvel que a matrícula mostra ter saído já é uma linha de transferência: não conta de novo.
         $doDevedor = $linhas->where('alvo_documento', $raiz)
@@ -572,6 +582,7 @@ final class DossieCaso
                 'cortes' => self::CORTES_DO_BEM,
                 'situacao' => $situacao, 'tom' => $tom, 'ordem' => $ordem,
                 'fonte' => (string) $b->fonte,
+                'consultado_em' => $b->consultado_em,
                 'grupo' => match (true) {
                     $b->alvo_documento !== $raiz => 'outros',
                     $b->vinculo === Bem::VINCULO_EX_PROPRIETARIO => 'saiu',
@@ -583,6 +594,7 @@ final class DossieCaso
                 'fipe' => filled($detalhes['valor_fipe'] ?? null) ? TextoComprovante::reais($detalhes['valor_fipe']) : null,
                 'restricao' => $restricao,
                 'onus' => array_values(array_unique(array_map(fn ($o) => self::nomeDoOnus((string) ($o['tipo'] ?? 'outro')), $onus))),
+                'matricula_lida' => $lida !== null,
                 // Livre só com prova: matrícula lida que o mostra dono e sem ônus, ou veículo de cadastro oficial sem restrição.
                 'situacao_veiculo' => (string) ($detalhes['situacao_veiculo'] ?? ''),
                 'livre' => $b->alvo_documento === $raiz && $b->vinculo === Bem::VINCULO_PROPRIETARIO && ($b->tipo === Bem::TIPO_VEICULO
@@ -660,11 +672,29 @@ final class DossieCaso
                 $leitura = (array) json_decode((string) $l->leitura, true);
 
                 return ['leitura' => $leitura, 'anexo' => $fonte ? $l->consulta_resultado_id.':'.$fonte : null,
-                    'imovel' => preg_replace('/\D/', '', (string) ($leitura['imovel']['matricula'] ?? '')).'|'.Str::slug((string) ($leitura['imovel']['cartorio'] ?? ''))];
+                    'imovel' => self::chaveDoImovel((array) ($leitura['imovel'] ?? []))];
             });
         $donos = $leituras->unique('imovel')->mapWithKeys(fn ($m) => [$m['imovel'] => self::cita((array) ($m['leitura']['proprietarios_atuais'] ?? []), $doc)]);
 
         return $leituras->map(fn ($m) => $m + ['dono' => $donos[$m['imovel']]]);
+    }
+
+    /**
+     * Matrícula, ordem do cartório e cidade: a IA escreve o mesmo cartório de vários jeitos. Sem as palavras
+     * de cartório e a UF, o que sobra do texto é a cidade.
+     *
+     * @param  array<string,mixed>  $imovel
+     */
+    private static function chaveDoImovel(array $imovel): string
+    {
+        $cartorio = Str::slug((string) ($imovel['cartorio'] ?? ''), ' ');
+        preg_match('/\d+/', $cartorio, $ordem);
+        $genericas = ['cartorio', 'oficio', 'oficial', 'servico', 'servicos', 'registro', 'registral', 'registros', 'registrador',
+            'imovel', 'imoveis', 'geral', 'ri', 'cri', 'comarca', 'circunscricao', 'imobiliaria', 'o', 'a', 'e', 'de', 'da', 'do', 'das', 'dos',
+            'ac', 'al', 'am', 'ap', 'ba', 'ce', 'df', 'es', 'go', 'ma', 'mg', 'ms', 'mt', 'pa', 'pb', 'pe', 'pi', 'pr', 'rj', 'rn', 'ro', 'rr', 'rs', 'sc', 'se', 'sp', 'to'];
+        $cidade = array_filter(explode(' ', $cartorio), fn ($p) => $p !== '' && ! in_array($p, $genericas, true) && ! preg_match('/^\d+o?$/', $p));
+
+        return preg_replace('/\D/', '', (string) ($imovel['matricula'] ?? '')).'|'.ltrim($ordem[0] ?? '', '0').'|'.implode('-', $cidade);
     }
 
     /** O documento está entre estas partes da matrícula. */
@@ -858,7 +888,7 @@ final class DossieCaso
                     $cadastro = count($lido['imoveis']) - $parcelas;
                     $parcelas = max($parcelas, (int) ($daFamilia['sigef_parcelas']['bloco']['total_registros'] ?? 0));
                     if ($cadastro + $parcelas > 0) {
-                        $fato = $cadastro && $parcelas ? $cadastro.' no CAR e '.$parcelas.' no SIGEF' : self::quantos($cadastro + $parcelas, 'Imóvel Rural', 'Imóveis Rurais');
+                        $fato = $cadastro && $parcelas ? $cadastro.' no Cadastro Rural e '.$parcelas.' no SIGEF' : self::quantos($cadastro + $parcelas, 'Imóvel Rural', 'Imóveis Rurais');
                         $detalhe = $parcelas ? 'Parcelas certificadas pelo INCRA.' : 'Cadastro do imóvel rural localizado.';
                         [$selo, $tom] = ['Encontrado', 'info'];
                         break;

@@ -285,7 +285,7 @@ body.dark #pfV4 {
     gap: 6px;
     margin-top: 10px;
 }
-#pfV4 .vTabs button {
+#pfV4 .vTabs :is(button, a) {
     gap: 8px;
     min-height: 50px;
     border: 0;
@@ -310,9 +310,38 @@ body.dark #pfV4 {
 #pfV4 .vTabs .on svg {
     color: var(--icone-bloco);
 }
-#pfV4 .vTabs button:is(:hover, :focus-visible) {
+#pfV4 .vTabs :is(button, a):is(:hover, :focus-visible) {
     border-color: var(--link, var(--blue));
     color: var(--link, var(--blue));
+}
+#pfV4 .vTabs a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+}
+/* Qual caso a aba Resumo abre, quando a pessoa está em mais de um. */
+#pfV4 .pfCaso {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 0;
+    font-size: 14px;
+    color: var(--tinta-suave, var(--m));
+}
+#pfV4 .pfCaso :is(label, span) { margin: 0; }
+#pfV4 .pfCaso select {
+    width: auto;
+    min-height: 44px;
+    max-width: 100%;
+    padding: 0 12px;
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 600;
 }
 #pfV4 .vLayout {
     display: grid;
@@ -574,7 +603,7 @@ body.dark #pfV4 {
         gap: 17px;
         margin-top: 8px;
     }
-    #pfV4 .vTabs button {
+    #pfV4 .vTabs :is(button, a) {
         font-size: 14px;
         gap: 6px;
         padding-inline: 3px;
@@ -700,7 +729,9 @@ body.dark #pfV4 {
         justify-content: space-between;
         gap: 2px;
     }
-    #pfV4 .vTabs button {
+    #pfV4 .vTabs :is(button, a) {
+        flex: 1;
+        min-width: 0;
         flex-direction: column;
         gap: 4px;
         padding: 9px 0;
@@ -717,7 +748,7 @@ body.dark #pfV4 {
         padding-left: 8px;
         padding-right: 8px;
     }
-    #pfV4 .vTabs button {
+    #pfV4 .vTabs :is(button, a) {
         letter-spacing: -0.04em;
     }
 }

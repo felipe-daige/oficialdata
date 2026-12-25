@@ -123,7 +123,7 @@ it('reconhece a família rural pelas chaves da tela', function () {
     expect(DossieCaso::familia('pesquisa_previa_bens'))->toBe('bens');
 });
 
-it('responde se tem imóvel rural pelo CAR e pelo SIGEF', function () {
+it('responde se tem imóvel rural pelo cadastro e pelo SIGEF', function () {
     $resposta = fn () => (new ReflectionMethod(DossieCaso::class, 'resposta'))->invoke(app(DossieCaso::class), 'rural',
         ...(function () {
             $p = pecasDoCaso($this->caso);
@@ -140,7 +140,7 @@ it('responde se tem imóvel rural pelo CAR e pelo SIGEF', function () {
     expect($resposta())->toMatchArray(['fato' => '2 Imóveis Rurais', 'selo' => 'Encontrado', 'tom' => 'info']);
 
     resultadoRaiz(['car_imovel' => ['identificadores' => ['car' => 'SP-1'], 'dados' => ['municipio' => 'Itatiba']]]);
-    expect($resposta()['fato'])->toBe('1 no CAR e 2 no SIGEF');
+    expect($resposta()['fato'])->toBe('1 no Cadastro Rural e 2 no SIGEF');
 });
 
 it('pergunta do imóvel rural entra quando o caso sem motivo consultou a família', function () {
@@ -264,7 +264,7 @@ it('devolve o contrato inteiro da leitura da cobrança', function () {
     $r = resumoDoCaso($this->caso);
 
     expect(array_keys($r))->toBe(['motivo', 'motivo_livre', 'papel', 'raiz', 'pessoas', 'ultima_consulta', 'consultas', 'valor_divida',
-        'conclusao', 'perguntas', 'mais_perguntas', 'linha', 'esperando', 'bens', 'sisbajud'])
+        'conclusao', 'perguntas', 'mais_perguntas', 'linha', 'esperando', 'bens', 'sisbajud', 'provas'])
         ->and($r)->toMatchArray(['motivo' => 'Cobrança de Dívida', 'motivo_livre' => null, 'papel' => 'Devedor', 'pessoas' => 3, 'consultas' => 12, 'valor_divida' => null, 'sisbajud' => true])
         ->and($r['raiz'])->toBe(['nome' => 'Marina Albuquerque Teles', 'documento' => '12345678909', 'documento_formatado' => '123.456.789-09', 'tipo' => 'PF'])
         ->and($r['ultima_consulta'])->toMatch('#^\d{2}/\d{2}/\d{4} \d{2}:\d{2}$#')
@@ -481,4 +481,59 @@ it('entrega o texto inteiro à tela e corta só na folha', function () {
     expect(collect($dados['respostas'])->firstWhere('familia', 'localizar')['fato'])->toEndWith('...')
         ->and(collect($dados['bens']['lista'])->firstWhere('grupo', 'saiu')['onde'])->toEndWith('...')
         ->and(collect($dados['linha'])->pluck('titulo')->implode('|'))->toContain('...');
+});
+
+it('com fonte sem resposta, o zero do risco não é verde', function () {
+    $this->caso->update(['finalidade_lgpd' => 'Análise de Risco']);
+    ConsultaResultado::query()->delete();
+    $lote = App\Models\ConsultaLote::firstOrFail();
+    $gravar = fn (array $dados) => ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'alvo_documento' => '12345678909',
+        'status' => 'concluido', 'consultado_em' => now(), 'resultado_dados' => $dados]);
+    $numeros = fn () => collect(resumoDoCaso($this->caso)['conclusao']['numeros'])->map(fn ($n) => [$n['valor'], $n['tom']])->all();
+
+    $gravar(['cndt' => ['status' => 'Negativa', 'nada_consta' => true], 'processos' => ['status' => 'Negativa', 'nada_consta' => true],
+        'protestos' => ['status' => 'Negativa', 'nada_consta' => true]]);
+    expect($numeros())->toBe([['0', 'ok'], ['0', 'ok'], ['Nenhuma', 'ok']]);
+
+    $gravar(['_fontes_erro' => ['cnd_federal' => 'fora', 'processos_tjsp' => 'fora', 'pgfn_devedores' => 'fora']]
+        + ['cnd_federal' => [], 'processos_tjsp' => [], 'pgfn_devedores' => []]);
+    expect($numeros())->toBe([['0, 1 Sem Resposta', 'neutro'], ['0, 1 Sem Resposta', 'neutro'], ['Nenhuma, 1 Sem Resposta', 'neutro']]);
+});
+
+it('na citação com a localização sem resposta, não diz que não achou', function () {
+    $this->caso->update(['finalidade_lgpd' => 'Localizar Parte de Processo']);
+    ConsultaResultado::query()->delete();
+    ConsultaResultado::create(['consulta_lote_id' => App\Models\ConsultaLote::firstOrFail()->id, 'alvo_documento' => '12345678909',
+        'status' => 'concluido', 'consultado_em' => now(), 'resultado_dados' => ['_fontes_erro' => ['cadastro_quod' => 'fora'],
+            'cndt' => ['status' => 'Negativa', 'nada_consta' => true]]]);
+    $semResposta = [['rotulo' => 'Endereço Mais Provável', 'valor' => 'Sem Resposta', 'tom' => 'neutro', 'acao' => null]];
+    expect(resumoDoCaso($this->caso)['conclusao']['numeros'])->toBe($semResposta);
+
+    resultadoRaiz(['cadastro_quod' => ['status_consulta' => 'erro']]);
+    expect(resumoDoCaso($this->caso)['conclusao']['numeros'])->toBe($semResposta);
+});
+
+it('marca no bem o que está livre, a matrícula lida e a data da consulta', function () {
+    $em = fn () => collect(resumoDoCaso($this->caso)['bens']['em_nome'])->firstWhere('titulo', 'Matrícula 51.904');
+    expect($em())->toMatchArray(['livre' => false, 'matricula_lida' => false]);
+
+    lerMatricula51904();
+    expect($em())->toMatchArray(['livre' => true, 'matricula_lida' => true]);
+
+    expect(collect(pecasDoCaso($this->caso)['bens']['lista'])->pluck('consultado_em')->filter())->not->toBeEmpty();
+});
+
+it('não repete o ônus da mesma matrícula com o cartório escrito de outro jeito e vale a leitura mais nova', function () {
+    lerMatricula51904([['ato' => 'R.5', 'tipo' => 'hipoteca', 'data' => '10/01/2020'], ['ato' => 'R.6', 'tipo' => 'penhora', 'data' => '11/01/2020']]);
+    $velha = MatriculaLeitura::latest('id')->firstOrFail();
+    MatriculaLeitura::create(['arquivo_sha256' => str_repeat('f', 64), 'leitura' => [
+        'imovel' => ['matricula' => '51904', 'cartorio' => '02º - CAMPINAS - SP'],
+        'onus_vigentes' => [['ato' => 'R.5', 'tipo' => 'hipoteca', 'data' => '10/01/2020']],
+    ] + $velha->leitura] + $velha->only(['account_id', 'user_id', 'consulta_resultado_id', 'arquivo_path', 'status', 'origem']));
+    $r = resumoDoCaso($this->caso);
+    $titulos = collect($r['conclusao']['itens'])->pluck('titulo');
+
+    expect($titulos->filter(fn ($t) => $t === 'O Imóvel 51904 Tem Hipoteca'))->toHaveCount(1)
+        ->and($titulos->implode('|'))->not->toContain('O Imóvel 51.904 Tem', 'Tem Penhora')
+        ->and(numeros($r)['Em Disputa'])->toStartWith('1 imóvel com hipoteca');
 });

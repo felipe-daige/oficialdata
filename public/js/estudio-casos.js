@@ -24,6 +24,7 @@ window.estudioCasos = function ({
     let dica, ultimaQuantidade = 20, ultimaPaginacao = false, pararLotes;
     const lotes = new Map();
     const novidades = new Map();
+    const previas = new Map();
     // A folha da Ficha só aparece nesta lista. O Quadro usa o ícone de rede do Estúdio.
     const folha = { ficha: "M6 3h9l4 4v14H6zM9 11h7M9 15h5M14 3v4h4" };
     const pontoNovo = '<span class="casoNovo" role="img" aria-label="Com novidade"></span>';
@@ -211,19 +212,51 @@ window.estudioCasos = function ({
     }
 
     function abrir(caso) {
-        const id = Number(caso.id);
         const nome = esc(texto(caseIdentity(caso)[0]));
+        return `<div class="casoAbrir"><button type="button" class="casoMais" aria-expanded="false" aria-label="Mostrar prévia do caso de ${nome}">${icon("more")}</button></div>`;
+    }
+
+    // A prévia usa só o que a lista já trouxe: a Próxima Ação e as três últimas respostas.
+    function previa(caso) {
+        const id = Number(caso.id);
+        const tipo = identidadeEstudio.tipo(null, caso.alvo_documento);
+        const nome = esc(texto(caseIdentity(caso)[0]));
+        const acao = caso.tarefa
+            ? `<div class="casoProxima"><span>Próxima Ação</span><b>${esc(texto(caso.tarefa))}</b></div>` : "";
+        const rastro = (caso.fontes || []).slice(0, 3).map(fonte => {
+            const familia = familias.familiaDaFonte(fonte, tipo, { historico: true });
+            // Fonte fora das famílias (listas de sanções, matrícula) não tem título próprio.
+            const assunto = familia === "localizar" ? "Contatos" : familia ? familias.titulo(familia) : "Consulta";
+            return `<li><time datetime="${esc(fonte.data)}">${esc(day(fonte.data).slice(0, 5))}</time>
+                <span><b>${rotulo(assunto)}:</b> ${esc(texto(fonte.resumo))}</span></li>`;
+        }).join("");
         const ficha = caso.ficha_id
             ? `<a class="casoVerFicha" href="#perfil/${Number(caso.ficha_id)}" aria-label="Ver Ficha de ${nome}">`
             : `<a class="casoVerFicha" role="link" aria-disabled="true" title="Ainda sem ficha" aria-label="Ver Ficha de ${nome}, ainda sem ficha">`;
-        return `<div class="casoAbrir">${ficha}${icon("ficha", folha)}Ver Ficha</a>
-            <a class="casoQuadro" href="#caso/${id}" aria-label="Ver Quadro de ${nome}">${icon("rede")}Ver Quadro</a></div>`;
+        return `<tr class="casoPrevia" id="previaCaso${id}" data-previa="${id}"><td colspan="${colunas.length}"><div>
+            ${acao}${rastro ? `<div class="casoRastro"><span>Últimos no Rastro</span><ul>${rastro}</ul></div>` : ""}
+            <div class="casoDestinos"><a class="casoVerResumo" href="#resumo/${id}" aria-label="Abrir Resumo de ${nome}">${icon("report")}Abrir Resumo</a>
+                ${ficha}${icon("ficha", folha)}Ver Ficha</a>
+                <a class="casoQuadro" href="#caso/${id}" aria-label="Ver Quadro de ${nome}">${icon("rede")}Ver Quadro</a></div>
+            </div></td></tr>`;
+    }
+
+    function alternarPrevia(botao) {
+        const linha = botao.closest("tr");
+        const abrir = botao.getAttribute("aria-expanded") !== "true";
+        const id = Number(linha.dataset.caso);
+        if (abrir) linha.insertAdjacentHTML("afterend", previa(previas.get(id)));
+        else linha.nextElementSibling.remove();
+        botao.setAttribute("aria-expanded", String(abrir));
+        if (abrir) botao.setAttribute("aria-controls", "previaCaso" + id);
+        else botao.removeAttribute("aria-controls");
+        botao.setAttribute("aria-label", botao.getAttribute("aria-label").replace(abrir ? "Mostrar" : "Fechar", abrir ? "Fechar" : "Mostrar"));
     }
 
     function linha(caso) {
         const tipo = identidadeEstudio.tipo(null, caso.alvo_documento);
         const grupos = caso.ficha_id ? agrupar(caso, tipo) : new Map();
-        return `<tr data-caso="${Number(caso.id)}" data-ficha="${Number(caso.ficha_id) || ""}">
+        return `<tr tabindex="-1" data-caso="${Number(caso.id)}" data-ficha="${Number(caso.ficha_id) || ""}">
             <th scope="row">${identidade(caso)}</th>
             <td><div class="casoFontes">${goals.map(g => quadrado(caso, g, grupos.get(g.key))).join("")}</div>${maisPessoas(caso)}${responsavel(caso)}</td>
             <td>${achado(caso, tipo)}</td>
@@ -245,7 +278,7 @@ window.estudioCasos = function ({
     function rodape(paginacao = "") {
         return `<div class="casosRodape"><div class="casosTeclas">
             <span><kbd>/</kbd> Buscar</span><span><kbd>↑</kbd> <kbd>↓</kbd> Navegar</span>
-            <span><kbd>Enter</kbd> Ver Quadro</span><span><kbd>F</kbd> Ver Ficha</span><span><kbd>N</kbd> Novo Caso</span>
+            <span><kbd>Enter</kbd> Ver Quadro</span><span><kbd>F</kbd> Ver Ficha</span><span><kbd>R</kbd> Resumo</span><span><kbd>N</kbd> Novo Caso</span>
         </div>${paginacao}</div>`;
     }
 
@@ -253,14 +286,12 @@ window.estudioCasos = function ({
         fecharDica();
         for (const contador of tela.querySelectorAll("[data-filtro]:not([hidden]) span")) contador.innerHTML = barra(12);
         const texto = (...larguras) => `<div class="es-texto">${larguras.map(l => barra(l)).join("")}</div>`;
-        // Duas caixas do tamanho de Ver Ficha e Ver Quadro, na mesma grade dos links.
-        const link = () => caixa("100%", "var(--controle-abrir)");
         return tabela(repetir(ultimaQuantidade, i => `<tr aria-hidden="true">
             <th>${linhaEsqueleto(caixa(40, 40, 10) + texto(i % 2 ? "76%" : "92%", "66%"), "casoIdentidade")}</th>
             <td><div class="casoFontes">${repetir(goals.length, () => caixa("100%", "var(--lado-fonte)", 7))}</div></td>
             <td><div class="casoAchado">${caixa(28, 28, 8)}${texto("54%", i % 2 ? "96%" : "82%", "38%")}</div></td>
             <td>${texto("86%", "62%")}</td>
-            <td><div class="casoAbrir">${link()}${link()}</div></td>
+            <td><div class="casoAbrir">${caixa(44, 44, 9)}</div></td>
         </tr>`)) + rodape(ultimaPaginacao ? caixa(125, 30) : "");
     }
 
@@ -319,6 +350,8 @@ window.estudioCasos = function ({
             if (botao.dataset.filtro in opcionais) botao.hidden = !opcionais[botao.dataset.filtro];
         }
         fecharDica();
+        previas.clear();
+        for (const caso of casos) previas.set(Number(caso.id), caso);
         // Com casos só arquivados, a lista continua, para o filtro Arquivados alcançá-los.
         const semCasos = contagens?.todos === 0 && !contagens.arquivados && !busca && filtro === "todos";
         if (semCasos) $("#results").innerHTML = primeiroCaso();
@@ -442,7 +475,8 @@ window.estudioCasos = function ({
                 $(".casosOpcoes").scrollLeft = 0;
                 filtrar("todos");
                 campo.focus();
-            } else if (botao.dataset.filtro) filtrar(botao.dataset.filtro);
+            } else if (botao.matches(".casoMais")) alternarPrevia(botao);
+            else if (botao.dataset.filtro) filtrar(botao.dataset.filtro);
             else if (botao.dataset.desarquivar) arquivar(Number(botao.dataset.desarquivar), false, botao);
             else if (botao.matches("[data-recarregar], [data-mostrar]")) carregar();
         };

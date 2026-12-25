@@ -99,7 +99,8 @@ it('pagina as fichas uma vez e só consulta os casos quando a tela pede', functi
     DB::disableQueryLog();
     expect($lista->headers->get('Cache-Control'))->toContain('private', 'no-store')
         ->and($sql->filter(fn ($q) => str_contains($q, '"pessoa_origens"')))->toHaveCount(1)
-        ->and($sql->implode(' '))->not->toContain('"investigacoes"');
+        // Os casos de cada pessoa vêm na própria consulta das fichas, sem uma por linha.
+        ->and($sql->filter(fn ($q) => str_contains($q, '"investigacoes"')))->toHaveCount(1);
 
     $this->getJson(ESTUDIO.'/lista?modo=lista&page=2')->assertOk()->assertJsonCount(2, 'pessoas')->assertJsonPath('mais', false);
     $this->getJson(ESTUDIO.'/lista?modo=lista&page=3')->assertOk()->assertJsonCount(0, 'pessoas')->assertJsonPath('paginas', 2);
@@ -373,7 +374,7 @@ it('os filtros de Casos alcançam outras páginas e só leem casos da conta', fu
     // A situação "revisar" antiga não esconde o caso nem cria um filtro na lista nova.
     $this->getJson($url.'1&situacao=todos')->assertOk()->assertJsonPath('contagens.todos', 42);
     $this->getJson($url.'1&q=quitacao')->assertJsonPath('casos.0.situacao', 'andamento')
-        ->assertJsonMissingPath('casos.0.tarefa');
+        ->assertJsonPath('casos.0.tarefa', 'Apurar quitação')->assertJsonMissingPath('casos.0.nota');
 });
 
 it('lê o resumo sem materializar a rede e edita notas sem perder o quadro', function () {
