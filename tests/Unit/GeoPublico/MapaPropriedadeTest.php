@@ -66,6 +66,7 @@ it('encontra o embargo real em Jaborandi e mede desmatamento PRODES publicado ap
         ->and($resultado['resumo']['Desmatamento após 22/07/2008 (PRODES 2009 em diante)'])->toContain('ha (estimativa)')
         ->and($resultado['resumo']['Desmatamento após 31/12/2020 (PRODES 2021 em diante)'])->toBe('não')
         ->and($resultado['imovel']['aviso_area'])->toContain('5%')
+        ->and($resultado['imovel']['municipio'])->toBeNull()
         ->and($resultado['parcial'])->toBeFalse()
         ->and($resultado['medicao']['chamadas'])->toBe(41);
     Http::assertSentCount(41);
@@ -437,7 +438,7 @@ function copiaCarMapaRural(): array
     $sicar = fixtureMapaRural('sicar-sintetico')['features'][0];
 
     return ['features' => [['attributes' => ['objectid' => 14120043, 'cod_imovel' => $sicar['properties']['cod_imovel'], 'ind_status_imovel' => 'AT',
-        'num_area_imovel' => 240.0, 'flg_ativo' => 't', 'ultimo_valido' => 1, 'dt_carga' => 1781071212290],
+        'nom_municipio' => 'JABORANDI', 'num_area_imovel' => 240.0, 'flg_ativo' => 't', 'ultimo_valido' => 1, 'dt_carga' => 1781071212290],
         'geometry' => ['rings' => [array_reverse($sicar['geometry']['coordinates'][0])]]]]];
 }
 
@@ -448,6 +449,8 @@ it('lê o polígono da cópia do CAR no Ibama, só a versão vigente, quando o S
     ]);
     expect($resultado['imovel']['fonte_poligono'])->toBe('Ibama, cópia do CAR de 06/2026 (SICAR fora do ar)')
         ->and($resultado['imovel']['area_sicar_ha'])->toEqual(240.0)
+        // O nome do município vem na grafia do IBGE, mesmo que a cópia publique em maiúsculas.
+        ->and($resultado['imovel']['municipio'])->toBe('Jaborandi')
         ->and($resultado['resumo']['CAR sobreposto'])->toBe('0')
         ->and((new MapaPropriedadeFonte)->fichasComprovante($resultado)[0]['itens'])->toContain(
             ['rotulo' => 'Polígono lido de', 'valor' => 'Ibama, cópia do CAR de 06/2026 (SICAR fora do ar)']);

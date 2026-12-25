@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 25/12/2026 | [Mapa da propriedade com contorno, manchas e temas na API de documentos](plataforma/api/relatorios.md#log), para a tela nova da Ficha.
 - [x] 25/12/2026 | [Marca Pingo do i nas telas](plataforma/design-system/README.md#marca-pingo-do-i-archivo-e-cores-2026-12-25): Archivo, cores claro e grafite, símbolo novo e favicon.
 - [x] 24/12/2026 | [Prévia do catálogo, ajustes da revisão](produtos/investigacao/README.md#log-de-progresso): ficha de outro tipo, variantes `pj` testadas, dados fictícios, SE e ME, exemplos das fontes rurais.
 - [ ] 24/12/2026 | Pessoa ficha única, etapas 4 e 5 (na 4 os escritores gravam só a pessoa e os gatilhos de [`pessoas`](plataforma/schema.md#investigação) saem, e corrigir documento move as linhas do cadastro para a ficha nova (operação explícita); na 5 saem Clientes, Participantes e o código antigo): esperam o Estúdio aberto a todos.

@@ -104,6 +104,7 @@ final class MapaPropriedadeFonte extends FonteDadosInfoSimples implements FonteC
         $resolucao = $imovel['resolucao_estimativa_ha'] ?? null;
         $itens = [
             ['rotulo' => 'Número do CAR', 'valor' => $imovel['car'], 'mono' => true],
+            ...(empty($imovel['municipio']) ? [] : [['rotulo' => 'Município', 'valor' => $imovel['municipio'].'/'.substr((string) $imovel['car'], 0, 2)]]),
             ['rotulo' => 'Área do polígono', 'valor' => $this->area($imovel['area_calculada_ha'])],
             ['rotulo' => 'Área informada no CAR', 'valor' => $sicar === null ? 'Não informada' : number_format($sicar, 4, ',', '.').' ha'],
             ['rotulo' => 'Polígono lido de', 'valor' => $imovel['fonte_poligono'] ?? 'SICAR'],
