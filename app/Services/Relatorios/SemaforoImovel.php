@@ -50,6 +50,10 @@ class SemaforoImovel
      */
     public function avaliar(array $f): array
     {
+        if (($f['modo'] ?? null) === 'terra') {
+            return (new ParecerTerra)->avaliar($f);
+        }
+
         $v = RelatorioPedido::SEMAFORO_VERMELHO;
         $a = RelatorioPedido::SEMAFORO_AMARELO;
         $g = [];

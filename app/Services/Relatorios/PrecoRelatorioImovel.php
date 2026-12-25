@@ -23,6 +23,18 @@ class PrecoRelatorioImovel
      */
     public function precificar(User $owner, array $vendedores, string $ufImovel, bool $comPrefeitura, float $emolumento, string $modo = 'compra', int $rodadas = 1): array
     {
+        if ($modo === 'terra') {
+            $preco = $this->precificar($owner, $vendedores, $ufImovel, $comPrefeitura, $emolumento);
+            $adicional = round(max(0, (float) config('relatorios.terra.adicional', 0)), 2);
+
+            return array_replace($preco, [
+                'adicional_terra' => $adicional,
+                'bruto' => round($preco['bruto'] + $adicional, 2),
+                'nosso' => round($preco['nosso'] + $adicional, 2),
+                'total' => round($preco['total'] + $adicional, 2),
+            ]);
+        }
+
         $qtd = max(1, count($vendedores));
         $extras = (float) config('relatorios.imovel.precos.vendedor_extra', 29.00) * ($qtd - 1);
         $bruto = match ($modo) {

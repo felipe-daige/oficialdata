@@ -79,6 +79,7 @@ final class ConsultaMapaRural
         $municipio = trim((string) ($propriedades['municipio'] ?? $propriedades['nom_municipio'] ?? ''));
         $imovel = [
             'car' => $car,
+            'situacao_car' => $propriedades['status_imovel'] ?? $propriedades['ind_status_imovel'] ?? null,
             // Nome do município que o SICAR (ou a cópia do Ibama) publica, na grafia do IBGE quando bate (25/12/2026).
             'municipio' => $municipio === '' ? null : (\App\Support\MunicipiosIbge::canonico(substr($car, 0, 2), $municipio) ?? $municipio),
             'resolucao_estimativa_ha' => $grade === [] ? null : $area / count($grade),

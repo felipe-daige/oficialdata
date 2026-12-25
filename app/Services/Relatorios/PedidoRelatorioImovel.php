@@ -10,6 +10,7 @@ use App\Services\Cartorio\LeituraMatriculaService;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\CibImovelFonte;
 use App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte;
+use App\Services\Consultas\Providers\SicarWfsProvider;
 use App\Services\SaldoService;
 use App\Support\Consultas\ExigeDeposito;
 use App\Support\Documento;
@@ -36,6 +37,8 @@ class PedidoRelatorioImovel
 
     public const VIGIA_FORA = 'Ainda não vigiamos imóveis neste estado.';
 
+    public const TERRA_INDISPONIVEL = 'modo indisponível';
+
     public const SEM_CIB = 'Informe o CIB ou a inscrição do IPTU do imóvel.';
 
     public const SEM_COTACAO = 'Não conseguimos cotar a matrícula deste cartório. Confira o número do cartório, o município e a UF, ou use uma matrícula que você já comprou.';
@@ -53,6 +56,13 @@ class PedidoRelatorioImovel
         return $ator !== null && (config('relatorios.imovel.liberado_para', 'admin') === 'todos' || (bool) $ator->is_admin);
     }
 
+    public static function exigirModoDisponivel(?int $contaId, array $dados): void
+    {
+        if (($dados['modo'] ?? null) === 'terra' && ! in_array($contaId, (array) config('relatorios.terra.contas', []), true)) {
+            throw new \RuntimeException(self::TERRA_INDISPONIVEL);
+        }
+    }
+
     /**
      * Normaliza a entrada da tela e diz o preço. Não cobra, não grava.
      *
@@ -67,6 +77,10 @@ class PedidoRelatorioImovel
         if (! in_array($modo, ComposicaoImovel::MODOS, true)) {
             throw new \RuntimeException('Tipo de relatório desconhecido.');
         }
+        if ($modo === 'terra') {
+            self::exigirModoDisponivel($owner->ownedAccount()->value('id'), $dados);
+        }
+        $terra = $modo === 'terra' ? $this->dadosTerra($dados) : [];
         $vendedores = [];
         foreach ((array) ($dados['vendedores'] ?? []) as $v) {
             $doc = Documento::normalizar((string) ($v['documento'] ?? ''));
@@ -181,7 +195,7 @@ class PedidoRelatorioImovel
             'prefeitura' => $prefeitura,
             'cobertura_prometida' => app(CoberturaRelatorio::class)->planejar('imovel', $vendedores[0]['tipo_pessoa'], [$imovel['uf']], $imovel['uf'], $vendedores[0]['documento'], ['vendedores' => $vendedores, 'imovel' => $imovel, 'modo' => $modo]),
             'preco' => $this->preco->precificar($owner, $vendedores, $imovel['uf'], $prefeitura, $emolumento, $modo, $vigia['rodadas'] ?? 1),
-        ] + ($vigia === null ? [] : array_diff_key($vigia, ['rodadas' => true]));
+        ] + $terra + ($vigia === null ? [] : array_diff_key($vigia, ['rodadas' => true]));
     }
 
     /**
@@ -205,7 +219,9 @@ class PedidoRelatorioImovel
         $aberto = $referencia !== null ? RelatorioPedidoService::daReferencia($owner, $referencia) : RelatorioPedido::where('user_id', $owner->id)->where('tipo', 'imovel')
             ->where('documento', $primeiro['documento'])->whereIn('status', RelatorioPedido::ABERTOS)
             ->get()->first(fn (RelatorioPedido $p) => data_get($p->composicao, 'opcoes.imovel') == $orc['imovel']
-                && data_get($p->composicao, 'opcoes.modo', 'compra') === $orc['modo']);
+                && data_get($p->composicao, 'opcoes.modo', 'compra') === $orc['modo']
+                && ($orc['modo'] !== 'terra' || array_intersect_key((array) data_get($p->composicao, 'opcoes'), array_flip(['car', 'nirf', 'ccir']))
+                    == array_intersect_key($orc, array_flip(['car', 'nirf', 'ccir']))));
         if ($aberto !== null) {
             return $aberto;
         }
@@ -262,7 +278,7 @@ class PedidoRelatorioImovel
                     'cib' => $orc['cib'],
                     'vendedores' => $orc['vendedores'],
                     'acervo' => $orc['acervo'],
-                ] + array_intersect_key($orc, array_flip(['escritura_em', 'aviso', 'matricula_vespera', 'emolumento_vespera'])) + [
+                ] + array_intersect_key($orc, array_flip(['escritura_em', 'aviso', 'matricula_vespera', 'emolumento_vespera', 'car', 'nirf', 'ccir'])) + [
                     // LGPD: finalidade declarada pelo aceite da tela.
                     'aceite_legitimo_interesse' => true,
                     'aceite_em' => now()->toIso8601String(),
@@ -403,6 +419,32 @@ class PedidoRelatorioImovel
         return $valor === null ? null : round((float) $valor, 2);
     }
 
+    private function dadosTerra(array $dados): array
+    {
+        $car = SicarWfsProvider::normalizarCar((string) ($dados['car'] ?? ''));
+        if ($car === null || strlen($car) !== 43) {
+            throw new \RuntimeException('Informe um CAR válido no formato UF-IBGE7-HASH32.');
+        }
+        $nirf = $dados['nirf'] ?? null;
+        if ($nirf !== null && (! is_string($nirf) || preg_match('/^[0-9]{8}$/D', $nirf) !== 1)) {
+            throw new \RuntimeException('Informe o NIRF com 8 dígitos.');
+        }
+
+        $ccir = $dados['ccir'] ?? null;
+        if ($ccir !== null) {
+            $ccir = [
+                'codigo_imovel' => trim((string) ($ccir['codigo_imovel'] ?? '')),
+                'uf_sede' => strtoupper(trim((string) ($ccir['uf_sede'] ?? ''))),
+                'municipio_sede' => trim((string) ($ccir['municipio_sede'] ?? '')),
+            ];
+            if ($ccir['codigo_imovel'] === '' || $ccir['municipio_sede'] === '' || ! in_array($ccir['uf_sede'], ComposicaoEssencial::UFS, true)) {
+                throw new \RuntimeException('Para consultar o CCIR, informe o código do imóvel, a UF e o município da sede.');
+            }
+        }
+
+        return compact('car', 'nirf', 'ccir');
+    }
+
     /** O nome do pedido no extrato. */
     public static function rotulo(string $modo): string
     {
@@ -411,6 +453,7 @@ class PedidoRelatorioImovel
             'escritura' => 'Kit da escritura',
             'vigia' => 'Vigia até a escritura',
             'regular' => 'Relatório Meu imóvel está regular?',
+            'terra' => 'Relatório Posso comprar esta terra?',
             default => 'Relatório Compra de imóvel',
         };
     }

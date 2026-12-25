@@ -14,6 +14,7 @@
     $anunciar = $modo === 'anunciar';
     // Meu imóvel está regular? (22/12/2026): quem pede é o dono, sem certidão de pessoa.
     $regular = $modo === 'regular';
+    $rural = $modo === 'terra';
     $papel = ($anunciar || $regular) ? 'Dono' : 'Vendedor';
     $cib ??= null;
     $conferenciaCib ??= null;
@@ -38,7 +39,13 @@
 .ressalva-leitura p { margin: 0; }
 </style>
 @endpush
-@section('titulo', $regular ? 'Meu imóvel está regular?' : ($anunciar ? 'Pronto para anunciar' : ((($marcaPdf ?? null)?->ficha) ? 'Posso comprar?' : 'Compra de imóvel')))
+@section('titulo', match (true) {
+    $rural => 'Posso comprar esta terra?',
+    $regular => 'Meu imóvel está regular?',
+    $anunciar => 'Pronto para anunciar',
+    $daFicha => 'Posso comprar?',
+    default => 'Compra de imóvel',
+})
 @if(($marcaPdf ?? null)?->ficha)
 @section('cabecalho_direita', 'Matrícula '.($imovel['matricula'] ?? '-'))
 @endif
@@ -60,7 +67,9 @@ Matrícula {{ $imovel['matricula'] ?? '-' }} · {{ $imovel['municipio'] ?? '' }}
 @endsection
 @section('conteudo')
 @php $n = 0; @endphp
-@if($laudo)
+@if($rural)
+@include('reports.relatorio._terra-imovel', ['numeroTerra' => ++$n])
+@elseif($laudo)
 @include('reports.relatorio._laudo-imovel')
 @else
 @include('reports.relatorio._editorial-abertura', ['edicao' => $regular ? 'MEU IMÓVEL ESTÁ REGULAR?' : ($anunciar ? 'PRONTO PARA ANUNCIAR' : 'COMPRA DE IMÓVEL'), 'nomeAbertura' => 'Matrícula '.($imovel['matricula'] ?? '-'), 'documentoAbertura' => ($imovel['cartorio'] ?? '-').'º RI · '.($imovel['municipio'] ?? '').'/'.($imovel['uf'] ?? ''), 'abrangenciaAbertura' => $papel.': '.($nome ?: $pedido->documentoFormatado())])
@@ -223,6 +232,7 @@ Matrícula {{ $imovel['matricula'] ?? '-' }} · {{ $imovel['municipio'] ?? '' }}
 @endforeach
 @endunless
 
+@if(! $rural || $prefeitura !== [])
 @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Prefeitura', 'icone' => 'predio'])
 @if($prefeitura !== [])
     <table class="table"><thead><tr><th style="width:60%">Consulta</th><th style="width:40%">Resultado</th></tr></thead><tbody>
@@ -232,12 +242,14 @@ Matrícula {{ $imovel['matricula'] ?? '-' }} · {{ $imovel['municipio'] ?? '' }}
     <p>Não temos consulta automática à prefeitura de {{ $municipioImovel ?: 'deste município' }}{{ $prefeituraSolicitada ? ' para este imóvel' : '' }}; {{ $regular ? 'tire na prefeitura' : 'peça '.($anunciar ? 'ao dono' : 'ao vendedor') }} a certidão negativa de débitos do IPTU.</p>
 @endif
 
-@unless($laudo)
-@include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => $regular ? 'Para deixar em ordem' : ($anunciar ? 'Antes de anunciar' : 'Checklist antes de assinar')])
+@endif
+
+@if(($rural && $checklist !== []) || (! $rural && ! $laudo))
+@include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => $rural ? 'Antes de assinar' : ($regular ? 'Para deixar em ordem' : ($anunciar ? 'Antes de anunciar' : 'Checklist antes de assinar'))])
 <table class="table"><tbody>
-@foreach($checklist as [$item, $porque])<tr><td style="width:6%"><span style="display:inline-block;width:3mm;height:3mm;border:0.8pt solid #0f1a29"></span></td><td><strong>{{ $item }}</strong><br><span class="nota">{{ $porque }}</span></td></tr>@endforeach
+@foreach($checklist as [$item, $porque])<tr><td style="width:6%"><span style="display:inline-block;width:3mm;height:3mm;border:0.8pt solid #0f1a29"></span></td><td><strong>{{ $item }}</strong>@if($porque !== '')<br><span class="nota">{{ $porque }}</span>@endif</td></tr>@endforeach
 </tbody></table>
-@endunless
+@endif
 
 @if($semResposta !== [] && ! $laudo)
     @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Fontes que não responderam'])

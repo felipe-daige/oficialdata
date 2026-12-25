@@ -6,6 +6,7 @@ use App\Jobs\Relatorios\GerarRelatorioJob;
 use App\Models\MatriculaLeitura;
 use App\Models\RelatorioPedido;
 use App\Services\Cartorio\LeituraMatricula;
+use App\Support\Consultas\MapaPropriedade;
 use App\Support\NomeFonte;
 use App\Support\PdfReport;
 use App\Support\Reports\AnexosPdf;
@@ -116,7 +117,8 @@ class MontarRelatorioImovel
                 'cib' => $dados['cib'], 'conferencia_cib' => $dados['conferenciaCib'],
                 // A primeira página do PDF em campos, para a tela do parceiro (16/12/2026).
                 'laudo' => \App\Support\Reports\LaudoImovel::tela($dados, in_array(data_get($pedido->composicao, 'opcoes.modo'), ['anunciar', 'regular'], true)),
-                'processos_onus' => array_map(fn ($p) => array_diff_key($p, ['motivo_texto' => true, 'tribunal_sigla' => true, 'numero_formatado' => true]), $dados['processosOnus'])],
+                'processos_onus' => array_map(fn ($p) => array_diff_key($p, ['motivo_texto' => true, 'tribunal_sigla' => true, 'numero_formatado' => true]), $dados['processosOnus'])]
+                + (isset($dados['terra']) ? ['terra' => $dados['terra']] : []),
             'leitura_ia' => $dados['leituraTexto']['texto'],
             'arquivo_path' => $path,
             'hash_doc' => $dados['hashDoc'],
@@ -249,8 +251,12 @@ class MontarRelatorioImovel
             }
         }
 
+        $modo = (string) ($opcoes['modo'] ?? 'compra');
+        $imovel = (array) ($opcoes['imovel'] ?? []);
+        $terra = $modo === 'terra' ? $this->dadosTerra($opcoes, (array) ($comp['terra_lotes'] ?? []), (array) data_get($pedido->achados, 'terra', [])) : [];
+
         $semaforo = $this->semaforo->avaliar([
-            'modo' => (string) ($opcoes['modo'] ?? 'compra'),
+            'modo' => $modo,
             'leitura_status' => $leitura?->status ?? LeituraMatricula::STATUS_FALHOU,
             'recusados' => (int) ($leitura?->recusados ?? 0),
             'onus_vigentes' => (array) ($lida['onus_vigentes'] ?? []),
@@ -264,15 +270,19 @@ class MontarRelatorioImovel
             'prefeitura' => $prefeitura,
             'cib' => (array) ($conferenciaCib['gatilhos'] ?? []),
             'sem_resposta' => array_values(array_unique($semResposta)),
-        ]);
+        ] + $terra + ['vendedores' => [...$vendedores, ...array_filter($achadosMatricula, fn ($p) => $p['papel'] === 'co_dono')], 'imovel' => $imovel]);
         $semaforo['hex'] = Semaforo::hex($semaforo['cor']);
-        $semaforo['rotulo'] = SemaforoImovel::rotulo($semaforo['cor'], (string) ($opcoes['modo'] ?? 'compra'));
-
-        $imovel = (array) ($opcoes['imovel'] ?? []);
+        $semaforo['rotulo'] = SemaforoImovel::rotulo($semaforo['cor'], $modo);
         // O bloco de São Paulo (GeoSampa e valor de referência) NÃO emite IPTU: até 28/11/2026 ele
         // tirava o item do checklist.
         $iptuNegativa = collect($prefeitura)->contains(fn ($p) => $p['chave'] === 'cnd_imovel_municipal' && $p['situacao'] === LeitorResultados::NEGATIVA);
-        $modo = (string) ($opcoes['modo'] ?? 'compra');
+        if ($terra !== []) {
+            unset($terra['mapa_bruto']);
+            foreach (['perguntas', 'antes_de_assinar'] as $campo) {
+                $terra[$campo] = $semaforo[$campo];
+                unset($semaforo[$campo]);
+            }
+        }
 
         $dados = [
             'comCapa' => false,
@@ -299,7 +309,9 @@ class MontarRelatorioImovel
             'conferenciaCib' => $conferenciaCib,
             'prefeituraSolicitada' => ! empty($opcoes['prefeitura']) || ! empty($opcoes['iptu']),
             'municipioImovel' => $imovel['municipio'] ?? '',
-            'checklist' => self::checklist($modo, $iptuNegativa, self::documentosDeQuemVende((array) ($comp['conferencia'] ?? []))),
+            'checklist' => $modo === 'terra'
+                ? array_map(fn ($acao) => [$acao, ''], $terra['antes_de_assinar'])
+                : self::checklist($modo, $iptuNegativa, self::documentosDeQuemVende((array) ($comp['conferencia'] ?? []))),
             'iptuNegativa' => $iptuNegativa,
             'semaforo' => $semaforo,
             'semResposta' => array_values(array_unique($semResposta)),
@@ -309,7 +321,7 @@ class MontarRelatorioImovel
             'emitidoEm' => \App\Support\HoraBr::agora(),
             'marcaDagua' => false,
             'marcaPdf' => \App\Support\Reports\MarcaPdf::de($pedido),
-        ];
+        ] + ($terra === [] ? [] : ['terra' => $terra]);
 
         $dados['leituraTexto'] = $this->leitura->escrever([
             'tipo' => 'imovel',
@@ -318,6 +330,42 @@ class MontarRelatorioImovel
         ], data_get($pedido->composicao, 'leitura_guardada'));
 
         return $dados;
+    }
+
+    private function dadosTerra(array $opcoes, array $lotes, array $guardado): array
+    {
+        $resultados = GerarRelatorioJob::dadosDosLotes(array_values($lotes));
+        $mapa = (array) ($resultados[ComposicaoImovel::MAPA_TERRA] ?? []);
+        $ccir = (array) ($resultados[ComposicaoImovel::CCIR]['dados'] ?? []);
+        $cafir = (array) ($resultados[ComposicaoImovel::CAFIR] ?? []);
+        $textoCcir = implode('. ', array_unique(array_filter([
+            $ccir['situacao_ccir'] ?? null, $ccir['situacao_pagamento'] ?? null,
+        ])));
+        $textoCafir = match ($cafir['status'] ?? null) {
+            'Negativa', 'Positiva', 'Positiva com efeito de negativa' => $cafir['status'],
+            default => '',
+        };
+
+        return [
+            'mapa_bruto' => $mapa,
+            'mapa' => array_key_exists('mapa', $guardado) ? $guardado['mapa']
+                : (isset($mapa['imovel']) ? MapaPropriedade::de($mapa) : null),
+            'papeis' => [
+                'ccir' => self::papelTerra(isset($opcoes['ccir']), $textoCcir),
+                'cafir' => self::papelTerra(isset($opcoes['nirf']), $textoCafir),
+            ],
+        ];
+    }
+
+    private static function papelTerra(bool $informado, string $texto): array
+    {
+        if (! $informado) {
+            return ['situacao' => 'nao_informado', 'texto' => 'Não informado.', 'informado' => false];
+        }
+
+        return trim($texto) !== ''
+            ? ['situacao' => 'localizado', 'texto' => $texto, 'informado' => true]
+            : ['situacao' => 'sem_resposta', 'texto' => 'A fonte não confirmou a situação.', 'informado' => true];
     }
 
     /**

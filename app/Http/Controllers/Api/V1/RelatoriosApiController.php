@@ -255,7 +255,7 @@ class RelatoriosApiController extends Controller
                 'pessoas' => self::compra($p) || $p->tipo === 'inquilino' ? \App\Services\Relatorios\LeitorResultados::comTema(data_get($p->achados, 'pessoas')) : null,
                 'processos_onus' => self::compra($p) ? data_get($p->achados, 'processos_onus') : null,
                 'paginas' => $p->paginas,
-            ], fn ($v) => $v !== null) : null,
+            ], fn ($v) => $v !== null) + (array) data_get($p->achados, 'terra', []) : null,
         ];
     }
 
@@ -263,7 +263,7 @@ class RelatoriosApiController extends Controller
     {
         // Posso comprar?, Pronto para anunciar e Kit da escritura (14/12/2026) devolvem quem a matrícula mostra;
         // o vigia tem bloco próprio (`vigia`).
-        return $p->tipo === 'imovel' && in_array((string) data_get($p->composicao, 'opcoes.modo', 'compra'), ['compra', 'anunciar', 'escritura', 'regular'], true);
+        return $p->tipo === 'imovel' && in_array((string) data_get($p->composicao, 'opcoes.modo', 'compra'), ['compra', 'anunciar', 'escritura', 'regular', 'terra'], true);
     }
 
     /** O vigia sem a base nem os vistos (que guardam número de processo por vendedor): só agenda, rodadas e avisos. */
@@ -361,6 +361,12 @@ class RelatoriosApiController extends Controller
             'vendedores.*.nascimento' => ['nullable', 'date_format:Y-m-d', 'before:today'],
             // Kit da escritura: UF do domicílio, quando difere da do imóvel (certidão cível do TJ de lá).
             'vendedores.*.uf' => ['nullable', Rule::in(ComposicaoEssencial::UFS)],
+            'car' => ['nullable', 'string', 'max:60'],
+            'nirf' => ['nullable', 'string', 'size:8'],
+            'ccir' => ['nullable', 'array:codigo_imovel,uf_sede,municipio_sede'],
+            'ccir.codigo_imovel' => ['required_with:ccir', 'string', 'max:30'],
+            'ccir.uf_sede' => ['required_with:ccir', Rule::in(ComposicaoEssencial::UFS)],
+            'ccir.municipio_sede' => ['required_with:ccir', 'string', 'max:100'],
             'iptu_prefeitura' => ['nullable', 'string', 'max:60'],
             'iptu_inscricao' => ['nullable', 'string', 'max:40'],
             // CIB do imóvel (22/12/2026): o código, ou a inscrição na cidade da matrícula (sem ela, vale a do IPTU).

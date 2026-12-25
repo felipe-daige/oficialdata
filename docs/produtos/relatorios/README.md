@@ -1,10 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-12-24
+atualizado: 2026-12-25
 owner: Felipe
 tags: [produtos, relatorios, dossie, due-diligence, comercial]
 ---
 
+- [x] 25/12/2026 · [Posso comprar esta terra?](terra-comprar.md) ganha motor, API e PDF. A tela segue no PR da Ficha.
 - [x] 23/12/2026 | [Fila do parceiro](../../plataforma/api/relatorios.md#fila-e-requisições-por-conta) nas etapas e nas retomadas dos pedidos da API. A tela mantém a fila padrão.
 
 ## Relatórios no Estúdio
