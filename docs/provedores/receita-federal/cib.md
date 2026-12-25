@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-24
+atualizado: 2026-12-25
 owner: OficialData
 tags: [provedor, receita-federal, cib, sinter, rpa, imovel]
 ---
@@ -28,6 +28,11 @@ passa a exigi-lo. Nas capitais vale desde 01/2026; nos demais municípios, a par
   - `GET cib/{cib}` confirma o CIB: `{cib, cdIncra, idLote, sinter2}`.
   - `GET imovel/urbano/{cib}` traz o cadastro: situação, áreas, tipo, tipologia, ano, endereço,
     município, UF e CEP.
+  - **Imóvel rural (25/12/2026):** o CIB unificou o NIRF. Com `cdIncra` preenchido, `GET imovel/urbano`
+    volta vazio e o cadastro sai de `GET imovel/rural/cib/{cib}` (8 caracteres; `imovel/rural/incra/{código}`
+    aceita o código do SNCR): `incra`, denominação, localização, `areaTotal` em hectares, situação, CIBs,
+    municípios com a sede, parcelas, certificação SNCI e `temGeo`. É o cadastro do CAFIR, sem captcha e
+    sem o dono. O PDF seria `cib/ecib_rural/{cib}` (não medido).
   - `GET urbano/municipio/{nome}` devolve `{list: [{codigoIbge, nome, siglaUf}]}`.
   - `GET urbano/inscricao/{ibge}/{prefixo}` devolve uma lista de autocompletar com
     `{codigoIbge, inscricao, cib}`.
@@ -150,6 +155,9 @@ escrita é atômica: grava um `.tmp` e depois faz `rename`.
 
 ## Log
 
+- 25/12/2026: imóvel rural pelo mesmo atendente. CIB com `cdIncra` vai a `imovel/rural/cib/{cib}`; o bloco
+  `cib_imovel` ganha `tipo_cadastro: rural`, denominação, área em hectares, código do Incra (o número do CCIR),
+  município da sede e certificação, e o resultado da API leva esses campos. Prova R$ 0 em `smokes.md`.
 - 24/12/2026: o Sinter passou a dar 403 com o portal vivo (23/12) e o atendente ficava preso, porque
   com o portal vivo ele não chama o login pago. Só voltou com saída manual do portal e reinício. Agora,
   preso por 5 min, ele mesmo sai do portal e entra de novo; se a saída não derrubar a sessão, não paga

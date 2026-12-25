@@ -102,6 +102,9 @@ class CibImovelFonte extends FonteDadosInfoSimples implements FonteComprovanteFi
 
     protected function mapearSucesso(array $data): array
     {
+        if (($data['tipoCadastro'] ?? null) === 'rural') {
+            return $this->mapearRural($data);
+        }
         $cib = self::cibDe($data);
         $municipio = $this->titulo($data['municipio'] ?? null);
 
@@ -126,6 +129,37 @@ class CibImovelFonte extends FonteDadosInfoSimples implements FonteComprovanteFi
             'area_comum' => $this->area($data['areaComum'] ?? null),
             'fracao_ideal' => $this->area($data['fracaoIdeal'] ?? null),
             'origem_dados' => $municipio === null ? 'Prefeitura, via Sinter/Receita Federal' : "Prefeitura de {$municipio}, via Sinter/Receita Federal",
+            'aviso_dono' => self::AVISO_DONO,
+        ];
+    }
+
+    /**
+     * Imóvel rural (25/12/2026): o CIB unificou o NIRF, e a mesma tela logada devolve o cadastro rural da Receita e do
+     * Incra (`imovel/rural/cib/{cib}`): denominação, área em hectares, situação, município da sede, o código do imóvel no
+     * SNCR (o número do CCIR) e a certificação do georreferenciamento. Também sem o dono.
+     */
+    private function mapearRural(array $d): array
+    {
+        $cib = self::cibDe($d);
+        $cert = is_array($d['certificacao'] ?? null) ? $d['certificacao'] : [];
+
+        return [
+            'tipo_cadastro' => 'rural',
+            'cib' => $cib === null ? null : substr($cib, 0, 7).'-'.substr($cib, 7),
+            'situacao' => $this->texto($d['situacaoCadastral'] ?? null),
+            'tipo_imovel' => 'Rural',
+            'denominacao' => $this->titulo($d['denominacao'] ?? null),
+            'localizacao' => $this->texto($d['localizacao'] ?? null),
+            'area_total_ha' => $this->area($d['areaTotalHa'] ?? null),
+            'codigo_incra' => $this->texto($d['codigoIncra'] ?? null),
+            'municipio' => $this->titulo($d['municipio'] ?? null),
+            'uf' => $this->texto($d['uf'] ?? null),
+            'ibge' => $this->texto($d['ibge'] ?? null),
+            'parcelas' => is_numeric($d['parcelas'] ?? null) ? (int) $d['parcelas'] : null,
+            'georreferenciado' => ($d['temGeo'] ?? null) === true,
+            'certificacao' => $this->texto($cert['status'] ?? null),
+            'certificacao_data' => $this->texto($cert['dataAprovacao'] ?? null),
+            'origem_dados' => 'Receita Federal e Incra, via Sinter',
             'aviso_dono' => self::AVISO_DONO,
         ];
     }
@@ -162,6 +196,43 @@ class CibImovelFonte extends FonteDadosInfoSimples implements FonteComprovanteFi
                 'itens' => [['rotulo' => 'Aviso', 'valor' => self::AVISO_DONO]],
                 'listas' => [],
             ]];
+        }
+
+        if (($bloco['tipo_cadastro'] ?? null) === 'rural') {
+            $ha = fn (string $k) => isset($bloco[$k]) && is_numeric($bloco[$k]) ? number_format((float) $bloco[$k], 4, ',', '.').' ha' : '';
+            $data = fn (string $k) => preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $v($k), $m) ? "{$m[3]}/{$m[2]}/{$m[1]}" : $v($k);
+
+            return [
+                [
+                    'titulo' => 'Imóvel rural',
+                    'meta' => $v('origem_dados') ?: null,
+                    'itens' => [
+                        ['rotulo' => 'CIB', 'valor' => $v('cib'), 'mono' => true],
+                        ['rotulo' => 'Denominação', 'valor' => $v('denominacao')],
+                        ['rotulo' => 'Situação', 'valor' => $v('situacao')],
+                        ['rotulo' => 'Área total', 'valor' => $ha('area_total_ha')],
+                        ['rotulo' => 'Código do imóvel no Incra (CCIR)', 'valor' => $v('codigo_incra'), 'mono' => true],
+                    ],
+                    'listas' => [],
+                ],
+                [
+                    'titulo' => 'Localização',
+                    'meta' => null,
+                    'itens' => [
+                        ['rotulo' => 'Município da sede', 'valor' => trim($v('municipio').($v('uf') !== '' ? '/'.$v('uf') : ''), '/')],
+                        ['rotulo' => 'Localização', 'valor' => $v('localizacao')],
+                        ['rotulo' => 'Parcelas', 'valor' => $v('parcelas')],
+                        ['rotulo' => 'Georreferenciamento', 'valor' => trim($v('certificacao').($v('certificacao_data') !== '' ? ' em '.$data('certificacao_data') : ''))],
+                    ],
+                    'listas' => [],
+                ],
+                [
+                    'titulo' => 'Aviso',
+                    'meta' => null,
+                    'itens' => [['rotulo' => 'Dono', 'valor' => self::AVISO_DONO]],
+                    'listas' => [],
+                ],
+            ];
         }
 
         return [
