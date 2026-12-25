@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 24/12/2026 | [Prévia do catálogo, ajustes da revisão](produtos/investigacao/README.md#log-de-progresso): ficha de outro tipo, variantes `pj` testadas, dados fictícios, SE e ME, exemplos das fontes rurais.
 - [ ] 24/12/2026 | Pessoa ficha única, etapas 4 e 5 (na 4 os escritores gravam só a pessoa e os gatilhos de [`pessoas`](plataforma/schema.md#investigação) saem, e corrigir documento move as linhas do cadastro para a ficha nova (operação explícita); na 5 saem Clientes, Participantes e o código antigo): esperam o Estúdio aberto a todos.
 - [x] 24/12/2026 | [Pessoas com embargo ou auto dentro do imóvel](provedores/geo-publico/README.md#pessoas-com-embargo-ou-auto-dentro-do-imóvel) no mapa rural: nome, CNPJ pela raiz ou CPF mascarado, contagens, data e valor dos autos. Fonte segue fechada.
 - [x] 24/12/2026 | [Ajustes no mapa rural após a prova real](provedores/geo-publico/README.md#mapa-da-propriedade) com recortes pelo ano PRODES e indicação da resolução de sobreposição.
