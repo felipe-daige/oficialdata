@@ -3780,7 +3780,6 @@ html:not(.od-js) .od-target-alert {
     .od-home .od-tool-map__hub .brand-lockup__copy,
     .od-home .od-tool-map__tags { display: none; }
     .od-home .od-tool-map__hub .brand-lockup__mark { width: 48px; height: 48px; }
-    .od-home .od-tool-map__hub .brand-lockup__mark img { width: 40px; height: 40px; }
     .od-home .od-tool-map__group { padding: 0; border: 0; border-radius: 0; background: transparent; }
     .od-home .od-tool-map__group--consultas { grid-column: 1; grid-row: 1; }
     .od-home .od-tool-map__group--investigacao { grid-column: 2; grid-row: 1; }
@@ -4534,7 +4533,7 @@ html:not(.od-js) .od-target-alert {
 
 /* Prévia de PDF na vitrine e na página de relatórios: papel claro nos dois temas. */
 .od-report-preview { width: min(100%, 650px); margin: auto; padding: 12px; }
-.od-report-preview__paper { background: #fff; color: #172d48; border: 1px solid #dbe3ec; border-radius: 8px; padding: 32px; box-shadow: 0 16px 48px -24px #172d4840; font-family: var(--font-sans, Inter, sans-serif); }
+.od-report-preview__paper { background: #fff; color: #172d48; border: 1px solid #dbe3ec; border-radius: 8px; padding: 32px; box-shadow: 0 16px 48px -24px #172d4840; font-family: var(--font-sans, Archivo, sans-serif); }
 .od-report-preview__brand { display: flex; justify-content: space-between; gap: 16px; font-size: 16px; font-weight: 700; padding-bottom: 16px; border-bottom: 2px solid #1e4679; }
 .od-report-preview__brand span { font-size: 14px; color: #526175; }
 .od-report-preview__eyebrow { font-size: 14px !important; color: #526175; margin: 24px 0 12px; }

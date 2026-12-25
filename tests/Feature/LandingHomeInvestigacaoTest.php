@@ -159,7 +159,7 @@ it('mostra a marca oficial e seis resultados fictícios em cada um dos seis assu
         expect($chips->length)->toBeGreaterThanOrEqual(6)->toBeLessThanOrEqual(9);
         $exemplo = $xpath->query('.//*[@data-descobre-exemplo]', $painel)->item(0);
         expect(homeInvestigacaoTexto($exemplo))->toContain('OficialData', 'Exemplo fictício', $achados[$k])
-            ->and($xpath->query('.//div[@class="descobre__marca"]//img', $exemplo)->item(0)?->getAttribute('src'))->toBe(asset('binary_files/logo/oficialdata-symbol-white.png'))
+            ->and($xpath->query('.//div[@class="descobre__marca"]//svg/circle[@fill="var(--marca-pingo-cor, #BD7B00)"]', $exemplo)->length)->toBe(1)
             ->and($xpath->query('.//*[@data-descobre-linha and not(@hidden)]', $exemplo)->length)->toBe(6)
             ->and($xpath->query('.//*[@data-descobre-linha-extra]', $exemplo)->length)->toBe(0)
             ->and($xpath->query('.//button[@data-abrir="modal-catalogo"][@data-cat-abrir-assunto]', $painel)->length)->toBe(1);
@@ -274,7 +274,7 @@ it('explica em três passos e fala com quatro públicos', function () {
         ->and(homeInvestigacaoTexto($xpath->query('//section[@id="como-funciona"]//a[@href="#topo"]')->item(0)))->toBe('Explorar a ficha de Maria ↑');
     foreach ($telas as $tela) {
         expect($tela->getAttribute('aria-label'))->not->toBeEmpty()
-            ->and($xpath->query('.//*[contains(@class, "cf-marca")]//img', $tela)->item(0)?->getAttribute('src'))->toBe(asset('binary_files/logo/oficialdata-symbol-white.png'));
+            ->and($xpath->query('.//*[contains(@class, "cf-marca")]//svg/circle[@fill="var(--marca-pingo-cor, #BD7B00)"]', $tela)->length)->toBe(1);
     }
     foreach ($abas as $aba) {
         $id = $aba->getAttribute('aria-controls');

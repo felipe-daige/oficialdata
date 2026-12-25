@@ -44,7 +44,7 @@
     margin:0;
     background:var(--p-bg);
     color:var(--p-text);
-    font:16px/1.6 var(--font-sans,Inter,Arial,sans-serif)
+    font:16px/1.6 var(--font-sans,Archivo,Arial,sans-serif)
 }
 .portal * {
     box-sizing:border-box

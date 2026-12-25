@@ -538,7 +538,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
   gap: 7px;
   width: 100%;
   min-width: 0;
-  font: 500 14px/1.2 Inter, sans-serif;
+  font: 500 14px/1.2 Archivo, sans-serif;
   font-variant-numeric: tabular-nums;
   letter-spacing: -.012em;
   color: var(--tinta, var(--ink, light-dark(#102746, #edf4ff)));
@@ -575,7 +575,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font: 500 14px/17px Inter, sans-serif;
+  font: 500 14px/17px Archivo, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 .precoConsumoTopo span {
@@ -636,7 +636,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu .22s ease reverse both; }
   margin: 0;
   border: 0;
   border-radius: 11px;
-  font: 650 16px/1.2 Inter, sans-serif;
+  font: 650 16px/1.2 Archivo, sans-serif;
   letter-spacing: -.015em;
   text-align: center;
   text-decoration: none;

@@ -357,7 +357,7 @@ it('não expande o rail por foco de clique — só por hover ou teclado', functi
         ->and($js)->toContain("classList.remove('sidebar--teclado')");
 });
 
-it('limita a marca do header mobile e usa no nome a fonte dos preços dos kits', function () {
+it('limita a marca do header mobile e escreve o nome na letra do logo', function () {
     $user = User::factory()->trialAtivo()->create();
 
     $html = actingAs($user)->get('/app/dashboard')->assertOk()->getContent();
@@ -372,15 +372,14 @@ it('limita a marca do header mobile e usa no nome a fonte dos preços dos kits',
     expect($topbar)
         ->toContain('brand-lockup--xs')
         ->toContain('brand-lockup__mark mobile-auth-topbar__brand-logo')
-        // O arquivo da marca é 512×512; dimensões intrínsecas evitam o flash gigante
-        // antes do CSS terminar de carregar no mobile.
-        ->toContain('width="26" height="26"');
+        // Símbolo em SVG com dimensões intrínsecas: sem salto antes do CSS carregar no mobile.
+        ->toContain('<svg viewBox="4 4 40 40" width="32" height="32"');
 
     $css = file_get_contents(resource_path('css/app.css'));
     $regraNome = substr($css, strpos($css, '.brand-lockup__name {'), 360);
     $regraLogoMobile = substr($css, strpos($css, '.mobile-auth-topbar__brand-logo {'), 420);
 
-    expect($regraNome)->toContain('font-family: var(--font-mono')
+    expect($regraNome)->toContain('font-family: var(--font-sans)')->toContain('font-weight: 800')
         ->and($regraLogoMobile)
         ->toContain('max-width: 2.75rem')
         ->toContain('max-height: 2.75rem');

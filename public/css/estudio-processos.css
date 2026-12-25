@@ -639,7 +639,7 @@ button.smallBtn {
     border-radius: 6px;
 }
 .metaRow kbd {
-    font: 600 13px Inter;
+    font: 600 13px Archivo;
     padding: 1px 7px;
     border: 1px solid var(--edge);
     border-bottom-width: 3px;
