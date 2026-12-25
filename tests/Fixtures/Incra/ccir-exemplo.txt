@@ -1,0 +1,84 @@
+                                                     MINISTÉRIO DO DESENVOLVIMENTO AGRÁRIO E AGRICULTURA FAMILIAR - MDA
+                                                         INSTITUTO NACIONAL DE COLONIZAÇÃO E REFORMA AGRÁRIA - INCRA
+                                                                    CERTIFICADO DE CADASTRO DE IMÓVEL RURAL - CCIR
+                                                                                EMISSÃO EXERCÍCIO 2026
+
+DADOS DO IMÓVEL RURAL                                                                                                                                                                                                        PÁG.: 1 / 2
+CÓDIGO DO IMÓVEL RURAL                           DENOMINAÇÃO DO IMÓVEL RURAL
+123.456.789.012-3                               Fazenda Exemplo
+ÁREA TOTAL (ha)                                  CLASSIFICAÇÃO FUNDIÁRIA                                                                          DATA DO PROCESSAMENTO DA ÚLTIMA DECLARAÇÃO                   ÁREA CERTIFICADA7
+                           15.979,5893 Grande Propriedade Produtiva                                                                               06/06/2024                                                                   0,0000
+INDICAÇÕES PARA LOCALIZAÇÃO DO IMÓVEL RURAL                                                                                                       MUNICÍPIO SEDE DO IMÓVEL RURAL                                                   UF
+Rodovia BR-000 Km 100                                                                                                                               SONORA                                                                           MS
+MÓDULO RURAL (ha)                                Nº MÓDULOS RURAIS                                MÓDULO FISCAL (ha)                              Nº MÓDULOS FISCAIS                               FRAÇÃO MÍNIMA DE PARCELAMENTO (ha)
+                                 30,0002                                            421,55                                         60,0000                                        266,3265                                         4,00
+SITUAÇÃO JURÍDICA DO IMÓVEL RURAL (ÁREAS REGISTRADAS)
+UF/MUNICÍPIO DO CARTÓRIO                                                                            DATA REGISTRO            CNS OU OFÍCIO           MATRÍCULA OU               REGISTRO             LIVRO OU FICHA        ÁREA (ha)
+                                                                                                                                                     TRANSCRIÇÃO
+
+MS/SONORA                                                                                            17/11/2022                  12345                    4971                       -                     2                   6,5355
+MS/SONORA                                                                                            22/03/2022                  12345                    4847                       -                     2                 201,1542
+MS/SONORA                                                                                            24/07/2012                  12345                    515                       R-0                    2               1.195,3791
+ÁREA DO IMÓVEL RURAL (ha)
+REGISTRADA                                       POSSE A JUSTO TÍTULO                             POSSE POR SIMPLES OCUPAÇÃO                      ÁREA MEDIDA
+                           15.979,5893                                              0,0000                                           0,0000                                                                             15.979,5893
+VINCULAÇÕES
+CIB                                                                                               CAR
+                                                                               12345678
+DADOS DO DECLARANTE
+NOME                                                                                                                                                                                               CPF/CNPJ
+AGROPECUARIA EXEMPLO S/A                                                                                                                                                                          11.222.333/0001-81
+NACIONALIDADE                                                                                                                                                                                 TOTAL DE PESSOAS RELACIONADAS AO IMÓVEL
+BRASILEIRA                                                                                                                                                                                                                              1
+DADOS DE CONTROLE
+DATA DE LANÇAMENTO                              NÚMERO DO CCIR                                    DATA DE GERAÇÃO DO CCIR
+18/05/2026                                      12345678901                                       10/06/2026                                              DATA DE VENCIMENTO: **/**/****
+
+TAXA DE SERVIÇOS CADASTRAIS (R$)
+DÉBITOS ANTERIORES                               TAXA DE SERVIÇOS CADASTRAIS                      VALOR COBRADO                                   MULTA                    JUROS                   VALOR TOTAL
+                                       0,00                                         212,20                                           212,20                       0,00                    0,00                     *** QUITADO ***
+OBSERVAÇÕES
+1. ESTE DOCUMENTO SÓ TEM VALIDADE APÓS A QUITAÇÃO DA DEVIDA TAXA.
+2. TAXA DE SERVIÇOS CADASTRAIS DO EXERCÍCIO JÁ QUITADAS.
+3. IMÓVEL NÃO POSSUI DADOS GEOGRÁFICOS CADASTRADOS NA BASE SIGEF/INCRA PARA APRESENTAR O CROQUI/PLANTA.
+
+
+
+
+ESCLARECIMENTOS GERAIS
+   (cortado)
+
+
+
+
+
+                                                                                                                                                                                                     Número de Autenticidade
+                                                                                                                                                                                                     12345.67890.12345.67890
+                                        MINISTÉRIO DO DESENVOLVIMENTO AGRÁRIO E AGRICULTURA FAMILIAR - MDA
+                                            INSTITUTO NACIONAL DE COLONIZAÇÃO E REFORMA AGRÁRIA - INCRA
+                                                   CERTIFICADO DE CADASTRO DE IMÓVEL RURAL - CCIR
+                                                               EMISSÃO EXERCÍCIO 2026
+
+DADOS DO IMÓVEL RURAL                                                                                                                           COMPLEMENTAR - PÁG.: 2 / 2
+CÓDIGO DO IMÓVEL RURAL              DENOMINAÇÃO DO IMÓVEL RURAL
+123.456.789.012-3                   Fazenda Exemplo
+ÁREA TOTAL (ha)                     CLASSIFICAÇÃO FUNDIÁRIA                                           DATA DO PROCESSAMENTO DA ÚLTIMA DECLARAÇÃO     ÁREA CERTIFICADA7
+                    15.979,5893 Grande Propriedade Produtiva                                          06/06/2024                                                     0,0000
+INDICAÇÕES PARA LOCALIZAÇÃO DO IMÓVEL RURAL                                                           MUNICÍPIO SEDE DO IMÓVEL RURAL                                     UF
+Rodovia BR-000 Km 100                                                                                   SONORA                                                             MS
+MÓDULO RURAL (ha)                   Nº MÓDULOS RURAIS                  MÓDULO FISCAL (ha)             Nº MÓDULOS FISCAIS                  FRAÇÃO MÍNIMA DE PARCELAMENTO (ha)
+                          30,0002                             421,55                        60,0000                           266,3265                                    4,00
+
+
+
+
+DADOS DOS TITULARES
+CPF/CNPJ                 NOME                                                                                        CONDIÇÃO                               DETENÇÃO (%)
+11.222.333/0001-81       AGROPECUARIA EXEMPLO S/A                                                                   Proprietario Ou Posseiro Individual                 100,00
+
+
+
+
+                                                                                                                                            Número de Autenticidade
+                                                                                                                                            12345.67890.12345.67890
+
